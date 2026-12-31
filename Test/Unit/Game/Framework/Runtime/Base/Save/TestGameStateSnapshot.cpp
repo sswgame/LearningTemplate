@@ -3,8 +3,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -22,6 +24,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/AssetIndexTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/World/Object/Component/ScopedSceneStateRegistration.h"
@@ -528,6 +531,104 @@ SW_TEST_CASE( GameStateSnapshotTest, FailedRestoreKeepsScene )
     SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, save.data(), static_cast<uint32>( save.size() ) ) );
     SW_EXPECT_EQUAL( 1u, countObjects( *pScene ) );
     SW_EXPECT_NULL( pScene->findGameObjectByName( hashed_string( "AfterSave" ) ) );
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 여러 번에 나눠 되살린 씬은 한 번에 되살린 씬과 같다 — 다시 찍은 바이트와 컴포넌트 상태를 돌려준 차례가 같다
+ * @details 이미 닳은 예산으로 불러 부를 때마다 나눌 수 있는 가장 작은 일만 한다. 자식을 부모보다 먼저 만들어 부착이 오브젝트를 다 읽은 뒤에 이어지는 것까지 본다.
+ */
+SW_TEST_CASE( GameStateSnapshotTest, SlicedRestoreMatchesAFullRestore )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    OwnerByteState::s_listRestoredPair.clear();
+    ComponentStateCodec codec{ "SceneComponent", &SceneComponent::StaticType, &OwnerByteState::write, &OwnerByteState::restore };
+    const Subscription  registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry( &codec ); // 코덱 뒤에 선언해 먼저 풀린다
+    SW_REQUIRE_TRUE( registration.isActive() );
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameStateSnapshot           snapshot;
+    GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pManager );
+    SceneComponent* const pChild  = pManager->createGameObject( hashed_string( "Child" ) )->addComponent<SceneComponent>();
+    SceneComponent* const pParent = pManager->createGameObject( hashed_string( "Parent" ) )->addComponent<SceneComponent>();
+    pParent->setLocalPosition( float3{ 1.0f, 2.0f, 3.0f } );
+    pChild->setLocalPosition( float3{ 4.0f, 0.0f, 0.0f } );
+    SW_REQUIRE_TRUE( pChild->attachToComponent( pParent ) );
+    pManager->mergePendingAdds();
+    sceneManager.setScenePlaying( true );
+    const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
+    SW_REQUIRE_FALSE( bytes.empty() );
+    const uint32 size = static_cast<uint32>( bytes.size() );
+
+    OwnerByteState::s_listRestoredPair.clear();
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), size ).has_value() );
+    const vector<uint8> fullPair  = OwnerByteState::s_listRestoredPair;
+    const vector<uint8> fullBytes = captureEmptyEnvelope( snapshot );
+    SW_EXPECT_EQUAL( size_t{ 4 }, fullPair.size() ); // 상태를 가진 둘(자식 · 부모)
+    SW_REQUIRE_FALSE( fullBytes.empty() );
+
+    SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "AfterSave" ) ) ); // 찍은 뒤에 선 오브젝트 — 나눠 되살려도 사라진다
+    OwnerByteState::s_listRestoredPair.clear();
+    ManualClock clock{ MonotonicMilliseconds{ 0 } };
+    snapshot.beginRestore( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), size );
+    uint32 callCount = 0;
+    while ( snapshot.findRestorePurpose().has_value() )
+    {
+        FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( 1, clock );
+        budget.start();
+        clock.advance( Duration::fromMilliseconds( 1 ) );
+        const expected<bool, SnapshotRestoreFailure> advanced = snapshot.advanceRestore( budget );
+        SW_REQUIRE_TRUE( advanced.has_value() );
+        SW_EXPECT_TRUE( *advanced != snapshot.findRestorePurpose().has_value() ); // 다 했으면 읽기를 놓는다
+        ++callCount;
+        SW_REQUIRE_TRUE( callCount < 1000 ); // 나아가지 않는 결함이 테스트를 매달지 않게 한다
+    }
+    SW_EXPECT_TRUE( callCount > countObjects( *pManager ) ); // 오브젝트마다 끊긴다
+    SW_EXPECT_NULL( pManager->findGameObjectByName( hashed_string( "AfterSave" ) ) );
+    SW_EXPECT_TRUE( OwnerByteState::s_listRestoredPair == fullPair );
+    SW_EXPECT_TRUE( captureEmptyEnvelope( snapshot ) == fullBytes );
+    sceneManager.setScenePlaying( false );
+    OwnerByteState::s_listRestoredPair = vector<uint8>{};
+}
+
+/** @brief [GameStateSnapshotTest] 나눠 하는 복원도 깨진 봉투는 씬을 건드리지 않고 거절하고, 도는 동안 활성 씬이 바뀌면 남은 읽기를 버린다(새 씬에 섞지 않는다) */
+SW_TEST_CASE( GameStateSnapshotTest, SlicedRestoreRejectsAndForgets )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    SubsystemCollection                      scope;
+    SceneSubsystem&                          sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameStateSnapshot           snapshot;
+    GameObjectManager*          pScene = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
+    SW_REQUIRE_TRUE( bytes.size() > 16 );
+
+    // 끝이 잘린 봉투.
+    snapshot.beginRestore( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() - 1 ) );
+    SW_REQUIRE_TRUE( snapshot.findRestorePurpose().has_value() );
+    const expected<bool, SnapshotRestoreFailure> rejected = snapshot.advanceRestore( FrameTimeBudget{} );
+    SW_REQUIRE_FALSE( rejected.has_value() );
+    SW_EXPECT_TRUE( rejected.error() == SnapshotRestoreFailure::Rejected );
+    SW_EXPECT_FALSE( snapshot.findRestorePurpose().has_value() );
+    SW_EXPECT_NOT_NULL( pScene->findGameObjectByName( hashed_string( "Marker" ) ) );
+
+    // 도는 동안 같은 경로의 씬이 다시 섰다 — 경로가 같아도 다른 씬이다.
+    ManualClock     clock{ MonotonicMilliseconds{ 0 } };
+    FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( 1, clock );
+    budget.start();
+    clock.advance( Duration::fromMilliseconds( 1 ) );
+    snapshot.beginRestore( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) );
+    const expected<bool, SnapshotRestoreFailure> advanced = snapshot.advanceRestore( budget );
+    SW_REQUIRE_TRUE( advanced.has_value() );
+    SW_EXPECT_FALSE( *advanced );
+    pScene = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    SW_EXPECT_FALSE( snapshot.findRestorePurpose().has_value() );
+    SW_EXPECT_EQUAL( 1u, countObjects( *pScene ) );
 }
 
 /**

@@ -5,11 +5,13 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Time/IClock.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 엔진 서비스를 직접 쓴다
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
@@ -33,6 +35,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
@@ -93,10 +96,51 @@ namespace
     struct ReturnTestState
     {
         GameStateSnapshot&   _snapshot;
-        const vector<uint8>& _bytes;                ///< 떠나기 전에 찍은 봉투
-        optional<int32>      _documentStartCount{}; ///< 갈아 끼우기 앞, 문서에서 선 컴포넌트의 시작 수(못 찾았으면 없음)
+        const vector<uint8>& _bytes;                               ///< 떠나기 전에 찍은 봉투
+        optional<int32>      _documentStartCount{};                ///< 갈아 끼우기 앞, 문서에서 선 컴포넌트의 시작 수(못 찾았으면 없음)
+        ManualClock          _clock{ MonotonicMilliseconds{ 0 } }; ///< 나눠 되살릴 때 예산이 재는 시계
+        uint32               _callCount{ 0 };                      ///< 활성화 알림이 부른 수
+        bool                 _bSliced{ false };                    ///< 여러 번에 나눠 되살린다
         bool                 _bRestored{ false };
+
+        /** @brief 이미 닳은 예산입니다 — 부를 때마다 나눌 수 있는 가장 작은 일만 한다. */
+        FrameTimeBudget makeExhaustedBudget()
+        {
+            FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( 1, _clock );
+            budget.start();
+            _clock.advance( Duration::fromMilliseconds( 1 ) );
+            return budget;
+        }
+
+        /** @brief 활성이 된 @p scene 을 찍은 봉투로 갈아 끼웁니다. 남았으면 false 입니다. */
+        bool restore( Scene& scene )
+        {
+            const uint32                             size     = static_cast<uint32>( _bytes.size() );
+            const PlayStartCountTestComponent* const pCounter = _callCount == 0 ? findStartCounter( scene ) : nullptr;
+            if ( pCounter != nullptr )
+                _documentStartCount = pCounter->_startCount;
+            ++_callCount;
+            if ( _bSliced == false )
+            {
+                _bRestored = _snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, _bytes.data(), size ).has_value();
+                return true;
+            }
+            if ( _callCount == 1 )
+                _snapshot.beginRestore( SerializePurpose::Snapshot, nullptr, nullptr, _bytes.data(), size );
+            const expected<bool, SnapshotRestoreFailure> advanced = _snapshot.advanceRestore( makeExhaustedBudget() );
+            _bRestored                                            = advanced.has_value() && *advanced;
+            return _bRestored || advanced.has_value() == false;
+        }
     };
+
+    /** @brief 활성 씬을 스냅숏 목적으로 찍습니다(벽시계가 없어 같은 상태면 같은 바이트다). 못 찍으면 비었다. */
+    vector<uint8> captureActiveScene( GameStateSnapshot& snapshot )
+    {
+        vector<uint8> bytes;
+        if ( snapshot.beginCapture() == false || snapshot.writeEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, 0.0, vector<uint8>{}, bytes ) == false )
+            bytes.clear();
+        return bytes;
+    }
 } // namespace
 
 /** @brief [GameFlowTest] 팁 파일: 적은 순서대로 읽고 먼저 비운다. 팁이 없어도 파일은 맞다 */
@@ -359,33 +403,64 @@ SW_TEST_CASE( GameFlowTest, ReplacedSceneContentStartsOnce )
     SW_REQUIRE_EQUAL( 1, pFirst->_startCount );
 
     // 허브를 찍고 떠난다(미니게임 맵으로 씬 전환).
-    GameStateSnapshot snapshot;
-    vector<uint8>     bytes;
-    SW_REQUIRE_TRUE( snapshot.beginCapture() );
-    SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, 0.0, vector<uint8>{}, bytes ) );
-    SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Minigame" ) );
+    GameStateSnapshot   snapshot;
+    const vector<uint8> bytes = captureActiveScene( snapshot );
+    SW_REQUIRE_FALSE( bytes.empty() );
 
-    // 돌아온다 — 찍은 허브를 그 씬이 활성이 된 자리에서 되살린다.
-    ReturnTestState                                  returnState{ snapshot, bytes };
-    const GameSceneSubsystem::SceneActivatedFunction restore = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [&returnState]( Scene& scene )
+    // 돌아온다 — 찍은 허브를 그 씬이 활성이 된 자리에서 되살린다. 한 번에 되살린 것과 여러 갱신에 나눠 되살린 것이 같아야 한다.
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    vector<uint8>                            fullBytes; // 한 번에 되살린 뒤 다시 찍은 것
+    for ( const bool bSliced : { false, true } )
     {
-        const PlayStartCountTestComponent* const pDocument = findStartCounter( scene );
-        if ( pDocument != nullptr )
-            returnState._documentStartCount = pDocument->_startCount;
-        returnState._bRestored = returnState._snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, returnState._bytes.data(), static_cast<uint32>( returnState._bytes.size() ) ).has_value();
+        SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Minigame" ) );
+        ReturnTestState returnState{ snapshot, bytes };
+        returnState._bSliced                                     = bSliced;
+        const GameSceneSubsystem::SceneActivatedFunction restore = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [&returnState]( Scene& scene, const FrameTimeBudget& /*budget*/ )
+        { return returnState.restore( scene ); } );
+        SW_REQUIRE_TRUE( flow.requestSceneLoad( hubPath, {}, GameSceneSubsystem::kGameplayTravel, restore ) );
+        SW_REQUIRE_TRUE( travel() );
+        SW_EXPECT_TRUE( returnState._bRestored );
+        SW_EXPECT_TRUE( ( returnState._callCount > 1 ) == bSliced ); // 남았다고 답하면 다시 불리고, 다 했다고 답하면 더 불리지 않는다
+        SW_REQUIRE_TRUE( returnState._documentStartCount.has_value() );
+        SW_EXPECT_EQUAL( 0, *returnState._documentStartCount ); // 문서 내용은 시작한 적이 없다
+        Scene* const pReturned = sceneManager.getActiveScene();
+        SW_REQUIRE_NOT_NULL( pReturned );
+        SW_EXPECT_EQUAL( hubPath, pReturned->getSourcePath() );
+        SW_EXPECT_TRUE( pReturned->getObjectManager()->hasBegunPlay() );
+        const PlayStartCountTestComponent* const pRestored = findStartCounter( *pReturned );
+        SW_REQUIRE_NOT_NULL( pRestored );
+        SW_EXPECT_EQUAL( 2, pRestored->_startCount ); // 찍힌 1 에 되살린 내용의 시작 한 번
+        if ( bSliced == false )
+            fullBytes = captureActiveScene( snapshot );
+        else
+            SW_EXPECT_TRUE( captureActiveScene( snapshot ) == fullBytes );
+    }
+    SW_EXPECT_FALSE( fullBytes.empty() );
+
+    // 되살리는 사이에 맡긴 같은 경로의 요청은 지금 서는 씬이 아니라 제 씬이 활성이 될 때 불린다.
+    SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Minigame" ) );
+    ReturnTestState firstState{ snapshot, bytes };
+    firstState._bSliced       = true;
+    uint64 firstSceneSerial  = 0;
+    uint64 secondSceneSerial = 0;
+    const GameSceneSubsystem::SceneActivatedFunction second = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [&secondSceneSerial]( Scene& scene, const FrameTimeBudget& /*budget*/ )
+    {
+        secondSceneSerial = scene.getHandleSerial();
+        return true;
     } );
-    SW_REQUIRE_TRUE( flow.requestSceneLoad( hubPath, {}, GameSceneSubsystem::kGameplayTravel, restore ) );
+    const GameSceneSubsystem::SceneActivatedFunction first = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [&]( Scene& scene, const FrameTimeBudget& /*budget*/ )
+    {
+        firstSceneSerial     = scene.getHandleSerial();
+        const bool bRestored = firstState.restore( scene );
+        if ( firstState._callCount == 1 )
+            SW_EXPECT_TRUE( flow.requestSceneLoad( hubPath, {}, GameSceneSubsystem::kGameplayTravel, second ) );
+        return bRestored;
+    } );
+    SW_REQUIRE_TRUE( flow.requestSceneLoad( hubPath, {}, GameSceneSubsystem::kGameplayTravel, first ) );
     SW_REQUIRE_TRUE( travel() );
-    SW_EXPECT_TRUE( returnState._bRestored );
-    SW_REQUIRE_TRUE( returnState._documentStartCount.has_value() );
-    SW_EXPECT_EQUAL( 0, *returnState._documentStartCount ); // 문서 내용은 시작한 적이 없다
-    Scene* const pReturned = sceneManager.getActiveScene();
-    SW_REQUIRE_NOT_NULL( pReturned );
-    SW_EXPECT_EQUAL( hubPath, pReturned->getSourcePath() );
-    SW_EXPECT_TRUE( pReturned->getObjectManager()->hasBegunPlay() );
-    const PlayStartCountTestComponent* const pRestored = findStartCounter( *pReturned );
-    SW_REQUIRE_NOT_NULL( pRestored );
-    SW_EXPECT_EQUAL( 2, pRestored->_startCount ); // 찍힌 1 에 되살린 내용의 시작 한 번
+    SW_EXPECT_TRUE( firstState._bRestored );
+    SW_EXPECT_TRUE( firstState._callCount > 1 );
+    SW_EXPECT_TRUE( firstSceneSerial != 0 && secondSceneSerial > firstSceneSerial );
 
     sceneManager.setScenePlaying( false );
     flow.shutdownSubsystem();

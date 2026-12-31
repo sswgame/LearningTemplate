@@ -42,6 +42,7 @@
 namespace sw
 {
     class AutosaveController;
+    class FrameTimeBudget;
     class GameObject;
     class IGameStateHost;
     struct SaveBody;
@@ -126,9 +127,10 @@ namespace sw
          * @return 정의를 읽지 못하거나 검사 · 깊이 한도 · 넷 세션에 걸리거나, 다른 진입 · 나가기가 맵을 기다리거나, 켜기 · 씬 요청이 지면 알리고 false 입니다 — 지금 칸은 그대로다.
          */
         [[nodiscard]] bool travelToSavedMinigame( vector<MinigameSavedFrame> listFrame, const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded,
-                                                  uint32 sessionTravel, const Delegate<void( Scene& scene )>& onActivated );
+                                                  uint32 sessionTravel, const Delegate<bool( Scene& scene, const FrameTimeBudget& budget )>& onActivated );
         /** @brief @p scenePath 를 이 흐름의 요청으로 맡깁니다 — 칸 스택을 둔 채 씬을 다시 연다(받아들임 알림이 장치 밖 이동으로 보지 않게). @p onActivated 는 `GameSceneSubsystem::requestSceneLoad` 로 그대로 넘긴다. */
-        [[nodiscard]] bool requestScene( const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel, const Delegate<void( Scene& scene )>& onActivated = {} );
+        [[nodiscard]] bool requestScene( const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel,
+                                         const Delegate<bool( Scene& scene, const FrameTimeBudget& budget )>& onActivated = {} );
         /**
          * @brief 틱 뒤 작업(디렉터의 `MatchGameModeComponent::finishMatch`)에서 나가기를 맡깁니다 — 다음 `update`(틱 밖)가 `leave` 합니다. 맡긴 나가기가 이미 있으면 경고하고 이것을 버립니다.
          * @details 하위 레벨 나가기는 그 자리에서 하위 레벨을 빼므로 그 안 디렉터의 규칙 중에 부르면 자기를 지운다 — 진입(`requestEnter`)과 같은 줄로 미룬다.
@@ -230,7 +232,7 @@ namespace sw
          * @return 요청이 지면 false 입니다.
          */
         [[nodiscard]] bool requestAwaitedScene( const string& scenePath, void ( MinigameSubsystem::*pHandler )( Scene* pScene ), const Delegate<void( Scene* pScene )>& onLoaded = {}, uint32 sessionTravel = 0,
-                                                const Delegate<void( Scene& scene )>& onActivated = {} );
+                                                const Delegate<bool( Scene& scene, const FrameTimeBudget& budget )>& onActivated = {} );
         /** @brief 진입한 미니게임 맵이 섰습니다(`requestAwaitedScene`). @p pScene 이 nullptr 이면 실패로 알리고 그 칸을 꺼낸다. */
         void onMapLoaded( Scene* pScene );
         /** @brief 세이브의 미니게임 맵이 섰습니다(`travelToSavedMinigame`). 졌으면 바꾸기 전 칸 스택을 되돌립니다. */
@@ -238,8 +240,12 @@ namespace sw
         /**
          * @brief 나가며 돌아갈 씬이 활성이 됐습니다(그 내용이 시작하기 앞) — 찍어 둔 씬이 있으면 여기서 되살리고 결과를 `PendingReturn::_bRestored` 에 적습니다.
          * @details 끝 알림(`onReturnLoaded`)에서 되살리면 문서 내용이 시작해 한 프레임 돈 뒤 지워지고 되살린 내용이 또 시작한다(게임 모드 시작 · 내비메시 굽기가 두 번). 물린 나가기 · 입구 씬은 손대지 않는다.
+         *          되살리기를 시작한 뒤에 물렸으면 끝까지 되살리고 결과만 적지 않는다.
+         * @return 다 했으면 true, 시작한 @p budget 이 닳아 남았으면 false 입니다(다음 프레임에 다시 불린다).
          */
-        void restoreReturnScene( Scene& scene );
+        bool restoreReturnScene( Scene& scene, const FrameTimeBudget& budget );
+        /** @brief 나가며 돌아갈 자리가 찍어 둔 씬이면 그 씬입니다. 나가는 중이 아니거나 입구 씬이면 nullptr 입니다. */
+        const MinigameSuspendedScene* findReturningScene() const;
         /** @brief 나가며 돌아갈 씬(찍은 씬 또는 입구)이 섰습니다. 찍어 둔 씬의 복원 결과(`restoreReturnScene`)를 알리고 결과를 넘깁니다. */
         void onReturnLoaded( Scene* pScene );
         /** @brief 씬 로드 받아들임 알림입니다. 이 흐름이 요청하지 않은 게임 이동이면 칸 스택과 미니게임을 비웁니다(`clearForOutsideTravel`). */

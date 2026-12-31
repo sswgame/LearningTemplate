@@ -9,10 +9,23 @@
 
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct SaveBody;
+    class FrameTimeBudget;
     class SaveBlockList;
+
+    /** @brief 여러 프레임에 나눠 하는 복원(`IGameStateHost::advanceRestore`)이 어디까지 왔는지입니다. */
+    ENUM()
+    enum class StateRestoreProgress : uint8
+    {
+        None,       ///< 이어 할 복원이 없다(시작하지 않았거나 이미 끝을 돌려줬다)
+        InProgress, ///< 예산이 닳았다. 다음 프레임에 다시 부른다
+        Restored,   ///< 다 했다
+        Failed,     ///< 졌다. 까닭은 알렸다
+    };
 
     /**
      * @class IGameStateHost
@@ -31,6 +44,13 @@ namespace sw
         [[nodiscard]] virtual bool captureSaveBody( SaveBody& outBody ) = 0;
         /** @brief 같은 목적으로 찍은 @p inBytes 로 씬과 게임 상태를 복원합니다. @p pOutMapObjectID 가 있으면 성공 때 찍을 때 id → 지금 id 표를 담는다. */
         [[nodiscard]] virtual bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID ) = 0;
+        /**
+         * @brief `restoreSnapshot` 과 같은 복원을 여러 프레임에 나눠 시작합니다. @p inBytes 는 이 호출 뒤에 없어도 됩니다. 하던 복원이 있으면 버립니다.
+         * @details 씬이 활성이 된 자리(`GameSceneSubsystem::SceneActivatedFunction`)에서만 쓴다 — 끝날 때까지 활성 씬을 틱하지 않는다. 시작한 뒤 활성 씬이 바뀌면 남은 복원은 버려진다.
+         */
+        virtual void beginRestore( SerializePurpose purpose, const vector<uint8>& inBytes ) = 0;
+        /** @brief 시작한 복원을 시작한 @p budget 이 닳을 때까지 잇습니다. 끝(`Restored` · `Failed`)은 한 번만 돌려줍니다. */
+        [[nodiscard]] virtual StateRestoreProgress advanceRestore( const FrameTimeBudget& budget ) = 0;
         /** @brief 활성 씬이 서버의 월드이면 true 입니다. */
         [[nodiscard]] virtual bool isInServerWorld() const = 0;
         /** @brief 세이브 막기 문입니다. */

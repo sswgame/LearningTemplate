@@ -187,6 +187,11 @@ namespace sw
         explicit Scene( string_view name );
         /** @brief 씬을 해제합니다. 붙들고 있던 GPU · 머티리얼 자원과 오브젝트 · 스트리밍 셀을 여기서 놓습니다(정리하는 길은 소멸 하나). */
         virtual ~Scene();
+        /**
+         * @brief 소멸자가 놓을 것(GPU · 머티리얼 자원 · 스트리밍 셀 · 오브젝트)을 시작한 @p budget 이 닳을 때까지 미리 놓습니다. 다 놓았으면 true, 남았으면 false 이고 다음 호출이 잇습니다.
+         * @details 놓는 차례와 결과는 소멸자가 한 번에 하는 것과 같고, 남은 것은 소멸자가 마저 놓는다. 첫 호출 뒤로는 이 씬을 틱하거나 그리지 않고 없앤다(`SceneSubsystem` 이 나가는 씬에 부른다).
+         */
+        [[nodiscard]] bool unload( const FrameTimeBudget& budget );
 
         /**
          * @brief 기본 머티리얼을 얻고 기본 카메라를 겁니다. 메시 기본값은 렌더 쪽이 겁니다(`ISceneRenderBinding::applySceneDefaults`).
@@ -504,7 +509,7 @@ namespace sw
     private:
         /** @brief 게임 카메라가 원점에서 월드 설정의 거리(`SceneSettings::_originRebaseDistance`)보다 멀면 원점을 카메라 쪽으로 옮깁니다(`update` 의 앞). */
         void updateOriginRebase();
-        /** @brief 붙들고 있던 GPU · 머티리얼 자원과 오브젝트를 놓습니다. 소멸자만 부릅니다(내리는 길을 소멸 하나로 둔다). */
+        /** @brief 붙들고 있던 GPU · 머티리얼 자원과 오브젝트를 놓습니다. 소멸자와 그 일을 앞당겨 나누는 `unload` 만 부르고, 두 번째부터는 하지 않습니다. */
         void shutdown();
         /** @brief 새 오브젝트에 줄 파일 id 입니다 — 이 씬이 쓴 어느 파일 id(해석하지 못한 씬 오브젝트 · 짓지 않은 레이어 씬 오브젝트 · 스트리밍 셀이 든 씬 오브젝트 포함)보다 큽니다. 인스턴스 멤버의 평평한 id 는 넓은 값이라 세지 않습니다(`FileIDTable`). */
         uint64 computeNextFileID() const { return _assembly._fileIDTable.getMaxUsedFileID() + 1; }
@@ -575,6 +580,7 @@ namespace sw
         unordered_map<uint64, PlacedPrefab> _mapPrefabSource;
         uint8                               _bRegistrationHeld   : 1; ///< `deferRegistration` 이 쥔 미루기가 남았다(`finishHeldRegistration` 이 놓는다)
         uint8                               _bBuildAllDataLayers : 1; ///< `instantiateAllDataLayers` — 쿠커의 씬
+        uint8                               _bShutDown           : 1; ///< `shutdown` 을 지났다
         TComponentHandle<CameraComponent>   _activeGameCamera;        ///< 마지막 `resolveActiveGameCamera` 가 고른 카메라(렌더 쪽이 O(1) 로 읽는다)
         TComponentHandle<CameraComponent>   _gameCameraOverride;      ///< `setActiveGameCamera` 로 직접 고른 카메라
     };

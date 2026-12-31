@@ -34,12 +34,14 @@ namespace sw
     class AppearanceDatabase;
     class AppearanceDataWatcher;
     class AutosaveController;
+    class FrameTimeBudget;
     class ScopedGameFeature;
     class LocalStoreSubsystem;
     class IGameStateHost;
     class GameObjectManager;
     class ItemCatalog;
     class NetMessageChannel;
+    enum class StateRestoreProgress : uint8; // Game/Framework/Runtime/Base/Save/IGameStateHost.h
 
     // ------------------------------------------------------------------------------
     // 1) GameInstance — 수명주기는 여기, 파생은 훅만
@@ -259,6 +261,14 @@ namespace sw
          */
         [[nodiscard]] expected<GameStateSnapshot::SaveHeader, SnapshotRestoreFailure> readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size,
                                                                                                          unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
+        /** @brief 복원이 끝난 뒤입니다(한 번에 · 나눠서 모두). 깨진 씬의 세이브 막기를 풀고 읽기 훅을 부릅니다. */
+        void onStateRestored();
+        /** @brief 복원이 진 뒤입니다. 교체 중에 졌으면 세이브 막기를 겁니다. */
+        void onStateRestoreFailed( SerializePurpose purpose, SnapshotRestoreFailure failure );
+        /** @brief 복원을 여러 프레임에 나눠 시작합니다(`IGameStateHost::beginRestore`). */
+        void beginRestore( SerializePurpose purpose, const vector<uint8>& inBytes );
+        /** @brief 시작한 복원을 잇습니다(`IGameStateHost::advanceRestore`). 끝나면 `restoreSnapshot` 과 같은 뒤처리를 합니다. */
+        [[nodiscard]] StateRestoreProgress advanceRestore( const FrameTimeBudget& budget );
 
     private:
         /**

@@ -111,6 +111,7 @@ namespace sw
     class ObjectDestructionKey : public PassKey
     {
         friend class GameObjectManager;                   // 프레임의 파괴 단계 · 소멸자
+        friend class Scene;                               // 나눠 내리기(`Scene::unload`)
         friend class PassKeyAccess<ObjectDestructionKey>; // 상태 복원 · 되돌리기 · 모듈 내림 · 테스트의 접근 형식
         explicit ObjectDestructionKey() = default;
     };
@@ -283,6 +284,11 @@ namespace sw
 
         /** @brief 플레이를 끝냅니다 — 시작했던 컴포넌트마다 onEndPlay 를 한 번 부르고, 시작을 기다리던 줄을 비웁니다. */
         void endPlay();
+        /**
+         * @brief `endPlay` 를 시작한 @p budget 이 닳을 때까지 오브젝트마다 나눠 합니다. 다 끝냈으면 true, 남았으면 false 이고 다음에 불러 잇습니다(게임 스레드).
+         * @details 끝내는 차례와 결과는 한 번에 한 것과 같다. `hasBegunPlay` 는 첫 호출부터 false 이고, 남은 동안 이 씬을 틱하지 않는다.
+         */
+        [[nodiscard]] bool endPlay( const FrameTimeBudget& budget );
 
         /**
          * @brief 씬 걸음 번호입니다. 한 걸음의 틱 · 틱 뒤 큐가 같은 값을 봅니다(`InteractableComponent` 의 걸음마다 한 번 완료).
@@ -732,6 +738,11 @@ namespace sw
          * @details `kMaxClearRounds` 번 거둔 뒤에도 해체 콜백이 만든 오브젝트가 남으면 멈춥니다(`FatalFormat::reportFatalError`). 풀은 소멸자 없이 메모리만 놓으므로 남긴 채 비우면 포인터가 매달린다.
          */
         void clear( const ObjectDestructionKey& key );
+        /**
+         * @brief `clear` 를 시작한 @p budget 이 닳을 때까지 오브젝트마다 나눠 합니다. 다 비웠으면 true, 남았으면 false 이고 다음 `clear` 가 잇습니다(소멸자도 잇는다).
+         * @details 해체하는 차례와 결과는 한 번에 한 것과 같다. 첫 호출에 모든 오브젝트가 목록 · 이름 · id 표에서 빠져 찾히지 않는다. 남은 동안 이 씬을 틱하거나 그리지 않는다.
+         */
+        [[nodiscard]] bool clear( const ObjectDestructionKey& key, const FrameTimeBudget& budget );
 
         /** @brief 이번 프레임에 추가된 GameObject 를 활성 목록에 합칩니다. */
         void mergePendingAdds();
@@ -743,6 +754,12 @@ namespace sw
          *          상태 복원은 시작이 또 세운 파생까지 시작하고 입히려고 false 가 될 때까지 부른다.
          */
         bool dispatchPendingBeginPlay();
+        /**
+         * @brief `dispatchPendingBeginPlay` 를 시작한 @p budget 이 닳을 때까지 나눠 합니다. 한 번 돌 것을 다 했으면 true, 남았으면 false 이고 다음에 불러 잇습니다.
+         * @details 차례와 결과는 한 번에 한 것과 같다. 예산이 닳아도 컴포넌트 하나는 나아간다. 남은 동안 이 씬을 틱하지 않는다.
+         * @param outStarted 하나라도 입혔거나 시작했으면 true 로 바꿉니다(false 로 되돌리지 않는다 — 나눠 부르는 쪽이 들고 있다).
+         */
+        [[nodiscard]] bool dispatchPendingBeginPlay( const FrameTimeBudget& budget, bool& outStarted );
 
         /** @brief 주인 컴포넌트가 세운 파생 오브젝트의 장부입니다(정의는 `SpawnedChildRegistry.h`). 읽기만 내준다 — 적는 길은 `Component::recordSpawnedChild` 와 `restoreDerivedStates` 다. */
         const SpawnedChildRegistry& getSpawnedChildren() const;

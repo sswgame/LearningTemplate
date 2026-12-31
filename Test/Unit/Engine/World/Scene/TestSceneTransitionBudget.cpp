@@ -18,14 +18,15 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
 namespace sw
 {
-    /** @brief `SlowStartTestComponent` 가 미는 가짜 시계와 남기는 기록입니다. 씬 로드가 컴포넌트를 만들어 테스트가 넘길 자리가 없다. */
+    /** @brief `SlowStartTestComponent` · `SlowUnloadTestComponent` 가 미는 가짜 시계와 남기는 기록입니다. 씬 로드가 컴포넌트를 만들어 테스트가 넘길 자리가 없다. */
     struct SlowStartTestLog
     {
         static inline ManualClock    s_clock{ MonotonicMilliseconds{ 0 } };
-        static inline Duration       s_cost{}; ///< 시작 한 번 · 조각 하나가 쓰는 시간
+        static inline Duration       s_cost{}; ///< 시작 · 조각 · 끝내기 · 해체 하나가 쓰는 시간
         static inline vector<string> s_listEvent;
 
         static void reset( Duration cost )
@@ -76,6 +77,29 @@ namespace sw
             Component::onEndPlay();
         }
     };
+
+    /** @brief 끝내기와 해체에 시간이 걸리는 컴포넌트입니다(나가는 씬의 내용). 시작은 기록하지 않는다. */
+    REFLECT( HideInMenu )
+    struct SlowUnloadTestComponent : public Component
+    {
+        REFLECT_BODY();
+
+        explicit SlowUnloadTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void onEndPlay() override
+        {
+            SlowStartTestLog::spend( getOwner(), ":end" );
+            Component::onEndPlay();
+        }
+        void onDestroy() override
+        {
+            SlowStartTestLog::spend( getOwner(), ":destroy" );
+            Component::onDestroy();
+        }
+    };
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSceneTransitionBudget )
@@ -119,6 +143,47 @@ namespace
             manager.endPlay();
             SlowStartTestLog::s_listEvent = listStarted;
             return callCount;
+        }
+
+        /** @brief 끝내기 · 해체에 시간이 걸리는 오브젝트 셋을 세웁니다. 다 내리면 기록은 여섯 줄이다. */
+        static void populateSlowUnload( GameObjectManager& manager )
+        {
+            for ( const utf8* const pName : { "X", "Y", "Z" } )
+            {
+                (void)manager.createGameObject( hashed_string( pName ) )->addComponent<SlowUnloadTestComponent>();
+            }
+            manager.mergePendingAdds();
+        }
+
+        /** @brief 시작한 월드를 프레임마다 @p budgetMicroseconds 로 끝내고 비우고 부른 수를 돌려줍니다. 기록은 `SlowStartTestLog` 에 남는다. */
+        static uint32 unloadWorld( int64 budgetMicroseconds )
+        {
+            GameObjectManager manager;
+            populateSlowUnload( manager );
+            manager.beginPlay();
+            SlowStartTestLog::reset( Duration::fromMilliseconds( 3 ) );
+            uint32 callCount = 1;
+            while ( manager.endPlay( makeStartedBudget( budgetMicroseconds ) ) == false && callCount < kMaxCallCount )
+            {
+                ++callCount;
+            }
+            SW_EXPECT_FALSE( manager.hasBegunPlay() );
+            ++callCount;
+            while ( manager.clear( ObjectDestructionTestAccess::getKey(), makeStartedBudget( budgetMicroseconds ) ) == false && callCount < kMaxCallCount )
+            {
+                SW_EXPECT_NULL( manager.findGameObjectByName( hashed_string( "Z" ) ) ); // 아직 해체하지 않은 것도 첫 호출부터 찾히지 않는다
+                ++callCount;
+            }
+            return callCount;
+        }
+
+        /** @brief `populateSlowUnload` 의 월드를 활성으로 두고 플레이를 켭니다. 앞 씬이 남긴 기록은 지운다. */
+        static void openSlowUnloadScene( SceneSubsystem& sceneManager )
+        {
+            sceneManager.setScenePlaying( false );
+            populateSlowUnload( *sceneManager.createEmptyActiveScene( "Away" )->getObjectManager() );
+            sceneManager.setScenePlaying( true );
+            SlowStartTestLog::s_listEvent.clear();
         }
 
         /** @brief `populate` 의 월드를 담은 씬 파일을 쓰고 id 를 돌려줍니다. 활성 씬은 빈 씬이 된다. */
@@ -221,6 +286,121 @@ SW_TEST_CASE( SceneTransitionBudgetTest, TransitionEndsAfterEverythingStarted )
     SW_EXPECT_EQUAL( generation + 1, sceneManager.getSceneGeneration() );
     SW_EXPECT_EQUAL( size_t{ 1 }, sceneManager.getLoadedScenes().size() ); // 이전 씬은 내려갔다
     SW_EXPECT_TRUE( sceneManager.readLoadProgress( travel ) == SceneLoadProgress::Active );
+    sceneManager.setScenePlaying( false );
+}
+
+/**
+ * @brief [SceneTransitionBudgetTest] 월드 끝내기와 비우기를 시간 상한으로 나누면 여러 번에 끝나고, 끝내기 · 해체의 차례는 한 번에 한 것과 같다. 결정적 실행은 나누지 않는다
+ * @details 한 번에 3 ms 가 드는 끝내기 셋 · 해체 셋을 5 ms 씩 하면 끝내기 두 번, 비우기 두 번이다.
+ */
+SW_TEST_CASE( SceneTransitionBudgetTest, SlicedUnloadKeepsTheOrderOfAFullUnload )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    SW_EXPECT_EQUAL( 2u, Util::unloadWorld( 0 ) );
+    const vector<string> listFull = SlowStartTestLog::s_listEvent;
+    SW_REQUIRE_EQUAL( size_t{ 6 }, listFull.size() );
+    SW_EXPECT_EQUAL( string( "X:end" ), listFull[0] );
+
+    SW_EXPECT_EQUAL( 4u, Util::unloadWorld( 5000 ) );
+    SW_EXPECT_TRUE( SlowStartTestLog::s_listEvent == listFull );
+
+    SW_EXPECT_EQUAL( 7u, Util::unloadWorld( 1 ) ); // 끝내기는 셋, 비우기는 해체 셋 뒤에 남은 것이 없음을 보는 한 번이 더 든다
+    SW_EXPECT_TRUE( SlowStartTestLog::s_listEvent == listFull );
+
+    const test::ScopedDeterministicRunPolicy deterministic{ true };
+    SW_EXPECT_EQUAL( 2u, Util::unloadWorld( 5000 ) );
+    SW_EXPECT_TRUE( SlowStartTestLog::s_listEvent == listFull );
+}
+
+/** @brief [SceneTransitionBudgetTest] 비우다 만 매니저를 그대로 없애도 남은 오브젝트까지 한 번씩 해체한다(전환 중 종료) */
+SW_TEST_CASE( SceneTransitionBudgetTest, DestroyedManagerFinishesASlicedClear )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    SlowStartTestLog::reset( Duration::fromMilliseconds( 3 ) );
+    {
+        GameObjectManager manager;
+        Util::populateSlowUnload( manager );
+        SW_REQUIRE_FALSE( manager.clear( ObjectDestructionTestAccess::getKey(), Util::makeStartedBudget( 1 ) ) );
+        SW_EXPECT_EQUAL( size_t{ 1 }, SlowStartTestLog::s_listEvent.size() );
+    }
+    SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "X:destroy", "Y:destroy", "Z:destroy" } ) );
+}
+
+/** @brief [SceneTransitionBudgetTest] 나가는 씬에 내용이 있는 전환을 나눠도 끝내기 → 시작 → 해체의 차례와 결과가 한 번에 바꾼 것과 같고, 바뀌는 동안 활성 씬은 틱하지 않는 상태다 */
+SW_TEST_CASE( SceneTransitionBudgetTest, SlicedTransitionUnloadsThePreviousSceneInOrder )
+{
+    const test::ScopedScratchDomain domain;
+    SceneSubsystem                  sceneManager;
+    const string                    path = Util::writeScene( sceneManager, domain );
+    vector<string>                  listFull;
+    {
+        const test::ScopedDeterministicRunPolicy deterministic{ true };
+        Util::openSlowUnloadScene( sceneManager );
+        const TaskFuture<SceneHandle> travel = sceneManager.loadSceneAsync( path, SceneLoadType::Travel );
+        sceneManager.waitForPendingLoad();
+        sceneManager.updateTransitions( SlowStartTestLog::s_clock );
+        SW_REQUIRE_TRUE( travel.isReady() );
+        listFull = SlowStartTestLog::s_listEvent;
+        SW_REQUIRE_EQUAL( size_t{ 15 }, listFull.size() ); // 끝내기 셋, 시작 아홉, 해체 셋
+        SW_EXPECT_EQUAL( string( "X:end" ), listFull[0] );
+        SW_EXPECT_EQUAL( string( "A:begin" ), listFull[3] );
+    }
+
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    Util::openSlowUnloadScene( sceneManager );
+    const TaskFuture<SceneHandle> travel = sceneManager.loadSceneAsync( path, SceneLoadType::Travel );
+    sceneManager.waitForPendingLoad();
+    uint32 callCount = 0;
+    while ( travel.isReady() == false && callCount < Util::kMaxCallCount )
+    {
+        sceneManager.updateTransitions( SlowStartTestLog::s_clock );
+        SW_EXPECT_TRUE( sceneManager.isStartingActiveScene() != travel.isReady() ); // 첫 호출이 나가는 씬의 끝내기에 닿는다
+        ++callCount;
+    }
+    SW_REQUIRE_TRUE( travel.isReady() );
+    SW_EXPECT_TRUE( callCount > 10u ); // 시작만 나누면 일곱 번이다. 끝내기와 해체도 오브젝트마다 나뉜다
+    SW_EXPECT_TRUE( SlowStartTestLog::s_listEvent == listFull );
+    SW_EXPECT_EQUAL( size_t{ 1 }, sceneManager.getLoadedScenes().size() );
+    sceneManager.setScenePlaying( false );
+}
+
+/** @brief [SceneTransitionBudgetTest] 할 일이 남았다고 답한 활성화 구독자는 다음 갱신에 다시 불리고, 그동안 문서 내용은 시작하지 않으며 전환도 끝나지 않는다 */
+SW_TEST_CASE( SceneTransitionBudgetTest, PendingActivationHandlerHoldsTheStart )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    const test::ScopedScratchDomain          domain;
+    SceneSubsystem                           sceneManager;
+    const string                             path = Util::writeScene( sceneManager, domain );
+    sceneManager.setScenePlaying( true );
+    uint32             leftCount    = 2;
+    size_t             startedCount = 0; // 구독자가 불릴 때 이미 시작한 수
+    const Subscription subscription = sceneManager.onSceneActivated().add( SW_DELEGATE_LAMBDA( SceneActivatedHandler, [&leftCount, &startedCount]( Scene& /*scene*/, const FrameTimeBudget& /*budget*/, bool& outPending )
+    {
+        startedCount += SlowStartTestLog::s_listEvent.size();
+        if ( leftCount == 0 )
+            return;
+        --leftCount;
+        outPending = true;
+    } ) );
+
+    const TaskFuture<SceneHandle> travel = sceneManager.loadSceneAsync( path, SceneLoadType::Travel );
+    sceneManager.waitForPendingLoad();
+    for ( uint32 left = 2; left > 0; --left )
+    {
+        sceneManager.updateTransitions( SlowStartTestLog::s_clock );
+        SW_EXPECT_EQUAL( left - 1, leftCount );
+        SW_EXPECT_TRUE( sceneManager.isStartingActiveScene() );
+        SW_EXPECT_TRUE( SlowStartTestLog::s_listEvent.empty() );
+    }
+    uint32 callCount = 0;
+    while ( travel.isReady() == false && callCount < Util::kMaxCallCount )
+    {
+        sceneManager.updateTransitions( SlowStartTestLog::s_clock );
+        ++callCount;
+    }
+    SW_REQUIRE_TRUE( travel.isReady() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, startedCount );
+    SW_EXPECT_EQUAL( size_t{ 9 }, SlowStartTestLog::s_listEvent.size() );
     sceneManager.setScenePlaying( false );
 }
 

@@ -132,10 +132,11 @@ namespace sw
     /** @brief 활성으로 바꾸는 중인 씬 하나입니다(`SceneSubsystem::advanceActivation`). */
     struct SceneActivation
     {
-        CompletedSceneLoad  _load{};                              ///< 씬은 `Accept` 가 로드된 씬 목록으로 옮긴다
-        Scene*              _pScene{ nullptr };                   ///< 들어오는 씬. `Accept` 뒤에 있다
-        Scene*              _pPrevious{ nullptr };                ///< 나가는 씬. `Enter` 가 적는다
-        SceneActivationStep _step{ SceneActivationStep::Accept }; ///< 다음에 할 단계
+        CompletedSceneLoad    _load{};                              ///< 씬은 `Accept` 가 로드된 씬 목록으로 옮긴다
+        SceneDefaultsProgress _defaults{};                          ///< `Defaults` 의 진행
+        Scene*                _pScene{ nullptr };                   ///< 들어오는 씬. `Accept` 뒤에 있다
+        Scene*                _pPrevious{ nullptr };                ///< 나가는 씬. `Enter` 가 적는다. 없으면 nullptr
+        SceneActivationStep   _step{ SceneActivationStep::Accept }; ///< 다음에 할 단계
     };
 
     /**
@@ -436,7 +437,7 @@ namespace sw
         // 플레이는 알리는 길(`setScenePlaying`)로 끝낸다. 구독자가 끝 알림을 받고, 영속 표시도 여기서 잊는다(다시 연 매니저의 새 씬에서 같은 id 의 남의 오브젝트를 옮기지 않게).
         // 활성은 씬을 내리기 전에 비운다. 그래서 onEndPlay 는 아직 살아 있는 씬을 본다.
         setScenePlaying( false );
-        activateScene( nullptr );
+        deactivateScene();
         // 씬 정리는 소멸자 한 곳이 한다. 자리를 먼저 비운 채 소멸시켜, 소멸 중의 조회가 지우는 중인 목록을 보지 않게 한다.
         for ( unique_ptr<Scene>& scene : _listLoadedScene )
         {
@@ -466,7 +467,7 @@ namespace sw
         if ( _listLoadedScene.empty() )
             return;
         // 씬을 바꿀 때(`advanceActivation`)와 같은 순서 — 활성을 비우고 알린 뒤 내린다. 덧붙여 연 씬도 앞 게임의 것이다.
-        activateScene( nullptr );
+        deactivateScene();
         ++_sceneGeneration;
         broadcastGameObjectsInvalidated();
         while ( _listLoadedScene.empty() == false )
@@ -490,70 +491,142 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Scene.apply.register" );
             scene.finishHeldRegistration(); // 워커에서 지은 씬의 등록 · 로드 뒤 처리(게임 스레드) — 기본값 걸기 · 카메라 고르기가 레지스트리를 본다
         }
-        // 기본 머티리얼 · 기본 카메라 · 메시 기본값을 건다(디바이스가 없는 테스트는 건너뛴다). 머티리얼 없는 메시가 그려지려면 필요하다.
-        if ( _pRenderBinding != nullptr )
-        {
-            SW_PROFILE_SCOPE( "GT.Scene.apply.defaults" );
-            if ( scene.initialize() == false )
-                SW_LOG_WARNING_ID( "SceneSubsystem.SceneCouldNotAcquire", "Scene '%#' could not acquire its default material", scene.getName() );
-            _pRenderBinding->applySceneDefaults( scene );
-        }
+        // 기본 머티리얼 · 기본 카메라를 건다(디바이스가 없는 테스트는 건너뛴다). 메시 기본값은 `applySceneDefaults` 가 건다.
+        if ( _pRenderBinding != nullptr && scene.initialize() == false )
+            SW_LOG_WARNING_ID( "SceneSubsystem.SceneCouldNotAcquire", "Scene '%#' could not acquire its default material", scene.getName() );
+    }
+
+    bool SceneSubsystem::applySceneDefaults( Scene& scene, SceneDefaultsProgress& progress, const FrameTimeBudget& budget )
+    {
+        if ( _pRenderBinding == nullptr )
+            return true;
+        SW_PROFILE_SCOPE( "GT.Scene.apply.defaults" );
+        return _pRenderBinding->applySceneDefaults( scene, progress, budget );
     }
 
     bool SceneSubsystem::advanceActivation( SceneActivation& activation, const FrameTimeBudget& budget )
     {
-        // shortcut: 넷 세션에 든 월드는 바뀐 뒤의 일을 나누지 않는다(반쯤 시작한 월드에 네트워크 메시지가 닿는다), 세션 안 전환의 끊김이 재어지면 수신도 함께 미룬다.
-        const FrameTimeBudget enteredBudget = _netLink.isComplete() ? FrameTimeBudget{} : budget;
-        if ( activation._step == SceneActivationStep::Accept )
+        while ( activation._step != SceneActivationStep::Done )
         {
-            // 렌더 스레드만 비운다 — 새 씬이 기본 자원을 표에 올리는 동안 기록하지 않게 한다. 이전 씬의 자원은 `releaseHandle` 과 해제 큐가 GPU 뒤로 미루므로 GPU 를 기다리지 않는다.
-            if ( _pRenderBinding != nullptr )
-                _pRenderBinding->flushRenderThread();
-            activation._pScene = activation._load._scene.get();
-            applyScene( *activation._pScene );
-            _listLoadedScene.push_back( std::move( activation._load._scene ) );
-            activation._step = SceneActivationStep::Enter;
-            if ( budget.isExhausted() )
+            if ( advanceActivationStep( activation, budget ) == false )
+                return false;
+            if ( activation._step != SceneActivationStep::Done && budget.isExhausted() )
                 return false;
         }
-        GameObjectManager* const pManager = activation._pScene->getObjectManager();
-        if ( activation._step == SceneActivationStep::Enter )
-        {
-            SW_PROFILE_SCOPE( "GT.Scene.apply.activate" ); // 나가는 씬의 endPlay · 영속 오브젝트 옮기기
-            activation._pPrevious = _pActiveScene;
-            activateScene( activation._pScene );
-            // 활성화 알림에서 내용을 갈아 끼운 쪽(스냅숏 복원)이 비운 매니저를 이미 시작시켰으면 다시 시작하지 않는다.
-            const bool bNeedsStart = _bWorldPlaying && pManager != nullptr && pManager->hasBegunPlay() == false;
-            activation._step       = bNeedsStart ? SceneActivationStep::Start : SceneActivationStep::Leave;
-            if ( enteredBudget.isExhausted() )
-                return false;
-        }
-        if ( activation._step == SceneActivationStep::Start )
-        {
-            SW_PROFILE_SCOPE( "GT.Scene.apply.start" );
-            if ( pManager->beginPlay( enteredBudget ) == false )
-                return false;
-            activation._step = SceneActivationStep::Leave;
-            if ( enteredBudget.isExhausted() )
-                return false;
-        }
+        return true;
+    }
 
-        ++_sceneGeneration;
-        broadcastGameObjectsInvalidated();
-        Scene* const pPrevious = activation._pPrevious;
-        if ( pPrevious != nullptr )
+    bool SceneSubsystem::advanceActivationStep( SceneActivation& activation, const FrameTimeBudget& budget )
+    {
+        switch ( activation._step )
         {
-            SW_PROFILE_SCOPE( "GT.Scene.apply.unload" );
-            if ( _pRenderBinding != nullptr )
-                _pRenderBinding->flushRenderThread(); // `Accept` 뒤로 프레임이 갈렸으면 렌더 스레드가 다시 기록하고 있다
-            unloadScene( pPrevious );
-        }
-        if ( _services._pAssetManager != nullptr )
-        {
-            engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
-            // 나간 씬만 쓰던 에셋은 유예 없이 거둔다(들어온 씬이 이미 잡은 것은 남는다).
-            if ( pPrevious != nullptr )
-                (void)_services._pAssetManager->getCacheRegistry().collectUnusedAssets( 0 );
+            case SceneActivationStep::Accept:
+            {
+                // 렌더 스레드를 비우지 않는다 — 등록 · 기본값이 만지는 것은 플레이 중 스폰이 프레임마다 만지는 것과 같고(머티리얼은 게임 스레드 객체다), GPU 자원은 렌더 스레드가 만든다.
+                activation._pScene = activation._load._scene.get();
+                applyScene( *activation._pScene );
+                _listLoadedScene.push_back( std::move( activation._load._scene ) );
+                activation._step = SceneActivationStep::Defaults;
+                return true;
+            }
+            case SceneActivationStep::Defaults:
+            {
+                if ( applySceneDefaults( *activation._pScene, activation._defaults, budget ) == false )
+                    return false;
+                activation._step = SceneActivationStep::Enter;
+                return true;
+            }
+            case SceneActivationStep::Enter:
+            {
+                SW_PROFILE_SCOPE( "GT.Scene.apply.carry" );
+                activation._pPrevious = _pActiveScene;
+                // 플레이 중이면 영속 루트를 들어오는 씬으로 옮겨 심는다 — 나가는 씬이 끝나기(endPlay) 전에, 상태가 살아 있을 때.
+                if ( _bWorldPlaying && activation._pPrevious != nullptr )
+                    carryPersistentObjects( activation._pPrevious, activation._pScene );
+                activation._step = SceneActivationStep::EndPrevious;
+                return true;
+            }
+            case SceneActivationStep::EndPrevious:
+            {
+                SW_PROFILE_SCOPE( "GT.Scene.apply.endPrevious" );
+                GameObjectManager* const pPreviousManager = Scene::findObjectManager( activation._pPrevious );
+                const bool               bEnds            = _bWorldPlaying && pPreviousManager != nullptr;
+                if ( bEnds && pPreviousManager->endPlay( budget ) == false )
+                    return false;
+                activation._step = SceneActivationStep::Activate;
+                return true;
+            }
+            case SceneActivationStep::Activate:
+            {
+                SW_PROFILE_SCOPE( "GT.Scene.apply.activate" );
+                activateScene( *activation._pScene );
+                activation._step = SceneActivationStep::Restore;
+                return true;
+            }
+            case SceneActivationStep::Restore:
+            {
+                SW_PROFILE_SCOPE( "GT.Scene.apply.restore" );
+                // 내용을 갈아 끼우는 쪽(스냅숏 복원)은 문서 내용이 시작하기 앞인 여기서 한다(`SceneActivatedDelegate`).
+                bool bPending = false;
+                _onSceneActivated.broadcast( *activation._pScene, budget, bPending );
+                if ( bPending )
+                    return false;
+                // 갈아 끼운 쪽이 비운 매니저를 이미 시작시켰으면 다시 시작하지 않는다.
+                const GameObjectManager* const pManager    = activation._pScene->getObjectManager();
+                const bool                     bNeedsStart = _bWorldPlaying && pManager != nullptr && pManager->hasBegunPlay() == false;
+                activation._step                           = bNeedsStart ? SceneActivationStep::Start : SceneActivationStep::Leave;
+                return true;
+            }
+            case SceneActivationStep::Start:
+            {
+                SW_PROFILE_SCOPE( "GT.Scene.apply.start" );
+                if ( activation._pScene->getObjectManager()->beginPlay( budget ) == false )
+                    return false;
+                activation._step = SceneActivationStep::Leave;
+                return true;
+            }
+            case SceneActivationStep::Leave:
+            {
+                SW_PROFILE_SCOPE( "GT.Scene.apply.leave" );
+                ++_sceneGeneration;
+                broadcastGameObjectsInvalidated();
+                if ( activation._pPrevious != nullptr && _pFocusedScene == activation._pPrevious )
+                    _pFocusedScene = nullptr; // 비우는 동안 툴이 겨누지 않게
+                activation._step = SceneActivationStep::Unload;
+                return true;
+            }
+            case SceneActivationStep::Unload:
+            {
+                SW_PROFILE_SCOPE( "GT.Scene.apply.unload" );
+                // 렌더 스레드를 비우지 않는다 — 오브젝트 해체는 플레이 중 파괴와 같은 길이다. 이전 씬의 자원은 `releaseHandle` 과 해제 큐가 GPU 뒤로 미룬다.
+                if ( activation._pPrevious != nullptr && activation._pPrevious->unload( budget ) == false )
+                    return false;
+                activation._step = SceneActivationStep::Release;
+                return true;
+            }
+            case SceneActivationStep::Release:
+            {
+                SW_PROFILE_SCOPE( "GT.Scene.apply.release" );
+                const bool bHasPrevious = activation._pPrevious != nullptr;
+                // 이미 낸 패킷이 이전 씬의 에셋을 읽고 있을 수 있다 — 아래에서 유예 없이 거두므로 렌더 스레드만 비운다.
+                if ( bHasPrevious && _pRenderBinding != nullptr )
+                    _pRenderBinding->flushRenderThread();
+                unloadScene( activation._pPrevious );
+                activation._pPrevious = nullptr;
+                if ( _services._pAssetManager != nullptr )
+                {
+                    engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
+                    // 나간 씬만 쓰던 에셋은 유예 없이 거둔다(들어온 씬이 이미 잡은 것은 남는다).
+                    if ( bHasPrevious )
+                        (void)_services._pAssetManager->getCacheRegistry().collectUnusedAssets( 0 );
+                }
+                activation._step = SceneActivationStep::Done;
+                return true;
+            }
+            case SceneActivationStep::Done:
+            {
+                break;
+            }
         }
         return true;
     }
@@ -590,7 +663,7 @@ namespace sw
 
     bool SceneSubsystem::isStartingActiveScene() const
     {
-        return _pActivation != nullptr && ( _pActivation->_step == SceneActivationStep::Start || _pActivation->_step == SceneActivationStep::Leave );
+        return _pActivation != nullptr && _pActivation->_step > SceneActivationStep::Enter;
     }
 
     /**
@@ -1326,6 +1399,8 @@ namespace sw
         unique_ptr<Scene>     scene  = sw::make_unique<Scene>( name, _services );
         Scene* const          pScene = scene.get();
         applyScene( *pScene );
+        SceneDefaultsProgress defaults{};
+        (void)applySceneDefaults( *pScene, defaults, FrameTimeBudget{} ); // 무제한 예산은 늘 한 번에 끝난다
         _pPreviews->add( std::move( scene ) );
         (void)_pPreviews->setPolicy( pScene, policy ); // 방금 넣은 미리보기 씬이라 늘 찾는다
         return pScene;
@@ -1638,28 +1713,23 @@ namespace sw
         _listPersistentObjectID = std::move( listKept );
     }
 
-    void SceneSubsystem::activateScene( Scene* pScene )
+    void SceneSubsystem::activateScene( Scene& scene )
     {
-        if ( _pActiveScene == pScene )
-            return;
-        // 플레이 중이면 영속 루트를 들어오는 씬으로 옮겨 심는다 — 나가는 씬이 끝나기(endPlay) 전에, 상태가 살아 있을 때.
-        const bool bCarryPersistent = _bWorldPlaying && _pActiveScene != nullptr && pScene != nullptr;
-        if ( bCarryPersistent )
-            carryPersistentObjects( _pActiveScene, pScene );
-        // 플레이 중이면 나가는 씬을 끝낸다(씬을 내리기 전 — 언로드는 활성을 먼저 비운다).
-        const bool bEndOutgoingPlay = _bWorldPlaying && _pActiveScene != nullptr && _pActiveScene->getObjectManager() != nullptr;
-        if ( bEndOutgoingPlay )
-            _pActiveScene->getObjectManager()->endPlay();
-        _pActiveScene = pScene;
+        _pActiveScene = &scene;
         // 넷 링크는 플레이가 시작되기 전(`beginPlay` 앞)에 활성 씬에만 올린다 — 올리는 것이 곧 월드를 여는 것이라, 활성이 아닌 씬이 월드를 바꾸지 않는다.
         // 미리보기 씬은 만드는 쪽(가상 서버 하니스)이 자기 링크를 올린다.
-        GameObjectManager* const pNewManager = Scene::findObjectManager( pScene );
-        if ( _netLink.isComplete() && pNewManager != nullptr )
-            (void)pNewManager->getSubsystem<SceneNetContextSubsystem>().link( _netLink, SceneNetContextSubsystem::computeSceneID( pScene->getSourcePath() ) );
-        if ( pNewManager == nullptr )
-            return;
-        // 내용을 갈아 끼우는 쪽(스냅숏 복원)은 문서 내용이 시작하기 앞인 여기서 한다(`SceneActivatedDelegate`).
-        _onSceneActivated.broadcast( *pScene );
+        GameObjectManager* const pManager = scene.getObjectManager();
+        if ( _netLink.isComplete() && pManager != nullptr )
+            (void)pManager->getSubsystem<SceneNetContextSubsystem>().link( _netLink, SceneNetContextSubsystem::computeSceneID( scene.getSourcePath() ) );
+    }
+
+    void SceneSubsystem::deactivateScene()
+    {
+        // 플레이 중이면 나가는 씬을 끝낸다(씬을 내리기 전 — 언로드는 활성을 먼저 비운다). 나눠 끝내던 씬이면 남은 것부터 잇는다.
+        GameObjectManager* const pManager = findActiveObjectManager();
+        if ( _bWorldPlaying && pManager != nullptr )
+            pManager->endPlay();
+        _pActiveScene = nullptr;
     }
 
     void SceneSubsystem::setNetContext( const SceneNetContext& value )
@@ -1706,7 +1776,7 @@ namespace sw
             return;
 
         if ( _pActiveScene == pScene )
-            activateScene( nullptr );
+            deactivateScene();
         if ( _pFocusedScene == pScene )
             _pFocusedScene = nullptr;
 

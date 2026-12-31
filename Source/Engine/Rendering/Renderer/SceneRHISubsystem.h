@@ -53,8 +53,8 @@ namespace sw
             /** @brief 씬 매니저에 걸기 전에 붙이고 뗀 뒤에 놓는다. 걸려 있는 동안 @p pDevice 는 nullptr 가 아니다. */
             void linkDevice( IRHIDevice* pDevice ) { _pDevice = pDevice; }
 
-            void flushRenderThread() override;
-            void applySceneDefaults( Scene& scene ) override;
+            void               flushRenderThread() override;
+            [[nodiscard]] bool applySceneDefaults( Scene& scene, SceneDefaultsProgress& progress, const FrameTimeBudget& budget ) override;
 
         private:
             IRHIDevice* _pDevice{ nullptr };

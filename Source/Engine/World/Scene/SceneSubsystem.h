@@ -44,6 +44,7 @@ namespace sw
     class ClockReference;
     class FrameTimeBudget;
     struct SceneActivation;
+    struct SceneDefaultsProgress;
     struct ScenePlaySnapshot;
 
     /**
@@ -72,12 +73,14 @@ namespace sw
     using WorldPlayChangedDelegate = MulticastDelegate<void( bool bPlaying )>;
 
     /**
-     * @brief 씬이 활성이 됐다는 알림입니다 — 플레이 중이면 그 씬의 내용이 시작(`beginPlay`)하기 앞에 옵니다(`SceneSubsystem::activateScene`).
+     * @brief 씬이 활성이 됐다는 알림입니다 — 플레이 중이면 그 씬의 내용이 시작(`beginPlay`)하기 앞에 옵니다(`SceneActivationStep::Restore`).
+     *        할 일이 남은 구독자는 @p outPending 을 켜고, 하나라도 켜면 다음 프레임에 새 @p budget 으로 모두 다시 불립니다. 다 한 구독자는 다시 불려도 아무것도 하지 않습니다.
      * @details 연 씬의 내용을 갈아 끼우는 쪽(스냅숏 복원)은 여기서 한다. 로드의 답(`loadSceneAsync` 의 future)을 받은 뒤에 갈아 끼우면 문서 내용이 시작하고 한 프레임 돈 뒤 지워지고
      *          되살린 내용이 또 시작한다(허브 복귀마다 게임 모드 시작 · 내비메시 굽기가 두 번 돌았다). 갈아 끼운 쪽이 비운 매니저를 시작시켰으면(`GameStateSnapshot::readEnvelope`)
      *          매니저는 다시 시작시키지 않고, 손대지 않았으면 문서 내용을 그대로 시작시킨다. 언리얼 `AGameModeBase::InitGame`(액터 BeginPlay 앞)에서 세이브를 얹는 자리다.
      */
-    using SceneActivatedDelegate = MulticastDelegate<void( Scene& scene )>;
+    using SceneActivatedHandler  = Delegate<void( Scene& scene, const FrameTimeBudget& budget, bool& outPending )>;
+    using SceneActivatedDelegate = MulticastDelegate<void( Scene& scene, const FrameTimeBudget& budget, bool& outPending )>;
 
     /** @brief 씬 로드 요청 하나의 지금 상태입니다(`SceneSubsystem::readLoadProgress`). */
     ENUM()
@@ -98,14 +101,24 @@ namespace sw
         NoSlot  ENUMERATOR( Text = "other scenes hold every preload slot - it is read on entry" ),     ///< 상한만큼의 씬을 다른 쪽이 계속 청하고 있다 — 다시 청하면 자리가 날 때 읽는다
     };
 
-    /** @brief 지은 씬을 활성으로 바꾸는 일이 다음에 할 단계입니다(`SceneSubsystem::advanceActivation`). 단계 사이와 `Start` 안에서 프레임이 갈릴 수 있습니다. */
+    /**
+     * @brief 지은 씬을 활성으로 바꾸는 일이 다음에 할 단계입니다(`SceneSubsystem::advanceActivation`). 적힌 차례로 하고, 단계 사이와 "나눠" 라 적은 단계 안에서 프레임이 갈릴 수 있습니다.
+     * @details `EndPrevious` 부터는 활성 씬을 틱하지 않는다(`SceneSubsystem::isStartingActiveScene`) — 그 앞에서는 나가는 씬이 그대로 돈다.
+     */
     ENUM()
     enum class SceneActivationStep : uint8
     {
-        Accept, ///< 등록 · 기본값을 끝내고 로드된 씬 목록에 넣는다
-        Enter,  ///< 나가는 씬의 플레이를 끝내고 활성 씬을 바꾼다
-        Start,  ///< 들어온 씬의 컴포넌트를 시작한다(`GameObjectManager::beginPlay( budget )`)
-        Leave,  ///< 씬이 바뀌었음을 알리고 이전 씬을 내린다
+        Accept,      ///< 등록을 끝내고 로드된 씬 목록에 넣는다
+        Defaults,    ///< 메시 · 머티리얼 기본값을 나눠 건다(`ISceneRenderBinding::applySceneDefaults`)
+        Enter,       ///< 영속 오브젝트를 들어오는 씬으로 옮긴다
+        EndPrevious, ///< 나가는 씬의 플레이를 나눠 끝낸다(`GameObjectManager::endPlay( budget )`)
+        Activate,    ///< 활성 씬을 바꾸고 넷 링크를 올린다
+        Restore,     ///< 활성이 됐음을 알려 내용을 갈아 끼우는 쪽이 나눠 되살리게 한다(`SceneActivatedDelegate`)
+        Start,       ///< 들어온 씬의 컴포넌트를 나눠 시작한다(`GameObjectManager::beginPlay( budget )`)
+        Leave,       ///< 씬이 바뀌었음을 알린다(씬 세대 · `onGameObjectsInvalidated`)
+        Unload,      ///< 이전 씬이 든 것을 나눠 놓는다(`Scene::unload`)
+        Release,     ///< 이전 씬을 없애고 그 씬만 쓰던 에셋을 거둔다
+        Done,        ///< 끝났다
     };
 
     /**
@@ -211,7 +224,7 @@ namespace sw
         /**
          * @brief 끝난 비동기 로드를 활성 씬으로 바꿔 넣습니다. 메인 스레드에서 프레임당 한 번 부르십시오.
          * @details 한 번에 설정의 시간 상한(`SceneTransitionSettings::_activationBudgetMicroseconds`)까지만 하고 남은 일은 다음 호출이 잇는다(언리얼 레벨 스트리밍의 AddToWorld).
-         *          요청의 답(future) · 씬 세대 · `isTransitioning` 은 컴포넌트 시작까지 다 끝나야 바뀌고, 그동안 활성 씬은 틱하지 않는다. 결정적 실행은 한 번에 끝낸다.
+         *          씬 세대는 들어온 씬의 컴포넌트가 모두 시작해야 오르고, 요청의 답(future) · `isTransitioning` 은 이전 씬까지 다 내려야 바뀐다. 활성 씬은 나가는 씬의 플레이를 끝내기 시작할 때부터 그때까지 틱하지 않는다. 결정적 실행은 한 번에 끝낸다.
          */
         void updateTransitions();
         /** @brief 쓴 시간을 @p clock 으로 재는 `updateTransitions` 입니다(테스트의 `ManualClock`). */
@@ -222,7 +235,7 @@ namespace sw
          * @details 언리얼 `FPreviewScene` · 유니티 `PreviewRenderUtility` 자리입니다. 씬마다 오브젝트 매니저와 씬 범위
          *          (`GameObjectManager::getSceneScope`)가 따로라 서비스(물리 · 오디오 · 내비)도 월드마다 하나씩입니다.
          *          틱은 `updatePreviewScenes` 가 정책대로 하고, 월드 플레이 상태(`setScenePlaying`)는 따르지 않습니다(`ScenePreviewPolicy::_bPlay` 가 따로 정한다).
-         *          렌더 쪽이 걸려 있으면(`setRenderBinding`) 다른 씬과 같이 `applyScene` 이 기본 머티리얼 · 카메라를 겁니다 — 미리보기 창은 곧바로 그리기 때문입니다.
+         *          렌더 쪽이 걸려 있으면(`setRenderBinding`) 다른 씬과 같이 `applyScene` · `applySceneDefaults` 가 기본 머티리얼 · 카메라를 겁니다 — 미리보기 창은 곧바로 그리기 때문입니다.
          *          그림은 호스트가 이 씬의 키로 뷰를 요청할 때만 나옵니다(`PreviewSceneView` · `RenderPacketBuilder::populateScenePreviews`).
          * @return 만든 씬. 매니저가 소유하며 `destroyPreviewScene` 이나 `shutdownSubsystem` 이 내립니다.
          */
@@ -298,6 +311,11 @@ namespace sw
         /** @brief 비동기 로드가 진행 중이거나, 교체 대기거나, 나눠 하는 교체(`updateTransitions`)가 남았으면 true 입니다. */
         bool isTransitioning() const;
         /**
+         * @brief 나눠 하는 교체가 나가는 씬의 플레이를 끝내기 시작해 이전 씬을 다 내리기까지면 true 입니다 — 활성 씬이 반쯤 끝났거나 반쯤 시작했다.
+         * @details 그동안 활성 씬은 틱하지 않고, 엔진 루프는 이벤트를, 클라이언트로 붙은 게임 인스턴스는 받은 네트워크 메시지를 나르지 않는다 — 먼저 시작한 것이 낸 것을 아직 시작하지 않은 쪽이 놓친다. 쌓인 것은 다 시작한 프레임에 나른다.
+         */
+        bool isStartingActiveScene() const;
+        /**
          * @brief 모듈을 내리기 앞에 도는 씬 로드를 멈추고 지은 씬을 없앱니다. 요청은 남아 다음 `updateTransitions` 가 새 타입 표로 다시 띄웁니다.
          * @details 활성으로 바꾸던 씬은 멈추지 않고 그 자리에서 마저 바꾼다. 요청자의 약속은 그대로다 — 리로드가 이동 하나를 실패로 만들지 않는다. 새로 선 모듈은 `replayPendingLoadRequests` 로 그 요청을 다시 받는다.
          */
@@ -360,8 +378,6 @@ namespace sw
         [[nodiscard]] bool writeActiveScene( const AbsolutePath& absPath, const string& sourceID );
         /** @brief 활성 씬만 틱합니다. 붙잡힌 동안(`suspendActiveSceneUpdate`)과 시작이 남은 동안(`isStartingActiveScene`)에는 틱하지 않습니다. */
         void update( GameSeconds deltaTime );
-        /** @brief 활성 씬은 바뀌었는데 컴포넌트 시작이나 이전 씬 내리기가 남았으면 true 입니다. 엔진 루프는 그동안 이벤트도 나르지 않는다 — 먼저 시작한 것이 낸 이벤트를 아직 시작하지 않은 구독자가 놓친다. */
-        bool isStartingActiveScene() const;
         /**
          * @brief 이번 프레임에 그려질 미리보기 씬(@p listDrawnSceneKey)을 실제 경과로 틱합니다. 배속은 그 씬의 세계 시계가 곱하고, 전역 `GameTimeScaleSubsystem` 은 곱하지 않습니다(게임 월드 전용).
          * @details 활성 씬 틱과 별개로 프레임마다 한 번 부릅니다(`Engine::Frame::updateScenes` 가 호스트의 미리보기 뷰 요청에서 키를 모아 넘긴다).
@@ -371,12 +387,16 @@ namespace sw
         /** @brief 로드된 씬을 내리고 종료합니다(`shutdownSubsystem` 과 소멸자가 부른다). */
         void shutdown();
         /**
-         * @brief 씬을 받아들이는 유일한 길입니다 — 핸들 번호를 매기고 쥔 등록을 끝내고, 디바이스가 걸려 있으면 `Scene::initialize` 를 부릅니다. 목록에 넣는 것은 부르는 쪽입니다.
+         * @brief 씬을 받아들이는 유일한 길입니다 — 핸들 번호를 매기고 쥔 등록을 끝내고, 디바이스가 걸려 있으면 `Scene::initialize` 를 부릅니다. 목록에 넣는 것과 `applySceneDefaults` 는 부르는 쪽입니다.
          * @details 만들기(`createEmptyActiveScene` · `createPreviewScene`)와 비동기 로드 결과가 모두 여기로 옵니다. 길마다 초기화 여부가 갈리지 않게 하려고 한 곳에 둡니다.
          */
         void applyScene( Scene& scene );
-        /** @brief @p activation 을 @p budget 이 닳을 때까지 진행합니다. 이전 씬까지 내렸으면 true, 남았으면 false 입니다(부를 때마다 한 단계나 컴포넌트 하나는 나아간다). */
+        /** @brief 받아들인 @p scene 에 렌더 기본값을 겁니다(`ISceneRenderBinding::applySceneDefaults`). 디바이스가 걸려 있지 않으면 할 일이 없습니다(true). */
+        [[nodiscard]] bool applySceneDefaults( Scene& scene, SceneDefaultsProgress& progress, const FrameTimeBudget& budget );
+        /** @brief @p activation 을 @p budget 이 닳을 때까지 진행합니다. 이전 씬까지 내렸으면 true, 남았으면 false 입니다(부를 때마다 한 단계나 오브젝트 하나는 나아간다). */
         [[nodiscard]] bool advanceActivation( SceneActivation& activation, const FrameTimeBudget& budget );
+        /** @brief 지금 단계를 합니다. 끝냈으면 다음 단계로 넘기고 true, 단계 안에서 @p budget 이 닳아 남았으면 false 입니다. */
+        [[nodiscard]] bool advanceActivationStep( SceneActivation& activation, const FrameTimeBudget& budget );
         /** @brief 진행 중인 활성화(`_pActivation`)를 @p budget 만큼 잇고, 끝났으면 로드의 약속을 채웁니다. */
         void continueActivation( const FrameTimeBudget& budget );
         /** @brief 진행 중인 활성화가 있으면 이 자리에서 마저 끝냅니다. 반쯤 바뀐 씬을 볼 수 없는 일(모듈 내리기 · 플레이 바꾸기 · 새 활성 씬) 앞에 부릅니다. */
@@ -385,8 +405,10 @@ namespace sw
         void discardActivation();
         /** @brief 씬을 언로드하고 목록에서 제거합니다. */
         void unloadScene( Scene* pScene );
-        /** @brief 활성 씬을 바꿉니다. `_pActiveScene` 대입은 모두 여기로 옵니다. 들어온 씬의 시작(`beginPlay`)은 부르는 쪽이 합니다. */
-        void activateScene( Scene* pScene );
+        /** @brief @p scene 을 활성으로 두고 넷 링크를 올립니다. 앞 씬의 끝 · 알림 · 시작은 활성화 단계(`advanceActivationStep`)가 합니다. */
+        void activateScene( Scene& scene );
+        /** @brief 활성 씬이 없는 상태로 둡니다. 플레이 중이면 그 씬의 플레이를 끝낸다. */
+        void deactivateScene();
         /** @brief 표시된 영속 루트와 그 자손을 @p pFrom 에서 @p pTo 로 같은 id 로 옮겨 심습니다. 사라진 루트는 표시에서 뺍니다. */
         void carryPersistentObjects( Scene* pFrom, Scene* pTo );
         /** @brief `onGameObjectsInvalidated` 구독자에게 알립니다(활성 씬이 바뀔 때 · 종료). */

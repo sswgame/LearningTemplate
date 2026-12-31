@@ -241,7 +241,7 @@ namespace sw
         }
         // 머리만 읽어 찍은 씬과 미니게임을 본다. 같은 씬 · 같은 미니게임(또는 씬 없이 찍은 세이브)이면 바로 적용하고, 아니면 그 미니게임을 켜고 그 씬을 연 뒤 적용한다 —
         // 언리얼 게임이 세이브의 맵 이름으로 `OpenLevel` 한 뒤 적용하는 것과 같다(유니티는 `LoadSceneAsync` 의 완료에서 적용). 미니게임은 URL 로 경험 · 게임 모드를 함께 싣는 자리다.
-        // 여기서 한 번만 푼다. 씬을 여는 동안 기다리는 칸과 `restoreSlot` 이 푼 것을 그대로 받는다.
+        // 여기서 한 번만 푼다. 씬이 활성이 된 자리의 함수(`restoreScene`)와 `restoreSlot` 이 푼 것을 그대로 받는다.
         const shared_ptr<SlotContent>           pContent = make_shared<SlotContent>();
         optional<GameStateSnapshot::SaveHeader> info     = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
         if ( info.has_value() == false || MinigameStack::readSaveState( info->_minigameBytes, pContent->_minigameState ) == false )
@@ -273,13 +273,13 @@ namespace sw
             _pendingSlotRestore               = nullopt;
             publishSlotLoaded( previous._slot, false, previous._onApplied, previous._sessionTravel );
         }
-        _pendingSlotRestore = PendingSlotRestore{ slot, pContent, sessionTravel, false, onApplied };
+        _pendingSlotRestore = PendingSlotRestore{ slot, sessionTravel, false, onApplied };
         // 미니게임 밖의 세이브는 장치 밖 이동이다 — 켜진 미니게임이 있으면 흐름이 비운다.
         const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, sessionTravel]( Scene* pScene )
         { onSaveSceneLoaded( pScene, sessionTravel ); } );
         // 봉투는 그 씬이 활성이 된 자리에서 푼다 — 끝 알림에서 풀면 문서 내용이 먼저 시작해 두 번 시작한다(`GameSceneSubsystem::SceneActivatedFunction`).
-        const GameSceneSubsystem::SceneActivatedFunction restoreScene = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [this, sessionTravel]( Scene& /*scene*/ )
-        { restoreLoadedScene( sessionTravel ); } );
+        const GameSceneSubsystem::SceneActivatedFunction restoreScene = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [this, sessionTravel, pContent]( Scene& /*scene*/, const FrameTimeBudget& budget )
+        { return restoreLoadedScene( sessionTravel, *pContent, budget ); } );
         const bool                                       bRequested   = listFrame.empty() ? sceneFlow.requestSceneLoad( savedSceneID, onLoaded, sessionTravel, restoreScene )
                                                                                           : minigameFlow.travelToSavedMinigame( std::move( listFrame ), savedSceneID, onLoaded, sessionTravel, restoreScene );
         if ( bRequested == false )
@@ -290,19 +290,36 @@ namespace sw
         }
     }
 
-    void SaveGameSubsystem::restoreLoadedScene( uint32 sessionTravel )
+    bool SaveGameSubsystem::isWaitingForScene( uint32 sessionTravel ) const
     {
-        // 종료가 거뒀거나 뒤 불러오기 · 이동에 물렸으면 풀지 않는다(끝 알림이 실패로 알린다).
-        const bool bWaiting = _pendingSlotRestore.has_value() && _pendingSlotRestore->_sessionTravel == sessionTravel && _pendingSlotRestore->_pContent != nullptr &&
-                              _gameScope.get<GameSceneSubsystem>().isSessionTravelCurrent( sessionTravel );
-        if ( bWaiting == false )
-            return;
-        // 꺼내서 푼다 — 복원 안의 훅이 다른 불러오기를 맡겨 기다리는 칸을 바꿔도 풀던 바이트가 살아 있다.
-        const string                  slot      = _pendingSlotRestore->_slot;
-        const shared_ptr<SlotContent> pContent  = std::move( _pendingSlotRestore->_pContent );
-        const bool                    bRestored = restoreSlot( slot, *pContent );
-        if ( _pendingSlotRestore.has_value() && _pendingSlotRestore->_sessionTravel == sessionTravel )
-            _pendingSlotRestore->_bRestored = bRestored;
+        return _pendingSlotRestore.has_value() && _pendingSlotRestore->_sessionTravel == sessionTravel && _gameScope.get<GameSceneSubsystem>().isSessionTravelCurrent( sessionTravel );
+    }
+
+    bool SaveGameSubsystem::restoreLoadedScene( uint32 sessionTravel, SlotContent& content, const FrameTimeBudget& budget )
+    {
+        // 하던 복원을 먼저 잇는다 — 나누는 사이 뒤 불러오기 · 이동에 물렸어도 반쯤 선 씬으로 두지 않고 끝까지 세운다.
+        StateRestoreProgress progress = _owner.advanceRestore( budget );
+        if ( progress == StateRestoreProgress::None )
+        {
+            // 종료가 거뒀거나 뒤 불러오기 · 이동에 물렸으면 풀지 않는다(끝 알림이 실패로 알린다).
+            if ( isWaitingForScene( sessionTravel ) == false )
+                return true;
+            _awayTime = Duration::zero();
+            // 씬을 여는 사이 세션이 열렸을 수 있다.
+            if ( SaveGameSubsystemInternal::isRestoreRefused( _pendingSlotRestore->_slot ) )
+                return true;
+            _owner.beginRestore( SerializePurpose::SaveGame, content._bytes );
+            progress = _owner.advanceRestore( budget );
+        }
+        if ( progress == StateRestoreProgress::InProgress )
+            return false;
+        // 물렸으면 이 세이브의 플레이 시간 · 결과를 받지 않는다 — 뒤에 고른 진행(타이틀 · 시작)이 이미 자기 것으로 바꿨다.
+        if ( progress == StateRestoreProgress::Restored && isWaitingForScene( sessionTravel ) )
+        {
+            acceptRestoredSlot( content );
+            _pendingSlotRestore->_bRestored = true;
+        }
+        return true;
     }
 
     void SaveGameSubsystem::onSaveSceneLoaded( Scene* pScene, uint32 sessionTravel )
@@ -322,14 +339,18 @@ namespace sw
     bool SaveGameSubsystem::restoreSlot( const string& slot, SlotContent& content )
     {
         _awayTime = Duration::zero();
-        // 씬을 여는 사이 세션이 열렸을 수 있다.
         if ( SaveGameSubsystemInternal::isRestoreRefused( slot ) || _owner.restoreSnapshot( SerializePurpose::SaveGame, content._bytes, nullptr ) == false )
             return false;
+        acceptRestoredSlot( content );
+        return true;
+    }
+
+    void SaveGameSubsystem::acceptRestoredSlot( SlotContent& content )
+    {
         _playTime = content._header._playTime;
         _awayTime = content._header.computeAwayTime( DeterministicRunUtil::nowUnixMilliseconds() );
         // 넘기지 못한 결과도 이 세이브의 것이 된다 — 앞 진행이 번 것은 버린다.
         _gameScope.get<MinigameSubsystem>().setPendingResults( std::move( content._minigameState._listResult ) );
-        return true;
     }
 
     void SaveGameSubsystem::publishSlotLoaded( const string& slot, bool bLoaded, const AppliedFunction& onApplied, uint32 sessionTravel )
