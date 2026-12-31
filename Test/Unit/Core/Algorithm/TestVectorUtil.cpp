@@ -38,6 +38,28 @@ namespace
     {
         uint32 _slot{ 0 };
     };
+
+    /** 원소를 번호로 짚는 접근(`size()` · `operator[]`)을 세는 목록입니다. 검사 구성의 `sw::vector` 는 이 접근마다 경합 감지기를 거칩니다. */
+    struct AccessCountingList
+    {
+        using value_type = KeyedItem;
+
+        KeyedItem     _arrItem[4]{ { 1, 0, 0 }, { 2, 0, 1 }, { 3, 0, 2 }, { 4, 0, 3 } };
+        mutable int32 _accessCount{ 0 };
+
+        size_t size() const
+        {
+            ++_accessCount;
+            return 4;
+        }
+        const KeyedItem& operator[]( size_t index ) const
+        {
+            ++_accessCount;
+            return _arrItem[index];
+        }
+        const KeyedItem* begin() const { return _arrItem; }
+        const KeyedItem* end() const { return _arrItem + 4; }
+    };
 } // namespace
 
 /**
@@ -693,6 +715,35 @@ SW_TEST_CASE( VectorUtilTest, LaterDuplicateAndSortRangeLookOnlyAtTheirPart )
     sw::vector<int32>       listNumber{ 9, 8, 3, 1, 2 };
     sw::VectorUtil::sortRange( listNumber.begin() + 2, listNumber.end() );
     SW_EXPECT_TRUE( listNumber == listSortedTail );
+}
+
+/**
+ * @brief [VectorUtilTest] 원소를 도는 찾기는 원소마다 `size()` · `operator[]` 를 부르지 않는다(많아야 한 번) — 워커가 나눠 읽는 배열이 원소 수만큼 경합 감지기를 거치지 않게 한다
+ */
+SW_TEST_CASE( VectorUtilTest, SearchesDoNotTouchTheListPerElement )
+{
+    const AccessCountingList list;
+    const auto               isLast = []( const KeyedItem& item )
+    { return item._id == 4; };
+
+    const sw::optional<size_t> index = sw::VectorUtil::findIndexIf( list, isLast );
+    SW_REQUIRE_TRUE( index.has_value() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, *index );
+    SW_EXPECT_EQUAL( 0, list._accessCount );
+
+    SW_EXPECT_TRUE( sw::VectorUtil::findIf( list, isLast ) == &list._arrItem[3] );
+    SW_EXPECT_EQUAL( 0, list._accessCount );
+
+    SW_EXPECT_TRUE( sw::VectorUtil::findLastIndexIf( list, isLast ).has_value() );
+    SW_EXPECT_EQUAL( 1, list._accessCount );
+
+    list._accessCount = 0;
+    SW_EXPECT_TRUE( sw::VectorUtil::findDuplicateBy<&KeyedItem::_id>( list ) == nullptr );
+    SW_EXPECT_EQUAL( 1, list._accessCount );
+
+    list._accessCount = 0;
+    SW_EXPECT_FALSE( sw::VectorUtil::hasLaterDuplicateBy<&KeyedItem::_id>( list, 0 ) );
+    SW_EXPECT_EQUAL( 1, list._accessCount );
 }
 
 SW_TEST_FILE_END()

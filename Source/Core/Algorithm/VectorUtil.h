@@ -5,6 +5,8 @@
  * @note 표준 vector 에 없는 연산만 둡니다. 도구 클래스(`StringUtil` · `FileUtil` 처럼)로 부르고, 인자는 `size()` · `back()` · `pop_back()` · `operator[]` 만 씁니다
  *       (`removeIf` · `sortUnique` 는 `begin()` · `end()` · `erase()` 도 씁니다). 읽기만 하는 찾기(`find*` · `contains*` · `allOf` · `sort` · `reverse`)는
  *       `std::size` · `std::begin` 으로 돌므로 C 배열도 받습니다. 포인터 + 개수는 `span<const T>{ pData, count }` 로 감싸 넘깁니다.
+ * @note 원소를 도는 찾기는 `std::begin` · `std::size` 를 루프 앞에서 한 번만 받고 원소마다 `size()` · `operator[]` 를 부르지 않습니다. 검사 구성의 `sw::vector` 는
+ *       그 접근마다 경합 감지기의 원자 연산을 해서, 워커들이 나눠 읽는 배열(스켈레톤 · 카탈로그)을 원소 단위로 짚으면 캐시 줄 하나를 다툽니다.
  *
  * @details 멤버 기준 찾기(`findBy<&T::_member>`)는 "원소를 돌며 멤버를 비교하고 맞으면 주소를 돌려준다" 는 손 루프를 대신합니다. 키는 데이터
  *          멤버나 인자 없는 const 멤버 함수이고 `std::invoke` 로 읽으므로, 원소가 값 · 원시 포인터 · `unique_ptr` 어느 것이어도 됩니다.
@@ -92,12 +94,14 @@ namespace sw
         template <typename TVector, typename TProject>
         [[nodiscard]] static const typename TVector::value_type* findDuplicateProjected( const TVector& list, TProject project )
         {
-            for ( size_t index = 1; index < list.size(); ++index )
+            const auto   first = std::begin( list );
+            const size_t count = std::size( list );
+            for ( size_t index = 1; index < count; ++index )
             {
                 for ( size_t previous = 0; previous < index; ++previous )
                 {
-                    if ( project( list[previous] ) == project( list[index] ) )
-                        return &list[index];
+                    if ( project( first[static_cast<ptrdiff_t>( previous )] ) == project( first[static_cast<ptrdiff_t>( index )] ) )
+                        return std::addressof( first[static_cast<ptrdiff_t>( index )] );
                 }
             }
             return nullptr;
@@ -205,10 +209,10 @@ namespace sw
         template <typename TVector, typename TPredicate>
         [[nodiscard]] static auto findIf( TVector& list, TPredicate predicate ) -> decltype( std::addressof( list[0] ) )
         {
-            for ( size_t index = 0; index < std::size( list ); ++index )
+            for ( auto& element : list )
             {
-                if ( predicate( list[index] ) )
-                    return std::addressof( list[index] );
+                if ( predicate( element ) )
+                    return std::addressof( element );
             }
             return nullptr;
         }
@@ -228,10 +232,12 @@ namespace sw
         template <typename TIndex = size_t, typename TVector, typename TPredicate>
         [[nodiscard]] static optional<TIndex> findIndexIf( const TVector& list, TPredicate predicate )
         {
-            for ( size_t index = 0; index < std::size( list ); ++index )
+            size_t index = 0;
+            for ( const auto& element : list )
             {
-                if ( predicate( list[index] ) )
+                if ( predicate( element ) )
                     return static_cast<TIndex>( index );
+                ++index;
             }
             return nullopt;
         }
@@ -240,9 +246,10 @@ namespace sw
         template <typename TIndex = size_t, typename TVector, typename TPredicate>
         [[nodiscard]] static optional<TIndex> findLastIndexIf( const TVector& list, TPredicate predicate )
         {
+            const auto first = std::begin( list );
             for ( size_t index = std::size( list ); index > 0; --index )
             {
-                if ( predicate( list[index - 1] ) )
+                if ( predicate( first[static_cast<ptrdiff_t>( index - 1 )] ) )
                     return static_cast<TIndex>( index - 1 );
             }
             return nullopt;
@@ -478,9 +485,11 @@ namespace sw
         template <auto Member, typename TVector>
         [[nodiscard]] static bool hasLaterDuplicateBy( const TVector& list, size_t index )
         {
-            for ( size_t later = index + 1; later < list.size(); ++later )
+            const auto   first = std::begin( list );
+            const size_t count = std::size( list );
+            for ( size_t later = index + 1; later < count; ++later )
             {
-                if ( std::invoke( Member, list[later] ) == std::invoke( Member, list[index] ) )
+                if ( std::invoke( Member, first[static_cast<ptrdiff_t>( later )] ) == std::invoke( Member, first[static_cast<ptrdiff_t>( index )] ) )
                     return true;
             }
             return false;
