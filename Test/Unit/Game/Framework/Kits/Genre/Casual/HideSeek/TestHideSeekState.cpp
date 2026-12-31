@@ -1,6 +1,11 @@
 #include "pch.h"
 
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekComponent.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekNetState.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekState.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekUserMap.h"
@@ -39,6 +44,17 @@ SW_TEST_CASE( HideSeekTest, CaughtAllOrTimeUp )
     hidden.advance( 10.0f, false, sw::StepSeconds{ 1.0f } );
     SW_EXPECT_EQUAL( sw::HideSeekState::kHiderTeam, hidden._winner );
     SW_EXPECT_EQUAL( 1, hidden._wrongPickCount );
+}
+
+/** @brief [HideSeekTest] 결함: 복제 상한에 윗값이 없어 4 이상을 적으면 네 번째 복제부터 붓칠 레코드 키가 없어 도색이 접속한 사람에게 가지 않았다. 레코드 키의 칸 수를 넘는 값은 읽기가 거절한다 */
+SW_TEST_CASE( HideSeekTest, CloneCountAboveTheRecordKeysIsRefused )
+{
+    GameObjectManager  manager;
+    HideSeekComponent* pGame = manager.createGameObject( hashed_string( "Match" ) )->addComponent<HideSeekComponent>();
+    SW_REQUIRE_NOT_NULL( pGame );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( pGame, *HideSeekComponent::StaticType(), R"(<HideSeekComponent _maxCloneCount="3"/>)" ).isRead() );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_FALSE( XMLSerializer::deserialize( pGame, *HideSeekComponent::StaticType(), R"(<HideSeekComponent _maxCloneCount="4"/>)" ).isRead() );
 }
 
 /** @brief [HideSeekTest] 첫 술래는 라운드마다 참가자 차례로 돌아간다 */

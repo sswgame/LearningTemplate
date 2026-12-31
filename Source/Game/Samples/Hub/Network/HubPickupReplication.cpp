@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/NearestList.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -57,7 +58,11 @@ namespace sw
             state._prefabPath    = pPickup->getSpawnPrefab();
             state._teleportCount = slot._teleportCount;
             // 월드 범위 밖으로 떨어진 것은 싣지 않는다. 폰도 닿지 못하는 자리라 보이지 않아도 된다
-            (void)session.publishNetObject( kHubNetIDRanges._pickups._first + static_cast<uint32>( slotIndex ), HubNetTypeTable::get<HubPickupNetType>(), state, AbsolutePosition{ state._position } );
+            if ( session.publishNetObject( kHubNetIDRanges._pickups._first + static_cast<uint32>( slotIndex ), HubNetTypeTable::get<HubPickupNetType>(), state, AbsolutePosition{ state._position } ) == false )
+            {
+                SW_LOG_WARNING_ONCE_ID( "Hub.PickupNotReplicated", "[Hub] '%#'(프리팹 '%#')은 복제 범위(자리 · 이름 64 · 프리팹 경로 160 바이트)를 벗어나 클라이언트에 보이지 않습니다", state._name.c_str(),
+                                        state._prefabPath.c_str() );
+            }
         }
     }
 

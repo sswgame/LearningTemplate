@@ -79,9 +79,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr uint32 kMaxMember = 32; ///< 자리 하나의 일원 수
-
-        PROPERTY( MaxCount = PartyNetSeat::kMaxMember )
+        PROPERTY( MaxCount = PartyComponent::kMaxMember )
         vector<PartyNetMember> _listMember{};
 
         bool operator==( const PartyNetSeat& other ) const { return _listMember == other._listMember; }
@@ -119,7 +117,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr uint32 kMaxMark = 64; ///< 상태 하나에 싣는 표식 수
+        /** @brief 협동 자리마다의 표식판과 호스트 표식판 하나가 모두 차도 들어가는 수라, 잘라 보낼 것이 없습니다. */
+        static constexpr uint32 kMaxMark = ( CoopGroupComponent::kMaxSeat + 1 ) * static_cast<uint32>( MarkRules::kMaxBoardMark );
 
         PROPERTY( MaxCount = PartyMarkStateBody::kMaxMark )
         vector<PartyNetMark> _listMark{};

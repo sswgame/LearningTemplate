@@ -67,8 +67,6 @@ namespace sw
             {
                 for ( const SeaFighter& fighter : listFighter )
                 {
-                    if ( outList.size() == SeaShipSnapshot::kMaxCrew )
-                        break;
                     outList.push_back( makeFighter( fighter ) );
                 }
             }
@@ -427,6 +425,14 @@ namespace sw
         }
     }
 
+    float32 SeaVoyageSimulation::computeMaxBallsInFlight( const SeaShipDef& def )
+    {
+        // `fire` 는 사거리 안에서만 쏘고 일제 사격 사이는 장전 시간보다 짧지 않다
+        const float32 flightTime = MathUtil::max( SeaVoyageSimulationInternal::kMinFlightTime, def._cannonRange / def._ballSpeed );
+        const float32 volleys    = MathUtil::floor( flightTime / def._reloadTime.toSecondsFloat32() ) + 1.0f;
+        return static_cast<float32>( SeaShip::kBroadsideCount ) * static_cast<float32>( def._cannonsPerSide ) * volleys;
+    }
+
     void SeaVoyageSimulation::fire( int32 shooter, int32 side )
     {
         SeaShip&   ship   = _arrShip[shooter];
@@ -712,8 +718,6 @@ namespace sw
         Internal::writeFighters( _listBoarder, outSnapshot._listBoarder );
         for ( const SeaBall& ball : _listBall )
         {
-            if ( outSnapshot._listBall.size() == SeaVoyageSnapshot::kMaxBalls )
-                break;
             SeaBallSnapshot out;
             out._fromX      = ball._from._x;
             out._fromZ      = ball._from._y;

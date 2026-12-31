@@ -37,11 +37,14 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /** @brief 표식판 하나에 세울 수 있는 상한. 팀 표식 상태 본문(`PartyMarkStateBody`)의 크기가 이 수에서 나옵니다. */
+        static constexpr int32 kMaxBoardMark = 8;
+
         PROPERTY( Units = s )
         Duration _lifetime{ Duration::fromSeconds( 10.0f ) };
         PROPERTY( Units = s )
         Duration _cooldown{ Duration::fromSeconds( 0.5f ) }; ///< 표식을 세우거나 거둔 뒤 다음까지(도배 제한)
-        PROPERTY( Min = 1 )
+        PROPERTY( Min = 1, Max = MarkRules::kMaxBoardMark )
         int32 _maxMarks{ 3 }; ///< 넘으면 가장 오래된 것을 거둔다
         PROPERTY( Min = 0 )
         float32 _toggleRadius{ 1.5f }; ///< 같은 종류 표식이 이 안에 있으면 새로 세우지 않고 거둔다

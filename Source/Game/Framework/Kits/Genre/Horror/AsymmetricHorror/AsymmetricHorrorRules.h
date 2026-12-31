@@ -100,13 +100,17 @@ namespace sw
         PROPERTY( Min = 0.1, Units = s )
         Duration _stageTime{ Duration::fromSeconds( 60 ) };
         PROPERTY( Min = 0.0, Units = s )
-        Duration _struggleGrace{ Duration::fromSeconds( 1 ) }; ///< 2단계(몸부림)에서 몸부림을 이만큼 넘게 멈추면 희생된다
+        Duration _struggleGrace{ Duration::fromSeconds( 1 ) }; ///< 몸부림 단계(`getStruggleStage`)에서 몸부림을 이만큼 넘게 멈추면 희생된다
         PROPERTY( Min = 0.1, Units = s )
         Duration _wiggleTime{ Duration::fromSeconds( 16 ) }; ///< 들린 채 몸부림으로 빠져나오기까지의 시간
         PROPERTY( Min = 0.0, Units = s )
         Duration _wiggleStunTime{ Duration::fromSeconds( 3 ) };
-        PROPERTY( Min = 1 )
+        // 버티기(1 개 이상) · 몸부림 · 희생이 모두 있어야 해서 3 부터다. 2 를 적으면 버티기 없이 첫 갈고리에서 몸부림이 된다.
+        PROPERTY( Min = 3 )
         int32 _stages{ 3 }; ///< 이 횟수만큼 걸리면 바로 희생된다
+
+        /** @brief 몸부림 단계입니다. 희생 바로 앞 단계입니다. */
+        int32 getStruggleStage() const { return _stages - 1; }
     };
 
     /** @brief 판자 수치입니다(`<Pallet>`). */

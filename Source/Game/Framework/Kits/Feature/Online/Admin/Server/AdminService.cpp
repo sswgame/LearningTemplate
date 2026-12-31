@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminService.h"
 
 #include "Core/Math/SecureRandom.h"
+#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
@@ -250,14 +251,28 @@ namespace sw
         const AdminRequest& request = pending._request;
         if ( pending._method == AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>() )
         {
+            // 커서는 이 쪽이 시작하는 정의의 차례다. 응답 상한을 넘는 정의는 다음 쪽이 싣는다
+            int32      offset     = 0;
+            const bool bBadCursor = request._cursor.empty() == false && StringUtil::parseInt( request._cursor, offset ) == false;
+            if ( bBadCursor || offset < 0 )
+            {
+                inoutServiceResult = AdminServiceResult::fail( OnlineError::kInvalidRequest );
+                return false;
+            }
             vector<string> listJSON;
             pControl->collectEventJSON( listJSON );
-            for ( string& definitionJSON : listJSON )
+            for ( size_t index = static_cast<size_t>( offset ); index < listJSON.size(); ++index )
             {
+                string& definitionJSON = listJSON[index];
                 if ( static_cast<int32>( inoutReply._listLiveEvent.size() ) >= AdminProtocol::kMaxLiveEventCount )
-                    break; // 응답 상한이다. 운영 화면은 이 수보다 많은 이벤트를 두지 않는다
+                {
+                    inoutReply._nextCursor = to_string( index );
+                    break;
+                }
                 if ( definitionJSON.size() <= static_cast<size_t>( AdminProtocol::kMaxEventJSONSize ) )
                     inoutReply._listLiveEvent.push_back( AdminLiveEventView{ std::move( definitionJSON ) } );
+                else
+                    SW_LOG_ERROR_ID( "Admin.LiveEventTooLarge", "[Admin] 라이브 이벤트 정의 %# 바이트가 응답 상한 %# 를 넘어 목록에 싣지 못합니다", definitionJSON.size(), AdminProtocol::kMaxEventJSONSize );
             }
             return false;
         }

@@ -122,6 +122,8 @@ namespace sw
     {
         REFLECT_BODY();
 
+        static constexpr int32 kMaxSkillSlots = 32; ///< 스킬 슬롯 상한 — 켜진 스킬을 상태의 32 비트 마스크(`_activeSkillMask`)로 싣는다
+
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
@@ -180,7 +182,7 @@ namespace sw
         int32 _cost{ 300 };
         PROPERTY( Min = 0.0, Units = s )
         Duration _transformTime{ Duration::fromSeconds( 1 ) }; ///< 변형한 뒤 다시 변형할 수 있을 때까지의 시간
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Max = MechDef::kMaxSkillSlots )
         int32 _skillSlots{ 2 };
         PROPERTY( Name = "class" )
         MechRangeClass _rangeClass{ MechRangeClass::Mid };

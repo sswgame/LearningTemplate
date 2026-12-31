@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/LogOnce.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/Deadline.h"
@@ -300,14 +302,27 @@ namespace sw
         ServerDirectoryStatus status;
         for ( const MaintenanceSpan& window : _listMaintenance )
         {
-            if ( window.isActive( now ) == false || static_cast<int32>( status._listMaintenance.size() ) >= ServerDirectoryLimit::kMaxWindowCount )
+            if ( window.isActive( now ) == false )
                 continue;
+            if ( static_cast<int32>( status._listMaintenance.size() ) >= ServerDirectoryLimit::kMaxWindowCount )
+            {
+                SW_LOG_WARNING_ONCE_ID( "ServerDirectory.MaintenanceViewCut", "[ServerDirectory] 걸린 점검이 %#건을 넘어 클라이언트 상태에는 앞의 것만 싣습니다(차단은 모두 적용됩니다)",
+                                        ServerDirectoryLimit::kMaxWindowCount );
+                break;
+            }
             status._listMaintenance.push_back( window.makeView() ); // 보이는 타입에는 허용 목록이 없다
         }
         for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
-            if ( announcement.isActive( now ) && static_cast<int32>( status._listAnnouncement.size() ) < ServerDirectoryLimit::kMaxAnnouncementCount )
-                status._listAnnouncement.push_back( announcement );
+            if ( announcement.isActive( now ) == false )
+                continue;
+            if ( static_cast<int32>( status._listAnnouncement.size() ) >= ServerDirectoryLimit::kMaxAnnouncementCount )
+            {
+                SW_LOG_WARNING_ONCE_ID( "ServerDirectory.AnnouncementViewCut", "[ServerDirectory] 게시 중인 공지가 %#건을 넘어 우선순위가 낮은 것은 클라이언트에 싣지 않습니다",
+                                        ServerDirectoryLimit::kMaxAnnouncementCount );
+                break;
+            }
+            status._listAnnouncement.push_back( announcement );
         }
         return status;
     }
@@ -366,10 +381,14 @@ namespace sw
             return ServerDirectoryServiceResult::fail( ServerDirectoryProtocol::kUnknownTypeError );
         for ( const ServerStatus& status : pReader->getSnapshot() )
         {
-            const bool bStale      = now - status._heartbeat > _settings._refresh._stale;
-            const bool bSkipServer = bStale || status._state == ServerState::Starting || static_cast<int32>( outListEntry.size() ) >= ServerDirectoryLimit::kMaxServerListCount;
-            if ( bSkipServer )
+            const bool bStale = now - status._heartbeat > _settings._refresh._stale;
+            if ( bStale || status._state == ServerState::Starting )
                 continue;
+            if ( static_cast<int32>( outListEntry.size() ) >= ServerDirectoryLimit::kMaxServerListCount )
+            {
+                SW_LOG_WARNING_ONCE_ID( "ServerDirectory.ServerListCut", "[ServerDirectory] '%#' 서버가 %#대를 넘어 목록에는 앞의 것만 싣습니다", type, ServerDirectoryLimit::kMaxServerListCount );
+                break;
+            }
             ServerListEntry& entry = outListEntry.emplace_back();
             entry._serverID        = status._descriptor._serverID;
             entry._region          = status._descriptor._region;

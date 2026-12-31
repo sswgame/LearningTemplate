@@ -96,6 +96,10 @@ namespace sw::editor
         void requestRemoveAnnouncement( uint64 announcementID, string_view memo );
         /** @brief 라이브 이벤트 정의(JSON)를 읽습니다. 성공하면 `getLiveEvents` 가 채워집니다. */
         void requestLiveEvents();
+        /** @brief 라이브 이벤트 목록의 다음 쪽을 읽습니다. 다음 쪽이 없으면 보내지 않습니다. */
+        void requestLiveEventsNextPage();
+        /** @brief 라이브 이벤트 목록에 다음 쪽이 있는지입니다. */
+        bool hasMoreLiveEvents() const { return _liveEvents._nextCursor.empty() == false; }
         /** @brief 라이브 이벤트 정의(JSON) 하나를 올리거나 덮어씁니다. 성공하면 목록을 다시 읽습니다. */
         void requestSetLiveEvent( string_view definitionJSON, string_view memo );
         void requestRemoveLiveEvent( string_view eventID, string_view memo );

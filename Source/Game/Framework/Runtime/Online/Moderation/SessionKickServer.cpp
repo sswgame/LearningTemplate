@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/Duration.h"
 
@@ -143,9 +144,15 @@ namespace sw
             SessionRosterBody body;
             for ( const Member& member : _listMember )
             {
-                const bool bListed = member._accountID != receiver._accountID && static_cast<int32>( body._listAccountID.size() ) < VoteKickState::kMaxVoteCount;
-                if ( bListed )
-                    body._listAccountID.push_back( member._accountID );
+                if ( member._accountID == receiver._accountID )
+                    continue;
+                if ( static_cast<int32>( body._listAccountID.size() ) >= VoteKickState::kMaxVoteCount )
+                {
+                    SW_LOG_WARNING_ONCE_ID( "SessionKick.RosterTooLarge", "[SessionKick] 세션 인원 %#명이 명단에 싣는 %#명을 넘어, 나머지는 추방 투표에서 고를 수 없습니다", _listMember.size(),
+                                            VoteKickState::kMaxVoteCount );
+                    break;
+                }
+                body._listAccountID.push_back( member._accountID );
             }
             if ( _writer.writeMessage<SessionKickMessage::Table, SessionKickRosterMessage>( body ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( receiver._connectionID ) );

@@ -27,6 +27,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -67,6 +68,20 @@ namespace sw
     {
         Component::onBeginPlay();
         compileRules();
+    }
+
+    void RaisingComponent::validateRead( ValidationContext& context ) const
+    {
+        vector<hashed_string> listStatID;
+        for ( const RaisingActivityDef& activity : _listActivity )
+        {
+            for ( const RaisingGain& gain : activity._listGain )
+            {
+                VectorUtil::addUnique( listStatID, gain._statID );
+            }
+        }
+        if ( listStatID.size() > RaisingNetState::kMaxStat )
+            context.addError( "Raising.TooManyStats", "활동이 올리는 능력치가 %#가지라 상한 %#가지를 넘습니다", listStatID.size(), RaisingNetState::kMaxStat );
     }
 
     void RaisingComponent::compileRules()
@@ -221,8 +236,6 @@ namespace sw
         RaisingNetState state;
         for ( const RaisingStatValue& stat : _listStat )
         {
-            if ( state._listStat.size() >= RaisingNetState::kMaxStat )
-                break;
             state._listStat.push_back( RaisingNetStat{ string( stat._statID.view() ), stat._value } );
         }
         state._formName                              = string( _form.view() );
@@ -286,13 +299,19 @@ namespace sw
         _restDays  = MathUtil::max( 0, _restDays - 1 );
     }
 
-    void RaisingComponent::inheritFrom( const RaisingComponent& partner )
+    bool RaisingComponent::inheritFrom( const RaisingComponent& partner )
     {
         vector<RaisingStatValue> listParent = _listStat;
         for ( const RaisingStatValue& other : partner._listStat )
         {
             if ( VectorUtil::findBy<&RaisingStatValue::_statID>( listParent, other._statID ) == nullptr )
                 listParent.push_back( RaisingStatValue{ other._statID, 0 } );
+        }
+        if ( listParent.size() > RaisingNetState::kMaxStat )
+        {
+            SW_LOG_ERROR_ID( "Raising.TooManyStats", "'%#' 과 '%#' 의 능력치를 합치면 %#가지라 상한 %#가지를 넘어 계승하지 않습니다", getOwner().getName().c_str(),
+                             partner.getOwner().getName().c_str(), listParent.size(), RaisingNetState::kMaxStat );
+            return false;
         }
         vector<RaisingStatValue> listChild;
         for ( const RaisingStatValue& mine : listParent )
@@ -310,6 +329,7 @@ namespace sw
         _mood                  = kStartMood;
         _usedSlots             = 0;
         _restDays              = 0;
+        return true;
     }
 
     bool RaisingComponent::inheritByName( const hashed_string& partnerObjectName )
@@ -319,8 +339,7 @@ namespace sw
         const RaisingComponent*  pOther   = pPartner != nullptr ? pPartner->getComponent<RaisingComponent>() : nullptr;
         if ( pOther == nullptr || pOther == this )
             return false;
-        inheritFrom( *pOther );
-        return true;
+        return inheritFrom( *pOther );
     }
 
     int32 RaisingComponent::findStat( const hashed_string& statID ) const
@@ -392,8 +411,14 @@ namespace sw
 
     void RaisingComponent::addStat( const hashed_string& statID, int32 amount )
     {
-        applyToAttribute( statID, amount );
         RaisingStatValue* pStat = const_cast<RaisingStatValue*>( VectorUtil::findBy<&RaisingStatValue::_statID>( _listStat, statID ) );
+        if ( pStat == nullptr && _listStat.size() >= RaisingNetState::kMaxStat )
+        {
+            // 데이터는 읽기에서 걸리지만, 계승으로 상대의 능력치까지 지닌 뒤에는 제 활동이 새 가짓수를 더할 수 있다
+            SW_LOG_ERROR_ID( "Raising.TooManyStats", "'%#' 은 능력치가 %#가지라 '%#' 을 더 받지 못합니다", getOwner().getName().c_str(), _listStat.size(), statID.c_str() );
+            return;
+        }
+        applyToAttribute( statID, amount );
         if ( pStat != nullptr )
         {
             pStat->_value += amount;

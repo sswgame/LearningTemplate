@@ -153,6 +153,8 @@ namespace sw
         static constexpr float32 kMaxPointCoordinate = 100000.0f;
         /** @brief 보내지 못하고 쌓아 두는 요청 수의 한계(클라이언트 월드). */
         static constexpr uint32 kMaxOutgoingCommand = 32;
+        /** @brief 일원 정의와 영입한 일원의 상한. 넘게 적은 데이터는 읽기에서 거절하고, 복제 본문(`PartyNetSeat`)도 같은 수라 잘라 보낼 것이 없습니다. */
+        static constexpr uint32 kMaxMember = 32;
 
         explicit PartyComponent( GameObject& owner );
         ~PartyComponent() override = default;
@@ -247,7 +249,7 @@ namespace sw
         int32 evaluateLeave();
 
     private:
-        PROPERTY( Category = "Party", DisplayName = "Members", Tooltip = "Companions and pets this player can recruit" )
+        PROPERTY( Category = "Party", DisplayName = "Members", Tooltip = "Companions and pets this player can recruit", MaxCount = PartyComponent::kMaxMember )
         vector<PartyMemberDef> _listDefinition{};
         PROPERTY( Category = "Party", DisplayName = "Max Active Companions", Tooltip = "Companions that can be out at once (pets are not counted)", Min = 0 )
         int32 _maxActive{ 2 };
@@ -255,7 +257,7 @@ namespace sw
         int32 _maxActivePet{ 1 };
         PROPERTY( NoSave )
         vector<PartyCommand> _listOutgoing{}; ///< 넷 클라이언트가 보낼 요청
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, MaxCount = PartyComponent::kMaxMember )
         vector<PartyMember> _listMember{};
         PROPERTY( NoSave )
         vector<CompiledRule> _listRule{}; ///< `_listDefinition` 과 같은 차례(`onBeginPlay`)

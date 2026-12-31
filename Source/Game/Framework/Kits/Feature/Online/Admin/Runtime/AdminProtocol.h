@@ -215,7 +215,7 @@ namespace sw
         PROPERTY( MaxCount = AdminProtocol::kMaxListCount )
         vector<ServiceAuditEntry> _listAudit{}; ///< 상한은 `AdminProtocol::kMaxListCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxLiveEventCount )
-        vector<AdminLiveEventView> _listLiveEvent{}; ///< ListLiveEvents 의 결과이다. 상한은 `AdminProtocol::kMaxLiveEventCount` 와 같다
+        vector<AdminLiveEventView> _listLiveEvent{}; ///< ListLiveEvents 의 결과이다. 상한은 `AdminProtocol::kMaxLiveEventCount` 와 같고 다음 쪽은 `_nextCursor`
         PROPERTY( MaxCount = AdminProtocol::kMaxReportListCount )
         vector<ServiceReport> _listReport{}; ///< ListReports 의 결과이며 ResolveReport 는 닫힌 신고 하나이다. 상한은 `AdminProtocol::kMaxReportListCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxRollbackCount )
@@ -308,7 +308,7 @@ namespace sw
                                                      AdminMethodDesc<struct AdminPostAnnouncementMethod, OnlineMethodFlag::RequiresIdempotencyKey, AdminRole::Operator, AdminMethodGroup::ServerDirectory>,
                                                      // 공지 `_announcementID` 를 삭제한다
                                                      AdminMethodDesc<struct AdminRemoveAnnouncementMethod, OnlineMethodFlag::RequiresIdempotencyKey, AdminRole::Operator, AdminMethodGroup::ServerDirectory>,
-                                                     // 라이브 이벤트 정의를 JSON 글로 돌려준다(`_listLiveEvent`)
+                                                     // 라이브 이벤트 정의를 JSON 글로 돌려준다(`_listLiveEvent`, 다음 쪽은 `_cursor`)
                                                      AdminMethodDesc<struct AdminListLiveEventsMethod, OnlineMethodFlag::ReadOnly, AdminRole::Viewer, AdminMethodGroup::LiveEvent>,
                                                      // `_eventJSON` 정의 하나를 올리거나 덮어쓴다
                                                      AdminMethodDesc<struct AdminSetLiveEventMethod, OnlineMethodFlag::RequiresIdempotencyKey, AdminRole::Operator, AdminMethodGroup::LiveEvent>,
