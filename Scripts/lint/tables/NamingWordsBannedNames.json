@@ -14820,6 +14820,13 @@
     "computeCPUInstanceCount": "VFXGPUSimulation — 입자 시뮬레이션은 컴퓨트 하나다. CPU 시뮬레이션 길을 지웠다(2026-12-31)",
     "computeSupportedTargets": "VFXGPUSimulation — 입자 시뮬레이션은 컴퓨트 하나다. CPU 시뮬레이션 길을 지웠다(2026-12-31)",
     "findModuleExcluding": "VFXGPUSimulation — 입자 시뮬레이션은 컴퓨트 하나다. CPU 시뮬레이션 길을 지웠다(2026-12-31)",
+    "kDXGIASTC4x4Unorm": "kDXGIFormatASTC4x4Unorm — DXGI 번호 상수는 kDXGIFormat<형식> 이고 대문자 약어 둘을 붙이지 않는다",
+    "kDXGIASTC4x4UnormSRGB": "kDXGIFormatASTC4x4UnormSRGB — DXGI 번호 상수는 kDXGIFormat<형식> 이고 대문자 약어 둘을 붙이지 않는다",
+    "kEngineDXGIETC2RGBA8": "kEngineDXGIFormatETC2RGBA8 — DXGI 번호 상수는 kDXGIFormat<형식> 이고 대문자 약어 둘을 붙이지 않는다",
+    "kEngineDXGIEACR11": "kEngineDXGIFormatR11EAC — DXGI 번호 상수는 kDXGIFormat<형식> 이고 대문자 약어 둘을 붙이지 않는다",
+    "kEngineDXGIEACRG11": "kEngineDXGIFormatRG11EAC — DXGI 번호 상수는 kDXGIFormat<형식> 이고 대문자 약어 둘을 붙이지 않는다",
+    "kEngineDXGIETC2RGBA8SRGB": "kEngineDXGIFormatETC2RGBA8SRGB — DXGI 번호 상수는 kDXGIFormat<형식> 이고 대문자 약어 둘을 붙이지 않는다",
+    "_bIsBgra": "_bBGRA — bool 접두어 b 에 Is 를 겹치지 않고 약어는 대문자다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

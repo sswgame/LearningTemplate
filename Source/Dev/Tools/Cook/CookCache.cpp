@@ -3,7 +3,6 @@
 #include "Dev/Tools/Cook/CookCache.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Base/Constants.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -143,9 +142,7 @@ namespace sw
 
     AbsolutePath CookCache::makeRecordPath( string_view outputID ) const
     {
-        StringBuilder<constant::buffer::kMax512> builder;
-        builder.appendFormat( "%#.cookrec", outputID );
-        return _recordRootPath.join( builder.view() );
+        return _recordRootPath.join( outputID ).appendSuffix( CookRecord::kExtension );
     }
 
     uint64 CookCache::makeActionKey( const CookJobDesc& desc, string_view outputID )
@@ -298,12 +295,9 @@ namespace sw
         // 작업의 값은 태그를 더하기 전의 것이다. 읽은 입력이 대상에 기대지 않는 출력만 그 값으로 기록한다 — 다른 대상의 쿠킹이 같은 키에서 찾는다.
         const bool        bTargetFree = tagUse == CookTagUse::InputCondition && CookCacheInternal::needsCookAxisTags( job.getInputs() ) == false;
         const CookJobDesc desc        = bTargetFree ? job.getDesc() : addCookAxisTags( job.getDesc() );
-        CookRecord        record;
-        record._key        = CookJob::computeKey( desc, job.getInputs() );
-        record._outputHash = outputHash;
-        record._listInput  = job.getInputs();
-        const bool bStored = _derivedDataCache.store( record._key, CookJob::makeKeyDescription( desc, record._listInput ), outputPath ) &&
-                             _derivedDataCache.writeRecord( makeActionKey( desc, outputID ), record ) && record.write( makeRecordPath( outputID ) );
+        const CookRecord  record      = CookRecord::make( desc, job.getInputs(), outputHash );
+        const bool        bStored     = _derivedDataCache.store( record._key, CookJob::makeKeyDescription( desc, record._listInput ), outputPath ) &&
+                                        _derivedDataCache.writeRecord( makeActionKey( desc, outputID ), record ) && record.write( makeRecordPath( outputID ) );
         if ( bStored == false )
         {
             SW_LOG_ERROR_ID( "CookCache.CookCouldNotStore", "Cook: could not store '%#' in the DDC or write its record", outputID );
@@ -329,20 +323,19 @@ namespace sw
             ++outFailedCount;
             return 0;
         }
-        constexpr string_view kRecordSuffix = ".cookrec";
-        const AbsolutePath    recordRoot    = _recordRootPath.join( {} );
-        vector<AbsolutePath>  listRecord;
+        const AbsolutePath   recordRoot = _recordRootPath.join( {} );
+        vector<AbsolutePath> listRecord;
         // 기록 폴더가 아직 없으면 지울 옛 출력도 없다. 도중에 멈춘 목록이면 지울 것을 빠뜨리므로 실패로 센다(경로는 collectFiles 가 알린다).
-        if ( FileUtil::isFolder( recordRoot ) && FileUtil::collectFiles( recordRoot, kRecordSuffix, listRecord, ScanDepth::Recursive ) == false )
+        if ( FileUtil::isFolder( recordRoot ) && FileUtil::collectFiles( recordRoot, CookRecord::kExtension, listRecord, ScanDepth::Recursive ) == false )
             ++outFailedCount;
         vector<string>       listOutputID;
         vector<AbsolutePath> listOutputPath;
         for ( const AbsolutePath& recordPath : listRecord )
         {
             const string normalized = PathUtil::normalizeSeparators( recordPath.str() );
-            if ( normalized.size() <= recordRoot.str().size() + 1 + kRecordSuffix.size() )
+            if ( normalized.size() <= recordRoot.str().size() + 1 + CookRecord::kExtension.size() )
                 continue;
-            const string outputID = normalized.substr( recordRoot.str().size() + 1, normalized.size() - recordRoot.str().size() - 1 - kRecordSuffix.size() );
+            const string outputID = normalized.substr( recordRoot.str().size() + 1, normalized.size() - recordRoot.str().size() - 1 - CookRecord::kExtension.size() );
             if ( ContainerUtil::contains( _uniqueRequestedID, outputID ) )
                 continue;
             const AbsolutePath outputPath = cookedDir.join( outputID );

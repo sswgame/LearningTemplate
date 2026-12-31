@@ -67,8 +67,8 @@ namespace sw
              * @details 본문 해시는 다 흘린 뒤에야 안다 — Valid 가 아니면 부르는 쪽이 받은 조각을 버린다(파일 출력은 `AtomicFileWriter` 를 커밋하지 않는다).
              *          @p sink 가 false 면 Unreadable 로 멈춘다. @p outPayloadHash 는 머리에 적힌 본문 해시다. 로그를 남기지 않는다.
              */
-            template <typename SinkFn>
-            [[nodiscard]] static DerivedDataEntryState scanEntry( const AbsolutePath& path, string_view keyDescription, SinkFn&& sink, uint64& outPayloadHash )
+            template <typename TSink>
+            [[nodiscard]] static DerivedDataEntryState scanEntry( const AbsolutePath& path, string_view keyDescription, TSink&& sink, uint64& outPayloadHash )
             {
                 outPayloadHash = 0;
                 FileStat entryStat{};
@@ -176,8 +176,8 @@ namespace sw
              *          로그 없는 커밋(`FailureLog::Quiet`)을 쓴다 — 교체에 진 것(`Error::Type::Conflict`)은 경쟁의 정상 결과라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
              *          같은 항목인지는 본문까지 본다 — 결정적이지 않은 생산자의 새 바이트는 덮어써야 기록과 맞는다.
              */
-            template <typename AppendPayloadFn>
-            [[nodiscard]] static bool writeEntry( const AbsolutePath& path, string_view keyDescription, uint64 payloadHash, AppendPayloadFn&& appendPayload )
+            template <typename TAppendPayload>
+            [[nodiscard]] static bool writeEntry( const AbsolutePath& path, string_view keyDescription, uint64 payloadHash, TAppendPayload&& appendPayload )
             {
                 const auto isSameEntry = [&]
                 {
@@ -207,8 +207,8 @@ namespace sw
              * @brief @p cache 의 층 [0, @p layerCount) 가운데 쓰기 가능 층마다 항목을 씁니다(`writeEntry`). 하나라도 못 쓰면 false 이고, 못 쓴 층은 `writeEntry` 가 알린다.
              * @details 저장(모든 층)과 찾기의 앞 층 채우기(히트한 층 앞까지)가 함께 쓴다.
              */
-            template <typename AppendPayloadFn>
-            static bool writeWritableLayers( const DerivedDataCache& cache, size_t layerCount, uint64 key, string_view keyDescription, uint64 payloadHash, AppendPayloadFn&& appendPayload )
+            template <typename TAppendPayload>
+            static bool writeWritableLayers( const DerivedDataCache& cache, size_t layerCount, uint64 key, string_view keyDescription, uint64 payloadHash, TAppendPayload&& appendPayload )
             {
                 bool bAllWritten = true;
                 for ( size_t layerIndex = 0; layerIndex < layerCount; ++layerIndex )
@@ -224,10 +224,15 @@ namespace sw
 
     CookRecord CookRecord::make( const CookJob& job, uint64 outputHash )
     {
+        return make( job.getDesc(), job.getInputs(), outputHash );
+    }
+
+    CookRecord CookRecord::make( const CookJobDesc& desc, const vector<CookInput>& listInput, uint64 outputHash )
+    {
         CookRecord record;
-        record._key        = CookJob::computeKey( job.getDesc(), job.getInputs() );
+        record._key        = CookJob::computeKey( desc, listInput );
         record._outputHash = outputHash;
-        record._listInput  = job.getInputs();
+        record._listInput  = listInput;
         return record;
     }
 
@@ -298,7 +303,8 @@ namespace sw
             const size_t                  extensionEnd = afterHash.find( ' ' ); // 목록: 확장자, 빈칸, 폴더 id
             const bool                    bHasFolder   = extensionEnd != string_view::npos && extensionEnd + 1 < afterHash.size();
             const optional<CookInputType> type         = EnumNameCache::tryParseEnum<CookInputType>( field ); // 입력 줄의 머리는 종류의 열거자 이름이다(옛 소문자 철자는 모르는 줄 — 다시 굽는다)
-            const bool                    bHashedInput = type.has_value() && *type != CookInputType::Listing && bHashed;
+            const bool                    bListing     = type == CookInputType::Listing;
+            const bool                    bInputLine   = type.has_value() && bHashed && ( bListing == false || bHasFolder );
             if ( field == "key" )
             {
                 bParsed = bHasKey = Hash::tryParseText( rest, outRecord._key );
@@ -307,21 +313,14 @@ namespace sw
             {
                 bParsed = bHasOutput = Hash::tryParseText( rest, outRecord._outputHash );
             }
-            else if ( bHashedInput )
+            else if ( bInputLine )
             {
                 CookInput input;
-                input._type   = *type;
-                input._source = string( afterHash );
+                input._type = *type;
+                if ( bListing )
+                    input._extension = string( afterHash.substr( 0, extensionEnd ) );
+                input._source = string( bListing ? afterHash.substr( extensionEnd + 1 ) : afterHash );
                 bParsed       = CookRecordInternal::parseInputHash( rest.substr( 0, kHashWidth ), input._contentHash );
-                outRecord._listInput.push_back( std::move( input ) );
-            }
-            else if ( type == CookInputType::Listing && bHasFolder )
-            {
-                CookInput input;
-                input._type      = CookInputType::Listing;
-                input._extension = string( afterHash.substr( 0, extensionEnd ) );
-                input._source    = string( afterHash.substr( extensionEnd + 1 ) );
-                bParsed          = CookRecordInternal::parseInputHash( rest.substr( 0, kHashWidth ), input._contentHash );
                 outRecord._listInput.push_back( std::move( input ) );
             }
             if ( bParsed == false )
@@ -413,10 +412,7 @@ namespace sw
 
     AbsolutePath DerivedDataCache::makeRecordPath( size_t layerIndex, uint64 actionKey ) const
     {
-        StringBuilder<constant::buffer::kMax64> name;
-        const string                            hex = HexUtil::encodeUint64( actionKey );
-        name.appendFormat( "%#.cookrec", hex );
-        return _listLayer[layerIndex]._rootPath.join( string_view( hex ).substr( 0, 2 ) ).join( name.view() );
+        return makePath( layerIndex, actionKey ).appendSuffix( CookRecord::kExtension ); // 기록은 항목 옆이다
     }
 
     bool DerivedDataCache::readRecord( uint64 actionKey, CookRecord& outRecord ) const

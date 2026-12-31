@@ -21,48 +21,36 @@ namespace sw
 {
     namespace
     {
-
-        // DXT 계열 FourCC 코드
-        constexpr uint32 kFourCC_DXT1 = ByteOrderCodec::makeFourCC( "DXT1" );
-        constexpr uint32 kFourCC_DXT2 = ByteOrderCodec::makeFourCC( "DXT2" );
-        constexpr uint32 kFourCC_DXT3 = ByteOrderCodec::makeFourCC( "DXT3" );
-        constexpr uint32 kFourCC_DXT4 = ByteOrderCodec::makeFourCC( "DXT4" );
-        constexpr uint32 kFourCC_DXT5 = ByteOrderCodec::makeFourCC( "DXT5" );
-        constexpr uint32 kFourCC_ATI1 = ByteOrderCodec::makeFourCC( "ATI1" );
-        constexpr uint32 kFourCC_BC4U = ByteOrderCodec::makeFourCC( "BC4U" );
-        constexpr uint32 kFourCC_ATI2 = ByteOrderCodec::makeFourCC( "ATI2" );
-        constexpr uint32 kFourCC_BC5U = ByteOrderCodec::makeFourCC( "BC5U" );
-
-        // D3DFMT 열거값이 그대로 들어앉은 FourCC — 네 글자 코드가 아니다.
-        // D3D9 시절 DDS 라이터는 부동소수점 포맷에 네 글자 이름을 주지 않고 `D3DFORMAT` 의 정수를
-        // dwFourCC 에 밀어 넣었다. 그래서 값이 0x71 같은 작은 수로 보인다. 이 저장소의 임포터는 DX10 머리를 쓰므로
-        // 이 모양은 밖에서 들여온 DDS 에만 있다(`DDSLoaderTest.LegacyHeadersMapToDXGIFormats`).
-        constexpr uint32 kD3dFormat_R16F          = 111;
-        constexpr uint32 kD3dFormat_G16R16F       = 112;
-        constexpr uint32 kD3dFormat_A16B16G16R16F = 113;
-        constexpr uint32 kD3dFormat_R32F          = 114;
-        constexpr uint32 kD3dFormat_G32R32F       = 115;
-        constexpr uint32 kD3dFormat_A32B32G32R32F = 116;
-
         struct DDSLoaderInternal
         {
+            // D3DFMT 열거값이 그대로 들어앉은 FourCC — 네 글자 코드가 아니다.
+            // D3D9 시절 DDS 라이터는 부동소수점 포맷에 네 글자 이름을 주지 않고 `D3DFORMAT` 의 정수를
+            // dwFourCC 에 밀어 넣었다. 그래서 값이 0x71 같은 작은 수로 보인다. 이 저장소의 임포터는 DX10 머리를 쓰므로
+            // 이 모양은 밖에서 들여온 DDS 에만 있다(`DDSLoaderTest.LegacyHeadersMapToDXGIFormats`).
+            static constexpr uint32 kD3DFormatR16F          = 111;
+            static constexpr uint32 kD3DFormatG16R16F       = 112;
+            static constexpr uint32 kD3DFormatA16B16G16R16F = 113;
+            static constexpr uint32 kD3DFormatR32F          = 114;
+            static constexpr uint32 kD3DFormatG32R32F       = 115;
+            static constexpr uint32 kD3DFormatA32B32G32R32F = 116;
+
             /** @brief FourCC 코드 하나가 가리키는 DXGI 포맷의 표입니다. 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있다(테스트 `DDSLoaderTest.FormatSizeTableCoversTheLegacyTables`). */
             static constexpr DDSLegacyFourCC kArrFourCCRow[] = {
-                {            kFourCC_DXT1,          DDSFormat::kDXGIFormatBC1Unorm},
-                {            kFourCC_DXT2,          DDSFormat::kDXGIFormatBC2Unorm},
-                {            kFourCC_DXT3,          DDSFormat::kDXGIFormatBC2Unorm},
-                {            kFourCC_DXT4,          DDSFormat::kDXGIFormatBC3Unorm},
-                {            kFourCC_DXT5,          DDSFormat::kDXGIFormatBC3Unorm},
-                {            kFourCC_ATI1,          DDSFormat::kDXGIFormatBC4Unorm},
-                {            kFourCC_BC4U,          DDSFormat::kDXGIFormatBC4Unorm},
-                {            kFourCC_ATI2,          DDSFormat::kDXGIFormatBC5Unorm},
-                {            kFourCC_BC5U,          DDSFormat::kDXGIFormatBC5Unorm},
-                {         kD3dFormat_R16F,          DDSFormat::kDXGIFormatR16Float},
-                {      kD3dFormat_G16R16F,       DDSFormat::kDXGIFormatR16G16Float},
-                {kD3dFormat_A16B16G16R16F, DDSFormat::kDXGIFormatR16G16B16A16Float},
-                {         kD3dFormat_R32F,          DDSFormat::kDXGIFormatR32Float},
-                {      kD3dFormat_G32R32F,       DDSFormat::kDXGIFormatR32G32Float},
-                {kD3dFormat_A32B32G32R32F, DDSFormat::kDXGIFormatR32G32B32A32Float},
+                {ByteOrderCodec::makeFourCC( "DXT1" ),          DDSFormat::kDXGIFormatBC1Unorm},
+                {ByteOrderCodec::makeFourCC( "DXT2" ),          DDSFormat::kDXGIFormatBC2Unorm},
+                {ByteOrderCodec::makeFourCC( "DXT3" ),          DDSFormat::kDXGIFormatBC2Unorm},
+                {ByteOrderCodec::makeFourCC( "DXT4" ),          DDSFormat::kDXGIFormatBC3Unorm},
+                {ByteOrderCodec::makeFourCC( "DXT5" ),          DDSFormat::kDXGIFormatBC3Unorm},
+                {ByteOrderCodec::makeFourCC( "ATI1" ),          DDSFormat::kDXGIFormatBC4Unorm},
+                {ByteOrderCodec::makeFourCC( "BC4U" ),          DDSFormat::kDXGIFormatBC4Unorm},
+                {ByteOrderCodec::makeFourCC( "ATI2" ),          DDSFormat::kDXGIFormatBC5Unorm},
+                {ByteOrderCodec::makeFourCC( "BC5U" ),          DDSFormat::kDXGIFormatBC5Unorm},
+                {                      kD3DFormatR16F,          DDSFormat::kDXGIFormatR16Float},
+                {                   kD3DFormatG16R16F,       DDSFormat::kDXGIFormatR16G16Float},
+                {             kD3DFormatA16B16G16R16F, DDSFormat::kDXGIFormatR16G16B16A16Float},
+                {                      kD3DFormatR32F,          DDSFormat::kDXGIFormatR32Float},
+                {                   kD3DFormatG32R32F,       DDSFormat::kDXGIFormatR32G32Float},
+                {             kD3DFormatA32B32G32R32F, DDSFormat::kDXGIFormatR32G32B32A32Float},
             };
 
             /** @brief 압축 계열 FourCC 와 D3DFMT 정수 코드를 DXGI 포맷으로 바꿉니다. 모르는 코드는 `DDSFormat::kDXGIFormatUnknown`(호출한 쪽의 포맷 검사가 실패로 끝낸다)입니다. */
@@ -90,7 +78,7 @@ namespace sw
 
             /**
              * @brief 옛 머리의 RGB 마스크를 DXGI 포맷으로 바꿉니다. 표에 없는 모양은 `DDSFormat::kDXGIFormatUnknown` 입니다.
-             * @details BGRA 계열이면 호출한 쪽이 포맷으로 `_bIsBgra` 를 켠다(`bBgraFormat`) — 여기서 따로 정하지 않는다.
+             * @details BGRA 계열이면 호출한 쪽이 포맷으로 `_bBGRA` 를 켠다 — 여기서 따로 정하지 않는다.
              */
             static uint32 findDXGIFormatOfRGBMasks( const DDSFileHeader::PixelFormatHeader& pixelFormat )
             {
@@ -107,8 +95,11 @@ namespace sw
             /// @brief 셀 수 없는(64 비트를 넘는) 바이트 수입니다. 어떤 버퍼 길이와도 같지 않아 크기 견주기가 거절한다.
             static constexpr uint64 kOverflowBytes = ~uint64{ 0 };
 
+            /** @brief 머리를 풀지 못한 결과입니다. 까닭은 부르는 자리가 로그로 남긴다. */
+            [[nodiscard]] static expected<DDSHeaderInfo> makeUnreadableHeader() { return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } ); }
+
             /** @brief 층 하나의 밉 사슬이 차지하는 바이트입니다(밉마다 블록 수 × 블록 바이트 × 그 밉의 깊이). 넘치면 `kOverflowBytes` 입니다. */
-            static uint64 computeLayerBytes( const DDSFormatRow& size, uint32 width, uint32 height, uint32 depth, uint32 mipCount )
+            static uint64 computeLayerBytes( const DDSFormatRow& row, uint32 width, uint32 height, uint32 depth, uint32 mipCount )
             {
                 uint64 total = 0;
                 for ( uint32 mip = 0; mip < mipCount; ++mip )
@@ -116,10 +107,10 @@ namespace sw
                     const uint64 mipWidth  = MathUtil::getMipExtent( width, mip );
                     const uint64 mipHeight = MathUtil::getMipExtent( height, mip );
                     const uint64 mipDepth  = MathUtil::getMipExtent( depth, mip );
-                    const uint64 blocksX   = ( mipWidth + size._blockWidth - 1 ) / size._blockWidth;
-                    const uint64 blocksY   = ( mipHeight + size._blockHeight - 1 ) / size._blockHeight;
+                    const uint64 blocksX   = ( mipWidth + row._blockWidth - 1 ) / row._blockWidth;
+                    const uint64 blocksY   = ( mipHeight + row._blockHeight - 1 ) / row._blockHeight;
                     uint64       mipBytes  = 0;
-                    if ( ByteReader::tryMultiplyCounts( { blocksX, blocksY, size._blockBytes, mipDepth }, mipBytes ) == false || mipBytes > kOverflowBytes - total )
+                    if ( ByteReader::tryMultiplyCounts( { blocksX, blocksY, row._blockBytes, mipDepth }, mipBytes ) == false || mipBytes > kOverflowBytes - total )
                         return kOverflowBytes;
                     total += mipBytes;
                 }
@@ -146,9 +137,7 @@ namespace sw
 
     bool DDSLoader::loadFromMemory( const uint8* pBuffer, size_t bufferSize, DDSImageData& outImage )
     {
-        // 실패는 출력에 아무것도 남기지 않는다. 나가는 길이 여섯 군데인데 그중 넷은 크기를
-        // 이미 채운 뒤에 있다. 그래서 여기서 비우고, 파싱은 지역 변수에 한 뒤 성공했을 때만
-        // 옮긴다. "실패 경로마다 잊지 말고 비우기" 를 사람이 지키는 대신 구조로 못 박는다.
+        // 실패는 출력에 아무것도 남기지 않는다 — 여기서 비우고, 지역 변수에 만들어 성공했을 때만 옮긴다.
         outImage = DDSImageData{};
 
         const expected<DDSHeaderInfo> header = parseHeader( pBuffer, bufferSize );
@@ -199,7 +188,7 @@ namespace sw
         if ( pBuffer == nullptr || bufferSize < sizeof( uint32 ) + sizeof( DDSFileHeader ) )
         {
             SW_LOG_ERROR_ID( "DDS.Truncated", "DDS buffer is null or smaller than minimum header size." );
-            return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+            return DDSLoaderInternal::makeUnreadableHeader();
         }
 
         const uint32 magic = *reinterpret_cast<const uint32*>( pBuffer );
@@ -209,19 +198,19 @@ namespace sw
                 "DDS.InvalidMagic", "Invalid DDS magic: 0x%08x (expected 0x%08x).",
                 magic,
                 static_cast<uint32>( DDSFormat::kMagic ) );
-            return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+            return DDSLoaderInternal::makeUnreadableHeader();
         }
 
         const DDSFileHeader* pHeader = reinterpret_cast<const DDSFileHeader*>( pBuffer + sizeof( uint32 ) );
         if ( pHeader->_size != DDSFormat::kHeaderSize || pHeader->_pixelFormat._size != sizeof( DDSFileHeader::PixelFormatHeader ) )
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "Corrupted DDS header size (%#, expected %#).", pHeader->_size, DDSFormat::kHeaderSize );
-            return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+            return DDSLoaderInternal::makeUnreadableHeader();
         }
         if ( pHeader->_width == 0 || pHeader->_height == 0 )
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header has an empty size (%# x %#).", pHeader->_width, pHeader->_height );
-            return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+            return DDSLoaderInternal::makeUnreadableHeader();
         }
 
         image._width       = pHeader->_width;
@@ -235,37 +224,39 @@ namespace sw
         if ( bTooLarge )
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header size %# x %# x %# exceeds the texture limit (%# per side).", image._width, image._height, image._depth, maxExtent );
-            return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+            return DDSLoaderInternal::makeUnreadableHeader();
         }
 
         size_t dataOffset = sizeof( uint32 ) + sizeof( DDSFileHeader );
 
-        if ( ( pHeader->_pixelFormat._flags & DDSFormat::kPixelFormatFourCCFlag ) != 0 && pHeader->_pixelFormat._fourCC == DDSFormat::kDx10FourCC )
+        const bool bFourCC = ( pHeader->_pixelFormat._flags & DDSFormat::kPixelFormatFourCCFlag ) != 0;
+        const bool bDX10   = bFourCC && pHeader->_pixelFormat._fourCC == DDSFormat::kDx10FourCC;
+        if ( bDX10 )
         {
             if ( bufferSize < dataOffset + sizeof( DDSHeaderDxt10 ) )
             {
                 SW_LOG_ERROR_ID( "DDS.Truncated", "DDS buffer truncated before DX10 header." );
-                return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+                return DDSLoaderInternal::makeUnreadableHeader();
             }
 
             const DDSHeaderDxt10* pDxt10 = reinterpret_cast<const DDSHeaderDxt10*>( pBuffer + dataOffset );
             if ( pDxt10->_arraySize == 0 )
             {
                 SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS DX10 header has an array size of 0." );
-                return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+                return DDSLoaderInternal::makeUnreadableHeader();
             }
             // 큐브 면을 곱한 층 수는 64 비트로 셈한다. 32 비트로 곱하면 배열 크기 0x2AAAAAAB 가 층 둘로 감긴다.
             const uint64 layerCount = uint64{ pDxt10->_arraySize } * ( ( pDxt10->_miscFlag & DDSFormat::kDx10MiscTextureCubeFlag ) != 0 ? 6u : 1u );
             if ( layerCount > constant::texture::kMaxArrayLayers2D )
             {
                 SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS DX10 header lists %# layers (at most %#).", layerCount, constant::texture::kMaxArrayLayers2D );
-                return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+                return DDSLoaderInternal::makeUnreadableHeader();
             }
             image._dxgiFormat = pDxt10->_dxgiFormat;
             image._layerCount = static_cast<uint32>( layerCount );
             dataOffset += sizeof( DDSHeaderDxt10 );
         }
-        else if ( ( pHeader->_pixelFormat._flags & DDSFormat::kPixelFormatFourCCFlag ) != 0 )
+        else if ( bFourCC )
         {
             // 모르는 코드는 포맷을 정하지 않는다. 아래 `DDSFormat::kDXGIFormatUnknown` 검사가 실패로 끝낸다.
             image._dxgiFormat = DDSLoaderInternal::findDXGIFormatOfFourCC( pHeader->_pixelFormat._fourCC );
@@ -277,13 +268,13 @@ namespace sw
             image._bOpaqueAlpha = bNoAlpha ? 1 : 0;
         }
         // 옛 머리의 큐브 맵은 caps2 가 면 여섯을 말한다(DX10 머리는 위에서 misc 플래그로 정했다).
-        if ( dataOffset == sizeof( uint32 ) + sizeof( DDSFileHeader ) && ( pHeader->_caps2 & DDSFormat::kCaps2CubemapFlag ) != 0 )
+        if ( bDX10 == false && ( pHeader->_caps2 & DDSFormat::kCaps2CubemapFlag ) != 0 )
             image._layerCount = 6;
 
-        const bool bBgraFormat = image._dxgiFormat == DDSFormat::kDXGIFormatB8G8R8A8Unorm || image._dxgiFormat == DDSFormat::kDXGIFormatB8G8R8X8Unorm ||
+        const bool bBGRAFormat = image._dxgiFormat == DDSFormat::kDXGIFormatB8G8R8A8Unorm || image._dxgiFormat == DDSFormat::kDXGIFormatB8G8R8X8Unorm ||
                                  image._dxgiFormat == DDSFormat::kDXGIFormatB8G8R8A8UnormSRGB;
-        if ( bBgraFormat )
-            image._bIsBgra = 1;
+        if ( bBGRAFormat )
+            image._bBGRA = 1;
 
         // 못 알아본 포맷은 실패다. `_dxgiFormat == 0` 인 채로 true 를 돌려주면 알아보지 못한 이미지가
         // "성공적으로 로드된 이미지" 로 흘러 나간다(`isValid()` 도 포맷을 본다).
@@ -294,16 +285,16 @@ namespace sw
                 pHeader->_pixelFormat._flags,
                 pHeader->_pixelFormat._fourCC,
                 pHeader->_pixelFormat._rgbBitCount );
-            return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+            return DDSLoaderInternal::makeUnreadableHeader();
         }
         // 형식은 알지만 크기 표에 없으면(DX10 머리가 적은 아무 번호) 바이트 수를 셀 수 없다 — 읽지 않는다.
         const DDSFormatRow* const pFormatRow = DDSFormat::findRow( image._dxgiFormat );
         if ( pFormatRow == nullptr )
         {
             SW_LOG_ERROR_ID( "DDS.UnsupportedFormat", "Unsupported DXGI format %# in the DDS header — the loader has no block size for it.", image._dxgiFormat );
-            return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+            return DDSLoaderInternal::makeUnreadableHeader();
         }
-        image._bCompressed = pFormatRow->_blockWidth > 1 ? 1 : 0;
+        image._bCompressed = pFormatRow->isCompressed() ? 1 : 0;
         image._formatRow   = *pFormatRow;
 
         // 온전한 밉 사슬의 길이 = 가장 큰 변의 비트 수(변이 모두 0 이어도 밉 하나로 센다).
@@ -312,7 +303,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header lists %# mips but a %# x %# x %# image has at most %#.", image._mipCount, image._width, image._height, image._depth,
                              fullMipCount );
-            return unexpected( Error{ Error::Type::InvalidArgument, "not a readable DDS header" } );
+            return DDSLoaderInternal::makeUnreadableHeader();
         }
 
         image._dataOffset = static_cast<uint32>( dataOffset );

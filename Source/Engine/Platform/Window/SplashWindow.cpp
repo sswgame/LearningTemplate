@@ -198,7 +198,7 @@ namespace sw
         //
         // 그리는 두 경로가 모두 BGRA 를 원한다. Win32 의 `BI_RGB` 32bpp DIB 는 메모리에서 B,G,R,X
         // 순서이고, X11 의 리틀 엔디언 TrueColor 비주얼(0x00RRGGBB)도 같은 순서다.
-        if ( _splashData._bIsBgra != SW_FALSE || _splashData.getPixels() == nullptr )
+        if ( _splashData._bBGRA != SW_FALSE || _splashData.getPixels() == nullptr )
             return;
 
         // 픽셀 수와 바이트 오프셋을 size_t 로 센다. int 로 곱하면 큰 이미지에서 넘치고,
@@ -209,6 +209,6 @@ namespace sw
             uint8* pPixel = _splashData.getPixels() + ( pixelIndex * 4 );
             std::swap( pPixel[0], pPixel[2] );
         }
-        _splashData._bIsBgra = SW_TRUE;
+        _splashData._bBGRA = SW_TRUE;
     }
 } // namespace sw

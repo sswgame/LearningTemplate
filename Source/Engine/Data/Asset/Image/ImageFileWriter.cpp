@@ -6,7 +6,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
@@ -63,7 +62,7 @@ namespace sw
             return false;
         }
 
-        const bool    bCompressed = pFormatRow->_blockWidth > 1;
+        const bool    bCompressed = pFormatRow->isCompressed();
         DDSFileHeader header{};
         header._size                = DDSFormat::kHeaderSize;
         header._flags               = DDSFormat::kHeaderFlagsRequired | ( bCompressed ? DDSFormat::kHeaderFlagLinearSize : DDSFormat::kHeaderFlagPitch );
