@@ -147,6 +147,31 @@ namespace sw
     };
 
     /**
+     * @struct GPUMorphVertex
+     * @brief 모프 · 스킨 레스트 정점 하나입니다. GPU 에서는 float4 셋(위치 · 노멀 · 탄젠트)으로 보입니다(`g_RestVertices`, mesh_morph · mesh_skin.hlsl). 결과는 `GPUDeformResult` 다.
+     * @details 셰이더 쪽은 구조체가 아니라 `StructuredBuffer<float4>` 다. 주의: 구조체로 선언하면 레이아웃이 네 백엔드에서
+     *          같아도 OpenGL 만 같은 원소의 두 멤버를 다른 원소에서 읽는다. 그래서 버퍼의 원소는 float4 이고 정점당
+     *          `shaderslot::kMorphFloat4PerVertex` 개다. 이 구조체는 CPU 가 채우는 형태일 뿐이며, 바이트 배치는 float4 셋과 같다.
+     *          스킨 원본을 올리는 렌더 프록시(`MeshRenderData`)와 변형 풀(`GPUDeformPool`)이 함께 쓴다.
+     */
+    struct GPUMorphVertex
+    {
+        float4 _position{}; ///< w 는 쓰지 않습니다(정렬용).
+        float4 _normal{};   ///< 변형된 노멀입니다. 컴퓨트가 위치와 같이 다시 만듭니다. w 는 쓰지 않습니다.
+        float4 _tangent{};  ///< 변형된 탄젠트(xyz)입니다. 노멀과 같이 돌립니다 — 없으면 노멀 맵이 레스트 탄젠트로 칠해진다. w 는 레스트의 바이탄젠트 부호입니다.
+
+        /** @brief 정점의 위치 · 노멀 · 탄젠트를 담습니다. 컴퓨트가 변형된 노멀 · 탄젠트를 만들려면 원래 값이 있어야 한다. */
+        [[nodiscard]] static GPUMorphVertex fromVertex( const MeshVertex& vertex )
+        {
+            return GPUMorphVertex{
+                float4{ vertex.getPosition(), 1.0f },
+                float4{ vertex.getNormal(), 0.0f },
+                float4{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2], vertex._arrTangent[3] }
+            };
+        }
+    };
+
+    /**
      * @struct MeshBuildVertex
      * @brief 도형 생성기가 삼각형을 다루는 동안 위치 · 노멀 · UV · 색을 함께 옮기는 정점입니다(`PrimitiveMeshBuilder`). 메시에 넣을 정점은 `MeshVertex::make` 로 짓는다.
      */

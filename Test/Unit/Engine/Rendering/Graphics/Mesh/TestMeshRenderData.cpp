@@ -23,6 +23,22 @@ namespace
             return desc._type == sw::RHIBufferType::Index ? sw::RHIBufferHandle{ 0 } : sw::test::FakeRHIDevice::createBufferNative( desc );
         }
     };
+
+    /** @brief @p _failAt 번째(1 부터) 정점 버퍼를 만들지 못하는 장치입니다. 스킨 메시는 레스트 · 가중치 · 정점 차례로 만든다. */
+    class VertexFailingDevice final : public sw::test::FakeRHIDevice
+    {
+    public:
+        uint32 _failAt{ 0 };
+        uint32 _vertexCreateCount{ 0 };
+
+    protected:
+        sw::RHIBufferHandle createBufferNative( const sw::RHIBufferDesc& desc ) override
+        {
+            if ( desc._type == sw::RHIBufferType::Vertex && ++_vertexCreateCount == _failAt )
+                return sw::RHIBufferHandle{ 0 };
+            return sw::test::FakeRHIDevice::createBufferNative( desc );
+        }
+    };
 } // namespace
 
 /**
@@ -58,6 +74,44 @@ SW_TEST_CASE( MeshRenderDataTest, ProxyLivesAndDiesWithTheMesh )
 
     mesh.reset();
     SW_EXPECT_EQUAL( before, sw::RHIRenderResource::getRegisteredCount() );
+}
+
+/**
+ * @brief [MeshRenderDataTest] 스킨 메시의 프록시는 레스트 · 가중치 버퍼도 함께 만들고 놓으며, 스킨 · 모프를 바꾸면 옛 내용의 버퍼를 놓는다
+ * @details 셋(레스트 · 가중치 · 정점) 가운데 무엇을 못 만들어도 올리지 않고 먼저 만든 핸들은 장치에 돌아간다.
+ *          변이: `setSkin` · `setMorphTargets` 가 버퍼를 놓지 않으면 스키닝 풀이 옛 가중치 · 차이를 복사한다.
+ */
+SW_TEST_CASE( MeshRenderDataTest, SkinSourceBuffersFollowTheProxy )
+{
+    const sw::shared_ptr<sw::Mesh> mesh = sw::Mesh::create( sw::MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setGeometry( sw::vector<sw::MeshVertex>( 3 ), sw::vector<uint32>{ 0, 1, 2 } ) );
+    sw::MeshRenderData&     renderData = mesh->getRenderData();
+    sw::test::FakeRHIDevice device;
+    SW_REQUIRE_TRUE( renderData.initRHI( &device ) );
+    SW_EXPECT_TRUE( renderData.getSkinRestBuffer() == nullptr ); // 스킨이 없으면 만들지 않는다
+
+    SW_REQUIRE_TRUE( mesh->setSkin( sw::vector<sw::MeshSkinVertex>( 3 ), sw::MeshSkinBinding::makeIdentity( 2u ) ) );
+    SW_EXPECT_FALSE( renderData.isRHIValid() );
+    SW_REQUIRE_TRUE( renderData.initRHI( &device ) );
+    SW_EXPECT_TRUE( renderData.getSkinRestBuffer() != nullptr );
+    SW_EXPECT_TRUE( renderData.getSkinWeightBuffer() != nullptr );
+
+    SW_REQUIRE_TRUE( mesh->setMorphTargets( sw::vector<sw::MeshMorphTarget>( 1 ) ) );
+    SW_EXPECT_FALSE( renderData.isRHIValid() );
+    SW_EXPECT_TRUE( renderData.getSkinRestBuffer() == nullptr );
+    SW_EXPECT_TRUE( device._uniqueLiveBuffer.empty() );
+
+    SW_EXPECT_LOG( "Mesh.CreateSkinBufferFailed" );
+    SW_EXPECT_LOG( "Mesh.CreateVertexBufferFailedVerts" );
+    for ( const uint32 failAt : { 1u, 2u, 3u } )
+    {
+        VertexFailingDevice failing;
+        failing._failAt = failAt;
+        SW_EXPECT_FALSE( renderData.initRHI( &failing ) );
+        SW_EXPECT_TRUE( renderData.getSkinRestBuffer() == nullptr );
+        SW_EXPECT_TRUE( renderData.getSkinWeightBuffer() == nullptr );
+        SW_EXPECT_TRUE( failing._uniqueLiveBuffer.empty() );
+    }
 }
 
 SW_TEST_FILE_END()
