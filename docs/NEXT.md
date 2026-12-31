@@ -13,6 +13,7 @@
 
 - 새 작업자를 띄우지 않는다(사용자 지시 2026-12-31): 지금 작업자가 끝나면 병합 → 빌드 → 연관 묶음 `code-simplifier` → `preflight` → 부하 측정 → push. push 가 끝나면 이 줄을 지운다.
 - 이번 부하 측정은 네 백엔드(dx11 · dx12 · vk · gl)로 잰다(사용자 지시 2027-01-01). 지금 예산 판정은 DirectX12 하나라 다른 백엔드는 값을 표로 보고한다.
+- 렌더 표시 플래그를 이번 묶음에 후속으로 넣는다(사용자 지시 2027-01-01): 방향광 · 국소광 그림자, 하늘 앰비언트, 반사, AO, 안개, 후처리를 항목별로 끄는 디버깅 기능. 코드는 Dev, 셰이더 쪽은 개발 셰이더에만 두어 Shipping 에 들지 않는다. 차례: 검은 선 확인 → 구현 → preflight.
 - 작업자 상한은 8 이다(사용자 결정 2026-12-31, 이 세션 한정. 세션이 끝나면 이 줄을 지운다).
 - 성능을 지금 수준에서 더 줄인다(사용자 지시 2026-12-31). 갈래 `w-perf2-{bake,terrain,vfx,views,edhitch,nav,uihitch}`, 기준 측정은 `LT-wt/notes/perf-par2/budget.log`. 합친 뒤 부하 전체를 다시 잰다.
 - 성능 4 차(사용자 지시 2026-12-31: 게임 · 렌더 스레드의 프레임당 시간이 모두 1 ms 이하. 일 자체가 긴 것은 워커 · 여러 프레임으로): 갈래 `w-perf4-{appearance,skin,world,editor,frame}`, 목록 `LT-wt/notes/perf-par3/over1ms.md`. 장면 적용의 남은 몫(`GT.Scene.transitions.apply` · `GT.Scene.apply.defaults` · `GT.Load.sync`)은 `w-perf3-scene` 이 끝난 뒤에 맡긴다. 끝나면 `Appearance.MeshBuild.merge`(UI 화면 67 → 268 ms)와 가장 긴 프레임이 늘어난 시나리오를 다시 잰다.
