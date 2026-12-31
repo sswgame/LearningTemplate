@@ -9,10 +9,13 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/EngineDefaultSettings.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -26,6 +29,12 @@ namespace sw
     bool AnimationLODSettings::loadFromAsset( const AssetID& assetID )
     {
         return ReflectedXMLFile::loadAsset( assetID, *this );
+    }
+
+    // 첫 쓰임은 플레이 프레임의 LOD 판정이다. 거기서 읽으면 게임 스레드가 디스크를 기다린다.
+    const AnimationLODSettings& AnimationLODSettings::getLoaded( const EngineDefaultAssetsSubsystem& startup )
+    {
+        return startup.getSettings<EngineDefaultSettings<AnimationLODSettings, &EngineDefaultAssets::_animationLODSettings>>();
     }
 
     void AnimationLODSettings::validate( ValidationContext& context ) const

@@ -5,7 +5,6 @@
  */
 #pragma once
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -324,13 +323,11 @@ namespace sw
             void releaseClient( IAnimationLODClient* pClient );
 
         private:
-            OrderedList<IAnimationLODClient> _lodClientList;          ///< 등록 순서 — 판정 · 예산 순서
-            vector<AnimationLODState>        _listScratchState;       ///< 판정 중 클라이언트별 상태다(재사용)
-            vector<AnimationBudgetItem>      _listScratchBudgetItem;  ///< 예산 배분 입력(재사용)
-            vector<ShadowLight>              _listScratchShadowLight; ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
-            AnimationLODSettings             _settings;
+            OrderedList<IAnimationLODClient> _lodClientList;                  ///< 등록 순서 — 판정 · 예산 순서
+            vector<AnimationLODState>        _listScratchState;               ///< 판정 중 클라이언트별 상태다(재사용)
+            vector<AnimationBudgetItem>      _listScratchBudgetItem;          ///< 예산 배분 입력(재사용)
+            vector<ShadowLight>              _listScratchShadowLight;         ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
             float32                          _expectedEvaluationMicroseconds; ///< 지난 판정에서 예산 배분 뒤의 예상 비용(개발 HUD 가 읽는다)
-            AsyncLoadState                   _settingsState;                  ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
             uint8                            _bApplied;                       ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
 
         private:
@@ -490,7 +487,6 @@ namespace sw
         uint32                                      _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
         uint32                                      _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
         uint8                                       _bLODViewsSet;           ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
-        AsyncLoadState                              _crowdSettingsState;     ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
         uint8                                       _bCrowdInUse;            ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
     };
 } // namespace sw
