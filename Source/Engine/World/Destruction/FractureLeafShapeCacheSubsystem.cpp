@@ -10,11 +10,47 @@
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/World/Destruction/FractureAsset.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
+#include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 
 namespace sw
 {
+    /**
+     * @struct FractureLeafShapeCacheSubsystem::Manager::HullJob
+     * @brief 에셋 하나의 잎 껍질을 워커가 모두 굽습니다(`MeshCollisionAsset::makeConvexHull`). 물리 씬은 만지지 않습니다.
+     */
+    struct FractureLeafShapeCacheSubsystem::Manager::HullJob
+    {
+        struct Input
+        {
+            shared_ptr<const FractureAsset> _asset{};
+            float32                         _scale{ 1.0f };
+            float32                         _shrink{ 0.0f };
+        };
+        struct Output
+        {
+            vector<shared_ptr<const MeshCollisionAsset>> _listHull{}; ///< 잎마다 하나다
+        };
+
+        static void bake( const Input& input, Output& outHulls )
+        {
+            const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+            const uint32          leafCount = input._asset->getPieceCount();
+            outHulls._listHull.reserve( leafCount );
+            for ( uint32 leaf = 0; leaf < leafCount; ++leaf )
+            {
+                vector<float3> listPoint;
+                Manager::makeLeafHull( *input._asset, leaf, input._scale, input._shrink, listPoint );
+                outHulls._listHull.push_back( sw::make_shared<MeshCollisionAsset>( MeshCollisionAsset::makeConvexHull( std::move( listPoint ) ) ) );
+            }
+        }
+
+        SnapshotFrameJob<Input, Output> _job{ "FractureLeafHull", &HullJob::bake };
+        Output                          _baked{}; ///< 거둔 결과다. 올린 잎의 칸은 비운다
+    };
+
     void FractureLeafShapeCacheSubsystem::Manager::makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint )
     {
         outListPoint.clear();
@@ -80,6 +116,7 @@ namespace sw
         : _pScene3D{ pScene3D }
         , _pScene2D{ pScene2D }
         , _asset{ std::move( asset ) }
+        , _hullJob{}
         , _listShape{}
         , _material{ material }
         , _scale{ scale }
@@ -118,17 +155,25 @@ namespace sw
         PhysicsShapeHandle& slot = _listShape[leaf];
         if ( slot.isValid() )
             return slot;
-        vector<float3> listPoint;
-        Manager::makeLeafHull( *_asset, leaf, _scale, _shrink, listPoint );
         if ( _pScene3D != nullptr )
         {
             PhysicsShapeDesc3D shape;
-            shape._type      = PhysicsShapeType3D::ConvexHull;
-            shape._listPoint = std::move( listPoint );
-            slot             = _pScene3D->createShape( vector_reference<const PhysicsShapeDesc3D>{ &shape, 1 }, _material );
+            shape._type = PhysicsShapeType3D::ConvexHull;
+            if ( _hullJob != nullptr && leaf < _hullJob->_baked._listHull.size() )
+                shape._pBuiltMesh = std::move( _hullJob->_baked._listHull[leaf] );
+            // 아직 굽지 않았거나 굽지 못한 잎은 여기서 짓는다(못 짓는 껍질이면 물리가 까닭을 남긴다).
+            const bool bBaked = shape._pBuiltMesh != nullptr && shape._pBuiltMesh->_cookedHull.empty() == false;
+            if ( bBaked == false )
+            {
+                shape._pBuiltMesh = nullptr;
+                Manager::makeLeafHull( *_asset, leaf, _scale, _shrink, shape._listPoint );
+            }
+            slot = _pScene3D->createShape( vector_reference<const PhysicsShapeDesc3D>{ &shape, 1 }, _material );
         }
         else
         {
+            vector<float3> listPoint;
+            Manager::makeLeafHull( *_asset, leaf, _scale, _shrink, listPoint );
             PhysicsShapeDesc2D shape;
             shape._type = PhysicsShapeType2D::Polygon;
             Manager::makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
@@ -141,6 +186,22 @@ namespace sw
 
     uint32 FractureLeafShapeCacheSubsystem::Manager::warm( const FrameTimeBudget& budget )
     {
+        // 2D 셰이프는 서술만 담아 싸므로 바로 만든다. 무제한이면 이 자리에서 끝내야 해 새로 넘기지 않고, 앞서 넘긴 것만 기다려 쓴다.
+        const bool bOnWorker = _pScene3D != nullptr && budget.isUnlimited() == false && FrameJob::isBackgroundAvailable();
+        if ( bOnWorker && _hullJob == nullptr )
+        {
+            _hullJob = make_unique<HullJob>();
+            _hullJob->_job.launchBackground( [this]( HullJob::Input& outInput, HullJob::Output& )
+            {
+                outInput = HullJob::Input{ _asset, _scale, _shrink };
+                return true;
+            } );
+        }
+        if ( bOnWorker && _hullJob->_job.isDone() == false )
+            return 0;
+        if ( _hullJob != nullptr )
+            (void)_hullJob->_job.tryTake( _hullJob->_baked ); // 이미 거뒀으면 그대로다
+
         const uint32 pendingBefore = _pendingCount;
         const uint32 leafCount     = static_cast<uint32>( _listShape.size() );
         while ( _pendingCount > 0 && _nextWarmLeaf < leafCount )

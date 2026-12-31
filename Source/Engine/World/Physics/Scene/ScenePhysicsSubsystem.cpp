@@ -1556,7 +1556,7 @@ namespace sw
 
     bool ScenePhysicsSubsystem::canDeferStep() const
     {
-        const bool bAllowed = _bAsyncStepEnabled == SW_TRUE && _syncStepTarget.hasSubscription() == false;
+        const bool bAllowed = _bAsyncStepEnabled == SW_TRUE && isSyncStepRequired() == false;
         // 2D 는 이벤트가 백엔드의 스텝 버퍼에 있고 쓸기와 짝이라 미루지 않는다. 빠른 시계의 추가 걸음은 선 바디를 떠서 되돌리는 구간이 스텝을 감싼다.
         const bool bWorldOnly    = _pScene3D != nullptr && _pScene2D == nullptr && _stepClock.getGroups().size() == 1;
         const bool bSceneAllowed = bAllowed && bWorldOnly;
