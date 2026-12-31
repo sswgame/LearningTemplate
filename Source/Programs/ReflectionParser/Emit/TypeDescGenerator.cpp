@@ -513,7 +513,8 @@ namespace sw
         if ( prop._bIsBitField == SW_TRUE )
         {
             StringBuilder<constant::buffer::kMax256> b;
-            b.appendFormat( "[]( void* pInstance ) { static_cast<Self*>( pInstance )->%# = static_cast<%#>( 1 ); }", prop.getMemberPath(), TypeDescGeneratorInternal::makePropertyDeclType( prop ) );
+            // 잠금으로 지키는 칸도 여기서는 `resolveBitField` 가 만든 빈 메모리에 쓴다 — 잠금 분석을 끈다.
+            b.appendFormat( "[]( void* pInstance ) SW_NO_THREAD_SAFETY_ANALYSIS { static_cast<Self*>( pInstance )->%# = static_cast<%#>( 1 ); }", prop.getMemberPath(), TypeDescGeneratorInternal::makePropertyDeclType( prop ) );
             setBit = b.toString();
         }
 

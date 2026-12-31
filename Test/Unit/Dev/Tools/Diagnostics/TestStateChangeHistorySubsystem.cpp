@@ -11,6 +11,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"

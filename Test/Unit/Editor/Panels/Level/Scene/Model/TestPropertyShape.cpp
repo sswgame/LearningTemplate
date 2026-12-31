@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/Radians.h"
+#include "Core/ReflectionSchema/ReflectUnit.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridLayout.h"
