@@ -100,8 +100,8 @@ namespace sw
      * - 작업 훔치기 데크: 워커마다 고정 크기 lock-free 데크를 따로 가지며, 할 일이 없는 워커는 다른 워커의 작업을 훔쳐
      *   옵니다(work stealing).
      * - DAG 의존성 기반 자동 스케줄링: 선행 태스크가 끝나면 카운트다운을 거쳐 후속 태스크가 자동으로 큐에 들어갑니다.
-     * - 대기 중 돕기(work helping): 부모 태스크가 자식 · 병렬 태스크의 완료를 기다릴 때 그냥 잠들지 않고 큐의 다른 작업을
-     *   직접 실행해 데드락을 막고 스레드 활용률을 높입니다.
+     * - 대기 중 돕기(work helping): 태스크 그룹을 기다리는 스레드는 잠들기 전에 그 그룹의 준비된 일을 직접 실행합니다. 워커는 큐의
+     *   다른 작업도 실행해 데드락을 막습니다. 워커가 아닌 스레드(게임 · 렌더 · 로더)는 남의 작업을 집지 않습니다 — 그 길이가 프레임에 얹힙니다.
      * - 주소 대기: 할 일이 없는 워커와 대기자는 잠깐 스핀한 뒤 자기 워드 하나에서 잠들고(`Futex`), 제출 · 완료하는 쪽은
      *   그 주소만 깨웁니다. 뮤텍스도 조건 변수도 없습니다. 워커 n 개를 깨우는 일이 서로 독립적인 n 번의 깨우기이고, 깨어난 쪽이
      *   다시 잡아야 할 잠금도 없습니다.
@@ -448,9 +448,10 @@ namespace sw
         TaskGroupHandle createTaskGroup( string_view debugName = {} );
 
         /**
-         * @brief 태스크 그룹에 속한 모든 태스크가 끝날 때까지 호출 스레드를 막고 기다립니다(기다리는 동안 다른 일을 돕습니다). 오래 걸리면 진행 정보를 남깁니다.
+         * @brief 태스크 그룹에 속한 모든 태스크가 끝날 때까지 호출 스레드를 막고 기다립니다. 오래 걸리면 진행 정보를 남깁니다.
          * @param owner 진단 로그에 표시할 작업 이름입니다.
          * @details
+         *          - 기다리는 동안 이 그룹의 준비된 일을 대신 실행합니다. 워커가 아닌 스레드는 다른 일을 실행하지 않습니다. 워커는 그룹에 준비된 일이 없으면 큐의 일을 돕습니다.
          *          - 종료·취소를 처리하는 주인이 자신이 제출한 태스크 집합을 기다릴 때 씁니다. 시간 초과로 반환하지 않습니다.
          *            태스크가 주인의 상태를 계속 사용할 수 있으므로, 오래 걸리는 작업은 먼저 `StopSource`로 중단을 요청해야 합니다.
          *          - `kTaskGroupWaitReport` 간격의 기록은 진행 알림일 뿐 멈춤 판정이 아닙니다. 실제 멈춤은 프로세스의 행 감시가 판정합니다.
@@ -459,8 +460,8 @@ namespace sw
          */
         void waitTaskGroup( const TaskGroupHandle& taskGroup, string_view owner );
         /**
-         * @brief `waitTaskGroup( taskGroup, owner )` 와 같되 기다리며 Low 줄(백그라운드 I/O)은 돕지 않습니다(`parallelFor` 의 합류와 같다).
-         * @details 프레임 안에서 합류하는 쪽이 씁니다. @p taskGroup 에는 Low 태스크를 넣지 않습니다 — 워커가 모두 여기서 기다리면 돌릴 스레드가 없습니다.
+         * @brief `waitTaskGroup( taskGroup, owner )` 와 같되 워커가 기다리며 Low 줄(백그라운드 I/O)은 돕지 않습니다(`parallelFor` 의 합류와 같다). 워커가 아닌 스레드에게는 둘이 같습니다.
+         * @details 프레임 안에서 합류하는 쪽이 씁니다. @p taskGroup 에는 Low 태스크를 넣지 않습니다 — 워커가 모두 여기서 기다리면 그 태스크의 자식 · 선행을 돌릴 스레드가 없습니다.
          */
         void joinTaskGroup( const TaskGroupHandle& taskGroup, string_view owner );
         /** @brief `waitTaskGroup( taskGroup, owner )` 가 진단을 남기는 간격입니다. */
@@ -475,7 +476,7 @@ namespace sw
         void addToTaskGroup( TaskGroupHandle& inoutTaskGroup, const TaskHandle& task, string_view taskGroupName );
         /**
          * @brief 여러 프레임에 걸쳐 도는 일(파일 읽기 · 굽기 · 디코드 · 해시)을 Low 줄에 내고 @p inoutTaskGroup 에 넣습니다. 그룹이 없으면 @p name 으로 만듭니다.
-         * @details 그 일을 Normal 로 내면 프레임 안의 합류(`parallelFor` · `joinTaskGroup`)가 기다리는 동안 집어, 게임 · 렌더 스레드가 그 일이 끝날 때까지 멈춥니다. 그룹은 뺄 수 없는
+         * @details 그 일을 Normal 로 내면 프레임의 태스크가 그 뒤에 줄을 서고, 태스크 안에서 합류하는 워커(`parallelFor` · `joinTaskGroup`)가 집어 그 합류가 늦어집니다. 그룹은 뺄 수 없는
          *          인자입니다. 주인이 `waitTaskGroup` 으로 기다린 뒤 사라지게 하려는 것입니다(`joinTaskGroup` 은 Low 를 돕지 않으므로 쓰지 않습니다).
          *          프레임의 정해진 자리에서 합류하는 일은 여기로 내지 않습니다(`FrameJob`). 선행 태스크를 걸어야 하면 `emplaceTask` 뒤에 `setPriority( Priority::Low )` 를 직접 부릅니다.
          * @return 낸 태스크의 핸들. 종료 중이라 받지 않았으면 빈 핸들이고 본문은 돌지 않습니다.
@@ -573,8 +574,8 @@ namespace sw
         /**
          * @brief 태스크 본문을 실행할 수 있는 스레드의 최대 수입니다. 워커 수 + 기다리는 동안 다른 일을 돕는 스레드 분(`kMaxHelperThreadCount`).
          * @details 스레드마다 하나씩 쓰는 스크래치(플러시 DFS 스택 · 더티 루트 · 트랜스폼 쓰기 큐) 배열의 크기입니다. **워커가 아닌
-         *          스레드도 태스크를 실행합니다.** `waitTaskGroup` · `waitAll` 이 기다리는 동안 `helpOrSpin` 으로 준비된
-         *          잡을 아무거나 돕는데, 메인 스레드뿐 아니라 렌더 스레드(메시 갱신 대기) · 로더 스레드(스트리밍 대기)도 그 경로를
+         *          스레드도 태스크를 실행합니다.** `waitTaskGroup` 은 제 그룹의 준비된 일을, `waitAll` 은 아무 일이나 기다리는
+         *          동안 돕는데(`helpOrSpin`), 메인 스레드뿐 아니라 렌더 스레드(메시 갱신 대기) · 로더 스레드(스트리밍 대기)도 그 경로를
          *          지납니다. 그래서 그 스레드들도 각자 슬롯을 받습니다. 한 슬롯을 나눠 쓰면 메인과 렌더가 같은 프레임에 같은 슬롯 벡터에
          *          push 해 벡터가 깨집니다(틱 중 트랜스폼 쓰기 큐에서 세그폴트).
          */
@@ -609,7 +610,7 @@ namespace sw
          * @brief 한 스레드가 기다리는 동안 남의 항목을 돕는 겹침 깊이의 상한입니다(`waitTaskGroup` · 합류 대기 · 청크 사이 High 큐).
          * @details 돕는 항목이 다시 기다리며 돕기를 되풀이하면 스택이 호출 모양이 아니라 큐에 무엇이 있었느냐에 묶인다. 상한에 닿은 스레드는 큐의 항목을 돕지
          *          않고 제 합류만 기다린다(그 일은 다른 워커가 돌린다). 메인 전용 작업은 메인만 돌릴 수 있어 상한에서도 돌리고, 그때 넘은 깊이를 단언으로 알린다.
-         *          합법적인 겹침은 2 ~ 3 겹이라 넉넉히 잡았다. 깊이 D 의 재귀 대기는 (워커 수 + 1) × 이 수 겹까지만 끝까지 간다.
+         *          합법적인 겹침은 2 ~ 3 겹이라 넉넉히 잡았다. 깊이 D 의 재귀 대기는 워커 수 × 이 수 겹까지만 끝까지 간다(워커가 아닌 스레드는 제 그룹만 도우므로 세지 않는다).
          */
         static constexpr uint32 kMaxHelpDepth = 16;
 
@@ -688,8 +689,10 @@ namespace sw
         // --- 기다리기 ---
         struct WaitSpinState;
         class ScopedWorkerIdle;
+        /** @brief 기다리는 태스크 그룹의 준비된 항목 하나를 대신 실행합니다. 했으면 true 입니다. @p pTaskGroup 이 nullptr 이거나 돕기 상한이면 하지 않습니다. */
+        bool tryHelpTaskGroup( TaskGroup* pTaskGroup );
         /**
-         * @brief 기다리는 동안의 한 걸음입니다. 메인이면 메인 작업을 돌리고, 세대가 바뀌었으면 준비된 일을 하나 돕고, 아니면 잠깐 스핀합니다.
+         * @brief 기다리는 동안의 한 걸음입니다. 메인이면 메인 작업을 돌리고, 세대가 바뀌었으면 준비된 일을 하나 돕고(기다리는 태스크 그룹의 것부터), 아니면 잠깐 스핀합니다.
          * @param bHelpLowQueue false 면 Low 줄(백그라운드 I/O)은 돕지 않습니다(`parallelFor` 의 합류 대기 — 그 줄은 합류를 앞당기지 않는다).
          * @return 계속 돌아야 하면 true, 스핀 예산을 다 써서 이제 잠들 차례면 false(예산은 다시 채우고, 깬 뒤 첫 걸음에 큐를 보게 해 둡니다)
          * @details `waitForJoin` 과 `waitWithProgressReport` 가 함께 씁니다. 둘이 다른 것은 잠드는 방법뿐입니다. 큐에 넣는 쪽은 모두 세대를 올립니다(`submit` ·
@@ -704,11 +707,12 @@ namespace sw
         void waitTaskGroupReporting( const TaskGroupHandle& taskGroup, string_view owner, bool bHelpLowQueue );
         /**
          * @brief @p pendingCount 가 0 이 될 때까지 돕다가 브로드캐스트에서 잠들며 기다립니다(`waitTaskGroupReporting` · 두 `waitAll` 의 몸통).
-         * @details `kTaskGroupWaitReport` 마다 @p owner · 남은 수 · @p describeUnfinished 가 준 이름을 정보로 남깁니다. @p bHelpLowQueue 가 false 면 Low 줄은 돕지 않습니다.
+         * @details `kTaskGroupWaitReport` 마다 @p owner · 남은 수 · @p describeUnfinished 가 준 이름을 정보로 남깁니다. @p pTaskGroup 은 기다리는 태스크 그룹입니다(nullptr 이면 모든 태스크를
+         *          기다리는 것이라 아무 일이나 돕는다). 어느 스레드가 남의 일을 돕는지는 여기 한 곳에서 정합니다. @p bHelpLowQueue 가 false 면 Low 줄은 돕지 않습니다.
          *          @p pDeadline 이 nullptr 면 끝없이 기다리고, 지나면 false 를 돌려줍니다. @p pendingCount 는 잠들기 직전 확인에도 쓰이므로 완료 쪽의 브로드캐스트와 짝이 맞는 순서로 읽어야 합니다.
          */
         template <typename FnPendingCount, typename FnDescribe>
-        bool waitWithProgressReport( string_view owner, const Deadline* pDeadline, bool bHelpLowQueue, FnPendingCount&& pendingCount, FnDescribe&& describeUnfinished );
+        bool waitWithProgressReport( string_view owner, const Deadline* pDeadline, TaskGroup* pTaskGroup, bool bHelpLowQueue, FnPendingCount&& pendingCount, FnDescribe&& describeUnfinished );
         /** @brief 이 스레드를 @p join 의 대기자로 등록하고 잠듭니다. 깨어나면 부르는 쪽이 조건을 다시 확인합니다. */
         void parkOnJoin( JoinCounter& join );
         /**

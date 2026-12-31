@@ -120,6 +120,17 @@ namespace sw
         }
     };
 
+    /**
+     * @brief 태스크 그룹의 준비 목록(`TaskGroup::_listReady`)에 드는 항목입니다. 태스크 노드와 병렬 그룹이 제 것을 하나씩 품으므로 등록에 할당이 없습니다.
+     * @details 둘 중 하나만 채워져 있습니다. `_listIndex` 는 태스크 그룹의 잠금 아래에서만 읽고 씁니다(목록 가운데서 바로 빼려고 든다).
+     */
+    struct TaskGroupReadyItem
+    {
+        TaskNode*      _pNode{ nullptr };
+        ParallelGroup* _pParallelGroup{ nullptr };
+        uint32         _listIndex{ constant::InvalidIndex::kUint32 };
+    };
+
     /** @brief 동시에 살아 있는 병렬 그룹 수의 상한입니다(청크 수가 아닙니다). 넘치면 힙을 씁니다. */
     constexpr uint32 kParallelGroupPoolCapacity = 512;
     using ParallelGroupPool                     = LockFreeObjectPool<ParallelGroup, kParallelGroupPoolCapacity>;
@@ -154,7 +165,8 @@ namespace sw
         Priority                     _priority{ Priority::Normal };    ///< 티켓이 서는 줄(만든 태스크의 우선순위 — 언리얼 `ETaskPriority::Inherit`)
         MemoryTag                    _memoryTag{ MemoryTag::Unknown }; ///< 그룹을 만든 스레드의 할당 태그. 청크를 실행하는 동안 그 스레드의 태그가 된다
         TaskNode*                    _pParent{ nullptr };              ///< `emplaceParallel*`: 청크가 모두 끝나면 의존성을 풀 부모(참조를 하나 잡는다). `parallelFor` 은 null
-        atomic<uint32>               _refCount{ 0 };                   ///< 큐에 든 티켓 수 + (`parallelFor` 이면) 호출 스레드
+        atomic<uint32>               _refCount{ 0 };                   ///< 큐에 든 티켓 수 + (`parallelFor` 이면) 호출 스레드 + 준비 목록에서 가져가 돕는 스레드
+        TaskGroupReadyItem           _readyItem{ nullptr, this };      ///< 부모가 태스크 그룹에 들었으면 청크가 끝날 때까지 그 그룹의 준비 목록에 든다
         /** @brief 다음에 가져갈 청크의 시작입니다. 64비트인 이유: 티켓마다 끝을 지나서 한 번 더 더하므로 32비트는 넘칠 수 있습니다. */
         alignas( constant::memory::kCacheLineBytes ) atomic<uint64> _nextChunkStart{ 0 };
         alignas( constant::memory::kCacheLineBytes ) JoinCounter _join; ///< 아직 끝나지 않은 청크 수 + 기다리는 스레드
@@ -201,6 +213,9 @@ namespace sw
      *          놓습니다). 태스크 노드는 참조를 잡지 않습니다. 노드의 `_pParentTaskGroup` 는 남은 태스크가 있는 동안만 유효하고,
      *          그동안은 태스크 그룹이 스스로를 잡고 있으므로 안전합니다. 대기자는 마지막 태스크가 브로드캐스트로
      *          깨웁니다(`_join` 의 대기자 칸은 병렬 그룹만 쓴다). 뮤텍스도 조건 변수도 없습니다.
+     *
+     *          큐에 들어간 제 항목은 `_listReady` 로도 찾습니다. 큐에서만 꺼내면 기다리는 스레드가 앞에 선 남의 일(Jolt 잡 · 오디오 렌더)을 대신 돌아야
+     *          제 태스크에 닿습니다. 목록은 참조를 잡지 않습니다 — 큐가 잡고 있고, 큐에서 꺼낸 쪽이 놓기 전에 목록에서 뺍니다(`removeReady`).
      */
     struct TaskGroup
     {
@@ -213,6 +228,22 @@ namespace sw
         void retain() { _refCount.fetch_add( 1, std::memory_order_relaxed ); }
         /** @brief 마지막 참조가 놓이면 풀로 돌아갑니다. */
         void release();
+
+        /** @brief 큐에 넣을 항목을 준비 목록에 올립니다. 큐에 넣기 **전에** 부릅니다(꺼낸 쪽이 먼저 빼려 들면 목록에 남는다). */
+        void addReady( TaskGroupReadyItem& item );
+        /** @brief 준비 목록에서 뺍니다. 기다리는 스레드가 이미 가져갔으면 아무 일도 없습니다. */
+        void removeReady( TaskGroupReadyItem& item );
+        /**
+         * @brief 기다리는 스레드가 대신 돌 이 그룹의 항목 하나를 가져갑니다(없으면 nullptr).
+         * @details 태스크 노드면 실행할 권리(`TaskNode::_bClaimed`)와 참조 하나를, 병렬 그룹이면 참조 하나를 함께 얻습니다. 부르는 쪽이 실행한 뒤 놓습니다.
+         */
+        [[nodiscard]] TaskGroupReadyItem* tryTakeReady();
+        /** @brief 준비 목록을 비웁니다. `clear` 가 큐를 버리면 목록의 포인터는 이미 풀로 돌아간 것이라 읽지 않습니다. */
+        void clearReady();
+
+    private:
+        spin_lock                              _readyLock;
+        vector<TaskGroupReadyItem*> _listReady SW_GUARDED_BY( _readyLock ); ///< 큐에 있고 아직 아무도 돌리지 않은 태스크 + 청크가 남은 병렬 그룹
     };
 
     /**
@@ -332,6 +363,8 @@ namespace sw
          *          `_pendingChildren` 으로 답합니다).
          */
         atomic<bool> _bScheduled{ false };
+        /** @brief 실행할 스레드가 정해졌는지입니다. 큐와 태스크 그룹의 준비 목록 두 곳에서 꺼낼 수 있어, 먼저 참으로 바꾼 쪽만 돌리고 진 쪽은 제 참조만 놓는다. */
+        atomic<bool> _bClaimed{ false };
         /** @brief `submit` 으로 빌더 의존을 풀었는지입니다. 선행을 기다리느라 아직 큐에 없는 노드도 참이다(`_bScheduled` 는 거짓). */
         atomic<bool> _bSubmitted{ false };
         atomic<bool> _bCancelled{ false };
@@ -364,7 +397,8 @@ namespace sw
          * @brief 만든 스레드의 할당 태그입니다. 본문을 실행하는 동안 실행 스레드의 태그가 됩니다(워커의 로드가 Unknown 으로 새지 않게).
          * @details 마지막 카운터 뒤의 패딩 영역에 둡니다 — 노드 크기가 늘지 않습니다(프레임마다 수백 개를 기록하는 노드다).
          */
-        MemoryTag _memoryTag{ MemoryTag::Unknown };
+        MemoryTag          _memoryTag{ MemoryTag::Unknown };
+        TaskGroupReadyItem _readyItem{ this, nullptr }; ///< 큐에 든 동안 태스크 그룹의 준비 목록에 드는 칸
 
         void retain() { _refCount.fetch_add( 1, std::memory_order_relaxed ); }
         /**
