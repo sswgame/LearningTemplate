@@ -46,6 +46,7 @@ namespace
         string_view getName() const override { return _name; }
         FitPhase             getPhase() const override { return FitPhase::Validate; }
         bool                 canAcceptArgument( const hashed_string& ) const override { return false; }
+        void                 collectAskedParts( const FitSolveState&, const IFitOperator::PairContext&, vector<uint32>& ) const override {}
         void                 execute( FitSolveState&, const IFitOperator::PairContext& ) const override {}
 
     private:
@@ -581,6 +582,53 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
         scene.populate();
         scene.run( "Cut" );
         SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( scene._state._listPart[0]._listCovered[0] ) );
+    }
+    {
+        // 앞서 지우기로 한 삼각형을 건너뛰어도 그 정점을 나누는 남은 삼각형의 판정은 같다.
+        FitOperatorTestScene scene;
+        scene._innerGeometry = makeInner();
+        Util::addQuad( scene._outerGeometry, -0.05f, 0.15f, 0.01f );
+        scene.populate();
+        scene._state._listPart[0]._listCovered[0] = SW_TRUE;
+        scene._state._listPart[0]._listCovered[3] = SW_TRUE; // 바깥에 덮이지 않는 삼각형 — 표시가 지워지지 않는다
+        scene.run( "Cut" );
+        SW_EXPECT_TRUE( scene._state._listPart[0]._listCovered == vector<uint8>( { SW_TRUE, SW_TRUE, SW_FALSE, SW_TRUE } ) );
+    }
+}
+
+/**
+ * @brief [FitOperatorTest] 기본 연산이 알리는 물을 부품(`collectAskedParts`)이 실제로 묻는 겹과 같다 — 빠지면 그 겹을 직렬로 짓고, 남으면 쓰지 않을 트리를 짓는다
+ */
+SW_TEST_CASE( FitOperatorTest, AskedPartsMatchSurfacesTheOperatorReads )
+{
+    using Util                = FitOperatorTestUtil;
+    const auto collectAskedBy = []( const FitOperatorTestScene& scene, const utf8* pOperatorName )
+    {
+        vector<uint32> listPart;
+        IFitOperator::find( hashed_string( pOperatorName ) )->collectAskedParts( scene._state, scene._pair, listPart );
+        return listPart;
+    };
+    {
+        FitOperatorTestScene scene;
+        scene.populate();
+        SW_EXPECT_TRUE( collectAskedBy( scene, "Shrink" ) == vector<uint32>( { 1u } ) );
+        SW_EXPECT_TRUE( collectAskedBy( scene, "Push" ) == vector<uint32>( { 0u } ) );
+        SW_EXPECT_TRUE( collectAskedBy( scene, "Cut" ) == vector<uint32>( { 1u } ) );
+        SW_EXPECT_TRUE( collectAskedBy( scene, "Report" ) == vector<uint32>( { 0u, 1u } ) );
+    }
+    {
+        FitOperatorTestScene scene; // 고리가 있으면 표면을 묻지 않는다
+        scene._outerFit.addRing( Util::makeRing() );
+        scene.populate();
+        SW_EXPECT_TRUE( collectAskedBy( scene, "Shrink" ).empty() );
+    }
+    {
+        FitOperatorTestScene scene; // 다 단단하면 변형 연산을 걸지 않는다
+        scene._innerProfile._rigidity = 1.0f;
+        scene._outerProfile._rigidity = 1.0f;
+        scene.populate();
+        SW_EXPECT_TRUE( collectAskedBy( scene, "Shrink" ).empty() );
+        SW_EXPECT_TRUE( collectAskedBy( scene, "Push" ).empty() );
     }
 }
 

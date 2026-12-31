@@ -150,7 +150,7 @@ namespace sw
                 }
             }
 
-            /** @brief 숨김 영역을 가진 바깥 부품이 안쪽 부품의 삼각형 중 꼭짓점이 모두 그 영역에 있는 것을 숨김으로 적습니다. */
+            /** @brief 숨김 영역을 가진 바깥 부품이 안쪽 부품의 삼각형 중 꼭짓점이 모두 그 영역에 있는 것을 지울 것으로 적습니다. */
             static void markHiddenTriangles( const FitTables& tables, FitSolveState& state )
             {
                 const uint32 partCount = static_cast<uint32>( state._listPart.size() );
@@ -182,7 +182,7 @@ namespace sw
                                 bAllHidden          = VectorUtil::contains( listHiddenIndex, region );
                             }
                             if ( bAllHidden )
-                                innerPart._listHidden[triangle] = SW_TRUE;
+                                innerPart._listCovered[triangle] = SW_TRUE;
                         }
                     }
                 }
@@ -234,7 +234,6 @@ namespace sw
                     part._listDisplacement.assign( geometry.getVertexCount(), float3::Zero );
                     part._listDisplacementCount.assign( geometry.getVertexCount(), 0 );
                     part._listCovered.assign( geometry.getTriangleCount(), SW_FALSE );
-                    part._listHidden.assign( geometry.getTriangleCount(), SW_FALSE );
                     if ( input._pBindBones == nullptr )
                         part._listVertexRegion.assign( geometry.getVertexCount(), AppearanceGeometry::kNoGroup );
                     SW_PROFILE_SCOPE( "Fit.prepare.falloff" );
@@ -261,9 +260,38 @@ namespace sw
                 return true;
             }
 
+            /** @brief 연산 하나를 걸 짝입니다. */
+            struct PhaseStep
+            {
+                const IFitOperator*       _pOperator{ nullptr };
+                IFitOperator::PairContext _pair{};
+            };
+
+            /** @brief @p listStep 이 물을 겹들의 낡은 BVH 를 겹마다 나눠 짓습니다. 여기서 빠진 겹은 연산이 물을 때 짓습니다(`FitSolveState::updateLayerSurface`). */
+            static void buildAskedSurfaces( const vector<PhaseStep>& listStep, FitSolveState& state )
+            {
+                SW_PROFILE_SCOPE( "Fit.bvh" );
+                vector<uint32> listAskedPart;
+                for ( const PhaseStep& step : listStep )
+                {
+                    step._pOperator->collectAskedParts( state, step._pair, listAskedPart );
+                }
+                vector<SurfaceBVH*> listSurface;
+                for ( const uint32 part : listAskedPart )
+                {
+                    SurfaceBVH* const pSurface = &state._listLayerSurface[state._listPart[part]._layerIndex];
+                    if ( VectorUtil::contains( listSurface, pSurface ) == false )
+                        listSurface.push_back( pSurface );
+                }
+                // 겹 하나를 스레드 하나만 받는다(위에서 겹치지 않게 모았다). 본문은 제 겹의 BVH 만 읽고 쓴다.
+                EngineThreadAccess::parallelFor( span<SurfaceBVH*>( listSurface ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*index*/, SurfaceBVH*& pSurface )
+                { pSurface->build(); } );
+            }
+
             /** @brief 안쪽 · 바깥 쌍마다 상호작용 테이블의 연산 가운데 단계가 @p phase 인 것을 겁니다. */
             static void runPhase( FitPhase phase, const FitTables& tables, FitSolveState& state )
             {
+                vector<PhaseStep>                listStep;
                 vector<const FitInteractionDef*> listInteraction;
                 const uint32                     partCount = static_cast<uint32>( state._listPart.size() );
                 for ( uint32 inner = 0; inner < partCount; ++inner )
@@ -278,13 +306,16 @@ namespace sw
                             const IFitOperator* pOperator = IFitOperator::find( pInteraction->_operator );
                             if ( pOperator == nullptr || pOperator->getPhase() != phase )
                                 continue;
-                            IFitOperator::PairContext pair;
-                            pair._pInteraction = pInteraction;
-                            pair._innerPart    = inner;
-                            pair._outerPart    = outer;
-                            pOperator->execute( state, pair );
+                            listStep.push_back( PhaseStep{
+                                pOperator, IFitOperator::PairContext{ pInteraction, inner, outer }
+                            } );
                         }
                     }
+                }
+                buildAskedSurfaces( listStep, state );
+                for ( const PhaseStep& step : listStep )
+                {
+                    step._pOperator->execute( state, step._pair );
                 }
             }
 
@@ -305,7 +336,7 @@ namespace sw
                 vector<uint8> listTouchesKept( geometry.getVertexCount(), SW_FALSE );
                 for ( uint32 triangle = 0; triangle < outResult._triangleCount; ++triangle )
                 {
-                    if ( part._listCovered[triangle] == SW_TRUE || part._listHidden[triangle] == SW_TRUE )
+                    if ( part._listCovered[triangle] == SW_TRUE )
                         continue;
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
@@ -314,7 +345,7 @@ namespace sw
                 }
                 for ( uint32 triangle = 0; triangle < outResult._triangleCount; ++triangle )
                 {
-                    bool bCut = part._listHidden[triangle] == SW_TRUE || part._listCovered[triangle] == SW_TRUE;
+                    bool bCut = part._listCovered[triangle] == SW_TRUE;
                     for ( uint32 corner = 0; corner < 3 && bCut; ++corner )
                     {
                         bCut = listTouchesKept[geometry.getCornerVertexIndex( triangle, corner )] == SW_FALSE;
@@ -383,7 +414,6 @@ namespace sw
 
     const SurfaceBVH& FitSolveState::updateLayerSurface( uint32 part )
     {
-        SW_PROFILE_SCOPE( "Fit.bvh" );
         SurfaceBVH& surface = _listLayerSurface[_listPart[part]._layerIndex];
         surface.build(); // 바뀐 표면이 없으면 그대로다
         return surface;
@@ -431,11 +461,11 @@ namespace sw
         FitSolverInternal::applyCorrectives( *this, state );
         FitSolverInternal::updateMovedSurfaces( state );
 
-        // 3) 덮임: 변형 뒤의 위치로 판정한다. 숨김 영역은 바깥 부품이 안쪽 부품에 적는다.
+        // 3) 덮임: 변형 뒤의 위치로 판정한다. 바깥 부품의 숨김 영역을 먼저 적어, 이미 지울 삼각형에는 광선을 쏘지 않는다.
         {
             SW_PROFILE_SCOPE( "Fit.coverage" );
-            FitSolverInternal::runPhase( FitPhase::Coverage, tables, state );
             FitSolverInternal::markHiddenTriangles( tables, state );
+            FitSolverInternal::runPhase( FitPhase::Coverage, tables, state );
         }
 
         // 4) 검증: 고치지 않고 보고만 한다.
