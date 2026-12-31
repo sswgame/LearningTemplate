@@ -112,7 +112,7 @@ namespace sw
         _listCostSoFar[static_cast<size_t>( startIndex )]  = 0.0f;
         _listParent[static_cast<size_t>( startIndex )]     = constant::InvalidIndex::kInt32;
         _listGeneration[static_cast<size_t>( startIndex )] = _generation;
-        _listOpen.push_back( OpenEntry{ computeHeuristic( query._start, query._goal ), startIndex } );
+        OpenEntry::push( _listOpen, computeHeuristic( query._start, query._goal ), startIndex );
 
         int32       bestIndex      = startIndex;
         float32     bestHeuristic  = computeHeuristic( query._start, query._goal );
@@ -120,10 +120,8 @@ namespace sw
         const int32 directionCount = query._bAllowDiagonal != SW_FALSE ? 8 : 4;
         while ( _listOpen.empty() == false )
         {
-            std::pop_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
-            const OpenEntry current = _listOpen.back();
-            _listOpen.pop_back();
-            uint32& currentGeneration = _listGeneration[static_cast<size_t>( current._index )];
+            const OpenEntry current           = OpenEntry::pop( _listOpen );
+            uint32&         currentGeneration = _listGeneration[static_cast<size_t>( current._index )];
             if ( currentGeneration == _generation + 1 )
                 continue; // 더 싼 길로 이미 닫혔다(힙의 낡은 항목)
             currentGeneration = _generation + 1;
@@ -165,8 +163,7 @@ namespace sw
                 nextGeneration                                   = _generation;
                 _listCostSoFar[static_cast<size_t>( nextIndex )] = newCost;
                 _listParent[static_cast<size_t>( nextIndex )]    = current._index;
-                _listOpen.push_back( OpenEntry{ newCost + computeHeuristic( next, query._goal ), nextIndex } );
-                std::push_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
+                OpenEntry::push( _listOpen, newCost + computeHeuristic( next, query._goal ), nextIndex );
             }
         }
 

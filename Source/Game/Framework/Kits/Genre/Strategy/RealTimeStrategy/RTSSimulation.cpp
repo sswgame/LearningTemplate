@@ -12,6 +12,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
@@ -582,19 +583,31 @@ namespace sw
         {
             player._blackout.update( step );
         }
-        _orderController.refreshFlowField();
+        {
+            SW_PROFILE_SCOPE( "GT.RTS.step.flowField" );
+            _orderController.refreshFlowField();
+        }
         _economy.computeSupply();
         rebuildBuckets();
         const size_t unitCount = _listUnit.size(); // 이번 걸음에 생긴 유닛은 다음 걸음부터 처리한다
-        // 한 스레드로 돈다 — 뒤 유닛이 앞 유닛이 이번 걸음에 옮긴 자리와 입힌 피해를 읽어 순서가 결과다(비싼 경로 탐색은 아래 `applyPathResults` 가 워커로 나눈다).
-        for ( size_t index = 0; index < unitCount; ++index )
         {
-            RTSUnit& unit = _listUnit[index];
-            if ( unit._bAlive )
-                updateUnit( unit, step );
+            SW_PROFILE_SCOPE( "GT.RTS.step.units" );
+            // 한 스레드로 돈다 — 뒤 유닛이 앞 유닛이 이번 걸음에 옮긴 자리와 입힌 피해를 읽어 순서가 결과다(비싼 경로 탐색은 아래 `applyPathResults` 가 워커로 나눈다).
+            for ( size_t index = 0; index < unitCount; ++index )
+            {
+                RTSUnit& unit = _listUnit[index];
+                if ( unit._bAlive )
+                    updateUnit( unit, step );
+            }
         }
-        _orderController.applyPathResults();
-        _vision.update( step );
+        {
+            SW_PROFILE_SCOPE( "GT.RTS.step.paths" );
+            _orderController.applyPathResults();
+        }
+        {
+            SW_PROFILE_SCOPE( "GT.RTS.step.vision" );
+            _vision.update( step );
+        }
         updateDefeat();
         freeDeadUnits();
     }

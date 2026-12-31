@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/World/Navigation/PathRequestQueue.h"
@@ -40,6 +41,38 @@ namespace
             cost += static_cast<float32>( grid.getCost( listCell[index]._x, listCell[index]._y ) ) * ( bDiagonal ? sw::MathUtil::kSqrt2 : 1.0f );
         }
         return cost;
+    }
+
+    /**
+     * @brief 바뀌는 칸이 없을 때까지 격자를 되풀이해 훑는 기준 거리장입니다(닿지 못하면 음수). 흐름장의 힙 · 걸음 비트를 쓰지 않고 `canStep` · `getCost` 로만 구합니다.
+     * @details 값은 목적지 쪽부터 더해 온 합이라 흐름장이 더하는 차례와 같고, 두 거리는 비트까지 같다.
+     */
+    sw::vector<float32> makeReferenceDistance( const sw::NavGrid& grid, const sw::int2& goal )
+    {
+        const int32         cellCount = grid.getWidth() * grid.getHeight();
+        sw::vector<float32> listDistance( static_cast<size_t>( cellCount ), -1.0f );
+        listDistance[static_cast<size_t>( grid.computeIndex( goal ) )] = 0.0f;
+        for ( bool bChanged = true; bChanged; )
+        {
+            bChanged = false;
+            for ( int32 index = 0; index < cellCount; ++index )
+            {
+                const sw::int2 cell{ index % grid.getWidth(), index / grid.getWidth() };
+                const float32  distance = listDistance[static_cast<size_t>( index )];
+                for ( int32 direction = 0; direction < sw::GridTopology::kNeighborCount && distance >= 0.0f; ++direction )
+                {
+                    if ( grid.canStep( cell, direction ) == false )
+                        continue;
+                    float32&      neighbor = listDistance[static_cast<size_t>( grid.computeIndex( sw::GridTopology::getNeighbor( cell, direction ) ) )];
+                    const float32 reached  = distance + static_cast<float32>( grid.getCost( cell._x, cell._y ) ) * ( direction >= sw::GridTopology::kOrthogonalCount ? sw::MathUtil::kSqrt2 : 1.0f );
+                    if ( 0.0f <= neighbor && neighbor <= reached )
+                        continue;
+                    neighbor = reached;
+                    bChanged = true;
+                }
+            }
+        }
+        return listDistance;
     }
 } // namespace
 
@@ -159,6 +192,54 @@ SW_TEST_CASE( GridPathSolverTest, WalledOffGoalStillReachesTheNearestOutsideCell
     SW_REQUIRE_TRUE( pathfinder.buildPath( grid, query, listCell ) == sw::GridPathResult::Partial );
     SW_REQUIRE_FALSE( listCell.empty() );
     SW_EXPECT_EQUAL( 4, sw::MathUtil::abs( listCell.back()._x - goal._x ) + sw::MathUtil::abs( listCell.back()._y - goal._y ) );
+}
+
+/**
+ * @brief [GridPathSolverTest] 흐름장의 방향은 칸마다 거리가 가장 작은 첫 이웃이다 — 값이 다른 칸 · 벽 모서리 · 격자 가장자리 · 닿지 못하는 칸에서도 하나씩 견준 기준과 같다.
+ *        걸음 비트를 한 번 구해 읽도록 바꾼 뒤에도 락스텝 결과가 그대로여야 한다(너비와 높이가 다른 격자라 이웃 번호의 행 · 열이 바뀌면 드러난다)
+ */
+SW_TEST_CASE( GridPathSolverTest, FlowFieldDirectionsMatchReferenceSearch )
+{
+    sw::NavGrid grid;
+    SW_REQUIRE_TRUE( grid.initialize( 17, 11, 1.0f, sw::float3{ 0.0f, 0.0f, 0.0f } ) );
+    grid.setAreaCost( 2, 1, 6, 4, 30 );                    // 늪
+    grid.setAreaCost( 0, 6, 16, 6, 5 );                    // 길
+    grid.setAreaCost( 8, 0, 8, 7, sw::kNavBlockedCost );   // 벽
+    grid.setAreaCost( 13, 1, 15, 3, sw::kNavBlockedCost ); // 안쪽 칸 (14, 2) 가 갇힌다
+    grid.setBlocked( 14, 2, false );
+    grid.setBlocked( 11, 9, true );
+    grid.setBlocked( 12, 8, true ); // 대각선으로 맞닿은 두 벽 사이로 지나지 못한다
+
+    const sw::int2            goal{ 12, 9 };
+    const sw::vector<float32> listDistance = makeReferenceDistance( grid, goal );
+    sw::FlowFieldCache        cache;
+    const sw::FlowField*      pField         = cache.acquire( grid, goal );
+    uint32                    mismatchCount  = 0;
+    uint32                    unreachedCount  = 0;
+    for ( int32 index = 0; index < grid.getWidth() * grid.getHeight(); ++index )
+    {
+        const sw::int2 cell{ index % grid.getWidth(), index / grid.getWidth() };
+        const float32  distance     = listDistance[static_cast<size_t>( index )];
+        float32        bestDistance = distance;
+        sw::int2       step{ 0, 0 };
+        for ( int32 direction = 0; direction < sw::GridTopology::kNeighborCount && distance > 0.0f; ++direction )
+        {
+            if ( grid.canStep( cell, direction ) == false )
+                continue;
+            const sw::int2 next             = sw::GridTopology::getNeighbor( cell, direction );
+            const float32  neighborDistance = listDistance[static_cast<size_t>( grid.computeIndex( next ) )];
+            if ( neighborDistance < 0.0f || neighborDistance >= bestDistance )
+                continue;
+            bestDistance = neighborDistance;
+            step         = next - cell;
+        }
+        const sw::float3 sampled = pField->sampleDirection( grid, grid.computeCellCenter( cell ) );
+        const sw::int2   sampledStep{ ( sampled._x > 0.5f ? 1 : 0 ) - ( sampled._x < -0.5f ? 1 : 0 ), ( sampled._z > 0.5f ? 1 : 0 ) - ( sampled._z < -0.5f ? 1 : 0 ) };
+        mismatchCount += sampledStep == step ? 0u : 1u;
+        unreachedCount += distance < 0.0f && grid.isWalkable( cell ) ? 1u : 0u;
+    }
+    SW_EXPECT_EQUAL( 0u, mismatchCount );
+    SW_EXPECT_EQUAL( 1u, unreachedCount ); // 갇힌 칸 하나
 }
 
 /** @brief [GridPathSolverTest] 격자가 바뀐 뒤 흐름장을 워커에 나눠 다시 구해도 칸마다의 방향이 직렬과 같고, 낡은 것이 남지 않는다 */

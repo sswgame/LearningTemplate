@@ -9,6 +9,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
@@ -55,8 +56,10 @@ namespace sw
         const RTSSimulation::Player* pPlayer = _pWorld->findPlayer( _player );
         if ( pPlayer == nullptr || pPlayer->_bDefeated )
             return;
-        if ( _thinkTimer.updateRepeat( frameTime, _settings._thinkInterval, true ) ) // 늦음을 다음 간격으로 넘겨 생각 빈도가 프레임률에 매이지 않는다
-            _runner.tick( _blackboard, this, _settings._thinkInterval.toSecondsFloat32() );
+        if ( _thinkTimer.updateRepeat( frameTime, _settings._thinkInterval, true ) == false ) // 늦음을 다음 간격으로 넘겨 생각 빈도가 프레임률에 매이지 않는다
+            return;
+        SW_PROFILE_SCOPE( "GT.RTS.commanderThink" );
+        _runner.tick( _blackboard, this, _settings._thinkInterval.toSecondsFloat32() );
     }
 
     void RTSCommanderAI::notify( const RTSEvent& event )
@@ -102,11 +105,12 @@ namespace sw
 
     bool RTSCommanderAI::orderConstruction( const hashed_string& buildingID )
     {
-        const RTSUnit* pDepot = _pWorld->findUnit( findDepot() );
-        if ( pDepot == nullptr )
+        const RTSUnit*    pDepot = _pWorld->findUnit( findDepot() );
+        const RTSUnitDef* pDef   = _pWorld->getCatalog().find( buildingID );
+        if ( pDepot == nullptr || pDef == nullptr )
             return false;
-        int2 cell{};
-        if ( _pWorld->tryGetBuildSite( buildingID, pDepot->_position, _settings._buildSiteMinRadius, _settings._buildSiteMaxRadius, cell ) == false )
+        // 자리 찾기는 반지름 안 수백 칸을 훑는다. 낼 수 없거나 보낼 일꾼이 없으면 찾지 않는다 — 자원이 모자란 동안 생각마다 되풀이해 훑었다.
+        if ( _pWorld->evaluateCost( _player, *pDef ) != RTSCommandResult::Ok )
             return false;
         // 짐 없이 노는 일꾼을 먼저, 광물로 가는 일꾼을 그다음에 고른다.
         RTSUnitID workerID{};
@@ -130,7 +134,12 @@ namespace sw
                 workerID  = unit._id;
             }
         } );
-        if ( workerID.isValid() == false || _pWorld->issueBuild( workerID, buildingID, cell ) != RTSCommandResult::Ok )
+        if ( workerID.isValid() == false )
+            return false;
+        int2 cell{};
+        if ( _pWorld->tryGetBuildSite( buildingID, pDepot->_position, _settings._buildSiteMinRadius, _settings._buildSiteMaxRadius, cell ) == false )
+            return false;
+        if ( _pWorld->issueBuild( workerID, buildingID, cell ) != RTSCommandResult::Ok )
             return false;
         // 다 지으면 다시 캐러 간다.
         const RTSUnitID mineralID = _pWorld->findNearestResource( pDepot->_position, _pWorld->getSettings()._listResource.front(), _settings._resourceSearchRadius );

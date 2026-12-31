@@ -11,8 +11,6 @@
 #include "Core/Math/Math.h"
 #include "Core/Spatial/GridTopology.h"
 
-#include <algorithm>
-
 namespace sw
 {
     /**
@@ -49,13 +47,11 @@ namespace sw
             const int32 startIndex                            = *foundStart;
             _listCost[static_cast<size_t>( startIndex )]      = 0;
             _listStoppable[static_cast<size_t>( startIndex )] = SW_TRUE; // 제자리는 늘 선다
-            pushOpen( 0, startIndex );
+            OpenEntry::push( _listOpen, 0, startIndex );
             const int32 directionCount = bDiagonal ? GridTopology::kNeighborCount : GridTopology::kOrthogonalCount;
             while ( _listOpen.empty() == false )
             {
-                std::pop_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
-                const OpenEntry entry = _listOpen.back();
-                _listOpen.pop_back();
+                const OpenEntry entry = OpenEntry::pop( _listOpen );
                 if ( entry._cost != _listCost[static_cast<size_t>( entry._index )] )
                     continue; // 더 싼 길로 이미 펼쳤다
                 const int2 cell = _topology.toCell( entry._index );
@@ -77,7 +73,7 @@ namespace sw
                     _listCost[static_cast<size_t>( nextIndex )]      = newCost;
                     _listParent[static_cast<size_t>( nextIndex )]    = entry._index;
                     _listStoppable[static_cast<size_t>( nextIndex )] = canStop( next ) ? SW_TRUE : SW_FALSE;
-                    pushOpen( newCost, nextIndex );
+                    OpenEntry::push( _listOpen, newCost, nextIndex );
                 }
             }
         }
@@ -96,13 +92,6 @@ namespace sw
     private:
         using OpenEntry = GridOpenEntry<int32>;
 
-        void pushOpen( int32 cost, int32 index )
-        {
-            _listOpen.push_back( OpenEntry{ cost, index } );
-            std::push_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
-        }
-
-    private:
         vector<int32>             _listCost{};
         vector<int32>             _listParent{};
         vector<uint8>             _listStoppable{};
