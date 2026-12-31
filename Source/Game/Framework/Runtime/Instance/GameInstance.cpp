@@ -10,6 +10,7 @@
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/ScopedGameplayFrame.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Network/Session/NetMessageChannel.h"
@@ -600,6 +601,8 @@ namespace sw
     {
         // 프레임 순서의 정본은 이 몸통이다(계약 테스트 `GameInstanceTest.UpdateOrder`): 다시 읽힌 카탈로그 칸(게임 범위 기능 포함) → 맡긴 미니게임 진입 → 씬 흐름(페이드 · 로딩 화면 ·
         // 끝난 로드 알림) → 세이브 완료 → 넷 세션 → 온라인 세션 · 통계 · 외형 감시 → 파생 프레임 훅 → 클라이언트 부분 → 개발 부분 → 자동 저장 → 리플레이 키.
+        const SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
+        const ScopedGameplayFrame   gameplayFrame{ pSceneManager != nullptr && pSceneManager->isGameplayRunning() };
         for ( const Delegate<void()>& follow : _listFollowedService )
         {
             follow();
@@ -624,9 +627,8 @@ namespace sw
                 pRating->update(); // 연령 기록 읽기 · 이용 시간
             // 클라이언트는 나눠 하는 씬 교체가 끝날 때까지 받은 메시지를 큐에 둔다 — 한 번에 교체할 때처럼 반쯤 시작한 씬에 닿지 않는다. 연결 유지는 네트워크 스레드가 하고 큐 상한은 채널마다 1 MB 다.
             // 서버는 미루지 않는다 — 몰아 꺼내면 정상 연결도 한 번에 받는 요청 상한(`NetMessageRouter` 의 poll 당 수)을 넘어 끊긴다.
-            NetSessionSubsystem&        netSession    = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
-            const SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
-            const bool                  bHoldsMessage = netSession.getRole() == NetSessionRole::Client && pSceneManager != nullptr && pSceneManager->isStartingActiveScene();
+            NetSessionSubsystem& netSession    = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
+            const bool           bHoldsMessage = netSession.getRole() == NetSessionRole::Client && pSceneManager != nullptr && pSceneManager->isStartingActiveScene();
             if ( bHoldsMessage == false )
                 netSession.update();
             updateNetSaveBlock();

@@ -466,7 +466,7 @@ namespace sw
              */
             [[nodiscard]] bool rebuild( const AssetRef<AnimationSet>& setPath, const AnimationParameterSet& parameters );
             /** @brief 다시 만든 그래프를 상태 기계에 겁니다. 노드가 없는 그래프면 걸지 않습니다(이름으로 바로 재생한다). */
-            void bindGraph() { _player.setGraph( _graph._listNode.empty() ? nullptr : &_graph ); }
+            void bindGraph() { _player.setGraph( getGraph()._listNode.empty() ? nullptr : _pGraph.get() ); }
             /** @brief 상태 기계를 멈추고 재생할 것을 놓습니다. 읽은 데이터는 남습니다. */
             void release();
             /** @brief 블렌드 스페이스 가중치를 맞추고 상태 기계를 @p deltaSeconds 만큼 진행합니다. */
@@ -478,21 +478,22 @@ namespace sw
 
             const IAnimationPlayable* findPlayable( const hashed_string& name ) const override;
             /** @brief @p pPlayable 이 이 그래프의 블렌드 스페이스 상태면 그것을, 아니면 nullptr 을 반환합니다. */
-            const BlendSpaceState*      findBlendSpaceState( const IAnimationPlayable* pPlayable ) const;
-            const hashed_string&        getSlot() const { return _slot; }
-            const string&               getGraphPath() const { return _graphPath; }
-            const AnimationGraphAsset&  getGraph() const { return _graph; }
+            const BlendSpaceState* findBlendSpaceState( const IAnimationPlayable* pPlayable ) const;
+            const hashed_string&   getSlot() const { return _slot; }
+            const string&          getGraphPath() const { return _graphPath; }
+            /** @brief 쥔 그래프입니다. 없으면 빈 그래프(노드 · 레이어 · 파라미터 없음)입니다. */
+            const AnimationGraphAsset&  getGraph() const;
             AnimationGraphPlayer&       getGraphPlayer() { return _player; }
             const AnimationGraphPlayer& getGraphPlayer() const { return _player; }
 
         private:
-            AnimationClipTable&                 _clipTable;
-            hashed_string                       _slot;
-            string                              _graphPath;
-            AnimationGraphAsset                 _graph;
-            AnimationGraphPlayer                _player;
-            vector<unique_ptr<BlendSpaceState>> _listBlendSpace; ///< 상태 기계 · 포즈 노드가 포인터를 빌린다
-            AnimationPoseNodeSet                _poseNodes;      ///< 상태마다 인스턴스 하나(몽타주는 섹션 위치를 든다). 블렌드 스페이스 상태를 입력으로 빌리므로 뒤에 두어 먼저 사라지게 한다
+            AnimationClipTable&                   _clipTable;
+            hashed_string                         _slot;
+            string                                _graphPath;
+            shared_ptr<const AnimationGraphAsset> _pGraph; ///< 공유 캐시의 한 판. 상태 기계 · 블렌드 스페이스 상태가 노드 주소를 빌리므로 다시 받을 때까지 이 판을 쥔다
+            AnimationGraphPlayer                  _player;
+            vector<unique_ptr<BlendSpaceState>>   _listBlendSpace; ///< 상태 기계 · 포즈 노드가 포인터를 빌린다
+            AnimationPoseNodeSet                  _poseNodes;      ///< 상태마다 인스턴스 하나(몽타주는 섹션 위치를 든다). 블렌드 스페이스 상태를 입력으로 빌리므로 뒤에 두어 먼저 사라지게 한다
         };
 
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 상태 기계의 클립 해석은 `GraphInstance` 가 맡는다.

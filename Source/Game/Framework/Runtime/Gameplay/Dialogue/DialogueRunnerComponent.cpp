@@ -5,9 +5,11 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -171,7 +173,10 @@ namespace sw
     {
         const string_view xmlPath = assetID.view();
         _graphPath                = string( xmlPath );
-        return _graph.loadFromAsset( assetID ) && compileGraph();
+        // 공유 캐시에서 받는다 — 씬 · 셀의 미리 읽기가 그래프를 붙들어 두므로 플레이 중 스폰이 파일을 읽지 않는다. 틀린 그래프를 비우는 쪽(`compileGraph`)이라 사본을 든다.
+        const shared_ptr<const DialogueGraphAsset> pShared = SharedAssetCache<DialogueGraphAsset>::load( xmlPath ).snapshot();
+        _graph                                             = pShared != nullptr ? *pShared : DialogueGraphAsset{};
+        return pShared != nullptr && compileGraph();
     }
 
     void DialogueRunnerComponent::setGraph( DialogueGraphAsset graph )

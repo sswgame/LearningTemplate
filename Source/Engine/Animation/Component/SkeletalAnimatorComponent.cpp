@@ -238,7 +238,7 @@ namespace sw
         : _clipTable{ clipTable }
         , _slot{ slot }
         , _graphPath{}
-        , _graph{}
+        , _pGraph{}
         , _player{}
         , _listBlendSpace{}
         , _poseNodes{}
@@ -250,8 +250,14 @@ namespace sw
     {
         release();
         _graphPath = graphPath.path();
-        _graph     = AnimationGraphAsset{};
-        return graphPath.empty() || _graph.loadFromAsset( graphPath.getAssetID() );
+        _pGraph    = graphPath.load().snapshot();
+        return graphPath.empty() || _pGraph != nullptr;
+    }
+
+    const AnimationGraphAsset& SkeletalAnimatorComponent::GraphInstance::getGraph() const
+    {
+        static const AnimationGraphAsset s_noGraph{};
+        return _pGraph != nullptr ? *_pGraph : s_noGraph;
     }
 
     bool SkeletalAnimatorComponent::GraphInstance::rebuild( const AssetRef<AnimationSet>& setPath, const AnimationParameterSet& parameters )
@@ -259,7 +265,7 @@ namespace sw
         // 워커의 전이는 읽어 둔 클립만 찾으므로 클립은 지금(게임 스레드) 읽는다.
         release();
         bool bPlayable = true;
-        for ( const AnimationGraphNode& node : _graph._listNode )
+        for ( const AnimationGraphNode& node : getGraph()._listNode )
         {
             // 포즈 노드는 입력 클립만 읽어 두고 블렌드 스페이스 상태를 다 지은 뒤 만든다(입력이 블렌드 스페이스 상태일 수 있다).
             if ( node.hasPoseNode() )
@@ -293,7 +299,7 @@ namespace sw
             state->updateWeights( parameters );
             _listBlendSpace.push_back( std::move( state ) );
         }
-        if ( _poseNodes.rebuild( _graph, *this ) == false )
+        if ( _poseNodes.rebuild( getGraph(), *this ) == false )
         {
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphPoseNodes", "Animation graph '%#' has a pose node that could not be built (errors above)", _graphPath );
             bPlayable = false;

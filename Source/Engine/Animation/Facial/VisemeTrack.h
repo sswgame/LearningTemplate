@@ -133,7 +133,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `VisemeTrack.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(등록은 `VisemeTrack.cpp` 의 `SW_SHARED_ASSET_CACHE`). */
         static constexpr AssetTypeDesc kAssetType{ "VisemeTrack", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         vector<hashed_string> _listViseme;
@@ -181,4 +181,7 @@ namespace sw
         [[nodiscard]] FUNCTION( TestCallable )
         static bool tryComputeFormants( const float32* pSample, size_t sampleCount, uint32 sampleRate, float2& outFormantHz );
     };
+
+    /** @brief 비즘 트랙을 경로마다 한 벌 나눠 줍니다("VisemeTrack", 인스턴스화는 `VisemeTrack.cpp`). 말하기는 `request` 로 워커가 읽게 합니다(`FacialAnimationComponent::speak`). */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, VisemeTrack );
 } // namespace sw

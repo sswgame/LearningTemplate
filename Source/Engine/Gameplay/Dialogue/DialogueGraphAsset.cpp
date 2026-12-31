@@ -10,7 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
@@ -386,5 +386,5 @@ namespace sw
         return kArrInfo[output];
     }
 
-    SW_ASSET_TYPE( DialogueGraphAsset, DialogueGraphAsset::kAssetType );
+    SW_SHARED_ASSET_CACHE( DialogueGraphAsset, DialogueGraphAsset, DialogueGraphAsset::kAssetType.withLoader( AssetTypeLoader::of<DialogueGraphAsset>( DialogueGraphAsset::kMemoryTag ) ) );
 } // namespace sw

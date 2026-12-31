@@ -6,6 +6,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/System/Config/EngineConfig.h"
 
 namespace sw
@@ -80,15 +81,11 @@ namespace sw
         if ( sky._hdriRadianceMap != _hdriRadiancePath )
         {
             _hdriRadiancePath = sky._hdriRadianceMap;
-            _hdriRadiance.clear();
+            _pHdriRadiance.reset();
             if ( _hdriRadiancePath.empty() == false )
-            {
-                const expected<void> loaded = _hdriRadiance.loadFromAsset( AssetID{ _hdriRadiancePath.view() } );
-                if ( loaded.has_value() == false )
-                    SW_LOG_ERROR_ID( "SkyLight.HdriRadianceMapLoad", "HDRI radiance map '%#' could not be loaded (%#) - the sky gives no sky light", _hdriRadiancePath.c_str(), loaded.error() );
-            }
+                _pHdriRadiance = SharedAssetCache<OctahedralRadianceMap>::load( _hdriRadiancePath.view() ).snapshot(); // 읽지 못한 까닭은 로더가 남긴다
         }
-        return _hdriRadiance.getMipCount() > 0 ? &_hdriRadiance : nullptr;
+        return _pHdriRadiance.get();
     }
 
     bool SkyLightCache::hasRadianceChanged( const SkyGradient& sky, const SkyLightSettings& config ) const

@@ -11,6 +11,7 @@
 #include "Core/Path/PathRules.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIDKey.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -19,6 +20,7 @@
 #include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookJob.h"
+#include "Engine/Data/Content/IGameplayReadListener.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
@@ -190,12 +192,14 @@ namespace sw
     {
         const string_view relativePath = id.view();
         vector<uint8>     bytes; // 해시와 쿠킹 입력은 파일의 바이트로 센다. BOM 을 뗀 글로 세면 디스크 해시(`ContentHash::computeFile`)와 어긋난다
-        const bool        bRead = readAssetCommon(
+        SW_DEV_CALL( _gameplayRead, onSyncReadStarted() );
+        const bool bRead = readAssetCommon(
             relativePath, pOutOrigin,
             [&bytes]( const DiskPath& absPath )
         { return engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, ByteRange::whole(), bytes ); },
             [&bytes]( const PackManager& packManager, string_view key, AssetReadOrigin* pOutPackOrigin )
         { return packManager.readFile( key, ByteRange::whole(), bytes, pOutPackOrigin ); } );
+        SW_DEV_CALL( _gameplayRead, onSyncReadFinished( relativePath ) );
         // 쿠킹 작업 안의 읽기는 그 작업의 입력이다. 쿠킹 세션 안인데 작업 밖이면 기록이 빠지므로 읽기가 실패한다(`CookJob`).
         if ( bRead == false )
         {
@@ -217,7 +221,10 @@ namespace sw
     bool AssetIO::readTextFile( const DiskPath& filePath, string& outText )
     {
         vector<uint8> bytes; // 기록은 BOM 을 떼기 전 바이트로 한다(`readTextAsset` 와 같다)
-        if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
+        SW_DEV_CALL( _gameplayRead, onSyncReadStarted() );
+        const bool bRead = FileUtil::readFile( filePath, bytes ).has_value();
+        SW_DEV_CALL( _gameplayRead, onSyncReadFinished( filePath.str() ) );
+        if ( bRead == false )
             return AssetReadRecorder::recordDiskFile( filePath, nullptr );
         StringUtil::assignTextWithoutBom( outText, bytes );
         return AssetReadRecorder::recordDiskFile( filePath, &bytes );
@@ -225,7 +232,10 @@ namespace sw
 
     bool AssetIO::readBinaryFile( const AbsolutePath& filePath, vector<uint8>& outBytes )
     {
-        if ( FileUtil::readFile( filePath, outBytes ).has_value() == false )
+        SW_DEV_CALL( _gameplayRead, onSyncReadStarted() );
+        const bool bRead = FileUtil::readFile( filePath, outBytes ).has_value();
+        SW_DEV_CALL( _gameplayRead, onSyncReadFinished( filePath.str() ) );
+        if ( bRead == false )
             return AssetReadRecorder::recordDiskFile( filePath, nullptr );
         return AssetReadRecorder::recordDiskFile( filePath, &outBytes );
     }
@@ -239,12 +249,14 @@ namespace sw
             outBytes.clear();
             return false;
         }
+        SW_DEV_CALL( _gameplayRead, onSyncReadStarted() );
         const bool bRead = readAssetCommon(
             id.view(), nullptr,
             [&outBytes, range]( const DiskPath& absPath )
         { return engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, range, outBytes ); },
             [&outBytes, range]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         { return packManager.readFile( key, range, outBytes ); } );
+        SW_DEV_CALL( _gameplayRead, onSyncReadFinished( id.view() ) );
         if ( bRead == false )
         {
             outBytes.clear();
@@ -363,7 +375,10 @@ namespace sw
             [&contentHash]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         {
             vector<uint8> bytes;
-            if ( packManager.readFile( key, ByteRange::whole(), bytes ) == false )
+            SW_DEV_CALL( _gameplayRead, onSyncReadStarted() ); // 팩은 바이트를 다 읽어야 해시를 안다. 낱개 파일은 도장만 본다
+            const bool bRead = packManager.readFile( key, ByteRange::whole(), bytes );
+            SW_DEV_CALL( _gameplayRead, onSyncReadFinished( key ) );
+            if ( bRead == false )
                 return false;
             contentHash = ContentHash::computeBytesHash( bytes );
             return true;

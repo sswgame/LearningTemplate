@@ -18,6 +18,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Math/SH9Color.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
@@ -66,22 +67,22 @@ namespace sw
 
     private:
         /**
-         * @brief HDRI 하늘의 원본을 돌려줍니다. 경로가 바뀐 때만 읽는다(동기, 밉 0 하나, 한 변 128 이면 약 200 KB). HDRI 모드가 아니거나 못 읽었으면 nullptr 이다(오류는 한 번 남긴다).
-         * @details 반사 프로브 데이터(`ReflectionProbeComponent`)도 경로가 정해질 때 동기로 읽는다 — 같은 크기의 일이다.
+         * @brief HDRI 하늘의 원본을 돌려줍니다. 경로가 바뀐 때만 공유 캐시에서 받는다. HDRI 모드가 아니거나 못 읽었으면 nullptr 이다(오류는 한 번 남긴다).
+         * @details 씬 미리 읽기가 `SkyComponent::_hdriRadianceMap` 으로 붙들어 두므로 첫 하늘의 프레임이 파일을 읽지 않는다.
          */
         const OctahedralRadianceMap* loadHdriRadiance( const SkyGradient& sky );
         /** @brief 지난 캡처(`_source`)와 견주어 @p sky 의 하늘빛이 바뀌었으면 true 입니다 — 해 방향은 `SkyLightSettings::_captureSunAngle` 보다 벌어졌을 때만 바뀜으로 센다. */
         [[nodiscard]] bool hasRadianceChanged( const SkyGradient& sky, const SkyLightSettings& config ) const;
 
     private:
-        SkyLightData          _data;                    ///< 지금 쓰는 스카이 라이트(`_bCaptured` 일 때만 뜻이 있다)
-        SkyGradient           _source;                  ///< `_data` 를 만든 하늘
-        OctahedralRadianceMap _hdriRadiance;            ///< `_hdriRadiancePath` 를 읽은 원본(못 읽었으면 빈다)
-        hashed_string         _hdriRadiancePath{};      ///< `_hdriRadiance` 를 읽으려 한 경로
-        uint32                _filterSampleCount{ 0 };  ///< `_data` 를 만든 표본 수(크기 · 단계 수는 `_data._reflection` 이 든다)
-        uint32                _filterMipCount{ 0 };     ///< `_data` 를 만든 원본 밉 수 상한
-        uint32                _framesSinceCapture{ 0 }; ///< 마지막으로 거른 뒤 지난 `update` 수
-        uint8                 _bCaptured{ SW_FALSE };   ///< `_data` 가 있다
-        uint64                _failedFilterKey{ 0 };    ///< 거르기에 실패한 (모드 · HDRI 경로 · 거르기 설정)의 해시. 같으면 다시 거르지 않는다(0 = 없음)
+        SkyLightData                            _data;                    ///< 지금 쓰는 스카이 라이트(`_bCaptured` 일 때만 뜻이 있다)
+        SkyGradient                             _source;                  ///< `_data` 를 만든 하늘
+        shared_ptr<const OctahedralRadianceMap> _pHdriRadiance{};         ///< `_hdriRadiancePath` 를 읽은 원본(못 읽었으면 nullptr)
+        hashed_string                           _hdriRadiancePath{};      ///< `_pHdriRadiance` 를 읽으려 한 경로
+        uint32                                  _filterSampleCount{ 0 };  ///< `_data` 를 만든 표본 수(크기 · 단계 수는 `_data._reflection` 이 든다)
+        uint32                                  _filterMipCount{ 0 };     ///< `_data` 를 만든 원본 밉 수 상한
+        uint32                                  _framesSinceCapture{ 0 }; ///< 마지막으로 거른 뒤 지난 `update` 수
+        uint8                                   _bCaptured{ SW_FALSE };   ///< `_data` 가 있다
+        uint64                                  _failedFilterKey{ 0 };    ///< 거르기에 실패한 (모드 · HDRI 경로 · 거르기 설정)의 해시. 같으면 다시 거르지 않는다(0 = 없음)
     };
 } // namespace sw

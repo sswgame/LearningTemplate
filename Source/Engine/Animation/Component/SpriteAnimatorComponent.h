@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
@@ -160,9 +161,8 @@ namespace sw
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "Animation graph asset used by this animator" )
-        AssetRef<AnimationGraphAsset> _animationGraphPath;
-        PROPERTY( NoSave )
-        AnimationGraphAsset _graph;
+        AssetRef<AnimationGraphAsset>         _animationGraphPath;
+        shared_ptr<const AnimationGraphAsset> _pGraph; ///< 공유 캐시의 한 판. 상태 기계가 주소를 빌리므로 다시 받을 때까지 이 판을 쥔다. 그래프가 없으면 nullptr
         PROPERTY( Category = "Animation", DisplayName = "Current Animation", Tooltip = "Currently playing animation name" )
         string _currentAnimation{};
         PROPERTY( Category = "Animation", DisplayName = "Animation List", Tooltip = "Available animation names" )

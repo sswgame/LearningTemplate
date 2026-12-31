@@ -13,6 +13,7 @@
 #include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Lighting/LightProbeGrid.h"
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
@@ -201,7 +202,10 @@ namespace sw::editor
         AssetWriter              writer{ AssetWriteBaseline::None };
         const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, data ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Written )
+        {
+            (void)SharedAssetCache<TData>::reloadShared( assetPath ); // 씬 미리 읽기가 옛 판을 붙들고 있으면 다음 플레이가 그것을 받는다. 쥔 쪽이 없으면 할 일이 없다
             return true;
+        }
         string failure;
         StringBuilder<>::appendFormatTo( failure, "could not write %#", assetPath );
         if ( written == AssetWriteResult::Refused )

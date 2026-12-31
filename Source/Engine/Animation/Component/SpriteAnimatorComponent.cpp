@@ -10,6 +10,7 @@
 #include "Engine/Animation/IAnimationNotifyListener.h"
 #include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -78,7 +79,7 @@ namespace sw
 
     SpriteAnimatorComponent::SpriteAnimatorComponent( GameObject& owner )
         : Component{ owner }
-        , _graph{}
+        , _pGraph{}
         , _clipSource{ *this }
         , _playable{}
         , _graphPlayer{}
@@ -220,7 +221,7 @@ namespace sw
         if ( _bPlaying == SW_FALSE || _bGraphLoaded == SW_FALSE )
             return;
         // 지금 애니메이션이 새 그래프에도 있으면 그대로 잇는다. 없으면 그 이름은 이제 "끝나면 다음" 을 찾지 못한다 — 시작 애니메이션으로.
-        if ( _graph.findNodeByName( _currentAnimation ) == nullptr )
+        if ( _pGraph->findNodeByName( _currentAnimation ) == nullptr )
         {
             const string startAnimation = findStartAnimation();
             if ( startAnimation.empty() == false )
@@ -292,14 +293,12 @@ namespace sw
     {
         _bGraphLoaded = SW_FALSE;
         _graphPlayer.setGraph( nullptr );
-        _graph = AnimationGraphAsset{};
-        if ( _animationGraphPath.empty() )
-            return;
-        if ( _graph.loadFromAsset( AssetID{ _animationGraphPath } ) == false )
-            return;
+        _pGraph = _animationGraphPath.load().snapshot();
+        if ( _pGraph == nullptr )
+            return; // 경로가 없거나, 읽지 못한 까닭은 읽기가 남겼다
         _bGraphLoaded = SW_TRUE;
-        _graphPlayer.setGraph( &_graph );
-        _graph.collectNodeNames( _listAnimation );
+        _graphPlayer.setGraph( _pGraph.get() );
+        _pGraph->collectNodeNames( _listAnimation );
     }
 
     string SpriteAnimatorComponent::findStartAnimation() const
@@ -314,7 +313,7 @@ namespace sw
                                  _startAnimation.c_str(), _animationGraphPath.c_str() );
                 return string{};
             }
-            const AnimationGraphNode* pEntry = _graph.findEntryNode();
+            const AnimationGraphNode* pEntry = _pGraph->findEntryNode();
             if ( pEntry != nullptr )
                 return pEntry->_name;
             SW_LOG_ERROR_ID( "SpriteAnimator.GraphHasNoEntry", "SpriteAnimator animation graph '%#' has no nodes - nothing plays", _animationGraphPath.c_str() );

@@ -12,6 +12,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Sequencer/ISequencePlaybackListener.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
@@ -632,8 +633,10 @@ namespace sw
             InputMap* const pInputMap = pInput->getUsers().findMap( userIndex );
             if ( pInputMap == nullptr || pInputMap->getDef().hasLayer( layerName ) )
                 continue;
-            const EngineDefaultAssets* pDefaults = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>();
-            const bool                 bAppended = pDefaults != nullptr && pInputMap->appendFromAsset( AssetID{ pDefaults->_cutsceneInputMap.get() } );
+            // 씬 전환이 붙들어 둔 맵이다(`ScenePreloadSet`) — 첫 컷씬의 프레임이 파일을 읽지 않는다.
+            const EngineDefaultAssets* const pDefaults = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>();
+            const shared_ptr<const InputMap> pShared   = pDefaults != nullptr ? SharedAssetCache<InputMap>::load( pDefaults->_cutsceneInputMap.get() ).snapshot() : nullptr;
+            const bool                       bAppended = pShared != nullptr && pInputMap->appendMap( *pShared );
             if ( bAppended == false )
             {
                 SW_LOG_ERROR_ID( "SequencePlayer.CutsceneInputMap", "Cutscene input map could not be added to the player's map - '%#' plays without blocking, skip or fast forward",

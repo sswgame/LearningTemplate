@@ -320,11 +320,15 @@ SW_TEST_CASE( InputMapSourceListTest, FailedReadsKeepTheCallbacks )
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
     SW_EXPECT_LOG( "InputMap.InputMapActionUsesSame" );
     SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap virtualCursor="Left"><action name="Menu.Accept" layer="Menu"><bind source="Gamepad" code="A"/></action></InputMap>)", "InputMapNew" ) );
-    SW_EXPECT_FALSE( map.appendFromAsset( test::ScopedScratchDomain::makeID( "clash.input.xml" ) ) );
+    InputMap clash;
+    SW_REQUIRE_TRUE( clash.loadFromAsset( test::ScopedScratchDomain::makeID( "clash.input.xml" ) ) );
+    SW_EXPECT_FALSE( map.appendMap( clash ) );
     SW_EXPECT_FALSE( map.getDef().hasAction( hashed_string( "Extra.Wave" ) ) || map.getDef().hasAction( hashed_string( "Extra.Clash" ) ) );
     SW_EXPECT_FALSE( map.getDef().hasLayer( hashed_string( "Extra" ) ) );
     SW_EXPECT_EQUAL( uint32{ 1 }, map.getDef().getSourceCount() );
-    SW_EXPECT_TRUE( map.appendFromAsset( test::ScopedScratchDomain::makeID( "more.input.xml" ) ) );
+    InputMap more;
+    SW_REQUIRE_TRUE( more.loadFromAsset( test::ScopedScratchDomain::makeID( "more.input.xml" ) ) );
+    SW_EXPECT_TRUE( map.appendMap( more ) );
     SW_EXPECT_TRUE( map.getDef().hasAction( hashed_string( "Extra.Wave" ) ) );
 
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::Space ) ) );

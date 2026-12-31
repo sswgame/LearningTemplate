@@ -346,10 +346,10 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 바인딩 @p bindIndex 와 같은 레이어 · 같은 발화 규칙 · 같은 입력(키 · 수정 키 · 단추)을 다른 액션이 쓰면 그 이름을 @p outOtherAction 에 담고 true 입니다.
-         * @details 한 번 눌러 둘이 발화하는 겹침이다. 맵 더하기(`InputMap::appendFromAsset`)와 재배치 창이 같은 검사를 쓴다.
+         * @details 한 번 눌러 둘이 발화하는 겹침이다. 맵 더하기(`InputMap::appendMap`)와 재배치 창이 같은 검사를 쓴다.
          */
         [[nodiscard]] bool tryGetSameLayerInputConflict( const hashed_string& action, uint32 bindIndex, hashed_string& outOtherAction ) const;
-        /** @brief 마지막으로 읽은 파일이 정한 액션의 바인딩 중 같은 레이어에서 같은 발화 규칙 · 같은 입력을 다른 액션이 이미 쓰는 것의 수입니다(`InputMap::appendFromAsset`). */
+        /** @brief 마지막으로 읽은 파일이 정한 액션의 바인딩 중 같은 레이어에서 같은 발화 규칙 · 같은 입력을 다른 액션이 이미 쓰는 것의 수입니다(`InputMap::appendMap`). */
         [[nodiscard]] uint32 countLastSourceInputConflicts( string_view sourceName ) const;
         /** @brief 맵 전체의 같은 레이어 겹침을 짝마다 한 번 센 수입니다(`InputMap::loadSources`). */
         [[nodiscard]] uint32 countAllSameLayerInputConflicts( string_view sourceName ) const;

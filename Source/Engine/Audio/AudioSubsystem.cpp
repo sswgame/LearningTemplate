@@ -27,6 +27,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadTrace.h"
@@ -638,9 +639,9 @@ namespace sw
             return false;
         if ( isPlaying( path ) )
             return true;
-        shared_ptr<AudioMusicDef> pMusic = make_shared<AudioMusicDef>();
-        if ( pMusic->loadFromAsset( assetID ) == false )
-            return false;
+        shared_ptr<const AudioMusicDef> pMusic = SharedAssetCache<AudioMusicDef>::load( path ).snapshot();
+        if ( pMusic == nullptr )
+            return false; // 읽기가 까닭을 알렸다
         (void)fadeOutPrevious( false );
         _path      = string( path );
         _playingID = _engine.startMusic( std::move( pMusic ), _crossfade, startOffset );

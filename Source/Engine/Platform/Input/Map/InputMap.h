@@ -25,6 +25,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -185,7 +186,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".input.xml", AssetSuffixRole::Plain },
         };
-        /** @brief 입력 맵 에셋 종류입니다(등록은 `InputMap.cpp` 의 `SW_ASSET_TYPE` 가 로더를 더한다). 입력 맵 창이 이 접미사 표로 문서를 가른다. */
+        /** @brief 입력 맵 에셋 종류입니다(등록은 `InputMap.cpp` 의 `SW_SHARED_ASSET_CACHE` 가 로더를 더한다). 입력 맵 창이 이 접미사 표로 문서를 가른다. */
         static constexpr AssetTypeDesc kAssetType{ "InputMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
         /** @brief `loadSources` 가 읽어 둔 묶음을 다시 썼는지(적중) 새로 읽었는지(실패) 세는 계측 칸의 이름입니다(`CacheStats`). */
         static constexpr const utf8* kSourceListCacheName = "InputMapSourceList";
@@ -209,13 +210,13 @@ namespace sw
         /** @brief 에셋 상대 경로에서 InputMap XML 을 로드합니다. 실패하면 맵은 콜백까지 부르기 전 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
-         * @brief 이미 읽은 맵에 다른 InputMap XML 의 레이어와 액션을 더합니다(확장 모듈 · 게임 모드가 먼저 읽은 맵에 액션을 보탠다). 앞 액션의 콜백은 남습니다.
-         * @details 맵 전체 값은 `virtualCursor` 하나이고, 앞 파일이 이미 적었으면 오류다.
+         * @brief 이미 읽은 맵에 파일 하나에서 읽은 맵 @p added 의 레이어와 액션을 더합니다(컷씬 레이어 — 공유 캐시가 든 맵을 받아 파일을 읽지 않는다). 앞 액션의 콜백은 남습니다.
+         * @details 묶음 파일의 글(`InputMapDef::writeSourceText`)로 더하므로 파일을 바로 더한 것과 검사 · 결과가 같다. 맵 전체 값은 `virtualCursor` 하나이고, 앞 파일이 이미 적었으면 오류다.
          *          이미 있는 액션 이름, 이미 있는 레이어를 `<layers>` 에 다시 정의한 것, 같은 레이어에서 같은 발화 규칙의 같은 입력(키 · 수정 키 · 단추)을
          *          다른 액션이 이미 쓰는 바인딩은 오류다. 실패하면 맵은 부르기 전 그대로다.
          * @return 모두 더했으면 true 입니다.
          */
-        [[nodiscard]] bool appendFromAsset( const AssetID& assetID );
+        [[nodiscard]] bool appendMap( const InputMap& added );
         /**
          * @brief 맵 묶음을 차례로 읽습니다. 첫 파일은 빈 맵에 읽고(`loadFromAsset`) 나머지는 그 위에 쌓입니다. 파일 차례가 값의 뜻을 정하지 않습니다.
          * @details 뒤 파일은 차이를 적는다 — `<action>` 은 새 액션, `<override name>` 은 앞 파일 액션의 바인딩을 통째로 바꾸고(바인딩이 없으면 그 액션은 눌리지 않는다),
@@ -554,4 +555,10 @@ namespace sw
         [[maybe_unused]] uint8                      _reservedFlags              : 4;
         vector<PendingDispatch>                     _listPendingDispatch; ///< `update` 만 쓰는 자리. 프레임마다 할당하지 않으려고 용량을 남겨 둔다
     };
+
+    /**
+     * @brief 엔진이 플레이 중에 처음 쓰는 맵(포토 모드 · 컷씬)을 씬 미리 읽기가 붙들게 하는 캐시입니다("InputMap", 인스턴스화는 `InputMap.cpp`).
+     * @details 나눠 받은 맵은 정의(`getDef`)의 원본이다 — 장치에 붙여 평가하는 맵은 쓰는 쪽이 따로 만든다. 게임 묶음은 `loadSources` 가 읽는다.
+     */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, InputMap );
 } // namespace sw

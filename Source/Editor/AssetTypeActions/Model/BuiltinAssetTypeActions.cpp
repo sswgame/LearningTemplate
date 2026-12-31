@@ -87,8 +87,8 @@ namespace sw::editor
         /** @brief 시트 그림을 쓰는 종류(스프라이트 클립 · 스프라이트 라이브러리 · 타일 세트) — 썸네일은 그 에셋이 적은 텍스처다. 아직 없으면 종류 아이콘으로 넘어간다. */
         const EditorThumbnailActions s_sheetActions{ nullptr, EditorThumbnailImage::ColorTexture };
 
-        const EditorAssetTypeRegistration::MatchRule kArrAnimationGraphRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( AnimationGraphAsset::kAssetType ) };
-        const EditorAssetTypeRegistration::MatchRule kArrDialogueGraphRule[]  = { EditorAssetTypeRegistration::MatchRule::engineType( DialogueGraphAsset::kAssetType ) };
+        const EditorAssetTypeRegistration::MatchRule kArrAnimationGraphRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( AnimationGraphAsset::kAssetType, AssetReloadRoute::sharedCache( AnimationGraphAsset::kAssetType ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrDialogueGraphRule[]  = { EditorAssetTypeRegistration::MatchRule::engineType( DialogueGraphAsset::kAssetType, AssetReloadRoute::sharedCache( DialogueGraphAsset::kAssetType ) ) };
         const EditorAssetTypeRegistration::MatchRule kArrSpriteClipRule[]     = {
             EditorAssetTypeRegistration::MatchRule::engineType( SpriteClipAsset::kAssetType, AssetReloadRoute::sharedCache( SpriteClipAsset::kAssetType ) ),
             BuiltinAssetTypeActionsInternal::makeSheetSourceRule(),

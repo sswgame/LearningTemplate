@@ -19,6 +19,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -57,7 +58,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `LightProbeGrid.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(등록은 `LightProbeGrid.cpp` 의 `SW_SHARED_ASSET_CACHE`). */
         static constexpr AssetTypeDesc kAssetType{ "LightProbeGrid", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         LightProbeGridLayout _layout{};
@@ -81,4 +82,7 @@ namespace sw
         [[nodiscard]] FUNCTION( TestCallable )
         expected<void> readFromBytes( const uint8* pData, size_t size );
     };
+
+    /** @brief 격자를 경로마다 한 번 읽어 나눠 줍니다("LightProbeGrid", 인스턴스화는 `LightProbeGrid.cpp`). 씬 · 셀의 미리 읽기가 붙들고 볼륨이 받는다(`BakedProbeData::reload`). */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, LightProbeGrid );
 } // namespace sw

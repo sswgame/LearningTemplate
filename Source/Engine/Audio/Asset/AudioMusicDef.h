@@ -19,6 +19,8 @@
 #include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -117,6 +119,9 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /** @brief 이 에셋 종류입니다(등록은 `AudioMusicDef.cpp` 의 `SW_SHARED_ASSET_CACHE`). 경로 규칙은 참조의 대상(`AudioMusicAsset`)과 같은 접미사다. */
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "audiomusic", AssetTypeDesc::PathRule{ {}, {}, AudioMusicAsset::kExtension }, {} );
+
         PROPERTY( NameSource = AudioBus, Tooltip = "Bus the music goes to" )
         hashed_string _bus{};
         PROPERTY( Tooltip = "Segment that starts first" )
@@ -148,4 +153,7 @@ namespace sw
         /** @brief 구간 길이(프레임)입니다. */
         uint64 computeSegmentFrames( uint32 segmentIndex ) const;
     };
+
+    /** @brief 음악 정의를 경로마다 한 벌 나눠 줍니다("audiomusic", 인스턴스화는 `AudioMusicDef.cpp`). 씬 · 셀의 미리 읽기가 `AssetRef<AudioMusicAsset>` 칸으로 붙들어 곡을 바꾸는 프레임이 파일을 읽지 않는다. */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, AudioMusicDef );
 } // namespace sw
