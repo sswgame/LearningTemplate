@@ -3,6 +3,7 @@
 #include "Engine/World/Physics/PhysicsBodyDesc.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/World/Physics/Collision/CollisionLayers.h"
 
@@ -27,6 +28,18 @@ namespace sw
             static bool isNonNegative( const float2& value ) { return isNonNegative( value._x ) && isNonNegative( value._y ); }
             static bool isNonNegative( const float3& value ) { return isNonNegative( value._x ) && isNonNegative( value._y ) && isNonNegative( value._z ); }
             static bool isLayerInRange( uint8 layer ) { return layer < CollisionLayers::kLayerCount; }
+
+            /** @brief 두 값의 바이트가 같은지입니다(원소는 빈틈 없는 값 형식). */
+            template <typename TValue>
+            static bool isSameBytes( const TValue& lhs, const TValue& rhs )
+            {
+                return Memory::compare( &lhs, &rhs, sizeof( TValue ) ) == 0;
+            }
+            template <typename TValue>
+            static bool isSameBytes( const vector<TValue>& lhs, const vector<TValue>& rhs )
+            {
+                return lhs.size() == rhs.size() && Memory::compare( lhs.data(), rhs.data(), lhs.size() * sizeof( TValue ) ) == 0;
+            }
 
             template <typename TShapeDesc>
             static bool isShapeUsable( const TShapeDesc& shape )
@@ -93,6 +106,19 @@ namespace sw
             }
         };
     } // namespace
+
+    bool PhysicsSoftBodySharedDesc::isBitwiseEqual( const PhysicsSoftBodySharedDesc& other ) const
+    {
+        using Internal = PhysicsBodyDescInternal;
+        // 칸을 더하면 이 구조 분해가 컴파일에서 멈춘다 — 비교에서 빠진 칸이 있으면 다른 천이 남의 구속을 쓴다.
+        const auto& [listVertex, listTriangleIndex, listPinnedVertex, listSkinnedVertex, listInverseBind, vertexMass, stretchCompliance, shearCompliance, bendCompliance] = other;
+        // 값이 갈리기 쉬운 작은 것부터 본다.
+        const bool bSameValues = Internal::isSameBytes( _vertexMass, vertexMass ) && Internal::isSameBytes( _stretchCompliance, stretchCompliance ) &&
+                                 Internal::isSameBytes( _shearCompliance, shearCompliance ) && Internal::isSameBytes( _bendCompliance, bendCompliance );
+        return bSameValues && Internal::isSameBytes( _listInverseBind, listInverseBind ) && Internal::isSameBytes( _listSkinnedVertex, listSkinnedVertex ) &&
+               Internal::isSameBytes( _listPinnedVertex, listPinnedVertex ) && Internal::isSameBytes( _listVertex, listVertex ) &&
+               Internal::isSameBytes( _listTriangleIndex, listTriangleIndex );
+    }
 
     bool PhysicsSoftBodyDesc::validate() const
     {

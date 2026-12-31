@@ -16,12 +16,14 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/PhysicsBodyDesc.h"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/SoftBody/SoftBodySharedSettings.h>
 
 namespace sw
 {
@@ -88,15 +90,25 @@ namespace sw
             uint32         _vertexCount{ 0 };    ///< 정점 수(`_vertexCount` 합에서 뺄 몫)
         };
 
+        /** @brief 살아 있는 바디가 나눠 쓰는 공유 설정 한 벌과 그것을 지은 값입니다. */
+        struct SharedSettingsEntry
+        {
+            PhysicsSoftBodySharedDesc             _desc;
+            JPH::Ref<JPH::SoftBodySharedSettings> _pSettings;
+        };
+
+        /** @brief @p desc 와 비트가 같은 값으로 지은 공유 설정입니다. 없으면 빈 참조입니다. */
+        JPH::Ref<JPH::SoftBodySharedSettings> findSharedSettings( const PhysicsSoftBodySharedDesc& desc ) const;
         /** @brief 소프트 바디를 시스템에서 빼고 지웁니다. */
         void remove( const Record& record );
 
     private:
-        JPH::PhysicsSystem&     _system;
-        JPH::TempAllocator&     _tempAllocator;
-        SlotHandleTable<Record> _softBodies;
-        vector<float3>          _listWindForce;    ///< `applyWind` 가 정점마다 모으는 힘(몸 로컬 — 할당을 재사용한다)
-        vector<JPH::Mat44>      _listJointScratch; ///< `setSkinningPose` 가 뼈마다 모으는 질량 중심 기준 행렬(할당을 재사용한다)
-        uint32                  _vertexCount{ 0 }; ///< 모든 소프트 바디의 정점 수 합
+        JPH::PhysicsSystem&         _system;
+        JPH::TempAllocator&         _tempAllocator;
+        SlotHandleTable<Record>     _softBodies;
+        vector<SharedSettingsEntry> _listSharedSettings; ///< 값이 다른 것마다 하나. 쓰는 바디가 없으면 `destroy` 가 뺀다
+        vector<float3>              _listWindForce;      ///< `applyWind` 가 정점마다 모으는 힘(몸 로컬 — 할당을 재사용한다)
+        vector<JPH::Mat44>          _listJointScratch;   ///< `setSkinningPose` 가 뼈마다 모으는 질량 중심 기준 행렬(할당을 재사용한다)
+        uint32                      _vertexCount{ 0 };   ///< 모든 소프트 바디의 정점 수 합
     };
 } // namespace sw

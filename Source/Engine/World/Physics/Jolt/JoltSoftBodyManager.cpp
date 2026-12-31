@@ -2,6 +2,7 @@
 
 #include "Engine/World/Physics/Jolt/JoltSoftBodyManager.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -11,7 +12,6 @@
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/SoftBody/SoftBodyCreationSettings.h>
 #include <Jolt/Physics/SoftBody/SoftBodyMotionProperties.h>
-#include <Jolt/Physics/SoftBody/SoftBodySharedSettings.h>
 
 namespace sw
 {
@@ -43,7 +43,7 @@ namespace sw
             }
 
             /** @brief 스킨 구속 — 뼈마다 역바인드, 정점마다 뼈 가중(남는 칸은 가중 0)을 넣습니다. 법선은 면에서 구한다(되받침 거리를 쓰지 않아도 Jolt 가 요구한다). 최적화(구속 재배열) 앞에 부른다. */
-            static void addSkinConstraints( JPH::SoftBodySharedSettings& inoutShared, const PhysicsSoftBodyDesc& desc )
+            static void addSkinConstraints( JPH::SoftBodySharedSettings& inoutShared, const PhysicsSoftBodySharedDesc& desc )
             {
                 inoutShared.mInvBindMatrices.reserve( desc._listInverseBind.size() );
                 for ( uint32 jointIndex = 0; jointIndex < desc._listInverseBind.size(); ++jointIndex )
@@ -68,7 +68,7 @@ namespace sw
             /**
              * @brief 정점 · 면 · 구속(늘어남 · 비틀림 · 굽힘 · 스킨)을 넣은 공유 설정을 만듭니다. 서술은 `PhysicsSoftBodyDesc::validate` 를 통과한 것이어야 합니다.
              */
-            static JPH::Ref<JPH::SoftBodySharedSettings> makeSharedSettings( const PhysicsSoftBodyDesc& desc )
+            static JPH::Ref<JPH::SoftBodySharedSettings> makeSharedSettings( const PhysicsSoftBodySharedDesc& desc )
             {
                 JPH::Ref<JPH::SoftBodySharedSettings> pShared = JoltUtil::createObject<JPH::SoftBodySharedSettings>(); // Jolt 참조 카운트 객체다. 바디가 들고 Ref 가 해제한다.
                 pShared->mVertices.reserve( desc._listVertex.size() );
@@ -103,7 +103,12 @@ namespace sw
 
     PhysicsSoftBodyHandle JoltSoftBodyManager::create( const PhysicsSoftBodyDesc& desc, JPH::ObjectLayer objectLayer )
     {
-        JPH::Ref<JPH::SoftBodySharedSettings> pShared = JoltSoftBodyManagerInternal::makeSharedSettings( desc );
+        // 같은 값의 바디가 살아 있으면 구속 짓기 · 최적화를 다시 하지 않고 그 한 벌을 나눠 쓴다. Jolt 는 공유 설정을 읽기만 하고 여러 바디가 나눠 쓰게 지었다
+        // (5.7.0 `SoftBodySharedSettings` 클래스 주석: "can be shared between multiple soft bodies", https://github.com/jrouwe/JoltPhysics/blob/v5.7.0/Jolt/Physics/SoftBody/SoftBodySharedSettings.h).
+        JPH::Ref<JPH::SoftBodySharedSettings> pShared      = findSharedSettings( desc );
+        const bool                            bNewSettings = pShared.GetPtr() == nullptr;
+        if ( bNewSettings )
+            pShared = JoltSoftBodyManagerInternal::makeSharedSettings( desc );
 
         JPH::SoftBodyCreationSettings settings{ pShared, JoltUtil::toJolt( desc._position ), JoltUtil::toJolt( desc._rotation ), objectLayer };
         settings.mNumIterations  = desc._iterationCount;
@@ -118,6 +123,9 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyCouldNot", "Soft body could not be created (body limit)" );
             return PhysicsSoftBodyHandle{};
         }
+        // 바디를 만든 뒤에 넣는다 — 만들지 못하는 동안 프레임마다 다른 뼈 자세로 지은 설정이 쌓이지 않게.
+        if ( bNewSettings )
+            _listSharedSettings.push_back( SharedSettingsEntry{ static_cast<const PhysicsSoftBodySharedDesc&>( desc ), pShared } );
 
         Record record;
         record._bodyID           = bodyID;
@@ -132,6 +140,16 @@ namespace sw
         record._vertexCount = static_cast<uint32>( desc._listVertex.size() );
         _vertexCount += record._vertexCount;
         return PhysicsSoftBodyHandle::fromSlot( _softBodies.insert( std::move( record ) ) );
+    }
+
+    JPH::Ref<JPH::SoftBodySharedSettings> JoltSoftBodyManager::findSharedSettings( const PhysicsSoftBodySharedDesc& desc ) const
+    {
+        for ( const SharedSettingsEntry& entry : _listSharedSettings )
+        {
+            if ( entry._desc.isBitwiseEqual( desc ) )
+                return entry._pSettings;
+        }
+        return nullptr;
     }
 
     void JoltSoftBodyManager::remove( const Record& record )
@@ -150,6 +168,9 @@ namespace sw
         // 천에 얹혀 잠든 강체가 공중에 남지 않게 한다. 씬 전체 비우기(`clear`)는 깨울 바디가 남지 않아 부르지 않는다.
         JoltUtil::wakeBodiesTouching( _system, record._bodyID );
         remove( record );
+        // 참조가 이 목록 하나뿐인 설정은 쓰는 바디가 없다(Jolt 는 `DestroyBody` 에서 바디의 참조를 놓는다).
+        VectorUtil::removeIf( _listSharedSettings, []( const SharedSettingsEntry& entry )
+        { return entry._pSettings->GetRefCount() == 1; } );
     }
 
     bool JoltSoftBodyManager::isValid( PhysicsSoftBodyHandle softBody ) const
@@ -340,6 +361,7 @@ namespace sw
         _softBodies.forEach( [this]( Record& record )
         { remove( record ); } );
         _softBodies.clear();
+        _listSharedSettings.clear();
         _vertexCount = 0;
     }
 } // namespace sw

@@ -445,4 +445,54 @@ SW_TEST_CASE( PhysicsSoftBodyTest, DestroyedHandleStaysDead )
     SW_EXPECT_TRUE( pScene->isSoftBodyValid( second ) );
 }
 
+/**
+ * @brief [PhysicsSoftBodyTest] 같은 씬에 먼저 만든 천이 있어도 뒤에 만든 천은 혼자 만든 것과 비트까지 같게 돈다 — 값이 같으면 구속을 나눠 쓰고, 조금이라도 다르면 따로 짓는다
+ * @details 다른 값 둘: 늘어남 컴플라이언스, 그리고 `float3 ==` 가 같다고 보는 5e-7 m 어긋난 정점(정점 위치는 공유 설정에서 온다).
+ */
+SW_TEST_CASE( PhysicsSoftBodyTest, SheetsSharingConstraintsMatchSheetsMadeAlone )
+{
+    PhysicsSoftBodyDesc       base     = Internal::makeSheet( float3{ 0.0f, 5.0f, 0.0f }, true );
+    PhysicsSoftBodyDesc       elastic  = base;
+    elastic._stretchCompliance         = 1.0e-2f;
+    PhysicsSoftBodyDesc shifted        = base;
+    shifted._listVertex[Internal::kLastVertex]._x += 5.0e-7f;
+    PhysicsSoftBodyDesc first = base;
+    first._position           = float3{ 10.0f, 5.0f, 0.0f }; // 값은 같고 자리만 다르다
+
+    // 만든 직후의 정점과 60 걸음 뒤의 정점을 잇는다.
+    const auto run = []( const PhysicsSoftBodyDesc* pEarlier, const PhysicsSoftBodyDesc& desc, vector<float3>& outListVertex )
+    {
+        const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
+        SW_REQUIRE_NOT_NULL( pScene.get() );
+        if ( pEarlier != nullptr )
+            SW_REQUIRE_TRUE( pScene->createSoftBody( *pEarlier ).isValid() );
+        const PhysicsSoftBodyHandle softBody = pScene->createSoftBody( desc );
+        SW_REQUIRE_TRUE( softBody.isValid() );
+        SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, outListVertex ) );
+        Internal::step( *pScene, 60 );
+        vector<float3> listStepped;
+        SW_REQUIRE_TRUE( pScene->tryGetSoftBodyVertices( softBody, listStepped ) );
+        outListVertex.insert( outListVertex.end(), listStepped.begin(), listStepped.end() );
+    };
+    const auto countDifferent = []( const vector<float3>& lhs, const vector<float3>& rhs )
+    {
+        uint32 differingCount = lhs.size() == rhs.size() ? 0u : 1u;
+        for ( size_t index = 0; index < lhs.size() && index < rhs.size(); ++index )
+        {
+            const bool bSame = lhs[index]._x == rhs[index]._x && lhs[index]._y == rhs[index]._y && lhs[index]._z == rhs[index]._z;
+            differingCount += bSame ? 0u : 1u;
+        }
+        return differingCount;
+    };
+
+    for ( const PhysicsSoftBodyDesc* pDesc : { &base, &elastic, &shifted } )
+    {
+        vector<float3> listAlone;
+        vector<float3> listBeside;
+        run( nullptr, *pDesc, listAlone );
+        run( &first, *pDesc, listBeside );
+        SW_EXPECT_EQUAL( 0u, countDifferent( listAlone, listBeside ) );
+    }
+}
+
 SW_TEST_FILE_END()

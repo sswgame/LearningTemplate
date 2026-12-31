@@ -418,11 +418,10 @@ namespace sw
     };
 
     /**
-     * @brief 소프트 바디 하나입니다(천 · 헤어 카드). 정점과 삼각형으로 주고, 변마다 늘어남 · 비틀림 · 굽힘 구속을 만듭니다(언리얼 Chaos Cloth). 3D 만 지원합니다.
-     * @details 고정 정점(`_listPinnedVertex`)은 질량이 없어 시뮬레이션이 움직이지 않고, `setSoftBodyPinnedTransform` 이 준 자세를 따른다(유니티 Cloth 의
-     *          max distance 0 정점 · 언리얼 Chaos Cloth 의 고정 가중치에 해당한다). 컴플라이언스는 강성의 역수(m/N)이고 0 이면 늘어나지 않는다.
+     * @brief 소프트 바디의 정점 · 면 · 구속을 정하는 값입니다(언리얼 Chaos Cloth 의 쿡한 천 에셋 자리). 백엔드는 이 값의 비트가 같은 바디끼리 구속 한 벌을 나눠 쓴다.
+     * @details 구속을 짓는 백엔드 함수는 이 형식만 받는다 — 바디마다 다른 값(`PhysicsSoftBodyDesc`)은 나눠 쓰는 구속에 들어갈 수 없다.
      */
-    struct SW_API PhysicsSoftBodyDesc
+    struct SW_API PhysicsSoftBodySharedDesc
     {
         vector<float3> _listVertex;        ///< 정점(바디 기준 자세의 로컬)
         vector<uint32> _listTriangleIndex; ///< 삼각형마다 정점 인덱스 셋
@@ -431,19 +430,31 @@ namespace sw
         vector<PhysicsSoftBodySkinnedVertex> _listSkinnedVertex;
         /// @brief 뼈마다 바인드 자세의 역행렬(서술자 로컬 → 뼈 로컬). `_listSkinnedVertex` 가 있으면 비어 있으면 안 된다.
         vector<float4x4> _listInverseBind;
-        float3           _position{}; ///< 처음 자세(월드)
-        quaternion       _rotation{};
         float32          _vertexMass{ 0.05f };       ///< 고정되지 않은 정점 하나의 질량(kg)
         float32          _stretchCompliance{ 0.0f }; ///< 변 늘어남(0 이면 늘어나지 않는다)
         float32          _shearCompliance{ 0.0f };   ///< 사각형 대각선 비틀림
         float32          _bendCompliance{ 1.0e-3f }; ///< 이웃 삼각형 사이 굽힘 — 공유 변 맞은편 두 정점 사이 거리 구속(음수면 굽힘 구속을 만들지 않는다)
-        float32          _linearDamping{ 0.1f };
-        float32          _friction{ 0.2f };
-        float32          _gravityFactor{ 1.0f };
-        float32          _vertexRadius{ 0.01f }; ///< 정점의 충돌 반지름(m). 다른 바디 표면에서 이만큼 떨어진다
-        uint32           _iterationCount{ 5 };   ///< 스텝마다 구속을 푸는 횟수
-        uint64           _userData{ 0 };         ///< 주인 오브젝트 id(`PhysicsBodyDesc::_userData` 와 같은 뜻). 리플레이 키의 물리 상태가 이 값과 차례로 소프트 바디를 짝짓는다
-        uint8            _layer{ 0 };
+
+        /** @brief 모든 칸의 비트가 같은지입니다. 수학 타입의 `==` 는 허용치 비교라 쓰지 않는다 — 조금 다른 천이 남의 정점 위치를 받는다. */
+        [[nodiscard]] bool isBitwiseEqual( const PhysicsSoftBodySharedDesc& other ) const;
+    };
+
+    /**
+     * @brief 소프트 바디 하나입니다(천 · 헤어 카드). 정점과 삼각형으로 주고, 변마다 늘어남 · 비틀림 · 굽힘 구속을 만듭니다(언리얼 Chaos Cloth). 3D 만 지원합니다.
+     * @details 고정 정점(`_listPinnedVertex`)은 질량이 없어 시뮬레이션이 움직이지 않고, `setSoftBodyPinnedTransform` 이 준 자세를 따른다(유니티 Cloth 의
+     *          max distance 0 정점 · 언리얼 Chaos Cloth 의 고정 가중치에 해당한다). 컴플라이언스는 강성의 역수(m/N)이고 0 이면 늘어나지 않는다.
+     */
+    struct SW_API PhysicsSoftBodyDesc : PhysicsSoftBodySharedDesc
+    {
+        float3     _position{}; ///< 처음 자세(월드)
+        quaternion _rotation{};
+        float32    _linearDamping{ 0.1f };
+        float32    _friction{ 0.2f };
+        float32    _gravityFactor{ 1.0f };
+        float32    _vertexRadius{ 0.01f }; ///< 정점의 충돌 반지름(m). 다른 바디 표면에서 이만큼 떨어진다
+        uint32     _iterationCount{ 5 };   ///< 스텝마다 구속을 푸는 횟수
+        uint64     _userData{ 0 };         ///< 주인 오브젝트 id(`PhysicsBodyDesc::_userData` 와 같은 뜻). 리플레이 키의 물리 상태가 이 값과 차례로 소프트 바디를 짝짓는다
+        uint8      _layer{ 0 };
 
         /**
          * @brief 백엔드와 관계없이 서술이 맞는지 봅니다. 1 이상의 반복 수, 정점 · 온전한 삼각형 · 양의 유한한 질량, 정점 · 삼각형 수 상한, 유한한 자세 · 정점,
