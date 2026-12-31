@@ -50,7 +50,7 @@ namespace sw
         , _atlas{ type, atlasLayout }
         , _mapGlyph{}
         , _rasterParams{}
-        , _listCompactPage{}
+        , _listStaleTexelCount{}
         , _listRetainKey{}
         , _retainBytes{}
         , _rasterBudgetNanoseconds{ 0 }
@@ -369,18 +369,25 @@ namespace sw
 
     void GlyphCache::compactStaleGlyphs( uint64 frameIndex )
     {
-        // 오래된 글리프가 하나라도 있는 페이지만 비운다 — 나머지 페이지는 업로드도 없다.
-        _listCompactPage.assign( _atlas.getPageCount(), SW_FALSE );
-        bool bAnyStale = false;
+        // 버릴 텍셀이 가장 많은 페이지 하나만 비운다. 비운 페이지는 통째로 다시 올라가(SDF 1 MB · MSDF 4 MB 를 게임 스레드가 복사하고 렌더 스레드가 올린다)
+        // 모두 비우면 한 프레임에 페이지 수만큼 든다. 자리가 또 모자라면 다음 압축이 다음 페이지를 비운다.
+        _listStaleTexelCount.assign( _atlas.getPageCount(), 0u );
         for ( [[maybe_unused]] const auto& [key, glyph] : _mapGlyph )
         {
             if ( glyph._rect._width > 0 && isStale( glyph, frameIndex ) )
+                _listStaleTexelCount[glyph._rect._page] += static_cast<uint32>( glyph._rect._width ) * glyph._rect._height;
+        }
+        uint32 compactPage    = 0;
+        uint32 mostStaleTexel = 0;
+        for ( uint32 page = 0; page < static_cast<uint32>( _listStaleTexelCount.size() ); ++page )
+        {
+            if ( _listStaleTexelCount[page] > mostStaleTexel )
             {
-                _listCompactPage[glyph._rect._page] = SW_TRUE;
-                bAnyStale                           = true;
+                compactPage    = page;
+                mostStaleTexel = _listStaleTexelCount[page];
             }
         }
-        if ( bAnyStale == false )
+        if ( mostStaleTexel == 0 )
         {
             if ( _bAtlasFullWarned == SW_FALSE )
             {
@@ -395,8 +402,8 @@ namespace sw
 
         _listRetainKey.clear();
         _retainBytes.clear();
-        const auto isOnCompactPage = [this]( const CachedGlyph& glyph )
-        { return glyph._rect._width > 0 && _listCompactPage[glyph._rect._page] == SW_TRUE; };
+        const auto isOnCompactPage = [compactPage]( const CachedGlyph& glyph )
+        { return glyph._rect._width > 0 && glyph._rect._page == compactPage; };
         ContainerUtil::removeIf( _mapGlyph, [this, frameIndex, &isOnCompactPage]( const auto& entry )
         { return isOnCompactPage( entry.second ) && isStale( entry.second, frameIndex ); } );
         for ( const auto& [key, glyph] : _mapGlyph )
@@ -419,11 +426,7 @@ namespace sw
             _retainBytes.resize( offset + static_cast<size_t>( rect._width ) * rect._height * texelBytes );
             _atlas.read( rect, _retainBytes.data() + offset );
         }
-        for ( uint32 page = 0; page < static_cast<uint32>( _listCompactPage.size() ); ++page )
-        {
-            if ( _listCompactPage[page] == SW_TRUE )
-                _atlas.clearPage( page );
-        }
+        _atlas.clearPage( compactPage );
 
         size_t offset = 0;
         for ( const uint64 key : _listRetainKey )

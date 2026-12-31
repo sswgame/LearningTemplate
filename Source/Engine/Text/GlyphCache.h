@@ -3,7 +3,8 @@
  * @brief (면, 글리프 번호)에서 아틀라스 사각형과 래스터 메트릭을 찾는 테이블입니다. 없으면 래스터화해 아틀라스에 올립니다(게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크).
  * @details 언리얼 `FSlateFontCache`, 유니티 TextCore 동적 아틀라스에 해당한다. "최근" 은 최근 `GlyphAtlasLayout::_retainFrameCount` 프레임 안에 찾은 글리프다.
  *          아틀라스가 가득 차면 (1) 글리프가 모두 최근이 아닌 페이지를 오래된 순으로 하나 통째로 비우고, (2) 그런 페이지가 없으면 그 글리프를 `Deferred` 로 미루고
- *          다음 `beginFrame` 에 압축한다 — 오래된 글리프가 있는 페이지를 비우고 최근 글리프는 바이트를 복사해 새 자리로 옮긴다(다시 래스터화하지 않는다).
+ *          다음 `beginFrame` 에 압축한다 — 오래된 글리프 텍셀이 가장 많은 페이지 하나를 비우고 최근 글리프는 바이트를 복사해 새 자리로 옮긴다(다시 래스터화하지 않는다).
+ *          한 프레임에 한 페이지만 비워 페이지 전체 업로드가 프레임마다 하나를 넘지 않는다. 자리가 또 모자라면 다음 프레임의 압축이 다음 페이지를 비운다.
  *          압축은 프레임 첫머리에만 해서 이번 프레임에 이미 그린 글리프의 사각형이 어긋나지 않고, 이번 프레임에 쓴 글리프는 어느 길에서도 버리지 않는다.
  *          (감사 RN-14: 예전에는 이번 프레임에 아직 안 찾은 페이지를 프레임 중간에 통째로 비워, 지난 프레임에 쓰고 이번 프레임 뒤쪽에 다시 쓸 글리프까지
  *          매 프레임 다시 래스터화했다 — 한글처럼 글자 수가 많은 글에서 폭주. 페이지 중간 압축은 이번 프레임 보호가 페이지마다 번져 더 나빴다.
@@ -182,7 +183,7 @@ namespace sw
         [[nodiscard]] bool allocateOrEvictStalePage( uint32 width, uint32 height, uint64 frameIndex, GlyphAtlasRect& outRect );
         /** @brief 글리프가 @p frameIndex 기준 최근 `_retainFrameCount` 프레임 안에 쓰이지 않았는지 봅니다. */
         [[nodiscard]] bool isStale( const CachedGlyph& glyph, uint64 frameIndex ) const;
-        /** @brief 오래된 글리프가 있는 페이지를 모두 비우고 그 페이지의 최근 글리프를 바이트 복사로 새 자리에 옮깁니다(프레임 첫머리에만). 오래된 글리프는 표에서 지웁니다. */
+        /** @brief 오래된 글리프 텍셀이 가장 많은 페이지 하나를 비우고 그 페이지의 최근 글리프를 바이트 복사로 새 자리에 옮깁니다(프레임 첫머리에만). 그 페이지의 오래된 글리프는 표에서 지웁니다. */
         void compactStaleGlyphs( uint64 frameIndex );
         /** @brief 페이지에 있던 글리프를 모두 표에서 지우고 페이지를 비웁니다. */
         void removePage( uint32 page );
@@ -194,7 +195,7 @@ namespace sw
         PROPERTY( NoSave )
         unordered_map<uint64, CachedGlyph> _mapGlyph;                ///< 키 = makeKey
         SDFRasterParams                    _rasterParams;            ///< 래스터화 인자(모든 글리프 같은 크기)
-        vector<uint8>                      _listCompactPage;         ///< 압축할 페이지 표시입니다(페이지 번호 → SW_TRUE). 재사용 버퍼입니다.
+        vector<uint32>                     _listStaleTexelCount;     ///< 압축할 페이지를 고를 때 세는 페이지별 오래된 글리프 텍셀 수입니다. 재사용 버퍼입니다.
         vector<uint64>                     _listRetainKey;           ///< 옮겨 살릴 글리프 키를 받는 재사용 버퍼입니다.
         vector<uint8>                      _retainBytes;             ///< 옮겨 살릴 글리프 바이트를 이어 붙인 재사용 버퍼입니다(`_listRetainKey` 순서).
         int64                              _rasterBudgetNanoseconds; ///< 프레임당 새 글리프 시간 예산입니다(0 이면 제한 없음).
