@@ -1,0 +1,23 @@
+<Scene formatVersion="0" name="ShadowSun">
+	<!-- 그림자 타일 부하 시나리오(load/shadow_tiles)의 무대 — 카메라와 캐스케이드 4 개짜리 방향광. 세기 2 가 벤치 주광(bench.benchscene `_keyLightIntensity` 1.6)보다 커서
+	     그림자 빛은 이것이다(`DirectionalLightComponent::findShadowCasting` 은 가장 밝은 것을 고른다). 큐브 · 그림자 등은 벤치가 세운다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,30,-30" _localRotation="0.785398,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="45.836624" _nearZ="0.1" _farZ="300" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.8,-0.4,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.9,1" _intensity="2" _ambient="0.3" _shadowExtent="40" _shadowDistance="80" _shadowViewDistance="100" _shadowCascadeCount="4" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

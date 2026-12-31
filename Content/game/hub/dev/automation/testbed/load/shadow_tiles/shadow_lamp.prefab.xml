@@ -1,0 +1,13 @@
+<Prefab formatVersion="0" name="ShadowLamp">
+	<!-- 그림자 타일 부하의 등 하나 — 그림자를 켠 점광(타일 6)과 아래를 비추는 스폿(타일 1). 뿌리는 벤치 격자가 y 0 에 놓으므로 빛은 자식으로 띄운다. -->
+	<GameObject _schemaVersion="0" _name="ShadowLamp" _bActive="true">
+		<_listComponent>
+			<SceneComponent _componentName="SceneComponent" _localID="1" _bActive="true" />
+			<PointLightComponent _componentName="PointLightComponent" _localID="2" _bActive="true" _attachComponent="#0000000000000001"
+			                     _localPosition="0,3,0" _color="1,0.85,0.6,1" _intensity="2.5" _radius="8" _bCastShadow="true" />
+			<SpotLightComponent _componentName="SpotLightComponent" _localID="3" _bActive="true" _attachComponent="#0000000000000001"
+			                    _localPosition="4,4,4" _localRotation="1.570796,0,0" _color="0.6,0.8,1,1" _intensity="4" _radius="10"
+			                    _innerConeAngle="14.323945" _outerConeAngle="34.37747" _bCastShadow="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

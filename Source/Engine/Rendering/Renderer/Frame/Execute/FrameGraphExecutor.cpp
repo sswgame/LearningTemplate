@@ -1747,6 +1747,7 @@ namespace sw
     {
         if ( listTile.empty() )
             return;
+        SW_PROFILE_SCOPE( "RT.Draw.shadowTiles" ); // 타일 루프의 제출 시간(load/shadow_tiles) — 타일이 없는 프레임은 보고에 나오지 않는다
         if ( canMergeShadowTiles( pso, listTile ) )
         {
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::ShadowTiles, _state._shadowTileViewBuffer );
