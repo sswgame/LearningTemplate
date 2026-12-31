@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    /** @class FoliageTerrainFollowerSubsystem @brief 폴리지마다 지형 편집이 가라앉았는지, 메시를 다시 읽어 임포스터가 낡았는지 보고 다시 계산을 부르는 씬 서브시스템입니다. */
+    /** @class FoliageTerrainFollowerSubsystem @brief 폴리지마다 백그라운드로 넘긴 배치를 거두고, 지형 편집이 가라앉았는지, 메시를 다시 읽어 임포스터가 낡았는지 보고 다시 계산을 부르는 씬 서브시스템입니다. */
     class FoliageTerrainFollowerSubsystem final : public ISceneSubsystem
     {
     public:
@@ -41,6 +41,7 @@ namespace sw
 
     private:
         GameObjectManager&        _manager;
+        vector<FoliageComponent*> _listBuilding;      ///< 넘긴 배치를 거둘 폴리지(재사용)
         vector<FoliageComponent*> _listReady;         ///< 이번 프레임에 다시 계산할 폴리지(재사용 — 프레임마다 할당하지 않는다)
         vector<FoliageComponent*> _listStaleImpostor; ///< 임포스터가 낡아 통째로 다시 지을 폴리지(재사용)
         uint64                    _terrainSignature;  ///< `TerrainComponent::computeSceneEditSignature`(지형은 씬에 몇 개뿐이라 프레임마다 접어도 싸다)
@@ -54,6 +55,7 @@ namespace sw
 
     FoliageTerrainFollowerSubsystem::FoliageTerrainFollowerSubsystem( GameObjectManager& manager )
         : _manager{ manager }
+        , _listBuilding{}
         , _listReady{}
         , _listStaleImpostor{}
         , _terrainSignature{}
@@ -64,6 +66,7 @@ namespace sw
 
     void FoliageTerrainFollowerSubsystem::onSceneCleared()
     {
+        _listBuilding.clear();
         _listReady.clear();
         _listStaleImpostor.clear();
         _terrainSignature = 0;
@@ -89,12 +92,20 @@ namespace sw
         bool       bStillFollow = false;
         // 순회 안에서는 레지스트리를 바꾸지 않는다(`forEachComponentOfType` 의 공유 잠금) - 차례가 온 것을 모은 뒤 밖에서 다시 계산한다.
         // 메시를 다시 읽어 임포스터 서술이 바뀐 폴리지는 통째로 다시 짓는다(지형 편집 몫도 함께 따라간다).
+        _listBuilding.clear();
         _listReady.clear();
         _listStaleImpostor.clear();
         for ( FoliageComponent* pFoliage : listFoliage )
         {
             if ( pFoliage->isPendingDestroy() )
                 continue;
+            // 넘긴 배치를 받기 전에는 다시 짓지 않는다. 받은 뒤 다음 프레임에 그 사이의 편집을 본다.
+            if ( pFoliage->isPlacementBuilding() )
+            {
+                _listBuilding.push_back( pFoliage );
+                bStillFollow = true;
+                continue;
+            }
             if ( pFoliage->hasStaleImpostor() )
             {
                 _listStaleImpostor.push_back( pFoliage );
@@ -113,6 +124,10 @@ namespace sw
             }
         }
         _bFollowing = bStillFollow ? SW_TRUE : SW_FALSE;
+        for ( FoliageComponent* pFoliage : _listBuilding )
+        {
+            (void)pFoliage->tryFinishPlacement(); // 아직이면 다음 프레임에 다시 본다
+        }
         for ( FoliageComponent* pFoliage : _listStaleImpostor )
         {
             pFoliage->rebuildFoliage();

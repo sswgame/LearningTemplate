@@ -14,6 +14,7 @@
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -29,6 +30,13 @@ namespace TerrainLODTestUtil
 {
     /** @brief 해상도 — 청크 칸 기본값(32)으로 4 × 4 청크다. */
     constexpr uint32 kResolution = 129;
+
+    /** @brief 백그라운드로 넘긴 짓기가 끝나길 기다립니다. 워커가 없으면 이미 끝나 있다. */
+    static void waitForBackground()
+    {
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "TerrainLODTest" );
+    }
 } // namespace TerrainLODTestUtil
 
 /**
@@ -78,7 +86,7 @@ SW_TEST_CASE( TerrainLODTest, ReturningLODsReuseCachedChunkMeshes )
 }
 
 /**
- * @brief [TerrainLODTest] 새로 읽은 지형은 삼각형 둘짜리 청크로 태어나고, 첫 시점이 정한 LOD 만 짓는다 — 여유는 LOD 0 쪽을 붙들고, 시점이 없는 씬은 모두 LOD 0 이다
+ * @brief [TerrainLODTest] 새로 읽은 지형은 메시 없이(백그라운드가 없으면 삼각형 둘짜리 청크로) 태어나고, 첫 시점이 정한 LOD 만 짓는다 — 여유는 LOD 0 쪽을 붙들고, 시점이 없는 씬은 모두 LOD 0 이다
  */
 SW_TEST_CASE( TerrainLODTest, LoadBuildsOnlyTheLODsTheFirstViewNeeds )
 {
@@ -95,7 +103,7 @@ SW_TEST_CASE( TerrainLODTest, LoadBuildsOnlyTheLODsTheFirstViewNeeds )
     pTerrain->setHeightfieldPath( heightfieldID );
     SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
     const TerrainChunkLayout layout = pTerrain->getChunkLayout();
-    SW_EXPECT_EQUAL( 4u, TerrainComponentTestAccess::getChunkVertexCount( *pTerrain, 0, 0 ) );
+    SW_EXPECT_EQUAL( FrameJob::isBackgroundAvailable() ? 0u : 4u, TerrainComponentTestAccess::getChunkVertexCount( *pTerrain, 0, 0 ) );
 
     // 청크 (0, 0) 의 서쪽 21 m — 임계값 20 m 를 막 넘어 LOD 1 이지만 여유(10 %)가 LOD 0 을 붙든다.
     const float3 origin        = pTerrain->getHeightfield().getOrigin();
@@ -110,6 +118,10 @@ SW_TEST_CASE( TerrainLODTest, LoadBuildsOnlyTheLODsTheFirstViewNeeds )
 
     SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
     pTerrain->chooseInitialLODs(); // 매니저에 카메라가 없다
+    Util::waitForBackground();
+    pTerrain->chooseInitialLODs(); // 다 지은 것을 거둔다
+    SW_EXPECT_FALSE( pTerrain->isAwaitingFirstMeshes() );
+    SW_EXPECT_TRUE( TerrainComponentTestAccess::getChunkVertexCount( *pTerrain, 0, 0 ) > 4u );
     for ( uint32 chunkIndex = 0; chunkIndex < layout.getChunkCount(); ++chunkIndex )
     {
         SW_EXPECT_EQUAL( 0u, TerrainComponentTestAccess::getChunkLOD( *pTerrain, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ) ) );
@@ -150,7 +162,7 @@ SW_TEST_CASE( TerrainLODTest, ViewCutIgnoresHysteresis )
 
 /**
  * @brief [TerrainLODTest] 프레임을 넘겨 지은 LOD 메시는 그 자리에서 지은 것과 바이트가 같고, 짓는 사이 높이를 쓰면 버리고 새 높이로 다시 짓는다
- * @details 다 지어지기 전에는 앞 LOD 를 그대로 그린다. 변이: 낡은 결과를 받으면 높이를 쓴 청크가 옛 높이로 남아 두 지형이 갈린다.
+ * @details 첫 짓기(로드)는 그 자리에서 고른 지형과, 다음 짓기는 LOD 를 바꾼 지형과 견준다. 첫 짓기를 거두기 전에는 레지스트리에 없다. 변이: 낡은 결과를 받으면 높이를 쓴 청크가 옛 높이로 남아 두 지형이 갈린다.
  */
 SW_TEST_CASE( TerrainLODTest, BackgroundBuildMatchesImmediateBuild )
 {
@@ -180,14 +192,9 @@ SW_TEST_CASE( TerrainLODTest, BackgroundBuildMatchesImmediateBuild )
         pTerrain->setHeightfieldPath( test::ScopedScratchDomain::makeID( "background.heightfield" ).str() );
         SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
     }
-    TerrainComponent& immediate         = *arrTerrain[0];
-    TerrainComponent& background        = *arrTerrain[1];
-    const auto        waitForBackground = []()
-    {
-        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
-            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "TerrainLODTest" );
-    };
-    const auto countDifferentChunks = [&immediate, &background]()
+    TerrainComponent& immediate            = *arrTerrain[0];
+    TerrainComponent& background           = *arrTerrain[1];
+    const auto        countDifferentChunks = [&immediate, &background]()
     {
         uint32 differentCount = 0;
         for ( uint32 chunkIndex = 0; chunkIndex < immediate.getChunkLayout().getChunkCount(); ++chunkIndex )
@@ -208,10 +215,13 @@ SW_TEST_CASE( TerrainLODTest, BackgroundBuildMatchesImmediateBuild )
     SW_REQUIRE_TRUE( immediate.updateLODs( nearPosition ) > 0 );
     TerrainComponentTestAccess::chooseWantedLODs( background, nearPosition );
     TerrainComponentTestAccess::launchLODBuild( background );
-    SW_EXPECT_TRUE( countDifferentChunks() > 0 ); // 받기 전에는 앞 LOD 다
-    waitForBackground();
+    SW_EXPECT_TRUE( countDifferentChunks() > 0 ); // 받기 전에는 앞 메시다
+    Util::waitForBackground();
+    SW_EXPECT_EQUAL( FrameJob::isBackgroundAvailable(), background.isAwaitingFirstMeshes() );
     SW_REQUIRE_TRUE( TerrainComponentTestAccess::tryFinishLODBuild( background ) );
     SW_EXPECT_EQUAL( 0u, countDifferentChunks() );
+    background.chooseInitialLODs(); // 이미 골랐다 - 배치만 등록한다
+    SW_EXPECT_FALSE( background.isAwaitingFirstMeshes() );
 
     // 넘긴 뒤 높이를 쓴다 - 낡은 결과는 버리고, 다시 넘긴 것이 새 높이로 짓는다.
     const float3 farCorner = immediate.getHeightfield().getOrigin() + float3{ immediate.getHeightfield().getSize()._x, 2.0f, immediate.getHeightfield().getSize()._y };
@@ -223,14 +233,14 @@ SW_TEST_CASE( TerrainLODTest, BackgroundBuildMatchesImmediateBuild )
     listHeight[static_cast<size_t>( Util::kResolution - 5 ) * Util::kResolution + Util::kResolution - 5] += 3.0f;
     SW_REQUIRE_TRUE( immediate.writeHeights( listHeight, editedRect ) );
     SW_REQUIRE_TRUE( background.writeHeights( listHeight, editedRect ) );
-    waitForBackground();
+    Util::waitForBackground();
     const uint32 nearLOD = TerrainComponentTestAccess::getChunkLOD( background, 0, 0 );
     SW_REQUIRE_TRUE( TerrainComponentTestAccess::tryFinishLODBuild( background ) );
     SW_EXPECT_EQUAL( nearLOD, TerrainComponentTestAccess::getChunkLOD( background, 0, 0 ) ); // 버렸다
     SW_REQUIRE_TRUE( immediate.updateLODs( farCorner ) > 0 );
     TerrainComponentTestAccess::chooseWantedLODs( background, farCorner );
     TerrainComponentTestAccess::launchLODBuild( background );
-    waitForBackground();
+    Util::waitForBackground();
     SW_REQUIRE_TRUE( TerrainComponentTestAccess::tryFinishLODBuild( background ) );
     SW_EXPECT_EQUAL( 0u, countDifferentChunks() );
 }

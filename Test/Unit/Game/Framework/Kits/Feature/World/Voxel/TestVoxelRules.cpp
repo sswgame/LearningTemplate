@@ -3,9 +3,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/atomic.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
@@ -20,6 +23,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSurvivalState.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
@@ -1349,6 +1353,61 @@ SW_TEST_CASE( VoxelTerrainTest, LoadingManyChunksMatchesLoadingOneByOne )
             SW_EXPECT_EQUAL( pOneByOne->_revision, pTogether->_revision );
         }
     }
+}
+
+/**
+ * @brief [VoxelTerrainTest] 백그라운드에 맡긴 청크는 그 자리에서 올린 것과 블록이 같고, 맡긴 뒤 읽은 세이브의 청크는 저장본으로 올라온다
+ * @details 변이: 거둘 때 저장본을 보지 않으면 세이브의 블록이 생성한 지형으로 돌아간다.
+ */
+SW_TEST_CASE( VoxelTerrainTest, BackgroundResidencyMatchesImmediateResidency )
+{
+    constexpr int32         kChunkCount    = 6;
+    constexpr int32         kAllChunkCount = kChunkCount * kChunkCount;
+    const VoxelTerrainRules settings       = VoxelTerrainTestUtil::makeSettings();
+    VoxelFixture            fixture;
+    VoxelTerrainTestUtil::addTerrainBlocks( fixture );
+    const shared_ptr<const VoxelBlockCatalog> pCatalog{ shared_ptr<const VoxelBlockCatalog>{}, &fixture._catalog }; // 소유하지 않는 별칭 - 픽스처가 더 오래 산다
+    VoxelWorld                                immediate;
+    VoxelWorld                                background;
+    for ( VoxelWorld* pWorld : { &immediate, &background } )
+    {
+        SW_REQUIRE_TRUE( pWorld->initialize( kChunkCount, kChunkCount, fixture._catalog ) );
+        pWorld->setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( settings ) );
+    }
+    SW_REQUIRE_EQUAL( static_cast<uint32>( kAllChunkCount ), immediate.updateResidency( 2, 3, kChunkCount, kAllChunkCount ) );
+    const VoxelCoord editedCoord{ kVoxelChunkSize * 4 + 3, kVoxelChunkHeight - 1, kVoxelChunkSize * 5 + 7 };
+    SW_REQUIRE_TRUE( immediate.setBlock( editedCoord, fixture._glass ) );
+
+    SW_REQUIRE_EQUAL( uint32( 1 ), background.updateResidency( 2, 3, 0, 1 ) ); // 몸이 설 청크만 그 자리에서
+    background.requestResidency( 2, 3, kChunkCount, pCatalog );
+    SW_EXPECT_EQUAL( FrameJob::isBackgroundAvailable() ? uint32( 1 ) : static_cast<uint32>( kAllChunkCount ), background.getResidentChunkCount() );
+    const vector<uint8> bytes = VoxelFixture::save( immediate );
+    Archive             saved( bytes.data(), bytes.size() );
+    SW_REQUIRE_TRUE( background.readState( saved ) );
+    TaskSubsystem* const pTasks = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
+    if ( pTasks != nullptr )
+        pTasks->waitAll( "VoxelTerrainTest" );
+    (void)background.updateResidency( 2, 3, kChunkCount, 1 ); // 다 채운 것을 한 번에 올린다
+    SW_EXPECT_EQUAL( static_cast<uint32>( kAllChunkCount ), background.getResidentChunkCount() );
+    SW_EXPECT_EQUAL( fixture._glass, background.getBlock( editedCoord ) );
+    for ( int32 chunkZ = 0; chunkZ < kChunkCount; ++chunkZ )
+    {
+        for ( int32 chunkX = 0; chunkX < kChunkCount; ++chunkX )
+        {
+            const VoxelWorld::Chunk* const pImmediate  = immediate.findChunk( chunkX, chunkZ );
+            const VoxelWorld::Chunk* const pBackground = background.findChunk( chunkX, chunkZ );
+            SW_REQUIRE_TRUE( pImmediate != nullptr && pBackground != nullptr );
+            SW_EXPECT_TRUE( pImmediate->_listBlock == pBackground->_listBlock );
+        }
+    }
+    SW_EXPECT_EQUAL( uint32( 0 ), background.updateResidency( 2, 3, kChunkCount, 1 ) );
+
+    // 도는 동안 월드를 다시 열면 앞 판의 청크는 올라오지 않는다.
+    SW_REQUIRE_TRUE( background.initialize( kChunkCount, kChunkCount, fixture._catalog ) );
+    background.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( settings ) );
+    background.requestResidency( 2, 3, kChunkCount, pCatalog );
+    SW_REQUIRE_TRUE( background.initialize( kChunkCount, kChunkCount, fixture._catalog ) );
+    SW_EXPECT_EQUAL( uint32( 1 ), background.updateResidency( 2, 3, kChunkCount, 1 ) );
 }
 
 SW_TEST_CASE( VoxelFluidTest, WaterSpreadsToItsReachAndDriesWithoutASource )

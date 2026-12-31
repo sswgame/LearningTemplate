@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -74,17 +75,15 @@ namespace sw
         static constexpr StateFormatDesc kStateFormat{ "VXWL" };
 
         VoxelWorld();
+        /** @brief 맡긴 청크 채우기(`requestResidency`)를 기다립니다. */
+        ~VoxelWorld();
 
         /** @brief 크기를 정하고 올라온 청크 · 저장본을 비웁니다. 청크 수가 1 미만이면 오류를 남기고 false 입니다(조용히 1 로 맞추지 않습니다). */
         [[nodiscard]] bool initialize( int32 chunkCountX, int32 chunkCountZ, const VoxelBlockCatalog& catalog );
         /** @brief 빌린 카탈로그만 @p catalog 로 바꿉니다. 블록 번호는 이어 읽는 `readState` 가 id 로 다시 짝짓는다 — 읽기 앞에서만 부르고, 읽기가 거절하면 앞 카탈로그로 되돌린다. */
         void relinkCatalog( const VoxelBlockCatalog& catalog ) { _pCatalog = &catalog; }
         /** @brief 저장본이 없는 청크를 채울 생성 훅을 정합니다. 훅 없이 저장본도 없는 청크는 올리지 않습니다(`loadChunk` 가 오류). */
-        void setChunkGenerator( VoxelChunkGenerator generator )
-        {
-            _generator = std::move( generator );
-            _lastFullTarget.reset(); // 생성 훅이 없어 못 올린 청크를 다시 시도한다
-        }
+        void setChunkGenerator( VoxelChunkGenerator generator );
         /**
          * @brief 공유 땅을 빌립니다. 복셀 땅은 이 키트의 것이므로 월드 발자국(X × Z 블록, 막힘) 전체를 한 번에 얻습니다. 블록 (0, 0) 이 땅의 @p origin 셀에 해당합니다.
          * @return 그 위치에 다른 키트의 땅이 있으면 false 를 반환하고 아무것도 얻지 않습니다. `initialize` 뒤에 호출합니다.
@@ -99,6 +98,13 @@ namespace sw
          * @return 이번에 올리거나 내린 청크 수입니다(0 이면 바뀐 것이 없다).
          */
         uint32 updateResidency( int32 centerChunkX, int32 centerChunkZ, int32 radius, int32 maxLoads );
+        /**
+         * @brief 가운데 청크에서 거리 @p radius 안의 빠진 청크를 모두 백그라운드 워커에 맡깁니다. 다 채워지면 그 뒤의 `updateResidency` 가 한 번에 올리고, 그때까지 `updateResidency` 는 아무것도 하지 않습니다.
+         * @details 판을 열 때처럼 많은 청크를 한꺼번에 올리는 자리가 부른다(언리얼 레벨 스트리밍 · 마인크래프트의 청크 워커). 맡긴 청크가 올라오기 전의 몸은 `isAwaitingChunk` 가 멈춘다.
+         *          워커는 월드를 읽지 않고 크기 · 카탈로그 판 · 생성 훅의 사본만 읽는다. 백그라운드 워커가 없거나 결정적 실행이면 이 자리에서 모두 올린다.
+         * @param catalog 월드가 빌린 카탈로그의 판입니다. 일이 도는 동안 붙든다.
+         */
+        void requestResidency( int32 centerChunkX, int32 centerChunkZ, int32 radius, const shared_ptr<const VoxelBlockCatalog>& catalog );
         /**
          * @brief 블록 기둥 (@p x, @p z) 가 월드 안인데 그 청크가 올라오지 않았으면 true 입니다. 그 자리의 몸은 걸음을 멈춘다.
          * @details 올라오지 않은 청크는 공기로 읽혀(`getBlock`) 몸이 떨어진다. 마인크래프트도 올라오지 않은 청크의 엔티티를 움직이지 않는다. 월드 밖은 떨어지는 자리라 false 다(`isSolid`).
@@ -226,6 +232,11 @@ namespace sw
             int32                   _chunkZ{ 0 };
             vector<VoxelBlockIndex> _listBlock{};
         };
+        struct ResidencyBuild; ///< `requestResidency` 가 워커에 맡긴 일. 정의는 VoxelWorld.cpp
+        /** @brief 올라오지 않은 청크 가운데 채울 수 있는 것을 가까운 순서로 @p maxLoads 개까지 모읍니다. 채울 수 없는 청크가 있었으면 false 입니다. */
+        [[nodiscard]] bool collectMissingChunks( const ResidencyTarget& target, int32 maxLoads, vector<ChunkLoad>& outListLoad ) const;
+        /** @brief 워커가 채운 청크 가운데 @p target 안의 빠진 것을 맡긴 순서로 올리고 그 수를 돌려줍니다. 맡긴 뒤 카탈로그가 바뀌었으면 번호가 낡아 모두 버린다. */
+        uint32 insertBuiltChunks( const ResidencyTarget& target );
         /** @brief 청크를 채울 저장본이나 생성 훅이 있으면 true 입니다. 둘 다 없으면 오류를 남깁니다. */
         [[nodiscard]] bool hasBlockSource( int32 chunkX, int32 chunkZ ) const;
         /** @brief 저장본이 있으면 풀고, 없으면 생성 훅으로 채웁니다. 둘 다 없으면 공기입니다(`hasBlockSource` 가 오류를 남긴다). 월드를 읽기만 하므로 청크마다 다른 스레드가 불러도 된다. */
@@ -257,7 +268,8 @@ namespace sw
         LandBinding                             _land; ///< 빌린 공유 땅이다. 없으면 단독으로 쓴다
         int32                                   _chunkCountX;
         int32                                   _chunkCountZ;
-        uint32                                  _lastRevision;   ///< 마지막으로 준 청크 판 번호. 월드를 다시 열어도(`initialize`) 이어 센다 — 앞 판에서 지은 뷰가 새 청크를 같은 판으로 보지 않게
-        optional<ResidencyTarget>               _lastFullTarget; ///< 마지막 `updateResidency` 가 안을 모두 올려 둔 (가운데, 반경). 그 뒤 올림 · 내림 · 생성 훅 변경이 있으면 비운다 — 같은 인자의 다음 호출은 할 일이 없다
+        uint32                                  _lastRevision;    ///< 마지막으로 준 청크 판 번호. 월드를 다시 열어도(`initialize`) 이어 센다 — 앞 판에서 지은 뷰가 새 청크를 같은 판으로 보지 않게
+        optional<ResidencyTarget>               _lastFullTarget;  ///< 마지막 `updateResidency` 가 안을 모두 올려 둔 (가운데, 반경). 그 뒤 올림 · 내림 · 생성 훅 변경이 있으면 비운다 — 같은 인자의 다음 호출은 할 일이 없다
+        unique_ptr<ResidencyBuild>              _pResidencyBuild; ///< 백그라운드에서 채우는 중인 청크. 없으면 nullptr 이다
     };
 } // namespace sw

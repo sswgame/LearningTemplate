@@ -111,7 +111,9 @@ namespace sw
      *          다시 계산은 바뀐 곳만 한다. 레이어마다 후보의 표면 판정(`PlacementCandidate`)을 들고 있다가 지형이 알려 준 편집 사각형(`TerrainComponent::tryGetEditedArea`)
      *          안의 후보만 다시 판정하고, 최소 거리부터는 전부 다시 풀어(앞 번호가 이기는 순서 규칙이라 연쇄로 바뀔 수 있다) 처음부터 계산한 것과 비트까지 같은 배치를 얻는다.
      *          그다음 셀마다 내용 해시를 비교해 바뀐 셀의 배치만 다시 만든다 — 나머지 셀 배치는 레지스트리에 그대로 남는다. 영역 · 규칙이 바뀌었거나 지형을 다시 읽었으면 통째로 다시 계산한다.
-     *          스레드: 배치 다시 만들기(`rebuildFoliage`)는 틱 밖에서만 호출한다. 틱은 자기 배치와 자기 머티리얼 인스턴스만 쓴다.
+     *          계산(후보 판정 · 최소 거리 · 셀 묶기)은 씬 로드 · 메시 도착 · 지형 편집이면 백그라운드 워커가 높이장 사본으로 하고, 다 된 프레임에 서브시스템이 셀을 만든다
+     *          (언리얼 PCG 의 프레임을 넘기는 생성 자리). 화면에 있던 식생을 그 자리에서 가는 쪽(프로퍼티 변경 · `rebuildFoliage`)과 결정적 실행은 부른 자리에서 끝낸다.
+     *          스레드: 배치 다시 만들기(`rebuildFoliage`)는 틱 밖에서만 호출한다. 틱은 자기 배치와 자기 머티리얼 인스턴스만 쓴다. 워커는 입력 사본만 읽는다.
      */
     REFLECT( Category = "Environment", DisplayName = "Foliage", Tooltip = "Rule-placed GPU-instanced grass and trees with wind", Meta = "Icon=Foliage, IconColor=Environment" )
     class SW_API FoliageComponent : public SceneComponent
@@ -156,7 +158,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /**
-         * @brief 배치를 다시 계산하고 셀 배치를 다시 만듭니다. 등록 전이면 아무것도 하지 않습니다.
+         * @brief 배치를 그 자리에서 다시 계산하고 셀 배치를 다시 만듭니다. 짓는 중이던 것은 버립니다. 등록 전이면 아무것도 하지 않습니다.
          * @details 레이어 메시를 워커가 아직 읽는 중이면 셀을 비운 채 메시 도착을 기다리고(`PrimitiveRegistry::addAssetWaiter`), 다 오면 씬 프레임의 도착 단계가 다시 짓는다.
          */
         void rebuildFoliage();
@@ -166,7 +168,7 @@ namespace sw
          */
         bool tryComputeLayerPlacements( uint32 layerIndex, vector<PlacementInstance>& outListInstance ) const;
         /**
-         * @brief 지형 위에 지었는데 지형이 그 뒤에 바뀌어 아직 다시 계산하지 않았으면 true 입니다(편집이 가라앉기를 기다리는 동안 포함).
+         * @brief 배치를 짓는 중이거나, 지형 위에 지었는데 지형이 그 뒤에 바뀌어 아직 다시 계산하지 않았으면 true 입니다(편집이 가라앉기를 기다리는 동안 포함).
          * @details 런타임 상태 질의다(바뀐 지형 위의 배치가 아직 옛것이다). 캡처 차단 조건 `FoliageFollowingTerrain`(`FoliageTerrainFollowerSubsystem.cpp`)이 이것으로 화면 캡처를 미룬다.
          */
         [[nodiscard]] bool isBehindTerrainEdits() const;
@@ -193,7 +195,8 @@ namespace sw
          */
         [[nodiscard]] static expected<void> validateMeshSections( const FoliageMesh& foliageMesh, const Mesh& mesh );
 
-        void setLayers( const vector<FoliageLayer>& listLayer ) { _listLayer = listLayer; }
+        /** @brief 레이어를 바꿉니다. 옛 레이어로 짓던 배치는 버립니다. 새 배치는 `rebuildFoliage` 가 짓습니다. */
+        void setLayers( const vector<FoliageLayer>& listLayer );
         /** @brief 레이어 수입니다. */
         uint32 getLayerCount() const { return static_cast<uint32>( _listLayer.size() ); }
         /** @brief 레이어 @p layerIndex 입니다(`getLayerCount` 보다 작아야 한다). */
@@ -221,6 +224,9 @@ namespace sw
 
     private:
         friend class FoliageTerrainFollowerSubsystem;
+
+        struct PlacementLayer; ///< 레이어 하나의 배치 결과(FoliageComponent.cpp)
+        struct PlacementBuild; ///< 프레임을 넘겨 계산하는 배치(FoliageComponent.cpp)
 
         /**
          * @brief (레이어, 메시, 셀) 하나의 배치들입니다 — 메시 구간마다 하나(구간 없는 메시는 하나). 항목(인스턴스)은 배치마다 같다.
@@ -287,19 +293,31 @@ namespace sw
          * @details 다시 읽기는 같은 메시 객체를 제자리에서 고쳐 메시 배치는 새 정점을 그리지만, 서술에서 만든 카드 · 머티리얼(경계 구 · 프레임 격자)은 옛 값이다. 메시를 기다리는 중이면 false 다.
          */
         [[nodiscard]] bool hasStaleImpostor() const;
-        /** @brief 지형 편집 뒤의 다시 계산입니다. 들고 있는 후보 판정을 쓸 수 있으면 편집 사각형 안만 다시 판정하고, 아니면 `rebuildFoliage` 로 통째로 계산합니다. 틱 밖에서만 부른다. */
-        void refreshFromTerrainEdits();
         /**
-         * @brief 레이어 @p layerIndex 의 배치를 계산합니다. 지형 위면 후보 판정을 @p pListCandidate(그 레이어의 `_listLayerCandidate` 칸)에 들고, @p pDirtyArea 가 있으면 그 안의 후보만 다시 판정합니다.
-         * @param pTerrain 표면 지형입니다. nullptr 이면 오너 높이의 평면이고 후보 판정을 들지 않습니다.
-         * @param listExclusion 부르는 쪽이 게임 스레드에서 모은 제외 모양입니다(`collectExclusionShapes`). 워커가 씬 레지스트리를 읽지 않게 넘겨받는다.
+         * @brief 지형 편집 뒤의 다시 계산을 넘깁니다. 들고 있는 후보 판정을 쓸 수 있으면 편집 사각형 안만, 아니면 모두 다시 판정합니다. 틱 밖에서만 부른다.
+         * @details 지금 셀은 새 배치가 올 때까지 그대로 그리고, 내용이 바뀐 셀만 갈아 끼운다.
          */
-        void computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, const vector<PlacedVolumeShape>& listExclusion,
-                                    vector<PlacementCandidate>* pListCandidate, vector<PlacementInstance>& outListInstance ) const;
-        /** @brief 레이어마다 `computeLayerInstances` 를 워커에 나눠 돌리고 모두 끝날 때까지 기다립니다(레이어끼리 독립이다). 결과는 레이어 순서다. */
-        void computeAllLayerInstances( const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, vector<vector<PlacementInstance>>& outListLayerInstance );
-        /** @brief 레이어 @p layerIndex 의 배치를 셀로 나눠, 내용이 바뀐 셀만 배치를 새로 만들고 없어진 셀은 놓습니다. */
-        void applyLayerInstances( uint32 layerIndex, const vector<PlacementInstance>& listInstance );
+        FUNCTION( TestCallable )
+        void refreshFromTerrainEdits();
+        /** @brief 셀을 비우고 처음부터 짓습니다(`rebuildFoliage`). @p bBackground 면 배치 계산을 워커에 넘기고 돌아옵니다. */
+        void startRebuild( bool bBackground );
+        /** @brief 배치가 읽은 지형(없으면 nullptr)의 세대를 적습니다. 넘길 때 적어, 짓는 사이의 편집은 받은 뒤에 다시 따라간다. */
+        void recordBuiltTerrain( const TerrainComponent* pTerrain );
+        /**
+         * @brief 지금 레이어 · 영역의 배치를 계산해 셀에 겁니다. @p bBackground 이고 워커가 있으면 넘기고 돌아오며, `tryFinishPlacement` 가 겁니다.
+         * @param pTerrain 표면 지형입니다. nullptr 이면 오너 높이의 평면입니다.
+         * @param pDirtyArea 있으면 앞 계산의 후보 판정을 이어 써 이 사각형 안만 다시 판정합니다.
+         */
+        void launchPlacement( const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, bool bBackground );
+        /** @brief 넘긴 배치가 다 됐으면 셀에 겁니다. 아직 계산 중이면 false 입니다. 레지스트리를 바꾸므로 틱 밖에서만 부릅니다. */
+        FUNCTION( TestCallable )
+        bool tryFinishPlacement();
+        /** @brief 넘긴 배치를 아직 셀에 걸지 않았으면 true 입니다. */
+        [[nodiscard]] bool isPlacementBuilding() const;
+        /** @brief 계산한 배치 @p listLayer(레이어 순서)를 셀에 겁니다. */
+        void applyPlacement( const vector<PlacementLayer>& listLayer );
+        /** @brief 레이어 @p layerIndex 의 셀 가운데 내용이 바뀐 것만 배치를 새로 만들고 없어진 셀은 놓습니다. */
+        void applyLayerPlacement( uint32 layerIndex, const PlacementLayer& placement );
         /**
          * @brief 셀 하나(@p listIndex 의 인스턴스들, 모두 레이어 메시 `key._meshIndex`)의 배치를 만들어 레지스트리에 더합니다 — 구간이 있으면 구간마다 하나다.
          *        바운드는 인스턴스 위치 상자에 메시 반지름 × 최대 크기를 더한 구입니다.
@@ -347,7 +365,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<LayerMaterials> _listLayerMaterial; ///< 레이어마다 하나다(바람 값을 레이어마다 싣는다).
         PROPERTY( NoSave )
-        vector<vector<PlacementCandidate>> _listLayerCandidate; ///< 레이어마다 후보의 표면 판정(지형 위일 때만, 지형 편집 뒤 부분 계산용)
+        unique_ptr<PlacementBuild> _pPlacementBuild; ///< 배치 계산. 결과에 후보의 표면 판정이 남아 지형 편집 뒤 부분 계산이 이어 쓴다(지형 위일 때만)
         PROPERTY( NoSave )
         vector<string> _listBuiltLayerShape; ///< 지을 때의 레이어마다 배치에 닿는 칸들(직렬화한 글, `tryApplyLayerValues`)
         PROPERTY( NoSave )
