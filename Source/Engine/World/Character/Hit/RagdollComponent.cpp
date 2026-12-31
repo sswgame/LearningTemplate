@@ -67,9 +67,35 @@ namespace sw
             blendPhysicsPose( unit );
     }
 
+    void RagdollComponent::captureAnimationResult( const SkeletalMeshComponent& unit )
+    {
+        // 서 있고 상태가 그대로인 몸의 가중치는 이미 0 이다.
+        if ( isAnimationActive() || _bWeightsDirty )
+            updateWeights( unit, _lastDeltaSeconds );
+    }
+
     void RagdollComponent::finishAnimationFrame( SkeletalMeshComponent& unit )
     {
-        updateWeights( unit, _lastDeltaSeconds );
+        if ( _flinchLayer.has_value() == false && _bGettingUp == false )
+            return;
+        SkeletalAnimatorComponent* const pAnimator = unit.getOwner().getComponent<SkeletalAnimatorComponent>();
+        if ( pAnimator == nullptr )
+            return;
+        // 움찔 레이어 가중치를 정한다.
+        if ( _flinchLayer.has_value() )
+        {
+            _flinchElapsed += _lastDeltaSeconds;
+            const float32 weight = _flinch > Duration::zero() ? MathUtil::saturate( 1.0f - _flinchElapsed / _flinch.toSecondsFloat32() ) : 0.0f;
+            pAnimator->setLayerWeight( *_flinchLayer, weight );
+        }
+        // 기상 클립이 끝나면 다음 상태로.
+        const bool bGetUpFinished = _bGettingUp && pAnimator->getGraphPlayer().getPlayer().hasFinished();
+        if ( bGetUpFinished )
+        {
+            _bGettingUp = false;
+            if ( _getUpExitState.empty() == false )
+                (void)pAnimator->crossfade( _getUpExitState, LoopMode::Loop, kGetUpExitBlendSeconds );
+        }
     }
 
     void RagdollComponent::onAnimationMeshDetached( SkeletalMeshComponent& unit )
@@ -114,6 +140,7 @@ namespace sw
         , _bRagdollOnFatalHit{ SW_TRUE }
         , _bAutoGetUp{ SW_FALSE }
         , _bMotorsDriven{ SW_FALSE }
+        , _bWeightsDirty{ SW_FALSE }
     {
     }
 
@@ -167,8 +194,7 @@ namespace sw
         // 떼어 낸 바디(절단)는 되돌릴 길이 없다 — 물리 에셋을 다시 읽고 다음 물리 프레임이 바디를 키네마틱으로 다시 세운다(`onPhysicsFrameBegin` 의 다시 짓기).
         if ( _ragdoll.isEmpty() == false )
             loadAsset();
-        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
-            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
+        markWeightsDirty();
         return SpawnStateReset::Reset;
     }
 
@@ -247,8 +273,7 @@ namespace sw
         _listPartialMask      = std::move( listPartialMask );
         _blendBackElapsed     = blendBackElapsed;
         _listBlendStartWeight = std::move( listBlendStart );
-        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
-            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
+        markWeightsDirty();
     }
 
     void RagdollComponent::setPhysicsAssetPath( string_view path )
@@ -288,6 +313,7 @@ namespace sw
         unlinkFromUnit();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&RagdollComponent::isAnimationActive, &RagdollComponent::getPoseAccess, &RagdollComponent::runAnimationPhase>()
+                .with<&AnimationPhaseTaskTable::_capture, &RagdollComponent::captureAnimationResult>()
                 .with<&AnimationPhaseTaskTable::_finish, &RagdollComponent::finishAnimationFrame>()
                 .with<&AnimationPhaseTaskTable::_meshDetached, &RagdollComponent::onAnimationMeshDetached>();
         _phaseTaskLink.link( pUnit, kPhaseTask, *this );
@@ -437,6 +463,13 @@ namespace sw
         return zone._name.empty() ? nullptr : &zone;
     }
 
+    void RagdollComponent::markWeightsDirty()
+    {
+        _bWeightsDirty = SW_TRUE;
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
+    }
+
     void RagdollComponent::suspendController()
     {
         CharacterControllerComponent* pController = getOwner().getComponent<CharacterControllerComponent>();
@@ -453,8 +486,7 @@ namespace sw
         if ( bodyIndex.has_value() && impulse.getLengthSquared() > 0.0f )
             _listPendingImpulse.push_back( PendingImpulse{ impulse, float3{}, *bodyIndex } );
         suspendController();
-        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
-            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
+        markWeightsDirty();
     }
 
     void RagdollComponent::startPartialRagdoll( float32 weight )
@@ -475,7 +507,7 @@ namespace sw
         markSubtree( *bodyIndex, _listPartialMask );
         _partialWeight = MathUtil::saturate( weight );
         _state         = RagdollState::Partial;
-        _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
+        markWeightsDirty();
     }
 
     void RagdollComponent::stopPartialRagdoll()
@@ -485,6 +517,7 @@ namespace sw
         _listBlendStartWeight = _listBodyWeight;
         _blendBackElapsed     = 0.0f;
         _state                = RagdollState::BlendingBack;
+        markWeightsDirty();
     }
 
     void RagdollComponent::applyHitReaction( uint32 bodyIndex, const float3& impulse, const float3& point )
@@ -502,8 +535,7 @@ namespace sw
             if ( listMask[body] == SW_TRUE )
                 _listReactionTime[body].start( _hitReaction );
         }
-        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
-            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
+        markWeightsDirty();
     }
 
     void RagdollComponent::onRegister( GameObjectManager& manager )
@@ -547,28 +579,12 @@ namespace sw
         _flinchElapsed = 0.0f;
     }
 
-    void RagdollComponent::updateWeights( SkeletalMeshComponent& unit, float32 deltaSeconds )
+    void RagdollComponent::updateWeights( const SkeletalMeshComponent& unit, float32 deltaSeconds )
     {
-        // 움찔 레이어 가중치를 정한다.
-        SkeletalAnimatorComponent* pAnimator = unit.getOwner().getComponent<SkeletalAnimatorComponent>();
-        if ( _flinchLayer.has_value() && pAnimator != nullptr )
-        {
-            _flinchElapsed += deltaSeconds;
-            const float32 weight = _flinch > Duration::zero() ? MathUtil::saturate( 1.0f - _flinchElapsed / _flinch.toSecondsFloat32() ) : 0.0f;
-            pAnimator->setLayerWeight( *_flinchLayer, weight );
-        }
-        // 기상 클립이 끝나면 다음 상태로.
-        const bool bGetUpFinished = _bGettingUp && pAnimator != nullptr && pAnimator->getGraphPlayer().getPlayer().hasFinished();
-        if ( bGetUpFinished )
-        {
-            _bGettingUp = false;
-            if ( _getUpExitState.empty() == false )
-                (void)pAnimator->crossfade( _getUpExitState, LoopMode::Loop, kGetUpExitBlendSeconds );
-        }
-
         const size_t bodyCount = _ragdoll._listBody.size();
         if ( bodyCount == 0 )
             return;
+        _bWeightsDirty = SW_FALSE;
         _listReactionTime.resize( bodyCount );
         _listBodyWeight.resize( bodyCount, 0.0f );
         _listBodyDynamic.resize( bodyCount, SW_FALSE );
@@ -741,7 +757,7 @@ namespace sw
         _bGettingUp       = true;
         (void)pAnimator->crossfade( clipName, LoopMode::Once, Duration::zero() );
         _controllerSuspension.reset();
-        _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
+        markWeightsDirty();
         return true;
     }
 
@@ -803,6 +819,9 @@ namespace sw
             return;
         }
 
+        // 이번 프레임의 캡처 뒤에 상태가 바뀌었거나(다른 유닛의 알림이 준 맞음) 바디가 방금 섰다. 그대로 두면 쌓인 충격이 키네마틱 바디에 가서 사라진다.
+        if ( _bWeightsDirty )
+            updateWeights( *_phaseTaskLink.findSkeletalMesh(), 0.0f );
         // 바디 종류는 가중치가 0 보다 크면 동적이다. 맞음 반응만으로 동적인 바디는 중력을 받지 않는다(축 처지지 않고 충격만 받는다).
         const bool bLimp = _state == RagdollState::Ragdoll || _state == RagdollState::Partial;
         for ( size_t body = 0; body < _ragdoll._listBody.size(); ++body )

@@ -167,6 +167,45 @@ SW_TEST_CASE( RagdollFixedStepTest, FallenRagdollsReadTheirOwnBodies )
 }
 
 /**
+ * @brief [RagdollFixedStepTest] 결함: 애니메이션 평가 뒤에 쓰러진 몸(다른 유닛의 알림이 준 맞음)은 충격이 아직 키네마틱인 바디에 가서 사라졌다 — 그 프레임의 스텝이 바로 민다
+ * @details 변이: `onPhysicsFrameBegin` 이 바뀐 상태의 가중치를 다시 정하지 않으면 첫 스텝 뒤 속도가 0 이다.
+ */
+SW_TEST_CASE( RagdollFixedStepTest, ImpulseAfterTheAnimationEvaluationMovesTheBody )
+{
+    using Fixture = RagdollFixedStepTestFixture;
+    Fixture fixture;
+    SW_REQUIRE_TRUE( fixture._stepSeconds > 0.0f );
+    RagdollComponent* const pRagdoll = fixture._listRagdoll[0];
+    SW_REQUIRE_FALSE( pRagdoll->getRagdoll().isEmpty() );
+    pRagdoll->startRagdoll( float3{ 0.0f, 0.0f, 40.0f }, 0u );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ fixture._stepSeconds * 1.5f } ); // 애니메이션 평가 없이 물리만 돈다
+    SW_EXPECT_TRUE( pRagdoll->isBodyDynamic( 0 ) );
+    SW_EXPECT_NEAR( 1.0f, pRagdoll->getBodyWeight( 0 ), 1.0e-6f );
+    const IPhysicsScene3D* const pScene = fixture.getPhysics().findScene3D();
+    SW_REQUIRE_NOT_NULL( pScene );
+    SW_EXPECT_TRUE( pScene->getLinearVelocity( pRagdoll->getRagdoll()._listBody[0] )._z > 0.5f );
+    SW_EXPECT_FALSE( fixture._listRagdoll[1]->isBodyDynamic( 0 ) );
+    fixture._manager.endPlay();
+}
+
+/** @brief [RagdollFixedStepTest] 쓰러진 몸을 되돌리면 가중치가 0 이고 키네마틱이다 — 쉬는 몸의 캡처를 건너뛰어도 남은 가중치가 없다 */
+SW_TEST_CASE( RagdollFixedStepTest, ResetBodyKeepsNoWeight )
+{
+    using Fixture = RagdollFixedStepTestFixture;
+    Fixture fixture;
+    SW_REQUIRE_TRUE( fixture._stepSeconds > 0.0f );
+    RagdollComponent* const pRagdoll = fixture._listRagdoll[0];
+    pRagdoll->startRagdoll( float3{}, nullopt );
+    fixture._manager.update( GameSeconds{ fixture._stepSeconds } );
+    SW_EXPECT_NEAR( 1.0f, pRagdoll->getBodyWeight( 0 ), 1.0e-6f );
+    SW_EXPECT_TRUE( pRagdoll->resetToSpawnState() == SpawnStateReset::Reset );
+    fixture._manager.update( GameSeconds{ fixture._stepSeconds } );
+    SW_EXPECT_NEAR( 0.0f, pRagdoll->getBodyWeight( 0 ), 1.0e-6f );
+    SW_EXPECT_FALSE( pRagdoll->isBodyDynamic( 0 ) );
+    fixture._manager.endPlay();
+}
+
+/**
  * @brief [RagdollFixedStepTest] 외형을 입기 전(암묵 스켈레톤)에는 바디를 세우지도 오류를 내지도 않고, 스켈레톤을 받으면 세우며, 스켈레톤이 바뀌면 새 뼈 번호로 다시 세운다
  * @details 변이: `onPhysicsFrameBegin` 의 `hasDataSkeleton` 검사를 빼면 `PhysicsAsset.BoneNotSkeleton` 오류로 진다(첫 외형 조립이 프레임을 나눠 서면서 부하 시나리오 셋이 이렇게 졌다).
  *          `refreshBoneNames` 결과로 다시 세우지 않으면 뼈 번호 단언이 진다.
