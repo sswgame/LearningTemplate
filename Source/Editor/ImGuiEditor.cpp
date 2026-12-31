@@ -46,6 +46,7 @@
 #include "Editor/Shell/Backend/ImGuiRenderer.h"
 #include "Editor/Shell/Backend/Model/EditorDrawReleaseQueue.h"
 #include "Editor/Shell/Backend/Model/FileDialog.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/EditorMenuBar.h"
 #include "Editor/Shell/GUI/EditorPlayToolbar.h"
 #include "Editor/Shell/GUI/EditorUIContextBinder.h"
@@ -114,13 +115,10 @@ namespace sw::editor
 
     uint32 EditorRedrawUtil::collectUIReasons( const EditorRenderViewSubsystem& views )
     {
-        const ImGuiContext* const pImGui = ImGui::GetCurrentContext();
-        if ( pImGui == nullptr )
+        if ( ImGui::GetCurrentContext() == nullptr )
             return static_cast<uint32>( EditorRedrawReason::None );
-        // 이번 프레임의 NewFrame 이 처리한 입력(마우스 위치 · 단추 · 키 · 글자 · 포커스)과 누르고 있는 단추.
-        const bool bInput = pImGui->InputEventsTrail.Size > 0 || ImGui::IsAnyMouseDown();
-        // 잡고 있는 것 — 다음 프레임 입력이 없어도 화면이 따라가야 한다(끌기 미리보기 · 창 옮기기 · Ctrl+Tab 창 고르기).
-        const bool bActive  = ImGui::IsAnyItemActive() || pImGui->MovingWindow != nullptr || pImGui->DragDropActive || pImGui->NavWindowingTarget != nullptr;
+        const bool bInput   = EditorChrome::hasInputThisFrame();
+        const bool bActive  = EditorChrome::isHoldingItem();
         const bool bAnimate = views.isAnimationRequested();
         // 알림 목록은 UI 스레드가 고친다(`runPanels` 의 `update`) — 떠 있는지는 여기서 읽어 넘긴 값 묶음에 싣는다.
         const bool bToast  = editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().getNotifications().empty() == false;

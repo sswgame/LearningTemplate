@@ -56,6 +56,7 @@ namespace sw::editor
     protected:
         /** @brief 인스펙터 UI 를 그립니다. 맨 위에서 `InspectorViewModel::gather` 를 한 번 부릅니다. */
         void drawContent() override;
+        bool canDeferRefresh() const override { return true; }
 
     private:
         /** @brief 현재 선택 섹션을 그립니다. */

@@ -34,6 +34,7 @@ namespace sw::editor
     protected:
         /** @brief 히스토리 UI를 그립니다. */
         void drawContent() override;
+        bool canDeferRefresh() const override { return true; }
 
     private:
         HistoryViewModel _viewModel;

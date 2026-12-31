@@ -378,6 +378,8 @@ namespace sw::editor
         const bool bWatchTimed  = gv_editorWatchPanel.get().empty() == false;
         const bool bTimed       = bReportTimed || bWatchTimed;
         uint64     panelsDrawNanos{ 0 };
+        _idleCounter.beginFrame( EditorChrome::readPanelRefreshInputs() );
+        const bool bCanKeepContent = _idleCounter.canKeepContent();
         for ( Entry& entry : _listPanel )
         {
             if ( entry._pInstance == nullptr || entry._pInstance->isOpen() == false )
@@ -386,14 +388,15 @@ namespace sw::editor
             if ( entry._profileScopeID._slot == FrameProfilerSubsystem::kInvalidSlot )
                 entry._profileScopeID = ScopedEditorProfile::registerNamedScope( "GT.Editor.panel.", entry._id.c_str() );
             const ScopedFrameProfile panelProfile{ entry._profileScopeID };
+            FrameTimeBudget* const   pRefreshBudget = bCanKeepContent ? &entry._refreshBudget.refillOnce() : nullptr;
             if ( bTimed == false )
             {
-                entry._pInstance->draw();
+                entry._pInstance->draw( pRefreshBudget );
                 continue;
             }
             entry._pInstance->setGatherTimed( true );
             const Stopwatch stopwatch;
-            entry._pInstance->draw();
+            entry._pInstance->draw( pRefreshBudget );
             const uint64 elapsedNanos = static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() );
             entry._pInstance->setGatherTimed( false );
             entry._lastDrawNanos   = elapsedNanos;

@@ -9,6 +9,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPanelIdleCounter.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -168,6 +169,7 @@ namespace sw::editor
         NoScrollbar     = BitUtil::bit( 2 ),
         NoPadding       = BitUtil::bit( 3 ),
         UnsavedDocument = BitUtil::bit( 4 ),
+        KeepContent     = BitUtil::bit( 5 ), ///< 내용을 다시 만들지 않고 지난 그림을 낸다(`EditorChrome::canKeepPanelContent` 가 true 일 때만). 열린 범위는 보이지 않음이고 `isContentKept` 가 true 다
     };
 
     // ------------------------------------------------------------------------------
@@ -233,6 +235,8 @@ namespace sw::editor
         bool               isVisible() const&& = delete;
         explicit           operator bool() const& { return _bVisible != 0; }
         explicit           operator bool() const&& = delete;
+        /** @brief 지난 그림을 그대로 낸 패널이면 true 입니다(`EditorPanelFlags::KeepContent`). 보이지 않지만(`isVisible` 이 false) 접히거나 가려진 것은 아니다. */
+        [[nodiscard]] bool isContentKept() const { return _bContentKept != 0; }
 
         /**
          * @brief `EditorWidgets::beginResetToDefaultGroup` 의 묶음을 닫고, @p bDiffersFromDefault 이고 묶음 위에서 휠클릭(`EditorInputGUI::wasItemResetRequested`)했으면 true 입니다.
@@ -257,6 +261,7 @@ namespace sw::editor
             : _type{ type }
             , _bVisible{ bVisible ? SW_TRUE : SW_FALSE }
             , _bDisabled{ SW_FALSE }
+            , _bContentKept{ SW_FALSE }
         {
         }
         /** @brief 범위 끝까지 항목을 막습니다(`BeginDisabled`). */
@@ -266,9 +271,10 @@ namespace sw::editor
         Type    _type;
         uint8   _styleColorCount = 0; ///< 범위 끝에서 되돌릴 `ScopedEditorStyle::pushDetached` 개수
         uint8   _styleVarCount   = 0;
-        uint8   _bVisible  : 1;
-        uint8   _bDisabled : 1; ///< 막힌 구간(`BeginDisabled`)
-        float32 _indent = 0.0f; ///< `Type::Indent` 가 되돌릴 들여쓰기 폭
+        uint8   _bVisible     : 1;
+        uint8   _bDisabled    : 1; ///< 막힌 구간(`BeginDisabled`)
+        uint8   _bContentKept : 1; ///< 지난 그림을 그대로 냈다(`isContentKept`)
+        float32 _indent = 0.0f;    ///< `Type::Indent` 가 되돌릴 들여쓰기 폭
     };
 
     class SW_EDITOR_API EditorChrome
@@ -312,6 +318,17 @@ namespace sw::editor
 
         /** @brief 도킹 패널을 엽니다. 거짓이면 접혔거나 탭이 가려진 상태입니다. */
         [[nodiscard]] static ScopedEditorChrome beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags = EditorPanelFlags::None );
+        /**
+         * @brief 창 @p windowID 의 지난 그림을 이번 프레임에 그대로 내도 화면이 맞으면 true 입니다. `beginPanel` 앞에서 묻습니다.
+         * @details 도킹된 보이는 탭이고 위치 · 크기가 그대로이며, 포커스와 마우스가 없고, 그림이 글꼴 아틀라스만 쓸 때다. 다른 텍스처(썸네일 · 렌더 타깃)는 그리지 않은 프레임에 해제될 수 있다.
+         */
+        [[nodiscard]] static bool canKeepPanelContent( uint32 windowID );
+        /** @brief 패널을 그리기 전 이번 프레임의 화면 상태입니다(`EditorPanelIdleCounter`). */
+        [[nodiscard]] static EditorPanelIdleCounter::Inputs readPanelRefreshInputs();
+        /** @brief 이번 프레임이 받은 입력(마우스 위치 · 단추 · 키 · 글자 · 포커스)이 있거나 마우스 단추가 눌려 있으면 true 입니다. */
+        [[nodiscard]] static bool hasInputThisFrame();
+        /** @brief 잡고 있는 것(누른 항목 · 글 입력 · 창 옮기기 · 끌어 놓기 · Ctrl+Tab 창 고르기)이 있으면 true 입니다. 입력이 없어도 화면이 따라가야 한다. */
+        [[nodiscard]] static bool isHoldingItem();
         /** @brief 지금 그리는 창(`beginPanel` 범위 안)의 ImGui 창 id 입니다. */
         static uint32 getCurrentWindowID();
         /** @brief 키보드 포커스가 있는 창의 뿌리 창 id 입니다(패널 안 자식 창이면 그 패널 창). 포커스 창이 없으면 0 이고, 메뉴 · 팝업이 포커스면 그 창이라 어느 패널과도 맞지 않는다. */

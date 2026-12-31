@@ -85,6 +85,51 @@ namespace sw::editor
                 const float32 top     = strip.Min.y + padding.y;
                 EditorAutomationTags::recordRectFormat( float2{ left, top }, float2{ left + size, top + size }, "panel.close.%#", pTitle );
             }
+
+            /** @brief @p window 와 그 자식 창의 지난 그림이 글꼴 아틀라스 텍스처만 쓰고 콜백이 없으면 true 입니다. */
+            static bool isDrawnWithFontAtlasOnly( const ImGuiWindow& window, const ImTextureData* pFontTexture )
+            {
+                for ( const ImDrawCmd& command : window.DrawListInst.CmdBuffer )
+                {
+                    if ( command.UserCallback != nullptr || command.TexRef._TexData != pFontTexture )
+                        return false;
+                }
+                for ( const ImGuiWindow* pChild : window.DC.ChildWindows )
+                {
+                    if ( isDrawnWithFontAtlasOnly( *pChild, pFontTexture ) == false )
+                        return false;
+                }
+                return true;
+            }
+
+            /** @brief 그림을 그대로 낸 창의 자식 창을 이번 프레임에도 산 것으로 적습니다. 적지 않으면 다음에 다시 그릴 때 새로 나타난 창으로 여겨져 `IsWindowAppearing` 이 켜진다. */
+            static void markChildWindowsActive( ImGuiWindow& window, int32 frameCount )
+            {
+                for ( ImGuiWindow* pChild : window.DC.ChildWindows )
+                {
+                    pChild->LastFrameActive = frameCount;
+                    markChildWindowsActive( *pChild, frameCount );
+                }
+            }
+
+            /**
+             * @brief ImGui 가 이번 `Begin` 에서 내용을 건너뛴 창을 마저 갖추고, 건너뛰었으면 true 를 돌려줍니다.
+             * @details `Begin` 은 새로 그리는 창만 부모의 자식 목록에 넣는다(ImGui 1.93.1 `Begin` 의 `!window->SkipRefresh` 블록). 도킹된 창은 도크 호스트의 자식이라 그대로 두면
+             *          화면에서 빠지고 `EndFrame` 의 창 수 단언에 걸린다. 같은 블록이 하는 등록을 여기서 한다.
+             */
+            static bool completeKeptWindow()
+            {
+                ImGuiWindow* const pWindow = ImGui::GetCurrentWindow();
+                if ( pWindow->SkipRefresh == false )
+                    return false;
+                if ( ( pWindow->Flags & ImGuiWindowFlags_ChildWindow ) != 0 )
+                {
+                    pWindow->BeginOrderWithinParent = static_cast<int16>( pWindow->ParentWindow->DC.ChildWindows.Size );
+                    pWindow->ParentWindow->DC.ChildWindows.push_back( pWindow );
+                }
+                markChildWindowsActive( *pWindow, ImGui::GetFrameCount() );
+                return true;
+            }
         };
     } // namespace
 
@@ -94,6 +139,7 @@ namespace sw::editor
         , _styleVarCount{ other._styleVarCount }
         , _bVisible{ other._bVisible }
         , _bDisabled{ other._bDisabled }
+        , _bContentKept{ other._bContentKept }
         , _indent{ other._indent }
     {
         // 옮겨 간 쪽만 닫는다
@@ -173,6 +219,8 @@ namespace sw::editor
             setNextWindowExtent( EditorTextExtent::ofText( EditorChromeInternal::kAllPanelsWindowColumns, EditorChromeInternal::kAllPanelsWindowLines ), EditorSizeCond::FirstUse );
 
         bool bVisible = false;
+        if ( ( flags & EditorPanelFlags::KeepContent ) != EditorPanelFlags::None )
+            ImGui::SetNextWindowRefreshPolicy( ImGuiWindowRefreshFlags_TryToAvoidRefresh ); // 새로 나타난 창이면 ImGui 가 따르지 않고 다시 그린다
         {
             // 여백 0 은 창 하나에만 건다 — `Begin` 바로 뒤에 범위가 끝난다
             ScopedEditorStyle noPadding;
@@ -182,7 +230,52 @@ namespace sw::editor
             bVisible = ImGui::Begin( EditorPanelTitles::makeWindowName( pTitle ).c_str(), pOpen, EditorChromeInternal::toImGuiPanelFlags( flags ) );
         }
         EditorChromeInternal::recordCloseButton( pTitle, pOpen );
-        return ScopedEditorChrome{ ScopedEditorChrome::Type::Window, bVisible };
+        ScopedEditorChrome scope{ ScopedEditorChrome::Type::Window, bVisible };
+        scope._bContentKept = EditorChromeInternal::completeKeptWindow() ? SW_TRUE : SW_FALSE;
+        return scope;
+    }
+
+    bool EditorChrome::canKeepPanelContent( uint32 windowID )
+    {
+        const ImGuiContext* const pContext = ImGui::GetCurrentContext();
+        const ImGuiWindow* const  pWindow  = ImGui::FindWindowByID( windowID );
+        const bool                bShown   = pWindow != nullptr && pWindow->WasActive && pWindow->Hidden == false;
+        if ( bShown == false || pWindow->DockIsActive == false )
+            return false;
+        // 도크 노드는 이번 프레임의 도크스페이스가 이미 놓았다. 탭이 바뀌었거나 노드가 움직였으면 지난 그림이 제자리가 아니다.
+        const ImGuiDockNode* const pNode   = pWindow->DockNode;
+        const bool                 bInNode = pNode != nullptr && pNode->HostWindow != nullptr && pNode->VisibleWindow == pWindow;
+        if ( bInNode == false )
+            return false;
+        const ImVec2 position = ImTrunc( pNode->Pos );
+        const ImVec2 size     = ImTrunc( pNode->Size );
+        const bool   bMoved   = position.x != pWindow->Pos.x || position.y != pWindow->Pos.y || size.x != pWindow->SizeFull.x || size.y != pWindow->SizeFull.y;
+        if ( bMoved )
+            return false;
+        const bool bHovered = pContext->HoveredWindow != nullptr && pContext->HoveredWindow->RootWindow == pWindow; // 툴팁 지연 · 강조는 입력 없이도 바뀐다
+        const bool bFocused = pContext->NavWindow != nullptr && pContext->NavWindow->RootWindow == pWindow;
+        return bHovered == false && bFocused == false && EditorChromeInternal::isDrawnWithFontAtlasOnly( *pWindow, pContext->IO.Fonts->TexData );
+    }
+
+    EditorPanelIdleCounter::Inputs EditorChrome::readPanelRefreshInputs()
+    {
+        const ImGuiContext* const      pContext = ImGui::GetCurrentContext();
+        EditorPanelIdleCounter::Inputs inputs{};
+        inputs._focusedWindowID = findFocusedRootWindowID();
+        inputs._fontTextureID   = pContext->IO.Fonts->TexData->UniqueID;
+        inputs._bInteracting    = hasInputThisFrame() || isHoldingItem() || pContext->OpenPopupStack.Size > 0;
+        return inputs;
+    }
+
+    bool EditorChrome::hasInputThisFrame()
+    {
+        return ImGui::GetCurrentContext()->InputEventsTrail.Size > 0 || ImGui::IsAnyMouseDown();
+    }
+
+    bool EditorChrome::isHoldingItem()
+    {
+        const ImGuiContext* const pContext = ImGui::GetCurrentContext();
+        return ImGui::IsAnyItemActive() || pContext->MovingWindow != nullptr || pContext->DragDropActive || pContext->NavWindowingTarget != nullptr;
     }
 
     uint32 EditorChrome::getCurrentWindowID()

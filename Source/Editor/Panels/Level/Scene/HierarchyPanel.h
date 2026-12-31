@@ -47,6 +47,7 @@ namespace sw::editor
     protected:
         /** @brief Hierarchy UI를 그립니다. */
         void drawContent() override;
+        bool canDeferRefresh() const override { return true; }
 
     private:
         /** @brief 생성 버튼과 검색창이 있는 위쪽 막대를 그립니다. */

@@ -12,13 +12,14 @@
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 
 namespace sw::editor
 {
-    void EditorPanel::draw()
+    void EditorPanel::draw( FrameTimeBudget* pRefreshBudget )
     {
         _bDrawing = SW_TRUE;
         if ( _bOpenedNotified == SW_FALSE )
@@ -34,6 +35,11 @@ namespace sw::editor
         EditorPanelFlags panelFlags = EditorPanelFlags::None;
         if ( hasUnsavedDocument() )
             panelFlags |= EditorPanelFlags::UnsavedDocument;
+        const bool bRefreshSpent = pRefreshBudget != nullptr && pRefreshBudget->isExhausted();
+        const bool bKeepsDrawing = canDeferRefresh() && _bContentDrawn == SW_TRUE;
+        const bool bMayKeep      = bRefreshSpent && bKeepsDrawing;
+        if ( bMayKeep && EditorChrome::canKeepPanelContent( _windowID ) )
+            panelFlags |= EditorPanelFlags::KeepContent;
 
         {
             bool                     bOpen = isOpen(); // ImGui 가 X 로 내리는 값을 받는 지역 값이다(비트 필드는 주소가 없다)
@@ -47,9 +53,13 @@ namespace sw::editor
                 _bContentDrawn      = SW_TRUE;
                 _contentLineCount   = ImGui::GetContentRegionAvail().y / ImGui::GetTextLineHeightWithSpacing();
                 _contentColumnCount = ImGui::GetContentRegionAvail().x / ImGui::CalcTextSize( "0" ).x;
+                if ( pRefreshBudget != nullptr )
+                    pRefreshBudget->start();
                 drawContent();
+                if ( pRefreshBudget != nullptr )
+                    pRefreshBudget->stop();
             }
-            else
+            else if ( panel.isContentKept() == false ) // 지난 그림을 낸 패널은 접힌 것이 아니다 — 포커스 · 줄 수는 지난 값이 그대로 맞다
             {
                 _bWindowFocused = SW_FALSE;
                 _bContentDrawn  = SW_FALSE;
