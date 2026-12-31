@@ -3,6 +3,8 @@
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadController.h"
 
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Module/DynamicLibrary.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/FormatString.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -13,7 +15,9 @@
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
+#include "Dev/Tools/Module/HotReload/ModuleShadowCopy.h"
 #include "Dev/Tools/Module/ModuleCatalogLoader.h"
+#include "Dev/Tools/Module/ModuleLibrary.h"
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/Module/IModuleCompiler.h"
@@ -288,11 +292,5 @@ namespace sw
         return ModuleLibrary::open( moduleName, libraryPath );
     }
 } // namespace sw
-
-#include "Core/Module/DynamicLibrary.h"
-#include "Core/Path/AbsolutePath.h"
-
-#include "Dev/Tools/Module/HotReload/ModuleShadowCopy.h"
-#include "Dev/Tools/Module/ModuleLibrary.h"
 
 #include "ModuleHotReloadController.cpp.gen.inl"
