@@ -76,7 +76,7 @@ namespace sw
 
     void RagdollComponent::finishAnimationFrame( SkeletalMeshComponent& unit )
     {
-        if ( _flinchLayer.has_value() == false && _bGettingUp == false )
+        if ( isFinishNeeded( unit ) == false )
             return;
         SkeletalAnimatorComponent* const pAnimator = unit.getOwner().getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr )
@@ -100,13 +100,7 @@ namespace sw
 
     bool RagdollComponent::isFinishNeeded( const SkeletalMeshComponent& /*unit*/ ) const
     {
-        if ( isAnimationActive() || _bGettingUp )
-            return true;
-        const auto isWeighted = []( float32 weight )
-        { return weight > 0.0f; };
-        const auto isDynamic = []( uint8 bDynamic )
-        { return bDynamic != SW_FALSE; };
-        return ContainerUtil::containsIf( _listBodyWeight, isWeighted ) || ContainerUtil::containsIf( _listBoneWeight, isWeighted ) || ContainerUtil::containsIf( _listBodyDynamic, isDynamic );
+        return _flinchLayer.has_value() || _bGettingUp;
     }
 
     void RagdollComponent::onAnimationMeshDetached( SkeletalMeshComponent& unit )

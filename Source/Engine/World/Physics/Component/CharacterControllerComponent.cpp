@@ -26,6 +26,15 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 캡슐의 전체 높이(원기둥과 반구 둘)입니다. */
+        float32 computeCapsuleHeight( const PhysicsShapeDesc3D& capsule )
+        {
+            return 2.0f * ( capsule._halfHeight + capsule._radius );
+        }
+    } // namespace
+
     CharacterControllerComponent::CharacterControllerComponent( GameObject& owner )
         : CharacterControllerBaseComponent{ owner }
         , _state{}
@@ -937,34 +946,34 @@ namespace sw
 
     void CharacterControllerComponent::collectStreamingFloorShapes( const float3& scale, vector<PhysicsShapeDesc3D>& outListShape ) const
     {
-        PhysicsShapeDesc3D capsule;
-        capsule._type             = PhysicsShapeType3D::Capsule;
-        capsule._radius           = _radius;
-        capsule._halfHeight       = _halfHeight;
-        capsule                   = PhysicsComponent::makeScaledShape( capsule, scale );
-        capsule._localPosition._y = capsule._halfHeight + capsule._radius; // 자리가 발이다
+        PhysicsShapeDesc3D capsule = makeScaledCapsule( _halfHeight, scale );
+        capsule._localPosition._y  = capsule._halfHeight + capsule._radius; // 자리가 발이다
         outListShape.push_back( std::move( capsule ) );
     }
 
-    PhysicsShapeDesc3D CharacterControllerComponent::getScaledCapsule() const
+    PhysicsShapeDesc3D CharacterControllerComponent::makeScaledCapsule( float32 halfHeight, const float3& scale ) const
     {
         PhysicsShapeDesc3D capsule;
         capsule._type       = PhysicsShapeType3D::Capsule;
         capsule._radius     = _radius;
-        capsule._halfHeight = MathUtil::max( 0.0f, _halfHeight - _appliedHeightReduction * 0.5f ); // 발 기준 캡슐이라 반 높이를 줄이면 머리만 내려온다
-        return PhysicsComponent::makeScaledShape( capsule, _worldScale );
+        capsule._halfHeight = halfHeight;
+        return PhysicsComponent::makeScaledShape( capsule, scale );
+    }
+
+    PhysicsShapeDesc3D CharacterControllerComponent::getScaledCapsule() const
+    {
+        const float32 halfHeight = MathUtil::max( 0.0f, _halfHeight - _appliedHeightReduction * 0.5f ); // 발 기준 캡슐이라 반 높이를 줄이면 머리만 내려온다
+        return makeScaledCapsule( halfHeight, _worldScale );
     }
 
     float32 CharacterControllerComponent::getScaledCapsuleHeight() const
     {
-        const PhysicsShapeDesc3D capsule = getScaledCapsule();
-        return 2.0f * ( capsule._halfHeight + capsule._radius );
+        return computeCapsuleHeight( getScaledCapsule() );
     }
 
     float32 CharacterControllerComponent::getScaledStandingHeight() const
     {
-        const PhysicsShapeScale scale = PhysicsComponent::computeShapeScale3D( _worldScale );
-        return 2.0f * ( _halfHeight * scale._halfHeight + _radius * scale._capsuleRadius );
+        return computeCapsuleHeight( makeScaledCapsule( _halfHeight, _worldScale ) );
     }
 
     void CharacterControllerComponent::releasePhysics( ScenePhysicsSubsystem& physics )

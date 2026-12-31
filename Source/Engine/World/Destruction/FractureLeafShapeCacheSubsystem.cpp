@@ -17,6 +17,58 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 점들의 XY 볼록 껍질(반시계, 모노톤 체인)을 만들고, 점이 많으면 넓이를 가장 적게 잃는 점부터 빼서 @p maxPoint 개로 줄입니다. */
+        void makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon )
+        {
+            vector<float2> listSorted;
+            for ( const float3& point : listPoint )
+            {
+                listSorted.push_back( float2{ point._x, point._y } );
+            }
+            VectorUtil::sort( listSorted, []( const float2& lhs, const float2& rhs )
+            { return lhs._x < rhs._x || ( lhs._x == rhs._x && lhs._y < rhs._y ); } );
+            outListPolygon.clear();
+            for ( const float2& point : listSorted )
+            {
+                while ( outListPolygon.size() >= 2 && MathUtil::computeOrientation2D( outListPolygon[outListPolygon.size() - 2], outListPolygon.back(), point ) <= 0.0f )
+                {
+                    outListPolygon.pop_back();
+                }
+                outListPolygon.push_back( point );
+            }
+            const size_t lowerCount = outListPolygon.size();
+            for ( size_t index = listSorted.size(); index > 0; --index )
+            {
+                const float2& point = listSorted[index - 1];
+                while ( outListPolygon.size() > lowerCount && MathUtil::computeOrientation2D( outListPolygon[outListPolygon.size() - 2], outListPolygon.back(), point ) <= 0.0f )
+                {
+                    outListPolygon.pop_back();
+                }
+                outListPolygon.push_back( point );
+            }
+            if ( outListPolygon.size() > 1 )
+                outListPolygon.pop_back();
+            while ( outListPolygon.size() > maxPoint )
+            {
+                size_t  weakest  = 0;
+                float32 smallest = MathUtil::kMaxFloat;
+                for ( size_t index = 0; index < outListPolygon.size(); ++index )
+                {
+                    const size_t  count = outListPolygon.size();
+                    const float32 area  = MathUtil::abs( MathUtil::computeOrientation2D( outListPolygon[( index + count - 1 ) % count], outListPolygon[index], outListPolygon[( index + 1 ) % count] ) );
+                    if ( area < smallest )
+                    {
+                        smallest = area;
+                        weakest  = index;
+                    }
+                }
+                VectorUtil::removeAt( outListPolygon, weakest );
+            }
+        }
+    } // namespace
+
     /**
      * @struct FractureLeafShapeCacheSubsystem::Manager::HullJob
      * @brief 에셋 하나의 잎 껍질을 워커가 모두 굽습니다(`MeshCollisionAsset::makeConvexHull`). 물리 씬은 만지지 않습니다.
@@ -63,52 +115,14 @@ namespace sw
         }
     }
 
-    void FractureLeafShapeCacheSubsystem::Manager::makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon )
+    PhysicsShapeDesc2D FractureLeafShapeCacheSubsystem::Manager::makeLeafPolygon( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink )
     {
-        vector<float2> listSorted;
-        for ( const float3& point : listPoint )
-        {
-            listSorted.push_back( float2{ point._x, point._y } );
-        }
-        VectorUtil::sort( listSorted, []( const float2& lhs, const float2& rhs )
-        { return lhs._x < rhs._x || ( lhs._x == rhs._x && lhs._y < rhs._y ); } );
-        outListPolygon.clear();
-        for ( const float2& point : listSorted )
-        {
-            while ( outListPolygon.size() >= 2 && MathUtil::computeOrientation2D( outListPolygon[outListPolygon.size() - 2], outListPolygon.back(), point ) <= 0.0f )
-            {
-                outListPolygon.pop_back();
-            }
-            outListPolygon.push_back( point );
-        }
-        const size_t lowerCount = outListPolygon.size();
-        for ( size_t index = listSorted.size(); index > 0; --index )
-        {
-            const float2& point = listSorted[index - 1];
-            while ( outListPolygon.size() > lowerCount && MathUtil::computeOrientation2D( outListPolygon[outListPolygon.size() - 2], outListPolygon.back(), point ) <= 0.0f )
-            {
-                outListPolygon.pop_back();
-            }
-            outListPolygon.push_back( point );
-        }
-        if ( outListPolygon.size() > 1 )
-            outListPolygon.pop_back();
-        while ( outListPolygon.size() > maxPoint )
-        {
-            size_t  weakest  = 0;
-            float32 smallest = MathUtil::kMaxFloat;
-            for ( size_t index = 0; index < outListPolygon.size(); ++index )
-            {
-                const size_t  count = outListPolygon.size();
-                const float32 area  = MathUtil::abs( MathUtil::computeOrientation2D( outListPolygon[( index + count - 1 ) % count], outListPolygon[index], outListPolygon[( index + 1 ) % count] ) );
-                if ( area < smallest )
-                {
-                    smallest = area;
-                    weakest  = index;
-                }
-            }
-            VectorUtil::removeAt( outListPolygon, weakest );
-        }
+        vector<float3> listPoint;
+        makeLeafHull( asset, leaf, scale, shrink, listPoint );
+        PhysicsShapeDesc2D shape;
+        shape._type = PhysicsShapeType2D::Polygon;
+        makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
+        return shape;
     }
 
     FractureLeafShapeCacheSubsystem::Manager::Manager( IPhysicsScene3D* pScene3D, IPhysicsScene2D* pScene2D, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink,
@@ -172,12 +186,8 @@ namespace sw
         }
         else
         {
-            vector<float3> listPoint;
-            Manager::makeLeafHull( *_asset, leaf, _scale, _shrink, listPoint );
-            PhysicsShapeDesc2D shape;
-            shape._type = PhysicsShapeType2D::Polygon;
-            Manager::makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
-            slot = _pScene2D->createShape( vector_reference<const PhysicsShapeDesc2D>{ &shape, 1 }, _material );
+            const PhysicsShapeDesc2D shape = makeLeafPolygon( *_asset, leaf, _scale, _shrink );
+            slot                           = _pScene2D->createShape( vector_reference<const PhysicsShapeDesc2D>{ &shape, 1 }, _material );
         }
         if ( slot.isValid() )
             --_pendingCount;

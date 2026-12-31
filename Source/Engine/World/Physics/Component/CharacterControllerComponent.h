@@ -404,6 +404,8 @@ namespace sw
     private:
         /** @brief `isSpotFree` 의 몸통입니다. 겹침 결과를 받는 그릇 @p listScratch 를 부르는 쪽이 쥐어 `findFreeSpot` 의 고리 탐색이 자리마다 할당하지 않는다. */
         [[nodiscard]] bool isSpotFree( const float3& feet, vector<PhysicsBodyHandle>& listScratch ) const;
+        /** @brief 이 캡슐 반지름에 반 높이 @p halfHeight 를 더해 월드 배율 @p scale 로 굽은 셰이프입니다. */
+        PhysicsShapeDesc3D makeScaledCapsule( float32 halfHeight, const float3& scale ) const;
 
     private:
         PROPERTY( Category = "Character", Min = 0.01, Tooltip = "Capsule radius", Units = m, Meta = "Shape=Capsule, ShapeRange=_halfHeight, ShapeOrigin=Base, ShapeScale=Physics" )
