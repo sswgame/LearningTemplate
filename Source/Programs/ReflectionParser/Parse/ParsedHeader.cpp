@@ -154,6 +154,7 @@ namespace sw
     ParsedPropertyInfo::ParsedPropertyInfo() noexcept
         : _name{}
         , _memberName{}
+        , _ownerPath{}
         , _typeName{}
         , _handleTargetTypeName{}
         , _container{}

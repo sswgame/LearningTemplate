@@ -131,7 +131,7 @@ def _make_owner_rename(schema: Schema, owner: str, old: str, new: str) -> Rename
         return Rename(frozenset({owner}), {old: new}, enum=True, member=old)
     if owner not in schema.types:
         return f"{owner} 는 리플렉션 형식 · 열거형이 아니다"
-    rename = make_field_rename(schema, old, new, {owner})
+    rename = make_field_rename(schema, old, new, {owner, *(name for name, reflected in schema.types.items() if owner in reflected.flattened)})   # 펼친 칸은 바깥 형식의 이름으로 적혀 있다
     return rename or f"{owner} 가 {old} 칸을 선언하지 않는다(바탕 형식의 칸이면 그 형식을 적는다. `Name =` 을 적은 칸은 데이터 이름이 그대로다)"
 
 

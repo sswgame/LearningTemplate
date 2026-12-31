@@ -176,7 +176,7 @@ namespace sw
         int32                      getRespawnCount() const { return _respawnCount; }
         const ActionGrapplingHook& getHook() const { return _hook; }
         /** @brief 방 갈림길을 도는 판(`Rogue` 를 적은 판)이면 true 입니다. */
-        bool                  isRogue() const { return _rogueID.empty() == false; }
+        bool                  isRogue() const { return _rogueSetup._rogueID.empty() == false; }
         const ActionRogueRun& getRogue() const { return _rogue.getRun(); }
         /** @brief 보고 있는 컷신입니다. 없으면 nullptr 입니다. */
         const ActionCutsceneDef* findCutscene() const;
@@ -221,6 +221,19 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 씬이 적는 갈림길 판의 설정입니다. 씬의 칸 이름은 이 컴포넌트에 바로 적은 것과 같다(`PROPERTY( Flatten )`). */
+        REFLECT()
+        struct SW_KIT_API RogueSetup
+        {
+            REFLECT_BODY();
+            PROPERTY( Category = "Rogue", DisplayName = "Rogue", Tooltip = "<Rogue> id in the catalog; empty = a single fixed stage" )
+            hashed_string _rogueID{};
+            PROPERTY( Category = "Rogue", DisplayName = "Upgrade Data", Tooltip = "Boons and permanent upgrades of the rogue run (required with Rogue)" )
+            AssetRef<RunUpgradeCatalog> _upgradeDataPath;
+            PROPERTY( Category = "Rogue", DisplayName = "Rogue Seed", Tooltip = "Seed of the branching map, the boons and the loadout (not 0)", Min = 1 )
+            uint32 _rogueSeed{ 1 };
+        };
+
         /**
          * @class RogueSession
          * @brief 갈림길 판의 진행(`ActionRogueRun`)과 그 판이 쓰는 강화 표입니다. 진행의 규칙은 늘 이 판의 강화 표와 함께만 부르고, 판을 넘는 계정 진행의 읽기 · 쓰기도 여기서만 한다.
@@ -383,12 +396,8 @@ namespace sw
         PROPERTY( Category = "Combat", DisplayName = "Enemy Shot Lifetime", Min = 0.1, Units = s )
         Duration _enemyShotLifetime{ Duration::fromSeconds( 3 ) };
 
-        PROPERTY( Category = "Rogue", DisplayName = "Rogue", Tooltip = "<Rogue> id in the catalog; empty = a single fixed stage" )
-        hashed_string _rogueID{};
-        PROPERTY( Category = "Rogue", DisplayName = "Upgrade Data", Tooltip = "Boons and permanent upgrades of the rogue run (required with Rogue)" )
-        AssetRef<RunUpgradeCatalog> _upgradeDataPath;
-        PROPERTY( Category = "Rogue", DisplayName = "Rogue Seed", Tooltip = "Seed of the branching map, the boons and the loadout (not 0)", Min = 1 )
-        uint32 _rogueSeed{ 1 };
+        PROPERTY( Flatten )
+        RogueSetup _rogueSetup{};
 
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.Respawns", Tooltip = "Times the player stood up again" )
         int32                                  _respawnCount{ 0 };

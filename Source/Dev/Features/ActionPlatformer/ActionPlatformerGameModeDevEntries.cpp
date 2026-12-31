@@ -23,11 +23,9 @@ namespace sw
         template <>
         constexpr PrivateField<&ActionPlatformerGameModeComponent::_lastRespawnPolicy> kActionPlatformerField<struct LastRespawnPolicy>{};
         template <>
-        constexpr PrivateField<&ActionPlatformerGameModeComponent::_rogueSeed> kActionPlatformerField<struct RogueSeed>{};
+        constexpr PrivateField<&ActionPlatformerGameModeComponent::_rogueSetup> kActionPlatformerField<struct RogueSetup>{};
         template <>
         constexpr PrivateField<&ActionPlatformerGameModeComponent::_rogue> kActionPlatformerField<struct Rogue>{};
-        template <>
-        constexpr PrivateField<&ActionPlatformerGameModeComponent::_rogueID> kActionPlatformerField<struct RogueID>{};
         template <>
         constexpr PrivateField<&ActionPlatformerGameModeComponent::_pCatalog> kActionPlatformerField<struct Catalog>{};
         template <>
@@ -85,9 +83,9 @@ namespace sw
         FUNCTION( DevCommand = "actionplatformer.reset_rogue", Tooltip = "Forget permanent upgrades and gold of the rogue run" )
         void resetRogueProgress()
         {
-            const ActionRogueDef* const pRogue = getTarget().isStarted() && getTarget().isRogue() ? kActionPlatformerField<Catalog>.read( getTarget() )->findRogue( kActionPlatformerField<RogueID>.read( getTarget() ) ) : nullptr;
+            const ActionRogueDef* const pRogue = getTarget().isStarted() && getTarget().isRogue() ? kActionPlatformerField<Catalog>.read( getTarget() )->findRogue( kActionPlatformerField<RogueSetup>.read( getTarget() )._rogueID ) : nullptr;
             if ( pRogue != nullptr )
-                kActionPlatformerField<Rogue>.edit( getTarget() ).resetProgress( getTarget(), *pRogue, kActionPlatformerField<RogueSeed>.read( getTarget() ) );
+                kActionPlatformerField<Rogue>.edit( getTarget() ).resetProgress( getTarget(), *pRogue, kActionPlatformerField<RogueSetup>.read( getTarget() )._rogueSeed );
         }
         /** @brief 지금 곳의 적을 모두 쓰러뜨립니다. 방의 모습을 씨앗이 정하는 판을 시나리오가 지나갈 때 쓴다. 진행 중이 아니면 아무것도 하지 않습니다. */
         FUNCTION( DevCommand = "actionplatformer.clear_room", Tooltip = "Defeat every enemy of the current room" )

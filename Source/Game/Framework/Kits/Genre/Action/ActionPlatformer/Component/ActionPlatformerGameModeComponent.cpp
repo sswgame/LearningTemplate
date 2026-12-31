@@ -284,7 +284,7 @@ namespace sw
     void ActionPlatformerGameModeComponent::describeRogueChoices( vector<string>& outListText ) const
     {
         outListText.clear();
-        const ActionRogueDef* const pRogue = isRogue() && _pCatalog != nullptr ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        const ActionRogueDef* const pRogue = isRogue() && _pCatalog != nullptr ? _pCatalog->findRogue( _rogueSetup._rogueID ) : nullptr;
         if ( pRogue != nullptr )
             _rogue.describeChoices( *pRogue, outListText );
     }
@@ -293,7 +293,7 @@ namespace sw
     {
         const int32 slot = static_cast<int32>( _command._choice ) - 1;
         _command.clearPresses(); // 싸우지 않는 단계의 누름은 방까지 남기지 않는다
-        const ActionRogueDef*  pRogue   = _pCatalog->findRogue( _rogueID );
+        const ActionRogueDef*  pRogue   = _pCatalog->findRogue( _rogueSetup._rogueID );
         const ActionRoguePhase before   = _rogue.getRun().getPhase();
         const int32            chapter  = _rogue.getRun().getChapterIndex();
         const bool             bPressed = slot >= 0 && pRogue != nullptr;
@@ -336,7 +336,7 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::castSpell( const ActionSpellDef& spell, int32 manaCost )
     {
-        const ActionRogueDef* const pRogue = _pCatalog->findRogue( _rogueID );
+        const ActionRogueDef* const pRogue = _pCatalog->findRogue( _rogueSetup._rogueID );
         if ( pRogue == nullptr || _combat.has_value() == false )
             return;
         vector<float2> listPosition;
@@ -356,7 +356,7 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::swapMask()
     {
-        const ActionRogueDef* const pRogue = _pCatalog->findRogue( _rogueID );
+        const ActionRogueDef* const pRogue = _pCatalog->findRogue( _rogueSetup._rogueID );
         const ActionMaskDef* const  pMask  = pRogue != nullptr ? _rogue.swapMask( *pRogue, *_combat ) : nullptr;
         if ( pMask == nullptr )
             return;
@@ -368,7 +368,7 @@ namespace sw
 
     string_view ActionPlatformerGameModeComponent::findMaskName( int32 slot ) const
     {
-        const ActionRogueDef* const pRogue = isStarted() && isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        const ActionRogueDef* const pRogue = isStarted() && isRogue() ? _pCatalog->findRogue( _rogueSetup._rogueID ) : nullptr;
         const SkillRank* const      pHeld  = VectorUtil::findAt( _rogue.getRun().getMasks(), slot );
         const bool                  bHeld  = pRogue != nullptr && pHeld != nullptr;
         const ActionMaskDef* const  pMask  = bHeld ? pRogue->findMask( pHeld->_id ) : nullptr;
@@ -394,7 +394,7 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::eatFood()
     {
-        const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
+        const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueSetup._rogueID );
         const ActionFoodDef*  pFood  = pRogue != nullptr ? _rogue.eatFood( *pRogue, *_pCatalog ) : nullptr;
         if ( pFood != nullptr )
             SW_LOG_INFO_ID( "ActionPlatformer.FoodEaten", "[ActionPlatformer] '%#' 을 먹었습니다 - 배부름 %#, 체력 %#", pFood->_id.c_str(), _rogue.getRun().getSatiety(), _rogue.getRun().getHealth() );
@@ -402,7 +402,7 @@ namespace sw
 
     float3 ActionPlatformerGameModeComponent::computeRogueRatio() const
     {
-        const ActionRogueDef* pRogue = isStarted() && isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        const ActionRogueDef* pRogue = isStarted() && isRogue() ? _pCatalog->findRogue( _rogueSetup._rogueID ) : nullptr;
         return pRogue != nullptr ? _rogue.computeRatio( *pRogue ) : float3{};
     }
 
@@ -414,10 +414,10 @@ namespace sw
 
     bool ActionPlatformerGameModeComponent::openRogue()
     {
-        const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
+        const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueSetup._rogueID );
         if ( pRogue == nullptr || _comboID.empty() )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogue", "Action platformer game mode: rogue '%#' is not in the catalog or the scene writes no Combo - the stage does not open", _rogueID.c_str() );
+            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogue", "Action platformer game mode: rogue '%#' is not in the catalog or the scene writes no Combo - the stage does not open", _rogueSetup._rogueID.c_str() );
             return false;
         }
         // 판마다 뽑는 콤보와 가면의 콤보는 기술 카탈로그의 것이라 카탈로그 읽기가 못 본다 — 열 때 모두 본다(뽑히거나 쓴 뒤에야 근접이 없는 판이 되지 않게).
@@ -430,20 +430,20 @@ namespace sw
         {
             if ( _pMoves->findCombo( comboID ) != nullptr )
                 continue;
-            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogueCombo", "Action platformer game mode: rogue '%#' names combo '%#' that the move catalog lacks - the stage does not open", _rogueID.c_str(), comboID.c_str() );
+            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogueCombo", "Action platformer game mode: rogue '%#' names combo '%#' that the move catalog lacks - the stage does not open", _rogueSetup._rogueID.c_str(), comboID.c_str() );
             return false;
         }
         BoundAssetRef<RunUpgradeCatalog>& pUpgrades = _rogue.getUpgradeRef();
-        if ( loadRequired( _upgradeDataPath, pUpgrades ) == false || pUpgrades->validateStatNames( ActionRogueRun::kArrStatName ) == false )
+        if ( loadRequired( _rogueSetup._upgradeDataPath, pUpgrades ) == false || pUpgrades->validateStatNames( ActionRogueRun::kArrStatName ) == false )
             return false;
         if ( pRogue->validateFacilityUpgrades( *pUpgrades ) == false || _pCatalog->validateFoodUpgrades( *pUpgrades ) == false )
             return false;
-        return _rogue.open( *this, *pRogue, _rogueSeed );
+        return _rogue.open( *this, *pRogue, _rogueSetup._rogueSeed );
     }
 
     void ActionPlatformerGameModeComponent::clearRogueRoom()
     {
-        const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
+        const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueSetup._rogueID );
         if ( pRogue == nullptr )
             return;
         const int32 rescuedBefore = getFacilityCount();
@@ -581,7 +581,7 @@ namespace sw
             return false;
         if ( isRogue() )
         {
-            const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
+            const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueSetup._rogueID );
             if ( pRogue == nullptr || _rogue.getRun().getPhase() != ActionRoguePhase::Room )
                 return false;
             _rogue.fail( *pRogue );
@@ -720,7 +720,7 @@ namespace sw
     void ActionPlatformerGameModeComponent::hurtPlayer()
     {
         requireRun().recordHit();
-        const ActionRogueDef* const pRogue = isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        const ActionRogueDef* const pRogue = isRogue() ? _pCatalog->findRogue( _rogueSetup._rogueID ) : nullptr;
         if ( pRogue != nullptr )
             _rogue.hurt( *pRogue, 1 ); // 쓰러짐은 걸음이 끝난 뒤 `applyMarkers` 가 본다(적을 도는 중에 방을 바꾸지 않는다)
         SW_LOG_INFO_ID( "ActionPlatformer.PlayerHit", "[ActionPlatformer] the player was hit - %# hits", requireRun().computeResult()._hitCount );
@@ -739,7 +739,7 @@ namespace sw
             return;
         }
         enemy._bAlive                = SW_FALSE;
-        const ActionRogueDef* pRogue = isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        const ActionRogueDef* pRogue = isRogue() ? _pCatalog->findRogue( _rogueSetup._rogueID ) : nullptr;
         if ( pRogue != nullptr )
             _rogue.gainMana( *pRogue );
         SW_LOG_INFO_ID( "ActionPlatformer.EnemyDefeated", "[ActionPlatformer] enemy at (%#, %#) defeated - %# left", enemy._position._x, enemy._position._y, findEnemiesAlive().value() );
@@ -755,7 +755,7 @@ namespace sw
             return;
         const float2                playerPosition = _body.getPosition();
         const float2                aim            = computeAim();
-        const ActionRogueDef* const pRogue         = isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        const ActionRogueDef* const pRogue         = isRogue() ? _pCatalog->findRogue( _rogueSetup._rogueID ) : nullptr;
         for ( Enemy& enemy : _listEnemy )
         {
             const float2 local    = ActionGrapplingHook::toAimSpace( enemy._position - playerPosition, aim );
@@ -1048,7 +1048,7 @@ namespace sw
         {
             // 콤보 · 방이 갈림길 상태에서 나오므로 싸움 · 적보다 먼저 읽는다.
             _rogue.serialize( io );
-            const ActionRogueDef* const pRogue   = _pCatalog->findRogue( _rogueID );
+            const ActionRogueDef* const pRogue   = _pCatalog->findRogue( _rogueSetup._rogueID );
             const bool                  bChapter = pRogue != nullptr && VectorUtil::isValidIndex( pRogue->_listChapter, _rogue.getRun().getChapterIndex() );
             const bool                  bKnown   = bChapter && _rogue.getRun().isMaskStateValid( *pRogue );
             if ( io.isReading() && io.validate( bKnown ) == false )

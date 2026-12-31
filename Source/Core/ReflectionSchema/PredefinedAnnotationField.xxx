@@ -178,6 +178,9 @@ REGISTER_PROPERTY_FIELD( Alias, NameList, _listAlias, Manual )
 // 리플렉션 이름(직렬화 키)을 멤버 이름과 다르게 준다. 적은 글이 그대로 데이터의 키다(Newtonsoft `[JsonProperty( "…" )]` 자리) — 앞 밑줄 · 불리언 `b` 를 떼는 규칙은 C++ 멤버 이름에만 걸린다.
 // 바깥 형식이 정한 키(유니티 셰이더 프로퍼티 `_Color`, 부하 시나리오 `_minWait`)와, 값이 객체 밖에 있는 프로퍼티(참조를 돌려주는 메서드에 붙인 PROPERTY)의 이름도 여기에 적는다
 REGISTER_PROPERTY_FIELD( Name, Text, _exactName, Manual )
+// `Flatten` 으로 펼치는 구조체의 칸이 바깥 형식의 칸 목록에서 설 자리: 이 이름의 칸 바로 뒤(`FlattenAfter = "_shotCount"`). 적지 않으면 구조체 멤버의 자리에 선언 순서로 선다.
+// 상태 바이트 · 배치 해시는 칸 순서를 따르므로(`StateIO::reflected`), 흩어져 있던 칸을 한 구조체로 모을 때 옛 순서를 지키는 데 쓴다. 바깥에 그 칸이 없거나 펼치지 않는 형식의 칸이면 파서 오류
+REGISTER_PROPERTY_FIELD( FlattenAfter, Text, _flattenAfter, Manual )
 // 인스펙터의 반사 칸으로 그리지 않는다. Hidden 은 늘 숨기고, Custom 은 인스펙터 확장(`IComponentInspector::drawSection`)이 직접 그리는 칸이라 확장이 그려지는 단일 선택에서만
 // 뺀다(다중 선택에서는 반사 칸으로 그린다, 언리얼 `HideProperty`). 다른 낱말은 파서 오류이고, 이벤트는 Hidden 만 받는다
 REGISTER_PROPERTY_FIELD( Inspector, InspectorMode, _inspector, Display )
@@ -217,6 +220,9 @@ REGISTER_PROPERTY_FLAG( RuntimeState, _bRuntimeState )
 // 이 키는 반사로 못 싣는 값(정의 포인터 ↔ id, 여러 비트 필드, 주인이 다시 초기화한 뒤 읽는 칸)에만 쓴다.
 // 혼자 적고 리플렉션 칸을 만들지 않는다. 다른 키와 함께 쓰거나 손 직렬화 함수가 없으면 파서 오류
 REGISTER_PROPERTY_FIELD( CustomSave, Flag, _bCustomSave, Manual )
+// 같은 형식 안에 선언한 `REFLECT()` 구조체 멤버의 칸을 바깥 형식의 칸으로 펼친다 — 데이터 이름 · 저장 키 · 상태 바이트가 칸을 바깥에 바로 선언했을 때와 같다(Serde `#[serde( flatten )]` 자리).
+// 혼자 적는다. 안쪽 구조체는 기반 · 이벤트 · 포트 · 접근자 칸이 없고 값 멤버가 공개여야 한다(아니면 파서 오류)
+REGISTER_PROPERTY_FIELD( Flatten, Flag, _bFlatten, Manual )
 // 시퀀서 값 트랙이 섞을 수 있다 — 실수 · 정수 · float2/3/4 · quaternion 만(그 밖의 타입은 파서 오류)
 REGISTER_PROPERTY_FLAG( Interp, _bInterp )
 // 위젯 스타일 필드(`WidgetStyle`)의 성질 셋이다(WPF `FrameworkPropertyMetadataOptions` 의 AffectsMeasure · AffectsRender · Inherits 자리). 읽는 곳은 `UIStyleFieldTable::hasFlag` 다.

@@ -711,8 +711,8 @@ def collect_rows(map_source: Mapping[str, str]) -> CatalogKeyRows:
     rows.structs = sorted((name, item.name, item.item_type) for name, reflected in schema.types.items() for item in reflected.fields if item.item_type in set_carrier and not item.is_container)
     rows.derived = sorted((name, base) for name, reflected in schema.types.items() for base in reflected.bases if base in set_carrier)
     rows.elements = sorted((name, root, "/".join(parts)) for name, root, parts in tracer.reads if name in set_carrier and parts)
-    # 키를 든 형식은 원소 이름이 형식 이름인 것(컴포넌트 · 목록에 든 구조체) · 구조체 칸 · 카탈로그 원소 가운데 하나다. 어디에도 없으면 읽는 자리를 놓친 것이다.
-    set_placed = {name for name, _, _ in rows.elements} | {item.item_type for reflected in schema.types.values() for item in reflected.fields}
+    # 키를 든 형식은 원소 이름이 형식 이름인 것(컴포넌트 · 목록에 든 구조체) · 구조체 칸 · 카탈로그 원소 가운데 하나다(펼친 구조체의 키는 바깥 형식의 줄이 말한다). 어디에도 없으면 읽는 자리를 놓친 것이다.
+    set_placed = {name for name, _, _ in rows.elements} | {item.item_type for reflected in schema.types.values() for item in reflected.fields} | {name for reflected in schema.types.values() for name in reflected.flattened}
     for owner in sorted({owner for owner, _ in map_field_tag} - set_placed):
         if not any(COMPONENT_BASE in reflected.bases for reflected in schema.chain(owner)):
             raise GeneratorError(schema.types[owner].path, f"{owner} 의 CatalogKey 칸을 적는 데이터를 찾지 못했다 - 컴포넌트도, 다른 형식의 칸도, 카탈로그가 읽는 원소도 아니다")

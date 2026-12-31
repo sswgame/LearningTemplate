@@ -243,8 +243,10 @@ namespace sw
 
         /** @brief 리플렉션 이름(직렬화 키)입니다. 기본은 멤버 이름이고 `PROPERTY( Name = "..." )` 로 바꿉니다. */
         string _name;
-        /** @brief C++ 식별자입니다. 필드 이름, 또는 접근자 프로퍼티면 값 참조를 돌려주는 메서드 이름입니다. 코드젠이 `offsetof` · `decltype` · 호출에 씁니다. */
+        /** @brief C++ 식별자입니다. 필드 이름, 또는 접근자 프로퍼티면 값 참조를 돌려주는 메서드 이름입니다. 코드젠이 `offsetof` · `decltype` · 호출에 쓰는 것은 `getMemberPath` 입니다. */
         string _memberName;
+        /** @brief 펼친 칸(`PROPERTY( Flatten )`)이 든 바깥 멤버의 경로입니다(`_melee.`, 끝에 점). 이 타입이 바로 선언한 칸이면 비어 있습니다. */
+        string _ownerPath;
         string _typeName;
         /** @brief 타입 핸들(`TComponentHandle<T>`)의 대상 타입 `T` 입니다. 타입 핸들이 아니면 비어 있습니다. 이때 위 타입 이름은 타입 없는 `ComponentHandle` 로 바뀌어 있습니다. */
         string _handleTargetTypeName;
@@ -276,6 +278,8 @@ namespace sw
 
         /** @brief 적은 키가 다른 칸도 정하는 것을 반영합니다 — `Name` 은 리플렉션 이름이고, `RepNotify` 를 적은 칸은 복제 대상입니다. 애노테이션을 다 넣은 뒤 `AnnotationLookup::apply` 가 부릅니다. */
         void applyDerivedValues();
+        /** @brief 이 타입의 객체에서 값 자리까지의 멤버 식입니다(`_reach`, 펼친 칸이면 `_melee._reach`). */
+        [[nodiscard]] string getMemberPath() const { return _ownerPath + _memberName; }
 
         /**
          * @brief `PROPERTY( Units = … )` 가 시간 단위면 그 한 단위의 나노초 수이고, 아니면 0 입니다. 파서 검사와 생성기(범위 읽기 · 레이아웃 스키마 경계)가 함께 씁니다.
