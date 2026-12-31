@@ -30,6 +30,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Task/ParallelForTestUtil.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneBuilderTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
@@ -65,7 +66,105 @@ namespace
             return _snapshot._staticShadowGeneration;
         }
     };
+
+    /** @struct KeyChangeFixture @brief 칸의 메시를 바꿔 가며 구성원 고치기를 돌리고, 단계마다 처음부터 지은 빌더와 견줍니다. */
+    struct KeyChangeFixture
+    {
+        using Access = GPUSceneBuilderTestAccess;
+
+        GPUSceneBuilder          _builder;
+        shared_ptr<Material>     _material{ Material::create() };
+        vector<shared_ptr<Mesh>> _listMeshPerSlot;
+
+        explicit KeyChangeFixture( vector<shared_ptr<Mesh>> listMeshPerSlot )
+            : _listMeshPerSlot{ std::move( listMeshPerSlot ) }
+        {
+            Access::populateMeshes( _builder, _listMeshPerSlot, _material, Access::kAbsent );
+        }
+
+        /** @brief 칸 @p slot 의 메시를 @p pMesh(널이면 뺀다)로 바꾸고 고친 결과가 전체 재분할과 같은지, 다시 나누지 않았는지 봅니다. 끝 다음 칸이면 새로 붙입니다. */
+        void replace( uint32 slot, const shared_ptr<Mesh>& pMesh )
+        {
+            const bool bWasIncluded = slot < _listMeshPerSlot.size() && _listMeshPerSlot[slot] != nullptr;
+            if ( slot >= _listMeshPerSlot.size() )
+                _listMeshPerSlot.resize( slot + 1u );
+            _listMeshPerSlot[slot]          = pMesh;
+            const GPUSceneSnapshot previous = Access::capture( _builder );
+            Access::populateMeshes( _builder, _listMeshPerSlot, _material, Access::kAbsent, true, pMesh != nullptr ? vector<uint32>{ slot } : vector<uint32>{},
+                                    bWasIncluded ? vector<uint32>{ slot } : vector<uint32>{} );
+            const GPUSceneSnapshot current = Access::capture( _builder );
+            GPUSceneBuilder        fresh;
+            Access::populateMeshes( fresh, _listMeshPerSlot, _material, Access::kAbsent );
+            SW_EXPECT_TRUE( current._bAllInstancesDirty == SW_FALSE );
+            SW_EXPECT_TRUE( Access::isSameScene( current, Access::capture( fresh ) ) );
+            SW_EXPECT_TRUE( Access::isSameAfterDirtyRanges( previous, current ) );
+            SW_EXPECT_TRUE( current._pListInstanceSlot == previous._pListInstanceSlot || Access::isOrderPublishedOver( previous, current ) );
+        }
+    };
+
+    /** @brief 낮은 단계 하나(사각형의 인덱스 @p indexCount 개)를 메시에 둡니다. 부를 때마다 내용 토큰이 바뀝니다. */
+    void setSingleLOD( Mesh& mesh, uint32 indexCount )
+    {
+        MeshLODLevel level{};
+        level._listVertex = test::MeshTestShapes::makeQuadVertices();
+        level._listIndex  = vector<uint32>{ 0, 1, 2, 0, 2, 3 };
+        level._listIndex.resize( indexCount );
+        level._error = 0.1f;
+        SW_EXPECT_TRUE( mesh.setLODs( vector<MeshLODLevel>{ level } ) );
+    }
 } // namespace
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 칸의 메시가 바뀌어 배치가 생기고 비고 자리를 바꿔도, 다시 나누지 않고 고친 결과가 전체 재분할과 같다
+ * @details 캐릭터 외형 교체의 모양이다 — 합친 메시는 에셋 해시가 0 이라 순위(처음 쓴 칸)가 차례를 정하고, 새 메시마다 배치가 하나 생기고 옛 배치가 빈다.
+ *          변이: 배치를 다시 줄 세우지 않으면 첫 단계의 차례가 갈리고, 번호가 바뀐 배치의 칸을 다시 쓰지 않으면 인스턴스 바이트가 갈린다. 전체 재분할로 떨어지면 `_bAllInstancesDirty` 가 선다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, KeyChangePatchMatchesFullRepartition )
+{
+    vector<shared_ptr<Mesh>> listMerged;
+    for ( uint32 index = 0; index < 5u; ++index )
+    {
+        listMerged.push_back( Mesh::create( MeshCPUAccess::Keep ) );
+    }
+    vector<shared_ptr<Mesh>> listAsset;
+    for ( const utf8* pPath : { "test/key_a.mesh", "test/key_b.mesh", "test/key_c.mesh" } )
+    {
+        listAsset.push_back( MeshTestAccess::createForAsset( AssetID{ pPath }, MeshCPUAccess::Keep ) );
+    }
+    KeyChangeFixture fixture{
+        vector<shared_ptr<Mesh>>{ listMerged[0], listAsset[0], listMerged[1], listMerged[0], listAsset[0], listAsset[2] }
+    };
+
+    fixture.replace( 0u, listMerged[2] ); // 남은 listMerged[0] 의 처음 쓴 칸이 0 → 3 으로 밀려 순위가 뒤집힌다
+    fixture.replace( 2u, listMerged[3] ); // 옛 배치가 비고 새 배치가 그 자리에 든다
+    fixture.replace( 4u, listAsset[1] );  // 해시가 정한 자리(가운데일 수 있다)에 새 배치가 낀다
+    fixture.replace( 5u, listAsset[1] );  // 있던 배치로 옮기고 옛 배치가 빈다
+    fixture.replace( 3u, nullptr );       // 지우기만 해도 배치가 빈다
+    fixture.replace( 3u, listMerged[4] ); // 구멍에 새 키가 든다
+    fixture.replace( 6u, listMerged[2] ); // 끝에 붙은 칸이 순위로 갈린 배치에 든다
+}
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] GPU LOD 그룹이 드나들거나 메시가 제자리에서 다시 읽혀도 단계 배치가 전체 재분할과 같다
+ * @details 변이: 나누기 키에서 LOD 내용 토큰을 빼면 셋째 단계가 옛 단계 구간의 배치에 다시 들어가 `_indexCount` 가 갈린다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, KeyChangePatchRebuildsLODLevelBatches )
+{
+    const shared_ptr<Mesh> pLODMesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( pLODMesh->setGeometry( test::MeshTestShapes::makeQuadVertices(), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) );
+    setSingleLOD( *pLODMesh, 3u );
+    const shared_ptr<Mesh> pFirst  = Mesh::create( MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> pSecond = Mesh::create( MeshCPUAccess::Keep );
+    KeyChangeFixture       fixture{
+        vector<shared_ptr<Mesh>>{ pFirst, pSecond, pSecond }
+    };
+
+    fixture.replace( 1u, pLODMesh ); // 그룹이 가운데에 끼고 뒤 배치의 번호가 단계 배치까지 둘 밀린다
+    fixture.replace( 0u, pSecond );  // 그룹 앞 배치가 비고 뒤 배치가 앞으로 온다
+    setSingleLOD( *pLODMesh, 6u );
+    fixture.replace( 1u, pLODMesh ); // 같은 메시의 단계가 바뀌었다
+    fixture.replace( 1u, pFirst );   // 그룹이 단계 배치와 함께 사라진다
+}
 
 /**
  * @brief [GPUSceneBuilderPartitionTest] 구성원 고치기의 결과는 처음부터 지은 것과 같고, 배치 강조 비트는 강조 있는 칸이 드나들 때만 다시 센다
@@ -281,7 +380,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, TiesFollowFirstSlotNotAddress )
     SW_EXPECT_EQUAL( 0u, listOrder[0] );
     SW_EXPECT_EQUAL( 2u, listOrder[1] );
     SW_EXPECT_EQUAL( 1u, listOrder[2] );
-    // 절차 메시 둘은 에셋 해시(0)가 같아 순위가 갈랐다 — 구성원 고치기는 이 메시들의 칸이 드나들면 다시 나눈다.
+    // 절차 메시 둘은 에셋 해시(0)가 같아 순위가 갈랐다 — 구성원 고치기는 이 메시들의 칸이 드나들면 배치를 다시 줄 세운다.
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isRankTieMesh( builder, meshA.get() ) );
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isRankTieMesh( builder, meshB.get() ) );
 }
