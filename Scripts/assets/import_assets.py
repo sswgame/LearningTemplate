@@ -1,7 +1,7 @@
 """
 Scripts/assets/import_assets.py
 
-App 으로 원본을 임포트하는 명령(`import-assets`)과 임포트 산출물 표의 어긋남 찾기(`import-outputs`). 둘 다 지우거나 덮기 전에 터미널에서 묻는다.
+App 으로 원본을 임포트하는 명령(`import-assets`), 임포트 산출물 표의 어긋남 찾기(`import-outputs`), 압축해 둔 원본 되돌리기(`decompress-sources`). 앞의 둘은 지우거나 덮기 전에 터미널에서 묻는다.
 """
 
 from __future__ import annotations
@@ -13,14 +13,15 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 from common.app_run import flag, option, parse_log, read_log
-from common.content_layout import AUTHORED, DEVELOPMENT
+from common.content_layout import AUTHORED, DEVELOPMENT, SOURCE as SOURCE_FOLDER
 from common.host_platform import executable_name
 from common.project_constants import RELEASE_PRESET
 from common.project_paths import get_bin_dir
 from common.run_process import ExitCode, run_process
 from common.script_command import Command, ScriptContext
 from assets.asset_guid import (LAYOUT, META_EXTENSION, Rules, SIDECAR, SOURCE, classify, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text,
-                               make_output_id, make_source_disk_path, parse_meta, read_worktree_texts)
+                               make_output_id, make_source_disk_path, parse_meta, read_worktree_texts, restore_source)
+from assets.move_asset import GLTF_SUFFIXES, list_linked_files
 
 
 # ------------------------------------------------------------------------------
@@ -237,3 +238,67 @@ class ImportOutputsCommand(Command):
                 left += len(list_line)
         print(f"[import-outputs] {'FAIL' if left else 'OK'} — 남은 어긋남 {left}건" + ("" if interactive or not left else " (터미널이 아니라 묻지 않았다)"))
         return ExitCode.FAILURE if left else ExitCode.PASSED
+
+
+# ------------------------------------------------------------------------------
+# 압축해 둔 임포트 원본을 날 파일로 되돌린다(`DecompressSourcesCommand`)
+# ------------------------------------------------------------------------------
+def restore_sources(root: Path, list_argument: Sequence[Path]) -> tuple[list[str], list[str]]:
+    """@p list_argument(파일 · 폴더, @p root 기준 또는 절대 경로) 아래 임포트 원본과 glTF 의 곁 파일을 날 파일로 되돌린다. 반환은 (되돌린 파일, 문제)이고 깨진 파일은 그대로 둔다."""
+    root = root.resolve()
+    list_restored: list[str] = []
+    list_problem: list[str] = []
+
+    def is_source_file(path: str) -> bool:
+        return LAYOUT.find_path_type(path) == SOURCE_FOLDER and (root / path).is_file()
+
+    list_pending: list[str] = []
+    for argument in list_argument:
+        target = (root / argument).resolve()
+        list_file = sorted(target.rglob("*")) if target.is_dir() else [target]
+        list_found = [path for file in list_file if file.is_relative_to(root) and is_source_file(path := file.relative_to(root).as_posix())]
+        if not list_found:
+            list_problem.append(f"{argument}: 임포트 원본(`raw/` 아래 파일)이 없다")
+        list_pending += list_found
+    set_seen: set[str] = set()
+    while list_pending:
+        path = list_pending.pop(0)
+        if path in set_seen:
+            continue
+        set_seen.add(path)
+        try:
+            if restore_source(root / path):
+                list_restored.append(path)
+        except ValueError as error:
+            list_problem.append(str(error))
+            continue
+        if path.lower().endswith(GLTF_SUFFIXES):
+            list_pending += [linked for linked in list_linked_files(path, (root / path).read_bytes()) if is_source_file(linked)]
+    return list_restored, list_problem
+
+
+class DecompressSourcesCommand(Command):
+    """
+    `App --compress-sources` 가 압축해 둔 임포트 원본(이름은 그대로, 내용만 Zstd)을 제자리에서 날 파일로 되돌린다. Blender 같은 바깥 도구는 압축본을 열지 못한다.
+
+      py -3 -m Scripts decompress-sources Content/common/raw/models/rock.gltf   # 이 원본과 그 곁 파일(.bin · 텍스처)
+      py -3 -m Scripts decompress-sources Content                               # 모든 원본
+
+    임포터는 압축한 원본과 날 원본을 같게 읽는다(해시도 푼 바이트로 잰다). 되돌려도 다시 임포트하지 않는다. 커밋하기 전에 `App --compress-sources` 로 다시 압축한다.
+    푸는 데 Python 3.14 이상이 필요하다(표준 라이브러리 compression.zstd).
+    """
+
+    name = "decompress-sources"
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("paths", nargs="+", type=Path, help="원본 파일 · 폴더(저장소 기준 또는 절대 경로)")
+
+    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        list_restored, list_problem = restore_sources(context.root, args.paths)
+        for path in list_restored:
+            print(f"  {path}")
+        for problem in list_problem:
+            print(f"  - {problem}")
+        print(f"[decompress-sources] {'FAIL' if list_problem else 'OK'} — 되돌린 원본 {len(list_restored)}개 · 문제 {len(list_problem)}건"
+              + (". 커밋하기 전에 App --compress-sources 로 다시 압축한다" if list_restored else ""))
+        return ExitCode.FAILURE if list_problem else ExitCode.PASSED

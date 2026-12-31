@@ -24,6 +24,7 @@ import fnmatch
 import functools
 import re
 import secrets
+import struct
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +32,7 @@ from typing import Iterable, Iterator
 
 from common.config_file import escape_xml, require_config, wrap_long_line
 from common.content_layout import LAYOUT
+from common.file_store import replace_bytes_atomically
 from common.git import read_blobs, run_git_bytes_or_raise
 from common.key_tables import ScriptMember
 from common.repo_index import (Facts, LintScope, decode_text, get_dirty_files, get_index_keys, open_facts, read_checkout_changes, read_index_blobs,
@@ -52,6 +54,11 @@ REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` �
 MODEL_FOLDER, TEXTURE_FOLDER = "models", "textures"   # C++ `ModelImporter::kImportFolder` · `TextureImporter::kImportFolder`
 GUID_LENGTH = 32
 HEX_DIGITS = frozenset("0123456789abcdef")
+
+# 압축해 둔 원본의 머리(28 바이트) — C++ `CompressionHeader`(매직 · 판 · 코덱 · 깃발 · 원본 크기 · 압축 크기 · 체크섬). 압축은 `App --compress-sources` 가 늘 Zstd 로 한다
+_COMPRESSED_MAGIC = b"SWCS"
+_COMPRESSED_HEADER = struct.Struct("<4sBBHQQI")
+_COMPRESSED_CODEC_ZSTD = 3   # C++ `CompressionCodecType::Zstd`
 
 SKIP, SIDECAR, SOURCE = "skip", "sidecar", "source"
 
@@ -186,6 +193,50 @@ def make_import_source_id(content_id: str) -> str:
 def find_import_source_content_id(source_id: str) -> str:
     """원본 id(`raw/engine/textures/a.png`)의 콘텐츠 쪽 같은 자리. 원본 도메인 아래가 아니면 빈 글 — C++ `AssetIdentityRules::findImportSourceContentID`."""
     return _find_under_domain(source_id, IMPORT_SOURCE_DOMAIN)
+
+
+def read_source_bytes(path: Path) -> bytes:
+    """임포트 원본의 바이트. 압축해 둔 원본(`App --compress-sources`)은 풀어서 준다 — C++ `AssetSourceLocator::readBytes`. 스크립트는 원본을 이것으로만 연다."""
+    data = path.read_bytes()
+    if not data.startswith(_COMPRESSED_MAGIC):
+        return data
+    try:
+        from compression import zstd
+    except ImportError:
+        raise ValueError(f"{path}: 압축해 둔 원본을 풀려면 Python 3.14 이상이 필요하다(표준 라이브러리 compression.zstd)") from None
+    if len(data) < _COMPRESSED_HEADER.size:
+        raise ValueError(f"{path}: 압축해 둔 원본의 머리가 잘렸다")
+    _, _, codec, _, size, compressed_size, _ = _COMPRESSED_HEADER.unpack_from(data)
+    if codec != _COMPRESSED_CODEC_ZSTD:
+        raise ValueError(f"{path}: 압축해 둔 원본의 코덱 {codec} 를 모른다")
+    try:
+        content = zstd.decompress(data[_COMPRESSED_HEADER.size:_COMPRESSED_HEADER.size + compressed_size])
+    except zstd.ZstdError as error:
+        raise ValueError(f"{path}: 압축해 둔 원본이 깨졌다: {error}") from error
+    if len(content) != size:
+        raise ValueError(f"{path}: 압축해 둔 원본이 {len(content)} 바이트로 풀렸다(머리는 {size})")
+    return content
+
+
+def _fnv1a32(data: bytes) -> int:
+    """압축 스트림 머리의 체크섬 — C++ `Hash::compute<HashAlgorithm::FNV1a32>`. 초당 7 MB 쯤이라 원본을 읽을 때마다 보지 않고, 압축본을 덮어 없애는 `restore_source` 만 본다."""
+    value = 0x811C9DC5
+    for byte in data:
+        value = ((value ^ byte) * 0x01000193) & 0xFFFFFFFF
+    return value
+
+
+def restore_source(path: Path) -> bool:
+    """압축해 둔 원본을 제자리에서 날 파일로 되돌린다. 이미 날 파일이면 False. 깨졌으면 ValueError 이고 파일은 그대로다."""
+    with path.open("rb") as file:
+        head = file.read(_COMPRESSED_HEADER.size)
+    if not head.startswith(_COMPRESSED_MAGIC):
+        return False
+    content = read_source_bytes(path)
+    if _fnv1a32(content) != _COMPRESSED_HEADER.unpack(head)[-1]:
+        raise ValueError(f"{path}: 푼 바이트의 체크섬이 머리와 다르다")
+    replace_bytes_atomically(path, content)
+    return True
 
 
 def make_source_disk_path(asset_id: str) -> str:

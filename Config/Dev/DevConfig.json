@@ -108,6 +108,8 @@
     },
     "_sourceStore": {
         "_root": "SourceStore",
-        "_rootEnvironment": ""
+        "_rootEnvironment": "",
+        "_listCompressedExtension": [ ".glb", ".vrm", ".bin", ".hdr", ".abc", ".r16", ".tga", ".bmp" ],
+        "_compressionLevel": 19
     }
 }
