@@ -19,9 +19,9 @@ namespace sw
     StandardInputReader::StandardInputReader()
         : _thread{}
         , _mutex{}
+        , _endOfInput{ 0 }
         , _listLine{}
         , _partialLine{}
-        , _endOfInput{ 0 }
         , _readLoopDone{ 0 }
     {
     }

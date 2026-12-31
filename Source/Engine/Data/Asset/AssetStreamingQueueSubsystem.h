@@ -144,6 +144,7 @@ namespace sw
     private:
         PROPERTY( NoSave )
         mutable mutex _mutex;
+        mutable mutex _completedMutex; ///< 완료 목록(`_listCompleted`)을 지킨다
         PROPERTY( NoSave )
         unordered_map<string, PathState> _mapPath SW_GUARDED_BY( _mutex ); ///< 경로마다 상태 하나(진행 · 결과 · 세대 · 요청자 · 읽기)
         /** @brief 진행 중인 세대 → 경로입니다. 찾기 태스크 · 읽기 완료는 세대만 든다 — 경로 글을 캡처하면 델리게이트 인라인 버퍼를 넘는다. 끝남 · 취소 · 종료가 지운다. */
@@ -161,7 +162,6 @@ namespace sw
         vector<AsyncReadHandle> _listDetachedIO SW_GUARDED_BY( _mutex );
         /** @brief 이 큐가 낸 태스크(찾기)를 묶는 그룹입니다(처음 낼 때 만든다). `shutdown` 은 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 이것만 기다린다 — 영구 태스크가 종료를 막지 않게. */
         TaskGroupHandle _taskGroup SW_GUARDED_BY( _mutex );
-        mutable mutex              _completedMutex;
         /** @brief `update` 가 부를 완료 목록입니다. 크기 상한이 없다 — 고정 용량 큐는 같은 경로에 콜백이 몰리면(편승 1024 개 초과) 넘친 완료를 말없이 버린다. */
         deque<CompletedItem> _listCompleted;
 

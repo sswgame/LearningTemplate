@@ -320,11 +320,11 @@ namespace sw
             }
 
         private:
-            Allocator _allocator;
-            T*        _pData    = nullptr;
-            size_t    _capacity = 0; ///< 0 또는 2 의 거듭제곱
-            size_t    _head     = 0; ///< 앞 원소의 물리 칸
-            size_t    _size     = 0;
+            SW_NO_UNIQUE_ADDRESS Allocator _allocator;
+            T*                             _pData    = nullptr;
+            size_t                         _capacity = 0; ///< 0 또는 2 의 거듭제곱
+            size_t                         _head     = 0; ///< 앞 원소의 물리 칸
+            size_t                         _size     = 0;
         };
     } // namespace internal
 

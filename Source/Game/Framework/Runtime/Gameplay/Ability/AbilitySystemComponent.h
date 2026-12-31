@@ -797,10 +797,14 @@ namespace sw
         PROPERTY( NoSave )
         uint32 _listLockDepth;
         PROPERTY( NoSave )
-        uint32                      _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
-        const AbilityEffectContext* _pExecutingContext;          ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
+        uint32 _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
+        PROPERTY( CustomSave )
+        float32                     _time;
+        const AbilityEffectContext* _pExecutingContext; ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
         PROPERTY( NoSave )
         vector<EvaluatedModifier> _listModifierScratch; ///< `executeSpec` 가 빌려 쓰는 평가 목록(용량 재사용). 안에서 다시 들어오면 비어 있어 안쪽이 새 목록을 만든다
+        PROPERTY( NoSave )
+        GameSeconds _pendingCatchUp{}; ///< 플레이 시작 전에 받은 따라잡을 시간 — 들고 있는 상태를 연 뒤에 흘린다
         PROPERTY( NoSave )
         uint8 _bHasPendingRemoval;
         PROPERTY( NoSave )
@@ -809,8 +813,6 @@ namespace sw
         uint8 _bRestoringState; ///< `applySaveState` 안이다 — 집계 · 태그 반응 · 피해 숫자를 미룬다
         PROPERTY( NoSave )
         uint8 _bWantsTick; ///< 마지막으로 요청한 주 틱 — 틱 중 요청은 미뤄져 `canEverTick` 이 늦게 바뀌므로 요청 값과 견준다
-        PROPERTY( NoSave )
-        uint8 _bManualTime; ///< `setManualTime` — 틱을 늘 끈다
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 플레이 시작 전에 받은 상태
 
@@ -827,10 +829,8 @@ namespace sw
         uint8 _bShowDamageNumbers : 1;
         PROPERTY( Category = "Ability System", DisplayName = "Time Catch Up", Tooltip = "Effects and cooldowns keep running while the object is streamed out (applied when it comes back)" )
         uint8 _bTimeCatchUp : 1;
-        PROPERTY( CustomSave )
-        float32 _time;
         PROPERTY( NoSave )
-        GameSeconds _pendingCatchUp{}; ///< 플레이 시작 전에 받은 따라잡을 시간 — 들고 있는 상태를 연 뒤에 흘린다
+        uint8 _bManualTime; ///< `setManualTime` — 틱을 늘 끈다
 
     private:
         PROPERTY( Interface = ITimeCatchUp )

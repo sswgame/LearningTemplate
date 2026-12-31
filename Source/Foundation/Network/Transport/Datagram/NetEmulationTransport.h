@@ -187,8 +187,9 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        mutable mutex        _mutex;
-        INetTransport* const _pInner; ///< 생성 때 정하고 바뀌지 않는다(const — 잠금 없이 읽는다)
+        mutable mutex                 _mutex;
+        DeterministicRandom32 _random SW_GUARDED_BY( _mutex ); ///< 손실 · 지연 흔들림 난수(씨앗이 같으면 같은 수열 — 테스트 · 재현)
+        INetTransport* const          _pInner;                 ///< 생성 때 정하고 바뀌지 않는다(const — 잠금 없이 읽는다)
         PROPERTY( NoSave )
         vector<Delayed> _listPending  SW_GUARDED_BY( _mutex ); ///< 보내는 쪽 조건으로 늦춘 패킷
         vector<Delayed> _listIncoming SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷((전할 때, 도착 순서) 최소 힙)
@@ -202,6 +203,5 @@ namespace sw
         MonotonicNanoseconds _time                 SW_GUARDED_BY( _mutex );
         MonotonicNanoseconds _outageUntil          SW_GUARDED_BY( _mutex ); ///< 이 시각 전까지 보내고 받는 것을 모두 버린다(min() 이면 끊김 없음)
         uint64 _order                              SW_GUARDED_BY( _mutex );
-        DeterministicRandom32 _random              SW_GUARDED_BY( _mutex ); ///< 손실 · 지연 흔들림 난수(씨앗이 같으면 같은 수열 — 테스트 · 재현)
     };
 } // namespace sw

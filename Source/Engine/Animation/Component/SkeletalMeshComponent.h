@@ -442,7 +442,28 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Visibility Based Tick Option",
                   Tooltip = "What keeps running while not visible: time, notifies and root motion always; AlwaysTickPoseAndRefreshBones also refreshes bones (required by hit zones and socket hit windows)" )
         VisibilityBasedAnimationTickOption _visibilityBasedTickOption{ VisibilityBasedAnimationTickOption::AlwaysTickPose };
-        SharedAssetRef<Skeleton>           _skeleton;
+        PROPERTY( NoSave )
+        AnimationCrowdMode _crowdMode;
+        PROPERTY( Category = "Animation", DisplayName = "Follow Parent Pose", Tooltip = "Use the parent object's skeletal mesh as the leader pose" )
+        uint8 _bFollowParentPose : 1;
+        PROPERTY( NoSave )
+        uint8 _bVisibleHint : 1;
+        PROPERTY( NoSave )
+        uint8 _bPoseDirty : 1;
+        PROPERTY( NoSave )
+        uint8 _bInterpolateFrame : 1; ///< 이번 프레임은 평가 없이 보간만 한다
+        PROPERTY( Category = "Animation", DisplayName = "Share Crowd Pose",
+                  Tooltip = "Share one evaluated pose and skinned vertex range with skeletalMeshes in the same state (crowds); far skeletalMeshes switch to vertex animation" )
+        uint8 _bShareCrowdPose : 1;
+        PROPERTY( NoSave )
+        uint8 _bHasDependents : 1; ///< 다른 유닛이 이 유닛의 포즈를 읽는다(VAT 로 넘기지 않는다)
+        PROPERTY( NoSave )
+        uint8 _bRuntimeSkeleton : 1; ///< 스켈레톤을 코드가 정했다(`setSkeleton`) — 빈 경로로 다시 풀 때 지키지 않는다
+        PROPERTY( NoSave )
+        uint8 _bModelSpaceStale : 1; ///< `BasePose` 뒤에 로컬 포즈를 쓰기로 꺼냈다 — `PostProcess` 가 모델 공간을 다시 구한다
+        PROPERTY( NoSave )
+        uint8                    _bLocalPosePending : 1; ///< 보간 프레임이 모델 공간만 냈다 — `_localPose` 는 `fillLocalPose` 가 채운다
+        SharedAssetRef<Skeleton> _skeleton;
         /// @brief 스킨드 메시의 공유 원본입니다. 동일성 확인과 핫 리로드 대조에 씁니다. 이 컴포넌트의 메시는 그 복사본입니다.
         PROPERTY( NoSave )
         shared_ptr<Mesh> _skinSourceMesh;
@@ -487,33 +508,12 @@ namespace sw
         PROPERTY( NoSave )
         uint32 _modelSpaceRevision; ///< `_listModelSpace` 를 다시 구하거나 묶음에 들고 날 때마다 오른다(`getModelSpaceRevision`)
         PROPERTY( NoSave )
+        uint32 _drawnSkinSlot; ///< 지난번 알린 그리는 칸 — 바뀌면 인스턴스를 다시 싣게 한다(`refreshDrawnSkinSlot`)
+        PROPERTY( NoSave )
         vector<float32>       _listMorphWeight;      ///< 그리는 메시의 모프 타깃 가중치(타깃 순서)
         AnimationCrowdBucket* _pCrowdBucket;         ///< 나누는 묶음이다. 군중이 소유하며 참조 수로 보호된다
         const AnimationClip*  _pVertexAnimationClip; ///< VAT 로 그리는 클립이다. 바뀌면 시간 오프셋을 다시 기록한다
         PROPERTY( NoSave )
         AnimationSkinAllocation _skinSlot; ///< 이 유닛의 스킨 결과 칸(`getSkinSlot`)
-        PROPERTY( NoSave )
-        uint32 _drawnSkinSlot; ///< 지난번 알린 그리는 칸 — 바뀌면 인스턴스를 다시 싣게 한다(`refreshDrawnSkinSlot`)
-        PROPERTY( NoSave )
-        AnimationCrowdMode _crowdMode;
-        PROPERTY( Category = "Animation", DisplayName = "Follow Parent Pose", Tooltip = "Use the parent object's skeletal mesh as the leader pose" )
-        uint8 _bFollowParentPose : 1;
-        PROPERTY( NoSave )
-        uint8 _bVisibleHint : 1;
-        PROPERTY( NoSave )
-        uint8 _bPoseDirty : 1;
-        PROPERTY( NoSave )
-        uint8 _bInterpolateFrame : 1; ///< 이번 프레임은 평가 없이 보간만 한다
-        PROPERTY( Category = "Animation", DisplayName = "Share Crowd Pose",
-                  Tooltip = "Share one evaluated pose and skinned vertex range with skeletalMeshes in the same state (crowds); far skeletalMeshes switch to vertex animation" )
-        uint8 _bShareCrowdPose : 1;
-        PROPERTY( NoSave )
-        uint8 _bHasDependents : 1; ///< 다른 유닛이 이 유닛의 포즈를 읽는다(VAT 로 넘기지 않는다)
-        PROPERTY( NoSave )
-        uint8 _bRuntimeSkeleton : 1; ///< 스켈레톤을 코드가 정했다(`setSkeleton`) — 빈 경로로 다시 풀 때 지키지 않는다
-        PROPERTY( NoSave )
-        uint8 _bModelSpaceStale : 1; ///< `BasePose` 뒤에 로컬 포즈를 쓰기로 꺼냈다 — `PostProcess` 가 모델 공간을 다시 구한다
-        PROPERTY( NoSave )
-        uint8 _bLocalPosePending : 1; ///< 보간 프레임이 모델 공간만 냈다 — `_localPose` 는 `fillLocalPose` 가 채운다
     };
 } // namespace sw

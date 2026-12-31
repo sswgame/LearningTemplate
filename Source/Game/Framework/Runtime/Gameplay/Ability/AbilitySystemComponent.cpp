@@ -72,19 +72,19 @@ namespace sw
         , _effectLog{}
         , _listLockDepth{ 0 }
         , _blockedHealthDecreaseCount{ 0 }
+        , _time{ 0.0f }
         , _pExecutingContext{ nullptr }
         , _listModifierScratch{}
         , _bHasPendingRemoval{ SW_FALSE }
         , _bRefreshingOngoingTags{ SW_FALSE }
         , _bRestoringState{ SW_FALSE }
         , _bWantsTick{ SW_FALSE }
-        , _bManualTime{ SW_FALSE }
         , _restore{}
         , _healthAttribute{ CombatAttributes::health() } // 프레임워크 공용 어트리뷰트 세트의 이름(엔진 상수) — 다른 세트를 쓰는 데이터가 덮는다
         , _maxHealthAttribute{ CombatAttributes::maxHealth() }
         , _bShowDamageNumbers{ SW_FALSE }
         , _bTimeCatchUp{ SW_TRUE }
-        , _time{ 0.0f }
+        , _bManualTime{ SW_FALSE }
     {
         // 결정: 태그가 바뀌는 길(이펙트 · 어빌리티 · 이펙트 없이 붙인 태그)은 여럿이지만 알림은 집합 하나에서 나온다 — 걸린 동안의 조건과
         // 태그로 발동하는 어빌리티는 그 알림 하나에 건다. 소멸자의 `unregisterAllChanged` 가 함께 푼다.

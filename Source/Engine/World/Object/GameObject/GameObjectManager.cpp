@@ -383,7 +383,8 @@ namespace sw
         /** @brief 타입별 컴포넌트 레지스트리입니다(빛 포함). */
         ComponentRegistry _componentRegistry;
 
-        mutable spin_lock _mutex; ///< 오브젝트 저장소의 잠금. 잎이라 쥔 채 로그를 쓰지 않는다
+        mutable spin_lock _mutex;      ///< 오브젝트 저장소의 잠금. 잎이라 쥔 채 로그를 쓰지 않는다
+        uint32            _clearRound; ///< 이번 비우기가 거둔 횟수(`kMaxClearRounds`)
 
         TypedPoolAllocator<GameObject>         _poolGameObject;
         ComponentPoolTable _componentPoolTable SW_GUARDED_BY( _mutex );
@@ -405,7 +406,6 @@ namespace sw
         size_t                   _endingObjectCursor;   ///< `_listEndingObject` 에서 다음에 끝낼 자리
         vector<GameObject*>      _listClearingObject;   ///< 나눠 비우는(`clear( key, budget )`) 이번 바퀴의 오브젝트들. 목록 · id 표에서는 이미 빠졌다
         size_t                   _clearingObjectCursor; ///< `_listClearingObject` 에서 다음에 해체할 자리
-        uint32                   _clearRound;           ///< 이번 비우기가 거둔 횟수(`kMaxClearRounds`)
         ComponentBeginPlayQueue  _beginPlayQueue;
         vector<ComponentHandle>  _listProcessingBeginPlay;   ///< `startPendingComponents` 가 도는 목록이다(게임 스레드만, 할당 재사용). 비어 있지 않으면 예산이 닳아 남았다
         size_t                   _processingBeginPlayCursor; ///< `_listProcessingBeginPlay` 에서 다음에 시작할 자리
@@ -449,6 +449,7 @@ namespace sw
             , _tickScheduler{ manager, _transformHierarchy, _primitiveRegistry, manager._structuralChangeBuffer }
             , _componentRegistry{}
             , _mutex{}
+            , _clearRound{ 0 }
             , _poolGameObject{ ComponentPoolEntry::kMemoryTag, 256 }
             , _componentPoolTable{}
             , _nameTable{}
@@ -467,7 +468,6 @@ namespace sw
             , _endingObjectCursor{ 0 }
             , _listClearingObject{}
             , _clearingObjectCursor{ 0 }
-            , _clearRound{ 0 }
             , _beginPlayQueue{}
             , _listProcessingBeginPlay{}
             , _processingBeginPlayCursor{ 0 }

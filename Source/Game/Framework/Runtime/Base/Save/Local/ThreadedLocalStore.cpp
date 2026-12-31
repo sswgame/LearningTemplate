@@ -15,8 +15,8 @@ namespace sw
         , _worker{}
         , _mutex{}
         , _completionReady{}
-        , _requestIDAllocator{}
         , _pendingCount{ 0 }
+        , _requestIDAllocator{}
     {
         _worker.start( GameFrameworkThreadAccess::getKey(), "LocalStore", SW_DELEGATE_METHOD( DedicatedWorker<LocalStoreRequest>::ProcessDelegate, &ThreadedLocalStore::processRequest, this ) );
     }

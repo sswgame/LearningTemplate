@@ -174,13 +174,13 @@ namespace sw
     private:
         ClockReference _clock; ///< 요청 시한을 재는 시계
         PROPERTY( NoSave )
-        mutable mutex _mutex;
+        mutable mutex             _mutex;
+        int32 _maxPendingRequests SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
         unordered_map<uint64, Pending> _mapPending SW_GUARDED_BY( _mutex );
         BitWriter _writer                          SW_GUARDED_BY( _mutex ); ///< 비밀 쓰개(`BitWriter::makeSecret`)다. 로그인 비밀번호 · 토큰 요청 본문이 지나가므로 다시 쓸 때 · 사라질 때 지운다.
         StreamMessageEndpoint* _pEndpoint          SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _requestIDAllocator    SW_GUARDED_BY( _mutex );
-        int32 _maxPendingRequests                  SW_GUARDED_BY( _mutex );
     };
 
     /** @brief 요청 · 응답 프레임 머리의 128 비트 값과 몸 위치를 다루는 함수 묶음입니다(와이어 형식은 파일 머리). 쓰는 쪽(`NetRequestClient`)과 읽는 쪽(`NetRequestServer`)이 같은 함수를 쓴다. */

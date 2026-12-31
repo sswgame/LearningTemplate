@@ -608,10 +608,10 @@ namespace sw
 
         private:
             mutex                                           _mutex;
+            uint8 _bExhaustedLogged                         SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 바닥났다는 오류를 한 번만 남기는 래치
             IDAllocator<uint32, IDPolicy::Reuse> _freeBlock SW_GUARDED_BY( _mutex );
             vector<RecycleBatch> _listPendingRecycle        SW_GUARDED_BY( _mutex );
-            vector<vector<uint32>> _listEmptyList           SW_GUARDED_BY( _mutex );             ///< 돌아온 빈 벡터이며 용량을 남겨 둔다
-            uint8 _bExhaustedLogged                         SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 바닥났다는 오류를 한 번만 남기는 래치
+            vector<vector<uint32>> _listEmptyList           SW_GUARDED_BY( _mutex ); ///< 돌아온 빈 벡터이며 용량을 남겨 둔다
         };
 
         /**
@@ -1104,10 +1104,6 @@ namespace sw
         RHITransientHeapTable<Microsoft::WRL::ComPtr<D3D12MA::Allocation>> _transientHeaps;
 
     private:
-        /// @brief 구조 버퍼 복사 리스트(`StructuredUploadSlot`)의 기록과, 프레임 리스트 제출 · 프레임 펜스 Signal 과 값 올리기를 지킵니다. 열어 두는 동안 잠급니다.
-        /// @details 텍스처 전송은 이 락을 잡지 않습니다(`D3D12TransferQueue`). 그래서 큰 텍스처의 소스 복사 · 풋프린트 계산 · 리스트 기록이 렌더 스레드의 프레임 제출과 겨루지 않는다.
-        mutex _uploadSlotMutex;
-
         Microsoft::WRL::ComPtr<IDXGIFactory4>              _factory; ///< 기동 때 어댑터를 고르고 메인 스왑체인을 만든 팩터리. 다른 창의 스왑체인도 이것으로 만든다
         Microsoft::WRL::ComPtr<ID3D12Device>               _device;
         Microsoft::WRL::ComPtr<D3D12MA::Allocator>         _allocator; ///< 이 디바이스의 모든 버퍼 · 텍스처 메모리를 준다. 자원이 모두 사라진 뒤 놓는다(`releaseAllocator`).
@@ -1133,7 +1129,10 @@ namespace sw
         /// @brief 지금 기록 중인 프레임 세그먼트입니다. beginFrame 이 _commandList 로 시작합니다.
         ID3D12GraphicsCommandList4* _pActiveFrameList;
         /// @brief 병렬 기록용 리스트와 얼로케이터의 재사용 풀입니다. 태스크 스레드가 동시에 빌려 가므로 잠급니다.
-        mutable mutex                                  _commandListPoolMutex;
+        mutable mutex _commandListPoolMutex;
+        /// @brief 구조 버퍼 복사 리스트(`StructuredUploadSlot`)의 기록과, 프레임 리스트 제출 · 프레임 펜스 Signal 과 값 올리기를 지킵니다. 열어 두는 동안 잠급니다.
+        /// @details 텍스처 전송은 이 락을 잡지 않습니다(`D3D12TransferQueue`). 그래서 큰 텍스처의 소스 복사 · 풋프린트 계산 · 리스트 기록이 렌더 스레드의 프레임 제출과 겨루지 않는다.
+        mutex                                          _uploadSlotMutex;
         vector<CommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
         /// @brief 컴퓨트 큐 리스트(COMPUTE 종류)의 재사용 풀입니다. DIRECT 쌍과 섞으면 다른 큐에 낼 수 없는 리스트를 빌려 준다.
         vector<CommandListEntry> _listFreeComputeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );

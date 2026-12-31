@@ -529,9 +529,9 @@ namespace sw
             static constexpr uint32 kMaxMissingEntries = 4096;
 
             mutable mutex                          _mutex{};
+            uint32 _missingCount                   SW_GUARDED_BY( _mutex ){ 0 }; ///< "없음" 칸 수
             unordered_map<string, Entry> _mapEntry SW_GUARDED_BY( _mutex ){};
             uint64 _layoutGeneration               SW_GUARDED_BY( _mutex ){ 0 }; ///< 검색 목록 · 루트 · 마운트가 바뀔 때마다 오른다
-            uint32 _missingCount                   SW_GUARDED_BY( _mutex ){ 0 }; ///< "없음" 칸 수
         };
 
         /** @brief 에셋 id 하나가 가리키는 디스크 자리입니다 — 도메인 루트 폴더와 그 아래 키(빈 키는 도메인 루트 자신). */
@@ -636,9 +636,9 @@ namespace sw
 
         private:
             mutable mutex                _mutex{};
+            atomic<uint32>               _count{ 0 }; ///< `_listMounted` 의 크기. 0 이면 id 정규화 · 잠금 없이 "없음" 이다
             vector<Mounted> _listMounted SW_GUARDED_BY( _mutex ){};
             atomic<uint64>               _generation{ 0 };
-            atomic<uint32>               _count{ 0 }; ///< `_listMounted` 의 크기. 0 이면 id 정규화 · 잠금 없이 "없음" 이다
         };
 
         /** @brief 같은 id 가 다른 결과로 읽히게 바뀐 기록(`markReadContextChanged`)입니다. 제 잠금을 가진다. */

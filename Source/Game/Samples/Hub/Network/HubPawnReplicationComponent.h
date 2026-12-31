@@ -223,6 +223,9 @@ namespace sw
         vector<HubWildCreatureDef> _listWildCreature{};
         PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance" )
         float32 _spawnSearchRadius{ 3.0f };
+        PROPERTY( NoSave )
+        uint8                  _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)
+        [[maybe_unused]] uint8 _reserved    : 7;
         PROPERTY( Category = "Network", DisplayName = "Replication", Tooltip = "Fixed step, correction smoothing and interest area of the pawn replication" )
         PawnNetSettings _net;
 
@@ -257,8 +260,5 @@ namespace sw
         uint32 _pendingPawnNetObjectID; ///< 클라이언트 — 모은 발동을 낸 폰(폰이 바뀌면 모은 것을 버린다)
         PROPERTY( NoSave )
         uint32 _localAvatarID; ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
-        PROPERTY( NoSave )
-        uint8                  _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)
-        [[maybe_unused]] uint8 _reserved    : 7;
     };
 } // namespace sw

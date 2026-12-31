@@ -103,10 +103,10 @@ namespace sw
         mutable mutex         _mutex;
         condition_variable    _jobReady;
         condition_variable    _jobDone; ///< 끝난 작업이 생겼다(`waitCompletions`)
+        uint8                 _bStopping;
         OnceInit<ISQLDriver*> _pDriver;
         int32 _pendingCount   SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
         int32 _waiterCount SW_GUARDED_BY( _mutex );
-        uint8              _bStopping;
     };
 } // namespace sw

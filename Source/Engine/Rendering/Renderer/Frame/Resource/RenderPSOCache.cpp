@@ -32,7 +32,8 @@ namespace sw
         ShaderBindingLayoutCache                                                        _bindingLayoutCache;
         unordered_map<RHIPipelineStateHandle, const ShaderBindingLayout*> _mapPSOLayout SW_GUARDED_BY( _layoutMutex );
         unordered_map<RHIPipelineStateHandle, RHIPipelineStateDesc> _mapPSODesc         SW_GUARDED_BY( _layoutMutex );
-        mutable spin_lock                                                               _layoutMutex; ///< 기록 워커들이 배치마다 조회만 한다 — 공유 잠금(언리얼 PSO 캐시의 `FRWLock`)
+        mutable spin_lock                                                               _layoutMutex;      ///< 기록 워커들이 배치마다 조회만 한다 — 공유 잠금(언리얼 PSO 캐시의 `FRWLock`)
+        mutable spin_lock                                                               _materialPSOMutex; ///< `_layoutMutex` 와 같은 까닭의 공유 잠금
         /// @brief 엔진이 만들어 둔 패스별 PSO 입니다(키 = 패스 종류 이름).
         unordered_map<hashed_string, PassPSOEntry> _mapEnginePSO;
         /// @brief 주 출력에 그리는 패스의 PSO 를 대상 렌더 타깃 포맷별로 둡니다(키 = makeOutputPSOKey). 백버퍼와 에디터 뷰 RT 는 포맷이 다를 수 있습니다.
@@ -63,7 +64,6 @@ namespace sw
         unordered_map<MaterialPSOKey, MaterialPSOEntry> _mapMaterialPSO SW_GUARDED_BY( _materialPSOMutex );
         /// @brief 셰이더 핫 리로드가 변형 표에서 빼 맡아 둔 `Ready` 변형입니다. 같은 키의 새 변형이 오면 놓거나 되돌리고(`setMaterialPSO`), 리로드가 그 패스 PSO 를 새로 만들면 키를 새 핸들로 옮긴다(`moveVariantsToPass`).
         unordered_map<MaterialPSOKey, MaterialPSOEntry> _mapPreviousMaterialPSO SW_GUARDED_BY( _materialPSOMutex );
-        mutable spin_lock                                                       _materialPSOMutex; ///< `_layoutMutex` 와 같은 까닭의 공유 잠금
         /// @brief 머티리얼 변형의 생성 줄과 전용 스레드입니다. 캐시가 소유해 미리보기 렌더러와 함께 씁니다(해제는 `releaseAll` 이 스레드부터 합류합니다).
         MaterialPSOBuilder _materialPSOBuilder{ _bindingLayoutCache };
         uint64             _pollFrameNumber{ ~uint64{ 0 } }; ///< `_buildBudget` 을 연 장치 프레임(렌더 스레드)

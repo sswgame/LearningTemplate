@@ -56,6 +56,10 @@ namespace sw
 
     LocalizationSubsystem::LocalizationSubsystem()
         : _mutex{}
+        , _bEngineInstance{ SW_FALSE }
+        , _bModuleProjectsSynced{ SW_FALSE }
+        , _bModuleProjectsComplete{ SW_FALSE }
+        , _reserved{ 0 }
         , _projects{}
         , _lookup{}
         , _startupLanguage{}
@@ -64,10 +68,6 @@ namespace sw
         , _missingKeys{}
         , _textRevision{ 0 }
         , _syncedModuleProjectGeneration{ 0 }
-        , _bEngineInstance{ SW_FALSE }
-        , _bModuleProjectsSynced{ SW_FALSE }
-        , _bModuleProjectsComplete{ SW_FALSE }
-        , _reserved{ 0 }
         , _onLanguageChanged{}
     {
     }

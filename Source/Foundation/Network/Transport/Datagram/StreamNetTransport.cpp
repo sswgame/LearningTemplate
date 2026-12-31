@@ -26,15 +26,15 @@ namespace sw
         : _handler{ *this }
         , _mutex{}
         , _receivedCondition{}
+        , _bOpen{ SW_FALSE }
+        , _bConnecting{ SW_FALSE }
+        , _bWakeRequested{ SW_FALSE }
         , _mapHandleByAddress{}
         , _mapPeer{}
         , _listInbox{}
         , _mapInboxCountByAddress{}
         , _localAddress{}
         , _serverAddress{}
-        , _bOpen{ SW_FALSE }
-        , _bConnecting{ SW_FALSE }
-        , _bWakeRequested{ SW_FALSE }
         , _pStream{ std::move( pStream ) }
     {
     }

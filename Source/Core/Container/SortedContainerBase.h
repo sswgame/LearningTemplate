@@ -35,7 +35,7 @@ namespace sw::internal
     template <typename Value, typename Compare>
     struct PairKeyLess
     {
-        Compare _comp;
+        SW_NO_UNIQUE_ADDRESS Compare _comp;
 
         bool operator()( const Value& left, const Value& right ) const { return _comp( left.first, right.first ); }
         template <typename K>
@@ -163,7 +163,7 @@ namespace sw::internal
     private:
         struct SetLess
         {
-            Compare _comp;
+            SW_NO_UNIQUE_ADDRESS Compare _comp;
             template <typename L, typename R>
             bool operator()( const L& left, const R& right ) const
             {
@@ -234,8 +234,8 @@ namespace sw::internal
         }
 
     private:
-        Container _data;
-        ValueLess _less;
+        Container                      _data;
+        SW_NO_UNIQUE_ADDRESS ValueLess _less;
     };
 
     /**

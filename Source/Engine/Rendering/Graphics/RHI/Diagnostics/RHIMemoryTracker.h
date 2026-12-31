@@ -259,10 +259,10 @@ namespace sw
     private:
         PROPERTY( NoSave )
         mutable mutex                    _mutex;
+        RHIMemorySizeBasis               _sizeBasis;
         unordered_map<uint64, LiveEntry> _arrMapIDToEntry[kEnumCount<RHIMemoryKeySpace>] SW_GUARDED_BY( _mutex );
         RHIMemoryTypeStats               _arrStat[kEnumCount<RHIMemoryType>] SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
         RHIMemoryBudget _driverBudget SW_GUARDED_BY( _mutex );
-        RHIMemorySizeBasis            _sizeBasis;
     };
 } // namespace sw

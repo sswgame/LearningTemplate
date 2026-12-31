@@ -58,9 +58,9 @@ namespace sw
 
     ConsoleLogOutput::ConsoleLogOutput()
         : _mutex{}
-        , _pCachedConsoleHandle{ nullptr }
         , _defaultConsoleAttribute{ 0 }
         , _bHasConsole{ SW_FALSE }
+        , _pCachedConsoleHandle{ nullptr }
     {
     }
 

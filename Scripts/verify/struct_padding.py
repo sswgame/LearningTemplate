@@ -72,6 +72,8 @@ def _list_storage(record: RecordLayout) -> list[tuple[int, int]]:
     list_item: list[tuple[int, int]] = []
     map_bits: dict[int, int] = {}
     set_occupied = {(field.offset, field.offset + field.size * BITS_PER_BYTE) for field in record.fields if not field.bit_width and field.size > 1}
+    if record.start:
+        set_occupied.add((0, BITS_PER_BYTE))  # 0 은 기반의 자리다 — 거기 놓인 1 바이트 칸은 겹친 빈 멤버다
     for field in record.fields:
         if field.bit_width:
             map_bits[field.size] = map_bits.get(field.size, 0) + field.bit_width
@@ -236,7 +238,8 @@ class _LibClang:
             base_type = library.clang_getCanonicalType(library.clang_getCursorType(base))
             if library.clang_Type_getSizeOf(base_type) > 1 or self.list_members(library.clang_Type_visitFields, base_type):
                 base_size += library.clang_Type_getSizeOf(base_type)
-        first = min(field.offset for field in list_field) // BITS_PER_BYTE
+        # 기반이 있는데 0 에 놓인 칸은 기반에 겹친 빈 멤버(no_unique_address)다. 첫 칸으로 세면 기반이 통째로 줄일 자리가 된다.
+        first = min((field.offset for field in list_field if field.offset or not base_size), default=base_size * BITS_PER_BYTE) // BITS_PER_BYTE
         return min(first, base_size or POINTER_SIZE)
 
     def add_record(self, record_type: _Type, source_prefix: str, list_record: list[RecordLayout]) -> None:

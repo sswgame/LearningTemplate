@@ -92,9 +92,9 @@ namespace sw
     private:
         PROPERTY( NoSave )
         mutable spin_lock _lock;
+        atomic<uint32>    _pollEndCount{ 0 }; ///< 묻기 하나가 끝날 때마다 오른다. `untrack` 가 이 워드에서 잠든다(`Futex`)
         PROPERTY( NoSave )
         vector<Entry> _listEntry SW_GUARDED_BY( _lock );
         const void* _pPolling    SW_GUARDED_BY( _lock ){ nullptr }; ///< 지금 잠금 밖에서 묻는 주인(`pollAll` 은 한 스레드만 부른다)
-        atomic<uint32>           _pollEndCount{ 0 };                ///< 묻기 하나가 끝날 때마다 오른다. `untrack` 가 이 워드에서 잠든다(`Futex`)
     };
 } // namespace sw

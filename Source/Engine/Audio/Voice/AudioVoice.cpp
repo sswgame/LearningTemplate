@@ -94,10 +94,19 @@ namespace sw
         , _lowPass{}
         , _firstFrameLeft{ 0.0f }
         , _binaural{}
+        , _startDelayFrames{ 0 }
         , _stream{}
         , _pGraph{ nullptr }
         , _firstFrameRight{ 0.0f }
         , _bHaveFirstFrame{ SW_FALSE }
+        , _loopMode{ LoopMode::Once }
+        , _bFinished{ SW_FALSE }
+        , _bPaused{ SW_FALSE }
+        , _bStopAtFade{ SW_FALSE }
+        , _bFirstBlock{ SW_TRUE }
+        , _bRampIn{ SW_TRUE }
+        , _bBinaural{ SW_FALSE }
+        , _reservedVoice{ 0 }
         , _position{ 0.0 }
         , _rate{ 1.0 }
         , _arrGain{}
@@ -108,15 +117,6 @@ namespace sw
         , _fadeTarget{ 1.0f }
         , _fadeStep{ 0.0f }
         , _fadeDelayFrames{ 0 }
-        , _startDelayFrames{ 0 }
-        , _loopMode{ LoopMode::Once }
-        , _bFinished{ SW_FALSE }
-        , _bPaused{ SW_FALSE }
-        , _bStopAtFade{ SW_FALSE }
-        , _bFirstBlock{ SW_TRUE }
-        , _bRampIn{ SW_TRUE }
-        , _bBinaural{ SW_FALSE }
-        , _reservedVoice{ 0 }
     {
     }
 

@@ -18,11 +18,11 @@ namespace sw
     NetRequestClient::NetRequestClient( ClockReference clock )
         : _clock{ clock }
         , _mutex{}
+        , _maxPendingRequests{ 1024 }
         , _mapPending{}
         , _writer{ BitWriter::makeSecret() }
         , _pEndpoint{ nullptr }
         , _requestIDAllocator{}
-        , _maxPendingRequests{ 1024 }
     {
     }
 

@@ -117,8 +117,8 @@ namespace sw
         }
 
     private:
-        std::tuple<TRequired*...> _required{};
-        std::tuple<TOptional*...> _optional{};
+        SW_NO_UNIQUE_ADDRESS std::tuple<TRequired*...> _required{};
+        SW_NO_UNIQUE_ADDRESS std::tuple<TOptional*...> _optional{};
     };
 
     /**

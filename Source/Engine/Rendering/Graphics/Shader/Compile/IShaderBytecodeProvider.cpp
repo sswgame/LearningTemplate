@@ -89,9 +89,9 @@ namespace sw
     RuntimeShaderBytecodeProvider::RuntimeShaderBytecodeProvider()
         : _pClaims{ make_unique<ShaderCompileClaims>() }
         , _sessionMutex{}
+        , _reflectionMutex{}
         , _pSession{}
         , _sessionWriteSerial{ 0 }
-        , _reflectionMutex{}
         , _mapReflectionByBytecode{}
     {
     }

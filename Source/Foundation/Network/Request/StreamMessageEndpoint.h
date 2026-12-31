@@ -173,9 +173,9 @@ namespace sw
 
     private:
         mutable mutex                                              _tableMutex;
+        mutable mutex                                              _inboxMutex;
         StreamConnectionMap<Connection> _mapConnection             SW_GUARDED_BY( _tableMutex ); ///< I/O 스레드가 열고 닫는다
         unordered_map<uint64, shared_ptr<Connection>> _mapUnopened SW_GUARDED_BY( _tableMutex ); ///< 열림을 아직 알리지 않은 연결(핸드셰이크 시한이 켜졌을 때만, 키는 핸들). poll 이 알린 것을 빼고 닫힘이 핸들로 뺀다
-        mutable mutex                                              _inboxMutex;
         vector<Event> _listInbox                                   SW_GUARDED_BY( _inboxMutex ); ///< I/O 스레드가 쌓는다.
         SecretBuffer _inboxBytes                                   SW_GUARDED_BY( _inboxMutex ); ///< 프레임 본문을 담는 아레나. 로그인 요청 · 토큰 답이 실려 늘리기 · 비우기 때 지운다
         SW_DEV_MEMBER( ThreadRole )

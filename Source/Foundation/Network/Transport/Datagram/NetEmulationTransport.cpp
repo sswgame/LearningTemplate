@@ -206,6 +206,7 @@ namespace sw
 
     NetEmulationTransport::NetEmulationTransport( INetTransport* pInner, uint32 seed )
         : _mutex{}
+        , _random{ seed }
         , _pInner{ pInner }
         , _listPending{}
         , _listIncoming{}
@@ -217,7 +218,6 @@ namespace sw
         , _time{}
         , _outageUntil{ MonotonicNanoseconds::min() }
         , _order{ 0 }
-        , _random{ seed }
     {
     }
 

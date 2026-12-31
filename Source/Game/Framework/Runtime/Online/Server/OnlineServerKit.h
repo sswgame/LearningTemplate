@@ -347,7 +347,7 @@ namespace sw
         }
 
     private:
-        std::tuple<vector<TImplementation*>...> _listImplementation{};
+        SW_NO_UNIQUE_ADDRESS std::tuple<vector<TImplementation*>...> _listImplementation{};
 
         template <class, class, class, class>
         friend class OnlineServerKit;

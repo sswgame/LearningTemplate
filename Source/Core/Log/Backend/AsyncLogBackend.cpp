@@ -186,8 +186,8 @@ namespace sw
 
     AsyncLogBackend::OutputSet::OutputSet()
         : _mutex{}
-        , _listOutput{}
         , _bNeedsStructured{ false }
+        , _listOutput{}
     {
     }
 

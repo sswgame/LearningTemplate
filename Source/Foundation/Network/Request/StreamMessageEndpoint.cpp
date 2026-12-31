@@ -91,7 +91,8 @@ namespace sw
      */
     struct StreamMessageEndpoint::Connection
     {
-        mutex                              _mutex; ///< 디코더, 보낼 프레임 버퍼, 피어, 핑 몫, 읽기 멈춤 · 닫는 중 · 뗌 깃발을 보호한다.
+        mutex                              _mutex;                     ///< 디코더, 보낼 프레임 버퍼, 피어, 핑 몫, 읽기 멈춤 · 닫는 중 · 뗌 깃발을 보호한다.
+        atomic<int32>                      _outstandingPingCount{ 0 }; ///< 보낸 뒤 퐁이 오지 않은 핑 수. poll 이 올리고 I/O 스레드가 퐁에서 0 으로 되돌린다
         StreamFrameDecoder _decoder        SW_GUARDED_BY( _mutex );
         SecretBuffer _frameScratch         SW_GUARDED_BY( _mutex ); ///< 보낼 프레임을 만드는 스크래치 버퍼. 보낸 뒤 지운다(로그인 비밀번호 · 티켓이 실린다).
         const unique_ptr<StreamPeer> _peer SW_GUARDED_BY( _mutex ); ///< 오가는 모든 바이트가 지나는 길(TLS 면 세션을 거친다). TLS 세션을 만들지 못한 연결은 비었고, 그 연결은 곧 끊는다
@@ -99,20 +100,19 @@ namespace sw
         SecretBuffer _decompressScratch    SW_GUARDED_BY( _mutex ); ///< 받은 봉투를 푼 본문. 사건으로 옮긴 뒤 지운다.
         NetAddress                         _remote{};
         StreamConnectionHandle             _handle{};
-        atomic<int64>                      _roundTripNanoseconds{ constant::InvalidIndex::kInt64 };
         atomic<int32>                      _pendingBytes{ 0 }; ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
+        atomic<int64>                      _roundTripNanoseconds{ constant::InvalidIndex::kInt64 };
         /// 엔드포인트가 연결을 끊은 이유(ProtocolError, SendQueueOverflow, ReceiveOverflow, SecurityFailure). 전송이 알려 주는 이유보다 우선한다.
         /// 쓰기는 연결 잠금 안이고, 닫힘 콜백(`onStreamClosed`)은 잠금 없이 읽는다 — 그 콜백은 연결 잠금을 쥔 채 전송을 닫는 길에서도 불려 잠금을 잡을 수 없다.
         atomic<StreamCloseReason> _errorReason{ StreamCloseReason::None };
         StreamOpenOrigin          _origin{ StreamOpenOrigin::Connected };
         atomic<bool>              _bOpenAnnounced{ false };                                         ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
-        MonotonicNanoseconds      _streamOpenedTime{};                                              ///< 전송이 연 시각 — 이때부터 `_handshakeTimeout` 안에 열림이 알려져야 한다
-        TokenBucket _pingBucket   SW_GUARDED_BY( _mutex ){};                                        ///< 답할 핑의 몫 — 몰아서 `_maxPingsPerSecond` 번, 그 뒤로 초당 그만큼. 만들 때 채운다
-        atomic<int32>             _outstandingPingCount{ 0 };                                       ///< 보낸 뒤 퐁이 오지 않은 핑 수. poll 이 올리고 I/O 스레드가 퐁에서 0 으로 되돌린다
         uint8 _bReceivePaused     SW_GUARDED_BY( _mutex ){ SW_FALSE };                              ///< 읽기를 멈췄다. 디코더에 자르지 않은 프레임이 남아 있을 수 있다(`poll` 이 이어 자른다)
         uint8 _bLocalClosing      SW_GUARDED_BY( _mutex ){ SW_FALSE };                              ///< 이쪽이 우아하게 닫는 중이다. 전송은 상대의 FIN 까지 계속 읽으므로 읽기를 멈출 수 없다
         uint8 _bDetached          SW_GUARDED_BY( _mutex ){ SW_FALSE };                              ///< `shutdown` 이 표에서 뗐다. 켜진 뒤로는 설정 · 전송을 짚지 않는다
         uint8 _bClosedQueued      SW_GUARDED_BY( &StreamMessageEndpoint::_inboxMutex ){ SW_FALSE }; ///< 닫힘 사건을 쌓았다. 연결 잠금이 아니라 엔드포인트의 잠금이다
+        MonotonicNanoseconds      _streamOpenedTime{};                                              ///< 전송이 연 시각 — 이때부터 `_handshakeTimeout` 안에 열림이 알려져야 한다
+        TokenBucket _pingBucket   SW_GUARDED_BY( _mutex ){};                                        ///< 답할 핑의 몫 — 몰아서 `_maxPingsPerSecond` 번, 그 뒤로 초당 그만큼. 만들 때 채운다
 
         /**
          * @brief 피어와 핑 몫은 여기서 정한다 — 만든 뒤에 넣으면 잠금 없는 쓰기이고, 표에서 찾은 다른 스레드의 보내기가 피어 없이 돈다.
@@ -170,9 +170,9 @@ namespace sw
 
     StreamMessageEndpoint::StreamMessageEndpoint()
         : _tableMutex{}
+        , _inboxMutex{}
         , _mapConnection{}
         , _mapUnopened{}
-        , _inboxMutex{}
         , _listInbox{}
         , _inboxBytes{}
         , _listPolling{}
