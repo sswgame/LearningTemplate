@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -21,6 +22,7 @@
 
 namespace sw
 {
+    struct CachedGlyph;
     struct CanvasDrawList;
     struct CanvasQuad;
     struct CanvasTextureRef;
@@ -129,10 +131,10 @@ namespace sw
         /** @brief 변환 · 자르기 스택, 배율, 앵커를 @p state 로 바꿉니다(칠하는 목록과 미룬 글리프 수는 그대로). */
         void restoreState( const State& state );
         /**
-         * @brief 켜면 `drawGlyph` 가 글리프 캐시를 읽기만 합니다(`GlyphCache::findGlyph`). 여러 스레드가 함께 칠할 때 쓰며, 그릴 글리프는 칠하기 전에 만들어 둡니다.
-         * @details 캐시에 없는 글리프는 미룬 것으로 세어 다음 프레임에 다시 칠한다.
+         * @brief 이제부터 `drawGlyph` 가 글리프 캐시에서 찾지 않고 @p listGlyph 를 부른 순서대로 하나씩 씁니다. 여러 스레드가 함께 칠할 때 쓰며, 목록은 `GlyphCache::createGlyphs` 의 결과입니다.
+         * @details nullptr 인 글리프는 미룬 것으로 세어 다음 프레임에 다시 칠한다. 목록보다 많이 그리면 멈춘다(모은 쪽과 그리는 쪽이 어긋났다).
          */
-        void setGlyphLookupOnly( bool bLookupOnly ) { _bGlyphLookupOnly = bLookupOnly ? SW_TRUE : SW_FALSE; }
+        void setPreparedGlyphs( span<const CachedGlyph* const> listGlyph );
         /** @brief 다른 칠하기 도구가 미룬 글리프 수를 더합니다. */
         void addDeferredGlyphCount( uint32 count ) { _deferredGlyphCount += count; }
 
@@ -192,12 +194,13 @@ namespace sw
         void drawImage( const float2& position, const float2& size, const CanvasBrush& brush );
 
     private:
-        CanvasDrawList*         _pDrawList; ///< 칠하는 목록(소유하지 않는다).
-        vector<CanvasTransform> _listTransform;
-        vector<ClipState>       _listClip;
-        float32                 _uiScale;
-        uint32                  _anchor;             ///< 사각형에 붙일 화면 앵커 번호(없으면 constant::InvalidIndex::kUint32)
-        uint32                  _deferredGlyphCount; ///< 래스터화 예산 때문에 미룬 글리프 수입니다(`drawGlyph` 가 올린다).
-        uint8                   _bGlyphLookupOnly;   ///< `setGlyphLookupOnly`
+        CanvasDrawList*                _pDrawList; ///< 칠하는 목록(소유하지 않는다).
+        vector<CanvasTransform>        _listTransform;
+        vector<ClipState>              _listClip;
+        span<const CachedGlyph* const> _listPreparedGlyph; ///< `setPreparedGlyphs` 로 받은 글리프 가운데 아직 쓰지 않은 것
+        float32                        _uiScale;
+        uint32                         _anchor;             ///< 사각형에 붙일 화면 앵커 번호(없으면 constant::InvalidIndex::kUint32)
+        uint32                         _deferredGlyphCount; ///< 래스터화 예산 때문에 미룬 글리프 수입니다(`drawGlyph` 가 올린다).
+        uint8                          _bPreparedGlyphs;    ///< `setPreparedGlyphs` 를 받았다(빈 목록도 받은 것이다)
     };
 } // namespace sw

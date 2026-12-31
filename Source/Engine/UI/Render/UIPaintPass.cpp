@@ -37,23 +37,16 @@ namespace sw
     {
         Widget*              _pWidget{ nullptr };
         CanvasPainter::State _state{};                 ///< 조상의 자르기 · 앵커(자기 자르기는 들어 있지 않다)
+        uint32               _firstGlyph{ 0 };         ///< 이 위젯이 그릴 글리프의 자리(`UIPaintPassBuffers::_listGlyph`)
+        uint32               _glyphCount{ 0 };         ///< 이 위젯이 그릴 글리프 수
         uint32               _deferredGlyphCount{ 0 }; ///< 칠하며 미룬 글리프 수(칠한 스레드가 적는다)
     };
 
-    /** @struct UIPaintAppendItem @brief 프레임 목록에 이어 붙일 위젯 캐시 하나입니다. */
-    struct UIPaintAppendItem
-    {
-        const CanvasDrawList* _pList{ nullptr };
-        float32               _opacity{ 1.0f };
-    };
-
-    /** @struct UIPaintWorker @brief 스레드 칸 하나의 칠하기 도구입니다. 글리프 캐시는 읽기만 합니다. */
+    /** @struct UIPaintWorker @brief 스레드 칸 하나의 칠하기 도구입니다. 글리프는 위젯마다 미리 찾아 둔 것을 받습니다(`CanvasPainter::setPreparedGlyphs`). */
     struct UIPaintWorker
     {
         CanvasDrawList _unused{}; ///< 만들 때 받는 목록(칠할 때마다 위젯 캐시로 바꾼다)
         CanvasPainter  _painter{ _unused, 1.0f };
-
-        UIPaintWorker() { _painter.setGlyphLookupOnly( true ); }
     };
 
     /** @struct UITextLayoutSlot @brief 스레드 칸 하나의 배치기와 그 칸이 이번 묶음에서 본문을 돈 시간입니다. 칸마다 따로 잡아 이웃 칸과 캐시 줄을 나누지 않습니다. */
@@ -72,10 +65,12 @@ namespace sw
     /** @struct UIPaintPassBuffers @brief 순회 한 번이 모은 목록과, 다시 쓰는 배치기 · 칠하기 도구입니다(`UIPaintScratch` 가 쥔다). */
     struct UIPaintPassBuffers
     {
-        vector<UIPaintRepaintItem>           _listRepaint{}; ///< 그리기 순서(부모가 자식보다 앞)
-        vector<UIPaintAppendItem>            _listAppend{};  ///< 그리기 순서(자식 아래 목록, 자손, 자식 위 목록)
+        vector<UIPaintRepaintItem>           _listRepaint{};  ///< 그리기 순서(부모가 자식보다 앞)
+        vector<CanvasDrawList::Source>       _listAppend{};   ///< 이어 붙일 위젯 캐시. 그리기 순서(자식 아래 목록, 자손, 자식 위 목록)
+        vector<CanvasDrawList::QuadCopy>     _listQuadCopy{}; ///< `CanvasDrawList::assignDrawLists` 의 재사용 목록
         vector<TextWidget::LayoutRequest>    _listRequest{};
         vector<GlyphCache::Request>          _listGlyphRequest{};        ///< 다시 칠할 글의 글리프(그리기 순서)
+        vector<const CachedGlyph*>           _listGlyph{};               ///< `_listGlyphRequest` 마다 찾아 둔 글리프(미뤘으면 nullptr). 이번 칠하기에서만 유효하다
         vector<unique_ptr<UITextLayoutSlot>> _listLayoutSlot{};          ///< 번호 = `EngineThreadAccess::getParallelScratchSlot()`
         vector<unique_ptr<UIPaintWorker>>    _listWorker{};              ///< 번호 = `EngineThreadAccess::getParallelScratchSlot()`
         FontSubsystem*                       _pFontSubsystem{ nullptr }; ///< 배치기가 읽는 글꼴 서비스(달라지면 다시 만든다)
@@ -244,7 +239,6 @@ namespace sw
             outCanvas.appendDrawList( output );
             return 0;
         }
-        output.clear();
         output._targetSize = outCanvas._targetSize;
         if ( context._pScratch->_passBuffers == nullptr )
             context._pScratch->_passBuffers = make_unique<UIPaintPassBuffers>();
@@ -261,10 +255,7 @@ namespace sw
         repaintWidgets( context, buffers, output._targetSize );
         {
             SW_PROFILE_SCOPE( "Job.UI.Paint.Append" );
-            for ( const UIPaintAppendItem& item : buffers._listAppend )
-            {
-                output.appendDrawList( *item._pList, item._opacity );
-            }
+            output.assignDrawLists( span<const CanvasDrawList::Source>{ buffers._listAppend.data(), buffers._listAppend.size() }, buffers._listQuadCopy );
         }
         painter.setDrawList( outCanvas );
         outCanvas.appendDrawList( output );
@@ -327,13 +318,15 @@ namespace sw
         // 글리프 캐시(래스터화 순서 · LRU · 시간 예산)는 순서에 결과가 달려 있어 그리기 순서로 모아 여기서 고친다(굽기만 캐시가 워커에 나눈다). 병렬 칠하기는 읽기만 한다.
         SW_PROFILE_SCOPE( "Job.UI.Paint.Glyphs" );
         buffers._listGlyphRequest.clear();
-        for ( const UIPaintRepaintItem& item : buffers._listRepaint )
+        for ( UIPaintRepaintItem& item : buffers._listRepaint )
         {
+            item._firstGlyph = static_cast<uint32>( buffers._listGlyphRequest.size() );
             if ( const TextWidget* pText = TypeCastUtil::castTo<TextWidget>( item._pWidget ) )
                 pText->collectGlyphs( context, buffers._listGlyphRequest );
+            item._glyphCount = static_cast<uint32>( buffers._listGlyphRequest.size() ) - item._firstGlyph;
         }
         if ( buffers._listGlyphRequest.empty() == false )
-            context._pGlyphCache->createGlyphs( span<const GlyphCache::Request>{ buffers._listGlyphRequest.data(), buffers._listGlyphRequest.size() }, context._frameIndex );
+            context._pGlyphCache->createGlyphs( span<const GlyphCache::Request>{ buffers._listGlyphRequest.data(), buffers._listGlyphRequest.size() }, context._frameIndex, buffers._listGlyph );
     }
 
     void UIPaintPass::repaintWidgets( const UIPaintContext& context, UIPaintPassBuffers& buffers, const float2& targetSize )
@@ -346,12 +339,16 @@ namespace sw
         {
             buffers._listWorker.push_back( make_unique<UIPaintWorker>() );
         }
-        // 본문이 읽는 것은 위젯 트리와 문맥 · 만들어 둔 글리프이고, 쓰는 것은 제 칸의 칠하기 도구, 제 항목, 그 위젯의 캐시뿐이다.
+        // 본문이 읽는 것은 제 위젯과 문맥 · 찾아 둔 글리프이고, 쓰는 것은 제 칸의 칠하기 도구, 제 항목, 그 위젯의 캐시뿐이다.
+        // 칸 목록과 글리프는 배열로 받고 글리프 표는 찾지 않는다 — 함께 읽는 sw 컨테이너는 읽을 때마다 경합 계수기를 적어, 글리프마다 표를 찾으면 나눈 이득이 사라진다.
+        const unique_ptr<UIPaintWorker>* const pArrWorker = buffers._listWorker.data();
+        const CachedGlyph* const* const        pArrGlyph  = buffers._listGlyph.data();
         EngineThreadAccess::parallelFor( span<UIPaintRepaintItem>( buffers._listRepaint ), ParallelSchedule::byCost( context._pScratch->_scheduleClock ),
-                                         [&context, &buffers, &targetSize]( uint32 /*index*/, UIPaintRepaintItem& item )
+                                         [&context, pArrWorker, pArrGlyph, &targetSize]( uint32 /*index*/, UIPaintRepaintItem& item )
         {
-            CanvasPainter& painter = buffers._listWorker[EngineThreadAccess::getParallelScratchSlot()]->_painter;
+            CanvasPainter& painter = pArrWorker[EngineThreadAccess::getParallelScratchSlot()]->_painter;
             painter.restoreState( item._state );
+            painter.setPreparedGlyphs( span<const CachedGlyph* const>{ item._glyphCount > 0 ? pArrGlyph + item._firstGlyph : nullptr, item._glyphCount } );
             const uint32      deferredBefore = painter.getDeferredGlyphCount();
             WidgetPaintCache& cache          = *item._pWidget->_paintCache;
             repaintCache( *item._pWidget, context, painter, targetSize, cache._under, false );
@@ -399,8 +396,10 @@ namespace sw
         }
         const float32 opacity = parentOpacity * MathUtil::saturate( widget.computeEffectiveOpacity() );
         if ( bSelfDirty )
-            buffers._listRepaint.push_back( UIPaintRepaintItem{ &widget, painter.captureState(), 0 } );
-        buffers._listAppend.push_back( UIPaintAppendItem{ &cache._under, opacity } );
+            buffers._listRepaint.push_back( UIPaintRepaintItem{ &widget, painter.captureState(), 0, 0, 0 } );
+        // 다시 칠하지 않는 빈 캐시(대부분의 배치 패널, 자식 위 그림이 없는 위젯)는 이어 붙일 것이 없다.
+        if ( bSelfDirty || cache._under.isEmpty() == false )
+            buffers._listAppend.push_back( CanvasDrawList::Source{ &cache._under, opacity } );
 
         PanelWidget* const pPanel = widget.asPanel();
         if ( pPanel != nullptr && pPanel->getChildCount() > 0 )
@@ -456,7 +455,8 @@ namespace sw
                 painter.popClip();
         }
 
-        buffers._listAppend.push_back( UIPaintAppendItem{ &cache._over, opacity } );
+        if ( bSelfDirty || cache._over.isEmpty() == false )
+            buffers._listAppend.push_back( CanvasDrawList::Source{ &cache._over, opacity } );
         painter.setAnchor( previousAnchor );
         widget._dirtyFlags &= ~Internal::kClearBits;
     }

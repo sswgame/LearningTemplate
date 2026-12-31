@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -105,6 +106,24 @@ namespace sw
             optional<uint32> addTexture( const CanvasTextureRef& texture );
         };
 
+        /** @brief 이어 붙일 목록 하나입니다(`assignDrawLists`). */
+        struct Source
+        {
+            const CanvasDrawList* _pList{ nullptr };
+            float32               _opacity{ 1.0f }; ///< `appendDrawList` 의 불투명도
+        };
+
+        /** @brief 원본 일괄 하나의 사각형을 옮기는 일입니다. 구간이 서로 겹치지 않아 워커가 나눠 한다. 가리키는 값은 `assignDrawLists` 안에서만 유효하다. */
+        struct QuadCopy
+        {
+            const CanvasQuad* _pSourceQuad{ nullptr };
+            uint32            _firstQuad{ 0 }; ///< 받는 목록에서의 첫 사각형
+            uint32            _quadCount{ 0 };
+            float32           _opacity{ 1.0f };
+            uint32            _arrTextureSlot[Batch::kMaxTextureCount]{}; ///< 원본의 텍스처 번호 → 받는 일괄의 번호
+            uint8             _bRemapTexture{ SW_FALSE };                 ///< 번호가 하나라도 바뀌었다
+        };
+
         vector<CanvasQuad> _listQuad{};
         vector<Batch>      _listBatch{};
         float2             _targetSize{}; ///< 대상 픽셀 크기(칠하는 쪽이 가위를 대상 안으로 자른다. 0이면 자르지 않는다).
@@ -120,6 +139,12 @@ namespace sw
          * @param opacity 붙인 사각형의 색 · 테두리 색 알파에 곱합니다. 위젯 캐시는 불투명도 없이 칠해 두고 붙일 때 곱한다 — 불투명도가 바뀌어도 다시 칠하지 않는다.
          */
         void appendDrawList( const CanvasDrawList& source, float32 opacity = 1.0f );
+        /**
+         * @brief 지금 내용을 버리고 @p listSource 를 차례로 이어 붙인 것으로 채웁니다(대상 크기는 그대로). 결과는 `clear` 뒤 `appendDrawList` 를 차례로 부른 것과 같습니다.
+         * @details 일괄은 이 스레드가 순서대로 합치고, 사각형 복사 · 텍스처 번호 · 불투명도는 작업 풀이 나눠 한다. 사각형 칸은 비우지 않고 크기만 맞춰, 다시 부를 때 덮어쓸 칸을 먼저 초기화하지 않는다.
+         * @param inoutListScratch 옮길 일을 담는 다시 쓰는 목록입니다. 나갈 때 비어 있습니다.
+         */
+        void assignDrawLists( span<const Source> listSource, vector<QuadCopy>& inoutListScratch );
         /** @brief 사각형 바이트와 일괄(텍스처, 가위, 범위), 대상 크기가 같으면 true 입니다. 내용 번호를 증가시킬지 정하는 데 씁니다. */
         bool isSameContent( const CanvasDrawList& other ) const;
     };
