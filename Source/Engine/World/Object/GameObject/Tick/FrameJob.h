@@ -105,6 +105,15 @@ namespace sw
             if ( fill( _input, _output ) )
                 _job.launchBackground( SW_DELEGATE_METHOD( Delegate<void()>, &SnapshotFrameJob::run, this ) );
         }
+        /** @brief 프레임을 넘겨 돌릴 워커가 있으면(`FrameJob::isBackgroundAvailable`) `launchBackground`, 없으면 `launch` 입니다. */
+        template <typename TFill>
+        void launchBackgroundIfAvailable( TFill&& fill )
+        {
+            if ( FrameJob::isBackgroundAvailable() )
+                launchBackground( fill );
+            else
+                launch( fill );
+        }
         /** @brief 넘긴 본문이 끝났으면(넘긴 것이 없어도) true 입니다. */
         bool isDone() const { return _job.isDone(); }
         /** @brief 입력입니다. 일이 도는 동안에도 읽을 수 있습니다. */

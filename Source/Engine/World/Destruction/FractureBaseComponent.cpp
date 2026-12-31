@@ -106,7 +106,7 @@ namespace sw
         struct FractureBaseComponentInternal
         {
             static constexpr float32 kAxisCount3D           = 3.0f;  ///< 세 축 배율의 평균
-            static constexpr float32 kLeafHullInset         = 0.01f; ///< 잎 셰이프를 안으로 들여 이웃 조각과 겹치지 않게 한다
+            static constexpr float32 kAnchorQueryMargin     = 0.01f; ///< 앵커 World 판정 껍질을 키우는 길이(m)다(`makeQueryShape` 가 음수 축소로 넘긴다)
             static constexpr float32 kMinPushSquared        = 1.0e-8f;
             static constexpr float32 kPushJitter            = 0.25f; ///< 흩는 방향을 조금 비튼다
             static constexpr float32 kRotationChangeEpsilon = 1.0e-7f;
@@ -200,12 +200,12 @@ namespace sw
             static float3     fromAngular( const float3& value ) { return value; }
             static float32    computeVolumeScale( float32 scale ) { return scale * scale * scale; }
 
-            /** @brief 앵커 World 판정에 쓸 잎 껍질입니다(조금 줄여 맞닿은 면은 닿지 않게). */
+            /** @brief 앵커 World 판정에 쓸 잎 껍질입니다(`kAnchorQueryMargin` 만큼 키워 바닥에 맞닿기만 한 면도 닿은 것으로 본다). */
             static PhysicsShapeDesc3D makeQueryShape( const FractureAsset& asset, uint32 leaf, float32 scale )
             {
                 PhysicsShapeDesc3D shape;
                 shape._type = PhysicsShapeType3D::ConvexHull;
-                FractureLeafShapeCacheSubsystem::Manager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, shape._listPoint );
+                FractureLeafShapeCacheSubsystem::Manager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kAnchorQueryMargin, shape._listPoint );
                 return shape;
             }
         };
@@ -223,12 +223,7 @@ namespace sw
 
             static PhysicsShapeDesc2D makeQueryShape( const FractureAsset& asset, uint32 leaf, float32 scale )
             {
-                vector<float3> listPoint;
-                FractureLeafShapeCacheSubsystem::Manager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, listPoint );
-                PhysicsShapeDesc2D shape;
-                shape._type = PhysicsShapeType2D::Polygon;
-                FractureLeafShapeCacheSubsystem::Manager::makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
-                return shape;
+                return FractureLeafShapeCacheSubsystem::Manager::makeLeafPolygon( asset, leaf, scale, -FractureBaseComponentInternal::kAnchorQueryMargin );
             }
         };
 
@@ -1189,10 +1184,7 @@ namespace sw
             return true;
         };
         // Low 줄이다 — Normal 줄에 넘기면 같은 프레임의 다른 합류를 돕던 게임 스레드가 이 긴 일을 집어 짓는다(`FrameJob::launchBackground`).
-        if ( FrameJob::isBackgroundAvailable() )
-            _job.launchBackground( fillInput );
-        else
-            _job.launch( fillInput );
+        _job.launchBackgroundIfAvailable( fillInput );
     }
 
     const FractureBaseComponent::RenderUnits::PieceMeshes::Output& FractureBaseComponent::RenderUnits::PieceMeshes::join()
@@ -1358,10 +1350,7 @@ namespace sw
                 outInput._listPose = _listPiecePose;
                 return true;
             };
-            if ( FrameJob::isBackgroundAvailable() )
-                _bakeJob->_job.launchBackground( fillInput );
-            else
-                _bakeJob->_job.launch( fillInput );
+            _bakeJob->_job.launchBackgroundIfAvailable( fillInput );
         }
         else if ( _stillFrameCount >= FractureBaseComponentInternal::kBakeAfterStillFrames )
         {

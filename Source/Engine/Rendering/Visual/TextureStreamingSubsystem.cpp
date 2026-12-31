@@ -177,10 +177,7 @@ namespace sw
             return true;
         };
         // Low 줄이라 프레임 안의 합류(GPU 씬 수집 등)가 이 일을 집어 끝까지 돌지 않는다. 결정적 실행은 다음 프레임에 꼭 알린다.
-        if ( FrameJob::isBackgroundAvailable() )
-            _job.launchBackground( fillInput );
-        else
-            _job.launch( fillInput );
+        _job.launchBackgroundIfAvailable( fillInput );
     }
 
     void TextureStreamingSubsystem::runMeasureJob( const MeasureInput& input, MeasureOutput& outOutput )

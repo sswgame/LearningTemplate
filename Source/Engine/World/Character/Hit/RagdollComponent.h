@@ -8,7 +8,7 @@
  *          동적이다. 포즈는 후처리 단계(PostProcess)에서 애니메이션 포즈와 지난 물리 프레임의 바디 자세를 뼈 가중치(바디 없는 뼈는 가장 가까운 조상
  *          바디의 가중치)로 섞어서 만든다. 그래서 물리 자세는 한 프레임 늦다.
  *
- *          한 프레임은 다음 순서로 진행한다. 틱(게임이 맞음이나 죽음을 호출한다), 애니메이션 평가(후처리에서 섞고, 마무리에서 가중치와 타이머를 갱신한다),
+ *          한 프레임은 다음 순서로 진행한다. 틱(게임이 맞음이나 죽음을 호출한다), 애니메이션 평가(후처리에서 섞고, 캡처에서 가중치를 갱신하고, 마무리에서 애니메이터를 바꾼다),
  *          물리 프레임이다. 물리 프레임의 시작에서는 바디 종류와 충격량을 적용하고, 스텝마다 키네마틱 바디를 이번 포즈까지 나눠 움직이며,
  *          끝에서는 바디 자세를 모델 공간으로 읽어 두고 가라앉음을 판정한다.
  */
@@ -175,8 +175,8 @@ namespace sw
         void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context );
         void                finishAnimationFrame( SkeletalMeshComponent& unit );
         /**
-         * @brief 마무리(`updateWeights`)가 할 일이 있으면 true 입니다(워커 — `AnimationPhaseTaskTable::_finishNeeded`). 서 있는 히트박스는 직렬 마무리 순회에서 빠집니다.
-         * @details 깨어 있거나 기상 중이면 타이머가 흐른다. 상태만 되돌아가(상태 읽기) 가중치가 남았으면 한 번 더 돌아 0 으로 내린다.
+         * @brief 마무리가 애니메이터를 바꿀 일(움찔 레이어 · 기상)이 있으면 true 입니다(워커 — `AnimationPhaseTaskTable::_finishNeeded`). 나머지 몸은 직렬 마무리 순회에서 빠집니다.
+         * @details 가중치와 반응 타이머는 캡처(`captureAnimationResult`)가 정하므로 보지 않는다. `finishAnimationFrame` 도 첫 줄에서 이것을 묻는다.
          */
         FUNCTION( TestCallable )
         bool isFinishNeeded( const SkeletalMeshComponent& unit ) const;
