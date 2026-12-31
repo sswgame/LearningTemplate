@@ -13,13 +13,18 @@
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
@@ -28,6 +33,7 @@
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+#include "Unit/Engine/World/Scene/PreloadRefTestComponent.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEditorPlaySessionRestore )
@@ -366,6 +372,71 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PrefabVersionSurvivesRestore )
     SW_REQUIRE_NOT_NULL( pPart );
     SW_EXPECT_EQUAL( uint64{ 77 }, pPlaced->_sourceHash );
     SW_EXPECT_EQUAL( uint64{ 88 }, pPart->_sourceHash );
+}
+
+/**
+ * @brief [EditorPlaySessionRestoreTest] Play 는 씬이 쓸 에셋을 다 읽은 프레임에 시작하고, 기다리는 동안은 정지 상태이며, 정지에서 누른 Step 의 수는 시작한 뒤에 남는다.
+ *        없으면 Play 를 누른 프레임이 애니메이션 그래프를 하나씩 동기로 읽었다. Step 을 잃으면 한 프레임만 보려던 플레이가 계속 돈다
+ */
+SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayStartsAfterTheSceneAssetsAreRead )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false }; // 결정적 실행은 기다리지 않는다
+    const test::ScopedScratchDomain          domain;
+    const string                             partID = test::ScopedScratchDomain::makeID( "session_part.prefab.xml" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "session_part.prefab.xml" ), PreloadRefTestComponent::kPlainPrefabXML ).has_value() );
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    const ScopedEditorScope scopedEditor( scope );
+    SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
+    SW_REQUIRE_TRUE( PreloadRefTestComponent::addObject( *sceneManager.findActiveObjectManager(), partID ) );
+
+    EditorPlaySessionSubsystem session;
+    PlaySessionData&           data = EditorPlaySessionSubsystemTestAccess::editData( session );
+    EditorPlaySessionSubsystemTestAccess::applyState( session, PlaySessionState::Playing );
+    SW_EXPECT_TRUE( data._bStartQueued == SW_TRUE );
+    SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
+    SW_EXPECT_FALSE( sceneManager.isWorldPlaying() );
+
+    data._pendingStepCount              = 3; // `stepFrames` 가 미룬 시작 뒤에 적는 값
+    AssetStreamingQueueSubsystem& queue = engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>();
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
+    {
+        queue.update();
+        EditorPlaySessionSubsystemTestAccess::advanceQueuedStart( session );
+        return data._bStartQueued == SW_FALSE;
+    } ) );
+    SW_EXPECT_TRUE( data._state == PlaySessionState::Playing );
+    SW_EXPECT_TRUE( sceneManager.isWorldPlaying() );
+    SW_EXPECT_EQUAL( uint32{ 3 }, data._pendingStepCount );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().isCached( partID ) );
+}
+
+/** @brief [EditorPlaySessionRestoreTest] 읽는 동안 누른 Stop 은 미룬 시작을 거둔다 — 남으면 다 읽은 프레임에 사용자가 멈춘 플레이가 저절로 시작한다 */
+SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsAStartThatIsStillReading )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    const test::ScopedScratchDomain          domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "session_stop.prefab.xml" ), PreloadRefTestComponent::kPlainPrefabXML ).has_value() );
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    const ScopedEditorScope scopedEditor( scope );
+    SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
+    SW_REQUIRE_TRUE( PreloadRefTestComponent::addObject( *sceneManager.findActiveObjectManager(), test::ScopedScratchDomain::makeID( "session_stop.prefab.xml" ).str() ) );
+
+    EditorPlaySessionSubsystem session;
+    PlaySessionData&           data = EditorPlaySessionSubsystemTestAccess::editData( session );
+    EditorPlaySessionSubsystemTestAccess::applyState( session, PlaySessionState::Playing );
+    SW_REQUIRE_TRUE( data._bStartQueued == SW_TRUE );
+    data._pendingStepCount = 3;
+    EditorPlaySessionSubsystemTestAccess::applyState( session, PlaySessionState::Stopped );
+    SW_EXPECT_TRUE( data._bStartQueued == SW_FALSE );
+    SW_EXPECT_EQUAL( uint32{ 0 }, data._pendingStepCount );
+    engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().waitLoadTasks( "EditorPlaySessionRestoreTest" ); // 거둔 읽기도 워커에서는 끝까지 간다 — 임시 도메인보다 먼저 끝낸다
+    EditorPlaySessionSubsystemTestAccess::advanceQueuedStart( session );
+    SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
+    SW_EXPECT_FALSE( sceneManager.isWorldPlaying() );
 }
 
 SW_TEST_FILE_END()

@@ -92,10 +92,10 @@ namespace sw::editor
         ScenePlaySnapshot _snapshot;
         /** @brief "카메라 위치에서 시작" 의 위치입니다. `_bStartAtPosition` 일 때만 의미가 있습니다. */
         float3 _startPosition;
-        /** @brief 아직 진행할 Step 프레임 수입니다. 0 이 되면 일시정지로 돌아갑니다(`consumePendingStep`). */
+        /** @brief 아직 진행할 Step 프레임 수입니다. 0 이 되면 일시정지로 돌아갑니다(`consumePendingStep`). 시작을 미룬 동안에는 시작한 뒤 진행할 수입니다. */
         uint32           _pendingStepCount;
         PlaySessionState _state{ PlaySessionState::Stopped };
-        /** @brief 씬을 여는 중에 요청한 시작 상태입니다. `_bStartQueued` 일 때만 의미가 있으며, 로드가 끝난 프레임에 `update` 가 이 상태로 시작합니다. */
+        /** @brief 씬을 여는 중 · 시작 앞 미리 읽기 중에 요청한 시작 상태입니다. `_bStartQueued` 일 때만 의미가 있으며, 다 읽은 프레임에 `update` 가 이 상태로 시작합니다. */
         PlaySessionState _queuedState{ PlaySessionState::Stopped };
         /** @brief 씬 편집을 막고 있는 작업 수입니다(`EditorPlaySessionSubsystem::lockSceneEdits` — 베이크하는 동안 물리 셰이프가 바뀌지 않게). */
         uint32 _sceneEditHoldCount;
@@ -107,7 +107,7 @@ namespace sw::editor
         /** @brief 막는 동안 씬이 바뀐 횟수입니다(`EditorPlaySessionSubsystem::recordSceneEditWhileHeld`). */
         uint32 _heldSceneEditCount;
         uint8  _bLastRefusedByHold : 1; ///< `_lastRefusedAction` 을 거절한 이유가 작업의 편집 막기(`lockSceneEdits`)였다
-        uint8  _bStartQueued       : 1; ///< 씬을 여는 중이라 시작을 미뤘다(언리얼의 RequestPlaySession 대기 요청에 해당)
+        uint8  _bStartQueued       : 1; ///< 씬을 여는 중이거나 시작이 쓸 에셋을 읽는 중이라 시작을 미뤘다(언리얼의 RequestPlaySession 대기 요청에 해당)
         uint8  _bSimulate          : 1; ///< 월드만 실행한다. 게임 모듈 업데이트와 게임 입력이 없고 에디터 카메라를 유지한다(언리얼의 Simulate)
         uint8  _bStartAtPosition   : 1; ///< 다음 Play 를 `_startPosition` 에서 시작한다
         uint8  _bStartMovePending  : 1; ///< 시작 위치로 한 번 더 옮긴다. 첫 프레임이 스폰 위치로 되돌린 것을 덮어쓴다
@@ -290,7 +290,7 @@ namespace sw::editor
 
         /** @brief 플레이 세션 상태를 바꿉니다(`applyState`). */
         void setState( const EditorPlaySessionWriteKey& /*key*/, PlaySessionState state ) { applyState( state ); }
-        /** @brief 매 에디터 프레임에 부릅니다. 미룬 시작이 있고 씬 로드가 끝났으면 시작합니다. */
+        /** @brief 매 에디터 프레임에 부릅니다. 미룬 시작이 있으면 미리 읽기를 진행하고, 씬 로드와 미리 읽기가 끝났으면 시작합니다. */
         void update( const EditorPlaySessionWriteKey& key );
         /** @brief @p mode 세션을 시작합니다. 다른 종류의 세션이 도는 중이면 그 종류로 바꿉니다. */
         void startSession( const EditorPlaySessionWriteKey& key, EditorPlaySessionMode mode );
@@ -337,12 +337,15 @@ namespace sw::editor
 
         /**
          * @brief 세션 상태를 바꾸는 하나뿐인 길입니다. 스냅샷 캡처와 롤백 복구도 처리합니다. 열쇠는 공개 쓰기 함수(`setState` · `startSession` · `update` · `stepFrames`)가 받습니다.
-         * @details 정지에서 시작할 때 씬을 여는 중이면(`SceneSubsystem::isTransitioning`) 시작을 미룬다. 언리얼의 `RequestPlaySession` 이 요청을
+         * @details 정지에서 시작할 때 씬을 여는 중이거나(`SceneSubsystem::isTransitioning`) 시작이 쓸 에셋을 아직 읽는 중이면(`SceneSubsystem::prepareScenePlay`) 시작을 미룬다. 언리얼의 `RequestPlaySession` 이 요청을
          *          등록해 두고 다음 틱에 시작하는 것과 같이, 로드가 끝난 프레임에 `update` 가 시작한다. 지금 시작하면 스냅샷이 곧 언로드될 씬을 찍고,
          *          플레이 중에 로드가 끝나 씬이 바뀐다. Stop 은 미룬 시작도 취소한다.
          */
         FUNCTION( TestCallable )
         void applyState( PlaySessionState state );
+        /** @brief 미룬 시작을 한 프레임 진행합니다(`update` 가 부른다). 시작할 수 있으면 시작하고, 정지에서 누른 Step 의 수를 잇습니다. */
+        FUNCTION( TestCallable )
+        void advanceQueuedStart();
         /**
          * @brief Play 를 시작할 때 활성 씬을 스냅샷으로 찍습니다. 활성 씬의 세대, 이름, 소스 경로와 오브젝트의 프리팹 연결도 함께 저장합니다.
          * @details `applyState` 가 정지 상태를 벗어날 때 부른다. 시작 때 있던 오브젝트 id 는 직렬화와 따로 든다(`ScenePlaySnapshot::_listStartObjectID`).

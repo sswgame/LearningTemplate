@@ -13,6 +13,8 @@
  *          - 늦은 참가와 이탈: `addClient` 와 `removeClient` 는 어느 틱 사이에서나 부를 수 있다.
  *            떠나는 클라이언트는 연결 끊김 알림을 보내므로 서버는 타임아웃이 아니라 Remote 이벤트로 이탈을 안다. 월드는 종료되고 포트는 다시 쓰지 않는다.
  *
+ *          - 시작: 빌린 씬(`NetSimulationDesc::_pSceneSource`)의 월드는 시작이 쓸 에셋을 다 읽은 뒤 시작한다. 그동안 `step` 은 어느 월드도 돌리지 않고 틱도 세지 않는다.
+ *
  *          `step` 한 번의 순서는 언리얼 NetDriver의 SceneTickScheduler::DispatchContext(받은 메시지 분배), 월드 틱, TickFlush(송신)와 같다.
  *          1. 시각을 틱 × 간격으로 정한다.
  *          2. 월드마다(서버가 먼저, 이어서 클라이언트를 번호 순으로) 다음을 처리한다.
@@ -34,6 +36,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/World/Scene/SceneContentPreload.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
@@ -158,7 +161,7 @@ namespace sw
         INetSimulationGame& operator=( const INetSimulationGame& ) = delete;
 
         /**
-         * @brief @p world 의 내용을 만들고 세션을 반환합니다. 하니스가 그 뒤에 플레이를 시작합니다(`GameObjectManager::beginPlay`).
+         * @brief @p world 의 내용을 만들고 세션을 반환합니다. 하니스가 그 뒤에 플레이를 시작합니다(`NetSimulationWorld::advanceStart` — 빌린 씬이면 여기서 만든 것이 쓸 에셋을 읽은 뒤다).
          * @details 서버 월드를 먼저 만들고, 클라이언트 월드는 `addClient` 때 만든다. 늦은 참가도 같은 경로를 쓴다. nullptr 을 반환하면 세션 없이 돈다.
          */
         virtual unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) = 0;
@@ -247,8 +250,13 @@ namespace sw
         friend class NetSimulationHarness;
 
         void start( INetSimulationGame* pGame );
-        void update( float32 deltaTime );
-        void stop();
+        /**
+         * @brief 월드가 플레이 중이면 true 입니다. 아직이면 시작이 쓸 에셋의 미리 읽기를 진행하고, 다 읽었으면 시작시킵니다.
+         * @details 빌린 씬(에디터 재생)만 기다린다. 스스로 만든 씬은 화면이 없어 멈출 프레임이 없고, 틱 수를 세는 쪽이 부르자마자 도는 월드를 바라므로 그 자리에서 시작한다.
+         */
+        [[nodiscard]] bool advanceStart();
+        void               update( float32 deltaTime );
+        void               stop();
 
     private:
         TrafficCounter                    _counter; ///< 호스트 → 카운터 → 흉내 → 루프백 엔드포인트 순서로 거친다
@@ -258,6 +266,7 @@ namespace sw
         INetSimulationSceneSource*        _pSceneSource; ///< 빌린 씬이면 돌려줄 곳
         Scene*                            _pScene;       ///< 쓰는 씬(만든 것 또는 빌린 것)
         unique_ptr<INetSimulationSession> _pSession;
+        SceneContentPreload               _preload; ///< 시작 앞의 미리 읽기. 월드가 있는 동안 붙든다
         vector<NetEndpointEvent>          _listEvent;
         int32                             _worldIndex;
         uint32                            _localTick;
@@ -343,7 +352,7 @@ namespace sw
         /** @brief 살아 있는 클라이언트 월드입니다. 없으면 nullptr 입니다. */
         FUNCTION( TestCallable )
         NetSimulationWorld* findClient( int32 worldIndex ) const;
-        /** @brief 고정 스텝 하나를 진행합니다. 순서는 파일 머리말과 같습니다. */
+        /** @brief 고정 스텝 하나를 진행합니다. 순서는 파일 머리말과 같습니다. 시작을 기다리는 월드가 있으면 틱을 세지 않고 돌아옵니다. */
         FUNCTION( TestCallable )
         void step();
 

@@ -150,8 +150,10 @@ namespace sw
         // 이미 켜져 있으면 아무 일도 없다.
         const bool bHostControlsWorld = _hostModule != nullptr && _hostModule->canControlWorldPlay();
         const bool bStartWorldPlay    = _pSceneManager != nullptr && bHostControlsWorld == false && _pSceneManager->isWorldPlaying() == false;
-        if ( bStartWorldPlay )
+        if ( bStartWorldPlay && _pSceneManager->prepareScenePlay() )
             _pSceneManager->setScenePlaying( true );
+        else if ( bStartWorldPlay )
+            _frameState._bGameplayActive = SW_FALSE; // 게임이 세워 둔 씬의 에셋을 읽는 중이다 — 시작하지 않은 월드 위에서 게임을 돌리지 않는다
         // 게임 update 가 돌지 않는 동안(에디터 일시정지, Simulate)은 게임이 연 화면(로딩, HUD, 메뉴)을 그리지 않는다. 그 화면을 닫을 게임 코드가
         // 돌지 않으므로, 그리면 첫 Play 전까지 로딩 화면이 게임 뷰를 덮는다. 오프스크린 미리보기(UI Preview)는 그대로 그린다.
         if ( _pEngineUI != nullptr )

@@ -1,6 +1,6 @@
 /**
  * @file SceneContentPreload.h
- * @brief 씬 콘텐츠가 쓸 에셋을 짓기 앞에 비동기로 읽는 일의 공용 자리입니다 — 여는 씬 · 스트리밍 셀 · 하위 레벨 · 게임 기능의 카탈로그가 같은 설정(`gv_scenePreload*`)으로 읽습니다.
+ * @brief 씬 콘텐츠가 쓸 에셋을 짓기 · 시작하기 앞에 비동기로 읽는 일의 공용 자리입니다 — 여는 씬 · 스트리밍 셀 · 하위 레벨 · 플레이 시작 · 게임 기능의 카탈로그가 같은 설정(`gv_scenePreload*`)으로 읽습니다.
  * @details 언리얼 World Partition 셀 · 레벨 인스턴스가 패키지의 하드 참조를 비동기로 다 올린 뒤에 월드에 더하고, 유니티 Addressables 가 의존 번들을 먼저 받는 자리와 같다.
  */
 #pragma once
@@ -16,6 +16,7 @@ namespace sw
 {
     class AssetManager;
     class PreloadJob;
+    class Scene;
 
     /**
      * @class SceneContentPreload
@@ -46,6 +47,13 @@ namespace sw
          * @param listAsset 그밖에 읽을 에셋 경로(쿠킹 목록)입니다.
          */
         [[nodiscard]] bool update( const vector<SceneDocument::GameObjectNode>& listNode, const vector<string>& listAsset );
+        /**
+         * @brief 이미 지은 씬 @p scene 의 플레이 시작 앞 미리 읽기를 한 프레임 진행하고, 시작해도 되면 true 입니다. 첫 부름이 그 씬의 컴포넌트가 가리키는 에셋을 모읍니다.
+         * @details 씬 전환을 거치지 않고 시작하는 월드(에디터 플레이 · 넷 시뮬레이션)가 `beginPlay` 앞에 기다린다. 결정적 실행은 요청만 내고 기다리지 않는다(시작 프레임이 읽기 속도에 달리지 않게).
+         */
+        [[nodiscard]] bool updateForPlay( const Scene& scene );
+        /** @brief 엔진 기본 에셋 표의 경로 가운데 플레이가 처음 쓸 때 읽을 것을 @p inoutListAsset 끝에 더합니다. */
+        static void appendDefaultAssetPaths( vector<string>& inoutListAsset );
         /** @brief 목록을 정했고 다 읽었으면(실패 포함) true 입니다. */
         bool isReady() const;
         /** @brief 읽기를 놓고 처음 상태로 돌아갑니다. 다음 `update` 가 다시 모읍니다. */

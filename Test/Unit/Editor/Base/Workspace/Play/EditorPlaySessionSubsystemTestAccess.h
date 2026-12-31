@@ -18,6 +18,7 @@ namespace sw::editor
     {
         static constexpr const utf8* kChooseSceneEditRoute = "chooseSceneEditRoute";
         static constexpr const utf8* kApplyState = "applyState";
+        static constexpr const utf8* kAdvanceQueuedStart = "advanceQueuedStart";
         static constexpr const utf8* kCaptureSnapshot = "captureSnapshot";
         static constexpr const utf8* kRestoreSnapshot = "restoreSnapshot";
         static constexpr const utf8* kSaveSessionState = "saveSessionState";
@@ -28,6 +29,7 @@ namespace sw::editor
         static PlaySessionData&              editData( EditorPlaySessionSubsystem& session ) { return test::ReflectedFieldRead::edit<PlaySessionData>( session, kDataField ); }
         static EditorSceneEditRoute          chooseSceneEditRoute( bool bPlayStopped, bool bEditsHeld ) { return test::ReflectedMethod<EditorSceneEditRoute( bool, bool )>::callStatic<EditorPlaySessionSubsystem>( kChooseSceneEditRoute, bPlayStopped, bEditsHeld ); }
         static void                          applyState( EditorPlaySessionSubsystem& session, PlaySessionState state ) { test::ReflectedMethod<void( PlaySessionState )>::call( session, kApplyState, state ); }
+        static void                          advanceQueuedStart( EditorPlaySessionSubsystem& session ) { test::ReflectedMethod<void()>::call( session, kAdvanceQueuedStart ); }
         static bool                          captureSnapshot( EditorPlaySessionSubsystem& session ) { return test::ReflectedMethod<bool()>::call( session, kCaptureSnapshot ); }
         static void                          restoreSnapshot( EditorPlaySessionSubsystem& session ) { test::ReflectedMethod<void()>::call( session, kRestoreSnapshot ); }
         static unique_ptr<ScenePlaySnapshot> saveSessionState( EditorPlaySessionSubsystem& session ) { return test::ReflectedMethod<unique_ptr<ScenePlaySnapshot>()>::call( session, kSaveSessionState ); }

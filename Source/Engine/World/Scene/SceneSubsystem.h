@@ -282,9 +282,16 @@ namespace sw
          * @brief 월드가 플레이 중인지 정합니다. 바뀌면 활성 씬의 오브젝트 매니저에 `beginPlay` · `endPlay` 를 부릅니다.
          * @details 플레이 중에 활성 씬이 바뀌면 나가는 씬은 끝나고 들어오는 씬이 시작합니다. 에디터가 없으면 App 이 켜고(`GameHostLoop`),
          *          에디터가 있으면 Play · Stop 이 켜고 끕니다. App · Shipping 에서도 켜야 onBeginPlay 가 불립니다(시퀀스 자동 재생 ·
-         *          대화 그래프 로드 · 물리 동기화가 거기에 기댄다).
+         *          대화 그래프 로드 · 물리 동기화가 거기에 기댄다). 이미 열린 씬을 켤 때는 먼저 `prepareScenePlay` 가 true 를 줄 때까지 기다립니다.
+         *          끄면 기다리던 시작의 미리 읽기도 놓습니다.
          */
         void setScenePlaying( bool bPlaying );
+        /**
+         * @brief 활성 씬이 시작하며 읽을 에셋의 미리 읽기를 한 프레임 진행하고, `setScenePlaying( true )` 를 불러도 되면 true 입니다. 시작할 쪽이 프레임마다 묻습니다.
+         * @details 씬 전환은 다 읽은 뒤 시작하지만 이미 열린 씬을 켜는 길(에디터 Play)은 전환을 거치지 않는다 — 기다리지 않으면 `onBeginPlay` 가 애니메이션 그래프 같은 파일을 게임 스레드에서 읽는다.
+         *          활성 씬이 없거나 전환 중이면(전환이 읽는다) · 결정적 실행이면 바로 true 다.
+         */
+        [[nodiscard]] bool prepareScenePlay();
         /** @brief 월드가 플레이 중이면 true 입니다. */
         bool isWorldPlaying() const { return _bWorldPlaying; }
         /** @brief 활성 씬이 플레이 중이고 전환이 없으면 true 입니다. 이동안 게임 스레드는 파일을 읽지 않는다(`ScopedGameplayFrame`). */
