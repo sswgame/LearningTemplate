@@ -1291,10 +1291,10 @@ SW_TEST_CASE( RealtimeProbeTest, CollectsRealtimeVolumeWithPlaceholderAndRequest
     SW_REQUIRE_EQUAL( size_t( 1 ), listRequest.size() );
     SW_EXPECT_EQUAL( static_cast<uint32>( listLight[0]._directionType._w ), sw::shaderslot::kLightTypeProbeVolume );
     const size_t                                       probeCount = static_cast<size_t>( pVolume->computeLayout().getProbeCount() );
-    const sw::shared_ptr<const sw::vector<sw::float4>> pProbe     = probeElement.getElements();
+    const sw::shared_ptr<const sw::LightProbeElements> pProbe     = probeElement.getElements();
     SW_REQUIRE_NOT_NULL( pProbe.get() );
-    SW_EXPECT_EQUAL( size_t( sw::LightProbeElementBuilderTestAccess::computeRealtimeElementCount( static_cast<uint32>( probeCount ) ) ), pProbe->size() ); // SH9 자리 + 가시성 모먼트 자리
-    for ( const sw::float4& element : *pProbe )
+    SW_EXPECT_EQUAL( size_t( sw::LightProbeElementBuilderTestAccess::computeRealtimeElementCount( static_cast<uint32>( probeCount ) ) ), pProbe->_listElement.size() ); // SH9 자리 + 가시성 모먼트 자리
+    for ( const sw::float4& element : pProbe->_listElement )
     {
         SW_EXPECT_NEAR( 0.0f, element._x + element._y + element._z + element._w, 0.0f ); // 자리는 0 - 값은 컴퓨트가 쓴다
     }
@@ -1334,7 +1334,7 @@ SW_TEST_CASE( RealtimeProbeTest, ReleaseClearsProbeUAVDenial )
     sw::test::FakeRHIDevice device;
     device._bFailBufferUAV = SW_TRUE;
     const sw::vector<sw::GPULight>                     listEmpty;
-    const sw::shared_ptr<const sw::vector<sw::float4>> pProbe = sw::make_shared<const sw::vector<sw::float4>>( size_t( 9 ), sw::float4{} );
+    const sw::shared_ptr<const sw::LightProbeElements> pProbe = sw::make_shared<const sw::LightProbeElements>( sw::LightProbeElements{ sw::vector<sw::float4>( size_t( 9 ), sw::float4{} ), {} } );
     sw::GPULightBuffer                                 lightBuffer;
     lightBuffer.populate( listEmpty, listEmpty, listEmpty, pProbe, true );
     {

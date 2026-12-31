@@ -92,6 +92,14 @@ namespace sw
         expected<void> readFromBytes( const uint8* pData, size_t size );
     };
 
+    /** @brief 거칠기 단계 1 부터를 누가 거르는지입니다. */
+    ENUM()
+    enum class ReflectionFilterMode : uint8
+    {
+        Bake, ///< 여기서 CPU 로 거른다. 결과를 파일로 저장하는 에디터 베이크가 쓴다(`filterRoughnessLevels`)
+        GPU   ///< 원본만 쥐고 프레임의 거르기 컴퓨트에 맡긴다. 도는 동안 바뀌는 프로브 · 하늘이 쓴다(`deferRoughnessLevels`)
+    };
+
     /** @brief `.reflprobe` 하나의 내용입니다. 파일 머리말을 참고하세요. */
     REFLECT( DevReflect )
     struct SW_API ReflectionProbeAsset
@@ -128,6 +136,9 @@ namespace sw
         uint32         _levelCount{ 0 };   ///< 거칠기 단계 수
         vector<float3> _listTexel;         ///< 선형 RGB 빛, 단계 → 행 → 열(`computeTexelIndex`)
 
+        OctahedralRadianceMap _filterSource;           ///< 비어 있지 않으면 단계 1 부터의 텍셀은 0 이고 GPU 가 이 원본으로 거른다(`deferRoughnessLevels`). 파일에는 쓰지 않는다
+        uint32                _filterSampleCount{ 0 }; ///< `_filterSource` 를 거를 표본 수
+
         /** @brief 단계 @p level 의 거칠기(0 ~ 1)입니다. */
         float32 computeLevelRoughness( uint32 level ) const;
 
@@ -139,20 +150,26 @@ namespace sw
         /**
          * @brief 한 변 @p resolution · 단계 @p levelCount 의 텍셀을 0 으로 잡습니다. 범위 밖이면 그 까닭이고 내용을 비웁니다.
          * @details 단계 0 을 채우는 쪽이 둘이다 — 찍은 면(`makeFromFaces`)과 식으로 세는 하늘(`SkyLightData::make`). 둘 다 이것으로 잡고 `computeTexelDirection` 으로 단계 0 을 채운 뒤
-         *          `filterRoughnessLevels` 로 거른다(하늘은 원본 `OctahedralRadianceMap` 을 따로 만들어 넘긴다 — HDRI 원본이 이 데이터보다 크다).
+         *          `filterRoughnessLevels` 나 `deferRoughnessLevels` 로 넘긴다(하늘은 원본 `OctahedralRadianceMap` 을 따로 만들어 넘긴다 — HDRI 원본이 이 데이터보다 크다).
          */
         [[nodiscard]] expected<void> allocate( const float3& capturePosition, uint32 resolution, uint32 levelCount );
         /** @brief 텍셀 (@p x, @p y) 의 중심이 가리키는 방향(길이 1)입니다 — 단계마다 같다. */
         float3 computeTexelDirection( uint32 x, uint32 y ) const;
         /**
-         * @brief 원본 @p source 를 걸러 모든 단계를 채웁니다 — 반사 프로브 베이크와 스카이 라이트가 함께 쓰는 거르기 하나입니다.
-         * @details 단계 0 은 텍셀 중심 방향의 원본(원본이 이 데이터보다 크면 크기가 맞는 밉)이다. 단계 1 부터는 GGX 중요도 표본 @p sampleCount 개의 filtered importance
+         * @brief 원본 @p source 를 걸러 모든 단계를 채웁니다 — 에디터의 반사 프로브 베이크가 씁니다.
+         * @details CPU 에 두는 까닭: 베이크는 결과를 파일(`.reflprobe`)로 저장하고 프레임 밖에서 돈다. 도는 게임의 하늘 · 실시간 프로브는 `deferRoughnessLevels` 로 GPU 가 거른다. 식은 둘이 같은 파일이다(shared/lighting/reflection_filter_math.hlsli).
+         *          단계 0 은 텍셀 중심 방향의 원본(원본이 이 데이터보다 크면 크기가 맞는 밉)이다. 단계 1 부터는 GGX 중요도 표본 @p sampleCount 개의 filtered importance
          *          sampling 이다(언리얼 · 카리스 2013 의 "N = V = R" 근사, 밉 고르기는 Colbert-Krivanek): 표본마다 pdf 가 덮는 입체각 1 / (표본 수 × pdf) 와 원본 텍셀의
          *          입체각 4π / 한 변² 의 비로 밉을 고른다. 원본 밉이 하나면 밉 0 만 읽는 보통 중요도 표본이다(기준 적분 — 표본을 늘리면 수렴한다).
          *          텍셀 행마다 독립이라 작업 풀로 나눈다(`EngineThreadAccess::parallelFor` — 서비스가 없는 테스트 · 도구는 부른 스레드가 돈다).
          * @return 크기가 범위 밖이거나 텍셀 수가 맞지 않거나 원본이 비었거나 표본이 0 이면 그 까닭입니다.
          */
         [[nodiscard]] expected<void> filterRoughnessLevels( const OctahedralRadianceMap& source, uint32 sampleCount );
+        /**
+         * @brief 단계 0 만 채우고 원본 @p source 를 쥡니다. 단계 1 부터는 프로브 버퍼에 올라간 뒤 거르기 컴퓨트(`GPULightBuffer::dispatchReflectionFilter`)가 채운다.
+         * @return `filterRoughnessLevels` 와 같은 입력을 거절합니다.
+         */
+        [[nodiscard]] expected<void> deferRoughnessLevels( OctahedralRadianceMap&& source, uint32 sampleCount );
 
         /** @brief 파일로 씁니다. 부모 폴더가 없으면 만듭니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
@@ -169,14 +186,18 @@ namespace sw
         static constexpr uint32 kFaceCount = 6;
 
         /**
-         * @brief 면 여섯을 접어 단계 0 을 만들고, 단계 1 부터는 단계 0 의 밉 @p mipCount 개를 원본으로 GGX 표본 @p sampleCount 개로 거릅니다(`filterRoughnessLevels`).
+         * @brief 면 여섯을 접어 단계 0 을 만들고, 단계 1 부터는 단계 0 의 밉 @p mipCount 개를 원본으로 GGX 표본 @p sampleCount 개로 거릅니다(@p mode 가 누가 거르는지 정한다).
          * @param capturePosition 찍은 위치(면 카메라의 위치와 같다)
          * @return 면이 비었거나 크기가 다르거나 범위 밖이면 그 까닭입니다.
          */
         [[nodiscard]] static expected<void> makeFromFaces( const float3& capturePosition, const Face* pArrFace, uint32 resolution, uint32 levelCount,
-                                                           uint32 sampleCount, uint32 mipCount, ReflectionProbeAsset& outData );
+                                                           uint32 sampleCount, uint32 mipCount, ReflectionProbeAsset& outData, ReflectionFilterMode mode = ReflectionFilterMode::Bake );
 
     private:
+        /** @brief 거르기 입력을 검사하고 단계 0 을 원본에서 채웁니다(두 거르기의 앞부분). */
+        [[nodiscard]] expected<void> fillBaseLevel( const OctahedralRadianceMap& source, uint32 sampleCount );
+        /** @brief 채워 둔 단계 0 으로 밉 @p mipCount 개까지의 원본을 만듭니다. */
+        [[nodiscard]] expected<void> makeOwnFilterSource( uint32 mipCount, OctahedralRadianceMap& outSource ) const;
         /** @brief 단계 @p level 을 방향 @p direction(길이 1)으로 쌍선형 샘플합니다. 사각형 가장자리는 자른다(접힌 이웃을 읽지 않는다 — 셰이더와 같다). */
         FUNCTION( TestCallable )
         float3 sampleLevel( uint32 level, const float3& direction ) const;

@@ -100,9 +100,11 @@ namespace sw
         _gpuCulling.registerCullResources( table );
         registerDepthHistoryResources( table );
         // 실시간 프로브 · 화면 마커 — 도는 프레임에만(등록 접근: 프로브 · 사각형은 그리기가 읽는 셰이더 읽기, 프로브 기록은 컴퓨트만 읽고 쓴다).
-        if ( shouldUpdateRealtimeProbes() )
-        {
+        const bool bUpdateProbes = shouldUpdateRealtimeProbes();
+        if ( bUpdateProbes || _state._lightBuffer.hasPendingReflectionFilter() )
             table.registerBuffer( FrameGraphResource::probeIrradiance(), 0, *_state._lightBuffer.findProbeBuffer(), RenderGraphAccess::ShaderRead );
+        if ( bUpdateProbes )
+        {
             table.registerBuffer( FrameGraphResource::probeHistory(), 0, _state._probeUpdater.getHistoryBuffer(), RenderGraphAccess::UnorderedAccess );
             // 복셀은 칠하는 프레임에만 등록한다 — 바뀐 것이 없으면 셰이더 읽기에서 쉰다.
             if ( _state._probeUpdater.hasPendingVoxelize() )

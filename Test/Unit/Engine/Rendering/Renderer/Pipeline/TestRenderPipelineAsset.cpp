@@ -2659,7 +2659,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesDeclareFramePasses )
         SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
         for ( const hashed_string type : std::initializer_list<hashed_string>{ "DepthHistory", "HZBBuild", "VFXSimulation", "VFXParticleSort", "VFXMeshInstance",
                                                                                "InstanceAnimation", "MeshMorph", "MeshSkin", "GPUCull", "LightGrid",
-                                                                               "SceneVoxelize", "ProbeUpdate", "CanvasMarker" } )
+                                                                               "SceneVoxelize", "ProbeUpdate", "ReflectionFilter", "CanvasMarker" } )
         {
             SW_EXPECT_TRUE_MSG( asset.hasFramePass( type ), pPath );
         }

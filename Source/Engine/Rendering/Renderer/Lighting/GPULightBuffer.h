@@ -38,8 +38,10 @@
 namespace sw
 {
     class IRHIDevice;
+    class IRHIPassCommandList;
     class RHIUploadPhase;
     class Scene;
+    struct ComputePipeline;
     struct LightProbeGrid;
     struct ReflectionProbeAsset;
     struct SceneVoxelizeInput;
@@ -81,6 +83,37 @@ namespace sw
     };
 
     /**
+     * @struct ReflectionFilterJob
+     * @brief 거칠기 거르기 일 하나입니다 — 하늘이나 실시간 반사 프로브 하나의 단계 1 부터를 컴퓨트(reflection_filter.hlsl)가 채운다. 원소 번호는 프로브 버퍼(t13) 안의 float4 번호다.
+     */
+    struct ReflectionFilterJob
+    {
+        uint32 _firstTexel{ 0 };       ///< 단계 0 의 첫 원소
+        uint32 _resolution{ 0 };       ///< 옥타헤드럴 한 변
+        uint32 _levelCount{ 0 };       ///< 거칠기 단계 수
+        uint32 _sampleCount{ 0 };      ///< 텍셀마다의 표본 수
+        uint32 _firstSourceTexel{ 0 }; ///< 원본 밉 0 의 첫 원소(밉이 이어 붙는다)
+        uint32 _sourceResolution{ 0 }; ///< 원본 밉 0 의 한 변
+        uint32 _sourceMipCount{ 0 };   ///< 원본 밉 수
+        uint32 _padding{ 0 };
+
+        bool operator==( const ReflectionFilterJob& other ) const
+        {
+            const bool bSameTarget = _firstTexel == other._firstTexel && _resolution == other._resolution && _levelCount == other._levelCount && _sampleCount == other._sampleCount;
+            const bool bSameSource = _firstSourceTexel == other._firstSourceTexel && _sourceResolution == other._sourceResolution && _sourceMipCount == other._sourceMipCount;
+            return bSameTarget && bSameSource;
+        }
+    };
+    static_assert( sizeof( ReflectionFilterJob ) == sizeof( float4 ) * SW_REFLECTION_FILTER_JOB_FLOAT4_COUNT, "reflection_filter.hlsl 의 일 한 줄과 크기가 같아야 한다" );
+
+    /** @brief 프로브 버퍼(t13)에 올릴 원소와, 올린 뒤 GPU 가 거를 일입니다(`LightProbeElementBuilder::getElements`). */
+    struct LightProbeElements
+    {
+        vector<float4>              _listElement;
+        vector<ReflectionFilterJob> _listFilterJob;
+    };
+
+    /**
      * @class LightProbeElementBuilder
      * @brief 프로브 버퍼(t13)에 올릴 원소(라이트 프로브 SH9 · 반사 프로브 텍셀 · 실시간 볼륨의 0 자리 · 스카이 라이트 텍셀)를 모읍니다. 게임 스레드의 수집기가 프레임을 넘어 들고 있습니다.
      * @details 원소는 불변 공유 값(`getElements`)으로 렌더 스레드에 간다. 원소의 내용은 (컴포넌트 번호, 데이터 번호)의 차례와 실시간 볼륨의 프로브 수로 정해지므로
@@ -113,7 +146,7 @@ namespace sw
          * @details 모먼트 묶음은 프로브 단위 번호가 어긋나지 않게 `kLightProbeFloat4Count` 의 배수로 올린다(`computeRealtimeElementCount`).
          */
         [[nodiscard]] RealtimeSlot appendRealtimeVolume( uint32 probeCount );
-        /** @brief 반사 프로브 하나의 텍셀 자리를 잡고 첫 텍셀 번호(float4 단위)를 돌려줍니다. */
+        /** @brief 반사 프로브 하나의 텍셀 자리를 잡고 첫 텍셀 번호(float4 단위)를 돌려줍니다. GPU 가 거를 데이터면 텍셀 뒤에 원본 밉 사슬이 붙는다(스카이 라이트도 같다). */
         [[nodiscard]] uint32 appendReflectionProbe( uint64 componentID, uint32 revision, const ReflectionProbeAsset& data );
         /**
          * @brief 스카이 라이트의 자리를 잡습니다 — 거칠기 단계의 옥타헤드럴 텍셀(반사 프로브와 같은 차례)이 붙는다. 확산 SH9 는 버퍼가 아니라 `getSkyLight` 의 상수다.
@@ -136,7 +169,7 @@ namespace sw
         /** @brief 이번 수집을 끝냅니다. 열쇠가 지난번과 다를 때만 원소를 펼쳐 새 묶음을 만든다. 잡은 자리가 없으면 묶음은 nullptr 입니다. */
         void finish();
         /** @brief 마지막 `finish` 의 원소 묶음입니다(자리가 없었으면 nullptr). 같은 내용이면 같은 포인터다. */
-        const shared_ptr<const vector<float4>>& getElements() const { return _pListElement; }
+        const shared_ptr<const LightProbeElements>& getElements() const { return _pListElement; }
         /**
          * @brief 이번 수집의 스카이 라이트 상수입니다(FrameCB, binding_slots.hlsli 8 절). 스카이 라이트가 없으면 모두 0 이다(단계 수 0 — 셰이더가 읽지 않는다).
          */
@@ -176,18 +209,18 @@ namespace sw
         static uint32 computeRealtimeElementCount( uint32 probeCount );
 
     private:
-        vector<uint64>                   _listKeyScratch;                                         ///< 이번 수집의 열쇠(원본마다 두 단어)
-        vector<uint32>                   _listMeshChangeScratch;                                  ///< `getMutableMeshChangeScratch`
-        vector<const void*>              _listChangedOwnerScratch;                                ///< `getMutableChangedOwnerScratch`
-        vector<uint64>                   _listKey;                                                ///< `_pListElement` 를 만든 열쇠
-        vector<Source>                   _listSourceScratch;                                      ///< 이번 수집의 원본(차례대로)
-        uint32                           _elementCountScratch{ 0 };                               ///< 이번 수집에서 잡은 원소 수(float4)
-        uint32                           _ltcTableBaseScratch{ constant::InvalidIndex::kUint32 }; ///< 이번 수집의 LTC 표 첫 원소(잡지 않았으면 무효)
-        SkyLightConstants                _skyLight{};                                             ///< 이번 수집의 스카이 라이트 상수(`getSkyLight`)
-        shared_ptr<const vector<float4>> _pListElement;                                           ///< 마지막으로 만든 묶음
-        LightAssetTable<IESProfile>      _profileTable;                                           ///< 경로마다 요청한 IES 프로필(수집을 넘어 쥔다)
-        vector<LightProfileSlot>         _listProfileSlotScratch;                                 ///< 이번 수집이 붙인 IES 판
-        vector<LightProfileSlot>         _listProfileSlotBuilt;                                   ///< `_pListElement` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
+        vector<uint64>                       _listKeyScratch;                                         ///< 이번 수집의 열쇠(원본마다 두 단어)
+        vector<uint32>                       _listMeshChangeScratch;                                  ///< `getMutableMeshChangeScratch`
+        vector<const void*>                  _listChangedOwnerScratch;                                ///< `getMutableChangedOwnerScratch`
+        vector<uint64>                       _listKey;                                                ///< `_pListElement` 를 만든 열쇠
+        vector<Source>                       _listSourceScratch;                                      ///< 이번 수집의 원본(차례대로)
+        uint32                               _elementCountScratch{ 0 };                               ///< 이번 수집에서 잡은 원소 수(float4)
+        uint32                               _ltcTableBaseScratch{ constant::InvalidIndex::kUint32 }; ///< 이번 수집의 LTC 표 첫 원소(잡지 않았으면 무효)
+        SkyLightConstants                    _skyLight{};                                             ///< 이번 수집의 스카이 라이트 상수(`getSkyLight`)
+        shared_ptr<const LightProbeElements> _pListElement;                                           ///< 마지막으로 만든 묶음
+        LightAssetTable<IESProfile>          _profileTable;                                           ///< 경로마다 요청한 IES 프로필(수집을 넘어 쥔다)
+        vector<LightProfileSlot>             _listProfileSlotScratch;                                 ///< 이번 수집이 붙인 IES 판
+        vector<LightProfileSlot>             _listProfileSlotBuilt;                                   ///< `_pListElement` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
     };
 
     /**
@@ -241,7 +274,7 @@ namespace sw
          * @param bProbeWritable 실시간 프로브 볼륨이 있어 컴퓨트(`probe_update.hlsl`)가 프로브 버퍼를 쓴다 — 프로브 버퍼가 UAV 가 있는 기본 힙 버퍼가 된다.
          */
         void populate( const vector<GPULight>& listLight, const vector<GPULight>& listShadowTileElement, const vector<GPULight>& listMaskVolumeElement,
-                       const shared_ptr<const vector<float4>>& pListProbeElement, bool bProbeWritable );
+                       const shared_ptr<const LightProbeElements>& pListProbeElement, bool bProbeWritable );
 
         /**
          * @brief 라이트 버퍼를 올리고, 뷰마다 라이트 그리드를 준비합니다.
@@ -287,8 +320,12 @@ namespace sw
         bool isBindable() const { return ( _count > 0 || _maskVolumeCount > 0 ) && _buffer._buffer != nullptr && _buffer._srv != kInvalidDescriptorIndex; }
         /** @brief 라이트 프로브 SH9 · 반사 프로브 · 스카이 라이트 버퍼(t13)입니다. 이번 프레임에 올린 원소가 없으면 nullptr 입니다(볼륨 원소도 목록에 없고 스카이 라이트도 없다). */
         const RHIStructuredBuffer* findProbeBuffer() const;
-        /** @brief 프로브 갱신 컴퓨트가 프로브 버퍼를 쓰는 UAV 입니다. 이번 프레임에 쓸 수 없으면(실시간 볼륨이 없다 · 버퍼가 없다 · 백엔드가 UAV 를 거절했다) `kInvalidDescriptorIndex` 입니다. */
-        RHIUnorderedAccessIndex getProbeUAV() const { return ( _bProbeWritable == SW_TRUE && _probeElementCount > 0 ) ? _probeBuffer._uav : kInvalidDescriptorIndex; }
+        /** @brief 프로브 갱신 · 거칠기 거르기 컴퓨트가 프로브 버퍼를 쓰는 UAV 입니다. 이번 프레임에 쓸 수 없으면(쓰는 컴퓨트가 없다 · 버퍼가 없다 · 백엔드가 UAV 를 거절했다) `kInvalidDescriptorIndex` 입니다. */
+        RHIUnorderedAccessIndex getProbeUAV() const { return ( _bProbeWritable == SW_TRUE || _bReflectionFilterPending == SW_TRUE ) && _probeElementCount > 0 ? _probeBuffer._uav : kInvalidDescriptorIndex; }
+        /** @brief 올린 스카이 라이트 · 실시간 반사 프로브의 거친 단계를 아직 거르지 않았으면 true 입니다. 묶음이 바뀐 프레임에 켜지고 `dispatchReflectionFilter` 가 끈다. */
+        bool hasPendingReflectionFilter() const { return _bReflectionFilterPending == SW_TRUE && getProbeUAV() != kInvalidDescriptorIndex; }
+        /** @brief 거칠기 거르기 컴퓨트를 기록합니다. @p pipeline 이 아직 없으면 기록하지 않고 다음 프레임에 다시 부르게 둔다. */
+        void dispatchReflectionFilter( IRHIPassCommandList& cmd, const ComputePipeline& pipeline );
 
         /** @brief GPU 생산자가 이번 프레임에 채울 뷰 수입니다. 0 이면 디스패치할 것이 없습니다. */
         uint32 getGPUGridViewCount() const { return _gpuGridViewCount; }
@@ -339,6 +376,10 @@ namespace sw
         void uploadChangedLights( const RHIUploadPhase& phase, uint32 cpuCount );
         /** @brief 라이트 프로브 SH9 원소를 올립니다(없으면 아무것도 하지 않습니다). 쓰는 컴퓨트가 없고 지난번에 올린 묶음과 같으면 올리지 않고, 길이가 같은 새 묶음은 바뀐 구간만 올립니다. */
         void uploadProbeElements( const RHIUploadPhase& phase );
+        /** @brief 올린 묶음의 거르기 일 목록을 올립니다. 일이 없으면 하지 않고 true 입니다. */
+        [[nodiscard]] bool uploadFilterJobs( const RHIUploadPhase& phase, const vector<ReflectionFilterJob>& listJob );
+        /** @brief 프로브 원소 · 일 목록의 업로드 결과를 기억합니다. 올렸으면 거르기를 기다리고, 못 올렸으면 묶음을 잊어 다음 프레임이 통째로 다시 낸다. */
+        void rememberUploadedProbeElements( bool bUploaded );
         /**
          * @brief 원소가 @p limit 를 넘으면 뷰 절두체 밖의 빛을 빼고 중요도 순서로 골라 @p inoutListLight 를 그 자리에서 줄입니다(감사 RN-3). 넘지 않으면 그대로입니다.
          * @details 자르는 단위는 "원소 + 뒤에 붙은 꼬리 원소"(자유 모양 2D 빛의 변)라 꼬리가 중간에서 잘리지 않는다. 남은 원소는 원래 순서를 지킨다.
@@ -353,16 +394,18 @@ namespace sw
         static uint32 cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outListSourceToKept, LightCullScratch& inoutScratch );
 
     private:
-        RHIStructuredBuffer              _buffer;
-        RHIStructuredBuffer              _cpuGridBuffer;                           ///< CPU 생산자의 그리드 단어(동적, t12)
-        RHIStructuredBuffer              _gpuGridBuffer;                           ///< GPU 생산자의 그리드 단어(기본 힙 UAV, t12 · 컴퓨트 u0)
-        RHIStructuredBuffer              _gpuGridViewBuffer;                       ///< GPU 생산자의 뷰 정보(float4 × SW_LIGHT_GRID_VIEW_FLOAT4_COUNT, 컴퓨트 t1)
-        RHIStructuredBuffer              _probeBuffer;                             ///< 라이트 프로브 SH9 · 반사 프로브 텍셀(float4, t13)
-        shared_ptr<const vector<float4>> _pListProbeElement;                       ///< 이번 프레임의 프로브 원소(`populate` 가 담고 `update` 가 올린다)
-        shared_ptr<const vector<float4>> _pListUploadedProbeElement;               ///< 프로브 버퍼에 들어 있는 묶음(컴퓨트가 쓰지 않은 것만. 쥐고 있어 같은 주소의 다른 묶음이 생기지 않는다)
-        uint32                           _probeElementCount{ 0 };                  ///< 이번 프레임에 올린 프로브 원소 수(0 이면 프로브 버퍼를 걸지 않는다)
-        uint8                            _bProbeWritable{ SW_FALSE };              ///< 이번 프레임에 컴퓨트가 프로브 버퍼를 쓴다(`populate`)
-        LightGridProducer                _gridProducer{ LightGridProducer::None }; ///< 이번 프레임에 그리드 버퍼를 채운 쪽
+        RHIStructuredBuffer                  _buffer;
+        RHIStructuredBuffer                  _cpuGridBuffer;                           ///< CPU 생산자의 그리드 단어(동적, t12)
+        RHIStructuredBuffer                  _gpuGridBuffer;                           ///< GPU 생산자의 그리드 단어(기본 힙 UAV, t12 · 컴퓨트 u0)
+        RHIStructuredBuffer                  _gpuGridViewBuffer;                       ///< GPU 생산자의 뷰 정보(float4 × SW_LIGHT_GRID_VIEW_FLOAT4_COUNT, 컴퓨트 t1)
+        RHIStructuredBuffer                  _filterJobBuffer;                         ///< 거칠기 거르기 일(float4 × SW_REFLECTION_FILTER_JOB_FLOAT4_COUNT, 컴퓨트 t0)
+        RHIStructuredBuffer                  _probeBuffer;                             ///< 라이트 프로브 SH9 · 반사 프로브 텍셀(float4, t13)
+        shared_ptr<const LightProbeElements> _pListProbeElement;                       ///< 이번 프레임의 프로브 원소(`populate` 가 담고 `update` 가 올린다)
+        shared_ptr<const LightProbeElements> _pListUploadedProbeElement;               ///< 프로브 버퍼에 들어 있는 묶음(프로브 갱신 컴퓨트가 쓰지 않은 것만. 쥐고 있어 같은 주소의 다른 묶음이 생기지 않는다)
+        uint32                               _probeElementCount{ 0 };                  ///< 이번 프레임에 올린 프로브 원소 수(0 이면 프로브 버퍼를 걸지 않는다)
+        uint8                                _bProbeWritable{ SW_FALSE };              ///< 이번 프레임에 실시간 볼륨의 갱신이 프로브 버퍼를 쓴다(`populate`)
+        uint8                                _bReflectionFilterPending{ SW_FALSE };    ///< 올린 묶음의 거르기 일이 남았다(`hasPendingReflectionFilter`)
+        LightGridProducer                    _gridProducer{ LightGridProducer::None }; ///< 이번 프레임에 그리드 버퍼를 채운 쪽
         /// @brief 백엔드가 라이트 버퍼의 UAV 를 거절했습니다(다시 잡아 봐야 같다 — 오류도 한 번만).
         uint8                       _bUAVDenied{ SW_FALSE };
         uint8                       _bProbeUAVDenied{ SW_FALSE };        ///< 프로브 버퍼의 UAV 를 백엔드가 거절했다(한 번만 알리고 다시 잡지 않는다)

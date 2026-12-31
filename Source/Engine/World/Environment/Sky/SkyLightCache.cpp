@@ -39,6 +39,7 @@ namespace sw
             return unexpected( Error{ Error::Type::InvalidArgument, "HDRI sky has no radiance map (_hdriRadianceMap) - run Scripts/assets/bake_assets.py" } );
         }
 
+        // 원본과 SH9 는 CPU 에 둔다 — SH9 는 같은 프레임의 FrameCB 상수로 나가 GPU 결과를 되읽을 수 없고, 텍셀 수가 설정의 고정값이다. 표본 수를 곱하는 거르기만 GPU 가 한다(reflection_filter.hlsl).
         // 원본 밉 0 — 텍셀 중심 방향의 하늘빛. 같은 순회에서 SH9 를 투영한다: 옥타헤드럴 사각형의 같은 넓이는 팔면체 면의 같은 넓이이고, 그 조각이 구에서 차지하는
         // 입체각은 원점까지 거리의 세제곱에 반비례한다. 팔면체 위의 점은 단위 방향 / (방향의 L1 길이)라 가중치는 L1 길이³ 이고, 합이 4π 가 되게 나중에 맞춘다.
         const uint32   sourceResolution = bHdri ? pHdriRadiance->getResolution() : config._resolution;
@@ -64,7 +65,7 @@ namespace sw
         if ( filtered.has_value() )
             filtered = source.buildMips( config._filterMipCount );
         if ( filtered.has_value() )
-            filtered = outData._reflection.filterRoughnessLevels( source, config._filterSampleCount );
+            filtered = outData._reflection.deferRoughnessLevels( std::move( source ), config._filterSampleCount );
         if ( filtered.has_value() == false )
         {
             outData._reflection.clear();

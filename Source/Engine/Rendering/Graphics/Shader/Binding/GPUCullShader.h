@@ -171,6 +171,13 @@ namespace sw
         ComputeShaderUAV    _output{ "g_ProbeOutRW" };
     };
 
+    /** @brief reflection_filter.hlsl */
+    struct ReflectionFilterShader
+    {
+        ComputeShaderBuffer _jobs{ "g_ReflectionFilterJobs" };
+        ComputeShaderUAV    _output{ "g_ReflectionFilterRW" };
+    };
+
     /** @brief canvas_marker.hlsl */
     struct CanvasMarkerShader
     {

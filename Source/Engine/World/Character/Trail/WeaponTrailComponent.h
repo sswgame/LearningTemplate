@@ -4,6 +4,7 @@
  * @details 표본은 판정과 같은 값이다: `HitWindow` 알림이 쓸기에 쓴 칼날(`socketA` → `socketB`)을 `addSample` 로 넘긴다. 언리얼 AnimNotifyState Trail · 유니티 TrailRenderer 자리이며,
  *          판정 구간을 그대로 쓰므로 그려진 궤적과 맞는 범위가 어긋나지 않는다. 띠는 임시 오브젝트의 동적 메시(월드 공간 정점, 고정 정점 수, 양면)이고,
  *          나이가 든 표본은 밑동이 끝으로 모여 가늘어진다(머티리얼의 정점 알파에 기대지 않는다). 색은 인스턴스 값(`setCustomData` 0 번)이다.
+ *          정점은 CPU 가 만든다 — 궤적 하나가 기본 276 · 최대 756 정점이라 컴퓨트 디스패치와 배리어가 계산보다 비싸다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
