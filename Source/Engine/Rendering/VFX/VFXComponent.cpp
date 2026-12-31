@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/array.h"
+#include "Core/Container/span.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
@@ -60,21 +62,27 @@ namespace sw
             {
             }
 
-            bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, IVFXCollisionScene::Hit& outHit ) const override
+            uint32 raycastSegments( span<const IVFXCollisionScene::Segment> listSegment, uint32 layerMask, span<IVFXCollisionScene::Hit> outListHit ) const override
             {
-                const float3  worldFrom = float3::transform( from, _world );
-                const float3  worldTo   = float3::transform( to, _world );
-                const float3  segment   = worldTo - worldFrom;
-                const float32 length    = segment.getLength();
-                if ( length <= MathUtil::kEpsilon )
-                    return false;
-                const PhysicsQueryFilter filter{ PhysicsLayerMask::makeFromBits( layerMask ) }; // 층은 이펙트 데이터(`VFXCollisionDef::_layerMask`)가 적는다
-                PhysicsCastHit3D         hit;
-                if ( _scene.raycast( worldFrom, segment * ( 1.0f / length ), length, filter, hit ) == false )
-                    return false;
-                outHit._point  = float3::transform( hit._point, _inverseWorld );
-                outHit._normal = float3::transformVector( hit._normal, _normalToLocal ).normalized();
-                return true;
+                SW_ASSERT( listSegment.size() <= IVFXCollisionScene::kMaxSegmentCount );
+                array<PhysicsSegment3D, IVFXCollisionScene::kMaxSegmentCount> arrSegment{};
+                for ( size_t index = 0; index < listSegment.size(); ++index )
+                {
+                    arrSegment[index]._from = float3::transform( listSegment[index]._from, _world );
+                    arrSegment[index]._to   = float3::transform( listSegment[index]._to, _world );
+                }
+                const PhysicsQueryFilter                                         filter{ PhysicsLayerMask::makeFromBits( layerMask ) }; // 층은 이펙트 데이터(`VFXCollisionDef::_layerMask`)가 적는다
+                array<PhysicsSegmentHit3D, IVFXCollisionScene::kMaxSegmentCount> arrHit{};
+                const uint32                                                     hitCount = _scene.raycastSegments( span<const PhysicsSegment3D>{ arrSegment.data(), listSegment.size() }, filter, arrHit );
+                for ( uint32 hitIndex = 0; hitIndex < hitCount; ++hitIndex )
+                {
+                    const PhysicsSegmentHit3D& worldHit = arrHit[hitIndex];
+                    IVFXCollisionScene::Hit&   result   = outListHit[hitIndex];
+                    result._segmentIndex                = worldHit._segmentIndex;
+                    result._point                       = float3::transform( worldHit._hit._point, _inverseWorld );
+                    result._normal                      = float3::transformVector( worldHit._hit._normal, _normalToLocal ).normalized();
+                }
+                return hitCount;
             }
 
         private:
@@ -655,7 +663,10 @@ namespace sw
         if ( pCPUSimulation == nullptr )
         {
             // 입자는 렌더 스레드의 GPU 버퍼에 있다 — 재생 중일 때만 누적 단계 수를 싣는다(멈추면 렌더 스레드가 그 상태를 놓는다). 꺼진 방출기도 싣지 않는다.
-            _gpuRequest = bPlaying && isEnabled() ? std::get<VFXGPUEmitter>( _simulation ).makeRequest() : VFXGPUEmitterRequest{};
+            if ( bPlaying && isEnabled() )
+                std::get<VFXGPUEmitter>( _simulation ).updateRequest( _gpuRequest );
+            else if ( _gpuRequest._pDef != nullptr )
+                _gpuRequest = VFXGPUEmitterRequest{};
             return;
         }
         if ( pCPUSimulation->getAliveCount() == 0 || isEnabled() == false )
@@ -721,7 +732,7 @@ namespace sw
 
     bool VFXComponent::Emitter::usesPhysicsCollision() const
     {
-        return getSimulationTarget() == ProcessorType::CPU && _pDef->_collision._mode != VFXCollisionMode::None;
+        return getSimulationTarget() == ProcessorType::CPU && _pDef->_collision.needsPhysicsQuery();
     }
 
     MeshHandle VFXComponent::Emitter::requestMesh()

@@ -64,17 +64,18 @@ namespace sw
         return oldestAgeSeconds >= getDef()._lifetimeMax.toSecondsFloat32() + constant::time::kDefaultFixedStepSeconds;
     }
 
-    VFXGPUEmitterRequest VFXGPUEmitter::makeRequest() const
+    void VFXGPUEmitter::updateRequest( VFXGPUEmitterRequest& inoutRequest ) const
     {
-        VFXGPUEmitterRequest request{};
-        request._pDef                = _clock.getSharedDef();
-        request._pRunToken           = _pRunToken;
-        request._seed                = _seed;
-        request._stepCount           = _stepCount;
-        request._spawnScale          = _clock.getSpawnScale();
-        request._userValues          = _userValues;
-        request._emitterToSimulation = _emitterToSimulation;
-        request._environment         = _environment;
-        return request;
+        // 같은 객체를 다시 대입해도 참조 수는 오르내린다 — 바뀐 것만 대입한다.
+        if ( inoutRequest._pDef != _clock.getSharedDef() )
+            inoutRequest._pDef = _clock.getSharedDef();
+        if ( inoutRequest._pRunToken != _pRunToken )
+            inoutRequest._pRunToken = _pRunToken;
+        inoutRequest._seed                = _seed;
+        inoutRequest._stepCount           = _stepCount;
+        inoutRequest._spawnScale          = _clock.getSpawnScale();
+        inoutRequest._userValues          = _userValues;
+        inoutRequest._emitterToSimulation = _emitterToSimulation;
+        inoutRequest._environment         = _environment;
     }
 } // namespace sw

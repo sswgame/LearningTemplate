@@ -603,15 +603,16 @@ namespace sw
         [[nodiscard]] bool saveSimulationState( vector<uint8>& outBytes ) const override;
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) override;
 
-        bool   raycast( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter, PhysicsCastHit3D& outHit ) const override;
-        bool   shapeCast( const PhysicsShapeDesc3D& shape, const float3& position, const quaternion& rotation, const float3& direction, float32 maxDistance,
-                          const PhysicsQueryFilter& filter, PhysicsCastHit3D& outHit ) const override;
-        uint32 raycastAll( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter,
-                           vector<PhysicsCastHit3D>& outListHit ) const override;
-        uint32 shapeCastAll( const PhysicsShapeDesc3D& shape, const float3& position, const quaternion& rotation, const float3& direction, float32 maxDistance,
-                             const PhysicsQueryFilter& filter, vector<PhysicsCastHit3D>& outListHit ) const override;
-        uint32 overlapShape( const PhysicsShapeDesc3D& shape, const float3& position, const quaternion& rotation, const PhysicsQueryFilter& filter,
-                             vector<PhysicsBodyHandle>& outListBody ) const override;
+        bool                 raycast( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter, PhysicsCastHit3D& outHit ) const override;
+        bool                 shapeCast( const PhysicsShapeDesc3D& shape, const float3& position, const quaternion& rotation, const float3& direction, float32 maxDistance,
+                                        const PhysicsQueryFilter& filter, PhysicsCastHit3D& outHit ) const override;
+        uint32               raycastAll( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter,
+                                         vector<PhysicsCastHit3D>& outListHit ) const override;
+        uint32               shapeCastAll( const PhysicsShapeDesc3D& shape, const float3& position, const quaternion& rotation, const float3& direction, float32 maxDistance,
+                                           const PhysicsQueryFilter& filter, vector<PhysicsCastHit3D>& outListHit ) const override;
+        uint32               overlapShape( const PhysicsShapeDesc3D& shape, const float3& position, const quaternion& rotation, const PhysicsQueryFilter& filter,
+                                           vector<PhysicsBodyHandle>& outListBody ) const override;
+        [[nodiscard]] uint32 raycastSegments( span<const PhysicsSegment3D> listSegment, const PhysicsQueryFilter& filter, span<PhysicsSegmentHit3D> outListHit ) const override;
 
     private:
         using ShapeDescList = vector<PhysicsShapeDesc3D>;

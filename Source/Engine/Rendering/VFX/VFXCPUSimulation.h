@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Identity/IDAllocator.h"
@@ -26,16 +27,31 @@ namespace sw
     class IVFXCollisionScene
     {
     public:
-        /** @brief 입자 충돌 질의가 처음 닿은 곳입니다(시뮬레이션 공간). */
+        /** @brief 한 번에 묻는 선분 수의 상한입니다. 시뮬레이션과 구현이 이만큼의 배열을 스택에 두어 단계마다 할당하지 않는다. */
+        static constexpr uint32 kMaxSegmentCount = 64;
+
+        /** @brief 입자가 움직인 선분 하나입니다(시뮬레이션 공간). */
+        struct Segment
+        {
+            float3 _from{};
+            float3 _to{};
+        };
+
+        /** @brief 선분 하나가 처음 닿은 곳입니다(시뮬레이션 공간). */
         struct Hit
         {
-            float3 _point{};  ///< 닿은 점
-            float3 _normal{}; ///< 닿은 면의 법선(길이 1, 쏜 쪽을 향한다)
+            float3 _point{};           ///< 닿은 점
+            float3 _normal{};          ///< 닿은 면의 법선(길이 1, 쏜 쪽을 향한다)
+            uint32 _segmentIndex{ 0 }; ///< 닿은 선분의 목록 번호
         };
 
         virtual ~IVFXCollisionScene() = default;
-        /** @brief 선분 @p from → @p to 가 @p layerMask 의 바디에 처음 닿는 곳을 찾습니다. 닿으면 true 입니다. */
-        [[nodiscard]] virtual bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, Hit& outHit ) const = 0;
+        /**
+         * @brief 선분마다 @p layerMask 의 바디에 처음 닿는 곳을 찾습니다. 닿은 선분만 번호 오름차순으로 @p outListHit 앞에서부터 쓰고 그 수를 돌려줍니다.
+         * @details 입자마다 묻지 않고 묶어 묻는다 — 물리 씬은 묶음마다 한 번만 잠근다(`IPhysicsScene3D::raycastSegments`).
+         * @param listSegment `kMaxSegmentCount` 개까지. @p outListHit 는 이보다 짧으면 안 된다.
+         */
+        [[nodiscard]] virtual uint32 raycastSegments( span<const Segment> listSegment, uint32 layerMask, span<Hit> outListHit ) const = 0;
     };
 
     /**
@@ -135,12 +151,16 @@ namespace sw
 
         /** @brief 시계가 정한 이번 단계의 입자를 만듭니다. `_collision._openSkyDistance` 가 있으면 위가 막힌 자리의 입자는 태어나지 않습니다(번호는 쓴다). 풀이 차면 만들지 않고 한 번 경고합니다(번호는 시계가 이미 썼다). */
         void spawnParticles( const VFXSpawnStep& spawn, const IVFXCollisionScene* pCollision );
+        /** @brief 번호 @p particleIndex 의 난수로 갓 태어난 입자를 만듭니다. 인스턴스 칸은 정하지 않는다. */
+        [[nodiscard]] Particle makeParticle( uint64 particleIndex ) const;
+        /** @brief 풀의 @p firstParticle 부터 끝까지(`IVFXCollisionScene::kMaxSegmentCount` 개까지) 가운데 위가 막힌 입자를 순서를 지키며 지웁니다. */
+        void removeCoveredParticles( uint32 firstParticle, const IVFXCollisionScene& collision );
         /** @brief 살아 있는 입자를 적분하고(충돌 포함) 수명이 다했거나 닿아 사라질 입자를 마지막 입자와 바꿔 지웁니다. */
         void integrateStep( float32 stepSeconds, const IVFXCollisionScene* pCollision );
-        /** @brief 입자 하나가 이번 단계에 @p from 에서 움직인 선분의 충돌을 처리합니다. 사라져야 하면 false 입니다. */
-        [[nodiscard]] bool resolveCollision( Particle& particle, const float3& from, const IVFXCollisionScene& collision ) const;
-        /** @brief 바람 · 힘장을 이 입자의 속도에 먹입니다(vfx_simulate.hlsl `applyForceEnvironment` 와 같은 차례 · 식). */
-        void applyForceEnvironment( Particle& particle, float32 stepSeconds ) const;
+        /** @brief 이번 단계에 @p listSegment 만큼 움직인 입자들(같은 번호끼리 짝)의 충돌을 처리합니다. 닿아 사라질 입자는 수명을 다한 것으로 만든다. */
+        void resolveCollisions( span<Particle> listParticle, span<const IVFXCollisionScene::Segment> listSegment, const IVFXCollisionScene& collision ) const;
+        /** @brief 바람 · 힘장을 이 입자의 속도에 먹입니다(vfx_simulate.hlsl `applyForceEnvironment` 와 같은 차례 · 식). @p gravity 는 월드의 중력, @p fieldCount 는 볼 힘장 수입니다. */
+        void applyForceEnvironment( Particle& particle, const float3& gravity, uint32 fieldCount, float32 stepSeconds ) const;
         /** @brief 단계 하나: 생성, 적분(충돌), 수명 제거. @p stepSeconds 는 0 보다 커야 합니다. */
         FUNCTION( TestCallable )
         void step( float32 stepSeconds, const IVFXCollisionScene* pCollision );

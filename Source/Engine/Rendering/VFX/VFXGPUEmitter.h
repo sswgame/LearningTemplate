@@ -48,8 +48,11 @@ namespace sw
         uint64 getSpawnedCount() const { return _clock.getSpawnedCount(); }
         /** @brief 이 방출기의 데이터입니다. */
         const VFXEmitterDef& getDef() const { return _clock.getDef(); }
-        /** @brief 이번 프레임의 요청입니다(누적 단계 수와 재생 번호). */
-        VFXGPUEmitterRequest makeRequest() const;
+        /**
+         * @brief @p inoutRequest 를 이번 프레임의 요청(누적 단계 수와 재생 번호)으로 고칩니다. 지난 프레임의 요청이나 빈 요청을 넘긴다.
+         * @details 틱마다 방출기마다 부른다. 새로 만들지 않고 제자리에서 고쳐, 효과를 나눠 쓰는 방출기들이 여러 워커에서 같은 참조 수를 두드리거나 힘장 목록을 다시 할당하지 않는다.
+         */
+        void updateRequest( VFXGPUEmitterRequest& inoutRequest ) const;
 
     private:
         VFXEmitterClock                  _clock;

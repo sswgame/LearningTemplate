@@ -3,6 +3,7 @@
 #include "Engine/Rendering/VFX/VFXCPUSimulation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/array.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -99,8 +100,9 @@ namespace sw
     void VFXCPUSimulation::step( float32 stepSeconds, const IVFXCollisionScene* pCollision )
     {
         SW_ASSERT( stepSeconds > 0.0f );
-        spawnParticles( _clock.spawnStep( stepSeconds ), pCollision );
-        integrateStep( stepSeconds, pCollision );
+        const IVFXCollisionScene* const pActiveCollision = getDef()._collision.needsPhysicsQuery() ? pCollision : nullptr;
+        spawnParticles( _clock.spawnStep( stepSeconds ), pActiveCollision );
+        integrateStep( stepSeconds, pActiveCollision );
     }
 
     void VFXCPUSimulation::spawnParticles( const VFXSpawnStep& spawn, const IVFXCollisionScene* pCollision )
@@ -115,81 +117,131 @@ namespace sw
         }
 
         // 풀이 차서 못 만든 입자(뒤쪽 번호)도 시계가 번호를 이미 썼다 — 풀 상태가 나머지 입자의 난수를 바꾸지 않게 한다.
-        for ( uint32 spawnIndex = 0; spawnIndex < spawnCount; ++spawnIndex )
+        const bool bLooksUp = def._collision._openSkyDistance > 0.0f && pCollision != nullptr;
+        for ( uint32 firstSpawn = 0; firstSpawn < spawnCount; firstSpawn += IVFXCollisionScene::kMaxSegmentCount )
         {
-            const uint64 particleIndex = spawn._firstParticleIndex + spawnIndex;
-            uint64       state         = VFXCPUSimulationInternal::makeParticleState( _seed, particleIndex );
-
-            Particle particle{};
-            particle._particleIndex = particleIndex;
-            particle._lifetime      = MathUtil::lerpDelta( def._lifetimeMin.toSecondsFloat32(), def._lifetimeMax.toSecondsFloat32(), VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            particle._velocity._x   = MathUtil::lerpDelta( def._velocityMin._x, def._velocityMax._x, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            particle._velocity._y   = MathUtil::lerpDelta( def._velocityMin._y, def._velocityMax._y, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            particle._velocity._z   = MathUtil::lerpDelta( def._velocityMin._z, def._velocityMax._z, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            // 모양은 속도 뒤의 난수 셋, 회전은 그 뒤 둘이다. 모양과 무관하게 늘 셋을 써서 회전의 수열이 모양에 따라 바뀌지 않는다(GPU makeParticle 과 같은 순서).
-            const float32 shapeU0 = VFXCPUSimulationInternal::nextUnitFloat( state );
-            const float32 shapeU1 = VFXCPUSimulationInternal::nextUnitFloat( state );
-            const float32 shapeU2 = VFXCPUSimulationInternal::nextUnitFloat( state );
-            float3        outward{};
-            particle._position = def._shape.computeOffset( shapeU0, shapeU1, shapeU2, outward );
-            particle._velocity += outward * def._shape._outwardSpeed;
-            particle._angle           = MathUtil::lerpDelta( def._rotation._angleMin, def._rotation._angleMax, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            particle._angularVelocity = MathUtil::lerpDelta( def._rotation._angularVelocityMin, def._rotation._angularVelocityMax, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            particle._position        = float3::transform( particle._position, _emitterToSimulation );
-            particle._velocity        = float3::transformVector( particle._velocity, _emitterToSimulation );
-            // 트인 하늘에서만 태어난다(강수) — 지붕이 생성 상자보다 높은 실내에서 비가 생기지 않는다. 생성은 초당 수백이라 한 번의 광선은 단계마다의 충돌보다 싸다
-            // (언리얼 · 유니티 강수가 위에서 내려다본 가림 깊이를 보는 자리 — 물리 광선이라 따로 그리지 않는다).
-            IVFXCollisionScene::Hit roof{};
-            const bool              bLooksUp = def._collision._openSkyDistance > 0.0f && pCollision != nullptr;
-            const float3            sky      = particle._position + float3{ 0.0f, def._collision._openSkyDistance, 0.0f };
-            if ( bLooksUp && pCollision->raycastSegment( particle._position, sky, def._collision._layerMask, roof ) )
-                continue;
-            (void)_freeSlot.tryPop( particle._instanceSlot ); // spawnCount 가 빈 칸 수 이하라 늘 있다
-            _listParticle.push_back( particle );
+            const uint32 firstParticle = getAliveCount();
+            const uint32 endSpawn      = MathUtil::min( firstSpawn + IVFXCollisionScene::kMaxSegmentCount, spawnCount );
+            for ( uint32 spawnIndex = firstSpawn; spawnIndex < endSpawn; ++spawnIndex )
+            {
+                _listParticle.push_back( makeParticle( spawn._firstParticleIndex + spawnIndex ) );
+            }
+            if ( bLooksUp )
+                removeCoveredParticles( firstParticle, *pCollision );
+            for ( uint32 particleIndex = firstParticle; particleIndex < getAliveCount(); ++particleIndex )
+            {
+                (void)_freeSlot.tryPop( _listParticle[particleIndex]._instanceSlot ); // spawnCount 가 빈 칸 수 이하라 늘 있다
+            }
         }
+    }
+
+    VFXCPUSimulation::Particle VFXCPUSimulation::makeParticle( uint64 particleIndex ) const
+    {
+        const VFXEmitterDef& def   = getDef();
+        uint64               state = VFXCPUSimulationInternal::makeParticleState( _seed, particleIndex );
+
+        Particle particle{};
+        particle._particleIndex = particleIndex;
+        particle._lifetime      = MathUtil::lerpDelta( def._lifetimeMin.toSecondsFloat32(), def._lifetimeMax.toSecondsFloat32(), VFXCPUSimulationInternal::nextUnitFloat( state ) );
+        particle._velocity._x   = MathUtil::lerpDelta( def._velocityMin._x, def._velocityMax._x, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+        particle._velocity._y   = MathUtil::lerpDelta( def._velocityMin._y, def._velocityMax._y, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+        particle._velocity._z   = MathUtil::lerpDelta( def._velocityMin._z, def._velocityMax._z, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+        // 모양은 속도 뒤의 난수 셋, 회전은 그 뒤 둘이다. 모양과 무관하게 늘 셋을 써서 회전의 수열이 모양에 따라 바뀌지 않는다(GPU makeParticle 과 같은 순서).
+        const float32 shapeU0 = VFXCPUSimulationInternal::nextUnitFloat( state );
+        const float32 shapeU1 = VFXCPUSimulationInternal::nextUnitFloat( state );
+        const float32 shapeU2 = VFXCPUSimulationInternal::nextUnitFloat( state );
+        float3        outward{};
+        particle._position = def._shape.computeOffset( shapeU0, shapeU1, shapeU2, outward );
+        particle._velocity += outward * def._shape._outwardSpeed;
+        particle._angle           = MathUtil::lerpDelta( def._rotation._angleMin, def._rotation._angleMax, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+        particle._angularVelocity = MathUtil::lerpDelta( def._rotation._angularVelocityMin, def._rotation._angularVelocityMax, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+        particle._position        = float3::transform( particle._position, _emitterToSimulation );
+        particle._velocity        = float3::transformVector( particle._velocity, _emitterToSimulation );
+        return particle;
+    }
+
+    void VFXCPUSimulation::removeCoveredParticles( uint32 firstParticle, const IVFXCollisionScene& collision )
+    {
+        // 트인 하늘에서만 태어난다(강수) — 지붕이 생성 상자보다 높은 실내에서 비가 생기지 않는다. 생성은 초당 수백이라 한 번의 광선은 단계마다의 충돌보다 싸다
+        // (언리얼 · 유니티 강수가 위에서 내려다본 가림 깊이를 보는 자리 — 물리 광선이라 따로 그리지 않는다).
+        const VFXCollisionDef&                                                   rule  = getDef()._collision;
+        const uint32                                                             count = getAliveCount() - firstParticle;
+        array<IVFXCollisionScene::Segment, IVFXCollisionScene::kMaxSegmentCount> arrSegment{};
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            arrSegment[index]._from = _listParticle[firstParticle + index]._position;
+            arrSegment[index]._to   = arrSegment[index]._from + float3{ 0.0f, rule._openSkyDistance, 0.0f };
+        }
+        array<IVFXCollisionScene::Hit, IVFXCollisionScene::kMaxSegmentCount> arrRoof{};
+        const uint32                                                         roofCount = collision.raycastSegments( span<const IVFXCollisionScene::Segment>{ arrSegment.data(), count }, rule._layerMask, arrRoof );
+        uint32                                                               roofIndex = 0;
+        uint32                                                               keptCount = 0;
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            if ( roofIndex < roofCount && arrRoof[roofIndex]._segmentIndex == index )
+            {
+                ++roofIndex;
+                continue;
+            }
+            _listParticle[firstParticle + keptCount] = _listParticle[firstParticle + index];
+            ++keptCount;
+        }
+        _listParticle.resize( firstParticle + keptCount );
     }
 
     void VFXCPUSimulation::integrateStep( float32 stepSeconds, const IVFXCollisionScene* pCollision )
     {
-        const VFXEmitterDef&      def              = getDef();
-        const IVFXCollisionScene* pActiveCollision = def._collision._mode != VFXCollisionMode::None ? pCollision : nullptr;
-        size_t                    particleIndex    = 0;
-        while ( particleIndex < _listParticle.size() )
+        // 입자마다 같은 값은 한 번만 구한다. GPU 와 같이, 바람 · 힘장에서 받을 것이 없으면 행렬 왕복도 하지 않는다.
+        const VFXEmitterDef& def           = getDef();
+        const float3         gravityDelta  = def._gravity * stepSeconds;
+        const float32        dragFactor    = def._force.computeDragFactor( stepSeconds );
+        const uint32         fieldCount    = def._force.computeFieldCount( static_cast<uint32>( _environment._listForce.size() ) );
+        const bool           bEnvironment  = def._force._windResponse > 0.0f || fieldCount > 0u;
+        const float3         worldGravity  = bEnvironment ? float3::transformVector( def._gravity, _simulationToWorld ) : float3::Zero;
+        const uint32         particleCount = getAliveCount();
+        for ( uint32 firstParticle = 0; firstParticle < particleCount; firstParticle += IVFXCollisionScene::kMaxSegmentCount )
         {
-            Particle&    particle = _listParticle[particleIndex];
-            const float3 from     = particle._position;
-            particle._velocity += def._gravity * stepSeconds;
-            particle._velocity += def._force.computeTurbulence( particle._position ) * stepSeconds;
-            particle._velocity = particle._velocity * def._force.computeDragFactor( stepSeconds );
-            if ( def._force.needsEnvironment() )
-                applyForceEnvironment( particle, stepSeconds );
-            particle._position += particle._velocity * stepSeconds;
-            particle._age += stepSeconds;
-            const bool bSurvivesCollision = pActiveCollision == nullptr || resolveCollision( particle, from, *pActiveCollision );
-
-            if ( particle._age >= particle._lifetime || bSurvivesCollision == false )
+            const uint32                                                             blockCount = MathUtil::min( IVFXCollisionScene::kMaxSegmentCount, particleCount - firstParticle );
+            array<IVFXCollisionScene::Segment, IVFXCollisionScene::kMaxSegmentCount> arrSegment{};
+            for ( uint32 index = 0; index < blockCount; ++index )
             {
-                // 칸을 빈 칸 목록에 돌려주고 마지막 입자와 바꿔 지운다. 바뀐 입자는 아직 적분 전이라 같은 자리를 다시 본다.
-                _freeSlot.push( particle._instanceSlot );
-                particle = _listParticle.back();
-                _listParticle.pop_back();
+                Particle& particle      = _listParticle[firstParticle + index];
+                arrSegment[index]._from = particle._position;
+                particle._velocity += gravityDelta;
+                particle._velocity += def._force.computeTurbulence( particle._position ) * stepSeconds;
+                particle._velocity = particle._velocity * dragFactor;
+                if ( bEnvironment )
+                    applyForceEnvironment( particle, worldGravity, fieldCount, stepSeconds );
+                particle._position += particle._velocity * stepSeconds;
+                particle._age += stepSeconds;
+                arrSegment[index]._to = particle._position;
+            }
+            if ( pCollision != nullptr )
+                resolveCollisions( span<Particle>{ _listParticle.data() + firstParticle, blockCount }, span<const IVFXCollisionScene::Segment>{ arrSegment.data(), blockCount }, *pCollision );
+        }
+
+        uint32 particleIndex = 0;
+        while ( particleIndex < getAliveCount() )
+        {
+            Particle& particle = _listParticle[particleIndex];
+            if ( particle._age < particle._lifetime )
+            {
+                ++particleIndex;
                 continue;
             }
-            ++particleIndex;
+            // 칸을 빈 칸 목록에 돌려주고 마지막 입자와 바꿔 지운다. 바뀐 입자는 아직 보지 않았으므로 같은 자리를 다시 본다.
+            _freeSlot.push( particle._instanceSlot );
+            particle = _listParticle.back();
+            _listParticle.pop_back();
         }
     }
 
-    void VFXCPUSimulation::applyForceEnvironment( Particle& particle, float32 stepSeconds ) const
+    void VFXCPUSimulation::applyForceEnvironment( Particle& particle, const float3& gravity, uint32 fieldCount, float32 stepSeconds ) const
     {
-        const VFXForceDef& force      = getDef()._force;
-        const uint32       fieldCount = force.computeFieldCount( static_cast<uint32>( _environment._listForce.size() ) );
-        // GPU 와 같이, 받을 것이 없으면 행렬 왕복도 하지 않는다.
-        if ( force._windResponse <= 0.0f && fieldCount == 0u )
-            return;
-        const float3 position = float3::transform( particle._position, _simulationToWorld );
-        const float3 gravity  = float3::transformVector( getDef()._gravity, _simulationToWorld );
-        float3       velocity = float3::transformVector( particle._velocity, _simulationToWorld );
-        velocity              = shadermath::VFXModuleMath::applyWind( velocity, _environment._windVelocity, force._windResponse, stepSeconds );
+        const VFXForceDef& force    = getDef()._force;
+        const float3       position = float3::transform( particle._position, _simulationToWorld );
+        float3             velocity = float3::transformVector( particle._velocity, _simulationToWorld );
+        velocity                    = shadermath::VFXModuleMath::applyWind( velocity, _environment._windVelocity, force._windResponse, stepSeconds );
         for ( uint32 fieldIndex = 0; fieldIndex < fieldCount; ++fieldIndex )
         {
             velocity = shadermath::VFXModuleMath::applyField( _environment._listForce[fieldIndex], position, velocity, gravity, force._fieldScale, stepSeconds );
@@ -197,18 +249,24 @@ namespace sw
         particle._velocity = float3::transformVector( velocity, _worldToSimulation );
     }
 
-    bool VFXCPUSimulation::resolveCollision( Particle& particle, const float3& from, const IVFXCollisionScene& collision ) const
+    void VFXCPUSimulation::resolveCollisions( span<Particle> listParticle, span<const IVFXCollisionScene::Segment> listSegment, const IVFXCollisionScene& collision ) const
     {
-        const VFXEmitterDef&    def = getDef();
-        IVFXCollisionScene::Hit hit{};
-        if ( collision.raycastSegment( from, particle._position, def._collision._layerMask, hit ) == false )
-            return true;
-        if ( def._collision._mode == VFXCollisionMode::Kill )
-            return false;
-        // 튀기: 법선 성분은 뒤집어 반발 계수만큼, 접선 성분은 마찰만큼 줄인다. 위치는 닿은 점에서 살짝 띄운다(남은 이동은 버린다 — 한 단계에 한 번만 튄다).
-        particle._velocity = shadermath::VFXModuleMath::computeBounceVelocity( particle._velocity, hit._normal, def._collision._restitution, def._collision._friction );
-        particle._position = hit._point + hit._normal * VFXCollisionDef::kSurfaceSkin;
-        return true;
+        const VFXCollisionDef&                                               rule = getDef()._collision;
+        array<IVFXCollisionScene::Hit, IVFXCollisionScene::kMaxSegmentCount> arrHit{};
+        const uint32                                                         hitCount = collision.raycastSegments( listSegment, rule._layerMask, arrHit );
+        for ( uint32 hitIndex = 0; hitIndex < hitCount; ++hitIndex )
+        {
+            const IVFXCollisionScene::Hit& hit      = arrHit[hitIndex];
+            Particle&                      particle = listParticle[hit._segmentIndex];
+            if ( rule._mode == VFXCollisionMode::Kill )
+            {
+                particle._age = particle._lifetime;
+                continue;
+            }
+            // 튀기: 법선 성분은 뒤집어 반발 계수만큼, 접선 성분은 마찰만큼 줄인다. 위치는 닿은 점에서 살짝 띄운다(남은 이동은 버린다 — 한 단계에 한 번만 튄다).
+            particle._velocity = shadermath::VFXModuleMath::computeBounceVelocity( particle._velocity, hit._normal, rule._restitution, rule._friction );
+            particle._position = hit._point + hit._normal * VFXCollisionDef::kSurfaceSkin;
+        }
     }
 
     void VFXCPUSimulation::writeParticles( vector<GPUParticle>& outListParticle ) const
