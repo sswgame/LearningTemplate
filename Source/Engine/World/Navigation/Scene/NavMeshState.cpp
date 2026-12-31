@@ -104,14 +104,26 @@ namespace sw
         }
     };
 
+    /** @brief 기하 하나의 공간 색인을 짓는 일입니다. 색인 칸만 쓰므로 그 사이 게임 스레드가 삼각형 · 경계를 읽어도 된다. */
+    struct NavMeshState::TileBaker::IndexJob
+    {
+        shared_ptr<NavMeshGeometry> _pGeometry;
+        TaskHandle                  _task; ///< 비어 있으면 인라인으로 이미 지었다
+        float32                     _cellSize{ 0.0f };
+
+        void run() { _pGeometry->rebuildSpatialIndex( _cellSize ); }
+    };
+
     NavMeshState::TileBaker::TileBaker( INavMesh& navMesh )
         : _pNavMesh{ &navMesh }
         , _pGeometry{}
+        , _pIndexJob{}
         , _pVolume{}
         , _listDirtyTile{}
         , _uniqueDirtyTile{}
         , _listTileScratch{}
         , _listJob{}
+        , _indexTaskGroup{}
         , _bakeTaskGroup{}
         , _bakeStats{}
     {
@@ -120,11 +132,29 @@ namespace sw
     NavMeshState::TileBaker::~TileBaker()
     {
         wait();
+        waitForIndex();
     }
 
     void NavMeshState::TileBaker::setGeometry( shared_ptr<NavMeshGeometry> pGeometry )
     {
-        pGeometry->rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( _pNavMesh->getTileGrid()._tileWorldSize ) );
+        waitForIndex(); // 앞 색인 일을 놓는다
+        _pIndexJob             = make_unique<IndexJob>();
+        _pIndexJob->_pGeometry = pGeometry;
+        _pIndexJob->_cellSize  = NavMeshGeometry::computeIndexCellSize( _pNavMesh->getTileGrid()._tileWorldSize );
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+        {
+            TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
+            _pIndexJob->_task          = taskManager.emplaceTask( "NavGeometryIndex", SW_DELEGATE_METHOD( TaskDelegate, &IndexJob::run, _pIndexJob.get() ) );
+        }
+        if ( _pIndexJob->_task.isValid() )
+        {
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().addToTaskGroup( _indexTaskGroup, _pIndexJob->_task, "NavGeometryIndex" );
+            _pIndexJob->_task.submit();
+        }
+        else
+        {
+            _pIndexJob->run();
+        }
         _pGeometry = std::move( pGeometry );
     }
 
@@ -132,6 +162,7 @@ namespace sw
     {
         const shared_ptr<const NavMeshGeometry> pOldGeometry = _pGeometry;
         setGeometry( std::move( pGeometry ) );
+        waitForIndex(); // 아래가 두 기하의 색인을 타일마다 읽는다(옛 것은 `setGeometry` 가 기다렸다)
         const NavTileGrid& grid = _pNavMesh->getTileGrid();
         for ( int32 tileZ = 0; tileZ < grid._tileCountZ; ++tileZ )
         {
@@ -209,6 +240,8 @@ namespace sw
     bool NavMeshState::TileBaker::bakeAllTiles( shared_ptr<NavMeshGeometry> pGeometry, vector<NavTileData>* pOutListTile )
     {
         // 공간 색인은 `NavMeshAsset::bakeAllTiles` 가 짓는다.
+        waitForIndex();
+        _pIndexJob           = nullptr;
         const bool bAllBaked = NavMeshAsset::bakeAllTiles( *_pNavMesh, *pGeometry, _pVolume.get(), &_bakeStats, pOutListTile );
         _pGeometry           = std::move( pGeometry );
         return bAllBaked;
@@ -240,6 +273,10 @@ namespace sw
             {
                 TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
                 job._task                  = taskManager.emplaceTask( "NavTileBake", SW_DELEGATE_METHOD( TaskDelegate, &Job::run, &job ) );
+                // 색인을 읽는 굽기는 색인 뒤에 돈다. 잇지 못하면 여기서 기다린다.
+                const bool bIndexOnWorker = _pIndexJob != nullptr && _pIndexJob->_task.isValid();
+                if ( bIndexOnWorker && job._task.runAfter( _pIndexJob->_task ) == false )
+                    waitForIndex();
                 taskManager.addToTaskGroup( _bakeTaskGroup, job._task, "NavTileBake" );
                 job._task.submit();
             }
@@ -286,8 +323,21 @@ namespace sw
         }
     }
 
+    void NavMeshState::TileBaker::waitForIndex() const
+    {
+        if ( _pIndexJob != nullptr && _pIndexJob->_task.isCompleted() == false )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().joinTaskGroup( _indexTaskGroup, "NavMeshState" );
+    }
+
+    const NavMeshGeometry* NavMeshState::TileBaker::findGeometry() const
+    {
+        waitForIndex();
+        return _pGeometry.get();
+    }
+
     uint64 NavMeshState::TileBaker::computeInputHash( const AABB& region ) const
     {
+        waitForIndex();
         return _pGeometry != nullptr ? _pGeometry->computeRegionHash( region ) : 0;
     }
 

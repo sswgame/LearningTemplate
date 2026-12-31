@@ -102,7 +102,10 @@ namespace sw
             TileBaker( const TileBaker& )            = delete;
             TileBaker& operator=( const TileBaker& ) = delete;
 
-            /** @brief 베이크 기하를 바꿉니다(공간 색인을 짓는다). 타일은 줄에 넣지 않습니다. */
+            /**
+             * @brief 베이크 기하를 바꿉니다. 타일은 줄에 넣지 않습니다.
+             * @details 공간 색인은 워커가 짓고 이 기하로 굽는 일이 그 뒤에 돈다. 게임 스레드에서 색인을 읽는 함수(`findGeometry` · `computeInputHash` · `replaceGeometry`)는 스스로 기다린다.
+             */
             void setGeometry( shared_ptr<NavMeshGeometry> pGeometry );
             /** @brief 베이크 기하를 바꾸고, 옛 기하와 영역 해시가 다른 타일만 줄에 넣습니다. */
             void replaceGeometry( shared_ptr<NavMeshGeometry> pGeometry );
@@ -139,7 +142,7 @@ namespace sw
             /** @brief 지금 기하의 영역 해시(`NavMeshGeometry::computeRegionHash`)입니다. 기하가 없으면 0 입니다. */
             uint64 computeInputHash( const AABB& region ) const;
             /** @brief 지금 베이크 기하입니다. 아직 받지 않았으면 nullptr 입니다. */
-            const NavMeshGeometry* findGeometry() const { return _pGeometry.get(); }
+            const NavMeshGeometry* findGeometry() const;
             /** @brief 마지막으로 모든 타일을 끼우거나 구운 때의 통계입니다. */
             const NavMeshBakeStats& getStats() const { return _bakeStats; }
             /** @brief 줄에 섰거나 굽는 중인 타일 수입니다. */
@@ -147,18 +150,23 @@ namespace sw
 
         private:
             struct Job;
+            struct IndexJob;
 
             bool isTileInFlight( const int2& tile ) const;
+            /** @brief `_pGeometry` 의 색인이 지어질 때까지 기다립니다. 남은 일이 있을 때만 매니저를 부른다(`wait` 과 같다). */
+            void waitForIndex() const;
 
         private:
             INavMesh*                                 _pNavMesh;
-            shared_ptr<const NavMeshGeometry>         _pGeometry;
+            shared_ptr<const NavMeshGeometry>         _pGeometry; ///< 게임 스레드가 색인을 읽기 전에 `waitForIndex` 를 부른다
+            unique_ptr<IndexJob>                      _pIndexJob; ///< `_pGeometry` 의 색인 짓기. 모든 타일을 그 자리에서 구웠으면 없다
             shared_ptr<const vector<NavConvexVolume>> _pVolume;
             vector<int2>                              _listDirtyTile;   ///< 다시 베이크할 타일(알린 차례)
             unordered_set<uint64>                     _uniqueDirtyTile; ///< `_listDirtyTile` 에 든 타일 — 중복 검사가 줄 길이에 비례하지 않게
             vector<int2>                              _listTileScratch; ///< `addTilesOverlapping` 이 되풀이해 쓰는 칸
             vector<unique_ptr<Job>>                   _listJob;
-            TaskGroupHandle                           _bakeTaskGroup; ///< 이 줄이 낸 베이크 태스크 전부(일마다 태스크 그룹을 따로 만들지 않는다 — 언리얼 FGraphEventArray 처럼 주인 하나가 묶는다)
+            TaskGroupHandle                           _indexTaskGroup; ///< 색인 짓기. 굽기와 갈라 두어 색인만 기다린다
+            TaskGroupHandle                           _bakeTaskGroup;  ///< 이 줄이 낸 베이크 태스크 전부(일마다 태스크 그룹을 따로 만들지 않는다 — 언리얼 FGraphEventArray 처럼 주인 하나가 묶는다)
             NavMeshBakeStats                          _bakeStats;
         };
 

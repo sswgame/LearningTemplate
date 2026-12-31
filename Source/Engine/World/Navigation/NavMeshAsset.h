@@ -9,7 +9,8 @@
  *          백엔드 이름이나 버전이 다르면 읽지 않는다(다른 라이브러리로 바꾼 뒤 낡은 쿠킹본을 넣지 않는다). 읽기는 현재 형식만 받는다.
  *
  *          쿠킹과 런타임 베이크. 쿠킹(`App --cook-scenes`)은 내비 표면(`NavMeshSurfaceComponent`)이 있는 씬마다 `<씬 이름>.navmesh` 를 쓴다.
- *          배포본은 그것을 팩에서 읽고, Dev 는 쿠킹 폴더를 마운트하지 않으므로 처음 쓸 때 같은 함수(`NavMeshAsset::bakeAllTiles`)로 베이크한다.
+ *          배포본은 그것을 팩에서 읽고, Dev 는 쿠킹 폴더를 마운트하지 않으므로 처음 쓸 때 같은 함수(`NavMeshAsset::bakeAllTiles`)로 베이크해 DDC 에 남기고 다음 실행부터 읽는다
+ *          (`tryLoadBakedTiles` · `storeBakedTiles`, 셰이더와 같은 길 — 언리얼도 에디터에서 만든 파생 데이터를 DDC 에서 읽는다).
  *          두 경로의 타일 바이트는 같다. 읽은 쪽은 입력 해시와 베이크 값 해시가 현재 씬과 테이블에 같을 때만 쓰고, 다르면 경고를 남기고 베이크한다.
  */
 #pragma once
@@ -34,6 +35,7 @@ namespace sw
 {
     struct NavConvexVolume;
 
+    class DerivedDataCache;
     class NavMeshGeometry;
 
     /** @brief 에이전트 종류 하나의 쿠킹한 타일들입니다. */
@@ -41,7 +43,7 @@ namespace sw
     {
         hashed_string       _agentType{};
         uint64              _settingsHash{ 0 }; ///< `NavMeshSettings::computeAgentTypeHash`
-        uint64              _inputHash{ 0 };    ///< `NavMeshGeometry::computeHash`
+        uint64              _inputHash{ 0 };    ///< `NavMeshGeometry::computeHash`(DDC 에 남기는 항목은 굽기 입력 전체의 해시, `tryLoadBakedTiles`)
         AABB                _bounds{};
         vector<NavTileData> _listTile;          ///< 타일 자리와 바이트. 머리만 읽은 쿠킹본(`loadHeadFromAsset`)은 바이트가 비어 있다 — `_listTileRange` 로 읽는다
         vector<ByteRange>   _listTileRange;     ///< 쿠킹본에서 읽었으면 타일마다 파일 안 구간(`_listTile` 과 같은 순서). 크기가 0 이면 그 타일에 걸을 곳이 없다. 쓰기는 보지 않는다
@@ -67,6 +69,14 @@ namespace sw
                                   NavMeshBakeStats* pOutStats = nullptr, vector<NavTileData>* pOutListTile = nullptr );
         /** @brief 쿠킹본의 항목을 끼웁니다(격자는 먼저 `initialize` 해 둔다). 하나라도 거절되면 false 입니다. */
         static bool installTiles( INavMesh& navMesh, const vector<NavTileData>& listTile );
+        /**
+         * @brief 런타임이 구워 남긴 타일을 DDC 에서 찾아 @p inoutEntry 의 `_listTile` 에 담습니다. 열쇠는 항목의 종류 이름과 `_inputHash`(굽기 입력 전체의 해시)입니다.
+         * @details 열쇠에 굽는 코드의 지문(`CookerID::NavMesh`)과 백엔드 판도 든다. 코드 · 입력이 바뀌면 찾지 못하고, 찾은 것은 지금 굽는 것과 같다.
+         * @return 찾지 못했거나 읽지 못하면 false 이고 @p inoutEntry 는 그대로입니다.
+         */
+        [[nodiscard]] static bool tryLoadBakedTiles( const DerivedDataCache& cache, NavMeshAssetEntry& inoutEntry );
+        /** @brief 모든 타일을 구운 결과 @p entry 를 `tryLoadBakedTiles` 가 찾게 DDC 에 남깁니다. 쓰지 못하면 false 입니다. */
+        [[nodiscard]] static bool storeBakedTiles( const DerivedDataCache& cache, NavMeshAssetEntry entry );
         /** @brief 베이크 경계입니다. 입력 경계를 그대로 씁니다(비었으면 원점의 작은 상자입니다). */
         static AABB computeBakeBounds( const NavMeshGeometry& geometry );
 

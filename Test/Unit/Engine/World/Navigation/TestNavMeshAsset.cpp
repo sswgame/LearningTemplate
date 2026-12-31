@@ -8,6 +8,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavMeshAsset.h"
@@ -15,6 +16,7 @@
 #include "Engine/World/Navigation/NavMeshSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Asset/Cook/DerivedDataCacheTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -72,6 +74,18 @@ namespace
             vector<uint8> listByte;
             SW_EXPECT_TRUE( NavMeshAssetTestAccess::writeBytes( asset, listByte ) );
             return listByte;
+        }
+
+        /** @brief 두 타일 목록의 차례 · 자리 · 바이트가 같은지 봅니다. */
+        static void expectSameTiles( const vector<NavTileData>& listExpected, const vector<NavTileData>& listActual )
+        {
+            SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
+            for ( size_t tileIndex = 0; tileIndex < listExpected.size(); ++tileIndex )
+            {
+                SW_EXPECT_EQUAL( listExpected[tileIndex]._tileX, listActual[tileIndex]._tileX );
+                SW_EXPECT_EQUAL( listExpected[tileIndex]._tileZ, listActual[tileIndex]._tileZ );
+                SW_EXPECT_TRUE( listExpected[tileIndex]._bytes == listActual[tileIndex]._bytes );
+            }
         }
 
         static void patchUint32( vector<uint8>& inoutBytes, size_t offset, uint32 value ) { Memory::copy( inoutBytes.data() + offset, &value, sizeof( value ) ); }
@@ -350,6 +364,78 @@ SW_TEST_CASE( NavMeshAssetTest, BakedTilesSurviveTheCookedFile )
     SW_EXPECT_TRUE( NavMeshAsset::installTiles( *pInstalled, pEntry->_listTile ) );
     SW_EXPECT_EQUAL( pBaked->getLoadedTileCount(), pInstalled->getLoadedTileCount() );
     SW_EXPECT_EQUAL( pBaked->getPolygonCount(), pInstalled->getPolygonCount() );
+}
+
+/** @brief [NavMeshAssetTest] 구운 타일 → DDC → 읽기: 읽은 타일 바이트가 따로 다시 구운 것과 같고, 끼운 내비메시의 타일 바이트도 구운 쪽과 같다. 입력 해시나 종류가 다른 것 · 깨진 항목은 찾지 못한다 */
+SW_TEST_CASE( NavMeshAssetTest, BakedTilesFromTheCacheMatchAFreshBake )
+{
+    SW_EXPECT_LOG( "DDC.PayloadCorrupt" );
+    const NavMeshSettings  settings  = test::NavTestSettings::makeSingleAgent();
+    const NavAgentTypeDef& agentType = settings._listAgentType[0];
+    NavMeshGeometry        geometry;
+    SW_REQUIRE_TRUE( geometry.addBox( float3{ 24.0f, 0.5f, 24.0f }, float4x4{}, 0 ) ); // 타일 여러 개
+    const AABB bounds = NavMeshAsset::computeBakeBounds( geometry );
+
+    // 같은 입력을 따로 두 번 굽는다 — 하나는 남기고 하나는 견준다.
+    unique_ptr<INavMesh> arrNavMesh[2];
+    vector<NavTileData>  arrListTile[2];
+    for ( uint32 bakeIndex = 0; bakeIndex < 2; ++bakeIndex )
+    {
+        arrNavMesh[bakeIndex] = NavMeshBackend::createNavMesh();
+        SW_REQUIRE_NOT_NULL( arrNavMesh[bakeIndex] );
+        SW_REQUIRE_TRUE( arrNavMesh[bakeIndex]->initialize( agentType, settings, bounds ) );
+        SW_REQUIRE_TRUE( NavMeshAsset::bakeAllTiles( *arrNavMesh[bakeIndex], geometry, nullptr, nullptr, &arrListTile[bakeIndex] ) );
+    }
+    SW_REQUIRE_TRUE( arrListTile[0].size() > 1 );
+
+    const DerivedDataCache cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "NavDDC" ), DerivedDataAccess::ReadWrite }
+    } );
+    NavMeshAssetEntry      stored;
+    stored._agentType = agentType._name;
+    stored._inputHash = geometry.computeHash();
+    stored._bounds    = bounds;
+    stored._listTile  = arrListTile[0];
+    SW_REQUIRE_TRUE( NavMeshAsset::storeBakedTiles( cache, stored ) );
+
+    NavMeshAssetEntry loaded;
+    loaded._agentType = agentType._name;
+    loaded._inputHash = stored._inputHash;
+    SW_REQUIRE_TRUE( NavMeshAsset::tryLoadBakedTiles( cache, loaded ) );
+    Util::expectSameTiles( arrListTile[1], loaded._listTile );
+
+    const unique_ptr<INavMesh> pInstalled = NavMeshBackend::createNavMesh();
+    SW_REQUIRE_NOT_NULL( pInstalled );
+    SW_REQUIRE_TRUE( pInstalled->initialize( agentType, settings, bounds ) );
+    SW_REQUIRE_TRUE( NavMeshAsset::installTiles( *pInstalled, loaded._listTile ) );
+    SW_EXPECT_EQUAL( arrNavMesh[1]->getPolygonCount(), pInstalled->getPolygonCount() );
+    vector<NavTileData> listFreshTile;
+    vector<NavTileData> listInstalledTile;
+    arrNavMesh[1]->collectTiles( listFreshTile );
+    pInstalled->collectTiles( listInstalledTile );
+    Util::expectSameTiles( listFreshTile, listInstalledTile );
+
+    // 낡은 것: 기하가 바뀌면 입력 해시가 달라 찾지 못하고 항목은 그대로다.
+    SW_REQUIRE_TRUE( geometry.addBox( float3{ 1.0f, 2.0f, 1.0f }, float4x4{}, 0 ) );
+    NavMeshAssetEntry changed;
+    changed._agentType = agentType._name;
+    changed._inputHash = geometry.computeHash();
+    SW_EXPECT_FALSE( NavMeshAsset::tryLoadBakedTiles( cache, changed ) );
+    SW_EXPECT_TRUE( changed._listTile.empty() );
+    NavMeshAssetEntry otherType;
+    otherType._agentType = hashed_string{ "OtherAgent" };
+    otherType._inputHash = stored._inputHash;
+    SW_EXPECT_FALSE( NavMeshAsset::tryLoadBakedTiles( cache, otherType ) );
+
+    // 깨진 항목: 본문의 바이트 하나가 바뀌면 본문 해시가 맞지 않는다.
+    vector<AbsolutePath> listEntryPath;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( test::TestRunner::makeScratchPath( "NavDDC" ), "", listEntryPath, ScanDepth::Recursive ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntryPath.size() );
+    vector<uint8> listByte;
+    SW_REQUIRE_TRUE( FileUtil::readFile( listEntryPath[0], listByte ).has_value() );
+    listByte.back() = static_cast<uint8>( listByte.back() ^ 0xFFu );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( listEntryPath[0], listByte ).has_value() );
+    SW_EXPECT_FALSE( NavMeshAsset::tryLoadBakedTiles( cache, loaded ) );
 }
 
 /** @brief [NavMeshAssetTest] 머리만 읽은 쿠킹본은 쓰지 않는다 - 바이트도 파일도 만들지 않고 false 다(0 바이트 `.navmesh` 가 성공으로 남던 결함) */

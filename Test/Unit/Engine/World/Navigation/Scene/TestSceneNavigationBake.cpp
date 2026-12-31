@@ -95,8 +95,8 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
 }
 
 /**
- * @brief [SceneNavigationBakeTest] 결함: 같은 씬을 다시 켤 때마다 같은 타일을 처음부터 구웠다
- *        — 경로와 입력이 같으면 앞서 구운 타일을 끼우고, 기하가 다르면 굽는다
+ * @brief [SceneNavigationBakeTest] 결함: 같은 씬을 켤 때마다(프로세스마다) 같은 타일을 처음부터 게임 스레드에서 구웠다
+ *        — 앞서 같은 입력으로 구운 것이 DDC 에 있으면 끼우고, 그 타일 바이트가 다시 굽기(남긴 것을 읽지 않는다)의 것과 같다
  */
 SW_TEST_CASE( SceneNavigationBakeTest, SameSceneInputReusesBakedTiles )
 {
@@ -104,31 +104,40 @@ SW_TEST_CASE( SceneNavigationBakeTest, SameSceneInputReusesBakedTiles )
     const hashed_string             agentName = settings._listAgentType[0]._name;
     const CacheStatsCounters* const pStats    = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( "NavMeshBake" ) );
     SW_REQUIRE_NOT_NULL( pStats );
-    const uint64 hitCount  = pStats->getHitCount();
-    const uint64 missCount = pStats->getMissCount();
 
-    // 1: 처음(굽기) · 2: 같은 입력(재사용) · 3: 바닥이 좁아짐(굽기)
-    const float32 arrHalfWidth[3]{ 8.0f, 8.0f, 4.0f };
-    uint32        arrPolygonCount[3]{};
-    for ( uint32 runIndex = 0; runIndex < 3; ++runIndex )
+    for ( uint32 runIndex = 0; runIndex < 2; ++runIndex )
     {
-        Scene scene{ "NavBake" };
+        const uint64 hitCount = pStats->getHitCount();
+        Scene        scene{ "NavBake" };
         SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
         GameObjectManager&        objects    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
         SceneNavigationSubsystemTestAccess::setSourcePath( navigation, "test/navbake_reuse.scene.xml" );
-        Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ), float3{}, float3{ arrHalfWidth[runIndex], 0.5f, 8.0f } );
+        Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
         navigation.setSettings( settings );
         const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
         SW_REQUIRE_NOT_NULL( pNavMesh );
-        arrPolygonCount[runIndex] = pNavMesh->getPolygonCount();
         NavPath path;
         SW_EXPECT_TRUE( navigation.findPath( agentName, float3{ -3.0f, 0.5f, 0.0f }, float3{ 3.0f, 0.5f, 0.0f }, path ) == NavPathStatus::Complete );
+        if ( runIndex == 0 )
+            continue; // DDC 는 실행 사이에 남는다 — 처음은 앞선 테스트 실행이 남긴 것을 읽었을 수 있어 세지 않는다
+
+        SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
+        vector<NavTileData> listReusedTile;
+        pNavMesh->collectTiles( listReusedTile );
+        SW_REQUIRE_EQUAL( 1u, navigation.rebakeAllNavMeshes() );
+        SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
+        const INavMesh* pRebaked = navigation.findNavMesh( agentName );
+        SW_REQUIRE_NOT_NULL( pRebaked );
+        vector<NavTileData> listRebakedTile;
+        pRebaked->collectTiles( listRebakedTile );
+        SW_REQUIRE_TRUE( listRebakedTile.empty() == false );
+        SW_REQUIRE_EQUAL( listRebakedTile.size(), listReusedTile.size() );
+        for ( size_t tileIndex = 0; tileIndex < listRebakedTile.size(); ++tileIndex )
+        {
+            SW_EXPECT_TRUE( listRebakedTile[tileIndex]._bytes == listReusedTile[tileIndex]._bytes );
+        }
     }
-    SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
-    SW_EXPECT_EQUAL( missCount + 2, pStats->getMissCount() );
-    SW_EXPECT_TRUE( arrPolygonCount[0] > 0u );
-    SW_EXPECT_EQUAL( arrPolygonCount[0], arrPolygonCount[1] );
 }
 
 /**

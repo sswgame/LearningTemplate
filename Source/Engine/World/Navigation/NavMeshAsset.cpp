@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
@@ -11,8 +12,10 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Content/CookJob.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
@@ -59,11 +62,24 @@ namespace sw
             }
         };
 
-        /** @brief 머리 · 타일 구간이 파일과 맞지 않을 때의 오류 한 줄입니다(읽기 경로 넷이 같은 글을 낸다). */
-        void logTruncated( string_view sourceLabel )
+        struct NavMeshAssetInternal
         {
-            SW_LOG_ERROR_ID( "NavMeshAsset.Truncated", "'%#' is truncated, longer than its entries or holds non-finite bounds", sourceLabel );
-        }
+            /** @brief 머리 · 타일 구간이 파일과 맞지 않을 때의 오류 한 줄입니다(읽기 경로 넷이 같은 글을 낸다). */
+            static void logTruncated( string_view sourceLabel )
+            {
+                SW_LOG_ERROR_ID( "NavMeshAsset.Truncated", "'%#' is truncated, longer than its entries or holds non-finite bounds", sourceLabel );
+            }
+
+            /** @brief 런타임이 구운 타일의 작업 값입니다. 백엔드 판은 빌드 정의(폴리 참조 폭)로도 바뀌어 코드 지문에 들지 않으므로 따로 섞는다. */
+            static CookJobDesc makeBakedTilesDesc( const NavMeshAssetEntry& entry )
+            {
+                Hasher hasher{ entry._inputHash };
+                hasher.add( NavMeshBackend::getBackendFormatVersion() );
+                CookJobDesc desc = CookJobDesc::make( CookerID::NavMesh, hasher.finish() );
+                desc._output     = entry._agentType.c_str();
+                return desc;
+            }
+        };
     } // namespace
 
     NavMeshAsset::NavMeshAsset()
@@ -138,7 +154,7 @@ namespace sw
         const uint64 headSize = reader.readPod<uint64>();
         if ( headSize < kNavMeshFixedHeadBytes || headSize > size )
         {
-            logTruncated( sourceLabel );
+            NavMeshAssetInternal::logTruncated( sourceLabel );
             return false;
         }
         return readHead( pData, static_cast<size_t>( headSize ), size - headSize, pData + headSize, sourceLabel );
@@ -160,7 +176,7 @@ namespace sw
         entryCount            = reader.readPod<uint32>();
         if ( reader.hasFailed() )
         {
-            logTruncated( sourceLabel );
+            NavMeshAssetInternal::logTruncated( sourceLabel );
             return false;
         }
         if ( backendName != NavMeshBackend::getBackendName() || backendVersion != NavMeshBackend::getBackendFormatVersion() )
@@ -216,7 +232,7 @@ namespace sw
         const bool bSizesMatch       = nextContentOffset == contentSize && headSizeField == headSize;
         if ( bFullyRead == false || bSizesMatch == false )
         {
-            logTruncated( sourceLabel );
+            NavMeshAssetInternal::logTruncated( sourceLabel );
             _listEntry.clear();
             return false;
         }
@@ -250,7 +266,7 @@ namespace sw
         const bool    bHeadRead = kNavMeshFixedHeadBytes <= headSize && headSize <= *fileSize && AssetIO::readBinaryAsset( assetID, ByteRange{ 0, headSize }, head );
         if ( bHeadRead == false )
         {
-            logTruncated( label );
+            NavMeshAssetInternal::logTruncated( label );
             return false;
         }
         if ( readHead( head.data(), head.size(), *fileSize - headSize, nullptr, label ) == false )
@@ -344,6 +360,29 @@ namespace sw
             bAll = navMesh.replaceTile( tile ) && bAll;
         }
         return bAll;
+    }
+
+    bool NavMeshAsset::tryLoadBakedTiles( const DerivedDataCache& cache, NavMeshAssetEntry& inoutEntry )
+    {
+        const CookJobDesc desc = NavMeshAssetInternal::makeBakedTilesDesc( inoutEntry );
+        vector<uint8>     bytes;
+        if ( cache.tryGet( CookJob::computeKey( desc, {} ), CookJob::makeKeyDescription( desc, {} ), bytes ) == false )
+            return false;
+        NavMeshAsset asset;
+        const bool   bRead = asset.readBytes( bytes.data(), bytes.size(), "DDC" ) && asset._listEntry.size() == 1;
+        if ( bRead == false )
+            return false;
+        inoutEntry._listTile = std::move( asset._listEntry[0]._listTile );
+        return true;
+    }
+
+    bool NavMeshAsset::storeBakedTiles( const DerivedDataCache& cache, NavMeshAssetEntry entry )
+    {
+        const CookJobDesc desc = NavMeshAssetInternal::makeBakedTilesDesc( entry );
+        NavMeshAsset      asset;
+        asset.setEntry( std::move( entry ) );
+        vector<uint8> bytes;
+        return asset.writeBytes( bytes ) && cache.store( CookJob::computeKey( desc, {} ), CookJob::makeKeyDescription( desc, {} ), bytes );
     }
 
     AABB NavMeshAsset::computeBakeBounds( const NavMeshGeometry& geometry )

@@ -8,22 +8,21 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
-#include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/ContentSource.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/System/Config/EngineDefaultSettings.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshLinkComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshObstacleComponent.h"
@@ -111,49 +110,24 @@ namespace sw
                 }
                 return hasher.finish();
             }
+
+            /** @brief 런타임이 구운 타일을 남기는 DDC(`Cook` 버킷 — 바이트가 쿠킹본과 같은 형식이다)를 엽니다. 기동이 한 번 부른다. */
+            static shared_ptr<const expected<DerivedDataCache>> openBakeCache() { return make_shared<expected<DerivedDataCache>>( DerivedDataCache::open( DerivedDataBucket::Cook ) ); }
+
+            /** @brief 기동이 열어 둔 DDC 입니다. 층 설정이 개발 설정 파일이라 소스 트리 밖(배포본 — 쿠킹본만 읽는다)에서는 nullptr 이고, 열지 못했으면 오류를 남기고 nullptr 입니다. */
+            static const DerivedDataCache* findBakeCache()
+            {
+                if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
+                    return nullptr;
+                using CacheSlot                         = EngineStartupSettings<expected<DerivedDataCache>, &SceneNavigationSubsystemInternal::openBakeCache, &EngineDefaultSettingsAutoRegister::isSourceTree>;
+                const expected<DerivedDataCache>& cache = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<CacheSlot>();
+                if ( cache.has_value() )
+                    return &*cache;
+                SW_LOG_ERROR_ID( "SceneNavigationSubsystem.BakeCacheUnavailable", "내비 타일을 남길 DDC 를 열지 못했습니다(Config/Dev/DevConfig.json:_derivedData): %#", cache.error() );
+                return nullptr;
+            }
         };
     } // namespace
-
-    /**
-     * @class NavMeshBakeCacheSubsystem
-     * @brief 이 프로세스가 런타임에 구운 내비 타일을 (씬 경로, 에이전트 종류)마다 남깁니다. 같은 씬을 다시 켜면 입력(설정 · 기하 · 범위 · 덧칠 부피)의 해시가 같을 때 굽지 않고 끼웁니다.
-     * @details 게임 스레드만 씁니다(`ensureState`). 디스크에 남기지 않아 굽는 코드가 바뀐 실행에 낡은 타일이 넘어가지 않습니다.
-     */
-    // shortcut: 항목을 비우지 않는다(수 = 구운 씬 × 에이전트 종류). 런타임에 씬을 지어 내는 게임이 생기면 바이트 상한과 LRU 를 둔다
-    class NavMeshBakeCacheSubsystem final : public Subsystem
-    {
-    public:
-        SW_SUBSYSTEM_NAME( "NavMeshBakeCacheSubsystem", MemoryTag::Navigation );
-
-        /** @brief @p key 를 같은 입력(@p inputHash)으로 구운 타일입니다. 없거나 입력이 다르면 nullptr 입니다. */
-        const vector<NavTileData>* find( const string& key, uint64 inputHash ) const
-        {
-            const auto it     = _mapKeyToEntry.find( key );
-            const bool bFound = it != _mapKeyToEntry.end() && it->second._inputHash == inputHash;
-            if ( bFound )
-                _stats.recordHit();
-            else
-                _stats.recordMiss();
-            return bFound ? &it->second._listTile : nullptr;
-        }
-
-        /** @brief @p key 의 타일을 바꿔 남깁니다. */
-        void store( const string& key, uint64 inputHash, vector<NavTileData> listTile ) { _mapKeyToEntry[key] = Entry{ inputHash, std::move( listTile ) }; }
-
-    private:
-        struct Entry
-        {
-            uint64              _inputHash{ 0 };
-            vector<NavTileData> _listTile;
-        };
-
-        unordered_map<string, Entry> _mapKeyToEntry;
-        CacheStatsHandle             _stats{ CacheStats::getOrCreate( "NavMeshBake" ) };
-
-        SW_SUBSYSTEM_SLOT( NavMeshBakeCacheSubsystem, Optional, HostOnly );
-    };
-
-    SW_ENGINE_SUBSYSTEM( NavMeshBakeCacheSubsystem, Shared, engine::kDefaultSubsystemFactory );
 
     // 군중 진행(⑤)은 `Navigation` 단계 끝에 워커로 가고 `FlushPostAnimation` 본문 앞에서 마친다(⑥) — 그 사이 `Animation` 단계와 겹친다.
     // 그 일이 만지는 씬 데이터는 내비게이션(군중 · 에이전트 이동 상태)뿐이다. 오브젝트 자리 · 컨트롤러 속도는 ⑥ 이 게임 스레드에서 쓴다.
@@ -722,21 +696,28 @@ namespace sw
                 _listFailedAgentType.push_back( pType->_name );
                 return nullptr;
             }
-            // 같은 씬을 같은 입력으로 다시 켜면 구워 둔 타일을 끼운다. 다시 굽기(`_bIgnoreCooked`)는 남긴 것도 읽지 않는다.
-            NavMeshBakeCacheSubsystem* const pBakeCache = _sourcePath.empty() ? nullptr : engine::EngineScopeUtil::findSubsystem<NavMeshBakeCacheSubsystem>();
-            string                           bakeKey;
-            uint64                           inputHash{ 0 };
-            const vector<NavTileData>*       pListKeptTile = nullptr;
+            // 앞선 실행이 같은 입력 · 같은 굽기 코드로 구운 타일이 DDC 에 있으면 끼운다. 다시 굽기(`_bIgnoreCooked`)는 남긴 것도 읽지 않는다.
+            const DerivedDataCache* const pBakeCache = _sourcePath.empty() ? nullptr : SceneNavigationSubsystemInternal::findBakeCache();
+            NavMeshAssetEntry             bakedEntry;
+            bool                          bFoundBaked = false;
             if ( pBakeCache != nullptr )
             {
-                bakeKey = _sourcePath;
-                bakeKey += '|';
-                bakeKey += pType->_name.c_str();
-                inputHash = SceneNavigationSubsystemInternal::computeBakeInputHash( *pType, *pGeometry, bounds, *pListVolume );
+                SW_PROFILE_SCOPE( "Nav.bakeCache" );
+                bakedEntry._agentType    = pType->_name;
+                bakedEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( *pType );
+                bakedEntry._inputHash    = SceneNavigationSubsystemInternal::computeBakeInputHash( *pType, *pGeometry, bounds, *pListVolume );
+                bakedEntry._bounds       = bounds;
                 if ( _bIgnoreCooked == false )
-                    pListKeptTile = pBakeCache->find( bakeKey, inputHash );
+                {
+                    const CacheStatsHandle bakeCacheStats = CacheStats::getOrCreate( "NavMeshBake" );
+                    bFoundBaked                           = NavMeshAsset::tryLoadBakedTiles( *pBakeCache, bakedEntry );
+                    if ( bFoundBaked )
+                        bakeCacheStats.recordHit();
+                    else
+                        bakeCacheStats.recordMiss();
+                }
             }
-            if ( pListKeptTile != nullptr && tileBaker.installTiles( *pListKeptTile ) )
+            if ( bFoundBaked && tileBaker.installTiles( bakedEntry._listTile ) )
             {
                 tileBaker.setGeometry( pGeometry );
                 SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshReusedBakedTiles", "내비메시 '%#' 는 앞서 구운 타일을 끼웠습니다: 타일 %#, 다각형 %#, %# ms", pType->_name.c_str(), stats._filledTileCount,
@@ -746,10 +727,11 @@ namespace sw
             {
                 // 못 구운 타일은 그 자리만 비운다 — 다시 굽기(`NavMeshState::TileBaker::applyFinished`)와 같은 정책이고 언리얼 · Recast 도 타일 하나의 실패로 내비메시를 버리지 않는다.
                 // 몇 타일이 졌는지는 `NavMeshAsset::bakeAllTiles` 가 남기고 통계(`_failedTileCount`)에 든다. 쿠킹은 구멍 난 내비를 쓰지 않는다(`tryMakeCookedEntry`). 진 타일이 있으면 남기지 않아 다음에 다시 굽는다.
-                vector<NavTileData> listBakedTile;
-                const bool          bAllBaked = tileBaker.bakeAllTiles( pGeometry, pBakeCache != nullptr ? &listBakedTile : nullptr );
-                if ( bAllBaked && pBakeCache != nullptr )
-                    pBakeCache->store( bakeKey, inputHash, std::move( listBakedTile ) );
+                bakedEntry._listTile.clear();
+                const bool bAllBaked = tileBaker.bakeAllTiles( pGeometry, pBakeCache != nullptr ? &bakedEntry._listTile : nullptr );
+                const bool bCanStore = bAllBaked && pBakeCache != nullptr;
+                if ( bCanStore && NavMeshAsset::storeBakedTiles( *pBakeCache, std::move( bakedEntry ) ) == false )
+                    SW_LOG_WARNING_ID( "SceneNavigationSubsystem.BakedTilesNotStored", "내비메시 '%#' 의 구운 타일을 DDC 에 남기지 못했습니다 - 다음 실행이 다시 굽습니다", pType->_name.c_str() );
                 // 빈 타일(삼각형 · 걸을 곳이 없어 바이트가 빈 것)은 실패가 아니다. 전체 수만 적으면 빈 타일이 진 타일로 읽힌다.
                 const uint32 emptyCount = stats._tileCount - stats._filledTileCount - stats._failedTileCount;
                 SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshBakedTilesPolygons", "Navmesh '%#' baked: %# tiles (%# with polygons, %# empty, %# failed), %# polygons, %# triangles in, %# ms", pType->_name.c_str(),
