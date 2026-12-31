@@ -16,6 +16,7 @@
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -337,6 +338,66 @@ SW_TEST_CASE_F( CityReadStateTest, CityDeterminism )
         (void)city.update( sw::GameSeconds{ 0.25f }, 1.0f );
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministicMade<CityRun>( make, step, 200 ) );
+}
+
+/**
+ * @brief [CitySimulationTest] 집 아흔둘의 이주 · 단계 오르내림은 한 스레드로 돌든 워커로 나누든 걸음마다 상태 바이트가 같고 단계가 실제로 오르내린다
+ */
+SW_TEST_CASE( CitySimulationTest, WorkersGiveTheSameStateBytes )
+{
+    constexpr int32 kSize = 12;
+    sw::CityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( CityRowTestUtil::makeXML( kShadeRows ), "CitySimulationTest" ) );
+    CityRun serial;
+    CityRun worker;
+    for ( CityRun* pRun : { &serial, &worker } )
+    {
+        pRun->_pWallet->add( catalog.getRules()._currency, 1000 );
+        pRun->_city = sw::CitySimulation::make( catalog, kSize, kSize, *pRun->_pWallet );
+        SW_REQUIRE_TRUE( pRun->_city.has_value() );
+        for ( int32 y = 0; y < kSize; ++y )
+        {
+            if ( y % 3 == 0 )
+                SW_REQUIRE_EQUAL( kSize, pRun->_city->placeRoadLine( sw::int2{ 0, y }, sw::int2{ kSize - 1, y } ) );
+            for ( int32 x = 0; x < kSize && y % 3 != 0; ++x )
+            {
+                const bool bTree = x == 5 && y % 3 == 1;
+                SW_REQUIRE_TRUE( pRun->_city->placeBuilding( sw::hashed_string( bTree ? "tree" : "hut" ), x, y ) == sw::CityPlaceResult::Ok );
+            }
+        }
+    }
+    const auto countEvolved = []( const sw::CitySimulation& city )
+    {
+        int32 count = 0;
+        for ( const sw::CitySimulation::Building& building : city.getBuildings() )
+        {
+            count += building._level > 0 ? 1 : 0;
+        }
+        return count;
+    };
+    constexpr int32 kStepCount   = 320;
+    constexpr int32 kFellStep    = 120; // 나무를 베어 그늘(30 초 유지)을 잃게 한다
+    int32           evolvedCount = 0;
+    for ( int32 stepIndex = 0; stepIndex < kStepCount; ++stepIndex )
+    {
+        if ( stepIndex == kFellStep )
+        {
+            evolvedCount = countEvolved( *serial._city );
+            for ( int32 y = 1; y < kSize; y += 3 )
+            {
+                (void)serial._city->demolish( 5, y );
+                (void)worker._city->demolish( 5, y );
+            }
+        }
+        (void)serial._city->update( sw::GameSeconds{ 0.25f }, 1.0f );
+        {
+            const sw::ScopedParallelForWrapper wrapper{ &sw::ParallelForTestUtil::runOnWorkers };
+            (void)worker._city->update( sw::GameSeconds{ 0.25f }, 1.0f );
+        }
+        SW_REQUIRE_TRUE( sw::StateBytesTestUtil::hasSameState( *serial._city, *worker._city ) );
+    }
+    SW_EXPECT_TRUE( evolvedCount > 0 );
+    SW_EXPECT_TRUE( countEvolved( *serial._city ) < evolvedCount );
 }
 
 /**

@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementStatusComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestElementGrid )
@@ -123,6 +124,47 @@ SW_TEST_CASE( ElementGridTest, StimulusAppliesTheFirstMatchingRule )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._name == hashed_string( "Melted" ) && listEvent[0]._cell == int2( 1, 0 ) );
     SW_EXPECT_TRUE( listEvent[1]._name == hashed_string( "Ignited" ) && listEvent[1]._cell == int2( 0, 0 ) );
+}
+
+/** @brief [ElementGridTest] 번짐 · 녹음 · 다 탐이 섞인 격자는 한 스레드로 돌든 워커로 나누든 걸음마다 상태 해시와 알림 순서가 같다 */
+SW_TEST_CASE( ElementGridTest, WorkersGiveTheSameStateAndEvents )
+{
+    constexpr int32            kSize = 24;
+    const ElementGridTestTable rules;
+    ElementGrid                serial = rules.requireGrid( kSize, kSize, "Grass" );
+    ElementGrid                worker = rules.requireGrid( kSize, kSize, "Grass" );
+    for ( ElementGrid* pGrid : { &serial, &worker } )
+    {
+        for ( int32 cell = 0; cell < kSize; cell += 3 )
+        {
+            pGrid->setMaterial( int2{ cell, 5 }, rules.material( "Ice" ) );
+            pGrid->setMaterial( int2{ 9, cell }, rules.material( "Wood" ) );
+            pGrid->setMaterial( int2{ cell, 15 }, rules.material( "Metal" ) );
+        }
+        pGrid->setWind( int2{ 1, 0 } );
+        SW_REQUIRE_EQUAL( 1, pGrid->applyStimulus( int2{ 2, 4 }, rules._fire ) );
+        SW_REQUIRE_EQUAL( 1, pGrid->applyStimulus( int2{ 1, 17 }, rules._fire ) );
+        SW_REQUIRE_TRUE( pGrid->applyStimulus( int2{ 0, 15 }, rules._electric ) > 0 );
+    }
+    for ( int32 stepIndex = 0; stepIndex < 16; ++stepIndex )
+    {
+        serial.step();
+        {
+            const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runOnWorkers };
+            worker.step();
+        }
+        SW_REQUIRE_EQUAL( serial.computeStateHash(), worker.computeStateHash() );
+    }
+    vector<ElementEvent> listSerial;
+    vector<ElementEvent> listWorker;
+    serial.pollEvents( listSerial );
+    worker.pollEvents( listWorker );
+    SW_REQUIRE_EQUAL( listSerial.size(), listWorker.size() );
+    SW_EXPECT_TRUE( listSerial.size() > static_cast<size_t>( kSize ) ); // 실제로 번졌다
+    for ( size_t index = 0; index < listSerial.size(); ++index )
+    {
+        SW_REQUIRE_TRUE( listSerial[index]._name == listWorker[index]._name && listSerial[index]._cell == listWorker[index]._cell );
+    }
 }
 
 /** @brief [ElementGridTest] 바람이 없으면 네 이웃으로, 바람이 있으면 바람 쪽과 그 양옆으로만 번진다. 번진 칸은 그 스텝에 다시 번지지 않는다 */

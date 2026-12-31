@@ -5,6 +5,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Progression/RunAccountProgressTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -82,6 +83,48 @@ SW_TEST_CASE( SurvivorsRunTest, ThousandsOfEnemiesStepDeterministically )
     SW_EXPECT_TRUE( first.getEnemyCount() > 3000 );
     SW_EXPECT_EQUAL( first.getEnemyCount(), second.getEnemyCount() );
     SW_EXPECT_TRUE( first.getEnemies().back()._position._x == second.getEnemies().back()._position._x );
+}
+
+/** @brief [SurvivorsRunTest] 적 수천의 이동 · 두 무기(범위 · 가까운 여럿) · 보석 줍기는 한 스레드로 돌든 워커로 나누든 걸음마다 상태 바이트가 같다 */
+SW_TEST_CASE( SurvivorsRunTest, WorkersGiveTheSameStateBytes )
+{
+    constexpr const utf8* kTwoWeaponXML = R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" type="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.1" range="12" count="200"/></Upgrade>
+        <Upgrade id="aura" type="Weapon" behavior="area"><Stats damage="4" cooldown="0.2" range="6"/></Upgrade>
+    </RunUpgradeCatalog>)";
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTwoWeaponXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules  = makeRules();
+    rules._enemySpeed     = 3.0f;
+    rules._spawnPerSecond = 200.0f;
+    rules._magnetRadius   = 9.0f;
+    rules._gemSpeed       = 30.0f;
+    rules._xpBase         = 1000000.0f; // 선택지로 멈추지 않는다
+
+    SurvivorsRun serial;
+    SurvivorsRun worker;
+    for ( SurvivorsRun* pRun : { &serial, &worker } )
+    {
+        SW_REQUIRE_TRUE( pRun->initialize( catalog, rules, 11 ) );
+        SW_REQUIRE_TRUE( pRun->choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+        SW_REQUIRE_TRUE( pRun->takeUpgrade( catalog, rules, hashed_string( "aura" ), 1 ) );
+        for ( int32 index = 0; index < 1500; ++index )
+        {
+            SW_REQUIRE_TRUE( pRun->spawnEnemy( rules, float2{ static_cast<float32>( index % 50 ) - 25.0f, static_cast<float32>( index / 50 ) - 15.0f }, index % 7 == 0 ) );
+        }
+    }
+    for ( int32 stepIndex = 0; stepIndex < 40; ++stepIndex )
+    {
+        serial.update( catalog, rules, SurvivorsRun::kStepSeconds, float2{ 1.0f, 0.0f } );
+        {
+            const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runOnWorkers };
+            worker.update( catalog, rules, SurvivorsRun::kStepSeconds, float2{ 1.0f, 0.0f } );
+        }
+        SW_REQUIRE_TRUE( StateBytesTestUtil::hasSameState( serial, worker ) );
+    }
+    SW_EXPECT_TRUE( serial.getKillCount() > 100 );
+    SW_EXPECT_TRUE( serial.getCollectedGemCount() > 0 );
+    SW_EXPECT_EQUAL( serial.getCollectedGemCount(), worker.getCollectedGemCount() );
 }
 
 SW_TEST_CASE( SurvivorsRunTest, GemsAreAbsorbedAndLevelUpOffersChoices )

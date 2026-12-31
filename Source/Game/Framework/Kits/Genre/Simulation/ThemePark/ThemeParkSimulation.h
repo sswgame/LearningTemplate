@@ -484,6 +484,10 @@ namespace sw
         void stepFixed( StepSeconds step );
         void spawnGuests( float32 deltaTime );
         void updateGuests( float32 deltaTime );
+        /** @brief 손님 하나의 수치와 걷기 · 줄 기다림을 진행합니다. 제 손님만 고치므로 워커에서 돕니다. 다음 일을 골라야 하면(도착 · 줄 포기) true 이고 `decideGuest` 가 이어받습니다. */
+        [[nodiscard]] bool advanceGuest( ParkGuest& guest, float32 deltaTime ) const;
+        /** @brief 도착했거나 줄을 포기한 손님의 다음 일을 정합니다. 난수와 줄을 쓰므로 손님 번호 순서로 하나씩 부릅니다. */
+        void decideGuest( ParkGuest& guest );
         void runRides( StepSeconds step );
         void chooseNextRide( ParkGuest& guest );
         /** @brief @p destination 까지의 길을 정하고 첫 다리를 걷기 시작합니다. */

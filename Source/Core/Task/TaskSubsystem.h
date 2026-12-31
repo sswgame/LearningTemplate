@@ -315,6 +315,21 @@ namespace sw
         }
 
         /**
+         * @brief 골라 모으기입니다. 본문 `body( index, vector<T>& outList )` 가 덧붙인 것을 항목 번호 순서로 이어 붙여 돌려줍니다(직렬 반복의 `push_back` 과 같은 목록).
+         * @details 병렬로 계산하고 순서가 결과인 뒷일(난수 · 알림 · 지우기)은 이 목록을 호출 스레드가 차례로 돈다. `parallelReduce` 위에 있어 블록 규칙이 같다.
+         */
+        template <typename T, typename Body>
+        [[nodiscard]] static vector<T> parallelCollect( TaskSubsystem* pTasks, uint32 count, uint32 blockSize, const Body& body )
+        {
+            const auto append = []( vector<T> front, const vector<T>& back )
+            {
+                front.insert( front.end(), back.begin(), back.end() );
+                return front;
+            };
+            return parallelReduce( pTasks, count, blockSize, vector<T>{}, body, append );
+        }
+
+        /**
          * @struct WaitStats
          * @brief 작업 시스템의 대기 계기입니다(측정 먼저 — 묶음 제출 · 우선순위 레인을 정하기 전의 근거). `takeWaitStats` 가 지난번 이후의 몫을 돌려줍니다.
          */

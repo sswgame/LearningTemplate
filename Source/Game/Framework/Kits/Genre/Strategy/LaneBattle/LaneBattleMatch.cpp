@@ -702,14 +702,15 @@ namespace sw
 
     void LaneBattleMatch::rebuildVision()
     {
-        _vision.beginRepaint();
+        vector<FogOfWar::Sight> listSight;
         for ( const LaneUnit& unit : _listUnit )
         {
             if ( unit.isAlive() == false || unit._team >= Internal::kMonsterTeam )
                 continue;
             const float32 sight = unit._type == LaneUnitType::Champion ? _listChampion[static_cast<size_t>( unit._champion )]._pDef->_sight : unit._pDef->_sight;
-            _vision.reveal( unit._team, computeCell( unit._position ), sight / kCellSize );
+            listSight.push_back( FogOfWar::Sight{ computeCell( unit._position ), sight / kCellSize, unit._team } );
         }
+        _vision.repaint( listSight );
     }
 
     bool LaneBattleMatch::isVisible( int32 team, int32 unit ) const

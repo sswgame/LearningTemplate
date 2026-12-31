@@ -2478,6 +2478,30 @@ SW_TEST_CASE( TaskManagerTest, RunParallelReduceMatchesTheSerialBlockOrderBitFor
     }
 }
 
+/** @brief `parallelCollect` 는 항목마다 0 개 이상 덧붙인 것을 직렬 반복과 같은 순서로 잇는다 */
+SW_TEST_CASE( TaskManagerTest, RunParallelCollectKeepsTheSerialOrder )
+{
+    constexpr uint32 kCount  = 5000;
+    const auto       collect = []( uint32 index, sw::vector<uint32>& outList )
+    {
+        for ( uint32 repeat = 0; repeat < index % 3u; ++repeat )
+        {
+            outList.push_back( index );
+        }
+    };
+    sw::vector<uint32> listExpected;
+    for ( uint32 index = 0; index < kCount; ++index )
+    {
+        collect( index, listExpected );
+    }
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+    SW_EXPECT_TRUE( listExpected == sw::TaskSubsystem::parallelCollect<uint32>( &manager, kCount, 16u, collect ) );
+    SW_EXPECT_TRUE( listExpected == sw::TaskSubsystem::parallelCollect<uint32>( nullptr, kCount, 16u, collect ) );
+    SW_EXPECT_TRUE( sw::TaskSubsystem::parallelCollect<uint32>( &manager, 0u, 16u, collect ).empty() );
+    manager.shutdown();
+}
+
 /**
  * @brief 호출 스레드가 제 청크를 다 돌고 남의 청크를 기다리면 합류 대기가 한 번 세지고, 읽으면 횟수 · 시간이 0 으로 돌아간다
  * @details 순서는 시간이 아니라 사건으로 맞춘다: 첫 워커 청크는 합류 대기 구간이 열릴 때(프로파일 훅 `WaitJoin`)까지 끝나지 않고, 호출 스레드의 청크는

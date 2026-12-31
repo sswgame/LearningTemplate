@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
@@ -26,6 +27,7 @@ namespace sw
             static constexpr size_t kBytesPerPixel = 4; ///< RGBA8
             static constexpr uint8  kOpaque        = 255;
             static constexpr uint32 kOriginPixel   = 0;
+            static constexpr uint32 kRowPerBlock   = 4; ///< 평균색을 블록으로 더할 때 한 블록의 행 수
 
             static TextureCache* findTextureCache() { return AssetManager::findAssetCache<TextureCache>( GameInstanceSubsystem::findSubsystem<AssetManager>() ); }
 
@@ -73,30 +75,38 @@ namespace sw
     {
         constexpr size_t kBytesPerPixel = PaintColorComponentInternal::kBytesPerPixel;
         outPixels.assign( static_cast<size_t>( kCanvasSize ) * kCanvasSize * kBytesPerPixel, PaintColorComponentInternal::kOpaque );
-        for ( uint32 y = 0; y < kCanvasSize; ++y )
+        uint8* const pPixels = outPixels.data();
+        // 읽는 것: 바탕색과 자국 목록. 쓰는 것: 제 행의 픽셀.
+        TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), kCanvasSize, ParallelSchedule::byCost(), [&base, &listStroke, pPixels]( uint32 start, uint32 end )
         {
-            for ( uint32 x = 0; x < kCanvasSize; ++x )
+            for ( uint32 y = start; y < end; ++y )
             {
-                const float3 color = PaintColorComponentInternal::computeTexel( base, listStroke, x, y );
-                const size_t at    = ( static_cast<size_t>( y ) * kCanvasSize + x ) * kBytesPerPixel;
-                outPixels[at]      = unorm8::fromFloat( color._x ).getRaw();
-                outPixels[at + 1]  = unorm8::fromFloat( color._y ).getRaw();
-                outPixels[at + 2]  = unorm8::fromFloat( color._z ).getRaw();
+                for ( uint32 x = 0; x < kCanvasSize; ++x )
+                {
+                    const float3 color = PaintColorComponentInternal::computeTexel( base, listStroke, x, y );
+                    const size_t at    = ( static_cast<size_t>( y ) * kCanvasSize + x ) * kBytesPerPixel;
+                    pPixels[at]        = unorm8::fromFloat( color._x ).getRaw();
+                    pPixels[at + 1]    = unorm8::fromFloat( color._y ).getRaw();
+                    pPixels[at + 2]    = unorm8::fromFloat( color._z ).getRaw();
+                }
             }
-        }
+        } );
     }
 
     float3 PaintStroke::computeMeanColor( const float3& base, const vector<PaintStroke>& listStroke )
     {
-        float3 sum{ 0.0f, 0.0f, 0.0f };
-        for ( uint32 y = 0; y < kCanvasSize; ++y )
+        // 위장 규칙이 같은 프레임에 읽는 값이라 GPU 로 보내지 않는다. 읽는 것: 바탕색과 자국 목록. 쓰는 것: 제 블록의 합(블록 순서로 더해 워커 수와 상관없이 같은 비트).
+        const auto addRow = [&base, &listStroke]( uint32 y, float3& inoutSum )
         {
             for ( uint32 x = 0; x < kCanvasSize; ++x )
             {
-                const float3 color = PaintColorComponentInternal::computeTexel( base, listStroke, x, y );
-                sum                = float3{ sum._x + color._x, sum._y + color._y, sum._z + color._z };
+                inoutSum = inoutSum + PaintColorComponentInternal::computeTexel( base, listStroke, x, y );
             }
-        }
+        };
+        const auto combine = []( const float3& left, const float3& right )
+        { return left + right; };
+        const float3 sum = TaskSubsystem::parallelReduce( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), kCanvasSize, PaintColorComponentInternal::kRowPerBlock, float3{ 0.0f, 0.0f, 0.0f }, addRow, combine );
+
         const float32 inverse = 1.0f / static_cast<float32>( kCanvasSize * kCanvasSize );
         return float3{ sum._x * inverse, sum._y * inverse, sum._z * inverse };
     }
