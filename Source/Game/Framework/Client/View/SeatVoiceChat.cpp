@@ -28,8 +28,7 @@ namespace sw
         constexpr uint32   kClipSamples    = VoiceChatFormat::kFrameSamples * 5; ///< 100 ms
         constexpr uint32   kFadeSamples    = VoiceChatFormat::kSampleRate / 200; ///< 5 ms
         constexpr uint32   kVoiceSlotCount = 4;                                  ///< 자리마다 돌려 쓰는 클립 수
-        constexpr float32  kVoiceFullScale = 32768.0f;
-        constexpr Duration kFlushDelay     = Duration::fromMilliseconds( 150 ); ///< 이만큼 더 오지 않으면 자투리를 낸다
+        constexpr Duration kFlushDelay     = Duration::fromMilliseconds( 150 );  ///< 이만큼 더 오지 않으면 자투리를 낸다
 
         /** @brief 쓸 수 있는 오디오 서브시스템입니다. 장치가 없는 프로세스(전용 서버)면 nullptr 입니다. */
         AudioSubsystem* findAudio()
@@ -139,10 +138,7 @@ namespace sw
             return;
         pStream->_gain     = block._gain;
         pStream->_lastPush = GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now();
-        for ( const int16 sample : listDecoded )
-        {
-            pStream->_listSample.push_back( static_cast<float32>( sample ) / kVoiceFullScale );
-        }
+        pStream->_listSample.insert( pStream->_listSample.end(), listDecoded.begin(), listDecoded.end() );
         if ( pStream->_listSample.size() >= kClipSamples )
             play( *pStream );
     }
@@ -175,8 +171,10 @@ namespace sw
         for ( uint32 index = 0; index < fadeCount; ++index )
         {
             const float32 ramp = static_cast<float32>( index ) / static_cast<float32>( fadeCount );
-            pClip->_listSample[index] *= ramp;
-            pClip->_listSample[pClip->_frameCount - 1 - index] *= ramp;
+            int16&        head = pClip->_listSample[index];
+            int16&        tail = pClip->_listSample[pClip->_frameCount - 1 - index];
+            head               = MathUtil::roundToInt<int16>( static_cast<float32>( head ) * ramp );
+            tail               = MathUtil::roundToInt<int16>( static_cast<float32>( tail ) * ramp );
         }
         StringBuilder path;
         path.append( "voice/stream_" ).append( stream._seat ).append( '_' ).append( stream._nextSlot );

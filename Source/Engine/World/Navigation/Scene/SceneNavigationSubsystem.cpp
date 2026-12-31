@@ -698,6 +698,7 @@ namespace sw
         }
         if ( bFoundBaked && tileBaker.installTiles( bakedEntry._listTile ) )
         {
+            bakedEntry = NavMeshAssetEntry{}; // 내비메시가 제 사본을 가졌다 — 읽은 바이트를 색인 짓기와 겹쳐 들지 않는다
             tileBaker.setGeometry( _pGeometry );
             SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshReusedBakedTiles", "내비메시 '%#' 는 앞서 구운 타일을 끼웠습니다: 타일 %#, 다각형 %#, %# ms", _agentType._name.c_str(), stats._filledTileCount,
                             stats._polygonCount, stats._milliseconds );

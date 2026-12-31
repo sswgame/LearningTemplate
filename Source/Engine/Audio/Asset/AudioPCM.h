@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h"
 
@@ -52,11 +53,18 @@ namespace sw
         /** @brief 16 비트 정수 샘플의 크기(2^15)입니다. 나누면 [-1, 1) 이 된다. */
         static constexpr float32 kInt16SampleScale = 32768.0f;
 
+        /** @brief 16 비트 정수 샘플을 [-1, 1) float 로 바꿉니다. */
+        static float32 toFloatSample( int16 sample ) { return static_cast<float32>( sample ) / kInt16SampleScale; }
+        /** @brief float 샘플을 16 비트 정수로 반올림합니다(범위 밖은 자른다). `toFloatSample` 이 낸 값은 원래 정수로 돌아온다. */
+        static int16 toInt16Sample( float32 sample )
+        {
+            return MathUtil::roundToIntClamped<int16>( sample * kInt16SampleScale, std::numeric_limits<int16>::min(), std::numeric_limits<int16>::max() );
+        }
+
         /** @brief 리틀 엔디언 16 비트 정수 샘플 하나를 [-1, 1) float 로 읽습니다. 클립 풀기와 WAV 스트리밍이 같이 쓴다. */
         static float32 readSampleInt16( const uint8* pSample )
         {
-            const int16 decodedSample = static_cast<int16>( static_cast<uint16>( pSample[0] ) | ( static_cast<uint16>( pSample[1] ) << 8 ) );
-            return static_cast<float32>( decodedSample ) / kInt16SampleScale;
+            return toFloatSample( static_cast<int16>( static_cast<uint16>( pSample[0] ) | ( static_cast<uint16>( pSample[1] ) << 8 ) ) );
         }
 
         /**

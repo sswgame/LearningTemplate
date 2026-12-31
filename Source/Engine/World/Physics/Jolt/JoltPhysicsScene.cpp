@@ -3476,8 +3476,8 @@ namespace sw
         , _snapshot{ layerFilter }
         , _contactListener{}
         , _records{}
-        , _listThreadAllocator{}
-        , _pThreadAllocator{ nullptr }
+        , _allocatorMutex{}
+        , _listIdleAllocator{}
         , _listMoveJob{}
         , _moveDeltaTime{ 0.0f }
         , _moveChunkCount{ 0 }
@@ -3803,11 +3803,6 @@ namespace sw
         SW_PROFILE_COUNT( "Physics.Character.moved", count );
         _moveDeltaTime  = deltaTime;
         _moveChunkCount = MathUtil::min( _settings._characterChunkCount, count );
-        // 임시 블록은 청크가 아니라 스레드마다 하나다 — 청크를 잘게 나눠도 메모리가 늘지 않는다. 칸 수는 풀을 다시 세우면 달라질 수 있어 매번 맞춘다.
-        const uint32 slotCount = EngineThreadAccess::getParallelScratchSlotCount();
-        if ( _listThreadAllocator.size() < slotCount )
-            _listThreadAllocator.resize( slotCount );
-        _pThreadAllocator = _listThreadAllocator.data();
         {
             SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.sweep" ); // 병렬 몫(Jolt 이동 · 속 바디 옮기기)과 합류 대기
             EngineThreadAccess::parallelFor( _moveChunkCount, ParallelSchedule::serialBelow( JoltPhysicsSceneInternal::kCharacterChunkSerialThreshold ),
@@ -3828,12 +3823,10 @@ namespace sw
 
     void JoltPhysicsScene::CharacterManager::runChunks( uint32 chunkStart, uint32 chunkEnd )
     {
-        // 병렬 구간 — 목록은 const 로만 읽는다(스레드마다 자기 할당자, 청크마다 자기 캐릭터만 쓴다. 컨테이너 자체는 단계 앞에서 다 지었다).
-        const vector<MoveJob>&                       listJob    = _listMoveJob;
-        unique_ptr<JoltPhysicsScene::TempAllocator>& pAllocator = _pThreadAllocator[EngineThreadAccess::getParallelScratchSlot()];
-        const size_t                                 count      = listJob.size();
-        if ( pAllocator == nullptr )
-            pAllocator = make_unique<JoltPhysicsScene::TempAllocator>( _settings._characterChunkTempBytes );
+        // 병렬 구간 — 목록은 const 로만 읽는다(구간마다 빌린 할당자, 청크마다 자기 캐릭터만 쓴다. 나누어 쓰는 것은 잠금 아래 노는 블록 목록 하나다).
+        const vector<MoveJob>&                      listJob    = _listMoveJob;
+        const size_t                                count      = listJob.size();
+        unique_ptr<JoltPhysicsScene::TempAllocator> pAllocator = borrowChunkAllocator();
         // 워커마다 연 구간의 합(스레드 합)이다 — 벽시계 `GT.Physics.moveCharacters.sweep` 로 나누면 병렬로 얻은 배수가 나오고, 워커 수보다 한참 작으면 합류 대기 · 나누기 비용이 크다.
         SW_PROFILE_SCOPE( "Task.Physics.moveCharacters.chunks" );
         for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
@@ -3845,6 +3838,22 @@ namespace sw
                 runMove( *job._pRecord, job._velocity, _moveDeltaTime, *pAllocator );
             }
         }
+        const scoped_lock<mutex> lock{ _allocatorMutex };
+        _listIdleAllocator.push_back( std::move( pAllocator ) );
+    }
+
+    unique_ptr<JoltPhysicsScene::TempAllocator> JoltPhysicsScene::CharacterManager::borrowChunkAllocator()
+    {
+        {
+            const scoped_lock<mutex> lock{ _allocatorMutex };
+            if ( _listIdleAllocator.empty() == false )
+            {
+                unique_ptr<JoltPhysicsScene::TempAllocator> pAllocator = std::move( _listIdleAllocator.back() );
+                _listIdleAllocator.pop_back();
+                return pAllocator;
+            }
+        }
+        return make_unique<JoltPhysicsScene::TempAllocator>( _settings._characterChunkTempBytes );
     }
 
     bool JoltPhysicsScene::CharacterManager::setSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
@@ -3955,10 +3964,9 @@ namespace sw
     {
         outPeakBytes     = 0;
         outFallbackCount = 0;
-        for ( const unique_ptr<JoltPhysicsScene::TempAllocator>& pAllocator : _listThreadAllocator )
+        const scoped_lock<mutex> lock{ _allocatorMutex };
+        for ( const unique_ptr<JoltPhysicsScene::TempAllocator>& pAllocator : _listIdleAllocator )
         {
-            if ( pAllocator == nullptr )
-                continue; // 청크를 돈 적 없는 스레드의 칸
             outPeakBytes = MathUtil::max( outPeakBytes, pAllocator->consumePeakBytes() );
             outFallbackCount += pAllocator->consumeFallbackCount();
         }

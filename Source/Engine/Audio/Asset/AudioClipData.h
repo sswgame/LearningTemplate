@@ -1,8 +1,8 @@
 /**
  * @file AudioClipData.h
- * @brief 믹서가 읽는 클립(float 샘플)과, 경로별 클립 캐시(`AudioClipCache`)입니다.
+ * @brief 믹서가 읽는 클립(16 비트 정수 샘플)과, 경로별 클립 캐시(`AudioClipCache`)입니다.
  * @details 디코드는 워커에서 한다(`AudioPCM`는 WAV 와 OGG 를 처리하고, 백엔드가 등록하는 대체 디코더는 Windows 의 Media Foundation 이다).
- *          디코드 결과는 float 로 바꿔 캐시에 넣는다. 믹서 스레드는 캐시에서 찾기만 하고(`findClip`) 디코드를 기다리지 않는다.
+ *          디코드 결과는 16 비트 정수로 캐시에 넣고, 보이스가 읽을 때 float 로 바꾼다. 믹서 스레드는 캐시에서 찾기만 하고(`findClip`) 디코드를 기다리지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -31,9 +31,10 @@ namespace sw
 
     /**
      * @struct AudioClipData
-     * @brief 재생할 소리 하나입니다. float32 교차 샘플이며, 채널은 1(모노)이나 2(스테레오)입니다. 그보다 많으면 읽을 때 스테레오로 줄입니다.
+     * @brief 재생할 소리 하나입니다. 16 비트 정수 교차 샘플이며, 채널은 1(모노)이나 2(스테레오)입니다. 그보다 많으면 읽을 때 스테레오로 줄입니다.
      * @details 긴 소리는 샘플 배열 대신 압축 바이트(`_pStream`)를 들고 보이스가 재생하는 만큼만 풉니다(`AudioStreamSource.h`). 그때 `_listSample` 은 비어 있고
      *          `_frameCount` · `_sampleRate` · `_channelCount` 는 전체 소리의 값입니다.
+     *          float 로 두면 바이트가 두 배인데 콘텐츠의 디코드 결과(OGG · 16 비트 WAV)가 이미 16 비트라 얻는 것이 없다(유니티 `Decompress On Load` · 언리얼 PCM 버퍼도 16 비트다).
      *          소리 그래프(`*.audiograph.xml`)도 이 형식이다. 샘플 대신 굳힌 그래프(`_pGraph`)를 들고, 보이스마다 실행 상태를 만들어 재생하는 만큼 렌더한다
      *          (모노 · 48 kHz, `_frameCount` 는 그래프 길이, `Graph/AudioGraph.h`).
      */
@@ -42,7 +43,7 @@ namespace sw
         /** @brief 소리 에셋 종류입니다(정의는 `AudioClipAssetType` — 오디오 헤더 없이 접미사 · 코덱을 읽는 곳이 있다. 등록은 `AudioClipData.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr const AssetTypeDesc& kAssetType = AudioClipAssetType::kAssetType;
 
-        vector<float32>                     _listSample;        ///< 채널 교차 샘플([-1, 1]). 스트리밍 클립은 비어 있다.
+        vector<int16>                       _listSample;        ///< 채널 교차 샘플(읽을 때 `AudioPCM::toFloatSample`). 스트리밍 클립은 비어 있다.
         shared_ptr<const AudioStreamSource> _pStream{};         ///< 스트리밍 클립의 압축 바이트다(통째로 푼 클립은 nullptr).
         shared_ptr<const AudioGraph>        _pGraph{};          ///< 소리 그래프다(파일 클립은 nullptr).
         uint32                              _frameCount{ 0 };   ///< 채널당 샘플 수다.
@@ -55,7 +56,7 @@ namespace sw
         bool isGraph() const { return _pGraph != nullptr; }
 
         /**
-         * @brief 디코드한 PCM(정수 8, 16, 24, 32 비트와 float 32 비트)을 float 클립으로 바꿉니다. 3 채널 이상은 채널 마스크(WAV 순서)의 배치로
+         * @brief 디코드한 PCM(정수 8, 16, 24, 32 비트와 float 32 비트)을 16 비트 클립으로 바꿉니다([-1, 1) 밖은 자른다). 3 채널 이상은 채널 마스크(WAV 순서)의 배치로
          *        명시 다운믹스(ITU-R BS.775, `AudioDownmix`)해 스테레오로 줄입니다.
          * @return 형식이 비었거나(채널이나 샘플레이트가 0) 비트 수를 모르거나, 3 채널 이상인데 배치를 모르면(높이 채널, 마스크 비트 부족) false 를 반환합니다.
          */
@@ -92,7 +93,7 @@ namespace sw
         /** @brief 공통 디코더가 못 읽는 형식에 쓸 대체 디코더를 겁니다(nullptr 이면 없음). */
         void setFallbackDecoder( AudioFallbackDecodeFunction pFunction ) { _pFallbackDecoder = pFunction; }
 
-        /** @brief 스트리밍 기준의 기본값(초)입니다. 48 kHz 스테레오 float 로 풀면 약 7.7 MB 에 해당합니다. */
+        /** @brief 스트리밍 기준의 기본값(초)입니다. 48 kHz 스테레오 16 비트로 풀면 약 3.8 MB 에 해당합니다. */
         static constexpr Duration kDefaultStreamMinSeconds = Duration::fromSeconds( 20 );
         /** @brief 푼 클립과 엔트리를 세는 용도입니다. 요청 · 디코드 · 넣기가 이 태그 구간에서 돈다 — 소리를 처음 튼 쪽(게임 · 핫 리로드)의 용도로 잡히지 않는다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Audio;

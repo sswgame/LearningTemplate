@@ -13,6 +13,7 @@
 #include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/Asset/AudioEventLibrary.h"
+#include "Engine/Audio/Asset/AudioPCM.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Mix/AudioMixerDef.h"
 
@@ -56,7 +57,7 @@ namespace sw::test
             _listOutput.resize( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * 2, 0.0f );
             SW_REQUIRE_TRUE( _engine.initialize( makeDefaultMixer(), AudioChannelLayout::Stereo ) );
             shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
-            pClip->_listSample.assign( AudioBlockView::kSampleRate, 0.25f ); // 1 초 모노
+            pClip->_listSample.assign( AudioBlockView::kSampleRate, AudioPCM::toInt16Sample( 0.25f ) ); // 1 초 모노
             pClip->_frameCount   = AudioBlockView::kSampleRate;
             pClip->_sampleRate   = AudioBlockView::kSampleRate;
             pClip->_channelCount = 1;
