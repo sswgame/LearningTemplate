@@ -160,10 +160,12 @@ SW_TEST_CASE( UserSettingsLanguageTest, EmptyLanguageReturnsToStartupLanguage )
     (void)manager.applyPending();
     SW_EXPECT_TRUE( localization.getCurrentLanguage() == "fr" );
     SW_EXPECT_TRUE( localization.getStartupLanguage() == "en" ); // 사용자가 고른 언어는 기본을 바꾸지 않는다
+    SW_EXPECT_TRUE( LocalizationSubsystemTestAccess::getUserLanguage( localization ) == "fr" ); // 게임을 다시 시작할 때 `initialize` 가 쓴다
 
     SW_EXPECT_TRUE( manager.setPendingValue( settingID, "" ) == UserSettingSetResult::Accepted );
     (void)manager.applyPending();
     SW_EXPECT_TRUE( localization.getCurrentLanguage() == "en" );
+    SW_EXPECT_TRUE( LocalizationSubsystemTestAccess::getUserLanguage( localization ).empty() );
     UserSettingsSubsystemTestAccess::shutdown( manager );
 }
 

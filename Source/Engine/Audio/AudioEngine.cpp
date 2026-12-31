@@ -213,24 +213,24 @@ namespace sw
         return pPrevious;
     }
 
-    bool AudioEngine::loadEventLibrary( const hashed_string& libraryName, const AudioEventLibrary& library )
+    bool AudioEngine::loadEventLibrary( const hashed_string& libraryName, shared_ptr<const AudioEventLibrary> pLibrary )
     {
         const string_view sourceName = libraryName.view();
-        if ( ValidationContext::validateAndReport( library, sourceName ) == false )
+        if ( ValidationContext::validateAndReport( *pLibrary, sourceName ) == false )
             return false;
 
         // 잠금 안에서는 검사와 표 갱신만 하고, 오류 로그 · 명령은 잠금을 놓은 뒤에 한다.
-        vector<string>                      listError;
-        shared_ptr<const AudioEventLibrary> pLibrary;
+        vector<string> listError;
+        bool           bAdded = false;
         {
             scoped_lock<mutex> lock{ _libraryMutex };
-            loadEventLibraryLocked( libraryName, library, listError, pLibrary );
+            bAdded = loadEventLibraryLocked( libraryName, pLibrary, listError );
         }
         for ( const string& error : listError )
         {
             SW_LOG_ERROR_ID( "AudioEngine.EventLibraryError", "%#", error.c_str() );
         }
-        if ( pLibrary == nullptr )
+        if ( bAdded == false )
             return false;
 
         // 클립은 여기서 읽지 않는다. 라이브러리 하나가 게임 전체의 소리(허브는 303 개, 32.6 MB)를 가리키고 한 판이 내는 것은 그 일부다. 읽고 푸는 것은 `postEvent` 가 그 이벤트의 클립만 요청한다.
@@ -241,12 +241,12 @@ namespace sw
         return true;
     }
 
-    void AudioEngine::loadEventLibraryLocked( const hashed_string& libraryName, const AudioEventLibrary& library, vector<string>& outListError,
-                                              shared_ptr<const AudioEventLibrary>& outLibrary )
+    bool AudioEngine::loadEventLibraryLocked( const hashed_string& libraryName, const shared_ptr<const AudioEventLibrary>& pLibrary, vector<string>& outListError )
     {
-        using Internal               = AudioEngineInternal;
-        const string_view sourceName = libraryName.view();
-        bool              bValid     = true;
+        using Internal                      = AudioEngineInternal;
+        const AudioEventLibrary& library    = *pLibrary;
+        const string_view        sourceName = libraryName.view();
+        bool                     bValid     = true;
         for ( const AudioEventDef& event : library._listEvent )
         {
             if ( _pGameMixerDesc == nullptr || _pGameMixerDesc->findBusIndex( event._bus ).has_value() == false )
@@ -291,11 +291,11 @@ namespace sw
             }
         }
         if ( bValid == false )
-            return;
+            return false;
 
-        outLibrary                   = make_shared<AudioEventLibrary>( library );
-        _mapGameLibrary[libraryName] = outLibrary;
+        _mapGameLibrary[libraryName] = pLibrary;
         _libraryGeneration.fetch_add( 1, std::memory_order_release );
+        return true;
     }
 
     void AudioEngine::unloadEventLibrary( const hashed_string& libraryName )

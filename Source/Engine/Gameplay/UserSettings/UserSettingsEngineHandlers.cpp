@@ -288,6 +288,7 @@ namespace sw
         LocalizationSubsystem& localization = *_targets._pLocalizationManager;
         // 빈 값은 "게임 기본 언어"(스키마 주석)다 — 기동 적용은 아직 고른 언어가 없어 그대로 두고, 그 뒤에는 기동 때 고른 언어로 돌아간다.
         // 예전에는 빈 값을 늘 건너뛰어, 다른 언어를 골랐다가 "게임 기본" 으로 돌아와도 언어가 바뀌지 않았다.
+        localization.setUserLanguage( context._value ); // 게임을 다시 시작할 때 `initialize` 가 기본 언어를 거치지 않게
         if ( context._value.empty() )
         {
             const string startupLanguage = localization.getStartupLanguage();

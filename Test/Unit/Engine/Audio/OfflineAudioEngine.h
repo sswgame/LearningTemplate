@@ -70,9 +70,9 @@ namespace sw::test
             event._loopMode = LoopMode::Loop;
             event._fadeOut  = Duration::zero();
             event._listClip.push_back( clip );
-            AudioEventLibrary library;
-            library._listEvent.push_back( event );
-            SW_REQUIRE_TRUE( _engine.loadEventLibrary( hashed_string( "test.audioevents.xml" ), library ) );
+            const shared_ptr<AudioEventLibrary> pLibrary = make_shared<AudioEventLibrary>();
+            pLibrary->_listEvent.push_back( event );
+            SW_REQUIRE_TRUE( _engine.loadEventLibrary( hashed_string( "test.audioevents.xml" ), pLibrary ) );
         }
         ~OfflineAudioEngine() { _engine.shutdown(); }
         OfflineAudioEngine( const OfflineAudioEngine& )            = delete;

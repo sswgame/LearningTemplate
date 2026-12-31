@@ -163,8 +163,8 @@ namespace sw
         [[nodiscard]] bool cookBinaryTable( string_view languageCode, vector<uint8>& outBytes ) const;
 
         /**
-         * @brief 게임 프로젝트를 로드하고(앞의 게임 프로젝트는 언로드합니다) 활성 언어와 폴백 언어를 정합니다. 순서는 명령줄 `-lang`, @p defaultLanguage, 폴백, 아무 언어입니다.
-         *        그 프로젝트가 이미 올라 있고 파일이 그대로면 다시 읽지 않습니다(게임 다시 시작).
+         * @brief 게임 프로젝트를 로드하고(앞의 게임 프로젝트는 언로드합니다) 기본 언어 · 활성 언어 · 폴백 언어를 정합니다. 기본 언어의 순서는 명령줄 `-lang`, @p defaultLanguage, 폴백, 아무 언어입니다.
+         *        활성 언어는 사용자가 고른 언어(`setUserLanguage`)가 있으면 그것이고 없으면 기본 언어입니다. 그 프로젝트가 이미 올라 있고 파일이 그대로면 다시 읽지 않습니다(게임 다시 시작).
          * @return 프로젝트가 올라 있으면 true 입니다.
          * @details 언어 기본값은 코드에 두지 않는다 — 게임은 `GameSettings` 의 기본 · 폴백 언어를 넘긴다.
          */
@@ -183,6 +183,11 @@ namespace sw
          *          사용자가 고른 언어(`setCurrentLanguage`)는 이 값을 바꾸지 않는다 — 고른 언어가 기본으로 굳으면 "게임 기본" 이 그 언어로 남는다.
          */
         string getStartupLanguage() const;
+        /**
+         * @brief 사용자 설정이 고른 언어를 적습니다(빈 값은 "게임 기본"). 지금 언어는 바꾸지 않고, 다음 `initialize` 가 처음부터 이 언어로 섭니다.
+         * @details 프로젝트가 올라 있지 않아 그 언어가 아직 없을 때(기동 적용)에도 적는다.
+         */
+        void setUserLanguage( string_view languageCode );
         /** @brief 그 언어의 텍스트(원문, 번역, 낱개 테이블, 의사 문화권)가 있는지 확인합니다. */
         bool hasLanguage( string_view languageCode ) const;
         /** @brief 고를 수 있는 언어 코드입니다(사전 순). 의사 문화권은 Dev 빌드에서만 들어 있습니다. */
@@ -274,8 +279,10 @@ namespace sw
         PROPERTY( NoSave )
         LocalizationProjectSet _projects SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
-        LocalizationLookup _lookup   SW_GUARDED_BY( _mutex );
-        string _startupLanguage      SW_GUARDED_BY( _mutex ); ///< `initialize` 가 고른 게임 기본 언어(`getStartupLanguage`)
+        LocalizationLookup _lookup SW_GUARDED_BY( _mutex );
+        string _startupLanguage    SW_GUARDED_BY( _mutex ); ///< `initialize` 가 고른 게임 기본 언어(`getStartupLanguage`)
+        PROPERTY( NoSave )
+        string _userLanguage         SW_GUARDED_BY( _mutex ); ///< 사용자가 고른 언어(`setUserLanguage`). 비면 게임 기본이다
         TimeZoneTable _timeZoneTable SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
         mutable MissingKeyTracker _missingKeys; ///< 지금까지 빠진 키(시나리오 로그 판정과 테스트가 읽는다). 자기 잠금을 가진다 — 조회(const)가 적는다. 게임을 시작할 때 비운다(`resetGameInstanceState`)

@@ -86,8 +86,8 @@ namespace sw
                 }
                 else
                 {
-                    AudioEventLibrary library;
-                    bReloaded = library.loadFromAsset( assetID ) && engine.loadEventLibrary( file._libraryName, library );
+                    const shared_ptr<AudioEventLibrary> pLibrary = make_shared<AudioEventLibrary>();
+                    bReloaded                                    = pLibrary->loadFromAsset( assetID ) && engine.loadEventLibrary( file._libraryName, pLibrary );
                 }
                 if ( bReloaded == false )
                     return ReloadResult::Failed;
