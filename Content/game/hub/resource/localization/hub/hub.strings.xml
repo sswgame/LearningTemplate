@@ -442,6 +442,11 @@
 				<item>game/dialogue/court/porter.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Body motion strength (%)" source="Body motion strength (%)" context="Content rule name">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bog Hide Armor" source="Bog Hide Armor" context="Beast hunt name">
 			<origins>
 				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
@@ -814,6 +819,11 @@
 		<entry key="Clockmaker's workshop" source="Clockmaker's workshop" context="InvestigationLocation._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Clothing damage" source="Clothing damage" context="Content rule name">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
 		<entry key="Clues" source="Clues" context="TextWidget._text">

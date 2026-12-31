@@ -1,0 +1,10 @@
+<AssetMeta _guid="0075ba1742c0700926889714333ea8b6" _source="superhero_female_bust.glb">
+	<_listOutput>
+		<AssetImportOutput _name=".mesh" _guid="89e7c85f63781063f9bc653026589a31" />
+		<AssetImportOutput _name="/materials/mi_eyes.material" _guid="85d9c9baf5409c5875f74648b6891226" />
+		<AssetImportOutput _name="/materials/mi_hair_2.material" _guid="4b2c0d81c448fe65891d2589c81a0a1d" />
+		<AssetImportOutput _name="/materials/mi_superhero_female.material" _guid="096ef5a7303863a31928b1d83c1a8db9" />
+		<AssetImportOutput _name="/rigs/superhero_female_bust.skeleton.xml" _guid="e9116115e3074c4c65df711e7b933051" />
+		<AssetImportOutput _name="/superhero_female_bust.prefab.xml" _guid="b325119265daf00c462e0eaebdc768d8" />
+	</_listOutput>
+</AssetMeta>

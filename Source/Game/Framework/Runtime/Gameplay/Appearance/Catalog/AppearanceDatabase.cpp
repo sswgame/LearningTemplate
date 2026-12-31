@@ -706,6 +706,25 @@ namespace sw
         }
     }
 
+    void AppearanceDatabase::validateAdultContent( const CharacterAppearanceDef& merged, string_view where )
+    {
+        const CharacterBodyProfileDef* pProfile = merged._bodyProfile.empty() ? nullptr : _content._bodyProfiles.findProfile( merged._bodyProfile );
+        const bool                     bProfile = pProfile != nullptr && pProfile->isAdultOnly();
+        const hashed_string*           pBody    = VectorUtil::findIf( merged._listBody, [this]( const hashed_string& body )
+        {
+            const ItemVisualDef* pVisual = _content._visuals.findVisual( body );
+            return pVisual != nullptr && pVisual->_bAdultOnly;
+        } );
+        if ( bProfile == false && pBody == nullptr )
+            return;
+        // 빠진 값은 성인으로도 아닌 것으로도 채우지 않는다. 데이터를 적은 사람이 정한다.
+        const hashed_string& content = bProfile ? merged._bodyProfile : *pBody;
+        if ( merged._bAdult.has_value() == false )
+            _content._loadIssues.addError( "Appearance.AdultMissing", "%#: 성인 전용 내용 '%#' 을 쓰는데 프리셋과 그 부모에 'adult' 값이 없다", where, content.c_str() );
+        else if ( *merged._bAdult == false )
+            _content._loadIssues.addError( "Appearance.AdultRequired", "%#: 성인이 아닌 캐릭터가 성인 전용 내용 '%#' 을 쓴다", where, content.c_str() );
+    }
+
     void AppearanceDatabase::validatePresets()
     {
         for ( const CharacterAppearanceDef& preset : _content._presets.getPresets() )
@@ -733,6 +752,7 @@ namespace sw
                 if ( _content._skinLayers.findLayer( layer._layer ) == nullptr )
                     _content._loadIssues.addError( "Appearance.SkinLayerUnknown", "%# names unknown skin layer '%#'", where, layer._layer.c_str() );
             }
+            validateAdultContent( merged, where );
             const CustomizationSchemaDef* pSchema = _content._schemas.findSchema( merged._schema );
             // 몸 외형의 구간 별칭도 캐릭터 스키마의 머티리얼 드라이브(피부 화장 · 홍채 · 머리 색)가 고른다.
             for ( const hashed_string& bodyVisual : merged._listBody )

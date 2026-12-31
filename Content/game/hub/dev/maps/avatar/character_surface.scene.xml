@@ -64,7 +64,7 @@
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="idle_loop" _bPlayOnBegin="false" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SurfaceShowcase" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<CharacterWetnessComponent _localID="11376761862312545975" _wetChannel="Wet" _precipitationValue="wetness" _rainWetPerSecond="0.2" _shelterDistance="20" _immersionWetPerSecond="0.5" _bodyHeight="1.8" />
-					<CharacterBodyDynamicsComponent _localID="101379428086715354" _eyeSocket="Eyes" _hitImpulseScale="0.02" _sunTraceDistance="50" _wipeEvent="WipeFace" _fluidSmearStrength="0.6" _bClothingDamage="true" />
+					<CharacterBodyDynamicsComponent _localID="101379428086715354" _eyeSocket="Eyes" _hitImpulseScale="0.02" _sunTraceDistance="50" _wipeEvent="WipeFace" _fluidSmearStrength="0.6" />
 				</_listComponent>
 			</GameObject>
 		</node>

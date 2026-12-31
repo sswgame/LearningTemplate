@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -82,6 +83,8 @@ namespace sw
         hashed_string _schema{};
         PROPERTY()
         hashed_string _bodyProfile{}; ///< 몸 프로필 id(`*.bodyprofiles.xml` — 지글 · 주름 · 동공 · 체액 · 기본 몸 채널). 비어 있으면 부모의 것
+        PROPERTY( Name = "adult", Tooltip = "The character is an adult. Clothing damage, soft body motion and adult-only bodies require true; empty = the parent's" )
+        optional<bool> _bAdult{}; ///< 성인인지. 체인 어디에도 적지 않았으면 비어 있다 — 성인 전용 내용을 쓰는 프리셋이면 로드 오류다(기본값으로 채우지 않는다)
     };
 
     /**

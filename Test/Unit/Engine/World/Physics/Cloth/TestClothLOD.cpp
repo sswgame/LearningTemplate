@@ -120,6 +120,39 @@ SW_TEST_CASE( ClothLODTest, RestGridHangsFromThePinPose )
 }
 
 /**
+ * @brief [ClothLODTest] 한 바퀴 두른 천은 치마다. 가운데 열이 앞(+Z), 양 끝 열이 뒤에서 만나고, 밑단은 폭 배율만큼 넓고, 물결은 밑단에만 진다
+ */
+SW_TEST_CASE( ClothLODTest, WrappedGridIsAFlaredSkirt )
+{
+    using Util = ClothLODTestUtil;
+    GameObject clothOwner;
+    ClothComponent cloth{ clothOwner }; // 높이 1 · 11 × 11
+    test::ReflectedFieldRead::edit<float32>( cloth, "_width" )            = MathUtil::kTwoPi; // 허리 반지름 1
+    test::ReflectedFieldRead::edit<float32>( cloth, "_wrapDegree" )       = 360.0f;
+    test::ReflectedFieldRead::edit<float32>( cloth, "_wrapDepthScale" )   = 0.5f;
+    test::ReflectedFieldRead::edit<float32>( cloth, "_bottomWidthScale" ) = 2.0f;
+    vector<float3> listVertex;
+    ClothComponentTestAccess::makeRestVertices( cloth, float3{}, quaternion{}, listVertex );
+    SW_REQUIRE_EQUAL( size_t( 121 ), listVertex.size() );
+    SW_EXPECT_TRUE( Util::isNear( float3{ 0.0f, 0.0f, 0.5f }, listVertex[5] ) );  // 윗줄 가운데가 앞
+    SW_EXPECT_TRUE( Util::isNear( float3{ 0.0f, 0.0f, -0.5f }, listVertex[0] ) ); // 양 끝이 뒤에서 만난다
+    SW_EXPECT_TRUE( Util::isNear( listVertex[0], listVertex[10] ) );
+    SW_EXPECT_TRUE( Util::isNear( float3{ 0.0f, -1.0f, 1.0f }, listVertex[115] ) ); // 밑단은 두 배
+
+    test::ReflectedFieldRead::edit<uint32>( cloth, "_waveCount" )  = 2;
+    test::ReflectedFieldRead::edit<float32>( cloth, "_waveDepth" ) = 0.1f;
+    vector<float3> listWave;
+    ClothComponentTestAccess::makeRestVertices( cloth, float3{}, quaternion{}, listWave );
+    SW_REQUIRE_EQUAL( listVertex.size(), listWave.size() );
+    SW_EXPECT_TRUE( Util::isNear( listVertex[1], listWave[1] ) ); // 허리는 그대로
+    // 밑단 둘째 열은 물결 0.2 바퀴(물결 둘 × 폭의 0.1) — 납작 배율 0.5 를 되돌려 반지름을 견준다
+    const float3 axis{ 0.0f, -1.0f, 0.0f };
+    const float32 flatRadius = float3::getDistance( axis, float3{ listVertex[111]._x, -1.0f, listVertex[111]._z * 2.0f } );
+    const float32 waveRadius = float3::getDistance( axis, float3{ listWave[111]._x, -1.0f, listWave[111]._z * 2.0f } );
+    SW_EXPECT_NEAR( 0.1f * MathUtil::sin( MathUtil::kTwoPi * 0.2f ), waveRadius - flatRadius, 1e-4f );
+}
+
+/**
  * @brief [ClothLODTest] 등급은 이 오브젝트부터 조상으로 처음 만난 스켈레탈 메시의 LOD 판정이다. 스켈레탈 메시가 없으면 0 이다
  */
 SW_TEST_CASE( ClothLODTest, GradeComesFromTheSkeletalMesh )

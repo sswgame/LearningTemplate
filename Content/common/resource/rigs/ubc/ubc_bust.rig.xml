@@ -1,0 +1,17 @@
+<!-- 가슴 본이 있는 UBC 여성 몸(superhero_female_bust)의 지글 — 좌우 사슬이 묶음 Bust 를 나눠 쓴다. 물성은 몸 프로필(*.bodyprofiles.xml 의 <Jiggle group="Bust">)이 정한다. -->
+<RigAsset>
+	<nodes>
+		<item type="Jiggle" name="BustLeft" group="Bust" use_shared_colliders="false">
+			<bones>
+				<item>bust_l</item>
+				<item>bust_tip_l</item>
+			</bones>
+		</item>
+		<item type="Jiggle" name="BustRight" group="Bust" use_shared_colliders="false">
+			<bones>
+				<item>bust_r</item>
+				<item>bust_tip_r</item>
+			</bones>
+		</item>
+	</nodes>
+</RigAsset>

@@ -143,6 +143,19 @@
       <MaterialVariant name="TintedIris"><Section name="mi_eyes" material="guid:5f0c2a9d7e1b4c38a6d94b21f7e8c301"/></MaterialVariant>
     </Part>
   </ItemVisual>
+  <!-- 가슴 본 넷과 모프 Bust 를 더한 UBC 여성 몸 — 성인 전용이다(adultOnly: 입은 프리셋이 adult="true" 가 아니면 로드 오류). 본이 69 개라 65 본 옷(outfit_* · 눈썹)과 합칠 수 없어
+       같은 뼈대로 뜬 garment_* 를 입고, 눈썹은 몸의 구간(mi_hair_2)을 그린다. -->
+  <ItemVisual id="body_ubc_female_bust" adultOnly="true">
+    <Part name="Body" type="Skinned" mesh="guid:89e7c85f63781063f9bc653026589a31" skeleton="guid:e9116115e3074c4c65df711e7b933051"
+          sockets="guid:89d2b1466b6b74523be3316c9f791976" fitTables="guid:5c0a422d5a727ce7aaed19a746802f10" fit="guid:f53d87c773c4998a3769bfe89af9b96c" bodyShapes="guid:f549d6ea71184b4db8d07a439514d4a8">
+      <Section name="mi_superhero_female" material="guid:46deafb5d7510788f488c175310edaee"/>
+      <Section name="mi_eyes" material="guid:ebf75801bbc740b0b7be96afd829c2d8"/>
+      <Section name="mi_hair_2" material="guid:21dc8314209701eb88f87923521386f4"/>
+    </Part>
+  </ItemVisual>
+  <ItemVisual id="garment_top"><Part name="Top" type="Skinned" mesh="guid:772840a08fc27e1b6dbc3fa1933118e5" material="guid:60a9c780abc7868df180f0a230c928b8"/></ItemVisual>
+  <ItemVisual id="garment_stockings"><Part name="Legs" type="Skinned" mesh="guid:95ba72e20a574dd90e2695bf7a92c15b" material="guid:1f4037c662c8a36f4830c3e5ba728544"/></ItemVisual>
+  <ItemVisual id="garment_skirt"><Part name="Skirt" type="SocketPrefab" prefab="guid:c3a8fd126377e0c939e265519d8856fc" socket="Skirt"/></ItemVisual>
   <ItemVisual id="hair_simpleparted">
     <Part name="Hair" type="Skinned" mesh="guid:7fc7ca91fbf1d36db485e8494222de6d" material="guid:0ce7ebadacf3e963f227506afd1fa9cd">
       <ChannelMaterial channel="Hair.Length" name="_length" channelMin="-1" channelMax="0" valueMin="0.35" valueMax="1"/>
@@ -170,6 +183,8 @@
     </Part>
     <Part name="Brows" type="Skinned" mesh="guid:74af75a10e49eb0b7f294eebe9cd6f51" material="guid:21dc8314209701eb88f87923521386f4"/>
   </ItemVisual>
+  <!-- 눈썹 없는 긴 머리 — 눈썹 부품은 65 본이라 body_ubc_female_bust 에 입지 않는다. -->
+  <ItemVisual id="hair_long_spring_no_brows" _base="hair_long_spring"><Part name="Brows" _op="Remove"/></ItemVisual>
   <ItemVisual id="hair_buns" _base="hair_long">
     <Part name="Hair" mesh="guid:688786b6dbbabc7d1e590a2e21a695dc" material="guid:d23db9d78fcff06250df9abaa7540b48"/>
   </ItemVisual>
