@@ -96,10 +96,11 @@ namespace sw::editor
 
     private:
         EditorNodeGraph                      _nodeGraph;
-        vector<const MaterialGraphNodeType*> _listType;          ///< 등록표의 종류(노드 메뉴). 번호가 메뉴의 `_typeID` 다
-        vector<EditorGraphAssetNodeRule>     _listAssetNodeRule; ///< 캔버스에 놓은 에셋 → 노드 종류(텍스처 → 텍스처 노드)
-        uint32                               _typeGeneration;    ///< 메뉴를 지을 때의 등록표 빼기 세대
-        uint64                               _issueGeneration;   ///< 캔버스에 넘긴 문제 목록의 모델 세대(모델은 1 부터라 0 이면 아직 안 넘겼다)
+        vector<const MaterialGraphNodeType*> _listType;           ///< 등록표의 종류(노드 메뉴). 번호가 메뉴의 `_typeID` 다
+        vector<EditorGraphAssetNodeRule>     _listAssetNodeRule;  ///< 캔버스에 놓은 에셋 → 노드 종류(텍스처 → 텍스처 노드)
+        uint32                               _typeGeneration;     ///< 메뉴를 지을 때의 등록표 빼기 세대
+        uint32                               _packTypeGeneration; ///< 메뉴를 지을 때의 모델 팩 종류 세대
+        uint64                               _issueGeneration;    ///< 캔버스에 넘긴 문제 목록의 모델 세대(모델은 1 부터라 0 이면 아직 안 넘겼다)
     };
 
     namespace ed = ax::NodeEditor;
@@ -110,6 +111,7 @@ namespace sw::editor
         , _listType{}
         , _listAssetNodeRule{}
         , _typeGeneration{ 0 }
+        , _packTypeGeneration{ 0 }
         , _issueGeneration{ 0 }
     {
         _nodeGraph.setCommentsEnabled( true );
@@ -126,7 +128,8 @@ namespace sw::editor
 
     void MaterialGraphPanel::rebuildTypeMenu()
     {
-        _typeGeneration = MaterialGraphNodeRegistry::getRemovalGeneration();
+        _typeGeneration     = MaterialGraphNodeRegistry::getRemovalGeneration();
+        _packTypeGeneration = _model.getPackTypeGeneration();
         _listAssetNodeRule.clear();
         MaterialGraphNodeRegistry::collectTypes( _listType );
         for ( uint32 typeIndex = 0; typeIndex < static_cast<uint32>( _listType.size() ); ++typeIndex )
@@ -157,8 +160,7 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ReadResult::Missing;
-        _model.reloadPackTypes(); // 문서를 열 때마다 다시 읽어 고친 선언 파일을 본다
-        rebuildTypeMenu();
+        _model.reloadPackTypes(); // 문서를 열 때마다 다시 읽어 고친 선언 파일을 본다. 콘텐츠 훑기는 워커가 한다
         const ReadResult result = _model.loadDocument( path );
         if ( result == ReadResult::Read )
             _nodeGraph.requestContentFit();
@@ -248,8 +250,9 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawCanvas( float32 canvasWidth )
     {
-        if ( _typeGeneration != MaterialGraphNodeRegistry::getRemovalGeneration() )
-            rebuildTypeMenu(); // 다른 소유자가 팩 종류를 내렸다 — 메뉴가 사라진 종류를 가리키지 않게 한다
+        // 모델이 팩 종류를 올렸거나 다른 소유자가 내렸다 — 메뉴가 사라진 종류를 가리키지 않게 한다
+        if ( _typeGeneration != MaterialGraphNodeRegistry::getRemovalGeneration() || _packTypeGeneration != _model.getPackTypeGeneration() )
+            rebuildTypeMenu();
         const ScopedEditorChild childScope = EditorWidgets::beginChild( "##MaterialGraphCanvasRegion", EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
         if ( _nodeGraph.beginCanvas( "MaterialGraphCanvas", EditorPaths::kMaterialGraphCanvasFileName, "materialGraph" ) == false )
         {
@@ -405,11 +408,17 @@ namespace sw::editor
     {
         updateFocusedDocument();
         ensureDocumentLoaded();
+        _model.updatePackTypes( getLoadedAssetPath() );
         beginPreviewFrame();
         drawDocumentOpenBar( kPanelID );
         if ( getLoadedAssetPath().empty() || isDocumentLoadFailed() )
         {
             drawEmptyState( SW_LOCKEY( "EditorMaterialGraph", "NoGraph" ) );
+            return;
+        }
+        if ( _model.isReady() == false )
+        {
+            drawEmptyState( SW_LOCKEY( "EditorMaterialGraph", "LoadingNodeTypes" ) );
             return;
         }
         drawToolbar();

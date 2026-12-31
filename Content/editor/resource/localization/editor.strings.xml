@@ -8562,6 +8562,11 @@
 				<item>Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorMaterialGraph.LoadingNodeTypes" source="Loading node types...">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorMaterialGraph.NoGraph" source="Open a material graph (.materialgraph.xml) to edit it">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp</item>

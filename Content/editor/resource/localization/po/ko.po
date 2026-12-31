@@ -8316,6 +8316,11 @@ msgid "Compiled - no problems"
 msgstr "컴파일됨 - 문제 없음"
 
 #: Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp
+msgctxt "EditorMaterialGraph.LoadingNodeTypes"
+msgid "Loading node types..."
+msgstr "노드 종류를 불러오는 중..."
+
+#: Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.NoGraph"
 msgid "Open a material graph (.materialgraph.xml) to edit it"
 msgstr "편집할 머티리얼 그래프(.materialgraph.xml)를 여세요"

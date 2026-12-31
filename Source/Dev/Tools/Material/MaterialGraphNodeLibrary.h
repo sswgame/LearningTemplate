@@ -87,8 +87,12 @@ namespace sw
         MaterialGraphNodeLibrary( const MaterialGraphNodeLibrary& )            = delete;
         MaterialGraphNodeLibrary& operator=( const MaterialGraphNodeLibrary& ) = delete;
 
-        /** @brief 이 소유자가 올린 종류를 내리고 @p contentRoot 아래 모든 선언 파일을 다시 읽어 올립니다. 문제가 있는 파일 · 종류는 오류를 남기고 빼며, 하나라도 있으면 false 입니다. */
+        /** @brief `collectLibraryIDs` 다음에 `loadFiles` 입니다. */
         [[nodiscard]] bool loadAll( const AbsolutePath& contentRoot );
+        /** @brief @p contentRoot 아래 선언 파일의 에셋 id 를 모읍니다. 콘텐츠 트리를 모두 훑어 느리고, 등록표를 만지지 않으므로 워커에서 불러도 됩니다. 훑기에 지면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool collectLibraryIDs( const AbsolutePath& contentRoot, vector<string>& outListAssetID );
+        /** @brief 이 소유자가 올린 종류를 내리고 @p listAssetID 의 선언 파일을 읽어 올립니다(게임 스레드). 문제가 있는 파일 · 종류는 오류를 남기고 빼며, 하나라도 있으면 false 입니다. */
+        [[nodiscard]] bool loadFiles( const vector<string>& listAssetID );
 
     private:
         /** @brief 선언 파일 하나(@p assetID)를 읽어 올립니다. */

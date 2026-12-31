@@ -48,11 +48,20 @@ namespace sw::editor
                 const MaterialGraphNodeType::SettingInfo* const pInfo = pType != nullptr ? pType->findSetting( name ) : nullptr;
                 return pInfo != nullptr && pInfo->_type == MaterialGraphValueType::Asset;
             }
+
+            /** @brief 팩 선언 파일을 모으는 워커 본문입니다. 훑기에 져도 값을 돌려준다(오류는 훑기가 남긴다) — 값이 없으면 창이 "불러오는 중" 에 머문다. */
+            [[nodiscard]] static optional<vector<string>> collectPackTypeFiles( const AbsolutePath& contentRoot, const StopToken& /*stopToken*/ )
+            {
+                vector<string> listAssetID;
+                (void)MaterialGraphNodeLibrary::collectLibraryIDs( contentRoot, listAssetID );
+                return listAssetID;
+            }
         };
     } // namespace
 
     MaterialGraphViewModel::MaterialGraphViewModel()
         : _packTypes{}
+        , _packTypeJob{}
         , _result{}
         , _listCanvasIssue{}
         , _canvasIssueGeneration{ 1 }
@@ -64,18 +73,47 @@ namespace sw::editor
         , _previewShaderPath{}
         , _previewFramesLeft{ 0 }
         , _seenAssetReloadCount{ getAssetReloadCount() } // 창을 만들기 전의 리로드는 이미 디스크에 있다
+        , _packTypeGeneration{ 0 }
         , _bCompileDirty{ SW_TRUE }
         , _bPreviewDirty{ SW_TRUE }
         , _bSubgraph{ SW_FALSE }
         , _bLinksDirty{ SW_TRUE }
+        , _bGeneratedStale{ SW_FALSE }
     {
     }
 
     void MaterialGraphViewModel::reloadPackTypes()
     {
-        _bCompileDirty        = SW_TRUE;
+        reloadPackTypes( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() );
+    }
+
+    void MaterialGraphViewModel::reloadPackTypes( const AbsolutePath& contentRoot )
+    {
         _seenAssetReloadCount = getAssetReloadCount();
-        (void)_packTypes.loadAll( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
+        _packTypeJob.start<&MaterialGraphViewModelInternal::collectPackTypeFiles>( "MaterialGraphPackTypes", contentRoot );
+    }
+
+    void MaterialGraphViewModel::updatePackTypes( string_view documentPath )
+    {
+        vector<string> listAssetID;
+        if ( _packTypeJob.take( listAssetID ) != AsyncLoadState::Ready )
+            return;
+        applyPackTypes( listAssetID );
+        if ( _bGeneratedStale == SW_FALSE )
+            return;
+        // 이 창이 옛 선언을 쥔 동안에는 핫 리로드의 재생성도 옛 선언을 쓰므로, 새로 올린 뒤 생성물을 한 번 더 맞춘다.
+        _bGeneratedStale = SW_FALSE;
+        (void)MaterialGraphCooker::refreshForChangedSource( editor::EditorSubsystem::getSubsystem<AssetPaths>(), documentPath );
+    }
+
+    void MaterialGraphViewModel::applyPackTypes( const vector<string>& listAssetID )
+    {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.materialGraph.packTypes" );
+        (void)_packTypes.loadFiles( listAssetID ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
+        ++_packTypeGeneration;
+        _bCompileDirty = SW_TRUE;
+        _bPreviewDirty = SW_TRUE;
+        rebuildPins();
     }
 
     uint32 MaterialGraphViewModel::getAssetReloadCount()
@@ -84,19 +122,18 @@ namespace sw::editor
         return pTracker != nullptr ? pTracker->getAttemptCount( HotReloadType::Asset ) : 0;
     }
 
-    void MaterialGraphViewModel::applyChangedSources( string_view documentPath )
+    void MaterialGraphViewModel::applyChangedSources()
     {
         if ( getAssetReloadCount() == _seenAssetReloadCount )
             return;
-        // 팩 노드 선언 · 붙여 넣는 `.hlsli` 가 바뀌었을 수 있다. 이 창이 옛 선언을 쥔 동안에는 핫 리로드의 재생성도 옛 선언을 쓰므로, 새로 읽은 뒤 생성물을 한 번 더 맞춘다.
+        // 팩 노드 선언 · 붙여 넣는 `.hlsli` 가 바뀌었을 수 있다. 선언이 올라올 때까지는 앞 선언으로 그린다.
         reloadPackTypes();
-        rebuildPins();
-        _bPreviewDirty = SW_TRUE;
-        (void)MaterialGraphCooker::refreshForChangedSource( editor::EditorSubsystem::getSubsystem<AssetPaths>(), documentPath );
+        _bGeneratedStale = SW_TRUE;
     }
 
     expected<ReadResult, string> MaterialGraphViewModel::readDocument( string_view path, MaterialGraphDocument& outStaged, string& /*outStatus*/ ) const
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.materialGraph.read" );
         string text;
         if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false || outStaged._graph.loadFromDetachedText( text, path ) == false )
             return ReadResult::Invalid; // 읽기가 오류를 남긴다
@@ -132,6 +169,10 @@ namespace sw::editor
 
     bool MaterialGraphViewModel::saveDocument( AssetWriter& writer, const DiskPath& diskPath )
     {
+        // 선언을 모으는 중이면 기다려 올린다 — 올리기 전에는 팩 노드가 모르는 종류라 저장이 막힌다.
+        vector<string> listAssetID;
+        if ( _packTypeJob.waitAndTake( listAssetID ) == AsyncLoadState::Ready )
+            applyPackTypes( listAssetID );
         if ( MaterialGraphCompileResult::isSubgraph( _graph ) == false )
         {
             MaterialGraphCompileResult result;
@@ -405,10 +446,9 @@ namespace sw::editor
 
     void MaterialGraphViewModel::refreshCompile( string_view documentPath )
     {
-        applyChangedSources( documentPath );
+        applyChangedSources();
         if ( _bCompileDirty == SW_FALSE )
             return;
-        // 문서를 여는 프레임의 창 구간(`GT.Editor.panel.materialgraph`)이 167 ms 다 — 이 구간과 `GT.Editor.materialGraph.preview` 를 뺀 것이 캔버스를 처음 그리는 몫이다.
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.materialGraph.compile" );
         _bCompileDirty = SW_FALSE;
         _bSubgraph     = MaterialGraphCompileResult::isSubgraph( _graph ) ? SW_TRUE : SW_FALSE;

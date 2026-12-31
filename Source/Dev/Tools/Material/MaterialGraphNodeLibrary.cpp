@@ -85,12 +85,30 @@ namespace sw
 
     bool MaterialGraphNodeLibrary::loadAll( const AbsolutePath& contentRoot )
     {
-        _listEntry.clear(); // 다시 읽기 — 고친 선언 파일을 본다
+        vector<string> listAssetID;
+        const bool     bCollected = collectLibraryIDs( contentRoot, listAssetID );
+        return loadFiles( listAssetID ) && bCollected;
+    }
+
+    bool MaterialGraphNodeLibrary::collectLibraryIDs( const AbsolutePath& contentRoot, vector<string>& outListAssetID )
+    {
+        outListAssetID.clear();
         vector<CookSourceFile> listLibrary;
-        bool                   bAllLoaded = CookSourceRules::collectFilesToCook( contentRoot, { MaterialGraphNodeLibraryDef::kExtension }, listLibrary );
+        const bool             bCollected = CookSourceRules::collectFilesToCook( contentRoot, { MaterialGraphNodeLibraryDef::kExtension }, listLibrary );
         for ( const CookSourceFile& library : listLibrary )
         {
-            bAllLoaded = loadFile( library.getAssetID() ) && bAllLoaded;
+            outListAssetID.push_back( library.getAssetID() );
+        }
+        return bCollected;
+    }
+
+    bool MaterialGraphNodeLibrary::loadFiles( const vector<string>& listAssetID )
+    {
+        _listEntry.clear(); // 다시 읽기 — 고친 선언 파일을 본다
+        bool bAllLoaded = true;
+        for ( const string& assetID : listAssetID )
+        {
+            bAllLoaded = loadFile( assetID ) && bAllLoaded;
         }
         return bAllLoaded;
     }

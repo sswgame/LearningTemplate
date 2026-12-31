@@ -1231,6 +1231,7 @@
 		<entry source="Loaded {path}" text="{path} 를 읽었습니다" />
 		<entry source="Loading atlas..." text="아틀라스를 읽는 중..." />
 		<entry source="Loading localization..." text="현지화 데이터를 읽는 중..." />
+		<entry source="Loading node types..." text="노드 종류를 불러오는 중..." />
 		<entry source="Loading the atlas texture." text="아틀라스 텍스처를 읽는 중입니다." />
 		<entry source="Local space: the gizmo follows the object's rotation. Click to switch to world space."
 		       text="로컬 공간: 기즈모가 오브젝트의 회전을 따릅니다. 클릭하면 월드 공간으로 바뀝니다." />

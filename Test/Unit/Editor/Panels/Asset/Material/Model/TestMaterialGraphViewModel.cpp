@@ -5,6 +5,9 @@
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialGraphViewModel.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
@@ -242,6 +245,17 @@ SW_TEST_CASE( MaterialGraphViewModelTest, CustomNodeIsAuthoredInTheWindow )
     SW_REQUIRE_TRUE( model.getIssues().empty() == false );
     SW_EXPECT_EQUAL( string( "BadCustom" ), model.getIssues()[0]._id );
     SW_EXPECT_EQUAL( string( "Custom1" ), model.getIssues()[0]._nodeName );
+}
+
+/** @brief [MaterialGraphViewModelTest] 팩 노드 종류는 다시 읽기를 시작한 자리가 아니라 `updatePackTypes` 가 올린다 — 그 전에는 준비 전이다 */
+SW_TEST_CASE( MaterialGraphViewModelTest, PackTypesApplyOnUpdate )
+{
+    MaterialGraphViewModel model;
+    model.reloadPackTypes( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath() );
+    SW_EXPECT_FALSE( model.isReady() ); // 작업 시스템이 없어 모으기는 끝났지만 아직 올리지 않았다
+    model.updatePackTypes( {} );
+    SW_REQUIRE_TRUE( model.isReady() );
+    SW_EXPECT_TRUE( model.addNode( "HeightTint", float2{ 0.0f, 0.0f } ) ); // testbed.matnodes.xml 이 더하는 종류
 }
 
 SW_TEST_FILE_END()

@@ -15,6 +15,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus materialgraph"/>
 	<WaitUntil watch="Editor.PanelOpen" equals="1" timeout="10"/>
+	<WaitUntil watch="Editor.GraphNodeCount" atLeast="1" timeoutFrames="120"/> <!-- 노드 종류를 불러오는 동안에는 캔버스를 그리지 않는다 -->
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus content_browser"/> <!-- 출력 로그와 같은 탭 묶음이라 앞으로 꺼내야 타일이 그려진다 -->
 	<EditorWaitStable/>
