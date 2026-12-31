@@ -17,9 +17,13 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraContextVolumeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraViewRules.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
@@ -50,6 +54,8 @@ namespace
     <Context name="Boss" priority="20"><Map from="orbit" to="orbit_indoor"/></Context>
     <Preset id="orbit"><View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/></Preset>
     <Preset id="orbit_indoor"><View mode="Orbit" pitch="10.000004" yaw="0" distance="4" offset="0,1.5,0"/></Preset>
+    <Preset id="follow"><View mode="Follow" pitch="15" yaw="0" distance="6" offset="0,1.6,0"/></Preset>
+    <Preset id="eye"><View mode="FirstPerson" offset="0,1.7,0"/></Preset>
 </CameraPresetCatalog>)" )
                                  .has_value() );
             _pTarget = _manager.createGameObject( hashed_string( "Player" ) );
@@ -102,6 +108,20 @@ namespace
         }
 
         bool isIndoor() const { return _pDirector->isContextActive( hashed_string( "Indoor" ) ); }
+        bool isShowing( const utf8* pPreset ) const { return _pDirector->getActivePresetID() == hashed_string( pPreset ); }
+        /** @brief 플레이어가 순환 액션을 누른 것과 같습니다. 새로 고른 프리셋(없으면 빈 이름)입니다. */
+        hashed_string cycle() { return test::ReflectedMethod<hashed_string()>::call( *_pDirector, "activateNextPreset" ); }
+
+        static CameraViewRules makeView( const utf8* pPreset, const vector<const utf8*>& listID )
+        {
+            CameraViewRules view;
+            view._preset = CatalogKey<CameraPresetDef>( hashed_string( pPreset ) );
+            for ( const utf8* pID : listID )
+            {
+                view._listAllowed.push_back( CatalogKey<CameraPresetDef>( hashed_string( pID ) ) );
+            }
+            return view;
+        }
     };
 } // namespace
 
@@ -361,6 +381,94 @@ SW_TEST_CASE( CameraContextVolumeTest, ContextActionDrivesTheCameraThatFollowsTh
     SW_REQUIRE_TRUE( pSwitch->setEnterActions( "camera.context(Indoor, false)" ) );
     SW_EXPECT_TRUE( pSwitch->activate( scene._pTarget ) );
     SW_EXPECT_FALSE( scene.isIndoor() );
+    scene._manager.endPlay();
+}
+
+/** @brief [CameraViewRulesTest] 프리셋만 가리킨 볼륨은 안에 있는 동안 그 시점으로 고정해 고르지 못하게 하고, 나가면 평소에 고른 시점으로 돌아간다 */
+SW_TEST_CASE( CameraViewRulesTest, VolumePresetFixesTheViewWhileInside )
+{
+    CameraVolumeScene                   scene;
+    CameraContextVolumeComponent* const pVolume = scene.addVolume( "Tunnel" );
+    pVolume->setContext( hashed_string{} );
+    pVolume->setView( CameraVolumeScene::makeView( "eye", {} ) );
+    scene._manager.beginPlay();
+    SW_REQUIRE_TRUE( scene._pDirector->selectPreset( hashed_string( "follow" ) ) );
+
+    scene.overlap( *pVolume, true, *scene._pTarget );
+    scene.tick(); // 볼륨은 틱 뒤에 붙들고, 디렉터는 다음 틱에 바꾼다
+    SW_EXPECT_TRUE( scene.isShowing( "eye" ) );
+    SW_EXPECT_TRUE( scene.cycle().empty() );
+    SW_EXPECT_FALSE( scene._pDirector->selectPreset( hashed_string( "orbit" ) ) );
+    SW_EXPECT_TRUE( scene.isShowing( "eye" ) );
+
+    scene.overlap( *pVolume, false, *scene._pTarget );
+    scene.tick();
+    SW_EXPECT_TRUE( scene.isShowing( "follow" ) );
+    scene._manager.endPlay();
+}
+
+/** @brief [CameraViewRulesTest] 따라가는 폰이 허용한 시점만 순환하고(첫 프레임부터 허용된 시점이다), 다른 대상으로 옮기면 평소에 고른 시점으로 돌아간다 */
+SW_TEST_CASE( CameraViewRulesTest, PawnLimitsTheViewsThePlayerCyclesThrough )
+{
+    CameraVolumeScene    scene;
+    PawnComponent* const pPawn = scene._pTarget->addComponent<PawnComponent>();
+    test::ReflectedFieldRead::edit<CameraViewRules>( *pPawn, "_cameraView" ) = CameraVolumeScene::makeView( "", { "eye", "follow" } );
+    GameObject* const pStranger = scene._manager.createGameObject( hashed_string( "Stranger" ) );
+    (void)pStranger->addComponent<SceneComponent>();
+    scene._manager.beginPlay();
+
+    SW_EXPECT_TRUE( scene.isShowing( "eye" ) );
+    SW_EXPECT_TRUE( scene.cycle() == hashed_string( "follow" ) );
+    SW_EXPECT_TRUE( scene.isShowing( "follow" ) );
+    SW_EXPECT_TRUE( scene.cycle() == hashed_string( "eye" ) ); // orbit 은 건너뛴다
+    SW_EXPECT_FALSE( scene._pDirector->selectPreset( hashed_string( "orbit" ) ) );
+    SW_EXPECT_TRUE( scene._pDirector->getSelectedPresetID() == hashed_string( "orbit" ) );
+
+    scene._pDirector->setTarget( pStranger->getHandle() );
+    scene.tick();
+    SW_EXPECT_TRUE( scene.isShowing( "orbit" ) );
+    scene._manager.endPlay();
+}
+
+/** @brief [CameraViewRulesTest] 화면을 몰지 않는 카메라(감시 카메라)는 폰의 시점 규칙을 따르지 않는다 */
+SW_TEST_CASE( CameraViewRulesTest, CaptureCameraIgnoresThePawnRules )
+{
+    CameraVolumeScene    scene;
+    PawnComponent* const pPawn = scene._pTarget->addComponent<PawnComponent>();
+    test::ReflectedFieldRead::edit<CameraViewRules>( *pPawn, "_cameraView" ) = CameraVolumeScene::makeView( "eye", {} );
+    scene._pDirector->getOwner().getComponent<CameraComponent>()->setRole( CameraRole::Custom );
+    scene._manager.beginPlay();
+    scene.tick();
+    SW_EXPECT_TRUE( scene.isShowing( "orbit" ) );
+    scene._manager.endPlay();
+}
+
+/** @brief [CameraViewRulesTest] `camera.preset` 동작(문 · 텔레포트)은 대상을 따라가는 화면 카메라의 시점을 바꾸고, 카탈로그에 없는 프리셋이면 오류이고 실패다 */
+SW_TEST_CASE( CameraViewRulesTest, PresetActionSwitchesTheView )
+{
+    CameraVolumeScene       scene;
+    TriggerComponent* const pDoor = scene._manager.createGameObject( hashed_string( "Door" ) )->addComponent<TriggerComponent>();
+    TriggerComponentTestAccess::setOnce( *pDoor, false );
+    scene._manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pDoor->setEnterActions( "camera.preset(follow)" ) );
+    SW_EXPECT_TRUE( pDoor->activate( scene._pTarget ) );
+    SW_EXPECT_TRUE( scene.isShowing( "follow" ) );
+
+    SW_EXPECT_LOG( "Camera.UnknownPreset" );
+    SW_REQUIRE_TRUE( pDoor->setEnterActions( "camera.preset(missing)" ) );
+    SW_EXPECT_FALSE( pDoor->activate( scene._pTarget ) );
+    SW_EXPECT_TRUE( scene.isShowing( "follow" ) );
+    scene._manager.endPlay();
+}
+
+/** @brief [CameraViewRulesTest] 상황도 시점 규칙도 적지 않은 볼륨은 시작할 때 오류다 */
+SW_TEST_CASE( CameraViewRulesTest, VolumeWithNothingToHoldIsAnError )
+{
+    SW_EXPECT_LOG( "CameraContextVolume.NothingToHold" );
+    CameraVolumeScene scene;
+    scene.addVolume( "Empty" )->setContext( hashed_string{} );
+    scene._manager.beginPlay();
     scene._manager.endPlay();
 }
 

@@ -89,6 +89,62 @@ namespace sw
 
             static constexpr const utf8* kAnyPreset = "*";
 
+            /** @brief 한 스텝의 진동각(rad)이 이보다 작으면 사인 · 지수 차 대신 급수로 풉니다 — 임계 감쇠에서는 나누는 진동수가 0 이고, 그 가까이에서는 비슷한 두 지수를 빼 자릿수를 잃는다. */
+            static constexpr float32 kMinSpringPhase = 1.0e-2f;
+            /** @brief 사인 급수 둘째 항의 분모(3!)입니다. */
+            static constexpr float32 kThreeFactorial = 6.0f;
+
+            /** @brief 스프링 운동 방정식의 정확한 해로 한 스텝 나아갑니다(`CameraSpringDef::step`). 축마다 같은 식이라 스칼라와 벡터가 한 벌을 쓴다. */
+            template <typename TValue>
+            static void stepSpring( const CameraSpringDef& spring, TValue& inoutOffset, TValue& inoutVelocity, const TValue& targetMove, float32 deltaTime )
+            {
+                if ( spring._stiffness <= 0.0f )
+                {
+                    inoutOffset   = TValue{};
+                    inoutVelocity = TValue{};
+                    return;
+                }
+                if ( deltaTime <= 0.0f )
+                {
+                    inoutOffset = inoutOffset - targetMove;
+                    return;
+                }
+                const float32 ratio          = spring._dampingRatio;
+                const float32 frequency      = MathUtil::sqrt( spring._stiffness );
+                const float32 decay          = ratio * frequency;
+                const float32 discriminant   = ratio * ratio - 1.0f;
+                const float32 swingFrequency = frequency * MathUtil::sqrt( MathUtil::abs( discriminant ) );
+                const float32 phase          = swingFrequency * deltaTime;
+                // 자리 1 · 속도 0 에서 시작한 해가 even + decay × odd, 자리 0 · 속도 1 에서 시작한 해가 odd 다.
+                float32 even = MathUtil::exp( -decay * deltaTime );
+                float32 odd  = even * deltaTime;
+                if ( phase < kMinSpringPhase )
+                {
+                    const float32 phaseSquared = discriminant < 0.0f ? -phase * phase : phase * phase;
+                    even *= 1.0f + phaseSquared / 2.0f;           // cos · cosh 의 둘째 항까지
+                    odd *= 1.0f + phaseSquared / kThreeFactorial; // sin · sinh 를 진동각으로 나눈 것의 둘째 항까지
+                }
+                else if ( discriminant < 0.0f )
+                {
+                    odd  = even * MathUtil::sin( phase ) / swingFrequency;
+                    even = even * MathUtil::cos( phase );
+                }
+                else
+                {
+                    const float32 slow = MathUtil::exp( -frequency * deltaTime / ( ratio + MathUtil::sqrt( discriminant ) ) ); // decay - swingFrequency 를 그대로 빼면 감쇠비가 클 때 자릿수를 잃는다
+                    const float32 fast = MathUtil::exp( -( decay + swingFrequency ) * deltaTime );
+                    even               = ( slow + fast ) * 0.5f;
+                    odd                = ( slow - fast ) / ( 2.0f * swingFrequency );
+                }
+                // 등속 목표를 따라가는 정상 상태(목표 속도로 가며 lag 만큼 뒤처진 자리)에서 본 어긋남만 줄어든다.
+                const TValue targetVelocity = targetMove * ( 1.0f / deltaTime );
+                const TValue lag            = targetVelocity * ( 2.0f * ratio / frequency );
+                const TValue offset         = inoutOffset + lag;
+                const TValue velocity       = inoutVelocity - targetVelocity;
+                inoutOffset                 = offset * ( even + decay * odd ) + velocity * odd - lag;
+                inoutVelocity               = velocity * ( even - decay * odd ) - offset * ( spring._stiffness * odd ) + targetVelocity;
+            }
+
             /**
              * @brief 블렌드(스키마 `BlendCurveDef` — 속성과 `<Key>` 자식)를 읽습니다. 적지 않은 칸은 @p inoutBlend 의 것이 남습니다(카탈로그 `<DefaultBlend>`).
              * @details 키는 시간 순이어야 한다 — 순서가 틀린 데이터를 고쳐 쓰지 않고 오류다. 블렌드 표 줄은 두 끝 이름이 더 있는 `CameraBlendRuleParams` 로 읽는다.
@@ -275,6 +331,26 @@ namespace sw
             return;
         context.addError( "CameraLens.FieldOfViewOutOfRange", "focal length %# mm on a %# mm high sensor gives a vertical field of view of %# radians, outside %#..%#", _focalLength,
                           _sensorSize._y, fieldOfViewY, CameraFieldOfView::kMinRadians, CameraFieldOfView::kMaxRadians );
+    }
+
+    CameraSpringDef CameraSpringDef::makeCriticalDamping( Duration lag )
+    {
+        CameraSpringDef spring;
+        if ( lag <= Duration::zero() )
+            return spring;
+        const float32 frequency = 2.0f / lag.toSecondsFloat32();
+        spring._stiffness       = frequency * frequency;
+        return spring;
+    }
+
+    void CameraSpringDef::step( float32& inoutOffset, float32& inoutVelocity, float32 targetMove, float32 deltaTime ) const
+    {
+        CameraPresetCatalogInternal::stepSpring( *this, inoutOffset, inoutVelocity, targetMove, deltaTime );
+    }
+
+    void CameraSpringDef::step( float3& inoutOffset, float3& inoutVelocity, const float3& targetMove, float32 deltaTime ) const
+    {
+        CameraPresetCatalogInternal::stepSpring( *this, inoutOffset, inoutVelocity, targetMove, deltaTime );
     }
 
     float32 CameraPresetCatalog::computeDampingAlpha( Duration timeConstant, float32 deltaTime )

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
@@ -28,12 +29,15 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraSystem.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraCollisionProbe.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 
@@ -91,6 +95,7 @@ namespace sw
         , _occlusion{}
         , _inputCheckedPresetID{}
         , _contexts{}
+        , _views{}
         , _headHiddenTarget{}
         , _targetTeleport{}
         , _pendingDeltaTime{ 0.0f }
@@ -177,10 +182,14 @@ namespace sw
             return;
         _director.setOneTakeBlend( _oneTakeBlend );
         const hashed_string startID = resolveStartPreset();
-        if ( _director.activatePreset( *_pCatalog, startID ) == false )
-            SW_LOG_ERROR_ID( "Camera.UnknownPreset", "Camera preset '%#' is not in '%#'", startID.c_str(), _catalogPath.c_str() );
-        _selectedPreset = _director.getActivePresetID();
-        _contexts.setShownPreset( _selectedPreset );
+        if ( _pCatalog->find( startID ) != nullptr )
+            _selectedPreset = startID;
+        else
+            reportUnknownPreset( startID );
+        const hashed_string shown = resolveViewPreset(); // 첫 프레임부터 규칙이 정한 시점이다 — 고른 시점에서 섞여 넘어가지 않게
+        _contexts.setShownPreset( shown );
+        if ( shown.empty() == false && _director.activatePreset( *_pCatalog, shown ) == false )
+            reportUnknownPreset( shown );
         updateCamera( 0.0f );
     }
 
@@ -328,13 +337,17 @@ namespace sw
         BlendCurveDef cut;
         cut._curve    = BlendCurve::Cut;
         cut._duration = Duration::zero();
-        if ( _director.activatePreset( *_pCatalog, id, cut ) == false )
+        if ( _pCatalog->find( id ) == nullptr )
         {
             SW_LOG_WARNING_ID( "CameraDirectorComponent.CameraPresetNot", "Camera preset '%#' is not in '%#'", id.c_str(), _catalogPath.c_str() );
             return;
         }
-        _selectedPreset = id;
-        _contexts.setShownPreset( id );
+        _selectedPreset           = id;
+        _restrictedChoice         = hashed_string{};
+        const hashed_string shown = resolveViewPreset();
+        _contexts.setShownPreset( shown );
+        if ( _director.activatePreset( *_pCatalog, shown, cut ) == false )
+            reportUnknownPreset( shown );
     }
 
     bool CameraDirectorComponent::tryGetGroundPoint( const float2& mouseNormalized, float32 groundHeight, float3& outPoint ) const
@@ -359,7 +372,10 @@ namespace sw
         // 고른 프리셋과 켜진 상황은 카메라 스택에서 되짚을 수 없다 — 상황(조준) 중에 뜬 스택의 활성 프리셋은 고른 것이 아니라 상황의 것이다.
         // 반사는 멤버에 바로 읽는다. 카탈로그에 없는 이름이나 스택을 못 읽으면 거절하고 OR_REVERT 가 앞 상태로 되돌린다.
         io.reflected( *this );
-        io.validate( io.isWriting() || _selectedPreset.empty() || _pCatalog->find( _selectedPreset ) != nullptr );
+        for ( const hashed_string* pPreset : { &_selectedPreset, &_restrictedChoice } )
+        {
+            io.validate( io.isWriting() || pPreset->empty() || _pCatalog->find( *pPreset ) != nullptr );
+        }
         for ( const hashed_string& context : _listContext )
         {
             io.validate( io.isWriting() || _pCatalog->findContext( context ) != nullptr );
@@ -421,19 +437,46 @@ namespace sw
         return _director.activatePreset( *_pCatalog, id );
     }
 
+    bool CameraDirectorComponent::selectPreset( const hashed_string& id )
+    {
+        if ( _pCatalog->find( id ) == nullptr )
+        {
+            reportUnknownPreset( id );
+            return false;
+        }
+        (void)resolveViewPreset(); // 규칙은 틱마다 접는다 — 이 틱에 바뀐 규칙으로 본다
+        if ( _views.isAllowed( id ) == false )
+            return false;
+        setSelectedPreset( id );
+        return true;
+    }
+
+    void CameraDirectorComponent::setSelectedPreset( const hashed_string& id )
+    {
+        ( _views.isRestricted() ? _restrictedChoice : _selectedPreset ) = id;
+        _contexts.setShownPreset( hashed_string{} ); // 상황이 같아도 새 선택으로 다시 푼다
+        refreshContextPreset();
+    }
+
+    void CameraDirectorComponent::reportUnknownPreset( const hashed_string& id ) const
+    {
+        SW_LOG_ERROR_ID( "Camera.UnknownPreset", "Camera preset '%#' is not in '%#'", id.c_str(), _catalogPath.c_str() );
+    }
+
     hashed_string CameraDirectorComponent::activateNextPreset()
     {
+        const hashed_string            current    = resolveViewPreset();
         const vector<CameraPresetDef>& listPreset = _pCatalog->getAll();
         const size_t                   count      = listPreset.size();
-        const size_t                   fromIndex  = VectorUtil::findIndexBy<&CameraPresetDef::_id>( listPreset, _selectedPreset ).value_or( count - 1 ); // 선택이 없으면 처음부터
+        if ( _views.isFixed() )
+            return hashed_string{};
+        const size_t fromIndex = VectorUtil::findIndexBy<&CameraPresetDef::_id>( listPreset, current ).value_or( count - 1 ); // 선택이 없으면 처음부터
         for ( size_t step = 1; step <= count; ++step )
         {
-            const hashed_string& candidate = listPreset[( fromIndex + step ) % count]._id;
-            if ( _pCatalog->isContextPreset( candidate ) )
+            const hashed_string candidate = listPreset[( fromIndex + step ) % count]._id;
+            if ( _pCatalog->isContextPreset( candidate ) || _views.isAllowed( candidate ) == false )
                 continue;
-            _selectedPreset = candidate;
-            _contexts.setShownPreset( hashed_string{} ); // 상황이 같아도 새 선택으로 다시 푼다
-            refreshContextPreset();
+            setSelectedPreset( candidate );
             return candidate;
         }
         return hashed_string{};
@@ -462,9 +505,9 @@ namespace sw
         return false;
     }
 
-    void CameraDirectorComponent::holdContext( const ComponentHandle& source, const hashed_string& name )
+    void CameraDirectorComponent::holdContext( const ComponentHandle& source, const hashed_string& name, const CameraViewRules& view )
     {
-        if ( _contexts.hold( source, name ) )
+        if ( _contexts.hold( source, name, view ) && name.empty() == false )
             (void)isKnownContext( name ); // 모르는 이름도 적어 둔다 — 붙든 쪽이 프레임마다 다시 불러도 오류는 한 번이다
     }
 
@@ -473,19 +516,28 @@ namespace sw
         return _contexts.isHeld( name ) || VectorUtil::contains( _listContext, name );
     }
 
-    bool CameraDirectorComponent::ContextActivation::hold( const ComponentHandle& source, const hashed_string& name )
+    bool CameraDirectorComponent::ContextActivation::hold( const ComponentHandle& source, const hashed_string& name, const CameraViewRules& view )
     {
-        const Hold             hold{ source, name };
         const optional<size_t> index = VectorUtil::findIndexBy<&Hold::_source>( _listHold, source );
         if ( index.has_value() == false )
         {
-            _listHold.push_back( hold );
+            _listHold.push_back( Hold{ source, name, view } );
             return true;
         }
-        if ( _listHold[*index]._name == name )
+        Hold& held = _listHold[*index];
+        if ( held._name == name && held._view == view )
             return false;
-        _listHold[*index] = hold;
+        held._name = name;
+        held._view = view;
         return true;
+    }
+
+    void CameraDirectorComponent::ContextActivation::applyViews( CameraViewSelection& inoutView ) const
+    {
+        for ( const Hold& hold : _listHold )
+        {
+            inoutView.apply( hold._view );
+        }
     }
 
     void CameraDirectorComponent::ContextActivation::release( const ComponentHandle& source )
@@ -525,15 +577,42 @@ namespace sw
         return target;
     }
 
+    hashed_string CameraDirectorComponent::resolveViewPreset()
+    {
+        _views.clear();
+        const MinigameSubsystem* const pFlow     = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
+        const MinigameDef* const       pMinigame = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
+        const GameObject* const        pTarget   = findTarget();
+        const PawnComponent* const     pPawn     = pTarget != nullptr ? pTarget->getComponent<PawnComponent>() : nullptr;
+        // 바탕 씬의 카메라도 하위 레벨 미니게임 동안 돈다 — 목록의 프리셋을 하나도 모르는 카탈로그는 그 경기의 카메라가 아니다.
+        const bool bMinigame = pMinigame != nullptr && ContainerUtil::containsIf( pMinigame->_listCameraView, [this]( const CatalogKey<CameraPresetDef>& allowed )
+        { return _pCatalog->find( allowed.key() ) != nullptr; } );
+        const bool bPawn     = pPawn != nullptr && pPawn->getCameraView().empty() == false;
+        // 플레이어의 화면만이다. 폰을 비추는 감시 카메라의 시점은 바꾸지 않는다(볼륨 · 좌석도 화면 디렉터에만 건다).
+        const GameObjectManager* const pManager = findManager();
+        const bool                     bRuled   = ( bMinigame || bPawn ) && pManager != nullptr && isViewDirector( *pManager );
+        if ( bRuled && bMinigame )
+            _views.apply( CatalogKey<CameraPresetDef>{}, pMinigame->_listCameraView );
+        if ( bRuled && bPawn )
+            _views.apply( pPawn->getCameraView() );
+        _contexts.applyViews( _views );
+        if ( _views.isRestricted() == false )
+            _restrictedChoice = hashed_string{};
+        return _views.choose( _selectedPreset, _restrictedChoice );
+    }
+
     void CameraDirectorComponent::refreshContextPreset()
     {
         // 덮어쓴 시점(탑승) · 포토 모드 동안은 그쪽이 화면을 쥔다 — 풀린 뒤 다음 변화에서 다시 푼다.
         const bool bViewHeld = _viewOverride.isActive() || _photoMode.isActive();
         if ( _selectedPreset.empty() || bViewHeld )
             return;
-        const optional<hashed_string> changed = _contexts.updateShownPreset( *_pCatalog, _selectedPreset, _listContext );
-        if ( changed.has_value() && *changed != _director.getActivePresetID() )
-            (void)_director.activatePreset( *_pCatalog, *changed ); // 카탈로그 안의 id 다(읽을 때 대어 봤다)
+        const optional<hashed_string> changed = _contexts.updateShownPreset( *_pCatalog, resolveViewPreset(), _listContext );
+        if ( changed.has_value() == false || *changed == _director.getActivePresetID() )
+            return;
+        // 상황의 프리셋은 읽을 때 대어 봤고, 시점 규칙의 것은 다른 파일(씬 · 미니게임)이 적어 여기서 드러난다. 바뀔 때 한 번이다.
+        if ( _director.activatePreset( *_pCatalog, *changed ) == false )
+            reportUnknownPreset( *changed );
     }
 
     void CameraDirectorComponent::updateCamera( float32 deltaTime )
@@ -583,9 +662,10 @@ namespace sw
         if ( _cycleAction.empty() == false && inputMap.wasActionTriggered( _cycleAction ) )
         {
             const hashed_string nextID = activateNextPreset();
+            if ( nextID.empty() == false && _views.isRestricted() == false )
+                CameraUserSettings::saveChosenPreset( nextID ); // 플레이어가 고른 시점은 다음 실행에도 남는다. 경기가 좁힌 목록에서 고른 것은 평소의 취향이 아니다
             if ( nextID.empty() == false )
-                CameraUserSettings::saveChosenPreset( nextID ); // 플레이어가 고른 시점은 다음 실행에도 남는다
-            SW_LOG_INFO_ID( "CameraDirectorComponent.CameraPreset", "Camera preset -> '%#'", nextID.c_str() );
+                SW_LOG_INFO_ID( "CameraDirectorComponent.CameraPreset", "Camera preset -> '%#'", nextID.c_str() );
         }
         const CameraInputDef& inputDef = _director.getActivePreset()._input;
         if ( _inputCheckedPresetID.isEqual( _director.getActivePresetID(), TextCase::Exact ) == false )
@@ -716,7 +796,7 @@ namespace sw
         const CameraOcclusionDef& def    = preset._occlusion;
         const bool                bPhoto = _photoMode.isActive();
         // 시작점은 대상 초점을 피벗 높이로 올린 곳이다. 발끝에서 쏘면 바닥 턱 · 낮은 난간이 늘 가린 것으로 잡힌다.
-        const float3 pivot = target._focus + float3{ 0.0f, preset._view._offset._y, 0.0f };
+        const float3 pivot = target._focus + float3{ 0.0f, preset._view._offset._y * preset._view.computeTargetScale( target._height ), 0.0f };
         _occlusion.updateOccluders( def, pivot, inoutPose._position, deltaTime, bPhoto ? nullptr : pProbe, pManager );
         // 포즈에 실어야 이 카메라를 뷰 타깃으로 따라가는 카메라 매니저의 카메라(화면을 그리는 쪽)까지 간다.
         inoutPose._occlusionHole = _occlusion.computeHole( def, inoutPose, target._aspectRatio, pivot );
@@ -919,9 +999,13 @@ namespace sw
                 return target;
             }
         }
-        if ( pTarget != nullptr )
-            // 씬 컴포넌트가 없으면 target 의 기본 값을 그대로 쓴다
-            (void)CameraDirectorComponentInternal::tryGetFacing( *pTarget, target._focus, target._yaw, target._pitch );
+        if ( pTarget == nullptr )
+            return target;
+        // 씬 컴포넌트가 없으면 target 의 기본 값을 그대로 쓴다
+        (void)CameraDirectorComponentInternal::tryGetFacing( *pTarget, target._focus, target._yaw, target._pitch );
+        const CharacterControllerComponent* const pController = pTarget->getComponent<CharacterControllerComponent>();
+        if ( pController != nullptr )
+            target._height = pController->getScaledStandingHeight();
         return target;
     }
 

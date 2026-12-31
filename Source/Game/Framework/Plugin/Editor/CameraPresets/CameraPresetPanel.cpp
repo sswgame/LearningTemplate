@@ -224,9 +224,10 @@ namespace sw::editor
             const utf8* _pMark{ nullptr };
         };
         const ViewNumber arrNumber[] = {
-            {XMLFields::getFieldAttributeName( &CameraViewDef::_distance ),        preset._view._distance, "camerapreset.distance"},
-            {   XMLFields::getFieldAttributeName( &CameraViewDef::_pitch ), preset._view._pitch.degrees(),    "camerapreset.pitch"},
-            {     XMLFields::getFieldAttributeName( &CameraViewDef::_yaw ),   preset._view._yaw.degrees(),      "camerapreset.yaw"},
+            {       XMLFields::getFieldAttributeName( &CameraViewDef::_distance ),        preset._view._distance,        "camerapreset.distance"},
+            {          XMLFields::getFieldAttributeName( &CameraViewDef::_pitch ), preset._view._pitch.degrees(),           "camerapreset.pitch"},
+            {            XMLFields::getFieldAttributeName( &CameraViewDef::_yaw ),   preset._view._yaw.degrees(),             "camerapreset.yaw"},
+            {XMLFields::getFieldAttributeName( &CameraViewDef::_referenceHeight ), preset._view._referenceHeight, "camerapreset.referenceHeight"},
         };
         for ( const ViewNumber& number : arrNumber )
         {

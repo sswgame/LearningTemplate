@@ -309,6 +309,22 @@ namespace sw
         applyRiderLean( manager );
         applyRiderLimbContacts( manager );
         applyRideFeedback();
+        refreshCameraView( manager ); // 타는 사이에 따라가는 카메라가 바뀔 수 있어 앉은 동안 프레임마다 맞춘다
+    }
+
+    void VehicleSeatComponent::refreshCameraView( const GameObjectManager& manager )
+    {
+        if ( _cameraView.empty() )
+            return;
+        const GameObjectHandle vehicle = getOwner().getHandle();
+        for ( CameraDirectorComponent* const pDirector : manager.getComponentRegistry().getAll<CameraDirectorComponent>() )
+        {
+            const bool bFollowed = isFree() == false && ( pDirector->isFollowing( _occupant ) || pDirector->isFollowing( vehicle ) );
+            if ( bFollowed && pDirector->isViewDirector( manager ) )
+                pDirector->holdContext( getHandle(), hashed_string{}, _cameraView );
+            else
+                pDirector->releaseContext( getHandle() );
+        }
     }
 
     void VehicleSeatComponent::setLimbPoints( const float3& handPoint, float32 handSpread, const float3& footPoint, float32 footSpread )
@@ -644,6 +660,8 @@ namespace sw
     {
         _occupant = rider;
         syncOccupantIndex( pManager );
+        if ( pManager != nullptr )
+            refreshCameraView( *pManager );
     }
 
     void VehicleSeatComponent::syncOccupantIndex( GameObjectManager* pManager )

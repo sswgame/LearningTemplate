@@ -96,8 +96,9 @@ namespace sw::editor
         _bViewportDirty = SW_FALSE;
 
         CameraTarget target{};
-        target._focus = float3{ 0.0f, kCameraPresetViewModelFloorHeight + kCameraPresetViewModelFocusHeight, 0.0f };
-        target._yaw   = _targetYawDegrees * MathUtil::kDegreeToRadian;
+        target._focus  = float3{ 0.0f, kCameraPresetViewModelFloorHeight + kCameraPresetViewModelFocusHeight, 0.0f };
+        target._yaw    = _targetYawDegrees * MathUtil::kDegreeToRadian;
+        target._height = kSubjectHeight;
         if ( imageSize._y > 1.0f )
             target._aspectRatio = imageSize._x / imageSize._y;
 

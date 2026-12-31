@@ -13,6 +13,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -21,6 +22,8 @@ namespace sw
 {
     class GameFeatureSubsystem;
     class InputMap;
+
+    struct CameraPresetDef;
 
     /** @brief 미니게임에 들어가는 방식입니다. */
     ENUM()
@@ -60,6 +63,8 @@ namespace sw
         DataPath _inputMap; ///< 이 미니게임이 게임 입력 맵 묶음에 얹는 차이 맵(에셋 id, 공통 맵만 쓰면 비운다). 여러 미니게임이 같은 맵을 적어도 묶음에는 한 번 든다. 들어갈 때가 아니라 게임이 설 때 모두 읽는다(`InputMapSourceList`)
         PROPERTY( Name = "inputContexts" )
         vector<hashed_string> _listInputContext{}; ///< 켤 입력 맵 레이어(게임 입력 맵 묶음에 있어야 한다 — 켤 때 본다)
+        PROPERTY( Name = "cameraViews" )
+        vector<CatalogKey<CameraPresetDef>> _listCameraView{}; ///< 판이 허용하는 시점(카메라 프리셋 id) — 플레이어는 이 안에서만 시점을 바꾸고, 캐릭터 · 곳 · 좌석의 시점 규칙도 이것을 넘지 못한다. 비면 제한이 없다
         PROPERTY( Name = "ui" )
         vector<DataPath> _listUI{}; ///< 열 UI 문서(에셋 id) — 있는지는 `validate` 가 본다
         PROPERTY()

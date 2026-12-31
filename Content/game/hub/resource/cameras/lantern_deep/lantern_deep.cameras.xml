@@ -5,11 +5,15 @@
 	<Preset id="explore">
 		<View mode="FollowXY" offset="0,1.5,-14" />
 		<Lens fieldOfViewY="40" nearPlane="0.1" farPlane="200" />
-		<Damping positionTime="0.12" />
+		<Damping>
+			<position stiffness="31968" dampingRatio="10"/>
+		</Damping>
 	</Preset>
 	<Preset id="keeper">
 		<View mode="FollowXY" offset="0,2.5,-19" />
 		<Lens fieldOfViewY="40" nearPlane="0.1" farPlane="200" />
-		<Damping positionTime="0.25" />
+		<Damping>
+			<position stiffness="6844" dampingRatio="10"/>
+		</Damping>
 	</Preset>
 </CameraPresetCatalog>
