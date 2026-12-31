@@ -92,6 +92,8 @@ namespace sw
          * @details 결과는 그 차례로 `addTriangles` 를 부른 것과 같다. 줄이 남은 채로는 해시 · 색인을 구할 수 없다(단언).
          */
         void resolveQueuedMeshes();
+        /** @brief 아직 풀지 않은 메시가 줄에 있으면 true 입니다. */
+        bool hasQueuedMeshes() const { return _listQueuedMesh.empty() == false; }
         /** @brief 번호 없는 삼각형 목록(정점 셋이 한 삼각형)을 메시 정점 @p listVertex 의 위치로 더합니다. 셋 미만이면 빈 입력이라 false 다. */
         [[nodiscard]] bool addTriangleList( vector_reference<const MeshVertex> listVertex, const float4x4& world, uint8 area );
         /** @brief 축 상자(로컬 반 크기)를 @p world 로 옮겨 열두 삼각형으로 더합니다. */

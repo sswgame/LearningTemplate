@@ -355,6 +355,61 @@ namespace sw
                 return listLinkInTile;
             }
 
+            /**
+             * @brief 삼각형들을 차례로 @p outField 에 복셀화합니다. 결과는 `rcRasterizeTriangles` 와 비트까지 같습니다. 메모리가 모자라면 false 입니다.
+             * @details 촘촘한 렌더 메시는 삼각형 대부분이 높이장 한 칸(0.2 m)보다 작은데 Recast 는 그런 삼각형도 행 · 열마다 다각형 자르기를 돈다.
+             *          한 칸 안에 든 삼각형은 잘라도 세 꼭짓점 그대로이므로 높이 범위로 바로 스팬을 넣고, 나머지는 `rcRasterizeTriangle` 에 넘긴다.
+             *          칸 번호 · 자르는 면 · 스팬 높이의 식은 `rasterizeTri`(Recast 1.6.0 `RecastRasterization.cpp`)의 것을 그대로 쓴다. Recast 판을 올리면 함께 맞춘다.
+             *          shortcut: 한 타일의 삼각형은 한 워커가 차례로 넣는다, 이 단계가 다시 타일 베이크의 대부분이 되면 행 띠마다 나눈다.
+             */
+            [[nodiscard]] static bool rasterizeTriangles( rcContext& context, const float3* pVertex, const int32* pTriangleIndex, const uint8* pArea, const int32 triangleCount, const int32 walkableClimb,
+                                                          rcHeightfield& outField )
+            {
+                const float32 inverseCellSize   = 1.0f / outField.cs;
+                const float32 inverseCellHeight = 1.0f / outField.ch;
+                const float3  fieldMin{ outField.bmin[0], outField.bmin[1], outField.bmin[2] };
+                for ( int32 triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex )
+                {
+                    const int32* const pCorner  = pTriangleIndex + static_cast<size_t>( triangleIndex ) * 3;
+                    const float3&      a        = pVertex[pCorner[0]];
+                    const float3&      b        = pVertex[pCorner[1]];
+                    const float3&      c        = pVertex[pCorner[2]];
+                    const float3       boxMin   = float3::min( a, float3::min( b, c ) );
+                    const float3       boxMax   = float3::max( a, float3::max( b, c ) );
+                    const bool         bAbove   = fieldMin._x <= boxMin._x && fieldMin._y <= boxMin._y && fieldMin._z <= boxMin._z;
+                    const bool         bBelow   = boxMax._x <= outField.bmax[0] && boxMax._y <= outField.bmax[1] && boxMax._z <= outField.bmax[2];
+                    bool               bOneCell = false;
+                    int32              cellX    = 0;
+                    int32              cellZ    = 0;
+                    if ( bAbove && bBelow )
+                    {
+                        cellX             = static_cast<int32>( ( boxMin._x - fieldMin._x ) * inverseCellSize );
+                        cellZ             = static_cast<int32>( ( boxMin._z - fieldMin._z ) * inverseCellSize );
+                        const int32 lastX = static_cast<int32>( ( boxMax._x - fieldMin._x ) * inverseCellSize );
+                        const int32 lastZ = static_cast<int32>( ( boxMax._z - fieldMin._z ) * inverseCellSize );
+                        const bool  bSame = cellX == lastX && cellZ == lastZ && cellX < outField.width && cellZ < outField.height;
+                        // 칸 번호(역수를 곱해 자름)와 자르는 면(칸 번호 × 칸 크기)은 반올림이 어긋날 수 있다. 면을 넘는 꼭짓점이 있으면 Recast 가 자른다.
+                        const float32 planeX = ( fieldMin._x + static_cast<float32>( cellX ) * outField.cs ) + outField.cs;
+                        const float32 planeZ = ( fieldMin._z + static_cast<float32>( cellZ ) * outField.cs ) + outField.cs;
+                        bOneCell             = bSame && planeX - boxMax._x >= 0.0f && planeZ - boxMax._z >= 0.0f;
+                    }
+                    bool bAdded = false;
+                    if ( bOneCell )
+                    {
+                        const int32 spanMin = MathUtil::clamp( static_cast<int32>( MathUtil::floor( ( boxMin._y - fieldMin._y ) * inverseCellHeight ) ), 0, RC_SPAN_MAX_HEIGHT );
+                        const int32 spanMax = MathUtil::clamp( static_cast<int32>( MathUtil::ceil( ( boxMax._y - fieldMin._y ) * inverseCellHeight ) ), spanMin + 1, RC_SPAN_MAX_HEIGHT );
+                        bAdded              = rcAddSpan( &context, outField, cellX, cellZ, static_cast<uint16>( spanMin ), static_cast<uint16>( spanMax ), pArea[triangleIndex], walkableClimb );
+                    }
+                    else
+                    {
+                        bAdded = rcRasterizeTriangle( &context, a.data(), b.data(), c.data(), pArea[triangleIndex], outField, walkableClimb );
+                    }
+                    if ( bAdded == false )
+                        return false;
+                }
+                return true;
+            }
+
             /** @brief 타일 베이크의 중간 결과를 들고 단계(복셀화 → 부피 칠하기 → 타일 바이트)를 차례로 돌립니다. 끝에서 해제합니다(실패로 빠져나가도 해제합니다). */
             class BuildScratch
             {
@@ -400,7 +455,7 @@ namespace sw
                     }
                     const int32 triangleCount = static_cast<int32>( listTriangle.size() );
                     rcClearUnwalkableTriangles( &context, config.walkableSlopeAngle, pVertex, vertexCount, listTriangleIndex.data(), triangleCount, triangleAreas.data() );
-                    if ( rcRasterizeTriangles( &context, pVertex, vertexCount, listTriangleIndex.data(), triangleAreas.data(), triangleCount, *_pSolid, config.walkableClimb ) == false )
+                    if ( rasterizeTriangles( context, listVertex.data(), listTriangleIndex.data(), triangleAreas.data(), triangleCount, config.walkableClimb, *_pSolid ) == false )
                         return false;
 
                     rcFilterLowHangingWalkableObstacles( &context, config.walkableClimb, *_pSolid );

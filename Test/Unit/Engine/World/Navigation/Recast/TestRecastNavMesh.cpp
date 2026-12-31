@@ -4,6 +4,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavClusterGraph.h"
 #include "Engine/World/Navigation/NavMeshAsset.h"
@@ -76,6 +77,31 @@ namespace
                 Memory::copy( inoutBytes.data() + offset, &value, sizeof( int32 ) );
         }
 
+        /** @brief 평행사변형 면(@p corner 에서 @p edgeU · @p edgeV)을 변마다 @p divisionCount 로 나눈 삼각형들로 더합니다. 나눔 수가 달라도 네 모서리는 비트까지 같다. */
+        static bool addSheet( NavMeshGeometry& geometry, const float3& corner, const float3& edgeU, const float3& edgeV, uint32 divisionCount )
+        {
+            vector<MeshVertex> listVertex;
+            vector<uint32>     listIndex;
+            for ( uint32 row = 0; row <= divisionCount; ++row )
+            {
+                for ( uint32 column = 0; column <= divisionCount; ++column )
+                {
+                    const float32 ratioU = static_cast<float32>( column ) / static_cast<float32>( divisionCount );
+                    const float32 ratioV = static_cast<float32>( row ) / static_cast<float32>( divisionCount );
+                    listVertex.push_back( MeshVertex::make( corner + edgeU * ratioU + edgeV * ratioV, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+                    if ( row == divisionCount || column == divisionCount )
+                        continue;
+                    const uint32 corner00 = row * ( divisionCount + 1 ) + column;
+                    const uint32 corner01 = corner00 + divisionCount + 1;
+                    for ( const uint32 index : { corner00, corner01, corner01 + 1, corner00, corner01 + 1, corner00 + 1 } )
+                    {
+                        listIndex.push_back( index );
+                    }
+                }
+            }
+            return geometry.addTriangles( listVertex, listIndex.data(), static_cast<uint32>( listIndex.size() ), float4x4{}, 0 );
+        }
+
         /** @brief 바닥 상자 하나를 구운 내비메시와 그 첫 타일(다시 베이크 모드는 Detour 타일, 장애물 캐시 모드는 층 묶음)입니다. 굽지 못했으면 폴리곤 수가 0 입니다. */
         struct BakedFloor
         {
@@ -144,6 +170,42 @@ SW_TEST_CASE( RecastNavMeshTest, ClusterGraphOfUninitializedNavMeshFails )
     NavClusterGraph graph;
     SW_EXPECT_FALSE( pNavMesh->collectClusterGraph( graph ) );
     SW_EXPECT_TRUE( graph.isEmpty() );
+}
+
+/**
+ * @brief [RecastNavMeshTest] 같은 면을 큰 삼각형 둘로 구운 타일과 촘촘한 삼각형 수만 개로 구운 타일은 바이트까지 같다
+ * @details 큰 삼각형은 모두 Recast 의 복셀화(`rcRasterizeTriangle`)를 지나고 촘촘한 것은 대부분 한 칸 빠른 길을 지난다. 면은 바닥(타일 둘에 걸친다) · 경사로 · 세운 벽이다.
+ *          경사로는 높이장 칸 경계에서의 높이가 `_cellHeight` 배수에서 떨어지게 놓았다 — 배수에 걸치면 자르기의 반올림이 두 나눔에서 다른 칸으로 갈 수 있다.
+ *          변이: 빠른 길이 높이 범위 · 칸 번호 · 영역 가운데 하나를 틀리거나 칸을 넘는 삼각형까지 받으면 바이트가 다르다.
+ */
+SW_TEST_CASE( RecastNavMeshTest, FinelyTessellatedSurfaceBakesTheSameTiles )
+{
+    NavAgentTypeDef       agentType;
+    const NavMeshSettings settings         = Util::makeSettings( agentType, NavObstacleMode::RebakeTiles );
+    const uint32          arrDivision[2]   = { 1, 160 };
+    vector<NavTileData>   arrListTile[2];
+    for ( size_t caseIndex = 0; caseIndex < 2; ++caseIndex )
+    {
+        const uint32    division = arrDivision[caseIndex];
+        NavMeshGeometry geometry;
+        SW_REQUIRE_TRUE( Util::addSheet( geometry, float3{ 0.0f, 0.0f, 0.0f }, float3{ 11.0f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 5.0f }, division ) );
+        SW_REQUIRE_TRUE( Util::addSheet( geometry, float3{ 2.07f, 0.53f, 2.07f }, float3{ 6.0f, 1.5f, 0.0f }, float3{ 0.0f, 0.0f, 2.5f }, division ) );
+        SW_REQUIRE_TRUE( Util::addSheet( geometry, float3{ 9.13f, 0.53f, 1.07f }, float3{ 0.0f, 0.0f, 3.0f }, float3{ 0.0f, 1.6f, 0.0f }, division ) );
+        const unique_ptr<INavMesh> pNavMesh = NavMeshBackend::createNavMesh();
+        SW_REQUIRE_NOT_NULL( pNavMesh );
+        SW_REQUIRE_TRUE( pNavMesh->initialize( agentType, settings, NavMeshAsset::computeBakeBounds( geometry ) ) );
+        SW_REQUIRE_TRUE( NavMeshAsset::bakeAllTiles( *pNavMesh, geometry ) );
+        SW_EXPECT_TRUE( pNavMesh->getPolygonCount() > 0u );
+        pNavMesh->collectTiles( arrListTile[caseIndex] );
+    }
+    SW_REQUIRE_TRUE( arrListTile[0].size() >= 2u );
+    SW_REQUIRE_EQUAL( arrListTile[0].size(), arrListTile[1].size() );
+    for ( size_t tileIndex = 0; tileIndex < arrListTile[0].size(); ++tileIndex )
+    {
+        SW_EXPECT_EQUAL( arrListTile[0][tileIndex]._tileX, arrListTile[1][tileIndex]._tileX );
+        SW_EXPECT_EQUAL( arrListTile[0][tileIndex]._tileZ, arrListTile[1][tileIndex]._tileZ );
+        SW_EXPECT_TRUE( arrListTile[0][tileIndex]._bytes == arrListTile[1][tileIndex]._bytes );
+    }
 }
 
 /**
