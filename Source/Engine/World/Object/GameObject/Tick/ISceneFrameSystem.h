@@ -80,6 +80,8 @@ namespace sw
         virtual void runMain( GameObjectManager& manager, GameSeconds deltaTime ) = 0;
         /** @brief 다음 프레임으로 미뤄 둔 일을 지금 모두 끝냅니다(게임 스레드, 틱 밖). 미룬 일은 씬 상태에 실리지 않으므로 상태를 찍기 전에 부릅니다. 프레임을 넘겨 미루는 시스템만 덮습니다. */
         virtual void finishPendingJobs( GameObjectManager& /*manager*/ ) {}
+        /** @brief 지금은 일을 벽시계 예산으로 다음 프레임에 넘기면 안 되면 true 입니다(리플레이 기록 · 재생은 같은 틱에 같은 일이 끝나야 한다). */
+        virtual bool needsWholeFrameJobs() const { return false; }
 
     protected:
         ISceneFrameSystem()

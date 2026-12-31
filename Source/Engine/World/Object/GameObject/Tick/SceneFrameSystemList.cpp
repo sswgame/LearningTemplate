@@ -92,6 +92,13 @@ namespace sw
         return pEntry != nullptr ? pEntry->_pSystem.get() : nullptr;
     }
 
+    bool SceneFrameSystemList::needsWholeFrameJobs() const
+    {
+        const Entry* const pEntry = VectorUtil::findIf( _listEntry, []( const Entry& entry )
+        { return entry._pSystem != nullptr && entry._pSystem->needsWholeFrameJobs(); } );
+        return pEntry != nullptr;
+    }
+
     ISceneFrameSystem* SceneFrameSystemList::findLast() const
     {
         return _listEntry.empty() ? nullptr : _listEntry.back()._pSystem.get();

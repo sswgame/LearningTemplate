@@ -37,6 +37,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
@@ -355,6 +356,20 @@ SW_TEST_CASE( ControlSystemTest, PossessLinksBothSidesAndAPawnHasOneController )
     fixture._pSecond->unpossess();
     SW_EXPECT_FALSE( fixture._pPawn->isPossessed() );
     fixture._pSecond->unpossess(); // 두 번 놓아도 괜찮다
+}
+
+/** @brief [ControlSystemTest] 리플레이를 트는 동안에는 씬 시작 조각을 벽시계 예산으로 다음 프레임에 넘기지 않는다 — 재생이 기록과 갈린다 */
+SW_TEST_CASE( ControlSystemTest, ReplayStartsEveryPieceInItsTick )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    ControlSystemFixture                     fixture;
+    ControlSystem&                           control = ControlSystem::getOrCreate( fixture._manager );
+    SW_EXPECT_FALSE( fixture._manager.makeStartPieceBudget().isUnlimited() );
+
+    const ControlIntentHistory history;
+    control.setPlaybackHistory( &history );
+    SW_EXPECT_TRUE( fixture._manager.makeStartPieceBudget().isUnlimited() );
+    control.setPlaybackHistory( nullptr );
 }
 
 SW_TEST_CASE( ControlSystemTest, MovingToAnotherPawnReleasesTheFirst )

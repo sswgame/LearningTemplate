@@ -1582,6 +1582,8 @@ namespace sw
 
     FrameTimeBudget GameObjectManager::makeStartPieceBudget() const
     {
+        if ( _pState->_frameSystems.needsWholeFrameJobs() )
+            return FrameTimeBudget{};
         return _services.makeActivationBudget( ClockReference::realTime() );
     }
 

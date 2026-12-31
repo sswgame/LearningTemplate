@@ -52,6 +52,8 @@ namespace sw
         /** @brief 모든 시스템을 놓습니다. */
         void clear();
         bool isEmpty() const { return _listEntry.empty(); }
+        /** @brief 붙은 시스템 가운데 하나라도 `ISceneFrameSystem::needsWholeFrameJobs` 면 true 입니다. */
+        bool needsWholeFrameJobs() const;
 
         /**
          * @brief 붙인 순서의 파도로 시스템을 돌립니다. 접근이 겹치지 않는 병렬 시스템(`ISceneParallelFrameSystem`)은 같은 파도에서 워커로 간다.
