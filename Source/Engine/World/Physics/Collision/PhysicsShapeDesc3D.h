@@ -102,6 +102,8 @@ namespace sw
         hashed_string _meshSection{};
         PROPERTY( Tooltip = "Physics material name (empty: the body's material)", NameSource = PhysicsMaterial )
         hashed_string _material{};
+        /** @brief 실행 중에 구운 삼각 메시입니다(지형 충돌, `MeshCollisionAsset::makeTriangleMesh`). 있으면 점 칸 · `_meshCollision` 대신 이것을 씁니다. 저장하지 않습니다. */
+        shared_ptr<const MeshCollisionAsset> _pBuiltMesh{};
 
         /// .cpp 에 둔다 — `AssetRef<MeshCollisionAsset>` 의 칸이 만들어지는 곳만 충돌 에셋을 알면 되어(AssetRef.h 머리말) 이 헤더가 캐시 헤더 사슬을 끌어오지 않는다.
         PhysicsShapeDesc3D();
@@ -119,7 +121,7 @@ namespace sw
         /** @brief 부피와 그 부피를 나눠 받는 점입니다(구는 하나, 캡슐은 위아래 둘, 상자 · 볼록 껍질은 긴 두 축으로 넷, 삼각 메시는 없음). */
         [[nodiscard]] VolumeSamples makeVolumeSamples() const;
         /**
-         * @brief 점과 삼각형을 받습니다. 점을 직접 적었거나 `_meshCollision` 이 비었으면 자신의 것이고, 아니면 충돌 에셋의 것입니다. 바디를 만드는 백엔드가 부릅니다.
+         * @brief 점과 삼각형을 받습니다. `_pBuiltMesh` 가 있으면 그것, 아니면 점을 직접 적었거나 `_meshCollision` 이 비었을 때는 자신의 것이고, 그 밖은 충돌 에셋의 것입니다. 바디를 만드는 백엔드가 부릅니다.
          * @details 씬 미리 읽기가 에셋을 쥐고 있으면 파일을 읽지 않는다. 읽지 못했거나 구간에 삼각형이 없으면 오류를 남기고 빈 창이다.
          */
         [[nodiscard]] Geometry loadGeometry() const;

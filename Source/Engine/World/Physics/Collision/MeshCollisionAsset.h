@@ -66,6 +66,11 @@ namespace sw
 
         /** @brief 메시의 LOD 0 에서 만들고 셰이프를 굽습니다. 정점을 합치고 합쳐져 넓이가 없어진 삼각형을 뺍니다. 같은 메시면 같은 결과입니다. 3D 물리 백엔드가 올라와 있어야 한다. */
         [[nodiscard]] static MeshCollisionAsset makeFromMesh( const MeshAssetData& mesh );
+        /**
+         * @brief 실행 중에 만든 점 · 삼각형의 삼각 메시를 굽습니다(지형 충돌 — 언리얼 Landscape 가 실행 중에 쿠킹하는 `UBodySetup` 자리). 셰이프의 `_pBuiltMesh` 가 듭니다.
+         * @details 구간 · 껍질은 굽지 않고 파일에 쓰지 않는다. 워커 여럿이 나란히 불러도 된다(읽는 것은 인자뿐). 3D 물리 백엔드가 올라와 있어야 한다.
+         */
+        [[nodiscard]] static MeshCollisionAsset makeTriangleMesh( vector<float3> listPoint, vector<uint32> listIndex );
 
         /** @brief 구간 @p section 의 인덱스입니다. 빈 이름이면 전체이고, 그런 구간이 없으면 빈 범위입니다. */
         [[nodiscard]] span<const uint32> findIndices( const hashed_string& section ) const;

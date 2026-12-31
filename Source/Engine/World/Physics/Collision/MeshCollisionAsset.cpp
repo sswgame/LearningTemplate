@@ -89,6 +89,18 @@ namespace sw
         return asset;
     }
 
+    MeshCollisionAsset MeshCollisionAsset::makeTriangleMesh( vector<float3> listPoint, vector<uint32> listIndex )
+    {
+        MeshCollisionAsset asset;
+        asset._listPoint   = std::move( listPoint );
+        asset._listIndex   = std::move( listIndex );
+        asset._cookVersion = PhysicsBackend::getShapeCookVersion3D();
+        // Jolt 는 배경 스레드에서 바디 · 셰이프를 미리 만드는 것을 지원한다.
+        // 출처: https://github.com/jrouwe/JoltPhysics/blob/v5.7.0/README.md ("We prepare a batch of physics bodies on a background thread")
+        asset._cookedMesh = cookMeshOrLog( span<const float3>{ asset._listPoint.data(), asset._listPoint.size() }, span<const uint32>{ asset._listIndex.data(), asset._listIndex.size() }, hashed_string{} );
+        return asset;
+    }
+
     void MeshCollisionAsset::cookShapes()
     {
         _cookVersion = PhysicsBackend::getShapeCookVersion3D();

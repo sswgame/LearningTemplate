@@ -7,9 +7,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
+#include "Engine/World/Physics/IPhysicsSceneFwd.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -27,6 +29,9 @@ namespace sw
      * @details 물리 프레임마다 청크 세대(`TerrainComponent::getChunkGenerations`)를 비교해 바뀐 청크의 셰이프만 다시 짓는다(바디는 두고 `setBodyShape`, 그 위에 놓인 쌍에 끝 → 시작이 나지 않는다, 감사 S-4) — `writeHeights` 로 작은 사각형을 쓰면
      *          그 사각형이 닿는 청크 몇 개만, `reloadTerrain` 이면 모두. 지형 전체를 한 바디로 두면 쓸 때마다 N² 점 메시 전체를 다시 짓는다
      *          (257² 에서 약 80 배).
+     *          **짓는 곳.** 바뀐 청크의 삼각 메시는 백그라운드 워커가 굽고(`MeshCollisionAsset::makeTriangleMesh`), 다 구운 물리 프레임이 건다 — 그때까지 바디는 옛 셰이프다
+     *          (언리얼 랜드스케이프의 비동기 충돌 쿠킹). 지킬 옛 셰이프가 없는 청크(처음 · 다시 켬 · 속성 변경 뒤)와 결정적 실행은 그 물리 프레임에 워커에 나눠 굽고 기다려
+     *          물체가 충돌 없는 땅을 지나 떨어지지 않는다.
      *          바디는 플레이 중에만 있고(다른 물리 컴포넌트와 같다), 높이장 원점에 회전 없이 놓인다(지형이 오너의 회전과 크기를 보지 않는 것과 같다).
      *          충돌 레이어와 재질은 이 컴포넌트의 속성이다. 지형이 없거나 비었으면 바디를 만들지 않는다.
      */
@@ -37,7 +42,7 @@ namespace sw
         REFLECT_BODY();
 
         explicit TerrainColliderComponent( GameObject& owner );
-        ~TerrainColliderComponent() override = default;
+        ~TerrainColliderComponent() override; ///< .cpp 에 둔다 — 굽는 중이면 기다린다(`CollisionBuild`)
 
     protected:
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
@@ -48,8 +53,14 @@ namespace sw
         void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
 
     private:
+        struct ChunkGeometry;  ///< 게임 스레드가 높이장에서 뽑은 청크의 삼각형(TerrainColliderComponent.cpp)
+        struct ChunkShape;     ///< 구운 청크 셰이프
+        struct CollisionBuild; ///< 프레임을 넘겨 굽는 청크 셰이프
+
         /** @brief 청크 바디의 공통 서술자입니다(높이장 원점, 회전 없음, 정적, 레이어 @p layer(`_layer` 를 푼 번호) · 이 컴포넌트의 재질). 셰이프 칸 하나는 부르는 쪽이 채운다. */
         PhysicsBodyDesc3D makeChunkBodyDesc( uint8 layer, const float3& origin ) const;
+        /** @brief 구운 셰이프를 그 청크 바디에 겁니다(바디가 있으면 셰이프만 간다). 바디를 만들지 못하면 @p outFailed 를 세우고 다음 물리 프레임이 다시 굽습니다. */
+        void applyChunkShape( IPhysicsScene3D& scene, PhysicsBodyDesc3D& desc, const ChunkShape& shape, bool& outFailed );
 
     private:
         PROPERTY( DefaultName, Category = "Collision", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
@@ -60,7 +71,9 @@ namespace sw
         PROPERTY( NoSave )
         vector<PhysicsBodyHandle> _listBody; ///< 청크마다 바디 하나(모두 구멍인 청크는 무효 핸들)
         PROPERTY( NoSave )
-        vector<uint32> _listBuiltGeneration; ///< 청크 바디를 만들 때의 청크 세대(`TerrainComponent::getChunkGenerations`)
+        vector<uint32> _listBuiltGeneration; ///< 청크 바디에 건 셰이프의 청크 세대(`TerrainComponent::getChunkGenerations`). 0 이면 지킬 셰이프가 없다
+        PROPERTY( NoSave )
+        unique_ptr<CollisionBuild> _pBuild; ///< 워커가 굽는 청크 셰이프. 처음 넘길 때 만든다
         PROPERTY( NoSave )
         vector<uint32> _listTriangleCount; ///< 청크 바디의 삼각형 수
         PROPERTY( NoSave )
