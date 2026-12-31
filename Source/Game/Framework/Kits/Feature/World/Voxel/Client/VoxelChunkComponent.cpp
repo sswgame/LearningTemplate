@@ -7,6 +7,7 @@
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
@@ -23,13 +24,14 @@ namespace sw
     {
         struct VoxelChunkComponentInternal
         {
-            /** @brief 표면 하나를 엔진 메시로 짓습니다(탄젠트 · 경계까지). 면이 없으면 nullptr 입니다. 새 메시만 만지므로 워커에서 부릅니다. */
+            /** @brief 표면 하나를 엔진 메시로 짓습니다(탄젠트 · 경계, 워커면 GPU 버퍼까지). 면이 없으면 nullptr 입니다. 새 메시만 만지므로 워커에서 부릅니다. */
             static shared_ptr<Mesh> makeMesh( VoxelChunkMesh::Surface&& surface )
             {
                 if ( surface._listIndex.empty() )
                     return nullptr;
                 shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
                 (void)mesh->setGeometry( std::move( surface._listVertex ), std::move( surface._listIndex ) ); // 메셔가 방금 낸 정점 번호라 지지 않는다
+                MeshCache::initRHIOnWorker( *mesh );
                 return mesh;
             }
 

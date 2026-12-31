@@ -61,11 +61,11 @@ namespace sw
         /** @brief 렌더 스레드의 할당 태그입니다(스레드 첫 줄이 건다 — 어느 태그 아래에서 렌더 스레드를 띄우든 같은 용도다). */
         static constexpr MemoryTag kMemoryTag = MemoryTag::RenderCPU;
 
-        /** @brief 지난 프레임에 씬 하나를 그린 렌더러가 그리지 못한 배치 묶음 수입니다(`findSceneReadiness`). */
+        /** @brief 지난 프레임에 씬 하나를 그린 그림에서 빠진 것의 수입니다(`findSceneReadiness`). */
         struct SceneReadiness
         {
             SceneKey _sceneKey{};
-            uint32   _pendingCount{ 0 };  ///< 머티리얼 PSO 를 아직 만드는 중이라 빠뜨렸다 — 기다리면 그려진다
+            uint32   _pendingCount{ 0 };  ///< 머티리얼 PSO 를 아직 만드는 중인 배치와 아직 읽는 중인 빛 파일(`RenderFramePacket::_pendingAssetCount`) — 기다리면 그려진다
             uint32   _buildingCount{ 0 }; ///< PSO 를 아직 만드는 중이다(`FrameRenderer::getLastBuildingPSOBatchCount`) — 직전 변형으로 대신 그린 것도 센다
             uint32   _failedCount{ 0 };   ///< 만들지 못해 버렸다 — 기다려도 그려지지 않는다. 렌더러가 프레임을 그리지 못했으면 1 이다
         };

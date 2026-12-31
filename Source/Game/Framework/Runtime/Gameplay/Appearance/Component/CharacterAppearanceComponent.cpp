@@ -19,6 +19,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"
 #include "Engine/Rendering/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -346,7 +347,7 @@ namespace sw
     /**
      * @struct CharacterAppearanceMeshBuild
      * @brief 워커에서 짓는 조립 하나입니다 — 게임 스레드가 입력을 채워 내고(`MeshAssembly::startBuild`), 워커가 굽고 · 합치고 · LOD 를 만들며(`run`), 끝나면 게임 스레드가 건다(`applyMeshAssembly`).
-     * @details 워커는 컴포넌트 · 서브시스템을 보지 않는다 — 캐시 읽기 · 쓰기와 LOD 표 찾기는 게임 스레드가 한다. 메시 · 피팅 데이터는 쥔 참조로 살아 있다.
+     * @details 워커는 컴포넌트 · 게임 서브시스템을 보지 않는다(디바이스는 `MeshCache` 가 잠그고 내준다) — 캐시 읽기 · 쓰기와 LOD 표 찾기는 게임 스레드가 한다. 메시 · 피팅 데이터는 쥔 참조로 살아 있다.
      *          새 조립이 이것을 버려도 태스크가 자기 참조를 쥐어 끝까지 돌고 결과는 버려진다.
      */
     struct CharacterAppearanceMeshBuild
@@ -382,7 +383,27 @@ namespace sw
 
         /** @brief 워커에서 굽고 합치고 LOD 를 만듭니다(끝나면 태스크가 `_bDone` 을 건다). */
         void run();
+        /**
+         * @brief 이번에 지은 메시 가운데 그릴 것의 GPU 버퍼를 워커에서 만듭니다(`run` 뒤, `_bDone` 앞 — 그 뒤에는 게임 스레드가 메시를 캐시로 나눈다).
+         * @details 캐시에서 받은 메시와 공유 원본은 이미 남이 그리므로 만지지 않는다. 합친 메시에 든 부품은 걸리지 않으므로(`applyUnitMeshes`) 만들지 않는다.
+         */
+        void initMeshRHI() const;
     };
+
+    void CharacterAppearanceMeshBuild::initMeshRHI() const
+    {
+        SW_PROFILE_SCOPE( "Appearance.MeshBuild.initRHI" );
+        if ( _bMergeBuilt )
+            MeshCache::initRHIOnWorker( *_merged );
+        if ( _bBakeBuilt == false )
+            return;
+        for ( size_t index = 0; index < _listBaked.size(); ++index )
+        {
+            const bool bMerged = _merged != nullptr && VectorUtil::contains( _listMergeLoad, static_cast<uint32>( index ) );
+            if ( bMerged == false && _listBaked[index] != nullptr )
+                MeshCache::initRHIOnWorker( *_listBaked[index] );
+        }
+    }
 
     void CharacterAppearanceMeshBuild::run()
     {
@@ -732,6 +753,7 @@ namespace sw
         GameInstanceSubsystem::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "AppearanceMeshBuild", SW_DELEGATE_LAMBDA( TaskDelegate, [build]()
         {
             build->run();
+            build->initMeshRHI();
             build->_bDone.store( true, std::memory_order_release );
         } ) );
     }

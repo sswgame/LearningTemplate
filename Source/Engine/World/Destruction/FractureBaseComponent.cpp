@@ -24,6 +24,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Destruction/DestructionRandom.h"
 #include "Engine/World/Destruction/FractureAsset.h"
@@ -1244,7 +1245,8 @@ namespace sw
             skinBinding._listInverseBind.push_back( float4x4::makeTranslation( -asset._graph._listNode[piece]._centroid ) );
         }
         if ( mesh->setSkin( std::move( listSkin ), std::move( skinBinding ) ) == false )
-            mesh = nullptr;
+            return nullptr;
+        MeshCache::initRHIOnWorker( *mesh );
         return mesh;
     }
 
@@ -1459,6 +1461,7 @@ namespace sw
             return nullptr;
         shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
         mesh->setVertices( std::move( listVertex ) );
+        MeshCache::initRHIOnWorker( *mesh );
         return mesh;
     }
 

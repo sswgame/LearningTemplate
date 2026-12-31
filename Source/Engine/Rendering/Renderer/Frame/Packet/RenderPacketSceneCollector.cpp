@@ -118,7 +118,7 @@ namespace sw
         , _listShadowLight{}
         , _localShadowAtlas{}
         , _lightProbeElement{}
-        , _listLensFlareAsset{}
+        , _lensFlareTable{}
         , _bGPUInstanceLODCapable{ SW_FALSE }
     {
     }
@@ -174,6 +174,7 @@ namespace sw
         packet._pLightProbe = _lightProbeElement.getElements();
         packet._skyLight    = _lightProbeElement.getSkyLight();
         collectLensFlares( packet, activeScene );
+        packet._pendingAssetCount = _lightProbeElement.countLoadingProfiles() + _lensFlareTable.countLoading();
         RenderPacketSceneCollectorInternal::collectDrawData<DecalComponent>( activeScene, packet._listDecal );
         // 겹친 데칼은 차례가 큰 것이 위다(언리얼 Sort Order). 같은 차례는 등록 순서(안정 정렬).
         VectorUtil::sort<SortStability::Stable>( packet._listDecal, []( const DecalDrawData& left, const DecalDrawData& right )
@@ -206,6 +207,7 @@ namespace sw
     void RenderPacketSceneCollector::collectLensFlares( RenderFramePacket& packet, const Scene& activeScene )
     {
         packet._listLensFlare.clear();
+        _lensFlareTable.begin();
         const GameObjectManager* pObjects = activeScene.getObjectManager();
         if ( pObjects == nullptr )
             return;
@@ -220,16 +222,8 @@ namespace sw
                 const bool bInactive = pLight == nullptr || pLight->isActiveInHierarchy() == false;
                 if ( bInactive || pLight->getLensFlarePath().empty() )
                     continue;
-                const string& path    = pLight->getLensFlarePath();
-                auto*         pCached = VectorUtil::findIf( _listLensFlareAsset, [&path]( const pair<string, SharedAssetRef<LensFlareAsset>>& entry )
-                { return entry.first == path; } );
-                if ( pCached == nullptr )
-                {
-                    _listLensFlareAsset.emplace_back( path, SharedAssetCache<LensFlareAsset>::load( path ) );
-                    pCached = &_listLensFlareAsset.back();
-                }
                 // 렌더 스레드는 이번 프레임의 판을 스냅숏으로 쥔다(다시 읽기가 그리는 도중의 내용을 바꾸지 않는다).
-                shared_ptr<const LensFlareAsset> pAsset = pCached->second.snapshot();
+                shared_ptr<const LensFlareAsset> pAsset = _lensFlareTable.findOrRequest( pLight->getLensFlarePath() );
                 if ( pAsset == nullptr )
                     continue;
                 GPULight element{};
@@ -244,6 +238,7 @@ namespace sw
                 packet._listLensFlare.push_back( std::move( request ) );
             }
         }
+        _lensFlareTable.finish();
     }
 
     void RenderPacketSceneCollector::applyMainCamera( RenderFramePacket& packet, Scene& activeScene, CameraComponent& camera )

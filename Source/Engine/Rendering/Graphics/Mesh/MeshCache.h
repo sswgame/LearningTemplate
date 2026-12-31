@@ -110,8 +110,15 @@ namespace sw
         /** @brief `requestAssetPath` 를 이 자리에서 기다린 `resolveRequested` 입니다(쿠킹 · 바운드 계산처럼 메시를 그 자리에서 쓰는 곳). */
         static shared_ptr<Mesh> loadAssetOrPrimitive( string_view meshID, MeshCPUAccess cpuAccess );
 
-        /** @brief 로드 워커가 버퍼를 만들고 다시 읽기가 기다릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr). 돌아온 뒤에는 어느 워커도 앞 디바이스를 만지지 않는다. 붙은 디바이스가 있으면 정점을 바꾸기 전에 렌더 스레드를 비운다(`flushRenderThread`) — 옛 정점 버퍼는 지연 해제가 GPU 뒤로 미룬다. */
+        /** @brief 워커가 버퍼를 만들고 다시 읽기가 기다릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr). 돌아온 뒤에는 어느 워커도 앞 디바이스를 만지지 않는다. 붙은 디바이스가 있으면 정점을 바꾸기 전에 렌더 스레드를 비운다(`flushRenderThread`) — 옛 정점 버퍼는 지연 해제가 GPU 뒤로 미룬다. */
         void linkDevice( IRHIDevice* pDevice );
+        /**
+         * @brief 지금 워커 스레드면 @p mesh 의 정점 · 인덱스 버퍼를 붙은 디바이스에 만듭니다. 파일에서 읽은 메시와 실행 중에 워커가 지은 메시(외형 · 지형 · 복셀 · 물 · 파괴)가 같은 길이다.
+         * @details 그러지 않으면 처음 그리는 프레임의 `GPUUploadQueue::flush` 가 만들고 게임 스레드가 그것을 기다린다(메시 하나 몇백 us ~ 몇 ms). 언리얼 메시 스트리밍도 버퍼를 비동기 스레드에서 만든 뒤 건다(`CreateBuffers_Async`).
+         *          디바이스가 없거나 워커 생성을 못 하는 백엔드(WebGPU) · 워커가 아닌 스레드(결정적 실행 · 동기 로드)는 아무것도 하지 않고, 전과 같이 처음 그릴 때 만든다.
+         * @warning 정점 형식 · 스킨 · 구간 · LOD 까지 다 채운 뒤, 남에게 내주기 전에만 부른다 — 내준 메시는 렌더 스레드 · 업로드 큐와 겨루고, 만든 뒤 기하를 다시 넣으면 버퍼를 버린다.
+         */
+        static void initRHIOnWorker( const Mesh& mesh );
 
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
         static constexpr const utf8* kAssetTypeName = "Mesh";

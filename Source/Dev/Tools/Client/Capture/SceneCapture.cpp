@@ -90,7 +90,7 @@ namespace sw
             if ( MonotonicClock::now() > deadline )
             {
                 SW_LOG_ERROR_ID( "SceneCapture.CaptureNeverDrewComplete", "The capture never drew a complete frame within %# s (scene work %#, or batches waiting for their material PSO) - nothing was read ('%#')",
-                                 CaptureReadiness::kReadyWait.toSeconds(), CaptureReadiness::countPendingSceneJobs( scene.getObjectManager() ), _pipeline._path.c_str() );
+                                 CaptureReadiness::kReadyWait.toSeconds(), CaptureReadiness::countPendingSceneJobs( scene.getObjectManager() ) + _job._packet._pendingAssetCount, _pipeline._path.c_str() );
                 _job._bSucceeded = false;
                 break;
             }
@@ -100,7 +100,7 @@ namespace sw
             _job._packet._sceneKey = _sceneKey;
             // 읽을 첨부는 그래프 앞에 알린다 — 그 첨부의 마지막 쓰기를 버리지 않는다(`FrameGraphExecutor::isAttachmentExtracted`).
             _job._packet._extractedAttachment = request._attachmentName.empty() ? hashed_string{} : hashed_string( request._attachmentName.c_str() );
-            _job._bReadNow                    = CaptureReadiness::countPendingSceneJobs( scene.getObjectManager() ) == 0;
+            _job._bReadNow                    = CaptureReadiness::countPendingSceneJobs( scene.getObjectManager() ) == 0 && _job._packet._pendingAssetCount == 0;
             const bool bRan                   = _pRenderThread->executeAndWait( SW_DELEGATE_METHOD( RenderCommandDelegate, &SceneCapture::renderFrameOnRenderThread, this ) );
             _job._bSucceeded                  = bRan && _job._bSucceeded;
             if ( _job._pendingPSOBatches > 0 ) // 셰이더를 컴파일하는 중이다 — 진척이 있으니 시한을 다시 센다

@@ -20,6 +20,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
@@ -161,7 +162,7 @@ namespace sw
 
         /**
          * @brief 요청 @p request 의 청크 메시를 짓습니다. 높이장과 청크 배치는 읽기만 합니다(워커 여럿이 나란히 부른다).
-         * @details 탄젠트와 엔진 메시(범위 검사 · 바운드)까지 여기서 짓는다. 게임 스레드에서 청크마다 지으면 그 비용이 씬 열기 · LOD 고리를 넘는 프레임에 몰린다.
+         * @details 탄젠트와 엔진 메시(범위 검사 · 바운드), 워커면 GPU 버퍼까지 여기서 짓는다. 게임 스레드에서 청크마다 지으면 그 비용이 씬 열기 · LOD 고리를 넘는 프레임에 몰린다.
          * @param geomorphLODDistance 0 보다 크면 정점에 지오모프 값을 쓴다(`TerrainMeshBuilder::applyGeomorph`)
          */
         static ChunkMeshBuild make( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, float32 geomorphLODDistance, const ChunkMeshRequest& request )
@@ -182,6 +183,7 @@ namespace sw
             // 지오모프는 색 · 탄젠트 칸에 단위 벡터가 아닌 값(델타 · 청크 경계 · 지면 높이)을 싣는다 — 노멀 · 탄젠트를 줄이는 기본 형식에 넣지 않는다(언리얼 랜드스케이프 전용 vertex factory 자리).
             build._mesh->setVertexFormat( MeshVertexFormat::HighPrecision );
             (void)build._mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ); // 번호는 방금 만든 정점 안이다
+            MeshCache::initRHIOnWorker( *build._mesh );
             return build;
         }
     };

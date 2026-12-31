@@ -68,23 +68,16 @@ namespace sw
             return _pBoundDevice;
         }
 
-        /** @brief 디바이스를 붙이거나 뗍니다. 돌아온 뒤에는 어느 로드도 앞 디바이스를 만지지 않는다(`initRHIOnWorker` 가 끝나기를 기다린다). */
+        /** @brief 디바이스를 붙이거나 뗍니다. 돌아온 뒤에는 어느 워커도 앞 디바이스를 만지지 않는다(`createBuffers` 가 끝나기를 기다린다). */
         void setBoundDevice( IRHIDevice* pDevice )
         {
             const scoped_lock<spin_lock> lock{ _deviceMutex };
             _pBoundDevice = pDevice;
         }
 
-        /**
-         * @brief 읽은 메시의 정점 · 인덱스 버퍼를 로드 워커에서 만듭니다. 아직 아무도 @p mesh 를 모를 때(표에 넣기 전) 부릅니다.
-         * @details 그러지 않으면 처음 그리는 프레임의 `GPUUploadQueue::flush` 가 만들고 게임 스레드가 그것을 기다린다(메시 하나 몇백 us ~ 몇 ms). 표에 넣기 전이라 렌더 스레드 ·
-         *          업로드 큐와 같은 메시를 겨루지 않고, 준비된 메시는 이미 상주하므로 "보이는 메시는 그 프레임에 있다" 도 그대로다. 언리얼 메시 스트리밍도 버퍼를 비동기 스레드에서 만든 뒤 건다(`CreateBuffers_Async`).
-         *          디바이스가 없거나 워커 생성을 못 하는 백엔드(WebGPU) · 부른 스레드가 읽는 로드는 전과 같이 처음 그릴 때 만든다.
-         */
-        void initRHIOnWorker( const Mesh& mesh ) const
+        /** @brief `MeshCache::initRHIOnWorker` 의 본문입니다(풀 워커에서만 온다). 만드는 동안 디바이스를 떼지 못하게 쥔다. */
+        void createBuffers( const Mesh& mesh ) const
         {
-            if ( TaskSubsystem::isOnPoolWorkerThread() == false )
-                return;
             const ScopedDeferredLog      deferredLog; // 만들기에 지면 메시가 오류를 남긴다 — 잠금 밖에서 쓴다
             const shared_lock<spin_lock> lock{ _deviceMutex };
             if ( _pBoundDevice != nullptr && _pBoundDevice->getCapabilities()._bThreadSafeBufferCreation != SW_FALSE )
@@ -92,8 +85,8 @@ namespace sw
         }
 
     private:
-        mutable spin_lock         _deviceMutex;                             ///< 만드는 로드들은 공유로, 붙이고 떼기는 독점으로 쥔다
-        IRHIDevice* _pBoundDevice SW_GUARDED_BY( _deviceMutex ){ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 로드 워커의 버퍼 만들기 · 다시 읽기 전 대기
+        mutable spin_lock         _deviceMutex;                             ///< 버퍼를 만드는 워커들은 공유로, 붙이고 떼기는 독점으로 쥔다
+        IRHIDevice* _pBoundDevice SW_GUARDED_BY( _deviceMutex ){ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 워커의 버퍼 만들기 · 다시 읽기 전 대기
     };
 
     namespace
@@ -132,8 +125,7 @@ namespace sw
     expected<void> MeshLoadOperation::runLoad()
     {
         const string_view               path       = getPath();
-        MeshCache::State&               state      = MeshCacheInternal::getCache().getState();
-        AssetLoadTable<MeshLoadPolicy>& table      = state._table;
+        AssetLoadTable<MeshLoadPolicy>& table      = MeshCacheInternal::getCache().getState()._table;
         const uint32                    generation = table.getGeneration(); // 읽는 사이 캐시를 비우면 결과를 표에 넣지 않는다
 
         // 이미 누가 쥔 메시면(CPU 정점을 놓은 메시에 온 `Keep` 요청, 다른 길이 먼저 넣음) 새로 만들지 않는다 — 놓은 정점은 아래에서 되돌린다.
@@ -147,7 +139,7 @@ namespace sw
                 loaded = createFromData( std::move( data ), loadScope );
             // `Keep` 요청은 정점을 읽으려는 것이라(외형 조립의 원본 · 내비 수집) 그리지 않을 메시의 버퍼를 만들지 않는다.
             if ( loaded != nullptr && _cpuAccess.load( std::memory_order_acquire ) == MeshCPUAccess::ReleaseAfterUpload )
-                state.initRHIOnWorker( *loaded );
+                MeshCache::initRHIOnWorker( *loaded );
         }
 
         // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad`). 메시 크기는 메모리 줄이 메시에서 센다.
@@ -308,6 +300,16 @@ namespace sw
         if ( pPrevious != nullptr && pPrevious != pDevice )
             (void)collectUnused( 0 );
         _pState->setBoundDevice( pDevice );
+    }
+
+    void MeshCache::initRHIOnWorker( const Mesh& mesh )
+    {
+        if ( TaskSubsystem::isOnPoolWorkerThread() == false )
+            return;
+        // 엔진 없이 짓는 도구 · 테스트의 워커에는 디바이스를 쥔 캐시가 없다.
+        const MeshCache* const pCache = AssetManager::findAssetCache<MeshCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
+        if ( pCache != nullptr )
+            pCache->_pState->createBuffers( mesh );
     }
 
     ReloadResult MeshCache::reload( const AssetID& assetID ) const

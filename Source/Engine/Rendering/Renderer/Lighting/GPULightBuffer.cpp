@@ -274,10 +274,7 @@ namespace sw
         _listKeyScratch.clear();
         _listSourceScratch.clear();
         _listProfileSlotScratch.clear();
-        for ( LightProfileEntry& entry : _listProfileEntry )
-        {
-            entry._bUsed = SW_FALSE;
-        }
+        _profileTable.begin();
         _elementCountScratch = 0;
         _ltcTableBaseScratch = constant::InvalidIndex::kUint32;
         _skyLight            = SkyLightConstants{};
@@ -290,16 +287,7 @@ namespace sw
 
     int32 LightProbeElementBuilder::appendLightProfile( const hashed_string& path )
     {
-        LightProfileEntry* pEntry = VectorUtil::findBy<&LightProfileEntry::_path>( _listProfileEntry, path );
-        if ( pEntry == nullptr )
-        {
-            // 처음 보는 경로만 이 자리에서 읽는다(수 KB 글). 못 읽은 경로도 칸을 남겨 프레임마다 다시 읽고 오류를 쌓지 않는다.
-            // shortcut: 못 읽은 파일은 고쳐도 그 경로를 쓰는 빛이 한 프레임이라도 빠질 때까지 다시 읽지 않는다. 에디터에서 자주 고치게 되면 다시 읽기 알림으로 칸을 지운다.
-            _listProfileEntry.push_back( LightProfileEntry{ path, SharedAssetCache<IESProfile>::load( path.view() ), SW_FALSE } );
-            pEntry = &_listProfileEntry.back();
-        }
-        pEntry->_bUsed                        = SW_TRUE;
-        shared_ptr<const IESProfile> pProfile = pEntry->_ref.snapshot();
+        shared_ptr<const IESProfile> pProfile = _profileTable.findOrRequest( path );
         if ( pProfile == nullptr || pProfile->_listBakedValue.size() != static_cast<size_t>( IESProfile::kBakedFloat4Count ) * 4u )
             return shaderslot::kLightNoProfile;
         // 한 수집에서 같은 판은 한 자리를 나눠 쓴다.
@@ -381,9 +369,7 @@ namespace sw
 
     void LightProbeElementBuilder::finish()
     {
-        // 이번 수집에서 아무 빛도 쓰지 않은 IES 경로는 놓는다.
-        (void)VectorUtil::removeIf( _listProfileEntry, []( const LightProfileEntry& entry )
-        { return entry._bUsed == SW_FALSE; } );
+        _profileTable.finish();
         if ( _listSourceScratch.empty() )
         {
             _pListElement.reset();
