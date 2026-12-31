@@ -904,11 +904,6 @@ namespace sw
         // (context._passValues 에 이미 프레임 시드가 들어 있으므로 따로 먼저 올릴 필요가 없다).
     }
 
-    bool FrameGraphExecutor::markAttachmentCleared( const hashed_string& key )
-    {
-        return getActivePool().markCleared( key );
-    }
-
     void FrameGraphExecutor::resetClearedAttachments()
     {
         getActivePool().resetCleared();
@@ -1548,16 +1543,12 @@ namespace sw
         }
     }
 
-    bool FrameGraphExecutor::beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName, RHIRenderPassLoadOp colorLoad,
-                                             RHIRenderPassLoadOp depthLoad )
+    bool FrameGraphExecutor::beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName )
     {
-        const hashed_string       arrName[] = { colorName };
-        const RHIRenderPassLoadOp arrLoad[] = { colorLoad };
-        return beginColorPassMrt( context, arrName, arrLoad, 1, depthName, depthLoad );
+        return beginColorPassMrt( context, &colorName, 1, depthName );
     }
 
-    bool FrameGraphExecutor::beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, const RHIRenderPassLoadOp* pColorLoad, uint32 colorCount,
-                                                const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
+    bool FrameGraphExecutor::beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, uint32 colorCount, const hashed_string& depthName )
     {
         const bool bInvalidPassTargets = _pDevice == nullptr || context._pCmd == nullptr || pColorNames == nullptr || colorCount == 0;
         if ( bInvalidPassTargets )
@@ -1602,13 +1593,17 @@ namespace sw
                 bViewSized  = target._bViewSized != 0;
                 targetSpace = target._space;
             }
-            arrColor[colorTargetIndex]._loadOp  = pColorLoad != nullptr ? pColorLoad[colorTargetIndex] : RHIRenderPassLoadOp::Clear;
             arrColor[colorTargetIndex]._storeOp = resolveStoreOp( context, pColorNames[colorTargetIndex], target._ops._storeOp );
             // 클리어 색은 타깃 첨부의 선언이다(풀에 있는 첨부라 그 선언 그대로).
             arrColor[colorTargetIndex]._clearColor = target._ops._clearColor;
         }
+        // 타깃을 모두 찾은 뒤에 청한다 — 열지 못한 패스가 첫 지우기를 가져가면 아무도 지우지 않는다.
+        for ( uint32 colorTargetIndex = 0; colorTargetIndex < colorCount; ++colorTargetIndex )
+        {
+            arrColor[colorTargetIndex]._loadOp = claimLoad( context, pColorNames[colorTargetIndex] );
+        }
         context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, colorCount )
-                                     .setDepth( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
+                                     .setDepth( depth._texture, claimLoad( context, depthName ), resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
                                      .setExtent( RHIPhysicalExtent{ width, height } ) );
         applyViewRectViewport( context, width, height, bViewSized, targetSpace );
         applyPassResolutionSpace( context, targetSpace );
@@ -1645,7 +1640,7 @@ namespace sw
         context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), static_cast<uint32>( flags ) );
     }
 
-    void FrameGraphExecutor::beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
+    void FrameGraphExecutor::beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName )
     {
         if ( context._pCmd == nullptr )
             return;
@@ -1653,7 +1648,7 @@ namespace sw
         const uint32                               width  = depth._texture != nullptr ? depth._width : getActivePool().getWidth();
         const uint32                               height = depth._texture != nullptr ? depth._height : getActivePool().getHeight();
         context.beginRenderPass(
-            RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
+            RHIRenderPassBeginInfo::depthOnly( depth._texture, claimLoad( context, depthName ), resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
                 .setExtent( RHIPhysicalExtent{ width, height } ) );
         applyViewRectViewport( context, width, height, depth._texture == nullptr || depth._bViewSized != 0, depth._space );
         applyPassResolutionSpace( context, depth._space );
@@ -2898,7 +2893,7 @@ namespace sw
         }
 
         // 이 패스가 바인딩할 뎁스다. 파이프라인 XML 의 `_depthAttachment` 가 기준이고, 비어 있으면
-        // 뎁스 없이 연다. "이 패스는 일부러 뎁스를 쓰지 않는다" 를 선언으로 표현할 수 있어야 한다.
+        // 뎁스 없이 연다. "이 패스는 일부러 뎁스를 쓰지 않는다" 를 선언으로 표현할 수 있어야 한다. 뎁스 로드 연산은 여는 함수가 정한다(`claimLoad`).
         // 선언한 이름이 이번 프레임에 실제로 없으면(트랜지언트가 할당되지 않았으면) 뎁스 없이 진행한다.
         const hashed_string passDepth = ( depthAttachment.empty() == false && findTransient( depthAttachment ) != nullptr )
                                           ? depthAttachment
@@ -2906,7 +2901,7 @@ namespace sw
 
         // 컬러 타깃은 파이프라인이 선언한 컬러 출력이다(로드 때 해석한 `_listResolvedColorOutput`, 선언 순서). 컬러를 그리는 패스(DrawsDeclaredColor)는
         // 로드가 선언을 요구하므로 비어 있지 않다. 이름(SceneColor · GBufferAlbedo · TAAColor 등)으로 짐작하지 않는다 — 다른 이름을 쓰는
-        // 파이프라인에서 없는 첨부(핸들 0 — 무효)를 열었다. 뎁스 로드 연산은 바인딩한 뎁스의 클리어 기록으로 정한다.
+        // 파이프라인에서 없는 첨부(핸들 0 — 무효)를 열었다.
         const vector<RenderGraphPassDesc::ResolvedAttachment>& listDeclaredColor = passDesc._listResolvedColorOutput;
 
         const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );
@@ -2921,6 +2916,7 @@ namespace sw
         if ( executor == nullptr )
             FatalFormat::reportFatalError( "패스 '%#' 의 종류 '%#' 이 적은 실행 원형 '%#' 이 뷰 패스 원형 등록부에 없다(ViewPassExecutorRegistration) - 패스 종류 표의 _executor 철자를 본다", passName, passType, info.getExecutorName() );
         executor( input );
+        clearUnclaimedAttachments( context );
         copyOutputHistories( context, passDesc );
     }
 
@@ -3061,17 +3057,39 @@ namespace sw
         return findReadablePassHistory( context, passDesc ) != nullptr;
     }
 
-    RHIRenderPassLoadOp FrameGraphExecutor::claimColorLoad( const hashed_string& name )
+    RHIRenderPassLoadOp FrameGraphExecutor::claimLoad( const FramePassContext& context, const hashed_string& name )
     {
-        // 이름은 이미 intern 된 것만 받는다. string_view 를 받으면 패스마다 여기서 다시 intern 하게
-        // 된다(FNV + 32-way 샤드 뮤텍스). 타깃 이름은 모두 코드 리터럴이라 AttachmentNames::getBuiltin() 캐시로 충분하다.
-        // 프레임의 첫 사용만 선언의 로드 동작을 따르고(풀에 없는 이름인 백버퍼는 Clear), 그 뒤의 패스는 앞 패스가 쓴 것을 읽는다.
-        return markAttachmentCleared( name ) ? findTransientAttachment( name )._ops._loadOp : RHIRenderPassLoadOp::Load;
+        // 첫 쓰기 패스가 같은 첨부를 두 번 여는 일이 있다(사본을 뜨고 다시 여는 후처리 머티리얼) — 패스 안의 둘째부터는 풀의 기록이 Load 로 돌린다.
+        const bool bFirstWriter = context._pGraphPass != nullptr && context._pGraphPass->isFirstWriter( name );
+        if ( bFirstWriter == false || getActivePool().markCleared( name ) == false )
+            return RHIRenderPassLoadOp::Load;
+        return findTransientAttachment( name )._ops._loadOp;
+    }
+
+    void FrameGraphExecutor::clearUnclaimedAttachments( FramePassContext& context )
+    {
+        const TransientAttachmentPool& pool = getActivePool();
+        for ( const RenderGraphResourceAccess& access : *context._pGraphPass->_pListAccess )
+        {
+            const bool bDepth      = access._access == RenderGraphAccess::DepthWrite;
+            const bool bAttachment = bDepth || access._access == RenderGraphAccess::RenderTarget;
+            // 원본을 가리키는 이름(꺼진 효과의 출력)은 지울 자기 내용이 없다. 풀에 없는 이름(스왑체인 · 엔진 자원)은 주인이 첫 내용을 정한다.
+            const TransientAttachmentPool::Attachment* const pOwn      = bAttachment && access._bFirstWrite != 0 ? pool.findOwn( access._resource ) : nullptr;
+            const bool                                       bNothing  = pOwn == nullptr || pOwn->_texture == nullptr;
+            const bool                                       bNotOwned = bNothing || pool.isForwarded( access._resource );
+            if ( bNotOwned || claimLoad( context, access._resource ) != RHIRenderPassLoadOp::Clear )
+                continue;
+            const RHIAttachmentOps&                   ops = pOwn->_ops;
+            const RHIRenderPassBeginInfo::ColorTarget color{ pOwn->_texture, RHIRenderPassLoadOp::Clear, ops._storeOp, ops._clearColor };
+            context.beginRenderPass( bDepth ? RHIRenderPassBeginInfo::depthOnly( pOwn->_texture, RHIRenderPassLoadOp::Clear, ops._storeOp, ops._clearDepth, ops._clearStencil )
+                                            : RHIRenderPassBeginInfo::colors( &color, 1 ) );
+            context._pCmd->endRenderPass();
+        }
     }
 
     void FrameGraphExecutor::executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const RHITextureSRVIndex* pNamedTextureSRV )
     {
-        if ( beginColorPass( context, targetName, hashed_string{}, claimColorLoad( targetName ), RHIRenderPassLoadOp::Load ) == false )
+        if ( beginColorPass( context, targetName, hashed_string{} ) == false )
             return;
         drawFullscreen( context, pso, 0, pNamedTextureSRV );
         context.endRenderPass();
@@ -3084,7 +3102,7 @@ namespace sw
         FramePassContext&    context = input._context;
         const hashed_string& target  = input._listDeclaredColor[0]._attachment;
         registerDeclaredInputs( context, input._passDesc );
-        if ( beginColorPass( context, target, hashed_string{}, claimColorLoad( target ), RHIRenderPassLoadOp::Load ) == false )
+        if ( beginColorPass( context, target, hashed_string{} ) == false )
             return;
         drawFullscreen( context, pso, 0, nullptr, passBuffer );
         context.endRenderPass();
@@ -3272,7 +3290,7 @@ namespace sw
         }
         cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.dispatchThreads( constants._width, constants._height, 1 );
-        (void)markAttachmentCleared( target );
+        (void)claimLoad( context, target );
     }
 
     bool FrameGraphExecutor::tryGetComputeOutput( const ViewPassExecuteContext& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& pOutOutput )
@@ -3300,13 +3318,11 @@ namespace sw
         const vector<RenderGraphPassDesc::ResolvedAttachment>& listDeclaredColor = input._listDeclaredColor;
         const uint32                                           colorCount        = MathUtil::min( static_cast<uint32>( listDeclaredColor.size() ), static_cast<uint32>( kMaxColorAttachments ) );
         hashed_string                                          arrName[kMaxColorAttachments]{};
-        RHIRenderPassLoadOp                                    arrLoad[kMaxColorAttachments]{};
         for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
         {
             arrName[colorIndex] = listDeclaredColor[colorIndex]._attachment;
-            arrLoad[colorIndex] = claimColorLoad( arrName[colorIndex] );
         }
-        return beginColorPassMrt( input._context, arrName, arrLoad, colorCount, input._passDepth, claimColorLoad( input._passDepth ) );
+        return beginColorPassMrt( input._context, arrName, colorCount, input._passDepth );
     }
 
     bool FrameGraphExecutor::copyAttachment( FramePassContext& context, const hashed_string& source, const hashed_string& destination )
@@ -3316,7 +3332,7 @@ namespace sw
         if ( sourceTexture == nullptr || destinationTexture == nullptr )
             return false;
         context._pCmd->blitTexture( sourceTexture, destinationTexture );
-        (void)markAttachmentCleared( destination ); // 복사가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다
+        (void)claimLoad( context, destination ); // 복사가 칠했으니 이 패스의 렌더 패스가 지우면 안 된다
         return true;
     }
 
@@ -3392,6 +3408,7 @@ namespace sw
         preparePassBindings( context );
         ExtensionPassContext moduleContext( *this, context, pass );
         ( *pass._pExecute )( moduleContext );
+        clearUnclaimedAttachments( context );
     }
 
     bool FrameGraphExecutor::canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
@@ -3415,8 +3432,7 @@ namespace sw
         {
             registerPassTexture( context, resolveInputRole( read._role ), read._attachment );
         }
-        const RHIRenderPassLoadOp depthLoad = pass._depthTarget.empty() ? RHIRenderPassLoadOp::Load : claimColorLoad( pass._depthTarget );
-        return beginColorPass( context, pass._colorTarget, pass._depthTarget, claimColorLoad( pass._colorTarget ), depthLoad );
+        return beginColorPass( context, pass._colorTarget, pass._depthTarget );
     }
 
     bool FrameGraphExecutor::drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
@@ -3436,7 +3452,7 @@ namespace sw
         if ( canDrawExtensionPass( context, pass, listConstant ) == false )
             return false;
         if ( _extensionHost.getDrawElements().empty() )
-            return true; // 그릴 것이 없으면 렌더 패스를 열지 않는다(열면 타깃의 첫 접근이 클리어로 소비된다)
+            return true; // 그릴 것이 없으면 렌더 패스를 열지 않는다(첫 쓰기면 패스 끝의 `clearUnclaimedAttachments` 가 지운다)
         const ScopedExtensionConstant constantScope( context, _frameArena, listConstant );
         if ( beginExtensionPass( context, pass ) == false )
             return false;

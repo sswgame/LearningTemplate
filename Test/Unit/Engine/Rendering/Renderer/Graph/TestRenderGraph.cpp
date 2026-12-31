@@ -1399,6 +1399,53 @@ SW_TEST_CASE( RenderGraphTest, PlanOmitsDisabledPassesAndReadsTheForwardedSource
 }
 
 /**
+ * @brief [RenderGraphTest] 첫 쓰기는 계획이 정한다 — 자원마다 한 패스이고, 그 패스가 빠진 계획에서는 다음 쓰기가 첫 쓰기다. 패스 문맥과 배리어가 같은 답을 받는다
+ * @details 첨부의 첫 로드 동작과 겹쳐 놓은 메모리의 넘겨받기가 이 값을 본다. 기록하는 차례로 정하면 병렬 기록에서 뒤 패스가 먼저 지운다.
+ *          변이: `addPlan` 이 첫 쓰기를 다시 정하지 않으면 둘째 실행의 단언이 진다.
+ */
+SW_TEST_CASE( RenderGraphTest, FirstWriteFollowsThePlan )
+{
+    const hashed_string                  color( "SceneColor" );
+    RenderGraph                          graph;
+    vector<uint32>                       listFirstWriter;
+    const RenderGraphPassExecuteFunction record = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&]( const RenderGraphPassContext& context )
+    {
+        if ( context.isFirstWriter( color ) )
+            listFirstWriter.push_back( context._payload );
+    } );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Clear" ), { RenderGraphRenderTarget{ color } }, record, RHIQueueType::Graphics, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Read" ), { RenderGraphTextureSRV{ color }, RenderGraphRenderTarget{ hashed_string( "Other" ) } }, record, RHIQueueType::Graphics, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Blend" ), { RenderGraphRenderTarget{ color } }, record, RHIQueueType::Graphics, 2 ) );
+    SW_REQUIRE_TRUE( graph.compile() );
+    vector<RenderGraphBarrier> listBarrier;
+    collectBarriers( graph, listBarrier );
+
+    const vector<uint8> arrPassState[]          = { { 0, 0, 0 }, { 1, 0, 0 } }; // 전체 계획, 첫 쓰기가 빠진 계획
+    const uint32        arrExpectedFirstWriter[] = { 0u, 2u };
+    for ( size_t planIndex = 0; planIndex < 2; ++planIndex )
+    {
+        if ( graph.selectPlan( arrPassState[planIndex] ) == false )
+            graph.addPlan( arrPassState[planIndex], {} );
+        listFirstWriter.clear();
+        listBarrier.clear();
+        RenderGraphExecutionContext context;
+        SW_REQUIRE_TRUE( graph.execute( context ) );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, listFirstWriter.size() );
+        SW_EXPECT_EQUAL( arrExpectedFirstWriter[planIndex], listFirstWriter[0] );
+
+        uint32 firstWriteCount = 0;
+        for ( const RenderGraphBarrier& barrier : findBarriersFor( listBarrier, color ) )
+        {
+            if ( barrier._bFirstWrite == 0 )
+                continue;
+            ++firstWriteCount;
+            SW_EXPECT_TRUE( barrier._access == RenderGraphAccess::RenderTarget );
+        }
+        SW_EXPECT_EQUAL( 1u, firstWriteCount );
+    }
+}
+
+/**
  * @brief [RenderGraphTest] 이름이 원본으로 바뀌어 한 레벨에서 같은 자원을 다르게 읽게 되면 레벨을 가른다 — 병렬로 기록해도 전이가 패스마다 맞다
  * @details 컴퓨트 패스(UAV 읽기)와 그리기 패스(셰이더 읽기)가 꺼진 효과 뒤에서 같은 원본을 읽는 모양이다. 결함이면 레벨의 전이 하나가 둘 중 하나의 상태만 맞춘다.
  *          변이: 작은 레벨로 가르지 않으면 원본의 UAV 전이가 하나도 나가지 않거나 셰이더 읽기가 빠져 진다.

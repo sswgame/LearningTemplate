@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Container/deque.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -476,6 +477,12 @@ namespace sw
         return false;
     }
 
+    bool RenderGraphPassContext::isFirstWriter( const hashed_string& name ) const
+    {
+        return _pListAccess != nullptr && ContainerUtil::containsIf( *_pListAccess, [&name]( const RenderGraphResourceAccess& access )
+        { return access._bFirstWrite != 0 && access._resource == name; } );
+    }
+
     uint64 RenderGraphPassContext::findRegisteredHandle( const RenderGraphResourceAccess& access, uint32 slot ) const
     {
         const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphInternal::findRegisteredEntry( _pResourceTable, access, slot );
@@ -769,6 +776,7 @@ namespace sw
                 plan._listLevel[firstSubLevel + subLevel].push_back( std::move( pass ) );
             }
         }
+        markFirstWrites( plan );
         computeQueuePlan( plan );
         _activePlanIndex = _listPlan.size();
         _listPlan.push_back( std::move( plan ) );
@@ -886,6 +894,7 @@ namespace sw
                 listPlanPass.push_back( PlanPass{ nodeIndex, _listNode[nodeIndex]._listAccess } );
             }
         }
+        markFirstWrites( fullPlan );
         computeQueuePlan( fullPlan );
         _listPlan.push_back( std::move( fullPlan ) );
         return true;
@@ -943,6 +952,22 @@ namespace sw
             }
         }
         return true;
+    }
+
+    void RenderGraph::markFirstWrites( Plan& plan )
+    {
+        unordered_set<hashed_string> setWritten;
+        for ( vector<PlanPass>& listLevelPass : plan._listLevel )
+        {
+            for ( PlanPass& pass : listLevelPass )
+            {
+                for ( RenderGraphResourceAccess& access : pass._listAccess )
+                {
+                    const bool bFirstWrite = RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) && setWritten.insert( access._resource ).second;
+                    access._bFirstWrite    = bFirstWrite ? 1 : 0;
+                }
+            }
+        }
     }
 
     void RenderGraph::computeQueuePlan( Plan& plan ) const
@@ -1462,7 +1487,10 @@ namespace sw
             // 같은 레벨에서 읽기와 쓰기를 함께 요구하는 일은 compile() 이 갈라 놓아 생기지 않는다.
             // 그래도 들어오면 더 강한 쪽(쓰기)을 남긴다.
             if ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) )
-                _listLevelBarrier[it->second]._access = access._access;
+            {
+                _listLevelBarrier[it->second]._access      = access._access;
+                _listLevelBarrier[it->second]._bFirstWrite = access._bFirstWrite;
+            }
             return;
         }
 
@@ -1472,6 +1500,7 @@ namespace sw
         barrier._access      = access._access;
         barrier._viewable    = access._viewable;
         barrier._bUAVBarrier = bUAVChain ? 1 : 0;
+        barrier._bFirstWrite = access._bFirstWrite;
         _mapLevelBarrierIndex.emplace( access._resource, _listLevelBarrier.size() );
         _listLevelBarrier.push_back( barrier );
     }

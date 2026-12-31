@@ -78,6 +78,7 @@ namespace sw
         hashed_string     _resource;
         RenderGraphAccess _access{ RenderGraphAccess::ShaderRead };
         RHIViewableType   _viewable{ RHIViewableType::Texture };
+        uint8             _bFirstWrite{ 0 }; ///< 이 실행 계획에서 그 자원을 처음 쓰는 접근이다 — 선언이 아니라 계획이 정한다(`RenderGraph::markFirstWrites`)
 
         /** @brief @p access 가 내용을 바꾸면 true 입니다(UAV · 렌더 타깃 · 깊이 쓰기 · 복사 대상). */
         static constexpr bool isRenderGraphWriteAccess( RenderGraphAccess access )
@@ -139,10 +140,11 @@ namespace sw
     struct RenderGraphBarrier
     {
         hashed_string               _resource;
-        optional<RenderGraphAccess> _before;                                  ///< 바뀌기 전 접근 — 없으면 이번 프레임에 처음 보는 자원이다(첫 UAV 쓰기 판정이 읽는다)
+        optional<RenderGraphAccess> _before;                                  ///< 바뀌기 전 접근 — 없으면 이 기록에서 처음 보는 자원이다
         RenderGraphAccess           _access{ RenderGraphAccess::ShaderRead }; ///< 바뀐 뒤의 접근 — 받는 쪽이 RHI 상태로 옮긴다
         RHIViewableType             _viewable{ RHIViewableType::Texture };
         uint8                       _bUAVBarrier{ 0 }; ///< 상태는 그대로 UAV 이고 앞 레벨의 UAV 쓰기를 기다린다(UAV → UAV)
+        uint8                       _bFirstWrite{ 0 }; ///< 이 실행 계획의 첫 쓰기 앞이다 — 받는 쪽이 겹쳐 놓은 메모리를 넘겨받는다(`RenderGraphResourceAccess::_bFirstWrite`)
     };
 
     /**
@@ -216,6 +218,8 @@ namespace sw
         {
             return isDeclared( handle ) && findRegisteredHandle( handle, slot ) != 0;
         }
+        /** @brief 이 패스가 실행 계획에서 자원 @p name 을 처음 쓰면 true 입니다(첨부의 첫 로드 동작이 이것을 따른다). 계획이 정한 값이라 패스를 기록하는 차례와 무관하다. */
+        [[nodiscard]] bool isFirstWriter( const hashed_string& name ) const;
 
     private:
         /** @brief 이 패스가 @p access(이름 · 접근 · 종류)를 선언했으면 true 입니다. */
@@ -705,6 +709,8 @@ namespace sw
         [[nodiscard]] bool validateLevelReadAccesses() const;
         /** @brief 계획 @p plan 의 도는 패스로 큐 계획(패스마다의 큐 · 묶음이 있는지)을 채웁니다. `compile` · `addPlan` 과, `setReadsAfterGraph` 목록이 바뀐 `selectPlanForRegistered` 가 부릅니다. */
         void computeQueuePlan( Plan& plan ) const;
+        /** @brief 계획 @p plan 의 쓰기마다 그 자원의 첫 쓰기인지 적습니다(`RenderGraphResourceAccess::_bFirstWrite`). 빠진 패스가 있으면 다음 쓰기가 첫 쓰기다. */
+        static void markFirstWrites( Plan& plan );
         /** @brief 병렬 기록 전에 모든 레벨의 패스 커맨드 리스트를 마련합니다(디바이스가 바뀌면 지난 것을 놓는다). 하나라도 못 만들면 false 이고 아무것도 내지 않습니다. */
         [[nodiscard]] bool prepareParallelCommandLists( IRHIDevice& device );
         /** @brief 레벨 하나의 배리어를 `_listLevelBarrier` 에, 기록할 패스를 병렬 스크래치의 엔트리 목록에 모읍니다. */

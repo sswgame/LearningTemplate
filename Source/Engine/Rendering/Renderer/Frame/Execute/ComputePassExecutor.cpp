@@ -78,8 +78,8 @@ namespace sw
             }
             context._pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
             context._pCmd->dispatchThreads( constants._width, constants._height, 1 );
-            // 뒤 패스가 샘플하면 레벨 콜백이 셰이더 읽기로 옮긴다. 컴퓨트가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다.
-            (void)executor.markAttachmentCleared( target );
+            // 뒤 패스가 샘플하면 레벨 콜백이 셰이더 읽기로 옮긴다. 컴퓨트가 칠했다고 적는다.
+            (void)executor.claimLoad( context, target );
         }
 
         /** @brief 이름 바인딩 컴퓨트 패스(`RenderPassInputBinding::Name`)를 돌립니다 — 루트 상수를 선언 차례로 채워 출력 크기만큼 디스패치한다(`executeComputePass` 가 부른다). */
@@ -129,7 +129,7 @@ namespace sw
             }
             cmd.setComputeRootConstants( wordCount, arrWord, 0 );
             cmd.dispatchThreads( width, height, 1 );
-            (void)executor.markAttachmentCleared( target._attachment ); // 컴퓨트가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다
+            (void)executor.claimLoad( context, target._attachment ); // 컴퓨트가 칠했다고 적는다
         }
 
         static inline const ViewPassExecutorRegistration s_computeExecutor{ "Compute", &PassExecutorBody<ComputePassExecutor>::executeComputePass };

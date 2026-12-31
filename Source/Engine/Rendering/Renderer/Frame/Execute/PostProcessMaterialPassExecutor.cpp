@@ -51,7 +51,7 @@ namespace sw
             if ( bReplaces == false && executor.copyAttachment( context, pSourceInput->_attachment, target ) == false )
                 return;
             executor.registerDeclaredInputs( context, input._passDesc );
-            if ( executor.beginColorPass( context, target, hashed_string{}, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
+            if ( executor.beginColorPass( context, target, hashed_string{} ) == false )
                 return;
             const RHITextureHandle targetTexture = executor.findTransient( target );
             for ( const FrameViewTarget::PostProcessMaterialPass& draw : listDraw )
@@ -71,7 +71,7 @@ namespace sw
                                                                                                              : ViewGraphResource::getPostProcessChainAfterTonemap(),
                                                      RenderGraphAccess::ShaderRead );
                     context._resourceRegistry.registerTexture( EngineTextureRole::SourceColor, draw._pChainSource->_texture, draw._pChainSource->_srv );
-                    if ( executor.beginColorPass( context, target, hashed_string{}, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
+                    if ( executor.beginColorPass( context, target, hashed_string{} ) == false )
                         return;
                 }
                 // 무게는 그리기마다의 루트 상수다(post_process_material_main.hlsli 의 g_SwDrawWeight). 머티리얼은 원소 하나짜리 버퍼의 0 번이다.

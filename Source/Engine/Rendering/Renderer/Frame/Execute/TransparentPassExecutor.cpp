@@ -44,8 +44,8 @@ namespace sw
             // 장면 깊이 사본(SceneDepthCopy 패스 출력)도 같다 — 물의 화면 공간 두께가 읽는다. 반투명은 장면 깊이를 깊이 붙임으로 쥐고 있어 그 깊이를 샘플할 수 없다.
             executor.registerDeclaredInputs( context, input._passDesc );
 
-            // 깊이는 보통 앞 패스가 썼다(Load). 불투명을 멀티샘플 깊이에 그리는 파이프라인의 와이어프레임 보기는 프리패스가 빠져 아무도 쓰지 않았다 — 그때는 지운다.
-            if ( executor.beginColorPass( context, colorTarget, input._passDepth, RHIRenderPassLoadOp::Load, executor.claimColorLoad( input._passDepth ) ) == false )
+            // 깊이는 보통 앞 패스가 썼다. 불투명을 멀티샘플 깊이에 그리는 파이프라인의 와이어프레임 보기는 프리패스가 빠져 이 패스가 첫 쓰기다 — 그때는 지우며 연다(`claimLoad`).
+            if ( executor.beginColorPass( context, colorTarget, input._passDepth ) == false )
                 return;
             // 메시 투명 배치와 입자(방출기 하나 = 후보 하나)를 그 뷰의 한 순서로 섞어 그린다(GPUSceneBuilder::populateParticleBatches · computeViewTransparentOrders).
             SW_ASSERT( input._bTransparentBatch );

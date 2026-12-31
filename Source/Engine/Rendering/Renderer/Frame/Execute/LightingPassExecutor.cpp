@@ -93,7 +93,7 @@ namespace sw
             graphPass.transition( ViewGraphResource::getDeferredTileList(), RenderGraphAccess::ShaderRead );
 
             // 2) 종류마다 간접 그리기 — 인스턴스 하나가 타일 하나(정점 여섯). 타일 목록은 패스 전용 구조버퍼 칸(t11)에 PSO · 공통 바인딩 뒤에 건다(렌즈 플레어와 같다).
-            if ( executor.beginColorPass( context, target, hashed_string{}, executor.claimColorLoad( target ), RHIRenderPassLoadOp::Load ) == false )
+            if ( executor.beginColorPass( context, target, hashed_string{} ) == false )
                 return true;
             context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::DeferredTileCapacity ), view._deferredTileCapacity );
             const RHIBufferSRVIndex tileListSRV = graphPass.getBufferSRV( ViewGraphResource::getDeferredTileList() );
