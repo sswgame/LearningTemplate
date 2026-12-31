@@ -75,6 +75,7 @@ namespace sw::editor
         , _nameEditBuffer{}
         , _listPreset{}
         , _nameEditObjectID{ 0 }
+        , _cardsDrawnObjectID{ 0 }
         , _addComponentSearch{}
         , _presetNameBuffer{}
         , _importEditBuffer{}
@@ -502,9 +503,19 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Components" ) );
         const TypeRegistry& registry      = PropertyGridViewModel::getTypeRegistry();
         const bool          bSingleObject = rules.isSingleObject();
+        // 방금 고른 오브젝트에서 처음 보는 형식은 배치를 짓고 행을 처음 그리는 값이 크다. 그런 카드를 하나 그렸으면 나머지는 다음 프레임에 잇는다.
+        // 이미 지은 형식뿐이면 한 프레임에 다 그리고, 보던 오브젝트의 카드를 펼치거나 검색 글을 바꿀 때는 나누지 않는다(아래 카드가 깜박인다).
+        const bool   bNewObject         = _cardsDrawnObjectID != _state._objectID;
+        const uint32 layoutRebuildCount = _propertyGrid.getLayoutRebuildCount();
+        bool         bScrolled{ false };
         // 카드는 gather 의 사본이라 아래에서 컴포넌트를 제거해도 순회가 깨지지 않는다. 제거하면 이번 프레임은 거기서 멈춘다.
         for ( uint32 index = 0; index < static_cast<uint32>( _state._listComponent.size() ); ++index )
         {
+            if ( bNewObject && _propertyGrid.getLayoutRebuildCount() != layoutRebuildCount )
+            {
+                drawPreparingContent();
+                return; // 스크롤 요청도 남긴다 — 아래 카드가 없으면 스크롤 끝이 짧아 자리가 어긋난다
+            }
             const InspectorComponentCard& card = _state._listComponent[index];
             // 카드 헤더 앞에 컴포넌트 아이콘을 둔다. 유니티 Inspector 와 언리얼 Details 의 컴포넌트 헤더에 해당한다
             fixed_string<constant::buffer::kMax128> cardTitle;
@@ -519,7 +530,7 @@ namespace sw::editor
             if ( bScrollTo )
             {
                 ImGui::SetNextItemOpen( true );
-                _viewModel.clearScrollTo();
+                bScrolled = true;
             }
             else if ( _propertyGrid.getOpenAllRequest() != OpenAllRequest::None )
             {
@@ -550,6 +561,9 @@ namespace sw::editor
                 break;
             }
         }
+        _cardsDrawnObjectID = _state._objectID;
+        if ( bScrolled )
+            _viewModel.clearScrollTo();
 
         if ( rules._bMultiEdit == SW_TRUE && _state._unsharedCount > 0 )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ComponentSAreNot", TextArgumentList().addInteger( "componentCount", static_cast<int64>( _state._unsharedCount ) ) ).c_str() );

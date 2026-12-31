@@ -60,6 +60,7 @@ namespace sw::editor
         uint8                                   _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
         uint32                                  _mixedCallCount;      ///< 이번 gather 뒤 `updateMixed` 를 부른 수
         uint32                                  _mixedValuesPerStep;  ///< 이번 프레임의 `updateMixed` 하나가 견줄 값 수
+        uint32                                  _firstScanLeft;       ///< 이번 프레임에 혼합 판정의 첫 바퀴들이 더 견줄 수 있는 수
 
         MultiSelectionComponents()
             : _listMixedScan{}
@@ -75,6 +76,7 @@ namespace sw::editor
             , _bShown{ SW_FALSE }
             , _mixedCallCount{ 0 }
             , _mixedValuesPerStep{ 0 }
+            , _firstScanLeft{ 0 }
         {
         }
 
@@ -117,6 +119,7 @@ namespace sw::editor
             _activeState        = _activeScan.updateActiveState( _listObject );
             _mixedValuesPerStep = InspectorMixedScan::computeValuesPerStep( _mixedCallCount ); // 지난 프레임에 부른 수로 나눈다
             _mixedCallCount     = 0;
+            _firstScanLeft      = InspectorMixedScan::kFirstScanValuesPerFrame;
         }
 
         /** @brief 공통 컴포넌트 @p index 의 @p prop 이 혼합이면 true 입니다. */
@@ -124,7 +127,7 @@ namespace sw::editor
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.inspector.mixed" );
             ++_mixedCallCount;
-            return _listMixedScan[index][&prop].updateMixedValues( prop, _listCommon[index]._listComponent, _mixedValuesPerStep );
+            return _listMixedScan[index][&prop].updateMixedValues( prop, _listCommon[index]._listComponent, _mixedValuesPerStep, _firstScanLeft );
         }
     };
 

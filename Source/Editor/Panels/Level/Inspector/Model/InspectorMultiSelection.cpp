@@ -87,19 +87,21 @@ namespace sw::editor
         InspectorMultiSelection::ActiveState state{};
         if ( listObject.empty() )
             return state;
-        state._bActive = listObject[0]->isActiveSelf();
-        state._bMixed  = step( static_cast<uint32>( listObject.size() ), computeValuesPerStep( 1 ), [&]( uint32 index )
+        state._bActive       = listObject[0]->isActiveSelf();
+        const uint32 count   = static_cast<uint32>( listObject.size() );
+        uint32       scanAll = count; // 비트 하나를 읽는 비교라 첫 바퀴를 나누지 않는다
+        state._bMixed        = step( count, computeValuesPerStep( 1 ), scanAll, [&]( uint32 index )
         { return listObject[index]->isActiveSelf() != state._bActive; } );
         return state;
     }
 
-    bool InspectorMixedScan::updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent, uint32 valuesPerStep )
+    bool InspectorMixedScan::updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent, uint32 valuesPerStep, uint32& inoutFirstScanLeft )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         if ( listComponent.size() < 2 || PropertySerializer::canCarryProperty( prop, context ) == false )
             return false;
         const PropertyValueComparer comparer( prop, context ); // 처리기 · 형식 조회는 대상 수와 상관없이 한 번
-        return step( static_cast<uint32>( listComponent.size() ), valuesPerStep, [&]( uint32 index )
+        return step( static_cast<uint32>( listComponent.size() ), valuesPerStep, inoutFirstScanLeft, [&]( uint32 index )
         { return comparer.isEqual( ObjectAddress{ listComponent[0] }, ObjectAddress{ listComponent[index] } ) == false; } );
     }
 } // namespace sw::editor

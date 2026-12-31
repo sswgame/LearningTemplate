@@ -57,15 +57,18 @@ namespace sw::editor
     };
 
     /**
-     * @brief 값 N 개가 첫 값(0 번)과 모두 같은지를 여러 gather 에 나눠 알아냅니다. 처음 한 번은 전부 견주고, 그 뒤 `step` 하나의 비용은 N 과 무관합니다.
+     * @brief 값 N 개가 첫 값(0 번)과 모두 같은지를 여러 gather 에 나눠 알아냅니다. 첫 바퀴는 모든 프로퍼티가 나눠 쓰는 프레임 몫(`kFirstScanValuesPerFrame`)만큼씩, 그 뒤는 `step` 의 몫만큼씩 견줍니다.
      * @details 값 변경을 알리는 통로가 하나가 아니라(콘솔 · 플레이 · 직접 쓰기) 무효화만으로는 못 지킨다. 그래서 혼합이면 달랐던 값 하나만 다시 보고
-     *          (같아졌으면 전부 다시), 모두 같았으면 `computeValuesPerStep` 개씩 돌며 본다. 상용 엔진(언리얼 디테일 · 유니티 인스펙터)은 매번 전부 견준다.
+     *          (같아졌으면 첫 바퀴부터 다시), 모두 같았으면 `computeValuesPerStep` 개씩 돌며 본다. 상용 엔진(언리얼 디테일 · 유니티 인스펙터)은 매번 전부 견준다.
+     *          첫 바퀴가 끝나기 전의 답은 "혼합 아님" 이다. 8000 개를 고르고 프로퍼티가 7 개면 7 프레임 안에 끝난다(한 프레임에 전부 견주면 3.8 ms 였다).
      *          shortcut: 알림 없이 바뀐 값의 혼합 표시는 N / 한 step 의 몫 gather 까지 늦다(프로퍼티 8 개 · 8000 개면 250). 값 변경 세대가 생기면 그것으로 `reset` 한다.
      */
     struct InspectorMixedScan
     {
         static constexpr uint32 kValuesPerFrame   = 256; ///< 한 프레임의 `updateMixedValues` 가 나눠 쓰는 비교 수
         static constexpr uint32 kMinValuesPerStep = 16;  ///< 프로퍼티가 많아도 `step` 하나가 보는 최소 수
+        /** @brief 한 프레임의 첫 바퀴들이 모두 합쳐 견주는 수입니다. 비교 하나가 0.07 us 쯤이라(5.6 만 번에 3.8 ms) 0.6 ms 안이다. */
+        static constexpr uint32 kFirstScanValuesPerFrame = 8192;
 
         uint32 _cursor{ 1 };
         uint32 _differIndex{ 0 }; ///< 0 번과 달랐던 값의 번호. 0 이면 혼합이 아니다
@@ -77,7 +80,7 @@ namespace sw::editor
          */
         static uint32 computeValuesPerStep( uint32 stepCount );
 
-        /** @brief 다음 `step` 이 전부 다시 견줍니다(대상이 바뀌었을 때). */
+        /** @brief 첫 바퀴부터 다시 견줍니다(대상이 바뀌었을 때). */
         void reset() { *this = InspectorMixedScan{}; }
 
         /**
@@ -85,26 +88,41 @@ namespace sw::editor
          *        이 객체는 같은 목록에 다시 씁니다.
          */
         InspectorMultiSelection::ActiveState updateActiveState( const vector<GameObject*>& listObject );
-        /** @brief 프로퍼티 @p prop 의 값이 @p listComponent 사이에서 다르면 true 입니다. 이 객체는 같은 목록 · 프로퍼티에 다시 씁니다. */
-        bool updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent, uint32 valuesPerStep );
+        /** @brief 프로퍼티 @p prop 의 값이 @p listComponent 사이에서 다르면 true 입니다. 이 객체는 같은 목록 · 프로퍼티에 다시 씁니다.
+         *         @p inoutFirstScanLeft 는 이번 프레임에 첫 바퀴가 더 견줄 수 있는 수입니다(프레임마다 `kFirstScanValuesPerFrame` 로 채워 모든 프로퍼티가 나눠 쓴다). */
+        bool updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent, uint32 valuesPerStep, uint32& inoutFirstScanLeft );
 
     private:
         /**
          * @brief @p isDifferent( index ) 는 index 번 값이 0 번과 다르면 true 입니다. 값 @p count 개 가운데 다른 것이 있다고 알고 있으면 true 입니다.
-         *        처음 한 바퀴 뒤에는 @p valuesPerStep 개만 봅니다.
+         *        첫 바퀴는 @p inoutFirstScanLeft 에서 쓴 만큼 빼며 보고, 그 뒤에는 @p valuesPerStep 개만 봅니다.
          */
         template <typename Predicate>
-        bool step( uint32 count, uint32 valuesPerStep, Predicate&& isDifferent )
+        bool step( uint32 count, uint32 valuesPerStep, uint32& inoutFirstScanLeft, Predicate&& isDifferent )
         {
             if ( _differIndex != 0 )
             {
                 if ( _differIndex < count && isDifferent( _differIndex ) )
                     return true;
-                reset(); // 달랐던 값이 같아졌다 — 다른 값이 더 있는지 지금 전부 본다
+                reset(); // 달랐던 값이 같아졌다 — 다른 값이 더 있는지 첫 바퀴부터 다시 본다
             }
             if ( count < 2 )
                 return false;
-            const uint32 budget = _bScannedAll ? MathUtil::min( valuesPerStep, count - 1 ) : count - 1;
+            if ( _bScannedAll == false )
+            {
+                for ( ; _cursor < count && inoutFirstScanLeft > 0; ++_cursor )
+                {
+                    --inoutFirstScanLeft;
+                    if ( isDifferent( _cursor ) )
+                    {
+                        _differIndex = _cursor;
+                        return true;
+                    }
+                }
+                _bScannedAll = _cursor >= count;
+                return false;
+            }
+            const uint32 budget = MathUtil::min( valuesPerStep, count - 1 );
             for ( uint32 compared = 0; compared < budget; ++compared )
             {
                 if ( _cursor >= count )
@@ -116,7 +134,6 @@ namespace sw::editor
                 }
                 ++_cursor;
             }
-            _bScannedAll = true;
             return false;
         }
     };

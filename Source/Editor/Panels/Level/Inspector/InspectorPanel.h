@@ -115,6 +115,7 @@ namespace sw::editor
         string                                 _nameEditBuffer;
         vector<InspectorPresetRow>             _listPreset;         ///< Presets 메뉴를 그리는 동안의 줄
         uint64                                 _nameEditObjectID;   ///< `_nameEditBuffer` 가 가리키는 오브젝트다. 선택이 바뀌면 버린다
+        uint64                                 _cardsDrawnObjectID; ///< 카드를 끝까지 그려 본 오브젝트. 이것과 다른 오브젝트의 카드는 배치를 새로 짓는 형식을 프레임마다 하나씩 그린다
         fixed_string<constant::buffer::kMax64> _addComponentSearch; ///< Add Component 팝업의 검색어
         string                                 _presetNameBuffer;   ///< Presets 메뉴의 새 프리셋 이름 칸 글
         string                                 _importEditBuffer;   ///< Import Settings 에서 치는 중인 값 글(치는 칸은 하나다). 값은 데이터라 길이 상한이 없다
