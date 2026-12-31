@@ -65,6 +65,8 @@ namespace sw
          * @return 그리기로 고른 수입니다(예산을 받지 않는 뷰 포함).
          */
         uint32 schedule( float64 now, const Candidate* pCandidate, uint32 candidateCount, uint32 maxListed, const RenderViewBudget& budget, uint8* pOutListed, uint8* pOutRender );
+        /** @brief 뷰 @p viewID 를 그린 적이 있고 지난 후보에도 들었으면 true 입니다. 거짓인 뷰의 타깃은 비어 있다. */
+        [[nodiscard]] bool hasRendered( uint64 viewID ) const;
         /** @brief 모든 기록을 잊습니다. */
         void clear() { _listEntry.clear(); }
 

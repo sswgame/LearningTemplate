@@ -49,7 +49,7 @@ namespace sw::editor
             uint32 _frameCount{ 0 };
             bool   _bFailed{ false }; ///< 버린 배치가 있는 그림이다(`RenderThread::SceneReadiness::_failedCount`)
 
-            /** @brief 프레임 하나를 셉니다. 확정됐으면 true 입니다. 그리지 않은 프레임(@p bImageDrawn 이 거짓)은 처음부터 셉니다. */
+            /** @brief 렌더 스레드가 그린 프레임 하나를 셉니다. 확정됐으면 true 입니다. 그림이 덜 된 프레임(@p bImageDrawn 이 거짓)은 처음부터 셉니다. 미리보기 예산이 미룬 프레임에는 부르지 않습니다. */
             [[nodiscard]] bool record( bool bImageDrawn, bool bFailed )
             {
                 const bool bContinued = bImageDrawn && bFailed == _bFailed;

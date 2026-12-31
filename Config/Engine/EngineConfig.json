@@ -87,6 +87,7 @@
         "_autoExposureHistogramLogMin": -10.0,
         "_autoExposureHistogramLogMax": 6.0,
         "_maxExtraViewCount": 8,
+        "_maxPreviewViewsPerFrame": 1,
         "_meshPoolMaxVertices": 4194304,
         "_meshDeformPoolMaxVertices": 4194304,
         "_textureStreaming": {

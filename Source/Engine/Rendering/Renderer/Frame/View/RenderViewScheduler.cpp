@@ -40,6 +40,12 @@ namespace sw
         return static_cast<uint32>( _listEntry.size() - 1 );
     }
 
+    bool RenderViewScheduler::hasRendered( uint64 viewID ) const
+    {
+        const Entry* pFound = VectorUtil::findBy<&Entry::_viewID>( _listEntry, viewID );
+        return pFound != nullptr && pFound->_lastRenderTime >= 0.0;
+    }
+
     uint32 RenderViewScheduler::schedule( float64 now, const Candidate* pCandidate, uint32 candidateCount, uint32 maxListed, const RenderViewBudget& budget, uint8* pOutListed,
                                           uint8* pOutRender )
     {

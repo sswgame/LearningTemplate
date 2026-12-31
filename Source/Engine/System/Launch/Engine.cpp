@@ -712,7 +712,7 @@ namespace sw
         if ( pSceneManager == nullptr )
             return;
         // 미리보기 씬은 활성 씬의 정지 · 재생과 무관하게 자기 정책으로 돈다(에디터가 멈춘 중에도 애니메이션 창은 돈다).
-        // 틱 여부는 이번 프레임에 그려지는지다 — 렌더 패킷(`RenderPacketBuilder::populateScenePreviews`)과 같은 요청 · 같은 조건(유효한 타깃)으로 고른다.
+        // 틱 여부는 호스트가 이번 프레임에 요청했는지(유효한 타깃)다. 예산이 그리기를 미룬 씬(`RenderPacketBuilder::populateScenePreviews`)도 틱한다 — 시간이 그린 프레임에만 가면 창이 늘수록 느려진다.
         SceneKey     arrDrawnSceneKey[kMaxPreviewSceneView]{};
         uint32       drawnSceneCount = 0;
         const uint32 requestCount    = MathUtil::min( _pViews->_previewViewCount, kMaxPreviewSceneView );
