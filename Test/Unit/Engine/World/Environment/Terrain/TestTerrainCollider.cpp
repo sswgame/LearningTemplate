@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/World/Environment/Terrain/TerrainColliderComponent.h"
@@ -11,12 +12,16 @@
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
@@ -61,11 +66,12 @@ namespace
 SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
 {
     using Internal = TerrainColliderTestInternal;
-    const test::ScopedScratchDomain domain;
-    const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, Internal::kResolution );
-    const test::TerrainTestServices services;
-    GameObjectManager               manager{ services.makeServices() };
-    GameObject*                     pGround = manager.createGameObject( hashed_string( "Ground" ) );
+    const test::ScopedDeterministicRunPolicy finishJobs{ true }; // 새 셰이프가 걸리는 프레임이 워커 속도에 달리지 않는다
+    const test::ScopedScratchDomain          domain;
+    const string                             heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, Internal::kResolution );
+    const test::TerrainTestServices          services;
+    GameObjectManager                        manager{ services.makeServices() };
+    GameObject*                              pGround = manager.createGameObject( hashed_string( "Ground" ) );
     SW_REQUIRE_NOT_NULL( pGround );
     TerrainComponent* pTerrain = pGround->addComponent<TerrainComponent>();
     SW_REQUIRE_NOT_NULL( pTerrain );
@@ -113,6 +119,80 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
     SW_EXPECT_TRUE( Internal::getChunkBuildCount( *pCollider ) > buildCount ); // 청크 셰이프를 새 높이로 지었다
     SW_EXPECT_EQUAL( 1u, Internal::countBodies( *pCollider ) );
     SW_EXPECT_EQUAL( 0u, restart ); // 셰이프가 바뀌며 깨운 상자도 같은 접촉을 잇는다
+}
+
+/**
+ * @brief [TerrainColliderTest] 워커가 구워 뒤 프레임에 건 청크 셰이프는 그 자리에서 구운 것과 레이 높이가 같고, 걸기 전까지는 옛 셰이프가 남는다
+ * @details 청크 넷(65 샘플)인 같은 지형 둘의 샘플 둘을 올린다. 한쪽은 결정적 실행으로, 다른 쪽은 백그라운드로 갱신한다.
+ */
+SW_TEST_CASE( TerrainColliderTest, BackgroundCookMatchesImmediateCook )
+{
+    using Internal                  = TerrainColliderTestInternal;
+    constexpr uint32 kResolution    = 65;
+    constexpr uint32 kArrSample[][2]{ { 10, 10 }, { 50, 50 } };
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    const test::ScopedScratchDomain          domain;
+    const string                             heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, kResolution );
+    const test::TerrainTestServices          services;
+    GameObjectManager                        immediate{ services.makeServices() };
+    GameObjectManager                        background{ services.makeServices() };
+    GameObjectManager* const                 arrManager[2]{ &immediate, &background };
+    TerrainComponent*                        arrTerrain[2]{};
+    for ( uint32 side = 0; side < 2; ++side )
+    {
+        GameObject* pGround = arrManager[side]->createGameObject( hashed_string( "Ground" ) );
+        SW_REQUIRE_NOT_NULL( pGround );
+        arrTerrain[side] = pGround->addComponent<TerrainComponent>();
+        SW_REQUIRE_NOT_NULL( arrTerrain[side] );
+        arrTerrain[side]->setSize( float2{ 64.0f, 64.0f } );
+        arrTerrain[side]->setHeightfieldPath( heightfieldID );
+        arrTerrain[side]->setMaterialPath( "guid:f8349c02da55a1d5c28265c9247af3a9" );
+        SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *arrTerrain[side] ) );
+        SW_REQUIRE_NOT_NULL( pGround->addComponent<TerrainColliderComponent>() );
+        arrManager[side]->beginPlay();
+        arrManager[side]->update( GameSeconds{ Internal::kFrame } ); // 첫 짓기는 어느 쪽이나 그 프레임에 끝난다
+    }
+
+    const float3 origin   = arrTerrain[0]->getHeightfield().getOrigin();
+    const auto   heightAt = [&origin]( GameObjectManager& manager, uint32 sampleX, uint32 sampleZ )
+    {
+        IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().getScene3D();
+        PhysicsCastHit3D hit{};
+        // 1 m 칸의 (0.25, 0.5) — 대각선을 피해 삼각형 안쪽을 쏜다
+        const float3 from{ origin._x + static_cast<float32>( sampleX ) + 0.25f, origin._y + 50.0f, origin._z + static_cast<float32>( sampleZ ) + 0.5f };
+        SW_EXPECT_TRUE( pScene != nullptr && pScene->raycast( from, float3{ 0.0f, -1.0f, 0.0f }, 100.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) );
+        return hit._point._y;
+    };
+    const float32 flatHeight = heightAt( background, kArrSample[0][0], kArrSample[0][1] );
+
+    for ( uint32 side = 0; side < 2; ++side )
+    {
+        vector<float32>   listHeight = arrTerrain[side]->getHeightfield().getHeightSamples();
+        TerrainSampleRect editedRect{};
+        for ( const uint32( &sample )[2] : kArrSample )
+        {
+            listHeight[static_cast<size_t>( sample[1] ) * kResolution + sample[0]] += 3.0f;
+            editedRect.include( sample[0], sample[1] );
+        }
+        SW_REQUIRE_TRUE( arrTerrain[side]->writeHeights( listHeight, editedRect ) );
+    }
+    immediate.update( GameSeconds{ Internal::kFrame } );
+    {
+        const test::ScopedDeterministicRunPolicy inBackground{ false };
+        background.update( GameSeconds{ Internal::kFrame } ); // 넘긴다
+        if ( FrameJob::isBackgroundAvailable() )
+            SW_EXPECT_NEAR( flatHeight, heightAt( background, kArrSample[0][0], kArrSample[0][1] ), 0.01f ); // 걸기 전에는 옛 셰이프다
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "TerrainColliderTest" );
+        background.update( GameSeconds{ Internal::kFrame } ); // 건다
+    }
+
+    for ( const uint32( &sample )[2] : kArrSample )
+    {
+        const float32 expected = heightAt( immediate, sample[0], sample[1] );
+        SW_EXPECT_TRUE( expected > flatHeight + 1.0f );
+        SW_EXPECT_EQUAL( expected, heightAt( background, sample[0], sample[1] ) ); // 같은 기하를 구운 셰이프다
+    }
 }
 
 SW_TEST_FILE_END()

@@ -232,14 +232,15 @@ namespace sw
 
     PhysicsShapeDesc3D::Geometry PhysicsShapeDesc3D::loadGeometry() const
     {
-        Geometry geometry;
-        if ( _listPoint.empty() == false || _meshCollision.empty() )
+        Geometry   geometry;
+        const bool bOwnPoints = _pBuiltMesh == nullptr && ( _listPoint.empty() == false || _meshCollision.empty() );
+        if ( bOwnPoints )
         {
             geometry._listPoint = span<const float3>{ _listPoint.data(), _listPoint.size() };
             geometry._listIndex = span<const uint32>{ _listIndex.data(), _listIndex.size() };
             return geometry;
         }
-        shared_ptr<const MeshCollisionAsset> asset     = _meshCollision.load().snapshot();
+        shared_ptr<const MeshCollisionAsset> asset     = _pBuiltMesh != nullptr ? _pBuiltMesh : _meshCollision.load().snapshot();
         const span<const uint32>             listIndex = asset != nullptr ? asset->findIndices( _meshSection ) : span<const uint32>{};
         if ( listIndex.empty() )
         {
@@ -271,15 +272,15 @@ namespace sw
     bool PhysicsShapeDesc3D::isBitwiseEqual( const PhysicsShapeDesc3D& other ) const
     {
         // 칸을 더하면 이 구조 분해가 컴파일에서 멈춘다 — 비교에서 빠진 칸이 있으면 다른 바디가 남의 셰이프를 쓴다.
-        const auto& [type, halfExtents, radius, halfHeight, localPosition, localRotation, listPoint, listIndex, meshCollision, meshSection, material] = other;
-        const bool bSameValues                                                                                                                        = _type == type && Memory::compare( &_radius, &radius, sizeof( radius ) ) == 0 && Memory::compare( &_halfHeight, &halfHeight, sizeof( halfHeight ) ) == 0 &&
-                                                                                                                                                        Memory::compare( &_halfExtents, &halfExtents, sizeof( halfExtents ) ) == 0;
-        const bool bSamePlace                                                                                                                         = Memory::compare( &_localPosition, &localPosition, sizeof( localPosition ) ) == 0 && Memory::compare( &_localRotation, &localRotation, sizeof( localRotation ) ) == 0;
-        const bool bSameSize                                                                                                                          = _listPoint.size() == listPoint.size() && _listIndex.size() == listIndex.size();
-        const bool bSameLayout                                                                                                                        = bSamePlace && bSameSize;
+        const auto& [type, halfExtents, radius, halfHeight, localPosition, localRotation, listPoint, listIndex, meshCollision, meshSection, material, pBuiltMesh] = other;
+        const bool bSameValues                                                                                                                                    = _type == type && Memory::compare( &_radius, &radius, sizeof( radius ) ) == 0 && Memory::compare( &_halfHeight, &halfHeight, sizeof( halfHeight ) ) == 0 &&
+                                                                                                                                                                    Memory::compare( &_halfExtents, &halfExtents, sizeof( halfExtents ) ) == 0;
+        const bool bSamePlace                                                                                                                                     = Memory::compare( &_localPosition, &localPosition, sizeof( localPosition ) ) == 0 && Memory::compare( &_localRotation, &localRotation, sizeof( localRotation ) ) == 0;
+        const bool bSameSize                                                                                                                                      = _listPoint.size() == listPoint.size() && _listIndex.size() == listIndex.size();
+        const bool bSameLayout                                                                                                                                    = bSamePlace && bSameSize;
         if ( bSameValues == false || bSameLayout == false )
             return false;
-        const bool bSameNames = _meshCollision == meshCollision && _meshSection == meshSection && _material == material;
+        const bool bSameNames = _meshCollision == meshCollision && _meshSection == meshSection && _material == material && _pBuiltMesh == pBuiltMesh;
         return bSameNames && Memory::compare( _listPoint.data(), listPoint.data(), listPoint.size() * sizeof( float3 ) ) == 0 &&
                Memory::compare( _listIndex.data(), listIndex.data(), listIndex.size() * sizeof( uint32 ) ) == 0;
     }
