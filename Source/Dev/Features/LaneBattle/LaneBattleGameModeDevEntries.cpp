@@ -151,6 +151,9 @@ namespace sw
                 return nullopt;
             return getTarget().getMatch().getUnits()[static_cast<size_t>( unit )]._target;
         }
+        /** @brief 넷 판에서 원격 플레이어의 명령이 판에 들어간 수입니다(서버 · 클라이언트 같다). */
+        FUNCTION( Watch = "LaneBattleNet.RemoteCommands", Tooltip = "Commands of the remote player the match accepted" )
+        int32 countRemoteCommands() const { return LaneBattleNetSession::countRemoteCommands( getTarget().getMatch() ); }
         FUNCTION( DevCommand = "lanebattle.hold", Tooltip = "Stop every bot and hold the minion waves" )
         [[nodiscard]] bool holdBots() { return kLaneBattleField<Match>.edit( getTarget() ).holdBots(); }
         FUNCTION( DevCommand = "lanebattle.wave", Tooltip = "Send one minion wave for both teams on the next step" )

@@ -1,11 +1,12 @@
 /**
  * @file PhotoModeCameraDevCommands.cpp
- * @brief `PhotoModeCamera` 의 개발 명령입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @brief `PhotoModeCamera` 의 개발 명령 · 감시 값입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
  */
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -74,9 +75,20 @@ namespace sw
                 pDirector->exitPhotoMode();
                 return DevCommandReply::ok( "photo mode: off" );
             }
+
+            /** @brief 화면 시점을 모는 디렉터(`findViewDirector`)가 포토 모드면 1, 아니면 0 입니다. 씬이나 그 디렉터가 없으면 값이 없다. */
+            static bool tryGetPhotoModeActive( const GameObjectManager* pManager, float64& outValue )
+            {
+                const CameraDirectorComponent* const pDirector = pManager != nullptr ? CameraDirectorComponent::findViewDirector( *pManager ) : nullptr;
+                if ( pDirector == nullptr )
+                    return false;
+                outValue = pDirector->photoMode().isActive() ? 1.0 : 0.0;
+                return true;
+            }
         };
     } // namespace
 
+    SW_AUTOMATION_WATCH( photoModeActive, "PhotoMode.Active", "1 while the camera director that drives the view is in photo mode, else 0", &PhotoModeCameraDevCommandsInternal::tryGetPhotoModeActive, Simulation );
     SW_DEV_COMMAND( PhotoOn, "photo.on", "photo.on [playerIndex]", "Pause the game and fly a free camera from the player's current view (photo mode)", &PhotoModeCameraDevCommandsInternal::runOn );
     SW_DEV_COMMAND( PhotoOff, "photo.off", "photo.off [playerIndex]", "Leave photo mode and restore the game camera and time", &PhotoModeCameraDevCommandsInternal::runOff );
 } // namespace sw

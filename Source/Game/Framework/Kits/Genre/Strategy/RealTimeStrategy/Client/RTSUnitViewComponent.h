@@ -46,12 +46,6 @@ namespace sw
         /** @brief 따라갈 디렉터 · 유닛 · 모델 폭을 정합니다(전장 뷰가 꺼낸 뒤 부른다). */
         void assignUnit( GameObjectHandle gameMode, RTSUnitID unitID, float32 modelWidth );
 
-        /**
-         * @brief 활성 씬의 모든 유닛 뷰 가운데 가장 큰 `measureViewLag` 입니다. 잰 뷰가 하나도 없으면(뷰가 없거나 모두 비교 불가) 값이 없다.
-         * @details 값이 없으면 감시 값이 실패해 시나리오가 빈 측정으로 통과하지 못한다. 씬 전체를 읽는 감시 값이라 대상 없이 부르는 정적 함수다.
-         */
-        FUNCTION( Watch = "Skirmish.ViewLagMax", Tooltip = "Largest distance between a unit view mesh and the game mode's unit position" )
-        static optional<float32> findViewLagMax();
         /** @brief 따라가는 유닛입니다(배정 전이면 무효). */
         RTSUnitID getUnitID() const { return _unitID; }
 
