@@ -23,6 +23,7 @@ namespace sw
     struct PhysicsSoftBodySkinnedVertex;
 
     class Mesh;
+    class MeshComponent;
     class SkeletalMeshComponent;
 
     /** @brief 천 격자의 어느 정점을 오브젝트에 고정하는가입니다. */
@@ -86,8 +87,6 @@ namespace sw
         void onPhysicsFrameBegin( const FixedStepContext& context );
         /** @brief 씬의 바람과 힘장(`ForceFieldSubsystem`)을 이번 고정 스텝만큼 천에 겁니다. 바람 컴포넌트가 없는 씬은 바람이 없다. */
         void onPrePhysicsStep( const FixedStepContext& context );
-        /** @brief 스텝이 끝난 정점 위치를 읽어 둡니다. */
-        void onPhysicsFrameEnd( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     public:
@@ -96,6 +95,26 @@ namespace sw
         static constexpr uint32 kMaxIterationCount = 32;
 
     private:
+        /** @brief 천 하나의 이번 메시 갱신입니다 — 게임 스레드가 준비하고, 작업자가 짓고, 게임 스레드가 겁니다. */
+        struct RenderUpdate
+        {
+            ClothComponent* _pCloth{ nullptr };
+            MeshComponent*  _pMesh{ nullptr };
+            float4x4        _worldToLocal{};
+            uint8           _bNewMesh{ SW_FALSE }; ///< 메시를 새로 만들었다(인덱스를 주고 `setMesh`)
+            uint8           _bBuilt{ SW_FALSE };   ///< 정점을 올렸다
+        };
+
+        /** @brief 프레임 끝의 고정 스텝 훅입니다(`FixedStepBatchFunction`) — 정점을 읽고, 천마다의 정점 · 탄젠트 계산을 나눠 돌리고, 메시 컴포넌트에는 차례로 겁니다. */
+        static void runFrameEndBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count );
+        /** @brief 스텝이 끝난 정점 위치를 `_listVertex` 에 읽어 둡니다. 그릴 정점이 없으면 false 입니다. */
+        [[nodiscard]] bool readFrameEndVertices( const FixedStepContext& context );
+        /** @brief 게임 스레드 — 올릴 것이 있으면 메시를 마련해 @p outUpdate 를 채웁니다(`updateRenderMesh` 가 아무것도 하지 않는 경우는 false). */
+        [[nodiscard]] bool tryPrepareRenderUpdate( RenderUpdate& outUpdate );
+        /** @brief 작업자에서 돌 수 있습니다 — 이 천의 작업 버퍼와 동적 메시만 씁니다. */
+        void buildRenderMesh( RenderUpdate& inoutUpdate );
+        /** @brief 게임 스레드 — 지은 메시를 메시 컴포넌트에 겁니다. */
+        void commitRenderUpdate( const RenderUpdate& update );
         /** @brief 이 오브젝트부터 조상으로 올라가 처음 만난 스켈레탈 메시입니다(본 · LOD 등급을 읽는다). 없으면 nullptr 입니다. */
         const SkeletalMeshComponent* findSkeletalMesh() const;
         /** @brief 이 오브젝트부터 조상으로 올라가 처음 만난 스켈레탈 메시의 본 @p boneName 의 월드 행렬입니다. 없으면 false 입니다. */

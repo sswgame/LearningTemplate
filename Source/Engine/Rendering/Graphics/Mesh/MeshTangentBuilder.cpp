@@ -449,7 +449,7 @@ namespace sw
 
     void MeshTangentBuilder::computeTangentsAndReuseOrder( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, vector<uint32>& inoutListVertexOrder )
     {
-        SW_PROFILE_SCOPE( "GT.Mesh.dynamicTangents" );
+        SW_PROFILE_SCOPE( "Job.Mesh.dynamicTangents" ); // 여러 동적 메시는 작업자에서 함께 짓는다
         using Internal = MeshTangentBuilderInternal;
         Internal::normalizeSignedZeros( inoutListVertex );
         vector<Internal::WeldItem> listOrder;

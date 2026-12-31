@@ -247,9 +247,10 @@ namespace sw
             registerFixedStepFunction( manager, group, &FixedStepContext::runBatch<TMethod> );
         }
 
-    private:
-        /** @brief 일괄 함수 @p pFunction 을 이 컴포넌트의 그룹 @p group 으로 고정 스텝 목록에 넣습니다(`registerFixedStep`). 이미 있으면 오류를 남깁니다. */
+        /** @brief 일괄 함수 @p pFunction 을 이 컴포넌트의 그룹 @p group 으로 고정 스텝 목록에 넣습니다(`registerFixedStep`). 같은 형식을 묶음으로 받아 나눠 돌리는 훅은 제 일괄 함수를 바로 넣습니다. 이미 있으면 오류를 남깁니다. */
         void registerFixedStepFunction( GameObjectManager& manager, FixedStepGroup group, FixedStepBatchFunction pFunction );
+
+    private:
         /** @brief 고정 스텝 그룹 안의 단계입니다(바디 Early → 관절 Normal → 캐릭터 Late — `FixedStepTickList` 의 차례). */
         TickPhase getFixedStepPhase() const;
 

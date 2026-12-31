@@ -119,8 +119,7 @@
 - 1 ms 넘는 구간을 줄인다: 내비 군중 · 에디터 그리기 스냅숏 · 패널 · 캐릭터 이동 · 애니메이션 평가 · `submitGraph` · `PrepareDelegate` · 외형 틱 · `updateUI` · GPUScene.
 - load 가 밟지 않는 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - `TickDispatchOrderBench` · `TickRegistryBench`(게임 스레드 서브틱을 더한 뒤 — 칸 길에 서브틱 항목마다 목록 훑기 하나) · `BodyDataEditBench` · `ui_widgets` 의 `Job.UI.Paint` 를 잰다.
-- 천 부하: 병합 빌드에서 `testbed.load.cloth` 의 `GT.Scene.fixedStep.FrameEnd` · `GT.Mesh.dynamicTangents` 를 재고 `LoadBudgets.json` 의 `_minFramesPerSecond` 30 → 60 을 올린다.
-- 천의 `onPhysicsFrameEnd` 가 게임 스레드에서 하나씩 돈다: 64 개에서 접선 23 ms(정점을 578 로 줄인 뒤, 프레임 29 ms). 정점 · 접선 계산은 나눠 돌리고 메시 컴포넌트에 거는 것만 차례로 한다. 접선 계산 자체(삼각형 1,024 개에 0.37 ms)도 본다.
+- 천 접선 계산 자체의 비용: 삼각형 1,024 개에 0.37 ms(게임 스레드) · 0.56 ms(작업자 64 개가 함께 돌 때). 천 메시 갱신은 작업자로 나눠 x64 프레임 7.1 ms 다.
 - `WeaponTrailComponent::rebuildVertices` 가 UV 의 u 를 정점마다 나눗셈으로 구하는 것을 줄인다.
 - 보간 프레임에서 모델 공간 행렬을 바로 섞어 본 섞기 + 모델 공간 재구성을 뺀다(골든을 다시 본다).
 - 외형 조립에서 같은 차림을 조립 입구에서 통째로 건너뛴다(appearance_churn x200 의 교체 프레임 29.4 ms — 소켓 캐시 · 체형 · 표면 상태 · 보임 · 굽기 낡음을 함께 본다).
