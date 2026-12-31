@@ -22,6 +22,8 @@
 #include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -37,6 +39,12 @@ namespace sw::editor
 
         struct AudioEventEditModelInternal
         {
+            /** @brief 되돌리기 스냅샷 글입니다. 프리셋 이벤트도 펼친 값 그대로 적는다 — 저장 글(`saveToString`)은 부모 이벤트가 지워진 동안 빈 글이다. */
+            static string makeSnapshotText( const AudioEventLibrary& library )
+            {
+                return XMLSerializer::serialize( &library, *AudioEventLibrary::StaticType(), SerializeWriteParams().withoutDefaults() );
+            }
+
             static string formatDistanceRange( float64 minDistance, float64 maxDistance )
             {
                 fixed_string<constant::buffer::kMax128> text;
@@ -97,7 +105,7 @@ namespace sw::editor
             read._baseline.emplace( *request._diskPath ); // 읽기 앞에 잰다(`AssetReadBaseline`)
         read._bRead = read._library.loadFromAsset( AssetID{ request._path } );
         if ( read._bRead )
-            read._text = read._library.saveToString();
+            read._text = AudioEventEditModelInternal::makeSnapshotText( read._library );
         return read;
     }
 
@@ -108,14 +116,14 @@ namespace sw::editor
 
     string AudioEventEditModel::captureText() const
     {
-        return isEditingAny() ? _library.saveToString() : string{};
+        return isEditingAny() ? AudioEventEditModelInternal::makeSnapshotText( _library ) : string{};
     }
 
     bool AudioEventEditModel::applyText( string_view text )
     {
-        // 따로 읽어 성공했을 때만 바꾼다 — 읽기는 실패하면 라이브러리를 비운다.
+        // 저장 검사는 돌리지 않는다 — 클립 경로가 아직 빈 이벤트처럼 편집 중 상태도 되돌아와야 한다.
         AudioEventLibrary restored;
-        if ( isEditingAny() == false || restored.loadFromDetachedText( text, _libraryName.view() ) == false )
+        if ( isEditingAny() == false || ReflectedXMLFile::restoreAssetFromSnapshotText( text, _libraryName.view(), restored ) == false )
             return false;
         _library = std::move( restored );
         if ( _library.findEvent( _eventName ) == nullptr )

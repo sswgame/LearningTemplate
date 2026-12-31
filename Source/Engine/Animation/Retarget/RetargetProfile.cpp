@@ -109,6 +109,19 @@ namespace sw
         return loadComposed( xml, sourceLabel, AssetComposer::forSchema( &makeRetargetInheritanceSchema ) );
     }
 
+    bool RetargetProfile::restoreFromSnapshotText( string_view xml, string_view sourceLabel )
+    {
+        return StagedRead::into( *this, [&]( RetargetProfile& staged )
+        {
+            return DataDocumentUtil::loadDetachedDocument( xml, sourceLabel, "RetargetProfile", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& )
+            {
+                ValidationContext ignored; // 칸 오류는 편집 중이라는 뜻이고 읽은 값은 남는다 — 알리는 것은 저장 앞의 검사다
+                staged.applyRootParams( std::move( XMLFields::readProperties<RetargetProfileRootParams>( root, ignored )._value ) );
+                return true;
+            } );
+        } );
+    }
+
     bool RetargetProfile::loadComposed( string_view xml, string_view sourceLabel, const AssetComposer& context )
     {
         return StagedRead::into( *this, [&]( RetargetProfile& staged )
@@ -170,7 +183,7 @@ namespace sw
         rootParams._listChain      = _listChain;
         rootParams._listBonePair   = _listBonePair;
         rootParams._listTargetPose = _listTargetPose;
-        // 아직 고르지 않은 쌍(새 문서)은 적지 않는다 — 적으면 빈 이름이 필수 칸 검사에 걸려 되돌리기 스냅샷이 다시 읽히지 않는다. 쓰는 쪽(`PoseRetargeter`)이 없는 뼈를 오류로 낸다.
+        // 아직 고르지 않은 쌍(새 문서)은 적지 않는다 — 적으면 빈 이름이 필수 칸 검사에 걸려 글이 다시 읽히지 않는다. 쓰는 쪽(`PoseRetargeter`)이 없는 뼈를 오류로 낸다.
         if ( _sourceRoot.empty() == false || _targetRoot.empty() == false )
             rootParams._root = RetargetBonePair{ _sourceRoot, _targetRoot };
         if ( _sourcePelvis.empty() == false || _targetPelvis.empty() == false )
@@ -191,21 +204,6 @@ namespace sw
         auto [rootParams, bRead] = XMLFields::readProperties<RetargetProfileRootParams>( root, issues );
         if ( bRead == false )
             return false;
-        _sourceSkeletonPath  = rootParams._sourceSkeleton.path();
-        _targetSkeletonPath  = rootParams._targetSkeleton.path();
-        _translationMode     = rootParams._translation;
-        _bMapSameNames       = rootParams._bMapSameNames ? SW_TRUE : SW_FALSE;
-        _heightRatioOverride = rootParams._heightRatio;
-        if ( rootParams._root.has_value() )
-        {
-            _sourceRoot = rootParams._root->_source;
-            _targetRoot = rootParams._root->_target;
-        }
-        if ( rootParams._pelvis.has_value() )
-        {
-            _sourcePelvis = rootParams._pelvis->_source;
-            _targetPelvis = rootParams._pelvis->_target;
-        }
 
         unordered_set<hashed_string> uniquePoseBone; // 뼈 수만큼 늘 수 있어 목록을 다시 훑지 않고 집합으로 겹침을 본다
         for ( const RetargetPoseBone& poseBone : rootParams._listTargetPose )
@@ -223,10 +221,30 @@ namespace sw
             issues.addError( "RetargetProfile.RetargetProfileDuplicateChain", "duplicate chain '%#'", chain._name.c_str() );
             return false;
         }
+        applyRootParams( std::move( rootParams ) );
+        return true;
+    }
+
+    void RetargetProfile::applyRootParams( RetargetProfileRootParams&& rootParams )
+    {
+        _sourceSkeletonPath  = rootParams._sourceSkeleton.path();
+        _targetSkeletonPath  = rootParams._targetSkeleton.path();
+        _translationMode     = rootParams._translation;
+        _bMapSameNames       = rootParams._bMapSameNames ? SW_TRUE : SW_FALSE;
+        _heightRatioOverride = rootParams._heightRatio;
+        if ( rootParams._root.has_value() )
+        {
+            _sourceRoot = rootParams._root->_source;
+            _targetRoot = rootParams._root->_target;
+        }
+        if ( rootParams._pelvis.has_value() )
+        {
+            _sourcePelvis = rootParams._pelvis->_source;
+            _targetPelvis = rootParams._pelvis->_target;
+        }
         _listChain      = std::move( rootParams._listChain );
         _listBonePair   = std::move( rootParams._listBonePair );
         _listTargetPose = std::move( rootParams._listTargetPose );
-        return true;
     }
 
     SW_SHARED_ASSET_CACHE( RetargetProfile, RetargetProfile, RetargetProfile::kAssetType.withLoader( AssetTypeLoader::of<RetargetProfile>( MemoryTag::Animation ) ) );

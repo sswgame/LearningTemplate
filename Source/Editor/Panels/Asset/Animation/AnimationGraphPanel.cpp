@@ -153,7 +153,7 @@ namespace sw::editor
             }
         }
         // 유니티 Animator 의 Parameters 탭 자리. 조건 · 가중치 · 분기 칸은 이 목록에서 고른다. 기존 탭 차례(그래프가 먼저 열림)를 지키려고 끝에 둔다.
-        const EditorWidgets::ScopedTab parametersTab = EditorWidgets::beginTabItem( "Parameters" );
+        const EditorWidgets::ScopedTab parametersTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Parameters" ) );
         EditorAutomationTags::record( "animationGraph.tab.parameters" );
         if ( parametersTab && _parameterEditor.draw( _model.editGraph(), getDocumentEditRecorder() ) )
             _poseDraftNodeID = 0; // 초안이 바뀌기 전 이름을 들고 있을 수 있다
@@ -775,7 +775,7 @@ namespace sw::editor
         const auto      getChoiceName  = []( int32 choice ) -> const utf8*
         {
             if ( choice == 0 )
-                return "(on finish)";
+                return SW_LOCKEY( "EditorAnimationGraph", "ConditionOnFinish" );
             if ( choice == kTriggerChoice )
                 return "Trigger";
             return EnumNameCache::getEnumName( static_cast<CompareOp>( choice - 1 ) );
@@ -783,7 +783,7 @@ namespace sw::editor
         const int32 choiceIndex = pLink->_condition == AnimationConditionType::None    ? 0
                                 : pLink->_condition == AnimationConditionType::Trigger ? kTriggerChoice
                                                                                        : static_cast<int32>( pLink->_compare ) + 1;
-        ImGui::TextUnformatted( "Op" );
+        ImGui::TextUnformatted( SW_LOCKEY( "EditorAnimationGraph", "ConditionOp" ) );
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();
         {
@@ -824,7 +824,7 @@ namespace sw::editor
         ImGui::SameLine();
         // 체크를 끄면 링크가 길이를 적지 않는다(플레이어 기본값). 체크는 누르는 즉시, 끌기는 놓을 때 한 번 커밋한다.
         const bool bBlendSetBefore = pLink->_blend.has_value();
-        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blend, Duration::zero(), kMaxTransitionBlend, "(player default)" );
+        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blend, Duration::zero(), kMaxTransitionBlend, SW_LOCKEY( "EditorAnimationGraph", "TransitionBlendDefault" ) );
         EditorAutomationTags::record( "animationGraph.condition.blend" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "TransitionBlendTip" ) );
         bEdited = pLink->_blend.has_value() != bBlendSetBefore || ImGui::IsItemDeactivatedAfterEdit() || bEdited;
@@ -894,7 +894,7 @@ namespace sw::editor
             const AnimationGraphLayerDef&           layer = listLayer[index];
             fixed_string<constant::buffer::kMax128> label;
             formatstring( label, "%#  (%#, %#)", layer._name.c_str(), layer._slotName.empty() ? layer._clipName.c_str() : layer._slotName.c_str(),
-                          layer._maskName.empty() ? "all bones" : layer._maskName.c_str() );
+                          layer._maskName.empty() ? SW_LOCKEY( "EditorAnimationGraph", "LayerAllBones" ) : layer._maskName.c_str() );
             const ScopedEditorID idScope( static_cast<int32>( index ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedLayer.isSelected( static_cast<int32>( index ) ) } ) )
                 _selectedLayer.select( static_cast<int32>( index ) );
@@ -983,9 +983,9 @@ namespace sw::editor
         }
 
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Mask" ) );
-        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##layerMask", inoutLayer._maskName.empty() ? "(all bones)" : inoutLayer._maskName.c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##layerMask", inoutLayer._maskName.empty() ? SW_LOCKEY( "EditorAnimationGraph", "LayerAllBones" ) : inoutLayer._maskName.c_str() ) )
         {
-            if ( EditorWidgets::drawSelectable( { "(all bones)", inoutLayer._maskName.empty() } ) )
+            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorAnimationGraph", "LayerAllBones" ), inoutLayer._maskName.empty() } ) )
             {
                 inoutLayer._maskName = hashed_string{};
                 pInoutEdit           = "Edit Animation Layer";
@@ -1027,7 +1027,7 @@ namespace sw::editor
             pInoutEdit           = "Edit Animation Layer";
         }
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "HalfLife" ) );
-        (void)EditorWidgets::dragDuration( SW_WIDGET_ID( "##layerHalfLife" ), inoutLayer._halfLife, Duration::zero(), Duration::fromSeconds( 2 ), inoutLayer._halfLife > Duration::zero() ? "%.2f s" : "(immediate)" );
+        (void)EditorWidgets::dragDuration( SW_WIDGET_ID( "##layerHalfLife" ), inoutLayer._halfLife, Duration::zero(), Duration::fromSeconds( 2 ), inoutLayer._halfLife > Duration::zero() ? "%.2f s" : SW_LOCKEY( "EditorAnimationGraph", "LayerImmediate" ) );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerHalfLifeTip" ) );
@@ -1059,10 +1059,10 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAnimationGraph", "NoBoneMasksHint" ) );
         for ( size_t index = 0; index < listMask.size(); ++index )
         {
-            const AnimationBoneMaskDef&             mask = listMask[index];
-            fixed_string<constant::buffer::kMax128> label;
-            formatstring( label, "%#  (bones %#%#)", mask._name.c_str(), static_cast<uint64>( mask._listEntry.size() ),
-                          mask._filePath.empty() ? "" : ", preset" );
+            const AnimationBoneMaskDef& mask = listMask[index];
+            TextArgumentList            arguments;
+            arguments.addText( "name", mask._name.c_str() ).addInteger( "count", static_cast<int64>( mask._listEntry.size() ) );
+            const string         label = mask._filePath.empty() ? SW_LOCKEYFORMAT( "EditorAnimationGraph", "MaskSummary", arguments ) : SW_LOCKEYFORMAT( "EditorAnimationGraph", "MaskSummaryPreset", arguments );
             const ScopedEditorID idScope( static_cast<int32>( index ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedMask.isSelected( static_cast<int32>( index ) ) } ) )
                 _selectedMask.select( static_cast<int32>( index ) );
@@ -1318,27 +1318,27 @@ namespace sw::editor
         }
     }
 
-    // shortcut: 파라미터 탭의 글은 아직 현지화 키(SW_LOCKEY)가 아니다. 키를 더하면 원문 · ko 표를 --gather-text 로 다시 지어야 해서, 빌드한 App 으로 수집을 돌릴 때 함께 옮긴다.
     bool AnimationGraphPanel::ParameterEditor::draw( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder )
     {
         bool bEdited = false;
         // 종류마다 더하기 단추 하나(유니티 Parameters 탭의 + 메뉴). 새 이름은 겹치지 않게 모델이 짓는다.
         for ( const AnimationParameterType type : kArrAcceptedParameterType )
         {
-            fixed_string<constant::buffer::kMax32> label;
-            formatstring( label, "Add %#", EnumNameCache::getEnumName( type ) );
-            const EditorWidgets::ButtonDesc addDesc{ EditorButtonType::SmallText, label.c_str() };
-            const bool                      bAdd = type != AnimationParameterType::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
+            const utf8* const                pTypeName = EnumNameCache::getEnumName( type );
+            const string                     text      = SW_LOCKEYFORMAT( "EditorAnimationGraph", "ParameterAdd", TextArgumentList().addText( "type", pTypeName ) );
+            const EditorThemeUtil::IconLabel label     = EditorThemeUtil::makeStableLabel( text.c_str(), pTypeName );
+            const EditorWidgets::ButtonDesc  addDesc{ EditorButtonType::SmallText, label };
+            const bool                       bAdd = type != AnimationParameterType::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
             if ( bAdd )
             {
                 AnimationGraphEditModel::addParameter( inoutGraph, recorder, type );
                 bEdited = true;
             }
-            EditorAutomationTags::recordFormat( "animationGraph.parameter.add.%#", EnumNameCache::getEnumName( type ) );
+            EditorAutomationTags::recordFormat( "animationGraph.parameter.add.%#", pTypeName );
         }
         if ( inoutGraph._listParameter.empty() )
         {
-            EditorWidgets::drawEmptyHint( "No parameters yet. Transition conditions, layer weights and montage branches pick their parameter from this list." );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAnimationGraph", "NoParametersHint" ) );
             return bEdited;
         }
 
@@ -1346,11 +1346,11 @@ namespace sw::editor
         AnimationGraphEditModel::collectParameterUseCounts( inoutGraph, _useCount );
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##parameters",
                                                                               {
-                                                                                  EditorWidgets::TableColumn::stretch( "Name", kParameterNameColumnWeight ),
-                                                                                  {    "Type", ImGuiTableColumnFlags_WidthFixed},
-                                                                                  EditorWidgets::TableColumn::stretch( "Default", kDefaultColumnWeight ),
-                                                                                  {    "Uses", ImGuiTableColumnFlags_WidthFixed},
-                                                                                  {"##remove", ImGuiTableColumnFlags_WidthFixed},
+                                                                                  EditorWidgets::TableColumn::stretch( SW_LOCKEY( "EdWidget", "Name" ), kParameterNameColumnWeight ),
+                                                                                  { SW_LOCKEY( "EdField", "Type" ), ImGuiTableColumnFlags_WidthFixed },
+                                                                                  EditorWidgets::TableColumn::stretch( SW_LOCKEY( "EdField", "Default" ), kDefaultColumnWeight ),
+                                                                                  { SW_LOCKEY( "EditorAnimationGraph", "ParameterUses" ), ImGuiTableColumnFlags_WidthFixed },
+                                                                                  { "##remove", ImGuiTableColumnFlags_WidthFixed },
         },
                                                                               ImGuiTableFlags_SizingStretchProp ) )
         {
@@ -1411,7 +1411,7 @@ namespace sw::editor
                 else
                 {
                     ImGui::AlignTextToFramePadding();
-                    ImGui::TextDisabled( "off" );
+                    ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorAnimationGraph", "ParameterTriggerOff" ) );
                 }
                 EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.default", static_cast<uint64>( index ) );
 
@@ -1429,11 +1429,11 @@ namespace sw::editor
                     ImGui::TextUnformatted( useText.c_str() );
 
                 ImGui::TableNextColumn();
-                fixed_string<constant::buffer::kMax128> disabledReason;
+                string disabledReason;
                 if ( useCount > 0 ) // 쓰는 칸이 있을 때만 이유 글을 짓는다
-                    formatstring( disabledReason, "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
+                    disabledReason = SW_LOCKEYFORMAT( "EditorAnimationGraph", "ParameterRemoveBlocked", TextArgumentList().addInteger( "count", static_cast<int64>( useCount ) ) );
                 EditorWidgets::ButtonDesc removeDesc{ EditorButtonType::SmallText, "x" };
-                removeDesc._pTooltip        = "Remove this parameter";
+                removeDesc._pTooltip        = SW_LOCKEY( "EditorAnimationGraph", "ParameterRemoveTip" );
                 removeDesc._pDisabledReason = useCount > 0 ? disabledReason.c_str() : nullptr;
                 if ( EditorWidgets::drawButton( removeDesc ) )
                     removeName = entry._name;
@@ -1451,23 +1451,25 @@ namespace sw::editor
     bool AnimationGraphPanel::ParameterEditor::drawPicker( const utf8* pID, const utf8* pMark, const AnimationGraphAsset& graph, hashed_string& inoutName, const AnimationParameterType type,
                                                            const AnimationParameterType otherType, const bool bAllowNone )
     {
-        const AnimationParameterEntry*          pCurrent  = graph.findParameter( inoutName );
-        const bool                              bDeclared = pCurrent != nullptr && isAcceptedType( pCurrent->_type, type, otherType );
-        fixed_string<constant::buffer::kMax128> preview;
-        if ( inoutName.empty() )
-            formatstring( preview, "(none)" );
-        else
-            formatstring( preview, bDeclared ? "%#" : "%# (undeclared)", inoutName.c_str() );
+        const AnimationParameterEntry* pCurrent  = graph.findParameter( inoutName );
+        const bool                     bDeclared = pCurrent != nullptr && isAcceptedType( pCurrent->_type, type, otherType );
+        const utf8*                    pPreview  = inoutName.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : inoutName.c_str();
+        string                         undeclaredText;
+        if ( inoutName.empty() == false && bDeclared == false )
+        {
+            undeclaredText = SW_LOCKEYFORMAT( "EditorAnimationGraph", "ParameterUndeclared", TextArgumentList().addText( "name", inoutName.c_str() ) );
+            pPreview       = undeclaredText.c_str();
+        }
 
         bool bChanged = false;
         EditorWidth::fill().applyToNextItem();
-        const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( pID, preview.c_str() );
+        const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( pID, pPreview );
         EditorAutomationTags::record( pMark );
         if ( combo.isOpen() == false )
             return false;
         if ( bAllowNone )
         {
-            if ( EditorWidgets::drawSelectable( { "(none)", inoutName.empty() } ) && inoutName.empty() == false )
+            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "NoneChoice" ), inoutName.empty() } ) && inoutName.empty() == false )
             {
                 inoutName = hashed_string{};
                 bChanged  = true;
@@ -1488,11 +1490,7 @@ namespace sw::editor
             EditorAutomationTags::recordFormat( "%#.%#", pMark, entry._name.c_str() );
         }
         if ( bAnyListed == false )
-        {
-            fixed_string<constant::buffer::kMax128> hint;
-            formatstring( hint, "No %# parameter. Add one in the Parameters tab.", EnumNameCache::getEnumName( type ) );
-            EditorWidgets::drawEmptyHint( hint.c_str() );
-        }
+            EditorWidgets::drawEmptyHint( SW_LOCKEYFORMAT( "EditorAnimationGraph", "NoParameterOfTypeHint", TextArgumentList().addText( "type", EnumNameCache::getEnumName( type ) ) ).c_str() );
         return bChanged;
     }
 } // namespace sw::editor

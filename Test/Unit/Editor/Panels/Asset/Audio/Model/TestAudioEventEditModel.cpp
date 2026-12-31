@@ -103,6 +103,36 @@ SW_TEST_CASE( AudioEventEditModelTest, ReloadKeepsTheEventAndAnotherLibraryClear
     SW_EXPECT_TRUE( model.getEventName().empty() );
 }
 
+/** @brief [AudioEventEditModelTest] 저장 검사가 거절할 편집 중 상태(클립 없는 이벤트 · 부모가 지워진 프리셋)도 되돌리기 글이 되고 되돌아온다 */
+SW_TEST_CASE( AudioEventEditModelTest, UndoTextRestoresAnUnfinishedLibrary )
+{
+    constexpr string_view kLibrary = R"(<AudioEventLibrary><_listEvent>
+        <AudioEventDef _name="Step" _bus="sfx"><_listClip><AudioClipEntry _path="a.ogg" /></_listClip></AudioEventDef>
+        <AudioEventDef _name="StepHeavy" _parentEvent="Step" _volumeDbMin="-3" />
+    </_listEvent></AudioEventLibrary>)";
+    const test::EditorScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "draft.audioevents.xml" ), kLibrary ).has_value() );
+    AudioEventEditModelTestRecorder recorder;
+    AudioEventEditModel             model;
+    model.setDocumentEditRecorder( recorder._recorder );
+    SW_REQUIRE_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "draft.audioevents.xml" ) ) == ReadResult::Read );
+    addEvent( model, "Draft" );
+    model.selectEvent( hashed_string( "Step" ) );
+    SW_REQUIRE_TRUE( model.removeEvent() );
+    const string unfinished = model.captureText();
+    SW_REQUIRE_TRUE( unfinished.empty() == false );
+
+    model.selectEvent( hashed_string( "StepHeavy" ) );
+    SW_REQUIRE_TRUE( model.removeEvent() );
+    SW_REQUIRE_TRUE( model.applyText( unfinished ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, model.getLibrary()._listEvent.size() );
+    const AudioEventDef* const pPreset = model.getLibrary().findEvent( hashed_string( "StepHeavy" ) );
+    SW_REQUIRE_TRUE( pPreset != nullptr );
+    SW_EXPECT_TRUE( pPreset->_parentEvent == hashed_string( "Step" ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pPreset->_listClip.size() ); // 부모에게 받은 값은 펼친 채 남는다
+    SW_EXPECT_EQUAL( unfinished, model.captureText() );
+}
+
 /** @brief [AudioEventEditModelTest] 워커가 읽어 둔 라이브러리로 문서를 열고(게임 스레드는 파일을 다시 읽지 않는다), 그다음 읽기는 디스크를 다시 읽습니다 */
 SW_TEST_CASE( AudioEventEditModelTest, PreparedReadIsWhatTheDocumentOpens )
 {
