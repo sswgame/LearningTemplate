@@ -21,8 +21,6 @@ namespace sw
         constexpr const utf8* kArrScopeTimeKey[] = { SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _avgMicro ), SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _p50Micro ),
                                                      SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _p99Micro ), SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _minMicro ),
                                                      SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _maxMicro ) };
-        // `FrameProfileScopeSummary::_callsPerFrameX10` 의 배율
-        constexpr uint64 kCallsPerFrameScale = 10;
     } // namespace
 
     AutomationFrameStats::AutomationFrameStats()
@@ -71,20 +69,7 @@ namespace sw
         if ( bWorst == false )
             return;
         _worstFrameIndex = _listFrameMilliseconds.size() - 1;
-        _listWorstFrameScope.clear();
-        if ( profiler.isEnabled() == false )
-            return;
-        // 자리는 구간마다 한 번만 잡고 이름은 프로파일러의 사본을 가리킨다 — 기록기의 할당이 측정 창의 프레임당 할당 수(예산 칸)에 들지 않게.
-        const uint32 scopeCount = profiler.getScopeCount();
-        _listWorstFrameScope.reserve( scopeCount );
-        for ( uint32 slot = 0; slot < scopeCount; ++slot )
-        {
-            const utf8* const pName = profiler.findScopeName( slot );
-            const uint64      calls = profiler.getLastFrameCount( slot );
-            if ( pName == nullptr || calls == 0 )
-                continue;
-            _listWorstFrameScope.push_back( FrameStatsScopeSample{ pName, profiler.getLastFrameNanos( slot ), calls, profiler.getLastFrameIdleWorkerNanos( slot ) } );
-        }
+        profiler.collectLastFrameScopes( _listWorstFrameScope );
     }
 
     AutomationFrameStats::Summary AutomationFrameStats::summarize( vector<float64> listMillisecond )
@@ -153,23 +138,24 @@ namespace sw
         // 테스트(`AutomationFrameStatsTest.JSONScopeRowsMatchReportRows`)가 리플렉션이 쓴 줄과 견준다.
         writer.key( "worstFrameScopes" );
         writer.beginArray();
+        FrameProfileScopeSummary row; // 줄마다 되쓴다 — 이름 칸의 할당을 줄마다 새로 하지 않는다
         for ( const FrameStatsScopeSample& scope : summary._listWorstFrameScope )
         {
-            const int64 micro = static_cast<int64>( scope._nanos / constant::time::kNanosecondsPerMicrosecond );
+            FrameProfilerSubsystem::fillFrameScopeSummary( scope, row );
             writer.beginObject();
             writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _name ) );
-            writer.valueString( scope._pName );
+            writer.valueString( row._name );
             writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _sampledFrames ) );
-            writer.valueInt( 1 ); // 가장 긴 프레임 하나
+            writer.valueInt( row._sampledFrames );
             for ( const utf8* const pKey : kArrScopeTimeKey )
             {
                 writer.key( pKey );
-                writer.valueInt( micro );
+                writer.valueInt( row._maxMicro ); // 프레임 하나라 시간 칸 다섯이 같은 값이다
             }
             writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _callsPerFrameX10 ) );
-            writer.valueInt( static_cast<int64>( scope._calls * kCallsPerFrameScale ) );
+            writer.valueInt( row._callsPerFrameX10 );
             writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _idleWorkersX10 ) );
-            writer.valueInt( FrameProfilerSubsystem::computeIdleWorkersX10( scope._idleWorkerNanos, scope._nanos ) );
+            writer.valueInt( row._idleWorkersX10 );
             writer.endObject();
         }
         writer.endArray();

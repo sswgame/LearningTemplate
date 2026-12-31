@@ -166,6 +166,14 @@ namespace sw
         uint64 getLastFrameIdleWorkerNanos( uint32 slot ) const;
         /** @brief 구간 시간 @p nanos 동안 놀던 평균 워커 수 × 10 입니다(`FrameProfileScopeSummary::_idleWorkersX10`). */
         static int64 computeIdleWorkersX10( uint64 idleWorkerNanos, uint64 nanos );
+        /**
+         * @brief 마지막으로 접힌 프레임에서 한 번 이상 불린 구간을 @p outListScope 에 담습니다(앞 내용은 지운다). 가장 긴 프레임의 표를 잡는 기록기가 씁니다.
+         * @details 자리는 구간 수만큼만 잡고 이름은 이 프로파일러의 사본을 가리킨다 — 기록기의 할당이 측정 창의 프레임당 할당 수(예산 칸)에 들지 않게.
+         *          꺼진 프로파일러는 프레임을 접지 않아 앞서 켜져 있던 때의 값이 남아 있으므로 비운다.
+         */
+        void collectLastFrameScopes( vector<FrameStatsScopeSample>& outListScope ) const;
+        /** @brief 프레임 하나의 값 @p sample 을 보고의 스코프 줄로 냅니다 — 돈 프레임이 하나라 시간 칸 다섯이 모두 그 프레임의 시간입니다. */
+        static void fillFrameScopeSummary( const FrameStatsScopeSample& sample, FrameProfileScopeSummary& outRow );
 
         /**
          * @brief 구간의 프레임 값 분포에서 @p percent 백분위(나노초)를 반환합니다.

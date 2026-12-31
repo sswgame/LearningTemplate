@@ -138,8 +138,12 @@ namespace sw
         void reportEngineTables( string_view activeSceneID );
         /** @brief 측정 창의 프레임당 할당 수(`_report` 의 값)와(켰다면) 콜스택별 상위 자리를 로그로 남깁니다. `fillReport` 뒤에 부른다. */
         void reportAllocations( uint64 frames ) const;
-        /** @brief 측정 창 안 게임 스레드 프레임 간격(벽시계) 하나를 히치 꼬리에 더합니다. */
-        void recordFrameInterval( int64 intervalMicro );
+        /**
+         * @brief 측정 창 안 게임 스레드 프레임 간격(벽시계) 하나를 히치 꼬리에 더합니다. 지금까지 가장 긴 프레임이면 @p profiler 가 마지막으로 접은 프레임의 구간 표를 잡아 둡니다
+         *        (창 전체의 구간 표는 모든 프레임을 섞어 어느 구간의 끊김인지 가르지 못한다).
+         */
+        FUNCTION( TestCallable )
+        void recordFrameInterval( int64 intervalMicro, const FrameProfilerSubsystem& profiler );
         /** @brief 측정 창 안 프레임 하나의 살아 있는 메모리(CPU 태그마다 · GPU 자원)를 회차 @p roundIndex 에 더합니다. */
         void recordMemoryRound( const MemoryProfiler& memory, uint32 roundIndex );
         /**
@@ -184,19 +188,20 @@ namespace sw
              * @details 구간 표는 스레드마다 일한 시간이라 "프레임이 실제로 몇 us 마다 나오나" 를 답하지 못합니다. 게임 스레드가
              *          빨라져 렌더 스레드의 구간이 늘어 보일 때(경합인지 회귀인지) 가르려면 측정 구간 전체의 벽시계가 필요합니다.
              */
-            MonotonicNanoseconds _measureStart{};
-            vector<int64>        _listWorkerIdleNanosAtStart{};                               ///< 측정 구간이 시작될 때 워커마다의 유휴 누계(`TaskSubsystem::getWorkerIdleNanos`)
-            MonotonicNanoseconds _lastFrameEnd{};                                             ///< 앞 프레임이 끝난 단조 시각
-            int64                _arrWorstFrameMicro[FrameProfileReport::kWorstFrameCount]{}; ///< 가장 긴 프레임 간격들(마이크로초, 큰 순)
-            uint32               _arrHitchCount[SW_COUNT_OF( kArrHitchThresholdMicro )]{};    ///< `kArrHitchThresholdMicro` 의 임계값마다 넘은 프레임 수
-            uint32               _arrPacingBin[kPacingBinCount]{};                            ///< 프레임 간격 히스토그램(칸 폭은 `getPacingBinLowerMicro`). 할당 없이 중앙값과 놓친 주기를 구한다
-            vector<MemoryCurve>  _listTagCurve{};                                             ///< CPU 메모리 태그마다의 회차 곡선(태그 순서, 할당을 세지 않으면 비어 있다)
-            MemoryCurve          _gpuCurve{};                                                 ///< GPU 자원의 회차 곡선(디바이스가 없으면 비어 있다)
-            bool                 _bWarmedUp{ false };                                         ///< 워밍업 구간을 이미 버렸다
-            bool                 _bAllocationTrackingStarted{ false };                        ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
-            bool                 _bTraceRecordingStarted{ false };                            ///< 트레이스 기록(`-gv_profileTracePath`)을 이 창이 열었다(그것만 닫는다)
-            bool                 _bTrackingWasEnabled{ false };                               ///< 측정 전 할당 추적이 켜져 있었다(보고 뒤 그대로 돌린다)
-            bool                 _bDetailedTrackingWasOn{ false };                            ///< 측정 전 콜스택 추적이 켜져 있었다
+            MonotonicNanoseconds          _measureStart{};
+            vector<int64>                 _listWorkerIdleNanosAtStart{};                               ///< 측정 구간이 시작될 때 워커마다의 유휴 누계(`TaskSubsystem::getWorkerIdleNanos`)
+            MonotonicNanoseconds          _lastFrameEnd{};                                             ///< 앞 프레임이 끝난 단조 시각
+            int64                         _arrWorstFrameMicro[FrameProfileReport::kWorstFrameCount]{}; ///< 가장 긴 프레임 간격들(마이크로초, 큰 순)
+            uint32                        _arrHitchCount[SW_COUNT_OF( kArrHitchThresholdMicro )]{};    ///< `kArrHitchThresholdMicro` 의 임계값마다 넘은 프레임 수
+            uint32                        _arrPacingBin[kPacingBinCount]{};                            ///< 프레임 간격 히스토그램(칸 폭은 `getPacingBinLowerMicro`). 할당 없이 중앙값과 놓친 주기를 구한다
+            vector<FrameStatsScopeSample> _listWorstFrameScope{};                                      ///< 가장 긴 프레임(`_arrWorstFrameMicro[0]`)의 구간 표
+            vector<MemoryCurve>           _listTagCurve{};                                             ///< CPU 메모리 태그마다의 회차 곡선(태그 순서, 할당을 세지 않으면 비어 있다)
+            MemoryCurve                   _gpuCurve{};                                                 ///< GPU 자원의 회차 곡선(디바이스가 없으면 비어 있다)
+            bool                          _bWarmedUp{ false };                                         ///< 워밍업 구간을 이미 버렸다
+            bool                          _bAllocationTrackingStarted{ false };                        ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
+            bool                          _bTraceRecordingStarted{ false };                            ///< 트레이스 기록(`-gv_profileTracePath`)을 이 창이 열었다(그것만 닫는다)
+            bool                          _bTrackingWasEnabled{ false };                               ///< 측정 전 할당 추적이 켜져 있었다(보고 뒤 그대로 돌린다)
+            bool                          _bDetailedTrackingWasOn{ false };                            ///< 측정 전 콜스택 추적이 켜져 있었다
         };
 
         /** @brief GPU 메모리 표 · RHI 이름을 묻는 창구입니다. 렌더러가 없는 호스트는 nullptr 입니다. */

@@ -19,7 +19,6 @@
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -31,7 +30,6 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
-#include "Engine/World/Object/Prefab/PrefabPathStack.h"
 #include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -429,12 +427,6 @@ namespace sw
                 return pTarget != nullptr && ObjectStateSerializer::load( pTarget, spawnTemplate.data(), spawnTemplate.size(), ObjectLoadContext::makePrefabSpawn() ) != 0;
             }
         };
-
-        /**
-         * @brief 이 스레드가 변형을 읽으며 따라가는 부모 경로입니다(순환 · 깊이 검사, `PrefabAsset::resolveVariant`).
-         * @details 재진입하는 호출 사슬(변형의 부모를 읽다 그 부모의 부모를 읽는다)의 기록이라 공유 상태가 아니라 사슬을 도는 스레드의 상태다.
-         */
-        thread_local PrefabPathStack::List t_variantStack;
     } // namespace
 
     SW_ASSET_TYPE( Prefab, PrefabAsset::kAssetType );
@@ -453,6 +445,7 @@ namespace sw
         , _listVariantPart{}
         , _listSpawnAssetPath{}
         , _sourceHash{ 0 }
+        , _variantDepth{ 0 }
         , _bValid{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -489,11 +482,7 @@ namespace sw
 
     bool PrefabAsset::readXMLAsset( const AssetID& assetID )
     {
-        ScopedAssetLoad loadScope( "Prefab", assetID.view() );
-        XMLDocument     doc;
-        AssetReadOrigin origin;
-        const bool      bRead = DataDocumentUtil::loadAsset( doc, assetID, &origin, AssetIO::usesSource() ? &_sourceHash : nullptr );
-        return readXMLSource( doc, bRead, origin, loadScope );
+        return loadFromSourceFile( assetID );
     }
 
     optional<SerializeFormat> PrefabAsset::findFileFormat( string_view path )
@@ -502,9 +491,14 @@ namespace sw
         return pSuffix != nullptr ? optional<SerializeFormat>{ pSuffix->getFormat<SerializeFormat>() } : nullopt;
     }
 
-    bool PrefabAsset::loadFromSourceFile( const AssetID& assetID )
+    bool PrefabAsset::loadFromSourceFile( const AssetID& assetID, PrefabCache* pBaseCache )
     {
-        return load( assetID, SerializeFormat::XML );
+        _sourceHash = 0;
+        ScopedAssetLoad loadScope( "Prefab", assetID.view() );
+        XMLDocument     doc;
+        AssetReadOrigin origin;
+        const bool      bRead = DataDocumentUtil::loadAsset( doc, assetID, &origin, AssetIO::usesSource() ? &_sourceHash : nullptr );
+        return readXMLSource( doc, bRead, origin, loadScope, pBaseCache );
     }
 
     bool PrefabAsset::loadFromFile( const AbsolutePath& diskPath )
@@ -517,13 +511,13 @@ namespace sw
             ScopedAssetLoad loadScope( "Prefab", diskPath.str() );
             XMLDocument     doc;
             const bool      bRead = DataDocumentUtil::loadDataFileAs( doc, diskPath, AssetComposer::forDocument(), nullptr ); // 머리의 조건 · 층 단계는 에셋 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
-            return readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), loadScope );
+            return readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), loadScope, nullptr );
         }
         SW_LOG_ERROR_ID( "PrefabAsset.NotPrefabSourceFile", "Not a prefab source file (.prefab.xml): %#", diskPath.str() );
         return false;
     }
 
-    bool PrefabAsset::readXMLSource( XMLDocument& doc, const bool bRead, const AssetReadOrigin& origin, ScopedAssetLoad& loadScope )
+    bool PrefabAsset::readXMLSource( XMLDocument& doc, const bool bRead, const AssetReadOrigin& origin, ScopedAssetLoad& loadScope, PrefabCache* pBaseCache )
     {
         const string sourceName = origin.toString();
         _bValid                 = SW_FALSE;
@@ -571,6 +565,7 @@ namespace sw
             }
             _stateData          = bodyNode.toString();
             _listNestedInstance = std::move( listNode );
+            _variantDepth       = 0;
         }
         else
         {
@@ -580,7 +575,7 @@ namespace sw
                 return false;
             }
             const XMLNode overrides = root.findChild( PrefabOverrides::kRootName );
-            if ( resolveVariant( basePath, overrides.isValid() ? overrides.toString() : string{}, std::move( listNode ), sourceName ) == false )
+            if ( resolveVariant( basePath, overrides.isValid() ? overrides.toString() : string{}, std::move( listNode ), sourceName, pBaseCache ) == false )
                 return false;
         }
 
@@ -591,39 +586,14 @@ namespace sw
         return true;
     }
 
-    bool PrefabAsset::resolveVariant( const string_view basePath, const string_view overrideXML, vector<PrefabInstanceNode> listOwnNode, const string_view sourceName )
+    bool PrefabAsset::resolveVariant( const string_view basePath, const string_view overrideXML, vector<PrefabInstanceNode> listOwnNode, const string_view sourceName, PrefabCache* pBaseCache )
     {
-        PrefabPathStack::List& stack = t_variantStack;
-        const string           baseID{ basePath };
-        const hashed_string    baseKey = PrefabPathStack::makeKey( PrefabCache::makeCacheKey( baseID ) );
-        if ( VectorUtil::contains( stack, baseKey ) )
-        {
-            DataInheritance::reportCycle( basePath, sourceName );
+        const string baseID{ basePath };
+        // 캐시가 있으면 부모를 캐시로 읽는다 — 부모 하나를 둔 변형 여럿이 저마다 디스크를 다시 읽고 파싱하지 않는다. 쿠킹 입력은 작업마다의 지역 캐시가 처음 읽을 때 남는다.
+        const shared_ptr<const PrefabAsset> pBase = PrefabCache::loadVariantBase( pBaseCache, baseID, sourceName );
+        if ( pBase == nullptr )
             return false;
-        }
-        // 깊이 상한은 엔진의 사본이다(로드 워커가 `EngineConfig` 를 직접 읽으면 설정 제자리 덮기와 겹친다). 없으면 대신 읽지 않고 진다.
-        const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth();
-        if ( maxDepth.has_value() == false )
-        {
-            DataInheritance::reportNoDepthLimit( sourceName );
-            return false;
-        }
-        if ( stack.size() >= *maxDepth )
-        {
-            DataInheritance::reportTooDeep( basePath, sourceName, *maxDepth );
-            return false;
-        }
-        const PrefabPathStack::ScopedPush scope{ stack, baseKey };
-
-        // 부모는 캐시를 거치지 않고 바로 읽는다 — 자산이 합친 값을 들고 있으므로 부모를 들고 있을 일이 없고, 쿠킹 작업의 입력도 이 읽기로 남는다.
-        PrefabAsset base;
-        const bool  bLoaded = base.loadFromSourceFile( AssetID{ baseID } );
-        if ( bLoaded == false )
-        {
-            DataInheritance::reportBaseNotFound( basePath, sourceName );
-            return false;
-        }
-        const string& baseState = base.getStateData();
+        const string& baseState = pBase->getStateData();
 
         vector<PrefabPartOverride> listOwnPart;
         if ( PrefabOverrides::validateOverrideTargets( baseState, overrideXML, sourceName ) == false || PrefabOverrides::collectPartOverrides( overrideXML, listOwnPart ) == false )
@@ -635,11 +605,12 @@ namespace sw
         }
         _basePath           = baseID;
         _variantOverrideXML = string{ overrideXML };
-        _listVariantPart    = base.getVariantPartOverrides();
+        _variantDepth       = pBase->_variantDepth + 1;
+        _listVariantPart    = pBase->getVariantPartOverrides();
         _listVariantPart.insert( _listVariantPart.end(), listOwnPart.begin(), listOwnPart.end() );
 
         // 부모 노드가 앞이고 자기 노드의 부모 인덱스는 그만큼 밀린다 — 부품 경로(`<Part>` 의 `2/0`)가 부모와 같은 번호를 유지한다.
-        _listNestedInstance            = base.getNestedInstances();
+        _listNestedInstance            = pBase->getNestedInstances();
         const int32 inheritedNodeCount = static_cast<int32>( _listNestedInstance.size() );
         for ( PrefabInstanceNode& node : listOwnNode )
         {

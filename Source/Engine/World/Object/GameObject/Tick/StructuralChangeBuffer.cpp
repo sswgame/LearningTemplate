@@ -9,13 +9,16 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/ScopedRollback.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -24,6 +27,49 @@
 
 namespace sw
 {
+    /**
+     * @brief 콜백 구간의 지점을 듭니다 — 콜백 종류마다 만들 때 하나, 대상 형식마다 처음 볼 때 하나(`GameObjectManager` 의 시작 구간 표와 같은 꼴).
+     * @details 배포는 계측이 없어 빈 형식이고 만들지도 않는다(헤더는 구성과 무관하게 같은 배치다).
+     */
+    struct DeferredDelegateQueue::CallbackScopeTable
+    {
+#if SW_PROFILE_COMPILED
+        /** @brief `KeyedCallback::_callback` 대안 차례의 구간 이름 끝입니다. */
+        static constexpr const utf8* kArrCallbackTypeName[] = { "callback", "component", "object", "scene" };
+        static_assert( SW_COUNT_OF( kArrCallbackTypeName ) == std::variant_size_v<decltype( KeyedCallback::_callback )> );
+
+        unordered_map<hashed_string, ProfileScopeID> _mapTypeToScope; ///< 컴포넌트 형식 → 지점
+        ProfileScopeID                               _arrCallbackTypeScope[SW_COUNT_OF( kArrCallbackTypeName )]{};
+
+        CallbackScopeTable()
+            : _mapTypeToScope{}
+        {
+            for ( size_t index = 0; index < SW_COUNT_OF( kArrCallbackTypeName ); ++index )
+            {
+                _arrCallbackTypeScope[index] = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.tick.postTick.", kArrCallbackTypeName[index], nullptr );
+            }
+        }
+
+        /** @brief @p pComponent 가 있으면 그 형식의 지점, 없으면 콜백 종류(`std::variant::index`) @p callbackType 의 지점입니다. */
+        ProfileScopeID getOrCreateScope( size_t callbackType, const Component* pComponent )
+        {
+            if ( pComponent == nullptr )
+                return _arrCallbackTypeScope[callbackType];
+            const auto [scopeIter, bNewType] = _mapTypeToScope.try_emplace( pComponent->getTypeName() );
+            if ( bNewType )
+                scopeIter->second = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.tick.postTick.type.", scopeIter->first.c_str(), nullptr );
+            return scopeIter->second;
+        }
+#endif
+    };
+
+    void DeferredDelegateQueue::enableCallbackProfile()
+    {
+#if SW_PROFILE_COMPILED
+        _pCallbackScope = make_unique<CallbackScopeTable>();
+#endif
+    }
+
     vector<unique_ptr<LockedSwapQueue<DeferredDelegateQueue::KeyedCallback>>> DeferredDelegateQueue::makeSlotList()
     {
         // 서비스가 없으면(엔진 없는 테스트) 슬롯 하나 + 넘침이다.
@@ -45,6 +91,8 @@ namespace sw
     {
         _listProcessing.reserve( constant::buffer::kMax128 );
     }
+
+    DeferredDelegateQueue::~DeferredDelegateQueue() = default;
 
     void DeferredDelegateQueue::push( Callback callback )
     {
@@ -118,15 +166,17 @@ namespace sw
             ComponentCallback* pComponentCallback = std::get_if<ComponentCallback>( &keyed._callback );
             ObjectCallback*    pObjectCallback    = std::get_if<ObjectCallback>( &keyed._callback );
             SceneCallback*     pSceneCallback     = std::get_if<SceneCallback>( &keyed._callback );
+            Component*         pComponent         = pComponentCallback != nullptr ? keyed._pTargetManager->resolveComponent( keyed._target ) : nullptr;
+#if SW_PROFILE_COMPILED
+            const ScopedFrameProfile callbackScope{ _pCallbackScope != nullptr ? _pCallbackScope->getOrCreateScope( keyed._callback.index(), pComponent ) : ProfileScopeID{} };
+#endif
             if ( pCallback != nullptr )
             {
                 ( *pCallback )();
             }
-            else if ( pComponentCallback != nullptr )
+            else if ( pComponent != nullptr )
             {
-                Component* pComponent = keyed._pTargetManager->resolveComponent( keyed._target );
-                if ( pComponent != nullptr )
-                    ( *pComponentCallback )( *pComponent );
+                ( *pComponentCallback )( *pComponent );
             }
             else if ( pObjectCallback != nullptr )
             {
@@ -225,6 +275,7 @@ namespace sw
         , _structuralQueue{}
         , _postTickQueue{}
     {
+        _postTickQueue.enableCallbackProfile();
     }
 
     void StructuralChangeBuffer::freeze()

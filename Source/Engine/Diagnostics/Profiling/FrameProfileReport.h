@@ -42,6 +42,20 @@ namespace sw
     };
 
     /**
+     * @struct FrameStatsScopeSample
+     * @brief 프레임 하나에서 프로파일 스코프 하나가 쓴 시간과 호출 수입니다(`FrameProfilerSubsystem::collectLastFrameScopes`).
+     * @details 이름은 프로파일러가 든 사본을 가리킨다(그 프로파일러보다 오래 들지 않는다). 보고의 줄 형식(`FrameProfileScopeSummary`)은 이름을 `string` 으로 들어 줄마다 할당하므로
+     *          측정 창 안에서 도는 기록기는 이 값만 들고, 창이 닫힌 뒤 줄로 낸다(`FrameProfilerSubsystem::fillFrameScopeSummary`).
+     */
+    struct FrameStatsScopeSample
+    {
+        const utf8* _pName{ nullptr };
+        uint64      _nanos{ 0 };
+        uint64      _calls{ 0 };           ///< 호출 수(카운터 스코프면 그 프레임의 합)
+        uint64      _idleWorkerNanos{ 0 }; ///< 스코프가 열려 있는 동안 태스크 워커들이 놀던 시간의 합
+    };
+
+    /**
      * @brief 메모리 태그 하나의 측정 창 값입니다(`MemoryProfiler::getStats` 의 최고치와 예산).
      * @details 기울기는 창을 10 회차로 나눠 회차마다 살아 있는 양의 최솟값을 잡고 첫 회차를 버린 뒤 맞춘 직선이다(`LeakCurveCriteria::evaluate`) — 양 끝 두 점만 보면 프레임 안에서 오르내리는 몫에 흔들린다.
      */
@@ -146,6 +160,8 @@ namespace sw
         vector<int64> _listWorkerBusyMicro; ///< 측정 창에서 워커마다 일한 시간(번호 = 워커 번호). `_elapsedMicro` 로 나누면 바쁜 비율이고 나머지가 유휴다
         PROPERTY()
         vector<FrameProfileScopeSummary> _listScope;
+        PROPERTY()
+        vector<FrameProfileScopeSummary> _listWorstFrameScope; ///< 가장 긴 프레임(`_listWorstFrameMicro` 첫 칸)에서 한 번 이상 불린 구간. 시간 칸 다섯이 모두 그 프레임의 값이다
 
         /** @brief JSON 으로 씁니다(부모 폴더를 만든다). 쓰지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
