@@ -1222,9 +1222,23 @@ namespace sw
         // 읽는 것: 제 컴포넌트와 부모 · 핸들 대상의 id. 쓰는 것: 제 칸과 제 씬 컴포넌트의 부착 필드(`syncAttachSerializeProperties` — 남은 읽지 않는다).
         TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), span<ObjectWrite>( listWrite ), ParallelSchedule::byCost(), [purpose]( uint32, ObjectWrite& write )
         {
+            SW_PROFILE_SCOPE( "Task.StateCapture.object" ); // 합을 `GT.StateCapture.objects` 로 나누면 실제로 몇 스레드가 돌았는지다
             ObjectStateSerializer::writeIdentity( ObjectStateSerializer::captureIdentity( write._pObject ), write._bytes );
             write._bWritten = ObjectStateSerializer::save( write._pObject, write._bytes, ObjectSaveParams{ purpose } );
         } );
+
+        SW_PROFILE_SCOPE( "GT.StateCapture.objects.append" );
+        // 이어 붙일 크기를 안다 — 한 번에 잡아 봉투가 자라며 앞 내용을 다시 옮기지 않게 한다(오브젝트마다 길이 칸 하나, 상태는 뜬 것 모두).
+        size_t appendBytes = sizeof( uint32 );
+        for ( const ObjectWrite& write : listWrite )
+        {
+            appendBytes += write._bytes.size() + sizeof( uint32 );
+        }
+        for ( const CapturedState& state : _listCapturedState )
+        {
+            appendBytes += state._bytes.size();
+        }
+        outBytes.reserve( outBytes.size() + appendBytes );
 
         // 게임오브젝트 개수를 맨 앞에 쓴다.
         ByteWriter writer{ outBytes };

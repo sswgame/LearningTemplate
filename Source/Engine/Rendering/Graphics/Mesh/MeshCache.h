@@ -30,7 +30,7 @@ namespace sw
 
     /**
      * @class MeshLoadOperation
-     * @brief `.mesh` 로드 하나의 공유 상태입니다. 로드 단계에서 파일을 읽어 `Mesh` 를 만들고 캐시에 넣습니다. 워커가 읽은 그리기용 메시(`ReleaseAfterUpload`)는 넣기 전에 GPU 버퍼까지 만들고, 나머지는 처음 그릴 때 업로드 큐가 만든다.
+     * @brief `.mesh` 로드 하나의 공유 상태입니다. 로드 단계에서 파일을 읽어 `Mesh` 를 만들고 캐시에 넣습니다. 그리기용 요청(`ReleaseAfterUpload`)이 하나라도 붙은 워커 로드는 넣기 전에 GPU 버퍼까지 만들고, 나머지는 처음 그릴 때 업로드 큐가 만든다.
      */
     class SW_API MeshLoadOperation final : public AssetLoadOperation
     {
@@ -53,7 +53,8 @@ namespace sw
         friend class AssetLoadTable<MeshLoadPolicy>; // 캐시 적중은 읽지 않고 메시를 채워 `Ready` 로 만든다
         friend struct MeshLoadPolicy;                // 읽는 중인 로드에 붙는 `Keep` 요청이 `_cpuAccess` 를 올린다
         shared_ptr<Mesh>      _pAsset;
-        atomic<MeshCPUAccess> _cpuAccess; ///< 읽은 메시의 CPU 정점 — 읽는 동안 온 `Keep` 요청이 올린다(진행 중 표의 잠금 안)
+        atomic<MeshCPUAccess> _cpuAccess;      ///< 읽은 메시의 CPU 정점 — 읽는 동안 온 `Keep` 요청이 올린다(진행 중 표의 잠금 안)
+        atomic<bool>          _bDrawRequested; ///< 그리기용 요청이 붙었는가 — `_cpuAccess` 는 `Keep` 이 덮어 그릴 메시인지 말하지 못한다
     };
 
     /** @brief 메시 로드 핸들입니다. */
