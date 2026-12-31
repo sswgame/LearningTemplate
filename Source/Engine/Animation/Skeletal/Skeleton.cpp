@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
+#include "Core/Container/span.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -116,7 +117,9 @@ namespace sw
 
     optional<uint32> Skeleton::findBoneIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&SkeletonBone::_name, uint32>( _listBone, name );
+        // 포즈 워커들이 같은 스켈레톤에서 함께 찾는다. 배열을 한 번만 받아 돈다 — 검사 빌드의 vector 접근은 원소마다 경합 감지기의 원자 연산이라 워커끼리 캐시 줄을 다툰다(`Pose.cpp` 의 본 루프와 같다).
+        const vector_reference<const SkeletonBone> listBone{ _listBone.data(), _listBone.size() };
+        return VectorUtil::findIndexBy<&SkeletonBone::_name, uint32>( listBone, name );
     }
 
     bool Skeleton::hasAncestor( uint32 boneIndex, uint32 ancestorIndex ) const
