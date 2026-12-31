@@ -450,12 +450,16 @@ namespace sw::editor
                 prototype._thickness = 1.0f;
                 prototype._colorRole = EditorVisualizerColorRole::ThemeToken;
                 prototype._themeKey  = bStage ? SW_THEME_COLOR_KEY( "Viewport", "ModifierStage" ) : SW_THEME_COLOR_KEY( "Viewport", "ModifierPreview" );
-                for ( size_t index = 0; index + 1 < listPoint.size(); index += 2 )
+                // 메시의 모든 변이라 수천 개다 — 선마다 컨테이너를 거치지 않고 자리를 한 번에 늘려 끝점만 채운다.
+                const float3* const pPoint    = listPoint.data();
+                const size_t        lineCount = listPoint.size() / 2;
+                const size_t        firstLine = outDrawList._listLine.size();
+                outDrawList._listLine.resize( firstLine + lineCount, prototype );
+                EditorVisualizerLine* const pLine = outDrawList._listLine.data() + firstLine;
+                for ( size_t lineIndex = 0; lineIndex < lineCount; ++lineIndex )
                 {
-                    EditorVisualizerLine line = prototype;
-                    line._from                = listPoint[index];
-                    line._to                  = listPoint[index + 1];
-                    outDrawList.addLine( line );
+                    pLine[lineIndex]._from = pPoint[lineIndex * 2];
+                    pLine[lineIndex]._to   = pPoint[lineIndex * 2 + 1];
                 }
             }
 

@@ -746,6 +746,7 @@ namespace sw
     void CharacterAppearanceComponent::MeshAssembly::startBuild( const ResolvedAppearance& resolved, int32 bodyPart, const vector<RigNamedWeight>& listShapeMorph, const CharacterBoneArray& bindBones,
                                                                  const vector<uint32>& listMergePart, bool bPreview, const CatalogKey<CharacterAppearanceDef>& presetID )
     {
+        SW_PROFILE_SCOPE( "GT.Appearance.meshBuild.start" );
         using Internal                                       = CharacterAppearanceComponentInternal;
         const shared_ptr<CharacterAppearanceMeshBuild> build = make_shared<CharacterAppearanceMeshBuild>();
         CharacterAppearanceMeshBuild&                  job   = *build;
@@ -1936,7 +1937,8 @@ namespace sw
 
     void CharacterAppearanceComponent::assemble()
     {
-        setCanEverTick( true ); // 표면 · 피부 층 · 걸기 대기를 틱이 본다. 할 일이 없으면 다음 틱이 다시 끈다
+        SW_PROFILE_SCOPE( "GT.Appearance.assemble" ); // 안쪽 구간 밖의 몫은 차림 해석(`expandSpec` · `_state`)이다
+        setCanEverTick( true );                       // 표면 · 피부 층 · 걸기 대기를 틱이 본다. 할 일이 없으면 다음 틱이 다시 끈다
         // 일찍 돌아가도(몸 · 데이터 없음) 이 판은 한 번 시도했다 — 적지 않으면 낡은 소켓 때문에 리로드 대조가 매 프레임 다시 조립한다.
         _checkedReloadEpoch             = SharedAssetCacheLookup::getReloadEpoch();
         _bPartsStripped                 = SW_FALSE;
@@ -1979,15 +1981,21 @@ namespace sw
         if ( bNothingFellOff && isAssemblyIntact( *pManager, *pBody ) )
             return;
 
-        _bodyPart = applyBodyPart( *pManager, *pBody );
-        applyBodyShapes( *pBody );
-        _socketPose.rebind( *pBody );
-        ValidationContext socketIssues;
-        // 캐시는 쥔 소켓을 다시 읽지 않는다. 비우는 자리가 조립 하나라야 대조를 거치지 않은 조립(풀에서 꺼냄)도 새 파일을 읽는다.
-        if ( _socketCache.isStale() )
-            _socketCache.clear();
-        if ( _rig.rebuild( _state.getResolved(), _socketPose.getBindBones(), _socketCache, socketIssues ) == false )
-            SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceSockets", "Appearance '%#' sockets: %#", _presetID.c_str(), socketIssues.joinMessages().c_str() );
+        {
+            SW_PROFILE_SCOPE( "GT.Appearance.assemble.body" );
+            _bodyPart = applyBodyPart( *pManager, *pBody );
+            applyBodyShapes( *pBody );
+        }
+        {
+            SW_PROFILE_SCOPE( "GT.Appearance.assemble.sockets" );
+            _socketPose.rebind( *pBody );
+            ValidationContext socketIssues;
+            // 캐시는 쥔 소켓을 다시 읽지 않는다. 비우는 자리가 조립 하나라야 대조를 거치지 않은 조립(풀에서 꺼냄)도 새 파일을 읽는다.
+            if ( _socketCache.isStale() )
+                _socketCache.clear();
+            if ( _rig.rebuild( _state.getResolved(), _socketPose.getBindBones(), _socketCache, socketIssues ) == false )
+                SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceSockets", "Appearance '%#' sockets: %#", _presetID.c_str(), socketIssues.joinMessages().c_str() );
+        }
         // 장비 소켓은 차림을 풀어야 안다(임포트 때 알 수 없다) — 소켓 표를 다시 지을 때마다 몸 소켓의 부모 본을 몸 유닛 본 LOD 의 핵심 본으로 다시 낸다.
         const ResolvedSocketTable& socketTable = _rig.getTable();
         vector<hashed_string>      listSocketBone;
@@ -2016,10 +2024,13 @@ namespace sw
         }
         attachSocketParts( *pManager );
         linkRigUnits( *pManager );
-        applyMaterialValues( *pManager, *pBody );
-        applyVisibility( *pManager );
-        rebuildSurface( _surface.getFitRegionCount() ); // 영역 수는 피팅 표를 읽은 뒤 `applyMeshAssembly` 가 맞춘다
-        applySurface( *pManager, true );
+        {
+            SW_PROFILE_SCOPE( "GT.Appearance.assemble.materials" );
+            applyMaterialValues( *pManager, *pBody );
+            applyVisibility( *pManager );
+            rebuildSurface( _surface.getFitRegionCount() ); // 영역 수는 피팅 표를 읽은 뒤 `applyMeshAssembly` 가 맞춘다
+            applySurface( *pManager, true );
+        }
         registerSocketTask( *pBody );
         ++_assembleCount;
         requestMeshAssembly( *pManager );
@@ -2608,6 +2619,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void CharacterAppearanceComponent::requestMeshAssembly( GameObjectManager& manager )
     {
+        SW_PROFILE_SCOPE( "GT.Appearance.assemble.requestMeshes" );
         manager.getPrimitiveRegistry().removeAssetWaiter( this );
         const ResolvedAppearance& resolved       = _state.getResolved();
         const ResolvedPart*       pBodyPart      = _bodyPart >= 0 ? &resolved._listPart[static_cast<size_t>( _bodyPart )] : nullptr;
@@ -2726,6 +2738,7 @@ namespace sw
 
     void CharacterAppearanceComponent::applyMeshAssembly( GameObjectManager& manager )
     {
+        SW_PROFILE_SCOPE( "GT.Appearance.meshBuild.apply" );
         const shared_ptr<CharacterAppearanceMeshBuild> build = _meshAssembly.takeBuild();
         const CharacterAppearanceMeshBuild&            job   = *build;
         // 합친 메시가 있으면 몸 유닛에 건다. 합치지 못했으면(오류는 워커가 남겼다) 몸 원본만 그려지고 아래 부품별 길로 간다.
