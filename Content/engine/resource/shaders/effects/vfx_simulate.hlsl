@@ -31,8 +31,8 @@
  * GPU 구간에 점광을 쓴다. 방출기가 받은 슬롯 범위(SW_VFX_PARAM_ROW_LIGHT)의 슬롯 i 는 살아 있는 입자 i 의 빛이고(앞의 슬롯 수 개), 입자가 모자란 슬롯은
  * 반경 0 의 죽은 점광을 쓴다(그리드에 들지 않는다 — 지난 프레임의 빛이 남지 않는다). 색은 입자 색(rgb), 세기는 방출기 세기 × 입자 알파, 반경은 C++ 가 방출기 배율을 곱해 올린다.
  *
- * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), 쓰기 u0 입자 상태(풀 크기 × 2 — 두 반쪽), u1 렌더 입력(풀 크기), u2 간접 인자, u3 라이트 버퍼(라이트를 쓰는 방출기만 건다),
- * 깊이 히스토리는 RW 텍스처 슬롯 0(SW_SLOT_COMPUTE_TEXTURE_UAV0, 네이티브는 bindless 번호). 루트 상수 `VFXSimulateRootConstants`(root_constant_blocks.hlsli). C++: VFXGPUSimulation::recordDispatches — 방출기마다 풀이 작으면 dispatchCompute( 1, 1, 1 ) 하나, 크면 패스마다 하나.
+ * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), 쓰기 u0 입자 상태(방출기마다 풀 크기 × 2 — 두 반쪽), u1 렌더 입력(풀 크기), u2 간접 인자(셋 다 방출기 여럿이 나눠 쓴다, 시작은 SW_VFX_PARAM_ROW_BUFFER), u3 라이트 버퍼(라이트를 쓰는 방출기만 건다),
+ * 깊이 히스토리는 RW 텍스처 슬롯 0(SW_SLOT_COMPUTE_TEXTURE_UAV0, 네이티브는 bindless 번호). 루트 상수 `VFXSimulateRootConstants`(root_constant_blocks.hlsli). C++: VFXGPUSimulation::recordEmitterPasses — 방출기마다 풀이 작으면 dispatchCompute( 1, 1, 1 ) 하나, 크면 패스마다 하나.
  *
  * 두 경로(같은 PSO - 루트 상수 `_pass` 가 고른다. 결과는 같다): 풀이 SW_VFX_MULTI_GROUP_MIN_POOL 보다 작으면 위 그대로 그룹 하나가 한 디스패치로 모든 단계를 돈다(SW_VFX_PASS_SINGLE).
  * 크면 단계마다 디스패치 셋 + 앞뒤 하나다(언리얼 Niagara GPU 의 입자 압축 · 유니티 VFX Graph 의 dead list 와 같은 선 - 그룹마다 생존 수를 세고 접두사 합으로 시작 위치를 받아 쓴다):
@@ -41,7 +41,7 @@
  *     것과 값이 같고 그룹 사이 동기화가 필요 없다. 적분한 상태를 같은 슬롯에 되쓰고 생존 여부를 `_particleIndex.z` 에 남기며 그룹의 생존 수를 간접 인자 버퍼 단어(SW_VFX_ARGS_WORD_GROUP_FIRST( 풀 ) + 그룹)에 쓴다.
  *   SCAN: 그룹 수를 256 개씩 접두사 합(그룹 번호 순)해 단어를 시작 위치로 덮고, 살아 있는 수 · 반쪽 · 버린 수 · 간접 인자를 단계마다 갱신한다(압축 전 수는 SCRATCH_TOTAL).
  *   COMPACT: 그룹이 자기 슬롯에서 살아 있는 것을 슬롯 순서(= 원래 인덱스 순서, 안정)로 다른 반쪽의 시작 위치부터 쓴다. 한 단계의 입자 값 · 순서가 그룹 하나 경로와 같다.
- * 디스패치 사이는 C++ 가 UAV 장벽을 둔다(VFXGPUSimulation::recordDispatches). 간접 인자는 RAW UAV 라 Load/Store 단어 주소 그대로다.
+ * 디스패치 사이는 C++ 가 UAV 장벽을 둔다(VFXGPUSimulation::recordEmitterPasses). 간접 인자는 RAW UAV 라 Load/Store 단어 주소 그대로다.
  */
 
 /** @brief 빈 입자 상태입니다(죽은 칸 · 범위 밖 자리를 채운다). 수명 1 이라 나이 비율이 0 으로 나뉘지 않는다. */
@@ -69,6 +69,29 @@ SW_ROOT_CONSTANTS_END
 
 groupshared uint s_arrScan[SW_VFX_SIMULATE_THREAD_COUNT];
 
+uint4 loadParamRow( uint row )
+{
+    return g_VFXParams[SW_ROOT( g_Root )._paramBase + row];
+}
+
+/** @brief 이 방출기 인자 구간의 단어 @p word 를 읽습니다. */
+uint loadArgsWord( uint word )
+{
+    return loadArgsWord( loadParamRow( SW_VFX_PARAM_ROW_BUFFER ).z, word );
+}
+
+/** @brief 이 방출기 인자 구간의 단어 @p word 를 씁니다. */
+void storeArgsWord( uint word, uint value )
+{
+    storeArgsWord( loadParamRow( SW_VFX_PARAM_ROW_BUFFER ).z, word, value );
+}
+
+/** @brief 이 방출기 상태의 반쪽 @p stateHalf 가 시작하는 원소입니다. */
+uint computeStateBase( uint stateHalf, uint poolSize )
+{
+    return loadParamRow( SW_VFX_PARAM_ROW_BUFFER ).x + stateHalf * poolSize;
+}
+
 /** @brief 빈 인스턴스 칸 스택의 @p index 번째 단어입니다(인자 버퍼 안). */
 uint deadSlotWord( uint index )
 {
@@ -86,11 +109,6 @@ void resetDeadSlots( uint firstIndex, uint stride, uint poolSize )
 uint popDeadSlot( uint poolSize, uint slot )
 {
     return loadArgsWord( deadSlotWord( poolSize - 1u - slot ) );
-}
-
-uint4 loadParamRow( uint row )
-{
-    return g_VFXParams[SW_ROOT( g_Root )._paramBase + row];
 }
 
 /** @brief 행 @p firstRow 부터의 행렬(행벡터 규약)로 점을 옮깁니다(w 로 나누지 않는다). */
@@ -387,7 +405,7 @@ int3 boidCell( float3 position, float neighborRadius )
 uint boidBucket( uint poolSize, uint slot )
 {
     const float radius     = asfloat( loadParamRow( SW_VFX_PARAM_ROW_BOIDS ).x );
-    const uint  sourceBase = loadArgsWord( SW_VFX_ARGS_WORD_HALF ) * poolSize;
+    const uint  sourceBase = computeStateBase( loadArgsWord( SW_VFX_ARGS_WORD_HALF ), poolSize );
     const int3  cell       = boidCell( g_VFXStateRW[sourceBase + slot]._positionAge.xyz, radius );
     return VFXModuleMath::hashBoidCell( cell.x, cell.y, cell.z, SW_VFX_BOIDS_CELL_COUNT );
 }
@@ -419,7 +437,7 @@ void passGridLink( uint thread, uint group )
     {
         const uint linkFirst = SW_VFX_ARGS_WORD_GRID_LINK_FIRST( poolSize );
         uint       previous;
-        g_VFXArgsRW.InterlockedExchange( ( linkFirst + boidBucket( poolSize, slot ) ) * 4u, slot + 1u, previous );
+        g_VFXArgsRW.InterlockedExchange( ( loadParamRow( SW_VFX_PARAM_ROW_BUFFER ).z + linkFirst + boidBucket( poolSize, slot ) ) * 4u, slot + 1u, previous );
         storeArgsWord( linkFirst + SW_VFX_BOIDS_CELL_COUNT + slot, previous );
     }
 }
@@ -459,7 +477,7 @@ void passBoids( uint thread, uint group )
     const uint aliveCount = loadArgsWord( SW_VFX_ARGS_WORD_ALIVE );
     if ( slot >= aliveCount )
         return;
-    const uint   sourceBase = loadArgsWord( SW_VFX_ARGS_WORD_HALF ) * poolSize;
+    const uint   sourceBase = computeStateBase( loadArgsWord( SW_VFX_ARGS_WORD_HALF ), poolSize );
     const uint   headFirst  = SW_VFX_ARGS_WORD_GRID_FIRST( poolSize );
     const uint   nextFirst  = headFirst + SW_VFX_BOIDS_CELL_COUNT;
     const float4 shape      = asfloat( loadParamRow( SW_VFX_PARAM_ROW_BOIDS ) );
@@ -528,7 +546,8 @@ void writeRenderOutput( uint firstIndex, uint stride, uint poolSize, uint aliveC
     const uint4 curveSizeRed   = loadParamRow( SW_VFX_PARAM_ROW_CURVE_SIZE_RED );
     const uint4 curveGreenBlue = loadParamRow( SW_VFX_PARAM_ROW_CURVE_GREEN_BLUE );
     const uint4 curveAlpha     = loadParamRow( SW_VFX_PARAM_ROW_CURVE_ALPHA );
-    const uint  currentBase    = currentHalf * poolSize;
+    const uint  currentBase    = computeStateBase( currentHalf, poolSize );
+    const uint  renderFirst    = loadParamRow( SW_VFX_PARAM_ROW_BUFFER ).y;
     const uint4 lightRow       = loadParamRow( SW_VFX_PARAM_ROW_LIGHT );
     const uint  lightCount     = lightRow.y;
     const uint  outputCount    = max( aliveCount, lightCount );
@@ -545,15 +564,15 @@ void writeRenderOutput( uint firstIndex, uint stride, uint poolSize, uint aliveC
         output._velocity     = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         if ( bAlive )
         {
-            const VFXParticleState particle  = g_VFXStateRW[currentBase + outputIndex];
-            const float            lifeRatio = particle._positionAge.w / particle._velocityLifetime.w;
-            output._positionSize             = float4( particle._positionAge.xyz, evaluateCurve( curveSizeRed.x, curveSizeRed.y, lifeRatio ) * userSizeScale );
-            output._color                    = float4( evaluateCurve( curveSizeRed.z, curveSizeRed.w, lifeRatio ), evaluateCurve( curveGreenBlue.x, curveGreenBlue.y, lifeRatio ),
-                                                       evaluateCurve( curveGreenBlue.z, curveGreenBlue.w, lifeRatio ), evaluateCurve( curveAlpha.x, curveAlpha.y, lifeRatio ) ) *
-                                               userTint;
-            output._rotationLife             = float4( VFXModuleMath::computeRotationAngle( particle._rotation.x, particle._rotation.y, particle._positionAge.w ), lifeRatio, 0.0f, 0.0f );
-            output._velocity                 = float4( particle._velocityLifetime.xyz, 0.0f );
-            g_VFXParticlesRW[outputIndex]    = output;
+            const VFXParticleState particle             = g_VFXStateRW[currentBase + outputIndex];
+            const float            lifeRatio            = particle._positionAge.w / particle._velocityLifetime.w;
+            output._positionSize                        = float4( particle._positionAge.xyz, evaluateCurve( curveSizeRed.x, curveSizeRed.y, lifeRatio ) * userSizeScale );
+            output._color                               = float4( evaluateCurve( curveSizeRed.z, curveSizeRed.w, lifeRatio ), evaluateCurve( curveGreenBlue.x, curveGreenBlue.y, lifeRatio ),
+                                                                  evaluateCurve( curveGreenBlue.z, curveGreenBlue.w, lifeRatio ), evaluateCurve( curveAlpha.x, curveAlpha.y, lifeRatio ) ) *
+                                                          userTint;
+            output._rotationLife                        = float4( VFXModuleMath::computeRotationAngle( particle._rotation.x, particle._rotation.y, particle._positionAge.w ), lifeRatio, 0.0f, 0.0f );
+            output._velocity                            = float4( particle._velocityLifetime.xyz, 0.0f );
+            g_VFXParticlesRW[renderFirst + outputIndex] = output;
             storeArgsWord( SW_VFX_ARGS_WORD_ALIVE_SLOT_FIRST( poolSize ) + outputIndex, particle._particleIndex.w ); // 메시 인스턴스 쓰기가 렌더 입력 순서로 칸을 읽는다
         }
         if ( outputIndex < lightCount )
@@ -605,7 +624,7 @@ void simulateSingleGroup( uint thread )
         // 1) 생성 - 풀이 차면 뒤쪽 번호를 버린다(번호는 일정이 이미 썼다).
         const uint4 spawn        = loadParamRow( SW_VFX_PARAM_ROW_FIRST_STEP + stepIndex );
         const uint  createdCount = min( spawn.x, poolSize - aliveCount );
-        const uint  sourceBase   = currentHalf * poolSize;
+        const uint  sourceBase   = computeStateBase( currentHalf, poolSize );
         droppedCount += spawn.x - createdCount;
         for ( uint spawnIndex = thread; spawnIndex < createdCount; spawnIndex += SW_VFX_SIMULATE_THREAD_COUNT )
         {
@@ -618,7 +637,7 @@ void simulateSingleGroup( uint thread )
 
         // 2) 적분 · 충돌 · 수명 제거 - 다른 반쪽에 태어난 순서 그대로 압축한다.
         const uint totalCount = aliveCount + createdCount;
-        const uint targetBase = ( 1u - currentHalf ) * poolSize;
+        const uint targetBase = computeStateBase( 1u - currentHalf, poolSize );
         const uint deadBase   = poolSize - totalCount; // 생성이 꺼낸 뒤의 스택 깊이 — 죽은 입자는 그 위에 죽은 차례로 돌려준다
         uint       written    = 0u;
 #if defined( SW_NO_SYNC_IN_DIVERGENT_LOOP )
@@ -697,7 +716,7 @@ void passIntegrate( uint thread, uint group, uint stepIndex )
     const uint   createdCount  = min( spawn.x, poolSize - aliveCount );
     const uint   totalCount    = aliveCount + createdCount;
     const uint   slot          = group * SW_VFX_SIMULATE_THREAD_COUNT + thread;
-    const uint   sourceBase    = currentHalf * poolSize;
+    const uint   sourceBase    = computeStateBase( currentHalf, poolSize );
 
     bool bAlive = false;
     if ( slot < totalCount )
@@ -782,8 +801,8 @@ void passCompact( uint thread, uint group )
     const uint newHalf    = loadArgsWord( SW_VFX_ARGS_WORD_HALF );
     const uint offset     = loadArgsWord( SW_VFX_ARGS_WORD_GROUP_FIRST( poolSize ) + group );
     const uint slot       = group * SW_VFX_SIMULATE_THREAD_COUNT + thread;
-    const uint sourceBase = ( 1u - newHalf ) * poolSize;
-    const uint targetBase = newHalf * poolSize;
+    const uint sourceBase = computeStateBase( 1u - newHalf, poolSize );
+    const uint targetBase = computeStateBase( newHalf, poolSize );
 
     bool             bAlive   = false;
     VFXParticleState particle = makeEmptyParticle();

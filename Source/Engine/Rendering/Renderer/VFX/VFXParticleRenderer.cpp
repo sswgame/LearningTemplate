@@ -48,11 +48,12 @@ namespace sw
         /** @brief 순서 구간의 첫 칸이 플래그 칸 위 비트에 들어가는 한계입니다(넘으면 순서 없이 그리고 오류를 한 번 남긴다). */
         constexpr uint32 kMaxOrderFirst = ( 0xFFFFFFFFu >> VFXParticleRenderer::kRootFlagOrderShift ) - 1u;
 
-        /** @brief 방출기 하나의 그리기 기록입니다. @p particleCount 는 렌더 입력 버퍼의 원소 수다. */
-        VFXDrawData makeDrawData( const GPUParticleBatch& batch, uint32 particleCount )
+        /** @brief 방출기 하나의 그리기 기록입니다. @p source 는 렌더 입력의 자리다(그리지 못하는 방출기는 빈 값 — 입자 수 0). */
+        VFXDrawData makeDrawData( const GPUParticleBatch& batch, const VFXGPUSimulation::DrawSource& source )
         {
             VFXDrawData data{};
-            data._particleCount    = particleCount;
+            data._particleFirst    = source._particleFirst;
+            data._particleCount    = source._particleCount;
             data._subImageColumns  = batch._sprite._subImageColumns;
             data._subImageRows     = batch._sprite._subImageRows;
             data._velocityStretch  = batch._sprite._velocityStretch;
@@ -119,7 +120,7 @@ namespace sw
         for ( uint32 batchIndex = 0; batchIndex < drawCount; ++batchIndex )
         {
             const VFXGPUSimulation::DrawSource* pSource = _gpuSimulation.findDrawSource( batchIndex );
-            const VFXDrawData                   data    = makeDrawData( listBatch[batchIndex], pSource != nullptr ? pSource->_particleCount : 0u );
+            const VFXDrawData                   data    = makeDrawData( listBatch[batchIndex], pSource != nullptr ? *pSource : VFXGPUSimulation::DrawSource{} );
             (void)Memory::copy( &_listDrawScratch[static_cast<size_t>( batchIndex ) * kDrawWords], &data, sizeof( data ) );
         }
         if ( _drawBuffer.ensureCapacity( &device, sizeof( VFXDrawData ), drawCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
@@ -146,6 +147,9 @@ namespace sw
         // 순서 버퍼는 정렬하는 방출기가 처음 나올 때 정렬 결과로 바꿔 건다 — 방출기마다의 구간은 플래그 칸 위 비트로 간다.
         RHIBufferSRVIndex boundOrder = _emptyOrderBuffer._srv;
         cmd.bindStructuredBuffer( boundOrder, shaderslot::kParticleOrderBuffer );
+        RHIBufferSRVIndex boundParticles    = kInvalidDescriptorIndex;
+        const Texture2D*  pBoundImage       = nullptr;
+        uint32            boundTextureIndex = 0;
         for ( const GPUTransparentParticleSlot& slot : listSlot )
         {
             const uint32 batchIndex = slot._particleBatchIndex;
@@ -159,7 +163,12 @@ namespace sw
             const bool                          bImageReady = pImage != nullptr && pImage->isRHIValid();
             if ( bImageReady == false || pSource == nullptr )
                 continue;
-            cmd.bindStructuredBuffer( pSource->_particleSRV, shaderslot::kPassBuffer );
+            // 방출기들은 페이지의 버퍼를 나눠 쓴다 — 바뀔 때만 다시 건다(방출기마다의 시작은 그리기 기록에 있다).
+            if ( pSource->_particleSRV != boundParticles )
+            {
+                cmd.bindStructuredBuffer( pSource->_particleSRV, shaderslot::kPassBuffer );
+                boundParticles = pSource->_particleSRV;
+            }
 
             shadermath::ParticleRootConstants root{};
             root._draw      = batchIndex;
@@ -179,11 +188,16 @@ namespace sw
             else if ( bOrdered )
                 SW_LOG_ERROR_ONCE_ID( "VFXParticleRenderer.OrderRangeTooFar", "Particle order list is too long for the root flags (%# entries) - an emitter draws unsorted", slot._order._first );
             // 입자 수는 그리기 기록에 있다(prepareFrame). 셰이더가 그 밖의 입자를 읽지 않는다(particle.hlsl loadParticle).
-            root._texture = Texture2D::bindMaterialTexture( cmd, pImage->getSRV(), 0, pImage ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
+            if ( pImage != pBoundImage )
+            {
+                boundTextureIndex = Texture2D::bindMaterialTexture( cmd, pImage->getSRV(), 0, pImage ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
+                pBoundImage       = pImage;
+            }
+            root._texture = boundTextureIndex;
             VFXGPUSimulation::writeWorldColumns( batch._world, &root._worldColumn[0][0] );
             cmd.setGraphicsRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             // 정점 수 · 인스턴스 수(띠는 마디 수)는 컴퓨트가 썼다(vfx_simulate.hlsl). 시작 인스턴스는 0 이다.
-            cmd.drawIndirect( pSource->_argsBuffer, 0, 1, nullptr, 0 );
+            cmd.drawIndirect( pSource->_argsBuffer, pSource->_argsOffset, 1, nullptr, 0 );
             ++drawnBatchCount;
             SW_PROFILE_COUNT( "RT.Draw.particleIndirectDraws", 1 );
         }

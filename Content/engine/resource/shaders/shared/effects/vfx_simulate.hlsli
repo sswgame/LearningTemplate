@@ -3,6 +3,8 @@
  * C++ 가 그대로 include 하므로 숫자 #define 과 두 언어가 함께 받는 구조체(입자 원소 `GPUParticle` · `VFXParticleState` · 그리기 기록 `ParticleDrawData`, shader_shared.hlsli 뼈대)만 둔다.
  *
  * 매개변수 버퍼(StructuredBuffer<uint4> g_VFXParams, t0)에 방출기마다 한 구간이 이어 붙고, 루트 상수 `_paramBase` 가 그 첫 행이다. 실수는 비트 그대로 담는다(asfloat).
+ * 방출기들은 상태 · 렌더 입력 · 인자 버퍼 한 벌(페이지, C++ VFXEmitterBufferPool)을 나눠 쓴다. 각자의 시작 위치는 매개변수 행이 싣고(SW_VFX_PARAM_ROW_BUFFER · SW_VFX_SORT_ROW_HEADER ·
+ * SW_VFX_MESH_ROW_BUFFER), 그리기는 `ParticleDrawData::_particleFirst` 다. 아래 SW_VFX_ARGS_WORD_* 는 그 방출기 인자 구간의 첫 단어 기준이다.
  * 행 번호는 구간 첫 행 기준이다. 해시 상수(splitmix64)와 충돌의 띄움 거리도 C++ 가 올린다 — 셰이더에 같은 값을 다시 적지 않는다.
  * 행렬은 행벡터 규약의 행 넷(C++ float4x4 의 _11.._14 가 첫 행)이다 — 점은 x·행0 + y·행1 + z·행2 + 행3.
  * 간접 인자 버퍼(g_VFXArgsRW, u2)는 32 비트 단어다 — [0..3] RHIDrawIndirectCommand, 그 뒤 살아 있는 수 · 지금 반쪽(다음 디스패치가 읽는다) ·
@@ -59,7 +61,8 @@
 #define SW_VFX_PARAM_ROW_BOIDS                   81u   // 군집 — (이웃 반지름, 분리 반지름, 분리 · 정렬 가중)(응집 가중, 최고 속력, 장애물 반지름, 장애물 가중)(장애물 중심 xyz — 방출기 공간, 0)
 #define SW_VFX_BOIDS_CELL_COUNT                  1024u // 군집 격자의 해시 칸 수(2 의 거듭제곱)
 #define SW_VFX_BOIDS_MAX_NEIGHBORS               32u   // 입자 하나가 보는 이웃 수
-#define SW_VFX_PARAM_ROW_FIRST_STEP              84u   // 단계마다 한 행 (만들 입자 수, 첫 입자 번호 lo, hi, 0) — 커브 키는 그 뒤
+#define SW_VFX_PARAM_ROW_BUFFER                  84u   // 페이지 안의 시작 위치 (입자 상태 원소, 렌더 입력 원소, 인자 단어, 0)
+#define SW_VFX_PARAM_ROW_FIRST_STEP              85u   // 단계마다 한 행 (만들 입자 수, 첫 입자 번호 lo, hi, 0) — 커브 키는 그 뒤
 
 // 힘장의 방향 · 모양 번호(VFXForceField)
 #define SW_VFX_FIELD_DIRECTION_UNIFORM   0u
@@ -84,11 +87,22 @@
 #define SW_VFX_FLAG_COLLIDE_KILL   8u  // 깊이 충돌 — 닿으면 사라진다
 #define SW_VFX_FLAG_DEPTH_READY    16u // 이번 프레임에 깊이 히스토리가 있다(없으면 충돌을 보지 않는다 — 첫 프레임 · 크기가 바뀐 프레임)
 
+// 정렬 일(vfx_particle_sort.hlsl) 하나의 구간 — 같은 매개변수 버퍼에 일마다 SW_VFX_SORT_ROWS 행이 이어 붙는다. 디스패치 하나가 일 여럿을 돌고 그룹 번호가 일 번호다(루트 상수 g_VFXSortParamBase 는 첫 일의 첫 행).
+#define SW_VFX_SORT_ROW_HEADER 0u // (순서 첫 칸, 모드, 렌더 입력 시작 원소, 인자 시작 단어)
+#define SW_VFX_SORT_ROW_WORLD  1u // 방출기 행렬의 열 0..2 (1..3)
+#define SW_VFX_SORT_ROW_EYE    4u // (눈 xyz, 축 사용 1/0)
+#define SW_VFX_SORT_ROW_AXIS   5u // (축 xyz, 0)
+#define SW_VFX_SORT_ROWS       6u
+
 // 메시 인스턴스 쓰기(vfx_mesh_instance.hlsl)의 구간 — 같은 매개변수 버퍼의 다른 구간이고, 루트 상수 g_VFXMeshParamBase 가 첫 행이다.
 #define SW_VFX_MESH_ROW_HEADER     0u // (풀 크기, 0, 메시 반지름, 그 행렬의 최대 축 배율) — 뒤 둘은 실수
 #define SW_VFX_MESH_ROW_WORLD      1u // 시뮬레이션 공간 → 월드 행렬 행 넷(1..4)
-#define SW_VFX_MESH_ROW_FIRST_SLOT 5u // 입자 인스턴스 칸(0 ~ 풀 - 1)마다 GPUScene 칸(행 하나에 넷, SW_VFX_INVALID_SLOT 이면 쓰지 않는다)
+#define SW_VFX_MESH_ROW_BUFFER     5u // 페이지 안의 시작 위치 (렌더 입력 원소, 인자 단어, 0, 0)
+#define SW_VFX_MESH_ROW_FIRST_SLOT 6u // 입자 인스턴스 칸(0 ~ 풀 - 1)마다 GPUScene 칸(행 하나에 넷, SW_VFX_INVALID_SLOT 이면 쓰지 않는다)
 #define SW_VFX_INVALID_SLOT        0xFFFFFFFFu
+
+// 입자 상태의 반쪽 수 — 단계마다 한쪽에서 읽어 다른 쪽에 압축한다(방출기의 상태 구간 = 풀 크기 × 이 수).
+#define SW_VFX_STATE_HALF_COUNT 2u
 
 #define SW_VFX_ARGS_WORD_ALIVE   4u
 #define SW_VFX_ARGS_WORD_HALF    5u
@@ -147,7 +161,8 @@ struct VFXParticleState
 /** @brief 방출기 하나의 그리기 기록입니다(particle.hlsl 의 g_SwParticleDraws). C++ VFXParticleRenderer 가 방출기마다 한 칸 채운다. */
 struct ParticleDrawData
 {
-    uint  _particleCount;    // 렌더 입력 버퍼의 원소 수. 범위 밖 입자를 막는다(loadParticle)
+    uint  _particleFirst;    // 이 방출기 렌더 입력의 첫 원소(방출기들이 한 버퍼를 나눠 쓴다)
+    uint  _particleCount;    // 이 방출기 렌더 입력의 원소 수. 범위 밖 입자를 막는다(loadParticle)
     uint  _subImageColumns;  // 플립북 열 수(1 = 플립북 없음)
     uint  _subImageRows;     // 플립북 행 수
     float _velocityStretch;  // 속도 늘임(초): 늘어나는 길이 = 속력 × 이 값

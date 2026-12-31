@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Renderer/VFX/VFXGPUMeshReadback.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
@@ -73,6 +74,8 @@ namespace sw
                 continue;
             meta._arrBatch[meta._emitterCount] = listInstance[source._instanceSlot]._meshBatchIndex;
             ++meta._emitterCount;
+            if ( VectorUtil::findBy<&RHIBufferTransition::_buffer>( _listBefore, source._argsBuffer ) != nullptr )
+                continue; // 방출기들이 버퍼 하나를 나눠 쓴다 — 전이는 버퍼마다 한 번이다
             _listBefore.push_back( RHIBufferTransition{ source._argsBuffer, RHIBufferState::CopySource } );
             _listAfter.push_back( RHIBufferTransition{ source._argsBuffer, RHIBufferState::IndirectArgument } ); // 프레임 그래프 표의 등록 접근(프레임 시작이자 끝 — `VFXGPUSimulation::registerFrameResources`)
         }
@@ -86,7 +89,7 @@ namespace sw
                 continue;
             const uint64 wordOffset = static_cast<uint64>( emitterIndex ) * kWordsPerEmitter * kVFXGPUMeshReadbackWordBytes;
             const uint64 batchArgs  = static_cast<uint64>( meta._arrBatch[emitterIndex] ) * sizeof( RHIDrawIndexedIndirectCommand );
-            cmd.copyBufferRegion( _probeBuffer._buffer, wordOffset, source._argsBuffer, static_cast<uint64>( SW_VFX_ARGS_WORD_ALIVE ) * kVFXGPUMeshReadbackWordBytes, kVFXGPUMeshReadbackWordBytes );
+            cmd.copyBufferRegion( _probeBuffer._buffer, wordOffset, source._argsBuffer, ( static_cast<uint64>( source._argsFirst ) + SW_VFX_ARGS_WORD_ALIVE ) * kVFXGPUMeshReadbackWordBytes, kVFXGPUMeshReadbackWordBytes );
             cmd.copyBufferRegion( _probeBuffer._buffer, wordOffset + kVFXGPUMeshReadbackWordBytes, mainIndirectArgs, batchArgs + kInstanceCountOffset, kVFXGPUMeshReadbackWordBytes );
             ++emitterIndex;
         }
