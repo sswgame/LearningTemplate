@@ -24,7 +24,7 @@ namespace sw
     struct RenderTargetInfo;
 
     /** @class PassCapture @brief 고른 패스의 사본 텍스처입니다. 갖추기 · 놓기는 렌더 스레드, 뜨기는 그 패스의 기록 워커가 한다. */
-    class SW_DEV_TOOLS_API PassCapture
+    class PassCapture
     {
     public:
         /**

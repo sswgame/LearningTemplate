@@ -455,6 +455,7 @@ SW_TEST_CASE( GlyphAtlasTest, WaitingThreadRasterizesAtMostOneBackgroundGlyph )
     const sw::FontFaceID                face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
     sw::GlyphCache                      cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
     sw::vector<sw::GlyphCache::Request> listRequest;
+    sw::vector<const sw::CachedGlyph*>  listGlyph;
     for ( uint32 index = 0; index < kGlyphCount; ++index )
     {
         listRequest.push_back( sw::GlyphCache::Request{ face, 'A' + index } );
@@ -463,7 +464,7 @@ SW_TEST_CASE( GlyphAtlasTest, WaitingThreadRasterizesAtMostOneBackgroundGlyph )
     tasks.waitAll( "GlyphAtlasTest" ); // 앞 케이스가 남긴 Low 일이 줄 앞에 서지 않게 한다
     {
         const sw::test::HeldWorkers heldWorkers;
-        cache.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1 );
+        cache.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1, listGlyph );
         cache.beginFrame(); // 굽기를 낸다
         SW_EXPECT_EQUAL( 0u, rasterizer.getBakedCount() );
 
@@ -505,9 +506,10 @@ SW_TEST_CASE( GlyphAtlasTest, BackgroundGlyphsUploadWithinTheFrameLimit )
         listRequest.push_back( sw::GlyphCache::Request{ face, 'A' + index } );
     }
     const sw::span<const sw::GlyphCache::Request> listAll{ listRequest.data(), listRequest.size() };
+    sw::vector<const sw::CachedGlyph*>            listGlyph;
     cache.setRasterBudgetNanoseconds( kLargeBudget );
     cache.setUploadLimit( sw::FrameCountLimit::fromCount( kUploadLimit ) );
-    cache.createGlyphs( listAll, cache.getFrameIndex() );
+    cache.createGlyphs( listAll, cache.getFrameIndex(), listGlyph );
     cache.beginFrame(); // 굽기를 낸다
     cache.waitRasterize();
 
@@ -523,7 +525,7 @@ SW_TEST_CASE( GlyphAtlasTest, BackgroundGlyphsUploadWithinTheFrameLimit )
         SW_EXPECT_EQUAL( previousCount == 0 ? 1u : expectedCount - previousCount, static_cast<uint32>( listUpload.size() ) ); // 첫 프레임은 새 페이지 전체 한 건이다
         previousCount = expectedCount;
 
-        cache.createGlyphs( listAll, cache.getFrameIndex() ); // 화면은 미룬 글자를 프레임마다 다시 묻는다
+        cache.createGlyphs( listAll, cache.getFrameIndex(), listGlyph ); // 화면은 미룬 글자를 프레임마다 다시 묻는다
         for ( uint32 index = 0; index < kGlyphCount; ++index )
         {
             SW_EXPECT_TRUE( cache.findGlyph( face, 'A' + index )._status == ( index < expectedCount ? sw::GlyphLookupStatus::Ready : sw::GlyphLookupStatus::Deferred ) );

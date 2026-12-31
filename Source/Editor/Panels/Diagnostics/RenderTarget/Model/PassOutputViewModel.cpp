@@ -94,9 +94,10 @@ namespace sw::editor
             registry.snapshotPasses( _listPass );
             if ( VectorUtil::contains( _listPass, wantedPass ) == false ) // 파이프라인이 바뀌어 없어진 패스
                 wantedPass = findDefaultPass( listTarget, _listPass );
-            _passName               = wantedPass;
-            _generation             = generation;
-            const string depthLabel = _passName + RenderTargetInfo::kDepthProducerSuffix;
+            _passName         = wantedPass;
+            _generation       = generation;
+            string depthLabel = _passName;
+            depthLabel += RenderTargetInfo::kDepthProducerSuffix;
             for ( const RenderTargetInfo& target : listTarget )
             {
                 const RenderTargetRegistrySubsystem::CaptureName name     = RenderTargetRegistrySubsystem::CaptureName::parse( target._name );

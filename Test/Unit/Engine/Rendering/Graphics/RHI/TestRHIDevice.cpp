@@ -34,7 +34,7 @@
 #include "Unit/Core/Log/Backend/AsyncLogBackendTestAccess.h"
 #include "Unit/Core/Log/FormattedLogCapture.h"
 #include "Unit/Core/Log/ScopedGlobalLogBackend.h"
-#include "Unit/Engine/Rendering/Graphics/HeldWorkers.h"
+#include "Unit/Engine/Base/Subsystem/HeldWorkers.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"

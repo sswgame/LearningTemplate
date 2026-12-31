@@ -767,7 +767,8 @@ SW_TEST_CASE( TickModesTest, DeferredQueueProfilesCallbacksByTargetType )
     GameObject* const     pObject    = manager.createGameObject( hashed_string( "Target" ) );
     const SceneComponent* pComponent = pObject->addComponent<SceneComponent>();
     SW_REQUIRE_TRUE( pComponent != nullptr );
-    const string typeScopeName = string( "GT.Scene.tick.postTick.type." ) + pComponent->getTypeName().c_str();
+    string typeScopeName = "GT.Scene.tick.postTick.type.";
+    typeScopeName += pComponent->getTypeName().c_str();
 
     DeferredDelegateQueue scopedQueue;
     scopedQueue.enableCallbackProfile();

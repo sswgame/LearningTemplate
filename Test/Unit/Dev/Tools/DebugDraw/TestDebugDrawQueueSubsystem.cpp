@@ -147,7 +147,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, ScreenMessagesReplaceTheLineWithTheSa
     DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.1f } );
     SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleScreenMessages().size() );
 
-    queue.setCategoryEnabled( DebugDrawQueueSubsystem::kScreenMessageCategoryName, false );
+    queue.setCategoryEnabled( hashed_string( DebugDrawQueueSubsystem::kScreenMessageCategoryName ), false );
     DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( queue.getVisibleScreenMessages().empty() );
     queue.resetGameInstanceState( GameInstanceBoundary::Ended );
