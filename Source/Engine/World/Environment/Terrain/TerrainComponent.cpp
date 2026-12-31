@@ -136,14 +136,14 @@ namespace sw
             /** @brief 청크 하나의 메시 결과 칸입니다(`ChunkVertexJob` 이 청크마다 하나 쓴다). */
             struct ChunkMeshBuild
             {
-                vector<MeshVertex> _listVertex; ///< 합친 정점(삼각형 목록으로 만든 뒤 합친다)
-                vector<uint32>     _listIndex;  ///< 합친 정점 안의 인덱스
+                vector<MeshVertex> _listVertex; ///< 격자 점마다 하나인 정점
+                vector<uint32>     _listIndex;  ///< 그 정점의 삼각형 인덱스
             };
 
             /**
              * @brief 청크 메시 정점 만들기 한 덩어리입니다. 워커는 높이장을 읽기만 하고 자기 구간의 정점 배열만 씁니다.
-             * @details 탄젠트도 여기서 구한다(`MeshTangentBuilder::computeTangents` — 정점만 읽고 쓴다). 게임 스레드에서 청크마다 구하면 지형 전체(청크 64, 정점 39 만)에 Debug 3.5 초가 들고,
-             *          씬 열기 · 플레이 · 멈춤 · 백엔드 교체마다 다시 세운다.
+             * @details 탄젠트도 여기서 구한다(`MeshTangentBuilder::computeTangents` — 정점만 읽고 쓴다). 게임 스레드에서 청크마다 구하면 그 비용이
+             *          씬 열기 · 플레이 · 멈춤 · 백엔드 교체의 한 프레임에 몰린다.
              */
             struct ChunkVertexJob
             {
@@ -158,15 +158,12 @@ namespace sw
                     const ChunkMeshRequest& request = _pRequest[index];
                     const uint32            chunkX  = _pLayout->getChunkX( request._chunkIndex );
                     const uint32            chunkZ  = _pLayout->getChunkZ( request._chunkIndex );
-                    vector<MeshVertex>      listTriangleVertex;
-                    TerrainMeshBuilder::makeChunkVertices( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, request._arrNeighborLOD, listTriangleVertex );
+                    TerrainMeshBuilder::makeChunkVertices( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, request._arrNeighborLOD, outBuild._listVertex, outBuild._listIndex );
                     // 지오모프 정점은 색 · 탄젠트 칸에 섞기 값을 담는다 - 탄젠트를 구하면 지운다.
                     if ( _geomorphLODDistance > 0.0f )
-                        TerrainMeshBuilder::applyGeomorph( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, _geomorphLODDistance, listTriangleVertex );
+                        TerrainMeshBuilder::applyGeomorph( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, _geomorphLODDistance, outBuild._listVertex );
                     else
-                        MeshTangentBuilder::computeTangents( listTriangleVertex );
-                    // 격자 정점은 이웃 삼각형 여섯이 나눠 쓴다 — 비트까지 같은 정점을 합친다(지오모프 값도 정점 칸이라 같이 본다). 정점 셰이더 · 업로드가 약 1/6 이다.
-                    MeshTangentBuilder::weldTriangleList( listTriangleVertex, outBuild._listVertex, outBuild._listIndex );
+                        MeshTangentBuilder::computeTangents( outBuild._listVertex, outBuild._listIndex );
                 }
             };
 
@@ -207,6 +204,7 @@ namespace sw
         , _bHeightsWritten{ SW_FALSE }
         , _bHolesWritten{ SW_FALSE }
         , _bResolutionReplaced{ SW_FALSE }
+        , _bLODPending{ SW_FALSE }
         , _loadedHeightfieldPath{}
         , _heightfieldSourceHash{ 0 }
         , _layerWeightsSourceHash{ 0 }
@@ -336,6 +334,8 @@ namespace sw
         const bool bHasChunks = _listChunk.empty() == false;
         if ( bHasChunks && context.getManager().getViews().tryGetPose( viewPosition, viewForward ) )
             (void)updateLODs( viewPosition );
+        else
+            chooseInitialLODs();
     }
 
     void TerrainComponent::rebuildStaleChunkMeshes()
@@ -969,6 +969,7 @@ namespace sw
         }
         _listChunk.clear();
         _listStaleChunk.clear();
+        _bLODPending = SW_FALSE;
     }
 
     void TerrainComponent::createChunks()
@@ -982,10 +983,11 @@ namespace sw
             const uint32 chunkX = _layout.getChunkX( chunkIndex );
             const uint32 chunkZ = _layout.getChunkZ( chunkIndex );
             Chunk&       chunk  = _listChunk[chunkIndex];
-            chunk._lod          = 0;
+            // 시점을 모르는 동안은 가장 거친 메시로 둔다. LOD 0 으로 지으면 첫 틱이 먼 청크를 버리고 다시 짓는다.
+            chunk._lod = _layout._maxLOD;
             for ( uint32& neighborLOD : chunk._arrNeighborLOD )
             {
-                neighborLOD = 0;
+                neighborLOD = _layout._maxLOD;
             }
             shared_ptr<Mesh> placeholder = Mesh::create( MeshCPUAccess::Keep );
             placeholder->setVertexFormat( MeshVertexFormat::HighPrecision ); // 청크 메시와 같은 형식(아래 setMesh)
@@ -995,6 +997,7 @@ namespace sw
             chunk._batch->setLocalBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );
             listAllChunk[chunkIndex] = chunkIndex;
         }
+        _bLODPending = SW_TRUE;
         // 메시를 모두 채운 뒤에 등록한다 — 빈 메시 배치가 레지스트리에 한 번도 보이지 않는다.
         rebuildChunkMeshes( listAllChunk );
         if ( _pPrimitiveRegistry == nullptr )
@@ -1067,7 +1070,7 @@ namespace sw
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             // 지오모프는 색 · 탄젠트 칸에 단위 벡터가 아닌 값(델타 · 청크 경계 · 지면 높이)을 싣는다 — 노멀 · 탄젠트를 줄이는 기본 형식에 넣지 않는다(언리얼 랜드스케이프 전용 vertex factory 자리).
             mesh->setVertexFormat( MeshVertexFormat::HighPrecision );
-            // 탄젠트(또는 지오모프 값)와 인덱스는 워커가 채웠다 — 번호는 합친 정점 안이다.
+            // 탄젠트(또는 지오모프 값)와 인덱스는 워커가 채웠다 — 번호는 그 정점 안이다.
             (void)mesh->setGeometryWithTangents( std::move( listBuild[index]._listVertex ), std::move( listBuild[index]._listIndex ) );
             // 가장 오래 쓰지 않은 칸을 버리고 앞에 넣는다.
             std::rotate( chunk._arrCachedMesh, chunk._arrCachedMesh + kChunkMeshCacheCount - 1, chunk._arrCachedMesh + kChunkMeshCacheCount );
@@ -1093,7 +1096,7 @@ namespace sw
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             const float32 distance   = Internal::computeChunkDistance( _heightfield, _layout, _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ), viewPosition );
-            const uint32  currentLOD = _listChunk[chunkIndex]._lod;
+            const uint32  currentLOD = _bLODPending == SW_TRUE ? 0u : _listChunk[chunkIndex]._lod; // 처음 고를 때의 거친 메시는 이력이 아니다 — 여유는 고운 쪽을 붙든다
             uint32        wantedLOD  = TerrainMeshBuilder::selectLOD( distance, _lodDistance, _layout._maxLOD );
             // 임계값 근처에서 흔들리지 않게 한다. 바꾸는 쪽으로 10 % 더 넘어야 바꾼다.
             if ( bKeepHysteresis && wantedLOD != currentLOD )
@@ -1104,7 +1107,30 @@ namespace sw
             }
             _listWantedLOD[chunkIndex] = wantedLOD;
         }
+        return applyWantedLODs();
+    }
 
+    void TerrainComponent::chooseInitialLODs()
+    {
+        if ( _bLODPending == SW_FALSE )
+            return;
+        const GameObjectManager* const pManager = findManager();
+        float3                         viewPosition{};
+        float3                         viewForward{};
+        if ( pManager != nullptr && pManager->getViews().tryGetPose( viewPosition, viewForward ) )
+        {
+            (void)updateLODs( viewPosition );
+            return;
+        }
+        // 카메라 컴포넌트가 없는 씬(미리보기)은 틱이 거리를 재지 못한다 — 가까이 보아도 맞는 LOD 0 으로 둔다.
+        _listWantedLOD.assign( _listChunk.size(), 0u );
+        (void)applyWantedLODs();
+    }
+
+    uint32 TerrainComponent::applyWantedLODs()
+    {
+        const uint32 chunkCount = static_cast<uint32>( _listChunk.size() );
+        _bLODPending            = SW_FALSE;
         vector<uint32> listRebuild;
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {

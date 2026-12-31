@@ -287,7 +287,12 @@ namespace sw
         pObjects->getSubsystem<AnimationSubsystem>().setLODViews( _listLODView );
         pObjects->getSubsystem<MeshLODSubsystem>().setViews( _listLODView );
         if ( bViewCut == false || packet._bHasViewProj == SW_FALSE )
+        {
+            // 틱 뒤에 새로 만든 지형(편집 · 틱하지 않는 미리보기 씬)은 아직 자리만 잡은 거친 메시다.
+            pObjects->forEachActiveRegistered<TerrainComponent>( _listCutScratch, []( TerrainComponent& terrain )
+            { terrain.chooseInitialLODs(); } );
             return;
+        }
         // 컷 · 순간 이동한 프레임은 LOD 이력을 지우고 스냅샷 앞에서 최종 단계를 고른다(언리얼 `bCameraCut` 이 LOD 이력을 버리는 자리).
         // GPU 인스턴스 LOD · HZB · TAA 는 뷰의 `_bCut` 이, 텍스처 스트리밍 바퀴는 메시 LOD 의 컷 번호가 맡는다.
         pObjects->flushSceneTransforms();

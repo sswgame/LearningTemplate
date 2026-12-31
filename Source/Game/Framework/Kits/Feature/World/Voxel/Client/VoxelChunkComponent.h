@@ -6,11 +6,11 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -18,6 +18,7 @@
 namespace sw
 {
     class GameObjectHandle;
+    class Mesh;
     class MeshComponent;
 
     /**
@@ -25,7 +26,7 @@ namespace sw
      * @brief 청크 프리팹의 컴포넌트입니다. 같은 오브젝트에 불투명 메시(첫 메시 컴포넌트)와 물 메시(이름 `_waterMeshName`)가 있습니다.
      * @details 메시는 프리팹에 들어 있지 않고, 이 컴포넌트가 절차적으로 만들어 보관합니다.
      *          월드 뷰가 틱 뒤에 `requestRebuild` 로 요청하면, 다음 틱의 기본 그룹(`DuringPhysics`)에서 디렉터의 월드를 읽어 메싱합니다.
-     *          이때 청크들의 메싱은 서로 나란히 실행됩니다. 결과를 엔진 메시로 옮기는 일은 틱이 끝난 뒤 게임 스레드에서 합니다.
+     *          이때 청크들은 엔진 메시(탄젠트 · 경계)까지 서로 나란히 짓습니다. 지은 메시로 갈아 끼우는 일만 틱이 끝난 뒤 게임 스레드에서 합니다.
      *          새 메시를 만들어 교체하므로 렌더러가 그리는 중인 정점 버퍼를 덮어쓰지 않습니다. 이전 메시는 컴포넌트가 해제할 때 사라집니다.
      */
     REFLECT( Category = "Voxel", DisplayName = "Voxel Chunk", Tooltip = "Procedural opaque and water meshes of one voxel chunk" )
@@ -55,7 +56,7 @@ namespace sw
         bool hasPendingMesh() const { return _bRebuildRequested == SW_TRUE || _bApplyScheduled == SW_TRUE; }
 
     private:
-        /** @brief 메싱한 정점을 엔진 메시로 옮겨 적용합니다. 틱이 끝난 뒤 게임 스레드에서 부르고, 정점이 없으면 메시를 숨깁니다. */
+        /** @brief 틱에서 지은 메시로 갈아 끼웁니다. 틱이 끝난 뒤 게임 스레드에서 부르고, 면이 없으면 메시를 숨깁니다. */
         void           applyMeshes();
         MeshComponent* findWaterMesh() const;
 
@@ -68,7 +69,9 @@ namespace sw
         hashed_string _waterMeshName{};
 
         PROPERTY( NoSave )
-        VoxelChunkMesh _scratchMesh;
+        shared_ptr<Mesh> _builtOpaqueMesh; ///< 틱에서 지어 `applyMeshes` 가 달 때까지만 쥔다. 면이 없으면 nullptr
+        PROPERTY( NoSave )
+        shared_ptr<Mesh> _builtWaterMesh;
         PROPERTY( NoSave )
         optional<uint32> _requestedRevision;
         PROPERTY( NoSave )

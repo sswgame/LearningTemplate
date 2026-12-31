@@ -109,6 +109,7 @@ namespace sw
     {
     public:
         void setPulleyLength( PhysicsJointHandle, float32 ) override {}
+        uint32 raycastSegments( span<const PhysicsSegment3D>, const PhysicsQueryFilter&, span<PhysicsSegmentHit3D> ) const override { return 0; }
         void setCharacterUp( PhysicsCharacterHandle, const float3& ) override {}
 
         void destroyVehicle( PhysicsVehicleHandle ) override {}

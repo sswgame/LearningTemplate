@@ -244,20 +244,22 @@ namespace sw
         return noise > settings._snowyAbove ? VoxelBiome::Snowy : VoxelBiome::Plains;
     }
 
-    bool VoxelTerrainRules::isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings )
+    int2 VoxelTerrainRules::computeCaveSpan( int32 x, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings )
     {
-        const bool bInsideBand = 2 <= y && y <= surfaceHeight - kCaveDepth;
-        if ( settings._caveScale <= 0.0f || bInsideBand == false )
-            return false;
+        constexpr int32 kLowestY  = 2;
+        const int32     highestY  = surfaceHeight - kCaveDepth;
+        const bool      bHasDepth = kLowestY <= highestY;
+        if ( settings._caveScale <= 0.0f || bHasDepth == false )
+            return int2{ 0, 0 };
         // 굴은 평면 노이즈의 등고선(0.5 근처)을 따라 흐르고, 굴의 높이는 다른 노이즈가 정한다. 3D 노이즈 없이 이어진 굴이 나온다.
         const float32 sampleX = static_cast<float32>( x ) * settings._caveScale;
         const float32 sampleZ = static_cast<float32>( z ) * settings._caveScale;
         const float32 path    = Noise::sampleFractal( sampleX, sampleZ, settings._seed ^ VoxelTerrainRulesInternal::kCaveSalt, 2 );
         if ( MathUtil::abs( path - 0.5f ) >= settings._caveWidth )
-            return false;
+            return int2{ 0, 0 };
         const float32 level  = Noise::sampleFractal( sampleX * 0.5f, sampleZ * 0.5f, settings._seed ^ VoxelTerrainRulesInternal::kCaveYSalt, 2 );
-        const int32   center = 2 + MathUtil::roundToInt<int32>( level * static_cast<float32>( MathUtil::max( surfaceHeight - kCaveDepth - 2, 0 ) ) );
-        return MathUtil::abs( y - center ) <= 1;
+        const int32   center = kLowestY + MathUtil::roundToInt<int32>( level * static_cast<float32>( highestY - kLowestY ) );
+        return int2{ MathUtil::max( center - 1, kLowestY ), MathUtil::min( center + 1, highestY ) + 1 };
     }
 
     VoxelTerrainReport VoxelTerrainRules::fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock )
@@ -286,6 +288,7 @@ namespace sw
                 const bool       bBeach = VoxelTerrainRulesInternal::isBeachHeight( height, settings );
                 const VoxelBiome biome  = computeBiome( x, z, settings );
                 const bool       bSandy = bBeach || biome == VoxelBiome::Desert;
+                const int2       cave   = computeCaveSpan( x, z, height, settings );
                 for ( int32 y = 0; y <= height; ++y )
                 {
                     VoxelBlockIndex block = blocks._stone;
@@ -295,7 +298,7 @@ namespace sw
                         block = bSandy ? blocks._sand : ( biome == VoxelBiome::Snowy ? blocks._snow : blocks._grass );
                     else if ( y > height - settings._dirtDepth )
                         block = bSandy ? blocks._sand : blocks._dirt;
-                    if ( isCaveCell( x, y, z, height, settings ) )
+                    if ( cave._x <= y && y < cave._y )
                         block = kVoxelAirBlock;
                     chunk.place( x, y, z, block );
                 }

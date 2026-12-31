@@ -1,6 +1,6 @@
 /**
  * @file VoxelMesher.h
- * @brief 청크 하나를 삼각형 목록으로 만듭니다. 드러난 면만 만들고, 같은 블록 면은 사각형 하나로 합치며(그리디 메싱), 타일 칸 UV, 면 밝기, 꼭짓점 그늘(AO)을 넣습니다.
+ * @brief 청크 하나를 인덱스 메시로 만듭니다. 드러난 면만 만들고, 같은 블록 면은 사각형 하나로 합치며(그리디 메싱), 타일 칸 UV, 면 밝기, 꼭짓점 그늘(AO)을 넣습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -18,19 +18,20 @@ namespace sw
 
     /**
      * @brief 청크 메시입니다. 반투명 블록(색 알파가 1보다 작은 물과 유리)은 따로 모아 투명 머티리얼로 그립니다.
-     * @details 정점은 엔진이 메시를 짓는 정점(`MeshBuildVertex`) 그대로다 — 메시에 옮겨 담지 않고 넘긴다. `_uv` 는 아틀라스 좌표가 아니라
+     * @details 정점은 엔진 메시의 정점 그대로라 옮겨 담지 않고 넘긴다(탄젠트는 `Mesh::setGeometry` 가 구한다). UV 는 아틀라스 좌표가 아니라
      *          `타일 칸(열, 행) × VoxelMesher::kTileUVStride + 면 안 블록 좌표` 다. 셰이더(voxel_blocks.hlsl)가 풀어 타일을 블록마다 되풀이한다.
      */
     struct VoxelChunkMesh
     {
-        vector<MeshBuildVertex> _listOpaqueVertex{};
-        vector<MeshBuildVertex> _listTranslucentVertex{};
-
-        void clear()
+        /** @brief 사각형마다 정점 넷과 인덱스 여섯(삼각형 둘)입니다. */
+        struct Surface
         {
-            _listOpaqueVertex.clear();
-            _listTranslucentVertex.clear();
-        }
+            vector<MeshVertex> _listVertex{};
+            vector<uint32>     _listIndex{};
+        };
+
+        Surface _opaque{};
+        Surface _translucent{};
     };
 
     /**
@@ -51,7 +52,8 @@ namespace sw
         /** @brief UV 의 타일 칸 간격입니다. 면 안 블록 좌표(최대 `kVoxelChunkHeight`)보다 커야 하고 voxel_blocks.hlsl 의 `kVoxelTileUVStride` 와 같습니다. */
         static constexpr float32 kTileUVStride = 128.0f;
 
-        static void fillChunkMesh( const VoxelWorld& world, int32 chunkX, int32 chunkZ, VoxelChunkMesh& outMesh );
+        /** @brief 올라온 청크 하나를 메싱합니다. 월드를 읽기만 하므로 청크마다 다른 스레드가 불러도 됩니다. */
+        [[nodiscard]] static VoxelChunkMesh makeChunkMesh( const VoxelWorld& world, int32 chunkX, int32 chunkZ );
         /** @brief 면 하나의 밝기입니다. 위쪽은 1, 옆쪽은 0.85와 0.75, 아래쪽은 0.6입니다. 해가 없어도 블록 모서리가 보이게 합니다. */
         static float32 getFaceShade( VoxelFace face );
         /** @brief 광량(0 ~ 15)의 밝기입니다. 15 는 1, 0 은 윤곽만 보이는 값입니다. */

@@ -2,6 +2,7 @@
 
 #include "Engine/World/Environment/Terrain/TerrainMeshBuilder.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
@@ -161,10 +162,11 @@ namespace sw
     }
 
     void TerrainMeshBuilder::makeChunkVertices( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ, uint32 lod,
-                                                const uint32 ( &arrNeighborLOD )[static_cast<uint32>( TerrainChunkSide::Count )], vector<MeshVertex>& outListVertex )
+                                                const uint32 ( &arrNeighborLOD )[static_cast<uint32>( TerrainChunkSide::Count )], vector<MeshVertex>& outListVertex, vector<uint32>& outListIndex )
     {
         using Internal = TerrainMeshBuilderInternal;
         outListVertex.clear();
+        outListIndex.clear();
         if ( heightfield.isValid() == false || layout._chunkCells == 0 )
             return;
         lod               = MathUtil::min( lod, layout._maxLOD );
@@ -176,11 +178,16 @@ namespace sw
             arrSideStep[side] = 1u << MathUtil::max( lod, MathUtil::min( arrNeighborLOD[side], layout._maxLOD ) );
         }
 
-        const float3 translation = layout.computeChunkTranslation( heightfield, chunkX, chunkZ );
-        const uint32 baseX       = chunkX * layout._chunkCells;
-        const uint32 baseZ       = chunkZ * layout._chunkCells;
-        const uint32 cells       = layout._chunkCells;
-        outListVertex.reserve( static_cast<size_t>( cells / step ) * ( cells / step ) * 6 );
+        const float3 translation  = layout.computeChunkTranslation( heightfield, chunkX, chunkZ );
+        const uint32 baseX        = chunkX * layout._chunkCells;
+        const uint32 baseZ        = chunkZ * layout._chunkCells;
+        const uint32 cells        = layout._chunkCells;
+        const uint32 quadsPerSide = cells / step;
+        const uint32 rowStride    = quadsPerSide + 1;
+        outListVertex.reserve( static_cast<size_t>( rowStride ) * rowStride );
+        outListIndex.reserve( static_cast<size_t>( quadsPerSide ) * quadsPerSide * 6 );
+        // 접은 점도 이 LOD 의 격자 위다(접는 간격은 step 의 배수) — 격자 점마다 정점 하나를 처음 쓰는 차례에 만든다.
+        vector<uint32> listGridVertex( static_cast<size_t>( rowStride ) * rowStride, constant::InvalidIndex::kUint32 );
 
         for ( uint32 z = 0; z < cells; z += step )
         {
@@ -204,7 +211,13 @@ namespace sw
                         continue;
                     for ( const Internal::GridPoint& corner : triangle )
                     {
-                        outListVertex.push_back( Internal::makeVertex( heightfield, translation, baseX + cells / 2, baseZ + cells / 2, baseX + corner._x, baseZ + corner._z ) );
+                        uint32& vertexIndex = listGridVertex[static_cast<size_t>( corner._z / step ) * rowStride + corner._x / step];
+                        if ( vertexIndex == constant::InvalidIndex::kUint32 )
+                        {
+                            vertexIndex = static_cast<uint32>( outListVertex.size() );
+                            outListVertex.push_back( Internal::makeVertex( heightfield, translation, baseX + cells / 2, baseZ + cells / 2, baseX + corner._x, baseZ + corner._z ) );
+                        }
+                        outListIndex.push_back( vertexIndex );
                     }
                 }
             }

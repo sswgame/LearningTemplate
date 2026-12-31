@@ -31,7 +31,7 @@ namespace sw
     /** @brief 청크 하나의 블록 수입니다. */
     constexpr int32 kVoxelChunkVolume = kVoxelChunkSize * kVoxelChunkSize * kVoxelChunkHeight;
 
-    /** @brief 저장본이 없는 청크의 블록을 채우는 생성 훅입니다. @p outListBlock 는 `kVoxelChunkVolume` 칸 공기로 받아 채웁니다. 같은 입력이면 같은 블록이어야 합니다. */
+    /** @brief 저장본이 없는 청크의 블록을 채우는 생성 훅입니다. @p outListBlock 는 `kVoxelChunkVolume` 칸 공기로 받아 채웁니다. 같은 입력이면 같은 블록이어야 합니다. 여러 워커가 서로 다른 청크로 동시에 부르므로 @p world 의 크기와 카탈로그만 읽고, 공유하는 값을 쓰지 않습니다. */
     SW_DECLARE_DELEGATE( void, VoxelChunkGenerator, const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock );
 
     /**
@@ -95,6 +95,7 @@ namespace sw
 
         /**
          * @brief 가운데 청크에서 체비쇼프 거리 @p radius 안만 올라오게 합니다. 밖의 청크를 내리고, 안의 빠진 청크를 가까운 것부터 @p maxLoads 개까지 올립니다.
+         * @details 블록 채우기(저장본 풀기 · 생성 훅)는 워커가 나누고, 사전에 넣기와 판 번호는 호출 스레드가 가까운 순서로 한다 — 결과는 하나씩 올린 것과 같다.
          * @return 이번에 올리거나 내린 청크 수입니다(0 이면 바뀐 것이 없다).
          */
         uint32 updateResidency( int32 centerChunkX, int32 centerChunkZ, int32 radius, int32 maxLoads );
@@ -212,8 +213,19 @@ namespace sw
         void insertChunk( uint64 key, Chunk chunk );
         void removeChunk( uint64 key );
         void clearChunks();
-        /** @brief 생성 훅으로 @p outListBlock 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
-        [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const;
+        /** @brief 올릴 청크 하나입니다. 워커가 제 칸의 블록을 채우고 호출 스레드가 사전에 넣는다. */
+        struct ChunkLoad
+        {
+            int32                   _chunkX{ 0 };
+            int32                   _chunkZ{ 0 };
+            vector<VoxelBlockIndex> _listBlock{};
+        };
+        /** @brief 청크를 채울 저장본이나 생성 훅이 있으면 true 입니다. 둘 다 없으면 오류를 남깁니다. */
+        [[nodiscard]] bool hasBlockSource( int32 chunkX, int32 chunkZ ) const;
+        /** @brief 저장본이 있으면 풀고, 없으면 생성 훅으로 채웁니다. 둘 다 없으면 공기입니다(`hasBlockSource` 가 오류를 남긴다). 월드를 읽기만 하므로 청크마다 다른 스레드가 불러도 된다. */
+        void fillBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const;
+        /** @brief 채운 청크를 사전에 넣고 제 판 번호와 여덟 이웃의 판 번호를 올립니다. */
+        void insertLoaded( ChunkLoad&& load );
         /** @brief `makeChunkKey` 의 거꿀입니다. */
         static constexpr int32 toChunkX( uint64 key ) { return MathUtil::unpackHighInt32( key ); }
         static constexpr int32 toChunkZ( uint64 key ) { return MathUtil::unpackLowInt32( key ); }
