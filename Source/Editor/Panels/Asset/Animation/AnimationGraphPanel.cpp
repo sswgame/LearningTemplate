@@ -77,7 +77,7 @@ namespace sw::editor
         { return declared == type || declared == otherType; }
     } // namespace
 
-    SW_EDITOR_PANEL( AnimationGraphPanel, AnimationGraphPanel::kPanelID, EditorPanelCategory::Tool, AnimationGraph );
+    SW_EDITOR_PANEL( AnimationGraphPanel, "Animation Graph", "Edits animation states, transitions and blend trees on a node canvas", EditorPanelCategory::Animation, 150, SW_EDITOR_ICON_NAME( "AnimationGraph" ) );
 
     AnimationGraphPanel::AnimationGraphPanel()
         : EditorModelDocumentPanel{ EditorAssetType{ AnimationGraphAsset::kAssetType }, &ed::SetCurrentEditor }

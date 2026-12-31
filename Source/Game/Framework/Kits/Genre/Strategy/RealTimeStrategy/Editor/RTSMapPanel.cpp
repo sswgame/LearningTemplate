@@ -37,12 +37,9 @@ namespace sw::editor
         class RTSMapPanel final : public EditorPanel
         {
         public:
-            static constexpr const utf8* kPanelID    = "rts.map";
-            static constexpr const utf8* kPanelTitle = "RTS Map";
+            static constexpr const utf8* kPanelID = "rts.map";
 
             RTSMapPanel();
-
-            const utf8* getPanelTitle() const override { return kPanelTitle; }
 
         protected:
             void drawContent() override;
@@ -183,5 +180,5 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( RTSMapPanel, RTSMapPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( RTSMapPanel, "RTS Map", "Paints the terrain, resources and start points of a strategy map", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Map" ) );
 } // namespace sw::editor

@@ -36,8 +36,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) EditorPanel: 제목과 그리기
         // ------------------------------------------------------------------------------
-        /** @brief 창 제목을 반환합니다. */
-        const utf8* getPanelTitle() const override { return "Render Targets"; }
         /** @brief ImGui 에 등록한 미리보기 텍스처를 해제합니다. */
         void shutdown() override;
 

@@ -46,7 +46,6 @@ namespace sw::editor
 
         VFXPreviewPanel();
 
-        const utf8* getPanelTitle() const override { return "VFX Preview"; }
         /** @brief 고른 방출기 번호입니다. 없으면 -1 입니다(감시 값 `Editor.VFXSelectedEmitter`). */
         int32 getSelectedEmitter() const;
         /** @brief 방출기 수입니다(편집 중인 원문, 감시 값 `Editor.VFXEmitterCount`). */
@@ -91,7 +90,7 @@ namespace sw::editor
         uint32             _autoReloadCount; ///< 파일이 바뀌어 다시 읽은 횟수
     };
 
-    SW_EDITOR_PANEL( VFXPreviewPanel, VFXPreviewPanel::kPanelID, EditorPanelCategory::Tool, VFXPreview );
+    SW_EDITOR_PANEL( VFXPreviewPanel, "VFX Preview", "Edits the emitters of an effect and plays it", EditorPanelCategory::Rendering, 190, SW_EDITOR_ICON_NAME( "Ability" ) );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewParticleCount, "Editor.VFXPreviewParticleCount",
                                "Particles the effect in the VFX Preview panel spawned this run, CPU and GPU emitters alike (fails while the panel is closed or has no preview scene)",
                                VFXPreviewPanel, &VFXPreviewPanel::tryGetPreviewSpawnedParticleCount, Render );

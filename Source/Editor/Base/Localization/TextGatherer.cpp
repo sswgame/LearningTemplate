@@ -124,7 +124,9 @@ namespace sw
                         if ( isCodeMacro( identifier ) )
                             readMacroCall( identifier );
                         else if ( identifier == kCommandMacro )
-                            readCommandRegistration();
+                            readRegistration( kCommandMacro, 2, "Editor command name", "Editor command tooltip" ); // 앞 두 칸은 이름 · id
+                        else if ( identifier == kPanelMacro )
+                            readRegistration( kPanelMacro, 1, "Editor panel name", "Editor panel tooltip" ); // 앞 한 칸은 클래스
                         else if ( identifier == kEnumMacro )
                             _bEnumMacroPending = SW_TRUE;
                         else if ( identifier == kEnumKeyword )
@@ -137,6 +139,7 @@ namespace sw
 
         private:
             static constexpr string_view kCommandMacro    = "SW_EDITOR_COMMAND";
+            static constexpr string_view kPanelMacro      = "SW_EDITOR_PANEL";
             static constexpr string_view kEnumMacro       = "ENUM";
             static constexpr string_view kEnumKeyword     = "enum";
             static constexpr string_view kEnumeratorMacro = "ENUMERATOR";
@@ -428,29 +431,33 @@ namespace sw
             }
 
             /**
-             * @brief 에디터 명령 등록 줄(`SW_EDITOR_COMMAND( 이름, id, 라벨, 툴팁, … )`)의 라벨과 툴팁을 모읍니다. 영어 원문이 키다(`EditorDataLocalization::localize`).
-             * @details 언리얼 `UI_COMMAND` 의 글을 GatherText 가 모으는 자리다. 이름 · id 는 상수일 수 있어 읽지 않고 건너뛴다.
+             * @brief 에디터 등록 줄(`SW_EDITOR_COMMAND( 이름, id, 라벨, 툴팁, … )` · `SW_EDITOR_PANEL( 클래스, 이름, 툴팁, … )`)의 이름과 툴팁을 모읍니다. 영어 원문이 키다
+             *        (`EditorDataLocalization::localize`).
+             * @details 언리얼 `UI_COMMAND` 의 글을 GatherText 가 모으는 자리다. 글 앞의 칸 @p skippedCount 개는 상수일 수 있어 읽지 않고 건너뛴다.
              */
-            void readCommandRegistration()
+            void readRegistration( string_view macroName, uint32 skippedCount, string_view labelContext, string_view tooltipContext )
             {
                 const uint32 callLine = _line;
                 skipSpaceAndComments();
                 if ( _cursor.consume( '(' ) == false )
                     return;
-                skipValue(); // 이름
-                (void)_cursor.consume( ',' );
-                skipValue(); // id
-                (void)_cursor.consume( ',' );
+                for ( uint32 index = 0; index < skippedCount; ++index )
+                {
+                    skipValue();
+                    (void)_cursor.consume( ',' );
+                }
                 string     label;
                 string     tooltip;
                 const bool bRead = readConcatenatedLiteral( label ) && _cursor.consume( ',' ) && readConcatenatedLiteral( tooltip );
                 if ( bRead == false )
                 {
-                    _pGatherer->addIssue( makeLocation( callLine ), "SW_EDITOR_COMMAND 의 라벨과 툴팁은 문자열 리터럴이어야 한다 - 글을 모으지 못했다", LogLevel::Error );
+                    fixed_string<constant::buffer::kMax256> issueText;
+                    formatstring( issueText, "%# 의 이름과 툴팁은 문자열 리터럴이어야 한다 - 글을 모으지 못했다", macroName );
+                    _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                     return;
                 }
-                _pGatherer->addTextOrKey( label, "Editor command name", _originName );
-                _pGatherer->addTextOrKey( tooltip, "Editor command tooltip", _originName );
+                _pGatherer->addTextOrKey( label, labelContext, _originName );
+                _pGatherer->addTextOrKey( tooltip, tooltipContext, _originName );
             }
 
             /** @brief 전처리 줄 하나를 건너뜁니다(X 매크로로 열거자를 펼치는 본문). 줄 끝의 `\` 는 줄을 잇는다. */

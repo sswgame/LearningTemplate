@@ -13,7 +13,6 @@
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -56,22 +55,6 @@ namespace sw::editor
             item._title    = desc._label;
             item._detail   = desc._tooltip;
             item._key      = desc._id;
-            inoutListItem.push_back( std::move( item ) );
-        }
-    }
-
-    void EditorSearchItem::appendPanels( vector<EditorSearchItem>& inoutListItem )
-    {
-        for ( const EditorPanelCollectionSubsystem::Entry& panel : editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
-        {
-            EditorSearchItem item{};
-            item._source   = EditorSearchSource::Panel;
-            item._category = "Panel";
-            StringBuilder<constant::buffer::kMax256> titleBuilder;
-            titleBuilder.appendFormat( "Open Panel: %#", panel._title );
-            item._title  = titleBuilder.toString();
-            item._detail = "Editor Panel";
-            item._key    = panel._id;
             inoutListItem.push_back( std::move( item ) );
         }
     }
@@ -221,11 +204,6 @@ namespace sw::editor
             {
                 // 팔레트는 대상 없이 실행한다 — 꺼진 명령이면 아무 일도 없다
                 (void)editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>().request( item._key, EditorCommandTarget::none() );
-                return;
-            }
-            case EditorSearchSource::Panel:
-            {
-                editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( item._key.c_str(), true );
                 return;
             }
             case EditorSearchSource::GameObject:

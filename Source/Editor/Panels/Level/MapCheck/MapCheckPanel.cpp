@@ -82,7 +82,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( MapCheckPanel, MapCheckPanel::kPanelID, EditorPanelCategory::Tool, MapCheck );
+    SW_EDITOR_PANEL( MapCheckPanel, "Map Check", "Lists the problems found in the scene and selects the object of each", EditorPanelCategory::Level, 460, SW_EDITOR_ICON_NAME( "ListChecks" ) );
     SW_EDITOR_REGISTER( EditorStatusBarItemRegistration, MapCheck, { MapCheckPanel::kPanelID, 100 }, &MapCheckPanelInternal::drawStatusItem );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorMapCheckFixableRows, "Editor.MapCheckFixableRows", "Map Check rows with a safe fix in the last drawn frame (the Fix All count)",
                                    MapCheckPanel, &MapCheckPanel::getFixableRowCount, Simulation );

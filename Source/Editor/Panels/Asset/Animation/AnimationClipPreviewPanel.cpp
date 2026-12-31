@@ -68,8 +68,6 @@ namespace sw::editor
 
         AnimationClipPreviewPanel();
 
-        const utf8* getPanelTitle() const override { return "Clip Preview"; }
-
         /** @brief 저장이 쓰는 파일은 연 클립이 아니라 원본 모델의 곁 데이터다. 고칠 수 없는 클립은 쓸 파일이 없다. */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
 
@@ -144,7 +142,7 @@ namespace sw::editor
         float32                       _trackTime;       ///< 트랙 시간축의 재생 머리(초). 몸이 재생 중이면 그 시각을 따른다
     };
 
-    SW_EDITOR_PANEL( AnimationClipPreviewPanel, AnimationClipPreviewPanel::kPanelID, EditorPanelCategory::Tool, AnimationClipPreview );
+    SW_EDITOR_PANEL( AnimationClipPreviewPanel, "Clip Preview", "Plays an animation clip on a model and edits its notifies", EditorPanelCategory::Animation, 230, SW_EDITOR_ICON_NAME( "AnimationClip" ) );
     SW_AUTOMATION_PANEL_WATCH( editorClipPreviewDuration, "Editor.ClipPreviewDuration", "Seconds of the clip the Clip Preview panel body plays (fails while the panel is closed, has no body or the clip is not read)",
                                AnimationClipPreviewPanel, &AnimationClipPreviewPanel::tryGetPreviewClipDuration, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorClipPreviewSceneFrames, "Editor.ClipPreviewSceneFrames", "Frames the Clip Preview panel asked the renderer to draw its preview scene",

@@ -260,5 +260,17 @@
 				<item>Source/Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersVisualizer.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Mesh Modifiers" source="Mesh Modifiers" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Opens the mesh modifier stack panel"
+		       source="Opens the mesh modifier stack panel"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.cpp</item>
+			</origins>
+		</entry>
 	</entries>
 </SourceStringTable>

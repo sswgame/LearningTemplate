@@ -30,8 +30,6 @@ namespace sw::editor
         PROPERTY( Required )
         DataPath _componentIconTable; ///< 컴포넌트 아이콘 표(`EditorComponentIconTable` — Category → 아이콘 · 색 이름)
         PROPERTY( Required )
-        DataPath _panelNames; ///< 패널 · 팝업 창의 보이는 이름 표(`EditorPanelTitleTable`)
-        PROPERTY( Required )
         DataPath _contentBrowserFavorites; ///< 콘텐츠 브라우저의 즐겨찾기 폴더 표(`ContentBrowserFavoriteTable`)
         PROPERTY( Required )
         DataPath _uiResolutionPresets; ///< UI 미리보기 패널의 해상도 견본 표(`UIResolutionPresetTable`)

@@ -8,9 +8,9 @@
 	<ResizeWindow width="1920" height="1080"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="editor admin.openToolPanel"/>
+	<DevCommand line="editor admin.tool"/>
 	<EditorWaitStable/>
-	<ExpectLog id="Admin.PanelOpened" count="1"/>
+	<ExpectLog id="EditorPanel.OpenRequested" contains="admin.tool" count="1"/>
 	<DevCommand line="panel.focus admin.tool"/>
 	<WaitUntil watch="Admin.LoggedIn" equals="1" timeoutWall="60"/>
 	<DevCommand line="admin.account lookup 9002"/>

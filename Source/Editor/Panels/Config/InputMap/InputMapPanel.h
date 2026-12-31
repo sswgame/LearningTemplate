@@ -31,8 +31,6 @@ namespace sw::editor
         InputMapPanel();
         ~InputMapPanel() override = default;
 
-        const utf8* getPanelTitle() const override { return "Input Map Editor"; }
-
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Floating; } // 도구 창 — 문서 기반의 기본(가운데 탭)이 아니라 옮기기 전처럼 떠 있는 창
 
         /** @brief 감시 값용입니다. 선택한 액션의 바인딩 수를 반환합니다. 선택한 액션이 없으면 false 입니다. */

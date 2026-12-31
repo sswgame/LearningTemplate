@@ -35,8 +35,6 @@ namespace sw::editor
         PrefabOverridesPanel();
         ~PrefabOverridesPanel() override = default;
 
-        /** @brief 종류 등록의 프리팹 패널 제목은 프리팹 창(`PrefabEditorPanel`)이 쓴다. 이 도구는 다른 제목을 둔다. */
-        const utf8*    getPanelTitle() const override { return "Prefab Overrides"; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Center; }
 
     protected:
@@ -57,7 +55,7 @@ namespace sw::editor
         static constexpr float32 kActionColumnWidth    = 80.0f;
     };
 
-    SW_EDITOR_PANEL( PrefabOverridesPanel, PrefabOverridesPanel::kPanelID, EditorPanelCategory::Tool, PrefabOverrides );
+    SW_EDITOR_PANEL( PrefabOverridesPanel, "Prefab Overrides", "Compares a prefab instance with its prefab and applies or reverts the differences", EditorPanelCategory::Level, 280, SW_EDITOR_ICON_NAME( "Prefab" ) );
 
     // 도구 패널이지만 열린 채 시작한다 — 기본 도킹이 가운데 탭(Scene · Game 옆)에 붙여 떠 있는 창으로 화면을 덮지 않는다(`EditorDockLayout::applyDefaultDockLayout`).
     PrefabOverridesPanel::PrefabOverridesPanel()

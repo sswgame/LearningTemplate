@@ -41,10 +41,8 @@ namespace sw::editor
         ~ProfilerPanel() override = default;
 
         // ------------------------------------------------------------------------------
-        // 1) EditorPanel: 제목과 그리기
+        // 1) EditorPanel: 도크 자리와 그리기
         // ------------------------------------------------------------------------------
-        /** @brief 창 제목을 반환합니다. */
-        const utf8*    getPanelTitle() const override { return "Profiler"; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Center; }
 
     private:

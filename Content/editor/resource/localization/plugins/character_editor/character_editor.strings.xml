@@ -1,5 +1,10 @@
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="Character Editor" source="Character Editor" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.ASceneSCharacterAppearanceComponentNamesThis"
 		       source="A scene's Character Appearance component names this id.">
 			<origins>
@@ -1095,6 +1100,37 @@
 		<entry key="EditorCharacterEditor.SocketNoSelection" source="Select a socket in the list to edit it.">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Maps the bones of one skeleton to another to reuse its animations"
+		       source="Maps the bones of one skeleton to another to reuse its animations"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Opens the character editor panel"
+		       source="Opens the character editor panel"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Opens the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
+		       source="Opens the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Paired Animation" source="Paired Animation" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Retarget Profile" source="Retarget Profile" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
 			</origins>
 		</entry>
 	</entries>

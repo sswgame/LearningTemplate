@@ -158,5 +158,5 @@ namespace sw::editor
         _capture.cancel( _viewModel );
     }
 
-    SW_EDITOR_PANEL( ShortcutsPanel, ShortcutsPanel::kPanelID, EditorPanelCategory::Tool, Shortcuts );
+    SW_EDITOR_PANEL( ShortcutsPanel, "Keyboard Shortcuts", "Lists every editor command with its keys and changes the keys", EditorPanelCategory::Config, 420, SW_EDITOR_ICON_NAME( "Keyboard" ) );
 } // namespace sw::editor

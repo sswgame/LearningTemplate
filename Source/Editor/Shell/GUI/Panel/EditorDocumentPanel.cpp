@@ -343,11 +343,6 @@ namespace sw::editor
         return EditorAssetTypeRegistry::matches( _type, assetPath ) && canAcceptDocumentPath( assetPath ); // 빈 경로는 어느 종류에도 맞지 않는다
     }
 
-    const utf8* EditorDocumentPanel::getPanelTitle() const
-    {
-        return EditorAssetTypeRegistry::getPanelTitle( _type );
-    }
-
     void EditorDocumentPanel::acceptFocusedDocument()
     {
         getEditorDocument().acceptPath( getMatchingFocusedPath() );

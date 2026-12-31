@@ -10,5 +10,9 @@
 		<entry key="EdPluginRTSMap.ToolPlace" text="놓기" sourceHash="13b3f5afa0862d1c" />
 		<entry key="EdPluginRTSMap.ToolStart" text="시작 지점" sourceHash="c1fe2d0a3e99d939" />
 		<entry key="EdPluginRTSMap.Unit" text="유닛" sourceHash="8f26e0f086cc2787" />
+		<entry key="Paints the terrain, resources and start points of a strategy map"
+		       text="전략 맵의 지형 · 자원 · 시작 지점을 칠합니다"
+		       sourceHash="a522bea8aa8ae16c" />
+		<entry key="RTS Map" text="RTS 지도" sourceHash="bd644866fc96c416" />
 	</entries>
 </TranslationTable>

@@ -41,8 +41,6 @@ namespace sw::editor
 
         VolumetricFogPanel();
 
-        const utf8* getPanelTitle() const override { return "Volumetric Fog"; }
-
     protected:
         void drawContent() override;
 
@@ -57,7 +55,7 @@ namespace sw::editor
         VolumetricFogViewModel::State _viewState; ///< 프레임마다 `gather` 가 채운다
     };
 
-    SW_EDITOR_PANEL( VolumetricFogPanel, VolumetricFogPanel::kPanelID, EditorPanelCategory::Tool, VolumetricFog );
+    SW_EDITOR_PANEL( VolumetricFogPanel, "Volumetric Fog", "Shows the fog volume as slices and picks the fog objects of the scene", EditorPanelCategory::Rendering, 110, SW_EDITOR_ICON_NAME( "Fog" ) );
 
     VolumetricFogPanel::VolumetricFogPanel()
         : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )

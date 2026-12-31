@@ -97,10 +97,10 @@ namespace
         explicit StateTestPanel( const DiskPath& file )
             : _file{ file }
         {
+            setPanelTitle( "State Probe" );
         }
 
-        const utf8* getPanelTitle() const override { return "State Probe"; }
-        void        edit( string_view text )
+        void edit( string_view text )
         {
             _text = string{ text };
             markDocumentDirty();

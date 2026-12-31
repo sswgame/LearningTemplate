@@ -506,5 +506,5 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( AdminToolPanel, AdminToolPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( AdminToolPanel, "GM Tool", "Opens the GM tool panel", EditorPanelCategory::Online, 1000, SW_EDITOR_ICON_NAME( "Wrench" ) );
 } // namespace sw::editor

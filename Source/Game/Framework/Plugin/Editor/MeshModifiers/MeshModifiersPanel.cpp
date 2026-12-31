@@ -23,6 +23,7 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Curve/FloatCurve.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
@@ -32,6 +33,12 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
 #include <imgui.h>
+
+namespace sw
+{
+    // 에디터 확장 MeshModifiers 의 글(에디터 현지화 폴더의 `plugins/mesh_modifiers/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
+    SW_STATIC_REGISTRATION( LocalizationModuleProject, EditorPluginMeshModifiersText, "editor/localization/plugins/mesh_modifiers/mesh_modifiers.locproject.xml" );
+} // namespace sw
 
 namespace sw::editor
 {
@@ -1176,5 +1183,5 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( MeshModifiersPanel, MeshModifiersPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( MeshModifiersPanel, "Mesh Modifiers", "Opens the mesh modifier stack panel", EditorPanelCategory::Level, 1000, SW_EDITOR_ICON_NAME( "Hammer" ) );
 } // namespace sw::editor

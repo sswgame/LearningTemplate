@@ -23,8 +23,6 @@ namespace sw::editor
         AnimationRewindPanel();
         ~AnimationRewindPanel() override = default;
 
-        const utf8* getPanelTitle() const override { return "Animation Rewind"; }
-
     protected:
         void drawContent() override;
 

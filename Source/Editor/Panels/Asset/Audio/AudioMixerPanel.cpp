@@ -1,6 +1,6 @@
 /**
  * @file AudioMixerPanel.cpp
- * @brief 오디오 믹서 창입니다(Window > Audio Mixer). 버스마다 피크 미터, 볼륨 페이더, 음소거, 솔로를 보이고 고치며, 이벤트와 클립을 미리 듣습니다.
+ * @brief 오디오 믹서 창입니다(Panel > Audio and Haptics). 버스마다 피크 미터, 볼륨 페이더, 음소거, 솔로를 보이고 고치며, 이벤트와 클립을 미리 듣습니다.
  * @details 버스 상태 · 피크 표시 값 · 감시 값 · 이벤트 목록은 `AudioMixerViewModel`(Model/, ImGui 없음)이 들고, 이 창은 그리기와 클립 경로 입력란만 든다.
  */
 #include "pch.h"
@@ -12,7 +12,6 @@
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
-#include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Panels/Asset/Audio/Model/AudioMixerViewModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
@@ -81,8 +80,6 @@ namespace sw::editor
         static constexpr const utf8* kPanelID = "audiomixer";
 
         AudioMixerPanel();
-
-        const utf8* getPanelTitle() const override { return "Audio Mixer"; }
 
     protected:
         void drawContent() override;
@@ -234,11 +231,7 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( AudioMixerPanel, AudioMixerPanel::kPanelID, EditorPanelCategory::Tool, AudioMixer );
-    SW_EDITOR_REGISTER( EditorCommandRegistration, AudioMixerOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioMixerPanel>>(
-                            "window.audioMixer", "Audio Mixer", "Opens the audio mixer window (bus meters, mute, solo, volume)",
-                            EditorCommandInfo( "Audio", SW_EDITOR_ICON_NAME( "Settings" ) ).inMenu( EditorMenuType::Window, 2230 ) ) );
+    SW_EDITOR_PANEL( AudioMixerPanel, "Audio Mixer", "Opens the audio mixer window (bus meters, mute, solo, volume)", EditorPanelCategory::Audio, 540, SW_EDITOR_ICON_NAME( "Faders" ) );
 
     SW_AUTOMATION_WATCH( editorAudioMixerBusCount, "Editor.AudioMixerBusCount", "Mixer buses the Audio Mixer window lists",
                          &AudioMixerPanel::tryGetWatchValue<&AudioMixerViewModel::WatchValues::_busCount>, Simulation );

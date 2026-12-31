@@ -24,7 +24,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( SceneViewPanel, SceneViewPanel::kPanelID, EditorPanelCategory::Core, SceneView );
+    SW_EDITOR_PANEL( SceneViewPanel, "Scene", "Shows the scene through the editor camera and moves objects with gizmos", EditorPanelCategory::Core, 20, SW_EDITOR_ICON_NAME( "Scene" ) );
 
     SceneViewPanel::SceneViewPanel()
         : _viewportClient{}

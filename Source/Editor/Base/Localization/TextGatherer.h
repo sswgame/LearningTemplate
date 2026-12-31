@@ -89,7 +89,7 @@ namespace sw
 
         TextGatherer();
 
-        /** @brief C++ 소스 텍스트 하나에서 `SW_LOCTEXT` 와 `SW_LOCFORMAT`, 에디터 명령 등록 줄(`SW_EDITOR_COMMAND`)의 라벨과 툴팁을 모읍니다. 주석, 문자열, `#define` 줄 안의 것은 건너뜁니다. */
+        /** @brief C++ 소스 텍스트 하나에서 `SW_LOCTEXT` 와 `SW_LOCFORMAT`, 에디터 명령 · 패널 등록 줄(`SW_EDITOR_COMMAND` · `SW_EDITOR_PANEL`)의 이름과 툴팁을 모읍니다. 주석, 문자열, `#define` 줄 안의 것은 건너뜁니다. */
         void gatherCodeText( string_view sourceText, string_view originName );
         /**
          * @brief 리플렉션 XML(씬, 프리팹, 리플렉션으로 읽는 카탈로그)의 @p root 아래를 훑습니다. 요소 이름이 리플렉션 타입이면 `Localizable` 프로퍼티의 값을 모읍니다.

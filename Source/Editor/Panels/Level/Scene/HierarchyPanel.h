@@ -24,17 +24,13 @@ namespace sw::editor
         REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = editorpanel::kHierarchy.c_str();
-        /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
-        static constexpr const utf8* kPanelTitle = "Hierarchy";
 
         HierarchyPanel();
         ~HierarchyPanel() override; ///< .cpp 에 둔다 — 멤버 `vector<ScopedEditorTreeNode>` 의 형식은 거기서만 온전하다
 
         // ------------------------------------------------------------------------------
-        // 1) EditorPanel — 제목/그리기
+        // 1) EditorPanel — 도크 자리/그리기
         // ------------------------------------------------------------------------------
-        /** @brief 창 제목을 반환합니다. */
-        const utf8*    getPanelTitle() const override { return kPanelTitle; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Left; }
 
         /** @brief 마지막으로 그린 프레임에 필터를 지난 루트 오브젝트 수입니다(서브트리 중 하나라도 맞으면 그 루트가 보인다). */

@@ -47,6 +47,6 @@ namespace sw::editor
         const EditorAssetTypeRegistration::MatchRule kArrPrefabRule[] = { EditorAssetTypeRegistration::MatchRule::cookableSource( PrefabAsset::kAssetType, { "Prefab", nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ) };
     } // namespace
 
-    SW_EDITOR_ASSET_TYPE( Prefab, PrefabAsset::kAssetType.getNameText(), 200, "Prefab", "Prefabs", "Prefab Window", SW_EDITOR_ICON_NAME( "Prefab" ), SW_THEME_COLOR_KEY( "Asset", "Prefab" ), true, true,
+    SW_EDITOR_ASSET_TYPE( Prefab, PrefabAsset::kAssetType.getNameText(), 200, "Prefab", "Prefabs", true, SW_EDITOR_ICON_NAME( "Prefab" ), SW_THEME_COLOR_KEY( "Asset", "Prefab" ), true, true,
                           kArrPrefabRule, &kPrefabTemplate, &s_prefabActions );
 } // namespace sw::editor

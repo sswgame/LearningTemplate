@@ -5,7 +5,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
 
-#include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
@@ -31,11 +30,7 @@ namespace sw::editor
         constexpr float32 kDebugStatsPanelGraphLines    = 4.0f; ///< 그래프 높이(글 줄 수)
     } // namespace
 
-    SW_EDITOR_PANEL( DebugStatsPanel, DebugStatsPanel::kPanelID, EditorPanelCategory::Tool, Profiler );
-    SW_EDITOR_REGISTER( EditorCommandRegistration, DebugStatsOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<DebugStatsPanel>>(
-                            "window.debugStats", "Debug Stats", "Opens the debug statistics window (per system counters, search, map)",
-                            EditorCommandInfo( "Tools", SW_EDITOR_ICON_NAME( "Settings" ) ).inMenu( EditorMenuType::Window, 2250 ) ) );
+    SW_EDITOR_PANEL( DebugStatsPanel, "Debug Stats", "Opens the debug statistics window (per system counters, search, map)", EditorPanelCategory::Diagnostics, 50, SW_EDITOR_ICON_NAME( "Chart" ) );
 
     DebugStatsPanel::DebugStatsPanel()
         : EditorPanel( EditorPanelOpenState::Closed )

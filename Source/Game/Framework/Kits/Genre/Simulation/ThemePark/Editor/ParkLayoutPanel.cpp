@@ -210,6 +210,6 @@ namespace sw::editor
     }
 
     // [doc:panel-register]
-    SW_EDITOR_PANEL( ParkLayoutPanel, ParkLayoutPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( ParkLayoutPanel, "Park Layout", "Opens the ride layout panel", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Map" ) );
     // [/doc:panel-register]
 } // namespace sw::editor

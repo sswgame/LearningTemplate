@@ -20,6 +20,7 @@
 		       text="空です。モディファイアを追加してグループにします。" />
 		<entry source="Export as World Warp" text="ワールドワープとして書き出す" />
 		<entry source="Fit to Bounds" text="境界に合わせる" />
+		<entry source="Mesh Modifiers" text="メッシュモディファイア" />
 		<entry source="Mirror" text="ミラー" />
 		<entry source="Modifiers" text="モディファイア" />
 		<entry source="Move row down" text="行を下へ移動" />
@@ -29,6 +30,8 @@
 		<entry source="No object has component:"
 		       text="次のコンポーネントを持つオブジェクトがありません:" />
 		<entry source="No target" text="対象なし" />
+		<entry source="Opens the mesh modifier stack panel"
+		       text="メッシュモディファイアスタックのパネルを開きます" />
 		<entry source="Overlays, in another color, the result with only the modifiers up to the selected one applied (deformation influence preview)"
 		       text="選択したモディファイアまでを適用した結果を別色の線で重ねて描きます(変形の影響プレビュー)" />
 		<entry source="Play" text="再生" />

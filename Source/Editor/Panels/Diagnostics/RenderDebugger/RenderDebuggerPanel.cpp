@@ -26,7 +26,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( RenderDebuggerPanel, RenderDebuggerPanel::kPanelID, EditorPanelCategory::Tool, RenderDebugger );
+    SW_EDITOR_PANEL( RenderDebuggerPanel, "Render Debugger", "Shows the passes and draws of a frame and steps through them", EditorPanelCategory::Rendering, 100, SW_EDITOR_ICON_NAME( "Eye" ) );
 
     namespace ed = ax::NodeEditor;
 

@@ -46,8 +46,6 @@ namespace sw::editor
 
         SkillTreePanel();
 
-        const utf8* getPanelTitle() const override { return "Skill Tree Editor"; }
-
         /** @brief 고른 트리의 스킬 수입니다(감시 값 `Editor.SkillTreeSkillCount`). */
         uint32 getSkillCount() const { return getSelectedEntry() < getEntryCount() ? getNodeCount( getSelectedEntry() ) : 0; }
         /** @brief 고른 스킬의 선행 수입니다(감시 값 `Editor.SkillTreeRequirementCount`). 고른 스킬이 없으면 false 입니다. */
@@ -90,7 +88,7 @@ namespace sw::editor
         SkillTreeEditModel _model;
     };
 
-    SW_EDITOR_PANEL( SkillTreePanel, SkillTreePanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( SkillTreePanel, "Skill Tree Editor", "Edits skill nodes, their requirements and point costs", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Hierarchy" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorSkillTreeSkillCount, "Editor.SkillTreeSkillCount", "Skills of the tree selected in the Skill Tree Editor window", SkillTreePanel, &SkillTreePanel::getSkillCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorSkillTreeRequirementCount, "Editor.SkillTreeRequirementCount", "Prerequisites of the skill selected in the Skill Tree Editor window", SkillTreePanel, &SkillTreePanel::tryGetRequirementCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorSkillTreeDepth, "Editor.SkillTreeDepth", "Longest prerequisite chain of the skill selected in the Skill Tree Editor window", SkillTreePanel, &SkillTreePanel::tryGetDepth, Simulation );

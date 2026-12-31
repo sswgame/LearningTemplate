@@ -277,13 +277,6 @@ namespace sw::editor
         return AssetTypeList::getList().getGeneration();
     }
 
-    const utf8* EditorAssetTypeRegistry::getPanelTitle( const EditorAssetType& type )
-    {
-        const EditorAssetTypeRegistration* pRegistration = findTypeInfo( type );
-        const bool                         bHasPanel     = pRegistration != nullptr && pRegistration->_pPanelTitle != nullptr;
-        return bHasPanel ? pRegistration->_pPanelTitle : "";
-    }
-
     EditorAssetType EditorAssetTypeRegistry::findPanelTypeForPath( string_view assetPath )
     {
         if ( assetPath.empty() )
@@ -291,7 +284,7 @@ namespace sw::editor
 
         // 자리로 정해진 종류(높이장 원본 `raw/<x>/heightfields/*.png`)에 창이 없으면 확장자만 같은 종류의 창을 열지 않는다. 그 창은 이 파일을 문서로 받지 않아 빈 채로 뜬다.
         const RuleMatch owner               = EditorAssetTypeRegistryInternal::findBestMatch( assetPath );
-        const bool      bPlacedWithoutPanel = owner._pRule != nullptr && owner._pRule->_priority == EditorAssetMatchPriority::Path && owner._pType->_pPanelTitle == nullptr;
+        const bool      bPlacedWithoutPanel = owner._pRule != nullptr && owner._pRule->_priority == EditorAssetMatchPriority::Path && owner._pType->_bHasToolPanel == false;
         if ( bPlacedWithoutPanel )
             return EditorAssetType{};
 
@@ -302,7 +295,7 @@ namespace sw::editor
         for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
         {
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-            if ( registration._pPanelTitle == nullptr )
+            if ( registration._bHasToolPanel == false )
                 continue;
             for ( const EditorAssetTypeRegistration::MatchRule& rule : registration._listRule )
             {

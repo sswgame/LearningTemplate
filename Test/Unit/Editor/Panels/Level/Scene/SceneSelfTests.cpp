@@ -173,7 +173,7 @@ namespace sw::editor
             static void expectTransformBarStaysInSceneView( test::TestStepContext& context )
             {
                 constexpr float32  kPixelTolerance       = 1.0f;
-                const ImGuiWindow* pSceneView            = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( SceneViewPanel::kPanelTitle ).c_str() );
+                const ImGuiWindow* pSceneView            = ImGui::FindWindowByName( EditorSelfTestUtil::makePanelWindowID( SceneViewPanel::kPanelID ).c_str() );
                 const ImGuiWindow* pBar                  = ImGui::FindWindowByName( "##EditorTransformBar" );
                 const bool         bTransformBarNotDrawn = pSceneView == nullptr || pBar == nullptr || pBar->Active == false;
                 if ( bTransformBarNotDrawn )
@@ -476,14 +476,13 @@ namespace sw::editor
 
             static test::TestStep runOverlaysStayInsideTheCanvas( test::TestStepContext& context )
             {
-                constexpr const utf8* kSceneViewTitle  = SceneViewPanel::kPanelTitle;
-                constexpr uint32      kMaxStepCount    = 30;
-                constexpr float32     kRectTolerancePx = 1.0f;
+                constexpr uint32  kMaxStepCount    = 30;
+                constexpr float32 kRectTolerancePx = 1.0f;
 
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( kSceneViewTitle ).c_str() ); // 가운데 탭이 게임 뷰나 다른 도구로 가려져 있으면 씬 뷰가 그려지지 않는다
+                    ImGui::SetWindowFocus( EditorSelfTestUtil::makePanelWindowID( SceneViewPanel::kPanelID ).c_str() ); // 가운데 탭이 게임 뷰나 다른 도구로 가려져 있으면 씬 뷰가 그려지지 않는다
                     return test::TestStep::Continue;
                 }
 
@@ -493,7 +492,7 @@ namespace sw::editor
                 int32                        imageCommandIndex{ constant::InvalidIndex::kInt32 };
                 ImVec4                       canvasRect{};
                 const ImDrawList*            pCanvasDrawList{ nullptr };
-                const ImGuiWindow*           pSceneViewWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( kSceneViewTitle ).c_str() );
+                const ImGuiWindow*           pSceneViewWindow = ImGui::FindWindowByName( EditorSelfTestUtil::makePanelWindowID( SceneViewPanel::kPanelID ).c_str() );
                 for ( const ImGuiWindow* pWindow : imguiContext.Windows )
                 {
                     const bool bInSceneView          = pWindow != nullptr && pSceneViewWindow != nullptr && pWindow->RootWindow == pSceneViewWindow && pWindow->LastFrameActive == imguiContext.FrameCount;

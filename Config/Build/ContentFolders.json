@@ -86,7 +86,6 @@
         ".heightfield": "heightfields",
         ".layerweights": "heightfields",
         ".scenario.xml": "automation",
-        ".panels.xml": "panels",
         ".favorites.xml": "panels",
         ".tokens.json": "theme",
         ".glyphs.xml": "fonts",

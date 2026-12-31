@@ -54,8 +54,6 @@ namespace sw::editor
 
         ConquestMapPanel();
 
-        const utf8* getPanelTitle() const override { return "Conquest Map Editor"; }
-
         /** @brief 연 파일의 거점 수입니다(감시 값 `Editor.ConquestMapSiteCount`). */
         uint32 getSiteCount() const { return static_cast<uint32>( _model.getSiteElements().size() ); }
         /** @brief 고른 거점의 자리입니다(감시 값 `Editor.ConquestMapSiteX`). 거점이 없으면 false 입니다. */
@@ -99,7 +97,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( ConquestMapPanel, ConquestMapPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( ConquestMapPanel, "Conquest Map Editor", "Edits the bases and routes of a conquest map", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Map" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorConquestMapSiteCount, "Editor.ConquestMapSiteCount", "Sites of the file open in the Conquest Map Editor window", ConquestMapPanel, &ConquestMapPanel::getSiteCount,
                                    Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorConquestMapSiteX, "Editor.ConquestMapSiteX", "X of the site selected in the Conquest Map Editor window", ConquestMapPanel, &ConquestMapPanel::tryGetSiteX, Simulation );

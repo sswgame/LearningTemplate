@@ -163,7 +163,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( OutputLogPanel, OutputLogPanel::kPanelID, EditorPanelCategory::Core, OutputLog );
+    SW_EDITOR_PANEL( OutputLogPanel, "Output Log", "Shows the engine log with level and text filters and a console input line", EditorPanelCategory::Core, 40, SW_EDITOR_ICON_NAME( "Log" ) );
     SW_AUTOMATION_PANEL_WATCH( editorOutputLogVisibleRows, "Editor.OutputLogVisibleRows", "Rows the Output Log drew in the last frame (after its filters and Collapse)",
                                OutputLogPanel, &OutputLogPanel::getRowCount, Simulation );
 

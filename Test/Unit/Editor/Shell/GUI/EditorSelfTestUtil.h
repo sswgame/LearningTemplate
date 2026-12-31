@@ -6,6 +6,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
+
 struct ImGuiTable;
 
 namespace sw
@@ -37,6 +39,9 @@ namespace sw::editor
 
         /** @brief 테스트가 만든 오브젝트를 지우고 선택을 비웁니다. */
         static void destroyProbeObject( uint64 objectID );
+
+        /** @brief 패널 id 의 ImGui 창 ID 입니다(`FindWindowByName` · `SetWindowFocus` 에 넘긴다). 등록되지 않은 패널이면 어느 창도 가리키지 않는다. */
+        static EditorWindowName makePanelWindowID( const utf8* pPanelID );
 
         /** @brief 이 프레임에 그려진 테이블 중 첫 열이 `pFirstColumn` 이고 마지막 열이 `pLastColumn` 인 것을 찾습니다. 없으면 nullptr 입니다. */
         static ImGuiTable* findActiveTable( const utf8* pFirstColumn, const utf8* pLastColumn, int32 columnCount );

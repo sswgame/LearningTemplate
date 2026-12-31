@@ -178,7 +178,6 @@ namespace sw::editor
             {
                 vector<EditorSearchItem> listTail;
                 EditorSearchItem::appendCommands( listTail );
-                EditorSearchItem::appendPanels( listTail );
                 vector<EditorAssetIndexEntry> listEntry;
                 for ( uint32 typeIndex = 0; typeIndex < EditorAssetTypeRegistry::getTypeCount(); ++typeIndex )
                 {

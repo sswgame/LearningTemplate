@@ -1,5 +1,8 @@
 <TranslationMemory culture="ko">
 	<entries>
+		<entry source="Conquest Map Editor" text="정복 맵 편집기" />
+		<entry source="Edits the bases and routes of a conquest map"
+		       text="정복 맵의 거점과 경로를 편집합니다" />
 		<entry source="Held by the enemy" text="적이 가진 거점" />
 		<entry source="Held by the player" text="플레이어가 가진 거점" />
 		<entry source="Neutral" text="중립 거점" />

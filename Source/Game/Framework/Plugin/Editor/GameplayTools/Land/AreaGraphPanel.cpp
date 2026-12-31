@@ -51,8 +51,6 @@ namespace sw::editor
 
         AreaGraphPanel();
 
-        const utf8* getPanelTitle() const override { return "Area Graph Editor"; }
-
         /** @brief 연 파일의 방 수입니다(감시 값 `Editor.AreaGraphAreaCount`). */
         uint32 getAreaCount() const { return static_cast<uint32>( _model.getAreaRows().size() ); }
         /** @brief 연 파일의 연결 수입니다(감시 값 `Editor.AreaGraphLinkCount`). */
@@ -89,7 +87,7 @@ namespace sw::editor
         uint8                    _bLinking : 1; ///< 잇는 중 — 다음에 누른 방이 상대다
     };
 
-    SW_EDITOR_PANEL( AreaGraphPanel, AreaGraphPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( AreaGraphPanel, "Area Graph Editor", "Edits how the areas of the world connect to each other", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Map" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorAreaGraphAreaCount, "Editor.AreaGraphAreaCount", "Areas of the file open in the Area Graph Editor window", AreaGraphPanel, &AreaGraphPanel::getAreaCount,
                                    Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorAreaGraphLinkCount, "Editor.AreaGraphLinkCount", "Links of the file open in the Area Graph Editor window", AreaGraphPanel, &AreaGraphPanel::getLinkCount,

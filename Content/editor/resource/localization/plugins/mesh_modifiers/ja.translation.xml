@@ -79,5 +79,9 @@
 		<entry key="EdPluginVisualizer.MeshModifiersTip"
 		       text="メッシュモディファイアスタックの変形プレビュー線、ギズモと範囲表示のドラッグ編集、ラティス制御点の選択とドラッグ"
 		       sourceHash="cf2a12185b5ea27c" />
+		<entry key="Mesh Modifiers" text="メッシュモディファイア" sourceHash="bc2dcfa204061802" />
+		<entry key="Opens the mesh modifier stack panel"
+		       text="メッシュモディファイアスタックのパネルを開きます"
+		       sourceHash="8adefd96853140fd" />
 	</entries>
 </TranslationTable>

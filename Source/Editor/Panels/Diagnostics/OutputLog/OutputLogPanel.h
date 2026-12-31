@@ -47,10 +47,8 @@ namespace sw::editor
         ~OutputLogPanel() override;
 
         // ------------------------------------------------------------------------------
-        // 2) EditorPanel: 제목과 그리기
+        // 2) EditorPanel: 도크 자리와 그리기
         // ------------------------------------------------------------------------------
-        /** @brief 창 제목을 반환합니다. */
-        const utf8*    getPanelTitle() const override { return "Output Log"; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::BottomFront; }
         /** @brief 툴바에 보이는 레벨별 줄 수입니다. */
         using LevelCounts = EnumArray<LogLevel, size_t>;

@@ -48,8 +48,6 @@ namespace sw::editor
 
         QuestFlowPanel();
 
-        const utf8* getPanelTitle() const override { return "Quest Flow Editor"; }
-
         /** @brief 고른 퀘스트의 단계 수입니다(감시 값 `Editor.QuestFlowStageCount`). */
         uint32 getStageCount() const { return getSelectedEntry() < getEntryCount() ? getNodeCount( getSelectedEntry() ) : 0; }
         /** @brief 고른 단계의 선택지 수입니다(감시 값 `Editor.QuestFlowBranchCount`). 고른 단계가 없으면 false 입니다. */
@@ -91,7 +89,7 @@ namespace sw::editor
         QuestFlowEditModel _model;
     };
 
-    SW_EDITOR_PANEL( QuestFlowPanel, QuestFlowPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( QuestFlowPanel, "Quest Flow Editor", "Edits quest steps, their order and their conditions", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "ListChecks" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorQuestFlowStageCount, "Editor.QuestFlowStageCount", "Stages of the quest selected in the Quest Flow Editor window", QuestFlowPanel, &QuestFlowPanel::getStageCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorQuestFlowBranchCount, "Editor.QuestFlowBranchCount", "Choices of the stage selected in the Quest Flow Editor window", QuestFlowPanel, &QuestFlowPanel::tryGetBranchCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorQuestFlowDepth, "Editor.QuestFlowDepth", "Steps from the first stage to the stage selected in the Quest Flow Editor window", QuestFlowPanel, &QuestFlowPanel::tryGetDepth, Simulation );

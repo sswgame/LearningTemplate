@@ -1,15 +1,5 @@
 <SourceStringTable culture="en">
 	<entries>
-		<entry key="Ability Catalog" source="Ability Catalog" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Ability Debugger" source="Ability Debugger" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
 		<entry key="Add Component" source="Add Component" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp</item>
@@ -72,14 +62,14 @@
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Animation Graph" source="Animation Graph" context="EditorPanelTitles._label">
+		<entry key="Animation Graph" source="Animation Graph" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Animation Rewind" source="Animation Rewind" context="EditorPanelTitles._label">
+		<entry key="Animation Rewind" source="Animation Rewind" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Applies a .preset.xml file to the selected component"
@@ -94,27 +84,19 @@
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Area Graph Editor" source="Area Graph Editor" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
 		<entry key="Audio Events" source="Audio Events" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Audio/AudioEventBrowserPanel.cpp</item>
-				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Audio Graph" source="Audio Graph" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Audio/AudioGraphPanel.cpp</item>
-				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Audio Mixer" source="Audio Mixer" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Audio/AudioMixerPanel.cpp</item>
-				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Bake Light Probes" source="Bake Light Probes" context="Editor command name">
@@ -139,19 +121,21 @@
 				<item>Source/Editor/Base/Commands/Scene/EditorLightProbeBakeSubsystem.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Behavior Tree" source="Behavior Tree" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
 		<entry key="Browse to Asset" source="Browse to Asset" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Bug Report" source="Bug Report" context="EditorPanelTitles._label">
+		<entry key="Browses, imports and organizes the content files"
+		       source="Browses, imports and organizes the content files"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Bug Report" source="Bug Report" context="Editor panel name">
+			<origins>
+				<item>Source/Editor/Panels/Session/BugReport/BugReportPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Builds the engine and every game and editor module"
@@ -161,9 +145,11 @@
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Camera Presets" source="Camera Presets" context="EditorPanelTitles._label">
+		<entry key="Builds the shipping package of the game and shows its progress"
+		       source="Builds the shipping package of the game and shows its progress"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Session/Packaging/PackagingPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Cancel Build" source="Cancel Build" context="Editor command name">
@@ -192,20 +178,14 @@
 				<item>Source/Editor/Base/Commands/Scene/EditorReflectionProbeBakeSubsystem.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Catalog Editor" source="Catalog Editor" context="EditorPanelTitles._label">
+		<entry key="Catalog Editor" source="Catalog Editor" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Catalog/CatalogPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Changes" source="Changes" context="EditorPanelTitles._label">
+		<entry key="Changes" source="Changes" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Character Editor" source="Character Editor" context="Editor command name">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorCommands.cpp</item>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Session/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Check Out (Lock)" source="Check Out (Lock)" context="Editor command name">
@@ -213,9 +193,9 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Clip Preview" source="Clip Preview" context="EditorPanelTitles._label">
+		<entry key="Clip Preview" source="Clip Preview" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationClipPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Collects a screenshot, logs, a scene copy, the camera spot and a repro command into BugReports/&lt;time>/ (bugreport.goto returns to that spot)"
@@ -225,19 +205,21 @@
 				<item>Source/Editor/Base/Commands/Diagnostics/EditorBugReportCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Collision Responses" source="Collision Responses" context="EditorPanelTitles._label">
+		<entry key="Collision Responses" source="Collision Responses" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Command Palette" source="Command Palette" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Physics/CollisionResponsePanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Command Palette..." source="Command Palette..." context="Editor command name">
 			<origins>
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Compares a prefab instance with its prefab and applies or reverts the differences"
+		       source="Compares a prefab instance with its prefab and applies or reverts the differences"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Level/Scene/PrefabOverridesPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Compile All Modules" source="Compile All Modules" context="Editor command name">
@@ -255,14 +237,9 @@
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Conquest Map Editor" source="Conquest Map Editor" context="EditorPanelTitles._label">
+		<entry key="Content Browser" source="Content Browser" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Content Browser" source="Content Browser" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Copies the asset path below the content folder to the clipboard"
@@ -393,9 +370,9 @@
 				<item>Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Cutscene Debugger" source="Cutscene Debugger" context="EditorPanelTitles._label">
+		<entry key="Cutscene Debugger" source="Cutscene Debugger" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/SequenceDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Data" source="Data" context="ContentBrowserFavorite._label">
@@ -403,20 +380,19 @@
 				<item>editor/panels/content_browser.favorites.xml</item>
 			</origins>
 		</entry>
-		<entry key="Data Layers" source="Data Layers" context="EditorPanelTitles._label">
+		<entry key="Data Layers" source="Data Layers" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Level/Scene/DataLayersPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Data Table Editor" source="Data Table Editor" context="EditorPanelTitles._label">
+		<entry key="Data Table Editor" source="Data Table Editor" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Debug Stats" source="Debug Stats" context="EditorPanelTitles._label">
+		<entry key="Debug Stats" source="Debug Stats" context="Editor panel name">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/DebugStats/DebugStatsPanel.cpp</item>
-				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Delete" source="Delete" context="Editor command name">
@@ -443,14 +419,14 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Destruction Preview" source="Destruction Preview" context="EditorPanelTitles._label">
+		<entry key="Destruction Preview" source="Destruction Preview" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Dialogue Graph" source="Dialogue Graph" context="EditorPanelTitles._label">
+		<entry key="Dialogue Graph" source="Dialogue Graph" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Dialogue/DialogueGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Distribute X Evenly" source="Distribute X Evenly" context="Editor command name">
@@ -11866,11 +11842,137 @@
 				<item>Source/Editor/Panels/Level/Fog/VolumetricFogPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Edits a data file as a table of rows and columns"
+		       source="Edits a data file as a table of rows and columns"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits a prefab on its own without placing it in the scene"
+		       source="Edits a prefab on its own without placing it in the scene"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Prefab/PrefabEditorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits animation states, transitions and blend trees on a node canvas"
+		       source="Edits animation states, transitions and blend trees on a node canvas"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits cutscene tracks and keys on a timeline"
+		       source="Edits cutscene tracks and keys on a timeline"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits dialogue lines, choices and branches on a node canvas"
+		       source="Edits dialogue lines, choices and branches on a node canvas"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Dialogue/DialogueGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits facial expressions and the controls that drive them"
+		       source="Edits facial expressions and the controls that drive them"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits input actions and the keys, buttons and gestures bound to them"
+		       source="Edits input actions and the keys, buttons and gestures bound to them"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits ragdoll bodies and joints and simulates them"
+		       source="Edits ragdoll bodies and joints and simulates them"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits the components and properties of the selection"
+		       source="Edits the components and properties of the selection"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits the elements of a lens flare and previews them"
+		       source="Edits the elements of a lens flare and previews them"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/LensFlare/LensFlarePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits the emitters of an effect and plays it"
+		       source="Edits the emitters of an effect and plays it"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits the entries of a data catalog as a list and a property grid"
+		       source="Edits the entries of a data catalog as a list and a property grid"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Catalog/CatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits the frames and timing of a sprite animation"
+		       source="Edits the frames and timing of a sprite animation"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/SpriteClipPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Edits the name of this object in the hierarchy"
 		       source="Edits the name of this object in the hierarchy"
 		       context="Editor command tooltip">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits the options a player changes in the game (video, audio, input)"
+		       source="Edits the options a player changes in the game (video, audio, input)"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits the parameters of a material and previews them"
+		       source="Edits the parameters of a material and previews them"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Material/MaterialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits the tiles of a tile set, their collision and auto tiling rules"
+		       source="Edits the tiles of a tile set, their collision and auto tiling rules"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits vibration curves and plays them on the controller"
+		       source="Edits vibration curves and plays them on the controller"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits which collision channels block, overlap or ignore each other"
+		       source="Edits which collision channels block, overlap or ignore each other"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/CollisionResponsePanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Eject / Possess" source="Eject / Possess" context="Editor command name">
@@ -12533,6 +12635,66 @@
 				<item>Source/Editor/Base/Workspace/NetPlay/EditorNetProfilerSample.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.EditorPanelCategory.Animation" source="Animation">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.Audio" source="Audio and Haptics">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.Config" source="Settings">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.Data" source="Data">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.Diagnostics" source="Diagnostics">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.Gameplay" source="Gameplay">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.Level" source="Level">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.Online" source="Online">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.Physics" source="Physics">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.Rendering" source="Rendering">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.Session" source="Session">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorPanelCategory.SpriteUI" source="2D and UI">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.EditorPlacementSurface.Bounds" source="object bounds">
 			<origins>
 				<item>Source/Editor/Viewport/Model/EditorPlacementDrag.h</item>
@@ -12730,9 +12892,9 @@
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Facial Rig" source="Facial Rig" context="EditorPanelTitles._label">
+		<entry key="Facial Rig" source="Facial Rig" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Find References" source="Find References" context="Editor command name">
@@ -12740,30 +12902,26 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="GM Tool" source="GM Tool" context="Editor command name">
+		<entry key="Fractures a mesh and shows its pieces, levels and connections"
+		       source="Fractures a mesh and shows its pieces, levels and connections"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Game" source="Game" context="EditorPanelTitles._label">
+		<entry key="Game" source="Game" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Level/Scene/GameViewPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Gimmick Graph" source="Gimmick Graph" context="Editor command name">
+		<entry key="Global Variables" source="Global Variables" context="Editor panel name">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphCommands.cpp</item>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Global Variables" source="Global Variables" context="EditorPanelTitles._label">
+		<entry key="Haptic Effect" source="Haptic Effect" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Haptic Effect" source="Haptic Effect" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Haptic/HapticEffectPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Hides everything but the selection; run again to restore"
@@ -12773,39 +12931,24 @@
 				<item>Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Hierarchy" source="Hierarchy" context="EditorPanelTitles._label">
+		<entry key="Hierarchy" source="Hierarchy" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Hierarchy / Skeleton View" source="Hierarchy / Skeleton View" context="EditorPanelTitles._label">
+		<entry key="History" source="History" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Level/Scene/HistoryPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="History" source="History" context="EditorPanelTitles._label">
+		<entry key="Input Map Editor" source="Input Map Editor" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Input Map Editor" source="Input Map Editor" context="EditorPanelTitles._label">
+		<entry key="Inspector" source="Inspector" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Inspector" source="Inspector" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Kart Item Table Editor" source="Kart Item Table Editor" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Kart Track Editor" source="Kart Track Editor" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Keep Simulation Changes" source="Keep Simulation Changes" context="Editor command name">
@@ -12820,10 +12963,10 @@
 				<item>Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Keyboard Shortcuts" source="Keyboard Shortcuts" context="EditorPanelTitles._label">
+		<entry key="Keyboard Shortcuts" source="Keyboard Shortcuts" context="Editor panel name">
 			<origins>
+				<item>Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp</item>
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
-				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Launches the saved active scene without the editor in a new window (a separate process)"
@@ -12833,14 +12976,16 @@
 				<item>Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Leaderboard Editor" source="Leaderboard Editor" context="EditorPanelTitles._label">
+		<entry key="Lens Flare" source="Lens Flare" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/LensFlare/LensFlarePanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Lens Flare" source="Lens Flare" context="EditorPanelTitles._label">
+		<entry key="Lists every editor command with its keys and changes the keys"
+		       source="Lists every editor command with its keys and changes the keys"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Lists every shortcut by the window it works in, and lets you change it"
@@ -12864,6 +13009,48 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Lists the autosaved scenes and documents of a session that did not exit cleanly"
+		       source="Lists the autosaved scenes and documents of a session that did not exit cleanly"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Session/Autosave/RecoveredScenePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Lists the content files changed since the last commit and commits them"
+		       source="Lists the content files changed since the last commit and commits them"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Session/SourceControl/SourceControlChangesPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Lists the objects of the open scenes as a tree"
+		       source="Lists the objects of the open scenes as a tree"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Lists the playing cutscenes with their bindings and event log"
+		       source="Lists the playing cutscenes with their bindings and event log"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/SequenceDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Lists the problems found in the scene and selects the object of each"
+		       source="Lists the problems found in the scene and selects the object of each"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Level/MapCheck/MapCheckPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Lists the undo steps of the focused window and jumps to any of them"
+		       source="Lists the undo steps of the focused window and jumps to any of them"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Level/Scene/HistoryPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Load Component Preset" source="Load Component Preset" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
@@ -12876,11 +13063,6 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Loot Table Editor" source="Loot Table Editor" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
 		<entry key="Makes a copy of this asset in the same folder"
 		       source="Makes a copy of this asset in the same folder"
 		       context="Editor command tooltip">
@@ -12888,46 +13070,41 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Map Check" source="Map Check" context="EditorPanelTitles._label">
+		<entry key="Map Check" source="Map Check" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Level/MapCheck/MapCheckPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Match Rule Editor" source="Match Rule Editor" context="EditorPanelTitles._label">
+		<entry key="Maps sprite names to atlas regions and swaps sprite sets"
+		       source="Maps sprite names to atlas regions and swaps sprite sets"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/SpriteLibraryPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Material" source="Material" context="EditorPanelTitles._label">
+		<entry key="Material" source="Material" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Material/MaterialPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Material Graph" source="Material Graph" context="EditorCommandInfo._label">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp</item>
-				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
-		<entry key="Memory" source="Memory" context="EditorPanelTitles._label">
+		<entry key="Memory" source="Memory" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Diagnostics/Memory/MemoryPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Mesh Modifiers" source="Mesh Modifiers" context="Editor command name">
+		<entry key="Mesh Preview" source="Mesh Preview" context="Editor panel name">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersCommands.cpp</item>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Mesh/MeshPreviewPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Mesh Preview" source="Mesh Preview" context="EditorPanelTitles._label">
+		<entry key="Modules" source="Modules" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Modules" source="Modules" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Move Down" source="Move Down" context="Editor command name">
@@ -12938,11 +13115,6 @@
 		<entry key="Move Down in Hierarchy" source="Move Down in Hierarchy" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="Move Frame Data" source="Move Frame Data" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Move Up" source="Move Up" context="Editor command name">
@@ -13011,19 +13183,9 @@
 				<item>Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Multiplayer" source="Multiplayer" context="EditorPanelTitles._label">
+		<entry key="Multiplayer" source="Multiplayer" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="NPC Schedule" source="NPC Schedule" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="NPC Schedule Editor" source="NPC Schedule Editor" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="New Scene" source="New Scene" context="Editor command name">
@@ -13057,13 +13219,6 @@
 				<item>Source/Editor/Panels/Asset/Audio/AudioMixerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Opens the character editor panel"
-		       source="Opens the character editor panel"
-		       context="Editor command tooltip">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorCommands.cpp</item>
-			</origins>
-		</entry>
 		<entry key="Opens the debug statistics window (per system counters, search, map)"
 		       source="Opens the debug statistics window (per system counters, search, map)"
 		       context="Editor command tooltip">
@@ -13085,30 +13240,11 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Opens the gimmick graph window" source="Opens the gimmick graph window" context="Editor command tooltip">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphCommands.cpp</item>
-			</origins>
-		</entry>
 		<entry key="Opens the material graph window (node canvas, live preview, save)"
 		       source="Opens the material graph window (node canvas, live preview, save)"
 		       context="Editor command tooltip">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="Opens the mesh modifier stack panel"
-		       source="Opens the mesh modifier stack panel"
-		       context="Editor command tooltip">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersCommands.cpp</item>
-			</origins>
-		</entry>
-		<entry key="Opens the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
-		       source="Opens the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
-		       context="Editor command tooltip">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Opens the project settings window"
@@ -13125,9 +13261,9 @@
 				<item>Source/Editor/Panels/Asset/Audio/AudioGraphPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Output Log" source="Output Log" context="EditorPanelTitles._label">
+		<entry key="Output Log" source="Output Log" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Overwrites the selected component with the copied values"
@@ -13144,20 +13280,16 @@
 				<item>Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Packaging" source="Packaging" context="EditorPanelTitles._label">
+		<entry key="Packaging" source="Packaging" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Session/Packaging/PackagingPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Paired Animation" source="Paired Animation" context="Editor command name">
+		<entry key="Paints tiles, layers and objects on a tile map"
+		       source="Paints tiles, layers and objects on a tile map"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorCommands.cpp</item>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Park Layout" source="Park Layout" context="Editor command name">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Paste" source="Paste" context="Editor command name">
@@ -13198,19 +13330,26 @@
 				<item>Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Plays an animation clip on a model and edits its notifies"
+		       source="Plays an animation clip on a model and edits its notifies"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationClipPreviewPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Plays the scene in the editor" source="Plays the scene in the editor" context="Editor command tooltip">
 			<origins>
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Prefab Overrides" source="Prefab Overrides" context="EditorPanelTitles._label">
+		<entry key="Prefab Overrides" source="Prefab Overrides" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Level/Scene/PrefabOverridesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Prefab Window" source="Prefab Window" context="EditorPanelTitles._label">
+		<entry key="Prefab Window" source="Prefab Window" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Prefab/PrefabEditorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Prefabs" source="Prefabs" context="ContentBrowserFavorite._label">
@@ -13218,12 +13357,7 @@
 				<item>editor/panels/content_browser.favorites.xml</item>
 			</origins>
 		</entry>
-		<entry key="Preferences" source="Preferences" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Preferences..." source="Preferences..." context="Editor command name">
+		<entry key="Preferences" source="Preferences" context="Editor panel name">
 			<origins>
 				<item>Source/Editor/Panels/Config/Preferences/PreferencesPanel.cpp</item>
 			</origins>
@@ -13233,29 +13367,14 @@
 				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Profiler" source="Profiler" context="EditorPanelTitles._label">
+		<entry key="Profiler" source="Profiler" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Project Settings" source="Project Settings" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Project Settings..." source="Project Settings..." context="Editor command name">
+		<entry key="Project Settings" source="Project Settings" context="Editor panel name">
 			<origins>
 				<item>Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="Quest Flow Editor" source="Quest Flow Editor" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Quick Open" source="Quick Open" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Quick Open..." source="Quick Open..." context="Editor command name">
@@ -13270,14 +13389,9 @@
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="RTS Map" source="RTS Map" context="EditorPanelTitles._label">
+		<entry key="Ragdoll Preview" source="Ragdoll Preview" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Ragdoll Preview" source="Ragdoll Preview" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Reads the source control state of the files again"
@@ -13313,6 +13427,13 @@
 				<item>Source/Editor/Base/Commands/Play/EditorScenarioRecordSubsystem.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Records CPU and GPU frame times and shows where they go"
+		       source="Records CPU and GPU frame times and shows where they go"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
 		       source="Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
 		       context="Editor command tooltip">
@@ -13320,9 +13441,16 @@
 				<item>Source/Editor/Base/Commands/Play/EditorScenarioRecordSubsystem.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Recovered Work" source="Recovered Work" context="EditorPanelTitles._label">
+		<entry key="Records the playing animation graph and steps back through its past frames"
+		       source="Records the playing animation graph and steps back through its past frames"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Recovered Work" source="Recovered Work" context="Editor panel name">
+			<origins>
+				<item>Source/Editor/Panels/Session/Autosave/RecoveredScenePanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Redo" source="Redo" context="Editor command name">
@@ -13386,14 +13514,14 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Render Debugger" source="Render Debugger" context="EditorPanelTitles._label">
+		<entry key="Render Debugger" source="Render Debugger" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Render Targets" source="Render Targets" context="EditorPanelTitles._label">
+		<entry key="Render Targets" source="Render Targets" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="RenderDoc Capture" source="RenderDoc Capture" context="Editor command name">
@@ -13406,19 +13534,16 @@
 				<item>Source/Editor/Base/Commands/Diagnostics/EditorBugReportCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Retarget Profile" source="Retarget Profile" context="EditorPanelTitles._label">
+		<entry key="Rig Debug" source="Rig Debug" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/RigDebugPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Rhythm Chart Editor" source="Rhythm Chart Editor" context="EditorPanelTitles._label">
+		<entry key="Runs the registered tests and lists what passed and failed"
+		       source="Runs the registered tests and lists what passed and failed"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
-			</origins>
-		</entry>
-		<entry key="Rig Debug" source="Rig Debug" context="EditorPanelTitles._label">
-			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Save" source="Save" context="Editor command name">
@@ -13462,9 +13587,9 @@
 				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Scene" source="Scene" context="EditorPanelTitles._label">
+		<entry key="Scene" source="Scene" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Level/Scene/SceneViewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Scenes" source="Scenes" context="ContentBrowserFavorite._label">
@@ -13475,6 +13600,13 @@
 		<entry key="Screenshot" source="Screenshot" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Searches and edits the engine global variables and their presets"
+		       source="Searches and edits the engine global variables and their presets"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Searches for and runs editor commands and actions"
@@ -13508,9 +13640,9 @@
 				<item>Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Sequencer" source="Sequencer" context="EditorPanelTitles._label">
+		<entry key="Sequencer" source="Sequencer" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Sets the editor theme preset, accent color and corner rounding"
@@ -13547,9 +13679,95 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Skill Tree Editor" source="Skill Tree Editor" context="EditorPanelTitles._label">
+		<entry key="Shows a UI document at the screen sizes you pick and edits its widgets"
+		       source="Shows a UI document at the screen sizes you pick and edits its widgets"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows a mesh with its levels of detail and materials"
+		       source="Shows a mesh with its levels of detail and materials"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Mesh/MeshPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows and hides the data layers of the scene"
+		       source="Shows and hides the data layers of the scene"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Level/Scene/DataLayersPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows how the scene splits into streaming cells and which references cross them"
+		       source="Shows how the scene splits into streaming cells and which references cross them"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Level/Scene/StreamingCellsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows memory use by category and compares snapshots"
+		       source="Shows memory use by category and compares snapshots"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/Memory/MemoryPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows one mip and channel of a texture"
+		       source="Shows one mip and channel of a texture"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Texture/TexturePreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows the control rig of the selected character while it runs"
+		       source="Shows the control rig of the selected character while it runs"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/RigDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows the engine log with level and text filters and a console input line"
+		       source="Shows the engine log with level and text filters and a console input line"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows the fog volume as slices and picks the fog objects of the scene"
+		       source="Shows the fog volume as slices and picks the fog objects of the scene"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Level/Fog/VolumetricFogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows the game through its own camera"
+		       source="Shows the game through its own camera"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Level/Scene/GameViewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows the passes and draws of a frame and steps through them"
+		       source="Shows the passes and draws of a frame and steps through them"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows the render targets of the current frame"
+		       source="Shows the render targets of the current frame"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows the scene through the editor camera and moves objects with gizmos"
+		       source="Shows the scene through the editor camera and moves objects with gizmos"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Level/Scene/SceneViewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Snap to Ground (Y=0)" source="Snap to Ground (Y=0)" context="Editor command name">
@@ -13578,34 +13796,36 @@
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Spawn Table Editor" source="Spawn Table Editor" context="EditorPanelTitles._label">
+		<entry key="Sprite Clip" source="Sprite Clip" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/SpriteClipPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Sprite Clip" source="Sprite Clip" context="EditorPanelTitles._label">
+		<entry key="Sprite Library" source="Sprite Library" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Animation/SpriteLibraryPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Sprite Library" source="Sprite Library" context="EditorPanelTitles._label">
+		<entry key="Starts a server and extra clients to test play over the network"
+		       source="Starts a server and extra clients to test play over the network"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Streaming Cells" source="Streaming Cells" context="EditorPanelTitles._label">
+		<entry key="Streaming Cells" source="Streaming Cells" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Level/Scene/StreamingCellsPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Test Runner" source="Test Runner" context="EditorPanelTitles._label">
+		<entry key="Test Runner" source="Test Runner" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Texture Preview" source="Texture Preview" context="EditorPanelTitles._label">
+		<entry key="Texture Preview" source="Texture Preview" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/Texture/TexturePreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Textures" source="Textures" context="ContentBrowserFavorite._label">
@@ -13618,19 +13838,26 @@
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Tile Map Tool" source="Tile Map Tool" context="EditorPanelTitles._label">
+		<entry key="Tile Map Tool" source="Tile Map Tool" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Tile Set Editor" source="Tile Set Editor" context="EditorPanelTitles._label">
+		<entry key="Tile Set Editor" source="Tile Set Editor" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="UI Preview" source="UI Preview" context="EditorPanelTitles._label">
+		<entry key="Turns game and editor modules on and off and shows what depends on them"
+		       source="Turns game and editor modules on and off and shows what depends on them"
+		       context="Editor panel tooltip">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="UI Preview" source="UI Preview" context="Editor panel name">
+			<origins>
+				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Undo" source="Undo" context="Editor command name">
@@ -13648,19 +13875,26 @@
 				<item>Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="User Settings" source="User Settings" context="EditorPanelTitles._label">
+		<entry key="User Settings" source="User Settings" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="VFX Preview" source="VFX Preview" context="EditorPanelTitles._label">
+		<entry key="VFX Preview" source="VFX Preview" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Volumetric Fog" source="Volumetric Fog" context="EditorPanelTitles._label">
+		<entry key="Volumetric Fog" source="Volumetric Fog" context="Editor panel name">
 			<origins>
-				<item>editor/panels/editor.panels.xml</item>
+				<item>Source/Editor/Panels/Level/Fog/VolumetricFogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Writes a bug report with a screenshot, the log and the engine state"
+		       source="Writes a bug report with a screenshot, the log and the engine state"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Editor/Panels/Session/BugReport/BugReportPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Writes the changes of the selected instance back to its prefab"

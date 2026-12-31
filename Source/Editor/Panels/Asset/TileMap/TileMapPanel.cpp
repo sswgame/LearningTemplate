@@ -127,7 +127,7 @@ namespace sw::editor
         string               _newDataLayerName;    ///< 새 데이터 레이어 이름 입력란
     };
 
-    SW_EDITOR_PANEL( TileMapPanel, TileMapPanel::kPanelID, EditorPanelCategory::Tool, TileMap );
+    SW_EDITOR_PANEL( TileMapPanel, "Tile Map Tool", "Paints tiles, layers and objects on a tile map", EditorPanelCategory::SpriteUI, 300, SW_EDITOR_ICON_NAME( "TileMap" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapFlagCells, "Editor.TileMapFlagCells", "Cells set in the Tile Map Tool's selected flag layer (0 on other layers)",
                                    TileMapPanel, &TileMapPanel::countSelectedFlagCells, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapDataLayers, "Editor.TileMapDataLayers", "Data layers of the Tile Map Tool's map", TileMapPanel, &TileMapPanel::getDataLayerCount, Simulation );

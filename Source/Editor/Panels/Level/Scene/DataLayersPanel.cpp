@@ -36,7 +36,6 @@ namespace sw::editor
         /** @brief 창을 만듭니다(닫힌 채 시작한다). */
         DataLayersPanel();
 
-        const utf8* getPanelTitle() const override { return "Data Layers"; }
         /** @brief 마지막으로 그린 레이어 줄 수입니다. */
         size_t getLayerCount() const { return _viewState._listRow.size(); }
 
@@ -48,7 +47,7 @@ namespace sw::editor
         DataLayersViewModel::State _viewState; ///< 프레임마다 다시 채운다(목록 버퍼를 다시 쓴다)
     };
 
-    SW_EDITOR_PANEL( DataLayersPanel, DataLayersPanel::kPanelID, EditorPanelCategory::Tool, DataLayers );
+    SW_EDITOR_PANEL( DataLayersPanel, "Data Layers", "Shows and hides the data layers of the scene", EditorPanelCategory::Level, 480, SW_EDITOR_ICON_NAME( "Layers" ) );
     SW_AUTOMATION_PANEL_WATCH( editorDataLayerCount, "Editor.DataLayerCount", "Data layers the Data Layers panel lists (fails while the panel is closed)", DataLayersPanel, &DataLayersPanel::getLayerCount, Simulation );
 
     DataLayersPanel::DataLayersPanel()

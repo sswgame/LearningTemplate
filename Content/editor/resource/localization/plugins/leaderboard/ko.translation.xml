@@ -18,5 +18,9 @@
 		<entry key="EdLeaderboard.RewardRank" text="보상 순위" sourceHash="a1d6e2591ac36efd" />
 		<entry key="EdLeaderboard.Season" text="시즌" sourceHash="67cda8f167d85ed8" />
 		<entry key="EdLeaderboard.Seasons" text="시즌" sourceHash="3ad4bd3374a8dc91" />
+		<entry key="Edits the leaderboards, their score rules and seasons"
+		       text="순위표와 점수 규칙 · 시즌을 편집합니다"
+		       sourceHash="95f62de6f4ac5803" />
+		<entry key="Leaderboard Editor" text="순위표 편집기" sourceHash="8d6062a7f3864cfd" />
 	</entries>
 </TranslationTable>

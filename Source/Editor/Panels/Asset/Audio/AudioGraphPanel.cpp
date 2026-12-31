@@ -6,7 +6,6 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Panels/Asset/Audio/Model/AudioGraphViewModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
@@ -61,8 +60,6 @@ namespace sw::editor
         static constexpr const utf8* kPanelID = "audiograph";
 
         AudioGraphPanel();
-
-        const utf8* getPanelTitle() const override { return "Audio Graph"; }
 
     protected:
         void drawDocumentContent() override;
@@ -331,9 +328,5 @@ namespace sw::editor
         _model.publishEdit();
     }
 
-    SW_EDITOR_PANEL( AudioGraphPanel, AudioGraphPanel::kPanelID, EditorPanelCategory::Tool, AudioGraph );
-    SW_EDITOR_REGISTER( EditorCommandRegistration, AudioGraphOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioGraphPanel>>(
-                            "window.audioGraph", "Audio Graph", "Opens the sound graph window (node and link canvas, value editing, save, preview)",
-                            EditorCommandInfo( "Audio", SW_EDITOR_ICON_NAME( "Settings" ) ).inMenu( EditorMenuType::Window, 2232 ) ) );
+    SW_EDITOR_PANEL( AudioGraphPanel, "Audio Graph", "Opens the sound graph window (node and link canvas, value editing, save, preview)", EditorPanelCategory::Audio, 560, SW_EDITOR_ICON_NAME( "AudioEmitter" ) );
 } // namespace sw::editor

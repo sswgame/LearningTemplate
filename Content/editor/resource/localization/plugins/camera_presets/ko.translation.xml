@@ -1,5 +1,6 @@
 <TranslationTable culture="ko">
 	<entries>
+		<entry key="Camera Presets" text="카메라 프리셋" sourceHash="e21f42ee72477c76" />
 		<entry key="EdPlugin.CameraPresetLoaded" text="불러왔습니다" sourceHash="9388a164976d0160" />
 		<entry key="EdPlugin.CameraPresetNoFileHint"
 		       text=".cameras.xml 프리셋 파일을 열면 카메라를 미리 보고 프리셋의 시점을 고칠 수 있습니다."
@@ -21,5 +22,8 @@
 		<entry key="EdPluginTip.DirectionTheTargetFacesFollowFirstPersonAnd"
 		       text="대상이 바라보는 방향 — Follow · FirstPerson · ThirdPerson 프리셋이 따라 돕니다"
 		       sourceHash="1dad881dfe0f6d30" />
+		<entry key="Edits camera presets and tries them in the scene view"
+		       text="카메라 프리셋을 편집하고 씬 뷰에서 써 봅니다"
+		       sourceHash="f78ae7823aaab694" />
 	</entries>
 </TranslationTable>

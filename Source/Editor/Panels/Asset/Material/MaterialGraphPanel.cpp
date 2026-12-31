@@ -9,7 +9,6 @@
 #include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
-#include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialGraphViewModel.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialPreviewInputs.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialViewModel.h"
@@ -434,9 +433,5 @@ namespace sw::editor
         _model.publishEdit(); // 이번 그리기의 편집을 모델이 정한 이름으로 알린다
     }
 
-    SW_EDITOR_PANEL( MaterialGraphPanel, MaterialGraphPanel::kPanelID, EditorPanelCategory::Tool, MaterialGraph );
-    SW_EDITOR_REGISTER( EditorCommandRegistration, MaterialGraphOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<MaterialGraphPanel>>(
-                            "window.materialGraph", "Material Graph", "Opens the material graph window (node canvas, live preview, save)",
-                            EditorCommandInfo( "Rendering", SW_EDITOR_ICON_NAME( "Material" ) ).inMenu( EditorMenuType::Window, 2240 ) ) );
+    SW_EDITOR_PANEL( MaterialGraphPanel, "Material Graph", "Opens the material graph window (node canvas, live preview, save)", EditorPanelCategory::Rendering, 180, SW_EDITOR_ICON_NAME( "Material" ) );
 } // namespace sw::editor

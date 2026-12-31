@@ -195,7 +195,7 @@ namespace sw::editor
     constexpr ImGuiTableFlags kGlobalVarTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
                                                      ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY;
 
-    SW_EDITOR_PANEL( GlobalVariablesPanel, GlobalVariablesPanel::kPanelID, EditorPanelCategory::Tool, GlobalVariables );
+    SW_EDITOR_PANEL( GlobalVariablesPanel, "Global Variables", "Searches and edits the engine global variables and their presets", EditorPanelCategory::Config, 80, SW_EDITOR_ICON_NAME( "Sliders" ) );
 
     GlobalVariablesPanel::GlobalVariablesPanel()
         : EditorStateDocumentPanel( GlobalVariablesPanelInternal::kInitialSize )

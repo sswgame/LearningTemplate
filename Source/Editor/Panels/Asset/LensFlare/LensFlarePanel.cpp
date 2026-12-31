@@ -57,8 +57,7 @@ namespace sw::editor
 
         LensFlarePanel();
 
-        void        shutdown() override { _textureThumbnail.clear(); }
-        const utf8* getPanelTitle() const override { return "Lens Flare"; }
+        void shutdown() override { _textureThumbnail.clear(); }
 
         /** @brief 연 플레어의 원소 수입니다(감시 값 `Editor.LensFlareElementCount`). */
         uint32 getElementCount() const { return static_cast<uint32>( _model.getFlareElements().size() ); }
@@ -91,7 +90,7 @@ namespace sw::editor
         uint32                                    _selectedElement;
     };
 
-    SW_EDITOR_PANEL( LensFlarePanel, LensFlarePanel::kPanelID, EditorPanelCategory::Tool, LensFlare );
+    SW_EDITOR_PANEL( LensFlarePanel, "Lens Flare", "Edits the elements of a lens flare and previews them", EditorPanelCategory::Rendering, 200, SW_EDITOR_ICON_NAME( "LightPoint" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorLensFlareElementCount, "Editor.LensFlareElementCount", "Elements of the flare open in the Lens Flare window", LensFlarePanel, &LensFlarePanel::getElementCount,
                                    Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorLensFlareCenterX, "Editor.LensFlareCenterX", "Horizontal place of the selected element in the Lens Flare preview", LensFlarePanel,

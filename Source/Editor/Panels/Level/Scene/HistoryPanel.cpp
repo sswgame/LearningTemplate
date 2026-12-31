@@ -139,7 +139,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( HistoryPanel, HistoryPanel::kPanelID, EditorPanelCategory::Tool, History );
+    SW_EDITOR_PANEL( HistoryPanel, "History", "Lists the undo steps of the focused window and jumps to any of them", EditorPanelCategory::Session, 70, SW_EDITOR_ICON_NAME( "History" ) );
 
     HistoryPanel::HistoryPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

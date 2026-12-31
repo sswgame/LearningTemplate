@@ -458,5 +458,5 @@ namespace sw::editor
         EditorAutomationTags::record( "gimmick.wire.removeBroken" );
     }
 
-    SW_EDITOR_PANEL( GimmickGraphPanel, GimmickGraphPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( GimmickGraphPanel, "Gimmick Graph", "Opens the gimmick graph window", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Trigger" ) );
 } // namespace sw::editor

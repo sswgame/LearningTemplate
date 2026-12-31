@@ -34,9 +34,6 @@ namespace sw::editor
         /** @brief 버그 리포트 창을 만듭니다(닫힌 채 시작한다). */
         BugReportPanel();
 
-        /** @brief 창 제목입니다. */
-        const utf8* getPanelTitle() const override { return "Bug Report"; }
-
     protected:
         /** @brief 메모 필드 · 모으기 단추 · 폴더 목록을 그립니다. */
         void drawContent() override;
@@ -53,7 +50,7 @@ namespace sw::editor
         static constexpr float32 kActionColumnWidth = 96.0f; ///< 논리 px
     };
 
-    SW_EDITOR_PANEL( BugReportPanel, BugReportPanel::kPanelID, EditorPanelCategory::Tool, BugReport );
+    SW_EDITOR_PANEL( BugReportPanel, "Bug Report", "Writes a bug report with a screenshot, the log and the engine state", EditorPanelCategory::Session, 490, SW_EDITOR_ICON_NAME( "Bug" ) );
 
     BugReportPanel::BugReportPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

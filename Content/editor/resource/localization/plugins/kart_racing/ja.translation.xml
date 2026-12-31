@@ -36,5 +36,13 @@
 		<entry key="EdKartTrack.VisualizerTip"
 		       text="Kart Track Editor で選んだトラックをシーンに重ねて描きます(中心線・ゲート・制御点)"
 		       sourceHash="f3566e000916caf4" />
+		<entry key="Edits the road, checkpoints and item boxes of a kart track"
+		       text="カートコースの道路・チェックポイント・アイテムボックスを編集します"
+		       sourceHash="214917acb3a0d922" />
+		<entry key="Edits which items a kart draws at each rank"
+		       text="順位ごとにカートが引くアイテムを編集します"
+		       sourceHash="59595c3db84e227f" />
+		<entry key="Kart Item Table Editor" text="カートアイテム表エディター" sourceHash="f8dc2fd7a1f846b3" />
+		<entry key="Kart Track Editor" text="カートコースエディター" sourceHash="2198bcd57d6d97fd" />
 	</entries>
 </TranslationTable>

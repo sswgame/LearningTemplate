@@ -28,17 +28,13 @@ namespace sw::editor
         REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = editorpanel::kGameView.c_str();
-        /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
-        static constexpr const utf8* kPanelTitle = "Game";
 
         /** @brief Game 창을 만듭니다. */
         GameViewPanel();
 
         // ------------------------------------------------------------------------------
-        // 1) EditorPanel — 제목/그리기
+        // 1) EditorPanel — 도크 자리/그리기
         // ------------------------------------------------------------------------------
-        /** @brief 창 제목을 반환합니다. */
-        const utf8*    getPanelTitle() const override { return kPanelTitle; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Center; }
         /** @brief 개발 겹치기 텍스처의 ImGui 등록과 캡처 제외를 놓습니다. */
         void shutdown() override;

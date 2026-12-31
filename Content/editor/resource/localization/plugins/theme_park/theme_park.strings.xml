@@ -107,14 +107,14 @@
 				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutContextCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Opens the ride layout panel" source="Opens the ride layout panel" context="Editor command tooltip">
+		<entry key="Opens the ride layout panel" source="Opens the ride layout panel" context="Editor panel tooltip">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutCommands.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Park Layout" source="Park Layout" context="Editor command name">
+		<entry key="Park Layout" source="Park Layout" context="Editor panel name">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutCommands.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPanel.cpp</item>
 			</origins>
 		</entry>
 	</entries>

@@ -73,5 +73,9 @@
 		<entry key="EdPluginVisualizer.MeshModifiersTip"
 		       text="메시 모디파이어 스택의 변형 미리보기 선, 기즈모 · 범위 표시와 끌기 편집, 격자 제어점 고르기 · 끌기"
 		       sourceHash="cf2a12185b5ea27c" />
+		<entry key="Mesh Modifiers" text="메시 모디파이어" sourceHash="bc2dcfa204061802" />
+		<entry key="Opens the mesh modifier stack panel"
+		       text="메시 모디파이어 스택 패널을 엽니다"
+		       sourceHash="8adefd96853140fd" />
 	</entries>
 </TranslationTable>

@@ -369,31 +369,11 @@ namespace sw::editor
         EditorCommandEnabledFunction     _pfnEnabled;     ///< nullptr 이면 늘 켜져 있다
         EditorCommandEdit                _edit;           ///< 씬을 바꾸는지(필수 — `EditorCommandEdit`)
         EditorCommandActionFunction      _pfnSubmenu;     ///< nullptr 이 아니면 맥락 메뉴의 하위 메뉴를 그린다(`EditorCommandDesc::_submenu`)
-
-        /**
-         * @brief 모델을 바꾸지 않고 창만 여는 명령(`window.*`)의 등록 항목입니다. 패널 등록(`SW_EDITOR_PANEL`) 옆 View 에 둘 수 있습니다.
-         * @code makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioMixerPanel>>( "window.audioMixer", "Audio Mixer", "Opens …", EditorCommandInfo( "Window" ) ) @endcode
-         */
-        template <auto TFunction>
-        [[nodiscard]] static constexpr EditorCommandRegistration makeWindowCommand( const utf8* pID, const utf8* pLabel, const utf8* pTooltip, const EditorCommandInfo& info )
-        {
-            return EditorCommandRegistration{
-                { pID, 0 },
-                pLabel,
-                pTooltip,
-                info,
-                EditorCommandSubsystem::toAction<TFunction>(),
-                nullptr,
-                nullptr,
-                EditorCommandEdit::NoScene,
-                nullptr
-            };
-        }
     };
 } // namespace sw::editor
 
 // MVVM View 번역 단위(SW_EDITOR_PANEL_VIEW=1, 기본값은 `EditorExtensionRegistration.h`)에서는 동작이 있는 명령을 등록하지 못한다. 명령은 모델을 바꾼다.
-// 동작은 ViewModel(`Panels/<Panel>/Model/`)이나 `Base/Commands` 에 두고, View 는 동작이 nullptr 인 하위 메뉴 명령과 창 열기(`EditorCommandRegistration::makeWindowCommand`)만 등록한다.
+// 동작은 ViewModel(`Panels/<Panel>/Model/`)이나 `Base/Commands` 에 두고, View 는 동작이 nullptr 인 하위 메뉴 명령만 등록한다(창 열기 명령은 패널 등록 줄 `SW_EDITOR_PANEL` 이 함께 올린다).
 
 /**
  * @brief 커맨드 하나를 그 커맨드의 .cpp 에서 등록합니다(전역 · 맥락 메뉴 · 하위 메뉴 명령이 모두 이 줄 하나다 — 언리얼 `UI_COMMAND` 처럼 종류별 매크로를 두지 않는다).

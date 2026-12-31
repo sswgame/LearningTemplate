@@ -41,7 +41,6 @@ namespace sw::editor
 
         MeshModifiersPanel();
 
-        const utf8* getPanelTitle() const override { return "Mesh Modifiers"; }
         /** @brief 세션의 사이드카 문서 하나입니다(`MeshModifierEditorSubsystem::findSidecarPath`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
 

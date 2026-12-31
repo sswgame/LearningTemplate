@@ -103,12 +103,14 @@ namespace sw::editor
         EditorPanel& operator=( const EditorPanel& ) = delete;
 
         // ------------------------------------------------------------------------------
-        // 2) EditorPanel: 제목, 크롬, 내용
+        // 2) EditorPanel: 이름, 크롬, 내용
         //    shutdown 은 GPU 리소스가 있는 패널만 재정의한다(렌더 전 패널 훅은 두지 않는다 — 재정의가 없는데 매 프레임 가상 호출로 돌았다)
         //    처음 열림 · 처음 크기는 생성자 인자가 정한다(필요할 때 여는 도구는 `EditorPanelOpenState::Closed`)
         // ------------------------------------------------------------------------------
-        /** @brief 패널 제목을 반환합니다. */
-        virtual const utf8* getPanelTitle() const = 0;
+        /** @brief 등록 줄(`SW_EDITOR_PANEL`)의 이름입니다. 창 ID 이고 언어와 무관하다. 등록 없이 만든 패널(테스트)은 빈 글이다. */
+        const utf8* getPanelTitle() const { return _pPanelTitle; }
+        /** @brief 이름을 겁니다. 패널을 만드는 `EditorPanelRegistration::createPanel` 이 한 번 부른다. @p pTitle 은 리터럴이어야 한다. */
+        void setPanelTitle( const utf8* pTitle ) { _pPanelTitle = pTitle; }
         /** @brief 패널 크롬을 열고 drawContent() 를 호출합니다. */
         void draw();
         /** @brief 패널을 종료할 때 리소스를 정리합니다. */
@@ -117,7 +119,7 @@ namespace sw::editor
         virtual EditorDockSlot getDefaultDockSlot() const { return EditorDockSlot::Floating; }
         /**
          * @brief 이 패널이 여는 문서의 애셋 종류입니다. 문서 패널이 아니면 알 수 없음(빈 값)입니다.
-         * @details 경로와 애셋 종류로 여는 요청(`EditorPanelRequestSubsystem::requestOpenDocumentPanel`)이 이것으로 패널을 찾는다. 종류 등록의 패널 제목 문자열로 찾지 않는다.
+         * @details 경로와 애셋 종류로 여는 요청(`EditorPanelRequestSubsystem::requestOpenDocumentPanel`)이 이것으로 패널을 찾는다. 패널 이름으로 찾지 않는다.
          */
         virtual EditorAssetType getDocumentType() const;
         /** @brief 마지막 draw 에서 이 패널 창에 포커스가 있었으면 true 입니다. */
@@ -216,7 +218,8 @@ namespace sw::editor
 
         /** @brief 에디터 패널을 만듭니다. 기본은 열린 채, 크기를 정하지 않은 기본 창 크기입니다. */
         explicit EditorPanel( EditorPanelOpenState openState = EditorPanelOpenState::Open, EditorTextExtent initialSize = kDefaultSize )
-            : _initialSize{ initialSize }
+            : _pPanelTitle{ "" }
+            , _initialSize{ initialSize }
             , _bOpen{ openState == EditorPanelOpenState::Open ? SW_TRUE : SW_FALSE }
             , _bWindowFocused{ SW_FALSE }
             , _bContentDrawn{ SW_FALSE }
@@ -237,7 +240,7 @@ namespace sw::editor
         /** @brief 패널 본문을 그립니다. Begin 과 End 는 draw() 가 처리합니다. */
         virtual void drawContent() = 0;
         /**
-         * @brief 패널 전체가 빈 상태일 때의 안내입니다 — 이 패널의 아이콘(패널 표 `editor.panels.xml` 의 `_icon`)을 크게 두고 그 아래에 왜 비었고 다음에 무엇을 할지 한 문장(@p pText)을 놓는다.
+         * @brief 패널 전체가 빈 상태일 때의 안내입니다 — 이 패널의 아이콘(등록 줄 `SW_EDITOR_PANEL`)을 크게 두고 그 아래에 왜 비었고 다음에 무엇을 할지 한 문장(@p pText)을 놓는다.
          * @details 남은 영역이 좁으면 글만 그린다(`EditorWidgets::drawEmptyState`). 목록 · 절 안의 한 줄 안내는 `EditorWidgets::drawEmptyHint` 를 그대로 쓰고,
          *          다음 할 일 단추가 있는 빈 상태는 `EditorWidgets::drawEmptyState` 에 아이콘을 직접 넘긴다.
          */
@@ -303,6 +306,7 @@ namespace sw::editor
         }
 
     private:
+        const utf8*      _pPanelTitle; ///< 등록 줄의 이름
         EditorTextExtent _initialSize; ///< 떠 있는 창으로 처음 열 때의 크기(`draw` 가 `EditorChrome::setNextPanelSize` 로 넘긴다)
         uint8            _bOpen                  : 1;
         uint8            _bWindowFocused         : 1;

@@ -191,8 +191,6 @@ namespace sw::editor
 
         ScheduleCatalogPanel();
 
-        const utf8* getPanelTitle() const override { return "NPC Schedule Editor"; }
-
         /** @brief 고른 주인의 시간축 칸 수입니다(감시 값 `Editor.ScheduleCatalogBlockCount`). 고른 주인이 없으면 0 입니다. */
         uint32 getBlockCount() const;
         /** @brief 고른 칸의 시작 시각(그날의 분)입니다(감시 값 `Editor.ScheduleCatalogBlockStart`). 고른 칸이 없으면 false 입니다. */
@@ -230,7 +228,7 @@ namespace sw::editor
         uint32                                _selectedPlace;   ///< 고른 장소 번호
     };
 
-    SW_EDITOR_PANEL( ScheduleCatalogPanel, ScheduleCatalogPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( ScheduleCatalogPanel, "NPC Schedule Editor", "Edits where characters go and what they do at each time of day", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Calendar" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorScheduleCatalogBlockCount, "Editor.ScheduleCatalogBlockCount", "Timed blocks of the owner selected in the NPC Schedule Editor window", ScheduleCatalogPanel,
                                    &ScheduleCatalogPanel::getBlockCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorScheduleCatalogBlockStart, "Editor.ScheduleCatalogBlockStart", "Start minute of the block selected in the NPC Schedule Editor window", ScheduleCatalogPanel,
