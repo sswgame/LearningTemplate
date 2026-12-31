@@ -395,9 +395,12 @@ namespace sw
         vector<GameObject*>                                  _listProcessingDestroyObject;
         vector<ComponentHandle>                              _listProcessingDestroyComponent;
 
-        vector<GameObject*>     _listPlayIteration; ///< beginPlay 와 endPlay 가 잠금 없이 순회할 오브젝트 목록이다(할당 재사용)
-        ComponentBeginPlayQueue _beginPlayQueue;
-        vector<ComponentHandle> _listProcessingBeginPlay; ///< `startPendingComponents` 가 도는 목록이다(게임 스레드만, 할당 재사용)
+        vector<GameObject*>      _listPlayIteration;    ///< beginPlay 와 endPlay 가 잠금 없이 순회할 오브젝트 목록이다(할당 재사용)
+        vector<GameObjectHandle> _listStartingObject;   ///< 나눠 시작하는(`beginPlay( budget )`) 오브젝트들. 비어 있지 않으면 시작이 남았다 — 프레임 사이에 파괴될 수 있어 핸들이다
+        size_t                   _startingObjectCursor; ///< `_listStartingObject` 에서 다음에 시작할 자리
+        ComponentBeginPlayQueue  _beginPlayQueue;
+        vector<ComponentHandle>  _listProcessingBeginPlay;   ///< `startPendingComponents` 가 도는 목록이다(게임 스레드만, 할당 재사용). 비어 있지 않으면 예산이 닳아 남았다
+        size_t                   _processingBeginPlayCursor; ///< `_listProcessingBeginPlay` 에서 다음에 시작할 자리
         /**
          * @brief 구조 세대입니다(`getStructureGeneration`). 읽기는 잠금이 없습니다.
          * @details 시작 값은 매니저마다 한 번 받는 오브젝트 id 를 위 비트(`kStructureGenerationShift`)에 둔 값이다. id 는 번호 공간(`ObjectIDAllocatorSubsystem` — 엔진 범위)에서 한 번만 나오므로
@@ -443,8 +446,11 @@ namespace sw
             , _listProcessingDestroyObject{}
             , _listProcessingDestroyComponent{}
             , _listPlayIteration{}
+            , _listStartingObject{}
+            , _startingObjectCursor{ 0 }
             , _beginPlayQueue{}
             , _listProcessingBeginPlay{}
+            , _processingBeginPlayCursor{ 0 }
             , _structureGeneration{ manager._pObjectIDAllocator->allocateObjectID() << kStructureGenerationShift }
             , _bProcessingDestruction{ SW_FALSE }
             , _sceneSubsystems{ services._pEngineSubsystems }
@@ -472,8 +478,23 @@ namespace sw
          */
         void moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutListFrom, vector<GameObject*>& inoutListTo, bool bStaged, vector<GameObject*>& outListMoved )
             SW_REQUIRES_LOCK( _mutex );
-        /** @brief 시작 대기열의 컴포넌트를 핸들로 다시 찾아 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 도는 동안 들어온 것은 다음 번에 부릅니다. 하나라도 시작했으면 true 입니다. */
-        bool startPendingComponents();
+        /** @brief @p comp 를 시작하고 나눠 하는 시작 일(`Component::continueBeginPlay`)을 잇습니다. 다 끝났으면 true, 그 전에 @p budget 이 닳았으면 false 입니다. 이미 시작한 것은 남은 일만 한다. */
+        [[nodiscard]] bool startComponent( Component& comp, const FrameTimeBudget& budget ) const;
+        /** @brief @p object 의 컴포넌트를 차례로 시작합니다(`startComponent`). 다 끝났으면 true 입니다. */
+        [[nodiscard]] bool startObject( const GameObject& object, const FrameTimeBudget& budget ) const;
+        /**
+         * @brief 시작 대기열의 컴포넌트를 핸들로 다시 찾아 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 도는 동안 들어온 것은 다음 번에 부릅니다. 하나라도 시작했으면 true 입니다.
+         * @details @p budget 이 닳으면 남은 것을 `_listProcessingBeginPlay` 에 두고 돌아온다. 다음 호출이 거기서 잇는다.
+         */
+        bool startPendingComponents( const FrameTimeBudget& budget );
+        /** @brief 나눠 하던 시작(`beginPlay( budget )`)의 남은 목록을 버립니다. */
+        void discardStarting()
+        {
+            _listStartingObject.clear();
+            _startingObjectCursor = 0;
+            _listProcessingBeginPlay.clear();
+            _processingBeginPlayCursor = 0;
+        }
         /** @brief 오브젝트를 자손과 함께 삭제 대기로 표시하고 지연 삭제 목록에 넣습니다. 파괴를 맡는 컴포넌트에 묻지 않는다. nullptr 이면 할 일이 없습니다. */
         void queueDestruction( GameObject* pTarget );
         /** @brief 지연 삭제 목록의 오브젝트 · 컴포넌트를 실제로 해제하고, 놓은 오브젝트 가운데 이제 id 로 찾을 수 없는 것의 id 를 `_listDestroyedObjectID` 뒤에 붙입니다(같은 id 로 다시 만든 것은 빠진다). */
@@ -577,27 +598,67 @@ namespace sw
         }
     }
 
-    bool GameObjectManager::State::startPendingComponents()
+    bool GameObjectManager::State::startComponent( Component& comp, const FrameTimeBudget& budget ) const
     {
-        if ( _beginPlayQueue.takePending( _listProcessingBeginPlay ) == false )
+        const ComponentHandle handle = comp.getHandle();
+        comp.dispatchBeginPlay();
+        for ( ;; )
+        {
+            // 시작 콜백이 자기를 떼었을 수 있어 부를 때마다 다시 찾는다.
+            Component* const pStarted = findComponent( handle );
+            const bool       bRunning = pStarted != nullptr && pStarted->hasBegunPlay() && pStarted->isPendingDestroy() == false;
+            if ( bRunning == false || pStarted->continueBeginPlay() )
+                return true;
+            if ( budget.isExhausted() )
+                return false;
+        }
+    }
+
+    bool GameObjectManager::State::startObject( const GameObject& object, const FrameTimeBudget& budget ) const
+    {
+        // 인덱스로 순회한다. onBeginPlay 가 컴포넌트를 붙이면 목록이 자라고, 인라인 슬롯 네 개를 넘으면 힙으로
+        // 옮겨 가 범위 for 의 반복자가 해제된 메모리를 읽는다. 크기는 매번 다시 읽는다. 새로 붙은 것도 순회한다. 활성 여부와 무관하다(짝은 비트가 맞춘다).
+        const ComponentList& listComponent = object.getComponents();
+        // NOLINTNEXTLINE(modernize-loop-convert): 위 까닭으로 색인으로 돈다
+        for ( size_t compIndex = 0; compIndex < listComponent.size(); ++compIndex )
+        {
+            Component* const pComp = listComponent[compIndex];
+            if ( pComp != nullptr && startComponent( *pComp, budget ) == false )
+                return false;
+        }
+        return true;
+    }
+
+    bool GameObjectManager::State::startPendingComponents( const FrameTimeBudget& budget )
+    {
+        if ( _listProcessingBeginPlay.empty() && _beginPlayQueue.takePending( _listProcessingBeginPlay ) == false )
             return false;
         bool bDispatched = false;
         // 삭제 대기면 dispatchBeginPlay 가 거른다. 대기열에 선 뒤 분리되었거나 오브젝트째 지워졌으면 찾히지 않는다.
         vector<ComponentHandle> listStillStaged; // 나눠 짓는 셀의 컴포넌트는 다 지어 드러날 때까지 대기열에 남긴다
-        for ( const ComponentHandle handle : _listProcessingBeginPlay )
+        bool                    bExhausted = false;
+        while ( bExhausted == false && _processingBeginPlayCursor < _listProcessingBeginPlay.size() )
         {
-            Component* pComp = findComponent( handle );
+            const ComponentHandle handle = _listProcessingBeginPlay[_processingBeginPlayCursor];
+            Component*            pComp  = findComponent( handle );
             if ( pComp != nullptr && pComp->isStaged() )
             {
                 listStillStaged.push_back( handle );
             }
             else if ( pComp != nullptr )
             {
-                pComp->dispatchBeginPlay();
                 bDispatched = true;
+                if ( startComponent( *pComp, budget ) == false )
+                    break; // 이 컴포넌트의 남은 일부터 잇는다
+                bExhausted = budget.isExhausted();
             }
+            ++_processingBeginPlayCursor;
         }
-        _listProcessingBeginPlay.clear();
+        if ( _processingBeginPlayCursor >= _listProcessingBeginPlay.size() )
+        {
+            _listProcessingBeginPlay.clear();
+            _processingBeginPlayCursor = 0;
+        }
         if ( listStillStaged.empty() == false )
             _beginPlayQueue.returnPending( listStillStaged );
         return bDispatched;
@@ -1069,28 +1130,51 @@ namespace sw
 
     void GameObjectManager::beginPlay()
     {
+        (void)beginPlay( FrameTimeBudget{} ); // 무제한 예산은 늘 한 번에 끝난다
+    }
+
+    bool GameObjectManager::beginPlay( const FrameTimeBudget& budget )
+    {
         State& state = *_pState;
-        // 표시를 먼저 켠다. 순회하는 동안 onBeginPlay 가 붙이는 컴포넌트도 대기열에 들어간다(이미 시작했으면 비트가 걸러 낸다).
-        state._beginPlayQueue.start();
-        mergePendingAdds();
-        // 잠금을 쥔 채 컴포넌트 코드를 부르지 않는다. 순회의 공유 잠금 안에서 onBeginPlay 를 부르면, onBeginPlay 가
-        // 컴포넌트를 붙일 때(`addComponent` → 풀 맵의 배타 잠금) 같은 스레드가 자기 공유 잠금을 기다려
-        // 에디터 Play 가 멈춘다. 목록을 받아 잠금 없이 순회한다. 활성 여부와 무관하게
-        // 시작한다(언리얼과 같다. 짝은 컴포넌트의 "시작됨" 비트가 맞춘다). 순회하는 동안 생긴 오브젝트는 아래 대기열 처리가 시작한다.
-        getAllGameObjects( SceneIterationKey{}, state._listPlayIteration );
-        for ( GameObject* pTarget : state._listPlayIteration )
+        if ( state._listStartingObject.empty() )
         {
-            if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
-                pTarget->beginPlay();
+            // 표시를 먼저 켠다. 순회하는 동안 onBeginPlay 가 붙이는 컴포넌트도 대기열에 들어간다(이미 시작했으면 비트가 걸러 낸다).
+            state._beginPlayQueue.start();
+            mergePendingAdds();
+            // 잠금을 쥔 채 컴포넌트 코드를 부르지 않는다. 순회의 공유 잠금 안에서 onBeginPlay 를 부르면, onBeginPlay 가
+            // 컴포넌트를 붙일 때(`addComponent` → 풀 맵의 배타 잠금) 같은 스레드가 자기 공유 잠금을 기다려
+            // 에디터 Play 가 멈춘다. 목록을 받아 잠금 없이 순회한다. 활성 여부와 무관하게
+            // 시작한다(언리얼과 같다. 짝은 컴포넌트의 "시작됨" 비트가 맞춘다). 순회하는 동안 생긴 오브젝트는 아래 대기열 처리가 시작한다.
+            getAllGameObjects( SceneIterationKey{}, state._listPlayIteration );
+            state._listStartingObject.reserve( state._listPlayIteration.size() );
+            for ( const GameObject* pTarget : state._listPlayIteration )
+            {
+                if ( pTarget != nullptr )
+                    state._listStartingObject.push_back( pTarget->getHandle() );
+            }
+            state._listPlayIteration.clear();
         }
-        state._listPlayIteration.clear();
-        (void)state.startPendingComponents();
+        while ( state._startingObjectCursor < state._listStartingObject.size() )
+        {
+            const GameObject* const pTarget = state.findObjectByHandle( state._listStartingObject[state._startingObjectCursor] ); // 삭제 대기면 찾히지 않는다
+            if ( pTarget != nullptr && state.startObject( *pTarget, budget ) == false )
+                return false;
+            ++state._startingObjectCursor;
+            if ( budget.isExhausted() )
+                return false;
+        }
+        (void)state.startPendingComponents( budget );
+        if ( state._listProcessingBeginPlay.empty() == false )
+            return false;
+        state.discardStarting();
+        return true;
     }
 
     void GameObjectManager::endPlay()
     {
         State& state = *_pState;
         state._beginPlayQueue.stop();
+        state.discardStarting();
         getAllGameObjects( SceneIterationKey{}, state._listPlayIteration );
         for ( GameObject* pTarget : state._listPlayIteration )
         {
@@ -1362,7 +1446,7 @@ namespace sw
             if ( pObject != nullptr && pObject->isPendingDestroy() == false )
                 ComponentStateCodec::restoreObject( *pObject, restored._state._bytes, restored._state._pRemap );
         }
-        const bool bStarted = state.startPendingComponents();
+        const bool bStarted = state.startPendingComponents( FrameTimeBudget{} );
         // 시작(onBeginPlay)의 스폰 초기화(시작 자리 · 시작 값 · 빙의)가 입힌 칸을 바꿨으면 그 칸만 다시 입힌다. 읽은 상태가 이긴다.
         // 언리얼 리플레이에서 스폰한 액터도 BeginPlay 뒤에 오는 스트림 값이 스폰 값을 덮는다. 컴포넌트마다 "되살린 것인가" 를 묻게 하지 않는다(28cd5c50e6 에서 지운 깃발).
         vector<uint8> bytesAfter;
@@ -1527,6 +1611,7 @@ namespace sw
                 state._listProcessingDestroyObject.clear();
                 state._listProcessingDestroyComponent.clear();
                 state._beginPlayQueue.clear();
+                state.discardStarting();
 
                 state._listGameObject.clear();
                 state._listPendingAdd.clear();

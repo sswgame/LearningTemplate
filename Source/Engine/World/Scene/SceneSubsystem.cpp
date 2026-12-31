@@ -25,6 +25,7 @@
 #include "Engine/Data/Content/AssetWriteKey.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -47,10 +48,9 @@ namespace sw
 {
     namespace
     {
-        constexpr int32 kPreloadAheadFrames             = 3600; ///< 열기 전에 미리 읽은 씬을 붙드는 기본 프레임 수(60 fps 1 분)
-        constexpr int32 kRegisterBudgetMicrosecondsBase = 4000; ///< 받은 씬의 등록에 프레임마다 쓰는 기본 시간(60 fps 프레임의 4 분의 1)
-        constexpr int32 kPreloadAheadCount              = 4;    ///< 함께 미리 읽어 두는 씬의 기본 수
-        constexpr int32 kMaxPreloadAheadCount           = 64;
+        constexpr int32 kPreloadAheadFrames   = 3600; ///< 열기 전에 미리 읽은 씬을 붙드는 기본 프레임 수(60 fps 1 분)
+        constexpr int32 kPreloadAheadCount    = 4;    ///< 함께 미리 읽어 두는 씬의 기본 수
+        constexpr int32 kMaxPreloadAheadCount = 64;
     } // namespace
 
     /**
@@ -68,9 +68,8 @@ namespace sw
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadAheadCount, kPreloadAheadCount, "함께 미리 읽어 두는 씬 수의 상한 (씬마다 붙드는 예산은 gv_scenePreloadPinMegabytes)", 1, kMaxPreloadAheadCount );
     // 언리얼 PIE 가 에디터 데이터로 World Partition 을 스트리밍하는 자리 — 셀은 쿠킹본에만 있어 소스 콘텐츠 실행(개발 · 시나리오)은 셀 경계를 밟지 못한다.
     SW_GLOBAL_VARIABLE( bool, gv_sceneStreamSourceCells, false, "스트리밍하는 씬을 소스(XML)로 열 때 쿠커처럼 메모리에서 셀로 나눠 스트리밍한다 (쿠킹본은 이미 셀이 있다)" );
+    // 개수만으로는 hub_portals 의 등록 한 번이 8 ~ 21 ms 였다(2000 개 안에 다 들었다) — 시간 상한(`SceneTransitionSettings::_activationBudgetMicroseconds`)으로도 끊는다.
     SW_GLOBAL_VARIABLE( int32, gv_sceneRegisterComponentsPerFrame, 2000, "비동기로 지은 씬을 받을 때 프레임마다 부르는 컴포넌트 등록 · 로드 뒤 처리 수 (0 = 한 프레임에 모두)" );
-    // 개수만으로는 hub_portals 의 등록 한 번이 8 ~ 21 ms 였다(2000 개 안에 다 들었다) — 언리얼 `s.AsyncLoadingTimeLimit`(5 ms) 처럼 시간으로도 끊는다.
-    SW_GLOBAL_VARIABLE_RANGE( int32, gv_sceneRegisterBudgetMicroseconds, kRegisterBudgetMicrosecondsBase, "비동기로 지은 씬을 받을 때 프레임마다 컴포넌트 등록 · 로드 뒤 처리에 쓰는 시간 (마이크로초, 0 = 시간 한도 없음)", 0, MathUtil::kMaxInt32 );
 
     /** @brief 씬이 쓸 파일을 미리 읽는 세트들입니다 — 여는 씬 하나(`begin`)와 열기 전에 청한 씬들(`request`). 게임 스레드에서만 씁니다. */
     class ScenePreloadSet
@@ -120,6 +119,23 @@ namespace sw
         unique_ptr<Scene>                  _scene;
         TaskPromise<SceneHandle>           _promise;
         optional<TaskPromise<SceneHandle>> _queuedPromise; ///< 같은 경로로 대기열에 들어 있던 요청의 약속
+
+        /** @brief 요청자들에게 답 @p handle 을 줍니다. */
+        void answer( const SceneHandle& handle )
+        {
+            _promise.setValue( handle );
+            if ( _queuedPromise.has_value() )
+                _queuedPromise->setValue( handle );
+        }
+    };
+
+    /** @brief 활성으로 바꾸는 중인 씬 하나입니다(`SceneSubsystem::advanceActivation`). */
+    struct SceneActivation
+    {
+        CompletedSceneLoad  _load{};                              ///< 씬은 `Accept` 가 로드된 씬 목록으로 옮긴다
+        Scene*              _pScene{ nullptr };                   ///< 들어오는 씬. `Accept` 뒤에 있다
+        Scene*              _pPrevious{ nullptr };                ///< 나가는 씬. `Enter` 가 적는다
+        SceneActivationStep _step{ SceneActivationStep::Accept }; ///< 다음에 할 단계
     };
 
     /**
@@ -141,8 +157,8 @@ namespace sw
         void close();
         /** @brief `SceneSubsystem::loadSceneAsync` 의 본문입니다. 받아들인 요청은 @p onRequested 로 알립니다. */
         TaskFuture<SceneHandle> request( string_view path, SceneLoadType type, SceneLoadRequestedDelegate& onRequested );
-        /** @brief 한 프레임 진행합니다. 활성으로 바꿀 씬이 나왔으면 @p outLoad 에 채우고 true 입니다. */
-        [[nodiscard]] bool update( CompletedSceneLoad& outLoad );
+        /** @brief 한 프레임 진행합니다. 나눈 등록은 @p budget 까지만 한다. 활성으로 바꿀 씬이 나왔으면 @p outLoad 에 채우고 true 입니다. */
+        [[nodiscard]] bool update( const FrameTimeBudget& budget, CompletedSceneLoad& outLoad );
         /** @brief 로드가 도는 중 · 받기 앞 · 대기열이 있으면 true 입니다. */
         bool isBusy() const;
         /** @brief 워커에서 짓는 중인 로드가 끝날 때까지 기다립니다. @p pReason 은 오래 걸릴 때의 진단 글입니다. */
@@ -189,8 +205,8 @@ namespace sw
         void updateChunkWait();
         /** @brief 워커가 모은 목록(`AsyncSceneLoadState::_listPreloadAsset`)을 꺼내, 대기열이 비었으면 미리 읽기를 세웁니다. */
         void beginCollectedPreload();
-        /** @brief 워커가 지은 씬의 쥔 등록을 이번 프레임 몫만큼 부릅니다(`gv_sceneRegisterComponentsPerFrame` · `gv_sceneRegisterBudgetMicroseconds`). 이제 받아도 되면 true, 남았으면 false 입니다. */
-        [[nodiscard]] bool processPendingRegistration();
+        /** @brief 워커가 지은 씬의 쥔 등록을 이번 프레임 몫만큼 부릅니다(`gv_sceneRegisterComponentsPerFrame` · @p budget). 이제 받아도 되면 true, 남았으면 false 입니다. */
+        [[nodiscard]] bool processPendingRegistration( const FrameTimeBudget& budget );
 
     private:
         shared_ptr<AsyncSceneLoadState> _asyncLoad; ///< 늘 있다(잡이 늦게 끝나도 살아 있게 나눠 든다)
@@ -343,6 +359,7 @@ namespace sw
         , _pRenderBinding{ nullptr }
         , _services{ SceneEngineSubsystems::makeFromBoundEngine() }
         , _pLoads{ make_unique<SceneLoadQueue>( _services ) }
+        , _pActivation{}
         , _pPreviews{ make_unique<PreviewSceneCollection>() }
         , _saveBlockReason{}
         , _onGameObjectsInvalidated{}
@@ -409,6 +426,7 @@ namespace sw
             return;
         _bShutDown = SW_TRUE; // 세운 관리자는 늘 쓸 수 있다(생성자가 다 준비한다) — 초기화를 부르지 않은 관리자도 똑같이 로드를 거두고 씬을 내린다
         _pLoads->close();
+        discardActivation(); // 내릴 씬이라 마저 시작시키지 않는다
         // 미리보기 씬이 먼저다 — 로드된 씬과 서비스를 공유하지 않지만, 내리는 순서를 만든 순서의 역으로 둔다.
         while ( _pPreviews->getEntries().empty() == false )
         {
@@ -432,17 +450,22 @@ namespace sw
     Scene* SceneSubsystem::createEmptyActiveScene( string_view name )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        return applyScene( sw::make_unique<Scene>( name, _services ), SceneRole::Active );
+        finishActivation();
+        SceneActivation activation{};
+        activation._load._scene = sw::make_unique<Scene>( name, _services );
+        (void)advanceActivation( activation, FrameTimeBudget{} ); // 무제한 예산은 늘 한 번에 끝난다
+        return activation._pScene;
     }
 
     void SceneSubsystem::closeLoadedScenes()
     {
         _pLoads->cancel();
+        discardActivation();
         _pLoads->getPreloads().clearAhead();
         _listPersistentObjectID.clear();
         if ( _listLoadedScene.empty() )
             return;
-        // 씬을 바꿀 때(`applyScene`)와 같은 순서 — 활성을 비우고 알린 뒤 내린다. 덧붙여 연 씬도 앞 게임의 것이다.
+        // 씬을 바꿀 때(`advanceActivation`)와 같은 순서 — 활성을 비우고 알린 뒤 내린다. 덧붙여 연 씬도 앞 게임의 것이다.
         activateScene( nullptr );
         ++_sceneGeneration;
         broadcastGameObjectsInvalidated();
@@ -457,49 +480,72 @@ namespace sw
         }
     }
 
-    Scene* SceneSubsystem::applyScene( unique_ptr<Scene> scene, SceneRole role )
+    void SceneSubsystem::applyScene( Scene& scene )
     {
-        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        Scene* const          pScene = scene.get();
-        pScene->setHandleSerial( _sceneSerialAllocator.allocate() );
-        if ( pScene->getObjectManager() != nullptr )
-            pScene->getObjectManager()->setPersistentStartHandler( SW_DELEGATE_METHOD( Delegate<void( GameObject* )>, &SceneSubsystem::markPersistent, this ) );
+        scene.setHandleSerial( _sceneSerialAllocator.allocate() );
+        if ( scene.getObjectManager() != nullptr )
+            scene.getObjectManager()->setPersistentStartHandler( SW_DELEGATE_METHOD( Delegate<void( GameObject* )>, &SceneSubsystem::markPersistent, this ) );
         // 하위 구간은 `GT.Scene.transitions.apply` 봉우리(결정적 실행은 등록을 여기서 한 번에 한다)를 등록 · 기본값 · 시작 · 내리기로 가른다.
         {
             SW_PROFILE_SCOPE( "GT.Scene.apply.register" );
-            pScene->finishHeldRegistration(); // 워커에서 지은 씬의 등록 · 로드 뒤 처리(게임 스레드) — 기본값 걸기 · 카메라 고르기가 레지스트리를 본다
+            scene.finishHeldRegistration(); // 워커에서 지은 씬의 등록 · 로드 뒤 처리(게임 스레드) — 기본값 걸기 · 카메라 고르기가 레지스트리를 본다
         }
         // 기본 머티리얼 · 기본 카메라 · 메시 기본값을 건다(디바이스가 없는 테스트는 건너뛴다). 머티리얼 없는 메시가 그려지려면 필요하다.
         if ( _pRenderBinding != nullptr )
         {
             SW_PROFILE_SCOPE( "GT.Scene.apply.defaults" );
-            if ( pScene->initialize() == false )
-                SW_LOG_WARNING_ID( "SceneSubsystem.SceneCouldNotAcquire", "Scene '%#' could not acquire its default material", pScene->getName() );
-            _pRenderBinding->applySceneDefaults( *pScene );
+            if ( scene.initialize() == false )
+                SW_LOG_WARNING_ID( "SceneSubsystem.SceneCouldNotAcquire", "Scene '%#' could not acquire its default material", scene.getName() );
+            _pRenderBinding->applySceneDefaults( scene );
         }
-        if ( role == SceneRole::Preview )
+    }
+
+    bool SceneSubsystem::advanceActivation( SceneActivation& activation, const FrameTimeBudget& budget )
+    {
+        // shortcut: 넷 세션에 든 월드는 바뀐 뒤의 일을 나누지 않는다(반쯤 시작한 월드에 네트워크 메시지가 닿는다), 세션 안 전환의 끊김이 재어지면 수신도 함께 미룬다.
+        const FrameTimeBudget enteredBudget = _netLink.isComplete() ? FrameTimeBudget{} : budget;
+        if ( activation._step == SceneActivationStep::Accept )
         {
-            _pPreviews->add( std::move( scene ) );
-            return pScene;
+            // 렌더 스레드만 비운다 — 새 씬이 기본 자원을 표에 올리는 동안 기록하지 않게 한다. 이전 씬의 자원은 `releaseHandle` 과 해제 큐가 GPU 뒤로 미루므로 GPU 를 기다리지 않는다.
+            if ( _pRenderBinding != nullptr )
+                _pRenderBinding->flushRenderThread();
+            activation._pScene = activation._load._scene.get();
+            applyScene( *activation._pScene );
+            _listLoadedScene.push_back( std::move( activation._load._scene ) );
+            activation._step = SceneActivationStep::Enter;
+            if ( budget.isExhausted() )
+                return false;
+        }
+        GameObjectManager* const pManager = activation._pScene->getObjectManager();
+        if ( activation._step == SceneActivationStep::Enter )
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.apply.activate" ); // 나가는 씬의 endPlay · 영속 오브젝트 옮기기
+            activation._pPrevious = _pActiveScene;
+            activateScene( activation._pScene );
+            // 활성화 알림에서 내용을 갈아 끼운 쪽(스냅숏 복원)이 비운 매니저를 이미 시작시켰으면 다시 시작하지 않는다.
+            const bool bNeedsStart = _bWorldPlaying && pManager != nullptr && pManager->hasBegunPlay() == false;
+            activation._step       = bNeedsStart ? SceneActivationStep::Start : SceneActivationStep::Leave;
+            if ( enteredBudget.isExhausted() )
+                return false;
+        }
+        if ( activation._step == SceneActivationStep::Start )
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.apply.start" );
+            if ( pManager->beginPlay( enteredBudget ) == false )
+                return false;
+            activation._step = SceneActivationStep::Leave;
+            if ( enteredBudget.isExhausted() )
+                return false;
         }
 
-        Scene* const pPrevious = _pActiveScene;
-        _listLoadedScene.push_back( std::move( scene ) );
-        if ( role == SceneRole::Loaded && pPrevious != nullptr )
-            return pScene;
-
-        {
-            SW_PROFILE_SCOPE( "GT.Scene.apply.activate" ); // 나가는 씬의 endPlay · 들어오는 씬의 beginPlay
-            activateScene( pScene );
-        }
         ++_sceneGeneration;
-        if ( role == SceneRole::Loaded )
-            return pScene;
-
         broadcastGameObjectsInvalidated();
+        Scene* const pPrevious = activation._pPrevious;
         if ( pPrevious != nullptr )
         {
             SW_PROFILE_SCOPE( "GT.Scene.apply.unload" );
+            if ( _pRenderBinding != nullptr )
+                _pRenderBinding->flushRenderThread(); // `Accept` 뒤로 프레임이 갈렸으면 렌더 스레드가 다시 기록하고 있다
             unloadScene( pPrevious );
         }
         if ( _services._pAssetManager != nullptr )
@@ -509,7 +555,42 @@ namespace sw
             if ( pPrevious != nullptr )
                 (void)_services._pAssetManager->getCacheRegistry().collectUnusedAssets( 0 );
         }
-        return pScene;
+        return true;
+    }
+
+    void SceneSubsystem::continueActivation( const FrameTimeBudget& budget )
+    {
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        SW_PROFILE_SCOPE( "GT.Scene.transitions.apply" );
+        // 도는 동안 칸을 비운다 — 단계 안의 콜백(활성화 알림 · 컴포넌트 시작)이 보는 전환 상태가 나누지 않을 때와 같고, 거기서 `finishActivation` 이 와도 겹쳐 돌지 않는다.
+        unique_ptr<SceneActivation> pActivation = std::move( _pActivation );
+        if ( advanceActivation( *pActivation, budget ) == false )
+        {
+            _pActivation = std::move( pActivation );
+            return;
+        }
+        const Scene& activated = *pActivation->_pScene;
+        SW_DEV_CALL( _sceneLoad, onSceneActivated( activated ) );
+        SW_LOG_INFO_ID( "SceneSubsystem.ActiveSceneSwapped", "Active scene swapped to '%#'", activated.getName() );
+        pActivation->_load.answer( SceneHandle{ activated.getHandleSerial() } );
+    }
+
+    void SceneSubsystem::finishActivation()
+    {
+        if ( _pActivation != nullptr )
+            continueActivation( FrameTimeBudget{} );
+    }
+
+    void SceneSubsystem::discardActivation()
+    {
+        const unique_ptr<SceneActivation> pActivation = std::move( _pActivation );
+        if ( pActivation != nullptr )
+            pActivation->_load.answer( SceneHandle{} );
+    }
+
+    bool SceneSubsystem::isStartingActiveScene() const
+    {
+        return _pActivation != nullptr && ( _pActivation->_step == SceneActivationStep::Start || _pActivation->_step == SceneActivationStep::Leave );
     }
 
     /**
@@ -875,6 +956,7 @@ namespace sw
 
     void SceneSubsystem::suspendPendingLoad()
     {
+        finishActivation();
         _pLoads->suspend();
     }
 
@@ -912,6 +994,7 @@ namespace sw
 
     void SceneSubsystem::cancelPendingAsyncLoads()
     {
+        finishActivation(); // 이미 바뀐 활성 씬은 되돌릴 수 없다
         _pLoads->cancel();
     }
 
@@ -1085,27 +1168,28 @@ namespace sw
      */
     void SceneSubsystem::updateTransitions()
     {
-        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        CompletedSceneLoad    load{};
-        if ( _pLoads->update( load ) == false )
-            return;
-
-        // 렌더 스레드만 비운다 — 새 씬이 기본 자원을 표에 올리는 동안 기록하지 않게 한다. 이전 씬의 자원은 `releaseHandle` 과 해제 큐가 GPU 뒤로 미루므로 GPU 를 기다리지 않는다.
-        SW_PROFILE_SCOPE( "GT.Scene.transitions.apply" );
-        if ( _pRenderBinding != nullptr )
-            _pRenderBinding->flushRenderThread();
-
-        // 활성 교체 · 이전 씬 언로드 · 에셋 정리는 `applyScene` 이 한다. 약속은 교체가 끝난 뒤에 채운다.
-        Scene* const pActivated = applyScene( std::move( load._scene ), SceneRole::Active );
-        SW_DEV_CALL( _sceneLoad, onSceneActivated( *pActivated ) );
-        SW_LOG_INFO_ID( "SceneSubsystem.ActiveSceneSwapped", "Active scene swapped to '%#'", pActivated->getName() );
-        load._promise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
-        // 대기열이 같은 경로를 가리키고 있었으면 그 요청자도 이 씬이 답이다.
-        if ( load._queuedPromise.has_value() )
-            load._queuedPromise->setValue( SceneHandle{ pActivated->getHandleSerial() } );
+        updateTransitions( ClockReference::realTime() );
     }
 
-    bool SceneLoadQueue::update( CompletedSceneLoad& outLoad )
+    void SceneSubsystem::updateTransitions( const ClockReference& clock )
+    {
+        const ScopedMemoryTag     memoryScope{ kSubsystemMemoryTag };
+        const EngineConfig* const pConfig = ISubsystemLocator::findSubsystemFrom<EngineConfig>( _services._pEngineSubsystems );
+        // 엔진 설정이 없는 범위(도구 · 손으로 묶은 테스트)는 보여 줄 프레임이 없어 나누지 않는다.
+        FrameTimeBudget budget = pConfig != nullptr ? FrameTimeBudget::fromMicroseconds( pConfig->_sceneTransition._activationBudgetMicroseconds, clock ) : FrameTimeBudget{};
+        budget.start();
+        if ( _pActivation == nullptr )
+        {
+            CompletedSceneLoad load{};
+            if ( _pLoads->update( budget, load ) == false )
+                return;
+            _pActivation        = make_unique<SceneActivation>();
+            _pActivation->_load = std::move( load );
+        }
+        continueActivation( budget );
+    }
+
+    bool SceneLoadQueue::update( const FrameTimeBudget& budget, CompletedSceneLoad& outLoad )
     {
         // 하위 구간은 `GT.Scene.transitions` 의 평균(미리 읽기 · 나눈 등록)과 봉우리(씬 교체)를 갈라 보게 한다.
         {
@@ -1126,7 +1210,7 @@ namespace sw
         bool bRegistrationDone = false;
         {
             SW_PROFILE_SCOPE( "GT.Scene.transitions.register" );
-            bRegistrationDone = processPendingRegistration();
+            bRegistrationDone = processPendingRegistration( budget );
         }
         if ( bRegistrationDone == false )
             return false; // 남은 등록은 다음 프레임에 — 그동안 로드는 진행 중으로 보인다(`isTransitioning`)
@@ -1200,7 +1284,7 @@ namespace sw
         return true;
     }
 
-    bool SceneLoadQueue::processPendingRegistration()
+    bool SceneLoadQueue::processPendingRegistration( const FrameTimeBudget& budget )
     {
         // 결정적 실행은 `FrameCountLimit` 이 상한을 풀어 한 프레임에 모두 부른다(언리얼 FlushAsyncLoading 자리).
         const FrameCountLimit limit      = gv_sceneRegisterComponentsPerFrame <= 0 ? FrameCountLimit{} : FrameCountLimit::fromCount( static_cast<uint32>( gv_sceneRegisterComponentsPerFrame ) );
@@ -1215,8 +1299,6 @@ namespace sw
         const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && PathUtil::isSameAssetID( pScene->getSourcePath(), _queuedPath ) == false );
         if ( bAllAtOnce || bDiscard )
             return true; // `applyScene` 이 끝낸다
-        FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( gv_sceneRegisterBudgetMicroseconds );
-        budget.start();
         return pScene->processHeldRegistration( limit.getMaxCount(), budget );
     }
 
@@ -1226,7 +1308,8 @@ namespace sw
     void SceneSubsystem::update( GameSeconds deltaTime )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        if ( _pActiveScene == nullptr || _activeUpdateSuspensionTarget.hasSubscription() )
+        const bool            bHeld = _activeUpdateSuspensionTarget.hasSubscription() || isStartingActiveScene();
+        if ( _pActiveScene == nullptr || bHeld )
             return;
 
         _pActiveScene->update( deltaTime );
@@ -1240,7 +1323,10 @@ namespace sw
     Scene* SceneSubsystem::createPreviewScene( string_view name, const ScenePreviewPolicy& policy )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        Scene* const          pScene = applyScene( sw::make_unique<Scene>( name, _services ), SceneRole::Preview );
+        unique_ptr<Scene>     scene  = sw::make_unique<Scene>( name, _services );
+        Scene* const          pScene = scene.get();
+        applyScene( *pScene );
+        _pPreviews->add( std::move( scene ) );
         (void)_pPreviews->setPolicy( pScene, policy ); // 방금 넣은 미리보기 씬이라 늘 찾는다
         return pScene;
     }
@@ -1415,7 +1501,7 @@ namespace sw
      */
     bool SceneSubsystem::isTransitioning() const
     {
-        return _pLoads->isBusy();
+        return _pLoads->isBusy() || _pActivation != nullptr;
     }
 
     bool SceneLoadQueue::isBusy() const
@@ -1560,26 +1646,25 @@ namespace sw
         const bool bCarryPersistent = _bWorldPlaying && _pActiveScene != nullptr && pScene != nullptr;
         if ( bCarryPersistent )
             carryPersistentObjects( _pActiveScene, pScene );
-        // 플레이 중이면 나가는 씬을 끝내고 들어오는 씬을 시작한다(씬을 내리기 전 — 언로드는 활성을 먼저 비운다).
+        // 플레이 중이면 나가는 씬을 끝낸다(씬을 내리기 전 — 언로드는 활성을 먼저 비운다).
         const bool bEndOutgoingPlay = _bWorldPlaying && _pActiveScene != nullptr && _pActiveScene->getObjectManager() != nullptr;
         if ( bEndOutgoingPlay )
             _pActiveScene->getObjectManager()->endPlay();
         _pActiveScene = pScene;
-        // 넷 링크는 플레이가 시작되기 전(`beginPlay` 앞)에 활성 씬에만 올린다 — 올리는 것이 곧 월드를 여는 것이라, 겹쳐 올린 씬(`Loaded`)이 월드를 바꾸지 않는다.
+        // 넷 링크는 플레이가 시작되기 전(`beginPlay` 앞)에 활성 씬에만 올린다 — 올리는 것이 곧 월드를 여는 것이라, 활성이 아닌 씬이 월드를 바꾸지 않는다.
         // 미리보기 씬은 만드는 쪽(가상 서버 하니스)이 자기 링크를 올린다.
         GameObjectManager* const pNewManager = Scene::findObjectManager( pScene );
         if ( _netLink.isComplete() && pNewManager != nullptr )
             (void)pNewManager->getSubsystem<SceneNetContextSubsystem>().link( _netLink, SceneNetContextSubsystem::computeSceneID( pScene->getSourcePath() ) );
         if ( pNewManager == nullptr )
             return;
-        // 내용을 갈아 끼우는 쪽(스냅숏 복원)은 문서 내용이 시작하기 앞인 여기서 한다(`SceneActivatedDelegate`). 그쪽이 비운 매니저를 이미 시작시켰으면 다시 부르지 않는다.
+        // 내용을 갈아 끼우는 쪽(스냅숏 복원)은 문서 내용이 시작하기 앞인 여기서 한다(`SceneActivatedDelegate`).
         _onSceneActivated.broadcast( *pScene );
-        if ( _bWorldPlaying && pNewManager->hasBegunPlay() == false )
-            pNewManager->beginPlay();
     }
 
     void SceneSubsystem::setNetContext( const SceneNetContext& value )
     {
+        finishActivation();
         _netLink                         = value;
         GameObjectManager* const pActive = findActiveObjectManager();
         if ( pActive == nullptr )
@@ -1596,6 +1681,7 @@ namespace sw
         if ( _bWorldPlaying == bPlaying )
             return;
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 호스트 루프 · 에디터가 부르고 월드의 시작 · 끝 콜백이 이 안에서 돈다
+        finishActivation();
         _bWorldPlaying = bPlaying;
         // 플레이를 멈추면 영속 표시를 잊는다(유니티는 플레이 모드를 나가면 영속 씬을 비운다). 편집 중 씬을 바꿀 때 옮겨 가면 안 된다.
         if ( bPlaying == false )

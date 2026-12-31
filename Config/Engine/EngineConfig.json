@@ -52,6 +52,9 @@
     "_terrain": {
         "_maxChunkMeshRebuildsPerFrame": 4
     },
+    "_sceneTransition": {
+        "_activationBudgetMicroseconds": 5000
+    },
     "_subtitles": {
         "_maxVisibleLineCount": 2,
         "_minDisplay": 2.0,

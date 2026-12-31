@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigamePortalSpawnerComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
@@ -21,20 +22,42 @@ namespace sw
     MinigamePortalSpawnerComponent::MinigamePortalSpawnerComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _listPortal{}
+        , _listPendingPortal{}
     {
     }
 
     void MinigamePortalSpawnerComponent::onBeginPlay()
     {
         SceneComponent::onBeginPlay();
-        GameObjectManager* const       pManager = findMutableManager();
+        const GameObjectManager* const pManager = findMutableManager();
         const MinigameSubsystem* const pFlow    = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
-        if ( pManager != nullptr && pFlow != nullptr )
-            spawnPortals( *pManager, *pFlow );
+        if ( pManager == nullptr || pFlow == nullptr )
+            return;
+        const bool bCanSpawn = _portalPrefab.empty() == false && pManager->getSceneEngineSubsystems()._pAssetManager != nullptr;
+        if ( bCanSpawn == false || _columnCount < 1 ) // 스폰(`Component::spawnChild`)이 쓰는 씬의 에셋 매니저를 본다
+        {
+            SW_LOG_ERROR_ID( "MinigamePortal.CannotSpawn", "Minigame portal spawner '%#' cannot spawn - it needs a portal prefab, the asset manager and at least one column (columns %#)",
+                             getOwner().getName().c_str(), _columnCount );
+            return;
+        }
+        pFlow->collectPortals( _listPendingPortal );
+    }
+
+    bool MinigamePortalSpawnerComponent::continueBeginPlay()
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager == nullptr || _listPendingPortal.empty() )
+            return true;
+        const MinigameDef definition = std::move( _listPendingPortal.front() );
+        VectorUtil::removeAt( _listPendingPortal, 0 );
+        if ( spawnPortal( *pManager, definition ) == false )
+            _listPendingPortal.clear();
+        return _listPendingPortal.empty();
     }
 
     void MinigamePortalSpawnerComponent::onEndPlay()
     {
+        _listPendingPortal.clear();
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
             pManager->destroyGameObjects( _listPortal );
@@ -71,37 +94,24 @@ namespace sw
         return pTrigger;
     }
 
-    void MinigamePortalSpawnerComponent::spawnPortals( GameObjectManager& manager, const MinigameSubsystem& flow )
+    bool MinigamePortalSpawnerComponent::spawnPortal( GameObjectManager& manager, const MinigameDef& definition )
     {
-        const bool bCanSpawn = _portalPrefab.empty() == false && manager.getSceneEngineSubsystems()._pAssetManager != nullptr;
-        if ( bCanSpawn == false || _columnCount < 1 ) // 스폰(`Component::spawnChild`)이 쓰는 씬의 에셋 매니저를 본다
-        {
-            SW_LOG_ERROR_ID( "MinigamePortal.CannotSpawn", "Minigame portal spawner '%#' cannot spawn - it needs a portal prefab, the asset manager and at least one column (columns %#)",
-                             getOwner().getName().c_str(), _columnCount );
-            return;
-        }
-        vector<MinigameDef> listPortal;
-        flow.collectPortals( listPortal );
-        for ( const MinigameDef& definition : listPortal )
-        {
-            StringBuilder<constant::buffer::kMax256> nameBuilder;
-            nameBuilder.appendFormat( "%#%#", kPortalNamePrefix, definition._name.c_str() );
-            MinigameTriggerComponent* const pTrigger = spawnVolume<MinigameTriggerComponent>( manager, _portalPrefab, nameBuilder.c_str(), kPortalVolumeType, definition );
-            if ( pTrigger == nullptr )
-                return; // 같은 프리팹이라 나머지도 진다
-            pTrigger->setMinigame( definition._name );
-            pTrigger->setSubLevelOffset( definition._portalOffset );
-            if ( _preloadPrefab.empty() )
-                continue;
-            nameBuilder.clear();
-            nameBuilder.appendFormat( "%#%#", kPreloadNamePrefix, definition._name.c_str() );
-            TriggerComponent* const pPreload = spawnVolume<TriggerComponent>( manager, _preloadPrefab, nameBuilder.c_str(), kPreloadVolumeType, definition );
-            if ( pPreload == nullptr )
-                return;
-            StringBuilder<constant::buffer::kMax256> actionBuilder;
-            actionBuilder.appendFormat( "minigame.preload(%#)", definition._name.c_str() );
-            if ( pPreload->setEnterActions( actionBuilder.view() ) == false )
-                return; // 동작 등록이 빠진 빌드다 — 읽기가 오류(`GameAction.Invalid`)를 남겼고 나머지도 진다
-        }
+        StringBuilder<constant::buffer::kMax256> nameBuilder;
+        nameBuilder.appendFormat( "%#%#", kPortalNamePrefix, definition._name.c_str() );
+        MinigameTriggerComponent* const pTrigger = spawnVolume<MinigameTriggerComponent>( manager, _portalPrefab, nameBuilder.c_str(), kPortalVolumeType, definition );
+        if ( pTrigger == nullptr )
+            return false;
+        pTrigger->setMinigame( definition._name );
+        pTrigger->setSubLevelOffset( definition._portalOffset );
+        if ( _preloadPrefab.empty() )
+            return true;
+        nameBuilder.clear();
+        nameBuilder.appendFormat( "%#%#", kPreloadNamePrefix, definition._name.c_str() );
+        TriggerComponent* const pPreload = spawnVolume<TriggerComponent>( manager, _preloadPrefab, nameBuilder.c_str(), kPreloadVolumeType, definition );
+        if ( pPreload == nullptr )
+            return false;
+        StringBuilder<constant::buffer::kMax256> actionBuilder;
+        actionBuilder.appendFormat( "minigame.preload(%#)", definition._name.c_str() );
+        return pPreload->setEnterActions( actionBuilder.view() ); // 지면 동작 등록이 빠진 빌드다 — 읽기가 오류(`GameAction.Invalid`)를 남겼다
     }
 } // namespace sw

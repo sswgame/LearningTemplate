@@ -2,34 +2,33 @@
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 
-#include "Core/Time/MonotonicClock.h"
-
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 
 namespace sw
 {
     FrameTimeBudget::FrameTimeBudget() noexcept
-        : FrameTimeBudget{ 0 }
+        : FrameTimeBudget{ 0, ClockReference::realTime() }
     {
     }
 
-    FrameTimeBudget::FrameTimeBudget( const int64 budgetNanoseconds ) noexcept
-        : _budgetNanoseconds{ budgetNanoseconds }
+    FrameTimeBudget::FrameTimeBudget( const int64 budgetNanoseconds, const ClockReference clock ) noexcept
+        : _clock{ clock }
+        , _budgetNanoseconds{ budgetNanoseconds }
         , _usedNanoseconds{ 0 }
         , _runStart{}
         , _bRunning{ SW_FALSE }
     {
     }
 
-    FrameTimeBudget FrameTimeBudget::fromDuration( const Duration budget ) noexcept
+    FrameTimeBudget FrameTimeBudget::fromDuration( const Duration budget, const ClockReference clock ) noexcept
     {
         // 결정적 실행은 모든 일을 이번 프레임에 한다. 어디서 끊기느냐가 벽시계(기계 · 부하 · 셰이더 캐시)에 달리면 같은 입력이 다른 프레임을 낸다.
-        return FrameTimeBudget{ DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() ? 0 : budget.toNanoseconds() };
+        return FrameTimeBudget{ DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() ? 0 : budget.toNanoseconds(), clock };
     }
 
-    FrameTimeBudget FrameTimeBudget::fromMicroseconds( const int64 microseconds ) noexcept
+    FrameTimeBudget FrameTimeBudget::fromMicroseconds( const int64 microseconds, const ClockReference clock ) noexcept
     {
-        return fromDuration( Duration::fromMicroseconds( microseconds ) );
+        return fromDuration( Duration::fromMicroseconds( microseconds ), clock );
     }
 
     FrameCountLimit FrameCountLimit::fromCount( const uint32 maxCount ) noexcept
@@ -42,7 +41,7 @@ namespace sw
     {
         if ( isUnlimited() )
             return false;
-        const int64 running = _bRunning == SW_TRUE ? ( MonotonicClock::now() - _runStart ).toNanoseconds() : 0;
+        const int64 running = _bRunning == SW_TRUE ? ( _clock.now() - _runStart ).toNanoseconds() : 0;
         return _usedNanoseconds + running >= _budgetNanoseconds;
     }
 
@@ -50,7 +49,7 @@ namespace sw
     {
         if ( isUnlimited() || _bRunning == SW_TRUE )
             return;
-        _runStart = MonotonicClock::now();
+        _runStart = _clock.now();
         _bRunning = SW_TRUE;
     }
 
@@ -58,7 +57,7 @@ namespace sw
     {
         if ( _bRunning == SW_FALSE )
             return;
-        const int64 elapsed = ( MonotonicClock::now() - _runStart ).toNanoseconds();
+        const int64 elapsed = ( _clock.now() - _runStart ).toNanoseconds();
         _usedNanoseconds += elapsed > 0 ? elapsed : 1;
         _bRunning = SW_FALSE;
     }

@@ -152,27 +152,11 @@ namespace sw
     }
 
     /**
-     * @brief 게임플레이가 시작될 때 소유한 컴포넌트마다 onBeginPlay 를 한 번 부릅니다(이미 시작한 것과 삭제 대기 중인 것은 건너뜁니다).
-     */
-    void GameObject::beginPlay()
-    {
-        // 인덱스로 순회한다. onBeginPlay 가 컴포넌트를 붙이면 목록이 자라고, 인라인 슬롯 네 개를 넘으면 힙으로
-        // 옮겨 가 범위 for 의 반복자가 해제된 메모리를 읽는다. 크기는 매번 다시 읽는다. 새로 붙은 것도 순회한다. 활성 여부와 무관하다(짝은 비트가 맞춘다).
-        // NOLINTNEXTLINE(modernize-loop-convert): 위 까닭으로 색인으로 돈다
-        for ( size_t compIndex = 0; compIndex < _listComponent.size(); ++compIndex )
-        {
-            Component* pComp = _listComponent[compIndex];
-            if ( pComp != nullptr )
-                pComp->dispatchBeginPlay();
-        }
-    }
-
-    /**
      * @brief 게임플레이가 끝날 때 시작했던 컴포넌트마다 onEndPlay 를 한 번 부릅니다.
      */
     void GameObject::endPlay()
     {
-        // NOLINTNEXTLINE(modernize-loop-convert): `beginPlay` 와 같다 — onEndPlay 가 컴포넌트를 붙여 목록이 자라도 색인은 유효하다
+        // NOLINTNEXTLINE(modernize-loop-convert): 시작(`GameObjectManager::beginPlay`)과 같다 — onEndPlay 가 컴포넌트를 붙여 목록이 자라도 색인은 유효하다
         for ( size_t compIndex = 0; compIndex < _listComponent.size(); ++compIndex )
         {
             Component* pComp = _listComponent[compIndex];

@@ -39,6 +39,18 @@ SW_TEST_CASE( FrameTimeBudgetTest, CountsOnlySpentSpans )
     SW_EXPECT_TRUE( budget.isExhausted() );
 }
 
+SW_TEST_CASE( FrameTimeBudgetTest, SpentTimeFollowsTheGivenClock )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    ManualClock                              clock{ MonotonicMilliseconds{ 0 } };
+    FrameTimeBudget                          budget = FrameTimeBudget::fromMicroseconds( 5000, clock );
+    budget.start();
+    clock.advance( Duration::fromMilliseconds( 4 ) );
+    SW_EXPECT_FALSE( budget.isExhausted() );
+    clock.advance( Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_TRUE( budget.isExhausted() );
+}
+
 SW_TEST_CASE( FrameTimeBudgetTest, DeterministicRunIsUnlimited )
 {
     const test::ScopedDeterministicRunPolicy deterministic{ true };

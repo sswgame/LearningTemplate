@@ -28,11 +28,11 @@ namespace sw
 
         /**
          * @brief 예산 @p budget 을 정합니다. 0 이하이거나 결정적 실행이면 무제한입니다.
-         * @details 재기는 시작하지 않는다. 일을 할 때 `start` 를 부른다.
+         * @details 재기는 시작하지 않는다. 일을 할 때 `start` 를 부른다. @p clock 은 쓴 시간을 재는 시계다(테스트는 `ManualClock`).
          */
-        [[nodiscard]] static FrameTimeBudget fromDuration( Duration budget ) noexcept;
+        [[nodiscard]] static FrameTimeBudget fromDuration( Duration budget, ClockReference clock = ClockReference::realTime() ) noexcept;
         /** @brief 마이크로초 정수로 든 설정 · 전역 변수(`_addToWorldBudgetMicroseconds` · `gv_*Microseconds`)의 예산입니다. 나머지는 `fromDuration` 과 같습니다. */
-        [[nodiscard]] static FrameTimeBudget fromMicroseconds( int64 microseconds ) noexcept;
+        [[nodiscard]] static FrameTimeBudget fromMicroseconds( int64 microseconds, ClockReference clock = ClockReference::realTime() ) noexcept;
 
         /** @brief 예산이 없으면(0 이하 · 결정적 실행) true 입니다. */
         [[nodiscard]] bool isUnlimited() const noexcept { return _budgetNanoseconds <= 0; }
@@ -45,12 +45,13 @@ namespace sw
         void stop() noexcept;
 
     private:
-        explicit FrameTimeBudget( int64 budgetNanoseconds ) noexcept;
+        FrameTimeBudget( int64 budgetNanoseconds, ClockReference clock ) noexcept;
 
     private:
+        ClockReference       _clock;
         int64                _budgetNanoseconds; ///< 0 이하면 무제한
         int64                _usedNanoseconds;   ///< 끝난 구간의 합
-        MonotonicNanoseconds _runStart;          ///< 재는 구간의 시작(`MonotonicClock`). `_bRunning` 일 때만 뜻이 있다
+        MonotonicNanoseconds _runStart;          ///< 재는 구간의 시작(`_clock`). `_bRunning` 일 때만 뜻이 있다
         uint8                _bRunning : 1;
     };
 
