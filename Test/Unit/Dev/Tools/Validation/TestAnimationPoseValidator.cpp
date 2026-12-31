@@ -93,9 +93,7 @@ namespace AnimationPoseValidatorTestInternal
 
         void onTaskStarted( const AnimationPhaseTask&, const Pose&, const vector<float32>& ) const override {}
         void onTaskFinished( AnimationPhase, const Pose&, const vector<float32>& ) const override { ++_finishedCount; }
-        void onPoseReady( const SkeletalMeshComponent&, const Pose&, const utf8* ) const override {}
-        void onSkinPaletteReady( const SkeletalMeshComponent&, const vector<float4x4>& ) const override {}
-    };
+        void onPoseReady( const SkeletalMeshComponent&, const Pose&, const utf8* ) const override {}    };
 
     /** @brief 런타임이 하는 꼴로 한 번 부릅니다. 인자를 계산했으면 @p inoutArgumentCount 가 는다. */
     void callOnce( uint32& inoutArgumentCount )

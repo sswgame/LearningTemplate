@@ -371,7 +371,7 @@ namespace sw
 
     /**
      * @struct GPUSkinPalette
-     * @brief 스킨드 메시 하나의 팔레트 구간입니다. 행은 `GPUSceneSnapshot::_pListSkinPaletteRow` 의 float4 이고, 본 하나가 세 행입니다(행벡터 4x4 의 0, 1, 2번 열, 또는 `_bDualQuaternion` 이면 실수부 · 허수부 · 스케일).
+     * @brief 스킨드 메시 하나의 팔레트 구간입니다. 행은 `GPUSceneSnapshot::_pListSkinPaletteRow` 의 float4 이고, 본 하나가 세 행입니다(모델 공간 행벡터 4x4 의 0, 1, 2번 열).
      */
     struct GPUSkinPalette
     {
@@ -383,7 +383,7 @@ namespace sw
         uint32 _boneCount{ 0 };
         uint32 _firstMorphWeight{ 0 }; ///< `GPUSceneSnapshot::_pListMorphWeight` 안에서 이 메시의 모프 가중치가 시작하는 위치
         uint32 _morphWeightCount{ 0 }; ///< 모프 가중치 수(0이면 모프 없음)
-        /// @brief 본 세 행이 듀얼 쿼터니언(실수부 · 허수부 · 스케일)이다. 아니면 행렬 세 열이다(`SkinningMethod`, mesh_skin.hlsl 가 인스턴스마다 고른다).
+        /// @brief 듀얼 쿼터니언으로 스키닝한다(`SkinningMethod`). 팔레트 컴퓨트(skin_palette.hlsl)가 본을 나누고 mesh_skin.hlsl 이 그것으로 섞는다. 여기 행은 어느 방식이든 행렬이다.
         uint8 _bDualQuaternion{ SW_FALSE };
         /// @brief 이 칸의 결과는 없어도 된다(유닛이 어느 뷰의 절두체에도 없다 — `MeshComponent::isSkinResultOptional`). 변형 풀이 모자랄 때만 읽는다(`GPUDeformPool::update`).
         uint8 _bOptional{ SW_FALSE };
@@ -517,8 +517,8 @@ namespace sw
         /// @brief 스킨드 메시마다의 팔레트 구간입니다. 작아서 복사합니다.
         vector<GPUSkinPalette> _listSkinPalette;
         /**
-         * @brief 이번 프레임의 스킨 팔레트 행 전부입니다(본 하나가 float4 세 개). 공유합니다. RT 는 읽기만 하고, GT 는 프레임마다 새 배열을 만듭니다.
-         * @details 팔레트는 애니메이션 시스템이 틱 뒤에 만들고 빌더가 여기로 옮긴다. RT 가 모프 풀의 스킨 구간 순서로 다시 올린다(`GPUDeformPool::uploadSkinPalettes`).
+         * @brief 이번 프레임의 모델 공간 본 행 전부입니다(본 하나가 float4 세 개). 공유합니다. RT 는 읽기만 하고, GT 는 프레임마다 새 배열을 만듭니다.
+         * @details 모델 공간은 애니메이션 시스템이 틱에서 만들고 빌더가 여기로 옮긴다. RT 가 모프 풀의 스킨 구간 순서로 다시 올리고(`GPUDeformPool::uploadSkinPalettes`) 역 바인드는 컴퓨트가 곱한다.
          */
         shared_ptr<const vector<float4>> _pListSkinPaletteRow;
         /**

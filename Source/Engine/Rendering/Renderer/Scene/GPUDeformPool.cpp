@@ -148,7 +148,7 @@ namespace sw
     {
         const bool bSourceReadable = _skinSources.getRestBuffer()._srv != kInvalidDescriptorIndex && _skinSources.getWeightBuffer()._srv != kInvalidDescriptorIndex;
         const bool bHasTarget      = getSkinVertexCount() > 0 && _morph._uav != kInvalidDescriptorIndex;
-        return bHasTarget && bSourceReadable && _skinInstances.isReadable();
+        return bHasTarget && bSourceReadable && _skinInstances.isDispatchable();
     }
 
     bool GPUSkinSourcePool::isSource( const Mesh* pMesh )
@@ -190,11 +190,12 @@ namespace sw
             uint32 arrCount[SpanPolicy::kSpanCount]{};
             if ( pPlaced == nullptr ) // 크기는 새 원본에만 쓰인다(`GPUSpanPool::mark`). 같은 메시를 그리는 인스턴스마다 모프 타깃을 다시 세지 않는다
             {
-                arrCount[kRestSpan]   = pMesh->getDrawVertexCount();
-                arrCount[kWeightSpan] = pMesh->getDrawVertexCount();
+                arrCount[kRestSpan]      = pMesh->getDrawVertexCount();
+                arrCount[kBindDeltaSpan] = pMesh->getSkinBoneCount();
+                arrCount[kWeightSpan]    = pMesh->getDrawVertexCount();
                 for ( const MeshMorphTarget& target : pMesh->getMorphTargets() )
                 {
-                    arrCount[kDeltaSpan] += static_cast<uint32>( target._listDelta.size() );
+                    arrCount[kBindDeltaSpan] += static_cast<uint32>( target._listDelta.size() );
                 }
             }
             Entry& source          = _spans.mark( pMesh->getContentID(), arrCount );
@@ -205,8 +206,7 @@ namespace sw
         {
             for ( uint32 span = 0; span < SpanPolicy::kSpanCount; ++span )
             {
-                if ( source._arrCount[span] > 0 ) // 크기 0 인 구간의 시작 0 은 남의 구간 시작이다
-                    GPUPendingCopy::drop( _listPendingCopy, getBufferOf( span )._buffer, source._arrBase[span] );
+                GPUPendingCopy::drop( _listPendingCopy, getBufferOf( span )._buffer, source._arrBase[span] ); // 스킨 원본은 본과 정점이 있어 크기 0 인 구간이 없다
             }
         } );
 
@@ -244,18 +244,17 @@ namespace sw
     {
         constexpr uint64      kStride = GPUDeformPoolInternal::kSkinSourceStride;
         const MeshRenderData& proxy   = source._payload._pMesh->getRenderData();
-        // 프록시의 레스트 버퍼는 [그릴 정점의 레스트][모프 차이] 다. 레스트 구간은 LOD 0 뒤에 낮은 단계라 단계의 범위가 그대로 변형 결과의 범위다.
-        const uint64 restBytes  = source._arrCount[kRestSpan] * kStride;
-        const uint64 deltaBytes = source._arrCount[kDeltaSpan] * kStride;
+        // 프록시의 레스트 버퍼는 [그릴 정점의 레스트][역 바인드][모프 차이] 다. 레스트 구간은 LOD 0 뒤에 낮은 단계라 단계의 범위가 그대로 변형 결과의 범위다.
+        const uint64 restBytes      = source._arrCount[kRestSpan] * kStride;
+        const uint64 bindDeltaBytes = source._arrCount[kBindDeltaSpan] * kStride;
         _listPendingCopy.push_back( GPUPendingCopy{ _restBuffer._buffer, source._arrBase[kRestSpan] * kStride, proxy.getSkinRestBuffer(), 0, restBytes, source._arrBase[kRestSpan] } );
-        if ( deltaBytes > 0 )
-            _listPendingCopy.push_back( GPUPendingCopy{ _restBuffer._buffer, source._arrBase[kDeltaSpan] * kStride, proxy.getSkinRestBuffer(), restBytes, deltaBytes, source._arrBase[kDeltaSpan] } );
+        _listPendingCopy.push_back( GPUPendingCopy{ _restBuffer._buffer, source._arrBase[kBindDeltaSpan] * kStride, proxy.getSkinRestBuffer(), restBytes, bindDeltaBytes, source._arrBase[kBindDeltaSpan] } );
         _listPendingCopy.push_back( GPUPendingCopy{ _weightBuffer._buffer, source._arrBase[kWeightSpan] * kStride, proxy.getSkinWeightBuffer(), 0, source._arrCount[kWeightSpan] * kStride, source._arrBase[kWeightSpan] } );
     }
 
     void GPUSkinSourcePool::queueOldPoolCopies( RHIBufferHandle oldRestBuffer, RHIBufferHandle oldWeightBuffer )
     {
-        // 구간 종류(레스트 · 차이 · 가중치)를 바깥에서 돌아 같은 버퍼 쌍의 복사가 잇따른다. 복사는 쌍마다 전이 한 쌍만 낸다(`GPUPendingCopy::record`).
+        // 구간 종류(레스트 · 역 바인드와 차이 · 가중치)를 바깥에서 돌아 같은 버퍼 쌍의 복사가 잇따른다. 복사는 쌍마다 전이 한 쌍만 낸다(`GPUPendingCopy::record`).
         for ( uint32 span = 0; span < SpanPolicy::kSpanCount; ++span )
         {
             const RHIBufferHandle oldBuffer = span == kWeightSpan ? oldWeightBuffer : oldRestBuffer;
@@ -263,7 +262,7 @@ namespace sw
             {
                 const uint32 oldBase = source._payload._arrOldBase[span];
                 const bool   bCopied = source.isPlaced() && oldBase != kInvalidPoolBase;
-                if ( bCopied == false || source._arrCount[span] == 0 )
+                if ( bCopied == false )
                     continue;
                 constexpr uint64 kStride = GPUDeformPoolInternal::kSkinSourceStride;
                 _listPendingCopy.push_back( GPUPendingCopy{ getBufferOf( span )._buffer, source._arrBase[span] * kStride, oldBuffer, oldBase * kStride, source._arrCount[span] * kStride, source._arrBase[span] } );
@@ -516,7 +515,8 @@ namespace sw
         row._resultOffset     = placement._nextResult;
         row._sourceBase       = pSource->_arrBase[GPUSkinSourcePool::kWeightSpan] + first;
         row._restBase         = pSource->_arrBase[GPUSkinSourcePool::kRestSpan] + first;
-        row._deltaBase        = pSource->_arrBase[GPUSkinSourcePool::kDeltaSpan];
+        row._inverseBindBase  = pSource->_arrBase[GPUSkinSourcePool::kBindDeltaSpan];
+        row._deltaBase        = row._inverseBindBase + pMesh->getSkinBoneCount();
         row._vertexCount      = count;
         row._paletteBase      = _boneCount;
         row._morphTargetCount = pLower != nullptr ? 0u : pMesh->getMorphTargetCount(); // 낮은 단계 정점은 모프 차이가 없다(`Mesh::setLODs`)
@@ -623,11 +623,11 @@ namespace sw
         }
     }
 
-    void GPUSkinInstanceRow::writePalette( float4* pPalette, uint32 boneCount, const GPUSkinPalette* pEntry, const vector<float4>* pListRow, const vector<float32>* pListMorphWeight ) const
+    void GPUSkinInstanceRow::writePose( float4* pPose, const vector<float4x4>& listInverseBind, const GPUSkinPalette* pEntry, const vector<float4>* pListRow, const vector<float32>* pListMorphWeight ) const
     {
         static_assert( shaderslot::kSkinFrameHeaderFloats == 1u, "프레임 값 머리는 스키닝 방식 하나다" );
-        float4* const pBone           = pPalette + static_cast<size_t>( _paletteBase ) * shaderslot::kSkinFloat4PerBone;
-        const bool    bDualQuaternion = pEntry != nullptr && pEntry->_bDualQuaternion != 0;
+        float4* const pBone           = pPose + static_cast<size_t>( _paletteBase ) * shaderslot::kSkinFloat4PerBone;
+        const uint32  boneCount       = static_cast<uint32>( listInverseBind.size() );
         uint32        copiedBoneCount = 0;
         const bool    bHasRowList     = pEntry != nullptr && pListRow != nullptr;
         if ( bHasRowList && pEntry->_firstRow < pListRow->size() )
@@ -636,27 +636,22 @@ namespace sw
             copiedBoneCount              = static_cast<uint32>( MathUtil::min( static_cast<size_t>( MathUtil::min( boneCount, pEntry->_boneCount ) ), listedBoneCount ) );
             Memory::copy( pBone, pListRow->data() + pEntry->_firstRow, static_cast<size_t>( copiedBoneCount ) * shaderslot::kSkinFloat4PerBone * sizeof( float4 ) );
         }
-        // 팔레트에 없는 본은 단위 변환 — 그 인스턴스의 본 행 방식으로 적는다.
+        // 포즈에 없는 본은 바인드 자세(역 바인드의 역) — 컴퓨트가 역 바인드를 곱하면 단위 변환이 된다.
         for ( uint32 boneIndex = copiedBoneCount; boneIndex < boneCount; ++boneIndex )
         {
-            float4* const pRow = pBone + static_cast<size_t>( boneIndex ) * shaderslot::kSkinFloat4PerBone;
-            if ( bDualQuaternion )
-            {
-                pRow[0] = float4{ 0.0f, 0.0f, 0.0f, 1.0f }; // 실수부 — 회전 없음
-                pRow[1] = float4{ 0.0f, 0.0f, 0.0f, 0.0f }; // 허수부 — 이동 없음
-                pRow[2] = float4{ 1.0f, 1.0f, 1.0f, 0.0f }; // 스케일 1
-                continue;
-            }
-            pRow[0] = float4{ 1.0f, 0.0f, 0.0f, 0.0f };
-            pRow[1] = float4{ 0.0f, 1.0f, 0.0f, 0.0f };
-            pRow[2] = float4{ 0.0f, 0.0f, 1.0f, 0.0f };
+            float4* const  pRow = pBone + static_cast<size_t>( boneIndex ) * shaderslot::kSkinFloat4PerBone;
+            const float4x4 bind = listInverseBind[boneIndex].inverseAffine();
+            pRow[0]             = bind.getColumn( 0 );
+            pRow[1]             = bind.getColumn( 1 );
+            pRow[2]             = bind.getColumn( 2 );
         }
         // 프레임 값 — 머리(스키닝 방식), 뒤로 모프 가중치를 타깃 수만큼. 이웃 인스턴스와 float4 를 나눠 쓰므로 float 단위로만 쓴다.
-        float32* const pValue         = reinterpret_cast<float32*>( pPalette ) + _frameValueBase;
-        pValue[0]                     = bDualQuaternion ? shaderslot::kSkinMethodDualQuaternion : shaderslot::kSkinMethodLinear;
-        float32* const pWeight        = pValue + shaderslot::kSkinFrameHeaderFloats;
-        uint32         copiedCount    = 0;
-        const bool     bHasWeightList = pEntry != nullptr && pListMorphWeight != nullptr;
+        float32* const pValue          = reinterpret_cast<float32*>( pPose ) + _frameValueBase;
+        const bool     bDualQuaternion = pEntry != nullptr && pEntry->_bDualQuaternion != 0;
+        pValue[0]                      = bDualQuaternion ? shaderslot::kSkinMethodDualQuaternion : shaderslot::kSkinMethodLinear;
+        float32* const pWeight         = pValue + shaderslot::kSkinFrameHeaderFloats;
+        uint32         copiedCount     = 0;
+        const bool     bHasWeightList  = pEntry != nullptr && pListMorphWeight != nullptr;
         if ( bHasWeightList && pEntry->_firstMorphWeight < pListMorphWeight->size() )
         {
             const size_t listedCount = pListMorphWeight->size() - pEntry->_firstMorphWeight;
@@ -715,12 +710,15 @@ namespace sw
             uploadResultOffsets( phase, uploadRetry );
         if ( _boneCount > 0 )
         {
-            if ( _paletteBuffer.ensureCapacity( pDevice, GPUDeformPoolInternal::kElementStride, getPaletteElementCount(),
-                                                kRHIStructuredReadUsage, true, false, nullptr ) == false )
+            // CPU 가 올리는 포즈와 컴퓨트(skin_palette.hlsl)가 쓰는 팔레트는 배치가 같다.
+            const bool bCreated = _poseBuffer.ensureCapacity( pDevice, GPUDeformPoolInternal::kElementStride, getPaletteElementCount(), kRHIStructuredReadUsage, true, false, nullptr ) &&
+                                  _paletteBuffer.ensureCapacity( pDevice, GPUDeformPoolInternal::kElementStride, getPaletteElementCount(), kRHIStructuredReadWriteUsage, true, true, nullptr );
+            if ( bCreated == false )
                 SW_LOG_ERROR_ID( "GPUDeformPool.FailedCreateSkinPalette", "Failed to create the skin palette buffer (%# bones) - skinned meshes are not drawn", _boneCount );
         }
         else
         {
+            _poseBuffer.release( pDevice );
             _paletteBuffer.release( pDevice );
         }
     }
@@ -1091,14 +1089,14 @@ namespace sw
 
     uint32 GPUSkinInstanceTable::getPaletteElementCount() const
     {
-        return _boneCount * shaderslot::kSkinFloat4PerBone + ( _frameValueCount + 3u ) / 4u;
+        return _boneCount * shaderslot::kSkinFloat4PerBone + getFrameElementCount();
     }
 
     void GPUSkinInstanceTable::uploadPalettes( const RHIUploadPhase& phase, const vector<GPUSkinPalette>& listPalette, const vector<float4>* pListRow,
                                                const vector<float32>* pListMorphWeight )
     {
-        const bool bNothingToUploadPalette = _boneCount == 0 || _paletteBuffer.isValid() == false;
-        if ( bNothingToUploadPalette )
+        const bool bNothingToUpload = _boneCount == 0 || _poseBuffer.isValid() == false;
+        if ( bNothingToUpload )
             return;
 
         // 칸 → 팔레트 항목 표를 한 번 짓는다 — 인스턴스마다 목록을 훑으면 캐릭터 천 명에서 백만 번 비교다.
@@ -1112,37 +1110,37 @@ namespace sw
 
         // 풀 순서로 다시 모아 업로드 메모리에 바로 쓴다(`RHIStructuredBuffer::fill`). 인스턴스마다 제 자리를 모두 쓰고, 마지막 float4 의 남는 칸만 아래에서 0 이다.
         // 받는 메모리는 쓰기 결합일 수 있어 읽지 않는다.
-        const RHIBufferFillDelegate fillPalette = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [this, &listPalette, pListRow, pListMorphWeight]( void* pDestination )
+        const RHIBufferFillDelegate fillPose = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [this, &listPalette, pListRow, pListMorphWeight]( void* pDestination )
         {
             SW_PROFILE_SCOPE( "RT.Deform.uploadSkinPalettes.gather" );
-            float4* const            pPalette      = static_cast<float4*>( pDestination );
+            float4* const            pPose         = static_cast<float4*>( pDestination );
             const Mesh* const* const pSkinMesh     = _listMesh.data();
             const uint32* const      pSkinSlot     = _listSlot.data();
             const uint32* const      pPaletteIndex = _listScratchPaletteIndex.data();
-            // 읽기: 인스턴스 메시 · 칸 · 팔레트. 쓰기: 팔레트 버퍼의 그 인스턴스 본 행 · 프레임 값(인스턴스끼리 겹치지 않는다).
-            EngineThreadAccess::parallelFor( span<GPUSkinInstanceRow>( _listRow ), ParallelSchedule::byCost(), [&, pPalette, pSkinMesh, pSkinSlot, pPaletteIndex]( uint32 skinIndex, GPUSkinInstanceRow& row )
+            // 읽기: 인스턴스 메시 · 칸 · 팔레트 항목. 쓰기: 포즈 버퍼의 그 인스턴스 본 행 · 프레임 값(인스턴스끼리 겹치지 않는다).
+            EngineThreadAccess::parallelFor( span<GPUSkinInstanceRow>( _listRow ), ParallelSchedule::byCost(), [&, pPose, pSkinMesh, pSkinSlot, pPaletteIndex]( uint32 skinIndex, GPUSkinInstanceRow& row )
             {
                 const uint32          found  = pPaletteIndex[pSkinSlot[skinIndex]];
                 const GPUSkinPalette* pFound = ( found != kInvalidPoolBase ) ? &listPalette[found] : nullptr;
-                row.writePalette( pPalette, pSkinMesh[skinIndex]->getSkinBoneCount(), pFound, pListRow, pListMorphWeight );
+                row.writePose( pPose, pSkinMesh[skinIndex]->getSkinBinding()._listInverseBind, pFound, pListRow, pListMorphWeight );
             } );
-            const size_t   paletteElementCount = static_cast<size_t>( _boneCount ) * shaderslot::kSkinFloat4PerBone;
-            float32* const pFrameValue         = reinterpret_cast<float32*>( pPalette + paletteElementCount );
-            const size_t   frameFloatCount     = ( getPaletteElementCount() - paletteElementCount ) * 4u;
+            float32* const pFrameValue     = reinterpret_cast<float32*>( pPose + static_cast<size_t>( _boneCount ) * shaderslot::kSkinFloat4PerBone );
+            const size_t   frameFloatCount = static_cast<size_t>( getFrameElementCount() ) * 4u;
             for ( size_t valueIndex = _frameValueCount; valueIndex < frameFloatCount; ++valueIndex )
             {
                 pFrameValue[valueIndex] = 0.0f;
             }
         } );
-        // 프레임마다 통째로 올리므로 다시 낼 표시는 필요 없다. 못 올린 프레임은 지난 팔레트로 스키닝한다.
+        // 프레임마다 통째로 올리므로 다시 낼 표시는 필요 없다. 못 올린 프레임은 지난 포즈로 스키닝한다.
         SW_PROFILE_SCOPE( "RT.Deform.uploadSkinPalettes.upload" );
-        if ( _paletteBuffer.fill( phase, getPaletteElementCount() * static_cast<uint32>( sizeof( float4 ) ), fillPalette ) != RHISubmitResult::Accepted )
+        if ( _poseBuffer.fill( phase, getPaletteElementCount() * static_cast<uint32>( sizeof( float4 ) ), fillPose ) != RHISubmitResult::Accepted )
             SW_LOG_WARNING_ONCE_ID( "GPUDeformPool.PaletteUploadFailed", "Skin palette upload failed - skinned meshes use the previous frame's bones this frame" );
     }
 
     void GPUSkinInstanceTable::releaseBuffers( IRHIDevice* pDevice )
     {
         _rowBuffer.release( pDevice );
+        _poseBuffer.release( pDevice );
         _paletteBuffer.release( pDevice );
         _resultOffsetBuffer.release( pDevice );
     }

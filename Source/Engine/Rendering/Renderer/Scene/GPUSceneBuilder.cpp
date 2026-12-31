@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Diagnostics/NanDiagnostic.h"
-#include "Core/Math/DualQuaternion.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -72,9 +71,8 @@ namespace sw
         struct GPUSceneBuilderInternal
         {
             /**
-             * @brief 팔레트 한 벌(과 모프 가중치)을 @p entry 가 정한 자리에 씁니다. 병렬 본문입니다 — 원본은 읽기만 하고 제 항목의 행 · 가중치 · 원본 칸에만 씁니다.
-             * @details 선형이면 행 벡터 4x4 의 0, 1, 2번 열이다. 셰이더는 dot( float4( p, 1 ), 열 ) 로 옮긴다(mesh_skin.hlsl). 듀얼 쿼터니언이면 본 하나가
-             *          실수부 · 허수부 · 스케일(xyz) 세 행이다 — 행렬을 `스케일 * 회전 * 이동` 으로 나눠 싣고, 셰이더가 스케일을 따로 섞어 회전 앞에 곱한다.
+             * @brief 포즈 한 벌(과 모프 가중치)을 @p entry 가 정한 자리에 씁니다. 병렬 본문입니다 — 원본은 읽기만 하고 제 항목의 행 · 가중치 · 원본 칸에만 씁니다.
+             * @details 본 하나가 모델 공간 행렬(행 벡터 4x4)의 0, 1, 2번 열이다. 역 바인드 곱과 듀얼 쿼터니언 분해는 컴퓨트(skin_palette.hlsl)가 한다.
              *          모프 가중치는 [0, 1] 로 제한해 싣는다.
              */
             static void fillPalette( const GPUSkinPalette& entry, GPUSkinPaletteCollector::PaletteSource& source, float4* pRow, float32* pWeight )
@@ -88,28 +86,14 @@ namespace sw
                     }
                 }
                 float4* pTarget = pRow + entry._firstRow;
-                if ( entry._bDualQuaternion == SW_TRUE )
+                for ( const float4x4& matrix : *source._pListModel )
                 {
-                    for ( const float4x4& matrix : *source._pListPalette )
-                    {
-                        float3               scale{};
-                        const DualQuaternion bone = DualQuaternion::fromMatrix( matrix, scale );
-                        *pTarget++                = float4{ bone._real._x, bone._real._y, bone._real._z, bone._real._w };
-                        *pTarget++                = float4{ bone._dual._x, bone._dual._y, bone._dual._z, bone._dual._w };
-                        *pTarget++                = float4{ scale._x, scale._y, scale._z, 0.0f };
-                    }
-                }
-                else
-                {
-                    for ( const float4x4& matrix : *source._pListPalette )
-                    {
-                        *pTarget++ = matrix.getColumn( 0 );
-                        *pTarget++ = matrix.getColumn( 1 );
-                        *pTarget++ = matrix.getColumn( 2 );
-                    }
+                    *pTarget++ = matrix.getColumn( 0 );
+                    *pTarget++ = matrix.getColumn( 1 );
+                    *pTarget++ = matrix.getColumn( 2 );
                 }
 #if defined( SW_DO_CHECKS )
-                // GPU 로 가기 전 마지막 자리 — 실은 행을 한 번에 훑는다(듀얼 쿼터니언 변환이 낸 NaN 도 여기서 걸린다). 로그는 부른 스레드가 항목 차례로 남긴다.
+                // GPU 로 가기 전 마지막 자리 — 실은 행을 한 번에 훑는다(곱하는 역 바인드는 `MeshRenderData` 가 올릴 때 본다). 로그는 부른 스레드가 항목 차례로 남긴다.
                 source._nonFiniteRow = NanDiagnostic::findFirstNonFinite( pRow + entry._firstRow, static_cast<size_t>( entry._boneCount ) * 3 );
 #endif
             }
@@ -234,7 +218,7 @@ namespace sw
             entry._lodIndex        = source._lodIndex;
             entry._bOptional       = source._bOptional;
             entry._firstRow        = rowCount;
-            entry._boneCount       = static_cast<uint32>( source._pListPalette->size() );
+            entry._boneCount       = static_cast<uint32>( source._pListModel->size() );
             if ( source._pListMorphWeight != nullptr && source._pListMorphWeight->empty() == false )
             {
                 entry._firstMorphWeight = weightCount;
@@ -286,8 +270,8 @@ namespace sw
                 continue;
             // 셰이더는 NaN 정점을 조용히 버린다.
             const hashed_string owner = source._pOwner != nullptr ? source._pOwner->getOwnerName() : hashed_string{};
-            SW_LOG_ERROR_ONCE_FOR_ID( "GPUSkinPalette.NonFiniteUpload", owner.view(), "Skin palette of '%#' uploads a non-finite row for bone %# (%#) - the skinned mesh disappears or explodes",
-                                      source._pOwner != nullptr ? owner.c_str() : "crowd bucket", source._nonFiniteRow / 3, _pJobEntry[index]._bDualQuaternion == SW_TRUE ? "dual quaternion" : "linear" );
+            SW_LOG_ERROR_ONCE_FOR_ID( "GPUSkinPalette.NonFiniteUpload", owner.view(), "Skin palette of '%#' uploads a non-finite row for bone %# - the skinned mesh disappears or explodes",
+                                      source._pOwner != nullptr ? owner.c_str() : "crowd bucket", source._nonFiniteRow / 3 );
         }
 #endif
         _listFillSource.clear(); // 메시 소유권을 프레임 너머로 잡지 않는다
@@ -306,14 +290,14 @@ namespace sw
         // 원본 모으기는 직렬(등록 차례가 항목 차례다), 행 채우기는 `publish` 가 워커에 넘긴다.
         _listSource.clear();
         // 레벨(평가 순서)이 아니라 등록된 유닛 전부를 본다. 유닛 하나가 빠지면(시체를 정리함) 레벨은 다음 평가까지 비어 있어, 레벨로 모으면
-        // 그 프레임의 모든 스킨드 메시가 팔레트 없이(단위 행렬이며 바인드 포즈) 한 번 그려진다.
+        // 그 프레임의 모든 스킨드 메시가 포즈 없이(바인드 포즈) 한 번 그려진다.
         for ( const SkeletalMeshComponent* pSkeletalMesh : animation.getSkeletalMeshes() )
         {
             // 자기 칸을 그리는 유닛만 자기 팔레트를 싣는다 — 군중 묶음과 나누는 유닛은 묶음의 칸을, VAT 유닛 · 스킨 없는 유닛은 칸 없이 그린다(`getSkinSlot` 과 같은 규칙).
             const uint32 skinSlot = pSkeletalMesh->getSkinSlot();
             if ( skinSlot == AnimationSkinAllocation::kNone || skinSlot != pSkeletalMesh->getOwnSkinSlot() )
                 continue;
-            _listSource.push_back( PaletteSource{ pSkeletalMesh->getMesh(), &pSkeletalMesh->getSkinPalette(), &pSkeletalMesh->getMorphWeights(), pSkeletalMesh,
+            _listSource.push_back( PaletteSource{ pSkeletalMesh->getMesh(), &pSkeletalMesh->getModelSpaceTransforms(), &pSkeletalMesh->getMorphWeights(), pSkeletalMesh,
                                                   pSkeletalMesh->getOwnSkinSlotKey(), pSkeletalMesh->getLODIndex(), pSkeletalMesh->getSkinningMethod(),
                                                   pSkeletalMesh->isSkinResultOptional() ? SW_TRUE : SW_FALSE } );
         }
@@ -323,7 +307,7 @@ namespace sw
             if ( bucket->getReferenceCount() > 0 && bucket->getMesh() != nullptr )
             {
                 // 멤버마다 단계가 다르다 — 모든 단계. 방식은 열쇠라 멤버가 같다
-                _listSource.push_back( PaletteSource{ bucket->getMesh(), &bucket->getSkinPalette(), nullptr, nullptr, bucket->getSkinSlotKey(), constant::InvalidIndex::kUint32,
+                _listSource.push_back( PaletteSource{ bucket->getMesh(), &bucket->getModelSpaceTransforms(), nullptr, nullptr, bucket->getSkinSlotKey(), constant::InvalidIndex::kUint32,
                                                       bucket->getSkinningMethod() } );
             }
         }

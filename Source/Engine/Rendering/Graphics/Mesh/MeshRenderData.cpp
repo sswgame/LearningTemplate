@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Diagnostics/NanDiagnostic.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -302,13 +303,27 @@ namespace sw
         {
             deltaCount += target._listDelta.size();
         }
-        const uint32           vertexCount = _owner.getVertexCount();
-        vector<GPUMorphVertex> listRest( drawVertexCount + deltaCount );
+        const uint32            vertexCount     = _owner.getVertexCount();
+        const vector<float4x4>& listInverseBind = _owner.getSkinBinding()._listInverseBind;
+        const size_t            boneCount       = listInverseBind.size();
+        // [그릴 정점의 레스트][역 바인드][모프 차이]. 역 바인드 하나는 행렬의 0 · 1 · 2 열이고(아핀이라 넷째 열은 싣지 않는다) 원소 하나와 크기가 같다. 팔레트 컴퓨트(skin_palette.hlsl)가 읽는다.
+        vector<GPUMorphVertex> listRest( drawVertexCount + boneCount + deltaCount );
         vector<GPUSkinWeight>  listWeight( drawVertexCount );
+        for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
+        {
+            const float4x4& inverseBind           = listInverseBind[boneIndex];
+            listRest[drawVertexCount + boneIndex] = GPUMorphVertex{ inverseBind.getColumn( 0 ), inverseBind.getColumn( 1 ), inverseBind.getColumn( 2 ) };
+        }
+#if defined( SW_DO_CHECKS )
+        // 곱은 GPU 가 하므로 깨진 역 바인드는 여기서 알린다. 셰이더는 NaN 정점을 조용히 버린다.
+        const size_t nonFiniteBone = NanDiagnostic::findFirstNonFinite( listInverseBind.data(), boneCount );
+        if ( nonFiniteBone < boneCount )
+            SW_LOG_ERROR_ID( "Mesh.NonFiniteInverseBind", "메시 '%#' 의 역 바인드 행렬 %# 번이 유한하지 않습니다 - 그 본을 따르는 정점이 사라집니다", _owner.getSourceAsset().str(), nonFiniteBone );
+#endif
         MeshRenderDataInternal::writeSkinVertices( _owner._cpuVertices.getVertices(), _owner.getSkinVertices(), 0, listRest, listWeight );
         MeshRenderDataInternal::writeSkinVertices( _owner._cpuVertices.getLODVertices(), _owner.getLODSkinVertices(), vertexCount, listRest, listWeight );
         if ( deltaCount > 0 )
-            MeshRenderDataInternal::writeSkinDeltas( _owner, listRest.data() + drawVertexCount, listWeight );
+            MeshRenderDataInternal::writeSkinDeltas( _owner, listRest.data() + drawVertexCount + boneCount, listWeight );
 
         // 정점 버퍼 종류로 만든다. 첫 내용이 제출 맨 앞에서 올라가 같은 프레임의 복사가 읽고, 다섯 백엔드가 복사 원본으로 받는다(정점 풀이 정점 버퍼를 복사하는 길과 같다).
         RHIBufferDesc restDesc{};

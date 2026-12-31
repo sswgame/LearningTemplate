@@ -1,6 +1,6 @@
 /**
  * @file MeshDeformPassExecutor.cpp
- * @brief 인스턴스 · 정점 변형의 프레임 패스 실행 원형입니다 — 인스턴스 애니메이션, 메시 모프, 메시 스킨. 셋 다 컬링 앞이다(XML 의 `InstanceBuffer` · `DeformVertices` 쓰기 · 읽기).
+ * @brief 인스턴스 · 정점 변형의 프레임 패스 실행 원형입니다 — 인스턴스 애니메이션, 메시 모프, 스킨 팔레트, 메시 스킨. 모두 컬링 앞이다(XML 의 `InstanceBuffer` · `DeformVertices` 쓰기 · 읽기).
  */
 #include "pch.h"
 
@@ -122,35 +122,66 @@ namespace sw
                 cmd.dispatchThreads( morphParams._vertexCount, 1, 1 );
         }
 
+        /** @brief 이번 프레임에 스키닝할 수 있는지입니다. 팔레트 · 스키닝 두 패스가 같은 판정을 써 한쪽만 도는 프레임이 없다(지난 팔레트로 스키닝하지 않는다). */
+        static bool canSkin( const FramePassExecutor& executor )
+        {
+            if ( executor._pDevice == nullptr )
+                return false;
+            const MeshMorphDiagMode morphDiag = executor._state._settings._meshMorphDebugMode;
+            // 진단 SkipDispatch 는 "컴퓨트 없이" 를 본다. 스키닝도 돌리지 않는다(칸 표를 걸지 않아 스킨 메시는 그리지 않는다).
+            const bool bSkipMorphSkinning = FrameMeshDeformState::canRunGPUDeform( *executor._pDevice, morphDiag ) == false || morphDiag == MeshMorphDiagMode::SkipDispatch;
+            if ( bSkipMorphSkinning || executor._state._deform._meshMorphPool.isSkinDispatchable() == false )
+                return false;
+            const bool bHasPipelines = executor._psoManager.getComputePSO( "SkinPalette" ).isValid() && executor._psoManager.getComputePSO( "MeshSkin" ).isValid();
+            return bHasPipelines && executor._state._deform._meshSkinCb.isValid();
+        }
+
+        /** @brief 두 스킨 디스패치가 함께 읽는 상수를 올립니다. */
+        static shadermath::GPUSkinParams updateSkinParams( IRHIPassCommandList& cmd, FrameMeshDeformState& deform )
+        {
+            const GPUDeformPool&      pool = deform._meshMorphPool;
+            shadermath::GPUSkinParams skinParams{};
+            skinParams._skinVertexBase           = pool.getSkinVertexBase() + pool.getSkinCurrentShift(); // 이번 벌
+            skinParams._skinVertexCount          = pool.getSkinVertexCount();
+            skinParams._skinBoneCount            = pool.getSkinBoneCount();
+            skinParams._skinInstanceCount        = pool.getSkinInstanceCount();
+            skinParams._skinFrameElementCount[0] = pool.getSkinFrameElementCount();
+            deform._meshSkinCb.update( cmd, &skinParams, sizeof( skinParams ) );
+            return skinParams;
+        }
+
+        /** @brief 포즈의 모델 공간 행렬에 역 바인드를 곱해 스킨 팔레트를 짓습니다(skin_palette.hlsl). 디스패치 하나가 모든 인스턴스의 본을 처리한다. */
+        static void dispatchSkinPalette( const FramePassExecuteContext& pass )
+        {
+            FramePassExecutor&   executor = pass._executor;
+            IRHIPassCommandList& cmd      = *pass._graph.getCommandList();
+            if ( canSkin( executor ) == false || pass._graph.getBuffer( RenderGraphBufferUAV{ FrameGraphResource::skinPalette() } ) == nullptr )
+                return;
+            FrameMeshDeformState&                      deform     = executor._state._deform;
+            const GPUDeformPool&                       pool       = deform._meshMorphPool;
+            const shadermath::GPUSkinParams            skinParams = updateSkinParams( cmd, deform );
+            ComputeShaderParameters<SkinPaletteShader> parameters;
+            parameters._skinParams    = deform._meshSkinCb._index;
+            parameters._skinPose      = pool.getSkinPoseBuffer()._srv;
+            parameters._skinInstances = pool.getSkinInstanceBuffer()._srv;
+            parameters._restVertices  = pool.getSkinRestBuffer()._srv; // 원본마다의 역 바인드
+            parameters._skinPalette   = pool.getSkinPaletteBuffer()._uav;
+            if ( parameters.apply( cmd, executor._psoManager.getComputePSO( "SkinPalette" ) ) )
+                cmd.dispatchThreads( skinParams._skinBoneCount + skinParams._skinFrameElementCount[0], 1, 1 );
+        }
+
         /** @brief 스킨드 메시들의 정점을 GPU 가 본 팔레트로 블렌딩합니다(바인드 포즈에서 모프 풀의 스킨 구간으로). 디스패치 하나가 모든 스킨드 메시를 처리한다. */
         static void dispatchMeshSkin( const FramePassExecuteContext& pass )
         {
             FramePassExecutor&            executor     = pass._executor;
             const RenderGraphPassContext& graphContext = pass._graph;
             IRHIPassCommandList&          cmd          = *graphContext.getCommandList();
-            if ( executor._pDevice == nullptr )
-                return;
-            const MeshMorphDiagMode morphDiag = executor._state._settings._meshMorphDebugMode;
-            // 진단 SkipDispatch 는 "컴퓨트 없이" 를 본다. 스키닝도 돌리지 않는다(칸 표를 걸지 않아 스킨 메시는 그리지 않는다).
-            const bool bSkipMorphSkinning = FrameMeshDeformState::canRunGPUDeform( *executor._pDevice, morphDiag ) == false || morphDiag == MeshMorphDiagMode::SkipDispatch;
-            if ( bSkipMorphSkinning )
-                return;
-            FrameMeshDeformState& deform = executor._state._deform;
-            GPUDeformPool&        pool   = deform._meshMorphPool;
-            if ( pool.isSkinDispatchable() == false )
-                return;
-            const ComputePipeline skinPipeline = executor._psoManager.getComputePSO( "MeshSkin" );
             // 모프와 같은 결과 버퍼의 뒤 구간에 쓴다 — 전이와 모프 뒤 UAV 배리어(같은 이름의 UAV 연속)는 그래프가 낸다.
-            const bool bNoSkinPipeline = skinPipeline.isValid() == false || deform._meshSkinCb.isValid() == false;
-            if ( bNoSkinPipeline || graphContext.getBuffer( RenderGraphBufferUAV{ FrameGraphResource::deformVertices() } ) == nullptr )
+            if ( canSkin( executor ) == false || graphContext.getBuffer( RenderGraphBufferUAV{ FrameGraphResource::deformVertices() } ) == nullptr )
                 return;
-
-            shadermath::GPUSkinParams skinParams{};
-            skinParams._skinVertexBase    = pool.getSkinVertexBase() + pool.getSkinCurrentShift(); // 이번 벌
-            skinParams._skinVertexCount   = pool.getSkinVertexCount();
-            skinParams._skinBoneCount     = pool.getSkinBoneCount();
-            skinParams._skinInstanceCount = pool.getSkinInstanceCount();
-            deform._meshSkinCb.update( cmd, &skinParams, sizeof( skinParams ) );
+            FrameMeshDeformState&           deform     = executor._state._deform;
+            GPUDeformPool&                  pool       = deform._meshMorphPool;
+            const shadermath::GPUSkinParams skinParams = updateSkinParams( cmd, deform );
 
             ComputeShaderParameters<MeshSkinShader> parameters;
             parameters._skinParams    = deform._meshSkinCb._index;
@@ -159,7 +190,7 @@ namespace sw
             parameters._skinPalette   = pool.getSkinPaletteBuffer()._srv;
             parameters._skinInstances = pool.getSkinInstanceBuffer()._srv;
             parameters._morphVertices = pool.getMorphBuffer()._uav;
-            if ( parameters.apply( cmd, skinPipeline ) == false )
+            if ( parameters.apply( cmd, executor._psoManager.getComputePSO( "MeshSkin" ) ) == false )
                 return;
             cmd.dispatchThreads( skinParams._skinVertexCount, 1, 1 );
             pool.markSkinDispatched();
@@ -167,6 +198,7 @@ namespace sw
 
         static inline const FramePassExecutorRegistration s_instanceAnimationExecutor{ "InstanceAnimation", &PassExecutorBody<MeshDeformPassExecutor>::dispatchInstanceAnimation };
         static inline const FramePassExecutorRegistration s_meshMorphExecutor{ "MeshMorph", &PassExecutorBody<MeshDeformPassExecutor>::dispatchMeshMorph };
+        static inline const FramePassExecutorRegistration s_skinPaletteExecutor{ "SkinPalette", &PassExecutorBody<MeshDeformPassExecutor>::dispatchSkinPalette };
         static inline const FramePassExecutorRegistration s_meshSkinExecutor{ "MeshSkin", &PassExecutorBody<MeshDeformPassExecutor>::dispatchMeshSkin };
     };
 } // namespace sw

@@ -69,7 +69,7 @@ namespace sw
         [[nodiscard]] expected<vector<float4x4>> makeRebindMatrices( const MeshSkinBinding& target ) const;
         /**
          * @brief @p inoutVertex 의 위치와 노멀을 본마다의 행렬 @p listMatrix 로 옮깁니다(선형 블렌드 — 가중치 합으로 나눈다). 목록 밖 본은 건너뛴다.
-         * @details 행렬이 스킨 팔레트(`SkeletalMeshComponent::getSkinPalette`)면 CPU 스키닝(GPU 스키닝 컴퓨트와 같은 행렬 — 듀얼 쿼터니언 방식이면 근사)이고,
+         * @details 행렬이 스킨 팔레트(`SkeletalMeshComponent::computeSkinPalette`)면 CPU 스키닝(GPU 스키닝 컴퓨트와 같은 행렬 — 듀얼 쿼터니언 방식이면 근사)이고,
          *          `makeRebindMatrices` 면 다른 바인드 자세로 옮기기다. CPU 스키닝 한 벌 — 절단 조각 · 병합 · 편집기 표면 집기가 같이 쓴다.
          */
         static void skinVertex( const vector<float4x4>& listMatrix, const MeshSkinVertex& skin, MeshVertex& inoutVertex );

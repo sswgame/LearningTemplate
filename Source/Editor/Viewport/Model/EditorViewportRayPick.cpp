@@ -190,8 +190,9 @@ namespace sw::editor
                         pPosition[2] += delta._position._z * weight;
                     }
                 }
-                const vector<float4x4>&       listPalette = pUnit->getSkinPalette();
-                const vector<MeshSkinVertex>& listSkin    = mesh.getSkinVertices();
+                vector<float4x4> listPalette;
+                pUnit->computeSkinPalette( listPalette );
+                const vector<MeshSkinVertex>& listSkin = mesh.getSkinVertices();
                 for ( size_t vertex = 0; vertex < listPosed.size(); ++vertex )
                 {
                     if ( listPalette.empty() == false )
@@ -217,7 +218,9 @@ namespace sw::editor
                 const float3 restMax = mesh.getLocalBoundsMax();
                 outMin               = restMin; // 뼈에 묶이지 않은 정점은 레스트에 남는다
                 outMax               = restMax;
-                for ( const float4x4& matrix : unit.getSkinPalette() )
+                vector<float4x4> listPalette;
+                unit.computeSkinPalette( listPalette );
+                for ( const float4x4& matrix : listPalette )
                 {
                     for ( uint32 corner = 0; corner < 8; ++corner )
                     {

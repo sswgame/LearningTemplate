@@ -1,6 +1,6 @@
 /**
  * @file SkeletalMeshComponent.h
- * @brief 애니메이션 유닛입니다. 스켈레톤, 포즈 버퍼, 스킨 팔레트, 스킨드 메시를 가지며, 평가는 자기 onTick 이 아니라 `AnimationSubsystem` 이 합니다.
+ * @brief 애니메이션 유닛입니다. 스켈레톤, 포즈 버퍼, 스킨드 메시를 가지며, 평가는 자기 onTick 이 아니라 `AnimationSubsystem` 이 합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -41,7 +41,7 @@ namespace sw
     /**
      * @class SkeletalMeshComponent
      * @brief 장비 부품 하나가 유닛 하나입니다(캐릭터 몸, 투구, 무기). 스켈레톤이 없는 부품은 본 하나짜리 암묵 스켈레톤을 받습니다.
-     * @details - 포즈: 로컬 포즈(SoA) → 모델 공간 → 스킨 팔레트 순서입니다. 기본 포즈 단계에서 레퍼런스 포즈로 시작하고, 등록된 작업(애니메이터)이 덮어씁니다.
+     * @details - 포즈: 로컬 포즈(SoA) → 모델 공간 순서입니다(스킨 팔레트는 GPU 가 모델 공간에서 짓습니다). 기본 포즈 단계에서 레퍼런스 포즈로 시작하고, 등록된 작업(애니메이터)이 덮어씁니다.
      *          - 리더 포즈(Leader Pose): 리더를 정하면 기본 포즈 단계에서 리더의 로컬 포즈를 본 이름 기준으로 옮깁니다(모듈식 파츠가 몸을 따릅니다).
      *            리더는 의존이 되어 먼저 평가됩니다. `_bFollowParentPose` 가 true 이면 부모 오브젝트의 유닛이 리더입니다.
      *          - 메시: `_meshID` 의 `.mesh` 가 스킨을 가지면 컴포넌트마다 메시 객체를 따로 둡니다. GPU 스키닝 결과(모프 풀 구간)가 메시마다
@@ -122,8 +122,11 @@ namespace sw
          *          묶음에 들고 날 때도 올라 자기 번호와 묶음 번호가 우연히 같아 보이지 않는다.
          */
         uint64 getModelSpaceRevision() const { return ( static_cast<uint64>( _modelSpaceRevision ) << 32 ) | ( _pCrowdBucket != nullptr ? _pCrowdBucket->getPoseRevision() : 0u ); }
-        /** @brief 스킨 팔레트(메시의 역 바인드 × 모델 공간)입니다. 렌더러가 스냅샷으로 옮깁니다. 묶음과 나누는 중이면 묶음의 것입니다. */
-        const vector<float4x4>& getSkinPalette() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getSkinPalette() : _listSkinPalette; }
+        /**
+         * @brief 지금 보이는 포즈의 스킨 팔레트(메시의 역 바인드 × 모델 공간)를 구합니다. 스킨 없는 메시면 비웁니다.
+         * @details 화면의 팔레트는 GPU 가 모델 공간에서 짓는다(skin_palette.hlsl). 이것은 CPU 에서 정점을 스키닝하는 드문 일(집기 · 절단)이 부를 때만 구한다.
+         */
+        void computeSkinPalette( vector<float4x4>& outListPalette ) const;
         /** @brief 스키닝 방식(PROPERTY)입니다. 군중 묶음도 같은 방식의 유닛끼리만 나눈다(묶음 열쇠의 일부 — `AnimationCrowdBucketKey`). */
         SkinningMethod getSkinningMethod() const { return _skinningMethod; }
         /** @brief 이름이 일치하는 본의 모델 공간 행렬을 반환합니다. 없으면 false 입니다. */
@@ -133,16 +136,16 @@ namespace sw
         /** @brief 포즈를 다시 만들게 합니다(쉬던 유닛도 다음 프레임에 한 번 처리합니다). */
         void markPoseDirty() { _bPoseDirty = SW_TRUE; }
         /**
-         * @brief 기록된 포즈를 그대로 적용합니다(되감기 중 평가가 멈춘 동안, 게임 스레드). 모델 공간과 팔레트까지 다시 구합니다.
+         * @brief 기록된 포즈를 그대로 적용합니다(되감기 중 평가가 멈춘 동안, 게임 스레드). 모델 공간까지 다시 구합니다.
          * @return 군중 묶음과 나누는 유닛(포즈가 묶음의 것)이거나 본 수가 다르면 false 입니다.
          */
         [[nodiscard]] bool applyRewindPose( const Pose& pose );
         /** @brief 등록된 작업들의 진단 상태(그래프 상태, 층별 재생, 알림, 커브, 루트 모션)를 모읍니다(게임 스레드, 평가 뒤). */
         void collectDebugState( AnimationDebugState& inoutState ) const;
         /**
-         * @brief 애니메이션 평가 밖에서 로컬 포즈를 고친 쪽이 모델 공간과 스킨 팔레트를 바로 다시 구합니다(게임 스레드, 그 프레임의 평가 뒤).
+         * @brief 애니메이션 평가 밖에서 로컬 포즈를 고친 쪽이 모델 공간을 바로 다시 구합니다(게임 스레드, 그 프레임의 평가 뒤).
          * @details 물리가 구동하는 유닛(파괴 조각 등 물리 단계가 평가보다 늦은 경우)이 쓴다. 포즈를 깨끗하게 두므로 할 일이 없는 유닛은 다음 평가에서 쉬고
-         *          레퍼런스 포즈로 덮이지 않는다. 렌더 스냅샷은 틱 뒤에 팔레트를 옮기므로 같은 프레임에 그려진다.
+         *          레퍼런스 포즈로 덮이지 않는다. 렌더 스냅샷은 틱 뒤에 모델 공간을 옮기므로 같은 프레임에 그려진다.
          */
         void applyExternalPose();
 
@@ -352,9 +355,7 @@ namespace sw
         void returnToOwnSkinSlot();
         /** @brief 스켈레톤이 바뀌었으면 포즈, 행렬, 리더 테이블을 맞춥니다. */
         void resetPoseBuffers();
-        /** @brief 그리는 메시의 역 바인드로 팔레트를 구합니다. 스킨 없는 메시는 그릴 팔레트가 없어 그대로 둡니다. */
-        void refreshSkinPalette();
-        /** @brief 그리는 스킨 메시나 스켈레톤이 바뀌었으면(비동기 로드 · 핫 리로드 · 교체) 둘이 맞는지 보고 포즈를 다시 만들게 합니다 — 팔레트가 메시의 역 바인드를 쓰기 때문입니다. */
+        /** @brief 그리는 스킨 메시나 스켈레톤이 바뀌었으면(비동기 로드 · 핫 리로드 · 교체) 둘이 맞는지 보고 포즈를 다시 만들게 합니다. */
         void refreshSkinBinding();
         /**
          * @brief 리더가 같은 스켈레톤(내용 토큰이 같다)이면 리더의 로컬 포즈를 통째로 받고 true 입니다. 아니면 아무것도 바꾸지 않습니다.
@@ -384,7 +385,7 @@ namespace sw
         }
         /** @brief 자기 모델 공간이 두 평가 사이를 행렬로 섞은(또는 옮긴) 것이고 `_localPose` 는 아직 채우지 않았으면 true 입니다. */
         bool isShowingLerpedModelSpace() const { return _pCrowdBucket == nullptr && _bLocalPosePending == SW_TRUE; }
-        /** @brief 보간 프레임의 포즈를 만듭니다(직전 표시 포즈에서 마지막 평가 포즈로). 스킨 팔레트 단계에서 부릅니다. */
+        /** @brief 보간 프레임의 포즈를 만듭니다(직전 표시 포즈에서 마지막 평가 포즈로). 보간 단계에서 부릅니다. */
         void applySkippedFrameInterpolation( bool bEvaluatedThisFrame );
         /**
          * @brief 이번 프레임 포즈를 묶음과 나눌 수 있으면 요청을 채웁니다. 조건은 포즈를 쓰는 작업이 하나뿐이고(읽기 작업은 세지 않는다) 리더가 없으며
@@ -472,8 +473,6 @@ namespace sw
         Pose _localPose;
         PROPERTY( NoSave )
         vector<float4x4> _listModelSpace;
-        PROPERTY( NoSave )
-        vector<float4x4> _listSkinPalette;
         PROPERTY( NoSave )
         vector<TComponentHandle<SkeletalMeshComponent>> _listDependency;
         PROPERTY( NoSave )

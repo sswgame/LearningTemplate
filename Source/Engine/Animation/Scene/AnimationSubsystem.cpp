@@ -57,7 +57,7 @@ namespace sw
         {
             /** @brief 성분 안에서 한 유닛이 이어서 돌리는 포즈 단계의 수와 순서입니다(`AnimationPhase::Time` 은 따로 돈다). */
             static constexpr uint32         kPosePhaseCount = 4;
-            static constexpr AnimationPhase kArrPosePhase[kPosePhaseCount]{ AnimationPhase::BasePose, AnimationPhase::Attachment, AnimationPhase::PostProcess, AnimationPhase::SkinPalette };
+            static constexpr AnimationPhase kArrPosePhase[kPosePhaseCount]{ AnimationPhase::BasePose, AnimationPhase::Attachment, AnimationPhase::PostProcess, AnimationPhase::Interpolation };
 
             /**
              * @brief 등록된 유닛마다 `beginAnimationFrame` 을 돌리는 잡입니다. 유닛은 자기 칸만 쓰므로 순서가 없고, 일하는지와 직렬 순회가 물을 것(아래 비트)을 자기 칸 번호에 적는다.
@@ -1115,13 +1115,13 @@ namespace sw
         atomic<uint32> countedBone{ 0 };
         {
             // 벽시계 구간은 포즈 단계 넷을 합친 하나다 — 단계는 유닛 안에서 이어서 돌아 전체 대기가 단계마다 없다. 단계별 몫은 워커가 단계마다 누적한 CPU 시간(나노초)의 프레임 합이며
-            // 비용 곡선이 샘플 · 블렌드(BasePose) · 부착 · 리그 노드(PostProcess) · 팔레트(SkinPalette)를 따로 읽는다(스레드를 더한 값이라 벽시계보다 클 수 있다).
+            // 비용 곡선이 샘플 · 블렌드(BasePose) · 부착 · 리그 노드(PostProcess) · 건너뛴 프레임의 보간(Interpolation)을 따로 읽는다(스레드를 더한 값이라 벽시계보다 클 수 있다).
             SW_PROFILE_SCOPE( "GT.Animation.phasePose" );
             static const uint32 s_arrCounterSlot[AnimationSubsystemInternal::kPosePhaseCount]{
                 FrameProfilerSubsystem::registerEngineCounter( "GT.Animation.phaseBasePoseCPUNanos" ),
                 FrameProfilerSubsystem::registerEngineCounter( "GT.Animation.phaseAttachmentCPUNanos" ),
                 FrameProfilerSubsystem::registerEngineCounter( "GT.Animation.phasePostProcessCPUNanos" ),
-                FrameProfilerSubsystem::registerEngineCounter( "GT.Animation.phaseSkinPaletteCPUNanos" ),
+                FrameProfilerSubsystem::registerEngineCounter( "GT.Animation.phaseInterpolationCPUNanos" ),
             };
             AnimationSubsystemInternal::PoseJob job{};
             job._pComponent     = &_componentActive;

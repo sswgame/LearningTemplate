@@ -9,7 +9,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/DualQuaternion.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -585,15 +584,15 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
     SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
 
     constexpr uint32         kSourceCount = 6000u;
-    vector<vector<float4x4>> listPalette( kSourceCount );
+    vector<vector<float4x4>> listModel( kSourceCount );
     vector<vector<float32>>  listWeight( kSourceCount );
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
-        listPalette[index].resize( 1u + index % 3u );
-        for ( size_t bone = 0; bone < listPalette[index].size(); ++bone )
+        listModel[index].resize( 1u + index % 3u );
+        for ( size_t bone = 0; bone < listModel[index].size(); ++bone )
         {
-            listPalette[index][bone]._41 = static_cast<float32>( index );
-            listPalette[index][bone]._42 = static_cast<float32>( bone );
+            listModel[index][bone]._41 = static_cast<float32>( index );
+            listModel[index][bone]._42 = static_cast<float32>( bone );
         }
         if ( index % 5u == 0u )
             listWeight[index] = vector<float32>{ -0.5f, 0.25f + static_cast<float32>( index ) * 0.00001f, 2.0f }; // 원본마다 다른 값
@@ -607,22 +606,13 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
     for ( uint32 index = 0; index < kSourceCount; ++index )
     {
         GPUSkinPaletteCollector::PaletteSource& source = listSource[index];
-        source._pListPalette                           = &listPalette[index];
+        source._pListModel                             = &listModel[index];
         source._pListMorphWeight                       = &listWeight[index];
         source._pOwner                                 = nullptr;
         source._method                                 = index % 7u == 0u ? SkinningMethod::DualQuaternion : SkinningMethod::Linear;
         listExpectedFirstRow.push_back( static_cast<uint32>( listExpectedRow.size() ) );
-        for ( const float4x4& bone : listPalette[index] )
+        for ( const float4x4& bone : listModel[index] )
         {
-            if ( source._method == SkinningMethod::DualQuaternion )
-            {
-                float3               scale{};
-                const DualQuaternion dq = DualQuaternion::fromMatrix( bone, scale );
-                listExpectedRow.push_back( float4{ dq._real._x, dq._real._y, dq._real._z, dq._real._w } );
-                listExpectedRow.push_back( float4{ dq._dual._x, dq._dual._y, dq._dual._z, dq._dual._w } );
-                listExpectedRow.push_back( float4{ scale._x, scale._y, scale._z, 0.0f } );
-                continue;
-            }
             for ( uint32 column = 0; column < 3u; ++column )
             {
                 listExpectedRow.push_back( bone.getColumn( column ) );
@@ -663,6 +653,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
         mismatchCount += entry._firstRow != listExpectedFirstRow[index] ? 1u : 0u;
         mismatchCount += entry._firstMorphWeight != listExpectedFirstWeight[index] ? 1u : 0u;
         mismatchCount += entry._morphWeightCount != static_cast<uint32>( listWeight[index].size() ) ? 1u : 0u;
+        mismatchCount += ( entry._bDualQuaternion != 0 ) != ( index % 7u == 0u ) ? 1u : 0u; // 행은 방식과 무관하고 컴퓨트가 이 값으로 나눈다
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
 }

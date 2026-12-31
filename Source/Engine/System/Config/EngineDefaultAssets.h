@@ -181,6 +181,8 @@ namespace sw
         PROPERTY( Required )
         DataPath _shaderMeshMorph; ///< 모프 타깃(컴퓨트)
         PROPERTY( Required )
+        DataPath _shaderSkinPalette; ///< 스킨 팔레트(역 바인드 × 모델 공간, 컴퓨트)
+        PROPERTY( Required )
         DataPath _shaderMeshSkin; ///< 스키닝(컴퓨트)
         PROPERTY( Required )
         DataPath _shaderStrandHairSimulate; ///< 가닥 머리카락 시뮬레이션(컴퓨트)

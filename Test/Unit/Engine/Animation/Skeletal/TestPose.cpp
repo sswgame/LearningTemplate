@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Math/DualQuaternion.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -9,6 +10,8 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+#include "shared/mesh/skin_palette_math.hlsli"
 
 SW_TEST_FILE_BEGIN( TestPose )
 
@@ -106,6 +109,67 @@ SW_TEST_CASE( PoseTest, ModelSpaceAndPaletteMatchPerBoneMath )
         listExpected.push_back( parentIndex < 0 ? local : local * listExpected[static_cast<uint32>( parentIndex )] );
         SW_EXPECT_TRUE( PoseTestUtil::isNear( listExpected[boneIndex], listModel[boneIndex] ) );
         SW_EXPECT_TRUE( PoseTestUtil::isNear( listInverseBind[boneIndex] * listExpected[boneIndex], listPalette[boneIndex] ) );
+    }
+}
+
+/**
+ * @brief [PoseTest] 팔레트 컴퓨트(skin_palette.hlsl)의 곱과 듀얼 쿼터니언 분해가 CPU 의 `computeSkinPalette` · `DualQuaternion::fromMatrix` 와 같다
+ * @details 회전의 네 갈래(대각합이 양수 · x · y · z 축이 큰 180 도 근처) · 거울 · 축마다 다른 스케일 · 0 스케일을 모두 지난다. 변이: 갈래 하나의 성분이나 거울 부호를 바꾸면 진다.
+ */
+SW_TEST_CASE( PoseTest, SkinPaletteShaderMathMatchesCPU )
+{
+    struct Sample
+    {
+        float3  _axis;
+        float32 _degrees;
+        float3  _scale;
+    };
+    constexpr uint32 kSampleCount              = 7u;
+    const Sample     arrSample[kSampleCount]   = {
+        Sample{ float3{ 0.0f, 0.0f, 1.0f },    30.0f, float3{ 1.0f, 1.0f, 1.0f } },
+        Sample{ float3{ 0.96f, 0.28f, 0.0f }, 170.0f, float3{ 1.0f, 2.0f, 0.5f } },
+        Sample{ float3{ 0.28f, 0.96f, 0.0f }, 170.0f, float3{ 1.5f, 1.0f, 0.7f } },
+        Sample{ float3{ 0.0f, 0.28f, 0.96f }, 170.0f, float3{ 1.0f, 1.0f, 3.0f } },
+        Sample{ float3{ 0.6f, 0.0f, 0.8f },    75.0f, float3{ -1.0f, 1.0f, 1.0f } },
+        Sample{ float3{ 0.6f, 0.0f, 0.8f },   170.0f, float3{ 1.0f, 1.0f, -2.0f } },
+        Sample{ float3{ 0.6f, 0.0f, 0.8f },    75.0f, float3{ 1.0f, 0.0f, 1.0f } }
+    };
+    const float4x4   inverseBind = float4x4::makeTrs( float3{ -0.4f, 1.2f, 0.3f }, quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, 0.2f ), float3{ 1.0f, 1.0f, 1.0f } );
+    vector<float4x4> listInverseBind( kSampleCount * 2u, float4x4::Identity ); // 앞은 단위(표본이 그대로 분해된다), 뒤는 돌고 옮긴 역 바인드
+    vector<float4x4> listModel( kSampleCount * 2u, float4x4::Identity );
+    for ( uint32 index = 0; index < kSampleCount; ++index )
+    {
+        const Sample&  sample = arrSample[index];
+        const float4x4 model  = float4x4::makeTrs( float3{ 1.0f, -2.0f, 0.5f * static_cast<float32>( index ) }, quaternion::makeFromAxisAngle( sample._axis, sample._degrees * MathUtil::kDegreeToRadian ), sample._scale );
+        listModel[index]                      = model;
+        listModel[kSampleCount + index]       = model;
+        listInverseBind[kSampleCount + index] = inverseBind;
+    }
+    vector<float4x4> listPalette;
+    Pose::computeSkinPalette( listInverseBind, listModel, listPalette );
+    SW_REQUIRE_EQUAL( listModel.size(), listPalette.size() );
+    for ( size_t index = 0; index < listPalette.size(); ++index )
+    {
+        float4 arrColumn[3];
+        for ( uint32 column = 0; column < 3u; ++column )
+        {
+            const float4 model = listModel[index].getColumn( column );
+            arrColumn[column]  = shadermath::SkinPaletteMath::composeColumn( listInverseBind[index].getColumn( 0 ), listInverseBind[index].getColumn( 1 ), listInverseBind[index].getColumn( 2 ),
+                                                                            model._x, model._y, model._z, model._w );
+            SW_EXPECT_TRUE( PoseTestUtil::isNear( listPalette[index].getColumn( column ), arrColumn[column] ) );
+        }
+        const shadermath::SkinDualQuaternion actual = shadermath::SkinDualQuaternion::decompose( arrColumn[0]._x, arrColumn[1]._x, arrColumn[2]._x, arrColumn[0]._y, arrColumn[1]._y, arrColumn[2]._y,
+                                                                                                 arrColumn[0]._z, arrColumn[1]._z, arrColumn[2]._z, arrColumn[0]._w, arrColumn[1]._w, arrColumn[2]._w );
+        float3               scale{};
+        const DualQuaternion expected = DualQuaternion::fromMatrix( listPalette[index], scale );
+        // q 와 -q 는 같은 변환이다. 갈래의 경계에서 부호가 갈릴 수 있어 실수부 쪽으로 맞춘다.
+        const float4  expectedReal{ expected._real._x, expected._real._y, expected._real._z, expected._real._w };
+        const float4  expectedDual{ expected._dual._x, expected._dual._y, expected._dual._z, expected._dual._w };
+        const float32 cosine = actual._real._x * expectedReal._x + actual._real._y * expectedReal._y + actual._real._z * expectedReal._z + actual._real._w * expectedReal._w;
+        const float32 sign   = cosine < 0.0f ? -1.0f : 1.0f;
+        SW_EXPECT_TRUE( PoseTestUtil::isNear( expectedReal, actual._real * sign ) );
+        SW_EXPECT_TRUE( PoseTestUtil::isNear( expectedDual, actual._dual * sign ) );
+        SW_EXPECT_TRUE( PoseTestUtil::isNear( float4{ scale._x, scale._y, scale._z, 0.0f }, actual._scale ) );
     }
 }
 
