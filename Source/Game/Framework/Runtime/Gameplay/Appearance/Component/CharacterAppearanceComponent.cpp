@@ -9,6 +9,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
@@ -350,6 +351,7 @@ namespace sw
         shared_ptr<const FitTables>          _tables{};
         CharacterBoneArray                   _bindBones{};
         const CharacterLODSettings*          _pLODSettings{ nullptr };
+        TaskSubsystem*                       _pTasks{ nullptr }; ///< 부품마다 하는 용접 · 베이크를 나눠 돌릴 풀(게임 스레드가 찾아 둔다)
         uint64                               _bakeKey{ 0 };
         uint64                               _mergedKey{ 0 };
         int32                                _bodyPart{ constant::InvalidIndex::kInt32 };
@@ -376,7 +378,7 @@ namespace sw
         if ( _report.empty() && _bBakeCached == false )
         {
             SW_PROFILE_SCOPE( "Appearance.MeshBuild.assemble" );
-            _bBakeBuilt = AppearanceMeshPart::assemble( _resolved, _listPart, _tables.get(), _bindBones, _listBaked, _report, _bPreview ? &_fitResult : nullptr );
+            _bBakeBuilt = AppearanceMeshPart::assemble( _pTasks, _resolved, _listPart, _tables.get(), _bindBones, _listBaked, _report, _bPreview ? &_fitResult : nullptr );
         }
         if ( _listBaked.size() != _listPart.size() )
         {
@@ -664,6 +666,7 @@ namespace sw
         }
         job._tables    = _tablesLoad.isValid() ? _tablesLoad.get() : nullptr;
         job._bindBones = bindBones;
+        job._pTasks    = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
         // 미리보기 입히기는 피팅 결과를 창에 보이므로 구운 메시 캐시를 건너뛰고 늘 푼다(같은 차림이 캐시된 메시를 나누면 푼 결과가 없다).
         job._bPreview    = bPreview;
         job._bBakeCached = job._report.empty() && job._bPreview == false && AppearanceBakedMeshCache::tryGet( job._bakeKey, job._listBaked );

@@ -96,11 +96,12 @@ namespace sw
                     listLayerDirty[part._layerIndex] = SW_TRUE;
                     part._bMoved                     = SW_FALSE;
                 }
-                for ( size_t layerIndex = 0; layerIndex < listLayerDirty.size(); ++layerIndex )
+                // 겹마다 트리가 따로라 나눠 돌린다(더러운 표시는 읽기만 한다). 부품 위치는 위에서 차례로 옮겨 적었다.
+                EngineThreadAccess::parallelFor( span<SurfaceBVH>( state._listLayerSurface ), ParallelSchedule::serialBelow( 2 ), [&listLayerDirty]( uint32 layerIndex, SurfaceBVH& surface )
                 {
                     if ( listLayerDirty[layerIndex] == SW_TRUE )
-                        state._listLayerSurface[layerIndex].build();
-                }
+                        surface.build();
+                } );
             }
 
             /** @brief 부품마다 변위 누적을 비웁니다(반복의 시작). */

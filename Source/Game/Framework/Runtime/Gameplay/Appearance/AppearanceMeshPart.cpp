@@ -12,6 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/FormatString.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -158,6 +159,70 @@ namespace sw
                 return bValid;
             }
 
+            /** @brief 부품 하나의 조립 작업 칸입니다. 병렬 본문은 제 부품의 칸만 쓴다. */
+            struct PartJob
+            {
+                vector<RigNamedWeight> _listWeight{};                                ///< 이 부품에 거는 모프 가중치
+                AppearanceGeometry     _morphed{};                                   ///< 체형 모프를 건 용접 형상(피팅 데이터를 가진 부품만)
+                string                 _report{};                                    ///< 피팅에 넣지 못하는 까닭(비면 통과)
+                shared_ptr<Mesh>       _baked{};                                     ///< 베이크한 사본(원본을 그리면 nullptr)
+                uint32                 _fitIndex{ constant::InvalidIndex::kUint32 }; ///< 피팅 입력 번호(피팅하지 않으면 InvalidIndex)
+                uint8                  _bBakeFailed{ SW_FALSE };
+            };
+
+            /**
+             * @brief 부품 하나의 모프 가중치를 모으고, 피팅 데이터가 있으면 이름 확인 · 용접 · 검증을 합니다.
+             * @details 병렬 본문이다 — 해석 · 부품 · 표 · 바인드 본은 읽기만 하고 @p outJob 만 쓴다.
+             *          피팅은 체형을 적용한 바인드 공간에서 풀고, 베이크는 이 형상의 번호(`_listIndex`) · 정점 수만 읽어 모프를 건 형상 하나를 함께 쓴다.
+             */
+            static void prepareFitPart( const ResolvedAppearance& resolved, const AppearanceMeshPart& part, const FitTables* pTables, const CharacterBoneArray& bindBones, PartJob& outJob )
+            {
+                collectMorphWeights( resolved, part._owner, outJob._listWeight );
+                if ( part._pMesh == nullptr )
+                {
+                    AppearanceMeshPart::appendReport( outJob._report, "part '%#' has no mesh", part._name.c_str() );
+                    return;
+                }
+                if ( part._pFitData == nullptr )
+                    return;
+                if ( pTables == nullptr )
+                {
+                    AppearanceMeshPart::appendReport( outJob._report, "part '%#' has fit data but the body has no fit tables", part._name.c_str() );
+                    return;
+                }
+                ValidationContext nameIssues;
+                if ( part._pFitData->validateNames( *pTables, nameIssues ) == false )
+                {
+                    AppearanceMeshPart::appendReport( outJob._report, "part '%#' fit data %#", part._name.c_str(), nameIssues.joinMessages().c_str() );
+                    return;
+                }
+                {
+                    SW_PROFILE_SCOPE( "Appearance.Assemble.weld" );
+                    CharacterMeshUtil::makeMorphedWeldedGeometry( *part._pMesh, vector_reference<const RigNamedWeight>( outJob._listWeight.data(), outJob._listWeight.size() ),
+                                                                  outJob._morphed );
+                }
+                // 고리 본과 보정 정점은 이 캐릭터의 본 · 이 부품의 형상에서만 판정할 수 있다
+                ValidationContext fitIssues;
+                if ( part._pFitData->validate( &bindBones, &outJob._morphed, fitIssues ) == false )
+                    AppearanceMeshPart::appendReport( outJob._report, "part '%#' fit data %#", part._name.c_str(), fitIssues.joinMessages().c_str() );
+            }
+
+            /**
+             * @brief 부품 하나의 베이크한 사본을 만듭니다(바꿀 것이 없으면 만들지 않는다 — 원본을 그린다).
+             * @details 병렬 본문이다 — 원본 메시 · 피팅 결과는 읽기만 하고 @p inoutJob 의 베이크 칸만 쓴다.
+             */
+            static void bakePart( const AppearanceMeshPart& part, const FitResult& result, PartJob& inoutJob )
+            {
+                const bool bFitted = inoutJob._fitIndex != constant::InvalidIndex::kUint32;
+                if ( bFitted == false && hasBakedMorph( *part._pMesh, inoutJob._listWeight ) == false )
+                    return;
+                const FitPartResult* pFit = bFitted ? &result._listPart[inoutJob._fitIndex] : nullptr;
+                SW_PROFILE_SCOPE( "Appearance.Assemble.bake" );
+                inoutJob._baked       = CharacterMeshUtil::createBakedMesh( *part._pMesh, vector_reference<const RigNamedWeight>( inoutJob._listWeight.data(), inoutJob._listWeight.size() ),
+                                                                            bFitted ? &inoutJob._morphed : nullptr, pFit );
+                inoutJob._bBakeFailed = inoutJob._baked == nullptr ? SW_TRUE : SW_FALSE;
+            }
+
             /** @brief 부품의 구간 이름입니다 — 몸(주인이 빈 것)은 부품 이름, 다른 부품은 `주인.부품` 이다(차림 안에서 겹치지 않는다). */
             static hashed_string makeSectionName( const ResolvedPart& part )
             {
@@ -252,61 +317,38 @@ namespace sw
         inoutReport += line;
     }
 
-    bool AppearanceMeshPart::assemble( const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> listPart, const FitTables* pTables,
+    bool AppearanceMeshPart::assemble( TaskSubsystem* pTasks, const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> listPart, const FitTables* pTables,
                                        const CharacterBoneArray& bindBones, vector<shared_ptr<Mesh>>& outListMesh, string& outReport, FitResult* pOutFitResult )
     {
         using Internal = AppearanceMeshPartInternal;
         outListMesh.clear();
         const size_t partCount = listPart.size();
 
-        // 피팅에 들어갈 부품 — 위치로 이은 형상에 그 부품의 체형 모프를 건다(피팅은 체형을 적용한 바인드 공간에서 푼다).
-        // 굽기는 이 형상의 번호(`_listIndex`) · 정점 수만 읽으므로 모프를 건 형상 하나를 피팅과 굽기가 함께 쓴다(건 것 · 안 건 것 두 벌을 두지 않는다).
-        vector<vector<RigNamedWeight>> listPartWeight( partCount );
-        vector<AppearanceGeometry>     listMorphed( partCount );
-        FitSolver                      solver;
-        vector<uint32>                 listInputPart;
+        // 부품끼리 독립인 일(용접 · 검증, 베이크)은 나눠 돌린다. 보고 · 피팅 입력 · 결과는 합류 뒤 부품 순서로 모아 직렬과 같은 문장 · 같은 바이트다.
+        vector<Internal::PartJob> listJob( partCount );
+        TaskSubsystem::parallelFor( pTasks, span<Internal::PartJob>( listJob ), ParallelSchedule::serialBelow( 2 ),
+                                    [&resolved, listPart, pTables, &bindBones]( uint32 partIndex, Internal::PartJob& outJob )
+        { Internal::prepareFitPart( resolved, listPart[partIndex], pTables, bindBones, outJob ); } );
+
+        FitSolver      solver;
+        vector<uint32> listInputPart;
         Internal::collectMorphWeights( resolved, hashed_string{}, solver._listMorphWeight );
         solver._pBindBones = &bindBones;
         bool bValid        = true;
         for ( size_t partIndex = 0; partIndex < partCount; ++partIndex )
         {
             const AppearanceMeshPart& part = listPart[partIndex];
-            Internal::collectMorphWeights( resolved, part._owner, listPartWeight[partIndex] );
-            if ( part._pMesh == nullptr )
+            Internal::PartJob&        job  = listJob[partIndex];
+            if ( job._report.empty() == false )
             {
-                appendReport( outReport, "part '%#' has no mesh", part._name.c_str() );
+                appendReportLine( outReport, job._report );
                 bValid = false;
                 continue;
             }
             if ( part._pFitData == nullptr )
                 continue;
-            if ( pTables == nullptr )
-            {
-                appendReport( outReport, "part '%#' has fit data but the body has no fit tables", part._name.c_str() );
-                bValid = false;
-                continue;
-            }
-            ValidationContext nameIssues;
-            if ( part._pFitData->validateNames( *pTables, nameIssues ) == false )
-            {
-                appendReport( outReport, "part '%#' fit data %#", part._name.c_str(), nameIssues.joinMessages().c_str() );
-                bValid = false;
-                continue;
-            }
-            {
-                SW_PROFILE_SCOPE( "Appearance.Assemble.weld" );
-                CharacterMeshUtil::makeMorphedWeldedGeometry( *part._pMesh, vector_reference<const RigNamedWeight>( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() ),
-                                                              listMorphed[partIndex] );
-            }
-            // 고리 본과 보정 정점은 이 캐릭터의 본 · 이 부품의 형상에서만 판정할 수 있다
-            ValidationContext fitIssues;
-            if ( part._pFitData->validate( &bindBones, &listMorphed[partIndex], fitIssues ) == false )
-            {
-                appendReport( outReport, "part '%#' fit data %#", part._name.c_str(), fitIssues.joinMessages().c_str() );
-                bValid = false;
-                continue;
-            }
-            solver._listPart.push_back( FitPartInput{ part._name, &listMorphed[partIndex], part._pFitData } );
+            job._fitIndex = static_cast<uint32>( listInputPart.size() );
+            solver._listPart.push_back( FitPartInput{ part._name, &job._morphed, part._pFitData } );
             listInputPart.push_back( static_cast<uint32>( partIndex ) );
         }
         if ( bValid == false )
@@ -329,31 +371,24 @@ namespace sw
                 const uint32 partIndex = listInputPart[inputIndex];
                 if ( listPart[partIndex]._owner.empty() == false )
                     continue;
-                if ( Internal::hideResolvedRegions( resolved, *pTables, listMorphed[partIndex], result._listPart[inputIndex], outReport ) == false )
+                if ( Internal::hideResolvedRegions( resolved, *pTables, listJob[partIndex]._morphed, result._listPart[inputIndex], outReport ) == false )
                     return false;
             }
         }
 
+        TaskSubsystem::parallelFor( pTasks, span<Internal::PartJob>( listJob ), ParallelSchedule::serialBelow( 2 ),
+                                    [listPart, &result]( uint32 partIndex, Internal::PartJob& inoutJob )
+        { Internal::bakePart( listPart[partIndex], result, inoutJob ); } );
         outListMesh.assign( partCount, nullptr );
-        size_t fitCursor = 0; // listInputPart 는 부품 번호 오름차순이라 부품을 훑는 순서대로 한 칸씩 따라간다(부품마다 다시 찾지 않는다)
         for ( size_t partIndex = 0; partIndex < partCount; ++partIndex )
         {
-            const AppearanceMeshPart&                    part = listPart[partIndex];
-            const vector_reference<const RigNamedWeight> listWeight( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() );
-            const bool                                   bFitted  = fitCursor < listInputPart.size() && listInputPart[fitCursor] == partIndex;
-            const size_t                                 fitIndex = fitCursor;
-            fitCursor += bFitted ? 1 : 0;
-            if ( bFitted == false && Internal::hasBakedMorph( *part._pMesh, listPartWeight[partIndex] ) == false )
-                continue; // 바꿀 것이 없다 — 원본을 그린다
-            const FitPartResult* pFit = bFitted ? &result._listPart[fitIndex] : nullptr;
-            SW_PROFILE_SCOPE( "Appearance.Assemble.bake" );
-            outListMesh[partIndex] = CharacterMeshUtil::createBakedMesh( *part._pMesh, listWeight, bFitted ? &listMorphed[partIndex] : nullptr, pFit );
-            if ( outListMesh[partIndex] == nullptr )
+            if ( listJob[partIndex]._bBakeFailed == SW_TRUE )
             {
-                appendReport( outReport, "part '%#' could not be baked", part._name.c_str() );
+                appendReport( outReport, "part '%#' could not be baked", listPart[partIndex]._name.c_str() );
                 outListMesh.clear();
                 return false;
             }
+            outListMesh[partIndex] = std::move( listJob[partIndex]._baked );
         }
         if ( pOutFitResult != nullptr )
             *pOutFitResult = std::move( result );

@@ -2,10 +2,14 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/CharacterLODSettings.h"
 #include "Engine/World/Character/Fit/CharacterMeshUtil.h"
+#include "Engine/World/Character/Fit/FitPartDef.h"
+#include "Engine/World/Character/Fit/FitSolver.h"
+#include "Engine/World/Character/Fit/FitTables.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceMeshPart.h"
@@ -24,8 +28,8 @@ namespace
 {
     struct AppearanceMeshAssemblyTestInternal
     {
-        /** @brief 사각형(정점 넷 · 삼각형 둘) @p quadCount 개인 스킨드 메시입니다. 정점 i 는 x = i 이고 뼈 i % 4 에 가중치 1 이다. */
-        static shared_ptr<Mesh> makeQuads( uint32 quadCount )
+        /** @brief 사각형(정점 넷 · 삼각형 둘) @p quadCount 개인 스킨드 메시입니다. 정점 i 는 x = i 에서 @p offset 만큼 옮긴 자리이고 뼈 i % 4 에 가중치 1 이다. */
+        static shared_ptr<Mesh> makeQuads( uint32 quadCount, const float3& offset = float3{} )
         {
             vector<MeshVertex>     listVertex( MathUtil::multiplySize( quadCount, 4u ) );
             vector<uint32>         listIndex;
@@ -36,9 +40,10 @@ namespace
                 for ( uint32 corner = 0; corner < 4u; ++corner )
                 {
                     MeshVertex& vertex     = listVertex[first + corner];
-                    vertex._arrPosition[0] = static_cast<float>( first + corner );
+                    vertex._arrPosition[0] = static_cast<float>( first + corner ) + offset._x;
                     const uint32 cornerRow = corner / 2u;
-                    vertex._arrPosition[1] = static_cast<float>( cornerRow );
+                    vertex._arrPosition[1] = static_cast<float>( cornerRow ) + offset._y;
+                    vertex._arrPosition[2] = offset._z;
                     vertex._arrNormal[2]   = 1.0f;
                     vertex._arrColor[3]    = 1.0f;
                     MeshSkinVertex& skin   = listSkin[first + corner];
@@ -59,6 +64,37 @@ namespace
             part._owner    = owner;
             part._partName = hashed_string( pName );
             return part;
+        }
+
+        /** @brief 병렬 for 를 워커 넷짜리 풀에서 항목마다 나눠 돌립니다. 단위 테스트에는 엔진 서브시스템이 없어 이 훅이 없으면 피팅까지 모두 한 스레드로 돈다. */
+        static void runOnWorkers( TaskSubsystem* /*pTasks*/, uint32 count, const ParallelSchedule& /*schedule*/, const ParallelBlockDelegate& body )
+        {
+            TaskSubsystem pool;
+            SW_EXPECT_TRUE( pool.initialize( 4u ) );
+            TaskSubsystem::parallelFor( &pool, count, ParallelSchedule::serialBelow( 0 ), body );
+        }
+
+        /** @brief 조립 한 번의 결과입니다. */
+        struct Assembled
+        {
+            vector<shared_ptr<Mesh>> _listMesh{};
+            FitResult                _fit{};
+            string                   _report{};
+            bool                     _bSucceeded{ false };
+        };
+
+        static Assembled assemble( const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> listPart, const FitTables& tables, ParallelForWrapFunction pWrapper )
+        {
+            const ScopedParallelForWrapper wrapper{ pWrapper };
+            Assembled                      result;
+            result._bSucceeded = AppearanceMeshPart::assemble( nullptr, resolved, listPart, &tables, CharacterBoneArray{}, result._listMesh, result._report, &result._fit );
+            return result;
+        }
+
+        template <typename T>
+        static bool isSameBytes( const vector<T>& left, const vector<T>& right )
+        {
+            return left.size() == right.size() && ( left.empty() || Memory::compare( left.data(), right.data(), left.size() * sizeof( T ) ) == 0 );
         }
     };
 } // namespace
@@ -89,7 +125,7 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, BakesBodyShapeThenMergesPartsIntoOneMe
     };
     vector<shared_ptr<Mesh>> listBaked;
     string                   report;
-    SW_REQUIRE_TRUE( AppearanceMeshPart::assemble( resolved, listPart, nullptr, CharacterBoneArray{}, listBaked, report ) );
+    SW_REQUIRE_TRUE( AppearanceMeshPart::assemble( nullptr, resolved, listPart, nullptr, CharacterBoneArray{}, listBaked, report ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listBaked.size() ) );
     SW_REQUIRE_TRUE( listBaked[0] != nullptr );
     SW_EXPECT_TRUE( listBaked[1] == nullptr );                                                     // 옷에는 그 이름의 모프가 없다 — 바꿀 것이 없어 원본을 그린다
@@ -118,6 +154,121 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, BakesBodyShapeThenMergesPartsIntoOneMe
     const vector<MeshMergePart>      listEmpty;
     const expected<shared_ptr<Mesh>> rejected = AppearanceMeshPart::mergeParts( listEmpty, noLevels, listLODRule );
     SW_EXPECT_FALSE( rejected.has_value() );
+}
+
+/**
+ * @brief [AppearanceMeshAssemblyTest] 부품 · 겹 · 정점을 워커에 나눠 피팅 · 베이크한 결과가 한 스레드의 결과와 바이트 단위로 같은지 검증
+ */
+SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleMatchesSerialBytes )
+{
+    using Internal = AppearanceMeshAssemblyTestInternal;
+    FitTables tables;
+    SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables>
+        <Layer name="Body" order="0"/><Layer name="Shirt" order="10"/><Layer name="Coat" order="20"/>
+        <Profile name="Skin" rigidity="0" coverageDistance="0.02"/>
+        <Profile name="Cloth" rigidity="0" pushDistance="0.004" falloffWidth="0.05" coverageDistance="0.02"/>
+        <Profile name="Leather" rigidity="0.5" pushDistance="0.003" falloffWidth="0.04" coverageDistance="0.015"/>
+        <Interaction inner="Skin" outer="Cloth" operator="Cut"/><Interaction inner="Skin" outer="Cloth" operator="Push"/>
+        <Interaction inner="Cloth" outer="Leather" operator="Push"/></FitTables>)",
+                                                  "test" ) );
+    FitPartDef bodyFit;
+    FitPartDef shirtFit;
+    FitPartDef coatFit;
+    SW_REQUIRE_TRUE( bodyFit.loadFromDetachedText( R"(<PartFit layer="Body" profile="Skin"/>)", "body" ) );
+    SW_REQUIRE_TRUE( shirtFit.loadFromDetachedText( R"(<PartFit layer="Shirt" profile="Cloth"/>)", "shirt" ) );
+    SW_REQUIRE_TRUE( coatFit.loadFromDetachedText( R"(<PartFit layer="Coat" profile="Leather"/>)", "coat" ) );
+
+    // 옷은 안쪽 겹의 삼각형 안, 조금 아래에 두어 밀어내기가 정점을 옮기게 한다(옮긴 겹의 트리를 다시 짓는다).
+    const shared_ptr<Mesh> body  = Internal::makeQuads( 2u );
+    const shared_ptr<Mesh> shirt = Internal::makeQuads( 1u, float3{ 0.6f, 0.2f, -0.001f } );
+    const shared_ptr<Mesh> coat  = Internal::makeQuads( 1u, float3{ 0.8f, 0.25f, -0.002f } );
+    MeshMorphTarget        heavy{ hashed_string( "Heavy" ), {} };
+    heavy._listDelta.push_back( MeshMorphTarget::Delta{
+        4u, float3{ 0.0f, 0.0f, 2.0f },
+        float3{}
+    } );
+    SW_REQUIRE_TRUE( body->setMorphTargets( { heavy } ) );
+    ResolvedAppearance resolved;
+    resolved._listMorph.push_back( ResolvedAppearance::Morph{ hashed_string{}, hashed_string( "Heavy" ), 0.5f } );
+
+    const vector<AppearanceMeshPart> listPart{
+        AppearanceMeshPart{ hashed_string( "Body" ),        hashed_string{},  body.get(),  &bodyFit},
+        AppearanceMeshPart{hashed_string( "Shirt" ), hashed_string( "Torso" ), shirt.get(), &shirtFit},
+        AppearanceMeshPart{ hashed_string( "Coat" ),  hashed_string( "Back" ),  coat.get(),  &coatFit}
+    };
+    const Internal::Assembled serial   = Internal::assemble( resolved, listPart, tables, nullptr );
+    const Internal::Assembled parallel = Internal::assemble( resolved, listPart, tables, &Internal::runOnWorkers );
+    SW_REQUIRE_TRUE( serial._bSucceeded );
+    SW_REQUIRE_TRUE( parallel._bSucceeded );
+    SW_EXPECT_TRUE( serial._report == parallel._report );
+
+    SW_REQUIRE_EQUAL( size_t( 3 ), serial._fit._listPart.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), parallel._fit._listPart.size() );
+    for ( size_t index = 0; index < 3; ++index )
+    {
+        const FitPartResult& expectedFit = serial._fit._listPart[index];
+        const FitPartResult& actualFit   = parallel._fit._listPart[index];
+        SW_EXPECT_EQUAL( expectedFit._cutTriangleCount, actualFit._cutTriangleCount );
+        SW_EXPECT_TRUE( Internal::isSameBytes( expectedFit._listVisibleBit, actualFit._listVisibleBit ) );
+        SW_EXPECT_TRUE( Internal::isSameBytes( expectedFit._listVertexDelta, actualFit._listVertexDelta ) );
+        SW_EXPECT_TRUE( Internal::isSameBytes( expectedFit._listVertexRegion, actualFit._listVertexRegion ) );
+    }
+    // 음성 대조: 옷 두 겹이 모두 움직여야 겹 트리를 다시 짓는 길을 탄 것이다.
+    for ( size_t index = 1; index < 3; ++index )
+    {
+        bool bMoved = false;
+        for ( const float3& delta : serial._fit._listPart[index]._listVertexDelta )
+        {
+            bMoved = bMoved || delta.getLengthSquared() > 0.0f;
+        }
+        SW_EXPECT_TRUE( bMoved );
+    }
+
+    SW_REQUIRE_EQUAL( size_t( 3 ), serial._listMesh.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), parallel._listMesh.size() );
+    for ( size_t index = 0; index < 3; ++index )
+    {
+        SW_REQUIRE_TRUE( serial._listMesh[index] != nullptr );
+        SW_REQUIRE_TRUE( parallel._listMesh[index] != nullptr );
+        const Mesh& expectedMesh = *serial._listMesh[index];
+        const Mesh& actualMesh   = *parallel._listMesh[index];
+        SW_EXPECT_TRUE( Internal::isSameBytes( expectedMesh.getCPUView().getVertices(), actualMesh.getCPUView().getVertices() ) );
+        SW_EXPECT_TRUE( Internal::isSameBytes( expectedMesh.getIndices(), actualMesh.getIndices() ) );
+        SW_EXPECT_TRUE( Internal::isSameBytes( expectedMesh.getSkinVertices(), actualMesh.getSkinVertices() ) );
+    }
+}
+
+/**
+ * @brief [AppearanceMeshAssemblyTest] 여러 부품이 실패하면 병렬로 돌아도 보고 문장과 그 순서가 한 스레드와 같은지 검증
+ */
+SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleKeepsReportOrder )
+{
+    using Internal = AppearanceMeshAssemblyTestInternal;
+    FitTables tables;
+    SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables><Layer name="Body" order="0"/><Profile name="Skin"/></FitTables>)", "test" ) );
+    FitPartDef unknownLayer;
+    SW_REQUIRE_TRUE( unknownLayer.loadFromDetachedText( R"(<PartFit layer="Nope" profile="Skin"/>)", "unknown" ) );
+
+    const shared_ptr<Mesh>           mesh = Internal::makeQuads( 1u );
+    const vector<AppearanceMeshPart> listPart{
+        AppearanceMeshPart{ hashed_string( "First" ), hashed_string{}, mesh.get(), &unknownLayer},
+        AppearanceMeshPart{hashed_string( "Second" ), hashed_string{},    nullptr,       nullptr},
+        AppearanceMeshPart{ hashed_string( "Third" ), hashed_string{}, mesh.get(), &unknownLayer}
+    };
+    const ResolvedAppearance  resolved;
+    const Internal::Assembled serial   = Internal::assemble( resolved, listPart, tables, nullptr );
+    const Internal::Assembled parallel = Internal::assemble( resolved, listPart, tables, &Internal::runOnWorkers );
+    SW_EXPECT_FALSE( serial._bSucceeded );
+    SW_EXPECT_FALSE( parallel._bSucceeded );
+    SW_EXPECT_TRUE( serial._listMesh.empty() );
+    SW_EXPECT_TRUE( parallel._listMesh.empty() );
+    SW_EXPECT_TRUE( serial._report == parallel._report );
+    const size_t first  = serial._report.find( "First" );
+    const size_t second = serial._report.find( "Second" );
+    const size_t third  = serial._report.find( "Third" );
+    SW_EXPECT_TRUE( first < second );
+    SW_EXPECT_TRUE( second < third );
+    SW_EXPECT_TRUE( third != string::npos );
 }
 
 SW_TEST_FILE_END()
