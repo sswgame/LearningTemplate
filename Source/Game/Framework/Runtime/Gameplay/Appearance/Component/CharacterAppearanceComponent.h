@@ -562,8 +562,8 @@ namespace sw
         void requestAssemble();
         /** @brief 틱 안에서 조립을 틱 뒤로 예약합니다(쓰기 가능한 매니저를 꺼내지 않는다 — `TickContext`). */
         void requestAssemble( TickContext& context );
-        /** @brief 예약된 조립을 `AppearanceJobSystem` 에 넘깁니다(틱 뒤 작업 몸체). 온전히 입은 캐릭터는 이번 프레임의 시간이 없으면 줄을 서고, 아니면 여기서 조립합니다. */
-        void startScheduledAssemble( GameObjectManager& manager );
+        /** @brief 예약된 조립을 `AppearanceJobSystem` 에 넘깁니다(틱 뒤 작업 몸체). @p bCanWait 이고 이번 프레임의 시간이 없으면 줄을 서고(처음 입는 것은 몸을 숨긴다), 아니면 여기서 조립합니다. */
+        void startScheduledAssemble( GameObjectManager& manager, bool bCanWait );
         /** @brief 예약된 조립을 돕니다. */
         void runScheduledAssemble();
         /** @brief 예약된 조립이 앞 조립의 메시가 걸리기를 기다려야 하면 true 입니다. 프레임당 시간 상한이 있을 때만 따릅니다. */
@@ -656,8 +656,8 @@ namespace sw
          *        몸 메시가 주 컴포넌트이고 본이 그대로인 캐릭터는 직렬 마무리 순회에서 빠진다.
          */
         bool isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const;
-        /** @brief 합친 메시를 기다리는 동안(`isAwaitingMergedMesh`) 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */
-        bool isMergedMeshReady() const { return isAwaitingMergedMesh() == false; }
+        /** @brief 첫 차림(`isAwaitingFirstOutfit`)이나 합친 메시(`isAwaitingMergedMesh`)를 기다리는 동안 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */
+        bool isOutfitReady() const { return isAwaitingFirstOutfit() == false && isAwaitingMergedMesh() == false; }
         void onSocketTaskMeshDetached( SkeletalMeshComponent& unit );
         /**
          * @brief 본 비율 작업은 비율이 있을 때만 쓴다(`runProportionPhase` 가 같은 판정으로 건너뛴다). 비율이 없는데 등록돼 있어도 군중 공유를 막지 않는다.
@@ -710,6 +710,8 @@ namespace sw
         bool hasMergedParts() const;
         /** @brief 지금 상태로 `isMergedMeshAwaited` 를 묻습니다. */
         bool isAwaitingMergedMesh() const;
+        /** @brief 입은 차림 없이 `AppearanceJobSystem` 의 줄에서 첫 조립을 기다리면 true 입니다. */
+        bool isAwaitingFirstOutfit() const;
         /** @brief 부품 @p spawned 에 지금 상태로 `isFitAwaited` 를 묻습니다. */
         bool isAwaitingFit( const SpawnedPart& spawned ) const;
         /**

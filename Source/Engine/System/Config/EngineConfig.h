@@ -201,7 +201,7 @@ namespace sw
 
         /**
          * @brief 받은 씬의 등록 · 기본값 · 스냅숏 복원 · 컴포넌트 시작과 이전 씬 내리기에 한 프레임에 쓰는 시간입니다. 넘으면 남은 일은 다음 프레임에 하고, 그동안 전환 중(`isTransitioning`)이라 로딩 화면이 남는다.
-         * @details 언리얼 `s.LevelStreamingActorsUpdateTimeLimit` · `s.AsyncLoadingTimeLimit`(둘 다 5 ms)과 같은 자리지만, 게임 스레드의 한 항목이 프레임당 1 ms 를 넘지 않는 규칙에 맞춘다. 줄이면 끊김이 줄고 전환이 길어진다. 결정적 실행(시나리오)은 한 프레임에 모두 한다.
+         * @details 언리얼 `s.LevelStreamingActorsUpdateTimeLimit` · `s.AsyncLoadingTimeLimit`(둘 다 5 ms)과 같은 자리지만, 게임 스레드의 한 항목이 프레임당 1 ms 를 넘지 않는 규칙에 맞춘다. 하던 하나를 마친 뒤에 멈추므로 그 하나의 몫을 남겨 1 ms 보다 작게 둔다. 줄이면 끊김이 줄고 전환이 길어진다. 결정적 실행(시나리오)은 한 프레임에 모두 한다.
          */
         PROPERTY( Required, Min = 1, Units = us )
         uint32 _activationBudgetMicroseconds{};
