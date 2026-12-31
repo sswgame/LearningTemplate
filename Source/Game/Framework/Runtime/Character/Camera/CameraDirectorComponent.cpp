@@ -203,7 +203,8 @@ namespace sw
     {
         if ( _bRequested == SW_FALSE )
             return;
-        _preset._id                 = hashed_string( CameraDirectorComponentInternal::kOverridePresetID );
+        static const hashed_string s_overridePresetID( CameraDirectorComponentInternal::kOverridePresetID );
+        _preset._id                 = s_overridePresetID;
         _preset._view._mode         = CameraPresetMode::Fixed;
         _preset._view._aim          = CameraAimMode::Angles;
         _preset._view._offset       = _request._position;

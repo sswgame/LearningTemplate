@@ -425,30 +425,45 @@ namespace sw
         return slotIndex.has_value() && _listSlot[static_cast<size_t>( *slotIndex )]._bSuppressed == SW_TRUE;
     }
 
-    void Equipment::computeStats( StatBlock& outStats ) const
+    template <typename BlockVisitor, typename ValueVisitor>
+    void Equipment::forEachStatSource( BlockVisitor&& visitBlock, ValueVisitor&& visitValue ) const
     {
-        outStats.clear();
         for ( const EquipmentSlot& equipSlot : _listSlot )
         {
             const ItemDef* pDef = findStatDef( equipSlot );
             if ( pDef == nullptr )
                 continue;
-            outStats.merge( pDef->_stats );
+            visitBlock( pDef->_stats );
             const EnhanceLevelDef* pLevel = _pCatalog->findEnhanceLevel( *pDef, equipSlot._item._enhanceLevel );
             if ( pLevel != nullptr )
-                outStats.merge( pLevel->_stats );
+                visitBlock( pLevel->_stats );
             for ( const RolledOption& option : equipSlot._item._listRoll )
             {
-                outStats.addValue( option._id, static_cast<float32>( option._value ) );
+                visitValue( option._id, static_cast<float32>( option._value ) );
             }
         }
     }
 
+    void Equipment::computeStats( StatBlock& outStats ) const
+    {
+        outStats.clear();
+        forEachStatSource( [&outStats]( const StatBlock& stats )
+        { outStats.merge( stats ); },
+                           [&outStats]( const hashed_string& id, float32 value )
+        { outStats.addValue( id, value ); } );
+    }
+
     float32 Equipment::sumStat( const hashed_string& name ) const
     {
-        StatBlock stats;
-        computeStats( stats );
-        return stats.getValue( name );
+        float32 total = 0.0f;
+        forEachStatSource( [&name, &total]( const StatBlock& stats )
+        { total += stats.getValue( name ); },
+                           [&name, &total]( const hashed_string& id, float32 value )
+        {
+            if ( id == name )
+                total += value;
+        } );
+        return total;
     }
 
     const ItemDef* Equipment::findStatDef( const EquipmentSlot& slot ) const

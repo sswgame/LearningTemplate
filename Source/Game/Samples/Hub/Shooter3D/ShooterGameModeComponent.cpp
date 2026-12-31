@@ -1147,7 +1147,10 @@ namespace sw
             nearCount += pNearest != nullptr && ( view._position._value - pNearest->_feet._value ).getLength() < _nearEnemyDistance ? 1 : 0;
         }
         if ( _bPacingReady == SW_TRUE )
-            (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( AIDirectorIntensityModel::kEnemiesNearSignal ), static_cast<float32>( nearCount ) );
+        {
+            static const hashed_string s_enemiesNearSignal( AIDirectorIntensityModel::kEnemiesNearSignal );
+            (void)_director.getBuiltinIntensityModel().setSignal( s_enemiesNearSignal, static_cast<float32>( nearCount ) );
+        }
     }
 
     void ShooterGameModeComponent::collectPlayerObjects()

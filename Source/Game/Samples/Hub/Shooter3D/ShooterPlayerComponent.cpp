@@ -106,11 +106,12 @@ namespace sw
                 const PoseModifierComponent* pRig = pBody != nullptr ? pBody->getComponent<PoseModifierComponent>() : nullptr;
                 if ( pRig == nullptr || pRig->isRigReady() == false )
                     return nullopt;
-                const RigInstance& instance = pRig->getRigInstance();
+                const RigInstance&         instance = pRig->getRigInstance();
+                static const hashed_string s_restLegLift( "rest_leg_lift" ); // 프레임마다 노드 수만큼 묻는다
                 for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
                 {
                     float32 lift = 0.0f;
-                    if ( instance.getNode( nodeIndex ).tryGetOutputValue( hashed_string( "rest_leg_lift" ), lift ) )
+                    if ( instance.getNode( nodeIndex ).tryGetOutputValue( s_restLegLift, lift ) )
                         return lift;
                 }
                 return 0.0f;
@@ -119,7 +120,6 @@ namespace sw
             /** @brief 총구 섬광 구가 보이는 시간입니다. */
             static constexpr Duration kMuzzleFlashLifetimeSeconds = Duration::fromMilliseconds( 50 );
 
-            static constexpr const utf8* kArrWeaponAction[ShooterPlayerComponent::kWeaponCount] = { "Weapon1", "Weapon2", "Weapon3" };
             // 폰 스키마의 버튼과 아날로그 이름이다(플레이어는 같은 이름의 입력 맵 액션을 쓰고, 자동 플레이 AI 는 그 이름을 누른다).
             static constexpr const utf8* kFireButton         = "Fire";
             static constexpr const utf8* kMeleeButton        = "Melee";
@@ -672,12 +672,14 @@ namespace sw
         frame._step  = _aimAssistStep;
         // 사람이 쥔 폰만 보조한다. AI · 재생 · 원격 조종은 제 시선을 그대로 낸다.
         const bool bHumanAlive = findControllerType() == PawnControllerType::Player && isAlive();
-        frame._bAim            = bHumanAlive && _bFlashlight == SW_FALSE && intent.isDown( pPawn->findButton( hashed_string( Internal::kAimButton ) ) );
+        // 여기부터 틱마다 찾는 버튼 · 컴포넌트 이름은 한 번만 intern 한다(`static const hashed_string`)
+        static const hashed_string s_aimButton( Internal::kAimButton );
+        static const hashed_string s_aimSwitchButton( Internal::kAimSwitchButton );
+        frame._bAim = bHumanAlive && _bFlashlight == SW_FALSE && intent.isDown( pPawn->findButton( s_aimButton ) );
 
-        const hashed_string   switchName( Internal::kAimSwitchButton );
-        const optional<int32> analogIndex     = pPawn->findAnalog( switchName );
+        const optional<int32> analogIndex     = pPawn->findAnalog( s_aimSwitchButton );
         const bool            bSwitchHasSign  = analogIndex.has_value() && 0 <= *analogIndex && *analogIndex < ControlIntent::kAnalogCount;
-        const bool            bSwitchRequired = bSwitchHasSign && intent.wasTriggered( pPawn->findButton( switchName ) );
+        const bool            bSwitchRequired = bSwitchHasSign && intent.wasTriggered( pPawn->findButton( s_aimSwitchButton ) );
         if ( bSwitchRequired )
             frame._switchDirection = intent._arrAnalog[*analogIndex] > 0.0f ? 1 : -1;
 
@@ -718,12 +720,14 @@ namespace sw
         applyWeaponIntent( pawn, intent );
         applyHandlingIntent( gameMode, pawn, intent, step );
         // 발동은 사건마다 누른 순간의 시선 · 보던 시각으로 쏜다(서브틱). 누르고 있는 연사는 이 의도의 시선 · 시각이다.
-        const optional<int32> fireButton  = pawn.findButton( hashed_string( Internal::kFireButton ) );
-        const optional<int32> meleeButton = pawn.findButton( hashed_string( Internal::kMeleeButton ) );
-        const bool            bHandsFull  = isHandsFull( pawn, intent );
-        const bool            bCanShoot   = _bFlashlight == SW_FALSE && bHandsFull == false;
-        bool                  bPressed    = false;
-        bool                  bMelee      = false;
+        static const hashed_string s_fireButton( Internal::kFireButton );
+        static const hashed_string s_meleeButton( Internal::kMeleeButton );
+        const optional<int32>      fireButton  = pawn.findButton( s_fireButton );
+        const optional<int32>      meleeButton = pawn.findButton( s_meleeButton );
+        const bool                 bHandsFull  = isHandsFull( pawn, intent );
+        const bool                 bCanShoot   = _bFlashlight == SW_FALSE && bHandsFull == false;
+        bool                       bPressed    = false;
+        bool                       bMelee      = false;
         for ( const ControlTrigger& trigger : intent._listTrigger )
         {
             bMelee = bMelee || ( meleeButton.has_value() && trigger.getButton() == *meleeButton );
@@ -765,7 +769,8 @@ namespace sw
     {
         const ShooterDeployComponent* const pDeploy = getOwner().getComponent<ShooterDeployComponent>();
         // 쌍안경 표시(`MarkComponent`)는 클라이언트 층이라 서버도 읽는 의도의 버튼으로 본다
-        const bool bSpotting = intent.isDown( pawn.findButton( hashed_string( ShooterPlayerComponentInternal::kSpotButton ) ) );
+        static const hashed_string s_spotButton( ShooterPlayerComponentInternal::kSpotButton );
+        const bool                 bSpotting = intent.isDown( pawn.findButton( s_spotButton ) );
         return ( pDeploy != nullptr && pDeploy->isCarryingBody() ) || bSpotting;
     }
 
@@ -1120,17 +1125,19 @@ namespace sw
 
     int32 ShooterPlayerComponent::chooseWeaponSlot( const PawnComponent& pawn, const ControlIntent& intent, int32 currentSlot )
     {
-        using Internal   = ShooterPlayerComponentInternal;
+        using Internal = ShooterPlayerComponentInternal;
+        static const hashed_string s_arrWeaponAction[kWeaponCount]{ "Weapon1", "Weapon2", "Weapon3" };
+        static const hashed_string s_switchWeaponButton( Internal::kSwitchWeaponButton );
+
         int32 nextWeapon = currentSlot;
         for ( int32 weaponIndex = 0; weaponIndex < kWeaponCount; ++weaponIndex )
         {
-            if ( intent.wasTriggered( pawn.findButton( hashed_string( Internal::kArrWeaponAction[weaponIndex] ) ) ) )
+            if ( intent.wasTriggered( pawn.findButton( s_arrWeaponAction[weaponIndex] ) ) )
                 nextWeapon = weaponIndex;
         }
         // SwitchWeapon 은 축(Q는 -1, E는 +1)이라 버튼으로는 "발동"만 온다. 방향은 같은 이름의 아날로그 부호가 정한다.
-        const hashed_string   switchName( Internal::kSwitchWeaponButton );
-        const optional<int32> analogIndex            = pawn.findAnalog( switchName );
-        const bool            bWeaponSwitchRequested = intent.wasTriggered( pawn.findButton( switchName ) ) && analogIndex.has_value() && 0 <= *analogIndex &&
+        const optional<int32> analogIndex            = pawn.findAnalog( s_switchWeaponButton );
+        const bool            bWeaponSwitchRequested = intent.wasTriggered( pawn.findButton( s_switchWeaponButton ) ) && analogIndex.has_value() && 0 <= *analogIndex &&
                                                      *analogIndex < ControlIntent::kAnalogCount;
         if ( bWeaponSwitchRequested )
         {
@@ -1146,7 +1153,8 @@ namespace sw
     void ShooterPlayerComponent::applyWeaponIntent( const PawnComponent& pawn, const ControlIntent& intent )
     {
         switchWeapon( chooseWeaponSlot( pawn, intent, _weaponIndex ) );
-        if ( intent.wasTriggered( pawn.findButton( hashed_string( ShooterPlayerComponentInternal::kReloadButton ) ) ) == false )
+        static const hashed_string s_reloadButton( ShooterPlayerComponentInternal::kReloadButton );
+        if ( intent.wasTriggered( pawn.findButton( s_reloadButton ) ) == false )
             return;
         WeaponState& weapon = _arrWeapon[_weaponIndex];
         switch ( weapon.pressReload() )
@@ -1175,30 +1183,40 @@ namespace sw
 
     void ShooterPlayerComponent::applyHandlingIntent( const ShooterGameModeComponent& gameMode, const PawnComponent& pawn, const ControlIntent& intent, float32 step )
     {
-        using Internal         = ShooterPlayerComponentInternal;
-        WeaponState& weapon    = _arrWeapon[_weaponIndex];
-        const auto   triggered = [&]( const utf8* pName )
-        { return intent.wasTriggered( pawn.findButton( hashed_string( pName ) ) ); };
+        using Internal = ShooterPlayerComponentInternal;
+        static const hashed_string s_cycleZeroButton( Internal::kCycleZeroButton );
+        static const hashed_string s_flashlightButton( Internal::kFlashlightButton );
+        static const hashed_string s_cycleThrowButton( Internal::kCycleThrowButton );
+        static const hashed_string s_throwButton( Internal::kThrowButton );
+        static const hashed_string s_coverButton( Internal::kCoverButton );
+        static const hashed_string s_aimButton( Internal::kAimButton );
+        static const hashed_string s_holdBreathButton( Internal::kHoldBreathButton );
+        static const hashed_string s_leanLeftButton( Internal::kLeanLeftButton );
+        static const hashed_string s_leanRightButton( Internal::kLeanRightButton );
 
-        if ( triggered( Internal::kCycleZeroButton ) && weapon.cycleZero() )
+        WeaponState& weapon    = _arrWeapon[_weaponIndex];
+        const auto   triggered = [&]( const hashed_string& name )
+        { return intent.wasTriggered( pawn.findButton( name ) ); };
+
+        if ( triggered( s_cycleZeroButton ) && weapon.cycleZero() )
             SW_LOG_INFO_ID( "ShooterPlayer.Zeroed", "[Shooter] 영점 %# m", weapon.getZeroDistance() );
-        if ( triggered( Internal::kFlashlightButton ) )
+        if ( triggered( s_flashlightButton ) )
             _bFlashlight = _bFlashlight == SW_TRUE ? SW_FALSE : SW_TRUE;
-        if ( triggered( Internal::kCycleThrowButton ) )
+        if ( triggered( s_cycleThrowButton ) )
             _throwType = ( _throwType + 1 ) % kThrowCount;
-        if ( triggered( Internal::kThrowButton ) && isHandsFull( pawn, intent ) == false )
+        if ( triggered( s_throwButton ) && isHandsFull( pawn, intent ) == false )
             throwItem( OrientationUtil::computeLookDirection( intent._controlYaw, intent._controlPitch + Internal::kThrowLift ) );
-        if ( triggered( Internal::kCoverButton ) )
+        if ( triggered( s_coverButton ) )
             toggleCover( gameMode );
         updateCover( gameMode );
 
         WeaponHandling::Input input;
-        input._bAim        = _bFlashlight == SW_FALSE && intent.isDown( pawn.findButton( hashed_string( Internal::kAimButton ) ) );
-        input._bHoldBreath = intent.isDown( pawn.findButton( hashed_string( Internal::kHoldBreathButton ) ) );
+        input._bAim        = _bFlashlight == SW_FALSE && intent.isDown( pawn.findButton( s_aimButton ) );
+        input._bHoldBreath = intent.isDown( pawn.findButton( s_holdBreathButton ) );
         input._bMoving     = intent._move.getLengthSquared() > MathUtil::kLooseEpsilon;
         input._bRested     = _bInCover == SW_TRUE;
-        input._bLeanLeft   = intent.isDown( pawn.findButton( hashed_string( Internal::kLeanLeftButton ) ) );
-        input._bLeanRight  = intent.isDown( pawn.findButton( hashed_string( Internal::kLeanRightButton ) ) );
+        input._bLeanLeft   = intent.isDown( pawn.findButton( s_leanLeftButton ) );
+        input._bLeanRight  = intent.isDown( pawn.findButton( s_leanRightButton ) );
         _handling.update( GameSeconds{ step }, weapon.getDef(), input );
 
         // 거리 측정기: 조준선이 닿는 상자 · 바닥까지의 거리
@@ -1631,7 +1649,8 @@ namespace sw
 
     void ShooterPlayerComponent::applyFlashlight()
     {
-        SpotLightComponent* pLight = getOwner().findComponentByName<SpotLightComponent>( hashed_string( ShooterPlayerComponentInternal::kFlashlightName ) );
+        static const hashed_string s_flashlightName( ShooterPlayerComponentInternal::kFlashlightName );
+        SpotLightComponent*        pLight = getOwner().findComponentByName<SpotLightComponent>( s_flashlightName );
         if ( pLight != nullptr )
             pLight->setActive( _bFlashlight == SW_TRUE );
     }

@@ -128,10 +128,14 @@ namespace sw
 
     void RankStatBlock::addStats( int32 rank, StatBlock& outStats ) const
     {
-        if ( rank <= 0 )
-            return;
-        outStats.merge( _stats );
-        outStats.merge( _statsPerRank, static_cast<float32>( rank - 1 ) );
+        forEachStats( rank, [&outStats]( const StatBlock& stats, float32 scale )
+        { outStats.merge( stats, scale ); } );
+    }
+
+    void RankStatBlock::addStat( int32 rank, const hashed_string& name, float32& inoutValue ) const
+    {
+        forEachStats( rank, [&name, &inoutValue]( const StatBlock& stats, float32 scale )
+        { inoutValue += stats.getValue( name ) * scale; } );
     }
 
     bool RankStatBlock::validateStatNames( vector_reference<const utf8* const> listName, const utf8* pOwnerName, ValidationContext& context ) const

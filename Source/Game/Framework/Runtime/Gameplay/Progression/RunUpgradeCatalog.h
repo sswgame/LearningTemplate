@@ -194,6 +194,8 @@ namespace sw
         void banish( const hashed_string& id );
         /** @brief 고른 모든 선택지의 값과 채운 태그 개수 효과를 더합니다. */
         void computeStats( const RunUpgradeCatalog& catalog, StatBlock& outStats ) const;
+        /** @brief `computeStats` 의 @p name 값만 @p inoutValue 에 더합니다. 블록을 새로 짓지 않아 프레임마다 읽는 값에 씁니다. */
+        void addStat( const RunUpgradeCatalog& catalog, const hashed_string& name, float32& inoutValue ) const;
         /** @brief 채운 태그 개수 단계 수입니다(모든 태그의 합). */
         int32 countTagBonuses( const RunUpgradeCatalog& catalog ) const;
         /** @brief 고른 난이도 조건의 열기 합입니다. */
@@ -209,6 +211,9 @@ namespace sw
          * @param pPermanent 판을 넘는 영구 강화의 벌입니다. 선행의 랭크는 이 벌과 @p pPermanent 의 합으로 본다(영구 강화를 선행으로 건 축복). 없으면 그런 선택지는 나오지 않는다.
          */
         bool isAvailable( const RunUpgradeDef& def, const RunBuild* pPermanent = nullptr ) const;
+        /** @brief 고른 선택지와 채운 태그 효과의 블록을 더하는 차례대로 배율과 함께 @p visit( 블록, 배율 ) 로 넘깁니다. */
+        template <typename Visitor>
+        void forEachStats( const RunUpgradeCatalog& catalog, Visitor&& visit ) const;
         /** @brief 저주가 남은 방 수입니다(저주가 아니면 0). */
         FUNCTION( TestCallable )
         int32 getCurseRooms( const hashed_string& id ) const;

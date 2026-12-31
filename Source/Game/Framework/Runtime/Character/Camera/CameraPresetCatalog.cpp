@@ -346,18 +346,18 @@ namespace sw
 
     hashed_string CameraPresetCatalog::resolveContextPreset( const hashed_string& selected, const vector<hashed_string>& listActive ) const
     {
-        if ( _listContext.empty() || listActive.empty() ) // 프레임마다 불린다 — 켜진 상황이 없으면 고를 것이 없다(`any` 해시도 만들지 않는다)
+        if ( _listContext.empty() || listActive.empty() ) // 프레임마다 불린다 — 켜진 상황이 없으면 고를 것이 없다
             return selected;
-        const hashed_string  any( CameraPresetCatalogInternal::kAnyPreset );
-        const ContextDef*    pWinner = nullptr;
-        const hashed_string* pTo     = nullptr;
+        static const hashed_string s_any( CameraPresetCatalogInternal::kAnyPreset );
+        const ContextDef*          pWinner = nullptr;
+        const hashed_string*       pTo     = nullptr;
         for ( const ContextDef& context : _listContext )
         {
             const bool bLowerPriority = pWinner != nullptr && context._priority <= pWinner->_priority;
             if ( bLowerPriority || VectorUtil::contains( listActive, context._name ) == false )
                 continue;
             const CameraContextMap* pMap = VectorUtil::findIf( context._listMap, [&]( const CameraContextMap& map )
-            { return map._from == selected || map._from == any; } );
+            { return map._from == selected || map._from == s_any; } );
             if ( pMap == nullptr )
                 continue;
             pWinner = &context;
@@ -374,19 +374,19 @@ namespace sw
 
     const BlendCurveDef& CameraPresetCatalog::getBlend( const hashed_string& from, const hashed_string& to ) const
     {
-        const hashed_string  any( CameraPresetCatalogInternal::kAnyPreset );
-        const BlendCurveDef* pFromAny = nullptr;
-        const BlendCurveDef* pToAny   = nullptr;
+        static const hashed_string s_any( CameraPresetCatalogInternal::kAnyPreset );
+        const BlendCurveDef*       pFromAny = nullptr;
+        const BlendCurveDef*       pToAny   = nullptr;
         for ( const BlendRule& rule : _listBlendRule )
         {
             const bool bFromMatches = rule._from == from;
             const bool bToMatches   = rule._to == to;
             if ( bFromMatches && bToMatches )
                 return rule._blend;
-            const bool bFromAnyMatch = pFromAny == nullptr && rule._from == any && bToMatches;
+            const bool bFromAnyMatch = pFromAny == nullptr && rule._from == s_any && bToMatches;
             if ( bFromAnyMatch )
                 pFromAny = &rule._blend;
-            const bool bToAnyMatch = pToAny == nullptr && bFromMatches && rule._to == any;
+            const bool bToAnyMatch = pToAny == nullptr && bFromMatches && rule._to == s_any;
             if ( bToAnyMatch )
                 pToAny = &rule._blend;
         }

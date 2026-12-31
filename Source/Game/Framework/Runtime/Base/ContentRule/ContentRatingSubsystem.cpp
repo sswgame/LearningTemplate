@@ -125,11 +125,13 @@ namespace sw
 
     void ContentRatingSubsystem::sendVoiceMute()
     {
-        const optional<int32> allowed = readRule( hashed_string( ContentRatingSubsystemInternal::kProfanityRule ) );
-        _bVoiceMuted                  = allowed.has_value() && *allowed == 0 ? SW_TRUE : SW_FALSE;
+        static const hashed_string s_profanityRule( ContentRatingSubsystemInternal::kProfanityRule );
+        static const hashed_string s_voiceMuteParameter( ContentRatingSubsystemInternal::kVoiceMuteParameter );
+        const optional<int32>      allowed = readRule( s_profanityRule );
+        _bVoiceMuted                       = allowed.has_value() && *allowed == 0 ? SW_TRUE : SW_FALSE;
         // 프레임마다 보낸다 — 오디오가 라이브러리를 다시 세우면 파라미터가 기본값으로 돌아간다. 화면 없는 호스트에는 창구가 없다
         if ( ISoundPlayer* const pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>() )
-            pPlayer->setParameter( hashed_string( ContentRatingSubsystemInternal::kVoiceMuteParameter ), _bVoiceMuted == SW_TRUE ? 1.0f : 0.0f );
+            pPlayer->setParameter( s_voiceMuteParameter, _bVoiceMuted == SW_TRUE ? 1.0f : 0.0f );
     }
 
     void ContentRatingSubsystem::refreshPlayTime()

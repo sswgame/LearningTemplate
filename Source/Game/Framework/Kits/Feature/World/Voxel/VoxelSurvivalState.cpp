@@ -137,14 +137,16 @@ namespace sw
         float32              tier       = 0.0f;
         if ( bRightTool )
         {
-            const hashed_string          speedName( VoxelSurvivalState::kSpeedStat );
+            // 캐는 동안 프레임마다 돈다 — 이름은 한 번만 intern 한다
+            static const hashed_string   s_speedStat( VoxelSurvivalState::kSpeedStat );
+            static const hashed_string   s_tierStat( VoxelSurvivalState::kTierStat );
             const int32                  level  = getSelectedSlot()._enhanceLevel;
             const EnhanceLevelDef* const pLevel = level > 0 ? _pItems->findEnhanceLevel( *pHeld, level ) : nullptr;
-            speed                               = pHeld->_stats.getValue( speedName );
+            speed                               = pHeld->_stats.getValue( s_speedStat );
             if ( pLevel != nullptr )
-                speed += pLevel->_stats.getValue( speedName );
+                speed += pLevel->_stats.getValue( s_speedStat );
             speed = MathUtil::max( 1.0f, speed );
-            tier  = pHeld->_stats.getValue( hashed_string( VoxelSurvivalState::kTierStat ) );
+            tier  = pHeld->_stats.getValue( s_tierStat );
         }
         Mining mining;
         mining._bDrops          = block._toolTier <= 0 || ( bRightTool && tier >= static_cast<float32>( block._toolTier ) );
@@ -276,12 +278,14 @@ namespace sw
 
     float32 VoxelSurvivalState::getHealth() const
     {
-        return _needs.getValue( hashed_string( kHealthNeed ) );
+        static const hashed_string s_healthNeed( kHealthNeed );
+        return _needs.getValue( s_healthNeed );
     }
 
     float32 VoxelSurvivalState::getHunger() const
     {
-        return _needs.getValue( hashed_string( kHungerNeed ) );
+        static const hashed_string s_hungerNeed( kHungerNeed );
+        return _needs.getValue( s_hungerNeed );
     }
 
     void VoxelSurvivalState::serializeState( StateIO& io )

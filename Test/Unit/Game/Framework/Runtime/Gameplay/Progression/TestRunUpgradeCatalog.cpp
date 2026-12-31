@@ -44,6 +44,10 @@ SW_TEST_CASE( RunUpgradeCatalogTest, RequirementsEvolutionAndExclusion )
     StatBlock stats;
     build.computeStats( catalog, stats );
     SW_EXPECT_EQUAL( 13.0f, stats.getValue( hashed_string( "damage" ) ) );
+    // 이름 하나만 읽는 길은 받은 값에 같은 몫을 더한다(랭크마다 더하는 값 포함)
+    float32 damage = 1.0f;
+    build.addStat( catalog, hashed_string( "damage" ), damage );
+    SW_EXPECT_EQUAL( 14.0f, damage );
 
     SW_EXPECT_TRUE( build.take( catalog, hashed_string( "bloody_whip" ) ) );
     SW_EXPECT_EQUAL( 0, build.getRank( hashed_string( "whip" ) ) );
@@ -91,6 +95,9 @@ SW_TEST_CASE( RunUpgradeCatalogTest, CursedBoonTurnsIntoBlessingAfterRooms )
     build.computeStats( catalog, cursed );
     SW_EXPECT_EQUAL( -10.0f, cursed.getValue( hashed_string( "health" ) ) );
     SW_EXPECT_EQUAL( 0.0f, cursed.getValue( hashed_string( "damage" ) ) );
+    float32 cursedHealth = 0.0f;
+    build.addStat( catalog, hashed_string( "health" ), cursedHealth );
+    SW_EXPECT_EQUAL( -10.0f, cursedHealth );
 
     build.clearRoom();
     build.clearRoom();
@@ -155,6 +162,9 @@ SW_TEST_CASE( RunUpgradeCatalogTest, TagCountBonusesStack )
     SW_EXPECT_EQUAL( 3.0f, three.getValue( armor ) );
     SW_EXPECT_EQUAL( 6.0f, three.getValue( speed ) );
     SW_EXPECT_EQUAL( 3, build.countTagBonuses( catalog ) );
+    float32 speedSum = 0.0f;
+    build.addStat( catalog, speed, speedSum );
+    SW_EXPECT_EQUAL( 6.0f, speedSum ); // 태그 단계의 몫도 든다
 
     static constexpr const utf8* kArrNoArmor[] = { "speed" };
     SW_EXPECT_LOG( "StatBlock.UnknownName" );

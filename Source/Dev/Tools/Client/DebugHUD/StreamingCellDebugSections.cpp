@@ -31,10 +31,10 @@ namespace sw
          */
         void drawStreamingCells( const DebugHUDSectionDraw& draw )
         {
-            Scene&               scene    = draw._scene;
-            const hashed_string  category = hashed_string( "worldcells" );
-            const SceneSettings& settings = scene.getSceneSettings();
-            StreamingCellGrid    grid;
+            Scene&                     scene = draw._scene;
+            static const hashed_string s_category( "worldcells" );
+            const SceneSettings&       settings = scene.getSceneSettings();
+            StreamingCellGrid          grid;
             if ( settings._cellGrid._cellSize <= 0.0f || StreamingCellGrid::tryCreate( settings._cellGrid, grid ) == false )
                 return;
             const CameraComponent* pCamera = scene.getActiveGameCamera();
@@ -72,7 +72,7 @@ namespace sw
                     const float32 halfSize = cellSize * 0.5f;
                     const float3  cellCenter( static_cast<float32>( x ) * cellSize + halfSize, 0.0f, static_cast<float32>( z ) * cellSize + halfSize );
                     // 바닥(높이 0)에 셀 테두리를 그린다 — 높이가 0 인 상자는 선 넷이다. 이웃 셀과 겹치는 변은 두 번 그려지지만 색이 같은 경우가 많고 디버그 선이라 둔다.
-                    draw._queue.drawBox( worldOrigin.toLocal( AbsolutePosition{ cellCenter } ), float3( halfSize, 0.0f, halfSize ), color, Duration::zero(), category );
+                    draw._queue.drawBox( worldOrigin.toLocal( AbsolutePosition{ cellCenter } ), float3( halfSize, 0.0f, halfSize ), color, Duration::zero(), s_category );
                 }
             }
         }

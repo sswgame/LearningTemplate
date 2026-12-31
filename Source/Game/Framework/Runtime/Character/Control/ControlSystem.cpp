@@ -373,9 +373,10 @@ namespace sw
         // 명령 트랙은 한 번 열리면 빈 틱도 싣는다. 틱이 비면 읽기가 그 틱부터 트랙을 다시 쌓아 앞 명령을 잃는다(`ControlIntentHistory::readChunks`).
         if ( _bCommandTrackOpen == SW_FALSE )
             return;
-        ControlIntent commands{};
+        static const hashed_string s_commandTrackName( ControlIntentHistory::kCommandTrackName );
+        ControlIntent              commands{};
         commands._listCommandByte.swap( _listPendingCommandByte );
-        _history.record( _tick, ControlIntentTrackType::Command, hashed_string( ControlIntentHistory::kCommandTrackName ), commands );
+        _history.record( _tick, ControlIntentTrackType::Command, s_commandTrackName, commands );
     }
 
     bool ControlSystem::recordCommand( GameObject& target, const BitWriter& command )

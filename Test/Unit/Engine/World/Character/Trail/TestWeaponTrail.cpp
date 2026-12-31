@@ -38,6 +38,27 @@ SW_TEST_CASE( WeaponTrailTest, BuildKeepsVertexCountAndTapers )
     SW_EXPECT_NEAR( 1.0f, listVertex.back().getPosition()._y, 0.0001f );
 }
 
+/** @brief u 는 표본 번호의 비율(앞 · 뒤 표본), v 는 밑동 0 · 끝 1 입니다. */
+SW_TEST_CASE( WeaponTrailTest, BuildSpreadsUAlongSamples )
+{
+    vector<WeaponTrailSample> listSample;
+    listSample.push_back( WeaponTrailSample{} );
+    listSample.push_back( WeaponTrailSample{} );
+    vector<MeshVertex> listVertex;
+    SW_REQUIRE_TRUE( WeaponTrailComponentTestAccess::rebuildVertices( listSample, 4, 1.0f, listVertex ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 * WeaponTrailComponent::kVerticesPerSegment ), listVertex.size() );
+    // 구간마다 앞면 · 뒷면 삼각형의 모서리 차례다(0 · 1 은 앞 표본, 2 · 3 은 뒤 표본).
+    const uint32 arrCorner[WeaponTrailComponent::kVerticesPerSegment] = { 0, 1, 2, 2, 1, 3, 0, 2, 1, 2, 3, 1 };
+    for ( size_t index = 0; index < listVertex.size(); ++index )
+    {
+        const uint32 corner = arrCorner[index % WeaponTrailComponent::kVerticesPerSegment];
+        const size_t sample = index / WeaponTrailComponent::kVerticesPerSegment + corner / 2;
+        const float2 uv     = listVertex[index].getUV();
+        SW_EXPECT_NEAR( static_cast<float32>( sample ) / 3.0f, uv._x, 0.0001f );
+        SW_EXPECT_NEAR( static_cast<float32>( corner % 2 ), uv._y, 0.0001f );
+    }
+}
+
 SW_TEST_CASE( WeaponTrailTest, BuildNeedsTwoSamples )
 {
     vector<WeaponTrailSample> listSample;

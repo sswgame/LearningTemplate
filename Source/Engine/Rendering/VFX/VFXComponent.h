@@ -175,7 +175,8 @@ namespace sw
         /**
          * @class Emitter
          * @brief 방출기 하나입니다 — 시뮬레이션(CPU 나 GPU), 켜짐, 이번 틱에 낸 입자나 요청, 메시 방출기의 메시와 인스턴스 배치를 함께 듭니다.
-         * @details CPU · GPU 갈래는 이 형식 안에서만 가른다. 재생 상태 · 월드 행렬 · 레지스트리 등록은 컴포넌트가 정해 인자로 넘긴다.
+         * @details CPU · GPU 갈래는 이 형식 안에서만 가른다. 재생 상태 · 레지스트리 등록은 컴포넌트가 정해 인자로 넘긴다.
+         *          월드 행렬은 CPU 갈래만 쓰므로 컴포넌트를 넘겨받아 그 갈래 안에서 얻는다(GPU 는 요청을 그리는 쪽이 따로 읽는다).
          */
         class Emitter
         {
@@ -196,8 +197,8 @@ namespace sw
 
             void setUserValues( const VFXEmitterUserValues& values );
             void setEmitterTransform( const float4x4& emitterToSimulation );
-            /** @brief 바람 · 힘장(월드)을 넘깁니다. @p simulationToWorld 는 CPU 만 쓴다(GPU 는 요청을 그리는 쪽이 이미 든다). */
-            void setForceEnvironment( const VFXForceEnvironment& environment, const float4x4& simulationToWorld );
+            /** @brief 바람 · 힘장(월드)을 넘깁니다. CPU 는 @p component 에서 시뮬레이션 → 월드 행렬도 얻습니다. */
+            void setForceEnvironment( const VFXForceEnvironment& environment, const VFXComponent& component );
             void setEnabled( bool bEnabled ) { _bEnabled = bEnabled ? SW_TRUE : SW_FALSE; }
 
             bool                 isEnabled() const { return _bEnabled == SW_TRUE; }
@@ -232,7 +233,7 @@ namespace sw
              * @brief 메시 배치를 마지막에 낸 결과(`publish`)에 맞춥니다. 배치가 없으면 부르지 않습니다.
              * @details CPU 는 입자마다 그 입자의 인스턴스 칸에 쓰고 보이며, 이번에 죽은 칸은 숨긴다. GPU 는 컴퓨트가 칸을 쓰는 동안(요청이 있을 때)만 배치를 보인다.
              */
-            void                     updateMeshBatch( const float4x4& world );
+            void                     updateMeshBatch( const VFXComponent& component );
             const MeshInstanceBatch* findMeshBatch() const { return _meshBatch.get(); }
             float32                  getMeshRadius() const { return _meshRadius; }
 

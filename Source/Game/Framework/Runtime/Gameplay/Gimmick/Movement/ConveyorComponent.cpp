@@ -172,7 +172,10 @@ namespace sw
         // 머티리얼이 없는 메시(헤드리스)는 거리만 센다. 같은 값이면 인스턴스는 사본을 다시 만들지 않는다.
         MaterialInstance* pMaterial = pMesh->getOrCreateMaterialInstance();
         if ( pMaterial != nullptr )
-            pMaterial->setVectorParameter( hashed_string( "_uvOffset" ), float4{ -_beltTravel / scale._x, 0.0f, 0.0f, 0.0f } );
+        {
+            static const hashed_string s_uvOffset( "_uvOffset" ); // 벨트가 도는 틱마다 쓴다
+            pMaterial->setVectorParameter( s_uvOffset, float4{ -_beltTravel / scale._x, 0.0f, 0.0f, 0.0f } );
+        }
     }
 
     bool ConveyorComponent::driveBelt() const

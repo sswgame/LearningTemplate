@@ -58,10 +58,14 @@ namespace sw
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn != nullptr )
         {
+            static const hashed_string s_placeMineButton( kPlaceMineButton ); // 틱마다 찾는 이름은 한 번만 intern 한다
+            static const hashed_string s_placeTripwireButton( kPlaceTripwireButton );
+            static const hashed_string s_carryBodyButton( kCarryBodyButton );
+
             const ControlIntent& intent = pPawn->getIntent();
-            _bMineRequested             = intent.wasTriggered( pPawn->findButton( hashed_string( kPlaceMineButton ) ) ) ? SW_TRUE : SW_FALSE;
-            _bTripwireRequested         = intent.wasTriggered( pPawn->findButton( hashed_string( kPlaceTripwireButton ) ) ) ? SW_TRUE : SW_FALSE;
-            _bCarryRequested            = intent.wasTriggered( pPawn->findButton( hashed_string( kCarryBodyButton ) ) ) ? SW_TRUE : SW_FALSE;
+            _bMineRequested             = intent.wasTriggered( pPawn->findButton( s_placeMineButton ) ) ? SW_TRUE : SW_FALSE;
+            _bTripwireRequested         = intent.wasTriggered( pPawn->findButton( s_placeTripwireButton ) ) ? SW_TRUE : SW_FALSE;
+            _bCarryRequested            = intent.wasTriggered( pPawn->findButton( s_carryBodyButton ) ) ? SW_TRUE : SW_FALSE;
         }
         const bool bRequested = _bMineRequested == SW_TRUE || _bTripwireRequested == SW_TRUE || _bCarryRequested == SW_TRUE;
         const bool bWatching  = _corpseFindRadius > 0.0f || _listPlacement.empty() == false;

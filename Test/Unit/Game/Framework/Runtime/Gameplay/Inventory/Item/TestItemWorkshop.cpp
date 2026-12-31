@@ -165,6 +165,10 @@ SW_TEST_CASE( ItemWorkshopTest, RerolledOptionLinesStayOnThePiece )
 
     SW_REQUIRE_TRUE( equipment.equipFromInventory( bag, relic, hashed_string( "MainHand" ) ) == EquipResult::Ok );
     SW_EXPECT_NEAR( static_cast<float32>( first._value ), equipment.sumStat( first._id ), 1.0e-6f );
+    // 한 칸만 읽는 길은 전체를 모은 값과 같다
+    StatBlock stats;
+    equipment.computeStats( stats );
+    SW_EXPECT_EQUAL( stats.getValue( first._id ), equipment.sumStat( first._id ) );
 }
 
 /** @brief [ItemWorkshopTest] 화면이 고르는 끼우기 칸은 첫 빈 칸이고 빼기 칸은 마지막으로 채운 칸이다 */

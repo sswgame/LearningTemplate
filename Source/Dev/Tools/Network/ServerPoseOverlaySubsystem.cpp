@@ -374,9 +374,9 @@ namespace sw
         const WorldOrigin&     origin = pManager->getWorldOrigin();
         vector<AuthorityDelta> listDelta;
         computeDeltas( _listLocalPose, _listServerPose, listDelta );
-        const float4        kGhostColor{ 0.2f, 0.9f, 1.0f, 1.0f };
-        const float4        kErrorColor{ 1.0f, 0.6f, 0.1f, 1.0f };
-        const hashed_string category( "ServerPoseOverlaySubsystem" );
+        const float4               kGhostColor{ 0.2f, 0.9f, 1.0f, 1.0f };
+        const float4               kErrorColor{ 1.0f, 0.6f, 0.1f, 1.0f };
+        static const hashed_string s_category( "ServerPoseOverlaySubsystem" );
         for ( const AuthorityDelta& delta : listDelta )
         {
             // 서버의 히트박스가 있으면 그 상자(서버 회전으로 돌려서), 없으면 기본 크기 상자를 서버 위치에 그린다.
@@ -385,25 +385,25 @@ namespace sw
                                                                         : float3{ ServerPoseOverlaySubsystemInternal::kGhostHalfExtent, ServerPoseOverlaySubsystemInternal::kGhostHalfExtent, ServerPoseOverlaySubsystemInternal::kGhostHalfExtent };
             const quaternion       ghostRotation = delta._bHasServerRotation ? quaternion( delta._serverRotation ) : quaternion::Identity;
             if ( delta._bHasServerBox && delta._bHasServerRotation )
-                queue.drawOrientedBox( origin, ghostCenter, ghostExtent, ghostRotation, kGhostColor, Duration::zero(), category );
+                queue.drawOrientedBox( origin, ghostCenter, ghostExtent, ghostRotation, kGhostColor, Duration::zero(), s_category );
             else
-                queue.drawBox( origin, ghostCenter, ghostExtent, kGhostColor, Duration::zero(), category );
+                queue.drawBox( origin, ghostCenter, ghostExtent, kGhostColor, Duration::zero(), s_category );
             if ( delta._bHasServerRotation )
             {
                 // 서버가 바라보는 앞쪽(로컬 +Z)을 화살표로 보인다 — 로컬의 방향과 견주는 기준이다.
                 const float3           forward = float3{ 0.0f, 0.0f, 1.0f };
                 const AbsolutePosition tip     = delta._server + float3::transformVector( forward, float4x4::makeFromQuaternion( ghostRotation ) );
-                queue.drawArrow( origin, delta._server, tip, kGhostColor, Duration::zero(), category );
+                queue.drawArrow( origin, delta._server, tip, kGhostColor, Duration::zero(), s_category );
             }
             const bool bAngleOff = delta._angleDegrees > ServerPoseOverlaySubsystemInternal::kVisibleAngleDegrees;
             if ( delta._distance <= ServerPoseOverlaySubsystemInternal::kVisibleDistance && bAngleOff == false )
                 continue;
-            queue.drawLine( origin, delta._local, delta._server, kErrorColor, Duration::zero(), category );
+            queue.drawLine( origin, delta._local, delta._server, kErrorColor, Duration::zero(), s_category );
             StringBuilder<constant::buffer::kMax256> label;
             label.append( delta._name ).append( ' ' ).append( delta._distance ).append( " m" );
             if ( bAngleOff )
                 label.append( ' ' ).append( delta._angleDegrees ).append( " deg" );
-            queue.drawText( origin, delta._server, label.view(), kErrorColor, Duration::zero(), category );
+            queue.drawText( origin, delta._server, label.view(), kErrorColor, Duration::zero(), s_category );
         }
         scoped_lock<mutex> lock{ _mutex };
         _listDelta = std::move( listDelta );

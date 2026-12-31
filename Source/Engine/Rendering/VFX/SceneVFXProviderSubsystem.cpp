@@ -44,7 +44,6 @@ namespace sw
                 // 메시 방출기는 메시 인스턴스 배치로 메시 경로를 탄다(`VFXComponent`). 띠는 이웃 둘이 있어야 한 마디다.
                 // GPU 방출기는 입자 수를 GT 가 모른다 — 재생 중이면 싣고, 그릴 입자 수(띠는 마디 수)는 컴퓨트가 간접 인자에 쓴다.
                 const VFXEmitterDef&        def      = pVFX->getEmitterDef( emitterIndex );
-                const float4x4              world    = pVFX->getEmitterWorldMatrix( emitterIndex );
                 const bool                  bRibbon  = def._renderMode == VFXRenderMode::Ribbon;
                 const bool                  bGPU     = pVFX->getEmitterSimulationTarget( emitterIndex ) == ProcessorType::GPU;
                 const VFXGPUEmitterRequest* pRequest = bGPU ? pVFX->findEmitterGPURequest( emitterIndex ) : nullptr;
@@ -53,11 +52,11 @@ namespace sw
                     // GPU 메시 방출기는 그리기가 아니라 인스턴스 칸 목록을 싣는다 — 컴퓨트가 그 칸에 쓰고 메시 경로가 그린다. 재생 중이 아니거나 배치가 없으면 싣지 않는다.
                     const MeshInstanceBatch* pBatch = bGPU ? pVFX->findEmitterMeshBatch( emitterIndex ) : nullptr;
                     if ( pRequest != nullptr && pBatch != nullptr )
-                        sink.addGPUMeshEmitter( *pRequest, *pBatch, world, pVFX->getEmitterMeshRadius( emitterIndex ) );
+                        sink.addGPUMeshEmitter( *pRequest, *pBatch, pVFX->getEmitterWorldMatrix( emitterIndex ), pVFX->getEmitterMeshRadius( emitterIndex ) );
                     continue;
                 }
                 ISceneParticleSink::BatchDesc desc{};
-                desc._world        = world;
+                desc._world        = pVFX->getEmitterWorldMatrix( emitterIndex );
                 desc._sortPosition = position;
                 desc._texturePath  = pVFX->getEmitterTexturePath( emitterIndex );
                 desc._bAdditive    = def._blendMode == VFXBlendMode::Additive ? SW_TRUE : SW_FALSE;

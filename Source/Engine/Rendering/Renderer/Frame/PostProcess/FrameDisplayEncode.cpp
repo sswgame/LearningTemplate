@@ -140,14 +140,17 @@ namespace sw
         if ( isActive() == false )
             return;
         // 1) UI 합성 — UI 신호(1 = 종이 흰색)를 장면 신호(1 = 최대 휘도)로 옮겨 장면 출력 RT 위에 미리 곱한 알파로 섞는다.
-        const RHIPipelineStateHandle composePSO = _psoManager.getEnginePSO( "DisplayCompositeUI" );
+        static const hashed_string   s_composeType( "DisplayCompositeUI" );
+        static const hashed_string   s_hdr10Type( "DisplayEncodeHDR10" );
+        static const hashed_string   s_scRGBType( "DisplayEncodeScRGB" );
+        const RHIPipelineStateHandle composePSO = _psoManager.getEnginePSO( s_composeType );
         // 인코딩 PSO 의 대상 포맷(HDR10 은 R10G10B10A2, scRGB 는 R16F)은 지금 백버퍼의 색 공간으로 고른다. HDR10 ↔ scRGB 로 바뀐 그리지 않은 프레임도 맞는 PSO 를 받는다.
         const bool                   bHDR10     = _pDevice->getBackBufferColorSpace() == RHIColorSpace::HDR10ST2084;
-        const hashed_string          encodeType = bHDR10 ? hashed_string{ "DisplayEncodeHDR10" } : hashed_string{ "DisplayEncodeScRGB" };
+        const hashed_string&         encodeType = bHDR10 ? s_hdr10Type : s_scRGBType;
         const RHIPipelineStateHandle encodePSO  = _psoManager.getEnginePSO( encodeType );
         // 백버퍼가 HDR 이면 셋업이 이 PSO 를 만들었다(모니터 능력이 HDR 일 때 — `FramePSOManager::createOutputPSOs`). 없으면 HDR 백버퍼에 낼 길이 없다.
         if ( composePSO == nullptr || encodePSO == nullptr )
-            FatalFormat::reportFatalError( "HDR display output has no %# PSO - the HDR back buffer cannot be presented", composePSO == nullptr ? hashed_string{ "DisplayCompositeUI" } : encodeType );
+            FatalFormat::reportFatalError( "HDR display output has no %# PSO - the HDR back buffer cannot be presented", composePSO == nullptr ? s_composeType : encodeType );
         const float32 paperWhiteRatio = _output._paperWhiteNits / MathUtil::max( _output._maxLuminanceNits, 1.0f );
         const float32 uiScale         = MathUtil::pow( MathUtil::min( paperWhiteRatio, 1.0f ), kInverseSignalGamma );
 

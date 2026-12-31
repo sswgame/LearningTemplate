@@ -151,11 +151,11 @@ namespace sw
 
     bool MetroidvaniaAbilitySet::canDash() const
     {
-        const hashed_string dashName( kDashName );
+        static const hashed_string s_dashName( kDashName ); // `filterInput` 이 틱마다 부른다
         for ( const hashed_string& abilityID : _listAbility )
         {
             const MetroidvaniaAbilityDef* pAbility = _pCatalog->findAbility( abilityID );
-            if ( pAbility != nullptr && pAbility->_motor.getValue( dashName ) != 0.0f )
+            if ( pAbility != nullptr && pAbility->_motor.getValue( s_dashName ) != 0.0f )
                 return true;
         }
         return false;

@@ -309,7 +309,8 @@ namespace sw
         VectorUtil::addUnique( _listBanished, id );
     }
 
-    void RunBuild::computeStats( const RunUpgradeCatalog& catalog, StatBlock& outStats ) const
+    template <typename Visitor>
+    void RunBuild::forEachStats( const RunUpgradeCatalog& catalog, Visitor&& visit ) const
     {
         for ( const SkillRank& rank : _listRank )
         {
@@ -317,15 +318,27 @@ namespace sw
             if ( pDef == nullptr )
                 continue;
             if ( getCurseRooms( rank._id ) > 0 )
-                outStats.merge( pDef->_curseStats );
+                visit( pDef->_curseStats, 1.0f );
             else
-                pDef->addStats( rank._rank, outStats );
+                pDef->forEachStats( rank._rank, visit );
         }
         for ( const RunTagSetDef& tagSet : catalog.getTagSets() )
         {
-            CountTierUtil::forEachReached( tagSet._listBonus, countTag( catalog, tagSet._tag ), [&outStats]( const RunTagBonusDef& bonus )
-            { outStats.merge( bonus._stats ); } );
+            CountTierUtil::forEachReached( tagSet._listBonus, countTag( catalog, tagSet._tag ), [&visit]( const RunTagBonusDef& bonus )
+            { visit( bonus._stats, 1.0f ); } );
         }
+    }
+
+    void RunBuild::computeStats( const RunUpgradeCatalog& catalog, StatBlock& outStats ) const
+    {
+        forEachStats( catalog, [&outStats]( const StatBlock& stats, float32 scale )
+        { outStats.merge( stats, scale ); } );
+    }
+
+    void RunBuild::addStat( const RunUpgradeCatalog& catalog, const hashed_string& name, float32& inoutValue ) const
+    {
+        forEachStats( catalog, [&name, &inoutValue]( const StatBlock& stats, float32 scale )
+        { inoutValue += stats.getValue( name ) * scale; } );
     }
 
     int32 RunBuild::countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const

@@ -377,23 +377,25 @@ namespace sw
 
     int32 ActionRogueRun::getBonus( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, const hashed_string& stat ) const
     {
-        StatBlock stats;
-        _permanent.computeStats( upgrades, stats );
-        _build.computeStats( upgrades, stats );
+        float32 value = 0.0f; // HUD 가 프레임마다 읽는다 — 블록을 짓지 않고 이름 하나만 더한다
+        _permanent.addStat( upgrades, stat, value );
+        _build.addStat( upgrades, stat, value );
         const ActionMaskDef* const pMask = findWornMask( def );
         if ( pMask != nullptr )
-            pMask->addStats( _listMask.front()._rank, stats );
-        return static_cast<int32>( stats.getValue( stat ) );
+            pMask->addStat( _listMask.front()._rank, stat, value );
+        return static_cast<int32>( value );
     }
 
     int32 ActionRogueRun::getMaxHealth( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
     {
-        return MathUtil::max( 1, def._health + getBonus( def, upgrades, hashed_string( ActionRogueRun::kHealthStat ) ) );
+        static const hashed_string s_healthStat( ActionRogueRun::kHealthStat );
+        return MathUtil::max( 1, def._health + getBonus( def, upgrades, s_healthStat ) );
     }
 
     int32 ActionRogueRun::getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
     {
-        return MathUtil::max( 0, def._mana + getBonus( def, upgrades, hashed_string( ActionRogueRun::kManaStat ) ) );
+        static const hashed_string s_manaStat( ActionRogueRun::kManaStat );
+        return MathUtil::max( 0, def._mana + getBonus( def, upgrades, s_manaStat ) );
     }
 
     void ActionRogueRun::describeChoices( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const

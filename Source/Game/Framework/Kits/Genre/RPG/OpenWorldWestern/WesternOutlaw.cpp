@@ -564,17 +564,17 @@ namespace sw
 
     int32 WesternHonor::changeValue( int32 delta )
     {
-        return _pReputation->changeValue( hashed_string( WesternCatalog::kHonorFactionID ), delta );
+        return _pReputation->changeValue( WesternCatalog::getHonorFactionKey().key(), delta );
     }
 
     int32 WesternHonor::getValue() const
     {
-        return _pReputation->getValue( hashed_string( WesternCatalog::kHonorFactionID ) );
+        return _pReputation->getValue( WesternCatalog::getHonorFactionKey().key() );
     }
 
     hashed_string WesternHonor::getTierName() const
     {
-        return _pReputation->getTierName( hashed_string( WesternCatalog::kHonorFactionID ) );
+        return _pReputation->getTierName( WesternCatalog::getHonorFactionKey().key() );
     }
 
     const WesternHonorTierDef* WesternHonor::findTier() const

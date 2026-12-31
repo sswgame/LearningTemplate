@@ -114,8 +114,10 @@ namespace sw
                     arrCorner[end * 2 + 1]          = sample._tip;
                 }
             }
-            const float3 normal        = ( arrCorner[1] - arrCorner[0] ).cross( arrCorner[2] - arrCorner[0] ).normalized();
-            const uint32 arrFace[2][6] = {
+            const float3 normal = ( arrCorner[1] - arrCorner[0] ).cross( arrCorner[2] - arrCorner[0] ).normalized();
+            // u 는 표본 번호의 비율이다. 구간의 앞 · 뒤 값을 정점마다 나누지 않고 한 번만 구한다.
+            const float32 arrU[2]       = { static_cast<float32>( segment ) / static_cast<float32>( segmentCount ), static_cast<float32>( segment + 1 ) / static_cast<float32>( segmentCount ) };
+            const uint32  arrFace[2][6] = {
                 {0, 1, 2, 2, 1, 3},
                 {0, 2, 1, 2, 3, 1}
             };
@@ -123,8 +125,7 @@ namespace sw
             {
                 for ( const uint32 corner : arrFace[face] )
                 {
-                    const uint32 sampleIndex = segment + corner / 2; // 모서리 0 · 1 은 앞 샘플, 2 · 3 은 뒤 샘플
-                    const float2 uv{ static_cast<float32>( sampleIndex ) / static_cast<float32>( segmentCount ), static_cast<float32>( corner % 2 ) };
+                    const float2 uv{ arrU[corner / 2], static_cast<float32>( corner % 2 ) }; // 모서리 0 · 1 은 앞 표본, 2 · 3 은 뒤 표본
                     outListVertex.push_back( MeshVertex::make( arrCorner[corner], face == 0 ? normal : normal * -1.0f, uv ) );
                 }
             }

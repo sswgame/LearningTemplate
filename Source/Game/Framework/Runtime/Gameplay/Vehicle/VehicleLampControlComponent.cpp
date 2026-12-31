@@ -69,6 +69,7 @@ namespace sw
             if ( bNight )
                 return true;
         }
-        return GameStateComponent::readWeather( context.getManager(), hashed_string( WeatherState::kWetnessValueName ) ) > _wetnessThreshold;
+        static const hashed_string s_wetnessValueName( WeatherState::kWetnessValueName );
+        return GameStateComponent::readWeather( context.getManager(), s_wetnessValueName ) > _wetnessThreshold;
     }
 } // namespace sw

@@ -220,7 +220,8 @@ namespace sw
             /** @brief 강체 물리의 바디 셰이프 · 캐릭터 캡슐을 선으로 그립니다. */
             static void drawPhysics( const DebugHUDSectionDraw& draw )
             {
-                PhysicsDebugQueueRenderer        renderer{ draw._queue, hashed_string( "physics" ) };
+                static const hashed_string       s_category( "physics" );
+                PhysicsDebugQueueRenderer        renderer{ draw._queue, s_category };
                 const sw::ScenePhysicsSubsystem& physics = draw._scene.getObjectManager()->getSubsystem<sw::ScenePhysicsSubsystem>();
                 if ( const auto& pScene3D = kEngineDebugField<PhysicsScene3D>.read( physics ) )
                     pScene3D->drawDebug( renderer );

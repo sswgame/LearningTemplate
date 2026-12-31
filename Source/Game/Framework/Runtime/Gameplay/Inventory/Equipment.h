@@ -124,7 +124,10 @@ namespace sw
         [[nodiscard]] optional<int32> findSlotIndex( const hashed_string& slot ) const;
         /** @brief 능력치를 주는 슬롯의 정의입니다. 비었거나 숨김이거나 모르는 아이템이면 nullptr 입니다(`computeStats` · `sumStat` 이 함께 쓴다). */
         const ItemDef* findStatDef( const EquipmentSlot& slot ) const;
-        bool           isEveryConditionMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const;
+        /** @brief 능력치의 원천을 차례로 넘깁니다 — 낀 아이템과 강화 단계의 묶음은 @p visitBlock, 부옵션 한 줄은 @p visitValue 다. `computeStats` 와 `sumStat` 이 같은 원천을 읽는다. */
+        template <typename BlockVisitor, typename ValueVisitor>
+        void forEachStatSource( BlockVisitor&& visitBlock, ValueVisitor&& visitValue ) const;
+        bool isEveryConditionMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const;
         /** @brief @p itemID 가 @p selfSlotIndex 밖의 낀 장비와 함께 못 끼는 조합인지입니다(숨김 칸도 낀 것이다). */
         bool isExcludedByWorn( const hashed_string& itemID, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex ) const;
         /**

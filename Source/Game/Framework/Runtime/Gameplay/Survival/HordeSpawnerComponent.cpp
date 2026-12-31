@@ -108,7 +108,8 @@ namespace sw
             if ( float3::getHorizontalDistance( center, pOther->getWorldPosition() ) <= _spawnRadius )
                 ++near;
         }
-        (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( AIDirectorIntensityModel::kEnemiesNearSignal ), static_cast<float32>( near ) );
+        static const hashed_string s_enemiesNearSignal( AIDirectorIntensityModel::kEnemiesNearSignal );
+        (void)_director.getBuiltinIntensityModel().setSignal( s_enemiesNearSignal, static_cast<float32>( near ) );
         _director.update( _frameTime );
         _listEventScratch.clear();
         _director.pollEvents( _listEventScratch ); // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다

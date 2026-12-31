@@ -204,7 +204,7 @@ namespace sw
                     bEnvironmentRead                = true;
                 }
                 // 필드 배율이 0 인 방출기도 목록은 받는다 — 두 시뮬레이션이 `VFXForceDef::computeFieldCount` 로 하나도 보지 않는다.
-                emitter.setForceEnvironment( _forceEnvironment, getEmitterWorldMatrix( emitter ) );
+                emitter.setForceEnvironment( _forceEnvironment, *this );
             }
             if ( def._space == VFXSimulationSpace::World )
                 emitter.setEmitterTransform( emitterToFrame );
@@ -556,7 +556,7 @@ namespace sw
                 continue;
             // 등록 전이라 더티를 올리지 않는다.
             emitter.setMeshOwner( *this, _renderFlags );
-            emitter.updateMeshBatch( getEmitterWorldMatrix( emitter ) );
+            emitter.updateMeshBatch( *this );
             _pPrimitiveRegistry->addInstanceBatch( pBatch );
         }
     }
@@ -591,7 +591,7 @@ namespace sw
         {
             emitter.publish( _bPlaying );
             if ( emitter.findMeshBatch() != nullptr )
-                emitter.updateMeshBatch( getEmitterWorldMatrix( emitter ) );
+                emitter.updateMeshBatch( *this );
         }
     }
 
@@ -681,11 +681,11 @@ namespace sw
         { simulation.setEmitterTransform( emitterToSimulation ); }, _simulation );
     }
 
-    void VFXComponent::Emitter::setForceEnvironment( const VFXForceEnvironment& environment, const float4x4& simulationToWorld )
+    void VFXComponent::Emitter::setForceEnvironment( const VFXForceEnvironment& environment, const VFXComponent& component )
     {
         VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &_simulation );
         if ( pCPUSimulation != nullptr )
-            pCPUSimulation->setForceEnvironment( environment, simulationToWorld );
+            pCPUSimulation->setForceEnvironment( environment, component.getEmitterWorldMatrix( *this ) );
         else
             std::get<VFXGPUEmitter>( _simulation ).setForceEnvironment( environment );
     }
@@ -776,7 +776,7 @@ namespace sw
             _meshBatch->setOwnerComponent( &owner, renderFlags );
     }
 
-    void VFXComponent::Emitter::updateMeshBatch( const float4x4& world )
+    void VFXComponent::Emitter::updateMeshBatch( const VFXComponent& component )
     {
         const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &_simulation );
         if ( pCPUSimulation == nullptr )
@@ -789,6 +789,7 @@ namespace sw
         if ( _pListParticle != nullptr )
             pCPUSimulation->writeInstanceSlots( _listSlotScratch );
         SW_ASSERT( _listSlotScratch.size() == ( _pListParticle != nullptr ? _pListParticle->size() : 0u ) ); // 칸과 입자가 같은 순서 · 같은 수다
+        const float4x4 world = component.getEmitterWorldMatrix( *this );
         for ( uint32 particleIndex = 0; particleIndex < static_cast<uint32>( _listSlotScratch.size() ); ++particleIndex )
         {
             const uint32       slot     = _listSlotScratch[particleIndex];

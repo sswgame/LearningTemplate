@@ -98,17 +98,22 @@ namespace sw
             return input;
         _pInputMap->update( unscaledDeltaTime );
         const GameInputView inputMap( *_pInputMap, GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 보지 않는다
-        const hashed_string zoomAction( PhotoModeInputActions::kZoom );
-        const hashed_string exposureAction( PhotoModeInputActions::kExposure );
-        input._move = inputMap.getVector2D( hashed_string( PhotoModeInputActions::kMove ) );
-        input._rise = inputMap.getAxis1D( hashed_string( PhotoModeInputActions::kRise ) );
-        input._look = inputMap.getVector2D( hashed_string( PhotoModeInputActions::kLook ) );
-        input._roll = inputMap.getAxis1D( hashed_string( PhotoModeInputActions::kRoll ) );
-        if ( inputMap.wasActionTriggered( zoomAction ) ) // 휠은 굴린 프레임, 패드 버튼 축은 누름 · 반복마다 한 칸
-            input._zoomNotches = inputMap.getAxis1D( zoomAction );
-        if ( inputMap.wasActionTriggered( exposureAction ) )
+        // 사진 모드 동안 프레임마다 읽는다 — 이름은 한 번만 intern 한다
+        static const hashed_string s_zoomAction( PhotoModeInputActions::kZoom );
+        static const hashed_string s_exposureAction( PhotoModeInputActions::kExposure );
+        static const hashed_string s_moveAction( PhotoModeInputActions::kMove );
+        static const hashed_string s_riseAction( PhotoModeInputActions::kRise );
+        static const hashed_string s_lookAction( PhotoModeInputActions::kLook );
+        static const hashed_string s_rollAction( PhotoModeInputActions::kRoll );
+        input._move = inputMap.getVector2D( s_moveAction );
+        input._rise = inputMap.getAxis1D( s_riseAction );
+        input._look = inputMap.getVector2D( s_lookAction );
+        input._roll = inputMap.getAxis1D( s_rollAction );
+        if ( inputMap.wasActionTriggered( s_zoomAction ) ) // 휠은 굴린 프레임, 패드 버튼 축은 누름 · 반복마다 한 칸
+            input._zoomNotches = inputMap.getAxis1D( s_zoomAction );
+        if ( inputMap.wasActionTriggered( s_exposureAction ) )
         {
-            const float32 exposureInput = inputMap.getAxis1D( exposureAction );
+            const float32 exposureInput = inputMap.getAxis1D( s_exposureAction );
             input._exposureSteps        = exposureInput > 0.0f ? 1.0f : ( exposureInput < 0.0f ? -1.0f : 0.0f );
         }
         return input;

@@ -257,7 +257,8 @@ namespace sw
 
     void BossRaidViewComponent::showTelegraph( const BossRaidGameModeComponent& director )
     {
-        InstancedMeshComponent* const pMesh = getOwner().findComponentByName<InstancedMeshComponent>( hashed_string( "Telegraph" ) );
+        static const hashed_string    s_telegraphName( "Telegraph" ); // 프레임마다 찾는다
+        InstancedMeshComponent* const pMesh = getOwner().findComponentByName<InstancedMeshComponent>( s_telegraphName );
         if ( pMesh == nullptr )
             return;
         vector<InstancedMeshTransform> listTile;

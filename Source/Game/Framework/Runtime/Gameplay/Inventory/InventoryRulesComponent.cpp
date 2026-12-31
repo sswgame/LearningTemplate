@@ -65,15 +65,19 @@ namespace sw
     {
         InventoryRules                 rules    = _rules;
         const GameObjectManager* const pManager = getOwner().getManager();
-        const auto                     apply    = [pManager]( const utf8* pOptionID, bool& inoutbRule )
+        const auto                     apply    = [pManager]( const hashed_string& optionID, bool& inoutbRule )
         {
-            const optional<int32> value = ContentRulesComponent::readRule( pManager, hashed_string( pOptionID ) );
+            const optional<int32> value = ContentRulesComponent::readRule( pManager, optionID );
             if ( value.has_value() )
                 inoutbRule = *value != 0;
         };
-        apply( kSlotLimitOption, rules._bSlotLimit );
-        apply( kWeightLimitOption, rules._bWeightLimit );
-        apply( kDurabilityOption, rules._bDurability );
+        // 틱마다 도는 이름은 한 번만 intern 한다
+        static const hashed_string s_slotLimitOption( kSlotLimitOption );
+        static const hashed_string s_weightLimitOption( kWeightLimitOption );
+        static const hashed_string s_durabilityOption( kDurabilityOption );
+        apply( s_slotLimitOption, rules._bSlotLimit );
+        apply( s_weightLimitOption, rules._bWeightLimit );
+        apply( s_durabilityOption, rules._bDurability );
         return rules;
     }
 
@@ -85,7 +89,8 @@ namespace sw
             if ( pEquipment->isStarted() == false )
                 return; // 시작 전이면 다음 틱에 건다
             // 낀 가방(배낭)의 칸은 누적하지 않고 매번 낀 것에서 다시 센다 — 바꿔 끼기 · 불러오기에서 어긋나지 않는다.
-            const int32 wornSlots = static_cast<int32>( pEquipment->requireEquipment().sumStat( hashed_string( kBagSlotStat ) ) );
+            static const hashed_string s_bagSlotStat( kBagSlotStat );
+            const int32                wornSlots = static_cast<int32>( pEquipment->requireEquipment().sumStat( s_bagSlotStat ) );
             (void)pEquipment->applyBagRules( rules, pEquipment->getBaseBagSlotCount() + _bonusSlots + wornSlots );
             return;
         }
@@ -125,17 +130,17 @@ namespace sw
         AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
         if ( pAbility == nullptr )
             return;
-        const hashed_string source( kEffectSource );
-        const hashed_string wanted = _tier > 0 ? _rules._listTier[static_cast<size_t>( _tier - 1 )]._effect : hashed_string{};
+        static const hashed_string s_effectSource( kEffectSource );
+        const hashed_string        wanted = _tier > 0 ? _rules._listTier[static_cast<size_t>( _tier - 1 )]._effect : hashed_string{};
         for ( const EncumbranceTier& tier : _rules._listTier )
         {
             if ( tier._effect == wanted )
                 continue;
-            const ActiveEffectHandle handle = pAbility->effects().findFromSource( tier._effect, source );
+            const ActiveEffectHandle handle = pAbility->effects().findFromSource( tier._effect, s_effectSource );
             if ( handle.isValid() )
                 (void)pAbility->removeActiveEffect( handle );
         }
-        if ( wanted.empty() || pAbility->effects().findFromSource( wanted, source ).isValid() )
+        if ( wanted.empty() || pAbility->effects().findFromSource( wanted, s_effectSource ).isValid() )
             return;
         AbilityEffectSpec outgoing = pAbility->makeOutgoingSpecByID( wanted, 1 );
         if ( outgoing.isValid() == false )
@@ -143,7 +148,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "InventoryRules.UnknownEffect", "InventoryRules on '%#': the ability catalog has no encumbrance effect '%#'", getOwner().getName().c_str(), wanted.c_str() );
             return;
         }
-        outgoing._context._sourceName = source;
+        outgoing._context._sourceName = s_effectSource;
         (void)pAbility->applyEffectSpecToSelf( outgoing );
     }
 

@@ -56,12 +56,12 @@ namespace sw
     CanvasTargetDrawList& CanvasOverlayTarget::getOrCreateDevOverlayTarget()
     {
         // 앞선 개발 겹치기(디버그 HUD 화면)가 이미 실었으면 그 사본에 이어 칠한다(패킷이 든 값이라 제자리에 써도 된다). 대상은 몇 개뿐이라 찾을 때마다 훑는다.
-        const hashed_string   targetPath( CanvasFrameData::kDevOverlayTargetPath );
-        CanvasTargetDrawList* pFound = VectorUtil::findBy<&CanvasTargetDrawList::_targetPath>( _frame._listTarget, targetPath );
+        static const hashed_string s_targetPath( CanvasFrameData::kDevOverlayTargetPath );
+        CanvasTargetDrawList*      pFound = VectorUtil::findBy<&CanvasTargetDrawList::_targetPath>( _frame._listTarget, s_targetPath );
         if ( pFound != nullptr )
             return *pFound;
         CanvasTargetDrawList& target     = _frame._listTarget.emplace_back();
-        target._targetPath               = targetPath;
+        target._targetPath               = s_targetPath;
         shared_ptr<CanvasDrawList> pList = make_shared<CanvasDrawList>();
         pList->_targetSize               = _targetSize;
         target._pList                    = std::move( pList );

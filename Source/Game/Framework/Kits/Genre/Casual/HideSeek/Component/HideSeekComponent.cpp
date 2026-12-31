@@ -379,6 +379,10 @@ namespace sw
         if ( pControl == nullptr || pControl->getTick() == _inputTick )
             return;
         _inputTick = pControl->getTick();
+        // 조종 틱마다 쓰는 이름이라 `hashed_string` 을 한 번만 만든다.
+        static const auto          s_arrButtonName = EnumArray<HideSeekAction, hashed_string>::makeEach( []( auto key )
+        { return hashed_string( HideSeekComponentInternal::kArrButtonName[decltype( key )::value] ); } );
+        static const hashed_string s_brushName{ CommonInputActions::kHSBrush };
         for ( const GameObject* pPlayer : _listPlayer )
         {
             HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>();
@@ -387,12 +391,12 @@ namespace sw
                 continue;
             for ( const HideSeekAction action : EnumRange<HideSeekAction>{} )
             {
-                if ( pPawn->wasButtonTriggered( pPawn->findButton( hashed_string( HideSeekComponentInternal::kArrButtonName[action] ) ) ) )
+                if ( pPawn->wasButtonTriggered( pPawn->findButton( s_arrButtonName[action] ) ) )
                     pAvatar->_pendingActions |= EnumUtil::bit<uint32>( action );
             }
             PaintColorComponent* pPaint    = pPlayer->getComponent<PaintColorComponent>();
             const bool           bCanPaint = pPaint != nullptr && _winner == kNoTeam && isSeeker( pPlayer->getObjectID() ) == false;
-            if ( bCanPaint && pPawn->getIntent().isDown( pPawn->findButton( hashed_string( CommonInputActions::kHSBrush ) ) ) ) // 누르고 있는 동안 보는 쪽 몸 면을 붓칠한다
+            if ( bCanPaint && pPawn->getIntent().isDown( pPawn->findButton( s_brushName ) ) ) // 누르고 있는 동안 보는 쪽 몸 면을 붓칠한다
                 HideSeekComponentInternal::brush( *pPlayer, *pPawn, *pPaint, pAvatar->_brush, _brushRadius );
         }
     }

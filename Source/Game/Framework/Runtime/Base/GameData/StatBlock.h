@@ -109,8 +109,19 @@ namespace sw
         PROPERTY( Name = "PerRank" )
         StatBlock _statsPerRank{};
 
+        /** @brief @p rank 에서의 값을 이루는 블록을 배율과 함께 @p visit( 블록, 배율 ) 로 넘깁니다. 랭크 0 이하면 부르지 않습니다. */
+        template <typename Visitor>
+        void forEachStats( int32 rank, Visitor&& visit ) const
+        {
+            if ( rank <= 0 )
+                return;
+            visit( _stats, 1.0f );
+            visit( _statsPerRank, static_cast<float32>( rank - 1 ) );
+        }
         /** @brief @p rank 에서의 값을 @p outStats 에 더합니다. 랭크 0 이하면 아무것도 더하지 않습니다. */
         void addStats( int32 rank, StatBlock& outStats ) const;
+        /** @brief `addStats` 의 @p name 값만 @p inoutValue 에 더합니다. 블록을 새로 짓지 않습니다. */
+        void addStat( int32 rank, const hashed_string& name, float32& inoutValue ) const;
         /** @brief 두 벌의 이름을 모두 봅니다(`StatBlock::validateNames`). */
         [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName, const utf8* pOwnerName, ValidationContext& context ) const;
     };
