@@ -17,7 +17,6 @@
 #include "Engine/Animation/IAnimationNotifyListener.h"
 #include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
@@ -611,14 +610,6 @@ namespace sw
         { return request._load.isLoading(); } );
     }
 
-    void PendingClipLoads::wait() const
-    {
-        for ( const Request& request : _listRequest )
-        {
-            (void)request._load.wait();
-        }
-    }
-
     vector<PendingClipLoads::Request> PendingClipLoads::takeFinished()
     {
         vector<Request> listFinished = std::move( _listRequest );
@@ -878,17 +869,10 @@ namespace sw
             loadGraphForBeginPlay();
         else
             loadGraph();
-        // 결정적 실행이면 첫 포즈를 디스크 지연에 맡기지 않는다(`DeterministicRunPolicy::setWaitForAnimationClips`, 언리얼 자동화의 FlushAsyncLoading) — 첫 프레임에 포즈가 있느냐가 래그돌 · 물리의 이력을 가른다.
-        const bool bStartWhenReady = _bPlayOnBegin == SW_TRUE || _bPlaybackRestorePending == SW_TRUE;
-        if ( _clipLoads.isWaiting() && DeterministicRunUtil::getRunPolicy().shouldWaitForAnimationClips() )
-        {
-            _clipLoads.setStartPending( bStartWhenReady );
-            waitForAnimationAssets();
-            return;
-        }
+        // 결정적 실행은 요청이 그 자리에서 끝나(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`) 여기서 기다리지 않는다.
         if ( _clipLoads.isWaiting() )
         {
-            _clipLoads.setStartPending( bStartWhenReady );
+            _clipLoads.setStartPending( _bPlayOnBegin == SW_TRUE || _bPlaybackRestorePending == SW_TRUE );
             _phaseTaskLink.findSkeletalMesh()->markAnimationAssetsPending();
             return;
         }
@@ -1183,13 +1167,6 @@ namespace sw
         {
             startBeginPlayback();
         }
-    }
-
-    void SkeletalAnimatorComponent::waitForAnimationAssets()
-    {
-        // 결정적 실행(`DeterministicRunPolicy::setWaitForAnimationClips`)에서만 온다 — 평소에는 틱이 `finishClipLoadsIfComplete` 로 뒤 프레임에 받는다.
-        _clipLoads.wait();
-        (void)finishClipLoadsIfComplete(); // 위에서 모든 읽기를 기다렸다 — 끝났는지 다시 묻지 않는다
     }
 
     void SkeletalAnimatorComponent::onEndPlay()

@@ -6,6 +6,7 @@
 
 #include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Component/MotionWarpingComponent.h"
+#include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationComponent.h"
@@ -13,7 +14,6 @@
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Animation/Component/SkeletalAnimatorComponentTestAccess.h"
 #include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationSessionTestAccess.h"
 #include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationTestFixture.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -187,8 +187,6 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
     pPaired->setRole( "Attacker" );
     manager.mergePendingAdds();
     manager.beginPlay();
-    SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pAttacker );
-    SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pVictim );
     const vector<PairedAnimationBinding> listOther{
         PairedAnimationBinding{ hashed_string( "Victim" ), TComponentHandle<SkeletalAnimatorComponent>{ pVictim } }
     };

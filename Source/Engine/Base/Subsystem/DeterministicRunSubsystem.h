@@ -1,7 +1,7 @@
 /**
  * @file DeterministicRunSubsystem.h
  * @brief 결정적 실행 정책 — 시간 · 디스크 · 스레드 도착 순서에 달린 런타임 동작을 프레임에 묶을지 정하는 한 묶음입니다. 런타임은 이 정책만 읽습니다.
- * @details 채우는 쪽은 개발 장치다: 자동화 시나리오 세션(`Automation/Runner` — 배포 구성에 없다)이 에셋 도착 · 클립 대기를 켜고, 개발 스위치
+ * @details 채우는 쪽은 개발 장치다: 자동화 시나리오 세션(`Automation/Runner` — 배포 구성에 없다)이 에셋 도착을 프레임에 묶고, 개발 스위치
  *          (`Dev/Tools/Diagnostics/DeterministicRunSwitchSubsystem.cpp` 의 `-gv_environmentAnimate=0`)가 환경 시간을 멈춘다. 배포본에는 채우는 쪽이 없어 늘 기본값(모두 꺼짐)이다.
  *          예전에는 런타임 파일마다 테스트용 전역 변수를 직접 읽었고,
  *          시나리오 세션이 그 이름을 문자열로 넣었다. 언리얼 자동화의 `FlushAsyncLoading` · `FApp::UseFixedTimeStep`(엔진 전역 한 자리를 테스트 틀이 켠다),
@@ -37,8 +37,6 @@ namespace sw
 
         /** @brief 걸린 비동기 일(에셋 로드 · IO · 업로드 · 셀 읽기 · 굽기 · PSO)을 이번 프레임 경계에서 기다려 끝내야 하면 true 입니다(언리얼 자동화의 `FlushAsyncLoading`). 프레임 장벽이 있으면 늘 true 다 — 시뮬레이션 시각이 벽시계보다 빨라, 기다리지 않으면 로드 하나 사이에 몇십 초가 지난다. */
         [[nodiscard]] bool shouldFinishAssetJobsEachFrame() const noexcept { return _bFinishAssetJobsEachFrame == SW_TRUE || _pFrameBarrier != nullptr; }
-        /** @brief 애니메이터가 시작 때 읽는 클립을 `onBeginPlay` 에서 기다려야 하면 true 입니다. 프레임 장벽이 있으면 늘 true 다(같은 까닭). */
-        [[nodiscard]] bool shouldWaitForAnimationClips() const noexcept { return _bWaitForAnimationClips == SW_TRUE || _pFrameBarrier != nullptr; }
         /** @brief 바람 · 파도 시간을 0 에 멈춰야 하면 true 입니다. */
         [[nodiscard]] bool shouldFreezeEnvironmentTime() const noexcept { return _bFreezeEnvironmentTime == SW_TRUE; }
         /** @brief 로딩 화면의 최소 표시 시간을 건너뛰고 로드가 끝나면 바로 닫아야 하면 true 입니다. */
@@ -59,8 +57,6 @@ namespace sw
 
         /** @brief 프레임 경계마다 걸린 에셋 로드 · IO · 업로드 · PSO · 컴포넌트 등록을 끝낼지 정합니다(도착이 벽시계 · 워커 순서에 달리지 않게). */
         void setFinishAssetJobsEachFrame( const bool bFinish ) { _bFinishAssetJobsEachFrame = bFinish ? SW_TRUE : SW_FALSE; }
-        /** @brief 애니메이터가 시작 때 비동기로 읽는 클립을 `onBeginPlay` 에서 기다릴지 정합니다(첫 포즈가 디스크 지연에 달리지 않게). */
-        void setWaitForAnimationClips( const bool bWait ) { _bWaitForAnimationClips = bWait ? SW_TRUE : SW_FALSE; }
         /** @brief 바람 · 파도 시간을 0 에 멈출지 정합니다(백엔드끼리 사진 비교 · 결정적 측정). */
         void setFreezeEnvironmentTime( const bool bFreeze ) { _bFreezeEnvironmentTime = bFreeze ? SW_TRUE : SW_FALSE; }
         /** @brief 로딩 화면의 최소 표시 시간을 건너뛸지 정합니다. 로드가 끝나면 바로 닫는다(그동안 게임 시간은 멈춰 있어 결과는 같고 시나리오 시간만 준다). */
@@ -80,7 +76,6 @@ namespace sw
         friend class DeterministicRunSubsystem; ///< 엔진 시계(`startFixedStepClock` · `advanceFrameClock`)
 
         uint8    _bFinishAssetJobsEachFrame : 1;
-        uint8    _bWaitForAnimationClips    : 1;
         uint8    _bFreezeEnvironmentTime    : 1;
         uint8    _bSkipLoadingScreenMinimum : 1;
         Duration _fixedFrameDelta;
