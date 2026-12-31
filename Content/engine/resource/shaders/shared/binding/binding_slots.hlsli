@@ -149,8 +149,8 @@
 // 볼륨은 라이트 목록(g_SwLights)의 SW_LIGHT_TYPE_PROBE_VOLUME 원소이고 그 원소가 이 버퍼의 첫 프로브를 가리킨다. 읽는 함수는 lighting.hlsli LightProbe::load 하나다.
 #define SW_SLOT_LIGHT_PROBE_SRV 13
 
-// 스킨 칸 → 결과 시작 표 (StructuredBuffer<uint> g_SwSkinResultOffsets) — 칸(유닛 · 군중 묶음마다 게임 스레드가 준 오래 가는 번호, 인스턴스의 _skinSlot)마다
-// 모프 풀(g_SwMorphVertices) 안 그 스킨 결과의 첫 원소. 풀에 못 든 칸은 kInvalidIndex 다. 읽는 함수는 binding.hlsli MorphPool::computeElement 하나다.
+// 스킨 칸 → 결과 시작 표 (StructuredBuffer<uint4> g_SwSkinResultOffsets) — 칸(유닛 · 군중 묶음마다 게임 스레드가 준 오래 가는 번호, 인스턴스의 _skinSlot)마다
+// 모프 풀(g_SwMorphVertices) 안 그 스킨 결과의 이번 · 지난 프레임 첫 원소(C++ GPUSkinResultOffset). 풀에 못 든 칸은 kInvalidIndex 다. 읽는 함수는 binding.hlsli MorphPool::loadSkinResultOffset 하나다.
 #define SW_SLOT_SKIN_RESULT_OFFSET_SRV 14
 
 // 인스턴스마다의 지난 월드 행렬 (StructuredBuffer<InstancePreviousWorld> g_SwPreviousInstanceWorlds) — 인스턴스 번호 순서(g_SwInstances 와 같은 번호). 렌더 쪽 움직임 기록(GPUInstanceMotionHistory)이 쓴다.

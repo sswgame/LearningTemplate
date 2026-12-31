@@ -73,6 +73,43 @@ namespace
             pool.update( phase, listMesh, vector<Mesh*>{}, vector<AnimationSkinAllocationKey>{}, vector<uint32>{}, vector<uint8>{}, kMaxPoolVertices );
         }
 
+        /** @brief 앞 · 뒷면이 원천 @p sourceCount 개를 나눠 쓰고 위치만 받은 동적 메시(천)입니다. UV x 는 정점 번호이고, 원천 수가 같으면 위상도 같다. */
+        static shared_ptr<Mesh> makeClothMesh( uint32 sourceCount )
+        {
+            constexpr uint32   kVerticesPerPoint = 2u;
+            vector<MeshVertex> listVertex( static_cast<size_t>( sourceCount ) * kVerticesPerPoint );
+            vector<float3>     listPosition( sourceCount );
+            for ( size_t index = 0; index < listVertex.size(); ++index )
+            {
+                listVertex[index]._arrUV[0] = static_cast<float32>( index );
+            }
+            for ( uint32 index = 0; index < sourceCount; ++index )
+            {
+                const float32 value = static_cast<float32>( index );
+                listPosition[index] = float3{ value, value * 0.5f + 1.0f, 2.0f - value * 0.25f };
+            }
+            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+            mesh->enableGPUNormalRebuild();
+            SW_EXPECT_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
+            // 축마다 배율이 다르고 돌고 옮긴 행렬이라 열 하나가 바뀌어도 드러난다.
+            const float4x4 sourceToMesh = float4x4::makeTrs( float3{ 5.0f, -3.0f, static_cast<float32>( sourceCount ) }, quaternion{ 0.0f, 0.6f, 0.0f, 0.8f }, float3{ 1.0f, 2.0f, 0.5f } );
+            SW_EXPECT_TRUE( mesh->setDynamicPositions( std::move( listPosition ), sourceToMesh ) );
+            return mesh;
+        }
+
+        /** @brief 천 @p listMesh 로 모프 풀 한 프레임(집합 → 프로그램 표 → 위치)을 돌립니다. */
+        static void updateCloths( GPUDeformPool& pool, const RHIUploadPhase& phase, const vector<shared_ptr<Mesh>>& listMesh )
+        {
+            updateMorphOnly( pool, phase, toPointers( listMesh ) );
+            pool.updateDeformPrograms( phase );
+            vector<GPUDynamicMesh> listDynamic;
+            for ( const shared_ptr<Mesh>& mesh : listMesh )
+            {
+                listDynamic.push_back( GPUDynamicMesh{ mesh.get(), mesh->getDynamicVertices() } );
+            }
+            pool.uploadDynamicVertices( phase.getDevice(), listDynamic );
+        }
+
         /** @brief 메시마다 렌더 프록시를 @p device 에 만듭니다(스킨 원본은 거기서 복사한다). 이미 있으면 그대로다. */
         static void createProxies( IRHIDevice& device, const vector<Mesh*>& listMesh )
         {
@@ -584,7 +621,6 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, DynamicPositionsExpandToTheCPUVertices )
     using PositionMath = shadermath::DynamicPositionMath;
     ContentRecordingRHIDevice device;
     const RHIUploadPhase      phase              = RHIUploadPhaseTestAccess::open( device );
-    constexpr uint32          kVerticesPerPoint = 2u; // 앞 · 뒷면이 원천을 나눠 쓴다
     constexpr uint32          arrSourceCount[3]  = { 3u, 300u, 6u };
     GPUDeformPool             pool;
     vector<shared_ptr<Mesh>>  listOwned;
@@ -592,23 +628,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, DynamicPositionsExpandToTheCPUVertices )
     uint32                    expectedElementCount = 0;
     for ( const uint32 sourceCount : arrSourceCount )
     {
-        vector<MeshVertex> listVertex( static_cast<size_t>( sourceCount ) * kVerticesPerPoint );
-        vector<float3>     listPosition( sourceCount );
-        for ( size_t index = 0; index < listVertex.size(); ++index )
-        {
-            listVertex[index]._arrUV[0] = static_cast<float32>( index );
-        }
-        for ( uint32 index = 0; index < sourceCount; ++index )
-        {
-            const float32 value = static_cast<float32>( index );
-            listPosition[index] = float3{ value, value * 0.5f + 1.0f, 2.0f - value * 0.25f };
-        }
-        const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        mesh->enableGPUNormalRebuild();
-        SW_REQUIRE_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
-        // 축마다 배율이 다르고 돌고 옮긴 행렬이라 열 하나가 바뀌어도 드러난다.
-        const float4x4 sourceToMesh = float4x4::makeTrs( float3{ 5.0f, -3.0f, static_cast<float32>( sourceCount ) }, quaternion{ 0.0f, 0.6f, 0.0f, 0.8f }, float3{ 1.0f, 2.0f, 0.5f } );
-        SW_REQUIRE_TRUE( mesh->setDynamicPositions( std::move( listPosition ), sourceToMesh ) );
+        const shared_ptr<Mesh> mesh = Util::makeClothMesh( sourceCount );
         listOwned.push_back( mesh );
         listDynamic.push_back( GPUDynamicMesh{ mesh.get(), mesh->getDynamicVertices() } );
         expectedElementCount += shaderslot::kDynamicPositionHeaderFloat4 + sourceCount;
@@ -653,6 +673,114 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, DynamicPositionsExpandToTheCPUVertices )
         }
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
+    pool.release( &device );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀: 천 하나를 같은 격자의 새 천으로 바꾸면 새 천의 레스트 · 칸 하나 · 새 천의 위치만 올리고, 남은 천의 위치 구간은 그대로다
+ * @details 프로그램 표(이웃 삼각형 표)는 격자마다 한 벌이라 새 천이 그대로 쓴다. 변이: 집합이 바뀔 때 표를 다시 짓거나 올린 벌의 기록을 통째로 비우면 바이트가 는다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, ReplacingOneClothUploadsOnlyThatCloth )
+{
+    constexpr uint32          kSourceCount = 48u; // 정점이 삼각형 목록이라 3 의 배수다
+    constexpr uint32          kClothCount  = 4u;
+    ContentRecordingRHIDevice device;
+    const RHIUploadPhase      phase = RHIUploadPhaseTestAccess::open( device );
+    GPUDeformPool             pool;
+    vector<shared_ptr<Mesh>>  listOwned;
+    for ( uint32 index = 0; index < kClothCount; ++index )
+    {
+        listOwned.push_back( Util::makeClothMesh( kSourceCount ) );
+    }
+    Util::updateCloths( pool, phase, listOwned );
+    const RHIBufferHandle programBuffer  = pool.getDeformProgramBuffer()._buffer;
+    const RHIBufferHandle positionBuffer = pool.getDynamicPositionBuffer()._buffer;
+    const auto            readHead       = [&]( const Mesh& mesh )
+    {
+        const size_t  base    = pool.getBaseOf( &mesh );
+        const float32 slotTag = device.read<GPUMorphVertex>( pool.getRestBuffer()._buffer, base * sizeof( GPUMorphVertex ) )._normal._w;
+        return device.read<float4>( programBuffer, ( static_cast<size_t>( slotTag ) - 1u ) * sizeof( float4 ) );
+    };
+    const float4 keptHead = readHead( *listOwned[1] );
+
+    uint64 bytesBefore = device._bufferUpdateBytes;
+    Util::updateCloths( pool, phase, listOwned );
+    SW_EXPECT_EQUAL( bytesBefore, device._bufferUpdateBytes );
+
+    listOwned[0] = Util::makeClothMesh( kSourceCount );
+    bytesBefore  = device._bufferUpdateBytes;
+    Util::updateCloths( pool, phase, listOwned );
+    const uint64 restBytes     = uint64{ listOwned[0]->getVertexCount() + shaderslot::kDynamicPositionHeaderFloat4 } * sizeof( GPUMorphVertex );
+    const uint64 positionBytes = uint64{ shaderslot::kDynamicPositionHeaderFloat4 + kSourceCount } * sizeof( float4 );
+    SW_EXPECT_EQUAL( restBytes + sizeof( float4 ) + positionBytes, device._bufferUpdateBytes - bytesBefore );
+    SW_EXPECT_EQUAL( programBuffer, pool.getDeformProgramBuffer()._buffer );
+    SW_EXPECT_EQUAL( positionBuffer, pool.getDynamicPositionBuffer()._buffer );
+
+    // 새 천의 칸은 같은 이웃 표와 제 구간을 가리키고, 남은 천의 칸은 그대로다.
+    const float4 newHead = readHead( *listOwned[0] );
+    SW_EXPECT_EQUAL( keptHead._x, newHead._x );
+    SW_EXPECT_EQUAL( static_cast<float32>( pool.getBaseOf( listOwned[0].get() ) ), newHead._w );
+    SW_EXPECT_EQUAL( keptHead._w, readHead( *listOwned[1] )._w );
+    const float4 positionCount = device.read<float4>( positionBuffer, ( static_cast<size_t>( newHead._w ) + 3u ) * sizeof( float4 ) );
+    SW_EXPECT_EQUAL( static_cast<float32>( kSourceCount ), positionCount._x );
+    pool.release( &device );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 스킨 결과: 캐릭터가 들고 나거나 LOD 가 바뀐 프레임에도 남은 칸은 지난 프레임의 결과 자리를 안다. 새 주인 · 새 단계의 칸만 기록이 없다
+ * @details 정점 64 개(낮은 단계 32 개)인 칸 셋에서 0 번이 나가고 같은 번호를 새 세대가 받으며 2 번은 단계가 바뀐다. 1 번은 자리가 64 → 0 으로 옮겨진다.
+ *          변이: 배치가 바뀔 때 벌의 기록을 버리면 지난 이동이 무효이고, 지난 시작을 이번 시작으로 실으면 1 번이 남의 결과를 지난 위치로 읽는다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinHistorySurvivesOtherSlotsChanging )
+{
+    constexpr uint32          kSkinVertexCount  = 64u;
+    constexpr uint32          kLowerVertexCount = 32u;
+    ContentRecordingRHIDevice device;
+    const RHIUploadPhase      phase = RHIUploadPhaseTestAccess::open( device );
+    const shared_ptr<Mesh>    mesh  = SkinFillTestUtil::makeSkinMesh( 1u, kSkinVertexCount, kLowerVertexCount, 0u );
+    Util::createProxies( device, vector<Mesh*>{ mesh.get() } );
+    GPUDeformPool pool;
+    const auto    drawFrame = [&]( const vector<AnimationSkinAllocationKey>& listSlot, const vector<uint32>& listLOD )
+    {
+        pool.update( phase, vector<Mesh*>{}, vector<Mesh*>( listSlot.size(), mesh.get() ), listSlot, listLOD, vector<uint8>( listSlot.size(), SW_FALSE ), Util::kMaxPoolVertices );
+        pool.advanceSkinHistory();
+        pool.markSkinDispatched();
+    };
+    const auto readOffset = [&]( uint32 slot )
+    { return device.read<GPUSkinResultOffset>( pool.getSkinResultOffsetBuffer()._buffer, static_cast<size_t>( slot ) * sizeof( GPUSkinResultOffset ) ); };
+
+    vector<AnimationSkinAllocationKey> listSlot{ AnimationSkinAllocationKey{ 0u, 0u }, AnimationSkinAllocationKey{ 1u, 0u }, AnimationSkinAllocationKey{ 2u, 0u } };
+    vector<uint32>                     listLOD{ 0u, 0u, 0u };
+    drawFrame( listSlot, listLOD );
+    SW_EXPECT_EQUAL( kInvalidPoolBase, readOffset( 1u )._previousStart );
+
+    // 배치를 놓은 다음 프레임에 지난 시작을 한 번 맞추고, 그 뒤에는 아무것도 올리지 않는다.
+    drawFrame( listSlot, listLOD );
+    SW_EXPECT_EQUAL( kSkinVertexCount, readOffset( 1u )._resultStart );
+    SW_EXPECT_EQUAL( kSkinVertexCount, readOffset( 1u )._previousStart );
+    SW_EXPECT_TRUE( pool.getSkinPreviousShift() != kInvalidPoolBase );
+    const uint64 bytesBefore = device._bufferUpdateBytes;
+    drawFrame( listSlot, listLOD );
+    SW_EXPECT_EQUAL( bytesBefore, device._bufferUpdateBytes );
+
+    listSlot = { AnimationSkinAllocationKey{ 1u, 0u }, AnimationSkinAllocationKey{ 2u, 0u }, AnimationSkinAllocationKey{ 0u, 1u } };
+    listLOD  = { 0u, 1u, 0u };
+    drawFrame( listSlot, listLOD );
+    SW_EXPECT_TRUE( pool.getSkinPreviousShift() != kInvalidPoolBase );
+    SW_EXPECT_EQUAL( 0u, readOffset( 1u )._resultStart );
+    SW_EXPECT_EQUAL( kSkinVertexCount, readOffset( 1u )._previousStart );
+    SW_EXPECT_EQUAL( kInvalidPoolBase, readOffset( 2u )._previousStart );
+    SW_EXPECT_EQUAL( kInvalidPoolBase, readOffset( 0u )._previousStart );
+
+    // 벌이 자라면 모두의 자리가 옮겨진다 — 그 프레임만 기록이 없다.
+    listSlot.push_back( AnimationSkinAllocationKey{ 3u, 0u } );
+    listSlot.push_back( AnimationSkinAllocationKey{ 4u, 0u } );
+    listLOD.push_back( 0u );
+    listLOD.push_back( 0u );
+    drawFrame( listSlot, listLOD );
+    SW_EXPECT_EQUAL( kInvalidPoolBase, pool.getSkinPreviousShift() );
+    drawFrame( listSlot, listLOD );
+    SW_EXPECT_TRUE( pool.getSkinPreviousShift() != kInvalidPoolBase );
     pool.release( &device );
 }
 
@@ -748,7 +876,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolRetriesBusyUpload )
  * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 스킨드 메시 0 → 150(한 프레임에 하나씩, 칸마다 하나)에서 올린 바이트와 다시 꾸린 횟수
  * @details 메시 하나는 정점 64(LOD · 모프 없음)이다. 레스트 · 가중치 할당기는 최소 4096 에서 1.5 배씩 자라
  *          메시 1(버퍼 없음) · 65 · 98 · 148 번째에 다시 꾸린다(넷). 원본은 프록시나 옛 버퍼에서 GPU 복사라 풀이 올리는 바이트가 없다. 변이: 원본을 CPU 에서 채우면 바이트가 는다.
- *          프레임마다 인스턴스 표(인스턴스당 32 B)와 칸 표(칸당 8 B)를 통째로 올린다. 같은 목록의 다음 프레임은 아무것도 올리지 않는다.
+ *          프레임마다 인스턴스 표(인스턴스당 32 B)와 칸 표(칸당 16 B)를 통째로 올린다. 같은 목록의 다음 프레임은 아무것도 올리지 않는다.
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
 {

@@ -388,7 +388,10 @@ namespace sw
         const GPUSkinInstanceTable::Request request{ listSkinMesh, listSkinSlot, listSkinLOD, listSkinOptional };
         const bool                          bSameSkin = _skinInstances.isSameRequest( request ) && _skinSources.isMissingSourceReady( listSkinMesh ) == false;
         if ( bMorphChanged == false && bSameSkin )
+        {
+            _skinInstances.refreshPreviousStarts( phase, _uploadRetry );
             return;
+        }
         // 여기부터는 배치가 바뀐 프레임뿐이다. 안쪽 `RT.Deform.rebuildSkinSources` 와의 차이가 인스턴스 표 · 결과 버퍼 몫이다(캐릭터 하나의 LOD 만 바뀌어도 온다).
         SW_PROFILE_SCOPE( "RT.Deform.rebuildSkinLayout" );
 
@@ -411,11 +414,63 @@ namespace sw
 
     void GPUSkinInstanceTable::advanceHistory()
     {
-        // 바꾸기 전 이번 벌이 다음 프레임의 지난 벌이다 — 배치가 그대로이고 그 벌에 디스패치했을 때만 지난 위치로 믿는다.
-        _bHistoryValid           = ( _bLayoutChanged == SW_FALSE && _bDispatchedSinceAdvance != SW_FALSE ) ? SW_TRUE : SW_FALSE;
+        // 바꾸기 전 이번 벌이 다음 프레임의 지난 벌이다 — 벌이 제자리이고 그 벌에 디스패치했을 때만 지난 위치로 믿는다. 칸마다의 자리는 칸 표가 싣는다(`updatePreviousStarts`).
+        _bHistoryValid           = ( _bResultMoved == SW_FALSE && _bDispatchedSinceAdvance != SW_FALSE ) ? SW_TRUE : SW_FALSE;
         _parity                  = 1u - _parity;
-        _bLayoutChanged          = SW_FALSE;
+        _bResultMoved            = SW_FALSE;
         _bDispatchedSinceAdvance = SW_FALSE;
+        if ( _bLayoutRebuilt == SW_TRUE )
+            _listDrawnSlotResult = _listSlotResult; // 이번 디스패치가 쓸 배치 — 다음 `update` 의 지난 자리다
+        _bLayoutRebuilt = SW_FALSE;
+    }
+
+    bool GPUSkinInstanceTable::updatePreviousStarts()
+    {
+        bool bChanged   = false;
+        _bPreviousMoved = SW_FALSE;
+        for ( size_t slot = 0; slot < _listResultOffset.size(); ++slot )
+        {
+            GPUSkinResultOffset& offset     = _listResultOffset[slot];
+            const bool           bHasDrawn  = offset._resultStart != kInvalidPoolBase && slot < _listDrawnSlotResult.size();
+            const bool           bSameOwner = bHasDrawn && _listDrawnSlotResult[slot].isSameOwner( _listSlotResult[slot] );
+            const uint32         previous   = bSameOwner ? _listDrawnSlotResult[slot]._resultStart : kInvalidPoolBase;
+            bChanged                        = bChanged || offset._previousStart != previous;
+            offset._previousStart           = previous;
+            if ( previous != offset._resultStart )
+                _bPreviousMoved = SW_TRUE;
+        }
+        return bChanged;
+    }
+
+    void GPUSkinInstanceTable::refreshPreviousStarts( const RHIUploadPhase& phase, RHIBusyRetry& uploadRetry )
+    {
+        if ( _bPreviousMoved == SW_TRUE && updatePreviousStarts() )
+            uploadResultOffsets( phase, uploadRetry );
+    }
+
+    void GPUSkinInstanceTable::uploadResultOffsets( const RHIUploadPhase& phase, RHIBusyRetry& uploadRetry )
+    {
+        GPUDeformPoolInternal::recordUploadResult(
+            uploadRetry, _resultOffsetBuffer.upload( phase, _listResultOffset.data(), static_cast<uint32>( _listResultOffset.size() * sizeof( GPUSkinResultOffset ) ) ) );
+    }
+
+    void GPUSkinInstanceTable::ensureHalfCapacity( uint32 vertexBase, uint32 maxVertexCount )
+    {
+        uint32 halfCapacity = _halfCapacity;
+        if ( _vertexCount == 0 )
+        {
+            halfCapacity = 0;
+        }
+        else if ( _vertexCount > _halfCapacity )
+        {
+            // 처음은 요청 그대로, 자라면 1.5 배다(`RHIStructuredBuffer::ensureCapacity` 와 같은 규칙). 예산 안의 배치만 오므로 예산에 잘려도 이번 배치는 든다.
+            const uint32 budget = maxVertexCount > vertexBase ? maxVertexCount - vertexBase : 0u;
+            halfCapacity        = MathUtil::max( _vertexCount, MathUtil::min( _halfCapacity + _halfCapacity / 2u, budget ) );
+        }
+        if ( halfCapacity != _halfCapacity || vertexBase != _vertexBase )
+            invalidateHistory();
+        _halfCapacity = halfCapacity;
+        _vertexBase   = vertexBase;
     }
 
     bool GPUSkinInstanceTable::isSameRequest( const Request& request ) const
@@ -428,6 +483,7 @@ namespace sw
     void GPUSkinInstanceTable::clearRows()
     {
         _listResultOffset.clear();
+        _listSlotResult.clear();
         _listMesh.clear();
         _listSlot.clear();
         _listRow.clear();
@@ -435,8 +491,10 @@ namespace sw
         _frameValueCount = 0;
     }
 
-    uint32 GPUSkinInstanceTable::place( const Mesh* pMesh, uint32 skinSlot, uint32 lodIndex, Placement& placement )
+    uint32 GPUSkinInstanceTable::place( const Mesh* pMesh, const AnimationSkinAllocationKey& skinKey, uint32 lodIndex, Placement& placement )
     {
+        const uint32 skinSlot = skinKey._slot;
+
         const bool bInMorph  = pMesh != nullptr && placement._morphs.findBase( *pMesh ) != kInvalidPoolBase;
         const bool bSeenSlot = skinSlot < _listResultOffset.size() && _listResultOffset[skinSlot]._resultStart != kInvalidPoolBase;
         const bool bSkipMesh = pMesh == nullptr || pMesh->hasSkin() == false || pMesh->getVertexCount() == 0 || bInMorph || bSeenSlot || skinSlot == kInvalidPoolBase;
@@ -464,9 +522,14 @@ namespace sw
         row._morphTargetCount = pLower != nullptr ? 0u : pMesh->getMorphTargetCount(); // 낮은 단계 정점은 모프 차이가 없다(`Mesh::setLODs`)
         row._frameValueBase   = _frameValueCount;                                      // 팔레트 뒤 구간 기준 — 팔레트 본 수가 정해진 뒤 `rebuild` 가 절대 위치로 옮긴다
         if ( skinSlot >= _listResultOffset.size() )
+        {
             _listResultOffset.resize( static_cast<size_t>( skinSlot ) + 1u, GPUSkinResultOffset{} );
+            _listSlotResult.resize( static_cast<size_t>( skinSlot ) + 1u, SlotResult{} );
+        }
         // 정점 셰이더는 정점 흐름 번호(낮은 단계면 그 단계 첫 정점부터)에서 첫 정점을 빼고 결과 시작에 더한다.
-        _listResultOffset[skinSlot] = GPUSkinResultOffset{ placement._vertexBase + placement._nextResult, first };
+        const uint32 resultStart    = placement._vertexBase + placement._nextResult;
+        _listResultOffset[skinSlot] = GPUSkinResultOffset{ resultStart, first };
+        _listSlotResult[skinSlot]   = SlotResult{ pMesh->getContentID(), skinKey._generation, first, count, resultStart };
         _listMesh.push_back( pMesh );
         _listSlot.push_back( skinSlot );
         _listRow.push_back( row );
@@ -481,19 +544,19 @@ namespace sw
         _listBuiltSlot     = request._listSlot;
         _listBuiltLOD      = request._listLOD;
         _listBuiltOptional = request._listOptional;
-        _bLayoutChanged    = SW_TRUE; // 결과 자리나 칸의 주인(세대)이 바뀐다 — 지난 벌은 이 배치의 지난 프레임이 아니다
+        _bLayoutRebuilt    = SW_TRUE;
         Mesh::collectContentIDs( request._listMesh, _listBuiltContentID );
 
         const size_t skinCount = request._listMesh.size();
         SW_ASSERT( request._listOptional.size() == skinCount );
-        // 받은 차례로 놓아 본다. 모두 들면 없어도 되는 칸 표시를 보지 않는다 — 유닛이 뷰 경계를 넘나들어도 배치(와 지난 벌)가 흔들리지 않는다.
+        // 받은 차례로 놓아 본다. 모두 들면 없어도 되는 칸 표시를 보지 않는다 — 유닛이 뷰 경계를 넘나들어도 배치가 흔들리지 않는다.
         clearRows();
         Placement placement{ sources, morphs, vertexBase, maxVertexCount };
         uint32    droppedCount       = 0;
         uint64    droppedVertexCount = 0;
         for ( size_t skinIndex = 0; skinIndex < skinCount; ++skinIndex )
         {
-            const uint32 missingCount = place( request._listMesh[skinIndex], request._listSlot[skinIndex]._slot, request._listLOD[skinIndex], placement );
+            const uint32 missingCount = place( request._listMesh[skinIndex], request._listSlot[skinIndex], request._listLOD[skinIndex], placement );
             droppedCount += missingCount > 0 ? 1u : 0u;
             droppedVertexCount += missingCount;
         }
@@ -509,14 +572,14 @@ namespace sw
             {
                 if ( request._listOptional[skinIndex] == SW_TRUE )
                     continue;
-                const uint32 missingCount = place( request._listMesh[skinIndex], request._listSlot[skinIndex]._slot, request._listLOD[skinIndex], placement );
+                const uint32 missingCount = place( request._listMesh[skinIndex], request._listSlot[skinIndex], request._listLOD[skinIndex], placement );
                 droppedCount += missingCount > 0 ? 1u : 0u;
                 droppedVertexCount += missingCount;
             }
             for ( size_t skinIndex = 0; skinIndex < skinCount; ++skinIndex )
             {
                 if ( request._listOptional[skinIndex] == SW_TRUE )
-                    (void)place( request._listMesh[skinIndex], request._listSlot[skinIndex]._slot, request._listLOD[skinIndex], placement );
+                    (void)place( request._listMesh[skinIndex], request._listSlot[skinIndex], request._listLOD[skinIndex], placement );
             }
         }
         // 배치가 바뀐 재구성마다 한 줄이다. 몇 명이 빠졌고 얼마나 모자란지가 있어야 LOD 표 · 인원을 맞출 수 있다(메시마다 찍으면 같은 줄이 수백 번 나온다).
@@ -531,6 +594,8 @@ namespace sw
             row._frameValueBase += _boneCount * shaderslot::kSkinFloat4PerBone * 4u;
         }
         _vertexCount = placement._nextResult;
+        ensureHalfCapacity( vertexBase, maxVertexCount );
+        (void)updatePreviousStarts(); // 표는 `ensureBuffers` 가 통째로 올린다
     }
 
     void GPUSkinInstanceRow::populateInstanceBuffer( const vector<GPUSkinInstanceRow>& listRow, uint32 skinVertexCount, vector<uint32>& outListWord )
@@ -620,8 +685,11 @@ namespace sw
         SW_PROFILE_SCOPE( "RT.Deform.rebuildSkinLayout.ensureBuffers" );
         IRHIDevice* const pDevice = &phase.getDevice();
         // 결과는 컴퓨트가 채우므로 초기값이 필요 없어 구간이 바뀌어도 올릴 것이 없다(용량만 맞춘다). 스킨 구간은 두 벌이다(지난 프레임 결과, 머리말 참고).
-        const bool bMorphBuffer = _morph.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), getResultVertexCapacity() * shaderslot::kMorphResultWordsPerVertex,
-                                                         kRHIStructuredReadWriteUsage, true, true, nullptr );
+        const uint64 previousGeneration = _morph._generation;
+        const bool   bMorphBuffer       = _morph.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), getResultVertexCapacity() * shaderslot::kMorphResultWordsPerVertex,
+                                                                 kRHIStructuredReadWriteUsage, true, true, nullptr );
+        if ( _morph._generation != previousGeneration )
+            _skinInstances.invalidateHistory(); // 새 버퍼에는 지난 결과가 없다
         _skinInstances.ensureBuffers( phase, _uploadRetry );
 
         // 버퍼나 UAV 를 못 받으면(장치 메모리 부족 · 드라이버 거절) 디스패치가 돌지 않고 getBaseOf 가 kInvalidPoolBase 를 내 변형 메시는 그리지 않는다.
@@ -637,14 +705,14 @@ namespace sw
         IRHIDevice* const pDevice = &phase.getDevice();
         GPUSkinInstanceRow::populateInstanceBuffer( _listRow, _vertexCount, _listScratchRowWord );
         GPUDeformPoolInternal::recordUploadResult( uploadRetry, GPUDeformPoolInternal::uploadAll( phase, _rowBuffer, _listScratchRowWord.data(), static_cast<uint32>( _listScratchRowWord.size() / 4u ) ) );
-        // 칸 표 — 원소가 uint2 라 셰이더 선언(StructuredBuffer<uint2>)과 같은 stride 로 만든다. 못 만들면 표가 걸리지 않아 스킨 메시는 그리지 않는다(셰이더가 NaN 위치로 버린다).
+        // 칸 표 — 원소가 uint4 라 셰이더 선언(StructuredBuffer<uint4>)과 같은 stride 로 만든다. 못 만들면 표가 걸리지 않아 스킨 메시는 그리지 않는다(셰이더가 NaN 위치로 버린다).
         const uint32 skinResultOffsetCount = static_cast<uint32>( _listResultOffset.size() );
         if ( skinResultOffsetCount == 0 )
             _resultOffsetBuffer.release( pDevice );
         else if ( _resultOffsetBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUSkinResultOffset ) ), skinResultOffsetCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
             SW_LOG_ERROR_ID( "GPUDeformPool.FailedCreateSkinResultOffset", "Failed to create the skin slot table (%# slots) - skinned meshes are not drawn", skinResultOffsetCount );
         else
-            GPUDeformPoolInternal::recordUploadResult( uploadRetry, _resultOffsetBuffer.upload( phase, _listResultOffset.data(), skinResultOffsetCount * static_cast<uint32>( sizeof( GPUSkinResultOffset ) ) ) );
+            uploadResultOffsets( phase, uploadRetry );
         if ( _boneCount > 0 )
         {
             if ( _paletteBuffer.ensureCapacity( pDevice, GPUDeformPoolInternal::kElementStride, getPaletteElementCount(),
@@ -667,15 +735,19 @@ namespace sw
         {
             if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )
                 continue;
-            const uint32 arrCount[SpanPolicy::kSpanCount] = { pMesh->getVertexCount() };
+            const uint32 arrCount[SpanPolicy::kSpanCount] = { getSpanCount( *pMesh ) };
             Entry&       entry                            = _spans.mark( pMesh->getContentID(), arrCount );
             entry._payload._pMesh                         = pMesh;
         }
         // 쓸기: 이번 목록에 없는 메시의 칸을 돌려준다(구간은 구간 풀이 펜스 뒤에 돌려받는다). 메시는 따라가지 않는다.
         const auto onRemove = [this]( const Entry& entry )
         {
-            if ( entry._payload._slot != kInvalidPoolBase )
-                (void)_freeSlot.release( _listMesh, entry._payload._slot ); // 비우기 전 값(메시)은 쓰지 않는다
+            const uint32 slot = entry._payload._slot;
+            if ( slot == kInvalidPoolBase )
+                return;
+            (void)_freeSlot.release( _listMesh, slot ); // 비우기 전 값(메시)은 쓰지 않는다
+            if ( slot < _listSlotUploaded.size() )
+                _listSlotUploaded[slot].reset(); // 이 칸을 받는 메시는 자기 벌을 올린다
         };
         const bool bChanged = _spans.sweep( onRemove );
         if ( _spans.isEmpty() )
@@ -686,17 +758,14 @@ namespace sw
             _spans.clear();
             _listMesh.clear();
             _freeSlot.clear();
-            _listProgramGeneration.clear();
+            _listProgramSlot.clear();
             _listSlotUploaded.clear();
             return bChanged || bHadMorph;
         }
         if ( bChanged == false && bRepack == false )
             return false;
 
-        // 칸이 바뀌었을 수 있다 — 다음 updatePrograms 가 프로그램 표를 다시 올린다(같은 칸에 다른 메시가 들어와 번호가 우연히 같을 수 있다).
-        _listProgramGeneration.clear();
-        _listSlotUploaded.clear(); // 새로 올린 레스트는 처음 정점이다 — 동적 메시는 지금 벌을 다시 올린다
-
+        // 남은 메시의 구간 · 칸 · 올린 벌은 그대로다. 주인이 바뀐 칸은 `updatePrograms` 가 내용 토큰으로 알아낸다. 다시 꾸릴 때만 모두 다시 올린다(`repack`).
         // 들어온 메시(예산 때문에 못 들어간 메시의 다시 시도 포함)에 구간과 칸을 준다. 하나라도 자리가 없으면 새 버퍼로 다시 채운다.
         const bool bNeedsRepack = bRepack || _restBuffer.isValid() == false;
         if ( bNeedsRepack || placeAdded( pDevice, uploadRetry ) == false )
@@ -735,6 +804,8 @@ namespace sw
             return true;
         };
         _listScratchFillChunk.clear(); // 자리가 모자랐던 `placeAdded` 가 쌓은 일은 버린다
+        _listProgramSlot.clear();      // 구간의 시작이 모두 바뀐다 — 칸 표를 다시 짓는다
+        _listSlotUploaded.clear();     // 새 레스트는 처음 정점이고 위치 구간도 옮겨진다 — 동적 메시는 지금 벌을 다시 올린다
         const uint32 unplacedCount = _spans.repack( arrMinimum, arrMaximum, create, [&]( const IdentityToken&, Entry& entry, bool bPlaced )
         {
             if ( bPlaced == false )
@@ -796,91 +867,124 @@ namespace sw
         {
             _programBuffer.release( pDevice );
             _dynamicPositionBuffer.release( pDevice );
-            _listSlotPositionBase.clear();
-            _listProgramGeneration.clear();
+            _listProgramSlot.clear();
             return;
         }
-        // 칸마다 번호만 본다(프로그램을 바꾸지 않는 프레임은 잠금도 없다). 하나라도 다르면 표와 프로그램을 통째로 다시 올린다 - 미리보기 몇 개 규모다.
-        bool bSame = _listProgramGeneration.size() == _listMesh.size() && _programBuffer.isValid();
-        // 나간 메시의 칸은 nullptr 이다 - 번호 대신 kUint64 를 둔다(그 칸의 표 값은 -1, 프로그램 없음).
-        for ( size_t slot = 0; slot < _listMesh.size() && bSame; ++slot )
+        // 칸마다 주인과 번호만 본다(바뀌지 않은 프레임은 잠금도 없다). 새로 올릴 프로그램이 없으면 바뀐 칸의 표 값만 고친다.
+        _listScratchProgramRegion.clear();
+        bool bRebuild = _listProgramSlot.size() != _listMesh.size() || _programBuffer.isValid() == false;
+        for ( size_t slot = 0; slot < _listMesh.size() && bRebuild == false; ++slot )
         {
-            const Mesh*  pMesh      = _listMesh[slot];
-            const uint64 generation = ( pMesh != nullptr ) ? pMesh->getGPUDeformProgramGeneration() : constant::InvalidIndex::kUint64;
-            bSame                   = _listProgramGeneration[slot] == generation;
+            const Mesh* const pMesh = _listMesh[slot];
+            const ProgramSlot current{ pMesh != nullptr ? pMesh->getContentID() : IdentityToken{}, pMesh != nullptr ? pMesh->getGPUDeformProgramGeneration() : constant::InvalidIndex::kUint64 };
+            if ( _listProgramSlot[slot] == current )
+                continue;
+            const optional<float32> start = findProgramStart( pMesh );
+            if ( start.has_value() == false )
+            {
+                bRebuild = true;
+                break;
+            }
+            _listProgramSlot[slot]  = current;
+            _listProgram[slot]      = makeSlotHead( pMesh, *start );
+            const uint32 byteOffset = static_cast<uint32>( slot ) * GPUDeformPoolInternal::kElementStride;
+            _listScratchProgramRegion.push_back( RHIBufferCopyRegion{ byteOffset, byteOffset, GPUDeformPoolInternal::kElementStride } );
         }
-        if ( bSame )
+        if ( bRebuild == false && _listScratchProgramRegion.empty() )
             return;
 
-        SW_PROFILE_SCOPE( "RT.Deform.rebuildPrograms" ); // 모프 집합이나 프로그램이 바뀐 프레임에만 찍힌다(이웃 표 짓기 · 업로드)
-        _listProgramGeneration.resize( _listMesh.size() );
-        _listScratchProgram.assign( _listMesh.size(), float4{ -1.0f, 0.0f, 0.0f, 0.0f } );
-        _listSlotPositionBase.assign( _listMesh.size(), 0u );
-        uint32 positionElementCount = 0;
-        // 이웃 표는 위상만의 값이라 인덱스가 같은 동적 메시는 한 벌을 나눠 쓴다(같은 격자의 천 여러 벌). 나눠 쓰지 않으면 집합이 바뀌는 프레임마다 모두의 표를 다시 만들어 올린다.
-        vector<pair<const Mesh*, float32>> listNeighborTable;
+        SW_PROFILE_SCOPE( "RT.Deform.rebuildPrograms" ); // 칸의 주인이나 프로그램이 바뀐 프레임에만 찍힌다
+        RHISubmitResult result = RHISubmitResult::Accepted;
+        if ( bRebuild )
+        {
+            rebuildPrograms( pDevice );
+            result = GPUDeformPoolInternal::uploadAll( phase, _programBuffer, _listProgram.data(), static_cast<uint32>( _listProgram.size() ) );
+        }
+        else
+        {
+            result = _programBuffer.uploadDirtyRegions( phase, _listProgram.data(), static_cast<uint32>( _listProgram.size() ) * GPUDeformPoolInternal::kElementStride, _listScratchProgramRegion );
+        }
+        // 못 올렸으면 칸 기록을 비운다. 다음 호출이 표와 프로그램을 다시 올린다.
+        if ( result != RHISubmitResult::Accepted )
+            _listProgramSlot.clear();
+    }
+
+    void GPUMorphRestPool::rebuildPrograms( IRHIDevice* pDevice )
+    {
+        _listProgramSlot.assign( _listMesh.size(), ProgramSlot{} );
+        _listProgram.assign( _listMesh.size(), makeSlotHead( nullptr, kNoProgram ) );
+        _listNeighborTable.clear();
+        bool bAnyNormalRebuild = false;
         for ( size_t slot = 0; slot < _listMesh.size(); ++slot )
         {
-            const Mesh* pMesh = _listMesh[slot];
+            const Mesh* const pMesh = _listMesh[slot];
             if ( pMesh == nullptr )
-            {
-                _listProgramGeneration[slot] = constant::InvalidIndex::kUint64;
                 continue;
-            }
-            _listProgramGeneration[slot]                      = pMesh->getGPUDeformProgramGeneration(); // 사본보다 먼저 읽는다 - 사이에 바뀌면 다음 프레임에 다시 올린다
-            const shared_ptr<const vector<float4>> program    = pMesh->getGPUDeformProgram();
-            const bool                             bNoProgram = program == nullptr || program->empty();
-            if ( pMesh->isGPUNormalRebuild() == false && bNoProgram )
-                continue;
-            const Mesh* pShared = nullptr;
-            if ( pMesh->isGPUNormalRebuild() )
-            {
-                for ( const auto& [pOther, tableStart] : listNeighborTable )
-                {
-                    if ( pOther->getVertexCount() == pMesh->getVertexCount() && pOther->getIndices() == pMesh->getIndices() )
-                    {
-                        pShared                      = pOther;
-                        _listScratchProgram[slot]._x = tableStart;
-                        break;
-                    }
-                }
-            }
-            if ( pShared == nullptr )
-                _listScratchProgram[slot]._x = static_cast<float32>( _listScratchProgram.size() );
-            // y = 이 메시 구간의 풀 안 시작 정점 - 컴퓨트의 정점 번호는 풀 전체 번호라, 메시별 표(정점 UV 등)를 읽는 프로그램이 메시 안 번호를 구하는 데 쓴다.
-            // 구간이 바뀌는 때(`update` 의 집합 변경)는 세대 표를 비워 이 표가 다시 올라간다. 정확한 정수(2^24 미만)라 float 로 싣는다.
-            const Entry* const pEntry = _spans.find( pMesh->getContentID() );
-            if ( pEntry != nullptr && pEntry->isPlaced() )
-                _listScratchProgram[slot]._y = static_cast<float32>( pEntry->_arrBase[0] );
-            if ( pMesh->isGPUNormalRebuild() )
-            {
-                // z = 1 이면 "프로그램" 은 이웃 삼각형 표다 — 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다.
-                _listScratchProgram[slot]._z = 1.0f;
-                // w = 이 메시의 원천 위치 구간이 시작하는 원소. 구간은 정점 수만큼 잡는다(원천 수는 그 약수라 넘지 않는다).
-                _listScratchProgram[slot]._w = static_cast<float32>( positionElementCount );
-                _listSlotPositionBase[slot]  = positionElementCount;
-                positionElementCount += shaderslot::kDynamicPositionHeaderFloat4 + pMesh->getVertexCount();
-                if ( pShared == nullptr )
-                {
-                    listNeighborTable.emplace_back( pMesh, _listScratchProgram[slot]._x );
-                    appendNeighborTable( pMesh->getIndices(), pMesh->getVertexCount(), _listScratchProgram );
-                }
-            }
-            else
-            {
-                _listScratchProgram.insert( _listScratchProgram.end(), program->begin(), program->end() );
-            }
+            _listProgramSlot[slot]        = ProgramSlot{ pMesh->getContentID(), pMesh->getGPUDeformProgramGeneration() }; // 사본보다 먼저 읽는다 - 사이에 바뀌면 다음 프레임에 다시 올린다
+            const optional<float32> found = findProgramStart( pMesh );
+            const float32           start = found.has_value() ? *found : appendProgram( *pMesh );
+            _listProgram[slot]            = makeSlotHead( pMesh, start );
+            bAnyNormalRebuild             = bAnyNormalRebuild || pMesh->isGPUNormalRebuild();
         }
-        // 동적 메시가 없어도 머리만큼은 만들어 둔다 — 모프 컴퓨트가 늘 이 버퍼를 걸고, 빈 디스크립터를 읽으면 장치가 멈추는 백엔드가 있다.
-        const uint64 positionGeneration = _dynamicPositionBuffer._generation;
-        if ( _dynamicPositionBuffer.ensureCapacity( pDevice, GPUDeformPoolInternal::kElementStride, MathUtil::max( positionElementCount, shaderslot::kDynamicPositionHeaderFloat4 ), kRHIStructuredReadUsage, true, false,
-                                                    nullptr ) == false )
+        // 위치 구간은 레스트 구간과 자리가 같아 용량도 같다. 동적 메시가 없어도 머리만큼은 만들어 둔다 — 모프 컴퓨트가 늘 이 버퍼를 걸고, 빈 디스크립터를 읽으면 장치가 멈추는 백엔드가 있다.
+        const uint32 positionElementCount = bAnyNormalRebuild ? getCapacity() : shaderslot::kDynamicPositionHeaderFloat4;
+        const uint64 positionGeneration   = _dynamicPositionBuffer._generation;
+        if ( _dynamicPositionBuffer.ensureCapacity( pDevice, GPUDeformPoolInternal::kElementStride, positionElementCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
             SW_LOG_ERROR_ID( "GPUDeformPool.FailedCreateDynamicPosition", "Failed to create the dynamic mesh position buffer (%# float4) - morph meshes are not deformed", positionElementCount );
         else if ( _dynamicPositionBuffer._generation != positionGeneration )
             _listSlotUploaded.clear(); // 새 버퍼는 비어 있다 — 지금 벌을 다시 올린다
-        // 못 올렸으면 세대 표를 비운다. 다음 호출이 표와 프로그램을 다시 올린다.
-        if ( GPUDeformPoolInternal::uploadAll( phase, _programBuffer, _listScratchProgram.data(), static_cast<uint32>( _listScratchProgram.size() ) ) != RHISubmitResult::Accepted )
-            _listProgramGeneration.clear();
+    }
+
+    uint32 GPUMorphRestPool::getSpanCount( const Mesh& mesh )
+    {
+        return mesh.getVertexCount() + ( mesh.isGPUNormalRebuild() ? shaderslot::kDynamicPositionHeaderFloat4 : 0u );
+    }
+
+    optional<float32> GPUMorphRestPool::findProgramStart( const Mesh* pMesh ) const
+    {
+        if ( pMesh == nullptr )
+            return kNoProgram;
+        if ( pMesh->isGPUNormalRebuild() == false )
+        {
+            const shared_ptr<const vector<float4>> program = pMesh->getGPUDeformProgram();
+            if ( program != nullptr && program->empty() == false )
+                return nullopt;
+            return kNoProgram;
+        }
+        // 이웃 표는 위상만의 값이라 인덱스가 같은 동적 메시는 한 벌을 나눠 쓴다(같은 격자의 천 여러 벌).
+        for ( const NeighborTable& table : _listNeighborTable )
+        {
+            if ( table._vertexCount == pMesh->getVertexCount() && table._listIndex == pMesh->getIndices() )
+                return table._start;
+        }
+        return nullopt;
+    }
+
+    float32 GPUMorphRestPool::appendProgram( const Mesh& mesh )
+    {
+        const float32 start = static_cast<float32>( _listProgram.size() );
+        if ( mesh.isGPUNormalRebuild() )
+        {
+            appendNeighborTable( mesh.getIndices(), mesh.getVertexCount(), _listProgram );
+            _listNeighborTable.push_back( NeighborTable{ mesh.getIndices(), mesh.getVertexCount(), start } );
+            return start;
+        }
+        const shared_ptr<const vector<float4>> program = mesh.getGPUDeformProgram();
+        if ( program == nullptr || program->empty() )
+            return kNoProgram; // 게임 스레드가 그 사이에 뗐다
+        _listProgram.insert( _listProgram.end(), program->begin(), program->end() );
+        return start;
+    }
+
+    float4 GPUMorphRestPool::makeSlotHead( const Mesh* pMesh, float32 programStart ) const
+    {
+        const uint32 base = pMesh != nullptr ? findBase( *pMesh ) : kInvalidPoolBase;
+        if ( base == kInvalidPoolBase )
+            return float4{ kNoProgram, 0.0f, 0.0f, 0.0f };
+        // y = 이 메시 구간의 풀 안 시작 정점 - 컴퓨트의 정점 번호는 풀 전체 번호라, 메시별 표(정점 UV 등)를 읽는 프로그램이 메시 안 번호를 구하는 데 쓴다. 정확한 정수(2^24 미만)라 float 로 싣는다.
+        const float32 baseVertex = static_cast<float32>( base );
+        // z = 1 이면 "프로그램" 은 이웃 삼각형 표다 — 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다. 원천 위치는 위치 버퍼의 같은 구간(w)에 있다.
+        return pMesh->isGPUNormalRebuild() ? float4{ programStart, baseVertex, 1.0f, baseVertex } : float4{ programStart, baseVertex, 0.0f, 0.0f };
     }
 
     void GPUMorphRestPool::appendNeighborTable( const vector<uint32>& listIndex, uint32 vertexCount, vector<float4>& inoutListElement )
@@ -939,15 +1043,17 @@ namespace sw
             if ( dynamicMesh._pMesh->isGPUNormalRebuild() && _dynamicPositionBuffer.isValid() )
             {
                 const uint32 elementCount = shaderslot::kDynamicPositionHeaderFloat4 + GPUDeformPoolInternal::getPositionCount( vertices );
-                const uint32 first        = GPUDeformPoolInternal::appendFillRegion( _listScratchPositionRegion, _listSlotPositionBase[slot], elementCount, GPUDeformPoolInternal::kElementStride );
+                SW_ASSERT( elementCount <= pEntry->_arrCount[0] ); // `getSpanCount` 가 머리 몫을 더했다
+                const uint32 first = GPUDeformPoolInternal::appendFillRegion( _listScratchPositionRegion, pEntry->_arrBase[0], elementCount, GPUDeformPoolInternal::kElementStride );
                 _listScratchPositionFill.push_back( PositionFill{ &vertices, first } );
             }
             // 원천 위치만 든 벌은 레스트(UV · 칸 번호)가 첫 기하 그대로다. 정점이 온 벌은 UV · 색도 바뀌었을 수 있다.
             if ( vertices.hasSourcePositions() == false )
             {
-                SW_ASSERT( vertices._listVertex.size() == pEntry->_arrCount[0] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
-                const uint32 restFirst = GPUDeformPoolInternal::appendFillRegion( _listScratchRegion, pEntry->_arrBase[0], pEntry->_arrCount[0] );
-                queueRests( *dynamicMesh._pMesh, vertices._listVertex, pEntry->_arrCount[0], slot, restFirst );
+                const uint32 vertexCount = static_cast<uint32>( vertices._listVertex.size() );
+                SW_ASSERT( vertexCount <= pEntry->_arrCount[0] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
+                const uint32 restFirst = GPUDeformPoolInternal::appendFillRegion( _listScratchRegion, pEntry->_arrBase[0], vertexCount );
+                queueRests( *dynamicMesh._pMesh, vertices._listVertex, vertexCount, slot, restFirst );
             }
             _listSlotUploaded[slot] = dynamicMesh._pVertices;
         }
@@ -976,9 +1082,8 @@ namespace sw
         _restBuffer.release( pDevice );
         _programBuffer.release( pDevice );
         _dynamicPositionBuffer.release( pDevice );
-        _listSlotPositionBase.clear();
         _listMesh.clear();
-        _listProgramGeneration.clear();
+        _listProgramSlot.clear();
         _listSlotUploaded.clear();
         _freeSlot.clear();
         _spans.clear();
@@ -1050,8 +1155,13 @@ namespace sw
         _listBuiltLOD.clear();
         _listBuiltOptional.clear();
         _listBuiltContentID.clear();
+        _listDrawnSlotResult.clear();
         _vertexCount    = 0;
-        _bLayoutChanged = SW_TRUE;
+        _halfCapacity   = 0;
+        _vertexBase     = 0;
+        _bResultMoved   = SW_TRUE;
+        _bLayoutRebuilt = SW_FALSE;
+        _bPreviousMoved = SW_FALSE;
         _bHistoryValid  = SW_FALSE;
         _bOverflowed    = SW_FALSE;
     }
