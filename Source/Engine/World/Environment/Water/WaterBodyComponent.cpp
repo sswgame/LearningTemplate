@@ -337,7 +337,9 @@ namespace sw
         SceneComponent::onBeginPlay();
         GameObjectManager* pManager = findMutableManager();
         // 지형 없이 지었는데 지금은 이 자리에 지형이 있을 때만 다시 짓는다(지형이 뒤에 생긴 로드 순서). 열린 물은 다시 짓지 않는다.
-        const bool bNothingToRebuild = pManager == nullptr || _bBuiltOnTerrain;
+        // 바다 격자는 지형 깊이를 굽지 않는다.
+        const bool bDepthResolved    = _bBuiltOnTerrain || _shape == WaterBodyShape::Ocean;
+        const bool bNothingToRebuild = pManager == nullptr || bDepthResolved;
         if ( bNothingToRebuild || TerrainComponent::findTerrainAt( *pManager, _surfaceOrigin._x, _surfaceOrigin._z ) == nullptr )
             return;
         queueRebuild( *pManager );
@@ -351,6 +353,20 @@ namespace sw
         {
             if ( _batch != nullptr )
                 _batch->markAllEntriesDirty();
+            return;
+        }
+        // 색 · 파도 · 물속 안개 · 표면 종류는 수면 메시를 바꾸지 않는다(파도는 정점 셰이더가 민다). 목록에 없는 칸은 다시 짓는다.
+        const bool bShading    = propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _shallowColor ) || propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _deepColor ) ||
+                                 propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _skyColor ) || propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _deepDepth ) ||
+                                 propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _foamWidth ) || propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _rippleStrength );
+        const bool bUnderwater = propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _fogColor ) || propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _fogDensity ) ||
+                                 propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _bUnderwaterFog ) || propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _surfaceType );
+        const bool bAppearance = bShading || bUnderwater;
+        if ( bAppearance || propertyName == SW_PROPERTY_NAME( WaterBodyComponent, _listWave ) )
+        {
+            if ( _batch != nullptr )
+                _batch->setLocalBoundsRadius( 0, computeBoundsRadius() ); // 파도 진폭이 바운드에 든다
+            writeMaterialValues();
             return;
         }
         rebuildSurface();
@@ -612,6 +628,7 @@ namespace sw
 
     shared_ptr<Mesh> WaterBodyComponent::loadSurfaceMesh()
     {
+        SW_PROFILE_SCOPE( "GT.Water.loadSurfaceMesh" ); // 다시 짓기 가운데 메시 몫(나머지는 머티리얼 · 배치 등록)
         // 구운 깊이는 쿠킹 때의 지형이다 — 지형이 뒤에 서도 다시 짓지 않는다(`onBeginPlay`).
         if ( _bakedSurface.empty() == false )
         {

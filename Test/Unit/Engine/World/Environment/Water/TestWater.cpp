@@ -13,6 +13,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 
@@ -433,6 +434,34 @@ SW_TEST_CASE( WaterTest, WaveAmplitudeScaleReachesShaderValuesAndQueries )
     pWater->setWaveAmplitudeScale( -1.0f );
     SW_REQUIRE_TRUE( WaterBodyComponentTestAccess::tryComputeSurfaceHeight( *pWater, 3.0f, -2.0f, height ) );
     SW_EXPECT_NEAR( 0.0f, height, 1.0e-6f );
+}
+
+/**
+ * @brief [WaterTest] 색 · 파도 · 안개 값을 고치면 수면 배치를 다시 짓지 않고, 격자 셀 크기를 고치면 다시 짓는다
+ * @details 변이: 모든 속성에서 다시 지으면 앞의 단언이, 모양 칸을 값 목록에 넣으면 뒤의 단언이 진다. 배치를 빼고 넣으면 레지스트리의 집합 세대가 오른다.
+ */
+SW_TEST_CASE( WaterTest, ShadingPropertyKeepsSurface )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Lake" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    WaterBodyComponent* pWater = pObject->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pWater );
+    pWater->setSize( float2{ 8.0f, 8.0f } );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    WaterBodyComponentTestAccess::rebuildSurface( *pWater );
+    SW_REQUIRE_TRUE( WaterTestUtil::hasSurface( *pWater ) );
+
+    const uint64 generation = manager.getPrimitiveRegistry().getSetGeneration();
+    for ( const utf8* pName : { "_shallowColor", "_deepDepth", "_listWave", "_fogDensity" } )
+    {
+        pWater->onPropertyChanged( PropertyName::fromData( hashed_string( pName ) ) );
+    }
+    SW_EXPECT_EQUAL( generation, manager.getPrimitiveRegistry().getSetGeneration() );
+
+    pWater->onPropertyChanged( PropertyName::fromData( hashed_string( "_cellSize" ) ) );
+    SW_EXPECT_TRUE( manager.getPrimitiveRegistry().getSetGeneration() != generation );
+    SW_EXPECT_TRUE( WaterTestUtil::hasSurface( *pWater ) );
 }
 
 /**

@@ -3,12 +3,14 @@
 
 #include "Core/Container/map.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/World/WaterSurfaceBuilder.h"
 
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Scene/Scene.h"
@@ -40,6 +42,24 @@ namespace
             "</gameObjects>";
 
         static string makeScene() { return test::SceneXMLTestUtil::makeMinimal( "WaterCook", kGameObjectNodes ); }
+
+        /** @brief @p data 의 삼각형을 모서리마다 정점 하나인 목록으로 펼쳐, 옛 길(@p bTangents 면 탄젠트 구하기 → 용접)로 다시 지은 결과가 바이트까지 같은지 봅니다. */
+        static bool isSameAsWeldedTriangleList( const MeshAssetData& data, bool bTangents )
+        {
+            vector<MeshVertex> listCorner;
+            for ( const uint32 index : data._listIndex )
+            {
+                listCorner.push_back( data._listVertex[index] );
+            }
+            if ( bTangents )
+                MeshTangentBuilder::computeTangents( listCorner );
+            vector<MeshVertex> listVertex;
+            vector<uint32>     listIndex;
+            MeshTangentBuilder::weldTriangleList( listCorner, listVertex, listIndex );
+            const bool bSameSize = listVertex.size() == data._listVertex.size() && listIndex.size() == data._listIndex.size();
+            return bSameSize && Memory::compare( listVertex.data(), data._listVertex.data(), listVertex.size() * sizeof( MeshVertex ) ) == 0 &&
+                   Memory::compare( listIndex.data(), data._listIndex.data(), listIndex.size() * sizeof( uint32 ) ) == 0;
+        }
 
         /** @brief 이름이 @p name 인 구간입니다. 없으면 nullptr 입니다. */
         static const MeshSection* findSection( const MeshAssetData& data, const hashed_string& name )
@@ -121,6 +141,49 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
     const GameObject* const pOther = objects.findGameObjectByName( hashed_string( "Other" ) );
     SW_REQUIRE_NOT_NULL( pOther );
     SW_EXPECT_TRUE( pOther->getComponent<WaterBodyComponent>() == nullptr );
+}
+
+/**
+ * @brief [WaterSurfaceCookTest] 바로 지은 인덱스 수면은 삼각형 목록으로 펼쳐 용접한 결과와 바이트까지 같다(호수 · 굽이와 낙차와 장애물이 있는 강 · 바다)
+ * @details 변이: 정점 번호를 격자 차례로 두거나, 같은 자리 정점을 둘로 내거나, 강의 탄젠트를 빼면 바이트 비교가 진다. 사각형의 감는 차례가 바뀌면 호수 첫 삼각형 단언이 진다.
+ */
+SW_TEST_CASE( WaterSurfaceCookTest, IndexedSurfaceMatchesWeldedTriangleList )
+{
+    GameObject         lakeOwner;
+    GameObject         riverOwner;
+    GameObject         oceanOwner;
+    WaterBodyComponent lake{ lakeOwner };
+    WaterBodyComponent river{ riverOwner };
+    WaterBodyComponent ocean{ oceanOwner };
+    lake.setSize( float2{ 8.0f, 6.0f } ); // 셀 1 m = 8 × 6 칸
+    river.setShape( WaterBodyShape::River );
+    river.setRiverPath( { float3{ 0.0f, 5.0f, 0.0f }, float3{ 10.0f, 5.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, float3{ 20.0f, 0.0f, 0.0f }, float3{ 20.0f, 0.0f, 20.0f } }, 4.0f );
+    river.setFlow( 1.0f, 0.0f );
+    WaterBodyComponentTestAccess::setFlowObstacle( river, WaterFlowObstacle{ float2{ 15.0f, 0.0f }, float2{ 15.0f, 0.0f }, 0.5f } );
+    ocean.setShape( WaterBodyShape::Ocean );
+    ocean.setSize( float2{ 640.0f, 640.0f } );
+
+    MeshAssetData lakeSurface{};
+    MeshAssetData riverSurface{};
+    MeshAssetData oceanSurface{};
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( lake, float3{}, nullptr, lakeSurface ) );
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( river, float3{}, nullptr, riverSurface ) );
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( ocean, float3{}, nullptr, oceanSurface ) );
+
+    SW_EXPECT_TRUE( Util::isSameAsWeldedTriangleList( lakeSurface, false ) );
+    SW_EXPECT_TRUE( Util::isSameAsWeldedTriangleList( riverSurface, true ) );
+    SW_EXPECT_TRUE( Util::isSameAsWeldedTriangleList( oceanSurface, false ) );
+
+    SW_REQUIRE_EQUAL( size_t{ 9 * 7 }, lakeSurface._listVertex.size() );
+    SW_REQUIRE_EQUAL( size_t{ 8 * 6 * 6 }, lakeSurface._listIndex.size() );
+    // 첫 사각형의 첫 삼각형은 (x0, z0) → (x0, z1) → (x1, z1) 이다.
+    const float2 arrExpected[3] = { float2{ -4.0f, -3.0f }, float2{ -4.0f, -2.0f }, float2{ -3.0f, -2.0f } };
+    for ( uint32 corner = 0; corner < 3; ++corner )
+    {
+        const float3 position = lakeSurface._listVertex[lakeSurface._listIndex[corner]].getPosition();
+        SW_EXPECT_NEAR( arrExpected[corner]._x, position._x, 1.0e-5f );
+        SW_EXPECT_NEAR( arrExpected[corner]._y, position._z, 1.0e-5f );
+    }
 }
 
 /**
