@@ -31,14 +31,6 @@ namespace
 
         static bool isSameTile( const ShadowTileDraw& first, const ShadowTileDraw& second ) { return test::ReflectedMethod<bool( const ShadowTileDraw&, const ShadowTileDraw& )>::callStatic<ShadowCache>( kIsSameTile, first, second ); }
     };
-
-    /** @struct FrameShadowDataTestAccess @brief `FrameShadowData` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FrameShadowDataTestAccess
-    {
-        static constexpr const utf8* kPopulateContactShadows = "populateContactShadows";
-
-        static void populateContactShadows( vector<GPULight>& inoutListLight, FrameShadowData& outFrame ) { test::ReflectedMethod<void( vector<GPULight>&, FrameShadowData& )>::callStatic<FrameShadowData>( kPopulateContactShadows, inoutListLight, outFrame ); }
-    };
 } // namespace
 
 // 그림자 배치(아틀라스 칸 · 캐스케이드 · 점광 · 스폿 타일 · 뷰별 볼륨)를 GPU 없이 행렬과 칸으로 본다. 픽셀을 보는 GPU 테스트는 지금 없다(옛 RenderPassGPUTest 그림자 케이스, 3f70e665f3 에서 지웠다).
@@ -623,12 +615,12 @@ SW_TEST_CASE( ShadowSetupTest, ContactShadowsReachOnlyViewsTheirLightsTouch )
     farPoint._extra._y                = 0.3f;
     listLight.push_back( farPoint );
     sw::FrameShadowData frame;
-    FrameShadowDataTestAccess::populateContactShadows( listLight, frame );
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
     SW_EXPECT_TRUE( frame.hasContactShadows() );
     SW_EXPECT_FALSE( frame.hasContactShadowsIn( frustum ) ); // 빛의 구가 절두체 밖 — 화면에 닿는 픽셀이 없다
 
     listLight[0]._positionRadius = sw::float4{ 2.0f, 0.0f, 0.5f, 4.0f }; // 구가 절두체에 걸친다
-    FrameShadowDataTestAccess::populateContactShadows( listLight, frame );
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
     SW_EXPECT_TRUE( frame.hasContactShadowsIn( frustum ) );
 
     sw::GPULight sun{};
@@ -636,7 +628,7 @@ SW_TEST_CASE( ShadowSetupTest, ContactShadowsReachOnlyViewsTheirLightsTouch )
     sun._extra._y      = 0.5f;
     listLight[0]       = farPoint;
     listLight.push_back( sun );
-    FrameShadowDataTestAccess::populateContactShadows( listLight, frame );
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
     SW_EXPECT_TRUE( frame.hasContactShadowsIn( frustum ) ); // 방향광은 어디에나 닿는다
 }
 
@@ -664,7 +656,7 @@ SW_TEST_CASE( ShadowSetupTest, ContactShadowChannelsGoToLightsWithLengthDirectio
     listLight.push_back( freeform2D );
 
     sw::FrameShadowData frame;
-    FrameShadowDataTestAccess::populateContactShadows( listLight, frame );
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
     SW_EXPECT_TRUE( frame.hasContactShadows() );
     SW_EXPECT_NEAR( frame._contactShadowLights._x, 5.0f, 1e-6f ); // 방향광이 첫 채널
     SW_EXPECT_NEAR( frame._contactShadowLights._y, 0.0f, 1e-6f );
@@ -682,7 +674,7 @@ SW_TEST_CASE( ShadowSetupTest, ContactShadowChannelsGoToLightsWithLengthDirectio
         light._extra._y = 0.0f;
     }
     listLight[6]._extra._y = 0.4f;
-    FrameShadowDataTestAccess::populateContactShadows( listLight, frame );
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
     SW_EXPECT_FALSE( frame.hasContactShadows() );
     SW_EXPECT_NEAR( listLight[0]._extra._z, 0.0f, 1e-6f );
     SW_EXPECT_NEAR( listLight[5]._extra._z, 0.0f, 1e-6f );

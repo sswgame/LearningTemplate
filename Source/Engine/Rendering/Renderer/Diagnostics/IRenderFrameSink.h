@@ -1,7 +1,7 @@
 /**
  * @file IRenderFrameSink.h
  * @brief 주 렌더러의 프레임(그래프 · 씬 드로우 · 그림자 뷰)을 기록하는 개발 구현의 인터페이스와, 그 구현이 프레임 앞에서 정하는 값(`RenderFrameDevSettings`)입니다.
- * @details 거는 대상은 `DevCallTable::_renderFrame` 이고 구현은 `Dev/Tools/Client/Render/RenderFrameSink.cpp` 다. 화면 밖 렌더러는 부르지 않는다(`FrameRenderState::Dependencies::isMainRenderer`).
+ * @details 거는 대상은 `DevCallTable::_renderFrame` 이고 구현은 `Dev/Tools/Client/Render/RenderFrameSink.cpp` 다. 화면 밖 렌더러는 `onPassSelected` 만 부른다(`FrameRenderState::Dependencies::isMainRenderer`).
  *          장치 자원을 쥐는 검사(`IRenderFrameValidator`)와 합치지 않는다. 그쪽은 실행기마다 하나씩 만든다.
  */
 #pragma once
@@ -19,6 +19,8 @@ namespace sw
     class RenderGraph;
     struct GPUMeshBatch;
     struct GPUMeshBatchPSO;
+    struct RenderFramePacket;
+    struct RenderPassTypeInfo;
 
     /**
      * @struct RenderFrameDevSettings
@@ -45,13 +47,17 @@ namespace sw
 
     /**
      * @class IRenderFrameSink
-     * @brief 프레임의 시작 · 끝은 렌더 스레드가, 드로우 묶음과 그림자 뷰는 병렬 기록 워커도 함께 부릅니다.
+     * @brief 패킷은 게임 스레드가, 프레임의 시작 · 끝과 패스 고르기는 렌더 스레드가, 드로우 묶음과 그림자 뷰는 병렬 기록 워커도 함께 부릅니다.
      */
     class IRenderFrameSink
     {
     public:
         virtual ~IRenderFrameSink() = default;
 
+        /** @brief 게임 스레드가 활성 씬의 주 패킷을 다 지은 뒤입니다. 표시 플래그가 끈 기능의 값을 @p inoutPacket 에서 뺍니다. */
+        virtual void onPacketBuilt( RenderFramePacket& inoutPacket ) const = 0;
+        /** @brief 뷰 하나의 패스 고르기가 종류 @p type 의 효과가 꺼졌는지 정한 뒤입니다. @p inoutbEffectOff 를 true 로 바꾸면 그 뷰에서 꺼진 효과로 다룹니다. 뷰마다 · 패스마다 부릅니다. */
+        virtual void onPassSelected( const RenderPassTypeInfo& type, bool& inoutbEffectOff ) const = 0;
         /** @brief 프레임의 맨 앞입니다. 첨부를 나눠 쓰는 계획도 보여 줄 첨부를 읽습니다. @p inoutSettings 는 기본값으로 온다. */
         virtual void onFrameBegin( RenderFrameDevSettings& inoutSettings ) const = 0;
         /** @brief 두 그래프의 실행 순서가 정해졌고 씬을 기록하기 전입니다. @p inoutSettings 는 `onFrameBegin` 이 정한 값이다. */

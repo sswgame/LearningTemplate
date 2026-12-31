@@ -31,5 +31,7 @@ namespace sw::editor
         static void setBarCollapsed( string_view barID, bool bCollapsed );
         /** @brief 끌어 놓은 위치로 붙은 쪽 · 비율을 정하고 저장합니다(`SceneViewOverlayLayoutSubsystem::dropBar`). */
         static void dropBar( string_view barID, const float2& position, const float2& barSize, const float2& viewSize, float32 snapDistance );
+        /** @brief 렌더 표시 플래그 @p flagIndex(`EditorViewportOverlayViewState::_listShowFlag` 의 번호)를 켜거나 끕니다. 저장하지 않는다. */
+        static void setRenderFlagShown( uint32 flagIndex, bool bShown );
     };
 } // namespace sw::editor

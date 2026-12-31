@@ -186,13 +186,39 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CameraSpeed" ) );
             }
 
-            static void drawDisplayBar( EditorViewportOverlayBars& overlayBars, bool bVertical )
+            /** @brief 렌더 표시 플래그 단추와 목록 팝업입니다. 하나라도 껐으면 단추가 켜진 모양이다(그림이 평소와 다른 까닭이 보이게). 이름은 `-gv_hiddenShowFlags` 에 적는 그대로다. */
+            static void drawShowFlagsButton( const EditorViewportOverlayViewState& state )
+            {
+                bool bAnyHidden = false;
+                for ( const EditorViewportOverlayViewState::ShowFlagRow& flag : state._listShowFlag )
+                {
+                    bAnyHidden = bAnyHidden || flag._bShown == false;
+                }
+                if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##showFlags", bAnyHidden, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EdCommon", "ViewportShowFlags" ) } ) )
+                    EditorInputGUI::openPopup( "##ViewportShowFlagsPopup" );
+                EditorAutomationTags::record( "viewport.showFlags" );
+                if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##ViewportShowFlagsPopup" ) )
+                {
+                    for ( uint32 flagIndex = 0; flagIndex < static_cast<uint32>( state._listShowFlag.size() ); ++flagIndex )
+                    {
+                        const EditorViewportOverlayViewState::ShowFlagRow& flag   = state._listShowFlag[flagIndex];
+                        bool                                               bShown = flag._bShown;
+                        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, flag._pName, &bShown } ) )
+                            EditorViewportOverlaysViewModel::setRenderFlagShown( flagIndex, bShown );
+                        EditorAutomationTags::recordFormat( "viewport.showFlag.%#", StringUtil::toLower( flag._pName ) );
+                    }
+                }
+            }
+
+            static void drawDisplayBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
             {
                 // 씬 뷰 HUD — 게임 HUD 와 같은 섹션(언리얼 뷰포트 stat 에 해당). 켜고 끄기는 뷰마다, 섹션은 오른쪽 클릭 팝업(게임 HUD 와 같은 설정).
                 if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##hud", overlayBars._bShowHUD, SW_EDITOR_ICON( "Chart" ), SW_LOCKEY( "EdCommon", "ViewportHUD" ) } ) )
                     overlayBars._bShowHUD = ( overlayBars._bShowHUD == false );
                 EditorAutomationTags::record( "viewport.hud" );
                 EditorDebugHUDControls::drawSectionPopupOnRightClick( "##sceneHUDSections" );
+                nextItem( bVertical );
+                drawShowFlagsButton( state );
                 nextItem( bVertical );
                 if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##grid", overlayBars._bShowGrid, SW_EDITOR_ICON( "Grid" ), SW_LOCKEY( "EdCommon", "ViewportGrid" ) } ) )
                     overlayBars._bShowGrid = ( overlayBars._bShowGrid == false );
@@ -478,7 +504,7 @@ namespace sw::editor
                         EditorViewportOverlaysInternal::drawTransformBar( overlayBars, bVertical, toolbarState );
                         break;
                     case SceneViewOverlayBar::Display:
-                        EditorViewportOverlaysInternal::drawDisplayBar( overlayBars, bVertical );
+                        EditorViewportOverlaysInternal::drawDisplayBar( overlayBars, bVertical, toolbarState );
                         break;
                     case SceneViewOverlayBar::Tools:
                         EditorViewportOverlaysInternal::drawToolsBar( overlayBars, bVertical, toolbarState );

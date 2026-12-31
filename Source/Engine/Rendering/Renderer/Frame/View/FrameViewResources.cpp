@@ -12,6 +12,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -19,6 +20,7 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Diagnostics/IRenderFrameSink.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
@@ -619,18 +621,19 @@ namespace sw
         // 뒤에서부터 본다 — 패스가 돌지는 뒤의 패스가 그 출력을 읽는지로 정해진다(읽는 쪽은 늘 쓰는 쪽보다 뒤에 선언한다).
         for ( size_t passIndex = listPass.size(); passIndex-- > 0; )
         {
-            const RenderGraphPassDesc&  pass         = listPass[passIndex];
-            const RenderPassTypeInfo&   info         = RenderPassTypeInfo::find( pass._type );
-            const RenderPassCacheInputs cacheInputs  = info.getCacheInputs();
-            const bool                  bEffectOff   = Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
-            const bool                  bTypeHidden  = bEffectOff == false && isHiddenType( info.getRequiredVisibleBatches() );
-            const bool                  bTransparent = info.usesTransparentBatch();
-            const bool                  bSkipCopies  = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
-            const bool                  bSameInputs  = cacheInputs == RenderPassCacheInputs::CloudLayer ? view._skyCache._cloudFarPendingSlices == 0 : cacheInputs <= unchangedInputs;
-            const bool                  bHadOutput   = listCacheValid[passIndex] == SW_TRUE;
-            const bool                  bCacheValid  = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && bSameInputs;
-            listCacheValid[passIndex]                = SW_FALSE;
-            const auto isOutputNeeded                = [&]( const vector<uint8>& listFlag )
+            const RenderGraphPassDesc&  pass        = listPass[passIndex];
+            const RenderPassTypeInfo&   info        = RenderPassTypeInfo::find( pass._type );
+            const RenderPassCacheInputs cacheInputs = info.getCacheInputs();
+            bool                        bEffectOff  = Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
+            SW_DEV_CALL( _renderFrame, onPassSelected( info, bEffectOff ) );
+            const bool bTypeHidden    = bEffectOff == false && isHiddenType( info.getRequiredVisibleBatches() );
+            const bool bTransparent   = info.usesTransparentBatch();
+            const bool bSkipCopies    = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
+            const bool bSameInputs    = cacheInputs == RenderPassCacheInputs::CloudLayer ? view._skyCache._cloudFarPendingSlices == 0 : cacheInputs <= unchangedInputs;
+            const bool bHadOutput     = listCacheValid[passIndex] == SW_TRUE;
+            const bool bCacheValid    = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && bSameInputs;
+            listCacheValid[passIndex] = SW_FALSE;
+            const auto isOutputNeeded = [&]( const vector<uint8>& listFlag )
             {
                 return ContainerUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
                 { return Internal::isNeeded( output, listFlag ); } );

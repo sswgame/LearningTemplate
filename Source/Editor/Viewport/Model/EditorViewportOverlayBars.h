@@ -3,6 +3,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Base/Workspace/View/GizmoOperation.h"
@@ -29,6 +30,13 @@ namespace sw::editor
             bool   _bValid{ false };
         };
 
+        /** @brief 렌더 표시 플래그 하나입니다(`RenderShowFlags`). */
+        struct ShowFlagRow
+        {
+            const utf8* _pName{ nullptr };
+            bool        _bShown{ true };
+        };
+
         /** @brief 북마크 칸 수(Ctrl+1 … 9)입니다. */
         static constexpr uint32 kBookmarkSlotCount = 9;
 
@@ -37,8 +45,9 @@ namespace sw::editor
         uint32                   _supportedViewModeMask{ 0 }; ///< 렌더러가 그릴 수 있는 보기 모드 비트(`FrameRenderer::supportsViewMode`). 콤보가 나머지 항목을 끈다
         uint32                   _selectedObjectCount{ 0 };   ///< 메인 씬 선택의 오브젝트 수(트랜스폼 바 · 정렬 단추)
         GizmoToolState           _gizmoTool{};                ///< 씬 뷰의 기즈모 조작 · 로컬 스페이스(트랜스폼 바)
+        vector<ShowFlagRow>      _listShowFlag;               ///< 렌더 표시 플래그(표시 바의 팝업). 번호가 `RenderShowFlags` 의 항목 번호다
 
-        /** @brief 카메라 북마크 · 기즈모 도구 · 렌더러의 보기 모드 · 메인 선택 수를 @p outState 에 채웁니다. */
+        /** @brief 카메라 북마크 · 기즈모 도구 · 렌더러의 보기 모드 · 메인 선택 수 · 표시 플래그를 @p outState 에 채웁니다. */
         static void gather( EditorViewportOverlayViewState& outState );
     };
 

@@ -5,6 +5,8 @@
 
 #include "Core/Container/EnumArray.h"
 
+#include "Dev/Tools/Client/Render/RenderShowFlags.h"
+
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
@@ -48,6 +50,12 @@ namespace sw::editor
         }
         outState._selectedObjectCount = static_cast<uint32>( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() );
         outState._gizmoTool           = viewState.getGizmoTool();
+        const uint32 hiddenFlagMask   = RenderShowFlags::parseHiddenMask();
+        outState._listShowFlag.resize( RenderShowFlags::getCount() );
+        for ( uint32 flagIndex = 0; flagIndex < RenderShowFlags::getCount(); ++flagIndex )
+        {
+            outState._listShowFlag[flagIndex] = ShowFlagRow{ RenderShowFlags::getName( flagIndex ), ( hiddenFlagMask & ( 1u << flagIndex ) ) == 0u };
+        }
     }
 
     void EditorViewportOverlayBars::applyGizmoToolRequest()
