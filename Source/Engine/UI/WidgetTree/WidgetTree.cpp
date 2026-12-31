@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/UI/Render/UIPaintPass.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
@@ -183,6 +183,10 @@ namespace sw
             unregisterName( widget );
         if ( _focusedWidget == widget._id )
             _focusedWidget = kInvalidWidgetID;
+        // 지난 출력은 위젯 캐시를 가리킨다. 떨어진 위젯은 곧 지워질 수 있으니 여기서 버린다.
+        _paint._bOutputStale = SW_TRUE;
+        if ( _paint._output != nullptr )
+            _paint._output->_listSource.clear();
     }
 
     void WidgetTree::registerName( Widget& widget )

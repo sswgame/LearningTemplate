@@ -2,6 +2,9 @@
 
 #include "Engine/UI/Render/UICanvasPaintState.h"
 
+#include "Core/Container/span.h"
+#include "Core/Log/FatalFormat.h"
+
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Input/UIInputRouter.h"
@@ -23,15 +26,16 @@ namespace sw
     {
     }
 
-    CanvasDrawList& UICanvasOutput::beginPaint( const float2& targetSize )
+    void UICanvasOutput::publish( UIPaintScratch& scratch, const float2& targetSize )
     {
-        _scratch.clear();
-        _scratch._targetSize = targetSize;
-        return _scratch;
-    }
-
-    void UICanvasOutput::endPaint()
-    {
+        {
+            // 사각형은 위젯 캐시에서 이 목록으로 한 번만 옮긴다. 예전에는 트리마다 제 목록에 잇고 그것을 다시 베꼈다(ui_widgets x60 에서 약 700 KB).
+            SW_PROFILE_SCOPE( "Job.UI.Paint.Append" );
+            _scratch._targetSize = targetSize;
+            _scratch.assignDrawLists( span<const CanvasDrawList::Source>{ scratch._listSource.data(), scratch._listSource.size() }, scratch._listQuadCopy );
+            scratch._listSource.clear(); // 위젯을 가리키는 값은 이 호출 밖에 남기지 않는다
+        }
+        SW_PROFILE_SCOPE( "Job.UI.Paint.Compare" ); // 목록 전체의 바이트 비교 — 사각형 수에 비례한다
         if ( _scratch.isSameContent( *_pCanvas ) )
             return;
         // 바뀐 목록은 새 공유 목록으로 낸다 — 패킷(렌더 스레드)이 지난 목록을 쥐고 있을 수 있어 제자리에 쓰지 않는다.
@@ -47,10 +51,10 @@ namespace sw
     {
         if ( measuredCount == 0 && UIPaintPass::canReuseOutput( tree, context, targetSize ) )
             return;
-        CanvasDrawList& canvas = beginPaint( targetSize );
-        CanvasPainter   painter( canvas, context._uiScale );
-        (void)UIPaintPass::paint( tree, context, painter, canvas );
-        endPaint();
+        CanvasDrawList unused{}; // 순회는 이 도구로 칠하지 않는다
+        CanvasPainter  painter( unused, context._uiScale );
+        (void)UIPaintPass::paintSources( tree, context, targetSize, painter );
+        publish( *context._pScratch, targetSize );
     }
 
     UICanvasPaintState::UICanvasPaintState()
@@ -108,19 +112,17 @@ namespace sw
                _canvas.getCanvas()._targetSize == targetSize;
     }
 
-    CanvasDrawList& UICanvasPaintState::beginPaint( bool bReusableFrame, UILayerMask hiddenLayers, const float2& targetSize )
+    void UICanvasPaintState::beginPaint( bool bReusableFrame, UILayerMask hiddenLayers )
     {
         _listPaintedTree.clear();
         _bLastCanvasReusable = bReusableFrame ? SW_TRUE : SW_FALSE;
         _paintedHiddenLayers = hiddenLayers;
-        return _canvas.beginPaint( targetSize );
     }
 
-    void UICanvasPaintState::endPaint( uint32 deferredGlyphCount )
+    void UICanvasPaintState::endPaint( UIPaintScratch& scratch, const float2& targetSize, uint32 deferredGlyphCount )
     {
         _deferredGlyphCount = deferredGlyphCount;
-        SW_PROFILE_SCOPE( "Job.UI.Paint.Compare" ); // 목록 전체의 바이트 비교 — 사각형 수에 비례한다
-        _canvas.endPaint();
+        _canvas.publish( scratch, targetSize );
     }
 
     void UICanvasPaintState::paintScreens( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize,
@@ -145,12 +147,18 @@ namespace sw
             SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), _canvas.getCanvas()._listQuad.size() );
             return;
         }
-        CanvasDrawList& target = beginPaint( bReusableFrame, hiddenLayers, physicalSize );
+        if ( context._pScratch == nullptr )
+            FatalFormat::reportFatalError( "UICanvasPaintState::paintScreens needs UIPaintContext::_pScratch - the painting owner must pass its scratch" );
+        UIPaintScratch& scratch = *context._pScratch;
+        beginPaint( bReusableFrame, hiddenLayers );
         for ( const unique_ptr<UIScreen>& screen : listScreen )
         {
             addPaintedTree( screen->getTree() );
         }
-        CanvasPainter painter( target, context._uiScale );
+        // 이 도구가 칠하는 것은 포커스 테두리뿐이다. 위젯은 제 캐시에 칠하고, 테두리도 캐시 하나처럼 그 화면의 캐시 뒤에 끼운다.
+        scratch._focusRing.clear();
+        scratch._focusRing._targetSize = physicalSize;
+        CanvasPainter painter( scratch._focusRing, context._uiScale );
         uint32        paintedCount = 0;
         for ( const unique_ptr<UIScreen>& screen : listScreen )
         {
@@ -159,16 +167,18 @@ namespace sw
             if ( IUILayerVisibility::hasUILayer( hiddenLayers, screen->getDesc()._layer ) )
                 continue; // 레이어 숨김 요청(`UIScreenStack::addLayerHideRequest`)이 가린 화면 — 포커스 테두리도 그리지 않는다
             WidgetTree& tree = screen->getTree();
-            paintedCount += UIPaintPass::paint( tree, context, painter, target );
+            paintedCount += UIPaintPass::paintSources( tree, context, physicalSize, painter );
             // 포커스 테두리는 패드나 키보드로 다룰 때만 그린다(언리얼 CommonUI, 콘솔 게임과 같다). 그 화면 위, 위 화면 아래에 놓는다.
             if ( input.getInputMode() != UIInputMode::Navigation || input.getFocusManager().findFocusedTree() != &tree )
                 continue;
             const Widget* pFocused = tree.findWidgetByID( input.getFocusManager().getFocusedWidget() );
-            if ( pFocused != nullptr && pFocused->isVisible() )
-                UIPaintPass::paintFocusRing( *pFocused, painter );
+            if ( pFocused == nullptr || pFocused->isVisible() == false )
+                continue;
+            UIPaintPass::paintFocusRing( *pFocused, painter );
+            scratch._listSource.push_back( CanvasDrawList::Source{ &scratch._focusRing, 1.0f } );
         }
         SW_PROFILE_COUNT( "UI.PaintWidgets", paintedCount );
-        SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), target._listQuad.size() );
-        endPaint( painter.getDeferredGlyphCount() );
+        endPaint( scratch, physicalSize, painter.getDeferredGlyphCount() );
+        SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), _canvas.getCanvas()._listQuad.size() );
     }
 } // namespace sw

@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    struct CanvasDrawList;
+    struct UIPaintOutput;
 
     class UIFocusManager;
     class UIPointerState;
@@ -88,10 +88,10 @@ namespace sw
         /** @struct PaintState @brief 그리기 순회가 프레임 사이에 트리에 남기는 값입니다(`UIPaintPass`). 지난 출력을 그대로 낼 수 있는지를 이것으로 판정합니다. */
         struct PaintState
         {
-            unique_ptr<CanvasDrawList> _output{};                ///< 지난 순회가 이어 붙인 트리 전체의 목록입니다(바뀐 것이 없으면 순회하지 않고 이것을 냅니다).
-            float32                    _uiScale{ 0.0f };         ///< 지난 순회의 UI 배율입니다(바뀌면 픽셀이 바뀌므로 모든 그리기 캐시를 다시 만듭니다).
-            uint32                     _atlasGeneration{ 0 };    ///< 지난 순회의 글리프 아틀라스 세대입니다(바뀌면 텍스트 위젯을 다시 칠합니다).
-            uint8                      _bOutputStale{ SW_TRUE }; ///< 지난 순회 뒤 무효화가 하나라도 있었는지 나타냅니다(구조, 레이아웃, 스타일, 그리기 무엇이든).
+            unique_ptr<UIPaintOutput> _output{};                ///< 지난 순회가 모은 트리 전체의 위젯 캐시 줄입니다(바뀐 것이 없으면 순회하지 않고 이것을 냅니다).
+            float32                   _uiScale{ 0.0f };         ///< 지난 순회의 UI 배율입니다(바뀌면 픽셀이 바뀌므로 모든 그리기 캐시를 다시 만듭니다).
+            uint32                    _atlasGeneration{ 0 };    ///< 지난 순회의 글리프 아틀라스 세대입니다(바뀌면 텍스트 위젯을 다시 칠합니다).
+            uint8                     _bOutputStale{ SW_TRUE }; ///< 지난 순회 뒤 무효화가 하나라도 있었는지 나타냅니다(구조, 레이아웃, 스타일, 그리기 무엇이든).
         };
 
         /** @brief 이벤트 전달 구간(`ScopedEventDispatch`) 안이면 true 입니다. */
@@ -144,7 +144,7 @@ namespace sw
 
         /** @brief 번호와 이름을 등록합니다(`Widget::attachToTree` 가 부릅니다). */
         void registerWidget( Widget& widget );
-        /** @brief 번호와 이름을 제거합니다(`Widget::detachFromTree` 가 부릅니다). 이 트리의 포커스 위젯이면 포커스를 해제합니다. */
+        /** @brief 번호와 이름을 제거합니다(`Widget::detachFromTree` 가 부릅니다). 이 트리의 포커스 위젯이면 포커스를 해제하고, 위젯 캐시를 가리키던 지난 그리기 출력을 버립니다. */
         void unregisterWidget( Widget& widget );
         /** @brief 이름을 등록합니다. 같은 이름이 이미 있으면 경고하고 먼저 등록된 것을 둡니다. */
         void registerName( Widget& widget );
