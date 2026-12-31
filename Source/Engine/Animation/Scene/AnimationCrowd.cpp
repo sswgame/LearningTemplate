@@ -406,10 +406,7 @@ namespace sw
             finishVertexAnimation( entry );
             return entry._mesh;
         }
-        TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
-        bake._task                 = taskManager.emplaceTask( "VertexAnimationBake", SW_DELEGATE_METHOD( TaskDelegate, &VertexAnimationBake::run, &bake ) );
-        taskManager.addToTaskGroup( _vertexAnimationTaskGroup, bake._task, "VertexAnimationBake" );
-        bake._task.submit();
+        bake._task = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().launchBackground( _vertexAnimationTaskGroup, "VertexAnimationBake", SW_DELEGATE_METHOD( TaskDelegate, &VertexAnimationBake::run, &bake ) );
         return nullptr;
     }
 

@@ -102,13 +102,7 @@ namespace sw
             return;
         TaskSubsystem* const pTasks = findRasterizeTasks();
         if ( pTasks != nullptr )
-        {
-            // 낮은 줄이라 프레임의 병렬 일이 먼저 돈다.
-            TaskHandle handle = pTasks->emplaceTask( "GlyphRasterize", SW_DELEGATE_METHOD( TaskDelegate, &RasterBatch::rasterizeInBackground, _pPreparedBatch.get() ) );
-            handle.setPriority( Priority::Low );
-            pTasks->addToTaskGroup( _pPreparedBatch->_taskGroup, handle, "GlyphRasterize" ); // 제출 전에 넣는다
-            handle.submit();
-        }
+            (void)pTasks->launchBackground( _pPreparedBatch->_taskGroup, "GlyphRasterize", SW_DELEGATE_METHOD( TaskDelegate, &RasterBatch::rasterizeInBackground, _pPreparedBatch.get() ) );
         _listRasterBatch.push_back( std::move( _pPreparedBatch ) );
     }
 

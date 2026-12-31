@@ -300,9 +300,7 @@ namespace sw
             readDocumentJob( args );
             return;
         }
-        TaskHandle task = pTaskManager->emplaceTask( "SubLevelRead", SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneSubLevelSubsystem::readDocumentJob ), std::move( args ) );
-        pTaskManager->addToTaskGroup( _readTaskGroup, task, "SubLevelRead" ); // 제출 전에 넣는다
-        task.submit();
+        (void)pTaskManager->launchBackground( _readTaskGroup, "SubLevelRead", SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneSubLevelSubsystem::readDocumentJob ), std::move( args ) );
     }
 
     void SceneSubLevelSubsystem::readDocumentJob( const TaskArgs& args )

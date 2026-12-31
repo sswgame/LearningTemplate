@@ -28,7 +28,6 @@ namespace sw
 
     class AudioGraph;
     class AudioStreamSource;
-    class TaskArgs;
 
     /**
      * @struct AudioClipData
@@ -139,8 +138,6 @@ namespace sw
         shared_ptr<const AudioClipData> decodeClip( const hashed_string& path ) const;
         /** @brief 소리 그래프 파일을 읽어 굳히고 그래뉼러 소스 클립을 풉니다. 읽기 · 검사 · 소스 실패면 오류를 남기고 nullptr 입니다. */
         shared_ptr<const AudioClipData> decodeGraph( const hashed_string& path ) const;
-        /** @brief 워커 태스크 본문입니다. 인자는 경로(문자열) 하나입니다. */
-        void decodeClipTask( const TaskArgs& args );
         /** @brief 디코드 결과를 캐시에 적고 예산을 맞춥니다(방금 넣은 경로는 빼지 않는다). */
         void storeResult( const hashed_string& path, shared_ptr<const AudioClipData> pClip );
         /**

@@ -82,10 +82,8 @@ namespace sw
             pRead->run();
             return;
         }
-        TaskHandle handle = pTaskManager->emplaceTask( "AppearanceDataRead", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead]()
+        (void)pTaskManager->launchBackground( _readTaskGroup, "AppearanceDataRead", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead]()
         { pRead->run(); } ) );
-        pTaskManager->addToTaskGroup( _readTaskGroup, handle, "AppearanceDataRead" ); // 제출 전에 넣는다
-        handle.submit();
     }
 
     void AppearanceDataWatcher::update( AppearanceDatabase& database, const ItemCatalog& itemCatalog )

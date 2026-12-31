@@ -118,10 +118,7 @@ namespace sw
         HashJob* const pRaw = pJob.get();
         _listRunning.push_back( std::move( pJob ) );
         ++_runningCount;
-        TaskSubsystem& taskManager = *_pTaskManager;
-        TaskHandle     task        = taskManager.emplaceTask( kTaskGroupName, SW_DELEGATE_METHOD( TaskDelegate, &HashJob::run, pRaw ) );
-        taskManager.addToTaskGroup( _taskGroup, task, kTaskGroupName );
-        taskManager.submit( task );
+        (void)_pTaskManager->launchBackground( _taskGroup, kTaskGroupName, SW_DELEGATE_METHOD( TaskDelegate, &HashJob::run, pRaw ) ); // 느린 해시다 — 서버 틱의 합류가 집지 않는다
     }
 
     void PasswordHashQueue::markFinished( HashJob* pJob )

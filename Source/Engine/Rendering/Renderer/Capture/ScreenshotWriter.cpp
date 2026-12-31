@@ -85,10 +85,10 @@ namespace sw
                 --*write._pInFlight;
             }
 
-            /** @brief 사진 한 장의 쓰기를 워커 잡 @p pTaskName 으로 냅니다(패킷 사진 · 실행 중 요청). */
-            static void submitWrite( const utf8* pTaskName, const shared_ptr<ScreenshotFileWrite>& pWrite )
+            /** @brief 사진 한 장의 쓰기를 워커 잡 @p pTaskName 으로 내고 @p inoutTaskGroup 에 넣습니다(패킷 사진 · 실행 중 요청). */
+            static void submitWrite( TaskGroupHandle& inoutTaskGroup, const utf8* pTaskName, const shared_ptr<ScreenshotFileWrite>& pWrite )
             {
-                engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( pTaskName, SW_DELEGATE_FUNCTION( TaskArgsDelegate, runScreenshotFileWrite ), TaskArgs::make( pWrite ) ).submit();
+                (void)engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().launchBackground( inoutTaskGroup, pTaskName, SW_DELEGATE_FUNCTION( TaskArgsDelegate, runScreenshotFileWrite ), TaskArgs::make( pWrite ) );
             }
 
             /**
@@ -119,7 +119,16 @@ namespace sw
         , _requestWaitFrames{ 0 }
         , _request{}
         , _pInFlightWriteCount{ make_shared<atomic<uint32>>( 0u ) }
+        , _writeTaskGroup{}
     {
+    }
+
+    ScreenshotWriter::~ScreenshotWriter()
+    {
+        // 작업 시스템이 먼저 내려갔으면 그 종료가 태스크를 모두 기다렸다.
+        TaskSubsystem* const pTaskManager = _writeTaskGroup.isValid() ? engine::EngineScopeUtil::findSubsystem<TaskSubsystem>() : nullptr;
+        if ( pTaskManager != nullptr )
+            pTaskManager->waitTaskGroup( _writeTaskGroup, "ScreenshotWriter::~ScreenshotWriter" );
     }
 
     void ScreenshotWriter::beginFrame( IFrameCapture* pCapture, bool bPacketScreenshot )
@@ -156,7 +165,7 @@ namespace sw
             return;
         pWrite->_layout._pData    = nullptr;
         pWrite->_packetScreenshot = std::move( screenshot );
-        ScreenshotWriterInternal::submitWrite( "PacketScreenshotWrite", pWrite );
+        ScreenshotWriterInternal::submitWrite( _writeTaskGroup, "PacketScreenshotWrite", pWrite );
     }
 
     void ScreenshotWriter::writeRequestedScreenshot( const IFrameCapture* pCapture, bool bGraphDrew )
@@ -187,7 +196,7 @@ namespace sw
         if ( bRead )
         {
             (void)_pInFlightWriteCount->fetch_add( 1 ); // 제출 전에 센다 - 다음 프레임의 `takeRequest` 가 쓰는 중임을 놓치지 않는다
-            ScreenshotWriterInternal::submitWrite( "RequestedScreenshotWrite", pWrite );
+            ScreenshotWriterInternal::submitWrite( _writeTaskGroup, "RequestedScreenshotWrite", pWrite );
             return;
         }
         SW_LOG_WARNING_ID( "Screenshot.NotWritten", "Screenshot was not written: %#", pWrite->_name.c_str() );

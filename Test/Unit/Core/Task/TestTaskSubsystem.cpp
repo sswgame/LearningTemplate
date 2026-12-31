@@ -1193,6 +1193,52 @@ SW_TEST_CASE( TaskManagerTest, JoinTaskGroupLeavesLowTasksWhenWorkersAreBusy )
 }
 
 /**
+ * @brief launchBackground 로 낸 일은 프레임 안의 합류(joinTaskGroup)가 집지 않고, 제 그룹의 waitTaskGroup 이 끝까지 기다린다
+ * @details 하나뿐인 워커는 합류하는 그룹의 태스크에 묶여 있다. 변이: Low 로 낮추지 않으면 합류 중인 메인이 본문을 돌리고, 그룹에 넣지 않으면 waitTaskGroup 이 바로 돌아온다.
+ */
+SW_TEST_CASE( TaskManagerTest, LaunchBackgroundIsLeftByJoinsAndFinishedByItsGroup )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( 1 ) );
+
+    sw::atomic<bool>    bBlockerStarted{ false };
+    sw::atomic<bool>    bJoining{ false };
+    sw::TaskGroupHandle frameTaskGroup = manager.createTaskGroup();
+    sw::TaskHandle      blocker        = manager.emplaceTask( "JoinBlocker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bBlockerStarted, &bJoining]()
+    {
+        bBlockerStarted.store( true );
+        if ( sw::test::TestRunner::waitUntil( [&bJoining]()
+        { return bJoining.load(); } ) )
+            sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 20 ) );
+    } ) );
+    frameTaskGroup.addTask( blocker );
+    blocker.submit();
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bBlockerStarted]()
+    { return bBlockerStarted.load(); } ) );
+
+    sw::atomic<uint32>   onJoiningMainCount{ 0 };
+    sw::atomic<uint32>   runCount{ 0 };
+    sw::TaskGroupHandle  backgroundTaskGroup;
+    const sw::TaskHandle background = manager.launchBackground( backgroundTaskGroup, "BackgroundProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &bJoining, &onJoiningMainCount, &runCount]()
+    {
+        if ( manager.isMainThread() && bJoining.load() )
+            onJoiningMainCount.fetch_add( 1 );
+        runCount.fetch_add( 1 );
+    } ) );
+    SW_EXPECT_TRUE( background.isValid() );
+    SW_REQUIRE_TRUE( backgroundTaskGroup.isValid() );
+
+    bJoining.store( true );
+    manager.joinTaskGroup( frameTaskGroup, "TaskManagerTest" );
+    bJoining.store( false );
+    SW_EXPECT_EQUAL( 0u, onJoiningMainCount.load() );
+
+    manager.waitTaskGroup( backgroundTaskGroup, "TaskManagerTest" );
+    SW_EXPECT_EQUAL( 1u, runCount.load() );
+    manager.shutdown();
+}
+
+/**
  * @brief 메인 친화도의 병렬 부모는 청크가 워커에서 다 돈 뒤 메인에서만 완료된다
  * @details 청크는 워커가 돌고(티켓), 부모 노드만 `MainThread` 다. 부모는 그룹이 끝나야 준비되고, 준비돼도 워커가
  *          집어가면 안 된다 — `dispatchMainThreadTasks` 를 부르기 전에는 태스크 그룹이 끝나지 않아야 한다.

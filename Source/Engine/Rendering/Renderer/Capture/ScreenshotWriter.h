@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskHandle.h"
 
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 
@@ -25,6 +26,8 @@ namespace sw
     public:
         /** @brief 받은 요청이 없는 상태로 만듭니다. */
         ScreenshotWriter();
+        /** @brief 쓰는 중인 사진을 기다립니다(워커가 우편함을 가리킨다). */
+        ~ScreenshotWriter();
 
         ScreenshotWriter( const ScreenshotWriter& )            = delete;
         ScreenshotWriter& operator=( const ScreenshotWriter& ) = delete;
@@ -59,6 +62,7 @@ namespace sw
         atomic<bool>               _bScenarioCaptureEnabled;
         uint32                     _requestWaitFrames;   ///< 쓰기 전에 더 그릴 프레임 수(캡처를 켠 프레임은 비어 있을 수 있다)
         ScreenshotRequest          _request;             ///< 받은 실행 중 요청. 표(`_ticket`)가 0 이면 요청이 없다. `_texture` 가 0 이면 Present 캡처다
-        shared_ptr<atomic<uint32>> _pInFlightWriteCount; ///< 워커가 쓰는 중인 실행 중 요청 수(잡이 같이 들어 이 객체보다 오래 살 수 있다). 0 이 아니면 다음 요청을 꺼내지 않는다
+        shared_ptr<atomic<uint32>> _pInFlightWriteCount; ///< 워커가 쓰는 중인 실행 중 요청 수(잡이 같이 든다). 0 이 아니면 다음 요청을 꺼내지 않는다
+        TaskGroupHandle            _writeTaskGroup;      ///< 낸 쓰기. 소멸자가 기다린다
     };
 } // namespace sw

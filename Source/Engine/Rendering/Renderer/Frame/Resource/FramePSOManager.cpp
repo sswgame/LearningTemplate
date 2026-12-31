@@ -821,11 +821,8 @@ namespace sw
             return pBatch;
         }
         // 태스크가 묶음을 함께 쥔다. 낮은 줄이라 프레임의 병렬 일이 먼저 돌고, 안의 병렬 for 도 같은 줄에 선다(`TaskSubsystem::runParallelRange`).
-        TaskHandle handle = pTasks->emplaceTask( "PassPSOPrepare", SW_DELEGATE_LAMBDA( TaskDelegate, [pBatch]()
+        (void)pTasks->launchBackground( pBatch->_taskGroup, "PassPSOPrepare", SW_DELEGATE_LAMBDA( TaskDelegate, [pBatch]()
         { pBatch->prepareAll(); } ) );
-        handle.setPriority( Priority::Low );
-        pTasks->addToTaskGroup( pBatch->_taskGroup, handle, "PassPSOPrepare" ); // 제출 전에 넣는다
-        handle.submit();
         return pBatch;
     }
 

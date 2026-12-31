@@ -10,11 +10,11 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "Dev/Tools/DevToolsThreadAccess.h"
 #include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -139,10 +139,11 @@ namespace sw
         , _listDelta{}
         , _nextPollTime{}
         , _pClient{}
-        , _pollTaskGroup{}
+        , _pollWorker{}
         , _bStarted{ SW_FALSE }
         , _reserved{ 0 }
         , _bReceived{ false }
+        , _bPolling{ false }
     {
     }
 
@@ -281,24 +282,25 @@ namespace sw
 
     void ServerPoseOverlaySubsystem::schedulePoll()
     {
-        // 잠들며 도는 전용 스레드 대신 때가 된 읽기 하나를 태스크로 낸다(언리얼 HTTP 모듈이 틱에서 요청을 내고 완료를 받는 것과 같은 모양).
-        // 읽기는 루프백 요청 하나라 워커를 길어야 요청 시한(`kRequestTimeout`)만 잡고, 낮은 우선순위라 프레임 일을 앞지르지 않는다.
-        TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
-        if ( taskManager.isTaskGroupComplete( _pollTaskGroup ) == false )
-            return; // 앞 읽기가 아직 돈다 — 겹쳐 내지 않는다(연결은 한 태스크만 만진다)
+        // 읽기는 소켓을 요청 시한(`kRequestTimeout`)까지 기다린다. 작업 풀에 내면 그동안 워커 하나가 막히므로 제 스레드가 한다. 스레드는 다음 읽기까지 조건 변수에서 잔다.
         {
             scoped_lock<mutex> lock{ _mutex };
-            if ( MonotonicClock::now() < _nextPollTime )
-                return;
+            if ( _bPolling || MonotonicClock::now() < _nextPollTime )
+                return; // 앞 읽기가 돌면 겹쳐 내지 않는다
+            _bPolling = true;
         }
-        TaskHandle handle = taskManager.emplaceTask( "ServerPosePoll", SW_DELEGATE_METHOD( TaskDelegate, &ServerPoseOverlaySubsystem::pollOnce, this ) );
-        handle.setPriority( Priority::Low );
-        taskManager.addToTaskGroup( _pollTaskGroup, handle, "ServerPosePoll" ); // 제출 전에 넣는다
-        handle.submit();
+        if ( _pollWorker.isRunning() == false )
+            _pollWorker.start( DevToolsThreadAccess::getKey(), "ServerPosePoll", SW_DELEGATE_METHOD( DedicatedWorker<uint8>::ProcessDelegate, &ServerPoseOverlaySubsystem::pollOnce, this ) );
+        uint8      job        = 0;
+        const bool bSubmitted = _pollWorker.submit( job );
+        SW_ASSERT( bSubmitted ); // 멈추는 쪽(`shutdown`)도 이 스레드라 방금 띄운 스레드는 받는다
+        (void)bSubmitted;
     }
 
-    void ServerPoseOverlaySubsystem::pollOnce()
+    void ServerPoseOverlaySubsystem::pollOnce( uint8& /*job*/, bool bStopping )
     {
+        if ( bStopping )
+            return;
         if ( _pClient == nullptr )
             _pClient = make_unique<DebugChannelClient>();
         int64 delayNanoseconds = ServerPoseOverlaySubsystemInternal::kPollIntervalNanoseconds;
@@ -316,17 +318,19 @@ namespace sw
             _bReceived  = true;
         }
         _nextPollTime = MonotonicClock::now() + Duration::fromNanoseconds( delayNanoseconds );
+        _bPolling     = false;
     }
 
     void ServerPoseOverlaySubsystem::shutdown()
     {
         // 도는 읽기는 이미지가 내려가기 전에 끝낸다 — 요청 시한이 있어 길어야 그만큼이다.
-        if ( _pollTaskGroup.isValid() )
-            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _pollTaskGroup, "ServerPoseOverlaySubsystem::shutdown" );
+        _pollWorker.stop();
         if ( _pClient != nullptr )
             _pClient->disconnect();
         _pClient.reset();
         _bStarted = SW_FALSE;
+        scoped_lock<mutex> lock{ _mutex };
+        _bPolling = false; // 멈추며 버린 읽기의 몫
     }
 
     void ServerPoseOverlaySubsystem::update( Scene* pScene, DebugDrawQueueSubsystem& queue )

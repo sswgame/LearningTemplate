@@ -779,13 +779,11 @@ namespace sw
         SW_LOG_TRACE_ID( "SceneSubsystem.DispatchLoad", "dispatchLoad: %#", path );
 
         shared_ptr<AsyncSceneLoadState> loadState = _asyncLoad;
-        _loadHandle                               = services._pTaskManager->emplaceTask(
+        _loadHandle                               = services._pTaskManager->launchBackground(
+            _loadTaskGroup,
             "SceneLoadAsync",
             SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneLoadQueue::runJob ),
             TaskArgs::make( loadState, string( path ), _asyncLoad->_stop.getToken() ) );
-
-        services._pTaskManager->addToTaskGroup( _loadTaskGroup, _loadHandle, "SceneLoadAsync" ); // 제출 전에 넣는다
-        _loadHandle.submit();
         if ( _loadHandle.isValid() == false )
         {
             _bLoadInFlight.store( false, std::memory_order_release );

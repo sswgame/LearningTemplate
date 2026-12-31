@@ -114,11 +114,7 @@ namespace sw
             if ( result.has_value() == false )
                 SW_LOG_WARNING_ID( "MemoryExport.Failed", "memory export: %#", result.error() );
         };
-        TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
-        TaskHandle     handle      = taskManager.emplaceTask( "MemoryExportWrite", SW_DELEGATE_LAMBDA( TaskDelegate, writeNow ) );
-        handle.setPriority( Priority::Low );
-        taskManager.addToTaskGroup( _writeTaskGroup, handle, "MemoryExportWrite" ); // 제출 전에 넣는다
-        handle.submit();
+        (void)engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().launchBackground( _writeTaskGroup, "MemoryExportWrite", SW_DELEGATE_LAMBDA( TaskDelegate, writeNow ) );
     }
 
     void MemoryExportSubsystem::exportOnLoopEnd()

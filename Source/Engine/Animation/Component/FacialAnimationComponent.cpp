@@ -8,7 +8,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
@@ -19,6 +18,7 @@
 #include "Engine/Audio/Interface/IMonoAudioDecoder.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -370,17 +370,8 @@ namespace sw
         IMonoAudioDecoder*          pDecoder = IMonoAudioDecoder::find();
         shared_ptr<SpeechDecodeJob> pJob     = make_shared<SpeechDecodeJob>();
         pJob->_assetID                       = assetID;
-        TaskHandle task;
         // 음성 클립 하나의 디코드는 수 ms 라 게임 스레드에서 풀지 않는다(언리얼 `FAsyncAudioDecompress`)
-        if ( pDecoder != nullptr && AssetIO::hasAsset( assetID ) )
-        {
-            task = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
-            {
-                pJob->_bDecoded = pDecoder->decodeMono( pJob->_assetID, pJob->_listSample, pJob->_sampleRate );
-                pJob->_bDone.store( true, std::memory_order_release );
-            } ) );
-        }
-        if ( task.isValid() == false )
+        if ( pDecoder == nullptr || AssetIO::hasAsset( assetID ) == false )
         {
             SW_LOG_ERROR_ID( "FacialAnimation.NeitherVisemeTrackNor", "'%#': neither a viseme track nor decodable audio", string( assetID.view() ).c_str() );
             return false;
@@ -390,8 +381,13 @@ namespace sw
         _speechTime       = 0.0f;
         _bSpeaking        = SW_TRUE;
         _listTrackToRigViseme.clear();
-        _pVoiceDecode = std::move( pJob );
-        task.submit();
+        _pVoiceDecode = pJob;
+        // 로드 작업으로 낸다: 프레임 안의 합류가 집지 않고, 모듈 언로드 · 종료가 기다리고, 결정적 실행은 이 자리에서 풀어 입이 움직이는 프레임이 워커 속도에 달리지 않는다.
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
+        {
+            pJob->_bDecoded = pDecoder->decodeMono( pJob->_assetID, pJob->_listSample, pJob->_sampleRate );
+            pJob->_bDone.store( true, std::memory_order_release );
+        } ) );
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return true;
