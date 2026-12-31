@@ -14,7 +14,7 @@
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/View/EditorCamera.h"
-#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
@@ -52,10 +52,8 @@ namespace sw::editor
                 // 펼치는 규칙(구는 축마다 대원 하나, 2D 뷰는 XY 원 하나)은 큐 한 곳에 있다. 게임 뷰 겹치기(DebugDrawCanvasOverlay)와 같은 선분을 그린다.
                 vector<DebugLine>& listDebugLine = args._pTools->getDebugLineScratch();
                 listDebugLine.clear();
-                // 가림 타일은 주 시점 것이다. 게임 뷰가 함께 보이면 씬 뷰는 다른 눈이라 가리지 않는다(`FrameViewports::isSceneViewMain`).
-                const EditorRenderViewSubsystem* const pViews         = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
-                const bool                             bSceneViewMain = pViews != nullptr && pViews->isViewRequested( EditorViewType::Game ) == false;
-                const DebugDrawOcclusion               occlusion( *args._pDebugDrawQueue, bSceneViewMain ? DebugDrawOcclusion::findMainViewSnapshot() : nullptr );
+                // 가림 타일은 주 시점 것이다. 게임 뷰가 함께 보이면 씬 뷰는 다른 눈이라 가리지 않는다.
+                const DebugDrawOcclusion occlusion( *args._pDebugDrawQueue, EditorViewSurface::isSceneViewMain() ? DebugDrawOcclusion::findMainViewSnapshot() : nullptr );
                 occlusion.appendVisibleSegments( args._cameraDimension, listDebugLine );
                 for ( const DebugLine& debugLine : listDebugLine )
                 {

@@ -340,15 +340,7 @@ namespace sw::editor
                 ImGui::Separator();
                 for ( const GBufferDecodedValue& decoded : _probe._listDecodedValue )
                 {
-                    if ( decoded._componentCount == 3 )
-                    {
-                        ImGui::Text( "%s (%.3f, %.3f, %.3f)", decoded._pName, static_cast<float64>( decoded._value._x ), static_cast<float64>( decoded._value._y ),
-                                     static_cast<float64>( decoded._value._z ) );
-                    }
-                    else
-                    {
-                        ImGui::Text( "%s %.3f", decoded._pName, static_cast<float64>( decoded._value._x ) );
-                    }
+                    PassOutputGrid::drawValue( decoded._pName, float4{ decoded._value._x, decoded._value._y, decoded._value._z, 0.0f }, decoded._componentCount );
                 }
                 ImGui::TextDisabled( "G-buffer layout v%u", GBufferLayout::kVersion );
             }

@@ -102,9 +102,9 @@ namespace sw::editor
 
         _viewportClient.draw( EditorViewSurface::getTextureID( EditorViewType::Scene ), float2{ size.x, size.y } );
 
-        // 게임 뷰가 보이지 않을 때만 씬 뷰가 주 시점이다(`FrameViewports::isSceneViewMain`). 오버레이 바 위는 이미지가 아니라 빼려고 바를 그리기 전에 본다.
+        // 오버레이 바 위는 이미지가 아니라 빼려고 바를 그리기 전에 본다.
         const bool bImageHovered = ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect( imagePosition, ImVec2{ imagePosition.x + size.x, imagePosition.y + size.y } );
-        _pixelProbe.draw( float2{ imagePosition.x, imagePosition.y }, float2{ size.x, size.y }, bImageHovered, EditorViewSurface::isViewRequested( EditorViewType::Game ) == false );
+        _pixelProbe.draw( float2{ imagePosition.x, imagePosition.y }, float2{ size.x, size.y }, bImageHovered, EditorViewSurface::isSceneViewMain() );
         _viewportClient.drawOverlays( float2{ imagePosition.x, imagePosition.y }, float2{ size.x, size.y } );
     }
 
