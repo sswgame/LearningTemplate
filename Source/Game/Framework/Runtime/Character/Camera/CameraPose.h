@@ -81,7 +81,7 @@ namespace sw
         static float32 computeAspectRatio( const CameraComponent& camera );
 
         /**
-         * @brief 두 포즈를 @p weight(0 = @p from, 1 = @p to)로 섞습니다. 몸통은 `CameraPoseBlender.cpp` 다.
+         * @brief 두 포즈를 @p weight(0 = @p from, 1 = @p to)로 섞습니다.
          * @details 위치, 시야각, 직교 높이, 근평면과 원평면은 선형 보간이고, 회전은 짧은 쪽 구면 보간입니다. 직교와 원근은 섞지 않고 가중치 0.5 에서 바꿉니다.
          *          Cinemachine 도 투영을 섞지 않습니다. 두 투영 사이의 행렬은 어느 쪽 화면과도 닮지 않기 때문입니다.
          */

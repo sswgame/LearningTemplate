@@ -41,6 +41,7 @@ namespace sw
 
     struct GameObjectUnloadInfo;
 
+    class CameraDirectorComponent;
     class PawnComponent;
     class VehicleSeatComponent;
 
@@ -165,6 +166,8 @@ namespace sw
         void applyRideFeedback();
         /** @brief 탑승자나 탈것을 따라가는 화면 카메라에 이 좌석의 시점 규칙(`_cameraView`)을 붙들고, 그 밖의 카메라(빈 좌석이면 모두)에서는 놓습니다. 게임 스레드, 틱 밖. */
         void refreshCameraView( const GameObjectManager& manager );
+        /** @brief @p director 가 탑승자나 탈것을 따라가면(대상 · 그룹) true 입니다. 빈 좌석이면 false 입니다. */
+        [[nodiscard]] bool isFollowedBy( const CameraDirectorComponent& director ) const;
         /** @brief 이 좌석의 @p riderPawn 을 내립니다(`dismount` 의 몸 — 좌석을 찾지 않는다). 탑승자 오브젝트 · 매니저가 없으면 false 입니다. */
         [[nodiscard]] bool releaseRider( PawnComponent& riderPawn, bool bForced );
         /** @brief 점유 기록(구독 · 탑승자 · 조종자 핸들)을 비웁니다. 내림 · 사라진 탑승자 정리가 함께 쓴다. @p pManager 는 `setOccupant` 와 같다. */

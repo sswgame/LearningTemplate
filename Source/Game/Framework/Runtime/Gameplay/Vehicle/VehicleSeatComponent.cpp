@@ -25,6 +25,7 @@
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -245,7 +246,7 @@ namespace sw
             const float3 acceleration = ( velocity - _lastSeatVelocity ) * ( 1.0f / context.getDeltaTime().count() );
             rawLocal                  = float3{ acceleration.dot( Internal::makeAxis( world, float3{ 1.0f, 0.0f, 0.0f } ) ), acceleration.dot( Internal::makeAxis( world, float3{ 0.0f, 1.0f, 0.0f } ) ),
                                                 acceleration.dot( Internal::makeAxis( world, float3{ 0.0f, 0.0f, 1.0f } ) ) };
-            const float32 blend       = _rideFeel._smoothingTime > Duration::zero() ? context.getDeltaTime().count() / ( _rideFeel._smoothingTime.toSecondsFloat32() + context.getDeltaTime().count() ) : 1.0f;
+            const float32 blend       = CameraPresetCatalog::computeDampingAlpha( _rideFeel._smoothingTime, context.getDeltaTime().count() );
             _rideAcceleration         = _rideAcceleration + ( rawLocal - _rideAcceleration ) * blend;
         }
         // 달리는 탈것은 지나간 자리의 연막을 밀어낸다. 프레임마다 내면 구멍 상한을 다 쓰므로 일정 거리마다 낸다.
@@ -316,15 +317,18 @@ namespace sw
     {
         if ( _cameraView.empty() )
             return;
-        const GameObjectHandle vehicle = getOwner().getHandle();
         for ( CameraDirectorComponent* const pDirector : manager.getComponentRegistry().getAll<CameraDirectorComponent>() )
         {
-            const bool bFollowed = isFree() == false && ( pDirector->isFollowing( _occupant ) || pDirector->isFollowing( vehicle ) );
-            if ( bFollowed && pDirector->isViewDirector( manager ) )
+            if ( isFollowedBy( *pDirector ) && pDirector->isViewDirector( manager ) )
                 pDirector->holdContext( getHandle(), hashed_string{}, _cameraView );
             else
                 pDirector->releaseContext( getHandle() );
         }
+    }
+
+    bool VehicleSeatComponent::isFollowedBy( const CameraDirectorComponent& director ) const
+    {
+        return isFree() == false && ( director.isFollowing( _occupant ) || director.isFollowing( getOwner().getHandle() ) );
     }
 
     void VehicleSeatComponent::setLimbPoints( const float3& handPoint, float32 handSpread, const float3& footPoint, float32 footSpread )
@@ -409,11 +413,9 @@ namespace sw
             return;
 
         // 탑승자나 탈것을 따라가는 카메라 디렉터에 건다(디렉터 목록 — 씬을 훑지 않는다).
-        const GameObjectHandle vehicle = owner.getHandle();
         for ( CameraDirectorComponent* pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )
         {
-            const GameObjectHandle& target = pDirector->getTarget();
-            if ( target != vehicle && target != _occupant )
+            if ( isFollowedBy( *pDirector ) == false )
                 continue;
             if ( _pendingFieldOfViewKick != 0.0f )
             {
