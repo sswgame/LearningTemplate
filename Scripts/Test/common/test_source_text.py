@@ -27,8 +27,8 @@ from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from common.include_graph import (BUILT_CXX_FOLDERS, IncludeClosure, added_files, changed_files, expand_unity_entries, find_missing_forced_headers, make_include_index,
                                   read_other_platform_folders, rewrite_command)  # noqa: E402
-from common.layer_rules import (GRID_FILE, MODULE_GUARD_GROUP, TARGET_LAYERS_FILE, collect_dev_allow_headers, collect_guards, extract_includes,
-                                find_runtime_dev_roots, find_target_problems, is_blocked_by, make_grid, read_guard_rules, read_layer_boundary_rules, read_target_rules)  # noqa: E402
+from common.layer_rules import (CMAKE_LISTS, GRID_FILE, LayerBoundaryRules, MODULE_GUARD_GROUP, TARGET_LAYERS_FILE, collect_dev_allow_headers, collect_guards, extract_includes,
+                                extract_internal_access, find_runtime_dev_roots, find_target_problems, is_blocked_by, make_grid, read_guard_rules, read_layer_boundary_rules, read_target_rules)  # noqa: E402
 from common.project_constants import CPP_LAYERED_SUFFIXES, DEV_FOLDERS_FILE  # noqa: E402
 from common.project_paths import get_project_root, list_file_entries_under, list_files_under, list_relative_files_under, scan_file_entries_under  # noqa: E402
 from common.repo_index import list_repo_files  # noqa: E402
@@ -479,13 +479,23 @@ class TargetRuleTest(unittest.TestCase):
             collect_dev_allow_headers({"game": ["Editor"]}, {"game": ["Engine/Rendering/Graphics/DebugDraw"]}, {"game": []}, rule_file)
 
 
+def _read_boundary_rules(list_extension: list[str]) -> LayerBoundaryRules:
+    """린트 `layers` 와 같은 입력(C++ 파일 · `CMakeLists.txt`)으로 층 · 내부 가드 규칙을 읽는다."""
+    root = get_project_root()
+    list_file = [path for path in list_repo_files(root) if path.startswith(("Source/", "Test/"))]
+    map_access = {path: extract_internal_access(path, (root / path).read_text(encoding="utf-8", errors="replace"))
+                  for path in list_file if path.endswith((*CPP_LAYERED_SUFFIXES, CMAKE_LISTS))}
+    return read_layer_boundary_rules(root, [path for path in list_file if path.endswith(CPP_LAYERED_SUFFIXES)], list_extension,
+                                     {path: access for path, access in map_access.items() if access})
+
+
 class LayerBoundaryTest(unittest.TestCase):
     """층 · 폴더 · 에디터 View 경계 — 실제 층 표와 저장소 헤더 목록을 읽는다. 타깃 가드와 섞이지 않게 문제 줄의 가드 이름까지 본다."""
 
     root = get_project_root()
     rules = TargetRuleTest.rules
     list_extension = [module.folder for module in rules.list_module if module.category == "EditorExtension"]
-    layers = read_layer_boundary_rules(root, [path for path in list_repo_files(root) if path.startswith(("Source/", "Test/")) and path.endswith(CPP_LAYERED_SUFFIXES)], list_extension)
+    layers = _read_boundary_rules(list_extension)
 
     def pick(self, guard: str) -> str:
         """가드 @p guard 가 막는 헤더 하나(`Source/` 기준)."""
@@ -568,6 +578,28 @@ class LayerBoundaryTest(unittest.TestCase):
         view = self.pick(f"{extension}.modelView")
         self.require_denied(f"{extension}.modelView", f"Source/{extension}/Fake/Model/Fake.cpp", view)
         self.require_denied("EditorLayers.panelView", f"Source/{extension}/Fake.cpp", GAME_OBJECT)
+
+    def test_internal_header_fails_in_a_unit_without_the_macro(self) -> None:
+        """`EngineSubsystems.h` 의 `#error` 를 컴파일 없이 먼저 본다 — 게임 · 에디터 · 테스트의 번역 단위가 `EngineThreadAccess.h` 를 거쳐 닿는 꼴."""
+        bridge, internal = "Engine/Base/EngineThreadAccess.h", "Engine/Base/Subsystem/EngineSubsystems.h"
+        through = {f"Source/{bridge}": [internal]}
+        for path in (f"{GAME}/Fake.cpp", "Source/Game/Framework/Runtime/Gameplay/Fake.cpp", "Source/Editor/Base/Fake.cpp", "Test/Unit/Editor/Base/Fake.cpp", f"Test/Unit/{GAME.removeprefix('Source/')}/Fake.cpp"):
+            with self.subTest(path=path):
+                self.require_denied("#error(", path, internal, bridge, **through)
+        # 폴더 CMakeLists 의 정의(단위 테스트는 짝 모듈의 것) · 테스트 파일의 #define 이 연다
+        for path in ("Source/Engine/Fake.cpp", "Source/Dev/Tools/Fake.cpp", "Source/Host/App/Fake.cpp", "Test/Unit/Engine/Fake.cpp", "Test/Unit/Editor/Base/Asset/TestAssetWriter.cpp"):
+            with self.subTest(path=path):
+                self.require_passed(path, bridge, **through)
+        self.assertEqual([], [problem for problem in find_target_problems({f"{GAME}/Fake.h": [bridge], **through}, self.rules, self.layers) if "#error(" in problem],
+                         "헤더는 그것을 include 하는 번역 단위가 판정한다")
+
+    def test_internal_access_is_read_from_guards_defines_and_cmake(self) -> None:
+        guard = '#if !defined( SW_B_INTERNAL ) && !defined(SW_A_INTERNAL)\n    #error "x"\n#endif\n'
+        self.assertEqual([["SW_A_INTERNAL", "SW_B_INTERNAL"], []], extract_internal_access("Source/Engine/Fake.h", guard))
+        self.assertEqual([[], ["SW_A_INTERNAL"]], extract_internal_access("Test/Unit/Fake.cpp", "#define SW_A_INTERNAL // 까닭\n"))
+        self.assertEqual([[], ["SW_A_INTERNAL"]], extract_internal_access("Source/Engine/CMakeLists.txt", "DEFINITIONS SW_A_INTERNAL # SW_B_INTERNAL 은 주석\n"))
+        for text in ('#if !defined( SW_LIMIT )\n#error "x"\n#endif\n', "#if !defined( SW_A_INTERNAL )\n    #define X\n#endif\n", "// SW_A_INTERNAL\n"):
+            self.assertIsNone(extract_internal_access("Source/Engine/Fake.h", text), text)
 
     def test_include_form_does_not_change_the_boundary(self) -> None:
         self.assertEqual([MONOTONIC_CLOCK, "vector"], extract_includes("Source/Engine/Fake.cpp", f"#include <{MONOTONIC_CLOCK}>\n  # include <vector>\n"))
