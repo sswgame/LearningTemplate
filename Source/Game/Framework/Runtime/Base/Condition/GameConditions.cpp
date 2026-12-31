@@ -34,7 +34,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "Read" )
         FlagName _flag{};
     };
 
@@ -44,7 +44,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Tooltip = "Flag name" )
+        PROPERTY( Required, FlagUse = "Set", Tooltip = "Flag name" )
         FlagName _flag{};
         PROPERTY( Tooltip = "Value; 0 clears the flag" )
         int32 _value{ 1 };
@@ -56,7 +56,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Tooltip = "Flag name" )
+        PROPERTY( Required, FlagUse = "Set", Tooltip = "Flag name" )
         FlagName _flag{};
         PROPERTY( Tooltip = "Amount to add" )
         int32 _delta{ 1 };

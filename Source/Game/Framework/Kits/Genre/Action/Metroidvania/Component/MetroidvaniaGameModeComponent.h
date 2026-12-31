@@ -390,7 +390,7 @@ namespace sw
         vector<MetroidvaniaPickupPlacement> _listPickupPlacement{};
         PROPERTY( Category = "Map", DisplayName = "Sites", Tooltip = "Site id and position of each site" )
         vector<MetroidvaniaSitePlacement> _listSitePlacement{};
-        PROPERTY( Category = "Map", DisplayName = "Goal Flag", Tooltip = "Boss flag that wins the game (required)" )
+        PROPERTY( FlagUse = "Read", Category = "Map", DisplayName = "Goal Flag", Tooltip = "Boss flag that wins the game (required)" )
         FlagName _goalFlag{};
         PROPERTY( Category = "Player", DisplayName = "Damage", Min = 0.0 )
         float32 _playerDamage{ 50.0f };

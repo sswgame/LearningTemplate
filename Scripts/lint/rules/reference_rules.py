@@ -38,6 +38,7 @@ from assets.asset_reference_scan import (CONFIG_PATH, FieldConfig, MISSING_TABLE
                                          make_asset_set, needs_guid_reference, read_staged_texts, rewrite_path_references)
 from assets.pack_files import MANIFEST_SUFFIX, read_data_rows, sort_data_lines
 from lint.lint_rule import Baseline, ExceptionTable, LintRule, RulePart, SourceFile, read_table
+from lint.rules import flag_pairs
 
 
 # ------------------------------------------------------------------------------
@@ -1333,7 +1334,7 @@ def make_table(**sections: dict[str, str]) -> ExceptionTable:
 class FeatureRefsRule(LintRule):
     id = "feature-refs"
     group = "참조"
-    blocks = "참조 0 인 컴포넌트 · 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션, 정의 없는 기대 로그 id"
+    blocks = "참조 0 인 컴포넌트 · 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션, 정의 없는 기대 로그 id, 읽기만 하고 아무도 세우지 않는 게임 플래그"
     why_not_type = "쓰는 곳 · 내는 곳이 있는지는 형식이 말하지 못한다"
     tables = ("",)
     result_inputs = (CONTENT_FOLDERS_FILE,)   # `_classify_path` 가 `LAYOUT` 으로 콘텐츠 에셋을 가린다. 표의 주인은 assets 규칙이라 판에만 넣는다
@@ -1348,7 +1349,14 @@ class FeatureRefsRule(LintRule):
         facts = open_facts(self.root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__, str(LAYOUT.table_path)], list_path,
                            lambda path, text: _extract_facts(_classify_path(path), path, text), errors="ignore", contribute=_fold_tokens)
         # 정의 · 참조 토큰과 예외 표(규칙의 판)가 그대로면 다시 가리지 않는다.
-        return self.remember(scope, "", (facts.digest,), lambda: _evaluate_summary(list(facts.summary), self.load_exceptions(*SECTIONS)))
+        list_problem = self.remember(scope, "", (facts.digest,), lambda: _evaluate_summary(list(facts.summary), self.load_exceptions(*SECTIONS)))
+        if not scope.whole_repo:
+            return list_problem
+        # 플래그의 세움 · 읽음 짝은 데이터와 선언 전부를 봐야 안다 — 묶음 검증(`lint --all`)에서만 돈다. 세우기만 하는 플래그는 알리기만 한다.
+        list_flag_problem, list_warning = flag_pairs.find_repo_flag_problems(self.root, list_repo_files(self.root))
+        for warning in list_warning:
+            print(f"[{self.id}] 경고: {warning}")
+        return list_problem + list_flag_problem
 
     def self_check(self) -> None:
         """규칙 자체의 테스트 — 저장소를 읽지 않는다."""

@@ -236,9 +236,9 @@ namespace sw
         int32 _startingSeedCount{ 10 };
         PROPERTY( Category = "Economy", DisplayName = "Item Stack Size", Tooltip = "Most seeds or produce one bag slot holds", Min = 1 )
         int32 _itemStackSize{ 99 };
-        PROPERTY( Category = "Farmer", DisplayName = "Wide Watering Flag", Tooltip = "Game flag of the upgraded watering can, which waters three tiles in a row; empty means no upgrade" )
+        PROPERTY( FlagUse = "Read", Category = "Farmer", DisplayName = "Wide Watering Flag", Tooltip = "Game flag of the upgraded watering can, which waters three tiles in a row; empty means no upgrade" )
         FlagName _wideWateringFlag{};
-        PROPERTY( Category = "Farmer", DisplayName = "Sprinkler Flag", Tooltip = "Game flag that turns the sprinklers on; empty means no sprinklers" )
+        PROPERTY( FlagUse = "Read", Category = "Farmer", DisplayName = "Sprinkler Flag", Tooltip = "Game flag that turns the sprinklers on; empty means no sprinklers" )
         FlagName _sprinklerFlag{};
         PROPERTY( Category = "Farmer", DisplayName = "Sprinkler Tiles", Tooltip = "Tiles (x, y) the sprinklers stand on; each waters its four neighbours every morning" )
         vector<int2> _listSprinklerTile{};

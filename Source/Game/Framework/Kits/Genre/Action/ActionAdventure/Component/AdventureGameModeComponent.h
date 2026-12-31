@@ -272,7 +272,7 @@ namespace sw
         float32 _useRadius{ 1.5f };
         PROPERTY( Category = "Player", DisplayName = "Vitals" )
         AdventureVitalsRules _vitalsSettings{};
-        PROPERTY( Category = "Player", DisplayName = "Fall Flag", Tooltip = "Flag that goes up by one each time the player falls; empty counts nothing (a Match Goal Game Mode can lose on it)" )
+        PROPERTY( FlagUse = "Set", Category = "Player", DisplayName = "Fall Flag", Tooltip = "Flag that goes up by one each time the player falls; empty counts nothing (a Match Goal Game Mode can lose on it)" )
         FlagName _fallFlag{};
         PROPERTY( Required, Category = "Cooking", DisplayName = "Guard Effect", Tooltip = "Dish effect id (*.cooking.xml) that lowers the damage the player takes by its tier, down to one quarter heart" )
         hashed_string _guardEffect{};

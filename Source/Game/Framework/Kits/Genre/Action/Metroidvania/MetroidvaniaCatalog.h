@@ -51,7 +51,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "ReadSet" )
         FlagName _flag{}; ///< 얻으면 켜는 플래그(다른 키트의 같은 id 와 겹치지 않게 `ability.<id>` 처럼 적는다)
         PROPERTY( Name = "Motor" )
         StatBlock _motor{};
@@ -246,7 +246,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Name = "loot" )
         hashed_string _lootTable{}; ///< 기반 `LootCatalog` 의 테이블(비어 있으면 없음)
-        PROPERTY()
+        PROPERTY( FlagUse = "Set" )
         FlagName _flag{}; ///< 보스를 쓰러뜨리면 켜는 플래그(보스는 반드시 적는다)
         PROPERTY( Min = 0 )
         int32 _currency{ 0 };

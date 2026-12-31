@@ -35,6 +35,7 @@ from lint.lint import list_blob_reads  # noqa: E402
 from lint.lint_rule import SourceFile, TABLE_FOLDER  # noqa: E402
 from lint.rules.file_rules import (DocsShapeRule, JsonDuplicateKeysRule, MergeConflictMarkerRule, exists_in, find_duplicate_key, find_index_problems, find_marker_lines,
                                    find_reference_problems, scan_document)  # noqa: E402
+from lint.rules.flag_pairs import find_flag_problems  # noqa: E402
 from lint.rules.layers import extract_manifest, find_dependency_problems, find_includes, make_manifest  # noqa: E402
 from lint.rules.naming_rules import NameTable, NamingContractsRule  # noqa: E402
 from lint.rules.reference_rules import KillOrderPart, ShadersRule, Sources, find_feature_ref_problems, make_table  # noqa: E402
@@ -463,6 +464,64 @@ class KillOrderCacheTest(unittest.TestCase):
             with mock.patch.object(FactsStore, "read_wanted", return_value={}) as read_wanted:
                 self.assertEqual(part_main.evaluate(whole, {}), [])
             self.assertEqual([row for call in read_wanted.call_args_list for row in call.args[0]], [], "본문을 다시 달라고 했다")
+
+
+# ------------------------------------------------------------------------------
+# 게임 플래그의 세움 · 읽음 짝(`flag_pairs.find_flag_problems`, `feature-refs`)
+# ------------------------------------------------------------------------------
+FLAG_CODE = """
+REFLECT()
+struct DoorDef
+{
+    PROPERTY( FlagUse = "Read" )
+    FlagName _flag{};
+};
+
+REFLECT()
+struct LeverDef
+{
+    PROPERTY( FlagUse = "Set" )
+    FlagName _flag{};
+};
+
+REFLECT()
+struct FlagSetParams
+{
+    PROPERTY( FlagUse = "Set" )
+    FlagName flag{};
+};
+SW_GAME_ACTION( FlagSet, "flag.set", FlagSetParams, "" );
+"""
+
+FLAG_TABLE = """<Flags>
+  <Flag name="opened" /><Flag name="neverSet" /><Flag name="neverRead" /><Flag name="byCode" codeUse="Set" /><Flag name="modded" /><Flag name="rule" />
+</Flags>"""
+
+
+class FlagPairsTest(unittest.TestCase):
+    def _problems(self, data: str, code: str = FLAG_CODE, mod: str = "<Root/>") -> tuple[list[str], list[str]]:
+        return find_flag_problems({"Source/A/Def.h": code}, {"Content/a.flags.xml": FLAG_TABLE, "Content/data.xml": data, "Test/Mods/m/data.xml": mod})
+
+    def test_read_without_set_is_a_problem_and_set_without_read_is_a_warning(self) -> None:
+        problems, warnings = self._problems('<Root><DoorDef flag="neverSet"/><LeverDef flag="neverRead"/><Gate when="byCode"/></Root>')
+        self.assertEqual(1, len(problems))
+        self.assertIn("`neverSet`", problems[0])
+        self.assertEqual(1, len(warnings))
+        self.assertIn("`neverRead`", warnings[0])
+
+    def test_calls_gimmick_node_and_mod_pack_count_as_set(self) -> None:
+        data = ('<Root><Gate when="opened &amp;&amp; modded &amp;&amp; neverRead &amp;&amp; byCode"/><Action call="flag.set(opened)"/>'
+                '<Node type="Flag" params="flag=neverRead"/></Root>')
+        self.assertEqual(([], []), self._problems(data, mod='<Root><Action task="flag.set" flag="modded"/></Root>'))
+
+    def test_identity_attribute_is_not_a_read(self) -> None:
+        _, warnings = self._problems('<Root><LeverDef id="rule" flag="rule"/><Gate when="byCode"/></Root>')
+        self.assertEqual(1, len(warnings))
+        self.assertIn("`rule`", warnings[0])
+
+    def test_flag_field_without_use_is_a_problem(self) -> None:
+        problems, _ = self._problems("<Root/>", code=FLAG_CODE.replace('PROPERTY( FlagUse = "Read" )', "PROPERTY()"))
+        self.assertTrue(any("DoorDef::_flag" in line for line in problems), problems)
 
 
 if __name__ == "__main__":

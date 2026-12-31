@@ -6,6 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
+#include "Core/String/ClosestName.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -270,8 +271,9 @@ namespace sw
             if ( mapIter != _mapTagID.end() && ContainerUtil::contains( mapIter->second, use._id ) )
                 continue;
             const DataCatalogKeyTarget* pTarget = _table.findKeyTarget( use._pField->_tag ); // 칸 줄의 종류는 늘 줄이 있다(생성기가 칸에서 종류 줄을 만든다)
-            SW_LOG_ERROR_ID( "DataCatalogKey.UnknownEntry", "%#: <%#> %#=\"%#\" (CatalogKey<%#>) names no <%#> in any <%#> being cooked", use._sourceName, use._pField->_owner, use._pField->_field, use._id,
-                             use._pField->_tag, pTarget != nullptr ? pTarget->_entry : string_view( "?" ), pTarget != nullptr ? pTarget->_catalog : string_view( "?" ) );
+            const string                hint    = mapIter != _mapTagID.end() ? ClosestName::makeHintFrom( use._id, mapIter->second ) : string();
+            SW_LOG_ERROR_ID( "DataCatalogKey.UnknownEntry", "%#: <%#> %#=\"%#\" (CatalogKey<%#>) names no <%#> in any <%#> being cooked%#", use._sourceName, use._pField->_owner, use._pField->_field,
+                             use._id, use._pField->_tag, pTarget != nullptr ? pTarget->_entry : string_view( "?" ), pTarget != nullptr ? pTarget->_catalog : string_view( "?" ), hint );
             bValid = false;
         }
         return bValid;

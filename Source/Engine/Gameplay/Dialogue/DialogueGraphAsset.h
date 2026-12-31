@@ -172,7 +172,7 @@ namespace sw
         int32 _grantRevision{ 0 };
         PROPERTY( Tooltip = "Check node: total (d20 + skill) needed to succeed; 20 on the die always succeeds, 1 always fails" )
         int32 _checkDifficulty{ 10 };
-        PROPERTY( Tooltip = "Check node: flag that holds the skill value added to the roll (empty: no modifier)" )
+        PROPERTY( FlagUse = "Read", Tooltip = "Check node: flag that holds the skill value added to the roll (empty: no modifier)" )
         FlagName _checkStat{};
         PROPERTY( Tooltip = "Pose (portrait) of the speaker while this line shows" )
         hashed_string _pose{};

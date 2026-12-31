@@ -138,7 +138,7 @@ namespace sw
         float2 _leverPosition{};
         PROPERTY( Category = "World", DisplayName = "Lever Gold", Min = 0 )
         int32 _leverGold{ 15 };
-        PROPERTY( Category = "World", DisplayName = "Lever Flag" )
+        PROPERTY( FlagUse = "ReadSet", Category = "World", DisplayName = "Lever Flag" )
         FlagName _leverFlag{};
         PROPERTY( Category = "World", DisplayName = "Barrel Object" )
         hashed_string _barrelName{};

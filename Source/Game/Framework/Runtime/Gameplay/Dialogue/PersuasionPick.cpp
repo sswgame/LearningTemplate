@@ -20,9 +20,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Tooltip = "Flag that holds the listener's disposition" )
+        PROPERTY( Required, FlagUse = "Set", Tooltip = "Flag that holds the listener's disposition" )
         FlagName _disposition{};
-        PROPERTY( Required, Tooltip = "Flag that holds the persuasion round" )
+        PROPERTY( Required, FlagUse = "ReadSet", Tooltip = "Flag that holds the persuasion round" )
         FlagName _round{};
         PROPERTY( Required, Tooltip = "Approach the player takes" )
         PersuasionApproach _approach{ PersuasionApproach::Admire };

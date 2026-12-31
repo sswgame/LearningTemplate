@@ -25,7 +25,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Flag that says this approach was chosen" )
+        PROPERTY( FlagUse = "Read", Tooltip = "Flag that says this approach was chosen" )
         FlagName _flag{};
         PROPERTY( Min = 0, Tooltip = "Preparation and crew score the approach needs" )
         int32 _difficulty{ 1 };
@@ -41,9 +41,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Flag that says the preparation is done" )
+        PROPERTY( FlagUse = "Read", Tooltip = "Flag that says the preparation is done" )
         FlagName _flag{};
-        PROPERTY( Tooltip = "Approach it helps (its flag); empty helps every approach" )
+        PROPERTY( FlagUse = "Read", Tooltip = "Approach it helps (its flag); empty helps every approach" )
         FlagName _approach{};
         PROPERTY( Min = 0 )
         int32 _score{ 1 };
@@ -55,11 +55,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Flag that says this member is hired; also the member's id" )
+        PROPERTY( FlagUse = "ReadSet", Tooltip = "Flag that says this member is hired; also the member's id" )
         FlagName _flag{};
         PROPERTY( Tooltip = "Role; only one member per role can be hired" )
         hashed_string _role{};
-        PROPERTY( Tooltip = "Approach the member helps (its flag); empty helps every approach" )
+        PROPERTY( FlagUse = "Read", Tooltip = "Approach the member helps (its flag); empty helps every approach" )
         FlagName _approach{};
         PROPERTY( Min = 0 )
         int32 _score{ 1 };

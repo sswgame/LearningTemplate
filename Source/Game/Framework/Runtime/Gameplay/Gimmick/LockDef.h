@@ -36,7 +36,7 @@ namespace sw
 
         PROPERTY( Required, InheritKey )
         hashed_string _id{};
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "ReadSet" )
         FlagName _flag{}; ///< 열리면 1 이 되는 플래그. 공유 플래그라 다른 키트의 같은 id 와 겹치지 않게 적는다(예: `forest.cell`)
         PROPERTY( Name = "key" )
         hashed_string _keyItem{}; ///< 있어야 열리는 아이템 id. 비면 열쇠가 필요 없다
