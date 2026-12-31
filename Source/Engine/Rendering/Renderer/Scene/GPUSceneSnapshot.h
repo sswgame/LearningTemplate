@@ -329,6 +329,31 @@ namespace sw
             return true;
         }
 
+        /**
+         * @brief 칸 여럿을 목록 순서로 `appendSlot` 한 것과 같은 결과를 냅니다. 움직이는 물체는 만 단위라 칸마다 `vector` 를 거치지 않고 이어진 칸을 먼저 묶습니다.
+         * @return 새 구간이 필요한데 이미 @p maxRunCount 개면 false 이고 목록은 그 앞까지만 붙어 있습니다.
+         */
+        [[nodiscard]] static bool appendSlots( vector<GPUInstanceDirtyRange>& inoutListRun, span<const uint32> listSlot, uint32 maxRunCount )
+        {
+            const uint32* const pSlot     = listSlot.data();
+            const size_t        slotCount = listSlot.size();
+            size_t              index     = 0;
+            while ( index < slotCount )
+            {
+                const uint32 start    = pSlot[index];
+                uint32       runCount = 1;
+                while ( index + runCount < slotCount && pSlot[index + runCount] == start + runCount )
+                {
+                    ++runCount;
+                }
+                if ( appendSlot( inoutListRun, start, maxRunCount ) == false )
+                    return false;
+                inoutListRun.back()._count += runCount - 1u;
+                index += runCount;
+            }
+            return true;
+        }
+
         /** @brief 시작 순으로 넣는 구간 [@p start, @p start + @p count) 를 더합니다. 끝 구간에 겹치거나 이어지면 늘립니다. */
         static void appendMerged( vector<GPUInstanceDirtyRange>& inoutListRun, uint32 start, uint32 count )
         {

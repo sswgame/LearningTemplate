@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include <algorithm>
 #include <limits>
 #include <utility>
 
@@ -60,33 +61,40 @@ namespace sw
         outListRun.clear();
         if ( _bFullUploadPending != SW_FALSE )
             return false;
-        // 구간 수는 칸 수를 넘지 않아 `appendSlot` 이 실패하지 않는다.
-        constexpr uint32 kMaxRunCount = std::numeric_limits<uint32>::max();
-        const uint32     slotCount    = static_cast<uint32>( _listFlag.size() );
-        if ( static_cast<uint64>( _listSlot.size() ) * GPUSceneDirtySlotsInternal::kFlagScanRatio >= slotCount )
+        // 한 번에 적은 칸은 이미 오름차순이다(`GPUSceneSlotBuffer::apply` · 지난 행렬 기록). 여러 번 나눠 적혀 섞인 때(구성원 고치기의 구간은 드나든 칸 뒤에 움직인 칸이 온다)만 칸 순으로 다시 놓는다.
+        uint32* const pSlot        = _listSlot.data();
+        const size_t  changedCount = _listSlot.size();
+        const size_t  slotCount    = _listFlag.size();
+        const bool    bSorted      = std::is_sorted( pSlot, pSlot + changedCount );
+        const bool    bScanFlags   = bSorted == false && changedCount * GPUSceneDirtySlotsInternal::kFlagScanRatio >= slotCount;
+        if ( bScanFlags )
         {
-            // 많이 바뀌었으면 표시를 칸 순으로 훑는다. 모두 움직이는 장면은 프레임마다 여기로 오고, 표시 한 바퀴(칸마다 1 바이트)가 정렬(N log N)보다 싸다.
-            const uint8* const pFlag = std::as_const( _listFlag ).data();
-            for ( uint32 slot = 0; slot < slotCount; ++slot )
+            // 표시가 선 칸이 곧 목록의 칸이라 목록을 그 자리에서 칸 순으로 다시 쓴다. 많이 바뀌었으면 표시 한 바퀴(칸마다 1 바이트)가 정렬(N log N)보다 싸다.
+            const uint8* const pFlag  = std::as_const( _listFlag ).data();
+            uint32*            pWrite = pSlot;
+            for ( size_t slot = 0; slot < slotCount; ++slot )
             {
-                if ( pFlag[slot] != 0u )
-                    (void)GPUInstanceDirtyRange::appendSlot( outListRun, slot, kMaxRunCount );
+                if ( pFlag[slot] == 0u )
+                    continue;
+                *pWrite = static_cast<uint32>( slot );
+                ++pWrite;
             }
-            return true;
         }
-        VectorUtil::sort( _listSlot );
-        for ( const uint32 slot : _listSlot )
+        else if ( bSorted == false )
         {
-            (void)GPUInstanceDirtyRange::appendSlot( outListRun, slot, kMaxRunCount );
+            VectorUtil::sortRange( pSlot, pSlot + changedCount );
         }
+        // 구간 수는 칸 수를 넘지 않아 실패하지 않는다.
+        (void)GPUInstanceDirtyRange::appendSlots( outListRun, span<const uint32>( pSlot, changedCount ), std::numeric_limits<uint32>::max() );
         return true;
     }
 
     void GPUSceneDirtySlots::clear()
     {
-        for ( const uint32 slot : _listSlot )
+        uint8* const pFlag = _listFlag.data();
+        for ( const uint32 slot : span<const uint32>( _listSlot ) )
         {
-            _listFlag[slot] = 0u;
+            pFlag[slot] = 0u;
         }
         _listSlot.clear();
         _bFullUploadPending = SW_FALSE;

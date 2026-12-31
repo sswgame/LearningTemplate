@@ -243,7 +243,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelPartitionMatchesSerial )
 /**
  * @brief [GPUSceneBuilderPartitionTest] 구성원이 드나든 프레임에 바뀐 칸이 거의 전부(모든 칸을 새로 쓴다)든 일부(더티 칸만 고친다)든, 워커에 나눠도 직렬 · 새로 지은 것과 같다
  * @details 바뀐 칸 사이에 그대로인 칸을 둬 더티 구간이 여럿이고, 회전이 꺼지는 칸과 투명 칸이 섞여 있다. 변이: 결과를 워커가 끝난 차례로 접으면 구간이 갈리고, 드나든 칸을
- *          건너뛰지 않으면 빠진 칸이 되살아나며, 회전 수를 0 부터 다시 세지 않거나 투명 칸을 청크도 세면 회전 수가 갈린다.
+ *          건너뛰지 않으면 빠진 칸이 되살아나며, 회전 수를 0 부터 다시 세지 않거나, 들어온 칸의 몫을 빠뜨리거나, 투명 칸을 청크도 세면 회전 수가 갈린다.
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelDirtyRefreshMatchesSerial )
 {
@@ -625,8 +625,9 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
 }
 
 /**
- * @brief [GPUSceneBuilderPartitionTest] 정적 그림자 세대는 정적 메시가 들어오고 빠질 때만 오른다
+ * @brief [GPUSceneBuilderPartitionTest] 정적 그림자 세대는 정적 메시가 들어오고 빠지고 움직일 때만 오른다
  * @details 움직이는 메시가 생기고 사라져도 그대로다. 변이: 지난 정적 기록(`_listStaticPrimitive`)을 빼면 정적을 끄거나 지운 칸이 세대를 올리지 않아 진다.
+ *          월드 행렬만 바뀐 칸은 그 기록으로 가른다 — 트랜스폼 목록을 보지 않으면 옮긴 정적 메시의 그림자가 옛 자리에 남는다.
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticSlotsOnly )
 {
@@ -636,14 +637,17 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticS
     SW_REQUIRE_NOT_NULL( pStaticObject );
     SW_REQUIRE_NOT_NULL( pMovingObject );
     MeshComponent* pStatic = pStaticObject->addComponent<MeshComponent>();
+    MeshComponent* pMoving = pMovingObject->addComponent<MeshComponent>();
     SW_REQUIRE_NOT_NULL( pStatic );
-    SW_REQUIRE_NOT_NULL( pMovingObject->addComponent<MeshComponent>() );
+    SW_REQUIRE_NOT_NULL( pMoving );
     pStatic->setStatic( true );
     manager.mergePendingAdds();
     PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
 
     StaticShadowFixture fixture;
     const uint64        first = fixture.update( registry );
+    registry.markTransformDirty( pMoving->getPrimitiveIndex() );
+    SW_EXPECT_EQUAL( first, fixture.update( registry ) );
     manager.destroyGameObject( pMovingObject );
     manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_EQUAL( first, fixture.update( registry ) );
@@ -652,9 +656,11 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticS
     SW_EXPECT_EQUAL( first + 1, fixture.update( registry ) );
     pStatic->setStatic( true );
     SW_EXPECT_EQUAL( first + 2, fixture.update( registry ) );
+    registry.markTransformDirty( pStatic->getPrimitiveIndex() );
+    SW_EXPECT_EQUAL( first + 3, fixture.update( registry ) );
     manager.destroyGameObject( pStaticObject );
     manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
-    SW_EXPECT_EQUAL( first + 3, fixture.update( registry ) );
+    SW_EXPECT_EQUAL( first + 4, fixture.update( registry ) );
 }
 
 /**
