@@ -10,6 +10,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/IdentityToken.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -113,6 +114,7 @@ namespace sw
         vector<int32>         _listParent{};
         vector<float4x4>      _listLocal{};
         vector<float4x4>      _listModel{};
+        IdentityToken         _skeletonID{}; ///< 이름 · 부모 · 로컬을 지은 스켈레톤의 내용 토큰(`CharacterPoseUtil::makeBindBones`). 손으로 붙인 본이 있으면 비어 있다
 
         /** @brief 본을 끝에 붙이고 번호를 돌려줍니다. 부모(루트는 스켈레톤 저장 형식대로 -1)가 이미 있는 본이 아니면 붙이지 않고 그 이유입니다. */
         [[nodiscard]] expected<int32> addBone( const hashed_string& name, int32 parentIndex, const float4x4& localTransform );

@@ -6,7 +6,9 @@
 
 #include "Core/Diagnostics/NanDiagnostic.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -104,21 +106,45 @@ namespace sw
                 return nullptr;
             }
 
-            /** @brief 로컬 포즈와 모프 가중치의 바이트 지문입니다. */
+            /**
+             * @brief 로컬 포즈와 모프 가중치의 비트 지문입니다. 저장하지 않고 작업 앞뒤로만 견줍니다.
+             * @details 쓰기를 잡는 지문이라 -0 · NaN 비트가 바뀐 것도 쓰기다. 정규화하지 않고 비트째 접는다. 배열마다 개수를 넣어 이웃 배열과 경계가 섞이지 않게 한다.
+             *          읽기 전용 작업마다 단계마다 두 번 도는 길이다. 바이트마다 앞 곱을 기다리는 `Hasher` 로 접으면 본 61 개에 약 1.5 us 라 검사가 포즈 계산만큼 들었다.
+             *          32 비트 낱말을 칸 16 개에 나눠 접으면 벡터화되고, 칸의 걸음(xor · 홀수 곱)은 일대일이라 낱말 하나가 바뀌면 그 칸이 반드시 바뀐다.
+             */
             static uint64 computePoseDigest( const Pose& pose, const vector<float32>& listMorphWeight )
             {
-                // 쓰기를 잡는 지문이라 -0 · NaN 비트가 바뀐 것도 쓰기다. 정규화하지 않고 바이트째 접는다. 배열마다 개수를 앞에 두어 이웃 배열과 경계가 섞이지 않게 한다
-                Hasher     hasher;
-                const auto addArray = [&hasher]( const auto& listValue )
+                constexpr size_t kDigestCount = 16;
+                Hasher           hasher;
+                uint32           arrDigest[kDigestCount]{};
+                const auto       addArray = [&hasher, &arrDigest]( const auto& listValue )
                 {
-                    hasher.add( static_cast<uint64>( listValue.size() ) );
-                    hasher.add( reinterpret_cast<const uint8*>( listValue.data() ), listValue.size() * sizeof( *listValue.data() ) );
+                    const size_t         valueCount = listValue.size() * ( sizeof( *listValue.data() ) / sizeof( float32 ) );
+                    const float32* const pValue     = reinterpret_cast<const float32*>( listValue.data() );
+                    const auto           addValues  = [&arrDigest, pValue]( size_t start, size_t count )
+                    {
+                        for ( size_t index = 0; index < count; ++index )
+                        {
+                            arrDigest[index] = ( arrDigest[index] ^ BitUtil::floatToBits( pValue[start + index] ) ) * RandomMix::kGoldenRatio32;
+                        }
+                    };
+                    hasher.add( static_cast<uint64>( valueCount ) );
+                    const size_t tailStart = valueCount - valueCount % kDigestCount;
+                    for ( size_t start = 0; start < tailStart; start += kDigestCount )
+                    {
+                        addValues( start, kDigestCount );
+                    }
+                    addValues( tailStart, valueCount - tailStart );
                 };
                 addArray( pose.getTranslations() );
                 addArray( pose.getRotations() );
                 addArray( pose.getScales() );
                 addArray( pose.getSegmentScales() );
                 addArray( listMorphWeight );
+                for ( const uint32 digest : arrDigest )
+                {
+                    hasher.add( digest );
+                }
                 return hasher.finish();
             }
 

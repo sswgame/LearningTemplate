@@ -416,6 +416,43 @@ SW_TEST_CASE( SocketBindingTest, UnitPoseRebuildsBonesOfAnotherRig )
     SW_EXPECT_TRUE( bones._listName[1] == hashed_string( "arm" ) );
 }
 
+/** @brief [SocketBindingTest] 같은 스켈레톤으로 지은 본 배열에는 유닛의 모델 공간만 옮기고, 이름 · 부모가 같아도 내용(기준 포즈)이 바뀐 스켈레톤이나 손으로 붙인 본이 있으면 바인드 본을 다시 만든다 */
+SW_TEST_CASE( SocketBindingTest, UnitPoseKeepsBonesOfTheSameSkeleton )
+{
+    const auto makeSkeleton = []( float32 armLength )
+    {
+        BoneTransform arm;
+        arm._translation                    = float3{ armLength, 0.0f, 0.0f };
+        const shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+        (void)skeleton->addBone( hashed_string( "root" ), -1, BoneTransform{} );
+        (void)skeleton->addBone( hashed_string( "arm" ), 0, arm );
+        return skeleton;
+    };
+    GameObjectManager      manager;
+    GameObject*            pObject = manager.createGameObject( hashed_string( "Unit" ) );
+    SkeletalMeshComponent* pMesh   = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( makeSkeleton( 1.0f ) );
+
+    CharacterBoneArray bones;
+    CharacterPoseUtil::makeBindBones( pMesh->getSkeleton(), bones );
+    BoneTransform moved;
+    moved._translation = float3{ 3.0f, 0.0f, 0.0f };
+    pMesh->getLocalPose().setBoneTransform( 1, moved );
+    pMesh->applyExternalPose();
+    SW_REQUIRE_TRUE( CharacterPoseUtil::copyUnitPose( *pMesh, bones ) );
+    SW_EXPECT_NEAR( 3.0f, bones._listModel[1].getTranslation()._x, 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, bones._listLocal[1].getTranslation()._x, 1.0e-5f ); // 바인드 로컬은 그대로다
+
+    pMesh->setSkeleton( makeSkeleton( 2.0f ) );
+    SW_REQUIRE_TRUE( CharacterPoseUtil::copyUnitPose( *pMesh, bones ) );
+    SW_EXPECT_NEAR( 2.0f, bones._listLocal[1].getTranslation()._x, 1.0e-5f );
+
+    (void)bones.addBone( hashed_string( "tail" ), 0, float4x4::Identity );
+    SW_REQUIRE_TRUE( CharacterPoseUtil::copyUnitPose( *pMesh, bones ) );
+    SW_EXPECT_EQUAL( 2u, bones.getBoneCount() );
+}
+
 /** @brief [SocketBindingTest] 붙임 자리(`SocketAnchorComponent`)는 같은 오브젝트 유닛의 뼈를 따라가고 뼈의 배율은 물려주지 않는다 — 뼈가 내려가면 붙인 자식(안장)도 그만큼 내려간다 */
 SW_TEST_CASE( SocketBindingTest, AnchorFollowsTheBoneWithoutItsScale )
 {

@@ -241,12 +241,12 @@ namespace sw
                                            clip->getPlayLength() <= 0.0f;
         if ( bInvalidBucketRequest )
             return nullptr;
-        AnimationCrowdBucketKey key = AnimationCrowdInternal::makeKey( request, *skeleton, *sourceMesh );
         // 같은 상태면 칸을 바꾸지 않는다 — 유닛 시각과 묶음 시각은 같은 dt 로 흘러 어긋나지 않는다(바꾸면 메시가 바뀌어 배치가 다시 짜인다).
-        if ( pCurrent != nullptr && pCurrent->getKey().isSameState( key ) )
+        if ( pCurrent != nullptr && pCurrent->getKey().isRequestedState( request, *skeleton, sourceMesh->getContentID() ) )
             return pCurrent;
-        key._variation = selectVariation( request, clip->getDuration() );
-        bool bCreated  = false;
+        AnimationCrowdBucketKey key = AnimationCrowdInternal::makeKey( request, *skeleton, *sourceMesh );
+        key._variation              = selectVariation( request, clip->getDuration() );
+        bool bCreated               = false;
         return getOrCreateBucket( key, skeleton, clip, nullptr, sourceMesh, bCreated );
     }
 

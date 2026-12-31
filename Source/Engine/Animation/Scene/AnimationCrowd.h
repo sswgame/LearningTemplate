@@ -92,6 +92,7 @@ namespace sw
         shared_ptr<const AnimationClip> _nextClip;             ///< `_request._pNextClip` 의 소유권이다(섞는 중일 때만)
         uint8                           _bInCrowd{ SW_FALSE }; ///< 군중을 켰거나 쓰는 중이다. 아니면 가입을 판정하지 않는다
         uint8                           _bOwnTime{ SW_FALSE }; ///< 배속이 세계 시계와 다르다. 혼자 평가한다
+        uint8                           _bKept{ SW_FALSE };    ///< 지난 프레임의 묶음 · VAT 에 그대로 남는다. 소유권을 받지 않아 `_clip` 이 비어 있다
     };
 
     /**
@@ -144,6 +145,13 @@ namespace sw
             const bool bSameBlend = _pNextClip == other._pNextClip && _fade == other._fade;
             return _pSkeleton == other._pSkeleton && _skinDataID == other._skinDataID && _pClip == other._pClip && _playRate == other._playRate &&
                    _bAnchorRootMotion == other._bAnchorRootMotion && _skinningMethod == other._skinningMethod && bSameBlend;
+        }
+        /** @brief 섞지 않는 요청 @p request 를 그 스켈레톤 · 스킨 원본으로 낸 유닛의 상태면 true 입니다(변형 번호는 보지 않는다). 토큰을 복사하지 않아 워커들이 함께 묻는다. */
+        bool isRequestedState( const AnimationSharedPoseRequest& request, const Skeleton& skeleton, const IdentityToken& skinDataID ) const
+        {
+            const bool bNoBlend = _pNextClip == nullptr && request._pNextClip == nullptr;
+            return bNoBlend && _pSkeleton == &skeleton && _skinDataID == skinDataID && _pClip == request._pClip && _playRate == request._playRate &&
+                   _bAnchorRootMotion == request._bAnchorRootMotion && _skinningMethod == request._skinningMethod;
         }
         /** @brief 묶음 표의 해시입니다(`DefaultHash` 가 부른다). */
         size_t computeHash() const

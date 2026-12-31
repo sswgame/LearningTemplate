@@ -629,13 +629,14 @@ namespace sw
         }
 
         // 뼈 가중치: 바디가 있으면 그 바디의 값, 없으면 가장 가까운 조상의 값을 쓴다(손가락은 손을 따른다).
-        const Skeleton&      skeleton   = unit.getSkeleton();
-        const vector<int32>& listParent = skeleton.getParentIndices();
-        _listBoneWeight.assign( skeleton.getBoneCount(), 0.0f );
-        for ( uint32 boneIndex = 0; boneIndex < skeleton.getBoneCount() && boneIndex < _ragdoll._listBodyOfBone.size(); ++boneIndex )
+        const Skeleton&    skeleton  = unit.getSkeleton();
+        const uint32       boneCount = skeleton.getBoneCount();
+        const int32* const pParent   = skeleton.getParentIndices().data(); // 유닛들이 함께 읽는 표라 본마다 `vector` 를 다시 읽지 않는다(`Pose.cpp` 머리 주석)
+        _listBoneWeight.assign( boneCount, 0.0f );
+        for ( uint32 boneIndex = 0; boneIndex < boneCount && boneIndex < _ragdoll._listBodyOfBone.size(); ++boneIndex )
         {
             const optional<uint32> body   = _ragdoll._listBodyOfBone[boneIndex];
-            const int32            parent = listParent[boneIndex];
+            const int32            parent = pParent[boneIndex];
             if ( body.has_value() )
                 _listBoneWeight[boneIndex] = _listBodyWeight[*body];
             else if ( parent >= 0 )

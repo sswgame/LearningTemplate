@@ -104,6 +104,13 @@ namespace sw
         refreshReloadedClips();
     }
 
+    bool SkeletalAnimatorComponent::isPrepareNeeded() const
+    {
+        // 클립을 읽는 동안은 지은 것이 없다 — 다 읽은 뒤 받는다
+        const bool bClipsLoaded = hasBegunPlay() && _clipLoads.isWaiting() == false;
+        return bClipsLoaded && _clipReload.isStale();
+    }
+
     void SkeletalAnimatorComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
     {
         if ( phase == AnimationPhase::Time )
@@ -847,8 +854,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::refreshReloadedClips()
     {
-        const bool bClipsLoaded = hasBegunPlay() && _clipLoads.isWaiting() == false;
-        if ( bClipsLoaded == false || _clipReload.takeChanged() == false )
+        if ( isPrepareNeeded() == false || _clipReload.takeChanged() == false )
             return;
         setAnimationSetPath( string( _animationSetPath.path() ) ); // 같은 셋을 다시 건다 — 표가 공유 캐시의 새 판을 받고 빌린 포인터를 모두 다시 짓는다
     }
@@ -1214,6 +1220,7 @@ namespace sw
             AnimationPhaseTaskTable::make<&SkeletalAnimatorComponent::isAnimationActive, &SkeletalAnimatorComponent::getPoseAccess, &SkeletalAnimatorComponent::runAnimationPhase>()
                 .with<&AnimationPhaseTaskTable::_assetsReady, &SkeletalAnimatorComponent::finishClipLoadsIfComplete>()
                 .with<&AnimationPhaseTaskTable::_prepare, &SkeletalAnimatorComponent::prepareAnimationFrame>()
+                .with<&AnimationPhaseTaskTable::_prepareNeeded, &SkeletalAnimatorComponent::isPrepareNeeded>()
                 .with<&AnimationPhaseTaskTable::_syncPlayer, &SkeletalAnimatorComponent::findSyncPlayer>()
                 .with<&AnimationPhaseTaskTable::_capture, &SkeletalAnimatorComponent::captureAnimationResult>()
                 .with<&AnimationPhaseTaskTable::_finish, &SkeletalAnimatorComponent::finishAnimationFrame>()
@@ -1994,10 +2001,11 @@ namespace sw
             inoutLayerPose.setBoneTransform( 0, basePose.getBoneTransform( 0 ) );
         basePose.computeModelSpace( listParent, _listBaseModelScratch );
         inoutLayerPose.computeModelSpace( listParent, _listLayerModelScratch );
-        const uint32 boneCount = MathUtil::min( inoutLayerPose.getBoneCount(), static_cast<uint32>( _listBaseModelScratch.size() ) );
+        const uint32       boneCount = MathUtil::min( inoutLayerPose.getBoneCount(), static_cast<uint32>( _listBaseModelScratch.size() ) );
+        const int32* const pParent   = listParent.data(); // 유닛들이 함께 읽는 표라 본마다 `vector` 를 다시 읽지 않는다(`Pose.cpp` 머리 주석)
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const int32 parentIndex = listParent[boneIndex];
+            const int32 parentIndex = pParent[boneIndex];
             const bool  bMaskRoot   = pBoneWeight[boneIndex] > 0.0f && ( parentIndex < 0 || pBoneWeight[static_cast<uint32>( parentIndex )] <= 0.0f );
             if ( bMaskRoot == false || parentIndex < 0 )
                 continue;

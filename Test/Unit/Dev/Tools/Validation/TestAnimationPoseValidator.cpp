@@ -15,6 +15,7 @@
 
 #include "Core/Container/EnumArray.h"
 
+#include <cmath>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestAnimationPoseValidator )
@@ -23,10 +24,13 @@ using namespace sw;
 
 namespace AnimationPoseValidatorTestInternal
 {
-    /** @brief `BasePose` 에서 루트의 높이를 `_height` 로 쓰는 작업입니다. 포즈 접근 선언은 `_access` 그대로 답합니다(거짓 선언을 흉내 낸다). */
+    constexpr uint32 kBoneCount = 21; ///< 유닛의 본 수. 지문의 레인 묶음(실수 16 개)을 채우고 꼬리도 남는 수다
+
+    /** @brief `BasePose` 에서 본 `_bone` 의 높이를 `_height` 로 쓰는 작업입니다. 포즈 접근 선언은 `_access` 그대로 답합니다(거짓 선언을 흉내 낸다). */
     class RootHeightTask final
     {
     public:
+        uint32              _bone{ 0 };
         float32             _height{ 0.0f };
         AnimationPoseAccess _access{ AnimationPoseAccess::Writes };
 
@@ -43,13 +47,13 @@ namespace AnimationPoseValidatorTestInternal
         {
             if ( phase != AnimationPhase::BasePose )
                 return;
-            BoneTransform root{};
-            root._translation = float3{ 0.0f, _height, 0.0f };
-            skeletalMesh.getLocalPose().setBoneTransform( 0, root );
+            BoneTransform transform{};
+            transform._translation = float3{ 0.0f, _height, 0.0f };
+            skeletalMesh.getLocalPose().setBoneTransform( _bone, transform );
         }
     };
 
-    /** @brief 이름이 @p name 이고 본 하나인 유닛을 만들어 @p task 로 한 프레임 돌립니다. */
+    /** @brief 이름이 @p name 이고 본이 `kBoneCount` 개(모두 단위 변환)인 유닛을 만들어 @p task 로 한 프레임 돌립니다. */
     void runOneFrame( const utf8* pName, RootHeightTask& task )
     {
         GameObjectManager            manager;
@@ -59,7 +63,11 @@ namespace AnimationPoseValidatorTestInternal
         if ( pMesh == nullptr )
             return;
         const shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
-        (void)skeleton->addBone( hashed_string( "root" ), -1, BoneTransform{} );
+        for ( uint32 bone = 0; bone < kBoneCount; ++bone )
+        {
+            const utf8 arrName[] = { static_cast<utf8>( 'a' + bone ), '\0' };
+            SW_EXPECT_TRUE( skeleton->addBone( hashed_string( arrName ), static_cast<int32>( bone ) - 1, BoneTransform{} ).has_value() );
+        }
         pMesh->setSkeleton( skeleton );
         const Subscription registration = pMesh->registerAnimationPhaseTask( RootHeightTask::getPhaseTaskTable(), task );
         const bool         bStarted     = pMesh->beginAnimationFrame( 1.0f / 60.0f, 1, 1 );
@@ -135,6 +143,27 @@ SW_TEST_CASE( AnimationPoseValidatorTest, ReadOnlyTaskThatWritesAsserts )
     const test::ScopedAssertCapture capture;
     runOneFrame( "ReadOnlyUnit", task );
     SW_EXPECT_EQUAL( test::ScopedAssertCapture::kAssertsAreActive ? 1u : 0u, capture.getCount() );
+}
+
+/** @brief [AnimationPoseValidatorTest] 읽기 작업이 어느 본이든 비트 하나(0 을 -0 으로)만 바꿔도 쓰기로 잡는다. 같은 비트를 다시 쓰면 조용하다 */
+SW_TEST_CASE( AnimationPoseValidatorTest, SingleBitWriteOfAnyBoneIsCaught )
+{
+    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+    RootHeightTask task;
+    task._access = AnimationPoseAccess::ReadsOnly;
+    for ( uint32 bone = 0; bone < kBoneCount; ++bone )
+    {
+        task._bone = bone;
+        for ( const float32 height : { 0.0f, -0.0f } )
+        {
+            task._height        = height;
+            const bool bChanged = std::signbit( height );
+            const test::ScopedAssertCapture capture;
+            runOneFrame( "OneBitUnit", task );
+            SW_EXPECT_EQUAL( bChanged && test::ScopedAssertCapture::kAssertsAreActive ? 1u : 0u, capture.getCount() );
+        }
+    }
 }
 
 /** @brief [AnimationPoseValidatorTest] 시작을 받지 못한 끝은 견주지 않는다(작업이 도는 사이에 구현이 걸린 경우) */

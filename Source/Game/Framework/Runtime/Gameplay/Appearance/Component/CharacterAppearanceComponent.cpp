@@ -1017,7 +1017,25 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 컴포넌트
     // ------------------------------------------------------------------------------
+    void CharacterAppearanceComponent::captureSocketPose( const SkeletalMeshComponent& body )
+    {
+        _socketPose.capture( body );
+        if ( hasBodySocketPart() == false )
+            (void)_socketPose.resolve( body ); // 몸에 포즈가 아직 없으면 바인드 본이 그대로 답이다
+    }
+
+    bool CharacterAppearanceComponent::hasBodySocketPart() const
+    {
+        return ContainerUtil::containsIf( _listSpawnedPart, []( const SpawnedPart& spawned )
+        { return spawned._bSocketPart == SW_TRUE && spawned._holderUnit == AppearanceSocketRig::kBodyUnit; } );
+    }
+
     bool CharacterAppearanceComponent::isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const
+    {
+        return hasBodySocketPart() && isSocketPlacementStale( body );
+    }
+
+    bool CharacterAppearanceComponent::isSocketPlacementStale( const SkeletalMeshComponent& body ) const
     {
         // 몸 메시가 주 컴포넌트와 따로면 부품 자리(`makeUnitToHolder`)는 본이 그대로여도 몸의 트랜스폼을 따라 바뀐다. 워커라 월드 행렬(더티 캐시)은 읽지 않는다.
         const bool bSeparateBody = getOwner().getPrimarySceneComponent() != &body;
@@ -2619,7 +2637,7 @@ namespace sw
     void CharacterAppearanceComponent::refreshSocketTransforms( const SkeletalMeshComponent& body )
     {
         GameObjectManager* pManager = findMutableManager();
-        const bool         bNeeded  = pManager != nullptr && isSocketRefreshNeeded( body );
+        const bool         bNeeded  = pManager != nullptr && isSocketPlacementStale( body );
         if ( bNeeded == false || _socketPose.resolve( body ) == false )
             return;
         optional<float4x4> unitToOwner; // 몸에 붙은 소켓 부품이 있을 때만, 한 번만 만든다
