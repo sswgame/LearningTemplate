@@ -5,7 +5,10 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -24,6 +27,8 @@ namespace sw
         , _listScratchByte{}
         , _listScratchIndex{}
         , _listScratchIndexRegion{}
+        , _listScratchDynamicRegion{}
+        , _listScratchDynamicChunk{}
         , _listPendingCopy{}
         , _listRetiredBuffer{}
         , _format{ format }
@@ -284,36 +289,60 @@ namespace sw
 
     bool GPUMeshVertexPool::uploadDynamicVertices( IRHIDevice& device, const vector<GPUDynamicMesh>& listDynamicMesh )
     {
-        bool bChanged = false;
+        // 메시마다 조각 둘(위치 · 속성)과 채울 정점 구간을 쌓고 한 번에 올린다. 메시마다 올리면 스테이징 확보 · 배리어가 메시 수만큼 되풀이된다.
+        _listScratchDynamicRegion.clear();
+        _listScratchDynamicChunk.clear();
+        const uint32 attributeStride = constant::render::MeshVertexTable::getMeshAttributeStride( _format );
+        uint32       filledBytes     = 0;
         for ( const GPUDynamicMesh& dynamicMesh : listDynamicMesh )
         {
-            const IdentityToken& contentID = dynamicMesh._pMesh->getContentID();
-            const Entry* const   pFound    = _spans.find( contentID );
-            if ( pFound == nullptr || pFound->isPlaced() == false )
+            const Entry* const pEntry = _spans.find( dynamicMesh._pMesh->getContentID() );
+            if ( pEntry == nullptr || pEntry->isPlaced() == false )
                 continue; // 다른 형식의 풀이 담거나 자리를 받지 못했다
-            Entry&     entry     = _spans.get( contentID );
-            const bool bInBuffer = entry._payload._pUploaded != nullptr && entry._payload._uploadedBuffer == _vertexBuffer._buffer;
-            if ( bInBuffer && entry._payload._pUploaded == dynamicMesh._pVertices )
+            if ( hasUploadedVertices( *pEntry ) && pEntry->_payload._pUploaded == dynamicMesh._pVertices )
                 continue;
-            const uint32 count           = static_cast<uint32>( dynamicMesh._pVertices->_listVertex.size() );
-            const uint32 base            = entry._arrBase[kVertexSpan];
-            const uint32 attributeStride = constant::render::MeshVertexTable::getMeshAttributeStride( _format );
-            SW_ASSERT( count == entry._arrCount[kVertexSpan] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
-            _listScratchByte.resize( RHIMeshVertexStreams::computeBufferBytes( _format, count ) );
-            RHIMeshVertexStreams::write( _format, dynamicMesh._pVertices->_listVertex.data(), count, 0, count, _listScratchByte.data() );
-            const uint64              destinationPosition  = static_cast<uint64>( base ) * constant::render::kMeshPositionStride;
-            const uint64              destinationAttribute = RHIMeshVertexStreams::computeAttributeOffset( getCapacity() ) + static_cast<uint64>( base ) * attributeStride;
-            const RHIBufferCopyRegion arrRegion[2]         = {
-                RHIBufferCopyRegion{                                                    0,  static_cast<uint32>( destinationPosition ), count * constant::render::kMeshPositionStride},
-                RHIBufferCopyRegion{RHIMeshVertexStreams::computeAttributeOffset( count ), static_cast<uint32>( destinationAttribute ),                       count * attributeStride},
-            };
-            if ( device.updateBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), _listScratchByte.size(), arrRegion, 2 ) == RHISubmitResult::Accepted )
+            const uint32 count = static_cast<uint32>( dynamicMesh._pVertices->_listVertex.size() );
+            const uint32 base  = pEntry->_arrBase[kVertexSpan];
+            SW_ASSERT( count == pEntry->_arrCount[kVertexSpan] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
+            const uint32 positionBytes = RHIMeshVertexStreams::computeAttributeOffset( count );
+            RHIBufferCopyRegion::append( _listScratchDynamicRegion, RHIBufferCopyRegion{ filledBytes, base * constant::render::kMeshPositionStride, positionBytes } );
+            RHIBufferCopyRegion::append( _listScratchDynamicRegion, RHIBufferCopyRegion{ filledBytes + positionBytes, getAttributeOffset() + base * attributeStride, count * attributeStride } );
+            for ( uint32 begin = 0; begin < count; begin += kPoolFillChunkVertices )
             {
-                entry._payload._pUploaded      = dynamicMesh._pVertices;
+                _listScratchDynamicChunk.push_back( DynamicFillChunk{ &dynamicMesh, filledBytes, begin, MathUtil::min( count, begin + kPoolFillChunkVertices ) } );
+            }
+            filledBytes += RHIMeshVertexStreams::computeBufferBytes( _format, count );
+        }
+        if ( _listScratchDynamicChunk.empty() )
+            return false;
+
+        const MeshVertexFormat       format = _format;
+        const span<DynamicFillChunk> listChunk{ _listScratchDynamicChunk };
+        const RHIBufferFillDelegate  fill   = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [format, listChunk]( void* pDestination )
+        {
+            uint8* const pByte = static_cast<uint8*>( pDestination );
+            // 읽는 것: 스냅샷이 붙든 정점 벌. 쓰는 것: 그 메시 블록에서 구간의 제 위치 · 속성 칸. 공유 쓰기는 없다.
+            EngineThreadAccess::parallelFor( listChunk, ParallelSchedule::byCost(), [format, pByte]( uint32, DynamicFillChunk& chunk )
+            {
+                const vector<MeshVertex>& listVertex = chunk._pDynamicMesh->_pVertices->_listVertex;
+                RHIMeshVertexStreams::write( format, listVertex.data() + chunk._begin, chunk._end - chunk._begin, chunk._begin, static_cast<uint32>( listVertex.size() ), pByte + chunk._blockOffset );
+            } );
+        } );
+        const RHISubmitResult        result = device.fillBufferRegions( _vertexBuffer._buffer, _listScratchDynamicRegion.data(), static_cast<uint32>( _listScratchDynamicRegion.size() ), fill );
+
+        bool bChanged = false;
+        for ( const DynamicFillChunk& chunk : _listScratchDynamicChunk )
+        {
+            if ( chunk._begin != 0 )
+                continue; // 메시마다 첫 구간에서 한 번 적는다
+            Entry& entry = _spans.get( chunk._pDynamicMesh->_pMesh->getContentID() );
+            if ( result == RHISubmitResult::Accepted )
+            {
+                entry._payload._pUploaded      = chunk._pDynamicMesh->_pVertices;
                 entry._payload._uploadedBuffer = _vertexBuffer._buffer;
                 bChanged                       = true;
             }
-            else if ( bInBuffer == false )
+            else if ( hasUploadedVertices( entry ) == false )
             {
                 abandonPlacement( entry ); // 빈 구간을 그리지 않는다 — 다음 update 가 다시 준다
                 bChanged = true;
