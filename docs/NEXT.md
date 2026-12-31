@@ -124,8 +124,12 @@
 - `WeaponTrailComponent::rebuildVertices` 가 UV 의 u 를 정점마다 나눗셈으로 구하는 것을 줄인다.
 - 보간 프레임에서 모델 공간 행렬을 바로 섞어 본 섞기 + 모델 공간 재구성을 뺀다(골든을 다시 본다).
 - 외형 조립에서 같은 차림을 조립 입구에서 통째로 건너뛴다(appearance_churn x200 의 교체 프레임 29.4 ms — 소켓 캐시 · 체형 · 표면 상태 · 보임 · 굽기 낡음을 함께 본다).
-- `AnimationSubsystem::rebuildComponents` 를 성분 단위 증분으로 바꾼다(`GT.Animation.rebuild` 0.54 ms · `collect` 0.71 ms, 유닛 1000).
-- 끊김을 없앤다: materialgraph 문서 여는 프레임 167 ms(새 구간 값을 본 뒤 `onPanelOpened` 가 띄우는 잡으로) · 내비 굽기 277 ms(내비메시를 쿠킹한다) · 물 표면 다시 짓기 256 ms · 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble` 235 ms.
+- `GT.Animation.collect` 를 줄인다(유닛 1000 에서 0.6 ms. `rebuild` 는 증분으로 바꿔 0.49 → 0.25 ms 이고 `collect` 는 조금 늘었다). 바뀐 프레임의 유닛 수 비례 훑기 비용을 잰다.
+- 끊김을 없앤다: 내비 굽기 277 ms(내비메시를 쿠킹한다) · 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble`(100 ~ 240 ms).
+- 차림 조립 병렬화 커밋(`assemble` · `FitSolver` 겹 트리)은 `ui_screens` 에서 이득이 보이지 않았다(`assemble` 평균 94 ~ 119 → 113 ~ 128 ms, 작업자가 도는 중 잰 값). 기계가 한가할 때 같은 커밋 위에서 넣고 뺀 값을 재고, 이득이 없으면 되돌린다.
+- 차림 조립의 남은 직렬 구간: `assignRegions` 정점 루프 · BVH 구축 내부 · 모프 타깃 용접 · `merge` 합치기.
+- 물 표면의 남은 것: 지형 청크의 같은 정점 합치기 1 곳 · 머티리얼 첫 로드 비용 측정 · 바다를 옮기면 다시 짓는다.
+- 트리 훑기가 게임 스레드에 남은 곳 2: `TestRunnerPanel::drawScenarioTab` 의 `collectContentFiles` · 핫 리로드의 `MaterialGraphCooker::cookAll`.
 - 게임 스레드 직렬 구간 `GT.Scene.fixedStep.FrameBegin` 0.22 ms(character_move x500) · `GT.Navigation.writeAgents` 0.32 ms(nav_crowd x1000)를 줄인다.
 - 캐릭터 쉬기의 한계 둘을 고친다: 쉬는 캐릭터 안에 새로 놓인 정적 바디는 다음에 움직일 때 밀어낸다, 시간이 멈춘 캐릭터의 옮김 깃발이 남아 이웃이 쉬지 못한다.
 - 웹 패드 폴링의 `mapStandardButton`(배열 짚기 → 14 줄 훑기) 비용을 잰다.
