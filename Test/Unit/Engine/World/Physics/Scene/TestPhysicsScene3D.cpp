@@ -563,6 +563,80 @@ SW_TEST_CASE( PhysicsScene3DTest, SerialStepMatchesWorkerStep )
 }
 
 /**
+ * @brief [PhysicsScene3DTest] 워커로 나눈 스텝은 Jolt 잡마다 이름별 계측 구간(`Task.Jolt.<이름>`)을 연다 — 워커가 돌았든 장벽이 직접 돌았든 든다
+ * @details 예전에는 잡이 구간을 열지 않아 스텝이 길 때 충돌 찾기 · 풀이 · 천 가운데 무엇이 긴지 프로파일로 알 수 없었다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, WorkerStepOpensScopePerJoltJob )
+{
+    PhysicsSettings settings                 = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().getSettings();
+    settings._serialStepMaxActiveBodies      = 0; // 작은 씬도 `JoltJobManager` 로 스텝한다
+    const unique_ptr<IPhysicsScene3D> pScene = PhysicsBackend::createScene3D( settings );
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsBodyDesc3D crate;
+    crate._listShape.push_back( PhysicsShapeDesc3D{} );
+    crate._listShape[0]._type        = PhysicsShapeType3D::Box;
+    crate._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    SW_REQUIRE_TRUE( pScene->createBody( crate ).isValid() );
+
+    FrameProfilerSubsystem&    profiler    = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
+    const uint32               findSlot    = profiler.registerScope( "Task.Jolt.FindCollisions" );
+    const uint32               gravitySlot = profiler.registerScope( "Task.Jolt.ApplyGravity" ); // `CreateJobs` 로 만드는 잡
+    FrameProfilerEnableRequest request;
+    request.set( profiler, true );
+    profiler.endFrame(); // 앞선 표본을 비운다
+    pScene->step( PhysicsScene3DTestInternal::kFrame );
+    profiler.endFrame();
+    SW_EXPECT_TRUE( profiler.getLastFrameCount( findSlot ) > 0 );
+    SW_EXPECT_TRUE( profiler.getLastFrameCount( gravitySlot ) > 0 );
+    request.set( profiler, false );
+}
+
+/**
+ * @brief [PhysicsCharacterTest] 캐릭터 속 바디는 제 넓은 단계에 있어도 게임 질의와 동적 바디에는 그대로 걸리고, 제 캐릭터의 이동은 막지 않는다
+ * @details 변이: 동적 바디가 속 바디의 넓은 단계를 훑지 않으면 상자가 캐릭터를 뚫고 떨어지고, 캐릭터 질의가 훑으면 제 속 바디에 막혀 걷지 못한다.
+ */
+SW_TEST_CASE( PhysicsCharacterTest, InnerBodyBlocksBodiesAndQueriesButNotItsCharacter )
+{
+    using Internal                           = PhysicsScene3DTestInternal;
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    const PhysicsCharacterDesc3D desc;
+    const PhysicsCharacterHandle character = pScene->createCharacter( desc );
+    SW_REQUIRE_TRUE( character.isValid() );
+    PhysicsCastHit3D hit;
+    SW_EXPECT_TRUE( pScene->raycast( float3{ -5.0f, 0.9f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) );
+    SW_EXPECT_NEAR( 5.0f - desc._radius, hit._distance, 0.02f );
+
+    PhysicsBodyDesc3D crate;
+    crate._listShape.push_back( PhysicsShapeDesc3D{} );
+    crate._listShape[0]._type        = PhysicsShapeType3D::Box;
+    crate._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    crate._position                  = float3{ 0.0f, 3.0f, 0.0f };
+    crate._type                      = PhysicsBodyType::Dynamic;
+    crate._bLockRotation             = true; // 둥근 머리에서 굴러떨어지지 않게
+    const PhysicsBodyHandle body     = pScene->createBody( crate );
+    SW_REQUIRE_TRUE( body.isValid() );
+    for ( uint32 step = 0; step < 90; ++step )
+    {
+        pScene->step( Internal::kFrame );
+    }
+    float3     position{};
+    quaternion rotation{};
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( body, position, rotation ) );
+    SW_EXPECT_TRUE( position._y > 2.0f * ( desc._halfHeight + desc._radius ) ); // 캐릭터 머리(1.8 m) 위에 얹혔다
+    pScene->destroyBody( body );
+
+    for ( uint32 step = 0; step < 60; ++step )
+    {
+        (void)pScene->moveCharacter( character, float3{ 2.0f, 0.0f, 0.0f }, Internal::kFrame, CharacterMotionPass::Live );
+    }
+    PhysicsCharacterState3D state{};
+    SW_REQUIRE_TRUE( pScene->tryGetCharacterState( character, state ) );
+    SW_EXPECT_NEAR( 2.0f, state._position._x, 0.05f );
+}
+
+/**
  * @brief [PhysicsCharacterTest] 일괄 이동(`moveCharacters`)은 칸마다 `moveCharacter` 와 같은 결과이고, 청크 수(1 · 4 · 8)와 관계없이 비트까지 같다(감사 S-8)
  * @details 청크는 작업 풀이 나눠 돈다. 캐릭터끼리는 단계 앞 사본을 보고 바디에 주는 힘은 단계 끝에 목록 차례로 주므로, 서로 밀고 상자를 미는 무리도
  *          나누는 방법이 결과를 바꾸지 않는다(예전: 한 스레드로 차례로 돌았다).

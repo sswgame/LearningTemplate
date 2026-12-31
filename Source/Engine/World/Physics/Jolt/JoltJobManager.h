@@ -9,6 +9,9 @@
  *          참조를 해제한다. 태스크 풀이 바닥나면 멈춘다(폴백 없음). `WaitForJobs` 는 실행 중인 잡이 나오기를 기다리는 동안 큐의 잡을 돕고,
  *          큐가 비면 잠든다(`EventCount`). 작은 씬은 이 잡 시스템을 쓰지 않고 호출 스레드에서 스텝한다(`JoltPhysicsScene::step`).
  *
+ *          잡마다 계측 구간 `Task.Jolt.<잡 이름>`(`FindCollisions` · `SolveVelocityConstraints` · `SoftBodyCollide` …)을 연다. 워커에서 돈 것과 장벽이 직접 돈 것이 모두 들어
+ *          스레드 합이고, 게임 스레드가 기다린 시간은 스텝을 부른 구간(`GT.Physics.stepWorlds`)이다. 한 스레드 스텝은 이 잡 시스템을 쓰지 않아 들지 않는다.
+ *
  *          주의: Jolt 는 잡을 장벽에 붙이기 전에 끝난 잡을 relaxed 원자 연산으로만 알아채고 기다리지 않는다(`Job::SetBarrier`). 그 잡을 실행한
  *          워커와 스텝을 부른 스레드 사이에 선후(happens-before)가 없어, 다음 스텝이 같은 임시 메모리에 `Step` 을 만들면 앞 잡의 읽기와 겹친다
  *          (TSan 이 `PhysicsUpdateContext::Step` 생성자로 보고). 그래서 `WaitForJobs` 는 장벽을 기다린 뒤 그때 잡을 실행 중이던 스레드마다
@@ -21,7 +24,11 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Task/TaskHandle.h"
+
+#include "Engine/Diagnostics/Profiling/ProfileScopeID.h"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Core/FixedSizeFreeList.h>
@@ -59,14 +66,30 @@ namespace sw
         };
         static constexpr uint32 kMaxExecutorSlotCount = 64; ///< 넘는 슬롯 번호는 마지막 칸을 나눠 쓴다
 
+        /**
+         * @brief 본문을 계측 구간으로 감싼 잡입니다.
+         * @details `Job::Execute` 는 가상이 아니고 장벽이 직접 부르기도 해, 부르는 쪽이 아니라 잡의 본문에서 구간을 연다. 본문을 멤버로 들어 감싸도 할당이 늘지 않는다.
+         */
+        struct EngineJob final : Job
+        {
+            JobFunction    _function;
+            ProfileScopeID _scopeID;
+
+            EngineJob( const utf8* pJobName, JPH::ColorArg color, JoltJobManager* pManager, const JobFunction& jobFunction, JPH::uint32 dependencyCount, const ProfileScopeID& scopeID );
+
+            void runBody();
+        };
+
     protected:
         void QueueJob( Job* pJob ) override;
         void QueueJobs( Job** ppJob, JPH::uint jobCount ) override;
         void FreeJob( Job* pJob ) override;
 
     private:
+        /** @brief 잡 이름의 계측 구간입니다. 처음 보는 이름이면 등록합니다. 잡이 잡을 만들므로 여러 스레드가 함께 부른다. */
+        ProfileScopeID getOrRegisterScope( const utf8* pJobName );
         /** @brief 잡 슬롯 하나를 잡아 만듭니다. 큐에는 넣지 않습니다. */
-        Job* allocateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount );
+        Job* allocateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount, const ProfileScopeID& scopeID );
         /** @brief 잡의 참조를 잡아 큐에 넣습니다. 큐가 가득 차면 멈춥니다. */
         void enqueueJob( Job* pJob );
         /** @brief 엔진 태스크 하나의 본문입니다. 큐에서 잡 하나를 꺼내 실행하고 참조를 해제합니다. */
@@ -84,7 +107,9 @@ namespace sw
         ExecutorSlot    _arrExecutorSlot[kMaxExecutorSlotCount];
         /** @brief 칸의 나옴 수가 오를 때 깨웁니다(`WaitForJobs` 가 잠드는 곳). 워커마다 쓰므로 읽기만 하는 앞 칸들과 캐시 라인을 나눈다. */
         alignas( constant::memory::kCacheLineBytes ) EventCount _executorExit;
-        JPH::FixedSizeFreeList<Job> _jobs;
+        JPH::FixedSizeFreeList<EngineJob>                          _jobs;
+        mutex                                                      _scopeMutex;
+        unordered_map<const void*, ProfileScopeID> _mapNameToScope SW_GUARDED_BY( _scopeMutex ); ///< 잡 이름 리터럴의 주소 → 계측 구간
         /**
          * @brief 실행을 기다리는 잡입니다(MPMC 락프리, Jolt `JobSystemThreadPool` 의 잡 큐와 같은 자리).
          * @details 용량은 살아 있는 잡 상한(`kMaxJobCount`)이다 — 큐에 든 잡은 참조를 쥐어 잡 칸을 놓지 않으므로 그 수를 넘을 수 없다.

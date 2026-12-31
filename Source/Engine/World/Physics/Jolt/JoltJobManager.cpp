@@ -3,12 +3,14 @@
 #include "Engine/World/Physics/Jolt/JoltJobManager.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 #include <cstdlib>
 
@@ -22,6 +24,24 @@ namespace sw
         constexpr JPH::uint32 kQueueBatchCount = 64;
     } // namespace
 
+    JoltJobManager::EngineJob::EngineJob( const utf8* pJobName, JPH::ColorArg color, JoltJobManager* pManager, const JobFunction& jobFunction, JPH::uint32 dependencyCount,
+                                          const ProfileScopeID& scopeID )
+        : Job{ pJobName, color, pManager, JobFunction{ [this]()
+    { runBody(); } },
+               dependencyCount }
+        , _function{ jobFunction }
+        , _scopeID{ scopeID }
+    {
+    }
+
+    void JoltJobManager::EngineJob::runBody()
+    {
+        const ScopedFrameProfile scope{ _scopeID };
+        // 꺼내서 부른다 — Jolt 는 장벽에 끝났다고 알리기 전에 본문의 캡처를 없앤다(5.7.0 `Job::Execute`). 뒤에 없애면 캡처가 이미 지운 데이터를 볼 수 있다.
+        const JobFunction function = std::move( _function );
+        function();
+    }
+
     JoltJobManager::JoltJobManager( uint32 maxBarrierCount )
         : JPH::JobSystemWithBarrier{ maxBarrierCount }
         , _pTaskManager{ nullptr }
@@ -30,6 +50,8 @@ namespace sw
         , _arrExecutorSlot{}
         , _executorExit{}
         , _jobs{}
+        , _scopeMutex{}
+        , _mapNameToScope{}
         , _queuedJob{ kMaxJobCount }
     {
         _jobs.Init( kMaxJobCount, kMaxJobCount );
@@ -63,7 +85,7 @@ namespace sw
     JPH::JobHandle JoltJobManager::CreateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount )
     {
         // 핸들이 참조 하나를 가진다. 의존이 없으면 바로 큐에 넣는다.
-        JobHandle handle{ allocateJob( pJobName, color, jobFunction, dependencyCount ) };
+        JobHandle handle{ allocateJob( pJobName, color, jobFunction, dependencyCount, getOrRegisterScope( pJobName ) ) };
         if ( dependencyCount == 0 )
             QueueJob( handle.GetPtr() );
         return handle;
@@ -72,11 +94,12 @@ namespace sw
     void JoltJobManager::CreateJobs( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JobHandle* pOutHandle, JPH::uint32 jobCount,
                                      JPH::uint32 dependencyCount )
     {
-        Job*        arrJob[kQueueBatchCount];
-        JPH::uint32 batchCount = 0;
+        const ProfileScopeID scopeID = getOrRegisterScope( pJobName );
+        Job*                 arrJob[kQueueBatchCount];
+        JPH::uint32          batchCount = 0;
         for ( JPH::uint32 jobIndex = 0; jobIndex < jobCount; ++jobIndex )
         {
-            arrJob[batchCount]   = allocateJob( pJobName, color, jobFunction, dependencyCount );
+            arrJob[batchCount]   = allocateJob( pJobName, color, jobFunction, dependencyCount, scopeID );
             pOutHandle[jobIndex] = JobHandle{ arrJob[batchCount] };
             ++batchCount;
             if ( batchCount == kQueueBatchCount || jobIndex + 1 == jobCount )
@@ -88,14 +111,23 @@ namespace sw
         }
     }
 
-    JPH::JobSystem::Job* JoltJobManager::allocateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount )
+    ProfileScopeID JoltJobManager::getOrRegisterScope( const utf8* pJobName )
+    {
+        scoped_lock<mutex> lock{ _scopeMutex };
+        const auto [scopeIter, bNewName] = _mapNameToScope.try_emplace( pJobName );
+        if ( bNewName )
+            scopeIter->second = FrameProfilerSubsystem::registerEngineNamedScope( "Task.Jolt.", pJobName, nullptr );
+        return scopeIter->second;
+    }
+
+    JPH::JobSystem::Job* JoltJobManager::allocateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount, const ProfileScopeID& scopeID )
     {
         // 잡 슬롯이 다 찼으면 다른 스레드가 잡을 끝내 슬롯을 돌려줄 때까지 양보하며 다시 확인한다(Jolt JobSystemThreadPool 과 같은 처리).
-        JPH::uint32 index = JPH::FixedSizeFreeList<Job>::cInvalidObjectIndex;
+        JPH::uint32 index = JPH::FixedSizeFreeList<EngineJob>::cInvalidObjectIndex;
         for ( ;; )
         {
-            index = _jobs.ConstructObject( pJobName, color, this, jobFunction, dependencyCount );
-            if ( index != JPH::FixedSizeFreeList<Job>::cInvalidObjectIndex )
+            index = _jobs.ConstructObject( pJobName, color, this, jobFunction, dependencyCount, scopeID );
+            if ( index != JPH::FixedSizeFreeList<EngineJob>::cInvalidObjectIndex )
                 break;
             ThreadUtil::yield();
         }
@@ -150,7 +182,7 @@ namespace sw
 
     void JoltJobManager::FreeJob( Job* pJob )
     {
-        _jobs.DestructObject( pJob );
+        _jobs.DestructObject( static_cast<EngineJob*>( pJob ) ); // 이 잡 시스템의 잡은 모두 `allocateJob` 이 만든다
     }
 
     void JoltJobManager::WaitForJobs( Barrier* pBarrier )

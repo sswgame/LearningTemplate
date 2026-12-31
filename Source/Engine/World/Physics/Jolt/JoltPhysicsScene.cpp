@@ -298,37 +298,26 @@ namespace sw
             };
 
             /**
-             * @brief 캐릭터는 트리거와 캐릭터 속 바디에 막히지 않습니다.
-             * @details 캐릭터끼리는 캐릭터 대 캐릭터 충돌(`JoltPhysicsScene::CharacterSnapshotCollision`)이 막는다. 속 바디는 갱신 끝에야 따라와 한 갱신 늦은 자리라, 그것에도 막히면
-             *          같은 캐릭터를 두 번 다른 자리에서 본다. 제 속 바디도 여기서 거른다.
+             * @brief 캐릭터는 트리거에 막히지 않습니다.
+             * @details 캐릭터 속 바디는 여기까지 오지 않는다 — 캐릭터 질의의 레이어(`LayerUtil::makeCharacterLayer`)가 그 넓은 단계를 훑지 않는다. 캐릭터끼리는 캐릭터 대 캐릭터 충돌
+             *          (`JoltPhysicsScene::CharacterSnapshotCollision`)이 막고, 속 바디는 갱신 끝에야 따라와 한 갱신 늦은 자리라 그것에도 막히면 같은 캐릭터를 두 번 다른 자리에서 본다.
              */
             class CharacterBodyFilter final : public JPH::BodyFilter
             {
             public:
-                explicit CharacterBodyFilter( const JoltPhysicsScene::BodyTable& bodies )
-                    : _bodies{ bodies }
-                {
-                }
-
-                // 속 바디는 번호만 보고 잠그기 전에 버린다(Jolt `NarrowPhaseQuery` 는 이것이 false 면 바디를 잠그지 않는다) — 무리에서는 질의마다 이웃 속 바디가 다 걸린다.
-                bool ShouldCollide( const JPH::BodyID& bodyID ) const override { return _bodies.isCharacterInner( bodyID ) == false; }
                 bool ShouldCollideLocked( const JPH::Body& body ) const override { return body.IsSensor() == false; }
-
-            private:
-                const JoltPhysicsScene::BodyTable& _bodies;
             };
 
             /**
-             * @brief 넓은 단계 상자 질의에 걸린 바디를 봅니다: 깨어 있는 것이 있는지(하나 찾으면 멈춘다)와 정적 바디의 다이제스트. 캐릭터 속 바디는 세지 않는다 — 캐릭터는 사본 격자가 본다.
+             * @brief 넓은 단계 상자 질의에 걸린 바디를 봅니다: 깨어 있는 것이 있는지(하나 찾으면 멈춘다)와 정적 바디의 다이제스트. 캐릭터 레이어로 물어 속 바디는 걸리지 않는다 — 캐릭터는 사본 격자가 본다.
              * @details Jolt 5.7.0 `BroadPhaseQuery::CollideAABox` 가 바디 번호마다 `AddHit` 을 부른다. 다이제스트는 바디마다 (번호 · 셰이프 · 자리 · 회전 · 경계 크기)의 해시를 더한 값이라
              *          질의 차례와 관계없다. 경계 크기는 지운 셰이프의 주소가 다른 셰이프에 다시 쓰인 경우를 가른다. 잠든 동적 바디는 어느 쪽에도 세지 않는다.
              */
             class SurroundingsCollector final : public JPH::CollideShapeBodyCollector
             {
             public:
-                SurroundingsCollector( const JoltPhysicsScene::BodyTable& bodies, const JPH::BodyLockInterface& bodyLocks )
-                    : _bodies{ bodies }
-                    , _bodyLocks{ bodyLocks }
+                explicit SurroundingsCollector( const JPH::BodyLockInterface& bodyLocks )
+                    : _bodyLocks{ bodyLocks }
                     , _staticDigest{ 0 }
                     , _bActive{ SW_FALSE }
                 {
@@ -336,8 +325,6 @@ namespace sw
 
                 void AddHit( const JPH::BodyID& bodyID ) override
                 {
-                    if ( _bodies.isCharacterInner( bodyID ) )
-                        return;
                     const JPH::Body* const pBody = _bodyLocks.TryGetBody( bodyID );
                     if ( pBody == nullptr )
                         return;
@@ -360,10 +347,9 @@ namespace sw
                 uint64 getStaticDigest() const { return _staticDigest; }
 
             private:
-                const JoltPhysicsScene::BodyTable& _bodies;
-                const JPH::BodyLockInterface&      _bodyLocks;
-                uint64                             _staticDigest;
-                uint8                              _bActive : 1;
+                const JPH::BodyLockInterface& _bodyLocks;
+                uint64                        _staticDigest;
+                uint8                         _bActive : 1;
             };
 
             /** @brief @p axis 에 수직인 단위 벡터 하나입니다. */
@@ -1202,10 +1188,9 @@ namespace sw
 
     PhysicsBodyHandle JoltPhysicsScene::BodyTable::insert( JoltBodyRecord record )
     {
-        const JPH::BodyID       bodyID          = record._bodyID;
-        const bool              bCharacterInner = record._bCharacterInner;
-        const PhysicsBodyHandle body            = PhysicsBodyHandle::fromSlot( _bodies.insert( std::move( record ) ) );
-        writeIndexEntry( bodyID, body, bCharacterInner );
+        const JPH::BodyID       bodyID = record._bodyID;
+        const PhysicsBodyHandle body   = PhysicsBodyHandle::fromSlot( _bodies.insert( std::move( record ) ) );
+        writeIndexEntry( bodyID, body );
         return body;
     }
 
@@ -1222,7 +1207,7 @@ namespace sw
         JoltBodyRecord* const pRecord = find( body );
         SW_ASSERT( pRecord != nullptr );
         pRecord->_bodyID = bodyID;
-        writeIndexEntry( bodyID, body, pRecord->_bCharacterInner );
+        writeIndexEntry( bodyID, body );
     }
 
     void JoltPhysicsScene::BodyTable::clear()
@@ -1231,15 +1216,14 @@ namespace sw
         _listIndexEntry.clear();
     }
 
-    void JoltPhysicsScene::BodyTable::writeIndexEntry( const JPH::BodyID& bodyID, PhysicsBodyHandle body, bool bCharacterInner )
+    void JoltPhysicsScene::BodyTable::writeIndexEntry( const JPH::BodyID& bodyID, PhysicsBodyHandle body )
     {
         const JPH::uint32 index = bodyID.GetIndex();
         if ( index >= _listIndexEntry.size() )
             _listIndexEntry.resize( static_cast<size_t>( index ) + 1 );
-        IndexEntry& entry      = _listIndexEntry[index];
-        entry._bodyIDValue     = body.isValid() ? bodyID.GetIndexAndSequenceNumber() : JPH::BodyID::cInvalidBodyID;
-        entry._body            = body;
-        entry._bCharacterInner = bCharacterInner;
+        IndexEntry& entry  = _listIndexEntry[index];
+        entry._bodyIDValue = body.isValid() ? bodyID.GetIndexAndSequenceNumber() : JPH::BodyID::cInvalidBodyID;
+        entry._body        = body;
     }
 
     const JoltBodyRecord* JoltPhysicsScene::findBody( PhysicsBodyHandle body ) const
@@ -1656,7 +1640,9 @@ namespace sw
         }
         const JPH::EActivation activation = type == PhysicsBodyType::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate;
         bodyInterface.SetMotionType( pRecord->_bodyID, JoltPhysicsSceneInternal::toMotionType( type ), activation );
-        bodyInterface.SetObjectLayer( pRecord->_bodyID, LayerUtil::makeObjectLayer( pRecord->_layer, type != PhysicsBodyType::Static ) );
+        // 캐릭터의 속 바디는 형식이 바뀌어도 캐릭터 레이어에 남는다 — 움직임으로 옮기면 제 캐릭터의 이동이 그것에 막힌다.
+        if ( pRecord->_bCharacterInner == false )
+            bodyInterface.SetObjectLayer( pRecord->_bodyID, LayerUtil::makeObjectLayer( pRecord->_layer, type != PhysicsBodyType::Static ) );
         pRecord->_type = type;
     }
 
@@ -1706,14 +1692,13 @@ namespace sw
         , _mapHandle{}
         , _grid{ kCellSize }
         , _revision{ 0 }
-        , _nextSequence{ 0 }
         , _emptyEntryCount{ 0 }
     {
     }
 
     void JoltPhysicsScene::CharacterSnapshotCollision::add( const JPH::CharacterVirtual* pCharacter, JPH::Ref<JPH::CharacterVirtual> pMirror, uint8 layer )
     {
-        const SlotHandle gridHandle = SlotHandle::make( _nextSequence++, 1 );
+        const SlotHandle gridHandle = makeGridHandle( static_cast<uint32>( _listEntry.size() ) );
         _listEntry.push_back( Entry{ pCharacter, std::move( pMirror ), gridHandle, layer, ++_revision } );
         _mapHandle[pCharacter] = gridHandle;
         refreshGrid( _listEntry.back() );
@@ -1724,20 +1709,36 @@ namespace sw
         const auto it = _mapHandle.find( pCharacter );
         if ( it == _mapHandle.end() )
             return;
-        Entry* const pEntry = VectorUtil::findSortedBy<&Entry::_gridHandle>( _listEntry, it->second );
-        SW_ASSERT( pEntry != nullptr );
-        _grid.remove( pEntry->_gridHandle );
+        Entry& removed = _listEntry[it->second.index()];
+        _grid.remove( removed._gridHandle );
         _mapHandle.erase( pCharacter );
-        // 칸은 비워만 둔다 — 지울 때마다 한 칸씩 당기면 지우는 수 × 남은 수만큼 옮긴다(한 프레임에 수백을 지우는 웨이브 · 셀 언로드).
-        // 핸들 순서가 그대로라 이분 찾기는 빈 칸을 지나치고, 빈 칸의 핸들은 격자 · 표에 없어 찾을 일이 없다.
-        pEntry->_pCharacter = nullptr;
-        pEntry->_pMirror    = nullptr;
+        // 칸은 비워만 둔다 — 지울 때마다 한 칸씩 당기면 지우는 수 × 남은 수만큼 옮긴다(한 프레임에 수백을 지우는 웨이브 · 셀 언로드). 빈 칸의 핸들은 격자 · 표에 없어 찾을 일이 없다.
+        removed._pCharacter = nullptr;
+        removed._pMirror    = nullptr;
         ++_emptyEntryCount;
-        if ( static_cast<size_t>( _emptyEntryCount ) * 2 <= _listEntry.size() )
-            return;
-        // 절반 넘게 비면 한 번에 당긴다(남은 것의 차례는 그대로다) — 지우기 하나의 몫은 평균 상수다.
-        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
-        { return entry._pMirror == nullptr; } );
+        if ( static_cast<size_t>( _emptyEntryCount ) * 2 > _listEntry.size() )
+            compactEntries(); // 지우기 하나의 몫은 평균 상수다
+    }
+
+    void JoltPhysicsScene::CharacterSnapshotCollision::compactEntries()
+    {
+        uint32 keptCount = 0;
+        for ( Entry& entry : _listEntry )
+        {
+            if ( entry._pMirror == nullptr )
+                continue;
+            const SlotHandle keptHandle = makeGridHandle( keptCount );
+            Entry&           kept       = _listEntry[keptCount++];
+            if ( entry._gridHandle == keptHandle )
+                continue;
+            // 자리가 바뀐 칸만 격자 · 표의 핸들을 새 자리로 바꾼다. 앞자리는 이미 비었거나 옮겨 가 겹치는 핸들이 없다.
+            _grid.remove( entry._gridHandle );
+            kept                         = std::move( entry );
+            kept._gridHandle             = keptHandle;
+            _mapHandle[kept._pCharacter] = keptHandle;
+            refreshGrid( kept );
+        }
+        _listEntry.resize( keptCount );
         _emptyEntryCount = 0;
     }
 
@@ -1758,14 +1759,14 @@ namespace sw
     JoltPhysicsScene::CharacterSnapshotCollision::Entry* JoltPhysicsScene::CharacterSnapshotCollision::findEntry( const JPH::CharacterVirtual* pCharacter )
     {
         const auto it = _mapHandle.find( pCharacter );
-        return it != _mapHandle.end() ? VectorUtil::findSortedBy<&Entry::_gridHandle>( _listEntry, it->second ) : nullptr;
+        return it != _mapHandle.end() ? &_listEntry[it->second.index()] : nullptr;
     }
 
     const JoltPhysicsScene::CharacterSnapshotCollision::Entry& JoltPhysicsScene::CharacterSnapshotCollision::getEntry( SlotHandle gridHandle ) const
     {
-        const Entry* const pEntry = VectorUtil::findSortedBy<&Entry::_gridHandle>( _listEntry, gridHandle );
-        SW_ASSERT( pEntry != nullptr );
-        return *pEntry;
+        const Entry& entry = _listEntry[gridHandle.index()];
+        SW_ASSERT( entry._gridHandle == gridHandle && entry._pMirror != nullptr );
+        return entry;
     }
 
     void JoltPhysicsScene::CharacterSnapshotCollision::refreshGrid( const Entry& entry )
@@ -3512,7 +3513,7 @@ namespace sw
         if ( desc._bInnerBody )
         {
             settings.mInnerBodyShape = pShape;
-            settings.mInnerBodyLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( desc._layer, true );
+            settings.mInnerBodyLayer = JoltPhysicsScene::LayerUtil::makeCharacterLayer( desc._layer );
         }
 
         Record record;
@@ -3629,7 +3630,7 @@ namespace sw
         {
             virtualCharacter.UpdateGroundVelocity();
             record._carriedVelocity = JoltUtil::toEngine( virtualCharacter.GetGroundVelocity() );
-            // 청크가 도는 동안의 쓰기는 속 바디 옮기기뿐이고 속 바디는 바닥이 되지 않는다(`CharacterBodyFilter`) — 잠그지 않고 읽는다.
+            // 청크가 도는 동안의 쓰기는 속 바디 옮기기뿐이고 속 바디는 바닥이 되지 않는다(`LayerUtil::makeCharacterLayer`) — 잠그지 않고 읽는다.
             record._groundYawRate = _system.GetBodyInterfaceNoLock().GetAngularVelocity( virtualCharacter.GetGroundBodyID() ).Dot( virtualCharacter.GetUp() );
         }
         record._movedVelocity = velocity + record._carriedVelocity;
@@ -3637,8 +3638,8 @@ namespace sw
         JPH::CharacterVirtual::ExtendedUpdateSettings updateSettings;
         updateSettings.mWalkStairsStepUp                                = record._desc._stepHeight * virtualCharacter.GetUp();
         updateSettings.mStickToFloorStepDown                            = -record._desc._stepHeight * virtualCharacter.GetUp();
-        const JPH::ObjectLayer                              objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( record._desc._layer, true );
-        const JoltPhysicsSceneInternal::CharacterBodyFilter bodyFilter{ _bodies };
+        const JPH::ObjectLayer                              objectLayer = JoltPhysicsScene::LayerUtil::makeCharacterLayer( record._desc._layer );
+        const JoltPhysicsSceneInternal::CharacterBodyFilter bodyFilter{};
         const JPH::ShapeFilter                              shapeFilter;
         // 중력 0 — Jolt 가 그것으로 디딘 바디를 누르는 쓰기를 막는다(누르기는 `commitMove`). 캐릭터 낙하는 요청 속도에 이미 들었다.
         virtualCharacter.ExtendedUpdate( deltaTime, JPH::Vec3::sZero(), updateSettings, _system.GetDefaultBroadPhaseLayerFilter( objectLayer ),
@@ -3670,9 +3671,9 @@ namespace sw
         const JPH::CharacterVirtual& virtualCharacter = *record._pCharacter;
         outBounds                                     = virtualCharacter.GetShape()->GetWorldSpaceBounds( virtualCharacter.GetCenterOfMassTransform().ToMat44(), JPH::Vec3::sOne() );
         outBounds.ExpandBy( JPH::Vec3::sReplicate( JoltPhysicsSceneInternal::kCharacterRestReach + record._desc._stepHeight ) );
-        const JPH::ObjectLayer objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( record._desc._layer, true );
-        // 청크가 도는 동안 속 바디 말고는 바디를 고치는 쪽이 없고 속 바디는 세지 않아 잠그지 않는다.
-        JoltPhysicsSceneInternal::SurroundingsCollector collector{ _bodies, _system.GetBodyLockInterfaceNoLock() };
+        const JPH::ObjectLayer objectLayer = JoltPhysicsScene::LayerUtil::makeCharacterLayer( record._desc._layer );
+        // 청크가 도는 동안 속 바디 말고는 바디를 고치는 쪽이 없고 속 바디는 이 질의에 걸리지 않아 잠그지 않는다.
+        JoltPhysicsSceneInternal::SurroundingsCollector collector{ _system.GetBodyLockInterfaceNoLock() };
         _system.GetBroadPhaseQuery().CollideAABox( outBounds, collector, _system.GetDefaultBroadPhaseLayerFilter( objectLayer ), _system.GetDefaultLayerFilter( objectLayer ) );
         outStaticDigest = collector.getStaticDigest();
         return collector.hasActive() == false;
@@ -3858,8 +3859,8 @@ namespace sw
         if ( pShape == nullptr )
             return false;
         // 겹침 한도 없이 바꾼다(FLT_MAX) — 커진 캡슐이 벽에 묻혀도 다음 이동이 밀어낸다(언리얼 `SetCapsuleSize` 도 막지 않는다).
-        const JPH::ObjectLayer                              objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( pRecord->_desc._layer, true );
-        const JoltPhysicsSceneInternal::CharacterBodyFilter bodyFilter{ _bodies };
+        const JPH::ObjectLayer                              objectLayer = JoltPhysicsScene::LayerUtil::makeCharacterLayer( pRecord->_desc._layer );
+        const JoltPhysicsSceneInternal::CharacterBodyFilter bodyFilter{};
         const JPH::ShapeFilter                              shapeFilter;
         JPH::CharacterVirtual&                              virtualCharacter = *pRecord->_pCharacter;
         (void)virtualCharacter.SetShape( pShape.GetPtr(), FLT_MAX, _system.GetDefaultBroadPhaseLayerFilter( objectLayer ), _system.GetDefaultLayerFilter( objectLayer ),
@@ -3907,8 +3908,8 @@ namespace sw
         pRecord->_movedVelocity                                         = float3{};
         pRecord->_carriedVelocity                                       = float3{};
         pRecord->_groundYawRate                                         = 0.0f;
-        const JPH::ObjectLayer                              objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( pRecord->_desc._layer, true );
-        const JoltPhysicsSceneInternal::CharacterBodyFilter bodyFilter{ _bodies };
+        const JPH::ObjectLayer                              objectLayer = JoltPhysicsScene::LayerUtil::makeCharacterLayer( pRecord->_desc._layer );
+        const JoltPhysicsSceneInternal::CharacterBodyFilter bodyFilter{};
         const JPH::ShapeFilter                              shapeFilter;
         pRecord->_pCharacter->RefreshContacts( _system.GetDefaultBroadPhaseLayerFilter( objectLayer ), _system.GetDefaultLayerFilter( objectLayer ), bodyFilter, shapeFilter,
                                                _tempAllocator );
