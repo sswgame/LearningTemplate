@@ -20,6 +20,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetCache.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
+#include "Engine/Data/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -1617,6 +1618,7 @@ namespace sw
         , _pendingDamage{}
         , _intactMesh{}
         , _profileReload{}
+        , _dataLoads{}
         , _frameSimulatedTime{ 0.0f }
         , _bStateReady{ SW_FALSE }
         , _bFractured{ SW_FALSE }
@@ -1757,10 +1759,29 @@ namespace sw
 
     // --- 상태 -------------------------------------------------------------------------------------------------------------------
 
+    void FractureBaseComponent::onBeginPlay()
+    {
+        PhysicsComponent::onBeginPlay();
+        requestData();
+    }
+
+    void FractureBaseComponent::requestData()
+    {
+        if ( _bStateReady == SW_TRUE )
+            return;
+        AssetReadySet                               loads;
+        const SharedAssetHandle<DestructionProfile> profileLoad = _profilePath.request();
+        if ( profileLoad.isValid() )
+            loads.add( profileLoad );
+        requestFracture( loads );
+        _dataLoads = std::move( loads ); // 앞서 받은 것은 새로 받은 뒤에 놓는다. 캐시는 약한 참조라 먼저 놓으면 다시 읽는다
+    }
+
     bool FractureBaseComponent::initializeState()
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureState" );
-        _profileReload.markSeen(); // 데이터를 받지 못해도 세대를 적는다 — 세대가 바뀔 때까지 다시 묻지 않는다
+        const AssetReadySet loads = std::move( _dataLoads ); // 아래 `load` 가 받을 때까지만 쥔다
+        _profileReload.markSeen();                           // 데이터를 받지 못해도 세대를 적는다 — 세대가 바뀔 때까지 다시 묻지 않는다
         _asset            = loadFracture();
         _bFractureMissing = _asset == nullptr ? SW_TRUE : SW_FALSE;
         if ( _asset == nullptr )

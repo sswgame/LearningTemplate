@@ -112,6 +112,29 @@ namespace sw
                 const uint32 blockBytes = RHIFormatInfo::getBlockInfo( format )._blockBytes;
                 return ( blockBytes != 0 && blockBytes % 4 == 0 ) ? blockBytes : 4;
             }
+
+            /**
+             * @brief 스테이징 @p staging 의 @p stagingOffset 부터 빈틈없이 놓인 조각들을 @p destination 의 제자리로 옮기는 복사를 프레임 스트림 @p cmd 에 기록합니다.
+             * @details 크기가 0 인 조각은 뺀다(VUID-VkBufferCopy-size-01988). 부르는 쪽이 조각 크기의 합이 0 이 아닌 것을 본다(VUID-vkCmdCopyBuffer-regionCount-arraylength).
+             *          https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdCopyBuffer.html
+             */
+            static void recordPackedCopies( VkCommandBuffer cmd, VkBuffer staging, uint64 stagingOffset, VkBuffer destination, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+            {
+                // 렌더 스레드가 프레임마다 여러 번 부르는 길이라 조각이 인라인 칸 안이면 힙을 잡지 않는다.
+                constexpr size_t                               kInlineRegionCount = 16;
+                small_vector<VkBufferCopy, kInlineRegionCount> listRegion;
+                listRegion.reserve( regionCount );
+                uint64 cursor = stagingOffset;
+                for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
+                {
+                    const RHIBufferCopyRegion& region = pRegions[regionIndex];
+                    if ( region._sizeBytes == 0 )
+                        continue;
+                    listRegion.push_back( VkBufferCopy{ cursor, region._destinationOffset, region._sizeBytes } );
+                    cursor += region._sizeBytes;
+                }
+                VulkanStagedUploads::recordCopyWithBarriers( cmd, staging, destination, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
+            }
         };
     } // namespace
 
@@ -291,33 +314,16 @@ namespace sw
         if ( allocateStructuredUploadStaging( totalSize, stagingOffset, stagingBuffer ) == false )
             return RHISubmitResult::Busy;
 
-        // 프레임 스트림에 기록하는 길만 쓴다(다른 길 · 빈 갱신은 만들지 않는다). 렌더 스레드가 프레임마다 여러 번 부르는 길이라 조각이 인라인 칸 안이면 힙을 잡지 않는다.
-        constexpr size_t                               kInlineRegionCount = 16;
-        small_vector<VkBufferCopy, kInlineRegionCount> listRegion;
-        listRegion.reserve( regionCount );
-
         const VulkanAllocation& staging = _arrStructuredUploadSlot[getFrameSlot()]._memory;
         regions.packTo( staging._pMapped + stagingOffset );
-        uint64 cursor{ stagingOffset };
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
-            if ( region._sizeBytes == 0 )
-                continue;
-            listRegion.push_back( VkBufferCopy{ cursor, region._destinationOffset, region._sizeBytes } );
-            cursor += region._sizeBytes;
-        }
-        if ( listRegion.empty() )
-            return RHISubmitResult::Accepted;
-        _memoryAllocator.flush( staging, stagingOffset, cursor - stagingOffset );
+        _memoryAllocator.flush( staging, stagingOffset, totalSize );
 
         // 렌더 스레드가 기록 중인 프레임 스트림에 넣는다(같은 스레드의 앞뒤 그리기와 기록 순서 그대로).
-        const VkCommandBuffer cmd = _activeFrameBuffer;
         // vkCmdCopyBuffer 는 렌더 패스 인스턴스 밖에서만 기록한다(VUID-vkCmdCopyBuffer-renderpass). 열린 패스의 위반은 공통 입구(IRHIDevice::routeBufferUpload)가 알리고 닫았고, 열어 둔 패스는 여기서 닫는다.
         _frameStreamContext->endRenderPassForCopy();
 
         // 정점 · 인덱스 버퍼도 이 길로 올린다. 앞 · 뒤 쓰임은 복사 한 곳(`VulkanStagedUploads::recordCopyWithBarriers`)이 정한다.
-        VulkanStagedUploads::recordCopyWithBarriers( cmd, stagingBuffer, pRecord->_buffer, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
+        VulkanRHIDeviceResourcesInternal::recordPackedCopies( _activeFrameBuffer, stagingBuffer, stagingOffset, pRecord->_buffer, &regions.getRegion( 0 ), regionCount );
         return RHISubmitResult::Accepted;
     }
 
@@ -333,7 +339,7 @@ namespace sw
         if ( bNoDestination || bDeviceMissing )
             return RHISubmitResult::Rejected;
 
-        const uint64 size = write.getSize();
+        const uint64 size = write.getTotalBytes();
         uint64       stagingOffset{ 0 };
         VkBuffer     stagingBuffer{ VK_NULL_HANDLE };
         if ( allocateStructuredUploadStaging( size, stagingOffset, stagingBuffer ) == false )
@@ -348,8 +354,7 @@ namespace sw
         _memoryAllocator.flush( staging, stagingOffset, size );
 
         _frameStreamContext->endRenderPassForCopy();
-        const VkBufferCopy region{ stagingOffset, 0, size };
-        VulkanStagedUploads::recordCopyWithBarriers( _activeFrameBuffer, stagingBuffer, pRecord->_buffer, &region, 1 );
+        VulkanRHIDeviceResourcesInternal::recordPackedCopies( _activeFrameBuffer, stagingBuffer, stagingOffset, pRecord->_buffer, write.getRegions(), write.getRegionCount() );
         return RHISubmitResult::Accepted;
     }
 

@@ -43,6 +43,7 @@
 
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
@@ -464,6 +465,11 @@ namespace sw
          */
         SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
+        /** @brief 데이터(프로필 · 파쇄 에셋)를 워커에 미리 요청합니다(`requestData`). 코드로 붙인 컴포넌트는 `onPostLoad` 를 받지 않는다. */
+        void onBeginPlay() override;
+        /** @brief 읽은 경로로 데이터를 워커에 미리 요청합니다(`requestData`). 플레이 시작보다 앞서 불려 읽을 시간이 있습니다. */
+        void onPostLoad() override { requestData(); }
+
         /** @brief 쪼갤 때의 자세와 그룹 자세를 옮깁니다(바디는 물리 씬이 옮긴다). */
         void onWorldOriginShifted( const float3& delta ) override;
 
@@ -538,6 +544,8 @@ namespace sw
         virtual bool uses2DPhysics() const = 0;
         /** @brief 파쇄 데이터를 반환합니다(3D 는 `.fracture` 캐시, 2D 는 다각형을 그 자리에서 쪼갭니다). 없으면 nullptr 입니다. */
         virtual shared_ptr<const FractureAsset> loadFracture() = 0;
+        /** @brief `loadFracture` 가 읽을 파일을 워커에 미리 요청해 @p inoutLoads 에 더합니다. 읽을 파일이 없는 종류(2D)는 두지 않습니다. */
+        virtual void requestFracture( AssetReadySet& /*inoutLoads*/ ) const {}
         /** @brief 파쇄 데이터를 다시 받아야 하는지입니다(핫 리로드). 쪼갠 뒤에는 묻지 않습니다. */
         virtual bool isFractureStale() const { return false; }
         /** @brief 쥔 프로필을 받은 뒤 프로필 캐시가 다시 읽었는지 봅니다(제자리 다시 읽기 — 상태가 든 값을 새로 받아야 한다). */
@@ -576,6 +584,11 @@ namespace sw
             uint8                  _bHasGroupPose{ SW_FALSE };
         };
 
+        /**
+         * @brief 상태를 시작할 때 읽을 데이터를 워커에 미리 요청하고 핸들을 쥡니다. 이미 시작했으면 하지 않습니다.
+         * @details 상태가 서는 프레임은 그대로다. `initializeState` 의 `load` 가 끝난 읽기를 받거나, 아직이면 남은 시간만 기다린다(결정적 재생 · 네트워크 해시가 그 프레임을 본다).
+         */
+        void requestData();
         /** @brief 데이터, 테이블, 앵커로 상태를 시작합니다. */
         [[nodiscard]] bool initializeState();
         /** @brief 앵커 잎을 오브젝트 자세 @p pose 로 정합니다(모드와 볼륨). */
@@ -651,6 +664,8 @@ namespace sw
         TComponentHandle<MeshComponent> _intactMesh; ///< 넘겨받아 숨긴 온전한 메시
         PROPERTY( NoSave )
         AssetReloadWatch<DestructionProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수
+        PROPERTY( NoSave )
+        AssetReadySet _dataLoads; ///< 미리 요청한 데이터(`requestData`). 상태를 시작하면 놓는다
         PROPERTY( NoSave )
         float32 _frameSimulatedTime; ///< 이번 물리 프레임에 진행한 고정 스텝 시간이다(수명과 페이드에 쓰며 결정적이다).
         PROPERTY( CustomSave )

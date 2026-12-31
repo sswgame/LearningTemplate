@@ -2,17 +2,14 @@
 
 #include "Engine/Rendering/Renderer/Scene/GPUMeshVertexPool.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
-#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
-#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
@@ -48,8 +45,8 @@ namespace sw
         {
             // GPU 원본 — 렌더 프록시 버퍼는 [위치 구간(그릴 정점 수 칸)][속성 구간] 이다(`Mesh::getAttributeStreamOffset`). CPU 정점을 읽지 않는다.
             const RHIBufferHandle source = proxy.getVertexBuffer();
-            _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, destinationPosition, source, 0, static_cast<uint64>( count ) * constant::render::kMeshPositionStride, firstVertex } );
-            _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, destinationAttribute, source, mesh.getAttributeStreamOffset(), static_cast<uint64>( count ) * attributeStride, firstVertex } );
+            _listPendingCopy.push_back( GPUPendingCopy{ _vertexBuffer._buffer, destinationPosition, source, 0, static_cast<uint64>( count ) * constant::render::kMeshPositionStride, firstVertex } );
+            _listPendingCopy.push_back( GPUPendingCopy{ _vertexBuffer._buffer, destinationAttribute, source, mesh.getAttributeStreamOffset(), static_cast<uint64>( count ) * attributeStride, firstVertex } );
             return RHISubmitResult::Accepted;
         }
         // 프록시를 만들지 못한 메시. CPU 정점을 쥔 메시만 여기 온다(절차 메시는 CPU 정점을 놓지 않는다). GPU 전용 버퍼라 스테이징으로 올린다.
@@ -82,30 +79,13 @@ namespace sw
     {
         if ( entry.isPlaced() == false )
             return;
-        // 살아 있는 구간은 겹치지 않으므로 지금 풀의 시작 정점 하나가 구간 하나다. 옛 풀(다시 꾸린 앞)을 채우는 복사는 새 풀 복사의 원본이라 남긴다.
-        const uint32 base = entry._arrBase[kVertexSpan];
-        (void)VectorUtil::removeIf( _listPendingCopy, [this, base]( const PendingCopy& copy )
-        { return copy._destination == _vertexBuffer._buffer && copy._base == base; } );
+        GPUPendingCopy::drop( _listPendingCopy, _vertexBuffer._buffer, entry._arrBase[kVertexSpan] );
         _liveVertexCount -= entry._arrCount[kVertexSpan];
     }
 
     void GPUMeshVertexPool::recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device )
     {
-        for ( const PendingCopy& copy : _listPendingCopy )
-        {
-            const RHIBufferTransition arrBefore[2] = {
-                RHIBufferTransition{     copy._source,      RHIBufferState::CopySource},
-                RHIBufferTransition{copy._destination, RHIBufferState::CopyDestination}
-            };
-            cmd.transitionBuffers( arrBefore, 2 );
-            cmd.copyBufferRegion( copy._destination, copy._destinationOffset, copy._source, copy._sourceOffset, copy._sizeBytes );
-            const RHIBufferTransition arrAfter[2] = {
-                RHIBufferTransition{     copy._source, RHIBufferState::VertexOrConstant},
-                RHIBufferTransition{copy._destination, RHIBufferState::VertexOrConstant}
-            };
-            cmd.transitionBuffers( arrAfter, 2 );
-        }
-        _listPendingCopy.clear();
+        GPUPendingCopy::record( _listPendingCopy, cmd, RHIBufferState::VertexOrConstant );
         // 옛 풀을 읽는 복사를 방금 기록했다 — 이 프레임이 끝난 뒤에 놓는다(`releaseHandle` 이 이미 만든 패킷 뒤로 미룬다).
         for ( RHIGeometryBuffer& retired : _listRetiredBuffer )
         {
@@ -263,11 +243,11 @@ namespace sw
             if ( oldIt != _mapScratchOldBase.end() )
             {
                 // 옛 풀 → 새 풀 — 위치 구간과 속성 구간을 한 번씩(두 풀의 속성 구간 시작은 용량이 정한다).
-                _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, static_cast<uint64>( base ) * constant::render::kMeshPositionStride, oldVertexBuffer,
-                                                         static_cast<uint64>( oldIt->second ) * constant::render::kMeshPositionStride, static_cast<uint64>( count ) * constant::render::kMeshPositionStride,
-                                                         base } );
-                _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, newAttribute + static_cast<uint64>( base ) * attributeStride, oldVertexBuffer,
-                                                         oldAttributeStart + static_cast<uint64>( oldIt->second ) * attributeStride, static_cast<uint64>( count ) * attributeStride, base } );
+                _listPendingCopy.push_back( GPUPendingCopy{ _vertexBuffer._buffer, static_cast<uint64>( base ) * constant::render::kMeshPositionStride, oldVertexBuffer,
+                                                            static_cast<uint64>( oldIt->second ) * constant::render::kMeshPositionStride,
+                                                            static_cast<uint64>( count ) * constant::render::kMeshPositionStride, base } );
+                _listPendingCopy.push_back( GPUPendingCopy{ _vertexBuffer._buffer, newAttribute + static_cast<uint64>( base ) * attributeStride, oldVertexBuffer,
+                                                            oldAttributeStart + static_cast<uint64>( oldIt->second ) * attributeStride, static_cast<uint64>( count ) * attributeStride, base } );
             }
             else if ( queueMeshFill( *pDevice, *pMesh, base, capacity ) == RHISubmitResult::Busy )
             {

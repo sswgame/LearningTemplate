@@ -408,6 +408,8 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "RT.Submit.frameUploads" );
             _state._gpuScene.recordFrameUploads( *_pCmd, *pDevice );
+            // 스킨 원본 풀이 자란 프레임의 옛 버퍼 → 새 버퍼 복사다. 스키닝 컴퓨트가 읽기 전이다.
+            _state._deform._meshMorphPool.recordPendingCopies( *_pCmd, *pDevice );
             // 실시간 프로브의 복셀 칠하기가 읽을 위치 흐름의 GPU 복사도 같은 단계다.
             _state._probeUpdater.recordUploads( *_pCmd );
             // 셋업이 새로 만든 화면 대상(HDR 의 두 RT)도 이 단계에서 비운다. 화면 쓰기는 Load 로 연다.

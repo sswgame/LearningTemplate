@@ -1661,28 +1661,29 @@ namespace sw
         return RHISubmitResult::Accepted;
     }
 
-    RHISubmitResult IRHIDevice::fillBuffer( RHIBufferHandle buffer, uint32 byteSize, const RHIBufferFillDelegate& fill )
+    RHISubmitResult IRHIDevice::fillBufferRegions( RHIBufferHandle buffer, const RHIBufferCopyRegion* pRegions, uint32 regionCount, const RHIBufferFillDelegate& fill )
     {
-        const IRHIDevice::BufferUploadRoute route = acceptBufferUpload( buffer, "fillBuffer" );
+        const IRHIDevice::BufferUploadRoute route = acceptBufferUpload( buffer, "fillBufferRegions" );
         if ( route == IRHIDevice::BufferUploadRoute::Reject )
             return RHISubmitResult::Rejected;
-        const RHICheckedBufferFill write = RHICheckedBufferFill::check( buffer, findBufferAccessBytesNative( buffer ), byteSize, fill, "fillBuffer" );
+        const RHICheckedBufferFill write = RHICheckedBufferFill::check( buffer, findBufferAccessBytesNative( buffer ), pRegions, regionCount, fill, "fillBufferRegions" );
         if ( write.isEmpty() )
-            return byteSize == 0 ? RHISubmitResult::Accepted : RHISubmitResult::Rejected;
+            return regionCount == 0 ? RHISubmitResult::Accepted : RHISubmitResult::Rejected;
+        if ( write.getTotalBytes() == 0 )
+            return RHISubmitResult::Accepted;
 
         if ( route == IRHIDevice::BufferUploadRoute::Queue )
         {
             // 줄은 바이트를 가져야 한다. 다른 스레드가 부를 수 있어 기록 스레드의 임시 배열을 쓰지 않는다.
-            vector<FillBlock> listByte( ( byteSize + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) );
+            vector<FillBlock> listByte( static_cast<size_t>( ( write.getTotalBytes() + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) ) );
             write.fill( listByte.data() );
-            const RHIBufferCopyRegion region{ 0, 0, byteSize };
-            _bufferUploadQueue.push( RHICheckedBufferRegions::check( buffer, byteSize, listByte.data(), byteSize, &region, 1, "fillBuffer" ) );
+            _bufferUploadQueue.push( RHICheckedBufferRegions::fromFill( write, listByte.data() ) );
             return RHISubmitResult::Accepted;
         }
 
         const RHISubmitResult result = fillBufferNative( write );
         if ( result == RHISubmitResult::Accepted && _bResourceFrontBound != SW_FALSE )
-            _uploadBudget.recordUpload( write.getSize() );
+            _uploadBudget.recordUpload( write.getTotalBytes() );
         return result;
     }
 
@@ -1695,11 +1696,9 @@ namespace sw
             scoped_lock<mutex> lock{ _fillScratchMutex };
             listBytes.swap( _listFillScratch );
         }
-        VectorUtil::resizeForOverwrite( listBytes, ( write.getSize() + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) ); // 본문이 곧 덮어쓴다
+        VectorUtil::resizeForOverwrite( listBytes, static_cast<size_t>( ( write.getTotalBytes() + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) ) ); // 본문이 곧 덮어쓴다
         write.fill( listBytes.data() );
-        const RHIBufferCopyRegion region{ 0, 0, write.getSize() };
-        const RHISubmitResult     result =
-            updateBufferRegionsNative( RHICheckedBufferRegions::check( write.getBuffer(), write.getSize(), listBytes.data(), write.getSize(), &region, 1, "fillBuffer" ) );
+        const RHISubmitResult result = updateBufferRegionsNative( RHICheckedBufferRegions::fromFill( write, listBytes.data() ) );
         {
             scoped_lock<mutex> lock{ _fillScratchMutex };
             _listFillScratch.swap( listBytes );

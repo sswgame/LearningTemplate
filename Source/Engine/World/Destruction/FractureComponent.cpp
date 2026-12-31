@@ -74,6 +74,13 @@ namespace sw
         return asset;
     }
 
+    void FractureComponent::requestFracture( AssetReadySet& inoutLoads ) const
+    {
+        const string path = resolveFracturePath();
+        if ( path.empty() == false )
+            inoutLoads.add( SharedAssetCache<FractureAsset>::request( path ) );
+    }
+
     bool FractureComponent::isFractureStale() const
     {
         return _fractureReload.isStale();

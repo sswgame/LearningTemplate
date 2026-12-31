@@ -698,12 +698,20 @@ namespace sw
         [[nodiscard]] RHISubmitResult updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, uint64 sourceBytes, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 
         /**
-         * @brief 버퍼 앞 @p byteSize 바이트를 @p fill 이 채운 내용으로 갈아 씁니다. 프레임을 기록하는 DX12 · Vulkan 은 매핑한 업로드 메모리에 바로 채우고(언리얼 `RHILockBuffer`),
+         * @brief 버퍼의 조각들을 @p fill 이 채운 내용으로 갈아 씁니다. 프레임을 기록하는 DX12 · Vulkan 은 매핑한 업로드 메모리에 바로 채우고(언리얼 `RHILockBuffer`),
          *        그 밖은 임시 배열에 채워 `updateBufferRegions` 와 같은 길로 올립니다. 부르는 쪽은 둘을 가리지 않습니다.
-         * @details 종류 · 순서 · 결과 · 예산은 `updateBufferRegions` 와 같고 크기는 4 의 배수입니다. 본문(`RHIBufferFillDelegate`)은 이 호출 안에서 부른 스레드가 백엔드 잠금 없이
-         *          많아야 한 번 부른다. `Busy` · `Rejected` 면 버퍼는 그대로이고 본문은 불렸을 수도 아닐 수도 있다. 크기가 0 이면 할 일이 없어 `Accepted` 다.
+         * @details 본문(`RHIBufferFillDelegate`)은 조각을 차례로 빈틈없이 이은 바이트를 모두 채운다. 조각의 `_sourceOffset` 은 그 안의 자리라 앞 조각 크기의 합이어야 한다(`RHI.BufferFillSourceGap`).
+         *          종류 · 순서 · 범위 · 정렬 · 결과 · 예산은 `updateBufferRegions` 와 같다. 본문은 이 호출 안에서 부른 스레드가 백엔드 잠금 없이 많아야 한 번 부른다.
+         *          `Busy` · `Rejected` 면 버퍼는 그대로이고 본문은 불렸을 수도 아닐 수도 있다. 조각이 없거나 크기 합이 0 이면 할 일이 없어 `Accepted` 다.
          */
-        [[nodiscard]] RHISubmitResult fillBuffer( RHIBufferHandle buffer, uint32 byteSize, const RHIBufferFillDelegate& fill );
+        [[nodiscard]] RHISubmitResult fillBufferRegions( RHIBufferHandle buffer, const RHIBufferCopyRegion* pRegions, uint32 regionCount, const RHIBufferFillDelegate& fill );
+
+        /** @brief 버퍼 앞 @p byteSize 바이트를 채웁니다(`fillBufferRegions` 의 조각 1 개). */
+        [[nodiscard]] RHISubmitResult fillBuffer( RHIBufferHandle buffer, uint32 byteSize, const RHIBufferFillDelegate& fill )
+        {
+            const RHIBufferCopyRegion region{ 0, 0, byteSize };
+            return fillBufferRegions( buffer, &region, 1, fill );
+        }
 
         /** @brief 한 조각만 갱신합니다(`updateBufferRegions` 의 영역 1개). */
         [[nodiscard]] RHISubmitResult updateBufferRange( RHIBufferHandle buffer, const void* pData, uint32 size, uint32 byteOffset )
@@ -984,7 +992,7 @@ namespace sw
         /** @brief `updateBufferRegions` 의 백엔드 몸통입니다. 스테이징을 못 얻으면 `Busy`, 장치 · 핸들이 없으면 `Rejected` 이고 둘 다 아무것도 쓰지 않는다. */
         [[nodiscard]] virtual RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) = 0;
         /**
-         * @brief `fillBuffer` 의 백엔드 몸통입니다. 기본은 임시 배열에 채워 `updateBufferRegionsNative` 로 냅니다. 업로드 메모리를 매핑해 두는 백엔드만 재정의합니다(예약 → 채움 → 확정).
+         * @brief `fillBufferRegions` 의 백엔드 몸통입니다. 채울 바이트는 0 이 아니다. 기본은 임시 배열에 채워 `updateBufferRegionsNative` 로 냅니다. 업로드 메모리를 매핑해 두는 백엔드만 재정의합니다(예약 → 채움 → 확정).
          * @details 재정의하면: 채우는 동안 잠금을 놓는다. 예약한 업로드 메모리(힙 · 버퍼)는 번호로 다시 찾지 않고 값으로 쥔다(그사이 커지면 칸의 것이 바뀐다). 확정은 예약과 같은
          *          펜스 구간이어야 하고 아니면 `Busy` 다.
          */
@@ -1514,7 +1522,7 @@ namespace sw
          *          256 의 약수인지 초기화가 확인한다. 그래서 백엔드에 묻지 않는다.
          */
         [[nodiscard]] uint32 findConstantPageBytes( RHIBufferHandle buffer ) const;
-        /** @brief 버퍼 갱신 입구(`updateBufferRegions` · `fillBuffer`)가 함께 지나는 문입니다. 갈 길(`routeBufferUpload`)을 정하고, 받는 버퍼 종류가 아니면 `Reject` 입니다. */
+        /** @brief 버퍼 갱신 입구(`updateBufferRegions` · `fillBufferRegions`)가 함께 지나는 문입니다. 갈 길(`routeBufferUpload`)을 정하고, 받는 버퍼 종류가 아니면 `Reject` 입니다. */
         [[nodiscard]] BufferUploadRoute acceptBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
         /** @brief 검사를 지난 갱신을 백엔드에 내고, 받았으면 프레임 예산에 셉니다. */
         [[nodiscard]] RHISubmitResult submitBufferRegions( const RHICheckedBufferRegions& regions );

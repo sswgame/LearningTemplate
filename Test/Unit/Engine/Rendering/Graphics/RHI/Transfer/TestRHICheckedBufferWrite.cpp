@@ -331,4 +331,76 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RejectedFillNeverCallsBody )
     SW_EXPECT_EQUAL( 0u, device._bufferUpdateCount );
 }
 
+/**
+ * @brief [RHICheckedBufferWriteTest] 떨어진 조각들을 채운 버퍼는 같은 조각을 `updateBufferRegions` 로 올린 버퍼와 같고, 조각 사이의 옛 바이트와 예산도 같다
+ * @details 변이: 조각의 목적 자리를 무시하고 앞에서부터 쓰거나, 조각 합 대신 버퍼 크기를 예산에 세면 진다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, FillRegionsMatchUpdateRegions )
+{
+    test::ContentRecordingRHIDevice device;
+    const RHICapabilities           capabilities{};
+    device.bindResourceFront( RHIBackend{}, capabilities );
+    device._bufferAccessBytes    = 32;
+    const RHIBufferHandle filled = device.makeBuffer();
+    const RHIBufferHandle copied = device.makeBuffer();
+    const uint32          arrOld[8]{ 90, 91, 92, 93, 94, 95, 96, 97 };
+    const uint32          arrValue[4]{ 1, 2, 3, 4 };
+    // 첫 조각은 버퍼 뒤쪽, 크기 0 조각을 지나 둘째 조각은 앞쪽이다.
+    const RHIBufferCopyRegion arrRegion[3]{
+        { 0, 20, 12},
+        {12,  0,  0},
+        {12,  4,  4}
+    };
+    for ( const RHIBufferHandle buffer : { filled, copied } )
+    {
+        SW_REQUIRE_TRUE( device.updateBufferRange( buffer, arrOld, sizeof( arrOld ), 0 ) == RHISubmitResult::Accepted );
+    }
+
+    const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&arrValue]( void* pDestination )
+    { Memory::copy( pDestination, arrValue, sizeof( arrValue ) ); } );
+    const uint64                bytesBeforeFill = readUploadBytes( device );
+    SW_EXPECT_TRUE( device.fillBufferRegions( filled, arrRegion, 3, fill ) == RHISubmitResult::Accepted );
+    const uint64 bytesBeforeUpdate = readUploadBytes( device );
+    SW_EXPECT_TRUE( device.updateBufferRegions( copied, arrValue, sizeof( arrValue ), arrRegion, 3 ) == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( uint64{ 16 }, bytesBeforeUpdate - bytesBeforeFill );
+    SW_EXPECT_EQUAL( uint64{ 16 }, readUploadBytes( device ) - bytesBeforeUpdate );
+
+    const uint32 arrExpected[8]{ 90, 4, 92, 93, 94, 1, 2, 3 };
+    for ( size_t index = 0; index < 8; ++index )
+    {
+        SW_EXPECT_EQUAL( arrExpected[index], device.read<uint32>( filled, index * sizeof( uint32 ) ) );
+        SW_EXPECT_EQUAL( arrExpected[index], device.read<uint32>( copied, index * sizeof( uint32 ) ) );
+    }
+}
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 원본 자리가 앞 조각 크기의 합이 아니거나 버퍼를 넘는 조각이 있으면 채움 전체를 거절하고 본문을 부르지 않는다. 조각이 없으면 할 일이 없다
+ * @details 변이: 원본 자리를 보지 않으면 DX12 · Vulkan(앞에서부터 이은 자리)과 임시 배열 길(적힌 자리)이 다른 바이트를 올린다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, FillRegionsWithSourceGapAreRejected )
+{
+    SW_EXPECT_LOG( "RHI.BufferFillSourceGap" );
+    SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
+    test::FakeRHIDevice device;
+    device._bufferAccessBytes    = 64;
+    const RHIBufferHandle buffer = device.makeBuffer();
+    uint32                calls  = 0;
+
+    const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&calls]( void* )
+    { ++calls; } );
+    const RHIBufferCopyRegion   arrGap[2]{
+        { 0, 0, 8},
+        {12, 8, 8}
+    };
+    const RHIBufferCopyRegion arrOutside[2]{
+        {0,  0, 8},
+        {8, 60, 8}
+    };
+    SW_EXPECT_TRUE( device.fillBufferRegions( buffer, arrGap, 2, fill ) == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( device.fillBufferRegions( buffer, arrOutside, 2, fill ) == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( device.fillBufferRegions( buffer, nullptr, 0, fill ) == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( 0u, calls );
+    SW_EXPECT_EQUAL( 0u, device._bufferUpdateCount );
+}
+
 SW_TEST_FILE_END()

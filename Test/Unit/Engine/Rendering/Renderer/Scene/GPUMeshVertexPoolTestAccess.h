@@ -27,7 +27,7 @@ namespace sw
 
         static uint32 getPendingCopyCount( const GPUMeshVertexPool& pool )
         {
-            return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<GPUMeshVertexPool::PendingCopy>>( pool, kPendingCopyListField ).size() );
+            return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<GPUPendingCopy>>( pool, kPendingCopyListField ).size() );
         }
         static uint32 getVertexCount( const GPUMeshVertexPool& self ) { return test::ReflectedFieldRead::read<uint32>( self, kLiveVertexCountField ); }
         static uint32 getCapacity( const GPUMeshVertexPool& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetCapacity ); }
