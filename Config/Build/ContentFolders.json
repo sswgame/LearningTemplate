@@ -138,6 +138,7 @@
         },
         "_topics": [ "avatar", "cutscene", "effects", "gameplay", "interface", "lighting", "motion", "outdoor", "rendering", "simulation", "surface", "world" ],
         "_gameFolders": {
+            "fishing_match": "낚시 대회 묶음 — 미니게임 정의(hub.minigames.xml)에 오르면 지운다",
             "city": "거리의 인구(보행자 · 통행 차) — 도시 시연과 항구 심부름꾼이 함께 쓴다",
             "ground": "여러 미니게임이 쓰는 바닥 머티리얼",
             "poly_pizza": "원본 배포처의 모델 묶음 — 미니게임 스무 개 남짓이 쓴다",

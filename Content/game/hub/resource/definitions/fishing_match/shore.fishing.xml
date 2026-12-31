@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  낚시 대회(maps/fishing_match)의 규칙 · 낚싯대 · 깊이 띠 · 상대 셋. 물고기는 같은 폴더의 shore.items.xml 이다.
+  장력은 줄이 끊어지는 값이 1 이다. 코앞(3 m 안)에 던지면 감을 줄이 짧아 놓지 않고 감아도 끊어지지 않는 대신 가볍고, 멀리 던질수록 무겁지만 감다 놓기를 되풀이해야 한다.
+  상대 셋은 가까이 자주 · 가운데 · 멀리 드물게 낚아 합이 비슷하다. 자동 플레이면 첫 상대가 사람 자리도 맡는다.
+-->
+<Fishing>
+  <Rules timeLimit="180" season="Spring" hour="8" rain="false" chargeTime="1.5" biteWindow="0.9" recastDelay="2"/>
+  <Rod castDistance="24" reelSpeed="6" runSpeed="2" tiredPull="0.3" hookTension="0.35" easeRate="0.7" slackTension="0.08" slackTime="1.2"/>
+  <Zone id="shallows" fromDistance="0" depth="1" minBiteDelay="1.5" maxBiteDelay="3" minSize="0" maxSize="0.2"/>
+  <Zone id="slope" fromDistance="8" depth="4" minBiteDelay="2.5" maxBiteDelay="5" minSize="0.2" maxSize="0.6"/>
+  <Zone id="trench" fromDistance="17" depth="9" minBiteDelay="3.5" maxBiteDelay="7" minSize="0.55" maxSize="1"/>
+  <Rival id="mira" castPower="0.4" castError="0.15" reactionTime="0.5" reactionError="0.3" easeTension="0.8" reelTension="0.4"/>
+  <Rival id="doran" castPower="0.7" castError="0.15" reactionTime="0.6" reactionError="0.4" easeTension="0.85" reelTension="0.5"/>
+  <Rival id="silo" castPower="0.9" castError="0.1" reactionTime="0.65" reactionError="0.45" easeTension="0.9" reelTension="0.45"/>
+</Fishing>

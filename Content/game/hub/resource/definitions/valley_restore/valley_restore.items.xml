@@ -2,14 +2,15 @@
 <!--
   골짜기 복구의 작물 밖 물건. value 는 출하 값이고 0 이면 출하하지 않는다. tags 와 칸의 품질(수확 · 과수 · 편지가 붙인다)은 가공 레시피의 <InTag> 와 선물 취향 <Taste tag> 가 고른다.
   앞 묶음은 물려받은 맵(maps/harvest_valley/farm)의 지점이 id 로 찾는 것이라 그 id 그대로다(가판대 hay · bouquet · ring, 가축 산물, 광석).
+  <Fish> 가 붙은 물건이 낚시터에서 낚인다(계절 · 시각 · 비 조건과 무게). 뽑는 차례가 적은 차례라 차례를 바꾸면 같은 씨앗의 결과가 바뀐다.
 -->
 <ItemCatalog>
   <Item id="wild_herb" name="Wild Herb" category="Forage" maxStack="99" value="12"/>
   <Item id="mushroom" name="Mushroom" category="Forage" maxStack="99" value="20"/>
   <Item id="berry" name="Berry" category="Forage" maxStack="99" value="15"/>
-  <Item id="sardine" name="Sardine" category="Fish" maxStack="99" value="30"/>
-  <Item id="trout" name="Trout" category="Fish" maxStack="99" value="60"/>
-  <Item id="catfish" name="Catfish" category="Fish" maxStack="99" value="120"/>
+  <Item id="sardine" name="Sardine" category="Fish" maxStack="99" value="30"><Fish weight="6"/></Item>
+  <Item id="trout" name="Trout" category="Fish" maxStack="99" value="60"><Fish season="Spring" fromHour="6" toHour="12" weight="3"/></Item>
+  <Item id="catfish" name="Catfish" category="Fish" maxStack="99" value="120"><Fish rainOnly="true" weight="3"/></Item>
   <Item id="stone" name="Stone" category="Ore" maxStack="99" value="2"/>
   <Item id="copper_ore" name="Copper Ore" category="Ore" maxStack="99" value="8"/>
   <Item id="iron_ore" name="Iron Ore" category="Ore" maxStack="99" value="15"/>

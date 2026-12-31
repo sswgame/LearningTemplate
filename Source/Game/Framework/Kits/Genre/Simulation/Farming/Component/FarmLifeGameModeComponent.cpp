@@ -158,7 +158,7 @@ namespace sw
                 if ( _state._fishLine.isActive() == false )
                 {
                     const FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
-                    return _state.castLine( *_pLife, season, clock.getWholeHour(), pFarm != nullptr && pFarm->isRaining(), _seed );
+                    return _state.castLine( pBag->getCatalog(), season, clock.getWholeHour(), pFarm != nullptr && pFarm->isRaining(), _seed );
                 }
                 const optional<hashed_string> fish = _state.reelIn( *pBag, computeYield( LifeSkillType::Fishing ) );
                 if ( fish.has_value() == false )
