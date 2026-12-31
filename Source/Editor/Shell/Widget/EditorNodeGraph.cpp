@@ -9,9 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
-#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Base/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
@@ -67,6 +65,9 @@ namespace sw::editor
             /// @brief 주석 상자 바탕의 불투명도 — 안의 노드와 격자가 비쳐 보이게.
             static constexpr float32 kCommentFillAlpha = 0.35f;
 
+            /** @brief 노드 편집기가 저장하려는 상태를 받아 버립니다(`ed::ConfigSaveSettings`). true 라 "바뀜" 표시가 지워진다. */
+            static bool discardCanvasState( const char* /*pData*/, size_t /*size*/, ed::SaveReasonFlags /*reason*/, void* /*pUserPointer*/ ) { return true; }
+
             /** @brief 캔버스를 열어도 되는 크기인지 확인합니다. 한 변이라도 `kMinCanvasExtent` 보다 작으면 false 입니다. */
             static bool isCanvasRegionUsable( const float2& available ) { return available._x >= EditorNodeGraph::kMinCanvasExtent && available._y >= EditorNodeGraph::kMinCanvasExtent; }
 
@@ -86,7 +87,6 @@ namespace sw::editor
     EditorNodeGraph::EditorNodeGraph( ModuleBindFunction bindModuleCopy )
         : _pEditor{ nullptr }
         , _bindModuleCopy{ bindModuleCopy }
-        , _stateFilePath{}
         , _previousCanvasSize{}
         , _canvasSize{}
         , _listPinTypeColor{}
@@ -142,32 +142,26 @@ namespace sw::editor
         }
     }
 
-    void EditorNodeGraph::ensureContext( const utf8* pStateFileName )
+    void EditorNodeGraph::ensureContext()
     {
         if ( _pEditor != nullptr )
             return;
 
-        // `ed::Config` 의 기본 설정 파일은 "NodeEditor.json" 이라 작업 폴더(`Bin`)에 쓴다. 상태 파일이 없으면 저장하지 않는다(nullptr 이면 Load 는 빈 글, Save 는 false).
-        // 출처: https://github.com/thedmd/imgui-node-editor/blob/master/imgui_node_editor.h (`Config() : SettingsFile("NodeEditor.json")`), imgui_node_editor.cpp (`Config::Load` · `Save` 의 `SettingsFile` 검사)
+        // 상태 파일을 두지 않는다. 라이브러리는 첫 `Begin` 에서 그 파일을 읽고, 노드 크기 · 자리 · 선택이 바뀐 프레임의 `End` 마다 게임 스레드에서 다시 쓴다(그래프 창의 첫 프레임이 디스크를 기다렸다).
+        // 담는 값도 쓰지 않는다 — 노드 자리는 그래프 데이터가 원본이고, 보기는 첫 프레임의 내용 맞춤이 덮으며, 선택 번호는 다른 문서의 노드를 가리킨다.
+        // 저장 콜백은 비워 두지 않는다. 저장이 false 면 "바뀜" 표시가 남아 프레임마다 전체 상태를 JSON 으로 짓는다.
+        // 출처: https://github.com/thedmd/imgui-node-editor/blob/master/imgui_node_editor.cpp (`EditorContext::End` · `SaveSettings`, `Config::Load` · `Save`)
         ed::Config config{};
         config.SettingsFile = nullptr;
-        if ( StringUtil::isNullOrEmpty( pStateFileName ) == false )
-        {
-            const AbsolutePath stateFilePath = EditorPaths::resolveEditorStateFile( pStateFileName );
-            if ( stateFilePath.empty() == false )
-            {
-                _stateFilePath      = stateFilePath.str();
-                config.SettingsFile = _stateFilePath.c_str();
-            }
-        }
-
-        _pEditor = ed::CreateEditor( &config );
+        config.SaveSettings = &EditorNodeGraphInternal::discardCanvasState;
+        _pEditor            = ed::CreateEditor( &config );
+        _bNeedsContentFit   = SW_TRUE; // 새 컨텍스트에는 노드 자리도 보기도 없다
     }
 
-    bool EditorNodeGraph::beginCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope )
+    bool EditorNodeGraph::beginCanvas( const utf8* pCanvasID, const utf8* pMarkScope )
     {
         _markScope = pMarkScope;
-        ensureContext( pStateFileName );
+        ensureContext();
         if ( _pEditor == nullptr )
             return false;
 

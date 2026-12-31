@@ -561,7 +561,7 @@ namespace sw::editor
         // 헤드리스 에디터(단위 테스트)는 저장 경로를 두지 않아 저장된 레이아웃을 읽지도 쓰지도 않는다(경로가 빈 도킹은 저장소가 없는 것이다).
         if ( _pWindow != nullptr )
             _dockLayout.initializePersistencePaths();
-        _dockLayout.applyINIFilename();
+        _dockLayout.loadImGuiLayout();
 
         // 글꼴은 `SystemFontLocator` 후보 표와 테마 글자 크기에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
         if ( _fontSetup.apply( _editorData->_iconGlyphs, EditorSubsystem::getSubsystem<FontSubsystem>(), _editorData->_preferences.get<EditorAppearanceConfig>()._themeName ) == false )
@@ -1129,6 +1129,10 @@ namespace sw::editor
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.imguiNewFrame" );
             ImGui::NewFrame();
+        }
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.saveImGuiLayout" );
+            _dockLayout.saveChangedImGuiLayout();
         }
         // 모니터를 옮기면 ImGui 가 글자 배율(FontScaleDpi)만 새 DPI 로 덮어쓴다(ConfigDpiScaleFonts). 테마의 여백과 둥글기는 이전 배율이 남으므로 따라가게 한다.
         // 그러지 않으면 150 % 모니터에서 글자만 커지고 위젯 크기는 그대로다. 배율을 직접 정했으면(gv_editorUiScale) ImGui 가 덮어쓰지 않으므로 여기서도 건드리지 않는다.

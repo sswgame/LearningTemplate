@@ -25,6 +25,12 @@ namespace sw::editor
     namespace
     {
         /**
+         * @brief 글꼴 아틀라스의 시작 한 변(픽셀)입니다. ImGui 기본(512×128)은 두 글꼴의 글자와 아이콘으로 곧 차고, 찰 때마다 그 프레임이 새 텍스처를 만들어
+         *        담긴 글자를 모두 옮긴 뒤 전체를 다시 올린다 — 새 글자를 처음 그리는 패널의 첫 프레임이 그 값을 치렀다. 4 MB 로 영문 · 한글 화면이 다시 자라지 않는다.
+         */
+        constexpr int32 kAtlasMinSide = 1024;
+
+        /**
          * @brief 글꼴 크기와 아이콘 비율을 테마 @p themeName 의 토큰(`Typography.*`)에서 읽습니다. 테마 서브시스템보다 먼저 불리므로 파일을 직접 읽는다.
          * @details 아이콘은 24 격자의 가운데 20 칸에 그려져 있어 em 의 5/6 을 차지합니다. 비율 0.8 이면 아이콘 높이가 본문 크기의 2/3 쯤입니다.
          * @return 토큰을 읽었으면 true. 못 읽으면 이유를 오류로 남기고 false 다(다른 벌이나 ImGui 기본 크기로 대신하지 않는다).
@@ -49,6 +55,8 @@ namespace sw::editor
     {
         ImGuiIO& io = ImGui::GetIO();
         io.Fonts->Clear();
+        io.Fonts->TexMinWidth  = kAtlasMinSide;
+        io.Fonts->TexMinHeight = kAtlasMinSide;
 
         // FreeType 폰트 로더를 연결한다(앤티에일리어싱 · 힌팅 품질)
         io.Fonts->SetFontLoader( ImGuiFreeType::GetFontLoader() );

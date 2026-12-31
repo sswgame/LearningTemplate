@@ -161,6 +161,17 @@ namespace sw::editor
             }
 
             // ------------------------------------------------------------------------------
+            // imgui.newFrameStaysOffTheDisk: ImGui 가 NewFrame 안에서 배치 파일을 쓰지 않고(파일은 EditorDockLayout 이 워커로 쓴다), 글꼴 아틀라스가 작게 시작해 그리는 중에 자라지 않는다
+            // ------------------------------------------------------------------------------
+            static test::TestStep runNewFrameStaysOffTheDisk( test::TestStepContext& context )
+            {
+                const ImGuiIO& io = ImGui::GetIO();
+                (void)context.expect( io.IniFilename == nullptr, "ImGui writes imgui.ini inside NewFrame" );
+                (void)context.expect( io.Fonts->TexMinWidth >= 1024 && io.Fonts->TexMinHeight >= 1024, "the font atlas starts small and grows while the editor draws" );
+                return test::TestStep::Done;
+            }
+
+            // ------------------------------------------------------------------------------
             // quickOpen.columnIgnoresTheIndex: Quick Open 의 이름 열은 파일 색인이 오기 전과 뒤가 같다 — 늦게 온 에셋 배지로 다시 재면 칠 때 열이 밀렸다(두 번 재발)
             // ------------------------------------------------------------------------------
             static test::TestStep runQuickOpenColumnIgnoresTheIndex( test::TestStepContext& context )
@@ -512,6 +523,7 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( theme, palette, &EditorGUISelfTestsInternal::runPaletteFollowsTheTheme )
     SW_EDITOR_SELF_TEST( theme, reapplyKeepsSizes, &EditorGUISelfTestsInternal::runThemeReapplyKeepsSizes )
     SW_EDITOR_SELF_TEST( font, iconGlyphs, &EditorGUISelfTestsInternal::runIconFontHasGlyphs )
+    SW_EDITOR_SELF_TEST( imgui, newFrameStaysOffTheDisk, &EditorGUISelfTestsInternal::runNewFrameStaysOffTheDisk )
     SW_EDITOR_SELF_TEST( quickOpen, columnIgnoresTheIndex, &EditorGUISelfTestsInternal::runQuickOpenColumnIgnoresTheIndex )
     SW_EDITOR_SELF_TEST( widgets, helpMarker, &EditorGUISelfTestsInternal::runHelpMarkerDrawsTheMarker )
     SW_EDITOR_SELF_TEST( widgets, propertyRow, &EditorGUISelfTestsInternal::runPropertyRowPlacesTheValueColumn )

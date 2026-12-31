@@ -8,7 +8,6 @@
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
-#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Panels/Asset/Audio/Model/AudioGraphViewModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorGraphDocumentPanel.h"
@@ -211,7 +210,7 @@ namespace sw::editor
     void AudioGraphPanel::drawCanvas( float32 canvasWidth )
     {
         const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AudioGraphCanvasRegion", EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
-        if ( _nodeGraph.beginCanvas( "AudioGraphCanvas", EditorPaths::kAudioGraphCanvasFileName, "audioGraph" ) == false )
+        if ( _nodeGraph.beginCanvas( "AudioGraphCanvas", "audioGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorAudioGraph", "CanvasFailed" ) );

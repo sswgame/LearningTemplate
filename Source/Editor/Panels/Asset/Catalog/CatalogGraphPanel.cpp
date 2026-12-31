@@ -158,7 +158,7 @@ namespace sw::editor
             canvasDesc._flags              = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
             const ScopedEditorChild canvas = EditorChrome::beginSection( canvasDesc );
             // 노드 자리를 저장할 것이 없으므로 캔버스 상태 파일을 두지 않는다
-            if ( _nodeGraph.beginCanvas( "CatalogGraphCanvas", nullptr, getMarkPrefix() ) == false )
+            if ( _nodeGraph.beginCanvas( "CatalogGraphCanvas", getMarkPrefix() ) == false )
                 return;
             _graphModel.beginCanvasFrame( makeGraph( getSelectedEntry() ) );
             _nodeGraph.placeLaidOutNodes( _graphModel.getEditState(), _graphModel.computeLayout() );

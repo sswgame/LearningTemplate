@@ -35,10 +35,9 @@ namespace sw::editor
         {
             static constexpr float32 kInvertedWireThickness = 3.0f;
 
-            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr const utf8*      kCanvasID           = "GimmickGraphCanvas";
-            static constexpr const utf8*      kCanvasSettingsFile = "GimmickGraphCanvas.json";
-            static constexpr float32          kSidePanelColumns   = 49.0f; ///< 글자 칸 수
+            static constexpr EditorTextExtent kInitialSize      = EditorTextExtent::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr const utf8*      kCanvasID         = "GimmickGraphCanvas";
+            static constexpr float32          kSidePanelColumns = 49.0f; ///< 글자 칸 수
         };
     } // namespace
 
@@ -149,7 +148,7 @@ namespace sw::editor
         canvasDesc._flags              = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
         const ScopedEditorChild canvas = EditorChrome::beginSection( canvasDesc );
 
-        if ( _nodeGraph.beginCanvas( GimmickGraphPanelInternal::kCanvasID, GimmickGraphPanelInternal::kCanvasSettingsFile, "gimmickGraph" ) == false )
+        if ( _nodeGraph.beginCanvas( GimmickGraphPanelInternal::kCanvasID, "gimmickGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "TheNodeEditorCouldNotBeCreated" ) );
