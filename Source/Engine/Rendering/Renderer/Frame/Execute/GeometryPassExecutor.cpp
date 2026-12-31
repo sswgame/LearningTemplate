@@ -58,7 +58,7 @@ namespace sw
             FramePassContext&         context  = input._context;
             const RenderPassTypeInfo& passType = RenderPassTypeInfo::find( input._passType );
             if ( passType.isDepthOnly() )
-                executor.beginDepthOnlyPass( context, input._passDepth, executor.claimColorLoad( input._passDepth ) );
+                executor.beginDepthOnlyPass( context, input._passDepth );
             else if ( executor.beginDeclaredColorPass( input ) == false )
                 return;
             executor.drawSceneMeshes( context, executor._psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
@@ -73,7 +73,6 @@ namespace sw
         {
             FrameGraphExecutor& executor = input._executor;
             // ForwardOnlyOpaque 는 디퍼드의 G버퍼가 뺀 배치(MATERIAL_FORWARD_ONLY — 툰)만 조명 패스가 쓴 색과 장면 깊이 위에 그린다(거르기는 shouldDrawBatchInPass).
-            // 첨부는 앞 패스가 이미 썼으므로 claimColorLoad 가 Load 를 고른다.
             // 그림자 맵은 선언한 입력 중 ShadowMap · LocalShadowMap 역할이다(첨부의 `_role` 또는 원본 이름). 선언하지 않은 파이프라인(2D)은 그림자를 바인딩하지 않는다.
             // 접촉 그림자 마스크 · DBuffer 셋 · 구름 그림자 맵 · AO 는 그 패스가 이 뷰에서 돌았을 때만 걸린다(출력이 없으면 셰이더는 1 · "덮지 않음").
             FramePassContext& context = input._context;
@@ -133,15 +132,12 @@ namespace sw
             const RHIPipelineStateHandle psoGBuffer      = executor._psoManager.getPassPSO( input._passDesc );
             if ( bHasTargets == false || psoGBuffer == nullptr )
                 return;
-            const hashed_string&      albedoTarget = *pAlbedoTarget;
-            const hashed_string       arrName[]    = { albedoTarget, *pNormalTarget, *pMaterialTarget, *pVelocityTarget, *pCustomTarget, *pSceneTarget };
-            const RHIRenderPassLoadOp arrLoad[]    = { executor.claimColorLoad( albedoTarget ), executor.claimColorLoad( *pNormalTarget ), executor.claimColorLoad( *pMaterialTarget ),
-                                                       executor.claimColorLoad( *pVelocityTarget ), executor.claimColorLoad( *pCustomTarget ), executor.claimColorLoad( *pSceneTarget ) };
+            const hashed_string arrName[] = { *pAlbedoTarget, *pNormalTarget, *pMaterialTarget, *pVelocityTarget, *pCustomTarget, *pSceneTarget };
             static_assert( sizeof( arrName ) / sizeof( arrName[0] ) == GBufferLayout::kAttachmentCount, "G버퍼 패스의 MRT 는 GBufferLayout 의 첨부 수다" );
             // 선언 입력은 DBuffer 셋뿐이다(계약) — 이 뷰에 데칼이 없으면 출력이 없어 걸지 않고, 셰이더는 "덮지 않음" 을 읽는다.
             // 패스를 열기 전에 건다 — 입력을 셰이더 읽기로 옮기는 전이는 패스 밖의 일이라 열린 패스를 닫는다(데칼이 켜지면 G버퍼 드로우가 모두 빠져 하늘만 남았다).
             executor.registerDeclaredInputs( context, input._passDesc );
-            if ( executor.beginColorPassMrt( context, arrName, arrLoad, GBufferLayout::kAttachmentCount, passDepth, executor.claimColorLoad( passDepth ) ) == false )
+            if ( executor.beginColorPassMrt( context, arrName, GBufferLayout::kAttachmentCount, passDepth ) == false )
                 return;
             executor.drawSceneMeshes( context, psoGBuffer, input._bTransparentBatch );
             context.endRenderPass();
@@ -161,7 +157,7 @@ namespace sw
             // 렌더 패스의 깊이 붙임은 PSO 의 깊이 형식을 따른다 — 깊이 테스트를 끈 감각 패스의 PSO 는 깊이가 없고, 둘이 다르면 Vulkan 은 그리지 않는다.
             const bool          bUsesDepth = executor._psoManager.getCache().findDepthStencilFormat( pso ) != RHIFormat::Unknown;
             const hashed_string depthName  = bUsesDepth ? passDepth : hashed_string{};
-            if ( executor.beginColorPass( context, colorTarget, depthName, executor.claimColorLoad( colorTarget ), executor.claimColorLoad( passDepth ) ) == false )
+            if ( executor.beginColorPass( context, colorTarget, depthName ) == false )
                 return;
             executor.drawSceneMeshes( context, pso, false );
             context.endRenderPass();

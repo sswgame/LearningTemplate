@@ -306,29 +306,26 @@ namespace sw
         return true;
     }
 
-    bool FramePassExecutor::recordSceneDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const
+    HZBPyramid FramePassExecutor::recordSceneDepthHZB( const RenderGraphPassContext& graphContext, const FrameViewTarget& view ) const
     {
         // 깊이 사본 · 피라미드는 부르는 패스가 선언했고 짓는 뷰만 등록했다(`registerViewGraphResources`). 등록이 없으면 짓지 않는다(뒤 단계는 판정 없이 돈다, 발자국 0).
         const bool bRegistered    = graphContext.isRegistered( ViewGraphResource::getDepthHistory() ) && graphContext.isRegistered( ViewGraphResource::getHZB() ) &&
                                     graphContext.isRegistered( ViewGraphResource::getOcclusionTiles() );
         const bool bNoCommandList = graphContext.getCommandList() == nullptr || _pDevice == nullptr;
         if ( bNoCommandList || bRegistered == false )
-        {
-            view._depthHistory._bHZBValid = SW_FALSE;
-            return false;
-        }
+            return HZBPyramid{};
         // 깊이 히스토리 텍스처를 사본 자리로 다시 쓴다 — 지난 깊이는 프레임 처음 프레임 패스(입자 충돌 · 지난 HZB)가 다 읽었고, 다음 프레임 처음에 다시 채운다.
         // 장면 깊이는 셰이더 읽기, 사본은 렌더 타깃이다(레벨 콜백 · 부르는 패스가 옮겼다). 그린 뒤 사본을 짓기가 읽는 RW 텍스처로 옮긴다.
         drawSceneDepthCopy( *graphContext.getCommandList(), view );
         graphContext.transition( ViewGraphResource::getDepthHistory(), RenderGraphAccess::UnorderedAccessRead );
         // 이번 프레임 사각형만 읽는다(자동 렌더 배율 — 사각형 밖은 옛 깊이다).
-        const TransientAttachmentPool::Attachment& depth  = view.findSceneDepth();
-        const bool                                 bBuilt = _gpuCulling.getOcclusion().record( graphContext, 0, _psoManager.getComputePSO( "HZBBuild" ), view.scaleToRect( depth, true ),
-                                                                                               view.scaleToRect( depth, false ), view._cullInput._viewProj, false, view );
+        const TransientAttachmentPool::Attachment& depth   = view.findSceneDepth();
+        const HZBPyramid                           pyramid = _gpuCulling.getOcclusion().record( graphContext, 0, _psoManager.getComputePSO( "HZBBuild" ), view.scaleToRect( depth, true ),
+                                                                                                view.scaleToRect( depth, false ), view._cullInput._viewProj, false, view );
         // 컬링(t2) · 화면 공간 반사(t11)가 같은 패스 안에서 읽는다. 쓰기가 끝났음을 알린다(빠지면 DX12 · Vulkan 에서 지난 피라미드를 읽는다).
         graphContext.transition( ViewGraphResource::getHZB(), RenderGraphAccess::ShaderRead );
         graphContext.transition( ViewGraphResource::getOcclusionTiles(), RenderGraphAccess::ShaderRead );
-        return bBuilt;
+        return pyramid;
     }
 
     bool FramePassExecutor::shouldUpdateRealtimeProbes() const

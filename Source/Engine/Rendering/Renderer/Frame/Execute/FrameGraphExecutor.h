@@ -317,8 +317,17 @@ namespace sw
          */
         FUNCTION( TestCallable )
         static PassExecutor findPassExecutor( const hashed_string& type );
-        /** @brief 첨부의 이번 프레임 첫 사용이면 Clear, 아니면 Load 입니다(`markAttachmentCleared`). */
-        RHIRenderPassLoadOp claimColorLoad( const hashed_string& name );
+        /**
+         * @brief 첨부 @p name 을 여는 로드 동작입니다 — 이 패스가 실행 계획의 첫 쓰기이고(`RenderGraphPassContext::isFirstWriter`) 그 안에서 처음 부르면 선언의 동작, 아니면 Load 다.
+         * @details 렌더 패스를 여는 함수(`beginColorPassMrt` · `beginDepthOnlyPass`)가 스스로 부른다. 렌더 패스 없이 첨부를 채우는 쪽(컴퓨트 · 복사)은 답을 버려 "칠했다" 를 적는다.
+         *          첫 쓰기를 계획이 정하므로 패스를 기록하는 차례가 바뀌어도 답이 같다.
+         */
+        RHIRenderPassLoadOp claimLoad( const FramePassContext& context, const hashed_string& name );
+        /**
+         * @brief 이 패스가 첫 쓰기인데 열지 않고 끝낸 첨부(PSO 가 없거나 그릴 것이 없는 패스)를 선언의 초기값으로 지웁니다. 패스 몸통 바로 뒤에 부릅니다.
+         * @details 뒤 패스는 계획대로 Load 로 연다 — 여기서 지우지 않으면 지난 프레임(나눠 쓰는 메모리면 다른 첨부)의 내용을 읽는다.
+         */
+        void clearUnclaimedAttachments( FramePassContext& context );
         /**
          * @brief @p targetName 하나에 풀스크린 삼각형을 그립니다. 열지 못하면 아무것도 하지 않습니다.
          * @param pNamedTextureSRV 이름 바인딩 패스가 머티리얼 칸 띠에 차례로 거는 SRV(`shaderslot::kMaterialTextureCount` 개, `bindForDraw` 의 머티리얼 칸 인자). 없으면 nullptr.
@@ -428,17 +437,16 @@ namespace sw
          * @details 아틀라스 렌더 패스를 열기 전에 부른다(다른 깊이 대상 · 상태 전환). 캐시를 쓰지 않는 프레임 · 복원 PSO 가 없을 때는 false 이고 그림자 패스는 지금처럼 다 그린다.
          */
         [[nodiscard]] bool prepareShadowCacheLayer( FramePassContext& context, const hashed_string& atlasName, bool bTransparentBatch );
-        /** @brief 컬러(및 깊이) 패스를 시작합니다. 열지 못하면 false 를 반환하며, 그때는 그리지도 닫지도 않습니다(`beginColorPassMrt` 도 같습니다). 클리어 색은 타깃 첨부의 선언입니다. */
-        bool beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName, RHIRenderPassLoadOp colorLoad, RHIRenderPassLoadOp depthLoad );
+        /** @brief 컬러(및 깊이) 패스를 시작합니다. 열지 못하면 false 를 반환하며, 그때는 그리지도 닫지도 않습니다(`beginColorPassMrt` 도 같습니다). */
+        bool beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName );
         /**
-         * @brief MRT 컬러 패스를 시작합니다. 타깃마다 클리어 색은 그 첨부의 선언입니다(풀이 든 `_ops._clearColor`).
+         * @brief MRT 컬러 패스를 시작합니다. 타깃마다 로드 동작은 `claimLoad` 가, 클리어 색은 그 첨부의 선언(풀이 든 `_ops._clearColor`)이 정합니다. 부르는 쪽은 고르지 않는다.
          * @return 열었으면 true 입니다. 컬러 타깃 이름 중 이번 프레임에 없는 것이 있으면 열지 않고 false 를 반환하며 오류를 한 번 남깁니다.
          *         없는 첨부의 핸들 0 은 무효라 RHI 가 패스를 열지 않고 알리지만, 어느 첨부가 없는지는 여기서 알린다.
          */
-        bool beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, const RHIRenderPassLoadOp* pColorLoad, uint32 colorCount, const hashed_string& depthName,
-                                RHIRenderPassLoadOp depthLoad );
-        /** @brief 깊이 전용 패스를 시작합니다. */
-        void beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad );
+        bool beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, uint32 colorCount, const hashed_string& depthName );
+        /** @brief 깊이 전용 패스를 시작합니다. 로드 동작은 `claimLoad` 가 정합니다. */
+        void beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName );
         /** @brief 막 연 렌더 패스의 뷰포트 · 가위를 지금 뷰의 사각형으로 줄입니다. 뷰 크기 첨부가 아니거나 사각형이 풀 전체면 그대로 둡니다. */
         void applyViewRectViewport( FramePassContext& context, uint32 targetWidth, uint32 targetHeight, bool bViewSized, RenderResolutionSpace space ) const;
         /** @brief 이 패스가 그리는 해상도 공간을 패스 플래그(`shaderslot::PassFlag::OutputSpace`)에 싣습니다 — 셰이더의 `PassTexture::getPassRectSize` 가 그 공간 크기를 고른다. */
@@ -642,13 +650,6 @@ namespace sw
          *          병렬 기록에서도 안전하다. 늘 칸을 받는다(`EngineConstantRing::allocate` — 앞 슬롯을 공유하지 않고 그리기를 건너뛰지 않는다).
          */
         void allocatePassCb( FramePassContext& context );
-        /**
-         * @brief 이 첨부를 이번 프레임에 처음 건드리는 것이면 표시하고 true 를 반환합니다.
-         * @details 반환값은 곧 "Clear 로 열어도 되는가" 다. 같은 레벨의 패스들이 동시에 부르므로
-         *          조회와 표시가 한 임계 구역 안에 있어야 한다. 나누면 두 패스가 같은 첨부를 둘 다
-         *          Clear 로 열어 앞 패스의 결과를 지운다.
-         */
-        bool markAttachmentCleared( const hashed_string& key );
         /** @brief 이번 프레임의 클리어 기록을 비웁니다. 프레임 시작에 부릅니다. */
         void resetClearedAttachments();
         /**

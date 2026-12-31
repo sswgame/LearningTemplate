@@ -61,6 +61,15 @@ namespace sw
             return barrier;
         }
 
+        /** @brief UAV 배리어입니다. 앞선 UAV 접근이 끝난 뒤에 다음 UAV 접근이 시작한다. */
+        static D3D12_RESOURCE_BARRIER makeUAVBarrier( ID3D12Resource* pResource )
+        {
+            D3D12_RESOURCE_BARRIER barrier{};
+            barrier.Type          = D3D12_RESOURCE_BARRIER_TYPE_UAV;
+            barrier.UAV.pResource = pResource;
+            return barrier;
+        }
+
         /** @brief 서브리소스 번호로 가리키는 복사 위치입니다. */
         static D3D12_TEXTURE_COPY_LOCATION makeSubresourceLocation( ID3D12Resource* pResource, UINT subresourceIndex )
         {

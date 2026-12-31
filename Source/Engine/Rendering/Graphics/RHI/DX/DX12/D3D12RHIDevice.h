@@ -232,7 +232,7 @@ namespace sw
          * @struct CommandListEntry
          * @brief 커맨드 리스트와 그 리스트 전용 얼로케이터 한 쌍입니다.
          * @details D3D12 는 하나의 얼로케이터에 동시에 두 리스트를 기록할 수 없고, 기록 중인 리스트가
-         *          있으면 Reset 도 할 수 없다. `RenderGraph::executeParallel` 이 패스마다 리스트를 만들어
+         *          있으면 Reset 도 할 수 없다. `RenderGraph::executeParallel` 이 조각마다 리스트를 만들어
          *          여러 스레드에서 동시에 기록하므로, 리스트는 반드시 자기 얼로케이터를 가져야 한다.
          */
         struct CommandListEntry

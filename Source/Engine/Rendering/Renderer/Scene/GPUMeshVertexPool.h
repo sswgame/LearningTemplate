@@ -91,7 +91,7 @@ namespace sw
         /**
          * @brief 풀에 든 동적 메시의 이번 벌을 그 구간에 덮어 올립니다. `update` 바로 뒤에 부릅니다(동적 메시의 구간은 여기서만 채운다).
          * @details 같은 버퍼에 이미 올린 벌이면 올리지 않는다. 앞 프레임이 읽는 구간을 덮는 순서는 인스턴스 버퍼와 같은 그래픽스 큐 순서가 지킨다
-         *          (`updateBufferRegions`). `Busy` 면 다음 프레임에 다시 올리고, 새 구간에 처음 올리는 것이 `Busy` 면 자리를 놓는다.
+         *          (`fillBufferRegions`). 바뀐 벌을 모두 한 번에 올리며 바이트는 워커가 업로드 메모리에 바로 쓴다. `Busy` 면 다음 프레임에 다시 올리고, 새 구간에 처음 올리는 것이 `Busy` 면 자리를 놓는다.
          * @return 올렸거나 자리를 놓았으면 true 입니다 — 배치 표의 경계 · 자리를 다시 올려야 합니다.
          */
         bool uploadDynamicVertices( IRHIDevice& device, const vector<GPUDynamicMesh>& listDynamicMesh );
@@ -141,6 +141,15 @@ namespace sw
         using SpanPool = GPUSpanPool<SpanPolicy>;
         using Entry    = SpanPool::Entry;
 
+        /// @brief 동적 메시 하나의 채울 정점 범위 [`_begin`, `_end`) 입니다(`uploadDynamicVertices`). 구간끼리 쓰는 칸이 겹치지 않는다.
+        struct DynamicFillChunk
+        {
+            const GPUDynamicMesh* _pDynamicMesh{ nullptr };
+            uint32                _blockOffset{ 0 }; ///< 업로드 메모리에서 이 메시의 블록([위치 구간][속성 구간])이 시작하는 바이트
+            uint32                _begin{ 0 };
+            uint32                _end{ 0 };
+        };
+
         /// @brief 처음 만드는 풀의 최소 용량(정점 수)입니다. 작은 씬에서 메시 하나 들어올 때마다 다시 채우지 않게 합니다.
         static constexpr uint32 kMinPoolVertices = 64u * 1024u;
         /// @brief 정점 하나당 잡는 인덱스 수입니다. 삼각형 목록 메시는 인덱스가 정점 수와 같고 나눠 쓰는 메시는 대략 그 1.5 ~ 2 배라 3 배를 잡는다.
@@ -168,6 +177,8 @@ namespace sw
         [[nodiscard]] RHISubmitResult queueMeshFill( IRHIDevice& device, const Mesh& mesh, uint32 firstVertex, uint32 vertexCapacity );
         /** @brief 이번 update 에서 받은 자리를 곧바로 돌려주고 다음 update 에 다시 채우게 합니다(갱신이 `Busy` 였다). */
         void abandonPlacement( Entry& inoutEntry );
+        /** @brief 동적 메시의 구간에 지금 풀 버퍼로 올린 벌이 있는지입니다. 없으면 구간의 내용이 정해지지 않았다. */
+        bool hasUploadedVertices( const Entry& entry ) const { return entry._payload._pUploaded != nullptr && entry._payload._uploadedBuffer == _vertexBuffer._buffer; }
 
     private:
         SpanPool              _spans; ///< 메시 내용 토큰 → 정점 · 인덱스 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
@@ -180,6 +191,8 @@ namespace sw
         vector<uint8>               _listScratchByte; ///< 올릴 정점 — GPU 스트림 모양([위치 구간][속성 구간])
         vector<uint32>              _listScratchIndex;
         vector<RHIBufferCopyRegion> _listScratchIndexRegion;
+        vector<RHIBufferCopyRegion> _listScratchDynamicRegion;
+        vector<DynamicFillChunk>    _listScratchDynamicChunk;
         PROPERTY( NoSave )
         vector<GPUPendingCopy>    _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
         vector<RHIGeometryBuffer> _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다

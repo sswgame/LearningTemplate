@@ -14,7 +14,7 @@ namespace sw
     void FrameViewDepthHistory::clearHZBState()
     {
         _bOcclusionTilesThisFrame = SW_FALSE;
-        _bHZBValid                = SW_FALSE;
+        _framePyramid             = HZBPyramid{};
     }
 
     void FrameViewDepthHistory::rememberSceneDepth( const RenderView& renderView )

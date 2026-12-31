@@ -344,7 +344,7 @@ namespace sw
         for ( uint32 jobIndex = 0; jobIndex < static_cast<uint32>( _listCullJob.size() ); ++jobIndex )
         {
             const CullJob& job = _listCullJob[jobIndex];
-            if ( job._pView != nullptr && HZBOcclusion::usesOcclusion( *job._pView ) )
+            if ( job._pView != nullptr && job._pView->_depthHistory._framePyramid.isValid() )
             {
                 bAllRan = dispatchCullGroup( graphContext, jobIndex, 1u, instanceCount ) && bAllRan;
                 continue;
@@ -408,11 +408,14 @@ namespace sw
             const FrameViewTarget& lodTarget   = ( pView != nullptr ) ? *pView : _state.getMainView();
             const bool             bResetState = _state._gpuScene.takeLODStateReset( job._cullViewIndex ) || lodTarget._bHistoryReset == SW_TRUE;
             fillCullParams( job._cullViewIndex, *job._pRenderView, pView, bResetState, view );
-            // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(fillCullParams). 주 시점은 2 단계 가림이면 앞 단계로 돌아 빠진 차례를 적는다 — 지난 HZB 가 있어야 적을 것이 있다.
-            const bool bOccludes = pView != nullptr && view._hzbControl[3] != 0u; // 대상 없는 슬롯(그림자)은 `fillCullParams` 가 가림을 켜지 않는다
+            // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(주 시점 · 추가 뷰). 그림자 슬롯은 빛에서 본 것이라 카메라 깊이로 거르면 그림자가 빠진다.
+            // 주 시점은 2 단계 가림이면 앞 단계로 돌아 빠진 차례를 적는다 — 지난 HZB 가 있어야 적을 것이 있다.
+            if ( pView != nullptr )
+                HZBOcclusion::fillCullParams( pView->_depthHistory._framePyramid, _state._occlusionConfig, view );
+            const bool bOccludes = view._hzbControl[3] != 0u;
             SW_ASSERT( bOccludes == false || jobCount == 1 );
             if ( bOccludes )
-                occlusionSRV = pView->_depthHistory._hzb._srv;
+                occlusionSRV = pView->_depthHistory._framePyramid._srv;
             const bool bMainView = pView == &_state.getMainView();
             // 차례 표시를 갖췄는지(2 단계 가림 켬 · 인자 버퍼 · 용량)는 프레임 시작에 `collectCullJobs` 가 정했다.
             const bool bRowEarly = bMainView && bOccludes && _bOccludedOrdersReady != 0 && _lateCullCb.isValid();
@@ -477,10 +480,10 @@ namespace sw
             const optional<uint32> meshletView = findMeshletView( job._cullViewIndex );
             if ( meshletView.has_value() == false )
                 continue;
-            const bool             bMain          = *meshletView == 0;
-            const FrameViewTarget* pOcclusionView = bMain ? &_state.getMainView() : nullptr;
+            const bool       bMain   = *meshletView == 0;
+            const HZBPyramid pyramid = bMain ? _state.getMainView()._depthHistory._framePyramid : HZBPyramid{};
             barrierCullBuffers( graphContext );
-            if ( dispatchMeshletCull( graphContext, *meshletView, job._cullViewIndex, *job._pRenderView, pOcclusionView, _listMeshletCullCb[*meshletView], bMain && bEarly == false ) )
+            if ( dispatchMeshletCull( graphContext, *meshletView, job._cullViewIndex, *job._pRenderView, pyramid, _listMeshletCullCb[*meshletView], bMain && bEarly == false ) )
                 _meshletArgsReadyMask = static_cast<uint8>( _meshletArgsReadyMask | ( 1u << *meshletView ) );
         }
         return true;
@@ -505,7 +508,7 @@ namespace sw
     }
 
     bool FrameGPUCulling::dispatchMeshletCull( const RenderGraphPassContext& graphContext, uint32 meshletView, uint32 cullViewIndex, const RenderView& renderView,
-                                               const FrameViewTarget* pOcclusionView, const RHIConstantBuffer& constants, bool bCountCulled ) const
+                                               const HZBPyramid& pyramid, const RHIConstantBuffer& constants, bool bCountCulled ) const
     {
         const GPUScene&                           scene   = _state._gpuScene;
         const vector<GPUMeshletCulling::DrawJob>& listJob = scene.getMeshletCulling().getJobs();
@@ -521,17 +524,12 @@ namespace sw
         params._statsElement  = argsBase + scene.getCullStatsArgumentIndex();
         params._argsBase      = argsBase;
         // 가림은 인스턴스 컬링의 주 시점 행과 같은 HZB · 행렬 · 치우침을 쓴다(2 단계 가림의 뒤 단계는 이번 프레임 깊이로 다시 지은 것).
-        RHIBufferSRVIndex hzbSRV = _occlusion.getPlaceholderSRV();
-        if ( pOcclusionView != nullptr )
-        {
-            shadermath::GPUCullView row{};
-            fillCullParams( cullViewIndex, renderView, pOcclusionView, false, row );
-            params._hzbViewProj  = row._hzbViewProj;
-            params._hzbDepthBias = row._hzbDepthBias;
-            Memory::copy( params._hzbControl, row._hzbControl, sizeof( params._hzbControl ) );
-            if ( row._hzbControl[3] != 0u )
-                hzbSRV = pOcclusionView->_depthHistory._hzb._srv;
-        }
+        shadermath::GPUCullView row{};
+        HZBOcclusion::fillCullParams( pyramid, _state._occlusionConfig, row );
+        params._hzbViewProj  = row._hzbViewProj;
+        params._hzbDepthBias = row._hzbDepthBias;
+        Memory::copy( params._hzbControl, row._hzbControl, sizeof( params._hzbControl ) );
+        const RHIBufferSRVIndex hzbSRV = row._hzbControl[3] != 0u ? pyramid._srv : _occlusion.getPlaceholderSRV();
         constants.update( cmd, &params, sizeof( params ) );
 
         ComputeShaderParameters<MeshletCullShader> parameters;
@@ -683,9 +681,6 @@ namespace sw
         const bool              bMainSunSlot    = isMainDirectionalShadowSlot( cullViewIndex, mainShadowSlot, cascades._base, cascades._count );
         const float32           threshold       = selectScreenRadiusThreshold( _state._settings, pView != nullptr, bMainSunSlot, bDrawsLocalTile );
         outParams._sizeCullFactor               = computeSizeCullFactor( threshold, scaleY );
-        // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(주 시점 · 추가 뷰). 그림자 슬롯은 빛에서 본 것이라 카메라 깊이로 거르면 그림자가 빠진다.
-        if ( pView != nullptr )
-            HZBOcclusion::fillCullParams( *pView, _state._occlusionConfig, outParams );
         // 빠진 수 나누기는 읽는 쪽이 요청한 동안만 센다(원자 연산 — `PassVisibilityReadback::requestCullReasons`). 통계는 그 슬롯 구간의 끝 원소에 쌓인다.
         if ( _state._passVisibility.isCountingCullReasons() )
             outParams._statsElement = _state._gpuScene.getCullStatsArgumentIndex();
@@ -731,7 +726,7 @@ namespace sw
         return true;
     }
 
-    void FrameGPUCulling::recordLateOcclusion( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const
+    void FrameGPUCulling::recordLateOcclusion( const RenderGraphPassContext& graphContext, const FrameViewTarget& view, const HZBPyramid& pyramid ) const
     {
         IRHIPassCommandList& cmd = *graphContext.getCommandList();
         // 적힌 차례만 다시 판정한다. 개수는 되돌리지 않는다 — 앞 단계 개수 위에 InterlockedAdd 로 더해 같은 간접 인자가 둘을 함께 그린다. 정렬은 다시 돌지 않는다(투명은 더하지 않는다).
@@ -744,8 +739,9 @@ namespace sw
         fillCullHeader( _lateInstanceCount, 1u, params );
         shadermath::GPUCullView& row = params._views[0];
         fillCullParams( cullViewIndex, renderView, &view, _bLateLODReset != 0, row );
+        HZBOcclusion::fillCullParams( pyramid, _state._occlusionConfig, row );
         row._cullPhase                 = kCullPhaseLate;
-        const RHIBufferSRVIndex hzbSRV = row._hzbControl[3] != 0u ? view._depthHistory._hzb._srv : _occlusion.getPlaceholderSRV();
+        const RHIBufferSRVIndex hzbSRV = row._hzbControl[3] != 0u ? pyramid._srv : _occlusion.getPlaceholderSRV();
         _lateCullCb.update( cmd, &params, sizeof( params ) );
         // 매개변수는 앞 단계와 같은 표다(dispatchCullGroup). 뷰 표는 주 시점 한 행이다.
         ComputeShaderParameters<GPUCullShader> parameters = makeCullParameters( scene, _lateCullCb );
@@ -775,7 +771,7 @@ namespace sw
         if ( hasMeshletDrawArgs() )
         {
             barrierCullBuffers( graphContext );
-            std::ignore = dispatchMeshletCull( graphContext, 0u, cullViewIndex, renderView, &view, _meshletLateCullCb, true );
+            std::ignore = dispatchMeshletCull( graphContext, 0u, cullViewIndex, renderView, pyramid, _meshletLateCullCb, true );
         }
 
         // 그리는 쪽이 읽는 상태(등록 접근)로 — 뒤 패스(G버퍼 · 포워드 불투명)가 더한 개수로 그린다. LOD 상태 · 차례 표시는 등록 접근이 UAV 라 그대로 둔다.

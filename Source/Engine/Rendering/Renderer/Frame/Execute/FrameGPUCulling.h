@@ -77,13 +77,13 @@ namespace sw
          */
         [[nodiscard]] bool registerLatePhaseResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view );
         /**
-         * @brief 2 단계 가림의 뒤 단계 컬링입니다(`LateOcclusion` 패스). 앞 단계에서 가려졌던 차례만 다시 지은 HZB 로 컬링해 이제 보이는 것을 주 시점 간접 인자에 더합니다(gpu_cull.hlsl 머리말).
+         * @brief 2 단계 가림의 뒤 단계 컬링입니다(`LateOcclusion` 패스). 앞 단계에서 가려졌던 차례만 다시 지은 HZB(@p pyramid, 비어 있으면 판정 없이)로 컬링해 이제 보이는 것을 주 시점 간접 인자에 더합니다(gpu_cull.hlsl 머리말).
          *        뒤 패스(G버퍼 · 포워드 불투명)가 더한 것까지 그린다.
          * @details 자원은 모두 이 패스가 선언한 것이다(HZB · 컬링 인자 · 가시 목록 · LOD 상태 · 차례 표시) — 앞 전이는 그래프 레벨 콜백이 내고, 그리는 쪽 상태로 돌리기는 `RenderGraphPassContext::transition` 이다.
          *          이 패스를 선언하지 않은 파이프라인은 2 단계 가림을 쓰지 않는다(`canRunTwoPhaseOcclusion`) — 한 단계 가림이라 드러난 것은 한 프레임 늦게 나온다.
          *          한계: 뒤 단계에서 더한 인스턴스는 깊이 프리패스에 없어 그 프레임의 DBuffer 데칼이 그 자리를 모른다(G버퍼가 깊이를 다시 쓴다) — 드러나는 첫 프레임 한 번이다.
          */
-        void recordLateOcclusion( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const;
+        void recordLateOcclusion( const RenderGraphPassContext& graphContext, const FrameViewTarget& view, const HZBPyramid& pyramid ) const;
         /** @brief 이번 프레임의 컬링 결과가 뷰 그래프에서 완성되는지입니다(2 단계 가림의 뒤 단계). true 면 모든 뷰 뒤에 컬링 결과를 되읽습니다. */
         bool needsCullReadbackAfterViews() const { return _bLatePhasePending != 0; }
         /** @brief 주 시점이 배치마다 그린 수 · 빠진 수의 되읽기 복사를 @p cmd 에 요청합니다. 간접 인자는 등록 접근(간접 인자)이어야 합니다. */
@@ -154,13 +154,13 @@ namespace sw
          *        살아남은 것을 그 뷰의 meshlet 인자에 차례대로 모읍니다.
          * @details 부르는 쪽이 배치 컬링 · 압축 뒤의 UAV 배리어를 냈다. 단계 사이의 UAV 배리어는 안에서 낸다.
          * @param meshletView 뷰 번호(`GPUMeshletCulling::findViewIndex`), @p cullViewIndex 그 뷰의 컬링 슬롯, @p renderView 절두체 · 행렬 · 눈
-         * @param pOcclusionView 가림을 보는 뷰(주 시점)면 그 뷰, 아니면 nullptr
+         * @param pyramid 가림을 보는 뷰(주 시점)의 피라미드, 비어 있으면 가림을 보지 않는다
          * @param constants 이 디스패치의 상수 버퍼(뷰 · 단계마다 따로 — 한 버퍼는 프레임에 한 번 쓴다)
          * @param bCountCulled 빠진 meshlet 수를 통계 원소에 더할지입니다(그 프레임의 마지막 주 시점 디스패치만).
          * @return 인자를 썼으면 true 입니다.
          */
         [[nodiscard]] bool dispatchMeshletCull( const RenderGraphPassContext& graphContext, uint32 meshletView, uint32 cullViewIndex, const RenderView& renderView,
-                                                const FrameViewTarget* pOcclusionView, const RHIConstantBuffer& constants, bool bCountCulled ) const;
+                                                const HZBPyramid& pyramid, const RHIConstantBuffer& constants, bool bCountCulled ) const;
         /** @brief 이번 프레임의 LOD 전환 진행량(`_lodFadeStep`)을 렌더러 시계의 프레임 간격(`FrameRenderState::_frameClock`)에서 정합니다. 컬링 디스패치 앞에서 한 번 부른다. */
         void computeLODFadeStep();
         /** @brief 이번 프레임 2 단계 가림의 뒤 단계가 돌 수 있는지입니다(앞 단계가 차례를 적었다 · PSO · 슬롯 · 차례 표시 · 상수 버퍼). 장면 깊이 복사(`canCopySceneDepth`)는 부르는 등록(`registerViewGraphResources`)이 본다. */
@@ -168,7 +168,7 @@ namespace sw
         /** @brief 컬링 상수의 앞 칸(장면 크기 · 표의 행 수 @p viewCount)을 채웁니다. 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다. */
         void fillCullHeader( uint32 instanceCount, uint32 viewCount, shadermath::GPUCullParams& outParams ) const;
         /**
-         * @brief 컬링 슬롯 @p cullViewIndex 의 뷰 표 행을 채웁니다(절두체 · 슬롯 구간 · LOD · 가림). 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다.
+         * @brief 컬링 슬롯 @p cullViewIndex 의 뷰 표 행을 채웁니다(절두체 · 슬롯 구간 · LOD. 가림은 부르는 쪽이 `HZBOcclusion::fillCullParams` 로 채운다). 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다.
          * @param bResetLODState 전환 상태를 비울지입니다(뒤 단계는 앞 단계가 정한 값을 그대로 받는다 — 비우기 신호를 두 번 꺼내지 않는다).
          * @details 행의 패스 · 레이어(`GPUCullView::_visibility`, scene_compute_params.hlsli)는 슬롯을 나눌 때 정한 값(`GPUScene::getCullSlotVisibility`)이고, 컬링이 없는 길도 같은 값으로 거른다.
          */

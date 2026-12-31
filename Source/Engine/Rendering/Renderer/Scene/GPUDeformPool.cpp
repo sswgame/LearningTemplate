@@ -39,24 +39,30 @@ namespace sw
             }
 
             /**
-             * @brief 정점 @p listVertex 를 레스트 배치로 @p pOut 부터 씁니다. 레스트 노멀의 w 는 칸 번호 + 1 이다 — 컴퓨트가 프로그램 버퍼의 칸 표에서 그 메시의 변형 프로그램을 찾는다(updateDeformPrograms).
+             * @brief 정점 구간 [begin, end) 를 레스트 배치로 @p pRest 의 같은 번호에 씁니다. 레스트 노멀의 w 는 칸 번호 + 1 이다 — 컴퓨트가 프로그램 버퍼의 칸 표에서 그 메시의 변형 프로그램을 찾는다(updateDeformPrograms).
              * @details @p mesh 가 `isGPUNormalRebuild` 면 컴퓨트가 노멀 · 탄젠트를 위치에서 다시 구하므로 노멀 자리에 UV 를 싣는다(위치 w = u, 노멀 x = v).
+             *          목록에 없는 칸은 0 을 쓴다(`fillSkinRests` 와 같은 까닭 — 받는 메모리가 비어 있지 않다).
              */
-            static void writeRestVertices( const Mesh& mesh, const vector<MeshVertex>& listVertex, uint32 slot, GPUMorphVertex* pOut )
+            static void writeRestVertices( const Mesh& mesh, const vector<MeshVertex>& listVertex, uint32 begin, uint32 end, uint32 slot, GPUMorphVertex* pRest )
             {
                 const bool    bRebuildNormals = mesh.isGPUNormalRebuild();         // 부르는 곳이 정하지 않는다 — 올리는 길이 셋이라 하나가 어긋나면 노멀 자리에 UV 가 실린다
                 const float32 slotTag         = static_cast<float32>( slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
-                for ( const MeshVertex& vertex : listVertex )
+                for ( uint32 index = begin; index < end; ++index )
                 {
-                    GPUMorphVertex restVertex = makeRestVertex( vertex );
+                    if ( index >= listVertex.size() )
+                    {
+                        pRest[index] = GPUMorphVertex{};
+                        continue;
+                    }
+                    const MeshVertex& vertex     = listVertex[index];
+                    GPUMorphVertex    restVertex = makeRestVertex( vertex );
                     if ( bRebuildNormals )
                     {
                         restVertex._position._w = vertex._arrUV[0];
                         restVertex._normal      = float4{ vertex._arrUV[1], 0.0f, 0.0f, 0.0f };
                     }
                     restVertex._normal._w = slotTag;
-                    *pOut                 = restVertex;
-                    ++pOut;
+                    pRest[index]          = restVertex;
                 }
             }
 
@@ -172,7 +178,7 @@ namespace sw
                 }
             }
 
-            /// @brief 스킨 원본 구간의 단위(바이트)입니다. 레스트 · 차이는 레스트 정점 하나, 가중치는 정점마다 float4 `kSkinFloat4PerVertex` 개이고 둘의 크기가 같다.
+            /// @brief 모프 레스트 · 스킨 원본 구간의 단위(바이트)입니다. 레스트 · 차이는 레스트 정점 하나, 가중치는 정점마다 float4 `kSkinFloat4PerVertex` 개이고 둘의 크기가 같다.
             static constexpr uint32 kSkinSourceStride = static_cast<uint32>( sizeof( GPUMorphVertex ) );
             static_assert( kSkinSourceStride == shaderslot::kSkinFloat4PerVertex * sizeof( float4 ), "가중치 구간의 보폭이 레스트와 다르면 조각 · 복사의 오프셋을 버퍼마다 따로 센다" );
 
@@ -327,7 +333,7 @@ namespace sw
             _listScratchDeltaStart.resize( job._startFirst + job._vertexCount + 1u );
         }
         // 원본 하나를 그릴 정점 구간으로 자른다. 거대 원본 하나가 한 프레임에 몰려도 워커가 나눠 채운다. 구간 크기는 원본 크기로만 정해 워커 수와 무관하다(결과 · 순서가 같다).
-        const uint32 chunkSize = MathUtil::max( kFillChunkVertices, MathUtil::divideAndRoundUp( restCount, kFillMaxChunks ) );
+        const uint32 chunkSize = MathUtil::max( kPoolFillChunkVertices, MathUtil::divideAndRoundUp( restCount, kFillMaxChunks ) );
         const uint32 jobIndex  = static_cast<uint32>( _listScratchFillJob.size() );
         for ( uint32 begin = 0; begin < restCount; begin += chunkSize )
         {
@@ -363,7 +369,7 @@ namespace sw
             return;
         // 채우기는 정점 구간 단위로 병렬이고(구간 = `queueSource` 가 자른 원본의 그릴 정점 범위) 업로드 메모리에 바로 쓴다. 메인 메모리에 모았다가 렌더 스레드가 다시 복사하지 않는다.
         // 차이가 있으면 카운팅 정렬이라 단계 사이에 막이 있다: 세기 → 누적합 → 가중치 → 레스트 · 차이. 가중치가 밀리기 전 시작 번호를 읽어서 차이를 쓰는 레스트 버퍼가 뒤다.
-        // `byCost` 는 앞 구간을 직접 재어 남은 일이 디스패치보다 싸면 직렬로 돈다. 구간 하나가 디스패치보다 커서(`kFillChunkVertices`) 거대 원본 하나도 구간 수만큼 나뉜다.
+        // `byCost` 는 앞 구간을 직접 재어 남은 일이 디스패치보다 싸면 직렬로 돈다. 구간 하나가 디스패치보다 커서(`kPoolFillChunkVertices`) 거대 원본 하나도 구간 수만큼 나뉜다.
         computeDeltaStarts();
         uint32* const               pStart = _listScratchDeltaStart.data();
         const FillJob* const        pJob   = _listScratchFillJob.data();
@@ -845,25 +851,20 @@ namespace sw
 
     bool GPUMorphRestPool::placeAdded( IRHIDevice* pDevice, RHIBusyRetry& uploadRetry )
     {
-        _listScratchRest.clear();
         _listScratchRegion.clear();
+        _listScratchFillChunk.clear();
         // 자리가 모자라면 이번에 받은 구간은 지워지고 칸은 남는다. 다시 꾸리기가 남은 칸을 그대로 쓴다.
         const bool bPlaced = _spans.placeAdded( [this]( const IdentityToken&, Entry& entry )
         {
             const Mesh* const pMesh = entry._payload._pMesh;
             if ( entry._payload._slot == kInvalidPoolBase )
                 entry._payload._slot = _freeSlot.allocate( _listMesh, pMesh );
-            RHIBufferCopyRegion region{};
-            region._sourceOffset      = static_cast<uint32>( _listScratchRest.size() * sizeof( GPUMorphVertex ) );
-            region._destinationOffset = entry._arrBase[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
-            region._sizeBytes         = entry._arrCount[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
-            RHIBufferCopyRegion::append( _listScratchRegion, region );
-            appendRestVertices( *pMesh, entry._payload._slot );
+            const uint32 restFirst = GPUDeformPoolInternal::appendFillRegion( _listScratchRegion, entry._arrBase[0], entry._arrCount[0] );
+            queueRests( *pMesh, pMesh->getCPUView().getVertices(), entry._arrCount[0], entry._payload._slot, restFirst );
         } );
         if ( bPlaced == false )
             return false;
-        GPUDeformPoolInternal::recordUploadResult( uploadRetry, pDevice->updateBufferRegions( _restBuffer._buffer, _listScratchRest.data(), _listScratchRest.size() * sizeof( _listScratchRest[0] ), _listScratchRegion.data(),
-                                                                                              static_cast<uint32>( _listScratchRegion.size() ) ) );
+        flushRests( *pDevice, uploadRetry );
         return true;
     }
 
@@ -878,6 +879,7 @@ namespace sw
             _listScratchRest.assign( arrCapacity[0], GPUMorphVertex{} );
             return true;
         };
+        _listScratchFillChunk.clear(); // 자리가 모자랐던 `placeAdded` 가 쌓은 일은 버린다
         const uint32 unplacedCount = _spans.repack( arrMinimum, arrMaximum, create, [&]( const IdentityToken&, Entry& entry, bool bPlaced )
         {
             if ( bPlaced == false )
@@ -894,8 +896,9 @@ namespace sw
             const Mesh* const pMesh = entry._payload._pMesh;
             if ( entry._payload._slot == kInvalidPoolBase )
                 entry._payload._slot = _freeSlot.allocate( _listMesh, pMesh );
-            GPUDeformPoolInternal::writeRestVertices( *pMesh, pMesh->getCPUView().getVertices(), entry._payload._slot, _listScratchRest.data() + entry._arrBase[0] );
+            queueRests( *pMesh, pMesh->getCPUView().getVertices(), entry._arrCount[0], entry._payload._slot, entry._arrBase[0] );
         } );
+        fillRests( _listScratchRest.data() );
         if ( unplacedCount > 0 )
             SW_LOG_ERROR_ID( "GPUDeformPool.MeshDeformPoolLimit2", "Mesh deform pool limit exceeded (%# vertices) - the remaining morph meshes are not drawn", maxVertexCount );
         const uint32 capacity = getCapacity();
@@ -905,11 +908,30 @@ namespace sw
         GPUDeformPoolInternal::recordUploadResult( uploadRetry, GPUDeformPoolInternal::uploadAll( phase, _restBuffer, _listScratchRest.data(), capacity * shaderslot::kMorphFloat4PerVertex ) );
     }
 
-    void GPUMorphRestPool::appendRestVertices( const Mesh& mesh, uint32 slot )
+    void GPUMorphRestPool::queueRests( const Mesh& mesh, const vector<MeshVertex>& listVertex, uint32 vertexCount, uint32 slot, uint32 restFirst )
     {
-        const size_t first = _listScratchRest.size();
-        _listScratchRest.resize( first + mesh.getVertexCount() );
-        GPUDeformPoolInternal::writeRestVertices( mesh, mesh.getCPUView().getVertices(), slot, _listScratchRest.data() + first );
+        for ( uint32 begin = 0; begin < vertexCount; begin += kPoolFillChunkVertices )
+        {
+            _listScratchFillChunk.push_back( FillChunk{ &mesh, &listVertex, slot, restFirst, begin, MathUtil::min( vertexCount, begin + kPoolFillChunkVertices ) } );
+        }
+    }
+
+    void GPUMorphRestPool::fillRests( GPUMorphVertex* pRest )
+    {
+        // 읽는 것: 메시의 처음 정점 · 스냅샷이 붙든 동적 정점 벌. 쓰는 것: 구간의 제 레스트 칸. 공유 쓰기는 없다.
+        EngineThreadAccess::parallelFor( span<FillChunk>( _listScratchFillChunk ), ParallelSchedule::byCost(), [pRest]( uint32, FillChunk& chunk )
+        {
+            GPUDeformPoolInternal::writeRestVertices( *chunk._pMesh, *chunk._pListVertex, chunk._begin, chunk._end, chunk._slot, pRest + chunk._restFirst );
+        } );
+    }
+
+    void GPUMorphRestPool::flushRests( IRHIDevice& device, RHIBusyRetry& uploadRetry )
+    {
+        if ( _listScratchRegion.empty() )
+            return;
+        const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [this]( void* pDestination )
+        { fillRests( static_cast<GPUMorphVertex*>( pDestination ) ); } );
+        GPUDeformPoolInternal::recordUploadResult( uploadRetry, device.fillBufferRegions( _restBuffer._buffer, _listScratchRegion.data(), static_cast<uint32>( _listScratchRegion.size() ), fill ) );
     }
 
     void GPUMorphRestPool::updatePrograms( const RHIUploadPhase& phase )
@@ -1025,8 +1047,8 @@ namespace sw
     {
         if ( _restBuffer.isValid() == false )
             return;
-        _listScratchRest.clear();
         _listScratchRegion.clear();
+        _listScratchFillChunk.clear();
         _listSlotUploaded.resize( _listMesh.size() );
         for ( const GPUDynamicMesh& dynamicMesh : listDynamicMesh )
         {
@@ -1034,21 +1056,12 @@ namespace sw
             const bool         bHeld  = pEntry != nullptr && pEntry->isPlaced() && pEntry->_payload._slot != kInvalidPoolBase;
             if ( bHeld == false || _listSlotUploaded[pEntry->_payload._slot] == dynamicMesh._pVertices )
                 continue;
-            RHIBufferCopyRegion region{};
-            region._sourceOffset      = static_cast<uint32>( _listScratchRest.size() * sizeof( GPUMorphVertex ) );
-            region._destinationOffset = pEntry->_arrBase[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
-            region._sizeBytes         = pEntry->_arrCount[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
-            RHIBufferCopyRegion::append( _listScratchRegion, region );
-            const size_t first = _listScratchRest.size();
-            _listScratchRest.resize( first + pEntry->_arrCount[0] );
             SW_ASSERT( dynamicMesh._pVertices->_listVertex.size() == pEntry->_arrCount[0] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
-            GPUDeformPoolInternal::writeRestVertices( *dynamicMesh._pMesh, dynamicMesh._pVertices->_listVertex, pEntry->_payload._slot, _listScratchRest.data() + first );
+            const uint32 restFirst = GPUDeformPoolInternal::appendFillRegion( _listScratchRegion, pEntry->_arrBase[0], pEntry->_arrCount[0] );
+            queueRests( *dynamicMesh._pMesh, dynamicMesh._pVertices->_listVertex, pEntry->_arrCount[0], pEntry->_payload._slot, restFirst );
             _listSlotUploaded[pEntry->_payload._slot] = dynamicMesh._pVertices;
         }
-        if ( _listScratchRegion.empty() )
-            return;
-        GPUDeformPoolInternal::recordUploadResult( uploadRetry, device.updateBufferRegions( _restBuffer._buffer, _listScratchRest.data(), _listScratchRest.size() * sizeof( _listScratchRest[0] ), _listScratchRegion.data(),
-                                                                                            static_cast<uint32>( _listScratchRegion.size() ) ) );
+        flushRests( device, uploadRetry );
     }
 
     uint32 GPUMorphRestPool::findBase( const Mesh& mesh ) const

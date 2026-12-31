@@ -16,7 +16,6 @@ namespace sw
         , _listBackBuffer{}
         , _listBackBufferRTV{}
         , _ownedRTVHeap{}
-        , _pBarrierWatcher{ nullptr }
         , _backBufferIndex{ 0 }
         , _state{}
     {
@@ -158,19 +157,15 @@ namespace sw
         _backBufferIndex = getNative()->GetCurrentBackBufferIndex();
     }
 
-    void D3D12RHISwapChain::transitionTo( ID3D12GraphicsCommandList* pCmdList, D3D12_RESOURCE_STATES stateAfter )
+    void D3D12RHISwapChain::transitionTo( ID3D12GraphicsCommandList* pCmdList, RHITrackedState<D3D12_RESOURCE_STATES>& state, D3D12_RESOURCE_STATES stateAfter )
     {
         _renderThread.assumeHeldByJoinedTask(); // 병렬 패스 기록 태스크가 부른다(렌더 스레드가 합류를 기다린다 — 인덱스는 기록 밖에서만 바뀐다)
         if ( pCmdList == nullptr || isBackBufferReady() == false )
             return;
 
-        // 병렬 패스 기록에서 두 스레드가 같은 "이전 상태" 를 보고 각자 배리어를 기록하면 두 번째가 before==after 가 된다 — 비교 교환이 하나에게만 맡긴다.
         D3D12_RESOURCE_STATES stateBefore{};
-        if ( _state.transitionTo( stateAfter, stateBefore ) == false )
+        if ( state.transitionTo( stateAfter, stateBefore ) == false )
             return;
-
-        if ( _pBarrierWatcher != nullptr )
-            _pBarrierWatcher->reportBarrierDuringRecording( "swapChain.transitionTo" );
 
         const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::makeTransitionBarrier( _listBackBuffer[_backBufferIndex].Get(), stateBefore, stateAfter );
         pCmdList->ResourceBarrier( 1, &barrier );
@@ -179,11 +174,6 @@ namespace sw
     void D3D12RHISwapChain::markPresented()
     {
         _state.store( D3D12_RESOURCE_STATE_PRESENT );
-    }
-
-    D3D12_RESOURCE_STATES D3D12RHISwapChain::getState() const
-    {
-        return _state.load();
     }
 
     ID3D12Resource* D3D12RHISwapChain::getCurrentBackBuffer() const

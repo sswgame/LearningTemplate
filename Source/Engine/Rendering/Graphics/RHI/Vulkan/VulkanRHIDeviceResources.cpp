@@ -308,6 +308,8 @@ namespace sw
             }
             return result;
         }
+        if ( totalSize >= kParallelUploadBytes )
+            return fillFromRegions( regions ); // 채우기는 같은 자리(프레임 스트림)에 같은 복사를 기록하고, 스테이징 복사만 워커에 나눈다
 
         uint64   stagingOffset{ 0 };
         VkBuffer stagingBuffer{ VK_NULL_HANDLE };

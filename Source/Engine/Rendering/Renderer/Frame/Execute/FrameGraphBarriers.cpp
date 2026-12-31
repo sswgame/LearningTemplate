@@ -10,6 +10,7 @@
 #include "Core/Memory/LinearAllocator.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
@@ -30,7 +31,8 @@ namespace sw
         IRHICommandList&                                                   cmd = *levelContext._pCommandList;
         vector<RHITextureTransition, FrameAllocator<RHITextureTransition>> listTransition{ FrameAllocator<RHITextureTransition>{ frameArena } };
         listTransition.reserve( levelContext._pListBarrier->size() );
-        uint32 uavBarrierCount = 0;
+        RHIBufferTransitionBatch bufferTransitions; // 버퍼 전이가 있는 레벨만 할당한다
+        uint32                   uavBarrierCount = 0;
         for ( const RenderGraphBarrier& barrier : *levelContext._pListBarrier )
         {
             bool                  bRegistered = false;
@@ -52,13 +54,13 @@ namespace sw
                     else if ( const optional<RHIBufferState> state = RenderGraphResourceAccess::findRenderGraphBufferState( barrier._access ) )
                     {
                         // 그래프가 만든 버퍼의 첫 쓰기 — 앞 이름(앞 뷰의 그래프)이 같은 버퍼를 UAV 로 남겼으면 상태 전이가 없다. 그 쓰기를 기다린다.
-                        const bool bFirstUAVWrite = barrier._before.has_value() == false && barrier._access == RenderGraphAccess::UnorderedAccess;
+                        const bool bFirstUAVWrite = barrier._bFirstWrite != 0 && barrier._access == RenderGraphAccess::UnorderedAccess;
                         if ( entry._bGraphOwned && bFirstUAVWrite )
                         {
                             cmd.uavBarrier( entry.getBuffer() );
                             ++uavBarrierCount;
                         }
-                        _bufferTransitions.add( entry.getBuffer(), *state );
+                        bufferTransitions.add( entry.getBuffer(), *state );
                     }
                 }
                 else if ( barrier._bUAVBarrier != 0 )
@@ -106,8 +108,8 @@ namespace sw
                 if ( pOwn == nullptr || pOwn->_texture == nullptr )
                     continue;
                 // 힙에 겹쳐 놓은 텍스처는 같은 바이트의 앞 텍스처 일이 끝난 뒤에 쓴다(앨리어싱 배리어). 묶음보다 먼저 낸다 — 앨리어싱 시작이 내용을 버린 뒤에 첫 쓰기 전이가 온다.
-                // 쓰기 전이마다 내도 맞다 — 첫 쓰기만 골라내는 표를 두지 않는다.
-                if ( pOwn->_bPlaced != 0 )
+                // 첫 쓰기 앞에서만 낸다 — Vulkan 의 앨리어싱 시작은 내용을 버리므로 뒤 쓰기 앞에서 다시 내면 앞 패스의 그림이 정해지지 않은 값이 된다.
+                if ( pOwn->_bPlaced != 0 && barrier._bFirstWrite != 0 )
                     levelContext._pCommandList->beginTextureAlias( pOwn->_texture );
                 listTransition.push_back( RHITextureTransition{ pOwn->_texture, RHITextureState::RenderTarget } );
             }
@@ -118,8 +120,8 @@ namespace sw
                     listTransition.push_back( RHITextureTransition{ pOwn->_texture, RHITextureState::ShaderResource } );
             }
         }
-        _transitionCount += static_cast<uint32>( listTransition.size() + _bufferTransitions.getPending().size() ) + uavBarrierCount;
-        _bufferTransitions.flush( cmd );
+        _transitionCount.fetch_add( static_cast<uint32>( listTransition.size() + bufferTransitions.getPending().size() ) + uavBarrierCount, std::memory_order_relaxed );
+        bufferTransitions.flush( cmd );
         if ( listTransition.empty() == false )
             cmd.transitionTextures( listTransition.data(), static_cast<uint32>( listTransition.size() ) );
     }

@@ -41,15 +41,13 @@ namespace sw
             FramePassContext&                context   = input._context;
             executor.registerDeclaredInputs( context, input._passDesc );
             // 선언한 컬러 출력 셋이 MRT 다(검증 3-9: DBuffer 역할 셋 — 이 차례). 깊이 붙임은 없다(장면 깊이를 입력으로 읽는다).
-            hashed_string       arrColor[3];
-            RHIRenderPassLoadOp arrLoad[3];
-            const uint32        colorCount = static_cast<uint32>( MathUtil::min( input._listDeclaredColor.size(), static_cast<size_t>( 3 ) ) );
+            hashed_string arrColor[3];
+            const uint32  colorCount = static_cast<uint32>( MathUtil::min( input._listDeclaredColor.size(), static_cast<size_t>( 3 ) ) );
             for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
             {
                 arrColor[colorIndex] = input._listDeclaredColor[colorIndex]._attachment;
-                arrLoad[colorIndex]  = executor.claimColorLoad( arrColor[colorIndex] );
             }
-            if ( executor.beginColorPassMrt( context, arrColor, arrLoad, colorCount, hashed_string{}, RHIRenderPassLoadOp::Load ) == false )
+            if ( executor.beginColorPassMrt( context, arrColor, colorCount, hashed_string{} ) == false )
                 return;
             // 데칼 원소는 셋업이 구조 버퍼 하나에 올렸다(`FrameDecals::prepare`) — 묶음마다 인스턴스 그리기 하나다. 인스턴스는 차례대로 래스터되므로
             // 프리멀티플라이 쌓기의 순서가 데칼마다 그리던 때와 같다. 에뮬 백엔드는 텍스처를 머티리얼 칸에 걸어야 해서 텍스처가 같은 이웃끼리만 묶는다(네이티브 bindless 는 모두 하나).

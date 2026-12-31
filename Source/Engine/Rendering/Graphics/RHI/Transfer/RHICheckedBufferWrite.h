@@ -80,7 +80,9 @@ namespace sw
          * @brief 조각 원본을 @p pDestination 에 차례로 빈틈없이 모읍니다(`getTotalBytes` 바이트). 조각은 앞 조각 크기의 합 자리에 놓인다.
          * @details 크기가 `kRHIBufferCopyAlignment` 의 배수라(`check`) 그 자리도 정렬된다. 스테이징 하나에 모아 한 번에 복사하는 백엔드 · 미룬 갱신 줄이 쓴다.
          */
-        void packTo( uint8* pDestination ) const;
+        void packTo( uint8* pDestination ) const { packRangeTo( pDestination, 0, _totalBytes ); }
+        /** @brief `packTo` 가 쓰는 바이트 가운데 [@p begin, @p end) 만 제자리에 씁니다. 겹치지 않는 범위끼리는 여러 스레드가 함께 불러도 된다. */
+        void packRangeTo( uint8* pDestination, uint64 begin, uint64 end ) const;
 
     private:
         RHICheckedBufferRegions() = default;

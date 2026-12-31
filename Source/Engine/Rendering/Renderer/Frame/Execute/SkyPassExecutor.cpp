@@ -33,7 +33,6 @@ namespace sw
             // 하늘이다. 깊이 1 의 풀스크린 삼각형을 깊이 테스트(LessEqual, 쓰기 없음)로 그려 아무것도 그리지 않은 곳만 칠한다(sky.hlsl).
             // 씬에 하늘이 없거나 장면 효과를 빼는 보기 모드인 뷰는 뷰 패스 고르기가 뺐다(`RenderPassViewCondition::Sky`). 배경은 컬러 첨부의 클리어 색이다.
             // 뎁스나 선언한 컬러 출력이 없으면 그리지 않는다(장면을 통째로 덮거나 백버퍼에 그린다 — 그런 파이프라인은 검증이 거부한다).
-            // 앞의 불투명 패스가 색과 깊이를 이미 썼으므로 둘 다 불러온다(지우지 않는다).
             const RHIPipelineStateHandle skyPSO      = executor._psoManager.getPassPSO( input._passDesc );
             const bool                   bHasTargets = input._passDepth.empty() == false;
             if ( bHasTargets == false || skyPSO == nullptr )
@@ -46,7 +45,7 @@ namespace sw
             // HDRI 하늘은 텍스처를 원본(SourceColor) 역할로 건다 — 쿠키 블릿과 같은 길이라 네 백엔드에 칸을 더하지 않는다. 다 읽기 전이면 걸지 않고 셰이더가 검게 칠한다.
             if ( const Texture2D* const pHdri = executor._state._sky.findReadyHdri() )
                 context._resourceRegistry.registerTexture( EngineTextureRole::SourceColor, pHdri->getHandle(), pHdri->getSRV() );
-            if ( executor.beginColorPass( context, colorTarget, input._passDepth, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
+            if ( executor.beginColorPass( context, colorTarget, input._passDepth ) == false )
                 return;
             executor.drawFullscreen( context, skyPSO );
             context.endRenderPass();
@@ -91,7 +90,7 @@ namespace sw
             const TransientAttachmentPool::Attachment& target     = executor.findTransientAttachment( targetName );
             const uint32                               sliceWidth = ( target._width + sliceCount - 1 ) / sliceCount;
             const uint32                               height     = target._height;
-            if ( executor.beginColorPass( context, targetName, hashed_string{}, executor.claimColorLoad( targetName ), RHIRenderPassLoadOp::Load ) == false )
+            if ( executor.beginColorPass( context, targetName, hashed_string{} ) == false )
                 return;
             context._pCmd->setScissorRect( RHIScissorRect{ slice * sliceWidth, 0, sliceWidth, height } );
             executor.drawFullscreen( context, pso, 0 );

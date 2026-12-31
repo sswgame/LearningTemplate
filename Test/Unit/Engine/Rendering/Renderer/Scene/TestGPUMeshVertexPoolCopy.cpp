@@ -6,6 +6,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
@@ -17,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/ContentRecordingRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUMeshVertexPoolTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -260,6 +262,71 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshOverwritesItsSpan )
     SW_EXPECT_EQUAL( afterPlace + 2u, device._bufferUpdateCount );
     SW_EXPECT_EQUAL( baseVertex, pool.getPlacementOf( mesh.get() )._baseVertex );
     SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
+    pool.release( &device );
+}
+
+/**
+ * @brief [GPUMeshVertexPoolCopyTest] 바뀐 동적 메시 여럿은 갱신 한 번에 올라가고, 구간마다의 바이트는 그 메시를 직렬로 한 번에 쓴 스트림과 같다
+ * @details 가운데 메시는 채우기 구간 둘로 나뉜다. 변이: 메시 블록의 시작 · 구간의 첫 정점 · 속성 구간의 시작 가운데 하나를 빠뜨리면 바이트가 어긋나고, 메시마다 올리면 갱신 수가 셋이다.
+ *          `Busy` 를 보지 않고 올린 벌로 적으면 빈 구간의 자리가 남아 둘째 묶음의 단언이 진다.
+ */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshesFillTheirSpansInOneUpload )
+{
+    test::ContentRecordingRHIDevice device;
+    const uint32                    arrVertexCount[3] = { 3u, kPoolFillChunkVertices + 902u, 6u }; // 삼각형 목록이라 3 의 배수다
+    vector<shared_ptr<Mesh>>        listOwned;
+    vector<Mesh*>                   listMesh;
+    vector<GPUDynamicMesh>          listDynamic;
+    float32                         nextValue = 1.0f;
+    for ( const uint32 vertexCount : arrVertexCount )
+    {
+        vector<MeshVertex> listVertex( vertexCount );
+        for ( MeshVertex& vertex : listVertex )
+        {
+            vertex._arrPosition[0] = nextValue;
+            vertex._arrUV[1]       = nextValue;
+            nextValue += 1.0f;
+        }
+        const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+        SW_REQUIRE_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
+        listOwned.push_back( mesh );
+        listMesh.push_back( mesh.get() );
+        listDynamic.push_back( GPUDynamicMesh{ mesh.get(), mesh->getDynamicVertices() } );
+    }
+
+    GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
+    SW_REQUIRE_TRUE( pool.update( &device, listMesh, kMaxPoolVertices ) );
+    device._bufferUpdateResult = RHISubmitResult::Busy;
+    SW_EXPECT_TRUE( pool.uploadDynamicVertices( device, listDynamic ) );
+    for ( const Mesh* pMesh : listMesh )
+    {
+        SW_EXPECT_EQUAL( kInvalidPoolBase, pool.getPlacementOf( pMesh )._baseVertex );
+    }
+
+    device._bufferUpdateResult = RHISubmitResult::Accepted;
+    SW_REQUIRE_TRUE( pool.update( &device, listMesh, kMaxPoolVertices ) );
+    const uint32 beforeUpload = device._bufferUpdateCount;
+    SW_EXPECT_TRUE( pool.uploadDynamicVertices( device, listDynamic ) );
+    SW_EXPECT_EQUAL( beforeUpload + 1u, device._bufferUpdateCount );
+
+    const uint32 attributeStride = constant::render::MeshVertexTable::getMeshAttributeStride( MeshVertexFormat::Packed );
+    for ( const GPUDynamicMesh& dynamicMesh : listDynamic )
+    {
+        const vector<MeshVertex>& listVertex = dynamicMesh._pVertices->_listVertex;
+        const uint32              count      = static_cast<uint32>( listVertex.size() );
+        vector<uint8>             listExpected( RHIMeshVertexStreams::computeBufferBytes( MeshVertexFormat::Packed, count ) );
+        RHIMeshVertexStreams::write( MeshVertexFormat::Packed, listVertex.data(), count, 0, count, listExpected.data() );
+
+        const uint32 baseVertex = pool.getPlacementOf( dynamicMesh._pMesh )._baseVertex;
+        SW_REQUIRE_TRUE( baseVertex != kInvalidPoolBase );
+        const size_t positionBytes   = RHIMeshVertexStreams::computeAttributeOffset( count );
+        const size_t positionOffset  = static_cast<size_t>( baseVertex ) * constant::render::kMeshPositionStride;
+        const size_t attributeOffset = pool.getAttributeOffset() + static_cast<size_t>( baseVertex ) * attributeStride;
+        SW_REQUIRE_TRUE( device.getContentBytes( pool.getVertexBuffer() ) >= attributeOffset + static_cast<size_t>( count ) * attributeStride );
+        const uint8* const pContent = device._mapContent.find( pool.getVertexBuffer() )->second.data();
+        SW_EXPECT_EQUAL( 0, Memory::compare( pContent + positionOffset, listExpected.data(), positionBytes ) );
+        SW_EXPECT_EQUAL( 0, Memory::compare( pContent + attributeOffset, listExpected.data() + positionBytes, static_cast<size_t>( count ) * attributeStride ) );
+    }
     pool.release( &device );
 }
 

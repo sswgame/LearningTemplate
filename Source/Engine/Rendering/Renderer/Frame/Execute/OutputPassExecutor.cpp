@@ -65,6 +65,7 @@ namespace sw
             FramePassContext&                       context = input._context;
             const FrameGraphExecutor::PresentTarget target  = executor.resolvePresentTarget( true );
             executor.applyPassResolutionSpace( context, executor.findTransientAttachment( input._listDeclaredColor[0]._attachment )._space );
+            (void)executor.claimLoad( context, input._listDeclaredColor[0]._attachment ); // 이 뷰에서 톤맵 첨부를 읽는 쪽이 없다(`canDrawTonemapToOutput`) — 패스 끝이 지우지 않게 한다
             const auto drawTo = [&]( const FrameGraphExecutor::PresentTarget& to )
             {
                 const RHISurfaceRotation rotation = to.getRotation();

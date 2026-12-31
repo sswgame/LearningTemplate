@@ -189,7 +189,7 @@ namespace sw
      * @details 프레임 수명주기(beginFrame/endFrame/resize), 커맨드 리스트 생성과 제출, 능력 조회, 네이티브 핸들을
      *          담당한다. 리소스 생성 · 전송 · bindless 등록도 이 장치의 멤버이고(언리얼 `FDynamicRHI` · Godot `RenderingDevice` 와 같은 자리), 파괴는 `releaseHandle` 이 담당한다.
      *          기록 스트림은 두 가지다. 하나는 디바이스가 소유한 프레임 스트림(`getFrameStreamContext`)이고,
-     *          다른 하나는 패스마다 만드는 커맨드 리스트(`createCommandList`)다.
+     *          다른 하나는 기록하는 쪽이 만드는 커맨드 리스트(`createCommandList`)다.
      *
      *          완료 · 동기화 계약 — 다섯 백엔드가 모두 같은 약속을 지킨다. 한 백엔드만 약하면 그 백엔드에서만 되읽기가 실패하거나 자원이 일찍 풀린다.
      *          각 줄을 `RHIDeviceTest` 의 다섯 백엔드 테스트가 건다(괄호 안).
@@ -997,6 +997,13 @@ namespace sw
          *          펜스 구간이어야 하고 아니면 `Busy` 다.
          */
         [[nodiscard]] virtual RHISubmitResult fillBufferNative( const RHICheckedBufferFill& write );
+        /// @brief 이 크기 이상의 갱신은 `fillFromRegions` 로 냅니다. 스테이징 복사는 렌더 스레드 하나로 4 GB/s 쯤이라(인스턴스 1 만 개에 524 us) 이보다 작으면 나누는 비용(7~34 us)에 견줘 남는 것이 없다.
+        static constexpr uint64 kParallelUploadBytes = 256u * 1024u;
+        /**
+         * @brief 큰 갱신의 스테이징 복사를 워커에 나눠 냅니다. 같은 조각을 채우기(`fillBufferNative`)로 바꿔 내므로 기록되는 복사 명령 · 배리어는 그대로다.
+         * @details `fillBufferNative` 를 재정의한 백엔드의 `updateBufferRegionsNative` 만, 잠금을 쥐지 않고 부른다. 기본 채우기는 임시 배열을 거쳐 `updateBufferRegionsNative` 로 돌아온다.
+         */
+        [[nodiscard]] RHISubmitResult fillFromRegions( const RHICheckedBufferRegions& regions );
 
         // ------------------------------------------------------------------------------
         // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다.
@@ -1259,6 +1266,9 @@ namespace sw
          *          그래서 등록은 모두 기록 밖(그래프 셋업, 리소스 로드)에서 끝낸다. 그러면
          *          기록 중 레지스트리는 불변이라 읽기에 락이 필요 없다. 락을 잘 거는 대신 애초에
          *          공유하지 않는 쪽을 택한 것이고, 상용 엔진(UE RDG)도 같은 방식이다.
+         *
+         *          이 구간에서 시작한(`beginCommandList`) 리스트는 자원 상태도 공유하지 않는다. 제 사본에서 배리어를 만들고 `executeCommandList` 가 제출 순서대로 레코드에 옮긴다
+         *          (`RHIListTrackedState` — DX12 · Vulkan). 그래서 기록 순서와 상관없이 같은 배리어가 나온다.
          * @note 이 플래그는 그 규칙을 감시하기 위한 것이다. 디버그 빌드에서 규칙이 깨지면
          *       백엔드가 로그로 알린다. 규칙이 조용히 무너지는 것을 막는 것이 목적이다.
          * @note 값의 출처는 `RenderGraph::executeParallel` 이다. 백엔드는 MODULE DLL 로 따로
@@ -1303,19 +1313,6 @@ namespace sw
         };
         /** @brief 이번 프레임의 업로드 예산을 다 썼는지입니다. 참이면 미룰 수 있는 업로드는 다음 프레임에 낸다. */
         [[nodiscard]] bool isUploadBudgetSpent() const { return _uploadBudget.isSpent(); }
-
-        /**
-         * @brief 병렬 기록 중에 배리어가 나왔음을 진단으로만 남깁니다(디버그 전용, 8회까지).
-         * @details 배리어는 레벨 프롤로그(`RenderGraph::setLevelPrologue`)가 단일 스레드에서 미리
-         *          발행하는 것이 원칙이다. 다만 프롤로그는 그래프가 선언한 입출력만 알 수 있어서
-         *          선언이 빠진 자원(패스 콜백이 직접 바인딩하는 텍스처)은 놓친다. 그래서 이것은 assert 가 아니다 — 패스가 쓰기로 선언한 자원의 패스 안 왕복
-         *          (`RenderGraphPassContext::transition`)도 여기 오는데 그것은 맞는 길이고, RHI 는 둘을 가를 수 없다.
-         *          선언이 빠진 자원의 전이는 안전하지 않다 — 추적 상태의 비교 교환은 배리어를 낼 쪽 하나만 정하고 실행 순서를 정하지 않는다(뒤 리스트가 먼저 기록하면
-         *          앞 리스트가 배리어 없이 먼저 실행된다). 여기 찍히는 이름이 곧 "패스 선언을 채워야 할 항목" 이다.
-         * @note 레지스트리 쪽(`requireRegistryMutableNow`)은 불변식이 확실해서 멈춘다.
-         *       두 감시의 강도가 다른 이유가 이것이다.
-         */
-        void reportBarrierDuringRecording( const utf8* pWhat ) const;
 
         // ------------------------------------------------------------------------------
         // 5) GPU 메모리: 자원 추적기
@@ -1709,7 +1706,6 @@ namespace sw
         RHIReleaseQueue _transferReleaseQueue;
         /// @brief 작은 상수 버퍼 페이지 풀입니다(getConstantBufferPagePool 참고).
         unique_ptr<ConstantBufferPagePool> _pConstantBufferPagePool;
-        mutable atomic<uint32>             _parallelBarrierReportCount; ///< 병렬 기록 중 배리어 진단을 남긴 횟수(장치마다 앞 8 번만 — `reportBarrierDuringRecording`)
         /// @brief 지금 기록하는 렌더러의 셰이더 메시지 링입니다(getGPUMessageUAV 참고).
         RHIUnorderedAccessIndex _gpuMessageUAV{};
         /// @brief 공통 입구의 계약 검사입니다(`getContractValidator`).

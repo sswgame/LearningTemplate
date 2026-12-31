@@ -1,5 +1,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
@@ -16,7 +18,7 @@ namespace sw
      * @class D3D12RHICommandContext
      * @brief 실제 D3D12 API 호출을 내는 구현체입니다. 디바이스의 프레임 스트림과 커맨드 리스트(`createCommandList`)가 같은 형식입니다.
      * @details 프레임 스트림은 디바이스의 (리스트, 기록 상태) 쌍에 기록한다. 리스트는 자기 `ID3D12GraphicsCommandList` · 전용 얼로케이터 쌍과 기록 상태를 가진다.
-     *          얼로케이터가 리스트마다 전용인 것은 `RenderGraph::executeParallel` 이 패스마다 리스트를 만들어 동시에 기록하기 때문이다. 여러 리스트가 한 얼로케이터를
+     *          얼로케이터가 리스트마다 전용인 것은 `RenderGraph::executeParallel` 이 조각마다 리스트를 만들어 동시에 기록하기 때문이다. 여러 리스트가 한 얼로케이터를
      *          나누면 D3D12 계약 위반(기록 중 Reset, 동시 기록)이라 커맨드 메모리가 서로 덮어써지고 PageFault/DEVICE_HUNG 으로 이어진다. 그래서 디바이스 풀에서 쌍을 빌리고
      *          다 쓰면 GPU 펜스 통과 후 돌려준다. 리스트가 프레임을 넘어 재사용되면(`FrameGraphExecutor::_frameCommand`) 같은 쌍을 다시 Reset 하지 않고 `beginCommandList` 마다 쌍을 바꾼다.
      *          언리얼 `FD3D12CommandContext` 처럼 백엔드 기록 형식은 하나다(감싸는 리스트 형식은 넘기기만 했다).
@@ -32,9 +34,13 @@ namespace sw
             , _listBarrierScratch{}
             , _entry{}
             , _ownState{}
+            , _mapTextureState{}
+            , _mapBufferState{}
+            , _swapChainState{}
             , _type{ D3D12_COMMAND_LIST_TYPE_DIRECT }
             , _bCommandList{ SW_FALSE }
             , _bEntryDirty{ SW_FALSE }
+            , _bListStates{ SW_FALSE }
         {
         }
         /** @brief 디바이스 풀에서 리스트와 전용 얼로케이터 쌍을 빌린 커맨드 리스트입니다(Close 상태). @p type 이 COMPUTE 면 비동기 컴퓨트 큐에 내는 리스트입니다. */
@@ -65,6 +71,11 @@ namespace sw
         ID3D12GraphicsCommandList4* getNativeCommandList() const { return _pCommandList; }
         /** @brief 프레임 스트림의 기록 대상 네이티브 리스트를 교체합니다(디바이스가 프레임 조각을 자를 때). */
         void rebindCommandList( ID3D12GraphicsCommandList4* pCmdList ) { _pCommandList = pCmdList; }
+        /**
+         * @brief 병렬로 기록한 이 리스트를 제출 순서에 넣기 직전에 부릅니다. 자원의 실제 상태가 이 리스트가 출발한 상태와 다르면 @p frameStream 끝에 맞추는 배리어를 내고,
+         *        레코드의 상태를 이 리스트의 끝 상태로 바꿉니다. 병렬로 기록하지 않은 리스트는 레코드를 이미 바꿨으므로 할 일이 없습니다.
+         */
+        void publishListStates( D3D12RHICommandContext& frameStream );
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         /** @brief 앨리어싱 배리어(앞 리소스를 특정하지 않는다)를 기록합니다 — 힙에 겹쳐 놓은 텍스처의 프레임 첫 쓰기 앞. */
@@ -127,11 +138,22 @@ namespace sw
         void transitionTexture( RHITextureHandle texture, D3D12_RESOURCE_STATES requestedState, const RHISubresourceRange& range = RHISubresourceRange{} );
         /**
          * @brief @p texture 의 @p range 를 @p requestedState 로 옮길 배리어를 `_listBarrierScratch` 에 더합니다(서브리소스마다일 수 있다). 더한 수를 돌려준다.
-         * @details 오프스크린 텍스처(RTV · DSV 를 가진)만 상태를 추적한다. 나머지는 COMMON 에서 암묵 승격되므로 0 이다. 같은 상태로 먼저 옮긴 워커가 있으면 그 서브리소스는 더하지 않는다.
+         * @details 오프스크린 텍스처(RTV · DSV 를 가진)만 상태를 추적한다. 나머지는 COMMON 에서 암묵 승격되므로 0 이다. 이미 그 상태인 서브리소스는 더하지 않는다.
          */
         uint32 appendTextureBarriers( RHITextureHandle texture, D3D12_RESOURCE_STATES requestedState, const RHISubresourceRange& range );
         /** @brief 모은 배리어를 한 번에 내고 비웁니다. */
         void flushBarrierScratch();
+        /**
+         * @brief @p desired 로 가는 전이가 움직일 상태입니다. 병렬로 기록하는 리스트면 제 사본(`RHIListTrackedState::_exit`), 아니면 레코드의 상태다.
+         * @details 병렬 리스트는 기록 순서와 제출 순서가 다르다. 레코드를 기록할 때 바꾸면 뒤에 제출될 리스트가 먼저 기록하며 전이를 가져가 앞 리스트가 틀린 상태로 실행된다.
+         *          리스트가 처음 만지는 자원이면 @p desired 로 받는다고 적어 두므로(`RHIListTrackedState::require`) 이어지는 `transitionTo` 는 배리어를 내지 않는다.
+         */
+        RHITrackedSubresourceState<D3D12_RESOURCE_STATES>& selectTextureState( RHITextureHandle texture, D3D12RHIDevice::TextureRecord& record, const RHISubresourceRange& range, D3D12_RESOURCE_STATES desired );
+        RHITrackedState<D3D12_RESOURCE_STATES>&            selectBufferState( RHIBufferHandle buffer, D3D12RHIDevice::BufferRecord& record, D3D12_RESOURCE_STATES desired );
+        /** @brief 백버퍼의 상태입니다. 다른 창의 스왑체인은 렌더 스레드의 리스트만 그리므로(`RHISwapChainManager::markUsedThisFrame`) 늘 스왑체인의 상태다. */
+        RHITrackedState<D3D12_RESOURCE_STATES>& selectSwapChainState( D3D12RHISwapChain& swapChain );
+        /** @brief 백버퍼를 @p stateAfter 로 옮기는 배리어를 바로 냅니다. */
+        void transitionSwapChain( D3D12RHISwapChain& swapChain, D3D12_RESOURCE_STATES stateAfter );
         /** @brief @p pResource 의 UAV 배리어를 냅니다(버퍼 · 텍스처 공용). nullptr 이면(풀지 못한 핸들) 아무것도 내지 않는다. */
         void recordUAVBarrier( ID3D12Resource* pResource );
         /** @brief 묶음 원소 하나가 옮길 D3D12 상태입니다. 그 상태로 옮길 텍스처가 아니면(추적하지 않거나 첨부가 없으면) false 다. */
@@ -158,9 +180,14 @@ namespace sw
         vector<D3D12_RESOURCE_BARRIER>   _listBarrierScratch; ///< 텍스처 전이 배리어를 모으는 임시 목록(이 리스트의 기록 스레드만 쓴다)
         D3D12RHIDevice::CommandListEntry _entry;              ///< 리스트 전용 커맨드 리스트와 얼로케이터(프레임 스트림은 비어 있다)
         D3D12RHIDevice::RecordingState   _ownState;           ///< 리스트의 기록 상태(`_pState` 가 가리킨다. 프레임 스트림은 디바이스의 것을 쓴다)
-        D3D12_COMMAND_LIST_TYPE          _type;               ///< 리스트가 쌍을 바꿀 때 같은 종류의 풀에서 빌린다
-        uint8                            _bCommandList : 1;   ///< `createCommandList` 가 만든 리스트다(거짓이면 프레임 스트림)
-        uint8                            _bEntryDirty  : 1;   ///< 지금 쌍에 이미 기록했다(다음 begin 때 바꾼다)
+        /// @brief 병렬로 기록하는 리스트가 만진 자원의 상태 사본입니다(`_bListStates` 일 때만 쓴다. 비운 뒤에도 용량은 남는다).
+        unordered_map<RHITextureHandle, RHIListTrackedState<RHITrackedSubresourceState<D3D12_RESOURCE_STATES>>> _mapTextureState;
+        unordered_map<RHIBufferHandle, RHIListTrackedState<RHITrackedState<D3D12_RESOURCE_STATES>>>             _mapBufferState;
+        optional<RHIListTrackedState<RHITrackedState<D3D12_RESOURCE_STATES>>>                                   _swapChainState;
+        D3D12_COMMAND_LIST_TYPE                                                                                 _type;             ///< 리스트가 쌍을 바꿀 때 같은 종류의 풀에서 빌린다
+        uint8                                                                                                   _bCommandList : 1; ///< `createCommandList` 가 만든 리스트다(거짓이면 프레임 스트림)
+        uint8                                                                                                   _bEntryDirty  : 1; ///< 지금 쌍에 이미 기록했다(다음 begin 때 바꾼다)
+        uint8                                                                                                   _bListStates  : 1; ///< 병렬 기록 구간에서 시작한 리스트다 — 상태를 제 사본에서 움직인다
     };
 } // namespace sw
 #endif

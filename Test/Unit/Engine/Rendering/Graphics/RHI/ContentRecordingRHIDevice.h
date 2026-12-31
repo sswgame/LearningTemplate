@@ -35,6 +35,11 @@ namespace sw::test
             Memory::copy( &value, _mapContent.find( buffer )->second.data() + byteOffset, sizeof( T ) );
             return value;
         }
+        /** @brief 업로드 메모리를 매핑해 두는 백엔드가 큰 갱신을 내는 길(`fillFromRegions`)로 올립니다. 채우기가 기본 구현이라 내용은 `_mapContent` 에 남는다. */
+        RHISubmitResult updateThroughFill( RHIBufferHandle buffer, const void* pSource, uint64 sourceBytes, const vector<RHIBufferCopyRegion>& listRegion )
+        {
+            return fillFromRegions( RHICheckedBufferRegions::check( buffer, findBufferAccessBytesNative( buffer ), pSource, sourceBytes, listRegion.data(), static_cast<uint32>( listRegion.size() ), "test" ) );
+        }
         /** @brief @p list 에 기록된 버퍼 복사를 순서대로 내용에 적용합니다(GPU 가 그 리스트를 실행한 뒤의 내용). 원본에 올린 적이 없는 구간을 읽으면 진다. */
         void applyCopies( const FakeRHICommandList& list )
         {

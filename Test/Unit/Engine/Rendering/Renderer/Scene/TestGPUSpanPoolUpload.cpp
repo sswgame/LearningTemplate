@@ -485,6 +485,71 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolRepackAllocatesANewRestBuffer )
 }
 
 /**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀: 처음 꾸린 레스트, 더한 메시의 레스트, 동적 메시의 새 벌이 모두 제 구간에 제 정점 · 제 칸 번호로 올라간다
+ * @details 정점 `kPoolFillChunkVertices` 를 넘는 메시는 채우기 구간 둘로 나뉜다. 변이: 구간의 첫 정점 · 메시 구간의 시작을 빠뜨리거나, 앞 갱신이 쌓은 구간을 버리지 않으면 어긋난다.
+ *          동적 메시 둘은 갱신 한 번에 올라간다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, MorphRestsLandInTheirOwnSpans )
+{
+    ContentRecordingRHIDevice device;
+    const RHIUploadPhase      phase             = RHIUploadPhaseTestAccess::open( device );
+    const uint32              arrVertexCount[3] = { kPoolFillChunkVertices + 902u, 6u, 9u }; // 삼각형 목록이라 3 의 배수다
+    float32                   nextValue         = 1.0f;
+    const auto                makeVertices      = [&nextValue]( uint32 vertexCount )
+    {
+        vector<MeshVertex> listVertex( vertexCount );
+        for ( MeshVertex& vertex : listVertex )
+        {
+            vertex._arrPosition[0] = nextValue;
+            nextValue += 1.0f;
+        }
+        return listVertex;
+    };
+    GPUDeformPool            pool;
+    vector<shared_ptr<Mesh>> listOwned;
+    const auto               expectRests = [&]()
+    {
+        for ( const shared_ptr<Mesh>& mesh : listOwned )
+        {
+            const vector<MeshVertex>& listVertex = mesh->getDynamicVertices()->_listVertex;
+            const uint32              base       = pool.getBaseOf( mesh.get() );
+            const RHIBufferHandle     buffer     = pool.getRestBuffer()._buffer;
+            SW_REQUIRE_TRUE( base != kInvalidPoolBase );
+            SW_REQUIRE_TRUE( device.getContentBytes( buffer ) >= ( base + listVertex.size() ) * sizeof( GPUMorphVertex ) );
+            const float32 slotTag = device.read<GPUMorphVertex>( buffer, static_cast<size_t>( base ) * sizeof( GPUMorphVertex ) )._normal._w;
+            SW_EXPECT_TRUE( slotTag >= 1.0f );
+            for ( size_t index = 0; index < listVertex.size(); ++index )
+            {
+                const GPUMorphVertex rest = device.read<GPUMorphVertex>( buffer, ( base + index ) * sizeof( GPUMorphVertex ) );
+                SW_EXPECT_EQUAL( listVertex[index]._arrPosition[0], rest._position._x );
+                SW_EXPECT_EQUAL( slotTag, rest._normal._w );
+            }
+        }
+    };
+
+    // 첫 메시는 다시 꾸리기로, 나머지는 빈 구간에 더하기로 들어간다.
+    for ( const uint32 vertexCount : arrVertexCount )
+    {
+        listOwned.push_back( Mesh::create( MeshCPUAccess::Keep ) );
+        SW_REQUIRE_TRUE( listOwned.back()->setDynamicVertices( makeVertices( vertexCount ) ) );
+        Util::updateMorphOnly( pool, phase, Util::toPointers( listOwned ) );
+        expectRests();
+    }
+
+    vector<GPUDynamicMesh> listDynamic;
+    for ( const shared_ptr<Mesh>& mesh : listOwned )
+    {
+        SW_REQUIRE_TRUE( mesh->setDynamicVertices( makeVertices( mesh->getVertexCount() ) ) );
+        listDynamic.push_back( GPUDynamicMesh{ mesh.get(), mesh->getDynamicVertices() } );
+    }
+    const uint32 updatesBefore = device._bufferUpdateCount;
+    pool.uploadDynamicVertices( device, listDynamic );
+    SW_EXPECT_EQUAL( updatesBefore + 1u, device._bufferUpdateCount );
+    expectRests();
+    pool.release( &device );
+}
+
+/**
  * @brief [GPUSpanPoolUploadTest] 모프 풀: 장치가 업로드를 거절(`Rejected`)하면 같은 목록으로는 다시 꾸리지 않고, 장치를 놓은 뒤에 다시 올린다
  * @details 거절은 다시 내도 거절된다(`RHISubmitResult`). 다시 꾸리면 프레임마다 버퍼를 새로 만든다. 다시 꾸리는 것은 `Busy` 뿐이다(`RHIRejectedRequestCache`).
  */

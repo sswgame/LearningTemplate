@@ -39,7 +39,7 @@ namespace sw
             const bool           bShadows     = executor._pActiveView->_settings._bShadows == SW_TRUE;
             const bool           bLocalShadow = input._passDesc._resolvedDepthRole == EngineTextureRole::LocalShadowMap;
             const bool           bCacheLayer  = bShadows && bLocalShadow && executor.prepareShadowCacheLayer( context, passDepth, input._bTransparentBatch );
-            executor.beginDepthOnlyPass( context, passDepth, executor.claimColorLoad( passDepth ) );
+            executor.beginDepthOnlyPass( context, passDepth );
             if ( bShadows && executor.isRecordingDraws() )
                 SW_DEV_CALL( _renderFrame, onShadowViews( executor.computeShadowTileCountPerView() ) );
             // 그림자를 끈 뷰는 지우기만 한다. 깊이 1(가장 멀다)이면 모두 빛을 받는다.

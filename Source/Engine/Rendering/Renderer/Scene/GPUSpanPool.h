@@ -85,6 +85,9 @@ namespace sw
     /** @brief 구간 풀(정점 · 모프 · 스킨 · VAT)에서 자리를 받지 못한 항목의 시작 값입니다. 셰이더의 kInvalidIndex 와 같아 그 배치는 변형 · 풀 없이 다룬다. */
     inline constexpr uint32 kInvalidPoolBase = constant::InvalidIndex::kUint32;
 
+    /** @brief 구간 풀이 정점을 워커에 나눠 채우는 단위(정점 수)입니다. 정점 하나를 옮겨 쓰는 데 10 ~ 수십 ns 라 이 크기면 구간 하나가 디스패치(7~34 us)보다 크다. */
+    inline constexpr uint32 kPoolFillChunkVertices = 4096u;
+
     /**
      * @struct GPUPendingCopy
      * @brief 풀이 쌓아 두고 프레임 업로드 단계에서 기록하는 GPU 복사 하나입니다(렌더 프록시 → 풀, 다시 꾸릴 때 옛 풀 → 새 풀). 정점 풀과 스킨 원본 풀이 함께 씁니다.

@@ -216,8 +216,22 @@ namespace sw
         [[nodiscard]] bool placeAdded( IRHIDevice* pDevice, RHIBusyRetry& uploadRetry );
         /** @brief 모프 구간을 새 레스트 버퍼로 다시 채웁니다. 살아 있는 모프 메시를 앞에서부터 다시 잇습니다. */
         void repack( const RHIUploadPhase& phase, uint32 maxVertexCount, RHIBusyRetry& uploadRetry );
-        /** @brief 메시의 레스트 정점을 칸 번호를 실어 `_listScratchRest` 에 덧붙입니다. */
-        void appendRestVertices( const Mesh& mesh, uint32 slot );
+        /// @brief 레스트를 채울 정점 범위 [`_begin`, `_end`) 하나입니다. 구간끼리 쓰는 칸이 겹치지 않는다.
+        struct FillChunk
+        {
+            const Mesh*               _pMesh{ nullptr };
+            const vector<MeshVertex>* _pListVertex{ nullptr }; ///< 메시의 처음 정점, 또는 동적 메시의 이번 벌(스냅샷이 붙든다)
+            uint32                    _slot{ 0 };
+            uint32                    _restFirst{ 0 }; ///< 받는 메모리에서 이 메시의 레스트가 시작하는 원소
+            uint32                    _begin{ 0 };
+            uint32                    _end{ 0 };
+        };
+        /** @brief 메시 하나의 레스트(@p vertexCount 칸)를 받는 메모리의 @p restFirst 부터 채울 일을 정점 구간으로 잘라 쌓습니다. */
+        void queueRests( const Mesh& mesh, const vector<MeshVertex>& listVertex, uint32 vertexCount, uint32 slot, uint32 restFirst );
+        /** @brief 쌓인 구간을 병렬로 @p pRest 에 씁니다. */
+        void fillRests( GPUMorphVertex* pRest );
+        /** @brief 쌓인 구간을 `_listScratchRegion` 의 자리에 올립니다. 바이트는 워커가 업로드 메모리에 바로 쓴다(`IRHIDevice::fillBufferRegions`). */
+        void flushRests( IRHIDevice& device, RHIBusyRetry& uploadRetry );
 
     private:
         RHIStructuredBuffer _restBuffer;
@@ -226,10 +240,10 @@ namespace sw
         vector<const Mesh*>                           _listMesh;
         vector<shared_ptr<const MeshDynamicVertices>> _listSlotUploaded; ///< 칸마다 레스트에 올린 동적 정점 벌(동적 메시가 아니면 비어 있다)
         IDAllocator<uint32, IDPolicy::Reuse>          _freeSlot;
-        SpanPool                                      _spans; ///< 모프 메시 내용 토큰 → 레스트 구간 · 칸(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
-        /// @brief 올릴 레스트와 조각입니다.
-        vector<GPUMorphVertex>      _listScratchRest;
-        vector<RHIBufferCopyRegion> _listScratchRegion;
+        SpanPool                                      _spans;           ///< 모프 메시 내용 토큰 → 레스트 구간 · 칸(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
+        vector<GPUMorphVertex>                        _listScratchRest; ///< 다시 꾸릴 때 올릴 레스트 버퍼 전체(빈 자리는 0)
+        vector<RHIBufferCopyRegion>                   _listScratchRegion;
+        vector<FillChunk>                             _listScratchFillChunk;
         /// @brief 지난 `updatePrograms` 가 본 칸마다의 프로그램 번호입니다.
         vector<uint64> _listProgramGeneration;
         /// @brief 프로그램 버퍼를 모으는 버퍼입니다(바뀐 프레임에만 쓴다).
@@ -300,8 +314,6 @@ namespace sw
             uint32 _begin{ 0 };
             uint32 _end{ 0 };
         };
-        /// @brief 채우기 구간의 최소 정점 수입니다. 정점 하나가 레스트 · 가중치 float4 넷을 쓰는 수십 ns 라 이 크기면 구간 하나가 디스패치(7~34 us)보다 크다.
-        static constexpr uint32 kFillChunkVertices = 4096u;
         /// @brief 원본 하나를 자르는 구간 수의 상한입니다. 차이 세기 · 쓰기는 구간마다 모든 차이를 훑어 제 정점 것만 고르므로 훑는 양이 이 수 배를 넘지 않게 묶는다.
         static constexpr uint32 kFillMaxChunks = 32u;
 

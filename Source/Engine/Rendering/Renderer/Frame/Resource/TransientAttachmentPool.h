@@ -49,7 +49,7 @@ namespace sw
             uint32                  _idleFrames{ 0 };                                ///< 쓰는 패스가 이어서 돌지 않은 프레임 수(`releaseIfIdle`)
             uint32                  _sharedIndex{ constant::InvalidIndex::kUint32 }; ///< 텍스처를 빌렸으면 빌린 번호(`SharedTransientTexturePool`). 무효면 자기 텍스처다
             hashed_string           _aliasOwner{};                                   ///< 텍스처를 빌린 별칭이면 주인 첨부 이름(`allocateAlias`). 비면 자기 텍스처다
-            uint8                   _bPlaced{ 0 };                                   ///< 텍스처가 풀의 힙에 겹쳐 놓였다(`allocatePlaced`) — 쓰기 전이 앞에 앨리어싱 배리어가 든다
+            uint8                   _bPlaced{ 0 };                                   ///< 텍스처가 풀의 힙에 겹쳐 놓였다(`allocatePlaced`) — 계획의 첫 쓰기 앞에 앨리어싱 배리어가 든다
             uint8                   _bViewSized{ 0 };                                ///< 풀 크기(나눗수)를 따르는 첨부다 — 뷰 사각형 안에 그린다. 그림자 맵처럼 크기를 따로 준 첨부(`allocateSized`)는 0
             uint8                   _bMemoryless{ 0 };                               ///< 타일 메모리에만 있다(`allocateMemoryless`). SRV 가 없고 읽기 · 복사를 받지 않는다
             RenderResolutionSpace   _space{ RenderResolutionSpace::Render };         ///< 크기를 따르는 공간(렌더 · 출력 — 파이프라인 XML 의 선언). 크기를 따로 준 첨부는 렌더
@@ -205,9 +205,8 @@ namespace sw
 
         /**
          * @brief 이 첨부를 이번 프레임에 처음 건드리는 것이면 표시하고 true 를 반환합니다.
-         * @details 반환값이 곧 "Clear 로 열어도 되는가" 입니다. 같은 레벨의 패스들이 동시에 부르므로
-         *          조회와 표시가 한 임계 구역이어야 합니다. 나눠 놓으면 두 패스가 같은 첨부를 둘 다
-         *          Clear 로 열어 앞 패스의 결과를 지웁니다.
+         * @details 계획의 첫 쓰기 패스만 부른다(`FrameGraphExecutor::claimLoad`) — 그 패스가 같은 첨부를 두 번 열 때 두 번째가 지우지 않게 한다.
+         *          첨부가 다른 패스들은 동시에 부르므로 목록은 잠근다.
          */
         bool markCleared( const hashed_string& key );
         /** @brief 이번 프레임의 클리어 기록을 비웁니다(프레임 시작). */

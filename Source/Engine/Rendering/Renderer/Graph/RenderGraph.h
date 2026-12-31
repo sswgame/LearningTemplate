@@ -78,6 +78,7 @@ namespace sw
         hashed_string     _resource;
         RenderGraphAccess _access{ RenderGraphAccess::ShaderRead };
         RHIViewableType   _viewable{ RHIViewableType::Texture };
+        uint8             _bFirstWrite{ 0 }; ///< 이 실행 계획에서 그 자원을 처음 쓰는 접근이다 — 선언이 아니라 계획이 정한다(`RenderGraph::markFirstWrites`)
 
         /** @brief @p access 가 내용을 바꾸면 true 입니다(UAV · 렌더 타깃 · 깊이 쓰기 · 복사 대상). */
         static constexpr bool isRenderGraphWriteAccess( RenderGraphAccess access )
@@ -139,10 +140,11 @@ namespace sw
     struct RenderGraphBarrier
     {
         hashed_string               _resource;
-        optional<RenderGraphAccess> _before;                                  ///< 바뀌기 전 접근 — 없으면 이번 프레임에 처음 보는 자원이다(첫 UAV 쓰기 판정이 읽는다)
+        optional<RenderGraphAccess> _before;                                  ///< 바뀌기 전 접근 — 없으면 이 기록에서 처음 보는 자원이다
         RenderGraphAccess           _access{ RenderGraphAccess::ShaderRead }; ///< 바뀐 뒤의 접근 — 받는 쪽이 RHI 상태로 옮긴다
         RHIViewableType             _viewable{ RHIViewableType::Texture };
         uint8                       _bUAVBarrier{ 0 }; ///< 상태는 그대로 UAV 이고 앞 레벨의 UAV 쓰기를 기다린다(UAV → UAV)
+        uint8                       _bFirstWrite{ 0 }; ///< 이 실행 계획의 첫 쓰기 앞이다 — 받는 쪽이 겹쳐 놓은 메모리를 넘겨받는다(`RenderGraphResourceAccess::_bFirstWrite`)
     };
 
     /**
@@ -151,8 +153,8 @@ namespace sw
      * @details 패스 몸통은 그래프 밖 자원을 선언한 접근 핸들로만 받는다(`getBuffer` · `getTexture` · `uavBarrier`) — 언리얼 RDG 패스 파라미터의 `FRDGBufferUAVRef`,
      *          Adria `RGPassContext::GetReadWriteBuffer` 자리다. 선언하지 않은 이름 · 접근은 오류를 남기고 무효 핸들(0)이라 손으로 묶을 길이 없다. 전이는 레벨 콜백이 냈다.
      *          패스 안 왕복(UAV ↔ 셰이더 읽기 — 그림자 캐시 층 · 자동 노출 · 가림 컬링 인자)은 쓰기로 선언한 자원만 `transition` 으로 한다. 쓰기 선언은 그래프가
-     *          레벨 안 독점으로 가르므로(간선) 같은 레벨의 다른 패스가 그 자원을 만지지 않는다 — 병렬 기록의 추적 상태 경합이 없다. 패스를 그래프 패스로 쪼개지 않는다
-     *          (레벨 고정 비용 ~20 µs, `RenderGraph::executeParallel`). 옮긴 접근은 노드에 적혀 그래프의 추적 상태가 된다 — 다음 소비자가 선언 접근이 아니라 실제 끝 접근에서 이어진다.
+     *          레벨 안 독점으로 가르므로(간선) 같은 레벨의 다른 패스가 그 자원을 만지지 않는다. 옮긴 접근은 노드에 적혀 그래프의 추적 상태가 된다 — 다음 소비자가 선언
+     *          접근이 아니라 실제 끝 접근에서 이어진다.
      */
     struct SW_API RenderGraphPassContext
     {
@@ -187,7 +189,7 @@ namespace sw
         void uavBarrier( RenderGraphTextureUAV handle, uint32 slot = 0 ) const;
         /**
          * @brief 이 패스의 기록 면입니다 — 텍스처 상태 전이 · 기록 범위가 없는 형식이다(`IRHIPassCommandList`). 리스트가 없으면(GPU 없는 테스트) nullptr 입니다.
-         * @details 전이는 그래프가 선언에서 내고, 패스 안 왕복은 `transition` 하나다. 패스 몸통에서 보이는 형식에 전체 리스트를 두지 않는다 — 선언하지 않은 자원을 병렬 레벨에서
+         * @details 전이는 그래프가 선언에서 내고, 패스 안 왕복은 `transition` 하나다. 패스 몸통에서 보이는 형식에 전체 리스트를 두지 않는다 — 선언하지 않은 자원을 병렬 기록에서
          *          옮기던 모양을 쓸 수 없게 한다.
          */
         IRHIPassCommandList* getCommandList() const;
@@ -216,6 +218,8 @@ namespace sw
         {
             return isDeclared( handle ) && findRegisteredHandle( handle, slot ) != 0;
         }
+        /** @brief 이 패스가 실행 계획에서 자원 @p name 을 처음 쓰면 true 입니다(첨부의 첫 로드 동작이 이것을 따른다). 계획이 정한 값이라 패스를 기록하는 차례와 무관하다. */
+        [[nodiscard]] bool isFirstWriter( const hashed_string& name ) const;
 
     private:
         /** @brief 이 패스가 @p access(이름 · 접근 · 종류)를 선언했으면 true 입니다. */
@@ -238,16 +242,17 @@ namespace sw
 
     /**
      * @struct RenderGraphLevelContext
-     * @brief 한 레벨을 기록하기 직전에(직렬 경로에서는 패스마다) 단일 스레드에서 한 번 넘기는 컨텍스트입니다.
+     * @brief 한 레벨을 기록하기 직전에(직렬 경로에서는 패스마다) 그 레벨을 기록하는 스레드에서 넘기는 컨텍스트입니다.
      * @details 이 레벨을 위해 실제로 필요한 전이만 들어 있다. 받는 쪽은 이름으로 텍스처를 찾아
      *          `transitionTextureToShaderRead` 와 `transitionTextureToRenderTarget` 을 미리 부른다.
      *          그러면 패스 콜백이 이미 맞는 상태를 보므로 기록 중에 리소스 상태를 바꾸지 않는다.
+     *          병렬 기록(`RenderGraph::executeParallel`)은 워커 여럿이 서로 다른 레벨을 동시에 부른다 — 받는 쪽은 공유 상태를 원자로만 바꾼다.
      */
     struct RenderGraphLevelContext
     {
         /// @brief 이 레벨 전에 발행해야 할 전이입니다. 중복도, 이미 맞는 상태도 없습니다(그래프가 걸러 냅니다).
         const vector<RenderGraphBarrier>* _pListBarrier{ nullptr };
-        /// @brief 배리어를 기록할 커맨드 리스트입니다. 병렬 경로에서는 레벨 첫 패스의 리스트(앞머리)이고, 직렬 경로에서는 그 패스의 리스트입니다.
+        /// @brief 배리어를 기록할 커맨드 리스트입니다. 이 레벨(직렬 경로에서는 패스)을 이어 기록할 리스트입니다.
         IRHICommandList* _pCommandList{ nullptr };
     };
 
@@ -379,6 +384,7 @@ namespace sw
             uint32                            _payload{ 0 };                    ///< 받는 쪽의 패스 번호 — 패스 문맥(`RenderGraphPassContext::_payload`)으로 그대로 넘긴다
             RHIQueueType                      _queue{ RHIQueueType::Graphics }; ///< 선언한 큐입니다. 비동기 컴퓨트를 지원하지 않는 그래프에서는 그래픽스로 계획한다(`setAsyncComputeSupported`)
             uint8                             _bOverlapsAsync{ 0 };             ///< 앞 그래프의 남은 비동기 결과를 선언 밖으로 읽지 않는다(`allowAsyncOverlap`)
+            uint8                             _bSharesListWithNext{ 0 };        ///< 바로 다음 패스와 한 리스트에 기록한다(`keepListWithNextPass`)
         };
 
         /**
@@ -414,8 +420,8 @@ namespace sw
         RenderGraph& operator=( RenderGraph&& ) = delete;
 
         /**
-         * @brief 병렬 기록이 노드마다 가지고 있는 커맨드 리스트와 그래프가 만든 버퍼(`createBuffer`)를 해제합니다. 디바이스를 바꾸거나 해제하기 전에 부릅니다.
-         * @details 리스트는 프레임을 넘어 다시 쓴다(패스마다 프레임마다 래퍼와 백엔드 할당을 하지 않는다).
+         * @brief 병렬 기록이 조각마다 가지고 있는 커맨드 리스트와 그래프가 만든 버퍼(`createBuffer`)를 해제합니다. 디바이스를 바꾸거나 해제하기 전에 부릅니다.
+         * @details 리스트는 프레임을 넘어 다시 쓴다(프레임마다 래퍼와 백엔드 할당을 하지 않는다).
          *          `clear()` 도 이 함수를 부른다.
          */
         void releaseDeviceResources();
@@ -469,6 +475,11 @@ namespace sw
         void setAsyncProducer( RenderGraph* pProducer ) { _pAsyncProducer = pProducer; }
         /** @brief 패스 @p passName 은 앞 그래프의 비동기 결과를 선언 밖으로 읽지 않습니다 — 선언한 접근이 부딪치지 않으면 그 앞에서 조인하지 않는다. 부르지 않은 패스는 늘 조인한다. */
         void allowAsyncOverlap( const hashed_string& passName );
+        /**
+         * @brief 패스 @p passName 바로 뒤에서는 병렬 기록(`executeParallel`)이 리스트를 가르지 않습니다.
+         * @details 렌더 패스를 열어 두는 패스(`IRHIPassCommandList::suspendRenderPass`)에 부른다. 리스트가 갈리면 이어 그리지 못해 타일 메모리에만 사는 첨부가 내용을 잃는다.
+         */
+        void keepListWithNextPass( const hashed_string& passName );
 
         /**
          * @brief 큐 계획대로 패스를 기록하고 제출합니다. 그래픽스 패스는 @p graphicsList 에, 비동기 패스는 @p pAsyncList 에 기록한다.
@@ -520,11 +531,13 @@ namespace sw
         [[nodiscard]] bool execute( RenderGraphExecutionContext& context, IRHICommandList* pCmdList = nullptr );
 
         /**
-         * @brief TaskSubsystem 워커 스레드로 렌더 패스 명령을 병렬로 기록하고 제출합니다.
+         * @brief 실행 차례를 이어진 조각으로 나눠 워커가 조각마다 커맨드 리스트 하나에 동시에 기록하고, 조각 차례대로 제출합니다.
+         * @details 조각은 레벨 경계를 넘는다. 무엇을 어느 상태로 받는지 · 누가 먼저 쓰는지는 계획이 정했고(`markFirstWrites`), 조각 사이의 실제 상태는 제출할 때 RHI 가 맞춘다
+         *          (`IRHIDevice::setParallelRecording`). 그래서 조각 수와 기록 순서가 달라도 GPU 가 보는 패스 차례와 상태 전이는 직렬과 같다(언리얼 RDG `FParallelPassSet` 자리).
          * @param context 실행 중 자원 상태를 관리하는 임시 메모리 컨텍스트입니다.
          * @param taskManager 백그라운드 태스크 매니저입니다.
-         * @param device RHI 디바이스입니다(커맨드 리스트 생성과 제출에 씁니다). 병렬 기록을 못 하는 디바이스면 모든 레벨을 리스트 하나에 이어 기록해 냅니다.
-         * @param clock 패스 기록 시간을 재는 시계입니다. 잰 시간이 작은 레벨은 병렬 대신 이어 기록합니다. 테스트가 제 시계로 판정을 정합니다.
+         * @param device RHI 디바이스입니다(커맨드 리스트 생성과 제출에 씁니다). 병렬 기록을 못 하는 디바이스면 모든 패스를 리스트 하나에 이어 기록해 냅니다.
+         * @param clock 패스 기록 시간을 재는 시계입니다. 지난 실행에서 잰 시간이 조각을 정하고, 나눠서 줄지 않으면 리스트 하나에 이어 기록합니다. 테스트가 제 시계로 판정을 정합니다.
          * @return 실행에 성공하면 true 입니다.
          */
         [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, ClockReference clock = ClockReference::realTime() );
@@ -577,10 +590,8 @@ namespace sw
 
         /**
          * @brief 컴파일된 실행 순서를 의존성 레벨 단위로 묶어 반환합니다.
-         * @details 같은 레벨 안의 패스들은 서로 입출력 의존이 없어(Kahn 위상 정렬의 같은 BFS 레벨)
-         *          안전하게 동시에(병렬로) 기록할 수 있다. 레벨 사이에는 순서를 지켜야 한다.
-         *          executeParallel() 이 이 구조를 써서 일이 큰 레벨만 그 안에서 병렬 기록하고 레벨 경계에서
-         *          동기화한다. 실행 순서의 유일한 원본이다(레벨을 차례로 이은 것이 실행 순서).
+         * @details 같은 레벨 안의 패스들은 서로 입출력 의존이 없어(Kahn 위상 정렬의 같은 BFS 레벨) 배리어를 레벨 앞에 한 번만 낸다. 레벨 사이에는 GPU 순서를 지켜야 한다.
+         *          실행 순서의 유일한 원본이다(레벨을 차례로 이은 것이 실행 순서이고 `executeParallel` 의 제출 순서다).
          */
         const vector<vector<hashed_string>>& getExecutionLevels() const { return _listCompiledLevel; }
 
@@ -644,8 +655,20 @@ namespace sw
         RenderGraphResourceType getResourceType( const hashed_string& name ) const;
 
     private:
-        /** @brief 병렬 기록이 프레임마다 다시 쓰는 데이터입니다(패스 엔트리 목록과 노드별 커맨드 리스트). 완전한 타입은 cpp 에만 있습니다. */
+        /** @brief 병렬 기록이 프레임마다 다시 쓰는 데이터입니다(편 패스 목록과 조각마다의 커맨드 리스트). 완전한 타입은 cpp 에만 있습니다. */
         struct ParallelScratch;
+        /** @brief 레벨 하나(직렬이면 패스 하나) 앞에 낼 배리어 묶음입니다. 기록하는 스레드마다 제 것을 쓰고 용량을 다시 쓴다. */
+        struct BarrierBatch
+        {
+            vector<RenderGraphBarrier>           _listBarrier;
+            unordered_map<hashed_string, size_t> _mapBarrierIndex; ///< 자원 이름 → `_listBarrier` 번호(묶음 안의 중복을 없앤다)
+
+            void clear()
+            {
+                _listBarrier.clear();
+                _mapBarrierIndex.clear();
+            }
+        };
         /** @brief 일시 버퍼의 선언과 실제 버퍼 칸입니다. 완전한 타입은 cpp 에만 있습니다. */
         struct BufferPool;
         /** @brief 큐 실행의 상태(묶음의 신호, 조인하지 않고 남긴 묶음)입니다. 완전한 타입은 cpp 에만 있습니다. */
@@ -668,24 +691,22 @@ namespace sw
         };
 
         /**
-         * @brief 패스 하나의 접근 @p listAccess 가 필요로 하는 전이를 `_listLevelBarrier` 에 추가합니다.
+         * @brief 패스 하나의 접근 @p listAccess 가 필요로 하는 전이를 @p inoutBatch 에 추가합니다.
          * @details 같은 레벨 안에서 한 자원을 읽기와 쓰기로 동시에 요구할 일은 없다. compile() 이
          *          RAW/WAW 엣지로 그런 패스들을 다른 레벨로 갈라 놓기 때문이다. 그래도 들어오면 쓰기를
          *          택한다(더 강한 상태다). 이미 그 상태인 자원은 아예 넣지 않는다.
          */
-        void appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listAccess );
+        static void appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listAccess, BarrierBatch& inoutBatch );
         /** @brief 자원 하나를 접근 @p access 로 요구합니다. 같은 자원을 여러 패스가 요구해도 레벨의 배리어는 한 번만 냅니다(읽기와 쓰기가 겹치면 쓰기를 남깁니다). */
-        void requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access );
-        /** @brief 기록한 패스 @p node 가 패스 안에서 옮긴 자원의 끝 접근을 추적 상태로 잇습니다. 기록(병렬이면 합류) 뒤 한 스레드에서 부릅니다. */
+        static void requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access, BarrierBatch& inoutBatch );
+        /** @brief 기록한 패스 @p node 가 패스 안에서 옮긴 자원의 끝 접근을 추적 상태로 잇습니다. 그 패스를 기록한 스레드가 부릅니다. */
         static void applyExitAccesses( RenderGraphExecutionContext& context, const Node& node );
-        /** @brief 처음 접근과 다른 접근으로 남은 들인 자원을 되돌리는 전이를 `_listLevelBarrier` 에 모읍니다(마지막 패스 뒤). */
-        void collectReturnBarriers( RenderGraphExecutionContext& context );
+        /** @brief @p outBatch 를 비우고, 처음 접근과 다른 접근으로 남은 들인 자원을 되돌리는 전이를 모읍니다(마지막 패스 뒤). */
+        void collectReturnBarriers( RenderGraphExecutionContext& context, BarrierBatch& outBatch ) const;
         /** @brief 레벨 @p level 의 패스 @p passIndex 가 자원을 읽거나 썼음을 수명 표에 적습니다. 처음 보는 자원이면 항목을 만듭니다. */
         void touchResourceLifetime( const hashed_string& resource, size_t passIndex, uint32 level, bool bWritten );
         /** @brief 추려 낸 배리어를 레벨 콜백에 넘깁니다. 콜백이 없거나 낼 것이 없으면 아무 일도 하지 않습니다. */
-        void issueBarriers( IRHICommandList* pCmdList );
-        /** @brief 다음 레벨(또는 패스 하나)의 배리어를 모으기 전에 `_listLevelBarrier` 와 그 색인을 비웁니다. */
-        void clearLevelBarriers();
+        void issueBarriers( const BarrierBatch& batch, IRHICommandList* pCmdList ) const;
         /** @brief 컴파일 산출물(레벨 · 큐 계획 · 실행 계획)을 비웁니다. `compile` 의 시작과 `clear` 가 함께 쓴다. */
         void resetCompiledState();
         /** @brief 그래픽스 리스트를 잘라 내고 `QueueState::_listJoinPoint` 를 기다린 뒤 다시 엽니다(경계 함수를 앞뒤에서 부른다). */
@@ -705,12 +726,18 @@ namespace sw
         [[nodiscard]] bool validateLevelReadAccesses() const;
         /** @brief 계획 @p plan 의 도는 패스로 큐 계획(패스마다의 큐 · 묶음이 있는지)을 채웁니다. `compile` · `addPlan` 과, `setReadsAfterGraph` 목록이 바뀐 `selectPlanForRegistered` 가 부릅니다. */
         void computeQueuePlan( Plan& plan ) const;
-        /** @brief 병렬 기록 전에 모든 레벨의 패스 커맨드 리스트를 마련합니다(디바이스가 바뀌면 지난 것을 놓는다). 하나라도 못 만들면 false 이고 아무것도 내지 않습니다. */
-        [[nodiscard]] bool prepareParallelCommandLists( IRHIDevice& device );
-        /** @brief 레벨 하나의 배리어를 `_listLevelBarrier` 에, 기록할 패스를 병렬 스크래치의 엔트리 목록에 모읍니다. */
-        void collectLevelPasses( RenderGraphExecutionContext& context, const vector<PlanPass>& listLevelPass );
-        /** @brief 모은 레벨(병렬로 기록할 값이 있는 것)의 배리어를 첫 리스트 앞머리에 발행하고, 패스들을 병렬로 기록한 뒤 큐 순서대로 제출합니다. */
-        void recordAndSubmitParallelLevel( TaskSubsystem& taskManager, IRHIDevice& device );
+        /** @brief 계획 @p plan 의 쓰기마다 그 자원의 첫 쓰기인지 적습니다(`RenderGraphResourceAccess::_bFirstWrite`). 빠진 패스가 있으면 다음 쓰기가 첫 쓰기다. */
+        static void markFirstWrites( Plan& plan );
+        /** @brief 고른 계획을 실행 차례로 펴 병렬 스크래치에 적습니다(패스마다 레벨 · 지난 기록 시간 칸, 비동기 결과를 기다릴 자리). */
+        void collectPassEntries();
+        /** @brief 고른 조각마다 커맨드 리스트를 마련합니다(디바이스가 바뀌면 지난 것을 놓는다). 하나라도 못 만들면 false 이고 아무것도 기록하지 않습니다. */
+        [[nodiscard]] bool prepareRecordChunks( IRHIDevice& device );
+        /** @brief 편 패스 [@p firstEntry, @p lastEntry) 를 열린 @p list 에 레벨마다 배리어 → 패스 차례로 기록합니다. 조각마다 다른 스레드가 부른다 — 바꾸는 것은 인자와 그 패스의 칸뿐이다. */
+        void recordEntries( size_t firstEntry, size_t lastEntry, RenderGraphExecutionContext& context, BarrierBatch& batch, IRHICommandList& list ) const;
+        /** @brief 조각이 하나일 때 — 모든 패스를 리스트 하나에 이어 기록해 냅니다. */
+        void recordAndSubmitSerial( RenderGraphExecutionContext& context, IRHIDevice& device );
+        /** @brief 조각을 워커와 함께 기록하고 조각 차례대로 제출한 뒤, 조각마다의 자원 상태를 @p context 에 잇습니다. */
+        void recordAndSubmitChunks( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device );
 
     private:
         vector<Node> _listNode;
@@ -729,12 +756,9 @@ namespace sw
         /// @brief 레벨(직렬이면 패스)을 기록하기 직전에 부르는 콜백입니다. setLevelPrologue 를 참고하세요.
         RenderGraphLevelPrologueFunction _levelPrologue;
         PassBarrierFunction              _pfnPassBarrier{ nullptr }; ///< 패스마다 본문 앞에 부른다(`setPassBarrier`)
-        /// @brief 이번 레벨(직렬이면 이번 패스)의 배리어입니다. 프레임마다 다시 써서 할당을 반복하지 않습니다.
-        vector<RenderGraphBarrier> _listLevelBarrier;
-        /// @brief 배리어를 추리는 동안 쓰는 스크래치입니다. 자원 이름에서 `_listLevelBarrier` 인덱스를 찾는 맵이며, 레벨 안의 중복을 제거합니다.
-        unordered_map<hashed_string, size_t> _mapLevelBarrierIndex;
-        unique_ptr<ParallelScratch>          _pParallelScratch;
-        unique_ptr<BufferPool>               _pBufferPool;
+        BarrierBatch                     _barrierBatch;              ///< 렌더 스레드가 이어 기록할 때 쓰는 배리어 묶음(워커는 조각의 것을 쓴다)
+        unique_ptr<ParallelScratch>      _pParallelScratch;
+        unique_ptr<BufferPool>           _pBufferPool;
         /// @brief compile() 이 계산한 리소스 수명입니다(처음과 마지막 사용 패스, 읽힘과 쓰임 여부).
         vector<ResourceLifetime>             _listResourceLifetime;
         unordered_map<hashed_string, size_t> _mapResourceLifetimeIndex;
