@@ -855,7 +855,8 @@ namespace sw
     template <auto TMethod>
     void RagdollComponent::runOnWorkers( const IPhysicsScene3D& scene, Component* const* ppComponent, uint32 count )
     {
-        vector<uint8> listDone( count, SW_FALSE );
+        constexpr size_t                         kInlineRagdollCount = 256; // 물리 스텝마다 두 번 돈다. 이보다 많은 묶음만 힙을 쓴다
+        small_vector<uint8, kInlineRagdollCount> listDone( count, SW_FALSE );
         EngineThreadAccess::parallelFor( span<uint8>( listDone ), ParallelSchedule::byCost(), [&scene, ppComponent]( uint32 index, uint8& outDone )
         {
             RagdollComponent&                  ragdoll = *static_cast<RagdollComponent*>( ppComponent[index] );

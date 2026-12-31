@@ -31,7 +31,7 @@ namespace sw
         IRHICommandList&                                                   cmd = *levelContext._pCommandList;
         vector<RHITextureTransition, FrameAllocator<RHITextureTransition>> listTransition{ FrameAllocator<RHITextureTransition>{ frameArena } };
         listTransition.reserve( levelContext._pListBarrier->size() );
-        RHIBufferTransitionBatch bufferTransitions; // 버퍼 전이가 있는 레벨만 할당한다
+        RHIBufferTransitionBatch bufferTransitions{ frameArena };
         uint32                   uavBarrierCount = 0;
         for ( const RenderGraphBarrier& barrier : *levelContext._pListBarrier )
         {
