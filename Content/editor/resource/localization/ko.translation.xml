@@ -1185,6 +1185,7 @@
 		       text="중첩 프리팹 · 하위 에셋"
 		       sourceHash="373710a7a5eede55" />
 		<entry key="EdSection.Panels" text="패널" sourceHash="880c0544e68a14e2" />
+		<entry key="EdSection.Parameters" text="파라미터" sourceHash="1c0f7e3a9a6bce79" />
 		<entry key="EdSection.PerformanceScene" text="성능과 씬" sourceHash="ca40662acda06bef" />
 		<entry key="EdSection.PinnedFavorites" text="고정 · 즐겨찾기" sourceHash="af15e3b9fa2ab8f7" />
 		<entry key="EdSection.PromptGlyphs" text="입력 안내 글리프" sourceHash="81084883101c2a1e" />
@@ -1945,8 +1946,10 @@
 		<entry key="EditorAnimationGraph.BoneMaskPresetTip"
 		       text=".bonemask.xml 프리셋을 놓으면 그것을 쓰고, 그 본은 여기서 읽기만 합니다. 비우면 본을 이 그래프에 바로 적습니다."
 		       sourceHash="4d925abc2807ec95" />
+		<entry key="EditorAnimationGraph.ConditionOnFinish" text="(클립이 끝나면)" sourceHash="a250c98c8ec1ca78" />
+		<entry key="EditorAnimationGraph.ConditionOp" text="비교" sourceHash="091d5607b5b331ea" />
 		<entry key="EditorAnimationGraph.ConditionOpTip"
-		       text="파라미터를 Value 와 비교하는 방식입니다. (on finish) 는 클립이 끝나면 넘어가고, Trigger 는 파라미터가 설정될 때 한 번 발동합니다."
+		       text="파라미터를 Value 와 비교하는 방식입니다. (클립이 끝나면) 은 끝까지 재생한 뒤 넘어가고, Trigger 는 파라미터가 설정될 때 한 번 발동합니다."
 		       sourceHash="c2bca1c300b070b5" />
 		<entry key="EditorAnimationGraph.ConditionParamTip"
 		       text="조건이 읽는 그래프 파라미터입니다(게임 코드가 플레이어를 통해 설정합니다)."
@@ -1957,6 +1960,7 @@
 		<entry key="EditorAnimationGraph.ContextCreateFailed"
 		       text="애니메이션 그래프 편집기 컨텍스트를 만들지 못했습니다."
 		       sourceHash="48f777eddfeeab1d" />
+		<entry key="EditorAnimationGraph.LayerAllBones" text="모든 본" sourceHash="40e189d5cd1861b3" />
 		<entry key="EditorAnimationGraph.LayerBlendTip"
 		       text="Override 는 마스크의 본을 바꾸고, Additive 는 클립의 첫 프레임과의 차이를 더합니다."
 		       sourceHash="7c33afd55493b7af" />
@@ -1966,6 +1970,7 @@
 		<entry key="EditorAnimationGraph.LayerHalfLifeTip"
 		       text="레이어가 다시 시작할 때 끊긴 포즈에서 이 반감기로 이어 갑니다. 0 이면 바로 바뀝니다."
 		       sourceHash="5f2c41647d49ff43" />
+		<entry key="EditorAnimationGraph.LayerImmediate" text="(즉시)" sourceHash="2b6539e426ceb9ab" />
 		<entry key="EditorAnimationGraph.LayerMaskTip"
 		       text="레이어가 움직이는 본입니다. (all bones) 면 스켈레톤 전체입니다."
 		       sourceHash="e0b264a31d1ede04" />
@@ -1993,12 +1998,22 @@
 		<entry key="EditorAnimationGraph.MaskSkeletonTip"
 		       text="이 마스크를 맞춰 보고 칠할 스켈레톤입니다. 그래프에 저장하지 않습니다."
 		       sourceHash="34b9b59e32d903d6" />
+		<entry key="EditorAnimationGraph.MaskSummary" text="{name}  (본 {count}개)" sourceHash="37d90e12c6223279" />
+		<entry key="EditorAnimationGraph.MaskSummaryPreset"
+		       text="{name}  (본 {count}개, 프리셋)"
+		       sourceHash="c735453289636a44" />
 		<entry key="EditorAnimationGraph.NoBoneMasksHint"
 		       text="본 마스크가 없습니다. 마스크는 레이어가 움직일 본과 그 세기를 고릅니다."
 		       sourceHash="888759dd27ba65f1" />
 		<entry key="EditorAnimationGraph.NoLayersHint"
 		       text="레이어가 없습니다. 레이어는 상태 기계 포즈 위에 클립 하나를 마스크의 본에만 얹습니다."
 		       sourceHash="d3b284b2eeded9f9" />
+		<entry key="EditorAnimationGraph.NoParameterOfTypeHint"
+		       text="{type} 파라미터가 없습니다. 파라미터 탭에서 더하세요."
+		       sourceHash="e921c5288325c1d9" />
+		<entry key="EditorAnimationGraph.NoParametersHint"
+		       text="파라미터가 없습니다. 전이 조건, 레이어 가중치, 몽타주 분기가 이 목록에서 파라미터를 고릅니다."
+		       sourceHash="ce38ac01a5e5ebcf" />
 		<entry key="EditorAnimationGraph.PaintBone" text="본만 칠하기" sourceHash="563b01fcb748dc1b" />
 		<entry key="EditorAnimationGraph.PaintBoneTip"
 		       text="이 본에만 가중치를 줍니다. 자식 본은 제 값을 지킵니다."
@@ -2007,6 +2022,16 @@
 		<entry key="EditorAnimationGraph.PaintSubtreeTip"
 		       text="이 본과 모든 자식 본에 이 가중치를 줍니다."
 		       sourceHash="81a2e4ab3dae98e7" />
+		<entry key="EditorAnimationGraph.ParameterAdd" text="{type} 추가" sourceHash="5c3e2ac1e92e8ab0" />
+		<entry key="EditorAnimationGraph.ParameterRemoveBlocked"
+		       text="{count}개 칸이 씁니다. 그 칸에서 다른 파라미터를 고른 뒤 지우세요."
+		       sourceHash="de2e2df62374feec" />
+		<entry key="EditorAnimationGraph.ParameterRemoveTip"
+		       text="이 파라미터를 지웁니다"
+		       sourceHash="efc9da39ab49b230" />
+		<entry key="EditorAnimationGraph.ParameterTriggerOff" text="꺼짐" sourceHash="1a249b1921e2bdea" />
+		<entry key="EditorAnimationGraph.ParameterUndeclared" text="{name} (선언 없음)" sourceHash="dc2879ad79881bcc" />
+		<entry key="EditorAnimationGraph.ParameterUses" text="쓰임 수" sourceHash="a48f82f001b89585" />
 		<entry key="EditorAnimationGraph.PlayTip"
 		       text="진입 상태부터 0.75초마다 다음 상태로 넘어가며 그래프를 미리 봅니다. 전이 순서를 확인할 때 씁니다."
 		       sourceHash="38f8576556cd8583" />
@@ -2057,6 +2082,9 @@
 		       sourceHash="ab5b86f7fb02c91b" />
 		<entry key="EditorAnimationGraph.StateSetEntry" text="진입 상태로 정하기" sourceHash="8a49c4e5dc2ac3f8" />
 		<entry key="EditorAnimationGraph.StopTip" text="미리보기를 멈춥니다." sourceHash="801130dfee959864" />
+		<entry key="EditorAnimationGraph.TransitionBlendDefault"
+		       text="(플레이어 기본값)"
+		       sourceHash="b1867a16036347b2" />
 		<entry key="EditorAnimationGraph.TransitionBlendTip"
 		       text="크로스페이드 시간(초)입니다. 0보다 작으면 플레이어 기본값을 씁니다."
 		       sourceHash="7ff3919e533f53ff" />

@@ -1252,6 +1252,7 @@
 		</entry>
 		<entry key="EdCommon.NoneChoice" source="(none)">
 			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Shell/Widget/PropertyGrid/DeclaredNameCombo.cpp</item>
 				<item>Source/Editor/Shell/Widget/PropertyGrid/GameObjectReferencePropertyDrawer.cpp</item>
 				<item>Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
@@ -1998,6 +1999,7 @@
 		</entry>
 		<entry key="EdField.Default" source="Default">
 			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
@@ -2221,6 +2223,7 @@
 		</entry>
 		<entry key="EdField.Type" source="Type">
 			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
@@ -3588,6 +3591,11 @@
 		<entry key="EdSection.Panels" source="Panels">
 			<origins>
 				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSection.Parameters" source="Parameters">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.PerformanceScene" source="Performance &amp; Scene">
@@ -6022,6 +6030,16 @@
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorAnimationGraph.ConditionOnFinish" source="(on finish)">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.ConditionOp" source="Op">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorAnimationGraph.ConditionOpTip"
 		       source="How the parameter is compared with Value. (on finish) moves on when the clip ends; Trigger fires once when the parameter is set.">
 			<origins>
@@ -6044,6 +6062,11 @@
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorAnimationGraph.LayerAllBones" source="all bones">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorAnimationGraph.LayerBlendTip"
 		       source="Override replaces the masked bones; Additive adds the clip's difference from its first frame.">
 			<origins>
@@ -6057,6 +6080,11 @@
 		</entry>
 		<entry key="EditorAnimationGraph.LayerHalfLifeTip"
 		       source="When the layer restarts, blend out of the interrupted pose with this half-life. 0 switches at once.">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.LayerImmediate" source="(immediate)">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
@@ -6113,6 +6141,17 @@
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorAnimationGraph.MaskSummary" source="{name}  ({count, plural, one {# bone} other {# bones}})">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.MaskSummaryPreset"
+		       source="{name}  ({count, plural, one {# bone} other {# bones}}, preset)">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorAnimationGraph.NoBoneMasksHint"
 		       source="No bone masks. A mask chooses the bones a layer affects and how strongly.">
 			<origins>
@@ -6121,6 +6160,17 @@
 		</entry>
 		<entry key="EditorAnimationGraph.NoLayersHint"
 		       source="No layers. A layer plays one clip over the state machine pose, on the bones of its mask.">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.NoParameterOfTypeHint" source="No {type} parameter. Add one in the Parameters tab.">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.NoParametersHint"
+		       source="No parameters yet. Transition conditions, layer weights and montage branches pick their parameter from this list.">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
@@ -6142,6 +6192,37 @@
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.PaintSubtreeTip" source="Set this weight on the bone and every child bone.">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.ParameterAdd" source="Add {type}">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.ParameterRemoveBlocked"
+		       source="Used by {count, plural, one {# field} other {# fields}}. Pick another parameter there before removing this one.">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.ParameterRemoveTip" source="Remove this parameter">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.ParameterTriggerOff" source="off">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.ParameterUndeclared" source="{name} (undeclared)">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.ParameterUses" source="Uses">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
@@ -6281,6 +6362,11 @@
 			</origins>
 		</entry>
 		<entry key="EditorAnimationGraph.StopTip" source="Stop the preview.">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.TransitionBlendDefault" source="(player default)">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 			</origins>

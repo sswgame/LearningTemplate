@@ -1283,6 +1283,7 @@ msgctxt "EdCommon.NoSavedLayouts"
 msgid "No saved layouts."
 msgstr "저장된 레이아웃이 없습니다."
 
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 #: Source/Editor/Shell/Widget/PropertyGrid/DeclaredNameCombo.cpp
 #: Source/Editor/Shell/Widget/PropertyGrid/GameObjectReferencePropertyDrawer.cpp
 #: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
@@ -2006,6 +2007,7 @@ msgctxt "EdField.Columns"
 msgid "Columns"
 msgstr "열"
 
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "EdField.Default"
 msgid "Default"
@@ -2229,6 +2231,7 @@ msgctxt "EdField.Tint"
 msgid "Tint"
 msgstr "색조"
 
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
 msgctxt "EdField.Type"
 msgid "Type"
@@ -3566,6 +3569,11 @@ msgstr "중첩 프리팹 · 하위 에셋"
 msgctxt "EdSection.Panels"
 msgid "Panels"
 msgstr "패널"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EdSection.Parameters"
+msgid "Parameters"
+msgstr "파라미터"
 
 #: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
 msgctxt "EdSection.PerformanceScene"
@@ -5929,9 +5937,19 @@ msgid "Drop a .bonemask.xml preset to use it; its bones are then read-only here.
 msgstr ".bonemask.xml 프리셋을 놓으면 그것을 쓰고, 그 본은 여기서 읽기만 합니다. 비우면 본을 이 그래프에 바로 적습니다."
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.ConditionOnFinish"
+msgid "(on finish)"
+msgstr "(클립이 끝나면)"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.ConditionOp"
+msgid "Op"
+msgstr "비교"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.ConditionOpTip"
 msgid "How the parameter is compared with Value. (on finish) moves on when the clip ends; Trigger fires once when the parameter is set."
-msgstr "파라미터를 Value 와 비교하는 방식입니다. (on finish) 는 클립이 끝나면 넘어가고, Trigger 는 파라미터가 설정될 때 한 번 발동합니다."
+msgstr "파라미터를 Value 와 비교하는 방식입니다. (클립이 끝나면) 은 끝까지 재생한 뒤 넘어가고, Trigger 는 파라미터가 설정될 때 한 번 발동합니다."
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.ConditionParamTip"
@@ -5949,6 +5967,11 @@ msgid "Failed to create Animation Graph editor context."
 msgstr "애니메이션 그래프 편집기 컨텍스트를 만들지 못했습니다."
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.LayerAllBones"
+msgid "all bones"
+msgstr "모든 본"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.LayerBlendTip"
 msgid "Override replaces the masked bones; Additive adds the clip's difference from its first frame."
 msgstr "Override 는 마스크의 본을 바꾸고, Additive 는 클립의 첫 프레임과의 차이를 더합니다."
@@ -5962,6 +5985,11 @@ msgstr "이 레이어가 재생할 클립입니다(클립 폴더의 이름)."
 msgctxt "EditorAnimationGraph.LayerHalfLifeTip"
 msgid "When the layer restarts, blend out of the interrupted pose with this half-life. 0 switches at once."
 msgstr "레이어가 다시 시작할 때 끊긴 포즈에서 이 반감기로 이어 갑니다. 0 이면 바로 바뀝니다."
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.LayerImmediate"
+msgid "(immediate)"
+msgstr "(즉시)"
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.LayerMaskTip"
@@ -6009,6 +6037,16 @@ msgid "Skeleton to check and paint this mask against. It is not saved in the gra
 msgstr "이 마스크를 맞춰 보고 칠할 스켈레톤입니다. 그래프에 저장하지 않습니다."
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.MaskSummary"
+msgid "{name}  ({count, plural, one {# bone} other {# bones}})"
+msgstr "{name}  (본 {count}개)"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.MaskSummaryPreset"
+msgid "{name}  ({count, plural, one {# bone} other {# bones}}, preset)"
+msgstr "{name}  (본 {count}개, 프리셋)"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.NoBoneMasksHint"
 msgid "No bone masks. A mask chooses the bones a layer affects and how strongly."
 msgstr "본 마스크가 없습니다. 마스크는 레이어가 움직일 본과 그 세기를 고릅니다."
@@ -6017,6 +6055,16 @@ msgstr "본 마스크가 없습니다. 마스크는 레이어가 움직일 본�
 msgctxt "EditorAnimationGraph.NoLayersHint"
 msgid "No layers. A layer plays one clip over the state machine pose, on the bones of its mask."
 msgstr "레이어가 없습니다. 레이어는 상태 기계 포즈 위에 클립 하나를 마스크의 본에만 얹습니다."
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.NoParameterOfTypeHint"
+msgid "No {type} parameter. Add one in the Parameters tab."
+msgstr "{type} 파라미터가 없습니다. 파라미터 탭에서 더하세요."
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.NoParametersHint"
+msgid "No parameters yet. Transition conditions, layer weights and montage branches pick their parameter from this list."
+msgstr "파라미터가 없습니다. 전이 조건, 레이어 가중치, 몽타주 분기가 이 목록에서 파라미터를 고릅니다."
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.PaintBone"
@@ -6037,6 +6085,36 @@ msgstr "자손까지 칠하기"
 msgctxt "EditorAnimationGraph.PaintSubtreeTip"
 msgid "Set this weight on the bone and every child bone."
 msgstr "이 본과 모든 자식 본에 이 가중치를 줍니다."
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.ParameterAdd"
+msgid "Add {type}"
+msgstr "{type} 추가"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.ParameterRemoveBlocked"
+msgid "Used by {count, plural, one {# field} other {# fields}}. Pick another parameter there before removing this one."
+msgstr "{count}개 칸이 씁니다. 그 칸에서 다른 파라미터를 고른 뒤 지우세요."
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.ParameterRemoveTip"
+msgid "Remove this parameter"
+msgstr "이 파라미터를 지웁니다"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.ParameterTriggerOff"
+msgid "off"
+msgstr "꺼짐"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.ParameterUndeclared"
+msgid "{name} (undeclared)"
+msgstr "{name} (선언 없음)"
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.ParameterUses"
+msgid "Uses"
+msgstr "쓰임 수"
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.PlayTip"
@@ -6167,6 +6245,11 @@ msgstr "진입 상태로 정하기"
 msgctxt "EditorAnimationGraph.StopTip"
 msgid "Stop the preview."
 msgstr "미리보기를 멈춥니다."
+
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.TransitionBlendDefault"
+msgid "(player default)"
+msgstr "(플레이어 기본값)"
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.TransitionBlendTip"
