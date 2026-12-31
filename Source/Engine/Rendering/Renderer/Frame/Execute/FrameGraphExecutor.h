@@ -623,7 +623,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 이번 프레임에 그릴 추가 뷰가 하나라도 있으면 true 입니다(프레임 그래프 기록 뒤에 정해진다 — 컬링이 못 돌린 뷰는 `_bRenderThisFrame` 이 내려간다). */
         bool hasExtraViewToRender() const;
-        /** @brief 이번 프레임에 그릴 추가 뷰 가운데 출력 종류가 @p outputType 인 것을 그리고 그린 수를 돌려줍니다. */
+        /** @brief 이번 프레임에 그릴 추가 뷰 가운데 출력 종류가 @p outputType 인 것을 리스트 하나에 이어 그려 내고, 그린 수를 돌려줍니다. */
         uint32 renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType );
         /** @brief 모든 뷰를 낸 뒤의 마무리입니다 — 남은 비동기 묶음을 조인하고 버퍼 보기 · 프레임 끝 타임스탬프를 자기 리스트에 써서 제출합니다. */
         void recordFrameTail( IRHIDevice* pDevice );
@@ -631,8 +631,10 @@ namespace sw
         void onFrameGraphQueueBoundary( IRHICommandList& cmd, RenderGraphQueueBoundary boundary );
         /** @brief 주 시점의 그래프를 실행합니다. 병렬 기록이 되면 레벨마다 여러 리스트로, 아니면 주 리스트 하나로 직렬 기록해 제출합니다. */
         [[nodiscard]] bool executeMainGraph( IRHIDevice* pDevice );
-        /** @brief 추가 뷰 하나를 그래프로 그립니다(직렬, 자기 리스트). 지금 뷰를 그 뷰로 바꿨다가 주 시점으로 되돌립니다. */
-        void renderExtraView( IRHIDevice* pDevice, FrameViewTarget& view );
+        /** @brief 뷰를 직렬로 기록할 리스트를 엽니다(없으면 만든다). 만들지 못하면 nullptr 입니다. 닫고 내는 것은 부르는 쪽이다. */
+        [[nodiscard]] IRHICommandList* beginSerialViewList( IRHIDevice& device );
+        /** @brief 추가 뷰 하나를 그래프로 열린 리스트 @p cmd 에 이어 기록합니다(직렬). 지금 뷰를 그 뷰로 바꿨다가 주 시점으로 되돌립니다. */
+        void renderExtraView( IRHIDevice& device, FrameViewTarget& view, IRHICommandList& cmd );
         /**
          * @brief 이번 프레임의 패스 상수 버퍼 슬롯을 하나 골라 context 에 붙입니다.
          * @details 커맨드 기록은 지연되고 상수 버퍼 쓰기는 즉시 일어난다. 그래서 올릴 때마다 새 슬롯에 써야
@@ -735,6 +737,8 @@ namespace sw
         FramePassContext _scratchPassContext;
         /// @brief 그래프 실행 상태(이름별 리소스 상태 추적)입니다. 디바이스가 바뀌면 버린다(`clearDevice`).
         RenderGraphExecutionContext _graphContext;
+        /// @brief 뷰를 직렬로 기록하는 리스트입니다(추가 뷰들, 병렬 기록을 못 하는 프레임의 주 시점). 프레임 안에서 닫아 낸 뒤 다시 연다.
+        unique_ptr<IRHICommandList> _serialViewCommandList;
         /// @brief 프레임의 마무리(`recordFrameTail`)를 기록하는 리스트입니다. 모든 뷰를 낸 뒤에 제출한다.
         unique_ptr<IRHICommandList> _frameEndCommandList;
         /// @brief Swapchain 을 쓰는 마지막 패스입니다. 선언 순서 기준이며, 그래프가 같은 출력에 대한 쓰기를 선언 순서로 연결합니다. 콜백을 바인딩할 때 정합니다.

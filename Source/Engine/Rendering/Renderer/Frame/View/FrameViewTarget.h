@@ -27,7 +27,6 @@
 
 namespace sw
 {
-    class IRHICommandList;
     class Texture2D;
 
     /**
@@ -91,7 +90,7 @@ namespace sw
     };
 
     /**
-     * @brief 뷰 하나가 프레임을 넘어 유지하는 상태 가운데 트랜지언트 풀을 뺀 전부입니다. 추가 뷰의 컬링 입력, TAA 히스토리, 직렬 커맨드 리스트, 출력 텍스처가 들어 있습니다.
+     * @brief 뷰 하나가 프레임을 넘어 유지하는 상태 가운데 트랜지언트 풀을 뺀 전부입니다. 추가 뷰의 컬링 입력, TAA 히스토리, 출력 텍스처가 들어 있습니다.
      * @details 풀은 뮤텍스를 들어 옮길 수 없으므로 `FrameViewTarget` 이 따로 든다. 이 부분은 옮길 수 있어 통째로 새 값으로 바꾼다(`FrameViewTarget::resetState`).
      *          멤버를 하나씩 되돌리는 목록은 새 기록 멤버를 빠뜨린다(지터 순번이 그랬다 — 골든이 체인 위치에 따라 1.8 % 갈렸다).
      */
@@ -179,12 +178,11 @@ namespace sw
             uint8          _bUpscaleThisFrame{ SW_FALSE }; ///< 이번 프레임에 Present 가 FSR 1(EASU + RCAS)로 키운다(`prepareUpscale`)
         };
 
-        RenderView                  _cullInput;   ///< 이 뷰의 컬링 입력(행렬, 절두체, 자기 컬링 · 정렬 상수 버퍼)
-        unique_ptr<IRHICommandList> _commandList; ///< 이 뷰를 직렬로 기록하는 리스트(주 시점은 병렬 경로가 아닐 때만 쓴다)
-        RenderViewSettings          _settings;
-        Output                      _output;
-        uint64                      _viewID{ 0 };
-        uint64                      _captureSerial{ 0 }; ///< 찍는 뷰의 그림 번호(`RenderViewRequest::_captureSerial`). 0 이면 보통 뷰다
+        RenderView         _cullInput; ///< 이 뷰의 컬링 입력(행렬, 절두체, 자기 컬링 · 정렬 상수 버퍼)
+        RenderViewSettings _settings;
+        Output             _output;
+        uint64             _viewID{ 0 };
+        uint64             _captureSerial{ 0 }; ///< 찍는 뷰의 그림 번호(`RenderViewRequest::_captureSerial`). 0 이면 보통 뷰다
         /// @brief 기록 첨부마다의 기록입니다(파이프라인의 `_history` 첨부 차례 — `FrameViewResources::syncAttachmentHistories` 가 맞춘다). TAA · 볼륨 구름도 여기 하나다.
         vector<FrameAttachmentHistory> _listAttachmentHistory;
         FrameViewDepthHistory          _depthHistory;     ///< 깊이 사본 · HZB · 가림 타일

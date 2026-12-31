@@ -300,6 +300,7 @@ namespace sw
         , _pCmd{ nullptr }
         , _passContextSlots{}
         , _graphContext{}
+        , _serialViewCommandList{}
         , _frameEndCommandList{}
         , _pLastSwapchainWriter{ nullptr }
         , _pMainOutputCanvasView{ nullptr }
@@ -328,6 +329,7 @@ namespace sw
         _gpuCulling.releaseResources();
         if ( _pDebugChecks != nullptr )
             _pDebugChecks->release( _pDevice );
+        _serialViewCommandList.reset();
         _frameEndCommandList.reset();
     }
 
@@ -339,6 +341,7 @@ namespace sw
         _frameGraphContext.reset();
         _frameCommand.reset();
         _asyncComputeCommand.reset();
+        _serialViewCommandList.reset();
         _frameEndCommandList.reset();
         _pCommandOwnerDevice = nullptr;
         _pCmd                = nullptr;
@@ -353,13 +356,10 @@ namespace sw
     {
         if ( _frameCommand && _pCommandOwnerDevice != pDevice )
         {
-            // 리스트는 만든 디바이스의 것이다. 뷰마다의 리스트도 함께 버린다.
+            // 리스트는 만든 디바이스의 것이다.
             _frameCommand.reset();
             _asyncComputeCommand.reset();
-            for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
-            {
-                pView->_commandList.reset();
-            }
+            _serialViewCommandList.reset();
         }
 
         if ( _frameCommand == nullptr )
@@ -538,16 +538,34 @@ namespace sw
 
     uint32 FrameGraphExecutor::renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType )
     {
-        uint32 renderedCount = 0;
+        // 이어지는 뷰들은 리스트 하나에 차례로 기록하고 한 번 낸다 — 뷰는 텍스처를 나눠 써(`SharedTransientTexturePool`) 어차피 GPU 에서 차례로 돌고, 리스트를 뷰마다 두면 열기 · 닫기 · 제출이 뷰 수만큼 든다
+        // (`RenderGraph::executeParallel` 이 작은 레벨을 잇는 까닭과 같다 — 언리얼 RDG 가 작은 패스를 한 리스트에 묶는 자리).
+        uint32           renderedCount = 0;
+        IRHICommandList* pCmd          = nullptr;
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
         {
             FrameViewTarget& view = *_state._listView[viewIndex];
             if ( view._bRenderThisFrame == SW_FALSE || view._output._type != outputType )
                 continue;
-            renderExtraView( pDevice, view );
+            if ( pCmd == nullptr )
+                pCmd = beginSerialViewList( *pDevice );
+            if ( pCmd == nullptr )
+                break;
+            renderExtraView( *pDevice, view, *pCmd );
             ++renderedCount;
         }
+        if ( pCmd != nullptr )
+            pDevice->executeCommandList( pCmd->closeCommandList() );
         return renderedCount;
+    }
+
+    IRHICommandList* FrameGraphExecutor::beginSerialViewList( IRHIDevice& device )
+    {
+        if ( _serialViewCommandList == nullptr )
+            _serialViewCommandList = device.createCommandList();
+        if ( _serialViewCommandList != nullptr )
+            _serialViewCommandList->beginCommandList();
+        return _serialViewCommandList.get();
     }
 
     void FrameGraphExecutor::prepareShadowCacheLayerResource()
@@ -581,26 +599,17 @@ namespace sw
             return _state._graph.executeParallel( _graphContext, *_state._pTaskManager, *pDevice );
 
         // 직렬 경로도 그래프가 추론한 배리어를 쓴다. 패스가 기록하는 리스트와 같은 것을 넘긴다.
-        if ( _state.getMainView()._commandList == nullptr )
-            _state.getMainView()._commandList = pDevice->createCommandList();
-        IRHICommandList* pMainCommand = _state.getMainView()._commandList.get();
+        IRHICommandList* const pMainCommand = beginSerialViewList( *pDevice );
         if ( pMainCommand == nullptr )
             return false;
         // 직렬 경로도 그래프가 패스 문맥에 이 리스트를 싣는다(`RenderGraph::execute` — 병렬과 같은 `recordPassBody`).
-        pMainCommand->beginCommandList();
         const bool bOk = _state._graph.execute( _graphContext, pMainCommand );
         pDevice->executeCommandList( pMainCommand->closeCommandList() );
         return bOk;
     }
 
-    void FrameGraphExecutor::renderExtraView( IRHIDevice* pDevice, FrameViewTarget& view )
+    void FrameGraphExecutor::renderExtraView( IRHIDevice& device, FrameViewTarget& view, IRHICommandList& cmd )
     {
-        if ( view._commandList == nullptr )
-            view._commandList = pDevice->createCommandList();
-        IRHICommandList* pCmd = view._commandList.get();
-        if ( pCmd == nullptr )
-            return;
-
         // 주 시점의 시드(끝에서 되돌린다)에서 출발해 이 뷰의 것(뷰-투영 · 풀 크기 · 플래그 · 컬링 칸 · 방향광 그림자)만 덮어쓴다. 라이트 목록과 점광 · 스폿 그림자는 프레임 공통이다.
         _pActiveView = &view;
         applyViewProjection( _state._frameContext, view, view._cullInput._viewProj );
@@ -612,16 +621,14 @@ namespace sw
         registerViewResources( view );
         _state._engineCbRing.beginView(); // 이 뷰의 첫 패스가 제 ViewCB(뷰-투영 · 카메라 후처리)를 올린다
 
-        const IRHIDevice::ScopedPassRecording recordingScope{ *pDevice };
-        pCmd->beginCommandList();
-        if ( _state._graph.execute( _graphContext, pCmd ) == false )
+        const IRHIDevice::ScopedPassRecording recordingScope{ device };
+        if ( _state._graph.execute( _graphContext, &cmd ) == false )
             SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.RenderGraphCouldNot", "Render graph could not run for an extra view (cycle or compile failure)" );
         // 렌더 텍스처는 이어서 주 시점의 머티리얼이, 호스트 타깃은 에디터 UI 가 읽는다 — 읽기 상태로 돌려 둔다(DX11 은 RTV 슬롯에서 뗀다).
         if ( view._output._type == RenderViewOutputType::RenderTexture && view._output._pTexture != nullptr )
-            pCmd->transitionTextureToShaderRead( view._output._pTexture->getHandle() );
+            cmd.transitionTextureToShaderRead( view._output._pTexture->getHandle() );
         else if ( view._output._type == RenderViewOutputType::ViewportTarget && view._output._viewportTarget != nullptr )
-            pCmd->transitionTextureToShaderRead( view._output._viewportTarget );
-        pDevice->executeCommandList( pCmd->closeCommandList() );
+            cmd.transitionTextureToShaderRead( view._output._viewportTarget );
 
         // 주 시점의 시드로 돌아온다. 컬링 칸 등을 이 뷰가 덮어썼고, 시드는 다음 뷰 · 주 그래프 · 다음 프레임이 이어 쓴다.
         _pActiveView         = &_state.getMainView();
