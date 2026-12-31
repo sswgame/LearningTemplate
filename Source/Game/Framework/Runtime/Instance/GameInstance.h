@@ -252,7 +252,7 @@ namespace sw
 
         /** @brief 세이브 봉투 하나를 찍습니다 — 본문(`captureSaveBody`)에 지금 미니게임 칸 스택을 머리로 붙인다. `captureSnapshot( SaveGame )` 과 넷 세션 앞 저장이 쓴다. */
         [[nodiscard]] bool captureSaveEnvelope( SaveEnvelope& outEnvelope );
-        /** @brief 쓰기 앞 단계: 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤 파생 훅을 부릅니다(`captureSnapshot` · `captureSaveBody` 가 본문 쓰기 앞에서 부른다). 컴포넌트 상태를 못 떴으면 훅을 부르지 않고 false 입니다(찍기를 거절한다). */
+        /** @brief 쓰기 앞 단계: 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤 파생 훅을 부릅니다(`captureSnapshot` · `captureSaveBody` · `captureSuspendedScene` 이 본문 쓰기 앞에서 한 번 부른다). 컴포넌트 상태를 못 떴으면 훅을 부르지 않고 false 입니다(찍기를 거절한다). */
         [[nodiscard]] bool beginStateCapture();
         /**
          * @brief `captureSnapshot` 이 같은 목적으로 쓴 봉투를 읽고(`GameStateSnapshot::readEnvelope`) 읽기 훅을 부릅니다. 성공하면 읽은 머리를 돌려줍니다.
@@ -271,11 +271,12 @@ namespace sw
         [[nodiscard]] StateRestoreProgress advanceRestore( const FrameTimeBudget& budget );
 
     private:
-        /**
-         * @brief 지금 씬과 게임 상태를 세이브 목적으로 한 번 찍어 봉투 본문만 돌려줍니다 — 미니게임 흐름이 덮을 씬과 들어가기 직전 자동 저장이 칸 스택만 달리 감싼다(`GameStateSnapshot::wrapSaveEnvelope`).
-         * @return 세이브가 막혔거나 찍지 못하면 false 입니다.
-         */
+        /** @brief 지금 씬과 게임 상태를 세이브 목적으로 한 번 찍어 봉투 본문만 돌려줍니다(`captureSaveEnvelope` 가 칸 스택으로 감싼다). 세이브가 막혔거나 찍지 못하면 false 입니다. */
         [[nodiscard]] bool captureSaveBody( SaveBody& outBody );
+        /** @brief 미니게임이 덮을 씬을 스냅숏과 세이브 본문으로 함께 찍습니다(`IGameStateHost::captureSuspendedScene`). 컴포넌트 상태는 한 번만 뜬다. */
+        [[nodiscard]] bool captureSuspendedScene( vector<uint8>& outSnapshot, SaveBody* pOutSaveBody );
+        /** @brief `beginStateCapture` 가 뜬 상태로 미니게임 칸 스택 없는 @p purpose 봉투를 씁니다(세이브가 아닌 목적). */
+        [[nodiscard]] bool writeSnapshotEnvelope( SerializePurpose purpose, vector<uint8>& outBytes );
         /** @brief 활성 씬이 서버의 월드이면(클라이언트로 붙어 있거나 붙어 있던 씬) true 입니다. */
         [[nodiscard]] bool isInServerWorld() const;
         /** @brief 아래 층 서브시스템(세이브 슬롯 · 미니게임 흐름 · 리플레이 · 되감기 세계)에 넘기는 이 인스턴스의 상태 스냅샷 창구입니다. 인스턴스와 수명이 같다. */

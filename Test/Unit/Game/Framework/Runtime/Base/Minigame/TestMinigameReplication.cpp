@@ -93,7 +93,7 @@ namespace
         }
 
         bool                 captureSnapshot( SerializePurpose, vector<uint8>& ) override { return false; }
-        bool                 captureSaveBody( SaveBody& ) override { return false; }
+        bool                 captureSuspendedScene( vector<uint8>&, SaveBody* ) override { return false; }
         bool                 restoreSnapshot( SerializePurpose, const vector<uint8>&, unordered_map<uint64, uint64>* ) override { return false; }
         void                 beginRestore( SerializePurpose, const vector<uint8>& ) override {}
         StateRestoreProgress advanceRestore( const FrameTimeBudget& ) override { return StateRestoreProgress::None; }

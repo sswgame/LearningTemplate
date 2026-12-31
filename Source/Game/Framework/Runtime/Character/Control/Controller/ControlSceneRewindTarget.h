@@ -15,6 +15,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
@@ -59,7 +60,8 @@ namespace sw
         GameObjectManager&   _manager;
         ControlIntentHistory _history; ///< 다시 틀 의도(`loadRecording`). 비어 있으면 되돌린 뒤 폰을 몰지 않는다
         float32              _fixedDeltaSeconds;
-        uint32               _keyTick;             ///< 마지막으로 되돌린 키 틱
-        uint32               _appliedCommandBytes; ///< 그 키가 이미 담은 그 틱의 명령 바이트 수(그 틱을 돌면 0 으로 돌아간다)
+        uint32               _keyTick;              ///< 마지막으로 되돌린 키 틱
+        uint32               _appliedCommandBytes;  ///< 그 키가 이미 담은 그 틱의 명령 바이트 수(그 틱을 돌면 0 으로 돌아간다)
+        Subscription         _syncStepSubscription; ///< 기록 · 재생하는 동안 물리 스텝을 미루지 않는다 — 키가 틱 끝의 물리 상태를 들고, 기록과 재생의 그림 · 이벤트 자리가 같아야 한다
     };
 } // namespace sw

@@ -102,7 +102,7 @@ namespace sw
         }
 
         bool captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes ) override { return _owner.captureSnapshot( purpose, outBytes ); }
-        bool captureSaveBody( SaveBody& outBody ) override { return _owner.captureSaveBody( outBody ); }
+        bool captureSuspendedScene( vector<uint8>& outSnapshot, SaveBody* pOutSaveBody ) override { return _owner.captureSuspendedScene( outSnapshot, pOutSaveBody ); }
         bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID ) override
         {
             return _owner.restoreSnapshot( purpose, inBytes, pOutMapObjectID );
@@ -741,17 +741,34 @@ namespace sw
     bool GameInstance::captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes )
     {
         if ( purpose != SerializePurpose::SaveGame )
-        {
-            if ( beginStateCapture() == false )
-                return false;
-            return _stateSnapshot.writeEnvelope( purpose, getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), getSubsystem<SaveGameSubsystem>().getPlayTime(),
-                                                 vector<uint8>{}, outBytes ); // 같은 실행 안의 스냅숏은 흐름이 살아 있어 미니게임 칸 스택을 담지 않는다
-        }
+            return beginStateCapture() && writeSnapshotEnvelope( purpose, outBytes );
         SaveEnvelope envelope;
         if ( captureSaveEnvelope( envelope ) == false )
             return false;
         outBytes = std::move( envelope._bytes );
         return true;
+    }
+
+    bool GameInstance::writeSnapshotEnvelope( SerializePurpose purpose, vector<uint8>& outBytes )
+    {
+        // 같은 실행 안의 스냅숏은 흐름이 살아 있어 미니게임 칸 스택을 담지 않는다
+        return _stateSnapshot.writeEnvelope( purpose, getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), getSubsystem<SaveGameSubsystem>().getPlayTime(), vector<uint8>{},
+                                             outBytes );
+    }
+
+    bool GameInstance::captureSuspendedScene( vector<uint8>& outSnapshot, SaveBody* pOutSaveBody )
+    {
+        if ( pOutSaveBody != nullptr && _saveBlockList.isBlocked() )
+        {
+            SW_LOG_WARNING_ID( "GameInstance.SaveBlocked", "Saving is blocked ('%#') - nothing is written", _saveBlockList.findBlockReason()->c_str() );
+            return false;
+        }
+        if ( beginStateCapture() == false || writeSnapshotEnvelope( SerializePurpose::Snapshot, outSnapshot ) == false )
+            return false;
+        if ( pOutSaveBody == nullptr )
+            return true;
+        SW_PROFILE_SCOPE( GameInstance::kSaveCaptureScopeName );
+        return _stateSnapshot.writeSaveBody( getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), *pOutSaveBody );
     }
 
     bool GameInstance::captureSaveEnvelope( SaveEnvelope& outEnvelope )

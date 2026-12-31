@@ -130,6 +130,9 @@ namespace sw
     {
         if ( &traveler != &getOwner() || getBodyType() != PhysicsBodyType::Dynamic )
             return;
+        // 이번 프레임이 미룬 스텝은 링크 앞에서 정한 것이다 — 먼저 끝내야 돌린 속도를 그 스텝이 덮지 않는다.
+        if ( ScenePhysicsSubsystem* const pPhysics = findScenePhysics() )
+            pPhysics->loadDeferredStep();
         _motion.setLinearVelocity( link.transformDirection( _motion.getLinearVelocity() ) );
         _motion.setAngularVelocity( link.transformDirection( _motion.getAngularVelocity() ) );
     }

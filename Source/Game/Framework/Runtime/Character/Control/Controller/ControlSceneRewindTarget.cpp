@@ -13,6 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SubsystemSimulationChunks.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -84,6 +85,7 @@ namespace sw
         , _fixedDeltaSeconds{ fixedDeltaSeconds }
         , _keyTick{ 0 }
         , _appliedCommandBytes{ 0 }
+        , _syncStepSubscription{ manager.getSubsystem<ScenePhysicsSubsystem>().requireSyncStep() }
     {
     }
 

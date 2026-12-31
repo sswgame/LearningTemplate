@@ -1909,6 +1909,8 @@ namespace sw
         }
         if ( delta == float3{} )
             return true;
+        // 지난 갱신이 다음 갱신으로 넘긴 일(미룬 물리 스텝과 그 접촉 이벤트)은 옛 원점의 좌표다 — 옮기기 전에 끝낸다.
+        _objectManager->completeCarriedJobs();
         // 지난 프레임 끝에 생겨 아직 합치지 않은 오브젝트도 옛 원점 기준이다 — 합쳐야 순회가 옮긴다(짓는 중인 셀은 숨겨 두어 합쳐지지 않고, 다 지을 때 그 원점으로 맞춘다).
         _objectManager->mergePendingAdds();
         // 순회 안에서는 옮기지 않는다(계층 · 등록 줄을 건드린다) — 루트를 먼저 모은다.

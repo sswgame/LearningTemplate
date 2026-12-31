@@ -40,8 +40,11 @@ namespace sw
 
         /** @brief 지금 씬과 게임 상태를 @p purpose 목적으로 찍습니다(`GameInstance::captureSnapshot`). */
         virtual bool captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes ) = 0;
-        /** @brief 지금 씬과 게임 상태를 세이브 목적으로 한 번 찍어 봉투 본문만 돌려줍니다(`GameStateSnapshot::wrapSaveEnvelope` 로 칸 스택을 달리 감싼다). 세이브가 막혔거나 찍지 못하면 false 입니다. */
-        [[nodiscard]] virtual bool captureSaveBody( SaveBody& outBody ) = 0;
+        /**
+         * @brief 덮을 씬을 돌아올 자리로 찍습니다. 같은 실행에서 되살릴 스냅숏 봉투를 @p outSnapshot 에, @p pOutSaveBody 가 있으면 세이브 목적의 본문도 함께 담습니다.
+         * @details 컴포넌트 상태는 목적을 가리지 않아 한 번만 뜬다. 본문은 부르는 쪽이 칸 스택을 달리 감싼다(`GameStateSnapshot::wrapSaveEnvelope`). 하나라도 찍지 못하면 false 입니다. 세이브가 막힌 동안 본문을 청하면 거절한다.
+         */
+        [[nodiscard]] virtual bool captureSuspendedScene( vector<uint8>& outSnapshot, SaveBody* pOutSaveBody ) = 0;
         /** @brief 같은 목적으로 찍은 @p inBytes 로 씬과 게임 상태를 복원합니다. @p pOutMapObjectID 가 있으면 성공 때 찍을 때 id → 지금 id 표를 담는다. */
         [[nodiscard]] virtual bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID ) = 0;
         /**

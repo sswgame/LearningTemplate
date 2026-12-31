@@ -1857,6 +1857,16 @@ namespace sw
         _pState->_frameSystems.finishPendingJobs( *this );
     }
 
+    void GameObjectManager::completeCarriedJobs()
+    {
+        _pState->_sceneSubsystems.completeJobs( SceneFrameStep::MainThreadTasks );
+    }
+
+    void GameObjectManager::waitSubsystemJobs()
+    {
+        _pState->_sceneSubsystems.waitJobs();
+    }
+
     Component* GameObjectManager::addComponentByName( GameObject* pGameObject, const hashed_string& typeName, bool bLogWarning )
     {
         if ( pGameObject == nullptr )

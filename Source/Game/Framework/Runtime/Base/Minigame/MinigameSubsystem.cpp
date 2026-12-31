@@ -436,24 +436,17 @@ namespace sw
         MinigameSuspendedScene suspended;
         suspended._scenePath    = pScene->getSourcePath();
         suspended._bServerWorld = pScene->getObjectManager()->getSubsystem<SceneNetContextSubsystem>().isServerWorld() ? SW_TRUE : SW_FALSE;
-        if ( _owner.captureSnapshot( SerializePurpose::Snapshot, suspended._snapshot ) == false )
+        // 안에서 저장하면 덮인 씬도 세이브에 든다 — 스냅숏 목적은 같은 실행 안에서만 쓰므로 세이브 목적의 본문도 함께 찍는다. 지금 저장이 막혔으면(연출 · 덮인 미니게임) 찍지 않고 칸이 막는다.
+        const bool bCaptureSave = definition._bSaveAllowed && _owner.getSaveBlockList().isBlocked() == false;
+        SaveBody   sceneSave;
+        if ( _owner.captureSuspendedScene( suspended._snapshot, bCaptureSave ? &sceneSave : nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.SceneNotCaptured", "Minigame '%#': the active scene could not be captured before switching scenes - nothing is entered", pName );
             return false;
         }
-        // 안에서 저장하면 덮인 씬도 세이브에 든다 — 스냅숏 목적은 같은 실행 안에서만 쓰므로 세이브 목적으로 한 번 더 찍는다. 지금 저장이 막혔으면(연출 · 덮인 미니게임) 찍지 않고 칸이 막는다.
-        const bool bCaptureSave = definition._bSaveAllowed && _owner.getSaveBlockList().isBlocked() == false;
-        SaveBody   sceneSave;
+        // 덮인 씬의 세이브 사본은 칸 스택이 비었다(스택은 세이브의 머리가 따로 든다).
         if ( bCaptureSave )
-        {
-            if ( _owner.captureSaveBody( sceneSave ) == false )
-            {
-                SW_LOG_ERROR_ID( "MinigameSubsystem.SceneNotCapturedForSave", "Minigame '%#': the active scene could not be captured for saves - nothing is entered", pName );
-                return false;
-            }
-            // 덮인 씬의 세이브 사본은 칸 스택이 비었다(스택은 세이브의 머리가 따로 든다).
             suspended._saveSnapshot = GameStateSnapshot::wrapSaveEnvelope( _gameScope.get<SaveGameSubsystem>().getPlayTime(), vector<uint8>{}, sceneSave )._bytes;
-        }
         // 들어가기 직전에 저장을 한 번 맡긴다 — 저장을 막는 미니게임이면 바깥 진행의 마지막 좋은 저장이 여기 남는다. 정책이 없는 게임은 자동 저장이 없다.
         // 맡기지 못했으면(쓰는 중 · 막힘 — 쌓인 진입) 마지막 저장이 그대로 남는다.
         if ( AutosaveController* const pAutosave = GameInstanceSubsystem::findSubsystem<AutosaveController>() )
