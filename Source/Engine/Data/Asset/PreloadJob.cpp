@@ -144,6 +144,7 @@ namespace sw
 
     AssetPinSet::AssetPinSet( uint64 budgetBytes )
         : _mapEntry{}
+        , _keyScratch{}
         , _budgetBytes{ budgetBytes }
         , _pinnedBytes{ 0 }
     {
@@ -155,8 +156,8 @@ namespace sw
     {
         if ( pin == nullptr )
             return false;
-        const string key = PathUtil::normalizePath( path ).str();
-        if ( _mapEntry.touch( key ) != nullptr )
+        PathUtil::normalizePathInto( path, _keyScratch );
+        if ( _mapEntry.touch( _keyScratch ) != nullptr )
             return true;
         if ( costBytes > _budgetBytes )
         {
@@ -166,7 +167,7 @@ namespace sw
         Entry entry{};
         entry._pin       = std::move( pin );
         entry._costBytes = costBytes;
-        _mapEntry.insertOrAssign( key, std::move( entry ) );
+        _mapEntry.insertOrAssign( _keyScratch, std::move( entry ) );
         _pinnedBytes += costBytes;
         evictOverBudget();
         return true;
@@ -174,17 +175,18 @@ namespace sw
 
     void AssetPinSet::touch( string_view path )
     {
-        (void)_mapEntry.touch( PathUtil::normalizePath( path ).str() ); // 붙들지 않은 경로면 할 일이 없다
+        PathUtil::normalizePathInto( path, _keyScratch );
+        (void)_mapEntry.touch( _keyScratch ); // 붙들지 않은 경로면 할 일이 없다
     }
 
     bool AssetPinSet::remove( string_view path )
     {
-        const string key    = PathUtil::normalizePath( path ).str();
-        const Entry* pEntry = _mapEntry.find( key );
+        PathUtil::normalizePathInto( path, _keyScratch );
+        const Entry* pEntry = _mapEntry.find( _keyScratch );
         if ( pEntry == nullptr )
             return false;
         _pinnedBytes -= pEntry->_costBytes;
-        return _mapEntry.erase( key );
+        return _mapEntry.erase( _keyScratch );
     }
 
     void AssetPinSet::clear()

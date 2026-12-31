@@ -17,6 +17,7 @@
 #include "Engine/Data/Content/AssetScanCache.h"
 #include "Engine/Data/Serialization/Reference/AssetMeta.h"
 
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/PlatformFileUtilTestAccess.h"
 #include "Unit/Editor/Base/Asset/EditorAssetIndexTestAccess.h"
@@ -116,6 +117,34 @@ namespace
         return listIndexed == listOnDisk;
     }
 } // namespace
+
+/**
+ * @brief [EditorAssetIndexTest] 경로 조회(`find` · `findGUID`)는 조회 키 글을 새로 잡지 않고, 대소문자가 다른 철자도 찾는다(프레임마다 파일 줄 · 폴더 줄이 부른다)
+ */
+SW_TEST_CASE( EditorAssetIndexTest, LookupDoesNotAllocate )
+{
+    using Internal             = EditorAssetIndexTestInternal;
+    const AbsolutePath root    = sw::test::TestRunner::makeScratchPath( "lookupAlloc" );
+    const string       assetID = "game/characters/knight/texture/knight_armor_albedo.png"; // 짧은 문자열 최적화보다 길다
+    Internal::writeAsset( root, assetID, "png", AssetGUID::create() );
+    EditorAssetIndex index = Internal::scan( root );
+
+    // 리플렉션이 메서드를 찾는 몫은 세지 않는다
+    const auto   find     = test::ReflectedMethod<const EditorAssetEntry*( string_view )>::bind( index, EditorAssetIndexTestAccess::kFind );
+    const auto   findGUID = test::ReflectedMethod<optional<AssetGUID>( string_view )>::bind( index, EditorAssetIndexTestAccess::kFindGUID );
+    const string spelled  = "Game/Characters/Knight/Texture/Knight_Armor_Albedo.PNG";
+    SW_REQUIRE_TRUE( find( spelled ) != nullptr ); // 키 자리의 용량을 한 번 잡는다
+    SW_REQUIRE_TRUE( findGUID( spelled ).has_value() );
+
+    const test::ScopedAllocationCount allocations;
+    const bool                        bFound     = find( spelled ) != nullptr;
+    const bool                        bFoundGUID = findGUID( spelled ).has_value();
+    const uint64                      count      = allocations.getCount();
+    SW_EXPECT_TRUE( bFound );
+    SW_EXPECT_TRUE( bFoundGUID );
+    if ( test::ScopedAllocationCount::kCountsAreActive )
+        SW_EXPECT_EQUAL( uint64{ 0 }, count );
+}
 
 /**
  * @brief [EditorAssetIndexTest] 없던 파일이 생기면 그 파일만 넣어도 이미 그 경로를 적어 둔 참조자가 보인다(다른 파일을 다시 읽지 않는다). 바뀐 참조자도 그 파일만 다시 읽는다.

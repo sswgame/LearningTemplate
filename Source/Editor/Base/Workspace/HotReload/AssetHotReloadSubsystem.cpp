@@ -326,6 +326,7 @@ namespace sw::editor
     AssetHotReloadSubsystem::AssetHotReloadSubsystem()
         : _pReferenceTracker{ make_unique<AssetReferenceTracker>() }
         , _mapAppliedContentHash{}
+        , _keyScratch{}
         , _cascadeReloadCount{ 0 }
         , _importQueue{}
         , _listDeferredFile{}
@@ -601,9 +602,12 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::handleChangedFile( const string& relativePath )
     {
+        // 에디터가 저장하며 이미 반영했으면(`applySavedAsset`) 같은 저장의 늦은 사건이다
         if ( isAlreadyApplied( relativePath ) )
-            return;                                                                    // 에디터가 저장하며 이미 반영했다(`applySavedAsset`) — 같은 저장의 늦은 사건이다
-        _mapAppliedContentHash.erase( PathUtil::normalizePath( relativePath ).str() ); // 저장 뒤 바깥에서 또 바뀌었다. 기억을 지워 다음 같은 내용도 반영한다
+            return;
+        // 저장 뒤 바깥에서 또 바뀌었다. 기억을 지워 다음 같은 내용도 반영한다
+        PathUtil::normalizePathInto( relativePath, _keyScratch );
+        _mapAppliedContentHash.erase( _keyScratch );
         applyChangedFile( relativePath );
     }
 
@@ -655,7 +659,8 @@ namespace sw::editor
 
     bool AssetHotReloadSubsystem::isAlreadyApplied( const string& relativePath ) const
     {
-        const auto itApplied = _mapAppliedContentHash.find( PathUtil::normalizePath( relativePath ).str() );
+        PathUtil::normalizePathInto( relativePath, _keyScratch );
+        const auto itApplied = _mapAppliedContentHash.find( _keyScratch );
         if ( itApplied == _mapAppliedContentHash.end() )
             return false;
         const expected<uint64> contentHash = ContentHash::computeFile( AssetPaths::joinContentPath( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) );

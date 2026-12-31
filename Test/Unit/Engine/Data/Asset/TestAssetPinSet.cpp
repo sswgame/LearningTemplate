@@ -2,6 +2,7 @@
 
 #include "Engine/Data/Asset/PreloadJob.h"
 
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/AssetPinSetTestAccess.h"
 
@@ -61,6 +62,26 @@ SW_TEST_CASE( AssetPinSetTest, RejectsAndRemoves )
     SW_EXPECT_EQUAL( size_t( 0 ), sw::AssetPinSetTestAccess::getCount( pins ) );
     SW_EXPECT_EQUAL( uint64( 0 ), sw::AssetPinSetTestAccess::getPinnedBytes( pins ) );
     SW_REQUIRE_TRUE( pins.add( "game/x/b.mesh", makePin(), 7 ) ); // 비운 뒤 다시 넣을 수 있다
+}
+
+/**
+ * @brief [AssetPinSetTest] 이미 든 것의 `touch` · 다시 넣기는 조회 키 글을 새로 잡지 않는다(읽기 캐시가 맞을 때마다 부른다)
+ */
+SW_TEST_CASE( AssetPinSetTest, TouchDoesNotAllocate )
+{
+    constexpr const utf8*            kPath = "game/characters/knight/mesh/knight_body_armor.mesh"; // 짧은 문자열 최적화보다 길다
+    sw::AssetPinSet                  pins{ 30 };
+    const sw::shared_ptr<const void> pin = makePin();
+    SW_REQUIRE_TRUE( pins.add( kPath, pin, 10 ) );
+    pins.touch( kPath ); // 키 자리의 용량을 한 번 잡는다
+
+    const sw::test::ScopedAllocationCount allocations;
+    pins.touch( kPath );
+    const bool   bAdded = pins.add( kPath, pin, 10 );
+    const uint64 count  = allocations.getCount();
+    SW_EXPECT_TRUE( bAdded );
+    if ( sw::test::ScopedAllocationCount::kCountsAreActive )
+        SW_EXPECT_EQUAL( uint64( 0 ), count );
 }
 
 SW_TEST_FILE_END()

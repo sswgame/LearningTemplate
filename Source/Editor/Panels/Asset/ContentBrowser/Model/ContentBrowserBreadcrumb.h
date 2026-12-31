@@ -42,6 +42,13 @@ namespace sw::editor
     /** @brief 폴더의 직속 하위 폴더 절대 경로를 디스크에서 읽어 채우는 함수 타입입니다(`EditorFolderListing::collectChildFolders`). */
     using ContentBrowserFolderScanFunction = void ( * )( const AbsolutePath& folderAbs, vector<AbsolutePath>& outListChild );
 
+    /** @brief 폴더 트리 노드 하나가 캐시에 두는 값입니다. */
+    struct ContentBrowserFolder
+    {
+        vector<AbsolutePath> _listChild; ///< 정렬한 직속 하위 폴더
+        string               _assetID;   ///< 이 폴더의 에셋 id. 자동화 표식을 적는 패널이 처음 쓸 때 채운다(노드마다 프레임마다 다시 짓지 않는다)
+    };
+
     /**
      * @class ContentBrowserFolderCache
      * @brief 폴더 트리가 그리는 "폴더에서 정렬된 하위 폴더로" 의 대응을 처음 물을 때 한 번만 디스크에서 읽어 둡니다.
@@ -57,16 +64,16 @@ namespace sw::editor
         explicit ContentBrowserFolderCache( ContentBrowserFolderScanFunction pfnScan );
 
         /**
-         * @brief 폴더의 하위 폴더를 절대 경로로 정렬해 반환합니다. 처음 묻는 폴더만 디스크를 읽습니다. 경로의 대소문자와 구분자가 달라도 같은 폴더로 봅니다.
+         * @brief 폴더의 값(하위 폴더는 절대 경로로 정렬)을 반환합니다. 처음 묻는 폴더만 디스크를 읽습니다. 경로의 대소문자와 구분자가 달라도 같은 폴더로 봅니다.
          * @warning 반환한 참조는 `clear` 전까지 유효합니다. 다른 폴더를 물어 테이블이 커져도 옮겨지지 않습니다. 트리를 그릴 때 재귀 중에 이 참조를 보관하기 때문입니다.
          */
-        const vector<AbsolutePath>& loadChildFolders( const AbsolutePath& folderAbs );
+        ContentBrowserFolder& loadFolder( const AbsolutePath& folderAbs );
         /** @brief 읽어 둔 것을 모두 버립니다. 다음에 물으면 다시 읽습니다. */
-        void clear() { _mapChildFolder.clear(); }
+        void clear() { _mapFolder.clear(); }
 
     private:
         PROPERTY( NoSave )
-        unordered_map<string, unique_ptr<vector<AbsolutePath>>> _mapChildFolder; ///< 정규화한 폴더 경로에서 하위 폴더로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
+        unordered_map<string, unique_ptr<ContentBrowserFolder>> _mapFolder; ///< 정규화한 폴더 경로에서 폴더 값으로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
         ContentBrowserFolderScanFunction                        _pfnScan;
         string                                                  _keyScratch; ///< 조회 키를 짓는 자리다. 트리가 보이는 노드마다 프레임마다 묻는다 — 용량을 다시 써 물을 때마다 글을 잡지 않는다
     };

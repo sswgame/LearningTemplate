@@ -62,7 +62,8 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        LRUCache<string, Entry> _mapEntry; ///< 정규화한 경로 → 항목(쓴 순서를 함께 든다)
+        LRUCache<string, Entry> _mapEntry;   ///< 정규화한 경로 → 항목(쓴 순서를 함께 든다)
+        string                  _keyScratch; ///< 조회 키를 접는 자리(용량을 다시 써 `add` · `touch` · `remove` 마다 글을 잡지 않는다)
         uint64                  _budgetBytes;
         PROPERTY( NoSave )
         uint64 _pinnedBytes;

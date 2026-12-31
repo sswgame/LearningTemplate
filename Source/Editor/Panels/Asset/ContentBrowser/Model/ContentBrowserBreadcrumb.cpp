@@ -62,26 +62,26 @@ namespace sw::editor
     }
 
     ContentBrowserFolderCache::ContentBrowserFolderCache( ContentBrowserFolderScanFunction pfnScan )
-        : _mapChildFolder{}
+        : _mapFolder{}
         , _pfnScan{ pfnScan }
         , _keyScratch{}
     {
     }
 
-    const vector<AbsolutePath>& ContentBrowserFolderCache::loadChildFolders( const AbsolutePath& folderAbs )
+    ContentBrowserFolder& ContentBrowserFolderCache::loadFolder( const AbsolutePath& folderAbs )
     {
         PathUtil::normalizePathInto( PathRules::trimTrailingSlashes( folderAbs.str() ), _keyScratch );
-        const auto it = _mapChildFolder.find( _keyScratch );
-        if ( it != _mapChildFolder.end() )
+        const auto it = _mapFolder.find( _keyScratch );
+        if ( it != _mapFolder.end() )
             return *it->second;
 
-        unique_ptr<vector<AbsolutePath>> pListChild = make_unique<vector<AbsolutePath>>();
+        unique_ptr<ContentBrowserFolder> pFolder = make_unique<ContentBrowserFolder>();
         if ( _pfnScan != nullptr )
-            _pfnScan( folderAbs, *pListChild );
-        VectorUtil::sort( *pListChild );
-        const vector<AbsolutePath>& listChild = *pListChild;
-        _mapChildFolder.emplace( _keyScratch, std::move( pListChild ) );
-        return listChild;
+            _pfnScan( folderAbs, pFolder->_listChild );
+        VectorUtil::sort( pFolder->_listChild );
+        ContentBrowserFolder& folder = *pFolder;
+        _mapFolder.emplace( _keyScratch, std::move( pFolder ) );
+        return folder;
     }
 
     ContentBrowserHistory::ContentBrowserHistory()

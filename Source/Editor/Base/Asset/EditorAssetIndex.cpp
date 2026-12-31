@@ -361,6 +361,7 @@ namespace sw::editor
 
     EditorAssetIndex::EditorAssetIndex()
         : _data{}
+        , _keyScratch{}
         , _bReady{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -678,7 +679,8 @@ namespace sw::editor
 
     const EditorAssetEntry* EditorAssetIndex::find( string_view assetID ) const
     {
-        const auto itEntry = _data._mapEntry.find( PathUtil::normalizePath( assetID ).str() );
+        PathUtil::normalizePathInto( assetID, _keyScratch );
+        const auto itEntry = _data._mapEntry.find( _keyScratch );
         return itEntry == _data._mapEntry.end() ? nullptr : &itEntry->second;
     }
 
@@ -692,7 +694,8 @@ namespace sw::editor
 
     optional<AssetGUID> EditorAssetIndex::findGUID( string_view assetID ) const
     {
-        const auto itGUID = _data._mapPathToGUID.find( PathUtil::normalizePath( assetID ).str() );
+        PathUtil::normalizePathInto( assetID, _keyScratch );
+        const auto itGUID = _data._mapPathToGUID.find( _keyScratch );
         if ( itGUID == _data._mapPathToGUID.end() )
             return AssetIndex::resolveGUID( assetID ); // 임포트 산출물(위와 같다)
         return itGUID->second;

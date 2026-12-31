@@ -218,6 +218,7 @@ namespace sw::editor
 
     private:
         EditorAssetIndexData   _data;
+        mutable string         _keyScratch; ///< `find` · `findGUID` 가 조회 키를 접는 자리다(용량을 다시 쓴다). 색인의 함수는 UI 스레드만 부른다 — 워커는 static 함수만 쓴다
         uint8                  _bReady   : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };

@@ -23,9 +23,9 @@ namespace
     /** @struct ContentBrowserFolderCacheTestAccess @brief `ContentBrowserFolderCache` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ContentBrowserFolderCacheTestAccess
     {
-        static constexpr const utf8* kMapChildFolderField = "_mapChildFolder";
+        static constexpr const utf8* kMapFolderField = "_mapFolder";
 
-        static uint32 getCachedFolderCount( const ContentBrowserFolderCache& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<string, unique_ptr<vector<AbsolutePath>>>>( self, kMapChildFolderField ).size() ); }
+        static uint32 getCachedFolderCount( const ContentBrowserFolderCache& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<string, unique_ptr<ContentBrowserFolder>>>( self, kMapFolderField ).size() ); }
     };
 
     struct ContentBrowserLogicTestUtil
@@ -167,26 +167,26 @@ SW_TEST_CASE( ContentBrowserFolderCacheTest, ScansOncePerFolderAndSortsChildren 
 {
     Util::s_scanCount = 0;
     ContentBrowserFolderCache   cache{ &Util::scanFolders };
-    const vector<AbsolutePath>& listChild = cache.loadChildFolders( Util::makePath( "a" ) );
+    const vector<AbsolutePath>& listChild = cache.loadFolder( Util::makePath( "a" ) )._listChild;
     SW_REQUIRE_EQUAL( size_t{ 2 }, listChild.size() );
     SW_EXPECT_TRUE( listChild[0] == Util::makePath( "alpha" ) );
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
 
-    (void)cache.loadChildFolders( Util::withTrailingSlash( Util::makePath( "a" ) ) ); // 같은 폴더다
+    (void)cache.loadFolder( Util::withTrailingSlash( Util::makePath( "a" ) ) ); // 같은 폴더다
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
     SW_EXPECT_EQUAL( 1u, ContentBrowserFolderCacheTestAccess::getCachedFolderCount( cache ) );
 
-    const vector<AbsolutePath>& listOther = cache.loadChildFolders( Util::makePath( "b" ) );
+    const vector<AbsolutePath>& listOther = cache.loadFolder( Util::makePath( "b" ) )._listChild;
     SW_EXPECT_EQUAL( 2u, Util::s_scanCount );
     SW_EXPECT_EQUAL( size_t{ 2 }, listChild.size() ); // 표가 늘어도 앞서 받은 참조가 유효하다
     SW_EXPECT_EQUAL( size_t{ 2 }, listOther.size() );
 
     cache.clear();
-    (void)cache.loadChildFolders( Util::makePath( "a" ) );
+    (void)cache.loadFolder( Util::makePath( "a" ) );
     SW_EXPECT_EQUAL( 3u, Util::s_scanCount );
 
     ContentBrowserFolderCache noScan{ nullptr };
-    SW_EXPECT_TRUE( noScan.loadChildFolders( Util::makePath( "a" ) ).empty() );
+    SW_EXPECT_TRUE( noScan.loadFolder( Util::makePath( "a" ) )._listChild.empty() );
 }
 
 // 결함: 폴더 트리가 보이는 노드마다 프레임마다 묻는데 물을 때마다 키 글 셋(끝 구분자 떼기 · 접기 · 사본)을 새로 잡았다 - 읽어 둔 폴더를 다시 물으면 할당이 없다.
@@ -195,10 +195,10 @@ SW_TEST_CASE( ContentBrowserFolderCacheTest, CachedLookupDoesNotAllocate )
     Util::s_scanCount = 0;
     ContentBrowserFolderCache cache{ &Util::scanFolders };
     const AbsolutePath        folder = Util::makePath( "content/game/hub/resource/a_folder_name_longer_than_the_inline_string_buffer" );
-    (void)cache.loadChildFolders( folder );
+    (void)cache.loadFolder( folder );
 
     const test::ScopedAllocationCount allocations;
-    const vector<AbsolutePath>&       listChild = cache.loadChildFolders( folder );
+    const vector<AbsolutePath>&       listChild = cache.loadFolder( folder )._listChild;
     const uint64                      allocated = allocations.getCount();
     SW_EXPECT_EQUAL( size_t{ 2 }, listChild.size() );
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );

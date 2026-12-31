@@ -396,6 +396,7 @@ namespace sw::editor
     private:
         unique_ptr<AssetReferenceTracker> _pReferenceTracker;     ///< 에디터 전역의 참조 역색인(연쇄 리로드 · 콘텐츠 브라우저)
         unordered_map<string, uint64>     _mapAppliedContentHash; ///< `applySavedAsset` 이 반영한 파일(루트 기준 경로, 소문자)의 내용 해시
+        mutable string                    _keyScratch;            ///< 바뀐 파일 사건마다 위 표의 조회 키를 접는 자리(용량을 다시 쓴다)
         uint64                            _cascadeReloadCount;    ///< 연쇄로 다시 읽은 에셋의 누적 수
         ImportQueue                       _importQueue;           ///< 바뀐 원본의 임포트
         vector<string>                    _listDeferredFile;      ///< 임포트가 도는 동안 미룬 바뀐 파일(겹칠 수 있다 — `flushDeferredFiles` 가 접는다)

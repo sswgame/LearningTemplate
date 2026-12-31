@@ -1057,8 +1057,8 @@ namespace sw::editor
         const bool bDefaultOpen = depth == 0;
 
         // 하위 폴더는 처음 그릴 때 한 번만 디스크에서 읽는다. Refresh 와 파일 감시가 캐시를 비운다. 참조는 재귀 중에도 유효하다.
-        const vector<AbsolutePath>& listChild     = _model.loadChildFolders( absPath );
-        const bool                  bHasChildDirs = listChild.empty() == false;
+        ContentBrowserFolder& folder        = _model.loadFolder( absPath );
+        const bool            bHasChildDirs = folder._listChild.empty() == false;
 
         const ScopedEditorID idScope( absPath.c_str() );
         {
@@ -1080,7 +1080,11 @@ namespace sw::editor
                 return EditorWidgets::drawTreeNode( desc );
             }();
             if ( EditorAutomationTags::isEnabled() )
-                EditorAutomationTags::recordFormat( "contentBrowser.folder.%#", EditorPaths::getAssetPaths().toAssetID( absPath ) );
+            {
+                if ( folder._assetID.empty() )
+                    folder._assetID = EditorPaths::getAssetPaths().toAssetID( absPath );
+                EditorAutomationTags::recordFormat( "contentBrowser.folder.%#", folder._assetID );
+            }
             acceptMoveDrop( absPath );
 
             if ( EditorInputGUI::wasItemClicked() && ImGui::IsItemToggledOpen() == false )
@@ -1088,7 +1092,7 @@ namespace sw::editor
 
             if ( node.isOpen() && bHasChildDirs )
             {
-                for ( const AbsolutePath& child : listChild )
+                for ( const AbsolutePath& child : folder._listChild )
                 {
                     drawFolderTreeNode( child, PathUtil::getFileNamePart( child.str() ), depth + 1 );
                 }

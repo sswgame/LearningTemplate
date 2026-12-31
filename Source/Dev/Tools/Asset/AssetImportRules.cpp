@@ -93,13 +93,15 @@ namespace sw
         }
         outListSourceIndex.assign( listOutputID.size(), kNoImportedSource );
         vector<AssetIdentityRules::ImportedSource> listCandidate;
+        string                                     keyScratch; // 산출물 × 후보만큼 도는 조회 키
         for ( size_t outputIndex = 0; outputIndex < listOutputID.size(); ++outputIndex )
         {
             listCandidate.clear();
             _rules.collectImportedSources( listOutputID[outputIndex], listCandidate );
             for ( const AssetIdentityRules::ImportedSource& candidate : listCandidate )
             {
-                const auto itSource = mapSourceIndex.find( PathUtil::normalizePath( candidate._sourceID ).str() );
+                PathUtil::normalizePathInto( candidate._sourceID, keyScratch );
+                const auto itSource = mapSourceIndex.find( keyScratch );
                 if ( itSource == mapSourceIndex.end() )
                     continue;
                 outListSourceIndex[outputIndex] = itSource->second;
