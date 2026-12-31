@@ -645,7 +645,8 @@ namespace sw
          *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::MeshVertexTable::getAttributes`)이 정한다.
          *          - `GPUVertex`: 내용 없이 GPU 쪽에만 있는 정점 버퍼. GPU 복사(`IRHICommandList::copyBufferRegion`)의 도착이다(감사 R-15, 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
          *            내용은 GPU 복사나, 동적 메시면 `updateBufferRegions` 의 스테이징 복사로 들어온다(`GPUMeshVertexPool::queueMeshFill`). 백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) ·
-         *            Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리) · DX11 DEFAULT · GL 빈 `glBufferData` · WebGPU CopyDst · CopySrc. 처음 내용은 0 이다(DX12 · Vulkan 은 정해지지 않아 복사 전에는 읽지 않는다).
+         *            Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리) · DX11 DEFAULT · GL 빈 `glBufferData` · WebGPU CopyDst · CopySrc. 처음 내용은 정해지지 않는다 — 채우기 전에는 읽지 않는다.
+         *          - `GPUIndex`: 내용 없이 GPU 쪽에만 있는 인덱스 버퍼. `GPUVertex` 와 같은 길로 채운다(정점 풀의 인덱스 버퍼).
          *          - `Index`: 내용을 담아 만드는 인덱스 버퍼(uint16, uint32). 인덱스 크기는 바인딩할 때(`setIndexBuffer`) 다시 알려 준다. 백엔드마다 인덱스 버퍼 용도로 만든다 — 구조화 버퍼로
          *            대신하면 D3D11 은 BUFFER_STRUCTURED 에 BIND_INDEX_BUFFER 를 붙일 수 없고 Vulkan 은 검증 레이어가 용도 위반으로 잡는다.
          *          - `Readback`: GPU 에서 CPU 로 되읽을 버퍼(원소 크기 x 원소 수 바이트). `IRHICommandList::copyBufferToReadback` 이 채우고, 그 프레임이 끝난 뒤(`enqueueFrameCompletion` 의 `Completed`)
@@ -934,7 +935,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 버퍼를 만듭니다. 백엔드는 종류(`RHIBufferDesc::_type`)를 switch 로 가른다(언리얼 `FDynamicRHI::RHICreateBuffer` 도 서술 하나를 받는 가상 하나다).
-         * @details 입구가 검사한 서술만 온다. `Vertex` · `Index` 는 복사 정렬로 늘린 크기와 끝을 0 으로 채운 내용이, `GPUVertex` 는 늘린 크기가 온다.
+         * @details 입구가 검사한 서술만 온다. `Vertex` · `Index` 는 복사 정렬로 늘린 크기와 끝을 0 으로 채운 내용이, `GPUVertex` · `GPUIndex` 는 늘린 크기가 온다.
          *          `ConstantPage` 는 그 종류로 오고, 입구가 만든 뒤 `Constant` 로 적는다.
          */
         [[nodiscard]] FUNCTION( TestCallable )

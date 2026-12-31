@@ -107,8 +107,8 @@ SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierCheckFollowsFactoryType )
 }
 
 /**
- * @brief [RHIBufferCopyTest] 복사 · 간접 인자 · 되읽기 입구는 만든 입구의 종류로 거절한다 — 상수 · 인덱스 · 읽기 버퍼는 원본이, 정점 · 상수 · 인덱스 버퍼는 도착이, 구조 버퍼가 아닌 것은 간접 인자가 못 된다
- * @details Vulkan 의 상수 · 인덱스 버퍼에는 TRANSFER_SRC 가 없고 WebGPU 는 용도 없는 버퍼를 넣으면 프레임 기록 전체를 버린다. 놓은 핸들은 종류가 지워져 거절된다.
+ * @brief [RHIBufferCopyTest] 복사 · 간접 인자 · 되읽기 입구는 만든 입구의 종류로 거절한다 — 상수 · 읽기 버퍼는 원본이, 내용을 담은 정점 · 인덱스 버퍼와 상수 버퍼는 도착이, 구조 버퍼가 아닌 것은 간접 인자가 못 된다
+ * @details Vulkan 의 상수 버퍼에는 TRANSFER_SRC 가 없고 WebGPU 는 용도 없는 버퍼를 넣으면 프레임 기록 전체를 버린다. 놓은 핸들은 종류가 지워져 거절된다.
  *          변이: 입구가 종류를 보지 않으면 백엔드 수가 올라 진다. 장치가 놓을 때 종류를 지우지 않으면 마지막 복사가 나가 진다.
  */
 SW_TEST_CASE( RHIBufferCopyTest, BufferTypeDecidesCopyIndirectAndReadback )
@@ -118,19 +118,23 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferTypeDecidesCopyIndirectAndReadback )
     const RHIBufferHandle       structured = device.makeBuffer( RHIBufferType::Structured );
     const RHIBufferHandle       constant   = device.makeBuffer( RHIBufferType::Constant );
     const RHIBufferHandle       index      = device.makeBuffer( RHIBufferType::Index );
+    const RHIBufferHandle       gpuIndex   = device.makeBuffer( RHIBufferType::GPUIndex );
     const RHIBufferHandle       vertex     = device.makeBuffer( RHIBufferType::Vertex );
     const RHIBufferHandle       readback   = device.makeBuffer( RHIBufferType::Readback );
     const RHIBufferHandle       released   = device.makeBuffer( RHIBufferType::Structured );
     SW_EXPECT_LOG( "RHI.BufferTypeRejected" );
 
     context.copyBufferRegion( structured, 0, constant, 0, 16 ); // 원본이 상수 버퍼
-    context.copyBufferRegion( structured, 0, index, 0, 16 );    // 원본이 인덱스 버퍼
+    context.copyBufferRegion( index, 0, structured, 0, 16 );    // 도착이 내용을 담은 인덱스 버퍼
     context.copyBufferRegion( vertex, 0, structured, 0, 16 );   // 도착이 내용을 담은 정점 버퍼
     SW_EXPECT_EQUAL( 0u, context._copyRegionCount );
     context.copyBufferRegion( structured, 0, vertex, 0, 16 );
     SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
+    context.copyBufferRegion( gpuIndex, 0, index, 0, 16 ); // 렌더 프록시 → 정점 풀
+    context.copyBufferRegion( structured, 0, gpuIndex, 0, 16 ); // 옛 풀이 원본이다
+    SW_EXPECT_EQUAL( 3u, context._copyRegionCount );
 
-    context.copyBufferToReadback( index, readback, 16 );    // 원본이 인덱스 버퍼
+    context.copyBufferToReadback( constant, readback, 16 ); // 원본이 상수 버퍼
     context.copyBufferToReadback( structured, vertex, 16 ); // 도착이 읽기 버퍼가 아니다
     SW_EXPECT_EQUAL( 0u, context._readbackCopyBytes );
     context.copyBufferToReadback( structured, readback, 16 );
@@ -155,7 +159,7 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferTypeDecidesCopyIndirectAndReadback )
 
     device.releaseHandle( released );
     context.copyBufferRegion( structured, 0, released, 0, 16 );
-    SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
+    SW_EXPECT_EQUAL( 3u, context._copyRegionCount );
 }
 
 /**
@@ -273,7 +277,7 @@ SW_TEST_CASE( RHIBufferCopyTest, UnknownHandlesAreRejected )
 
 /**
  * @brief [RHIBufferCopyTest] 버퍼 갱신은 상수 · 되읽기 버퍼를 빼고 받고, SRV 는 구조 · 상수 버퍼만, UAV 는 구조 버퍼만 받는다
- * @details 부르는 곳 전수: 갱신은 RHIStructuredBuffer · GPUDeformPool · GPUScene(모두 구조 버퍼)과 GPUMeshVertexPool(GPU 정점 풀 · 인덱스 버퍼), SRV 는 RHIStructuredBuffer · RHIConstantBuffer, UAV 는 RHIStructuredBuffer 다.
+ * @details 부르는 곳 전수: 갱신은 RHIStructuredBuffer · GPUDeformPool · GPUScene(모두 구조 버퍼)과 GPUMeshVertexPool(GPU 정점 · 인덱스 버퍼), SRV 는 RHIStructuredBuffer · RHIConstantBuffer, UAV 는 RHIStructuredBuffer 다.
  *          변이: 입구가 종류를 보지 않으면 백엔드 수가 올라 진다.
  */
 SW_TEST_CASE( RHIBufferCopyTest, BufferTypeDecidesUpdateAndBindlessViews )
@@ -283,6 +287,7 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferTypeDecidesUpdateAndBindlessViews )
     const RHIBufferHandle gpuVertex  = factory.makeBuffer( RHIBufferType::GPUVertex );
     const RHIBufferHandle constant   = factory.makeBuffer( RHIBufferType::Constant );
     const RHIBufferHandle index      = factory.makeBuffer( RHIBufferType::Index );
+    const RHIBufferHandle gpuIndex   = factory.makeBuffer( RHIBufferType::GPUIndex );
     const RHIBufferHandle vertex     = factory.makeBuffer( RHIBufferType::Vertex );
     const uint32          value      = 1;
     SW_EXPECT_LOG( "RHI.BufferTypeRejected" );
@@ -295,7 +300,8 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferTypeDecidesUpdateAndBindlessViews )
     SW_EXPECT_TRUE( factory.updateBuffer( gpuVertex, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
     SW_EXPECT_TRUE( factory.updateBuffer( vertex, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
     SW_EXPECT_TRUE( factory.updateBuffer( index, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
-    SW_EXPECT_EQUAL( 4u, factory._bufferUpdateCount );
+    SW_EXPECT_TRUE( factory.updateBuffer( gpuIndex, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( 5u, factory._bufferUpdateCount );
     // 백엔드의 `Busy` 는 그대로 부르는 쪽에 간다(다음 프레임에 다시 낸다).
     factory._bufferUpdateResult = RHISubmitResult::Busy;
     SW_EXPECT_TRUE( factory.updateBuffer( structured, &value, sizeof( value ) ) == RHISubmitResult::Busy );

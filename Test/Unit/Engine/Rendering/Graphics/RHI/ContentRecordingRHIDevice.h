@@ -8,7 +8,7 @@
 
 namespace sw::test
 {
-    /** @brief 받아들인 `updateBufferRegions` 와 정점 버퍼 첫 내용의 바이트를 버퍼마다 목적 자리에 모아 두는 가짜 장치입니다(올린 내용과 양을 본다). */
+    /** @brief 받아들인 `updateBufferRegions` 와 정점 · 인덱스 버퍼 첫 내용의 바이트를 버퍼마다 목적 자리에 모아 두는 가짜 장치입니다(올린 내용과 양을 본다). */
     class ContentRecordingRHIDevice final : public FakeRHIDevice
     {
     public:
@@ -57,11 +57,12 @@ namespace sw::test
         }
 
     protected: // 기반처럼 보호 구역이다
-        /** @brief 정점 버퍼의 첫 내용도 남깁니다(렌더 프록시가 복사 원본이다). 갱신이 아니라 올린 바이트에는 넣지 않습니다. */
+        /** @brief 정점 · 인덱스 버퍼의 첫 내용도 남깁니다(렌더 프록시가 복사 원본이다). 갱신이 아니라 올린 바이트에는 넣지 않습니다. */
         RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
         {
-            const RHIBufferHandle buffer = FakeRHIDevice::createBufferNative( desc );
-            if ( desc._type == RHIBufferType::Vertex && desc._pInitialData != nullptr )
+            const RHIBufferHandle buffer    = FakeRHIDevice::createBufferNative( desc );
+            const bool            bGeometry = desc._type == RHIBufferType::Vertex || desc._type == RHIBufferType::Index;
+            if ( bGeometry && desc._pInitialData != nullptr )
             {
                 const uint8* const pBytes = static_cast<const uint8*>( desc._pInitialData );
                 _mapContent[buffer].assign( pBytes, pBytes + desc._sizeBytes );

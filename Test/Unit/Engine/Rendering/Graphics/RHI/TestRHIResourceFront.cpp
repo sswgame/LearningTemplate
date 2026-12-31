@@ -143,6 +143,7 @@ SW_TEST_CASE( RHIResourceFrontTest, InvalidCreationNeverReachesTheBackend )
     SW_EXPECT_FALSE( geometry.createVertex( device, nullptr, sizeof( value ) ) );
     SW_EXPECT_FALSE( geometry.createIndex( device, &value, 0 ) );
     SW_EXPECT_FALSE( geometry.createGPUVertex( device, 0 ) );
+    SW_EXPECT_FALSE( geometry.createGPUIndex( device, 0 ) );
     SW_EXPECT_TRUE( device._uniqueLiveBuffer.empty() );
     SW_EXPECT_TRUE( geometry.createVertex( device, &value, sizeof( value ) ) );
     geometry.release( &device );

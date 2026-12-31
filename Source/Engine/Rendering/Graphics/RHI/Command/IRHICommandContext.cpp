@@ -26,10 +26,10 @@ namespace sw
     {
         struct IRHICommandContextInternal
         {
-            // 다섯 백엔드의 생성 용도가 모두 허락하는 종류만 받는다(`RHIBufferType`). 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없고,
-            // 정점 버퍼는 내용을 담아 만든 정적 버퍼라 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `createBuffer(GPUVertex)`). 간접 인자 용도는 구조 버퍼에만 있다(VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT · WGPUBufferUsage_Indirect).
-            static constexpr RHIBufferTypeSet kCopySourceTypes{ RHIBufferType::Structured, RHIBufferType::Vertex, RHIBufferType::GPUVertex };
-            static constexpr RHIBufferTypeSet kCopyDestinationTypes{ RHIBufferType::Structured, RHIBufferType::GPUVertex };
+            // 다섯 백엔드의 생성 용도가 모두 허락하는 종류만 받는다(`RHIBufferType`). 상수 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없고,
+            // `Vertex` · `Index` 는 내용을 담아 만든 정적 버퍼라 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `GPUVertex` · `GPUIndex`). 간접 인자 용도는 구조 버퍼에만 있다(VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT · WGPUBufferUsage_Indirect).
+            static constexpr RHIBufferTypeSet kCopySourceTypes{ RHIBufferType::Structured, RHIBufferType::Vertex, RHIBufferType::GPUVertex, RHIBufferType::Index, RHIBufferType::GPUIndex };
+            static constexpr RHIBufferTypeSet kCopyDestinationTypes{ RHIBufferType::Structured, RHIBufferType::GPUVertex, RHIBufferType::GPUIndex };
             static constexpr RHIBufferTypeSet kIndirectArgumentTypes{ RHIBufferType::Structured };
             static constexpr RHIBufferTypeSet kReadbackTypes{ RHIBufferType::Readback };
             // UAV 등록(`registerBindlessBufferUAV`)이 받는 종류만 컴퓨트가 쓴다.

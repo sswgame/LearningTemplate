@@ -75,19 +75,22 @@ namespace sw
             }
             case RHIBufferType::Vertex:
             {
-                return createFilledBuffer( desc._pInitialData, desc._sizeBytes, D3D11_BIND_VERTEX_BUFFER );
+                return createDefaultBuffer( desc._pInitialData, desc._sizeBytes, D3D11_BIND_VERTEX_BUFFER );
             }
             case RHIBufferType::GPUVertex:
             {
-                // DX11 의 정점 버퍼는 원래 DEFAULT 사용이라 복사(`CopySubresourceRegion`)의 도착이 된다. 채움 함수가 내용을 요구해 0 으로 채워 만든다.
-                const vector<uint8> listZero( desc._sizeBytes, uint8{ 0 } );
-                return createFilledBuffer( listZero.data(), desc._sizeBytes, D3D11_BIND_VERTEX_BUFFER );
+                // DEFAULT 사용이라 복사(`CopySubresourceRegion`)의 도착이 된다. 자리만 잡는다 — 풀 용량만큼의 0 을 CPU 에서 만들어 올리면 풀이 커지는 프레임이 그만큼 길어진다.
+                return createDefaultBuffer( nullptr, desc._sizeBytes, D3D11_BIND_VERTEX_BUFFER );
+            }
+            case RHIBufferType::GPUIndex:
+            {
+                return createDefaultBuffer( nullptr, desc._sizeBytes, D3D11_BIND_INDEX_BUFFER );
             }
             case RHIBufferType::Index:
             {
                 // 인덱스 크기는 걸 때(setIndexBuffer) 정한다. D3D11 규칙상 인덱스 버퍼는 BIND_INDEX_BUFFER 로 만들어야 하고
                 // 구조버퍼(BUFFER_STRUCTURED)에는 그 플래그를 붙일 수 없다. 주의: 구조버퍼로 만들어도 드라이버가 받아 줘 그려지므로 틀려도 티가 안 난다.
-                return createFilledBuffer( desc._pInitialData, desc._sizeBytes, D3D11_BIND_INDEX_BUFFER );
+                return createDefaultBuffer( desc._pInitialData, desc._sizeBytes, D3D11_BIND_INDEX_BUFFER );
             }
             case RHIBufferType::Readback:
             {
@@ -235,7 +238,7 @@ namespace sw
 
     RHISubmitResult D3D11RHIDevice::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
-        // 정점 · 인덱스 버퍼도 DEFAULT 사용 버퍼다(createFilledBuffer). 즉시 컨텍스트의 UpdateSubresource 상자 갱신이 그대로 맞고 순서는 드라이버가 맞춘다.
+        // 정점 · 인덱스 버퍼도 DEFAULT 사용 버퍼다(createDefaultBuffer). 즉시 컨텍스트의 UpdateSubresource 상자 갱신이 그대로 맞고 순서는 드라이버가 맞춘다.
         if ( _immediateContext.isValid() == false )
             return RHISubmitResult::Rejected;
         ID3D11Buffer* pResource = resolveBuffer( regions.getBuffer() );
@@ -274,7 +277,7 @@ namespace sw
         return RHISubmitResult::Accepted;
     }
 
-    RHIBufferHandle D3D11RHIDevice::createFilledBuffer( const void* pData, uint32 sizeBytes, uint32 bindFlags )
+    RHIBufferHandle D3D11RHIDevice::createDefaultBuffer( const void* pData, uint32 sizeBytes, uint32 bindFlags )
     {
         D3D11_BUFFER_DESC bufferDesc{};
         bufferDesc.Usage          = D3D11_USAGE_DEFAULT;
@@ -282,11 +285,12 @@ namespace sw
         bufferDesc.BindFlags      = bindFlags;
         bufferDesc.CPUAccessFlags = 0;
 
+        // 내용이 없으면 자리만 잡는다(DEFAULT 는 NULL 을 받고 처음 내용은 정해지지 않는다). https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11device-createbuffer
         D3D11_SUBRESOURCE_DATA init{};
         init.pSysMem = pData;
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
-        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateBuffer( &bufferDesc, &init, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateBuffer( &bufferDesc, pData != nullptr ? &init : nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
             return nullptr;
 
         return storeBuffer( std::move( buffer ) );

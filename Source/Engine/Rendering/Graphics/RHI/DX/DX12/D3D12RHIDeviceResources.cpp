@@ -106,7 +106,11 @@ namespace sw
             }
             case RHIBufferType::GPUVertex:
             {
-                return createGPUVertexBufferResource( desc._sizeBytes );
+                return createGeometryBufferResource( desc._sizeBytes, kVertexRead );
+            }
+            case RHIBufferType::GPUIndex:
+            {
+                return createGeometryBufferResource( desc._sizeBytes, D3D12_RESOURCE_STATE_INDEX_BUFFER );
             }
             case RHIBufferType::Index:
             {
@@ -719,11 +723,9 @@ namespace sw
     RHIBufferHandle D3D12RHIDevice::createDefaultBufferWithData( const void* pData, uint32 sizeBytes, D3D12_RESOURCE_STATES readState )
     {
         // 내용은 스테이징 복사로 올린다(`recordBufferCopies` — 이번 프레임 리스트보다 먼저 실행된다).
-        const RHIBufferHandle handle = createGPUVertexBufferResource( sizeBytes );
+        const RHIBufferHandle handle = createGeometryBufferResource( sizeBytes, readState );
         if ( handle == nullptr )
             return nullptr;
-        if ( D3D12RHIDevice::BufferRecord* const pRecord = findBufferRecord( handle ) )
-            pRecord->_uploadReadState = readState; // 핸들을 돌려주기 전이라 락 없이 쓴다
         // 새 버퍼의 첫 내용은 제출 맨 앞에 실행된다 — 어느 스레드 · 어느 자리에서 만들어도 이 버퍼를 쓰는 기록보다 먼저다(Vulkan `uploadDeviceLocal` 과 같다).
         const RHIBufferCopyRegion     region{ 0, 0, sizeBytes };
         const utf8* const             pCaller   = "createBuffer(Vertex) · createBuffer(Index)";
@@ -732,9 +734,9 @@ namespace sw
         return releaseIfUploadFailed( handle, bUploaded, sizeBytes, pCaller );
     }
 
-    RHIBufferHandle D3D12RHIDevice::createGPUVertexBufferResource( uint32 sizeBytes )
+    RHIBufferHandle D3D12RHIDevice::createGeometryBufferResource( uint32 sizeBytes, D3D12_RESOURCE_STATES readState )
     {
-        // default 힙 — 복사의 도착이 된다(`createBuffer(Vertex)` · `createBuffer(Index)` 도 이 버퍼에 첫 내용을 복사한다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant 로 옮긴다).
+        // default 힙 — 복사의 도착이 된다(`createBuffer(Vertex)` · `createBuffer(Index)` 도 이 버퍼에 첫 내용을 복사한다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant · Index 로 옮긴다).
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         if ( createResource( D3D12_HEAP_TYPE_DEFAULT, D3D12RHIResourcePreset::makeBufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COMMON, nullptr, L"GeometryBuffer", buffer ) == false )
             return nullptr;
@@ -742,7 +744,7 @@ namespace sw
         if ( D3D12RHIDevice::BufferRecord* const pRecord = findBufferRecord( handle ) )
         {
             pRecord->_bTrackedState   = SW_TRUE; // 핸들을 돌려주기 전이라 락 없이 켠다(`createBuffer(Structured)` 와 같다)
-            pRecord->_uploadReadState = D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+            pRecord->_uploadReadState = readState;
         }
         return handle;
     }

@@ -1,6 +1,6 @@
 /**
  * @file TestGPUMeshVertexPoolCopy.cpp
- * @brief 정점 풀이 CPU 정점 대신 렌더 프록시 정점 버퍼에서 GPU 복사로 채우는가(감사 R-15 후속 1)입니다 — 복사는 쌓였다가 프레임 업로드 단계가 기록한다.
+ * @brief 정점 풀이 CPU 사본 대신 렌더 프록시 정점 · 인덱스 버퍼에서 GPU 복사로 채우는가(감사 R-15 후속 1)입니다 — 복사는 쌓였다가 프레임 업로드 단계가 기록한다.
  * @details 디바이스 · 리스트는 가짜(`FakeRHIDevice.h`)이고 팩토리는 버퍼 핸들만 내는 `test::FakeRHIDevice` 다. 복사 내용이 아니라 원본 · 도착 · 오프셋 · 크기를 본다.
  */
 #include "pch.h"
@@ -35,7 +35,7 @@ namespace
 } // namespace
 
 /**
- * @brief [GPUMeshVertexPoolCopyTest] 프록시 버퍼가 있는 메시는 풀에 GPU 복사(위치 · 속성 두 구간)로 들고, 복사는 프레임 업로드 단계가 기록할 때까지 쌓인다
+ * @brief [GPUMeshVertexPoolCopyTest] 프록시 버퍼가 있는 메시는 풀에 GPU 복사(위치 · 속성 두 구간과 인덱스)로 들고, 복사는 프레임 업로드 단계가 기록할 때까지 쌓인다
  * @details 변이: 풀이 CPU 정점으로 쓰면 복사가 쌓이지 않고 스테이징 갱신 수가 오른다. 속성 구간 원본 오프셋을 0 으로 두면 둘째 복사 단언이 진다.
  */
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
@@ -54,7 +54,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
     test::FakeRHICommandList list{ 0 };
     pool.recordPendingCopies( list, device );
     SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), list._listBufferCopy.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), list._listBufferCopy.size() );
     const GPUMeshVertexPool::Placement          placement = pool.getPlacementOf( mesh.get() );
     const test::FakeRHICommandList::BufferCopy& position  = list._listBufferCopy[0];
     const test::FakeRHICommandList::BufferCopy& attribute = list._listBufferCopy[1];
@@ -66,7 +66,12 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
     SW_EXPECT_EQUAL( static_cast<uint64>( mesh->getAttributeStreamOffset() ), attribute._sourceOffset );
     SW_EXPECT_EQUAL( static_cast<uint64>( pool.getAttributeOffset() ) + static_cast<uint64>( placement._baseVertex ) * constant::render::MeshVertexTable::getMeshAttributeStride( MeshVertexFormat::Packed ),
                      attribute._destinationOffset );
-    SW_EXPECT_EQUAL( list._transitionCount, 4u ); // 앞 둘 + 뒤 둘 — 원본 · 도착이 같은 잇따른 복사 둘이 전이 한 쌍을 나눠 쓴다
+    const test::FakeRHICommandList::BufferCopy& index = list._listBufferCopy[2];
+    SW_EXPECT_EQUAL( mesh->getRenderData().getIndexBuffer(), index._source );
+    SW_EXPECT_EQUAL( pool.getIndexBuffer(), index._destination );
+    SW_EXPECT_EQUAL( static_cast<uint64>( placement._firstIndex ) * GPUMeshVertexPool::kIndexStride, index._destinationOffset );
+    SW_EXPECT_EQUAL( uint64{ 4 } * GPUMeshVertexPool::kIndexStride, index._sizeBytes ); // 인덱스 셋을 4 바이트 배수로 올렸다
+    SW_EXPECT_EQUAL( list._transitionCount, 8u ); // 정점 버퍼 쌍과 인덱스 버퍼 쌍마다 앞 둘 + 뒤 둘 — 원본 · 도착이 같은 잇따른 복사 둘이 전이 한 쌍을 나눠 쓴다
     pool.release( &device );
     mesh->getRenderData().releaseRHI( &device );
 }
@@ -91,10 +96,10 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, CopiesOfARemovedMeshAreDropped )
     SW_EXPECT_EQUAL( 2u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
     test::FakeRHICommandList list{ 0 };
     pool.recordPendingCopies( list, device );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), list._listBufferCopy.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), list._listBufferCopy.size() );
     for ( const test::FakeRHICommandList::BufferCopy& copy : list._listBufferCopy )
     {
-        SW_EXPECT_EQUAL( meshB->getRenderData().getVertexBuffer(), copy._source );
+        SW_EXPECT_TRUE( copy._source == meshB->getRenderData().getVertexBuffer() || copy._source == meshB->getRenderData().getIndexBuffer() );
     }
     pool.release( &device );
     for ( const shared_ptr<Mesh>& mesh : { meshA, meshB } )
@@ -115,7 +120,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, MeshWithoutProxyUploadsCPUVertices )
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
-    SW_EXPECT_EQUAL( 1u, device._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount ); // 인덱스 + 정점
     pool.release( &device );
 }
 
@@ -196,7 +201,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_EQUAL( 1u, device._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
     SW_EXPECT_FALSE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) ); // 같은 내용 — 올릴 것이 없다
 
     const Mesh* const  pAddress = mesh.get();
@@ -206,7 +211,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
     SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ) );
     SW_REQUIRE_TRUE( mesh.get() == pAddress );
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_EQUAL( 3u, device._bufferUpdateCount ); // 새 내용을 다시 올렸다(정점 + 새 자리의 인덱스)
+    SW_EXPECT_EQUAL( 4u, device._bufferUpdateCount ); // 새 내용을 다시 올렸다(새 자리의 인덱스 + 정점)
     SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != kInvalidPoolBase );
     SW_EXPECT_EQUAL( 3u, GPUMeshVertexPoolTestAccess::getVertexCount( pool ) ); // 옛 내용의 구간은 돌려받았다
     pool.release( &device );
@@ -217,20 +222,96 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, LimitComesFromTheCaller )
 {
     test::FakeRHIDevice    device;
     constexpr uint32       kSmallLimit = 64u * 1024u;
-    const shared_ptr<Mesh> mesh        = Mesh::create( MeshCPUAccess::Keep );
-    vector<uint32>         listIndex;
-    for ( uint32 index = 0; index < kSmallLimit + 2u; ++index )
+    const shared_ptr<Mesh> meshA       = Shapes::makeWideMesh( 40000u );
+    const shared_ptr<Mesh> meshB       = Shapes::makeWideMesh( 40000u );
+    const vector<Mesh*>    listMesh{ meshA.get(), meshB.get() };
+    const auto             countPlaced = [&listMesh]( const GPUMeshVertexPool& pool )
     {
-        listIndex.push_back( index );
-    }
-    SW_REQUIRE_TRUE( mesh->setGeometry( vector<MeshVertex>( kSmallLimit + 2u ), std::move( listIndex ) ) );
+        uint32 placedCount = 0;
+        for ( const Mesh* pMesh : listMesh )
+        {
+            placedCount += pool.getPlacementOf( pMesh )._baseVertex != kInvalidPoolBase ? 1u : 0u;
+        }
+        return placedCount;
+    };
     SW_EXPECT_LOG( "GPUMeshVertexPool.VertexPoolFullVertices" );
     GPUMeshVertexPool small{ MeshVertexFormat::Packed };
-    (void)small.update( &device, vector<Mesh*>{ mesh.get() }, kSmallLimit );
-    SW_EXPECT_TRUE( small.getPlacementOf( mesh.get() )._baseVertex == kInvalidPoolBase );
+    (void)small.update( &device, listMesh, kSmallLimit );
+    SW_EXPECT_EQUAL( 1u, countPlaced( small ) );
     GPUMeshVertexPool large{ MeshVertexFormat::Packed };
-    (void)large.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices );
-    SW_EXPECT_TRUE( large.getPlacementOf( mesh.get() )._baseVertex != kInvalidPoolBase );
+    (void)large.update( &device, listMesh, kMaxPoolVertices );
+    SW_EXPECT_EQUAL( 2u, countPlaced( large ) );
+    small.release( &device );
+    large.release( &device );
+}
+
+/**
+ * @brief [GPUMeshVertexPoolCopyTest] 풀이 커져도 있던 메시의 인덱스를 다시 올리지 않고, 옮긴 인덱스는 메시의 것과 같다
+ * @details 예전에는 다시 꾸릴 때마다 모든 메시의 CPU 인덱스를 용량만큼 이어 붙여 새 버퍼의 첫 내용으로 올렸다(RT.GPUScene.vertexPool 의 튀는 프레임).
+ *          프록시가 있는 메시 · 없는 메시 · 동적 메시가 섞여 있다. 변이: 다시 꾸리기가 CPU 인덱스를 올리면 바이트 단언이, 옛 자리를 잘못 읽으면 내용 단언이 진다.
+ */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, GrowingThePoolCopiesIndicesFromTheOldPool )
+{
+    test::ContentRecordingRHIDevice device;
+    const auto                      makeMesh = []( uint32 vertexCount, vector<uint32> listIndex )
+    {
+        const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+        SW_EXPECT_TRUE( mesh->setGeometry( vector<MeshVertex>( vertexCount ), std::move( listIndex ) ) );
+        return mesh;
+    };
+    const shared_ptr<Mesh> proxyMesh   = makeMesh( 30000u, { 29999u, 7u, 1u } );
+    const shared_ptr<Mesh> cpuOnly   = makeMesh( 4u, { 3u, 1u, 0u, 2u, 0u, 3u } );
+    const shared_ptr<Mesh> dynamic   = Mesh::create( MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> lateMesh  = makeMesh( 40000u, { 39999u, 5u, 6u } );
+    const auto             drawFrame = [&device]( GPUMeshVertexPool& pool )
+    {
+        test::FakeRHICommandList list{ 0 };
+        pool.recordPendingCopies( list, device );
+        device.applyCopies( list );
+    };
+    SW_REQUIRE_TRUE( dynamic->setDynamicVertices( vector<MeshVertex>( 3 ) ) );
+    SW_REQUIRE_TRUE( proxyMesh->getRenderData().initRHI( &device ) );
+    SW_REQUIRE_TRUE( lateMesh->getRenderData().initRHI( &device ) );
+
+    GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
+    vector<Mesh*>     listMesh{ proxyMesh.get(), cpuOnly.get(), dynamic.get() };
+    SW_REQUIRE_TRUE( pool.update( &device, listMesh, kMaxPoolVertices ) );
+    drawFrame( pool );
+    const RHIBufferHandle oldIndexBuffer = pool.getIndexBuffer();
+
+    const uint64 bytesBefore = device._bufferUpdateBytes;
+    listMesh.push_back( lateMesh.get() );
+    SW_REQUIRE_TRUE( pool.update( &device, listMesh, kMaxPoolVertices ) );
+    drawFrame( pool );
+    SW_REQUIRE_TRUE( pool.getIndexBuffer() != oldIndexBuffer ); // 첫 용량(64 Ki 정점)을 넘어 다시 꾸렸다
+    SW_EXPECT_EQUAL( bytesBefore, device._bufferUpdateBytes );
+    for ( const Mesh* pMesh : listMesh )
+    {
+        const uint32 firstIndex = pool.getPlacementOf( pMesh )._firstIndex;
+        SW_REQUIRE_TRUE( firstIndex != kInvalidPoolBase );
+        const vector<uint32>& listIndex = pMesh->getIndices();
+        SW_REQUIRE_TRUE( device.getContentBytes( pool.getIndexBuffer() ) >= ( firstIndex + listIndex.size() ) * GPUMeshVertexPool::kIndexStride );
+        for ( size_t index = 0; index < listIndex.size(); ++index )
+        {
+            SW_EXPECT_EQUAL( listIndex[index], static_cast<uint32>( device.read<uint16>( pool.getIndexBuffer(), ( firstIndex + index ) * GPUMeshVertexPool::kIndexStride ) ) );
+        }
+    }
+    pool.release( &device );
+    proxyMesh->getRenderData().releaseRHI( &device );
+    lateMesh->getRenderData().releaseRHI( &device );
+}
+
+/** @brief [GPUMeshVertexPoolCopyTest] 풀 인덱스는 uint16 이라 그릴 정점이 65536 개인 메시까지 담고, 하나라도 넘으면 담지 않는다(자기 uint32 버퍼로 그린다) */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, OnlyShortIndexMeshesEnterThePool )
+{
+    test::FakeRHIDevice    device;
+    const shared_ptr<Mesh> fits  = Shapes::makeWideMesh( 65536u );
+    const shared_ptr<Mesh> large = Shapes::makeWideMesh( 65537u );
+    GPUMeshVertexPool      pool{ MeshVertexFormat::Packed };
+    SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ fits.get(), large.get() }, kMaxPoolVertices ) );
+    SW_EXPECT_TRUE( pool.getPlacementOf( fits.get() )._baseVertex != kInvalidPoolBase );
+    SW_EXPECT_TRUE( pool.getPlacementOf( large.get() )._baseVertex == kInvalidPoolBase );
+    pool.release( &device );
 }
 
 /**

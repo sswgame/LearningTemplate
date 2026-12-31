@@ -30,8 +30,8 @@ namespace sw
     /**
      * @brief 버퍼의 종류입니다. `IRHIDevice::createBuffer` 가 서술(`RHIBufferDesc::_type`)로 받아 백엔드 생성을 고르고 만들 때 적는다(`IRHIDevice::trackCreated`).
      *        복사 · 간접 인자 · 되읽기 입구는 백엔드를 묻지 않고 적힌 값으로 거절한다.
-     * @details 받는 종류는 다섯 백엔드의 생성 용도가 모두 허락하는 것만이다. 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없어 복사 원본이 될 수 없다.
-     *          정점 버퍼(`Vertex`, 내용을 담아 만든 정적 버퍼) · 상수 · 인덱스 버퍼는 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `GPUVertex`). 간접 인자 용도(Vulkan INDIRECT_BUFFER · WebGPU Indirect)는 구조 버퍼에만 있다.
+     * @details 받는 종류는 다섯 백엔드의 생성 용도가 모두 허락하는 것만이다. 상수 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없어 복사 원본이 될 수 없다.
+     *          내용을 담아 만든 정점 · 인덱스 버퍼(`Vertex` · `Index`)와 상수 버퍼는 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `GPUVertex` · `GPUIndex`). 간접 인자 용도(Vulkan INDIRECT_BUFFER · WebGPU Indirect)는 구조 버퍼에만 있다.
      */
     ENUM()
     enum class RHIBufferType : uint8
@@ -42,6 +42,7 @@ namespace sw
         GPUVertex,    ///< 복사로 채우는 정점 버퍼(`_sizeBytes`)
         Index,        ///< 내용을 담아 만드는 인덱스 버퍼(`_pInitialData` · `_sizeBytes`)
         Readback,     ///< 되읽기 버퍼(`_elementSize` · `_elementCount`). 입구가 곱을 검사해 `_sizeBytes` 를 채운 뒤 백엔드에 넘긴다
+        GPUIndex,     ///< 복사로 채우는 인덱스 버퍼(`_sizeBytes`)
         ConstantPage, ///< 구간으로 나눠 쓰는 상수 버퍼 페이지(`_sizeBytes`). 만든 뒤에는 `Constant` 로 적는다(구간 · 갱신 규칙이 같다)
     };
 
