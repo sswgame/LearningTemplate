@@ -37,6 +37,7 @@
 #include "Engine/World/Scene/ISceneRenderBinding.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneContentPreload.h"
+#include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneLaunchVariables.h"
 #include "Engine/World/Scene/ScenePlaySnapshot.h"
@@ -1018,12 +1019,21 @@ namespace sw
         {
             ScopedTimer collectTimer{ "Scene.load.preloadCollect" };
             newScene->collectPreloadAssetPaths( listPreloadAsset );
-            // 셀로 나눈 씬 오브젝트는 지은 씬에 없다. 쿠킹 목록처럼 씬이 셀의 몫까지 붙든다.
+            // 셀로 나눈 씬 오브젝트와 꺼진 데이터 레이어의 것은 지은 씬에 없다. 쿠킹 목록처럼 씬이 그 몫까지 붙든다.
+            const auto appendNodeAssetPaths = [&listPreloadAsset]( const vector<SceneDocument::GameObjectNode>& listNode )
+            {
+                vector<string> listNodeAsset;
+                SceneContentPreload::collectNodeAssetPaths( listNode, listNodeAsset );
+                listPreloadAsset.insert( listPreloadAsset.end(), listNodeAsset.begin(), listNodeAsset.end() );
+            };
             for ( const SceneDocument::StreamingCell& cell : doc._listStreamingCell )
             {
-                vector<string> listCellAsset;
-                SceneContentPreload::collectNodeAssetPaths( cell._listGameObjectNode, listCellAsset );
-                listPreloadAsset.insert( listPreloadAsset.end(), listCellAsset.begin(), listCellAsset.end() );
+                appendNodeAssetPaths( cell._listGameObjectNode );
+            }
+            for ( const SceneDataLayerSubsystem::Group& group : newScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().getGroups() )
+            {
+                if ( group._bBuilt == false )
+                    appendNodeAssetPaths( group._listNode );
             }
             VectorUtil::sortUnique( listPreloadAsset );
         }
