@@ -14,6 +14,7 @@
 namespace sw
 {
     class NavGrid;
+    class TaskSubsystem;
 
     /**
      * @class FlowField
@@ -69,8 +70,8 @@ namespace sw
         const FlowField* acquire( const NavGrid& grid, const int2& goal );
         /** @brief 빌린 흐름장을 돌려줍니다. 이 캐시의 것이 아니거나 이미 다 돌려받았으면 아무것도 하지 않습니다. */
         void release( const FlowField* pField );
-        /** @brief 누군가 쓰는 흐름장 가운데 @p grid 가 바뀌어 낡은 것을 다시 구합니다. */
-        void refreshStale( const NavGrid& grid );
+        /** @brief 누군가 쓰는 흐름장 가운데 @p grid 가 바뀌어 낡은 것을 @p pTasks 의 워커에 나눠 다시 구합니다(nullptr 이면 직렬). 흐름장끼리 독립이라 나눈 모양과 상관없이 같은 결과입니다. */
+        void refreshStale( const NavGrid& grid, TaskSubsystem* pTasks );
         /** @brief 슬롯을 모두 버립니다. 빌려 간 포인터는 모두 무효가 됩니다. */
         void clear() { _listSlot.clear(); }
 

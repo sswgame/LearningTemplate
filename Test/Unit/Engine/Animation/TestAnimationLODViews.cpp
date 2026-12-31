@@ -18,6 +18,7 @@
 #include "Engine/Rendering/Visual/MeshLODSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/PlatformFileUtilTestAccess.h"
@@ -39,6 +40,7 @@ namespace
         uint32            _applyCount{ 0 };
         float3            _center{};
         uint32            _significancePeriod{ 1 };
+        mutable uint32    _significanceAskCount{ 0 };
         bool              _bShadowCaster{ false };
 
         bool tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const override
@@ -48,7 +50,11 @@ namespace
             return true;
         }
         bool   isRendered() const override { return true; }
-        uint32 getSignificanceFramePeriod() const override { return _significancePeriod; }
+        uint32 getSignificanceFramePeriod() const override
+        {
+            ++_significanceAskCount; // 클라이언트 하나는 워커 하나가 판정한다
+            return _significancePeriod;
+        }
         bool   isShadowCaster() const override { return _bShadowCaster; }
         void applyAnimationLOD( const AnimationLODState& state ) override
         {
@@ -156,7 +162,10 @@ SW_TEST_CASE( AnimationLODViewsTest, ParallelApplyMatchesSerial )
     SW_EXPECT_TRUE( 0u < visibleCount && visibleCount < kClientCount );
 }
 
-/** @brief [AnimationLODViewsTest] 게임이 낮게 본 오브젝트의 갱신 주기는 화면 크기가 큰 유닛에도 걸리고, 건너뛴 프레임은 보간한다 */
+/**
+ * @brief [AnimationLODViewsTest] 게임이 낮게 본 오브젝트의 갱신 주기는 화면 크기가 큰 유닛에도 걸리고, 건너뛴 프레임은 보간한다
+ * @details 씬에 중요도 컴포넌트가 없으면 유닛에게 묻지 않는다(군중 1,000 명이 프레임마다 제 컴포넌트 목록을 훑었다). 컴포넌트가 생긴 다음 판정부터 따른다.
+ */
 SW_TEST_CASE( AnimationLODViewsTest, SignificancePeriodLowersTheUpdateRate )
 {
     GameObjectManager   manager;
@@ -168,6 +177,12 @@ SW_TEST_CASE( AnimationLODViewsTest, SignificancePeriodLowersTheUpdateRate )
     animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
     animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_REQUIRE_EQUAL( 1u, client._applyCount );
+    SW_EXPECT_EQUAL( 0u, client._significanceAskCount );
+    SW_EXPECT_TRUE( client._lastState._updateRateDivisor < 4u );
+
+    SW_REQUIRE_NOT_NULL( manager.createGameObject( hashed_string( "Rated" ) )->addComponent<SignificanceComponent>() );
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_REQUIRE_EQUAL( 2u, client._applyCount );
     SW_EXPECT_TRUE( client._lastState._updateRateDivisor >= 4u );
     SW_EXPECT_TRUE( client._lastState._bInterpolate == SW_TRUE );
 }

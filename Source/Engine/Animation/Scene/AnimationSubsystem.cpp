@@ -30,6 +30,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 #include <algorithm>
 #include <functional>
@@ -137,7 +138,8 @@ namespace sw
                 AnimationLODState*                                _pState{ nullptr };
                 float3                                            _shadowSweep{}; ///< 그림자를 드리우는 방향광이 가는 벡터(길이 = 그림자 거리). 0 이면 방향광 그림자가 없다
                 uint32                                            _shadowLightCount{ 0 };
-                const AnimationSubsystem::LODBudget::ShadowLight* _pShadowLight{ nullptr }; ///< 그림자 점광 · 스포트
+                const AnimationSubsystem::LODBudget::ShadowLight* _pShadowLight{ nullptr };   ///< 그림자 점광 · 스포트
+                bool                                              _bAnySignificance{ false }; ///< 씬에 중요도 컴포넌트가 있다. 없으면 유닛마다 컴포넌트 목록을 훑지 않는다
 
                 /** @brief 화면 밖 유닛의 그림자가 어느 빛으로든 화면에 닿으면 그 유닛의 화면 크기, 아니면 0 입니다. */
                 float32 computeShadowScreenSize( const float3& center, float32 radius ) const
@@ -194,8 +196,9 @@ namespace sw
                         AnimationLODState& state = _pState[clientIndex];
                         state                    = AnimationLODState::makeState( *_pSettings, screenSize, bVisible, pClient->findBoneLOD() );
                         // 중요도 단계(게임 입력으로 정한다)가 더 긴 주기를 고르면 따른다. 건너뛴 프레임은 보간한다. 등급 · 노드 LOD 는 화면 크기의 것 그대로다.
-                        const uint32 significancePeriod = pClient->getSignificanceFramePeriod();
-                        if ( state._bVisible == SW_TRUE && significancePeriod > state._updateRateDivisor )
+                        const bool   bAsksSignificance  = _bAnySignificance && state._bVisible == SW_TRUE;
+                        const uint32 significancePeriod = bAsksSignificance ? pClient->getSignificanceFramePeriod() : 1u;
+                        if ( significancePeriod > state._updateRateDivisor )
                         {
                             state._updateRateDivisor = significancePeriod;
                             state._bInterpolate      = SW_TRUE;
@@ -581,6 +584,8 @@ namespace sw
         job._pViews    = &views;
         job._pSettings = &settings;
         job._pState    = _listScratchState.data();
+        // 중요도를 매기는 씬은 드물다. 유닛마다 "없다" 를 알아내는 값(컴포넌트 목록 훑기)을 프레임에 한 번으로 바꾼다.
+        job._bAnySignificance = manager.getComponentRegistry().getAll<SignificanceComponent>().empty() == false;
         collectShadowLights( manager, views );
         job._pShadowLight                           = _listScratchShadowLight.data();
         job._shadowLightCount                       = static_cast<uint32>( _listScratchShadowLight.size() );
