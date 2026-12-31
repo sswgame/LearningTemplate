@@ -20,6 +20,7 @@
 - 부하 재측정(`preflight.sh --from load --until load`)은 셰이더를 굽지 않는다. 먼저 `App --cook-shaders -cook-development-shaders` 를 돌린다(2026-12-31: 안 구워 46 건이 시작에서 졌다).
 - 다음 부하 재측정(옛 예산과 견주기)이 끝나면 갈래 `w-perf6-memory` 의 계측 판 올림(`5a5ff2e03b5`)을 합치고 `py -3 -m Scripts load-budget fill --all` 로 예산을 다시 채운다(`LT-wt/notes/perf-par4/memory.md`). 갈래는 그때까지 지우지 않는다.
 - 측정 뒤 1 ms 를 넘으면 맡길 남은 몫(보고 `LT-wt/notes/perf-par3/`): 세이브 찍기 약 3.5 ms 예상(`overlap.md`), 씬 뷰 7.1 ms 원인(새 구간 `GT.Editor.sceneView.*`, `sceneview.md`), RTS 유닛 이동(나누면 게임 결과가 바뀌어 사용자 결정 필요, `kittick.md`), 지형 충돌 걸기의 프레임 예산(`terraincol.md`).
+- 에디터 플레이 시작(`SceneSubsystem::setScenePlaying`)은 미리 읽기 없이 `beginPlay` 해 첫 동기 읽기가 난다: 게임의 씬 전환처럼 미리 읽은 뒤 시작한다(갈래 `w-perf7-playpreload`).
 - 절단(`SkeletalDismembermentComponent`)의 실행 중 용접도 구운 표로 바꿀지 본다(`LT-wt/notes/perf-par3/weld.md`).
 - 성능 3 차(사용자 결정 2026-12-31: 상용 엔진 방식으로): 갈래 `w-perf3-scene`(장면 전환의 객체 생성을 프레임 상한으로 나눔) · `w-perf3-weld`(용접 번호 표를 임포트 때 부품마다 굽기, 메시 형식 판 올림) · `w-perf3-bloom`(추가 화면의 블룸을 화면별 설정으로). 남은 렌더 · 게임 스레드 몫은 비동기와 워커를 최대로 써서 줄인다(사용자 지시 2026-12-31): 갈래 `w-perf5-renderpar`(상태를 기록 전에 확정하고 패스 병렬 기록, `LT-wt/notes/perf-par3/viewrec.md`) · `w-perf5-tickpar`(객체 틱 병렬).
 - 배포 배치(Ninja-Shipping)로 잰 칸 순서를 적용한다: 형식 7,781 가운데 65 형식에서 528 B 가 준다(목록 `reports/w-padship.md`). 개발 구성 크기가 늘지 않는 순서만 고른다. 빈 형식이 자리를 차지하는 멤버 15 곳(커밋 2fa093dd8fe 본문)도 `SW_NO_UNIQUE_ADDRESS` 로 줄일 수 있는지 함께 본다.
