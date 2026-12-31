@@ -125,6 +125,7 @@ namespace sw
          * @details 여기서 파일을 읽지 않는다. @p mode 가 초기화 줄에 넣으라고 하면 게임 스레드의 `initializePending` 이 디바이스로 초기화한다 — 컴포넌트는 디바이스를 모른다
          *          (언리얼의 `BeginInitResource` 자리). 이미 초기화했거나 실패한 머티리얼은 줄에 다시 넣지 않는다.
          *          `Draw` 가 없는 파일을 체커로 바꾸는 것은 씬 기본(흰색)으로 그리면 화면에서 빠진 것을 알 수 없어서다(유니티의 마젠타 오류 셰이더 자리).
+         *          이미 올라온(`Ready`) 머티리얼은 파일을 다시 확인하지 않는다 — 실행 중에 지운 파일은 올라온 판으로 계속 그린다.
          *          파일은 있는데 내용이 틀린 머티리얼은 초기화(`Material::finishLoad`)가 실패해 그려지지 않고 오류가 남는다.
          */
         [[nodiscard]] Handle acquire( string_view relativePath, AcquireMode mode );

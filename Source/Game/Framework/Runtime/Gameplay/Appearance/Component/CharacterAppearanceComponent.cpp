@@ -1956,8 +1956,8 @@ namespace sw
 
     void CharacterAppearanceComponent::assemble()
     {
-        SW_PROFILE_SCOPE( "GT.Appearance.assemble" ); // 안쪽 구간 밖의 몫은 차림 해석(`expandSpec` · `_state`)이다
-        setCanEverTick( true );                       // 표면 · 피부 층 · 걸기 대기를 틱이 본다. 할 일이 없으면 다음 틱이 다시 끈다
+        SW_PROFILE_SCOPE( "GT.Appearance.assemble" );
+        setCanEverTick( true ); // 표면 · 피부 층 · 걸기 대기를 틱이 본다. 할 일이 없으면 다음 틱이 다시 끈다
         // 일찍 돌아가도(몸 · 데이터 없음) 이 판은 한 번 시도했다 — 적지 않으면 낡은 소켓 때문에 리로드 대조가 매 프레임 다시 조립한다.
         _checkedReloadEpoch             = SharedAssetCacheLookup::getReloadEpoch();
         _bPartsStripped                 = SW_FALSE;
@@ -1977,22 +1977,25 @@ namespace sw
             return;
         }
 
-        ExpandedAppearance spec;
-        if ( expandSpec( *pDatabase, spec ) == false )
-            return;
-        // 장비의 캐릭터 조건이 새 몸을 먼저 본다 — 깨진 장비를 벗긴 뒤의 차림을 조립한다.
-        CharacterEquipmentComponent* pWorn = owner.getComponent<CharacterEquipmentComponent>();
-        if ( pWorn != nullptr )
-            pWorn->setCharacterSpec( spec );
-        CharacterAppearanceComponentInternal::applySlotOverrides( _listSlotOverride, spec._listSlot );
-        // 해석은 외형 상태 하나가 한다 — 장비 덮어쓰기와 떨어져 나감 판정이 같은 길을 지난다. 데이터 서비스가 바뀌었으면(다시 띄움) 처음부터 다시 잡는다.
-        if ( _state.usesDatabase( *pDatabase ) == false )
-            _state.initialize( *pDatabase, spec );
-        else
-            _state.setSpec( spec );
-        (void)_state.update( *pDatabase, _pEquipment ); // 바뀐 것이 없으면 지난 해석을 그대로 쓴다
         vector<AppearanceDetachEvent> listDetachEvent;
-        _state.takeDetachEvents( listDetachEvent );
+        {
+            SW_PROFILE_SCOPE( "GT.Appearance.assemble.resolve" );
+            ExpandedAppearance spec;
+            if ( expandSpec( *pDatabase, spec ) == false )
+                return;
+            // 장비의 캐릭터 조건이 새 몸을 먼저 본다 — 깨진 장비를 벗긴 뒤의 차림을 조립한다.
+            CharacterEquipmentComponent* pWorn = owner.getComponent<CharacterEquipmentComponent>();
+            if ( pWorn != nullptr )
+                pWorn->setCharacterSpec( spec );
+            CharacterAppearanceComponentInternal::applySlotOverrides( _listSlotOverride, spec._listSlot );
+            // 해석은 외형 상태 하나가 한다 — 장비 덮어쓰기와 떨어져 나감 판정이 같은 길을 지난다. 데이터 서비스가 바뀌었으면(다시 띄움) 처음부터 다시 잡는다.
+            if ( _state.usesDatabase( *pDatabase ) == false )
+                _state.initialize( *pDatabase, spec );
+            else
+                _state.setSpec( spec );
+            (void)_state.update( *pDatabase, _pEquipment ); // 바뀐 것이 없으면 지난 해석을 그대로 쓴다
+            _state.takeDetachEvents( listDetachEvent );
+        }
 
         // 같은 차림이면 여기서 끝낸다 — 부품 대조 · 소켓 표 · 머티리얼 · 표면 올리기 · 메시 조립을 다시 하지 않는다. 짓는 중인 메시 조립은 같은 입력의 것이라 그대로 둔다.
         const bool bSameKey        = _assembledKey.has_value() && *_assembledKey == computeAssemblyKey( *pBody );
@@ -2762,9 +2765,13 @@ namespace sw
         const CharacterAppearanceMeshBuild&            job   = *build;
         // 합친 메시가 있으면 몸 유닛에 건다. 합치지 못했으면(오류는 워커가 남겼다) 몸 원본만 그려지고 아래 부품별 길로 간다.
         SkeletalMeshComponent* pBodyUnit = _bodyPart >= 0 ? findSkinnedUnit( manager, static_cast<uint32>( _bodyPart ) ) : nullptr;
-        const bool             bMerged   = job._merged != nullptr && job._listMergePart.empty() == false && pBodyUnit != nullptr && applyMergedMeshes( manager, *pBodyUnit, job );
-        const bool             bAnyBaked = applyUnitMeshes( manager, pBodyUnit, bMerged, job ) || bMerged;
-        _meshAssembly.setBakedApplied( bAnyBaked );
+        {
+            SW_PROFILE_SCOPE( "GT.Appearance.meshBuild.apply.meshes" );
+            const bool bMerged   = job._merged != nullptr && job._listMergePart.empty() == false && pBodyUnit != nullptr && applyMergedMeshes( manager, *pBodyUnit, job );
+            const bool bAnyBaked = applyUnitMeshes( manager, pBodyUnit, bMerged, job ) || bMerged;
+            _meshAssembly.setBakedApplied( bAnyBaked );
+        }
+        SW_PROFILE_SCOPE( "GT.Appearance.meshBuild.apply.surface" );
         applyVisibility( manager );
         // 영역 수는 피팅 표의 영역 수다(표가 없으면 영역이 없다). 합친 구간 컴포넌트가 이제 생겼으니 표면도 다시 올린다.
         rebuildSurface( job._tables != nullptr ? static_cast<uint32>( job._tables->getRegions().size() ) : 0 );

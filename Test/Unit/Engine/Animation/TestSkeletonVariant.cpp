@@ -6,6 +6,7 @@
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Codec/IAnimationCodec.h"
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
@@ -17,6 +18,8 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/Skeletal/SkeletonTestAccess.h"
@@ -360,6 +363,7 @@ SW_TEST_CASE( SkeletonVariantTest, ChainStacksThroughCommonBase )
 /**
  * @brief [SkeletonVariantTest] 캐시로 받은 스켈레톤을 쥔 동안 곁 파일(본 LOD · 미러 표)은 캐시에 있다 — 변형은 부모의 것을 쥐고, 파일을 지운 뒤에도 컴포넌트가 받는다
  * @details 결함: 곁 파일은 이름 규칙으로 찾아 미리 읽기가 몰랐고, 스켈레톤을 거는 컴포넌트가 게임 스레드에서 읽었다. 변이: `Skeleton::loadFromAsset` 이 곁 파일을 쥐지 않으면 지운 파일을 읽으려다 진다.
+ *          컴포넌트가 걸 때마다 디스크에 파일이 있는지 물으면(예전 길, 캐릭터 하나에 여러 번) 지운 파일을 없는 것으로 보아 마지막 단언이 진다.
  */
 SW_TEST_CASE( SkeletonVariantTest, CachedSkeletonHoldsItsSideFiles )
 {
@@ -380,12 +384,19 @@ SW_TEST_CASE( SkeletonVariantTest, CachedSkeletonHoldsItsSideFiles )
 
     const shared_ptr<const Skeleton> pLeaf = SharedAssetCache<Skeleton>::load( leafID ).snapshot();
     SW_REQUIRE_TRUE( pLeaf != nullptr );
-    SW_EXPECT_EQUAL( boneLODID, pLeaf->findSidePath( leafID, &SkeletonBoneLOD::makePathForSkeleton ) );
-    SW_EXPECT_EQUAL( mirrorID, pLeaf->findSidePath( leafID, &SkeletonMirrorTable::makePathForSkeleton ) );
+    SW_EXPECT_EQUAL( boneLODID, pLeaf->getBoneLODPath() );
+    SW_EXPECT_EQUAL( mirrorID, pLeaf->getMirrorTablePath() );
     SW_REQUIRE_TRUE( FileUtil::removeFile( domain.makeDiskPath( "side_base.bonelod.xml" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::removeFile( domain.makeDiskPath( "side_base.mirrortable.xml" ) ).has_value() );
     SW_EXPECT_TRUE( SharedAssetCache<SkeletonBoneLOD>::load( boneLODID ).snapshot() != nullptr );
     SW_EXPECT_TRUE( SharedAssetCache<SkeletonMirrorTable>::load( mirrorID ).snapshot() != nullptr );
+
+    GameObjectManager      manager;
+    GameObject*            pObject = manager.createGameObject( hashed_string( "Unit" ) );
+    SkeletalMeshComponent* pUnit   = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_TRUE( pUnit != nullptr );
+    pUnit->setSkeletonPath( leafID );
+    SW_EXPECT_TRUE( pUnit->findBoneLOD() != nullptr );
 }
 
 /**

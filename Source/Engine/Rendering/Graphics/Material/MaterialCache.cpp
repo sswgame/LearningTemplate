@@ -385,7 +385,13 @@ namespace sw
     {
         if ( relativePath.empty() )
             return {};
-        if ( mode == AcquireMode::Draw && AssetIO::hasAsset( AssetID{ relativePath } ) == false )
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        string                key = AssetIndex::toCacheKey( relativePath );
+        // 올라온 머티리얼은 파일이 있었다 — 컴포넌트마다 디스크에 다시 묻지 않는다(낱개 파일의 존재 확인은 OS 호출이다). 없는 파일로 만든 빈 항목(`EntryOnly`)은 `Ready` 가 아니다.
+        const shared_ptr<Material> cached      = mode == AcquireMode::Draw ? _impl->findMaterial( key ) : nullptr;
+        const bool                 bReady      = cached != nullptr && cached->getInitState() == AsyncLoadState::Ready;
+        const bool                 bChecksFile = mode == AcquireMode::Draw && bReady == false;
+        if ( bChecksFile && AssetIO::hasAsset( AssetID{ relativePath } ) == false )
         {
             const EngineDefaultAssets* pDefaults = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>();
             if ( pDefaults == nullptr )
@@ -395,11 +401,9 @@ namespace sw
             }
             const string& checkerPath = pDefaults->_missingMaterial.get();
             SW_LOG_ERROR_ID( "MaterialCache.MaterialMissing", "Material '%#' does not exist - the missing-material checker '%#' is drawn instead", relativePath, checkerPath );
-            relativePath = checkerPath;
+            key = AssetIndex::toCacheKey( checkerPath );
         }
 
-        const ScopedMemoryTag   memoryScope{ kMemoryTag };
-        string                  key   = AssetIndex::toCacheKey( relativePath );
         const CacheStatsHandle& stats = getCacheStats();
         unique_lock<spin_lock>  lock{ _impl->_mutex };
         Impl::EntryTable::Slot& entry    = _impl->_entryTable.getOrCreate( key );
