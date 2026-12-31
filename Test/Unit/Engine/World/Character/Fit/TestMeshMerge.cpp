@@ -326,7 +326,7 @@ SW_TEST_CASE( MeshMergeTest, MorphedWeldedGeometryMatchesWeldThenApply )
     CharacterMeshUtil::makeWeldedGeometry( *mesh, expectedGeometry );
     expectedGeometry.applyMorphs( listWeightView );
     AppearanceGeometry morphed;
-    CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, listWeightView, morphed );
+    CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, CharacterMeshUtil::makeWeldMap( *mesh ), listWeightView, morphed );
 
     SW_REQUIRE_EQUAL( expectedGeometry.getVertexCount(), morphed.getVertexCount() );
     SW_REQUIRE_EQUAL( expectedGeometry._listIndex.size(), morphed._listIndex.size() );
@@ -342,6 +342,32 @@ SW_TEST_CASE( MeshMergeTest, MorphedWeldedGeometryMatchesWeldThenApply )
     SW_EXPECT_NEAR( 1.0f, morphed._listPosition[1]._z, 1e-6f );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( morphed._listMorph.size() ) );
     SW_EXPECT_TRUE( morphed._listMorph[0]._name == hashed_string( "Belly" ) );
+}
+
+/**
+ * @brief [MeshMergeTest] 용접 번호 표가 위치가 같은 정점을 한 번호로 잇고 번호를 처음 나온 순서로 매기며, 형상의 정점 · 인덱스가 그 표를 따르는지 검증
+ */
+SW_TEST_CASE( MeshMergeTest, WeldMapNumbersPositionsInFirstSeenOrder )
+{
+    using Internal                 = MeshMergeTestInternal;
+    const shared_ptr<Mesh> source  = Internal::makeQuads( 2u, false );
+    vector<MeshVertex>     listVertex = source->getCPUView().getVertices();
+    // 뒤 사각형의 앞 두 정점을 앞 사각형의 정점 1 · 0 자리에 놓는다(UV 이음매처럼 정점은 둘이고 위치는 하나다).
+    for ( uint32 axis = 0; axis < 3u; ++axis )
+    {
+        listVertex[4]._arrPosition[axis] = listVertex[1]._arrPosition[axis];
+        listVertex[5]._arrPosition[axis] = listVertex[0]._arrPosition[axis];
+    }
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), vector<uint32>( source->getIndices() ) ) );
+
+    const vector<uint32> listWeldMap = CharacterMeshUtil::makeWeldMap( *mesh );
+    SW_EXPECT_TRUE( listWeldMap == vector<uint32>( { 0u, 1u, 2u, 3u, 1u, 0u, 4u, 5u } ) );
+    AppearanceGeometry geometry;
+    CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, listWeldMap, vector_reference<const RigNamedWeight>{}, geometry );
+    SW_REQUIRE_EQUAL( 6u, geometry.getVertexCount() );
+    SW_EXPECT_TRUE( geometry._listIndex == vector<uint32>( { 0u, 1u, 2u, 0u, 2u, 3u, 1u, 0u, 4u, 1u, 4u, 5u } ) );
+    SW_EXPECT_NEAR( 6.0f, geometry._listPosition[4]._x, 1e-6f ); // 메시 정점 6
 }
 
 SW_TEST_FILE_END()

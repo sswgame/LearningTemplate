@@ -350,24 +350,21 @@ namespace sw
 
             /**
              * @brief `makeWeldedGeometry` 의 몸입니다. @p pListOnlyWeighted 가 있으면 그 가중치가 0 이 아닌 이름의 모프 타깃만 펴고, 없으면 모든 타깃을 폅니다.
+             * @param listVertexToWelded @p mesh 의 용접 번호 표(`CharacterMeshUtil::makeWeldMap`)입니다.
              * @details 타깃 하나는 형상 정점 수만큼 위치 · 노멀 델타를 편 배열이다. 몸처럼 타깃이 많은 메시에서 걸지 않을 타깃까지 펴면 그것이 용접 비용의 대부분이다.
              */
-            static void weldMesh( const Mesh& mesh, const vector_reference<const RigNamedWeight>* pListOnlyWeighted, AppearanceGeometry& outGeometry )
+            static void weldMesh( const Mesh& mesh, const vector<uint32>& listVertexToWelded, const vector_reference<const RigNamedWeight>* pListOnlyWeighted, AppearanceGeometry& outGeometry )
             {
                 outGeometry.clear();
                 const vector<MeshVertex>&     listVertex = mesh.getCPUView().getVertices();
                 const vector<MeshSkinVertex>& listSkin   = mesh.getSkinVertices();
                 const bool                    bSkinned   = mesh.hasSkin();
-                // 메시 정점마다 형상 정점 — 위치가 같은 정점(UV · 노멀 이음매)은 한 형상 정점이다. 노멀 · UV · 스킨은 그 위치의 첫 정점 것이다.
-                // 용접기는 대표 점 번호를 처음 본 순서로 매기므로 새 번호는 곧 다음 형상 정점 번호다.
-                PositionWelder welder;
-                vector<uint32> listVertexToWelded( listVertex.size() );
+                SW_ASSERT( listVertexToWelded.size() == listVertex.size() );
+                // 노멀 · UV · 스킨은 그 위치의 첫 정점 것이다. 번호는 처음 본 순서라 새 번호는 곧 다음 형상 정점 번호다.
                 for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
                 {
-                    const MeshVertex& vertex        = listVertex[vertexIndex];
-                    const uint32      welded        = welder.weld( vertex.getPosition() );
-                    listVertexToWelded[vertexIndex] = welded;
-                    if ( welded < outGeometry.getVertexCount() )
+                    const MeshVertex& vertex = listVertex[vertexIndex];
+                    if ( listVertexToWelded[vertexIndex] < outGeometry.getVertexCount() )
                         continue;
                     outGeometry._listPosition.push_back( vertex.getPosition() );
                     outGeometry._listNormal.push_back( vertex.getNormal() );
@@ -411,14 +408,27 @@ namespace sw
         };
     } // namespace
 
-    void CharacterMeshUtil::makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry )
+    vector<uint32> CharacterMeshUtil::makeWeldMap( const Mesh& mesh )
     {
-        CharacterMeshUtilInternal::weldMesh( mesh, nullptr, outGeometry );
+        const vector<MeshVertex>& listVertex = mesh.getCPUView().getVertices();
+        PositionWelder            welder;
+        vector<uint32>            listVertexToWelded( listVertex.size() );
+        for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
+        {
+            listVertexToWelded[vertexIndex] = welder.weld( listVertex[vertexIndex].getPosition() );
+        }
+        return listVertexToWelded;
     }
 
-    void CharacterMeshUtil::makeMorphedWeldedGeometry( const Mesh& mesh, vector_reference<const RigNamedWeight> listMorphWeight, AppearanceGeometry& outGeometry )
+    void CharacterMeshUtil::makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry )
     {
-        CharacterMeshUtilInternal::weldMesh( mesh, &listMorphWeight, outGeometry );
+        CharacterMeshUtilInternal::weldMesh( mesh, makeWeldMap( mesh ), nullptr, outGeometry );
+    }
+
+    void CharacterMeshUtil::makeMorphedWeldedGeometry( const Mesh& mesh, const vector<uint32>& listWeldMap, vector_reference<const RigNamedWeight> listMorphWeight,
+                                                       AppearanceGeometry& outGeometry )
+    {
+        CharacterMeshUtilInternal::weldMesh( mesh, listWeldMap, &listMorphWeight, outGeometry );
         outGeometry.applyMorphs( listMorphWeight );
     }
 

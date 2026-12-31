@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceMeshAssembly )
 
@@ -66,28 +67,22 @@ namespace
             return part;
         }
 
-        /** @brief 병렬 for 를 워커 넷짜리 풀에서 항목마다 나눠 돌립니다. 단위 테스트에는 엔진 서브시스템이 없어 이 훅이 없으면 피팅까지 모두 한 스레드로 돈다. */
-        static void runOnWorkers( TaskSubsystem* /*pTasks*/, uint32 count, const ParallelSchedule& /*schedule*/, const ParallelBlockDelegate& body )
-        {
-            TaskSubsystem pool;
-            SW_EXPECT_TRUE( pool.initialize( 4u ) );
-            TaskSubsystem::parallelFor( &pool, count, ParallelSchedule::serialBelow( 0 ), body );
-        }
-
         /** @brief 조립 한 번의 결과입니다. */
         struct Assembled
         {
             vector<shared_ptr<Mesh>> _listMesh{};
             FitResult                _fit{};
             string                   _report{};
-            bool                     _bSucceeded{ false };
+            vector<AppearanceMeshPart> _listPart{}; ///< 조립이 용접 번호 표를 채운 부품들
+            bool                       _bSucceeded{ false };
         };
 
-        static Assembled assemble( const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> listPart, const FitTables& tables, ParallelForWrapFunction pWrapper )
+        static Assembled assemble( const ResolvedAppearance& resolved, const vector<AppearanceMeshPart>& listPart, const FitTables& tables, ParallelForWrapFunction pWrapper )
         {
             const ScopedParallelForWrapper wrapper{ pWrapper };
             Assembled                      result;
-            result._bSucceeded = AppearanceMeshPart::assemble( nullptr, resolved, listPart, &tables, CharacterBoneArray{}, result._listMesh, result._report, &result._fit );
+            result._listPart   = listPart;
+            result._bSucceeded = AppearanceMeshPart::assemble( nullptr, resolved, result._listPart, &tables, CharacterBoneArray{}, result._listMesh, result._report, &result._fit );
             return result;
         }
 
@@ -95,6 +90,34 @@ namespace
         static bool isSameBytes( const vector<T>& left, const vector<T>& right )
         {
             return left.size() == right.size() && ( left.empty() || Memory::compare( left.data(), right.data(), left.size() * sizeof( T ) ) == 0 );
+        }
+
+        /** @brief 두 조립의 보고 · 피팅 결과 · 구운 메시가 바이트 단위로 같은지 봅니다. */
+        static void expectSameAssembly( const Assembled& expected, const Assembled& actual )
+        {
+            SW_REQUIRE_TRUE( actual._bSucceeded );
+            SW_EXPECT_TRUE( expected._report == actual._report );
+            SW_REQUIRE_EQUAL( expected._fit._listPart.size(), actual._fit._listPart.size() );
+            for ( size_t index = 0; index < expected._fit._listPart.size(); ++index )
+            {
+                const FitPartResult& expectedFit = expected._fit._listPart[index];
+                const FitPartResult& actualFit   = actual._fit._listPart[index];
+                SW_EXPECT_EQUAL( expectedFit._cutTriangleCount, actualFit._cutTriangleCount );
+                SW_EXPECT_TRUE( isSameBytes( expectedFit._listVisibleBit, actualFit._listVisibleBit ) );
+                SW_EXPECT_TRUE( isSameBytes( expectedFit._listVertexDelta, actualFit._listVertexDelta ) );
+                SW_EXPECT_TRUE( isSameBytes( expectedFit._listVertexRegion, actualFit._listVertexRegion ) );
+            }
+            SW_REQUIRE_EQUAL( expected._listMesh.size(), actual._listMesh.size() );
+            for ( size_t index = 0; index < expected._listMesh.size(); ++index )
+            {
+                SW_REQUIRE_TRUE( expected._listMesh[index] != nullptr );
+                SW_REQUIRE_TRUE( actual._listMesh[index] != nullptr );
+                const Mesh& expectedMesh = *expected._listMesh[index];
+                const Mesh& actualMesh   = *actual._listMesh[index];
+                SW_EXPECT_TRUE( isSameBytes( expectedMesh.getCPUView().getVertices(), actualMesh.getCPUView().getVertices() ) );
+                SW_EXPECT_TRUE( isSameBytes( expectedMesh.getIndices(), actualMesh.getIndices() ) );
+                SW_EXPECT_TRUE( isSameBytes( expectedMesh.getSkinVertices(), actualMesh.getSkinVertices() ) );
+            }
         }
     };
 } // namespace
@@ -119,8 +142,8 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, BakesBodyShapeThenMergesPartsIntoOneMe
     const ResolvedPart bodyPart   = Internal::makePart( hashed_string{}, "Body" );
     const ResolvedPart outfitPart = Internal::makePart( hashed_string( "Torso" ), "Shirt" );
 
-    const vector<AppearanceMeshPart> listPart{
-        AppearanceMeshPart{  bodyPart._partName,   bodyPart._owner,   body.get(), nullptr},
+    vector<AppearanceMeshPart> listPart{
+        AppearanceMeshPart{  bodyPart._partName,  bodyPart._owner,   body.get(), nullptr},
         AppearanceMeshPart{outfitPart._partName, outfitPart._owner, outfit.get(), nullptr}
     };
     vector<shared_ptr<Mesh>> listBaked;
@@ -157,7 +180,7 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, BakesBodyShapeThenMergesPartsIntoOneMe
 }
 
 /**
- * @brief [AppearanceMeshAssemblyTest] 부품 · 겹 · 정점을 워커에 나눠 피팅 · 베이크한 결과가 한 스레드의 결과와 바이트 단위로 같은지 검증
+ * @brief [AppearanceMeshAssemblyTest] 부품 · 정점을 워커에 나눠, 또는 앞 조립의 용접 번호 표를 받아 피팅 · 베이크한 결과가 한 스레드의 처음 결과와 바이트 단위로 같은지 검증
  */
 SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleMatchesSerialBytes )
 {
@@ -198,21 +221,18 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleMatchesSerialBytes )
         AppearanceMeshPart{ hashed_string( "Coat" ),  hashed_string( "Back" ),  coat.get(),  &coatFit}
     };
     const Internal::Assembled serial   = Internal::assemble( resolved, listPart, tables, nullptr );
-    const Internal::Assembled parallel = Internal::assemble( resolved, listPart, tables, &Internal::runOnWorkers );
+    const Internal::Assembled parallel = Internal::assemble( resolved, listPart, tables, &ParallelForTestUtil::runOnWorkers );
     SW_REQUIRE_TRUE( serial._bSucceeded );
-    SW_REQUIRE_TRUE( parallel._bSucceeded );
-    SW_EXPECT_TRUE( serial._report == parallel._report );
-
     SW_REQUIRE_EQUAL( size_t( 3 ), serial._fit._listPart.size() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), parallel._fit._listPart.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), serial._listMesh.size() );
+    Internal::expectSameAssembly( serial, parallel );
+    // 앞 조립이 채운 용접 번호 표를 들고 다시 구워도(다음 차림이 같은 원본을 쓴다) 같다. 표는 새로 만들지 않는다.
+    const Internal::Assembled reused = Internal::assemble( resolved, serial._listPart, tables, nullptr );
+    Internal::expectSameAssembly( serial, reused );
     for ( size_t index = 0; index < 3; ++index )
     {
-        const FitPartResult& expectedFit = serial._fit._listPart[index];
-        const FitPartResult& actualFit   = parallel._fit._listPart[index];
-        SW_EXPECT_EQUAL( expectedFit._cutTriangleCount, actualFit._cutTriangleCount );
-        SW_EXPECT_TRUE( Internal::isSameBytes( expectedFit._listVisibleBit, actualFit._listVisibleBit ) );
-        SW_EXPECT_TRUE( Internal::isSameBytes( expectedFit._listVertexDelta, actualFit._listVertexDelta ) );
-        SW_EXPECT_TRUE( Internal::isSameBytes( expectedFit._listVertexRegion, actualFit._listVertexRegion ) );
+        SW_EXPECT_TRUE( serial._listPart[index]._listWeldMap != nullptr );
+        SW_EXPECT_TRUE( serial._listPart[index]._listWeldMap == reused._listPart[index]._listWeldMap );
     }
     // 음성 대조: 옷 두 겹이 모두 움직여야 겹 트리를 다시 짓는 길을 탄 것이다.
     for ( size_t index = 1; index < 3; ++index )
@@ -223,19 +243,6 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleMatchesSerialBytes )
             bMoved = bMoved || delta.getLengthSquared() > 0.0f;
         }
         SW_EXPECT_TRUE( bMoved );
-    }
-
-    SW_REQUIRE_EQUAL( size_t( 3 ), serial._listMesh.size() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), parallel._listMesh.size() );
-    for ( size_t index = 0; index < 3; ++index )
-    {
-        SW_REQUIRE_TRUE( serial._listMesh[index] != nullptr );
-        SW_REQUIRE_TRUE( parallel._listMesh[index] != nullptr );
-        const Mesh& expectedMesh = *serial._listMesh[index];
-        const Mesh& actualMesh   = *parallel._listMesh[index];
-        SW_EXPECT_TRUE( Internal::isSameBytes( expectedMesh.getCPUView().getVertices(), actualMesh.getCPUView().getVertices() ) );
-        SW_EXPECT_TRUE( Internal::isSameBytes( expectedMesh.getIndices(), actualMesh.getIndices() ) );
-        SW_EXPECT_TRUE( Internal::isSameBytes( expectedMesh.getSkinVertices(), actualMesh.getSkinVertices() ) );
     }
 }
 
@@ -258,7 +265,7 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleKeepsReportOrder )
     };
     const ResolvedAppearance  resolved;
     const Internal::Assembled serial   = Internal::assemble( resolved, listPart, tables, nullptr );
-    const Internal::Assembled parallel = Internal::assemble( resolved, listPart, tables, &Internal::runOnWorkers );
+    const Internal::Assembled parallel = Internal::assemble( resolved, listPart, tables, &ParallelForTestUtil::runOnWorkers );
     SW_EXPECT_FALSE( serial._bSucceeded );
     SW_EXPECT_FALSE( parallel._bSucceeded );
     SW_EXPECT_TRUE( serial._listMesh.empty() );
