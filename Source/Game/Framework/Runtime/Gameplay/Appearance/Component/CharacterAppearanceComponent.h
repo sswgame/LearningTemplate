@@ -806,7 +806,8 @@ namespace sw
         PROPERTY( NoSave )
         BodySurface _surface;
         PROPERTY( NoSave )
-        SkinLayerBakeBinding _skinBake;     ///< 피부 층 굽기와 몸 머티리얼 걸기(번짐 텍스처 · 결과 핸들을 쥔다)
-        optional<uint64>     _assembledKey; ///< 마지막으로 끝낸 조립의 키(`computeAssemblyKey`). 산출물을 거뒀거나 스폰하지 못한 부품이 있으면 비어 다음 조립이 다시 한다
+        SkinLayerBakeBinding _skinBake; ///< 피부 층 굽기와 몸 머티리얼 걸기(번짐 텍스처 · 결과 핸들을 쥔다)
+        PROPERTY( NoSave )
+        optional<uint64> _assembledKey; ///< 마지막으로 끝낸 조립의 키(`computeAssemblyKey`). 산출물을 거뒀거나 스폰하지 못한 부품이 있으면 비어 다음 조립이 다시 한다
     };
 } // namespace sw
