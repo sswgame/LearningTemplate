@@ -14,6 +14,7 @@
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -486,7 +487,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "Terrain.NoRebuildBudget", "Terrain: the scene has no EngineConfig (_terrain._maxChunkMeshRebuildsPerFrame) - the written chunks keep their old mesh" );
             return;
         }
-        (void)rebuildStaleChunkMeshes( pConfig->_terrain._maxChunkMeshRebuildsPerFrame );
+        (void)rebuildStaleChunkMeshes( FrameCountLimit::fromCount( pConfig->_terrain._maxChunkMeshRebuildsPerFrame ).getMaxCount() );
     }
 
     uint32 TerrainComponent::rebuildStaleChunkMeshes( uint32 maxCount )
