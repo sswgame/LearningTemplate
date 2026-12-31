@@ -74,10 +74,10 @@ namespace sw
         /**
          * @brief 후보 (행동, 자리) 가운데 점수(행동 점수 / (1 + 행동의 거리 감쇠 × 거리))가 가장 높은 것을 고르고, 자리의 슬롯을 차지해 시작합니다(게임 스레드, 틱 뒤).
          * @details 자리(`NeedStationComponent`)는 조건이 맞는 공짜 줄만 봅니다. 그 행동을 하는 닿을 수 있는 자리가 없고 행동이 자리를 요구하지 않으면 선 자리에서 합니다
-         *          (차 있는 자리만 있으면 선 자리에서 하지 않는다). 걷지 못하는 캐릭터는 `_stationReach` 안의 자리만 닿습니다.
+         *          (차 있는 자리만 있으면 선 자리에서 하지 않는다). 걷지 못하는 캐릭터는 `_stationReach` 안의 자리만 닿고, 걸어갔다 닿지 못한 자리(`_listUnreachableStation`)는 닿을 수 없는 자리로 봅니다.
          */
         void chooseAction( GameObjectManager& manager );
-        /** @brief 고른 행동의 자리로 걸어가는 동안을 봅니다. 닿으면 행동을 시작하고, 닿을 수 없으면 그만둡니다. */
+        /** @brief 고른 행동의 자리로 걸어가는 동안을 봅니다. 닿으면 행동을 시작하고, 닿을 수 없으면 그 자리를 후보에서 빼고 그만둡니다. */
         void updateWalk( TickContext& context );
         /** @brief 차지한 슬롯(슬롯이 없으면 자리)을 목적지로 겁니다. 자리가 사라졌으면 그만둡니다. */
         void walkToStation( GameObjectManager& manager );
@@ -124,6 +124,8 @@ namespace sw
         GameObjectHandle _busyStation{}; ///< 그 행동을 하려고 고른 자리(없으면 선 자리)
         PROPERTY( RuntimeState )
         hashed_string _busyMontage{}; ///< 그 자리에 닿으면 트는 연출
+        PROPERTY( RuntimeState )
+        vector<GameObjectHandle> _listUnreachableStation{}; ///< 걸어서 닿지 못한 자리. 자율 행동을 하나 마치거나 고를 것이 없으면 비워 다시 본다(그 사이 길이 열렸을 수 있다)
         PROPERTY( RuntimeState )
         hashed_string _resumeState{}; ///< 연출 전의 애니메이터 상태(연출 중일 때만)
 

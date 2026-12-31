@@ -60,8 +60,10 @@ namespace
     struct NeedsComponentTestAccess
     {
         static constexpr const utf8* kActionCountField = "_actionCount";
+        static constexpr const utf8* kUnreachableField = "_listUnreachableStation";
 
-        static int32 getActionCount( const NeedsComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kActionCountField ); }
+        static int32  getActionCount( const NeedsComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kActionCountField ); }
+        static size_t getUnreachableCount( const NeedsComponent& self ) { return test::ReflectedFieldRead::readReference<vector<GameObjectHandle>>( self, kUnreachableField ).size(); }
     };
 
     /** @struct HordeSpawnerComponentTestAccess @brief `HordeSpawnerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
@@ -730,6 +732,49 @@ SW_TEST_CASE( SurvivalRulesTest, AutonomyWalksToTheStationFirst )
     }
     SW_EXPECT_EQUAL( 1, NeedsComponentTestAccess::getActionCount( *pNeeds ) );
     SW_EXPECT_TRUE( 0.0f <= actedDistance && actedDistance <= 1.6f );
+}
+
+/** @brief [SurvivalRulesTest] 가까워도 길이 없는 자리는 후보에서 빠져, 주민이 갈 수 있는 먼 자리에서 행동하고 나면 다시 후보가 된다 */
+SW_TEST_CASE( SurvivalRulesTest, AutonomySkipsTheStationItCannotReach )
+{
+    SW_EXPECT_LOG( "Needs.StationUnreachable" );
+    constexpr float32 kStepTime = 1.0f / 30.0f;
+    NeedCatalog       catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<NeedCatalog>
+  <Need id="hunger" max="100" startRatio="0.2" rate="0"/>
+  <Action id="cook" timeUnits="1" stationRequired="true"><Change need="hunger" amount="50"/></Action>
+</NeedCatalog>)",
+                                                   "StationTest" ) );
+    WalledRoomWorld world;
+    SW_REQUIRE_TRUE( world.prepare() );
+    GameObjectManager& manager = world.getObjects();
+    for ( const float32 z : { -13.0f, 3.0f } ) // 앞의 것은 바닥(±8 m) 밖이다
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( z < 0.0f ? "Island" : "Stove" ) );
+        pObject->addComponent<SceneComponent>()->setWorldPosition( float3{ 0.0f, 0.5f, z } );
+        (void)NeedStationComponentTestAccess::addOffer( *pObject->addComponent<NeedStationComponent>(), "cook" );
+    }
+
+    GameObject*     pObject = manager.createGameObject( hashed_string( "Villager" ) );
+    SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
+    pScene->setWorldPosition( float3{ 0.0f, 0.5f, -6.0f } );
+    (void)pObject->addComponent<NavMeshAgentComponent>();
+    NeedsComponent* pNeeds = pObject->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &catalog ) );
+    test::ReflectedFieldRead::write( *pNeeds, "_bAutonomy", uint8{ SW_TRUE } );
+    test::ReflectedFieldRead::write( *pNeeds, "_secondsPerUnit", 1.0f );
+    manager.beginPlay();
+
+    bool bSkipped = false;
+    for ( int32 step = 0; step < 600 && NeedsComponentTestAccess::getActionCount( *pNeeds ) == 0; ++step )
+    {
+        manager.update( GameSeconds{ kStepTime } );
+        bSkipped = bSkipped || NeedsComponentTestAccess::getUnreachableCount( *pNeeds ) == 1;
+    }
+    SW_EXPECT_TRUE( bSkipped );
+    SW_EXPECT_EQUAL( 1, NeedsComponentTestAccess::getActionCount( *pNeeds ) );
+    SW_EXPECT_TRUE( float3::getHorizontalDistance( pScene->getWorldPosition(), float3{ 0.0f, 0.5f, 3.0f } ) <= 1.6f );
+    SW_EXPECT_EQUAL( size_t{ 0 }, NeedsComponentTestAccess::getUnreachableCount( *pNeeds ) );
 }
 
 /** @brief [SurvivalRulesTest] 냄비는 가방의 날고기를 받고 허기를 채우며, 고기가 없으면 아무것도 하지 않는다 */

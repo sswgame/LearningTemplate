@@ -149,6 +149,7 @@ namespace sw
                 return;
             (void)applyAction( _busyAction );
             _busyAction = hashed_string{};
+            _listUnreachableStation.clear();
             if ( _busyStation.isValid() )
             {
                 context.deferPostTickOnComponent( *this, []( NeedsComponent& self, GameObjectManager& manager )
@@ -179,12 +180,13 @@ namespace sw
         vector<uint8>                listServed( listAction.size(), SW_FALSE ); // 닿을 수 있는 자리가 내놓는 행동
         AutonomyChoice               choice{};
         // shortcut: 고를 때마다 자리를 모두 훑는다(고르는 캐릭터 × 자리 × 줄). 그 곱이 프레임에 만 단위를 넘으면 `SceneSpatialGridSubsystem` 층으로 좁힌다.
-        // shortcut: 길이 끊겨 닿지 못한 자리도 다시 후보다. 그런 자리가 생기면 실패한 자리를 상태에 적고 뺀다.
         for ( NeedStationComponent* pStation : manager.getComponentRegistry().getAll<NeedStationComponent>() )
         {
             const SceneComponent* pStationScene = pStation->isActiveInHierarchy() ? pStation->findOwnerScene() : nullptr;
             if ( pScene == nullptr || pStationScene == nullptr )
                 continue;
+            if ( VectorUtil::contains( _listUnreachableStation, pStation->getOwner().getHandle() ) )
+                continue; // 다시 고르면 점수가 가장 높은 동안 그 자리만 되풀이해 고른다
             const float32 distance = float3::getHorizontalDistance( pScene->getWorldPosition(), pStationScene->getWorldPosition() );
             if ( pAgent == nullptr && distance > _stationReach )
                 continue;
@@ -212,12 +214,13 @@ namespace sw
             if ( action._bStationRequired == false && listServed[index] == SW_FALSE )
                 choice.consider( action, nullptr, hashed_string{}, _needs.computeActionScore( *pCatalog, action ), 0.0f );
         }
-        if ( choice._pAction == nullptr )
-            return;
-        const bool bWalks = choice._pStation != nullptr && pAgent != nullptr;
-        if ( bWalks == false && choice._pAction->_timeUnits <= 0.0f )
-        {
+        const bool bWalks   = choice._pStation != nullptr && pAgent != nullptr;
+        const bool bInstant = choice._pAction != nullptr && bWalks == false && choice._pAction->_timeUnits <= 0.0f;
+        if ( bInstant )
             (void)applyAction( choice._pAction->_id );
+        if ( bInstant || choice._pAction == nullptr )
+        {
+            _listUnreachableStation.clear();
             return;
         }
         if ( choice._pStation != nullptr )
@@ -265,6 +268,7 @@ namespace sw
         }
         SW_LOG_WARNING_ONCE_ID( "Needs.StationUnreachable", "'%#' cannot walk to a station for '%#' - it gives the action up", getOwnerName().c_str(), _busyAction.c_str() );
         _busyAction = hashed_string{};
+        _listUnreachableStation.push_back( _busyStation );
         context.deferPostTickOnComponent( *this, []( NeedsComponent& self, GameObjectManager& manager )
         { self.leaveStation( manager ); } );
     }
