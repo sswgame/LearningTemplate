@@ -228,6 +228,40 @@ SW_TEST_CASE( FrameViewResourcesTest, AttachmentsExistOnlyWhenWritten )
 }
 
 /**
+ * @brief [FrameViewResourcesTest] 아직 그리지 않은 뷰는 첨부를 부름마다 하나씩 미리 만들고, 다 만든 뒤의 첫 그리기는 새로 만들 첨부가 없다. 하늘 LUT 는 구웠다고 적지 않는다.
+ * @details 변이: `makeAttachments` 가 상한을 보지 않으면 첫 부름이 첨부를 모두 만들어 한 부름에 하나라는 단언이, `prepareNextAttachment` 가 하늘 표를 지우지 않으면 첫 그리기의 LUT 수 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, UndrawnViewPreparesOneAttachmentPerCall )
+{
+    ViewSelectionFixture prepared;
+    SW_REQUIRE_TRUE( prepared.load() );
+    FrameViewResources::ViewPassSceneState sceneState{};
+    sceneState._bSky           = SW_TRUE;
+    sceneState._bSkyAtmosphere = SW_TRUE;
+
+    const auto countAttachments = []( const ViewSelectionFixture& fixture )
+    { return fixture._view._transientPool.getAll().size(); };
+    size_t attachmentCount = 0;
+    bool   bReady          = false;
+    for ( uint32 callIndex = 0; callIndex < 256u && bReady == false; ++callIndex )
+    {
+        bReady = prepared._viewResources.prepareNextAttachment( prepared._view, float4x4::Identity, sceneState, prepared._aliasPlan );
+        SW_EXPECT_EQUAL( countAttachments( prepared ), attachmentCount + ( bReady ? 0u : 1u ) );
+        attachmentCount = countAttachments( prepared );
+    }
+    SW_EXPECT_TRUE( bReady );
+
+    // 한 번에 만드는 뷰와 같은 첨부를 갖췄고, 첫 그리기가 더 만들지 않는다.
+    ViewSelectionFixture direct;
+    SW_REQUIRE_TRUE( direct.load() );
+    const uint32 directBakeCount = direct.selectSkyLUTBakeCount( sceneState );
+    SW_EXPECT_TRUE( directBakeCount > 0u );
+    SW_EXPECT_EQUAL( attachmentCount, countAttachments( direct ) );
+    SW_EXPECT_EQUAL( prepared.selectSkyLUTBakeCount( sceneState ), directBakeCount );
+    SW_EXPECT_EQUAL( countAttachments( prepared ), attachmentCount );
+}
+
+/**
  * @brief [FrameViewResourcesTest] 블룸을 끈 뷰 · 후처리를 끈 뷰에는 피라미드 · 합성 패스와 그 타깃이 없다. 합성이 품질로 빠진 디퍼드도 피라미드를 만들지 않고, 톤맵 체인이 블룸을 읽는 포워드는 품질과 무관하게 만든다.
  * @details 변이: 표 XML 의 BloomDownsample · BloomUpsample 줄에서 `_viewCondition` 을 지우면 포워드 블룸 끔의 단언이, `CullWhenUnconsumed` 를 지우면 품질 0 디퍼드의 단언이 진다.
  */

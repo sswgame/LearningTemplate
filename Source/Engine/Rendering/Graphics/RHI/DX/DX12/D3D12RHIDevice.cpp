@@ -543,7 +543,10 @@ namespace sw
     bool D3D12RHIDevice::createAllocator( IDXGIAdapter* pAdapter )
     {
         D3D12MA::ALLOCATOR_DESC allocatorDesc{};
-        allocatorDesc.Flags    = static_cast<D3D12MA::ALLOCATOR_FLAGS>( D3D12MA_RECOMMENDED_ALLOCATOR_FLAGS ); // 새 블록을 0 으로 채우지 않는다 — 나눠 준 구간은 어차피 앞 자원의 바이트다(만든 쪽이 첫 쓰기를 한다, Vulkan 과 같다)
+        // 32 KB 이하 버퍼도 블록에 놓는다. 기본값은 작은 버퍼를 커밋 자원으로 만들어 버퍼마다 새 힙을 할당한다 — 버퍼 하나에 0.2~0.3 ms 라 렌더러 하나를 세우는 프레임(힙 45~50 개)이 길게 섰다.
+        // 맞바꿈: 버퍼 하나가 블록에서 64 KB 자리를 쓴다(Tight Alignment 가 없는 장치). 큰 버퍼 · Vulkan 과 같은 길이다.
+        // 출처: https://gpuopen-librariesandsdks.github.io/D3D12MemoryAllocator/html/optimal_allocation.html (committed vs placed · small buffers)
+        allocatorDesc.Flags    = static_cast<D3D12MA::ALLOCATOR_FLAGS>( D3D12MA_RECOMMENDED_ALLOCATOR_FLAGS | D3D12MA::ALLOCATOR_FLAG_DONT_PREFER_SMALL_BUFFERS_COMMITTED ); // 새 블록을 0 으로 채우지 않는다 — 나눠 준 구간은 어차피 앞 자원의 바이트다(만든 쪽이 첫 쓰기를 한다, Vulkan 과 같다)
         allocatorDesc.pDevice  = _device.Get();
         allocatorDesc.pAdapter = pAdapter;
         // 출처: https://gpuopen-librariesandsdks.github.io/D3D12MemoryAllocator/html/struct_d3_d12_m_a_1_1_a_l_l_o_c_a_t_i_o_n___c_a_l_l_b_a_c_k_s.html

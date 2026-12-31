@@ -45,7 +45,8 @@ namespace sw
         {
             NotCreated = 0, ///< 렌더러가 없다
             Created,        ///< 렌더러 · 패스 자원 · 그래프를 세웠다
-            Uploaded,       ///< 씬을 GPU 버퍼에 올렸다
+            Uploaded,       ///< 씬을 GPU 버퍼에 올렸다. 첨부를 걸음마다 하나씩 만드는 동안 여기 머문다
+            Prepared,       ///< 그릴 첨부를 모두 만들었다
             Running,        ///< 그린다
         };
 
@@ -70,8 +71,8 @@ namespace sw
          */
         FrameRenderer* execute( FrameRenderer& mainRenderer, IRHIDevice* pDevice, RenderFramePacket& packet, const float4& clearColor, const RenderPipelineRequest* pPipeline = nullptr );
         /**
-         * @brief 미리보기 패킷을 주 파이프라인으로 그립니다(`execute` 와 같은 길). 새 렌더러는 세우기 · 첫 업로드 · 첫 그리기를 프레임에 나눠 합니다.
-         * @details 셋을 한 프레임에 하면 창 하나를 열 때 렌더 스레드가 20 ms 넘게 서고, 창 셋이 함께 열리면 그 몇 배다. 서는 동안 타깃은 지운 색이다.
+         * @brief 미리보기 패킷을 주 파이프라인으로 그립니다(`execute` 와 같은 길). 새 렌더러는 세우기 · 첫 업로드 · 첨부 하나씩 · 첫 그리기를 프레임에 나눠 합니다.
+         * @details 모두 한 프레임에 하면 창 하나를 열 때 렌더 스레드가 20 ms 넘게 서고, 창 셋이 함께 열리면 그 몇 배다. 서는 동안 타깃은 지운 색이다.
          *          그리지 않은 패킷의 씬 차분은 잃지 않는다 — `GPUScene::applyCPUSnapshot` 이 건너뛴 번호를 보고 전체로 맞춘다.
          * @param inoutStartStepCount 이번 프레임에 남은 걸음 수입니다. 서는 중인 뷰가 나아가면 1 준다(`advanceStart`).
          */

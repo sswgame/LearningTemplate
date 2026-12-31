@@ -63,7 +63,7 @@ namespace sw
     {
         const Entry* const pEntry = findEntry( packet._sceneKey, mainRenderer.getPipeline() );
         const StartStage   before = pEntry != nullptr ? pEntry->_stage : StartStage::NotCreated;
-        const StartStage   stage  = advanceStart( before, inoutStartStepCount );
+        StartStage         stage  = advanceStart( before, inoutStartStepCount );
 
         PreviewResult result;
         if ( stage == StartStage::Running )
@@ -80,8 +80,11 @@ namespace sw
             {
                 SW_PROFILE_SCOPE( "RT.ScenePreviews.start" );
                 FrameRenderer* const pRenderer = getOrCreate( mainRenderer, pDevice, packet._sceneKey, nullptr );
-                if ( pRenderer != nullptr && stage == StartStage::Uploaded )
+                if ( pRenderer != nullptr && stage >= StartStage::Uploaded )
                     pRenderer->executePacketWithoutDrawing( pDevice, packet );
+                const bool bPreparing = pRenderer != nullptr && stage == StartStage::Prepared;
+                if ( bPreparing && pRenderer->prepareNextAttachment( pDevice, packet ) == false )
+                    stage = before; // 첨부가 남았다 — 다음 걸음이 이어 만든다
                 result._bStarting = pRenderer != nullptr;
             }
             pFrameStream->transitionTextureToShaderRead( packet._outputRenderTarget );
