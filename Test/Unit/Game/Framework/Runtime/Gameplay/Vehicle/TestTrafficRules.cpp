@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficRules.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

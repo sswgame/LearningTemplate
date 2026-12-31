@@ -11,7 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/CombatBuildComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/LockpickState.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/LockpickComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/UtilityGridComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/VisionConeComponent.h"
 
@@ -30,17 +30,17 @@ namespace
     struct NeedsComponentTestAccess
     {
         static constexpr const utf8* kApplyBodyChannels = "applyBodyChannels";
-        static constexpr const utf8* kNeedsField = "_needs";
+        static constexpr const utf8* kNeedsField        = "_needs";
         static constexpr const utf8* kFindUsableCatalog = "findUsableCatalog";
 
         [[nodiscard]] static bool setNeedRatio( NeedsComponent& self, const hashed_string& needID, float32 ratio )
         {
-            const NeedCatalog* pCatalog = test::ReflectedMethod<const NeedCatalog *()>::call( self, kFindUsableCatalog );
+            const NeedCatalog* pCatalog = test::ReflectedMethod<const NeedCatalog*()>::call( self, kFindUsableCatalog );
             const NeedDef*     pDef     = pCatalog != nullptr ? pCatalog->findNeed( needID ) : nullptr;
             if ( pDef == nullptr )
                 return false;
             test::ReflectedFieldRead::edit<NeedSet>( self, kNeedsField ).setValue( *pCatalog, needID, pDef->_max * ratio );
-            test::ReflectedMethod<void( const NeedCatalog &, TickContext * )>::call( self, kApplyBodyChannels, *pCatalog, nullptr );
+            test::ReflectedMethod<void( const NeedCatalog&, TickContext* )>::call( self, kApplyBodyChannels, *pCatalog, nullptr );
             return true;
         }
     };

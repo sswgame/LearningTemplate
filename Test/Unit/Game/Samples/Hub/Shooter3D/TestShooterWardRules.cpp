@@ -2,7 +2,7 @@
 
 #include "Core/Time/Duration.h"
 
-#include "Game/Samples/Hub/Shooter3D/ShooterWardRules.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterWardComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
