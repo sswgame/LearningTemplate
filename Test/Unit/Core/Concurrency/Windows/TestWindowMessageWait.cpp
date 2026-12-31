@@ -94,3 +94,5 @@ SW_TEST_CASE( WindowMessageWaitTest, LeavesPostedMessagesInTheQueue )
     SW_REQUIRE_TRUE( PeekMessageW( &message, window._hWnd, WM_APP, WM_APP, PM_REMOVE ) != FALSE );
     SW_EXPECT_EQUAL( 7, static_cast<int32>( message.wParam ) );
 }
+
+SW_TEST_FILE_END()

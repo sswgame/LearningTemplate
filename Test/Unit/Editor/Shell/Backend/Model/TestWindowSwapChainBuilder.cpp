@@ -100,3 +100,5 @@ SW_TEST_CASE( WindowSwapChainBuilderTest, AFailedBuildIsHandedOverWithoutASwapCh
     SW_EXPECT_FALSE( builder.isPending( 5u ) );
     SW_EXPECT_TRUE( device._listOwnedSwapChain.empty() );
 }
+
+SW_TEST_FILE_END()

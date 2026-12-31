@@ -36,7 +36,9 @@ namespace sw
         }
         static void spend( const GameObject& owner, const utf8* pWhat )
         {
-            s_listEvent.push_back( string{ owner.getName().c_str() } + pWhat );
+            string event{ owner.getName().c_str() };
+            event += pWhat;
+            s_listEvent.push_back( std::move( event ) );
             s_clock.advance( s_cost );
         }
     };
@@ -73,7 +75,9 @@ namespace sw
         }
         void onEndPlay() override
         {
-            SlowStartTestLog::s_listEvent.push_back( string{ getOwner().getName().c_str() } + ":end" );
+            string event{ getOwner().getName().c_str() };
+            event += ":end";
+            SlowStartTestLog::s_listEvent.push_back( std::move( event ) );
             Component::onEndPlay();
         }
     };

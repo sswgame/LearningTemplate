@@ -72,7 +72,7 @@ namespace sw
                 string     key  = input.makeSourceKey();
                 const auto iter = _mapInputHash.find( key );
                 if ( iter == _mapInputHash.end() )
-                    listMissing.push_back( MissingInput{ &input, std::move( key ), {} } );
+                    listMissing.push_back( MissingInput{ &input, std::move( key ), optional<uint64>{} } );
                 else if ( input.isChangedFrom( iter->second ) )
                     return false;
             }
