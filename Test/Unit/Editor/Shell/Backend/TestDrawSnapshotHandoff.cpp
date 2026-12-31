@@ -84,7 +84,7 @@ SW_TEST_CASE( DrawSnapshotHandoffTest, TheUIPublishesAheadWithoutWaitingAndTheRe
 }
 
 /**
- * @brief [DrawSnapshotHandoffTest] UI 를 그리지 못한 프레임의 끝도 제 몫의 스냅샷을 푼다 — 그리지 못하는 프레임이 이어져도 `waitForIdle` 이 돌아오고, 그 스냅샷은 새 게시가 없으면 다음에 그리는 프레임이 그린다
+ * @brief [DrawSnapshotHandoffTest] UI 를 그리지 못한 프레임의 끝도 제 몫의 스냅샷을 푼다 — 그리지 못하는 프레임이 이어져도 대기 수가 쌓이지 않고, 그 스냅샷은 새 게시가 없으면 다음에 그리는 프레임이 그린다
  */
 SW_TEST_CASE( DrawSnapshotHandoffTest, AFrameThatSkippedTheUIDropsItsSnapshot )
 {

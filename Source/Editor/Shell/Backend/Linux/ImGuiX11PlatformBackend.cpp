@@ -128,6 +128,24 @@ namespace sw::editor
             unbindWindow();
         }
 
+        /** @brief 곧 부술 뷰포트 창을 내립니다. 그 창이 초점을 가졌으면 먼저 주 창으로 돌려준다(`IImGuiPlatformBackend::hideViewportWindow`). */
+        void hideWindow( const ImGuiViewport* pViewport )
+        {
+            const Window window = findViewportWindow( pViewport );
+            if ( window == 0 )
+                return;
+            // Win32 의 소유 창처럼 닫히는 창의 초점을 주 창으로 돌려준다 — X 는 부모(루트)로 되돌려, 창 관리자가 없으면 주 창에 키가 다시 오지 않는다.
+            Window focused{ 0 };
+            int    revertTo{ 0 };
+            XGetInputFocus( _pDisplay, &focused, &revertTo );
+            XWindowAttributes mainAttributes{};
+            const bool        bFocusLeavesMain = focused == window && _mainWindow != 0 && XGetWindowAttributes( _pDisplay, _mainWindow, &mainAttributes ) != 0 && mainAttributes.map_state == IsViewable;
+            if ( bFocusLeavesMain )
+                XSetInputFocus( _pDisplay, _mainWindow, RevertToParent, CurrentTime );
+            XUnmapWindow( _pDisplay, window );
+            XFlush( _pDisplay );
+        }
+
     protected:
         /** @brief 모니터가 바뀌면(연결 · 해상도 · 패널) 다시 읽습니다. 다 빠져 비면 ImGui 는 뷰포트 자리를 정할 곳이 없다 - 다음 변화까지 전의 목록을 쓰지 않고 그대로 알린다. */
         void refreshMonitors() override
@@ -490,15 +508,7 @@ namespace sw::editor
                 const bool bShouldDestroyWindow = pData->_bOwned && pData->_windowHandle != 0 && _pDisplay != nullptr;
                 if ( bShouldDestroyWindow )
                 {
-                    // Win32 의 소유 창처럼 닫히는 창의 초점을 주 창으로 돌려준다 — X 는 부모(루트)로 되돌려, 창 관리자가 없으면 주 창에 키가 다시 오지 않는다.
-                    Window focused{ 0 };
-                    int    revertTo{ 0 };
-                    XGetInputFocus( _pDisplay, &focused, &revertTo );
-                    XWindowAttributes mainAttributes{};
-                    const bool        bFocusLeavesMain = focused == pData->_windowHandle && _mainWindow != 0 && XGetWindowAttributes( _pDisplay, _mainWindow, &mainAttributes ) != 0 && mainAttributes.map_state == IsViewable;
-                    if ( bFocusLeavesMain )
-                        XSetInputFocus( _pDisplay, _mainWindow, RevertToParent, CurrentTime );
-                    XDestroyWindow( _pDisplay, pData->_windowHandle );
+                    XDestroyWindow( _pDisplay, pData->_windowHandle ); // 초점은 `hideWindow` 가 먼저 돌려주었다
                     XFlush( _pDisplay );
                 }
                 IM_DELETE( pData );
@@ -654,5 +664,14 @@ namespace sw::editor
             return false;
         outHandles = handles;
         return true;
+    }
+
+    void IImGuiPlatformBackend::hideViewportWindow( const ImGuiViewport* pViewport )
+    {
+        X11SurfaceHandles handles;
+        if ( tryGetViewportX11Surface( pViewport, handles ) == false )
+            return; // X11 창이 아니다(Wayland 는 보조 창이 없다)
+        // 위에서 활성 백엔드가 X11 임을 확인했다(`forwardToActive` 와 같은 칸).
+        static_cast<ImGuiX11PlatformBackend*>( static_cast<ImGuiLinuxPlatformBackendBase*>( ImGui::GetIO().BackendPlatformUserData ) )->hideWindow( pViewport );
     }
 } // namespace sw::editor

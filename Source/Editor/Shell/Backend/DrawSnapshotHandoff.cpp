@@ -20,12 +20,12 @@ namespace sw::editor
         constexpr int64 kRenderStallLimitSeconds = 60;
 
         /**
-         * @brief @p tryOnce 가 참을 낼 때까지 양보하며 기다립니다. 상한을 넘으면 @p pWait(기다린 약속)과 함께 멈춥니다.
+         * @brief @p tryOnce 가 참을 낼 때까지 양보하며 기다립니다. 상한을 넘으면 멈춥니다.
          * @details 디버거가 붙어 있으면 상한을 다시 건다 — 중단점에 멈춘 렌더 스레드를 응답 없음으로 보지 않는다(언리얼 hang detector 도 디버거가 붙으면 쉰다).
          *          디버거 판정은 Linux 에서 파일을 읽으므로 상한이 지났을 때만 묻는다.
          */
         template <typename TryOnce>
-        void waitForRenderThread( TryOnce&& tryOnce, const utf8* pWait )
+        void waitForRenderThread( TryOnce&& tryOnce )
         {
             const Duration limit    = Duration::fromSeconds( static_cast<float32>( kRenderStallLimitSeconds ) );
             Deadline       deadline = Deadline::after( ClockReference::realTime(), limit );
@@ -34,7 +34,7 @@ namespace sw::editor
                 if ( deadline.isExpired() )
                 {
                     if ( Process::isDebuggerPresent() == false )
-                        FatalFormat::reportFatalError( "The render thread did not answer the editor draw snapshot handoff (%#) for %# s - it is hung or skipped endRender", pWait, kRenderStallLimitSeconds );
+                        FatalFormat::reportFatalError( "The render thread did not release an editor draw snapshot slot for %# s - it is hung or skipped endRender", kRenderStallLimitSeconds );
                     deadline = Deadline::after( ClockReference::realTime(), limit );
                 }
                 ThreadUtil::dispatchSentWindowMessages(); // 렌더 스레드의 표시가 창에 보낸 메시지를 이 스레드가 처리해야 끝날 수 있다
@@ -59,7 +59,7 @@ namespace sw::editor
             // 게시 슬롯은 UI 스레드만 바꾸므로 이 값은 기다리는 동안 그대로다. 대기가 모든 슬롯을 채웠으면 이 슬롯이 가장 먼저 그릴 것이다.
             writeSlot = ( _publishedSlot + 1u ) % constant::render::kMaxFrameCountInFlight;
             return _renderingSlot != writeSlot && _pendingCount < constant::render::kMaxFrameCountInFlight;
-        }, "waitForWriteSlot" );
+        } );
         return writeSlot;
     }
 
@@ -68,12 +68,6 @@ namespace sw::editor
         scoped_lock<mutex> lock{ _mutex };
         _publishedSlot = slot;
         ++_pendingCount;
-    }
-
-    void DrawSnapshotHandoff::waitForIdle() const
-    {
-        waitForRenderThread( [this]
-        { return isIdle(); }, "waitForIdle" );
     }
 
     uint32 DrawSnapshotHandoff::beginRender()

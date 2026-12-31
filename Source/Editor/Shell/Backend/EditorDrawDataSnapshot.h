@@ -16,7 +16,7 @@ namespace sw::editor
      * @class EditorDrawDataSnapshot
      * @brief EndFrame 이후 그리기 목록을 복사합니다. 원본은 다음 NewFrame 에서 무효가 됩니다.
      * @details 렌더 스레드는 이 스냅샷만 읽고 살아 있는 ImGui 상태(뷰포트 · 입출력 설정)를 읽지 않는다 — UI 스레드가 다음 프레임을 만드는 동안 그린다(`DrawSnapshotHandoff`).
-     *          보조(플로팅) 창은 창마다 그리기 목록과 렌더러 칸(스왑체인)을 함께 담는다. 스왑체인을 부수거나 크기를 바꾸는 훅은 낸 스냅샷이 다 그려지기를 기다린다(`ImGuiRenderer`).
+     *          보조(플로팅) 창은 창마다 그리기 목록과 렌더러 칸(스왑체인)을 함께 담는다. 스왑체인은 그것을 담은 스냅샷이 다 그려진 뒤에 부서지고(`WindowSwapChainCloser`), 크기는 렌더 스레드가 프레임 사이에 바꾼다.
      */
     class EditorDrawDataSnapshot
     {

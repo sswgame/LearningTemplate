@@ -627,7 +627,7 @@ namespace sw::editor
         SW_LOG_TRACE_ID( "ImGuiEditor.CreatingRendererBackend", "Creating Renderer Backend" );
         // 네 RHI 백엔드가 같은 렌더러 하나를 쓴다(ImGuiRenderer — RHI 로 그린다).
         _renderer = make_unique<ImGuiRenderer>();
-        if ( _renderer->initialize( _pRHIDevice, _drawFrames.getHandoff() ) == false )
+        if ( _renderer->initialize( _pRHIDevice ) == false )
         {
             SW_LOG_ERROR_ID( "ImGuiEditor.RendererBackendInitializationFailed", "Renderer backend initialization failed" );
             shutdownRendererBackend();
@@ -901,14 +901,14 @@ namespace sw::editor
         _panelDump.dumpIfRequested();
 
         // 텍스처 갱신과 그리기(메인 · 캡처 · 보조 창)는 렌더 스레드가 present 훅에서 한다(`render`). 여기서는 OS 창만 갱신한다 — 보조 창의 스왑체인 생성 · 크기 · 파괴는
-        // ImGui 가 이 안에서 렌더러 훅으로 부른다. 크기 변경 · 파괴는 렌더 스레드와 GPU 를 비운 뒤에 하고, 생성은 전용 스레드에 맡겨 다 지은 프레임에 건다(`ImGuiRenderer`).
+        // ImGui 가 이 안에서 렌더러 훅으로 부른다. 셋 다 다른 스레드에 맡기고 기다리지 않는다. 끝난 것은 다음 프레임들의 `updateWindowSwapChains` 가 받는다(`ImGuiRenderer`).
         ImGuiIO& io = ImGui::GetIO();
         if ( io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable )
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.platformWindows" );
             ImGui::UpdatePlatformWindows();
             if ( _renderer != nullptr )
-                _renderer->attachBuiltWindowSwapChains();
+                _renderer->updateWindowSwapChains();
         }
 
         _drawFrames.publish( _pUICapture, _renderer != nullptr ? &_renderer->getDrawReleaseQueue() : nullptr );
@@ -991,7 +991,7 @@ namespace sw::editor
     void ImGuiEditor::abandonPendingDraw()
     {
         // in-flight 표시는 "렌더 스레드가 이 슬롯을 읽고 postPresent 에서 해제한다" 는 약속이다. 에디터 인스턴스를 없애면(destroyEditorInstance)
-        // 그 약속을 지킬 쪽이 사라지므로 여기서 푼다. 풀지 않으면 종료의 보조 창 정리가 낸 스냅샷을 기다리며(`ImGuiRenderer::waitDrawnBeforeWindowChange`) 반환하지 않는다.
+        // 그 약속을 지킬 쪽이 사라지므로 여기서 푼다.
         // 인스턴스가 살아 있는 동안(게임 모듈만 리로드할 때)에는 부르지 않는다. 그 표시는 아직 렌더 스레드에 제출되지 않은 프레임의 것이다.
         _drawFrames.abandon();
     }

@@ -396,6 +396,18 @@ namespace sw
         _queuedCommand.push( std::move( command ) );
     }
 
+    void RenderThread::flushCommands()
+    {
+        if ( isAttached() == false )
+            return;
+        // 멈추는 중이라 실행하지 못하면 `executeAndWait` 이 알린다. 그때 남은 명령은 `stop` 이 버린다.
+        (void)executeAndWait( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [this]( IRHIDevice& )
+        {
+            _packetThread.assertHeld();
+            runQueuedCommands();
+        } ) );
+    }
+
     void RenderThread::runQueuedCommands()
     {
         vector<RenderCommandDelegate> listCommand;

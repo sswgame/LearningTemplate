@@ -66,5 +66,11 @@ namespace sw::editor
          *          반환값을 버리면 안 되고, nullptr 이면 호출처가 건너뛰거나 오류로 멈춘다(다른 핸들로 대신하지 않는다).
          */
         [[nodiscard]] static void* tryGetViewportWin32Handle( const ImGuiViewport* pViewport );
+
+        /**
+         * @brief 곧 부술 보조 창을 화면에서 숨기고, 그 창이 쥔 것(마우스 캡처 · 키보드 초점 · 소유 창)을 메인 창으로 돌립니다. 정의는 Win32 · X11 백엔드에 있고, 창이 없으면 아무것도 하지 않습니다.
+         * @details OS 창은 스왑체인이 사라진 뒤에야 부술 수 있어 몇 프레임 더 산다(`WindowSwapChainCloser`). 그동안 사용자에게는 이미 닫힌 창이어야 한다.
+         */
+        static void hideViewportWindow( const ImGuiViewport* pViewport );
     };
 } // namespace sw::editor
