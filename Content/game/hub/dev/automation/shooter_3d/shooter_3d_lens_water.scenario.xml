@@ -3,7 +3,7 @@
   비 오는 마당의 렌즈 물방울(LensWater 볼륨, lens_water_rain). 맑으면 볼륨을 꺼도 화면이 같고, 비가 오면 다르다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_lens_water.scenario.xml -unattended
 -->
-<Scenario name="game.shooter_3d.shooter_3d_lens_water" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_lens_water" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d_rainyard"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
