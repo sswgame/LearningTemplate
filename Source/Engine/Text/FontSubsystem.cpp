@@ -256,7 +256,7 @@ namespace sw
         return chain;
     }
 
-    FontFaceID FontSubsystem::findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex ) const
+    FontFaceID FontSubsystem::findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex, unordered_set<uint32>& inoutReportedMissing ) const
     {
         outGlyphIndex = IFontRasterizer::kNotdefGlyphIndex;
         if ( chain._faceCount == 0 )
@@ -271,7 +271,8 @@ namespace sw
             }
         }
         const bool bDrawnCodepoint = TextItemizer::isFormatControl( codepoint ) == false && TextItemizer::isLineTerminator( codepoint ) == false;
-        if ( bDrawnCodepoint && tryClaimWarning( FontSubsystemInternal::makeCodepointWarningKey( codepoint ) ) )
+        const bool bFirstForCaller = bDrawnCodepoint && inoutReportedMissing.insert( codepoint ).second;
+        if ( bFirstForCaller && tryClaimWarning( FontSubsystemInternal::makeCodepointWarningKey( codepoint ) ) )
         {
             SW_LOG_WARNING_ID( "Text.GlyphMissing", "[Text] No font in the fallback chain has a glyph for codepoint %# - it draws as a box (install a system font that covers it)",
                                codepoint );

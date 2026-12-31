@@ -474,14 +474,14 @@ namespace sw
             };
 
             /** @brief 줄임표 글리프를 찾습니다. 줄임표 문자(…)가 연쇄에 없으면 마침표 셋을 씁니다. */
-            static EllipsisGlyph findEllipsis( FontSubsystem& fontService, const FontFallbackChain& chain, const TextLayoutStyle& style )
+            static EllipsisGlyph findEllipsis( FontSubsystem& fontService, const FontFallbackChain& chain, const TextLayoutStyle& style, unordered_set<uint32>& inoutReportedMissing )
             {
                 EllipsisGlyph ellipsis{};
-                ellipsis._face  = fontService.findFaceForCodepoint( chain, kEllipsisCodepoint, ellipsis._glyphIndex );
+                ellipsis._face  = fontService.findFaceForCodepoint( chain, kEllipsisCodepoint, ellipsis._glyphIndex, inoutReportedMissing );
                 ellipsis._count = 1;
                 if ( ellipsis._glyphIndex == 0 )
                 {
-                    ellipsis._face  = fontService.findFaceForCodepoint( chain, '.', ellipsis._glyphIndex );
+                    ellipsis._face  = fontService.findFaceForCodepoint( chain, '.', ellipsis._glyphIndex, inoutReportedMissing );
                     ellipsis._count = kEllipsisFallbackCount;
                 }
                 GlyphMetrics metrics{};
@@ -552,33 +552,44 @@ namespace sw
         , _listGlyphLevelScratch{}
         , _listLineLevelScratch{}
         , _listVisualScratch{}
+        , _uniqueReportedMissing{}
         , _shapingLanguage{}
         , _measureCache{ TextLayoutEngineInternal::kMeasureCacheCapacity, TextLayoutEngineInternal::kMeasureCacheStatsName }
         , _measureScratch{}
     {
     }
 
-    FontFallbackChain TextLayoutEngine::openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan )
+    TextFaceChains TextLayoutEngine::openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan )
     {
-        const FontFallbackChain chain = _fontService.getOrCreateFallbackChain( style._font );
-        if ( pListSpan == nullptr )
-            return chain;
-        for ( const RichTextSpan& span : *pListSpan )
-        {
-            (void)_fontService.getOrCreateFallbackChain( TextLayoutEngineInternal::makeSpanFont( style._font, span ) ); // 연쇄는 서비스가 들고 있다 — 구간의 조회는 읽기만 한다
-        }
-        return chain;
+        TextFaceChains chains{};
+        chains._arrChain[0] = _fontService.getOrCreateFallbackChain( style._font );
+        openSpanFaces( style, pListSpan, chains );
+        return chains;
     }
 
-    void TextLayoutEngine::shapeSegment( string_view text, size_t segmentStart, size_t segmentEnd, const TextLayoutStyle& style, const FontFallbackChain& chain,
+    void TextLayoutEngine::openSpanFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan, TextFaceChains& inoutChains )
+    {
+        if ( pListSpan == nullptr )
+            return;
+        for ( const RichTextSpan& span : *pListSpan )
+        {
+            const uint32 variant = TextFaceChains::getVariantIndex( span );
+            if ( variant != 0 && inoutChains._arrChain[variant]._faceCount == 0 )
+                inoutChains._arrChain[variant] = _fontService.getOrCreateFallbackChain( TextLayoutEngineInternal::makeSpanFont( style._font, span ) );
+        }
+    }
+
+    void TextLayoutEngine::shapeSegment( string_view text, size_t segmentStart, size_t segmentEnd, const TextLayoutStyle& style, const TextFaceChains& chains,
                                          const RichTextSpan* pSpan )
     {
-        using Internal                       = TextLayoutEngineInternal;
-        const FontFallbackChain segmentChain = pSpan != nullptr ? _fontService.getOrCreateFallbackChain( Internal::makeSpanFont( style._font, *pSpan ) ) : chain;
-        const float32           fontSize     = pSpan != nullptr ? style._fontSize * pSpan->_sizeScale : style._fontSize;
-        const uint32            colorRGBA    = pSpan != nullptr ? pSpan->_colorRGBA : 0xFFFFFFFFu;
-        const size_t            firstGlyph   = _listShapedScratch.size();
-        TextItemizer::itemize( _fontService, segmentChain, text.substr( segmentStart, segmentEnd - segmentStart ), _listRunScratch );
+        using Internal                        = TextLayoutEngineInternal;
+        const uint32             variant      = pSpan != nullptr ? TextFaceChains::getVariantIndex( *pSpan ) : 0u;
+        const FontFallbackChain& segmentChain = chains._arrChain[variant];
+        SW_ASSERT( segmentChain._faceCount > 0 ); // `openFaces` 를 같은 구간 목록으로 부르지 않았다
+        const float32 fontSize   = pSpan != nullptr ? style._fontSize * pSpan->_sizeScale : style._fontSize;
+        const uint32  colorRGBA  = pSpan != nullptr ? pSpan->_colorRGBA : 0xFFFFFFFFu;
+        const size_t  firstGlyph = _listShapedScratch.size();
+        TextItemizer::itemize( _fontService, segmentChain, text.substr( segmentStart, segmentEnd - segmentStart ), _listRunScratch, _uniqueReportedMissing );
         const IFontRasterizer& rasterizer = _fontService.getRasterizer();
         for ( ShapingRun& run : _listRunScratch )
         {
@@ -594,7 +605,7 @@ namespace sw
         }
     }
 
-    void TextLayoutEngine::shapeText( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, const vector<RichTextSpan>* pListSpan )
+    void TextLayoutEngine::shapeText( string_view text, const TextLayoutStyle& style, const TextFaceChains& chains, const vector<RichTextSpan>* pListSpan )
     {
         using Internal = TextLayoutEngineInternal;
         const ScopedMemoryTag memoryScope{ kMemoryTag }; // 이 함수는 스크래치 배열만 채운다
@@ -604,7 +615,7 @@ namespace sw
         _listFauxScratch.clear();
         if ( pListSpan == nullptr || pListSpan->empty() )
         {
-            shapeSegment( text, 0, text.size(), style, chain, nullptr );
+            shapeSegment( text, 0, text.size(), style, chains, nullptr );
         }
         else
         {
@@ -615,13 +626,13 @@ namespace sw
                 const size_t spanStart = MathUtil::min( static_cast<size_t>( span._firstByte ), text.size() );
                 const size_t spanEnd   = MathUtil::min( spanStart + span._byteCount, text.size() );
                 if ( spanStart > cursor )
-                    shapeSegment( text, cursor, spanStart, style, chain, nullptr );
+                    shapeSegment( text, cursor, spanStart, style, chains, nullptr );
                 if ( spanEnd > spanStart && spanStart >= cursor )
-                    shapeSegment( text, spanStart, spanEnd, style, chain, &span );
+                    shapeSegment( text, spanStart, spanEnd, style, chains, &span );
                 cursor = MathUtil::max( cursor, spanEnd );
             }
             if ( cursor < text.size() )
-                shapeSegment( text, cursor, text.size(), style, chain, nullptr );
+                shapeSegment( text, cursor, text.size(), style, chains, nullptr );
         }
         const size_t glyphCount = _listShapedScratch.size();
         _listWidthScratch.resize( glyphCount );
@@ -673,10 +684,11 @@ namespace sw
         }
     }
 
-    void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, float32 maxWidth, TextLayoutResult& outResult,
+    void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, const TextFaceChains& chains, float32 maxWidth, TextLayoutResult& outResult,
                                    const vector<RichTextSpan>* pListSpan )
     {
-        using Internal = TextLayoutEngineInternal;
+        using Internal                 = TextLayoutEngineInternal;
+        const FontFallbackChain& chain = chains.getBase();
         outResult._listGlyph.clear();
         outResult._listLine.clear();
         outResult._size       = float2{};
@@ -686,7 +698,7 @@ namespace sw
         // 스타일이 언어를 적지 않았으면 사슬을 만든 문화권이다 — 비워 두면 `und` 로 셰이핑돼 CJK 의 언어별 글리프(`locl`)가 골라지지 않는다.
         // 글꼴 서비스에 묻지 않는다: 이 함수는 여러 배치기가 함께 도는 본문이고, 물으면 건마다 문화권 잠금을 잡는다.
         _shapingLanguage = style._language.empty() ? chain._language : style._language;
-        shapeText( text, style, chain, pListSpan );
+        shapeText( text, style, chains, pListSpan );
         const uint32 glyphCount = static_cast<uint32>( _listShapedScratch.size() );
         resolveGlyphLevels( text, style._paragraphDirection );
         const bool                 bReorder       = ContainerUtil::containsIf( _listGlyphLevelScratch, []( uint8 level )
@@ -703,7 +715,7 @@ namespace sw
         Internal::EllipsisGlyph ellipsis{};
         const bool              bAnyEllipsis = outResult._bTruncated == SW_TRUE && style._overflow == TextOverflow::Ellipsis;
         if ( bAnyEllipsis )
-            ellipsis = Internal::findEllipsis( _fontService, chain, style );
+            ellipsis = Internal::findEllipsis( _fontService, chain, style, _uniqueReportedMissing );
 
         // 3) 줄마다 글리프, 메트릭, 기준선(정렬 전이며 x 는 줄 왼쪽 기준)을 정한다.
         const IFontRasterizer& rasterizer   = _fontService.getRasterizer();
@@ -760,7 +772,9 @@ namespace sw
         using Internal = TextLayoutEngineInternal;
         if ( text.empty() || _fontService.isInitialized() == false )
             return float2{};
-        const FontFallbackChain chain = _fontService.getOrCreateFallbackChain( style._font );
+        TextFaceChains chains{};
+        chains._arrChain[0]            = _fontService.getOrCreateFallbackChain( style._font );
+        const FontFallbackChain& chain = chains.getBase();
         // 글 밖에서 결과를 정하는 입력이 문맥이다. 글은 키가 따로 훑고 글 사본으로 확인한다(`TextMeasureKey` — 해시만으로는 부딪힘이 다른 글의 크기를 돌려준다).
         uint64 context = Internal::hashStyle( style );
         context        = Internal::hashFloat( context, maxWidth );
@@ -784,8 +798,9 @@ namespace sw
         const float2*        pCached = _measureCache.find( key );
         if ( pCached != nullptr )
             return *pCached;
-        const ScopedMemoryTag memoryScope{ kMemoryTag };                    // 결과를 받는 `_measureScratch` 도 이 엔진의 것이다
-        layout( text, style, chain, maxWidth, _measureScratch, pListSpan ); // 위에서 찾은 연쇄를 그대로 쓴다(캐시가 빗나간 측정마다 한 번 더 찾았다)
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 결과를 받는 `_measureScratch` 도 이 엔진의 것이다
+        openSpanFaces( style, pListSpan, chains );       // 스타일 연쇄는 위에서 찾은 것을 그대로 쓴다
+        layout( text, style, chains, maxWidth, _measureScratch, pListSpan );
         _measureCache.insert( key, _measureScratch._size );
         return _measureScratch._size;
     }

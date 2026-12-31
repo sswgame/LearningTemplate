@@ -6,6 +6,7 @@
  *          실제 글꼴 파일 · FreeType 을 읽지 않아 기계마다 같다. 배포 구성은 `Test/` 를 짓지 않으므로 이 하네스도 여기 둔다.
  */
 #pragma once
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -89,6 +90,8 @@ namespace sw::test
         uint32 getMSDFRasterizeCount() const { return _msdfRasterizeCount; }
         /** @brief 지금까지 연 면 수입니다(같은 파일을 두 번 열지 않는지 본다). */
         uint32 getLoadCount() const { return _loadCount; }
+        /** @brief 지금까지 커닝 쌍을 물은 횟수입니다(셰이퍼의 캐시를 본다). */
+        uint32 getKerningQueryCount() const { return _kerningQueryCount.load( std::memory_order_relaxed ); }
 
         using IFontRasterizer::loadFace;
         FontFaceID loadFace( FontFaceBytes source, string_view debugName ) override
@@ -135,9 +138,12 @@ namespace sw::test
             return true;
         }
 
+        [[nodiscard]] bool hasKerning( FontFaceID face ) const override { return _mapKerning.empty() == false && ContainerUtil::contains( _mapFace, face ); }
+
         float32 getKerning( FontFaceID face, uint32 leftGlyph, uint32 rightGlyph ) const override
         {
             (void)face;
+            _kerningQueryCount.fetch_add( 1, std::memory_order_relaxed );
             const auto iter = _mapKerning.find( makePairKey( leftGlyph, rightGlyph ) );
             return iter != _mapKerning.end() ? iter->second : 0.0f;
         }
@@ -219,6 +225,7 @@ namespace sw::test
         float32                                     _glyphHeightEm{ 0.7f };
         uint32                                      _loadCount{ 0 };
         float2                                      _shapingOffset{};
+        mutable atomic<uint32>                      _kerningQueryCount{ 0 }; ///< 배치기 여럿이 함께 묻는다
     };
 
     /**

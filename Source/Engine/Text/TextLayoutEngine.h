@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
@@ -116,6 +117,30 @@ namespace sw
     };
 
     /**
+     * @brief 글 하나의 배치가 쓰는 면 연쇄입니다. 리치 텍스트 구간이 바꾸는 글꼴은 굵게 · 기울임뿐이라 칸이 넷입니다.
+     * @details `TextLayoutEngine::openFaces` 가 한 스레드에서 채우고, `layout` 은 이 값만 읽습니다(글꼴 서비스의 연쇄 표를 다시 찾지 않습니다).
+     */
+    struct TextFaceChains
+    {
+        static constexpr uint32 kBoldBit      = 1u << 0;
+        static constexpr uint32 kItalicBit    = 1u << 1;
+        static constexpr uint32 kVariantCount = 4;
+
+        FontFallbackChain _arrChain[kVariantCount]{}; ///< 구간이 쓰지 않는 칸은 비어 있다
+
+        /** @brief 구간이 쓰는 칸입니다(0 = 스타일 글꼴). */
+        static uint32 getVariantIndex( const RichTextSpan& span )
+        {
+            const uint32 bold   = span._bBold == SW_TRUE ? kBoldBit : 0u;
+            const uint32 italic = span._bItalic == SW_TRUE ? kItalicBit : 0u;
+            return bold | italic;
+        }
+
+        /** @brief 스타일 글꼴의 연쇄입니다. */
+        const FontFallbackChain& getBase() const { return _arrChain[0]; }
+    };
+
+    /**
      * @class TextLayoutEngine
      * @brief 텍스트 배치기입니다(게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크). 같은 입력은 같은 결과가 나옵니다(결정적).
      * @details 줄 바꿈은 그리디 방식(상용 엔진의 기본)이다. 넘치면 마지막 기회에서 끊고, 기회가 없으면(한 단어가 줄보다 길다) 그 위치에서 강제로 끊는다
@@ -136,14 +161,13 @@ namespace sw
 
         /**
          * @brief 너비 @p maxWidth(0 이하면 무한) 안에 배치합니다. @p outResult 는 앞을 비우고 채웁니다. 빈 글 · 빈 연쇄면 빈 결과입니다.
-         * @details 여러 배치기가 함께 도는 본문(`UIPaintPass::prepareText`)이 쓴다 — 평문 배치는 글꼴 서비스의 연쇄 표 · 문화권 잠금 · 키 문자열 할당에 닿지 않는다.
-         *          스타일이 비운 셰이핑 언어도 @p chain 에 실린 것을 읽는다.
-         *          리치 텍스트 구간의 굵기 · 기울기 연쇄는 구간마다 서비스에서 읽는다(이미 열려 있어 읽기만 한다).
-         * @param chain 스타일 글꼴의 면 연쇄입니다(`openFaces` 가 돌려준 값). 스타일로 연쇄를 다시 찾지 않습니다.
+         * @details 여러 배치기가 함께 도는 본문(`UIPaintPass::prepareText`)이 쓴다 — 글꼴 서비스의 연쇄 표 · 문화권 잠금 · 키 문자열 할당에 닿지 않는다.
+         *          스타일이 비운 셰이핑 언어도 @p chains 에 실린 것을 읽는다.
+         * @param chains 이 스타일 · 구간의 면 연쇄입니다(`openFaces` 가 같은 @p pListSpan 으로 돌려준 값).
          * @param pListSpan 리치 텍스트 구간입니다(`RichTextParser`이며 @p text 는 표기를 뺀 평문입니다). 구간 경계에서도 런을 끊고, 굵게와 기울임은 그 굵기와 기울기의 연쇄를,
          *                  크기 배율은 글리프 크기를, 색은 `TextLayoutResult::LaidOutGlyph::_colorRGBA` 를 바꿉니다. nullptr 이면 스타일 하나를 씁니다.
          */
-        void layout( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, float32 maxWidth, TextLayoutResult& outResult,
+        void layout( string_view text, const TextLayoutStyle& style, const TextFaceChains& chains, float32 maxWidth, TextLayoutResult& outResult,
                      const vector<RichTextSpan>* pListSpan = nullptr );
         /**
          * @brief 크기만 측정합니다(레이아웃의 measure 단계). `layout(...)._size` 와 같습니다.
@@ -152,17 +176,19 @@ namespace sw
          */
         float2 measure( string_view text, const TextLayoutStyle& style, float32 maxWidth, const vector<RichTextSpan>* pListSpan = nullptr );
         /**
-         * @brief 이 스타일 · 구간의 배치가 쓸 면 연쇄를 지금 열고 스타일 글꼴의 연쇄를 돌려줍니다. 면 열기는 `FontSubsystem` 을 고치므로, 여러 배치기가 함께 `layout` 하기 전에 한 스레드가 부릅니다.
+         * @brief 이 스타일 · 구간의 배치가 쓸 면 연쇄를 지금 열어 돌려줍니다. 면 열기는 `FontSubsystem` 을 고치므로, 여러 배치기가 함께 `layout` 하기 전에 한 스레드가 부릅니다.
          */
-        [[nodiscard]] FontFallbackChain openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan );
+        [[nodiscard]] TextFaceChains openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan );
         /** @brief 이 배치기가 글꼴을 읽는 서비스입니다. */
         FontSubsystem& getFontSubsystem() const { return _fontService; }
 
     private:
+        /** @brief @p pListSpan 의 굵게 · 기울임 구간이 쓰는 칸을 채웁니다(스타일 글꼴 칸은 부른 쪽이 채운 뒤). */
+        void openSpanFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan, TextFaceChains& inoutChains );
         /** @brief 셰이핑, 줄 바꿈 기회, 글리프 폭, 크기, 색, 가짜 굵게와 기울임을 스크래치에 채웁니다. */
-        void shapeText( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, const vector<RichTextSpan>* pListSpan );
+        void shapeText( string_view text, const TextLayoutStyle& style, const TextFaceChains& chains, const vector<RichTextSpan>* pListSpan );
         /** @brief 글의 한 구간(같은 스타일)을 셰이핑해 스크래치 뒤에 붙입니다. */
-        void shapeSegment( string_view text, size_t segmentStart, size_t segmentEnd, const TextLayoutStyle& style, const FontFallbackChain& chain, const RichTextSpan* pSpan );
+        void shapeSegment( string_view text, size_t segmentStart, size_t segmentEnd, const TextLayoutStyle& style, const TextFaceChains& chains, const RichTextSpan* pSpan );
         /** @brief 텍스트의 양방향 수준을 정해 글리프마다 옮깁니다(`TextBidi`). 재배열이 필요한지는 부르는 쪽이 수준을 보고 정한다. */
         void resolveGlyphLevels( string_view text, TextDirection paragraphDirection );
 
@@ -181,6 +207,7 @@ namespace sw
         vector<uint8>           _listGlyphLevelScratch; ///< 글리프마다의 양방향 수준입니다.
         vector<uint8>           _listLineLevelScratch;  ///< 한 줄의 수준입니다(줄 끝 공백은 문단 수준이고 줄임표도 포함합니다).
         vector<uint32>          _listVisualScratch;     ///< 한 줄의 눈에 보이는 순서(줄 안 논리 번호)
+        unordered_set<uint32>   _uniqueReportedMissing; ///< 글꼴 서비스에 "글리프 없음" 을 이미 알린 코드 포인트 — 같은 글자로 서비스의 경고 잠금을 다시 잡지 않는다
         PROPERTY( NoSave )
         string           _shapingLanguage; ///< 지금 배치의 셰이핑 언어(스타일이 비웠으면 면 연쇄의 문화권). 런이 이 글을 가리킨다. 테스트만 개발 구성 칸으로 읽는다
         TextMeasureCache _measureCache;    ///< 측정 캐시입니다(LRU, 파일 `TextMeasureCache.h`).

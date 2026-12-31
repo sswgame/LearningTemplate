@@ -80,12 +80,11 @@ namespace sw
         FontSubsystem*                       _pFontSubsystem{ nullptr }; ///< 배치기가 읽는 글꼴 서비스(달라지면 다시 만든다)
 
         /**
-         * @brief 요청 하나를 지금 스레드의 배치기로 돕니다. 읽는 것은 위젯의 글 · 요청에 든 면 연쇄 · 열어 둔 글꼴이고, 쓰는 것은 제 칸(배치기의 스크래치 · 본문 시간)과 그 위젯의 배치 캐시뿐입니다.
+         * @brief 요청 하나를 지금 스레드의 칸 @p slot 의 배치기로 돕니다. 읽는 것은 위젯의 글 · 요청에 든 면 연쇄 · 열어 둔 글꼴이고, 쓰는 것은 제 칸(배치기의 스크래치 · 본문 시간)과 그 위젯의 배치 캐시뿐입니다.
          * @param bMeasure 본문 시간을 제 칸에 더할지입니다(프레임 계측이 켜진 묶음).
          */
-        void runRequest( const TextWidget::LayoutRequest& request, bool bMeasure )
+        static void runRequest( UITextLayoutSlot& slot, const TextWidget::LayoutRequest& request, bool bMeasure )
         {
-            UITextLayoutSlot& slot = *_listLayoutSlot[EngineThreadAccess::getParallelScratchSlot()];
             if ( bMeasure == false )
             {
                 request.run( slot._engine );
@@ -313,10 +312,11 @@ namespace sw
                 {
                     // 바깥 구간(`TextLayout`)에서 이 구간을 뺀 것이 위의 직렬 모으기다.
                     SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout.Shape" );
-                    // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
+                    // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다. 본문은 칸 목록 대신 배열을 받는다 — 함께 읽는 `vector` 는 건마다 경합 계수기를 적는다.
+                    const unique_ptr<UITextLayoutSlot>* const pArrSlot = buffers._listLayoutSlot.data();
                     EngineThreadAccess::parallelFor( span<TextWidget::LayoutRequest>( buffers._listRequest ), ParallelSchedule::byCost( context._pScratch->_scheduleClock ),
-                                                     [&buffers, bMeasure]( uint32 /*index*/, TextWidget::LayoutRequest& request )
-                    { buffers.runRequest( request, bMeasure ); } );
+                                                     [pArrSlot, bMeasure]( uint32 /*index*/, TextWidget::LayoutRequest& request )
+                    { UIPaintPassBuffers::runRequest( *pArrSlot[EngineThreadAccess::getParallelScratchSlot()], request, bMeasure ); } );
                 }
                 if ( bMeasure )
                     buffers.recordLayoutBodyTime();

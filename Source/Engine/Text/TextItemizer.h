@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Text/ITextShaper.h"
@@ -55,7 +56,9 @@ namespace sw
         /**
          * @brief @p text 를 런으로 나눠 @p outListRun 을 채웁니다(앞을 비웁니다). 같은 면과 방향이 이어지면 한 런입니다.
          * @details 런의 `_text` 는 @p text 의 부분이라 @p text 가 사는 동안만 유효하다. 연쇄가 비면 런이 없다.
+         *          @p inoutReportedMissing 은 `FontSubsystem::findFaceForCodepoint` 에 그대로 넘긴다.
          */
-        static void itemize( FontSubsystem& fontService, const FontFallbackChain& chain, string_view text, vector<ShapingRun>& outListRun );
+        static void itemize( FontSubsystem& fontService, const FontFallbackChain& chain, string_view text, vector<ShapingRun>& outListRun,
+                             unordered_set<uint32>& inoutReportedMissing );
     };
 } // namespace sw

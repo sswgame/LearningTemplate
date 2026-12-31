@@ -58,7 +58,7 @@ namespace sw
 
         /**
          * @brief 폰트 파일 바이트에서 면 하나를 엽니다. 바이트는 면이 사는 동안 래스터라이저가 보관합니다.
-         * @return 면 번호입니다. 열지 못하면 `kInvalidFontFaceID` 이며, 이유는 @p debugName 과 함께 로그에 남깁니다.
+         * @return 면 번호입니다. 열지 못하면 `kInvalidFontFaceID` 이며, 이유는 @p debugName 과 함께 로그에 남깁니다. 번호는 닫은 면의 것을 다시 주지 않습니다(셰이퍼의 커닝 캐시가 번호를 키로 씁니다).
          */
         [[nodiscard]] virtual FontFaceID loadFace( FontFaceBytes source, string_view debugName ) = 0;
         /** @brief 면을 닫습니다. 없는 번호면 아무것도 하지 않습니다. */
@@ -87,7 +87,9 @@ namespace sw
                 return nullopt;
             return size;
         }
-        /** @brief 두 글리프 사이 커닝(em 비율, 보통 음수)입니다. 테이블이 없으면 0 입니다. */
+        /** @brief 면에 커닝 테이블이 있으면 true 입니다. 없으면 `getKerning` 은 늘 0 입니다. */
+        [[nodiscard]] virtual bool hasKerning( FontFaceID face ) const = 0;
+        /** @brief 두 글리프 사이 커닝(em 비율, 보통 음수)입니다. 테이블이 없으면 0 입니다. 잠금을 잡을 수 있으니 부르는 쪽이 쌍을 캐시합니다. */
         virtual float32 getKerning( FontFaceID face, uint32 leftGlyph, uint32 rightGlyph ) const = 0;
         /**
          * @brief 이 래스터라이저의 면을 셰이핑할 셰이퍼를 만듭니다. 셰이퍼는 면 바이트(`findFaceBytes`)로 자기 면을 만들기 때문에 바이트를 주는 래스터라이저가 고른다 —

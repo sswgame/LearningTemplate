@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
@@ -126,8 +127,10 @@ namespace sw
         /**
          * @brief 사슬에서 코드 포인트의 글리프를 가진 첫 면입니다.
          * @details 어디에도 없으면 사슬 첫 면 + 글리프 0(두부)이고, 코드 포인트마다 처음 한 번 경고합니다. 빈 사슬이면 kInvalidFontFaceID.
+         *          여러 배치기가 함께 부른다 — 서비스를 읽기만 하고, 경고 여부를 묻는 잠금은 @p inoutReportedMissing 에 처음 드는 코드 포인트에만 잡는다.
+         * @param inoutReportedMissing 부른 쪽이 들고 있는, 이미 알린 없는 코드 포인트입니다(부른 쪽마다 하나).
          */
-        FontFaceID findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex ) const;
+        FontFaceID findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex, unordered_set<uint32>& inoutReportedMissing ) const;
         /** @brief 문화권이 바뀌면 연쇄 캐시를 비웁니다(UI 가 텍스트 버전 변경에서 부릅니다). 연 면은 그대로 둡니다. */
         void invalidateFallbackChains();
 

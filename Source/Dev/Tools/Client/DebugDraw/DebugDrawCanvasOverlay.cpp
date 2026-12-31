@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
 
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
@@ -120,11 +121,12 @@ namespace sw
         CanvasPainter::GlyphStyle glyphStyle = style;
         float32                   penX       = origin._x;
         size_t                    offset     = 0;
+        unordered_set<uint32>     uniqueReportedMissing; // 서비스가 코드 포인트마다 한 번만 알린다 — 이 줄 안의 되풀이만 거른다
         while ( offset < text.size() )
         {
             const uint32     codepoint  = StringUtil::decodeUTF8( text, offset );
             uint32           glyphIndex = 0;
-            const FontFaceID face       = fontService.findFaceForCodepoint( chain, codepoint, glyphIndex );
+            const FontFaceID face       = fontService.findFaceForCodepoint( chain, codepoint, glyphIndex, uniqueReportedMissing );
             if ( face == kInvalidFontFaceID )
                 continue;
             glyphStyle._bFauxBold   = chain.getFauxBold( face );

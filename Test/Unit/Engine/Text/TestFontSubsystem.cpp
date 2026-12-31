@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -75,8 +76,9 @@ SW_TEST_CASE( FontSubsystemTest, CatalogDefaultFamilyOpens )
     SW_EXPECT_TRUE( fontService.isInitialized() );
     const sw::FontFallbackChain chain = fontService.getOrCreateFallbackChain( sw::FontDesc{} );
     SW_REQUIRE_TRUE( chain._faceCount >= 1 );
-    uint32               glyphIndex = 0;
-    const sw::FontFaceID face       = fontService.findFaceForCodepoint( chain, 'A', glyphIndex );
+    sw::unordered_set<uint32> uniqueReported;
+    uint32                    glyphIndex = 0;
+    const sw::FontFaceID      face       = fontService.findFaceForCodepoint( chain, 'A', glyphIndex, uniqueReported );
     SW_EXPECT_NOT_EQUAL( sw::kInvalidFontFaceID, face );
     SW_EXPECT_NOT_EQUAL( 0u, glyphIndex );
 }
@@ -87,8 +89,9 @@ SW_TEST_CASE( FontSubsystemTest, RepeatedGlyphLookupsReturnTheSameValues )
     sw::FontSubsystem fontService;
     SW_REQUIRE_TRUE( sw::FontSubsystemTestAccess::initialize( fontService, sw::AssetID{ sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
     const sw::FontFallbackChain chain      = fontService.getOrCreateFallbackChain( sw::FontDesc{} );
-    uint32                  glyphIndex = 0;
-    const sw::FontFaceID    face       = fontService.findFaceForCodepoint( chain, 'A', glyphIndex );
+    sw::unordered_set<uint32>   uniqueReported;
+    uint32                      glyphIndex = 0;
+    const sw::FontFaceID        face       = fontService.findFaceForCodepoint( chain, 'A', glyphIndex, uniqueReported );
     SW_REQUIRE_TRUE( face != sw::kInvalidFontFaceID );
 
     const sw::IFontRasterizer& rasterizer = fontService.getRasterizer();
@@ -116,10 +119,11 @@ SW_TEST_CASE( FontSubsystemTest, ChainFallsBackForMissingCodepoints )
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( desc );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( chain._faceCount ) );
 
-    uint32               glyphIndex = 0;
-    const sw::FontFaceID hangulFace = fixture._fontService->findFaceForCodepoint( chain, 0xAC00u, glyphIndex );
+    sw::unordered_set<uint32> uniqueReported;
+    uint32                    glyphIndex = 0;
+    const sw::FontFaceID      hangulFace = fixture._fontService->findFaceForCodepoint( chain, 0xAC00u, glyphIndex, uniqueReported );
     SW_EXPECT_EQUAL( 0xAC00u, glyphIndex );
-    const sw::FontFaceID latinFace = fixture._fontService->findFaceForCodepoint( chain, 'A', glyphIndex );
+    const sw::FontFaceID latinFace = fixture._fontService->findFaceForCodepoint( chain, 'A', glyphIndex, uniqueReported );
     SW_EXPECT_EQUAL( static_cast<uint32>( 'A' ), glyphIndex );
     SW_EXPECT_EQUAL( chain._arrFace[0], hangulFace );
     SW_EXPECT_EQUAL( chain._arrFace[1], latinFace );
@@ -178,11 +182,19 @@ SW_TEST_CASE( FontSubsystemTest, MissingFamilyWarnsOnceAndIsSkipped )
     (void)fixture._fontService->getOrCreateFallbackChain( desc );
     SW_EXPECT_EQUAL( 1u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 
-    uint32               glyphIndex = 7;
-    const sw::FontFaceID face       = fixture._fontService->findFaceForCodepoint( chain, 0x0627u, glyphIndex ); // 아랍 알리프 — 어느 면에도 없다
+    // 부른 쪽이 이미 알린 글자는 서비스의 경고 표(잠금)에 닿지 않는다
+    sw::unordered_set<uint32> alreadyReported;
+    alreadyReported.insert( 0x0627u ); // 아랍 알리프 — 어느 면에도 없다
+    uint32 glyphIndex = 7;
+    (void)fixture._fontService->findFaceForCodepoint( chain, 0x0627u, glyphIndex, alreadyReported );
+    SW_EXPECT_EQUAL( 1u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
+
+    sw::unordered_set<uint32> firstCaller;
+    const sw::FontFaceID      face = fixture._fontService->findFaceForCodepoint( chain, 0x0627u, glyphIndex, firstCaller );
     SW_EXPECT_EQUAL( chain._arrFace[0], face );
     SW_EXPECT_EQUAL( 0u, glyphIndex );
-    (void)fixture._fontService->findFaceForCodepoint( chain, 0x0627u, glyphIndex ); // 면을 미리 열거나 경고 횟수만 본다(위 설명)
+    sw::unordered_set<uint32> secondCaller;
+    (void)fixture._fontService->findFaceForCodepoint( chain, 0x0627u, glyphIndex, secondCaller ); // 부른 쪽이 달라도 경고는 한 번이다
     SW_EXPECT_EQUAL( 2u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 }
 
@@ -295,25 +307,26 @@ SW_TEST_CASE( FontSubsystemTest, CultureListPlacesTheDefaultFamily )
     SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
 
     // 영어 목록(Noto Sans …)은 기본 가족을 적지 않으므로 라틴은 기본 가족이 맡고 한자만 넘어간다.
+    sw::unordered_set<uint32>   uniqueReported;
     uint32                      glyphIndex   = 0;
     const sw::FontFallbackChain englishChain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
-    const sw::FontFaceID        defaultFace  = fixture._fontService->findFaceForCodepoint( englishChain, 'A', glyphIndex );
-    SW_EXPECT_NOT_EQUAL( defaultFace, fixture._fontService->findFaceForCodepoint( englishChain, 0x65E5u, glyphIndex ) );
+    const sw::FontFaceID        defaultFace  = fixture._fontService->findFaceForCodepoint( englishChain, 'A', glyphIndex, uniqueReported );
+    SW_EXPECT_NOT_EQUAL( defaultFace, fixture._fontService->findFaceForCodepoint( englishChain, 0x65E5u, glyphIndex, uniqueReported ) );
     for ( const utf8* pLanguage : { "ja", "zh", "zh_tw" } )
     {
         SW_REQUIRE_TRUE( localization.setCurrentLanguage( pLanguage ) );
         const sw::FontFallbackChain chain   = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
-        const sw::FontFaceID        ideographicFace = fixture._fontService->findFaceForCodepoint( chain, 0x65E5u, glyphIndex ); // 日
+        const sw::FontFaceID        ideographicFace = fixture._fontService->findFaceForCodepoint( chain, 0x65E5u, glyphIndex, uniqueReported ); // 日
         SW_EXPECT_NOT_EQUAL( defaultFace, ideographicFace );
-        SW_EXPECT_EQUAL( ideographicFace, fixture._fontService->findFaceForCodepoint( chain, 0x3042u, glyphIndex ) ); // あ
-        SW_EXPECT_EQUAL( ideographicFace, fixture._fontService->findFaceForCodepoint( chain, 0x3002u, glyphIndex ) ); // 。
+        SW_EXPECT_EQUAL( ideographicFace, fixture._fontService->findFaceForCodepoint( chain, 0x3042u, glyphIndex, uniqueReported ) ); // あ
+        SW_EXPECT_EQUAL( ideographicFace, fixture._fontService->findFaceForCodepoint( chain, 0x3002u, glyphIndex, uniqueReported ) ); // 。
     }
 
     sw::FontDesc icons{};
     icons._family                         = "Icons";
     const sw::FontFallbackChain iconChain = fixture._fontService->getOrCreateFallbackChain( icons );
     SW_EXPECT_NOT_EQUAL( defaultFace, iconChain._arrFace[0] );
-    SW_EXPECT_EQUAL( iconChain._arrFace[0], fixture._fontService->findFaceForCodepoint( iconChain, 0xE000u, glyphIndex ) );
+    SW_EXPECT_EQUAL( iconChain._arrFace[0], fixture._fontService->findFaceForCodepoint( iconChain, 0xE000u, glyphIndex, uniqueReported ) );
 }
 
 /**
@@ -346,10 +359,10 @@ SW_TEST_CASE( FontSubsystemTest, LayoutShapesWithTheCurrentCultureLanguage )
 
     // 연 사슬로 도는 배치는 사슬에 실린 언어를 쓴다 — 나눠 도는 본문이 건마다 문화권 잠금을 잡지 않는 근거다. 글꼴 서비스에 물었다면 바뀐 문화권 "ko" 가 나온다.
     style._language.clear();
-    const sw::FontFallbackChain japaneseChain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
-    SW_EXPECT_EQUAL( sw::string( "ja" ), japaneseChain._language );
+    const sw::TextFaceChains japaneseChains = layout.openFaces( style, nullptr );
+    SW_EXPECT_EQUAL( sw::string( "ja" ), japaneseChains.getBase()._language );
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "ko" ) );
-    layout.layout( "A", style, japaneseChain, 0.0f, result );
+    layout.layout( "A", style, japaneseChains, 0.0f, result );
     SW_EXPECT_EQUAL( sw::string( "ja" ), sw::test::ReflectedFieldRead::read<sw::string>( layout, kShapingLanguageField ) );
 }
 
@@ -401,8 +414,9 @@ SW_TEST_CASE( FontSubsystemTest, FormatControlsAreNotMissingGlyphs )
     sw::FontDesc desc{};
     desc._family                  = FontSubsystemTestUtil::makeLatinHangulCatalog()._defaultFamily;
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( desc );
-    uint32                  glyphIndex{ 0 };
-    (void)fixture._fontService->findFaceForCodepoint( chain, 0x202Eu, glyphIndex );
+    sw::unordered_set<uint32> uniqueReported;
+    uint32                    glyphIndex{ 0 };
+    (void)fixture._fontService->findFaceForCodepoint( chain, 0x202Eu, glyphIndex, uniqueReported );
     SW_EXPECT_EQUAL( 0u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 }
 

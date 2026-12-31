@@ -4,8 +4,8 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/scoped_lock.h"
-#include "Core/Container/unordered_map.h"
-#include "Core/Identity/IDAllocator.h"
+#include "Core/Container/pair.h"
+#include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -116,10 +116,10 @@ namespace sw
     public:
         FreeTypeRasterizer()
             : _faceMutex{}
-            , _mapFace{}
+            , _arrFace{}
+            , _faceSlotCount{ 0 }
             , _memory{ nullptr, &FreeTypeMemory::allocate, &FreeTypeMemory::free, &FreeTypeMemory::reallocate }
             , _pLibrary{ nullptr }
-            , _faceIDAllocator{}
             , _spreadPx{ 0 }
         {
         }
@@ -148,11 +148,13 @@ namespace sw
 
         void shutdown()
         {
-            for ( [[maybe_unused]] auto& [faceID, entry] : _mapFace )
+            for ( uint32 slot = 0; slot < _faceSlotCount; ++slot )
             {
-                FT_Done_Face( entry._pFace );
+                if ( _arrFace[slot] != nullptr )
+                    FT_Done_Face( _arrFace[slot]->_pFace );
             }
-            _mapFace.clear();
+            _arrFace.reset();
+            _faceSlotCount = 0;
             if ( _pLibrary != nullptr )
             {
                 FT_Done_Library( _pLibrary ); // `FT_New_Library` 의 짝 — `FT_Done_FreeType` 은 할당기 기록까지 풀려 한다
@@ -162,10 +164,10 @@ namespace sw
 
         FontFaceID loadFace( FontFaceBytes source, string_view debugName ) override
         {
-            FaceEntry entry{};
-            entry._source                     = std::move( source );
-            const uint32            faceIndex = entry._source._faceIndex;
-            const span<const uint8> bytes     = entry._source.getBytes();
+            unique_ptr<FaceEntry> pEntry      = make_unique<FaceEntry>();
+            pEntry->_source                   = std::move( source );
+            const uint32            faceIndex = pEntry->_source._faceIndex;
+            const span<const uint8> bytes     = pEntry->_source.getBytes();
             FT_Face                 pFace     = nullptr;
             const FT_Error          error     = FT_New_Memory_Face( _pLibrary, bytes.data(), static_cast<FT_Long>( bytes.size() ), static_cast<FT_Long>( faceIndex ), &pFace );
             if ( error != 0 || pFace == nullptr )
@@ -179,22 +181,37 @@ namespace sw
                 FT_Done_Face( pFace );
                 return kInvalidFontFaceID;
             }
-            entry._pFace      = pFace;
-            entry._unitsPerEm = static_cast<float32>( pFace->units_per_EM );
+            pEntry->_pFace      = pFace;
+            pEntry->_unitsPerEm = static_cast<float32>( pFace->units_per_EM );
             // cmap 은 면을 열 때 표로 옮긴다. 글자마다 면을 만지지 않아 조회가 잠금 없이 여러 스레드에서 돈다.
-            FT_UInt  charGlyph = 0;
-            FT_ULong codepoint = FT_Get_First_Char( pFace, &charGlyph );
+            vector<pair<uint32, uint32>> listCharGlyph;
+            FT_UInt                      charGlyph = 0;
+            FT_ULong                     codepoint = FT_Get_First_Char( pFace, &charGlyph );
             while ( charGlyph != 0 )
             {
-                entry._mapGlyphIndex.emplace( static_cast<uint32>( codepoint ), static_cast<uint32>( charGlyph ) );
+                listCharGlyph.push_back( { static_cast<uint32>( codepoint ), static_cast<uint32>( charGlyph ) } );
                 codepoint = FT_Get_Next_Char( pFace, codepoint, &charGlyph );
             }
-            entry._glyphCount      = static_cast<uint32>( pFace->num_glyphs );
-            entry._arrMetrics      = make_unique<GlyphMetrics[]>( entry._glyphCount );
-            entry._arrMetricsReady = make_unique<atomic<uint8>[]>( entry._glyphCount );
-            const FontFaceID faceID{ _faceIDAllocator.allocate() };
-            _mapFace[faceID] = std::move( entry );
-            return faceID;
+            // FreeType 문서는 순회 순서가 오름차순이라고 약속하지 않는다. 출처: https://freetype.org/freetype2/docs/reference/ft2-character_mapping.html
+            VectorUtil::sort( listCharGlyph );
+            pEntry->_charCount    = static_cast<uint32>( listCharGlyph.size() );
+            pEntry->_arrCharGlyph = make_unique<pair<uint32, uint32>[]>( pEntry->_charCount );
+            for ( uint32 index = 0; index < pEntry->_charCount; ++index )
+            {
+                pEntry->_arrCharGlyph[index] = listCharGlyph[index];
+            }
+            pEntry->_glyphCount      = static_cast<uint32>( pFace->num_glyphs );
+            pEntry->_arrMetrics      = make_unique<GlyphMetrics[]>( pEntry->_glyphCount );
+            pEntry->_arrMetricsReady = make_unique<atomic<uint8>[]>( pEntry->_glyphCount );
+
+            unique_ptr<unique_ptr<FaceEntry>[]> arrGrown = make_unique<unique_ptr<FaceEntry>[]>( _faceSlotCount + 1 );
+            for ( uint32 slot = 0; slot < _faceSlotCount; ++slot )
+            {
+                arrGrown[slot] = std::move( _arrFace[slot] );
+            }
+            arrGrown[_faceSlotCount] = std::move( pEntry );
+            _arrFace                 = std::move( arrGrown );
+            return FontFaceID{ ++_faceSlotCount }; // 번호 = 칸 + 1. 닫은 칸은 비워 두어 번호를 다시 주지 않는다
         }
 
         unique_ptr<ITextShaper> createShaper() const override { return ITextShaper::createDefault(); }
@@ -255,11 +272,11 @@ namespace sw
 
         void unloadFace( FontFaceID face ) override
         {
-            auto iter = _mapFace.find( face );
-            if ( iter == _mapFace.end() )
+            const FaceEntry* pEntry = findEntry( face );
+            if ( pEntry == nullptr )
                 return;
-            FT_Done_Face( iter->second._pFace );
-            _mapFace.erase( iter );
+            FT_Done_Face( pEntry->_pFace );
+            _arrFace[face.getValue() - 1].reset();
         }
 
         bool tryGetFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
@@ -282,8 +299,9 @@ namespace sw
             const FaceEntry* pEntry = findEntry( face );
             if ( pEntry == nullptr )
                 return nullopt;
-            const auto iter = pEntry->_mapGlyphIndex.find( codepoint ); // 표에는 .notdef(0) 가 없다 — 없는 문자는 "없음" 이다
-            if ( iter == pEntry->_mapGlyphIndex.end() )
+            const span<const pair<uint32, uint32>> listCharGlyph{ pEntry->_arrCharGlyph.get(), pEntry->_charCount };
+            const auto                             iter = VectorUtil::lowerBoundBy<&pair<uint32, uint32>::first>( listCharGlyph, codepoint );
+            if ( iter == listCharGlyph.end() || iter->first != codepoint ) // 표에는 .notdef(0) 가 없다 — 없는 문자는 "없음" 이다
                 return nullopt;
             return iter->second;
         }
@@ -318,11 +336,17 @@ namespace sw
             return true;
         }
 
+        bool hasKerning( FontFaceID face ) const override
+        {
+            const FaceEntry* pEntry = findEntry( face );
+            return pEntry != nullptr && FT_HAS_KERNING( pEntry->_pFace ) != 0; // 플래그는 면을 연 뒤 바뀌지 않는다
+        }
+
         float32 getKerning( FontFaceID face, uint32 leftGlyph, uint32 rightGlyph ) const override
         {
             const FaceEntry* pEntry = findEntry( face );
-            if ( pEntry == nullptr || FT_HAS_KERNING( pEntry->_pFace ) == 0 )
-                return 0.0f; // 플래그는 면을 연 뒤 바뀌지 않는다(대부분의 글꼴은 kern 표가 없어 여기서 끝난다)
+            if ( pEntry == nullptr || hasKerning( face ) == false )
+                return 0.0f;
             scoped_lock<mutex> lock{ _faceMutex };
             FT_Vector          delta{};
             if ( FT_Get_Kerning( pEntry->_pFace, leftGlyph, rightGlyph, FT_KERNING_UNSCALED, &delta ) != 0 )
@@ -372,16 +396,18 @@ namespace sw
             FT_Face       _pFace{ nullptr };   ///< 면 핸들입니다.
             float32       _unitsPerEm{ 1.0f }; ///< 폰트 단위에서 em 비율로 바꾸는 값입니다.
             uint32        _glyphCount{ 0 };    ///< 아래 두 배열의 길이(면의 글리프 수)
-            // 코드 포인트 → 글리프 번호(.notdef 제외). `loadFace` 가 채우고 그 뒤에는 읽기만 한다.
-            unordered_map<uint32, uint32> _mapGlyphIndex{};
-            unique_ptr<GlyphMetrics[]>    _arrMetrics{};      ///< 읽어 둔 글리프 메트릭(번호 = 글리프 번호)
-            unique_ptr<atomic<uint8>[]>   _arrMetricsReady{}; ///< 위 칸을 게시했으면 SW_TRUE(release 로 올리고 acquire 로 읽는다)
+            // (코드 포인트, 글리프 번호)를 코드 포인트 순으로 둔 표(.notdef 제외). `loadFace` 가 채우고 그 뒤에는 읽기만 한다.
+            unique_ptr<pair<uint32, uint32>[]> _arrCharGlyph{};
+            uint32                             _charCount{ 0 };
+            unique_ptr<GlyphMetrics[]>         _arrMetrics{};      ///< 읽어 둔 글리프 메트릭(번호 = 글리프 번호)
+            unique_ptr<atomic<uint8>[]>        _arrMetricsReady{}; ///< 위 칸을 게시했으면 SW_TRUE(release 로 올리고 acquire 로 읽는다)
         };
 
         const FaceEntry* findEntry( FontFaceID face ) const
         {
-            const auto iter = _mapFace.find( face );
-            return iter != _mapFace.end() ? &iter->second : nullptr;
+            const uint32 number = face.getValue();
+            const bool   bOpen  = face != kInvalidFontFaceID && number <= _faceSlotCount;
+            return bOpen ? _arrFace[number - 1].get() : nullptr;
         }
 
         /**
@@ -428,12 +454,13 @@ namespace sw
         }
 
     private:
-        mutable mutex                        _faceMutex; ///< const 조회가 면(`FT_Face`)을 만질 때 잡는 잎 잠금
-        unordered_map<FontFaceID, FaceEntry> _mapFace;
-        FT_MemoryRec_                        _memory; ///< 라이브러리가 끝까지 가리키는 할당 콜백(`FT_New_Library`)
-        FT_Library                           _pLibrary;
-        IDAllocator<uint32>                  _faceIDAllocator;
-        uint32                               _spreadPx; ///< 라이브러리에 건 SDF 거리 폭(0 은 아직 걸지 않음)
+        mutable mutex _faceMutex; ///< const 조회가 면(`FT_Face`)을 만질 때 잡는 잎 잠금
+        // 면 표와 문자 표는 `sw` 컨테이너가 아니라 배열이다: 검사 구성의 컨테이너는 읽을 때마다 경합 계수기를 적어, 함께 읽는 워커가 캐시 줄을 주고받는다.
+        unique_ptr<unique_ptr<FaceEntry>[]> _arrFace; ///< 번호 - 1 칸. 닫은 칸은 비어 있다
+        uint32                              _faceSlotCount;
+        FT_MemoryRec_                       _memory; ///< 라이브러리가 끝까지 가리키는 할당 콜백(`FT_New_Library`)
+        FT_Library                          _pLibrary;
+        uint32                              _spreadPx; ///< 라이브러리에 건 SDF 거리 폭(0 은 아직 걸지 않음)
     };
 
     unique_ptr<IFontRasterizer> IFontRasterizer::createDefault()

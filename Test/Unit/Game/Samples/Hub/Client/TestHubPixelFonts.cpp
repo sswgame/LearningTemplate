@@ -2,6 +2,8 @@
 #define SW_TEST_INTERNAL // 덮어쓰기 층을 엔진 서비스(`AssetComposition`)에 직접 건다
 #include "pch.h"
 
+#include "Core/Container/unordered_set.h"
+
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
@@ -50,8 +52,9 @@ SW_TEST_CASE( HubPixelFontsTest, PixelFamiliesDrawHangul )
         SW_EXPECT_NOT_EQUAL( defaultChain._arrFace[0], chain._arrFace[0] );
         for ( const uint32 codepoint : { 0xAC00u, 0xD7A3u, static_cast<uint32>( 'A' ) } )
         {
-            uint32 glyphIndex = 0;
-            SW_EXPECT_EQUAL( chain._arrFace[0], fontService.findFaceForCodepoint( chain, codepoint, glyphIndex ) );
+            unordered_set<uint32> uniqueReported;
+            uint32                glyphIndex = 0;
+            SW_EXPECT_EQUAL( chain._arrFace[0], fontService.findFaceForCodepoint( chain, codepoint, glyphIndex, uniqueReported ) );
         }
     }
 }

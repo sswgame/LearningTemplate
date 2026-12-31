@@ -83,7 +83,8 @@ namespace sw
         return kFirstPrivateUse <= codepoint && codepoint <= kLastPrivateUse;
     }
 
-    void TextItemizer::itemize( FontSubsystem& fontService, const FontFallbackChain& chain, string_view text, vector<ShapingRun>& outListRun )
+    void TextItemizer::itemize( FontSubsystem& fontService, const FontFallbackChain& chain, string_view text, vector<ShapingRun>& outListRun,
+                                unordered_set<uint32>& inoutReportedMissing )
     {
         outListRun.clear();
         if ( chain._faceCount == 0 )
@@ -109,7 +110,7 @@ namespace sw
             if ( face == kInvalidFontFaceID )
             {
                 uint32 glyphIndex = 0;
-                face              = fontService.findFaceForCodepoint( chain, codepoint, glyphIndex );
+                face              = fontService.findFaceForCodepoint( chain, codepoint, glyphIndex, inoutReportedMissing );
             }
             if ( bNeutral == false )
                 direction = isStrongRightToLeft( codepoint ) ? TextDirection::RightToLeft : TextDirection::LeftToRight;

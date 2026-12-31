@@ -2,6 +2,10 @@
 // 상승 0.8 · 하강 -0.2 라 줄 높이 10(nogpu).
 #include "pch.h"
 
+#include "Core/Container/span.h"
+#include "Core/Container/vector.h"
+
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Text/TextLayoutEngine.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -214,11 +218,11 @@ SW_TEST_CASE( TextLayoutTest, OpenedChainLayoutDoesNotLookUpTheStyle )
     const utf8* const   pMixed = "a\xEA\xB0\x80"; // "a가"
     sw::TextLayoutStyle style  = TextLayoutTestFixture::tryMakeStyle();
     style._font._family        = "Tall"; // 사슬 = [Tall(한글만), Latin]
-    const sw::FontFallbackChain tallChain = fixture._layout.openFaces( style, nullptr );
-    SW_REQUIRE_TRUE( tallChain._faceCount >= 2 );
+    const sw::TextFaceChains tallChains = fixture._layout.openFaces( style, nullptr );
+    SW_REQUIRE_TRUE( tallChains.getBase()._faceCount >= 2 );
 
     sw::TextLayoutResult byChain{};
-    fixture._layout.layout( pMixed, style, tallChain, 0.0f, byChain );
+    fixture._layout.layout( pMixed, style, tallChains, 0.0f, byChain );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( byChain._listGlyph.size() ) );
     SW_EXPECT_NOT_EQUAL( byChain._listGlyph[0]._face, byChain._listGlyph[1]._face );
     SW_EXPECT_NEAR( 12.0f, byChain._listLine[0]._height, 1e-4f );
@@ -226,14 +230,132 @@ SW_TEST_CASE( TextLayoutTest, OpenedChainLayoutDoesNotLookUpTheStyle )
     // 스타일은 Latin 인데 받은 연쇄는 Tall 의 것이다 — 스타일로 다시 찾았다면 두 글자 모두 Latin 면이라 줄 높이가 10 이다.
     style._font._family = "Latin";
     sw::TextLayoutResult mismatched{};
-    fixture._layout.layout( pMixed, style, tallChain, 0.0f, mismatched );
+    fixture._layout.layout( pMixed, style, tallChains, 0.0f, mismatched );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mismatched._listLine.size() ) );
     SW_EXPECT_NEAR( 12.0f, mismatched._listLine[0]._height, 1e-4f );
 
+    // 리치 텍스트 구간도 받은 연쇄를 쓴다 — 굵게 칸에 Tall 의 것을 넣으면, 굵은 "가" 가 (Latin 에도 있는데) Tall 면에서 나온다.
+    sw::RichTextParseResult parsed{};
+    sw::RichTextParseResult::parse( "a[b]\xEA\xB0\x80[/b]", parsed );
+    sw::TextFaceChains swapped                      = fixture._layout.openFaces( style, &parsed._listSpan );
+    swapped._arrChain[sw::TextFaceChains::kBoldBit] = tallChains.getBase();
+    sw::TextLayoutResult rich{};
+    fixture._layout.layout( parsed._plainText, style, swapped, 0.0f, rich, &parsed._listSpan );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( rich._listGlyph.size() ) );
+    SW_EXPECT_EQUAL( swapped.getBase()._arrFace[0], rich._listGlyph[0]._face );
+    SW_EXPECT_EQUAL( tallChains.getBase()._arrFace[0], rich._listGlyph[1]._face );
+
     // 빈 연쇄(초기화 전의 서비스가 준다)는 아무것도 내지 않는다.
     sw::TextLayoutResult empty{};
-    fixture._layout.layout( pMixed, style, sw::FontFallbackChain{}, 0.0f, empty );
+    fixture._layout.layout( pMixed, style, sw::TextFaceChains{}, 0.0f, empty );
     SW_EXPECT_TRUE( empty._listGlyph.empty() );
+}
+
+/**
+ * @brief [TextLayoutTest] 연 연쇄로 나눠 돈 배치는 한 배치기로 차례로 돈 것과 같다 — 리치 텍스트 구간 · 커닝 · 어느 면에도 없는 글자 · 줄 바꿈 · 줄임표
+ * @details 배치기는 작업 칸마다 하나(`UIPaintPass::prepareText` 와 같다)이고 글꼴 서비스 · 래스터라이저는 함께 읽는다.
+ */
+SW_TEST_CASE( TextLayoutTest, ParallelLayoutMatchesSerialLayout )
+{
+    SW_REQUIRE_TRUE( sw::engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 둘 다 직렬이라 늘 같다
+    sw::test::FakeFontSubsystemFixture fonts;
+    sw::test::FakeFontFaceDesc         latin{};
+    latin.addRange( 0x20u, 0x7Eu );
+    fonts._pRasterizer->setFaceConfig( "test/fonts/latin.ttf", latin );
+    fonts._pRasterizer->setFaceConfig( "test/fonts/latin_bold.ttf", latin );
+    sw::test::FakeFontFaceDesc hangul{};
+    hangul.addRange( 0xAC00u, 0xD7A3u );
+    fonts._pRasterizer->setFaceConfig( "test/fonts/hangul.ttf", hangul );
+    fonts._pRasterizer->setKerning( 'A', 'V', -0.1f );
+    fonts._pRasterizer->setKerning( 'V', 'A', -0.05f );
+    sw::FontCatalogDef catalog = sw::test::FakeFontSubsystemFixture::makeCatalog( "Latin" );
+    sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Latin", "test/fonts/latin.ttf" );
+    sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Hangul", "test/fonts/hangul.ttf" );
+    sw::FontFaceDef boldFace{};
+    boldFace._path   = "test/fonts/latin_bold.ttf";
+    boldFace._weight = sw::FontWeight::Bold;
+    catalog._listFamily[0]._listFace.push_back( boldFace );
+    catalog._listGlobalFallbackFamily.push_back( "Hangul" );
+    SW_REQUIRE_TRUE( fonts.initialize( catalog ) );
+    SW_EXPECT_LOG( "Text.GlyphMissing" ); // U+4E00 은 어느 면에도 없다
+
+    constexpr uint32      kRequestCount = 96;
+    constexpr const utf8* kArrMarkup[]  = {
+        "[b]AVAVAV[/b] [i]VAVAVA[/i] plain AV",
+        "AVAV [color=#ff0000]\xEA\xB0\x80\xEB\x82\x98[/color] [b][i]VA[/i][/b] AVAV",
+        "AV VA \xE4\xB8\x80 AVAV [size=2]AV[/size] VAVA",
+    };
+    struct Request
+    {
+        sw::RichTextParseResult _parsed{};
+        sw::TextLayoutStyle     _style{};
+        sw::TextFaceChains      _chains{};
+        float32                 _maxWidth{ 0.0f };
+        sw::TextLayoutResult    _serial{};
+        sw::TextLayoutResult    _parallel{};
+    };
+    sw::TextLayoutEngine serialEngine( *fonts._fontService );
+    sw::vector<Request>  listRequest( kRequestCount );
+    for ( uint32 index = 0; index < kRequestCount; ++index )
+    {
+        Request& request = listRequest[index];
+        sw::RichTextParseResult::parse( kArrMarkup[index % 3], request._parsed );
+        request._style    = TextLayoutTestFixture::tryMakeStyle();
+        request._maxWidth = index % 2 == 0 ? 0.0f : 40.0f;
+        if ( index % 5 == 0 )
+        {
+            request._style._maxLines = 1;
+            request._style._overflow = sw::TextOverflow::Ellipsis;
+        }
+        request._chains = serialEngine.openFaces( request._style, &request._parsed._listSpan );
+        serialEngine.layout( request._parsed._plainText, request._style, request._chains, request._maxWidth, request._serial, &request._parsed._listSpan );
+    }
+    // 구간의 연쇄가 실제로 쓰였다 — 첫 글의 첫 글자는 굵은 면이다.
+    SW_REQUIRE_TRUE( listRequest[0]._serial._listGlyph.empty() == false );
+    SW_EXPECT_NOT_EQUAL( listRequest[0]._chains.getBase()._arrFace[0], listRequest[0]._serial._listGlyph[0]._face );
+
+    sw::vector<sw::unique_ptr<sw::TextLayoutEngine>> listEngine;
+    for ( uint32 slot = 0; slot < sw::EngineThreadAccess::getParallelScratchSlotCount(); ++slot )
+    {
+        listEngine.push_back( sw::make_unique<sw::TextLayoutEngine>( *fonts._fontService ) );
+    }
+    const sw::unique_ptr<sw::TextLayoutEngine>* const pArrEngine = listEngine.data();
+    sw::EngineThreadAccess::parallelFor( sw::span<Request>( listRequest ), sw::ParallelSchedule::serialBelow( 1 ), [pArrEngine]( uint32 /*index*/, Request& request )
+    {
+        sw::TextLayoutEngine& engine = *pArrEngine[sw::EngineThreadAccess::getParallelScratchSlot()];
+        engine.layout( request._parsed._plainText, request._style, request._chains, request._maxWidth, request._parallel, &request._parsed._listSpan );
+    } );
+
+    for ( const Request& request : listRequest )
+    {
+        const sw::TextLayoutResult& serial   = request._serial;
+        const sw::TextLayoutResult& parallel = request._parallel;
+        SW_REQUIRE_EQUAL( serial._listGlyph.size(), parallel._listGlyph.size() );
+        SW_REQUIRE_EQUAL( serial._listLine.size(), parallel._listLine.size() );
+        SW_EXPECT_EQUAL( serial._bTruncated, parallel._bTruncated );
+        SW_EXPECT_NEAR( serial._size._x, parallel._size._x, 0.0f );
+        SW_EXPECT_NEAR( serial._size._y, parallel._size._y, 0.0f );
+        for ( size_t index = 0; index < serial._listGlyph.size(); ++index )
+        {
+            const sw::TextLayoutResult::LaidOutGlyph& expected = serial._listGlyph[index];
+            const sw::TextLayoutResult::LaidOutGlyph& actual   = parallel._listGlyph[index];
+            SW_EXPECT_EQUAL( expected._face, actual._face );
+            SW_EXPECT_EQUAL( expected._glyphIndex, actual._glyphIndex );
+            SW_EXPECT_EQUAL( expected._cluster, actual._cluster );
+            SW_EXPECT_EQUAL( expected._colorRGBA, actual._colorRGBA );
+            SW_EXPECT_EQUAL( expected._bFauxBold, actual._bFauxBold );
+            SW_EXPECT_EQUAL( expected._bFauxItalic, actual._bFauxItalic );
+            SW_EXPECT_NEAR( expected._fontSize, actual._fontSize, 0.0f );
+            SW_EXPECT_NEAR( expected._origin._x, actual._origin._x, 0.0f );
+            SW_EXPECT_NEAR( expected._origin._y, actual._origin._y, 0.0f );
+        }
+        for ( size_t index = 0; index < serial._listLine.size(); ++index )
+        {
+            SW_EXPECT_EQUAL( serial._listLine[index]._glyphCount, parallel._listLine[index]._glyphCount );
+            SW_EXPECT_EQUAL( serial._listLine[index]._firstByte, parallel._listLine[index]._firstByte );
+            SW_EXPECT_NEAR( serial._listLine[index]._width, parallel._listLine[index]._width, 0.0f );
+        }
+    }
 }
 
 /** @brief [TextLayoutTest] 측정은 배치의 크기와 같다 — 캐시 적중 뒤에도, 너비가 달라지면 다시 측정한다 */
