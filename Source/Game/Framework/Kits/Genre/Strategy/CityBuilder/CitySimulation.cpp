@@ -5,12 +5,14 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/GridTopologyIO.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
@@ -1135,14 +1137,16 @@ namespace sw
     void CitySimulation::updateHouses( float32 deltaTime )
     {
         // 사람이 오는 조건은 일자리가 남거나 실업이 적고, 집에 빈 자리가 있는 것이다.
-        const int32   jobs        = computeJobCount();
-        const float32 evolveDelay = _settings._evolveDelay.toSecondsFloat32(); // 누적기 _evolveTimer 가 float 라 한 번만 되돌린다
-        const bool    bAttractive = _workforce < jobs + _settings._immigrationJobMargin || ( _workforce > 0 && static_cast<float32>( _workforce - _employed ) / static_cast<float32>( _workforce ) < _settings._immigrationMaxIdleRatio );
-        for ( int32 buildingIndex = 0; buildingIndex < static_cast<int32>( _listBuilding.size() ); ++buildingIndex )
+        const int32     jobs        = computeJobCount();
+        const float32   evolveDelay = _settings._evolveDelay.toSecondsFloat32(); // 누적기 _evolveTimer 가 float 라 한 번만 되돌린다
+        const bool      bAttractive = _workforce < jobs + _settings._immigrationJobMargin || ( _workforce > 0 && static_cast<float32>( _workforce - _employed ) / static_cast<float32>( _workforce ) < _settings._immigrationMaxIdleRatio );
+        Building* const pBuilding   = _listBuilding.data();
+        // 읽는 것: 카탈로그 · 설정 · 타일의 쾌적도(이 단계에 아무도 쓰지 않는다). 쓰는 것: 제 집. 알림은 번호 순서로 모아 끝난 뒤 이 스레드가 넣는다.
+        const auto updateHouse = [this, pBuilding, deltaTime, evolveDelay, bAttractive]( uint32 index, vector<CityEvent>& outListEvent )
         {
-            Building& house = _listBuilding[static_cast<size_t>( buildingIndex )];
+            Building& house = pBuilding[index];
             if ( house._bAlive == SW_FALSE || house.isHouse() == false )
-                continue;
+                return;
             const CityHouseLevelDef* pLevel   = _pCatalog->findHouseLevel( house._level );
             const int32              capacity = pLevel != nullptr ? pLevel->_population : 0;
             house._population                 = MathUtil::min( house._population, capacity ); // 내려간 집에서 사람이 떠난다
@@ -1150,7 +1154,7 @@ namespace sw
             if ( bCanImmigrate && house._immigrationTimer.updateRepeat( GameSeconds{ deltaTime }, _settings._immigrationInterval, true ) )
                 ++house._population;
             if ( house._population <= 0 )
-                continue;
+                return;
 
             const bool bCanEvolve = hasReachedHouseLevel( house, house._level + 1 );
             house._evolveTimer    = bCanEvolve ? house._evolveTimer + deltaTime : 0.0f;
@@ -1158,8 +1162,8 @@ namespace sw
             {
                 ++house._level;
                 house._evolveTimer = 0.0f;
-                _eventBuffer.push( CityEvent{ house._level, buildingIndex, CityEvent::Type::HouseEvolved } );
-                continue;
+                outListEvent.push_back( CityEvent{ house._level, static_cast<int32>( index ), CityEvent::Type::HouseEvolved } );
+                return;
             }
             const bool bLosing  = house._level > 0 && hasReachedHouseLevel( house, house._level ) == false;
             house._devolveTimer = bLosing ? house._devolveTimer + deltaTime : 0.0f;
@@ -1167,8 +1171,14 @@ namespace sw
             {
                 --house._level;
                 house._devolveTimer = 0.0f;
-                _eventBuffer.push( CityEvent{ house._level, buildingIndex, CityEvent::Type::HouseDevolved } );
+                outListEvent.push_back( CityEvent{ house._level, static_cast<int32>( index ), CityEvent::Type::HouseDevolved } );
             }
+        };
+        constexpr uint32        kBuildingPerBlock = 32;
+        const vector<CityEvent> listEvent         = TaskSubsystem::parallelCollect<CityEvent>( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), static_cast<uint32>( _listBuilding.size() ), kBuildingPerBlock, updateHouse );
+        for ( const CityEvent& event : listEvent )
+        {
+            _eventBuffer.push( event );
         }
     }
 

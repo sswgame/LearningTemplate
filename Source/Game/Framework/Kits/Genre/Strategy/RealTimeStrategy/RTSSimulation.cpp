@@ -195,7 +195,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 읽은 플레이어 하나를 봅니다. 팀은 시야 표(`FogOfWar::reveal`)를 바로 찌르는 번호이고, 마지막 알림 걸음은 지금 걸음 @p now 보다 뒤일 수 없습니다. */
+            /** @brief 읽은 플레이어 하나를 봅니다. 팀은 시야 표(`FogOfWar::repaint`)를 바로 찌르는 번호이고, 마지막 알림 걸음은 지금 걸음 @p now 보다 뒤일 수 없습니다. */
             [[nodiscard]] static bool isPlayerValid( const RTSSimulation::Player& player, int32 teamCount, RTSStepCount now )
             {
                 const bool bTeamValid  = 0 <= player._team && player._team < teamCount;
@@ -586,6 +586,7 @@ namespace sw
         _economy.computeSupply();
         rebuildBuckets();
         const size_t unitCount = _listUnit.size(); // 이번 걸음에 생긴 유닛은 다음 걸음부터 처리한다
+        // 한 스레드로 돈다 — 뒤 유닛이 앞 유닛이 이번 걸음에 옮긴 자리와 입힌 피해를 읽어 순서가 결과다(비싼 경로 탐색은 아래 `applyPathResults` 가 워커로 나눈다).
         for ( size_t index = 0; index < unitCount; ++index )
         {
             RTSUnit& unit = _listUnit[index];
@@ -2735,14 +2736,15 @@ namespace sw
     {
         if ( _fog.updateRepaintTimer( step, _simulation._settings._visionInterval ) == false )
             return;
-        _fog.beginRepaint();
+        vector<FogOfWar::Sight> listSight;
         for ( const RTSUnit& unit : _simulation._listUnit )
         {
             const bool bNoSight = unit._bAlive == SW_FALSE || unit._owner == kNoOwner;
             if ( bNoSight || unit.isContained() )
                 continue;
             const float32 sight = unit.computeSight() + ( unit.isMobile() ? 0.0f : static_cast<float32>( unit._pDef->_footprint ) * 0.5f );
-            _fog.reveal( _simulation._listPlayer[static_cast<size_t>( unit._owner )]._team, _simulation._grid.computeCell( unit._position ), sight );
+            listSight.push_back( FogOfWar::Sight{ _simulation._grid.computeCell( unit._position ), sight, _simulation._listPlayer[static_cast<size_t>( unit._owner )]._team } );
         }
+        _fog.repaint( listSight );
     }
 } // namespace sw

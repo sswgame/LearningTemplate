@@ -7,15 +7,19 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
 namespace sw
 {
     namespace
     {
-        constexpr int32 kMaxStatusValue = 255;
+        constexpr int32  kMaxStatusValue     = 255;
+        constexpr uint32 kCollectRowPerBlock = 8; ///< 스텝 규칙을 모을 때 한 블록이 훑는 행 수
 
         /** @brief @p table 에 있는 재질 번호면 true 입니다. */
         bool isMaterial( const ElementRuleCatalog& table, int32 material )
@@ -211,22 +215,22 @@ namespace sw
         return 0;
     }
 
-    void ElementGrid::collectSpread( const ElementStepRule& rule, int32 ruleIndex, const int2& position )
+    void ElementGrid::collectSpread( const ElementStepRule& rule, int32 ruleIndex, const int2& position, vector<PendingChange>& outListPending ) const
     {
         const bool bWind = rule._pattern == ElementSpreadPattern::Wind && ( _wind._x != 0 || _wind._y != 0 );
         if ( bWind )
         {
-            _listPending.push_back( PendingChange{
+            outListPending.push_back( PendingChange{
                 int2{ position._x + _wind._x, position._y + _wind._y },
                 ruleIndex
             } );
             if ( rule._bCrosswind == SW_TRUE )
             {
-                _listPending.push_back( PendingChange{
+                outListPending.push_back( PendingChange{
                     int2{ position._x - _wind._y, position._y + _wind._x },
                     ruleIndex
                 } );
-                _listPending.push_back( PendingChange{
+                outListPending.push_back( PendingChange{
                     int2{ position._x + _wind._y, position._y - _wind._x },
                     ruleIndex
                 } );
@@ -235,16 +239,17 @@ namespace sw
         }
         for ( int32 neighbor = 0; neighbor < GridTopology::kOrthogonalCount; ++neighbor )
         {
-            _listPending.push_back( PendingChange{
+            outListPending.push_back( PendingChange{
                 GridTopology::getNeighbor( position, neighbor ),
                 ruleIndex } );
         }
     }
 
-    void ElementGrid::advanceStatusTimers()
+    void ElementGrid::advanceStatusTimers( TaskSubsystem* pTasks )
     {
+        // 읽는 것: 규칙표. 쓰는 것: 제 셀.
         const vector<ElementStatusDef>& listStatus = _pTable->getStatuses();
-        for ( Cell& cell : _listCell )
+        TaskSubsystem::parallelFor( pTasks, span<Cell>( _listCell ), ParallelSchedule::byCost(), [&listStatus]( uint32, Cell& cell )
         {
             for ( size_t status = 0; status < listStatus.size(); ++status )
             {
@@ -264,7 +269,7 @@ namespace sw
                         cell._statusBits &= static_cast<uint8>( ~( 1u << status ) );
                 }
             }
-        }
+        } );
     }
 
     /** @brief 스텝 규칙 종류 하나입니다. 종류를 더하면 `find` 의 한 줄과 그 줄이 가리키는 함수만 더한다 — 규칙은 이 줄의 주소를 든다. */
@@ -272,61 +277,37 @@ namespace sw
     {
         using Cell            = ElementGrid::Cell;
         using PendingChange   = ElementGrid::PendingChange;
-        using CollectFunction = void ( * )( ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex );
+        using CollectFunction = void ( * )( const ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex, const int2& position, int32 value, vector<PendingChange>& outListPending );
         using ApplyFunction   = void ( * )( ElementGrid& grid, const ElementStepRule& rule, Cell& cell, const int2& position );
 
         const utf8*     _pElementName; ///< `<Step>` 안의 원소 이름
-        CollectFunction _pCollect;     ///< 지금 상태만 보고 `_listPending` 에 모은다(행 우선)
+        CollectFunction _pCollect;     ///< 규칙의 상태가 붙은 셀 하나(자리 · 상태 값)의 변화를 모은다. 지금 상태만 읽으므로 워커에서 돈다
         ApplyFunction   _pApply;       ///< 모은 것 하나를 적용한다. 앞의 것이 바꾼 셀은 다시 확인한다
 
-        /** @brief 규칙의 상태가 붙은 셀마다 행 우선으로 @p visit( 자리, 상태 값 ) 을 부릅니다. 종류 고르기를 셀 반복 밖에 두려고 방문 함수를 템플릿으로 받는다. */
-        template <typename TVisit>
-        static void forEachStatusCell( const ElementGrid& grid, const ElementStepRule& rule, TVisit visit )
+        static void collectExpire( const ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex, const int2& position, int32 value, vector<PendingChange>& outListPending )
         {
-            for ( int32 y = 0; y < grid._topology._height; ++y )
+            const ElementRuleCatalog::MaterialDef& material = grid._pTable->getMaterials()[static_cast<size_t>( grid.getMaterial( position ) )];
+            // 재질이 수명 수치를 적지 않았으면 이 상태는 그 재질에서 끝나지 않는다.
+            const optional<int32> steps = material.getParam( rule._stepsParam );
+            if ( steps.has_value() && value >= *steps )
+                outListPending.push_back( PendingChange{ position, ruleIndex } );
+        }
+
+        static void collectConvert( const ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex, const int2& position, int32 /*value*/, vector<PendingChange>& outListPending )
+        {
+            for ( int32 neighbor = 0; neighbor < GridTopology::kOrthogonalCount; ++neighbor )
             {
-                for ( int32 x = 0; x < grid._topology._width; ++x )
-                {
-                    const int2 position{ x, y };
-                    if ( grid.hasStatus( position, *rule._status ) )
-                        visit( position, grid.getStatusValue( position, *rule._status ) );
-                }
+                const int2             next      = GridTopology::getNeighbor( position, neighbor );
+                const optional<size_t> nextIndex = grid._topology.findOffset( next );
+                if ( nextIndex.has_value() && rule._material == static_cast<int32>( grid._listCell[*nextIndex]._material ) )
+                    outListPending.push_back( PendingChange{ next, ruleIndex } );
             }
         }
 
-        static void collectExpire( ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex )
+        static void collectSpreadRule( const ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex, const int2& position, int32 value, vector<PendingChange>& outListPending )
         {
-            forEachStatusCell( grid, rule, [&grid, &rule, ruleIndex]( const int2& position, int32 value )
-            {
-                const ElementRuleCatalog::MaterialDef& material = grid._pTable->getMaterials()[static_cast<size_t>( grid.getMaterial( position ) )];
-                // 재질이 수명 수치를 적지 않았으면 이 상태는 그 재질에서 끝나지 않는다.
-                const optional<int32> steps = material.getParam( rule._stepsParam );
-                if ( steps.has_value() && value >= *steps )
-                    grid._listPending.push_back( PendingChange{ position, ruleIndex } );
-            } );
-        }
-
-        static void collectConvert( ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex )
-        {
-            forEachStatusCell( grid, rule, [&grid, &rule, ruleIndex]( const int2& position, int32 /*value*/ )
-            {
-                for ( int32 neighbor = 0; neighbor < GridTopology::kOrthogonalCount; ++neighbor )
-                {
-                    const int2             next      = GridTopology::getNeighbor( position, neighbor );
-                    const optional<size_t> nextIndex = grid._topology.findOffset( next );
-                    if ( nextIndex.has_value() && rule._material == static_cast<int32>( grid._listCell[*nextIndex]._material ) )
-                        grid._listPending.push_back( PendingChange{ next, ruleIndex } );
-                }
-            } );
-        }
-
-        static void collectSpreadRule( ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex )
-        {
-            forEachStatusCell( grid, rule, [&grid, &rule, ruleIndex]( const int2& position, int32 value )
-            {
-                if ( value >= rule._after )
-                    grid.collectSpread( rule, ruleIndex, position );
-            } );
+            if ( value >= rule._after )
+                grid.collectSpread( rule, ruleIndex, position, outListPending );
         }
 
         static void applyExpire( ElementGrid& grid, const ElementStepRule& rule, Cell& cell, const int2& position )
@@ -375,15 +356,23 @@ namespace sw
         return ElementStepRuleOps::find( elementName );
     }
 
-    void ElementGrid::collectStepChanges()
+    void ElementGrid::collectStepChanges( TaskSubsystem* pTasks )
     {
         const vector<ElementStepRule>& listRule = _pTable->getStepRules();
-        _listPending.clear();
-        for ( size_t ruleIndex = 0; ruleIndex < listRule.size(); ++ruleIndex )
+        const uint32                   height   = static_cast<uint32>( _topology._height );
+        // 항목은 (규칙, 행)이다. 읽는 것: 규칙표와 지금 셀(이 단계에 아무도 쓰지 않는다). 쓰는 것: 제 블록의 목록. 번호 순서로 이어 규칙 · 행 우선 순서가 그대로다.
+        const auto collectRow = [this, &listRule, height]( uint32 index, vector<PendingChange>& outListPending )
         {
-            const ElementStepRule& rule = listRule[ruleIndex];
-            rule._pOps->_pCollect( *this, rule, static_cast<int32>( ruleIndex ) );
-        }
+            const uint32           ruleIndex = index / height;
+            const ElementStepRule& rule      = listRule[ruleIndex];
+            for ( int32 x = 0; x < _topology._width; ++x )
+            {
+                const int2 position{ x, static_cast<int32>( index % height ) };
+                if ( hasStatus( position, *rule._status ) )
+                    rule._pOps->_pCollect( *this, rule, static_cast<int32>( ruleIndex ), position, getStatusValue( position, *rule._status ), outListPending );
+            }
+        };
+        _listPending = TaskSubsystem::parallelCollect<PendingChange>( pTasks, static_cast<uint32>( listRule.size() ) * height, kCollectRowPerBlock, collectRow );
     }
 
     void ElementGrid::applyStepChanges()
@@ -401,8 +390,9 @@ namespace sw
 
     void ElementGrid::step()
     {
-        advanceStatusTimers();
-        collectStepChanges();
+        TaskSubsystem* const pTasks = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
+        advanceStatusTimers( pTasks );
+        collectStepChanges( pTasks );
         applyStepChanges();
         ++_stepCount;
     }

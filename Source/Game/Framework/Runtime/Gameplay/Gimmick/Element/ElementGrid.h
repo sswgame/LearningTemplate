@@ -25,6 +25,7 @@
 namespace sw
 {
     class Archive;
+    class TaskSubsystem;
 
     /** @brief 원소 알림 하나입니다. 셀과 테이블이 지정한 알림 이름을 담습니다. */
     struct ElementEvent
@@ -118,11 +119,11 @@ namespace sw
         /** @brief 상태를 뗍니다. 비어 있으면 아무것도 하지 않습니다. */
         void removeStatus( Cell& cell, optional<int32> status ) const;
         void pushEvent( const hashed_string& name, const int2& cell );
-        void collectSpread( const ElementStepRule& rule, int32 ruleIndex, const int2& position );
-        /** @brief `step` 1 단계입니다. 상태의 시간을 넘깁니다. 셀마다 따로 처리하므로 순서와 상관없습니다. */
-        void advanceStatusTimers();
-        /** @brief `step` 2 단계입니다. 스텝 규칙을 지금 상태만 보고 `_listPending` 에 모읍니다. 규칙 순서가 먼저이고 그다음이 행 우선입니다. */
-        void collectStepChanges();
+        void collectSpread( const ElementStepRule& rule, int32 ruleIndex, const int2& position, vector<PendingChange>& outListPending ) const;
+        /** @brief `step` 1 단계입니다. 상태의 시간을 넘깁니다. 셀마다 따로 처리하므로 워커에 나눕니다. */
+        void advanceStatusTimers( TaskSubsystem* pTasks );
+        /** @brief `step` 2 단계입니다. 스텝 규칙을 지금 상태만 보고 `_listPending` 에 모읍니다. 규칙 순서가 먼저이고 그다음이 행 우선입니다(워커에 나눠도 같다). */
+        void collectStepChanges( TaskSubsystem* pTasks );
         /**
          * @brief `step` 3 단계입니다. 모은 순서대로 적용합니다.
          * @details 앞의 것이 바꾼 셀은 뒤의 것이 다시 확인합니다. 이렇게 하지 않으면 두 불이 같은 얼음을 녹이는 일이 생깁니다.
@@ -132,7 +133,7 @@ namespace sw
     private:
         vector<Cell>                     _listCell;
         NotificationBuffer<ElementEvent> _eventBuffer;
-        vector<PendingChange>            _listPending; ///< 스텝 안에서 다시 쓰는 버퍼
+        vector<PendingChange>            _listPending; ///< 이번 스텝이 모은 변화. 스텝 사이에는 뜻이 없다
         GridSearchScratch                _floodSearch; ///< 번짐(`Flood` 규칙)에 쓰는 버퍼. 셀 표시와 큐를 규칙마다 다시 쓴다
         const ElementRuleCatalog*        _pTable;      ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         FixedStepTimer                   _timer;

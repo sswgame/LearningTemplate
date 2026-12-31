@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/Duration.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -14,6 +15,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrain.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -37,6 +39,21 @@ namespace sw
             static constexpr float32 kExcitementPerAnimal   = 0.3f;
             static constexpr float32 kMaxExcitement         = 10.0f;
             static constexpr float32 kHabitatStep           = 0.1f; ///< 우리 손보기 한 번이 옮기는 구성의 양
+            static constexpr uint32  kGuestPerBlock         = 64;   ///< 손님을 모으고 더할 때 한 블록의 손님 수
+
+            /** @brief 공원에 있는 손님의 합입니다(평가가 쓴다). */
+            struct GuestTotal
+            {
+                float32 _nausea{ 0.0f };
+                float32 _happiness{ 0.0f };
+                uint32  _guestCount{ 0 };
+                uint32  _complaintCount{ 0 };
+
+                static GuestTotal add( const GuestTotal& left, const GuestTotal& right )
+                {
+                    return GuestTotal{ left._nausea + right._nausea, left._happiness + right._happiness, left._guestCount + right._guestCount, left._complaintCount + right._complaintCount };
+                }
+            };
 
             /** @brief id 가 @p guestID 이상인 첫 손님입니다. 손님은 id 오름차순이다. */
             template <typename TList>
@@ -457,83 +474,103 @@ namespace sw
 
     void ThemeParkSimulation::updateGuests( float32 deltaTime )
     {
-        const NeedSet::Environment environment{};
-        for ( ParkGuest& guest : _listGuest )
+        TaskSubsystem* const pTasks = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
+        ParkGuest* const     pGuest = _listGuest.data();
+        // 읽는 것: 설정과 수치 정의. 쓰는 것: 제 손님. 다음 일을 고르는 손님(난수 · 줄 · 길찾기)은 번호로 모아 아래에서 이 스레드가 번호 순서로 처리한다.
+        const auto advance = [this, pGuest, deltaTime]( uint32 guestIndex, vector<uint32>& outListDecision )
         {
-            if ( guest._state == ParkGuestState::Left )
-                continue;
-            guest._needs.advance( _needCatalog, deltaTime, environment ); // 멀미가 가라앉고 기력이 준다
-
-            switch ( guest._state )
-            {
-                case ParkGuestState::Walking:
-                case ParkGuestState::Leaving:
-                {
-                    (void)guest._walkTimer.update( GameSeconds{ deltaTime } ); // 도착은 아래 isActive 로 본다
-                    const float32 progress = 1.0f - guest._walkTimer.getRemaining() / MathUtil::max( ThemeParkSimulationInternal::kMinDivisor, guest._walkDuration.toSecondsFloat32() );
-                    guest._position        = float3::lerpDelta( guest._walkFrom, guest._walkTo, MathUtil::saturate( progress ) );
-                    if ( guest._walkTimer.isActive() )
-                        break;
-                    guest._position = guest._walkTo;
-                    if ( guest._listWalkPoint.empty() == false )
-                    {
-                        const float3 next = guest._listWalkPoint.front();
-                        guest._listWalkPoint.erase( guest._listWalkPoint.begin() );
-                        startWalkLeg( guest, next, Duration::fromSeconds( ThemeParkSimulationInternal::kMinDivisor ) );
-                        break;
-                    }
-                    if ( guest._state == ParkGuestState::Leaving )
-                    {
-                        guest._state = ParkGuestState::Left;
-                        break;
-                    }
-                    const bool bTargetOpen = 0 <= guest._targetRideIndex && guest._targetRideIndex < static_cast<int32>( _listRide.size() ) &&
-                                             _listRide[static_cast<size_t>( guest._targetRideIndex )]._bOpen == SW_TRUE;
-                    if ( bTargetOpen )
-                    {
-                        guest._state = ParkGuestState::Queuing;
-                        guest._queueWait.start();
-                        _listRide[static_cast<size_t>( guest._targetRideIndex )]._listQueue.push_back( guest._id );
-                    }
-                    else
-                    {
-                        chooseNextRide( guest );
-                    }
-                    break;
-                }
-                case ParkGuestState::Queuing:
-                {
-                    (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueUnhappinessPerSecond * deltaTime );
-                    if ( guest._queueWait.advance( deltaTime, _settings._queuePatience ) )
-                    {
-                        leaveQueue( guest );
-                        guest._thought = ParkGuestThought::QueueTooLong;
-                        (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueGiveUpUnhappiness );
-                        chooseNextRide( guest );
-                        break;
-                    }
-                    break; // 줄 위치는 아래에서 놀이기구마다 줄을 한 번 훑어 정한다
-                }
-                case ParkGuestState::Riding:
-                case ParkGuestState::Left:
-                {
-                    break;
-                }
-            }
+            if ( advanceGuest( pGuest[guestIndex], deltaTime ) )
+                outListDecision.push_back( guestIndex );
+        };
+        const vector<uint32> listDecision = TaskSubsystem::parallelCollect<uint32>( pTasks, static_cast<uint32>( _listGuest.size() ), ThemeParkSimulationInternal::kGuestPerBlock, advance );
+        for ( const uint32 guestIndex : listDecision )
+        {
+            decideGuest( _listGuest[guestIndex] );
         }
-        // 손님마다 줄에서 자기 번호를 찾으면 줄 길이의 제곱이 든다. 줄을 앞에서부터 한 번 훑고 손님은 번호(정렬됨)로 찾는다.
+
         for ( ParkRide& ride : _listRide )
         {
-            if ( ride._listQueue.empty() )
-                continue;
-            ensureQueueRoute( ride );
+            if ( ride._listQueue.empty() == false )
+                ensureQueueRoute( ride ); // 길찾기 하나를 나눠 쓰므로 먼저 차례로 낸다
+        }
+        // 손님마다 줄에서 자기 번호를 찾으면 줄 길이의 제곱이 든다. 줄을 앞에서부터 한 번 훑고 손님은 번호(정렬됨)로 찾는다.
+        // 읽는 것: 놀이기구의 줄 · 길과 손님 번호. 쓰는 것: 제 줄에 선 손님의 자리(손님은 한 줄에만 선다 — `isGuestListValid`).
+        TaskSubsystem::parallelFor( pTasks, span<ParkRide>( _listRide ), ParallelSchedule::byCost(), [this]( uint32, const ParkRide& ride )
+        {
             for ( size_t lineIndex = 0; lineIndex < ride._listQueue.size(); ++lineIndex )
             {
-                ParkGuest* const pGuest = findGuest( ride._listQueue[lineIndex] );
-                if ( pGuest != nullptr )
-                    pGuest->_position = computeQueuePosition( ride, lineIndex );
+                ParkGuest* const pQueued = findGuest( ride._listQueue[lineIndex] );
+                if ( pQueued != nullptr )
+                    pQueued->_position = computeQueuePosition( ride, lineIndex );
+            }
+        } );
+    }
+
+    bool ThemeParkSimulation::advanceGuest( ParkGuest& guest, float32 deltaTime ) const
+    {
+        if ( guest._state == ParkGuestState::Left )
+            return false;
+        guest._needs.advance( _needCatalog, deltaTime, NeedSet::Environment{} ); // 멀미가 가라앉고 기력이 준다
+
+        switch ( guest._state )
+        {
+            case ParkGuestState::Walking:
+            case ParkGuestState::Leaving:
+            {
+                (void)guest._walkTimer.update( GameSeconds{ deltaTime } ); // 도착은 아래 isActive 로 본다
+                const float32 progress = 1.0f - guest._walkTimer.getRemaining() / MathUtil::max( ThemeParkSimulationInternal::kMinDivisor, guest._walkDuration.toSecondsFloat32() );
+                guest._position        = float3::lerpDelta( guest._walkFrom, guest._walkTo, MathUtil::saturate( progress ) );
+                if ( guest._walkTimer.isActive() )
+                    return false;
+                guest._position = guest._walkTo;
+                if ( guest._listWalkPoint.empty() == false )
+                {
+                    const float3 next = guest._listWalkPoint.front();
+                    guest._listWalkPoint.erase( guest._listWalkPoint.begin() );
+                    startWalkLeg( guest, next, Duration::fromSeconds( ThemeParkSimulationInternal::kMinDivisor ) );
+                    return false;
+                }
+                if ( guest._state == ParkGuestState::Leaving )
+                {
+                    guest._state = ParkGuestState::Left;
+                    return false;
+                }
+                return true;
+            }
+            case ParkGuestState::Queuing:
+            {
+                (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueUnhappinessPerSecond * deltaTime );
+                return guest._queueWait.advance( deltaTime, _settings._queuePatience ); // 줄 위치는 `updateGuests` 가 놀이기구마다 줄을 한 번 훑어 정한다
+            }
+            case ParkGuestState::Riding:
+            case ParkGuestState::Left:
+            {
+                return false;
             }
         }
+        return false;
+    }
+
+    void ThemeParkSimulation::decideGuest( ParkGuest& guest )
+    {
+        if ( guest._state == ParkGuestState::Queuing )
+        {
+            leaveQueue( guest );
+            guest._thought = ParkGuestThought::QueueTooLong;
+            (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueGiveUpUnhappiness );
+            chooseNextRide( guest );
+            return;
+        }
+        const bool bTargetOpen = 0 <= guest._targetRideIndex && guest._targetRideIndex < static_cast<int32>( _listRide.size() ) &&
+                                 _listRide[static_cast<size_t>( guest._targetRideIndex )]._bOpen == SW_TRUE;
+        if ( bTargetOpen )
+        {
+            guest._state = ParkGuestState::Queuing;
+            guest._queueWait.start();
+            _listRide[static_cast<size_t>( guest._targetRideIndex )]._listQueue.push_back( guest._id );
+            return;
+        }
+        chooseNextRide( guest );
     }
 
     void ThemeParkSimulation::chooseNextRide( ParkGuest& guest )
@@ -713,31 +750,31 @@ namespace sw
     {
         const uint32  openRideCount = static_cast<uint32>( VectorUtil::countBy<&ParkRide::_bOpen>( _listRide, SW_TRUE ) );
         const float32 rideBonus     = static_cast<float32>( MathUtil::min( openRideCount, _settings._ratedOpenRideCount ) ) * _settings._ratingPerOpenRide;
-        // 걸음마다 오므로 손님 목록을 한 번만 훑는다(합은 getAverageHappiness · countGuestsThinking 과 같은 순서로 더한다).
-        uint32  guestCount     = 0;
-        uint32  complaintCount = 0;
-        float32 totalNausea    = 0.0f;
-        float32 totalHappiness = 0.0f;
-        for ( const ParkGuest& guest : _listGuest )
+        // 걸음마다 오므로 손님 목록을 한 번만 훑는다. 읽는 것: 손님. 쓰는 것: 제 블록의 합(블록 순서로 더해 워커 수와 상관없이 같은 비트).
+        const auto addGuest = [this]( uint32 guestIndex, ThemeParkSimulationInternal::GuestTotal& inoutTotal )
         {
+            const ParkGuest& guest = _listGuest[guestIndex];
             if ( guest._state == ParkGuestState::Left )
-                continue;
-            ++guestCount;
-            totalNausea += guest.getNausea();
-            totalHappiness += guest.getHappiness();
+                return;
+            ++inoutTotal._guestCount;
+            inoutTotal._nausea += guest.getNausea();
+            inoutTotal._happiness += guest.getHappiness();
             if ( guest._thought == ParkGuestThought::QueueTooLong )
-                ++complaintCount;
-        }
-        float32 rating = 0.0f;
-        if ( guestCount == 0 )
+                ++inoutTotal._complaintCount;
+        };
+        const ThemeParkSimulationInternal::GuestTotal total  = TaskSubsystem::parallelReduce( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), static_cast<uint32>( _listGuest.size() ), ThemeParkSimulationInternal::kGuestPerBlock,
+                                                                                              ThemeParkSimulationInternal::GuestTotal{}, addGuest, &ThemeParkSimulationInternal::GuestTotal::add );
+        float32                                       rating = 0.0f;
+        if ( total._guestCount == 0 )
         {
             rating = _settings._emptyParkRating + rideBonus;
         }
         else
         {
-            const float32 averageNausea = totalNausea / static_cast<float32>( guestCount );
-            const float32 queueShare    = static_cast<float32>( complaintCount ) / static_cast<float32>( guestCount );
-            rating                      = _settings._ratingBase + totalHappiness / static_cast<float32>( guestCount ) * _settings._ratingPerHappiness - averageNausea * _settings._ratingPerNausea +
+            const float32 guestCount    = static_cast<float32>( total._guestCount );
+            const float32 averageNausea = total._nausea / guestCount;
+            const float32 queueShare    = static_cast<float32>( total._complaintCount ) / guestCount;
+            rating                      = _settings._ratingBase + total._happiness / guestCount * _settings._ratingPerHappiness - averageNausea * _settings._ratingPerNausea +
                                           rideBonus - queueShare * _settings._ratingPerQueueComplaint;
         }
         rating -= static_cast<float32>( _listLitter.size() ) * _settings._ratingPerLitter + _accidentPenalty;
@@ -1071,11 +1108,13 @@ namespace sw
             (void)walkStaff( inoutStaff, _listRide[*longestIndex]._entrance, deltaTime ); // 걷는 동안에도 둘레 손님을 돋운다
         }
         const float32 radiusSquared = _settings._entertainRadius * _settings._entertainRadius;
-        for ( ParkGuest& guest : _listGuest )
+        const float3  center        = inoutStaff._position;
+        // 읽는 것: 설정과 수치 정의. 쓰는 것: 제 손님의 기분.
+        TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), span<ParkGuest>( _listGuest ), ParallelSchedule::byCost(), [this, center, radiusSquared, deltaTime]( uint32, ParkGuest& guest )
         {
-            if ( guest._state == ParkGuestState::Queuing && float3::getDistanceSquared( guest._position, inoutStaff._position ) <= radiusSquared )
+            if ( guest._state == ParkGuestState::Queuing && float3::getDistanceSquared( guest._position, center ) <= radiusSquared )
                 (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), _settings._entertainPerSecond * deltaTime );
-        }
+        } );
     }
 
     void ThemeParkSimulation::tendExhibit( ParkStaff& inoutStaff, float32 deltaTime )

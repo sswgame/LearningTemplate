@@ -5,10 +5,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 namespace sw
@@ -44,7 +46,30 @@ namespace sw
         constexpr float32     kMinCooldownScale = 0.1f;   ///< 가속이 줄일 수 있는 재장전의 바닥
         constexpr float32     kHordeWeight      = 4.0f;
         constexpr float32     kChoiceWeight     = 2.0f;
-        constexpr int32       kLastFloor        = -1; ///< 음수 층 번호는 끝에서 센다
+        constexpr int32       kLastFloor        = -1;  ///< 음수 층 번호는 끝에서 센다
+        constexpr uint32      kSwarmPerBlock    = 256; ///< 적 · 보석을 훑을 때 한 블록의 수
+
+        /** @brief 무기가 고른 적 하나입니다. */
+        struct SurvivorsHit
+        {
+            float32 _distanceSquared{ 0.0f };
+            uint32  _enemyIndex{ 0 };
+
+            /** @brief 가까운 순서의 줄 @p inoutListHit 에 @p hit 를 끼웁니다. 줄은 @p maxCount 를 넘지 않고, 거리가 같으면 먼저 온 것이 앞입니다. */
+            static void offer( vector<SurvivorsHit>& inoutListHit, const SurvivorsHit& hit, size_t maxCount )
+            {
+                size_t slot = inoutListHit.size();
+                while ( slot > 0 && hit._distanceSquared < inoutListHit[slot - 1]._distanceSquared )
+                {
+                    --slot;
+                }
+                if ( slot >= maxCount )
+                    return;
+                if ( inoutListHit.size() == maxCount )
+                    inoutListHit.pop_back();
+                inoutListHit.insert( inoutListHit.begin() + static_cast<ptrdiff_t>( slot ), hit );
+            }
+        };
 
         RunNodeRule makeNodeRule( const utf8* pType, float32 weight )
         {
@@ -401,16 +426,21 @@ namespace sw
         static const hashed_string s_enemySpeedStat( kEnemySpeedStat );
         static const hashed_string s_enemyDamageStat( kEnemyDamageStat );
 
-        const float32 speed         = rules._enemySpeed * ( 1.0f + _stats.getValue( s_enemySpeedStat ) );
-        const float32 contactSquare = rules._contactRadius * rules._contactRadius;
-        int32         contactCount  = 0;
-        // shortcut: 한 스레드 반복. 적이 만 단위가 되면 자리 갱신을 `TaskSubsystem::parallelFor` 로 나눈다(쓰는 것은 제 칸뿐).
-        for ( SurvivorsEnemy& enemy : _listEnemy )
+        const float32         stepDistance  = rules._enemySpeed * ( 1.0f + _stats.getValue( s_enemySpeedStat ) ) * kStepSeconds;
+        const float32         contactSquare = rules._contactRadius * rules._contactRadius;
+        const float2          target        = _playerPosition;
+        SurvivorsEnemy* const pEnemy        = _listEnemy.data();
+        // 읽는 것: 플레이어 자리. 쓰는 것: 제 적의 자리와 제 블록의 수.
+        const auto moveEnemy = [pEnemy, target, stepDistance, contactSquare]( uint32 index, int32& inoutContactCount )
         {
-            enemy._position = float2::moveToward( enemy._position, _playerPosition, speed * kStepSeconds );
-            if ( float2::getDistanceSquared( enemy._position, _playerPosition ) <= contactSquare )
-                ++contactCount;
-        }
+            SurvivorsEnemy& enemy = pEnemy[index];
+            enemy._position       = float2::moveToward( enemy._position, target, stepDistance );
+            if ( float2::getDistanceSquared( enemy._position, target ) <= contactSquare )
+                ++inoutContactCount;
+        };
+        const auto add = []( int32 left, int32 right )
+        { return left + right; };
+        const int32 contactCount = TaskSubsystem::parallelReduce( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), static_cast<uint32>( _listEnemy.size() ), kSwarmPerBlock, 0, moveEnemy, add );
         if ( contactCount == 0 )
             return;
         const float32 damage = static_cast<float32>( contactCount ) * rules._enemyDamagePerSecond * ( 1.0f + _stats.getValue( s_enemyDamageStat ) ) * kStepSeconds;
@@ -430,9 +460,11 @@ namespace sw
         static const hashed_string s_countStat( kCountStat );
         static const hashed_string s_areaBehavior( kArea );
 
-        const float32           might         = 1.0f + _stats.getValue( s_mightStat );
-        const float32           cooldownScale = MathUtil::max( kMinCooldownScale, 1.0f - _stats.getValue( s_hasteStat ) );
-        vector<SurvivorsEnemy*> listHit; // 이번 걸음의 무기들이 함께 쓴다
+        const float32               might         = 1.0f + _stats.getValue( s_mightStat );
+        const float32               cooldownScale = MathUtil::max( kMinCooldownScale, 1.0f - _stats.getValue( s_hasteStat ) );
+        const float2                center        = _playerPosition;
+        const SurvivorsEnemy* const pEnemy        = _listEnemy.data();
+        TaskSubsystem* const        pTasks        = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
         for ( const SkillRank& rank : _build._listRank )
         {
             const RunUpgradeDef* pDef = catalog.find( rank._id );
@@ -457,35 +489,35 @@ namespace sw
             const float32 rangeSquare = range * range;
             if ( pDef->_behavior == s_areaBehavior )
             {
-                for ( SurvivorsEnemy& enemy : _listEnemy )
+                // 읽는 것: 무기 값과 플레이어 자리. 쓰는 것: 제 적의 체력.
+                TaskSubsystem::parallelFor( pTasks, span<SurvivorsEnemy>( _listEnemy ), ParallelSchedule::byCost(), [center, rangeSquare, damage]( uint32, SurvivorsEnemy& enemy )
                 {
-                    if ( float2::getDistanceSquared( enemy._position, _playerPosition ) <= rangeSquare )
+                    if ( float2::getDistanceSquared( enemy._position, center ) <= rangeSquare )
                         (void)DepletionUtil::take( enemy._hp, damage );
-                }
+                } );
                 continue;
             }
             // 가까운 적부터 `count` 를 친다. 적을 한 번만 훑으며 가까운 순서의 짧은 줄을 채운다(발사 수만큼 다시 훑지 않는다).
-            listHit.clear();
             const size_t count = static_cast<size_t>( MathUtil::max( 0, static_cast<int32>( weapon.getValue( s_countStat ) ) ) );
-            for ( SurvivorsEnemy& enemy : _listEnemy )
+            // 읽는 것: 적의 자리와 체력. 쓰는 것: 제 블록의 줄. 블록 순서로 같은 규칙으로 합쳐 같은 거리면 번호가 앞선 적이 남는다.
+            const auto offerEnemy = [pEnemy, center, rangeSquare, count]( uint32 index, vector<SurvivorsHit>& inoutListHit )
             {
-                const float32 distance = float2::getDistanceSquared( enemy._position, _playerPosition );
-                if ( enemy._hp <= 0.0f || distance > rangeSquare )
-                    continue;
-                size_t slot = listHit.size();
-                while ( slot > 0 && distance < float2::getDistanceSquared( listHit[slot - 1]->_position, _playerPosition ) )
+                const float32 distanceSquared = float2::getDistanceSquared( pEnemy[index]._position, center );
+                if ( pEnemy[index]._hp > 0.0f && distanceSquared <= rangeSquare )
+                    SurvivorsHit::offer( inoutListHit, SurvivorsHit{ distanceSquared, index }, count );
+            };
+            const auto mergeHits = [count]( vector<SurvivorsHit> listFront, const vector<SurvivorsHit>& listBack )
+            {
+                for ( const SurvivorsHit& hit : listBack )
                 {
-                    --slot;
+                    SurvivorsHit::offer( listFront, hit, count );
                 }
-                if ( slot >= count )
-                    continue;
-                if ( listHit.size() == count )
-                    listHit.pop_back();
-                listHit.insert( listHit.begin() + static_cast<ptrdiff_t>( slot ), &enemy );
-            }
-            for ( SurvivorsEnemy* pEnemy : listHit )
+                return listFront;
+            };
+            const vector<SurvivorsHit> listHit = TaskSubsystem::parallelReduce( pTasks, static_cast<uint32>( _listEnemy.size() ), kSwarmPerBlock, vector<SurvivorsHit>{}, offerEnemy, mergeHits );
+            for ( const SurvivorsHit& hit : listHit )
             {
-                (void)DepletionUtil::take( pEnemy->_hp, damage );
+                (void)DepletionUtil::take( _listEnemy[hit._enemyIndex]._hp, damage );
             }
         }
     }
@@ -520,22 +552,37 @@ namespace sw
         const float32 magnet       = rules._magnetRadius * ( 1.0f + _stats.getValue( s_magnetStat ) );
         const float32 magnetSquare = magnet * magnet;
         const float32 pickupSquare = rules._pickupRadius * rules._pickupRadius;
-        int64         gainedXP     = 0;
-        for ( size_t index = 0; index < _listGem.size(); )
+        const float32 pullDistance = rules._gemSpeed * kStepSeconds;
+        const float2  center       = _playerPosition;
+
+        SurvivorsGem* const pGem = _listGem.data();
+        // 읽는 것: 플레이어 자리. 쓰는 것: 제 보석의 자리와 제 블록의 목록. 주운 보석은 번호 순서로 모아 아래에서 이 스레드가 지운다.
+        const auto pullGem = [pGem, center, pickupSquare, magnetSquare, pullDistance]( uint32 index, vector<uint32>& outListPicked )
         {
-            SurvivorsGem& gem      = _listGem[index];
-            const float32 distance = float2::getDistanceSquared( gem._position, _playerPosition );
-            if ( distance <= pickupSquare )
-            {
-                gainedXP += gem._xp;
-                ++_collectedGemCount;
-                VectorUtil::removeAtSwap( _listGem, index );
-                continue;
-            }
-            if ( distance <= magnetSquare )
-                gem._position = float2::moveToward( gem._position, _playerPosition, rules._gemSpeed * kStepSeconds );
-            ++index;
+            const float32 distanceSquared = float2::getDistanceSquared( pGem[index]._position, center );
+            if ( distanceSquared <= pickupSquare )
+                outListPicked.push_back( index );
+            else if ( distanceSquared <= magnetSquare )
+                pGem[index]._position = float2::moveToward( pGem[index]._position, center, pullDistance );
+        };
+        const vector<uint32> listPicked = TaskSubsystem::parallelCollect<uint32>( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), static_cast<uint32>( _listGem.size() ), kSwarmPerBlock, pullGem );
+        int64                gainedXP   = 0;
+        for ( const uint32 index : listPicked )
+        {
+            gainedXP += _listGem[index]._xp;
         }
+        size_t pickedEnd = listPicked.size();
+        for ( size_t picked = 0; picked < pickedEnd; ++picked )
+        {
+            // 끝에 남은 주운 보석부터 버린다 — 빈 자리로 옮겨 오는 것이 늘 남을 보석이라 하나씩 주우며 지울 때와 같은 순서가 된다
+            while ( picked + 1 < pickedEnd && listPicked[pickedEnd - 1] + size_t{ 1 } == _listGem.size() )
+            {
+                _listGem.pop_back();
+                --pickedEnd;
+            }
+            VectorUtil::removeAtSwap( _listGem, listPicked[picked] );
+        }
+        _collectedGemCount += static_cast<int32>( listPicked.size() );
         if ( gainedXP == 0 )
             return;
         // 곡선은 레벨마다 값을 검사하며 만들어 비싸다. 주운 걸음에만 만든다

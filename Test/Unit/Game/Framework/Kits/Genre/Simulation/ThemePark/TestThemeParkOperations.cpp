@@ -8,6 +8,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulationTestAccess.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
@@ -95,6 +97,36 @@ SW_TEST_CASE( ThemeParkOperationsTest, EntertainerLiftsTheQueue )
     measureQueueHappiness( false, plain );
     measureQueueHappiness( true, withEntertainer );
     SW_EXPECT_TRUE( withEntertainer >= plain + 0.01f );
+}
+
+/** @brief [ThemeParkOperationsTest] 걷기 · 줄 · 줄 포기 · 재미꾼 · 평가는 한 스레드로 돌든 워커로 나누든 상태 바이트가 같다 */
+SW_TEST_CASE( ThemeParkOperationsTest, WorkersGiveTheSameStateBytes )
+{
+    ThemeParkRules settings = ThemeParkTestRules::make();
+    settings._queuePatience = 8.0f;
+    ThemeParkOperationsPark serial( settings );
+    ThemeParkOperationsPark worker( settings );
+    for ( ThemeParkOperationsPark* pTest : { &serial, &worker } )
+    {
+        ParkRide far  = ThemeParkOperationsPark::makeRide( 4, 5 );
+        far._entrance = float3{ -14.0f, 0.0f, 6.0f };
+        SW_REQUIRE_TRUE( pTest->_park.buildRide( ThemeParkOperationsPark::makeRide( 2, 6 ), 0 ) == 0 );
+        SW_REQUIRE_TRUE( pTest->_park.buildRide( far, 0 ) == 1 );
+        SW_REQUIRE_TRUE( pTest->_park.hireStaff( ParkStaffRole::Entertainer ) );
+        pTest->admit( 100 );
+    }
+    bool bQueued = false;
+    for ( int32 stepIndex = 0; stepIndex < 30 * kThemeParkOperationsStepsPerTime; ++stepIndex )
+    {
+        serial.step();
+        {
+            const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runOnWorkers };
+            worker.step();
+        }
+        bQueued = bQueued || serial.getQueueLength() > 0;
+        SW_REQUIRE_TRUE( StateBytesTestUtil::hasSameState( serial._park, worker._park ) );
+    }
+    SW_EXPECT_TRUE( bQueued );
 }
 
 /** @brief [ThemeParkOperationsTest] 한 바퀴 고장 확률이 10% 인 공원은 손님이 이어서 오면 게임 시간 20 분 안에 고장이 난다 */

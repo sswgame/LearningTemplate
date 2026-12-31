@@ -32,7 +32,7 @@ namespace sw
 
     /**
      * @class FogOfWar
-     * @brief 팀마다 셀의 `FogVisibility` 를 담습니다. 칠하기는 `beginRepaint`(보이던 셀을 본 적 있음으로) 뒤 시야원마다 `reveal` 입니다.
+     * @brief 팀마다 셀의 `FogVisibility` 를 담습니다. 칠하기는 시야원 목록을 받는 `repaint` 하나입니다.
      * @details 무엇이 시야를 내는지(유닛 · 건물 · 주인)는 월드가 정한다 — 이 클래스는 셀 상태와 다시 칠할 때(`_repaintTimer`)만 든다.
      *          `RTSSimulation` 에서 뗐다(시야 상태 묶음이 유닛 · 명령과 따로 저장 · 복원된다). 팀 수는 플레이어를 더할 때 늘고 줄지 않는다.
      */
@@ -47,10 +47,15 @@ namespace sw
 
         /** @brief 시간을 흘리고, 다시 칠할 때가 되었으면 다음 간격 @p interval 을 걸고 true 를 돌려줍니다. */
         [[nodiscard]] bool updateRepaintTimer( GameSeconds frameTime, Duration interval );
-        /** @brief 모든 팀의 `Visible` 셀을 `Explored` 로 내립니다. 이어서 `reveal` 로 지금 시야를 칠합니다. */
-        void beginRepaint();
-        /** @brief 팀 @p team 에게 @p center 셀 둘레 반경 @p sight(셀) 원을 `Visible` 로 칠합니다. 격자 밖은 자릅니다. */
-        void reveal( int32 team, const int2& center, float32 sight );
+        /** @brief 시야원 하나입니다. 팀 @c _team(`getTeamCount` 미만)에게 @c _center 셀 둘레 반경 @c _radius(셀) 원이 보입니다. */
+        struct Sight
+        {
+            int2    _center{};
+            float32 _radius{ 0.0f };
+            int32   _team{ 0 };
+        };
+        /** @brief 모든 팀의 `Visible` 셀을 `Explored` 로 내리고 @p listSight 의 원을 `Visible` 로 칠합니다. 격자 밖은 자릅니다. 행마다 워커에 나누며 목록 순서는 결과에 들지 않습니다. */
+        void repaint( const vector<Sight>& listSight );
 
         /** @brief 셀의 상태입니다. 팀이나 셀이 범위 밖이면 `Unexplored` 입니다. */
         FogVisibility get( int32 team, const int2& cell ) const;

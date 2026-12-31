@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/PaintColorComponent.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestPaintStroke )
 
@@ -46,6 +47,28 @@ SW_TEST_CASE( PaintStrokeTest, MeanColorFollowsPaintedArea )
     const float mean = sw::PaintStroke::computeMeanColor( base, listStroke )._x;
     // 반지름 0.25 원의 넓이는 약 0.196 이다.
     SW_EXPECT_TRUE( 0.18f < mean && mean < 0.21f );
+}
+
+/** @brief [PaintStrokeTest] 캔버스와 평균색은 한 스레드로 돌든 워커로 나누든 같은 비트다 */
+SW_TEST_CASE( PaintStrokeTest, WorkersGiveTheSameBits )
+{
+    const sw::float3            base{ 0.31f, 0.17f, 0.73f };
+    sw::vector<sw::PaintStroke> listStroke;
+    for ( int32 index = 0; index < 12; ++index )
+    {
+        const float ratio = static_cast<float>( index ) / 12.0f;
+        listStroke.push_back( makeStroke( ratio, 1.0f - ratio, 0.13f, sw::float3{ ratio, 0.37f, 0.91f - ratio } ) );
+    }
+    sw::vector<uint8> serialPixels;
+    sw::PaintStroke::rasterize( base, listStroke, serialPixels );
+    const sw::float3 serialMean = sw::PaintStroke::computeMeanColor( base, listStroke );
+
+    const sw::ScopedParallelForWrapper wrapper{ &sw::ParallelForTestUtil::runOnWorkers };
+    sw::vector<uint8>                  workerPixels;
+    sw::PaintStroke::rasterize( base, listStroke, workerPixels );
+    SW_EXPECT_TRUE( serialPixels == workerPixels );
+    const sw::float3 workerMean = sw::PaintStroke::computeMeanColor( base, listStroke );
+    SW_EXPECT_TRUE( serialMean._x == workerMean._x && serialMean._y == workerMean._y && serialMean._z == workerMean._z ); // `float3 ==` 는 허용치 비교다
 }
 
 /** @brief [PaintStrokeTest] 바깥에서 온 자국은 범위 안으로 자르고 유한하지 않으면 버린다 */
