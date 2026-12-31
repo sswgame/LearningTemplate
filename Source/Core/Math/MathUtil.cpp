@@ -2,6 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Core/Container/array.h"
 #include "Core/Math/BitUtil.h"
 
 #include <cmath>
@@ -41,19 +42,15 @@ namespace sw
             // asin 급수의 항 수 — |z| <= 0.5 에서 마지막 항이 0.25^30 배라 float64 오차보다 작다.
             static constexpr int32 kAsinTermCount = 30;
             /** @brief asin 급수의 항 비율 (2k + 1)² / ((2k + 2)(2k + 3)) 표입니다. 컴파일 때 나눠 두어 급수가 곱셈만 한다(항마다 나눗셈이면 접선 계산의 3 분의 1 이 `acos` 였다). */
-            struct AsinRatios
+            static constexpr array<float64, kAsinTermCount> makeAsinRatios()
             {
-                float64 _arrRatio[kAsinTermCount]{};
-            };
-            static constexpr AsinRatios makeAsinRatios()
-            {
-                AsinRatios ratios{};
+                array<float64, kAsinTermCount> arrRatio{};
                 for ( int32 index = 0; index < kAsinTermCount; ++index )
                 {
-                    const float64 odd       = 2.0 * static_cast<float64>( index ) + 1.0;
-                    ratios._arrRatio[index] = ( odd * odd ) / ( ( odd + 1.0 ) * ( odd + 2.0 ) );
+                    const float64 odd = 2.0 * static_cast<float64>( index ) + 1.0;
+                    arrRatio[index]   = ( odd * odd ) / ( ( odd + 1.0 ) * ( odd + 2.0 ) );
                 }
-                return ratios;
+                return arrRatio;
             }
 
             /** @brief [-π/4, π/4] 의 sin(테일러 급수 15 차까지). */
@@ -165,11 +162,11 @@ namespace sw
             /** @brief |z| <= 0.5 의 asin(테일러 급수, 항 비율로 이어 곱한다). */
             static float64 asinSeries( float64 z )
             {
-                const float64               z2      = z * z;
-                float64                     term    = z;
-                float64                     sum     = z;
-                static constexpr AsinRatios kRatios = makeAsinRatios();
-                for ( const float64 ratio : kRatios._arrRatio )
+                const float64                                   z2        = z * z;
+                float64                                         term      = z;
+                float64                                         sum       = z;
+                static constexpr array<float64, kAsinTermCount> kArrRatio = makeAsinRatios();
+                for ( const float64 ratio : kArrRatio )
                 {
                     term *= z2 * ratio;
                     const float64 next = sum + term;
