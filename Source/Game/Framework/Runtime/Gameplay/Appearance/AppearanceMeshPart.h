@@ -121,7 +121,7 @@ namespace sw
          * @brief 키의 베이크한 메시들을 남깁니다. 예산을 넘으면 이때 뺀다.
          * @param listSource 키에 섞은 원본 메시들(@p listSourceContent 와 같은 순서 · 개수) — 항목이 쥐어 다음 씬도 같은 원본 객체를 받는다
          * @param listSourceContent 키에 섞은 원본 내용 토큰들 — 원본이 다시 읽혀 토큰이 바뀌면 그 항목은 낡았다(`tryGet` 이 치운다)
-         * @param listPart 구운 부품들(@p listSource 와 같은 순서)입니다. 용접 번호 표(`_listWeldMap`)를 원본마다 남긴다. 부품을 굽지 않은 결과(합친 메시)면 비웁니다
+         * @param listPart 구운 부품들(@p listSource 와 같은 순서)입니다. 용접 번호 표(`_listWeldMap`, 있는 것만)를 원본마다 남긴다
          */
         static void store( uint64 key, const vector<shared_ptr<Mesh>>& listMesh, const vector<shared_ptr<Mesh>>& listSource, const vector<IdentityToken>& listSourceContent,
                            vector_reference<const AppearanceMeshPart> listPart );

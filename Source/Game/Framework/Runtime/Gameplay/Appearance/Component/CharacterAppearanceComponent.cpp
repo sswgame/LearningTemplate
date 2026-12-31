@@ -368,7 +368,7 @@ namespace sw
         uint64                               _mergedKey{ 0 };
         int32                                _bodyPart{ constant::InvalidIndex::kInt32 };
         bool                                 _bPreview{ false };
-        bool                                 _bBakeCached{ false }; ///< 구운 메시를 캐시에서 받았다(굽지 않는다)
+        bool                                 _bBakeCached{ false }; ///< 굽지 않는다 — 구운 메시를 캐시에서 받았거나, 캐시의 합친 메시가 모든 부품을 담아 걸 구운 메시가 없다(`_listBaked` 가 모두 nullptr)
         // 입력이자 결과
         string                   _report{};    ///< 읽기 · 굽기 실패의 까닭
         vector<shared_ptr<Mesh>> _listBaked{}; ///< 로드마다 베이크한 사본(원본을 그리면 nullptr)
@@ -693,6 +693,14 @@ namespace sw
         const bool               bCached = job._listMergeLoad.empty() == false && AppearanceBakedMeshCache::tryGet( job._mergedKey, listCached );
         if ( bCached && listCached.size() == 1 )
             job._merged = listCached[0];
+        // 구운 항목은 그리는 쪽이 없어 합친 항목보다 먼저 예산에서 빠진다. 모든 부품이 합친 메시에 들었으면 걸 때 구운 메시를 읽지 않으므로(`applyUnitMeshes`) 다시 굽지 않는다.
+        const bool bEveryPartMerged = job._merged != nullptr && job._listMergeLoad.size() == job._listPart.size();
+        const bool bBakeUnused      = bEveryPartMerged && job._bBakeCached == false && job._bPreview == false && job._report.empty();
+        if ( bBakeUnused )
+        {
+            job._listBaked.assign( job._listPart.size(), nullptr );
+            job._bBakeCached = true;
+        }
         // 같은 차림을 짓는 중이면 그것을 나눈다(결과가 같다). 미리보기는 나누지 않는다 — 걸 때 피팅 결과를 옮겨 간다. 읽기 오류도 나누지 않는다(차림마다 알린다).
         CharacterAppearanceInFlightTable* const  pInFlight = GameInstanceSubsystem::findSubsystem<CharacterAppearanceInFlightTable>();
         const bool                               bShares   = pInFlight != nullptr && job._bPreview == false && job._report.empty();
@@ -761,7 +769,7 @@ namespace sw
             AppearanceBakedMeshCache::store( job._bakeKey, job._listBaked, job._listSource, job._listSourceContent, job._listPart );
         }
         if ( job._bMergeBuilt )
-            AppearanceBakedMeshCache::store( job._mergedKey, { job._merged }, job._listSource, job._listSourceContent, {} );
+            AppearanceBakedMeshCache::store( job._mergedKey, { job._merged }, job._listSource, job._listSourceContent, job._listPart ); // 구운 항목이 먼저 빠져도 용접 번호 표가 남는다
         return build;
     }
 

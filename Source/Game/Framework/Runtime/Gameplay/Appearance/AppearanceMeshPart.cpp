@@ -508,7 +508,7 @@ namespace sw
         {
             entry._byteCount += Internal::computeMeshBytes( source.get() );
         }
-        SW_ASSERT( listPart.empty() || listPart.size() == listSource.size() );
+        SW_ASSERT( listPart.size() == listSource.size() );
         for ( size_t index = 0; index < listPart.size(); ++index )
         {
             if ( listPart[index]._listWeldMap == nullptr )
