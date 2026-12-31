@@ -946,7 +946,7 @@ SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitAssemblesBodyThenParts )
     using Fixture = AppearanceCrowdFixture;
     SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
     const auto isBodyAssembled = []( const CharacterAppearanceComponent& knight )
-    { return test::ReflectedFieldRead::read<bool>( knight, "_bBodyAssembled" ); };
+    { return test::ReflectedFieldRead::read<AppearanceAssembleSplit>( knight, "_assembleSplit" ) == AppearanceAssembleSplit::BodyAssembled; };
     enum class Interruption : uint8
     {
         None,

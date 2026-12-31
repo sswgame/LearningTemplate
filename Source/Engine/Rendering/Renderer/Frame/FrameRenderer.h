@@ -446,6 +446,8 @@ namespace sw
          * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록 · 지역 안개 볼륨)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
          */
         [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase, RenderFramePacket& packet );
+        /** @brief 패킷의 하늘 · 구름 해상도 · 안개를 받습니다 — 그리는 길(`executePacket`)과 첨부를 미리 만드는 길(`prepareNextAttachment`)이 같이 씁니다. */
+        void applyFrameAtmosphere( const RenderFramePacket& packet );
         /**
          * @brief 프레임 공통 씬 상태(@p sceneState)를 뷰 하나의 절두체(@p frustum) · 렌더 레이어(@p viewLayerMask)로 좁힙니다 — CPU 가 그 프레임에 아는 것만 쓴다.
          * @details 데칼은 뷰 레이어에 들고 닿는 것이 없으면(`FrameDecals::overlapsView`), 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.

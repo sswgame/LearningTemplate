@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/Queue/SharedVectorPool.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -229,6 +230,13 @@ namespace sw
         MeshBounds         _bounds{};
         vector<float3>     _listSourcePosition{}; ///< 원천 공간의 위치. 정점 i 의 자리는 원천 `i % 원천 수` 를 `_sourceToMesh` 로 옮긴 것이다
         float4x4           _sourceToMesh{};       ///< 원천 공간 → 메시 공간
+
+        /** @brief 되쓰는 벌(`SharedReusePool`)의 두 내용을 비웁니다. 용량은 남고, 경계 · 변환은 채우는 쪽이 덮어씁니다. */
+        void clear()
+        {
+            _listVertex.clear();
+            _listSourcePosition.clear();
+        }
 
         /** @brief 원천 위치만 든 벌이면 true 입니다(`_listVertex` 가 비어 있다). */
         bool hasSourcePositions() const { return _listSourcePosition.empty() == false; }
@@ -701,16 +709,14 @@ namespace sw
             struct UpdateJob; ///< 태스크 그룹 · 넘긴 벌 · 작업 목록. 정의는 Mesh.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
 
             void wait() const;
-            /** @brief 채울 벌입니다. 아무도 쥐지 않은 것을 되쓰고(정착하면 할당이 없다) 없으면 만듭니다. 렌더 스냅샷 · 풀이 쥔 벌은 내지 않는다. 앞 내용이 남아 있다. */
-            const shared_ptr<MeshDynamicVertices>& getOrCreateReusableVertices();
             /** @brief 넘긴 갱신의 몸통입니다(워커, 작업 풀이 없으면 넘긴 스레드). 읽는 것은 넘긴 입력과 첫 기하의 인덱스, 쓰는 것은 넘긴 벌 · 작업 목록 · 지금 벌뿐이다. */
             void runUpdate();
 
         private:
-            unique_ptr<UpdateJob>                   _job; ///< 동적으로 바꿀 때 만든다. 정적 메시는 널이다
-            shared_ptr<const MeshDynamicVertices>   _pVertices;
-            vector<shared_ptr<MeshDynamicVertices>> _listReusableVertices; ///< 갱신이 되쓰는 벌. 동시에 쥔 벌 수(패킷 깊이 + 지금 벌)만큼 머문다
-            uint8                                   _bActive{ SW_FALSE };
+            unique_ptr<UpdateJob>                 _job; ///< 동적으로 바꿀 때 만든다. 정적 메시는 널이다
+            shared_ptr<const MeshDynamicVertices> _pVertices;
+            SharedReusePool<MeshDynamicVertices>  _verticesPool; ///< 갱신이 되쓰는 벌. 렌더 스냅샷 · 지금 벌이 쥔 것은 내지 않는다(정착하면 할당이 없다)
+            uint8                                 _bActive{ SW_FALSE };
         };
 
         /** @brief 지금 모양의 경계입니다. 동적 메시면 지금 벌의 것이라 넘긴 갱신이 돌고 있으면 기다립니다. */

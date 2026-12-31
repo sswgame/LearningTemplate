@@ -351,11 +351,8 @@ namespace sw
         {
             _state._frameLight = FrameRenderState::LightState{};
         }
-        // 하늘도 패킷으로만 온다.
-        _state._sky.applyFrameSky( packet._bHasSky != SW_FALSE, packet._sky, packet._skyLight );
-        if ( _state._sky.hasVolumetricClouds() )
-            _viewResources.setSkyCloudResolutionDivisor( packet._sky._clouds._resolutionDivisor ); // 바뀌면 다음 트랜지언트 맞추기가 풀을 다시 만든다
-        _fog.applyFrameFog( packet._bHasFog != SW_FALSE, packet._fog );
+        // 하늘 · 안개도 패킷으로만 온다.
+        applyFrameAtmosphere( packet );
         // 표면 변형 층도 패킷으로만 온다(층 + 프레임 번호). 맞바꾸기라 지난 프레임의 참조가 패킷으로 돌아가 다음 리셋이 놓는다.
         std::swap( _state._surfaceDeform, packet._surfaceDeform );
         _state._previousEnvironmentTime = MaterialGlobals::selectPreviousEnvironmentTime( _state._materialGlobals, packet._materialGlobals );
@@ -487,6 +484,14 @@ namespace sw
         }
     }
 
+    void FrameRenderer::applyFrameAtmosphere( const RenderFramePacket& packet )
+    {
+        _state._sky.applyFrameSky( packet._bHasSky != SW_FALSE, packet._sky, packet._skyLight );
+        if ( _state._sky.hasVolumetricClouds() )
+            _viewResources.setSkyCloudResolutionDivisor( packet._sky._clouds._resolutionDivisor ); // 바뀌면 다음 트랜지언트 맞추기가 풀을 다시 만든다
+        _fog.applyFrameFog( packet._bHasFog != SW_FALSE, packet._fog );
+    }
+
     bool FrameRenderer::prepareNextAttachment( IRHIDevice* pDevice, RenderFramePacket& packet )
     {
         const bool bNoDevice    = isReady() == false || pDevice == nullptr;
@@ -499,10 +504,7 @@ namespace sw
         _state._outputRenderTarget = packet._outputRenderTarget;
         mainView._settings         = packet._mainView;
         std::swap( _state._frameShadow, packet._shadow );
-        _state._sky.applyFrameSky( packet._bHasSky != SW_FALSE, packet._sky, packet._skyLight );
-        if ( _state._sky.hasVolumetricClouds() )
-            _viewResources.setSkyCloudResolutionDivisor( packet._sky._clouds._resolutionDivisor );
-        _fog.applyFrameFog( packet._bHasFog != SW_FALSE, packet._fog );
+        applyFrameAtmosphere( packet );
         updateOutputSize( packet._viewportWidth, packet._viewportHeight );
 
         const RHIUploadPhase phase{ *pDevice, RHIUploadPhaseKey{} };
