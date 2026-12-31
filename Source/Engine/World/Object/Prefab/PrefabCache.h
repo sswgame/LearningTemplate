@@ -208,6 +208,12 @@ namespace sw
 
     private:
         friend class PrefabLoadOperation;
+        friend class PrefabAsset; // 변형의 부모를 읽는다(`loadVariantBase`)
+
+        /**
+         * @brief 변형의 부모를 읽습니다 — @p pCache 가 있으면 그 캐시로(변형 여럿이 부모 하나를 함께 씁니다), 없으면 디스크에서 바로. 순환 · 깊이 초과 · 없는 부모는 오류를 남기고 nullptr 입니다.
+         */
+        [[nodiscard]] static shared_ptr<const PrefabAsset> loadVariantBase( PrefabCache* pCache, const string& basePath, string_view sourceName );
 
         /** @brief `request` 와 `loadPrefab` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */
         PrefabHandle requestWith( string_view assetRelativePath, TaskExecutionThread placement );

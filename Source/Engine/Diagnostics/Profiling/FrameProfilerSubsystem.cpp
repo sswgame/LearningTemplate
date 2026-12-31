@@ -432,6 +432,37 @@ namespace sw
         }
     }
 
+    void FrameProfilerSubsystem::collectLastFrameScopes( vector<FrameStatsScopeSample>& outListScope ) const
+    {
+        outListScope.clear();
+        if ( isEnabled() == false )
+            return;
+        const uint32 scopeCount = getScopeCount();
+        outListScope.reserve( scopeCount );
+        for ( uint32 slot = 0; slot < scopeCount; ++slot )
+        {
+            const utf8* const pName = findScopeName( slot );
+            const uint64      calls = getLastFrameCount( slot );
+            if ( pName == nullptr || calls == 0 )
+                continue;
+            outListScope.push_back( FrameStatsScopeSample{ pName, getLastFrameNanos( slot ), calls, getLastFrameIdleWorkerNanos( slot ) } );
+        }
+    }
+
+    void FrameProfilerSubsystem::fillFrameScopeSummary( const FrameStatsScopeSample& sample, FrameProfileScopeSummary& outRow )
+    {
+        const int64 micro        = static_cast<int64>( sample._nanos / constant::time::kNanosecondsPerMicrosecond );
+        outRow._name             = sample._pName;
+        outRow._sampledFrames    = 1;
+        outRow._avgMicro         = micro;
+        outRow._p50Micro         = micro;
+        outRow._p99Micro         = micro;
+        outRow._minMicro         = micro;
+        outRow._maxMicro         = micro;
+        outRow._callsPerFrameX10 = static_cast<int64>( sample._calls * kProfileTenthScale );
+        outRow._idleWorkersX10   = computeIdleWorkersX10( sample._idleWorkerNanos, sample._nanos );
+    }
+
     void FrameProfilerSubsystem::reset()
     {
         const uint32 count = getScopeCount();

@@ -95,6 +95,7 @@ namespace sw
 
         /** @brief 스레드 슬롯 수(`EngineThreadAccess::getParallelScratchSlotCount`)만큼 큐를 잡고, 슬롯을 받지 못한 스레드가 쓸 넘침 큐 하나를 더합니다. */
         DeferredDelegateQueue();
+        ~DeferredDelegateQueue();
 
         DeferredDelegateQueue( const DeferredDelegateQueue& )            = delete;
         DeferredDelegateQueue& operator=( const DeferredDelegateQueue& ) = delete;
@@ -119,6 +120,12 @@ namespace sw
 
         /** @brief 실행하지 않고 전부 버립니다. */
         void clear();
+
+        /**
+         * @brief 이제부터 비우는 동안 콜백마다 프로파일 구간을 엽니다. 컴포넌트 콜백은 `GT.Scene.tick.postTick.type.<대상 형식>`, 나머지는 `GT.Scene.tick.postTick.<콜백 종류>` 입니다.
+         * @details 틱 뒤 큐만 켭니다(구조 변경 큐는 같은 `flush` 를 쓰지만 이름이 섞인다). 배포는 아무것도 하지 않습니다.
+         */
+        void enableCallbackProfile();
 
     private:
         /**
@@ -148,6 +155,8 @@ namespace sw
         _flushThread;                                                        ///< 비우는 스레드 역할 — 꺼내 온 목록은 `flush` 를 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
         vector<KeyedCallback> _listTaken      SW_GUARDED_BY( _flushThread ); ///< 슬롯 하나에서 맞바꿔 온 일(비우는 스레드만)
         vector<KeyedCallback> _listProcessing SW_GUARDED_BY( _flushThread ); ///< 비우는 중인 일(비우는 스레드만)
+        struct CallbackScopeTable;
+        unique_ptr<CallbackScopeTable> _pCallbackScope; ///< 콜백 구간 지점의 기억. 없으면 구간을 열지 않는다(`enableCallbackProfile`)
     };
 
     /**

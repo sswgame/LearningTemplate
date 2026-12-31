@@ -7,6 +7,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -236,6 +237,89 @@ SW_TEST_CASE( PrefabVariantTest, BadVariantsFailToLoad )
     }
 }
 
+/**
+ * @brief [PrefabVariantTest] 캐시로 읽은 변형의 부모는 캐시에 들고, 같은 부모의 다음 변형은 디스크를 다시 읽지 않는다
+ * @details 음성 대조: 부모를 캐시 없이 읽으면 `isCached` 가 거짓이고 둘째 변형이 덮어쓴 파일의 값("3,3,3")을 받는다.
+ */
+SW_TEST_CASE( PrefabVariantTest, VariantsOfOneBaseReadItOnce )
+{
+    const test::ScopedScratchDomain domain;
+    Util::writePair( domain );
+    const AssetID baseID = test::ScopedScratchDomain::makeID( "base.prefab.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sibling.prefab.xml" ), Util::makeVariant( baseID.str(), "" ) ).has_value() );
+    PrefabCache cache;
+    SW_REQUIRE_TRUE( cache.loadPrefab( test::ScopedScratchDomain::makeID( "child.prefab.xml" ).view() ) != nullptr );
+    SW_EXPECT_TRUE( cache.isCached( baseID.view() ) );
+
+    string edited = Util::makeBase( "1,2,3" );
+    edited.replace( edited.find( "2,2,2" ), 5, "3,3,3" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.prefab.xml" ), edited ).has_value() );
+    const shared_ptr<const PrefabAsset> pSibling = cache.loadPrefab( test::ScopedScratchDomain::makeID( "sibling.prefab.xml" ).view() );
+    SW_REQUIRE_TRUE( pSibling != nullptr );
+    SW_EXPECT_EQUAL( string( "2,2,2" ), Util::readRootField( *pSibling, "_localScale" ) );
+}
+
+/**
+ * @brief [PrefabVariantTest] 부모가 캐시에 들어 있어도 변형 사슬의 깊이 상한은 그대로다
+ * @details 캐시에 든 부모는 그 위 사슬을 다시 걷지 않으므로, 부모의 깊이를 보지 않으면 아래부터 차례로 읽은 사슬은 상한 없이 로드된다.
+ */
+SW_TEST_CASE( PrefabVariantTest, CachedBaseStillCountsTowardDepthLimit )
+{
+    const test::ScopedScratchDomain domain;
+    const optional<uint32>          maxDepth = engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth();
+    SW_REQUIRE_TRUE( maxDepth.has_value() );
+    const auto makeLinkID = []( uint32 depth )
+    {
+        StringBuilder<constant::buffer::kMax64> name;
+        name.appendFormat( "link%#.prefab.xml", depth );
+        return test::ScopedScratchDomain::makeID( name.c_str() ).str();
+    };
+    const auto writeLink = [&domain]( uint32 depth, const string& text )
+    {
+        StringBuilder<constant::buffer::kMax64> name;
+        name.appendFormat( "link%#.prefab.xml", depth );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( name.c_str() ), text ).has_value() );
+    };
+    writeLink( 0, Util::makeBase( "1,2,3" ) );
+    for ( uint32 depth = 1; depth <= *maxDepth + 1; ++depth )
+    {
+        writeLink( depth, Util::makeVariant( makeLinkID( depth - 1 ), "" ) );
+    }
+
+    PrefabCache cache;
+    for ( uint32 depth = 0; depth <= *maxDepth; ++depth )
+    {
+        SW_REQUIRE_TRUE( cache.loadPrefab( makeLinkID( depth ) ) != nullptr );
+    }
+    SW_EXPECT_LOG( "DataInheritance.TooDeep" );
+    SW_EXPECT_LOG( "PrefabAsset.PrefabSourceCouldNot" );
+    SW_EXPECT_TRUE( cache.loadPrefab( makeLinkID( *maxDepth + 1 ) ) == nullptr );
+}
+
+/**
+ * @brief [PrefabVariantTest] 부모가 자기 변형을 중첩으로 놓으면 순환 오류로 끝나고, 부모는 그 노드 없이 로드된다
+ * @details 부모를 캐시로 읽으면 검증 중인 부모로 다시 들어갈 수 있다 — 재귀가 끝나지 않거나 순환을 놓치면 안 된다.
+ */
+SW_TEST_CASE( PrefabVariantTest, BaseThatPlacesItsOwnVariantIsACircle )
+{
+    const test::ScopedScratchDomain          domain;
+    const string                             baseID    = test::ScopedScratchDomain::makeID( "nestedbase.prefab.xml" ).str();
+    const string                             variantID = test::ScopedScratchDomain::makeID( "child.prefab.xml" ).str();
+    string                                   baseText  = Util::makeBase( "1,2,3" );
+    StringBuilder<constant::buffer::kMax256> node;
+    node.appendFormat( "<PrefabInstance name=\"Loop\" prefab=\"%#\" localID=\"#0000000000000001\" />", variantID );
+    baseText.insert( baseText.rfind( "</Prefab>" ), node.c_str(), node.size() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "nestedbase.prefab.xml" ), baseText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "child.prefab.xml" ), Util::makeVariant( baseID, "" ) ).has_value() );
+
+    SW_EXPECT_LOG( "PrefabAsset.CircularNestedPrefabReference" );
+    SW_EXPECT_LOG( "PrefabAsset.PrefabPartCircularNested" );
+    SW_EXPECT_LOG( "PrefabAsset.NestedPrefabCouldNot2" );
+    PrefabCache cache;
+    SW_EXPECT_TRUE( cache.loadPrefab( variantID ) == nullptr );
+    SW_EXPECT_TRUE( cache.loadPrefab( baseID ) != nullptr );
+}
+
 /** @brief [PrefabVariantTest] 부모를 고치고 다시 읽으면 캐시된 변형도 고친 부모로 합쳐진다. 적은 칸은 변형 값이 남는다 */
 SW_TEST_CASE( PrefabVariantTest, ReloadOfBaseReachesCachedVariant )
 {
@@ -249,7 +333,7 @@ SW_TEST_CASE( PrefabVariantTest, ReloadOfBaseReachesCachedVariant )
     const string edited = "<Prefab formatVersion=\"0\" name=\"Base\"><GameObject _schemaVersion=\"0\" _name=\"Base\" _bActive=\"true\"><_listComponent>"
                           "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" _localScale=\"5,5,5\" _localPosition=\"1,2,3\" /></_listComponent></GameObject></Prefab>";
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.prefab.xml" ), edited ).has_value() );
-    SW_EXPECT_TRUE( cache.reload( baseID ) != ReloadResult::Failed ); // 부모가 캐시에 없을 수도 있다(변형이 합쳐 읽었다) — 실패만 아니면 된다
+    SW_EXPECT_TRUE( cache.reload( baseID ) == ReloadResult::Reloaded ); // 부모는 변형을 읽으며 캐시에 들었다
 
     const shared_ptr<const PrefabAsset> pChild = cache.loadPrefab( childID.view() );
     SW_REQUIRE_TRUE( pChild != nullptr );
