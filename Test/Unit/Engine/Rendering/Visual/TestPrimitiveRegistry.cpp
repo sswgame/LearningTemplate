@@ -225,6 +225,21 @@ SW_TEST_CASE( PrimitiveRegistryTest, MeshSlotsStayFixedAndFreedSlotIsReused )
     vector<uint32>       listTransformSlot;
     registry.consumeDirty( listStateSlot, listTransformSlot );
 
+    // 아직 가져가지 않은 더티는 `bIncludePending` 으로만 보이고, 기록된 변경과 겹쳐도 칸마다 한 번이다.
+    const uint64   changeBefore = registry.getMeshChangeGeneration();
+    vector<uint32> listChanged;
+    listMesh[2]->setVisible( false );
+    SW_REQUIRE_TRUE( registry.collectMeshChanges( changeBefore, listChanged ) );
+    SW_EXPECT_TRUE( listChanged.empty() );
+    SW_REQUIRE_TRUE( registry.collectMeshChanges( changeBefore, listChanged, true ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listChanged.size() );
+    SW_EXPECT_EQUAL( listSlot[2], listChanged[0] );
+    registry.consumeDirty( listStateSlot, listTransformSlot );
+    listMesh[2]->setVisible( true );
+    SW_REQUIRE_TRUE( registry.collectMeshChanges( changeBefore, listChanged, true ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), listChanged.size() );
+    registry.consumeDirty( listStateSlot, listTransformSlot );
+
     // 둘째를 지운다 — 나머지는 번호가 그대로이고, 지운 칸 하나만 더티다.
     const uint32 removedSlot = listSlot[1];
     manager.destroyGameObject( listObject[1] );

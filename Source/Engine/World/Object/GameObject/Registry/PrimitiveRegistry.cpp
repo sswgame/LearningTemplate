@@ -488,39 +488,33 @@ namespace sw
         }
     }
 
-    bool PrimitiveRegistry::collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outListSlot ) const
+    bool PrimitiveRegistry::collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outListSlot, bool bIncludePending ) const
     {
         outListSlot.clear();
         // 다른 레지스트리의 세대(앞 구간이든 뒤 구간이든)는 이 칸 세대로 거슬러 갈 수 없다 — 다시 만든다.
         const bool bOtherRegistry = sinceGeneration < _meshChangeGenerationStart || sinceGeneration > _meshChangeGeneration;
         if ( bOtherRegistry )
             return false;
-        if ( sinceGeneration == _meshChangeGeneration )
+        const bool bScanPending = bIncludePending && hasDirty();
+        if ( sinceGeneration == _meshChangeGeneration && bScanPending == false )
             return true;
-        for ( uint32 slot = 0; slot < static_cast<uint32>( _listMeshChangeGeneration.size() ); ++slot )
+        // 지난 변경과 대기 중인 더티를 칸 순서로 한 번에 본다 — 따로 모아 덧붙이면 움직이는 칸마다 두 번 담겨 정렬이 프레임 비용이 된다.
+        constexpr uint32 kSlotsPerWord = 64u;
+        const uint32     slotCount     = static_cast<uint32>( _listMeshChangeGeneration.size() );
+        const uint32     pendingCount  = bScanPending ? MathUtil::min( slotCount, _dirtyFlagCapacity ) : 0u;
+        for ( uint32 wordStart = 0; wordStart < slotCount; wordStart += kSlotsPerWord )
         {
-            if ( _listMeshChangeGeneration[slot] > sinceGeneration )
-                outListSlot.push_back( slot );
+            const uint32 wordIndex = wordStart / kSlotsPerWord;
+            const uint64 pending   = wordStart < pendingCount ? _arrDirtyWord[wordIndex].load( std::memory_order_acquire ) | _arrTransformDirtyWord[wordIndex].load( std::memory_order_acquire ) : 0u;
+            const uint32 wordEnd   = MathUtil::min( wordStart + kSlotsPerWord, slotCount );
+            for ( uint32 slot = wordStart; slot < wordEnd; ++slot )
+            {
+                const bool bPending = slot < pendingCount && ( ( pending >> ( slot - wordStart ) ) & 1u ) != 0u;
+                if ( bPending || _listMeshChangeGeneration[slot] > sinceGeneration )
+                    outListSlot.push_back( slot );
+            }
         }
         return true;
-    }
-
-    void PrimitiveRegistry::appendPendingMeshSlots( vector<uint32>& inoutListSlot ) const
-    {
-        if ( hasDirty() == false )
-            return;
-        const uint32     count         = MathUtil::min( static_cast<uint32>( _listPrimitive.size() ), _dirtyFlagCapacity );
-        constexpr uint32 kSlotsPerWord = 64u;
-        for ( uint32 wordIndex = 0; wordIndex * kSlotsPerWord < count; ++wordIndex )
-        {
-            const uint64 bits = _arrDirtyWord[wordIndex].load( std::memory_order_acquire ) | _arrTransformDirtyWord[wordIndex].load( std::memory_order_acquire );
-            MathUtil::forEachSetBit( bits, [&]( uint32 bit )
-            {
-                const uint32 slot = wordIndex * kSlotsPerWord + bit;
-                if ( slot < count )
-                    inoutListSlot.push_back( slot );
-            } );
-        }
     }
 
     void PrimitiveRegistry::clearDirtyLocked()

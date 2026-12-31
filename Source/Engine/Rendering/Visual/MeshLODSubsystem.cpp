@@ -284,13 +284,8 @@ namespace sw
         const AssetManager* const     pAssets       = _manager.getSceneEngineSubsystems()._pAssetManager;
         const uint32                  reloadEpoch   = pAssets != nullptr ? pAssets->getCacheRegistry().getReloadEpoch() : 0u;
         // 제자리 다시 읽기(메시 핫 리로드)는 칸을 더티로 만들지 않아 전부 다시 베낀다. 세대 0 은 어느 레지스트리의 것도 아니라 역시 전부다.
-        const bool bIncremental = registry.collectMeshChanges( _copyGeneration, _listChangedSlot ) && reloadEpoch == _copyReloadEpoch;
-        if ( bIncremental )
-        {
-            registry.appendPendingMeshSlots( _listChangedSlot );
-            VectorUtil::sortUnique( _listChangedSlot );
-        }
-        else
+        const bool bIncremental = registry.collectMeshChanges( _copyGeneration, _listChangedSlot, true ) && reloadEpoch == _copyReloadEpoch;
+        if ( bIncremental == false )
         {
             _listChangedSlot.resize( slotCount );
             for ( uint32 slot = 0; slot < slotCount; ++slot )
@@ -310,7 +305,7 @@ namespace sw
             oldSkinned += MeshLODSubsystemInternal::usesSkinBudget( inoutListSlot[slot] ) ? 1u : 0u;
         }
         // 바뀐 칸만 베낀다. 스레드 안전: 본문은 컴포넌트 · 메시 · 펼친 월드 캐시를 읽고 자기 칸의 사본과 깃발에만 쓴다(칸 번호는 겹치지 않는다).
-        EngineThreadAccess::parallelFor( changedCount, ParallelSchedule::byCost(), [this, &registry, &listPrimitive, &inoutListSlot]( uint32 start, uint32 end )
+        EngineThreadAccess::parallelFor( changedCount, ParallelSchedule::byCost(), [this, bIncremental, &registry, &listPrimitive, &inoutListSlot]( uint32 start, uint32 end )
         {
             for ( uint32 changedIndex = start; changedIndex < end; ++changedIndex )
             {
@@ -330,19 +325,25 @@ namespace sw
                 const bool   bFresh             = bMeshChanged || copy._serial != serial || copy._teleportSerial != teleportSerial;
                 _listChangedFresh[changedIndex] = bFresh ? SW_TRUE : SW_FALSE;
                 MeshLODSubsystemInternal::computeMeshBounds( *pComponent, copy._center, copy._radius, copy._worldScale );
-                copy._levels.assign( *pMesh );
-                // 다를 때만 넣는다 — 같은 메시를 쓰는 칸들이 워커에서 토큰 참조 수를 다투지 않는다.
-                if ( bMeshChanged )
-                    copy._meshID = pMesh->getContentID();
-                copy._position          = pComponent->getWorldPosition();
-                copy._uvDensity         = pMesh->getUVDensity() / MathUtil::max( pMesh->getBoundingRadius(), MathUtil::kEpsilon );
-                copy._serial            = serial;
-                copy._skinSlot          = pComponent->getSkinSlot();
-                copy._teleportSerial    = teleportSerial;
-                copy._lodIndex          = static_cast<uint8>( pComponent->getLODIndex() );
-                copy._bSectionComponent = TypeCastUtil::castTo<MeshSectionComponent>( pComponent ) != nullptr ? SW_TRUE : SW_FALSE;
-                copy._bHasSections      = pMesh->getSections().empty() ? SW_FALSE : SW_TRUE;
-                copy._bSkinned          = pMesh->hasSkin() ? SW_TRUE : SW_FALSE;
+                // 메시 · 컴포넌트에서만 나오는 값은 칸의 주인이나 내용이 바뀔 때만 쓴다(`setVertices` · `setLODs` 는 내용 토큰을 새로 받는다). 움직이기만 한 칸이
+                // 프레임마다 칸마다의 표를 다시 쓰면 그만큼 캐시를 놓친다. 전부 다시 베끼는 프레임(에셋 다시 읽기)은 모두 쓴다.
+                const bool bNewOccupant = bMeshChanged || copy._serial != serial;
+                if ( bIncremental == false || bNewOccupant )
+                {
+                    copy._levels.assign( *pMesh );
+                    // 다를 때만 넣는다 — 같은 메시를 쓰는 칸들이 워커에서 토큰 참조 수를 다투지 않는다.
+                    if ( bMeshChanged )
+                        copy._meshID = pMesh->getContentID();
+                    copy._uvDensity         = pMesh->getUVDensity() / MathUtil::max( pMesh->getBoundingRadius(), MathUtil::kEpsilon );
+                    copy._serial            = serial;
+                    copy._bSectionComponent = TypeCastUtil::castTo<MeshSectionComponent>( pComponent ) != nullptr ? SW_TRUE : SW_FALSE;
+                    copy._bHasSections      = pMesh->getSections().empty() ? SW_FALSE : SW_TRUE;
+                    copy._bSkinned          = pMesh->hasSkin() ? SW_TRUE : SW_FALSE;
+                }
+                copy._position       = pComponent->getWorldPosition();
+                copy._skinSlot       = pComponent->getSkinSlot();
+                copy._teleportSerial = teleportSerial;
+                copy._lodIndex       = static_cast<uint8>( pComponent->getLODIndex() );
             }
         } );
         _listFreshSlot.clear();
