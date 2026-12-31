@@ -15,6 +15,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationVisibilityTick )
 
@@ -792,6 +793,44 @@ SW_TEST_CASE( AnimationVisibilityTickTest, FinishRunsOnlyWhenFinishNeeded )
     manager.update( kFrame );
     SW_EXPECT_EQUAL( 1u, optionalTask._finishCount );
     SW_EXPECT_NEAR( 1.5f * 3.0f / 60.0f, alwaysTask.getRootTravel(), 1e-5f );
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 포즈를 만들 유닛이 넉넉하면 포즈 단계는 첫 성분을 혼자 돌며 재지 않고 바로 나눈다. 몇 안 되거나 포즈를 건너뛰는 프레임은 잰다
+ * @details 변이: 늘 `byCost` 로 부르면 게임 스레드가 첫 유닛(8~60 us)을 혼자 도는 동안 워커가 놀아 첫 단언이 진다. 유닛 수만 보고 나누면 화면 밖 프레임까지 워커를 깨워 마지막 단언이 진다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, EnoughPosesSplitWithoutProbing )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    // 포즈 단계만 개수로 나눈다(시작 · 시간 단계는 `byCost`) — 개수로 나눈 호출의 수를 센다. 훅은 함수 포인터라 정적 칸으로 받는다.
+    static uint32 s_directSplitCount = 0;
+    const auto    countDirectSplits  = []( uint32 unitCount, bool bVisible )
+    {
+        GameObjectManager         manager;
+        vector<ScriptedSwingTask> listTask( unitCount );
+        vector<Subscription>      listRegistration;
+        for ( ScriptedSwingTask& task : listTask )
+        {
+            SkeletalMeshComponent* const pMesh = manager.createGameObject( hashed_string( "Unit" ) )->addComponent<SkeletalMeshComponent>();
+            pMesh->setSkeleton( makeArmSkeleton() );
+            pMesh->applyAnimationLOD( AnimationLODState::makeState( makeSettings(), bVisible ? 0.5f : 0.0f, bVisible, nullptr ) );
+            listRegistration.push_back( pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), task ) );
+        }
+        manager.beginPlay();
+        AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+        animation.update( GameSeconds{ 1.0f / 60.0f } ); // 첫 프레임은 `_bPoseDirty` 라 화면 밖 유닛도 포즈를 만든다
+        const ScopedParallelForWrapper wrapper{ []( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const ParallelBlockDelegate& body )
+        {
+            s_directSplitCount += schedule._split == ParallelSchedule::Split::BelowCount ? 1u : 0u;
+            TaskSubsystem::parallelFor( pTasks, count, schedule, body );
+        } };
+        s_directSplitCount = 0;
+        animation.update( GameSeconds{ 1.0f / 60.0f } );
+        return s_directSplitCount;
+    };
+    SW_EXPECT_EQUAL( 1u, countDirectSplits( 8, true ) );
+    SW_EXPECT_EQUAL( 0u, countDirectSplits( 2, true ) );
+    SW_EXPECT_EQUAL( 0u, countDirectSplits( 8, false ) );
 }
 
 SW_TEST_FILE_END()

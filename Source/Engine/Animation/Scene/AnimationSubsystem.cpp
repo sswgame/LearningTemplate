@@ -94,20 +94,30 @@ namespace sw
             struct TimeJob
             {
                 SkeletalMeshComponent* const* _ppSkeletalMesh{ nullptr };
-                atomic<uint8>*                _pbAnySyncPlayer{ nullptr }; ///< 하나라도 있으면 1 — 없으면 그룹 동기화(`GroupSync`)를 건너뛴다
+                atomic<uint8>*                _pbAnySyncPlayer{ nullptr };  ///< 하나라도 있으면 1 — 없으면 그룹 동기화(`GroupSync`)를 건너뛴다
+                atomic<uint32>*               _pPoseNeededCount{ nullptr }; ///< 이번 프레임에 포즈를 만들 유닛 수(청크마다 한 번 더한다) — 포즈 단계의 나누는 방식을 고른다
 
                 void runRange( uint32 start, uint32 end ) const
                 {
-                    bool bAnySyncPlayer = false;
+                    bool   bAnySyncPlayer  = false;
+                    uint32 poseNeededCount = 0;
                     for ( uint32 index = start; index < end; ++index )
                     {
                         _ppSkeletalMesh[index]->runAnimationPhase( AnimationPhase::Time );
                         bAnySyncPlayer = bAnySyncPlayer || _ppSkeletalMesh[index]->hasSyncPlayer();
+                        poseNeededCount += _ppSkeletalMesh[index]->isPoseNeededThisFrame() ? 1u : 0u;
                     }
                     if ( bAnySyncPlayer )
                         _pbAnySyncPlayer->store( SW_TRUE, std::memory_order_relaxed );
+                    _pPoseNeededCount->fetch_add( poseNeededCount, std::memory_order_relaxed );
                 }
             };
+
+            /**
+             * @brief 포즈를 만들 유닛이 이 수 이상이면 포즈 단계를 재지 않고 바로 나눈다. 가장 가벼운 유닛(~5 us)이라도 이만큼이면 직렬이 병렬 for 의 손익분기(16 us)를 넘어 재 봐도 답이 같다.
+             *        유닛 하나가 8~60 us 라 첫 성분을 혼자 돌며 재는 동안(`ParallelSchedule::byCost`) 워커가 그만큼 논다.
+             */
+            static constexpr uint32 kDirectSplitPoseCount = 4;
 
             /**
              * @brief LOD 판정(보이는지 · 화면 크기 · 본 LOD 단계)을 클라이언트마다 하는 잡입니다. 클라이언트의 읽기 함수만 부르고 자기 번호의 `_pState` 만 쓴다.
@@ -977,7 +987,7 @@ namespace sw
         _poseEvaluatedBoneCount = 0;
     }
 
-    void AnimationSubsystem::runPosePhases()
+    void AnimationSubsystem::runPosePhases( uint32 poseNeededCount )
     {
         // 포즈 단계의 벽시계 시간을 측정한다 — 보기 전용이다. 예산 배분은 표의 단가를 쓴다(언리얼 예산 배분기는 측정값으로 나누지만 그러면 배분이 결정적이지 않다).
         atomic<uint32> countedMesh{ 0 };
@@ -1001,8 +1011,11 @@ namespace sw
             // 성분 구간은 일하는 유닛 칸을 빠짐없이 한 번씩 덮으므로 모든 칸이 이번 프레임의 답으로 덮인다.
             _listScratchFinish.resize( _componentActive.getSkeletalMeshCount() );
             job._pFinishNeeded = _listScratchFinish.data();
-            // 성분 하나가 항목 하나다 — 항목마다 비용이 다르지만(성분 크기) 앞 항목을 직접 돌아 잰 값으로 나눌지 정한다. 독립 유닛만 있으면 크기 1 의 성분 N 개라 예전과 같은 모양이다.
-            EngineThreadAccess::parallelFor( _componentActive.getComponentCount(), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::PoseJob::runRange, &job ) );
+            // 성분 하나가 항목 하나다. 포즈를 만들 유닛이 넉넉하면 나눌 것이 분명해 바로 나누고, 아니면 앞 항목을 직접 돌아 잰 값으로 정한다.
+            // 군중을 쓰는 프레임은 늘 잰다 — 센 뒤에 `updateCrowd` 가 묶음 유닛의 포즈를 거둔다.
+            const bool             bDirectSplit = _bCrowdInUse == SW_FALSE && poseNeededCount >= AnimationSubsystemInternal::kDirectSplitPoseCount;
+            const ParallelSchedule schedule     = bDirectSplit ? ParallelSchedule::serialBelow( 2 ) : ParallelSchedule::byCost();
+            EngineThreadAccess::parallelFor( _componentActive.getComponentCount(), schedule, SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::PoseJob::runRange, &job ) );
         }
         const uint32 poseMeshCount = countedMesh.load( std::memory_order_relaxed );
         const uint32 poseBoneCount = countedBone.load( std::memory_order_relaxed );
@@ -1067,18 +1080,20 @@ namespace sw
 
         // 시간 단계는 자기 유닛만 읽으므로 성분과 상관없이 일하는 유닛 위로 한 번에 돌린다(유닛 하나가 수 us 라 고정 개수로는 나눌 값이 갈린다 — 캐릭터 20 개는 직렬이,
         // 100 개 이상은 병렬이 이긴다 — 측정한 비용으로 고른다).
-        atomic<uint8> bAnySyncPlayer{ SW_FALSE };
+        atomic<uint8>  bAnySyncPlayer{ SW_FALSE };
+        atomic<uint32> poseNeededCount{ 0 };
         {
             SW_PROFILE_SCOPE( "GT.Animation.phaseTime" );
             AnimationSubsystemInternal::TimeJob job{};
-            job._ppSkeletalMesh  = listActive.data();
-            job._pbAnySyncPlayer = &bAnySyncPlayer;
+            job._ppSkeletalMesh   = listActive.data();
+            job._pbAnySyncPlayer  = &bAnySyncPlayer;
+            job._pPoseNeededCount = &poseNeededCount;
             EngineThreadAccess::parallelFor( static_cast<uint32>( listActive.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::TimeJob::runRange, &job ) );
         }
         if ( bAnySyncPlayer.load( std::memory_order_relaxed ) == SW_TRUE )
             _groupSync.synchronize( listActive );
         updateCrowd();
-        runPosePhases();
+        runPosePhases( poseNeededCount.load( std::memory_order_relaxed ) );
 
         {
             SW_PROFILE_SCOPE( "GT.Animation.finish" );

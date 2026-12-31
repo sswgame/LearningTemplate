@@ -418,6 +418,13 @@ namespace sw
         runUpdate(); // 작업 풀이 없거나(도구 · 테스트) 내려가는 중이다
     }
 
+    void Mesh::DynamicGeometry::applyUpdate( UpdateInput&& input )
+    {
+        wait(); // 앞 갱신이 벌과 정점 순서를 쓴다
+        _job->_input = std::move( input );
+        runUpdate();
+    }
+
     void Mesh::DynamicGeometry::runUpdate()
     {
         UpdateInput input = std::move( _job->_input );
@@ -626,7 +633,7 @@ namespace sw
         const bool bRefused = isGPUNormalRebuild() == false || listPosition.empty() || getVertexCount() % listPosition.size() != 0;
         if ( bRefused )
             return false;
-        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ {}, std::move( listPosition ), positionToMesh, &_listIndex, SW_FALSE } );
+        _dynamic.applyUpdate( DynamicGeometry::UpdateInput{ {}, std::move( listPosition ), positionToMesh, &_listIndex, SW_FALSE } );
         return true;
     }
 

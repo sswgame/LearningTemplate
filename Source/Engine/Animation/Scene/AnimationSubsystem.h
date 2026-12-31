@@ -445,8 +445,9 @@ namespace sw
         void collectActiveMeshes( float32 deltaSeconds );
         /**
          * @brief 포즈 단계 넷(기본 포즈 · 부착 · 후처리 · 스킨 팔레트)을 성분 위로 `parallelFor` 한 번에 돌리고(성분 안은 유닛 먼저), 단계별 시간은 워커가 단계마다 누적해 한 청크에 한 번 프로파일 카운터로 냅니다.
+         * @param poseNeededCount 시간 단계가 센, 이번 프레임에 포즈를 만들 유닛 수입니다. 나누는 방식만 고르고 결과에는 닿지 않습니다.
          */
-        void runPosePhases();
+        void runPosePhases( uint32 poseNeededCount );
         /** @brief 프레임을 마칩니다 — 군중을 닫고 되감기 기록을 남깁니다. */
         void endEvaluationFrame( float32 deltaSeconds );
         /** @brief 군중 공유를 켠 유닛의 묶음, 사본, VAT 를 정하고 묶음을 평가합니다(시간 단계 뒤). */
