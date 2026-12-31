@@ -31,7 +31,6 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
-#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/IDestroyHandler.h"
@@ -1583,10 +1582,7 @@ namespace sw
 
     FrameTimeBudget GameObjectManager::makeStartPieceBudget() const
     {
-        const EngineConfig* const pConfig = ISubsystemLocator::findSubsystemFrom<EngineConfig>( _services._pEngineSubsystems );
-        FrameTimeBudget           budget  = pConfig != nullptr ? FrameTimeBudget::fromMicroseconds( pConfig->_sceneTransition._activationBudgetMicroseconds ) : FrameTimeBudget{};
-        budget.start();
-        return budget;
+        return _services.makeActivationBudget( ClockReference::realTime() );
     }
 
     void GameObjectManager::recordSpawnedChildKey( GameObject& derived, const Component& spawner, SpawnedChildKey key )
@@ -2289,20 +2285,20 @@ namespace sw
     void GameObjectManager::endDeferredRegistration()
     {
         if ( _pState->_deferredRegistrations.end() )
-            (void)processQueuedRegistration( 0, FrameTimeBudget{} );
+            (void)processQueuedRegistration( FrameCountLimit{}, FrameTimeBudget{} );
     }
 
-    bool GameObjectManager::processDeferredRegistration( uint32 maxCount, const FrameTimeBudget& budget )
+    bool GameObjectManager::processDeferredRegistration( const FrameCountLimit limit, const FrameTimeBudget& budget )
     {
         [[maybe_unused]] const bool bLastScope = _pState->_deferredRegistrations.end(); // 훅이 만든 컴포넌트는 미루지 않고 바로 등록한다(한 번에 부를 때와 같다)
         SW_ASSERT( bLastScope );
-        const bool bDone = processQueuedRegistration( maxCount, budget );
+        const bool bDone = processQueuedRegistration( limit, budget );
         if ( bDone == false )
             _pState->_deferredRegistrations.begin();
         return bDone;
     }
 
-    bool GameObjectManager::processQueuedRegistration( uint32 maxCount, const FrameTimeBudget& budget )
+    bool GameObjectManager::processQueuedRegistration( const FrameCountLimit limit, const FrameTimeBudget& budget )
     {
         // 묶음을 꺼내 들고 부른다 — 훅이 프리팹을 지으면 이 함수가 다시 불리는데, 그 안쪽 미루기는 제 묶음만 끝내야 한다.
         DeferredRegistrationQueue::Batch batch = _pState->_deferredRegistrations.takeBatch();
@@ -2310,7 +2306,7 @@ namespace sw
         uint32 calledCount = 0;
         while ( batch.isEmpty() == false )
         {
-            const bool bStopped = ( maxCount != 0 && calledCount == maxCount ) || ( calledCount != 0 && budget.isExhausted() );
+            const bool bStopped = calledCount == limit.getMaxCount() || ( calledCount != 0 && budget.isExhausted() );
             if ( bStopped )
             {
                 _pState->_deferredRegistrations.returnBatch( std::move( batch ) );

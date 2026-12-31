@@ -9,6 +9,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -93,6 +94,14 @@ namespace sw
     ControlSystem* ControlSystem::find( const GameObjectManager& manager )
     {
         return manager.findFrameSystem<ControlSystem>();
+    }
+
+    FrameTimeBudget ControlSystem::makeFrameBudget( const GameObjectManager& manager, const int64 microseconds )
+    {
+        const ControlSystem* const pControl = find( manager );
+        if ( pControl != nullptr && pControl->isReplayActive() )
+            return FrameTimeBudget{};
+        return FrameTimeBudget::fromMicroseconds( microseconds );
     }
 
     void ControlSystem::collectStateObjects( const GameObjectManager& manager, vector<GameObjectHash>& outListObject )
