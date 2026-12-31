@@ -667,10 +667,8 @@ namespace sw::editor
                 const utf8*    pID   = parsed._id.empty() ? "NetPlay.ChildOutput" : hashed_string( parsed._id ).c_str();
                 const LogLevel level = parsed._level == LogLevel::Error ? LogLevel::Warning : parsed._level;
                 SW_LOG_WRITE( level, pID, "[%#] %#", child._status._label, parsed._message );
-                if ( processIndex > 0 && parsed._id == SW_LOG_ID_NET_SESSION_CONNECTED )
-                    child._status._bConnected = true; // 0 번은 서버(전용 서버나 리슨 호스트)다
-                else if ( processIndex > 0 && parsed._id == SW_LOG_ID_NET_SESSION_LOST_SERVER )
-                    child._status._bConnected = false; // 서버가 끊었다(합성 대조 거절 · 시한) — 붙은 수가 줄어야 시나리오가 끊김을 기다린다
+                if ( processIndex > 0 )
+                    child._status.applyClientLogID( parsed._id ); // 0 번은 서버(전용 서버나 리슨 호스트)다
             }
             else
             {
@@ -714,6 +712,32 @@ namespace sw::editor
     {
         return ContainerUtil::countIf( _listChildProcess, []( const unique_ptr<ChildProcess>& pChild )
         { return pChild->_status._bConnected; } );
+    }
+
+    int32 EditorNetPlaySessionSubsystem::getReadyClientCount() const
+    {
+        return ContainerUtil::countIf( _listChildProcess, []( const unique_ptr<ChildProcess>& pChild )
+        { return pChild->_status.isReady(); } );
+    }
+
+    void EditorNetPlayProcessStatus::applyClientLogID( string_view logID )
+    {
+        // 접속 줄과 월드 줄은 순서가 정해져 있지 않다(세션이 접속 결과를 읽기 전에 라우터가 월드 알림을 읽을 수 있다) — 한 줄이 다른 칸을 지우지 않는다.
+        // shortcut: 씬을 옮겨 월드를 떠난 것은 줄이 없어 `_bInServerWorld` 가 남는다. 실행 중 씬을 옮긴 뒤 다시 기다리는 시나리오가 생기면 떠남 줄을 더한다.
+        if ( logID == SW_LOG_ID_NET_SESSION_CONNECTED )
+        {
+            _bConnected = true;
+        }
+        else if ( logID == SW_LOG_ID_NET_SESSION_WORLD_ENTERED )
+        {
+            _bInServerWorld = true;
+        }
+        else if ( logID == SW_LOG_ID_NET_SESSION_LOST_SERVER )
+        {
+            // 서버가 끊었다(합성 대조 거절 · 시한) — 붙은 수가 줄어야 시나리오가 끊김을 기다린다
+            _bConnected     = false;
+            _bInServerWorld = false;
+        }
     }
 
     const EditorNetPlayProcessStatus& EditorNetPlaySessionSubsystem::getProcessStatus( int32 processIndex ) const

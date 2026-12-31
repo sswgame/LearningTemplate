@@ -208,7 +208,7 @@ namespace sw
 
     /**
      * @class NetSessionSubsystem::EngineMessageHandler
-     * @brief 엔진 영역의 처리기(`INetMessageHandler`)입니다 — 클라이언트는 서버 틱 · 종료 통지를 받고 접속하자마자 합성 해시를 보내며, 서버는 합성 해시를 받는다.
+     * @brief 엔진 영역의 처리기(`INetMessageHandler`)입니다 — 클라이언트는 서버 틱 · 종료 통지를 받고 접속하자마자 합성 해시를 보내며 서버의 월드에 들어오면 알리고, 서버는 합성 해시를 받는다.
      *        세션이 그 인터페이스를 상속하지 않고 이 멤버를 라우터에 단다(수명은 세션과 같다). 맡는 종류는 달기 전에 역할로 정한다(`setRole`).
      */
     class NetSessionSubsystem::EngineMessageHandler final : public INetMessageHandler
@@ -231,6 +231,8 @@ namespace sw
         void onConnectionOpened( int32 connectionID ) override;
         /** @brief 연결이 닫혔다 — 합성 대조의 그 연결 상태를 버린다. */
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
+        /** @brief 클라이언트의 월드가 서버의 월드가 됐다 — `SW_LOG_ID_NET_SESSION_WORLD_ENTERED` 줄을 남긴다. */
+        void onWorldOpened( uint32 generation ) override;
 
         // 표(`NetMessageDelivery`)가 본문을 다 읽은 뒤 부른다. 부하 메시지(`NetSessionTrafficMessage`)는 받는 처리기가 없다
         NetHandleResult receive( NetMessageKey<NetSessionServerTickMessage>, const NetMessageContext& context, const NetServerTickBody& body );
@@ -603,6 +605,11 @@ namespace sw
     void NetSessionSubsystem::EngineMessageHandler::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
         _owner._assetDigest->removeConnection( connectionID );
+    }
+
+    void NetSessionSubsystem::EngineMessageHandler::onWorldOpened( uint32 generation )
+    {
+        SW_LOG_INFO_ID( SW_LOG_ID_NET_SESSION_WORLD_ENTERED, "Net session 클라이언트가 서버의 월드에 들어왔습니다(세대 %#)", generation );
     }
 
     NetHandleResult NetSessionSubsystem::EngineMessageHandler::receive( NetMessageKey<NetSessionServerTickMessage>, const NetMessageContext& /*context*/, const NetServerTickBody& body )

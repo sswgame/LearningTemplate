@@ -78,6 +78,11 @@
 
 /** @brief 클라이언트가 서버에 붙었을 때 남기는 줄의 로그 id 입니다. 에디터 멀티플레이 세션이 자식 클라이언트의 이 줄로 접속을 안다(`EditorNetPlaySessionSubsystem`). */
 #define SW_LOG_ID_NET_SESSION_CONNECTED "Net.SessionConnected"
+/**
+ * @brief 클라이언트의 월드가 서버의 월드가 됐을 때(`INetMessageHandler::onWorldOpened`) 남기는 줄의 로그 id 입니다 — 서버 씬이 섰고 이쪽도 그 씬이다.
+ *        접속 줄만으로는 서버가 첫 씬을 아직 읽는 중일 수 있어, 에디터 멀티플레이 세션은 이 줄까지 본 클라이언트를 준비된 것으로 센다(`EditorNetPlaySessionSubsystem`).
+ */
+#define SW_LOG_ID_NET_SESSION_WORLD_ENTERED "Net.SessionWorldEntered"
 /** @brief 붙어 있던 클라이언트가 서버를 잃었을 때 남기는 줄의 로그 id 입니다. 에디터 멀티플레이 세션이 이 줄로 그 클라이언트를 붙은 수에서 뺀다. */
 #define SW_LOG_ID_NET_SESSION_LOST_SERVER "NetSessionSubsystem.NetSessionLostServer"
 
