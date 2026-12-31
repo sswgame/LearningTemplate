@@ -47,6 +47,13 @@ namespace sw
         vector<float32> _listTileDepth{};    ///< 타일마다 최대 깊이, 행 우선(`_columns` x `_rows`)
         vector<float32> _listTileMinDepth{}; ///< 타일마다 최소 깊이(가상 그림자 페이지 마킹). 비면 마킹하지 않는다
 
+        /** @brief 되쓰는 사본(`SharedReusePool`)의 타일을 비웁니다. 용량은 남고, 나머지 칸은 채우는 쪽이 덮어씁니다. */
+        void clear()
+        {
+            _listTileDepth.clear();
+            _listTileMinDepth.clear();
+        }
+
         /** @brief 격자와 타일 수가 맞아 판정에 쓸 수 있는가. */
         bool isValid() const
         {

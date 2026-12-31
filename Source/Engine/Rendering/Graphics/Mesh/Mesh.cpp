@@ -435,28 +435,13 @@ namespace sw
         _bActive   = SW_TRUE;
     }
 
-    const shared_ptr<MeshDynamicVertices>& Mesh::DynamicGeometry::getOrCreateReusableVertices()
-    {
-        size_t slot = 0;
-        while ( slot < _listReusableVertices.size() && _listReusableVertices[slot].use_count() != 1 )
-        {
-            ++slot;
-        }
-        if ( slot == _listReusableVertices.size() )
-            _listReusableVertices.push_back( sw::make_shared<MeshDynamicVertices>() );
-        // 이 목록만 쥐었으니 더 늘어날 수 없다. 렌더 스레드가 놓기 전에 읽은 것과 순서를 맞춘다(`SharedVectorPool` 과 같다).
-        std::atomic_thread_fence( std::memory_order_acquire );
-        return _listReusableVertices[slot];
-    }
-
     void Mesh::DynamicGeometry::launchUpdate( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex, const bool bComputeTangents )
     {
         wait(); // 앞 갱신이 벌과 작업 목록을 쓴다
-        _job->_pTarget              = getOrCreateReusableVertices();
+        _job->_pTarget              = _verticesPool.allocate();
         _job->_pTarget->_listVertex = listVertex;
-        _job->_pTarget->_listSourcePosition.clear(); // 위치 갱신이 쓰던 벌일 수 있다
-        _job->_pListIndex       = &listIndex;
-        _job->_bComputeTangents = bComputeTangents ? SW_TRUE : SW_FALSE;
+        _job->_pListIndex           = &listIndex;
+        _job->_bComputeTangents     = bComputeTangents ? SW_TRUE : SW_FALSE;
         _job->_bRunning.store( SW_TRUE, std::memory_order_relaxed ); // 제출이 앞 쓰기를 워커에 보인다
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
@@ -475,8 +460,7 @@ namespace sw
     void Mesh::DynamicGeometry::updatePositions( const vector<float3>& listPosition, const float4x4& sourceToMesh )
     {
         wait(); // 앞 갱신이 벌을 쓴다
-        const shared_ptr<MeshDynamicVertices>& pVertices = getOrCreateReusableVertices();
-        pVertices->_listVertex.clear(); // 정점 갱신이 쓰던 벌일 수 있다
+        const shared_ptr<MeshDynamicVertices> pVertices = _verticesPool.allocate();
         // 경계만은 CPU 가 구한다 — 게임 스레드의 컬링 · LOD · 레이 피킹이 같은 프레임에 읽는다(`Mesh::setDynamicPositions`).
         pVertices->_bounds             = MeshBounds::compute( listPosition, sourceToMesh );
         pVertices->_listSourcePosition = listPosition;

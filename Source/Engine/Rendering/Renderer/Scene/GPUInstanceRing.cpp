@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceRing.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -67,6 +68,8 @@ namespace sw
             SW_ASSERT( _listSlot.size() < kMaxSlotCount );
             _listSlot.push_back( Slot{ make_shared<vector<GPUInstance>>(), 0 } );
         }
+        // 링만 쥔 슬롯에 쓰기 전에, 다른 스레드가 놓기 전에 읽은 것과 순서를 맞춘다(`SharedReusePool::allocate` 와 같다).
+        std::atomic_thread_fence( std::memory_order_acquire );
         _pWrite = _listSlot[_writeSlotIndex]._pList;
         return *_pWrite;
     }
