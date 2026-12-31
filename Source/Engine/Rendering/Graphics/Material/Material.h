@@ -30,6 +30,7 @@
 namespace sw
 {
     enum class RHIBackend : uint32;
+    enum class ReloadResult : uint8;
 
     struct float4;
     struct AssetComposer;
@@ -96,22 +97,23 @@ namespace sw
         Material& operator=( Material&& ) = delete;
 
         /**
-         * @brief 머티리얼 에셋을 로드하고 텍스처를 요청하고 셰이더 레이아웃을 맞춥니다(게임 스레드). 상수 버퍼는 렌더 스레드의 프록시가 만든다.
-         * @param assetText @p assetID 의 파일 글(`readAssetText` 의 결과). 비었으면 읽지 못한 것이라 실패로 남긴다 — 파일 읽기는 부르는 쪽이 앞당긴다(`MaterialCache::initializePending` 이 여럿을 병렬로 읽는다).
-         */
-        [[nodiscard]] bool initialize( IRHIDevice* pRHI, const AssetID& assetID, const optional<string>& assetText );
-        /** @brief `initialize` 의 앞 절반입니다. 파일 글 @p assetText 로 정의를 세우고 장치는 만지지 않습니다. 실패하면 `Failed` 로 남습니다. */
-        [[nodiscard]] bool loadForInitialize( const AssetID& assetID, const optional<string>& assetText );
-        /**
-         * @brief 셰이더 레이아웃의 리플렉션을 워커에 요청합니다. 끝난 뒤의 `bindToDevice` 가 그 결과로 맞춥니다. 셰이더 경로가 없으면 nullptr 입니다.
+         * @brief 머티리얼 파일과 그것이 가리키는 것(부모 · 파라미터 묶음 · @p backend 의 셰이더 레이아웃)의 읽기를 요청합니다(게임 스레드). 끝난 뒤의 `finishLoad` 가 입힌다.
          * @details 리플렉션은 바이트코드에서 나와, 캐시에 없는 셰이더(그래프 창의 미리보기)는 컴파일까지 든다. 게임 스레드가 그 자리에서 구하면 프레임이 멈춘다
          *          (언리얼도 머티리얼 셰이더 맵을 컴파일 워커가 짓고 게임 스레드는 끝난 것만 받는다). 결정적 실행 · 쿠킹은 이 자리에서 끝난다(`AssetLoadOperation::startLoad`).
+         *          그동안 머티리얼은 앞 판 그대로다. 진행 중인 앞 요청은 버린다.
+         * @param backend     비었으면 셰이더 레이아웃은 구하지 않는다(붙은 장치가 없는 다시 읽기).
+         * @param bEditedFile 고친 파일이다 — 굽지 않은 셰이더 변형이어도 컴파일을 허락한다.
          */
-        [[nodiscard]] shared_ptr<AssetLoadOperation> requestShaderLayout( RHIBackend backend );
-        /** @brief 읽어 둔 정의를 @p device 에 올립니다(텍스처 요청, 셰이더 레이아웃 맞추기). 첫 로드(`initialize`)와 장치 교체(`initRHI`)가 함께 쓰고, 결과를 초기화 상태로 남긴다. */
-        [[nodiscard]] bool bindToDevice( IRHIDevice& device );
-        /** @brief @p assetID 의 파일 글을 읽습니다. 못 읽으면 비어 있습니다. 머티리얼 상태를 만지지 않아 워커에서 불러도 됩니다. */
-        [[nodiscard]] static optional<string> readAssetText( const AssetID& assetID );
+        void requestLoad( const AssetID& assetID, const optional<RHIBackend>& backend, TaskExecutionThread placement, bool bEditedFile );
+        /** @brief 진행 중이거나 끝났지만 아직 입히지 않은 로드입니다(`requestLoad`). 없으면 nullptr 입니다. */
+        [[nodiscard]] shared_ptr<AssetLoadOperation> findLoad() const;
+        /**
+         * @brief 끝난 로드(`findLoad` 가 `Pending` 이 아닐 때)를 입히고 @p pDevice 에 올립니다(텍스처 요청, 셰이더 레이아웃 맞추기 — 게임 스레드). 상수 버퍼는 렌더 스레드의 프록시가 만든다.
+         * @details 읽지 못했으면 `Failed` 이고 앞 판이 있으면 그대로 둔다(언리얼 리임포트도 실패하면 옛 에셋을 둔다). 장치가 없으면 읽은 것을 버리고 `NotTracked` 다.
+         */
+        [[nodiscard]] ReloadResult finishLoad( IRHIDevice* pDevice );
+        /** @brief 파일을 읽어 올리며 남긴 바이트입니다(프로퍼티 표 · 변형 · 글 — `ScopedAllocationMeter`, 배포본은 0). 메모리 보고가 다른 스레드에서 읽을 수 있어 원자다. */
+        uint64 getLoadedBytes() const { return _loadedBytes.load( std::memory_order_relaxed ); }
         /** @brief (디바이스 통보 — `_renderResourceListener`) 빌린 텍스처를 살아 있는 디바이스의 캐시에 돌려줍니다. */
         void releaseRHI( IRHIDevice* pRHI );
         /** @brief (디바이스 통보 — `_renderResourceListener`) 디바이스가 이미 없을 때 부릅니다. 텍스처 참조만 놓습니다. */
@@ -124,7 +126,7 @@ namespace sw
          *          패킷 빌더는 `Ready` 가 아닌 머티리얼의 배치를 만들지 않습니다.
          */
         AsyncLoadState getInitState() const { return _initState.load( std::memory_order_acquire ); }
-        /** @brief 초기화 상태를 정합니다. 초기화 결과는 `initialize` 가, 요청은 `MaterialCache::acquire` 가 씁니다. */
+        /** @brief 초기화 상태를 정합니다. 초기화 결과는 `finishLoad` 가, 요청은 `MaterialCache::acquire` 가 씁니다. */
         void setInitState( AsyncLoadState state ) { _initState.store( state, std::memory_order_release ); }
         /**
          * @brief 렌더 스레드에 건널 (프록시, 지금 값의 불변 사본)입니다(게임 스레드). 값(바이트, stride, 텍스처 슬롯)이 바뀐 뒤 처음 부를 때만 사본을 새로 만든다.
@@ -231,7 +233,7 @@ namespace sw
          */
         uint32 getBufferGeneration() const { return _bufferGeneration.get(); }
         /**
-         * @brief 정의(XML)를 다시 읽을 때마다 오르는 세대입니다(`loadComposed` — 에셋 다시 읽기 · 에디터 미리보기). 0 은 아직 읽지 않음이다.
+         * @brief 정의(XML)를 다시 읽을 때마다 오르는 세대입니다(`applyDefinition` — 에셋 다시 읽기 · 에디터 미리보기). 0 은 아직 읽지 않음이다.
          * @details 인스턴스의 정의 캐시가 이 값으로 낡았는지 본다(`MaterialInstance::refreshCachedDefines`). 부모 퍼뮤테이션 해시만 보면 부모 자신의 define 은 같고
          *          인스턴스가 덮은 칸의 뜻만 바뀐 다시 읽기(덮은 스위치의 키워드 이름 · 키워드 칸 선언)를 놓친다 — 언리얼 MaterialInstance 가 부모 변경 때 다시 캐시하는 자리.
          */
@@ -257,7 +259,7 @@ namespace sw
         [[nodiscard]] bool isKeywordEnabled( string_view keyword ) const;
         /**
          * @brief 정의 @p desc · 프로퍼티 @p listProperty 의 머티리얼이 퍼뮤테이션 정의 @p permutationDesc · 품질 상한 @p qualityLevel · 셰이더 LOD 상한 @p maxShaderLOD 로 낼 define 목록(정렬)을 만듭니다(`getCachedShaderDefines` 의 본문).
-         * @details 값을 받는 정적 함수다. 읽기(`loadComposed`)가 옮기기 전의 새 정의로 기능 조합을 판정하고, 인스턴스는 런타임 스위치를 덮은 사본과 부모의 상한을 넘긴다.
+         * @details 값을 받는 정적 함수다. 읽기(`readDefinition`)가 입히기 전의 새 정의로 기능 조합을 판정하고, 인스턴스는 런타임 스위치를 덮은 사본과 부모의 상한을 넘긴다.
          */
         static void computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const MaterialPermutationDef& permutationDesc, MaterialQualityLevel qualityLevel,
                                           uint32 maxShaderLOD, vector<string>& outListDefine );
@@ -293,7 +295,7 @@ namespace sw
         /** @brief 머티리얼 이름을 반환합니다. */
         const string& getName() const { return _desc._name; }
         /**
-         * @brief `initialize` 가 받은 에셋 id 의 해시(FNV1a64, 대소문자 무시)입니다. 에셋에서 읽지 않은 머티리얼은 0 입니다.
+         * @brief `requestLoad` 가 받은 에셋 id 의 해시(FNV1a64, 대소문자 무시)입니다. 에셋에서 읽지 않은 머티리얼은 0 입니다.
          * @details 실행 · 주소 · 로드 차례와 무관한 값이라 불투명 배치 정렬이 머티리얼 사이 차례를 이것으로 정한다(`GPUSceneBuilder::SortKey::compareDrawOrder`).
          */
         uint64 getAssetIDHash() const { return _assetIDHash; }
@@ -323,8 +325,16 @@ namespace sw
         const RenderStateOverride& getRenderStateOverride() const { return _desc._renderStateOverride; }
 
     private:
-        /** @brief 워커가 구하는 셰이더 레이아웃 하나입니다(`requestShaderLayout`, 몸통은 cpp). */
-        class LayoutLoad;
+        /** @brief 워커가 읽는 정의와 셰이더 레이아웃 하나입니다(`requestLoad`, 몸통은 cpp). */
+        class DefinitionLoad;
+
+        /** @brief 파일 글에서 읽은 정의 한 벌입니다. 머티리얼에 입히기 전의 새 값이라 워커에서 만든다. */
+        struct Definition
+        {
+            MaterialDef                                     _desc{};
+            vector<MaterialProperty>                        _listProperty{};
+            vector<shared_ptr<MaterialParameterCollection>> _listCollection{}; ///< 묶음을 가리키는 프로퍼티 차례의 묶음(못 읽은 칸은 nullptr). 파일 로드만 채우고, 글 입구는 비워 첫 동기화가 읽는다
+        };
 
         /// @brief 런타임 머티리얼 데이터입니다(패킹 버퍼와 프로퍼티 — 프로퍼티의 정본은 여기 하나다, 저장도 이것을 쓴다).
         struct Data
@@ -333,10 +343,14 @@ namespace sw
             vector<uint8>            _bytes;
         };
 
-        /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다. */
-        [[nodiscard]] bool loadComposed( string_view xmlText, string_view sourceLabel, const AssetComposer& context );
-        /** @brief @p assetID 에서 읽은 글 @p assetText 를 그 id 를 실은 문맥으로 읽습니다(`loadFromAsset` · `initialize` 가 함께 쓴다). */
-        [[nodiscard]] bool loadAssetText( string_view assetText, const AssetID& assetID );
+        /** @brief 글 @p xmlText 를 새 정의로 읽습니다. 파일은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘긴다. 머티리얼을 만지지 않아 어느 스레드에서든 부른다. 상한 둘은 낼 수 있는 변형을 검사할 때 쓴다. 틀렸으면 이유를 남기고 비어 있습니다. */
+        [[nodiscard]] static optional<Definition> readDefinition( string_view xmlText, string_view sourceLabel, const AssetComposer& context, MaterialQualityLevel qualityLevel, uint32 maxShaderLOD );
+        /** @brief @p assetID 의 파일을 새 정의로 읽습니다(`loadFromAsset` · `requestLoad` 가 함께 쓴다). 못 읽으면 비어 있습니다. */
+        [[nodiscard]] static optional<Definition> readAssetDefinition( const AssetID& assetID, MaterialQualityLevel qualityLevel, uint32 maxShaderLOD );
+        /** @brief 읽은 정의를 이 머티리얼에 입힙니다(게임 스레드). */
+        void applyDefinition( Definition&& definition );
+        /** @brief 입힌 정의를 @p device 에 올립니다(텍스처 요청, 셰이더 레이아웃 맞추기). 첫 로드와 장치 교체(`initRHI`)가 함께 쓰고, 결과를 초기화 상태로 남긴다. @p pLoad 의 레이아웃이 지금 셰이더의 것이면 그것을 쓴다. */
+        [[nodiscard]] bool bindToDevice( IRHIDevice& device, const DefinitionLoad* pLoad );
 
         /** @brief 부모와 상관없이 모든 칸을 적은 XML 입니다 — `saveToString` 이 이것과 부모의 같은 글을 맞대 차이만 남긴다. */
         string saveFullToString() const;
@@ -354,8 +368,8 @@ namespace sw
         void rebuildPropertyNames();
         /** @brief 읽은 프로퍼티 @p listProperty 를 런타임 상태로 받고 배치 · 바이트를 다시 쌓습니다. */
         void applyProperties( vector<MaterialProperty>&& listProperty );
-        /** @brief 프로퍼티의 묶음 칸으로 묶음 목록을 다시 만듭니다(값은 다음 동기화에 받는다). */
-        void rebuildCollectionBindings();
+        /** @brief 프로퍼티의 묶음 칸으로 묶음 목록을 다시 만듭니다(값은 다음 동기화에 받는다). @p listCollection 은 `Definition::_listCollection` 이다. */
+        void rebuildCollectionBindings( const vector<shared_ptr<MaterialParameterCollection>>& listCollection );
         /** @brief 묶음의 세대나 배치가 바뀐 프로퍼티 칸에 지금 값을 씁니다(`syncRenderState`). 프로퍼티의 파일 값(`_value`)은 그대로라 저장에 런타임 값이 섞이지 않는다. 그래서 직접 그리는 길과 인스턴스가 부모 바이트를 복사하는 길이 함께 따른다. */
         void syncParameterCollections();
         /**
@@ -381,7 +395,7 @@ namespace sw
         bool syncPropertiesFromReflection( const ShaderReflectionData& reflectionData );
         /**
          * @brief @p backend 의 셰이더 리플렉션(g_SwMaterials 원소 레이아웃)으로 프로퍼티 오프셋과 원소 stride 를 맞춥니다.
-         * @details 이미 맞춰져 있으면(`isShaderLayoutSynced`) 아무것도 하지 않는다. 게임 스레드만 부른다 — 초기화(`initialize`)와 렌더 사본을 만들기 직전
+         * @details 이미 맞춰져 있으면(`isShaderLayoutSynced`) 아무것도 하지 않는다. 게임 스레드만 부른다 — 초기화(`finishLoad`)와 렌더 사본을 만들기 직전
          *          (`updateRenderBinding`, 다시 로드 · 셰이더 핫 리로드 뒤). 렌더 스레드는 맞춘 결과를 사본(`MaterialRenderSnapshot`)으로만 받는다.
          *          셰이더 리플렉션 세대는 @p inputs 에서 읽는다(`MaterialRenderInputs`).
          * @return 원소 stride 를 얻었고 동기화가 성공했으면(`syncPropertiesFromReflection`) true 입니다.
@@ -404,7 +418,7 @@ namespace sw
         bool setTextureParameter( const hashed_string& name, uint32 shaderTextureIndex );
         /**
          * @brief Texture2D 프로퍼티 중 assetPath 가 있는 것을 TextureCache 에서 빌려 SRV 인덱스를 패킹합니다.
-         * @details initialize 끝에서 부른다(CB 가 있어야 인덱스가 GPU 에 올라간다). releaseRHI 와 clearRHI 가 releaseTextureAssets 로 되돌린다.
+         * @details 장치에 올릴 때(`bindToDevice`) 부른다(CB 가 있어야 인덱스가 GPU 에 올라간다). releaseRHI 와 clearRHI 가 releaseTextureAssets 로 되돌린다.
          *          못 읽은 텍스처는 엔진의 누락 텍스처 체커를 빌린다. 체커마저 못 읽으면 오류를 남기고 false 다(흰색으로 대신하지 않는다).
          */
         [[nodiscard]] FUNCTION( TestCallable )
@@ -453,7 +467,7 @@ namespace sw
             string              _cacheKey{};                     ///< 프로퍼티 경로의 `AssetIndex::toCacheKey`(요청 때 한 번 구한다, 빈 칸이면 비어 있다) — 스트리밍 요구가 프레임마다 다시 정규화하지 않게 쥔다
         };
 
-        /** @brief initialize 가 받은 에셋 경로입니다. 디바이스가 바뀌면 이 경로만으로 스스로 복원합니다. */
+        /** @brief `requestLoad` 가 받은 에셋 경로입니다. 디바이스가 바뀌면 이 경로만으로 스스로 복원합니다. */
         string _assetPath;
         uint64 _assetIDHash; /**< `getAssetIDHash` — `_assetPath` 와 함께 쓴다. */
         PROPERTY( NoSave )
@@ -470,7 +484,8 @@ namespace sw
         uint32                                   _shaderLayoutCacheGeneration;       /**< 레이아웃을 맞출 때의 ShaderReflectionLibrary 캐시 세대 */
         RHIBackend                               _shaderLayoutBackend;               /**< 레이아웃을 맞춘 백엔드. `_bShaderLayoutSynced` 일 때만 의미가 있다. */
         IRHIDevice*                              _pRHIDevice;
-        shared_ptr<LayoutLoad>                   _layoutLoad;            ///< `requestShaderLayout` 이 낸 로드. `bindToDevice` 가 받아 비우고, 정의를 다시 읽으면(`applyProperties`) 버린다
+        shared_ptr<DefinitionLoad>               _definitionLoad;        ///< `requestLoad` 가 낸 로드. `finishLoad` 가 받아 비운다
+        atomic<uint64>                           _loadedBytes;           ///< `getLoadedBytes`
         vector<TextureSlot>                      _listTextureSlot;       ///< 텍스처 프로퍼티 칸(자리 = 서수, 빈 칸 포함). `resolveTextureAssets` 가 채우고 `releaseTextureAssets` 가 비운다
         vector<CollectionBinding>                _listCollectionBinding; ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
         vector<hashed_string>                    _listToggledSwitchName; ///< 지금 상태가 읽은 파일과 다른 런타임 스위치(`setStaticSwitch` 가 더하고 뺀다, 다시 읽으면 빈다)

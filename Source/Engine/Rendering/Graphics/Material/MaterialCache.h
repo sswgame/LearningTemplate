@@ -107,7 +107,7 @@ namespace sw
         static constexpr MemoryTag kMemoryTag = MemoryTag::Material;
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. 종류 정의(`Material::kAssetType`)의 이름 하나를 읽는다. */
         static constexpr const utf8* kAssetTypeName = Material::kAssetType.getNameText();
-        /** @brief 한 프레임에 초기화하는 머티리얼 수의 상한입니다(`initializePending`). 게임 스레드의 파일 읽기라 작게 둡니다. */
+        /** @brief 한 프레임에 올리는 머티리얼 수의 상한입니다(`initializePending`). 텍스처 요청과 바이트 맞추기가 게임 스레드의 일이라 작게 둔다. */
         static constexpr uint32 kMaxInitsPerFrame = 4;
         /** @brief 빈 캐시로 만듭니다. */
         MaterialCache();
@@ -125,16 +125,16 @@ namespace sw
          * @details 여기서 파일을 읽지 않는다. @p mode 가 초기화 줄에 넣으라고 하면 게임 스레드의 `initializePending` 이 디바이스로 초기화한다 — 컴포넌트는 디바이스를 모른다
          *          (언리얼의 `BeginInitResource` 자리). 이미 초기화했거나 실패한 머티리얼은 줄에 다시 넣지 않는다.
          *          `Draw` 가 없는 파일을 체커로 바꾸는 것은 씬 기본(흰색)으로 그리면 화면에서 빠진 것을 알 수 없어서다(유니티의 마젠타 오류 셰이더 자리).
-         *          파일은 있는데 내용이 틀린 머티리얼은 초기화(`Material::initialize`)가 실패해 그려지지 않고 오류가 남는다.
+         *          파일은 있는데 내용이 틀린 머티리얼은 초기화(`Material::finishLoad`)가 실패해 그려지지 않고 오류가 남는다.
          */
         [[nodiscard]] Handle acquire( string_view relativePath, AcquireMode mode );
         /**
          * @brief 경로의 Material 을 다시 로드합니다(붙은 디바이스가 없으면 올리지 않는다 — NotTracked).
-         * @details 파일을 먼저 빈 머티리얼에 읽어 본다 — 읽지 못하면 쥔 머티리얼을 건드리지 않고 Failed 다(이전 판으로 계속 그린다). 언리얼 리임포트도 실패하면 옛 에셋을 둔다.
+         * @details 이 스레드가 파일을 읽어 끝낸다(핫 리로드). 읽지 못하면 쥔 머티리얼을 건드리지 않고 Failed 다(이전 판으로 계속 그린다). 언리얼 리임포트도 실패하면 옛 에셋을 둔다.
          */
         [[nodiscard]] ReloadResult reload( const AssetID& assetID );
         /**
-         * @brief 다시 로드를 요청합니다. 새 파일의 셰이더를 워커가 구한 뒤 `initializePending` 이 `reload` 를 부르고, 그때까지 이전 판을 그립니다. 게임 스레드가 부릅니다.
+         * @brief 다시 로드를 요청합니다. 새 파일과 그 셰이더를 워커가 구한 뒤 `initializePending` 이 입히고, 그때까지 이전 판을 그립니다. 게임 스레드가 부릅니다.
          * @details 고치는 중에 되풀이해 다시 읽는 화면(그래프 창의 미리보기)이 쓴다 — `reload` 는 새 셰이더의 컴파일을 그 자리에서 기다려 고칠 때마다 프레임이 멈춘다.
          *          같은 경로의 앞 요청은 새 요청이 대신한다. 쥔 쪽이 없거나 붙은 디바이스가 없으면 하지 않고, 읽지 못한 파일은 오류를 남긴다.
          */
@@ -148,15 +148,15 @@ namespace sw
          */
         void setQualityCap( MaterialQualityLevel level, uint32 maxShaderLOD );
         /**
-         * @brief 초기화 줄(`AcquireMode::Initialize` · `Draw`)의 머티리얼을 @p pDevice 로 최대 @p limit 개 초기화합니다(파일 읽기 · 텍스처 요청 · 레이아웃). 디바이스가 없으면 줄을 그대로 둡니다.
+         * @brief 초기화 줄(`AcquireMode::Initialize` · `Draw`)의 머티리얼을 읽으라고 요청하고, 읽기를 마친 것을 @p pDevice 에 최대 @p limit 개 올립니다(텍스처 요청 · 레이아웃). 디바이스가 없으면 줄을 그대로 둡니다.
          * @details 게임 스레드가 부른다(`EngineRenderer::submitFrame`. 머티리얼은 게임 스레드 객체다). GPU 자원은 만들지 않으므로 렌더 스레드를 기다리지 않는다 — 상수 버퍼는
-         *          렌더 스레드의 프록시가 첫 프레임에 만든다(`MaterialRenderProxy`). `kMaxInitsPerFrame` 로 상한을 두고(`InitState` 가 `Ready` 가 된 머티리얼부터 패킷 빌더가
-         *          그립니다), 상한을 넘은 키는 줄에 남아 다음 프레임에 이어집니다. 초기화를 마친 고정 머티리얼은 PSO 미리 만들기 값(`MaterialPSOWarmEntry`)으로 옮긴다.
-         *          셰이더 레이아웃은 워커가 구한다(`Material::requestShaderLayout` — 캐시에 없는 셰이더는 컴파일이다). 상한이 있으면 기다리지 않고 구한 뒤의 호출이 올린다.
+         *          렌더 스레드의 프록시가 첫 프레임에 만든다(`MaterialRenderProxy`). 초기화를 마친 고정 머티리얼은 PSO 미리 만들기 값(`MaterialPSOWarmEntry`)으로 옮긴다.
+         *          파일 · 부모 · 파라미터 묶음 · 셰이더 레이아웃은 워커가 읽는다(`Material::requestLoad`). 상한이 있으면 기다리지 않고, 읽는 중이거나 상한(`kMaxInitsPerFrame`)을 넘은 것은
+         *          다음 호출이 올린다. 그동안 장면 빌더는 씬 기본 머티리얼로 그린다(`GPUSceneBuilder`).
          *          스튜디오 · 베이커처럼 프레임 없이 한 번에 올리는 호출처는 기본값(무제한)을 씁니다. 돌아올 때 줄의 머티리얼이 모두 `Ready` 나 `Failed` 다.
          */
         void initializePending( IRHIDevice* pDevice, FrameCountLimit limit = {} );
-        /** @brief 초기화 줄이나 셰이더 레이아웃을 기다리는 머티리얼이 있으면 true 입니다(`initializePending` 을 더 불러야 한다). 게임 스레드가 부릅니다. */
+        /** @brief 초기화 줄에 들거나 읽는 중인 머티리얼이 있으면 true 입니다(`initializePending` 을 더 불러야 한다). 게임 스레드가 부릅니다. */
         bool hasPendingInitialize() const;
         /** @brief 놓인 지 오래된(`AssetCacheBase::collectUnused`) 머티리얼을 지웁니다. 게임 스레드가 부릅니다. */
         size_t collectUnused( uint32 graceFrames ) override;

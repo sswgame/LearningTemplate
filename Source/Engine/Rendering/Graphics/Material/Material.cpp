@@ -19,6 +19,7 @@
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
@@ -79,7 +80,7 @@ namespace sw
 
             /**
              * @brief 런타임 스위치 조합마다의 define 목록입니다(지금 상태가 0 번, 같은 목록은 한 번 — `Material::collectRuntimeSwitchVariants` 의 본문).
-             * @details 정의 · 프로퍼티를 값으로 받는다. 읽기(`Material::loadComposed`)가 옮기기 전의 새 정의로 기능 조합을 판정한다.
+             * @details 정의 · 프로퍼티를 값으로 받는다. 읽기(`Material::readDefinition`)가 입히기 전의 새 정의로 기능 조합을 판정한다.
              */
             static void collectRuntimeSwitchDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, MaterialQualityLevel qualityLevel, uint32 maxShaderLOD,
                                                      vector<vector<string>>& outListDefine )
@@ -118,15 +119,27 @@ namespace sw
                 return MaterialInternal::findSchemaBuffer( reflectionData._listStructuredElement, shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Materials] ) != nullptr || MaterialInternal::findSchemaBuffer( reflectionData._listConstantBuffer, shaderslot::cbname::kMaterial ) != nullptr;
             }
 
-            /** @brief 머티리얼 셰이더의 픽셀 스테이지 요청입니다. 머티리얼을 읽는 값은 모두 여기 담겨, 받은 쪽은 머티리얼 없이 워커에서 구한다. */
-            static ShaderCompileDesc makeSchemaDesc( const Material& material, RHIBackend targetFormat )
+            /** @brief 스키마 리플렉션을 컴파일하는 define 목록입니다(`Material::getShaderLayoutDefines` 의 본문). */
+            static vector<string> makeLayoutDefines( const MaterialDef& materialDesc, const vector<MaterialProperty>& listProperty )
+            {
+                vector<string> listDefine{ MaterialPermutation::makeTextureCountDefine( countTextureSlots( listProperty ) ) };
+                for ( const string& define : materialDesc._permutations._listAlwaysDefine )
+                {
+                    if ( MaterialPermutation::isMaterialTag( define ) == false ) // 표지는 셰이더가 읽지 않는다 — 표지만 다른 머티리얼이 같은 레이아웃 변형을 쓴다
+                        MaterialPermutation::mergeDefine( listDefine, define );
+                }
+                return listDefine;
+            }
+
+            /** @brief 머티리얼 셰이더의 픽셀 스테이지 요청입니다. 정의만 읽어 입히기 전의 새 정의로 워커에서도 만든다. */
+            static ShaderCompileDesc makeSchemaDesc( const MaterialDef& materialDesc, const vector<MaterialProperty>& listProperty, RHIBackend targetFormat )
             {
                 ShaderCompileDesc desc{};
-                desc._source       = ShaderSourceID{ material.getShaderPath() };
+                desc._source       = ShaderSourceID{ materialDesc._shaderPath };
                 desc._entryPoint   = ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint;
                 desc._stage        = ShaderStage::Pixel;
                 desc._targetFormat = targetFormat;
-                ShaderMacroDefine::appendParsed( material.getShaderLayoutDefines(), desc._listDefine );
+                ShaderMacroDefine::appendParsed( makeLayoutDefines( materialDesc, listProperty ), desc._listDefine );
                 return desc;
             }
 
@@ -153,38 +166,80 @@ namespace sw
         };
     } // namespace
 
-    class Material::LayoutLoad final : public AssetLoadOperation
+    class Material::DefinitionLoad final : public AssetLoadOperation
     {
     public:
-        LayoutLoad( string_view materialPath, ShaderCompileDesc&& desc, uint32 reflectionGeneration )
-            : AssetLoadOperation{ "MaterialLayout", materialPath, MemoryTag::Material }
-            , _desc{ std::move( desc ) }
+        DefinitionLoad( const Material& material, const optional<RHIBackend>& backend, bool bEditedFile )
+            : AssetLoadOperation{ Material::kAssetType.getNameText(), material._assetPath, MemoryTag::Material }
+            , _definition{}
+            , _backend{ backend }
             , _pReflection{}
-            , _reflectionGeneration{ reflectionGeneration }
+            , _loadedBytes{ 0 }
+            , _maxShaderLOD{ material._maxShaderLOD }
+            , _reflectionGeneration{ MaterialRenderInputs::capture()._shaderReflectionGeneration }
+            , _qualityLevel{ material._qualityLevel }
+            , _bEditedFile{ bEditedFile ? SW_TRUE : SW_FALSE }
         {
         }
 
-        /** @brief 끝났고, @p backend 의 지금 셰이더(@p inputs 의 리플렉션 세대)로 구한 결과면 true 입니다. */
-        [[nodiscard]] bool isUsable( RHIBackend backend, const MaterialRenderInputs& inputs ) const
+        /** @brief @p backend 의 지금 셰이더(@p inputs 의 리플렉션 세대)로 구한 레이아웃이면 true 입니다. 끝난 뒤에만 부릅니다. */
+        [[nodiscard]] bool hasLayoutOf( RHIBackend backend, const MaterialRenderInputs& inputs ) const
         {
-            return getState() != AsyncLoadState::Pending && _desc._targetFormat == backend && _reflectionGeneration == inputs._shaderReflectionGeneration;
+            return _backend.has_value() && *_backend == backend && _reflectionGeneration == inputs._shaderReflectionGeneration;
         }
-        /** @brief 구한 리플렉션입니다. 못 구했으면 nullptr 입니다. 끝난 뒤에만 읽습니다. */
+        /** @brief 구한 리플렉션입니다. 못 구했으면 nullptr 입니다(`hasLayoutOf` 뒤에 읽는다). */
         [[nodiscard]] const ShaderReflectionData* findReflection() const { return _pReflection.get(); }
+        /** @brief 읽은 정의를 꺼냅니다(`Ready` 뒤 한 번). */
+        [[nodiscard]] Definition takeDefinition() { return std::move( *_definition ); }
+        /** @brief 정의를 읽으며 남긴 바이트입니다(`ScopedAllocationMeter`). */
+        [[nodiscard]] uint64 getLoadedBytes() const { return _loadedBytes; }
 
     protected:
         [[nodiscard]] expected<void> runLoad() override
         {
-            _pReflection = MaterialInternal::reflectSchema( _desc );
-            if ( _pReflection == nullptr )
-                return unexpected( Error{ Error::Type::NotFound, "the material shader has no reflection", getPath() } );
-            return {};
+            if ( readFiles() == false )
+                return unexpected( Error{ Error::Type::InvalidArgument, "the material file is missing or invalid", getPath() } );
+            const string& shaderPath = _definition->_desc._shaderPath;
+            if ( _backend.has_value() == false || shaderPath.empty() )
+                return {};
+            ShaderCacheSubsystem& shaderCache = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>();
+            // 고친 머티리얼은 셰이더 변형이 새것일 수 있다. 사용자가 고친 것이므로 그 셰이더는 굽지 않았어도 컴파일한다.
+            const ShaderCompileKey* const pEditKey = _bEditedFile != SW_FALSE ? shaderCache.findEditCompileKey() : nullptr;
+            if ( pEditKey != nullptr )
+                shaderCache.allowCompile( *pEditKey, ShaderSourceID{ shaderPath } );
+            _pReflection = MaterialInternal::reflectSchema( MaterialInternal::makeSchemaDesc( _definition->_desc, _definition->_listProperty, *_backend ) );
+            return {}; // 리플렉션이 없는 셰이더는 읽기 실패가 아니다 — 입힐 때 오류를 남기고 바이트를 비운다(`applyShaderLayout`)
         }
 
     private:
-        ShaderCompileDesc                      _desc;
+        /** @brief 정의와 그것이 가리키는 파라미터 묶음을 읽습니다. */
+        [[nodiscard]] bool readFiles()
+        {
+            const ScopedAllocationMeter meter;
+            ScopedAssetLoad             loadScope( getTypeName(), getPath() );
+            _definition = Material::readAssetDefinition( AssetID{ getPath() }, _qualityLevel, _maxShaderLOD );
+            if ( _definition.has_value() == false )
+                return false;
+            for ( const MaterialProperty& prop : _definition->_listProperty )
+            {
+                if ( prop._collectionPath.empty() == false )
+                    _definition->_listCollection.push_back( MaterialParameterCollection::load( AssetID{ prop._collectionPath } ) );
+            }
+            _loadedBytes = meter.getRetainedBytes();
+            loadScope.setBytes( _loadedBytes );
+            loadScope.setSucceeded();
+            return true;
+        }
+
+    private:
+        optional<Definition>                   _definition;
+        optional<RHIBackend>                   _backend;
         shared_ptr<const ShaderReflectionData> _pReflection;
+        uint64                                 _loadedBytes;
+        uint32                                 _maxShaderLOD;
         uint32                                 _reflectionGeneration; ///< 요청할 때의 리플렉션 세대 — 그 뒤에 셰이더가 다시 쿠킹됐으면 쓰지 않는다
+        MaterialQualityLevel                   _qualityLevel;
+        uint8                                  _bEditedFile;
     };
 
     MaterialProperty::MaterialProperty() noexcept
@@ -264,7 +319,8 @@ namespace sw
         , _shaderLayoutCacheGeneration{ 0 }
         , _shaderLayoutBackend{}
         , _pRHIDevice{ nullptr }
-        , _layoutLoad{}
+        , _definitionLoad{}
+        , _loadedBytes{ 0 }
         , _listTextureSlot{}
         , _listCollectionBinding{}
         , _listToggledSwitchName{}
@@ -290,44 +346,53 @@ namespace sw
             releaseRHI( _pRHIDevice );
     }
 
-    bool Material::initialize( IRHIDevice* pRHI, const AssetID& assetID, const optional<string>& assetText )
-    {
-        if ( pRHI == nullptr )
-            return false;
-        return loadForInitialize( assetID, assetText ) && bindToDevice( *pRHI );
-    }
-
-    bool Material::loadForInitialize( const AssetID& assetID, const optional<string>& assetText )
+    void Material::requestLoad( const AssetID& assetID, const optional<RHIBackend>& backend, TaskExecutionThread placement, bool bEditedFile )
     {
         const string_view assetRelativePath = assetID.view();
         _assetPath                          = assetRelativePath;
         _assetIDHash                        = assetRelativePath.empty() ? 0u : Hash::compute( assetRelativePath, TextCase::IgnoreCase );
-
-        // 못 읽은 머티리얼은 빈 값으로 올리지 않고 실패한다. 대신 그릴 것(마젠타 `missingmaterial`)은 부르는 쪽 한 곳이 정한다(`MeshComponent::resolveMaterialAsset`).
-        ScopedAssetLoad loadScope( kAssetType.getNameText(), assetRelativePath );
-        const bool      bLoaded = assetText.has_value() && loadAssetText( *assetText, assetID );
-        if ( bLoaded == false )
-        {
-            SW_LOG_ERROR_ID( "Material.MaterialFileCouldNot", "Material file '%#' could not be loaded", assetRelativePath );
-            setInitState( AsyncLoadState::Failed );
-            return false;
-        }
-        loadScope.setBytes( _data._bytes.size() );
-        loadScope.setSucceeded();
-        return true;
+        _definitionLoad                     = sw::make_shared<DefinitionLoad>( *this, backend, bEditedFile );
+        AssetLoadOperation::startLoad( _definitionLoad, placement );
     }
 
-    shared_ptr<AssetLoadOperation> Material::requestShaderLayout( RHIBackend backend )
+    shared_ptr<AssetLoadOperation> Material::findLoad() const
     {
-        _layoutLoad.reset();
-        if ( _desc._shaderPath.empty() )
-            return nullptr;
-        _layoutLoad = sw::make_shared<LayoutLoad>( _assetPath, MaterialInternal::makeSchemaDesc( *this, backend ), MaterialRenderInputs::capture()._shaderReflectionGeneration );
-        AssetLoadOperation::startLoad( _layoutLoad, TaskExecutionThread::Worker );
-        return _layoutLoad;
+        return _definitionLoad;
     }
 
-    bool Material::bindToDevice( IRHIDevice& device )
+    ReloadResult Material::finishLoad( IRHIDevice* pDevice )
+    {
+        const shared_ptr<DefinitionLoad> load = std::move( _definitionLoad );
+        if ( load == nullptr )
+            return ReloadResult::NotTracked;
+        SW_ASSERT( load->getState() != AsyncLoadState::Pending );
+        if ( load->getState() == AsyncLoadState::Failed )
+        {
+            // 못 읽은 머티리얼은 빈 값으로 올리지 않고 실패한다. 대신 그릴 것(마젠타 `missingmaterial`)은 부르는 쪽 한 곳이 정한다(`MeshComponent::resolveMaterialAsset`).
+            const bool bFirstLoad = _loadGeneration == 0;
+            if ( bFirstLoad )
+                SW_LOG_ERROR_ID( "Material.MaterialFileCouldNot", "Material file '%#' could not be loaded", _assetPath );
+            if ( bFirstLoad || getInitState() == AsyncLoadState::Pending )
+                setInitState( AsyncLoadState::Failed );
+            return ReloadResult::Failed;
+        }
+        if ( pDevice == nullptr )
+            return ReloadResult::NotTracked;
+        if ( getInitState() == AsyncLoadState::Ready )
+        {
+            // 다시 로드는 텍스처를 놓고 새로 빌린다. 참조가 0 이 된 텍스처의 핸들과 bindless 인덱스는 `releaseHandle` 이 이미 만든 패킷과 GPU 뒤로 미루므로 GPU 를 기다리지 않고
+            // 렌더 스레드만 비운다(새 텍스처 등록은 병렬 기록 중에 할 수 없다). 상수 버퍼는 프록시의 것이라 다시 로드와 무관하다.
+            pDevice->flushRenderThread();
+            releaseRHI( pDevice );
+        }
+        const ScopedAllocationMeter meter;
+        applyDefinition( load->takeDefinition() );
+        const bool bBound = bindToDevice( *pDevice, load.get() );
+        _loadedBytes.store( load->getLoadedBytes() + meter.getRetainedBytes(), std::memory_order_relaxed );
+        return bBound ? ReloadResult::Reloaded : ReloadResult::Failed;
+    }
+
+    bool Material::bindToDevice( IRHIDevice& device, const DefinitionLoad* pLoad )
     {
         // 결과가 정해지기 전에는 그릴 수 없다. 어느 실패 경로로 나가든 마지막 값은 아래 `finishInitState` 가 정한다.
         setInitState( AsyncLoadState::Pending );
@@ -335,7 +400,7 @@ namespace sw
         const ScopeExit finishInitState{ [this, &bSucceeded]
         { setInitState( bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); } };
         _pRHIDevice = &device;
-        // 읽기(`loadForInitialize`)와 따로 적는다 — 그 사이 워커가 셰이더를 기다린 시간은 이 스레드의 것이 아니다(텍스처의 `TextureUpload` 와 같다).
+        // 읽기(`DefinitionLoad`)와 따로 적는다 — 워커가 파일과 셰이더를 읽은 시간은 이 스레드의 것이 아니다(텍스처의 `TextureUpload` 와 같다).
         ScopedAssetLoad uploadScope( "MaterialUpload", _assetPath );
         uploadScope.beginPhase( AssetLoadPhase::Upload );
 
@@ -351,13 +416,12 @@ namespace sw
         }
 
         // 셰이더 레이아웃도 여기(게임 스레드)서 맞춘다. 결과(레거시 MaterialCB 는 stride 0)는 사본(`updateRenderBinding`)이 실어 간다.
-        // 워커가 미리 구해 두었으면(`requestShaderLayout`) 그 결과를 쓴다.
-        const RHIBackend             backend    = device.getBackendType();
-        const MaterialRenderInputs   inputs     = MaterialRenderInputs::capture();
-        const shared_ptr<LayoutLoad> layoutLoad = _layoutLoad;
-        _layoutLoad.reset();
-        if ( layoutLoad != nullptr && layoutLoad->isUsable( backend, inputs ) )
-            (void)applyShaderLayout( backend, inputs, layoutLoad->findReflection() );
+        // 워커가 구해 둔 것이 지금 셰이더의 것이면 그 결과를 쓴다.
+        const RHIBackend           backend    = device.getBackendType();
+        const MaterialRenderInputs inputs     = MaterialRenderInputs::capture();
+        const bool                 bHasLayout = pLoad != nullptr && pLoad->hasLayoutOf( backend, inputs );
+        if ( bHasLayout && _desc._shaderPath.empty() == false )
+            (void)applyShaderLayout( backend, inputs, pLoad->findReflection() );
         else
             (void)ensureShaderLayout( backend, inputs );
 
@@ -526,7 +590,7 @@ namespace sw
         const AsyncLoadState state = getInitState();
         if ( state == AsyncLoadState::Ready )
             return true;
-        // 한 번도 initialize 되지 않았거나 파일을 읽은 적이 없는 머티리얼이다. 복원할 내용 자체가 없다.
+        // 요청되지 않았거나 읽은 정의를 아직 입히지 않은 머티리얼이다. 복원할 내용 자체가 없다.
         const bool bNothingToRestore = _assetPath.empty() || _loadGeneration == 0;
         if ( pDevice == nullptr || bNothingToRestore )
             return true;
@@ -535,7 +599,7 @@ namespace sw
         _bShaderLayoutSynced = SW_FALSE;
         rebuildPackedBuffer();
         // 앞 장치에서도 못 올린 머티리얼은 새 장치의 실패로 세지 않는다. 까닭은 올리는 쪽이 남겼다.
-        return bindToDevice( *pDevice ) || state == AsyncLoadState::Failed;
+        return bindToDevice( *pDevice, nullptr ) || state == AsyncLoadState::Failed;
     }
 
     void Material::clearRHI( IRHIDevice* pDevice )
@@ -572,17 +636,23 @@ namespace sw
         syncTextureDisplaySignals();                                           // 늦게 온 렌더 타깃 색 공간 알림을 표지에 담는다(기다리는 것이 없으면 깃발 하나만 본다)
     }
 
-    void Material::rebuildCollectionBindings()
+    void Material::rebuildCollectionBindings( const vector<shared_ptr<MaterialParameterCollection>>& listCollection )
     {
         _listCollectionBinding.clear();
         for ( const MaterialProperty& prop : _data._listProperty )
         {
             if ( prop._collectionPath.empty() )
                 continue;
-            CollectionBinding& binding = _listCollectionBinding.emplace_back();
-            binding._property          = hashed_string( string_view( prop._name ) );
-            binding._parameter         = hashed_string( string_view( prop._collectionParameter ) );
-            binding._path              = prop._collectionPath;
+            const size_t       bindingIndex = _listCollectionBinding.size();
+            CollectionBinding& binding      = _listCollectionBinding.emplace_back();
+            if ( bindingIndex < listCollection.size() )
+            {
+                binding._collection = listCollection[bindingIndex];
+                binding._bFailed    = binding._collection == nullptr ? SW_TRUE : SW_FALSE; // 이유는 읽기가 남겼다
+            }
+            binding._property  = hashed_string( string_view( prop._name ) );
+            binding._parameter = hashed_string( string_view( prop._collectionParameter ) );
+            binding._path      = prop._collectionPath;
         }
     }
 
@@ -707,18 +777,12 @@ namespace sw
 
     vector<string> Material::getShaderLayoutDefines() const
     {
-        vector<string> listDefine{ MaterialPermutation::makeTextureCountDefine( getTextureSlotCount() ) };
-        for ( const string& define : getPermutations()._listAlwaysDefine )
-        {
-            if ( MaterialPermutation::isMaterialTag( define ) == false ) // 표지는 셰이더가 읽지 않는다 — 표지만 다른 머티리얼이 같은 레이아웃 변형을 쓴다
-                MaterialPermutation::mergeDefine( listDefine, define );
-        }
-        return listDefine;
+        return MaterialInternal::makeLayoutDefines( _desc, _data._listProperty );
     }
 
     shared_ptr<const ShaderReflectionData> Material::reflectMaterialSchema( RHIBackend targetFormat ) const
     {
-        return MaterialInternal::reflectSchema( MaterialInternal::makeSchemaDesc( *this, targetFormat ) );
+        return MaterialInternal::reflectSchema( MaterialInternal::makeSchemaDesc( _desc, _data._listProperty, targetFormat ) );
     }
 
     bool Material::isShaderLayoutSynced( RHIBackend backend, const MaterialRenderInputs& inputs ) const
@@ -1132,23 +1196,21 @@ namespace sw
         return true;
     }
 
-    optional<string> Material::readAssetText( const AssetID& assetID )
+    optional<Material::Definition> Material::readAssetDefinition( const AssetID& assetID, MaterialQualityLevel qualityLevel, uint32 maxShaderLOD )
     {
         string text;
         if ( AssetIO::readTextAsset( assetID, text ) == false )
             return nullopt;
-        return text;
+        return readDefinition( text, assetID.view(), AssetComposer::forSchema( &MaterialXML::makeInheritanceSchema ).withAsset( assetID ), qualityLevel, maxShaderLOD );
     }
 
     bool Material::loadFromAsset( const AssetID& assetID )
     {
-        const optional<string> text = readAssetText( assetID );
-        return text.has_value() && loadAssetText( *text, assetID );
-    }
-
-    bool Material::loadAssetText( string_view assetText, const AssetID& assetID )
-    {
-        return loadComposed( assetText, assetID.view(), AssetComposer::forSchema( &MaterialXML::makeInheritanceSchema ).withAsset( assetID ) );
+        optional<Definition> definition = readAssetDefinition( assetID, _qualityLevel, _maxShaderLOD );
+        if ( definition.has_value() == false )
+            return false;
+        applyDefinition( std::move( *definition ) );
+        return true;
     }
 
     bool Material::loadFromFile( const AbsolutePath& diskPath )
@@ -1219,109 +1281,116 @@ namespace sw
 
     bool Material::loadFromDetachedText( string_view xmlText )
     {
-        return loadComposed( xmlText, "<material>", AssetComposer::forSchema( &MaterialXML::makeInheritanceSchema ) );
+        optional<Definition> definition = readDefinition( xmlText, "<material>", AssetComposer::forSchema( &MaterialXML::makeInheritanceSchema ), _qualityLevel, _maxShaderLOD );
+        if ( definition.has_value() == false )
+            return false;
+        applyDefinition( std::move( *definition ) );
+        return true;
     }
 
-    bool Material::loadComposed( string_view xmlText, string_view sourceLabel, const AssetComposer& context )
+    optional<Material::Definition> Material::readDefinition( string_view xmlText, string_view sourceLabel, const AssetComposer& context, MaterialQualityLevel qualityLevel, uint32 maxShaderLOD )
     {
         // 부모를 가리키면(`_base="..."`) 부모 칸 위에 자식이 적은 칸만 덮은 한 벌로 펼친 뒤 읽는다 — 손 머티리얼이 견본 칸을 베끼지 않게.
         const string parentPath = DataInheritance::findBasePath( xmlText ); // 저장이 부모와의 차이로 쓴다
         XMLDocument  doc;
         if ( DataDocumentUtil::parseComposed( doc, xmlText, sourceLabel, context ) == false )
-            return false;
+            return nullopt;
 
         XMLNode root = doc.getRoot( "MaterialDef" );
         if ( root.isValid() == false )
-            return false;
+            return nullopt;
 
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( Material::kAssetType, root ) == false )
-            return false;
+            return nullopt;
 
         // 루트 칸(이름 · 셰이더 · 알파 모드)과 자식 원소(프로퍼티 · 순열 · 블렌드 타깃)는 스키마 하나로 읽는다 — 적지 않은 알파 모드는 불투명이고, 모르는 이름 · 원소는 로드 오류다(불투명으로 조용히 가지 않는다).
         // 렌더 상태 칸은 뒤의 `parseRenderProperties` 가 읽는다.
-        PropertyReadResult<MaterialRootParams> rootRead = XMLFields::readPropertiesAndReport<MaterialRootParams>( root, sourceLabel, &MaterialXML::isRenderStateAttribute );
+        const PropertyReadResult<MaterialRootParams> rootRead = XMLFields::readPropertiesAndReport<MaterialRootParams>( root, sourceLabel, &MaterialXML::isRenderStateAttribute );
         if ( rootRead._bValid == false )
-            return false;
-        const MaterialRootParams& rootParams = rootRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+            return nullopt;
+        const MaterialRootParams& rootParams = rootRead._value;
         const string_view         sourceName = rootParams._name;
-        // 정의는 새 값에 읽고 다 읽었을 때만 옮긴다. 진 다시 읽기(에디터 미리보기)가 그리던 머티리얼을 반쯤 바꾸지 않게.
-        vector<MaterialProperty> listProperty;
-        const bool               bRead = StagedRead::into( _desc, [&]( MaterialDef& desc )
+        optional<Definition>      definition{ Definition{} };
+        MaterialDef&              desc         = definition->_desc;
+        vector<MaterialProperty>& listProperty = definition->_listProperty;
+        desc._name                             = rootParams._name;
+        desc._parentPath                       = parentPath;
+        desc._shaderPath                       = rootParams._shaderPath.path();
+
+        for ( const MaterialPropertyParams& params : rootParams._listProperty )
         {
-            desc._name       = rootParams._name;
-            desc._parentPath = parentPath;
-            desc._shaderPath = _desc._shaderPath; // 옮긴 뒤 setShaderPath 가 바꾼다. 경로 해시 표시가 함께 가야 한다
+            optional<MaterialProperty> prop = MaterialXML::makeProperty( params );
+            if ( prop.has_value() == false )
+                return nullopt;
+            listProperty.push_back( std::move( *prop ) );
+        }
 
-            for ( const MaterialPropertyParams& params : rootParams._listProperty )
-            {
-                optional<MaterialProperty> prop = MaterialXML::makeProperty( params );
-                if ( prop.has_value() == false )
-                    return false;
-                listProperty.push_back( std::move( *prop ) );
-            }
+        desc._permutations = MaterialXML::makePermutation( rootParams._permutations );
+        if ( MaterialXML::parseRenderProperties( root, rootParams, sourceName, desc ) == false )
+            return nullopt;
+        if ( MaterialPermutation::validateTagNames( desc, listProperty, sourceLabel ) == false )
+            return nullopt;
+        // 그리기 목록과 셰이더가 어긋난 머티리얼은 읽지 않는다 — 블렌드 define 과 알파 모드가 다르면 알파가 새거나 불투명 목록에서 섞인다. 나머지 기능 조합은 아래 `validateFeatures` 가 본다.
+        const bool bBlend       = desc._alphaMode == MaterialAlphaMode::Blend;
+        const bool bTranslucent = desc._permutations.hasAlwaysDefine( kMaterialTranslucentDefine );
+        if ( bTranslucent != bBlend )
+        {
+            SW_LOG_ERROR_ID( "Material.DrawListMismatch", "Material '%#' (%#): alphaMode Blend %#, %# %# - the define goes with Blend and only with Blend", desc._name, sourceLabel,
+                             bBlend ? "yes" : "no", kMaterialTranslucentDefine, bTranslucent ? "yes" : "no" );
+            return nullopt;
+        }
 
-            desc._permutations = MaterialXML::makePermutation( rootParams._permutations );
-            if ( MaterialXML::parseRenderProperties( root, rootParams, sourceName, desc ) == false )
-                return false;
-            if ( MaterialPermutation::validateTagNames( desc, listProperty, sourceLabel ) == false )
-                return false;
-            // 그리기 목록과 셰이더가 어긋난 머티리얼은 읽지 않는다 — 블렌드 define 과 알파 모드가 다르면 알파가 새거나 불투명 목록에서 섞인다. 나머지 기능 조합은 아래 `validateFeatures` 가 본다.
-            const bool bBlend       = desc._alphaMode == MaterialAlphaMode::Blend;
-            const bool bTranslucent = desc._permutations.hasAlwaysDefine( kMaterialTranslucentDefine );
-            if ( bTranslucent != bBlend )
+        // 적은 문턱값은 셰이더가 읽는 프로퍼티로 간다. 프로퍼티가 없는 셰이더(문턱이 코드에 있다)에는 기본값 밖의 값을 받아 줄 곳이 없다.
+        if ( rootParams._alphaCutoff.has_value() )
+        {
+            const string_view cutoffName = kMaterialStandardProperties._alphaCutoff._name; // 셰이더의 `MaterialSurface._alphaCutoff` 를 채운다
+            bool              bApplied   = false;
+            for ( MaterialProperty& prop : listProperty )
             {
-                SW_LOG_ERROR_ID( "Material.DrawListMismatch", "Material '%#' (%#): alphaMode Blend %#, %# %# - the define goes with Blend and only with Blend", desc._name, sourceLabel,
-                                 bBlend ? "yes" : "no", kMaterialTranslucentDefine, bTranslucent ? "yes" : "no" );
-                return false;
+                if ( string_view( prop._name ) != cutoffName )
+                    continue;
+                prop._value = to_string( desc._alphaCutoff );
+                bApplied    = true;
             }
+            if ( bApplied == false && desc._alphaCutoff != MaterialDef{}._alphaCutoff )
+            {
+                SW_LOG_ERROR_ID( "Material.AlphaCutoffNoProperty", "%#: alphaCutoff has nowhere to go - the material has no %# property", sourceName, cutoffName );
+                return nullopt;
+            }
+        }
+        // 낼 수 있는 조합(에셋 상태 + 런타임 스위치)마다 입히기 전에 본다. 켤 수 있는 스위치가 그려지지 않는 조합을 만들면 여기서 멈춘다(배포에서 켠 뒤 사라지지 않게).
+        // 에뮬 백엔드(DX11 · GL · WebGPU)는 머티리얼 텍스처를 고정 칸 `shaderslot::kMaterialTextureCount` 개에만 건다. 같은 플랫폼의 대체 백엔드라 넘으면 백엔드와 무관하게 로드 오류다
+        // (언리얼도 SM5 샘플러 16 개를 넘으면 머티리얼 컴파일 오류다). shortcut: Vulkan 하나인 Android 전용 머티리얼도 막는다 — 그 요구가 생기면 대상 플랫폼의 백엔드 목록으로 가른다.
+        const uint32 textureCount = MaterialInternal::countTextureProperties( listProperty );
+        if ( textureCount > shaderslot::kMaterialTextureCount )
+        {
+            SW_LOG_ERROR_ID( "Material.TooManyTextures", "Material '%#' (%#): %# texture properties - DX11, OpenGL and WebGPU bind at most %#", desc._name, sourceLabel, textureCount,
+                             shaderslot::kMaterialTextureCount );
+            return nullopt;
+        }
+        vector<vector<string>> listVariantDefine;
+        MaterialInternal::collectRuntimeSwitchDefines( desc, listProperty, qualityLevel, maxShaderLOD, listVariantDefine );
+        bool bSupported = true;
+        for ( const vector<string>& listDefine : listVariantDefine )
+        {
+            bSupported = MaterialPermutation::validateFeatures( desc, listProperty, listDefine, sourceLabel ) && bSupported;
+        }
+        if ( bSupported == false )
+            return nullopt;
+        return definition;
+    }
 
-            // 적은 문턱값은 셰이더가 읽는 프로퍼티로 간다. 프로퍼티가 없는 셰이더(문턱이 코드에 있다)에는 기본값 밖의 값을 받아 줄 곳이 없다.
-            if ( rootParams._alphaCutoff.has_value() )
-            {
-                const string_view cutoffName = kMaterialStandardProperties._alphaCutoff._name; // 셰이더의 `MaterialSurface._alphaCutoff` 를 채운다
-                bool              bApplied   = false;
-                for ( MaterialProperty& prop : listProperty )
-                {
-                    if ( string_view( prop._name ) != cutoffName )
-                        continue;
-                    prop._value = to_string( desc._alphaCutoff );
-                    bApplied    = true;
-                }
-                if ( bApplied == false && desc._alphaCutoff != MaterialDef{}._alphaCutoff )
-                {
-                    SW_LOG_ERROR_ID( "Material.AlphaCutoffNoProperty", "%#: alphaCutoff has nowhere to go - the material has no %# property", sourceName, cutoffName );
-                    return false;
-                }
-            }
-            // 낼 수 있는 조합(에셋 상태 + 런타임 스위치)마다 옮기기 전에 본다. 켤 수 있는 스위치가 그려지지 않는 조합을 만들면 여기서 멈춘다(배포에서 켠 뒤 사라지지 않게).
-            // 에뮬 백엔드(DX11 · GL · WebGPU)는 머티리얼 텍스처를 고정 칸 `shaderslot::kMaterialTextureCount` 개에만 건다. 같은 플랫폼의 대체 백엔드라 넘으면 백엔드와 무관하게 로드 오류다
-            // (언리얼도 SM5 샘플러 16 개를 넘으면 머티리얼 컴파일 오류다). shortcut: Vulkan 하나인 Android 전용 머티리얼도 막는다 — 그 요구가 생기면 대상 플랫폼의 백엔드 목록으로 가른다.
-            const uint32 textureCount = MaterialInternal::countTextureProperties( listProperty );
-            if ( textureCount > shaderslot::kMaterialTextureCount )
-            {
-                SW_LOG_ERROR_ID( "Material.TooManyTextures", "Material '%#' (%#): %# texture properties - DX11, OpenGL and WebGPU bind at most %#", desc._name, sourceLabel, textureCount,
-                                 shaderslot::kMaterialTextureCount );
-                return false;
-            }
-            vector<vector<string>> listVariantDefine;
-            MaterialInternal::collectRuntimeSwitchDefines( desc, listProperty, _qualityLevel, _maxShaderLOD, listVariantDefine );
-            bool bSupported = true;
-            for ( const vector<string>& listDefine : listVariantDefine )
-            {
-                bSupported = MaterialPermutation::validateFeatures( desc, listProperty, listDefine, sourceLabel ) && bSupported;
-            }
-            return bSupported;
-        } );
-        if ( bRead == false )
-            return false;
-        setShaderPath( rootParams._shaderPath.path() );
+    void Material::applyDefinition( Definition&& definition )
+    {
+        _desc           = std::move( definition._desc );
+        _shaderPathHash = Hash::compute( _desc._shaderPath, TextCase::Exact );
 
         _listToggledSwitchName.clear();
         ++_loadGeneration; // 인스턴스의 정의 캐시가 다시 만든다 — 부모 해시가 같아도 덮은 칸의 뜻이 바뀌었을 수 있다
         // 다시 읽기(에디터 미리보기 · 머티리얼 패널)는 같은 객체를 제자리에서 바꾼다 — 셰이더 · define 이 달라졌을 수 있다. 주인을 적어 장면 빌더가 이 머티리얼을 쓰는 칸만 다시 모은다.
         _defineCache.markChanged( this );
-        applyProperties( std::move( listProperty ) );
-        return true;
+        applyProperties( std::move( definition._listProperty ) );
+        rebuildCollectionBindings( definition._listCollection );
     }
 
     void Material::applyProperties( vector<MaterialProperty>&& listProperty )
@@ -1332,8 +1401,6 @@ namespace sw
         // 표시가 남으면 XML 순서 바이트와 옛 stride 가 함께 GPUScene 에 올라간다(셰이더가 읽는 자리에 다른 프로퍼티 값).
         _bShaderLayoutSynced = SW_FALSE;
         _elementStride       = 0;
-        _layoutLoad.reset(); // 앞 정의의 셰이더로 구하던 것이다
-        rebuildCollectionBindings();
         rebuildPackedBuffer();
         // 바이트를 새로 쌓았다 — 렌더 값 변경 기록에 이 머티리얼을 적어 다음 맞추기가 이것과 그 인스턴스의 원소를 다시 맞춘다(레이아웃 맞추기는 그때 `syncRenderState` 가 한다).
         _bufferGeneration.bump( this );

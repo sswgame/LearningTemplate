@@ -6,6 +6,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
+#include "Engine/Data/Content/ScopedGameplayFrame.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialRenderVersion.h"
@@ -199,6 +200,44 @@ SW_TEST_CASE( MaterialLayoutBatchTest, FrameDoesNotWaitForSlowShader )
 
     handle.reset();
     cache.linkDevice( nullptr ); // 놓인 머티리얼을 장치가 살아 있을 때 내린다
+}
+
+/**
+ * @brief [MaterialLayoutBatchTest] 플레이 프레임의 초기화는 머티리얼 파일도 그 부모(`_base`) 파일도 게임 스레드에서 읽지 않는다
+ * @details 변이: `initializePending` 이 글을 이 스레드에서(`parallelFor` 는 부른 스레드도 거든다) 읽으면 경고(`AssetLoad.SyncReadInGameplay`)가 나 케이스가 진다.
+ */
+SW_TEST_CASE( MaterialLayoutBatchTest, GameplayFrameReadsNoMaterialFile )
+{
+    using Util = MaterialLayoutBatchTestUtil;
+    const test::ScopedDeterministicRunPolicy policy{ false }; // 결정적 실행은 그 자리에서 읽는다
+    const test::ScopedScratchDomain          domain;
+    const AssetID                            parentID = test::ScopedScratchDomain::makeID( "parent.material" );
+    const AssetID                            childID  = test::ScopedScratchDomain::makeID( "child.material" );
+    const string                             childText = R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="Child" _base=")" + string( parentID.view() ) + "\" />\n";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "parent.material" ), Util::kMaterial ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "child.material" ), childText ).has_value() );
+
+    test::FakeBindlessFactory            device;
+    const test::ScopedFakeShaderBytecode shaders{ make_unique<Util::SchemaProvider>() };
+    MaterialCache                        cache;
+    cache.linkDevice( &device );
+    MaterialCache::Handle handle = cache.acquire( childID.view(), MaterialCache::AcquireMode::Initialize );
+    SW_REQUIRE_NOT_NULL( handle.get() );
+    const Material& material = *handle.get();
+    {
+        const ScopedGameplayFrame gameplayFrame{ true };
+        SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&cache, &device, &material]()
+        {
+            cache.initializePending( &device, FrameCountLimit::fromCount( MaterialCache::kMaxInitsPerFrame ) );
+            return material.getInitState() != AsyncLoadState::Pending;
+        } ) );
+    }
+    SW_EXPECT_TRUE( material.getInitState() == AsyncLoadState::Ready );
+    SW_EXPECT_NEAR( 0.125f, Util::readRoughness( material ), 1.0e-6f ); // 부모의 값이다
+
+    handle.reset();
+    cache.linkDevice( nullptr );
 }
 
 SW_TEST_FILE_END()
