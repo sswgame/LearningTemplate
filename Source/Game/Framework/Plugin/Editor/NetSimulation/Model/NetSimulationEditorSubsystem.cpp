@@ -11,6 +11,7 @@
 #include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 
