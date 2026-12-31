@@ -84,10 +84,12 @@ namespace sw
         /**
          * @brief 청크 (x, z) 를 LOD @p lod 로 만듭니다. @p arrNeighborLOD 는 `TerrainChunkSide` 순서의 이웃 LOD 이고, 지형 가장자리 변은
          *        자기 LOD 를 넣습니다. 구멍 셀을 덮는 사각형은 만들지 않습니다.
-         * @details 정점은 위치(청크 이동 기준), 노멀(샘플 중앙 차분), UV(지형 정규 좌표 u = 샘플 x / (N-1)), 색(흰색)을 가진다. 삼각형 목록(인덱스 없음)이다.
+         * @details 정점은 위치(청크 이동 기준), 노멀(샘플 중앙 차분), UV(지형 정규 좌표 u = 샘플 x / (N-1)), 색(흰색)을 가진다. 격자 점마다 정점 하나이고 @p outListIndex 가 삼각형을
+         *          잇는다. 번호는 처음 쓰는 차례라 삼각형 목록으로 펼쳐 용접(`MeshTangentBuilder::weldTriangleList`)한 결과와 바이트까지 같고, 펼치기 · 정렬이 없다.
          */
         static void makeChunkVertices( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ, uint32 lod,
-                                       const uint32 ( &arrNeighborLOD )[static_cast<uint32>( TerrainChunkSide::Count )], vector<MeshVertex>& outListVertex );
+                                       const uint32 ( &arrNeighborLOD )[static_cast<uint32>( TerrainChunkSide::Count )], vector<MeshVertex>& outListVertex,
+                                       vector<uint32>& outListIndex );
 
         /**
          * @brief 지오모프 값을 정점의 색 · 탄젠트 칸에 씁니다. `makeChunkVertices` 로 만든 정점 배열 @p inoutListVertex 를 그대로 받는다 - 정점의 UV 가 샘플 좌표를 되돌려 준다.
@@ -96,7 +98,7 @@ namespace sw
          *          칸 배치(월드 값): 색 = (거친 LOD 높이 - 지금 높이, 섞기 시작 거리, 섞기 끝 거리, 청크 최소 x), 탄젠트 = (청크 최소 z, 청크 최대 x, 청크 최대 z, 중앙 샘플 높이).
          *          섞기 구간은 이 LOD 의 교체 임계값(@p lodDistance × 2^@p lod)의 `kMorphStartRatio` ~ `kMorphEndRatio` 배다. 더 거친 LOD 가 없는 청크(`_maxLOD`)는 섞이지 않는다.
          *          거친 LOD 가 삼각형을 나누는 대각선((x, z)-(x+1, z+1))이 같아서 거친 메시의 높이와 정확히 같다. 이 칸들은 지오모프를 쓰는 머티리얼만 읽는다 -
-         *          메시는 비트까지 같은 정점을 합쳐(`MeshTangentBuilder::weldTriangleList`) `Mesh::setGeometryWithTangents` 로 넣어 탄젠트를 다시 구하지 않게 한다.
+         *          메시는 `Mesh::setGeometryWithTangents` 로 넣어 탄젠트를 다시 구하지 않게 한다.
          * @param lodDistance 컴포넌트의 LOD 거리(`selectLOD` 의 첫 임계값)
          */
         static void applyGeomorph( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ, uint32 lod, float32 lodDistance,

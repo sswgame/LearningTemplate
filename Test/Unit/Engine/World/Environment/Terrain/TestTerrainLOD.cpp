@@ -49,7 +49,7 @@ SW_TEST_CASE( TerrainLODTest, ReturningLODsReuseCachedChunkMeshes )
 
     const float3 nearPosition{ 1.0f, 2.0f, 1.0f };
     const float3 farPosition{ 100000.0f, 2.0f, 100000.0f };
-    SW_REQUIRE_TRUE( pTerrain->updateLODs( nearPosition ) > 0 ); // 먼 청크가 거칠어진다
+    SW_REQUIRE_TRUE( pTerrain->updateLODs( nearPosition ) > 0 ); // 가장 거친 메시로 태어난 가까운 청크가 고와진다
     SW_REQUIRE_TRUE( pTerrain->updateLODs( farPosition ) > 0 );  // 모두 가장 거칠게
     const uint32 nearCornerFarLOD  = TerrainComponentTestAccess::getChunkLOD( *pTerrain, 0, 0 );
     const uint64 builtBeforeReturn = TerrainComponentTestAccess::getChunkMeshBuildCount( *pTerrain );
@@ -71,6 +71,45 @@ SW_TEST_CASE( TerrainLODTest, ReturningLODsReuseCachedChunkMeshes )
     (void)pTerrain->updateLODs( farPosition );
     const uint64 builtByFar = TerrainComponentTestAccess::getChunkMeshBuildCount( *pTerrain ) - builtBeforeFar;
     SW_EXPECT_TRUE( 0 < builtByFar && builtByFar < chunkCount );
+}
+
+/**
+ * @brief [TerrainLODTest] 새로 읽은 지형은 삼각형 둘짜리 청크로 태어나고, 첫 시점이 정한 LOD 만 짓는다 — 여유는 LOD 0 쪽을 붙들고, 시점이 없는 씬은 모두 LOD 0 이다
+ */
+SW_TEST_CASE( TerrainLODTest, LoadBuildsOnlyTheLODsTheFirstViewNeeds )
+{
+    namespace Util = TerrainLODTestUtil;
+    const test::ScopedScratchDomain domain;
+    const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, Util::kResolution, "first.heightfield" );
+    const test::TerrainTestServices services;
+    GameObjectManager               manager{ services.makeServices() };
+    GameObject*                     pObject = manager.createGameObject( hashed_string( "Terrain" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    TerrainComponent* pTerrain = pObject->addComponent<TerrainComponent>();
+    SW_REQUIRE_NOT_NULL( pTerrain );
+    pTerrain->setLODDistance( 20.0f );
+    pTerrain->setHeightfieldPath( heightfieldID );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
+    const TerrainChunkLayout layout = pTerrain->getChunkLayout();
+    SW_EXPECT_EQUAL( 4u, TerrainComponentTestAccess::getChunkVertexCount( *pTerrain, 0, 0 ) );
+
+    // 청크 (0, 0) 의 서쪽 21 m — 임계값 20 m 를 막 넘어 LOD 1 이지만 여유(10 %)가 LOD 0 을 붙든다.
+    const float3 origin        = pTerrain->getHeightfield().getOrigin();
+    const float3 viewPosition  = origin + float3{ -21.0f, pTerrain->getHeightfield().getSampleHeight( 16, 16 ), 1.0f };
+    const uint64 builtBySpawn  = TerrainComponentTestAccess::getChunkMeshBuildCount( *pTerrain );
+    const uint32 changedByView = pTerrain->updateLODs( viewPosition );
+    SW_EXPECT_EQUAL( 0u, TerrainComponentTestAccess::getChunkLOD( *pTerrain, 0, 0 ) );
+    SW_EXPECT_TRUE( TerrainComponentTestAccess::getChunkLOD( *pTerrain, layout._chunkCountX - 1, layout._chunkCountZ - 1 ) > 0u );
+    SW_EXPECT_EQUAL( static_cast<uint64>( changedByView ), TerrainComponentTestAccess::getChunkMeshBuildCount( *pTerrain ) - builtBySpawn );
+    pTerrain->chooseInitialLODs(); // 이미 골랐다
+    SW_EXPECT_TRUE( TerrainComponentTestAccess::getChunkLOD( *pTerrain, layout._chunkCountX - 1, layout._chunkCountZ - 1 ) > 0u );
+
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
+    pTerrain->chooseInitialLODs(); // 매니저에 카메라가 없다
+    for ( uint32 chunkIndex = 0; chunkIndex < layout.getChunkCount(); ++chunkIndex )
+    {
+        SW_EXPECT_EQUAL( 0u, TerrainComponentTestAccess::getChunkLOD( *pTerrain, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ) ) );
+    }
 }
 
 /**

@@ -141,6 +141,11 @@ namespace sw
          * @return 메시를 바꾼 청크 수입니다(들고 있던 메시를 꺼낸 것 포함). 새로 만든 수는 `_chunkMeshBuildCount` 가 센다.
          */
         uint32 updateLODs( const float3& viewPosition, bool bKeepHysteresis = true );
+        /**
+         * @brief 청크를 만든 뒤 아직 LOD 를 고르지 않았으면 씬의 시점으로 고릅니다. 시점이 없으면 모두 LOD 0 입니다. 이미 골랐으면 아무것도 하지 않습니다.
+         * @details 청크는 가장 거친 메시로 태어난다(씬 로드 때는 시점이 없다). 틱과 패킷 수집이 부르므로 그 메시가 화면에 나오지 않는다.
+         */
+        void chooseInitialLODs();
 
         /** @brief 월드 (x, z) 의 지형 높이를 구합니다. 지형 밖이거나 구멍이면 false 를 반환합니다. */
         [[nodiscard]] bool tryGetHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const { return _heightfield.tryGetHeightAt( worldX, worldZ, outHeight ); }
@@ -317,8 +322,10 @@ namespace sw
         void composeAllBeforeChunks( const vector<float32>& listBase );
         /** @brief 샘플 사각형 @p sampleRect 를 덮는 내비 타일을 무효로 합니다(매니저가 없으면 아무것도 하지 않는다). */
         void invalidateNavigation( const TerrainSampleRect& sampleRect );
-        /** @brief 지금 LOD 로 청크 배치를 모두 만들어 등록합니다. */
+        /** @brief 청크 배치를 모두 가장 거친 LOD 로 만들어 등록합니다. 그릴 LOD 는 `chooseInitialLODs` · `updateLODs` 가 고릅니다. */
         void createChunks();
+        /** @brief `_listWantedLOD` 를 청크에 적용하고 LOD 나 유효 이웃 LOD 가 바뀐 청크의 메시를 바꿉니다. 바꾼 청크 수를 돌려줍니다. */
+        uint32 applyWantedLODs();
         /**
          * @brief 청크들의 메시를 각자의 현재 LOD 와 이웃 LOD 로 다시 만들어 배치에 적용합니다.
          * @details 정점 만들기(높이장 읽기만)는 워커가 청크마다 나눠 돌고, 메시 생성과 배치 교체는 이 스레드가 한다. LOD 고리를 넘는 프레임은
@@ -442,6 +449,8 @@ namespace sw
         uint8 _bHolesWritten : 1; ///< 마지막 `reloadTerrain` 뒤에 `writeHoles` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
         PROPERTY( NoSave )
         uint8 _bResolutionReplaced : 1; ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다
+        PROPERTY( NoSave )
+        uint8 _bLODPending : 1; ///< 청크가 자리만 잡은 가장 거친 메시다 — 아직 시점으로 LOD 를 고르지 않았다(`chooseInitialLODs`)
         PROPERTY( NoSave )
         string _loadedHeightfieldPath; ///< 마지막으로 읽은 높이장 경로 — 같은 경로를 다시 읽을 때만 편집을 넘긴다
         /**
