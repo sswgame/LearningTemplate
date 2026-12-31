@@ -3,12 +3,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
-#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Physics/Cloth/ClothComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -170,10 +168,10 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
 }
 
 /**
- * @brief [ClothLODTest] 천이 올린 정점의 탄젠트는 갱신마다 정렬부터 다시 구한 값(`MeshTangentBuilder::computeTangents`)과 비트까지 같고, UV 는 격자 자리(열 · 행을 0..1 로 편 값)다
- * @details 변이: 동적 메시가 앞 갱신의 정점 순서로 구한 탄젠트가 다시 구한 값과 다르면 비트 대조가 지고, 천이 칸의 귀와 UV 를 어긋나게 풀면 UV 단언이 진다.
+ * @brief [ClothLODTest] 천 메시는 노멀 · 탄젠트를 GPU 모프 컴퓨트에 맡기고, 앞면 삼각형은 +Z · 뒷면은 -Z 로 감기며, UV 는 격자 자리(열 · 행을 0..1 로 편 값)다
+ * @details 변이: GPU 변형을 켜지 않으면 첫 단언이 지고, 감김이 뒤집히면 컴퓨트 노멀이 뒤집혀 그 면이 컬링되며 감김 단언이 진다. 칸의 귀와 UV 를 어긋나게 풀면 UV 단언이 진다.
  */
-SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
+SW_TEST_CASE( ClothLODTest, RenderMeshWindingAndUVFollowTheGrid )
 {
     using Util = ClothLODTestUtil;
     GameObjectManager manager;
@@ -184,44 +182,35 @@ SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
     SW_REQUIRE_NOT_NULL( pCloth );
     vector<float3>& listVertex = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" );
     ClothComponentTestAccess::makeRestVertices( *pCloth, float3{}, quaternion{}, listVertex );
-    const vector<float3> listRest = listVertex;
-    for ( uint32 frame = 0; frame < 4; ++frame )
+    test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
+    // 휜 천(z 가 x 의 제곱을 따른다) — 두 번째 갱신의 벌을 본다.
+    for ( float3& vertex : listVertex )
     {
-        // 갱신마다 다른 만큼 휜다(z 가 x 의 제곱을 따른다) — 위치와 노멀이 함께 바뀐다. 첫 갱신은 쉬는 격자다.
-        for ( size_t index = 0; index < listVertex.size(); ++index )
-        {
-            listVertex[index]._z = listRest[index]._x * listRest[index]._x * static_cast<float32>( frame );
-        }
-        test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
-        SW_REQUIRE_NOT_NULL( pMesh->getRawMesh() );
-        const shared_ptr<const MeshDynamicVertices> pVertices = pMesh->getRawMesh()->getDynamicVertices();
-        SW_REQUIRE_TRUE( pVertices != nullptr );
-        // 탄젠트는 위치 · 노멀 · UV 만으로 정해진다 — 올린 정점에서 다시 구하면 올린 값 그대로여야 한다.
-        vector<MeshVertex> listExpected = pVertices->_listVertex;
-        MeshTangentBuilder::computeTangents( listExpected, pMesh->getRawMesh()->getIndices() );
-        SW_EXPECT_TRUE( Memory::compare( listExpected.data(), pVertices->_listVertex.data(), listExpected.size() * sizeof( MeshVertex ) ) == 0 );
+        vertex._z = vertex._x * vertex._x;
     }
+    test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
+    SW_REQUIRE_NOT_NULL( pMesh->getRawMesh() );
+    SW_EXPECT_TRUE( pMesh->getRawMesh()->isGPUMorphEnabled() );
 
-    // 앞 · 뒷면 모두 삼각형의 감김이 가리키는 쪽이 정점 노멀 쪽이다(양면 천, 칸 100 × 삼각형 넷). 감김이 뒤집히면 그 면이 컬링돼 안 보인다.
     const vector<uint32>&     listIndex   = pMesh->getRawMesh()->getIndices();
     const vector<MeshVertex>& listCurrent = pMesh->getRawMesh()->getDynamicVertices()->_listVertex;
-    SW_REQUIRE_EQUAL( size_t( 1200 ), listIndex.size() );
+    SW_REQUIRE_EQUAL( size_t( 1200 ), listIndex.size() ); // 앞 · 뒷면, 칸 100 × 삼각형 넷
+    SW_REQUIRE_EQUAL( size_t( 242 ), listCurrent.size() ); // 격자 11 × 11 의 앞 · 뒷면
     uint32 flippedCount = 0;
     for ( size_t corner = 0; corner + 2 < listIndex.size(); corner += 3 )
     {
-        const MeshVertex& first = listCurrent[listIndex[corner]];
-        const float3      face  = ( listCurrent[listIndex[corner + 1]].getPosition() - first.getPosition() ).cross( listCurrent[listIndex[corner + 2]].getPosition() - first.getPosition() );
-        if ( face.dot( float3{ first._arrNormal[0], first._arrNormal[1], first._arrNormal[2] } ) <= 0.0f )
+        const float3  first = listCurrent[listIndex[corner]].getPosition();
+        const float3  face  = ( listCurrent[listIndex[corner + 1]].getPosition() - first ).cross( listCurrent[listIndex[corner + 2]].getPosition() - first );
+        const float32 sign  = listIndex[corner] < 121 ? 1.0f : -1.0f;
+        if ( face._z * sign <= 0.0f )
             ++flippedCount;
     }
     SW_EXPECT_EQUAL( 0u, flippedCount );
 
     // UV — 정점의 위치가 가리키는 격자 정점(행 우선 11 × 11)의 열 · 행이다.
-    constexpr uint32          kGridSize    = 11;
-    const vector<MeshVertex>& listRendered = pMesh->getRawMesh()->getDynamicVertices()->_listVertex;
-    SW_REQUIRE_EQUAL( size_t( 242 ), listRendered.size() ); // 격자 11 × 11 의 앞 · 뒷면
-    uint32 mismatchCount = 0;
-    for ( const MeshVertex& vertex : listRendered )
+    constexpr uint32 kGridSize     = 11;
+    uint32           mismatchCount = 0;
+    for ( const MeshVertex& vertex : listCurrent )
     {
         size_t gridIndex = 0;
         while ( gridIndex < listVertex.size() && Util::isNear( listVertex[gridIndex], vertex.getPosition() ) == false )

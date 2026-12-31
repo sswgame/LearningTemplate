@@ -218,8 +218,6 @@ namespace sw
         PROPERTY( NoSave )
         vector<float3> _listRenderPosition; ///< `tryMakeRenderVertices` 가 마지막에 쓴 메시 공간 위치. 그대로면 다시 올리지 않는다
         PROPERTY( NoSave )
-        vector<float3> _listRenderNormal; ///< `tryMakeRenderVertices` 작업 버퍼(정점 노멀)
-        PROPERTY( NoSave )
         vector<float4x4> _listPinBoneWorld; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
         PROPERTY( NoSave )
         shared_ptr<Mesh> _renderMesh; ///< 메시 컴포넌트에 건 동적 메시(`updateRenderMesh`)

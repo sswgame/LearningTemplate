@@ -365,6 +365,7 @@ namespace sw
          *          동적 메시는 `setGeometry` · `setSkin` · `setLODs` 를 거절한다(렌더 스레드가 첫 기하를 읽는다).
          *          탄젠트는 갱신마다 `MeshTangentBuilder::computeTangents` 와 비트까지 같은 값이다. 어느 정점끼리 묶이는지(위상)가 앞 갱신과 같으면 그때 세운 정점 순서를 다시 써 정렬하지 않는다
          *          (언리얼 · 유니티의 동적 메시처럼 인덱스 버퍼는 한 번 받고 정점만 갈아 끼운다).
+         *          GPU 모프(`setGPUMorphEnabled`)를 켠 동적 메시는 여기서 탄젠트를 구하지 않는다 — 모프 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다(`GPUDeformPool` "동적 메시"). 면이 정점을 나눠 쓰는 인덱스 메시라야 한다.
          * @return 정점이 비었거나, 첫 호출의 인덱스(비우면 정점 목록)가 온전한 삼각형이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
          */
         [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex, vector<uint32>&& listFirstIndex = {} );
@@ -626,7 +627,7 @@ namespace sw
              * @brief 새 벌로 바꿔 끼우고 그 경계를 돌려줍니다. 탄젠트를 여기서 구한다 — 묶음이 앞 갱신과 같으면 정렬하지 않는다(`MeshTangentBuilder::computeTangentsAndReuseOrder`).
              * @param listIndex 첫 기하의 인덱스입니다. 갱신마다 다시 만들지 않는다.
              */
-            MeshBounds update( vector<MeshVertex>&& listVertex, const vector<uint32>& listIndex );
+            MeshBounds update( vector<MeshVertex>&& listVertex, const vector<uint32>& listIndex, bool bComputeTangents );
 
         private:
             shared_ptr<const MeshDynamicVertices> _pVertices;

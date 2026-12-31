@@ -331,9 +331,10 @@ namespace sw
         _bActive   = SW_TRUE;
     }
 
-    MeshBounds Mesh::DynamicGeometry::update( vector<MeshVertex>&& listVertex, const vector<uint32>& listIndex )
+    MeshBounds Mesh::DynamicGeometry::update( vector<MeshVertex>&& listVertex, const vector<uint32>& listIndex, bool bComputeTangents )
     {
-        MeshTangentBuilder::computeTangentsAndReuseOrder( listVertex, listIndex, _listVertexOrder );
+        if ( bComputeTangents )
+            MeshTangentBuilder::computeTangentsAndReuseOrder( listVertex, listIndex, _listVertexOrder );
         const MeshBounds bounds = MeshBounds::compute( listVertex );
         _pVertices              = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ std::move( listVertex ), bounds } );
         return bounds;
@@ -517,7 +518,7 @@ namespace sw
             _dynamic.start( _cpuVertices.getVertices(), _bounds );
             return true;
         }
-        _bounds = _dynamic.update( std::move( listVertex ), _listIndex );
+        _bounds = _dynamic.update( std::move( listVertex ), _listIndex, isGPUMorphEnabled() == false );
         return true;
     }
 

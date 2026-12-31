@@ -37,6 +37,53 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_MorphVerticesRW, 0 );
 
 #include "mesh/mesh_modifier.hlsli"
 
+/// 두 모서리 사이 각도 — 탄젠트를 모서리 각도로 가중한다(`MeshTangentBuilder` 와 같은 규칙).
+float computeCornerAngle( float3 toNext, float3 toPrevious )
+{
+    const float lengthProduct = sqrt( dot( toNext, toNext ) * dot( toPrevious, toPrevious ) );
+    return lengthProduct > 0.0f ? acos( clamp( dot( toNext, toPrevious ) / lengthProduct, -1.0f, 1.0f ) ) : 0.0f;
+}
+
+/**
+ * 동적 메시(천)의 노멀 · 탄젠트를 이웃 삼각형에서 다시 구한다. 표 배치는 GPUMorphRestPool::appendNeighborTable.
+ * 노멀은 면 넓이로, 탄젠트는 모서리 각도로 가중한다. 동적 메시의 레스트는 위치 w = u, 노멀 x = v 다.
+ */
+void recomputeNormalAndTangent( uint vertexIndex, uint baseVertex, uint tableStart, inout float3 outNormal, inout float3 outTangent )
+{
+    const float4 head  = g_DeformPrograms[tableStart + ( vertexIndex - baseVertex )];
+    const uint   first = tableStart + (uint)head.x;
+    const uint   count = (uint)head.y;
+
+    const uint   element    = vertexIndex * SW_MORPH_FLOAT4_PER_VERTEX;
+    const float3 position   = g_RestVertices[element].xyz;
+    const float2 uv         = float2( g_RestVertices[element].w, g_RestVertices[element + 1u].x );
+    float3       normalSum  = float3( 0.0f, 0.0f, 0.0f );
+    float3       tangentSum = float3( 0.0f, 0.0f, 0.0f );
+    for ( uint index = 0u; index < count; ++index )
+    {
+        const float4 corner     = g_DeformPrograms[first + index];
+        const uint   nextRest   = ( baseVertex + (uint)corner.x ) * SW_MORPH_FLOAT4_PER_VERTEX;
+        const uint   lastRest   = ( baseVertex + (uint)corner.y ) * SW_MORPH_FLOAT4_PER_VERTEX;
+        const float3 toNext     = g_RestVertices[nextRest].xyz - position;
+        const float3 toPrevious = g_RestVertices[lastRest].xyz - position;
+        normalSum += cross( toNext, toPrevious );
+
+        const float2 toNextUV     = float2( g_RestVertices[nextRest].w, g_RestVertices[nextRest + 1u].x ) - uv;
+        const float2 toPreviousUV = float2( g_RestVertices[lastRest].w, g_RestVertices[lastRest + 1u].x ) - uv;
+        const float  determinant  = toNextUV.x * toPreviousUV.y - toPreviousUV.x * toNextUV.y;
+        if ( determinant != 0.0f )
+        {
+            const float3 faceTangent   = ( toNext * toPreviousUV.y - toPrevious * toNextUV.y ) / determinant;
+            const float  lengthSquared = dot( faceTangent, faceTangent );
+            if ( lengthSquared > 0.0f )
+                tangentSum += faceTangent * ( computeCornerAngle( toNext, toPrevious ) / sqrt( lengthSquared ) );
+        }
+    }
+    const float normalLengthSquared = dot( normalSum, normalSum );
+    outNormal                       = normalLengthSquared > 0.0f ? normalSum / sqrt( normalLengthSquared ) : float3( 0.0f, 1.0f, 0.0f );
+    outTangent                      = tangentSum;
+}
+
 /// assert 의 범위 검사가 쓰는 레스트 버퍼 원소 수입니다(assert 변형에서만 평가된다).
 uint getRestVertexElementCount()
 {
@@ -61,7 +108,12 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 
     // 변형은 **정점 노멀 방향**으로 민다(원점 기준 방향은 원점 중심 도형에만 맞아 바닥 평면 같은 건 엉뚱하게 밀린다).
     const float3 restPosition = restPositionElement.xyz;
-    const float3 restNormal   = normalize( restNormalElement.xyz );
+    const uint   slot         = (uint)max( restNormalElement.w - 1.0f, 0.0f );
+    SW_GPU_ASSERT( message, restNormalElement.w <= 0.5f || slot < MeshDeform::countProgramElements(), "deform program slot %u is outside the program table", slot );
+    const float4 slotHead = restNormalElement.w > 0.5f ? g_DeformPrograms[slot] : float4( -1.0f, 0.0f, 0.0f, 0.0f );
+    const bool   bDynamic = slotHead.z > 0.5f;
+    // 동적 메시의 노멀 칸은 UV 다 — 아래 물결의 노멀로 읽지 않는다.
+    const float3 restNormal = bDynamic ? float3( 0.0f, 1.0f, 0.0f ) : normalize( restNormalElement.xyz );
 
     // 위상을 위치에서 뽑아 정점마다 어긋나게 한다 — 전부 같은 위상이면 도형이 통째로 커졌다 작아질 뿐
     // 모양이 변하지 않아, 변형이 실제로 걸렸는지 그림으로 구분할 수 없다.
@@ -82,27 +134,30 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     float3 normal   = normalize( restNormal - tangentialGradient );
 
     // 변형 프로그램이 있는 메시 — 물결 대신 프로그램 결과를 쓴다(한 출구, early return 없음)
-    const uint slot = (uint)max( restNormalElement.w - 1.0f, 0.0f );
-    SW_GPU_ASSERT( message, restNormalElement.w <= 0.5f || slot < MeshDeform::countProgramElements(), "deform program slot %u is outside the program table", slot );
-    const float programStart = restNormalElement.w > 0.5f ? g_DeformPrograms[slot].x : -1.0f;
-    if ( programStart >= 0.0f )
+    const float programStart   = slotHead.x;
+    float3      restTangentXYZ = g_RestVertices[element + 2u].xyz;
+    if ( bDynamic )
+    {
+        position = restPosition;
+        recomputeNormalAndTangent( vertexIndex, (uint)slotHead.y, (uint)programStart, normal, restTangentXYZ );
+    }
+    else if ( programStart >= 0.0f )
     {
         position = restPosition;
         normal   = restNormalElement.xyz;
         // mesh_modifier 의 범위 검사(SW_GPU_CHECK)가 기억한 첫 실패를 END 가 한 번 적는다
         SW_GPU_CHECKS_BEGIN( checks, message )
-        MeshDeform::applyProgram( (uint)programStart, vertexIndex - (uint)g_DeformPrograms[slot].y, position, normal, checks );
+        MeshDeform::applyProgram( (uint)programStart, vertexIndex - (uint)slotHead.y, position, normal, checks );
         SW_GPU_CHECKS_END( checks )
     }
 
     // 탄젠트 — 변형은 노멀만 바꾸므로 레스트 탄젠트를 새 노멀에 다시 직교화한다. w(바이탄젠트 부호)는 레스트 그대로라 싣지 않는다.
-    const float4 restTangent     = g_RestVertices[element + 2u];
-    const float3 orthogonal      = restTangent.xyz - normal * dot( normal, restTangent.xyz );
+    const float3 orthogonal      = restTangentXYZ - normal * dot( normal, restTangentXYZ );
     const float  tangentLength   = length( orthogonal );
     const uint   word            = vertexIndex * SW_MORPH_RESULT_WORDS_PER_VERTEX;
     g_MorphVerticesRW[word]      = asuint( position.x );
     g_MorphVerticesRW[word + 1u] = asuint( position.y );
     g_MorphVerticesRW[word + 2u] = asuint( position.z );
     g_MorphVerticesRW[word + 3u] = Octahedral::pack( normal );
-    g_MorphVerticesRW[word + 4u] = Octahedral::pack( tangentLength > 1e-6f ? orthogonal / tangentLength : restTangent.xyz );
+    g_MorphVerticesRW[word + 4u] = Octahedral::pack( tangentLength > 1e-6f ? orthogonal / tangentLength : g_RestVertices[element + 2u].xyz );
 }

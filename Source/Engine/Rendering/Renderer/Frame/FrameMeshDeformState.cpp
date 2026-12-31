@@ -120,6 +120,7 @@ namespace sw
                                    engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._meshDeformPoolMaxVertices );
             // 변형 프로그램(에디터 모디파이어 미리보기)은 레스트와 따로 바뀐다 - 번호가 바뀐 프레임에만 올린다
             _meshMorphPool.updateDeformPrograms( phase );
+            _meshMorphPool.uploadDynamicVertices( phase.getDevice(), gpuScene.getDynamicMeshes() );
         }
         {
             SW_PROFILE_SCOPE( "RT.Deform.uploadSkinPalettes" );

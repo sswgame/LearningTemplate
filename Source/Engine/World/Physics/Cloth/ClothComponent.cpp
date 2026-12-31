@@ -26,7 +26,6 @@ namespace sw
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _listVertex{}
         , _listRenderPosition{}
-        , _listRenderNormal{}
         , _listPinBoneWorld{}
         , _renderMesh{}
         , _renderColumnCount{ 0 }
@@ -389,43 +388,28 @@ namespace sw
         if ( bGridMismatch )
             return false;
 
-        // 메시 공간 위치와, 격자 삼각형(`forEachGridCell` 의 둘)의 면 노멀을 정점마다 더한 매끈한 노멀.
         _listRenderPosition.resize( vertexCount );
         for ( size_t index = 0; index < vertexCount; ++index )
         {
             _listRenderPosition[index] = float3::transform( listWorldVertex[index], worldToLocal );
         }
-        _listRenderNormal.assign( vertexCount, float3{ 0.0f, 0.0f, 0.0f } );
         const vector<float3>& listPosition = _listRenderPosition;
-        vector<float3>&       listNormal   = _listRenderNormal;
-        forEachGridCell( [&listPosition, &listNormal]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
-        {
-            const float3 firstFace  = ( listPosition[bottomLeft] - listPosition[topLeft] ).cross( listPosition[topRight] - listPosition[topLeft] );
-            const float3 secondFace = ( listPosition[bottomLeft] - listPosition[topRight] ).cross( listPosition[bottomRight] - listPosition[topRight] );
-            listNormal[topLeft] += firstFace;
-            listNormal[bottomLeft] += firstFace + secondFace;
-            listNormal[topRight] += firstFace + secondFace;
-            listNormal[bottomRight] += secondFace;
-        } );
-        for ( float3& normal : listNormal )
-        {
-            normal = normal.normalized(); // 넓이가 0 인 곳(접혀 겹친 정점)은 0 노멀이다
-        }
 
         const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
         const float32 vStep = 1.0f / static_cast<float32>( _rowCount - 1 );
-        // 앞면 정점은 격자 번호, 뒷면 정점(노멀 반대)은 그 뒤 격자 번호 자리다 — 삼각형은 `makeRenderIndices` 가 잇는다.
+        // 앞면 정점은 격자 번호, 뒷면 정점은 그 뒤 격자 번호 자리다 — 삼각형은 `makeRenderIndices` 가 잇는다.
+        // 노멀 · 탄젠트는 모프 컴퓨트가 삼각형 감김에서 구한다. 여기의 노멀은 첫 기하의 자리 값일 뿐이다.
         outListVertex.reserve( vertexCount * 2 );
         for ( uint32 face = 0; face < 2; ++face )
         {
-            const float32 faceSign = face == 0 ? 1.0f : -1.0f;
+            const float3 faceNormal{ 0.0f, 0.0f, face == 0 ? 1.0f : -1.0f };
             for ( uint32 row = 0; row < _rowCount; ++row )
             {
                 for ( uint32 column = 0; column < _columnCount; ++column )
                 {
                     const uint32 index = row * _columnCount + column;
                     const float2 uv{ static_cast<float32>( column ) * uStep, static_cast<float32>( row ) * vStep };
-                    outListVertex.push_back( MeshVertex::make( listPosition[index], listNormal[index] * faceSign, uv ) );
+                    outListVertex.push_back( MeshVertex::make( listPosition[index], faceNormal, uv ) );
                 }
             }
         }
@@ -537,7 +521,8 @@ namespace sw
         const bool bNewMesh = bOwnMesh == false || _renderColumnCount != _columnCount || _renderMesh->getVertexCount() != vertexCount * 2;
         if ( bNewMesh )
         {
-            _renderMesh        = Mesh::create( MeshCPUAccess::Keep );
+            _renderMesh = Mesh::create( MeshCPUAccess::Keep );
+            _renderMesh->setGPUMorphEnabled( true ); // 노멀 · 탄젠트는 모프 컴퓨트가 구한다
             _renderColumnCount = _columnCount;
         }
         outUpdate = RenderUpdate{ this, pMesh, worldToLocal, bNewMesh ? SW_TRUE : SW_FALSE, SW_FALSE };

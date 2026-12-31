@@ -858,4 +858,22 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinInstanceRequiredOverflowIsReported )
     pool.release( &device );
 }
 
+/**
+ * @brief [GPUSpanPoolUploadTest] 이웃 삼각형 표는 정점마다 (시작 거리, 삼각형 수)와, 모서리마다 감김 순의 다른 두 꼭짓점이다(mesh_morph.hlsl 이 읽는 배치)
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, NeighborTableListsTheOtherTwoCorners )
+{
+    const vector<uint32> listIndex{ 0, 1, 2, 2, 1, 3 };
+    vector<float4>       listElement{ float4{ 7.0f, 7.0f, 7.0f, 7.0f } }; // 앞 내용 뒤에 붙인다
+    GPUMorphRestPool::appendNeighborTable( listIndex, 4, listElement );
+
+    const float32 arrExpected[10][2] = { { 4, 1 }, { 5, 2 }, { 7, 2 }, { 9, 1 }, { 1, 2 }, { 2, 0 }, { 3, 2 }, { 0, 1 }, { 1, 3 }, { 2, 1 } };
+    SW_REQUIRE_EQUAL( size_t( 11 ), listElement.size() );
+    for ( size_t index = 0; index < 10; ++index )
+    {
+        SW_EXPECT_EQUAL( arrExpected[index][0], listElement[index + 1]._x );
+        SW_EXPECT_EQUAL( arrExpected[index][1], listElement[index + 1]._y );
+    }
+}
+
 SW_TEST_FILE_END()
