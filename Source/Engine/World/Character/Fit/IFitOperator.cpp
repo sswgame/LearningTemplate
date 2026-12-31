@@ -223,14 +223,13 @@ namespace sw
 
             static void applySurface( FitSolveState& state, const IFitOperator::PairContext& pair, float32 strength, float32 margin, float32 search, float32 falloffWidth )
             {
-                const FitSolveState::PartState& inner       = state._listPart[pair._innerPart];
-                const SurfaceBVH&               surface     = state.updateLayerSurface( pair._outerPart );
-                const uint16                    outerFilter = static_cast<uint16>( pair._outerPart );
+                const FitSolveState::PartState& inner   = state._listPart[pair._innerPart];
+                const SurfaceBVH&               surface = state.updateSurface( pair._outerPart );
                 vector<float32>                 listAmount( inner._listPosition.size(), 0.0f );
                 // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 · 교차 스크래치에만 쓴다.
                 EngineThreadAccess::parallelFor(
                     static_cast<uint32>( listAmount.size() ), ParallelSchedule::byCost(),
-                    [&inner, &surface, outerFilter, search, margin]( uint32 start, uint32 end, span<float32> outListAmount )
+                    [&inner, &surface, search, margin]( uint32 start, uint32 end, span<float32> outListAmount )
                 {
                     vector<SlotHandle>         listScratch;
                     vector<SurfaceBVH::RayHit> listHit;
@@ -238,7 +237,7 @@ namespace sw
                     {
                         // 안쪽(법선 반대)으로 쏴서 바깥 부품을 지나는 가장 깊은 면이 바깥 겹의 안면이다. 그보다 안으로 당긴다.
                         const float3 inward = -inner._listNormal[vertex];
-                        surface.collectHits( inner._listPosition[vertex], inward, search, listScratch, listHit, outerFilter );
+                        surface.collectHits( inner._listPosition[vertex], inward, search, listScratch, listHit );
                         if ( listHit.empty() == false )
                             outListAmount[vertex - start] = listHit.back()._distance + margin;
                     }
@@ -281,13 +280,12 @@ namespace sw
                 const float32     distance     = IFitOperatorInternal::findArgumentOr( pair, "distance", outer._pProfile->_pushDistance );
                 const float32     search       = IFitOperatorInternal::findArgumentOr( pair, "searchDistance", IFitOperatorInternal::kDefaultSearchDistance );
                 const float32     falloffWidth = IFitOperatorInternal::findArgumentOr( pair, "falloffWidth", outer._pProfile->_falloffWidth );
-                const SurfaceBVH& surface      = state.updateLayerSurface( pair._innerPart );
-                const uint16      innerFilter  = static_cast<uint16>( pair._innerPart );
+                const SurfaceBVH& surface      = state.updateSurface( pair._innerPart );
                 vector<float32>   listAmount( outer._listPosition.size(), 0.0f );
                 // 정점마다 광선 둘이라 구간으로 나눠 돌린다. 본문은 바깥 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
                 EngineThreadAccess::parallelFor(
                     static_cast<uint32>( listAmount.size() ), ParallelSchedule::byCost(),
-                    [&outer, &surface, innerFilter, search, distance]( uint32 start, uint32 end, span<float32> outListAmount )
+                    [&outer, &surface, search, distance]( uint32 start, uint32 end, span<float32> outListAmount )
                 {
                     vector<SlotHandle> listScratch;
                     for ( uint32 vertex = start; vertex < end; ++vertex )
@@ -295,14 +293,14 @@ namespace sw
                         const float3& position = outer._listPosition[vertex];
                         const float3& normal   = outer._listNormal[vertex];
                         // 바깥으로 쏴서 안쪽 부품의 뒷면에 맞으면 그 안에 묻힌 것이다.
-                        const optional<SurfaceBVH::RayHit> insideHit = surface.findNearestHit( position, normal, search, listScratch, innerFilter );
+                        const optional<SurfaceBVH::RayHit> insideHit = surface.findNearestHit( position, normal, search, listScratch );
                         if ( insideHit.has_value() && insideHit->_bFrontFace == SW_FALSE )
                         {
                             outListAmount[vertex - start] = insideHit->_distance + distance;
                             continue;
                         }
                         // 밖에 있어도 거리보다 가까우면 그만큼 띄운다.
-                        const optional<SurfaceBVH::RayHit> outsideHit = surface.findNearestHit( position, -normal, distance, listScratch, innerFilter );
+                        const optional<SurfaceBVH::RayHit> outsideHit = surface.findNearestHit( position, -normal, distance, listScratch );
                         if ( outsideHit.has_value() && outsideHit->_bFrontFace == SW_TRUE )
                             outListAmount[vertex - start] = distance - outsideHit->_distance;
                     }
@@ -353,15 +351,14 @@ namespace sw
                 }
                 if ( bAnyAsked == false )
                     return;
-                const float32                   distance    = IFitOperatorInternal::findArgumentOr( pair, "distance", inner._pProfile->_coverageDistance );
-                const SurfaceBVH&               surface     = state.updateLayerSurface( pair._outerPart );
-                const uint16                    outerFilter = static_cast<uint16>( pair._outerPart );
-                const FitSolveState::PartState& innerRead   = inner;
+                const float32                   distance  = IFitOperatorInternal::findArgumentOr( pair, "distance", inner._pProfile->_coverageDistance );
+                const SurfaceBVH&               surface   = state.updateSurface( pair._outerPart );
+                const FitSolveState::PartState& innerRead = inner;
                 vector<uint8>                   listVertexCovered( inner._listPosition.size(), SW_FALSE );
                 // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 물을 정점 표시 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
                 EngineThreadAccess::parallelFor(
                     static_cast<uint32>( listVertexCovered.size() ), ParallelSchedule::byCost(),
-                    [&innerRead, &surface, &listVertexAsked = std::as_const( listVertexAsked ), distance, outerFilter]( uint32 start, uint32 end, span<uint8> outCovered )
+                    [&innerRead, &surface, &listVertexAsked = std::as_const( listVertexAsked ), distance]( uint32 start, uint32 end, span<uint8> outCovered )
                 {
                     vector<SlotHandle> listScratch;
                     for ( uint32 vertex = start; vertex < end; ++vertex )
@@ -370,7 +367,7 @@ namespace sw
                             continue;
                         const float3& normal = innerRead._listNormal[vertex];
                         const float3  origin = innerRead._listPosition[vertex] + normal * IFitOperatorInternal::kRayStartOffset;
-                        if ( surface.findNearestHit( origin, normal, distance, listScratch, outerFilter ).has_value() )
+                        if ( surface.hasHit( origin, normal, distance, listScratch ) )
                             outCovered[vertex - start] = SW_TRUE;
                     }
                 },
@@ -424,21 +421,20 @@ namespace sw
         private:
             static void countInside( FitSolveState& state, uint32 testedPart, uint32 surfacePart, float32 tolerance, float32 search, FitReport::Penetration& inoutPenetration )
             {
-                const FitSolveState::PartState& tested        = state._listPart[testedPart];
-                const SurfaceBVH&               surface       = state.updateLayerSurface( surfacePart );
-                const uint16                    surfaceFilter = static_cast<uint16>( surfacePart );
+                const FitSolveState::PartState& tested  = state._listPart[testedPart];
+                const SurfaceBVH&               surface = state.updateSurface( surfacePart );
                 // 정점마다 가장 가까운 점 하나라 거리는 구간으로 나눠 구하고(본문은 읽기만 하고 제 칸 · 제 스크래치에 쓴다), 세기 · 점 모으기는 정점 순서로 한다.
                 vector<float32> listSignedDistance( tested._listPosition.size(), 0.0f );
                 vector<uint8>   listFound( tested._listPosition.size(), SW_FALSE );
                 EngineThreadAccess::parallelFor(
                     static_cast<uint32>( listSignedDistance.size() ), ParallelSchedule::byCost(),
-                    [&tested, &surface, search, surfaceFilter]( uint32 start, uint32 end, span<float32> outListSignedDistance, span<uint8> outFound )
+                    [&tested, &surface, search]( uint32 start, uint32 end, span<float32> outListSignedDistance, span<uint8> outFound )
                 {
                     vector<SlotHandle> listScratch;
                     for ( uint32 vertex = start; vertex < end; ++vertex )
                     {
                         const float3&                            position = tested._listPosition[vertex];
-                        const optional<SurfaceBVH::ClosestPoint> closest  = surface.findClosestPoint( position, search, listScratch, surfaceFilter );
+                        const optional<SurfaceBVH::ClosestPoint> closest  = surface.findClosestPoint( position, search, listScratch );
                         if ( closest.has_value() == false )
                             continue;
                         outListSignedDistance[vertex - start] = ( position - closest->_point ).dot( closest->_normal );

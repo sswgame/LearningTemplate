@@ -77,12 +77,13 @@ namespace
             bool                       _bSucceeded{ false };
         };
 
-        static Assembled assemble( const ResolvedAppearance& resolved, const vector<AppearanceMeshPart>& listPart, const FitTables& tables, ParallelForWrapFunction pWrapper )
+        static Assembled assemble( const ResolvedAppearance& resolved, const vector<AppearanceMeshPart>& listPart, const FitTables& tables, ParallelForWrapFunction pWrapper,
+                                   const CharacterBoneArray& bindBones = CharacterBoneArray{} )
         {
             const ScopedParallelForWrapper wrapper{ pWrapper };
             Assembled                      result;
             result._listPart   = listPart;
-            result._bSucceeded = AppearanceMeshPart::assemble( nullptr, resolved, result._listPart, &tables, CharacterBoneArray{}, result._listMesh, result._report, &result._fit );
+            result._bSucceeded = AppearanceMeshPart::assemble( nullptr, resolved, result._listPart, &tables, bindBones, result._listMesh, result._report, &result._fit );
             return result;
         }
 
@@ -244,6 +245,53 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleMatchesSerialBytes )
         }
         SW_EXPECT_TRUE( bMoved );
     }
+}
+
+/**
+ * @brief [AppearanceMeshAssemblyTest] 몸 수정이 숨긴 영역은 피팅이 정점 영역을 구했든(숨김 영역을 가진 옷) 구하지 않았든 몸에서 같은 삼각형을 빼는지 검증
+ */
+SW_TEST_CASE( AppearanceMeshAssemblyTest, ResolvedHiddenRegionDoesNotNeedTheFitTable )
+{
+    using Internal = AppearanceMeshAssemblyTestInternal;
+    FitTables tables;
+    SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables>
+        <Layer name="Body" order="0"/><Layer name="Shirt" order="10"/><Region name="Arm" bones="b0 b1 b2" minWeight="0.5"/><Region name="Nobody" group="absent"/>
+        <Profile name="Skin" rigidity="0"/><Profile name="Cloth" rigidity="0"/></FitTables>)",
+                                                  "test" ) );
+    FitPartDef bodyFit;
+    FitPartDef plainFit;
+    FitPartDef hidingFit;
+    SW_REQUIRE_TRUE( bodyFit.loadFromDetachedText( R"(<PartFit layer="Body" profile="Skin"/>)", "body" ) );
+    SW_REQUIRE_TRUE( plainFit.loadFromDetachedText( R"(<PartFit layer="Shirt" profile="Cloth"/>)", "plain" ) );
+    SW_REQUIRE_TRUE( hidingFit.loadFromDetachedText( R"(<PartFit layer="Shirt" profile="Cloth"><Hide region="Nobody"/></PartFit>)", "hiding" ) ); // 몸에 없는 영역이라 아무것도 숨기지 않는다
+    CharacterBoneArray bones;
+    for ( const utf8* pName : { "b0", "b1", "b2", "b3" } )
+    {
+        SW_REQUIRE_TRUE( bones.addBone( hashed_string( pName ), -1, float4x4::Identity ).has_value() );
+    }
+    const shared_ptr<Mesh> body  = Internal::makeQuads( 2u );
+    const shared_ptr<Mesh> shirt = Internal::makeQuads( 1u, float3{ 0.0f, 0.0f, 1.0f } );
+    ResolvedAppearance     resolved;
+    resolved._listHiddenRegion.push_back( hashed_string( "Arm" ) );
+    const auto assembleWith = [&]( const FitPartDef& shirtFit )
+    {
+        const vector<AppearanceMeshPart> listPart{
+            AppearanceMeshPart{ hashed_string( "Body" ),          hashed_string{},  body.get(),  &bodyFit},
+            AppearanceMeshPart{hashed_string( "Shirt" ), hashed_string( "Torso" ), shirt.get(), &shirtFit}
+        };
+        return Internal::assemble( resolved, listPart, tables, nullptr, bones );
+    };
+    const Internal::Assembled withTable    = assembleWith( hidingFit );
+    const Internal::Assembled withoutTable = assembleWith( plainFit );
+    SW_REQUIRE_TRUE( withTable._bSucceeded );
+    Internal::expectSameAssembly( withTable, withoutTable );
+    // 사각형마다 앞 삼각형(뼈 b0 · b1 · b2)만 영역 안이다. 뒤 삼각형은 b3 을 쓴다.
+    const FitPartResult& bodyResult = withoutTable._fit._listPart[0];
+    SW_EXPECT_EQUAL( 2u, bodyResult._cutTriangleCount );
+    SW_EXPECT_FALSE( bodyResult.isTriangleVisible( 0 ) );
+    SW_EXPECT_TRUE( bodyResult.isTriangleVisible( 1 ) );
+    SW_EXPECT_FALSE( bodyResult.isTriangleVisible( 2 ) );
+    SW_EXPECT_TRUE( bodyResult.isTriangleVisible( 3 ) );
 }
 
 /**

@@ -53,7 +53,7 @@ namespace
         string_view _name;
     };
 
-    /** @brief 안쪽 부품(0)과 바깥 부품(1)의 풀이 상태입니다. 형상 · 프로필 · 고리를 채우고 `populate` 를 부른 뒤 연산을 겁니다. 겹마다 부품 하나입니다. */
+    /** @brief 안쪽 부품(0)과 바깥 부품(1)의 풀이 상태입니다. 형상 · 프로필 · 고리를 채우고 `populate` 를 부른 뒤 연산을 겁니다. */
     struct FitOperatorTestScene
     {
         AppearanceGeometry  _innerGeometry{};
@@ -74,7 +74,6 @@ namespace
             _innerInput = FitPartInput{ hashed_string( "Inner" ), &_innerGeometry, &_innerFit };
             _outerInput = FitPartInput{ hashed_string( "Outer" ), &_outerGeometry, &_outerFit };
             _state._listPart.resize( 2 );
-            _state._listLayerSurface.resize( 2 );
             addPart( 0, _innerGeometry, _innerInput, _innerProfile );
             addPart( 1, _outerGeometry, _outerInput, _outerProfile );
             _state._pReport     = &_report;
@@ -121,12 +120,8 @@ namespace
             part._listDisplacementCount.assign( geometry.getVertexCount(), 0u );
             part._listCovered.assign( geometry.getTriangleCount(), static_cast<uint8>( SW_FALSE ) );
             part._listFalloffAxis.assign( geometry.getVertexCount(), float3::Zero );
-            part._pInput        = &input;
-            part._pProfile      = &profile;
-            part._layerIndex    = partIndex;
-            SurfaceBVH& surface = _state._listLayerSurface[partIndex];
-            part._surfaceIndex  = surface.addSurface( static_cast<uint16>( partIndex ), part._listPosition, geometry._listIndex );
-            surface.build();
+            part._pInput   = &input;
+            part._pProfile = &profile; // 표면은 연산이 물을 때 짓는다(`FitSolveState::updateSurface`)
         }
     };
 
@@ -597,7 +592,7 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
 }
 
 /**
- * @brief [FitOperatorTest] 기본 연산이 알리는 물을 부품(`collectAskedParts`)이 실제로 묻는 겹과 같다 — 빠지면 그 겹을 직렬로 짓고, 남으면 쓰지 않을 트리를 짓는다
+ * @brief [FitOperatorTest] 기본 연산이 알리는 물을 부품(`collectAskedParts`)이 실제로 묻는 부품과 같다 — 빠지면 그 표면을 직렬로 짓고, 남으면 쓰지 않을 트리를 짓는다
  */
 SW_TEST_CASE( FitOperatorTest, AskedPartsMatchSurfacesTheOperatorReads )
 {

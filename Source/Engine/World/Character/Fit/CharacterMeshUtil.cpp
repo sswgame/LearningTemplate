@@ -482,8 +482,7 @@ namespace sw
         AppearanceGeometry bodyGeometry;
         CharacterMeshUtil::makeWeldedGeometry( body, bodyGeometry );
         SurfaceBVH bodySurface;
-        (void)bodySurface.addSurface( 0, bodyGeometry._listPosition, bodyGeometry._listIndex );
-        bodySurface.build();
+        bodySurface.build( bodyGeometry._listPosition, bodyGeometry._listIndex );
 
         // 장비는 모서리마다 한 점 — 같은 자리의 모서리는 같은 몸 위치에 묶이므로 이음매가 벌어지지 않는다.
         AppearanceGeometry garment;

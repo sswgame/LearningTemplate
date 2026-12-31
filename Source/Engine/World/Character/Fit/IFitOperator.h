@@ -55,8 +55,8 @@ namespace sw
         /** @brief 이 인자 이름을 아는지 반환합니다. 테이블을 로드할 때 호출합니다(모르는 인자는 오류입니다). */
         virtual bool canAcceptArgument( const hashed_string& name ) const = 0;
         /**
-         * @brief `execute` 가 겹 표면(`FitSolveState::updateLayerSurface`)을 물을 부품 번호를 @p inoutListPart 에 더합니다. 표면을 묻지 않으면 더하지 않습니다.
-         * @details 풀이가 단계를 걸기 전에 그 겹들의 BVH 를 나눠 짓는다. 빠뜨려도 결과는 같고 그 겹을 물을 때 혼자 짓는다.
+         * @brief `execute` 가 표면(`FitSolveState::updateSurface`)을 물을 부품 번호를 @p inoutListPart 에 더합니다. 표면을 묻지 않으면 더하지 않습니다.
+         * @details 풀이가 단계를 걸기 전에 그 부품들의 BVH 를 나눠 짓는다. 빠뜨려도 결과는 같고 그 부품을 물을 때 혼자 짓는다.
          */
         virtual void collectAskedParts( const FitSolveState& state, const PairContext& pair, vector<uint32>& inoutListPart ) const = 0;
         /** @brief 짝 하나에 연산을 겁니다. */
