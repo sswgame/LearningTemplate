@@ -233,12 +233,12 @@ namespace sw
         if ( pLibrary == nullptr )
             return false;
 
-        // 뱅크를 로드하듯 클립 디코드를 미리 요청해 둔다. 첫 재생이 디코드를 기다리지 않게 하려는 것이다.
+        // 뱅크를 로드하듯 짧은 소리의 압축 바이트만 미리 읽는다. 풀어 두면 허브 라이브러리 하나(클립 303 개)가 68 MB 를 상주시키고, 한 판이 내는 소리는 그 일부다. 푸는 것은 `postEvent` 가 요청한다.
         for ( const AudioEventDef& event : pLibrary->_listEvent )
         {
             for ( const AudioClipEntry& clip : event._listClip )
             {
-                _clipCache.requestClip( clip._path.getKey() );
+                _clipCache.preloadClip( clip._path.getKey() );
             }
         }
         Command command   = Command::make( CommandType::SetLibrary );
@@ -307,11 +307,22 @@ namespace sw
 
     void AudioEngine::unloadEventLibrary( const hashed_string& libraryName )
     {
+        shared_ptr<const AudioEventLibrary> pLibrary;
         {
             scoped_lock<mutex> lock{ _libraryMutex };
-            if ( _mapGameLibrary.erase( libraryName ) == 0 )
+            const auto         iter = _mapGameLibrary.find( libraryName );
+            if ( iter == _mapGameLibrary.end() )
                 return;
+            pLibrary = iter->second;
+            _mapGameLibrary.erase( iter );
             _libraryGeneration.fetch_add( 1, std::memory_order_release );
+        }
+        for ( const AudioEventDef& event : pLibrary->_listEvent )
+        {
+            for ( const AudioClipEntry& clip : event._listClip )
+            {
+                _clipCache.dropPreload( clip._path.getKey() ); // 다른 라이브러리도 쓰는 소리면 처음 낼 때 읽는다
+            }
         }
         Command command = Command::make( CommandType::SetLibrary );
         command._name   = libraryName;

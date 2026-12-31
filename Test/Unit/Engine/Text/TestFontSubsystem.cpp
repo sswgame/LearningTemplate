@@ -4,9 +4,11 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/File/ByteRange.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetIO.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
@@ -14,11 +16,14 @@
 #include "Engine/Text/TextItemizer.h"
 #include "Engine/Text/TextLayoutEngine.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Memory/MemoryTestAccess.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 #include "Unit/Engine/Text/FontSubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestFontSubsystem )
 
@@ -66,6 +71,49 @@ SW_TEST_CASE( FontSubsystemTest, RasterizerLibraryUsesTheEngineAllocator )
         }
         SW_EXPECT_EQUAL( beforeBytes, sw::Memory::getThreadLiveBytes( sw::MemoryTag::UI ) );
     }
+}
+
+/**
+ * @brief [FontSubsystemTest] CJK 글꼴의 면을 열어도 파일 바이트 말고는 작게 든다 — 문자 표와 메트릭은 글자마다가 아니라 쓰는 쪽마다 자리를 잡는다
+ * @details 글자마다 표 칸(8 바이트)과 글리프마다 메트릭 칸(21 바이트)을 잡으면 이 면 하나가 표만 0.4 MB 를 넘는다.
+ */
+SW_TEST_CASE( FontSubsystemTest, OpenedFaceKeepsSmallTables )
+{
+    if constexpr ( sw::kMemoryTagScopesEnabled )
+    {
+        constexpr int64           kMaxTableBytes = 384 * 1024;
+        const sw::ScopedMemoryTag memoryScope{ sw::MemoryTag::UI };
+        const sw::unique_ptr<sw::IFontRasterizer> pRasterizer = sw::IFontRasterizer::createDefault();
+        SW_REQUIRE_NOT_NULL( pRasterizer.get() );
+        sw::FontFaceBytes source;
+        SW_REQUIRE_TRUE( sw::AssetIO::readBinaryAsset( sw::AssetID{ "engine/fonts/pretendard_regular.otf" }, sw::ByteRange::whole(), source._bytes ) );
+        const int64          beforeBytes = sw::Memory::getThreadLiveBytes( sw::MemoryTag::UI );
+        const sw::FontFaceID face        = pRasterizer->loadFace( std::move( source ), "pretendard_regular" );
+        SW_REQUIRE_TRUE( face != sw::kInvalidFontFaceID );
+        sw::GlyphMetrics metrics{};
+        for ( const uint32 codepoint : { static_cast<uint32>( 'A' ), 0xAC00u, 0xD7A3u } )
+        {
+            const sw::optional<uint32> glyphIndex = pRasterizer->findGlyphIndex( face, codepoint );
+            SW_REQUIRE_TRUE( glyphIndex.has_value() );
+            SW_EXPECT_TRUE( pRasterizer->tryGetGlyphMetrics( face, *glyphIndex, metrics ) );
+        }
+        SW_EXPECT_TRUE( sw::Memory::getThreadLiveBytes( sw::MemoryTag::UI ) - beforeBytes < kMaxTableBytes );
+    }
+}
+
+/** @brief [FontSubsystemTest] 기본 가족은 처음 쓸 때 읽는 가족일 수 없다 — 다른 가족을 읽는 동안 대신 그리는 글꼴이다 */
+SW_TEST_CASE( FontSubsystemTest, DefaultFamilyMustLoadAtStartup )
+{
+    sw::FontCatalogDef catalog = FontSubsystemTestUtil::makeLatinHangulCatalog();
+    catalog._listFamily[1]._loadPolicy = sw::FontLoadPolicy::OnDemand; // 한글 가족은 된다
+    sw::ValidationContext accepted( "test" );
+    catalog.validate( accepted );
+    SW_EXPECT_FALSE( accepted.hasError() );
+
+    catalog._listFamily[0]._loadPolicy = sw::FontLoadPolicy::OnDemand;
+    sw::ValidationContext rejected( "test" );
+    catalog.validate( rejected );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( rejected, "FontCatalog.DefaultFamilyOnDemand" ) );
 }
 
 /** @brief [FontSubsystemTest] 엔진 카탈로그가 읽히고 기본 가족(저장소 글꼴)이 열린다 — 'A' 는 사슬에서 글리프를 찾는다 */

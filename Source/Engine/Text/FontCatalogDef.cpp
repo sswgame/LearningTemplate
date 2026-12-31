@@ -46,8 +46,11 @@ namespace sw
                     context.addError( "FontCatalog.FontFamilyFaceWithout", "[Text] Font family '%#' has a face without a path", family._name.c_str() );
             }
         }
-        if ( findFamily( _defaultFamily ) == nullptr )
+        const FontFamilyDef* pDefaultFamily = findFamily( _defaultFamily );
+        if ( pDefaultFamily == nullptr )
             context.addError( "FontCatalog.FontCatalogDefaultFamily", "[Text] Font catalog default family '%#' is not a shipped family", _defaultFamily.c_str() );
+        else if ( pDefaultFamily->_loadPolicy != FontLoadPolicy::Startup )
+            context.addError( "FontCatalog.DefaultFamilyOnDemand", "[Text] 글꼴 카탈로그의 기본 가족 '%#' 은 기동 때 읽어야 한다 - 다른 가족을 읽는 동안 대신 그리는 글꼴이다", _defaultFamily.c_str() );
         // 폴백 없음 — 빠진 값은 0 이라 여기서 걸린다(1024² × 8 상수였던 자리, 감사 RN-14).
         if ( GlyphAtlasLayout{ _glyphAtlasPageSize, _glyphAtlasMaxPageCount, _glyphRetainFrameCount }.isValid() == false )
             context.addError( "FontCatalog.GlyphAtlasLayoutOutOfRange", "[Text] Font catalog glyph atlas page size %# (%#..%#), max page count %# (1..%#) or retain frame count %# (1..%#) is missing or out of range", _glyphAtlasPageSize, GlyphAtlasLayout::kMinPageSize, GlyphAtlasLayout::kMaxPageSize, _glyphAtlasMaxPageCount, GlyphAtlasLayout::kMaxPageCount, _glyphRetainFrameCount, GlyphAtlasLayout::kMaxRetainFrameCount );

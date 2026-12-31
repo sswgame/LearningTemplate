@@ -46,7 +46,9 @@ SW_TEST_CASE( HubPixelFontsTest, PixelFamiliesDrawHangul )
     {
         SW_EXPECT_NOT_NULL( FontSubsystemTestAccess::getCatalog( fontService ).findFamily( pFamily ) );
         FontDesc desc{};
-        desc._family                  = pFamily;
+        desc._family = pFamily;
+        (void)fontService.getOrCreateFallbackChain( desc ); // 처음 고르면 워커가 파일을 읽는다
+        FontSubsystemTestAccess::waitPendingReads( fontService );
         const FontFallbackChain chain = fontService.getOrCreateFallbackChain( desc );
         SW_REQUIRE_TRUE( chain._faceCount >= 2 );
         SW_EXPECT_NOT_EQUAL( defaultChain._arrFace[0], chain._arrFace[0] );
@@ -57,6 +59,27 @@ SW_TEST_CASE( HubPixelFontsTest, PixelFamiliesDrawHangul )
             SW_EXPECT_EQUAL( chain._arrFace[0], fontService.findFaceForCodepoint( chain, codepoint, glyphIndex, uniqueReported ) );
         }
     }
+}
+
+/**
+ * @brief [HubPixelFontsTest] 픽셀 글꼴 파일은 기동이 아니라 처음 고를 때 읽는다 — 고르기 전에는 두 파일(6 MB)이 상주하지 않고, 읽는 동안에도 사슬에는 그릴 면이 있다
+ * @details 변이: 층의 `_loadPolicy` 를 지우면 기동이 파일을 열어 연 파일 수가 늘지 않는다.
+ */
+SW_TEST_CASE( HubPixelFontsTest, PixelFontFileIsReadOnFirstUse )
+{
+    const test::ScopedAssetTags restored{ AssetTagSet{} };
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { kPixelFontLayer } ) );
+    FontSubsystem fontService;
+    SW_REQUIRE_TRUE( fontService.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    (void)fontService.getOrCreateFallbackChain( FontDesc{} );
+    const size_t startupFileCount = FontSubsystemTestAccess::getOpenedFileCount( fontService );
+
+    FontDesc desc{};
+    desc._family = "Galmuri11";
+    SW_EXPECT_TRUE( fontService.getOrCreateFallbackChain( desc )._faceCount >= 1 );
+    FontSubsystemTestAccess::waitPendingReads( fontService );
+    SW_EXPECT_TRUE( fontService.getOrCreateFallbackChain( desc )._faceCount >= 2 );
+    SW_EXPECT_EQUAL( startupFileCount + 1, FontSubsystemTestAccess::getOpenedFileCount( fontService ) );
 }
 
 /**

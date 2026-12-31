@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -19,6 +20,7 @@
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/Subsystem/EngineScopeUtil.h"
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Text/FontCatalogDef.h"
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphCache.h"
@@ -62,6 +64,7 @@ namespace sw
         uint8      _arrFauxBold[kMaxFaceCount]{};   ///< 그 면의 가족에 굵은 면이 없어 일반 면을 굵게 그린다(SDF 임계값 이동)
         uint8      _arrFauxItalic[kMaxFaceCount]{}; ///< 그 면의 가족에 기운 면이 없어 기울여 그립니다.
         uint8      _faceCount{ 0 };                 ///< 쓰는 슬롯 수입니다.
+        uint8      _bLoading{ SW_FALSE };           ///< 읽는 중인 글꼴이 있을 때 지었다. 그 면이 빠졌을 수 있어 글리프가 없다고 알리지 않는다(`FontSubsystem::finishPendingReads` 뒤 다시 짓는다)
         /**
          * @brief 이 사슬을 만든 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다.
          * @details 스타일이 언어를 적지 않은 글의 셰이핑 언어다. 사슬에 실어야 여러 배치기가 함께 도는 본문(`TextLayoutEngine::layout`)이
@@ -92,6 +95,8 @@ namespace sw
      * @brief 엔진 폰트 서비스입니다(`engine::EngineScopeUtil::getSubsystem<FontSubsystem>()`).
      * @details 폰트가 하나도 없는 기계(시스템 폰트가 없는 리눅스 CI, 서버)에서도 저장소 폰트(기본 패밀리)는 항상 열린다. 연쇄의 끝이 기본 패밀리이고,
      *          시스템 패밀리를 찾지 못하면 처음 한 번 경고하고 건너뛴다. 그 문자는 두부(글리프 0)로 그려진다.
+     *          `FontLoadPolicy::OnDemand` 패밀리는 처음 고를 때 워커가 파일을 읽는다. 그동안의 연쇄에는 그 면이 없고, 도착하면 `finishPendingReads` 가 면을 열어 연쇄를 다시 짓게 한다.
+     *          shortcut: 한 번 읽은 패밀리는 종료까지 상주한다. 처음 쓸 때 읽는 패밀리가 여럿 늘면 오래 안 쓴 것부터 닫는다.
      *          엔진에서는 서브시스템 `Fonts`(Client 대상)입니다 — 엔진 데이터의 글꼴 카탈로그로 서고, 쿠킹(Headless)이면 열지 않는다.
      */
     REFLECT( DevReflect )
@@ -133,6 +138,10 @@ namespace sw
         FontFaceID findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex, unordered_set<uint32>& inoutReportedMissing ) const;
         /** @brief 문화권이 바뀌면 연쇄 캐시를 비웁니다(UI 가 텍스트 버전 변경에서 부릅니다). 연 면은 그대로 둡니다. */
         void invalidateFallbackChains();
+        /** @brief 워커가 다 읽은 글꼴 파일의 면을 열고 연쇄 캐시를 비웁니다. 면을 더하므로 배치 · 그리기와 겹치지 않는 자리에서 프레임마다 부릅니다(`UISubsystem::beginUpdate`). */
+        void finishPendingReads();
+        /** @brief 늦게 읽은 글꼴이 도착할 때마다 오르는 번호입니다. 바뀌었으면 글을 다시 배치합니다(`UILayoutContext::_fontRevision`). */
+        uint32 getFontRevision() const { return _fontRevision; }
 
         /** @brief 시작했는지(기본 가족이 열렸는지)입니다. */
         bool isInitialized() const { return _bInitialized; }
@@ -149,10 +158,24 @@ namespace sw
             uint8      _bFauxBold{ SW_FALSE };
             uint8      _bFauxItalic{ SW_FALSE };
         };
-        /** @brief 패밀리 이름으로 면을 엽니다. 저장소 패밀리를 먼저, 시스템 패밀리를 다음으로 봅니다. 못 찾으면 kInvalidFontFaceID 를 반환하고 처음 한 번 경고합니다. 결과(없음 포함)를 캐시합니다. */
+        /** @brief 워커가 읽는 글꼴 파일 하나입니다. 읽기 작업과 함께 쥐어, 서비스가 먼저 닫혀도 작업이 쓸 자리가 남는다. */
+        struct PendingFontFile
+        {
+            AssetID       _assetID{};
+            vector<uint8> _bytes{};
+            uint32        _faceIndex{ 0 };
+            bool          _bRead{ false };
+            atomic<uint8> _bDone{ SW_FALSE }; ///< 위 칸을 다 적었으면 SW_TRUE(release 로 올리고 acquire 로 읽는다). NOLINT(sw-bool-flag): 원자 값이다
+        };
+        /**
+         * @brief 패밀리 이름으로 면을 엽니다. 저장소 패밀리를 먼저, 시스템 패밀리를 다음으로 봅니다. 못 찾으면 kInvalidFontFaceID 를 반환하고 처음 한 번 경고합니다. 결과(없음 포함)를 캐시합니다.
+         *        파일을 읽는 중이면 경고 없이 kInvalidFontFaceID 이고 캐시하지 않습니다.
+         */
         FontFaceID openFamilyFace( string_view family, FontWeight weight, FontSlant slant, uint8& outFauxBold, uint8& outFauxItalic );
         /** @brief 폰트 파일 하나를 엽니다. 등록한 메모리 파일, 에셋, 절대 경로 순서로 찾습니다. 같은 (경로, 면 번호)는 한 번만 엽니다. */
         FontFaceID openFontFile( const AssetID& assetID, uint32 faceIndex, bool bAssetPath );
+        /** @brief `openFontFile` 이 게임 스레드에서 파일을 읽지 않고 열 수 있으면 true 입니다. 아니면 워커에 읽기를 걸고 false 입니다. */
+        [[nodiscard]] bool tryPrepareFontFile( const AssetID& assetID, uint32 faceIndex );
         /** @brief 처음이면 경고를 남기고 true 입니다(키 하나에 한 번). */
         [[nodiscard]] bool tryClaimWarning( const string& key ) const;
         /** @brief 연 면, 연쇄, 경고 기록을 모두 해제합니다. 다시 `initialize` 할 수 있습니다. */
@@ -175,13 +198,15 @@ namespace sw
         // 아래 세 맵의 키는 해시가 아니라 원문 문자열이다(`FontSubsystemInternal::kKeySeparator` 로 이은 값) — 해시 단독 키는 부딪히면 다른 면을 조용히 돌려준다.
         unordered_map<string, OpenedFamilyFace> _mapOpenedFamilyFace; ///< (패밀리, 굵기, 기울기)에서 연 면을 찾는 맵입니다.
         PROPERTY( NoSave )
-        unordered_map<string, FontFaceID>        _mapOpenedFile; ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다. 테스트가 연 파일 수를 읽는다.
-        unordered_map<string, FontFallbackChain> _mapChain;      ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
+        unordered_map<string, FontFaceID>                  _mapOpenedFile;  ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다. 테스트가 연 파일 수를 읽는다.
+        unordered_map<string, FontFallbackChain>           _mapChain;       ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
+        unordered_map<string, shared_ptr<PendingFontFile>> _mapPendingFile; ///< (경로, 면 번호)에서 워커가 읽는 중인 파일을 찾는 맵입니다.
         PROPERTY( NoSave )
         unordered_map<string, vector<uint8>> _mapMemoryFile; ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
         PROPERTY( NoSave )
         mutable LogOnce::KeySet      _warnedOnce;        ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
         SystemFontLocator            _systemFontLocator; ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)
+        uint32                       _fontRevision;      ///< 늦게 읽은 글꼴이 도착한 횟수
         uint8                        _bInitialized : 1;  ///< 기본 패밀리를 열었는지 나타냅니다.
         const LocalizationSubsystem* _pLocalization;     ///< 문화권 출처(생성자 주입, 엔진 서브시스템은 `initializeSubsystem` 이 한 번 받음. nullptr = 대체 없음)
 

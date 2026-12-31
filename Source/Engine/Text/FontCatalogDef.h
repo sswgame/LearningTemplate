@@ -54,6 +54,14 @@ namespace sw
         AssetRef<FileAsset> _path;
     };
 
+    /** @brief 저장소 폰트 패밀리의 파일을 읽는 때입니다(언리얼 `EFontLoadingPolicy` 자리). */
+    ENUM()
+    enum class FontLoadPolicy : uint8
+    {
+        Startup,  ///< 기동 때 읽어 상주시킨다. 늘 쓰거나, 없는 동안 대신 그릴 글꼴이 없는 패밀리(화면 아이콘)
+        OnDemand, ///< 스타일이 처음 고를 때 워커가 읽고, 그동안은 대체 연쇄로 그린다. 일부 화면만 쓰는 패밀리
+    };
+
     /** @brief 저장소 폰트 패밀리 하나입니다. 이름과 면들을 가집니다(언리얼 `FCompositeFont` 의 서체 하나, 유니티 Font Asset 하나에 해당). */
     REFLECT()
     struct SW_API FontFamilyDef
@@ -63,6 +71,8 @@ namespace sw
         string _name{};
         PROPERTY( Tooltip = "Faces of this family (weights and slants)" )
         vector<FontFaceDef> _listFace;
+        PROPERTY( Tooltip = "When the font files are read: Startup keeps them resident, OnDemand reads them in the background the first time a style picks the family (the fallback chain draws until then)" )
+        FontLoadPolicy _loadPolicy{ FontLoadPolicy::Startup };
     };
 
     /** @brief 시스템 폰트 패밀리의 한 플랫폼 면입니다(`SystemFontFamilyDef::_listPlatformFace`). 플랫폼 이름은 `build::kPlatformName` 과 같다. */
@@ -126,7 +136,7 @@ namespace sw
                   Tooltip = "When the glyph atlas is full and a page is evicted, glyphs used within this many recent frames are copied to free space instead of being dropped and re-rasterized" )
         uint32 _glyphRetainFrameCount{ 0 };
 
-        /** @brief 패밀리 이름이 비지 않고 겹치지 않는지(저장소와 시스템 합쳐), 저장소 패밀리마다 면이 있고 경로가 비지 않는지, 기본 패밀리가 저장소 패밀리인지, 아틀라스 페이지 모양이 범위 안인지 검사합니다. */
+        /** @brief 패밀리 이름이 비지 않고 겹치지 않는지(저장소와 시스템 합쳐), 저장소 패밀리마다 면이 있고 경로가 비지 않는지, 기본 패밀리가 기동 때 읽는 저장소 패밀리인지, 아틀라스 페이지 모양이 범위 안인지 검사합니다. */
         void validate( ValidationContext& context ) const;
 
         /** @brief 이름의 저장소 가족입니다(대소문자 무시). 없으면 nullptr. */
