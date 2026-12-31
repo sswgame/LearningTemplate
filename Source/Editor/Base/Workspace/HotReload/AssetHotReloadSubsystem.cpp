@@ -20,6 +20,7 @@
 #include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
+#include "Dev/Tools/Material/MaterialGraphCooker.h"
 #include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Asset/AssetImportPipeline.h"
@@ -63,6 +64,12 @@ namespace sw::editor
         {
             /** @brief 파일 감시가 콘텐츠 루트 기준으로 만든 경로를 캐시 · 로더에 넘길 에셋 id 로 바꾸는 한 곳입니다(디스크 → id 경계). */
             [[nodiscard]] static AssetID toAssetID( string_view relativePath ) { return AssetID{ relativePath }; }
+
+            /** @brief `GraphRefresh` 의 워커 본문입니다. 훑기에 져도 값을 돌려준다(`MaterialGraphSourceList::_bComplete`) — 값이 없으면 갱신이 대기에 머문다. */
+            [[nodiscard]] static optional<MaterialGraphSourceList> collectGraphSources( const AbsolutePath& contentRoot, const StopToken& /*stopToken*/ )
+            {
+                return MaterialGraphCooker::collectSources( contentRoot );
+            }
 
             /** @brief 임포트 대기열의 차례이자 같은 원본의 기준입니다. 대소문자만 다른 경로는 같은 원본이다. */
             [[nodiscard]] static bool isImportPathBefore( const EditorAssetImportItem& lhs, const EditorAssetImportItem& rhs )
@@ -334,6 +341,7 @@ namespace sw::editor
         , _overwriteQuestions{}
         , _changedPaths{}
         , _identityReader{}
+        , _graphRefresh{}
         , _contentWatchFence{}
         , _assetWatch{}
         , _contentWatch{}
@@ -442,6 +450,8 @@ namespace sw::editor
         {
             addPending( cascadePath );
         }
+        if ( _graphRefresh.isPending() && _graphRefresh.getChangedPath().empty() == false )
+            addPending( _graphRefresh.getChangedPath() ); // 다음 인스턴스가 그 파일을 다시 처리해 생성물을 맞춘다
         appendQuestionPaths( _overwriteQuestions.takeAll(), listPendingPath );
         IModuleStateTable* const pStore = listPendingPath.empty() ? nullptr : editor::EditorSubsystem::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
         if ( pStore != nullptr )
@@ -463,6 +473,7 @@ namespace sw::editor
         // 감시 사건은 프레임 끝에 온다(`FileChangeWatcher::update` — 개발 도구가 한 번 돌린다).
         pollImportJob();
         _identityReader.poll( false );
+        _graphRefresh.poll();
         // 감시 사건이 올린 변경 번호를 다음 갱신에서 색인에 반영한다(바뀐 파일만 다시 읽거나 전체 스캔).
         _pReferenceTracker->update( _changedPaths.getSerial(), *this );
         if ( _listPendingCascade.empty() || _pReferenceTracker->getIndex().isReady() == false )
@@ -1062,6 +1073,48 @@ namespace sw::editor
         {
             AssetIndex::record( record._guid, record._assetID );
         }
+    }
+
+    // ------------------------------------------------------------------------------
+    // GraphRefresh
+    // ------------------------------------------------------------------------------
+    AssetHotReloadSubsystem::GraphRefresh::GraphRefresh()
+        : _pJob{ make_unique<EditorBackgroundJob<AbsolutePath, MaterialGraphSourceList>>() }
+        , _changedPath{}
+        , _bRequested{ SW_FALSE }
+        , _bScanning{ SW_FALSE }
+    {
+    }
+
+    bool AssetHotReloadSubsystem::requestMaterialGraphRefresh( const AssetPaths& /*assetPaths*/, string_view relativePath )
+    {
+        editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>()._graphRefresh.request( relativePath );
+        return true;
+    }
+
+    void AssetHotReloadSubsystem::GraphRefresh::request( string_view relativePath )
+    {
+        _changedPath = string{ relativePath };
+        _bRequested  = SW_TRUE;
+    }
+
+    void AssetHotReloadSubsystem::GraphRefresh::poll()
+    {
+        if ( _bScanning )
+        {
+            MaterialGraphSourceList sources{};
+            const AsyncLoadState    state = _pJob->take( sources );
+            if ( state == AsyncLoadState::Pending )
+                return;
+            _bScanning = SW_FALSE;
+            if ( state == AsyncLoadState::Ready )
+                (void)MaterialGraphCooker::cookSources( editor::EditorSubsystem::getSubsystem<AssetPaths>(), sources, WriteMode::Apply, nullptr ); // 실패는 컴파일 · 쓰기가 오류로 남긴다
+        }
+        if ( _bRequested == SW_FALSE )
+            return;
+        _bRequested = SW_FALSE;
+        _bScanning  = SW_TRUE;
+        _pJob->start<&AssetHotReloadSubsystemInternal::collectGraphSources>( "MaterialGraphSources", editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() );
     }
 
     // ------------------------------------------------------------------------------

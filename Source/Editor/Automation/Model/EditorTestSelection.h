@@ -9,6 +9,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Editor/Base/Job/EditorBackgroundJob.h"
+
 namespace sw::editor
 {
     /**
@@ -67,6 +69,10 @@ namespace sw::editor
     class EditorScenarioList
     {
     public:
+        /** @brief 콘텐츠 루트 @p root 를 워커에서 훑어 목록을 다시 읽습니다. 결과는 `update` 가 받고, 그 전까지는 앞 목록이 남습니다. */
+        void requestScan( const AbsolutePath& root );
+        /** @brief 끝난 훑기를 받습니다(그리기마다). 아직 훑는 중이면 true 입니다. 훑기에 지면 목록이 빕니다. */
+        bool update();
         /** @brief 파일 목록에서 시나리오(`dev/<도메인>/automation/<묶음>/<이름>.scenario.xml`)만 콘텐츠 루트 @p root 의 에셋 id(`AssetPaths::toContentAssetID`)로 담아 정렬합니다. 고른 것이 사라졌으면 고르지 않은 것이 됩니다. */
         void setFromFiles( const vector<AbsolutePath>& listFilePath, const AbsolutePath& root );
         void choose( string_view path ) { _chosen = string( path ); }
@@ -76,7 +82,13 @@ namespace sw::editor
         const string& getSelectedScenario() const { return _chosen; }
 
     private:
-        vector<string> _listPath;
-        string         _chosen;
+        /** @brief 워커 본문(`EditorBackgroundJob::start`): 콘텐츠의 XML 파일을 모읍니다. */
+        static optional<vector<AbsolutePath>> collectXMLFiles( const AbsolutePath& root, const StopToken& stopToken );
+
+    private:
+        vector<string>                                          _listPath;
+        string                                                  _chosen;
+        EditorBackgroundJob<AbsolutePath, vector<AbsolutePath>> _scanJob;
+        AbsolutePath                                            _scanRoot; ///< `_scanJob` 이 훑는 뿌리
     };
 } // namespace sw::editor

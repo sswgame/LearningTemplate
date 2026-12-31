@@ -42,8 +42,8 @@ namespace sw::editor
         /** @brief 포커스 에셋(에셋 id)입니다. 셸이 없으면 빈 글입니다. */
         static string_view getFocusedPath();
         static void        setFocusedPath( string_view assetPath );
-        /** @brief 종류가 @p type 이고 @p accept 가 받는 에셋을 에디터의 에셋 색인에서 모읍니다(디스크를 걷지 않는다). */
-        static void collectOpenCandidates( const EditorAssetType& type, const Delegate<bool( string_view )>& accept, vector<string>& outListPath );
+        /** @brief 종류가 @p type 이고 @p accept 가 받는 에셋을 에디터의 에셋 색인에서 모읍니다(디스크를 걷지 않는다). 색인의 첫 스캔 전이면 false 입니다. */
+        [[nodiscard]] static bool tryCollectOpenCandidates( const EditorAssetType& type, const Delegate<bool( string_view )>& accept, vector<string>& outListPath );
         /**
          * @brief 색인 항목에서 종류가 @p type 이고 @p accept 가 받는 경로만 골라, 이름순 · 중복 없이 @p outListPath 에 씁니다(이전 내용은 지운다).
          * @details 후보의 경로가 ImGui ID 이기도 해서 같은 경로가 둘이면 한 줄만 눌린다. @p accept 는 패널의 `canAcceptDocumentPath` 이고 포커스 매칭과 같은 판정이다.

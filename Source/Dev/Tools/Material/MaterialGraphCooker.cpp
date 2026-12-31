@@ -332,24 +332,35 @@ namespace sw
         return writeGenerated( assetPaths, graphID, paths, result, pOutChangedCount );
     }
 
-    bool MaterialGraphCooker::cookAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, uint32* pOutChangedCount )
+    MaterialGraphSourceList MaterialGraphCooker::collectSources( const AbsolutePath& contentRoot )
+    {
+        MaterialGraphSourceList sources{};
+        vector<CookSourceFile>  listSource;
+        sources._bComplete = CookSourceRules::collectFilesToCook( contentRoot, { MaterialGraphDef::kExtension, MaterialGraphNodeLibraryDef::kExtension }, listSource );
+        for ( const CookSourceFile& source : listSource )
+        {
+            const bool      bLibrary = StringUtil::endsWith( source.getAssetID(), MaterialGraphNodeLibraryDef::kExtension, TextCase::IgnoreCase );
+            vector<string>& listID   = bLibrary ? sources._listLibraryID : sources._listGraphID;
+            listID.push_back( source.getAssetID() );
+        }
+        return sources;
+    }
+
+    bool MaterialGraphCooker::cookSources( const AssetPaths& assetPaths, const MaterialGraphSourceList& sources, WriteMode mode, uint32* pOutChangedCount )
     {
         // 팩의 노드 종류는 그래프보다 먼저 읽어 이 갱신 동안 올려 둔다. 틀린 선언은 오류로 남고, 그 종류를 쓰는 그래프는 모르는 종류로 진다.
         MaterialGraphNodeLibrary      packTypes;
-        bool                          bAllRefreshed = packTypes.loadAll( contentRoot );
-        vector<CookSourceFile>        listGraph;
+        bool                          bAllRefreshed = packTypes.loadFiles( sources._listLibraryID ) && sources._bComplete;
         unordered_map<string, string> mapStemOwner;
-        bAllRefreshed = CookSourceRules::collectFilesToCook( contentRoot, { MaterialGraphDef::kExtension }, listGraph ) && bAllRefreshed;
-        for ( const CookSourceFile& graph : listGraph )
+        for ( const string& graphID : sources._listGraphID )
         {
-            bAllRefreshed = cookGraph( assetPaths, graph.getAssetID(), mode, mapStemOwner, pOutChangedCount ) && bAllRefreshed;
+            bAllRefreshed = cookGraph( assetPaths, graphID, mode, mapStemOwner, pOutChangedCount ) && bAllRefreshed;
         }
         return bAllRefreshed;
     }
 
-    bool MaterialGraphCooker::refreshForChangedSource( const AssetPaths& assetPaths, string_view /*relativePath*/ )
+    bool MaterialGraphCooker::cookAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, uint32* pOutChangedCount )
     {
-        (void)cookAll( assetPaths, assetPaths.getRootFolderPath(), WriteMode::Apply, nullptr ); // 실패는 refreshAll 이 오류로 남겼다
-        return true;
+        return cookSources( assetPaths, collectSources( contentRoot ), mode, pOutChangedCount );
     }
 } // namespace sw

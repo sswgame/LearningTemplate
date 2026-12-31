@@ -40,6 +40,8 @@ namespace sw::editor
             , _listShown{}
             , _filter{}
             , _shownFilter{}
+            , _bCandidatesCollected{ SW_FALSE }
+            , _reserved{ 0 }
         {
         }
 
@@ -67,7 +69,9 @@ namespace sw::editor
         vector<string>                          _listCandidate; ///< 팝업을 열 때 모은 이 종류의 에셋(에셋 id)
         vector<uint32>                          _listShown;     ///< `_filter` 를 통과한 `_listCandidate` 번호(프레임마다 다시 거르지 않는다)
         fixed_string<constant::buffer::kMax128> _filter;
-        optional<string>                        _shownFilter; ///< `_listShown` 을 만든 필터 글. 비면 후보를 다시 모은 것이라 다시 건다
+        optional<string>                        _shownFilter;              ///< `_listShown` 을 만든 필터 글. 비면 후보를 다시 모은 것이라 다시 건다
+        uint8                                   _bCandidatesCollected : 1; ///< 팝업을 연 뒤 후보를 모았다(에셋 색인의 첫 스캔 전에는 프레임마다 다시 묻는다)
+        [[maybe_unused]] uint8                  _reserved             : 7;
     };
 
     class EditorDocumentPanel::DocumentContent final : public IEditorDocumentContent
@@ -101,10 +105,8 @@ namespace sw::editor
     {
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Open" ) } ) )
         {
-            // 열 때 한 번 모은다 — 에디터의 에셋 색인에서 읽는다(디스크를 걷지 않는다).
-            EditorDocumentPanelViewModel::collectOpenCandidates( _panel._type, SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this]( string_view path )
-            { return _panel.canAcceptDocumentPath( path ); } ),
-                                                                 _listCandidate );
+            _bCandidatesCollected = SW_FALSE; // 후보는 팝업이 열 때 한 번 모은다
+            _listCandidate.clear();
             _filter.clear();
             _shownFilter.reset();
             EditorInputGUI::openPopup( "##DocumentOpen" );
@@ -146,6 +148,20 @@ namespace sw::editor
         searchMark.appendFormat( "%#search", markPrefix.view() );
         constexpr float32 kSearchFieldColumns = 52.0f; ///< 글자 칸 수
         EditorWidgets::drawSearchField( "##DocumentOpenSearch", _filter, SW_LOCKEY( "EdCommon", "SearchAssetsHint" ), EditorWidth::columns( kSearchFieldColumns ), false, searchMark.c_str() );
+
+        if ( _bCandidatesCollected == SW_FALSE )
+        {
+            // 에디터의 에셋 색인에서 읽는다(디스크를 걷지 않는다). 첫 스캔 전이면 다음 프레임에 다시 묻는다.
+            const bool bCollected = EditorDocumentPanelViewModel::tryCollectOpenCandidates( _panel._type, SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this]( string_view path )
+            { return _panel.canAcceptDocumentPath( path ); } ),
+                                                                                            _listCandidate );
+            if ( bCollected == false )
+            {
+                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "QuickOpenIndexing" ) );
+                return;
+            }
+            _bCandidatesCollected = SW_TRUE;
+        }
 
         const EditorListFilter filter{ _filter.c_str() };
         // 후보는 에셋 수천이 될 수 있다 — 필터가 바뀔 때만 거르고 보이는 줄만 그린다.

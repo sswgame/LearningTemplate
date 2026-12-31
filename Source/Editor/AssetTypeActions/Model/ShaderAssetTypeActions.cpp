@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Dev/Tools/Material/MaterialGraphCooker.h"
 #include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h"
@@ -8,6 +7,7 @@
 #include "Editor/Base/Config/EditorThemeColorKey.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
+#include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 #include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
 
@@ -26,8 +26,8 @@ namespace sw::editor
          */
         const EditorAssetTypeRegistration::MatchRule kArrShaderRule[] = {
             EditorAssetTypeRegistration::MatchRule::engineType( ShaderSourceAsset::kAssetType ),
-            EditorAssetTypeRegistration::MatchRule::engineType( ShaderIncludeAsset::kAssetType, { nullptr, &MaterialGraphCooker::refreshForChangedSource, nullptr, AssetReferenceUse::ResolvedAtUse } ),
-            EditorAssetTypeRegistration::MatchRule::engineType( MaterialGraphNodeLibraryDef::kAssetType, { nullptr, &MaterialGraphCooker::refreshForChangedSource, nullptr, AssetReferenceUse::ResolvedAtUse } ),
+            EditorAssetTypeRegistration::MatchRule::engineType( ShaderIncludeAsset::kAssetType, { nullptr, &AssetHotReloadSubsystem::requestMaterialGraphRefresh, nullptr, AssetReferenceUse::ResolvedAtUse } ),
+            EditorAssetTypeRegistration::MatchRule::engineType( MaterialGraphNodeLibraryDef::kAssetType, { nullptr, &AssetHotReloadSubsystem::requestMaterialGraphRefresh, nullptr, AssetReferenceUse::ResolvedAtUse } ),
         };
     } // namespace
 

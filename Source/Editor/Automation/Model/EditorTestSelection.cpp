@@ -102,6 +102,29 @@ namespace sw::editor
         }
     }
 
+    void EditorScenarioList::requestScan( const AbsolutePath& root )
+    {
+        _scanRoot = root;
+        _scanJob.start<&EditorScenarioList::collectXMLFiles>( "EditorScenarioScan", root );
+    }
+
+    bool EditorScenarioList::update()
+    {
+        vector<AbsolutePath> listFilePath;
+        const AsyncLoadState state = _scanJob.take( listFilePath );
+        if ( state == AsyncLoadState::Ready )
+            setFromFiles( listFilePath, _scanRoot );
+        return state == AsyncLoadState::Pending;
+    }
+
+    optional<vector<AbsolutePath>> EditorScenarioList::collectXMLFiles( const AbsolutePath& root, const StopToken& /*stopToken*/ )
+    {
+        vector<AbsolutePath> listFilePath;
+        if ( AssetPaths::collectContentFiles( root, ".xml", listFilePath ) == false )
+            listFilePath.clear(); // 도중에 멈춘 목록을 전부로 보이지 않는다
+        return listFilePath;
+    }
+
     void EditorScenarioList::setFromFiles( const vector<AbsolutePath>& listFilePath, const AbsolutePath& root )
     {
         _listPath.clear();

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationList.h"
@@ -1306,6 +1307,17 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SavedBodyEditRegeneratesTheShader )
     SW_REQUIRE_TRUE( secondGUID.has_value() );
     SW_EXPECT_TRUE( *firstGUID == *secondGUID );
     SW_EXPECT_TRUE( StringUtil::contains( readContent( paths._materialPath ), AssetIndex::makeIndexedReferenceText( secondShader ) ) );
+}
+
+/** @brief [MaterialGraphCompilerTest] 원본 모으기는 훑기 한 번으로 팩 선언과 그래프를 가른다 — 컴파일과 떼어 워커에서 도는 몫이다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, CollectSourcesSplitsLibrariesFromGraphs )
+{
+    const AssetPaths&             assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
+    const MaterialGraphSourceList sources    = MaterialGraphCooker::collectSources( assetPaths.getRootFolderPath() );
+    SW_EXPECT_TRUE( sources._bComplete );
+    SW_EXPECT_TRUE( VectorUtil::contains( sources._listLibraryID, string{ MaterialGraphTestUtil::kSamplePackTypes } ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( sources._listGraphID, string{ "dev/engine/materials/material_graph/rim_glow.materialgraph.xml" } ) );
+    SW_EXPECT_FALSE( VectorUtil::contains( sources._listGraphID, string{ MaterialGraphTestUtil::kSamplePackTypes } ) );
 }
 
 SW_TEST_FILE_END()

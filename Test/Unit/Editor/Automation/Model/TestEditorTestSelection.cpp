@@ -1,14 +1,17 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Automation/Model/EditorTestSelection.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 
 SW_TEST_FILE_BEGIN( TestEditorTestSelection )
 
@@ -189,6 +192,16 @@ SW_TEST_CASE( EditorScenarioListTest, ChoiceFollowsThePathAcrossRefresh )
 
     list.setFromFiles( { root.join( "engine/dev/automation/a.scenario.xml" ) }, root );
     SW_EXPECT_TRUE( list.getSelectedScenario().empty() );
+}
+
+// 결함: 패널이 그리는 중에 콘텐츠 트리를 걸었다 — 목록은 워커가 모으고 `update` 가 올린다.
+SW_TEST_CASE( EditorScenarioListTest, RequestedScanArrivesThroughUpdate )
+{
+    EditorScenarioList list;
+    list.requestScan( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() );
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&list]()
+    { return list.update() == false; } ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( list.getPaths(), string{ "dev/editor/automation/engine/editor/test_runner.scenario.xml" } ) );
 }
 
 SW_TEST_FILE_END()

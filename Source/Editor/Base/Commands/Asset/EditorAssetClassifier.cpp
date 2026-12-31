@@ -126,13 +126,14 @@ namespace sw::editor
         return index.isReady() ? &index : nullptr;
     }
 
-    void EditorAssetClassifier::collectEntriesOnUIThread( const AssetPaths& assetPaths, vector<EditorAssetIndexEntry>& outList )
+    bool EditorAssetClassifier::tryCollectIndexedEntries( const AssetPaths& assetPaths, vector<EditorAssetIndexEntry>& outList )
     {
+        outList.clear();
         const EditorAssetIndex* const pIndex = findReadyIndex();
-        if ( pIndex != nullptr )
-            collectEntries( assetPaths, *pIndex, outList );
-        else
-            collectEntries( assetPaths, outList ); // 첫 전체 스캔 전 — 한 번 걷는다
+        if ( pIndex == nullptr )
+            return false;
+        collectEntries( assetPaths, *pIndex, outList );
+        return true;
     }
 
     void EditorAssetClassifier::collectTypeCounts( const vector<string>& listDisplayID, EditorAssetTypeCounts& outCounts )

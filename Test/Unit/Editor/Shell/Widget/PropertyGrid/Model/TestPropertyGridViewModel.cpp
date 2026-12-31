@@ -1,11 +1,17 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
+#include "Dev/Tools/Cook/DataCatalogKeyTable.h"
+
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridCatalogKeyJob.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewState.h"
 
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -14,6 +20,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 
@@ -460,6 +467,19 @@ SW_TEST_CASE( PropertyGridViewModelTest, MultiEditWritesOnlyTheEditedValueSpot )
         SW_EXPECT_NEAR( 0.0f, pOther->getRenderOutput()._screenRect._x, 1.0e-5f );
         model.endTarget();
     } );
+}
+
+// 결함: 카탈로그 키 콤보가 그리는 중에 데이터 XML 을 모두 읽었다 — 읽기는 워커 본문이고 게임 스레드는 결과만 꺼낸다.
+SW_TEST_CASE( PropertyGridViewModelTest, CatalogKeysAreReadByTheWorkerJob )
+{
+    const DataCatalogKeyTarget* pTarget = DataCatalogKeyTable::makeBuilt().findKeyTarget( "ItemDef" );
+    SW_REQUIRE_NOT_NULL( pTarget );
+    PropertyGridCatalogKeyJob job;
+    job.start<&PropertyGridCatalogKeyInput::collect>( "TestCatalogKeys", PropertyGridCatalogKeyInput{ EditorAssetScanInput::capture(), AssetPaths::getScratchFolderPath(), pTarget } );
+    vector<string> listID;
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&job, &listID]()
+    { return job.take( listID ) == AsyncLoadState::Ready; } ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listID, string{ "salvage_scrap" } ) );
 }
 
 SW_TEST_FILE_END()

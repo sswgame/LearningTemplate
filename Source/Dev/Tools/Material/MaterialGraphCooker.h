@@ -12,6 +12,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/vector.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -21,6 +22,14 @@ namespace sw
 {
     class AssetPaths;
     struct MaterialGraphCompileResult;
+
+    /** @brief 생성물을 맞출 입력입니다(에셋 id). `MaterialGraphCooker::collectSources` 가 콘텐츠 트리를 한 번 훑어 모은다. */
+    struct MaterialGraphSourceList
+    {
+        vector<string> _listLibraryID{};   ///< 팩 노드 선언(`.matnodes.xml`)
+        vector<string> _listGraphID{};     ///< 그래프(`.materialgraph.xml`)
+        bool           _bComplete{ true }; ///< 훑기에 지면 false 다(오류는 훑기가 남긴다)
+    };
 
     /** @brief 그래프 하나의 생성물 자리입니다(에셋 id). */
     REFLECT( DevReflect )
@@ -49,17 +58,19 @@ namespace sw
          */
         [[nodiscard]] static bool writeGenerated( const AssetPaths& assetPaths, string_view graphID, const MaterialGraphCooker& paths, const MaterialGraphCompileResult& result, uint32* pOutWrittenCount );
         /**
-         * @brief @p contentRoot 아래 모든 그래프를 생성물로 맞춥니다. 하위 그래프가 바뀌면 쓰는 쪽도 달라지므로 늘 전부 봅니다(그래프 수가 적고 바뀌지 않으면 쓰지 않는다).
+         * @brief @p contentRoot 아래 팩 노드 선언과 그래프의 에셋 id 를 트리 훑기 한 번으로 모읍니다. 등록표를 만지지 않으므로 워커에서 불러도 됩니다.
+         * @details 에디터는 이것을 워커에서, `cookSources` 를 게임 스레드에서 부른다(그리기 · 핫 리로드의 게임 스레드는 트리를 걷지 않는다).
+         */
+        [[nodiscard]] static MaterialGraphSourceList collectSources( const AbsolutePath& contentRoot );
+        /**
+         * @brief @p sources 의 모든 그래프를 생성물로 맞춥니다. 하위 그래프가 바뀌면 쓰는 쪽도 달라지므로 늘 전부 봅니다(그래프 수가 적고 바뀌지 않으면 쓰지 않는다).
+         *        노드 등록표를 쓰므로 게임 스레드에서 부릅니다.
          * @param pOutChangedCount 쓴 파일 수(`Apply`)나 낡은 그래프 수(`CheckOnly`)를 더한다.
          * @return 하나라도 실패하면 false 입니다(나머지는 계속 본다). 쿠킹은 이것을 실패로 센다. 낡음은 실패가 아니다(부르는 쪽이 센 값으로 정한다).
          */
+        [[nodiscard]] static bool cookSources( const AssetPaths& assetPaths, const MaterialGraphSourceList& sources, WriteMode mode, uint32* pOutChangedCount );
+        /** @brief `collectSources` 다음에 `cookSources` 입니다(헤드리스 명령 · 셰이더 쿠킹). */
         [[nodiscard]] static bool cookAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, uint32* pOutChangedCount );
-        /**
-         * @brief 그래프 생성물의 입력(그래프 `.materialgraph.xml` · 붙여 넣는 `.hlsli` · 팩 노드 선언 `.matnodes.xml`)이 바뀌었을 때 콘텐츠의 생성물을 다시 맞춥니다(`AssetSourceImporterFunction` 서명).
-         * @details 어느 그래프가 그 파일을 쓰는지 따로 적지 않으므로 전부 봅니다(바뀌지 않은 생성물은 쓰지 않는다). 실패는 노드 이름과 함께 오류로 남고 앞 생성물이 그려집니다.
-         * @return 늘 true 입니다 — 다시 맞추는 것이 그 파일의 리로드다.
-         */
-        static bool refreshForChangedSource( const AssetPaths& assetPaths, string_view relativePath );
 
     private:
         /** @brief 생성물 @p assetID 를 쓸 자리입니다(`DevToolsAssetWriteKey`). 풀지 못하면 빈 값입니다. */

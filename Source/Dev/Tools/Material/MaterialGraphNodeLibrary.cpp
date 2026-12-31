@@ -6,7 +6,6 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Tools/Cook/CookSourceRules.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Engine/Data/Content/AssetID.h"
@@ -83,25 +82,6 @@ namespace sw
 
     MaterialGraphNodeLibrary::~MaterialGraphNodeLibrary() = default;
 
-    bool MaterialGraphNodeLibrary::loadAll( const AbsolutePath& contentRoot )
-    {
-        vector<string> listAssetID;
-        const bool     bCollected = collectLibraryIDs( contentRoot, listAssetID );
-        return loadFiles( listAssetID ) && bCollected;
-    }
-
-    bool MaterialGraphNodeLibrary::collectLibraryIDs( const AbsolutePath& contentRoot, vector<string>& outListAssetID )
-    {
-        outListAssetID.clear();
-        vector<CookSourceFile> listLibrary;
-        const bool             bCollected = CookSourceRules::collectFilesToCook( contentRoot, { MaterialGraphNodeLibraryDef::kExtension }, listLibrary );
-        for ( const CookSourceFile& library : listLibrary )
-        {
-            outListAssetID.push_back( library.getAssetID() );
-        }
-        return bCollected;
-    }
-
     bool MaterialGraphNodeLibrary::loadFiles( const vector<string>& listAssetID )
     {
         _listEntry.clear(); // 다시 읽기 — 고친 선언 파일을 본다
@@ -128,7 +108,7 @@ namespace sw
         for ( const MaterialGraphNodeTypeDef& decl : def._listType )
         {
             // 다른 소유자(편집기 창)가 같은 파일을 먼저 읽었다 — 그 등록을 쓴다.
-            // shortcut: 그 사이 파일을 고쳤으면 먼저 읽은 선언이 남고, 먼저 읽은 창을 닫으면 그 종류가 내려간다. 창이 문서를 다시 열 때(loadAll) 새로 읽는다.
+            // shortcut: 그 사이 파일을 고쳤으면 먼저 읽은 선언이 남고, 먼저 읽은 창을 닫으면 그 종류가 내려간다. 창이 선언을 다시 올릴 때(`loadFiles`) 새로 읽는다.
             const MaterialGraphNodeType* pExisting = MaterialGraphNodeRegistry::find( decl._name );
             if ( pExisting != nullptr && pExisting->getSourceFile() == sourceID )
                 continue;

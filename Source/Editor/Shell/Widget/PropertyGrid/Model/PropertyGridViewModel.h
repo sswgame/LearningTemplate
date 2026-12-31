@@ -90,7 +90,10 @@ namespace sw::editor
     };
 
     struct EditorAssetIndexEntry;
+    struct PropertyGridCatalogKeyInput;
 
+    template <typename TInput, typename TResult>
+    class EditorBackgroundJob;
     class PropertyGridFavorites;
     class PropertyDrawerSubsystem;
 
@@ -279,13 +282,19 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 값 모음 — 팝업 · 콤보가 열린 프레임에만 부른다
         // ------------------------------------------------------------------------------
-        /** @brief 에셋 경로 행 @p rowID 의 선택 팝업이 고를 수 있는 에셋을 모읍니다(그 칸이 받는 종류만 — 팝업을 열 때 한 번, 파일 목록을 프레임마다 훑지 않는다). */
-        void collectAssetEntries( uint32 rowID, vector<EditorAssetIndexEntry>& outListEntry ) const;
         /**
-         * @brief 카탈로그 키 행 @p rowID(`CatalogKey<Tag>`)의 콤보가 고를 수 있는 항목 id 를 이름순으로 모읍니다 — 항목 종류 줄(`DataCatalogKeyTarget`)이 정한 카탈로그 루트의 에셋을 읽는다.
-         * @details 콤보를 연 프레임에 한 번 부른다(에셋을 읽는다). 표에 그 종류의 줄이 없으면 비우고 false 입니다(쿠커도 그 칸을 볼 수 없다).
+         * @brief 에셋 경로 행 @p rowID 의 선택 팝업이 고를 수 있는 에셋을 모읍니다(그 칸이 받는 종류만 — 팝업을 열 때 한 번, 파일 목록을 프레임마다 훑지 않는다).
+         * @return 에셋 색인이 아직 차지 않았으면 false 이고 목록은 비어 있습니다 — 다음 프레임에 다시 부릅니다(그리는 스레드는 콘텐츠 트리를 걷지 않는다).
          */
-        bool collectCatalogKeyEntries( uint32 rowID, vector<string>& outListID ) const;
+        [[nodiscard]] bool tryCollectAssetEntries( uint32 rowID, vector<EditorAssetIndexEntry>& outListEntry ) const;
+        /**
+         * @brief 카탈로그 키 행 @p rowID(`CatalogKey<Tag>`)의 콤보가 고를 항목을 워커에서 읽기 시작합니다 — 항목 종류 줄(`DataCatalogKeyTarget`)이 정한 카탈로그 루트의 에셋을 읽는다.
+         * @details 콤보를 연 프레임에 한 번 부르고 `takeCatalogKeyEntries` 로 꺼냅니다. 콘텐츠가 그대로면 지난번 결과를 다시 씁니다.
+         * @return 표에 그 종류의 줄이 없으면 false 입니다(쿠커도 그 칸을 볼 수 없다).
+         */
+        [[nodiscard]] bool requestCatalogKeyEntries( uint32 rowID ) const;
+        /** @brief `requestCatalogKeyEntries` 의 결과를 이름순으로 @p outListID 에 담습니다. 아직 읽는 중이면 false 이고 목록을 건드리지 않습니다. */
+        [[nodiscard]] bool takeCatalogKeyEntries( vector<string>& outListID ) const;
         /**
          * @brief 대상 타입 @p targetTypeName 의 핸들 @p handle 을 편집 대상의 씬에서 풀어 미리보기 글을 돌려주고 @p outState 를 채웁니다(타입 핸들 선택기).
          * @return 미리보기 글. 대상 타입이 레지스트리에 없거나 편집 대상의 씬이 없으면 오류 글이 든 실패이고 @p outState 는 그대로입니다(활성 씬으로 넓히지 않는다).
@@ -464,9 +473,11 @@ namespace sw::editor
             string         _tag;
             uint64         _contentChangeSerial{ 0 };
             bool           _bValid{ false };
-            bool           _bListed{ false };
+            bool           _bReading{ false };
             vector<string> _listID;
         };
-        mutable CatalogKeyCache _catalogKeyCache; ///< `collectCatalogKeyEntries` 의 캐시(콘텐츠 감시가 없으면 열 때마다 다시 읽는다)
+        mutable CatalogKeyCache _catalogKeyCache; ///< `requestCatalogKeyEntries` 의 캐시(콘텐츠 감시가 없으면 열 때마다 다시 읽는다)
+        /** @brief 카탈로그 키 항목을 읽는 워커 잡 — 처음 요청할 때 짓습니다. */
+        mutable unique_ptr<EditorBackgroundJob<PropertyGridCatalogKeyInput, vector<string>>> _pCatalogKeyJob;
     };
 } // namespace sw::editor

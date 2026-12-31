@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Dev/Tools/Material/MaterialGraphCooker.h"
 #include "Dev/Tools/Material/MaterialGraphDef.h"
 
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Config/EditorThemeColorKey.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 namespace sw::editor
 {
@@ -33,7 +33,7 @@ namespace sw::editor
 
         /** @brief 그래프가 바뀌면 생성물을 다시 맞춥니다. 쓴 `.gen.material` 은 다음 감시 사건이 캐시와 자식 머티리얼로 잇는다(연쇄 리로드). */
         const EditorAssetTypeRegistration::MatchRule kArrMaterialGraphRule[] = {
-            EditorAssetTypeRegistration::MatchRule::engineType( MaterialGraphDef::kAssetType, { nullptr, &MaterialGraphCooker::refreshForChangedSource, nullptr, AssetReferenceUse::ResolvedAtUse } ),
+            EditorAssetTypeRegistration::MatchRule::engineType( MaterialGraphDef::kAssetType, { nullptr, &AssetHotReloadSubsystem::requestMaterialGraphRefresh, nullptr, AssetReferenceUse::ResolvedAtUse } ),
         };
     } // namespace
 

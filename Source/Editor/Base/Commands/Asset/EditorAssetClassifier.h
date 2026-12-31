@@ -37,12 +37,12 @@ namespace sw::editor
         static void classifyAssets( const vector<string>& listDisplayID, vector<EditorAssetIndexEntry>& outList, const StopToken& stopToken = {} );
         /**
          * @brief 목록을 지을 에디터의 에셋 색인입니다(UI 스레드). 기동 뒤 첫 전체 스캔이 끝나기 전(수 초)이거나 에디터 범위가 없으면 nullptr 입니다.
-         * @details 피커 · Open · Quick Open · 명령 팔레트 · 카탈로그 · 에셋 개수가 모두 이 규칙 하나를 쓴다 — 색인이 있으면 디스크를 걷지 않고, 첫 스캔 전에만 트리를 걷는다
-         *          (그 사이 연 목록이 비어 보이지 않게).
+         * @details 피커 · Open · Quick Open · 명령 팔레트 · 카탈로그 · 에셋 개수가 모두 이 규칙 하나를 쓴다 — 색인이 있으면 디스크를 걷지 않는다. 첫 스캔 전에는 워커 잡(`EditorAssetScanInput`)만
+         *          트리를 걷고, UI 스레드(선택 팝업 · Open)는 걷지 않고 색인을 기다린다(`tryCollectIndexedEntries`).
          */
         [[nodiscard]] static const EditorAssetIndex* findReadyIndex();
-        /** @brief `findReadyIndex` 가 있으면 그것으로, 없으면 트리를 걸어 채웁니다. UI 스레드에서만 부른다(선택 팝업 · Open). */
-        static void collectEntriesOnUIThread( const AssetPaths& assetPaths, vector<EditorAssetIndexEntry>& outList );
+        /** @brief `findReadyIndex` 의 색인으로 채웁니다(UI 스레드). 첫 전체 스캔 전이면 비우고 false 입니다 — 부른 쪽은 "색인 중" 을 그리고 다음 프레임에 다시 묻는다. */
+        [[nodiscard]] static bool tryCollectIndexedEntries( const AssetPaths& assetPaths, vector<EditorAssetIndexEntry>& outList );
         /** @brief 콘텐츠 뿌리 셋 전체를 종류별로 셉니다. */
         static void collectTypeCounts( const AssetPaths& assetPaths, EditorAssetTypeCounts& outCounts, const StopToken& stopToken = {} );
         /** @brief 에셋 id(디스크 표기) 목록 @p listDisplayID 를 종류별로 셉니다(디스크를 걷지 않는다). */

@@ -35,11 +35,12 @@ namespace sw::editor
         editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( string{ assetPath }.c_str() );
     }
 
-    void EditorDocumentPanelViewModel::collectOpenCandidates( const EditorAssetType& type, const Delegate<bool( string_view )>& accept, vector<string>& outListPath )
+    bool EditorDocumentPanelViewModel::tryCollectOpenCandidates( const EditorAssetType& type, const Delegate<bool( string_view )>& accept, vector<string>& outListPath )
     {
         vector<EditorAssetIndexEntry> listEntry;
-        EditorAssetClassifier::collectEntriesOnUIThread( editor::EditorSubsystem::getSubsystem<AssetPaths>(), listEntry );
+        const bool                    bIndexed = EditorAssetClassifier::tryCollectIndexedEntries( editor::EditorSubsystem::getSubsystem<AssetPaths>(), listEntry );
         filterCandidates( listEntry, type, accept, outListPath );
+        return bIndexed;
     }
 
     void EditorDocumentPanelViewModel::filterCandidates( const vector<EditorAssetIndexEntry>& listEntry, const EditorAssetType& type, const Delegate<bool( string_view )>& accept, vector<string>& outListPath )

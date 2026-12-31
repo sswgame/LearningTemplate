@@ -3,7 +3,6 @@
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
@@ -17,7 +16,6 @@
 #include "Dev/Tools/Cook/DataCatalogKeyTable.h"
 #include "Dev/Tools/Validation/PropertyNameSource.h"
 
-#include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Commands/Asset/EditorAssetClassifier.h"
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorPaths.h"
@@ -31,19 +29,16 @@
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyEditTarget.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridBuiltinValue.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridCatalogKeyJob.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridObjectEdit.h"
 #include "Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.h"
 
-#include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -428,58 +423,6 @@ namespace sw::editor
                 }
                 return ValueSerializer::formatValueText( ValueAddress{ pValue }, typeName, SerializeContext::getDefault( SerializePurpose::Authoring ), pBinding );
             }
-
-            /** @brief 태그 @p tag 의 카탈로그 항목 id 를 참조 표와 데이터 XML 에서 읽어 이름순으로 모읍니다(캐시 없이). 표에 그 종류의 줄이 없으면 비우고 false 입니다. */
-            static bool readCatalogKeyEntries( const string& tag, vector<string>& outListID )
-            {
-                outListID.clear();
-                // 어느 카탈로그인지는 쿠커와 같은 표가 정한다(언리얼 `FDataTableRowHandle` 의 행 고르기가 표를 묻는 자리) — 코드가 따로 경로를 적지 않는다.
-                const DataCatalogKeyTarget* pTarget = DataCatalogKeyTable::makeBuilt().findKeyTarget( tag );
-                if ( pTarget == nullptr )
-                    return false;
-                vector<EditorAssetIndexEntry> listEntry;
-                EditorAssetClassifier::collectEntriesOnUIThread( EditorPaths::getAssetPaths(), listEntry );
-                vector<string> listAssetID;
-                listAssetID.reserve( listEntry.size() );
-                for ( EditorAssetIndexEntry& entry : listEntry )
-                {
-                    listAssetID.push_back( std::move( entry._path ) );
-                }
-                // 실행의 작업 도메인(`scratch/` — 콘텐츠 트리 밖이라 색인에 없다)도 마운트된 에셋이다: 시나리오가 사본 폴더로 내보낸 프리셋을 고를 수 있어야 한다
-                // (언리얼 임시 마운트 지점의 패키지도 에셋 레지스트리에 오른다). 폴더가 없으면 고를 것이 없다.
-                vector<AbsolutePath> listScratchFile;
-                const AbsolutePath&  scratchFolder = AssetPaths::getScratchFolderPath();
-                if ( FileUtil::isFolder( scratchFolder ) && EditorContentScan::collectFiles( scratchFolder, EditorContentScan::kArrDataXMLExtension, listScratchFile, ScanDepth::Recursive ) )
-                {
-                    for ( const AbsolutePath& filePath : listScratchFile )
-                    {
-                        listAssetID.push_back( EditorPaths::getAssetPaths().toAssetID( filePath ) );
-                    }
-                }
-                StringBuilder<constant::buffer::kMax128> opening;
-                opening.appendFormat( "<%#", pTarget->_catalog );
-                StringBuilder<constant::buffer::kMax128> entryOpening; // 항목 하나짜리 파일(`collectEntryIDs` 가 루트 이름으로 가린다)
-                entryOpening.appendFormat( "<%#", pTarget->_entry );
-                for ( const string& assetID : listAssetID )
-                {
-                    string     text;
-                    const bool bTextRead   = EditorContentScan::isDataXMLPath( assetID ) && AssetIO::readTextAsset( AssetID{ assetID }, text );
-                    const bool bHasTypeTag = bTextRead && ( text.find( opening.view() ) != string::npos || text.find( entryOpening.view() ) != string::npos );
-                    if ( bHasTypeTag == false )
-                        continue;
-                    XMLDocument doc;
-                    if ( DataDocumentUtil::parseData( doc, text, assetID ) == false )
-                        continue;
-                    vector<string_view> listID; // 항목 경로(`Honor/Action`)는 쿠커와 같은 함수가 따라간다
-                    DataCatalogKeyTable::collectEntryIDs( doc.getRoot(), *pTarget, listID );
-                    for ( const string_view id : listID )
-                    {
-                        outListID.emplace_back( id );
-                    }
-                }
-                VectorUtil::sortUnique( outListID );
-                return true;
-            }
         };
     } // namespace
 
@@ -505,6 +448,7 @@ namespace sw::editor
         , _uniqueReportedHandle{}
         , _pLastInvokeResult{ make_shared<PropertyGridInvokeResult>() }
         , _catalogKeyCache{}
+        , _pCatalogKeyJob{}
     {
     }
 
@@ -1548,44 +1492,66 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     // 값 모음
     // ------------------------------------------------------------------------------
-    void PropertyGridViewModel::collectAssetEntries( uint32 rowID, vector<EditorAssetIndexEntry>& outListEntry ) const
+    bool PropertyGridViewModel::tryCollectAssetEntries( uint32 rowID, vector<EditorAssetIndexEntry>& outListEntry ) const
     {
         outListEntry.clear();
         const RowBinding* pBinding = findValueBinding( rowID );
         if ( pBinding == nullptr )
-            return;
-        // 에디터의 에셋 색인에서 읽는다 — 팝업을 열 때마다 콘텐츠 트리를 걷지 않는다.
-        EditorAssetClassifier::collectEntriesOnUIThread( EditorPaths::getAssetPaths(), outListEntry );
+            return true;
+        // 에디터의 에셋 색인에서 읽는다 — 팝업을 열 때마다 콘텐츠 트리를 걷지 않는다. 색인이 차기 전이면 팝업이 기다린다.
+        if ( EditorAssetClassifier::tryCollectIndexedEntries( EditorPaths::getAssetPaths(), outListEntry ) == false )
+            return false;
         // 받는 종류만 남긴다 — 고른 뒤 쓰기(`setAssetPath`)와 같은 술어다.
         const PropertyInfo& prop      = *pBinding->_pProp;
         const void*         pInstance = pBinding->_instance.get();
         VectorUtil::removeIf( outListEntry, [&prop, pInstance]( const EditorAssetIndexEntry& entry )
         { return PropertyGridViewModelInternal::isAssetPathAccepted( prop, pInstance, entry._path ) == false; } );
+        return true;
     }
 
-    bool PropertyGridViewModel::collectCatalogKeyEntries( uint32 rowID, vector<string>& outListID ) const
+    bool PropertyGridViewModel::requestCatalogKeyEntries( uint32 rowID ) const
     {
-        outListID.clear();
         const RowBinding* pBinding = findValueBinding( rowID );
         if ( pBinding == nullptr )
             return false;
+        // 어느 카탈로그인지는 쿠커와 같은 표가 정한다(언리얼 `FDataTableRowHandle` 의 행 고르기가 표를 묻는 자리) — 코드가 따로 경로를 적지 않는다.
+        const string&               tag     = pBinding->_pProp->_metadata->_catalogKeyTag;
+        const DataCatalogKeyTarget* pTarget = DataCatalogKeyTable::makeBuilt().findKeyTarget( tag );
+        if ( pTarget == nullptr )
+            return false;
         // 데이터 XML 을 모두 읽는 일이다. 콘텐츠(참조 표 포함)가 그대로면 지난번 결과를 쓴다(언리얼 에셋 레지스트리가 색인을 들고 있다가 바뀐 파일만 다시 읽는 것과 같은 자리).
-        const string&                  tag           = pBinding->_pProp->_metadata->_catalogKeyTag;
         const AssetHotReloadSubsystem* pHotReload    = EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
         const uint64                   contentSerial = pHotReload != nullptr ? pHotReload->getContentChangeSerial() : 0;
         CatalogKeyCache&               cache         = _catalogKeyCache;
-        const bool                     bSameContent  = cache._bValid && cache._contentChangeSerial == contentSerial; // 감시가 없으면 `_bValid` 가 거짓이라 늘 다시 읽는다
-        if ( bSameContent && cache._tag == tag )
-        {
-            outListID = cache._listID;
-            return cache._bListed;
-        }
-        cache._bValid              = pHotReload != nullptr;
+        const bool                     bSameRequest  = cache._contentChangeSerial == contentSerial && cache._tag == tag;
+        const bool                     bKept         = cache._bValid || cache._bReading; // 감시가 없으면 `_bValid` 가 거짓이라 늘 다시 읽는다
+        if ( bSameRequest && bKept )
+            return true;
+        cache._bValid              = false;
+        cache._bReading            = true;
         cache._tag                 = tag;
         cache._contentChangeSerial = contentSerial;
-        cache._bListed             = PropertyGridViewModelInternal::readCatalogKeyEntries( tag, cache._listID );
-        outListID                  = cache._listID;
-        return cache._bListed;
+        cache._listID.clear();
+        if ( _pCatalogKeyJob == nullptr )
+            _pCatalogKeyJob = make_unique<PropertyGridCatalogKeyJob>();
+        _pCatalogKeyJob->start<&PropertyGridCatalogKeyInput::collect>(
+            "PropertyGridCatalogKeys", PropertyGridCatalogKeyInput{ EditorAssetScanInput::capture(), AssetPaths::getScratchFolderPath(), pTarget } );
+        return true;
+    }
+
+    bool PropertyGridViewModel::takeCatalogKeyEntries( vector<string>& outListID ) const
+    {
+        CatalogKeyCache& cache = _catalogKeyCache;
+        if ( cache._bReading )
+        {
+            const AsyncLoadState state = _pCatalogKeyJob->take( cache._listID );
+            if ( state == AsyncLoadState::Pending )
+                return false;
+            cache._bReading = false;
+            cache._bValid   = state == AsyncLoadState::Ready && EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>() != nullptr;
+        }
+        outListID = cache._listID;
+        return true;
     }
 
     expected<string, string> PropertyGridViewModel::describeComponentHandle( const hashed_string& targetTypeName, const ComponentHandle& handle, PropertyGridHandleState& outState ) const

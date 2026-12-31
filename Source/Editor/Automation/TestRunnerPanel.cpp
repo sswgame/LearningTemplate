@@ -268,13 +268,10 @@ namespace sw::editor
     {
         if ( _bScenarioListDirty == SW_TRUE )
         {
-            _bScenarioListDirty       = SW_FALSE;
-            const AbsolutePath   root = editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath();
-            vector<AbsolutePath> listFilePath;
-            if ( AssetPaths::collectContentFiles( root, ".xml", listFilePath ) == false )
-                listFilePath.clear(); // 도중에 멈춘 목록을 전부로 보이지 않는다
-            _scenarios.setFromFiles( listFilePath, root );
+            _bScenarioListDirty = SW_FALSE;
+            _scenarios.requestScan( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() );
         }
+        const bool bScanning = _scenarios.update();
 
         const bool bBusy           = _pJob->isPending();
         const bool bScenarioChosen = _scenarios.getSelectedScenario().empty() == false;
@@ -302,6 +299,8 @@ namespace sw::editor
 
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ScenarioList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( ImGui::GetContentRegionAvail().y * 0.5f ) }, ImGuiChildFlags_Borders ) )
         {
+            if ( bScanning && _scenarios.getPaths().empty() )
+                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorCatalog", "Scanning" ) );
             for ( const string& path : _scenarios.getPaths() )
             {
                 if ( EditorWidgets::drawSelectable( { path.c_str(), _scenarios.getSelectedScenario() == path } ) )

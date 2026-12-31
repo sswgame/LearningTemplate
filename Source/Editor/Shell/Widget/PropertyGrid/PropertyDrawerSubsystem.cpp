@@ -88,11 +88,12 @@ namespace sw::editor
         /** @brief 에셋 선택 팝업의 상태입니다. 위젯 하나가 열린 팝업 하나의 상태를 든다(열린 팝업은 한 번에 하나다). */
         struct AssetPickerState
         {
-            vector<EditorAssetIndexEntry>          _listEntry;      ///< 팝업을 열 때 한 번 모은 에셋이다. 파일 목록을 프레임마다 스캔하지 않는다
+            vector<EditorAssetIndexEntry>          _listEntry;      ///< 팝업을 열 때 한 번 모은 에셋이다(`_bCollected`). 파일 목록을 프레임마다 스캔하지 않는다
             vector<uint32>                         _listShownIndex; ///< 검색에 맞는 `_listEntry` 자리. 검색 글이 바뀔 때만 다시 거른다(에셋 수천 개)
             fixed_string<constant::buffer::kMax64> _search;
             fixed_string<constant::buffer::kMax64> _shownSearch; ///< `_listShownIndex` 를 거른 검색 글
             bool                                   _bShownStale{ true };
+            bool                                   _bCollected{ false }; ///< `_listEntry` 를 모았다(에셋 색인의 첫 스캔 전에는 프레임마다 다시 묻는다)
 
             /** @brief 에셋을 다시 모았거나 검색 글이 바뀌었으면 보일 자리를 다시 거릅니다. */
             void refreshShown()
@@ -191,12 +192,13 @@ namespace sw::editor
                         action         = AssetFieldAction::Dropped;
                     }
 
-                    // 선택 팝업이다(언리얼의 에셋 피커, 유니티의 Object Picker). 그 칸이 받는 종류만 모델이 모아 주고(`collectAssetEntries`), 여기서는 검색으로 거른다.
+                    // 선택 팝업이다(언리얼의 에셋 피커, 유니티의 Object Picker). 그 칸이 받는 종류만 모델이 모아 주고(`tryCollectAssetEntries`), 여기서는 검색으로 거른다.
                     EditorChrome::sameLineIfFits( kButtonWidth );
                     if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                     {
                         _assetPicker._search.clear();
-                        model.collectAssetEntries( row._rowID, _assetPicker._listEntry );
+                        _assetPicker._listEntry.clear();
+                        _assetPicker._bCollected  = false;
                         _assetPicker._bShownStale = true;
                         EditorInputGUI::openPopup( "AssetPicker" );
                     }
@@ -209,6 +211,11 @@ namespace sw::editor
                             ImGui::SetKeyboardFocusHere();
                         EditorChrome::setNextItemWidthColumns( kAssetPickerColumns );
                         const bool bEnter = EditorWidgets::drawHintField( "##pickerSearch", picker._search, SW_LOCKEY( "EditorInspector", "SearchAssetsHint" ), "inspector.assetPicker.search", true )._bSubmitted;
+                        if ( picker._bCollected == false && model.tryCollectAssetEntries( row._rowID, picker._listEntry ) )
+                        {
+                            picker._bCollected  = true;
+                            picker._bShownStale = true;
+                        }
                         picker.refreshShown();
                         const ScopedEditorChild childScope = EditorWidgets::beginChild( "##pickerList", EditorSize{ EditorWidth::columns( kAssetPickerColumns ), EditorHeight::lines( kAssetPickerLines ) } );
                         // Enter 는 맞는 첫 에셋을 고른다 — 그 줄이 스크롤 밖이어도 같다.
@@ -233,7 +240,9 @@ namespace sw::editor
                                 }
                             }
                         }
-                        if ( picker._listShownIndex.empty() )
+                        if ( picker._bCollected == false )
+                            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdCommon", "QuickOpenIndexing" ) );
+                        else if ( picker._listShownIndex.empty() )
                             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInspector", "NoMatchingAssets" ) );
                     }
 
@@ -897,7 +906,7 @@ namespace sw::editor
 
         /**
          * @brief `CatalogKey<Tag>` 칸입니다 — 참조 표가 정한 카탈로그의 항목 id 를 콤보에서 고르거나 글로 칩니다(언리얼 `FDataTableRowHandle` 의 행 고르기).
-         * @details 항목은 콤보를 연 프레임에 한 번 모은다(리소스를 읽는다 — 열려 있는 동안 다시 읽지 않는다). 위젯 하나가 그 종류의 행을 모두 그리므로 연 행을 기억한다.
+         * @details 항목은 콤보를 연 프레임에 한 번 워커 읽기를 걸어 받는다(리소스를 읽는다 — 열려 있는 동안 다시 읽지 않는다). 위젯 하나가 그 종류의 행을 모두 그리므로 연 행을 기억한다.
          *          값은 모델에 글로 넣어(`setPropertyText`) 되돌리기에 남는다. 목록에 없는 id 도 칠 수 있다 — 대조는 쿠커와 쓰는 쪽의 형식 있는 조회가 한다.
          */
         class CatalogKeyProperty : public BuiltinPropertyBase
@@ -920,12 +929,18 @@ namespace sw::editor
                         if ( _openRowID != row._rowID )
                         {
                             _openRowID = row._rowID;
-                            _bListed   = model.collectCatalogKeyEntries( row._rowID, _listID );
+                            _listID.clear();
+                            _bListed  = model.requestCatalogKeyEntries( row._rowID );
+                            _bReading = _bListed;
                         }
+                        if ( _bReading && model.takeCatalogKeyEntries( _listID ) )
+                            _bReading = false;
                         if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "NoneChoice" ), row._valueText.empty() } ) && row._valueText.empty() == false )
                             model.setPropertyText( row._rowID, string{}, undoLabel.c_str() );
                         if ( _bListed == false )
                             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorInspector", "NoCatalogRow", TextArgumentList().addText( "table", "CatalogKeyTable.gen.h" ) ).c_str() );
+                        if ( _bReading )
+                            ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorCatalog", "Scanning" ) );
                         EditorVirtualList virtualList( static_cast<int32>( _listID.size() ) );
                         while ( virtualList.step() )
                         {
@@ -947,6 +962,7 @@ namespace sw::editor
             vector<string> _listID{};                                     ///< 연 콤보의 항목 id(이름순)
             uint32         _openRowID{ constant::InvalidIndex::kUint32 }; ///< 콤보가 열린 행 — 바뀌면 다시 모은다
             bool           _bListed{ false };                             ///< 표에 그 종류의 줄이 있었다
+            bool           _bReading{ false };                            ///< 워커 읽기의 결과를 기다린다
         };
 
         class Float3Property : public TypedProperty<float3>

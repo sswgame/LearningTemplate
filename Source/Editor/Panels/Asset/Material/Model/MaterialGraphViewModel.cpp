@@ -18,6 +18,7 @@
 #include "Editor/Base/EditorNaming.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -52,9 +53,7 @@ namespace sw::editor
             /** @brief 팩 선언 파일을 모으는 워커 본문입니다. 훑기에 져도 값을 돌려준다(오류는 훑기가 남긴다) — 값이 없으면 창이 "불러오는 중" 에 머문다. */
             [[nodiscard]] static optional<vector<string>> collectPackTypeFiles( const AbsolutePath& contentRoot, const StopToken& /*stopToken*/ )
             {
-                vector<string> listAssetID;
-                (void)MaterialGraphNodeLibrary::collectLibraryIDs( contentRoot, listAssetID );
-                return listAssetID;
+                return MaterialGraphCooker::collectSources( contentRoot )._listLibraryID;
             }
         };
     } // namespace
@@ -103,7 +102,7 @@ namespace sw::editor
             return;
         // 이 창이 옛 선언을 쥔 동안에는 핫 리로드의 재생성도 옛 선언을 쓰므로, 새로 올린 뒤 생성물을 한 번 더 맞춘다.
         _bGeneratedStale = SW_FALSE;
-        (void)MaterialGraphCooker::refreshForChangedSource( editor::EditorSubsystem::getSubsystem<AssetPaths>(), documentPath );
+        (void)AssetHotReloadSubsystem::requestMaterialGraphRefresh( editor::EditorSubsystem::getSubsystem<AssetPaths>(), documentPath );
     }
 
     void MaterialGraphViewModel::applyPackTypes( const vector<string>& listAssetID )
