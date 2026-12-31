@@ -16,6 +16,7 @@ namespace
         {     "PlayerControllerComponent",               "ControlSystem"},
         {     "InterpToMovementComponent",               "ControlSystem"},
         {  "CharacterAppearanceComponent",      "AppearanceReloadSystem"},
+        {  "CharacterAppearanceComponent",         "AppearanceJobSystem"},
         {"CharacterBodyDynamicsComponent", "CharacterBodyDynamicsSystem"},
         {     "CharacterWetnessComponent",      "CharacterWetnessSystem"},
         {              "GimmickComponent",          "GimmickPlateSystem"},

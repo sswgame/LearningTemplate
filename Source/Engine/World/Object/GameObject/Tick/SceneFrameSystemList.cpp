@@ -213,6 +213,22 @@ namespace sw
         compactRetired();
     }
 
+    void SceneFrameSystemList::finishPendingJobs( GameObjectManager& manager )
+    {
+        SW_ASSERT( _bRunning == SW_FALSE );
+        // `run` 처럼 도는 중에 뗀 시스템은 빈 칸으로 남기고, 도는 중에 붙은 시스템은 미룬 일이 없어 보지 않는다.
+        _bRunning          = SW_TRUE;
+        const size_t count = _listEntry.size();
+        for ( size_t systemIndex = 0; systemIndex < count; ++systemIndex )
+        {
+            ISceneFrameSystem* const pSystem = _listEntry[systemIndex]._pSystem.get();
+            if ( pSystem != nullptr )
+                pSystem->finishPendingJobs( manager );
+        }
+        _bRunning = SW_FALSE;
+        compactRetired();
+    }
+
     void SceneFrameSystemList::compactRetired()
     {
         if ( _listRetired.empty() )

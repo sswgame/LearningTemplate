@@ -62,7 +62,8 @@
         "_arrSizeScale": [ 0.85, 1.0, 1.3 ]
     },
     "_characterMeshCache": {
-        "_budgetMegabytes": 128
+        "_budgetMegabytes": 128,
+        "_frameBudgetMicroseconds": 500
     },
     "_minigame": {
         "_stackDepthLimit": 4,

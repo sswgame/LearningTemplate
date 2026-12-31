@@ -59,6 +59,8 @@ namespace sw
          * @param commandBuffer 워커 시스템의 틱 뒤 큐(매니저의 명령 버퍼)
          */
         void run( GameObjectManager& manager, StructuralChangeBuffer& commandBuffer, GameSeconds deltaTime );
+        /** @brief 붙인 순서로 시스템마다 미뤄 둔 일을 끝냅니다(`ISceneFrameSystem::finishPendingJobs`). `run` 이 도는 중에는 부르지 않습니다. */
+        void finishPendingJobs( GameObjectManager& manager );
 
     private:
         /** @brief 파도의 순서 목록입니다. 호출처가 재사용해도 됩니다(`rebuild` 가 비우고 채운다). */

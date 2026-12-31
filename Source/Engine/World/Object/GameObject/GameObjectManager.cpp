@@ -1782,6 +1782,11 @@ namespace sw
         _pState->_frameSystems.remove( key );
     }
 
+    void GameObjectManager::finishFrameSystemJobs()
+    {
+        _pState->_frameSystems.finishPendingJobs( *this );
+    }
+
     Component* GameObjectManager::addComponentByName( GameObject* pGameObject, const hashed_string& typeName, bool bLogWarning )
     {
         if ( pGameObject == nullptr )

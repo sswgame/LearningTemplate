@@ -385,6 +385,8 @@ namespace sw
         /** @brief 사용자 하나를 내리고 마지막이면 뗍니다. 붙어 있지 않으면 할 일이 없다(매니저를 비울 때는 프레임 시스템이 컴포넌트보다 먼저 떨어진다). */
         template <typename TSystem>
         void releaseFrameSystem();
+        /** @brief 프레임 시스템이 다음 프레임으로 미뤄 둔 일을 지금 끝냅니다(게임 스레드, 틱 밖). 미룬 일은 씬 상태에 실리지 않으므로, 물리 상태까지 짝지어 되돌릴 상태를 찍기 전에 부릅니다. */
+        void finishFrameSystemJobs();
 
         /**
          * @brief 트랜스폼 계층입니다(루트 목록 · 더티 세대 · 플러시 알고리즘). 매니저는 소유하고 tick 의 단계만 정합니다.

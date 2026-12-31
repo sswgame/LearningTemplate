@@ -297,6 +297,30 @@ namespace sw
         return pItem != nullptr ? _content._visuals.findVisual( pItem->_visualID ) : nullptr;
     }
 
+    void AppearanceDatabase::collectSocketPrefabs( vector<hashed_string>& outListPrefab ) const
+    {
+        outListPrefab.clear();
+        unordered_set<hashed_string> uniqueSetPrefab;
+        const auto                   addPrefab = [&outListPrefab, &uniqueSetPrefab]( const hashed_string& prefab )
+        {
+            if ( prefab.empty() == false && uniqueSetPrefab.insert( prefab ).second )
+                outListPrefab.push_back( prefab );
+        };
+        for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
+        {
+            for ( const AppearancePartDef& part : visual._listPart )
+            {
+                if ( part._type != AppearancePartType::SocketPrefab )
+                    continue;
+                addPrefab( part._asset );
+                for ( const AppearancePartVariantDef& variant : part._listVariant )
+                {
+                    addPrefab( variant._asset );
+                }
+            }
+        }
+    }
+
     const ItemCatalog& AppearanceDatabase::requireItemCatalog() const
     {
         if ( _content._pItemCatalog == nullptr ) // 계약 검사다(선택 값이 아니다): 한 번도 읽지 않은 데이터베이스를 읽으면 멈춘다
