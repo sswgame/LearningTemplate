@@ -229,6 +229,7 @@ namespace sw
             // 그다음 모듈의 등록 줄을 뗀다 — 레지스트리가 그 줄로 만든 인스턴스(패널 · 명령 …)를 이 안에서 거둔다.
             getRegistrationHost().detachObjects( moduleName, ModuleObjectAutoRegister::AttachStage::AfterSubsystems );
             EngineScopeUtil::getSubsystem<SceneSubsystem>().waitForPendingLoad(); // 해제도 상속 캐시를 비운다(등록과 같은 이유)
+            EngineScopeUtil::getSubsystem<SceneSubsystem>().releasePreloads();    // 미리 읽어 붙든 이 모듈 종류의 에셋을 소멸 코드가 있을 때 놓는다
             // 씬은 엔진이 소유해 모듈보다 오래 산다. 이 모듈 타입의 인스턴스가 남아 있으면 vtable 이 사라진 객체가 된다.
             // 타입(생성 함수 포함)을 걷기 전에 인스턴스부터 지운다(소멸자가 아직 있는 동안).
             // 미리보기 씬(열린 프리팹 · 캐릭터 창)도 같다 — 창은 자기 상태를 위 알림에서 맡아 두고 새 이미지로 되돌린다(`EditorPreviewPanel`).

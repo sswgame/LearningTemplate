@@ -22,6 +22,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/World/Object/Component/ComponentAssetPathUtil.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -359,18 +360,50 @@ namespace sw
                 }
             }
 
+            /** @brief 경로 @p path 가 스폰 때 게임 스레드에서 동기로 읽히는 종류(프리팹 · 공유 에셋)인지입니다. 로더를 등록하지 않은 종류(메시 · 머티리얼 · 텍스처)는 비동기 요청이라 아니다. */
+            static bool isReadBySpawn( string_view path )
+            {
+                if ( PathUtil::getExtension( path ).empty() )
+                    return false; // 내장 id 는 파일이 아니다
+                const AssetTypeRegistry::SuffixMatch match = AssetTypeRegistry::findSuffix( path );
+                if ( match.isMatched() == false )
+                    return true; // 접미사 대신 경로 규칙으로 가르는 데이터 파일이다
+                return match._pType->_name == PrefabAsset::kAssetType._name || match._pType->_loader._pLoadInto != nullptr;
+            }
+
+            /** @brief @p object 의 컴포넌트 칸이 가리키는 에셋 가운데 스폰이 읽을 것(`isReadBySpawn`)을 @p inoutListPath 끝에 덧붙입니다. */
+            static void appendSpawnAssetPaths( const GameObject& object, vector<string>& inoutListPath )
+            {
+                for ( Component* pComponent : object.getComponents() )
+                {
+                    if ( pComponent == nullptr )
+                        continue;
+                    ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( ComponentAssetPathUtil::Visitor, [&inoutListPath]( const ComponentAssetPathUtil::Value& value )
+                    {
+                        const string_view path = value.getPath();
+                        if ( isReadBySpawn( path ) )
+                            inoutListPath.push_back( PathUtil::normalizeSeparators( path ) );
+                    } ) );
+                }
+            }
+
             /**
              * @brief 상태 하나를 씬 밖 오브젝트에 @p readState 로 읽고 바이너리로 써 @p outTemplate 에 둡니다. 읽거나 쓰지 못하면 false 입니다.
+             *        그 상태가 스폰 때 읽을 에셋은 @p inoutListAssetPath 끝에 덧붙입니다.
              * @details 쓰기 문맥은 `setFromGameObject` 와 같다(저작 목적, 바깥 부모를 적지 않음 — 컴포넌트 핸들은 파일 형태 `{0, 키 해시}`). 모르는 타입은
              *          `MissingComponent` 로 실리고 그 원문 · 맡은 참조 키도 PROPERTY 라 원형을 지나도 남는다. 다 쓰면 매니저를 비운다 — 다음 상태가
              *          같은 이름이면 번호(`X_2`)를 받아 원형에 그 이름이 실린다.
              */
             template <typename ReadStateFunc>
-            [[nodiscard]] static bool bakeSpawnTemplate( GameObjectManager& scratch, const string& objectName, ReadStateFunc&& readState, vector<uint8>& outTemplate )
+            [[nodiscard]] static bool bakeSpawnTemplate( GameObjectManager& scratch, const string& objectName, ReadStateFunc&& readState, vector<uint8>& outTemplate,
+                                                         vector<string>& inoutListAssetPath )
             {
                 outTemplate.clear();
-                GameObject* pTemp  = scratch.createGameObject( hashed_string( objectName.empty() ? kRoot : objectName.c_str() ) );
-                const bool  bBaked = pTemp != nullptr && readState( pTemp ) && ObjectStateSerializer::save( pTemp, outTemplate, ObjectSaveParams::makePrefabAuthoring() );
+                GameObject* pTemp = scratch.createGameObject( hashed_string( objectName.empty() ? kRoot : objectName.c_str() ) );
+                const bool  bRead = pTemp != nullptr && readState( pTemp );
+                if ( bRead )
+                    appendSpawnAssetPaths( *pTemp, inoutListAssetPath );
+                const bool bBaked = bRead && ObjectStateSerializer::save( pTemp, outTemplate, ObjectSaveParams::makePrefabAuthoring() );
                 scratch.clear( makeKey() );
                 return bBaked && outTemplate.empty() == false;
             }
@@ -403,6 +436,7 @@ namespace sw
         , _variantOverrideXML{}
         , _listNestedInstance{}
         , _listVariantPart{}
+        , _listSpawnAssetPath{}
         , _sourceHash{ 0 }
         , _bValid{ SW_FALSE }
         , _reserved{ 0 }
@@ -918,6 +952,13 @@ namespace sw
     {
         _spawnTemplate.clear();
         _listNestedSpawnTemplate.assign( _listNestedInstance.size(), {} );
+        _listSpawnAssetPath.clear();
+        for ( const PrefabInstanceNode& node : _listNestedInstance )
+        {
+            if ( node.isResolved() == false )
+                _listSpawnAssetPath.push_back( PathUtil::normalizeSeparators( node._prefabPath ) ); // 스폰이 원본을 스폰한다 — 원본이 쓰는 에셋은 그 프리팹이 적는다
+        }
+        VectorUtil::sortUnique( _listSpawnAssetPath );
         const bool bHasState = StringUtil::trim( _stateData ).empty() == false;
         if ( bHasState == false && hasResolvedNestedInstances() == false )
             return true;
@@ -926,7 +967,7 @@ namespace sw
         // 캐시는 워커에서도 로드한다 — 씬 밖 매니저(TransientTag)는 훅을 부르지 않아 공유 에셋을 만지지 않는다(감사 A-15). 스폰 때 산 오브젝트에서 훅이 돈다.
         GameObjectManager scratch( GameObjectManager::TransientTag{} );
         if ( bHasState && PrefabAssetInternal::bakeSpawnTemplate( scratch, _name, [&]( GameObject* pTemp )
-        { return applyStateTo( pTemp ); }, _spawnTemplate ) == false )
+        { return applyStateTo( pTemp ); }, _spawnTemplate, _listSpawnAssetPath ) == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.SpawnTemplateNotBuilt", "Prefab '%#' state could not be read into a spawn template - the prefab is not loaded", _name );
             return false;
@@ -942,12 +983,13 @@ namespace sw
                 context._sourceName       = _name;
                 return ObjectStateSerializer::load( pTemp, node._resolvedStateXML, SerializeFormat::XML, context );
             };
-            if ( PrefabAssetInternal::bakeSpawnTemplate( scratch, node._name, readNodeState, _listNestedSpawnTemplate[index] ) == false )
+            if ( PrefabAssetInternal::bakeSpawnTemplate( scratch, node._name, readNodeState, _listNestedSpawnTemplate[index], _listSpawnAssetPath ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.NestedSpawnTemplateNotBuilt", "Nested instance '%#' of prefab '%#' could not be read into a spawn template - the prefab is not loaded", node._name, _name );
                 return false;
             }
         }
+        VectorUtil::sortUnique( _listSpawnAssetPath );
         return true;
     }
 
@@ -989,6 +1031,7 @@ namespace sw
     {
         _spawnTemplate.clear();
         _listNestedSpawnTemplate.clear();
+        _listSpawnAssetPath.clear();
     }
 
     bool PrefabAsset::hasResolvedNestedInstances() const

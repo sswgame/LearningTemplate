@@ -47,6 +47,8 @@ namespace sw
 
         /** @brief 읽은 프리팹입니다. `Ready` 일 때만 값이 있습니다(`AssetHandle::get` 이 상태를 본다). */
         const shared_ptr<const PrefabAsset>& getAsset() const { return _pAsset; }
+        /** @brief 이 프리팹을 스폰할 때 함께 읽힐 에셋입니다(`PrefabAsset::getSpawnAssetPaths`). */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const override;
 
     protected:
         [[nodiscard]] expected<void> runLoad() override;

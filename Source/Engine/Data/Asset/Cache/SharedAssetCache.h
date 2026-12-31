@@ -33,6 +33,7 @@ namespace sw
 {
     class AssetReadDigest;
     class Subscription;
+    struct AssetTypeDesc;
 
     /** @brief 에셋 종류의 정의(`static constexpr AssetTypeDesc kType`)입니다. 인스턴스화하는 .cpp 의 캐시 등록 줄이 특수화합니다(`SharedAssetCacheSubsystem.h` 참고). */
     template <typename AssetType>
@@ -72,6 +73,11 @@ namespace sw
         [[nodiscard]] static AssetCacheBase& getCache( const utf8* pTypeName );
         /** @brief 종류 이름 @p pTypeName 의 캐시입니다. 없으면(매니저 · 모듈이 서기 전, 테스트가 캐시 없이 지은 객체) 알리지 않고 nullptr 입니다. */
         [[nodiscard]] static AssetCacheBase* findCache( const utf8* pTypeName );
+        /**
+         * @brief @p path 가 종류 @p type 의 파일이면 true 입니다(`SharedAssetCache::pinAsset`). 접미사 · 경로 규칙으로 가르고, 더 긴 접미사를 가진 다른 종류의 파일은 아니다.
+         * @details 팩이 선언하는 종류는 접미사로만 본다 — 매니페스트 줄로만 가르는 카탈로그는 게임 인스턴스가 시작할 때 읽어 쥔다(`loadRetained`).
+         */
+        [[nodiscard]] static bool isPathOfType( string_view path, const AssetTypeDesc& type );
         /** @brief 모듈 캐시 @p cache 를 레지스트리에 올립니다(@p pReload 는 핫 리로드 함수 — 배포는 nullptr). 매니저가 없거나 이름이 겹치면 오류를 남기고 빈 구독입니다. */
         [[nodiscard]] static Subscription registerModuleCache( AssetCacheBase& cache, AssetCacheReloadFunction pReload );
         /** @brief 다시 읽기 판입니다. 공유 캐시나 메시 캐시가 다시 읽거나 새 캐시가 올라오면 오릅니다(`AssetManager::CacheRegistry::advanceReloadEpoch`). 매니저가 없으면 0 입니다. 워커에서 불러도 됩니다. */
@@ -135,6 +141,8 @@ namespace sw
         const utf8* getAssetTypeName() const override { return kAssetTypeName; }
         /** @brief 그 경로의 에셋을 누가 쥐고 있는지 반환합니다. */
         bool isCached( string_view relativePath ) const override;
+        /** @brief 이 종류의 경로면 `request` 의 로드 작업(곧 에셋)을 토큰 겸 로드로 내줍니다(`AssetPin::_bWeak`). 아니면 빈 토큰입니다. */
+        AssetPin pinAsset( string_view relativePath ) override;
         /** @brief 사용 중이면 다시 읽습니다(`reloadShared`). 아무도 쥐지 않으면 NotTracked, 읽지 못하면 이전 판을 지키고 Failed 입니다. */
         [[nodiscard]] ReloadResult reload( const AssetID& assetID );
         /** @brief 쥔 경로면 다시 읽습니다(합성 문맥이 바뀌었다 — `AssetCacheBase::reloadComposed`). */

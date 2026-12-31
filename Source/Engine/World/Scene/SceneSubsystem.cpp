@@ -26,6 +26,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -91,8 +92,12 @@ namespace sw
         [[nodiscard]] bool tryGetProgress( float32& outProgress ) const;
         /** @brief 열기 전에 청한 세트를 모두 놓습니다. */
         void clearAhead() { _listAhead.clear(); }
+        /** @brief 활성 씬이 도는 동안 붙든 공유 에셋(`_pSceneHold`)을 놓습니다. 그 씬을 내린 뒤에 부릅니다. */
+        void releaseSceneHold() { _pSceneHold.reset(); }
         /** @brief 붙든 에셋을 모두 놓습니다. */
         void clear();
+        /** @brief 붙든 에셋도, 미리 읽는 세트도 없으면 true 입니다. */
+        bool empty() const { return _pOpening == nullptr && _pSceneHold == nullptr && _listAhead.empty(); }
 
     private:
         /** @brief 열기 전에 미리 읽는 씬 하나입니다. */
@@ -108,9 +113,11 @@ namespace sw
         static unique_ptr<PreloadJob> createJob( const SceneEngineSubsystems& services, vector<string> listAsset );
 
     private:
-        unique_ptr<PreloadJob> _pOpening;   ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
-        uint32                 _heldFrames; ///< 로드가 끝난 뒤 `_pOpening` 을 붙들고 지난 프레임 수
-        vector<Ahead>          _listAhead;  ///< 열기 전에 미리 읽는 씬들
+        unique_ptr<PreloadJob> _pOpening; ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
+        /// `_pOpening` 을 놓을 때 이어받은 공유 에셋. 캐시가 약한 참조라 놓으면 플레이 중 스폰 · 첫 접촉이 다시 읽는다 — 씬을 내릴 때까지 쥔다(언리얼 레벨 패키지가 하드 참조를 쥐는 자리)
+        unique_ptr<AssetPinSet> _pSceneHold;
+        uint32                  _heldFrames; ///< 로드가 끝난 뒤 `_pOpening` 을 붙들고 지난 프레임 수
+        vector<Ahead>           _listAhead;  ///< 열기 전에 미리 읽는 씬들
     };
 
     /** @brief 다 지어 활성으로 바꿀 씬과 그 씬이 답인 약속들입니다(`SceneLoadQueue::update`). */
@@ -260,6 +267,7 @@ namespace sw
 
     ScenePreloadSet::ScenePreloadSet()
         : _pOpening{}
+        , _pSceneHold{}
         , _heldFrames{ 0 }
         , _listAhead{}
     {
@@ -268,6 +276,7 @@ namespace sw
     void ScenePreloadSet::clear()
     {
         _pOpening.reset();
+        _pSceneHold.reset();
         _listAhead.clear();
     }
 
@@ -476,6 +485,7 @@ namespace sw
         if ( _services._pAssetManager != nullptr )
         {
             engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
+            _pLoads->getPreloads().releaseSceneHold();
             (void)_services._pAssetManager->getCacheRegistry().collectUnusedAssets( 0 );
         }
     }
@@ -551,6 +561,7 @@ namespace sw
         if ( _services._pAssetManager != nullptr )
         {
             engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
+            _pLoads->getPreloads().releaseSceneHold(); // 나간 씬의 몫이다 — 들어온 씬의 것은 아직 여는 세트(`_pOpening`)가 쥔다
             // 나간 씬만 쓰던 에셋은 유예 없이 거둔다(들어온 씬이 이미 잡은 것은 남는다).
             if ( pPrevious != nullptr )
                 (void)_services._pAssetManager->getCacheRegistry().collectUnusedAssets( 0 );
@@ -734,6 +745,10 @@ namespace sw
     {
         if ( listAsset.empty() )
             return nullptr;
+        // 표면 종류 표는 씬 데이터가 가리키지 않는다(엔진 기본 에셋 표의 경로) — 없으면 첫 발걸음 · 첫 충돌의 프레임이 표와 반응 효과를 읽었다(31 ms).
+        const EngineDefaultAssets* const pDefaultAssets = services._pAssetManager != nullptr ? engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>() : nullptr;
+        if ( pDefaultAssets != nullptr && pDefaultAssets->_surfaceTypes.isSet() )
+            listAsset.push_back( pDefaultAssets->_surfaceTypes.get() );
         unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( listAsset ), Priority::Normal, static_cast<uint32>( static_cast<int32>( gv_scenePreloadInFlight ) ) );
         if ( services._pAssetManager != nullptr )
             pPreload->enablePinning( *services._pAssetManager, static_cast<uint64>( static_cast<int32>( gv_scenePreloadPinMegabytes ) ) * constant::memory::kBytesPerMegabyte );
@@ -839,8 +854,11 @@ namespace sw
         if ( bLoadInFlight )
             return;
         ++_heldFrames;
-        if ( _heldFrames >= static_cast<uint32>( static_cast<int32>( gv_scenePreloadHoldFrames ) ) )
-            _pOpening.reset();
+        if ( _heldFrames < static_cast<uint32>( static_cast<int32>( gv_scenePreloadHoldFrames ) ) )
+            return;
+        if ( _pSceneHold == nullptr ) // 남아 있으면 씬이 바뀌지 않은 로드(실패)다 — 도는 씬의 몫을 지킨다
+            _pSceneHold = _pOpening->takeWeakPins();
+        _pOpening.reset();
     }
 
     bool ScenePreloadSet::tryGetProgress( float32& outProgress ) const
@@ -932,6 +950,16 @@ namespace sw
     {
         // 로드를 두고 이어 가지 않는다 — 타입 표가 바뀌는 동안 로드가 옛 타입으로 짓는다.
         _pLoads->wait( "SceneSubsystem::waitForPendingLoad (reflected types are about to change)" );
+    }
+
+    void SceneSubsystem::releasePreloads()
+    {
+        ScenePreloadSet& preloads = _pLoads->getPreloads();
+        if ( preloads.empty() )
+            return;
+        if ( _services._pAssetManager != nullptr )
+            _services._pAssetManager->getLoadJobGroup().waitLoadTasks( "SceneSubsystem::releasePreloads" );
+        preloads.clear();
     }
 
     void SceneLoadQueue::wait( const utf8* pReason ) const

@@ -7,6 +7,8 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 
 namespace sw
 {
@@ -29,6 +31,16 @@ namespace sw
             return nullptr;
         AssetManager* const pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         return pAssetManager != nullptr ? pAssetManager->getCacheRegistry().findAssetCache( pTypeName ) : nullptr;
+    }
+
+    bool SharedAssetCacheLookup::isPathOfType( string_view path, const AssetTypeDesc& type )
+    {
+        const bool bCandidate = type._bPackDeclared ? type.findSuffix( path ) != nullptr : AssetRefBase::isPathOfTarget( path, type );
+        if ( bCandidate == false )
+            return false;
+        // 레지스트리가 경로마다 캐시 전부에 묻는다 — 모든 종류를 훑는 접미사 견주기는 자기 규칙에 맞은 캐시만 한다.
+        const AssetTypeRegistry::SuffixMatch match = AssetTypeRegistry::findSuffix( path );
+        return match.isMatched() == false || match._pType->_name == type._name;
     }
 
     Subscription SharedAssetCacheLookup::registerModuleCache( AssetCacheBase& cache, AssetCacheReloadFunction pReload )

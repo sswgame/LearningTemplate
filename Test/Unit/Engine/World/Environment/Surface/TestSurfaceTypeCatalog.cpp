@@ -1,6 +1,7 @@
 // SurfaceTypeCatalog — 엔진 팩의 표면 종류 표가 모든 물리 재질을 덮고, 틀린 표(빈 표 · 겹친 이름 · 표에 없는 물 종류 · 틀린 발자국 도장 · 변형 층 칸 수 없음)는 로드 때 거절한다(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -58,6 +59,33 @@ SW_TEST_CASE( SurfaceTypeTest, ShippedTableCoversPhysicsMaterials )
     // 물을 디딘 발은 수면에 물결도 낸다 — 표의 속도는 변형 층의 칸 크기가 풀 수 있는 값이다(풀 수 없으면 읽기가 거절한다).
     SW_EXPECT_TRUE( pWaterStep->_ripple.isSet() );
     SW_EXPECT_TRUE( pTable->_rippleSpeed > 0.0f );
+}
+
+/** @brief [SurfaceTypeTest] 표는 반응 줄의 효과 · 데칼을 함께 읽을 에셋으로 적는다 — 빠지면 첫 발걸음 · 첫 충돌의 프레임이 그것을 동기로 읽는다 */
+SW_TEST_CASE( SurfaceTypeTest, ShippedTableListsReactionAssets )
+{
+    const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    vector<string> listPath;
+    pTable->collectReferencedAssetPaths( listPath );
+    uint32 assetCount = 0;
+    for ( const SurfaceTypeDef& type : pTable->_listType )
+    {
+        for ( const SurfaceReactionDef& reaction : type._listReaction )
+        {
+            if ( reaction._effect.isSet() )
+            {
+                ++assetCount;
+                SW_EXPECT_TRUE_MSG( VectorUtil::contains( listPath, reaction._effect.get() ), reaction._effect.get().c_str() );
+            }
+            if ( reaction._decal.empty() == false )
+            {
+                ++assetCount;
+                SW_EXPECT_TRUE_MSG( VectorUtil::contains( listPath, reaction._decal.path() ), reaction._decal.path().c_str() );
+            }
+        }
+    }
+    SW_EXPECT_TRUE( assetCount > 0 );
 }
 
 /**

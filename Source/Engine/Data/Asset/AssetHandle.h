@@ -71,6 +71,11 @@ namespace sw
         const utf8* getTypeName() const { return _pTypeName; }
         /** @brief 실패 이유입니다. `Failed` 가 아니면 빈 문자열입니다. */
         const string& getError() const;
+        /**
+         * @brief 읽은 에셋을 쓰는 순간 게임 스레드에서 함께 읽힐 다른 에셋의 경로를 @p inoutListPath 끝에 덧붙입니다(`Ready` 뒤에만 부른다). 기본은 없음입니다.
+         * @details 미리 읽기(`PreloadJob`)가 목록에 적히지 않은 에셋까지 닫힌 집합으로 읽는다(언리얼 `FStreamableManager` 가 하드 참조를 따라 함께 읽는 자리).
+         */
+        virtual void collectReferencedAssetPaths( vector<string>& /*inoutListPath*/ ) const {}
 
         /**
          * @brief `Ready` 나 `Failed` 가 될 때까지 기다립니다. 아직 아무도 집지 않은 단계는 이 스레드가 집어 실행합니다.

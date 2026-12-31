@@ -5,14 +5,18 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/PreloadJob.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
+#include "Unit/Engine/Data/Asset/AssetStreamingQueueSubsystemTestAccess.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
@@ -22,14 +26,16 @@ using namespace sw;
 
 // SharedAssetCacheTest — 모듈이 자기 종류를 인스턴스화해 모듈 수명으로 올리는 공유 캐시(`SW_MODULE_SHARED_ASSET_CACHE` 의 몸통)를 테스트 이미지가 같은 길로 세워 본다.
 
-/** @brief 글 한 줄을 그대로 드는 테스트 에셋입니다. */
+/** @brief 글 한 줄을 그대로 드는 테스트 에셋입니다. 접미사 표 없이 경로 규칙으로만 가른다(표면 종류 표와 같은 모양). */
 struct SharedAssetCacheTestAsset
 {
-    static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "SharedAssetCacheTestAsset", {} );
+    static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "SharedAssetCacheTestAsset", AssetTypeDesc::PathRule{ {}, {}, ".sharedcachetest.txt" }, {} );
 
     string _text;
 
     [[nodiscard]] static bool load( const AssetID& assetID, SharedAssetCacheTestAsset& outAsset ) { return AssetIO::readTextAsset( assetID, outAsset._text ); }
+    /** @brief 글이 곧 함께 읽을 에셋의 경로입니다(미리 읽기만 부른다). */
+    void collectReferencedAssetPaths( vector<string>& inoutListPath ) const { inoutListPath.push_back( _text ); }
 };
 
 /** @brief 다른 모듈이 올린 종류 자리입니다 — 한 모듈을 내려도 다른 모듈 캐시가 그대로인지 본다. */
@@ -357,6 +363,51 @@ SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChan
     // 낡았을 수 있다는 알림(다시 읽기 · 도메인 떼기 · 합성 문맥 바뀜)은 쥐어 둔 값을 놓는다.
     pCache->dropRetention();
     SW_EXPECT_FALSE( pCache->isCached( id ) );
+}
+
+/**
+ * @brief [SharedAssetCacheTest] 고정을 켠 미리 읽기는 공유 에셋과 그것이 가리키는 에셋까지 읽어 붙들고(서로 가리켜도 끝난다), 약한 고정을 넘기면 세트가 사라져도 남으며, 놓으면 사라지는지 검증
+ * @details 예전에는 공유 캐시가 고정을 내주지 않아 미리 읽기가 바이트만 읽고 버렸고, 첫 스폰이 게임 스레드에서 다시 읽었다. 다른 종류의 경로는 이 캐시가 받지 않는다.
+ */
+SW_TEST_CASE( SharedAssetCacheTest, PreloadPinsAssetAndWhatItReferences )
+{
+    using Util = SharedAssetCacheTestUtil;
+    const test::ScopedScratchDomain domain;
+    const string                    first  = test::ScopedScratchDomain::makeID( "a.sharedcachetest.txt" ).str();
+    const string                    second = test::ScopedScratchDomain::makeID( "b.sharedcachetest.txt" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "a.sharedcachetest.txt" ), second ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "b.sharedcachetest.txt" ), first ).has_value() );
+
+    const Util::ScopedModuleCache scope;
+    AssetManager&                 assetManager = engine::EngineScopeUtil::getSubsystem<AssetManager>();
+    AssetCacheBase* const         pCache       = assetManager.getCacheRegistry().findAssetCache( Util::Cache::kAssetTypeName );
+    SW_REQUIRE_TRUE( pCache != nullptr );
+    SW_EXPECT_TRUE( pCache->pinAsset( test::ScopedScratchDomain::makeID( "table.txt" ).str() )._token == nullptr );
+
+    AssetStreamingQueueSubsystem queue;
+    unique_ptr<AssetPinSet>      pHold;
+    {
+        PreloadJob preload{ vector<string>{ first }, Priority::Normal, 4 };
+        preload.enablePinning( assetManager, uint64{ 1 } << 20 );
+        SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
+        {
+            preload.update( queue );
+            queue.update();
+            return preload.isComplete();
+        } ) );
+        SW_EXPECT_TRUE( pCache->isCached( first ) );
+        SW_EXPECT_TRUE( pCache->isCached( second ) ); // 목록에는 없었다 — 첫 에셋이 가리킨다
+        pHold = preload.takeWeakPins();
+        SW_REQUIRE_TRUE( pHold != nullptr );
+        SW_EXPECT_TRUE( preload.takeWeakPins() == nullptr );
+    }
+    SW_EXPECT_TRUE( pCache->isCached( first ) );
+    SW_EXPECT_TRUE( pCache->isCached( second ) );
+    pHold.reset();
+    // 로드 작업을 돌린 워커가 자기 몫을 놓는 순간은 정해져 있지 않다 — 사라질 때까지 기다린다.
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&]()
+    { return pCache->isCached( first ) == false && pCache->isCached( second ) == false; } ) );
+    AssetStreamingQueueSubsystemTestAccess::shutdown( queue );
 }
 
 /** @brief [SharedAssetRefTest] 빌린 참조의 스냅숏은 빌린 값을 가리킨다(소유하지 않는다) — 비어 있으면 스냅숏을 쥐는 워커 일감이 null 을 읽었다 */
