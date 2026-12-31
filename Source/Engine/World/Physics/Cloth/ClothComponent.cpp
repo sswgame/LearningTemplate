@@ -22,10 +22,42 @@ namespace sw
         constexpr size_t kClothIndexCountPerCell = 12;
     } // namespace
 
+    /** @brief 그리는 정점을 만드는 입력의 사본입니다. 만든 뒤 바꾸지 않습니다 — 워커가 컴포넌트를 읽지 않고 이것만 읽는다. */
+    struct ClothRenderInput
+    {
+        vector<float3> _listWorldVertex; ///< 격자 정점(월드, `ClothComponent::getVertices` 순서). 수는 열 × 행이다
+        float4x4       _worldToLocal{};
+        uint32         _columnCount{ 0 };
+        uint32         _rowCount{ 0 };
+
+        /** @brief 그릴 정점 수입니다(앞 · 뒷면). */
+        uint32 getRenderVertexCount() const { return static_cast<uint32>( _listWorldVertex.size() ) * 2u; }
+        /** @brief 양면 정점(앞면 격자 뒤에 뒷면 격자)을 메시 공간으로 옮겨 빈 @p outListVertex 에 담습니다. 뒷면 정점은 노멀이 반대다. */
+        void populateVertices( vector<MeshVertex>& outListVertex ) const
+        {
+            const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
+            const float32 vStep = 1.0f / static_cast<float32>( _rowCount - 1 );
+            // 앞면 정점은 격자 번호, 뒷면 정점은 그 뒤 격자 번호 자리다 — 삼각형은 `makeRenderIndices` 가 잇는다.
+            // 노멀 · 탄젠트는 모프 컴퓨트가 삼각형 감김에서 구한다. 여기의 노멀은 첫 기하의 자리 값일 뿐이다.
+            const uint32 gridCount = static_cast<uint32>( _listWorldVertex.size() );
+            outListVertex.reserve( getRenderVertexCount() );
+            for ( uint32 index = 0; index < gridCount; ++index )
+            {
+                const float2 uv{ static_cast<float32>( index % _columnCount ) * uStep, static_cast<float32>( index / _columnCount ) * vStep };
+                outListVertex.push_back( MeshVertex::make( float3::transform( _listWorldVertex[index], _worldToLocal ), float3{ 0.0f, 0.0f, 1.0f }, uv ) );
+            }
+            for ( uint32 index = 0; index < gridCount; ++index )
+            {
+                const MeshVertex front = outListVertex[index];
+                outListVertex.push_back( MeshVertex::make( front.getPosition(), float3{ 0.0f, 0.0f, -1.0f }, front.getUV() ) );
+            }
+        }
+    };
+
     ClothComponent::ClothComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _listVertex{}
-        , _listRenderPosition{}
+        , _renderInput{}
         , _listPinBoneWorld{}
         , _renderMesh{}
         , _renderColumnCount{ 0 }
@@ -380,42 +412,6 @@ namespace sw
         pScene->setSoftBodySkinningPose( _softBody, _listPinBoneWorld, bHardSkinAll );
     }
 
-    bool ClothComponent::tryMakeRenderVertices( const vector<float3>& listWorldVertex, const float4x4& worldToLocal, vector<MeshVertex>& outListVertex )
-    {
-        outListVertex.clear();
-        const size_t vertexCount   = static_cast<size_t>( _columnCount ) * _rowCount;
-        const bool   bGridMismatch = _columnCount < 2 || _rowCount < 2 || listWorldVertex.size() != vertexCount;
-        if ( bGridMismatch )
-            return false;
-
-        _listRenderPosition.resize( vertexCount );
-        for ( size_t index = 0; index < vertexCount; ++index )
-        {
-            _listRenderPosition[index] = float3::transform( listWorldVertex[index], worldToLocal );
-        }
-        const vector<float3>& listPosition = _listRenderPosition;
-
-        const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
-        const float32 vStep = 1.0f / static_cast<float32>( _rowCount - 1 );
-        // 앞면 정점은 격자 번호, 뒷면 정점은 그 뒤 격자 번호 자리다 — 삼각형은 `makeRenderIndices` 가 잇는다.
-        // 노멀 · 탄젠트는 모프 컴퓨트가 삼각형 감김에서 구한다. 여기의 노멀은 첫 기하의 자리 값일 뿐이다.
-        outListVertex.reserve( vertexCount * 2 );
-        for ( uint32 face = 0; face < 2; ++face )
-        {
-            const float3 faceNormal{ 0.0f, 0.0f, face == 0 ? 1.0f : -1.0f };
-            for ( uint32 row = 0; row < _rowCount; ++row )
-            {
-                for ( uint32 column = 0; column < _columnCount; ++column )
-                {
-                    const uint32 index = row * _columnCount + column;
-                    const float2 uv{ static_cast<float32>( column ) * uStep, static_cast<float32>( row ) * vStep };
-                    outListVertex.push_back( MeshVertex::make( listPosition[index], faceNormal, uv ) );
-                }
-            }
-        }
-        return true;
-    }
-
     vector<uint32> ClothComponent::makeRenderIndices() const
     {
         const uint32   backOffset = _columnCount * _rowCount;
@@ -449,20 +445,27 @@ namespace sw
 
     void ClothComponent::runFrameEndBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count )
     {
-        // 차례: 게임 스레드에서 읽기 · 준비 → 천마다 정점 · 탄젠트를 나눠 짓기 → 게임 스레드에서 메시 컴포넌트에 걸기(목록 순).
-        vector<RenderUpdate> listUpdate;
-        listUpdate.reserve( count );
+        // 차례: 천마다 읽기 · 준비하고 정점 만들기를 워커에 넘기기 → 새 메시만 나눠 짓기 → 메시 컴포넌트에 걸기(목록 순).
+        // 넘긴 일은 여기서 기다리지 않는다 — 수집이 경계 · 정점을 읽을 때 메시가 기다린다.
+        vector<RenderUpdate>  listUpdate;
+        vector<RenderUpdate*> listNewMesh;
+        listUpdate.reserve( count ); // 아래가 칸의 주소를 담는다
         for ( uint32 index = 0; index < count; ++index )
         {
             ClothComponent& cloth = *static_cast<ClothComponent*>( ppComponent[index] );
             RenderUpdate    update;
-            if ( cloth.readFrameEndVertices( context ) && cloth.tryPrepareRenderUpdate( update ) )
-                listUpdate.push_back( update );
+            if ( cloth.readFrameEndVertices( context ) == false || cloth.tryPrepareRenderUpdate( update ) == false )
+                continue;
+            RenderUpdate& stored = listUpdate.emplace_back( update );
+            if ( stored._bNewMesh == SW_TRUE )
+                listNewMesh.push_back( &stored );
+            else
+                cloth.buildRenderMesh( stored );
         }
-        // 작업자는 제 칸의 천 하나만 만진다 — 읽는 것은 그 천의 정점 · 격자 값, 쓰는 것은 그 천의 작업 버퍼 · 동적 메시와 칸의 결과다.
-        EngineThreadAccess::parallelFor( span<RenderUpdate>( listUpdate ), ParallelSchedule::serialBelow( 2 ),
-                                         []( uint32 /*updateIndex*/, RenderUpdate& update )
-        { update._pCloth->buildRenderMesh( update ); } );
+        // 새 메시는 첫 기하(정렬하는 탄젠트 · 인덱스)를 바로 걸어야 해서 기다린다. 작업자는 제 칸의 천 하나만 만진다 — 읽는 것은 그 천의 입력 사본 · 격자 값, 쓰는 것은 그 천의 메시와 칸의 결과다.
+        EngineThreadAccess::parallelFor( span<RenderUpdate*>( listNewMesh ), ParallelSchedule::serialBelow( 2 ),
+                                         []( uint32 /*updateIndex*/, RenderUpdate*& pUpdate )
+        { pUpdate->_pCloth->buildRenderMesh( *pUpdate ); } );
         for ( const RenderUpdate& update : listUpdate )
         {
             update._pCloth->commitRenderUpdate( update );
@@ -471,11 +474,11 @@ namespace sw
 
     bool ClothComponent::isRenderPositionCurrent( const float4x4& worldToLocal ) const
     {
-        if ( _listRenderPosition.size() != _listVertex.size() )
+        if ( _renderInput == nullptr || _renderInput->_listWorldVertex.size() != _listVertex.size() )
             return false;
         for ( size_t index = 0; index < _listVertex.size(); ++index )
         {
-            if ( float3::transform( _listVertex[index], worldToLocal ) != _listRenderPosition[index] )
+            if ( float3::transform( _listVertex[index], worldToLocal ) != float3::transform( _renderInput->_listWorldVertex[index], _renderInput->_worldToLocal ) )
                 return false; // 움직이는 천은 고정 정점 다음에서 바로 끝난다
         }
         return true;
@@ -525,19 +528,27 @@ namespace sw
             _renderMesh->enableGPUNormalRebuild(); // 노멀 · 탄젠트는 모프 컴퓨트가 구한다
             _renderColumnCount = _columnCount;
         }
-        outUpdate = RenderUpdate{ this, pMesh, worldToLocal, bNewMesh ? SW_TRUE : SW_FALSE, SW_FALSE };
+        _renderInput = make_shared<const ClothRenderInput>( ClothRenderInput{ _listVertex, worldToLocal, _columnCount, _rowCount } );
+        outUpdate    = RenderUpdate{ this, pMesh, bNewMesh ? SW_TRUE : SW_FALSE, SW_FALSE };
         return true;
     }
 
     void ClothComponent::buildRenderMesh( RenderUpdate& inoutUpdate )
     {
-        vector<MeshVertex> listVertex;
-        if ( tryMakeRenderVertices( _listVertex, inoutUpdate._worldToLocal, listVertex ) == false )
-            return; // 격자 수는 준비에서 봤다
-        vector<uint32> listIndex;
+        bool bAccepted = false;
         if ( inoutUpdate._bNewMesh == SW_TRUE )
-            listIndex = makeRenderIndices();
-        inoutUpdate._bBuilt = _renderMesh->setDynamicVertices( std::move( listVertex ), std::move( listIndex ) ) ? SW_TRUE : SW_FALSE;
+        {
+            vector<MeshVertex> listVertex;
+            _renderInput->populateVertices( listVertex );
+            bAccepted = _renderMesh->setDynamicVertices( std::move( listVertex ), makeRenderIndices() );
+        }
+        else
+        {
+            bAccepted = _renderMesh->setDynamicVertices( _renderInput->getRenderVertexCount(), SW_DELEGATE_LAMBDA( Delegate<void( vector<MeshVertex>& )>,
+                                                                                                                   [input = _renderInput]( vector<MeshVertex>& outListVertex )
+            { input->populateVertices( outListVertex ); } ) );
+        }
+        inoutUpdate._bBuilt = bAccepted ? SW_TRUE : SW_FALSE;
     }
 
     void ClothComponent::commitRenderUpdate( const RenderUpdate& update )

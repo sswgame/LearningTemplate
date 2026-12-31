@@ -13,6 +13,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Identity/IdentityToken.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -386,13 +387,21 @@ namespace sw
          *          탄젠트는 갱신마다 `MeshTangentBuilder::computeTangents` 와 비트까지 같은 값이다. 어느 정점끼리 묶이는지(위상)가 앞 갱신과 같으면 그때 세운 정점 순서를 다시 써 정렬하지 않는다
          *          (언리얼 · 유니티의 동적 메시처럼 인덱스 버퍼는 한 번 받고 정점만 갈아 끼운다).
          *          `enableGPUNormalRebuild` 를 부른 동적 메시는 여기서 탄젠트를 구하지 않는다 — 모프 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다(`GPUDeformPool` "동적 메시"). 면이 정점을 나눠 쓰는 인덱스 메시라야 한다.
+         *          갱신(첫 호출 밖)의 탄젠트 · 경계 계산은 워커에 넘기고 돌아온다. 결과를 읽는 함수(`getDynamicVertices` · 경계 · `CPUView::getCurrentVertices`)가 스스로 기다린다.
          * @return 정점이 비었거나, 첫 호출의 인덱스(비우면 정점 목록)가 온전한 삼각형이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
          */
         [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex, vector<uint32>&& listFirstIndex = {} );
+        /**
+         * @brief 이미 동적인 메시의 갱신에서 정점 만들기까지 워커에 넘깁니다. 나머지는 위 `setDynamicVertices` 와 같습니다.
+         * @param vertexCount 만들 정점 수입니다.
+         * @param fill 빈 목록에 정점 @p vertexCount 개를 담는 함수입니다. 워커에서 돌므로 입력은 값 · `shared_ptr` 로 담는다(컴포넌트 · 씬을 읽지 않는다). 모듈이 내려가도 돌 수 있게 엔진 코드의 함수만 넘긴다.
+         * @return 동적 메시가 아니거나 정점 수가 다르면 false 이고 @p fill 은 불리지 않습니다.
+         */
+        [[nodiscard]] bool setDynamicVertices( uint32 vertexCount, const Delegate<void( vector<MeshVertex>& )>& fill );
         /** @brief 동적 메시(`setDynamicVertices`)면 true 입니다. */
         bool isDynamic() const { return _dynamic.isActive(); }
-        /** @brief 지금 벌입니다(동적 메시가 아니면 nullptr). 게임 스레드만 부릅니다. */
-        const shared_ptr<const MeshDynamicVertices>& getDynamicVertices() const { return _dynamic.getVertices(); }
+        /** @brief 지금 벌입니다(동적 메시가 아니면 nullptr). 넘긴 갱신이 돌고 있으면 기다립니다. 게임 스레드와 그 병렬 본문만 부릅니다. */
+        const shared_ptr<const MeshDynamicVertices>& getDynamicVertices() const;
 
         /**
          * @brief GPU 정점 형식(속성 스트림)을 정합니다. 기본은 `Packed`(노멀 · 탄젠트 snorm8). GPU 에 올리기 전에 정한다.
@@ -499,7 +508,7 @@ namespace sw
          * @details 언리얼 `FBoxSphereBounds` 처럼 구의 중심은 원점이 아니라 상자 중심이다 — 발밑 피벗 캐릭터를 원점 중심 구로 감싸면 반지름이 키만큼이라
          *          LOD 화면 크기가 두 배, 컬링 구가 몇 배로 부푼다. 컴포넌트의 경계(`MeshComponent::tryGetWorldBounds`)와 GPU 컬링이 이 구를 쓴다.
          */
-        float32 getBoundingRadius() const { return _bounds._radius; }
+        float32 getBoundingRadius() const { return getBounds()._radius; }
         /**
          * @brief UV 밀도 — UV 한 단위가 덮는 메시 공간 길이(면적 가중 평균의 제곱근 `sqrt( Σ 면적 / Σ UV 면적 )`)입니다. `setVertices` 가 경계와 함께 구합니다. UV 가 없으면 0 입니다.
          * @details 텍스처 밉 스트리밍의 우선도가 쓴다 — 화면에서 같은 크기라도 UV 를 촘촘히 펼친(타일링한) 메시는 텍스처의 위쪽 밉이 더 필요하다(언리얼 텍스처 스트리밍 빌드의 UV density 와 같은 값).
@@ -512,11 +521,11 @@ namespace sw
          */
         float32 getMeanEdgeLength() const { return _meanEdgeLength; }
         /** @brief 메시 공간 경계 상자의 중심입니다(경계 구의 중심). 정점이 없으면 원점입니다. */
-        const float3& getLocalBoundsCenter() const { return _bounds._center; }
+        const float3& getLocalBoundsCenter() const { return getBounds()._center; }
         /** @brief 메시 공간의 축 정렬 경계(최소)입니다. 정점이 없으면 원점입니다. `setVertices` 가 구합니다. */
-        const float3& getLocalBoundsMin() const { return _bounds._min; }
+        const float3& getLocalBoundsMin() const { return getBounds()._min; }
         /** @brief 메시 공간의 축 정렬 경계(최대)입니다. */
-        const float3& getLocalBoundsMax() const { return _bounds._max; }
+        const float3& getLocalBoundsMax() const { return getBounds()._max; }
         /**
          * @brief 이 메시 내용의 정체성 토큰입니다(`IdentityToken`). 만들 때와 `setVertices` 때마다 새 토큰을 받습니다.
          * @details 정점 풀과 모프 풀은 메시 집합이 그대로인지를 이 토큰으로 판단한다. 포인터만 보면 메시가 지워진 위치에 새 메시가
@@ -634,29 +643,56 @@ namespace sw
 
         /**
          * @class DynamicGeometry
-         * @brief 동적 메시(`Mesh::setDynamicVertices`)의 지금 벌과, 갱신이 다시 쓰는 정점 순서입니다. `isActive` 말고는 게임 스레드만 부른다.
+         * @brief 동적 메시(`Mesh::setDynamicVertices`)의 지금 벌과, 그 벌을 만드는 워커 일입니다.
+         * @details 갱신은 워커에서 돌고 벌을 읽는 함수가 기다린다. 넘기기는 게임 스레드만, 읽기는 게임 스레드와 그 병렬 본문이 한다(여럿이 함께 기다려도 된다). `isActive` 는 렌더 스레드도 읽는다.
          */
         class DynamicGeometry final
         {
         public:
+            DynamicGeometry();
+            /** @brief 넘긴 갱신을 기다립니다. */
+            ~DynamicGeometry();
+            DynamicGeometry( const DynamicGeometry& )            = delete;
+            DynamicGeometry& operator=( const DynamicGeometry& ) = delete;
+
             /** @brief 동적 메시면 true 입니다. 한 번 켜지고 바뀌지 않는다(렌더 스레드도 읽는다). */
-            bool                                         isActive() const { return _bActive != SW_FALSE; }
-            const shared_ptr<const MeshDynamicVertices>& getVertices() const { return _pVertices; }
+            bool isActive() const { return _bActive != SW_FALSE; }
+            /** @brief 지금 벌입니다. 넘긴 갱신이 돌고 있으면 기다립니다. */
+            const shared_ptr<const MeshDynamicVertices>& getVertices() const;
 
             /** @brief 동적으로 바꾸고 첫 벌을 @p listVertex(메시의 첫 기하)의 사본으로 둡니다. */
             void start( const vector<MeshVertex>& listVertex, const MeshBounds& bounds );
+            /** @brief 갱신 하나의 입력입니다. */
+            struct UpdateInput
+            {
+                vector<MeshVertex>                    _listVertex{};          ///< 새 정점. `_fill` 이 있으면 비어 있고 워커가 채운다
+                Delegate<void( vector<MeshVertex>& )> _fill{};                ///< 비어 있으면 `_listVertex` 를 그대로 쓴다
+                const vector<uint32>*                 _pListIndex{ nullptr }; ///< 첫 기하의 인덱스. 동적이 된 뒤 바뀌지 않으므로 빌려 읽는다
+                uint32                                _vertexCount{ 0 };
+                uint8                                 _bComputeTangents{ SW_FALSE };
+            };
             /**
-             * @brief 새 벌로 바꿔 끼우고 그 경계를 돌려줍니다. 탄젠트를 여기서 구한다 — 묶음이 앞 갱신과 같으면 정렬하지 않는다(`MeshTangentBuilder::computeTangentsAndReuseOrder`).
-             * @param listIndex 첫 기하의 인덱스입니다. 갱신마다 다시 만들지 않는다.
+             * @brief 새 벌을 만들어 바꿔 끼우는 일을 워커에 넘깁니다(작업 풀이 없으면 그 자리에서 한다). 앞 갱신이 돌고 있으면 먼저 기다립니다.
+             * @details 탄젠트는 묶음이 앞 갱신과 같으면 정렬하지 않는다(`MeshTangentBuilder::computeTangentsAndReuseOrder`).
              */
-            MeshBounds update( vector<MeshVertex>&& listVertex, const vector<uint32>& listIndex, bool bComputeTangents );
+            void launchUpdate( UpdateInput&& input );
 
         private:
+            struct UpdateJob; ///< 태스크 그룹과 입력. 정의는 Mesh.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
+
+            void wait() const;
+            /** @brief 갱신의 몸통입니다(워커). 읽는 것은 넘긴 입력과 첫 기하의 인덱스, 쓰는 것은 이 형식의 벌 · 정점 순서뿐이다. */
+            void runUpdate();
+
+        private:
+            unique_ptr<UpdateJob>                 _job; ///< 동적으로 바꿀 때 만든다. 정적 메시는 널이다
             shared_ptr<const MeshDynamicVertices> _pVertices;
             vector<uint32>                        _listVertexOrder; ///< 갱신이 마지막으로 정렬해 세운 정점 순서
             uint8                                 _bActive{ SW_FALSE };
         };
 
+        /** @brief 지금 모양의 경계입니다. 동적 메시면 지금 벌의 것이라 넘긴 갱신이 돌고 있으면 기다립니다. */
+        const MeshBounds& getBounds() const { return isDynamic() ? getDynamicVertices()->_bounds : _bounds; }
         /** @brief 강체 스킨 원본 한 벌을 새로 짓습니다(`getOrCreateRigidSkinSource` 의 캐시가 없을 때 부른다). */
         static shared_ptr<Mesh> createRigidSkinSource( const Mesh& source );
         /** @brief 낮은 단계를 뗍니다(정점 · 스킨이 바뀌어 옛 단계가 맞지 않을 때). */
@@ -693,7 +729,7 @@ namespace sw
         MeshImpostor _impostor;
         /// @brief setVertexAnimation 을 참고하세요.
         shared_ptr<const MeshVertexAnimation> _vertexAnimation;
-        /// @brief getBoundingRadius · getLocalBoundsCenter 를 참고하세요. setVertices 가 구합니다.
+        /// @brief 첫 기하의 경계입니다. setVertices 가 구합니다. 읽을 때는 `getBounds` 를 지난다(동적 메시는 벌마다 다르다).
         MeshBounds _bounds{};
         /// @brief getUVDensity 를 참고하세요. setVertices 가 경계와 함께 구합니다.
         float32 _uvDensity{ 0.0f };

@@ -12,6 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Spatial/PositionWelder.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -350,19 +351,70 @@ namespace sw
         }
     }
 
+    // `FrameJob` 을 쓰지 않는다 — 월드 층이라 여기서 include 할 수 없고, 기다리는 스레드가 하나여야 한다(수집의 병렬 본문 여럿이 한 메시의 경계를 함께 읽는다).
+    struct Mesh::DynamicGeometry::UpdateJob
+    {
+        static constexpr const utf8* kName = "Mesh.updateDynamicVertices";
+
+        TaskGroupHandle _taskGroup{};
+        UpdateInput     _input{};
+        atomic<uint8>   _bRunning{ SW_FALSE }; ///< 넘긴 갱신이 아직 벌을 바꾸지 않았다. 워커가 맨 끝에 내린다
+    };
+
+    Mesh::DynamicGeometry::DynamicGeometry() = default;
+    Mesh::DynamicGeometry::~DynamicGeometry()
+    { wait(); }
+
+    void Mesh::DynamicGeometry::wait() const
+    {
+        // 끝난 일이면 작업 풀을 찾지 않는다 — 엔진이 내려간 뒤 놓이는 메시도 이 길이다.
+        if ( _job != nullptr && _job->_bRunning.load( std::memory_order_acquire ) == SW_TRUE )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().joinTaskGroup( _job->_taskGroup, UpdateJob::kName );
+    }
+
+    const shared_ptr<const MeshDynamicVertices>& Mesh::DynamicGeometry::getVertices() const
+    {
+        wait();
+        return _pVertices;
+    }
+
     void Mesh::DynamicGeometry::start( const vector<MeshVertex>& listVertex, const MeshBounds& bounds )
     {
+        _job       = make_unique<UpdateJob>();
         _pVertices = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ listVertex, bounds } );
         _bActive   = SW_TRUE;
     }
 
-    MeshBounds Mesh::DynamicGeometry::update( vector<MeshVertex>&& listVertex, const vector<uint32>& listIndex, bool bComputeTangents )
+    void Mesh::DynamicGeometry::launchUpdate( UpdateInput&& input )
     {
-        if ( bComputeTangents )
-            MeshTangentBuilder::computeTangentsAndReuseOrder( listVertex, listIndex, _listVertexOrder );
-        const MeshBounds bounds = MeshBounds::compute( listVertex );
-        _pVertices              = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ std::move( listVertex ), bounds } );
-        return bounds;
+        wait(); // 앞 갱신이 벌과 정점 순서를 쓴다
+        _job->_input = std::move( input );
+        _job->_bRunning.store( SW_TRUE, std::memory_order_relaxed ); // 제출이 앞 쓰기를 워커에 보인다
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+        {
+            TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
+            TaskHandle     task        = taskManager.emplaceTask( UpdateJob::kName, SW_DELEGATE_METHOD( TaskDelegate, &DynamicGeometry::runUpdate, this ) );
+            if ( task.isValid() )
+            {
+                taskManager.addToTaskGroup( _job->_taskGroup, task, UpdateJob::kName );
+                task.submit();
+                return;
+            }
+        }
+        runUpdate(); // 작업 풀이 없거나(도구 · 테스트) 내려가는 중이다
+    }
+
+    void Mesh::DynamicGeometry::runUpdate()
+    {
+        UpdateInput input = std::move( _job->_input ); // 채우는 함수가 쥔 입력을 여기서 함께 놓는다
+        if ( input._fill.isBound() )
+            input._fill( input._listVertex );
+        SW_ASSERT( input._listVertex.size() == input._vertexCount ); // 정점 풀의 구간이 이 수다
+        if ( input._bComputeTangents == SW_TRUE )
+            MeshTangentBuilder::computeTangentsAndReuseOrder( input._listVertex, *input._pListIndex, _listVertexOrder );
+        const MeshBounds bounds = MeshBounds::compute( input._listVertex );
+        _pVertices              = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ std::move( input._listVertex ), bounds } );
+        _job->_bRunning.store( SW_FALSE, std::memory_order_release ); // 맨 끝이다. 이 뒤로 메시를 만지지 않는다
     }
 
     Mesh::Mesh( const CreateKey&, MeshCPUAccess cpuAccess, AssetID sourceAsset ) noexcept
@@ -372,6 +424,11 @@ namespace sw
     }
 
     Mesh::~Mesh() = default;
+
+    const shared_ptr<const MeshDynamicVertices>& Mesh::getDynamicVertices() const
+    {
+        return _dynamic.getVertices();
+    }
 
     bool Mesh::isSameContentList( const vector<Mesh*>& listMesh, const vector<IdentityToken>& listContentID )
     {
@@ -533,7 +590,17 @@ namespace sw
             _dynamic.start( _cpuVertices.getVertices(), _bounds );
             return true;
         }
-        _bounds = _dynamic.update( std::move( listVertex ), _listIndex, _bGPUNormalRebuild == SW_FALSE );
+        const uint8 bComputeTangents = _bGPUNormalRebuild == SW_FALSE ? SW_TRUE : SW_FALSE;
+        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ std::move( listVertex ), {}, &_listIndex, getVertexCount(), bComputeTangents } );
+        return true;
+    }
+
+    bool Mesh::setDynamicVertices( uint32 vertexCount, const Delegate<void( vector<MeshVertex>& )>& fill )
+    {
+        if ( isDynamic() == false || vertexCount != getVertexCount() )
+            return false;
+        const uint8 bComputeTangents = _bGPUNormalRebuild == SW_FALSE ? SW_TRUE : SW_FALSE;
+        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ {}, fill, &_listIndex, vertexCount, bComputeTangents } );
         return true;
     }
 

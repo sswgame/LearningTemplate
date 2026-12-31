@@ -34,9 +34,11 @@ namespace sw
 
     void GPUInstanceMotionHistory::update( const vector<GPUInstance>& listInstance, const vector<uint32>& listChangedSlot )
     {
-        wait(); // 앞 계산이 아래 작업 배열을 읽고 쓴다
+        SW_PROFILE_SCOPE( "RT.GPUScene.motionHistory" );
+        using Internal         = GPUInstanceMotionHistoryInternal;
         const uint32 slotCount = static_cast<uint32>( listInstance.size() );
-        // 바뀐 칸은 돌아가기 전에 옮겨 담는다 — 부른 쪽 목록이 계산이 끝날 때까지 살아 있지 않아도 된다.
+        const uint32 oldCount  = static_cast<uint32>( _listKey.size() );
+        // 정렬하고 늘어난 칸을 더하므로 제 목록에 옮겨 담는다.
         const span<const uint32> listChanged = listChangedSlot;
         VectorUtil::resizeForOverwrite( _listChangedScratch, listChanged.size() );
         uint32* pWrite = _listChangedScratch.data();
@@ -48,17 +50,6 @@ namespace sw
             ++pWrite;
         }
         VectorUtil::resizeForOverwrite( _listChangedScratch, static_cast<size_t>( pWrite - _listChangedScratch.data() ) );
-        _pListJobInstance = &listInstance;
-        _job.launch( SW_DELEGATE_METHOD( Delegate<void()>, &GPUInstanceMotionHistory::runUpdate, this ) );
-    }
-
-    void GPUInstanceMotionHistory::runUpdate()
-    {
-        SW_PROFILE_SCOPE( "RT.GPUScene.motionHistory" );
-        using Internal                          = GPUInstanceMotionHistoryInternal;
-        const vector<GPUInstance>& listInstance = *_pListJobInstance;
-        const uint32               slotCount    = static_cast<uint32>( listInstance.size() );
-        const uint32               oldCount     = static_cast<uint32>( _listKey.size() );
         for ( uint32 slot = oldCount; slot < slotCount; ++slot )
         {
             _listChangedScratch.push_back( slot );
@@ -183,7 +174,6 @@ namespace sw
 
     void GPUInstanceMotionHistory::reset()
     {
-        wait();
         _bObjectMotion = SW_FALSE;
         _listKey.clear();
         _listWorld.clear();
