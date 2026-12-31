@@ -473,6 +473,8 @@ namespace sw
             return nullptr; // 메시가 까닭을 남겼다
         if ( baked->setMorphTargets( std::move( listMorphTarget ) ) == false || baked->setSections( std::move( listSection ) ) == false )
             return nullptr;
+        // 원본의 용접 번호 표를 옮긴다 — 절단이 이 사본을 실행 중에 다시 용접하지 않는다.
+        baked->inheritWeldTable( source, listNewIndex );
         baked->setGPUMorphEnabled( source.isGPUMorphEnabled() );
         return baked;
     }

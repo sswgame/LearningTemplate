@@ -299,6 +299,50 @@ SW_TEST_CASE( MeshMergeTest, BakedPartDropsHiddenTrianglesAndAddsFitDeltasBefore
 }
 
 /**
+ * @brief [MeshMergeTest] 베이크한 사본이 원본의 용접 번호 표를 남은 정점 번호로 옮겨 받는다 — 덮인 삼각형의 정점이 빠지면 번호를 처음 나온 순서로 다시 매기고, 남은 모프 타깃의 첫 차이도 다시 모은다
+ * @details 절단이 피팅한 몸을 실행 중에 다시 용접하지 않는 근거다. 변이: `createBakedMesh` 가 표를 옮기지 않으면 표가 비고, 다시 매기지 않으면 번호가 {0, 2, 3, 1, 0, 4, 5} 다.
+ */
+SW_TEST_CASE( MeshMergeTest, BakedCopyInheritsTheWeldTable )
+{
+    using Internal                    = MeshMergeTestInternal;
+    const shared_ptr<Mesh> source     = Internal::makeQuads( 2u, false );
+    vector<MeshVertex>     listVertex = source->getCPUView().getVertices();
+    for ( uint32 axis = 0; axis < 3u; ++axis )
+    {
+        listVertex[4]._arrPosition[axis] = listVertex[1]._arrPosition[axis];
+        listVertex[5]._arrPosition[axis] = listVertex[0]._arrPosition[axis];
+    }
+    SW_REQUIRE_TRUE( source->setGeometryWithTangents( std::move( listVertex ), vector<uint32>( source->getIndices() ) ) );
+    vector<MeshMorphTarget> listTarget( 1 );
+    listTarget[0]._name = hashed_string( "Chest" );
+    for ( const uint32 vertexIndex : { 0u, 5u, 4u } )
+    {
+        listTarget[0]._listDelta.push_back( MeshMorphTarget::Delta{
+            vertexIndex, float3{0.0f, 0.0f, 1.0f},
+            float3{}
+        } );
+    }
+    SW_REQUIRE_TRUE( source->setMorphTargets( std::move( listTarget ) ) );
+    const shared_ptr<Mesh> mesh = MeshAssetFormatTestAccess::makeLoadedCopy( *source );
+    SW_REQUIRE_TRUE( mesh != nullptr );
+
+    AppearanceGeometry welded;
+    CharacterMeshUtil::makeWeldedGeometry( *mesh, welded );
+    FitPartResult fit;
+    fit.initialize( mesh->getIndexCount() / 3u, welded.getVertexCount() );
+    fit.setTriangleVisible( 0u, false ); // 정점 1 은 이 삼각형만 써서 빠지고, 같은 자리의 정점 4 는 남는다
+
+    const shared_ptr<Mesh> baked = CharacterMeshUtil::createBakedMesh( *mesh, vector_reference<const RigNamedWeight>{}, &welded, &fit );
+    SW_REQUIRE_TRUE( baked != nullptr );
+    SW_REQUIRE_EQUAL( 7u, baked->getVertexCount() );
+    SW_EXPECT_TRUE( baked->getWeldTable()._listVertexToWelded == vector<uint32>( { 0u, 1u, 2u, 3u, 0u, 4u, 5u } ) );
+    // 구운 위치에서 새로 만든 표와 같다.
+    const MeshWeldTable expected = MeshWeldTable::make( baked->getCPUView().getVertices(), baked->getMorphTargets() );
+    SW_EXPECT_TRUE( baked->getWeldTable()._listVertexToWelded == expected._listVertexToWelded );
+    SW_EXPECT_TRUE( baked->getWeldTable()._listMorphFirstDelta == expected._listMorphFirstDelta );
+}
+
+/**
  * @brief [MeshMergeTest] 구운 용접 번호 표로 모프를 건 형상(`tryMakeMorphedWeldedGeometry`)이 모든 타깃을 편 형상에 같은 가중치를 건 것과 위치 · 노멀 · 번호가 같고, 구운 표가 없는 메시는 거절한다
  * @details 변이: 표의 첫 차이 대신 모든 차이를 더하면 이음매의 형상 정점 0 이 두 번 움직이고, 표가 없을 때 만들어 쓰면 거절하지 않는다.
  */
