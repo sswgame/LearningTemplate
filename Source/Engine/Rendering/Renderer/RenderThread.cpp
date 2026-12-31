@@ -327,7 +327,7 @@ namespace sw
 
         // 프레임 본문이 중간에 멈추더라도 postPresent 통지는 반드시 보낸다.
         // 에디터는 이 신호로 그리기 스냅샷의 "그리는 중" 상태를 풀고, present 훅까지 가지 못한 프레임이면 낸 스냅샷을 건너뛴 것으로 친다.
-        // 빠뜨리면 UI 스레드가 다음 스냅샷을 쓰거나 내면서 끝없이 기다린다(`DrawSnapshotHandoff`).
+        // 빠뜨리면 UI 스레드가 다음 스냅샷을 쓸 칸을 끝없이 기다린다(`DrawSnapshotHandoff`).
         if ( _postPresentDelegate.isBound() )
             _postPresentDelegate( *_bindings._pDevice, packet );
         releaseContextAfterJob();

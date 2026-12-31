@@ -386,8 +386,7 @@ namespace sw::editor
         }
         if ( pReleaseQueue != nullptr )
             pReleaseQueue->markSnapshotPublished( _lastSequence );
-        // 앞에 낸 스냅샷을 렌더 스레드가 아직 집지 않았으면 집을 때까지 기다린다 — 낸 스냅샷을 건너뛰지 않는다(UI 캡처 요청이 실려 있다).
-        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.publishDrawSnapshot" );
+        // 앞에 낸 스냅샷 뒤에 세운다. 렌더 스레드는 낸 차례대로 그린다(UI 캡처 요청이 실려 있어 건너뛰지 않는다).
         _handoff.publish( writeSlot );
     }
 
@@ -921,8 +920,8 @@ namespace sw::editor
             return;
 
         // 하위 구간은 `GT.Editor.updateUI`(App) 의 시간이 어디에 쓰이는지 나눠 보여 준다. 패널별 시간은 `-gv_editorPanelTimes=N` 으로 본다.
-        // 앞 UI 프레임이 다 그려지기를 기다리지 않는다 — 렌더 스레드가 그것을 그리는 동안 이 프레임을 만든다. 기다림은 쓸 칸 받기 · 게시에만 있다(`closeAndPublishFrame`).
-        // 그 구간(`GT.Editor.waitDrawSnapshot` · `GT.Editor.publishDrawSnapshot`)이 크면 UI 작업이 아니라 RT, GPU, Present 가 길다는 뜻이다.
+        // 앞 UI 프레임이 다 그려지기를 기다리지 않는다 — 렌더 스레드가 그것을 그리는 동안 이 프레임을 만든다. 앞서는 정도는 패킷 링이 정하므로(`RenderThread::submit`) 쓸 칸 받기(`GT.Editor.waitDrawSnapshot`)는
+        // 보통 서지 않는다. RT, GPU, Present 가 길면 그 기다림은 `GT.Packet.submit` 에 보인다.
         prepareFrameState();
         // 플레이 배치(Maximize On Play · Eject/Possess 의 패널 포커스) — 게임 스레드가 바꾼 세션 전이를 UI 가 보고 맞춘다. 프레임을 열기 전이라 이번 프레임 배치가 따른다.
         EditorPlayCommands::update();

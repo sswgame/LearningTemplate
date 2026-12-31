@@ -46,7 +46,7 @@ namespace sw::editor
     DrawSnapshotHandoff::DrawSnapshotHandoff()
         : _publishedSlot{ 0 }
         , _renderingSlot{ kInvalidSlot }
-        , _bPublishedPending{ SW_FALSE }
+        , _pendingCount{ 0 }
     {
     }
 
@@ -56,24 +56,18 @@ namespace sw::editor
         waitForRenderThread( [this, &writeSlot]
         {
             scoped_lock<mutex> lock{ _mutex };
-            // 게시 슬롯은 UI 스레드만 바꾸므로 이 값은 기다리는 동안 그대로다. 렌더 스레드는 게시 슬롯만 집으므로 이 슬롯을 새로 집지 않는다.
+            // 게시 슬롯은 UI 스레드만 바꾸므로 이 값은 기다리는 동안 그대로다. 대기가 모든 슬롯을 채웠으면 이 슬롯이 가장 먼저 그릴 것이다.
             writeSlot = ( _publishedSlot + 1u ) % constant::render::kMaxFrameCountInFlight;
-            return _renderingSlot != writeSlot;
+            return _renderingSlot != writeSlot && _pendingCount < constant::render::kMaxFrameCountInFlight;
         }, "waitForWriteSlot" );
         return writeSlot;
     }
 
     void DrawSnapshotHandoff::publish( uint32 slot )
     {
-        waitForRenderThread( [this, slot]
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            if ( _bPublishedPending == SW_TRUE )
-                return false;
-            _publishedSlot     = slot;
-            _bPublishedPending = SW_TRUE;
-            return true;
-        }, "publish" );
+        scoped_lock<mutex> lock{ _mutex };
+        _publishedSlot = slot;
+        ++_pendingCount;
     }
 
     void DrawSnapshotHandoff::waitForIdle() const
@@ -85,42 +79,35 @@ namespace sw::editor
     uint32 DrawSnapshotHandoff::beginRender()
     {
         scoped_lock<mutex> lock{ _mutex };
-        // 앞 프레임 끝이 미리 집어 둔 슬롯이 있으면 그것이 이 프레임의 몫이다 — 그 뒤에 낸 스냅샷은 게시 대기로 남아 이 프레임의 끝이 집는다(낸 차례대로 그린다).
-        if ( _renderingSlot == kInvalidSlot )
-        {
-            _renderingSlot     = _publishedSlot;
-            _bPublishedPending = SW_FALSE;
-        }
+        if ( _renderingSlot != kInvalidSlot )
+            return _renderingSlot;
+        if ( _pendingCount > 0 )
+            --_pendingCount;
+        // 뺀 뒤에 남은 수가 곧 이 슬롯과 게시 슬롯의 거리다. 기다리던 것이 없었으면 게시 슬롯이다.
+        _renderingSlot = ( _publishedSlot + constant::render::kMaxFrameCountInFlight - _pendingCount ) % constant::render::kMaxFrameCountInFlight;
         return _renderingSlot;
     }
 
     void DrawSnapshotHandoff::endRender()
     {
         scoped_lock<mutex> lock{ _mutex };
-        // 프레임 하나는 스냅샷 하나만 끝낸다. 이 프레임의 몫은 집은 슬롯이고, 없으면(미리 집은 것이 없고 `beginRender` 도 부르지 않았다) 기다리던 게시다. 프레임 본문이 present 훅 전에
-        // 멈춰 그리지 못했어도 끝낸다 — 남기면 UI 스레드가 게시에서 기다리느라 다음 패킷을 내지 못하고, 렌더 스레드는 그 패킷을 기다린다.
-        if ( _renderingSlot == kInvalidSlot )
-            _bPublishedPending = SW_FALSE;
+        // 프레임 하나는 스냅샷 하나만 끝낸다. 이 프레임의 몫은 집은 슬롯이고, 없으면(`beginRender` 를 부르지 않았다) 가장 먼저 낸 게시다. 프레임 본문이 present 훅 전에
+        // 멈춰 그리지 못했어도 끝낸다 — 남기면 UI 스레드가 쓸 슬롯을 기다리느라 다음 패킷을 내지 못하고, 렌더 스레드는 그 패킷을 기다린다.
+        if ( _renderingSlot == kInvalidSlot && _pendingCount > 0 )
+            --_pendingCount;
         _renderingSlot = kInvalidSlot;
-        // 남은 게시는 다음 프레임의 몫이다. 여기서 집어 UI 스레드의 다음 게시를 푼다 — 다음 프레임의 `beginRender`(씬 기록 뒤)까지 미루면 그동안 UI 스레드가 게시에 서 있고
-        // 게임 틱이 씬 기록과 겹치지 못한다.
-        if ( _bPublishedPending == SW_TRUE )
-        {
-            _renderingSlot     = _publishedSlot;
-            _bPublishedPending = SW_FALSE;
-        }
     }
 
     void DrawSnapshotHandoff::abandon()
     {
         scoped_lock<mutex> lock{ _mutex };
-        _renderingSlot     = kInvalidSlot;
-        _bPublishedPending = SW_FALSE;
+        _renderingSlot = kInvalidSlot;
+        _pendingCount  = 0;
     }
 
     bool DrawSnapshotHandoff::isIdle() const
     {
         scoped_lock<mutex> lock{ _mutex };
-        return _renderingSlot == kInvalidSlot && _bPublishedPending == SW_FALSE;
+        return _renderingSlot == kInvalidSlot && _pendingCount == 0;
     }
 } // namespace sw::editor
