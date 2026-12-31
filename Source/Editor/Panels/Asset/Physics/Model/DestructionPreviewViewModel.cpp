@@ -381,7 +381,7 @@ namespace sw::editor
         if ( pFracture == nullptr )
             return;
         outState._bHasSubject             = SW_TRUE;
-        outState._bHasFractureData        = pFracture->hasFractureData() ? SW_TRUE : SW_FALSE;
+        outState._bHasFractureData        = pFracture->findAsset() != nullptr ? SW_TRUE : SW_FALSE;
         outState._bFractured              = pFracture->isFractured() ? SW_TRUE : SW_FALSE;
         const FractureBodyCount bodyCount = FractureBodyCount::count( *pFracture );
         outState._dynamicBodyCount        = bodyCount._dynamic;

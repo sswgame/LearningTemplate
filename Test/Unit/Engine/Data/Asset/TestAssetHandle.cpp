@@ -494,6 +494,8 @@ SW_TEST_CASE( AssetHandleTest, HandlesShareTheOperationLifetime )
 SW_TEST_CASE( AssetReadySetTest, EmptySetIsReady )
 {
     AssetReadySet readySet;
+    SW_EXPECT_TRUE( readySet.isEmpty() );
+    SW_EXPECT_FALSE( readySet.isLoading() );
     SW_EXPECT_TRUE( AssetReadySetTestAccess::isComplete( readySet ) );
     SW_EXPECT_TRUE( AssetReadySetTestAccess::isReady( readySet ) );
     SW_EXPECT_FALSE( AssetReadySetTestAccess::hasFailed( readySet ) );
@@ -516,7 +518,13 @@ SW_TEST_CASE( AssetReadySetTest, CountsFollowTheOperations )
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( AssetReadySetTestAccess::countState( readySet, AsyncLoadState::Pending ) ) );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( AssetReadySetTestAccess::countState( readySet, AsyncLoadState::Ready ) ) );
 
+    SW_EXPECT_FALSE( readySet.isEmpty() );
+    SW_EXPECT_TRUE( readySet.isLoading() );
+    SW_EXPECT_EQUAL( 0u, pLoading->_loadCount ); // 묻는 것은 로드를 집지 않는다
+
     pLoading->wait();
+    SW_EXPECT_FALSE( readySet.isLoading() );
+    SW_EXPECT_FALSE( readySet.isEmpty() );
     SW_EXPECT_TRUE( AssetReadySetTestAccess::isComplete( readySet ) );
     SW_EXPECT_TRUE( AssetReadySetTestAccess::isReady( readySet ) );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( AssetReadySetTestAccess::countState( readySet, AsyncLoadState::Pending ) ) );

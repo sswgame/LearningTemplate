@@ -495,8 +495,8 @@ namespace sw
         bool isLeafInAnchoredGroup( uint32 leaf ) const;
         /** @brief 쪼갤 때의 오브젝트 자세(메시 공간에서 월드로, 선택한 배율 포함)입니다. 붙어 있는 조각의 정적 바디가 이 자세에 놓입니다. */
         float4x4 makeFracturedObjectMatrix() const;
-        /** @brief 파쇄 데이터를 읽었는지입니다. */
-        bool                    hasFractureData() const { return _asset != nullptr; }
+        /** @brief 파쇄 데이터를 읽었거나 읽는 중인지입니다. 읽는 중에 준 피해는 쌓였다가 상태가 서면 적용되므로, 부수는 쪽은 둘을 가르지 않습니다. 읽은 에셋은 `findAsset` 입니다. */
+        bool                    hasFractureData() const { return _asset != nullptr || _dataLoads.isEmpty() == false; }
         const DestructionState& getState() const { return _state; }
         const EventLog&         getEventLog() const { return _eventLog; }
         const FractureAsset*    findAsset() const { return _asset.get(); }
@@ -510,7 +510,7 @@ namespace sw
 
         // --- 네트워크(Game_NetClientServer 의 DestructionReplication 이 쓴다) ----------------------------------------------------------
 
-        /** @brief 상태를 시작했는지 반환합니다(첫 물리 프레임 뒤). 그 전의 사건과 스냅샷은 쌓였다가 시작하면 적용됩니다. */
+        /** @brief 상태를 시작했는지 반환합니다(데이터를 다 읽은 뒤의 물리 프레임부터). 그 전의 사건과 스냅샷은 쌓였다가 시작하면 적용됩니다. */
         bool isStateReady() const { return _bStateReady == SW_TRUE; }
         /** @brief 아직 적용하지 않은 피해나 스냅샷이 있는지 반환합니다. 해시를 비교하기 전에 확인합니다. */
         bool hasPendingDamage() const;
@@ -586,7 +586,7 @@ namespace sw
 
         /**
          * @brief 상태를 시작할 때 읽을 데이터를 워커에 미리 요청하고 핸들을 쥡니다. 이미 시작했으면 하지 않습니다.
-         * @details 상태가 서는 프레임은 그대로다. `initializeState` 의 `load` 가 끝난 읽기를 받거나, 아직이면 남은 시간만 기다린다(결정적 재생 · 네트워크 해시가 그 프레임을 본다).
+         * @details 상태는 읽기가 끝난 뒤의 물리 프레임에 선다. 결정적 실행은 요청한 자리에서 읽기를 끝내므로 늘 첫 물리 프레임이다.
          */
         void requestData();
         /** @brief 데이터, 테이블, 앵커로 상태를 시작합니다. */

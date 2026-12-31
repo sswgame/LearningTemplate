@@ -100,7 +100,7 @@ namespace sw
 
     namespace
     {
-        /** @brief 잎 셰이프 미리 짓기가 이 스레드에서 쓰는 창 예산이다. 파괴물이 모두 나눠 써, 파괴물이 많아도 한 창에 예산만큼만 쓴다. */
+        /** @brief 온전한 파괴물의 준비(상태 세우기 · 잎 셰이프 미리 짓기)가 이 스레드에서 쓰는 창 예산이다. 파괴물이 모두 나눠 써, 파괴물이 많아도 한 창에 예산만큼만 쓴다. */
         thread_local WindowedTimeBudget t_leafWarmBudget;
 
         struct FractureBaseComponentInternal
@@ -160,6 +160,13 @@ namespace sw
             static constexpr Duration kSpawnGraceTime        = Duration::fromMilliseconds( 300 ); ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
             /// 미리 짓기 예산을 다시 채우는 창이다. 한 프레임(60 Hz 16.7 ms · 240 Hz 4.2 ms)보다 짧아 보통 프레임마다 채워지고, 아주 빠른 프레임에서는 몇 프레임에 한 번이 된다.
             static constexpr Duration kLeafWarmInterval = Duration::fromMilliseconds( 4 );
+
+            /** @brief 지금 창의 준비 예산입니다. 결정적 실행이면 무제한이라 창과 무관하게 다 한다(정책이 창 안에서 켜져도 `refill` 이 다시 채운다). */
+            static FrameTimeBudget& refillWarmBudget()
+            {
+                const int32 budgetMicroseconds = gv_fractureShapeWarmMicroseconds;
+                return t_leafWarmBudget.refill( kLeafWarmInterval, Duration::fromMicroseconds( budgetMicroseconds ) );
+            }
 
             static float32 getAngleZ( const quaternion& rotation )
             {
@@ -468,13 +475,11 @@ namespace sw
 
     void FractureBaseComponent::GroupBodies::warmLeafShapes()
     {
-        FractureLeafShapeCacheSubsystem::Manager* pLeafShapes        = _physics != nullptr ? _physics->findLeafShapes() : nullptr;
-        const int32                               budgetMicroseconds = gv_fractureShapeWarmMicroseconds;
-        const bool                                bNothingToWarm     = pLeafShapes == nullptr || budgetMicroseconds <= 0 || pLeafShapes->getPendingCount() == 0;
+        FractureLeafShapeCacheSubsystem::Manager* pLeafShapes    = _physics != nullptr ? _physics->findLeafShapes() : nullptr;
+        const bool                                bNothingToWarm = pLeafShapes == nullptr || gv_fractureShapeWarmMicroseconds <= 0 || pLeafShapes->getPendingCount() == 0;
         if ( bNothingToWarm )
             return;
-        // 결정적 실행이면 예산이 무제한이라 창과 무관하게 다 짓는다(정책이 창 안에서 켜져도 `refill` 이 다시 채운다).
-        FrameTimeBudget& budget = t_leafWarmBudget.refill( FractureBaseComponentInternal::kLeafWarmInterval, Duration::fromMicroseconds( budgetMicroseconds ) );
+        FrameTimeBudget& budget = FractureBaseComponentInternal::refillWarmBudget();
         if ( budget.isExhausted() )
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureWarm" );
@@ -1723,8 +1728,20 @@ namespace sw
             _bStateReady = SW_FALSE;
         if ( _bFractureMissing == SW_TRUE && bDataStale == false )
             return;
-        if ( _bStateReady == SW_FALSE && initializeState() == false )
-            return;
+        if ( _bStateReady == SW_FALSE )
+        {
+            // 읽는 중이면 다음 물리 프레임에 다시 본다. 여기서 `load` 하면 줄에 선 읽기를 게임 스레드가 집어 읽고 푼다. 그동안의 피해 · 스냅샷은 쌓여 있다.
+            if ( _dataLoads.isLoading() )
+                return;
+            FrameTimeBudget& budget = FractureBaseComponentInternal::refillWarmBudget();
+            if ( budget.isExhausted() )
+                return;
+            budget.start();
+            const bool bStarted = initializeState();
+            budget.stop();
+            if ( bStarted == false )
+                return;
+        }
         processPendingEvents( physics );
         vector<FractureGroupPose> listDrive;
         _networkSync.takeDriveTargets( listDrive );
