@@ -2,9 +2,9 @@
  * @file FitSolver.h
  * @brief 장비 피팅 관리자입니다. 잘라 내기, 조임, 밀어내기, 보고를 한 곳에서 실행합니다(`FitSolver`). 결과는 부품마다 삼각형 보임 마스크, 바인드 공간 정점 델타, 보고입니다.
  * @details 외형을 조립할 때(장비가 바뀔 때 한 번, 체형 모프를 적용한 바인드 포즈에서) 호출한다. 순서는 다음과 같다.
- *          1. 겹마다 표면 BVH 를 한 번 만들고 연산들이 나눠 쓴다(`FitSolveState::_listLayerSurface`).
+ *          1. 겹마다 표면을 모은다(`FitSolveState::_listLayerSurface`). BVH 는 연산이 그 겹을 처음 물을 때 만들어 나눠 쓴다(`FitSolveState::updateLayerSurface`).
  *          2. 변형 단계(`FitPhase::Deform`)에서는 안쪽, 바깥 쌍마다 상호작용 테이블의 변형 연산(조임, 밀어내기)이 정점 변위를 쌓고, 몇 번의 야코비 반복으로
- *             평균 변위를 적용한다. 움직인 겹의 BVH 는 다시 만든다.
+ *             평균 변위를 적용한다. 움직인 겹의 BVH 는 다음에 물을 때 다시 만든다.
  *          3. 손 보정 조각을 적용한다(체형 모프 가중치만큼).
  *          4. 덮임 단계(`FitPhase::Coverage`)에서는 변형 뒤의 위치로 덮인 삼각형을 표시하고(잘라 내기), 덮이지 않은 삼각형과 정점을 나누는 삼각형은
  *             남겨 경계 한 겹을 막는다. 부품이 적은 숨김 영역은 경계 없이 뺀다.
@@ -127,8 +127,11 @@ namespace sw
 
         /** @brief 정점 변위를 쌓습니다(반복 끝에 평균). */
         void addDisplacement( uint32 part, uint32 vertex, const float3& displacement );
-        /** @brief 부품의 겹 표면입니다. */
-        const SurfaceBVH& getLayerSurface( uint32 part ) const { return _listLayerSurface[_listPart[part]._layerIndex]; }
+        /**
+         * @brief 부품의 겹 표면입니다. 처음 묻거나 그 겹이 움직인 뒤면 BVH 를 여기서 만듭니다. 연산의 직렬 구간에서 한 번 받아 병렬 본문이 함께 읽습니다.
+         * @details 아무 연산도 묻지 않는 겹(삼각형이 가장 많은 몸)과, 반복마다 움직이지만 덮임 단계에서만 묻는 천 겹의 트리를 미리 짓지 않는다.
+         */
+        const SurfaceBVH& updateLayerSurface( uint32 part );
     };
 
     /** @brief 피팅 풀이 하나입니다. 부품들, 바인드 본(고리, 영역, 감쇠 축), 체형 모프 가중치(체형별 보정 조각)를 채우고 `solve` 로 풉니다. */

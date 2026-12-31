@@ -1,9 +1,13 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Identity/SlotHandle.h"
+
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/FitPartDef.h"
 #include "Engine/World/Character/Fit/FitSolver.h"
 #include "Engine/World/Character/Fit/FitTables.h"
+#include "Engine/World/Character/Fit/SurfaceBVH.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -27,8 +31,71 @@ namespace
         void     execute( FitSolveState& state, const PairContext& ) const override { state._pReport->addMessage( kMessageID, "custom operator ran" ); }
     };
 
+    /** @brief 바깥 부품을 반복마다 +z 로 1 옮기며, 옮기기 전에 그 겹 표면까지의 거리를 적습니다. */
+    class FitSolverTestMovingOperator final : public IFitOperator
+    {
+    public:
+        mutable vector<float32> _listDistance{}; ///< 반복마다 하나
+
+        string_view getName() const override { return "Moving"; }
+        FitPhase getPhase() const override { return FitPhase::Deform; }
+        bool     canAcceptArgument( const hashed_string& ) const override { return false; }
+        void     execute( FitSolveState& state, const PairContext& pair ) const override
+        {
+            vector<SlotHandle>                       listScratch;
+            const optional<SurfaceBVH::ClosestPoint> closest = state.updateLayerSurface( pair._outerPart ).findClosestPoint( float3{ 0.25f, 0.25f, 0.0f }, 100.0f, listScratch );
+            _listDistance.push_back( closest.has_value() ? closest->_distance : -1.0f );
+            const uint32 vertexCount = static_cast<uint32>( state._listPart[pair._outerPart]._listPosition.size() );
+            for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
+            {
+                state.addDisplacement( pair._outerPart, vertex, float3{ 0.0f, 0.0f, 1.0f } );
+            }
+        }
+    };
+
     struct FitSolverTestInternal
     {
+        /**
+         * @brief 영역마다 모든 정점을 훑는 `FitTables::assignRegions` 의 기준 구현입니다. 앞 영역이 먼저이고, 같은 본이 두 번 적혔으면 두 번 더한다.
+         */
+        static vector<uint16> assignRegionsPerRegion( const FitTables& tables, const AppearanceGeometry& geometry, const CharacterBoneArray& bones )
+        {
+            const uint32   vertexCount = geometry.getVertexCount();
+            vector<uint16> listVertexRegion( vertexCount, AppearanceGeometry::kNoGroup );
+            for ( size_t regionIndex = 0; regionIndex < tables.getRegions().size(); ++regionIndex )
+            {
+                const BodyRegionDef&   region = tables.getRegions()[regionIndex];
+                const optional<uint16> group  = geometry.findGroup( region._group );
+                for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
+                {
+                    if ( listVertexRegion[vertex] != AppearanceGeometry::kNoGroup )
+                        continue;
+                    bool bInside = false;
+                    if ( region._group.empty() == false )
+                    {
+                        bInside = group.has_value() && geometry._listVertexGroup.size() == vertexCount && geometry._listVertexGroup[vertex] == *group;
+                    }
+                    else if ( geometry.isSkinned() )
+                    {
+                        float32 weight = 0.0f;
+                        for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
+                        {
+                            for ( const hashed_string& boneName : region._listBone )
+                            {
+                                const optional<uint32> bone = bones.findBone( boneName );
+                                if ( bone.has_value() && *bone == geometry._listSkin[vertex]._arrJoint[slot] )
+                                    weight += geometry._listSkin[vertex]._arrWeight[slot];
+                            }
+                        }
+                        bInside = weight >= region._minWeight && weight > 0.0f;
+                    }
+                    if ( bInside )
+                        listVertexRegion[vertex] = static_cast<uint16>( regionIndex );
+                }
+            }
+            return listVertexRegion;
+        }
+
         /** @brief x 로 늘어선 사각형 넷(정점 열 x = 0..4, 삼각형 여덟). 열 0..2 는 칠한 그룹 "torso", 열 3..4 는 "head" 다. */
         static AppearanceGeometry makeBodyStrip()
         {
@@ -165,6 +232,91 @@ SW_TEST_CASE( FitSolverTest, SubscribedOperatorRunsFromTables )
     SW_EXPECT_TRUE( string_view( result._report._listMessageID[0] ) == string_view( "Character.FitSolveOperatorUnknown" ) );
     SW_EXPECT_LOG( "Character.FitOperatorUnknown" );
     SW_EXPECT_FALSE( tables.loadFromDetachedText( kTablesText, "test" ) );
+}
+
+/**
+ * @brief [FitSolverTest] 변형 반복이 움직인 겹을 다시 물으면 옮긴 위치의 표면을 받는지 검증 — 겹의 BVH 는 물을 때 지으므로, 낡은 트리를 그대로 주면 거리가 그대로다
+ */
+SW_TEST_CASE( FitSolverTest, MovedLayerIsRebuiltWhenAsked )
+{
+    const FitSolverTestMovingOperator movingOperator;
+    const Subscription                subscription = IFitOperator::subscribe( &movingOperator );
+    FitTables                         tables;
+    SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables><Layer name="Body" order="0"/><Layer name="Shirt" order="10"/>
+        <Profile name="Skin"/><Profile name="Cloth"/><Interaction inner="Skin" outer="Cloth" operator="Moving"/></FitTables>)",
+                                                  "test" ) );
+    FitPartDef bodyFit;
+    FitPartDef shirtFit;
+    SW_REQUIRE_TRUE( bodyFit.loadFromDetachedText( R"(<PartFit layer="Body" profile="Skin"/>)", "body" ) );
+    SW_REQUIRE_TRUE( shirtFit.loadFromDetachedText( R"(<PartFit layer="Shirt" profile="Cloth"/>)", "shirt" ) );
+    const AppearanceGeometry body  = FitSolverTestInternal::makeBodyStrip();
+    const AppearanceGeometry shirt = FitSolverTestInternal::makeFarShirt();
+    FitSolver                solver;
+    solver._listPart.push_back( FitPartInput{ hashed_string( "Body" ), &body, &bodyFit } );
+    solver._listPart.push_back( FitPartInput{ hashed_string( "Shirt" ), &shirt, &shirtFit } );
+    FitResult result;
+    SW_REQUIRE_TRUE( solver.solve( tables, result ) );
+
+    SW_REQUIRE_TRUE( movingOperator._listDistance.size() >= 2u );
+    for ( size_t iteration = 0; iteration < movingOperator._listDistance.size(); ++iteration )
+    {
+        SW_EXPECT_NEAR( 5.0f + static_cast<float32>( iteration ), movingOperator._listDistance[iteration], 1.0e-4f );
+    }
+}
+
+/**
+ * @brief [FitSolverTest] 정점을 한 번 훑는 영역 배정이 영역마다 훑는 기준 구현과 같은지 검증 — 겹친 본, 두 번 적힌 본, 없는 본 · 그룹, 같은 그룹을 적은 두 영역, 최소 가중치 0, 범위 밖 관절
+ */
+SW_TEST_CASE( FitSolverTest, AssignRegionsMatchesPerRegionScan )
+{
+    using Internal = FitSolverTestInternal;
+    FitTables tables;
+    SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables>
+        <Region name="R0" bones="b1 b2" minWeight="0.6"/><Region name="R1" group="painted"/>
+        <Region name="R2" bones="b2 b3 b2" minWeight="0.5"/><Region name="R3" group="painted"/>
+        <Region name="R4" bones="b1 nowhere" minWeight="0"/><Region name="R5" group="absent"/>
+        <Region name="R6" bones="b4" minWeight="0.25"/></FitTables>)",
+                                                  "test" ) );
+    SW_REQUIRE_EQUAL( size_t( 7 ), tables.getRegions().size() );
+    CharacterBoneArray bones;
+    bones._listName = { hashed_string( "b0" ), hashed_string( "b1" ), hashed_string( "b2" ), hashed_string( "b3" ), hashed_string( "b4" ), hashed_string( "b5" ) };
+
+    static constexpr uint32 kJointCount = 7; // 관절 6 은 본 배열 밖이다
+    AppearanceGeometry      geometry;
+    geometry._listGroupName = { hashed_string( "painted" ), hashed_string( "other" ) };
+    for ( uint32 vertex = 0; vertex < 3u * kJointCount * kJointCount; ++vertex )
+    {
+        geometry._listPosition.push_back( float3{ static_cast<float32>( vertex ), 0.0f, 0.0f } );
+        geometry._listVertexGroup.push_back( vertex % 3u == 2u ? AppearanceGeometry::kNoGroup : static_cast<uint16>( vertex % 3u ) );
+        const bool     bZeroFirst                                 = vertex % 4u == 0u;
+        const float32  arrWeight[MeshSkinVertex::kMaxInfluence] = { bZeroFirst ? 0.0f : 0.4f, bZeroFirst ? 0.5f : 0.3f, bZeroFirst ? 0.5f : 0.2f, bZeroFirst ? 0.0f : 0.1f };
+        const uint32   arrJoint[MeshSkinVertex::kMaxInfluence]  = { vertex, vertex / kJointCount, vertex / 3u, vertex * 5u };
+        MeshSkinVertex influence;
+        for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
+        {
+            influence._arrJoint[slot]  = static_cast<uint16>( arrJoint[slot] % kJointCount );
+            influence._arrWeight[slot] = arrWeight[slot];
+        }
+        geometry._listSkin.push_back( influence );
+    }
+
+    vector<uint16> listRegion;
+    tables.assignRegions( geometry, bones, listRegion );
+    SW_EXPECT_TRUE( listRegion == Internal::assignRegionsPerRegion( tables, geometry, bones ) );
+    // 음성 대조: 입력이 이길 수 있는 영역과 영역 없음을 모두 밟아야 비교가 뜻이 있다.
+    for ( const uint16 expectedRegion : { uint16( 0 ), uint16( 1 ), uint16( 2 ), uint16( 4 ), uint16( 6 ), AppearanceGeometry::kNoGroup } )
+    {
+        SW_EXPECT_TRUE( VectorUtil::contains( listRegion, expectedRegion ) );
+    }
+
+    AppearanceGeometry unpainted = geometry;
+    unpainted._listVertexGroup.clear();
+    tables.assignRegions( unpainted, bones, listRegion );
+    SW_EXPECT_TRUE( listRegion == Internal::assignRegionsPerRegion( tables, unpainted, bones ) );
+    AppearanceGeometry rigid = geometry;
+    rigid._listSkin.clear();
+    tables.assignRegions( rigid, bones, listRegion );
+    SW_EXPECT_TRUE( listRegion == Internal::assignRegionsPerRegion( tables, rigid, bones ) );
 }
 
 SW_TEST_FILE_END()

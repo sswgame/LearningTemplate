@@ -85,23 +85,16 @@ namespace sw
                 return pMorphWeight != nullptr ? pMorphWeight->_weight : 0.0f;
             }
 
-            static void rebuildMovedSurfaces( FitSolveState& state )
+            /** @brief 움직인 부품의 위치를 겹 표면에 옮겨 적습니다. BVH 는 그 겹을 물을 때 다시 만듭니다(`FitSolveState::updateLayerSurface`). */
+            static void updateMovedSurfaces( FitSolveState& state )
             {
-                vector<uint8> listLayerDirty( state._listLayerSurface.size(), SW_FALSE );
                 for ( FitSolveState::PartState& part : state._listPart )
                 {
                     if ( part._bMoved == SW_FALSE )
                         continue;
                     state._listLayerSurface[part._layerIndex].setSurfacePositions( part._surfaceIndex, part._listPosition );
-                    listLayerDirty[part._layerIndex] = SW_TRUE;
-                    part._bMoved                     = SW_FALSE;
+                    part._bMoved = SW_FALSE;
                 }
-                // 겹마다 트리가 따로라 나눠 돌린다(더러운 표시는 읽기만 한다). 부품 위치는 위에서 차례로 옮겨 적었다.
-                EngineThreadAccess::parallelFor( span<SurfaceBVH>( state._listLayerSurface ), ParallelSchedule::serialBelow( 2 ), [&listLayerDirty]( uint32 layerIndex, SurfaceBVH& surface )
-                {
-                    if ( listLayerDirty[layerIndex] == SW_TRUE )
-                        surface.build();
-                } );
             }
 
             /** @brief 부품마다 변위 누적을 비웁니다(반복의 시작). */
@@ -195,7 +188,7 @@ namespace sw
                 }
             }
 
-            /** @brief 부품마다 풀이 상태를 채우고 겹마다 표면 BVH 를 짓습니다. 입력이 틀리면 보고에 문장을 남기고 false 입니다. */
+            /** @brief 부품마다 풀이 상태를 채우고 겹마다 표면을 모읍니다. 입력이 틀리면 보고에 문장을 남기고 false 입니다. */
             [[nodiscard]] static bool prepareState( const FitTables& tables, const FitSolver& input, FitSolveState& outState, FitReport& outReport )
             {
                 bool bValid = true;
@@ -265,9 +258,6 @@ namespace sw
                     part._surfaceIndex             = outState._listLayerSurface[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._listPosition,
                                                                                                               part._pInput->_pGeometry->_listIndex );
                 }
-                SW_PROFILE_SCOPE( "Fit.prepare.bvh" );
-                EngineThreadAccess::parallelFor( span<SurfaceBVH>( outState._listLayerSurface ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*layerIndex*/, SurfaceBVH& surface )
-                { surface.build(); } );
                 return true;
             }
 
@@ -391,6 +381,14 @@ namespace sw
         ++partState._listDisplacementCount[vertex];
     }
 
+    const SurfaceBVH& FitSolveState::updateLayerSurface( uint32 part )
+    {
+        SW_PROFILE_SCOPE( "Fit.bvh" );
+        SurfaceBVH& surface = _listLayerSurface[_listPart[part]._layerIndex];
+        surface.build(); // 바뀐 표면이 없으면 그대로다
+        return surface;
+    }
+
     // 변형 → 보정 → 덮임 → 검증 → 결과의 순서가 곧 의미인 단계 본문이다. 단계마다 하는 일은 FitSolverInternal 의 함수로 뺐다.
     bool FitSolver::solve( const FitTables& tables, FitResult& outResult ) const
     {
@@ -426,13 +424,12 @@ namespace sw
             }
             if ( FitSolverInternal::applyDisplacements( state ) == false )
                 break;
-            SW_PROFILE_SCOPE( "Fit.rebuild" );
-            FitSolverInternal::rebuildMovedSurfaces( state );
+            FitSolverInternal::updateMovedSurfaces( state );
         }
 
         // 2) 손 보정 조각: 체형 모프 가중치만큼 적용한다.
         FitSolverInternal::applyCorrectives( *this, state );
-        FitSolverInternal::rebuildMovedSurfaces( state );
+        FitSolverInternal::updateMovedSurfaces( state );
 
         // 3) 덮임: 변형 뒤의 위치로 판정한다. 숨김 영역은 바깥 부품이 안쪽 부품에 적는다.
         {

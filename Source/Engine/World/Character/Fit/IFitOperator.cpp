@@ -217,7 +217,7 @@ namespace sw
             static void applySurface( FitSolveState& state, const IFitOperator::PairContext& pair, float32 strength, float32 margin, float32 search, float32 falloffWidth )
             {
                 const FitSolveState::PartState& inner       = state._listPart[pair._innerPart];
-                const SurfaceBVH&               surface     = state.getLayerSurface( pair._outerPart );
+                const SurfaceBVH&               surface     = state.updateLayerSurface( pair._outerPart );
                 const uint16                    outerFilter = static_cast<uint16>( pair._outerPart );
                 vector<float32>                 listAmount( inner._listPosition.size(), 0.0f );
                 // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 · 교차 스크래치에만 쓴다.
@@ -268,7 +268,7 @@ namespace sw
                 const float32     distance     = IFitOperatorInternal::findArgumentOr( pair, "distance", outer._pProfile->_pushDistance );
                 const float32     search       = IFitOperatorInternal::findArgumentOr( pair, "searchDistance", IFitOperatorInternal::kDefaultSearchDistance );
                 const float32     falloffWidth = IFitOperatorInternal::findArgumentOr( pair, "falloffWidth", outer._pProfile->_falloffWidth );
-                const SurfaceBVH& surface      = state.getLayerSurface( pair._innerPart );
+                const SurfaceBVH& surface      = state.updateLayerSurface( pair._innerPart );
                 const uint16      innerFilter  = static_cast<uint16>( pair._innerPart );
                 vector<float32>   listAmount( outer._listPosition.size(), 0.0f );
                 // 정점마다 광선 둘이라 구간으로 나눠 돌린다. 본문은 바깥 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
@@ -320,7 +320,7 @@ namespace sw
             {
                 FitSolveState::PartState&       inner       = state._listPart[pair._innerPart];
                 const float32                   distance    = IFitOperatorInternal::findArgumentOr( pair, "distance", inner._pProfile->_coverageDistance );
-                const SurfaceBVH&               surface     = state.getLayerSurface( pair._outerPart );
+                const SurfaceBVH&               surface     = state.updateLayerSurface( pair._outerPart );
                 const AppearanceGeometry&       geometry    = *inner._pInput->_pGeometry;
                 const uint16                    outerFilter = static_cast<uint16>( pair._outerPart );
                 const FitSolveState::PartState& innerRead   = inner;
@@ -381,10 +381,10 @@ namespace sw
             }
 
         private:
-            static void countInside( const FitSolveState& state, uint32 testedPart, uint32 surfacePart, float32 tolerance, float32 search, FitReport::Penetration& inoutPenetration )
+            static void countInside( FitSolveState& state, uint32 testedPart, uint32 surfacePart, float32 tolerance, float32 search, FitReport::Penetration& inoutPenetration )
             {
                 const FitSolveState::PartState& tested        = state._listPart[testedPart];
-                const SurfaceBVH&               surface       = state.getLayerSurface( surfacePart );
+                const SurfaceBVH&               surface       = state.updateLayerSurface( surfacePart );
                 const uint16                    surfaceFilter = static_cast<uint16>( surfacePart );
                 // 정점마다 가장 가까운 점 하나라 거리는 구간으로 나눠 구하고(본문은 읽기만 하고 제 칸 · 제 스크래치에 쓴다), 세기 · 점 모으기는 정점 순서로 한다.
                 vector<float32> listSignedDistance( tested._listPosition.size(), 0.0f );

@@ -38,6 +38,7 @@ namespace sw
         , _listSurface{}
         , _listTriangleSurface{}
         , _listTriangleLocal{}
+        , _bSurfaceChanged{ SW_FALSE }
     {
     }
 
@@ -47,6 +48,7 @@ namespace sw
         _listSurface.clear();
         _listTriangleSurface.clear();
         _listTriangleLocal.clear();
+        _bSurfaceChanged = SW_FALSE;
     }
 
     uint32 SurfaceBVH::addSurface( uint16 part, vector_reference<const float3> listPosition, vector_reference<const uint32> listIndex )
@@ -56,6 +58,7 @@ namespace sw
         surface._listIndex.assign( listIndex.begin(), listIndex.end() );
         surface._part = part;
         _listSurface.push_back( std::move( surface ) );
+        _bSurfaceChanged = SW_TRUE;
         return static_cast<uint32>( _listSurface.size() - 1 );
     }
 
@@ -67,10 +70,14 @@ namespace sw
         if ( surface._listPosition.size() != listPosition.size() )
             return;
         surface._listPosition.assign( listPosition.begin(), listPosition.end() );
+        _bSurfaceChanged = SW_TRUE;
     }
 
     void SurfaceBVH::build()
     {
+        if ( _bSurfaceChanged == SW_FALSE )
+            return;
+        _bSurfaceChanged = SW_FALSE;
         _listTriangleSurface.clear();
         _listTriangleLocal.clear();
         size_t totalTriangleCount = 0;

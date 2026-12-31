@@ -54,7 +54,7 @@ namespace sw
         uint32 addSurface( uint16 part, vector_reference<const float3> listPosition, vector_reference<const uint32> listIndex );
         /** @brief 표면의 위치를 바꿉니다(정점 수가 같아야 합니다). 질의에 보이려면 `build` 를 다시 부릅니다. */
         void setSurfacePositions( uint32 surfaceIndex, vector_reference<const float3> listPosition );
-        /** @brief 현재 표면들로 BVH 를 다시 만듭니다. */
+        /** @brief 현재 표면들로 BVH 를 다시 만듭니다. 지난번에 만든 뒤 바뀐 표면이 없으면 그대로 둡니다. */
         void build();
         /**
          * @brief 삼각형 목록(정점 3 개씩) 하나를 부품 0 표면 하나로 두고 BVH 를 만듭니다. 지난번 목록과 한 바이트도 다르지 않으면 그대로 두고 false 입니다.
@@ -91,5 +91,6 @@ namespace sw
         vector<Surface> _listSurface;
         vector<uint32>  _listTriangleSurface; /**< 전역 삼각형에서 표면 번호로 가는 매핑이다. */
         vector<uint32>  _listTriangleLocal;   /**< 전역 삼각형에서 표면 안 삼각형 번호로 가는 매핑이다. */
+        uint8           _bSurfaceChanged : 1; /**< 표면이 바뀌어 BVH 가 낡았다. */
     };
 } // namespace sw
