@@ -7,6 +7,7 @@
 
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
+#include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
@@ -63,6 +64,7 @@ namespace sw::editor
 
     void EditorViewportClientViewModel::applyCamera( EditorViewportCamera& camera )
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.applyCamera" );
         CameraComponent* const         pCamera          = EditorViewportClientViewModelInternal::findSceneViewCamera();
         const GameObjectManager* const pManager         = editor::EditorSceneUtil::getActiveObjectManager();
         const uint64                   generationBefore = pManager != nullptr ? pManager->getTransformHierarchy().getGeneration() : 0;
@@ -91,6 +93,7 @@ namespace sw::editor
 
     void EditorViewportClientViewModel::flushSceneTransforms()
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.flushTransforms" );
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager != nullptr )
             pManager->flushSceneTransforms();
