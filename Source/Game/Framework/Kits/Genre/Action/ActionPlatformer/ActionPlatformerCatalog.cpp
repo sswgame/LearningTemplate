@@ -359,12 +359,6 @@ namespace sw
             // 판이 읽지 않는 이름은 말없이 0 이다 — 쓰는 판이 하나라 읽을 때 본다.
             bValid = mask.validateStatNames( ActionRogueRun::kArrStatName, mask._id.c_str(), context ) && bValid;
         }
-        const ActionMaskDef* const pRepeated = VectorUtil::findDuplicateBy<&ActionMaskDef::_id>( rogue._listMask );
-        if ( pRepeated != nullptr )
-        {
-            context.addError( "ActionPlatformerCatalog.MaskDuplicate", "<Rogue id=\"%#\"> 에 가면 '%#' 이 둘 있습니다", rogue._id.c_str(), pRepeated->_id.c_str() );
-            bValid = false;
-        }
         // 바꿔 쓰기는 콤보 전환이다 — 콤보가 같은 두 가면은 서로 바꿀 수 없다(`ActionPlatformerCombatSimulation::switchCombo`).
         const ActionMaskDef* const pSharedCombo = VectorUtil::findDuplicateBy<&ActionMaskDef::_comboID>( rogue._listMask );
         if ( pSharedCombo != nullptr )
@@ -490,8 +484,9 @@ namespace sw
 
     bool ActionPlatformerCatalog::loadStage( const XMLNode& node, ValidationContext& context )
     {
-        auto [stage, bStageRead] = XMLFields::readProperties<ActionStageDef>( node, context );
-        if ( bStageRead == false )
+        auto [stage, bStageRead] = XMLFields::readProperties<ActionStageDef>( node, context, nullptr, []( const utf8* pName )
+        { return XMLNode::isSameName( pName, "Respawn" ); } );
+        if ( bStageRead == false || node.reportRepeatedChild( "Respawn", context ) == false )
             return false;
         // 비밀이 겹치면 다 모아도 수집 점수가 만점이 못 되고, 체크포인트가 겹치면 뒤의 것을 영영 지나지 못한다.
         for ( const vector<hashed_string>* pList : { &stage._listCheckpoint, &stage._listSecret } )

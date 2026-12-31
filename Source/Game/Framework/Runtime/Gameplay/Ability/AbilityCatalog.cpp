@@ -595,13 +595,6 @@ namespace sw
 
         for ( const AbilityParamEntryParams& param : params._listParam )
         {
-            // 글 매개변수와 값 매개변수는 맵이 달라도 이름은 하나다.
-            if ( ContainerUtil::contains( outDef._mapNameParameter, param._name ) || ContainerUtil::contains( outDef._mapParameter, param._name ) )
-            {
-                context.addError( "AbilityCatalog.AbilityParamDuplicate", "ability '%#' <Param name=\"%#\"> is written twice", pID, param._name.c_str() );
-                bValid = false;
-                continue;
-            }
             if ( param._text.has_value() )
             {
                 outDef._mapNameParameter.emplace( param._name, *param._text );

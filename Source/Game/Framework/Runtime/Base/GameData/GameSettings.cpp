@@ -67,10 +67,10 @@ namespace sw
         using Element                          = XMLCatalogElement<GameSettings>;
         static constexpr Element kArrElement[] = {
             Element::of<&GameSettings::readRequiredData>( RequiredDataParams::kElementName ).uncounted(),
-            Element::known( PackEngineSettings::kElementName ),
+            Element::known( PackEngineSettings::kElementName ).once(),
             Element::known( InputMapSourceList::kSettingsElement ),
         };
-        const bool bPropertiesRead = root.overlayProperties( *this, issues );
+        const bool bPropertiesRead = root.overlayProperties( *this, issues, &XMLFields::isChildReadByCaller );
         const bool bElementsRead   = XMLCatalogLoader::readInDocumentOrder( *this, root, issues, kArrElement ).isClean();
         if ( bPropertiesRead == false || bElementsRead == false )
             return false;

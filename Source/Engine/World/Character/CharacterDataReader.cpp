@@ -63,9 +63,10 @@ namespace sw
         _issues.addElementError( pID, node.isValid() ? node.getName() : "", message );
     }
 
-    bool CharacterDataReader::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
+    bool CharacterDataReader::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo,
+                                              XMLFields::AcceptAttributeFunction pfnOtherChild )
     {
-        return XMLFields::readProperties( node, pInstance, pDefaults, typeInfo, _issues );
+        return XMLFields::readProperties( node, pInstance, pDefaults, typeInfo, _issues, nullptr, pfnOtherChild );
     }
 
     void CharacterDataReader::addError( const utf8* pID, string_view message )

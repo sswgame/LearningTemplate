@@ -129,7 +129,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
     };
 
@@ -188,7 +188,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
         PROPERTY()
         optional<hashed_string> _text{};
@@ -202,7 +202,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( InheritKey )
         string _tag{};
     };
 
@@ -212,7 +212,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "name", Required )
+        PROPERTY( Name = "name", Required, InheritKey )
         hashed_string _attribute{};
         PROPERTY( Name = "base" )
         float32 _baseValue{ 0.0f };
@@ -228,7 +228,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "class", Required )
+        PROPERTY( Name = "class", Required, InheritKey )
         hashed_string _className{}; ///< `registerAttributeSetClass` 로 등록한 이름("Combat", "Generic")
         PROPERTY( XMLForm = Repeated, Name = "Attribute" )
         vector<AbilitySetAttributeEntry> _listAttribute{};
@@ -240,7 +240,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "id", Required )
+        PROPERTY( Name = "id", Required, InheritKey )
         hashed_string _abilityID{};
         PROPERTY( Min = 1 )
         int32 _level{ 1 };
@@ -254,7 +254,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "id", Required )
+        PROPERTY( Name = "id", Required, InheritKey )
         hashed_string _effectID{};
         PROPERTY( Min = 1 )
         int32 _level{ 1 };

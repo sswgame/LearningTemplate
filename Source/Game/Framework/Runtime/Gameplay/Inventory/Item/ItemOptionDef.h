@@ -35,7 +35,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( InheritKey )
         hashed_string _id{};
         PROPERTY( Min = 1 )
         int32 _weight{ 1 };

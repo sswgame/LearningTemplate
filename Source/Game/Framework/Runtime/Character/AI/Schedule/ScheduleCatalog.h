@@ -131,7 +131,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string     _id{};
         ScheduleCondition _condition{};
         PROPERTY( XMLForm = Repeated, Name = "Block" )

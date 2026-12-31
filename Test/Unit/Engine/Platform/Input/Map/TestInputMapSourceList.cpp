@@ -188,6 +188,29 @@ SW_TEST_CASE( InputMapSourceListTest, OneDiffPerAction )
 }
 
 /**
+ * @brief [InputMapSourceListTest] 묶음의 첫 파일도 같은 레이어 · 액션을 두 번 정의하지 못한다
+ * @details 변이: 겹침을 더하는 파일에서만 보면 첫 파일의 뒤 `<layer>` 가 앞의 설정을 말없이 덮는다.
+ */
+SW_TEST_CASE( InputMapSourceListTest, FirstMapRejectsRepeatedLayersAndActions )
+{
+    SW_EXPECT_LOG( "InputMap.InputMapRedefinesLayerMap" );
+    SW_EXPECT_LOG( "InputMap.InputMapDefinesActionMap" );
+    SW_EXPECT_LOG( "InputMap.InputMapInvalidAttributeValues" );
+    SW_EXPECT_LOG( "InputMap.BundleRejected" );
+    const test::ScopedScratchDomain domain;
+    const auto                      isRefused = [&domain]( const utf8* pFileName, const utf8* pText )
+    {
+        SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), pText ).has_value() );
+        InputMap map;
+        return map.loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( pFileName ) } ) == false;
+    };
+    SW_EXPECT_TRUE( isRefused( "layers.input.xml", R"(<InputMap><layers><layer name="Common" enabled="1"/><layer name="Common" enabled="0"/></layers></InputMap>)" ) );
+    SW_EXPECT_TRUE( isRefused( "actions.input.xml", R"(<InputMap><layers><layer name="Common" enabled="1"/></layers>
+<action name="Use" layer="Common" trigger="Pressed"><bind source="Keyboard" code="E"/></action>
+<action name="Use" layer="Common" trigger="Pressed"><bind source="Keyboard" code="F"/></action></InputMap>)" ) );
+}
+
+/**
  * @brief [InputMapSourceListTest] 차이가 앞 파일에 없는 액션을 가리키면 오류다 — 공통 이름이 바뀌면 낡은 차이가 조용히 남지 않는다
  */
 SW_TEST_CASE( InputMapSourceListTest, DiffOfUnknownActionIsRejected )

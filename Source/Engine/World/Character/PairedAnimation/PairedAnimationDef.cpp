@@ -178,7 +178,7 @@ namespace sw
 
     void PairedAnimationDef::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        PairedAnimationRootParams rootParams = reader.readProperties<PairedAnimationRootParams>( root )._value; // 오류는 읽개의 목록에 쌓이고 `finish` 가 읽기를 실패로 돌린다
+        PairedAnimationRootParams rootParams = reader.readProperties<PairedAnimationRootParams>( root, &XMLFields::isChildReadByCaller )._value; // 오류는 읽개의 목록에 쌓이고 `finish` 가 읽기를 실패로 돌린다
         _content._duration                   = rootParams._duration;
         if ( rootParams._duration <= Duration::zero() )
             reader.addError( "Character.PairedDurationInvalid", root, "attribute 'duration' must be positive" );

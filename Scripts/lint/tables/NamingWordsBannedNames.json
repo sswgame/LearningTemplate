@@ -14576,7 +14576,7 @@
     "getKeyboardFocusName": "EnumNameCache::getEnumName( InputKeyboardFocus ) — 이름 표를 따로 두지 않는다",
     "kArrKeyName": "CrashContextKeys 의 멤버 — 키의 글자는 키를 선언한 줄에 있다",
     "readFloatCurve": "곡선 원소는 `CurveDef` 칸으로 읽고 `rebuildCurve` 로 세운다",
-    "readFloatCurveElement": "곡선 원소는 `CurveDef` 를 `readLeafDef` 로 읽고 `rebuildCurve` 로 세운다",
+    "readFloatCurveElement": "곡선 원소는 `CurveDef` 를 `readDef` 로 읽고 `rebuildCurve` 로 세운다",
     "LedgerAssetAttribute": "원장 자산 글은 줄 구조체의 `_asset` 칸으로 읽고 `LedgerAssetID::tryParse` 로 바꾼다(`OfferLegDef`)",
     "EngineDevTable": "DevCallTable — 개발 모듈은 DevTools 하나다. 표는 `SW_DEV_CALL` 이 부르는 대상이다(2026-12-30)",
     "EngineDevRegistration": "DevCallRegistration — DevCallTable 에 거는 등록자(2026-12-30)",
@@ -14820,6 +14820,7 @@
     "computeCPUInstanceCount": "VFXGPUSimulation — 입자 시뮬레이션은 컴퓨트 하나다. CPU 시뮬레이션 길을 지웠다(2026-12-31)",
     "computeSupportedTargets": "VFXGPUSimulation — 입자 시뮬레이션은 컴퓨트 하나다. CPU 시뮬레이션 길을 지웠다(2026-12-31)",
     "findModuleExcluding": "VFXGPUSimulation — 입자 시뮬레이션은 컴퓨트 하나다. CPU 시뮬레이션 길을 지웠다(2026-12-31)",
+    "readLeafDef": "readDef — 칸이 아닌 자식은 readDef 가 늘 오류로 본다. 자식을 이어 읽는 곳만 pfnOtherChild 로 밝힌다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

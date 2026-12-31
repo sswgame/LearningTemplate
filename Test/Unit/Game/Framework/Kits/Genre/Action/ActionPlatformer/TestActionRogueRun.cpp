@@ -749,7 +749,7 @@ SW_TEST_CASE( ActionRogueRunTest, PermanentUpgradeUnlocksABoon )
 /** @brief [ActionRogueRunTest] 겹친 가면 id · 두 가면이 함께 쓰는 콤보 · 판이 읽지 않는 능력치 · 갈림길에 없는 가면 방 · 뽑을 것도 시작 가면도 없는 판 · 없는 시작 가면 · 없는 주문은 읽기 오류다 */
 SW_TEST_CASE( ActionRogueRunTest, BrokenMasksAreRejected )
 {
-    SW_EXPECT_LOG( "ActionPlatformerCatalog.MaskDuplicate" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     SW_EXPECT_LOG( "ActionPlatformerCatalog.MaskComboShared" );
     SW_EXPECT_LOG( "ActionPlatformerCatalog.MaskRoomUnreachable" );
     SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueIncomplete" );

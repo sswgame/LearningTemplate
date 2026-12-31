@@ -142,12 +142,9 @@ namespace sw
 
     bool SRPGCatalog::loadPilot( const XMLNode& node, ValidationContext& context )
     {
-        // 한 원소를 두 스키마로 읽는다. 능력치 칸은 Def 의 초기값 위에 겹쳐 읽는다.
-        auto [def, bValid]   = XMLFields::readProperties<SRPGPilotDef>( node, context, &XMLFields::isFieldName<SRPGPilotStats> );
-        bValid               = XMLFields::overlayProperties( node, def._stats, context, &XMLFields::isFieldName<SRPGPilotDef> ) && bValid;
-        const XMLNode growth = node.findChild( "Growth" );
-        if ( growth.isValid() )
-            bValid = XMLFields::overlayProperties( growth, def._growth, context ) && bValid;
+        // 한 원소를 두 스키마로 읽는다. 능력치 칸은 Def 의 초기값 위에 겹쳐 읽는다. 자식(`<Growth>`)은 Def 가 읽는다.
+        auto [def, bValid] = XMLFields::readProperties<SRPGPilotDef>( node, context, &XMLFields::isFieldName<SRPGPilotStats> );
+        bValid             = XMLFields::overlayProperties( node, def._stats, context, &XMLFields::isFieldName<SRPGPilotDef>, &XMLFields::isChildReadByCaller ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _pilotCatalog );
     }
 

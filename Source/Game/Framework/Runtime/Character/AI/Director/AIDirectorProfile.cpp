@@ -81,7 +81,7 @@ namespace sw
     bool AIDirectorProfile::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 빈 프로필에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘기고, 지면 버린다).
-        auto [rootParams, bValid] = root.readProperties<AIDirectorRootParams>( context );
+        auto [rootParams, bValid] = root.readProperties<AIDirectorRootParams>( context, &XMLFields::isChildReadByCaller );
         _startPhase               = rootParams._startPhase;
 
         /** 풀은 달력 이름를 받아야 해서 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
@@ -111,13 +111,7 @@ namespace sw
     bool AIDirectorProfile::readIntensity( const XMLNode& node, ValidationContext& context )
     {
         auto [intensity, bValid] = XMLFields::readProperties<AIDirectorIntensityDef>( node, context );
-        const auto* pRepeated    = VectorUtil::findDuplicateBy<&AIDirectorSignalDef::_id>( intensity._listSignal );
-        if ( pRepeated != nullptr )
-        {
-            context.addError( "AIDirectorProfile.SignalDeclaredTwice", "signal '%#' is declared twice", pRepeated->_id.c_str() );
-            bValid = false;
-        }
-        _intensity = std::move( intensity );
+        _intensity               = std::move( intensity );
         return bValid;
     }
 
@@ -150,12 +144,6 @@ namespace sw
         for ( AIDirectorEncounterDef& encounter : pool._listEncounter )
         {
             bValid = encounter._condition.compile( encounter, conditionSchema, context, encounter._id.c_str() ) && bValid;
-        }
-        const AIDirectorEncounterDef* const pRepeated = VectorUtil::findDuplicateBy<&AIDirectorEncounterDef::_id>( pool._listEncounter );
-        if ( pRepeated != nullptr )
-        {
-            context.addError( "AIDirectorProfile.PoolListsTwice", "pool '%#' lists '%#' twice", pool._id.c_str(), pRepeated->_id.c_str() );
-            bValid = false;
         }
         if ( pool._listEncounter.empty() )
         {

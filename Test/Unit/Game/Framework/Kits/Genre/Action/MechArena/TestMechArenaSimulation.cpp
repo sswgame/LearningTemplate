@@ -1113,6 +1113,10 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesDuplicateIDs )
                                                    "MechArenaTest" ) );
     SW_EXPECT_TRUE( catalog.getMechs().empty() );
     SW_EXPECT_TRUE( catalog.findSkill( "s" ) == nullptr );
+
+    SW_EXPECT_LOG( "MechCatalog.DuplicateClass" );
+    MechCatalog classCatalog;
+    SW_EXPECT_FALSE( classCatalog.loadFromDetachedText( R"(<MechCatalog><Class id="Near"><Modifier melee="2"/></Class><Class id="Near"><Modifier melee="3"/></Class></MechCatalog>)", "MechArenaTest" ) );
 }
 
 /**

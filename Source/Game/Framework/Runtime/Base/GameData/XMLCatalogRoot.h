@@ -4,7 +4,7 @@
  * @details 카탈로그마다 루트 자식을 손으로 고르면 대소문자 판정 · 모르는 원소 처리 · 로그 id 가 갈리고, 린트는 변수 이름만 바꿔도 빠져나간다.
  *          그래서 루트 읽기는 `XMLNode` 대신 이 형식을 받는다. `findChild` 가 없어 손으로 도는 모양을 쓸 수 없고,
  *          자식을 도는 길은 friend 인 `XMLCatalogLoader::readInDocumentOrder` · `readInTableOrder` 뿐이다(언리얼 `UDataTable` 행 구조체처럼 원소 분기를 손으로 적지 않는다).
- *          정말 루트를 손으로 보아야 하는 자리(자식이 없어야 하는 루트의 검사, 표를 읽은 뒤의 재검사)는 이름 붙은 입구 `getRawNode` 를 쓴다 —
+ *          정말 루트를 손으로 보아야 하는 자리(표를 읽은 뒤의 재검사)는 이름 붙은 입구 `getRawNode` 를 쓴다 —
  *          찾으면 그 자리가 곧 예외 목록이다.
  *          루트는 `XMLCatalogLoader` 가 만들어 넘긴다. 카탈로그를 거치지 않고 자기 문서를 여는 읽기(`DataDocumentUtil::loadRoot`)는 이 형식을 만들어 표를 돌린다.
  */
@@ -42,17 +42,23 @@ namespace sw
         }
 
         [[nodiscard]] const utf8* getName() const { return _node.getName(); }
-        /** @brief 루트의 속성을 새 리플렉션 구조체로 읽어 돌려줍니다(`XMLFields::readProperties<TDef>` — 속성만 본다). */
+        /**
+         * @brief 루트의 속성을 새 리플렉션 구조체로 읽어 돌려줍니다(`XMLFields::readProperties<TDef>`).
+         * @details 자식 원소를 이어 읽는 루트만 @p pfnOtherChild 로 밝힌다(표로 도는 루트는 `&XMLFields::isChildReadByCaller` — 표가 모르는 이름을 알린다). 밝히지 않으면 @p TDef 의 칸이 아닌 자식은 오류다.
+         */
         template <typename TDef>
-        [[nodiscard]] PropertyReadResult<TDef> readProperties( ValidationContext& context ) const
+        [[nodiscard]] PropertyReadResult<TDef> readProperties( ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherChild = nullptr ) const
         {
-            return XMLFields::readProperties<TDef>( _node, context );
+            return XMLFields::readProperties<TDef>( _node, context, nullptr, pfnOtherChild );
         }
-        /** @brief 루트의 속성을 @p inoutDef 위에 읽습니다(`XMLFields::overlayProperties`). 카탈로그 자신이 스키마인 곳(`*this`)이 쓴다 — 카탈로그 읽기가 새 값에 부르므로 지금 값은 기본값이다. */
+        /**
+         * @brief 루트의 속성을 @p inoutDef 위에 읽습니다(`XMLFields::overlayProperties`). 카탈로그 자신이 스키마인 곳(`*this`)이 쓴다 — 카탈로그 읽기가 새 값에 부르므로 지금 값은 기본값이다.
+         *        @p pfnOtherChild 는 `readProperties` 와 같다.
+         */
         template <typename TDef>
-        [[nodiscard]] bool overlayProperties( TDef& inoutDef, ValidationContext& context ) const
+        [[nodiscard]] bool overlayProperties( TDef& inoutDef, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherChild = nullptr ) const
         {
-            return XMLFields::overlayProperties( _node, inoutDef, context );
+            return XMLFields::overlayProperties( _node, inoutDef, context, nullptr, pfnOtherChild );
         }
 
         /** @brief 표로 적을 수 없는 손 읽기의 입구입니다. 부르는 자리마다 왜 표가 아닌지 한 줄 적는다. */

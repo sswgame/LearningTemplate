@@ -127,7 +127,7 @@ namespace sw
     bool GimmickDef::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 적지 않으면 칸 선언의 기본 스텝 길이(constant::time::kDefaultFixedStepSeconds)다. 0 이하 · 깨진 값은 오류다.
-        auto [rootParams, bRoot]               = root.readProperties<GimmickRootParams>( context ); // stepTime > 0 은 PROPERTY 가 본다
+        auto [rootParams, bRoot]               = root.readProperties<GimmickRootParams>( context, &XMLFields::isChildReadByCaller ); // stepTime > 0 은 PROPERTY 가 본다
         _stepTime                              = bRoot ? rootParams._stepTime : _stepTime;
         using Element                          = XMLCatalogElement<GimmickDef>;
         static constexpr Element kArrElement[] = {

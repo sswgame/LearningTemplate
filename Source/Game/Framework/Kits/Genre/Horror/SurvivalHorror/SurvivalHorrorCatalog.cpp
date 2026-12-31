@@ -114,7 +114,9 @@ namespace sw
 
     bool SurvivalHorrorCatalog::loadSequence( const XMLNode& node, ValidationContext& context )
     {
-        auto [sequence, bValid]   = XMLFields::readProperties<SurvivalHorrorSequenceDef>( node, context );
+        auto [sequence, bValid]   = XMLFields::readProperties<SurvivalHorrorSequenceDef>( node, context, nullptr, []( const utf8* pName )
+        { return XMLNode::isSameName( pName, "Gimmick" ); } );
+        bValid                    = node.reportRepeatedChild( "Gimmick", context ) && bValid;
         const XMLNode circuitNode = node.findChild( "Gimmick" );
         // 회로 검증(노드 id · 종류 · 배선 · 매개변수)은 회로가 맡는다. 세션이 같은 기본 레지스트리로 짓는다(`SurvivalHorrorSession::initialize`).
         if ( circuitNode )

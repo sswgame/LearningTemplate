@@ -2,7 +2,8 @@
 
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
-#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
@@ -194,11 +195,24 @@ namespace sw
                        ( prop._bIsContainer == SW_FALSE || ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context ) != nullptr );
             }
 
-            /** @brief 자식 원소로 적는 칸이 하나라도 있는 형식이면 true 입니다. */
-            static bool hasElementField( const TypeInfo& typeInfo, const SerializeContext& context )
+            /** @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 자식 원소 칸 이름이거나 @p pfnOtherChild 가 받는 이름인지 봅니다. 모르는 자식은 하나마다 오류(`Xml.UnknownElement`)이고 false 입니다. */
+            [[nodiscard]] static bool hasOnlyKnownChildren( const XMLNode& node, const TypeInfo& typeInfo, const SerializeContext& serializeContext, ValidationContext& context,
+                                                            XMLFields::AcceptAttributeFunction pfnOtherChild )
             {
-                return ContainerUtil::containsIf( typeInfo.getProperties(), [&context]( const PropertyInfo& prop )
-                { return isElementField( prop, context ); } );
+                const auto isChildField = [&typeInfo, &serializeContext]( const utf8* pName )
+                { return ContainerUtil::containsIf( typeInfo.getProperties(), [pName, &serializeContext]( const PropertyInfo& prop )
+                  { return hashed_string::matchesWrittenName( pName, XMLFields::getAttributeName( prop ) ) && isElementField( prop, serializeContext ); } ); };
+                bool bKnown = true;
+                for ( const XMLNode child : node.children() )
+                {
+                    // 이름 없는 `findChild` 는 글 · 주석 노드도 준다. 원소의 글 내용(`<Pack>a.pack</Pack>`)은 자식 원소가 아니다.
+                    const bool bOtherReader = child.isElement() == false || ( pfnOtherChild != nullptr && pfnOtherChild( child.getName() ) );
+                    if ( bOtherReader || isChildField( child.getName() ) )
+                        continue;
+                    context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
+                    bKnown = false;
+                }
+                return bKnown;
             }
 
             /** @brief 속성 · 자식 원소 · 글 가운데 하나라도 적은 원소이면 true 입니다. */
@@ -277,9 +291,6 @@ namespace sw
                     if ( bTextUnread )
                         context.addError( "XMLFields.ValueUnreadable", "<%#>%#</%#> has text that no field of %# reads", node.getName(), text, node.getName(), typeInfo._name.c_str() );
                     bRead = pDefaults != nullptr ? XMLFields::readProperties( node, pStruct, pDefaults, typeInfo, context ) : XMLFields::overlayProperties( node, pStruct, typeInfo, context );
-                    // 자식 원소 칸이 있는 형식은 칸 읽기가 이미 보았다.
-                    if ( hasElementField( typeInfo, serializeContext ) == false )
-                        bRead = XMLFields::hasOnlyFieldChildren( node, typeInfo, context ) && bRead;
                     bRead = bRead && bTextUnread == false;
                 }
                 return bRead;
@@ -311,14 +322,28 @@ namespace sw
                 }
             };
 
-            /** @brief @p parent 아래 이름이 @p pRowName 인 원소마다 목록 칸의 원소 하나를 읽습니다(적은 줄로 바뀐다). 읽지 못한 줄도 자리는 남긴다 — 순번이 파일과 같아야 오류를 찾는다. */
+            /** @brief 목록 원소 @p pElement 의 열쇠 칸 @p keyProp 을 견줄 글입니다. 이름 형식은 대소문자를 가리지 않으므로 접고, 빈 이름(적지 않은 열쇠)은 빈 글이다. */
+            [[nodiscard]] static string makeRowKey( const PropertyInfo& keyProp, const void* pElement, const SerializeContext& context )
+            {
+                const string text = PropertySerializer::formatPropertyText( keyProp, ObjectAddress{ pElement }, context );
+                if ( PropertyConstraints::isNameValueType( keyProp._typeName ) == false )
+                    return text;
+                return hashed_string( text ).empty() ? string{} : StringUtil::toLower( string_view{ text } );
+            }
+
+            /**
+             * @brief @p parent 아래 이름이 @p pRowName 인 원소마다 목록 칸의 원소 하나를 읽습니다(적은 줄로 바뀐다). 읽지 못한 줄도 자리는 남긴다 — 순번이 파일과 같아야 오류를 찾는다.
+             * @details 원소 형식이 열쇠 칸(`PROPERTY( InheritKey )`)을 두었으면 앞줄과 열쇠가 같은 줄은 오류다 — 열쇠로 찾는 쪽은 앞줄만 보아 뒷줄이 조용히 버려진다. 적지 않은 열쇠는 `Required` 가 본다.
+             */
             [[nodiscard]] static bool readElementRows( const XMLNode& parent, const utf8* pRowName, const PropertyInfo& prop, const ISequenceContainerWrapper& sequence, void* pInstance,
                                                        const SerializeContext& serializeContext, ValidationContext& context )
             {
                 const TypeInfo* const pElementType = ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), serializeContext );
+                const PropertyInfo*   pKeyProp     = pElementType != nullptr ? PropertySerializer::findListKey( *pElementType ) : nullptr;
                 void* const           pContainer   = prop.getRawPointer( pInstance );
                 size_t                rowIndex     = 0;
                 bool                  bOk          = true;
+                unordered_set<string> uniqueKey;
                 sequence.clear( pContainer );
                 for ( const XMLNode row : parent.children( pRowName ) )
                 {
@@ -326,7 +351,11 @@ namespace sw
                     const bool       bRead = sequence.appendElement( pContainer, rowIndex, SW_DELEGATE_METHOD( ElementFillDelegate, &ElementRowReader::fillElement, &reader ) );
                     if ( reader._bFilled == false )
                         context.addError( "XMLFields.TooManyElements", "<%#> has more <%#> than %# holds", parent.getName(), pRowName, prop._name.c_str() );
-                    bOk = bRead && bOk;
+                    const string key       = pKeyProp != nullptr && bRead ? makeRowKey( *pKeyProp, sequence.getElementConst( pContainer, rowIndex ), serializeContext ) : string{};
+                    const bool   bRepeated = key.empty() == false && uniqueKey.insert( key ).second == false;
+                    if ( bRepeated )
+                        context.addError( "XMLFields.RepeatedKey", "<%#> has <%# %#=\"%#\"> more than once", parent.getName(), pRowName, XMLFields::getAttributeName( *pKeyProp ), key );
+                    bOk = bRead && bRepeated == false && bOk;
                     ++rowIndex;
                 }
                 return bOk;
@@ -366,11 +395,8 @@ namespace sw
                     return readElementRows( node, name.c_str(), prop, *pSequence, pInstance, serializeContext, context );
                 if ( const TypeInfo* const pListStruct = findRowListStruct( prop, serializeContext ) )
                     return readRowListStruct( node, name.c_str(), prop, *pListStruct, pInstance, serializeContext, context );
-                if ( child.findNextSibling( name.c_str() ).isValid() )
-                {
-                    context.addError( "Xml.RepeatedElement", "<%#> has <%#> more than once", node.getName(), name );
+                if ( node.reportRepeatedChild( name.c_str(), context ) == false )
                     return false;
-                }
                 if ( bList )
                 {
                     const utf8* const pRowName = getRowName( prop );
@@ -635,25 +661,6 @@ namespace sw
         { return hashed_string::matchesWrittenName( name, getAttributeName( prop ) ); } );
     }
 
-    bool XMLFields::hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherChild )
-    {
-        const SerializeContext& serializeContext = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const auto              isChildField     = [&typeInfo, &serializeContext]( const utf8* pName )
-        { return ContainerUtil::containsIf( typeInfo.getProperties(), [pName, &serializeContext]( const PropertyInfo& prop )
-          { return hashed_string::matchesWrittenName( pName, getAttributeName( prop ) ) && XMLFieldsInternal::isElementField( prop, serializeContext ); } ); };
-        bool bKnown = true;
-        for ( const XMLNode child : node.children() )
-        {
-            // 이름 없는 `findChild` 는 글 · 주석 노드도 준다. 원소의 글 내용(`<Pack>a.pack</Pack>`)은 자식 원소가 아니다.
-            const bool bOtherReader = child.isElement() == false || ( pfnOtherChild != nullptr && pfnOtherChild( child.getName() ) );
-            if ( bOtherReader || isChildField( child.getName() ) )
-                continue;
-            context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
-            bKnown = false;
-        }
-        return bKnown;
-    }
-
     string XMLFields::getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField )
     {
         for ( const PropertyInfo& prop : typeInfo.getProperties() )
@@ -686,15 +693,16 @@ namespace sw
     }
 
     bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                    AcceptAttributeFunction pfnOtherSchema )
+                                    AcceptAttributeFunction pfnOtherSchema, AcceptAttributeFunction pfnOtherChild )
     {
         SW_ASSERT( pDefaults != nullptr && "XMLFields::readProperties: the defaults instance is missing - use overlayProperties to keep unwritten fields" );
-        return readAttributes( node, pInstance, pDefaults, typeInfo, context, pfnOtherSchema, nullptr );
+        return readAttributes( node, pInstance, pDefaults, typeInfo, context, pfnOtherSchema, nullptr, pfnOtherChild );
     }
 
-    bool XMLFields::overlayProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema )
+    bool XMLFields::overlayProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema,
+                                       AcceptAttributeFunction pfnOtherChild )
     {
-        return readAttributes( node, pInstance, nullptr, typeInfo, context, pfnOtherSchema, nullptr );
+        return readAttributes( node, pInstance, nullptr, typeInfo, context, pfnOtherSchema, nullptr, pfnOtherChild );
     }
 
     bool XMLFields::readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
@@ -791,18 +799,15 @@ namespace sw
             }
         }
 
-        // 1-1) 자식 원소 칸을 읽는다. 자식 원소 칸이 없는 형식은 자식을 보지 않는다 — 그 원소의 자식은 원소 표(`XMLElementRow`)가 나눈다.
-        if ( VectorUtil::contains( listElementField, uint8{ 1 } ) )
+        // 1-1) 자식 원소 칸을 읽는다. 칸이 없는 형식도 자식을 본다 — 부르는 쪽이 이어 읽는다고 밝힌 이름(@p pfnOtherChild)이 아니면 아무도 읽지 않는 오타다.
+        bOk = Internal::hasOnlyKnownChildren( node, typeInfo, serializeContext, context, pfnOtherChild ) && bOk;
+        for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
         {
-            bOk = hasOnlyFieldChildren( node, typeInfo, context, pfnOtherChild ) && bOk;
-            for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
-            {
-                if ( listElementField[propIndex] == 0 )
-                    continue;
-                bool bWritten          = false;
-                bOk                    = Internal::readElementField( node, listProperty[propIndex], listAttributeName[propIndex], pInstance, pDefaults, serializeContext, context, bWritten ) && bOk;
-                listWritten[propIndex] = bWritten ? uint8{ 1 } : uint8{ 0 };
-            }
+            if ( listElementField[propIndex] == 0 )
+                continue;
+            bool bWritten          = false;
+            bOk                    = Internal::readElementField( node, listProperty[propIndex], listAttributeName[propIndex], pInstance, pDefaults, serializeContext, context, bWritten ) && bOk;
+            listWritten[propIndex] = bWritten ? uint8{ 1 } : uint8{ 0 };
         }
 
         // 1-2) 본문 칸(`PROPERTY( XMLForm = Text )`)은 원소의 글을 읽는다. 빈 본문은 적지 않은 것이다.
@@ -895,18 +900,19 @@ namespace sw
     }
 
     bool XMLFields::readPropertiesAndReport( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                                             AcceptAttributeFunction pfnOtherSchema )
+                                             AcceptAttributeFunction pfnOtherSchema, AcceptAttributeFunction pfnOtherChild )
     {
         ValidationContext context( sourceName );
-        const bool        bRead = readProperties( node, pInstance, pDefaults, typeInfo, context, pfnOtherSchema );
+        const bool        bRead = readProperties( node, pInstance, pDefaults, typeInfo, context, pfnOtherSchema, pfnOtherChild );
         (void)context.report();
         return bRead;
     }
 
-    bool XMLFields::readSourceProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, const XMLSourceText& source, ValidationContext& context )
+    bool XMLFields::readSourceProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, const XMLSourceText& source, ValidationContext& context,
+                                          AcceptAttributeFunction pfnOtherChild )
     {
         ValidationContext issues;
-        const bool        bRead = readAttributes( node, pInstance, nullptr, typeInfo, issues, nullptr, nullptr );
+        const bool        bRead = readAttributes( node, pInstance, nullptr, typeInfo, issues, nullptr, nullptr, pfnOtherChild );
         source.addIssues( context, node, issues );
         return bRead;
     }

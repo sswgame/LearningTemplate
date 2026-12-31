@@ -78,26 +78,6 @@ namespace sw
         PropertyReadResult<CardRunDef> read   = XMLFields::readProperties<CardRunDef>( node, context );
         CardRunDef&                    def    = read._value;
         bool                           bValid = read._bValid;
-        for ( const XMLNode child : node.children() )
-        {
-            if ( child.isNamed( "Node" ) )
-            {
-                bValid = GameDataXML::readInto( child, context, def._listNodeRule ) && bValid;
-            }
-            else if ( child.isNamed( "Floor" ) )
-            {
-                bValid = GameDataXML::readInto( child, context, def._listForcedFloor ) && bValid;
-            }
-            else if ( child.isNamed( "Encounter" ) )
-            {
-                bValid = GameDataXML::readInto( child, context, def._listEncounter ) && bValid;
-            }
-            else
-            {
-                context.addError( "CardRun.UnknownElement", "run '%#' has an unknown element <%#>", def._id.c_str(), child.getName() );
-                bValid = false;
-            }
-        }
         if ( def._secretCardID.empty() == false && findIndex( def._secretCardID ).has_value() == false )
         {
             context.addError( "CardRun.UnknownSecretCard", "run '%#' hides an unknown card '%#' (cards come before runs)", def._id.c_str(), def._secretCardID.c_str() );

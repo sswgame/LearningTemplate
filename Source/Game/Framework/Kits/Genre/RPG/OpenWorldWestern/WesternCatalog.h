@@ -34,7 +34,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
         PROPERTY( Name = "flag" )
         FlagName _dialogueFlag{}; ///< 이 단계에서 켜지는 플래그(대사 분기에 쓰며 `GameFlags` 에 켠다)
@@ -48,7 +48,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY()
         int32 _delta{ 0 };

@@ -48,7 +48,7 @@ namespace sw
     bool MetroidvaniaCatalog::loadRules( const XMLNode& root, ValidationContext& context )
     {
         // 규칙은 파일마다 통째로 정한다 — 칸의 기본값은 스키마 초기값이고 앞의 값을 이어받지 않는다.
-        auto [rootDef, bValid]       = XMLFields::readProperties<MetroidvaniaCatalogRootDef>( root, context );
+        auto [rootDef, bValid]       = XMLFields::readProperties<MetroidvaniaCatalogRootDef>( root, context, nullptr, &XMLFields::isChildReadByCaller );
         auto [rules, bRulesRead]     = readChildProperties<MetroidvaniaRules>( root, "Rules", context );
         auto [health, bHealthRead]   = readChildProperties<HealthRules>( root, "Health", context );
         auto [stamina, bStaminaRead] = readChildProperties<RegenGaugeRules>( root, "Stamina", context );
@@ -97,11 +97,11 @@ namespace sw
         // 줍는 것이 능력을 가리킨다. 연결은 참조 표가 보고, 읽기는 표의 순서다.
         using Element                          = XMLCatalogElement<MetroidvaniaCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::known( "Rules" ),
-            Element::known( "Health" ),
-            Element::known( "Stamina" ),
-            Element::known( "Defense" ),
-            Element::known( "BaseMotor" ),
+            Element::known( "Rules" ).once(),
+            Element::known( "Health" ).once(),
+            Element::known( "Stamina" ).once(),
+            Element::known( "Defense" ).once(),
+            Element::known( "BaseMotor" ).once(),
             Element::of<&MetroidvaniaCatalog::loadAbility>( "Ability" ),
             // 주는 능력은 같은 파일의 id 라 깨지면 참조 표(`engine/settings/data_catalog_references.xml`)가 로드 · 쿠킹을 실패시킨다. 부적은 아이템 카탈로그의 id 라 판을 열 때 본다.
             Element::of<&MetroidvaniaCatalog::loadEnemy>( "Enemy" ),
@@ -116,9 +116,6 @@ namespace sw
     bool MetroidvaniaCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
     {
         auto [ability, bValid] = XMLFields::readProperties<MetroidvaniaAbilityDef>( node, context );
-        const XMLNode motor    = node.findChild( "Motor" );
-        if ( motor )
-            bValid = ability._motor.readAttributes( motor, context ) && bValid;
         for ( const StatValue& value : ability._motor.getValues() )
         {
             if ( MetroidvaniaAbilitySet::isMotorSettingName( value._name ) == false )

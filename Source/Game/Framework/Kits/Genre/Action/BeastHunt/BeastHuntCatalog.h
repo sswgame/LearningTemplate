@@ -73,7 +73,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _element{};
         PROPERTY( Min = 0.0 )
         float32 _scale{ 1.0f };
@@ -132,7 +132,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( Min = 0.0, Units = s )
         Duration _windup{ Duration::fromMilliseconds( 200 ) };
@@ -356,7 +356,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( Min = 0.0 )
         float32 _damage{ 15.0f };

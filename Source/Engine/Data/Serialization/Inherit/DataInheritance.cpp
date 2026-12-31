@@ -21,6 +21,7 @@
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
@@ -607,17 +608,6 @@ namespace sw
         /** @brief `makeFromType` 의 재귀 단계입니다. @p inoutStack 은 지나온 형식이고, 자기 자신을 담는 칸은 통째로 바꾸는 칸으로 둡니다. */
         struct DataInheritanceSchemaBuilder
         {
-            static const PropertyInfo* findKeyProperty( const TypeInfo& typeInfo )
-            {
-                for ( const PropertyInfo& prop : typeInfo.getProperties() )
-                {
-                    // 글 목록 칸의 InheritKey 는 그 목록 안의 열쇠다(원소의 열쇠 칸이 아니다)
-                    if ( prop._metadata->hasFlag( PropertyMetadataFlag::InheritKey ) && prop._bIsContainer != SW_TRUE )
-                        return &prop;
-                }
-                return nullptr;
-            }
-
             static void fill( const TypeInfo& typeInfo, DataInheritanceSchema& outValue, vector<const TypeInfo*>& inoutListStack )
             {
                 inoutListStack.push_back( &typeInfo );
@@ -643,7 +633,7 @@ namespace sw
                     }
                     if ( pFieldType == nullptr || VectorUtil::contains( inoutListStack, pFieldType ) )
                         continue;
-                    const PropertyInfo* pKey = bContainer ? findKeyProperty( *pFieldType ) : nullptr;
+                    const PropertyInfo* pKey = bContainer ? PropertySerializer::findListKey( *pFieldType ) : nullptr;
                     if ( bContainer && pKey == nullptr )
                         continue; // 열쇠 없는 목록은 통째로 바뀐다
                     DataInheritanceSchema field{ prop._name.c_str() };

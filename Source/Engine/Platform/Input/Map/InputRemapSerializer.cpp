@@ -193,7 +193,6 @@ namespace sw
             [[nodiscard]] static PropertyReadResult<TParams> readLeaf( const XMLNode& element, const InputMapBindingReadContext& context )
             {
                 PropertyReadResult<TParams> result = XMLFields::readProperties<TParams>( element, context._issues );
-                result._bValid                     = element.reportUnknownChildren( {}, context._issues ) && result._bValid;
                 // 레이어는 바인딩 → 액션 → 감싼 `<layer>` 차례로 찾고, 셋 다 비면 오류다. 맵 전체 기본 레이어를 두면 파일만 보고 바인딩의 레이어를 알 수 없다.
                 if ( result._bValid && context.resolveLayer( result._value._layer ).empty() )
                 {
@@ -623,7 +622,7 @@ namespace sw
     bool InputMapXML::tryReadActionParams( const XMLNode& actionNode, ValidationContext& context, InputMapActionParams& outParams, bool& inoutbValid )
     {
         const EnumArray<BindingType, const utf8*> arrElementName = InputRemapSerializerInternal::makeElementNames(); // 포인터 몇 개 — 액션마다 만들어도 싸다
-        auto [params, bProperties]                               = XMLFields::readProperties<InputMapActionParams>( actionNode, context );
+        auto [params, bProperties]                               = XMLFields::readProperties<InputMapActionParams>( actionNode, context, nullptr, &XMLFields::isChildReadByCaller );
         const bool bChildren                                     = actionNode.reportUnknownChildren( arrElementName, context );
         if ( bProperties == false || bChildren == false )
         {
@@ -637,8 +636,15 @@ namespace sw
     void InputMapXML::readAction( InputMapDef& def, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
     {
         InputMapActionParams params;
-        if ( tryReadActionParams( actionNode, context, params, inoutbValid ) )
-            readActionBindings( def, actionNode, params, inheritedLayer, context, inoutbValid );
+        if ( tryReadActionParams( actionNode, context, params, inoutbValid ) == false )
+            return;
+        if ( def.hasAction( params._name ) )
+        {
+            context.addError( "InputMap.InputMapDefinesActionMap", "defines action '%#' that the map already has", params._name.c_str() );
+            inoutbValid = false;
+            return;
+        }
+        readActionBindings( def, actionNode, params, inheritedLayer, context, inoutbValid );
     }
 
     void InputMapXML::readActionBindings( InputMapDef& def, const XMLNode& actionNode, const InputMapActionParams& params, const hashed_string& inheritedLayer, ValidationContext& context,

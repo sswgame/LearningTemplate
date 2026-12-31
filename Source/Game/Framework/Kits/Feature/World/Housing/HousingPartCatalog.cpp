@@ -111,7 +111,7 @@ namespace sw
 
     XMLElementReadResult HousingPartCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rootDef, bRootRead] = root.readProperties<HousingPartCatalogRootDef>( context );
+        auto [rootDef, bRootRead] = root.readProperties<HousingPartCatalogRootDef>( context, &XMLFields::isChildReadByCaller );
         if ( bRootRead == false )
             return XMLElementReadResult::makeFailed();
         _root                                  = rootDef;

@@ -236,14 +236,7 @@ namespace sw
             }
             const expected<int32> index = addNode( data, node, parent, bValid );
             if ( BehaviorTree::canHaveChild( type ) == false )
-            {
-                if ( node.findChild() )
-                {
-                    _context.addError( "BehaviorTreeAsset.LeafCannotChildNodes", "<%#> is a leaf and cannot have child nodes", node.getName() );
-                    bValid = false;
-                }
-                return bValid;
-            }
+                return bValid; // 잎 아래 자식은 위의 칸 읽기가 거절했다
             if ( index.has_value() == false )
                 return false; // 노드를 더하지 못했다 - 아래를 읽을 부모가 없다
             for ( const XMLNode child : node.children() )
@@ -282,23 +275,31 @@ namespace sw
     {
         using Internal = BehaviorTreeAssetInternal;
         resetNodeProperties( type, inoutData );
-        auto [head, bHead]   = XMLFields::readProperties<BehaviorNodeHeadParams>( node, context, &Internal::isLeftToNextSchema );
-        inoutData._inheritID = head._inheritID;
-        inoutData._name      = head._name;
+        // 자식은 머리 읽기 하나가 본다: 자식 노드를 두는 종류만 부르는 쪽이 이어 읽고, 잎(`<SubTree>` 포함) 아래 자식은 오류다. 나머지 스키마는 같은 원소를 다시 읽는다.
+        const XMLFields::AcceptAttributeFunction pfnChildNode = BehaviorTree::canHaveChild( type ) ? &XMLFields::isChildReadByCaller : nullptr;
+        auto [head, bHead]                                    = XMLFields::readProperties<BehaviorNodeHeadParams>( node, context, &Internal::isLeftToNextSchema, pfnChildNode );
+        inoutData._inheritID                                  = head._inheritID;
+        inoutData._name                                       = head._name;
         const InstancedStruct defaults( *inoutData._params.getOps() );
         if ( type != BehaviorNodeType::Action )
-            return XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &XMLFields::isFieldName<BehaviorNodeHeadParams> ) && bHead;
-        const bool               bTask  = XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isLeftToNextSchema );
+        {
+            return XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &XMLFields::isFieldName<BehaviorNodeHeadParams>,
+                                              &XMLFields::isChildReadByCaller ) &&
+                   bHead;
+        }
+        const bool               bTask  = XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isLeftToNextSchema,
+                                                                     &XMLFields::isChildReadByCaller );
         const bool               bValid = bTask && bHead;
         const ActionEntry* const pEntry = ActionRegistry::find( inoutData._params.find<BehaviorActionParams>()->_task );
         if ( pEntry != nullptr )
         {
             inoutData._actionParams = InstancedStruct( *pEntry->_pParamsOps );
             const InstancedStruct actionDefaults( *pEntry->_pParamsOps );
-            return XMLFields::readProperties( node, inoutData._actionParams.getInstance(), actionDefaults.getInstance(), *inoutData._actionParams.getType(), context, &Internal::isTaskOwnAttribute ) &&
+            return XMLFields::readProperties( node, inoutData._actionParams.getInstance(), actionDefaults.getInstance(), *inoutData._actionParams.getType(), context, &Internal::isTaskOwnAttribute,
+                                              &XMLFields::isChildReadByCaller ) &&
                    bValid;
         }
-        auto [rawParams, bRaw]  = XMLFields::readProperties<BehaviorRawActionParams>( node, context, &Internal::isTaskOwnAttribute );
+        auto [rawParams, bRaw]  = XMLFields::readProperties<BehaviorRawActionParams>( node, context, &Internal::isTaskOwnAttribute, &XMLFields::isChildReadByCaller );
         inoutData._listRawParam = rawParams._listParam;
         return bValid && bRaw;
     }

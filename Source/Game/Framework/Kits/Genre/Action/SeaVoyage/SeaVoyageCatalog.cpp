@@ -27,7 +27,7 @@ namespace sw
 
     XMLElementReadResult SeaVoyageCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rootDef, bRootRead] = root.readProperties<SeaVoyageCatalogRootDef>( context );
+        auto [rootDef, bRootRead] = root.readProperties<SeaVoyageCatalogRootDef>( context, &XMLFields::isChildReadByCaller );
         if ( bRootRead == false )
             return XMLElementReadResult::makeFailed();
         _currency = rootDef._currency;

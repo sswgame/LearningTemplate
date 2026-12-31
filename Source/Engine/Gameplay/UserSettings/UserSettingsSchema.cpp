@@ -163,30 +163,10 @@ namespace sw
             // 스키마 읽기 — `loadRoot` 가 요소마다 부른다. 반환값은 "오류 없음"이다(false 여도 읽기는 이어 가 모든 오류를 로그로 보인다).
             // ------------------------------------------------------------------------------
 
-            /** @brief `readElement` 의 결과 — 읽은 정의와 오류 없음. */
-            template <typename T>
-            struct ElementRead
-            {
-                T    _def;
-                bool _bOk;
-            };
-
-            /**
-             * @brief 자식 원소 칸이 없는 원소 하나를 스키마 @p T(정의 구조체 자체)로 읽고, 자식 원소가 없는지 봅니다. 자식 원소 칸이 있는 형식(`<Setting>` · `<Scalability>`)은 칸 읽기가 자식까지 본다.
-             * @details 값으로 돌려준다 — 출력 인자로 받으면 부르는 쪽이 먼저 넣은 칸(표시 순서)을 읽은 값이 덮어썼다.
-             */
-            template <typename T>
-            [[nodiscard]] static ElementRead<T> readElement( const XMLNode& node, ValidationContext& context )
-            {
-                auto [def, bOk] = XMLFields::readProperties<T>( node, context );
-                bOk             = XMLFields::hasOnlyFieldChildren<T>( node, context ) && bOk;
-                return ElementRead<T>{ std::move( def ), bOk };
-            }
-
             /** @brief `<Category>` 하나를 읽습니다. id 가 비면 @p outCategory 의 id 가 비어 있어 호출한 쪽이 목록에 넣지 않습니다. */
             [[nodiscard]] static bool readCategory( const XMLNode& node, uint32 order, ValidationContext& context, UserSettingCategoryDef& outCategory )
             {
-                auto [category, bOk] = readElement<UserSettingCategoryDef>( node, context );
+                auto [category, bOk] = XMLFields::readProperties<UserSettingCategoryDef>( node, context );
                 outCategory          = std::move( category );
                 outCategory._order   = order;
                 return bOk;
@@ -233,7 +213,7 @@ namespace sw
             // 스키마 검사 — `validate` 가 설정 · 품질 번들마다 부른다. 반환값은 "문제 없음"이다(문제가 있어도 이어 가 모두 알린다).
             // ------------------------------------------------------------------------------
 
-            /** @brief 열거형 설정의 선택지(공급자나 `<Option>` 이 있는지, 공급자 이름, 겹침)를 검사합니다. */
+            /** @brief 열거형 설정의 선택지(공급자나 `<Option>` 이 있는지, 공급자 이름)를 검사합니다. */
             [[nodiscard]] static bool validateEnumSetting( const UserSettingDef& def, const UserSettingsHandlerRegistry& registry )
             {
                 bool              bOk          = true;
@@ -248,17 +228,6 @@ namespace sw
                 {
                     SW_LOG_ERROR_ID( "UserSettingsSchema.SettingNamesUnknownOption", "setting '%#' names an unknown option provider '%#'", pID, def._optionProvider.c_str() );
                     bOk = false;
-                }
-                for ( size_t optionIndex = 0; optionIndex < def._listChoice.size(); ++optionIndex )
-                {
-                    for ( size_t otherIndex = optionIndex + 1; otherIndex < def._listChoice.size(); ++otherIndex )
-                    {
-                        if ( StringUtil::equals( def._listChoice[optionIndex]._value, def._listChoice[otherIndex]._value ) )
-                        {
-                            SW_LOG_ERROR_ID( "UserSettingsSchema.SettingListsOptionTwice", "setting '%#' lists option '%#' twice", pID, def._listChoice[optionIndex]._value );
-                            bOk = false;
-                        }
-                    }
                 }
                 return bOk;
             }
@@ -585,7 +554,7 @@ namespace sw
         using Internal = UserSettingsSchemaInternal;
         // 다 읽은 뒤에만 합친다. 반쯤 읽은 덧붙이기가 남으면 다음 검사가 엉뚱한 줄을 탓하기 때문이다.
         UserSettingsSchema overlay;
-        auto [rootParams, bOk] = XMLFields::readProperties<UserSettingsSchemaRootParams>( root, context );
+        auto [rootParams, bOk] = XMLFields::readProperties<UserSettingsSchemaRootParams>( root, context, nullptr, &XMLFields::isChildReadByCaller );
         Owner owner{ rootParams._owner, rootParams._version, {} };
 
         // `<Override>` 는 앞서 읽은 설정을 고치므로 다 읽고 검사한 뒤에 적용한다.
@@ -618,13 +587,13 @@ namespace sw
             }
             else if ( XMLNode::isSameName( pName, "Upgrade" ) )
             {
-                auto [step, bStepOk] = Internal::readElement<UserSettingsUpgradeStep>( child, context );
+                auto [step, bStepOk] = XMLFields::readProperties<UserSettingsUpgradeStep>( child, context );
                 bOk                  = bStepOk && bOk;
                 owner._listUpgradeStep.push_back( std::move( step ) );
             }
             else if ( XMLNode::isSameName( pName, "Override" ) )
             {
-                auto [def, bDefOk]              = Internal::readElement<UserSettingOverrideDef>( child, context );
+                auto [def, bDefOk]              = XMLFields::readProperties<UserSettingOverrideDef>( child, context );
                 bOk                             = bDefOk && bOk;
                 const UserSettingDef* pDef      = findSetting( def._settingID );
                 const bool            bMin      = def._minValue.has_value();

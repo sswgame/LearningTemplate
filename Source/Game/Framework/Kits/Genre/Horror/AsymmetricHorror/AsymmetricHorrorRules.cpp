@@ -11,7 +11,6 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogRoot.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -44,19 +43,7 @@ namespace sw
         }
         for ( const AsymmetricHorrorScoreCategoryDef& category : rules._listCategory )
         {
-            if ( _categoryCap.findValue( category._id ).has_value() )
-            {
-                context.addError( "AsymmetricHorrorRulesCatalog.DuplicateCategory", "category '%#' is defined twice", category._id.c_str() );
-                bValid = false;
-            }
             _categoryCap.setValue( category._id, category._cap );
-        }
-        // 찾기는 앞의 규칙을 돌려주므로, 겹친 뒤 규칙은 말없이 쓰이지 않는다.
-        const auto* pRepeated = VectorUtil::findDuplicateBy<&AsymmetricHorrorScoreRule::_action>( rules._listScoreRule );
-        if ( pRepeated != nullptr )
-        {
-            context.addError( "AsymmetricHorrorRulesCatalog.DuplicateScoreRule", "score of action '%#' is defined twice", EnumNameCache::getEnumName( pRepeated->_action ) );
-            bValid = false;
         }
         vector<TimingWindow> listWindow;
         for ( const AsymmetricHorrorSkillCheckWindowDef& window : rules._skillCheck._listWindow )

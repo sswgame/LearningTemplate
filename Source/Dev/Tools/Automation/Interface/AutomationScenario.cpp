@@ -177,12 +177,12 @@ namespace sw
                 return error;
             }
 
-            /** @brief 루트 아래 선언 원소 하나를 스키마 구조체 @p TParams 로 읽습니다. 모르는 이름 · 필수 · 범위는 `PROPERTY` 가 정한다(단계 인자 읽기와 같은 규칙). */
+            /** @brief 선언 원소 하나를 스키마 구조체 @p TParams 로 읽습니다. 모르는 이름 · 필수 · 범위는 `PROPERTY` 가 정한다(단계 인자 읽기와 같은 규칙, @p pfnOtherChild 는 `XMLFields::readProperties` 와 같다). */
             template <typename TParams>
-            [[nodiscard]] static expected<TParams> readElement( const XMLNode& node )
+            [[nodiscard]] static expected<TParams> readElement( const XMLNode& node, XMLFields::AcceptAttributeFunction pfnOtherChild = nullptr )
             {
                 ValidationContext           issues;
-                PropertyReadResult<TParams> read = XMLFields::readProperties<TParams>( node, issues );
+                PropertyReadResult<TParams> read = XMLFields::readProperties<TParams>( node, issues, nullptr, pfnOtherChild );
                 if ( read._bValid == false )
                     return unexpected( makeFieldReadError( "attributes do not fit the element", issues ) );
                 return std::move( read._value );
@@ -629,7 +629,7 @@ namespace sw
     expected<void> AutomationScenario::parseRoot( const XMLNode& root )
     {
         using Internal                              = AutomationScenarioInternal;
-        const expected<AutomationScenarioRoot> read = Internal::readElement<AutomationScenarioRoot>( root );
+        const expected<AutomationScenarioRoot> read = Internal::readElement<AutomationScenarioRoot>( root, &XMLFields::isChildReadByCaller );
         if ( read.has_value() == false )
             return unexpected( read.error() );
         const AutomationScenarioRoot& attributes = *read;

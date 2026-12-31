@@ -48,7 +48,7 @@ TYPED_LOCAL = re.compile(r"(?:\bauto\s*&?\s*\[\s*(?P<binding>\w+)[^\]]*\]|(?P<na
 FRAGMENT = re.compile(r"^\s*SW_STATIC_REGISTRATION\s*\(\s*ItemFragmentRegistration\s*,\s*(\w+)\s*,\s*ItemFragmentRegistration::of<\s*(?:\w+::)*(\w+)\s*>\s*\(\s*\)\s*\)", re.M)
 FRAGMENT_CATALOG, FRAGMENT_PARENT = "ItemCatalog", ("Item",)   # 조각은 아이템 카탈로그가 등록부의 이름으로 `<Item>` 의 자식을 읽는다
 #: 함수 이름 → (노드 인자, 목적지 인자). 형식 인자가 있으면(`readDef<T>`) 그것이 형식이고 목적지는 보지 않는다.
-TYPED_READ = {"readProperties": (0, None), "readPropertiesAndReport": (0, None), "readDef": (0, None), "readLeafDef": (0, None),
+TYPED_READ = {"readProperties": (0, None), "readPropertiesAndReport": (0, None), "readDef": (0, None),
               "overlayProperties": (0, 1), "readInto": (0, 1)}
 TABLE_READ = {"readChildren": 1, "readChildrenInTableOrder": 1, "readElement": 1, "readInDocumentOrder": 1, "readInTableOrder": 1}
 KEYWORDS = frozenset({"if", "for", "while", "switch", "return", "sizeof", "static_cast", "catch", "defined", "decltype"})

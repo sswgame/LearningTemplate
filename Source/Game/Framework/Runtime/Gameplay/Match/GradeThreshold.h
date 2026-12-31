@@ -19,7 +19,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "id", Required )
+        PROPERTY( Name = "id", Required, InheritKey )
         hashed_string _grade{};
         PROPERTY( Name = "min", Required, Min = 0.0, Max = 100.0 )
         float32 _min{ 0.0f };

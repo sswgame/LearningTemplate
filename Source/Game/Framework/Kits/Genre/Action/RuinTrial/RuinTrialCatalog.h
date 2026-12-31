@@ -182,7 +182,7 @@ namespace sw
         float32 _invasionRatio{ 0.5f }; ///< 거인 체력이 이 비율 아래면 침입자가 들어온다
         PROPERTY( Name = "attacks" )
         vector<CounterMove> _listAttack{}; ///< 공격 차례(끝나면 처음부터). `None` 은 평범한 공격, 움직임을 적으면 막을 수 없고 그 움직임으로 되받는 위험 공격이다. 비면 모두 평범하다
-
+        PROPERTY( Name = "Health", Required )
         HealthRules _health{};
     };
 

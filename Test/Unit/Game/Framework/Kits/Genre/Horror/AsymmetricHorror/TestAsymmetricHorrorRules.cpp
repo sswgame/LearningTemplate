@@ -336,6 +336,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, SkillCheckWindowRefusesUnknownField )
  */
 SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateKiller )
 {
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     AsymmetricHorrorRulesCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a" lungeRange="1"/><Killer id="a" lungeRange="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
@@ -347,7 +348,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateKiller )
  */
 SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateCategory )
 {
-    SW_EXPECT_LOG( "AsymmetricHorrorRulesCatalog.DuplicateCategory" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     AsymmetricHorrorRulesCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Category id="c" cap="1"/><Category id="c" cap="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
     SW_EXPECT_TRUE( catalog.findKiller( "a" ) == nullptr );
@@ -358,7 +359,7 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateCategory )
  */
 SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateScore )
 {
-    SW_EXPECT_LOG( "AsymmetricHorrorRulesCatalog.DuplicateScoreRule" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     AsymmetricHorrorRulesCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Score action="Hit" category="c" points="1"/><Score action="Hit" category="c" points="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
     SW_EXPECT_TRUE( catalog.findScoreRule( AsymmetricHorrorScoreAction::Hit ) == nullptr );

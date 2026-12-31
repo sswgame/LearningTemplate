@@ -58,7 +58,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "name", Required )
+        PROPERTY( InheritKey, Name = "name", Required )
         hashed_string _bone{};
         PROPERTY()
         float3 _scale{ 1.0f };
@@ -117,7 +117,8 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string               _morph{};
+        hashed_string _morph{};
+        PROPERTY( XMLForm = Repeated, Name = "Bone" )
         vector<BoneProportionEntry> _listBone{};
     };
 
@@ -128,8 +129,10 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string     _name{};
+        hashed_string _name{};
+        PROPERTY( Name = "Positive" )
         BodyShapeAxisSide _positive{};
+        PROPERTY( Name = "Negative" )
         BodyShapeAxisSide _negative{};
         PROPERTY()
         float32 _min{ -1.0f };
@@ -207,7 +210,6 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<BodyShapeSet>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         void               readRoot( const XMLNode& root, CharacterDataReader& reader );
-        BodyShapeAxisSide  readSide( const XMLNode& node, CharacterDataReader& reader );
 
     private:
         vector<BodyShapeAxis> _listAxis;

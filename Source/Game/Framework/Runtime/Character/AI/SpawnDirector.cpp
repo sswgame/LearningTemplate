@@ -59,7 +59,7 @@ namespace sw
         _catalog.clear();
         _curve._listKey.clear();
         // 적지 않은 칸은 칸 선언의 기본값이다. 깨진 값 · 범위 밖 값은 표 전체를 읽지 않는 오류다(자르지 않는다).
-        auto [rootParams, bValid] = root.readProperties<SpawnTableRootParams>( context );
+        auto [rootParams, bValid] = root.readProperties<SpawnTableRootParams>( context, &XMLFields::isChildReadByCaller );
         _params                   = rootParams;
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
         using Element                          = XMLCatalogElement<SpawnTable>;
@@ -78,7 +78,7 @@ namespace sw
 
     bool SpawnTable::loadCurve( const XMLNode& node, ValidationContext& context )
     {
-        const auto [curve, bRead] = GameDataXML::readLeafDef<CurveDef>( node, context );
+        const auto [curve, bRead] = GameDataXML::readDef<CurveDef>( node, context );
         return curve.rebuildCurve( 0.0f, _curve, context ) && bRead;
     }
 

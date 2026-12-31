@@ -42,7 +42,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY()
         hashed_string _area{}; ///< 상자가 놓인 방(나침반이 지도에 표시한다)
@@ -63,7 +63,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( Required, Name = "at" )
         float2 _position{ 0.0f, 0.0f }; ///< 평면 (x, z)

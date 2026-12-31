@@ -87,7 +87,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
         PROPERTY()
         optional<hashed_string> _parent{};
@@ -153,7 +153,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
         PROPERTY( Required )
         hashed_string _from{};

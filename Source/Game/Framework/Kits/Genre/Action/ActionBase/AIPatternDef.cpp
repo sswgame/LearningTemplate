@@ -27,13 +27,6 @@ namespace sw
             context.addError( "AIPatternDef.PhaseOrder", "<Pattern id=\"%#\"> lists <Phase> out of order (below must go down)", pattern._id.c_str() );
             bValid = false;
         }
-        // 같은 id 의 상태는 뒤의 것에 영영 가지 못한다.
-        const AIPatternStateDef* pDuplicateState = VectorUtil::findDuplicateBy<&AIPatternStateDef::_id>( pattern._listState );
-        if ( pDuplicateState != nullptr )
-        {
-            context.addError( "AIPatternDef.DuplicateState", "<Pattern id=\"%#\"> has two states named '%#'", pattern._id.c_str(), pDuplicateState->_id.c_str() );
-            bValid = false;
-        }
         // 공격은 상태에 들어선 프레임에 한 번 친다. 자기 자신으로는 다시 들어서지 않으므로(`AIPatternBrain::advanceFrame`) 되풀이하려던 공격이 한 번에 그친다.
         for ( const AIPatternStateDef& state : pattern._listState )
         {

@@ -126,9 +126,8 @@ namespace sw
     bool MinigameCatalog::loadMinigame( const XMLNode& node, ValidationContext& context )
     {
         // 표의 `GameCatalog` 칸 읽기는 키가 `_id` 인 정의만 받는다. 미니게임의 키는 `name` 이다.
-        const PropertyReadResult<MinigameDef> read     = GameDataXML::readDef<MinigameDef>( node, context );
-        const bool                            bNoChild = node.reportUnknownChildren( {}, context ); // 자식 원소는 없다 — 적힌 것은 모두 오타로 알린다
-        return bNoChild && read._bValid && GameDataXML::addUnique( read._value, context, _catalog );
+        const auto [def, bRead] = GameDataXML::readDef<MinigameDef>( node, context );
+        return bRead && GameDataXML::addUnique( def, context, _catalog );
     }
 
     /** @brief `MinigameCatalog` 의 데이터 파일 종류입니다(언리얼 `UPrimaryDataAsset` 을 에셋 매니저가 한 번 올려 두는 자리). 파일이 바뀌면 다시 읽기가 새 판을 넣습니다. */

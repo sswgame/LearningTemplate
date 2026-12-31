@@ -217,11 +217,11 @@ namespace sw
             static constexpr int32 kColorBits = 8; ///< 공유 코드 · 세이브의 색 채널 하나
 
             // ---------------------------------------------------------------- 매개변수 원소의 칸
-            /** @brief 매개변수 원소의 칸을 칸 구조체 @p TParams 로 읽어 공통 칸을 @p outParam 에 옮깁니다. 오류는 보고서에 쌓인다. */
+            /** @brief 매개변수 원소의 칸을 칸 구조체 @p TParams 로 읽어 공통 칸을 @p outParam 에 옮깁니다. 오류는 보고서에 쌓인다. 자식은 `readParameter` 가 읽는다. */
             template <typename TParams>
             static TParams readEntry( const XMLNode& node, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
             {
-                const TParams params = GameDataXML::readDef<TParams>( node, source, context )._value;
+                const TParams params = GameDataXML::readDef<TParams>( node, source, context, &XMLFields::isChildReadByCaller )._value;
                 outParam._name       = params._name;
                 outParam._category   = params._category;
                 outParam._symmetry   = params._symmetry;
@@ -267,7 +267,7 @@ namespace sw
 
             static void readOption( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source, const hashed_string& schemaID )
             {
-                CustomizationOptionParams        params = GameDataXML::readLeafDef<CustomizationOptionParams>( node, source, context )._value; // 오류는 보고서에 쌓인다
+                CustomizationOptionParams        params = GameDataXML::readDef<CustomizationOptionParams>( node, source, context )._value; // 오류는 보고서에 쌓인다
                 CustomizationParamDef::OptionDef option;
                 option._name               = params._name;
                 option._visual             = params._visual;
@@ -295,7 +295,7 @@ namespace sw
 
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source )
             {
-                const CustomizationConditionParams  params = GameDataXML::readLeafDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 채운다
+                const CustomizationConditionParams  params = GameDataXML::readDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 채운다
                 CustomizationParamDef::ConditionDef condition;
                 condition._parameter  = params._parameter;
                 condition._listChoice = params._listChoice;
@@ -437,7 +437,7 @@ namespace sw
             static void readPalette( const XMLNode& node, GameCatalog<CustomizationSchemaCatalog::Palette>& inoutPaletteCatalog, ValidationContext& context, const XMLSourceText& source )
             {
                 CustomizationSchemaCatalog::Palette palette;
-                palette._id                            = GameDataXML::readDef<CustomizationPaletteParams>( node, source, context )._value._id;
+                palette._id                            = GameDataXML::readDef<CustomizationPaletteParams>( node, source, context, &XMLFields::isChildReadByCaller )._value._id;
                 using Element                          = XMLCatalogElement<PaletteReader>;
                 static constexpr Element kArrElement[] = {
                     Element::of<&PaletteReader::readSwatch>( "Swatch" ),
@@ -511,7 +511,7 @@ namespace sw
             {
                 CustomizationSchemaDef::MigrationDef migration;
                 const int32                          expectedVersion = static_cast<int32>( inoutSchema._listMigration.size() + CustomizationSchemaDef::MigrationDef::kFirstVersion );
-                const int32                          toVersion       = GameDataXML::readDef<CustomizationMigrationParams>( node, source, context )._value._toVersion;
+                const int32                          toVersion       = GameDataXML::readDef<CustomizationMigrationParams>( node, source, context, &XMLFields::isChildReadByCaller )._value._toVersion;
                 if ( toVersion != expectedVersion || toVersion > inoutSchema._version )
                 {
                     context.addError( "Appearance.MigrationOrder", "%#: schema '%#' <Migration> needs toVersion=%# (steps go 1, 2, ... up to the schema version %# with no gap)", source._path, inoutSchema._id.c_str(),
@@ -835,7 +835,7 @@ namespace sw
             }
             bool readSchema( const XMLNode& node, ValidationContext& context )
             {
-                CustomizationSchemaDef schema = GameDataXML::readDef<CustomizationSchemaDef>( node, _source, context )._value;
+                CustomizationSchemaDef schema = GameDataXML::readDef<CustomizationSchemaDef>( node, _source, context, &XMLFields::isChildReadByCaller )._value;
                 if ( schema._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 // 원소 이름이 매개변수 종류라 표로 두지 않는다. 열거에 종류를 더하면 읽기가 따라온다.

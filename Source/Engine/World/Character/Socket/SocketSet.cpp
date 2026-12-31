@@ -30,7 +30,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
     };
 
@@ -101,12 +101,7 @@ namespace sw
         const SocketTypesRootParams params = reader.readProperties<SocketTypesRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
         for ( const SocketTypeParams& type : params._listType )
         {
-            if ( type._name.empty() )
-                continue;
-            if ( hasType( type._name ) )
-                reader.addError( "Character.SocketTypeRepeated", "<Type> repeats type '%#'", type._name.c_str() );
-            else
-                _listType.push_back( type._name );
+            _listType.push_back( type._name );
         }
     }
 
@@ -199,18 +194,9 @@ namespace sw
 
     void SocketSet::readRoot( const XMLNode& root, const SocketTypeTable& types, CharacterDataReader& reader )
     {
-        // 칸 · 필수 · 모르는 이름은 스키마가 본다. 여기서는 겹친 이름과 종류만 본다.
-        const SocketSetRootParams params = reader.readProperties<SocketSetRootParams>( root )._value;
-        for ( const VirtualBoneDef& virtualBone : params._listVirtualBone )
-        {
-            const bool bIncompleteVirtualBone = virtualBone._name.empty() || virtualBone._from.empty() || virtualBone._to.empty();
-            if ( bIncompleteVirtualBone )
-                continue;
-            if ( findVirtualBone( virtualBone._name ) != nullptr )
-                reader.addError( "Character.VirtualBoneRepeated", "<VirtualBone> repeats virtual bone '%#'", virtualBone._name.c_str() );
-            else
-                _listVirtualBone.push_back( virtualBone );
-        }
+        // 칸 · 필수 · 모르는 이름 · 겹친 이름은 스키마가 본다. 여기서는 종류만 본다.
+        SocketSetRootParams params = reader.readProperties<SocketSetRootParams>( root )._value;
+        _listVirtualBone           = std::move( params._listVirtualBone );
         for ( const SocketParams& socket : params._listSocket )
         {
             addSocket( socket, types, reader );
@@ -224,11 +210,6 @@ namespace sw
         socket._name      = params._name;
         if ( socket._name.empty() )
             return;
-        if ( findSocket( socket._name ) != nullptr )
-        {
-            reader.addError( "Character.SocketRepeated", "<Socket> repeats socket '%#'", socket._name.c_str() );
-            return;
-        }
         // 적은 칸만 덮어쓰기 표시를 단다(층이 쌓일 때 적지 않은 칸은 아래 층의 값을 둔다).
         const auto markWritten = [&socket]( bool bWritten, SocketFieldBit bit )
         {

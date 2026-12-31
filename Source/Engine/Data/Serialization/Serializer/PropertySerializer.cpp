@@ -481,6 +481,16 @@ namespace sw
         return FieldOps::getRow( classifyProperty( prop ) )._formatText( prop, pInstance, context );
     }
 
+    const PropertyInfo* PropertySerializer::findListKey( const TypeInfo& elementType )
+    {
+        for ( const PropertyInfo& prop : elementType.getProperties() )
+        {
+            if ( isListKey( prop ) )
+                return &prop;
+        }
+        return nullptr;
+    }
+
     optional<uint32> PropertySerializer::findPropertyIndexByKey( PropertyListView listProp, string_view keyRaw )
     {
         // 지금 이름을 모두 본 뒤에만 옛 이름(Alias)을 본다. 앞 프로퍼티의 옛 이름이 뒤 프로퍼티의 지금 이름을 가로채지 않는다.

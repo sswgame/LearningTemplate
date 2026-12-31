@@ -17,7 +17,7 @@ namespace sw
 
     XMLElementReadResult AreaSurvivalCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rules, bRulesRead] = root.readProperties<SurvivalRulesDef>( context );
+        auto [rules, bRulesRead] = root.readProperties<SurvivalRulesDef>( context, &XMLFields::isChildReadByCaller );
         if ( bRulesRead == false )
             return XMLElementReadResult::makeFailed();
         _rules = rules;

@@ -2,6 +2,8 @@
 
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -165,6 +167,11 @@ namespace sw
                 [[nodiscard]] bool addAssignment( const XMLNode& node, UIStyleRule& inoutRule, UIStyleField field, const TypeInfo* pNestedType,
                                                   const PropertyInfo* pNested, const utf8* pName, const utf8* pValue, ValidationContext& context ) const
                 {
+                    // 같은 원소를 두 번 적으면(`<_font …/><_font …/>`) 뒤의 값이 앞의 값을 말없이 덮는다.
+                    const bool bRepeated = ContainerUtil::containsIf( inoutRule._listAssignment, [field, pNested]( const UIStyleAssignment& written )
+                    { return written._field == field && written._nestedProperty.find() == pNested; } );
+                    if ( bRepeated )
+                        return failFormat( context, node, "Rule writes '%#' twice", pName );
                     const PropertyInfo& property = UIStyleFieldTable::getProperty( field );
                     UIStyleAssignment   assignment{};
                     assignment._field    = field;
@@ -197,6 +204,8 @@ namespace sw
                         return false;
                     if ( variable._name.empty() )
                         return fail( context, element, "Variable needs a non-empty _name" );
+                    if ( VectorUtil::findBy<&UIStyleVariableDef::_name>( _listVariable, variable._name ) != nullptr )
+                        return failFormat( context, element, "Variable '%#' is written twice", variable._name );
                     _listVariable.push_back( std::move( variable ) );
                     return true;
                 }
@@ -207,7 +216,7 @@ namespace sw
                     UIStyleRule rule{};
                     rule._sourceLine = findLine( element );
                     // 선택자 밖의 속성은 스타일 필드라 열린 이름 목록(`UIStyleRuleDef::_listEntry`)이 받는다.
-                    const auto [def, bRead] = XMLFields::readProperties<UIStyleRuleDef>( element, _source, context );
+                    const auto [def, bRead] = XMLFields::readProperties<UIStyleRuleDef>( element, _source, context, &XMLFields::isChildReadByCaller );
                     if ( bRead == false )
                         return false;
                     if ( def._selector.empty() )

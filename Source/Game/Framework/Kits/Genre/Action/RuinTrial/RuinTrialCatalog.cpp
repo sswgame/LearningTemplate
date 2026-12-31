@@ -57,7 +57,7 @@ namespace sw
 
     XMLElementReadResult RuinTrialCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rules, bRulesRead] = root.readProperties<RuinTrialRules>( context );
+        auto [rules, bRulesRead] = root.readProperties<RuinTrialRules>( context, &XMLFields::isChildReadByCaller );
         if ( bRulesRead == false )
             return XMLElementReadResult::makeFailed();
         _rules = rules;
@@ -136,17 +136,7 @@ namespace sw
 
     bool RuinTrialCatalog::loadBoss( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid]       = XMLFields::readProperties<RuinTrialBossDef>( node, context );
-        const XMLNode healthNode = node.findChild( "Health" );
-        if ( healthNode )
-        {
-            bValid = XMLFields::overlayProperties( healthNode, def._health, context ) && bValid;
-        }
-        else
-        {
-            context.addError( "RuinTrial.BossWithoutHealth", "<Boss> needs <Health>" );
-            bValid = false;
-        }
+        const auto [def, bValid] = XMLFields::readProperties<RuinTrialBossDef>( node, context );
         if ( bValid )
         {
             _boss = def;

@@ -7,10 +7,6 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
-
-#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -82,13 +78,6 @@ namespace sw
         {
             addValue( value._name, value._value * scale );
         }
-    }
-
-    bool StatBlock::readAttributes( const XMLNode& node, ValidationContext& context )
-    {
-        const auto [stats, bRead] = XMLFields::readProperties<StatBlock>( node, context );
-        merge( stats );
-        return bRead;
     }
 
     bool StatBlock::validateNames( vector_reference<const utf8* const> listName, const utf8* pOwnerName, ValidationContext& context ) const

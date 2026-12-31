@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -112,7 +113,7 @@ namespace sw
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         // 루트가 틀리면 파일을 읽지 않는다 — 코스트 상한이 "제한 없음" 으로 남은 채 판이 열리지 않게 한다.
-        auto [rootDef, bRootDefRead] = root.readProperties<MechCatalogRootDef>( context );
+        auto [rootDef, bRootDefRead] = root.readProperties<MechCatalogRootDef>( context, &XMLFields::isChildReadByCaller );
         if ( bRootDefRead == false )
             return XMLElementReadResult::makeFailed();
         _deckCostLimit = rootDef._deckCostLimit;
@@ -132,6 +133,11 @@ namespace sw
         const auto [def, bDefRead] = XMLFields::readProperties<MechClassDef>( node, context );
         if ( bDefRead == false || def._modifier.validateNames( MechCatalog::kArrClassModifierName, "Class", context ) == false )
             return false;
+        if ( _arrClassModifier[def._rangeClass].getValues().empty() == false )
+        {
+            context.addError( "MechCatalog.DuplicateClass", "<Class id=\"%#\"> is written twice", EnumNameCache::getEnumName( def._rangeClass ) );
+            return false;
+        }
         _arrClassModifier[def._rangeClass] = def._modifier;
         return true;
     }

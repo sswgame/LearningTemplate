@@ -140,7 +140,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY()
         TagContainer _tags{}; ///< 슬롯이 하는 일(Activity.Sit, Cover.Low)
