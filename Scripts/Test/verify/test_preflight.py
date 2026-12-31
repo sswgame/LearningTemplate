@@ -229,7 +229,7 @@ class StageTest(PreflightTest):
                     self.assertFalse(stage.is_blocking_push(self.shell()), "떼어 띄우는 단계는 push 를 막지 않는다")
         self.assertEqual([stage.name for stage in list_stages() if stage.needs_linux], ["linux"], "--no-linux 가 빼는 단계")
         self.assertEqual([stage.name for stage in list_stages() if not stage.is_blocking_push(self.shell()) and not isinstance(stage, BackgroundStage)], ["linux"])
-        self.assertEqual([stage.name for stage in list_stages() if stage.is_on_request], ["load"], "기본 실행에 없고 --from · --until 로 고를 때만 도는 단계")
+        self.assertEqual([stage.name for stage in list_stages() if stage.is_on_request], ["tidy", "load"], "기본 실행에 없고 고를 때만 도는 단계")
 
     def test_build(self) -> None:
         shell = self.shell()
@@ -905,7 +905,7 @@ class RunTest(PreflightTest):
     BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "lint assets --all", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
              "--preset Ninja-Debug", "-cook-development-shaders", "startup-check", "-R ^Pack", "-cook-shaders-sample"]
     COOK, CHANGED = "-R ^Pack", "verify-history changed"
-    REST = [CHANGED, "Server.exe", "vscode-extension", "-LE ^(load|soak)$", "flaky", "tidy"]   # tidy 는 push 를 막는 단계가 모두 끝난 뒤
+    REST = [CHANGED, "Server.exe", "vscode-extension", "-LE ^(load|soak)$", "flaky"]
     LOAD = ["-L ^load$", "load-budget"]   # 기본 실행에 없다 — --from load · --until load 로 고를 때만 gpu-release 뒤에 선다
     AFTER = ["linux-verify all"]
     PERIODIC = "preflight periodic"   # 주기 검증은 Linux 까지 끝난 뒤 띄운다(--from cpu 뒤로는 띄우지 않는다)
@@ -932,7 +932,7 @@ class RunTest(PreflightTest):
         shipping = [*self.REST[:2], "shipping-check", *self.REST[2:]]
         self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, "-cook-development-shaders", self.COOK, *shipping, self.PERIODIC])   # changed 가 쓸 셰이더 · 팩
         self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[1:]], "changed 를 건너뛰면 팩도 굽지 않는다")
-        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "-LE ^(load|soak)$", "flaky", "tidy"])
+        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "-LE ^(load|soak)$", "flaky"])
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER])
         self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", "-cook-development-shaders", self.COOK, self.CHANGED, "-LE ^(load|soak)$", "flaky", self.PERIODIC])
@@ -951,10 +951,10 @@ class RunTest(PreflightTest):
         shell = self.shell()
         self.assertEqual(self.run_all(shell), 0)
         list_record = [line.split()[-2] for line in shell.list_call if "verify-history pass" in line]
-        self.assertEqual([record for record in list_record if "." not in record], ["build", "changed", "cpu", "gpu-release", "linux"], "tidy 기록은 떼어 낸 프로세스가 적는다")
+        self.assertEqual([record for record in list_record if "." not in record], ["build", "changed", "cpu", "gpu-release", "linux"], "묶음 검증은 tidy 기록을 적지 않는다")
         self.assertFalse(any(word in line for line in shell.list_call for word in ("-L ^load$", "load-budget", "verify-history skip load")), "고르지 않은 load 는 돌지 않고 통과 기록도 묻지 않는다")
         self.assertEqual(sorted(record for record in list_record if "." in record), sorted([*self.BUILD_STEP_RECORDS, *self.CPU_STEP_RECORDS]), "build · cpu 의 하위 일은 lint 빼고 제 기록을 남긴다")
-        self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call)
+        self.assertFalse(any("preflight tidy" in line for line in shell.list_call), "tidy 는 시킬 때만 돈다")
         self.assertIn(f"py -3 -m Scripts verify-history ok {SHA}", shell.list_call)
         self.assertEqual([line for line in shell.list_line if "=" + SHA in line], [OK_LINE, f"VERIFIED={SHA} (시작 단계 build)"])
 
@@ -1006,7 +1006,6 @@ class RunTest(PreflightTest):
         self.assertLess(cleared, shell.list_call.index("cmake --preset Ninja-Debug"), "돌기 전에 옛 기록을 지운다")
         self.assertIn(f"py -3 -m Scripts verify-history pass build.debug {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts verify-history pass build {SHA}", shell.list_call)
-        self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call, "건너뛴 Release 빌드도 마련된 입력이라 tidy 를 띄운다")
         self.assertIn(OK_LINE, shell.list_line)
         shell = self.shell("--build --preset Ninja-Debug", no_linux=True)
         self.assertEqual(self.run_all(shell), 1)
@@ -1161,22 +1160,12 @@ class RunTest(PreflightTest):
         self.assertTrue(any(line.startswith(f"CHANGED_FAILED sha={SHA}") for line in shell.list_line))
         self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"], "좁은 명령이 없는 줄은 단계가 돌린 명령")
 
-    def test_tidy_is_launched_and_never_joined(self) -> None:
-        """tidy 는 push 를 막는 단계가 모두 통과한 뒤 떼어 띄우고 기다리지 않는다 — 빌드 · 시나리오 · 부하 측정과 CPU 를 다투지 않고, 앞 단계가 지면 띄우지 않는다(곧 다시 돌리는 실행과 겹친다)."""
-        for failing, code in (("", 0), ("verify-history changed", 1), ("--build --preset Ninja-Shipping ", 1)):
-            with self.subTest(failing=failing):
-                shell = self.shell(failing, no_linux=True) if failing else self.shell(no_linux=True)
-                self.assertEqual(self.run_all(shell), code)
-                if failing:
-                    self.assertNotIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call)
-                    self.assertRegex(shell.list_line[-1], "_FAILED")
-                    continue
-                launched = shell.list_call.index(f"py -3 -m Scripts preflight tidy --sha {SHA}")
-                list_after = [line for line in shell.list_call[launched + 1:] if not any(word in line for word in ("verify-history ok", "verify-history stage", "verify-history failed", self.PERIODIC))]
-                self.assertEqual(list_after, [], "앞에서 도는 일이 모두 끝난 뒤다")
-                self.assertFalse(any("verify-history pass tidy" in line or "합류" in line for line in [*shell.list_call, *shell.list_line]))
-                self.assertIn(OK_LINE, shell.list_line)
-                self.assertEqual(shell.list_line[-1], "Linux 를 돌리지 않았다(--no-linux)")
+    def test_tidy_is_never_launched(self) -> None:
+        """묶음 검증은 tidy 를 띄우지 않는다(사용자 결정 2026-12-31) — 사용자가 시킬 때 `preflight tidy` 로 돌린다."""
+        shell = self.shell(no_linux=True)
+        self.assertEqual(self.run_all(shell), 0)
+        self.assertFalse(any("preflight tidy" in line for line in shell.list_call))
+        self.assertIn(OK_LINE, shell.list_line)
 
     def test_periodic_is_launched_last_and_clears_the_stop_request(self) -> None:
         """주기 검증은 Linux 까지 끝난 뒤, 끝 줄 앞에서 띄운다(GPU 를 다투지 않고 끝 줄은 마지막 줄 그대로다). 띄우기 전에 이 실행이 시작에서 만든 물러나라는 표지를 지운다.

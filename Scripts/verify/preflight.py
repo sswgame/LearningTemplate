@@ -9,7 +9,7 @@
   실제 실행은 시작에서 git 훅을 다시 깐다(`setup` 이 까는 것과 같다) — 훅이 부르는 명령 이름이 바뀌어도 이 검증 뒤의 push 는 새 꼴의 훅으로 간다.
 - 하위 명령 `startup-check`: 지어 둔 Ninja-Release App 을 짧은 시한으로 띄워 모듈 형식 등록을 마치고 주 창을 여는지 본다. build 단계가 셰이더를 구운 뒤에 부르고, 지면 팩 굽기 · 테스트를 돌리지 않는다.
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
-- 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 push 를 막는 단계를 끝낸 뒤 떼어 띄우고 기다리지 않는다.
+- 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증은 띄우지 않고 사용자가 시킬 때 돌린다(사용자 결정 2026-12-31).
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다). 떼어 띄우는 단계(`BackgroundStage`)마다 이 꼴의 하위 명령이 단계 표에서 생긴다.
   떼어 띄운 단계가 도는 동안 메인 작업 폴더는 다음 묶음으로 옮겨 간다. tidy 는 그 sha 에 고정한 트리(임시 폴더의 떼어 낸 워크트리)를 읽고, 진단은 build/Verify/tidy.diagnostics.json 에 남겨
   다음 실행이 그 sha 뒤 바뀐 파일의 것을 가리고 찍는다. 도는 동안 읽는 것이 바뀐 실행의 결과 줄은 STALE 이다(tidy 는 생성 헤더 사본을 뜨는 사이 옮겨 간 HEAD, 주기 검증은 도는 동안 옮겨 간 HEAD — 버린 결과라 통과도 실패도 아니다).
@@ -137,7 +137,7 @@ class PreflightCommand(Command):
         list_stage = list_stages()
         parser.epilog = f"{parser.epilog}\n단계(도는 차례):\n" + "\n".join(f"  {stage.name:<12} {inspect.cleandoc(type(stage).__doc__)}" for stage in list_stage)
         list_name = list_start_names(list_stage)
-        on_request = " · ".join(stage.name for stage in list_stage if stage.is_on_request)
+        on_request = " · ".join(stage.name for stage in list_stage if stage.is_on_request and not isinstance(stage, BackgroundStage))
         parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help=f"앞 단계를 건너뛰고 이 단계부터({on_request} 는 여기나 --until 로 고를 때만 돈다)")
         parser.add_argument("--until", choices=[stage.name for stage in list_stage if not isinstance(stage, BackgroundStage) and not stage.needs_linux],
                             help="이 단계까지만 돌고 멈춘다(끝 줄 UNTIL_OK=<sha>). push 표지 · WINDOWS_OK 를 남기지 않아 push 할 수 없다 — 병합 담당이 빌드부터 changed 까지만 볼 때 쓴다")
@@ -152,7 +152,7 @@ class PreflightCommand(Command):
         shipping = sub.add_parser("shipping-check", help="배포 프리셋 둘(클라이언트 · 서버 · 개발 인자 거절)을 빌드하고 산출물의 기동 · 종료만 본다(build 단계가 부른다)")
         shipping.add_argument("--skip-build", action="store_true", help="빌드를 건너뛰고 지어 둔 산출물만 띄운다")
         for stage in list_background:   # 떼어 띄우는 단계마다 그 단계 하나만 도는 하위 명령(`BackgroundStage.make_command` 이 부르는 꼴)
-            detached = sub.add_parser(stage.name, help=f"{stage.title} 하나만 돌고 결과를 제 로그 끝 줄({stage.result_prefix}) · 통과 기록 {stage.record} 에만 남긴다(묶음 검증이 떼어 띄운다)")
+            detached = sub.add_parser(stage.name, help=f"{stage.title} 하나만 돌고 결과를 제 로그 끝 줄({stage.result_prefix}) · 통과 기록 {stage.record} 에만 남긴다({'시킬 때 돌린다' if stage.is_on_request else '묶음 검증이 떼어 띄운다'})")
             detached.add_argument("--sha", required=True, help="검증하는 커밋 — 통과 기록 · 단계 시간을 이 sha 로 적는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
