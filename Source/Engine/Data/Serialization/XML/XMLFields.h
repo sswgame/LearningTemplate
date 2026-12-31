@@ -178,7 +178,8 @@ namespace sw
                                                   AcceptAttributeFunction pfnOtherSchema = nullptr, AcceptAttributeFunction pfnOtherChild = nullptr );
         /**
          * @brief `readProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`auto [def, bValid] = XMLFields::readProperties<TDef>( node, context )`).
-         * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다. 새 인스턴스라 적지 않은 칸은 이미 기본값이어서 되돌리기를 건너뛴다.         */
+         * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다. 새 인스턴스라 적지 않은 칸은 이미 기본값이어서 되돌리기를 건너뛴다.
+         */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema = nullptr, AcceptAttributeFunction pfnOtherChild = nullptr )
         {
