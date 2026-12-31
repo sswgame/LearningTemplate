@@ -126,7 +126,7 @@ namespace sw
         uint8  _bRound{ SW_FALSE }; ///< 참이면 타원, 거짓이면 네모
 
         /** @brief 앞 걸음 @p from 에서 이번 걸음 @p to 로 가며 공의 가운데가 들어가는 쪽으로 지났으면 true 입니다. 거꾸로 지난 것은 아닙니다. */
-        bool isCrossed( const float3& from, const float3& to ) const;
+        bool isCrossedBy( const float3& from, const float3& to ) const;
     };
 
     /** @brief 겨눈 곳으로 띄우기 위한 조건입니다. */

@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 
 #include "Game/Framework/Kits/Genre/Sports/SportsBase/BallDef.h"
 #include "Game/Framework/Kits/Genre/Sports/SportsBase/BallShapeWorld.h"
@@ -189,10 +189,10 @@ SW_TEST_CASE_F( BallDefTest, AimedLaunchPassesTheOpening )
     {
         const float3 previous = ball._position;
         (void)_ball.step( ball, _sky, kBallStep );
-        passCount += rim.isCrossed( previous, ball._position ) ? 1 : 0;
+        passCount += rim.isCrossedBy( previous, ball._position ) ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 1, passCount );
-    SW_EXPECT_FALSE( rim.isCrossed( rim._center + float3::Down, rim._center + float3::Up ) ); // 밑에서 올라온 공이다
+    SW_EXPECT_FALSE( rim.isCrossedBy( rim._center + float3::Down, rim._center + float3::Up ) ); // 밑에서 올라온 공이다
 }
 
 /** @brief [BallDefTest] 네모 구멍은 모서리까지, 둥근 구멍은 타원 안만 지난 것으로 본다 */
@@ -203,9 +203,9 @@ SW_TEST_CASE_F( BallDefTest, OpeningShapeDecidesTheCorner )
     goal._halfWidth     = float3::UnitZ * 3.0f;
     goal._halfHeight    = float3::UnitY * 1.0f;
     const float3 corner = float3{ 0.0f, 0.9f, 2.7f };
-    SW_EXPECT_TRUE( goal.isCrossed( corner - float3::UnitX, corner + float3::UnitX ) );
+    SW_EXPECT_TRUE( goal.isCrossedBy( corner - float3::UnitX, corner + float3::UnitX ) );
     goal._bRound = SW_TRUE;
-    SW_EXPECT_FALSE( goal.isCrossed( corner - float3::UnitX, corner + float3::UnitX ) );
+    SW_EXPECT_FALSE( goal.isCrossedBy( corner - float3::UnitX, corner + float3::UnitX ) );
 }
 
 /** @brief [BallDefTest] 나는 공의 상태를 쓰고 읽으면 남은 걸음이 비트까지 같다 */
@@ -213,15 +213,17 @@ SW_TEST_CASE_F( BallDefTest, StateRoundTripsMidFlight )
 {
     BallState ball = launch( float3::Up * 2.0f, float3{ 4.0f, 5.0f, 1.0f }, float3::UnitZ * 12.0f );
     advance( ball, _ground, kStepsPerSecond / 2 );
-    vector<uint8> bytes;
-    BallState     restored;
-    SW_REQUIRE_TRUE( StateIO::writeBytes( ball, bytes ) );
-    SW_REQUIRE_TRUE( StateIO::readBytes( bytes.data(), bytes.size(), restored ) );
+    const TypeInfo& type = *BallState::StaticType();
+    vector<uint8>   bytes;
+    BallState       restored;
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &ball, type, bytes ) );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &restored, type, bytes.data(), bytes.size() ).isRead() );
     advance( ball, _ground, kStepsPerSecond );
     advance( restored, _ground, kStepsPerSecond );
+    bytes.clear();
     vector<uint8> restoredBytes;
-    SW_REQUIRE_TRUE( StateIO::writeBytes( ball, bytes ) );
-    SW_REQUIRE_TRUE( StateIO::writeBytes( restored, restoredBytes ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &ball, type, bytes ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &restored, type, restoredBytes ) );
     SW_EXPECT_TRUE( bytes == restoredBytes );
 }
 

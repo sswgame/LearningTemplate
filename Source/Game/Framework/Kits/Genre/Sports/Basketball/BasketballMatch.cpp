@@ -566,7 +566,7 @@ namespace sw
         rim._halfWidth  = float3::UnitX * openRadius;
         rim._halfHeight = float3::UnitZ * openRadius;
         rim._bRound     = SW_TRUE;
-        if ( rim.isCrossed( previous, _ball._position ) )
+        if ( rim.isCrossedBy( previous, _ball._position ) )
         {
             score( getSide( _lastTouch ), _shotScore > 0 ? _shotScore : _pCatalog->getRules()._insideScore );
             return;

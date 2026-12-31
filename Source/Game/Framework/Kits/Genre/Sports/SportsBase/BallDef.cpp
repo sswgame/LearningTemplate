@@ -181,7 +181,7 @@ namespace sw
         }
     }
 
-    bool BallOpening::isCrossed( const float3& from, const float3& to ) const
+    bool BallOpening::isCrossedBy( const float3& from, const float3& to ) const
     {
         const float32 before = ( from - _center ).dot( _direction );
         const float32 after  = ( to - _center ).dot( _direction );

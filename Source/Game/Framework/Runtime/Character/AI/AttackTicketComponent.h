@@ -88,7 +88,7 @@ namespace sw
         vector<float32> _listDifficultyScale{};
         PROPERTY( Category = "Attack Tickets", DisplayName = "Hold Time", Min = 0.1, Units = s )
         Duration _holdTime{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Category = "Attack Tickets", DisplayName = "Outer Ring Radius", Min = 0.1, Units = m, Tooltip = "Attackers without a ticket wait this far away" )
+        PROPERTY( Category = "Attack Tickets", DisplayName = "Outer Ring Radius", Min = 0.1, Units = m, Tooltip = "Attackers without a ticket wait this far away", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _ringRadius{ 4.0f };
         PROPERTY( Category = "Score", DisplayName = "Closeness Weight", Min = 0.0 )
         float32 _closenessWeight{ 1.0f };
