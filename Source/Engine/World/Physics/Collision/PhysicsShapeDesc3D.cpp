@@ -232,4 +232,20 @@ namespace sw
     {
         return PhysicsShapeDesc3DInternal::getRow( _type )._bUniformRadius;
     }
+
+    bool PhysicsShapeDesc3D::isBitwiseEqual( const PhysicsShapeDesc3D& other ) const
+    {
+        // 칸을 더하면 이 구조 분해가 컴파일에서 멈춘다 — 비교에서 빠진 칸이 있으면 다른 바디가 남의 셰이프를 쓴다.
+        const auto& [type, halfExtents, radius, halfHeight, localPosition, localRotation, listPoint, listIndex, meshPath, meshSection, material] = other;
+        const bool bSameValues                                                                                                                   = _type == type && Memory::compare( &_radius, &radius, sizeof( radius ) ) == 0 && Memory::compare( &_halfHeight, &halfHeight, sizeof( halfHeight ) ) == 0 &&
+                                                                                                                                                   Memory::compare( &_halfExtents, &halfExtents, sizeof( halfExtents ) ) == 0;
+        const bool bSamePlace                                                                                                                    = Memory::compare( &_localPosition, &localPosition, sizeof( localPosition ) ) == 0 && Memory::compare( &_localRotation, &localRotation, sizeof( localRotation ) ) == 0;
+        const bool bSameSize                                                                                                                     = _listPoint.size() == listPoint.size() && _listIndex.size() == listIndex.size();
+        const bool bSameLayout                                                                                                                   = bSamePlace && bSameSize;
+        if ( bSameValues == false || bSameLayout == false )
+            return false;
+        const bool bSameNames = _meshPath == meshPath && _meshSection == meshSection && _material == material;
+        return bSameNames && Memory::compare( _listPoint.data(), listPoint.data(), listPoint.size() * sizeof( float3 ) ) == 0 &&
+               Memory::compare( _listIndex.data(), listIndex.data(), listIndex.size() * sizeof( uint32 ) ) == 0;
+    }
 } // namespace sw

@@ -113,6 +113,8 @@ namespace sw
         [[nodiscard]] bool isTriangleSurface() const;
         /** @brief 반지름이 세 축 배율의 최댓값을 따르는가입니다(구). 아니면 X · Z 배율을 따른다. */
         [[nodiscard]] bool hasUniformRadius() const;
+        /** @brief 모든 칸의 비트가 같은가입니다(백엔드가 지은 셰이프를 나눠 쓸 조건). 수학 타입의 `==` 는 허용치 비교라 쓰지 않는다. */
+        [[nodiscard]] bool isBitwiseEqual( const PhysicsShapeDesc3D& other ) const;
     };
 
     /** @brief 2D 셰이프 하나입니다. 2D 물리는 XY 평면이고 각은 Z 축 둘레입니다. */

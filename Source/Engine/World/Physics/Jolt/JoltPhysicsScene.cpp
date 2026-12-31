@@ -1000,6 +1000,56 @@ namespace sw
         return pResult;
     }
 
+    JoltPhysicsScene::ShapeTable::Record JoltPhysicsScene::ShapeTable::acquireBodyShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material,
+                                                                                         bool bAllowMesh )
+    {
+        bool bCooked  = false;
+        bool bRefused = false; // 동적 바디의 삼각 메시는 `createJoltShape` 가 거절해야 한다 — 남의 셰이프를 주지 않는다
+        for ( const PhysicsShapeDesc3D& shape : listShape )
+        {
+            bCooked  = bCooked || shape.findPrimitiveHalfExtents().has_value() == false;
+            bRefused = bRefused || ( bAllowMesh == false && shape.isTriangleSurface() );
+        }
+        const bool bShareable = bCooked && bRefused == false;
+
+        vector<shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData>> listMeshData;
+        if ( bShareable )
+        {
+            listMeshData.reserve( listShape.size() );
+            for ( const PhysicsShapeDesc3D& shape : listShape )
+            {
+                listMeshData.push_back( PhysicsMeshShapeCache::loadGeometry( shape )._pMeshData );
+            }
+            for ( const CookedShape& cooked : _listCooked )
+            {
+                const ShapeDescList& listCookedShape = *cooked._record._pListShape;
+                bool                 bSame           = listCookedShape.size() == listShape.size() && cooked._material == material;
+                for ( size_t shapeIndex = 0; bSame && shapeIndex < listShape.size(); ++shapeIndex )
+                {
+                    bSame = cooked._listMeshData[shapeIndex] == listMeshData[shapeIndex] && listCookedShape[shapeIndex].isBitwiseEqual( listShape[shapeIndex] );
+                }
+                if ( bSame )
+                    return cooked._record;
+            }
+        }
+
+        Record record;
+        record._pShape = createJoltShape( listShape, material, bAllowMesh );
+        if ( record._pShape == nullptr )
+            return record;
+        record._pListShape = make_shared<const ShapeDescList>( listShape.begin(), listShape.end() );
+        if ( bShareable )
+            _listCooked.push_back( CookedShape{ record, material, std::move( listMeshData ) } );
+        return record;
+    }
+
+    void JoltPhysicsScene::ShapeTable::releaseUnusedBodyShapes()
+    {
+        // 참조가 이 목록 하나뿐인 셰이프는 쓰는 바디가 없다(Jolt 는 `DestroyBody` · `SetShape` 에서 바디의 참조를 놓는다).
+        VectorUtil::removeIf( _listCooked, []( const CookedShape& cooked )
+        { return cooked._record._pShape->GetRefCount() == 1; } );
+    }
+
     PhysicsShapeHandle JoltPhysicsScene::ShapeTable::create( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material )
     {
         Record record;
@@ -1126,10 +1176,12 @@ namespace sw
         }
         else
         {
-            pShape = _shapes.createJoltShape( span<const PhysicsShapeDesc3D>{ desc._listShape.data(), desc._listShape.size() }, desc._material, desc._type != PhysicsBodyType::Dynamic );
-            if ( pShape == nullptr )
+            ShapeTable::Record built = _shapes.acquireBodyShape( span<const PhysicsShapeDesc3D>{ desc._listShape.data(), desc._listShape.size() }, desc._material,
+                                                                 desc._type != PhysicsBodyType::Dynamic );
+            if ( built._pShape == nullptr )
                 return handle;
-            record._pListShape = make_shared<const ShapeDescList>( desc._listShape );
+            pShape             = std::move( built._pShape );
+            record._pListShape = std::move( built._pListShape );
         }
         if ( desc._type == PhysicsBodyType::Dynamic && pShape->MustBeStatic() )
         {
@@ -1238,7 +1290,8 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.SetBodyShapeStaleBody", "setBodyShape: the body handle is stale" );
             return false;
         }
-        const JPH::RefConst<JPH::Shape> pShape = _shapes.createJoltShape( listShape, material, pRecord->_type != PhysicsBodyType::Dynamic );
+        ShapeTable::Record              built  = _shapes.acquireBodyShape( listShape, material, pRecord->_type != PhysicsBodyType::Dynamic );
+        const JPH::RefConst<JPH::Shape> pShape = built._pShape;
         if ( pShape == nullptr )
             return false;
         const PhysicsMaterialDef* pMaterialDef = _settings.resolveMaterial( material, hashed_string{} );
@@ -1266,7 +1319,8 @@ namespace sw
                 motion.SetMassProperties( motion.GetAllowedDOFs(), JoltPhysicsSceneInternal::computeMassProperties( *pShape, pMaterialDef->_density, mass ) );
             }
         }
-        pRecord->_pListShape = make_shared<const ShapeDescList>( listShape.begin(), listShape.end() );
+        pRecord->_pListShape = std::move( built._pListShape );
+        _shapes.releaseUnusedBodyShapes();
         return true;
     }
 
@@ -1331,6 +1385,7 @@ namespace sw
             bodyInterface.RemoveBodies( listRemoveID.data(), static_cast<int32>( listRemoveID.size() ) );
         if ( listDestroyID.empty() == false )
             bodyInterface.DestroyBodies( listDestroyID.data(), static_cast<int32>( listDestroyID.size() ) );
+        _shapes.releaseUnusedBodyShapes();
         _contactListener.removeBodies( span<const PhysicsBodyHandle>{ listDestroyed.data(), listDestroyed.size() } );
     }
 

@@ -1795,4 +1795,51 @@ SW_TEST_CASE( PhysicsScene3DTest, SingleLoadPulleySurvivesNaNHeap )
     SW_EXPECT_NEAR( 0.0f, position._y, 0.25f ); // 로프가 없으면 2 초에 약 20 m 떨어진다
 }
 
+/**
+ * @brief [PhysicsScene3DTest] 값이 같은 볼록 껍질 바디는 셰이프를 나눠 써도 혼자 만든 것과 같고, 값이 다른 바디 · 셰이프를 바꾼 바디는 남의 셰이프를 쓰지 않는다
+ * @details 변이: `PhysicsShapeDesc3D::isBitwiseEqual` 이 점을 보지 않으면 큰 상자 껍질이 작은 것의 셰이프를 받아 거리 단언이 진다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, BodiesSharingCookedShapesKeepTheirOwnGeometry )
+{
+    const unique_ptr<IPhysicsScene3D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    const auto makeHull = []( float32 half, float32 x )
+    {
+        PhysicsShapeDesc3D shape;
+        shape._type = PhysicsShapeType3D::ConvexHull;
+        for ( uint32 corner = 0; corner < 8; ++corner )
+        {
+            shape._listPoint.push_back( float3{ ( corner & 1u ) != 0 ? half : -half, ( corner & 2u ) != 0 ? half : -half, ( corner & 4u ) != 0 ? half : -half } );
+        }
+        PhysicsBodyDesc3D desc;
+        desc._listShape.push_back( shape );
+        desc._position = float3{ x, 0.0f, 0.0f };
+        desc._type     = PhysicsBodyType::Static;
+        return desc;
+    };
+    const auto measureTop = [&pScene]( float32 x )
+    {
+        PhysicsCastHit3D hit;
+        const bool       bHit = pScene->raycast( float3{ x, 5.0f, 0.0f }, float3{ 0.0f, -1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit );
+        return bHit ? hit._distance : -1.0f;
+    };
+
+    const PhysicsBodyHandle first  = pScene->createBody( makeHull( 0.5f, 0.0f ) );
+    const PhysicsBodyHandle second = pScene->createBody( makeHull( 0.5f, 10.0f ) );
+    const PhysicsBodyHandle bigger = pScene->createBody( makeHull( 1.0f, 20.0f ) );
+    SW_REQUIRE_TRUE( first.isValid() && second.isValid() && bigger.isValid() );
+    SW_EXPECT_NEAR( 4.5f, measureTop( 0.0f ), 0.06f );
+    SW_EXPECT_NEAR( 4.5f, measureTop( 10.0f ), 0.06f );
+    SW_EXPECT_NEAR( 4.0f, measureTop( 20.0f ), 0.06f );
+
+    pScene->destroyBody( first );
+    SW_EXPECT_NEAR( 4.5f, measureTop( 10.0f ), 0.06f );
+    SW_REQUIRE_TRUE( pScene->setBodyShape( second, makeHull( 1.0f, 0.0f )._listShape, hashed_string{}, 0.0f ) );
+    SW_EXPECT_NEAR( 4.0f, measureTop( 10.0f ), 0.06f );
+    pScene->destroyBody( bigger );
+    SW_EXPECT_NEAR( 4.0f, measureTop( 10.0f ), 0.06f );
+    SW_REQUIRE_TRUE( pScene->setBodyShape( second, makeHull( 0.5f, 0.0f )._listShape, hashed_string{}, 0.0f ) );
+    SW_EXPECT_NEAR( 4.5f, measureTop( 10.0f ), 0.06f );
+}
+
 SW_TEST_FILE_END()

@@ -23,6 +23,7 @@
 #include "Core/Spatial/SpatialHashGrid2D.h"
 
 #include "Engine/World/Physics/Collision/PhysicsContactTracker.h"
+#include "Engine/World/Physics/Collision/PhysicsMeshShapeCache.h"
 #include "Engine/World/Physics/Collision/PhysicsPairFilter.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Jolt/JoltSoftBodyManager.h"
@@ -629,6 +630,14 @@ namespace sw
             [[nodiscard]] PhysicsShapeHandle create( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material );
             /** @brief 셰이프들을 하나로 묶습니다. 낡은 자식 핸들이 있으면 오류를 남기고 무효 핸들입니다. */
             [[nodiscard]] PhysicsShapeHandle createCompound( span<const PhysicsShapeHandle> listChild );
+            /**
+             * @brief 핸들 없이 바디 하나가 드는 셰이프를 만듭니다. 실패하면 오류를 남기고 `_pShape` 가 빕니다.
+             * @details 볼록 껍질 · 삼각 메시가 든 목록은 값(서술 · 재질 · 읽은 메시)이 같은 바디가 살아 있으면 그 셰이프를 나눠 써 다시 쿡하지 않는다(언리얼 `UBodySetup` 의
+             *          쿡 기하를 인스턴스가 나눠 쓰는 자리). 상자 · 구 · 캡슐만 있는 목록은 짓는 값이 찾는 값과 비슷해 바디마다 짓는다.
+             */
+            [[nodiscard]] Record acquireBodyShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, bool bAllowMesh );
+            /** @brief 쓰는 바디가 없는 나눠 쓰던 셰이프를 버립니다. 바디를 지우거나 셰이프를 바꾼 뒤에 부릅니다. */
+            void releaseUnusedBodyShapes();
             /** @brief 핸들을 놓습니다. 그 셰이프를 단 바디는 Jolt 의 참조가 붙들어 그대로 산다. */
             void          destroy( PhysicsShapeHandle shape ) { _shapes.erase( shape.getSlot() ); }
             const Record* find( PhysicsShapeHandle shape ) const { return _shapes.find( shape.getSlot() ); }
@@ -636,6 +645,15 @@ namespace sw
             JPH::RefConst<JPH::Shape> createJoltShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& defaultMaterial, bool bAllowMesh ) const;
 
         private:
+            /** @brief 살아 있는 바디가 나눠 쓰는 쿡한 셰이프 하나와 그것을 지은 값입니다. */
+            struct CookedShape
+            {
+                Record        _record;
+                hashed_string _material; ///< 셰이프가 재질을 지정하지 않았을 때의 재질
+                /// 셰이프마다 읽은 메시 기하다(점을 직접 적었으면 빈 값). 메시를 다시 읽으면 주소가 달라 새로 쿡하고, 여기서 쥐고 있어 옛 주소가 다시 쓰이지 않는다.
+                vector<shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData>> _listMeshData;
+            };
+
             /** @brief 셰이프 하나를 로컬 위치와 회전 없이 만듭니다. */
             static JPH::RefConst<JPH::Shape> createSingleJoltShape( const PhysicsShapeDesc3D& shape, const PhysicsMaterialDef& material, const JPH::PhysicsMaterial* pMaterial );
             const JPH::PhysicsMaterial*      findJoltMaterial( const hashed_string& name ) const;
@@ -644,6 +662,7 @@ namespace sw
             const PhysicsSettings&     _settings;
             vector<JPH::Ref<Material>> _listJoltMaterial; ///< `PhysicsSettings::_listMaterial` 과 같은 순서다
             SlotHandleTable<Record>    _shapes;
+            vector<CookedShape>        _listCooked; ///< 값이 다른 것마다 하나. 쓰는 바디가 없으면 `releaseUnusedBodyShapes` 가 뺀다
         };
 
         /**
