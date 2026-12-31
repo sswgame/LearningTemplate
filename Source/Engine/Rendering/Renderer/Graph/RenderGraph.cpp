@@ -1053,11 +1053,15 @@ namespace sw
         Internal::DependencyGraph graph;
         Internal::collectDependencyEdges( _listNode, _mapResourceType, graph );
         Internal::scheduleLevels( _listNode, graph, _listCompiledLevel );
-        const size_t scheduledCount = getCompiledPassCount();
-        if ( scheduledCount != _listNode.size() )
+        _listExecutionOrder.reserve( _listNode.size() );
+        for ( const vector<hashed_string>& listLevelPass : _listCompiledLevel )
         {
-            Internal::reportCycle( _listNode, graph, scheduledCount, _listNode.size() );
-            _listCompiledLevel.clear();
+            _listExecutionOrder.insert( _listExecutionOrder.end(), listLevelPass.begin(), listLevelPass.end() );
+        }
+        if ( _listExecutionOrder.size() != _listNode.size() )
+        {
+            Internal::reportCycle( _listNode, graph, _listExecutionOrder.size(), _listNode.size() );
+            resetCompiledState();
             return false;
         }
 
@@ -1069,7 +1073,7 @@ namespace sw
         }
         if ( validateLevelReadAccesses() == false )
         {
-            _listCompiledLevel.clear();
+            resetCompiledState();
             return false;
         }
 
@@ -1091,22 +1095,7 @@ namespace sw
         markFirstWrites( fullPlan );
         computeQueuePlan( fullPlan );
         _listPlan.push_back( make_shared<Plan>( std::move( fullPlan ) ) );
-        _listExecutionOrder.reserve( scheduledCount );
-        for ( const vector<hashed_string>& listLevelPass : _listCompiledLevel )
-        {
-            _listExecutionOrder.insert( _listExecutionOrder.end(), listLevelPass.begin(), listLevelPass.end() );
-        }
         return true;
-    }
-
-    uint32 RenderGraph::getCompiledPassCount() const
-    {
-        size_t count = 0;
-        for ( const vector<hashed_string>& listLevelPass : _listCompiledLevel )
-        {
-            count += listLevelPass.size();
-        }
-        return static_cast<uint32>( count );
     }
 
     bool RenderGraph::validateLevelReadAccesses() const

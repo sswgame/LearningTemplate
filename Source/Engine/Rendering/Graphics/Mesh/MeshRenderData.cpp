@@ -66,6 +66,16 @@ namespace sw
                 return listKey;
             }
 
+            /** @brief 그릴 인덱스 흐름(LOD 0 뒤에 낮은 단계)을 32 비트 그대로 이어 붙인 사본입니다. */
+            static vector<uint32> makeDrawIndices( const Mesh& mesh )
+            {
+                vector<uint32> listDraw;
+                listDraw.reserve( mesh.getDrawIndexCount() );
+                listDraw.insert( listDraw.end(), mesh.getIndices().begin(), mesh.getIndices().end() );
+                listDraw.insert( listDraw.end(), mesh.getLODIndices().begin(), mesh.getLODIndices().end() );
+                return listDraw;
+            }
+
             /**
              * @brief 깊이 전용 인덱스 흐름(`MeshRenderData::getDepthIndexOffset`)을 @p pDestination(`Mesh::getDrawIndexCount` 칸)에 씁니다.
              * @details 따로 그리는 범위(구간 · LOD · LOD 구간)마다 그 범위 안에서만 합치고 순서를 바꾼다. 다른 LOD 의 정점을 가리키지 않고, 어느 범위를 그려도 삼각형 집합이 같다.
@@ -82,12 +92,9 @@ namespace sw
                     return;
                 }
                 SW_PROFILE_SCOPE( "Asset.Mesh.buildDepthIndices" );
-                const uint32   lod0IndexCount = mesh.getIndexCount();
-                const uint32   drawIndexCount = mesh.getDrawIndexCount();
-                vector<uint32> listSource;
-                listSource.reserve( drawIndexCount );
-                listSource.insert( listSource.end(), mesh.getIndices().begin(), mesh.getIndices().end() );
-                listSource.insert( listSource.end(), mesh.getLODIndices().begin(), mesh.getLODIndices().end() );
+                const uint32         lod0IndexCount = mesh.getIndexCount();
+                const uint32         drawIndexCount = mesh.getDrawIndexCount();
+                const vector<uint32> listSource     = makeDrawIndices( mesh );
 
                 vector<uint32> listBoundary;
                 MeshletSet::collectBoundaries( mesh, listBoundary );
@@ -248,10 +255,8 @@ namespace sw
         }
         else if ( listLODIndex.empty() == false )
         {
-            listDrawIndex.reserve( indexCount );
-            listDrawIndex.insert( listDrawIndex.end(), listIndex.begin(), listIndex.end() );
-            listDrawIndex.insert( listDrawIndex.end(), listLODIndex.begin(), listLODIndex.end() );
-            pIndexBytes = listDrawIndex.data();
+            listDrawIndex = MeshRenderDataInternal::makeDrawIndices( _owner );
+            pIndexBytes   = listDrawIndex.data();
         }
         if ( _owner.hasSkin() && createSkinBuffers( pDevice ) == false )
             return false;

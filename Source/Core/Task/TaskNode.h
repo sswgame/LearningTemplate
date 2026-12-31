@@ -403,6 +403,19 @@ namespace sw
         MemoryTag          _memoryTag{ MemoryTag::Unknown };
         TaskGroupReadyItem _readyItem{ this, nullptr }; ///< 큐에 든 동안 태스크 그룹의 준비 목록에 드는 칸
 
+        /** @brief @p item(제 것이거나 제가 기다리는 병렬 그룹의 것)을 제 태스크 그룹의 준비 목록에 올립니다(`TaskGroup::addReady`). 그룹에 들지 않았으면 아무 일도 없습니다. */
+        void addToGroupReady( TaskGroupReadyItem& item )
+        {
+            if ( _pParentTaskGroup != nullptr )
+                _pParentTaskGroup->addReady( item );
+        }
+        /** @brief `addToGroupReady` 로 올린 @p item 을 뺍니다(`TaskGroup::removeReady`). */
+        void removeFromGroupReady( TaskGroupReadyItem& item )
+        {
+            if ( _pParentTaskGroup != nullptr )
+                _pParentTaskGroup->removeReady( item );
+        }
+
         void retain() { _refCount.fetch_add( 1, std::memory_order_relaxed ); }
         /**
          * @brief 참조가 하나라도 남아 있을 때만 하나를 더 잡습니다(자유 노드 `_refCount == 0` 은 되살리지 않는다).
