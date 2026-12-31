@@ -14,6 +14,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
@@ -216,13 +217,26 @@ namespace sw
         return pScope != nullptr ? pScope->_lastCalls.load( std::memory_order_relaxed ) : 0;
     }
 
-    void FrameProfilerSubsystem::addSample( uint32 slot, uint64 nanos )
+    uint64 FrameProfilerSubsystem::getLastFrameIdleWorkerNanos( uint32 slot ) const
+    {
+        const ScopedProfile* pScope = findScope( slot );
+        return pScope != nullptr ? pScope->_lastIdleWorkerNanos.load( std::memory_order_relaxed ) : 0;
+    }
+
+    int64 FrameProfilerSubsystem::computeIdleWorkersX10( uint64 idleWorkerNanos, uint64 nanos )
+    {
+        return nanos > 0 ? static_cast<int64>( idleWorkerNanos * static_cast<uint64>( kProfileTenthScale ) / nanos ) : 0;
+    }
+
+    void FrameProfilerSubsystem::addSample( uint32 slot, uint64 nanos, uint64 idleWorkerNanos )
     {
         ScopedProfile* const pScope = findScope( slot );
         if ( pScope == nullptr )
             return;
         pScope->_frameNanos.fetch_add( nanos, std::memory_order_relaxed );
         pScope->_frameCalls.fetch_add( 1, std::memory_order_relaxed );
+        if ( idleWorkerNanos > 0 )
+            pScope->_frameIdleWorkerNanos.fetch_add( idleWorkerNanos, std::memory_order_relaxed );
     }
 
     void FrameProfilerSubsystem::addCount( uint32 slot, uint64 count )
@@ -287,8 +301,10 @@ namespace sw
                 continue;
             ScopedProfile& scope = *pScope;
             // 읽기와 비우기가 한 연산이어야 한다. 그 사이에 렌더 스레드가 더한 값이 사라지면 안 된다.
-            const uint64 calls = scope._frameCalls.exchange( 0, std::memory_order_relaxed );
-            const uint64 nanos = scope._frameNanos.exchange( 0, std::memory_order_relaxed );
+            const uint64 calls           = scope._frameCalls.exchange( 0, std::memory_order_relaxed );
+            const uint64 nanos           = scope._frameNanos.exchange( 0, std::memory_order_relaxed );
+            const uint64 idleWorkerNanos = scope._frameIdleWorkerNanos.exchange( 0, std::memory_order_relaxed );
+            scope._lastIdleWorkerNanos.store( idleWorkerNanos, std::memory_order_relaxed );
             scope._lastCalls.store( calls, std::memory_order_relaxed );
             scope._lastNanos.store( nanos, std::memory_order_relaxed );
 #if SW_PROFILER_BACKEND_COMPILED
@@ -300,6 +316,7 @@ namespace sw
 
             scope._totalNanos += nanos;
             scope._totalCalls += calls;
+            scope._totalIdleWorkerNanos += idleWorkerNanos;
             if ( scope._sampledFrames == 0 || nanos < scope._minNanos )
                 scope._minNanos = nanos;
             scope._maxNanos = MathUtil::max( nanos, scope._maxNanos );
@@ -382,6 +399,7 @@ namespace sw
             summary._minMicro         = toMicro( scope._minNanos );
             summary._maxMicro         = toMicro( scope._maxNanos );
             summary._callsPerFrameX10 = static_cast<int64>( ( scope._totalCalls * kProfileTenthScale ) / scope._sampledFrames );
+            summary._idleWorkersX10   = computeIdleWorkersX10( scope._totalIdleWorkerNanos, scope._totalNanos );
             outListSummary.push_back( std::move( summary ) );
         }
     }
@@ -397,13 +415,16 @@ namespace sw
             ScopedProfile& scope = *pScope;
             scope._frameNanos.store( 0, std::memory_order_relaxed );
             scope._frameCalls.store( 0, std::memory_order_relaxed );
+            scope._frameIdleWorkerNanos.store( 0, std::memory_order_relaxed );
+            scope._lastIdleWorkerNanos.store( 0, std::memory_order_relaxed );
             scope._lastNanos.store( 0, std::memory_order_relaxed );
             scope._lastCalls.store( 0, std::memory_order_relaxed );
-            scope._totalNanos    = 0;
-            scope._totalCalls    = 0;
-            scope._minNanos      = 0;
-            scope._maxNanos      = 0;
-            scope._sampledFrames = 0;
+            scope._totalNanos           = 0;
+            scope._totalCalls           = 0;
+            scope._totalIdleWorkerNanos = 0;
+            scope._minNanos             = 0;
+            scope._maxNanos             = 0;
+            scope._sampledFrames        = 0;
             Memory::set( scope._arrBucket, 0, sizeof( scope._arrBucket ) );
         }
         _frameCount.store( 0, std::memory_order_relaxed );

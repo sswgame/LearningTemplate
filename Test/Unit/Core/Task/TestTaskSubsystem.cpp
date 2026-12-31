@@ -2189,6 +2189,60 @@ SW_TEST_CASE( TaskManagerTest, DescribeUnfinishedTaskNamesTheRunningTask )
 }
 
 /**
+ * @brief 유휴 시계는 할 일이 없는 워커에서만 흐르고, 태스크를 도는 워커에서는 멈춘다. 풀의 합은 워커마다의 합과 같다
+ * @details 같은 시각으로 두 번 읽지 않고 뒤 시각으로 읽어 견준다 — 놀고 있는 워커는 칸이 그대로여도 읽는 시각만큼 늘고, 일하는 워커는 어느 시각으로 읽어도 같다.
+ */
+SW_TEST_CASE( TaskManagerTest, IdleClockStopsWhileAWorkerRunsATask )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+    const uint32 workerCount = manager.getWorkerCount();
+    SW_REQUIRE_TRUE( workerCount > 1u );
+
+    sw::atomic<uint32> busyWorker{ ~0u };
+    sw::atomic<bool>   bRelease{ false };
+    sw::TaskHandle     handle = manager.emplaceTask( "IdleClockProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &busyWorker, &bRelease]()
+    {
+        busyWorker.store( manager.getOrCreateCurrentThreadScratchSlot(), std::memory_order_release );
+        (void)sw::test::TestRunner::waitUntil( [&bRelease]()
+        { return bRelease.load( std::memory_order_acquire ); }, kWaitTimeout );
+    } ) );
+    handle.submit();
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&busyWorker]()
+    { return busyWorker.load( std::memory_order_acquire ) != ~0u; }, kWaitTimeout ) );
+    const uint32 busy = busyWorker.load( std::memory_order_acquire );
+    SW_REQUIRE_TRUE( busy < workerCount );
+
+    const sw::MonotonicNanoseconds start = sw::MonotonicClock::now();
+    const sw::MonotonicNanoseconds later = start + sw::Duration::fromSeconds( 1 );
+    for ( uint32 workerIndex = 0; workerIndex < workerCount; ++workerIndex )
+    {
+        if ( workerIndex == busy )
+        {
+            SW_EXPECT_EQUAL( manager.getWorkerIdleNanos( busy, start ), manager.getWorkerIdleNanos( busy, later ) );
+            continue;
+        }
+        // 막 선 워커는 아직 큐를 보기 전일 수 있어 놀기 시작할 때까지 기다린다.
+        SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&manager, workerIndex, start, later]()
+        { return manager.getWorkerIdleNanos( workerIndex, later ) - manager.getWorkerIdleNanos( workerIndex, start ) == sw::Duration::fromSeconds( 1 ).toNanoseconds(); }, kWaitTimeout ) );
+    }
+    // 워커 칸을 더한 뒤 풀 칸을 더하는 사이를 지나면 두 합이 같다.
+    SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&manager, workerCount, later]()
+    {
+        int64 sumNanos{ 0 };
+        for ( uint32 workerIndex = 0; workerIndex < workerCount; ++workerIndex )
+        {
+            sumNanos += manager.getWorkerIdleNanos( workerIndex, later );
+        }
+        return sumNanos == manager.getWorkerIdleNanos( later );
+    }, kWaitTimeout ) );
+
+    bRelease.store( true, std::memory_order_release );
+    manager.waitAll( "TaskManagerTest" );
+    manager.shutdown();
+}
+
+/**
  * @brief describeUnfinishedTask 는 만들기만 하고 제출하지 않은 태스크를 잡지 않는다
  */
 SW_TEST_CASE( TaskManagerTest, DescribeUnfinishedTaskIgnoresUnsubmittedTask )

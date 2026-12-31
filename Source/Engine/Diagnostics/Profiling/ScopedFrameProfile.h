@@ -32,8 +32,9 @@ namespace sw
     private:
         uint64 _startNanos;
 #if SW_PROFILER_BACKEND_COMPILED
-        IProfilerBackend* _pBackend;  ///< 구간을 연 출력(닫을 때 같은 출력으로 닫는다). 없으면 nullptr
-        uint64            _zoneToken; ///< 그 출력이 돌려준 구간 값
+        int64             _startIdleWorkerNanos; ///< 구간을 열 때의 `TaskSubsystem::getWorkerIdleNanos`
+        IProfilerBackend* _pBackend;             ///< 구간을 연 출력(닫을 때 같은 출력으로 닫는다). 없으면 nullptr
+        uint64            _zoneToken;            ///< 그 출력이 돌려준 구간 값
 #endif
         uint32 _slot;
         uint16 _depth; ///< 이 스레드에서 이 구간을 감싼 계측 구간 수(타임라인의 겹)

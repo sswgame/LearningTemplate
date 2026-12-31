@@ -185,6 +185,7 @@ namespace sw
              *          빨라져 렌더 스레드의 구간이 늘어 보일 때(경합인지 회귀인지) 가르려면 측정 구간 전체의 벽시계가 필요합니다.
              */
             MonotonicNanoseconds _measureStart{};
+            vector<int64>        _listWorkerIdleNanosAtStart{};                               ///< 측정 구간이 시작될 때 워커마다의 유휴 누계(`TaskSubsystem::getWorkerIdleNanos`)
             MonotonicNanoseconds _lastFrameEnd{};                                             ///< 앞 프레임이 끝난 단조 시각
             int64                _arrWorstFrameMicro[FrameProfileReport::kWorstFrameCount]{}; ///< 가장 긴 프레임 간격들(마이크로초, 큰 순)
             uint32               _arrHitchCount[SW_COUNT_OF( kArrHitchThresholdMicro )]{};    ///< `kArrHitchThresholdMicro` 의 임계값마다 넘은 프레임 수

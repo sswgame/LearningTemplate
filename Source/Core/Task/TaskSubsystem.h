@@ -346,6 +346,13 @@ namespace sw
          * @details 칸마다 exchange 라 그 사이에 더해진 몫은 다음 호출로 넘어간다(버리지 않는다). 배포는 세지 않아 늘 0 이다.
          */
         [[nodiscard]] WaitStats takeWaitStats();
+        /**
+         * @brief 모든 워커가 할 일 없이 보낸 시간의 합(ns)입니다. @p now 에 아직 놀고 있는 몫도 듭니다. 두 시각의 차를 그 사이의 길이로 나누면 놀던 평균 워커 수입니다.
+         * @details 노는 시간은 큐가 빈 뒤 다음 일을 집기까지(스핀 · 잠)와 합류를 기다리며 잠든 구간이다. 원자 하나를 읽으므로 계측 구간마다 불러도 된다(`ScopedFrameProfile`). 배포는 재지 않아 늘 0 이다.
+         */
+        [[nodiscard]] int64 getWorkerIdleNanos( MonotonicNanoseconds now ) const;
+        /** @brief 워커 @p workerIndex 하나의 `getWorkerIdleNanos( now )` 입니다. */
+        [[nodiscard]] int64 getWorkerIdleNanos( uint32 workerIndex, MonotonicNanoseconds now ) const;
 
         /**
          * @brief 태스크 그룹을 만듭니다. 풀에서 꺼내므로 프레임이 안정된 상태에서는 힙을 건드리지 않습니다.
@@ -594,6 +601,7 @@ namespace sw
 
         // --- 기다리기 ---
         struct WaitSpinState;
+        class ScopedWorkerIdle;
         /**
          * @brief 기다리는 동안의 한 걸음입니다. 메인이면 메인 작업을 돌리고, 세대가 바뀌었으면 준비된 일을 하나 돕고, 아니면 잠깐 스핀합니다.
          * @param bHelpLowQueue false 면 Low 줄(백그라운드 I/O)은 돕지 않습니다(`parallelFor` 의 합류 대기 — 그 줄은 합류를 앞당기지 않는다).
@@ -699,6 +707,8 @@ namespace sw
             sw::thread                   _thread;                ///< 이 슬롯을 도는 워커 스레드. `shutdown` 이 합류한다
             uint32                       _lastStealVictim{ 0 };  ///< 마지막으로 훔치기에 성공한 워커 번호(자기 번호면 없음). 이 워커 스레드만 읽고 쓴다
             uint32                       _stealRandomState{ 1 }; ///< 훔칠 곳의 시작 자리를 고르는 xorshift32 상태. 이 워커 스레드만 읽고 쓴다(`workerLoop` 가 씨앗을 넣는다)
+            SW_DEV_MEMBER( DevCounter )
+            _idleClock; ///< 이 워커의 노는 시간(`ScopedWorkerIdle` 이 이 워커 스레드에서만 더한다)
         };
 
         atomic<bool>                   _bInitialized;         ///< 매니저를 초기화했는지 여부. 로더 · IO 스레드의 `emplaceTask` · `isMainThread` 가 `initialize` · `shutdown` 과 함께 읽는다
@@ -771,6 +781,8 @@ namespace sw
         _joinParkCount;
         SW_DEV_MEMBER( DevCounter )
         _idleParkCount;
+        SW_DEV_MEMBER( DevCounter )
+        _idleClock; ///< 모든 워커의 노는 시간의 합(`ScopedWorkerIdle`). 일과 일 사이를 쉬지 않고 잇는 워커는 더하지 않는다
         /**
          * @brief `clear()` 가 활성 수를 0 으로 놓을 때마다 올리는 세대입니다. 노드는 만들 때의 값을 적어 둡니다(`TaskNode::_clearEpoch`).
          * @details 그 전에 만든 노드가 나중에 버려져도 이미 0 으로 놓은 수를 한 번 더 내리지 않게 가립니다(내리면 0xFFFFFFFF 로 돌아 `waitAll` 이 멈춘다).

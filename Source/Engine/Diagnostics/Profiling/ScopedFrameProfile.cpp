@@ -2,6 +2,8 @@
 
 #include "Engine/Diagnostics/Profiling/ScopedFrameProfile.h"
 
+#include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -14,11 +16,21 @@ namespace sw
     {
         /** @brief 이 스레드에서 지금 열린 계측 구간 수입니다(타임라인의 겹). */
         thread_local uint16 t_profileScopeDepth = 0;
+
+#if SW_PROFILER_BACKEND_COMPILED
+        /** @brief 단조 시각 @p nanos 까지 워커들이 놀던 시간의 합입니다. 태스크 서비스가 서기 전 · 내린 뒤의 구간은 0 입니다. */
+        int64 readIdleWorkerNanos( uint64 nanos ) noexcept
+        {
+            const TaskSubsystem* const pTasks = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
+            return pTasks != nullptr ? pTasks->getWorkerIdleNanos( MonotonicNanoseconds{ static_cast<int64>( nanos ) } ) : 0;
+        }
+#endif
     } // namespace
 
     ScopedFrameProfile::ScopedFrameProfile( const ProfileScopeID& scopeID ) noexcept
         : _startNanos{ 0 }
 #if SW_PROFILER_BACKEND_COMPILED
+        , _startIdleWorkerNanos{ 0 }
         , _pBackend{ nullptr }
         , _zoneToken{ 0 }
 #endif
@@ -38,6 +50,9 @@ namespace sw
         {
             _depth      = t_profileScopeDepth++;
             _startNanos = static_cast<uint64>( MonotonicClock::now().count() );
+#if SW_PROFILER_BACKEND_COMPILED
+            _startIdleWorkerNanos = readIdleWorkerNanos( _startNanos );
+#endif
         }
         else
         {
@@ -51,7 +66,13 @@ namespace sw
         {
             const uint64            endNanos = static_cast<uint64>( MonotonicClock::now().count() );
             FrameProfilerSubsystem& profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
-            profiler.addSample( _slot, endNanos - _startNanos );
+#if SW_PROFILER_BACKEND_COMPILED
+            // 시각을 읽은 뒤 칸을 읽기 전에 다른 워커가 놀기 시작 · 끝낼 수 있어 짧은 구간은 차가 음수일 수 있다.
+            const uint64 idleWorkerNanos = static_cast<uint64>( MathUtil::max( readIdleWorkerNanos( endNanos ) - _startIdleWorkerNanos, int64{ 0 } ) );
+#else
+            constexpr uint64 idleWorkerNanos = 0;
+#endif
+            profiler.addSample( _slot, endNanos - _startNanos, idleWorkerNanos );
             --t_profileScopeDepth;
             // 타임라인은 켤 때만 남긴다 — 꺼져 있으면 bool 하나 읽기다.
             profiler.getTimeline().recordEvent( _slot, _startNanos, endNanos, _depth );

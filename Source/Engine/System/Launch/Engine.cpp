@@ -555,11 +555,11 @@ namespace sw
             Step::of<EventDispatcherSubsystem::kSubsystemMemoryTag>( &Frame::processEvents ),
             Step::of<MemoryTag::Audio>( &Frame::updateAudio ),
             Step::of<SceneSubsystem::kSubsystemMemoryTag>( &Frame::updateScenes ),
-            Step::of<MemoryTag::Audio>( &Frame::completeAudio ),
             Step::of<MemoryTag::EngineMisc>( &Frame::notifyAfterSceneTick ),
             Step::of<MemoryTag::UI>( &Frame::updateRuntimeUI ),
             Step::of<MemoryTag::RenderCPU>( &Frame::submitRenderFrame ),
             Step::of<MemoryTag::UI>( &Frame::completeRuntimeUI ),
+            Step::of<MemoryTag::Audio>( &Frame::completeAudio ),
         };
         (void)Step::run( *this, kArrStep );
     }
@@ -703,7 +703,8 @@ namespace sw
 
     void Engine::Frame::completeAudio()
     {
-        // 장치 없는 렌더는 씬 틱과 겹쳐 돌았다. 관찰자 · UI 가 이 프레임의 재생 상태를 읽기 전에 합류한다.
+        // 장치 없는 렌더는 워커 하나에서 직렬로 돈다(블록이 앞 블록의 상태를 잇는다). 씬 틱 바로 뒤에서 합류하면 틱이 짧은 장면마다 게임 스레드가 노는 워커들과 함께 기다렸다.
+        // 관찰자 · UI 는 게시된 재생 상태를 읽는다(잠금 안의 사본) — 장치가 있을 때와 같다. 결정적 실행은 `updateAudio` 안에서 렌더해 이 자리와 무관하다.
         if ( _borrowed._pEngineAudio == nullptr )
             return;
         SW_PROFILE_SCOPE( "GT.Audio.complete" );

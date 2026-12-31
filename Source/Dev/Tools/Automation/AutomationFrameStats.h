@@ -29,7 +29,8 @@ namespace sw
     {
         const utf8* _pName{ nullptr };
         uint64      _nanos{ 0 };
-        uint64      _calls{ 0 }; ///< 호출 수(카운터 스코프면 그 프레임의 합)
+        uint64      _calls{ 0 };           ///< 호출 수(카운터 스코프면 그 프레임의 합)
+        uint64      _idleWorkerNanos{ 0 }; ///< 스코프가 열려 있는 동안 태스크 워커들이 놀던 시간의 합
     };
 
     /** @class AutomationFrameStats @brief 프레임 시간 기록기입니다. 게임 스레드에서만 쓴다. */

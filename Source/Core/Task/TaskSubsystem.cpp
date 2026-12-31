@@ -34,6 +34,72 @@ namespace sw
         bool   _bQueueCheckDue{ true }; ///< 세대와 상관없이 다음 걸음에 큐를 봐야 하면 true(처음 · 일을 하나 한 뒤 · 잠들었다 깬 뒤)
     };
 
+    /**
+     * @brief 이 워커가 노는 구간 하나를 재는 RAII 입니다. `begin` 부터 `end`(또는 소멸)까지를 그 워커와 풀 전체의 칸에 더합니다.
+     * @details 칸 하나(`DevCounter`)에 끝난 구간의 합과 지금 노는 수를 함께 담는다. 아래 `kIdleCountBits` 비트가 노는 워커 수이고, 그 위는 "끝난 시각의 합 - 시작한 시각의 합" 이다.
+     *          읽는 쪽이 노는 수 × 지금 시각을 더하면 아직 끝나지 않은 구간까지 든 합이 된다. 두 값을 따로 두면 그 사이에 끝난 구간이 빠지거나 두 번 든다.
+     *          시각의 합은 넘쳐도 되돌아 맞는다(2 의 거듭제곱으로 감기는 덧셈 · 뺄셈이다).
+     *          시계는 놀기 시작할 때와 일을 집을 때만 읽는다(곧 스핀 · 잠들 자리라 비용이 묻힌다, `_joinWaitNanos` 와 같다). 배포는 더하지 않는다.
+     */
+    class TaskSubsystem::ScopedWorkerIdle
+    {
+    public:
+        /** @param workerIndex 이 스레드의 워커 번호. 음수(워커가 아닌 스레드)면 아무것도 재지 않는다. */
+        ScopedWorkerIdle( TaskSubsystem& tasks, int32 workerIndex )
+            : _tasks{ tasks }
+            , _workerIndex{ workerIndex }
+            , _bIdle{ SW_FALSE }
+        {
+        }
+        ~ScopedWorkerIdle() { end(); }
+
+        ScopedWorkerIdle( const ScopedWorkerIdle& )            = delete;
+        ScopedWorkerIdle& operator=( const ScopedWorkerIdle& ) = delete;
+
+        /** @brief 놀기 시작했습니다. 이미 노는 중이면 그대로입니다. */
+        void begin()
+        {
+            const bool bPoolWorker = static_cast<uint32>( _workerIndex ) < _tasks.getWorkerCount();
+            if ( _bIdle == SW_TRUE || bPoolWorker == false )
+                return;
+            _bIdle = SW_TRUE;
+            add( 1u - ( readNow() << kIdleCountBits ) );
+        }
+        /** @brief 할 일을 집었습니다. 노는 중이 아니면 아무것도 하지 않습니다. */
+        void end()
+        {
+            if ( _bIdle == SW_FALSE )
+                return;
+            _bIdle = SW_FALSE;
+            add( ( readNow() << kIdleCountBits ) - 1u );
+        }
+
+        /** @brief 칸 값 @p packed 를 @p now 까지의 노는 시간(ns)으로 풉니다. */
+        static int64 decode( uint64 packed, MonotonicNanoseconds now )
+        {
+            const uint64 idleCount = packed & ( kIdleCountUnit - 1u );
+            const uint64 scaled    = ( packed - idleCount ) + ( ( static_cast<uint64>( now.count() ) * idleCount ) << kIdleCountBits );
+            return static_cast<int64>( scaled ) / static_cast<int64>( kIdleCountUnit );
+        }
+
+    private:
+        static uint64 readNow() { return static_cast<uint64>( MonotonicClock::now().count() ); }
+
+        void add( uint64 packed )
+        {
+            std::as_const( _tasks._listWorkerSlot )[static_cast<uint32>( _workerIndex )]->_idleClock.add( packed );
+            _tasks._idleClock.add( packed );
+        }
+
+    private:
+        static constexpr uint32 kIdleCountBits = 7; ///< 워커는 유휴 마스크(`_idleWorkerMask`)의 비트 수인 64 까지라 이 안에 든다
+        static constexpr uint64 kIdleCountUnit = uint64{ 1 } << kIdleCountBits;
+
+        TaskSubsystem& _tasks;
+        int32          _workerIndex;
+        uint8          _bIdle : 1;
+    };
+
     namespace
     {
         constexpr uint32 kSpinCountPerClockCheck = 32; ///< 시계를 매번 보면 그것이 스핀 비용이다
@@ -862,6 +928,16 @@ namespace sw
         return stats;
     }
 
+    int64 TaskSubsystem::getWorkerIdleNanos( MonotonicNanoseconds now ) const
+    {
+        return ScopedWorkerIdle::decode( _idleClock.get(), now );
+    }
+
+    int64 TaskSubsystem::getWorkerIdleNanos( uint32 workerIndex, MonotonicNanoseconds now ) const
+    {
+        return ScopedWorkerIdle::decode( _listWorkerSlot[workerIndex]->_idleClock.get(), now );
+    }
+
     void TaskSubsystem::pushGroupTickets( ParallelGroup* pGroup, uint32 ticketCount )
     {
         // 줄은 그룹을 만든 태스크의 우선순위다 — 백그라운드(Low) 태스크의 청크가 프레임 일(Normal) 사이에 끼거나, High 태스크의 청크가 Normal 뒤에 서지 않는다.
@@ -1258,9 +1334,15 @@ namespace sw
             }
         }
         if ( isPending() )
+        {
+            ScopedWorkerIdle idle{ *this, workerIndex };
+            idle.begin();
             _completionBroadcast.commitWait( epoch, timeoutMilli );
+        }
         else
+        {
             _completionBroadcast.cancelWait();
+        }
         if ( bHelpsQueue )
             _broadcastParkedWorkerCount.fetch_sub( 1, std::memory_order_seq_cst );
     }
@@ -1330,7 +1412,11 @@ namespace sw
         }
 
         _joinParkCount.add();
-        Futex::wait( word, observed );
+        {
+            ScopedWorkerIdle idle{ *this, workerIndex };
+            idle.begin();
+            Futex::wait( word, observed );
+        }
 
         if ( idleBit != 0 )
             _idleWorkerMask.fetch_and( ~idleBit, std::memory_order_seq_cst ); // 합류가 끝나 깨었으면 비트가 아직 켜져 있다
@@ -1674,14 +1760,17 @@ namespace sw
         slot._lastStealVictim  = workerID;
         slot._stealRandomState = ( static_cast<uint32>( t_currentWorkerIndex ) + 1u ) * kStealSeedMultiplier;
 
+        ScopedWorkerIdle idle{ *this, t_currentWorkerIndex };
         while ( _bStop.load( std::memory_order_relaxed ) == false )
         {
             uintptr_t item{ 0 };
             if ( tryTakeItem( static_cast<int32>( workerID ), true, item ) )
             {
+                idle.end();
                 executeItem( item, kMaxContinuationCount );
                 continue;
             }
+            idle.begin(); // 큐가 비었다. 잠들었다 깨어도 일을 집을 때까지는 한 구간이다
 
             // 세대를 먼저 읽고 큐를 본다. 그래야 그 사이에 들어온 작업이 세대를 올려 스핀이 알아챈다.
             // (읽은 뒤에 들어온 작업은 세대를 바꾸고, 읽기 전에 들어온 작업은 바로 아래 tryTakeItem 이 본다.)
@@ -1713,6 +1802,7 @@ namespace sw
 
             if ( bFoundInSpin && item != 0 )
             {
+                idle.end();
                 executeItem( item, kMaxContinuationCount );
                 continue;
             }
@@ -1725,6 +1815,7 @@ namespace sw
             if ( tryTakeItem( static_cast<int32>( workerID ), true, item ) )
             {
                 _idleWorkerMask.fetch_and( ~idleBit, std::memory_order_seq_cst );
+                idle.end();
                 executeItem( item, kMaxContinuationCount );
                 continue;
             }

@@ -130,6 +130,42 @@ SW_TEST_CASE( AutomationFrameStatsTest, WorstFrameKeepsItsScopeTable )
     SW_EXPECT_EQUAL( string( "Test.Tick" ), string( summary._listWorstFrameScope[0]._pName ) );
 }
 
+// 구간 동안 워커들이 놀던 시간은 프레임 · 창 전체에 쌓이고, 창 요약은 그것을 구간 시간으로 나눈 평균 워커 수다.
+SW_TEST_CASE( AutomationFrameStatsTest, ScopeSummaryAveragesIdleWorkers )
+{
+    const unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                             slot      = pProfiler->registerScope( "Test.Join" );
+    pProfiler->beginFrame();
+    pProfiler->addSample( slot, 1000, 5000 );
+    pProfiler->addSample( slot, 1000, 3000 );
+    pProfiler->endFrame();
+    SW_EXPECT_EQUAL( uint64{ 8000 }, pProfiler->getLastFrameIdleWorkerNanos( slot ) );
+    pProfiler->beginFrame();
+    pProfiler->addSample( slot, 2000 );
+    pProfiler->endFrame();
+    SW_EXPECT_EQUAL( uint64{ 0 }, pProfiler->getLastFrameIdleWorkerNanos( slot ) );
+
+    const auto readIdleWorkersX10 = [&pProfiler]()
+    {
+        vector<FrameProfileScopeSummary> listSummary;
+        pProfiler->collectScopeSummaries( listSummary );
+        for ( const FrameProfileScopeSummary& summary : listSummary )
+        {
+            if ( summary._name == "Test.Join" )
+                return summary._idleWorkersX10;
+        }
+        return int64{ -1 };
+    };
+    SW_EXPECT_EQUAL( int64{ 20 }, readIdleWorkersX10() ); // 8000 / 4000 = 2.0
+
+    // 워밍업을 버린 뒤의 창은 앞 창의 유휴를 물려받지 않는다.
+    pProfiler->reset();
+    pProfiler->beginFrame();
+    pProfiler->addSample( slot, 1000, 1000 );
+    pProfiler->endFrame();
+    SW_EXPECT_EQUAL( int64{ 10 }, readIdleWorkersX10() );
+}
+
 // 꺼진 프로파일러에는 앞서 켜져 있던 때의 마지막 프레임 값이 남아 있다. 그것을 이 구간의 프레임으로 싣지 않는다.
 SW_TEST_CASE( AutomationFrameStatsTest, WorstFrameTableIsEmptyWhileProfilerIsOff )
 {
@@ -155,7 +191,7 @@ SW_TEST_CASE( AutomationFrameStatsTest, JSONScopeRowsMatchReportRows )
     summary._frameCount      = 3;
     summary._maxMilliseconds = 60.0;
     summary._p50Milliseconds = 7.0;
-    summary._listWorstFrameScope.push_back( FrameStatsScopeSample{ "Test.Load", 52000999, 2 } );
+    summary._listWorstFrameScope.push_back( FrameStatsScopeSample{ "Test.Load", 52000999, 2, 520009990 } );
 
     JSONDocument written;
     SW_REQUIRE_TRUE( written.parse( AutomationFrameStats::toJSON( summary, "kit_test.json" ) ) );
@@ -173,6 +209,7 @@ SW_TEST_CASE( AutomationFrameStatsTest, JSONScopeRowsMatchReportRows )
     row._minMicro         = 52000;
     row._maxMicro         = 52000;
     row._callsPerFrameX10 = 20;
+    row._idleWorkersX10   = 100;
     JSONDocument reflected;
     JSONSerializer::writeObject( reflected.makeObject(), &row, *FrameProfileScopeSummary::StaticType() );
     SW_EXPECT_EQUAL( reflected.getRoot().describe(), rows.at( 0 ).describe() );

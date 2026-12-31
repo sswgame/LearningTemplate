@@ -97,8 +97,8 @@ namespace sw
         /** @brief 이름이 @p pPrefix 뒤에 @p pName 을 이은 것인 `registerScopeSite` 입니다. 엔진 창구(`registerEngineNamedScope`)와 에디터 창구(`ScopedEditorProfile::registerNamedScope`)가 함께 쓴다. */
         ProfileScopeID registerNamedScopeSite( const utf8* pPrefix, const utf8* pName, source_location location, const ProfileStatGroup* pGroup = nullptr );
 
-        /** @brief 구간에 경과 나노초와 호출 1회를 더합니다. 스레드 안전합니다. */
-        void addSample( uint32 slot, uint64 nanos );
+        /** @brief 구간에 경과 나노초와 호출 1회를 더합니다. 스레드 안전합니다. @p idleWorkerNanos 는 그동안 태스크 워커들이 놀던 시간의 합입니다(CPU 구간만 잰다). */
+        void addSample( uint32 slot, uint64 nanos, uint64 idleWorkerNanos = 0 );
         /** @brief 구간에 임의의 수를 더합니다(드로우 수 등). 시간이 아닌 카운터입니다. */
         void addCount( uint32 slot, uint64 count );
 
@@ -162,6 +162,10 @@ namespace sw
         float64 getLastFrameMilliseconds( uint32 slot ) const;
         /** @brief 마지막으로 접힌 프레임의 호출 수 · 카운터 합입니다. */
         uint64 getLastFrameCount( uint32 slot ) const;
+        /** @brief 마지막으로 접힌 프레임에서 이 구간이 열려 있는 동안 워커들이 놀던 시간의 합(나노초)입니다. */
+        uint64 getLastFrameIdleWorkerNanos( uint32 slot ) const;
+        /** @brief 구간 시간 @p nanos 동안 놀던 평균 워커 수 × 10 입니다(`FrameProfileScopeSummary::_idleWorkersX10`). */
+        static int64 computeIdleWorkersX10( uint64 idleWorkerNanos, uint64 nanos );
 
         /**
          * @brief 구간의 프레임 값 분포에서 @p percent 백분위(나노초)를 반환합니다.
@@ -194,10 +198,12 @@ namespace sw
              *       측정이 실행을 막지 않는다는 이 파일의 방침과 맞지 않습니다.
              */
             atomic<const utf8*> _pName{ nullptr };
-            atomic<uint64>      _frameNanos{ 0 }; ///< 이번 프레임 누적 (endFrame 에서 비움)
-            atomic<uint64>      _frameCalls{ 0 }; ///< 이번 프레임 호출/카운트
-            atomic<uint64>      _lastNanos{ 0 };  ///< 마지막으로 접힌 프레임의 시간(실시간 조회용, endFrame 이 쓴다)
-            atomic<uint64>      _lastCalls{ 0 };  ///< 마지막으로 접힌 프레임의 호출 수 · 카운터 합
+            atomic<uint64>      _frameNanos{ 0 };           ///< 이번 프레임 누적 (endFrame 에서 비움)
+            atomic<uint64>      _frameCalls{ 0 };           ///< 이번 프레임 호출/카운트
+            atomic<uint64>      _frameIdleWorkerNanos{ 0 }; ///< 이번 프레임에 이 구간 동안 워커들이 놀던 시간의 합
+            atomic<uint64>      _lastIdleWorkerNanos{ 0 };  ///< 마지막으로 접힌 프레임의 같은 값
+            atomic<uint64>      _lastNanos{ 0 };            ///< 마지막으로 접힌 프레임의 시간(실시간 조회용, endFrame 이 쓴다)
+            atomic<uint64>      _lastCalls{ 0 };            ///< 마지막으로 접힌 프레임의 호출 수 · 카운터 합
             /** @brief 외부 출력 그래프 이름(프로세스 수명 사본). 카운터가 처음 그래프로 나갈 때 채웁니다. */
             atomic<const utf8*> _pPlotName{ nullptr };
             atomic<bool>        _bCounter{ false }; ///< `addCount` 로 쌓인 적이 있다
@@ -206,6 +212,7 @@ namespace sw
             const ProfileStatGroup* _pGroup{ nullptr };            ///< 견주기만 한다. 장치는 `_device` 사본을 읽는다
             uint64                  _totalNanos{ 0 };              ///< 전체 프레임 누적
             uint64                  _totalCalls{ 0 };
+            uint64                  _totalIdleWorkerNanos{ 0 };
             uint64                  _minNanos{ 0 }; ///< 프레임 단위 최소/최대
             uint64                  _maxNanos{ 0 };
             uint64                  _sampledFrames{ 0 };
