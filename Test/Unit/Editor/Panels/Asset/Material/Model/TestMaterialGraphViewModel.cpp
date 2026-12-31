@@ -2,13 +2,14 @@
 
 #include "Core/Base/expected.h"
 
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialGraphViewModel.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialGraphViewModel )
@@ -251,10 +252,14 @@ SW_TEST_CASE( MaterialGraphViewModelTest, CustomNodeIsAuthoredInTheWindow )
 SW_TEST_CASE( MaterialGraphViewModelTest, PackTypesApplyOnUpdate )
 {
     MaterialGraphViewModel model;
-    model.reloadPackTypes( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath() );
-    SW_EXPECT_FALSE( model.isReady() ); // 작업 시스템이 없어 모으기는 끝났지만 아직 올리지 않았다
-    model.updatePackTypes( {} );
-    SW_REQUIRE_TRUE( model.isReady() );
+    model.reloadPackTypes( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() );
+    SW_EXPECT_FALSE( model.isReady() ); // 모으기는 워커가 해도 올리기 전이다
+    // 게임 스레드의 그리기처럼 물어 올린다(작업 시스템이 있으면 모으기가 워커에서 끝난다).
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&model]()
+    {
+        model.updatePackTypes( {} );
+        return model.isReady();
+    } ) );
     SW_EXPECT_TRUE( model.addNode( "HeightTint", float2{ 0.0f, 0.0f } ) ); // testbed.matnodes.xml 이 더하는 종류
 }
 
