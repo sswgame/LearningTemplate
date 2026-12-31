@@ -30,7 +30,7 @@ namespace sw
 
     /**
      * @class MeshLoadOperation
-     * @brief `.mesh` 로드 하나의 공유 상태입니다. 로드 단계에서 파일을 읽어 `Mesh` 를 만들고 캐시에 넣습니다(CPU 만 — 정점 업로드는 업로드 큐가 한다).
+     * @brief `.mesh` 로드 하나의 공유 상태입니다. 로드 단계에서 파일을 읽어 `Mesh` 를 만들고 캐시에 넣습니다. 워커가 읽은 그리기용 메시(`ReleaseAfterUpload`)는 넣기 전에 GPU 버퍼까지 만들고, 나머지는 처음 그릴 때 업로드 큐가 만든다.
      */
     class SW_API MeshLoadOperation final : public AssetLoadOperation
     {
@@ -110,7 +110,7 @@ namespace sw
         /** @brief `requestAssetPath` 를 이 자리에서 기다린 `resolveRequested` 입니다(쿠킹 · 바운드 계산처럼 메시를 그 자리에서 쓰는 곳). */
         static shared_ptr<Mesh> loadAssetOrPrimitive( string_view meshID, MeshCPUAccess cpuAccess );
 
-        /** @brief 다시 읽기 전에 기다릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr). 붙은 디바이스가 있으면 정점을 바꾸기 전에 렌더 스레드를 비운다(`flushRenderThread`) — 옛 정점 버퍼는 지연 해제가 GPU 뒤로 미룬다. */
+        /** @brief 로드 워커가 버퍼를 만들고 다시 읽기가 기다릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr). 돌아온 뒤에는 어느 워커도 앞 디바이스를 만지지 않는다. 붙은 디바이스가 있으면 정점을 바꾸기 전에 렌더 스레드를 비운다(`flushRenderThread`) — 옛 정점 버퍼는 지연 해제가 GPU 뒤로 미룬다. */
         void linkDevice( IRHIDevice* pDevice );
 
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
