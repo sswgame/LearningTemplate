@@ -85,13 +85,14 @@ namespace sw::editor
         void collectWorldIndices( vector<int32>& outListWorldIndex ) const;
         /**
          * @brief @p worldIndex 월드의 뷰포트입니다. 처음 부를 때 그 월드의 씬을 붙입니다. 월드가 없거나 이 프레임에 다른 월드를 이미 붙였으면 nullptr 입니다(다음 프레임에 붙는다).
-         * @details 붙이기(렌더 타깃 · 조명 환경 스폰)는 월드마다 몇 ms 라 탭이 그린 프레임(`requestUpdate`)마다 하나씩 한다.
+         * @details 붙이기(렌더 타깃)와 조명 환경 스폰은 월드마다 몇 ms 라, 탭이 그린 프레임(`requestUpdate`)마다 뷰포트 하나나 조명 환경의 부분 하나만 한다.
+         *          붙은 뷰포트를 다시 물으면 남은 부분을 하나 놓는다.
          */
         EditorPreviewViewport* findViewport( int32 worldIndex );
         /** @brief 하니스입니다. 돌고 있지 않으면 nullptr 입니다. */
         NetSimulationHarness* getHarness() const { return _pHarness.get(); }
-        /** @brief 이 세션이 만든 뷰포트 수입니다(탭이 보여 `findViewport` 로 월드의 씬을 붙인 월드 수). */
-        int32 getViewportCount() const { return static_cast<int32>( _listView.size() ); }
+        /** @brief 다 붙인 뷰포트 수입니다(탭이 보여 `findViewport` 로 월드의 씬을 붙이고 조명 환경까지 놓은 월드 수). */
+        int32 getViewportCount() const;
 
     private:
         /**
@@ -128,9 +129,14 @@ namespace sw::editor
         struct WorldView
         {
             int32                             _worldIndex{ constant::InvalidIndex::kInt32 };
+            uint32                            _environmentPartCount{ 0 }; ///< 차례가 지난 조명 환경 부분 수(놓지 않는 부분도 센다)
             unique_ptr<EditorPreviewViewport> _pViewport{};
         };
 
+        /** @brief @p view 의 조명 환경에서 다음 부분(방향광 · 바닥 · 하늘) 하나를 월드 씬에 놓습니다. 이 프레임의 몫을 이미 썼거나 남은 부분이 없으면 아무것도 하지 않습니다. */
+        void spawnNextEnvironmentPart( WorldView& view );
+
+    private:
         unique_ptr<PreviewSceneSource>        _pSceneSource;
         unique_ptr<INetSimulationGame>        _pGame;
         optional<NetSimulationPreviewFraming> _framing; ///< 시작한 게임 항목의 카메라 · 바닥(`NetSimulationGameEntry::_framing`). 월드 뷰포트를 만들 때 쓴다
@@ -139,6 +145,6 @@ namespace sw::editor
         FixedStepTimer                        _stepTimer;     ///< 프레임 시간 → 하니스 틱 간격의 고정 스텝
         GameSeconds                           _requestedTime; ///< 탭이 그린 프레임이 요청한 진행 시간. 게임 단계가 꺼낸다
         NetSimulationLinkConditions           _conditions;    ///< 시작 설정의 회선 조건 — 늦게 붙는 클라이언트도 같은 회선이다
-        uint8                                 _bViewAttached; ///< 이 프레임에 뷰포트 하나를 붙였다. `requestUpdate` 가 푼다
+        uint8                                 _bViewAttached; ///< 이 프레임에 뷰포트 하나를 붙였거나 조명 환경의 부분 하나를 놓았다. `requestUpdate` 가 푼다
     };
 } // namespace sw::editor

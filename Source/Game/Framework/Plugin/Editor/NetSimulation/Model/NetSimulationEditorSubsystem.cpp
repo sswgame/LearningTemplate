@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/array.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
@@ -22,6 +23,9 @@ namespace sw::editor
 {
     namespace
     {
+        /** @brief 월드 뷰포트의 조명 환경을 프레임마다 하나씩 놓는 차례입니다(오브젝트를 놓는 `EditorPreviewEnvironment` 의 칸 전부). */
+        constexpr array<bool EditorPreviewEnvironment::*, 3> kArrEnvironmentPart{ &EditorPreviewEnvironment::_bDirectionalLight, &EditorPreviewEnvironment::_bFloor, &EditorPreviewEnvironment::_bSky };
+
         /** @brief 이번 프레임에 탭이 요청한 만큼 서버 · 클라이언트 월드를 진행합니다. */
         void runNetSimulationStep( const EditorPlaySessionWriteKey& /*key*/ )
         {
@@ -171,9 +175,12 @@ namespace sw::editor
     {
         if ( _pHarness == nullptr || _pSceneSource == nullptr )
             return nullptr;
-        const WorldView* pView = VectorUtil::findBy<&WorldView::_worldIndex>( _listView, worldIndex );
+        WorldView* pView = VectorUtil::findBy<&WorldView::_worldIndex>( _listView, worldIndex );
         if ( pView != nullptr )
+        {
+            spawnNextEnvironmentPart( *pView );
             return pView->_pViewport.get();
+        }
         NetSimulationWorld* pWorld = _pHarness->findWorld( worldIndex );
         if ( pWorld == nullptr || _bViewAttached == SW_TRUE )
             return nullptr;
@@ -185,19 +192,46 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "NetSimulationEditorSubsystem.ProcessPlayWorldNo", "In-process play: world %# has no preview scene key", worldIndex );
             return nullptr;
         }
-        // 월드 내용을 아는 게임이 카메라와 바닥을 알리면 그대로 잡고, 조명 환경(방향광 · 하늘 · 바닥)은 그 월드 씬에 더한다.
+        // 월드 내용을 아는 게임이 카메라와 바닥을 알리면 그대로 잡고, 조명 환경은 다음 프레임부터 부분마다 더한다(`spawnNextEnvironmentPart`).
         if ( _framing.has_value() )
-        {
-            const NetSimulationPreviewFraming& framing = *_framing;
-            pViewport->setOrbit( framing._target, framing._distance, framing._yaw, framing._pitch );
-            EditorPreviewEnvironment environment;
-            environment._bFloor    = framing._floorSize > 0.0f;
-            environment._floorSize = framing._floorSize;
-            if ( pViewport->spawnEnvironment( environment ) == false ) // 붙인 월드 씬에 더한다(실패 오류는 spawnEnvironment 가 남겼다)
-                return nullptr;
-        }
-        _listView.push_back( WorldView{ worldIndex, std::move( pViewport ) } );
+            pViewport->setOrbit( _framing->_target, _framing->_distance, _framing->_yaw, _framing->_pitch );
+        _listView.push_back( WorldView{ worldIndex, _framing.has_value() ? 0u : static_cast<uint32>( kArrEnvironmentPart.size() ), std::move( pViewport ) } );
         return _listView.back()._pViewport.get();
+    }
+
+    int32 NetSimulationEditorSubsystem::getViewportCount() const
+    {
+        int32 count = 0;
+        for ( const WorldView& view : _listView )
+        {
+            count += view._environmentPartCount == kArrEnvironmentPart.size() ? 1 : 0;
+        }
+        return count;
+    }
+
+    void NetSimulationEditorSubsystem::spawnNextEnvironmentPart( WorldView& view )
+    {
+        if ( _bViewAttached == SW_TRUE || _framing.has_value() == false )
+            return;
+        EditorPreviewEnvironment requested;
+        requested._bFloor                    = _framing->_floorSize > 0.0f;
+        requested._floorSize                 = _framing->_floorSize;
+        EditorPreviewEnvironment environment = requested;
+        for ( bool EditorPreviewEnvironment::* const pPart : kArrEnvironmentPart )
+        {
+            environment.*pPart = false;
+        }
+        while ( view._environmentPartCount < kArrEnvironmentPart.size() )
+        {
+            bool EditorPreviewEnvironment::* const pPart = kArrEnvironmentPart[view._environmentPartCount];
+            ++view._environmentPartCount;
+            if ( requested.*pPart == false )
+                continue;
+            _bViewAttached     = SW_TRUE;
+            environment.*pPart = true;
+            (void)view._pViewport->spawnEnvironment( environment ); // 실패 오류는 spawnEnvironment 가 남겼다. 같은 부분을 프레임마다 다시 시도하지 않는다
+            return;
+        }
     }
 
     NetSimulationEditorSubsystem::PreviewSceneSource::PreviewSceneSource( SceneSubsystem& sceneManager )

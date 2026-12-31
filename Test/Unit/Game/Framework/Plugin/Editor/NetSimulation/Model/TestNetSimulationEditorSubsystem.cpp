@@ -121,6 +121,49 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, OneWorldViewportAttachesPerDrawn
     SW_EXPECT_NOT_NULL( session.findViewport( 1 ) ); // 앞 판이 쓴 몫이 새 판에 남지 않는다
 }
 
+/** @brief 월드 하나의 조명 환경도 그린 프레임마다 부분 하나씩 놓인다 — 결함: 뷰포트를 붙인 UI 프레임이 방향광 · 바닥 · 하늘을 함께 스폰해 몇 ms 를 썼다. */
+SW_TEST_CASE( NetSimulationEditorSubsystemTest, WorldEnvironmentSpawnsOnePartPerDrawnFrame )
+{
+    SW_REQUIRE_NOT_NULL( EditorSubsystem::findEditorScope() ); // 뷰포트는 에디터의 미리보기 타깃을 받는다
+    const NetSimulationGameEntry entry{ "NetSimulationEditorSubsystemTest.Environment", []() -> unique_ptr<INetSimulationGame>
+    { return make_unique<WorldOnlyGame>(); }, NetSimulationPreviewFraming{} };
+    const Subscription           registration = NetSimulationGameRegistry::subscribeEntry( &entry );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    NetSimulationEditorSubsystem       session;
+    NetSimulationEditorSubsystem::Desc settings;
+    settings._gameName    = entry._name;
+    settings._clientCount = 1;
+    SW_REQUIRE_TRUE( session.start( settings ).has_value() );
+
+    session.requestUpdate( GameSeconds{} );
+    const EditorPreviewViewport* const pView = session.findViewport( 0 );
+    SW_REQUIRE_NOT_NULL( pView );
+    SW_EXPECT_FALSE( pView->hasFloor() );
+    SW_EXPECT_FALSE( pView->hasSky() );
+
+    session.requestUpdate( GameSeconds{} ); // 방향광
+    SW_EXPECT_TRUE( session.findViewport( 0 ) == pView );
+    SW_EXPECT_TRUE( session.findViewport( 0 ) == pView ); // 같은 프레임에 다시 물어도 다음 부분을 놓지 않는다
+    SW_EXPECT_FALSE( pView->hasFloor() );
+
+    session.requestUpdate( GameSeconds{} );
+    SW_EXPECT_TRUE( session.findViewport( 0 ) == pView );
+    SW_EXPECT_TRUE( pView->hasFloor() );
+    SW_EXPECT_FALSE( pView->hasSky() );
+    SW_EXPECT_EQUAL( 0, session.getViewportCount() ); // 다 놓기 전에는 붙은 것으로 세지 않는다(시나리오가 이 수를 기다려 찍는다)
+    SW_EXPECT_NULL( session.findViewport( 1 ) );      // 부분도 이 프레임의 몫을 쓴다
+
+    session.requestUpdate( GameSeconds{} );
+    SW_EXPECT_TRUE( session.findViewport( 0 ) == pView );
+    SW_EXPECT_TRUE( pView->hasSky() );
+    SW_EXPECT_EQUAL( 1, session.getViewportCount() );
+
+    session.requestUpdate( GameSeconds{} );
+    SW_EXPECT_TRUE( session.findViewport( 0 ) == pView );
+    SW_EXPECT_NOT_NULL( session.findViewport( 1 ) ); // 다 놓은 월드는 몫을 쓰지 않는다
+}
+
 SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothing )
 {
     // 본보기 게임은 다른 모듈(DevFeature_NetSimulation)이 올린다. 여기서는 만들어지지 않는 게임 하나를 올려 수 검사까지만 간다.

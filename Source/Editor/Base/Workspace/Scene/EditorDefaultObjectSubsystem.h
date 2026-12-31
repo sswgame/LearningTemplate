@@ -48,7 +48,7 @@ namespace sw::editor
         const Component* getOrCreateDefault( const TypeInfo& type );
         /**
          * @brief 프리팹 @p prefabPath 를 씬 밖 매니저에 펼친 원형 루트입니다. 프리팹을 읽지 못했거나 펼치지 못하면 nullptr 입니다.
-         * @details 원형은 프리팹마다 하나를 두고, 캐시가 프리팹을 다시 읽어 에셋이 바뀌면(`PrefabCache::reload`, 중첩 · 변형의 원본을 고친 것도) 새로 펼친다. 펼치기는 루트 상태만이다(`PrefabAsset::applyStateTo`).
+         * @details 원형은 프리팹마다 하나를 두고, 캐시가 프리팹을 다시 읽어 에셋이 바뀌면(`PrefabCache::reload`, 중첩 · 변형의 원본을 고친 것도) 새로 펼친다. 펼치기는 루트 상태만이다(`PrefabAsset::applySpawnTemplateTo`).
          *          속성 격자의 기본값(`loadPrefabDefault`)과 프리팹 오버라이드 창(`EditorToolAssetCommands`)이 이 원형 하나를 읽는다. 원형은 읽기만 한다.
          */
         const GameObject* loadPrefabDefaultObject( string_view prefabPath );
@@ -66,10 +66,16 @@ namespace sw::editor
     private:
         struct PrefabDefault;
 
-        /** @brief 동시에 들고 있는 프리팹 원형 수의 한도입니다. 원형마다 씬 밖 매니저 하나라 넘으면 가장 오래 묻지 않은 것부터 내린다. */
+        /** @brief 동시에 들고 있는 프리팹 원형 수의 한도입니다. 넘으면 가장 오래 묻지 않은 것부터 내린다. */
         static constexpr size_t kMaxPrefabDefaultCount = 16;
 
-        unique_ptr<GameObjectManager>     _pManager;
+        /** @brief 기본 인스턴스와 프리팹 원형이 함께 사는 씬 밖 매니저입니다. 처음 물을 때 만듭니다. 매니저 하나가 씬 서브시스템 전부를 세우므로 원형마다 두지 않습니다. */
+        GameObjectManager& getOrCreateManager();
+        /** @brief @p prefabDefault 의 루트를 그 자리에서 해체합니다. 루트가 없으면 할 일이 없습니다. */
+        void destroyPrefabRoot( PrefabDefault& prefabDefault );
+
+    private:
+        unique_ptr<GameObjectManager>     _pManager; ///< 컴포넌트 훅을 부르지 않는다(`GameObjectManager::TransientTag`)
         vector<const TypeInfo*>           _listType;
         vector<Component*>                _listDefault;
         vector<unique_ptr<PrefabDefault>> _listPrefabDefault; ///< 프리팹마다 씬 밖에 펼친 원형(최근에 물은 것이 뒤)
