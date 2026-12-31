@@ -10,6 +10,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
@@ -196,7 +197,8 @@ SW_TEST_CASE( AppearanceSelectionTest, RetainedFolderIsCopiedUntilAFileChanges )
 
 /**
  * @brief [AppearanceSelectionTest] 게임이 쓰는 폴더 읽기는 부품의 체형 축 · 소켓 표와 변형의 스켈레톤도 읽어 쥔다 — 첫 조립이 게임 스레드에서 읽지 않는다
- * @details 음성 대조: 읽어 두지 않으면 아래 `load` 가 캐시에 없어 실패(miss) 수가 오른다.
+ * @details 캐시의 쥐기를 놓은 뒤(`dropRetention` — 태그 · 층 바뀜이 부른다)에도, 읽을 때 남이 먼저 쥐고 있던 값(스켈레톤)도 데이터가 사는 동안 남아야 한다.
+ *          음성 대조: 읽어 두지 않거나 캐시의 쥐기에만 맡기면 아래 `load` 가 캐시에 없어 실패(miss) 수가 오른다.
  */
 SW_TEST_CASE( AppearanceSelectionTest, RetainedFolderLoadHoldsPartTables )
 {
@@ -218,7 +220,15 @@ SW_TEST_CASE( AppearanceSelectionTest, RetainedFolderLoadHoldsPartTables )
 
     ItemCatalog        catalog;
     AppearanceDatabase database;
-    SW_REQUIRE_TRUE( database.loadFromRetainedFolder( folder, catalog ) );
+    {
+        const SharedAssetRef<Skeleton> heldByOther = SharedAssetCache<Skeleton>::load( skeletonID );
+        SW_REQUIRE_TRUE( heldByOther != nullptr );
+        SW_REQUIRE_TRUE( database.loadFromRetainedFolder( folder, catalog ) );
+    }
+    for ( AssetCacheBase* const pCache : engine::EngineScopeUtil::getSubsystem<AssetManager>().getCacheRegistry().getAllAssetCache() )
+    {
+        pCache->dropRetention();
+    }
 
     const CacheStatsCounters* const pShapeStats  = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( SharedAssetCache<BodyShapeSet>::kAssetTypeName ) );
     const CacheStatsCounters* const pSocketStats = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( SharedAssetCache<SocketSet>::kAssetTypeName ) );

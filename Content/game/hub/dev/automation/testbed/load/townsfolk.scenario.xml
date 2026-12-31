@@ -20,5 +20,6 @@
 	<AdvanceSimulation frames="960" render="true"/>
 	<Variable name="gv_stressTestSpawnChurn" value="0"/>
 	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
-	<WaitUntil watch="Appearance.MergedCharacters" atLeast="{scale}" timeoutFrames="60"/>
+	<!-- 창에서는 첫 조립이 프레임 예산을 나눠 쓴다 — 밀린 차림이 빠지는 데 드는 프레임은 명수에 비례하므로 위의 처음 조립과 같은 상한을 쓴다 -->
+	<WaitUntil watch="Appearance.MergedCharacters" atLeast="{scale}" timeoutFrames="600"/>
 </Scenario>

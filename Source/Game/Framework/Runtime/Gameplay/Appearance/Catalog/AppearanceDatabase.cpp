@@ -71,18 +71,22 @@ namespace sw
                 { return ContainerUtil::containsIf( visual._listPart, predicate ); } );
             }
 
-            /** @brief @p reference 가 가리키는 에셋을 읽어 공유 캐시가 쥐게 합니다. 빈 참조면 아무것도 하지 않습니다. */
+            /** @brief @p reference 가 가리키는 에셋을 읽어 그 참조를 @p outListHeldAsset 에 더합니다. 빈 참조와 읽지 못한 에셋은 더하지 않습니다. */
             template <typename TAsset>
-            static void retain( const AssetRef<TAsset>& reference )
+            static void holdAsset( const AssetRef<TAsset>& reference, vector<shared_ptr<const void>>& outListHeldAsset )
             {
-                if ( reference.empty() == false )
-                    (void)SharedAssetCache<TAsset>::loadRetained( reference.path() );
+                if ( reference.empty() )
+                    return;
+                SharedAssetRef<TAsset> asset = SharedAssetCache<TAsset>::loadRetained( reference.path() );
+                if ( asset != nullptr )
+                    outListHeldAsset.push_back( make_shared<SharedAssetRef<TAsset>>( std::move( asset ) ) );
             }
         };
     } // namespace
 
     AppearanceDatabase::AppearanceDatabase()
         : _content{}
+        , _listHeldAsset{}
         , _reloadedMulticast{}
         , _revision{ 0 }
         , _instanceID{ IdentityToken::make() }
@@ -108,6 +112,7 @@ namespace sw
     void AppearanceDatabase::clear()
     {
         _content = Content{};
+        _listHeldAsset.clear();
         ++_revision;
     }
 
@@ -135,23 +140,26 @@ namespace sw
         if ( applyLoaded( fresh, pRead != nullptr && pRead->_bRead, itemCatalog ) == false )
             return false;
         // 조립은 소켓 · 체형 축 표와 스켈레톤 · 리그 · 스프라이트 클립을 처음 쓰는 자리에서 읽는다(`AppearanceSocketSetCache` · `BodyShape::evaluate` · 컴포넌트의 경로 칸).
-        // 게임이 시작할 때 읽어 공유 캐시가 쥐게 해, 플레이 중 첫 차림이 게임 스레드에서 읽지 않게 한다. 읽지 못한 것은 로더가 알린다.
+        // 게임이 시작할 때 읽어 이 데이터가 쥔다 — 플레이 중 첫 차림이 게임 스레드에서 읽지 않는다. 읽지 못한 것은 로더가 알린다.
+        // 공유 캐시의 쥐기에만 맡기지 않는다 — 태그 · 층 바뀜과 도메인 떼기가 그것을 통째로 놓고(`dropRetention`), 남이 먼저 쥔 값은 처음부터 쥐지 않는다.
+        vector<shared_ptr<const void>> listHeldAsset;
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
         {
             for ( const AppearancePartDef& part : visual._listPart )
             {
-                AppearanceDatabaseInternal::retain( part._socketSet );
-                AppearanceDatabaseInternal::retain( part._bodyShapes );
-                AppearanceDatabaseInternal::retain( part._skeleton );
-                AppearanceDatabaseInternal::retain( part._rig );
-                AppearanceDatabaseInternal::retain( part._spriteAsset );
+                AppearanceDatabaseInternal::holdAsset( part._socketSet, listHeldAsset );
+                AppearanceDatabaseInternal::holdAsset( part._bodyShapes, listHeldAsset );
+                AppearanceDatabaseInternal::holdAsset( part._skeleton, listHeldAsset );
+                AppearanceDatabaseInternal::holdAsset( part._rig, listHeldAsset );
+                AppearanceDatabaseInternal::holdAsset( part._spriteAsset, listHeldAsset );
                 for ( const AppearancePartVariantDef& variant : part._listVariant )
                 {
-                    AppearanceDatabaseInternal::retain( variant._skeleton );
-                    AppearanceDatabaseInternal::retain( variant._spriteAsset );
+                    AppearanceDatabaseInternal::holdAsset( variant._skeleton, listHeldAsset );
+                    AppearanceDatabaseInternal::holdAsset( variant._spriteAsset, listHeldAsset );
                 }
             }
         }
+        _listHeldAsset = std::move( listHeldAsset );
         return true;
     }
 
