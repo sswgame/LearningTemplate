@@ -17,7 +17,7 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
-#include "Engine/World/Physics/Collision/PhysicsMeshShapeCache.h"
+#include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
@@ -122,7 +122,7 @@ namespace
             }
         }
 
-        /** @brief 쿠킹된 길(구운 메시 @p outputID 의 구간 @p section, 정적 삼각 메시 충돌)인지 봅니다. */
+        /** @brief 쿠킹된 길(구운 메시 @p outputID 의 구간 @p section, 충돌 변환이 붙인 정적 삼각 메시 충돌)인지 봅니다. */
         static void expectRoadBaked( const GameObject& roadObject, const string& outputID, const hashed_string& section )
         {
             const SplineRoadComponent* const pRoad = roadObject.getComponent<SplineRoadComponent>();
@@ -135,7 +135,8 @@ namespace
             SW_REQUIRE_EQUAL( size_t{ 1 }, pBody->getShapes().size() );
             const PhysicsShapeDesc3D& shape = pBody->getShapes()[0];
             SW_EXPECT_TRUE( shape._type == PhysicsShapeType3D::TriangleMesh );
-            SW_EXPECT_EQUAL( outputID, shape._meshPath.path() );
+            // 두 변환의 곁 출력은 꼬리만 다르다(`.road.mesh` · `.road.meshcollision`).
+            SW_EXPECT_EQUAL( MeshCollisionAsset::makePathForMesh( outputID ), shape._meshCollision.path() );
             SW_EXPECT_TRUE( shape._meshSection == section );
         }
 
@@ -354,6 +355,12 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
     SW_EXPECT_TRUE( Util::findSection( baked, hashed_string( "road3_slot0" ) ) != nullptr );
     SW_EXPECT_TRUE( Util::findSection( baked, hashed_string( "road4_slot0" ) ) != nullptr );
 
+    // 충돌 곁 출력: 같은 길 둘을 미리 합친 충돌 에셋 하나에 쓴다.
+    const SceneCookProcessor* const pCollision = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCollisionCookTransform ) );
+    SW_REQUIRE_NOT_NULL( pCollision );
+    SW_REQUIRE_EQUAL( Util::makeScratchID( "road.scene.road.meshcollision" ), pCollision->makeOutputID( cookedScene ) );
+    SW_REQUIRE_TRUE( pCollision->_pWrite( listObject, domain.makeDiskPath( "road.scene.road.meshcollision" ) ) == CookOutputResult::Written );
+
     // 오브젝트 고치기: 길에는 구운 메시 · 구간, 스플라인에 붙은 정적 삼각 메시 충돌. 길이 아닌 엔티티는 그대로다.
     SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( listObject, cookedScene ) );
     GameObjectManager&      objects = *built.getObjectManager();
@@ -378,7 +385,9 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
         Util::expectRoadBaked( *pReread, outputID, section );
 
         // 충돌 기하는 이 길 구간의 삼각형만이다(다른 길의 삼각형이 섞이지 않는다).
-        const PhysicsMeshShapeCache::ShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( pRoadObject->getComponent<RigidBodyComponent>()->getShapes()[0] );
+        const PhysicsShapeDesc3D::Geometry geometry = pRoadObject->getComponent<RigidBodyComponent>()->getShapes()[0].loadGeometry();
+        SW_REQUIRE_TRUE( geometry._pAsset != nullptr );
+        SW_EXPECT_TRUE( geometry._listPoint.size() < baked._listVertex.size() ); // 미리 합친 점이다
         SW_REQUIRE_TRUE( geometry._listIndex.empty() == false );
         SW_EXPECT_TRUE( geometry._listIndex.size() <= static_cast<size_t>( Util::findSection( baked, section )->_indexCount ) );
     }

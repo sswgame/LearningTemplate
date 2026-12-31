@@ -35,6 +35,7 @@
 #include "Engine/World/Destruction/FractureAsset.h"
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/World/Environment/Terrain/LayerWeightsAsset.h"
+#include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
 #include "Engine/World/TileMap/TileMapData.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
@@ -108,8 +109,9 @@ namespace sw::editor
                                                                                EditorAssetTypeRegistration::MatchRule::engineType( StrandGroomAsset::kAssetType, AssetReloadRoute::sharedCache( StrandGroomAsset::kAssetType ) ) };
         const EditorAssetTypeRegistration::MatchRule kArrHeightfieldRule[] = { BuiltinAssetTypeActionsInternal::makeRawHeightfieldRule(), EditorAssetTypeRegistration::MatchRule::engineType( HeightfieldAsset::kAssetType ) };
         /** @brief 지형이 읽을 때만 읽는다 — 엔진 캐시가 없어 핫 리로드 대상이 아니다(`TerrainComponent::reloadTerrain`). 지형 브러시가 칠해 저장한다. */
-        const EditorAssetTypeRegistration::MatchRule kArrLayerWeightsRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( LayerWeightsAsset::kAssetType ) };
-        const EditorAssetTypeRegistration::MatchRule kArrFractureRule[]     = { EditorAssetTypeRegistration::MatchRule::engineType( FractureAsset::kAssetType, AssetReloadRoute::sharedCache( FractureAsset::kAssetType ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrLayerWeightsRule[]  = { EditorAssetTypeRegistration::MatchRule::engineType( LayerWeightsAsset::kAssetType ) };
+        const EditorAssetTypeRegistration::MatchRule kArrFractureRule[]      = { EditorAssetTypeRegistration::MatchRule::engineType( FractureAsset::kAssetType, AssetReloadRoute::sharedCache( FractureAsset::kAssetType ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrMeshCollisionRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( MeshCollisionAsset::kAssetType, AssetReloadRoute::sharedCache( MeshCollisionAsset::kAssetType ) ) };
         /** @brief UI 문서다. 그 문서로 연 화면을 다시 만든다(`UISubsystem`). */
         const EditorAssetTypeRegistration::MatchRule kArrUIDocumentRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( UIDocumentAsset::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ) };
 
@@ -164,6 +166,8 @@ namespace sw::editor
     SW_EDITOR_ASSET_TYPE( LayerWeights, LayerWeightsAsset::kAssetType.getNameText(), 1700, "LayerWeights", "Layer Weights", nullptr, SW_EDITOR_ICON_NAME( "Palette" ), SW_THEME_COLOR_KEY( "Asset", "LayerWeights" ), true, false, kArrLayerWeightsRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( Fracture, FractureAsset::kAssetType.getNameText(), 1800, "Fracture", "Fractures", nullptr, SW_EDITOR_ICON_NAME( "Fracture" ), SW_THEME_COLOR_KEY( "Asset", "Fracture" ), true, true,
                           kArrFractureRule, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( MeshCollision, MeshCollisionAsset::kAssetType.getNameText(), 1810, "MeshCollision", "Mesh Collisions", nullptr, SW_EDITOR_ICON_NAME( "Fracture" ), SW_THEME_COLOR_KEY( "Asset", "Fracture" ), true, true,
+                          kArrMeshCollisionRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( StrandGroom, StrandGroomAsset::kAssetType.getNameText(), BuiltinAssetTypeActionsInternal::kStrandGroomOrder, "StrandGroom", "Grooms", nullptr, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true,
                           kArrStrandGroomRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( UIDocument, UIDocumentAsset::kAssetType.getNameText(), 1900, "UIDocument", "UI Documents", "UI Preview", SW_EDITOR_ICON_NAME( "Widget" ), SW_THEME_COLOR_KEY( "Asset", "UIDocument" ),

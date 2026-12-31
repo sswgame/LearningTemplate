@@ -14,7 +14,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/World/Physics/Collision/PhysicsMeshShapeCache.h"
+#include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/World/Physics/Jolt/JoltJobManager.h"
 #include "Engine/World/Physics/Jolt/JoltUtil.h"
@@ -989,8 +989,8 @@ namespace sw
             }
             case PhysicsShapeType3D::ConvexHull:
             {
-                const PhysicsMeshShapeCache::ShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
-                JPH::Array<JPH::Vec3>                      listPoint;
+                const PhysicsShapeDesc3D::Geometry geometry = shape.loadGeometry();
+                JPH::Array<JPH::Vec3>              listPoint;
                 listPoint.reserve( geometry._listPoint.size() );
                 for ( const float3& point : geometry._listPoint )
                 {
@@ -1004,8 +1004,8 @@ namespace sw
             }
             case PhysicsShapeType3D::TriangleMesh:
             {
-                const PhysicsMeshShapeCache::ShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
-                JPH::VertexList                            listVertex;
+                const PhysicsShapeDesc3D::Geometry geometry = shape.loadGeometry();
+                JPH::VertexList                    listVertex;
                 listVertex.reserve( geometry._listPoint.size() );
                 for ( const float3& point : geometry._listPoint )
                 {
@@ -1098,13 +1098,13 @@ namespace sw
         }
         const bool bShareable = bCooked && bRefused == false;
 
-        vector<shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData>> listMeshData;
+        vector<shared_ptr<const MeshCollisionAsset>> listMeshData;
         if ( bShareable )
         {
             listMeshData.reserve( listShape.size() );
             for ( const PhysicsShapeDesc3D& shape : listShape )
             {
-                listMeshData.push_back( PhysicsMeshShapeCache::loadGeometry( shape )._pMeshData );
+                listMeshData.push_back( shape.loadGeometry()._pAsset );
             }
             for ( const CookedShape& cooked : _listCooked )
             {

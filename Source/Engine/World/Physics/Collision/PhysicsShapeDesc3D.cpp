@@ -4,8 +4,8 @@
 
 #include "Core/Container/EnumArray.h"
 
-#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/World/Physics/Collision/PhysicsMeshShapeCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 
 namespace sw
@@ -140,11 +140,23 @@ namespace sw
                 }
             }
 
+            /** @brief 그릴 점과 삼각형입니다. 아직 읽지 않은 충돌 에셋은 빈 창이다 — 디버그 그리기가 프레임마다 파일을 읽지 않는다(그릴 바디가 있으면 바디가 에셋을 쥐고 있다). */
+            static PhysicsShapeDesc3D::Geometry findLoadedGeometry( const PhysicsShapeDesc3D& shape )
+            {
+                if ( shape._listPoint.empty() && shape._meshCollision.empty() == false )
+                {
+                    const AssetCacheBase* const pCache = SharedAssetCacheLookup::findCache( SharedAssetCache<MeshCollisionAsset>::kAssetTypeName );
+                    if ( pCache == nullptr || pCache->isCached( shape._meshCollision.path() ) == false )
+                        return {};
+                }
+                return shape.loadGeometry();
+            }
+
             static void drawHullWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
             {
                 // 껍질의 면은 백엔드가 만든다. 점 사이의 별 모양(중심에서 각 점)으로 부피만 보이게 한다.
-                const PhysicsMeshShapeCache::ShapeGeometry geometry = PhysicsMeshShapeCache::loadGeometry( shape );
-                float3                                     center{};
+                const PhysicsShapeDesc3D::Geometry geometry = findLoadedGeometry( shape );
+                float3                             center{};
                 for ( const float3& point : geometry._listPoint )
                 {
                     center += point;
@@ -159,8 +171,8 @@ namespace sw
 
             static void drawMeshWireframe( IPhysicsDebugRenderer& renderer, const PhysicsShapeDesc3D& shape, const RigidTransform& frame, const float4& color )
             {
-                const PhysicsMeshShapeCache::ShapeGeometry geometry   = PhysicsMeshShapeCache::loadGeometry( shape );
-                const size_t                               pointCount = geometry._listPoint.size();
+                const PhysicsShapeDesc3D::Geometry geometry   = findLoadedGeometry( shape );
+                const size_t                       pointCount = geometry._listPoint.size();
                 for ( size_t index = 0; index + 2 < geometry._listIndex.size(); index += 3 )
                 {
                     const uint32 indexA           = geometry._listIndex[index];
@@ -218,6 +230,28 @@ namespace sw
         return row._pMakeVolumeSamples( *this );
     }
 
+    PhysicsShapeDesc3D::Geometry PhysicsShapeDesc3D::loadGeometry() const
+    {
+        Geometry geometry;
+        if ( _listPoint.empty() == false || _meshCollision.empty() )
+        {
+            geometry._listPoint = span<const float3>{ _listPoint.data(), _listPoint.size() };
+            geometry._listIndex = span<const uint32>{ _listIndex.data(), _listIndex.size() };
+            return geometry;
+        }
+        shared_ptr<const MeshCollisionAsset> asset     = _meshCollision.load().snapshot();
+        const span<const uint32>             listIndex = asset != nullptr ? asset->findIndices( _meshSection ) : span<const uint32>{};
+        if ( listIndex.empty() )
+        {
+            SW_LOG_ERROR_ID( "PhysicsShapeDesc3D.MeshCollisionUnusable", "충돌 에셋 '%#'(구간 '%#')을 읽지 못했거나 삼각형이 없다 - 셰이프를 만들지 않는다", _meshCollision.c_str(), _meshSection.c_str() );
+            return geometry;
+        }
+        geometry._listPoint = span<const float3>{ asset->_listPoint.data(), asset->_listPoint.size() };
+        geometry._listIndex = listIndex;
+        geometry._pAsset    = std::move( asset );
+        return geometry;
+    }
+
     void PhysicsShapeDesc3D::drawWireframe( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float4& color ) const
     {
         PhysicsShapeDesc3DInternal::getRow( _type )._pDrawWireframe( renderer, *this, frame, color );
@@ -236,15 +270,15 @@ namespace sw
     bool PhysicsShapeDesc3D::isBitwiseEqual( const PhysicsShapeDesc3D& other ) const
     {
         // 칸을 더하면 이 구조 분해가 컴파일에서 멈춘다 — 비교에서 빠진 칸이 있으면 다른 바디가 남의 셰이프를 쓴다.
-        const auto& [type, halfExtents, radius, halfHeight, localPosition, localRotation, listPoint, listIndex, meshPath, meshSection, material] = other;
-        const bool bSameValues                                                                                                                   = _type == type && Memory::compare( &_radius, &radius, sizeof( radius ) ) == 0 && Memory::compare( &_halfHeight, &halfHeight, sizeof( halfHeight ) ) == 0 &&
-                                                                                                                                                   Memory::compare( &_halfExtents, &halfExtents, sizeof( halfExtents ) ) == 0;
-        const bool bSamePlace                                                                                                                    = Memory::compare( &_localPosition, &localPosition, sizeof( localPosition ) ) == 0 && Memory::compare( &_localRotation, &localRotation, sizeof( localRotation ) ) == 0;
-        const bool bSameSize                                                                                                                     = _listPoint.size() == listPoint.size() && _listIndex.size() == listIndex.size();
-        const bool bSameLayout                                                                                                                   = bSamePlace && bSameSize;
+        const auto& [type, halfExtents, radius, halfHeight, localPosition, localRotation, listPoint, listIndex, meshCollision, meshSection, material] = other;
+        const bool bSameValues                                                                                                                        = _type == type && Memory::compare( &_radius, &radius, sizeof( radius ) ) == 0 && Memory::compare( &_halfHeight, &halfHeight, sizeof( halfHeight ) ) == 0 &&
+                                                                                                                                                        Memory::compare( &_halfExtents, &halfExtents, sizeof( halfExtents ) ) == 0;
+        const bool bSamePlace                                                                                                                         = Memory::compare( &_localPosition, &localPosition, sizeof( localPosition ) ) == 0 && Memory::compare( &_localRotation, &localRotation, sizeof( localRotation ) ) == 0;
+        const bool bSameSize                                                                                                                          = _listPoint.size() == listPoint.size() && _listIndex.size() == listIndex.size();
+        const bool bSameLayout                                                                                                                        = bSamePlace && bSameSize;
         if ( bSameValues == false || bSameLayout == false )
             return false;
-        const bool bSameNames = _meshPath == meshPath && _meshSection == meshSection && _material == material;
+        const bool bSameNames = _meshCollision == meshCollision && _meshSection == meshSection && _material == material;
         return bSameNames && Memory::compare( _listPoint.data(), listPoint.data(), listPoint.size() * sizeof( float3 ) ) == 0 &&
                Memory::compare( _listIndex.data(), listIndex.data(), listIndex.size() * sizeof( uint32 ) ) == 0;
     }
