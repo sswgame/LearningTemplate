@@ -395,6 +395,12 @@ namespace sw
          *          그래서 해제 큐에 실어 현재 펜스가 통과한 다음에 재사용 풀로 되돌린다.
          */
         void releaseCommandListEntryDeferred( CommandListEntry&& entry );
+        /** @brief 여유 쌍(DIRECT)이 모자라는 수입니다. */
+        [[nodiscard]] uint32 countMissingSpareCommandListsInternal( uint32 recordedListCount ) const override;
+        /** @brief DIRECT 쌍을 @p listCount 개 만들어 풀에 넣습니다. */
+        void createSpareCommandListsInternal( uint32 listCount ) override;
+        /** @brief 닫힌 리스트와 전용 얼로케이터 한 쌍을 새로 만듭니다(어느 스레드든). 만들지 못하면 빈 쌍입니다. */
+        CommandListEntry createCommandListEntry( D3D12_COMMAND_LIST_TYPE type );
 
     private:
         struct OffscreenTargetView;
@@ -1127,7 +1133,7 @@ namespace sw
         /// @brief 지금 기록 중인 프레임 세그먼트입니다. beginFrame 이 _commandList 로 시작합니다.
         ID3D12GraphicsCommandList4* _pActiveFrameList;
         /// @brief 병렬 기록용 리스트와 얼로케이터의 재사용 풀입니다. 태스크 스레드가 동시에 빌려 가므로 잠급니다.
-        mutex                                          _commandListPoolMutex;
+        mutable mutex                                  _commandListPoolMutex;
         vector<CommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
         /// @brief 컴퓨트 큐 리스트(COMPUTE 종류)의 재사용 풀입니다. DIRECT 쌍과 섞으면 다른 큐에 낼 수 없는 리스트를 빌려 준다.
         vector<CommandListEntry> _listFreeComputeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
