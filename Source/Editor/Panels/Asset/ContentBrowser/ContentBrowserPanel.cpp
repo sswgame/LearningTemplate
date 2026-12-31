@@ -905,6 +905,14 @@ namespace sw::editor
             requestAnimationFrame();
     }
 
+    bool ContentBrowserPanel::canDeferRefresh() const
+    {
+        float2     position{};
+        const bool bLoading  = _thumbnailCache.hasPendingLoads() || _renderedThumbnailCache.hasPendingJobs();
+        const bool bFileDrop = EditorFileDrop::tryGetHover( position ) || EditorFileDrop::peekDrop( position );
+        return bLoading == false && bFileDrop == false;
+    }
+
     void ContentBrowserPanel::drawToolbar()
     {
         if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )

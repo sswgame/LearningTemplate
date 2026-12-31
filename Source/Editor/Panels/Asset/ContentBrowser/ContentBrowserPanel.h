@@ -99,6 +99,8 @@ namespace sw::editor
     protected:
         /** @brief 소스 트리, 브레드크럼, 애셋 타일/리스트를 그립니다. */
         void drawContent() override;
+        /** @brief 썸네일을 읽거나 그리는 중이 아니고 끌어온 OS 파일도 없을 때만 미룬다 — 놓은 파일은 두 프레임 안에 받지 않으면 버려진다(`EditorFileDrop::endFrame`). */
+        bool canDeferRefresh() const override;
 
         /** @brief 탭이 가려지거나 창이 접혀 내용을 그리지 않는 프레임입니다. 색인을 기다리지 않게 표시합니다. */
         void onPanelCollapsed() override;
