@@ -1969,7 +1969,7 @@ namespace sw
     {
         for ( const PhysicsCharacterMove2D& move : listMove )
         {
-            (void)moveCharacter( move._character, move._velocity, deltaTime, CharacterMotionPass::Live );
+            (void)moveCharacter( move._character, move._velocity, deltaTime * static_cast<float32>( move._stepCount ), CharacterMotionPass::Live );
         }
     }
 

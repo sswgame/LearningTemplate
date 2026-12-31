@@ -22,6 +22,7 @@
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 namespace sw
 {
@@ -53,7 +54,9 @@ namespace sw
         , _bManualSimulation{ SW_FALSE }
         , _bInnerBody{ SW_TRUE }
         , _bGrounded{ SW_FALSE }
+        , _bSignificanceMove{ SW_FALSE }
         , _reserved{ 0 }
+        , _moveSpan{}
         , _suspensionTarget{}
     {
     }
@@ -423,6 +426,7 @@ namespace sw
             _state._position  = position;
             _olderPosition    = position;
             _previousPosition = position;
+            _moveSpan         = CharacterMoveSpan{};
             return;
         }
         // 회전 · 배율만 바뀌었으면 자리는 시뮬레이션의 것이다 — 그린 자리는 두 스텝 사이(`getAlpha`)라, 그것으로 옮기면 몸을 돌리는 프레임마다 걸은 만큼이 되돌아간다.
@@ -449,7 +453,13 @@ namespace sw
         // 씬의 고정 스텝을 나눠 쓰므로 오브젝트 배속은 이 캐릭터의 적분 시간에 곱하고 큐에 넣는 속도에 곱한다. 멈춘 시계(0)는 스텝을 돌지 않고, 입력 칸은
         // 남아 다시 흐를 때 쓴다.
         const float32 timeScale = getOwner().computePhysicsTimeScale();
-        _olderPosition          = _previousPosition;
+        const bool    bResting  = _moveSpan.advance(); // 앞 이동이 이 스텝까지 이미 갔다 — 입력은 칸에 남아 다음 이동이 꺼낸다
+        if ( timeScale > 0.0f && bResting )
+            return;
+        _olderPosition                  = _previousPosition;
+        const bool   bSignificanceTimed = _bSignificanceMove == SW_TRUE && timeScale > 0.0f;
+        const uint32 period             = bSignificanceTimed ? SignificanceComponent::findFramePeriod( getOwner() ) : 1u;
+        _moveSpan.begin( period, getOwner().getName().getHash() );
         if ( timeScale <= 0.0f )
         {
             _previousPosition  = _state._position;
@@ -457,14 +467,18 @@ namespace sw
             return;
         }
         // 입력 칸에서 꺼낸다(잠금 안에서는 복사 · 비우기만). 루트 모션 · 이동 계수는 프레임의 첫 스텝에만 꺼낸다(면 속도는 프레임 시작이 이미 옮겼다).
+        // 여러 스텝을 한 번에 가는 이동은 프레임의 어느 스텝에 와도 그 사이 쌓인 것을 다 꺼내 한 번에 쓴다.
+        const uint32       moveStepCount  = _moveSpan._stepCount;
+        const bool         bLongMove      = moveStepCount > 1;
+        const bool         bTakeFrameMove = bLongMove || stepIndex == 0;
         CharacterCommand3D command{};
-        _commandSlot.edit( [&command, stepIndex]( CharacterCommand3D& pending )
+        _commandSlot.edit( [&command, bTakeFrameMove]( CharacterCommand3D& pending )
         {
             command                   = pending;
             pending._pendingJumpSpeed = 0.0f;
             pending._pendingLaunch    = float3{};
             pending._bPendingStop     = false;
-            if ( stepIndex == 0 )
+            if ( bTakeFrameMove )
             {
                 pending._pendingRootMotion = float3{};
                 pending._pendingMoveScale  = 1.0f;
@@ -474,20 +488,24 @@ namespace sw
         // 멈춤 요청은 앞 프레임에서 남은 루트 모션을 지운다 — 이번에 꺼내는 것은 멈춤 뒤에 쌓인 것이다.
         if ( command._bPendingStop )
             _frameRootMotionVelocity = float3{};
-        if ( stepIndex == 0 )
+        if ( bTakeFrameMove )
         {
-            const float32 frameSeconds = fixedDeltaTime * static_cast<float32>( stepCount > 0 ? stepCount : 1 );
+            const uint32  sharedStepCount = bLongMove ? moveStepCount : MathUtil::max( stepCount, 1u );
+            const float32 frameSeconds    = fixedDeltaTime * static_cast<float32>( sharedStepCount );
             // 루트 모션은 애니메이션이 이미 오브젝트 시간으로 낸 거리다 — 아래에서 속도에 배속을 곱하므로 여기서 나눠 둔다.
             _frameRootMotionVelocity = command._pendingRootMotion * ( 1.0f / ( frameSeconds * timeScale ) );
             _frameMoveScale          = command._pendingMoveScale;
             _reportedMoveScale.store( _frameMoveScale, std::memory_order_relaxed );
         }
-        _previousPosition   = _state._position;
-        _queuedStepVelocity = beginStep( command, _frameMoveScale, pScene->getGravity()._y, fixedDeltaTime * timeScale ) * timeScale;
-        _queuedStepSeconds  = fixedDeltaTime;
+        const float32 moveSeconds = fixedDeltaTime * static_cast<float32>( moveStepCount );
+        _previousPosition         = _state._position;
+        _queuedStepVelocity       = beginStep( command, _frameMoveScale, pScene->getGravity()._y, moveSeconds * timeScale ) * timeScale;
+        _queuedStepSeconds        = moveSeconds;
+        if ( bLongMove )
+            _frameRootMotionVelocity = float3{}; // 이 이동이 다 갔다
         pScene->setCharacterUp( _character, getUpDirection() );
         // 옮기기는 씬이 모든 캐릭터를 모아 한 번에 한다(이 스텝의 모든 `onPrePhysicsStep` 뒤, 월드 스텝 앞) — 결과는 `onPostPhysicsStep` 이 잇는다.
-        physics.queueCharacterMove( _character, _queuedStepVelocity );
+        physics.queueCharacterMove( _character, _queuedStepVelocity, moveStepCount );
     }
 
     float3 CharacterControllerComponent::beginStep( const CharacterCommand3D& command, float32 moveScale, float32 gravityY, float32 fixedDeltaTime )
@@ -648,14 +666,16 @@ namespace sw
     {
         ScenePhysicsSubsystem& physics = context.getPhysics();
         const bool             bManual = _bManualSimulation == SW_TRUE;
-        const float32          alpha   = bManual ? _motionDisplayAlpha : context.getAlpha();
         if ( _character.isValid() == false )
             return;
         // 미룬 스텝은 `onPrePhysicsStep` 이 두 자리를 이미 밀었고 결과(`_state`)는 아직 없거나(Armed) 이번 프레임에 스텝이 없다(Loaded) — 어느 쪽이든 그림은 한 스텝 뒤에 선다.
-        const bool    bStepBehind = bManual == false && physics.getDeferredStep() != PhysicsDeferredStep::None;
-        const float3& from        = bStepBehind ? _olderPosition : _previousPosition;
-        const float3& to          = bStepBehind ? _previousPosition : _state._position;
-        const float3  position    = float3::lerp( from, to, alpha ) + ( bManual ? _motionDisplayOffset : float3{} );
+        const bool bStepBehind = bManual == false && physics.getDeferredStep() != PhysicsDeferredStep::None;
+        // 손으로 돌리는 걸음은 구간을 쓰지 않는다 — 부른 쪽이 준 비로 마지막 두 자리 사이를 그린다.
+        const bool    bOlderSpan = _moveSpan.isDrawnInOlderSpan( bStepBehind );
+        const float32 alpha      = bManual ? _motionDisplayAlpha : _moveSpan.computeDrawnAlpha( bStepBehind, context.getAlpha() );
+        const float3& from       = bOlderSpan ? _olderPosition : _previousPosition;
+        const float3& to         = bOlderSpan ? _previousPosition : _state._position;
+        const float3  position   = float3::lerp( from, to, alpha ) + ( bManual ? _motionDisplayOffset : float3{} );
         // 회전 · 배율은 트랜스폼의 것이다. 이 프레임 시작 뒤에 누가 옮겼을 때만 다시 읽는다(자리는 아래에서 캐릭터 자리로 덮는다 — 전에도 그랬다).
         float3 current{};
         if ( consumeTransformChange().hasChanged() )
@@ -689,18 +709,25 @@ namespace sw
         if ( io.isWriting() && _character.isValid() == false )
             return;                // 캐릭터가 없으면 보간할 두 자리도 걸음 결과도 없다
         _physicsStep.assertHeld(); // 게임 스레드, 물리 스텝 밖 — 스텝 훅과 겹치지 않는다
-        float3 previousPosition = _previousPosition;
-        float3 position         = _state._position;
-        float3 velocity         = _state._velocity;
-        float3 groundNormal     = _state._groundNormal;
-        float3 stepVelocity     = _queuedStepVelocity;
+        float3            previousPosition = _previousPosition;
+        float3            position         = _state._position;
+        float3            velocity         = _state._velocity;
+        float3            groundNormal     = _state._groundNormal;
+        float3            stepVelocity     = _queuedStepVelocity;
+        CharacterMoveSpan moveSpan         = _moveSpan;
         io.value( previousPosition );
         io.value( position );
         io.value( velocity );
         io.value( groundNormal );
         io.value( stepVelocity );
-        if ( io.isWriting() || io.isOk() == false )
+        io.value( moveSpan._period );
+        io.value( moveSpan._stepCount );
+        io.value( moveSpan._elapsedStep );
+        const bool bBadSpan    = moveSpan._period == 0 || moveSpan._stepCount == 0; // 나누는 값이다
+        const bool bUnreadable = io.isOk() == false || bBadSpan;
+        if ( io.isWriting() || bUnreadable )
             return;
+        _moveSpan = moveSpan;
         // 캐릭터를 지을 때 두 자리를 트랜스폼(두 스텝 사이를 그린 자리)으로 잡는다 — 그대로 두면 스텝이 없는 프레임의 프레임 끝이 그린 자리끼리 다시 보간해 기록과 갈린다.
         _previousPosition    = previousPosition;
         _state._position     = position;

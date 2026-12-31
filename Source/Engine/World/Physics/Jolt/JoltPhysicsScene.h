@@ -486,6 +486,7 @@ namespace sw
             {
                 Record* _pRecord{ nullptr };
                 float3  _velocity{};
+                float32 _deltaTime{ 0.0f }; ///< 이 캐릭터가 이번에 갈 시간(스텝 길이 × `PhysicsCharacterMove::_stepCount`)
             };
 
             /** @brief 캐릭터의 기록입니다. 없는 캐릭터면 nullptr 입니다. */
@@ -529,7 +530,6 @@ namespace sw
             vector<unique_ptr<TempAllocator>> _listThreadAllocator; ///< 번호 = `EngineThreadAccess::getParallelScratchSlot()`. 청크를 처음 도는 스레드가 제 칸을 세운다(`_characterChunkTempBytes`)
             unique_ptr<TempAllocator>*        _pThreadAllocator;    ///< 위 목록의 첫 칸(`moveBatch` 가 병렬 구간 앞에서 적는다 — 청크는 컨테이너를 만지지 않는다)
             vector<MoveJob>                   _listMoveJob;         ///< 지금 일괄 이동의 칸(`moveBatch` 동안만 뜻이 있다 — 청크가 읽기만 한다)
-            float32                           _moveDeltaTime;       ///< 지금 일괄 이동의 스텝 길이(청크가 읽는다)
             uint32                            _moveChunkCount;      ///< 지금 일괄 이동의 청크 수(청크가 읽는다)
             uint32                            _batchSequence;       ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
         };

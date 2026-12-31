@@ -301,6 +301,7 @@ namespace sw
     {
         PhysicsCharacterHandle      _character{};
         typename TDimension::Vector _velocity{};
+        uint32                      _stepCount{ 1 }; ///< 이 이동이 한 번에 가는 스텝 수. 중요도가 낮은 캐릭터는 여러 스텝치를 한 번에 간다(`CharacterMoveSpan`)
     };
 
     using PhysicsCharacterMove3D = PhysicsCharacterMove<PhysicsDimension3D>;

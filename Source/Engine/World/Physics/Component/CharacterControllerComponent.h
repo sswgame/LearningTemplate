@@ -77,6 +77,39 @@ namespace sw
     };
 
     /**
+     * @struct CharacterMoveSpan
+     * @brief 이동 한 번이 덮는 고정 스텝 수와 그 안의 자리입니다 — 중요도가 낮은 캐릭터는 주기만큼의 스텝을 한 번에 가고 나머지 스텝은 쉰다(언리얼 Significance Manager 로 이동 틱 간격을 늘리는 자리).
+     * @details 이동은 구간의 첫 스텝에 끝까지 가고 그림이 구간 동안 앞 자리에서 새 자리로 간다. 주기가 1 이면 구간이 늘 한 스텝이라 LOD 가 없을 때와 비트까지 같다.
+     */
+    struct CharacterMoveSpan
+    {
+        uint32 _period{ 1 };         ///< 구간을 정할 때의 주기
+        uint32 _stepCount{ 1 };      ///< 지금 구간의 스텝 수
+        uint32 _olderStepCount{ 1 }; ///< 앞 구간의 스텝 수. 미룬 스텝의 그림이 읽는다
+        uint32 _elapsedStep{ 0 };    ///< 구간을 연 뒤 지난 스텝 수
+
+        /** @brief 스텝 하나를 보냅니다. 구간이 아직 남았으면(이번 스텝은 쉰다) true 입니다. */
+        [[nodiscard]] bool advance() { return ++_elapsedStep < _stepCount; }
+        /** @brief 새 구간을 엽니다. 주기가 바뀐 첫 구간은 @p phase 로 길이를 갈라, 함께 멀어진 캐릭터들이 같은 스텝에 몰리지 않습니다. */
+        void begin( uint32 period, uint32 phase )
+        {
+            _olderStepCount = _stepCount;
+            _stepCount      = period == _period ? period : 1 + phase % period;
+            _period         = period;
+            _elapsedStep    = 0;
+        }
+        /** @brief 그림이 앞 구간에 있으면 true 입니다(미룬 스텝이 새 구간을 막 열었다). */
+        [[nodiscard]] bool isDrawnInOlderSpan( bool bStepBehind ) const { return bStepBehind && _elapsedStep == 0; }
+        /** @brief 스텝 사이의 비 @p alpha 를 그림이 있는 구간(`isDrawnInOlderSpan`) 안의 비로 바꿉니다. */
+        [[nodiscard]] float32 computeDrawnAlpha( bool bStepBehind, float32 alpha ) const
+        {
+            if ( isDrawnInOlderSpan( bStepBehind ) )
+                return ( static_cast<float32>( _olderStepCount - 1 ) + alpha ) / static_cast<float32>( _olderStepCount );
+            return ( static_cast<float32>( _elapsedStep - ( bStepBehind ? 1u : 0u ) ) + alpha ) / static_cast<float32>( _stepCount );
+        }
+    };
+
+    /**
      * @brief 한 걸음의 이동 입력입니다 — 이동기가 의도에서 만든다. 걸음 하나가 (상태, 입력)만의 함수가 되게, 컨트롤러에 남는 요청(`setMoveVelocity` …)과 같은 값을 걸음마다 통째로 준다.
      */
     struct CharacterMotionInput
@@ -312,7 +345,7 @@ namespace sw
         /** @brief 캐릭터를 다시 지으며 트랜스폼(두 스텝 사이를 그린 자리)에서 잡은 걸음 결과(`_state`)를 키에서 되돌린 백엔드 캐릭터의 것으로 바꿉니다. */
         void onSimulationStateRestored( ScenePhysicsSubsystem& physics ) override;
         /**
-         * @brief 보간하는 앞 스텝 자리와 마지막 걸음의 자리 · 속도 · 바닥 법선 · 내려 한 속도를 리플레이 키에 싣고 되읽습니다(`PhysicsComponent::serializeStepState`). 캐릭터가 없으면 싣지 않는다.
+         * @brief 보간하는 앞 스텝 자리와 마지막 걸음의 자리 · 속도 · 바닥 법선 · 내려 한 속도 · 이동 구간을 리플레이 키에 싣고 되읽습니다(`PhysicsComponent::serializeStepState`). 캐릭터가 없으면 싣지 않는다.
          * @details 자리 둘은 프레임 끝의 그리는 보간이, 속도는 상태 해시(`hashCombineState`)가, 나머지는 이동기가 다음 스텝 앞에 읽는다. 되읽기는 캐릭터가 서기 전(되돌린 직후)에도 받는다.
          */
         void serializeStepState( StateIO& io ) override;
@@ -445,8 +478,12 @@ namespace sw
         PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep a kinematic capsule body on the character so triggers, cloth and sensors feel it (it also pushes dynamic bodies harder)" )
         uint8 _bInnerBody : 1;
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: stood on a floor after the last step" )
-        uint8                  _bGrounded : 1; ///< 마지막 스텝 뒤 바닥을 딛고 있었다(`_state._bGrounded` — 복원한 뒤 첫 스텝 앞에도 이동기가 읽는다)
-        [[maybe_unused]] uint8 _reserved  : 2;
+        uint8 _bGrounded : 1; ///< 마지막 스텝 뒤 바닥을 딛고 있었다(`_state._bGrounded` — 복원한 뒤 첫 스텝 앞에도 이동기가 읽는다)
+        /// 기본 끔 — 켜면 낮은 단계의 충돌 · 입력 반응이 주기만큼 성기다. 점프 · 발사 · 멈춤은 다음 이동까지 기다리고, 쉬는 프레임에만 있던 필드 · 오르기 요청은 듣지 않는다.
+        PROPERTY( Category = "Character", DisplayName = "Significance Move", Tooltip = "Move once per significance frame period (in fixed steps) instead of every step while the Significance component rates this object low" )
+        uint8                  _bSignificanceMove : 1;
+        [[maybe_unused]] uint8 _reserved          : 1;
+        CharacterMoveSpan      _moveSpan; ///< 지금 이동이 덮는 스텝(`_bSignificanceMove`). 물리 스텝만 쓴다
         PROPERTY( NoSave )
         Subscription::Target<> _suspensionTarget; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
     };

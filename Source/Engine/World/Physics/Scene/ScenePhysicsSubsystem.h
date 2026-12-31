@@ -522,8 +522,9 @@ namespace sw
         /**
          * @brief 이번 스텝의 3D 캐릭터 이동 하나를 넣습니다(`onPrePhysicsStep` 안에서만). 모든 단계의 `onPrePhysicsStep` 뒤, 씬 step 앞에 한 번에 움직인다
          *        (`IPhysicsScene3D::moveCharacters`, 감사 S-8) — 결과는 `onPostPhysicsStep` 에서 `getCharacterState` 로 읽는다.
+         *        @p stepCount 스텝치를 한 번에 간다(`CharacterMoveSpan`).
          */
-        void queueCharacterMove( PhysicsCharacterHandle character, const float3& velocity );
+        void queueCharacterMove( PhysicsCharacterHandle character, const float3& velocity, uint32 stepCount );
 
         /**
          * @brief 마지막 `step` 이 모은 접촉 이벤트를 나눠 줍니다(`ScenePhysicsEventsSubsystem::update`, `FlushPostPhysics` 단계). 나눠 줄 것이 없거나 이미 나눠 줬으면 아무것도 하지 않습니다.

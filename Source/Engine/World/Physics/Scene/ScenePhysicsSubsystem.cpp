@@ -1517,9 +1517,9 @@ namespace sw
         _listWrite.clear();
     }
 
-    void ScenePhysicsSubsystem::queueCharacterMove( PhysicsCharacterHandle character, const float3& velocity )
+    void ScenePhysicsSubsystem::queueCharacterMove( PhysicsCharacterHandle character, const float3& velocity, uint32 stepCount )
     {
-        _listCharacterMove3D.push_back( PhysicsCharacterMove3D{ character, velocity } );
+        _listCharacterMove3D.push_back( PhysicsCharacterMove3D{ character, velocity, stepCount } );
     }
 
     void ScenePhysicsSubsystem::flushCharacterMoves( float32 fixedDeltaTime )
