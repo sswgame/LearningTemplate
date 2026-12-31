@@ -159,8 +159,10 @@ namespace sw
          * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 둘은 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
          *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getStorage` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
          */
+        REFLECT( DevReflect )
         struct SW_KIT_API State
         {
+            REFLECT_BODY( DevReflect );
             MonsterStorage _storage;
             MonsterBattle  _battle;
 

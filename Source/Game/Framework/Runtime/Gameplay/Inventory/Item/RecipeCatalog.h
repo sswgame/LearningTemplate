@@ -133,12 +133,17 @@ namespace sw
      * @details 대기열은 작업을 넣을 때 재료를 모두 가져가고(취소하면 돌려준다) 하나가 끝날 때마다 결과를 인벤토리에 넣는다. 공간이 없으면 그 작업은 기다린다.
      *          레시피 카탈로그는 소유하지 않고 참조만 한다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API Crafter
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 대기열에서 만드는 중인 작업 하나입니다. */
+        REFLECT( DevReflect )
         struct Job
         {
+            REFLECT_BODY( DevReflect );
             hashed_string _recipeID{};
             float32       _remaining{ 0.0f };
             int32         _count{ 1 }; ///< 남은 횟수(하나씩 끝남)

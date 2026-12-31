@@ -40,6 +40,7 @@ namespace sw
             constexpr const utf8* kParsingDevEntryExtensionBaseTypes = "dev_entry_extension_base_types";
             constexpr const utf8* kParsingTypeStripPrefixes          = "type_strip_prefixes";
             constexpr const utf8* kParsingCheckSkipPaths             = "check_skip_paths";
+            constexpr const utf8* kParsingDevStateExemptPaths        = "dev_state_exempt_paths";
 
             // tuning.*
             constexpr const utf8* kMaxParallelParses         = "max_parallel_parses";
@@ -266,6 +267,7 @@ namespace sw
                 {&ParserConfig::_listDevEntryExtensionBaseType,  true, jsonkey::kParsingDevEntryExtensionBaseTypes},
                 {          &ParserConfig::_listTypeStripPrefix,  true,          jsonkey::kParsingTypeStripPrefixes},
                 {            &ParserConfig::_listCheckSkipPath, false,             jsonkey::kParsingCheckSkipPaths},
+                {       &ParserConfig::_listDevStateExemptPath,  true,        jsonkey::kParsingDevStateExemptPaths},
             };
 
             static void applyParsingSection( ParserConfig& config, const nlohmann::json& jsonSection )
@@ -451,6 +453,7 @@ namespace sw
         , _listDevEntryExtensionBaseType{}
         , _listTypeStripPrefix{}
         , _listCheckSkipPath{}
+        , _listDevStateExemptPath{}
         , _listLoadedFile{}
         , _maxParallelParses{ 0 }
         , _minTranslationUnitsForPCH{ 0 }
@@ -561,6 +564,11 @@ namespace sw
     bool ParserConfig::isCheckSkipped( const string_view headerPath ) const
     {
         return ParserConfigInternal::hasAnyPathPart( headerPath, _listCheckSkipPath );
+    }
+
+    bool ParserConfig::isDevStateExempt( const string_view headerPath ) const
+    {
+        return ParserConfigInternal::hasAnyPathPart( headerPath, _listDevStateExemptPath );
     }
 
     bool ParserParams::parse( const int32 argc, utf8* argv[] )

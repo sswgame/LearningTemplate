@@ -55,7 +55,7 @@ namespace sw
         , _runner{}
         , _thinkSchedule{}
         , _pressedButtonMask{ 0 }
-        , _blackboard{}
+        , _blackboard{ owner }
         , _stateName{}
         , _pending{}
         , _destination{}

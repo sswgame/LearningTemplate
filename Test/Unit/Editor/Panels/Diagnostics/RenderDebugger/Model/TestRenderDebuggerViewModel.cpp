@@ -6,7 +6,7 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
+#include "Dev/Tools/Diagnostics/StateChangeHistorySubsystem.h"
 
 #include "Editor/Panels/Diagnostics/RenderDebugger/Model/RenderDebuggerViewModel.h"
 
@@ -260,21 +260,25 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, VisibleTabRequestsStatsOnlyWhileShown
 
 SW_TEST_CASE( RenderDebuggerViewModelTest, MaterialChangesTabListsTheRecordedValues )
 {
-    MaterialChangeHistorySubsystem   history;
+    StateChangeHistorySubsystem   history;
     RenderDebuggerViewModel          viewModel;
     RenderDebuggerViewModel::Sources sources{};
     sources._pMaterialChange = &history;
     (void)viewModel.gather( sources );
     viewModel.setMaterialRecording( true );
-    SW_EXPECT_TRUE( history.isRecording() );
+    SW_EXPECT_TRUE( history.isRecording( StateChangeType::Parameter ) );
+    SW_EXPECT_TRUE( history.isRecording( StateChangeType::Material ) );
+    SW_EXPECT_FALSE( history.isRecording( StateChangeType::Action ) ); // 이 창이 보이지 않는 종류는 켜지 않는다
 
-    MaterialChange change{};
+    StateChange change{};
     change._pOwner    = &history;
     change._ownerName = "Brick";
     change._name      = hashed_string( "_roughness" );
     change._previous  = "1";
     change._current   = "0.5";
-    history.getMaterialChangeListener().recordMaterialChange( change );
+    history.getStateChangeListener().recordStateChange( change );
+    change._type = StateChangeType::Blackboard; // 머티리얼이 아닌 줄은 이 탭에 나오지 않는다
+    history.getStateChangeListener().recordStateChange( change );
 
     viewModel.selectTab( RenderDebuggerTab::MaterialChanges );
     const RenderDebuggerState& state = viewModel.gather( sources );

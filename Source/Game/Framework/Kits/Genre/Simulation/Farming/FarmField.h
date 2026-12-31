@@ -30,9 +30,11 @@ namespace sw
      * @details 담긴 것은 가방에서 꺼낸 조각 그대로다(`InventorySlot` — 경매 · 택배 · 노점이 맡은 물건과 같은 꼴). id 와 수만 적으면 묶음의 품질이 사라져 품질별 값을 매길 수 없다.
      *          조각은 합치지 않고 넣은 차례로 둔다(합치면 수가 int32 를 넘는다).
      */
+    REFLECT( DevReflect )
     class SW_KIT_API FarmShippingBin
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kStateFormat{ "FSHP" };
 
         /** @brief @p inoutBag 에서 꺼내 출하함에 넣습니다(품질째). 가방에 모자라면 아무것도 바꾸지 않고 false 를 반환합니다. */
@@ -95,12 +97,17 @@ namespace sw
      *          3. 물은 매일 마른다. 비 오는 날은 갈아 둔 타일이 모두 물을 받은 채로 시작한다.
      *          카탈로그는 빌려 쓰므로 밭보다 오래 살아야 한다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API FarmField
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 밭 타일 하나입니다. */
+        REFLECT( DevReflect )
         struct Tile
         {
+            REFLECT_BODY( DevReflect );
             hashed_string _cropID{};    ///< 비어 있으면 작물이 없다
             int32         _growth{ 0 }; ///< 물을 받고 지난 날 수
             uint8         _bTilled{ SW_FALSE };

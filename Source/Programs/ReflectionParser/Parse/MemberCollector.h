@@ -120,12 +120,13 @@ namespace sw
          * @details 선언 없는 멤버는 저장 · 스트리밍 · 되돌리기 · 핫 리로드에서 조용히 빠진다 — 새 멤버가 어느 쪽인지 적지 않으면 생성이 멈춘다. `PROPERTY( CustomSave )` 는 이 형식이나
          *          기반에 `serializeState` · `serializeGameState` 가 있어야 한다. 상태를 싣지 않는 형식에서 단독 `NoSave` 는 개발 구성 칸이 되는 멤버에만 적고
          *          (`classifyDevProperty`), 단독 `CustomSave` 는 적지 않는다(뜻이 없는 선언이 남지 않게).
+         *          `CustomSave` 멤버의 형식(컨테이너면 원소)은 `REFLECT( DevReflect )` 를 단다 — 손으로 싣는 값도 개발 화면에서 보이게(표지를 달 수 없는 층은 `ParserConfig::isDevStateExempt`).
          */
         [[nodiscard]] bool validateStateDeclarations( CXCursor recordCursor );
         /** @brief 단독 상태 선언 멤버 @p field 가 개발 구성 칸이 되는 꼴입니다. @p listBaseFieldName 은 기반 클래스들의 데이터 멤버 이름입니다. 오류를 내지 않는다. */
         DevPropertyCategory classifyDevProperty( const CollectedField& field, const vector<string>& listBaseFieldName ) const;
         /**
-         * @brief 상태 선언 멤버(`NoSave` · `CustomSave` 단독)를 개발 구성 칸(`ParsedTypeInfo::_listDevProperty`)으로 모읍니다.
+         * @brief 상태 선언 멤버(`NoSave` · `CustomSave` 단독)와 `REFLECT( DevReflect )` 형식의 선언 없는 멤버를 개발 구성 칸(`ParsedTypeInfo::_listDevProperty`)으로 모읍니다.
          * @details 판정은 `classifyDevProperty` 하나다. 평범한 값은 형식 · 컨테이너 정보까지, 그 밖의 형식은 자리(오프셋)와 형식 이름만 든 칸이 된다.
          *          기반 클래스 · `RemovedField` 와 이름이 같은 멤버는 표지로 둔다 — `requireCodeProperty` 가 병합 목록을 먼저 찾아 기반의 같은 이름 칸을 돌려줄 수 있다.
          *          언리얼은 `UPROPERTY` 없는 멤버를 반사하지 않고 `Transient` 도 칸으로 둔다. 여기는 배포 등록 비용 0 을 지키려고 칸을 개발 구성에만 낸다(사용자 결정 2026-12-20:

@@ -12,6 +12,8 @@
 
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class WesternCatalog;
@@ -22,9 +24,11 @@ namespace sw
      * @details 터지기 전에는 시간이 흐르지 않는다 — 디렉터가 기수가 다가온 뒤부터 `update` 를 부른다. 구성이 데이터라 같은 코드로 길목마다 다른 무리를 세운다(레드 데드 리뎀션 2 의 길목 매복, 기억에 의존한 비교).
      *          표와 카탈로그는 빌린다(매복보다 오래 산다). 상태는 감독의 것뿐이다 — 선 습격자의 종류는 감독의 살아 있는 목록이 든다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API WesternEncounter
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 구성 표 @p table 과 씨앗으로 엽니다. 표의 항목 가운데 @p catalog 의 `<Raider>` 가 아닌 것이 있으면 오류를 남기고 nullopt 입니다. */
         [[nodiscard]] static optional<WesternEncounter> make( const WesternCatalog& catalog, const SpawnTable& table, uint32 seed );
 

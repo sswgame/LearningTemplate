@@ -133,6 +133,7 @@ namespace sw
 
     private:
         vector<Entry>         _listEntry;
+        string                _assetName;  ///< 읽은 파일의 이름(변경 이력 · 오류 로그가 어느 묶음인지 적는다). 코드로 만든 묶음이면 비었다
         MaterialRenderVersion _generation; ///< 값이 바뀔 때마다 오른다 — 묶은 머티리얼이 다시 패킹하므로 렌더 값의 전역 번호도 오른다
     };
 

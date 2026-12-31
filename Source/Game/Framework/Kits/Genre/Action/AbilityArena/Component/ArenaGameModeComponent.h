@@ -80,8 +80,10 @@ namespace sw
     {
     public:
         /** @brief 스폰한 유닛 하나입니다. 쓰러짐을 세고 정리하기까지의 시간을 보관합니다. */
+        REFLECT( DevReflect )
         struct Unit
         {
+            REFLECT_BODY( DevReflect );
             GameObjectHandle    _object{};
             GameObjectHandle    _controller{};                            ///< 적을 조종하는 AI 조종자의 오브젝트(플레이어는 비어 있다. 플레이어 조종자는 다시 스폰한 몸을 다시 조종한다).
             optional<Countdown> _death{};                                 ///< 쓰러졌으면 정리하기까지 남은 시간
@@ -203,8 +205,10 @@ namespace sw
         struct ProjectileRequest;
 
         /** @brief 날고 있는 탄 하나가 실은 이펙트 스펙입니다. 탄 id(`ProjectileState::_id`)로 찾고, 탄이 끝나면 지웁니다. */
+        REFLECT( DevReflect )
         struct ProjectilePayload
         {
+            REFLECT_BODY( DevReflect );
             AbilityEffectSpec _damageEffect{};
             AbilityEffectSpec _extraEffect{};
             uint32            _projectileID{ 0 };
@@ -349,8 +353,10 @@ namespace sw
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _unitIDs{}; ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
         /** @brief 연계가 선 대상 · 마지막에 친 일원입니다. */
+        REFLECT( DevReflect )
         struct PendingLinkAttack
         {
+            REFLECT_BODY( DevReflect );
             uint32 _targetUnitID{ IDAllocator<uint32>::kInvalid };
             uint32 _attackerUnitID{ IDAllocator<uint32>::kInvalid };
         };

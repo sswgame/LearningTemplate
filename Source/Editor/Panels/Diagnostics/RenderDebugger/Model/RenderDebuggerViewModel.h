@@ -27,7 +27,7 @@
 namespace sw
 {
     class FrameProfilerSubsystem;
-    class MaterialChangeHistorySubsystem;
+    class StateChangeHistorySubsystem;
     class RenderDebugRegistrySubsystem;
 } // namespace sw
 
@@ -132,7 +132,7 @@ namespace sw::editor
             static uint32 makeLinkID( uint32 link ) { return link + 1; }
         };
 
-        /** @brief 머티리얼 변경 표의 한 줄입니다(`MaterialChangeHistorySubsystem::Record` 를 보이는 글로 푼 것). */
+        /** @brief 머티리얼 변경 표의 한 줄입니다(`StateChangeHistorySubsystem::Record` 를 보이는 글로 푼 것). */
         struct MaterialChangeRow
         {
             string      _target;   ///< 주인 이름과 파라미터 · 스위치 이름
@@ -185,7 +185,7 @@ namespace sw::editor
             shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};         ///< 가림 타일 CPU 사본(`HZBOcclusion::getSnapshot`)
             RenderCullStats                         _cull{};               ///< 주 시점 컬링 통계
             vector<RenderViewCullStats>             _listCullView{};       ///< 컬링 시점마다의 수(장면 · 그림자)
-            MaterialChangeHistorySubsystem*         _pMaterialChange{ nullptr };
+            StateChangeHistorySubsystem*            _pMaterialChange{ nullptr };
         };
 
         /** @brief 에디터가 든 원천(우편함 · 프로파일러 · 렌더러의 가림 사본)을 찾습니다. 창(View)은 모델 · 렌더러 헤더를 넣지 않으므로 여기서 찾는다. */
@@ -221,9 +221,9 @@ namespace sw::editor
         void refreshBuffer();
         /** @brief 칸 해석을 정합니다. */
         void setBufferScalar( BufferViewScalar scalar );
-        /** @brief 머티리얼 변경 기록을 켜거나 끕니다. 창을 닫아도 남는다 — 게임을 하며 모은 뒤 열어 본다(HUD · `material.changes` 와 같은 기록). */
+        /** @brief 상태 변경 이력의 머티리얼 종류를 모두 켜거나 끕니다. 창을 닫아도 남는다 — 게임을 하며 모은 뒤 열어 본다(HUD · `state.changes` 와 같은 기록). */
         void setMaterialRecording( bool bRecording );
-        /** @brief 머티리얼 변경 기록을 비웁니다. */
+        /** @brief 상태 변경 이력을 비웁니다. 기록부가 하나라 다른 종류(블랙보드 · 동작)의 줄도 함께 비운다. */
         void clearMaterialChanges();
 
     private:

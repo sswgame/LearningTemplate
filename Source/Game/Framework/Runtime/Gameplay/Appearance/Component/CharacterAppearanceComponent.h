@@ -498,12 +498,17 @@ namespace sw
          * @brief 물리로 떨어져 놓은 소켓 부품의 목록입니다. 해석에서 빠져도 바디가 살아 있어 상태에 싣고 읽을 때 다시 세운다.
          * @details 놓은 차례가 정체다(`recordDerivedOrder` 의 열쇠). 주인보다 오래 살면 그 정체가 끊겨, 끝날 때 · 풀 반환 · 상태를 다시 읽을 때 모두 지운다.
          */
+        REFLECT( DevReflect )
         class ReleasedPartList
         {
         public:
+            REFLECT_BODY( DevReflect );
+
             /** @brief 놓은 부품 하나입니다. */
+            REFLECT( DevReflect )
             struct Entry
             {
+                REFLECT_BODY( DevReflect );
                 GameObjectHandle _object{};
                 hashed_string    _partName{};
                 hashed_string    _asset{};

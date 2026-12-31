@@ -79,8 +79,10 @@ namespace sw
     };
 
     /** @brief 격자 위에 생긴 서식지 하나입니다. */
+    REFLECT( DevReflect )
     struct HabitatInstance
     {
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kNoHabitat = 0; ///< 서식지 번호 없음. 번호는 1 부터 나간다
 
         hashed_string _habitatID{};

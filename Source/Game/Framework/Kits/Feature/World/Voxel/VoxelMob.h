@@ -48,8 +48,10 @@ namespace sw
     };
 
     /** @brief 살아 있는 몹 하나입니다. */
+    REFLECT( DevReflect )
     struct VoxelMob
     {
+        REFLECT_BODY( DevReflect );
         VoxelBody _body{};
         Countdown _attackWait{}; ///< 다음 공격까지
         uint32    _spawnID{ 0 };
@@ -62,9 +64,11 @@ namespace sw
      * @details shortcut: 몹 종류는 하나(표의 항목 이름과 상관없이 같은 규칙)이고 지표에만 생긴다(동굴 속은 비어 있다), 종류를 늘리거나 동굴 몹이 필요하면
      *          항목별 규칙과 기둥 안의 빈 칸 탐색을 더한다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API VoxelMobManager
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kStateFormat{ "VXMB" };
         static constexpr int32           kMaxMobs = 32; ///< 저장본에서 받는 상한
 

@@ -111,8 +111,10 @@ namespace sw
     {
     public:
         /** @brief 사람 하나입니다. */
+        REFLECT( DevReflect )
         struct CrewMember
         {
+            REFLECT_BODY( DevReflect );
             HealthStateMachine _healthStateMachine{};
             ScavengerInventory _carry{};
             hashed_string      _areaID{};                   ///< 있는 곳이다(`ship`, `outside`, 시설 방)

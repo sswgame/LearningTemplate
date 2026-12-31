@@ -22,7 +22,7 @@
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
+#include "Engine/Diagnostics/Observability/IStateChangeListener.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
@@ -953,9 +953,9 @@ namespace sw
         MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr )
             return false;
-        const bool                 bKeyword = pProp->usesShaderKeyword();
-        const MaterialChangeType   type     = bKeyword ? MaterialChangeType::Permutation : MaterialChangeType::Parameter;
-        const ScopedMaterialChange change( type, this, getName(), name, [pProp]
+        const bool              bKeyword = pProp->usesShaderKeyword();
+        const StateChangeType   type     = bKeyword ? StateChangeType::Permutation : StateChangeType::Parameter;
+        const ScopedStateChange change( type, this, getName(), name, [pProp]
         { return pProp->getValueText(); } );
         // 쓰지 못한 글(모르는 enum 이름 등)은 프로퍼티 값으로도 남기지 않는다 — 버퍼와 저장되는 값이 어긋나지 않게.
         string previousValue = std::move( pProp->_value );
@@ -1005,7 +1005,7 @@ namespace sw
         }
         if ( pSwitch->_bEnabled != bEnabled )
         {
-            const ScopedMaterialChange change( MaterialChangeType::Permutation, this, getName(), name, [pSwitch]
+            const ScopedStateChange change( StateChangeType::Permutation, this, getName(), name, [pSwitch]
             { return string( pSwitch->_bEnabled ? "on" : "off" ); } );
             pSwitch->_bEnabled = bEnabled;
             _defineCache.markChanged( this );
