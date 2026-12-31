@@ -74,7 +74,7 @@ namespace sw::editor
         /** @brief 범위 @p scope 의 묶음에 줄을 더합니다. 묶음이 없으면 만듭니다. */
         void addRow( const EditorKeyScope& scope, ShortcutRow row );
         /** @brief 레이어 이름이 @p layerName 인 묶음입니다. 없으면(그 범위에 키를 지정할 명령이 없다) nullptr 입니다. */
-        const ShortcutScopeGroup* findGroup( string_view layerName ) const;
+        ShortcutScopeGroup* findGroup( string_view layerName );
         /** @brief 묶음 @p group 의 줄 가운데 거르기를 지난 것을 머리줄과 함께 `_listVisibleRow` 에 더합니다. */
         void appendVisibleRows( const ShortcutScopeGroup& group, string_view filter );
 

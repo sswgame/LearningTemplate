@@ -39,6 +39,5 @@ namespace sw::editor
         inline constexpr EditorPanelID kHierarchy{ "hierarchy" };            ///< 오브젝트 명령의 키 범위(`EditorKeyScope::panel`)
         inline constexpr EditorPanelID kConsole{ "console" };                ///< 로그 복사 키의 범위
         inline constexpr EditorPanelID kTileMap{ "tile_map" };               ///< 타일 도구 키의 범위
-        inline constexpr EditorPanelID kShortcuts{ "shortcuts" };            ///< 단축키 창 — Help 메뉴의 명령이 연다
     } // namespace editorpanel
 } // namespace sw::editor

@@ -13,7 +13,9 @@ namespace sw::editor
     {
         static constexpr const utf8* kEditUndo            = "edit.undo";
         static constexpr const utf8* kEditRedo            = "edit.redo";
+        static constexpr const utf8* kBuildCompileGame    = "build.compileGame";
         static constexpr const utf8* kBuildCompileAll     = "build.compileAll";
+        static constexpr const utf8* kBuildCancel         = "build.cancel";
         static constexpr const utf8* kPlayStart           = "play.start";
         static constexpr const utf8* kPlaySimulate        = "play.simulate";
         static constexpr const utf8* kPlayPause           = "play.pause";

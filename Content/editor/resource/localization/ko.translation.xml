@@ -4974,9 +4974,6 @@
 		       text="저장된 활성 씬을 에디터 없이 새 창(별도 프로세스)으로 띄웁니다"
 		       sourceHash="0ccb77c002ede9e6" />
 		<entry key="Lens Flare" text="렌즈 플레어" sourceHash="4e43ba388d15ff75" />
-		<entry key="Lists every editor command with its keys and changes the keys"
-		       text="모든 에디터 명령을 키와 함께 보여 주고 키를 바꿉니다"
-		       sourceHash="3b3332f2b09d612a" />
 		<entry key="Lists every shortcut by the window it works in, and lets you change it"
 		       text="모든 단축키를 쓰는 창별로 보여 주고, 바꿀 수 있게 합니다"
 		       sourceHash="df65eb0a1b9af052" />

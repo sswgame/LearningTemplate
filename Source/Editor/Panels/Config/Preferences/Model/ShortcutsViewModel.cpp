@@ -63,9 +63,9 @@ namespace sw::editor
         return _listVisibleRow;
     }
 
-    const ShortcutScopeGroup* ShortcutsViewModel::findGroup( string_view layerName ) const
+    ShortcutScopeGroup* ShortcutsViewModel::findGroup( string_view layerName )
     {
-        for ( const ShortcutScopeGroup& group : _listGroup )
+        for ( ShortcutScopeGroup& group : _listGroup )
         {
             if ( layerName == string_view{ group._scope.getLayerName() } )
                 return &group;
@@ -110,17 +110,13 @@ namespace sw::editor
 
     void ShortcutsViewModel::addRow( const EditorKeyScope& scope, ShortcutRow row )
     {
-        const string layerName = scope.getLayerName();
-        for ( ShortcutScopeGroup& group : _listGroup )
+        ShortcutScopeGroup* pGroup = findGroup( scope.getLayerName() );
+        if ( pGroup == nullptr )
         {
-            if ( group._scope.getLayerName() != layerName )
-                continue;
-            group._listRow.push_back( std::move( row ) );
-            return;
+            pGroup         = &_listGroup.emplace_back();
+            pGroup->_scope = scope;
         }
-        ShortcutScopeGroup& group = _listGroup.emplace_back();
-        group._scope              = scope;
-        group._listRow.push_back( std::move( row ) );
+        pGroup->_listRow.push_back( std::move( row ) );
     }
 
     void ShortcutsViewModel::appendVisibleRows( const ShortcutScopeGroup& group, string_view filter )
