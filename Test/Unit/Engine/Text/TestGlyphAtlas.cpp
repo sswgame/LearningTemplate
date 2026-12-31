@@ -4,6 +4,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Text/GlyphAtlas.h"
 #include "Engine/Text/GlyphCache.h"
 
@@ -310,6 +311,76 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheFrameClockRevivesTheBudgetEveryFrame )
         SW_EXPECT_EQUAL( frame, rasterizer.getRasterizeCount() );
     }
     SW_EXPECT_EQUAL( kGlyphCount, readyCount ); // 다 만들어졌다
+}
+
+/** @brief [GlyphAtlasTest] 한꺼번에 만들어도(굽기는 워커) 하나씩 만든 것과 자리 · 바이트가 같다 — 겹친 요청은 한 번만 굽고, 공백은 사각형 없이 든다 */
+SW_TEST_CASE( GlyphAtlasTest, GlyphCacheBatchMatchesOneByOne )
+{
+    constexpr uint32                         kGlyphCount = 200;
+    sw::vector<sw::GlyphCache::Request>      listRequest;
+    sw::test::FakeFontRasterizer             arrRasterizer[2];
+    const sw::FontFaceID                     face = arrRasterizer[0].loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
+    SW_REQUIRE_TRUE( arrRasterizer[1].loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" ) == face );
+    for ( sw::test::FakeFontRasterizer& rasterizer : arrRasterizer )
+    {
+        rasterizer.setSDFSize( GlyphRetainFixture::kGlyphSize );
+        rasterizer.fillByGlyphIndex();
+    }
+    for ( uint32 index = 0; index < kGlyphCount; ++index )
+    {
+        listRequest.push_back( sw::GlyphCache::Request{ face, ' ' + index } );
+        listRequest.push_back( sw::GlyphCache::Request{ face, ' ' + index / 2 } ); // 겹친 요청
+    }
+    sw::GlyphCache oneByOne( arrRasterizer[0], sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
+    sw::GlyphCache batch( arrRasterizer[1], sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
+    for ( const sw::GlyphCache::Request& request : listRequest )
+    {
+        SW_REQUIRE_TRUE( oneByOne.getOrCreateGlyph( request._face, request._glyphIndex, 1 )._status == sw::GlyphLookupStatus::Ready );
+    }
+    batch.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1 );
+    SW_EXPECT_EQUAL( kGlyphCount, arrRasterizer[1].getRasterizeCount() );
+
+    sw::vector<uint8> bytes( static_cast<size_t>( GlyphRetainFixture::kGlyphSize ) * GlyphRetainFixture::kGlyphSize );
+    for ( uint32 index = 0; index < kGlyphCount; ++index )
+    {
+        const sw::CachedGlyph* const pExpected = oneByOne.findGlyph( face, ' ' + index )._pGlyph;
+        const sw::CachedGlyph* const pGlyph    = batch.findGlyph( face, ' ' + index )._pGlyph;
+        SW_REQUIRE_NOT_NULL( pExpected );
+        SW_REQUIRE_NOT_NULL( pGlyph );
+        SW_EXPECT_EQUAL( pExpected->_rect._x, pGlyph->_rect._x );
+        SW_EXPECT_EQUAL( pExpected->_rect._y, pGlyph->_rect._y );
+        SW_EXPECT_EQUAL( pExpected->_rect._page, pGlyph->_rect._page );
+        SW_EXPECT_EQUAL( pExpected->_rect._width, pGlyph->_rect._width );
+        SW_EXPECT_EQUAL( pExpected->_advancePx, pGlyph->_advancePx );
+        if ( pGlyph->_rect._width == 0 )
+            continue; // 공백
+        batch.getAtlas().read( pGlyph->_rect, bytes.data() );
+        SW_EXPECT_EQUAL( static_cast<uint8>( ' ' + index ), bytes.front() );
+        SW_EXPECT_EQUAL( static_cast<uint8>( ' ' + index ), bytes.back() );
+    }
+}
+
+/** @brief [GlyphAtlasTest] 한꺼번에 만들어도 시간 예산을 지킨다 — 워커 수만큼의 묶음 하나를 굽고 예산이 찼으면 나머지는 미뤄 다음 프레임에 만든다 */
+SW_TEST_CASE( GlyphAtlasTest, GlyphCacheBatchStopsAtTheFrameBudget )
+{
+    sw::test::FakeFontRasterizer rasterizer;
+    const sw::FontFaceID         face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
+    sw::GlyphCache               cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
+    cache.setRasterBudgetNanoseconds( 1 );
+    const uint32                        batchSize = sw::EngineThreadAccess::getParallelScratchSlotCount();
+    sw::vector<sw::GlyphCache::Request> listRequest;
+    for ( uint32 index = 0; index < batchSize * 2; ++index )
+    {
+        listRequest.push_back( sw::GlyphCache::Request{ face, 'A' + index } );
+    }
+    const sw::span<const sw::GlyphCache::Request> listAll{ listRequest.data(), listRequest.size() };
+    cache.createGlyphs( listAll, 1 );
+    SW_EXPECT_EQUAL( batchSize, rasterizer.getRasterizeCount() );
+    SW_EXPECT_TRUE( cache.findGlyph( face, listRequest.front()._glyphIndex )._status == sw::GlyphLookupStatus::Ready );
+    SW_EXPECT_TRUE( cache.findGlyph( face, listRequest.back()._glyphIndex )._status == sw::GlyphLookupStatus::Deferred );
+    cache.createGlyphs( listAll, 2 );
+    SW_EXPECT_EQUAL( batchSize * 2, rasterizer.getRasterizeCount() );
+    SW_EXPECT_TRUE( cache.findGlyph( face, listRequest.back()._glyphIndex )._status == sw::GlyphLookupStatus::Ready );
 }
 
 /** @brief [GlyphAtlasTest] MSDF 아틀라스는 텍셀당 4 바이트다 — 페이지 바이트가 네 배이고, 쓴 구간의 업로드는 행마다 너비 × 4 바이트로 나가며 텍셀당 바이트가 업로드에 실린다 */

@@ -75,6 +75,7 @@ namespace sw
         vector<UIPaintRepaintItem>           _listRepaint{}; ///< 그리기 순서(부모가 자식보다 앞)
         vector<UIPaintAppendItem>            _listAppend{};  ///< 그리기 순서(자식 아래 목록, 자손, 자식 위 목록)
         vector<TextWidget::LayoutRequest>    _listRequest{};
+        vector<GlyphCache::Request>          _listGlyphRequest{};        ///< 다시 칠할 글의 글리프(그리기 순서)
         vector<unique_ptr<UITextLayoutSlot>> _listLayoutSlot{};          ///< 번호 = `EngineThreadAccess::getParallelScratchSlot()`
         vector<unique_ptr<UIPaintWorker>>    _listWorker{};              ///< 번호 = `EngineThreadAccess::getParallelScratchSlot()`
         FontSubsystem*                       _pFontSubsystem{ nullptr }; ///< 배치기가 읽는 글꼴 서비스(달라지면 다시 만든다)
@@ -323,13 +324,16 @@ namespace sw
                 buffers._listRequest.clear(); // 위젯이 든 글을 가리키는 값은 이 호출 밖에 남기지 않는다
             }
         }
-        // 글리프 캐시(래스터화 순서 · LRU · 시간 예산)는 호출 순서에 결과가 달려 있어 그리기 순서로 여기서 고친다. 병렬 칠하기는 읽기만 한다.
+        // 글리프 캐시(래스터화 순서 · LRU · 시간 예산)는 순서에 결과가 달려 있어 그리기 순서로 모아 여기서 고친다(굽기만 캐시가 워커에 나눈다). 병렬 칠하기는 읽기만 한다.
         SW_PROFILE_SCOPE( "Job.UI.Paint.Glyphs" );
+        buffers._listGlyphRequest.clear();
         for ( const UIPaintRepaintItem& item : buffers._listRepaint )
         {
             if ( const TextWidget* pText = TypeCastUtil::castTo<TextWidget>( item._pWidget ) )
-                pText->prepareGlyphs( context );
+                pText->collectGlyphs( context, buffers._listGlyphRequest );
         }
+        if ( buffers._listGlyphRequest.empty() == false )
+            context._pGlyphCache->createGlyphs( span<const GlyphCache::Request>{ buffers._listGlyphRequest.data(), buffers._listGlyphRequest.size() }, context._frameIndex );
     }
 
     void UIPaintPass::repaintWidgets( const UIPaintContext& context, UIPaintPassBuffers& buffers, const float2& targetSize )

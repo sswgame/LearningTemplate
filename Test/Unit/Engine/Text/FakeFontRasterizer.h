@@ -157,43 +157,53 @@ namespace sw::test
             return nullptr;
         }
 
-        bool rasterizeSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
+        /** @brief MSDF 도 SDF 와 같은 크기 · 베어링의 128(윤곽 위의 값)이고 텍셀이 네 배다 — 아틀라스 자리 계산만 보는 테스트용이다. 횟수는 여기서(부른 스레드) 센다. */
+        unique_ptr<IGlyphOutline> loadOutline( FontFaceID face, uint32 glyphIndex, GlyphFieldType type, const SDFRasterParams& params ) override
         {
             if ( ContainerUtil::contains( _mapFace, face ) == false )
-                return false;
+                return nullptr;
             ++_rasterizeCount;
-            const float32 advance = glyphIndex == ' ' ? kSpaceAdvance : kGlyphAdvance;
-            outBitmap._advancePx  = advance * static_cast<float32>( params._pixelSize );
-            if ( glyphIndex == ' ' )
-            {
-                outBitmap._bytes.clear();
-                outBitmap._width  = 0;
-                outBitmap._height = 0;
-                return true;
-            }
-            outBitmap._bytes.assign( static_cast<size_t>( _sdfSize ) * _sdfSize, static_cast<uint8>( 128 ) );
-            outBitmap._width     = _sdfSize;
-            outBitmap._height    = _sdfSize;
-            outBitmap._bearingPx = float2{ 0.0f, static_cast<float32>( _sdfSize ) };
-            return true;
+            if ( type == GlyphFieldType::MSDF )
+                ++_msdfRasterizeCount;
+            const bool    bSpace  = glyphIndex == ' ';
+            const float32 advance = bSpace ? kSpaceAdvance : kGlyphAdvance;
+            return make_unique<Outline>( bSpace ? 0u : _sdfSize, SDFGlyphBitmap::getFieldBytesPerTexel( type ), advance * static_cast<float32>( params._pixelSize ), _bFillByGlyphIndex ? static_cast<uint8>( glyphIndex ) : kFieldValue );
         }
-
-        /** @brief MSDF 도 SDF 와 같은 크기 · 베어링의 RGBA 128(윤곽 위의 값)로 채운다 — 아틀라스 자리 계산만 보는 테스트용이다. */
-        bool rasterizeMSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
-        {
-            SDFGlyphBitmap sdf{};
-            if ( rasterizeSDF( face, glyphIndex, params, sdf ) == false )
-                return false;
-            ++_msdfRasterizeCount;
-            outBitmap._advancePx = sdf._advancePx;
-            outBitmap._bearingPx = sdf._bearingPx;
-            outBitmap._width     = sdf._width;
-            outBitmap._height    = sdf._height;
-            outBitmap._bytes.assign( sdf._bytes.size() * 4, static_cast<uint8>( 128 ) );
-            return true;
-        }
+        /** @brief 비트맵을 128 대신 글리프 번호의 아래 바이트로 채웁니다(어느 글리프의 바이트가 그 자리에 있는지 보는 테스트). */
+        void fillByGlyphIndex() { _bFillByGlyphIndex = true; }
 
     private:
+        static constexpr uint8 kFieldValue = 128; ///< 윤곽 위의 거리값
+
+        /** @brief 한 값으로 채운 비트맵을 내는 가짜 윤곽입니다. */
+        class Outline final : public IGlyphOutline
+        {
+        public:
+            Outline( uint32 size, uint32 texelBytes, float32 advancePx, uint8 value )
+                : _size{ size }
+                , _texelBytes{ texelBytes }
+                , _advancePx{ advancePx }
+                , _value{ value }
+            {
+            }
+
+            [[nodiscard]] bool rasterize( SDFGlyphBitmap& outBitmap ) override
+            {
+                outBitmap._bytes.assign( static_cast<size_t>( _size ) * _size * _texelBytes, _value );
+                outBitmap._bearingPx = float2{ 0.0f, static_cast<float32>( _size ) };
+                outBitmap._advancePx = _advancePx;
+                outBitmap._width     = _size;
+                outBitmap._height    = _size;
+                return true;
+            }
+
+        private:
+            uint32  _size;
+            uint32  _texelBytes;
+            float32 _advancePx;
+            uint8   _value;
+        };
+
         /** @brief 단순 셰이퍼 결과에 래스터라이저의 위치 조정을 얹습니다. */
         class OffsetShaper final : public ITextShaper
         {
@@ -224,6 +234,7 @@ namespace sw::test
         uint32                                      _sdfSize{ kSDFSize };
         float32                                     _glyphHeightEm{ 0.7f };
         uint32                                      _loadCount{ 0 };
+        bool                                        _bFillByGlyphIndex{ false }; ///< `fillByGlyphIndex`
         float2                                      _shapingOffset{};
         mutable atomic<uint32>                      _kerningQueryCount{ 0 }; ///< 배치기 여럿이 함께 묻는다
     };

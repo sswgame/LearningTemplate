@@ -17,6 +17,7 @@
 
 #include <ft2build.h>
 #include <freetype/freetype.h>
+#include <freetype/ftglyph.h>
 #include <freetype/ftmodapi.h>
 #include <freetype/ftoutln.h>
 
@@ -104,6 +105,96 @@ namespace sw
                 std::reverse( edge._arrPoint, edge._arrPoint + MSDFShape::Contour::Edge::getPointCount( edge._type ) );
             }
         }
+
+        /** @brief 전진만 든 빈 글리프로 되돌립니다(공백은 이대로 끝). */
+        void resetBitmap( SDFGlyphBitmap& outBitmap, float32 advancePx )
+        {
+            outBitmap._bytes.clear();
+            outBitmap._bearingPx = float2{};
+            outBitmap._advancePx = advancePx;
+            outBitmap._width     = 0;
+            outBitmap._height    = 0;
+        }
+
+        /**
+         * @brief FreeType 의 독립 글리프로 든 윤곽입니다. SDF 는 FreeType 의 `sdf` 렌더러가 굽는다.
+         * @details `FT_Glyph` 는 면에서 떨어진 사본이라 굽기가 면을 만지지 않는다. 라이브러리 하나를 여러 스레드가 쓰는 것은 면을 열고 닫는 일만 겹치지 않으면 된다.
+         *          출처: https://freetype.org/freetype2/docs/reference/ft2-glyph_management.html · https://freetype.org/freetype2/docs/reference/ft2-library_setup.html#ft_library
+         */
+        class FreeTypeSDFOutline final : public IGlyphOutline
+        {
+        public:
+            /** @param pGlyph 윤곽 글리프(이 객체가 놓는다). 공백이면 nullptr 입니다. */
+            FreeTypeSDFOutline( FT_Glyph pGlyph, float32 advancePx, uint32 glyphIndex )
+                : _pGlyph{ pGlyph }
+                , _advancePx{ advancePx }
+                , _glyphIndex{ glyphIndex }
+            {
+            }
+
+            ~FreeTypeSDFOutline() override { FT_Done_Glyph( _pGlyph ); } // nullptr 는 아무것도 하지 않는다
+
+            [[nodiscard]] bool rasterize( SDFGlyphBitmap& outBitmap ) override
+            {
+                resetBitmap( outBitmap, _advancePx );
+                if ( _pGlyph == nullptr )
+                    return true;                                                                       // 공백이라 전진만 있다
+                const FT_Error error = FT_Glyph_To_Bitmap( &_pGlyph, FT_RENDER_MODE_SDF, nullptr, 1 ); // 성공하면 윤곽을 놓고 비트맵 글리프로 바꿔 든다
+                if ( error != 0 )
+                {
+                    SW_LOG_ERROR_ID( "FreeTypeRasterizer.FTRenderGlyphSDF", "[Text] FT_Glyph_To_Bitmap(SDF) failed for glyph %# (error %#) - is the FreeType 'sdf' module built?", _glyphIndex, static_cast<int32>( error ) );
+                    return false;
+                }
+                const FT_BitmapGlyph pBitmapGlyph = reinterpret_cast<FT_BitmapGlyph>( _pGlyph );
+                const FT_Bitmap&     bitmap       = pBitmapGlyph->bitmap;
+                outBitmap._width                  = bitmap.width;
+                outBitmap._height                 = bitmap.rows;
+                outBitmap._bearingPx              = float2{ static_cast<float32>( pBitmapGlyph->left ), static_cast<float32>( pBitmapGlyph->top ) };
+                outBitmap._bytes.resize( static_cast<size_t>( bitmap.width ) * bitmap.rows );
+                // pitch 가 음수(아래 → 위 행)여도 맞게 행마다 시작 주소를 계산한다.
+                for ( uint32 row = 0; row < bitmap.rows; ++row )
+                {
+                    const uint8* pSource = bitmap.buffer + static_cast<int64>( row ) * bitmap.pitch;
+                    Memory::copy( outBitmap._bytes.data() + static_cast<size_t>( row ) * bitmap.width, pSource, bitmap.width );
+                }
+                return true;
+            }
+
+        private:
+            FT_Glyph _pGlyph;
+            float32  _advancePx;
+            uint32   _glyphIndex;
+        };
+
+        /** @brief 간선 목록으로 옮긴 윤곽입니다. MSDF 는 `MSDFShape` 가 굽는다(FreeType 을 부르지 않는다). */
+        class MSDFOutline final : public IGlyphOutline
+        {
+        public:
+            /** @param params 폭이 0 이면 공백입니다. */
+            MSDFOutline( MSDFShape shape, const MSDFShape::Params& params, float32 advancePx )
+                : _shape{ std::move( shape ) }
+                , _params{ params }
+                , _advancePx{ advancePx }
+            {
+            }
+
+            [[nodiscard]] bool rasterize( SDFGlyphBitmap& outBitmap ) override
+            {
+                resetBitmap( outBitmap, _advancePx );
+                if ( _params._width == 0 )
+                    return true; // 공백이라 전진만 있다
+                MSDFShape::computeBitmap( _shape, _params, outBitmap._bytes );
+                outBitmap._width     = _params._width;
+                outBitmap._height    = _params._height;
+                outBitmap._bearingPx = _params._origin;
+                return true;
+            }
+
+        private:
+            MSDFShape         _shape;
+            MSDFShape::Params _params;
+            float32           _advancePx;
+        };
     } // namespace
 
     /**
@@ -218,58 +309,33 @@ namespace sw
 
         unique_ptr<ITextShaper> createShaper() const override { return ITextShaper::createDefault(); }
 
-        bool rasterizeMSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
+        unique_ptr<IGlyphOutline> loadOutline( FontFaceID face, uint32 glyphIndex, GlyphFieldType type, const SDFRasterParams& params ) override
         {
-            const FT_GlyphSlot pSlot = loadScaledGlyph( face, glyphIndex, params, "MSDF", outBitmap );
+            const FT_GlyphSlot pSlot = loadScaledGlyph( face, glyphIndex, params );
             if ( pSlot == nullptr )
-                return false;
+                return nullptr;
             if ( pSlot->format != FT_GLYPH_FORMAT_OUTLINE )
             {
-                SW_LOG_ERROR_ID( "FreeTypeRasterizer.GlyphNoOutlineMSDF", "[Text] Glyph %# has no outline - MSDF needs vector outlines", glyphIndex );
-                return false;
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.GlyphNoOutline", "[Text] 글리프 %# 에 윤곽이 없다 - 거리장은 벡터 윤곽이 있어야 굽는다", glyphIndex );
+                return nullptr;
             }
-            if ( pSlot->outline.n_points == 0 )
-                return true; // 공백이라 전진만 있다
-
-            MSDFShape              shape{};
-            FreeTypeOutlineBuilder builder{ &shape, float2{} };
-            FT_Outline_Funcs       funcs{};
-            funcs.move_to  = &FreeTypeOutlineBuilder::moveTo;
-            funcs.line_to  = &FreeTypeOutlineBuilder::lineTo;
-            funcs.conic_to = &FreeTypeOutlineBuilder::conicTo;
-            funcs.cubic_to = &FreeTypeOutlineBuilder::cubicTo;
-            if ( FT_Outline_Decompose( &pSlot->outline, &funcs, &builder ) != 0 )
+            const float32 advancePx = fromFixed26Dot6( pSlot->advance.x );
+            const bool    bEmpty    = pSlot->outline.n_points == 0;
+            if ( type == GlyphFieldType::MSDF )
             {
-                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedReadOutlineGlyph", "[Text] Failed to read the outline of glyph %# for MSDF", glyphIndex );
-                return false;
+                if ( bEmpty )
+                    return make_unique<MSDFOutline>( MSDFShape{}, MSDFShape::Params{}, advancePx );
+                return loadMSDFOutline( pSlot->outline, glyphIndex, params, advancePx );
             }
-            // MSDF 는 안쪽이 간선 왼쪽이어야 한다. TrueType 윤곽은 안쪽이 오른쪽(시계 방향)이라 뒤집는다. PostScript 윤곽은 이미 왼쪽이다.
-            if ( FT_Outline_Get_Orientation( &pSlot->outline ) == FT_ORIENTATION_TRUETYPE )
-            {
-                for ( MSDFShape::Contour& contour : shape._listContour )
-                {
-                    reverseContour( contour );
-                }
-            }
-            MSDFShape::colorEdges( shape );
 
-            FT_BBox box{};
-            FT_Outline_Get_CBox( &pSlot->outline, &box );
-            const int32       spread = static_cast<int32>( params._spreadPx );
-            const int32       left   = GridTopology::floorToCoordinate( fromFixed26Dot6( box.xMin ) ) - spread;
-            const int32       right  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.xMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
-            const int32       bottom = GridTopology::floorToCoordinate( fromFixed26Dot6( box.yMin ) ) - spread;
-            const int32       top    = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.yMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
-            MSDFShape::Params msdfParams{};
-            msdfParams._width   = static_cast<uint32>( right - left );
-            msdfParams._height  = static_cast<uint32>( top - bottom );
-            msdfParams._origin  = float2{ static_cast<float32>( left ), static_cast<float32>( top ) };
-            msdfParams._rangePx = static_cast<float32>( spread );
-            MSDFShape::computeBitmap( shape, msdfParams, outBitmap._bytes );
-            outBitmap._width     = msdfParams._width;
-            outBitmap._height    = msdfParams._height;
-            outBitmap._bearingPx = float2{ static_cast<float32>( left ), static_cast<float32>( top ) };
-            return true;
+            FT_Glyph pGlyph = nullptr;
+            if ( bEmpty == false && FT_Get_Glyph( pSlot, &pGlyph ) != 0 )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedCopyOutline", "[Text] 글리프 %# 의 윤곽을 복사하지 못했다", glyphIndex );
+                return nullptr;
+            }
+            applySpread( params._spreadPx );
+            return make_unique<FreeTypeSDFOutline>( pGlyph, advancePx, glyphIndex );
         }
 
         void unloadFace( FontFaceID face ) override
@@ -364,35 +430,6 @@ namespace sw
             return pEntry != nullptr ? &pEntry->_source : nullptr;
         }
 
-        bool rasterizeSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
-        {
-            const FT_GlyphSlot pSlot = loadScaledGlyph( face, glyphIndex, params, "SDF", outBitmap );
-            if ( pSlot == nullptr )
-                return false;
-            const bool bEmptyOutline = pSlot->format == FT_GLYPH_FORMAT_OUTLINE && pSlot->outline.n_points == 0;
-            if ( bEmptyOutline )
-                return true; // 공백이라 전진만 있다
-            applySpread( params._spreadPx );
-            const FT_Error error = FT_Render_Glyph( pSlot, FT_RENDER_MODE_SDF );
-            if ( error != 0 )
-            {
-                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FTRenderGlyphSDF", "[Text] FT_Render_Glyph(SDF) failed for glyph %# (error %#) - is the FreeType 'sdf' module built?", glyphIndex, static_cast<int32>( error ) );
-                return false;
-            }
-            const FT_Bitmap& bitmap = pSlot->bitmap;
-            outBitmap._width        = bitmap.width;
-            outBitmap._height       = bitmap.rows;
-            outBitmap._bearingPx    = float2{ static_cast<float32>( pSlot->bitmap_left ), static_cast<float32>( pSlot->bitmap_top ) };
-            outBitmap._bytes.resize( static_cast<size_t>( bitmap.width ) * bitmap.rows );
-            // pitch 가 음수(아래 → 위 행)여도 맞게 행마다 시작 주소를 계산한다.
-            for ( uint32 row = 0; row < bitmap.rows; ++row )
-            {
-                const uint8* pSource = bitmap.buffer + static_cast<int64>( row ) * bitmap.pitch;
-                Memory::copy( outBitmap._bytes.data() + static_cast<size_t>( row ) * bitmap.width, pSource, bitmap.width );
-            }
-            return true;
-        }
-
     private:
         struct FaceEntry
         {
@@ -415,45 +452,78 @@ namespace sw
         }
 
         /**
-         * @brief 면 @p face 의 글리프 @p glyphIndex 를 @p params 의 픽셀 크기로 힌팅 없이 읽은 슬롯입니다. @p outBitmap 은 전진만 든 빈 글리프로 둡니다(공백은 그대로 끝).
+         * @brief 면 @p face 의 글리프 @p glyphIndex 를 @p params 의 픽셀 크기로 힌팅 없이 읽은 슬롯입니다.
          * @return 면이 없거나 읽지 못하면 오류를 남기고 nullptr 입니다(`IFontRasterizer` 의 약속. `GlyphCache` 는 실패를 기억해 다시 부르지 않는다).
          */
-        FT_GlyphSlot loadScaledGlyph( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, const utf8* pMode, SDFGlyphBitmap& outBitmap )
+        FT_GlyphSlot loadScaledGlyph( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params )
         {
             const FaceEntry* pEntry = findEntry( face );
             if ( pEntry == nullptr )
             {
-                SW_LOG_ERROR_ID( "FreeTypeRasterizer.UnknownFace", "[Text] 글리프 %# 를 %# 용으로 읽지 못했다 - 열지 않은 면이다", glyphIndex, pMode );
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.UnknownFace", "[Text] 글리프 %# 를 읽지 못했다 - 열지 않은 면이다", glyphIndex );
                 return nullptr;
             }
             const FT_Face pFace = pEntry->_pFace;
             if ( FT_Set_Pixel_Sizes( pFace, 0, params._pixelSize ) != 0 )
             {
-                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedSetPixelSize", "[Text] 글리프 %# 를 %# 용으로 읽지 못했다 - 픽셀 크기 %# 를 정할 수 없다", glyphIndex, pMode, params._pixelSize );
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedSetPixelSize", "[Text] 글리프 %# 를 읽지 못했다 - 픽셀 크기 %# 를 정할 수 없다", glyphIndex, params._pixelSize );
                 return nullptr;
             }
             if ( FT_Load_Glyph( pFace, glyphIndex, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP ) != 0 )
             {
-                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedLoadGlyph", "[Text] 글리프 %# 를 %# 용으로 읽지 못했다", glyphIndex, pMode );
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedLoadGlyph", "[Text] 글리프 %# 를 읽지 못했다", glyphIndex );
                 return nullptr;
             }
-            const FT_GlyphSlot pSlot = pFace->glyph;
-            outBitmap._advancePx     = fromFixed26Dot6( pSlot->advance.x );
-            outBitmap._bytes.clear();
-            outBitmap._width     = 0;
-            outBitmap._height    = 0;
-            outBitmap._bearingPx = float2{};
-            return pSlot;
+            return pFace->glyph;
         }
 
-        /** @brief `sdf`(윤곽) · `bsdf`(비트맵 대체) 렌더러의 거리 폭을 @p spreadPx 로 맞춥니다. 라이브러리 전역 속성이라 값이 바뀔 때만 다시 겁니다. */
+        /** @brief 비지 않은 윤곽을 간선 목록으로 옮기고 비트맵 자리를 정합니다. 읽지 못하면 오류를 남기고 nullptr 입니다. */
+        static unique_ptr<IGlyphOutline> loadMSDFOutline( FT_Outline& outline, uint32 glyphIndex, const SDFRasterParams& params, float32 advancePx )
+        {
+            MSDFShape              shape{};
+            FreeTypeOutlineBuilder builder{ &shape, float2{} };
+            FT_Outline_Funcs       funcs{};
+            funcs.move_to  = &FreeTypeOutlineBuilder::moveTo;
+            funcs.line_to  = &FreeTypeOutlineBuilder::lineTo;
+            funcs.conic_to = &FreeTypeOutlineBuilder::conicTo;
+            funcs.cubic_to = &FreeTypeOutlineBuilder::cubicTo;
+            if ( FT_Outline_Decompose( &outline, &funcs, &builder ) != 0 )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedReadOutlineGlyph", "[Text] Failed to read the outline of glyph %# for MSDF", glyphIndex );
+                return nullptr;
+            }
+            // MSDF 는 안쪽이 간선 왼쪽이어야 한다. TrueType 윤곽은 안쪽이 오른쪽(시계 방향)이라 뒤집는다. PostScript 윤곽은 이미 왼쪽이다.
+            if ( FT_Outline_Get_Orientation( &outline ) == FT_ORIENTATION_TRUETYPE )
+            {
+                for ( MSDFShape::Contour& contour : shape._listContour )
+                {
+                    reverseContour( contour );
+                }
+            }
+            MSDFShape::colorEdges( shape );
+
+            FT_BBox box{};
+            FT_Outline_Get_CBox( &outline, &box );
+            const int32       spread = static_cast<int32>( params._spreadPx );
+            const int32       left   = GridTopology::floorToCoordinate( fromFixed26Dot6( box.xMin ) ) - spread;
+            const int32       right  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.xMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
+            const int32       bottom = GridTopology::floorToCoordinate( fromFixed26Dot6( box.yMin ) ) - spread;
+            const int32       top    = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.yMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
+            MSDFShape::Params msdfParams{};
+            msdfParams._width   = static_cast<uint32>( right - left );
+            msdfParams._height  = static_cast<uint32>( top - bottom );
+            msdfParams._origin  = float2{ static_cast<float32>( left ), static_cast<float32>( top ) };
+            msdfParams._rangePx = static_cast<float32>( spread );
+            return make_unique<MSDFOutline>( std::move( shape ), msdfParams, advancePx );
+        }
+
+        /** @brief `sdf` 렌더러의 거리 폭을 @p spreadPx 로 맞춥니다. 라이브러리 전역 속성이라 굽기와 겹치지 않는 `loadOutline` 에서, 값이 바뀔 때만 다시 겁니다. */
         void applySpread( uint32 spreadPx )
         {
             if ( spreadPx == _spreadPx )
                 return;
             FT_Int spread = static_cast<FT_Int>( spreadPx );
             (void)FT_Property_Set( _pLibrary, "sdf", "spread", &spread );
-            (void)FT_Property_Set( _pLibrary, "bsdf", "spread", &spread );
             _spreadPx = spreadPx;
         }
 
