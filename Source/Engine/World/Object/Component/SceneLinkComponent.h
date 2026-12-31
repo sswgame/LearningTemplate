@@ -108,7 +108,6 @@ namespace sw
         SceneLinkState getState() const { return _state; }
 
         /** @brief 게임 신호(스킬 장착 · 퀘스트 단계)로 거리와 상관없이 건너편을 미리 읽습니다. 짓고 여는 것은 여전히 거리가 정한다. 끄면 거리 판정만 남는다. */
-        FUNCTION( DevCommand = "link.preload", Tooltip = "on(bool): read the other side ahead of time, regardless of distance" )
         void setPreloadSignal( bool bOn ) { _bPreloadSignal = bOn ? SW_TRUE : SW_FALSE; }
 
         /** @brief 지금 이 링크의 변환입니다. 출구가 없거나 사라졌으면 nullopt 입니다. */

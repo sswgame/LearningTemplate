@@ -114,9 +114,6 @@ namespace sw
         [[nodiscard]] bool consumeSkipRequest();
         /** @brief 재생 속도의 크기를 바꿉니다(재생 중에도). 방향은 `play` 가 정한다. 0 이하 · 유한하지 않은 값은 오류를 남기고 거절한다(false). */
         [[nodiscard]] bool setPlayRate( float32 playRate );
-        /** @brief 지금 거꾸로 진행하는지입니다(튼 방향과 왕복이 뒤집은 방향). */
-        FUNCTION( Watch = "Sequence.Reversed", Tooltip = "1 while the target's sequence plays backwards (negative rate or a ping-pong turn)" )
-        bool isReversed() const { return _player.isReversed(); }
         /** @brief 반복 방식을 바꿉니다(재생 중에도). */
         void setLoopMode( LoopMode loopMode );
         /** @brief 컷씬 움직임 정책을 바꿉니다. 다음 재생부터 따른다(재생 중의 막기 요청은 끝내기가 같은 값으로 푼다). */
@@ -131,9 +128,6 @@ namespace sw
             _confineCenter = center;
             _confineRadius = radius;
         }
-        /** @brief 지금 플레이어에 걸린 재생 속도입니다(빨리감기 배율 포함, 감시 값 `Sequence.PlayRate`). */
-        FUNCTION( Watch = "Sequence.PlayRate", Tooltip = "Play rate applied to the target's sequence player now (fast forward included; negative plays backwards)" )
-        float32 getEffectivePlayRate() const { return _player.getPlayRate(); }
         /** @brief 재생 범위를 정합니다(`SequencePlayer::setPlaybackRange` — 시퀀스 안 · 시작 < 끝이 아니면 오류 · false). 시퀀스를 다시 열면 전체로 돌아간다. */
         [[nodiscard]] bool setPlaybackRange( int32 startFrame, int32 endFrame ) { return _player.setPlaybackRange( startFrame, endFrame ); }
         /** @brief 시퀀스를 재생 중이면 true 입니다(시나리오의 `WaitSequence` 가 끝을 기다린다). */

@@ -88,14 +88,6 @@ namespace sw
         (void)pAnimator->play( PlanarSkinComponentInternal::getReactionClipName(), LoopMode::Once ); // 못 틀면 애니메이터가 오류를 남긴다
     }
 
-    float32 PlanarSkinComponent::computeTipOffsetX() const
-    {
-        const SkeletalMeshComponent* const pMesh = getOwner().getComponent<SkeletalMeshComponent>();
-        if ( pMesh == nullptr || pMesh->getModelSpaceTransforms().empty() )
-            return 0.0f;
-        return pMesh->getModelSpaceTransforms().back().getTranslation()._x;
-    }
-
     shared_ptr<Skeleton> PlanarSkinComponent::makeSkeleton( float32 height, uint32 boneCount )
     {
         const bool bBoneCountValid = 2 <= boneCount && boneCount <= kMaxBoneCount;

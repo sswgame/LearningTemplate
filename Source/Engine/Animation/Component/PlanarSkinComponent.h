@@ -56,10 +56,6 @@ namespace sw
         /** @brief 짓는 것은 시작 때 한 번이라 되돌릴 실행 상태가 없습니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override { return SpawnStateReset::Reset; } // shortcut: 풀에서 다시 꺼낸 것은 멈춰 있다, 풀에 넣는 배치가 생기면 다시 튼다
 
-        /** @brief 사슬 끝 본이 쉬는 자세에서 좌우로 벗어난 거리입니다(감시 값). 흔들리지 않으면 0 입니다. */
-        FUNCTION( Watch = "PlanarSkin.TipOffsetX", Tooltip = "Sideways offset of the chain's last bone from its rest position" )
-        float32 computeTipOffsetX() const;
-
     private:
         /** @brief 원점에서 +Y 로 @p height 를 @p boneCount 마디로 나눈 본 사슬입니다. 지을 수 없으면 nullptr 입니다. */
         FUNCTION( TestCallable )

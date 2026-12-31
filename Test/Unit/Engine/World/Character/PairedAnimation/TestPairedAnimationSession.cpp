@@ -32,6 +32,7 @@ namespace
         static constexpr const utf8* kStartRetryField = "_startRetryFrames";
         static constexpr const utf8* kClipTableField  = "_clipTable";
         static constexpr const utf8* kTrackMapField   = "_mapTrackToBone";
+        static constexpr const utf8* kWarpWindowField = "_listWindow";
 
         /** @brief 두 참가자의 세션 클립 시각입니다(한 틱의 기록). */
         struct Frame
@@ -247,7 +248,9 @@ SW_TEST_CASE( MotionWarpingTest, WindowOpensOnlyOnDirectlyPlayedClip )
     const test::TestPlayable sampleClip( 1.0f, LoopMode::Loop ); // 블렌드 스페이스 표본 클립 자리(재생 슬롯에 없다)
     window._pClip = &sampleClip;
     SW_EXPECT_FALSE( pWarping->beginWindow( window ) );
-    SW_EXPECT_EQUAL( 1u, pWarping->getOpenWindowCount() );
+    const vector<MotionWarpingComponent::WarpWindow>& listWindow =
+        test::ReflectedFieldRead::readReference<vector<MotionWarpingComponent::WarpWindow>>( *pWarping, PairedAnimationStateTestUtil::kWarpWindowField );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listWindow.size() );
 }
 
 /**

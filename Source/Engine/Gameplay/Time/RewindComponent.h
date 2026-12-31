@@ -69,10 +69,6 @@ namespace sw
         /** @brief 세이브 · 스트리밍이 싣는 상태(꺼 둔 채인지)입니다. 읽히면 `onStateApplied` 가 불려 "되살린 오브젝트" 를 안다. */
         SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
-        /** @brief 지금 되감을 수 있는 시간(초)입니다. */
-        FUNCTION( Watch = "Rewind.RecordedSeconds", Tooltip = "Seconds that can be rewound right now" )
-        float32 getElapsedRecordedSeconds() const { return _recordedTime.toSecondsFloat32(); }
-
         /** @brief 막힘 규칙을 정합니다. */
         void setBlockRule( RewindBlockRule rule ) { _blockRule = rule; }
         /** @brief 되감기 예산(객체 시계)을 정합니다. 0 이면 한도가 없습니다. */
@@ -151,8 +147,6 @@ namespace sw
         Duration _sinceRecord{}; ///< 마지막 기록 뒤에 흐른 시간
         PROPERTY( NoSave )
         Duration _pendingRewind{}; ///< 아직 쓰지 않은 되감을 시간
-        PROPERTY( NoSave )
-        Duration _recordedTime{};
         PROPERTY( NoSave )
         Duration _tickDelta{}; ///< 이번 틱이 흐른 시간(틱 뒤 일이 읽는다)
         PROPERTY( NoSave )

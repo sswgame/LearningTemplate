@@ -90,13 +90,6 @@ namespace sw
         applyToClock();
     }
 
-    float32 TimeClockComponent::getEffectiveScale() const
-    {
-        if ( _clock == SceneTimeClocks::kInheritClock )
-            return 1.0f;
-        return static_cast<const GameObjectManager*>( _pManager )->getTimeClocks().computeScale( _clock );
-    }
-
     uint16 TimeClockComponent::computeParentClock() const
     {
         const bool bUnderWorld = _bIgnoreGroup == SW_TRUE || _bPauseOthers == SW_TRUE;

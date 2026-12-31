@@ -48,7 +48,7 @@ SW_TEST_CASE( TimeClockComponentTest, ChildInheritsScaleAndTimeStopExemptsTheCas
     pHeroClock->setPauseOthers( true );
     manager.update( frame );
     SW_EXPECT_EQUAL( 0.0f, pChild->computeTimeScale() );
-    SW_EXPECT_NEAR( 1.0f, pHeroClock->getEffectiveScale(), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, pHero->computeTimeScale(), 1.0e-6f );
 
     pHeroClock->setPauseOthers( false );
     manager.update( frame );
@@ -348,7 +348,7 @@ SW_TEST_CASE( RewindComponentTest, DestroyRewindRestoresPlainValuesAndAsksTheTra
         {
             SW_REQUIRE_NOT_NULL( manager.resolveGameObject( handle ) );
             SW_EXPECT_FALSE( RewindComponentTestAccess::isRetired( *pRewind ) );
-            SW_EXPECT_TRUE( pClock->getEffectiveScale() < 0.0f ); // 시계는 프레임에 싣지 않아 되감기가 이어진다
+            SW_EXPECT_TRUE( manager.getTimeClocks().computeScale( pObject->getTimeClock() ) < 0.0f ); // 시계는 프레임에 싣지 않아 되감기가 이어진다
             SW_EXPECT_NEAR( 3.0f, pPart->getLocalPosition()._x, 1.0e-4f );
         }
         else

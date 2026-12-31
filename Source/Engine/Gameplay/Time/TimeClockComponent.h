@@ -43,19 +43,9 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 배속을 바꿉니다(음수는 되감기 — `RewindComponent`). 범위 밖이면 그대로 두고 false 입니다. 게임 스레드, 틱 밖. */
-        [[nodiscard]] FUNCTION( DevCommand = "time.scale", Tooltip = "Set an object's time scale (negative rewinds)" )
-        bool setTimeScale( float32 scale );
+        [[nodiscard]] bool setTimeScale( float32 scale );
         /** @brief 다른 모두(기본 묶음)를 멈추거나 풉니다. */
-        FUNCTION( DevCommand = "time.stop", Tooltip = "Time stop: freeze everything except this object" )
         void setPauseOthers( bool bStopOthers );
-
-        /** @brief 지금 실효 배속(조상 · 정지 요청의 곱)입니다. */
-        FUNCTION( Watch = "Time.Scale", Tooltip = "Effective time scale of the target's clock (0 while paused, negative while rewinding)" )
-        float32 getEffectiveScale() const;
-
-        /** @brief 시작한 뒤 이 오브젝트의 시계로 흐른 시간(초)입니다. */
-        FUNCTION( Watch = "Time.LocalSeconds", Tooltip = "Seconds that passed on the target's own clock since play began" )
-        float32 getElapsedLocalSeconds() const { return _localTime.toSecondsFloat32(); }
 
     private:
         /** @brief 지금 설정 · 계층에서 시계의 부모입니다. */
@@ -78,7 +68,7 @@ namespace sw
         Subscription       _selfPause;
         Subscription       _othersPause;
         PROPERTY( NoSave )
-        Duration _localTime{};
+        Duration _localTime{}; ///< 시작한 뒤 이 오브젝트의 시계로 흐른 시간. 감시 값 `Time.LocalSeconds` 만 읽는다
         PROPERTY( NoSave, ReadOnly, Tooltip = "Scene clock index of this object" )
         uint16 _clock{ SceneTimeClocks::kInheritClock };
     };

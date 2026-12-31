@@ -37,9 +37,6 @@ namespace sw
         void setConnectToWorld( bool bConnectToWorld );
 
     protected:
-        /** @brief 차원 @p TDimension 씬에서 지금 관절 자리(Hinge 각 · Slider 거리 · Distance 길이)를 읽습니다. 씬 · 관절이 없으면 0 입니다. */
-        template <typename TDimension>
-        float32 getSceneJointPosition() const;
         /** @brief 관절을 지우고 지은 바디를 비웁니다(다음 바디 비교가 거절 표시를 푼다). */
         template <typename TDimension>
         void destroyJoint( ScenePhysicsSubsystem& physics );

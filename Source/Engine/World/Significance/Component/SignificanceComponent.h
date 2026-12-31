@@ -70,7 +70,6 @@ namespace sw
         void setTag( const hashed_string& tag ) { _tag = tag; }
 
         /** @brief 이번 프레임의 단계입니다(수 제한까지 반영). 0 이 가장 중요합니다. */
-        FUNCTION( Watch = "Significance.Tier", Tooltip = "Significance tier of the object (0 = full rate)" )
         uint32 getTier() const { return _tier; }
         /** @brief 표의 마지막 단계(둘 이상일 때)면 true 입니다 — 소비자가 간이 처리로 내려갑니다. */
         bool isSimplified() const { return _bSimplified == SW_TRUE; }
