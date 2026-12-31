@@ -105,8 +105,11 @@ namespace sw
 
         /** @brief 맞음(`GameObjectEvents::_hitReceived`)이 지글에 충격을 주고(때린 방향 × 충격량 × `_hitImpulseScale`), 피해가 있으면 표면에 찍을 줄에 넣습니다. */
         void handleHit( const HitInfo& hit );
-        /** @brief 쌓인 맞음을 지금 포즈의 표면에 찍습니다 — 살에 상처 · 피, 옷에 피와 (켰으면) 찢김. */
-        void paintHits( CharacterAppearanceComponent& appearance );
+        /** @brief 쌓인 맞음을 지금 포즈의 표면에 찍습니다. 살에 상처 · 피, 옷에 피와 찢김(프로필의 `clothingDamage` 까지, 규칙 `content.clothingDamage` 가 꺼지면 없음)이다. */
+        void paintHits( CharacterAppearanceComponent& appearance, const CharacterBodyProfileDef* pProfile );
+        /** @brief 규칙 `content.bodyMotion`(0..100 %)이 정한 흔들림 배율입니다. 0 이면 흔들리지 않고, 규칙을 선언하지 않은 게임은 1 이다. */
+        FUNCTION( TestCallable )
+        static float32 readMotionStrength( const GameObjectManager& manager );
         /** @brief 홍조(`_flushChannel`)를 감정 커브 · 게임 태그 · 운동(빠른 이동) · 추위(`_snowChannel` 에 쌓인 눈) 가운데 가장 큰 것으로 서서히 옮깁니다. */
         void updateFlush( CharacterAppearanceComponent& appearance, float32 seconds );
         /** @brief 알림 이벤트 `_wipeEvent`(손으로 닦기, `GameObjectEvents::_animationNotify`)가 화장 층을 아래로 끕니다. */
@@ -146,7 +149,7 @@ namespace sw
         hashed_string _woundChannel{ "Wound" };
         PROPERTY( DefaultName, Category = "Damage", DisplayName = "Hit Stain Channel", Tooltip = "Surface channel a hit paints on skin and clothing (only when the content rules show blood)" )
         hashed_string _hitStainChannel{ "Blood" };
-        PROPERTY( DefaultName, Category = "Damage", DisplayName = "Tear Channel", Tooltip = "Surface channel that cuts the clothing (Clothing Damage)" )
+        PROPERTY( DefaultName, Category = "Damage", DisplayName = "Tear Channel", Tooltip = "Surface channel that cuts the clothing (clothingDamage of the body profile)" )
         hashed_string _tearChannel{ "Tear" };
         PROPERTY( DefaultName, Category = "Flush", DisplayName = "Flush Trigger", Tooltip = "Animator curve or manual trigger that raises the emotional flush" )
         hashed_string _flushTrigger{ "Flush" };
@@ -197,8 +200,6 @@ namespace sw
         float32 _motionScale;
         PROPERTY( NoSave )
         float32 _pendingWipe;
-        PROPERTY( Category = "Damage", DisplayName = "Clothing Damage", Tooltip = "Hits also tear the clothing. Enable only on adult characters" )
-        uint8 _bClothingDamage : 1;
         PROPERTY( NoSave )
         uint8 _bJiggleApplied : 1;
     };

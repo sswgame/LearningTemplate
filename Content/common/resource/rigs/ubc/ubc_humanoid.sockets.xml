@@ -15,6 +15,8 @@
   <Socket name="BowGrip" parent="hand_l" rotation="70 0 0" type="Attach"/>
   <Socket name="Shield" parent="lowerarm_l" translation="0 0.15 0.05" type="Attach"/>
   <Socket name="Chest" parent="spine_03" translation="0 0.05 0" type="HitboxCenter"/>
+  <!-- 치마 허리선(바인드 포즈의 모델 자리 0 · 1.04 · -0.03). 골반 뼈가 앞으로 14 도 기울어 그만큼 되돌린다. -->
+  <Socket name="Skirt" parent="pelvis" translation="0 0.1087 -0.0106" rotation="-14 0 0" type="Attach"/>
   <!-- 종족 부위(높이 1 m 원뿔을 줄여 단다). 자리 · 크기는 바인드 포즈 어림값이다. -->
   <Socket name="HornL" parent="Head" translation="0.055 0.2 0.04" rotation="10 0 -25" scale="0.04 0.11 0.04" type="Attach"/>
   <Socket name="HornR" parent="Head" translation="-0.055 0.2 0.04" rotation="10 0 25" scale="0.04 0.11 0.04" type="Attach"/>

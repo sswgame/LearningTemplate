@@ -115,6 +115,7 @@
 		<entry source="Blitz" text="속전" />
 		<entry source="Blood" text="유혈" />
 		<entry source="Boast about your cases." text="맡았던 사건을 자랑한다." />
+		<entry source="Body motion strength (%)" text="몸 흔들림 세기(%)" />
 		<entry source="Bog Hide Armor" text="늪가죽 갑옷" />
 		<entry source="Bog Hide Boots" text="늪가죽 장화" />
 		<entry source="Bog Hide Helm" text="늪가죽 투구" />
@@ -208,6 +209,7 @@
 		<entry source="Clockmaker" text="시계공" />
 		<entry source="Clockmaker's workshop" text="시계공의 공방" />
 		<entry source="Close applications" text="가입 신청 닫기" />
+		<entry source="Clothing damage" text="의상 손상" />
 		<entry source="Clues" text="단서" />
 		<entry source="Coal" text="석탄" />
 		<entry source="Coal Ore" text="석탄 광석" />

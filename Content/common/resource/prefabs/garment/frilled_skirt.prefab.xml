@@ -1,0 +1,10 @@
+<Prefab formatVersion="0" name="FrilledSkirt">
+	<!-- 프릴 치마 — 허리 둘레 1.13 m 를 한 바퀴 두른 천(ClothComponent)이다. 윗변이 골반 소켓(Skirt)을 따르고 밑단은 1.8 배로 퍼지며 물결 12 개가 진다.
+	     shortcut: 다리와 부딪히지 않는다(몸에 물리 바디가 없다). 크게 걷는 캐릭터에 입힐 때 다리 캡슐을 둔다. -->
+	<GameObject _schemaVersion="0" _name="FrilledSkirt" _bActive="true">
+		<_listComponent>
+			<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="guid:ad2b8dd5126840f936cf6eb1ecdf3e9e" _boundsRadius="1" />
+			<ClothComponent _localID="10065198837581336125" _width="1.13" _height="0.42" _wrapDegree="360" _wrapDepthScale="0.8" _bottomWidthScale="1.8" _waveCount="12" _waveDepth="0.035" _columnCount="49" _rowCount="12" _pinMode="TopEdge" _mass="0.4" _stretchCompliance="0" _shearCompliance="0" _bendCompliance="0.0001" _linearDamping="0.2" _friction="0.2" _gravityFactor="1" _vertexRadius="0.01" _iterationCount="8" _layer="Default" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

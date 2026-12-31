@@ -506,6 +506,12 @@ msgctxt "Boast about your cases."
 msgid "Boast about your cases."
 msgstr "맡았던 사건을 자랑한다."
 
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Body motion strength (%)"
+msgid "Body motion strength (%)"
+msgstr "몸 흔들림 세기(%)"
+
 #. Context: Beast hunt name
 #: game/definitions/beast_hunt/fen.beasthunt.xml
 msgctxt "Bog Hide Armor"
@@ -938,6 +944,12 @@ msgstr "시계공"
 msgctxt "Clockmaker's workshop"
 msgid "Clockmaker's workshop"
 msgstr "시계공의 공방"
+
+#. Context: Content rule name
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Clothing damage"
+msgid "Clothing damage"
+msgstr "의상 손상"
 
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml

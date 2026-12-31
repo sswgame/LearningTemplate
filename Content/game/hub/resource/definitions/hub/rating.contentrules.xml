@@ -11,6 +11,13 @@
 	<Rule id="content.dismemberment" name="Dismemberment" category="Content" minValue="0" maxValue="1" defaultValue="1">
 		<AgeLimit belowAge="15" maxValue="0" />
 	</Rule>
+	<!-- 의상 손상(찢김)과 몸 흔들림의 세기(퍼센트) — 성인 캐릭터에만 있는 연출이고(외형 프리셋의 adult), 플레이어가 여기서 끄거나 줄인다 -->
+	<Rule id="content.clothingDamage" name="Clothing damage" category="Content" minValue="0" maxValue="1" defaultValue="1">
+		<AgeLimit belowAge="15" maxValue="0" />
+	</Rule>
+	<Rule id="content.bodyMotion" name="Body motion strength (%)" category="Content" minValue="0" maxValue="100" defaultValue="100">
+		<AgeLimit belowAge="15" maxValue="0" />
+	</Rule>
 	<Rule id="content.exposure" name="Revealing outfits" category="Content" minValue="0" maxValue="1" defaultValue="1">
 		<AgeLimit belowAge="15" maxValue="0" />
 	</Rule>

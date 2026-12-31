@@ -72,7 +72,19 @@ namespace sw
     {
         const float32 stepX = _width / static_cast<float32>( _columnCount - 1 );
         const float32 stepY = _height / static_cast<float32>( _rowCount - 1 );
-        return float3{ static_cast<float32>( column ) * stepX - _width * 0.5f, -static_cast<float32>( row ) * stepY, 0.0f };
+        // 밑으로 갈수록 밑단 폭 배율까지 넓어지고, 프릴은 깊이가 아래로 제곱으로 커진다(윗변은 허리 · 봉에 고르게 걸린다).
+        const float32 down       = static_cast<float32>( row ) / static_cast<float32>( _rowCount - 1 );
+        const float32 across     = static_cast<float32>( column ) / static_cast<float32>( _columnCount - 1 );
+        const float32 widthScale = MathUtil::lerp( 1.0f, _bottomWidthScale, down );
+        const float32 wave       = _waveDepth * down * down * MathUtil::sin( MathUtil::kTwoPi * static_cast<float32>( _waveCount ) * across );
+        const float32 y          = -static_cast<float32>( row ) * stepY;
+        if ( _wrapDegree <= 0.0f )
+            return float3{ ( static_cast<float32>( column ) * stepX - _width * 0.5f ) * widthScale, y, wave };
+        // 폭이 호의 길이다 — 가운데 열이 +Z(앞면이 보는 쪽)에 서고 양 끝이 뒤에서 만난다.
+        const float32 wrap   = MathUtil::toRadian( _wrapDegree );
+        const float32 angle  = ( across - 0.5f ) * wrap;
+        const float32 radius = _width * widthScale / wrap + wave;
+        return float3{ MathUtil::sin( angle ) * radius, y, MathUtil::cos( angle ) * radius * _wrapDepthScale };
     }
 
     template <typename TFunction>

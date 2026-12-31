@@ -68,6 +68,8 @@ namespace sw
         hashed_string _customization{}; ///< 꾸미기 스키마 id. 비어 있으면 꾸미기 없음
         PROPERTY()
         hashed_string _defaultState{}; ///< 비어 있으면 첫 상태. 상태가 없으면 기본 배치
+        PROPERTY( Name = "adultOnly", Tooltip = "Body for adult characters only (it has soft-tissue bones and morphs)" )
+        bool _bAdultOnly{ false }; ///< 몸 외형이면 이것을 고른 프리셋이 `adult="true"` 여야 읽힌다
 
         const AppearancePartDef* findPart( const hashed_string& name ) const;
         /** @brief 어느 부품의 구간이 이름 @p tag(날 이름 · 별칭 · 묶음)와 맞으면 true 입니다. 드라이브의 `include` · `exclude` 검사가 쓴다. */

@@ -114,6 +114,7 @@
 		<entry key="Blitz" text="속전" sourceHash="191d7f0d1c899404" />
 		<entry key="Blood" text="유혈" sourceHash="2b01e50d26d48ac7" />
 		<entry key="Boast about your cases." text="맡았던 사건을 자랑한다." sourceHash="2d8396f6a20cb2c7" />
+		<entry key="Body motion strength (%)" text="몸 흔들림 세기(%)" sourceHash="4f8cb2826a6856d4" />
 		<entry key="Bog Hide Armor" text="늪가죽 갑옷" sourceHash="dee9953e72564d4a" />
 		<entry key="Bog Hide Boots" text="늪가죽 장화" sourceHash="b6343c93671a565c" />
 		<entry key="Bog Hide Helm" text="늪가죽 투구" sourceHash="e795f03b3a1ddacf" />
@@ -197,6 +198,7 @@
 		<entry key="Cleave" text="가르기" sourceHash="35551fb78576e109" />
 		<entry key="Clockmaker" text="시계공" sourceHash="6149415f205f158f" />
 		<entry key="Clockmaker's workshop" text="시계공의 공방" sourceHash="60ca2ca73bdd7222" />
+		<entry key="Clothing damage" text="의상 손상" sourceHash="b383674e537cdf96" />
 		<entry key="Clues" text="단서" sourceHash="289958fb66c0ec21" />
 		<entry key="Coal" text="석탄" sourceHash="364d139d1ac403fa" />
 		<entry key="Coal Ore" text="석탄 광석" sourceHash="4a3d6e52ab15b242" />

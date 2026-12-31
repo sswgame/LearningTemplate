@@ -509,6 +509,8 @@ namespace sw
         Internal::appendName( outNode, "parent", def._parent );
         Internal::appendName( outNode, "schema", def._schema );
         Internal::appendName( outNode, "bodyProfile", def._bodyProfile );
+        if ( def._bAdult.has_value() )
+            outNode.setAttribute( "adult", *def._bAdult ? "true" : "false" );
         Internal::appendNameList( outNode, "bodyType", def._listBodyType );
         Internal::appendNameList( outNode, "bodyShape", def._listBodyShape );
         Internal::appendNameList( outNode, "face", def._listFace );
@@ -573,6 +575,8 @@ namespace sw
                 outMerged._schema = level._schema;
             if ( level._bodyProfile.empty() == false )
                 outMerged._bodyProfile = level._bodyProfile;
+            if ( level._bAdult.has_value() )
+                outMerged._bAdult = level._bAdult;
             CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listSkinLayer, level._listSkinLayer );
             CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listBodyType, level._listBodyType );
             CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listBodyShape, level._listBodyShape );

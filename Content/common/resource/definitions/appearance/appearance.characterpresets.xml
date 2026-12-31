@@ -65,7 +65,7 @@
   </CharacterAppearance>
 
   <!-- 몸 동작 무대(maps/avatar/body_customization · 시나리오 body_dynamics) — 몸 프로필이 굽 높이 · 지글 · 동공 · 눈물을 건다. -->
-  <CharacterAppearance id="BodyDemoWarrior" parent="SkeletonWarrior" body="body_skeleton_bodydemo" bodyProfile="BodyDemoWarrior">
+  <CharacterAppearance id="BodyDemoWarrior" parent="SkeletonWarrior" body="body_skeleton_bodydemo" bodyProfile="BodyDemoWarrior" adult="true">
     <SkinLayer layer="mascara" color="0.05 0.04 0.04 1" opacity="0.9"/>
     <SkinLayer layer="tattoo_rose" color="0.1 0.2 0.6 1" offset="0.75 0.25" scale="0.15 0.15" rotation="20" mirror="true"/>
   </CharacterAppearance>
@@ -117,7 +117,7 @@
   </CharacterAppearance>
   <CharacterAppearance id="SectionShowcaseGilded" parent="SectionShowcase" tags="Showcase.SectionGilded"/>
   <!-- 표면 쇼케이스(maps/avatar/character_surface · 시나리오 testbed/character_surface) — 성인 여성 마을 사람에 외형 머티리얼 · 주근깨 · 홍조를 건다. ShortHair 는 머리 길이만 가장 짧다. -->
-  <CharacterAppearance id="SurfaceShowcase" parent="TownsfolkFemale" bodyProfile="HumanoidBase" tags="Showcase.Surface">
+  <CharacterAppearance id="SurfaceShowcase" parent="TownsfolkFemale" bodyProfile="SurfaceShowcase" adult="true" tags="Showcase.Surface">
     <Value name="Hair" option="Long"/>
     <Value name="Outfit" option="Peasant"/>
     <SkinLayer layer="freckles"/>
@@ -137,5 +137,7 @@
   <!-- 두건 위에 투구(규칙 HelmetHidesHood) · 도끼 · 방패를 든 해골 전사에 체형 슬라이더(스키마 SkeletonBody)와 몸 채널 매핑(body_skeleton_bodydemo)을 단다. -->
   <CharacterAppearance id="CustomizeBrute" parent="SkeletonWarrior" schema="SkeletonBody" body="body_skeleton_bodydemo"/>
   <!-- 몸 동작 무대(maps/avatar/body_customization)의 꾸미기 — 굽 기본층이 없는 몸 프로필(HumanoidBase)이라 굽은 신발 칸(Feet)만 올린다(시나리오 customize_heels). -->
-  <CharacterAppearance id="CustomizeDancer" parent="CustomizeBrute" bodyProfile="HumanoidBase"/>
+  <CharacterAppearance id="CustomizeDancer" parent="CustomizeBrute" bodyProfile="HumanoidBase" adult="true"/>
+  <!-- 의상 · 체형 쇼케이스(maps/avatar/garment_showcase) — 성인 여성이 상의 · 스타킹 · 프릴 치마를 입는다. adult 는 의상 손상 · 지글을 쓰는 프로필의 필수 값이다(없거나 false 면 로드 오류). -->
+  <CharacterAppearance id="GarmentShowcase" schema="GarmentShowcase" bodyType="Female" bodyShape="Average" body="body_ubc_female_bust" bodyProfile="GarmentShowcase" adult="true" tags="Race.Human"/>
 </CharacterAppearanceCatalog>

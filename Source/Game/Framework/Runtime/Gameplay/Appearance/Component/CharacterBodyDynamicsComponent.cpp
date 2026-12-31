@@ -60,8 +60,7 @@ namespace sw
         constexpr float32         kWipeRadius      = 0.08f; ///< 닦기가 끄는 UV 반지름
         /** 눈 밝기를 다시 재는 간격. 동공은 시간 상수 초 단위로 따라가므로 틱마다 해 방향 광선을 쏘지 않는다(캐릭터 수 × 해 수만큼 프레임마다 쏘던 것). */
         constexpr Duration kLuminanceInterval = Duration::fromMilliseconds( 100 );
-        constexpr float32  kHitPaintReach     = 0.5f;  ///< 맞은 점(히트박스) 앞에서 표면까지 광선이 되짚는 거리(m)
-        constexpr float32  kTearCoverageCap   = 0.25f; ///< 부품 하나의 찢긴 면적 상한 — 옷이 통째로 사라지지 않게
+        constexpr float32  kHitPaintReach     = 0.5f; ///< 맞은 점(히트박스) 앞에서 표면까지 광선이 되짚는 거리(m)
         constexpr float32  kFlushPerSecond    = 0.5f;
         constexpr float32  kRunFlushRiseTime  = 4.0f; ///< 달려서 홍조가 다 오르는 초
         constexpr float32  kRunFlushFallTime  = 8.0f;
@@ -88,7 +87,6 @@ namespace sw
         , _pendingSeconds{ 0.0f }
         , _motionScale{ 1.0f }
         , _pendingWipe{ 0.0f }
-        , _bClothingDamage{ SW_FALSE }
         , _bJiggleApplied{ SW_FALSE }
     {
     }
@@ -126,11 +124,14 @@ namespace sw
             _listPendingHit.push_back( PendingHit{ hit._point, direction.normalized() } );
     }
 
-    void CharacterBodyDynamicsComponent::paintHits( CharacterAppearanceComponent& appearance )
+    void CharacterBodyDynamicsComponent::paintHits( CharacterAppearanceComponent& appearance, const CharacterBodyProfileDef* pProfile )
     {
-        CharacterSurfaceState& surface = appearance.surface().getState();
-        const bool             bBlood  = ContentRulesComponent::isBloodShown( getOwner().getManager() );
-        const auto             paint   = [this, &surface, bBlood]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
+        static const hashed_string s_clothingDamageRule( "content.clothingDamage" );
+        const bool                 bTearAllowed = pProfile != nullptr && ContentRulesComponent::isRuleOn( getOwner().getManager(), s_clothingDamageRule );
+        const float32              tearLimit    = bTearAllowed ? pProfile->_clothingDamage : 0.0f; // 부품 하나의 찢긴 면적 상한. 옷이 통째로 사라지지 않는다
+        CharacterSurfaceState&     surface      = appearance.surface().getState();
+        const bool                 bBlood       = ContentRulesComponent::isBloodShown( getOwner().getManager() );
+        const auto                 paint        = [this, &surface, bBlood]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
         {
             if ( bBlood || channel != _hitStainChannel )
                 (void)surface.paintHit( spot._part, AppearanceGeometry::kNoGroup, channel, spot._uv, _hitPaintRadius, 1.0f );
@@ -151,9 +152,8 @@ namespace sw
             if ( bFrontSide )
             {
                 paint( *cloth, _hitStainChannel );
-                const SurfaceMask* pTear   = surface.findMask( cloth->_part, _tearChannel );
-                const bool         bCanCut = pTear != nullptr && pTear->computeCoverage( 0.5f ) < kTearCoverageCap;
-                if ( _bClothingDamage == SW_TRUE && bCanCut )
+                const SurfaceMask* pTear = tearLimit > 0.0f ? surface.findMask( cloth->_part, _tearChannel ) : nullptr;
+                if ( pTear != nullptr && pTear->computeCoverage( 0.5f ) < tearLimit )
                     paint( *cloth, _tearChannel );
             }
         }
@@ -300,6 +300,13 @@ namespace sw
             _listSmear = std::move( listSmear );
     }
 
+    float32 CharacterBodyDynamicsComponent::readMotionStrength( const GameObjectManager& manager )
+    {
+        static const hashed_string s_bodyMotionRule( "content.bodyMotion" );
+        const optional<int32>      percent = ContentRulesComponent::readRule( &manager, s_bodyMotionRule );
+        return percent.has_value() ? static_cast<float32>( *percent ) / constant::ratio::kPercent<float32> : 1.0f;
+    }
+
     void CharacterBodyDynamicsComponent::update( GameObjectManager& manager )
     {
         if ( _pendingSeconds <= 0.0f )
@@ -329,7 +336,7 @@ namespace sw
         // 리그 몸 입력: 굽 높이 · 지글 물성 · 동작 배율 · 충격. 리그가 아직 묶이지 않았으면 묶인 뒤 첫 프레임에 건다.
         _footLift                        = pAppearance->bodyShape().getFootLift();
         PoseModifierComponent* pModifier = owner.getComponent<PoseModifierComponent>();
-        _motionScale                     = pProfile != nullptr ? pProfile->computeActionScale( owner.getTags() ) : 1.0f;
+        _motionScale                     = pProfile != nullptr ? pProfile->computeActionScale( owner.getTags() ) * readMotionStrength( manager ) : 1.0f;
         if ( pModifier != nullptr && pModifier->isRigReady() )
         {
             RigCharacterInput& input = pModifier->getRigInstance().getBodyInput();
@@ -345,7 +352,7 @@ namespace sw
         }
         _pendingImpulse = float3{};
         // 탄착 · 홍조는 몸 프로필이 없어도 걸린다
-        paintHits( *pAppearance );
+        paintHits( *pAppearance, pProfile );
         updateFlush( *pAppearance, seconds );
         if ( pProfile != nullptr && pProfile->_bHasPupil == SW_TRUE )
             updatePupil( manager, *pAppearance, *pProfile, seconds );
