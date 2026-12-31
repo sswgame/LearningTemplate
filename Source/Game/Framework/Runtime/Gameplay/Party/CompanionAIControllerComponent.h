@@ -56,9 +56,9 @@ namespace sw
         static void keepEffect( const hashed_string& effectID, GameObject& owner );
 
     private:
-        PROPERTY( Category = "Pet", DisplayName = "Fetch Radius", Tooltip = "A pet fetches pickups this close to its owner", Min = 0.0, Units = m )
+        PROPERTY( Category = "Pet", DisplayName = "Fetch Radius", Tooltip = "A pet fetches pickups this close to its owner", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _fetchRadius{ 8.0f };
-        PROPERTY( Category = "Pet", DisplayName = "Pickup Reach", Tooltip = "Distance at which the pet takes the pickup", Min = 0.1, Units = m )
+        PROPERTY( Category = "Pet", DisplayName = "Pickup Reach", Tooltip = "Distance at which the pet takes the pickup", Min = 0.1, Units = m, Meta = "Shape=Sphere" )
         float32 _pickupReach{ 1.0f };
         PROPERTY( NoSave )
         GameObjectHandle _party{};

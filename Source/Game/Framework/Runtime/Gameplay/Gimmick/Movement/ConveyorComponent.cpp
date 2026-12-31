@@ -92,7 +92,7 @@ namespace sw
         }
 
     private:
-        PROPERTY( Category = "Conveyor", DisplayName = "Velocity", Units = "m/s" )
+        PROPERTY( Category = "Conveyor", DisplayName = "Velocity", Units = "m/s", Meta = "Shape=Arrow, ShapeAxes=World" )
         float3 _velocity{ 2.0f, 0.0f, 0.0f };
 
         PROPERTY( RuntimeState )

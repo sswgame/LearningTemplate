@@ -124,7 +124,7 @@ namespace sw
         GameObjectHandle _indexSource{}; ///< 색인에 적는 이 집는 쪽의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
         PROPERTY( Category = "Grab", DisplayName = "Held", Tooltip = "Object held now (runtime)" )
         GameObjectHandle _held{};
-        PROPERTY( Category = "Grab", DisplayName = "Hold Offset", Tooltip = "Where the held object sits, in this object's space", Units = m )
+        PROPERTY( Category = "Grab", DisplayName = "Hold Offset", Tooltip = "Where the held object sits, in this object's space", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _holdOffset{ 0.0f, 1.0f, 0.6f };
         PROPERTY( RuntimeState )
         PhysicsBodyType _heldBodyType{ PhysicsBodyType::Dynamic }; ///< 집기 전의 강체 종류. 쥔 채 저장 · 되살아난 뒤 놓아도 그 종류로 돌아간다
@@ -132,7 +132,7 @@ namespace sw
         hashed_string _grabButton{};
         PROPERTY( Category = "Input", DisplayName = "Grabbable Tags", Tooltip = "Only objects with these tags are picked up by the button" )
         TagContainer _grabbableTags{};
-        PROPERTY( Category = "Input", DisplayName = "Reach", Min = 0.0, Tooltip = "Farthest object the button picks up", Units = m )
+        PROPERTY( Category = "Input", DisplayName = "Reach", Min = 0.0, Tooltip = "Farthest object the button picks up", Units = m, Meta = "Shape=Sphere" )
         float32 _reach{ 1.5f };
         PROPERTY( Category = "Input", DisplayName = "Throw Speed", Min = 0.0, Tooltip = "Forward speed given when the button lets go (0: put down)", Units = "m/s" )
         float32 _throwSpeed{ 0.0f };

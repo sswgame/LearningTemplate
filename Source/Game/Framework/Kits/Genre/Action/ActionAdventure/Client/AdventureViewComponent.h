@@ -115,19 +115,19 @@ namespace sw
         SRGBColor _borderColor{};
         PROPERTY( Category = "View", DisplayName = "Border Width", Min = 0.01, Units = m )
         float32 _borderWidth{ 0.1f };
-        PROPERTY( Category = "View", DisplayName = "Beacon Size", Tooltip = "Full size of a beacon box; it stands on the floor", Units = m )
+        PROPERTY( Category = "View", DisplayName = "Beacon Size", Tooltip = "Full size of a beacon box; it stands on the floor", Units = m, Meta = "Shape=None" )
         float3 _beaconSize{ 0.6f, 2.0f, 0.6f };
         PROPERTY( Required, Category = "View", DisplayName = "Lit Beacon Color" )
         SRGBColor _litBeaconColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Unlit Beacon Color" )
         SRGBColor _unlitBeaconColor{};
-        PROPERTY( Category = "View", DisplayName = "Camp Radius", Min = 0.01, Units = m )
+        PROPERTY( Category = "View", DisplayName = "Camp Radius", Min = 0.01, Units = m, Meta = "Shape=None" )
         float32 _campRadius{ 0.4f };
         PROPERTY( Category = "View", DisplayName = "Camp Height", Tooltip = "Height of a camp's center above the floor", Units = m )
         float32 _campHeight{ 0.2f };
         PROPERTY( Required, Category = "View", DisplayName = "Camp Color" )
         SRGBColor _campColor{};
-        PROPERTY( Category = "View", DisplayName = "Player Radius", Min = 0.01, Units = m )
+        PROPERTY( Category = "View", DisplayName = "Player Radius", Min = 0.01, Units = m, Meta = "Shape=None" )
         float32 _playerRadius{ 0.28f };
         PROPERTY( Category = "View", DisplayName = "Player Height", Tooltip = "Height of the player's center above the floor", Units = m )
         float32 _playerHeight{ 0.5f };

@@ -43,7 +43,7 @@ namespace sw
         bool          isClampedToEdge() const { return _bClampToEdge; }
 
     private:
-        PROPERTY( Category = "Minimap", DisplayName = "Color" )
+        PROPERTY( Color, Category = "Minimap", DisplayName = "Color" )
         float4 _color{ 1.0f, 0.82f, 0.25f, 1.0f };
         PROPERTY( Category = "Minimap", DisplayName = "Size", Min = 1.0, Meta = "Units=ui" )
         float32 _size{ 8.0f };

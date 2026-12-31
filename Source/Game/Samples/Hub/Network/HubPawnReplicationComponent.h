@@ -221,7 +221,7 @@ namespace sw
         vector<GameObjectHandle> _listFloor;
         PROPERTY( Category = "Network", DisplayName = "Wild Creatures", Tooltip = "Tameable creatures the server keeps in this scene (at most 64), in an order the server and the clients share" )
         vector<HubWildCreatureDef> _listWildCreature{};
-        PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance" )
+        PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance", Meta = "Shape=None" )
         float32 _spawnSearchRadius{ 3.0f };
         PROPERTY( NoSave )
         uint8                  _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)

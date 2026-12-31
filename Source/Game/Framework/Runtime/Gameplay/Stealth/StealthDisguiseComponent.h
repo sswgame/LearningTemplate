@@ -36,7 +36,7 @@ namespace sw
     private:
         PROPERTY( Category = "Disguise", DisplayName = "As Team", Min = 0, Max = 3 )
         int32 _asTeam{ 1 };
-        PROPERTY( Category = "Disguise", DisplayName = "See Through Range", Min = 0.0, Units = m )
+        PROPERTY( Category = "Disguise", DisplayName = "See Through Range", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _seeThroughRange{ 2.5f };
     };
 } // namespace sw

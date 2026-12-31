@@ -31,7 +31,7 @@ namespace sw
         Duration _jetFuel{ Duration::fromSeconds( 1.2f ) };
         PROPERTY( Min = 0.0, Units = "m/s" )
         float32 _jetLiftSpeed{ 4.0f };
-        PROPERTY( Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _armReach{ 6.0f };
         PROPERTY( Min = 0.0 )
         float32 _armDamage{ 20.0f };

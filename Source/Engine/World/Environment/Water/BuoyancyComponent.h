@@ -28,9 +28,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Center relative to the body origin", Units = m )
+        PROPERTY( Tooltip = "Center relative to the body origin", Units = m, Meta = "Shape=Point" )
         float3 _localPosition{};
-        PROPERTY( Min = 0.01, Tooltip = "Sphere radius", Units = m )
+        PROPERTY( Min = 0.01, Tooltip = "Sphere radius", Units = m, Meta = "Shape=Sphere, ShapeCenter=_localPosition" )
         float32 _radius{ 0.5f };
 
         /**

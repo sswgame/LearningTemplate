@@ -40,7 +40,7 @@ namespace sw
         void turn() const;
 
     private:
-        PROPERTY( Category = "Rope Wheel", DisplayName = "Radius", Units = "m", Min = 0.01 )
+        PROPERTY( Category = "Rope Wheel", DisplayName = "Radius", Units = "m", Min = 0.01, Meta = "Shape=None" )
         float32 _radius{ 0.5f };
         PROPERTY( Category = "Rope Wheel", DisplayName = "Load Index", Tooltip = "0 = load A, 1 = load B (turns the other way)" )
         uint32 _loadIndex{ 0 };

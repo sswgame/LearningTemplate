@@ -23,9 +23,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _pairRange{ 30.0f };
-        PROPERTY( Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _warmRange{ 3.0f };
         PROPERTY( Min = 0.0 )
         float32 _energyMax{ 100.0f };

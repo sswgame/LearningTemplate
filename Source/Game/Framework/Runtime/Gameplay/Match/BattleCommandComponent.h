@@ -83,7 +83,7 @@ namespace sw
         vector<string> _listTarget{};
         PROPERTY( Category = "Command", DisplayName = "Duelist", Tooltip = "Object whose energy blade and force power the buttons drive (empty: none)" )
         hashed_string _duelist{};
-        PROPERTY( Category = "Command", DisplayName = "Spot Radius", Min = 0.0, Units = m, Tooltip = "Enemies this close to a standing team mate are spotted" )
+        PROPERTY( Category = "Command", DisplayName = "Spot Radius", Min = 0.0, Units = m, Tooltip = "Enemies this close to a standing team mate are spotted", Meta = "Shape=None" )
         float32 _spotRadius{ 20.0f };
 
         PROPERTY( RuntimeState )

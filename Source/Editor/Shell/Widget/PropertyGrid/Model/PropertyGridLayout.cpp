@@ -184,9 +184,8 @@ namespace sw::editor
 
     bool PropertyGridLayout::isColorRequested( const PropertyInfo& prop )
     {
-        if ( prop._metadata->getEditor()._bColorHDR )
-            return true;
-        return StringUtil::contains( prop._name.view(), "color", TextCase::IgnoreCase );
+        const PropertyEditorMetadata& editor = prop._metadata->getEditor();
+        return editor._bColor || editor._bColorHDR;
     }
 
     bool PropertyGridLayout::matchesFileFilter( string_view filter, string_view path )

@@ -159,7 +159,7 @@ namespace sw
         FightingRules _rules{};
         PROPERTY( Category = "Computer", DisplayName = "Think Frames", Tooltip = "Frames between two decisions of a computer fighter", Min = 1 )
         int32 _cpuThinkFrames{ 18 };
-        PROPERTY( Category = "Computer", DisplayName = "Attack Range", Tooltip = "Floor distance inside which a computer fighter attacks instead of walking in", Min = 0.1, Units = m )
+        PROPERTY( Category = "Computer", DisplayName = "Attack Range", Tooltip = "Floor distance inside which a computer fighter attacks instead of walking in", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _cpuAttackRange{ 1.1f };
         PROPERTY( Category = "Computer", DisplayName = "Attack Chance", Tooltip = "Chance to attack (otherwise it backs off and guards) at a decision in range", Min = 0.0, Max = 1.0 )
         float32 _cpuAttackChance{ 0.6f };

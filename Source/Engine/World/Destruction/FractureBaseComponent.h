@@ -93,7 +93,7 @@ namespace sw
 
         PROPERTY( Tooltip = "Box centre in object space", Units = m )
         float3 _center{};
-        PROPERTY( Tooltip = "Box half size", Units = m )
+        PROPERTY( Tooltip = "Box half size", Units = m, Meta = "Shape=Box, ShapeCenter=_center, ShapeScale=Transform" )
         float3 _halfExtents{ 0.5f, 0.5f, 0.5f };
     };
 

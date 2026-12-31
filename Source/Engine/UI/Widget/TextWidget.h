@@ -135,9 +135,9 @@ namespace sw
         string _text{};
         PROPERTY( DisplayName = "Style" )
         TextLayoutStyle _style{};
-        PROPERTY( DisplayName = "Color" )
+        PROPERTY( Color, DisplayName = "Color" )
         float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( DisplayName = "Outline Color" )
+        PROPERTY( Color, DisplayName = "Outline Color" )
         float4 _outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
         PROPERTY( DisplayName = "Outline Width", Min = 0.0, Meta = "Units=ui" )
         float32 _outlineWidth{ 0.0f };

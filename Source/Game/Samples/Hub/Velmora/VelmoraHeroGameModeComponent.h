@@ -47,7 +47,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( Units = m, Tooltip = "Plane (x, z) position" )
+        PROPERTY( Units = m, Tooltip = "Plane (x, z) position", Meta = "Shape=None" )
         float2 _position{};
     };
 
@@ -132,9 +132,9 @@ namespace sw
         vector<VelmoraCollectibleDef> _listCollectible{};
         PROPERTY( Category = "World", DisplayName = "Collection Gold", Tooltip = "Paid once when every collectible is found", Min = 0 )
         int32 _collectionGold{ 30 };
-        PROPERTY( Category = "World", DisplayName = "Workbench", Units = m )
+        PROPERTY( Category = "World", DisplayName = "Workbench", Units = m, Meta = "Shape=None" )
         float2 _workbenchPosition{};
-        PROPERTY( Category = "World", DisplayName = "Lever", Units = m )
+        PROPERTY( Category = "World", DisplayName = "Lever", Units = m, Meta = "Shape=None" )
         float2 _leverPosition{};
         PROPERTY( Category = "World", DisplayName = "Lever Gold", Min = 0 )
         int32 _leverGold{ 15 };
@@ -144,15 +144,15 @@ namespace sw
         hashed_string _barrelName{};
         PROPERTY( Category = "Alarm", DisplayName = "Dormant Region", Tooltip = "Enemies of this region start unaware" )
         hashed_string _dormantRegion{};
-        PROPERTY( Category = "Alarm", DisplayName = "Sight Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Alarm", DisplayName = "Sight Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _sightRadius{ 5.0f };
-        PROPERTY( Category = "Alarm", DisplayName = "Call Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Alarm", DisplayName = "Call Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _callRadius{ 4.0f };
-        PROPERTY( Category = "Alarm", DisplayName = "Corpse Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Alarm", DisplayName = "Corpse Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _corpseRadius{ 6.0f };
-        PROPERTY( Category = "Alarm", DisplayName = "Awake Noise Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Alarm", DisplayName = "Awake Noise Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _awakeNoiseRadius{ 20.0f };
-        PROPERTY( Category = "Alarm", DisplayName = "Unaware Noise Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Alarm", DisplayName = "Unaware Noise Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _dormantNoiseRadius{ 14.0f };
         PROPERTY( NoSave )
         int32 _awakeCount;
@@ -176,7 +176,7 @@ namespace sw
         Duration _upgradeTime{ Duration::fromSeconds( 1.5f ) };
         PROPERTY( Category = "Rules", DisplayName = "Modified Damage Scale", Min = 1.0 )
         float32 _modDamageScale{ 1.5f };
-        PROPERTY( Category = "Rules", DisplayName = "Assist Range", Min = 0.0, Units = m )
+        PROPERTY( Category = "Rules", DisplayName = "Assist Range", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _assistRange{ 8.0f };
         PROPERTY( Category = "Rules", DisplayName = "Assist Stagger", Min = 0.0, Units = s )
         Duration _assistStagger{ Duration::fromSeconds( 4 ) };

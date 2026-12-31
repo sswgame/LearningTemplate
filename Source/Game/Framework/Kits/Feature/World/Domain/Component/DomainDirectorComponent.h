@@ -84,7 +84,7 @@ namespace sw
     private:
         PROPERTY( Category = "Domain", DisplayName = "Catalog", Tooltip = "Domain catalog (<DomainCatalog>)", Required )
         AssetRef<DomainCatalog> _catalogPath{};
-        PROPERTY( Category = "Domain", DisplayName = "World Origin", Tooltip = "Where the first new world is placed (absolute, meters)" )
+        PROPERTY( Category = "Domain", DisplayName = "World Origin", Tooltip = "Where the first new world is placed (absolute, meters)", Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _worldOrigin{ 0.0f, 0.0f, 500.0f };
         PROPERTY( Category = "Domain", DisplayName = "World Spacing", Tooltip = "Distance between new worlds along X", Min = 1.0, Units = m )
         float32 _worldSpacing{ 200.0f };

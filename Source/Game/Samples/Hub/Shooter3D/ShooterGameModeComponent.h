@@ -382,7 +382,7 @@ namespace sw
         static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& listType, string_view tableName );
 
     private:
-        PROPERTY( Category = "Prefabs", Tooltip = "Linear HDR color of the flash when an explosive barrel goes off" )
+        PROPERTY( ColorHDR, Category = "Prefabs", Tooltip = "Linear HDR color of the flash when an explosive barrel goes off" )
         float4 _blastFlashColor{ 8.0f, 3.0f, 0.5f, 1.0f };
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled sphere for hits and muzzle flashes" )
         AssetRef<PrefabAsset> _effectPrefab;

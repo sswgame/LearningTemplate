@@ -64,7 +64,7 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Decal", DisplayName = "Surface Type", Tooltip = "Surface type of this body (Flesh); its BodyHit reaction row says what splashes" )
         hashed_string _surfaceType;
-        PROPERTY( Category = "Decal", DisplayName = "Reach", Min = 0.0, Units = m, Tooltip = "How far behind (then below) the hit a surface is searched" )
+        PROPERTY( Category = "Decal", DisplayName = "Reach", Min = 0.0, Units = m, Tooltip = "How far behind (then below) the hit a surface is searched", Meta = "Shape=None" )
         float32 _reach{ 2.5f };
         PROPERTY( Category = "Decal", DisplayName = "Scale Min", Min = 0.01, Tooltip = "Smallest multiplier on the row's decal size" )
         float32 _scaleMin{ 0.5f };

@@ -53,7 +53,7 @@ namespace sw
         optional<float3> findSurfacePosition() const;
 
     private:
-        PROPERTY( Category = "Wake", DisplayName = "Radius", Min = 0.05, Units = m, Tooltip = "Radius of the water pressed down under the object" )
+        PROPERTY( Category = "Wake", DisplayName = "Radius", Min = 0.05, Units = m, Tooltip = "Radius of the water pressed down under the object", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _radius{ 1.5f };
         PROPERTY( Category = "Wake", DisplayName = "Depth", Min = 0.0, Units = m, Tooltip = "How far the water is pressed down at full speed" )
         float32 _depth{ 0.15f };
@@ -61,7 +61,7 @@ namespace sw
         float32 _foam{ 0.8f };
         PROPERTY( Category = "Wake", DisplayName = "Full Speed", Min = 0.01, Units = "m/s", Tooltip = "Speed at which the wake reaches its full depth and foam" )
         float32 _fullSpeed{ 4.0f };
-        PROPERTY( Category = "Wake", DisplayName = "Surface Reach", Min = 0.0, Units = m, Tooltip = "The object leaves a wake only within this height of the water surface" )
+        PROPERTY( Category = "Wake", DisplayName = "Surface Reach", Min = 0.0, Units = m, Tooltip = "The object leaves a wake only within this height of the water surface", Meta = "Shape=None" )
         float32 _surfaceReach{ 1.0f };
     };
 } // namespace sw

@@ -44,7 +44,7 @@ namespace sw
 
         PROPERTY( Tooltip = "Print: ellipse (footprint, sink rim). Trail: band between two points (drag, wheel track). Funnel: cone with spiral grooves (whirl)" )
         SurfaceStampShape _shape{ SurfaceStampShape::Print };
-        PROPERTY( Units = m, Tooltip = "Width and length (Print, Trail); Funnel uses x as its diameter" )
+        PROPERTY( Units = m, Tooltip = "Width and length (Print, Trail); Funnel uses x as its diameter", Meta = "Shape=None" )
         float2 _size{ 0.0f, 0.0f };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "How far the ground sinks at the deepest point" )
         float32 _depth{ 0.0f };

@@ -51,7 +51,7 @@ namespace sw
         void applyBodyBuoyancy( const GameObjectManager& manager, IPhysicsScene2D& scene, PhysicsBodyHandle body, float32 surfaceHeight, float32 deltaTime ) const;
 
     private:
-        PROPERTY( Category = "Water", Units = "m", Min = 0.01, Tooltip = "Region size (XY). The top edge is the water surface; the component position is the center" )
+        PROPERTY( Category = "Water", Units = "m", Min = 0.01, Tooltip = "Region size (XY). The top edge is the water surface; the component position is the center", Meta = "Shape=None" )
         float2 _size{ 4.0f, 2.0f };
         PROPERTY( Category = "Water", Units = "m/s", Tooltip = "Flow velocity (XY); submerged bodies drift toward it" )
         float2 _flowVelocity{};

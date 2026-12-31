@@ -45,7 +45,7 @@ namespace sw
     private:
         PROPERTY( Category = "Law", DisplayName = "Walk Speed", Min = 0.1, Tooltip = "Walking speed toward the incident" )
         float32 _speed{ 3.0f };
-        PROPERTY( Category = "Law", DisplayName = "Jurisdiction", Min = 0.0, Tooltip = "Incidents farther than this from home are ignored", Units = m )
+        PROPERTY( Category = "Law", DisplayName = "Jurisdiction", Min = 0.0, Tooltip = "Incidents farther than this from home are ignored", Units = m, Meta = "Shape=Sphere" )
         float32 _jurisdiction{ 40.0f };
         PROPERTY( Category = "Law", DisplayName = "Stand Off", Min = 0.0, Tooltip = "Stops this far from the incident", Units = m )
         float32 _standOff{ 3.0f };

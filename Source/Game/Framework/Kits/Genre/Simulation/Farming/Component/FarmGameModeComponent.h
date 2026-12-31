@@ -200,13 +200,13 @@ namespace sw
         GameObjectHandle _farmer{};
         PROPERTY( Category = "Prefabs", DisplayName = "Auto Farmer Prefab", Tooltip = "AI controller that possesses the farmer while auto play is on" )
         AssetRef<PrefabAsset> _autoFarmerPrefab;
-        PROPERTY( Category = "Farmer", DisplayName = "Player Start", Tooltip = "Where the farmer wakes up", Units = m )
+        PROPERTY( Category = "Farmer", DisplayName = "Player Start", Tooltip = "Where the farmer wakes up", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _playerStart{ 6.0f, 0.0f, -1.2f };
         PROPERTY( Category = "Farmer", DisplayName = "Walk Speed", Min = 0.0, Units = "m/s" )
         float32 _walkSpeed{ 4.0f };
-        PROPERTY( Category = "Farmer", DisplayName = "Body Radius", Tooltip = "Radius of the walking body that static bodies (house, shop, fences, trees) stop", Min = 0.05, Units = m )
+        PROPERTY( Category = "Farmer", DisplayName = "Body Radius", Tooltip = "Radius of the walking body that static bodies (house, shop, fences, trees) stop", Min = 0.05, Units = m, Meta = "Shape=None" )
         float32 _bodyRadius{ 0.3f };
-        PROPERTY( Category = "Farmer", DisplayName = "Reach", Tooltip = "Distance in front of the farmer that picks the faced tile", Min = 0.0, Units = m )
+        PROPERTY( Category = "Farmer", DisplayName = "Reach", Tooltip = "Distance in front of the farmer that picks the faced tile", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _reach{ 0.9f };
         PROPERTY( Category = "Farmer", DisplayName = "Near Distance", Tooltip = "Distance that counts as standing next to the shipping bin or the shop", Min = 0.0, Units = m )
         float32 _nearDistance{ 1.7f };

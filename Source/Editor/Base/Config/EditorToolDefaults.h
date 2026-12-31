@@ -48,7 +48,7 @@ namespace sw::editor
         PROPERTY( Required )
         vector<DataPath> _listPreviewSky{}; ///< 미리보기 창의 하늘 고르기에 뜨는 하늘 프리팹(뿌리에 `SkyComponent`). 기본 그러데이션 하늘은 늘 첫 칸이라 적지 않는다
 
-        PROPERTY( Required )
+        PROPERTY( Color, Required )
         float4 _clearColor{}; ///< 씬 뷰 · 게임 뷰 렌더 타깃 클리어 색
 
         PROPERTY( Required )

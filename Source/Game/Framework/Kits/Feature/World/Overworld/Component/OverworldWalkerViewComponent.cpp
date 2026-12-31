@@ -43,7 +43,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        PROPERTY( Category = "Walker", DisplayName = "Sprite Offset", Tooltip = "Sprite center from the feet (a 16x32 hero stands half a tile above its tile center)", Units = m )
+        PROPERTY( Category = "Walker", DisplayName = "Sprite Offset", Tooltip = "Sprite center from the feet (a 16x32 hero stands half a tile above its tile center)", Units = m, Meta = "Shape=None" )
         float2 _spriteOffset{ 0.0f, 0.0f };
         PROPERTY( Category = "Walker", DisplayName = "Depth Per Unit Y", Tooltip = "Z per world unit of feet Y; positive draws higher characters behind lower ones" )
         float32 _depthPerUnitY{ 0.01f };

@@ -55,7 +55,7 @@ namespace sw
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
         PROPERTY( RuntimeState )
         GameObjectHandle _rescuer{}; ///< 구한 사람. 저장 · 복원 뒤 새로 선 조종자에 다시 입힌다
-        PROPERTY( Category = "Rescue", DisplayName = "Safe Radius", Min = 0.0, Units = m, Tooltip = "No living threat may be this close when rescuing" )
+        PROPERTY( Category = "Rescue", DisplayName = "Safe Radius", Min = 0.0, Units = m, Tooltip = "No living threat may be this close when rescuing", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _safeRadius{ 8.0f };
     };
 } // namespace sw

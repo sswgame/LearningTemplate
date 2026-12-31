@@ -47,9 +47,9 @@ namespace sw
         vector<ComponentHandle> _listScratch;
         PROPERTY( Category = "Vision", DisplayName = "Range", Min = 0.0, Units = m )
         float32 _range{ 20.0f };
-        PROPERTY( Category = "Vision", DisplayName = "Half Angle", Min = 1.0, Max = 180.0 )
+        PROPERTY( Category = "Vision", DisplayName = "Half Angle", Min = 1.0, Max = 180.0, Meta = "Shape=Sector, ShapeRange=_range, ShapeAxes=Yaw" )
         Radians _halfAngle{ Radians::fromDegrees( 70.0f ) };
-        PROPERTY( Category = "Vision", DisplayName = "Near Radius", Min = 0.0, Units = m, Tooltip = "Heard or felt even behind the back" )
+        PROPERTY( Category = "Vision", DisplayName = "Near Radius", Min = 0.0, Units = m, Tooltip = "Heard or felt even behind the back", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _nearRadius{ 1.0f };
         PROPERTY( NoSave )
         int32 _hiddenCount{ 0 };

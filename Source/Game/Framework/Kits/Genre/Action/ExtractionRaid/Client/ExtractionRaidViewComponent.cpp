@@ -130,9 +130,9 @@ namespace sw
         AssetRef<PrefabAsset> _fighterPrefab{};
         PROPERTY( Category = "View", DisplayName = "Block Prefab", Required )
         AssetRef<PrefabAsset> _blockPrefab{};
-        PROPERTY( Category = "View", DisplayName = "Ground Center", Units = m )
+        PROPERTY( Category = "View", DisplayName = "Ground Center", Units = m, Meta = "Shape=None" )
         float2 _groundCenter{ 0.0f, 0.0f };
-        PROPERTY( Category = "View", DisplayName = "Ground Size", Units = m )
+        PROPERTY( Category = "View", DisplayName = "Ground Size", Units = m, Meta = "Shape=None" )
         float2 _groundSize{ 40.0f, 40.0f };
         PROPERTY( Required, Category = "View", DisplayName = "Ground Color" )
         SRGBColor _groundColor{};

@@ -184,7 +184,8 @@ REGISTER_PROPERTY_FIELD( FlattenAfter, Text, _flattenAfter, Manual )
 // 인스펙터의 반사 칸으로 그리지 않는다. Hidden 은 늘 숨기고, Custom 은 인스펙터 확장(`IComponentInspector::drawSection`)이 직접 그리는 칸이라 확장이 그려지는 단일 선택에서만
 // 뺀다(다중 선택에서는 반사 칸으로 그린다, 언리얼 `HideProperty`). 다른 낱말은 파서 오류이고, 이벤트는 Hidden 만 받는다
 REGISTER_PROPERTY_FIELD( Inspector, InspectorMode, _inspector, Display )
-// float3/float4 색을 HDR(1 을 넘는 값)로 고친다. 색 선택기이기도 하다
+// float3/float4 가 색이다 — 인스펙터가 색 선택기로 그린다. 이름으로 짐작하지 않는다(색이라는 뜻을 형식이 말하는 `SRGBColor` 에는 적지 않는다). ColorHDR 은 1 을 넘는 값도 고친다
+REGISTER_PROPERTY_FIELD( Color, Flag, _bColor, Editor )
 REGISTER_PROPERTY_FIELD( ColorHDR, Flag, _bColorHDR, Editor )
 // 여러 줄 글 칸(string)
 REGISTER_PROPERTY_FIELD( Multiline, Flag, _bMultiline, Editor )

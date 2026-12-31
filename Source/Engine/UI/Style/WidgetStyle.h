@@ -41,15 +41,15 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( DisplayName = "Background Color" )
+        PROPERTY( Color, DisplayName = "Background Color" )
         float4 _backgroundColor{};
         PROPERTY( DisplayName = "Corner Radius", Tooltip = "Top-left, top-right, bottom-right, bottom-left", Meta = "Units=ui" )
         float4 _cornerRadius{};
         PROPERTY( DisplayName = "Border Width", Min = 0.0, Meta = "Units=ui" )
         float32 _borderWidth{ 0.0f };
-        PROPERTY( DisplayName = "Border Color" )
+        PROPERTY( Color, DisplayName = "Border Color" )
         float4 _borderColor{};
-        PROPERTY( DisplayName = "Shadow Color" )
+        PROPERTY( Color, DisplayName = "Shadow Color" )
         float4 _shadowColor{};
         PROPERTY( DisplayName = "Shadow Offset", Meta = "Units=ui" )
         float2 _shadowOffset{};
@@ -61,13 +61,13 @@ namespace sw
         FontDesc _font{};
         PROPERTY( DisplayName = "Font Size", Min = 1.0, Meta = "Units=ui", AffectsLayout, StyleInherited )
         float32 _fontSize{ 18.0f };
-        PROPERTY( DisplayName = "Text Color", StyleInherited )
+        PROPERTY( Color, DisplayName = "Text Color", StyleInherited )
         float4 _textColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( DisplayName = "Text Outline Color", StyleInherited )
+        PROPERTY( Color, DisplayName = "Text Outline Color", StyleInherited )
         float4 _textOutlineColor{};
         PROPERTY( DisplayName = "Text Outline Width", Min = 0.0, Meta = "Units=ui", StyleInherited )
         float32 _textOutlineWidth{ 0.0f };
-        PROPERTY( DisplayName = "Focus Ring Color" )
+        PROPERTY( Color, DisplayName = "Focus Ring Color" )
         float4 _focusRingColor{ 1.0f, 0.78f, 0.2f, 1.0f };
         PROPERTY( DisplayName = "Opacity", Min = 0.0, Max = 1.0, Tooltip = "Multiplies the widget's own opacity", AffectsSubtree )
         float32 _opacity{ 1.0f };

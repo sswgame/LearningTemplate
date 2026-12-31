@@ -64,6 +64,18 @@ namespace sw::editor
                 EditorAutomationTags::recordRect( keyBuilder.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
             }
 
+            /** @brief 손잡이 오른쪽 아래에 값 글(이름 · 값 · 단위 · 범위)을 그립니다. 빈 글이면 그리지 않습니다. */
+            static void drawValueLabel( ImDrawList& drawList, const string& text, const ImVec2& anchor )
+            {
+                if ( text.empty() )
+                    return;
+                const ImVec2 padding = ImGui::GetStyle().FramePadding;
+                const ImVec2 size    = ImGui::CalcTextSize( text.c_str() );
+                const ImVec2 min{ anchor.x + kPickRadius, anchor.y + kPickRadius };
+                drawList.AddRectFilled( min, ImVec2{ min.x + size.x + padding.x * 2.0f, min.y + size.y + padding.y * 2.0f }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ) );
+                drawList.AddText( ImVec2{ min.x + padding.x, min.y + padding.y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ), text.c_str() );
+            }
+
             /** @brief 모으기 → 끄는 중의 명령 → 적용 → 손잡이 그리기 · 집기 → 잡기 적용. 끌기가 값을 바꾸면 다시 모아 이번 프레임의 손잡이를 새 자리에 그린다. */
             static void update( const EditorViewportVisualizerArgs& args )
             {
@@ -97,6 +109,8 @@ namespace sw::editor
                 const PropertyShapeHandle& active          = tracker.getActive();
                 const PropertyShapeHandle* pHovered        = nullptr;
                 float32                    hoveredDistance = kPickRadius;
+                const PropertyShapeHandle* pLabeled        = nullptr;
+                ImVec2                     labelAnchor{};
                 for ( const PropertyShapeHandle& handle : session._state._listHandle )
                 {
                     ImVec2 screen;
@@ -114,13 +128,20 @@ namespace sw::editor
                         hoveredDistance = distance;
                         pHovered        = &handle;
                     }
-                    const bool    bHighlight = bActive || pHovered == &handle;
-                    const float32 half       = kHandleHalfSize + ( bHighlight ? kHighlightGrow : 0.0f );
+                    const bool bHighlight = bActive || pHovered == &handle;
+                    if ( bHighlight )
+                    {
+                        pLabeled    = &handle;
+                        labelAnchor = screen;
+                    }
+                    const float32 half = kHandleHalfSize + ( bHighlight ? kHighlightGrow : 0.0f );
                     const ImVec2  min{ screen.x - half, screen.y - half };
                     const ImVec2  max{ screen.x + half, screen.y + half };
                     args._pDrawList->AddRectFilled( min, max, EditorColorUtil::toImU32( bHighlight ? SW_THEME_COLOR( "Viewport", "SelectionOutline" ) : SW_THEME_COLOR( "Base", "Text" ) ) );
                     args._pDrawList->AddRect( min, max, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "HandleOutline" ) ) );
                 }
+                if ( pLabeled != nullptr )
+                    drawValueLabel( *args._pDrawList, PropertyShapeHandleViewModel::describeHandle( session._state._object, *pLabeled ), labelAnchor );
 
                 if ( tracker.isDragging() )
                     return;

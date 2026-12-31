@@ -90,19 +90,19 @@ namespace sw
         PROPERTY( Category = "Stealth", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Stimulus sources of this team are ignored" )
         int32 _team{ 1 };
         // shortcut: 순찰은 처음 자리와 그 옆 한 점을 오가는 직선이다(수색 이동도 직선), 경비 AI 를 `NavMeshAgentComponent` 로 몰 때 올린다
-        PROPERTY( Category = "Patrol", DisplayName = "Patrol Offset", Units = m, Tooltip = "Walks between the start position and start plus this while unaware; zero stands still" )
+        PROPERTY( Category = "Patrol", DisplayName = "Patrol Offset", Units = m, Tooltip = "Walks between the start position and start plus this while unaware; zero stands still", Meta = "Shape=Point, ShapeAxes=World" )
         float3 _patrolOffset{};
         PROPERTY( Category = "Patrol", DisplayName = "Move Speed", Min = 0.0, Tooltip = "0 for a camera" )
         float32 _moveSpeed{ 2.0f };
-        PROPERTY( Category = "Patrol", DisplayName = "Sweep Half Angle", Min = 0.0, Max = 180.0, Tooltip = "Looks left and right while unaware and standing" )
+        PROPERTY( Category = "Patrol", DisplayName = "Sweep Half Angle", Min = 0.0, Max = 180.0, Tooltip = "Looks left and right while unaware and standing", Meta = "Shape=None" )
         Radians _sweepHalfAngle{ Radians::fromDegrees( 0.0f ) };
         PROPERTY( Category = "Patrol", DisplayName = "Sweep Period", Min = 0.1, Units = s )
         Duration _sweepPeriod{ Duration::fromSeconds( 6 ) };
-        PROPERTY( Category = "Search", DisplayName = "Search Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Search", DisplayName = "Search Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _searchRadius{ 3.0f };
-        PROPERTY( Category = "Search", DisplayName = "Reveal Range", Min = 0.0, Units = m, Tooltip = "Hiding spots this close are opened while searching; 0 never opens them" )
+        PROPERTY( Category = "Search", DisplayName = "Reveal Range", Min = 0.0, Units = m, Tooltip = "Hiding spots this close are opened while searching; 0 never opens them", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _revealRange{ 1.5f };
-        PROPERTY( Category = "Search", DisplayName = "Alarm Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Search", DisplayName = "Alarm Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _alarmRadius{ 15.0f };
 
         PROPERTY( CustomSave )
@@ -111,7 +111,7 @@ namespace sw
         hashed_string _stageName{ "Unaware" }; ///< 감시 · 시나리오가 읽는 단계 이름
         PROPERTY( RuntimeState )
         hashed_string _targetName{}; ///< 지금 보는 대상(없으면 빈 이름)
-        PROPERTY( CustomSave )
+        PROPERTY( CustomSave, Meta = "Shape=None" )
         float3 _homePosition{}; ///< 순찰의 시작점(처음 감지한 자리)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _patrolIndex{ 0 };

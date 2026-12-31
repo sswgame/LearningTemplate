@@ -237,7 +237,7 @@ namespace sw
         GameObjectHandle _pawnStart{};
         PROPERTY( Category = "Co-op", DisplayName = "Shared Quests", Tooltip = "Quests every seated player receives once two or more players are seated" )
         vector<hashed_string> _listSharedQuest{};
-        PROPERTY( Category = "Co-op", DisplayName = "Quest Share Range", Tooltip = "A seat shares the progress of another seat's pawn within this distance; 0 is any distance", Min = 0.0, Units = m )
+        PROPERTY( Category = "Co-op", DisplayName = "Quest Share Range", Tooltip = "A seat shares the progress of another seat's pawn within this distance; 0 is any distance", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _questShareRange{ 0.0f };
         PROPERTY( Category = "Co-op", DisplayName = "Loot Rule" )
         CoopLootRule _lootRule{ CoopLootRule::Collector };

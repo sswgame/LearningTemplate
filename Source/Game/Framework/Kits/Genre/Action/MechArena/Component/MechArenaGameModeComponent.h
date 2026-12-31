@@ -51,7 +51,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Mech id in the mech catalog" )
         CatalogKey<MechDef> _mechID{};
-        PROPERTY( Required, Units = m )
+        PROPERTY( Required, Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _position{ 0.0f, 0.0f, 0.0f };
     };
 
@@ -168,9 +168,9 @@ namespace sw
         Duration _botThink{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Category = "Computer", DisplayName = "Keep Distance", Tooltip = "A computer pilot walks in until this close, then circles", Min = 0.1, Units = m )
         float32 _botKeepDistance{ 12.0f };
-        PROPERTY( Category = "Computer", DisplayName = "Fire Range", Min = 0.1, Units = m )
+        PROPERTY( Category = "Computer", DisplayName = "Fire Range", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _botFireRange{ 30.0f };
-        PROPERTY( Category = "Computer", DisplayName = "Melee Range", Min = 0.1, Units = m )
+        PROPERTY( Category = "Computer", DisplayName = "Melee Range", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _botMeleeRange{ 4.0f };
         PROPERTY( Category = "Computer", DisplayName = "Dash Chance", Tooltip = "Chance to dash at a decision", Min = 0.0, Max = 1.0 )
         float32 _botDashChance{ 0.25f };
@@ -178,7 +178,7 @@ namespace sw
         float32 _botSpecialChance{ 0.3f };
         PROPERTY( Required, Category = "Sound", DisplayName = "MechArenaEventType Sounds", Tooltip = "Sound event per MechArenaEventType; an empty value is silent (every key must be written)" )
         EnumArray<MechArenaEventType, hashed_string> _arrEventSound;
-        PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m )
+        PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _playerSpawn{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two snapshots the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 200 ) };

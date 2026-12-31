@@ -49,7 +49,7 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Color )
         float4 _baseColorFactor{};
     };
 
@@ -146,15 +146,15 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "_Color" )
+        PROPERTY( Color, Name = "_Color" )
         float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( Name = "_ShadeColor" )
+        PROPERTY( Color, Name = "_ShadeColor" )
         float4 _shadeColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        PROPERTY( Name = "_EmissionColor" )
+        PROPERTY( Color, Name = "_EmissionColor" )
         float4 _emissionColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        PROPERTY( Name = "_RimColor" )
+        PROPERTY( Color, Name = "_RimColor" )
         float4 _rimColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        PROPERTY( Name = "_OutlineColor" )
+        PROPERTY( Color, Name = "_OutlineColor" )
         float4 _outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
         PROPERTY( Name = "_MainTex" )
         float4 _mainTextureTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
@@ -210,13 +210,13 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Color )
         float3 _shadeColorFactor{};
         PROPERTY()
         float3 _matcapFactor{};
-        PROPERTY( Name = "parametricRimColorFactor" )
+        PROPERTY( Color, Name = "parametricRimColorFactor" )
         float3 _rimColorFactor{};
-        PROPERTY()
+        PROPERTY( Color )
         float3 _outlineColorFactor{};
         PROPERTY()
         float32 _shadingShiftFactor{ 0.0f };

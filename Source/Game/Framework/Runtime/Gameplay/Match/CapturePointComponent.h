@@ -47,7 +47,7 @@ namespace sw
         void advance( GameObjectManager& manager );
 
     private:
-        PROPERTY( Category = "Capture Point", DisplayName = "Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Capture Point", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ 5.0f };
         PROPERTY( Category = "Capture Point", DisplayName = "Capture Time", Min = 0.01, Units = s, Tooltip = "Time for one person to take the point" )
         Duration _captureTime{ Duration::fromSeconds( 8 ) };

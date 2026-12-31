@@ -36,9 +36,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( DisplayName = "Region Min", Units = m )
+        PROPERTY( DisplayName = "Region Min", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _regionMin{ -10.0f, 0.0f, -10.0f };
-        PROPERTY( DisplayName = "Region Max", Units = m )
+        PROPERTY( DisplayName = "Region Max", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _regionMax{ 10.0f, 0.0f, 10.0f };
         PROPERTY( DisplayName = "Spacing", Tooltip = "Distance between rows or grid cells", Min = 0.5, Units = m )
         float32 _spacing{ 5.0f };

@@ -45,7 +45,7 @@ namespace sw
     private:
         PROPERTY( Category = "Proximity Static", DisplayName = "Threat Tags" )
         TagContainer _threatTags{};
-        PROPERTY( Category = "Proximity Static", DisplayName = "Range", Min = 0.01, Units = m )
+        PROPERTY( Category = "Proximity Static", DisplayName = "Range", Min = 0.01, Units = m, Meta = "Shape=Sphere" )
         float32 _range{ 15.0f };
         PROPERTY( Category = "Proximity Static", DisplayName = "Peak Light", Min = 0.0, Tooltip = "Light intensity at full static" )
         float32 _peakIntensity{ 5.0f };

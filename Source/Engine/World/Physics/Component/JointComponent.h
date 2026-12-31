@@ -58,17 +58,17 @@ namespace sw
         }
 
     private:
-        PROPERTY( Category = "Joint", Tooltip = "Hinge axis / slider axis / twist axis, in this component's space" )
+        PROPERTY( Category = "Joint", Tooltip = "Hinge axis / slider axis / twist axis, in this component's space", Meta = "Shape=Arrow" )
         float3 _axis{ 0.0f, 1.0f, 0.0f };
-        PROPERTY( Category = "Joint", Tooltip = "Cone: reference axis, in this component's space; only its part perpendicular to the twist axis is used and it must not be parallel" )
+        PROPERTY( Category = "Joint", Tooltip = "Cone: reference axis, in this component's space; only its part perpendicular to the twist axis is used and it must not be parallel", Meta = "Shape=Arrow" )
         float3 _normalAxis{ 1.0f, 0.0f, 0.0f };
-        PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the normal axis" )
+        PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the normal axis", Meta = "Shape=None" )
         Radians _swingLimitNormal{ Radians::fromRadians( 0.5f ) };
-        PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the third axis" )
+        PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the third axis", Meta = "Shape=None" )
         Radians _swingLimitPlane{ Radians::fromRadians( 0.5f ) };
-        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load A, in this component's space (scale ignored)" )
+        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load A, in this component's space (scale ignored)", Meta = "Shape=Point" )
         float3 _pulleyPointA{ -1.0f, 0.0f, 0.0f };
-        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load B, in this component's space (scale ignored)" )
+        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load B, in this component's space (scale ignored)", Meta = "Shape=Point" )
         float3 _pulleyPointB{ 1.0f, 0.0f, 0.0f };
     };
 } // namespace sw

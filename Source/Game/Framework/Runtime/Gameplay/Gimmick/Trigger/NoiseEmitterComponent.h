@@ -51,7 +51,7 @@ namespace sw
         void emit( float32 radius );
 
     private:
-        PROPERTY( Category = "Noise", DisplayName = "Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Noise", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ 8.0f };
         PROPERTY( Category = "Noise", DisplayName = "On Step", Tooltip = "Emit when something steps onto the trigger" )
         uint8 _bOnStep : 1;

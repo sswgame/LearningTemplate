@@ -60,7 +60,7 @@ namespace sw
         float32 _sourceWidth{ 1.0f };
         PROPERTY( Category = "Light", DisplayName = "Source Height", Min = 0.01, Tooltip = "Height of the emitting rectangle along local Y", Units = m )
         float32 _sourceHeight{ 1.0f };
-        PROPERTY( Category = "Light", DisplayName = "Radius", Min = 0.0, Tooltip = "Distance from the rectangle at which the light reaches zero", Units = m )
+        PROPERTY( Category = "Light", DisplayName = "Radius", Min = 0.0, Tooltip = "Distance from the rectangle at which the light reaches zero", Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ 8.0f };
         PROPERTY( Category = "Light", DisplayName = "Two Sided", Tooltip = "Emit from the back face as well" )
         uint8                  _bTwoSided         : 1;

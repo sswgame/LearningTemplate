@@ -66,7 +66,7 @@ namespace sw
      *          비는 날씨를 가진 GameFramework 가 넣는다(`DecalRainWashSystem` — 날씨 값 × 지붕 판정, 캐릭터 젖음과 같은 길). 나이 · 씻김은 저장하지 않는다(씬을 다시 읽으면 처음부터).
      *          UV 표면 마스크(캐릭터 피 · 흙 — `CharacterSurfaceState`)와는 저장 · 머티리얼 · 수명 경로가 달라 섞지 않는다.
      */
-    REFLECT( Category = "Rendering 3D", DisplayName = "Decal", Tooltip = "Projects albedo, normal and roughness onto the G-buffer inside its box (deferred pipeline)", Meta = "Icon=Cube" )
+    REFLECT( Category = "Rendering 3D", DisplayName = "Decal", Tooltip = "Projects albedo, normal and roughness onto the G-buffer inside its box (deferred pipeline)", Meta = "Icon=Cube, Shape=Box" )
     class SW_API DecalComponent : public SceneComponent
     {
     public:

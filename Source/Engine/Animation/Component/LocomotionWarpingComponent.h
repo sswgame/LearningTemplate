@@ -101,7 +101,7 @@ namespace sw
         float32 _maxPlayRate{ 1.6f };
         PROPERTY( NoSave )
         float32 _orientationAngle;
-        PROPERTY( Category = "Orientation", DisplayName = "Max Angle", Min = 0.0, Max = 179.9 )
+        PROPERTY( Category = "Orientation", DisplayName = "Max Angle", Min = 0.0, Max = 179.9, Meta = "Shape=None" )
         Radians _maxOrientationAngle{ Radians::fromRadians( 1.0f ) };
         PROPERTY( Category = "Orientation", DisplayName = "Bones", Tooltip = "Bones turned around the character up axis and their share" )
         vector<LocomotionOrientationBone> _listOrientationBone{};

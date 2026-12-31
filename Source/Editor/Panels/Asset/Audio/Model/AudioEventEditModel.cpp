@@ -329,7 +329,10 @@ namespace sw::editor
 
     bool AudioEventEditModel::tryGetEventDesc( const hashed_string& eventName, AudioEventDef& outEventDesc, hashed_string& outLibrary, AudioAttenuationDef& outAttenuation )
     {
-        return getAudioSubsystem().getEngine().tryGetEventDesc( eventName, outEventDesc, outLibrary, &outAttenuation );
+        AudioSubsystem* const pAudio = findAudioSubsystem();
+        if ( pAudio == nullptr || pAudio->isInitialized() == false )
+            return false;
+        return pAudio->getEngine().tryGetEventDesc( eventName, outEventDesc, outLibrary, &outAttenuation );
     }
 
     void AudioEventEditModel::postEvent( const hashed_string& eventName )

@@ -288,7 +288,7 @@ namespace sw
         /** @brief 범위 제한의 중심 오브젝트입니다. `Confined` 일 때 필수입니다. */
         PROPERTY( Category = "Cutscene", DisplayName = "Confine Center", Tooltip = "Confined: object at the center of the allowed circle" )
         GameObjectHandle _confineCenter{};
-        PROPERTY( Category = "Cutscene", DisplayName = "Confine Radius", Min = 0.0, Units = m, Tooltip = "Confined: radius of the allowed circle on the ground plane" )
+        PROPERTY( Category = "Cutscene", DisplayName = "Confine Radius", Min = 0.0, Units = m, Tooltip = "Confined: radius of the allowed circle on the ground plane", Meta = "Shape=None" )
         float32 _confineRadius{ 0.0f };
         PROPERTY( Category = "Playback", DisplayName = "Loop Mode", Tooltip = "At the end of the range: stop, loop, or ping-pong" )
         LoopMode _loopMode{ LoopMode::Once };

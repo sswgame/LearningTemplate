@@ -163,7 +163,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.1, Units = m )
+        PROPERTY( Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _reach{ 4.0f };
         PROPERTY( Min = 0.1, Units = m )
         float32 _holdDistance{ 1.5f };
@@ -173,7 +173,7 @@ namespace sw
         float32 _strikeSpeed{ 4.0f }; ///< 멈춘 물체를 한 번 때릴 때 모이는 속도
         PROPERTY( Min = 0.1 )
         float32 _drag{ 2.0f }; ///< 날아간 물체가 초당 잃는 속도 비율
-        PROPERTY( Min = 0.1, Units = m )
+        PROPERTY( Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _bombRadius{ 2.5f };
         PROPERTY( Min = 0 )
         int32 _bombDamageQuarters{ 2 };

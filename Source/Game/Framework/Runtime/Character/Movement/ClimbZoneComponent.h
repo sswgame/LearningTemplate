@@ -52,7 +52,7 @@ namespace sw
         bool    isSwing() const { return _bSwing; }
 
     private:
-        PROPERTY( Category = "Climb", DisplayName = "Axis", Tooltip = "Climb direction (world)" )
+        PROPERTY( Category = "Climb", DisplayName = "Axis", Tooltip = "Climb direction (world)", Meta = "Shape=Arrow, ShapeAxes=World" )
         float3 _axis{ 0.0f, 1.0f, 0.0f };
         PROPERTY( Category = "Climb", DisplayName = "Climb Speed", Min = 0.0, Units = "m/s" )
         float32 _climbSpeed{ 3.0f };

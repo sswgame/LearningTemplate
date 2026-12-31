@@ -337,7 +337,7 @@ namespace sw
         hashed_string _statEffectID{ "GE_EquipmentStats" }; ///< 저장한 이펙트는 카탈로그 id 로만 되살아나므로 코드에서 만든 정의를 쓰지 않는다
         PROPERTY( Category = "Equipment", DisplayName = "Pickup Prefab", Tooltip = "Prefab a dropped item is spawned as (needs a PickupComponent; give it an interaction so it can be picked up again)" )
         AssetRef<PrefabAsset> _pickupPrefab;
-        PROPERTY( Category = "Equipment", DisplayName = "Pickup Reach", Min = 0.0, Units = m, Tooltip = "Farthest world item the pick up command takes (keep it above the PickUpItem interaction distance)" )
+        PROPERTY( Category = "Equipment", DisplayName = "Pickup Reach", Min = 0.0, Units = m, Tooltip = "Farthest world item the pick up command takes (keep it above the PickUpItem interaction distance)", Meta = "Shape=Sphere" )
         float32 _pickupReach{ 3.0f }; ///< 상호작용 `PickUpItem` 의 2.5 m 에, 요청이 오는 동안 걸은 몫 0.5 m 를 더한 값이다
         PROPERTY( NoSave )
         uint8 _bStarted;

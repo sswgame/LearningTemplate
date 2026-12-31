@@ -197,7 +197,7 @@ namespace sw
         float32 _friction{ 0.2f };
         PROPERTY( Category = "Simulation", Tooltip = "Multiplier on scene gravity" )
         float32 _gravityFactor{ 1.0f };
-        PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Collision radius of each vertex", Units = m )
+        PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Collision radius of each vertex", Units = m, Meta = "Shape=None" )
         float32 _vertexRadius{ 0.01f };
         PROPERTY( Category = "Simulation", Min = 1, Max = 32, Tooltip = "Constraint solver iterations per step" )
         uint32 _iterationCount{ 5 };

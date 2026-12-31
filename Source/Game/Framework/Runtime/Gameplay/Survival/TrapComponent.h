@@ -67,7 +67,7 @@ namespace sw
         uint8 _bStartsAsSite{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bSet{ SW_FALSE };
-        PROPERTY( Category = "Trap", DisplayName = "Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Trap", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ 0.6f };
         PROPERTY( Category = "Trap", DisplayName = "Wire Length", Min = 0.0, Units = m, Tooltip = "Length of a tripwire along the object's X axis, centred on it (0 = a round trap)" )
         float32 _wireLength{ 0.0f };

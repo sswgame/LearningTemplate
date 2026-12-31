@@ -222,13 +222,13 @@ namespace sw
         Subscription _positionHold;       ///< `holdPosition` 의 몸 멈춤. 감독이 몸을 세울 때마다 종류를 보고 다시 건다
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 코덱이 주고 `launchRestored` 가 아직 입히지 않은 상태. 열기는 `launchRestored`, 닫기는 풀 반환이다
-        PROPERTY( Category = "Enemy", DisplayName = "Radius", Tooltip = "Capsule radius of the hit box and the body", Min = 0.0, Units = m )
+        PROPERTY( Category = "Enemy", DisplayName = "Radius", Tooltip = "Capsule radius of the hit box and the body", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _radius{ 0.45f };
         PROPERTY( Category = "Enemy", DisplayName = "Height", Tooltip = "Top of the hit capsule above the feet", Min = 0.0, Units = m )
         float32 _height{ 2.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Chest Fraction", Tooltip = "Where the torso is, as a fraction of the height - auto play, aim assist and the aim cheat aim here", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _chestFraction{ 0.55f };
-        PROPERTY( Category = "Enemy", DisplayName = "Reach", Tooltip = "Starts a swing inside this distance", Min = 0.0, Units = m )
+        PROPERTY( Category = "Enemy", DisplayName = "Reach", Tooltip = "Starts a swing inside this distance", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _reach{ 1.7f };
         PROPERTY( Category = "Enemy", DisplayName = "Stop Fraction", Tooltip = "Fraction of the reach at which the enemy stops walking (navmesh stopping distance and AI stop)", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _stopFraction{ 0.85f };
@@ -252,7 +252,7 @@ namespace sw
         float32 _turnRate{ 6.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Walk Clip Speed", Tooltip = "Below this speed the standing clip plays", Min = 0.0, Units = "m/s" )
         float32 _walkClipSpeed{ 0.3f };
-        PROPERTY( Category = "Burst", DisplayName = "Burst Range", Tooltip = "Fires bursts at a player between the reach and this distance with a clear line (0: no burst; an enemy with a burst needs the Burst trigger in its animation graph)", Min = 0.0, Units = m )
+        PROPERTY( Category = "Burst", DisplayName = "Burst Range", Tooltip = "Fires bursts at a player between the reach and this distance with a clear line (0: no burst; an enemy with a burst needs the Burst trigger in its animation graph)", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _burstRange{ 0.0f };
         PROPERTY( Category = "Burst", DisplayName = "Burst Damage", Tooltip = "Damage of each shot of a burst that has a clear line to the player", Min = 0.0 )
         float32 _burstDamage{ 2.0f };
@@ -266,7 +266,7 @@ namespace sw
         Duration _burstInterval{ Duration::fromSeconds( 5 ) };
         PROPERTY( Category = "Burst", DisplayName = "Burst Target Height", Tooltip = "Height above the player's feet the shots aim at", Min = 0.0, Units = m )
         float32 _burstTargetHeight{ 1.1f };
-        PROPERTY( Category = "Burst", DisplayName = "Burst Tracer Color", Tooltip = "Linear HDR color of the shot lines" )
+        PROPERTY( ColorHDR, Category = "Burst", DisplayName = "Burst Tracer Color", Tooltip = "Linear HDR color of the shot lines" )
         float4 _burstTracerColor{ 3.0f, 0.7f, 0.3f, 1.0f };
 
         // 다음 틱 결과를 바꾸는 칸은 상태 칸이다. 코덱(`serializeState`)이 싣고 감독이 다시 세운 몸에 입힌다(`launchRestored`).

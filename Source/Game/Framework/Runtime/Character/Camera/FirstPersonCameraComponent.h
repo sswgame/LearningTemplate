@@ -134,13 +134,13 @@ namespace sw
         static Radians computeMagnifiedFieldOfView( Radians fieldOfView, float32 magnification );
 
     private:
-        PROPERTY( Category = "Look", DisplayName = "Yaw", Tooltip = "Starting yaw from +Z towards +X" )
+        PROPERTY( Category = "Look", DisplayName = "Yaw", Tooltip = "Starting yaw from +Z towards +X", Meta = "Shape=None" )
         Radians _yaw{};
-        PROPERTY( Category = "Look", DisplayName = "Pitch", Tooltip = "Starting pitch, up is positive" )
+        PROPERTY( Category = "Look", DisplayName = "Pitch", Tooltip = "Starting pitch, up is positive", Meta = "Shape=None" )
         Radians _pitch{};
-        PROPERTY( Category = "Look", DisplayName = "Max Pitch", Tooltip = "Pitch limit up and down (keep it equal to the pawn's Max Pitch)", Min = 0.0, Max = 90.0 )
+        PROPERTY( Category = "Look", DisplayName = "Max Pitch", Tooltip = "Pitch limit up and down (keep it equal to the pawn's Max Pitch)", Min = 0.0, Max = 90.0, Meta = "Shape=None" )
         Radians _maxPitch{ Radians::fromDegrees( Look::kDefaultMaxPitchDegrees ) };
-        PROPERTY( Category = "Lens", DisplayName = "Field Of View", Tooltip = "Vertical field of view", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
+        PROPERTY( Category = "Lens", DisplayName = "Field Of View", Tooltip = "Vertical field of view", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees, Meta = "Shape=None" )
         Radians _fieldOfViewY{ Radians::fromDegrees( 75.0f ) };
         PROPERTY( Category = "Lens", DisplayName = "Near Plane", Min = 0.001, Units = m )
         float32 _nearPlane{ 0.05f };
@@ -148,13 +148,13 @@ namespace sw
         float32 _farPlane{ 120.0f };
         PROPERTY( Category = "View Model", DisplayName = "View Model", Tooltip = "Component name of the mesh held in front of the eye (empty: none)" )
         hashed_string _viewModelName{};
-        PROPERTY( Category = "View Model", DisplayName = "Offset", Tooltip = "Right, up and forward of the eye", Units = m )
+        PROPERTY( Category = "View Model", DisplayName = "Offset", Tooltip = "Right, up and forward of the eye", Units = m, Meta = "Shape=None" )
         float3 _viewModelOffset{ 0.0f, 0.0f, 0.0f };
-        PROPERTY( Category = "View Model", DisplayName = "Yaw Offset", Tooltip = "Turns the model so its front faces the view (180 when the muzzle is -Z)" )
+        PROPERTY( Category = "View Model", DisplayName = "Yaw Offset", Tooltip = "Turns the model so its front faces the view (180 when the muzzle is -Z)", Meta = "Shape=None" )
         Radians _viewModelYawOffset{};
-        PROPERTY( Category = "View Model", DisplayName = "Kick Offset", Tooltip = "How far the fullest recoil kick moves the model: right, up and forward of the eye", Units = m )
+        PROPERTY( Category = "View Model", DisplayName = "Kick Offset", Tooltip = "How far the fullest recoil kick moves the model: right, up and forward of the eye", Units = m, Meta = "Shape=None" )
         float3 _viewModelKickOffset{ 0.0f, 0.005f, -0.05f };
-        PROPERTY( Category = "View Model", DisplayName = "Kick Pitch", Tooltip = "How far the fullest recoil kick tips the front of the model up", Min = 0.0, Max = 45.0 )
+        PROPERTY( Category = "View Model", DisplayName = "Kick Pitch", Tooltip = "How far the fullest recoil kick tips the front of the model up", Min = 0.0, Max = 45.0, Meta = "Shape=None" )
         Radians _viewModelKickPitch{ Radians::fromDegrees( 4.0f ) };
         PROPERTY( Category = "Head Bob", DisplayName = "Head Bob", Tooltip = "Walking bob of the view; zero amplitude turns it off" )
         CameraHeadBobDef _headBob{};

@@ -61,7 +61,7 @@ namespace sw
         float32 _minLength{ 1.0f };
         PROPERTY( Category = "Winch", DisplayName = "Max Length", Units = "m", Min = 0.0 )
         float32 _maxLength{ 10.0f };
-        PROPERTY( Category = "Hook", DisplayName = "Hook Range", Units = "m", Min = 0.0, Tooltip = "Farthest loose body the hook reaches (0: no hook)" )
+        PROPERTY( Category = "Hook", DisplayName = "Hook Range", Units = "m", Min = 0.0, Tooltip = "Farthest loose body the hook reaches (0: no hook)", Meta = "Shape=Sphere" )
         float32 _hookRange{ 0.0f };
         PROPERTY( Category = "Hook", DisplayName = "Hook Action", Tooltip = "Input action that hooks and releases (empty: console command only)" )
         hashed_string _hookAction{};

@@ -31,12 +31,12 @@ namespace sw
         PROPERTY( DisplayName = "Sight Range", Min = 0.0, Units = m )
         float32 _sightRange{ 12.0f };
         /** @brief 이미 보고 있는 대상은 이 거리까지 놓치지 않는다. 경계에서 감지가 깜빡이지 않게 한다. */
-        PROPERTY( DisplayName = "Lose Sight Range", Min = 0.0, Units = m, Tooltip = "A target already seen stays seen up to here" )
+        PROPERTY( DisplayName = "Lose Sight Range", Min = 0.0, Units = m, Tooltip = "A target already seen stays seen up to here", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _loseSightRange{ 14.0f };
         /** @brief 시야각의 절반. 기본 60° 는 120° 시야다. */
-        PROPERTY( DisplayName = "Sight Half Angle", Min = 0.0, Max = 180.0 )
+        PROPERTY( DisplayName = "Sight Half Angle", Min = 0.0, Max = 180.0, Meta = "Shape=Sector, ShapeRange=_sightRange, ShapeAxes=Yaw" )
         Radians _sightHalfAngle{ Radians::fromDegrees( 60.0f ) };
-        PROPERTY( DisplayName = "Peripheral Range", Min = 0.0, Units = m, Tooltip = "Sensed even behind the back inside this distance" )
+        PROPERTY( DisplayName = "Peripheral Range", Min = 0.0, Units = m, Tooltip = "Sensed even behind the back inside this distance", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _peripheralRange{ 2.0f };
         PROPERTY( DisplayName = "Hearing Scale", Min = 0.0, Tooltip = "Multiplier on noise radii" )
         float32 _hearingScale{ 1.0f };

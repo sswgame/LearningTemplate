@@ -49,7 +49,7 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Strike", DisplayName = "Button", Tooltip = "Pawn button that strikes while held" )
         hashed_string _button{};
-        PROPERTY( Category = "Strike", DisplayName = "Reach", Min = 0.0, Units = m )
+        PROPERTY( Category = "Strike", DisplayName = "Reach", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _reach{ 1.8f };
         PROPERTY( Category = "Strike", DisplayName = "Damage", Min = 0.0 )
         float32 _damage{ 10.0f };

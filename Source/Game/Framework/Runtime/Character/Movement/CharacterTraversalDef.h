@@ -205,7 +205,7 @@ namespace sw
 
         PROPERTY( DisplayName = "Aim Along Facing", Tooltip = "The rope and zip aim where the body faces instead of the control yaw (side view without a look input)" )
         bool _bAimAlongFacing{ false };
-        PROPERTY( DisplayName = "Rope Length", Min = 0.0, Units = "m" )
+        PROPERTY( DisplayName = "Rope Length", Min = 0.0, Units = "m", Meta = "Shape=None" )
         float32 _ropeRange{ 30.0f };
         PROPERTY( DisplayName = "Hand Height", Min = 0.0, Units = "m" )
         float32 _handHeight{ 1.4f };
@@ -217,7 +217,7 @@ namespace sw
         float32 _releaseBoost{ 4.0f }; ///< 점프로 놓거나 당겨 붙기 중 점프할 때 더하는 위 속도
         PROPERTY( DisplayName = "Zip Speed", Min = 0.0, Units = "m/s" )
         float32 _zipSpeed{ 22.0f };
-        PROPERTY( DisplayName = "Zip Ledge Reach", Tooltip = "After a zip, a standable top at most this far above the anchor is climbed onto (Sekiro grapple onto roofs and branches); 0 always lets go", Min = 0.0, Units = "m" )
+        PROPERTY( DisplayName = "Zip Ledge Reach", Tooltip = "After a zip, a standable top at most this far above the anchor is climbed onto (Sekiro grapple onto roofs and branches); 0 always lets go", Min = 0.0, Units = "m", Meta = "Shape=None" )
         float32 _zipLedgeReach{ 1.0f };
 
         PROPERTY( DisplayName = "Wall Run Speed", Min = 0.0, Units = "m/s" )
@@ -230,7 +230,7 @@ namespace sw
         float32 _wallClimbSpeed{ 3.0f };
         PROPERTY( DisplayName = "Wall Jump Speed", Min = 0.0, Units = "m/s" )
         float32 _wallJumpSpeed{ 6.0f };
-        PROPERTY( DisplayName = "Ledge Reach", Min = 0.0, Units = "m" )
+        PROPERTY( DisplayName = "Ledge Reach", Min = 0.0, Units = "m", Meta = "Shape=None" )
         float32 _ledgeReach{ 2.3f }; ///< 발에서 잡을 수 있는 난간 높이
         PROPERTY( DisplayName = "Vault Height", Min = 0.0, Units = "m" )
         float32 _vaultHeight{ 1.2f };

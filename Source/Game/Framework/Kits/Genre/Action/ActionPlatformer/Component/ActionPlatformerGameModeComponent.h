@@ -50,7 +50,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Pattern id in the catalog" )
         hashed_string _patternID{};
-        PROPERTY( Required, Units = m )
+        PROPERTY( Required, Units = m, Meta = "Shape=None" )
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( Min = 1, Tooltip = "Hits that fell the enemy" )
         int32 _health{ 2 };
@@ -361,13 +361,13 @@ namespace sw
         vector<float32> _listCheckpointX{};
         PROPERTY( Category = "Stage", DisplayName = "Secret Positions", Tooltip = "World position of each stage secret, in the stage's secret order", Units = m )
         vector<float2> _listSecretPosition{};
-        PROPERTY( Category = "Stage", DisplayName = "Start", Units = m )
+        PROPERTY( Category = "Stage", DisplayName = "Start", Units = m, Meta = "Shape=None" )
         float2 _startPosition{ 1.5f, 1.6f };
         PROPERTY( Category = "Stage", DisplayName = "Goal X", Units = m )
         float32 _goalX{ 0.0f };
         PROPERTY( Category = "Stage", DisplayName = "Fall Y", Tooltip = "Below this world Y the player dies", Units = m )
         float32 _fallY{ -3.0f };
-        PROPERTY( Category = "Stage", DisplayName = "Pickup Radius", Min = 0.1, Units = m )
+        PROPERTY( Category = "Stage", DisplayName = "Pickup Radius", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _pickupRadius{ 0.6f };
         PROPERTY( Category = "Combat", DisplayName = "Combo", Tooltip = "Combo id in the catalog; empty = the stage has no fighting (no enemies, melee, gun or parry)" )
         hashed_string _comboID{};
@@ -385,13 +385,13 @@ namespace sw
         uint32 _gunSeed{ 1 };
         PROPERTY( Category = "Combat", DisplayName = "Enemies", Tooltip = "Pattern, position and health of each enemy" )
         vector<ActionPlatformerEnemyPlacement> _listEnemyPlacement{};
-        PROPERTY( Category = "Combat", DisplayName = "Melee Reach", Tooltip = "Distance in front of the player that the active frames of a move reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Combat", DisplayName = "Melee Reach", Tooltip = "Distance in front of the player that the active frames of a move reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _meleeReach{ 1.6f };
-        PROPERTY( Category = "Combat", DisplayName = "Enemy Reach", Tooltip = "Distance inside which an attacking enemy hits the player", Min = 0.1, Units = m )
+        PROPERTY( Category = "Combat", DisplayName = "Enemy Reach", Tooltip = "Distance inside which an attacking enemy hits the player", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _enemyReach{ 1.2f };
-        PROPERTY( Category = "Combat", DisplayName = "Enemy Radius", Tooltip = "Hit radius of an enemy body for shots", Min = 0.1, Units = m )
+        PROPERTY( Category = "Combat", DisplayName = "Enemy Radius", Tooltip = "Hit radius of an enemy body for shots", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _enemyRadius{ 0.5f };
-        PROPERTY( Category = "Combat", DisplayName = "Player Radius", Tooltip = "Hit radius of the player body for enemy shots", Min = 0.1, Units = m )
+        PROPERTY( Category = "Combat", DisplayName = "Player Radius", Tooltip = "Hit radius of the player body for enemy shots", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _playerRadius{ 0.5f };
         PROPERTY( Category = "Combat", DisplayName = "Enemy Speed", Tooltip = "Walk speed at moveX 1 of a pattern state", Min = 0.0, Units = m )
         float32 _enemySpeed{ 2.0f };

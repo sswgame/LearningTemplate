@@ -148,15 +148,15 @@ namespace sw
         float32 _whiteTemperature{ 6500.0f };
         PROPERTY( Min = -1.0, Max = 1.0, Tooltip = "White balance tint; 0 is neutral, positive compensates a green cast (more magenta)" )
         float32 _whiteTint{ 0.0f };
-        PROPERTY( Tooltip = "Global Saturation (rgb per channel, w all channels); 1 keeps the colour" )
+        PROPERTY( Tooltip = "Global Saturation (rgb per channel, w all channels); 1 keeps the colour", Meta = "Shape=None" )
         float4 _colorSaturation{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( Tooltip = "Global Contrast around mid grey 0.18 (rgb, w); 1 keeps the contrast" )
+        PROPERTY( Tooltip = "Global Contrast around mid grey 0.18 (rgb, w); 1 keeps the contrast", Meta = "Shape=None" )
         float4 _colorContrast{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( Tooltip = "Global Gamma (rgb, w); 1 keeps the curve" )
+        PROPERTY( Tooltip = "Global Gamma (rgb, w); 1 keeps the curve", Meta = "Shape=None" )
         float4 _colorGamma{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( Tooltip = "Global Gain multiplier (rgb, w); 1 keeps the colour" )
+        PROPERTY( Tooltip = "Global Gain multiplier (rgb, w); 1 keeps the colour", Meta = "Shape=None" )
         float4 _colorGain{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( Tooltip = "Global Offset added (rgb, w added to all channels); 0 keeps the colour" )
+        PROPERTY( Tooltip = "Global Offset added (rgb, w added to all channels); 0 keeps the colour", Meta = "Shape=None" )
         float4 _colorOffset{ 0.0f, 0.0f, 0.0f, 0.0f };
         PROPERTY( Tooltip = "Shadows Saturation (rgb per channel, w all channels); 1 keeps the colour" )
         float4 _shadowsSaturation{ 1.0f, 1.0f, 1.0f, 1.0f };
@@ -235,7 +235,7 @@ namespace sw
         /// 언리얼 LensFlareThreshold 와 같은 자리다 — 블룸 문턱(1 언저리)으로 고스트를 만들면 빛을 받은 바닥 전체가 화면 전체의 고스트가 되어 하얗게 덮는다.
         PROPERTY( Min = 0.0, Max = 64.0, Tooltip = "Only bloom brighter than this makes lens flare ghosts and halo (Unreal Lens Flare Threshold)" )
         float32 _lensFlareThreshold{ 8.0f };
-        PROPERTY( Tooltip = "Lens flare tint (rgb; w is ignored - the engine constant carries the threshold there)" )
+        PROPERTY( Color, Tooltip = "Lens flare tint (rgb; w is ignored - the engine constant carries the threshold there)" )
         float4 _lensFlareTint{ 1.0f, 1.0f, 1.0f, 1.0f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Spacing between lens flare ghosts along the line through the screen centre" )
         float32 _lensFlareGhostSpacing{ 0.3f };

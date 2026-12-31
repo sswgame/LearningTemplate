@@ -23,7 +23,7 @@ namespace sw
      * @brief 연막 구름 컴포넌트입니다(CS2 의 총 · 수류탄으로 걷히는 연막 + 게임 시야 차단). 컴포넌트 변환의 상자에 내접한 타원체가 다 핀 크기입니다.
      * @details 밀도 · 색은 바탕(`LocalFogVolumeComponent`)의 값이고, 전역 안개의 볼륨이 켜진 씬에서 보인다. 시야 차단(`computeTransmittance`)은 그리기와 상관없이 돈다.
      */
-    REFLECT( Category = "Rendering 3D", DisplayName = "Smoke Cloud", Tooltip = "A smoke screen that grows, blocks AI sight and is punched open by bullets and blasts", Meta = "Icon=Cube" )
+    REFLECT( Category = "Rendering 3D", DisplayName = "Smoke Cloud", Tooltip = "A smoke screen that grows, blocks AI sight and is punched open by bullets and blasts", Meta = "Icon=Cube, Shape=Box" )
     class SW_API SmokeCloudComponent : public LocalFogVolumeComponent
     {
     public:

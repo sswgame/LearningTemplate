@@ -57,7 +57,7 @@ namespace sw
         UIBrush _background{};
         PROPERTY( DisplayName = "Content Padding", Tooltip = "Left, top, right, bottom", Meta = "Units=ui" )
         float4 _contentPadding{};
-        PROPERTY( DisplayName = "Shadow Color" )
+        PROPERTY( Color, DisplayName = "Shadow Color" )
         float4 _shadowColor{};
         PROPERTY( DisplayName = "Shadow Offset", Meta = "Units=ui" )
         float2 _shadowOffset{};

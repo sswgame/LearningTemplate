@@ -37,7 +37,7 @@ namespace sw
         int32 _damage{ 0 }; ///< 한 번 때릴 때 깎는 체력
         PROPERTY( Required, Min = 0.1, Units = s )
         Duration _attackInterval{};
-        PROPERTY( Required, Min = 0.0, Units = m )
+        PROPERTY( Required, Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _attackRange{ 0.0f };
         PROPERTY( Required, Min = 0.0, Units = m )
         float32 _spawnMinDistance{ 0.0f };

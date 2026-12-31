@@ -138,7 +138,7 @@ namespace sw
         float32 _damage{ 35.0f };
         PROPERTY( Category = "Invasion", DisplayName = "Sniper Health", Min = 1.0 )
         float32 _invaderHealth{ 100.0f };
-        PROPERTY( Category = "Invasion", DisplayName = "Aim Line Color", Tooltip = "Linear HDR color of the aim line and the shot" )
+        PROPERTY( ColorHDR, Category = "Invasion", DisplayName = "Aim Line Color", Tooltip = "Linear HDR color of the aim line and the shot" )
         float4 _aimColor{ 6.0f, 0.2f, 0.2f, 1.0f };
 
         PROPERTY( RuntimeState )

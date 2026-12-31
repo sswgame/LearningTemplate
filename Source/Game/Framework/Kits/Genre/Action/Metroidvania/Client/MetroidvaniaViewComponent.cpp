@@ -181,7 +181,7 @@ namespace sw
         GameObjectHandle _executionBody{};
         PROPERTY( Category = "Scene", DisplayName = "Area Effects", Tooltip = "Weather effect per area; only the one of the current area plays" )
         vector<MetroidvaniaAreaEffect> _listAreaEffect{};
-        PROPERTY( Category = "Look", DisplayName = "Tool Size", Units = m )
+        PROPERTY( Category = "Look", DisplayName = "Tool Size", Units = m, Meta = "Shape=None" )
         float3 _toolSize{ 0.3f, 0.15f, 0.15f };
         PROPERTY( NoSave )
         int32 _shownInk{ 0 };
@@ -195,11 +195,11 @@ namespace sw
         int32 _playedExecutions{ 0 };
         PROPERTY( Watch = "Metroidvania.AreaEffects", Tooltip = "Area effects playing now", NoSave, ReadOnly )
         int32 _playingAreaEffects{ 0 };
-        PROPERTY( Category = "Look", DisplayName = "Enemy Size", Units = m )
+        PROPERTY( Category = "Look", DisplayName = "Enemy Size", Units = m, Meta = "Shape=None" )
         float3 _enemySize{ 0.9f, 1.0f, 0.9f };
         PROPERTY( Category = "Look", DisplayName = "Startup Scale", Tooltip = "Enemy height multiplier while it winds up an attack (the parry cue)", Min = 0.1 )
         float32 _startupScale{ 1.4f };
-        PROPERTY( Category = "Look", DisplayName = "Marker Size", Tooltip = "Size of pickups and of the corpse", Units = m )
+        PROPERTY( Category = "Look", DisplayName = "Marker Size", Tooltip = "Size of pickups and of the corpse", Units = m, Meta = "Shape=None" )
         float3 _markerSize{ 0.5f, 0.5f, 0.5f };
 
         PROPERTY( NoSave )

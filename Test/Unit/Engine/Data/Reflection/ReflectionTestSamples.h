@@ -1219,7 +1219,7 @@ namespace sw
 
         PROPERTY()
         float3 _offset{};
-        PROPERTY()
+        PROPERTY( Color )
         float4 _tint{};
         PROPERTY()
         vector<SecretText> _listToken{};
@@ -1231,7 +1231,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "_Color" )
+        PROPERTY( Color, Name = "_Color" )
         float4 _color{};
         PROPERTY( Name = "_minWait" )
         int32 _minimum{ 0 };

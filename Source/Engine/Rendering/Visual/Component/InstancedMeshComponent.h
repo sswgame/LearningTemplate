@@ -39,11 +39,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Units = m )
+        PROPERTY( Units = m, Meta = "Shape=None" )
         float3 _position{};
-        PROPERTY( Units = rad )
+        PROPERTY( Units = rad, Meta = "Shape=None" )
         float3 _rotation{};
-        PROPERTY()
+        PROPERTY( Meta = "Shape=None" )
         float3 _scale{ 1.0f, 1.0f, 1.0f };
     };
 

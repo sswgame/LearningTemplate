@@ -37,7 +37,7 @@ namespace sw
         hashed_string _patternID{};
         PROPERTY( DisplayName = "Prefab", Required, Tooltip = "Prefab whose mesh is drawn; it faces the walking side" )
         AssetRef<PrefabAsset> _prefab{};
-        PROPERTY( DisplayName = "Scale", Tooltip = "Scale on top of the prefab's own size" )
+        PROPERTY( DisplayName = "Scale", Tooltip = "Scale on top of the prefab's own size", Meta = "Shape=None" )
         float3 _scale{ 1.0f, 1.0f, 1.0f };
         PROPERTY( DisplayName = "Offset Y", Tooltip = "Added to the middle of the body; minus the half height for a prefab whose origin is at its feet", Units = m )
         float32 _offsetY{ 0.0f };
@@ -127,15 +127,15 @@ namespace sw
         SRGBColor _tileColor{};
         PROPERTY( Category = "View", DisplayName = "Platform Thickness", Tooltip = "Height of the slab that shows a one-way platform, drawn under the top of its tile", Min = 0.01, Units = m )
         float32 _platformThickness{ 0.25f };
-        PROPERTY( Category = "View", DisplayName = "Secret Radius", Min = 0.01, Units = m )
+        PROPERTY( Category = "View", DisplayName = "Secret Radius", Min = 0.01, Units = m, Meta = "Shape=None" )
         float32 _secretRadius{ 0.25f };
         PROPERTY( Required, Category = "View", DisplayName = "Secret Color" )
         SRGBColor _secretColor{};
-        PROPERTY( Category = "View", DisplayName = "Player Half Extent", Units = m )
+        PROPERTY( Category = "View", DisplayName = "Player Half Extent", Units = m, Meta = "Shape=None" )
         float3 _playerHalfExtent{ 0.35f, 0.45f, 0.35f };
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         SRGBColor _playerColor{};
-        PROPERTY( Category = "View", DisplayName = "Cutscene Center", Tooltip = "World position of the middle of the cutscene art", Units = m )
+        PROPERTY( Category = "View", DisplayName = "Cutscene Center", Tooltip = "World position of the middle of the cutscene art", Units = m, Meta = "Shape=None" )
         float2 _cutsceneCenter{ 12.0f, 7.0f };
         PROPERTY( Category = "View", DisplayName = "Cutscene Pixel Size", Min = 0.05, Units = m )
         float32 _cutscenePixel{ 0.3f };
@@ -145,11 +145,11 @@ namespace sw
         float32 _goalWidth{ 0.1f };
         PROPERTY( Required, Category = "View", DisplayName = "Goal Color" )
         SRGBColor _goalColor{};
-        PROPERTY( Category = "View", DisplayName = "Enemy Half Extent", Units = m )
+        PROPERTY( Category = "View", DisplayName = "Enemy Half Extent", Units = m, Meta = "Shape=None" )
         float3 _enemyHalfExtent{ 0.4f, 0.45f, 0.4f };
         PROPERTY( Category = "View", DisplayName = "Enemy Color", Tooltip = "Color of the enemies of a fighting stage" )
         SRGBColor _enemyColor{};
-        PROPERTY( Category = "View", DisplayName = "Projectile Radius", Min = 0.01, Units = m )
+        PROPERTY( Category = "View", DisplayName = "Projectile Radius", Min = 0.01, Units = m, Meta = "Shape=None" )
         float32 _projectileRadius{ 0.12f };
         PROPERTY( Category = "View", DisplayName = "Projectile Color", Tooltip = "Color of the shots on screen" )
         SRGBColor _projectileColor{};

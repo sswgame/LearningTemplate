@@ -169,7 +169,7 @@ namespace sw
         hashed_string _sortingLayer{ "Default" };
         PROPERTY( Category = "Rendering", DisplayName = "Draw Mode", Tooltip = "Simple stretches the quad; Sliced keeps the corners; Tiled repeats the middle" )
         SpriteDrawMode _drawMode{ SpriteDrawMode::Simple };
-        PROPERTY( Category = "Rendering", DisplayName = "Size", Tooltip = "Local width and height used when the draw mode slices or repeats the sprite", Min = 0.0, Units = m )
+        PROPERTY( Category = "Rendering", DisplayName = "Size", Tooltip = "Local width and height used when the draw mode slices or repeats the sprite", Min = 0.0, Units = m, Meta = "Shape=None" )
         float2 _size{ 1.0f, 1.0f };
         PROPERTY( Category = "Rendering", DisplayName = "Slice Border",
                   Tooltip = "9-slice border (left, bottom, right, top) as frame fractions; used when the clip frame has none", Min = 0.0, Max = 1.0 )

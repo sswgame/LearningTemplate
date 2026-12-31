@@ -46,7 +46,7 @@ namespace sw
         vector<float2> _listBorder{};
         PROPERTY( Category = "Fracture 2D", DisplayName = "Cluster Levels", MaxCount = FractureSettings::kMaxLevelCount, Tooltip = "Clusters per level, top to bottom (big chunks break first)" )
         vector<uint32> _listLevelCount{};
-        PROPERTY( Category = "Fracture 2D", DisplayName = "Size", Tooltip = "Box size when there is no outline (bottom centre at the origin)", Units = m )
+        PROPERTY( Category = "Fracture 2D", DisplayName = "Size", Tooltip = "Box size when there is no outline (bottom centre at the origin)", Units = m, Meta = "Shape=None" )
         float2 _size{ 2.0f, 2.0f };
         PROPERTY( Category = "Fracture 2D", DisplayName = "Pieces", Min = 1.0, Max = FractureSettings::kMaxPieceCount, Tooltip = "Voronoi sites (uniform / clustered)" )
         uint32 _pieceCount{ 12 };

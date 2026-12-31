@@ -31,7 +31,7 @@ namespace sw
         float2 _uv{};
         PROPERTY()
         float32 _radius{ 0.0f };
-        PROPERTY()
+        PROPERTY( Color )
         float3 _color{};
 
         bool operator==( const PaintStroke& other ) const { return _radius == other._radius && ( _uv == other._uv && _color == other._color ); }
@@ -78,11 +78,11 @@ namespace sw
         void releaseCanvas();
 
     private:
-        PROPERTY( Category = "Paint", DisplayName = "Color", Tooltip = "sRGB color" )
+        PROPERTY( Color, Category = "Paint", DisplayName = "Color", Tooltip = "sRGB color" )
         float3 _color{ 1.0f, 1.0f, 1.0f };
         PROPERTY( Category = "Paint", DisplayName = "Color Parameter", Tooltip = "Vector parameter of the mesh material that takes the color" )
         hashed_string _colorParameter{ kMaterialStandardProperties._baseColor.makeName() };
-        PROPERTY( RuntimeState )
+        PROPERTY( Color, RuntimeState )
         float3 _meanColor{ 1.0f, 1.0f, 1.0f };
         PROPERTY( RuntimeState )
         vector<PaintStroke> _listStroke{};

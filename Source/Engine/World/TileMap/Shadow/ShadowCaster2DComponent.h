@@ -41,7 +41,7 @@ namespace sw
         void appendGPUShadowSegments( vector<GPULight>& inoutListLight ) const;
 
     private:
-        PROPERTY( Category = "Shadow", DisplayName = "Box Size", Min = 0.0, Tooltip = "Width and height of the box shape centered on the object", Units = m )
+        PROPERTY( Category = "Shadow", DisplayName = "Box Size", Min = 0.0, Tooltip = "Width and height of the box shape centered on the object", Units = m, Meta = "Shape=None" )
         float2 _size{ 1.0f, 1.0f };
         PROPERTY( Category = "Shadow", DisplayName = "Use Tile Map", Tooltip = "Use the outline of the tile map on this object instead of the box" )
         uint8 _bUseTileMap : 1;

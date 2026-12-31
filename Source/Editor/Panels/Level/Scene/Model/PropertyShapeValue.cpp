@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Level/Scene/Model/PropertyShapeValue.h"
 
+#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
@@ -83,8 +84,37 @@ namespace sw::editor
                 handle._center      = center;
                 handle._direction   = direction;
                 handle._position    = center + direction * distance;
+                handle._bPlanar     = value._bPlanar;
                 return handle;
             }
+
+            /** @brief 레이가 틀의 XZ 평면(원점을 지난다)과 만난 자리의 로컬 좌표입니다. 만나지 않으면 없음입니다. */
+            static optional<float3> findGroundHit( const PropertyShapeFrame& frame, const Ray& ray )
+            {
+                float32 distance = 0.0f;
+                if ( Ray::intersectPlane( ray, frame._origin, frame._axisY, MathUtil::kMaxFloat, distance ) == false )
+                    return nullopt;
+                return frame.toLocalVector( ray.getPoint( distance ) - frame._origin );
+            }
+
+            /** @brief 자리 @p position 에 틀 축을 따르는 십자를 긋습니다. */
+            static void addMarker( const PropertyShapeFrame& frame, const float3& position, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
+            {
+                for ( uint32 axis = 0; axis < 3; ++axis )
+                {
+                    const float3 arm = frame.getAxis( axis ) * PropertyShapeValue::kMarkerHalfSize;
+                    addSegment( position - arm, position + arm, prototype, outDrawList );
+                }
+            }
+
+            /** @brief 부채꼴 가운데(로컬 +Z)에서 @p angle 만큼 +X 쪽으로 돈 월드 방향입니다. */
+            static float3 computeSectorDirection( const PropertyShapeFrame& frame, float32 angle ) { return frame._axisZ * MathUtil::cos( angle ) + frame._axisX * MathUtil::sin( angle ); }
+
+            /** @brief 부채꼴이 그릴 반각(0 ~ π)입니다. */
+            static float32 clampSectorAngle( float32 angle ) { return MathUtil::clamp( angle, 0.0f, MathUtil::kPi ); }
+
+            /** @brief 수평 방향(+X 에서 +Z 쪽)의 월드 단위 벡터입니다. */
+            static float3 computeHeadingDirection( const PropertyShapeValue& value ) { return value._frame._axisX * MathUtil::cos( value._number ) + value._frame._axisZ * MathUtil::sin( value._number ); }
 
             /** @brief 중심 @p center 에서 틀 축 @p axis 의 양 · 음 쪽으로 거리 @p distance 의 손잡이 둘을 붙입니다. */
             static void addAxisPair( const PropertyShapeValue& value, uint64 componentID, const hashed_string& property, PropertyShapeHandleType type, uint32 axis,
@@ -98,7 +128,21 @@ namespace sw::editor
 
             static void addSphereLines( const PropertyShapeValue& value, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
             {
-                const float32 number = value.getWorldNumber();
+                addSphere( value, value.getWorldNumber(), prototype, outDrawList );
+            }
+
+            /** @brief 최소(소리가 온 크기인 곳) · 최대(곡선 끝) 거리의 구입니다. 감쇠가 없는 이벤트(2D · 빈 이름)는 최대가 0 이라 긋지 않는다. */
+            static void addSoundRangeLines( const PropertyShapeValue& value, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
+            {
+                if ( value._range <= 0.0f )
+                    return;
+                addSphere( value, value._number, prototype, outDrawList );
+                addSphere( value, value._range, prototype, outDrawList );
+            }
+
+            /** @brief 틀 원점 둘레로 반지름 @p number 의 세 원을 긋습니다. */
+            static void addSphere( const PropertyShapeValue& value, float32 number, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
+            {
                 const float3& origin = value._frame._origin;
                 const float3& axisX  = value._frame._axisX;
                 const float3& axisY  = value._frame._axisY;
@@ -165,11 +209,21 @@ namespace sw::editor
 
             static void addArrowLines( const PropertyShapeValue& value, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
             {
-                const float3& origin    = value._frame._origin;
-                const float3& axisX     = value._frame._axisX;
-                const float3& axisY     = value._frame._axisY;
-                const float3  direction = value.computeArrowDirection();
-                const float3  tip       = origin + direction * PropertyShapeValue::kArrowLength;
+                addArrow( value._frame, value.computeArrowDirection(), prototype, outDrawList );
+            }
+
+            static void addHeadingLines( const PropertyShapeValue& value, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
+            {
+                addArrow( value._frame, computeHeadingDirection( value ), prototype, outDrawList );
+            }
+
+            /** @brief 틀 원점에서 월드 단위 방향 @p direction 으로 고정 길이 화살표를 긋습니다. */
+            static void addArrow( const PropertyShapeFrame& frame, const float3& direction, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
+            {
+                const float3& origin = frame._origin;
+                const float3& axisX  = frame._axisX;
+                const float3& axisY  = frame._axisY;
+                const float3  tip    = origin + direction * PropertyShapeValue::kArrowLength;
                 addSegment( origin, tip, prototype, outDrawList );
                 // 화살촉 옆 두 축은 방향에 수직 — 방향이 틀 Y 와 나란하면 틀 X 로 짓는다.
                 const float3  reference = MathUtil::abs( direction.dot( axisY ) ) > 1.0f - kParallelLimit ? axisX : axisY;
@@ -242,6 +296,40 @@ namespace sw::editor
                 {
                     addSegment( value.computeWorldPoint( index - 1 ), value.computeWorldPoint( index ), prototype, outDrawList );
                 }
+            }
+
+            static void addSpotsLines( const PropertyShapeValue& value, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
+            {
+                for ( uint32 index = 0; index < static_cast<uint32>( value._listPoint.size() ); ++index )
+                {
+                    addMarker( value._frame, value.computeWorldPoint( index ), prototype, outDrawList );
+                }
+            }
+
+            static void addPointLines( const PropertyShapeValue& value, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
+            {
+                const float3 position = value._frame._origin + value._frame.toWorldVector( value.getWorldVector() );
+                if ( value._bSceneOrigin == 0 )
+                    addSegment( value._frame._origin, position, prototype, outDrawList );
+                addMarker( value._frame, position, prototype, outDrawList );
+            }
+
+            static void addSectorLines( const PropertyShapeValue& value, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
+            {
+                const float32 halfAngle = clampSectorAngle( value._number );
+                const float32 range     = value._range;
+                const float3& origin    = value._frame._origin;
+                const float3  first     = origin + computeSectorDirection( value._frame, -halfAngle ) * range;
+                float3        previous  = first;
+                for ( uint32 index = 1; index <= PropertyShapeValue::kCircleSegmentCount; ++index )
+                {
+                    const float32 ratio   = static_cast<float32>( index ) / static_cast<float32>( PropertyShapeValue::kCircleSegmentCount );
+                    const float3  current = origin + computeSectorDirection( value._frame, halfAngle * ( 2.0f * ratio - 1.0f ) ) * range;
+                    addSegment( previous, current, prototype, outDrawList );
+                    previous = current;
+                }
+                addSegment( origin, first, prototype, outDrawList );
+                addSegment( origin, previous, prototype, outDrawList );
             }
 
             static void addRectLines( const PropertyShapeValue& value, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList )
@@ -372,6 +460,33 @@ namespace sw::editor
                 }
             }
 
+            static void addPointHandles( const PropertyShapeValue& value, uint64 componentID, const hashed_string& property, const hashed_string& /*rangeProperty*/, vector<PropertyShapeHandle>& outListHandle )
+            {
+                const float3 position = value._frame._origin + value._frame.toWorldVector( value.getWorldVector() );
+                outListHandle.push_back( makeHandle( value, componentID, property, PropertyShapeHandleType::Offset, 0, 1.0f, position, float3{}, 0.0f ) ); // 축이 없다(`addPointsHandles` 와 같다)
+            }
+
+            static void addSectorHandles( const PropertyShapeValue& value, uint64 componentID, const hashed_string& property, const hashed_string& rangeProperty, vector<PropertyShapeHandle>& outListHandle )
+            {
+                const float32 range  = value._range;
+                const float3& origin = value._frame._origin;
+                if ( range >= PropertyShapeValue::kMinExtent )
+                {
+                    // 옆선의 가운데다. 반각이 0 이어도 길이 손잡이(+Z 끝)와 겹치지 않는다.
+                    const float32 halfAngle = clampSectorAngle( value._number );
+                    for ( const float32 sign : { 1.0f, -1.0f } )
+                    {
+                        outListHandle.push_back( makeHandle( value, componentID, property, PropertyShapeHandleType::SectorAngle, 0, sign, origin, computeSectorDirection( value._frame, halfAngle * sign ), range * 0.5f ) );
+                    }
+                }
+                outListHandle.push_back( makeHandle( value, componentID, rangeProperty, PropertyShapeHandleType::ConeRange, 2, 1.0f, origin, value._frame._axisZ, range ) );
+            }
+
+            static void addHeadingHandles( const PropertyShapeValue& value, uint64 componentID, const hashed_string& property, const hashed_string& /*rangeProperty*/, vector<PropertyShapeHandle>& outListHandle )
+            {
+                outListHandle.push_back( makeHandle( value, componentID, property, PropertyShapeHandleType::HeadingAngle, 0, 1.0f, value._frame._origin, computeHeadingDirection( value ), PropertyShapeValue::kArrowLength ) );
+            }
+
             static void addRectHandles( const PropertyShapeValue& value, uint64 componentID, const hashed_string& property, const hashed_string& rangeProperty, vector<PropertyShapeHandle>& outListHandle )
             {
                 const float32 number = value.getWorldNumber();
@@ -390,7 +505,7 @@ namespace sw::editor
                 inoutValue._axisScale   = float3{ scale._x, 1.0f, scale._z };
             }
 
-            static void scaleVector( const float3& scale, PropertyShapeValue& inoutValue ) { inoutValue._vectorScale = scale; } // 점 목록 · 상자
+            static void scaleVector( const float3& scale, PropertyShapeValue& inoutValue ) { inoutValue._vectorScale = scale; } // 점 목록 · 상자 · 자리
 
             static void scaleBoxPhysics( const PhysicsShapeScale& shapeScale, PropertyShapeValue& inoutValue ) { inoutValue._vectorScale = shapeScale._halfExtents; }
 
@@ -418,15 +533,20 @@ namespace sw::editor
         using Value    = PropertyShapeValueType;
         // 면광원(Rect) 크기는 물리 배율을 먹지 않는다(스폿 반경과 같다).
         static constexpr EnumArray<PropertyShapeType, PropertyShapeTypeInfo> kArrInfo = EnumArray<PropertyShapeType, PropertyShapeTypeInfo>::makeKeyed( {
-            {  PropertyShapeType::Sphere,         { Value::Number, false, true, false, &Internal::scaleSphereAxes, &Internal::scaleSpherePhysics, &Internal::addSphereLines, &Internal::addSphereHandles }},
-            {     PropertyShapeType::Box,                      { Value::Vector, false, true, false, &Internal::scaleVector, &Internal::scaleBoxPhysics, &Internal::addBoxLines, &Internal::addBoxHandles }},
-            {    PropertyShapeType::Cone,                                                       { Value::Angle, true, false, false, nullptr, nullptr, &Internal::addConeLines, &Internal::addConeHandles }},
-            {   PropertyShapeType::Arrow,                                                   { Value::Vector, false, false, false, nullptr, nullptr, &Internal::addArrowLines, &Internal::addArrowHandles }},
-            {  PropertyShapeType::Circle,                            { Value::Number, false, true, false, nullptr, &Internal::scaleCirclePhysics, &Internal::addCircleLines, &Internal::addCircleHandles }},
-            { PropertyShapeType::Capsule,                           { Value::Number, true, true, true, nullptr, &Internal::scaleCapsulePhysics, &Internal::addCapsuleLines, &Internal::addCapsuleHandles }},
-            {PropertyShapeType::Cylinder, { Value::Vector, false, true, false, &Internal::scaleCylinderAxes, &Internal::scaleCylinderPhysics, &Internal::addCylinderLines, &Internal::addCylinderHandles }},
-            {  PropertyShapeType::Points,                                { Value::PointList, false, true, false, &Internal::scaleVector, nullptr, &Internal::addPointsLines, &Internal::addPointsHandles }},
-            {    PropertyShapeType::Rect,                                                       { Value::Number, true, true, false, nullptr, nullptr, &Internal::addRectLines, &Internal::addRectHandles }},
+            {    PropertyShapeType::Sphere,         { Value::Number, false, true, false, &Internal::scaleSphereAxes, &Internal::scaleSpherePhysics, &Internal::addSphereLines, &Internal::addSphereHandles }},
+            {       PropertyShapeType::Box,                      { Value::Vector, false, true, false, &Internal::scaleVector, &Internal::scaleBoxPhysics, &Internal::addBoxLines, &Internal::addBoxHandles }},
+            {      PropertyShapeType::Cone,                                                       { Value::Angle, true, false, false, nullptr, nullptr, &Internal::addConeLines, &Internal::addConeHandles }},
+            {     PropertyShapeType::Arrow,                                                   { Value::Vector, false, false, false, nullptr, nullptr, &Internal::addArrowLines, &Internal::addArrowHandles }},
+            {    PropertyShapeType::Circle,                            { Value::Number, false, true, false, nullptr, &Internal::scaleCirclePhysics, &Internal::addCircleLines, &Internal::addCircleHandles }},
+            {   PropertyShapeType::Capsule,                           { Value::Number, true, true, true, nullptr, &Internal::scaleCapsulePhysics, &Internal::addCapsuleLines, &Internal::addCapsuleHandles }},
+            {  PropertyShapeType::Cylinder, { Value::Vector, false, true, false, &Internal::scaleCylinderAxes, &Internal::scaleCylinderPhysics, &Internal::addCylinderLines, &Internal::addCylinderHandles }},
+            {    PropertyShapeType::Points,                                { Value::PointList, false, true, false, &Internal::scaleVector, nullptr, &Internal::addPointsLines, &Internal::addPointsHandles }},
+            {      PropertyShapeType::Rect,                                                       { Value::Number, true, true, false, nullptr, nullptr, &Internal::addRectLines, &Internal::addRectHandles }},
+            {     PropertyShapeType::Point,                                     { Value::Vector, false, true, false, &Internal::scaleVector, nullptr, &Internal::addPointLines, &Internal::addPointHandles }},
+            {     PropertyShapeType::Spots,                                 { Value::PointList, false, true, false, &Internal::scaleVector, nullptr, &Internal::addSpotsLines, &Internal::addPointsHandles }},
+            {    PropertyShapeType::Sector,                                                   { Value::Angle, true, false, false, nullptr, nullptr, &Internal::addSectorLines, &Internal::addSectorHandles }},
+            {   PropertyShapeType::Heading,                                                { Value::Angle, false, false, false, nullptr, nullptr, &Internal::addHeadingLines, &Internal::addHeadingHandles }},
+            {PropertyShapeType::SoundRange,                                                             { Value::SoundEvent, false, false, false, nullptr, nullptr, &Internal::addSoundRangeLines, nullptr }},
         } );
         return kArrInfo[type];
     }
@@ -458,18 +578,43 @@ namespace sw::editor
         const float32 distance = Ray::computeClosestAxisParameter( ray, _center, _direction );
         switch ( _type )
         {
+            case PropertyShapeHandleType::SectorAngle:
+            {
+                const optional<float3> hit = PropertyShapeValueInternal::findGroundHit( _frame, ray );
+                return hit.has_value() ? MathUtil::atan2( MathUtil::abs( hit->_x ), hit->_z ) : _number;
+            }
+            case PropertyShapeHandleType::HeadingAngle:
+            {
+                const optional<float3> hit = PropertyShapeValueInternal::findGroundHit( _frame, ray );
+                if ( hit.has_value() == false )
+                    return _number;
+                const float32 angle = MathUtil::atan2( hit->_z, hit->_x );
+                return angle + MathUtil::kTwoPi * MathUtil::round( ( _number - angle ) / MathUtil::kTwoPi ); // 잡은 값에서 반 바퀴 안의 같은 방향
+            }
             case PropertyShapeHandleType::ConeAngle:
+            {
                 return PropertyShapeValueInternal::clampConeAngle( MathUtil::atan2( MathUtil::max( distance, 0.0f ), _range ) );
+            }
             case PropertyShapeHandleType::CapsuleHeight:
+            {
                 return MathUtil::max( ( distance - _heightSpan * _number ) / _heightSpan, 0.0f ) / _rangeScale; // 꼭대기는 반구 끝 — 반지름을 빼면 원기둥 반 높이
+            }
             case PropertyShapeHandleType::ConeRange:
+            {
                 return MathUtil::max( distance, PropertyShapeValue::kMinExtent ) / _rangeScale;
+            }
             case PropertyShapeHandleType::RectWidth:
+            {
                 return MathUtil::max( 2.0f * distance, PropertyShapeValue::kMinExtent ) / _numberScale;
+            }
             case PropertyShapeHandleType::RectHeight:
+            {
                 return MathUtil::max( 2.0f * distance, PropertyShapeValue::kMinExtent ) / _rangeScale;
+            }
             default:
+            {
                 return MathUtil::max( distance, PropertyShapeValue::kMinExtent ) / _numberScale; // 끈 거리가 곧 값이다
+            }
         }
     }
 
@@ -488,9 +633,17 @@ namespace sw::editor
         }
         // 화살표 · 점: 잡은 자리를 지나 레이에 수직인 평면 위로 끈다(레이에서 잡은 자리에 가장 가까운 점). 화살표는 원점에서 그 점 쪽이 새 방향이다.
         const float32 alongRay = ( _position - ray._origin ).dot( ray._direction );
-        const float3  target   = ray.getPoint( alongRay );
-        if ( _type == PropertyShapeHandleType::Point )
+        float3        target   = ray.getPoint( alongRay );
+        if ( _type == PropertyShapeHandleType::Point || _type == PropertyShapeHandleType::Offset )
         {
+            if ( _bPlanar != SW_FALSE )
+            {
+                // float2 자리는 틀의 XY 평면 위에서만 움직인다. 보는 면 위의 점을 평면에 눕히면 마우스를 벗어난다.
+                float32 distance = 0.0f;
+                if ( Ray::intersectPlane( ray, _position, _frame._axisZ, MathUtil::kMaxFloat, distance ) == false )
+                    return _vector;
+                target = ray.getPoint( distance );
+            }
             const float3 local = _frame.toLocalVector( target - _frame._origin );
             return float3{ local._x / _vectorScale._x, local._y / _vectorScale._y, local._z / _vectorScale._z };
         }
@@ -527,6 +680,8 @@ namespace sw::editor
                                                      MathUtil::min( _axisScale._x, MathUtil::min( _axisScale._y, _axisScale._z ) ) );
         if ( smallestScale < kMinScale )
             return; // 배율 0 — 끈 거리를 저장 값으로 되돌릴 수 없다
-        PropertyShapeTypeInfo::find( _type )._collectHandles( *this, componentID, property, rangeProperty, outListHandle );
+        const PropertyShapeTypeInfo& info = PropertyShapeTypeInfo::find( _type );
+        if ( info._collectHandles != nullptr )
+            info._collectHandles( *this, componentID, property, rangeProperty, outListHandle );
     }
 } // namespace sw::editor

@@ -54,7 +54,7 @@ namespace sw
         int32 _landHeight{ 0 };
         PROPERTY( Min = 0.001 )
         float32 _landCellSize{ 1.0f }; ///< 셀 한 변의 월드 길이. 0 보다 커야 한다(`LandRegistry::initialize` 의 전제 조건)
-        PROPERTY()
+        PROPERTY( Meta = "Shape=None" )
         float3 _landOrigin{};
     };
 

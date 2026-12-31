@@ -46,7 +46,7 @@ namespace sw
         static float3 computePullVelocity( const float3& from, const float3& to, float32 speed, float32 stepSeconds );
 
     private:
-        PROPERTY( Category = "Gravity Gun", DisplayName = "Range", Min = 0.0, Units = m )
+        PROPERTY( Category = "Gravity Gun", DisplayName = "Range", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _range{ 20.0f };
         PROPERTY( Category = "Gravity Gun", DisplayName = "Pull Speed", Min = 0.0, Units = "m/s" )
         float32 _pullSpeed{ 10.0f };
