@@ -4,6 +4,7 @@
 
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenDocuments.h"
 #include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -18,6 +19,7 @@ namespace sw
         : Component{ owner }
         , _pUISubsystem{ nullptr }
         , _screen{}
+        , _pScreenBuild{}
         , _pViewModel{ nullptr }
         , _viewModelWatch{}
         , _viewModelSubscription{}
@@ -49,7 +51,7 @@ namespace sw
             return;
         closeScreen();
         _pUISubsystem = pUISystem;
-        openScreen();
+        beginScreenBuild();
     }
 
     UIScreen* HUDControllerComponent::getScreen() const
@@ -63,21 +65,36 @@ namespace sw
         return pScreen != nullptr ? pScreen->getTree().findWidgetByName( name ) : nullptr;
     }
 
-    void HUDControllerComponent::openScreen()
+    void HUDControllerComponent::beginScreenBuild()
     {
         const bool bCannotOpenScreen = _pUISubsystem == nullptr || _documentPath.empty() || getScreen() != nullptr;
         if ( bCannotOpenScreen )
             return;
-        _screen           = UIOwnedScreen( *_pUISubsystem, _pUISubsystem->openScreen<UIScreen>( _documentPath ) );
+        _pScreenBuild = make_unique<UIScreenBuild>( _pUISubsystem->getScreenDocuments(), _documentPath, AssetTagSet{} );
+    }
+
+    bool HUDControllerComponent::continueBeginPlay()
+    {
+        if ( _pScreenBuild == nullptr )
+            return true;
+        if ( _pScreenBuild->step() )
+            return false;
+        optional<UIScreenContent> content = _pScreenBuild->takeContent();
+        _pScreenBuild.reset();
+        if ( content.has_value() == false )
+            return true; // 짓기가 까닭을 남겼다
+        _screen           = UIOwnedScreen( *_pUISubsystem, _pUISubsystem->openScreen<UIScreen>( std::move( *content ) ) );
         UIScreen* pScreen = getScreen();
         if ( pScreen != nullptr )
             pScreen->setViewModel( _pViewModel );
         if ( pScreen != nullptr && pScreen->getDesc()._layer != UILayer::HUD )
             SW_LOG_WARNING_ID( "HUDController.HUDDocumentNotHUD", "HUD document '%#' is not on the HUD layer - it takes focus and may block game input", _documentPath.c_str() );
+        return true;
     }
 
     void HUDControllerComponent::closeScreen()
     {
+        _pScreenBuild.reset();
         // 닫기는 지연이라(닫기 애니메이션 · 다음 update) 그동안 뷰모델이 먼저 지워질 수 있다 — 지금 뗀다.
         UIScreen* pScreen = _pUISubsystem != nullptr ? _pUISubsystem->getScreenStack().findScreen( _screen.getHandle() ) : nullptr; // 사람이 먼저 닫아 닫히는 중이어도 뗀다
         if ( pScreen != nullptr )

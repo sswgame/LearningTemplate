@@ -16,8 +16,8 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
-#include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/TileMap/TileMapData.h"
@@ -94,7 +94,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Auto Plan", Tooltip = "Build order the auto plan follows (roads, buildings and population thresholds); required" )
-        DataPath _autoPlanPath{};
+        AssetRef<NileAutoPlan> _autoPlanPath;
         PROPERTY( Category = "City", DisplayName = "Seconds Per Month", Tooltip = "Real seconds in one city month before the time scale", Min = 1.0, Units = s )
         Duration _monthLength{ Duration::fromSeconds( 20 ) };
         PROPERTY( Category = "City", DisplayName = "Months", Tooltip = "Months of the city calendar in order (each is one day of the world clock); required" )
@@ -192,8 +192,8 @@ namespace sw
             return false; // 범위 밖(달 길이 `_monthLength` 등)은 시계가 오류를 남겼다
         _wallet.clear();
         _wallet.add( findCatalog()->getRules()._currency, getStartingMoney() );
-        TileMapData tileMap;
-        if ( _tileMapPath.empty() || tileMap.load( AssetID{ _tileMapPath } ) == false )
+        const shared_ptr<const TileMapData> pTileMap = _tileMapPath.load().snapshot();
+        if ( pTileMap == nullptr )
         {
             SW_LOG_ERROR_ID( "NileGameMode.MapMissing", "[Nile] the game mode needs a readable _tileMapPath (got '%#') - the city cannot start", _tileMapPath.c_str() );
             return false;
@@ -203,10 +203,10 @@ namespace sw
         {
             listTerrain.push_back( terrain.key() );
         }
-        optional<CitySimulation> city = CitySimulation::make( *findCatalog(), tileMap._width, tileMap._height, _wallet );
+        optional<CitySimulation> city = CitySimulation::make( *findCatalog(), pTileMap->_width, pTileMap->_height, _wallet );
         if ( city.has_value() == false )
             return false; // 범위 밖 도시 설정은 도시가 오류를 남겼다
-        if ( NileCityPlanner::paintTerrain( *city, tileMap, listTerrain ) == false )
+        if ( NileCityPlanner::paintTerrain( *city, *pTileMap, listTerrain ) == false )
             return false; // 모자란 땅 · 레이어는 플래너가 남겼다
         if ( resetPlanner( _planner ) == false )
             return false;
@@ -225,7 +225,7 @@ namespace sw
 
     bool NileGameModeComponent::resetPlanner( NileCityPlanner& outPlanner ) const
     {
-        return outPlanner.reset( _layout, AssetID{ _autoPlanPath.isSet() ? string_view{ _autoPlanPath.get() } : string_view{} } );
+        return outPlanner.reset( _layout, _autoPlanPath );
     }
 
     // ------------------------------------------------------------------------------

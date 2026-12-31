@@ -151,6 +151,15 @@ namespace sw
                 return kInvalidUIScreenHandle;
             return pushScreen( std::move( screen ) );
         }
+        /**
+         * @brief 나눠 지은 내용 @p content(`UIScreenBuild::takeContent`)를 @p ScreenType 화면으로 올립니다. 문서 경로를 받는 판과 결과가 같습니다.
+         * @details 플레이 시작의 HUD 처럼 위젯 트리를 한 프레임에 다 만들 수 없는 화면이 쓴다. 짓기는 `UIScreenBuild` 가 조각으로 한다.
+         */
+        template <typename ScreenType>
+        [[nodiscard]] UIScreenHandle openScreen( UIScreenContent&& content )
+        {
+            return pushScreen( _documents->createScreen<ScreenType>( std::move( content ) ) );
+        }
 
         // --- 엔진 기본 메뉴(옵션, 일시정지) ---------------------------------------------------
         /**

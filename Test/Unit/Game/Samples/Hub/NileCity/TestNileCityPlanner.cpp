@@ -1,9 +1,10 @@
 // NileCityPlannerTest — 나일 도시 미니게임(nilecity)의 땅과 자동 계획 진행(nogpu): 타일맵의 땅 칠하기와 모자란 데이터의 거절, 빈 순서표의 진행,
-// 진행 상태 바이트의 왕복과 순서표 밖 단계 거절. 순서표 파일(`reset`)은 에셋을 읽어 여기서 다루지 않는다.
+// 진행 상태 바이트의 왕복과 순서표 밖 단계 거절, 자동 계획 파일의 공유와 빈 참조 거절.
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/TileMap/TileMapData.h"
 
@@ -134,6 +135,26 @@ SW_TEST_CASE_F( NileCityPlannerTest, ProgressStateRoundTripsAndRefusesStepsOutsi
     SW_EXPECT_FALSE( restored.readState( invalidReading ) );
     SW_EXPECT_EQUAL( 0, restored.getNextStep() );
     SW_EXPECT_EQUAL( 0, NileCityPlannerTestAccess::getSkippedCount( restored ) );
+}
+
+/**
+ * @brief [NileCityPlannerTest] 자동 계획은 공유 캐시의 한 벌이라 씬이 미리 읽은 것을 순서표가 그대로 쓰고, 빈 참조는 오류이며 순서표가 빈다
+ * @details 결함: 도시를 열 때와 세이브를 되돌릴 때마다 게임 스레드에서 계획 XML 을 풀었다. 변이: 캐시를 거치지 않으면 두 포인터가 달라 진다.
+ */
+SW_TEST_CASE_F( NileCityPlannerTest, AutoPlanIsOneSharedCopy )
+{
+    const AssetRef<NileAutoPlan>         planPath{ "game/definitions/nile_city/nile_city.autoplan.xml" };
+    const shared_ptr<const NileAutoPlan> pHeld = planPath.load().snapshot();
+    SW_REQUIRE_TRUE( pHeld != nullptr );
+    SW_EXPECT_TRUE( planPath.load().snapshot() == pHeld );
+
+    NileCityPlanner planner;
+    SW_REQUIRE_TRUE( planner.reset( NileCityLayout{}, planPath ) );
+    SW_EXPECT_TRUE( planner.getStepCount() >= static_cast<int32>( pHeld->_listStep.size() ) ); // 건물 줄은 칸마다 한 단계다
+
+    SW_EXPECT_LOG( "NileCityPlanner.AutoPlanMissing" );
+    SW_EXPECT_FALSE( planner.reset( NileCityLayout{}, AssetRef<NileAutoPlan>{} ) );
+    SW_EXPECT_EQUAL( 0, planner.getStepCount() );
 }
 
 SW_TEST_FILE_END()

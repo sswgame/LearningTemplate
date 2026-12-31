@@ -95,7 +95,7 @@ namespace sw::editor
             BuiltinAssetTypeActionsInternal::makeSheetSourceRule(),
             BuiltinAssetTypeActionsInternal::makeSheetTextureRule(),
         };
-        const EditorAssetTypeRegistration::MatchRule kArrTileMapRule[]       = { EditorAssetTypeRegistration::MatchRule::engineType( TileMapData::kAssetType ) };
+        const EditorAssetTypeRegistration::MatchRule kArrTileMapRule[]       = { EditorAssetTypeRegistration::MatchRule::engineType( TileMapData::kAssetType, AssetReloadRoute::sharedCache( TileMapData::kAssetType ) ) };
         const EditorAssetTypeRegistration::MatchRule kArrTileSetRule[]       = { EditorAssetTypeRegistration::MatchRule::engineType( TileSetAsset::kAssetType, AssetReloadRoute::sharedCache( TileSetAsset::kAssetType ) ) };
         const EditorAssetTypeRegistration::MatchRule kArrSequenceRule[]      = { EditorAssetTypeRegistration::MatchRule::engineType( SequenceAsset::kAssetType, AssetReloadRoute::sharedCache( SequenceAsset::kAssetType ) ) };
         const EditorAssetTypeRegistration::MatchRule kArrSkeletonRule[]      = { EditorAssetTypeRegistration::MatchRule::engineType( Skeleton::kAssetType, AssetReloadRoute::sharedCache( Skeleton::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };

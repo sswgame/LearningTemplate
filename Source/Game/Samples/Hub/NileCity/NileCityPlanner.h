@@ -14,6 +14,9 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -66,6 +69,31 @@ namespace sw
     };
 
     /**
+     * @struct NileAutoPlan
+     * @brief 자동 계획 파일(`*.autoplan.xml`) 하나 — 적힌 순서의 단계들입니다. 칸 좌표는 풀지 않는다(배치는 `NileCityPlanner::reset` 이 안다).
+     */
+    struct NileAutoPlan
+    {
+        /** @brief 이 데이터 종류입니다(등록은 `NileAutoPlanDataRegistration.cpp` 의 공유 캐시 줄이 로더를 더한다). */
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( "autoplan", {} );
+
+        /** @brief 한 단계 — 원소 이름(`Road` · `Building`)과 그 칸입니다. */
+        struct Step
+        {
+            bool                _bRoad{ false };
+            NileAutoPlanStepDef _def{};
+        };
+
+        vector<Step> _listStep{};
+
+        /** @brief 단계를 읽습니다(원소 이름 · 칸의 형식과 필수 칸까지). 파일이나 단계 하나라도 읽지 못하면 오류를 남기고 false 이며 목록은 빈다. 공유 캐시의 로더가 부른다. */
+        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+    };
+
+    /** @brief 자동 계획을 경로마다 한 벌 나눠 줍니다("autoplan"). 씬의 미리 읽기가 워커에서 읽어 둔다. 게임은 내보내지 않아 내보내기 매크로가 빈 칸이다. */
+    SW_DECLARE_SHARED_ASSET_CACHE(, NileAutoPlan );
+
+    /**
      * @class NileCityPlanner
      * @brief 나일 강가 땅을 칠하고, 자동 플레이의 짓기 순서표를 한 단계씩 실행합니다. 진행은 리플렉션 상태 칸입니다(`StateIO::reflected`).
      */
@@ -73,13 +101,6 @@ namespace sw
     class NileCityPlanner
     {
     public:
-        /** @brief 자동 계획 파일의 한 단계 — 원소 이름(`Road` · `Building`)과 그 칸입니다. */
-        struct AutoPlanStep
-        {
-            bool                _bRoad{ false };
-            NileAutoPlanStepDef _def{};
-        };
-
         REFLECT_BODY();
 
         /// @brief 타일맵에서 땅을 적은 데이터 레이어 이름입니다. 칸 값은 땅 목록의 번호다
@@ -94,17 +115,12 @@ namespace sw
         [[nodiscard]] static bool paintTerrain( CitySimulation& city, const TileMapData& tileMap, const vector<hashed_string>& listTerrain );
 
         /**
-         * @brief 순서표를 데이터 @p assetID(자동 계획 XML)와 @p layout 으로 처음부터 다시 짓습니다. 만든 직후에는 순서표가 비어 있습니다.
+         * @brief 순서표를 자동 계획 @p planPath 와 @p layout 으로 처음부터 다시 짓습니다. 만든 직후에는 순서표가 비어 있습니다.
          * @details 계획의 칸 · 건물 · 인구 임계값은 데이터가 기준이다(코드에 좌표가 없다). 칸의 x 는 배치의 이름(road · farm)일 수 있고,
          *          임계값은 구역(1 · 2 · 3 — 배치의 구역 인구) + extra 다.
          * @return 파일을 읽지 못했거나 단계 하나라도 모양이 틀리면 오류를 남기고 false 이며 순서표는 빈다.
          */
-        [[nodiscard]] bool reset( const NileCityLayout& layout, const AssetID& assetID );
-        /**
-         * @brief 자동 계획 파일 @p assetID 의 단계를 배치 없이 읽습니다(원소 이름 · 칸의 형식과 필수 칸까지). 칸 좌표는 풀지 않는다.
-         * @return 파일이나 단계 하나라도 읽지 못하면 오류를 남기고 false 이며 @p outListStep 은 빈다. 데이터 종류 등록(`NileAutoPlanDataRegistration.cpp`)도 이것으로 읽어 본다.
-         */
-        [[nodiscard]] static bool readPlanFile( const AssetID& assetID, vector<AutoPlanStep>& outListStep );
+        [[nodiscard]] bool reset( const NileCityLayout& layout, const AssetRef<NileAutoPlan>& planPath );
         /**
          * @brief 돈 · 인구가 되는 데까지 순서표를 실행합니다. 이번에 지은(또는 깐) 단계 수입니다.
          * @details 돈이 모자라거나 인구 임계값에 못 미치면 멈추고 다음 부름에 이어 갑니다. 놓을 수 없는 자리(겹침 · 땅)는 경고 없이 건너뜁니다.

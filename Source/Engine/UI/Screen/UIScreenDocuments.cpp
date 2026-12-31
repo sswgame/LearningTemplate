@@ -47,12 +47,81 @@ namespace sw
     UIScreenContent::~UIScreenContent()                                  = default;
     UIScreenContent::UIScreenContent( UIScreenContent&& other ) noexcept = default;
 
+    UIScreenBuild::UIScreenBuild( UIScreenDocuments& documents, string_view documentPath, const AssetTagSet& tagOverride )
+        : _pDocuments{ &documents }
+        , _documentPath{ documentPath }
+        , _tagOverride{ tagOverride }
+        , _pDocument{}
+        , _pTreeBuild{}
+        , _content{}
+    {
+        documents._listBuild.push_back( this );
+    }
+
+    UIScreenBuild::~UIScreenBuild()
+    {
+        if ( _pDocuments == nullptr )
+            return;
+        (void)VectorUtil::removeIf( _pDocuments->_listBuild, [this]( const UIScreenBuild* pBuild )
+        { return pBuild == this; } );
+    }
+
+    bool UIScreenBuild::step()
+    {
+        if ( _pDocuments == nullptr || _content.has_value() )
+            return false;
+        UIDocumentCacheSubsystem& cache = *_pDocuments->_pDocumentCache;
+        if ( _pTreeBuild == nullptr )
+        {
+            const expected<shared_ptr<const UIDocumentAsset>> loaded = cache.loadDocument( _documentPath, _tagOverride );
+            if ( loaded.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentNotLoaded", "[UI] Screen document is not loaded: %#", loaded.error() );
+                return false;
+            }
+            _pDocument  = *loaded;
+            _pTreeBuild = make_unique<UIDocumentBuild>( *_pDocument, cache, _tagOverride, 0 ); // 화면 트리의 루트가 된다
+            return true;
+        }
+        if ( _pTreeBuild->isFinished() == false )
+        {
+            const expected<void> built = _pTreeBuild->step();
+            if ( built.has_value() == false )
+                SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentCannotBuilt", "[UI] Screen document cannot be built: %#", built.error() );
+            return built.has_value();
+        }
+        UIScreenContent& content  = _content.emplace();
+        content._root             = _pTreeBuild->takeRoot( content._listBinding );
+        content._desc             = _pDocument->_screenDesc;
+        content._documentPath     = PathUtil::normalizePath( _documentPath ).str();
+        content._assetTagOverride = _tagOverride;
+        // 스타일 시트: 문서의 것 다음에 조각의 것. 조각은 생성 단계에서 이미 캐시에 올라가 있다.
+        content._listStyleSheet = cache.collectDocumentChain( _pDocument->_path, _tagOverride )._listStyleSheet;
+        content._listAnimation  = _pDocument->_listAnimation;
+        return false;
+    }
+
+    optional<UIScreenContent> UIScreenBuild::takeContent()
+    {
+        optional<UIScreenContent> content = std::move( _content );
+        restart();
+        return content;
+    }
+
+    void UIScreenBuild::restart()
+    {
+        _content.reset();
+        _pTreeBuild.reset();
+        _pDocument.reset();
+    }
+
     UIScreenDocuments::UIScreenDocuments( UISubsystem& ui, UIScreenStack& screens )
         : _ui{ ui }
         , _screens{ screens }
         , _pDocumentCache{ nullptr }
         , _pThemes{ nullptr }
         , _listExternalScreen{}
+        , _listBuild{}
         , _documentReloadedSubscription{}
         , _styleSheetReloadedSubscription{}
         , _widgetSkinChangedSubscription{}
@@ -79,33 +148,33 @@ namespace sw
         _widgetSkinChangedSubscription.reset();
         _themeChangedSubscription.reset();
         _listExternalScreen.clear();
+        restartBuilds();
+        for ( UIScreenBuild* const pBuild : _listBuild )
+        {
+            pBuild->_pDocuments = nullptr;
+        }
+        _listBuild.clear();
         _pDocumentCache = nullptr;
         _pThemes        = nullptr;
     }
 
     optional<UIScreenContent> UIScreenDocuments::instantiate( string_view documentPath, const AssetTagSet& tagOverride )
     {
-        const expected<shared_ptr<const UIDocumentAsset>> loaded = _pDocumentCache->loadDocument( documentPath, tagOverride );
-        if ( loaded.has_value() == false )
+        UIScreenBuild build{ *this, documentPath, tagOverride };
+        bool          bPending = true;
+        while ( bPending )
         {
-            SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentNotLoaded", "[UI] Screen document is not loaded: %#", loaded.error() );
-            return nullopt;
+            bPending = build.step();
         }
-        const shared_ptr<const UIDocumentAsset>& document = *loaded;
-        UIScreenContent                          content{};
-        expected<unique_ptr<Widget>>             built = ( *document ).instantiate( *_pDocumentCache, tagOverride, content._listBinding, 0 ); // 화면 트리의 루트가 된다
-        if ( built.has_value() == false )
+        return build.takeContent();
+    }
+
+    void UIScreenDocuments::restartBuilds()
+    {
+        for ( UIScreenBuild* const pBuild : _listBuild )
         {
-            SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentCannotBuilt", "[UI] Screen document cannot be built: %#", built.error() );
-            return nullopt;
+            pBuild->restart();
         }
-        content._desc         = document->_screenDesc;
-        content._root         = std::move( *built );
-        content._documentPath = PathUtil::normalizePath( documentPath ).str();
-        // 스타일 시트: 문서의 것 다음에 조각의 것. 조각은 생성 단계에서 이미 캐시에 올라가 있다.
-        content._listStyleSheet = _pDocumentCache->collectDocumentChain( document->_path, tagOverride )._listStyleSheet;
-        content._listAnimation  = document->_listAnimation;
-        return content;
     }
 
     void UIScreenDocuments::applyStyle( UIScreen& screen )
@@ -228,6 +297,7 @@ namespace sw
 
     void UIScreenDocuments::onDocumentReloaded( string_view documentPath )
     {
+        restartBuilds(); // 짓던 것이 그 문서를 쓰는지 가리지 않는다 — 짓는 시간은 몇 프레임이고 다시 짓는 값이 작다
         uint32 rebuiltCount = 0;
         for ( UIScreen* pScreen : collectScreens() )
         {
@@ -259,6 +329,7 @@ namespace sw
 
     void UIScreenDocuments::onWidgetSkinChanged()
     {
+        restartBuilds();
         for ( UIScreen* pScreen : collectScreens() )
         {
             if ( pScreen->_documentPath.empty() == false )

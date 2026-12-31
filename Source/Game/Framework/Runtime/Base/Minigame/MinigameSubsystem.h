@@ -206,7 +206,7 @@ namespace sw
         [[nodiscard]] static string findMinigameOfMap( string_view packRoot, string_view sceneID );
         /**
          * @brief 팩의 미니게임 정의 가운데 허브 입구 자리(`portalSlot`)를 적은 것을 자리 순으로 @p outListPortal 에 모읍니다(먼저 비운다) — `MinigamePortalSpawnerComponent` 가 부른다.
-         * @details 입구 자리를 적은 정의마다 들어갈 때와 같은 검사를 한다. 검사에서 진 정의는 오류를 남기고 빼며, 나머지 입구는 그대로 선다. 정의 파일 하나라도 읽지 못하거나 두 팩의 이름 · 자리가 겹치면 입구가 없다.
+         * @details 정의를 검사하지 않는다 — 검사(`MinigameDef::validateInGame`)는 맵 · UI 파일이 있는지 디스크를 보므로, 받은 쪽이 입구를 하나씩 세우며 한다. 정의 파일 하나라도 읽지 못하거나 두 팩의 이름 · 자리가 겹치면 입구가 없다.
          */
         void collectPortals( vector<MinigameDef>& outListPortal ) const;
         /** @brief 하위 레벨을 사물 @p anchor 의 변환(위치는 절대, 월드 원점을 더한다)에 얹는 자리입니다. 트리거 · 개발 명령이 쓴다. 장면 컴포넌트가 없으면 nullopt 입니다. */

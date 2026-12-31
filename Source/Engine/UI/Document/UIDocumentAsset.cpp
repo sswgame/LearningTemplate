@@ -62,7 +62,7 @@ namespace sw
             /**
              * 문서 한 장의 상한입니다. 개수는 위젯 수(노드마다 속성 XML 사본을 만든다), 바이트는 펼친 글(가장 큰 엔진 문서는 8 KB), 깊이는 요소 중첩(루트 위젯이 1)이다.
              * 파서 · 스타일 · 레이아웃 · 그리기가 중첩 깊이만큼 재귀하므로 모드 · 외부 팩 문서는 스택을 다 쓰기 전에 읽기 오류로 멈춘다.
-             * 조각을 이은 트리 전체의 깊이는 만들 때(`InstantiateContext`) 같은 수로 다시 본다.
+             * 조각을 이은 트리 전체의 깊이는 만들 때(`UIDocumentBuild`) 같은 수로 다시 본다.
              */
             static constexpr ReadLimits kDocumentLimits{ 16384, uint64{ 4 } << 20, Widget::kTreeLimits._maxDepth };
 
@@ -276,144 +276,20 @@ namespace sw
                 }
             };
 
-            /** @brief 생성 한 번의 컨텍스트입니다. 조각 캐시, 지금 지나는 조각 연쇄(자기를 다시 부르는지 판정), 바인딩, 오류를 가집니다. */
-            struct InstantiateContext
+            /** @brief 문서 @p document 의 노드 @p node 를 만들지 못한 오류입니다(`경로:줄: 까닭`). */
+            static expected<void> failNode( const UIDocumentAsset& document, const UIDocumentAsset::Node& node, string_view message )
             {
-                UIDocumentCacheSubsystem* _pCache;
-                const AssetTagSet*        _pTagOverride; ///< 조각을 찾을 변형의 태그(문서와 같은 것)
-                vector<string>            _listFragmentStack;
-                vector<UIBindingDef>*     _pOutListBinding;
-                string*                   _pError;
+                return unexpected( Error{ Error::Type::InvalidArgument, "the UI document cannot be built", XMLDocument::makeSourceError( document._path, node._sourceLine, message ) } );
+            }
 
-                unique_ptr<Widget> failInstantiate( const UIDocumentAsset& document, const UIDocumentAsset::Node& node, string_view message ) const
-                {
-                    *_pError = XMLDocument::makeSourceError( document._path, node._sourceLine, message );
-                    return {};
-                }
-
-                /** @brief `failInstantiate` 의 형식 판입니다(256 바이트에서 자른다). */
-                template <typename... Args>
-                unique_ptr<Widget> failInstantiateFormat( const UIDocumentAsset& document, const UIDocumentAsset::Node& node, string_view format, Args&&... args ) const
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message, format, std::forward<Args>( args )... );
-                    return failInstantiate( document, node, message );
-                }
-
-                /**
-                 * @brief 노드 @p nodeIndex 와 그 아래를 만듭니다. @p namePrefix 가 있으면(조각 안) 이름을 `접두.이름` 으로 감쌉니다.
-                 * @param depth 만들 위젯의 트리 깊이입니다(붙일 패널 아래 첫 위젯이 패널 깊이 + 1). 문서마다 읽을 때 본 깊이를 조각이 이어 붙이므로 여기서 합친 깊이를 본다.
-                 */
-                unique_ptr<Widget> instantiateNode( const UIDocumentAsset& document, uint32 nodeIndex, const string& namePrefix, uint32 depth )
-                {
-                    unique_ptr<Widget>           widget;
-                    const UIDocumentAsset::Node& node = document._listNode[nodeIndex];
-                    if ( Widget::kTreeLimits.allowsDepth( depth ) == false )
-                    {
-                        widget = failInstantiateFormat( document, node, "widgets nest deeper than %# levels (fragments and the panel it goes under included)", Widget::kTreeLimits._maxDepth );
-                        return widget;
-                    }
-                    const TypeInfo* pType = findRegisteredWidgetType( node._typeName );
-                    if ( pType == nullptr )
-                    {
-                        widget = failInstantiateFormat( document, node, "'%#' is not a widget type", node._typeName.c_str() );
-                        return widget;
-                    }
-
-                    widget = UIDocumentAsset::createWidget( *pType );
-                    if ( widget == nullptr )
-                    {
-                        widget = failInstantiateFormat( document, node, "'%#' cannot be created (abstract or no default constructor)", node._typeName.c_str() );
-                        return widget;
-                    }
-                    const TypeInfo* pDynamicType = widget->getTypeInfo();
-                    if ( pDynamicType == nullptr || pDynamicType->_name != pType->_name )
-                    {
-                        widget = failInstantiateFormat( document, node, "'%#' does not override getTypeInfo()", node._typeName.c_str() );
-                        return widget;
-                    }
-
-                    vector<SchemaOrphanValue>               listOrphan;
-                    const SerializeReadResult               result = XMLSerializer::deserialize( widget.get(), *pType, node._propertyXML, SerializeReadParams::soft( listOrphan ) )._result;
-                    fixed_string<constant::buffer::kMax256> what;
-                    formatstring( what, "'%#'", node._typeName.c_str() );
-                    const string problem = describeSoftReadProblem( what, result, listOrphan );
-                    if ( problem.empty() == false )
-                    {
-                        widget = failInstantiate( document, node, problem );
-                        return widget;
-                    }
-
-                    widget->synchronizeProperties(); // 세터를 거치지 않았다 — 값의 제한과 보이는 글을 여기서 맞춘다
-
-                    if ( namePrefix.empty() == false && widget->getName().empty() == false )
-                        widget->setName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( namePrefix, widget->getName().c_str() ) ) );
-                    for ( const UIBindingDef& binding : node._listBinding )
-                    {
-                        UIBindingDef instanceBinding = binding;
-                        instanceBinding._widget      = widget->getID();
-                        _pOutListBinding->push_back( std::move( instanceBinding ) );
-                    }
-
-                    PanelWidget* pPanel = TypeCastUtil::castTo<PanelWidget>( widget.get() );
-                    if ( node._fragment.empty() == false )
-                    {
-                        if ( pPanel == nullptr )
-                        {
-                            widget = failInstantiate( document, node, "a fragment needs a panel to hold it" );
-                            return widget;
-                        }
-                        vector<string>& listStack  = _listFragmentStack;
-                        const bool      bRecursive = VectorUtil::contains( listStack, node._fragment );
-                        const bool      bTooDeep   = listStack.size() >= kFragmentLimits._maxDepth;
-                        if ( bRecursive || bTooDeep )
-                        {
-                            StringBuilder<constant::buffer::kMax256> chain;
-                            chain.append( bRecursive ? "fragment includes itself: " : "fragments nest too deep: " );
-                            for ( const string& path : listStack )
-                            {
-                                chain.appendFormat( "%# -> ", path );
-                            }
-                            chain.append( node._fragment );
-                            widget = failInstantiate( document, node, chain.view() );
-                            return widget;
-                        }
-                        const expected<shared_ptr<const UIDocumentAsset>> loaded = _pCache->loadDocument( node._fragment, *_pTagOverride );
-                        if ( loaded.has_value() == false )
-                        {
-                            widget = failInstantiateFormat( document, node, "fragment '%#' is not loaded: %#", node._fragment, loaded.error() );
-                            return widget;
-                        }
-                        const shared_ptr<const UIDocumentAsset>& fragment = *loaded;
-                        // 조각 안의 이름은 이 위젯의 (감싼) 이름으로 감싼다. 이름 없는 조각은 바깥 접두를 그대로 넘긴다.
-                        string childPrefix = namePrefix;
-                        if ( widget->getName().empty() == false )
-                            childPrefix = widget->getName().c_str();
-                        listStack.push_back( node._fragment );
-                        unique_ptr<Widget> child = instantiateNode( *fragment, 0, childPrefix, depth + 1 );
-                        listStack.pop_back();
-                        if ( child == nullptr )
-                        {
-                            widget.reset();
-                            return widget;
-                        }
-                        pPanel->addChild( std::move( child ) );
-                        return widget;
-                    }
-
-                    for ( const uint32 childIndex : node._listChildIndex )
-                    {
-                        unique_ptr<Widget> child = instantiateNode( document, childIndex, namePrefix, depth + 1 );
-                        if ( child == nullptr )
-                        {
-                            widget.reset();
-                            return widget;
-                        }
-                        pPanel->addChild( std::move( child ) );
-                    }
-                    return widget;
-                }
-            };
+            /** @brief `failNode` 의 형식 판입니다(256 바이트에서 자른다). */
+            template <typename... Args>
+            static expected<void> failNodeFormat( const UIDocumentAsset& document, const UIDocumentAsset::Node& node, string_view format, Args&&... args )
+            {
+                fixed_string<constant::buffer::kMax256> message;
+                formatstring( message, format, std::forward<Args>( args )... );
+                return failNode( document, node, message );
+            }
 
             /** @brief 속성 값이 바인딩 식(`{` 로 시작)인지 판정합니다. 식은 값으로 읽지 않고 분리합니다. */
             static bool isBindingValue( const utf8* pValue ) { return pValue != nullptr && pValue[0] == '{'; }
@@ -558,18 +434,160 @@ namespace sw
     expected<unique_ptr<Widget>> UIDocumentAsset::instantiate( UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outListBinding,
                                                                uint32 parentDepth ) const
     {
-        if ( _listNode.empty() )
-            return unexpected( Error{ Error::Type::InvalidArgument, "the UI document cannot be built", XMLDocument::makeSourceError( _path, 0, "document has no root widget" ) } );
-        const size_t                                bindingStart = outListBinding.size();
-        string                                      reason; // 위젯을 만드는 깊은 곳(조각 · 필드 읽기)이 `경로:줄: 까닭` 을 적는다
-        UIDocumentAssetInternal::InstantiateContext context{ &cache, &tagOverride, vector<string>{ _path }, &outListBinding, &reason };
-        unique_ptr<Widget>                          root = context.instantiateNode( *this, 0, string{}, parentDepth + 1 );
-        if ( root == nullptr )
+        UIDocumentBuild treeBuild{ *this, cache, tagOverride, parentDepth };
+        while ( treeBuild.isFinished() == false )
         {
-            outListBinding.resize( bindingStart );
-            return unexpected( Error{ Error::Type::InvalidArgument, "the UI document cannot be built", reason } );
+            const expected<void> built = treeBuild.step();
+            if ( built.has_value() == false )
+                return unexpected( built.error() );
         }
-        return root;
+        return treeBuild.takeRoot( outListBinding );
+    }
+
+    UIDocumentBuild::UIDocumentBuild( const UIDocumentAsset& document, UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, uint32 parentDepth )
+        : _document{ document }
+        , _cache{ cache }
+        , _tagOverride{ tagOverride }
+        , _listFrame{}
+        , _listFragmentPath{ document._path }
+        , _listBinding{}
+        , _root{}
+        , _parentDepth{ parentDepth }
+    {
+    }
+
+    UIDocumentBuild::~UIDocumentBuild() = default;
+
+    expected<void> UIDocumentBuild::step()
+    {
+        SW_ASSERT( isFinished() == false );
+        if ( _document._listNode.empty() )
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI document cannot be built", XMLDocument::makeSourceError( _document._path, 0, "document has no root widget" ) } );
+        const UIDocumentAsset* pDocument = &_document;
+        uint32                 nodeIndex = 0;
+        string                 namePrefix;
+        if ( _listFrame.empty() == false )
+        {
+            Frame& parent = _listFrame.back();
+            if ( parent._pFragment != nullptr )
+            {
+                pDocument = parent._pFragment.get();
+            }
+            else
+            {
+                pDocument = parent._pDocument;
+                nodeIndex = pDocument->_listNode[parent._nodeIndex]._listChildIndex[parent._nextChild];
+            }
+            ++parent._nextChild;
+            namePrefix = parent._childPrefix;
+        }
+        expected<void> created = createNode( *pDocument, nodeIndex, namePrefix );
+        if ( created.has_value() )
+            attachFinished();
+        return created;
+    }
+
+    unique_ptr<Widget> UIDocumentBuild::takeRoot( vector<UIBindingDef>& outListBinding )
+    {
+        SW_ASSERT( isFinished() );
+        for ( UIBindingDef& binding : _listBinding )
+        {
+            outListBinding.push_back( std::move( binding ) );
+        }
+        _listBinding.clear();
+        return std::move( _root );
+    }
+
+    expected<void> UIDocumentBuild::createNode( const UIDocumentAsset& document, uint32 nodeIndex, const string& namePrefix )
+    {
+        using Internal                    = UIDocumentAssetInternal;
+        const UIDocumentAsset::Node& node = document._listNode[nodeIndex];
+        // 문서마다 읽을 때 본 깊이를 조각이 이어 붙이므로 여기서 합친 깊이를 본다(붙일 패널 아래 첫 위젯이 패널 깊이 + 1).
+        const uint32 depth = _parentDepth + static_cast<uint32>( _listFrame.size() ) + 1;
+        if ( Widget::kTreeLimits.allowsDepth( depth ) == false )
+            return Internal::failNodeFormat( document, node, "widgets nest deeper than %# levels (fragments and the panel it goes under included)", Widget::kTreeLimits._maxDepth );
+        const TypeInfo* const pType = Internal::findRegisteredWidgetType( node._typeName );
+        if ( pType == nullptr )
+            return Internal::failNodeFormat( document, node, "'%#' is not a widget type", node._typeName.c_str() );
+
+        unique_ptr<Widget> widget = UIDocumentAsset::createWidget( *pType );
+        if ( widget == nullptr )
+            return Internal::failNodeFormat( document, node, "'%#' cannot be created (abstract or no default constructor)", node._typeName.c_str() );
+        const TypeInfo* const pDynamicType = widget->getTypeInfo();
+        if ( pDynamicType == nullptr || pDynamicType->_name != pType->_name )
+            return Internal::failNodeFormat( document, node, "'%#' does not override getTypeInfo()", node._typeName.c_str() );
+
+        vector<SchemaOrphanValue>               listOrphan;
+        const SerializeReadResult               result = XMLSerializer::deserialize( widget.get(), *pType, node._propertyXML, SerializeReadParams::soft( listOrphan ) )._result;
+        fixed_string<constant::buffer::kMax256> what;
+        formatstring( what, "'%#'", node._typeName.c_str() );
+        const string problem = Internal::describeSoftReadProblem( what, result, listOrphan );
+        if ( problem.empty() == false )
+            return Internal::failNode( document, node, problem );
+
+        widget->synchronizeProperties(); // 세터를 거치지 않았다 — 값의 제한과 보이는 글을 여기서 맞춘다
+
+        if ( namePrefix.empty() == false && widget->getName().empty() == false )
+            widget->setName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( namePrefix, widget->getName().c_str() ) ) );
+        for ( const UIBindingDef& binding : node._listBinding )
+        {
+            UIBindingDef instanceBinding = binding;
+            instanceBinding._widget      = widget->getID();
+            _listBinding.push_back( std::move( instanceBinding ) );
+        }
+
+        Frame frame{};
+        frame._pDocument   = &document;
+        frame._nodeIndex   = nodeIndex;
+        frame._childPrefix = namePrefix;
+        if ( node._fragment.empty() == false )
+        {
+            if ( TypeCastUtil::castTo<PanelWidget>( widget.get() ) == nullptr )
+                return Internal::failNode( document, node, "a fragment needs a panel to hold it" );
+            const bool bRecursive = VectorUtil::contains( _listFragmentPath, node._fragment );
+            const bool bTooDeep   = _listFragmentPath.size() >= Internal::kFragmentLimits._maxDepth;
+            if ( bRecursive || bTooDeep )
+            {
+                StringBuilder<constant::buffer::kMax256> chain;
+                chain.append( bRecursive ? "fragment includes itself: " : "fragments nest too deep: " );
+                for ( const string& path : _listFragmentPath )
+                {
+                    chain.appendFormat( "%# -> ", path );
+                }
+                chain.append( node._fragment );
+                return Internal::failNode( document, node, chain.view() );
+            }
+            const expected<shared_ptr<const UIDocumentAsset>> loaded = _cache.loadDocument( node._fragment, _tagOverride );
+            if ( loaded.has_value() == false )
+                return Internal::failNodeFormat( document, node, "fragment '%#' is not loaded: %#", node._fragment, loaded.error() );
+            frame._pFragment = *loaded;
+            // 조각 안의 이름은 이 위젯의 (감싼) 이름으로 감싼다. 이름 없는 조각은 바깥 접두를 그대로 넘긴다.
+            if ( widget->getName().empty() == false )
+                frame._childPrefix = widget->getName().c_str();
+            _listFragmentPath.push_back( node._fragment );
+        }
+        frame._widget = std::move( widget );
+        _listFrame.push_back( std::move( frame ) );
+        return {};
+    }
+
+    void UIDocumentBuild::attachFinished()
+    {
+        while ( _listFrame.empty() == false )
+        {
+            Frame&       frame      = _listFrame.back();
+            const size_t childCount = frame._pFragment != nullptr ? 1 : frame._pDocument->_listNode[frame._nodeIndex]._listChildIndex.size();
+            if ( frame._nextChild < childCount )
+                return;
+            if ( frame._pFragment != nullptr )
+                _listFragmentPath.pop_back();
+            unique_ptr<Widget> widget = std::move( frame._widget );
+            _listFrame.pop_back();
+            if ( _listFrame.empty() )
+                _root = std::move( widget );
+            else
+                TypeCastUtil::castTo<PanelWidget>( _listFrame.back()._widget.get() )->addChild( std::move( widget ) ); // 자식이 있는 노드는 패널이다 — 읽기(`parseWidget`)와 조각 검사가 보장한다
+        }
     }
 
     SW_ASSET_TYPE( UIDocumentAsset, UIDocumentAsset::kAssetType );

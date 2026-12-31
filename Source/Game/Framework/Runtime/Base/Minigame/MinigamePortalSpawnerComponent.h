@@ -45,8 +45,8 @@ namespace sw
         /** @brief 세울 입구의 정의를 모읍니다. 세우는 것은 `continueBeginPlay` 다. 프리팹이 비었으면 오류를 남긴다. */
         void onBeginPlay() override;
         /**
-         * @brief 입구 하나를 정의 목록 차례로 세웁니다(`Component::spawnChild` — 복원의 시작이 같은 차례로 다시 세워 트리거 바디가 짝지어진다). 스폰하지 못하면 오류를 남기고 나머지를 버린다.
-         * @details 허브의 입구를 한 번에 세우면(오브젝트 약 136 개) 한 프레임에 약 20 ms 였다.
+         * @brief 입구 하나를 정의 목록 차례로 검사해 세웁니다(`Component::spawnChild` — 복원의 시작이 같은 차례로 다시 세워 트리거 바디가 짝지어진다). 들어갈 수 없는 정의는 건너뛰고, 스폰하지 못하면 오류를 남기고 나머지를 버린다.
+         * @details 허브의 입구를 한 번에 세우면(오브젝트 약 136 개) 한 프레임에 약 20 ms 였다. 검사도 정의마다 맵 · UI 파일을 디스크에서 찾아, 모으는 자리에서 한꺼번에 하면 첫 조각이 7 ms 를 넘었다.
          */
         [[nodiscard]] bool continueBeginPlay() override;
         /** @brief 세운 입구를 지우고 세우지 않은 것은 버립니다. */

@@ -11,10 +11,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/NamedText.h"
@@ -543,6 +543,9 @@ namespace sw
                     XMLFields::writeProperties( layerNode, TileDataLayerParams{ layer._name, layer._defaultValue } );
                 }
             }
+
+            /** @brief 공유 캐시의 로더입니다. */
+            [[nodiscard]] static bool loadShared( const AssetID& assetID, TileMapData& outData ) { return outData.load( assetID ); }
         };
     } // namespace
 
@@ -809,7 +812,8 @@ namespace sw
         return doc.saveToString();
     }
 
-    SW_ASSET_TYPE( TileMapData, TileMapData::kAssetType );
+    /** 공유 캐시로 찾는 종류다(접미사 `.tilemap.xml`). */
+    SW_SHARED_ASSET_CACHE( TileMapData, TileMapData, TileMapData::kAssetType.withLoader( AssetTypeLoader::with<TileMapData, &TileMapDataInternal::loadShared>( MemoryTag::Asset ) ) );
 } // namespace sw
 
 #include "TileMapData.cpp.gen.inl"

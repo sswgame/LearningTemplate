@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -49,7 +50,7 @@ namespace sw
                 return int2{ x, y };
             }
 
-            /** @brief 구역 번호(1 · 2 · 3)의 시작 인구입니다. 1 구역은 처음부터, 2 · 3 구역은 배치의 인구 임계값이다. 번호 범위는 `readPlanFile` 이 이미 거절했다. */
+            /** @brief 구역 번호(1 · 2 · 3)의 시작 인구입니다. 1 구역은 처음부터, 2 · 3 구역은 배치의 인구 임계값이다. 번호 범위는 `NileAutoPlan::loadFromAsset` 이 이미 거절했다. */
             [[nodiscard]] static int32 findBlockPopulation( const NileCityLayout& layout, int32 block )
             {
                 const int32 arrBlockPopulation[] = { 0, layout._secondBlockPeople, layout._thirdBlockPeople };
@@ -131,10 +132,10 @@ namespace sw
         _listStep.push_back( step );
     }
 
-    bool NileCityPlanner::readPlanFile( const AssetID& assetID, vector<AutoPlanStep>& outListStep )
+    bool NileAutoPlan::loadFromAsset( const AssetID& assetID )
     {
-        outListStep.clear();
-        return DataDocumentUtil::loadAssetDocument( assetID, "NileAutoPlan", [&outListStep]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        _listStep.clear();
+        return DataDocumentUtil::loadAssetDocument( assetID, "NileAutoPlan", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
         {
             // 한 줄이 한 단계다(적힌 순서). 칸의 이름 · 필수 · 형식은 스키마(NileAutoPlanStepDef)가 정하고 readProperties 가 모르는 속성까지 막는다.
             bool bValid = true;
@@ -142,7 +143,7 @@ namespace sw
             {
                 if ( node.isElement() == false )
                     continue; // 주석 · 글 노드
-                AutoPlanStep step{};
+                Step step{};
                 step._bRoad                 = node.isNamed( "Road" );
                 const bool bKnownType       = step._bRoad || node.isNamed( "Building" );
                 auto [def, bPropertiesRead] = bKnownType ? XMLFields::readProperties<NileAutoPlanStepDef>( node, context ) : PropertyReadResult<NileAutoPlanStepDef>{};
@@ -156,28 +157,30 @@ namespace sw
                     bValid = false;
                     continue;
                 }
-                outListStep.push_back( step );
+                _listStep.push_back( step );
             }
             if ( bValid == false )
-                outListStep.clear();
+                _listStep.clear();
             return bValid;
         } );
     }
 
-    bool NileCityPlanner::reset( const NileCityLayout& layout, const AssetID& assetID )
+    bool NileCityPlanner::reset( const NileCityLayout& layout, const AssetRef<NileAutoPlan>& planPath )
     {
-        const string_view planPath = assetID.view();
-        using Internal             = NileCityPlannerInternal;
+        using Internal = NileCityPlannerInternal;
         _listStep.clear();
         _nextStep     = 0;
         _skippedCount = 0;
 
-        vector<AutoPlanStep> listPlanStep;
-        if ( readPlanFile( assetID, listPlanStep ) == false )
+        const shared_ptr<const NileAutoPlan> pPlan = planPath.load().snapshot();
+        if ( pPlan == nullptr )
+        {
+            SW_LOG_ERROR_ID( "NileCityPlanner.AutoPlanMissing", "[Nile] the planner needs a readable auto plan (got '%#')", planPath.c_str() );
             return false;
+        }
         // Road 는 from → to 의 곧은 길, Building 은 from(과 to 가 있으면 그 사이 모든 칸, 행 우선)의 건물이다.
         // 인구 임계값은 구역(block)의 시작 인구 + extra 다. 칸의 x 는 수이거나 배치의 이름(road · farm)이다.
-        for ( const AutoPlanStep& planStep : listPlanStep )
+        for ( const NileAutoPlan::Step& planStep : pPlan->_listStep )
         {
             const NileAutoPlanStepDef& def    = planStep._def;
             const expected<int2>       from   = Internal::parseCell( layout, def._from );
@@ -186,7 +189,7 @@ namespace sw
                                                                                                                     : nullptr;
             if ( pError != nullptr )
             {
-                SW_LOG_ERROR_ID( "NileCityPlanner.AutoPlanStepBlock", "[Nile] auto plan '%#': step from '%#' to '%#' (block %#) does not resolve on this layout: %#", planPath, def._from, def._to,
+                SW_LOG_ERROR_ID( "NileCityPlanner.AutoPlanStepBlock", "[Nile] auto plan '%#': step from '%#' to '%#' (block %#) does not resolve on this layout: %#", planPath.c_str(), def._from, def._to,
                                  def._block, *pError );
                 _listStep.clear();
                 return false;

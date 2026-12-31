@@ -19,11 +19,14 @@
 namespace sw
 {
     class UIDocumentCacheSubsystem;
+    class UIDocumentBuild;
     class UIScreen;
+    class UIScreenDocuments;
     class UIScreenStack;
     class UISubsystem;
     class UIThemeSubsystem;
     class UIWidgetSkinSubsystem;
+    struct UIDocumentAsset;
     struct UIAnimation; ///< 이 헤더를 끄는 `UISubsystem.h` 가 애니메이션 · 곡선 헤더까지 끌지 않게 전방 선언한다(그래서 `UIScreenContent` 의 생성 · 이동 · 소멸은 .cpp 에 있다)
 
     /**
@@ -33,16 +36,52 @@ namespace sw
      */
     struct SW_API UIScreenContent
     {
-        UIScreenDef          _desc{};           ///< 화면 서술(짓는 길만 쓴다 — 다시 지을 때는 화면의 것을 둔다)
-        unique_ptr<Widget>   _root{};           ///< 위젯 트리의 루트
-        string               _documentPath{};   ///< 문서 경로(정규화한 것)
-        vector<UIBindingDef> _listBinding{};    ///< 문서에서 분리한 바인딩 식
-        vector<string>       _listStyleSheet{}; ///< 문서와 조각의 스타일 시트 경로(문서의 것 다음에 조각의 것)
-        vector<UIAnimation>  _listAnimation{};  ///< 문서 애니메이션
+        UIScreenDef          _desc{};             ///< 화면 서술(짓는 길만 쓴다 — 다시 지을 때는 화면의 것을 둔다)
+        unique_ptr<Widget>   _root{};             ///< 위젯 트리의 루트
+        string               _documentPath{};     ///< 문서 경로(정규화한 것)
+        AssetTagSet          _assetTagOverride{}; ///< 지은 변형의 태그(빈 집합이면 엔진 판)
+        vector<UIBindingDef> _listBinding{};      ///< 문서에서 분리한 바인딩 식
+        vector<string>       _listStyleSheet{};   ///< 문서와 조각의 스타일 시트 경로(문서의 것 다음에 조각의 것)
+        vector<UIAnimation>  _listAnimation{};    ///< 문서 애니메이션
 
         UIScreenContent();
         ~UIScreenContent();
         UIScreenContent( UIScreenContent&& other ) noexcept;
+    };
+
+    /**
+     * @class UIScreenBuild
+     * @brief 문서로 화면 내용을 짓는 일을 조각으로 나눈 것입니다. 부르는 쪽이 `step` 을 되풀이하고, 끝나면 `takeContent` 를 `UISubsystem::openScreen` 에 넘깁니다.
+     * @details 플레이 시작처럼 한 프레임에 여러 일이 몰리는 자리가 위젯 트리를 여러 프레임에 나눠 만들 때 쓴다. 한 번에 짓는 `UIScreenDocuments::createScreen` 도 이것을 끝까지 돌린다.
+     *          짓는 사이 문서 · 위젯 겉모습이 바뀌거나 모듈을 내리면 문서 묶음이 만들던 위젯을 버리게 하고, 다음 조각이 처음부터 다시 짓는다. UI 가 먼저 내려가면 다음 조각이 결과 없이 끝난다.
+     */
+    class SW_API UIScreenBuild final
+    {
+    public:
+        /** @param tagOverride 문서 변형의 태그입니다(`UIScreenDocuments::createScreen` 과 같다). */
+        UIScreenBuild( UIScreenDocuments& documents, string_view documentPath, const AssetTagSet& tagOverride );
+        ~UIScreenBuild();
+        UIScreenBuild( const UIScreenBuild& )            = delete;
+        UIScreenBuild& operator=( const UIScreenBuild& ) = delete;
+
+        /** @brief 조각 하나(문서 받기, 위젯 하나, 마무리 가운데 하나)를 합니다. 할 일이 남았으면 true 입니다. 짓지 못하면 오류를 로그에 남기고 false 입니다. */
+        [[nodiscard]] bool step();
+        /** @brief 다 지은 내용을 넘깁니다. `step` 이 false 를 준 뒤에 부르고, 짓지 못했으면 nullopt 입니다. */
+        [[nodiscard]] optional<UIScreenContent> takeContent();
+
+    private:
+        friend class UIScreenDocuments; // 바뀜 알림에서 만들던 것을 버리고, 내려갈 때 연결을 끊는다
+
+        /** @brief 만들던 것을 버립니다. 다음 `step` 이 문서부터 다시 받는다. */
+        void restart();
+
+    private:
+        UIScreenDocuments*                _pDocuments; ///< 문서 묶음(내려가면 nullptr — `UIScreenDocuments::unbind`)
+        string                            _documentPath;
+        AssetTagSet                       _tagOverride;
+        shared_ptr<const UIDocumentAsset> _pDocument;  ///< 짓는 문서(`_pTreeBuild` 이 빌려 쓴다)
+        unique_ptr<UIDocumentBuild>       _pTreeBuild; ///< 만들던 트리
+        optional<UIScreenContent>         _content;    ///< 다 지은 내용
     };
 
     /**
@@ -76,11 +115,18 @@ namespace sw
             optional<UIScreenContent> content = instantiate( documentPath, tagOverride );
             if ( content.has_value() == false )
                 return nullptr;
-            unique_ptr<ScreenType> screen = sw::make_unique<ScreenType>( content->_desc, std::move( content->_root ) );
-            screen->assignContent( std::move( *content ) );
-            screen->_assetTagOverride = tagOverride;
+            return createScreen<ScreenType>( std::move( *content ) );
+        }
+        /** @brief 다 지은 내용 @p content(`UIScreenBuild::takeContent`)로 화면 클래스 @p ScreenType 을 만듭니다. 문서 경로를 받는 판과 같은 화면이다. */
+        template <typename ScreenType>
+        [[nodiscard]] unique_ptr<ScreenType> createScreen( UIScreenContent&& content )
+        {
+            unique_ptr<ScreenType> screen = sw::make_unique<ScreenType>( content._desc, std::move( content._root ) );
+            screen->assignContent( std::move( content ) );
             return screen;
         }
+        /** @brief 나눠 짓던 화면(`UIScreenBuild`)이 만들던 위젯을 모두 버리게 합니다. 그 위젯 타입의 코드가 내려가기 전(모듈 내림)과 문서가 바뀐 뒤에 부릅니다. */
+        void restartBuilds();
         /** @brief 화면 @p screen 의 스타일 세트를 화면의 테마(정하지 않았으면 지금 테마) 시트, 문서 시트 순서로 다시 세웁니다. 읽지 못한 시트는 오류를 남기고 뺀다. */
         void applyStyle( UIScreen& screen );
         /**
@@ -101,8 +147,10 @@ namespace sw
         UIThemeSubsystem& getThemes() const { return *_pThemes; }
 
     private:
+        friend class UIScreenBuild; // 문서 캐시를 쓰고 짓는 동안 목록에 오른다
+
         /**
-         * @brief 문서 @p documentPath 를 캐시에서 찾아 짓습니다. 화면을 짓고 다시 짓는 길이 모두 여기를 지납니다.
+         * @brief 문서 @p documentPath 를 캐시에서 찾아 짓습니다. 나눠 짓지 않는 길이 모두 여기를 지납니다(`UIScreenBuild` 를 끝까지 돌린다).
          * @param tagOverride 문서 · 조각을 찾을 변형의 태그입니다(빈 집합이면 엔진 판).
          * @return 실패하면 오류를 로그에 남기고 nullopt 입니다.
          */
@@ -131,6 +179,7 @@ namespace sw
         UIDocumentCacheSubsystem* _pDocumentCache;                 ///< 문서 · 스타일 시트 캐시(`bind` 가 받는다)
         UIThemeSubsystem*         _pThemes;                        ///< 테마
         vector<UIScreen*>         _listExternalScreen;             ///< 스택 밖 화면(`registerExternalScreen`, 소유하지 않는다)
+        vector<UIScreenBuild*>    _listBuild;                      ///< 짓는 중인 화면(소유하지 않는다 — 생성자가 올리고 소멸자가 내린다)
         Subscription              _documentReloadedSubscription;   ///< 문서의 다시 읽기 알림 구독
         Subscription              _styleSheetReloadedSubscription; ///< 스타일 시트의 다시 읽기 알림 구독
         Subscription              _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독

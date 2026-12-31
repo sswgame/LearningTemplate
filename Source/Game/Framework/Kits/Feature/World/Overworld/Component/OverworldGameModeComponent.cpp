@@ -7,6 +7,7 @@
 #include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -415,11 +416,10 @@ namespace sw
     {
         const string mapPath = std::move( _pendingWarpMap );
         _pendingWarpMap.clear();
-        TileMapData target{};
-        const bool  bRead = target.load( AssetID{ mapPath } );
-        if ( bRead == false || target._scenePath.empty() )
+        const shared_ptr<const TileMapData> pTarget = SharedAssetCache<TileMapData>::load( mapPath ).snapshot();
+        if ( pTarget == nullptr || pTarget->_scenePath.empty() )
         {
-            SW_LOG_ERROR_ID( "OverworldGameMode.WarpMapNoScene", "[Overworld] the warp target map '%#' %# - the hero stays", mapPath, bRead ? "names no scene" : "cannot be read" );
+            SW_LOG_ERROR_ID( "OverworldGameMode.WarpMapNoScene", "[Overworld] the warp target map '%#' %# - the hero stays", mapPath, pTarget != nullptr ? "names no scene" : "cannot be read" );
             return;
         }
         GameSceneSubsystem* const pSceneFlow = GameInstanceSubsystem::findSubsystem<GameSceneSubsystem>();
@@ -434,8 +434,8 @@ namespace sw
         const int2                                    tile     = _pendingWarpTile;
         const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [pMapPath, tile]( Scene* pScene )
         { arriveInScene( pScene, *pMapPath, tile ); } );
-        if ( pSceneFlow->requestSceneLoad( target._scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
-            SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneRefused", "[Overworld] the scene '%#' of warp target map '%#' could not be requested - the hero stays", target._scenePath, mapPath );
+        if ( pSceneFlow->requestSceneLoad( pTarget->_scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
+            SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneRefused", "[Overworld] the scene '%#' of warp target map '%#' could not be requested - the hero stays", pTarget->_scenePath, mapPath );
     }
 
     void OverworldGameModeComponent::enterEncounter( const GameObjectManager& manager ) const

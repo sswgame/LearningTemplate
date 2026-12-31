@@ -172,6 +172,21 @@ SW_TEST_CASE( AssetEntranceTest, TileMapLoadRecordsTheComposition )
     SW_EXPECT_TRUE( Util::isRecorded( tileMapID ) );
 }
 
+/**
+ * @brief [AssetEntranceTest] 타일맵은 공유 캐시의 한 벌이다 — 쥔 동안 다시 받으면 같은 객체라 씬의 미리 읽기가 워커에서 읽은 것을 시작하는 컴포넌트가 그대로 받는다
+ * @details 결함: 캐시가 없어 디렉터 · 타일맵 컴포넌트가 시작할 때마다 게임 스레드에서 XML 을 풀었다. 변이: 부를 때마다 새로 읽으면 두 포인터가 달라 진다.
+ */
+SW_TEST_CASE( AssetEntranceTest, TileMapIsOneSharedCopy )
+{
+    const ScopedScratchDomain domain;
+    Util::write( domain, "shared.tilemap.xml", R"(<TileMap width="2" height="1"></TileMap>)" );
+    const string                        tileMapID = ScopedScratchDomain::makeID( "shared.tilemap.xml" ).str();
+    const shared_ptr<const TileMapData> pHeld     = SharedAssetCache<TileMapData>::load( tileMapID ).snapshot();
+    SW_REQUIRE_TRUE( pHeld != nullptr );
+    SW_EXPECT_EQUAL( 2, pHeld->_width );
+    SW_EXPECT_TRUE( SharedAssetCache<TileMapData>::load( tileMapID ).snapshot() == pHeld );
+}
+
 /** @brief [AssetEntranceTest] 결함: 디스크 도메인을 떼도 그 도메인 에셋의 합성 기록이 남아, 뒤에 도는 세션 테스트의 접속 대조가 GUID 없는 줄을 보냈다. 떼면 기록도 지운다 */
 SW_TEST_CASE( AssetEntranceTest, UnmountingTheDomainForgetsItsRecords )
 {

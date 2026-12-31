@@ -164,20 +164,20 @@ namespace sw
 
     bool TileMapComponent::loadTileMap()
     {
-        TileMapData map;
-        if ( map.load( AssetID{ _tileMapPath } ) == false )
+        // 맵 · 타일셋은 공유 캐시의 한 벌이다 — 씬의 미리 읽기가 읽어 둔 것을 받고, 같은 것을 쓰는 맵이 파일을 다시 읽지 않는다.
+        const shared_ptr<const TileMapData> pMap = _tileMapPath.load().snapshot();
+        if ( pMap == nullptr )
             return false;
-        if ( map._tileSetPath.empty() )
+        if ( pMap->_tileSetPath.empty() )
         {
             SW_LOG_ERROR_ID( "TileMap.TileMapNoTile", "Tile map '%#' has no tile layer (<tileLayer tileSet=...>)", _tileMapPath.c_str() );
             return false;
         }
-        // 타일셋은 공유 캐시의 한 벌이다 — 같은 타일셋을 쓰는 맵이 파일을 다시 읽지 않는다.
         _tileSetReload.markSeen();
-        shared_ptr<const TileSetAsset> pTileSet = SharedAssetCache<TileSetAsset>::load( map._tileSetPath ).snapshot();
+        shared_ptr<const TileSetAsset> pTileSet = SharedAssetCache<TileSetAsset>::load( pMap->_tileSetPath ).snapshot();
         if ( pTileSet == nullptr )
             return false;
-        setTileMapData( map, std::move( pTileSet ) );
+        setTileMapData( *pMap, std::move( pTileSet ) );
         return _bLoaded == SW_TRUE;
     }
 
