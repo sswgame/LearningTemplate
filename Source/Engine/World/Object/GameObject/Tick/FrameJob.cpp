@@ -138,6 +138,9 @@ namespace sw
             TaskHandle     task        = taskManager.emplaceParallelBlock( 0, count, SW_DELEGATE_METHOD( ParallelBlockDelegate, &LaunchedBody::runBlock, &_state->addBody( launched ) ) );
             if ( task.isValid() )
             {
+                // 겹쳐 도는 물리 스텝의 Jolt 잡이 High 줄에 선다. 같은 프레임이 기다리는 이 블록이 Normal 이면 워커도 기다리며 돕는 스레드도 그 잡을 먼저 집어,
+                // 스텝이 끝날 때까지 기다린다(우선순위 역전 — `GT.GPUScene.build.skinPalettesWait` 가 래그돌 16 → 64 구에서 0.07 → 0.42 ms).
+                task.setPriority( Priority::High );
                 taskManager.addToTaskGroup( _state->_taskGroup, task, _pName );
                 _bOnWorkers = SW_TRUE;
                 task.submit();
