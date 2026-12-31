@@ -329,7 +329,10 @@ namespace sw
         // 에디터는 이 신호로 그리기 스냅샷의 "그리는 중" 상태를 풀고, present 훅까지 가지 못한 프레임이면 낸 스냅샷을 건너뛴 것으로 친다.
         // 빠뜨리면 UI 스레드가 다음 스냅샷을 쓸 칸을 끝없이 기다린다(`DrawSnapshotHandoff`).
         if ( _postPresentDelegate.isBound() )
+        {
+            SW_PROFILE_SCOPE( "RT.PostPresentDelegate" ); // `RT.Frame` 밖이다
             _postPresentDelegate( *_bindings._pDevice, packet );
+        }
         releaseContextAfterJob();
     }
 
@@ -410,6 +413,7 @@ namespace sw
 
     void RenderThread::runQueuedCommands()
     {
+        SW_PROFILE_SCOPE( "RT.QueuedCommands" );
         vector<RenderCommandDelegate> listCommand;
         if ( _queuedCommand.takeAll( listCommand ) )
         {
@@ -535,7 +539,10 @@ namespace sw
         const bool bRendererReady = _bindings._pFrameRenderer != nullptr && _bindings._pFrameRenderer->isReady();
         // 화면 쓰기 앞의 한 자리에서 화면 대상과 그 PSO 를 지금 백버퍼에 맞춘다. 그리지 않은 프레임(기동 첫 프레임 포함)은 셋업을 건너뛰었고, 그린 프레임은 이미 맞아 할 일이 없다.
         if ( bRendererReady && pFrameStream != nullptr )
+        {
+            SW_PROFILE_SCOPE( "RT.ScreenOutput" );
             _bindings._pFrameRenderer->prepareScreenOutput( *pFrameStream );
+        }
         const RHITextureHandle screenTarget = bRendererReady ? _bindings._pFrameRenderer->getDisplayEncode().getScreenTarget() : kRHIBackBufferTexture;
         if ( pFrameStream != nullptr )
         {
@@ -592,6 +599,7 @@ namespace sw
             }
         }
 
+        SW_PROFILE_SCOPE( "RT.AfterPresent" ); // 사진 · 첨부 읽기
         // 이 프레임의 그림은 지금만 있다 — 패킷이 실은 사진과 실행 중 요청을 여기서 읽고, 파일 쓰기는 워커가 한다.
         _screenshotWriter.writePacketScreenshot( pCapture, screenshot, bGraphDrew, bBackBufferScreenshot );
         _screenshotWriter.writeRequestedScreenshot( pCapture, bGraphDrew );

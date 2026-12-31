@@ -604,6 +604,7 @@ namespace sw
 
     GameStepFlow App::Frame::processMessages()
     {
+        SW_PROFILE_SCOPE( "GT.Host.messages" );
         _bKeepRunning = _app._pWindow->processMessages();
         return _bKeepRunning ? GameStepFlow::Continue : GameStepFlow::EndFrame;
     }
@@ -641,6 +642,7 @@ namespace sw
 
     GameStepFlow App::Frame::advanceClock()
     {
+        SW_PROFILE_SCOPE( "GT.Host.clock" ); // 네트워크 받기 포함
         // 결정적 실행의 프레임 고정 시간(0 이면 벽시계) — 채우는 쪽(자동화 · 개발 스위치)이 없는 배포본은 늘 0 이다. 엔진 시계(게임 시한)도 같은 고정 시간만큼 민다.
         if ( tryAdvanceRunClock() == false )
             return GameStepFlow::EndFrame; // 다른 프로세스를 기다리는 동안 창 메시지를 처리하고 다시 온다
@@ -656,6 +658,7 @@ namespace sw
 
     void App::Frame::applyDisplayChanges()
     {
+        SW_PROFILE_SCOPE( "GT.Host.displayChanges" );
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
         UserSettingsSubsystem& userSettings = engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>();
         userSettings.update( _frameTime._unscaledDeltaTime ); // 확인 카운트다운은 정지 · 배율과 무관하게 흐른다. 시간이 다 돼 되돌린 화면 값도 바로 아래에서 적용한다
@@ -674,6 +677,7 @@ namespace sw
 
     void App::Frame::pollShellActions()
     {
+        SW_PROFILE_SCOPE( "GT.Host.shellActions" );
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
         if ( IDevToolsModule* const pDevToolsModule = _app._launch.findDevToolsModule() )
             pDevToolsModule->pollShellActions( _frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
@@ -700,6 +704,7 @@ namespace sw
 
     void App::Frame::updateModuleReload()
     {
+        SW_PROFILE_SCOPE( "GT.Host.moduleReload" );
         // 모듈 교체는 틱 직전(게임 업데이트 뒤, 씬 틱 앞)에 한다. 여기서 DLL 이 바뀌고 인스턴스가 새로 만들어지기 때문이다.
         _app._launch.updateModuleReload();
     }
@@ -718,6 +723,7 @@ namespace sw
             gameEngine.update( lastStep->_deltaTime, hostLoop.getViews(), _app._sceneViewCameraProvider, sceneTick );
         else
             gameEngine.update( GameSeconds{}, hostLoop.getViews(), _app._sceneViewCameraProvider, SceneTick::Done );
+        SW_PROFILE_SCOPE( "GT.Editor.endFrame" );
         hostLoop.endHostModuleFrame();
     }
 
@@ -742,6 +748,7 @@ namespace sw
 
     void App::Frame::endFramePacing()
     {
+        SW_PROFILE_SCOPE( "GT.Host.pacing" ); // 쉬는 시간이다
         // 배경이면 상한 주기까지, 최소화면 창 메시지가 올 때까지 잔다. 다른 상태는 바로 다음 프레임이다.
         _app._pFramePacer->endFrame( *_app._pWindow );
     }

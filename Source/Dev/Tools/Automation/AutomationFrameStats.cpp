@@ -159,6 +159,8 @@ namespace sw
             writer.beginObject();
             writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _name ) );
             writer.valueString( scope._pName );
+            writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _sampledFrames ) );
+            writer.valueInt( 1 ); // 가장 긴 프레임 하나
             for ( const utf8* const pKey : kArrScopeTimeKey )
             {
                 writer.key( pKey );

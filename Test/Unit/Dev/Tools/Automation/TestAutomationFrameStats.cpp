@@ -166,6 +166,23 @@ SW_TEST_CASE( AutomationFrameStatsTest, ScopeSummaryAveragesIdleWorkers )
     SW_EXPECT_EQUAL( int64{ 10 }, readIdleWorkersX10() );
 }
 
+// 요약의 평균 · 백분위는 구간이 돈 프레임만의 값이다. 돈 프레임 수가 없으면 드문 끊김을 매 프레임 비용으로 읽는다.
+SW_TEST_CASE( AutomationFrameStatsTest, ScopeSummaryCountsOnlyFramesTheScopeRan )
+{
+    const unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
+    const uint32                             slot      = pProfiler->registerScope( "Test.Rare" );
+    for ( uint32 frameIndex = 0; frameIndex < 10; ++frameIndex )
+    {
+        Util::foldFrame( *pProfiler, slot, 4000, frameIndex % 5 == 0 ? 1u : 0u );
+    }
+
+    vector<FrameProfileScopeSummary> listSummary;
+    pProfiler->collectScopeSummaries( listSummary );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSummary.size() );
+    SW_EXPECT_EQUAL( int64{ 2 }, listSummary[0]._sampledFrames );
+    SW_EXPECT_EQUAL( int64{ 4000 }, listSummary[0]._avgMicro );
+}
+
 // 꺼진 프로파일러에는 앞서 켜져 있던 때의 마지막 프레임 값이 남아 있다. 그것을 이 구간의 프레임으로 싣지 않는다.
 SW_TEST_CASE( AutomationFrameStatsTest, WorstFrameTableIsEmptyWhileProfilerIsOff )
 {
@@ -203,6 +220,7 @@ SW_TEST_CASE( AutomationFrameStatsTest, JSONScopeRowsMatchReportRows )
 
     FrameProfileScopeSummary row;
     row._name             = "Test.Load";
+    row._sampledFrames    = 1;
     row._avgMicro         = 52000;
     row._p50Micro         = 52000;
     row._p99Micro         = 52000;

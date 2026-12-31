@@ -45,6 +45,7 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     report._allocationsPerFrameX10 = 125;
     FrameProfileScopeSummary scope;
     scope._name             = "GT.Frame";
+    scope._sampledFrames    = 40;
     scope._avgMicro         = 16000;
     scope._callsPerFrameX10 = 10;
     scope._idleWorkersX10   = 125;
@@ -96,6 +97,7 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     SW_EXPECT_EQUAL( int64( 125 ), read._allocationsPerFrameX10 );
     SW_REQUIRE_EQUAL( size_t( 1 ), read._listScope.size() );
     SW_EXPECT_EQUAL( string( "GT.Frame" ), read._listScope[0]._name );
+    SW_EXPECT_EQUAL( int64( 40 ), read._listScope[0]._sampledFrames );
     SW_EXPECT_EQUAL( int64( 16000 ), read._listScope[0]._avgMicro );
     SW_EXPECT_EQUAL( int64( 125 ), read._listScope[0]._idleWorkersX10 );
     SW_REQUIRE_EQUAL( size_t( 2 ), read._listWorkerBusyMicro.size() );
