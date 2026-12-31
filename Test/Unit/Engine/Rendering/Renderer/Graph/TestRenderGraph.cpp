@@ -1697,6 +1697,106 @@ SW_TEST_CASE( RenderGraphTest, ViewsRecordedOnWorkersSubmitTheSameCommandsAsInOr
 }
 
 /**
+ * @brief [RenderGraphTest] 굳힌 뷰와 주 시점의 조각(`prepareParallel`)을 한 묶음으로 기록해도 GPU 는 뷰 → 주 시점 차례로 돌고, 남은 비동기 묶음은 처음 읽는 리스트 앞에서 한 번만 조인한다
+ * @details 뷰의 기록은 주 시점의 기록이 끝나기를 기다려 기록 차례가 제출 차례와 늘 어긋난다. 주 시점은 잰 값이 없어 조각 하나를 고르므로, 조인할 자리에서 가르는 것은 `splitAtJoin` 이다.
+ *          변이: 끝난 차례대로 내면 패스 차례가, 조인할 자리에서 가르지 않으면 뷰가 없는 실행의 큐 차례가(읽는 패스가 기다리지 않은 리스트에 든다) 진다.
+ */
+SW_TEST_CASE( RenderGraphTest, ViewsAndMainChunksRecordedTogetherSubmitInViewOrder )
+{
+    const hashed_string lightGrid( "LightGrid" );
+    const hashed_string shadow( "Shadow" );
+    const hashed_string reader( "Reader" );
+    atomic<int32>       callCount{ 0 };
+    RenderGraph         frame;
+    frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
+    frame.setAsyncComputeSupported( true );
+    SW_REQUIRE_TRUE( frame.compile() );
+
+    RecordedView extraView;
+    RecordedView mainView;
+    extraView._name = hashed_string( "Extra" );
+    mainView._name  = hashed_string( "Main" );
+    const RenderGraphPassExecuteFunction record = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&mainView]( const RenderGraphPassContext& context )
+    {
+        const RecordedView& view  = *static_cast<const RecordedView*>( context._pUserData );
+        const bool          bMain = &view == &mainView;
+        while ( bMain == false && mainView._bRecorded.load() == false )
+        {
+            ThreadUtil::yield();
+        }
+        static_cast<test::FakeRHICommandList*>( context.getCommandList() )->_listNote.push_back( test::FakeCommandNote{ context._passName, view._name, 0u } );
+        if ( bMain && context._payload == 1u )
+            mainView._bRecorded.store( true );
+    } );
+    RenderGraph graph;
+    SW_REQUIRE_TRUE( graph.addPass( shadow, { RenderGraphRenderTarget{ hashed_string( "ShadowMap" ) } }, record, RHIQueueType::Graphics, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( reader, { RenderGraphTextureSRV{ hashed_string( "ShadowMap" ) }, RenderGraphBufferSRV{ lightGrid }, RenderGraphRenderTarget{ hashed_string( "SceneColor" ) } }, record,
+                                    RHIQueueType::Graphics, 1 ) );
+    graph.allowAsyncOverlap( shadow );
+    graph.setAsyncProducer( &frame );
+    graph.declareResource( lightGrid, RenderGraphResourceType::External );
+    SW_REQUIRE_TRUE( graph.compile() );
+
+    TaskSubsystem taskManager;
+    SW_REQUIRE_TRUE( taskManager.initialize( 2 ) );
+    test::FakeRHIDevice device;
+    device._bAsyncCompute                 = SW_TRUE;
+    unique_ptr<IRHICommandList> pGraphics = device.createCommandList();
+    unique_ptr<IRHICommandList> pAsync    = device.createAsyncComputeCommandList();
+    RecordedViewRun             extraRun;
+    extraRun._pGraph             = &graph;
+    extraRun._pView              = &extraView;
+    extraRun._context._pUserData = &extraView;
+    extraRun._pList              = device.createCommandList();
+
+    const auto runAndCheck = [&]( bool bWithView, const utf8* pExpectedQueue )
+    {
+        // 멈춘 시계라 잰 기록 시간이 늘 0 이다 — 두 번째 실행도 조각 하나를 고른다.
+        const ManualClock clock{ MonotonicMilliseconds{ 0 } };
+        mainView._bRecorded.store( false );
+        pGraphics->beginCommandList();
+        RenderGraphExecutionContext frameContext;
+        SW_REQUIRE_TRUE( frame.executeOnQueues( frameContext, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
+        (void)pGraphics->closeCommandList(); // 포크 뒤로 기록한 것이 없다
+        device._listSubmittedNote.clear();
+
+        vector<Delegate<void()>> listRecord;
+        if ( bWithView )
+        {
+            SW_REQUIRE_TRUE( graph.prepareRun( extraRun._run ) );
+            listRecord.push_back( SW_DELEGATE_METHOD( Delegate<void()>, &RecordedViewRun::record, &extraRun ) );
+        }
+        RenderGraphExecutionContext mainContext;
+        mainContext._pUserData = &mainView;
+        SW_REQUIRE_TRUE( graph.prepareParallel( mainContext, taskManager, device, listRecord, clock ) );
+        SW_EXPECT_EQUAL( bWithView ? size_t{ 3 } : size_t{ 2 }, listRecord.size() );
+        RenderGraph::recordOnWorkers( taskManager, device, listRecord );
+        if ( bWithView )
+        {
+            graph.joinAsyncBeforeRun( extraRun._run );
+            device.executeCommandList( std::move( extraRun._closed ) );
+        }
+        graph.submitParallel( mainContext, device );
+
+        SW_EXPECT_EQUAL( string( pExpectedQueue ), joinQueueTypes( device ) );
+        SW_EXPECT_FALSE( RenderGraphTestAccess::hasPendingAsync( frame ) );
+        vector<const RecordedView*> listView;
+        if ( bWithView )
+            listView.push_back( &extraView );
+        listView.push_back( &mainView );
+        SW_REQUIRE_EQUAL( listView.size() * 2u, device._listSubmittedNote.size() );
+        for ( size_t noteIndex = 0; noteIndex < device._listSubmittedNote.size(); ++noteIndex )
+        {
+            SW_EXPECT_TRUE( device._listSubmittedNote[noteIndex]._resource == listView[noteIndex / 2u]->_name );
+            SW_EXPECT_TRUE( device._listSubmittedNote[noteIndex]._pass == ( noteIndex % 2u == 0 ? shadow : reader ) );
+        }
+        device._listQueueEvent.clear();
+    };
+    runAndCheck( true, "GFGJGGGG" ); // 프레임 G F, 조인 G J G, 뷰 G, 주 시점의 조각 둘 G G
+    runAndCheck( false, "GFGGJGG" ); // 프레임 G F, 그림자 조각 G, 조인 G J G, 읽는 조각 G
+}
+
+/**
  * @brief [RenderGraphTest] 굳힌 실행의 계획은 그래프가 그 뒤 계획을 상한 넘게 더해 옛 것을 비워도 산다
  * @details 뷰를 여럿 준비하는 동안 새 조합이 상한을 넘기면 `addPlan` 이 전체 계획만 남긴다. 변이: 굳힌 실행이 계획을 공유로 쥐지 않으면(번호 · 참조) 다른 계획이나 놓은 메모리를 돈다.
  */

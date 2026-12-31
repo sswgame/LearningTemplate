@@ -551,6 +551,16 @@ namespace sw
          * @return 실행에 성공하면 true 입니다.
          */
         [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, ClockReference clock = ClockReference::realTime() );
+        /**
+         * @brief `executeParallel` 의 앞 절반입니다 — 조각을 고르고 리스트를 마련해, 조각마다의 기록 일감을 @p inoutListRecord 뒤에 더합니다. 기록 · 제출은 하지 않는다.
+         * @details 다른 실행의 일감(굳힌 뷰의 `recordRun`)과 한 묶음으로 `recordOnWorkers` 에 넘길 때 쓴다. 이미 든 일감 수만큼 스레드가 쓰인다고 보고 조각 수를 고른다.
+         *          굳힌 실행을 모두 준비한 뒤 마지막에 부른다 — 조각은 그래프의 고른 계획 · 들인 자원을 사본 없이 읽으므로, `submitParallel` 까지 그래프로 다른 실행을 준비하지 않는다.
+         * @return 준비했으면 true 입니다. 컴파일 · 리스트 만들기에 실패하면 false 이고 일감을 더하지 않는다. 병렬 기록을 하는 디바이스에만 부른다.
+         */
+        [[nodiscard]] bool prepareParallel( RenderGraphExecutionContext& context, const TaskSubsystem& taskManager, IRHIDevice& device, vector<Delegate<void()>>& inoutListRecord,
+                                            ClockReference clock = ClockReference::realTime() );
+        /** @brief 기록이 끝난 조각을 조각 차례대로 제출하고 조각마다의 자원 상태를 @p context 에 잇습니다(`executeParallel` 의 뒤 절반). 앞서 돌 실행의 리스트를 모두 낸 뒤에 부른다. */
+        void submitParallel( RenderGraphExecutionContext& context, IRHIDevice& device );
 
         /**
          * @brief 고른 계획과 들인 자원(`selectPlan` · `importResources` 의 결과)을 @p outRun 에 굳힙니다 — 그 뒤 그래프가 다음 실행을 준비해도 이 실행은 바뀌지 않는다. 컴파일하지 못했으면 false 입니다.
@@ -778,6 +788,8 @@ namespace sw
         void computeQueuePlan( Plan& plan ) const;
         /** @brief 계획 @p plan 의 쓰기마다 그 자원의 첫 쓰기인지 적습니다(`RenderGraphResourceAccess::_bFirstWrite`). 빠진 패스가 있으면 다음 쓰기가 첫 쓰기다. */
         static void markFirstWrites( Plan& plan );
+        /** @brief 병렬 실행을 시작합니다 — 컴파일을 확인하고 문맥을 비운 뒤 패스를 폅니다(`collectPassEntries`). 컴파일하지 못했으면 false 입니다. */
+        [[nodiscard]] bool beginParallel( RenderGraphExecutionContext& context, ClockReference clock );
         /** @brief 고른 계획을 실행 차례로 펴 병렬 스크래치에 적습니다(패스마다 레벨 · 지난 기록 시간 칸, 비동기 결과를 기다릴 자리). */
         void collectPassEntries();
         /** @brief 고른 조각마다 커맨드 리스트를 마련합니다(디바이스가 바뀌면 지난 것을 놓는다). 하나라도 못 만들면 false 이고 아무것도 기록하지 않습니다. */
@@ -786,8 +798,8 @@ namespace sw
         void recordEntries( size_t firstEntry, size_t lastEntry, RenderGraphExecutionContext& context, BarrierBatch& batch, IRHICommandList& list ) const;
         /** @brief 조각이 하나일 때 — 모든 패스를 리스트 하나에 이어 기록해 냅니다. */
         void recordAndSubmitSerial( RenderGraphExecutionContext& context, IRHIDevice& device );
-        /** @brief 조각을 워커와 함께 기록하고 조각 차례대로 제출한 뒤, 조각마다의 자원 상태를 @p context 에 잇습니다. */
-        void recordAndSubmitChunks( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device );
+        /** @brief 고른 조각마다의 기록 일감을 @p inoutListRecord 뒤에 더합니다. */
+        void appendRecordTasks( const RenderGraphExecutionContext& context, vector<Delegate<void()>>& inoutListRecord );
 
     private:
         vector<Node> _listNode;

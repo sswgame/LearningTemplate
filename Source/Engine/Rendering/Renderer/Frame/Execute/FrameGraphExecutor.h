@@ -630,15 +630,30 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 이번 프레임에 그릴 추가 뷰 가운데 출력 종류가 @p outputType 인 것을 뷰 차례대로 그려 냅니다 — 나눌 수 있으면 뷰마다 워커가(`recordViewsOnWorkers`), 아니면 리스트 하나에 이어(`recordViewsInOrder`). */
         void renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType );
-        /** @brief 모은 뷰(`_listScratchView`)를 워커가 나눠 기록해도 되면 true 입니다 — 백엔드 능력 · 워커 · 뷰 둘 이상 · 컴파일된 그래프 · 모듈 패스 없음 · 상수 슬롯 수를 잰 뷰들. */
+        /**
+         * @brief 주 시점이 읽는 렌더 텍스처 뷰를 먼저 돌 차례로 둡니다. 주 시점과 한 묶음으로 기록할 수 있으면 준비만 하고 true 이고(`executeMainGraphWithViews` 가 기록해 낸다), 아니면 여기서 그려 내고 false 입니다.
+         * @details 뷰의 기록을 기다린 뒤 주 시점을 기록하면 렌더 스레드의 프레임이 두 기록의 합이 된다. GPU 차례는 제출이 정하므로 기록은 겹쳐도 결과가 같다.
+         */
+        [[nodiscard]] bool prepareOrRenderTextureViews( IRHIDevice& device );
+        /** @brief 이번 프레임에 그릴 추가 뷰 가운데 출력 종류가 @p outputType 인 것을 뷰 차례대로 `_listScratchView` 에 모읍니다. */
+        void collectExtraViews( RenderViewOutputType outputType );
+        /** @brief 모은 뷰를 그려 냅니다(`renderExtraViewsOfType` 의 뒷부분). */
+        void renderCollectedViews( IRHIDevice& device );
+        /** @brief 모은 뷰(`_listScratchView`)를 워커가 나눠 기록해도 되면 true 입니다 — 백엔드 능력 · 워커 · 컴파일된 그래프 · 모듈 패스 없음 · 상수 슬롯 수를 잰 뷰들. 나눌 만한 수인지는 부르는 쪽이 본다. */
         bool canRecordViewsOnWorkers( const IRHIDevice& device ) const;
-        /** @brief 모은 뷰마다 제 커맨드 리스트를 둡니다(있으면 그대로). 하나라도 못 만들면 false 이고 부르는 쪽은 직렬로 기록한다. */
+        /** @brief 모은 뷰마다 기록 칸과 제 커맨드 리스트를 둡니다(있으면 그대로). 하나라도 못 만들면 false 이고 부르는 쪽은 직렬로 기록한다. */
         [[nodiscard]] bool ensureViewCommandLists( IRHIDevice& device );
         /**
          * @brief 모은 뷰를 뷰마다 제 리스트에 워커가 나눠 기록하고 뷰 차례대로 냅니다. 준비(그래프 · 디바이스를 바꾸는 일)는 부른 스레드가 차례로 한다.
          * @details 결과는 `recordViewsInOrder` 와 같다 — 패스 차례 · 배리어는 같은 함수가 정하고(`RenderGraph::recordRun`), 제출 차례가 GPU 차례다.
          */
         void recordViewsOnWorkers( IRHIDevice& device );
+        /** @brief 모은 뷰를 차례로 준비해 실행을 굳히고, 뷰마다의 기록 일감을 `_listScratchRecordTask` 에 채웁니다. */
+        void prepareViewRuns();
+        /** @brief `_listScratchRecordTask` 를 워커와 나눠 기록합니다. 상수 슬롯은 `_listScratchView` 의 뷰들이 잰 수로 예약하고, 더 받았으면 그 뷰들의 잰 값을 올린다. */
+        void recordTasksOnWorkers( IRHIDevice& device );
+        /** @brief 기록이 끝난 앞의 뷰 @p viewCount 개를 뷰 차례대로 냅니다. */
+        void submitViewRuns( IRHIDevice& device, size_t viewCount );
         /** @brief 모은 뷰를 리스트 하나에 뷰마다 준비 · 기록해 한 번 냅니다. 상수 슬롯 수를 뷰마다 정확히 잰다. */
         void recordViewsInOrder( IRHIDevice& device );
         /** @brief 추가 뷰 @p view 의 기록을 준비합니다 — 주 시점의 시드를 베껴 이 뷰의 값을 덮고 `beginViewRecord` 를 부릅니다. */
@@ -655,6 +670,10 @@ namespace sw
         void onFrameGraphQueueBoundary( IRHICommandList& cmd, RenderGraphQueueBoundary boundary );
         /** @brief 주 시점의 그래프를 실행합니다. 병렬 기록이 되면 레벨마다 여러 리스트로, 아니면 주 리스트 하나로 직렬 기록해 제출합니다. */
         [[nodiscard]] bool executeMainGraph( IRHIDevice* pDevice );
+        /** @brief 준비해 둔 렌더 텍스처 뷰(`prepareOrRenderTextureViews`)와 주 시점의 조각을 워커가 한 묶음으로 기록하고, 뷰 → 주 시점 차례로 냅니다. 결과는 따로 기록해 낸 것과 같다. */
+        [[nodiscard]] bool executeMainGraphWithViews( IRHIDevice& device );
+        /** @brief 주 시점의 기록을 준비합니다 — 프레임 시드를 그대로 쓰고 `beginViewRecord` 를 부릅니다. */
+        ViewRecord& prepareMainViewRecord();
         /** @brief 뷰를 직렬로 기록할 리스트를 엽니다(없으면 만든다). 만들지 못하면 nullptr 입니다. 닫고 내는 것은 부르는 쪽이다. */
         [[nodiscard]] IRHICommandList* beginSerialViewList( IRHIDevice& device );
         /**
@@ -726,7 +745,7 @@ namespace sw
         unique_ptr<ViewRecord> _pMainRecord;
         /// @brief 추가 뷰의 기록 상태입니다. 함께 기록하는 뷰마다 하나이고(직렬이면 하나를 다시 쓴다) 뷰에 묶이지 않는다 — 용량 · 리스트를 프레임 사이에 다시 쓴다.
         vector<unique_ptr<ViewRecord>> _listExtraRecord;
-        /// @brief `renderExtraViewsOfType` 이 이번에 그릴 뷰(뷰 차례)와, 뷰마다의 기록 일감입니다.
+        /// @brief 이번에 함께 기록할 뷰(`collectExtraViews`, 뷰 차례 — 주 시점과 묶으면 맨 뒤에 주 시점)와 기록 일감입니다.
         vector<FrameViewTarget*> _listScratchView;
         vector<Delegate<void()>> _listScratchRecordTask;
         /// @brief 그래프 밖 그리기(비 가림 맵 · 빛 쿠키 아틀라스)가 프레임 시드를 대입해 쓰는 컨텍스트입니다. 지역 복사본은 값 목록 · 레지스트리 맵을 프레임마다 새로 늘린다.
