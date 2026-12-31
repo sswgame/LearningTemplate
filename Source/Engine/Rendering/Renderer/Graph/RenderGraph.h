@@ -385,6 +385,7 @@ namespace sw
             vector<hashed_string>             _listOutput;                      ///< 출력으로 만드는 자원 해시 목록(쓰기 접근)
             vector<RenderGraphResourceAccess> _listAccess;                      ///< 선언한 접근 전부 — 전이는 이것에서 추론한다
             RenderGraphPassExecuteFunction    _execute;                         ///< 컴파일된 순서대로 부르는 패스 콜백(선택)
+            uint64                            _dispatchedThreadCount{ 0 };      ///< 지난 `executeOnQueues` 에서 이 패스가 디스패치한 컴퓨트 스레드 수(아직 돌지 않았으면 0) — 큐를 고른다(`setMinAsyncThreadCount`)
             uint32                            _payload{ 0 };                    ///< 받는 쪽의 패스 번호 — 패스 문맥(`RenderGraphPassContext::_payload`)으로 그대로 넘긴다
             RHIQueueType                      _queue{ RHIQueueType::Graphics }; ///< 선언한 큐입니다. 비동기 컴퓨트를 지원하지 않는 그래프에서는 그래픽스로 계획한다(`setAsyncComputeSupported`)
             uint8                             _bOverlapsAsync{ 0 };             ///< 앞 그래프의 남은 비동기 결과를 선언 밖으로 읽지 않는다(`allowAsyncOverlap`)
@@ -463,6 +464,13 @@ namespace sw
          */
         void setAsyncComputeSupported( bool bSupported ) { _bAsyncComputeSupported = bSupported; }
         /**
+         * @brief 비동기 묶음을 컴퓨트 큐로 보낼 최소 일의 양(디스패치한 컴퓨트 스레드 수)을 정합니다. 다음 `selectPlanForRegistered` 부터 듭니다. 기본 0 은 묶음을 늘 보낸다.
+         * @details 포크 · 조인 값은 묶음의 크기와 무관하게 든다 — 겹쳐서 얻는 시간이 그보다 짧은 프레임은 그래픽스 큐에서 이어 돈다. 양은 묶음에 들 패스들의 지난 실행에서 잰 값의 합이고,
+         *          돌지 않은 패스는 0 으로 보아 첫 프레임은 그래픽스 큐에서 돌며 잰다(`ParallelScratch::selectChunks` 가 기록 시간을 재는 방식). 어느 큐든 디스패치 수가 같아 고른 결과가 다음 판정을 바꾸지 않는다.
+         *          GPU 시간으로 고르지 않는 까닭: 타임스탬프는 계측을 켠 실행에만 있고, 컴퓨트 큐의 값에는 겹친 그래픽스 일이 섞인다.
+         */
+        void setMinAsyncThreadCount( uint64 threadCount ) { _minAsyncThreadCount = threadCount; }
+        /**
          * @brief 이 그래프 바로 뒤의 그래픽스 일이 선언 없이 읽는 자원을 정합니다. 다음 `selectPlanForRegistered` 부터 큐 계획에 듭니다.
          * @details 비동기 패스가 이 자원을 선언하면 묶음은 포크 직후 조인해야 해 겹칠 일이 없다 — 그 계획은 모두 그래픽스 큐로 돈다(`computeQueuePlan`).
          *          프레임마다 다를 수 있다(입자 라이트를 쓰는 프레임만 라이트 버퍼가 든다). 부르는 쪽이 실행 뒤에 따로 조인하지 않는다.
@@ -495,6 +503,7 @@ namespace sw
          * @brief 큐 계획대로 패스를 기록하고 제출합니다. 그래픽스 패스는 @p graphicsList 에, 비동기 패스는 @p pAsyncList 에 기록한다.
          * @details @p graphicsList 는 열린 채로 받고 열린 채로 돌려준다 — 포크(마지막 패스 뒤 한 번) · 조인에서 닫아 `executeCommandList` 로 넘기고 다시 연다(리스트는 프레임 안 재사용을 받는다).
          *          포크는 `submitAsyncCompute`, 조인은 `waitForAsyncCompute` 다. 묶음이 없으면 @p pAsyncList 가 nullptr 여도 된다.
+         *          패스마다 디스패치한 스레드 수를 적어 다음 실행의 큐를 고른다(`setMinAsyncThreadCount`) — 묶음이 없는 프레임도 이것으로 돌려야 잰다.
          *          배리어 추론은 직렬 `execute` 와 같고 레벨 콜백에 그 패스의 리스트를 넘긴다.
          * @param pResumeList 포크를 미룰 때 포크 뒤의 그래픽스 명령을 받을 다른 리스트입니다(`RenderGraphFinalJoin::Deferred` 에서만 쓴다). 주면 포크를 기록만 하고 내지 않은 채 이 리스트를 열어 돌려준다
          *                    (`hasHeldAsyncBatch`) — 큐 제출은 드라이버 안에서 수십 us 를 쓰므로, 부르는 쪽이 다음 그래프를 워커가 기록하는 동안 `submitHeldAsyncBatch` 로 낸다. nullptr 이면 바로 낸다.
@@ -596,7 +605,7 @@ namespace sw
 
         /**
          * @brief 패스 상태 @p listPassState(패스 번호 `addPass` 의 payload 마다 하나, 0 이 아니면 이번 실행에서 빠진다)의 실행 계획이 이미 있으면 고르고 true 입니다.
-         * @details 뷰마다 꺼진 효과 · 그릴 것 없는 패스가 다르다 — 계획은 그 조합마다 한 번 만들어 두고 다시 쓴다(`addPlan`). 고른 계획은 다음에 고를 때까지 `execute` · `executeParallel` · `executeOnQueues` 가 쓴다.
+         * @details 뷰마다 꺼진 효과 · 그릴 것 없는 패스가 다르다 — 계획은 그 조합마다 한 번 만들어 두고 다시 쓴다(`addPlan`, 상한을 넘으면 가장 오래 고르지 않은 것 하나를 버린다). 고른 계획은 다음에 고를 때까지 `execute` · `executeParallel` · `executeOnQueues` 가 쓴다.
          *          모두 0 이면 컴파일한 전체 계획이다. 컴파일하지 않은 그래프는 true 다(실행이 컴파일하며 전체 계획을 고른다).
          */
         [[nodiscard]] bool selectPlan( const vector<uint8>& listPassState );
@@ -610,7 +619,8 @@ namespace sw
         /**
          * @brief 쓰기 자원이 모두 @p table 에 등록되지 않은 패스를 뺀 계획을 고릅니다(없으면 만든다). 패스의 payload 는 패스마다 달라야 합니다.
          * @details 주인은 이번 프레임에 일이 있는 자원만 등록한다 — 등록 조건이 곧 실행 조건이라 그런 패스는 기록할 것이 없다(언리얼 RDG 의 패스 컬링 자리).
-         *          Transient 자원을 쓰거나 쓰기가 없는 패스는 빼지 않는다. 고른 계획의 큐는 지금의 `setReadsAfterGraph` 목록에 맞춘다.
+         *          Transient 자원을 쓰거나 쓰기가 없는 패스는 빼지 않는다. 고른 계획의 큐는 지금의 `setReadsAfterGraph` 목록과
+         *          지난 실행의 일의 양(`setMinAsyncThreadCount`)에 맞춘다 — 둘 다 계획을 새로 짓지 않는다.
          */
         void selectPlanForRegistered( const RenderGraphImportedResourceTable& table );
         /**
@@ -681,6 +691,7 @@ namespace sw
         struct QueueStep
         {
             RHIQueueType _queue{ RHIQueueType::Graphics };
+            uint8        _bAsyncCandidate{ 0 }; ///< 묶음에 들 수 있다 — 일의 양이 `setMinAsyncThreadCount` 에 닿은 프레임만 컴퓨트 큐로 간다(`selectAsyncQueue`)
         };
 
         /** @brief 접근 @p listAccess 가 남은 비동기 묶음과 부딪치는지입니다(같은 자원이고 둘 다 같은 읽기가 아니면). */
@@ -798,6 +809,8 @@ namespace sw
         [[nodiscard]] bool validateLevelReadAccesses() const;
         /** @brief 계획 @p plan 의 도는 패스로 큐 계획(패스마다의 큐 · 묶음이 있는지)을 채웁니다. `compile` · `addPlan` 과, `setReadsAfterGraph` 목록이 바뀐 `selectPlanForRegistered` 가 부릅니다. */
         void computeQueuePlan( Plan& plan ) const;
+        /** @brief 계획 @p plan 의 묶음 후보(`QueueStep::_bAsyncCandidate`)를 지난 실행의 일의 양에 따라 모두 컴퓨트 큐로 보내거나 모두 그래픽스 큐에 둡니다. */
+        void selectAsyncQueue( Plan& plan ) const;
         /** @brief 계획 @p plan 의 쓰기마다 그 자원의 첫 쓰기인지 적습니다(`RenderGraphResourceAccess::_bFirstWrite`). 빠진 패스가 있으면 다음 쓰기가 첫 쓰기다. */
         static void markFirstWrites( Plan& plan );
         /** @brief 병렬 실행을 시작합니다 — 컴파일을 확인하고 문맥을 비운 뒤 패스를 폅니다(`collectPassEntries`). 컴파일하지 못했으면 false 입니다. */
@@ -820,7 +833,8 @@ namespace sw
         /** @brief `_listCompiledLevel` 을 편 것입니다. 컴파일이 끝에서 한 번 적는다 — 프레임마다 읽는 쪽(개발 기록)이 사본을 만들지 않는다. */
         vector<hashed_string> _listExecutionOrder;
 
-        /// @brief 실행 계획들입니다. 0 번이 전체 계획(컴파일 결과)이고 나머지는 `addPlan` 이 더한다. 컴파일 · 비우기가 버린다. 굳힌 실행(`PreparedRun`)이 함께 쥐어, 상한을 넘겨 비워도 기록 중인 계획은 산다.
+        /// @brief 실행 계획들입니다. 0 번이 전체 계획(컴파일 결과)이고 나머지는 `addPlan` 이 더한다(뒤일수록 최근에 고른 것). 컴파일 · 비우기가 버린다. 굳힌 실행(`PreparedRun`)이 함께 쥐어, 상한을 넘겨
+        /// 버려도 기록 중인 계획은 산다.
         vector<shared_ptr<Plan>> _listPlan;
         size_t                   _activePlanIndex{ 0 };
 
@@ -847,6 +861,7 @@ namespace sw
         unique_ptr<QueueState>           _pQueueState;
         RenderGraphQueueBoundaryFunction _queueBoundary;
         RenderGraph*                     _pAsyncProducer{ nullptr };       ///< 이 그래프의 패스가 결과를 읽을 수 있는 앞 그래프(`setAsyncProducer`)
+        uint64                           _minAsyncThreadCount{ 0 };        ///< `setMinAsyncThreadCount`
         bool                             _bAsyncComputeSupported{ false }; ///< NOLINT(sw-bool-flag): 그래프 하나에 하나뿐인 설정이다
     };
 

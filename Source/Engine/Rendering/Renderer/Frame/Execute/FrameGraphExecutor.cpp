@@ -1519,27 +1519,25 @@ namespace sw
         // 이번 프레임에 일이 없는 패스(입자 · 스킨 · 프로브 …)는 계획에서 뺀다 — 표시 · 타임스탬프 · 전이와 빈 비동기 묶음의 큐 왕복이 없어진다.
         // 여기 뒤의 그래프 밖 그리기 · 뷰의 메시 패스가 선언 없이 읽는 것을 컴퓨트 큐가 쓰면 포크하자마자 조인해야 한다 — 그런 프레임은 계획이 모두 그래픽스 큐로 돌린다.
         frameGraph.setReadsAfterGraph( _framePassExecutor.getReadsAfterFrameGraph() );
+        // 일이 작은 프레임은 포크 · 조인 값이 겹쳐서 얻는 시간보다 커 그래픽스 큐에서 이어 돈다.
+        frameGraph.setMinAsyncThreadCount( _state._settings._asyncComputeMinThreads );
         frameGraph.selectPlanForRegistered( _importedResourceTable );
         bool bOk = true;
-        if ( frameGraph.getNodeCount() > 0 && frameGraph.hasAsyncBatch() )
+        if ( frameGraph.getNodeCount() > 0 )
         {
-            // 비동기 묶음이 있다 — 그래프가 컴퓨트 큐 리스트 하나에 이어 기록하고 마지막 패스 뒤에 한 번 포크한다. 프리패스 리스트는 그 포크와 조인에서 잘려 큐에 나가고 다시 열린다.
-            if ( _asyncComputeCommand == nullptr )
+            // 비동기 묶음이 있으면 그래프가 컴퓨트 큐 리스트 하나에 이어 기록하고 마지막 패스 뒤에 한 번 포크한다. 프리패스 리스트는 그 포크와 조인에서 잘려 큐에 나가고 다시 열린다.
+            // 묶음이 없으면 프리패스 리스트에 차례로 기록할 뿐이다 — 그때도 같은 길로 돌려 패스마다의 일의 양을 잰다(`RenderGraph::setMinAsyncThreadCount`).
+            if ( frameGraph.hasAsyncBatch() && _asyncComputeCommand == nullptr )
                 _asyncComputeCommand = pDevice->createAsyncComputeCommandList();
             // 뷰를 워커와 나눠 기록할 수 있으면 포크를 미뤄 그 기록과 겹쳐 낸다. 리스트 하나는 내기 전에 다시 열 수 없어 포크 뒤는 다른 리스트에 이어 기록한다.
-            const bool bCanOverlapBatch = _state._pTaskManager != nullptr && pDevice->getCapabilities()._bParallelCommandRecording != SW_FALSE;
+            const bool bCanOverlapBatch = frameGraph.hasAsyncBatch() && _state._pTaskManager != nullptr && pDevice->getCapabilities()._bParallelCommandRecording != SW_FALSE;
             if ( bCanOverlapBatch && _frameResumeCommand == nullptr )
                 _frameResumeCommand = pDevice->createCommandList();
             const IRHIDevice::ScopedPassRecording recordingScope{ *pDevice };
-            bOk = _asyncComputeCommand != nullptr && frameGraph.executeOnQueues( _frameGraphContext, *pDevice, *_pCmd, _asyncComputeCommand.get(), RenderGraphFinalJoin::Deferred,
-                                                                                 bCanOverlapBatch ? _frameResumeCommand.get() : nullptr );
+            bOk = frameGraph.executeOnQueues( _frameGraphContext, *pDevice, *_pCmd, _asyncComputeCommand.get(), RenderGraphFinalJoin::Deferred,
+                                              bCanOverlapBatch ? _frameResumeCommand.get() : nullptr );
             if ( frameGraph.hasHeldAsyncBatch() )
                 _pCmd = _frameResumeCommand.get();
-        }
-        else if ( frameGraph.getNodeCount() > 0 )
-        {
-            const IRHIDevice::ScopedPassRecording recordingScope{ *pDevice };
-            bOk = frameGraph.execute( _frameGraphContext, _pCmd );
         }
         if ( bOk == false )
             SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.FrameGraphExecuteFailed", "Frame graph could not run - culling, light grid and skinning results are stale this frame" );
@@ -1756,7 +1754,6 @@ namespace sw
                     mapForward[output._attachment] = pool.resolveName( output._attachment );
             }
         }
-        SW_PROFILE_COUNT( "RT.Graph.planBuilds", 1 ); // 계획을 새로 지은 수 — 켜짐 조합이 프레임마다 바뀌면 는다
         _state._graph.addPlan( _listScratchPassState, mapForward );
     }
 

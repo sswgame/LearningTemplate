@@ -55,6 +55,7 @@ namespace sw
         float32                 _shadowRadiusThreshold{ 0.01f };                  ///< 방향광 그림자에서 빼는 캐스터의 화면 반지름(NDC 세로) 문턱, 0 끔(`-gv_shadowRadiusThreshold`). 언리얼 `r.Shadow.RadiusThreshold` 의 C++ 기본값 0.01
         float32                 _viewRadiusThreshold{ 0.0f };                     ///< 시점(프리패스 · 불투명)에서 빼는 화면 반지름 문턱, 0 끔(`-gv_viewRadiusThreshold`). 유니티 Small-Mesh Screen-Percentage 기본 0
         uint32                  _shadowMapResolution{ 2048 };                     ///< 그림자 맵 한 변의 텍셀 수(텍스처를 만들 수 있는 범위만 변수가 받는다 — 사용자 설정 graphics.shadowQuality)
+        uint32                  _asyncComputeMinThreads{ 5120 };                  ///< 비동기 컴퓨트 묶음을 컴퓨트 큐로 보낼 최소 디스패치 스레드 수, 0 이면 늘 보낸다(`-gv_asyncComputeMinThreads`, `RenderGraph::setMinAsyncThreadCount`)
         int32                   _postQuality{ 2 };                                ///< 후처리 품질 0~3(패스의 `_minPostQuality` 보다 낮으면 건너뛴다 — 사용자 설정 graphics.postQuality)
         int32                   _upscaler{ 0 };                                   ///< 업스케일 필터(0 선형, 1 FSR 1 — 사용자 설정 graphics.upscaler)
         int32                   _shadowFilter{ 0 };                               ///< 그림자 필터(`ShadowFilterMode` 값 — 범위 밖은 변수 정의가 거절한다, 사용자 설정 graphics.shadowFilter)
@@ -63,7 +64,7 @@ namespace sw
         uint8                   _bGPUCulling{ SW_TRUE };                          ///< GPU 컬링 컴퓨트 디스패치(`-gv_gpuCulling`)
         uint8                   _bDrawMerge{ SW_TRUE };                           ///< 연속 배치를 멀티 드로우 하나로 묶기(`-gv_drawMerge`)
         uint8                   _bAliasTransients{ SW_TRUE };                     ///< 뷰 그래프 트랜지언트 첨부의 텍스처 나눔(`-gv_transientAliasing` — 콜백을 묶을 때 계획한다)
-        uint8                   _bAsyncCompute{ SW_TRUE };                        ///< 프레임 패스의 비동기 컴퓨트 큐(`-gv_asyncCompute` — 파이프라인을 묶을 때 계획한다)
+        uint8                   _bAsyncCompute{ SW_TRUE };                        ///< 프레임 패스의 비동기 컴퓨트 큐(`-gv_asyncCompute` — 파이프라인을 묶을 때 계획한다). 켜도 일이 `_asyncComputeMinThreads` 보다 작은 프레임은 그래픽스 큐다
         uint8                   _bOcclusionCulling{ SW_FALSE };                   ///< GPU 컬링의 가림 판정(`-gv_occlusionCulling`)
         uint8                   _bVertexPool{ SW_TRUE };                          ///< 씬 메시 정점 풀(`-gv_vertexPool`)
         uint8                   _bShadowCache{ SW_FALSE };                        ///< 서 있는 점광 · 스폿 그림자의 정적 캐시 층(`-gv_shadowCache`)
