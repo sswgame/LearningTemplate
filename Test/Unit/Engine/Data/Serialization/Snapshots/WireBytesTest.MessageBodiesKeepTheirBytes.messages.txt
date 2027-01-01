@@ -1,0 +1,364 @@
+GameFlagsStateMessage
+  type=sw::GameFlagsStateBody
+  sample={ _listFlag=[ { _name=sample1 _value=2 } { _name=sample3 _value=4 } ] _bFirst=true }
+  bytes=020e73616d706c65310487b9b03638b6b21984
+
+HubBagUpdateMessage
+  type=sw::HubBagBody
+  sample={ _state=[ 1 2 ] _report={ _count=3 _result=Refused _enhance=Kept } }
+  bytes=020001020315
+
+MatchAppliedCommandMessage
+  type=sw::MatchInputBody
+  sample={ _bytes=[ 1 2 ] }
+  bytes=02020400
+
+MatchCommandMessage
+  type=sw::MatchInputBody
+  sample={ _bytes=[ 1 2 ] }
+  bytes=02020400
+
+MatchInputMessage
+  type=sw::MatchInputBody
+  sample={ _bytes=[ 1 2 ] }
+  bytes=02020400
+
+MatchJoinMessage
+  type=sw::MatchJoinBody
+  sample={ }
+  bytes=
+
+MatchSeatMessage
+  type=sw::MatchSeatBody
+  sample={ _slot=1 }
+  bytes=01
+
+MatchStateMessage
+  type=sw::MatchStateBody
+  sample={ _bytes=[ 1 2 ] }
+  bytes=02000102
+
+MatchStepMessage
+  type=sw::MatchStepBody
+  sample={ _stepCount=1 }
+  bytes=01
+
+MinigameNetReadyMessage
+  type=sw::MinigameReadyBody
+  sample={ _entryID=1 _bLoaded=true }
+  bytes=0101
+
+MinigameNetStateMessage
+  type=sw::MinigameStateBody
+  sample={ _listEntry=[ { _name=sample1 _placement={ _position=2, 3, 4 _rotation=5, 6, 7 } _entryID=8 _bReleased=1 } { _name=sample10 _placement={ _position=11, 12, 13 _rotation=14, 15, 16 } _entryID=17 _bReleased=1 } ] }
+  bytes=e23017d606c756160300000004000004040000080400000a0400000c0400000e84103117d606c75616030300001304000014040000150400001604000017040000181411
+
+NetClientServerInputMessage
+  type=sw::NetInputBody
+  sample={ _firstTick=1 _listInput=[ { _bytes=[ 2 3 ] } { _bytes=[ 4 5 ] } ] }
+  bytes=018280c080004101
+
+NetClientServerSnapshotAckMessage
+  type=sw::NetSnapshotAckBody
+  sample={ _tick=1 }
+  bytes=01
+
+NetClientServerSnapshotMessage
+  type=sw::NetSnapshotBody
+  sample={ _tick=1 _bHasBaseline=true _bComplete=true _baselineTick=2 _firstMissingInputTick=3 _ownerState={ _buffer=[ 4 5 ] _inputTick=6 _bPresent=true } _ownerChangedChunk=00100 _listRemoved=[ 8 9 ] _listFull=[ { _netObjectID=10 _typeID=11 _state=[ 12 13 ] } { _netObjectID=14 _typeID=15 _state=[ 16 17 ] } ] _listChunk=[ { _netObjectID=18 _changedChunk=10000 _bytes=[ 20 21 ] } { _netObjectID=22 _changedChunk=01000 _bytes=[ 24 25 ] } ] }
+  bytes=010b0c081014182c1001101204505810606870781080881040a20005282a2c0a48002303
+
+NetDestructionEventMessage
+  type=sw::DestructionEventBody
+  sample={ _netID=1 _serverTick=2 _eventIndex=3 _event={ _position=4, 5, 6 _direction=7, 8, 9 _strain=10 _radius=11 _impulse=12 _leafHint=13 _groupID=14 _type=Impact } _listGroupPose=[ { _position=16, 17, 18 _rotation=1.1724138, 1.0344827, 1.862069, 1.7241379 } ] }
+  bytes=010203000080400000a0400000c0400000e04000000041000010410000204100003041000040411a0e0600000c0200400c0200800c428db0fc714f23fc39c272ff6984e5fe01
+
+NetDestructionHashMessage
+  type=sw::DestructionHashBody
+  sample={ _netID=1 _eventCount=2 _hash=3 }
+  bytes=010203
+
+NetDestructionPoseMessage
+  type=sw::DestructionPoseBody
+  sample={ _netID=1 _serverTick=2 _listRest=[ { _groupID=3 _pose={ _position=4, 5, 6 _rotation=1.862069, 1.7241379, 1.5862069, 1.4482758 } } { _groupID=11 _pose={ _position=12, 13, 14 _rotation=1.7241379, 1.5862069, 1.4482758, 1.3103448 } } ] _listMoving=[ { _groupID=19 _pose={ _position=20, 21, 22 _rotation=0.79310346, 0.7241379, 0.6551724, 0.5862069 } } { _groupID=27 _pose={ _position=28, 29, 30 _rotation=0.7241379, 0.6551724, 0.5862069, 0.51724136 } } ] }
+  bytes=010282010000402000005020000060a0232cf79f4658ee1f6a84e51f8db0dc9f050000a0200000a8200000b0a04658ee1f6a84e51f8db0dc9fb0dcd31fc10488fb43907ff0f56fb0fc957b7bfa607903ac01224540980af8cabd3d7db03c230c
+
+NetDestructionSnapshotMessage
+  type=sw::DestructionSnapshotBody
+  sample={ _netID=1 _eventCount=2 _bytes=[ 3 4 ] }
+  bytes=01020200060800
+
+NetDestructionSnapshotRequestMessage
+  type=sw::DestructionSnapshotRequestBody
+  sample={ _netID=1 }
+  bytes=01
+
+NetHousingEditMessage
+  type=sw::HousingEditBody
+  sample={ _plotHash=1 _requestID=2 _op=Undo _partHash=4 _placementID=5 _transform={ _position=6, 7 _level=8 _yaw=9 } _mode=Free }
+  bytes=010244500000000c0400000e040100001114
+
+NetHousingPlotDeltaMessage
+  type=sw::HousingPlotDeltaBody
+  sample={ _plotHash=1 _funds=2 _owner=Other _nextPlacementID=4 _listRemovedID=[ 5 6 ] _listUpsert=[ { _placementID=7 _partHash=8 _partVersion=9 _bSwitchedOn=true _transform={ _position=10, 11 _level=12 _yaw=13 } } { _placementID=14 _partHash=15 _partVersion=16 _bSwitchedOn=true _transform={ _position=17, 18 _level=19 _yaw=20 } } ] }
+  bytes=01041208000a0c04000708120100408200006082300000a0821c1e400200200601004006990000800601
+
+NetHousingPlotSnapshotMessage
+  type=sw::HousingPlotSnapshotBody
+  sample={ _plotHash=1 _owner=Self _funds=3 _totalSize=4 _offset=5 _chunk=[ 6 7 ] }
+  bytes=0119202808000c0e00
+
+NetHousingReplyMessage
+  type=sw::HousingReplyBody
+  sample={ _requestID=1 _plotHash=2 _result=BadLevel _placementID=4 }
+  bytes=01028400
+
+NetHousingSnapshotRequestMessage
+  type=sw::HousingSnapshotRequestBody
+  sample={ _plotHash=1 }
+  bytes=01
+
+NetLockstepChecksumMessage
+  type=sw::LockstepChecksumBody
+  sample={ _matchID=1 _player=2 _tick=3 _checksum=4 }
+  bytes=01040304
+
+NetLockstepInputMessage
+  type=sw::LockstepInputBody
+  sample={ _matchID=1 _player=2 _tick=3 _input=[ 4 5 ] }
+  bytes=01040302101400
+
+NetLockstepLeaveMessage
+  type=sw::LockstepLeaveBody
+  sample={ _matchID=1 _player=2 _tick=3 }
+  bytes=010403
+
+NetLockstepRollbackInputMessage
+  type=sw::RollbackInputBody
+  sample={ _matchID=1 _player=2 _frame=3 _firstInputFrame=4 _listPeer=[ { _firstMissingFrame=5 _localAdvantage=6 } { _firstMissingFrame=7 _localAdvantage=8 } ] _listInput=[ 9 10 ] }
+  bytes=01040604a280e1004290a000
+
+NetLockstepRollbackStateMessage
+  type=sw::RollbackStateBody
+  sample={ _matchID=1 _frame=2 _state=[ 3 4 ] }
+  bytes=010402800102
+
+NetMMOEnterMessage
+  type=sw::MMOEnterBody
+  sample={ _tick=1 _listNetObject=[ { _update={ _netObjectID=2 _position=3, 4, 5 _listState=[ 6 7 ] } _typeID=8 _staticID=9 } { _update={ _netObjectID=10 _position=11, 12, 13 _listState=[ 14 15 ] } _typeID=16 _staticID=17 } ] }
+  bytes=01024000000008080000100800001448008303840405000098200000a0200000a820011c1e202200
+
+NetMMOLeaveMessage
+  type=sw::MMOLeaveBody
+  sample={ _listNetObjectID=[ 1 2 ] }
+  bytes=02081000
+
+NetMMOUpdateMessage
+  type=sw::MMOUpdateBody
+  sample={ _tick=1 _listNetObject=[ { _netObjectID=2 _position=3, 4, 5 _listState=[ 6 7 ] } { _netObjectID=8 _position=9, 10, 11 _listState=[ 12 13 ] } ] }
+  bytes=01020200004040000080400000a04002181c2000004004010080040100c00409c0d000
+
+NetPairedAnimationSessionEndMessage
+  type=sw::PairedAnimationSessionEndBody
+  sample={ _sessionID=1 }
+  bytes=01
+
+NetPairedAnimationSessionStateMessage
+  type=sw::PairedAnimationSessionStateBody
+  sample={ _sessionID=1 _assetPath=sample2 _listRoleNetID=[ 3 4 ] _snapshotBytes=[ 5 6 ] }
+  bytes=0107e6c2dae0d8ca6404030402506000
+
+NetRemoteCallInvokeMessage
+  type=sw::RemoteCallBody
+  sample={ _sequence=1 _targetID=2 _functionID=3 _worldGeneration=4 _listInteger=[ 5 6 ] _listUnsigned=[ 7 8 ] _listNumber=[ 9 10 ] _listText=[ { _text=sample11 } { _text=sample12 } ] }
+  bytes=01020304a2c0200708020000000000200204000000000040022408e6c2dae0d8ca626210cc85b5c1b195c5c800
+
+NetRemoteCallRejectedMessage
+  type=sw::RemoteCallRejectedBody
+  sample={ _sequence=1 _error=RateLimited }
+  bytes=0103
+
+NetSequenceEndMessage
+  type=sw::SequenceNetEndBody
+  sample={ _playID=1 }
+  bytes=01
+
+NetSequenceSkipRequestMessage
+  type=sw::SequenceNetSkipRequestBody
+  sample={ _playID=1 }
+  bytes=01
+
+NetSequenceStartMessage
+  type=sw::SequenceNetStartBody
+  sample={ _playID=1 _frame=2 _director=3 _activator=4 _serverTick=5 _audience=1 }
+  bytes=010203040501
+
+NetSessionAssetDigestMessage
+  type=sw::NetAssetDigestBody
+  sample={ _guidHigh=1 _guidLow=2 _hash=3 }
+  bytes=010203
+
+NetSessionServerTickMessage
+  type=sw::NetServerTickBody
+  sample={ _tick=1 }
+  bytes=01
+
+NetSessionShutdownNotificationMessage
+  type=sw::NetShutdownNotification
+  sample={ _reason=ServerStopped _graceSeconds=2 }
+  bytes=0a00
+
+NetSessionTrafficMessage
+  type=sw::NetTrafficBody
+  sample={ _padding=[ 1 2 ] }
+  bytes=02040800
+
+NetSimulationSampleInputMessage
+  type=sw::NetSimulationSampleInputBody
+  sample={ _clientTick=1 _moveX=1 _moveY=1 }
+  bytes=010a
+
+NetSimulationSampleStateMessage
+  type=sw::NetSimulationSampleStateBody
+  sample={ _serverTick=1 _listAvatar=[ { _netObjectID=2 _x=3 _z=4 } { _netObjectID=5 _x=6 _z=7 } ] }
+  bytes=01020100002020000040a0020000602000007020
+
+NetStrangerRoadPingMessage
+  type=sw::StrangerPingBody
+  sample={ }
+  bytes=
+
+NetStrangerRoadStateMessage
+  type=sw::StrangerPartnerView
+  sample={ _myEnergy=1 _partnerEnergy=2 _pingCount=3 _bPaired=true }
+  bytes=0100200000030010
+
+NetTurnRelayActionMessage
+  type=sw::TurnActionBody
+  sample={ _roomID=1 _generation=2 _submitID=3 _action=[ 4 5 ] }
+  bytes=01020302004101
+
+NetTurnRelayAppliedMessage
+  type=sw::TurnAppliedBody
+  sample={ _roomID=1 _generation=2 _index=3 _seat=4 _action=[ 5 6 ] }
+  bytes=0102060802408101
+
+NetTurnRelayClosedMessage
+  type=sw::TurnRoomBody
+  sample={ _roomID=1 _generation=2 }
+  bytes=0102
+
+NetTurnRelayDeniedMessage
+  type=sw::TurnJoinRejectedBody
+  sample={ _roomID=1 _reason=RoomFull }
+  bytes=0103
+
+NetTurnRelayJoinMessage
+  type=sw::TurnJoinBody
+  sample={ _roomID=1 _seat=2 _token=3 _generation=4 _knownActionCount=5 }
+  bytes=0104030405
+
+NetTurnRelayJoinedMessage
+  type=sw::TurnJoinedBody
+  sample={ _roomID=1 _generation=2 _seat=3 _token=4 }
+  bytes=01020604
+
+NetTurnRelayLeaveMessage
+  type=sw::TurnRoomBody
+  sample={ _roomID=1 _generation=2 }
+  bytes=0102
+
+NetTurnRelayRejectedMessage
+  type=sw::TurnActionRejectedBody
+  sample={ _roomID=1 _generation=2 _submitID=3 _reason=SeatInUse }
+  bytes=01020305
+
+NetTurnRelayStartedMessage
+  type=sw::TurnStartedBody
+  sample={ _roomID=1 _generation=2 _currentSeat=3 }
+  bytes=010206
+
+NetTurnRelayViewMessage
+  type=sw::TurnViewBody
+  sample={ _roomID=1 _generation=2 _actionCount=3 _view=[ 4 5 ] }
+  bytes=01020602004101
+
+PartyNetCommandMessage
+  type=sw::PartyNetCommand
+  sample={ _memberName=sample1 _point=2, 3, 4 _type=RecruitNext _bValue=true }
+  bytes=87b9b03638b6b2180000002000002020000040a004
+
+PartyNetMarkRequestMessage
+  type=sw::PartyNetMark
+  sample={ _targetID=1 _position=2, 3, 4 _type=Move }
+  bytes=0100000040000040400000804002
+
+PartyNetMarkStateMessage
+  type=sw::PartyMarkStateBody
+  sample={ _listMark=[ { _targetID=1 _position=2, 3, 4 _type=Move } { _targetID=6 _position=7, 8, 9 _type=Help } ] }
+  bytes=8200000000200000202000004020190000800301000004010040040d
+
+PartyNetRaisingRequestMessage
+  type=sw::RaisingNetRequest
+  sample={ _activityName=sample1 _bInherit=true }
+  bytes=87b9b03638b6b298
+
+PartyNetRaisingStateMessage
+  type=sw::RaisingNetState
+  sample={ _listStat=[ { _statName=sample1 _value=2 } { _statName=sample3 _value=4 } ] _formName=sample5 _fatigue=6 _mood=7 _usedSlots=8 _restDays=9 _generation=10 _bond=11 _bHasBond=true }
+  bytes=c2612eac0d8ead2c86e03017d606c756368370980b6b83632bab311c2024282c02
+
+PartyNetStateMessage
+  type=sw::PartyStateBody
+  sample={ _ownSeat=1 _listSeat=[ { _listMember=[ { _name=sample2 _order=Wait _bActive=true _bPosted=true _post=4, 5, 6 } { _name=sample7 _order=Attack _bActive=true _bPosted=true _post=9, 10, 11 } ] } { _listMember=[ { _name=sample12 _order=Wait _bActive=true _bPosted=true _post=14, 15, 16 } { _name=sample17 _order=Attack _bActive=true _bPosted=true _post=19, 20, 21 } ] } ] }
+  bytes=01221ce6c2dae0d8ca641c0000100800001408000018e83017d606c75676d300001041000020410000304102622eac0d8ead2c46c60100c0820000e082000000831073616d706c6531370d0080190400001a0400801a04
+
+SeatSessionActionMessage
+  type=sw::SeatActionBody
+  sample={ _action=1 _argument=2 }
+  bytes=0104
+
+SeatSessionHeardMessage
+  type=sw::SeatHeardBody
+  sample={ _seat=1 _epoch=2 _sequence=3 _gain=0.82758623 _bytes=[ 5 6 ] }
+  bytes=2130f02ca0c000
+
+SeatSessionInputMessage
+  type=sw::SeatInput
+  sample={ _move=1, 2 _yaw=3 _pitch=4 _buttonMask=5 _sequence=6 }
+  bytes=0000803f0000004000004040000080400506
+
+SeatSessionRecordMessage
+  type=sw::SeatRecord
+  sample={ _bytes=[ 1 2 ] _key=3 }
+  bytes=0220406000
+
+SeatSessionStateMessage
+  type=sw::SeatStateBody
+  sample={ _sequence=1 _bytes=[ 2 3 ] }
+  bytes=0102406000
+
+SeatSessionVoiceMessage
+  type=sw::SeatVoiceBody
+  sample={ _sequence=1 _bytes=[ 2 3 ] }
+  bytes=0102040600
+
+SeatSessionWelcomeMessage
+  type=sw::SeatWelcomeBody
+  sample={ _seat=1 }
+  bytes=02
+
+SessionKickKickedMessage
+  type=sw::SessionKickedBody
+  sample={ _reason=Cheating }
+  bytes=02
+
+SessionKickRequestMessage
+  type=sw::SessionKickRequestBody
+  sample={ _targetID=1 _reason=Idle }
+  bytes=0103
+
+SessionKickRosterMessage
+  type=sw::SessionRosterBody
+  sample={ _listAccountID=[ 1 2 ] }
+  bytes=428000
