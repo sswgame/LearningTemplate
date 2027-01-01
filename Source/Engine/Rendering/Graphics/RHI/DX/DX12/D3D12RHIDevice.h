@@ -941,8 +941,10 @@ namespace sw
          * @details 표시만 읽는 공용 질의는 `IRHIDevice::isDeviceLost` 다. 이름을 가른 까닭은 이쪽이 `GetDeviceRemovedReason` 을 부르고 처음 보면 손실을 표시하기 때문이다.
          */
         bool pollDeviceLost();
-        /** @brief 이 텍스처에 마지막으로 제출한 전송(업로드 또는 읽기 원본)의 시리얼을 기록합니다(bindless 등록 보호와 파괴 지연이 읽는다). */
-        void recordTextureTransfer( RHITextureHandle texture, uint64 serial );
+        /** @brief 이 텍스처에 제출한 업로드의 시리얼을 기록합니다(bindless 등록 보호와 파괴 지연이 읽는다). */
+        void recordTextureUpload( RHITextureHandle texture, uint64 serial );
+        /** @brief 이 텍스처를 원본으로 제출한 되읽기의 시리얼을 기록합니다(파괴 지연만 읽는다). */
+        void recordTextureReadback( RHITextureHandle texture, uint64 serial );
         /**
          * @brief 즉시 제출 모드(`setImmediateSubmit`)면 모아 둔 리스트를 지금 큐에 넣습니다. 그 앞에 여기까지 기록된 업로드 복사를 끼웁니다.
          * @details 즉시 모드가 아니면 아무것도 하지 않는다(endFrame 의 한 번의 제출에 같이 나간다). 잘라 담은 순서 그대로 내보내므로 실행

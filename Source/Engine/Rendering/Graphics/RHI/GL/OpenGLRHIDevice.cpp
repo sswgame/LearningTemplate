@@ -63,10 +63,10 @@ namespace sw
         {
             if ( pMessage == nullptr || severity == GL_DEBUG_SEVERITY_NOTIFICATION )
                 return;
-            // 성능 안내(상태에 따른 셰이더 재컴파일 · 픽셀 전송 동기화, NVIDIA 가 낸다)는 정보다. 언리얼도 GL 성능 메시지는 상세 로그로 둔다. 따로 id 로 남긴다.
+            // 성능 안내(상태에 따른 셰이더 재컴파일 · 픽셀 전송 동기화, NVIDIA 가 낸다)는 되읽기마다 나온다. 언리얼처럼 상세 로그로 둔다 — Info 로 두면 타깃을 되읽는 패널을 연 동안 출력 로그가 프레임마다 는다.
             if ( type == GL_DEBUG_TYPE_PERFORMANCE && severity != GL_DEBUG_SEVERITY_HIGH )
             {
-                SW_LOG_INFO_ID( "OpenGL.GLDebugPerformance", "GL performance note %#: %#", static_cast<uint32>( id ), pMessage );
+                SW_LOG_TRACE_ID( "OpenGL.GLDebugPerformance", "GL performance note %#: %#", static_cast<uint32>( id ), pMessage );
                 return;
             }
             if ( type == GL_DEBUG_TYPE_ERROR || severity == GL_DEBUG_SEVERITY_HIGH )

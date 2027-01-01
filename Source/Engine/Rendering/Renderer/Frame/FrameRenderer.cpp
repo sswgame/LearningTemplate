@@ -87,6 +87,7 @@ namespace sw
         , _frameGraphExecutor{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode, _gpuCulling }
         , _statusMessage{}
         , _publishedDisplaySceneTarget{ 0 }
+        , _publishedPassDisabled{}
         , _status{ FrameRendererStatus::Uninitialized }
         , _bCallbacksBound{ SW_FALSE }
         , _bPassResourcesReady{ SW_FALSE }
@@ -827,8 +828,14 @@ namespace sw
         _watchValues._unreadCulledPasses.store( selection._unreadCulledCount );
         _watchValues._skyLUTBakedPasses.store( selection._skyLUTBakedCount );
         _watchValues._cloudFarBakes.fetch_add( selection._cloudFarBakedCount );
-        if ( selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE )
+        // 출력을 나눠 쓰는 패스(톤맵을 대신하는 후처리 머티리얼)는 첨부를 바꾸지 않고 켜지고 꺼진다 — 목록의 "마지막에 쓴 패스" 가 따라가게 비활성 목록도 견준다.
+        const bool bPassesChanged      = _publishedPassDisabled != _state.getMainView()._listPassDisabled;
+        const bool bAttachmentsChanged = selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE;
+        if ( bAttachmentsChanged || bPassesChanged )
+        {
+            _publishedPassDisabled = _state.getMainView()._listPassDisabled;
             publishRenderTargets();
+        }
         if ( selection._bTargetsChanged == SW_TRUE )
             reportRenderTargetMemory();
         _frameGraphExecutor.applyViewProjection( context, _state.getMainView(), mainViewProj );
@@ -1271,7 +1278,7 @@ namespace sw
         // UI RT 는 장치가 고른 포맷으로 선다(`FrameDisplayEncode::prepare`) — RT 가 있으면 장치도 있다.
         if ( _pDevice != nullptr )
             appendDisplayTarget( "DisplayUITarget", _displayEncode.getUITarget(), _pDevice->getUITargetFormat() );
-        pChecks->publishRenderTargets( _state.getMainView()._transientPool, _pipelineResource.getDesc()._listPass, presented, std::move( listExtraTarget ) );
+        pChecks->publishRenderTargets( _state.getMainView()._transientPool, _pipelineResource.getDesc()._listPass, _state.getMainView()._listPassDisabled, presented, std::move( listExtraTarget ) );
     }
 
     string_view FrameRenderer::getPresentedAttachmentName() const

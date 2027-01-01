@@ -61,10 +61,12 @@ namespace sw
         virtual void recordPassCapture( IRHICommandList& cmd ) const = 0;
         /**
          * @brief 주 시점 첨부 목록을 렌더 타깃 창 우편함에 싣습니다 — 패스의 생산자 · 소비자 · 수명을 붙이고 이름순으로 정렬한다. 주 렌더러가 첨부를 만들거나 다시 가리킬 때만 부른다.
+         * @param listPassDisabled @p listPass 순서로 이번 프레임에 비활성이면 1(`FrameViewTarget::_listPassDisabled`)
          * @param presented 화면에 나가는 첨부(꺼진 효과의 출력이면 그 원본으로 푼 이름)
          * @param listExtraTarget 패스가 아닌 그래프 밖 출력(HDR 표시 인코딩의 장면 · UI RT) — 그대로 싣는다
          */
-        virtual void publishRenderTargets( const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const hashed_string& presented, vector<RenderTargetInfo> listExtraTarget ) = 0;
+        virtual void publishRenderTargets( const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const vector<uint8>& listPassDisabled, const hashed_string& presented,
+                                           vector<RenderTargetInfo> listExtraTarget ) = 0;
         /** @brief 실은 목록을 비웁니다. 주 렌더러가 첨부를 놓기 바로 앞에 부른다 — 놓는 도중에 UI 가 죽은 핸들을 집어 가면 안 된다. */
         virtual void clearRenderTargets() = 0;
         /**

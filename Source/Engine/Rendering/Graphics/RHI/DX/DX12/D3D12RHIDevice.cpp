@@ -2901,7 +2901,7 @@ namespace sw
             return false;
         // 복사 큐는 COMMON 상태의 리소스만 받는다(배리어 없이 암시적 승격 · 감쇠). 만든 텍스처는 모두 추적 상태가 있고 전체 COMMON 에서 출발한다(createTextureResource).
         const TextureRecord* const pRecord = _gpuTextures.find( texture );
-        if ( pRecord == nullptr || pRecord->_transferSerials._lastSerial.load() != 0 )
+        if ( pRecord == nullptr || pRecord->_transferSerials.getLastSerial() != 0 )
             return false;
         D3D12_RESOURCE_STATES state{ D3D12_RESOURCE_STATE_COMMON };
         return pRecord->_state.tryLoadWhole( state ) && state == D3D12_RESOURCE_STATE_COMMON;
@@ -2921,11 +2921,17 @@ namespace sw
         destroyIdleDedicatedBuffer( _readbackRing );
     }
 
-    void D3D12RHIDevice::recordTextureTransfer( RHITextureHandle texture, uint64 serial )
+    void D3D12RHIDevice::recordTextureUpload( RHITextureHandle texture, uint64 serial )
     {
         // 그 사이 놓인 핸들이면 적을 곳이 없다.
         if ( TextureRecord* const pRecord = _gpuTextures.find( texture ) )
             pRecord->_transferSerials.recordWrite( serial );
+    }
+
+    void D3D12RHIDevice::recordTextureReadback( RHITextureHandle texture, uint64 serial )
+    {
+        if ( TextureRecord* const pRecord = _gpuTextures.find( texture ) )
+            pRecord->_transferSerials.recordReadback( serial );
     }
 } // namespace sw
 #endif

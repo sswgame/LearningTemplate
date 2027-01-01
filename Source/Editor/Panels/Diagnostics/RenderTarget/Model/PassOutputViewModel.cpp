@@ -71,13 +71,7 @@ namespace sw::editor
             pTarget = VectorUtil::findBy<&RenderTargetInfo::_bPresented>( listTarget, uint8{ SW_TRUE } );
         if ( pTarget == nullptr )
             return listPass.empty() ? string{} : listPass.back();
-        const vector<string>& listProducer = pTarget->_listProducer;
-        for ( size_t index = listProducer.size(); index > 0; --index )
-        {
-            if ( VectorUtil::contains( listPass, listProducer[index - 1] ) )
-                return listProducer[index - 1];
-        }
-        return {};
+        return pTarget->_lastWriterPass; // 선언만 한 비활성 패스를 고르면 그림이 오지 않는다
     }
 
     void PassOutputViewModel::syncSources( RenderTargetRegistrySubsystem& registry )

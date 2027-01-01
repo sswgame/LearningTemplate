@@ -123,7 +123,8 @@ namespace sw
             }
             void recordPassCapture( IRHICommandList& cmd ) const override { _passCapture.record( cmd ); }
 
-            void publishRenderTargets( const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const hashed_string& presented, vector<RenderTargetInfo> listExtraTarget ) override
+            void publishRenderTargets( const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const vector<uint8>& listPassDisabled, const hashed_string& presented,
+                                       vector<RenderTargetInfo> listExtraTarget ) override
             {
                 RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
@@ -146,23 +147,25 @@ namespace sw
                 }
 
                 // 생산자 · 소비자 · 수명 — 패스의 입출력 이름을 실제 첨부로 풀어(꺼진 효과의 출력은 원본으로) 붙인다. 순서는 파이프라인 선언 순서다.
-                const auto link = [&]( const hashed_string& attachmentName, string_view label, vector<string> RenderTargetInfo::* pMemberList, int32 passIndex )
+                const auto link = [&]( const hashed_string& attachmentName, string_view label, vector<string> RenderTargetInfo::* pMemberList, int32 passIndex ) -> RenderTargetInfo*
                 {
                     const hashed_string resolved = pool.resolveName( attachmentName );
                     if ( resolved.empty() )
-                        return;
+                        return nullptr;
                     RenderTargetInfo* const pInfo = VectorUtil::findIf( listTarget, [&]( const RenderTargetInfo& info )
                     { return info._name == resolved.c_str(); } );
                     if ( pInfo == nullptr )
-                        return;
+                        return nullptr;
                     ( pInfo->*pMemberList ).emplace_back( label );
                     pInfo->_firstPass = pInfo->_firstPass.has_value() ? *pInfo->_firstPass : passIndex;
                     pInfo->_lastPass  = passIndex;
+                    return pInfo;
                 };
                 vector<string> listColorPass;
                 for ( int32 passIndex = 0; passIndex < static_cast<int32>( listPass.size() ); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass      = listPass[static_cast<size_t>( passIndex )];
+                    const bool                 bDisabled = static_cast<size_t>( passIndex ) < listPassDisabled.size() && listPassDisabled[static_cast<size_t>( passIndex )] != SW_FALSE;
                     const bool                 bHasColor = ContainerUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
                     { return pool.isForwarded( output._attachment ) == false && pool.findTexture( output._attachment ) != nullptr; } );
                     if ( bHasColor )
@@ -173,7 +176,9 @@ namespace sw
                     }
                     for ( const hashed_string& output : pass._listOutput )
                     {
-                        link( output, pass._name.view(), &RenderTargetInfo::_listProducer, passIndex );
+                        RenderTargetInfo* const pWritten = link( output, pass._name.view(), &RenderTargetInfo::_listProducer, passIndex );
+                        if ( pWritten != nullptr && bDisabled == false )
+                            pWritten->_lastWriterPass = string{ pass._name.view() };
                     }
                     if ( pass._depthAttachment.empty() == false )
                     {

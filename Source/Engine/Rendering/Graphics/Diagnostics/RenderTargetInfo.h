@@ -33,6 +33,7 @@ namespace sw
         vector<string> _listProducer;
         /** @brief 이 첨부를 읽는 패스(파이프라인 순서)입니다. */
         vector<string>  _listConsumer;
+        string          _lastWriterPass;         ///< 마지막으로 싣는 프레임에 이 첨부의 색을 마지막으로 쓴 도는 패스입니다. 비활성인 패스는 `_listProducer` 에만 있다. 쓴 패스가 없으면 빈다
         optional<int32> _firstPass;              ///< 이 첨부가 처음 쓰이는 패스 번호(파이프라인 순서 — 수명의 시작, 쓰이지 않으면 비어 있다)
         optional<int32> _lastPass;               ///< 마지막으로 쓰이는 패스 번호(수명의 끝)
         uint8           _bDepth{ SW_FALSE };     ///< 깊이 첨부면 1입니다. 미리보기가 색으로 나오지 않습니다

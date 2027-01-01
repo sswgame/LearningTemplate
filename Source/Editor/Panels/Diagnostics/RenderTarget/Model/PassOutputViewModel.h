@@ -90,7 +90,7 @@ namespace sw::editor
 
         /** @brief 볼 패스를 정하고 목록이 바뀌었으면 출력을 다시 모읍니다. */
         void syncSources( RenderTargetRegistrySubsystem& registry );
-        /** @brief 고른 것이 없을 때 볼 패스입니다 — G버퍼를 쓰는 패스, 없으면 화면에 나가는 첨부를 쓰는 마지막 패스. */
+        /** @brief 고른 것이 없을 때 볼 패스입니다 — G버퍼를 쓰는 패스, 없으면 화면에 나가는 첨부를 이번에 마지막으로 쓴 패스. */
         [[nodiscard]] static string findDefaultPass( const vector<RenderTargetInfo>& listTarget, const vector<string>& listPass );
         /** @brief 출력을 차례로 하나씩 CPU 로 읽습니다. 처음 한 바퀴를 다 읽을 때까지는 다음 프레임을 청합니다. */
         void syncReadback( RenderTargetRegistrySubsystem& registry );
