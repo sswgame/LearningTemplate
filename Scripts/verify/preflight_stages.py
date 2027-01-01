@@ -84,30 +84,17 @@ class ImportedAssets(Prerequisite):
             raise StageFailedError(f"{RELEASE.preset} import")
 
 
-@dataclass(frozen=True)
-class CookedPacks(Prerequisite):
-    """이 커밋 App 이 구운 `Bin/Packs` — 팩 형식이 바뀐 커밋 뒤 옛 팩이 남으면 그 팩을 스테이징하는 시나리오(`editor.packaging` 의 Skip cook)가 `cook first` 로 진다.
-    ctest 는 `Pack.CookedContent` 를 시나리오 앞에 두지만(`SW_CPU_HEAVY_TEST` 의 DEPENDS) changed 는 ctest 를 거치지 않아 그 앞 단계가 없다(`IMPORTED` 와 같은 까닭).
-    굽기는 입력이 같으면 건너뛴다(`<빌드>/Intermediate/Cook/Cooked` 스테이징). 그 항목이 없는 구성(Linux)에서는 ctest 가 돌 항목 없이 끝난다.
-    build 단계의 갈래(`PackCookJob`)가 굽는다. build 를 건너뛰면 실행기가 changed 앞에서 굽는다."""
-
-    test = "Pack.CookedContent"
-    inputs = (RELEASE,)
-
-    def prepare(self, shell: StageContext) -> None:
-        if not shell.run_tests(RELEASE.preset, "cook", "-R", make_ctest_name_regex((self.test,))):
-            raise StageFailedError(f"{RELEASE.preset} {self.test}")
-        shell.passed_tests.append(self.test)   # 이 커밋에서 통과했다 — 같은 실행의 gpu-release 가 다시 돌지 않는다
+IMPORTED = ImportedAssets()
 
 
 @dataclass(frozen=True)
 class WarmedShaders(Prerequisite):
     """개발 실행이 쓰는 셰이더 변형을 콘텐츠에서 열거해 네 백엔드의 셰이더 DDC 를 채운다(`-cook-development-shaders`, 언리얼이 에디터 플랫폼의 셰이더를 쿠킹하는 자리).
     실행은 라이브 컴파일하지 않으므로(사용자 결정 2026-12-27, 캐시 미스는 `ShaderNotBaked` 오류) 개발 App 을 띄우는 기동 확인 · 팩 굽기 · changed 보다 먼저다.
-    지난 실행의 요청 기록은 굽지 않는다 — 기록에 기대면 캐시를 비운 첫 실행이 진다. 임포트한 머티리얼을 읽으므로 임포트 뒤다. build 를 건너뛰면 실행기가 changed 앞에서 굽는다."""
+    지난 실행의 요청 기록은 굽지 않는다 — 기록에 기대면 캐시를 비운 첫 실행이 진다. 임포트한 머티리얼을 읽으므로 임포트 뒤다. build 를 건너뛰면 실행기가 이것을 입력으로 적은 단계 앞에서 굽는다."""
 
     record = "shaderwarm"
-    inputs = (RELEASE,)
+    inputs = (RELEASE, IMPORTED)
     is_gate = True   # 굽지 못한 셰이더는 실행마다 오류라 시나리오가 같은 까닭으로 진다
 
     def prepare(self, shell: StageContext) -> None:
@@ -119,6 +106,28 @@ class WarmedShaders(Prerequisite):
             raise StageFailedError(f"{RELEASE.preset} shader warm")
 
 
+WARMED_SHADERS = WarmedShaders()
+
+
+@dataclass(frozen=True)
+class CookedPacks(Prerequisite):
+    """이 커밋 App 이 구운 `Bin/Packs` — 팩 형식이 바뀐 커밋 뒤 옛 팩이 남으면 그 팩을 스테이징하는 시나리오(`editor.packaging` 의 Skip cook)가 `cook first` 로 진다.
+    ctest 는 `Pack.CookedContent` 를 시나리오 앞에 두지만(`SW_CPU_HEAVY_TEST` 의 DEPENDS) changed 는 ctest 를 거치지 않아 그 앞 단계가 없다(`IMPORTED` 와 같은 까닭).
+    굽기는 입력이 같으면 건너뛴다(`<빌드>/Intermediate/Cook/Cooked` 스테이징). 그 항목이 없는 구성(Linux)에서는 ctest 가 돌 항목 없이 끝난다.
+    build 단계의 갈래(`PackCookJob`)가 굽는다. build 를 건너뛰면 실행기가 이것을 입력으로 적은 단계 앞에서 굽는다."""
+
+    test = "Pack.CookedContent"
+    inputs = (RELEASE, IMPORTED, WARMED_SHADERS)
+
+    def prepare(self, shell: StageContext) -> None:
+        if not shell.run_tests(RELEASE.preset, "cook", "-R", make_ctest_name_regex((self.test,))):
+            raise StageFailedError(f"{RELEASE.preset} {self.test}")
+        shell.passed_tests.append(self.test)   # 이 커밋에서 통과했다 — 같은 실행의 gpu-release 가 다시 돌지 않는다
+
+
+COOKED_PACKS = CookedPacks()
+
+
 @dataclass(frozen=True)
 class AppStartup(Prerequisite):
     """지은 Release App 이 모듈 형식 등록을 마치고 주 창을 여는지(`preflight startup-check`). 기동이 멈추면 ctest 의 긴 시한까지 기다리지 않고 여기서 멈춘다
@@ -126,12 +135,15 @@ class AppStartup(Prerequisite):
     (셰이더를 바꾼 묶음에서 굽기 전에 띄우면 출력 패스의 PSO 를 만들지 못해 멈춘다)."""
 
     record = "startup"
-    inputs = (RELEASE,)
+    inputs = (RELEASE, WARMED_SHADERS)
     is_gate = True
 
     def prepare(self, shell: StageContext) -> None:
         if shell.run_logged("app startup", [*SCRIPTS, "preflight", "startup-check"], f"{LOG_FOLDER}/startup.log", 4, exit_name="startup-check") != 0:
             raise StageFailedError(f"{RELEASE_PRESET} App 기동")
+
+
+APP_STARTUP = AppStartup()
 
 
 @dataclass(frozen=True)
@@ -147,10 +159,6 @@ class AssetReferenceLint(Prerequisite):
             raise StageFailedError("lint assets")
 
 
-IMPORTED = ImportedAssets()
-COOKED_PACKS = CookedPacks()
-WARMED_SHADERS = WarmedShaders()
-APP_STARTUP = AppStartup()
 ASSET_REFERENCES = AssetReferenceLint()
 
 
@@ -355,7 +363,7 @@ class WebStage(Stage):
     """웹(WebGPU) 배포 빌드 `Web-Shipping` — Emscripten 컴파일 · wasm 링크 · WGSL 팩 쿠킹까지다. 브라우저로 띄우는 확인(`web-package-check`)은 돌지 않는다.
     교차 빌드의 쿠킹이 호스트 Release 빌드 폴더를 다시 짓고(ninja 는 폴더 잠금이 없다) 텍스처 변형을 Content 에 쓰므로 build 단계의 갈래와 겹치지 않게 혼자 돈다
     (언리얼 BuildGraph 의 플랫폼 노드 자리). --from changed|cpu|gpu-release 로도 건너뛰지 않고, 통과 기록이 이 커밋을 덮을 때만 돌지 않는다.
-    emsdk 가 없으면 건너뛰지 않고 진다."""
+    emsdk 가 없거나 고정한 판(SearchPaths `emsdk_version`)이 아니면 건너뛰지 않고 진다."""
 
     name = "web"
     time_limit = "_preflightWebSeconds"
@@ -363,12 +371,21 @@ class WebStage(Stage):
     record = "web"
     inputs = (RELEASE, IMPORTED)   # 호스트 Release 의 ReflectionParser · 쿠커를 쓴다(cmake/Modules/Build/HostTools.cmake)
     toolchain_file = "upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"   # emsdk 폴더 기준 — 프리셋 Web-Shipping 이 vcpkg 에 넘기는 파일
+    version_file = "upstream/emscripten/emscripten-version.txt"   # 따옴표를 두른 판 — emscripten 이 제 판으로 읽는 파일(tools/utils.py set_version_globals)
 
     def run(self, shell: StageContext) -> None:
-        toolchain = shell.root / load_search_paths()["emsdk_tools_subdir"] / self.toolchain_file
-        if not shell.options.dry_run and not toolchain.is_file():
-            raise StageFailedError(f"Emscripten 툴체인이 없다({toolchain.as_posix()}) - `py -3 -m Scripts setup --platform web` 로 설치한 뒤 다시 돌린다")
+        if not shell.options.dry_run:
+            self._require_toolchain(shell.root)
         shell.build(WEB_SHIPPING_PRESET)
+
+    def _require_toolchain(self, root: Path) -> None:
+        """툴체인이 있고 설치한 판이 고정한 판인가 — 판을 올린 커밋 뒤 옛 emsdk 로 지은 결과를 통과로 적지 않는다."""
+        search = load_search_paths()
+        emsdk, pinned = root / search["emsdk_tools_subdir"], search["emsdk_version"]
+        version = emsdk / self.version_file
+        installed = version.read_text(encoding="utf-8").strip().strip('"') if version.is_file() and (emsdk / self.toolchain_file).is_file() else "없음"
+        if installed != pinned:
+            raise StageFailedError(f"Emscripten 설치 판 {installed}, 고정 판 {pinned}({emsdk.as_posix()}) - `py -3 -m Scripts setup --platform web` 로 설치한 뒤 다시 돌린다")
 
 
 class TidyStage(BackgroundStage):
@@ -515,7 +532,8 @@ class GpuReleaseStage(Stage):
     time_limit = "_preflightGpuReleaseSeconds"
     last_start = "gpu-release"
     record = GPU_RELEASE_RECORD
-    inputs = (RELEASE,)
+    # ctest 는 임포트만 고정 단계로 스스로 돌린다. 셰이더는 굽지 않고, 범위로 돌면 `editor.packaging` 이 읽는 팩(`Pack.CookedContent`)도 빠질 수 있다.
+    inputs = (RELEASE, IMPORTED, COOKED_PACKS, WARMED_SHADERS)
     # ctest 의 `Scripts.*` 항목이 이 파일들을 띄운다(Test/Integration/CMakeLists.txt). 테스트가 import 하는 모듈은 적지 않는다 — 그 모듈만 고친 커밋의 자체 테스트는
     # 다음에 이 단계가 시나리오 없는 항목을 모두 돌 때 돈다(훅 · 린트 표와 같은 자리다, Verify.json `_nonInputPaths`). 적으면 검증 스크립트를 고칠 때마다 C++ 단위 테스트까지 다시 돈다.
     # 이 파일들만 바뀐 실행은 그 파일을 띄우는 항목만 돈다(stage_scope.py `decide_scope`).
@@ -575,7 +593,7 @@ class LoadStage(Stage):
     time_limit = "_preflightLoadSeconds"
     last_start = "load"
     record = "load"
-    inputs = (RELEASE,)
+    inputs = (RELEASE, IMPORTED, WARMED_SHADERS)   # 부하 시나리오는 임포트 산출물을 읽고 셰이더를 컴파일하지 않는다
     log = f"{LOG_FOLDER}/loadbudget.log"   # ctest 항목 실패는 run_tests 가 제 로그로 적는다. 단계 줄은 예산 판정에만 남는다
     ctest_name = "load"                    # run_tests 의 이름(다시 돈 것은 `load.rerun`)
     marker = f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.{ctest_name}.log.start"   # run_tests 의 시작 표지. 다시 돈 보고도 이 뒤라 중앙값에 함께 든다

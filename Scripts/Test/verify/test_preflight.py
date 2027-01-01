@@ -156,6 +156,8 @@ class PreflightTest(unittest.TestCase):
         write_fixture_json(self.root / CMAKE_PRESETS_FILE, {"configurePresets": [{"name": "base", "cacheVariables": {"SW_UNIT_TEST_SHARDS": "2"}}, {"name": "Ninja-Release-Server", "inherits": "base"}]})
         self.emscripten = self.root / load_search_paths()["emsdk_tools_subdir"] / WebStage.toolchain_file   # 웹 단계가 짓기 전에 찾는 파일
         write_fixture_file(self.emscripten, "")
+        self.emscripten_version = self.root / load_search_paths()["emsdk_tools_subdir"] / WebStage.version_file
+        write_fixture_file(self.emscripten_version, f'"{load_search_paths()["emsdk_version"]}"\n')
         self.slots = verify_config.CpuSlots(2, self.root / "slots")   # load 단계가 쥐는 토큰 — 이 기계에서 도는 작업자의 토큰과 섞지 않는다
         self.addCleanup(self.slots.close)   # 임시 폴더 정리보다 먼저 돈다(열린 잠금 파일은 Windows 에서 지워지지 않는다)
         patcher = mock.patch.object(preflight_stages, "get_machine_slots", return_value=self.slots)
@@ -383,14 +385,22 @@ class StageTest(PreflightTest):
         WebStage().run(shell)
         self.assertEqual(shell.list_call, ["cmake --preset Web-Shipping", "cmake --build --preset Web-Shipping -- -k 0"])
         self.expect_failure(WebStage(), "--build", f"WINDOWS_FAILED (Web-Shipping build) - Linux 를 돌리지 않는다 sha={SHA}")
+        write_fixture_file(self.emscripten_version, '"0.0.1"\n')
+        self.expect_web_setup(f"설치 판 0.0.1, 고정 판 {load_search_paths()['emsdk_version']}")
+        self.emscripten_version.unlink()
+        self.expect_web_setup("설치 판 없음")
+        write_fixture_file(self.emscripten_version, f'"{load_search_paths()["emsdk_version"]}"\n')
         self.emscripten.unlink()
-        shell = self.shell()
-        with self.assertRaisesRegex(StageFailedError, "setup --platform web"):
-            WebStage().run(shell)
-        self.assertEqual(shell.list_call, [], "조용히 건너뛰지도, 빌드를 띄우지도 않는다")
+        self.expect_web_setup("설치 판 없음")
         dry = self.shell(dry_run=True)
         WebStage().run(dry)   # --dry-run 은 도구가 없는 기계(작업자 워크트리)에서도 명령을 찍는다
         self.assertIn("[dry] cmake --preset Web-Shipping > build/Web-Shipping/Testing/Logs/verify.configure.log", dry.list_line)
+
+    def expect_web_setup(self, found: str) -> None:
+        shell = self.shell()
+        with self.assertRaisesRegex(StageFailedError, f"{found}.*setup --platform web"):
+            WebStage().run(shell)
+        self.assertEqual(shell.list_call, [], "조용히 건너뛰지도, 빌드를 띄우지도 않는다")
 
     def test_web_build_is_not_skipped_by_from(self) -> None:
         for start in ("changed", "cpu", "gpu-release"):
@@ -959,8 +969,8 @@ class RunTest(PreflightTest):
         inputs = ["--preset Ninja-Release", "-L import", "--preset Ninja-Release-Server"]   # 건너뛴 build 가 만드는 것 가운데 뒤 단계의 입력만, build 의 차례대로
         shipping = [*self.REST[:2], "shipping-check", *self.REST[2:]]
         self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, "-cook-development-shaders", self.COOK, self.WEB, *shipping, self.PERIODIC])   # changed 가 쓸 셰이더 · 팩
-        self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, self.WEB, *shipping[1:]], "changed 를 건너뛰면 팩도 굽지 않는다")
-        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "-L import", self.WEB, "-LE ^(load|soak)$", "flaky"])
+        self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, "-cook-development-shaders", self.COOK, self.WEB, *shipping[1:]], "gpu-release 도 셰이더 · 팩을 읽는다")
+        self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "-L import", "-cook-development-shaders", self.COOK, self.WEB, "-LE ^(load|soak)$", "flaky"])
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER])
         self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", "-cook-development-shaders", self.COOK, self.WEB, self.CHANGED, "-LE ^(load|soak)$", "flaky", self.PERIODIC])
@@ -971,9 +981,16 @@ class RunTest(PreflightTest):
         for options in ({}, {"no_linux": True}, {"full": True}, {"start": "gpu-release"}, {"start": "linux"}, {"until": "gpu-release"}):
             with self.subTest(options=options):
                 self.assertFalse(set(self.LOAD) & set(self.order(**options)))
-        self.assertEqual(self.order(start="load", no_linux=True), ["--preset Ninja-Release", *self.LOAD, "flaky"], "--from load 도 Release 를 증분 빌드한 뒤 돈다")
+        self.assertEqual(self.order(start="load", no_linux=True), ["--preset Ninja-Release", "-L import", "-cook-development-shaders", *self.LOAD, "flaky"], "--from load 도 Release 를 짓고 임포트 · 셰이더 굽기를 한 뒤 돈다")
         self.assertEqual(self.order(until="load")[-3:], ["-LE ^(load|soak)$", *self.LOAD])
-        self.assertEqual(self.order(start="load", until="load"), ["--preset Ninja-Release", *self.LOAD], "측정만 본다")
+        self.assertEqual(self.order(start="load", until="load"), ["--preset Ninja-Release", "-L import", "-cook-development-shaders", *self.LOAD], "측정만 본다")
+
+    def test_inputs_of_inputs_are_prepared(self) -> None:
+        """건너뛴 build 는 뒤 단계가 적은 입력이 다시 기대는 것까지 마련한다 — 단계는 바로 읽는 것만 적어도 된다."""
+        with mock.patch.object(LoadStage, "inputs", (WARMED_SHADERS,)):
+            self.assertEqual(self.order(start="load", until="load"), ["--preset Ninja-Release", "-L import", "-cook-development-shaders", *self.LOAD])
+        self.assertLessEqual({preflight_stages.IMPORTED, WARMED_SHADERS}, set(COOKED_PACKS.inputs))
+        self.assertIn(WARMED_SHADERS, preflight_stages.APP_STARTUP.inputs)
 
     def test_passed_run_records_every_stage(self) -> None:
         shell = self.shell()
@@ -991,7 +1008,7 @@ class RunTest(PreflightTest):
         건너뛰기 판정은 진짜 `read_skip_decision` 과 저장소의 Verify.json 이다(기록 파일 · git 만 가짜)."""
         root, old, budgets = get_project_root(), "b" * 40, "Scripts/verify/LoadBudgets.json"
         list_record = ["build", "web", "changed", "cpu", "gpu-release", "load", "tidy", *self.BUILD_STEP_RECORDS, *self.CPU_STEP_RECORDS]
-        only_budget = ["changed", "Server.exe", "vscode-extension", "--cook-shaders", "shipping-check", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Debug", "--preset Web-Shipping"]
+        only_budget = ["changed", "Server.exe", "vscode-extension", "shipping-check", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Debug", "--preset Web-Shipping"]
         for list_changed, skips in (((budgets,), True), ((budgets, "Source/a.cpp"), False)):
             with self.subTest(changed=list_changed), mock.patch.object(verify_record, "get_main_working_tree", return_value=root), \
                     mock.patch.object(verify_record, "read_stages", return_value=dict.fromkeys(list_record, old)), \
@@ -1050,7 +1067,7 @@ class RunTest(PreflightTest):
         self.assertFalse(any(f"verify-history pass cpu {SHA}" in line for line in shell.list_call))
         shell = self.shell(skipped=passed, start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
-        cpu_calls = [line for line in self.commands(shell) if any(word in line for word in ("Server.exe", "vscode-extension", "--cook-shaders"))]
+        cpu_calls = [line for line in self.commands(shell) if any(word in line for word in ("Server.exe", "vscode-extension"))]
         self.assertEqual(cpu_calls, ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid Tools/shader-assist"])
         for record in passed:
             self.assertIn(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)", shell.list_line)
@@ -1090,13 +1107,13 @@ class RunTest(PreflightTest):
         """진 단계와 그 뒤 바뀐 것만 돈 gpu-release 가 통과하면 단계 기록과 build/Verify/ok 가 이 커밋으로 적힌다(push 게이트는 앞 실행의 통과와 이번 통과의 합을 받는다).
         다시 지면 어느 것도 적지 않고, 돌지 않은 통과 단계는 기록에 남는다."""
         stage = "game/a.scenario.xml"
-        for fails, code in ((lambda line: False, 0), ("ctest -j6 --output-on-failure -R", 1)):
+        for fails, code in ((lambda line: False, 0), (lambda line: "-R ^Scenario" in line, 1)):
             with self.subTest(code=code):
                 shell = self.shell(fails, skipped=["build", "changed", "cpu"], no_linux=True)
                 shell.map_resume = {"gpu-release": ("b" * 40, ("Scenario.hub",))}
                 shell.gpu_plan = GpuPlan(("Scenario.hub",), (), "범위", (stage,))
                 self.assertEqual(self.run_all(shell), code)
-                self.assertIn(r"ctest -j6 --output-on-failure -R ^Scenario\.hub$ -LE ^(load|soak)$", shell.list_call)
+                self.assertIn(r"ctest -j6 --output-on-failure -E ^Pack\.CookedContent$ -R ^Scenario\.hub$ -LE ^(load|soak)$", shell.list_call)
                 self.assertEqual(shell.list_plan_pending, [("Scenario.hub",)])
                 self.assertEqual(f"py -3 -m Scripts verify-history pass gpu-release {SHA}" in shell.list_call, code == 0)
                 self.assertEqual(f"py -3 -m Scripts verify-history ok {SHA}" in shell.list_call, code == 0)
@@ -1282,7 +1299,7 @@ class RunTest(PreflightTest):
         built = shell.list_call.index("cmake --build --preset Ninja-Release -- -k 0")
         passed = shell.list_call.index(f"py -3 -m Scripts verify-history pass build.Ninja-Release {SHA}")
         self.assertTrue(cleared < built < passed, "짓기 전에 지우고 지은 뒤 적는다")
-        self.assertIn("ctest -j6 --output-on-failure -LE ^(load|soak)$", shell.list_call)
+        self.assertIn(r"ctest -j6 --output-on-failure -E ^Pack\.CookedContent$ -LE ^(load|soak)$", shell.list_call, "입력으로 구운 팩 항목은 다시 돌지 않는다")
         shell = self.shell("--build --preset Ninja-Release ", start="gpu-release")
         self.assertEqual(self.run_all(shell), 1)
         self.assertFalse(any("verify-history pass build.Ninja-Release" in line for line in shell.list_call), "진 빌드는 기록을 남기지 않는다")
