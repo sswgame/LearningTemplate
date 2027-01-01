@@ -56,7 +56,7 @@ from common.command_output import Problem, Severity, output
 from common.script_command import Command, ScriptContext
 from common.run_process import ExitCode, wait_until
 from common.git import list_tree_changes, read_head_commit
-from common.host_platform import is_windows_host
+from common.file_store import try_lock_file
 from common.key_tables import read_script_time_limit
 from verify.verify_record import make_ctest_exclude, read_quarantine
 from verify.preflight_run import STOP_POLL_SECONDS, BackgroundStage, PreflightRun, list_start_names
@@ -71,18 +71,10 @@ def hold_verify_lock(path: Path) -> IO[bytes] | bool:
     """잠금 파일을 열어 프로세스가 끝날 때까지 배타 잠금을 쥡니다. 다른 프로세스가 쥐고 있으면 False 입니다(돌려준 파일을 닫지 않고 쥔다)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = open(path, "a+b")
-    try:
-        if is_windows_host():
-            import msvcrt
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        handle.close()
-        return False
-    return handle
+    if try_lock_file(handle):
+        return handle
+    handle.close()
+    return False
 
 
 def _list_background_stages() -> list[BackgroundStage]:

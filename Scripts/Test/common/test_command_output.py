@@ -22,7 +22,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common import command_output, script_command  # noqa: E402
-from common.command_output import COLON_PATTERN, MAX_SHOWN_LENGTH, MAX_SHOWN_PROBLEMS, OUTPUT_VARIABLE, PAREN_PATTERN, CommandOutput, Problem, Severity, read_log_problems  # noqa: E402
+from common.command_output import COLON_PATTERN, MAX_SHOWN_LENGTH, MAX_SHOWN_PROBLEMS, OUTPUT_VARIABLE, PAREN_PATTERN, CommandOutput, Problem, Severity, describe_build_failure, format_table_row, read_log_problems  # noqa: E402
 from common.config_file import require_config  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
@@ -239,6 +239,15 @@ class CommandOutputTest(CommandOutputFixture):
         log.write_text("a.h(3,4): warning: 글 [-Wx]\n잡담\na.h(3,4): warning: 글 [-Wx]\nb.json:2: error: 글 [규칙]\n  고치기: 명령\n", encoding="utf-8")
         self.assertEqual([Problem("글", "a.h", 3, 4, Severity.WARNING, "-Wx"), Problem("글", "b.json", 2, code="규칙", fix="명령")], read_log_problems(log))
         self.assertEqual([], read_log_problems(self.root / "없다.log"))
+
+    def test_build_failure_line_and_table_row(self) -> None:
+        log = self.root / "build.log"
+        log.write_text("FAILED: a.obj\na.h(3,4): warning: 글\na.cpp(1,1): error: 글\n", encoding="utf-8")
+        self.assertEqual("a.cpp:1:1: error: 글", describe_build_failure(log))
+        log.write_text("FAILED: a.obj\n", encoding="utf-8")
+        self.assertEqual("FAILED: a.obj", describe_build_failure(log))
+        self.assertEqual("빌드가 졌다", describe_build_failure(self.root / "없다.log"))
+        self.assertEqual("| a b | c\\|d |", format_table_row(("a\nb", "c|d")))
 
 
 class CommandMainTest(CommandOutputFixture):

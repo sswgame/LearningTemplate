@@ -34,9 +34,6 @@ from environment_setup.toolchain_detect import ToolDesc, find_first_existing_fil
 # Windows 의 Tools/LLVM 에는 디버거(lldb.exe)와 그것이 부르는 Python 런타임(임베드 패키지)도 둔다 — 핫 리로드 뒤 브레이크포인트를
 # 자동으로 확인하는 데 쓴다. 이미 있는 키트에 없는 파일만 더하므로 키트를 다시 풀지 않는다(다시 풀면 PCH 를 모두 버린다).
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-
-
 # llvm-lib / llvm-ar 는 LTO 때문에 필요하다. clang 이 -flto 로 내는 .obj 는 LLVM 비트코드라
 # MSVC lib.exe 가 못 읽고(LNK1107), 그러면 CMake 의 `check_ipo_supported` 가 실패해 IPO 가 통째로
 # 꺼진다 — `SW_ENABLE_LTO=ON` 인데도 -flto 가 한 TU 에도 안 걸리고, 아무 오류도 나지 않는다.
@@ -506,9 +503,6 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
 # ------------------------------------------------------------------------------
 # vcpkg: VCPKG_ROOT → PATH → vcpkg_search_roots → Tools/vcpkg → opt-in clone. 명령은 `py -3 -m Scripts setup --install` 이 부른다(setup.py).
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-
-
 VCPKG_TOOL_DESC = ToolDesc(
     name="Vcpkg",
     tools_subdir_key=KEY_VCPKG_TOOLS_SUBDIR,
@@ -720,9 +714,6 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
 # 라이브러리(Dawn · Tint)는 여기가 아니라 ThirdParty/dawn 이 vcpkg 로 받는다.
 # 프리셋은 JSON 이라 이 설정을 읽지 못한다. NDK 판이 경로에 한 번 더 적히므로 `setup` 이 돌 때마다 둘이 같은지 본다(require_presets_match).
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-
-
 PRESET_FILE = get_project_root() / CMAKE_PRESETS_FILE
 
 

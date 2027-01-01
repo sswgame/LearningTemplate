@@ -73,7 +73,7 @@ def _make_store(snapshot: bytes) -> bytes:
 
 class CompareTest(unittest.TestCase):
     def setUp(self) -> None:
-        folder = tempfile.TemporaryDirectory(prefix="outputcompare-")
+        folder = tempfile.TemporaryDirectory(prefix="swoutputcompare-")
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
 
@@ -195,7 +195,7 @@ class CompareTest(unittest.TestCase):
 
 class CaptureTest(unittest.TestCase):
     def test_existing_baseline_is_kept(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="outputcompare-") as folder:
+        with tempfile.TemporaryDirectory(prefix="swoutputcompare-") as folder:
             (Path(folder) / CAPTURE_RECORD).write_text("{}", encoding="utf-8")
             with self.assertRaises(CommandError), mock.patch.object(output_compare, "require_preset_build") as build:
                 capture_outputs(get_project_root(), "Ninja-Release", Path(folder))
@@ -224,7 +224,7 @@ class CaptureTest(unittest.TestCase):
                     Path(values[folder]).mkdir()
             return ProcessResult(0)
 
-        with tempfile.TemporaryDirectory(prefix="outputcompare-") as folder:
+        with tempfile.TemporaryDirectory(prefix="swoutputcompare-") as folder:
             root, out = Path(folder) / "repo", Path(folder) / "out"
             out.mkdir()
             capture = output_compare.OutputCapture(root, "Ninja-Release", out)

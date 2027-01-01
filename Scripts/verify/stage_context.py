@@ -18,7 +18,7 @@ from common.key_tables import ReportKey, ReportType, read_script_time_limit, rea
 from common.script_command import COMMANDS, run_command
 from common.run_process import CancellationToken, ExitCode, run_process, spawn_process
 from common.git import get_main_working_tree
-from common.command_output import OUTPUT_FULL, OUTPUT_VARIABLE, STEP_LINE, Problem, Severity, format_remaining, output, read_log_problems
+from common.command_output import OUTPUT_FULL, OUTPUT_VARIABLE, STEP_LINE, Problem, Severity, describe_build_failure, format_remaining, output, read_log_problems
 from common.include_graph import list_compile_inputs
 from common.host_platform import create_named_semaphore, is_windows_host
 from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
@@ -485,9 +485,7 @@ class StageContext:
         list_problem = [] if self.options.dry_run else read_log_problems(self.root / log)
         self.write_problems(problem for problem in list_problem if problem.severity == Severity.WARNING)   # 진 빌드의 것도 — 다음 실행은 컴파일된 TU 를 다시 컴파일하지 않아 그 경고가 여기에만 나온다
         if code != 0:
-            first = next((problem.format() for problem in list_problem if problem.severity == Severity.ERROR), "") or \
-                next((line for line in read_lines(self.root / log) if "FAILED" in line), "빌드가 졌다")
-            self.record_failure(title, "Build", first, log=log, rerun=" ".join(command))
+            self.record_failure(title, "Build", describe_build_failure(self.root / log), log=log, rerun=" ".join(command))
             raise StageFailedError(title)
 
     def run_tests(self, preset: str, name: str, *filters: str, exclude: Sequence[str] = (), skip_scenarios: Sequence[str] = (),

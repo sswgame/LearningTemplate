@@ -50,7 +50,7 @@ import tempfile
 import time
 from typing import Any, Callable, Sequence
 
-from common.command_output import OUTPUT_VARIABLE, Problem, Severity, format_duration, output, read_log_problems
+from common.command_output import OUTPUT_VARIABLE, Problem, Severity, describe_build_failure, format_duration, output, read_log_problems
 from common.key_tables import ReportKey, ReportType, read_test_report, read_script_time_limit
 from common.host_platform import is_windows_host
 from common.project_paths import get_project_root
@@ -139,8 +139,13 @@ def record_failures(list_failure: list[VerifyFailure]) -> None:
     source = pathlib.Path(os.environ.get(GIT_SOURCE_ENV) or REPO / '.git')
     append_failures(source.parent if source.name == '.git' else REPO, list_failure)
     for failure in list_failure:
-        for problem in failure.find_problems(REPO):   # 클론의 소스는 이 작업 폴더의 같은 파일을 가리킨다
-            output.problem(problem._replace(path=problem.path.removeprefix(f'{CLONE}/')))
+        for problem in failure.find_problems(REPO):
+            _report_clone_problem(problem)
+
+
+def _report_clone_problem(problem: Problem) -> None:
+    """클론의 소스는 이 작업 폴더의 같은 파일을 가리킨다."""
+    output.problem(problem._replace(path=problem.path.removeprefix(f'{CLONE}/')))
 
 
 def _record_failure(run: LinuxRun, item: str, category: str, reason: str, log: str = '', rerun: str = '') -> None:
@@ -149,11 +154,6 @@ def _record_failure(run: LinuxRun, item: str, category: str, reason: str, log: s
 
 def _read_log(path: str) -> str:
     return pathlib.Path(path).read_text(encoding='utf-8', errors='replace') if pathlib.Path(path).exists() else ''
-
-
-def _find_build_error(log: str) -> str:
-    """실패 요약에 적을 빌드의 첫 오류 줄."""
-    return next((line for line in _read_log(log).splitlines() if 'error:' in line or 'FAILED:' in line), '빌드가 졌다')
 
 
 def record_unit_failures(run: LinuxRun, title: str, log: str, rerun_case: str) -> None:
@@ -391,9 +391,9 @@ def build_clone(run: LinuxRun) -> int:
     log = f'{RELEASE}.build.log'
     for problem in read_log_problems(pathlib.Path(log)):
         if problem.severity == Severity.WARNING:
-            output.problem(problem._replace(path=problem.path.removeprefix(f'{CLONE}/')))
+            _report_clone_problem(problem)
     if built != 0:
-        _record_failure(run, 'Linux-Release build', 'Build', _find_build_error(log), log, rerun)
+        _record_failure(run, 'Linux-Release build', 'Build', describe_build_failure(pathlib.Path(log)), log, rerun)
         return built
     pathlib.Path(BUILT_TREE).write_text(tree.label + '\n', encoding='utf-8')
     # 임포트 산출물과 장부(`import.stamp`)는 Content 에 커밋돼 클론에 있다 - 장부가 바이트 해시라 다시 임포트하지 않고 대조만 한다(Linux 임포트는 느리다).
@@ -437,7 +437,7 @@ def configure_and_build(run: LinuxRun, preset: str, targets: Sequence[str], tsan
         _record_failure(run, f'{preset} configure', 'Build', '구성이 졌다', f'{build_dir}.configure.log')
         return 1
     if run_in_shell(f'{make_build_command(build_dir, run.jobs, targets)} > {build_dir}.build.log 2>&1').returncode != 0:
-        _record_failure(run, f'{preset} build', 'Build', _find_build_error(f'{build_dir}.build.log'), f'{build_dir}.build.log')
+        _record_failure(run, f'{preset} build', 'Build', describe_build_failure(pathlib.Path(f'{build_dir}.build.log')), f'{build_dir}.build.log')
         return 1
     return 0
 

@@ -29,10 +29,6 @@ from common.script_command import Command, CommandError, ScriptContext, to_wsl_p
 # ------------------------------------------------------------------------------
 # @file server_image.py(`ServerImageCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 SERVER_EXECUTABLE = "Server"
 INSTALL_ROOT = PurePosixPath("/opt/swserver")
 CONFIG_ROOT = PurePosixPath("/etc/swserver")

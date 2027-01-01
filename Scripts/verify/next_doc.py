@@ -25,7 +25,6 @@ find-stale — check-done 은 커밋이 꼬리말을 적어야 잡아서, 꼬리
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import re
 from pathlib import Path
@@ -34,7 +33,7 @@ from typing import Callable, Iterable, Sequence
 from common.command_output import Problem, Severity, output
 from common.comment_text import CODE_SPAN
 from common.script_command import Command, CommandError, ScriptContext
-from common.run_process import ExitCode
+from common.run_process import MAX_PROCESS_WORKERS, ExitCode, map_in_threads
 from common.git import list_tree_changes, read_blobs, run_git, run_git_or_raise, search_tracked_files
 from common.project_constants import NEXT_DOCUMENT, PUSHED_BASE
 from common.repo_index import make_file_scope
@@ -297,8 +296,7 @@ def _find_gone_signals(root: Path, list_line: list[tuple[int, str, str]]) -> dic
         return set_born_name, read_files(born) if any(map_reference[number][1] & set_missing_path for number in list_number) else []
 
     map_signal: dict[int, list[tuple[str, str]]] = {}
-    with ThreadPoolExecutor() as pool:   # 옛 트리 훑기는 서로 기대지 않는다
-        list_born_fact = list(pool.map(read_born, map_born))
+    list_born_fact = list(map_in_threads(read_born, map_born, MAX_PROCESS_WORKERS))   # 옛 트리 훑기는 서로 기대지 않는다
     for (born, list_number), (set_born_name, born_files) in zip(map_born.items(), list_born_fact):
         for number in list_number:
             set_name, set_path = map_reference[number]

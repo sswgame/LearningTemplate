@@ -214,10 +214,6 @@ def select_staged_packs(project_root: Path, pack_dir: Path, game: str, *, includ
 # 팩(`.pack`)의 항목 경로 목록을 읽는다 — 배포 확인(`shipping-check`)이 "굽은 팩에 이것이 들었는가" 를 본다.
 # 레이아웃의 원본은 `Source/Engine/Data/Content/Pack/PackHeader.h` 의 `PackHeader`(파일 끝 96 바이트)다. 페이로드는 풀지 않는다(경로 목록은 압축하지 않는다).
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 #: `PackHeader` — 매직 · 판 · DLC · 압축 · 암호화 · 섹터 · 플래그 · 파일 수 · 색인 자리와 크기 · 경로 목록 자리와 크기 · 페이로드 · 블록 표 · 블록 해시 · 블록 수 · 블록 크기 · 마운트 우선순위 · 예약.
 HEADER = struct.Struct("<4sIIBBHHIQQQQQQQIIi6s")
 MAGIC = b"SWPK"
@@ -326,10 +322,6 @@ class SortPackManifestCommand(Command):
 # ------------------------------------------------------------------------------
 # 콘텐츠(`ContentModulesCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 CONTENT_SUFFIX = (".scene.xml", ".prefab.xml")
 SCOPE_SEPARATOR = "::"
 

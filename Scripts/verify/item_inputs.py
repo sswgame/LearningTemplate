@@ -26,6 +26,7 @@ from typing import Callable, Iterable, Mapping
 
 from assets.asset_guid import CONTENT_FOLDER, find_asset_id
 from common.content_layout import SCENARIO_SUFFIX, GoldenMetaError, find_golden_scenario, is_golden_path
+from common.file_store import file_sha256
 from common.git import list_tracked_files, run_git_bytes_or_raise, run_git_or_raise
 from verify.affected_tests import find_asset_of, find_referrer_closure, read_reference_map
 from verify.verify_record import find_input_changes, read_non_input_paths, read_passed_items, update_passed_items
@@ -123,8 +124,7 @@ class InputReader:
             stat = path.stat()
             key = (path.as_posix(), stat.st_mtime_ns, stat.st_size)
             if key not in self._map_binary:
-                with path.open("rb") as file:
-                    self._map_binary[key] = hashlib.file_digest(file, "sha256").hexdigest()
+                self._map_binary[key] = file_sha256(path)
             map_digest[f"Bin/{path.relative_to(self._bin_dir).as_posix()}"] = self._map_binary[key]
         return map_digest
 

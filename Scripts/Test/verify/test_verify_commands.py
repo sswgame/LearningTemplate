@@ -263,9 +263,6 @@ class BuildFolderCheckTest(unittest.TestCase):
 # 규칙: 읽기 · 쓰기 위치는 늘기만 하는 uint32, 칸은 `위치 & (용량 - 1)`. C++ 생산자 쪽은 RingBufferTest.ExternalConsumerReadsByPositionMask 가 같은 규칙을 잰다.
 # node 는 웹 빌드(emsdk)에만 필요해 없으면 건너뛴 것으로 보고한다.
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-
-
 WEB_AUDIO_BACKEND_PATH = Path(__file__).resolve().parents[3] / "Source" / "Engine" / "Audio" / "Web" / "WebAudioBackend.js"
 
 HARNESS = r"""

@@ -31,10 +31,6 @@ from generators.third_party_notices import read_installed_status, read_manifest_
 # ------------------------------------------------------------------------------
 # 리플렉션 파서가 대상마다 쓴 칸 목록(`AssetReferenceFieldListCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 GAME_OWNER_PREFIX = "game:"   # 게임 주인 `game:<폴더>`(CMake CONTENT_OWNER)
 GENERATOR_PATH = "Scripts/generators/build_steps.py"
 KEY_FIELD = "listProperty"                     # 경로 칸 이름 전부(검사 · 옮기기가 읽는다)
@@ -140,10 +136,6 @@ class AssetReferenceFieldListCommand(Command):
 # ------------------------------------------------------------------------------
 # 전용 서버가 짓지 않는 소스(`ClientOnlyTypesCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 #: 인자가 여러 줄에 걸친 `REFLECT( …,\n … )` 도 잡는다(괄호 한 겹 안의 괄호까지) — 한 줄만 보던 꼴은 두 줄 REFLECT 아바타를 표에서 빠뜨려 서버 쿠킹이 졌다.
 REFLECTED_TYPE = re.compile(r"^\s*REFLECT\s*\((?:[^()]|\([^()]*\))*\)\s*\n\s*(?:class|struct)\s+(?:SW_\w+\s+)?(\w+)", re.M)
 
@@ -352,10 +344,6 @@ class CookCodeDigestCommand(Command):
 # ------------------------------------------------------------------------------
 # 정적 모듈 구성(`CookIfInputsChangedCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 #: 쿠커 실행 파일 폴더(`--binaries`)에서 지문에 넣는 파일 — 실행 파일 · 공유 라이브러리(`.so.1` 도) · 그 설정(JSON). 개발 빌드 Bin 에는 실행 로그 · 사진이 쌓여 바뀔 때마다 다시 구웠다.
 LIST_BINARY_SUFFIX = {"", ".exe", ".dll", ".json"}
 COMMAND_SEPARATOR = "--then"
