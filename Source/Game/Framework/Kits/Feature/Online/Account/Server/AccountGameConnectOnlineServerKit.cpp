@@ -3,6 +3,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Network/Session/NetConnectSecurity.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 
@@ -55,12 +56,11 @@ namespace sw
                 if ( kitConfig._serverName.empty() )
                     return unexpected( Error{ Error::Type::InvalidArgument, "gameConnect needs _serverName - the name game tickets are issued for" } );
                 _serverName = std::move( kitConfig._serverName );
-                uint8          arrTicketKey[LoginTicketAuthority::kMasterKeySize];
-                expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, arrTicketKey );
+                Secret32       ticketKey; // 어느 길로 나가도 지운다
+                expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, ticketKey.reveal() );
                 if ( readMasterKeyResult.has_value() == false )
                     return readMasterKeyResult;
-                _ticketAuthority.initialize( &_crypto, arrTicketKey );
-                Memory::secureZero( arrTicketKey, sizeof( arrTicketKey ) );
+                _ticketAuthority.initialize( &_crypto, ticketKey.reveal() );
                 return {};
             }
 

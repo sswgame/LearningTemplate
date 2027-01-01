@@ -395,9 +395,10 @@ namespace
             message._bodyKey  = "body.key";
             message._deepLink = "mailbox";
             _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() );
+            SW_EXPECT_TRUE( _dispatcher.getOpenJobCount() > 0 ); // 결함: 드레인이 발송기를 세지 않아 보내는 중인 알림을 두고 서버가 내려갔다
             SW_EXPECT_TRUE( test::ProviderEndpointTestUtil::pollUntil( [this]()
             { poll(); }, [this]()
-            { return PushNotificationDispatcherTestAccess::getPendingJobCount( _dispatcher ) == 0 && PushNotificationDispatcherTestAccess::getInFlightCount( _dispatcher ) == 0; } ) );
+            { return _dispatcher.getOpenJobCount() == 0; } ) );
         }
     };
 
@@ -509,6 +510,7 @@ SW_TEST_CASE_F( PushEndToEndTest, APNSForbiddenWaitsBeforeSigningAgain )
     }
     SW_EXPECT_EQUAL( size_t( 1 ), _apns._listRequest.size() );                                   // 다시 서명하지 않아 보내지도 않았다
     SW_EXPECT_EQUAL( 1, PushNotificationDispatcherTestAccess::getInFlightCount( _dispatcher ) ); // 버리지 않고 간격 뒤에 다시 보낸다
+    SW_EXPECT_EQUAL( 1, _dispatcher.getOpenJobCount() );                                         // 재시도를 기다리는 배달도 드레인이 기다린다
     SW_EXPECT_EQUAL( uint64( 0 ), PushNotificationDispatcherTestAccess::getStats( _dispatcher )._deliveredCount );
 }
 
