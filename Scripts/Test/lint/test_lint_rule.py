@@ -159,7 +159,7 @@ class LintRuleTest(unittest.TestCase):
         # 이 파일의 표본 규칙(`WordRule`)은 빼고 센다. 이 파일은 `lint.lint` 를 import 해 그것이 거쳐 쓰는 정의가 모두 한 번 더 세어진다.
         with mock.patch.object(LintRule, "__subclasses__", return_value=[type(rule) for rule in map_rule.values()]):
             counter = lint_rule.count_definition_users.__wrapped__()
-        for path, name, list_expected in (("Scripts/common/cpp_text.py", "find_function_spans", ["code-patterns"]), ("Scripts/common/cpp_text.py", "find_gap_list", ["cpp-style"]),
+        for path, name, list_expected in (("Scripts/common/cpp_text.py", "find_function_spans", []), ("Scripts/common/cpp_text.py", "find_gap_list", ["cpp-style"]),
                                           ("Scripts/common/content_layout.py", "find_scenario_uses", ["feature-refs"]), ("Scripts/common/config_file.py", "wrap_long_line", ["assets"]),
                                           ("Scripts/common/cpp_text.py", "strip_comments_and_strings", [])):
             with self.subTest(path=path, name=name), mock.patch.object(lint_rule, "find_changed_definitions", return_value=frozenset({name})), \

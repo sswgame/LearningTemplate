@@ -245,7 +245,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 - 함수의 동사는 본문이 한 약속을 지킨다: `sw_require_*` 는 `FATAL_ERROR` 로 멈추고, `sw_check_*` 는 결과를 `PARENT_SCOPE` 로 돌려주며 멈추지 않는다(`_cmakeVerbs`).
 - 로그는 `sw_log(<단계> <모드> <글>)`(cmake/Modules/Config/Log.cmake)로 찍는다. `[SW-<단계>] ` 가 붙어 CMake · 외부 라이브러리 출력과 갈린다. 단계는 파일 자리가 정한다(강제: 린트 `cmake-log-prefix`).
-- **`macro()` 금지** — 지역이 모두 호출자로 샌다. `function()` + `set(<name> … PARENT_SCOPE)` 를 쓴다(3.24 를 요구하므로 `return(PROPAGATE)` 는 없다). 호출자 범위에서 돌아야 하는 본문만 이유 한 줄과 함께 macro.
+- **`macro()` 금지**(린트 `conventions` 강제) — 지역이 모두 호출자로 샌다. `function()` + `set(<name> … PARENT_SCOPE)` 를 쓴다(3.24 를 요구하므로 `return(PROPAGATE)` 는 없다). 호출자 범위에서 돌아야 하는 본문만 이유 한 줄과 함께 macro.
 - 개명은 저장소 밖(스크래치패드)의 쌍 표로 `py -3 -m Scripts rename-symbol --pairs <표>.json` 을 돌린다(저장소 안 표는 도구가 거절한다. 지역은 `"scope": "cmake"`, `_bannedNames` 에 올리지 않으려면 `"ban": false`). 저장소에는 `NamingWordsBannedNames.json` 의 `_bannedNames` 줄(옛 → 새 안내)만 남는다. 옛 바닥에서 갈라진 갈래를 합친 뒤에는 `rename-symbol --reapply`(표 없음)로 남은 옛 이름을 바꾼다.
 
 ### Python
@@ -261,7 +261,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 | 모듈 · 클래스 상수, 열거 멤버 | `UPPER_CASE`, 함수 지역 상수는 `snake_case` 지역 |
 | 바깥 API 재정의 | 바깥 철자(`setUp` · `do_POST`), `NamingWords.json` `_keep` 에 올린다 |
 | CLI 하위 명령 · 린트 규칙 id | `kebab-case`, 명령 이름은 명령 표(`common/script_command.py` 의 `COMMANDS`)에 한 줄로 적는다(테스트 `Scripts.ScriptCommand` 가 표와 클래스를 맞춘다) |
-| 검사 | 문제를 돌려주면 `find_<what>_problems`, 멈추면 `require_<what>`, 오류나 판정을 돌려주면 `validate_<what>`, bool 은 `is_` · `has_`. `check_` 는 쓰지 않는다(CMake `CheckXXX` 류 탐지만). `_banned` 동사 · `_bannedTerms` 는 스크립트 이름에도 적용된다 |
+| 검사 | 문제를 돌려주면 `find_<what>_problems`, 멈추면 `require_<what>`, 오류나 판정을 돌려주면 `validate_<what>`, bool 은 `is_` · `has_`. `check_` 는 쓰지 않는다(린트 `conventions` 강제. CMake `CheckXXX` 류 탐지만). `_banned` 동사 · `_bannedTerms` 는 스크립트 이름에도 적용된다 |
 | 예외 | 오류는 `Error` 로 끝낸다(`StageFailedError`). 오류가 아닌 멈춤 신호는 안 붙인다(`RunStop`, `_keep`) |
 | Python 이 주인인 계약의 JSON 키(`CookContract.json` · 손으로 읽는 임포트 설정) | `snake_case`. 리플렉션으로 읽는 키는 C++ 멤버 이름을 지킨다(`_width`) |
 | 셸 스크립트 · 함수 | `snake_case` |
@@ -308,7 +308,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 
 - 뜻이 안 보이는 약어를 쓰지 않고(`_position`, `_pos` 아님) HLSL 예약어(`sample` · `point` · `texture` …)를 이름으로 쓰지 않는다. <!-- keep-old-name -->
 - 머티리얼 구조체 필드(`SW_MATERIAL_BEGIN`)는 문자열로 묶인다: `.material` 속성과 C++ 매개변수가 `_` 를 포함한 필드 이름이다. 채움 칸은 이름을 짓지 않고 `SW_MATERIAL_PADDING( n );` 로만 적는다(앞말은 엔진이 define 으로 내려주고 머티리얼은 그 선언으로 채움 칸을 가린다).
-- `py -3 -m Scripts format` 이 셰이더를 서식화한다. 컴퓨트 진입점은 `[numthreads(…)]` 가 아니라 `SW_NUMTHREADS( x, y, z )`.
+- `py -3 -m Scripts format` 이 셰이더를 서식화한다. 컴퓨트 진입점은 `[numthreads(…)]` 가 아니라 `SW_NUMTHREADS( x, y, z )`(린트 `conventions` 강제).
 
 #### String-bound names
 
