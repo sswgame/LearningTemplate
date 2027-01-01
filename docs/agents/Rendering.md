@@ -36,6 +36,7 @@
 - 순서에 기대는 머티리얼에 `renderQueue` 를 적지 않는다(불투명 띠는 `OpaqueDrawOrder` 가 정한다).
 - 인스턴스 모델은 둘이다. 에셋 변형은 자식 머티리얼(`_base` — 렌더 상태 · `alphaMode` · `renderQueue` · 정적 스위치 · 멀티 컴파일 · 값), 실행 중 값은 `MaterialInstance::create`(값 · 텍스처 · 런타임 스위치만, 드로우마다 PSO 를 가르지 않는다). 자식의 `_permutations` 는 부모와 이름으로 합치니 더할 define · 바꿀 스위치만 적는다.
 - permutation(변형을 따로 컴파일하는 축)과 define(전처리 값)은 나눠 선언하고, 머티리얼마다 둘 다 지정할 수 있어야 한다(사용자 결정 2027-01-01. 지금 구조는 셰이더 개편에서 맞춘다).
+- 머티리얼 파라미터의 기본값은 셰이더 쪽 한 곳에 선언하고 `.material` 은 바꿀 값만 적는다. 적지 않은 칸은 기본값을 쓰고, 기본값도 없으면 오류다(사용자 결정 2027-01-01. 지금은 모든 칸을 적어야 하며 셰이더 개편에서 맞춘다).
 - 외형 부품을 합칠지는 캐릭터마다 `CharacterAppearanceComponent` 의 `_bMergeParts` 로 고른다. 기본은 따로 그리기(부품이 메시를 공유)이고, 합치기는 오래 유지되는 차림에 켠다(사용자 결정 2026-12-31).
 - 머티리얼을 묻는 게임 · 도구 코드는 배포에서도 되는 멤버를 쓴다(`isKeywordEnabled` · `isDrawnByPass` · `getShaderPath` · `getCachedShaderDefines`; `Material` · `MaterialInstance` 같은 이름). define 목록을 훑어 판정하지 않는다.
 - 읽지 않은 머티리얼은 `MaterialTagIndex::loadMounted` 의 `findByKeyword` · `findByShaderPath` · `findDrawnByPass` 로 찾는다. 실행 중 켠 런타임 스위치는 색인에 없다.
