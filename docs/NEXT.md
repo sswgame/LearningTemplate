@@ -61,7 +61,7 @@
 - 이번 묶음은 나누지 않고 한 번에 검증 · push 한다(사용자 결정 2027-01-01).
 - 리플렉션 개편에서 값 · 바이트를 바꾸는 여섯을 적용한다(사용자 결정 2027-01-01, `LT-wt/notes/reflection-restructure.md` 5 절): 쿠킹 지문에 단위 · 런타임 메타데이터, 읽은 뒤 처리 일치, `InstancedStructText` 칸 이름 규칙, 소프트 읽기는 그 칸만 버림, `_schemaVersion` 제거(다음 JSON 저장 판에서), 범위 밖 `float32` 거절.
 - 함수 이름 표(`LT-wt/notes/function-naming*.tsv`)를 적용할 때 함께 처리한다: `slot-rename.tsv` 두 줄(`tryGetQueryNanos` · `findOrAssignGamepadIndex`)의 새 이름, `…Internal` 꼬리 15 개, `Autoplay` · `CodePoint` 철자, `linearToDb` 와 겹치는 `toDecibel`.
-- 주석 정리(`comment-edit`, 파일 이동 · 이름 변경 뒤) 때 날짜 · 사용자 결정 · sha · 옛 이름 주석을 0 으로 만들고 `comment-refs` 검사에 넣는다. Python 파일 중간에 남은 `#!` · `coding` 줄도 지운다(`LT-wt/notes/comment-tool.md`).
+- 주석 정리(`comment-edit`, 파일 이동 · 이름 변경 뒤) 때 날짜 · 사용자 결정 · sha · 옛 이름 주석을 0 으로 만들고 `comment-refs` 검사에 넣는다(`LT-wt/notes/comment-tool.md`).
 - `Testing.md` 가 적은 부하 판정(p99 ≤ 33.3 ms · 50 ms 초과 0 회)이 `load_budget.py` 에 없다. 문서대로 구현한다(`LT-wt/notes/convention-audit-5.md`).
 - 컨테이너 칸 편집이 되돌리기에 남지 않는 UI 미리보기 패널을 고치고, 에디터 환경설정 저장이 컨테이너 칸의 값을 잃지 않게 한다(`LT-wt/notes/reflect-defects.md`, 에디터 개편과 함께).
 - `CppStyle.md` 의 새 결정에 맞춘다(사용자 결정 2027-01-01): 생성자 목록에서 빠진 클래스 형 필드 962 칸을 `{}` 로 적고, 값 하나를 bool + 출력 인자로 주는 곳은 `optional<T>` 로 바꾼다. 큰 배열은 0 채움 비용을 확인한다.

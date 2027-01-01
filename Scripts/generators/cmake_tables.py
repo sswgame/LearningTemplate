@@ -38,9 +38,6 @@ from generators.generator_output import (CodeGenerator, GeneratorError, format_c
 #
 # 층 이름: 묶음 폴더(`EDITOR_GROUP_FOLDERS`)의 `<묶음>/<하위 폴더>`(묶음 바로 아래 파일은 `<묶음>`), 그 밖의 최상위 폴더, `Source/Editor` 바로 아래 파일은 `<root>`.
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
 
 EDITOR_LAYERS_TAG = "EditorLayers"
 RULE_FILE = get_layer_table_path("Editor")
@@ -333,9 +330,6 @@ class EditorLayersGenerator(CodeGenerator):
 #
 # 층 방향과 `[folderGuard]`(폴더 → 막는 헤더)는 린트 `layers`(`common/layer_rules.py`)가 include 그래프를 끝까지 따라가 판정한다. 여기서는 표가 낡지 않았는지만 본다.
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
 
 MODULE_LAYERS_TAG = "ModuleLayers"
 
@@ -540,9 +534,6 @@ class NetworkTestTableGenerator(CodeGenerator):
 # ------------------------------------------------------------------------------
 # `Scripts/common/project_constants.py` 의 상수를 CMake 가 그대로 읽는 `set(`CMakeConstantsCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
 
 CMAKE_CONSTANTS_TAG = "CMakeConstants"
 

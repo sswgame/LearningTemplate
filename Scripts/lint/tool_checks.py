@@ -18,7 +18,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.command_output import Problem, Severity, output
+from common.command_output import Problem, Severity, format_duration, output
 from common.app_run import flag, option
 from common.config_file import read_json, require_table, require_value
 from common.file_store import ResultCache, file_sha256, to_cache_key
@@ -258,7 +258,7 @@ class TidyCommand(Command):
                 list_run.append((entry, key))
             else:
                 list_result.append((entry["file"], 0, cached))
-        output.detail(f"[tidy] 캐시 적중 {len(list_result)}/{len(list_entry)} TU ({time.monotonic() - started:.0f} 초)")
+        output.detail(f"[tidy] 캐시 적중 {len(list_result)}/{len(list_entry)} TU ({format_duration(time.monotonic() - started)})")
         with tempfile.TemporaryDirectory(prefix="sw-tidy-") as database_dir:
             (Path(database_dir) / "compile_commands.json").write_text(json.dumps([entry for entry, _ in list_run]), encoding="utf-8")
             admission = MemoryAdmission("tidy", (os.cpu_count() or 2) - 2, tree_root)
@@ -301,7 +301,7 @@ class TidyCommand(Command):
             output.detail(f"{count:6d}  {check}{'  (오류 ' + str(errors[check]) + ')' if errors[check] else ''}")
         out_of_memory = f"(메모리 부족 {out_of_memory_count} - 겹친 일 탓일 수 있다, --files 로 다시 돌려 가른다)" if out_of_memory_count else ""
         output.result(f"[tidy] TU {len(list_entry)}, 진단 {len(list_diagnostic)}(오류 {sum(errors.values())}), 실패한 TU {error_count}{out_of_memory}, "
-              f"{time.monotonic() - started:.0f} 초")
+              f"{format_duration(time.monotonic() - started)}")
         for line in list_skip_line:
             output.detail(line)
         return ExitCode.FAILURE if error_count or skip_failed else ExitCode.PASSED
@@ -753,5 +753,5 @@ class ShaderSyntaxCommand(Command):
         for (_, diagnostic), list_label in report.map_variant.items():
             output.problem(Problem(f"{diagnostic.message} — {list_label[0]}{f' 외 변형 {len(list_label) - 1} 개' if len(list_label) > 1 else ''}", diagnostic.path.as_posix(),
                                    diagnostic.line, diagnostic.column, Severity(diagnostic.severity)))
-        output.add_summary(f"{len(list_job)}개 가운데 오류 {failed_count}개 · 캐시 적중 {hit_count}/{len(list_job)} ({time.monotonic() - started:.0f} s)")
+        output.add_summary(f"{len(list_job)}개 가운데 오류 {failed_count}개 · 캐시 적중 {hit_count}/{len(list_job)} ({format_duration(time.monotonic() - started)})")
         return ExitCode.FAILURE if failed_count else ExitCode.PASSED
