@@ -131,26 +131,24 @@ namespace sw
         static void mergeBalances( const vector<LedgerBalance>& listChange, vector<LedgerBalance>& inoutListBalance );
         /** @brief 개체 @p item 의 상태를 @p inoutListItem 에 덮거나 더합니다. */
         static void mergeItem( const LedgerItem& item, vector<LedgerItem>& inoutListItem );
-        /** @brief 지갑의 다음 쪽을 기다리는 중이면 true 입니다. */
-        bool isCollectingWallet() const { return _walletPages._nextAssetID.isEmpty() == false; }
 
     private:
-        vector<LedgerBalance>       _listBalance;
-        vector<LedgerBalance>       _listStash;
-        vector<EconomyListingView>  _listListing;
-        optional<int64>             _monthPaid;
-        vector<EconomyHistoryEntry> _listHistory;
-        vector<EconomyPurchaseUse>  _listPurchaseUse;
-        vector<LedgerItem>          _listItem;
-        EconomyWalletReply          _walletPages;              ///< 모으는 중인 지갑. `_nextAssetID` 가 비면 모으는 중이 아니다
-        vector<LedgerBalance>       _listWalletChangedBalance; ///< 모으는 동안 바뀐 잔액. 먼저 읽은 쪽보다 새것이다
-        vector<LedgerItem>          _listWalletChangedItem;    ///< 모으는 동안 바뀐 개체 상태
-        vector<PendingWear>         _listPendingWear;
-        EconomyWorkshopRequest      _wearRequest; ///< 결과를 모르는 마모 보고. 다시 보낼 때 본문이 같아야 하므로 그 뒤에 닳은 것은 `_listPendingWear` 에 쌓는다
-        NetIdempotencyKey           _wearKey;     ///< `_wearRequest` 의 키. 무효면 결과를 기다리는 보고가 없다
-        float32                     _maxWearPerReport;
-        int32                       _stashSlotCount;
-        uint32                      _revision;
-        uint8                       _bWearSending; ///< `_wearRequest` 의 응답을 기다린다
+        vector<LedgerBalance>                _listBalance;
+        vector<LedgerBalance>                _listStash;
+        vector<EconomyListingView>           _listListing;
+        optional<int64>                      _monthPaid;
+        vector<EconomyHistoryEntry>          _listHistory;
+        vector<EconomyPurchaseUse>           _listPurchaseUse;
+        vector<LedgerItem>                   _listItem;
+        OnlinePagedReply<EconomyWalletReply> _walletPages;              ///< 모으는 중인 지갑
+        vector<LedgerBalance>                _listWalletChangedBalance; ///< 모으는 동안 바뀐 잔액. 먼저 읽은 쪽보다 새것이다
+        vector<LedgerItem>                   _listWalletChangedItem;    ///< 모으는 동안 바뀐 개체 상태
+        vector<PendingWear>                  _listPendingWear;
+        EconomyWorkshopRequest               _wearRequest; ///< 결과를 모르는 마모 보고. 다시 보낼 때 본문이 같아야 하므로 그 뒤에 닳은 것은 `_listPendingWear` 에 쌓는다
+        NetIdempotencyKey                    _wearKey;     ///< `_wearRequest` 의 키. 무효면 결과를 기다리는 보고가 없다
+        float32                              _maxWearPerReport;
+        int32                                _stashSlotCount;
+        uint32                               _revision;
+        uint8                                _bWearSending; ///< `_wearRequest` 의 응답을 기다린다
     };
 } // namespace sw

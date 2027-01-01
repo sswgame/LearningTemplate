@@ -48,7 +48,7 @@ namespace sw
         _listHistory.clear();
         _listPurchaseUse.clear();
         _listItem.clear();
-        _walletPages = EconomyWalletReply{};
+        _walletPages.reset();
         _listWalletChangedBalance.clear();
         _listWalletChangedItem.clear();
         _listPendingWear.clear(); // 앞 계정의 장비다
@@ -200,7 +200,7 @@ namespace sw
         if ( listBalance.empty() )
             return;
         applyBalances( listBalance, EconomyBalanceUpdate::Changed );
-        if ( isCollectingWallet() )
+        if ( _walletPages.isCollecting() )
         {
             mergeBalances( listBalance, _listWalletChangedBalance );
             return; // 모르는 개체는 다 모은 뒤에 본다
@@ -219,37 +219,28 @@ namespace sw
     {
         if ( request._afterAssetID.isEmpty() )
         {
-            _walletPages = reply;
             _listWalletChangedBalance.clear();
             _listWalletChangedItem.clear();
         }
-        else if ( request._afterAssetID == _walletPages._nextAssetID )
-        {
-            _walletPages._listBalance.insert( _walletPages._listBalance.end(), reply._listBalance.begin(), reply._listBalance.end() );
-            _walletPages._listItem.insert( _walletPages._listItem.end(), reply._listItem.begin(), reply._listItem.end() );
-            _walletPages._nextAssetID = reply._nextAssetID;
-        }
-        else
-        {
+        if ( _walletPages.add( request._afterAssetID, reply ) == false )
             return; // 함께 청한 다른 지갑이 먼저 다 모였다
-        }
-        if ( isCollectingWallet() )
+        if ( _walletPages.isCollecting() )
         {
-            (void)call<EconomyGetWalletMethod>( EconomyWalletRequest{ _walletPages._nextAssetID }, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyWalletReply>, &EconomyClient::onWalletPageReplied, this ) );
+            (void)call<EconomyGetWalletMethod>( EconomyWalletRequest{ _walletPages.getNextCursor() }, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyWalletReply>, &EconomyClient::onWalletPageReplied, this ) );
             return;
         }
         // 다 모은 뒤에 한 번에 바꾼다 — 앞 쪽만 넣으면 뒤 쪽의 장비를 잃은 것으로 보고 가방에서 뺀다
-        _monthPaid        = _walletPages._monthPaid;
-        _listPurchaseUse  = std::move( _walletPages._listPurchaseUse );
-        _listItem         = std::move( _walletPages._listItem );
-        _maxWearPerReport = _walletPages._maxWearPerReport;
+        EconomyWalletReply wallet = _walletPages.take();
+        _monthPaid                = wallet._monthPaid;
+        _listPurchaseUse          = std::move( wallet._listPurchaseUse );
+        _listItem                 = std::move( wallet._listItem );
+        _maxWearPerReport         = wallet._maxWearPerReport;
         for ( const LedgerItem& item : _listWalletChangedItem )
         {
             mergeItem( item, _listItem );
         }
         const vector<LedgerBalance> listChanged = std::move( _listWalletChangedBalance );
-        applyBalances( _walletPages._listBalance, EconomyBalanceUpdate::Snapshot );
-        _walletPages = EconomyWalletReply{};
+        applyBalances( wallet._listBalance, EconomyBalanceUpdate::Snapshot );
         _listWalletChangedBalance.clear();
         _listWalletChangedItem.clear();
         applyChangedBalances( listChanged );
@@ -257,11 +248,9 @@ namespace sw
 
     void EconomyClient::onWalletPageReplied( const OnlineResult<EconomyWalletReply>& result )
     {
-        if ( result.isOk() || isCollectingWallet() == false )
-            return;
         // 모으는 중으로 남으면 모르는 장비가 들어와도 지갑을 다시 청하지 않는다. 캐시는 그동안의 변경까지 이미 들어 있다
-        SW_LOG_WARNING_ID( "EconomyClient.WalletPageFailed", "지갑의 다음 쪽을 받지 못해 모으던 지갑을 버립니다(오류 %#)", result._errorCode );
-        _walletPages = EconomyWalletReply{};
+        if ( _walletPages.discardOnFailure( result ) )
+            SW_LOG_WARNING_ID( "EconomyClient.WalletPageFailed", "지갑의 다음 쪽을 받지 못해 모으던 지갑을 버립니다(오류 %#)", result._errorCode );
     }
 
     void EconomyClient::onCallSucceeded( NetMessageKey<EconomyBrowseMarketMethod>, const EconomyMarketRequest& request, const EconomyMarketReply& reply )
@@ -278,7 +267,7 @@ namespace sw
         if ( reply._item._assetID.isEmpty() == false )
         {
             mergeItem( reply._item, _listItem );
-            if ( isCollectingWallet() )
+            if ( _walletPages.isCollecting() )
                 mergeItem( reply._item, _listWalletChangedItem );
         }
         ++_revision;
@@ -308,7 +297,7 @@ namespace sw
     {
         // 지급 응답은 이번 달 결제 금액을 싣지 않는다 — 지갑을 다시 받을 때까지 "모름" 이다
         _monthPaid.reset();
-        _walletPages = EconomyWalletReply{}; // 모으던 지갑의 금액은 결제 전 것이다
+        _walletPages.reset(); // 모으던 지갑의 금액은 결제 전 것이다
         applyChangedBalances( reply._listBalance );
     }
 

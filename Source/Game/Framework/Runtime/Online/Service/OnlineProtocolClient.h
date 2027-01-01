@@ -35,6 +35,63 @@ namespace sw
     using OnlineReplyDelegate = Delegate<void( const OnlineResult<TReply>& )>;
 
     /**
+     * @class OnlinePagedReply
+     * @brief 여러 쪽으로 오는 응답을 끝 쪽까지 모읍니다. 키트 클라이언트는 다 모은 뒤에만 캐시를 바꿉니다(앞 쪽만 넣으면 뒤 쪽의 항목이 사라진 것으로 보인다).
+     * @details 첫 쪽(요청 커서가 빔)은 새로 모으기 시작한다. 이어지는 쪽은 요청 커서가 모은 것의 다음 커서와 같을 때만 붙이고, 아니면 늦은 쪽이다
+     *          (함께 청한 다른 응답이 먼저 다 모였거나, 계정이 바뀌었거나, 첫 쪽부터 다시 받았다). 다음 커서가 비면 다 모은 것이다.
+     * @tparam TReply `getPageCursor()`(다음 쪽 커서, 비면 끝 쪽)와 `appendPage( page )`(목록을 붙이고 커서를 옮긴다)를 가진 응답
+     */
+    template <typename TReply>
+    class OnlinePagedReply
+    {
+    public:
+        using Cursor = std::decay_t<decltype( std::declval<const TReply&>().getPageCursor() )>;
+
+        OnlinePagedReply()
+            : _reply{}
+        {
+        }
+
+        /** @brief 커서 @p afterCursor 로 청해 받은 쪽 @p reply 를 넣습니다. 늦은 쪽이면 버리고 false 입니다. */
+        [[nodiscard]] bool add( const Cursor& afterCursor, const TReply& reply )
+        {
+            if ( afterCursor == Cursor{} )
+                _reply = reply;
+            else if ( afterCursor == _reply.getPageCursor() )
+                _reply.appendPage( reply );
+            else
+                return false;
+            return true;
+        }
+
+        /** @brief 다음 쪽을 기다리는 중이면 true 입니다. */
+        bool isCollecting() const { return _reply.getPageCursor() != Cursor{}; }
+        /** @brief 다음 쪽 요청에 실을 커서입니다. */
+        const Cursor& getNextCursor() const { return _reply.getPageCursor(); }
+
+        /** @brief 모은 응답을 꺼내고 비웁니다. */
+        TReply take()
+        {
+            TReply reply = std::move( _reply );
+            reset();
+            return reply;
+        }
+        /** @brief 모으던 것을 버립니다. */
+        void reset() { _reply = TReply{}; }
+        /** @brief 이어지는 쪽의 답을 받아, 모으는 중에 실패했으면 버리고 true 입니다(성공한 쪽은 `add` 가 이미 넣었다). */
+        [[nodiscard]] bool discardOnFailure( const OnlineResult<TReply>& result )
+        {
+            if ( result.isOk() || isCollecting() == false )
+                return false;
+            reset();
+            return true;
+        }
+
+    private:
+        TReply _reply;
+    };
+
+    /**
      * @class OnlineProtocolClient
      * @brief 프로토콜 표로 선 키트 클라이언트의 공통 기반입니다.
      * @tparam TClient 파생 클라이언트(응답 · 알림 훅을 정적으로 부른다)

@@ -362,6 +362,7 @@
 | 비공개 함수로 스트림 콜백 넘기기 | `StreamHandlerRelay<TOwner>`(주인이 `friend` 로 `handleOpened` · `handleReceived` · `handleWritable` · `handleClosed` 를 연다) | Foundation/Network/Transport/Stream/IStreamTransport.h | 중첩 `IStreamHandler` |
 | 되쓰는 임시 버퍼 비우기(커진 용량 놓기) | `StreamLimit::releaseScratch` | Foundation/Network/Transport/Stream/StreamTransportDesc.h | 손 `clear` + `shrink_to_fit` |
 | 스트림 위 길이 접두 프레임 | `StreamFrameDecoder`(`append` · `next`) · `StreamFrameView::appendFrame`(길이 상한을 몸을 받기 전에 본다) | Foundation/Network/Transport/Stream/StreamFrameDecoder.h | 손 길이 읽기 · 버퍼 잡기 |
+| 여러 쪽 응답을 모아 한 번에 캐시 바꾸기(첫 쪽 · 이어지는 쪽 · 늦은 쪽 · 실패) | `OnlinePagedReply<TReply>`(`add` · `isCollecting` · `take` · `discardOnFailure`). 응답 형식이 `getPageCursor` · `appendPage` 를 둔다 | Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h | 클라이언트마다 모으는 칸 · 커서 비교 |
 | 감기는 16 비트 시퀀스 비교 | `NetSequence::isGreater` · `isLess` · `computeDifference` | Foundation/Network/NetProtocol.h | 맨 `<` · `>` |
 | 살아 있는 것을 늦게 들어온 연결에 알리기 · 연결마다 상태 | `NetLiveItemList` · `NetJoiningPeers` · `NetPeerBarrier` · `NetConnectionTable` | Foundation/Network/Message/NetLiveItemList.h | 키트마다 참가 목록 · 끝과 시작 차례 |
 | 관심 영역 · 복제 우선도 · 연결마다 병렬 | `NetInterestGrid` · `NetPrioritizer` · `NetParallelFor` + `NetParallelScratch<T>` | Foundation/Network/Replication | 키트마다 거리 거르기 · 누적기 |

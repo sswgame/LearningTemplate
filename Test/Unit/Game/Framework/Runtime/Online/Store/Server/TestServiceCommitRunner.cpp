@@ -166,10 +166,10 @@ SW_TEST_CASE( ServiceCommitRunnerTest, BackfillPageReadsStayInThePage )
 SW_TEST_CASE( ServiceCommitRunnerTest, RecordOverTheConfiguredLimitIsNotWritten )
 {
     SW_EXPECT_LOG( "ServiceStore.RecordOverLimit" );
-    MemoryServiceDatabase   database;
-    ServiceStoreCommitStats stats;
-    stats._maxRecordBytes.store( 64 );
-    ServiceReadSetConnection connection( database, &stats );
+    MemoryServiceDatabase     database;
+    ServiceStoreCommitContext context;
+    context._maxRecordBytes.store( 64 );
+    ServiceReadSetConnection connection( database, &context );
     const auto               write = [&connection]( size_t byteCount )
     {
         ServiceTransaction transaction;

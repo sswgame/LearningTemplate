@@ -109,6 +109,9 @@ namespace sw
         /** @brief 놓은 칸이 누구의 것으로도 읽히지 않게 비웁니다. 틱 대기 표시도 내린다 — 파괴는 틱 밖이라 대기 목록에 남은 번호가 없다. */
         void releaseSlot( uint32 pageIndex );
 
+        /** @brief 슬롯 번호 @p slot(페이지 안 위치가 아니라 저장소의 번호)의 월드 행렬입니다. */
+        const float4x4& getWorldMatrix( uint32 slot ) const { return _arrWorldMatrix[slot & kSlotMask]; }
+
         /** @brief 비트 하나가 가리키는 틱 대기 값의 위치입니다. */
         float3& getPendingValueRef( uint32 pageIndex, LocalValueBit bit )
         {

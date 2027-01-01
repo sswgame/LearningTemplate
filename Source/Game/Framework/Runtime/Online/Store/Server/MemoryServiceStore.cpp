@@ -308,16 +308,16 @@ namespace sw
             {
                 ClosedMemoryStoreConnection closed;
                 job->markCancelled(); // 종료 때문에 실행하지 못한 일이다 — 저장소 고장과 가른다
-                job->execute( closed, _commitStats );
+                job->execute( closed, _commitContext );
             }
             else if ( job->isSnapshotRead() )
             {
                 MemoryServiceSnapshot snapshot( *_pDatabase ); // 한 잠금 구간의 사본 — 일이 도는 동안 끼는 커밋을 보지 않는다
-                job->execute( snapshot, _commitStats );
+                job->execute( snapshot, _commitContext );
             }
             else
             {
-                job->execute( *_pDatabase, _commitStats );
+                job->execute( *_pDatabase, _commitContext );
             }
         }
         scoped_lock<mutex> lock{ _mutex };

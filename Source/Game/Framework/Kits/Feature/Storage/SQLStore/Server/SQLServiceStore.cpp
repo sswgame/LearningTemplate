@@ -264,9 +264,9 @@ namespace sw
             class SQLServiceStoreJob final : public SQLConnectionPool::ISQLJob
             {
             public:
-                SQLServiceStoreJob( unique_ptr<ServiceStoreJob> job, ServiceStoreCommitStats& inoutStats )
+                SQLServiceStoreJob( unique_ptr<ServiceStoreJob> job, ServiceStoreCommitContext& inoutContext )
                     : _job{ std::move( job ) }
-                    , _pStats{ &inoutStats }
+                    , _pContext{ &inoutContext }
                 {
                     _job->setLogContext( LogContext::getCurrent() );
                 }
@@ -277,14 +277,14 @@ namespace sw
                     if ( _job->isSnapshotRead() == false )
                     {
                         SQLServiceStoreConnection adapter{ connection, ServiceStoreJobMode::ReadWrite };
-                        _job->execute( adapter, *_pStats );
+                        _job->execute( adapter, *_pContext );
                         return;
                     }
                     // 스냅샷 읽기 — 읽기 전용 트랜잭션 하나 안에서 돌리고 닫는다. 열지 못하면 모든 읽기가 Unavailable 이다(시점이 섞인 읽기로 대신하지 않는다)
                     const utf8* const         pBegin  = connection.getDialect()._pBeginSnapshotRead;
                     const bool                bOpened = pBegin[0] != '\0' && connection.executeScript( pBegin ) == SQLResult::Ok;
                     SQLServiceStoreConnection adapter{ connection, bOpened ? optional<ServiceStoreJobMode>{ ServiceStoreJobMode::SnapshotRead } : nullopt };
-                    _job->execute( adapter, *_pStats );
+                    _job->execute( adapter, *_pContext );
                     if ( bOpened )
                         (void)connection.executeScript( "ROLLBACK" ); // 읽기만 했다 — 끝내기만 한다(실패해도 다음 BEGIN 이 연결 상태를 드러낸다)
                 }
@@ -299,7 +299,7 @@ namespace sw
 
             private:
                 unique_ptr<ServiceStoreJob> _job;
-                ServiceStoreCommitStats*    _pStats; ///< 저장소 앞의 것 — 풀이 일을 다 돌린 뒤에 앞이 사라진다
+                ServiceStoreCommitContext*  _pContext; ///< 저장소 앞의 것 — 풀이 일을 다 돌린 뒤에 앞이 사라진다
             };
         };
     } // namespace
@@ -329,6 +329,6 @@ namespace sw
 
     void SQLServiceStore::submit( unique_ptr<ServiceStoreJob> job )
     {
-        _pool.submit( sw::make_unique<SQLServiceStoreInternal::SQLServiceStoreJob>( std::move( job ), _commitStats ) );
+        _pool.submit( sw::make_unique<SQLServiceStoreInternal::SQLServiceStoreJob>( std::move( job ), _commitContext ) );
     }
 } // namespace sw

@@ -11,11 +11,11 @@
 
 namespace sw
 {
-    ServiceReadSetConnection::ServiceReadSetConnection( IServiceStoreConnection& inner, ServiceStoreCommitStats* pStats )
+    ServiceReadSetConnection::ServiceReadSetConnection( IServiceStoreConnection& inner, ServiceStoreCommitContext* pContext )
         : _inner{ inner }
         , _listRead{}
         , _listRangeRead{}
-        , _pStats{ pStats }
+        , _pContext{ pContext }
     {
     }
 
@@ -104,9 +104,9 @@ namespace sw
         }
         _listRead.clear();
         _listRangeRead.clear();
-        if ( _pStats != nullptr )
+        if ( _pContext != nullptr )
         {
-            const int32 maxRecordBytes = _pStats->_maxRecordBytes.load( std::memory_order_relaxed );
+            const int32 maxRecordBytes = _pContext->_maxRecordBytes.load( std::memory_order_relaxed );
             for ( const ServiceWrite& write : listWrite )
             {
                 const size_t byteCount = accessBytes( write ).size();
@@ -118,11 +118,11 @@ namespace sw
         }
         ServiceCommitResult      info;
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( _inner, conditioned, &info );
-        if ( _pStats != nullptr )
+        if ( _pContext != nullptr )
         {
-            _pStats->_commitCount.fetch_add( 1, std::memory_order_relaxed );
+            _pContext->_stats._commitCount.fetch_add( 1, std::memory_order_relaxed );
             if ( committed == ServiceStoreResult::Conflict )
-                _pStats->_conflictCount.fetch_add( 1, std::memory_order_relaxed );
+                _pContext->_stats._conflictCount.fetch_add( 1, std::memory_order_relaxed );
         }
         if ( pOutInfo != nullptr )
         {
