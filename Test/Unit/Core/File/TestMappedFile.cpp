@@ -28,6 +28,9 @@ SW_TEST_CASE( MappedFileTest, BytesMatchAndMoveKeepsTheAddress )
     SW_EXPECT_TRUE( moved.getBytes().data() == bytes.data() );
     SW_EXPECT_EQUAL( bytes.size(), moved.getBytes().size() );
     SW_EXPECT_TRUE( opened->getBytes().empty() );
+    moved.preload(); // 바이트는 그대로다. 옮겨 간 쪽(빈 값)은 만질 것이 없다
+    opened->preload();
+    SW_EXPECT_EQUAL( string( "mapped bytes" ), string( StringUtil::viewBytes( moved.getBytes() ) ) );
 
     moved = MappedFile{}; // 거둔 뒤에는 파일을 지울 수 있다(Windows 는 비춘 파일을 지우지 못한다)
     SW_EXPECT_TRUE( FileUtil::removeFile( path ).has_value() );

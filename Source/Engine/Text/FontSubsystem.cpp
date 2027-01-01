@@ -7,6 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetHandle.h"
@@ -14,6 +15,7 @@
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/IGameplayReadListener.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/SystemFontLocator.h"
@@ -55,6 +57,24 @@ namespace sw
                 StringBuilder<constant::buffer::kMax512> key;
                 key.appendFormat( "%#%#%#", lowerPath, kKeySeparator, faceIndex );
                 return key.toString();
+            }
+
+            /**
+             * @brief 글꼴 파일 하나를 @p outSource 에 둡니다. 에셋은 힙에 읽고 시스템 글꼴은 비춥니다.
+             * @details 부르는 쪽은 워커의 읽기 태스크이거나 기동 · 쿠킹의 부른 스레드다.
+             */
+            [[nodiscard]] static bool readFontFile( const AssetID& assetID, bool bAssetPath, FontFaceBytes& outSource )
+            {
+                if ( bAssetPath )
+                    return AssetIO::readBinaryAsset( assetID, ByteRange::whole(), outSource._bytes );
+                // 시스템 글꼴은 면이 사는 동안(프로세스 끝까지) 쥔다. CJK 하나가 13 MB 라 힙에 읽으면 굵기마다 UI 예산을 먹는다 — 비춘다.
+                SW_DEV_CALL( _gameplayRead, onSyncReadStarted() ); // `AssetIO` 를 지나지 않는 읽기라 플레이 중 동기 읽기 기록에는 여기서 알린다
+                expected<MappedFile> mapped = MappedFile::open( FileUtil::toDiskPath( assetID.str() ) );
+                SW_DEV_CALL( _gameplayRead, onSyncReadFinished( assetID.str() ) );
+                if ( mapped.has_value() == false )
+                    return false;
+                outSource._mappedFile = std::move( *mapped );
+                return true;
             }
 
             /** @brief 한 번만 남기는 경고의 키(패밀리 이름, 대소문자 무시)입니다. 원문이라 부딪혀 다른 경고를 삼키지 않는다. */
@@ -129,6 +149,7 @@ namespace sw
         , _systemFontLocator{}
         , _fontRevision{ 0 }
         , _bInitialized{ SW_FALSE }
+        , _bOpeningStartupFonts{ SW_FALSE }
         , _pLocalization{ pLocalization }
     {
         if ( _rasterizer == nullptr )
@@ -191,13 +212,15 @@ namespace sw
             }
         }
         // 모든 글이 거치는 대체 사슬(지금 문화권 + 전역 대체)의 시스템 글꼴도 지금 연다 — 쓸 때 열면 글자를 처음 재는 프레임의 레이아웃이 큰 CJK 파일 여럿을 비추고 파싱했다.
-        // 시스템 가족의 파일은 일반 · 굵은 면 둘뿐이라 두 굵기면 모두다. 그 밖의 시스템 가족은 스타일이 이름으로 고를 때 연다.
+        // 시스템 가족의 파일은 일반 · 굵은 면 둘뿐이라 두 굵기면 모두다. 그 밖의 시스템 파일(바꾼 언어의 가족 · 스타일이 이름으로 고른 가족)은 처음 고를 때 워커가 읽는다.
+        _bOpeningStartupFonts = SW_TRUE;
         for ( const FontWeight weight : { FontWeight::Regular, FontWeight::Bold } )
         {
             FontDesc desc{};
             desc._weight = weight;
             (void)getOrCreateFallbackChain( desc );
         }
+        _bOpeningStartupFonts = SW_FALSE;
         return SubsystemInitResult::Succeeded;
     }
 
@@ -349,7 +372,7 @@ namespace sw
             }
             if ( pBest != nullptr )
             {
-                const bool bLater = pFamily->_loadPolicy == FontLoadPolicy::OnDemand && tryPrepareFontFile( pBest->_path.getAssetID(), pBest->_faceIndex ) == false;
+                const bool bLater = pFamily->_loadPolicy == FontLoadPolicy::OnDemand && tryPrepareFontFile( pBest->_path.getAssetID(), pBest->_faceIndex, true ) == false;
                 if ( bLater )
                     return kInvalidFontFaceID;
                 opened._face        = openFontFile( pBest->_path.getAssetID(), pBest->_faceIndex, true );
@@ -369,7 +392,10 @@ namespace sw
             const AbsolutePath       filePath      = _systemFontLocator.findSystemFontFile( fileName );
             if ( filePath.empty() == false )
             {
-                opened._face        = openFontFile( AssetID{ filePath.str() }, faceIndex, false );
+                const AssetID fileID{ filePath.str() };
+                if ( _bOpeningStartupFonts == SW_FALSE && tryPrepareFontFile( fileID, faceIndex, false ) == false )
+                    return kInvalidFontFaceID; // 도착할 때까지 사슬의 다음 면이 그린다
+                opened._face        = openFontFile( fileID, faceIndex, false );
                 opened._bFauxBold   = bWantsBold && bUseBold == false ? SW_TRUE : SW_FALSE;
                 opened._bFauxItalic = slant == FontSlant::Italic ? SW_TRUE : SW_FALSE;
             }
@@ -408,9 +434,8 @@ namespace sw
         if ( iter != _mapOpenedFile.end() )
             return iter->second;
 
-        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        FontFaceBytes         source;
-        source._faceIndex                             = faceIndex;
+        const ScopedMemoryTag             memoryScope{ kSubsystemMemoryTag };
+        FontFaceBytes                     source;
         const auto                        memoryIter  = _mapMemoryFile.find( lowerPath );
         const auto                        pendingIter = _mapPendingFile.find( fileKey );
         const shared_ptr<PendingFontFile> pPending    = pendingIter != _mapPendingFile.end() ? pendingIter->second : nullptr;
@@ -422,22 +447,15 @@ namespace sw
         }
         else if ( pPending != nullptr && pPending->_read.getState() != AsyncLoadState::Pending )
         {
-            bRead         = pPending->_read.getState() == AsyncLoadState::Ready;
-            source._bytes = std::move( pPending->_read.getValue() );
-        }
-        else if ( bAssetPath )
-        {
-            bRead = AssetIO::readBinaryAsset( assetID, ByteRange::whole(), source._bytes );
+            bRead  = pPending->_read.getState() == AsyncLoadState::Ready;
+            source = std::move( pPending->_read.getValue() );
         }
         else
         {
-            // 시스템 글꼴은 면이 사는 동안(프로세스 끝까지) 쥔다. CJK 하나가 13 MB 라 힙에 읽으면 굵기마다 UI 예산을 먹는다 — 비춰서 만진 쪽만 올린다.
-            expected<MappedFile> mapped = MappedFile::open( FileUtil::toDiskPath( path ) );
-            bRead                       = mapped.has_value();
-            if ( bRead )
-                source._mappedFile = std::move( *mapped );
+            bRead = FontSubsystemInternal::readFontFile( assetID, bAssetPath, source );
         }
-        FontFaceID face = kInvalidFontFaceID;
+        source._faceIndex = faceIndex;
+        FontFaceID face   = kInvalidFontFaceID;
         if ( bRead )
             face = _rasterizer->loadFace( std::move( source ), path );
         else
@@ -446,7 +464,7 @@ namespace sw
         return face;
     }
 
-    bool FontSubsystem::tryPrepareFontFile( const AssetID& assetID, uint32 faceIndex )
+    bool FontSubsystem::tryPrepareFontFile( const AssetID& assetID, uint32 faceIndex, bool bAssetPath )
     {
         const string lowerPath = StringUtil::toLower( assetID.str().c_str() );
         const string fileKey   = FontSubsystemInternal::makeFileKey( lowerPath, faceIndex );
@@ -461,10 +479,13 @@ namespace sw
         const shared_ptr<PendingFontFile> pPending = make_shared<PendingFontFile>();
         pPending->_assetID                         = assetID;
         pPending->_faceIndex                       = faceIndex;
+        pPending->_bAssetPath                      = bAssetPath ? SW_TRUE : SW_FALSE;
         _mapPendingFile.emplace( fileKey, pPending );
         engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "FontFileRead", SW_DELEGATE_LAMBDA( TaskDelegate, [pPending]()
         {
-            const bool bRead = AssetIO::readBinaryAsset( pPending->_assetID, ByteRange::whole(), pPending->_read.getValueToFill() );
+            FontFaceBytes& source = pPending->_read.getValueToFill();
+            const bool     bRead  = FontSubsystemInternal::readFontFile( pPending->_assetID, pPending->_bAssetPath == SW_TRUE, source );
+            source._mappedFile.preload(); // 비추기만 하면 면 열기 · 윤곽 읽기가 게임 스레드에서 디스크를 기다린다
             pPending->_read.publish( bRead ? AsyncLoadState::Ready : AsyncLoadState::Failed );
         } ) );
         return pPending->_read.getState() != AsyncLoadState::Pending; // 결정적 실행은 낸 자리에서 끝났다
@@ -483,7 +504,7 @@ namespace sw
         for ( const string& key : listDoneKey )
         {
             const shared_ptr<PendingFontFile> pPending = _mapPendingFile.find( key )->second;
-            (void)openFontFile( pPending->_assetID, pPending->_faceIndex, true ); // 못 읽은 까닭은 여는 쪽이 남긴다
+            (void)openFontFile( pPending->_assetID, pPending->_faceIndex, pPending->_bAssetPath == SW_TRUE ); // 못 읽은 까닭은 여는 쪽이 남긴다
             _mapPendingFile.erase( key );
         }
         invalidateFallbackChains();
