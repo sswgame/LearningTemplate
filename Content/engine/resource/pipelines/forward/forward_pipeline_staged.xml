@@ -1,5 +1,5 @@
 <!--
-	후처리를 **패스마다 따로** 두는 형태. 지금 기본(forward_pipeline.xml)은 이것을 톤맵 한 패스(Tonemap, post_chain.hlsl)로
+	후처리를 **패스마다 따로** 두는 형태. 기본 포워드(forward_pipeline.xml)는 이것을 톤맵 한 패스(Tonemap, post_chain.hlsl)로
 	합쳐 쓴다 — 중간 타깃 왕복 둘이 사라져 GPU 프레임이 그만큼 싸다.
 
 	이 파일을 남겨 두는 이유는 둘이다.

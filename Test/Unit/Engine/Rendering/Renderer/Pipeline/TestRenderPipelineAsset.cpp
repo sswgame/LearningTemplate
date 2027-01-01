@@ -959,22 +959,24 @@ SW_TEST_CASE( RenderPipelineAssetTest, UniquePassLookupRejectsRepeatableTypes )
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 파이프라인은 계열(플랫폼 · 품질 단계) 가운데 팩이 요구한 기능을 받는 첫 파일이다. 디퍼드 스위치는 계열을 디퍼드 하나로, 명령줄은 요구를 보지 않고 그 파일 그대로다
- * @details 데스크톱 계열 + DBuffer 데칼 = 프리패스 포워드, 모바일 계열 + DBuffer 데칼 = 모바일 프리패스. 변이: 기본 칸을 보지 않으면 목록 첫 파일(프리패스)이 나와 첫 단언이 지고, 요구를 보지 않으면 둘째 단언이 진다.
- *          명령줄이 요구를 보면 2D 파일이 빈 판이 되어 넷째 단언이 진다. 파이프라인 폴더의 XML 이 공유 캐시 종류가 아니면 마지막 묶음이 진다(핫 리로드가 다시 읽을 캐시가 없다).
+ * @brief [RenderPipelineAssetTest] 파이프라인은 계열(플랫폼 · 품질 단계) 가운데 팩이 요구한 기능을 받는 첫 파일이다. 포워드 스위치는 계열에서 포워드 파일만 보고, 명령줄은 요구를 보지 않고 그 파일 그대로다
+ * @details 데스크톱 계열 = 데칼 요구와 상관없이 디퍼드, 포워드 스위치를 켜면 포워드 · 데칼 요구가 있으면 프리패스 포워드. 모바일 계열 + DBuffer 데칼 = 모바일 프리패스(스위치와 무관).
+ *          변이: 스위치가 셰이딩 방식을 보지 않으면 디퍼드가 나와 스위치 단언이 지고, 요구를 보지 않으면 프리패스 단언이 진다. 명령줄이 요구 · 스위치를 보면 2D · 디퍼드 파일 단언이 진다. 파이프라인 폴더의 XML 이 공유 캐시 종류가 아니면 마지막 묶음이 진다(핫 리로드가 다시 읽을 캐시가 없다).
  */
 SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWithTheFeatures )
 {
     const RenderPipelineFeature arrDecal[] = { RenderPipelineFeature::DBufferDecal };
 
     RenderPipelineRequest::Choice choice{};
-    choice._listFamilyPath = { "engine/pipelines/forward/forward_prepass_pipeline.xml", "engine/pipelines/forward/forward_pipeline.xml" };
-    choice._defaultPath    = "engine/pipelines/forward/forward_pipeline.xml";
-    SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_pipeline.xml" ), RenderPipelineRequest::choose( choice )._path ); // 요구가 없으면 목록 차례가 아니라 기본 칸
+    choice._listFamilyPath = { "engine/pipelines/deferred/deferred_pipeline.xml", "engine/pipelines/forward/forward_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml" };
+    SW_EXPECT_EQUAL( string( "engine/pipelines/deferred/deferred_pipeline.xml" ), RenderPipelineRequest::choose( choice )._path );
+    choice._bForward = true;
+    SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_pipeline.xml" ), RenderPipelineRequest::choose( choice )._path );
     choice._listRequiredFeature = arrDecal;
     SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_prepass_pipeline.xml" ), RenderPipelineRequest::choose( choice )._path );
+    choice._bForward = false;
+    SW_EXPECT_EQUAL( string( "engine/pipelines/deferred/deferred_pipeline.xml" ), RenderPipelineRequest::choose( choice )._path ); // 디퍼드는 데칼을 받는다
     choice._listFamilyPath             = { "engine/pipelines/forward/forward_mobile_pipeline.xml", "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" };
-    choice._defaultPath                = "engine/pipelines/forward/forward_mobile_pipeline.xml";
     const RenderPipelineRequest mobile = RenderPipelineRequest::choose( choice );
     SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" ), mobile._path );
     SW_REQUIRE_TRUE( mobile._asset != nullptr );
@@ -985,10 +987,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWith
     SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::DepthOfField ) );  // 피사계 심도 · 모션 블러도 모바일 층이 끈다
     SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::MotionBlur ) );
 
-    choice._deferredPath = "engine/pipelines/deferred/deferred_pipeline.xml";
-    choice._bDeferred    = true;
-    SW_EXPECT_EQUAL( string( "engine/pipelines/deferred/deferred_pipeline.xml" ), RenderPipelineRequest::choose( choice )._path ); // 디퍼드는 데칼을 받는다
-    choice._commandLinePath                 = "engine/pipelines/forward/forward_2d_pipeline.xml";
+    choice._bForward = true;
+    SW_EXPECT_EQUAL( mobile._path, RenderPipelineRequest::choose( choice )._path ); // 포워드뿐인 계열은 스위치와 무관하다
+    choice._commandLinePath = "engine/pipelines/deferred/deferred_pipeline.xml";
+    SW_EXPECT_EQUAL( string( "engine/pipelines/deferred/deferred_pipeline.xml" ), RenderPipelineRequest::choose( choice )._path ); // 명령줄이 포워드 스위치를 이긴다
+    choice._commandLinePath               = "engine/pipelines/forward/forward_2d_pipeline.xml";
     const RenderPipelineRequest commandLine = RenderPipelineRequest::choose( choice );
     SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_2d_pipeline.xml" ), commandLine._path );
     SW_EXPECT_TRUE( commandLine._asset != nullptr );
@@ -1020,6 +1023,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceWithoutTheFeaturesIsAnError
     SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_2d_pipeline.xml" ), missing._path );
 
     choice._listFamilyPath = {};
+    SW_EXPECT_TRUE( RenderPipelineRequest::choose( choice )._asset == nullptr );
+
+    choice._listFamilyPath = { "engine/pipelines/deferred/deferred_pipeline.xml" };
+    choice._bForward       = true; // 포워드가 없는 계열
     SW_EXPECT_TRUE( RenderPipelineRequest::choose( choice )._asset == nullptr );
 }
 

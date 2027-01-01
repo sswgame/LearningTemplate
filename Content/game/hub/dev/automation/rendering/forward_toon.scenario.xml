@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   툰 포워드(forward_toon_pipeline.xml) — 블룸 · 톤맵 곡선 없이 sRGB 부호화만 하는 판이다. 게임 설정이 고르는 곳은 없고, 머티리얼 무대(maps/rendering/toon_showcase)에서 이 시나리오가 지킨다.
-  기본 포워드에서는 블룸 구간이 돌고, 툰으로 바꾸면 늘지 않는다. 톤맵 곡선이 빠져 그림도 다르다. 골든은 통합에서 기록한다.
+  톤맵하는 포워드(forward_pipeline.xml)에서는 블룸 구간이 돌고, 툰으로 바꾸면 늘지 않는다. 톤맵 곡선이 빠져 그림도 다르다. 골든은 통합에서 기록한다.
   실행: App -scenario=dev/game/automation/rendering/forward_toon.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.rendering.forward_toon" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.motion.anim_mirror" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:340acf622162e08ce969f3fa71382802"/>
-	<Launch variable="gv_deferredShading" value="0"/>
+	<Launch variable="gv_forwardShading" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="30"/> <!-- 멈추기 전 애니메이션 시각(결정적 자세) -->
 	<Variable name="gv_timeScale" value="0"/>

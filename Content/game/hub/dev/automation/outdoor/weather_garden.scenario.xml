@@ -12,7 +12,6 @@
 -->
 <Scenario name="game.outdoor.weather_garden" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:b70f2e95d3c84a61924ae6f1c8d07b52"/>
-	<Launch variable="gv_deferredShading" value="1"/> <!-- 데칼은 디퍼드(또는 프리패스 포워드)만 그린다 -->
 	<!-- 콘텐츠 규칙: 시각 · 날씨를 붙든다. 6 시에서 240 프레임(게임 4 분) 흘러도 시계가 그대로다. 날씨는 아래 치트가 바꾸니 끝까지 붙든다 -->
 	<DevCommand line="exec Rules setRule world.timeCycle 0"/>
 	<DevCommand line="exec Rules setRule world.weatherCycle 0"/>
