@@ -605,15 +605,6 @@ class DataMigration:
                 for word in re.findall(r"[A-Za-z_]\w*", text[slice(*span)]) if word.lower() not in known]
 
 
-def group_places(list_place: Sequence[str]) -> list[str]:
-    """`파일:줄: 설명` 목록을 설명마다 한 줄로 — 첫 자리와 나머지 수."""
-    map_group: dict[str, list[str]] = {}
-    for line in list_place:
-        place, _, why = line.partition(": ")
-        map_group.setdefault(why, []).append(place)
-    return [f"{places[0]}{f'(외 {len(places) - 1} 곳)' if len(places) > 1 else ''}: {why}" for why, places in map_group.items()]
-
-
 def format_place(path: str, text: str, position: int, why: str) -> str:
     return f"{path}:{text.count(chr(10), 0, position) + 1}: {why}"
 

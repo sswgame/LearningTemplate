@@ -25,7 +25,7 @@ from common.repo_index import Facts, LintScope, list_folder_files, open_facts, r
 # 클래스 몸통을 문장으로 나눠 종류(생성자 · 함수 · 칸)를 붙이고 함수 선언의 반환 형식 · 인자 · 꼬리를 읽는 공용 도우미다. `cpp-style`(선언 순서 · 깃발 칸)과
 # `naming-contracts`(이름과 선언의 약속)가 같은 것을 쓴다.
 # ------------------------------------------------------------------------------
-def _previous_token(text: str, index: int) -> str:
+def get_previous_token(text: str, index: int) -> str:
     position = index - 1
     while position >= 0 and text[position].isspace():
         position -= 1
@@ -45,7 +45,7 @@ MEMBER_ANNOTATION = re.compile(r"\s+SW_[A-Z_]+\s*\((?:[^()]|\([^()]*\))*\)")   #
 REFLECT_HEAD = re.compile(r"\bREFLECT\s*\((?:[^()]|\([^()]*\))*\)")   # 클래스 머리의 리플렉션 표지. 괄호가 있어도 함수 머리가 아니다
 
 
-def _get_type_head(head: str) -> str:
+def get_type_head(head: str) -> str:
     """`{` 앞 글에서 타입 머리를 판정할 꼴. `REFLECT( … )` 와 템플릿 인자(`class T` 는 타입 정의가 아니다)를 지운다."""
     return _remove_angle_groups(REFLECT_HEAD.sub(" ", head))
 
@@ -176,8 +176,8 @@ def _parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: 
         char = code[index]
         if char == "{":
             head = code[statement_start:index]
-            token = _previous_token(code, index)
-            type_head = _get_type_head(head)
+            token = get_previous_token(code, index)
+            type_head = get_type_head(head)
             match = TYPE_HEAD.search(type_head)
             if match and "(" not in type_head[:match.start()] and match.group(1).startswith(("class", "struct", "union")) and "=" not in type_head[match.end():]:
                 close = match_brace(code, index)
@@ -247,7 +247,7 @@ def _parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo], 
         char = code[index]
         if char == "{":
             head = code[statement_start:index]
-            type_head = _get_type_head(head)
+            type_head = get_type_head(head)
             match = TYPE_HEAD.search(type_head)
             close = match_brace(code, index)
             if match and match.group(1).startswith(("class", "struct", "union")) and "(" not in type_head[:match.start()] and "=" not in type_head[match.end():] and match.group(2):

@@ -552,11 +552,11 @@ def find_gltf_problems(root: Path) -> list[Problem]:
             for target in list_linked_files(path, read_source_bytes(root / path)) if not (root / target).is_file()]
 
 
-def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_run: bool) -> None:
-    """추적 파일을 한 번만 돌며 참조 칸 · 코드 리터럴 · 골든 메타 · 시나리오 이름을 고친다."""
+def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_run: bool) -> dict[str, str]:
+    """추적 파일을 한 번만 돌며 참조 칸 · 코드 리터럴 · 골든 메타 · 시나리오 이름을 고친다. 반환은 고친 글(저장소 기준 경로 → 글)이다."""
     rules = RewriteRules(plan.list_rule)
     rewrite_scenario_names = make_scenario_name_rewrite(plan.list_scenario) if plan.list_scenario else None
-    fixed_count = 0
+    map_fixed: dict[str, str] = {}
     for relative_path in list_tracked_files(root):
         is_field_file = is_referrer(relative_path, config)
         is_string_file = rewrite_scenario_names is not None and _is_scenario_name_file(relative_path)
@@ -581,11 +581,12 @@ def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_r
             edit_count += count
         if rewritten == text:
             continue
-        fixed_count += 1
+        map_fixed[relative_path] = rewritten
         (output.data if dry_run else output.detail)(f"  {relative_path}: {edit_count}")
         if not dry_run:
             (root / relative_path).write_bytes(rewritten.encode("utf-8", "surrogateescape"))
-    output.add_summary(f"고친 참조 파일 {fixed_count} 개{' (dry run — 아무것도 바꾸지 않았다)' if dry_run else ''}")
+    output.add_summary(f"고친 참조 파일 {len(map_fixed)} 개{' (dry run — 아무것도 바꾸지 않았다)' if dry_run else ''}")
+    return map_fixed
 
 
 LEFTOVER_TOKEN = re.compile(r"[a-z0-9_.\-/]+")
@@ -605,14 +606,40 @@ def find_leftover(text: str, set_pattern: set[str]) -> bool:
     return False
 
 
-def _report_leftovers(root: Path, list_pattern: list[str]) -> None:
-    """칸 밖에 옛 경로 · 이름(@p list_pattern, 소문자)이 남은 추적 글 파일(주석 · 출처 표 · 문서)을 알립니다. 고치지 않는다 — 경로인지 사람이 읽고 정한다."""
+def _report_leftovers(root: Path, list_pattern: list[str], map_fixed: dict[str, str]) -> None:
+    """고친 글 @p map_fixed(미리보기는 디스크에 쓰지 않았다)와 그 밖의 디스크 글에서, 칸 밖에 옛 경로 · 이름(@p list_pattern, 소문자)이 남은 추적 글 파일(주석 · 출처 표 · 문서)을 알립니다. 고치지 않는다 — 경로인지 사람이 읽고 정한다."""
     set_pattern = {pattern.rstrip("./") for pattern in list_pattern}
     for relative_path in list_tracked_files(root):
         if not relative_path.lower().endswith(LEFTOVER_SUFFIX) or relative_path.endswith("/" + REDIRECT_FILE_NAME) or not (root / relative_path).is_file():
             continue   # 리다이렉트 표는 옛 id 를 적으려고 있다
-        if find_leftover((root / relative_path).read_bytes().decode("utf-8", "replace").lower(), set_pattern):
-            output.problem(Problem(f"  [남은 옛 경로 — 칸 밖] {relative_path}", severity=Severity.WARNING))
+        text = map_fixed.get(relative_path) or (root / relative_path).read_bytes().decode("utf-8", "replace")
+        if find_leftover(text.lower(), set_pattern):
+            output.problem(Problem("옛 경로가 남았다(칸 밖)", relative_path, severity=Severity.WARNING))
+
+
+def plan_asset_moves(root: Path, list_pair: list[tuple[str, str]], resume: bool = False) -> tuple[FieldConfig, MovePlan]:
+    """(옛 id, 새 id) 쌍을 옮길 계획. 옮길 수 없는 쌍이 하나라도 있으면 아무것도 건드리지 않고 ValueError 다. `rename-symbol --pairs` 의 `Content/` 줄도 이것을 쓴다."""
+    list_pair = list_companion_pairs(root, list_pair, resume)
+    config = load_config(root)
+    plan = make_plan(root, config, list_pair, resume)
+    output.add_summary(f"{len(list_pair)} 쌍, 옮길 파일 {len(plan.list_moved())} 개")
+    if list_lost := find_files_leaving_lfs(root, plan.list_moved()):
+        raise ValueError(f"새 자리 {len(list_lost)} 개가 Git LFS 를 벗어난다(예: {list_lost[0]}) — .gitattributes 의 패턴을 새 자리로 먼저 고친다")
+    return config, plan
+
+
+def apply_asset_moves(root: Path, config: FieldConfig, plan: MovePlan, dry_run: bool) -> list[Problem]:
+    """계획을 적용하고(@p dry_run 이면 고칠 파일만 찍는다) 칸 밖에 남은 옛 경로를 찍는다. 반환은 끊어진 참조다."""
+    if not dry_run:
+        apply_file_moves(root, plan.list_moved(), config.list_imported)
+        rewrite_gltf_sources(root, plan.list_moved())
+    _report_leftovers(root, plan.list_leftover, rewrite_tracked_files(root, config, plan, dry_run))
+    if dry_run:
+        return []
+    list_problem = find_working_tree_reference_problems(root) + find_gltf_problems(root)
+    for problem in list_problem:
+        output.problem(problem._replace(fix="목록에 없는 칸이면 그 칸을 AssetRef<T> · DataPath 로 선언한다(표는 빌드가 다시 만든다)"))
+    return list_problem
 
 
 def _read_pair_table(table_path: Path) -> list[str]:
@@ -663,7 +690,7 @@ class MoveAssetCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("id", nargs="*", help="옛 에셋 id(파일 또는 폴더)와 새 에셋 id — 여러 쌍이면 차례로 옮긴다")
         parser.add_argument("--table", type=Path, help="`<옛 id> <새 id>` 줄의 표 파일(명령줄 길이 한도를 넘는 옮기기)")
-        parser.add_argument("--dry-run", action="store_true", help="고칠 파일만 찍는다")
+        parser.add_argument("--dry-run", action="store_true", help="고칠 파일과 칸 밖에 남는 옛 경로만 찍는다")
         parser.add_argument("--resume", action="store_true", help="파일은 이미 옮겼다 — 이름 · 참조 · 옛 경로 표 고치기만 다시 돈다(도구 규칙을 넓힌 뒤 같은 옮기기에 적용)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
@@ -675,28 +702,9 @@ class MoveAssetCommand(Command):
         except ValueError as error:
             self.parser.error(str(error))   # 한 쌍이라도 틀리면 아무것도 옮기기 전에 멈춘다
 
-        root = context.root
-        list_pair = list_companion_pairs(root, list_pair, args.resume)
-        config = load_config(root)
         try:
-            plan = make_plan(root, config, list_pair, args.resume)
+            config, plan = plan_asset_moves(context.root, list_pair, args.resume)
         except ValueError as problem:
             output.problem(Problem(f"{problem} — 아무것도 옮기지 않았습니다"))
             return ExitCode.USAGE_ERROR
-        output.add_summary(f"{len(list_pair)} 쌍, 옮길 파일 {len(plan.list_moved())} 개")
-        list_lost = find_files_leaving_lfs(root, plan.list_moved())
-        if list_lost:
-            output.problem(Problem(f"새 자리 {len(list_lost)} 개가 Git LFS 를 벗어난다(예: {list_lost[0]}). 아무것도 옮기지 않았습니다", ".gitattributes", fix="패턴을 새 자리로 먼저 고친다"))
-            return ExitCode.USAGE_ERROR
-        if not args.dry_run:
-            apply_file_moves(root, plan.list_moved(), config.list_imported)
-            rewrite_gltf_sources(root, plan.list_moved())
-        rewrite_tracked_files(root, config, plan, args.dry_run)
-        if args.dry_run:
-            return ExitCode.PASSED
-
-        _report_leftovers(root, plan.list_leftover)
-        list_problem = find_working_tree_reference_problems(root) + find_gltf_problems(root)
-        for problem in list_problem:
-            output.problem(problem._replace(fix="목록에 없는 칸이면 그 칸을 AssetRef<T> · DataPath 로 선언한다(표는 빌드가 다시 만든다)"))
-        return ExitCode.FAILURE if list_problem else ExitCode.PASSED
+        return ExitCode.FAILURE if apply_asset_moves(context.root, config, plan, args.dry_run) else ExitCode.PASSED

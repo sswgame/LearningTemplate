@@ -8,6 +8,7 @@ Scripts/Test/source_edit/test_rename_symbol.py
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import sys
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 from common import script_command as command  # noqa: E402
 from common.fixture_files import write_fixture_file  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
+from common.layer_rules import GRID_FILE, MODULE_ROOT_FOLDER, TARGET_LAYERS_FILE, get_layer_table_path  # noqa: E402
 from environment_setup import toolchain_detect  # noqa: E402
 from lint.lint_rule import BANNED_NAMES_END_TEXT  # noqa: E402
 from lint.rules.naming_rules import find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
@@ -28,6 +30,7 @@ from source_edit import rename_symbol  # noqa: E402
 from source_edit.move_source import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
 from source_edit.rename_symbol import RenameSymbolCommand  # noqa: E402
 from common.reflection_schema import make_serialized_name, read_schema  # noqa: E402
+from source_edit.rename_table import TableRow, write_rename_table  # noqa: E402
 from source_edit.serialized_rename import make_field_rename, replace_serialized_name  # noqa: E402
 from source_edit.text_readers import find_text_reader_problems  # noqa: E402
 
@@ -45,6 +48,8 @@ from source_edit.text_readers import find_text_reader_problems  # noqa: E402
 # - 쌍의 `paths` 범위는 그 접두 아래만 바꾸고, 흔한 이름도 받고, 옛 이름을 막지 않는다.
 # - 뒤에 `/` 가 오는 낱말(경로의 폴더 이름)은 바꾸지 않는다.
 # - 리플렉션 칸의 개명은 데이터에서 그 형식의 원소만 바꾸고, 형식을 정할 수 없거나 바꾼 뒤 읽는 곳이 없는 이름이 남으면 아무것도 바꾸지 않는다.
+# - 개명 표(.tsv) 하나의 `형식.칸` · 좁힌 줄 · 저장소 전체 줄을 한 번에 적용하고, 겹침 · 빈 새 이름 · 옮겨 못 찾은 파일 · 까닭 없이 남은 옛 이름이 있으면 아무것도 바꾸지 않는다.
+# - 경로 줄(`Source/…`)은 이름 줄과 한 표에 섞어도 파일마다 최종 자리 하나로 옮기고, 옮긴 뒤 없어진 경로 · 이름이 남은 글을 알린다.
 # - 셰이더 코드의 같은 철자는 멈추고(`--include-shader-code` · `"shaders": true` 면 바꾼다), 셰이더 주석과 공유 선언 헤더는 바꾼다.
 # ------------------------------------------------------------------------------
 def _run_rename(root: Path, list_argument: list[str]) -> int:
@@ -592,6 +597,223 @@ class RenameSymbolTest(unittest.TestCase):
 # 씬 · 프리팹 읽기는 모르는 이름을 경고만 하고 넘기므로, 선언을 손으로 바꾸면 그 값을 쓰는 화면이 고장 날 때까지 모른다. 지면 개명을
 # `py -3 -m Scripts rename-symbol 형식._옛칸=_새칸` 으로 다시 하거나 데이터를 고친다.
 # ------------------------------------------------------------------------------
+class RenameTableFixture(unittest.TestCase):
+    """임시 저장소에 개명 표 하나를 적용한다."""
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self._table_folder = tempfile.TemporaryDirectory()
+        self.root = Path(self._folder.name)
+        self.write(BANNED_NAMES_PATH, json.dumps({"_comment": "테스트 표", "_bannedNames": {}}, indent=2) + "\n")
+        self.write("Source/Engine/OldPool.h", "struct OldPool\n{\n    int oldTake();\n    int _poolSlot{ 0 };\n};\n")
+        self.write("Source/Engine/OldPool.cpp", '#include "Engine/OldPool.h"\nint OldPool::oldTake() { return _poolSlot; }\n')
+        self.write("Source/Engine/Queue.h", "struct Queue\n{\n    int oldTake();\n};\n")
+        self.write("Source/Engine/Light.h", "REFLECT()\nstruct Light\n{\n    PROPERTY()\n    int _gaugeWidth{};\n};\nREFLECT()\nstruct Rig\n{\n    PROPERTY()\n    int _gaugeWidth{};\n};\n")
+        self.write("Content/a.xml", '<Root><Light _gaugeWidth="1"/><Rig _gaugeWidth="2"/></Root>\n')
+        run_git_or_raise(["init", "-q"], cwd=self.root)
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+
+    def tearDown(self) -> None:
+        self._folder.cleanup()
+        self._table_folder.cleanup()
+
+    def write(self, relative: str, text: str) -> None:
+        write_fixture_file(self.root / relative, text)
+
+    def read(self, relative: str) -> str:
+        return (self.root / relative).read_text(encoding="utf-8")
+
+    def rename(self, list_row: list[TableRow], *list_argument: str) -> tuple[int, str]:
+        """표를 적용한 (종료 코드, 화면 글)."""
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        table = Path(self._table_folder.name) / "names.tsv"
+        write_rename_table(table, list_row)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            code = _run_rename(self.root, ["--pairs", str(table), *list_argument])
+        return code, output.getvalue()
+
+    def assert_refused(self, list_row: list[TableRow], expected: str) -> None:
+        code, output = self.rename(list_row)
+        self.assertNotEqual(code, 0, output)
+        self.assertIn(expected, output)
+        self.assertEqual(run_git_or_raise(["diff", "--name-only"], cwd=self.root), "", "거절하면 아무 파일도 바꾸지 않는다")
+
+
+class RenameTableTest(RenameTableFixture):
+    """사람이 새 이름을 채운 표 하나를 나눠 돌리지 않고 적용한다."""
+
+    def test_one_table_applies_every_row_type(self) -> None:
+        """같은 옛 이름의 `형식.칸` 둘, 옮겨질 파일로 좁힌 줄, 형식 이름이 한 표에 있어도 한 번에 끝난다(예전에는 세 번으로 나눠 돌리고 --reapply 로 메웠다)."""
+        code, output = self.rename([TableRow("OldPool", "NewPool"), TableRow("oldTake", "newTake", "Source/Engine/OldPool.h;Source/Engine/OldPool.cpp"),
+                                    TableRow("Light._gaugeWidth", "_gaugeLevel"), TableRow("Rig._gaugeWidth", "_gaugeRow"), TableRow("_poolSlot", "_poolIndex"), TableRow("Queue", "=")])
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.read("Source/Engine/NewPool.cpp"), '#include "Engine/NewPool.h"\nint NewPool::newTake() { return _poolIndex; }\n')
+        self.assertIn("oldTake", self.read("Source/Engine/Queue.h"), "좁힌 줄은 다른 파일의 같은 이름을 두고 바꾼다")
+        self.assertEqual(self.read("Content/a.xml"), '<Root><Light _gaugeLevel="1"/><Rig _gaugeRow="2"/></Root>\n')
+        self.assertEqual(set(json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"]) - {"~"}, {"OldPool", "_poolSlot"})
+
+    def test_moved_file_is_found_by_its_name(self) -> None:
+        code, output = self.rename([TableRow("oldTake", "newTake", "Source/Old/Folder/Queue.h;Source/Old/Gone.h")])
+        self.assertEqual(code, 0, output)
+        self.assertIn("    Source/Old/Gone.h: ", output)
+        self.assertIn("newTake", self.read("Source/Engine/Queue.h"))
+
+    def test_swapped_names_do_not_chain(self) -> None:
+        self.write("Source/Engine/Swap.cpp", "int firstValue = 1; int secondValue = 2;\n")
+        code, output = self.rename([TableRow("firstValue", "secondValue", "Source/Engine/Swap.cpp"), TableRow("secondValue", "firstValue", "Source/Engine/Swap.cpp")])
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.read("Source/Engine/Swap.cpp"), "int secondValue = 1; int firstValue = 2;\n")
+
+    def test_problems_stop_the_whole_table(self) -> None:
+        good = TableRow("_poolSlot", "_poolIndex")
+        self.assert_refused([good, TableRow("oldTake")], "names.tsv:3: 'oldTake' 의 새 이름이 비었다")
+        self.assert_refused([good, TableRow("oldTake", "newTake", "Source/Engine/Light.h")], "적힌 파일에는 없고")
+        self.assert_refused([good, TableRow("oldTake", "newTake", "Source/Engine/Gone.h")], "적힌 파일이 모두 없는데")
+        self.assert_refused([good, TableRow("oldTake", "otherTake", "Source/Engine/Queue.h"), TableRow("oldTake", "newTake", "Source/Engine")], "같은 파일의 같은 이름을")
+        self.assert_refused([TableRow("oldTake", "_poolSlot", "Source/Engine/Queue.h"), good], "저장소 전체 쌍이 다시 바꾼다")
+
+    def test_clash_is_decided_by_scope(self) -> None:
+        """다른 형식이 이미 쓰는 새 이름은 받고, 제 형식 · 기반 형식 · 제 함수가 쓰는 것은 거절한다. 기반의 이름을 파생과 합치면 컴파일되고 자기를 부른다(`Subscription::Target`)."""
+        self.write("Source/Engine/Derived.h", "struct DerivedPool : public OldPool\n{\n    int otherTake();\n};\n")
+        self.write("Source/Engine/Local.cpp", "void run( int elapsed )\n{\n    int duration = elapsed;\n}\n")
+        self.assert_refused([TableRow("oldTake", "otherTake")], "Source/Engine/OldPool.h:3: DerivedPool 에 'otherTake' 이 이미 있다")
+        self.assert_refused([TableRow("duration", "elapsed", "Source/Engine/Local.cpp")], "Source/Engine/Local.cpp:3")
+        self.write("Source/Engine/Derived.h", "struct OtherPool\n{\n    int otherTake();\n};\n")
+        code, output = self.rename([TableRow("oldTake", "otherTake")])
+        self.assertEqual(code, 0, output)
+
+    def test_names_for_people_are_reported(self) -> None:
+        """문자열로 부르는 이름, 손으로 고칠 파일, 적힌 파일 밖의 사용처, 함께 바뀌는 다른 형식의 같은 이름을 `파일:줄` 로 알린다."""
+        self.write("Source/Engine/User.cpp", 'OldPool pool;\nauto a = pool.oldTake();\nauto b = Method{ "oldTake" };\n')
+        code, output = self.rename([TableRow("oldTake", "newTake", "Source/Engine/OldPool.h;Source/Engine/OldPool.cpp;Source/Engine/Queue.h", owners="OldPool")], "--dry-run")
+        self.assertEqual(code, 0, output)
+        self.assertIn("    Source/Engine/User.cpp: ", output)
+        self.assertIn("    Source/Engine/Queue.h:3: ", output)
+        code, output = self.rename([TableRow("oldTake", "newTake", by_hand="Source/Engine/Queue.h")])
+        self.assertEqual(code, 0, output)
+        self.assertIn("    Source/Engine/User.cpp:3: ", output)
+        self.assertIn("    Source/Engine/Queue.h: ", output)
+        self.assertIn("oldTake", self.read("Source/Engine/Queue.h"))
+
+    def test_silently_kept_name_is_a_failure(self) -> None:
+        with mock.patch.object(rename_symbol, "rename_words_in_text", side_effect=lambda path, relative, text, *_: (text, [])):
+            self.assert_refused([TableRow("_poolSlot", "_poolIndex")], "까닭 없이 남았다")
+
+
+class PathTableTest(RenameTableFixture):
+    """형식 · 파일 · 폴더를 한 표에 섞어 적는다."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("Scripts/common/layer_rules.py", "MODULE_ROOT_FOLDER = {}\n")
+        self.write("Scripts/lint/rules/layers.py", "NAME_GUARDS = {}\n")
+        self.write(".clang-format", "")
+        for path in (*(get_layer_table_path(module, self.root) for module in MODULE_ROOT_FOLDER), self.root / TARGET_LAYERS_FILE, self.root / GRID_FILE):
+            write_fixture_file(path, "")
+        write_fixture_file(get_layer_table_path("Engine", self.root), '[layer]\n"Pool" = 1\n')
+        self.write("Source/Engine/Pool/OldWidget.h", "/** @file OldWidget.h */\nstruct OldWidget\n{\n};\n")
+        self.write("Source/Engine/Pool/OldWidget.cpp", '#include "OldWidget.h"\n#include "Engine/Pool/Helper.h"\n#include "OldWidget.cpp.gen.inl"\n')
+        self.write("Source/Engine/Pool/Helper.h", "struct Helper\n{\n};\n")
+        self.write("Test/Unit/Engine/Pool/TestOldWidget.cpp", '#include "Engine/Pool/OldWidget.h"\nOldWidget widget;\n')
+        self.write("docs/guide.md", "`Source/Engine/Pool/OldWidget.h` 와 `Engine/Pool` 폴더, `Pool/OldWidget.h`.\n")
+
+    def list_files(self) -> set[str]:
+        return {path.relative_to(self.root).as_posix() for path in self.root.rglob("*") if path.is_file() and path.suffix in (".h", ".cpp")}
+
+    def test_type_row_renames_its_files(self) -> None:
+        code, output = self.rename([TableRow("OldWidget", "NewWidget")])
+        self.assertEqual(code, 0, output)
+        self.assertLessEqual({"Source/Engine/Pool/NewWidget.h", "Source/Engine/Pool/NewWidget.cpp", "Test/Unit/Engine/Pool/TestNewWidget.cpp"}, self.list_files())
+        self.assertIn('#include "NewWidget.cpp.gen.inl"', self.read("Source/Engine/Pool/NewWidget.cpp"))
+
+    def test_file_row_renames_one_file(self) -> None:
+        """파일 이름만 바꾸면 include · @file · 생성 본문 include 가 따라가고, 파일 이름과 어긋난 형식 이름을 알린다."""
+        code, output = self.rename([TableRow("Source/Engine/Pool/OldWidget.h", "Gadget.h"), TableRow("Source/Engine/Pool/OldWidget.cpp", "Gadget.cpp")])
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.read("Source/Engine/Pool/Gadget.cpp").splitlines()[1:], ['#include "Engine/Pool/Helper.h"', '#include "Gadget.cpp.gen.inl"'])
+        self.assertIn('#include "Engine/Pool/Gadget.h"\nOldWidget widget;', self.read("Test/Unit/Engine/Pool/TestOldWidget.cpp"))
+        self.assertIn("@file Gadget.h", self.read("Source/Engine/Pool/Gadget.h"))
+        self.assertIn("파일은 Gadget, 형식은 OldWidget", output)
+
+    def test_folder_row_moves_every_file(self) -> None:
+        code, output = self.rename([TableRow("Source/Engine/Pool", "Cache")])
+        self.assertEqual(code, 0, output)
+        self.assertFalse((self.root / "Source/Engine/Pool").exists(), "빈 옛 폴더를 남기지 않는다")
+        self.assertIn('#include "Engine/Cache/Helper.h"', self.read("Source/Engine/Cache/OldWidget.cpp"))
+        self.assertIn('"Cache" = 1', get_layer_table_path("Engine", self.root).read_text(encoding="utf-8"))
+        self.assertEqual(self.read("docs/guide.md"), "`Source/Engine/Cache/OldWidget.h` 와 `Engine/Cache` 폴더, `Pool/OldWidget.h`.\n")
+        self.assertIn("docs/guide.md:1: Pool/OldWidget.h → Source/Engine/Cache/OldWidget.h", output)
+
+    def test_mixed_rows_reach_one_final_place(self) -> None:
+        """형식 · 파일 · 폴더 줄이 같은 파일에 겹쳐도 차례대로 옮긴 결과와 같다. 줄의 차례는 상관없다."""
+        list_row = [TableRow("Source/Engine/Pool", "Source/Engine/Store/Cache"), TableRow("Source/Engine/Pool/Helper.h", "Source/Engine/Base/Helper.h"), TableRow("OldWidget", "NewWidget"),
+                    TableRow("Test/Unit/Engine/Pool/TestOldWidget.cpp", "TestGadget.cpp"), TableRow("Test/Unit/Engine/Pool", "Test/Unit/Engine/Store/Cache")]
+        for rows in (list_row, list_row[::-1]):
+            code, output = self.rename(rows, "--dry-run")
+            self.assertEqual(code, 0, output)
+            self.assertEqual(run_git_or_raise(["diff", "--name-only"], cwd=self.root), "")
+        code, output = self.rename(list_row)
+        self.assertEqual(code, 0, output)
+        self.assertLessEqual({"Source/Engine/Store/Cache/NewWidget.h", "Source/Engine/Store/Cache/NewWidget.cpp", "Source/Engine/Base/Helper.h", "Test/Unit/Engine/Store/Cache/TestGadget.cpp"}, self.list_files())
+        self.assertEqual(self.read("Test/Unit/Engine/Store/Cache/TestGadget.cpp"), '#include "Engine/Store/Cache/NewWidget.h"\nNewWidget widget;\n')
+        self.assertIn('#include "Engine/Base/Helper.h"', self.read("Source/Engine/Store/Cache/NewWidget.cpp"))
+        self.assertIn("파일 줄은 TestGadget.cpp, 형식 쌍은 TestNewWidget.cpp", output)
+
+    def test_new_name_written_by_a_path_row_is_not_a_clash(self) -> None:
+        """JSON 쌍은 새 이름의 철자가 이미 있으면 거절한다. 이동 표가 적은 새 파일 이름은 그 이름이 쓰이는 것이 아니다."""
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        names, moves = (Path(self._table_folder.name) / name for name in ("names.json", "moves.txt"))
+        names.write_text(json.dumps([{"old": "OldWidget", "new": "NewWidget", "ban": False}]), encoding="utf-8")
+        moves.write_text("".join(f"Source/Engine/Pool/OldWidget.{suffix}=Source/Engine/View/NewWidget.{suffix}\n" for suffix in ("h", "cpp")), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(output):
+            code = _run_rename(self.root, ["--pairs", str(names), "--pairs", str(moves)])
+        self.assertEqual(code, 0, output.getvalue())
+        self.assertIn('#include "Engine/View/NewWidget.h"', self.read("Test/Unit/Engine/Pool/TestNewWidget.cpp"))
+
+    def test_path_problems_stop_the_whole_table(self) -> None:
+        good = TableRow("OldWidget", "NewWidget")
+        self.write("Source/Engine/Pool/NewWidget.h", "")
+        self.assert_refused([good], "옮길 자리 Source/Engine/Pool/NewWidget.h 에 파일이 이미 있다")
+        (self.root / "Source/Engine/Pool/NewWidget.h").unlink()
+        self.assert_refused([good, TableRow("Source/Engine/Gone.h", "There.h")], "names.tsv:3: Source/Engine/Gone.h → Source/Engine/There.h: 옮길 Source/Engine/Gone.h 이 추적 파일 · 폴더에 없다")
+        self.assert_refused([TableRow("Source/Engine/Pool/Helper.h", "Same.h"), TableRow("Source/Engine/Pool/OldWidget.h", "Same.h")], "가 같은 Source/Engine/Pool/Same.h 로 간다")
+        self.assert_refused([TableRow("Source/Engine/Pool", "One"), TableRow("Source/Engine/Pool/", "Two")], "같은 경로를 다른 줄이 다른 자리로")
+        self.assert_refused([good, TableRow("Source/Engine/Pool/Helper.h", "OldWidget.hpp")], "다른 쌍의 옛 이름 OldWidget")
+        self.assert_refused([good, TableRow("Source/Engine/Pool", "../Outside/")], "저장소 기준의 서로 다른 두 경로가 아니다")
+        self.assert_refused([good, TableRow("Source/Engine/Pool/Helper.h", "Content/Helper.h")], "서로의 자리로 옮기지 않는다")
+        code, output = self.rename([TableRow("Source/Engine/Moved.h", "Source/Engine/Pool/Helper.h")], "--dry-run")
+        self.assertEqual(code, 0, output)   # 한 번 적용한 표를 다시 주면 알리고 지나간다
+
+    def test_text_with_old_names_is_reported(self) -> None:
+        """파일 · 폴더 이름을 적은 문자열과, 데이터의 같은 글만 바뀌는 문자열은 컴파일이 잡지 못한다."""
+        self.write("Scripts/tool.py", 'FOLDER = ROOT / "Engine" / "Pool"\n')
+        self.write("Source/Engine/Log.cpp", 'void log()\n{\n    write( "Editor.OldWidget", "OldWidget is open" );\n    add( "State: Old OldWidget\\n" );\n}\n')
+        self.write("Content/b.po", "State: Old OldWidget\n")
+        self.write("Content/b.xml", '<Root key="Editor.OldWidget"/>\n')
+        self.write("Config/OldWidget.json", "{}\n")
+        rows = [TableRow("OldWidget", "NewWidget"), TableRow("Source/Engine/Pool", "Cache")]
+        code, output = self.rename(rows, "--dry-run")
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"{rename_symbol.DATA_STRING}: 2\n    Source/Engine/Log.cpp:3: ", output)
+        self.assertIn(f"{rename_symbol.PATH_NAME_LEFT}: 1\n    Scripts/tool.py:1: Engine/Pool → Source/Engine/Cache\n", output)
+        self.assertIn(f"{rename_symbol.STALE_PATH_NAME}: 1\n    Config/OldWidget.json: OldWidget", output)
+        code, output = self.rename(rows, "--include-strings")
+        self.assertEqual(code, 0, output)
+        self.assertIn('"Editor.NewWidget"', self.read("Source/Engine/Log.cpp"))
+        self.assertNotIn(rename_symbol.DATA_STRING, output)
+
+    def test_content_rows_use_the_asset_plan(self) -> None:
+        row = TableRow("Content/game/hub/resource/maps/old.scene.xml", "new.scene.xml")
+        with mock.patch.object(rename_symbol, "plan_asset_moves", side_effect=ValueError("옮길 수 없다")):
+            self.assert_refused([TableRow("OldWidget", "NewWidget"), row], "에셋 줄: 옮길 수 없다")
+        with mock.patch.object(rename_symbol, "plan_asset_moves", return_value=("config", "plan")) as plan, mock.patch.object(rename_symbol, "apply_asset_moves", return_value=[]) as apply:
+            code, output = self.rename([TableRow("OldWidget", "NewWidget"), row])
+        self.assertEqual(code, 0, output)
+        plan.assert_called_once_with(self.root, [("game/maps/old.scene.xml", "game/maps/new.scene.xml")])
+        apply.assert_called_once_with(self.root, "config", "plan", False)
+
+
 class TextReaderTest(unittest.TestCase):
     """이름을 글로 읽는 자리(`text_readers.py`). 사례마다 개명 뒤 빌드 · 테스트에서야 드러난 것이다."""
 
