@@ -349,7 +349,7 @@ SW_TEST_CASE( MMOReplicatorLargeStateTest, StateLimitFollowsTheEngineConfig )
     vector<uint8> grown = full;
     grown.insert( grown.end(), size_t{ 4 }, uint8{ 9 } );
     large._listFull.clear();
-    large._listDelta.push_back( MMOLargeStateDeltaEntry{ Internal::kNetObjectID, Internal::computeDelta( full, grown ) } );
+    large._listDelta.push_back( NetObjectStateDelta{ Internal::kNetObjectID, Internal::computeDelta( full, grown ) } );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == Internal::dispatch<NetMMOLargeStateMessage>( view, large ) );
     SW_EXPECT_TRUE( view.findNetObject( Internal::kNetObjectID )->_listState == full );
 }
@@ -367,7 +367,7 @@ SW_TEST_CASE( MMOReplicatorLargeStateTest, CorruptDeltasAreRefusedAsAWhole )
     MMOLargeStateBody body;
     body._tick = 8;
     body._listFull.push_back( MMOLargeStateEntry{ Internal::kNetObjectID, oldState } );
-    body._listDelta.push_back( MMOLargeStateDeltaEntry{ Internal::kOtherID, valid } );
+    body._listDelta.push_back( NetObjectStateDelta{ Internal::kOtherID, valid } );
     test::NetBodyTestUtil::expectStrict<NetMMOMessage::Table::MessageOf<NetMMOLargeStateMessage>>( body );
 
     vector<NetStateDelta> listCorrupt( 6, valid );
@@ -384,8 +384,8 @@ SW_TEST_CASE( MMOReplicatorLargeStateTest, CorruptDeltasAreRefusedAsAWhole )
     {
         MMOLargeStateBody corruptBody;
         corruptBody._tick = 8;
-        corruptBody._listDelta.push_back( MMOLargeStateDeltaEntry{ Internal::kNetObjectID, valid } );
-        corruptBody._listDelta.push_back( MMOLargeStateDeltaEntry{ Internal::kOtherID, corrupt } );
+        corruptBody._listDelta.push_back( NetObjectStateDelta{ Internal::kNetObjectID, valid } );
+        corruptBody._listDelta.push_back( NetObjectStateDelta{ Internal::kOtherID, corrupt } );
         SW_EXPECT_TRUE( NetHandleResult::Malformed == Internal::dispatch<NetMMOLargeStateMessage>( view, corruptBody ) );
         SW_EXPECT_TRUE( view.findNetObject( Internal::kNetObjectID )->_listState == oldState );
         SW_EXPECT_TRUE( view.findNetObject( Internal::kOtherID )->_listState == oldState );
@@ -393,7 +393,7 @@ SW_TEST_CASE( MMOReplicatorLargeStateTest, CorruptDeltasAreRefusedAsAWhole )
 
     MMOLargeStateBody received;
     received._tick = 6; // 새로 보임(7)보다 옛 틱
-    received._listDelta.push_back( MMOLargeStateDeltaEntry{ Internal::kNetObjectID, valid } );
+    received._listDelta.push_back( NetObjectStateDelta{ Internal::kNetObjectID, valid } );
     SW_EXPECT_TRUE( NetHandleResult::Handled == Internal::dispatch<NetMMOLargeStateMessage>( view, received ) );
     SW_EXPECT_TRUE( view.findNetObject( Internal::kNetObjectID )->_listState == oldState );
     received._tick = 8;

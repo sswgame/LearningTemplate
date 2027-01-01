@@ -6,6 +6,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Network/Session/NetStatePiece.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -35,16 +37,16 @@ using test::FakeNetPeers;
 
 namespace
 {
-    constexpr const utf8* kTransferListField = "_listTransfer"; ///< `HousingReplicationServer` 의 `PROPERTY( NoSave )` 칸
-    constexpr const utf8* kStatsField        = "_stats";        ///< 서버 · 클라이언트 모두 `HousingReplicationStats` 의 `PROPERTY( NoSave )` 칸
+    constexpr const utf8* kSnapshotQueueField = "_snapshotQueue"; ///< `HousingReplicationServer` 의 `PROPERTY( NoSave )` 칸
+    constexpr const utf8* kStatsField         = "_stats";         ///< 서버 · 클라이언트 모두 `HousingReplicationStats` 의 `PROPERTY( NoSave )` 칸
 
     /** @brief 서버가 보내고 받은 셈입니다. */
     const HousingReplicationStats& getStats( const HousingReplicationServer& server ) { return test::ReflectedFieldRead::readReference<HousingReplicationStats>( server, kStatsField ); }
     /** @brief 클라이언트가 보내고 받은 셈입니다. */
     const HousingReplicationStats& getStats( const HousingReplicationClient& client ) { return test::ReflectedFieldRead::readReference<HousingReplicationStats>( client, kStatsField ); }
 
-    /** @brief 아직 다 보내지 못한 조각 전송 수입니다(신뢰 창이 차 다음 틱으로 넘긴 것 포함). */
-    size_t getTransferCount( const HousingReplicationServer& server ) { return test::ReflectedFieldRead::readReference<vector<HousingReplicationServer::Transfer>>( server, kTransferListField ).size(); }
+    /** @brief 첫 연결(0)에 아직 다 보내지 못한 부지 상태가 있으면 true 입니다(신뢰 창이 차 다음 틱으로 넘긴 것 포함). */
+    bool isSnapshotPending( const HousingReplicationServer& server ) { return test::ReflectedFieldRead::readReference<NetStateSendQueue>( server, kSnapshotQueueField ).isPending( 0 ); }
 
     /** @brief 부지 하나(레이아웃 + 지갑)입니다. 레이아웃이 지갑 주소를 묶으므로 옮기지 않는다. */
     struct HousingNetTestPlotState
@@ -636,18 +638,18 @@ SW_TEST_CASE( HousingReplicationTest, LargePlotTravelsInChunksThenAsDeltas )
     }
     HousingNetFixture::Client& late = fixture.connect();
     // 신뢰 창이 조각 둘만 받는다 — 나머지는 서버가 들고 있다가 다음 틱에 잇는다(연결을 닫지 않는다).
-    constexpr int32 kChunkFragmentCount = NetHousingMessage::kSnapshotChunkBytes / NetConnection::kMaxSingleMessageSize + 1;      // 머리 몫으로 하나 더
-    fixture._serverPeers._heldFragmentCount = NetConnection::kReliableBulkWindow - 2 * kChunkFragmentCount - kChunkFragmentCount / 2; // 조각 둘 반
+    const int32 chunkFragmentCount          = NetStateDelta::getMaxStateBytes() / NetConnection::kMaxSingleMessageSize + 1;         // 머리 몫으로 하나 더
+    fixture._serverPeers._heldFragmentCount = NetConnection::kReliableBulkWindow - 2 * chunkFragmentCount - chunkFragmentCount / 2; // 조각 둘 반
     fixture.update();
     SW_EXPECT_EQUAL( uint64{ 2 }, getStats( fixture._server )._snapshotChunkCount );
-    SW_EXPECT_EQUAL( size_t{ 1 }, getTransferCount( fixture._server ) );
+    SW_EXPECT_TRUE( isSnapshotPending( fixture._server ) );
     SW_EXPECT_TRUE( late._pPlot->_layout.getPlacements().empty() );
     fixture._serverPeers._heldFragmentCount = 0;
-    for ( int32 tick = 0; tick < 8 && getTransferCount( fixture._server ) > 0; ++tick )
+    for ( int32 tick = 0; tick < 8 && isSnapshotPending( fixture._server ); ++tick )
     {
         fixture.update();
     }
-    SW_EXPECT_EQUAL( size_t{ 0 }, getTransferCount( fixture._server ) );
+    SW_EXPECT_FALSE( isSnapshotPending( fixture._server ) );
     SW_EXPECT_TRUE( fixture._serverPeers._listDisconnected.empty() );
     SW_EXPECT_TRUE( getStats( fixture._server )._snapshotChunkCount > 4 ); // 4096 배치는 64 KB 를 넘는다 — 조각이 여럿이다
     SW_REQUIRE_EQUAL( size_t{ 4096 }, late._pPlot->_layout.getPlacements().size() );
@@ -677,7 +679,45 @@ SW_TEST_CASE( HousingReplicationTest, LargePlotTravelsInChunksThenAsDeltas )
 }
 
 /**
- * @brief [HousingReplicationTest] 스키마 결합형 본문 — 판정의 등록 밖 결과 · 잘린 상태 조각 · 전체 밖 조각은 깨진 메시지이고 쌓이지 않는다
+ * @brief [HousingReplicationTest] 결함: 부지가 바뀔 때마다 나가던 상태를 처음부터 다시 보내, 틱마다 바뀌는 부지는 느린 연결에 끝내 닿지 않았다. 시작한 상태는 끝까지 간다
+ */
+SW_TEST_CASE( HousingReplicationTest, StartedStateArrivesWhileThePlotKeepsChanging )
+{
+    constexpr int32                 kPlotSize   = 32;
+    constexpr int32                 kFilledRows = 16;
+    constexpr int32                 kTickCount  = 120; // 틱마다 조각 둘이 나가므로 채운 부지의 상태보다 넉넉하다
+    const test::ScopedNetStateLimit limit{ NetLimitSettings::kMinObjectStateLimit };
+    HousingNetFixture               fixture( 1000000, 16, 0.0f, HousingCallerLocator{}, kPlotSize );
+    const auto                      placeAt = [&fixture]( int32 index )
+    { HousingNetFixture::placeFloor( fixture._pServerPlot->_layout, static_cast<float32>( index % kPlotSize ) + 0.5f, static_cast<float32>( index / kPlotSize ) + 0.5f ); };
+    for ( int32 index = 0; index < kPlotSize * kFilledRows; ++index )
+    {
+        placeAt( index );
+    }
+    HousingNetFixture::Client& late         = fixture.connect();
+    const int32                pieceBudget  = 2 * ( NetStateDelta::getMaxStateBytes() / NetConnection::kMaxSingleMessageSize + 1 );
+    fixture._serverPeers._heldFragmentCount = NetConnection::kReliableBulkWindow - pieceBudget;
+    fixture.update();
+    SW_REQUIRE_TRUE( late._pPlot->_layout.getPlacements().empty() ); // 한 틱에 다 닿는 상태면 이 결함을 보지 못한다
+    for ( int32 tick = 0; tick < kTickCount; ++tick )
+    {
+        placeAt( kPlotSize * kFilledRows + tick );
+        fixture.update();
+    }
+    SW_EXPECT_TRUE( getStats( late._replication )._snapshotAppliedCount > 0 );
+    SW_EXPECT_TRUE( isSnapshotPending( fixture._server ) );
+
+    fixture._serverPeers._heldFragmentCount = 0;
+    for ( int32 tick = 0; tick < 8 && isSnapshotPending( fixture._server ); ++tick )
+    {
+        fixture.update();
+    }
+    SW_EXPECT_FALSE( isSnapshotPending( fixture._server ) );
+    SW_EXPECT_EQUAL( fixture._pServerPlot->_layout.getPlacements().size(), late._pPlot->_layout.getPlacements().size() );
+}
+
+/**
+ * @brief [HousingReplicationTest] 스키마 결합형 본문 — 판정의 등록 밖 결과 · 잘린 상태 조각 · 첫 조각 없이 온 조각 · 부지 상태가 아닌 바이트는 깨진 메시지이고 쌓이지 않는다
  */
 SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncation )
 {
@@ -693,17 +733,16 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
     badReply.writeVarUint( 0u );
     SW_EXPECT_TRUE( test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
 
+    const vector<uint8>     listBroken{ 1, 2, 3, 4 };
     HousingPlotSnapshotBody chunk;
-    chunk._plotHash  = 7;
-    chunk._owner     = HousingPlotOwner::Self;
-    chunk._totalSize = 4;
-    chunk._offset    = 2;
-    chunk._chunk     = vector<uint8>{ 1, 2, 3 }; // 2 + 3 > 4 — 전체 밖이다
+    chunk._plotHash = 7;
+    chunk._piece    = NetStatePiece::make( listBroken, 2 ); // 첫 조각이 없다
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( chunk ) ) );
     SW_EXPECT_TRUE( test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
 
-    chunk._offset = 0;
+    chunk._piece = NetStatePiece::make( listBroken, 0 );
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( chunk ) ) );
+    SW_EXPECT_TRUE( test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     const vector<uint8> listTruncated( NetMessageWriterTestAccess::getBytes( writer ).begin(), NetMessageWriterTestAccess::getBytes( writer ).end() - 1 );
     SW_EXPECT_TRUE( test::NetTestUtil::dispatchTo( client, 0, listTruncated, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
 }
@@ -714,18 +753,17 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
 SW_TEST_CASE( HousingReplicationTest, PlotPastTheOldCapArrivesWhole )
 {
     constexpr int32 kOldLimitBytes = 4 * 1024 * 1024;
-    constexpr int32 kStateBytes    = kOldLimitBytes + 5;
-    const auto      receiveAll     = []( HousingReplicationClient& client )
+    BitWriter       stateWriter;
+    SW_REQUIRE_TRUE( LayoutSerializer::write( HousingPlotStateBody{ HousingPlotOwner::Self, 0, vector<uint8>( static_cast<size_t>( kOldLimitBytes ) + 5, uint8{ 1 } ) }, stateWriter ) );
+    const vector<uint8> stateBytes = stateWriter.releaseBytes();
+    const auto          receiveAll = [&stateBytes]( HousingReplicationClient& client )
     {
         NetMessageWriter        writer;
         HousingPlotSnapshotBody body;
-        body._plotHash  = 7;
-        body._owner     = HousingPlotOwner::Self;
-        body._totalSize = kStateBytes;
-        for ( int32 offset = 0; offset < kStateBytes; offset += NetHousingMessage::kSnapshotChunkBytes )
+        body._plotHash = 7;
+        for ( size_t offset = 0; offset < stateBytes.size(); offset += body._piece._bytes.size() )
         {
-            body._offset = offset;
-            body._chunk.assign( static_cast<size_t>( MathUtil::min( NetHousingMessage::kSnapshotChunkBytes, kStateBytes - offset ) ), uint8{ 1 } );
+            body._piece = NetStatePiece::make( stateBytes, static_cast<uint32>( offset ) );
             if ( writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( body ) == false )
                 return false;
             if ( test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ), NetChannelType::ReliableOrdered ) != NetHandleResult::Handled )

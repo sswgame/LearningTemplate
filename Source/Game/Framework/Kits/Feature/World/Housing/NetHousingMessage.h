@@ -14,10 +14,11 @@
  *            서버의 아바타 자리)로 얻어 편집이 건드릴 모든 자리(놓기 · 치우기 · 옮기기의 양쪽, 되돌리기 · 다시 하기는 이력 칸의 자리)와 XZ 거리를 본다.
  *            조회가 없거나 실패하면 거절한다(믿을 자리가 없다).
  *          - 요청률: 연결마다 서버 틱당 `_maxRequestsPerTick` 개(편집 · 상태 요청)까지 줄에 넣고 넘치면 판정하지 않고 `RateLimited` 로 답한다.
- *          - 복제(언리얼 복제의 델타 · 조각 전송과 같은 생각): 연결마다 처음(늦은 참가 · 다시 맞추기 요청)에는 부지 상태 바이트(`HousingLayout::writeState`)를
- *            `kSnapshotChunkBytes` 조각으로 나눠 신뢰 창이 받는 만큼만 보내고 남은 조각은 다음 틱에 잇는다(`NetSendMode::failOnFull` — 창이 차도 연결을 닫지 않는다).
+ *          - 복제(언리얼 복제의 델타 · 조각 전송과 같은 생각): 연결마다 처음(늦은 참가 · 다시 맞추기 요청)에는 부지 상태(`HousingPlotStateBody`)를 조각으로 나눠
+ *            신뢰 창이 받는 만큼만 보내고 남은 조각은 다음 틱에 잇는다(`NetStateSendQueue`).
  *            받는 쪽은 다 모은 뒤 세이브 읽기와 같은 검사를 거쳐 적용한다. 그 뒤로는 서버가 마지막으로 보낸 배치와 지금 배치를 견준 델타(사라진 id · 새로 · 바뀐 배치)와
- *            잔액 · 다음 id · 주인만 보낸다. 델타가 `kMaxDeltaBytes` 를 넘거나 보내던 조각 전송이 있으면 그 연결은 새 상태로 조각 전송을 다시 시작한다.
+ *            잔액 · 다음 id · 주인만 보낸다. 델타가 `kMaxDeltaBytes` 를 넘거나 그 부지의 상태가 아직 나가는 중이면 그 연결에는 새 상태를 통째로 줄 세운다 —
+ *            나가던 상태는 끝까지 간다(처음부터 다시 보내면 줄곧 바뀌는 부지는 느린 연결에 끝내 닿지 않는다).
  *            클라이언트가 델타를 적용하지 못하면(모르는 부품 · 규칙 위반) 그 부지의 상태를 다시 달라고 요청하고, 상태가 올 때까지 그 부지의 델타는 버린다.
  *          스레드: 게임 스레드에서만 쓴다. `receive` 는 줄에만 넣고 레이아웃은 `update` 가 바꾼다(라우터의 poll 과 씬 틱 사이에 부지가 사라져도 남은 포인터를 쓰지 않는다).
  */
@@ -34,6 +35,7 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetStatePiece.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
@@ -49,7 +51,7 @@ namespace sw
     class INetPeers;
     class Wallet;
 
-    /** @brief 받는 연결에서 본 부지의 주인입니다. 값은 와이어 형식(상태 · 델타의 2 비트, 상태 조각 본문의 열거자 범위)이다. */
+    /** @brief 받는 연결에서 본 부지의 주인입니다. 값은 와이어 형식(상태 · 델타의 2 비트)이다. */
     ENUM( Count = Count )
     enum class HousingPlotOwner : uint8
     {
@@ -74,7 +76,20 @@ namespace sw
         uint32 _placementID{ 0 }; ///< 새 배치 id. 놓기가 아니면 0
     };
 
-    /** @brief 부지 상태 조각(서버 → 클라이언트) 본문입니다. 시작 자리 0 은 새 전송이다(받던 조각은 버린다). */
+    /** @brief 부지 상태 전체입니다. 통째로 `LayoutSerializer` 바이트로 만들어 나눠 보냅니다(`HousingPlotSnapshotBody`) — 주인 · 잔액이 배치와 같은 순간의 값이다. */
+    REFLECT()
+    struct HousingPlotStateBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        HousingPlotOwner _owner{ HousingPlotOwner::None };
+        PROPERTY()
+        int64 _funds{ 0 };
+        PROPERTY( MaxCount = NetLimitSettings::kMaxSplitStateLimit, Min = 0, Max = 255 )
+        vector<uint8> _layout{}; ///< `HousingLayout::writeState`
+    };
+
+    /** @brief 부지 상태 조각(서버 → 클라이언트) 본문입니다. */
     REFLECT()
     struct HousingPlotSnapshotBody
     {
@@ -82,15 +97,7 @@ namespace sw
         PROPERTY()
         uint64 _plotHash{ 0 };
         PROPERTY()
-        HousingPlotOwner _owner{ HousingPlotOwner::None };
-        PROPERTY()
-        int64 _funds{ 0 };
-        PROPERTY( Min = 1 )
-        int32 _totalSize{ 1 }; ///< 부지 상태 전체 바이트(상한 `NetStateDelta::getMaxSplitStateBytes` 는 받는 쪽이 본다)
-        PROPERTY( Min = 0 )
-        int32 _offset{ 0 };
-        PROPERTY( MaxCount = NetHousingMessage::kSnapshotChunkBytes, Min = 0, Max = 255 )
-        vector<uint8> _chunk{};
+        NetStatePiece _piece{}; ///< `HousingPlotStateBody` 바이트의 조각
     };
 
     /** @brief 부지 상태를 처음부터 다시 달라는 요청(클라이언트 → 서버) 본문입니다. 델타를 적용하지 못했을 때 보낸다. */
@@ -207,9 +214,8 @@ namespace sw
                                            // 클라이언트 → 서버. 부지 상태를 처음부터 다시 달라는 요청(`HousingSnapshotRequestBody`).
                                            NetLimitedMessageDesc<NetMessageBodyDesc<struct NetHousingSnapshotRequestMessage, 4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HousingSnapshotRequestBody>, NetRequestLimit::kPerTick>>;
 
-        static constexpr int32 kSnapshotChunkBytes = 16 * 1024;      ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다). 전체 크기의 방어 상한은 `NetStateDelta::getMaxSplitStateBytes` 다
-        static constexpr int32 kMaxDeltaBytes      = 16 * 1024;      ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
-        static constexpr int32 kMaxDeltaEntries    = kMaxDeltaBytes; ///< 델타의 사라진 id 수 · 배치 수의 상한(하나가 적어도 1 바이트다). 넘으면 조각 전송이다
+        static constexpr int32 kMaxDeltaBytes   = 16 * 1024;      ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
+        static constexpr int32 kMaxDeltaEntries = kMaxDeltaBytes; ///< 델타의 사라진 id 수 · 배치 수의 상한(하나가 적어도 1 바이트다). 넘으면 조각 전송이다
     };
 
     /**
@@ -321,17 +327,6 @@ namespace sw
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
-        /** @brief 연결 하나에 보내는 부지 상태 하나입니다. 창이 차면 다음 틱에 `_offset` 부터 잇는다. 테스트가 `readReference` 의 형식으로 쓰므로 공개입니다. */
-        struct Transfer
-        {
-            shared_ptr<const vector<uint8>> _pBytes{}; ///< 부지 상태. 같은 갱신에 시작한 전송들이 한 벌을 나눠 든다(`startTransfer` 가 늘 채운다)
-            uint64                          _plotHash{ 0 };
-            int64                           _funds{ 0 };
-            int32                           _connectionID{ constant::InvalidIndex::kInt32 };
-            int32                           _offset{ 0 };
-            HousingPlotOwner                _owner{ HousingPlotOwner::None };
-        };
-
     private:
         struct PlotEntry
         {
@@ -382,21 +377,16 @@ namespace sw
         void releaseClosedOwners( const vector<HousingNetPlotRef>& listPlot );
         void reply( int32 connectionID, uint32 requestID, uint64 plotHash, HousingPlaceResult result, uint32 placementID );
         void sendPlotChanges( PlotEntry& entry, const HousingNetPlotRef& plot, const vector<int32>& listFresh );
-        /** @brief @p connectionID 에 부지 상태 조각 전송을 (다시) 시작합니다. 보내던 같은 부지의 전송은 새 상태로 바꾼다. */
-        void startTransfer( const HousingNetPlotRef& plot, uint64 plotHash, int32 connectionID, const shared_ptr<const vector<uint8>>& pBytes );
-        /** @brief 조각 전송들을 신뢰 창이 받는 만큼 보냅니다. */
-        void sendTransfers();
-        bool hasTransfer( uint64 plotHash, int32 connectionID ) const;
 
     private:
         vector<PlotEntry>            _listPlot;
         vector<PendingEdit>          _listPending;
         vector<SnapshotRequestEntry> _listSnapshotRequest;
         PROPERTY( NoSave )
-        vector<Transfer>       _listTransfer; ///< 아직 다 보내지 못한 조각 전송(신뢰 창이 차 다음 틱으로 넘긴 것 포함)
-        vector<ConnectionLoad> _listLoad;     ///< 이번 틱에 줄에 넣은 요청 수(연결마다) — `update` 가 비운다
-        vector<int32>          _listJoined;   ///< 다음 `update` 에서 모든 부지의 상태를 받을 연결
-        vector<int32>          _listClosed;   ///< 다음 `update` 에서 세션 주인을 풀 연결
+        NetStateSendQueue      _snapshotQueue; ///< 아직 다 보내지 못한 부지 상태(`HousingPlotStateBody` 바이트). 열쇠는 부지 해시다
+        vector<ConnectionLoad> _listLoad;      ///< 이번 틱에 줄에 넣은 요청 수(연결마다) — `update` 가 비운다
+        vector<int32>          _listJoined;    ///< 다음 `update` 에서 모든 부지의 상태를 받을 연결
+        vector<int32>          _listClosed;    ///< 다음 `update` 에서 세션 주인을 풀 연결
         vector<int32>          _listConnected;
         vector<float3>         _listReachTarget;
         Desc                   _config;
@@ -464,13 +454,6 @@ namespace sw
             OpType                        _type{ OpType::Delta };
         };
 
-        struct Assembly
-        {
-            vector<uint8> _bytes{};
-            uint64        _plotHash{ 0 };
-            int32         _totalSize{ 0 };
-        };
-
         struct OwnerEntry
         {
             uint64           _plotHash{ 0 };
@@ -494,7 +477,7 @@ namespace sw
 
     private:
         vector<PendingOp>        _listOp;
-        vector<Assembly>         _listAssembly;
+        NetStateAssembly         _snapshotAssembly;     ///< 모으는 중인 부지 상태. 서버가 연결마다 한 상태씩 끝까지 보내므로 하나면 된다
         vector<AwaitingSnapshot> _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
         vector<uint64>           _listStalePlot;        ///< 쌓인 일을 상한에서 버린, 아직 없는 부지 — 생기면 상태를 다시 받는다
         vector<HousingReplyBody> _listReply;            ///< 받은 판정 — 등록 열거자 밖 결과는 본문 읽기가 거절했다

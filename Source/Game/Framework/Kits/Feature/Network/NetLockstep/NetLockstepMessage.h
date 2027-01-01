@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
-#include "Engine/Network/Session/NetStateDelta.h"
+#include "Engine/Network/Session/NetStatePiece.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "Game/Framework/Runtime/Base/Network/NetMatchLink.h"
@@ -104,26 +104,34 @@ namespace sw
     };
 
     /**
-     * @brief 서버의 확정 프레임 상태(서버 → 모두)의 조각 하나입니다. 조각은 `NetStateDelta::getMaxStateBytes` 바이트씩(마지막은 남은 만큼) 앞에서부터 차례로 간다.
-     * @details 신뢰 순서 채널이라 받는 쪽은 이어 붙이기만 한다. 지난번에 다 보낸 상태와 전체 크기가 같으면 그 상태의 같은 자리에서 바뀐 것만 싣는다.
+     * @brief 서버의 확정 프레임 상태 하나입니다. 통째로 `LayoutSerializer` 바이트로 만들어 나눠 보냅니다(`RollbackStateBody`).
+     * @details 지난번에 보낸 상태와 크기가 같으면 그 상태에서 바뀐 것만 싣는다.
      */
+    REFLECT()
+    struct RollbackHostStateBody
+    {
+        REFLECT_BODY();
+
+        static constexpr int32 kMaxGroupCount = NetLimitSettings::kMaxSplitStateLimit / NetStateDelta::kGroupBytes; ///< 나눠 보낼 수 있는 가장 큰 상태의 묶음 수
+
+        PROPERTY( Min = 0 )
+        int32 _frame{ 0 };
+        PROPERTY( MaxCount = RollbackHostStateBody::kMaxGroupCount )
+        DynamicBitset _changedGroup{}; ///< 비었으면 `_state` 가 상태 전체다. 아니면 지난 상태에서 바뀐 묶음이고 `_state` 는 `NetStateDelta::_bytes` 와 같은 꼴이다
+        PROPERTY( MaxCount = NetLimitSettings::kMaxSplitStateLimit, Min = 0, Max = 255 )
+        vector<uint8> _state{};
+    };
+
+    /** @brief 서버의 확정 프레임 상태(서버 → 모두)의 조각 하나입니다. */
     REFLECT()
     struct RollbackStateBody
     {
         REFLECT_BODY();
 
         PROPERTY()
-        uint32 _matchID{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _frame{ 0 };
+        uint32 _matchID{ 0 }; ///< 판 번호(`RollbackDesc::_matchID`) — 다르면 지난 판의 늦은 메시지다
         PROPERTY()
-        uint32 _stateBytes{ 0 }; ///< 상태 전체의 크기
-        PROPERTY()
-        uint32 _offset{ 0 }; ///< 이 조각이 시작하는 자리. 0 이면 새 상태의 시작이다
-        PROPERTY( MaxCount = NetStateDelta::kMaxGroupCount )
-        DynamicBitset _changedGroup{}; ///< 비었으면 `_state` 가 조각 전체다. 아니면 지난 상태의 같은 자리에서 바뀐 묶음이고 `_state` 는 `NetStateDelta::_bytes` 와 같은 꼴이다
-        PROPERTY( MaxCount = NetStateDelta::kMaxWireStateBytes, Min = 0, Max = 255 )
-        vector<uint8> _state{};
+        NetStatePiece _piece{}; ///< `RollbackHostStateBody` 바이트의 조각
     };
 
     /** @brief 락스텝 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */

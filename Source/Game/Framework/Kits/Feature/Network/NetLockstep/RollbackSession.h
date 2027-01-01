@@ -119,8 +119,10 @@ namespace sw
         [[nodiscard]] bool corruptConfirmedFrame( uint8 inputMask );
         /** @brief 롤백 입력을 받습니다(표의 메시지). 같은 영역의 락스텝 메시지는 `LockstepSession` 이 받는다. */
         NetHandleResult receive( NetMessageKey<NetLockstepRollbackInputMessage>, const NetMessageContext& context, const RollbackInputBody& body );
-        /** @brief 서버의 확정 상태 조각을 받아 모읍니다(표의 메시지). 앞 조각과 이어지지 않거나 크기가 맞지 않으면 깨진 메시지입니다. */
+        /** @brief 서버의 확정 상태 조각을 받아 모읍니다(표의 메시지). 앞 조각과 이어지지 않거나 지난 상태에 맞지 않으면 깨진 메시지입니다. */
         NetHandleResult receive( NetMessageKey<NetLockstepRollbackStateMessage>, const NetMessageContext& context, const RollbackStateBody& body );
+        /** @brief 끊긴 연결로 오가던 확정 상태와 지난 상태를 버립니다. 그 연결이 어디까지 받았는지 몰라 다음 상태는 통째로 간다. */
+        void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
         /** @brief 서버 월드의 세대를 받았습니다. `_bMatchFollowsWorld` 인 세션이 아직 한 프레임도 못 냈으면 판 번호를 그 세대로 바꿉니다(보낼 입력은 번호만 바꿔 다시 실린다). */
         void onWorldOpened( uint32 generation ) override;
 
@@ -156,11 +158,10 @@ namespace sw
         /** @brief 상대 하나에게서 받은 정보입니다. */
         struct PeerState
         {
-            int32  _ackedLocalFrame{ constant::InvalidIndex::kInt32 }; ///< 그 상대가 빈틈없이 받은 내 입력의 마지막 프레임. 그다음 프레임부터 보낸다
-            int32  _reportedFrame{ constant::InvalidIndex::kInt32 };   ///< 그 상대가 알린 자기 프레임 중 가장 새로운 것. -1이면 아직 못 받았다
-            int32  _localAdvantage{ 0 };                               ///< 그 알림을 받을 때의 내 프레임에서 알린 프레임을 뺀 값
-            int32  _remoteAdvantage{ 0 };                              ///< 그 상대가 알린, 나에 대한 상대의 이점
-            size_t _sentStateBytes{ 0 };                               ///< 서버 - 보내는 중인 확정 상태(`_listHostState`)를 그 상대에게 어디까지 보냈는가
+            int32 _ackedLocalFrame{ constant::InvalidIndex::kInt32 }; ///< 그 상대가 빈틈없이 받은 내 입력의 마지막 프레임. 그다음 프레임부터 보낸다
+            int32 _reportedFrame{ constant::InvalidIndex::kInt32 };   ///< 그 상대가 알린 자기 프레임 중 가장 새로운 것. -1이면 아직 못 받았다
+            int32 _localAdvantage{ 0 };                               ///< 그 알림을 받을 때의 내 프레임에서 알린 프레임을 뺀 값
+            int32 _remoteAdvantage{ 0 };                              ///< 그 상대가 알린, 나에 대한 상대의 이점
         };
 
         void receiveInput( int32 player, int32 frame, uint8 input );
@@ -173,14 +174,12 @@ namespace sw
         uint8 predictInput( int32 player, int32 frame ) const;
         void  sendLocalInputs();
         void  rollbackTo( int32 frame );
-        /** @brief 서버 - `kStateInterval` 프레임마다 확정된 프레임의 상태를 조각으로 나눠 상대마다 프레임에 하나씩 보냅니다. 판정의 정본은 서버입니다. */
+        /** @brief 서버 - `kStateInterval` 프레임마다 확정된 프레임의 상태를 신뢰 창이 받는 만큼 조각으로 나눠 보냅니다. 판정의 정본은 서버입니다. */
         void sendHostState();
-        /** @brief 서버 - 보낼 때가 된 확정 상태를 `_listHostState` 에 잡아 둡니다. 보낼 것이 없거나 나눠 보내는 상태의 상한(`NetStateDelta::getMaxSplitStateBytes`)을 넘으면 false 입니다. */
-        [[nodiscard]] bool beginHostState();
-        /** @brief 서버 - 플레이어 @p player 에게 다음 조각을 보냅니다. 신뢰 창이 찼으면 그대로 두어 다음 프레임이 다시 보냅니다. */
-        void sendHostStatePiece( int32 player );
-        /** @brief 크기 @p stateBytes 인 상태의 @p offset 에서 시작하는 조각의 바이트 수입니다. 두 쪽이 같은 설정으로 셈합니다. */
-        static size_t computePieceBytes( size_t stateBytes, size_t offset );
+        /** @brief 서버 - 보낼 때가 된 확정 상태를 모든 상대의 줄에 넣습니다. 앞 상태를 다 보내지 못한 상대나 붙어 있지 않은 상대가 있으면 기다립니다. */
+        void pushHostState();
+        /** @brief 서버 - 모든 상대가 붙어 있고 앞 상태를 다 보냈으면 true 입니다(지난 상태가 모두에게 같아야 바뀐 것만 실을 수 있다). */
+        bool canPushHostState() const;
         /** @brief 클라이언트 - 서버의 확정 상태와 다르면 그 상태를 받아 그 프레임부터 다시 돌립니다. */
         void applyHostState();
         /** @brief 가장 뒤처진 상대보다 앞선 프레임 수의 추정값입니다. (내 이점 − 상대 이점) / 2 의 최댓값이며, 알림을 받은 상대가 없으면 0입니다. */
@@ -199,8 +198,6 @@ namespace sw
         vector<PeerState>             _listPeer;    ///< 플레이어 순서이다. 내 항목은 쓰지 않는다
         NetInputSendWindow            _sendWindow;  ///< 내 입력. 모두가 확인한 다음 프레임부터 싣는다
         RollbackDesc                  _settings;
-        uint8                         _bStateTooLargeReported : 1; ///< 서버 - 상한을 넘는 상태를 이 판에서 한 번 알렸다
-        [[maybe_unused]] uint8        _reserved               : 7;
         INetPeers*                    _pHost;
         IRollbackGame*                _pGame;
         int32                         _playerCount;
@@ -211,15 +208,14 @@ namespace sw
         SW_DEV_MEMBER( DevCounter )
         _rollbackCount;
         PROPERTY( NoSave )
-        int32            _stallCount;
-        NetMessageWriter _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
-        StateHashChannel _stateHashChannel; ///< 해시 줄 `rollback` 의 제공자(`getStateHashProvider`)
-        vector<uint8>    _listHostState;    ///< 오가는 중인 확정 상태. 서버는 보내는 상태 전체, 클라이언트는 지금까지 모은 조각이다
-        vector<uint8>    _listHostBaseline; ///< 다 오간 마지막 확정 상태. 다음 상태의 조각이 여기서 바뀐 것만 싣는다 — 모든 상대에게 다 보낸 뒤에만 바뀌어 두 쪽이 같다
-        uint32           _hostStateBytes;   ///< 클라이언트 - 모으는 중인 상태의 전체 크기
-        int32            _movingStateFrame; ///< 오가는 중인 상태의 프레임. 없으면 -1이다
-        int32            _hostStateFrame;   ///< 클라이언트 - 다 받았지만 아직 견주지 않은 상태(`_listHostBaseline`)의 프레임. 없으면 -1이다
-        int32            _sentStateFrame;   ///< 서버 - 마지막으로 보내기 시작한 확정 상태의 프레임
+        int32             _stallCount;
+        NetMessageWriter  _messageWriter;     ///< 보낼 메시지. 버퍼를 재사용한다
+        StateHashChannel  _stateHashChannel;  ///< 해시 줄 `rollback` 의 제공자(`getStateHashProvider`)
+        NetStateSendQueue _hostStateQueue;    ///< 서버 - 아직 다 보내지 못한 확정 상태(`RollbackHostStateBody` 바이트)
+        NetStateAssembly  _hostStateAssembly; ///< 클라이언트 - 모으는 중인 확정 상태
+        vector<uint8>     _listHostBaseline;  ///< 마지막 확정 상태(서버는 줄에 넣은 것, 클라이언트는 다 받은 것). 다음 상태가 여기서 바뀐 것만 싣는다
+        int32             _hostStateFrame;    ///< 클라이언트 - 다 받았지만 아직 견주지 않은 상태(`_listHostBaseline`)의 프레임. 없으면 -1이다
+        int32             _sentStateFrame;    ///< 서버 - 마지막으로 보내려 한 확정 상태의 프레임
         PROPERTY( NoSave )
         SW_DEV_MEMBER( DevCounter )
         _correctionCount;

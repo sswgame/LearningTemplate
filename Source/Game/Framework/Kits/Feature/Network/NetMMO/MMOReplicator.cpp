@@ -560,9 +560,9 @@ namespace sw
         listSent.clear();
         for ( const uint32 netObjectID : listOrder )
         {
-            const ServerNetObject&  netObject        = getNetObject( netObjectID );
-            const uint64            baselineRevision = observer._mapVisible[netObjectID]._baselineRevision;
-            MMOLargeStateDeltaEntry changed;
+            const ServerNetObject& netObject        = getNetObject( netObjectID );
+            const uint64           baselineRevision = observer._mapVisible[netObjectID]._baselineRevision;
+            NetObjectStateDelta    changed;
             changed._netObjectID = netObjectID;
             if ( baselineRevision != 0 && netObject._history.tryFillDelta( netObject._netObject._listState, baselineRevision, changed._delta ) )
             {
@@ -873,7 +873,7 @@ namespace sw
         // 조각이 모두 맞을 때만 적용한다 — 버리는 메시지의 앞부분이 보이는 상태에 들지 않게.
         vector<pair<ClientNetObject*, vector<uint8>>> listPatched;
         listPatched.reserve( body._listDelta.size() );
-        for ( const MMOLargeStateDeltaEntry& changed : body._listDelta )
+        for ( const NetObjectStateDelta& changed : body._listDelta )
         {
             ClientNetObject* const pEntry = findEntryForTick( changed._netObjectID );
             if ( pEntry == nullptr )

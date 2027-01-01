@@ -169,19 +169,6 @@ namespace sw
         vector<uint8> _listState{};
     };
 
-    /** @brief 마지막으로 신뢰로 보낸 상태에서 바뀐 조각만 실은 큰 상태 하나입니다. */
-    REFLECT()
-    struct MMOLargeStateDeltaEntry
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        uint32 _netObjectID{ 0 };
-
-        PROPERTY()
-        NetStateDelta _delta{};
-    };
-
     REFLECT()
     struct MMOLargeStateBody
     {
@@ -196,7 +183,7 @@ namespace sw
         vector<MMOLargeStateEntry> _listFull{};
 
         PROPERTY( MaxCount = MMOLargeStateBody::kMaxStateCount )
-        vector<MMOLargeStateDeltaEntry> _listDelta{};
+        vector<NetObjectStateDelta> _listDelta{}; ///< 마지막으로 신뢰로 보낸 상태에서 바뀐 조각
     };
 
     /** @brief MMO 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */

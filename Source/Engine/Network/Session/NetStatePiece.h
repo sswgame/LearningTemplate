@@ -1,6 +1,6 @@
 /**
  * @file NetStatePiece.h
- * @brief 콘텐츠와 함께 커지는 상태를 신뢰 순서 메시지 여러 개로 나눠 보내고 모으는 공용 부품입니다. 판 상태 · 자리 상태 · 레코드 · 파괴 스냅숏이 함께 씁니다.
+ * @brief 콘텐츠와 함께 커지는 상태를 신뢰 순서 메시지 여러 개로 나눠 보내고 모으는 공용 부품입니다. 판 상태 · 자리 상태 · 레코드 · 파괴 스냅숏 · 하우징 부지 · 롤백의 확정 상태가 함께 씁니다.
  * @details 보내는 쪽은 상태마다 상한을 두지 않는다 — 조각 크기는 `NetStateDelta::getMaxStateBytes`, 나눈 상태 전체의 방어 상한은 `NetStateDelta::getMaxSplitStateBytes`(둘 다 서버 설정 `_netLimit`)다.
  *          신뢰 창은 `NetSendMode::failOnFull` 의 몫만 쓰고, 차면 다음 `flush` 가 같은 조각부터 잇는다 — 큰 상태가 연결을 닫거나 다른 신뢰 메시지를 굶기지 않는다(언리얼 `FNetBlobSplitter` 의 자리).
  * @code
@@ -80,6 +80,8 @@ namespace sw
         void clear() { _listEntry.clear(); }
         /** @brief 연결 @p connectionID 에 다 보내지 못한 상태가 있으면 true 입니다. */
         bool isPending( int32 connectionID ) const;
+        /** @brief 연결 @p connectionID 에 열쇠 @p key 의 다 보내지 못한 상태가 있으면 true 입니다. */
+        bool isPending( int32 connectionID, uint64 key ) const;
 
         /**
          * @brief 보낼 수 있는 만큼 조각을 보냅니다. 프레임마다, 그리고 넣은 바로 뒤에 부릅니다.

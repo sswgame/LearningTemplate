@@ -14872,6 +14872,8 @@
     "_shotAngleWidth": "_shotWidth — 각도가 아니라 폭이다",
     "computeBackgroundDeadline": "computeFrameDeadline — 상한이 전경 프레임에도 걸려 배경만의 마감이 아니다",
     "gv_deferredShading": "gv_forwardShading — 데스크톱 기본이 디퍼드가 되어 스위치는 포워드를 고르는 쪽이다(2027-01-02)",
+    "NetSnapshotChunkBody": "NetObjectStateDelta — 칸이 같은 두 본문을 엔진의 형식 하나로 합쳤다",
+    "MMOLargeStateDeltaEntry": "NetObjectStateDelta — 칸이 같은 두 본문을 엔진의 형식 하나로 합쳤다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

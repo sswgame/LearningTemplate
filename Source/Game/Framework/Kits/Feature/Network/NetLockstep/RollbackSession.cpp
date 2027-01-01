@@ -4,7 +4,11 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/BitWriter.h"
+
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
@@ -20,8 +24,6 @@ namespace sw
         , _listPeer{}
         , _sendWindow{}
         , _settings{}
-        , _bStateTooLargeReported{ SW_FALSE }
-        , _reserved{ 0 }
         , _pHost{ nullptr }
         , _pGame{ nullptr }
         , _playerCount{ 0 }
@@ -31,10 +33,9 @@ namespace sw
         , _stallCount{ 0 }
         , _messageWriter{}
         , _stateHashChannel{ *this }
-        , _listHostState{}
+        , _hostStateQueue{}
+        , _hostStateAssembly{}
         , _listHostBaseline{}
-        , _hostStateBytes{ 0 }
-        , _movingStateFrame{ constant::InvalidIndex::kInt32 }
         , _hostStateFrame{ constant::InvalidIndex::kInt32 }
         , _sentStateFrame{ 0 }
     {
@@ -74,13 +75,11 @@ namespace sw
         _rollbackCount.reset();
         _correctionCount.reset();
         _stallCount = 0;
-        _listHostState.clear();
+        _hostStateQueue.clear();
+        _hostStateAssembly.reset();
         _listHostBaseline.clear();
-        _hostStateBytes         = 0;
-        _movingStateFrame       = constant::InvalidIndex::kInt32;
-        _hostStateFrame         = constant::InvalidIndex::kInt32;
-        _sentStateFrame         = 0;
-        _bStateTooLargeReported = SW_FALSE;
+        _hostStateFrame = constant::InvalidIndex::kInt32;
+        _sentStateFrame = 0;
         moveReceiveWindows();
         const uint8 neutralInput = 0;
         for ( int32 frame = 0; frame < _settings._inputDelay; ++frame )
@@ -258,91 +257,73 @@ namespace sw
             (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
     }
 
-    size_t RollbackSession::computePieceBytes( size_t stateBytes, size_t offset )
-    {
-        return MathUtil::min( static_cast<size_t>( NetStateDelta::getMaxStateBytes() ), stateBytes - offset );
-    }
-
     void RollbackSession::sendHostState()
     {
         if ( _pHost == nullptr )
             return;
-        if ( _movingStateFrame < 0 && beginHostState() == false )
-            return;
-        bool bAllSent = true;
+        pushHostState();
+        _hostStateQueue.flush( [this]( int32 connectionID, uint64 /*key*/, NetStatePiece&& piece )
+        {
+            return _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepRollbackStateMessage>( RollbackStateBody{ _settings._matchID, std::move( piece ) } ) &&
+                   _messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) > 0;
+        } );
+    }
+
+    bool RollbackSession::canPushHostState() const
+    {
         for ( int32 player = 0; player < _playerCount; ++player )
         {
             if ( player == _localPlayer )
                 continue;
-            sendHostStatePiece( player );
-            bAllSent = bAllSent && _listPeer[static_cast<size_t>( player )]._sentStateBytes == _listHostState.size();
-        }
-        if ( bAllSent == false )
-            return;
-        std::swap( _listHostBaseline, _listHostState );
-        _movingStateFrame = constant::InvalidIndex::kInt32;
-    }
-
-    bool RollbackSession::beginHostState()
-    {
-        // 프레임 시작 전 상태는 그 앞의 입력에만 달린다 - 확인된 것 중 기록이 있는 가장 새 프레임을 보낸다.
-        const int32 frame = MathUtil::min( getConfirmedFrame(), _frame - 1 );
-        if ( frame < _sentStateFrame + kStateInterval )
-            return false;
-        const FrameRecord* pRecord  = _listRecord.find( static_cast<uint32>( frame ) );
-        const bool         bNoState = pRecord == nullptr || pRecord->_listState.empty();
-        if ( bNoState )
-            return false;
-        const int32 maxStateBytes = NetStateDelta::getMaxSplitStateBytes();
-        if ( pRecord->_listState.size() > static_cast<size_t>( maxStateBytes ) )
-        {
-            // 알리지 않으면 호스트 정정이 꺼진 줄 모른 채 어긋난 판이 이어진다(판마다 한 번).
-            if ( _bStateTooLargeReported == SW_TRUE )
+            const int32 connectionID = NetLockstepMessage::getPlayerConnection( player );
+            if ( _hostStateQueue.isPending( connectionID ) || _pHost->getConnectionState( connectionID ) != NetConnectionState::Connected )
                 return false;
-            _bStateTooLargeReported = SW_TRUE;
-            SW_LOG_ERROR_ID( "Rollback.StateTooLargeToCorrect", "RollbackSession: 프레임 상태가 %# 바이트라 상한 %# 바이트를 넘습니다 - 호스트의 확정 상태를 보내지 않아 어긋난 클라이언트가 고쳐지지 않습니다",
-                             pRecord->_listState.size(), maxStateBytes );
-            return false;
-        }
-        _listHostState    = pRecord->_listState; // 다 보내는 동안 기록이 덮여도 그대로다
-        _movingStateFrame = frame;
-        _sentStateFrame   = frame;
-        for ( PeerState& peer : _listPeer )
-        {
-            peer._sentStateBytes = 0;
         }
         return true;
     }
 
-    void RollbackSession::sendHostStatePiece( int32 player )
+    void RollbackSession::pushHostState()
     {
-        size_t&      offset     = _listPeer[static_cast<size_t>( player )]._sentStateBytes;
-        const size_t stateBytes = _listHostState.size();
-        if ( offset == stateBytes )
+        // 프레임 시작 전 상태는 그 앞의 입력에만 달린다 - 확인된 것 중 기록이 있는 가장 새 프레임을 보낸다.
+        const int32 frame = MathUtil::min( getConfirmedFrame(), _frame - 1 );
+        if ( frame < _sentStateFrame + kStateInterval || canPushHostState() == false )
             return;
-        const size_t        pieceBytes = computePieceBytes( stateBytes, offset );
-        const uint8* const  pPiece     = _listHostState.data() + offset;
-        const vector<uint8> piece( pPiece, pPiece + pieceBytes );
-        RollbackStateBody   body;
-        body._matchID    = _settings._matchID;
-        body._frame      = _movingStateFrame;
-        body._stateBytes = static_cast<uint32>( stateBytes );
-        body._offset     = static_cast<uint32>( offset );
-        bool bDelta      = _listHostBaseline.size() == stateBytes;
-        if ( bDelta )
-        {
-            const uint8* const pBaseline = _listHostBaseline.data() + offset;
-            bDelta                       = NetStateDelta::tryCompareChunks( vector<uint8>( pBaseline, pBaseline + pieceBytes ), piece, body._changedGroup, body._state );
-        }
-        if ( bDelta == false )
+        const FrameRecord* pRecord  = _listRecord.find( static_cast<uint32>( frame ) );
+        const bool         bNoState = pRecord == nullptr || pRecord->_listState.empty();
+        if ( bNoState )
+            return;
+        _sentStateFrame             = frame; // 상한을 넘어 보내지 못한 상태를 프레임마다 다시 만들지 않는다
+        const vector<uint8>&  state = pRecord->_listState;
+        RollbackHostStateBody body;
+        body._frame = frame;
+        if ( NetStateDelta::tryCompareChunks( _listHostBaseline, state, body._changedGroup, body._state ) == false )
         {
             body._changedGroup = DynamicBitset{};
-            body._state        = piece;
+            body._state        = state;
         }
-        const bool bSent = _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepRollbackStateMessage>( body ) &&
-                           _messageWriter.send( *_pHost, NetSendTarget::connection( NetLockstepMessage::getPlayerConnection( player ) ), NetSendMode::failOnFull() ) != 0;
-        if ( bSent )
-            offset += pieceBytes;
+        BitWriter writer;
+        if ( LayoutSerializer::write( body, writer ) == false )
+        {
+            SW_LOG_ERROR_ONCE_ID( "Rollback.StateWriteFailed", "RollbackSession: 프레임 상태(%# 바이트)를 쓰지 못했습니다 - 호스트의 확정 상태를 보내지 않아 어긋난 클라이언트가 고쳐지지 않습니다", state.size() );
+            return;
+        }
+        const shared_ptr<const vector<uint8>> pBytes = sw::make_shared<const vector<uint8>>( writer.releaseBytes() );
+        for ( int32 player = 0; player < _playerCount; ++player )
+        {
+            if ( player == _localPlayer )
+                continue;
+            if ( _hostStateQueue.tryPush( NetLockstepMessage::getPlayerConnection( player ), 0, pBytes ) == false )
+                return; // 상한을 넘는 상태는 어느 상대에게도 가지 않는다
+        }
+        _listHostBaseline = state;
+    }
+
+    void RollbackSession::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
+    {
+        _hostStateQueue.remove( connectionID );
+        _hostStateAssembly.reset();
+        _listHostBaseline.clear();
+        _hostStateFrame = constant::InvalidIndex::kInt32;
     }
 
     void RollbackSession::applyHostState()
@@ -373,44 +354,29 @@ namespace sw
         const bool bClient = _pHost != nullptr && _pHost->isServer() == false;
         if ( bClient == false || body._matchID != _settings._matchID )
             return NetHandleResult::Handled;
-        // 전체 크기 · 자리는 상대가 적은 수다. 상한 안인지 먼저 보고, 조각은 모은 만큼 바로 뒤에서 이어져야 한다(신뢰 순서 채널이라 서버는 건너뛰지 않는다).
-        const bool bInRange = body._offset < body._stateBytes && body._stateBytes <= static_cast<uint32>( NetStateDelta::getMaxSplitStateBytes() );
-        if ( bInRange == false )
+        if ( _hostStateAssembly.tryAppend( body._piece ) == false )
             return NetHandleResult::Malformed;
-        if ( body._offset == 0 )
-        {
-            _listHostState.clear();
-            _hostStateBytes   = body._stateBytes;
-            _movingStateFrame = body._frame;
-        }
-        const bool bSameState = body._frame == _movingStateFrame && body._stateBytes == _hostStateBytes;
-        if ( bSameState == false || body._offset != _listHostState.size() )
+        vector<uint8> bytes;
+        if ( _hostStateAssembly.tryTake( bytes ) == false )
+            return NetHandleResult::Handled;
+        RollbackHostStateBody received;
+        if ( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), received ) != LayoutReadResult::Ok )
             return NetHandleResult::Malformed;
-        const size_t  pieceBytes = computePieceBytes( body._stateBytes, body._offset );
-        vector<uint8> piece;
-        if ( body._changedGroup.empty() )
+        vector<uint8> state;
+        if ( received._changedGroup.empty() )
         {
-            piece = body._state;
+            state = std::move( received._state );
         }
         else
         {
-            if ( _listHostBaseline.size() != body._stateBytes )
-                return NetHandleResult::Malformed; // 바뀐 것만 온 조각인데 이을 지난 상태가 없다
-            const uint8* const pBaseline = _listHostBaseline.data() + body._offset;
-            piece.assign( pBaseline, pBaseline + pieceBytes );
-            if ( NetStateDelta::tryApplyChunks( body._changedGroup, body._state, piece ) == false )
-                return NetHandleResult::Malformed;
+            state = _listHostBaseline;
+            if ( NetStateDelta::tryApplyChunks( received._changedGroup, received._state, state ) == false )
+                return NetHandleResult::Malformed; // 이을 지난 상태가 없거나 크기가 다르다
         }
-        if ( piece.size() != pieceBytes )
+        if ( state.empty() )
             return NetHandleResult::Malformed;
-        _listHostState.insert( _listHostState.end(), piece.begin(), piece.end() );
-        if ( _listHostState.size() == body._stateBytes )
-        {
-            std::swap( _listHostBaseline, _listHostState );
-            _listHostState.clear();
-            _hostStateFrame   = body._frame;
-            _movingStateFrame = constant::InvalidIndex::kInt32;
-        }
+        _listHostBaseline = std::move( state );
+        _hostStateFrame   = received._frame;
         return NetHandleResult::Handled;
     }
 
