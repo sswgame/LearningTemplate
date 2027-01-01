@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  골프 미니게임의 지는 판 — 사람이 아무것도 누르지 않는다. 차례마다 20 초를 넘겨 홀을 상한 타수로 포기하고, 봇은 스스로 쳐서 홀을 마친다.
+  감시 값: Golf.HomeEventCount(GolfEventType 이름) · Match.Result(안방 팀에서 본 결과).
+  실행: App -scenario=dev/game/automation/golf/golf_loss.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.golf.golf_loss" fixedDelta="0.0166667" timeoutFrames="18000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="golf"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="golf" timeoutWall="60"/>
+	<ExpectLog id="Golf.Started" atLeast="1"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="14400"/>
+	<Expect watch="Golf.HomeEventCount" key="ShotTaken" equals="0"/>
+	<Expect watch="Golf.HomeEventCount" key="HoleAbandoned" atLeast="2"/>
+	<ExpectLog id="Golf.Finished" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

@@ -1,0 +1,8 @@
+{
+    "_description": "골프 키트 — 세 홀 스트로크 한 판(클럽 · 방향 · 세기 · 때 · 회전, 라이 손실, 바람, 벌타)과 봇",
+    "_listDependency": [
+        {
+            "_name": "Game_SportsBase"
+        }
+    ]
+}

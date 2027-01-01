@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  골프 세 홀 스트로크(maps/golf)의 규칙과 수치 — 공 · 스윙 · 클럽 · 지면 · 홀 · 봇 난이도. 거리는 m, 시간은 초, 각은 도이고 홀마다 제 원점에서 잰다(+Z 가 핀 쪽).
+  홀은 짧은 코스(97 · 170 · 105 m)다. 공은 보이고 계산이 가볍게 실제(반지름 0.021)보다 크게 두고, 클럽 거리는 이 공과 지면으로 맞췄다. 코스와 이름은 모두 지어냈다.
+-->
+<GolfCatalog>
+	<Rules strokeLimit="8" boundsPenalty="1" shotTime="20" settleTime="1" ballTimeLimit="20" holeRadius="0.13" holeSpeed="1.8"/>
+	<Ball radius="0.05" gravity="9.81" drag="0.004" spinLift="0.0003" spinDecay="0.15" bounceSpeed="0.8" restSpeed="0.08"/>
+	<!-- 창의 score 는 방향 오차에서 덜어 내는 백분율이다. 창 밖이면 방향이 다 돌고 세기도 missPower 만 남는다. -->
+	<Swing chargeTime="1.2" impactTime="0.5" timingError="172" missPower="0.7" weakRatio="0.92" turnSpeed="30" spinSpeed="1.5" sideSpin="60">
+		<Impact>
+			<Window grade="Perfect" early="0.04" late="0.04" score="100"/>
+			<Window grade="Good" early="0.12" late="0.12" score="50"/>
+		</Impact>
+	</Swing>
+	<!-- 후보 여덟을 한 걸음에 공 60 걸음씩 날려 본다. 한 차례에 길어야 1 초 남짓이다. -->
+	<Plan attemptCount="8" ballStepCount="60"/>
+	<!-- 먼 것부터. 퍼터(launchAngle 0)는 마지막이다. -->
+	<Club id="wood" name="Wood" speed="42" launchAngle="22" backSpin="60" range="125"/>
+	<Club id="iron" name="Iron" speed="34" launchAngle="32" backSpin="110" range="92"/>
+	<Club id="wedge" name="Wedge" speed="23.5" launchAngle="48" backSpin="120" range="52"/>
+	<Club id="putter" name="Putter" speed="7" launchAngle="0" backSpin="0" range="20"/>
+	<Ground id="fairway" power="1" penalty="0" green="false" color="0.36,0.62,0.25,1">
+		<Surface restitution="0.35" friction="0.9" rollingDrag="5"/>
+	</Ground>
+	<Ground id="rough" power="0.8" penalty="0" green="false" color="0.2,0.42,0.16,1">
+		<Surface restitution="0.2" friction="1" rollingDrag="8"/>
+	</Ground>
+	<Ground id="bunker" power="0.65" penalty="0" green="false" color="0.86,0.78,0.55,1">
+		<Surface restitution="0.05" friction="1" rollingDrag="14"/>
+	</Ground>
+	<Ground id="green" power="1" penalty="0" green="true" color="0.45,0.78,0.36,1">
+		<Surface restitution="0.25" friction="0.9" rollingDrag="1.2"/>
+	</Ground>
+	<Ground id="water" power="1" penalty="1" green="false" color="0.15,0.38,0.62,1">
+		<Surface restitution="0" friction="1" rollingDrag="9"/>
+	</Ground>
+	<!-- 구역 · 언덕은 적은 차례로 겹친다. 겹친 곳의 지면은 뒤에 적은 구역이고 높이는 더한다. -->
+	<Hole id="breeze_hill" par="3" tee="0,-45" pin="1,46" ground="rough" windLimit="2.5">
+		<Bounds min="-26,-55" max="26,64"/>
+		<Zone ground="fairway" position="0,-8" radius="10,34"/>
+		<Zone ground="fairway" position="0,-46" radius="5,5"/>
+		<Zone ground="green" position="0,45" radius="11,9"/>
+		<Zone ground="bunker" position="-11,35" radius="4,3"/>
+		<Zone ground="bunker" position="9,33" radius="3.5,3"/>
+		<Hill position="17,20" radius="15" height="2.2"/>
+		<Hill position="-18,52" radius="12" height="1.6"/>
+	</Hole>
+	<Hole id="mill_pond" par="4" tee="-8,-85" pin="9,84" ground="rough" windLimit="3.5">
+		<Bounds min="-32,-96" max="32,102"/>
+		<Zone ground="fairway" position="-8,-86" radius="5,5"/>
+		<Zone ground="fairway" position="-6,-10" radius="12,60"/>
+		<Zone ground="fairway" position="4,55" radius="11,28"/>
+		<Zone ground="water" position="16,6" radius="11,24"/>
+		<Zone ground="green" position="8,84" radius="11,10"/>
+		<Zone ground="bunker" position="-5,76" radius="3.5,4"/>
+		<Zone ground="bunker" position="18,72" radius="4,3"/>
+		<Hill position="-24,10" radius="16" height="2.5"/>
+		<Hill position="20,56" radius="14" height="1.8"/>
+	</Hole>
+	<Hole id="heron_island" par="3" tee="0,-52" pin="-4,53" ground="rough" windLimit="4">
+		<Bounds min="-30,-62" max="30,72"/>
+		<Zone ground="fairway" position="0,-53" radius="5,5"/>
+		<Zone ground="water" position="0,-6" radius="24,17"/>
+		<Zone ground="fairway" position="0,30" radius="13,20"/>
+		<Zone ground="green" position="-3,52" radius="11,9"/>
+		<Zone ground="bunker" position="9,46" radius="4,4"/>
+		<Zone ground="bunker" position="-14,42" radius="4,3"/>
+		<Hill position="20,40" radius="13" height="1.8"/>
+		<Hill position="-22,60" radius="13" height="2"/>
+	</Hole>
+	<!-- 폭(±)은 누르는 때의 오차다. normal 은 모형에서 세 홀 평균 10 타 남짓(파 10)이다. -->
+	<Bot id="easy" reactionTime="1.2" powerError="0.07" impactError="0.2"/>
+	<Bot id="normal" reactionTime="1" powerError="0.04" impactError="0.12"/>
+	<Bot id="hard" reactionTime="0.8" powerError="0.02" impactError="0.06"/>
+</GolfCatalog>

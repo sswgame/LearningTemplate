@@ -1,0 +1,85 @@
+<UIDocument _schemaVersion="0">
+	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
+	<SafeZonePanel _visibility="SelfHitTestInvisible">
+		<CanvasPanel _visibility="SelfHitTestInvisible">
+			<TextWidget _name="HomeName" _text="{bind:_homeName}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,40" _offsetMax="308,76" />
+			</TextWidget>
+			<TextWidget _name="HomeScore" _text="{bind:_homeScore}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,40" _offsetMax="468,76" />
+			</TextWidget>
+			<TextWidget _name="AwayName" _text="{bind:_awayName}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="308,116" />
+			</TextWidget>
+			<TextWidget _name="AwayScore" _text="{bind:_awayScore}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,80" _offsetMax="468,116" />
+			</TextWidget>
+			<TextWidget _name="HoleLabel" _text="Hole" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="308,156" />
+			</TextWidget>
+			<TextWidget _name="Hole" _text="{bind:_period}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,120" _offsetMax="468,156" />
+			</TextWidget>
+			<TextWidget _name="ParLabel" _text="Par" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,160" _offsetMax="308,196" />
+			</TextWidget>
+			<TextWidget _name="Par" _text="{bind:_par}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,160" _offsetMax="468,196" />
+			</TextWidget>
+			<TextWidget _name="StrokesLabel" _text="Strokes" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,200" _offsetMax="308,236" />
+			</TextWidget>
+			<TextWidget _name="Strokes" _text="{bind:_strokes}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,200" _offsetMax="468,236" />
+			</TextWidget>
+			<TextWidget _name="TimeLeftLabel" _text="Time left" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,240" _offsetMax="308,276" />
+			</TextWidget>
+			<TextWidget _name="TimeLeft" _text="{bind:_timeLeft}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,240" _offsetMax="468,276" />
+			</TextWidget>
+			<TextWidget _name="PlayerName" _text="{bind:_playerName}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-420,40" _offsetMax="-48,76" />
+			</TextWidget>
+			<TextWidget _name="ClubName" _text="{bind:_clubName}" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-420,80" _offsetMax="-48,116" />
+			</TextWidget>
+			<TextWidget _name="PinDistanceLabel" _text="To the pin (m)" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-420,120" _offsetMax="-160,156" />
+			</TextWidget>
+			<TextWidget _name="PinDistance" _text="{bind:_pinDistance}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-160,120" _offsetMax="-48,156" />
+			</TextWidget>
+			<TextWidget _name="TailWindLabel" _text="Tail wind (m/s)" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-420,160" _offsetMax="-160,196" />
+			</TextWidget>
+			<TextWidget _name="TailWind" _text="{bind:_tailWind}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-160,160" _offsetMax="-48,196" />
+			</TextWidget>
+			<TextWidget _name="SideWindLabel" _text="Side wind (m/s)" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-420,200" _offsetMax="-160,236" />
+			</TextWidget>
+			<TextWidget _name="SideWind" _text="{bind:_sideWind}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-160,200" _offsetMax="-48,236" />
+			</TextWidget>
+			<ProgressBarWidget _name="ImpactBar" _percent="{bind:_impactRatio}" _visibility="{bind:_impactVisibility}" _fillColor="1,1,1,1" _backgroundColor="0,0,0,0.55">
+				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-200,-150" _offsetMax="200,-134" />
+			</ProgressBarWidget>
+			<ProgressBarWidget _name="PowerBar" _percent="{bind:_power}" _visibility="{bind:_swingVisibility}" _fillColor="0.95,0.6,0.2,1" _backgroundColor="0,0,0,0.55">
+				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-200,-124" _offsetMax="200,-100" />
+			</ProgressBarWidget>
+			<ProgressBarWidget _name="SuggestedBar" _percent="{bind:_suggestedPower}" _visibility="{bind:_swingVisibility}" _fillColor="0.3,0.8,1,1" _backgroundColor="0,0,0,0.55">
+				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-200,-94" _offsetMax="200,-84" />
+			</ProgressBarWidget>
+			<TextWidget _name="Won" _text="You win the round!" _styleClass="hud" _visibility="{bind:_winVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,120" _offsetMax="200,156" />
+			</TextWidget>
+			<TextWidget _name="Lost" _text="The other player wins the round" _styleClass="hud" _visibility="{bind:_loseVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,160" _offsetMax="200,196" />
+			</TextWidget>
+			<TextWidget _name="Drawn" _text="The round is drawn" _styleClass="hud" _visibility="{bind:_drawVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,200" _offsetMax="200,236" />
+			</TextWidget>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

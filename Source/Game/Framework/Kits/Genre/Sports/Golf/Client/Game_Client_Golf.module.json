@@ -1,0 +1,11 @@
+{
+    "_description": "골프 키트(클라이언트) — 입력을 샷 명령으로 바꾸고 코스 · 선수 · 공 · 점수판을 보이며 카메라를 공 뒤에 둔다. 규칙 · 디렉터는 Game_Golf",
+    "_listDependency": [
+        {
+            "_name": "Game_Client_SportsBase"
+        },
+        {
+            "_name": "Game_SportsBase"
+        }
+    ]
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  골프 미니게임(maps/golf)의 입력 차이. 방향은 공통 Move 축의 옆이다 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다.
+  스윙은 누르고 있다 떼어 세기를 정하고 다시 눌러 때를 맞추므로 Down 이다. 레이어 Golf 는 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다.
+-->
+<InputMap>
+	<layers>
+		<layer name="Golf" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Golf.Swing" layer="Golf" trigger="Down">
+		<bind source="Keyboard" code="Space"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="Golf.Club" layer="Golf" trigger="Pressed">
+		<bind source="Keyboard" code="C"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="Golf.Spin" layer="Golf">
+		<vector2d up="R" down="F" left="Q" right="E"/>
+		<stick stick="Right"/>
+	</action>
+</InputMap>
