@@ -41,7 +41,7 @@
 | 고정 배열 | `arr` | `_arrBuffer` |
 | 가변 배열 · 목록 | `list`(`List` 꼬리 금지) | `_listItem` |
 | 집합 | `unique` | `_uniqueOutputID` |
-| `byte` / `bytes` 라는 바이트 벡터 | 접두어 없음 | `_bytes`, `outBytes` |
+| 바이트 버퍼(이름이 `bytes` · `buffer` · `payload` 등) | 접두어 없음 | `_bytes`, `outBytes` |
 
 컨테이너 · 매개변수 이름은 모두 **단수**다(`_listActors` 금지). 복수는 `unique` 접두어와 바이트 버퍼뿐이다.
 

@@ -105,7 +105,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 이유가 여럿이고 값이 없다 | `sw::expected<void>` |
 | 이유가 데이터를 싣는다 | `sw::expected<T, DomainError>` |
 
-- 분기는 `type()` 로 하고 글로 하지 않는다. `message()` 는 고정된 영어 리터럴. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고 맥락은 `prependDetail`.
+- 분기는 `type()` 로 하고 글로 하지 않는다. `message()` 는 고정 리터럴이고 새로 쓰는 것은 한국어다. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고 맥락은 `prependDetail`.
 - 오류를 글로 쓰기 · 감싸기는 [CommonStructures](CommonStructures.md) "글" 절의 `Error` 줄을 따른다(`code-patterns` `_errorText` 강제).
 - 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>`(`DevConsole::Reply` · `DebugChannelReply`). 시나리오가 성공 여부로 판정하는 개발 명령은 성공을 `DevCommandReply::ok` 로만 만든다(`DevCommandResult`). 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과와 `outReply` 를 받는 포인터 찾기는 이름과 무관하게 금지(`code-patterns` out-text-on-failure). 성공 때만 쓰는 값 출력(`readTextFile( …, string& outText )`)은 둔다.
 - "없음" 센티널 금지. 조회는 `sw::optional<uint32>`, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or`. 센티널에 이름을 붙여도 저장 · 복제 바이트는 바뀌지 않는다.
