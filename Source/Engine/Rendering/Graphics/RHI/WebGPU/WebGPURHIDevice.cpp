@@ -311,7 +311,9 @@ namespace sw
                 presentMode = capabilities.presentModes[index];
         }
         const WGPUTextureUsage wantedUsage = WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopySrc | WGPUTextureUsage_CopyDst; // 블릿 · 캡처가 백버퍼를 복사한다
-        const WGPUTextureUsage usage       = wantedUsage & capabilities.usages;
+        // 표면의 사용처에는 RenderAttachment 가 늘 있으므로 0 은 "알리지 않음" 이다 — 브라우저 쪽 구현(emdawnwebgpu webgpu.cpp `wgpuSurfaceGetCapabilities`)은 이 칸을 채우지 않는다.
+        // 캔버스는 셋을 모두 받는다(https://www.w3.org/TR/webgpu/#canvas-configuration). 0 과 겹친 값으로 구성하면 프레임마다 검증 오류가 나고 화면이 빈다.
+        const WGPUTextureUsage usage = capabilities.usages == WGPUTextureUsage_None ? wantedUsage : ( wantedUsage & capabilities.usages );
         wgpuSurfaceCapabilitiesFreeMembers( capabilities );
         if ( _format == WGPUTextureFormat_Undefined )
         {
