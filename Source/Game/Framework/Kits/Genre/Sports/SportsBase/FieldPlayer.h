@@ -5,7 +5,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -41,6 +43,16 @@ namespace sw
         float3 clampInside( const float3& position, float32 margin ) const;
     };
 
+    /** @brief 대형의 자리 하나입니다. */
+    REFLECT()
+    struct SW_KIT_BASE_API FieldSpotDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        float2 _position{}; ///< 땅(XZ)
+    };
+
     /**
      * @struct FieldPlayer
      * @brief 선수의 자리 · 속도 · 바라보는 쪽입니다. 높이는 늘 땅이다(뛰어오름은 종목 규칙이 든다).
@@ -64,5 +76,49 @@ namespace sw
         void step( const float3& move, float32 maxSpeed, const FieldPlayerRules& rules, const FieldBounds& bounds, StepSeconds stepTime );
         /** @brief 겹친 두 몸을 반씩 떼어 놓습니다. */
         static void resolveOverlap( FieldPlayer& inoutFirst, FieldPlayer& inoutSecond, const FieldPlayerRules& rules );
+    };
+
+    /**
+     * @struct FieldPlayerSearch
+     * @brief 종목의 선수 목록에서 [`first`, `first + count`) 가운데 한 명을 고르는 계산입니다. 목록의 원소는 몸을 `_body` 로 든다. 같으면 앞 번호다.
+     */
+    struct FieldPlayerSearch
+    {
+        /** @brief @p point 에 가장 가까운 선수입니다. 땅 위 거리를 @p outDistance 에 담습니다. @p count 는 1 이상이다. */
+        template <typename TPlayer>
+        static int32 findNearest( const vector<TPlayer>& listPlayer, int32 first, int32 count, const float3& point, float32& outDistance )
+        {
+            int32 nearest = first;
+            outDistance   = MathUtil::kMaxFloat;
+            for ( int32 player = first; player < first + count; ++player )
+            {
+                const float32 distance = float3::getHorizontalDistance( listPlayer[player]._body._position, point );
+                if ( distance >= outDistance )
+                    continue;
+                nearest     = player;
+                outDistance = distance;
+            }
+            return nearest;
+        }
+
+        /** @brief 선수 @p from 이 볼 때 @p direction 쪽에 가장 맞는 다른 선수입니다(패스 받을 사람). 방향이 없으면 바라보는 쪽이다. @p count 는 2 이상이다. */
+        template <typename TPlayer>
+        static int32 findToward( const vector<TPlayer>& listPlayer, int32 first, int32 count, int32 from, const float3& direction )
+        {
+            const FieldPlayer& origin  = listPlayer[from]._body;
+            const float3       facing  = direction.normalizedOr( origin._facing, MathUtil::kLooseEpsilon );
+            int32              best    = from;
+            float32            bestFit = -MathUtil::kMaxFloat;
+            for ( int32 player = first; player < first + count; ++player )
+            {
+                const float3  toward = ( listPlayer[player]._body._position - origin._position ).getHorizontal();
+                const float32 fit    = toward.normalizedOr( facing, MathUtil::kLooseEpsilon ).dot( facing );
+                if ( player == from || fit <= bestFit )
+                    continue;
+                best    = player;
+                bestFit = fit;
+            }
+            return best;
+        }
     };
 } // namespace sw

@@ -480,7 +480,7 @@ namespace sw
     void BasketballMatch::pass( int32 player, const float3& direction )
     {
         const BasketballHandlingDef& handling = _pCatalog->getHandling();
-        const FieldPlayer&           target   = _listPlayer[findPassTarget( player, direction )]._body;
+        const FieldPlayer&           target   = _listPlayer[FieldPlayerSearch::findToward( _listPlayer, getSide( player ) * kTeamSize, kTeamSize, player, direction )]._body;
         // 꼭대기 높이가 정해져 있어 날아가는 시간도 정해진다. 그동안 달려갈 만큼 앞을 겨눈다.
         const float32 flightSeconds = 2.0f * MathUtil::sqrt( 2.0f * handling._passApex / _pCatalog->getBall()._gravity );
         const float3  lead          = _pCatalog->getField()._bounds.clampInside( target._position + target._velocity * flightSeconds, _pCatalog->getBody()._bodyRadius );
@@ -780,17 +780,10 @@ namespace sw
 
     float32 BasketballMatch::findNearestOpponent( int32 player, int32& outOpponent ) const
     {
-        const int32 firstOther      = SportsSide::getOther( getSide( player ) ) * kTeamSize;
-        float32     nearestDistance = MathUtil::kMaxFloat;
-        for ( int32 opponent = firstOther; opponent < firstOther + kTeamSize; ++opponent )
-        {
-            const float32 distance = float3::getHorizontalDistance( _listPlayer[player]._body._position, _listPlayer[opponent]._body._position );
-            if ( distance >= nearestDistance )
-                continue;
-            nearestDistance = distance;
-            outOpponent     = opponent;
-        }
-        return nearestDistance;
+        const int32 firstOther = SportsSide::getOther( getSide( player ) ) * kTeamSize;
+        float32     distance   = 0.0f;
+        outOpponent            = FieldPlayerSearch::findNearest( _listPlayer, firstOther, kTeamSize, _listPlayer[player]._body._position, distance );
+        return distance;
     }
 
     int32 BasketballMatch::findOpenTeammate( int32 player, float32& outOpenness ) const
@@ -806,24 +799,6 @@ namespace sw
                 continue;
             best        = teammate;
             outOpenness = openness;
-        }
-        return best;
-    }
-
-    int32 BasketballMatch::findPassTarget( int32 player, const float3& direction ) const
-    {
-        const int32  firstOwn = getSide( player ) * kTeamSize;
-        const float3 facing   = direction.normalizedOr( _listPlayer[player]._body._facing, MathUtil::kLooseEpsilon );
-        int32        best     = kNoPlayer;
-        float32      bestFit  = -MathUtil::kMaxFloat;
-        for ( int32 teammate = firstOwn; teammate < firstOwn + kTeamSize; ++teammate )
-        {
-            const float3  toward = ( _listPlayer[teammate]._body._position - _listPlayer[player]._body._position ).getHorizontal();
-            const float32 fit    = toward.normalizedOr( facing, MathUtil::kLooseEpsilon ).dot( facing );
-            if ( teammate == player || fit <= bestFit )
-                continue;
-            best    = teammate;
-            bestFit = fit;
         }
         return best;
     }

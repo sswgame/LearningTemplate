@@ -234,8 +234,6 @@ namespace sw
         float32     computeRimDistance( int32 player ) const;
         /** @brief 가장 가까운 상대까지의 거리와 그 상대의 번호입니다. */
         float32 findNearestOpponent( int32 player, int32& outOpponent ) const;
-        /** @brief 방향 @p direction 에 가장 맞는 편입니다. */
-        int32 findPassTarget( int32 player, const float3& direction ) const;
 
     private:
         const BasketballCatalog* _pCatalog; ///< 빌린 규칙. `initialize` 뒤에는 늘 있다

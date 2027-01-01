@@ -77,6 +77,11 @@ namespace sw
         void predict( const BallState& state, const IBallWorld& world, StepSeconds stepTime, Duration horizon, vector<float3>& outListPosition ) const;
         /** @brief @p desc 의 두 자리를 잇는 발사 속도입니다. 저항과 회전에 밀리는 만큼을 같은 걸음으로 돌려 보고 고쳐 겨눕니다(바람과 경기장은 보지 않는다). */
         float3 computeLaunchVelocity( const BallLaunchDesc& desc, StepSeconds stepTime ) const;
+        /**
+         * @brief @p from 을 떠난 공이 @p flightTime 뒤에 @p to 를 지나는 발사 속도입니다. 저항과 @p spin 에 밀리는 만큼을 고쳐 겨눕니다(바람과 경기장은 보지 않는다).
+         * @details 꼭대기를 정해 띄우는 `computeLaunchVelocity` 와 달리 시간을 정한다 — 낮고 빠르게 가는 공(축구의 슛)은 꼭대기로 적을 수 없다.
+         */
+        float3 computeTimedVelocity( const float3& from, const float3& to, const float3& spin, Duration flightTime, StepSeconds stepTime ) const;
     };
 
     /** @brief 공이 닿는 면의 성질입니다. */
