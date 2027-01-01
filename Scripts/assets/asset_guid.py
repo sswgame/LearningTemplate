@@ -637,8 +637,14 @@ def _pair_of(asset_id: str, rules: Rules) -> str | None:
 
 
 def _list_sidecars(paths: Iterable[str], rules: Rules) -> list[str]:
-    """저장소 경로 가운데 곁 서술(`.meta`). 접미사를 먼저 본다 — 저장소 경로 4 만 개마다 에셋 id 를 풀지 않는다."""
-    return [path for path in paths if path.lower().endswith(META_EXTENSION) and (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
+    """저장소 경로 가운데 곁 서술(`.meta`)."""
+    return list(_filter_sidecars(tuple(paths), rules))
+
+
+@functools.lru_cache(maxsize=1)   # 색인 셋(정체성 · 산출물 · GUID 줄)이 같은 인덱스를 잇달아 묻는다. `.meta` 4 천 개를 에셋 id 로 푸는 데 한 번에 약 10 ms 다
+def _filter_sidecars(paths: tuple[str, ...], rules: Rules) -> tuple[str, ...]:
+    """접미사를 먼저 본다 — 저장소 경로 4 만 개마다 에셋 id 를 풀지 않는다."""
+    return tuple(path for path in paths if path.lower().endswith(META_EXTENSION) and (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR)
 
 
 def _open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool = False, list_want: list[str] | None = None) -> Facts:

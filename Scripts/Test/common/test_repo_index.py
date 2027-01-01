@@ -472,6 +472,27 @@ class StagedWithUnstagedChangesTest(unittest.TestCase):
             git("add", "b.txt")
             self.assertEqual(list_staged_with_unstaged_changes(root, make_staged_scope(root)), [])
 
+    def test_staged_blobs_come_from_files_without_git(self) -> None:
+        """커밋 훅이 보는 파일의 인덱스 블롭은 git 을 띄우지 않고 파일에서 읽는다. 스테이지 뒤 또 고친 파일 · 훅이 보지 않는 파일은 블롭을 읽는다."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q", "-b", "main")
+            for name in ("a.txt", "b.txt", "c.txt"):
+                write_fixture_file(root / name, "1\n")
+            run_fixture_git(root, "add", ".")
+            run_fixture_git(root, "commit", "-qm", "base")
+            for name in ("a.txt", "b.txt"):
+                write_fixture_file(root / name, "2\n")
+            run_fixture_git(root, "add", "a.txt", "b.txt")
+            write_fixture_file(root / "b.txt", "3\n")
+            clear_read_cache()
+            make_staged_scope(root)
+            with mock.patch.object(repo_index, "read_blobs", wraps=repo_index.read_blobs) as read_blobs:
+                self.assertEqual(repo_index.read_index_blobs(root, ["a.txt"]), {"a.txt": b"2\n"})
+                read_blobs.assert_not_called()
+                self.assertEqual(repo_index.read_index_blobs(root, ["a.txt", "b.txt", "c.txt"]), {"a.txt": b"2\n", "b.txt": b"2\n", "c.txt": b"1\n"})
+                read_blobs.assert_called_once_with(root, [":b.txt", ":c.txt"])
+
     def test_repo_folders_and_digest_follow_the_file_list(self) -> None:
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
             root = Path(folder)
