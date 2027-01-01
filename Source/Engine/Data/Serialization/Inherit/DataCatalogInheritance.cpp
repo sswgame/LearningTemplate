@@ -374,13 +374,16 @@ namespace sw
                 return true;
             }
 
+            /** @brief `<Entry>` · `<Field>` 가 받는 자식 원소 이름이면 true 입니다(안의 칸은 `readSchemaProperties` 가 이어 읽는다). */
+            static bool isRuleChildName( const utf8* pName ) { return XMLNode::isSameName( pName, kFieldElement ); }
+
             /** @brief 규칙 표의 줄 하나(@p node)의 @p pChildName 자식을 @p outValue 의 칸으로 읽습니다. */
             [[nodiscard]] static bool readSchemaProperties( const XMLNode& node, const utf8* pChildName, DataInheritanceSchema& outValue, bool bKeyRequired )
             {
                 bool bValid = true;
                 for ( const XMLNode element : node.children( pChildName ) )
                 {
-                    auto [def, bRead]      = XMLFields::readPropertiesAndReport<DataInheritanceRuleFieldDef>( element, DataCatalogInheritance::kTableAssetID );
+                    auto [def, bRead]      = XMLFields::readPropertiesAndReport<DataInheritanceRuleFieldDef>( element, DataCatalogInheritance::kTableAssetID, nullptr, &isRuleChildName );
                     const bool bKeyMissing = bKeyRequired && def._key.empty();
                     const bool bNameless   = bRead == false || def._name.empty();
                     if ( bNameless || bKeyMissing )
