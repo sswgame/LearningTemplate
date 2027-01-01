@@ -79,6 +79,8 @@ namespace sw
                              static_cast<uint32>( sampleCount ) );
             return false;
         }
+        layer._origin                   = heightfield.getOrigin();
+        layer._cellSize                 = heightfield.getCellSize();
         TerrainHeightLayerStack* pStack = findMutable( terrain );
         if ( pStack == nullptr )
         {
@@ -104,6 +106,17 @@ namespace sw
         VectorUtil::sort<SortStability::Stable>( pStack->_listLayer, []( const TerrainHeightLayer& lhs, const TerrainHeightLayer& rhs )
         { return lhs._order < rhs._order; } );
         return dirty.isEmpty() || terrain.composeHeights( dirty );
+    }
+
+    bool TerrainHeightLayerStack::hasFittingLayer( const TerrainComponent& terrain, const void* pSource )
+    {
+        const TerrainHeightLayerStack* const pStack = findMutable( terrain );
+        const TerrainHeightLayer* const      pLayer = pStack != nullptr ? VectorUtil::findBy<&TerrainHeightLayer::_pSource>( pStack->_listLayer, pSource ) : nullptr;
+        if ( pLayer == nullptr )
+            return false;
+        const TerrainHeightfield& heightfield = terrain.getHeightfield();
+        const size_t              resolution  = heightfield.getResolution();
+        return pLayer->_listHeight.size() == resolution * resolution && pLayer->_origin == heightfield.getOrigin() && pLayer->_cellSize == heightfield.getCellSize();
     }
 
     bool TerrainHeightLayerStack::removeLayer( TerrainComponent& terrain, const void* pSource )

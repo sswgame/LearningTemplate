@@ -495,6 +495,7 @@ namespace sw
 
     uint32 TerrainComponent::rebuildStaleChunkMeshes( uint32 maxCount )
     {
+        SW_PROFILE_SCOPE( "Terrain.rebuildStaleChunks" ); // 틱 워커에서도 돌아 `GT.` 을 붙이지 않는다
         vector<uint32> listRebuild;
         size_t         index{ 0 };
         for ( ; index < _listStaleChunk.size() && listRebuild.size() < maxCount; ++index )
@@ -683,6 +684,7 @@ namespace sw
 
     void TerrainComponent::markChunksEdited( const TerrainSampleRect& generationChunks, const TerrainSampleRect& meshChunks, const TerrainSampleRect& sampleRect )
     {
+        SW_PROFILE_SCOPE( "GT.Terrain.edit" );
         ++_heightfieldGeneration;
         for ( uint32 chunkZ = generationChunks._minZ; chunkZ <= generationChunks._maxZ; ++chunkZ )
         {
@@ -714,6 +716,7 @@ namespace sw
 
     void TerrainComponent::invalidateNavigation( const TerrainSampleRect& sampleRect )
     {
+        SW_PROFILE_SCOPE( "GT.Terrain.edit.navigation" );
         // 내비메시는 바뀐 자리의 타일만 워커가 다시 베이크한다(타일은 XZ 로 고르므로 높이는 범위 전체로 둔다).
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )

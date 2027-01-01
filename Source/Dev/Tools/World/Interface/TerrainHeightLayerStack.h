@@ -40,6 +40,8 @@ namespace sw
         vector<float32>    _listHeight; ///< 샘플마다 레이어 높이(월드 m, 높이장과 같은 N × N 배치)
         vector<float32>    _listWeight; ///< 샘플마다 마스크(0..1, 같은 배치)
         TerrainSampleRect  _rect{};     ///< 마스크가 0 이 아닌 샘플을 덮는 사각형. 밖은 읽지 않는다
+        float3             _origin{};   ///< 레이어를 지은 높이장의 원점. `setLayer` 가 적는다
+        float2             _cellSize{}; ///< 레이어를 지은 높이장의 셀 크기. `setLayer` 가 적는다
 
         /** @brief @p inoutListHeight(같은 배치)의 @p rect 와 이 레이어 사각형이 겹치는 샘플에 이 레이어를 덮습니다. 크기가 맞지 않으면 아무것도 하지 않습니다. */
         void applyTo( vector<float32>& inoutListHeight, uint32 resolution, const TerrainSampleRect& rect ) const;
@@ -63,6 +65,11 @@ namespace sw
          * @return 지형이 없거나 레이어 크기가 높이장과 맞지 않으면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. 틱 밖에서만 부른다.
          */
         [[nodiscard]] static bool setLayer( TerrainComponent& terrain, TerrainHeightLayer layer );
+        /**
+         * @brief @p terrain 에 @p pSource 의 레이어가 있고 지금 높이장의 배치(해상도 · 원점 · 셀 크기)에서 지은 것이면 true 입니다. 아니면 낸 쪽이 다시 지어 넣는다.
+         * @details 높이장 세대로 견주지 않는다. 세대는 높이를 쓸 때마다 오르므로 한 지형의 길 둘이 서로의 쓰기를 보고 프레임마다 다시 깎는다.
+         */
+        [[nodiscard]] static bool hasFittingLayer( const TerrainComponent& terrain, const void* pSource );
         /**
          * @brief @p manager 의 지형 가운데 @p pKeep 이 아닌 모든 지형에서 @p pSource 의 높이 레이어를 뺍니다. 뺀 지형 수를 돌려줍니다. 틱 밖에서만 부른다.
          * @details 레이어를 낸 쪽이 넣은 지형 포인터를 들고 있지 않게 한다. 지형이 먼저 사라져도 레지스트리를 돌아 살아 있는 지형만 본다.

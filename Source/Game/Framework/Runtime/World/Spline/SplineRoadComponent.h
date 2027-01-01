@@ -26,7 +26,6 @@
 namespace sw
 {
     struct MeshAssetFormat;
-    class TerrainComponent;
 
     /** @brief 길 단면입니다. 가운데부터 바깥으로 포장, 갓길, 경계석 순서이고 좌우가 같습니다. */
     REFLECT()
@@ -142,7 +141,7 @@ namespace sw
     public:
         /**
          * @brief 미리보기가 길마다 쥐는 일시 상태입니다. 길이 들고 미리보기(`ISplineRoadPreview`)만 읽고 쓴다.
-         * @details 창구 구현 쪽 표에 두면 가변 정적 상태가 되어 길 컴포넌트에 둔다. 배포에서는 쓰이지 않는 16 바이트다.
+         * @details 창구 구현 쪽 표에 두면 가변 정적 상태가 되어 길 컴포넌트에 둔다. 배포에서는 쓰이지 않는 8 바이트다. 깎은 지형은 적지 않는다 — 넣은 레이어가 지형에 있다.
          */
         struct PreviewState
         {
@@ -155,10 +154,8 @@ namespace sw
                 ShapeUnusable, ///< 곡선 · 폭 · 간격 · 뱅크 점으로 메시를 짓지 못한다
             };
 
-            uint32                  _lastRevision{ 0 };                ///< 마지막으로 지은 스플라인 곡선 번호
-            const TerrainComponent* _pLayerTerrain{ nullptr };         ///< 레이어를 넣은 지형(같은지만 견준다 — 읽지 않는다)
-            uint32                  _layerTerrainGeneration{ 0 };      ///< 레이어를 넣을 때 그 지형의 높이장 세대(다시 읽기 · 해상도 바꾸기를 안다)
-            Problem                 _reportedProblem{ Problem::None }; ///< 마지막으로 알린 까닭(지으면 None)
+            uint32  _lastRevision{ 0 };                ///< 마지막으로 지은 스플라인 곡선 번호
+            Problem _reportedProblem{ Problem::None }; ///< 마지막으로 알린 까닭(지으면 None)
         };
 
         REFLECT_BODY();
