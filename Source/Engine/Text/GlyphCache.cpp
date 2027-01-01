@@ -102,7 +102,7 @@ namespace sw
         TaskSubsystem* const pTasks = findRasterizeTasks();
         if ( pTasks != nullptr )
         {
-            // 글리프마다 태스크 하나이고 앞 글리프 뒤에 돈다. 묶음을 태스크 하나로 내면 기다리며 Low 줄을 돕는 워커가 묶음을 통째로 집어 40 ms 넘게 멈춘다.
+            // 글리프마다 태스크 하나이고 앞 글리프 뒤에 돈다. 묶음을 태스크 하나로 내면 `waitTaskGroup` 으로 기다리는 워커나 `waitAll` 을 부른 스레드(둘 다 Low 줄도 돕는다)가 묶음을 통째로 집어 40 ms 넘게 묶인다.
             // 잇지 않으면 1 ms 를 넘는 굽기가 워커를 모두 묶어 프레임의 병렬 일이 그만큼 기다린다.
             TaskHandle previous{};
             for ( RasterBatch::Glyph& glyph : _pPreparedBatch->_listGlyph )

@@ -32,6 +32,8 @@ namespace sw
 
         /** @brief 파일 바이트입니다. 비추지 않았으면 빈 범위입니다. */
         span<const uint8> getBytes() const { return { _pBytes, _size }; }
+        /** @brief 비춘 바이트의 쪽을 모두 만져 디스크에서 올립니다. 뒤에 읽는 스레드가 디스크를 기다리지 않게 워커가 부릅니다. 비추지 않았으면 아무것도 하지 않습니다. */
+        void preload() const;
 
     private:
         const uint8* _pBytes{ nullptr };

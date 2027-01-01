@@ -47,4 +47,14 @@ namespace sw
         PlatformFileUtil::recordFileOpenedForRead( path, 0 ); // 바이트는 만질 때 OS 가 읽는다
         return mapped;
     }
+
+    void MappedFile::preload() const
+    {
+        // 가장 작은 쪽 크기마다 한 바이트다. 더 큰 쪽(16 KB · 64 KB)은 그 배수라 빠지지 않는다.
+        constexpr size_t kMinPageBytes = 4096;
+        for ( size_t offset = 0; offset < _size; offset += kMinPageBytes )
+        {
+            (void)*static_cast<const volatile uint8*>( _pBytes + offset );
+        }
+    }
 } // namespace sw

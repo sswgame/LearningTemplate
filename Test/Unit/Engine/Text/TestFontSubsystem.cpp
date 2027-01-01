@@ -20,6 +20,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Memory/MemoryTestAccess.h"
+#include "Unit/Engine/Base/Subsystem/HeldWorkers.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 #include "Unit/Engine/Text/FontSubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -285,6 +286,45 @@ SW_TEST_CASE( FontSubsystemTest, MissingSystemFallbackIsNotAWarning )
     desc._family                  = "Sw Not Installed Sans";
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( desc );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( chain._faceCount ) ); // 기본 가족만
+}
+
+/**
+ * @brief [FontSubsystemTest] 기동 뒤에 처음 고른 시스템 글꼴 파일은 부른 스레드가 열지 않는다 — 워커가 읽는 동안 사슬은 기본 가족이고, 도착하면 그 면이 든다
+ * @details 변이: 시스템 가족을 부른 스레드에서 열면 워커를 붙든 동안에도 사슬에 그 면이 들고 연 파일 수가 는다.
+ */
+SW_TEST_CASE( FontSubsystemTest, SystemFontFileIsReadOnAWorker )
+{
+    sw::test::FakeFontSubsystemFixture fixture;
+    // 이 기계에 있는 본문 글꼴 하나를 시스템 가족으로 둔다 — 가짜 래스터라이저는 바이트의 내용을 보지 않는다
+    sw::string fileName;
+    for ( const sw::string_view candidate : sw::SystemFontLocator::kArrBaseCandidate )
+    {
+        if ( fileName.empty() && fixture._fontService->findSystemFontFile( candidate ).empty() == false )
+            fileName = candidate;
+    }
+    SW_REQUIRE_TRUE( fileName.empty() == false );
+    sw::FontCatalogDef      catalog = FontSubsystemTestUtil::makeLatinHangulCatalog();
+    sw::SystemFontFamilyDef systemFamily{};
+    systemFamily._name = "Sw Machine Sans";
+    systemFamily._listPlatformFace.push_back( sw::SystemFontFaceDef{ sw::build::kPlatformName, fileName, {}, 0 } );
+    catalog._listSystemFamily.push_back( systemFamily );
+    SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
+    const size_t startupFileCount = sw::FontSubsystemTestAccess::getOpenedFileCount( *fixture._fontService );
+
+    sw::FontDesc desc{};
+    desc._family = "Sw Machine Sans";
+    {
+        const sw::test::HeldWorkers heldWorkers; // 읽기 태스크가 돌지 못한다
+        const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( desc );
+        SW_EXPECT_EQUAL( 1u, static_cast<uint32>( chain._faceCount ) ); // 기본 가족이 대신 그린다
+        SW_EXPECT_EQUAL( SW_TRUE, chain._bLoading );
+        SW_EXPECT_EQUAL( startupFileCount, sw::FontSubsystemTestAccess::getOpenedFileCount( *fixture._fontService ) );
+    }
+    sw::FontSubsystemTestAccess::waitPendingReads( *fixture._fontService );
+    const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( desc );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( chain._faceCount ) );
+    SW_EXPECT_EQUAL( SW_FALSE, chain._bLoading );
+    SW_EXPECT_EQUAL( startupFileCount + 1, sw::FontSubsystemTestAccess::getOpenedFileCount( *fixture._fontService ) );
 }
 
 /** @brief [FontSubsystemTest] 굵기는 가장 가까운 면을 고르고, 굵은 면이 없으면 일반 면 + 가짜 굵게 · 기운 면이 없으면 가짜 기울임 */

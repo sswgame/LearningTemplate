@@ -95,7 +95,7 @@ namespace sw
      * @brief 엔진 폰트 서비스입니다(`engine::EngineScopeUtil::getSubsystem<FontSubsystem>()`).
      * @details 폰트가 하나도 없는 기계(시스템 폰트가 없는 리눅스 CI, 서버)에서도 저장소 폰트(기본 패밀리)는 항상 열린다. 연쇄의 끝이 기본 패밀리이고,
      *          시스템 패밀리를 찾지 못하면 처음 한 번 경고하고 건너뛴다. 그 문자는 두부(글리프 0)로 그려진다.
-     *          `FontLoadPolicy::OnDemand` 패밀리는 처음 고를 때 워커가 파일을 읽는다. 그동안의 연쇄에는 그 면이 없고, 도착하면 `finishPendingReads` 가 면을 열어 연쇄를 다시 짓게 한다.
+     *          `FontLoadPolicy::OnDemand` 패밀리와, 기동이 열지 않은 시스템 글꼴 파일은 처음 고를 때 워커가 읽는다. 그동안의 연쇄에는 그 면이 없고, 도착하면 `finishPendingReads` 가 면을 열어 연쇄를 다시 짓게 한다.
      *          shortcut: 한 번 읽은 패밀리는 종료까지 상주한다. 처음 쓸 때 읽는 패밀리가 여럿 늘면 오래 안 쓴 것부터 닫는다.
      *          엔진에서는 서브시스템 `Fonts`(Client 대상)입니다 — 엔진 데이터의 글꼴 카탈로그로 서고, 쿠킹(Headless)이면 열지 않는다.
      */
@@ -162,8 +162,9 @@ namespace sw
         struct PendingFontFile
         {
             AssetID                        _assetID{};
-            AsyncLoadResult<vector<uint8>> _read{}; ///< 파일 바이트. 못 읽었으면 `Failed`
+            AsyncLoadResult<FontFaceBytes> _read{}; ///< 읽은 바이트(에셋은 힙, 시스템 글꼴은 비춘 파일). 못 읽었으면 `Failed`
             uint32                         _faceIndex{ 0 };
+            uint8                          _bAssetPath{ SW_TRUE }; ///< `_assetID` 가 에셋 id 면 SW_TRUE, 시스템 글꼴의 디스크 경로면 SW_FALSE
         };
         /**
          * @brief 패밀리 이름으로 면을 엽니다. 저장소 패밀리를 먼저, 시스템 패밀리를 다음으로 봅니다. 못 찾으면 kInvalidFontFaceID 를 반환하고 처음 한 번 경고합니다. 결과(없음 포함)를 캐시합니다.
@@ -173,7 +174,7 @@ namespace sw
         /** @brief 폰트 파일 하나를 엽니다. 등록한 메모리 파일, 에셋, 절대 경로 순서로 찾습니다. 같은 (경로, 면 번호)는 한 번만 엽니다. */
         FontFaceID openFontFile( const AssetID& assetID, uint32 faceIndex, bool bAssetPath );
         /** @brief `openFontFile` 이 게임 스레드에서 파일을 읽지 않고 열 수 있으면 true 입니다. 아니면 워커에 읽기를 걸고 false 입니다. */
-        [[nodiscard]] bool tryPrepareFontFile( const AssetID& assetID, uint32 faceIndex );
+        [[nodiscard]] bool tryPrepareFontFile( const AssetID& assetID, uint32 faceIndex, bool bAssetPath );
         /** @brief 처음이면 경고를 남기고 true 입니다(키 하나에 한 번). */
         [[nodiscard]] bool tryClaimWarning( const string& key ) const;
         /** @brief 연 면, 연쇄, 경고 기록을 모두 해제합니다. 다시 `initialize` 할 수 있습니다. */
@@ -202,11 +203,12 @@ namespace sw
         PROPERTY( NoSave )
         unordered_map<string, vector<uint8>> _mapMemoryFile; ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
         PROPERTY( NoSave )
-        mutable LogOnce::KeySet                _warnedOnce;        ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
-        SW_NO_UNIQUE_ADDRESS SystemFontLocator _systemFontLocator; ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)
-        uint32                                 _fontRevision;      ///< 늦게 읽은 글꼴이 도착한 횟수
-        uint8                                  _bInitialized : 1;  ///< 기본 패밀리를 열었는지 나타냅니다.
-        const LocalizationSubsystem*           _pLocalization;     ///< 문화권 출처(생성자 주입, 엔진 서브시스템은 `initializeSubsystem` 이 한 번 받음. nullptr = 대체 없음)
+        mutable LogOnce::KeySet                _warnedOnce;               ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
+        SW_NO_UNIQUE_ADDRESS SystemFontLocator _systemFontLocator;        ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)
+        uint32                                 _fontRevision;             ///< 늦게 읽은 글꼴이 도착한 횟수
+        uint8                                  _bInitialized         : 1; ///< 기본 패밀리를 열었는지 나타냅니다.
+        uint8                                  _bOpeningStartupFonts : 1; ///< 기동이 대체 사슬의 파일을 여는 중입니다. 이때만 시스템 글꼴을 부른 스레드가 엽니다.
+        const LocalizationSubsystem*           _pLocalization;            ///< 문화권 출처(생성자 주입, 엔진 서브시스템은 `initializeSubsystem` 이 한 번 받음. nullptr = 대체 없음)
 
         SW_SUBSYSTEM_SLOT( FontSubsystem, Required, GameVisible );
     };
