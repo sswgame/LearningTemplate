@@ -247,6 +247,22 @@ SW_TEST_CASE( HalfTest, LargeValuesLoseSubUnitPrecision )
     SW_EXPECT_EQUAL( 1501.0f, sw::half::fromFloat( 1500.6f ).toFloat() ); // 다음 값은 1 m 뒤다
 }
 
+/**
+ * @brief [HalfTest] R11G11B10 실수 텍셀은 채널 비트를 옮기기만 해 half 로 풀린다 — R 이 낮은 11 비트, G 가 다음 11 비트, B 가 위 10 비트다
+ * @details 변이: 채널 자리나 시프트가 하나 어긋나면 1.0 이 다른 값이 된다.
+ */
+SW_TEST_CASE( HalfTest, R11G11B10ChannelsUnpackToHalf )
+{
+    // 지수 15(치우침)·가수 0 이 1.0, 가수의 가장 높은 비트가 0.5 를 더한다. 11 비트 채널의 가수는 6 비트, 10 비트 채널은 5 비트다.
+    constexpr uint32               kRed   = 15u << 6;                  // 1.0
+    constexpr uint32               kGreen = ( 16u << 6 ) | ( 1u << 5 ); // 3.0
+    constexpr uint32               kBlue  = 14u << 5;                  // 0.5
+    constexpr sw::R11G11B10Float texel  = sw::R11G11B10Float::fromPacked( kRed | ( kGreen << 11 ) | ( kBlue << 22 ) );
+    SW_EXPECT_EQUAL( 1.0f, texel.getRed().toFloat() );
+    SW_EXPECT_EQUAL( 3.0f, texel.getGreen().toFloat() );
+    SW_EXPECT_EQUAL( 0.5f, texel.getBlue().toFloat() );
+}
+
 // 값 규약(헤더에서 옮겼다 — 헤더의 숫자 리터럴은 이름 붙은 상수만 둔다).
 static_assert( sw::half::fromFloat( 1.0f ).getBits() == 0x3C00u && sw::half::fromBits( 0x3C00u ).toFloat() == 1.0f, "half 1.0 은 0x3C00 이다" );
 

@@ -152,6 +152,7 @@
 		<entry source="Close" text="閉じる" />
 		<entry source="Closed reports" text="閉じた通報" />
 		<entry source="Color Vision Mode" text="色覚モード" />
+		<entry source="Compact Color Buffers" text="省メモリ色バッファ" />
 		<entry source="Compare" text="比較" />
 		<entry source="Confirm Purchase" text="購入の確認" />
 		<entry source="Connect" text="接続" />

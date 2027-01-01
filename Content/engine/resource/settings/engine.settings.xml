@@ -112,6 +112,11 @@
 		<Option value="ultra" targetValue="1"/>
 	</Setting>
 	<Setting id="graphics.motionBlur" category="graphics" type="Bool" default="true" targetType="GlobalVariable" target="gv_motionBlur" text="settings.graphics.motionBlur"/>
+	<!-- 화면 색 버퍼 형식 — 켜면 파이프라인 첨부의 _compactFormat(HDR 장면 색 · 블룸 R11G11B10, 톤맵 뒤 R10G10B10A2)으로 그려 대역 · 메모리를 줄인다(유니티 URP 의 HDR 정밀도 32 비트 · Godot Mobile).
+	     알파가 없고 HDR 색의 정밀도가 낮다. 타일 GPU(Android)는 기본으로 켠다. 프리셋이 정하지 않아 플랫폼 기본값이 남는다. 장치가 R11G11B10 첨부를 못 그리면 넓은 형식으로 그린다. -->
+	<Setting id="graphics.compactColorBuffers" category="graphics" type="Bool" default="false" targetType="GlobalVariable" target="gv_compactColorBuffers" text="settings.graphics.compactColorBuffers">
+		<_when _if="platform.android" default="true"/>
+	</Setting>
 	<!-- 안티에일리어싱(언리얼 r.AntiAliasingMethod) — off 끔, fxaa Present · 톤맵 안의 FXAA(왕복 없음), taa 시간 누적. TAA 패스가 없는 파이프라인(모바일)은 taa 를 FXAA 로 그린다.
 	     taa 가 아니면 시간 업스케일(RenderQuality 의 _temporalUpscaleRenderScale)도 쉰다(키우는 패스가 TAA 다). -->
 	<Setting id="graphics.antiAliasing" category="graphics" type="Enum" default="taa" targetType="GlobalVariable" target="gv_antiAliasing" text="settings.graphics.antiAliasing">

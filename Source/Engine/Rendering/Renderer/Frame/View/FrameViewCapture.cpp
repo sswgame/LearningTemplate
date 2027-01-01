@@ -5,6 +5,7 @@
 #include "Core/Concurrency/scoped_lock.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/PackedValues.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
@@ -12,6 +13,31 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief R11G11B10 으로 읽은 행들(좁은 색 버퍼 판의 장면 색)을 되읽기 계약인 RGBA16F(빈틈 없는 행)로 폅니다. */
+        void expandToRGBA16F( FrameViewCaptureResult& inoutResult )
+        {
+            constexpr size_t kChannelCount = 4;
+            const size_t     width         = inoutResult._width;
+            const half       one           = half::fromFloat( 1.0f );
+            vector<uint8>    bytes( width * inoutResult._height * kChannelCount * sizeof( half ) );
+            for ( size_t row = 0; row < inoutResult._height; ++row )
+            {
+                for ( size_t column = 0; column < width; ++column )
+                {
+                    uint32 packed{ 0 };
+                    Memory::copy( &packed, inoutResult._bytes.data() + row * inoutResult._rowBytes + column * sizeof( packed ), sizeof( packed ) );
+                    const R11G11B10Float texel = R11G11B10Float::fromPacked( packed );
+                    const half           arrHalf[kChannelCount]{ texel.getRed(), texel.getGreen(), texel.getBlue(), one };
+                    Memory::copy( bytes.data() + ( row * width + column ) * sizeof( arrHalf ), arrHalf, sizeof( arrHalf ) );
+                }
+            }
+            inoutResult._bytes    = std::move( bytes );
+            inoutResult._rowBytes = static_cast<uint32>( width * kChannelCount * sizeof( half ) );
+        }
+    } // namespace
+
     void FrameViewCaptureMailbox::publish( FrameViewCaptureResult&& result )
     {
         scoped_lock<mutex> lock{ _mutex };
@@ -35,6 +61,7 @@ namespace sw
         , _pipeline{ pipeline }
         , _pMailbox{ make_shared<FrameViewCaptureMailbox>() }
         , _pending{}
+        , _pendingFormat{ RHIFormat::Unknown }
         , _ticket{}
         , _drawnSerial{ 0 }
         , _publishedSerial{ 0 }
@@ -92,6 +119,8 @@ namespace sw
         const bool bTaken = status == AsyncLoadState::Ready && _pDevice->takeTextureReadback( _ticket, _pending._bytes );
         if ( bTaken )
         {
+            if ( _pendingFormat == RHIFormat::R11G11B10_FLOAT )
+                expandToRGBA16F( _pending );
             _publishedSerial     = _pending._serial;
             _failedReadbackCount = 0;
             _pMailbox->publish( std::move( _pending ) );
@@ -123,7 +152,7 @@ namespace sw
             release();
             return;
         }
-        const bool bReadable = pSource != nullptr && pSource->_format == RHIFormat::R16G16B16A16_FLOAT;
+        const bool bReadable = pSource != nullptr && ( pSource->_format == RHIFormat::R16G16B16A16_FLOAT || pSource->_format == RHIFormat::R11G11B10_FLOAT );
         if ( bReadable )
         {
             RHITextureMipSpan       layout{};
@@ -136,12 +165,13 @@ namespace sw
                 _pending._rowBytes = layout._rowBytes;
                 _pending._width    = layout._width;
                 _pending._height   = layout._height;
+                _pendingFormat     = pSource->_format;
                 _ticket            = submit._ticket;
                 _drawnSerial       = 0;
                 return;
             }
         }
-        SW_LOG_ERROR_ID( "FrameViewCapture.SourceUnreadable", "이 렌더 파이프라인의 HDR 장면 색(톤맵 원본, RGBA16F)을 되읽을 수 없습니다 - 실시간 반사 프로브를 갱신하지 않습니다" );
+        SW_LOG_ERROR_ID( "FrameViewCapture.SourceUnreadable", "이 렌더 파이프라인의 HDR 장면 색(톤맵 원본, RGBA16F · R11G11B10)을 되읽을 수 없습니다 - 실시간 반사 프로브를 갱신하지 않습니다" );
         _drawnSerial  = 0;
         _bUnsupported = SW_TRUE;
     }

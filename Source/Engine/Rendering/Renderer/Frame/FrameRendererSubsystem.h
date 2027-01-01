@@ -60,7 +60,7 @@ namespace sw
         void refreshReloadedPipeline();
 
     private:
-        /** @brief 파이프라인을 고르는 변수(`gv_renderPipeline` · `gv_deferredShading`)가 바뀌면 렌더 스레드에 다시 고르기를 맡깁니다(기다리지 않는다 — `RenderThread::enqueueCommand`). */
+        /** @brief 파이프라인을 고르는 변수(`gv_renderPipeline` · `gv_deferredShading` · `gv_compactColorBuffers`)가 바뀌면 렌더 스레드에 다시 고르기를 맡깁니다(기다리지 않는다 — `RenderThread::enqueueCommand`). */
         void onPipelineVariableChanged( GlobalVariableInfo* pVariable );
         /** @brief 엔진 설정을 다시 읽었으면(품질 단계 바꾸기) 고른 파이프라인이 달라졌을 때만 다시 고르기를 맡깁니다. */
         void onConfigReloaded( const hashed_string& configTypeName );

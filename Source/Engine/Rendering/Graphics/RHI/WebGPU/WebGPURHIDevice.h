@@ -594,7 +594,8 @@ namespace sw
         uint8 _bTextureETC2         : 1;
         uint8 _bDepthClipControl    : 1; ///< 깊이 클립을 끄는 상태(`unclippedDepth`)
 
-        uint8                  _bTimestampQuery : 1; ///< 어댑터가 `timestamp-query` 를 준다(선택 기능)
-        [[maybe_unused]] uint8 _reservedFeature : 7;
+        uint8                  _bTimestampQuery    : 1; ///< 어댑터가 `timestamp-query` 를 준다(선택 기능)
+        uint8                  _bRG11B10Renderable : 1; ///< `rg11b10ufloat` 를 색 첨부로 쓴다(`rg11b10ufloat-renderable`)
+        [[maybe_unused]] uint8 _reservedFeature    : 6;
     };
 } // namespace sw

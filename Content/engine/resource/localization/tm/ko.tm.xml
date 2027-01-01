@@ -158,6 +158,7 @@
 		<entry source="Closest distance the camera draws. Geometry nearer than this is clipped; keep it as large as the scene allows to avoid depth fighting."
 		       text="카메라가 그리는 가장 가까운 거리입니다. 이보다 가까운 지오메트리는 잘려 나갑니다. 깊이 충돌(z-fighting)을 피하려면 장면이 허용하는 만큼 크게 두세요." />
 		<entry source="Color Vision Mode" text="색각 보정" />
+		<entry source="Compact Color Buffers" text="색 버퍼 절약" />
 		<entry source="Compare" text="비교" />
 		<entry source="Confirm Purchase" text="구매 확인" />
 		<entry source="Connect" text="연결" />

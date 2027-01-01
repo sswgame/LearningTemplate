@@ -1088,8 +1088,8 @@ namespace sw
             }
 
             /**
-             * @brief 3-0c) 멀티샘플 첨부는 그 첨부를 여는 패스와 푸는 패스(`SceneColorCopy` 의 원본)만 쓴다. 푸는 출력은 단일 샘플이고 원본과 형식이 같다.
-             * @details 셰이더 쪽에 샘플을 읽는 텍스처 형식(Texture2DMS)이 없어 그 밖의 입력은 걸 뷰가 없다. 리졸브 명령은 형식을 바꾸지 못한다(`RHICheckedTextureBlit`). 여기서 막지 않으면
+             * @brief 3-0c) 멀티샘플 첨부는 그 첨부를 여는 패스와 푸는 패스(`SceneColorCopy` 의 원본)만 쓴다. 복사 · 푸는 출력은 단일 샘플이고 원본과 형식이 같다.
+             * @details 셰이더 쪽에 샘플을 읽는 텍스처 형식(Texture2DMS)이 없어 그 밖의 입력은 걸 뷰가 없다. 복사 · 리졸브 명령은 형식을 바꾸지 못한다(`RHICheckedTextureBlit`). 여기서 막지 않으면
              *          프레임마다 RHI 거절 로그만 남고 화면이 빈다.
              */
             static uint32 validateMultisampleUses( const RenderPipelineDesc& desc, string_view sourcePath )
@@ -1105,19 +1105,19 @@ namespace sw
                 }
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const bool                  bCopiesSource  = RenderPassTypeInfo::find( pass._type ).isSourceCopy();
-                    const RenderPassAttachment* pResolveSource = nullptr;
+                    const bool                  bCopiesSource = RenderPassTypeInfo::find( pass._type ).isSourceCopy();
+                    const RenderPassAttachment* pCopySource   = nullptr;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
-                        const RenderPassAttachment* pInput       = desc.findAttachment( input._attachment );
-                        const bool                  bMultisample = pInput != nullptr && pInput->isMultisample();
-                        if ( bMultisample == false || pass.usesAttachmentAsTarget( input._attachment ) )
-                            continue;
+                        const RenderPassAttachment* pInput = desc.findAttachment( input._attachment );
                         if ( bCopiesSource && input._role == EngineTextureRole::SourceColor )
                         {
-                            pResolveSource = pInput;
+                            pCopySource = pInput;
                             continue;
                         }
+                        const bool bMultisample = pInput != nullptr && pInput->isMultisample();
+                        if ( bMultisample == false || pass.usesAttachmentAsTarget( input._attachment ) )
+                            continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassReadsMultisample", "[%#] 패스 '%#'(%#): 입력 '%#' 는 멀티샘플 첨부라 셰이더가 읽을 수 없다 - SceneColorCopy 패스로 단일 샘플 첨부에 푼 뒤 그것을 읽는다",
                                          sourcePath, pass._name, pass._type, input._attachment );
                         ++issueCount;
@@ -1126,10 +1126,10 @@ namespace sw
                         continue;
                     forEachOpenedAttachment( desc, pass, [&]( const RenderPassAttachment& output )
                     {
-                        const bool bFormatDiffers = pResolveSource != nullptr && pResolveSource->_format != output._format;
+                        const bool bFormatDiffers = pCopySource != nullptr && pCopySource->_format != output._format;
                         if ( output.isMultisample() == false && bFormatDiffers == false )
                             return;
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassResolveTarget", "[%#] 패스 '%#': 출력 '%#'(%#, 샘플 %#)에 복사할 수 없다 - 출력은 단일 샘플이고, 멀티샘플을 풀 때는 원본과 형식이 같아야 한다",
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassResolveTarget", "[%#] 패스 '%#': 출력 '%#'(%#, 샘플 %#)에 복사할 수 없다 - 출력은 단일 샘플이고 원본과 형식이 같아야 한다",
                                          sourcePath, pass._name, output._name, EnumNameCache::getEnumName( output._format ), output._sampleCount );
                         ++issueCount;
                     } );

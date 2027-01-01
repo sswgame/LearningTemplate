@@ -83,6 +83,14 @@ namespace sw
                 return float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
             }
 
+            static float4 decodeR11G11B10( const uint8* pTexel )
+            {
+                uint32 packed{ 0 };
+                Memory::copy( &packed, pTexel, sizeof( packed ) );
+                const R11G11B10Float texel = R11G11B10Float::fromPacked( packed );
+                return float4{ texel.getRed().toFloat(), texel.getGreen().toFloat(), texel.getBlue().toFloat(), 1.0f };
+            }
+
             /** @brief R 이 낮은 자리입니다(DXGI R10G10B10A2 · Vulkan A2B10G10R10_PACK32 가 같은 배치). */
             static float4 decodeRGB10A2( const uint8* pTexel )
             {
@@ -131,6 +139,8 @@ namespace sw
                 return &Internal::decodeFloat16<4>;
             case RHIFormat::R10G10B10A2_UNORM:
                 return &Internal::decodeRGB10A2;
+            case RHIFormat::R11G11B10_FLOAT:
+                return &Internal::decodeR11G11B10;
             case RHIFormat::R16G16_SNORM:
                 return &Internal::decodeOctahedral;
             default:

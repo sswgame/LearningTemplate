@@ -85,13 +85,15 @@ namespace sw
 
     void RenderPipelineAsset::applyStaged( RenderPipelineAsset& staged )
     {
-        _desc   = std::move( staged._desc );
-        _lookup = staged._lookup;
+        _desc            = std::move( staged._desc );
+        _lookup          = staged._lookup;
+        _pCompactVariant = std::move( staged._pCompactVariant );
     }
 
     void RenderPipelineAsset::replaceDesc( RenderPipelineDesc desc )
     {
         _desc = std::move( desc );
+        _pCompactVariant.reset(); // 옛 서술의 판이다
         rebuildPassSlots();
     }
 
@@ -139,8 +141,44 @@ namespace sw
     {
         if ( mergeRenderPassRefs( sourcePath ) == false )
             return false;
+        // 좁은 형식 판은 검사가 해석 값을 채우기 전의 서술에서 짓는다.
+        shared_ptr<RenderPipelineAsset> pCompact;
+        for ( size_t attachmentIndex = 0; attachmentIndex < _desc._listAttachment.size(); ++attachmentIndex )
+        {
+            const RHIFormat compactFormat = _desc._listAttachment[attachmentIndex]._compactFormat;
+            // 컴퓨트 구현이 RW 로 쓰는 첨부는 좁히지 않는다 — 좁은 색 형식의 저장 이미지는 Vulkan 필수가 아니다.
+            if ( compactFormat == RHIFormat::Unknown || RenderGraphPassDesc::isUnorderedAccessAttachment( _desc._listPass, _desc._listAttachment[attachmentIndex]._name, true ) )
+                continue;
+            if ( pCompact == nullptr )
+            {
+                pCompact        = make_shared<RenderPipelineAsset>();
+                pCompact->_desc = _desc;
+            }
+            pCompact->_desc._listAttachment[attachmentIndex]._format = compactFormat;
+        }
         // 검증 오류가 하나라도 있으면 로드 실패다. 선언하지 않은 첨부 · 모르는 패스 타입이 렌더러까지 가면 렌더러가 코드의 이름 · 포맷으로 짐작해야 한다.
-        const uint32 issueCount = validate( sourcePath );
+        uint32 issueCount = validate( sourcePath );
+        // 좁은 판도 같은 규칙을 지난다 — 설정을 켠 기기에서야 드러나면 안 된다. 원래 판이 틀렸으면 같은 오류를 두 번 내지 않는다.
+        if ( issueCount == 0 && pCompact != nullptr )
+        {
+            // 복사 패스의 출력은 원본의 형식을 따른다 — 블릿은 형식을 바꾸지 못하고(`RHICheckedTextureBlit`), 같은 사본(SceneColorCopy)도 원본이 파이프라인마다 다르다.
+            // 패스 해석 값은 위 검사가 채운 원래 판에서 읽는다(두 판은 패스가 같다).
+            for ( const RenderGraphPassDesc& pass : _desc._listPass )
+            {
+                if ( RenderPassTypeInfo::find( pass._type ).isSourceCopy() == false )
+                    continue;
+                const RenderGraphPassDesc::ResolvedAttachment* const pInput  = pass.findInputByRole( EngineTextureRole::SourceColor );
+                const RenderPassAttachment* const                    pSource = pInput != nullptr ? pCompact->_desc.findAttachment( pInput->_attachment ) : nullptr;
+                if ( pSource == nullptr )
+                    continue;
+                for ( const uint32 outputIndex : pass._listResolvedOutputIndex )
+                {
+                    pCompact->_desc._listAttachment[outputIndex]._format = pSource->_format;
+                }
+            }
+            issueCount       = pCompact->validate( string( sourcePath ) + " (_compactFormat)" );
+            _pCompactVariant = std::move( pCompact );
+        }
         if ( issueCount > 0 )
         {
             SW_LOG_ERROR_ID( "RenderPipelineAsset.PipelineIssueNotLoaded", "'%#' has %# pipeline issue(s) - not loaded", sourcePath, issueCount );

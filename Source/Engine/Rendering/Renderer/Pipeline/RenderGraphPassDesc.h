@@ -178,6 +178,15 @@ namespace sw
         PROPERTY()
         RHIFormat _format{ RHIFormat::R8G8B8A8_UNORM };
 
+        /**
+         * @brief 사용자 설정 `graphics.compactColorBuffers` 를 켜면 `_format` 대신 쓰는 좁은 형식입니다. Unknown(기본)이면 늘 `_format` 입니다.
+         * @details 타일 GPU 는 색 첨부의 바이트가 곧 대역 · 전력이다(HDR 장면 색 RGBA16F 8 바이트 → R11G11B10 4 바이트. 유니티 URP 의 HDR 정밀도 32 비트 · Godot Mobile 의 10 비트 버퍼).
+         *          화질이 달라지므로 플랫폼 분기가 아니라 설정이고 플랫폼 차이는 그 설정의 기본값에만 있다. 로드가 이 형식으로 쓴 판을 함께 짓고 검사한다
+         *          (`RenderPipelineAsset::getCompactColorVariant`) — 한 패스의 MRT · 리졸브처럼 형식이 같아야 하는 짝이 어긋나면 로드 오류다.
+         */
+        PROPERTY()
+        RHIFormat _compactFormat{ RHIFormat::Unknown };
+
         PROPERTY( Color )
         float4 _clearColor = { 0.1f, 0.2f, 0.3f, 1.0f };
 
