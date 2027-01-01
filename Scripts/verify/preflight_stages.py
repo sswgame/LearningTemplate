@@ -32,9 +32,10 @@ from common.file_store import replace_text_atomically
 from common.git import list_changed_files, list_tree_changes, read_head_commit
 from common.run_process import ExitCode
 from common.script_command import CommandError, read_preset_variables
+from common.tool_download import load_search_paths
 from common.verify_config import get_machine_slots
 from assets.asset_reference_scan import find_field_table
-from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
+from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, WEB_SHIPPING_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
 LOG_FOLDER = VERIFY_FOLDER.as_posix()
@@ -240,8 +241,8 @@ class PackCookJob(Job):
 
 
 class WgslSampleCookJob(Job):
-    """개발 셰이더 굽기(`WarmedShaders`, 데스크톱 네 백엔드)와 묶음 검증의 배포 빌드가 내지 않는 형식인 WGSL 을 표본만 쿠킹해 본다 — SPIR-V → WGSL(Tint) 변환 실패 · WebGPU 의
-    단계 한도 위반은 웹 빌드가 없는 묶음 검증에서 여기서만 드러난다. 표본은 소스 · 진입점 · 스테이지 · 퍼뮤테이션 define 의 값마다 요청 하나다(`Config/Dev/DevConfig.json:_shaderCookSample`).
+    """개발 셰이더 굽기(`WarmedShaders`, 데스크톱 네 백엔드)와 데스크톱 배포 빌드가 내지 않는 형식인 WGSL 을 표본만 쿠킹해 본다 — SPIR-V → WGSL(Tint) 변환 실패 · WebGPU 의
+    단계 한도 위반을 웹 단계(`WebStage`)의 빌드보다 먼저, 짧게 드러낸다. 표본은 소스 · 진입점 · 스테이지 · 퍼뮤테이션 define 의 값마다 요청 하나다(`Config/Dev/DevConfig.json:_shaderCookSample`).
     표본 쿠킹은 빈 스테이징만 받으므로 지우고 굽는다(바이너리는 함께 쓰는 셰이더 DDC 에서 온다). 임포트한 머티리얼의 셰이더도 요청이라 임포트 뒤다."""
 
     name = "wgsl sample cook"
@@ -348,6 +349,26 @@ class BuildStage(Stage):
     record = BUILD_RECORD
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
     steps = (RELEASE, SeparateCompileJob(), ASSET_REFERENCES, IMPORTED, ShippingBuildJob(), DebugBuildJob(), WARMED_SHADERS, APP_STARTUP, PackCookJob(), WgslSampleCookJob())
+
+
+class WebStage(Stage):
+    """웹(WebGPU) 배포 빌드 `Web-Shipping` — Emscripten 컴파일 · wasm 링크 · WGSL 팩 쿠킹까지다. 브라우저로 띄우는 확인(`web-package-check`)은 돌지 않는다.
+    교차 빌드의 쿠킹이 호스트 Release 빌드 폴더를 다시 짓고(ninja 는 폴더 잠금이 없다) 텍스처 변형을 Content 에 쓰므로 build 단계의 갈래와 겹치지 않게 혼자 돈다
+    (언리얼 BuildGraph 의 플랫폼 노드 자리). --from changed|cpu|gpu-release 로도 건너뛰지 않고, 통과 기록이 이 커밋을 덮을 때만 돌지 않는다.
+    emsdk 가 없으면 건너뛰지 않고 진다."""
+
+    name = "web"
+    time_limit = "_preflightWebSeconds"
+    last_start = "gpu-release"
+    record = "web"
+    inputs = (RELEASE, IMPORTED)   # 호스트 Release 의 ReflectionParser · 쿠커를 쓴다(cmake/Modules/Build/HostTools.cmake)
+    toolchain_file = "upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"   # emsdk 폴더 기준 — 프리셋 Web-Shipping 이 vcpkg 에 넘기는 파일
+
+    def run(self, shell: StageContext) -> None:
+        toolchain = shell.root / load_search_paths()["emsdk_tools_subdir"] / self.toolchain_file
+        if not shell.options.dry_run and not toolchain.is_file():
+            raise StageFailedError(f"Emscripten 툴체인이 없다({toolchain.as_posix()}) - `py -3 -m Scripts setup --platform web` 로 설치한 뒤 다시 돌린다")
+        shell.build(WEB_SHIPPING_PRESET)
 
 
 class TidyStage(BackgroundStage):

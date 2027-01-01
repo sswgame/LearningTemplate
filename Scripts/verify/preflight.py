@@ -1,5 +1,5 @@
 """
-묶음 끝 전체 검증: Windows(린트, Release · 서버 · 배포 빌드, 단위 · ctest)가 모두 통과한 뒤에만 Linux 를 돌린다. 입구는 `bash Scripts/verify/preflight.sh` 하나다.
+묶음 끝 전체 검증: Windows(린트, Release · 서버 · 배포 빌드, 웹 배포 빌드, 단위 · ctest)가 모두 통과한 뒤에만 Linux 를 돌린다. 입구는 `bash Scripts/verify/preflight.sh` 하나다.
 
 단계는 `preflight_stages.py` 의 클래스 하나씩이고(`--help` 끝에 차례대로 찍힌다), 돌릴 명령의 차례는 `--dry-run` 이 찍는다.
 
