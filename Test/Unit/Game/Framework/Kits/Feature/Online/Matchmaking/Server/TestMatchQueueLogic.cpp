@@ -1380,6 +1380,57 @@ SW_TEST_CASE( MatchQueueLogicTest, PartyLeaderQueuesWholeParty )
     SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::Ok ); // 파티 기록의 티켓도 지워졌다
 }
 
+/** @brief [MatchQueueLogicTest] 파티에 들어간 계정의 혼자 낸 티켓은 빠지고 파티 티켓은 남는다(결함: 남은 티켓이 파티장의 줄 서기를 막거나 한 계정이 두 경기에 배정됐다) */
+SW_TEST_CASE( MatchQueueLogicTest, JoiningAPartyRemovesOnlyTheSoloTicket )
+{
+    PartyQueueWorld  party( 2 );
+    MatchQueueLogic& queue = party._world._server._queue;
+    SW_REQUIRE_TRUE( party.joinAndWait( kBob )._result == MatchmakingResult::Ok );
+    (void)party.makeParty( kAlice, kBob );
+    SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::AlreadyQueued );
+
+    queue.removeSoloTicket( kBob );
+    const vector<MatchQueueNotification> listCancelled = party._world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listCancelled.size() );
+    SW_EXPECT_EQUAL( kBob, listCancelled[0]._recipientID );
+    SW_EXPECT_TRUE( listCancelled[0]._assignment._result == MatchQueueResult::Cancelled );
+    SW_EXPECT_EQUAL( 0, MatchQueueLogicTestAccess::getQueuedTicketCount( queue, "duel" ) );
+
+    SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::Ok );
+    queue.removeSoloTicket( kBob );
+    SW_EXPECT_TRUE( party._world._server.takeNotifications().empty() );
+    SW_EXPECT_EQUAL( 1, queue.getLocalTicketCount() );
+}
+
+/** @brief [MatchQueueLogicTest] 티켓이 되기 전(파티 찾기 · 제한 확인)의 혼자 선 줄 서기도 파티에 들어가면 NotQueued 로 끝나고, 늦은 답이 티켓을 만들지 않는다. 파티의 줄 서기는 그대로 이어진다 */
+SW_TEST_CASE( MatchQueueLogicTest, JoiningAPartyDropsOnlyThePendingSoloJoin )
+{
+    PartyQueueWorld  party( 2 );
+    MatchQueueLogic& queue = party._world._server._queue;
+    queue.joinQueue( kBob, "duel", "kr", kNow, 7 ); // 파티를 찾는 중이다
+    queue.removeSoloTicket( kBob );
+    SW_EXPECT_TRUE( party._world._server.takeCompletion()._result == MatchmakingResult::NotQueued );
+    party.poll();
+
+    FakeSanctionSource& sanction = party._world._server._matchSanction;
+    sanction._bHold              = SW_TRUE;
+    queue.joinQueue( kBob, "duel", "kr", kNow, 8 );
+    party.poll(); // 제한 확인을 기다린다
+    queue.removeSoloTicket( kBob );
+    SW_EXPECT_TRUE( party._world._server.takeCompletion()._result == MatchmakingResult::NotQueued );
+    SW_EXPECT_EQUAL( size_t( 1 ), sanction.answerHeld() );
+    SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
+
+    (void)party.makeParty( kAlice, kBob );
+    queue.joinQueue( kAlice, "duel", "kr", kNow, 9 );
+    party.poll();
+    queue.removeSoloTicket( kBob );
+    SW_EXPECT_EQUAL( size_t( 1 ), sanction.answerHeld() );
+    party.poll();
+    SW_EXPECT_TRUE( party._world._server.takeCompletion()._result == MatchmakingResult::Ok );
+    SW_EXPECT_EQUAL( 1, queue.getLocalTicketCount() );
+}
+
 /** @brief [MatchQueueLogicTest] 파티원 하나가 매칭 제한이면 파티장의 줄 서기가 MatchBanned 이고 티켓이 없다 */
 SW_TEST_CASE( MatchQueueLogicTest, BannedPartyMemberBlocksLeader )
 {

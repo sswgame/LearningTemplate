@@ -1205,4 +1205,21 @@ namespace sw
         if ( accountIt != _mapAccountToTicket.end() )
             cancelTicket( accountIt->second );
     }
+
+    void MatchQueueLogic::removeSoloTicket( AccountID accountID )
+    {
+        const JoinWait* const   pBanWait    = _banCheckTable.find( accountID );
+        const RatingWait* const pRatingWait = _ratingWaitTable.find( accountID );
+        const bool              bPartyBan   = pBanWait != nullptr && pBanWait->_partyID != 0;
+        const bool              bPartyRated = pRatingWait != nullptr && pRatingWait->_partyID != 0;
+        const bool              bPartyJoin  = bPartyBan || bPartyRated;
+        if ( bPartyJoin == false && _reservationTable.contains( accountID ) == false ) // 기록 잡기를 기다리는 것은 파티 티켓뿐이다
+            (void)dropPendingJoin( accountID );
+        const auto accountIt = _mapAccountToTicket.find( accountID );
+        if ( accountIt == _mapAccountToTicket.end() )
+            return;
+        const auto ticketIt = _mapLocalTicket.find( accountIt->second );
+        if ( ticketIt != _mapLocalTicket.end() && ticketIt->second._partyID == 0 )
+            cancelTicket( accountIt->second );
+    }
 } // namespace sw

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/LogOnce.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveEventRules.h"
@@ -13,6 +14,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Foundation/Network/Request/NetRequestClient.h"
@@ -23,10 +25,23 @@ namespace sw
 {
     namespace
     {
+        /// 이벤트 표를 다 읽는 상한이다. 쓰기는 `LiveOpsLimit::kMaxEventCount` 에서 새 이벤트를 거절하고, 다시 읽기 전에 여러 서버가 함께 넘긴 몫과 이미 넘쳐 있던 표는 이 여유로 읽는다(넘으면 읽기가 계속 실패한다)
+        constexpr int32 kMaxEventRowRead = LiveOpsLimit::kMaxEventCount * 2;
+
         const ServiceRecordTable<LiveEventDef>& getEventTable()
         {
             static const ServiceRecordTable<LiveEventDef> s_table{ "liveops_event" };
             return s_table;
+        }
+
+        /** @brief 이벤트의 끝 시각을 읽습니다. 반복 이벤트도 끝 시각이 있다(`LiveEventRules::isValid`). */
+        [[nodiscard]] bool readEventEndMs( const ServiceRecord& record, UnixMilliseconds& outTime )
+        {
+            LiveEventDef definition;
+            if ( getEventTable().decode( record, definition ) == false )
+                return false;
+            outTime = definition._end;
+            return true;
         }
     } // namespace
 
@@ -37,7 +52,7 @@ namespace sw
         {
             ServiceStoreRead<vector<LiveEventDef>> read;
             // 이벤트 정의는 레이아웃 스키마가 없어 상한을 읽기가 보지 않으므로, 운영 쓰기와 같은 규칙으로 다시 확인한다
-            read._result = ServiceRecordReader::readAllValid( connection, getEventTable(), LiveOpsLimit::kMaxEventCount, LiveOpsLimit::kMaxEventCount, &LiveEventRules::isValid,
+            read._result = ServiceRecordReader::readAllValid( connection, getEventTable(), LiveOpsLimit::kMaxEventCount, kMaxEventRowRead, &LiveEventRules::isValid,
                                                               read._value );
             return read;
         }
@@ -219,6 +234,11 @@ namespace sw
             if ( LiveEventRules::tryGetOpenSpan( definition, now, windowStart, windowEnd ) == false ||
                  LiveEventRules::isAudienceMatch( definition, accountID, region, buildVersion ) == false )
                 continue;
+            if ( static_cast<int32>( outListEvent.size() ) >= LiveOpsLimit::kMaxEventCount )
+            {
+                SW_LOG_WARNING_ONCE_ID( "LiveOpsLogic.ActiveEventsCut", "[LiveOps] 계정에 열린 이벤트가 %#개를 넘어 앞의 것만 싣습니다", LiveOpsLimit::kMaxEventCount );
+                return;
+            }
             LiveEventState& state = outListEvent.emplace_back();
             state._eventID        = definition._eventID;
             state._type           = definition._type;
@@ -258,6 +278,12 @@ namespace sw
     void LiveOpsLogic::setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         if ( LiveEventRules::isValid( definition ) == false )
+        {
+            _writeQueue.rejectInvalid( requestTag );
+            return;
+        }
+        // 표가 상한에 닿으면 새 이벤트를 더하지 않는다. 읽기 상한을 넘긴 표는 모든 서버의 다시 읽기를 계속 실패시킨다(고치기 · 지우기는 받는다)
+        if ( findEvent( definition._eventID ) == nullptr && static_cast<int32>( _listEvent.size() ) >= LiveOpsLimit::kMaxEventCount )
         {
             _writeQueue.rejectInvalid( requestTag );
             return;
@@ -315,6 +341,15 @@ namespace sw
         subject.appendFormat( "liveops/%#", eventID );
         pendingJob.setOperatorAudit( instigator, "liveops.event.remove", subject.view(), now, memo );
         submitWrite( std::move( pendingJob ), requestTag );
+    }
+
+    ServiceTTLRule LiveOpsLogic::makeEventTTLRule( Duration expireAfter )
+    {
+        ServiceTTLRule rule; // 표가 작아 색인 없이 커서로 훑는다(liveops_push 와 같다)
+        rule._table       = getEventTable().getName();
+        rule._expireAfter = expireAfter;
+        rule._pfnReadTime = &readEventEndMs;
+        return rule;
     }
 
     void LiveOpsLogic::submitWrite( ServiceAuditedWrite&& pendingJob, uint64 requestTag )

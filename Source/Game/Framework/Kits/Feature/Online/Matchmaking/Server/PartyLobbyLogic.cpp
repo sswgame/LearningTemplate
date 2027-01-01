@@ -118,9 +118,10 @@ namespace sw
             static PartyLobbyCompletion makeCompletion( const PartyLobbyLogic::Request& request, MatchmakingServiceResult result, const TSnapshot& snapshot )
             {
                 PartyLobbyCompletion completion;
-                completion._operation  = request._operation;
-                completion._requestTag = request._requestTag;
-                completion._result     = result;
+                completion._operation    = request._operation;
+                completion._instigatorID = request._instigatorID;
+                completion._requestTag   = request._requestTag;
+                completion._result       = result;
                 if ( result == MatchmakingResult::Ok )
                     completion.*kSnapshot = snapshot;
                 return completion;

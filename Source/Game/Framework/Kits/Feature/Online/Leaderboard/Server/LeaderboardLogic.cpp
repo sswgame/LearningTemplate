@@ -392,8 +392,9 @@ namespace sw
         /** @brief 쓰기 일이 완료로 넘기는 값입니다. */
         struct LeaderboardWriteResult
         {
-            string                   _displayName{}; ///< 점수와 함께 남긴 표시 이름이다(제출이 비웠으면 이름 색인이 채운 것)
-            int64                    _finalValue{ 0 };
+            string                   _displayName{};     ///< 점수와 함께 남긴 표시 이름이다(제출이 비웠으면 이름 색인이 채운 것)
+            int64                    _finalValue{ 0 };   ///< 이 요청을 적용한 뒤의 값이다. 재시도면 처음 적용했을 때의 값이고 응답 · 업적이 쓴다
+            int64                    _currentValue{ 0 }; ///< 지금 저장된 값이다. 재시도와 처음 사이에 다른 쓰기가 끼면 `_finalValue` 와 다르다. 메모리 통계 · 캐시 순위가 쓴다
             LeaderboardServiceResult _result{ LeaderboardServiceResult::fail( OnlineError::kUnavailable ) };
             uint8                    _bApplied{ SW_FALSE }; ///< 이 요청의 값이 저장돼 있다(이번 커밋, 또는 앞 시도가 커밋한 뒤 실패로 끝났을 수 있는 재시도). 켜지면 캐시 · 연결 처리를 한다(모두 멱등)
         };
@@ -442,7 +443,12 @@ namespace sw
                         const ServiceStoreResult replayed = findReplayedValue( attempt, input, write._finalValue );
                         if ( replayed == ServiceStoreResult::Ok )
                         {
-                            write._bApplied = SW_TRUE; // 이미 적용했다 — 그때의 값을 돌려주고, 그 커밋 뒤에 못 한 캐시 · 연결 처리를 다시 한다
+                            // 이미 적용했다 — 그때의 값을 돌려주고, 그 커밋 뒤에 못 한 캐시 · 연결 처리를 다시 한다. 그 처리는 지금 값으로 한다(늦게 온 재시도가 그 뒤의 쓰기를 옛 값으로 덮지 않는다)
+                            ServiceRecord            current;
+                            const ServiceStoreResult currentRead = attempt.readRecord( *input._pTable, input._key, current );
+                            if ( ServiceStoreResultInfo::isReadAnswered( currentRead ) == false )
+                                return write._result;
+                            write._bApplied = currentRead == ServiceStoreResult::Ok && Internal::decodeScore( current, write._currentValue ) ? SW_TRUE : SW_FALSE; // 그사이 지워졌으면(보존 쓸기 · 탈퇴) 되살리지 않는다
                             return LeaderboardServiceResult{ LeaderboardResult::Ok };
                         }
                         if ( replayed == ServiceStoreResult::Invalid )
@@ -458,6 +464,7 @@ namespace sw
                     const bool bHasOld  = readResult == ServiceStoreResult::Ok && Internal::decodeScore( record, oldValue );
                     bool       bChanged = false;
                     write._finalValue   = Internal::applyUpdate( input._update, input._order, bHasOld, oldValue, input._value, bChanged );
+                    write._currentValue = write._finalValue;
                     if ( bChanged == false )
                     {
                         // 더 좋지 않으므로 쓰지 않는다. 저장된 값이 낸 값과 같으면 앞 시도(멱등 기록이 없는 Best)가 커밋한 뒤 실패로 끝났을 수 있어 처리를 다시 한다
@@ -835,6 +842,7 @@ namespace sw
         , _dependencies{}
         , _queryIDAllocator{}
         , _settlementIDAllocator{}
+        , _statReadIDAllocator{}
         , _store{}
     {
     }
@@ -1147,7 +1155,7 @@ namespace sw
             write._displayName           = std::move( input._displayName );
             return write; },
                        [this, boardID, now, accountID, periodID, requestTag, operation]( const LeaderboardWriteResult& write )
-        { applyScoreWrite( boardID, periodID, accountID, write._displayName, write._finalValue, write._bApplied == SW_TRUE, write._result, requestTag, operation, now ); } );
+        { applyScoreWrite( boardID, periodID, accountID, write._displayName, write._finalValue, write._currentValue, write._bApplied == SW_TRUE, write._result, requestTag, operation, now ); } );
     }
 
     void LeaderboardLogic::changeStat( AccountID accountID, string_view displayName, string_view statName, int64 value, LeaderboardScoreUpdateMode update,
@@ -1173,7 +1181,7 @@ namespace sw
         submitWrite( std::move( input ), string( statName ), accountID, 0, requestTag, LeaderboardOperation::StatChange );
     }
 
-    void LeaderboardLogic::applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, bool bApplied,
+    void LeaderboardLogic::applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, int64 currentScore, bool bApplied,
                                             LeaderboardServiceResult result, uint64 requestTag, LeaderboardOperation operation, UnixMilliseconds now )
     {
         if ( requestTag != 0 )
@@ -1188,12 +1196,14 @@ namespace sw
         if ( operation == LeaderboardOperation::StatChange )
         {
             const auto statsIt = _mapAccountStats.find( accountID );
-            if ( statsIt != _mapAccountStats.end() && statsIt->second._bLoaded == SW_TRUE )
-                statsIt->second._mapValue[boardID] = finalScore;         // 접속한 계정의 메모리 통계를 같이 고친다(매칭 실력)
+            if ( statsIt != _mapAccountStats.end() )
+                statsIt->second._mapValue[boardID] = currentScore;       // 접속한 계정의 메모리 통계를 같이 고친다(매칭 실력). 읽는 중에도 적어 둔다 — 읽기 완료가 이 값을 남긴다
             for ( const LeaderboardDef& board : _boardCatalog.getAll() ) // 통계에 연결된 보드에 같은 값을 낸다. 요청 태그가 0이라 완료가 없다
             {
-                if ( board._sourceStat == boardID )
-                    submitScore( board._boardID, accountID, displayName, finalScore, NetIdempotencyKey{}, now, 0 ); // 통계 쓰기가 이미 멱등이다. 연결 보드는 Sum 일 수 없다
+                if ( board._sourceStat != boardID )
+                    continue;
+                const int64 linkedScore = board._update == LeaderboardScoreUpdateMode::Best ? finalScore : currentScore; // Best 는 그때 닿은 값이 기록이다. 덮어쓰는 보드는 지금 값이라야 한다
+                submitScore( board._boardID, accountID, displayName, linkedScore, NetIdempotencyKey{}, now, 0 );         // 통계 쓰기가 이미 멱등이다. 연결 보드는 Sum 일 수 없다
             }
             for ( const OnlineAchievementDef& achievement : _achievementCatalog.getAll() ) // 임계값을 넘은 업적이다. 이미 달성했으면 작업은 아무것도 하지 않는다
             {
@@ -1212,7 +1222,7 @@ namespace sw
             return;
         const LeaderboardRankKey rankKeyMade{ pBoard->_keyID, periodID };
         const string&            rankKey = rankKeyMade.str();
-        submitCacheScore( rankKey, accountID, LeaderboardLogicInternal::toCacheScore( pBoard->_order, finalScore ) );
+        submitCacheScore( rankKey, accountID, LeaderboardLogicInternal::toCacheScore( pBoard->_order, currentScore ) );
         // 기간 보드의 정렬 집합은 기간이 끝나면 캐시가 지우게 한다. 기간마다 이 프로세스에서 한 번만 건다(점수 쓰기마다 요청이 늘지 않게).
         const Duration expireAfter = computeRankRetention( *pBoard, periodID, now );
         if ( expireAfter > Duration::zero() && _uniqueExpiringRankKeys.insert( rankKey ).second )
@@ -1497,13 +1507,15 @@ namespace sw
     {
         AccountStats& stats = _mapAccountStats[accountID];
         ++stats._retainCount;
-        if ( stats._bLoaded == SW_TRUE || stats._bLoading == SW_TRUE )
+        if ( stats._bLoaded == SW_TRUE || stats._readID != 0 )
             return;
-        stats._bLoading = SW_TRUE;
+        const uint64 readID = _statReadIDAllocator.allocate();
+        stats._readID       = readID;
+        stats._mapValue.clear(); // 앞선 읽기가 실패한 동안 적은 값이다. 그 뒤 다른 서버가 바꿨을 수 있어 이번 읽기가 이긴다
         _store.submit( [accountID]( IServiceStoreConnection& connection )
         { return LeaderboardStoreJobs::readAllStats( connection, accountID ); },
-                       [this, accountID]( LeaderboardRead<vector<LeaderboardStat>>& read, ServiceStoreCompletion completion )
-        { applyStatCache( accountID, read._result == LeaderboardResult::Ok, completion, std::move( read._value ) ); } );
+                       [this, accountID, readID]( LeaderboardRead<vector<LeaderboardStat>>& read, ServiceStoreCompletion completion )
+        { applyStatCache( accountID, readID, read._result == LeaderboardResult::Ok, completion, std::move( read._value ) ); } );
     }
 
     void LeaderboardLogic::releaseStats( AccountID accountID )
@@ -1513,12 +1525,12 @@ namespace sw
             _mapAccountStats.erase( statsIt );
     }
 
-    void LeaderboardLogic::applyStatCache( AccountID accountID, bool bReadOk, ServiceStoreCompletion completion, vector<LeaderboardStat> listStat )
+    void LeaderboardLogic::applyStatCache( AccountID accountID, uint64 readID, bool bReadOk, ServiceStoreCompletion completion, vector<LeaderboardStat> listStat )
     {
         const auto statsIt = _mapAccountStats.find( accountID );
-        if ( statsIt == _mapAccountStats.end() )
-            return; // 그사이 떠났다
-        statsIt->second._bLoading = SW_FALSE;
+        if ( statsIt == _mapAccountStats.end() || statsIt->second._readID != readID )
+            return; // 그사이 떠났거나, 떠났다 다시 들어와 새 읽기가 떠 있다
+        statsIt->second._readID = 0;
         if ( bReadOk == false )
         {
             if ( completion.isCancelled() == false ) // 종료 때문에 취소된 읽기는 경고하지 않는다
@@ -1527,7 +1539,7 @@ namespace sw
         }
         for ( LeaderboardStat& stat : listStat )
         {
-            statsIt->second._mapValue[std::move( stat._name )] = stat._value;
+            statsIt->second._mapValue.try_emplace( std::move( stat._name ), stat._value ); // 읽는 동안 이 서버가 쓴 값이 읽은 값보다 새것이다
         }
         statsIt->second._bLoaded = SW_TRUE;
     }

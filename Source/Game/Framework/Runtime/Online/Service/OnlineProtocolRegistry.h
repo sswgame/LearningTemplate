@@ -176,6 +176,13 @@ namespace sw
             (void)( ( methodID == getIDOf<typename TMethod::Key>() ? ( name = getKeyName<typename TMethod::Key, true>(), true ) : false ) || ... );
             return name;
         }
+        /** @brief `findMethodName` 의 역입니다. 이름이 @p name 인 메서드의 와이어 번호이고, 표에 없으면 비어 있습니다. */
+        [[nodiscard]] static optional<uint16> findMethodID( [[maybe_unused]] string_view name )
+        {
+            optional<uint16> methodID{};
+            (void)( ( name == getKeyName<typename TMethod::Key, true>() ? ( methodID = getIDOf<typename TMethod::Key>(), true ) : false ) || ... );
+            return methodID;
+        }
         /** @brief 메서드 이름을 줄 순서대로 모읍니다(지표 라벨 · 스키마 해시). */
         static vector<string> makeListMethodName() { return vector<string>{ string( getKeyName<typename TMethod::Key, true>() )... }; }
         /** @brief 알림 이름을 줄 순서대로 모읍니다(스키마 해시). */
@@ -291,7 +298,7 @@ namespace sw
          */
         template <typename TTable>
         OnlineProtocolEntry( const utf8* pName, TTable, source_location site = source_location::current() )
-            : OnlineProtocolEntry( pName, TTable::kRangeBase, &computeMethodHash<TTable>, &TTable::computeMessageHash, site )
+            : OnlineProtocolEntry( pName, TTable::kRangeBase, &computeMethodHash<TTable>, &TTable::computeMessageHash, &TTable::findMethodID, site )
         {
         }
 
@@ -309,9 +316,10 @@ namespace sw
     private:
         friend struct OnlineProtocolRegistry;
 
-        using SchemaHashFunction = uint64 ( * )();
+        using SchemaHashFunction   = uint64 ( * )();
+        using FindMethodIDFunction = optional<uint16> ( * )( string_view );
 
-        OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash, source_location site );
+        OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash, FindMethodIDFunction pFindMethodID, source_location site );
 
         /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
         [[nodiscard]] static Subscription subscribeOrStop( const OnlineProtocolEntry* pEntry );
@@ -331,6 +339,7 @@ namespace sw
         const utf8*                                    _pName;
         SchemaHashFunction                             _pComputeMethodHash;
         SchemaHashFunction                             _pComputeMessageHash;
+        FindMethodIDFunction                           _pFindMethodID;
         uint16                                         _methodRange;
         StaticAutoRegister<const OnlineProtocolEntry*> _autoRegister; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
@@ -346,5 +355,10 @@ namespace sw
          * @details 영역 순(같으면 이름 순)으로 섞으므로 모듈을 로드한 순서와 상관없이 같은 값입니다. 호스트와 클라이언트가 `initialize` 때 한 번 부릅니다.
          */
         [[nodiscard]] static uint64 computeSchemaHash();
+        /**
+         * @brief `<항목 이름>.<메서드 이름>`(`Leaderboard.GetScoresOf`)의 와이어 번호입니다. 설정이 메서드를 이름으로 가리킬 때 씁니다. 그런 항목이나 메서드가 없으면 비어 있습니다.
+         * @details 항목 이름에 점이 들 수 있어 마지막 점에서 자른다.
+         */
+        [[nodiscard]] static optional<uint16> findMethodID( string_view qualifiedName );
     };
 } // namespace sw

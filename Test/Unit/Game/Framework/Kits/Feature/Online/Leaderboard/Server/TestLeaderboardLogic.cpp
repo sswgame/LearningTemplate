@@ -262,6 +262,38 @@ namespace
         int32 countMail() const { return _database.countRecords( ServiceMailStore::getMailTable() ); }
     };
 
+    /** @brief 완료를 맡긴 차례와 거꾸로 돌려주는 저장소 앞입니다. 워커가 여럿이면 먼저 읽은 일의 완료가 나중 쓰기의 완료보다 늦을 수 있다. */
+    class ReversedServiceStore final : public ServiceStore
+    {
+    public:
+        explicit ReversedServiceStore( MemoryServiceDatabase& database )
+            : _database{ database }
+        {
+        }
+
+        void submit( unique_ptr<ServiceStoreJob> job ) override
+        {
+            job->execute( _database, _commitStats );
+            _listDone.push_back( std::move( job ) );
+        }
+        int32 pollCompletions() override
+        {
+            vector<unique_ptr<ServiceStoreJob>> listDone = std::move( _listDone );
+            _listDone.clear();
+            for ( size_t count = listDone.size(); count > 0; --count )
+            {
+                listDone[count - 1]->complete();
+            }
+            return static_cast<int32>( listDone.size() );
+        }
+        int32 getPendingCount() const override { return static_cast<int32>( _listDone.size() ); }
+        void  shutdown() override {}
+
+    private:
+        MemoryServiceDatabase&              _database;
+        vector<unique_ptr<ServiceStoreJob>> _listDone{};
+    };
+
     /** @brief @p table 의 레코드 중 키에 계정 @p accountID(16진)가 든 것의 수입니다. */
     int32 countAccountKeys( MemoryServiceDatabase& database, const hashed_string& table, AccountID accountID )
     {
@@ -781,6 +813,77 @@ SW_TEST_CASE( LeaderboardLogicTest, ReplayedStatWriteFeedsLinkedBoards )
     const LeaderboardCompletion top = retry.top( "kills_board" );
     SW_REQUIRE_EQUAL( size_t( 1 ), top._listEntry.size() );
     SW_EXPECT_EQUAL( int64( 3 ), top._listEntry[0]._score );
+}
+
+/** @brief [LeaderboardLogicTest] 늦게 온 재시도: 답은 처음 적용한 때의 값이지만 메모리 통계 · 덮어쓰는 연결 보드 · 캐시 순위는 그 뒤의 쓰기가 만든 지금 값으로 남는다 */
+SW_TEST_CASE( LeaderboardLogicTest, LateReplayDoesNotRollBackNewerValues )
+{
+    LeaderboardWorld    world;
+    LeaderboardFixture& fixture = world._rig;
+    fixture.addBoard( "sum", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Sum );
+    LeaderboardDef linked;
+    linked._boardID    = "kills_board";
+    linked._sourceStat = "kills";
+    linked._update     = LeaderboardScoreUpdateMode::Latest;
+    SW_REQUIRE_TRUE( fixture._service.registerBoard( linked ) );
+    fixture._service.retainStats( 1 );
+    fixture.poll();
+
+    const NetIdempotencyKey statKey = NetIdempotencyKey::create();
+    fixture._service.changeStat( 1, "name", "kills", 3, LeaderboardScoreUpdateMode::Sum, statKey, kNow, 901 );
+    SW_EXPECT_EQUAL( int64( 3 ), fixture.take( 901 )._score );
+    SW_EXPECT_EQUAL( int64( 7 ), fixture.stat( 1, "kills", 4, LeaderboardScoreUpdateMode::Sum )._score );
+    fixture._service.changeStat( 1, "name", "kills", 3, LeaderboardScoreUpdateMode::Sum, statKey, kNow, 902 );
+    SW_EXPECT_EQUAL( int64( 3 ), fixture.take( 902 )._score );
+    int64 value = 0;
+    SW_EXPECT_TRUE( fixture._service.findStat( 1, "kills", value ) == AccountStatLookupResult::Found );
+    SW_EXPECT_EQUAL( int64( 7 ), value );
+    const LeaderboardCompletion linkedTop = fixture.top( "kills_board" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), linkedTop._listEntry.size() );
+    SW_EXPECT_EQUAL( int64( 7 ), linkedTop._listEntry[0]._score );
+
+    const NetIdempotencyKey scoreKey = NetIdempotencyKey::create();
+    (void)fixture.top( "sum" ); // 캐시 순위를 먼저 채운다 — 그 뒤의 순위는 쓰기가 실은 값이다
+    SW_EXPECT_EQUAL( int64( 10 ), fixture.submit( "sum", 1, 10, kNow, "name", scoreKey )._score );
+    SW_EXPECT_EQUAL( int64( 15 ), fixture.submit( "sum", 1, 5 )._score );
+    SW_EXPECT_EQUAL( int64( 10 ), fixture.submit( "sum", 1, 10, kNow, "name", scoreKey )._score );
+    const LeaderboardCompletion top = fixture.top( "sum" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), top._listEntry.size() );
+    SW_EXPECT_EQUAL( int64( 15 ), top._listEntry[0]._score );
+}
+
+/** @brief [LeaderboardLogicTest] 접속 직후의 통계 쓰기: 읽기보다 먼저 끝난 쓰기를 읽은 옛 값이 덮지 않고, 떠났다 다시 들어온 계정은 앞선 접속의 읽기를 받지 않는다 */
+SW_TEST_CASE( LeaderboardLogicTest, StatWriteDuringTheFirstReadIsKept )
+{
+    LeaderboardWorld    world;
+    LeaderboardFixture& fixture = world._rig;
+    (void)fixture.stat( 1, "rating", 1500, LeaderboardScoreUpdateMode::Latest );
+
+    ReversedServiceStore           store{ world._database };
+    LeaderboardLogic               service;
+    LeaderboardLogic::Dependencies dependencies;
+    dependencies._pStore     = &store;
+    dependencies._pRouter    = &fixture._router;
+    dependencies._pScheduler = &fixture._scheduler;
+    service.initialize( dependencies );
+
+    int64 value = 0;
+    service.retainStats( 1 ); // 1500 을 읽었고 완료는 아래 쓰기보다 늦다
+    service.changeStat( 1, "name", "rating", 1600, LeaderboardScoreUpdateMode::Latest, NetIdempotencyKey::create(), kNow, 0 );
+    (void)store.pollCompletions();
+    SW_EXPECT_TRUE( service.findStat( 1, "rating", value ) == AccountStatLookupResult::Found );
+    SW_EXPECT_EQUAL( int64( 1600 ), value );
+    service.releaseStats( 1 );
+
+    service.retainStats( 1 ); // 1600 을 읽는다
+    service.releaseStats( 1 );
+    service.changeStat( 1, "name", "rating", 1700, LeaderboardScoreUpdateMode::Latest, NetIdempotencyKey::create(), kNow, 0 );
+    service.retainStats( 1 ); // 1700 을 읽는다. 앞선 읽기의 완료가 이것보다 늦게 온다
+    (void)store.pollCompletions();
+    SW_EXPECT_TRUE( service.findStat( 1, "rating", value ) == AccountStatLookupResult::Found );
+    SW_EXPECT_EQUAL( int64( 1700 ), value );
+    service.releaseStats( 1 );
+    service.shutdown();
 }
 
 /** @brief [LeaderboardLogicTest] 통계 메모리: 읽기 전 NotLoaded, 읽은 뒤 Found · Missing, 바뀌면 같이 고친다. 잡은 쪽이 모두 놓아야 지운다. 읽기 실패는 경고하고 NotLoaded 로 남으며 다음 잡기가 다시 읽는다 */

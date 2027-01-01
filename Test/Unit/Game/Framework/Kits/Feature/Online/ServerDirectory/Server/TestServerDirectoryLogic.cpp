@@ -44,6 +44,7 @@ namespace
     constexpr uint64           kServerID = 5;
     constexpr AccountID        kGM       = 7;
     constexpr AccountID        kStranger = 8;
+    constexpr int32            kMaxAssignSeat = 4; ///< 설정의 배정 한 번 좌석 상한
 
     constexpr const utf8* kStatusRevisionField = "_statusRevision"; ///< `ServerDirectoryLogic::_statusRevision` 의 `PROPERTY( NoSave )` 칸
 
@@ -145,6 +146,7 @@ namespace
             settings._refresh._stale                 = Duration::fromMilliseconds( 15000 );
             settings._refresh._registryRefreshPeriod = Duration::fromMilliseconds( 1 );
             settings._seatReservationTTL             = Duration::fromMilliseconds( 30000 );
+            settings._maxAssignSeat                  = kMaxAssignSeat;
             _service.initialize( dependencies, settings );
         }
 
@@ -261,6 +263,26 @@ SW_TEST_CASE( ServerDirectoryLogicTest, AssignPicksRegisteredServer )
     SW_EXPECT_EQUAL( kServerID, assignment._serverID );
     SW_EXPECT_EQUAL( string( "10.0.0.1" ), assignment._address );
     SW_EXPECT_EQUAL( uint16( 7000 ), assignment._port );
+}
+
+/**
+ * @brief [ServerDirectoryLogicTest] 배정 좌석 수: 설정 상한(`_maxAssignSeat`)까지만 받고, 넘는 수 · 0 이하는 kInvalidRequest 이며 좌석을 예약하지 않는다
+ * @details 변이: 와이어 상한(64)만 보아, 한 계정이 64 석씩 예약해 빈 서버를 찬 것처럼 만들던 결함이다.
+ */
+SW_TEST_CASE( ServerDirectoryLogicTest, AssignRefusesSeatsOverTheConfiguredLimit )
+{
+    DirectoryServiceFixture fixture;
+    fixture.startServer( ServerState::Open, 96 ); // 100 석 가운데 4 석이 남았다
+    ServerAssignmentRequest request = makeAssignment();
+    request._seatCount              = kMaxAssignSeat + 1;
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, request ).hasError( OnlineError::kInvalidRequest ) );
+    request._seatCount = 0;
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, request ).hasError( OnlineError::kInvalidRequest ) );
+
+    request._seatCount = kMaxAssignSeat; // 거절이 좌석을 예약했다면 남은 4 석이 모자란다
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, request ) == ServerDirectoryResult::Ok );
+    request._seatCount = 1;
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, request ) == ServerDirectoryResult::NoServer ); // 예약이 남은 좌석을 채웠다
 }
 
 /** @brief [ServerDirectoryLogicTest] 목록: 찬 비율을 계산하고 오래된 서버는 뺀다. 모르는 종류는 Invalid 이다 */
@@ -470,7 +492,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, BadRecordKeepsPreviousState )
     SW_EXPECT_FALSE( fixture._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
 }
 
-/** @brief [ServerDirectoryLogicTest] 공지 표가 읽기 상한(128)에 닿으면 새 공지 게시를 거절하고, 넘쳐도 점검은 반영한다 — 공지가 점검 · 기동을 막지 않는다 */
+/** @brief [ServerDirectoryLogicTest] 공지 표가 상한(128)에 닿으면 새 공지 게시를 거절하고, 여러 서버가 함께 게시해 조금 넘친 표는 그대로 읽는다. 읽기 상한(256)까지 넘쳐도 점검은 반영한다 — 공지가 점검 · 기동을 막지 않는다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, AnnouncementOverflowDoesNotBlockMaintenance )
 {
     SW_EXPECT_LOG( "ServiceRecordReader.TableTooLarge" );
@@ -482,7 +504,12 @@ SW_TEST_CASE( ServerDirectoryLogicTest, AnnouncementOverflowDoesNotBlockMaintena
     SW_EXPECT_TRUE( fixture.postAnnouncement( makeAnnouncement( 500 ) ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.postAnnouncement( makeAnnouncement( 7 ) ) == ServerDirectoryResult::Ok ); // 있는 공지를 고치는 것은 받는다
 
-    fixture.writeAnnouncementRange( 129, 129 ); // 다른 서버가 넘겼다
+    fixture.writeAnnouncementRange( 129, 129 ); // 다른 서버가 같은 순간에 게시했다
+    fixture._service.notifyChanged();
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture.postAnnouncement( makeAnnouncement( 129 ) ) == ServerDirectoryResult::Ok ); // 읽지 못했으면 새 공지로 보고 거절한다
+
+    fixture.writeAnnouncementRange( 130, 257 );
     fixture.writeMaintenanceDirectly( makeSpan() );
     fixture._service.notifyChanged();
     fixture.update( kNow );

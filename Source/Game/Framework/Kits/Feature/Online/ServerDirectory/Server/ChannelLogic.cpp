@@ -364,6 +364,8 @@ namespace sw
                 }
             }
             move( accountID, target );
+            if ( target != 0 )
+                _listRecheck.push_back( accountID ); // 입장 요청 없이 앉혔다 — 그 채널의 입장 금지를 다음 틱에 읽어 걸러 낸다
         }
     }
 
@@ -399,6 +401,7 @@ namespace sw
                 for ( const AccountID accountID : waiting._listMember )
                 {
                     move( accountID, number );
+                    _listRecheck.push_back( accountID ); // 줄 설 때 본 입장 금지는 기다린 만큼 낡았다 — 다음 틱에 다시 읽는다
                 }
                 ++seatedCount;
             }

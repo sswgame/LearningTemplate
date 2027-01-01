@@ -145,6 +145,8 @@ namespace sw
         void leaveQueue( AccountID accountID, uint64 requestTag );
         /** @brief 계정이 떠났을 때 부릅니다. 그 계정이 포함된 티켓을 뺍니다. */
         void removeAccount( AccountID accountID );
+        /** @brief 계정이 파티에 들어갔을 때 부릅니다. 혼자 낸 티켓과 혼자 선 줄 서기만 빼고(멤버가 바뀐 파티 티켓처럼 Cancelled · NotQueued), 새 파티의 티켓은 둡니다. */
+        void removeSoloTicket( AccountID accountID );
         /** @brief 파티 멤버가 바뀌어 티켓이 깨졌을 때 부릅니다(`PartyLobbyLogic::pollBrokenTickets`). 이 서버의 티켓이면 빼고, 다른 서버의 티켓이면 권한 서버와 티켓을 낸 서버에 버스로 알립니다. */
         void cancelTicket( uint64 ticketID );
         /** @brief 시작한 로비를 전용 서버에 배정합니다. 지금 스냅숏에 받을 서버가 없으면 서버 목록을 새로 읽은 뒤의 `update` 가 다시 고르고, 그래도 없으면 NoServer 로 끝냅니다. */
@@ -324,6 +326,13 @@ namespace sw
                         listTaken.push_back( std::move( *taken ) );
                 }
                 return listTaken;
+            }
+
+            /** @brief 계정 @p accountID 가 든 줄 서기입니다. 없으면 null 이고, 표를 고치면 무효입니다. */
+            const TWait* find( AccountID accountID ) const
+            {
+                const auto keyIt = _mapAccountToKey.find( accountID );
+                return keyIt == _mapAccountToKey.end() ? nullptr : &_mapKeyToWait.find( keyIt->second )->second; // 두 표는 함께 넣고 뺀다
             }
 
             bool contains( AccountID accountID ) const { return _mapAccountToKey.count( accountID ) != 0; }

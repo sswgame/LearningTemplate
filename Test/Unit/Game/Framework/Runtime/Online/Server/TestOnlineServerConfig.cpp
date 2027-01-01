@@ -52,7 +52,7 @@ namespace
 SW_TEST_CASE( OnlineServerConfigTest, SettingsObjectFillsTheKitConfig )
 {
     sw::OnlineServerConfig config;
-    SW_REQUIRE_TRUE( sw::ConfigReader::readConfigJSON( config, R"({ "_topology": "MultiServer", "_serverID": 7, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 24, "_maxPendingCallsPerService": 1024, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_listTrustedProxy": [], "_seatReservation": 30, "_serverType": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_storeWorkerCount": 4, "_requestBurstPerRemote": 10, "_requestBurstPerAccount": 30, "_maxConnectionsPerRemote": 64, "_handshakeTimeout": 10,
+    SW_REQUIRE_TRUE( sw::ConfigReader::readConfigJSON( config, R"({ "_topology": "MultiServer", "_serverID": 7, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 24, "_maxPendingCallsPerService": 1024, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_listTrustedProxy": [], "_seatReservation": 30, "_serverType": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_storeWorkerCount": 4, "_requestBurstPerRemote": 10, "_requestBurstPerAccount": 30, "_mapRequestWeight": { "Leaderboard.GetScoresOf": 10 }, "_maxConnectionsPerRemote": 64, "_handshakeTimeout": 10,
 "_auditRetention": { "_expireAfterDays": 365, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
 "_ledgerRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_closedReportTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
@@ -74,6 +74,8 @@ SW_TEST_CASE( OnlineServerConfigTest, SettingsObjectFillsTheKitConfig )
     SW_EXPECT_EQUAL( 5000, config._auditRetention._maxDeletePerSweep );
     SW_EXPECT_TRUE( config._topology == sw::OnlineServerTopology::MultiServer );
     SW_EXPECT_EQUAL( 7, config._serverID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), config._mapRequestWeight.size() );
+    SW_EXPECT_EQUAL( 10, config._mapRequestWeight.at( sw::string( "Leaderboard.GetScoresOf" ) ) );
 }
 
 /**
@@ -99,7 +101,7 @@ SW_TEST_CASE( OnlineServerConfigTest, TopologyServerIDAndLimitsAreRequired )
     SW_EXPECT_FALSE( loadsWithout( R"("_topology": "SingleServer", )" ) );
     SW_EXPECT_FALSE( loadsWithout( R"("_serverID": 1, )" ) );
     for ( const utf8* pField : { R"("_serverType": "game", )", R"("_region": "local", )", R"("_capacity": 100, )", R"("_maxConnections": 4096, )", R"("_ioThreadCount": 2, )",
-                                 R"("_requestBurstPerRemote": 1000000, )", R"("_requestBurstPerAccount": 1000000,)", R"("_maxConnectionsPerRemote": 64, )", R"("_handshakeTimeout": 10, )", R"("_storeWorkerCount": 4, )",
+                                 R"("_requestBurstPerRemote": 1000000, )", R"("_requestBurstPerAccount": 1000000,)", R"("_mapRequestWeight": {}, )", R"("_maxConnectionsPerRemote": 64, )", R"("_handshakeTimeout": 10, )", R"("_storeWorkerCount": 4, )",
                                  R"("_maxTotalPendingReceiveBytes": 67108864, )", R"("_sendStallTimeout": 60, )", R"("_maxDecompressRatio": 256, )", R"("_maxPingsPerSecond": 4, )", R"("_maxOutstandingPings": 4, )", R"("_maxRequestTimeout": 300, )",
                                  R"("_maxReadsPerEvent": 16, )", R"("_maxReadBytesPerEvent": 262144, )", R"("_maxHTTP2ControlRepliesPerSecond": 32, )" } )
     {

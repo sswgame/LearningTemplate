@@ -267,6 +267,8 @@ namespace sw
         _pPartyLobby->takeCompletions( _listPartyCompletionScratch );
         for ( PartyLobbyCompletion& completion : _listPartyCompletionScratch )
         {
+            if ( completion._operation == PartyLobbyOperation::PartyAccept && completion._result == MatchmakingResult::Ok )
+                _pQueue->removeSoloTicket( completion._instigatorID ); // 남기면 파티장의 줄 서기가 막히거나 한 계정이 두 경기에 배정된다
             // 요청 태그가 0이면 서버가 낸 요청이라 아래 둘 다 조용히 버린다
             if ( completion._result.hasError( OnlineError::kRateLimited ) )
                 (void)failRateLimited( completion._requestTag, completion._retryAfter );

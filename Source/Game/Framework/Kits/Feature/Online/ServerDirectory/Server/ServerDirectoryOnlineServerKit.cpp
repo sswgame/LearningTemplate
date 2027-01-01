@@ -117,6 +117,7 @@ namespace sw
                     return unexpected( Error{ Error::Type::ExternalFailure, "the server directory could not read its maintenance and notice tables at startup" } );
                 }
                 _service.initialize( &_logic, context._metricRegistry );
+                _service.attachCache( *context._pRouter );
                 ServerDirectoryService::ChannelDependencies channel;
                 channel._pStore         = context._pStore;
                 channel._pStats         = unordered.find<IAccountStatSource>();

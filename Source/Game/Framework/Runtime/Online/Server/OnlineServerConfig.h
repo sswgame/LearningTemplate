@@ -153,6 +153,13 @@ namespace sw
         PROPERTY( Required, Min = 2, Max = 1000000 )
         int32 _requestBurstPerAccount{ 0 };
         /**
+         * @brief 계정 창이 한 번에 여러 번으로 셀 메서드의 표입니다. 키는 `<프로토콜>.<메서드>`(`Leaderboard.GetScoresOf`), 값은 요청 하나를 몇 번으로 셀지다. 적지 않은 메서드는 1 이다.
+         * @details 저장소를 여러 번 읽거나 다른 계정에 알림을 보내는 메서드를 가벼운 읽기와 같은 수로 받으면 계정 하나가 저장소와 남의 알림을 채운다(GitHub · Discord 의 요청 비용과 같은 꼴).
+         *          없는 이름이나, 1 보다 작거나 계정 창보다 큰 값은 기동을 멈춘다.
+         */
+        PROPERTY( Required )
+        map<string, int32> _mapRequestWeight{};
+        /**
          * @brief 주소(IP · IPv6 /64)마다 동시에 여는 서비스 연결 상한입니다. 넘는 연결은 위로 알리지 않고 닫습니다. 한 주소에서 많이 붙는 부하 봇이나 NAT 뒤 사무실은 올립니다.
          * @details 전송이 센다(`StreamTransportDesc::_maxConnectionsPerRemote`). 프록시 뒤에서는 PROXY 머리의 원래 주소로 센다. 서비스 리슨 · GM 리슨이 같은 값을 쓴다.
          */

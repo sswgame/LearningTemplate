@@ -112,7 +112,9 @@ namespace sw
 
         // 클라이언트 요청 함수들이며 동기이고 메모리에서 처리한다
         ServerDirectoryStatus makeStatus( UnixMilliseconds now ) const;
-        /** @brief 서버를 고릅니다. 모르는 종류 · 틀린 지역 이름은 키트 오류 `kUnknownType`, 아니면 업무 결과(`Ok` · `NoServer` · `Maintenance`)이고 @p outAssignment 를 채웁니다. */
+        /** @brief 계정마다의 배정 창입니다. 바인딩이 이 창으로 센 뒤 `assignServer` 를 부릅니다. */
+        SharedWindowLimit getAssignLimit() const { return _settings.getAssignLimit(); }
+        /** @brief 서버를 고르고 좌석을 예약합니다. 모르는 종류 · 틀린 지역 이름은 키트 오류 `kUnknownType`, 좌석 상한(`_maxAssignSeat`) 밖은 `kInvalidRequest`, 아니면 업무 결과(`Ok` · `NoServer` · `Maintenance`)이고 @p outAssignment 를 채웁니다. */
         [[nodiscard]] ServerDirectoryServiceResult assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now, ServerAssignment& outAssignment );
         [[nodiscard]] ServerDirectoryServiceResult listServers( string_view type, UnixMilliseconds now, vector<ServerListEntry>& outListEntry ) const;
         /** @brief 지금 @p type 에 걸린 점검이 @p accountID 를 막으면 true 입니다. 배정이 부르고, 막으면 그 점검 창을 @p pOutSpan 에 채웁니다. 게임 포트는 `getConnectAdmission` 으로 같은 규칙을 봅니다. */

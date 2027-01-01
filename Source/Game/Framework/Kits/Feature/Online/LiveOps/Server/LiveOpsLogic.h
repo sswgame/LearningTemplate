@@ -36,6 +36,7 @@ namespace sw
     class ServiceStore;
     class RemoteConfig;
     class ServerBus;
+    struct ServiceTTLRule;
 
     /**
      * @brief 라이브 이벤트 시작 푸시의 약속입니다. 서버와 앱이 같은 이름을 씁니다.
@@ -105,6 +106,8 @@ namespace sw
         LiveOpsLogic& operator=( const LiveOpsLogic& ) = delete;
 
         void initialize( const Dependencies& dependencies );
+        /** @brief 끝난 이벤트(`liveops_event`)의 TTL 규칙입니다(커서 규칙). 지우지 않으면 끝난 이벤트가 쌓여 새 이벤트를 더할 자리가 없어집니다. */
+        static ServiceTTLRule makeEventTTLRule( Duration expireAfter );
         /** @brief 맡긴 저장소 작업은 저장소의 `shutdown` 과 `pollCompletions` 가 회수합니다. 이 객체는 그때까지 살아 있어야 합니다. */
         void shutdown();
         /** @brief 주기적인 다시 읽기와 경계 판정을 합니다. 저장소 완료는 호스트(또는 서버 루프)가 비웁니다. */

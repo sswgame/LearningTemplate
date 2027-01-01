@@ -59,10 +59,12 @@ namespace sw
 
         /** @brief @p pService 는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. */
         void initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry );
+        /** @brief 배정 창이 셀 캐시를 붙입니다. 붙이지 않으면 배정이 모두 `kUnavailable` 입니다. */
+        void attachCache( CacheStoreRouter& router ) { attachCallWindow( router ); }
         /** @brief 채널 설정을 받습니다. 설정이 틀리면 오류입니다. */
         [[nodiscard]] expected<void> initializeChannels( const ChannelSettings& policy, const ChannelDependencies& dependencies );
         const ChannelLogic&          getChannelLogic() const { return _channels; }
-        /** @brief 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
+        /** @brief 창 셈을 기다리던 배정을 끝내고 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
 
         // 프로토콜 표의 메서드

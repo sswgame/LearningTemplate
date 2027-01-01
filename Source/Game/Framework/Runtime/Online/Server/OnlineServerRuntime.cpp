@@ -618,6 +618,7 @@ namespace sw
         hostSettings._requestBurstPerRemote                         = parts._config._requestBurstPerRemote;
         hostSettings._maxPendingCallsPerService                     = parts._config._maxPendingCallsPerService;
         hostSettings._requestBurstPerAccount                        = parts._config._requestBurstPerAccount;
+        hostSettings._mapRequestWeight                              = parts._config._mapRequestWeight;
         hostSettings._endpointSettings._maxTotalPendingReceiveBytes = parts._config._maxTotalPendingReceiveBytes;
         hostSettings._endpointSettings._maxDecompressRatio          = parts._config._maxDecompressRatio;
         hostSettings._endpointSettings._maxPingsPerSecond           = parts._config._maxPingsPerSecond;

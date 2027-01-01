@@ -9,6 +9,8 @@
 #include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelSettings.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryTypes.h"
+#include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -45,5 +47,16 @@ namespace sw
         /** @brief 게임 채널 묶음입니다. 채널 목록이 비면 채널 기능이 꺼집니다. */
         PROPERTY()
         ChannelSettings _channel{};
+        /** @brief 배정 한 번이 예약할 수 있는 좌석 수입니다. 좌석 수는 클라이언트가 보내는 값이라, 이 게임의 파티 상한을 넘는 배정은 `kInvalidRequest` 입니다. */
+        PROPERTY( Required, Min = 1, Max = ServerDirectoryLimit::kMaxSeatCount )
+        int32 _maxAssignSeat{ 0 };
+        /** @brief 계정 하나가 창(`_assignSpan`) 하나에 받을 수 있는 배정 수입니다. 배정마다 좌석을 예약하므로, 되풀이 배정으로 서버를 찬 것처럼 만들지 못하게 한다. 넘으면 `kRateLimited` 입니다. */
+        PROPERTY( Required, Min = 1 )
+        int32 _assignLimit{ 0 };
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _assignSpan{};
+
+        /** @brief 배정의 서버 전체 창입니다. */
+        SharedWindowLimit getAssignLimit() const { return SharedWindowLimit::fromWindow( _assignLimit, _assignSpan ); }
     };
 } // namespace sw

@@ -22,6 +22,10 @@ namespace sw
         constexpr size_t kRecheckBatchSize = 64; ///< 저장 일 하나가 다시 읽는 계정 수이다. 틱마다 하나씩이라 20Hz 서버에서 초당 1,280 명이다
         constexpr size_t kMaxMoveLogCount  = 8;  ///< 한 번에 이보다 많이 옮기면(채널 비우기) 사람마다 적지 않고 한 줄로 묶는다
 
+        /** @brief 계정의 서버 전체 배정 창 `directory/assign/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
+        constexpr utf8 kServerAssignWindowKeyLayout[] = "directory/assign/%x";
+        using ServerAssignWindowKey                   = ServiceKey<kServerAssignWindowKeyLayout>;
+
         /** @brief 저장소 스레드의 입장 금지 읽기 결과입니다. 하나라도 못 읽으면 모두 거절합니다. */
         struct EntryBans
         {
@@ -95,6 +99,8 @@ namespace sw
 
     void ServerDirectoryService::shutdown()
     {
+        detachCallWindow( [this]( uint64 callID )
+        { (void)failCall( callID, OnlineError::kUnavailable ); } );
         _store.flushUntilIdle(); // 맡긴 읽기의 완료가 `this` 를 부르기 전에 거둔다
         _store.linkStore( nullptr );
         _mapTagToEnter.clear();
@@ -111,8 +117,22 @@ namespace sw
 
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryAssignServerMethod> call, const OnlineCallContext& context, const ServerAssignmentRequest& request )
     {
-        ServerAssignment assignment;
-        (void)finish( call, _pService->assignServer( context._accountID, request, context._now, assignment ), assignment );
+        recordCallWindow( call._callID, ServerAssignWindowKey{ context._accountID }.view(), _pService->getAssignLimit(),
+                          [this, call, accountID = context._accountID, now = context._now, request]( const SharedWindowDecision& decision )
+        {
+            if ( decision._result == SharedWindowResult::OverLimit )
+            {
+                (void)failRateLimited( call._callID, decision._retryAfter );
+                return;
+            }
+            if ( decision.isAllowed() == false )
+            {
+                (void)fail( call, decision.getError() ); // 캐시가 세지 못했다
+                return;
+            }
+            ServerAssignment assignment;
+            (void)finish( call, _pService->assignServer( accountID, request, now, assignment ), assignment );
+        } );
     }
 
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryListServersMethod> call, const OnlineCallContext& context, const ServerListRequest& request )

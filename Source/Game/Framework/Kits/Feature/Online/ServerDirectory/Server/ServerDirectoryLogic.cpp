@@ -32,7 +32,8 @@ namespace sw
         {
             static constexpr int32 kMaxMaintenanceRow      = 64;                                              ///< 점검 표를 한 번에 읽는 쪽 크기이다
             static constexpr int32 kMaxMaintenanceRowRead  = 1024;                                            ///< 점검 표를 다 읽는 상한이다. 넘으면 이전 상태를 둔다(뒤의 점검을 조용히 버리면 그 범위가 열린다)
-            static constexpr int32 kMaxAnnouncementRowRead = ServerDirectoryLimit::kMaxAnnouncementCount * 4; ///< 공지 표(지난 공지 포함)를 다 읽는 상한이다. 게시가 이 수에서 새 공지를 거절한다
+            static constexpr int32 kMaxAnnouncementRow     = ServerDirectoryLimit::kMaxAnnouncementCount * 4; ///< 공지 표(지난 공지 포함)의 상한이다. 게시가 이 수에서 새 공지를 거절한다
+            static constexpr int32 kMaxAnnouncementRowRead = kMaxAnnouncementRow * 2;                         ///< 공지 표를 다 읽는 상한이다. 다시 읽기 전에 여러 서버가 함께 게시해 넘친 몫까지 읽는다(넘으면 읽기가 계속 실패한다)
 
             /** @brief 공지의 끝 시각을 읽습니다. 끝이 없는 공지(0)는 false 라 지우지 않는다. */
             [[nodiscard]] static bool readAnnouncementEndMs( const ServiceRecord& record, UnixMilliseconds& outTime )
@@ -342,6 +343,8 @@ namespace sw
         ServerDirectoryReader* pReader = findReader( request._type );
         if ( pReader == nullptr || ServerRecord::isValidName( request._region ) == false )
             return ServerDirectoryServiceResult::fail( ServerDirectoryProtocol::kUnknownTypeError );
+        if ( request._seatCount < 1 || request._seatCount > _settings._maxAssignSeat )
+            return ServerDirectoryServiceResult::fail( OnlineError::kInvalidRequest );
         MaintenanceSpan window;
         if ( isBlockedByMaintenance( request._type, accountID, now, &window ) )
         {
@@ -453,7 +456,7 @@ namespace sw
         }
         // 읽기 상한에 닿은 표에 새 공지를 더하지 않는다. 끝이 없는 공지는 만료가 지우지 않아, 넘치면 공지 읽기가 계속 실패한다(고치기 · 지우기는 받는다)
         const bool bNew = VectorUtil::containsBy<&ServiceAnnouncement::_announcementID>( _listAnnouncement, announcement._announcementID ) == false;
-        if ( bNew && static_cast<int32>( _listAnnouncement.size() ) >= Internal::kMaxAnnouncementRowRead )
+        if ( bNew && static_cast<int32>( _listAnnouncement.size() ) >= Internal::kMaxAnnouncementRow )
         {
             _writeQueue.rejectInvalid( requestTag );
             return;

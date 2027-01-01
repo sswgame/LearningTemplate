@@ -462,7 +462,7 @@ SW_TEST_CASE( PushDispatcherTest, DeviceAndRetryLimitsAreRequired )
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     OnlineServerKitEntry entry;
     entry._name     = "liveops";
-    entry._settings = R"({ "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 } })";
+    entry._settings = R"({ "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }, "_endedEventTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 } })";
     LiveOpsKitConfig kitConfig;
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
 
