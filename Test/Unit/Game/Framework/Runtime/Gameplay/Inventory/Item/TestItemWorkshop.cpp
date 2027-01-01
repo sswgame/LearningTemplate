@@ -130,6 +130,35 @@ SW_TEST_CASE( ItemWorkshopTest, EnhanceLevelAndSocketsAreInstanceState )
     SW_EXPECT_TRUE( copied.isSameContent( piece ) );
 }
 
+/** @brief [ItemWorkshopTest] 결함: 어빌리티 칸이 8 개에서 막혀 더 많은 칸의 장비를 카탈로그가 거절했다. 칸 수는 아이템 정의가 정하고 끼운 것이 상태 바이트를 왕복한다 */
+SW_TEST_CASE( ItemWorkshopTest, SocketsPastTheOldCapRoundTrip )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="crown" slot="Head" sockets="Gem,Gem,Gem,Gem,Gem,Gem,Gem,Gem,Gem,Gem"/>
+  <Item id="gem" socketType="Gem" maxStack="20"/>
+</ItemCatalog>)",
+                                                 "ItemWorkshopTest" ) );
+    Inventory           bag{ items, 2 };
+    Equipment           equipment{ items, "Head", nullptr, nullptr };
+    const hashed_string none{};
+    SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "crown" ) ) );
+    SW_REQUIRE_EQUAL( 10, bag.addItem( hashed_string( "gem" ), 10 ) );
+    for ( int32 socket = 0; socket < 10; ++socket )
+    {
+        SW_EXPECT_EQUAL( socket, ItemWorkshop::findFreeSocket( bag, equipment, none, 0, 1 ).value_or( -1 ) );
+        SW_REQUIRE_TRUE( ItemWorkshop::socket( bag, equipment, none, 0, 1, socket ) == InventoryCommandResult::Ok );
+    }
+    SW_EXPECT_EQUAL( 9, ItemWorkshop::findLastFilledSocket( bag, equipment, none, 0 ).value_or( -1 ) );
+
+    Archive written;
+    bag.writeState( written );
+    Inventory restored{ items, 2 };
+    Archive   reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restored.getSlot( 0 ).isSameContent( bag.getSlot( 0 ) ) );
+}
+
 /** @brief [ItemWorkshopTest] 부옵션은 개체 상태다 — 잠근 줄은 남고 능력치에 얹히며 상태 · 명령 바이트를 왕복한다 */
 SW_TEST_CASE( ItemWorkshopTest, RerolledOptionLinesStayOnThePiece )
 {

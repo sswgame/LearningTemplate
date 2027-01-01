@@ -1,5 +1,5 @@
 // MatchNetSessionTest — 원격 조작은 보낸 연결과 함께 나오고 연결마다 상한까지만 쌓인다. 제 형식의 바이트만 읽고, 형식이 다른 빌드의 바이트와 표를 함께 쓰는 다른 틀의 줄은 거절한다(nogpu, 루프백 포트 0).
-//                       판의 형식 자리에는 바탕에 있는 `REFLECT` 구조체를 쓴다(상태 `SeatRecord`, 조작 `SeatInput`) — 세션은 형식의 뜻을 모른다.
+//                       판의 형식 자리에는 바탕에 있는 `REFLECT` 구조체를 쓴다(상태 `NetStatePiece`, 조작 `SeatInput`) — 세션은 형식의 뜻을 모른다.
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 세션을 직접 세우느라 엔진 서비스(`AssetComposition`)를 찾는다
@@ -27,7 +27,8 @@ using namespace sw;
 
 namespace
 {
-    using TestSession   = MatchNetSession<SeatRecord, SeatInput>;
+    using TestState     = NetStatePiece;
+    using TestSession   = MatchNetSession<TestState, SeatInput>;
     using ReceivedInput = TestSession::ReceivedInput;
 
     /** @brief 연결 @p connectionID 가 버튼 @p buttonMask 를 누른 조작을 보낸 것처럼 넣습니다. */
@@ -39,21 +40,34 @@ namespace
         input._buttonMask = buttonMask;
         SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchInputMessage>{}, context, MatchInputBody{ test::NetBodyTestUtil::packPayload( input ) } ) == NetHandleResult::Handled );
     }
+
+    /** @brief 바이트 @p bytes 를 상태 하나로 받게 합니다. 마지막 조각의 결과를 돌려줍니다. */
+    NetHandleResult receiveState( TestSession& session, const vector<uint8>& bytes )
+    {
+        NetHandleResult result = NetHandleResult::Handled;
+        uint32          offset = 0;
+        do
+        {
+            const NetStatePiece piece = NetStatePiece::make( bytes, offset );
+            result                    = session.receive( NetMessageKey<MatchStateMessage>{}, NetMessageContext{}, piece );
+            offset += static_cast<uint32>( piece._bytes.size() );
+        } while ( offset < bytes.size() && result == NetHandleResult::Handled );
+        return result;
+    }
 } // namespace
 
-/** @brief [MatchNetSessionTest] 표의 본문은 그대로 돌아오고 잘림 · 남는 바이트를 거절하며, 상한을 넘는 바이트와 범위 밖 값이 든 형식은 쓰지 않는다 */
+/** @brief [MatchNetSessionTest] 표의 본문은 그대로 돌아오고 잘림 · 남는 바이트를 거절하며, 상한을 넘는 조작 바이트와 범위 밖 값이 든 형식은 쓰지 않는다 */
 SW_TEST_CASE( MatchNetSessionTest, BodiesAreStrict )
 {
     using Util  = test::NetBodyTestUtil;
     using Table = MatchNetMessage::Table;
-    Util::expectStrict<Table::MessageOf<MatchStateMessage>>( MatchStateBody{ { uint8{ 1 }, uint8{ 255 } } } );
+    Util::expectStrict<Table::MessageOf<MatchStateMessage>>( NetStatePiece{ 9u, 7u, { uint8{ 1 }, uint8{ 255 } } } );
     Util::expectStrict<Table::MessageOf<MatchInputMessage>>( MatchInputBody{ { uint8{ 9 } } } );
     Util::expectStrict<Table::MessageOf<MatchJoinMessage>>( MatchJoinBody{} );
     Util::expectStrict<Table::MessageOf<MatchStepMessage>>( MatchStepBody{ 72000u } );
     Util::expectStrict<Table::MessageOf<MatchSeatMessage>>( MatchSeatBody{ 3u } );
 
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
-    Util::expectWriteRefused<Table::MessageOf<MatchStateMessage>>( MatchStateBody{ vector<uint8>( MatchStateBody::kMaxStateBytes + 1 ) } );
     Util::expectWriteRefused<Table::MessageOf<MatchCommandMessage>>( MatchInputBody{ vector<uint8>( MatchInputBody::kMaxInputBytes + 1 ) } );
 
     SW_EXPECT_LOG( "MatchNet.PayloadOutOfRange" );
@@ -106,23 +120,44 @@ SW_TEST_CASE( MatchNetSessionTest, OnlyTheMatchOwnFormatIsRead )
     TestSession             session;
     const NetMessageContext context;
     SW_EXPECT_NULL( session.findRemote() );
-    const vector<uint8> bytes = test::NetBodyTestUtil::packPayload( SeatRecord{ { uint8{ 1 } }, 9u } );
-    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStateMessage>{}, context, MatchStateBody{ bytes } ) == NetHandleResult::Handled );
+    const vector<uint8> bytes = test::NetBodyTestUtil::packPayload( TestState{ 9u, 0u, { uint8{ 1 } } } );
+    SW_EXPECT_TRUE( receiveState( session, bytes ) == NetHandleResult::Handled );
     SW_REQUIRE_NOT_NULL( session.findRemote() );
-    SW_EXPECT_EQUAL( 9u, session.findRemote()->_key );
+    SW_EXPECT_EQUAL( 9u, session.findRemote()->_stateBytes );
 
     SW_EXPECT_LOG( "MatchNet.SchemaMismatch" );
-    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStateMessage>{}, context, MatchStateBody{ test::NetBodyTestUtil::packPayload( SeatInput{} ) } ) == NetHandleResult::Malformed );
-    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStateMessage>{}, context, MatchStateBody{ vector<uint8>( bytes.begin(), bytes.end() - 1 ) } ) == NetHandleResult::Malformed );
-    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStateMessage>{}, context, MatchStateBody{} ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( receiveState( session, test::NetBodyTestUtil::packPayload( SeatInput{} ) ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( receiveState( session, vector<uint8>( bytes.begin(), bytes.end() - 1 ) ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( receiveState( session, vector<uint8>{} ) == NetHandleResult::Malformed );
     SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStepMessage>{}, context, MatchStepBody{ 1u } ) == NetHandleResult::Malformed );
     SW_REQUIRE_NOT_NULL( session.findRemote() );
-    SW_EXPECT_EQUAL( 9u, session.findRemote()->_key );
+    SW_EXPECT_EQUAL( 9u, session.findRemote()->_stateBytes );
     session.onWorldOpened( 1 );
     SW_EXPECT_NULL( session.findRemote() );
 
-    MatchNetSession<SeatRecord> stateOnly; // 조작을 받지 않는 판이다
+    MatchNetSession<TestState> stateOnly; // 조작을 받지 않는 판이다
     SW_EXPECT_TRUE( stateOnly.receive( NetMessageKey<MatchInputMessage>{}, context, MatchInputBody{ test::NetBodyTestUtil::packPayload( SeatInput{} ) } ) == NetHandleResult::Malformed );
+}
+
+/**
+ * @brief [MatchNetSessionTest] 옛 상한(61440)을 넘는 판 상태도 조각으로 와 그대로 읽힌다. 다 모이기 전에는 앞 상태를 들고, 이어지지 않는 조각은 거절한다
+ * @details 고치기 전에는 한 메시지에 들지 않는 상태를 쓰지 못해 클라이언트의 판이 멈췄다.
+ */
+SW_TEST_CASE( MatchNetSessionTest, StatePastTheOldCapArrivesInPieces )
+{
+    TestSession         session;
+    TestState           state{ 9u, 7u, vector<uint8>( NetStateDelta::kMaxWireStateBytes, uint8{ 3 } ) };
+    const vector<uint8> bytes = test::NetBodyTestUtil::packPayload( state );
+    SW_REQUIRE_TRUE( bytes.size() > 61440u );
+    const NetMessageContext context;
+    const NetStatePiece     first = NetStatePiece::make( bytes, 0 );
+    SW_REQUIRE_FALSE( first.isWhole() );
+    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStateMessage>{}, context, first ) == NetHandleResult::Handled );
+    SW_EXPECT_NULL( session.findRemote() );
+    SW_EXPECT_TRUE( receiveState( session, bytes ) == NetHandleResult::Handled ); // 새 상태가 처음부터 온다
+    SW_REQUIRE_NOT_NULL( session.findRemote() );
+    SW_EXPECT_TRUE( session.findRemote()->_bytes == state._bytes );
+    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStateMessage>{}, context, NetStatePiece::make( bytes, 1 ) ) == NetHandleResult::Malformed );
 }
 
 /** @brief [MatchNetSessionTest] 넷 세션이 없으면 혼자 하는 판으로 열리고, 있으면 영역을 쥐며, 다른 처리기가 쥔 영역은 열지 않다가 놓으면 열린다. 받을 연결은 월드에 든 것뿐이다 */

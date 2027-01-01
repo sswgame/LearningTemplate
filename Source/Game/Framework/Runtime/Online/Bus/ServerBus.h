@@ -82,7 +82,7 @@ namespace sw
     {
     public:
         static constexpr int32 kMaxTopicSize   = 200;
-        static constexpr int32 kMaxMessageSize = 60 * 1024; ///< 봉투를 더해도 캐시 값 상한(64 KiB) 안에 들어가는 크기
+        static constexpr int32 kMaxMessageSize = 60 * 1024; ///< 방어 상한. 버스는 바뀐 것의 열쇠를 알리고 커지는 본문은 저장소에서 읽으므로 콘텐츠와 함께 커지지 않는다
 
         IServerBusTransport()          = default;
         virtual ~IServerBusTransport() = default;

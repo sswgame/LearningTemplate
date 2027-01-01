@@ -74,8 +74,6 @@ namespace sw
             bool operator==( const SocketedItem& other ) const { return _itemID == other._itemID && _quality == other._quality; }
         };
 
-        /** @brief 장비 하나가 가질 수 있는 어빌리티 칸의 상한입니다(`ItemDef::_listSocket`). */
-        static constexpr uint32 kMaxSockets = 8;
         /** @brief 낱값(`SW_INVENTORY_SLOT_VALUE_LIST`)이 상태에 쓰는 바이트의 합입니다. */
 #define SW_INVENTORY_SLOT_VALUE_BYTES( type, name, initial, stateBytes ) +stateBytes
         static constexpr uint32 kValueStateBytes = 0 SW_INVENTORY_SLOT_VALUE_LIST( SW_INVENTORY_SLOT_VALUE_BYTES );
@@ -127,13 +125,13 @@ namespace sw
         /** @brief 어빌리티 칸 @p socket 에 끼운 것입니다. 비었으면 빈 것입니다. */
         SocketedItem getSocketed( int32 socket ) const { return 0 <= socket && socket < static_cast<int32>( _listSocketed.size() ) ? _listSocketed[static_cast<size_t>( socket )] : SocketedItem{}; }
         /**
-         * @brief 어빌리티 칸 @p socket(0 이상 `kMaxSockets` 미만)에 가방 묶음 @p gem 하나를 끼우고, 그 칸에 있던 것을 한 개짜리 묶음으로 돌려줍니다(없었으면 빈 칸).
+         * @brief 어빌리티 칸 @p socket(0 이상, 칸 수는 아이템 정의가 정한다 — `ItemWorkshop` 이 먼저 본다)에 가방 묶음 @p gem 하나를 끼우고, 그 칸에 있던 것을 한 개짜리 묶음으로 돌려줍니다(없었으면 빈 칸).
          * @details @p gem 이 비었으면 빼기만 한다. 칸에는 @p gem 의 겹침 키(id · 품질)가 남고 나온 묶음은 그 키를 그대로 지닌다 — id 만 적는 길이 없어 끼웠다 뺀 묶음의 품질이 바뀌지 않는다.
-         *          끼운 것이 하나도 없으면 목록이 빈다. 칸 번호가 범위 밖이면 아무것도 끼우지 않고 @p gem 을 그대로 돌려준다.
+         *          끼운 것이 하나도 없으면 목록이 빈다. 칸 번호가 음수면 아무것도 끼우지 않고 @p gem 을 그대로 돌려준다.
          */
         [[nodiscard]] InventorySlot replaceSocketed( int32 socket, const InventorySlot& gem )
         {
-            if ( socket < 0 || socket >= static_cast<int32>( kMaxSockets ) )
+            if ( socket < 0 )
                 return gem;
             if ( socket >= static_cast<int32>( _listSocketed.size() ) )
                 _listSocketed.resize( static_cast<size_t>( socket ) + 1 );

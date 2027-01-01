@@ -236,7 +236,7 @@ namespace sw
         // 원장이 거절하는 개체(`LedgerItemState::isValid`)를 파는 상품은 구매마다 진다 — 기동 때 거른다
         const auto isGrantAllowed = []( const ItemDef& item, const LedgerAssetID& assetID )
         {
-            bool bShape = item._optionCount <= LedgerItemState::kMaxOptionLines && item._maxDurability <= LedgerItemState::kMaxDurability;
+            bool bShape = item._maxDurability <= LedgerItemState::kMaxDurability;
             for ( const ItemOptionDef& option : item._listChoice )
             {
                 bShape = bShape && string_view( option._id.c_str() ).size() <= static_cast<size_t>( LedgerItemOption::kMaxIDSize );

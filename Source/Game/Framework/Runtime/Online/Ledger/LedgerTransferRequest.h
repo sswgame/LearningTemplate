@@ -12,6 +12,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
@@ -208,19 +209,17 @@ namespace sw
     struct SW_GAME_API LedgerItemState
     {
         REFLECT_BODY();
-        static constexpr int32   kMaxSockets         = 8; ///< `InventorySlot::kMaxSockets` 와 같다(Online 층은 Gameplay 를 include 하지 않는다)
         static constexpr int32   kMaxEnhanceLevel    = 999;
-        static constexpr int32   kMaxOptionLines     = 8;
         static constexpr int32   kDurabilityBitCount = 32; ///< 내용 해시에 넣는 `float32` 비트 수
-        static constexpr int32   kMaxPastForms       = 8;
         static constexpr float32 kMaxDurability      = 1000000.0f;
         static constexpr int32   kUnlimitedTransfer  = -1; ///< `_transferLeft` 의 "제한 없음"
 
-        PROPERTY( MaxCount = LedgerItemState::kMaxSockets )
+        // 칸 · 부옵션 · 앞 형태의 수는 아이템 정의가 정한다. 여기서 막지 않는다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<LedgerAssetID> _listSocketed{}; ///< 어빌리티 칸에 끼운 아이템 정의 `item.<정의>`(칸 번호 순서, 빈 칸은 빈 id)
-        PROPERTY( MaxCount = LedgerItemState::kMaxOptionLines )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<LedgerItemOption> _listRoll{}; ///< 굴려 붙은 부옵션
-        PROPERTY( MaxCount = LedgerItemState::kMaxPastForms )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<LedgerAssetID> _listPastForm{}; ///< 진화를 되돌릴 앞 아이템 정의 `item.<정의>`
         PROPERTY( Min = 0 )
         int32 _declinedLevel{ 0 }; ///< `EvolutionRecord::_declinedLevel`
@@ -235,7 +234,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bBound{ SW_FALSE }; ///< 귀속 장비다. 원장이 계정에서 소각이 아닌 곳으로 가는 이동을 거절한다(WoW soulbound)
 
-        /** @brief 칸 수 · 글 길이 · 단계가 범위 안이고 끼운 것 · 앞 형태가 아이템 정의이면 true 입니다. */
+        /** @brief 글 길이 · 단계 · 내구도가 범위 안이고 끼운 것 · 앞 형태가 아이템 정의이면 true 입니다. */
         [[nodiscard]] bool isValid() const;
         /** @brief 다른 계정으로 넘길 수 있으면 true 입니다(귀속이 아니고 이전 횟수가 남았다). 거래 제시와 원장 이동이 같은 규칙을 본다. */
         [[nodiscard]] bool isTransferable() const { return _bBound != SW_TRUE && _transferLeft != 0; }
@@ -352,17 +351,16 @@ namespace sw
     /** @brief 원장의 상한 값들입니다. */
     struct LedgerConstant
     {
-        static constexpr int32 kMaxPostingCount            = 16;                   ///< 한 이동의 다리 수
-        static constexpr int32 kMaxHolderBalanceCount      = kMaxPostingCount * 2; ///< 분개 하나에 적는 보유자 잔액 수의 상한(다리 수의 두 배)
-        static constexpr int32 kMaxItemInstancesPerAccount = 512;                  ///< 계정이 가진 장비 개체 수의 상한. 지갑 응답 하나가 싣는 잔액 수(`OnlineLimit::kMaxBalanceCount`)의 반이다
-        static constexpr int64 kMaxAmount                  = 1000000000000000ll;   ///< 레그 하나와 잔액 하나의 상한(10^15). 레그 16 개의 합이 int64 안에 들어간다
-        static constexpr int64 kMaxBalance                 = kMaxAmount;
-        static constexpr int32 kMaxAssetIDSize             = 48;
-        static constexpr int32 kMaxStoredTextSize          = 512; ///< 저장 레코드 안 글(메모 · 에스크로 표식) 하나의 최대 길이
-        static constexpr int32 kMaxReasonSize              = 32;
-        static constexpr int32 kMaxMemoSize                = 256;
-        static constexpr int32 kMaxJournalKeySize          = 200;
-        static constexpr int32 kMaxJournalScopeSize        = 32; ///< `tryMakeFromToken` 의 범위(`rcpt.<스토어>` · `mail.claim`) 길이
+        static constexpr int32 kMaxPostingCount       = 16;                   ///< 한 이동의 다리 수
+        static constexpr int32 kMaxHolderBalanceCount = kMaxPostingCount * 2; ///< 분개 하나에 적는 보유자 잔액 수의 상한(다리 수의 두 배)
+        static constexpr int64 kMaxAmount             = 1000000000000000ll;   ///< 레그 하나와 잔액 하나의 상한(10^15). 레그 16 개의 합이 int64 안에 들어간다
+        static constexpr int64 kMaxBalance            = kMaxAmount;
+        static constexpr int32 kMaxAssetIDSize        = 48;
+        static constexpr int32 kMaxStoredTextSize     = 512; ///< 저장 레코드 안 글(메모 · 에스크로 표식) 하나의 최대 길이
+        static constexpr int32 kMaxReasonSize         = 32;
+        static constexpr int32 kMaxMemoSize           = 256;
+        static constexpr int32 kMaxJournalKeySize     = 200;
+        static constexpr int32 kMaxJournalScopeSize   = 32; ///< `tryMakeFromToken` 의 범위(`rcpt.<스토어>` · `mail.claim`) 길이
         /// `tryMakeFromToken` 이 16 진으로 펴는 토큰 바이트(83). 범위 상한 + '/' + 16 진이 분개 키 상한에 들도록 키 상한에서 낸다 — 와이어(청약철회 거래 id)가 받은 토큰은 언제나 원장 키가 된다.
         static constexpr int32 kMaxTokenBytes = ( kMaxJournalKeySize - 1 - kMaxJournalScopeSize ) / 2;
     };

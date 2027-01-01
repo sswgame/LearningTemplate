@@ -291,7 +291,7 @@ namespace sw
 
     void HideSeekComponent::placeProp( GameObjectManager& manager, const float3& position, const float3& color )
     {
-        if ( _propPrefab.path().empty() || _listPlaced.size() >= HideSeekUserMap::kMaxProps )
+        if ( _propPrefab.path().empty() || _listPlaced.size() >= static_cast<size_t>( _maxPlacedCount ) )
             return;
         const GameObject* pProp = HideSeekComponentInternal::spawnPainted( manager, _propPrefab, HideSeekComponentInternal::kPropName, position, color );
         if ( pProp != nullptr )

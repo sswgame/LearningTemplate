@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
@@ -47,8 +48,8 @@ namespace sw
         uint32 _seed{ 0 }; ///< 외형 변주가 쓰는 개체 씨앗
         PROPERTY( Min = 0.1, Max = 10.0 )
         float32 _scale{ 1.0f };
-        PROPERTY( MaxCount = 24 )
-        vector<CharacterWornItem> _listWorn{}; ///< 낀 칸만. 상한은 몸의 장비 칸 수보다 넉넉하게 잡은 것이고 복제 메시지의 크기와 무관하다 — 늘려도 스냅샷은 바뀐 칸만 싣고, 크면 나눠 보낸다(`NetLargeStateBody`)
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<CharacterWornItem> _listWorn{}; ///< 낀 칸만. 장비칸 수에 상한을 두지 않는다 — 스냅샷은 바뀐 칸만 싣고, 크면 나눠 보낸다(`NetLargeStateBody`)
 
         /**
          * @brief 몸 @p body 의 지금 모습입니다. 시작하기 전의 몸은 장비가 비어 있습니다.

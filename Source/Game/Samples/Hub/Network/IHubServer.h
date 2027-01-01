@@ -181,10 +181,11 @@ namespace sw
         /** @brief 건 장비입니다. 걸지 않았거나 사라졌으면 nullptr 입니다. */
         CharacterEquipmentComponent* findBag() const;
 
-        NetHandleResult receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& context, const HubBagBody& body );
+        NetHandleResult receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& context, const NetStatePiece& piece );
 
     private:
         WeakRef<CharacterEquipmentComponent> _bag{};
+        NetStateAssembly                     _assembly{}; ///< 받는 중인 가방 소식(`HubBagBody` 바이트)
     };
 
     /**

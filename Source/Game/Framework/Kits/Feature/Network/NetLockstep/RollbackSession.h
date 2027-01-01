@@ -73,12 +73,6 @@ namespace sw
         uint32 _matchID{ 0 }; ///< 판 번호. 방 · 매치가 정해 모두에게 같은 값을 준다 — 비신뢰 채널이라 지난 판의 입력이 다음 판에 늦게 올 수 있다(GGPO 의 동기 난수 자리)
         PROPERTY()
         bool _bMatchFollowsWorld{ false }; ///< 판 번호가 서버 월드의 세대다(`NetMessageRouter::getWorldGeneration`) — 먼저 열려 옛 세대를 든 클라이언트가 새 세대를 받아 갈아 끼운다(`LockstepDesc` 와 같다)
-        /**
-         * @brief 서버가 나눠 보내는 프레임 상태 전체의 상한입니다. 서버는 넘는 상태를 보내지 않고 오류를 남기며, 클라이언트는 넘는 크기를 깨진 메시지로 봅니다(받는 메모리의 상한이다).
-         * @details 기본값은 상태가 기록(`RollbackSession::kHistorySize` 프레임, 60 Hz 에서 2.1 초) 안에 닿는 크기다 — 기본 송신 상한(초당 100 KB)에서 128 KB 는 1.3 초 걸린다. 기록보다 늦은 상태는 고칠 프레임이 없다.
-         */
-        PROPERTY( Min = 1, Max = RollbackSession::kMaxHostStateLimit )
-        int32 _maxHostStateBytes{ 128 * 1024 };
     };
 
     /**
@@ -97,10 +91,9 @@ namespace sw
         /** @brief 받는 입력 프레임 창 [지금 − 창, 지금 + 창) 이자 메시지 하나에 싣는 입력의 상한입니다. 창 밖 입력은 링 버퍼 슬롯을 덮어쓰지 않게 버립니다. */
         static constexpr int32 kFrameWindow = RollbackInputBody::kFrameWindow;
         static_assert( kFrameWindow * 2 == kHistorySize, "the frame window must fill the ring from both sides" );
-        static constexpr int32 kMaxPrediction     = 16;
-        static constexpr int32 kMaxInputDelay     = 8;
-        static constexpr int32 kStateInterval     = 60;          ///< 서버가 확정 상태를 보내는 간격(프레임). 앞 상태를 다 보내기 전에는 새로 시작하지 않는다
-        static constexpr int32 kMaxHostStateLimit = 1024 * 1024; ///< `RollbackDesc::_maxHostStateBytes` 의 상한
+        static constexpr int32 kMaxPrediction = 16;
+        static constexpr int32 kMaxInputDelay = 8;
+        static constexpr int32 kStateInterval = 60; ///< 서버가 확정 상태를 보내는 간격(프레임). 앞 상태를 다 보내기 전에는 새로 시작하지 않는다
         /** @brief 롤백 입력 한 프레임의 크기 규칙입니다(버튼 1바이트). */
         static constexpr NetInputFormat kInputFormat{ 1, 1 };
         // 확인되지 않은 내 입력은 (예측 + 지연) × 2 + 1 프레임을 넘지 않는다. 메시지 하나와 받는 창 안에 들어야 다시 보낼 수 있기 때문이다.
@@ -182,7 +175,7 @@ namespace sw
         void  rollbackTo( int32 frame );
         /** @brief 서버 - `kStateInterval` 프레임마다 확정된 프레임의 상태를 조각으로 나눠 상대마다 프레임에 하나씩 보냅니다. 판정의 정본은 서버입니다. */
         void sendHostState();
-        /** @brief 서버 - 보낼 때가 된 확정 상태를 `_listHostState` 에 잡아 둡니다. 보낼 것이 없거나 상한을 넘으면 false 입니다. */
+        /** @brief 서버 - 보낼 때가 된 확정 상태를 `_listHostState` 에 잡아 둡니다. 보낼 것이 없거나 나눠 보내는 상태의 상한(`NetStateDelta::getMaxSplitStateBytes`)을 넘으면 false 입니다. */
         [[nodiscard]] bool beginHostState();
         /** @brief 서버 - 플레이어 @p player 에게 다음 조각을 보냅니다. 신뢰 창이 찼으면 그대로 두어 다음 프레임이 다시 보냅니다. */
         void sendHostStatePiece( int32 player );

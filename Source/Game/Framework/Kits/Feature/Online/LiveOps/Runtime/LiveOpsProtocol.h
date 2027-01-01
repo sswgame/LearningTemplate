@@ -11,6 +11,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
@@ -48,8 +49,9 @@ namespace sw
     struct LiveOpsStateReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LiveOpsLimit::kMaxEventCount )
-        vector<LiveEventState> _listEvent{}; ///< 상한은 `LiveOpsLimit::kMaxEventCount` 와 같다
+        // shortcut: 계정 하나에 열린 이벤트가 스트림 프레임 1 MB(이벤트 하나 200 바이트면 5,000 개쯤)를 넘으면 답하지 못한다, 그만큼 여는 게임이 나오면 지갑(`EconomyWalletReply::_nextAssetID`)처럼 쪽으로 나눈다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LiveEventState> _listEvent{};
     };
 
     /**

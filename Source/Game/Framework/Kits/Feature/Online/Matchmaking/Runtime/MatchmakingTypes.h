@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -73,7 +74,6 @@ namespace sw
         static constexpr int32 kMaxLobbySize        = 32;
         static constexpr int32 kMinLobbySize        = 2;
         static constexpr int32 kLobbyTeamCount      = 2; ///< 로비는 두 팀이며, 들어오면 인원이 적은 팀에 들어간다
-        static constexpr int32 kMaxLobbySetting     = 8;
         static constexpr int32 kMaxSettingKeySize   = 16;
         static constexpr int32 kMaxSettingValueSize = 64;
         static constexpr int32 kMaxLobbyNameSize    = 48;
@@ -210,7 +210,7 @@ namespace sw
         UnixMilliseconds _placed{}; ///< 이 명단을 서버에 배정한 시각(UTC 밀리초)이다. 게임 서버가 같은 계정의 두 명단 중 새것을 고른다. 이 칸이 없는 빌드의 명단은 0 이라 가장 오래된 것이 된다
         PROPERTY()
         int32 _averageRating{ 0 };
-        PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySetting )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<LobbySetting> _listSetting{}; ///< 로비 경기의 방 설정이다. 매치 서버가 검사한 값이고 게임 서버가 규칙에 적용한다
         PROPERTY()
         AccountID _ownerID{ kInvalidAccountID }; ///< 로비 경기의 방장이다. 게임 서버가 방장 추방을 판정한다. 큐 경기 · 백필 명단은 0 이다
@@ -312,8 +312,8 @@ namespace sw
         static constexpr uint32 kBusVersion = 0; ///< push 중계(`OnlinePushRelay`)의 의미 버전
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySize )
         vector<LobbyMember> _listMember{}; ///< 첫 항목이 방장이다
-        PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySetting )
-        vector<LobbySetting> _listSetting{};
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LobbySetting> _listSetting{}; ///< 수는 모드가 선언한 방 규칙(`MatchModeDef::_listRoomRuleDef`)이 묶는다
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbyNameSize )
         string _name{};
         PROPERTY( MaxCount = MatchmakingLimit::kMaxIDSize )

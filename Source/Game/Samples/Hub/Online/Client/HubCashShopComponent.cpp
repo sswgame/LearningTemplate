@@ -72,7 +72,7 @@ namespace sw
                 {
                     recordReply( weak, result );
                     if ( result.isOk() )
-                        HubReplyState::sendRead<EconomyGetWalletMethod>( *pEconomy, OnlineNoBody{}, weak );
+                        HubReplyState::sendRead<EconomyGetWalletMethod>( *pEconomy, EconomyWalletRequest{}, weak );
                 };
                 (void)economy.call<TKey>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<typename EconomyClient::MethodOf<TKey>::Reply>, onReply ), NetIdempotencyKey{} );
             }
@@ -161,7 +161,7 @@ namespace sw
     void HubCashShopComponent::requestRefresh( EconomyClient& economy ) const
     {
         _replyState->beginRefresh();
-        HubReplyState::sendRead<EconomyGetWalletMethod>( economy, OnlineNoBody{}, _replyState );
+        HubReplyState::sendRead<EconomyGetWalletMethod>( economy, EconomyWalletRequest{}, _replyState );
         if ( isMarket() )
         {
             EconomyMarketRequest request;

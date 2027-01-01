@@ -10,10 +10,13 @@ namespace sw
     /** @brief 온라인 서비스(저장소, 캐시, 프로토콜, 서비스 로직)가 나눠 쓰는 상한입니다. */
     struct OnlineLimit
     {
-        static constexpr int32 kMaxKeySize       = 256;       ///< 저장소, 캐시, 우편함 키 한 개의 최대 길이
-        static constexpr int32 kMaxRecordSize    = 64 * 1024; ///< 저장소 레코드 · 캐시 값 하나의 상한. 레코드 코덱(`ServiceRecordUtil::encode`)은 이보다 큰 값을 쓰지 않는다
-        static constexpr int32 kMaxBalanceCount  = 1024;      ///< 프로토콜 메시지 하나가 싣는 잔액 수의 상한(경제, 관리자, 우편함)
-        static constexpr int32 kMaxConflictRetry = 8;         ///< 저장소 충돌(낙관적 잠금) 때 시도 함수를 부르는 횟수의 상한(`ServiceCommitRunner`)
+        static constexpr int32 kMaxKeySize = 256; ///< 저장소, 캐시, 우편함 키 한 개의 최대 길이
+        /**
+         * @brief 저장소 레코드 · 캐시 값 하나의 방어 상한입니다. 레코드 코덱(`ServiceRecordUtil::encode`)은 이보다 큰 값을 쓰지 않는다.
+         * @details 콘텐츠(가방 · 진행)와 함께 커지는 레코드가 닿지 않게 상용 문서 저장소의 문서 하나 상한(Firestore 1 MiB)과 같게 둔다.
+         */
+        static constexpr int32 kMaxRecordSize    = 1024 * 1024;
+        static constexpr int32 kMaxConflictRetry = 8; ///< 저장소 충돌(낙관적 잠금) 때 시도 함수를 부르는 횟수의 상한(`ServiceCommitRunner`)
         /**
          * @brief 저장소 목록 읽기 한 번의 레코드 수 상한입니다(`ServiceListQuery::isWellFormed`). 쪽이 크면 메모리를 `개수 x kMaxRecordSize` 까지 쓴다.
          * @details 넘는 읽기는 자르지 않고 `Invalid` 로 거절한다 — `ServiceRecordReader::readPage` 는 `읽은 수 == 청한 수` 로 다음 쪽을 판단한다.

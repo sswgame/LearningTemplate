@@ -31,6 +31,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetStatePiece.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 
@@ -167,7 +168,7 @@ namespace sw
         int32 _currentSeat{ 0 };
     };
 
-    /** @brief 자리 하나가 볼 판의 모습(서버 → 그 자리의 클라이언트) 본문입니다. */
+    /** @brief 자리 하나가 볼 판의 모습(서버 → 그 자리의 클라이언트) 본문입니다. 모습은 판과 함께 커지므로 조각으로 나눠 보낸다. 나누기 전 바이트는 정책이 쓴 모습 뒤에 그 모습이 담은 행동 수(32 비트)다. */
     REFLECT()
     struct TurnViewBody
     {
@@ -176,10 +177,8 @@ namespace sw
         uint32 _roomID{ 0 };
         PROPERTY()
         uint32 _generation{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _actionCount{ 0 }; ///< 이 모습이 담은 행동 수(여기까지 적용한 판이다)
-        PROPERTY( MaxCount = TurnActionBody::kMaxActionBytes, Min = 0, Max = 255 )
-        vector<uint8> _view{};
+        PROPERTY()
+        NetStatePiece _piece{};
     };
 
     /** @brief 입장 거부(서버 → 클라이언트) 본문입니다. */
@@ -290,7 +289,7 @@ namespace sw
         }
         /**
          * @brief 자리 @p seat 가 볼 판의 모습을 @p outView 에 씁니다. 행동이 적용될 때마다, 그리고 시작 · 다시 들어옴 때 그 자리에만 보냅니다(가장 새 것 하나).
-         * @return 모습이 없는 게임이면 false 입니다(기본 — 행동만 보낸다). 모습은 `NetTurnRelayMessage::kMaxActionBytes` 를 넘지 않아야 합니다.
+         * @return 모습이 없는 게임이면 false 입니다(기본 — 행동만 보낸다). 크기는 정책이 셈하지 않는다 — 큰 모습은 조각으로 나눠 보냅니다(`NetStateSendQueue`).
          */
         [[nodiscard]] virtual bool writeSeatView( const TurnRoom& /*room*/, int32 /*seat*/, vector<uint8>& /*outView*/ ) const
         {
@@ -405,8 +404,10 @@ namespace sw
         void sendOrQueue( int32 connectionID );
         /** @brief 자리의 연결에 아직 보내지 않은 행동을 신뢰 창이 허락하는 만큼 보냅니다. 그 연결에 줄 선 알림이 있으면 알림이 먼저입니다(입장 · 시작이 행동보다 늦게 닿지 않게). */
         void flushSeat( const TurnRoom& room, TurnSeat& seat );
-        /** @brief 시작한 방의 자리에 아직 보내지 않은 가장 새 모습을 보냅니다(행동을 다 보낸 뒤). */
-        void   flushView( const TurnRoom& room, TurnSeat& seat );
+        /** @brief 시작한 방의 자리에 아직 보내지 않은 가장 새 모습을 줄에 넣고 보냅니다(행동을 다 보낸 뒤). */
+        void flushView( const TurnRoom& room, TurnSeat& seat );
+        /** @brief 줄에 선 모습의 조각을 신뢰 창이 허락하는 만큼 보냅니다. 줄 선 알림이 있는 연결은 알림이 먼저입니다. */
+        void   flushViewQueue();
         void   flushPending();
         int32  countPending( int32 connectionID ) const;
         uint64 nextToken();
@@ -425,6 +426,7 @@ namespace sw
         int64                              _totalActionBytes; ///< 모든 방의 `TurnRoom::_actionByteCount` 합
         uint32                             _lastGeneration;   ///< 마지막으로 만든 방의 세대
         NetMessageWriter                   _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
+        NetStateSendQueue                  _viewQueue;        ///< 아직 다 보내지 못한 모습. 열쇠는 방 번호와 세대다
     };
 
     /** @brief 클라이언트 쪽 중계기입니다. 받은 행동을 번호 순서로 보관하고, 다시 들어올 때 놓친 행동을 받습니다. */
@@ -484,5 +486,6 @@ namespace sw
         uint8               _bStarted;
         uint8               _bJoinPending;  ///< 입장 요청을 아직 못 보냈다
         NetMessageWriter    _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        NetStateAssembly    _viewAssembly;  ///< 모으는 중인 모습
     };
 } // namespace sw

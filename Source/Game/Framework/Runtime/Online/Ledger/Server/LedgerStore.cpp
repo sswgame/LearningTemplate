@@ -10,7 +10,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -417,21 +416,6 @@ namespace sw
                 return LedgerResult::Ok;
             }
 
-            /** @brief 계정이 장비 개체 @p arrivalCount 개를 더 가질 수 있는지 봅니다. 개체는 하나하나가 잔액이라 상한이 없으면 지갑 응답(`OnlineLimit::kMaxBalanceCount`)에 다 싣지 못한다. */
-            [[nodiscard]] static LedgerResult validateInstanceRoom( IServiceStoreConnection& connection, uint64 accountID, int32 arrivalCount )
-            {
-                static_assert( LedgerConstant::kMaxItemInstancesPerAccount < OnlineLimit::kMaxBalanceCount, "화폐 · 수량 아이템의 잔액이 들어갈 자리를 남긴다" );
-                vector<LedgerBalance> listBalance;
-                if ( LedgerStore::listBalances( connection, LedgerHolder::makeAccount( accountID ), listBalance ) != ServiceStoreResult::Ok )
-                    return LedgerResult::Unavailable;
-                int32 ownedCount = 0;
-                for ( const LedgerBalance& balance : listBalance )
-                {
-                    ownedCount += balance._assetID.getType() == LedgerAssetType::ItemInstance ? 1 : 0;
-                }
-                return ownedCount + arrivalCount <= LedgerConstant::kMaxItemInstancesPerAccount ? LedgerResult::Ok : LedgerResult::CapExceeded;
-            }
-
             /**
              * @brief 진화로 생긴 개체 @p formID 를 처음 개체에 잇습니다. 처음 개체의 레코드에 지금 개체를 적고 @p inoutRecord 에 처음 개체를 적습니다.
              * @details 사슬이 아니라 처음 개체 하나에 지금 개체를 덮어써서, 진화와 되돌리기를 몇 번 해도 레코드 하나로 찾는다.
@@ -469,13 +453,11 @@ namespace sw
              * @brief 인스턴스 아이템 다리의 개체 레코드를 보고 고칩니다. 모든 통로(거래 · 우편 · 장터 · 창고)가 이 한 곳을 지난다.
              * @details 발행은 상태(`_listMintItem`)를 새 레코드로 붙인다(이미 있는 id 는 복제라 거절). 계정에서 소각이 아닌 곳으로 나가려면 귀속이 아니고 남은 이전 횟수가 있어야
              *          하며, 본인 창고 맡김만 예외다. 횟수는 마지막 주인과 다른 계정에 들어갈 때 하나 줄어 반송 · 취소 · 창고 찾기는 세지 않는다. 주인이 없던 개체(맡김으로 발행)의 첫 주인도 세지 않는다.
-             *          개체가 늘어난 계정은 상한을 본다(`CapExceeded`).
              */
             [[nodiscard]] static LedgerResult stageItems( IServiceStoreConnection& connection, const LedgerTransferRequest& request, ServiceTransaction& inoutTransaction )
             {
                 // 한 요청의 두 다리가 같은 개체를 옮기면 둘 다 고치기 전 레코드를 읽는다 — 요청 하나에 개체 하나는 한 번이다
                 vector<LedgerAssetID> listSeen;
-                map<uint64, int32>    mapArrival; ///< 계정마다 느는 개체 수(맞바꾸면 0)
                 size_t                issuedCount = 0;
                 for ( const LedgerPosting& posting : request._listPosting )
                 {
@@ -489,10 +471,6 @@ namespace sw
                     const bool bDepart    = posting._from._type == LedgerHolderType::Account && posting._to._type != LedgerHolderType::Sink;
                     const bool bArrive    = posting._to._type == LedgerHolderType::Account;
                     const bool bUnrelated = bMint == false && bDepart == false && bArrive == false;
-                    if ( posting._from._type == LedgerHolderType::Account )
-                        --mapArrival[posting._from._accountID];
-                    if ( bArrive )
-                        ++mapArrival[posting._to._accountID];
                     if ( bUnrelated )
                         continue;
                     LedgerItemRecord         record;
@@ -537,15 +515,7 @@ namespace sw
                     record._ownerID   = static_cast<uint64>( posting._to._accountID );
                     inoutTransaction.put( LedgerStore::getItemTable(), posting._assetID.getText(), record, version );
                 }
-                if ( issuedCount != request._listMintItem.size() )
-                    return LedgerResult::Invalid;
-                for ( const auto& [accountID, arrivalCount] : mapArrival )
-                {
-                    const LedgerResult room = arrivalCount > 0 ? validateInstanceRoom( connection, accountID, arrivalCount ) : LedgerResult::Ok;
-                    if ( room != LedgerResult::Ok )
-                        return room;
-                }
-                return LedgerResult::Ok;
+                return issuedCount == request._listMintItem.size() ? LedgerResult::Ok : LedgerResult::Invalid;
             }
 
             /**

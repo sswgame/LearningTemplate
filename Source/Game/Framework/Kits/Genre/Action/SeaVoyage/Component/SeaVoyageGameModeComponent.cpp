@@ -422,7 +422,7 @@ namespace sw
         for ( const int32 connectionID : _listConnection )
         {
             writeCrewReply( connectionID, snapshot );
-            _session.sendTo( connectionID, snapshot, isMatchEnded() );
+            _session.sendTo( connectionID, snapshot );
         }
     }
 

@@ -15,13 +15,14 @@ namespace sw::test
 {
     /**
      * @class ScopedNetStateLimit
-     * @brief 살아 있는 동안 `NetStateDelta::getMaxStateBytes` 가 준 값을 돌려줍니다. 한 프로세스의 보내는 쪽과 받는 쪽이 함께 바뀝니다.
+     * @brief 살아 있는 동안 `NetStateDelta::getMaxStateBytes`(또는 고른 칸의 상한)가 준 값을 돌려줍니다. 한 프로세스의 보내는 쪽과 받는 쪽이 함께 바뀝니다.
      */
     class ScopedNetStateLimit
     {
     public:
-        explicit ScopedNetStateLimit( int32 maxStateBytes )
-            : _value{ ::sw::internal::LowLevelReportUtil::requireNonNull( engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>(), "ConfigSubsystem" ).getHostConfig<EngineConfig>()._netSendThrottle._maxObjectStateBytes }
+        /** @brief @p pField 를 `&NetSendThrottleSettings::_maxSplitStateBytes` 로 주면 나눠 보내는 상태 전체의 상한(`NetStateDelta::getMaxSplitStateBytes`)을 바꿉니다. */
+        explicit ScopedNetStateLimit( int32 maxStateBytes, int32 NetSendThrottleSettings::* pField = &NetSendThrottleSettings::_maxObjectStateBytes )
+            : _value{ ::sw::internal::LowLevelReportUtil::requireNonNull( engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>(), "ConfigSubsystem" ).getHostConfig<EngineConfig>()._netSendThrottle.*pField }
             , _previous{ _value }
         {
             _value = maxStateBytes;

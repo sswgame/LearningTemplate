@@ -3,7 +3,7 @@
  * @brief 비대칭 공포의 서버 권위 상태입니다. 발전기와 탈출구 진행, 판자, 창틀, 엔드게임(전원, 해치, 붕괴), 생존자(상태, 갈고리 단계, 시간, 치료, 출혈, 위치),
  *        살인마(위치, 들고 있는 생존자, 기절, 쿨다운)를 담습니다.
  * @details 바이트는 스키마 결합형(B, `LayoutSerializer`)입니다. 코드 생성기가 아래 `PROPERTY` 의 범위 키로 코덱을 만들고, 손 코덱과 손 버전 상수는 없습니다.
- *          범위 밖 정수와 255 개를 넘는 목록은 잘라 쓰지 않고 쓰기가 실패합니다.
+ *          범위 밖 정수는 잘라 쓰지 않고 쓰기가 실패합니다.
  *          `Step` 이 붙은 실수(위치 0.01 m 로 +-1000 m 안, 진행량 0.001, 시간 0.01 초)는 손실 인코딩이므로 범위 밖 값을 경계로 잘라 씁니다.
  *          필드 순서가 와이어 형식입니다.
  *          판의 디렉터(`AsymmetricHorrorGameModeComponent`)가 `AsymmetricHorrorMatch::makeSnapshot` 의 값을 `MatchNetSession` 으로 싣습니다.
@@ -15,6 +15,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorMatch.h"
 
@@ -61,16 +62,15 @@ namespace sw
     struct SW_KIT_API AsymmetricHorrorSnapshot
     {
         REFLECT_BODY();
-        static constexpr uint32 kMaxListSize = 255; ///< 생존자, 발전기, 탈출구, 판자, 창틀 목록의 길이 상한
-        PROPERTY( MaxCount = kMaxListSize )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<AsymmetricHorrorSurvivorSnapshot> _listSurvivor{};
-        PROPERTY( MaxCount = kMaxListSize )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<AsymmetricHorrorGeneratorSnapshot> _listGenerator{};
-        PROPERTY( MaxCount = kMaxListSize, Step = 0.001, Min = 0, Max = 1 )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount, Step = 0.001, Min = 0, Max = 1 )
         vector<float32> _listGateProgress{};
-        PROPERTY( MaxCount = kMaxListSize )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<PalletState> _listPalletState{};
-        PROPERTY( MaxCount = kMaxListSize, Min = 0, Max = 1 )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount, Min = 0, Max = 1 )
         vector<uint8> _listWindowBlocked{};
         PROPERTY( Step = 0.01, Min = -1000, Max = 1000 )
         float3 _killerPosition{};
@@ -82,7 +82,7 @@ namespace sw
         float32 _killerCooldownRemaining{ 0.0f }; ///< 공격 쿨다운의 남은 시간이라 걸음마다 줄어드는 float 초다
         PROPERTY()
         uint32 _tick{ 0 };
-        PROPERTY( Min = -1, Max = 255 )
+        PROPERTY( Min = -1 )
         int32 _killerCarrying{ constant::InvalidIndex::kInt32 };
         PROPERTY()
         MatchPhase _phase{ MatchPhase::Waiting };

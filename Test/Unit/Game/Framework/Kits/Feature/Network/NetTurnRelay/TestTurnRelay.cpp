@@ -147,6 +147,25 @@ namespace
         }
     };
 
+    /** @brief 신뢰 메시지 하나에 안 드는 큰 모습을 내는 정책입니다. */
+    class LargeViewPolicy final : public ITurnGame
+    {
+    public:
+        static constexpr size_t kViewBytes = 300000;
+
+        static uint8 makeByte( int32 seat, size_t index ) { return static_cast<uint8>( index * 7 + static_cast<size_t>( seat ) ); }
+
+        bool writeSeatView( const TurnRoom& /*room*/, int32 seat, vector<uint8>& outView ) const override
+        {
+            outView.resize( kViewBytes );
+            for ( size_t index = 0; index < kViewBytes; ++index )
+            {
+                outView[index] = makeByte( seat, index );
+            }
+            return true;
+        }
+    };
+
     /** @brief 행동 하나로 판이 끝나는 정책입니다. */
     class OneActionPolicy final : public ITurnGame
     {
@@ -788,6 +807,28 @@ SW_TEST_CASE( TurnRelayViewTest, EachSeatReceivesOnlyItsOwnView )
     // 다른 방으로 가면 지난 방의 모습을 버린다.
     fixture.relay( 0 ).join( 8 );
     SW_EXPECT_TRUE( fixture.relay( 0 ).getView().empty() );
+}
+
+/** @brief [TurnRelayViewTest] 신뢰 메시지 하나(64 KB)와 신뢰 창을 넘는 모습도 조각으로 나뉘어 온전히 닿고, 다 오기 전에는 지금 모습을 바꾸지 않는다 */
+SW_TEST_CASE( TurnRelayViewTest, ViewLargerThanOneMessageArrivesWhole )
+{
+    LargeViewPolicy policy;
+    TurnRelayTest   fixture;
+    TurnRelayDesc   config;
+    config._seatCount = 2;
+    SW_REQUIRE_TRUE( fixture._server.initialize( &fixture._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
+    fixture.startRoom();
+    SW_EXPECT_TRUE( fixture.relay( 0 ).getView().empty() );
+    for ( int32 tick = 0; tick < 64 && fixture.relay( 1 ).getView().empty(); ++tick )
+    {
+        fixture._server.update( MonotonicNanoseconds{} );
+        fixture.poll();
+    }
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        SW_REQUIRE_EQUAL( LargeViewPolicy::kViewBytes, fixture.relay( index ).getView().size() );
+        SW_EXPECT_EQUAL( LargeViewPolicy::makeByte( fixture.relay( index ).getSeat(), LargeViewPolicy::kViewBytes - 1 ), fixture.relay( index ).getView().back() );
+    }
 }
 
 // 판이 끝나고 두 자리가 떠나면(떠남 메시지 · 끊김) 방을 되돌려 같은 번호로 새 판을 연다.

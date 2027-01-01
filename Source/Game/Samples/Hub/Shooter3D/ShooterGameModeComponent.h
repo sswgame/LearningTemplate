@@ -170,10 +170,9 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShooterGameModeComponent );
 
-        static constexpr uint32 kMaxFloor         = 8;   ///< 씬에 둘 수 있는 움직이는 바닥 수(`ShooterPawnNetState::_floorNumber` 의 Max)
-        static constexpr uint8  kEliteTypeIndex   = 255; ///< `EnemyView::_typeIndex` 의 정예 표시
-        static constexpr uint8  kInvaderTypeIndex = 254; ///< `EnemyView::_typeIndex` 의 난입 저격수 표시
-        static constexpr uint8  kBossTypeIndex    = 253; ///< `EnemyView::_typeIndex` 의 보스 표시
+        static constexpr uint8 kEliteTypeIndex   = 255; ///< `EnemyView::_typeIndex` 의 정예 표시
+        static constexpr uint8 kInvaderTypeIndex = 254; ///< `EnemyView::_typeIndex` 의 난입 저격수 표시
+        static constexpr uint8 kBossTypeIndex    = 253; ///< `EnemyView::_typeIndex` 의 보스 표시
 
         explicit ShooterGameModeComponent( GameObject& owner );
         ~ShooterGameModeComponent() override;
@@ -209,7 +208,7 @@ namespace sw
         /** @brief 바닥 시각 @p fromSeconds 에서 @p toSeconds 까지의 걸음을 냅니다. 차례가 곧 바닥 번호다(서버 · 클라이언트가 같다). */
         void computeFloorSteps( float64 fromSeconds, float64 toSeconds, vector<ShooterFloorStep>& outListFloor ) const;
         /** @brief 바닥 @p floorNumber(1 부터)의 그 시각 자세(절대)입니다. 없거나 사라졌으면 false 입니다. */
-        [[nodiscard]] bool       tryComputeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const;
+        [[nodiscard]] bool       tryComputeFloorPose( uint16 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const;
         const vector<EnemyView>& getEnemyViews() const { return _listEnemyView; }
         /**
          * @brief 산 적을 조준 후보로 냅니다(자동 플레이 AI · 조준 보조). 자리는 겨눌 몸통의 점(`EnemyView::computeAimPoint`), id 는 적 오브젝트 핸들 값입니다.

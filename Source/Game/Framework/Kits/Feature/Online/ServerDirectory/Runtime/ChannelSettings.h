@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Time/Duration.h"
 
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
@@ -82,9 +83,7 @@ namespace sw
     struct SW_KIT_API ChannelSettings
     {
         REFLECT_BODY();
-        static constexpr int32 kMaxChannelCount = 32;
-
-        PROPERTY( MaxCount = kMaxChannelCount )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<ChannelDef> _listChannel{};
         PROPERTY( Min = 0, Max = 100 )
         int32 _busyPercent{ 0 };
@@ -146,7 +145,7 @@ namespace sw
     struct ChannelListReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = ChannelSettings::kMaxChannelCount )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<ChannelEntry> _listChannel{};
         PROPERTY()
         uint32 _currentNumber{ 0 }; ///< 0 이면 채널에 없다

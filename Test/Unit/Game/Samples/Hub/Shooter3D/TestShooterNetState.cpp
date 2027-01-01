@@ -127,6 +127,7 @@ SW_TEST_CASE( ShooterNetStateTest, PawnStateRoundTripsWithinQuantizationStep )
     sent._weaponIndex      = 2;
     sent._bAlive           = SW_FALSE;
     sent._hitReactionCount = 201;
+    sent._floorNumber      = 300; // 예전 상한(움직이는 바닥 8)을 넘는 씬이다
     // 쏜 적 없는 플레이어의 발사 뒤 시간(10 초)은 복제 범위의 상한(1 초)으로 잘려 실린다 — 받는 쪽은 사격 동작(0.2 초) · 반동(0.12 초)이 끝난 뒤로만 읽는다.
     sent._timeSinceShot = 10.0f;
     BitWriter writer;
@@ -139,6 +140,7 @@ SW_TEST_CASE( ShooterNetStateTest, PawnStateRoundTripsWithinQuantizationStep )
     SW_EXPECT_TRUE( MathUtil::abs( received._yaw - sent._yaw ) <= 0.001f );
     SW_EXPECT_EQUAL( sent._weaponIndex, received._weaponIndex );
     SW_EXPECT_EQUAL( sent._bAlive, received._bAlive );
+    SW_EXPECT_EQUAL( sent._floorNumber, received._floorNumber );
     SW_EXPECT_EQUAL( sent._hitReactionCount, received._hitReactionCount ); // 남의 몸의 맞음 움찔은 이 수가 바뀐 것으로 안다
     SW_EXPECT_NEAR( 1.0f, received._timeSinceShot, 0.005f );
 

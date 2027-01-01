@@ -75,9 +75,11 @@ namespace sw
 
         /**
          * @brief 상태 하나의 바이트 상한입니다 — 엔진 설정 `_netSendThrottle._maxObjectStateBytes`. 보내는 쪽은 넘는 상태를 오류로 알리고 받는 쪽은 깨진 메시지로 본다.
-         * @details 두 쪽이 같은 설정을 읽어야 한다. 키트가 엔진 설정을 읽는 길은 이 함수 하나다(엔진 서브시스템 창구는 엔진 안쪽 전용이다).
+         * @details 두 쪽이 같은 설정을 읽어야 한다. 키트가 엔진 설정을 읽는 길은 이 함수와 `getMaxSplitStateBytes` 다(엔진 서브시스템 창구는 엔진 안쪽 전용이다).
          */
         static int32 getMaxStateBytes();
+        /** @brief 조각으로 나눠 보내는 상태 전체(`NetStatePiece`)의 바이트 상한입니다 — 엔진 설정 `_netSendThrottle._maxSplitStateBytes`. 받는 쪽은 넘는 크기를 깨진 메시지로 본다. */
+        static int32 getMaxSplitStateBytes();
         /** @brief 상태 @p byteCount 바이트가 `getMaxStateBytes` 를 넘으면 true 입니다. */
         static bool isOverStateLimit( size_t byteCount ) { return byteCount > static_cast<size_t>( getMaxStateBytes() ); }
         /**

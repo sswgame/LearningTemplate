@@ -128,8 +128,8 @@ namespace sw
         PROPERTY( Replicated )
         uint8 _hitReactionCount{ 0 }; ///< 맞은 횟수의 아래 8 비트(`ShooterPlayerComponent::getHitReactionCount`). 받는 쪽 몸은 보는 동안 이 수가 바뀌면 움찔한다(처음 본 값은 기준이다)
 
-        PROPERTY( Replicated, Min = 0, Max = 8 )
-        uint8 _floorNumber{ 0 }; ///< 디딘 움직이는 바닥의 번호(`ShooterGameModeComponent::tryComputeFloorPose`, 0 이면 없다). 받는 쪽은 자기 화면의 바닥에 얹는다
+        PROPERTY( Replicated )
+        uint16 _floorNumber{ 0 }; ///< 디딘 움직이는 바닥의 번호(`ShooterGameModeComponent::tryComputeFloorPose`, 0 이면 없다). 받는 쪽은 자기 화면의 바닥에 얹는다
 
         // 발사 횟수 대신 시간을 싣는다 — 받는 쪽이 사건을 세는 상태 없이 자기 몸과 같은 식(`ShooterPlayerComponent::computeWeaponKick`)에 넣는다(`NetSampleRatio::interpolateElapsed`).
         // 상한(1 초)은 사격 동작 · 반동이 끝나는 시간(0.2 초)보다 넉넉히 길다 — 그 뒤의 값은 읽는 곳이 없어 쓸 때 상한으로 잘린다(`Step` 칸).

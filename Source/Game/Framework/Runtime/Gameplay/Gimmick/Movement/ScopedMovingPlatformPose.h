@@ -69,7 +69,7 @@ namespace sw
     struct PawnBasedPosition
     {
         float3 _localPosition{};
-        uint8  _number{ 0 };
+        uint16 _number{ 0 };
 
         int32             getNumber() const { return static_cast<int32>( _number ); }
         optional<float32> findX() const { return _number != 0 ? optional<float32>( _localPosition._x ) : nullopt; }

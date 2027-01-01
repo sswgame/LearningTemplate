@@ -1,5 +1,5 @@
 // PairedAnimationNetStateTest — 페어드 애니메이션 세션 상태의 바이트는 칸 선언(`PairedAnimationSessionStateBody`)이 정한다.
-// 왕복하면 경로 · 역할 번호 · 스냅숏이 같고, 빈 경로 · 상한을 넘는 역할 수 · 잘린 바이트는 쓰지도 읽지도 않는다(nogpu, 에셋 없음).
+// 왕복하면 경로 · 역할 번호 · 스냅숏이 같고, 빈 경로 · 너무 긴 경로 · 잘린 바이트는 쓰지도 읽지도 않는다(nogpu, 에셋 없음).
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"
@@ -7,11 +7,13 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 
+#include <limits>
+
 SW_TEST_FILE_BEGIN( TestPairedAnimationNetState )
 
 using namespace sw;
 
-/** @brief [PairedAnimationNetStateTest] 세션 상태가 같은 값으로 돌아오고, 빈 경로 · 역할 수 상한 초과는 쓰지 않으며, 잘린 바이트는 읽지 않는다. */
+/** @brief [PairedAnimationNetStateTest] 세션 상태가 같은 값으로 돌아오고, 빈 경로 · 너무 긴 경로는 쓰지 않으며, 잘린 바이트는 읽지 않는다. */
 SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
 {
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
@@ -45,18 +47,15 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
     PairedAnimationSessionStateBody noPathBody;
     SW_EXPECT_FALSE( noPath.tryMakeBody( noPathBody ) );
 
-    PairedAnimationSessionStateBody crowded = body;
-    crowded._listRoleNetID.assign( static_cast<size_t>( PairedAnimationSessionStateBody::kMaxRoleCount ) + 1, NetObjectID{ 1 } );
-    test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetPairedAnimationSessionStateMessage>>( crowded );
     PairedAnimationSessionStateBody longPath = body;
     longPath._assetPath.assign( static_cast<size_t>( PairedAnimationSessionStateBody::kMaxAssetPathBytes ) + 1, 'a' );
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetPairedAnimationSessionStateMessage>>( longPath );
 
-    // 스냅숏도 칸 선언이다 — 역할 상한을 넘거나 시각이 유한하지 않으면 바이트를 내지 않는다.
-    PairedAnimationSessionSnapshot crowdedSnapshot = sent._snapshot;
-    crowdedSnapshot._listRole.resize( static_cast<size_t>( PairedAnimationSessionSnapshot::kMaxRoleCount ) + 1 );
+    // 스냅숏도 칸 선언이다 — 시각이 유한하지 않으면 바이트를 내지 않는다.
+    PairedAnimationSessionSnapshot brokenTime = sent._snapshot;
+    brokenTime._anchorTime                    = std::numeric_limits<float32>::quiet_NaN();
     vector<uint8> snapshotBytes;
-    SW_EXPECT_FALSE( crowdedSnapshot.writeBytes( snapshotBytes ) );
+    SW_EXPECT_FALSE( brokenTime.writeBytes( snapshotBytes ) );
     SW_EXPECT_TRUE( snapshotBytes.empty() );
 
     // 깨진 스냅숏 · 스냅숏과 다른 세션 번호는 거절하고 비운다
@@ -68,6 +67,35 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
     PairedAnimationSessionStateBody otherSession = body;
     otherSession._sessionID                      = 10;
     SW_EXPECT_FALSE( PairedAnimationNetState::tryFromBody( otherSession, cleared ) );
+}
+
+/** @brief [PairedAnimationNetStateTest] 역할 수에 상한이 없다 — 예전 상한(역할 64, 스냅숏 2048 바이트)을 넘는 세션도 메시지 하나로 왕복한다. */
+SW_TEST_CASE( PairedAnimationNetStateTest, MoreRolesThanTheOldCapRoundTrip )
+{
+    constexpr size_t        kRoleCount = 1000;
+    PairedAnimationNetState sent;
+    sent._assetPath           = "Character/Paired/Takedown.pairedanim.json";
+    sent._snapshot._sessionID = 9;
+    for ( size_t index = 0; index < kRoleCount; ++index )
+    {
+        sent._listRoleNetID.push_back( NetObjectID{ index + 1 } );
+        PairedAnimationRoleSnapshot role;
+        role._phase           = PairedAnimationRolePhase::Playing;
+        role._entryAnchorTime = static_cast<float32>( index );
+        sent._snapshot._listRole.push_back( role );
+    }
+    PairedAnimationSessionStateBody body;
+    SW_REQUIRE_TRUE( sent.tryMakeBody( body ) );
+    SW_EXPECT_TRUE( body._snapshotBytes.size() > size_t{ 2048 } );
+    using StateMessage        = NetPairedAnimationMessage::Table::MessageOf<NetPairedAnimationSessionStateMessage>;
+    const vector<uint8> bytes = test::NetBodyTestUtil::write<StateMessage>( body );
+    PairedAnimationSessionStateBody receivedBody;
+    SW_REQUIRE_TRUE( test::NetBodyTestUtil::read<StateMessage>( bytes, bytes.size(), receivedBody ) );
+    PairedAnimationNetState received;
+    SW_REQUIRE_TRUE( PairedAnimationNetState::tryFromBody( receivedBody, received ) );
+    SW_EXPECT_TRUE( received._listRoleNetID == sent._listRoleNetID );
+    SW_REQUIRE_EQUAL( kRoleCount, received._snapshot._listRole.size() );
+    SW_EXPECT_EQUAL( 999.0f, received._snapshot._listRole.back()._entryAnchorTime );
 }
 
 SW_TEST_FILE_END()

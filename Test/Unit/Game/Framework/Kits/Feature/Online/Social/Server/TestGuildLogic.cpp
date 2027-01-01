@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
@@ -960,7 +961,13 @@ SW_TEST_CASE( GuildLogicTest, ExperienceDrivesLevels )
     SW_REQUIRE_FALSE( equal.has_value() );
     SW_EXPECT_FALSE( equal.error().detail().empty() );
     SW_EXPECT_FALSE( fixture._service.setLevelTable( vector<int64>{ 0 } ) );
-    SW_EXPECT_FALSE( fixture._service.setLevelTable( vector<int64>( static_cast<size_t>( GuildLimit::kMaxLevelCount ) + 1, 1 ) ) );
+    vector<int64> listLong;
+    for ( int64 level = 1; level <= 150; ++level ) // 레벨 수는 표가 정한다(옛 상한 100)
+    {
+        listLong.push_back( level );
+    }
+    SW_REQUIRE_TRUE( fixture._service.setLevelTable( listLong ) );
+    SW_EXPECT_EQUAL( 151, GuildLogicTestAccess::computeLevel( fixture._service, 150 ) );
     SW_REQUIRE_TRUE( fixture._service.setLevelTable( vector<int64>{ 10, 30 } ) );
     SW_EXPECT_EQUAL( 1, GuildLogicTestAccess::computeLevel( fixture._service, 9 ) );
     SW_EXPECT_EQUAL( 2, GuildLogicTestAccess::computeLevel( fixture._service, 10 ) );
@@ -1757,6 +1764,22 @@ SW_TEST_CASE( GuildLogicTest, BrowseListsOpenGuildsAndInvites )
     SW_REQUIRE_EQUAL( size_t( 1 ), listed._browse._listInvite.size() );
     SW_EXPECT_EQUAL( guildID, listed._browse._listInvite[0]._guildID );
     SW_EXPECT_EQUAL( uint64( 0 ), listed._browse._myGuildID );
+}
+
+/** @brief [GuildLogicTest] 결함: 퀘스트 · 버프 16 개와 거점 8 개에서 막혔다. 수는 서버 설정이 정하고 활동 응답이 전부 싣는다 */
+SW_TEST_CASE( GuildLogicTest, ActivityListsPastTheOldCapRoundTrip )
+{
+    constexpr int32   kEntryCount = 40;
+    GuildActivityInfo info;
+    for ( int32 index = 0; index < kEntryCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax32> id;
+        id.appendFormat( "entry_%#", index );
+        info._listQuest.emplace_back()._id = id.toString();
+        info._listBuff.emplace_back()._id  = id.toString();
+        info._listBase.emplace_back()._id  = id.toString();
+    }
+    test::NetBodyTestUtil::expectPayloadRoundTrips( info );
 }
 
 /** @brief [GuildLogicTest] 활동 설정은 겹치는 id 와 화폐가 아닌 납품 자산을 거절한다 */

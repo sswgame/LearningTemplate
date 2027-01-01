@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/FrameSystemUser.h"
 
@@ -99,7 +100,20 @@ SW_TEST_CASE( BombRoundTest, SeriesSettingsReappliedWithoutReset )
     SW_EXPECT_TRUE( series.reportRoundWinner( 0 ) == sw::RoundSeriesResult::Finished );
 }
 
-/** @brief [BombMissionTest] 지점의 매치 승자를 플레이어 팀의 승패로 옮긴다 */
+/** @brief [BombRoundTest] 시리즈의 점수표는 참가자 수를 막지 않는다 — 옛 상한 64 명을 넘는 판도 그대로 실린다 */
+SW_TEST_CASE( BombRoundTest, SeriesPastTheOldParticipantCapRoundTrips )
+{
+    constexpr int32      kParticipantCount = 300;
+    sw::RoundSeriesRules rules;
+    rules._winScore = 2;
+    sw::RoundSeries series;
+    SW_REQUIRE_TRUE( series.initialize( rules ) );
+    SW_REQUIRE_TRUE( series.start( kParticipantCount ) );
+    SW_EXPECT_TRUE( series.reportRoundWinner( kParticipantCount - 1 ) == sw::RoundSeriesResult::NextRound );
+    sw::test::NetBodyTestUtil::expectPayloadRoundTrips( series );
+}
+
+/** @brief [BombMissionTest] 지점의 매치 승자를플레이어 팀의 승패로 옮긴다 */
 SW_TEST_CASE( BombMissionTest, TurnsTheMatchWinnerIntoThePlayerResult )
 {
     using sw::BombMissionGameModeComponent;

@@ -1411,7 +1411,7 @@ SW_TEST_CASE( EconomyReceiptsTest, WalletAndHistoryReflectMoves )
     fixture.spend( kBuyer, 30 );
 
     EconomyWalletReply wallet;
-    SW_EXPECT_TRUE( EconomyStoreLogic::readWallet( fixture._database, kBuyer, wallet ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::readWallet( fixture._database, kBuyer, EconomyWalletRequest{}, wallet ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), wallet._listBalance.size() );
 
     EconomyHistoryRequest request;

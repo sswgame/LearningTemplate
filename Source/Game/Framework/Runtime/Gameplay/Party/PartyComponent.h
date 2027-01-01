@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -117,8 +118,6 @@ namespace sw
         static constexpr float32 kMaxPointCoordinate = 100000.0f;
         /** @brief 보내지 못하고 쌓아 두는 요청 수의 한계(클라이언트 월드). */
         static constexpr uint32 kMaxOutgoingCommand = 32;
-        /** @brief 영입 대상과 영입한 일원의 상한. 카탈로그의 넘는 영입 대상은 시작할 때 오류를 남기고 받지 않으며, 복제 본문(`PartyNetSeat`)도 같은 수라 잘라 보낼 것이 없습니다. */
-        static constexpr uint32 kMaxMember = 32;
 
         explicit PartyComponent( GameObject& owner );
         ~PartyComponent() override = default;
@@ -228,7 +227,7 @@ namespace sw
         int32 _maxActivePet{ 1 };
         PROPERTY( NoSave )
         vector<PartyCommand> _listOutgoing{}; ///< 넷 클라이언트가 보낼 요청
-        PROPERTY( RuntimeState, MaxCount = PartyComponent::kMaxMember )
+        PROPERTY( RuntimeState, MaxCount = ReadLimits::kMaxContentCount )
         vector<PartyMember> _listMember{};
         PROPERTY( NoSave )
         vector<CompiledRule>             _listRule{}; ///< 카탈로그 차례의 영입 대상(`onBeginPlay`)

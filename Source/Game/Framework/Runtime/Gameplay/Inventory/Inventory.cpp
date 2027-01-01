@@ -785,7 +785,7 @@ namespace sw
                 values.setSchemaVersion( schemaVersion );
             (void)io.validate( slot.setCustomization( values ) );
         }
-        (void)io.validate( 0 <= slot._enhanceLevel && 0 <= slot._enhanceFailCount && slot._listSocketed.size() <= InventorySlot::kMaxSockets );
+        (void)io.validate( 0 <= slot._enhanceLevel && 0 <= slot._enhanceFailCount );
         (void)io.validate( 0 <= slot._count && ( slot._count == 0 || slot._itemID.empty() == false ) );
         (void)io.validate( 0 <= slot._quality );
     }

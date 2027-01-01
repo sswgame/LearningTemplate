@@ -3,7 +3,6 @@
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
@@ -15,6 +14,8 @@ namespace sw
         , _listAction{}
         , _listVoice{}
         , _listRecord{}
+        , _stateQueue{}
+        , _recordQueue{}
         , _writer{}
         , _pPeers{ nullptr }
         , _lastVoiceEpoch{ 0 }
@@ -28,17 +29,21 @@ namespace sw
         _listAction.clear();
         _listVoice.clear();
         _listRecord.clear();
+        _stateQueue.clear();
+        _recordQueue.clear();
     }
 
     void SeatSessionServer::onPeerEnteredWorld( int32 connectionID )
     {
-        _peerTable.release( connectionID ); // 다시 들어온 연결은 새 흐름이다
+        onPeerLeftWorld( connectionID ); // 다시 들어온 연결은 새 흐름이다
         _peerTable.assign( connectionID )._voiceEpoch = ++_lastVoiceEpoch;
     }
 
     void SeatSessionServer::onPeerLeftWorld( int32 connectionID )
     {
         _peerTable.release( connectionID );
+        _stateQueue.remove( connectionID );
+        _recordQueue.remove( connectionID );
     }
 
     void SeatSessionServer::flush( float32 deltaSeconds )
@@ -54,11 +59,36 @@ namespace sw
             peer._bNeedsWelcome = SW_FALSE;
             if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionWelcomeMessage>( SeatWelcomeBody{ peer._seat } ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connection ) );
-            for ( const SeatRecord& record : _listRecord )
+            for ( const Record& record : _listRecord )
             {
-                sendRecord( peer._connection, record );
+                (void)_recordQueue.tryPush( peer._connection, record._key, record._pBytes ); // 넘는 것은 줄이 알렸다
             }
         }
+        flushPieces();
+    }
+
+    void SeatSessionServer::flushPieces()
+    {
+        _stateQueue.flush( [this]( int32 connectionID, uint64 /*key*/, NetStatePiece&& piece )
+        {
+            return sendStatePiece( connectionID, std::move( piece ), NetChannelType::ReliableOrdered );
+        } );
+        _recordQueue.flush( [this]( int32 connectionID, uint64 key, NetStatePiece&& piece )
+        {
+            return _writer.writeMessage<SeatSessionMessage::Table, SeatSessionRecordMessage>( SeatRecordBody{ static_cast<uint32>( key ), std::move( piece ) } ) &&
+                   _writer.send( *_pPeers, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) > 0;
+        } );
+    }
+
+    bool SeatSessionServer::sendStatePiece( int32 connectionID, NetStatePiece&& piece, NetChannelType channel )
+    {
+        Peer* pPeer = _peerTable.find( connectionID );
+        if ( pPeer == nullptr )
+            return false;
+        if ( piece._offset == 0 )
+            ++pPeer->_stateSequence; // 새 상태의 첫 조각이다 — 넣지 못해 다시 보내면 번호를 건너뛸 뿐이다
+        return _writer.writeMessage<SeatSessionMessage::Table, SeatSessionStateMessage>( SeatStateBody{ pPeer->_stateSequence, std::move( piece ) }, channel ) &&
+               _writer.send( *_pPeers, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) > 0;
     }
 
     NetHandleResult SeatSessionServer::receive( NetMessageKey<SeatSessionInputMessage>, const NetMessageContext& context, const SeatInput& body )
@@ -143,16 +173,20 @@ namespace sw
         return listVoice;
     }
 
-    bool SeatSessionServer::sendState( int32 seat, const vector<uint8>& bytes )
+    void SeatSessionServer::sendState( int32 seat, const vector<uint8>& bytes )
     {
-        const int32 size = static_cast<int32>( bytes.size() );
-        if ( _pPeers == nullptr || size > SeatSessionMessage::kMaxStateBytes )
-            return false;
-        const NetChannelType channel = size > SeatSessionMessage::kMaxUnreliableState ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
-        Peer*                pPeer   = _peerTable.findBySeat( seat );
-        if ( pPeer != nullptr && _writer.writeMessage<SeatSessionMessage::Table, SeatSessionStateMessage>( SeatStateBody{ ++pPeer->_stateSequence, bytes }, channel ) )
-            (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connection ) );
-        return true;
+        const Peer* pPeer = _peerTable.findBySeat( seat );
+        if ( _pPeers == nullptr || pPeer == nullptr )
+            return;
+        const int32 connectionID = pPeer->_connection;
+        const bool  bInline      = bytes.size() <= static_cast<size_t>( SeatSessionMessage::kMaxUnreliableState );
+        if ( bInline && _stateQueue.isPending( connectionID ) == false )
+        {
+            (void)sendStatePiece( connectionID, NetStatePiece::make( bytes, 0 ), NetChannelType::Unreliable ); // 비신뢰 최신 값 — 못 나가면 다음 것이 덮는다
+            return;
+        }
+        (void)_stateQueue.tryPush( connectionID, 0, sw::make_shared<vector<uint8>>( bytes ) ); // 나누어 가는 중인 큰 상태가 있으면 그 뒤를 잇는다
+        flushPieces();
     }
 
     void SeatSessionServer::sendHeard( int32 listenerSeat, const SeatHeardBody& block )
@@ -164,50 +198,35 @@ namespace sw
             (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connection ) );
     }
 
-    void SeatSessionServer::sendRecord( int32 connectionID, const SeatRecord& record )
-    {
-        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionRecordMessage>( record ) )
-            (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
-    }
-
     void SeatSessionServer::publishRecord( uint32 key, const vector<uint8>& bytes )
     {
         if ( _pPeers == nullptr )
             return;
-        // 부르는 쪽은 프레임마다 내므로 한 번만 알린다
-        if ( bytes.size() > static_cast<size_t>( SeatSessionMessage::kMaxRecordBytes ) )
-        {
-            SW_LOG_ERROR_ONCE_ID( "SeatSession.RecordTooLarge", "[SeatSession] 레코드 %# 의 %# 바이트가 상한 %# 를 넘어 보내지 않는다 - 클라이언트는 앞 값을 본다", key, bytes.size(),
-                                  SeatSessionMessage::kMaxRecordBytes );
-            return;
-        }
-        SeatRecord* pRecord = VectorUtil::findBy<&SeatRecord::_key>( _listRecord, key );
+        Record* pRecord = VectorUtil::findBy<&Record::_key>( _listRecord, key );
         if ( pRecord == nullptr )
         {
-            if ( _listRecord.size() >= SeatSessionMessage::kMaxRecordKeys )
-            {
-                SW_LOG_ERROR_ONCE_ID( "SeatSession.TooManyRecords", "[SeatSession] 레코드 종류가 상한 %# 개라 레코드 %# 를 보내지 않는다", SeatSessionMessage::kMaxRecordKeys, key );
-                return;
-            }
-            _listRecord.push_back( SeatRecord{ {}, key } );
+            _listRecord.push_back( Record{ {}, key } );
             pRecord = &_listRecord.back();
         }
-        else if ( pRecord->_bytes == bytes )
+        else if ( *pRecord->_pBytes == bytes )
         {
             return;
         }
-        pRecord->_bytes = bytes;
+        pRecord->_pBytes = sw::make_shared<vector<uint8>>( bytes );
         for ( const Peer& peer : _peerTable.getAll() )
         {
             if ( peer._bNeedsWelcome == SW_FALSE )
-                sendRecord( peer._connection, *pRecord ); // 아직 인사 전인 연결은 `flush` 가 전부 보낸다
+                (void)_recordQueue.tryPush( peer._connection, key, pRecord->_pBytes ); // 아직 인사 전인 연결은 `flush` 가 전부 보낸다
         }
+        flushPieces();
     }
 
     SeatSessionClient::SeatSessionClient()
         : _state{}
         , _listRecord{}
         , _listHeard{}
+        , _stateAssembly{}
+        , _recordAssembly{}
         , _writer{}
         , _pPeers{ nullptr }
         , _seat{ SeatSessionMessage::kNoSeat }
@@ -229,6 +248,8 @@ namespace sw
         _state.clear();
         _listRecord.clear();
         _listHeard.clear();
+        _stateAssembly.reset();
+        _recordAssembly.reset();
         _seat          = SeatSessionMessage::kNoSeat;
         _stateSequence = 0;
         _inputSequence = 0;
@@ -249,21 +270,42 @@ namespace sw
 
     NetHandleResult SeatSessionClient::receive( NetMessageKey<SeatSessionStateMessage>, const NetMessageContext& /*context*/, const SeatStateBody& body )
     {
+        // 통째로 온 상태는 비신뢰 채널이라 나누어 오는 상태 사이에 끼어든다 — 모으는 중인 것을 건드리지 않는다
+        vector<uint8> bytes;
+        if ( body._piece.isWhole() )
+            bytes = body._piece._bytes;
+        else if ( _stateAssembly.tryAppend( body._piece ) == false )
+            return NetHandleResult::Malformed;
+        else if ( _stateAssembly.tryTake( bytes ) == false )
+            return NetHandleResult::Handled; // 나머지 조각이 온다
         if ( body._sequence <= _stateSequence )
             return NetHandleResult::Handled; // 순서가 뒤바뀐 낡은 스냅샷
         _stateSequence = body._sequence;
-        _state         = body._bytes;
+        _state         = std::move( bytes );
         _bHasState     = SW_TRUE;
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionClient::receive( NetMessageKey<SeatSessionRecordMessage>, const NetMessageContext& /*context*/, const SeatRecord& body )
+    NetHandleResult SeatSessionClient::receive( NetMessageKey<SeatSessionRecordMessage>, const NetMessageContext& /*context*/, const SeatRecordBody& body )
     {
-        SeatRecord* pRecord = VectorUtil::findBy<&SeatRecord::_key>( _listRecord, body._key );
-        if ( pRecord != nullptr )
-            *pRecord = body;
-        else if ( _listRecord.size() < SeatSessionMessage::kMaxRecordKeys )
-            _listRecord.push_back( body );
+        if ( _recordAssembly.tryAppend( body._piece ) == false )
+            return NetHandleResult::Malformed;
+        SeatRecord record{ {}, body._key };
+        if ( _recordAssembly.tryTake( record._bytes ) == false )
+            return NetHandleResult::Handled; // 나머지 조각이 온다
+        size_t keptBytes = record._bytes.size();
+        for ( const SeatRecord& kept : _listRecord )
+        {
+            if ( kept._key != record._key )
+                keptBytes += kept._bytes.size() + sizeof( SeatRecord );
+        }
+        if ( keptBytes > static_cast<size_t>( NetStateDelta::getMaxSplitStateBytes() ) )
+            return NetHandleResult::Malformed; // 게임이 꺼내기 전에 종류를 바꿔 가며 쌓은 것이다 — 받는 메모리를 묶는다
+        SeatRecord* pKept = VectorUtil::findBy<&SeatRecord::_key>( _listRecord, record._key );
+        if ( pKept != nullptr )
+            *pKept = std::move( record ); // 처음 온 차례를 지킨다 — 게임이 번호를 순서대로 늘리는 레코드가 있다
+        else
+            _listRecord.push_back( std::move( record ) );
         return NetHandleResult::Handled;
     }
 

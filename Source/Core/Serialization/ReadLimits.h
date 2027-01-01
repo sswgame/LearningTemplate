@@ -43,6 +43,12 @@ namespace sw
          */
         static constexpr uint64 kMaxDocumentNodeCount = uint64{ 1 } << 20;
 
+        /**
+         * @brief 콘텐츠와 함께 늘어나는 목록(장비칸 · 아이템 · 잔액)의 개수 상한입니다. 목록마다 제 상한을 짐작해 적지 않고 모두 이 값을 쓴다.
+         * @details 개수 칸의 비트 폭(24)을 정할 뿐이다. 조작한 개수는 읽는 쪽이 남은 바이트로 거른다(`canHoldCount`) — 막는 것은 목록마다의 상수가 아니라 받은 바이트의 상한이다.
+         */
+        static constexpr uint32 kMaxContentCount = ( 1u << 24 ) - 1;
+
         /** @brief 중첩 깊이 @p maxDepth 만 묶는 입구의 상한입니다. 개수 · 바이트 칸은 0 이라 그 판정을 물으면 거절한다. */
         [[nodiscard]] static constexpr ReadLimits depthOnly( uint32 maxDepth ) noexcept { return ReadLimits{ 0, 0, maxDepth }; }
         /** @brief XML · JSON 문서 입구의 상한입니다(`kMaxDocumentNodeCount` · `kMaxDocumentByteCount` · `kMaxDocumentDepth`). */

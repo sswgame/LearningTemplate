@@ -4,7 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Log/LogOnce.h"
+#include "Core/Log/Logger.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveEventRules.h"
@@ -25,8 +26,7 @@ namespace sw
 {
     namespace
     {
-        /// 이벤트 표를 다 읽는 상한이다. 쓰기는 `LiveOpsLimit::kMaxEventCount` 에서 새 이벤트를 거절하고, 다시 읽기 전에 여러 서버가 함께 넘긴 몫과 이미 넘쳐 있던 표는 이 여유로 읽는다(넘으면 읽기가 계속 실패한다)
-        constexpr int32 kMaxEventRowRead = LiveOpsLimit::kMaxEventCount * 2;
+        constexpr int32 kEventPageSize = 256; ///< 이벤트 표를 한 번에 읽는 줄 수이다. 표는 끝까지 읽는다
 
         const ServiceRecordTable<LiveEventDef>& getEventTable()
         {
@@ -52,7 +52,7 @@ namespace sw
         {
             ServiceStoreRead<vector<LiveEventDef>> read;
             // 이벤트 정의는 레이아웃 스키마가 없어 상한을 읽기가 보지 않으므로, 운영 쓰기와 같은 규칙으로 다시 확인한다
-            read._result = ServiceRecordReader::readAllValid( connection, getEventTable(), LiveOpsLimit::kMaxEventCount, kMaxEventRowRead, &LiveEventRules::isValid,
+            read._result = ServiceRecordReader::readAllValid( connection, getEventTable(), kEventPageSize, static_cast<int32>( ReadLimits::kMaxContentCount ), &LiveEventRules::isValid,
                                                               read._value );
             return read;
         }
@@ -234,11 +234,6 @@ namespace sw
             if ( LiveEventRules::tryGetOpenSpan( definition, now, windowStart, windowEnd ) == false ||
                  LiveEventRules::isAudienceMatch( definition, accountID, region, buildVersion ) == false )
                 continue;
-            if ( static_cast<int32>( outListEvent.size() ) >= LiveOpsLimit::kMaxEventCount )
-            {
-                SW_LOG_WARNING_ONCE_ID( "LiveOpsLogic.ActiveEventsCut", "[LiveOps] 계정에 열린 이벤트가 %#개를 넘어 앞의 것만 싣습니다", LiveOpsLimit::kMaxEventCount );
-                return;
-            }
             LiveEventState& state = outListEvent.emplace_back();
             state._eventID        = definition._eventID;
             state._type           = definition._type;
@@ -278,12 +273,6 @@ namespace sw
     void LiveOpsLogic::setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         if ( LiveEventRules::isValid( definition ) == false )
-        {
-            _writeQueue.rejectInvalid( requestTag );
-            return;
-        }
-        // 표가 상한에 닿으면 새 이벤트를 더하지 않는다. 읽기 상한을 넘긴 표는 모든 서버의 다시 읽기를 계속 실패시킨다(고치기 · 지우기는 받는다)
-        if ( findEvent( definition._eventID ) == nullptr && static_cast<int32>( _listEvent.size() ) >= LiveOpsLimit::kMaxEventCount )
         {
             _writeQueue.rejectInvalid( requestTag );
             return;

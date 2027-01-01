@@ -136,16 +136,6 @@ namespace sw
         _stepTime = def.getStepTime() > 0.0f ? def.getStepTime() : constant::time::kDefaultFixedStepSeconds;
         _timestep = FixedTimestep( _stepTime, constant::time::kDefaultMaxFrameSeconds );
 
-        // 상태가 담을 수 있는 노드 수를 넘으면 다른 검증 전에 멈춘다(노드마다 할당하지 않는다).
-        const vector<GimmickDef::NodeDef>& listNodeDef = def.getNodes();
-        if ( listNodeDef.size() > GimmickState::kMaxNodeCount )
-        {
-            utf8 arrBuffer[constant::buffer::kMax256]{};
-            formatstring( arrBuffer, constant::buffer::kMax256, "%#: %# nodes, more than the %# a circuit state holds", def.describeSource().c_str(),
-                          static_cast<uint64>( listNodeDef.size() ), GimmickState::kMaxNodeCount );
-            GimmickInternal::addError( context, hashed_string{}, arrBuffer );
-            return false;
-        }
         populateNodes( def, registry, context );
         populateWires( def, context );
         initializeNodeStates( def, context );

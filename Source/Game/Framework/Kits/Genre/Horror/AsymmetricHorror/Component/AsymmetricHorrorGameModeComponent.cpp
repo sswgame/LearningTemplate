@@ -203,7 +203,7 @@ namespace sw
             return;
         AsymmetricHorrorSnapshot snapshot;
         match.makeSnapshot( snapshot );
-        _session.send( snapshot, isMatchEnded() );
+        _session.send( snapshot );
     }
 
     void AsymmetricHorrorGameModeComponent::settle()

@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardTypes.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
@@ -142,8 +143,8 @@ namespace sw
     struct LeaderboardProgressReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LeaderboardLimit::kMaxAchievementCount )
-        vector<AchievementProgress> _listProgress{}; ///< 상한은 `LeaderboardLimit::kMaxAchievementCount` 와 같다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<AchievementProgress> _listProgress{}; ///< 게임이 등록한 업적 전부이다. 쪽으로 나누지 않는다
     };
 
     /** @brief 시즌 결과(`GetSeasonResult`)의 응답입니다. */

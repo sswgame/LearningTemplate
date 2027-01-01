@@ -4,6 +4,8 @@
 
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
@@ -96,6 +98,7 @@ namespace sw
     void HubBagUpdates::unbind()
     {
         _bag.reset();
+        _assembly.reset();
     }
 
     CharacterEquipmentComponent* HubBagUpdates::findBag() const
@@ -103,17 +106,21 @@ namespace sw
         return _bag.get();
     }
 
-    // NOLINTNEXTLINE(readability-make-member-function-const): 받은 소식을 건 장비에 적는 처리기라 상태를 바꾼다
-    NetHandleResult HubBagUpdates::receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& /*context*/, const HubBagBody& body )
+    NetHandleResult HubBagUpdates::receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& /*context*/, const NetStatePiece& piece )
     {
+        if ( _assembly.tryAppend( piece ) == false )
+            return NetHandleResult::Malformed;
+        vector<uint8> bytes;
+        if ( _assembly.tryTake( bytes ) == false )
+            return NetHandleResult::Handled; // 나머지 조각을 기다린다
+        HubBagBody body;
+        if ( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), body ) != LayoutReadResult::Ok )
+            return NetHandleResult::Malformed;
         CharacterEquipmentComponent* const pBag = findBag();
         if ( pBag == nullptr )
             return NetHandleResult::Handled; // 이 씬에는 가방을 비출 장비가 없다
         if ( body._state.empty() == false )
-        {
-            vector<uint8> stateBytes = body._state;
-            pBag->getDeferredStateRestore().receive( *pBag, std::move( stateBytes ) );
-        }
+            pBag->getDeferredStateRestore().receive( *pBag, std::move( body._state ) );
         if ( body._report._count != 0 )
             pBag->recordCommandResult( body._report._result, body._report._enhance );
         return NetHandleResult::Handled;

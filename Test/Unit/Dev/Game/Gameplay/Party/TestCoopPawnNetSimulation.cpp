@@ -483,11 +483,26 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, DroppedPickupStateOutsideItsRangeIsReje
     SW_EXPECT_FALSE( readBack( noPrefab ) );
 
     CoopDroppedPickupNetState longPath = state;
-    longPath._prefabPath               = string( CoopDroppedPickupNetState::kMaxPathBytes + 1u, 'a' );
+    longPath._prefabPath               = string( constant::file::kMaxPathSize + 1u, 'a' );
     SW_EXPECT_FALSE( readBack( longPath ) );
 }
 
-/** @brief [CoopPawnNetSimulationTest] 범위를 벗어난 자리 좌표 · 자리 번호 · 개수를 담은 폰 상태와 상한을 넘은 픽업 상태는 읽기를 거절한다 */
+/** @brief [CoopPawnNetSimulationTest] 결함: 씬 픽업이 256 개를 넘으면 픽업 소멸을 통째로 복제하지 않았다. 옛 상한을 넘는 목록도 쓴 대로 읽힌다 */
+SW_TEST_CASE( CoopPawnNetSimulationTest, PickupStatePastTheOldCapRoundTrips )
+{
+    CoopPickupNetState manyPickups;
+    for ( uint64 id = 1; id <= 3000; ++id )
+    {
+        manyPickups._listAliveID.push_back( id );
+    }
+    vector<uint8>      bytes;
+    CoopPickupNetState loaded;
+    SW_REQUIRE_TRUE( StateIO::writeBytes( manyPickups, bytes ) );
+    SW_REQUIRE_TRUE( StateIO::readBytes( bytes.data(), bytes.size(), loaded ) );
+    SW_EXPECT_TRUE( loaded._listAliveID == manyPickups._listAliveID );
+}
+
+/** @brief [CoopPawnNetSimulationTest] 범위를 벗어난 자리 좌표 · 자리 번호 · 개수를 담은 폰 상태는 읽기를 거절한다 */
 SW_TEST_CASE( CoopPawnNetSimulationTest, StateOutsideItsRangeIsRejected )
 {
     CoopPawnNetState state;
@@ -514,13 +529,6 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, StateOutsideItsRangeIsRejected )
     CoopPawnNetState manyBodies = state;
     manyBodies._listBody.resize( CoopGroupComponent::kMaxSeat + 1u );
     SW_EXPECT_FALSE( readBack( manyBodies ) );
-
-    CoopPickupNetState manyPickups;
-    manyPickups._listAliveID.resize( CoopPickupNetState::kMaxPickups + 1u, 2u );
-    vector<uint8>      bytes;
-    CoopPickupNetState loaded;
-    SW_REQUIRE_TRUE( StateIO::writeBytes( manyPickups, bytes ) );
-    SW_EXPECT_FALSE( StateIO::readBytes( bytes.data(), bytes.size(), loaded ) );
 }
 
 SW_TEST_FILE_END()

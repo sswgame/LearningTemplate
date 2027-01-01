@@ -13,8 +13,11 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
+
+#include "Engine/Network/Session/NetStatePiece.h"
 
 #include "Game/Framework/Runtime/Base/Network/MatchNetMessage.h"
 #include "Game/Framework/Runtime/Base/Network/NetMatchLink.h"
@@ -132,10 +135,15 @@ namespace sw
             return true;
         }
 
-        /** @brief 서버: 판 상태를 월드에 든 연결 모두에 보냅니다. @p bFinal 은 판의 마지막 상태입니다 — 뒤이을 상태가 없으므로 신뢰 창이 차도 조용히 버리지 않는다. */
-        void send( const TState& state, bool bFinal ) { sendState( NetSendTarget::all(), state, bFinal ); }
+        /** @brief 서버: 판 상태를 월드에 든 연결 모두에 보냅니다. 크기 상한은 없다 — 신뢰 창에 들지 않는 몫은 다음 프레임이 잇는다. */
+        void send( const TState& state )
+        {
+            vector<int32> listConnection;
+            collectInWorld( listConnection );
+            queueState( listConnection, state );
+        }
         /** @brief 서버: 받는 연결마다 다른 칸이 있는 상태를 연결 하나에 보냅니다. 받을 연결은 `collectInWorld` 가 준다. */
-        void sendTo( int32 connectionID, const TState& state, bool bFinal ) { sendState( NetSendTarget::connection( connectionID ), state, bFinal ); }
+        void sendTo( int32 connectionID, const TState& state ) { queueState( vector<int32>{ connectionID }, state ); }
         /** @brief 서버: 월드에 든 연결을 @p outListConnection 에 모읍니다. 보낼 수 없으면 비웁니다. */
         void collectInWorld( vector<int32>& outListConnection ) const
         {
@@ -159,11 +167,16 @@ namespace sw
             outListInput.swap( _listInput );
         }
 
-        /** @brief 클라이언트: 받은 상태를 마지막 값으로 듭니다. 형식이 다르거나 깨졌으면 앞 값이 그대로입니다. */
-        NetHandleResult receive( NetMessageKey<MatchStateMessage>, const NetMessageContext& /*context*/, const MatchStateBody& body )
+        /** @brief 클라이언트: 상태의 조각을 모으고, 다 모이면 마지막 값으로 듭니다. 형식이 다르거나 깨졌으면 앞 값이 그대로입니다. */
+        NetHandleResult receive( NetMessageKey<MatchStateMessage>, const NetMessageContext& /*context*/, const NetStatePiece& body )
         {
+            if ( _assembly.tryAppend( body ) == false )
+                return NetHandleResult::Malformed;
+            vector<uint8> bytes;
+            if ( _assembly.tryTake( bytes ) == false )
+                return NetHandleResult::Handled; // 나머지 조각이 온다
             TState state;
-            if ( MatchNetMessage::read( body._bytes, state ) == false )
+            if ( MatchNetMessage::read( bytes, state ) == false )
                 return NetHandleResult::Malformed;
             _remote = std::move( state );
             return NetHandleResult::Handled;
@@ -199,6 +212,7 @@ namespace sw
         void onPeerLeftWorld( int32 connectionID ) override
         {
             SW_LOG_INFO_ID( "MatchNet.PeerLeft", "[MatchNet] 연결 %# 가 판의 월드를 떠났습니다", connectionID ); // 두 프로세스 시나리오가 호스트를 끝내는 신호다
+            _sendQueue.remove( connectionID );
             if constexpr ( std::is_same_v<TInput, MatchNoInput> == false )
             {
                 // 이 알림은 상한과 무관하게 싣는다 — 버리면 판이 떠난 사람의 조작으로 계속 돈다
@@ -207,24 +221,43 @@ namespace sw
                 _listInput.push_back( ReceivedInput{ TInput{}, connectionID, SW_TRUE } );
             }
         }
+        /** @brief 서버: 신뢰 창이 비는 대로 남은 조각을 잇습니다. 판이 끝나 디렉터가 더 보내지 않아도 마지막 상태가 끝까지 간다. */
+        void onPollFinished() override { flushStates(); }
 
     private:
         /** @brief 서버이고 월드에 들어온 클라이언트가 있으면 true 입니다(받을 쪽이 없는 메시지는 보내지 않는다). */
         bool canSend() const { return _link.isServer() && _link.getPeers().getInWorldCount() > 0; }
-        /**
-         * @brief 상태 하나를 @p target 에 보냅니다. 도는 판은 다음 상태가 앞 것을 대신하므로 뒤처진 클라이언트의 창이 차도 연결을 닫지 않는다.
-         * @details 마지막 상태(@p bFinal)는 대신할 다음 것이 없어 신뢰 창 전체를 쓴다. 그것도 차면 연결을 닫는다 — 결과를 못 받은 채 끝나지 않는 판을 보고 있게 두지 않는다.
-         */
-        void sendState( NetSendTarget target, const TState& state, bool bFinal )
+        /** @brief 상태 하나를 연결 @p listConnection 의 줄에 넣고 보낼 수 있는 만큼 보냅니다. 뒤처진 클라이언트는 아직 나가지 않은 옛 상태를 건너뛰고 새것을 받는다. */
+        void queueState( const vector<int32>& listConnection, const TState& state )
         {
-            // 범위 밖 값이면 쓰기가 오류를 남기고 false 다(보내지 않는다)
-            if ( canSend() && MatchNetMessage::write<MatchStateMessage>( _writer, state ) )
-                (void)_writer.send( _link.getPeers(), target, bFinal ? NetSendMode{} : NetSendMode::failOnFull() );
+            if ( canSend() == false )
+                return;
+            optional<vector<uint8>> bytes = MatchNetMessage::pack( state );
+            if ( bytes.has_value() == false )
+                return; // 범위 밖 값이다(오류는 `pack` 이 남긴다)
+            const shared_ptr<const vector<uint8>> pBytes = sw::make_shared<vector<uint8>>( std::move( *bytes ) );
+            for ( const int32 connectionID : listConnection )
+            {
+                (void)_sendQueue.tryPush( connectionID, 0, pBytes ); // 넘는 것은 줄이 알렸다
+            }
+            flushStates();
+        }
+        void flushStates()
+        {
+            if ( canSend() == false )
+                return;
+            _sendQueue.flush( [this]( int32 connectionID, uint64 /*key*/, NetStatePiece&& piece )
+            {
+                return _writer.writeMessage<MatchNetMessage::Table, MatchStateMessage>( piece ) &&
+                       _writer.send( _link.getPeers(), NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) > 0;
+            } );
         }
         void reset()
         {
             _remote.reset();
             _listInput.clear();
+            _sendQueue.clear();
+            _assembly.reset();
         }
 
     private:
@@ -233,5 +266,7 @@ namespace sw
         optional<TState>      _remote{};
         float32               _sinceSend{ 0.0f };
         vector<ReceivedInput> _listInput{}; ///< 서버가 아직 꺼내지 않은 조작
+        NetStateSendQueue     _sendQueue{}; ///< 서버가 아직 다 보내지 못한 상태
+        NetStateAssembly      _assembly{};  ///< 클라이언트가 모으는 중인 상태
     };
 } // namespace sw

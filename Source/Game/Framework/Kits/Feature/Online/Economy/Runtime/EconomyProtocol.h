@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
@@ -257,8 +258,8 @@ namespace sw
     struct EconomyHistoryEntry
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _listChange{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LedgerBalance> _listChange{};
         PROPERTY( MaxCount = LedgerConstant::kMaxReasonSize )
         string _reason{}; ///< 상한은 `LedgerConstant::kMaxReasonSize` 와 같다
         PROPERTY( MaxCount = LedgerConstant::kMaxMemoSize )
@@ -280,19 +281,33 @@ namespace sw
         int64 _count{ 0 };
     };
 
-    /** @brief 지갑(`GetWallet`)의 응답입니다. 이 계정의 잔액 전부(스냅샷)입니다. */
+    /** @brief 지갑(`GetWallet`) 한 쪽의 요청입니다. 가진 장비가 늘어도 응답이 스트림 프레임 상한에 닿지 않게 쪽으로 나눕니다. 이어 받기는 `EconomyClient` 가 합니다. */
+    REFLECT()
+    struct EconomyWalletRequest
+    {
+        REFLECT_BODY();
+
+        static constexpr int32 kMaxPageCount = 512; ///< 응답 한 쪽의 잔액 수. 계정이 가질 수 있는 수를 정하지 않는다
+
+        PROPERTY()
+        LedgerAssetID _afterAssetID{}; ///< 앞 응답의 `_nextAssetID` 이다. 처음에는 빈 id 다
+    };
+
+    /** @brief 지갑(`GetWallet`)의 응답입니다. 끝 쪽(`_nextAssetID` 가 빈 것)까지 모으면 이 계정의 잔액 전부(스냅샷)입니다. */
     REFLECT()
     struct EconomyWalletReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        PROPERTY( MaxCount = EconomyWalletRequest::kMaxPageCount )
+        vector<LedgerBalance> _listBalance{};
         PROPERTY()
-        int64 _monthPaid{ 0 }; ///< 이번 달(UTC)에 결제한 금액(상품 `payAmount` 의 합). 미성년 월 한도는 클라이언트가 이 값으로 판정한다
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<EconomyPurchaseUse> _listPurchaseUse{}; ///< 한도 있는 상품 가운데 이번 주기에 산 것만. 남은 수는 화면이 상품 표의 `limit` 에서 뺀다
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerItem> _listItem{}; ///< 가진 장비 개체(`ItemInstance` 잔액)의 상태
+        LedgerAssetID _nextAssetID{}; ///< 다음 쪽의 `_afterAssetID`. 비면 마지막 쪽이다
+        PROPERTY()
+        int64 _monthPaid{ 0 }; ///< 첫 쪽만. 이번 달(UTC)에 결제한 금액(상품 `payAmount` 의 합). 미성년 월 한도는 클라이언트가 이 값으로 판정한다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<EconomyPurchaseUse> _listPurchaseUse{}; ///< 첫 쪽만. 한도 있는 상품 가운데 이번 주기에 산 것만. 남은 수는 화면이 상품 표의 `limit` 에서 뺀다
+        PROPERTY( MaxCount = EconomyWalletRequest::kMaxPageCount )
+        vector<LedgerItem> _listItem{}; ///< 이 쪽의 장비 개체(`ItemInstance` 잔액)의 상태
         PROPERTY( Min = 0.0 )
         float32 _maxWearPerReport{ 0.0f }; ///< 마모 보고(`EconomyWorkshopAction::Wear`) 한 번의 상한. 0 이면 작업장이 닫혀 보고하지 않는다
     };
@@ -313,8 +328,8 @@ namespace sw
     struct EconomyPurchaseReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액만 담는다. 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액만 담는다
         PROPERTY()
         EconomyResult _result{ EconomyResult::Ok };
         PROPERTY( Min = 0, Max = 1 )
@@ -326,8 +341,8 @@ namespace sw
     struct EconomyRedeemReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액만 담는다. 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액만 담는다
         PROPERTY( MaxCount = EconomyProtocol::kMaxProductIDSize )
         string _productID{}; ///< 영수증에 포함된 스토어 상품이다. 여럿이면 첫 상품이며 지급한 것은 `_listBalance` 로 안다
         PROPERTY()
@@ -354,8 +369,8 @@ namespace sw
     struct EconomyWithdrawReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _listBalance{}; ///< 회수 뒤 바뀐 잔액이다. 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LedgerBalance> _listBalance{}; ///< 회수 뒤 바뀐 잔액이다
         PROPERTY( MaxCount = LedgerConstant::kMaxPostingCount )
         vector<LedgerBalance> _listWithdrawn{}; ///< 회수한 자산과 양이다. 스토어 환불 금액은 이것으로 정한다
         PROPERTY()
@@ -369,9 +384,9 @@ namespace sw
     struct EconomyStashReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<LedgerBalance> _listStash{}; ///< 창고의 전부(스냅샷)이다
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<LedgerBalance> _listBalance{}; ///< 계정의 바뀐 잔액만 담는다
         PROPERTY()
         int32 _slotCount{ 0 }; ///< 담을 수 있는 자산 종류 수(기본 + 확장)
@@ -388,7 +403,7 @@ namespace sw
     struct EconomyWorkshopReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액만 담는다(값 · 재료 · 사라지거나 새로 생긴 개체)
         PROPERTY()
         LedgerItem _item{}; ///< 일이 끝난 뒤의 개체. 진화 · 되돌리기는 새 id 이고, 강화가 장비를 파괴했으면 빈 id 다
@@ -406,8 +421,8 @@ namespace sw
     {
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< push 중계(`OnlinePushRelay`)의 의미 버전
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LedgerBalance> _listBalance{};
     };
 
     /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류 하나입니다. 글을 값으로 들어 접두 길이를 컴파일 때 셉니다. */
@@ -477,7 +492,7 @@ namespace sw
 
         using Table        = OnlineProtocolTable<EconomyProtocol, kMethodRange,
                                                  OnlineMethodList<
-                                                     OnlineMethodDesc<struct EconomyGetWalletMethod, OnlineNoBody, EconomyWalletReply, OnlineMethodFlag::ReadOnly>,
+                                                     OnlineMethodDesc<struct EconomyGetWalletMethod, EconomyWalletRequest, EconomyWalletReply, OnlineMethodFlag::ReadOnly>,
                                                      OnlineMethodDesc<struct EconomyGetHistoryMethod, EconomyHistoryRequest, EconomyHistoryReply, OnlineMethodFlag::ReadOnly>,
                                                      OnlineMethodDesc<struct EconomyPurchaseMethod, EconomyPurchaseRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::ShopTrade>>,
                                                      OnlineMethodDesc<struct EconomyRedeemReceiptMethod, EconomyRedeemRequest, EconomyRedeemReply, OnlineMethodFlag::RequiresIdempotencyKey, EconomyMethodRule<EconomyMethodGroup::Receipt>>,

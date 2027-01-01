@@ -2,6 +2,9 @@
 // 서버 쪽은 같은 프로토콜 항목의 가짜(`OnlineHostTestUtil` 루프백), 스토어 쪽은 가짜 다리다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
+
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyBalanceSyncUtil.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
@@ -18,6 +21,7 @@
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
@@ -87,6 +91,8 @@ namespace
             }
             if ( context._method == EconomyProtocol::Table::getIDOf<EconomyUseWorkshopMethod>() )
                 respondWear( host, context, body );
+            else if ( context._method == EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>() )
+                respondWallet( host, context, body );
             else
                 respond( host, context );
         }
@@ -116,18 +122,33 @@ namespace
             (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
         }
 
+        /** @brief 지갑을 진짜 서비스처럼 쪽으로 나눠 답합니다. 장비 상태는 첫 쪽에 모두 싣는다. */
+        void respondWallet( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) const
+        {
+            EconomyWalletRequest request;
+            SW_EXPECT_TRUE( EconomyProtocol::MessageTypes::read( body, request ) == LayoutReadResult::Ok );
+            const vector<LedgerBalance>& listBalance = _reply._listBalance;
+            size_t                       begin       = 0;
+            for ( size_t index = 0; index < listBalance.size(); ++index )
+            {
+                if ( listBalance[index]._assetID == request._afterAssetID )
+                    begin = index + 1;
+            }
+            const size_t       end = MathUtil::min( begin + static_cast<size_t>( EconomyWalletRequest::kMaxPageCount ), listBalance.size() );
+            EconomyWalletReply reply;
+            reply._listBalance.assign( listBalance.begin() + static_cast<std::ptrdiff_t>( begin ), listBalance.begin() + static_cast<std::ptrdiff_t>( end ) );
+            if ( end < listBalance.size() )
+                reply._nextAssetID = listBalance[end - 1]._assetID;
+            if ( begin == 0 )
+                reply._listItem = _reply._listItem;
+            reply._maxWearPerReport = _reply._maxWearPerReport;
+            (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
+        }
+
         /** @brief 메서드의 응답 형식으로 답합니다. 진짜 서비스와 같은 규칙(`respondReply` — 스토어 대기는 기억하지 않는다)이다. */
         void respond( OnlineServiceHost& host, const OnlineCallContext& context ) const
         {
-            if ( context._method == EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>() )
-            {
-                EconomyWalletReply reply;
-                reply._listBalance      = _reply._listBalance;
-                reply._listItem         = _reply._listItem;
-                reply._maxWearPerReport = _reply._maxWearPerReport;
-                (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
-            }
-            else if ( context._method == EconomyProtocol::Table::getIDOf<EconomyPurchaseMethod>() )
+            if ( context._method == EconomyProtocol::Table::getIDOf<EconomyPurchaseMethod>() )
             {
                 EconomyPurchaseReply reply;
                 reply._listBalance = _reply._listBalance;
@@ -332,6 +353,71 @@ SW_TEST_CASE( EconomyClientTest, RepliesUpdateTheCache )
     (void)fixture._economy.call<EconomyGetWalletMethod>( recorder.makeDelegate<EconomyGetWalletMethod>() );
     fixture.poll();
     SW_EXPECT_EQUAL( int64( 0 ), fixture._economy.getBalance( "cur.gem" ) ); // 스냅샷에 없으면 없다
+}
+
+/** @brief [EconomyClientTest] 결함: 지갑 응답 하나에 잔액 1024 개까지만 실려 그보다 많이 가진 계정은 지갑을 읽지 못했다. 쪽을 이어 받아 전부 캐시에 든다 */
+SW_TEST_CASE( EconomyClientTest, WalletPastTheOldCapArrivesInPages )
+{
+    constexpr int32      kBalanceCount = 1500;
+    EconomyClientFixture fixture;
+    for ( int32 index = 0; index < kBalanceCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax64> assetID;
+        assetID.appendFormat( "item.part%#", index );
+        fixture._service._reply._listBalance.push_back( LedgerBalance{ LedgerAssetID::parseOrEmpty( assetID.toString() ), index + 1 } );
+    }
+    (void)fixture._economy.call<EconomyGetWalletMethod>( OnlineReplyDelegate<EconomyWalletReply>{} );
+    for ( int32 page = 0; page < 6; ++page )
+    {
+        fixture.poll();
+    }
+    SW_EXPECT_EQUAL( size_t( kBalanceCount ), fixture._economy.getBalances().size() );
+    SW_EXPECT_EQUAL( int64( kBalanceCount ), fixture._economy.getBalance( "item.part1499" ) );
+}
+
+/** @brief [EconomyProtocolTest] 결함: 창고 · 잔액 목록 1024 개, 장비의 칸 · 부옵션 · 앞 형태 8 개에서 막혔다. 수는 콘텐츠가 정하고 응답 본문을 왕복한다 */
+SW_TEST_CASE( EconomyProtocolTest, ListsPastTheOldCapsRoundTrip )
+{
+    const LedgerAssetID wood = LedgerAssetID::parseOrEmpty( "item.wood" );
+    EconomyStashReply   stash;
+    stash._listStash.assign( 1500, LedgerBalance{ wood, 3 } );
+    stash._listBalance.assign( 1500, LedgerBalance{ wood, 4 } );
+    test::NetBodyTestUtil::expectPayloadRoundTrips( stash );
+
+    EconomyWalletReply wallet;
+    LedgerItem&        blade = wallet._listItem.emplace_back();
+    blade._assetID           = LedgerAssetID::parseOrEmpty( "item.blade-00000000000000ab" );
+    blade._state._listSocketed.assign( 20, wood );
+    blade._state._listRoll.assign( 20, LedgerItemOption{ "attack", 7 } );
+    blade._state._listPastForm.assign( 20, wood );
+    SW_EXPECT_TRUE( blade._state.isValid() );
+    test::NetBodyTestUtil::expectPayloadRoundTrips( wallet );
+}
+
+/** @brief [EconomyClientTest] 지갑 쪽을 모으는 동안 온 잔액 알림이 먼저 읽은 쪽의 옛 값에 덮이지 않고, 끝 쪽까지는 캐시를 바꾸지 않는다 */
+SW_TEST_CASE( EconomyClientTest, ChangeDuringWalletPagesSurvives )
+{
+    const LedgerAssetID  gold = LedgerAssetID::parseOrEmpty( "cur.gold" );
+    const LedgerAssetID  wood = LedgerAssetID::parseOrEmpty( "item.wood" );
+    EconomyClientFixture fixture; // 답을 받지 않는다(poll 안 함). 쪽은 테스트가 넣는다
+    EconomyClient&       client = fixture._economy;
+    EconomyWalletReply   first;
+    first._listBalance = { LedgerBalance{ gold, 10 } };
+    first._nextAssetID = gold;
+    client.onCallSucceeded( NetMessageKey<EconomyGetWalletMethod>{}, EconomyWalletRequest{}, first );
+    SW_EXPECT_EQUAL( int64( 0 ), client.getBalance( "cur.gold" ) );
+
+    EconomyBalanceChanged changed;
+    changed._listBalance = { LedgerBalance{ gold, 7 } };
+    client.onPush( NetMessageKey<EconomyBalanceChangedPush>{}, changed );
+    EconomyWalletReply last;
+    last._listBalance = { LedgerBalance{ wood, 2 } };
+    client.onCallSucceeded( NetMessageKey<EconomyGetWalletMethod>{}, EconomyWalletRequest{ gold }, last );
+    SW_EXPECT_EQUAL( int64( 7 ), client.getBalance( "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64( 2 ), client.getBalance( "item.wood" ) );
+
+    client.onCallSucceeded( NetMessageKey<EconomyGetWalletMethod>{}, EconomyWalletRequest{ gold }, last ); // 이미 다 모은 지갑의 늦은 쪽
+    SW_EXPECT_EQUAL( int64( 7 ), client.getBalance( "cur.gold" ) );
 }
 
 /** @brief [EconomyClientTest] 실패한 답은 캐시를 바꾸지 않고 결과를 그대로 넘긴다 */

@@ -139,9 +139,9 @@ SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
     fixture._server.publishRecord( 4, record );
     SW_EXPECT_TRUE( fixture._serverPeers.takeSent().empty() );
 
-    SW_EXPECT_TRUE( fixture._server.sendState( 1, vector<uint8>{ uint8{ 1 } } ) );
+    fixture._server.sendState( 1, vector<uint8>{ uint8{ 1 } } );
     const vector<test::FakeNetPeers::Sent> listFirst = fixture._serverPeers.takeSent();
-    SW_EXPECT_TRUE( fixture._server.sendState( 1, vector<uint8>{ uint8{ 2 } } ) );
+    fixture._server.sendState( 1, vector<uint8>{ uint8{ 2 } } );
     fixture.deliverToClient( 0 );
     SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
     SW_EXPECT_TRUE( test::NetTestUtil::dispatchTo( fixture._client, 0, listFirst[0]._bytes ) == NetHandleResult::Handled );
@@ -150,25 +150,39 @@ SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
     SW_EXPECT_TRUE( state == vector<uint8>{ uint8{ 2 } } );
 }
 
-/** @brief [SeatSessionTest] 상한을 넘은 레코드와 상한을 넘는 종류의 레코드는 오류를 한 번 남기고 보내지 않는다 */
-SW_TEST_CASE( SeatSessionTest, RecordsOverTheirLimitsAreReportedAndNotSent )
+/** @brief [SeatSessionTest] 결함: 레코드(4096 B · 80 종류)와 상태(4096 B)가 코드 상수를 넘으면 오류만 남기고 가지 않았다. 옛 상한을 넘는 레코드 · 상태도 나뉘어 끝까지 도착한다 */
+SW_TEST_CASE( SeatSessionTest, RecordsAndStatePastTheOldCapsArriveWhole )
 {
-    SW_EXPECT_LOG( "SeatSession.RecordTooLarge" );
-    SW_EXPECT_LOG( "SeatSession.TooManyRecords" );
     SeatSessionTestFixture fixture;
     fixture.join( 0 );
-    fixture._server.flush( 0.0f );
-    (void)fixture._serverPeers.takeSent();
-    for ( int32 repeat = 0; repeat < 2; ++repeat )
+    vector<uint8> record( 300000 );
+    for ( size_t index = 0; index < record.size(); ++index )
     {
-        fixture._server.publishRecord( 0, vector<uint8>( static_cast<size_t>( SeatSessionMessage::kMaxRecordBytes ) + 1u, uint8{ 1 } ) );
+        record[index] = static_cast<uint8>( index * 7 );
     }
-    SW_EXPECT_TRUE( fixture._serverPeers.takeSent().empty() );
-    for ( uint32 key = 0; key <= SeatSessionMessage::kMaxRecordKeys; ++key )
+    constexpr uint32 kRecordCount = 300;
+    for ( uint32 key = 1; key < kRecordCount; ++key )
     {
-        fixture._server.publishRecord( key, vector<uint8>{ uint8{ 1 } } );
+        fixture._server.publishRecord( key, vector<uint8>{ static_cast<uint8>( key ) } );
     }
-    SW_EXPECT_EQUAL( static_cast<size_t>( SeatSessionMessage::kMaxRecordKeys ), fixture._serverPeers.takeSent().size() );
+    fixture._server.publishRecord( kRecordCount, record );
+    vector<uint8> state = record;
+    state.push_back( uint8{ 42 } );
+    fixture._server.sendState( 1, state );
+
+    constexpr int32 kFrameCount = 64; // 신뢰 창이 차면 다음 `flush` 가 잇는다
+    for ( int32 frame = 0; frame < kFrameCount; ++frame )
+    {
+        fixture._server.flush( 0.0f );
+        fixture.deliverToClient( 0 );
+    }
+    const vector<SeatRecord> listRecord = fixture._client.takeRecords();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kRecordCount ), listRecord.size() );
+    SW_EXPECT_EQUAL( uint32{ 1 }, listRecord.front()._key );
+    SW_EXPECT_TRUE( listRecord.back()._bytes == record );
+    vector<uint8> received;
+    SW_REQUIRE_TRUE( fixture._client.takeState( received ) );
+    SW_EXPECT_TRUE( received == state );
 }
 
 /** @brief [SeatSessionTest] 음성은 빈 것 · 상한 초과를 보내지 않고, 몰아 보낸 패킷은 몫만큼만 남으며 순번이 이어진다 */
@@ -239,16 +253,14 @@ SW_TEST_CASE( SeatSessionTest, BodiesAreStrict )
     Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionWelcomeMessage>>( SeatWelcomeBody{ SeatSessionMessage::kMaxSeatCount - 1 } );
     Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionInputMessage>>( SeatInput{ float2{ 0.5f, -1.0f }, -3.0f, 1.5f, 0xFFFFFFFFu, 300u } );
     Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionActionMessage>>( SeatActionBody{ 7u, -1 } );
-    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionStateMessage>>( SeatStateBody{ 1u, {} } );
-    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionStateMessage>>( SeatStateBody{ 1u, { uint8{ 1 }, uint8{ 255 } } } );
-    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionRecordMessage>>( SeatRecord{ { uint8{ 9 } }, 4u } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionStateMessage>>( SeatStateBody{ 1u, NetStatePiece{} } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionStateMessage>>( SeatStateBody{ 1u, NetStatePiece::make( vector<uint8>{ uint8{ 1 }, uint8{ 255 } }, 0 ) } );
+    Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionRecordMessage>>( SeatRecordBody{ 4u, NetStatePiece::make( vector<uint8>{ uint8{ 9 } }, 0 ) } );
     Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionVoiceMessage>>( SeatVoiceBody{ 2u, { uint8{ 3 }, uint8{ 4 } } } );
     Util::expectStrict<SeatSessionMessage::Table::MessageOf<SeatSessionHeardMessage>>( SeatHeardBody{ SeatSessionMessage::kMaxSeatCount - 1, 3u, 9u, 1.0f, { uint8{ 5 } } } );
 
     Util::expectWriteRefused<SeatSessionMessage::Table::MessageOf<SeatSessionWelcomeMessage>>( SeatWelcomeBody{ SeatSessionMessage::kMaxSeatCount } );
     Util::expectWriteRefused<SeatSessionMessage::Table::MessageOf<SeatSessionInputMessage>>( SeatInput{ float2{}, 101.0f, 0.0f, 0u, 1u } );
-    Util::expectWriteRefused<SeatSessionMessage::Table::MessageOf<SeatSessionStateMessage>>( SeatStateBody{ 1u, vector<uint8>( SeatSessionMessage::kMaxStateBytes + 1 ) } );
-    Util::expectWriteRefused<SeatSessionMessage::Table::MessageOf<SeatSessionRecordMessage>>( SeatRecord{ vector<uint8>( SeatSessionMessage::kMaxRecordBytes + 1 ), 1u } );
     Util::expectWriteRefused<SeatSessionMessage::Table::MessageOf<SeatSessionVoiceMessage>>( SeatVoiceBody{ 1u, vector<uint8>( VoiceChatFormat::kMaxPacketBytes + 1 ) } );
 }
 

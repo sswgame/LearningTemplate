@@ -547,14 +547,10 @@ namespace sw
     bool LedgerItemState::isValid() const
     {
         const bool bLevel  = 0 <= _enhanceLevel && _enhanceLevel <= kMaxEnhanceLevel;
-        const bool bCounts = _listSocketed.size() <= static_cast<size_t>( kMaxSockets ) && _enhanceFailCount >= 0;
-        const bool bLists  = _listRoll.size() <= static_cast<size_t>( kMaxOptionLines ) && _listPastForm.size() <= static_cast<size_t>( kMaxPastForms );
         const bool bWear   = 0.0f <= _durability && _durability <= kMaxDurability; // NaN 도 여기서 걸린다
-        const bool bLimits = _declinedLevel >= 0 && _transferLeft >= kUnlimitedTransfer;
-        if ( bLevel == false || bCounts == false )
-            return false;
-        const bool bExtraOk = bLists && bWear;
-        if ( bExtraOk == false || bLimits == false )
+        const bool bLimits = _enhanceFailCount >= 0 && _declinedLevel >= 0 && _transferLeft >= kUnlimitedTransfer;
+        const bool bValues = bLevel && bWear && bLimits;
+        if ( bValues == false )
             return false;
         for ( const LedgerAssetID& socketed : _listSocketed )
         {

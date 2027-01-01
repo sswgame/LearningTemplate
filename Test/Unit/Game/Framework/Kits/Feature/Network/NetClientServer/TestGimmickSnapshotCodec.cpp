@@ -165,6 +165,40 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, SmallAndLargeCircuitsRoundTrip )
     SW_EXPECT_EQUAL( 119u, received._listEntry[1]._state._listNode[119]._outputBits );
 }
 
+/** @brief [GimmickSnapshotCodecTest] 회로 수에 상한이 없다 — 예전 상한(회로 4096)을 넘는 씬도 빠지는 회로 없이 왕복한다. */
+SW_TEST_CASE( GimmickSnapshotCodecTest, MoreCircuitsThanTheOldCapRoundTrip )
+{
+    using Internal                 = GimmickSnapshotCodecTestInternal;
+    constexpr uint32 kCircuitCount = 5000;
+    GimmickStateSnapshot state;
+    for ( uint32 index = 0; index < kCircuitCount; ++index )
+    {
+        state._listEntry.push_back( Internal::makeEntry( index + 1u, index, 1 ) );
+    }
+    const NetSnapshot snapshot = Internal::encodeTick( state, Internal::kTypeID ); // 싣지 못한 회로가 0 인지는 encodeTick 이 본다
+
+    GimmickStateSnapshot received;
+    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodecTestAccess::decode( snapshot, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kCircuitCount ), received._listEntry.size() );
+    SW_EXPECT_EQUAL( uint64{ kCircuitCount }, received._listEntry.back()._ownerKey );
+}
+
+/** @brief [GimmickSnapshotCodecTest] 노드 수에 상한이 없다 — 예전 상한(노드 1024)을 넘는 회로의 상태도 쓰고 읽힌다. */
+SW_TEST_CASE( GimmickSnapshotCodecTest, MoreNodesThanTheOldCapRoundTrip )
+{
+    using Internal = GimmickSnapshotCodecTestInternal;
+    GimmickStateSnapshot sent;
+    sent._listEntry.push_back( Internal::makeEntry( 11, 3, 3000 ) );
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( sent.write( bytes ) );
+
+    GimmickStateSnapshot received;
+    SW_REQUIRE_TRUE( received.read( bytes ) == LayoutReadResult::Ok );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, received._listEntry.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3000 }, received._listEntry[0]._state._listNode.size() );
+    SW_EXPECT_EQUAL( sent.computeHash(), received.computeHash() );
+}
+
 SW_TEST_CASE( GimmickSnapshotCodecTest, TruncatedStateSkipsOnlyThatCircuit )
 {
     using Internal = GimmickSnapshotCodecTestInternal;

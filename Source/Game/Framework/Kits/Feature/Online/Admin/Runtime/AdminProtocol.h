@@ -11,6 +11,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Online/Audit/ServiceAuditEntry.h"
@@ -180,8 +181,8 @@ namespace sw
     struct AdminJournalLine
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _listChange{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LedgerBalance> _listChange{};
         PROPERTY( MaxCount = LedgerConstant::kMaxReasonSize )
         string _reason{}; ///< 상한은 `LedgerConstant::kMaxReasonSize` 와 같다
         PROPERTY( MaxCount = LedgerConstant::kMaxMemoSize )
@@ -208,8 +209,8 @@ namespace sw
     struct AdminReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
-        vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LedgerBalance> _listBalance{};
         PROPERTY( MaxCount = AdminProtocol::kMaxListCount )
         vector<AdminJournalLine> _listJournal{}; ///< 상한은 `AdminProtocol::kMaxListCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxListCount )

@@ -241,10 +241,23 @@ SW_TEST_CASE( DestructionReplicationTest, BodyMessagesRejectTruncatedAndTrailing
     listTrailing.push_back( 0xFF );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, listTrailing ) );
 
-    DestructionSnapshotBody snapshot; // 바이트가 없다 — 서버가 보낼 상태가 없다는 답이다
-    snapshot._netID = 42;
+    DestructionSnapshotBody snapshot{ 42, NetStatePiece::make( vector<uint8>( 4, uint8{ 0 } ), 0 ) }; // 사건 수만 있고 스냅숏 바이트가 없다 — 서버가 보낼 상태가 없다는 답이다
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( snapshot ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    snapshot._piece = NetStatePiece::make( vector<uint8>( 3, uint8{ 0 } ), 0 ); // 사건 수가 잘렸다
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( snapshot ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+
+    // 결함: 스냅숏이 신뢰 메시지 하나(64 KB)를 넘으면 오류만 남기고 늦은 참가 · 복구가 꺼졌다. 그보다 큰 상태도 조각으로 모인다
+    const vector<uint8> bigState( 200000, uint8{ 3 } );
+    for ( uint32 offset = 0; offset < bigState.size(); )
+    {
+        snapshot._piece = NetStatePiece::make( bigState, offset );
+        offset += static_cast<uint32>( snapshot._piece._bytes.size() );
+        SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( snapshot ) ) );
+        SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    }
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) ); // 다 모은 뒤 되풀이된 뒤 조각은 이을 자리가 없다
 
     // 클라이언트는 스냅숏 요청(클라이언트 → 서버)을 맡지 않는다.
     DestructionSnapshotRequestBody request;
@@ -307,7 +320,7 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
 
 /**
  * @brief [DestructionReplicationTest] 한 연결이 같은 오브젝트의 스냅숏을 간격 안에 다시 요청하면 줄에서 기다렸다가 간격이 지난 틱에 한 번만 간다
- * @details 작은 요청 하나가 큰 스냅숏(최대 64 KB)을 부르므로 간격(`_snapshotInterval`)이 증폭을 막는다. 사건이 없는 오브젝트는 스냅숏을 보내지 않으므로
+ * @details 작은 요청 하나가 큰 스냅숏을 부르므로 간격(`_snapshotInterval`)이 증폭을 막는다. 사건이 없는 오브젝트는 스냅숏을 보내지 않으므로
  *          자산 파일 없이 쪼개지는 2D 파괴물에 실제 사건 하나를 낸다(헤더가 없는 형식이라 이름으로 붙인다).
  */
 SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInterval )
