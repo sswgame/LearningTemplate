@@ -4,8 +4,8 @@
   Agent 호출은 작업 종류 표(`_agentPrompt`)로 보고, 지시문에 적힌 경로의 문서를 골라 그 작업자가 시작할 때 넣을 쪽지로 둔다.
 - SubagentStart: 공통 글(`_subagentStart`)과 그 쪽지를 넣는다. 입력에 지시문이 없어 쪽지로 잇는다. 고치는 작업자는 SubagentStop 까지 도는 수에 든다.
 - PreCompact: 알린 기록을 지운다. 요약된 문맥에는 문서 본문이 없다.
-- UserPromptSubmit: 사용자가 한 말을 장부에 적는다. SessionStart(compact): 요약이 지운 것을 다시 넣는다. 메인 세션에는 그 말, 하위 에이전트에는 시작 글이다.
-- Stop: 마지막 답(`_reply`)과 턴 끝의 사실(`_turnEnd`: 합쳐졌는데 남은 워크트리 · 줄어든 작업자 수)을 본다. 장부는 `session_state.py` 다.
+- UserPromptSubmit: 사용자가 한 말을 장부에 적고 그 번호와 처리를 표시할 명령을 알린다. SessionStart(compact): 요약이 지운 것을 다시 넣는다. 메인 세션에는 그 말, 하위 에이전트에는 시작 글이다.
+- Stop: 마지막 답(`_reply`)과 턴 끝의 사실(`_turnEnd`: 합쳐졌는데 남은 워크트리 · 줄어든 작업자 수), 처리를 표시하지 않은 사용자 말을 본다. 장부는 `session_state.py` 다.
 
 막는 것은 되돌릴 수 없거나 다른 작업에 해가 되는 일뿐이다. 품질 규칙은 pre-commit 린트 · commit-msg · pre-push 가 본다. 2026-12-25 까지 "먼저 읽어라" 를 거절로
 강제했더니 호출 643,083 건 가운데 14,631 건이 거절됐고 그 대부분이 다시 부르는 왕복이었다.
@@ -516,10 +516,19 @@ def _on_agent_stop(payload: dict) -> None:
         state.save()
 
 
-def _on_prompt_submit(payload: dict) -> None:
+def _on_prompt_submit(payload: dict) -> dict | None:
+    """이 사건은 사람이 친 글뿐 아니라 작업 알림 · 하위 에이전트의 보고에도 온다(문서 "UserPromptSubmit"). 입력에 보낸 쪽 칸이 없어 그 글은 머리의 요소 이름(`harnessTags`)으로 가른다.
+    턴 도중에 덧보낸 말에도 온다(세션 기록의 그런 말 67 개를 장부와 견줬다, 2027-01-02).
+    shortcut: 예약 작업(/loop · cron)이 낸 글은 사람 말로 적힌다, 입력에 보낸 쪽 칸이 생기면 그것으로 가른다."""
+    if payload.get("agent_id"):
+        return None
     from session_state import PromptHistory
-    rules = RuleTable().table["_turnEnd"]
-    PromptHistory(STATE_DIR, _find_session_id(payload)).add(str(payload.get("prompt", "")), rules["promptLetters"], rules["harnessTags"])
+    rules, history = RuleTable().table["_turnEnd"], PromptHistory(STATE_DIR, _find_session_id(payload))
+    number = history.add(str(payload.get("prompt", "")), rules["promptLetters"], rules["harnessTags"])
+    if number is None:
+        return None
+    text = f"[사용자 지시 장부] 이 말은 {number} 번이다. 턴을 끝내기 전에 처리를 표시한다(다른 도구 호출과 함께, 여러 번호는 한 번에): {history.format_mark_command([number])}"
+    return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}}
 
 
 def on_session_start(payload: dict) -> dict | None:
@@ -563,28 +572,35 @@ def _record_refilled_workers(payload: dict) -> None:
         state.save()
 
 
+def _describe_unmarked_prompts(payload: dict, table: dict) -> list:
+    from session_state import PromptHistory
+    reminder = PromptHistory(STATE_DIR, _find_session_id(payload)).describe_unmarked(table["_turnEnd"]["promptReminderLetters"])
+    return [reminder] if reminder else []
+
+
 def on_stop(payload: dict) -> dict | None:
-    is_main_session = not payload.get("agent_id")
-    if payload.get("stop_hook_active"):   # 한 번 막아 다시 하는 중이다. 두 번 막으면 끝없이 되풀이한다
+    is_main_session, table = not payload.get("agent_id"), RuleTable().table
+    parts = _describe_unmarked_prompts(payload, table) if is_main_session else []   # 말마다 한 번만 나오므로 다시 하는 턴 끝에도 본다. 그 사이 사용자가 덧보낸 말이 있다
+    if payload.get("stop_hook_active"):   # 한 번 막아 다시 하는 중이다. 나머지 점검으로 두 번 막으면 끝없이 되풀이한다
         if is_main_session:
             _record_refilled_workers(payload)
-        return None
+        return {"decision": "block", "reason": parts[0]} if parts else None
     from final_reply import find_stop_problems
-    table = RuleTable().table
     problems = find_stop_problems(payload, table["_reply"])
-    parts = ["마지막 답을 다시 쓴다: " + " / ".join(problems)] if problems else []
+    if problems:
+        parts.insert(0, "마지막 답을 다시 쓴다: " + " / ".join(problems))
     if is_main_session:
         try:
             turn_problems = _find_turn_end_problems(payload, table)
         except Exception as error:
             if not parts:
                 raise
-            # 턴 끝 점검이 져도 마지막 답의 문제는 돌려준다. 점검 오류는 답에 문제가 없는 다음 턴 끝에 종료 코드 1 로 드러난다.
+            # 턴 끝 점검이 져도 마지막 답의 문제와 표시 안 된 말은 돌려준다. 점검 오류는 돌려줄 것이 없는 다음 턴 끝에 종료 코드 1 로 드러난다.
             sys.stderr.write(f"hook_policy: 턴 끝 점검을 하지 못했다({error!r})\n")
             turn_problems = []
         if turn_problems:
             parts.append("턴을 끝내기 전에 한다: " + " / ".join(turn_problems))
-    return {"decision": "block", "reason": " ".join(parts)} if parts else None
+    return {"decision": "block", "reason": "\n".join(parts)} if parts else None
 
 
 # `.claude/settings.json` 에 등록한 사건과 같아야 한다(test_tool_policy 가 본다).

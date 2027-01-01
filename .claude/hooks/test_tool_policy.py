@@ -499,7 +499,7 @@ class SessionStateTest(PolicyTestCase):
         opened = "<ide_opened_file>The user opened the file d:/P/a.md in the IDE.</ide_opened_file>\n"
         for prompt in ("워크트리 지워", "<task-notification>끝</task-notification>", "<command-name>/clear</command-name>\n<command-message>clear</command-message>\n<command-args></command-args>", "",
                        "다음 물결은 에디터부터 해. " + "가" * 3000, opened + "<WaitUntil> gave up 이 또 나와", "줄\u2028나눔\u2029글자\u0085셋", "문서는 바로 push 해"):
-            self.assertIsNone(submit({"session_id": "t", "prompt": prompt}))
+            submit({"session_id": "t", "prompt": prompt})
         self.assertIsNone(hook_policy.on_session_start({"session_id": "t", "source": "startup"}))
         worker = {"hook_event_name": "SessionStart", "session_id": "t", "source": "compact", "agent_id": "a1", "agent_type": "scout"}
         self.assertNotIn("워크트리 지워", hook_policy.on_session_start(worker)["hookSpecificOutput"]["additionalContext"])   # 사용자와 나눈 말은 메인 세션의 것이다
@@ -517,6 +517,86 @@ class SessionStateTest(PolicyTestCase):
             self.assertNotIn(word, context)
         count, text = session_state.PromptHistory(hook_policy.STATE_DIR, "t").format_recent(30)
         self.assertEqual((count, text.endswith("문서는 바로 push 해"), "워크트리" in text), (5, True, False))   # 넘치면 최근 것만 남긴다
+
+    def submit(self, prompt: str, **extra: object) -> dict | None:
+        return hook_policy.HANDLERS["UserPromptSubmit"]({"hook_event_name": "UserPromptSubmit", "session_id": "t", "prompt": prompt, **extra})
+
+    @staticmethod
+    def mark(*pairs: str) -> tuple[int, str]:
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            return session_state.main(["t", *pairs]), errors.getvalue()
+
+    def use_next_repository(self) -> Path:
+        """docs/NEXT.md 가 한 시간 전에 커밋된 저장소와 워크트리 `other` 를 만들고 훅이 그 저장소를 보게 한다."""
+        root = Path(tempfile.mkdtemp()) / "main"
+        (root / "docs").mkdir(parents=True)
+        self.run_git(root, "init", "-b", "main")
+        (root / "docs" / "NEXT.md").write_text("- 첫 줄\n- 둘째 줄\n", encoding="utf-8")
+        self.run_git(root, "add", ".")
+        self.run_git(root, "commit", "-m", "first", "--date", f"@{int(time.time()) - 3600} +0000")
+        self.run_git(root, "worktree", "add", "-b", "other", str(root.parent / "other"), "main")
+        for folder in (root, root.parent / "other"):
+            os.utime(folder / "docs" / "NEXT.md", (time.time() - 3600,) * 2)
+        self.addCleanup(setattr, hook_policy, "PROJECT_ROOT", hook_policy.PROJECT_ROOT)
+        hook_policy.PROJECT_ROOT = str(root)
+        return root
+
+    def test_unmarked_request_is_returned_once(self) -> None:
+        self.use_next_repository()
+        context = self.submit("그림자를 고쳐")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("session_state.py t 1=next`", context)
+        self.submit("상태는?")   # 턴 도중에 덧보낸 말도 같은 사건으로 온다
+        output = self.stop()
+        self.assertEqual(output["decision"], "block")
+        for word in ("말 2 개", "1. 그림자를 고쳐", "2. 상태는?", "session_state.py t 1=next 2=next`"):
+            self.assertIn(word, output["reason"])
+        self.submit("하나 더")
+        self.assertIn("말 1 개", self.stop(stop_hook_active=True)["reason"])   # 다시 하는 사이에 온 말도 한 번은 돌려보낸다
+        self.assertIsNone(self.stop(stop_hook_active=True))
+        self.assertIsNone(self.stop())
+
+    def test_marked_requests_end_the_turn(self) -> None:
+        self.use_next_repository()
+        for prompt in ("이름을 바꿔", "상태는?"):
+            self.submit(prompt)
+        self.assertEqual(self.mark("1=done", "2=none"), (0, ""))
+        self.assertIsNone(self.stop())
+        for pairs in ((), ("1=later",), ("x=done",)):
+            self.assertEqual(self.mark(*pairs)[0], 2, pairs)
+        code, errors = self.mark("9=done")
+        self.assertEqual((code, "9 번 말은 장부에 없다" in errors), (1, True))
+
+    def test_next_needs_a_written_line(self) -> None:
+        root = self.use_next_repository()
+        other = root.parent / "other"
+        self.submit("나중에 그림자를 고쳐")
+        code, errors = self.mark("1=next")
+        self.assertEqual((code, "NEXT.md" in errors), (1, True))
+        (other / "docs" / "NEXT.md").write_text("- 첫 줄\n", encoding="utf-8")
+        self.assertEqual(self.mark("1=next")[0], 1)   # 끝난 줄을 지우기만 했다
+        self.assertIn("1. 나중에 그림자를 고쳐", self.stop()["reason"])
+        (other / "docs" / "NEXT.md").write_text("- 첫 줄\n- 그림자를 고친다\n", encoding="utf-8")
+        self.assertEqual(self.mark("1=next"), (0, ""))   # 다른 워크트리의 커밋 전 내용
+        self.run_git(other, "commit", "-am", "old", "--date", f"@{int(time.time()) - 1800} +0000")
+        self.submit("안개도")
+        self.assertEqual(self.mark("2=next")[0], 1)   # 옮겨 온 옛 커밋은 커밋 시각만 새것이다
+        self.run_git(other, "switch", "--detach")
+        (other / "docs" / "NEXT.md").write_text("- 첫 줄\n- 그림자를 고친다\n- 안개\n", encoding="utf-8")
+        self.run_git(other, "commit", "-am", "new")
+        self.assertEqual(self.mark("2=next"), (0, ""))   # 갈래 없는 워크트리의 커밋
+        self.assertIsNone(self.stop())
+
+    def test_only_words_of_the_user_are_requests(self) -> None:
+        self.use_next_repository()
+        for prompt in ("<task-notification>끝</task-notification>", '<agent-message from="a1">\n[Subagent hand-back] 다음에 고칠 것\n</agent-message>', "<system-reminder>x</system-reminder>"):
+            self.assertIsNone(self.submit(prompt), prompt)
+        self.assertIsNone(self.submit("작업자에게 온 말", agent_id="a1"))
+        with (Path(hook_policy.STATE_DIR) / "prompts-t.jsonl").open("a", encoding="utf-8") as stream:
+            stream.write('["12-25 10:00", "표시가 생기기 전의 말"]\n')
+        self.assertIsNone(self.stop())
+        self.submit("고쳐")
+        self.assertIsNone(self.stop(agent_id="a1"))
+        self.assertIn("2. 고쳐", self.stop()["reason"])
 
 
 class LocalOverrideTest(PolicyTestCase):
@@ -667,7 +747,10 @@ class HookEntryTest(unittest.TestCase):
         self.assertIsNone(self.read_output({"hook_event_name": "Stop", "stop_hook_active": True, "last_assistant_message": english}))
         clean = self.read_output({"hook_event_name": "Stop", "last_assistant_message": "테스트 44 개를 돌렸고 모두 통과했습니다."})
         self.assertNotIn("마지막 답", (clean or {}).get("reason", ""))   # 이 저장소에 합쳐진 워크트리가 남아 있으면 그 사실은 알린다
-        self.assertIsNone(self.read_output({"hook_event_name": "UserPromptSubmit", "prompt": "남은 일은?"}))
+        output = self.read_output({"hook_event_name": "UserPromptSubmit", "prompt": "남은 일은?"})["hookSpecificOutput"]
+        self.assertEqual((set(output), output["hookEventName"]), ({"hookEventName", "additionalContext"}, "UserPromptSubmit"))
+        command = [sys.executable, str(HOOK_FOLDER / "session_state.py"), "entry", "1=none"]   # 알린 명령은 훅과 다른 프로세스에서 같은 장부를 찾는다
+        self.assertEqual(subprocess.run(command, capture_output=True, env=self.environment).returncode, 0)
         self.assertIsNone(self.read_output({"hook_event_name": "SubagentStop", "agent_id": "a1", "agent_type": "integrator"}))
         output = self.read_output({"hook_event_name": "SessionStart", "source": "compact"})["hookSpecificOutput"]
         self.assertEqual((set(output), output["hookEventName"], "남은 일은?" in output["additionalContext"]), ({"hookEventName", "additionalContext"}, "SessionStart", True))
@@ -714,7 +797,7 @@ class RuleTableTest(PolicyTestCase):
         for section in ("_refuse", "_advise"):
             names = [rule["name"] for rule in TABLE[section]]
             self.assertEqual(len(names), len(set(names)), section)
-        self.assertEqual(set(TABLE["_turnEnd"]), {"_comment", "integrationBranches", "keepBranch", "shownWorktrees", "promptLetters", "promptContextLetters", "harnessTags", "refillPausedPattern"})
+        self.assertEqual(set(TABLE["_turnEnd"]), {"_comment", "integrationBranches", "keepBranch", "shownWorktrees", "promptLetters", "promptContextLetters", "promptReminderLetters", "harnessTags", "refillPausedPattern"})
 
     def test_skills_loaded_at_start_match_the_agent_definitions(self) -> None:
         """표가 "이미 실려 있다" 고 본 스킬은 에이전트 정의의 `skills` 칸이 실제로 싣는 것이어야 한다. 실린 스킬은 처음 닿은 경로에서 다시 알리지 않는다.
