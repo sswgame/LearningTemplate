@@ -84,7 +84,7 @@ class Stage(abc.ABC):
         """갈래를 띄운 뒤 앞에서 도는 일 — 지면 `StageFailedError`."""
 
     def list_products(self) -> list[Prerequisite]:
-        """이 단계가 만드는 것(차례대로) — `steps` 의 입력과 갈래가 함께 마련하는 것(`Job.provides`). 이 단계를 건너뛰면 뒤 단계의 입력에 든 것만 실행기가 다시 마련한다."""
+        """이 단계가 만드는 것(차례대로) — `steps` 의 입력과 갈래가 함께 마련하는 것(`Job.provides`). 이 단계를 건너뛰면 뒤 단계의 입력(과 그 입력의 입력)만 실행기가 다시 마련한다."""
         return [item for step in self.steps for item in (step.provides if isinstance(step, Job) else (step,))]
 
     def make_failure(self, reason: str, sha: str) -> str:
@@ -342,7 +342,12 @@ class PreflightRun:
         단계의 차례를 돌고 진 까닭들을 돌려준다. 하나가 져도 그것에 기대지 않는 것은 끝까지 돈다. 건너뛴 단계(@p is_selected 거짓)는 뒤 단계의 입력에 든 것만 다시 마련한다.
         """
         list_reason: list[str] = []
-        list_needed = [item for item in stage.list_products() if any(item in other.inputs for other in self._selected)]
+        list_product = stage.list_products()
+        set_needed = {item for other in self._selected for item in other.inputs}
+        for item in reversed(list_product):   # 만드는 차례의 거꾸로 — 입력이 다시 기대는 것(굽기 → 임포트)까지 마련한다
+            if item in set_needed:
+                set_needed.update(item.inputs)
+        list_needed = [item for item in list_product if item in set_needed]
         for step in stage.steps if is_selected else list_needed:
             before = self.shell.recorded_count
             try:
