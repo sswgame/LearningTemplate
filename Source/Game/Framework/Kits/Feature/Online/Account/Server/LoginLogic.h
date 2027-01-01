@@ -185,7 +185,7 @@ namespace sw
         void validateSession( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         void logout( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /** @brief 게임 서버 @p serverID 로 가는 UDP 접속 티켓을 발급합니다. 세션이 살아 있어야 합니다. */
-        void issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds now, uint64 requestTag );
+        void issueGameTicket( const LoginSessionToken& token, string_view serverID, UnixMilliseconds now, uint64 requestTag );
         /** @brief 계정의 세션을 끊습니다. 운영, 제재, 게임 규칙에서 부릅니다. 이 프로세스에 접속해 있으면 `Revoked` 이벤트가 발생합니다. */
         void revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, uint64 requestTag );
         /** @brief 세션 계정에 이름 · 비밀번호를 잇습니다. 해시를 돌리므로 @p clientKey 는 가입 · 로그인과 같은 시도 제한의 단위입니다(로그인한 사용자도 해시 줄을 제한 없이 잡지 못한다). */

@@ -642,12 +642,23 @@ SW_TEST_CASE( LoginLogicTest, GameTicketNeedsLiveSession )
     MemoryServiceDatabase database;
     LoginFixture          fixture( database );
     const LoginGrant      grant = fixture.signIn( "alice" );
-    fixture._service.issueGameTicket( grant._token, hashed_string( "game1" ), kNow, 50 );
+    fixture._service.issueGameTicket( grant._token, "game1", kNow, 50 );
     SW_EXPECT_TRUE( fixture.take( 50 )._result == LoginResult::Ok );
     fixture._service.logout( grant._token, kNow, 51 );
     (void)fixture.take( 51 );
-    fixture._service.issueGameTicket( grant._token, hashed_string( "game1" ), kNow, 52 );
+    fixture._service.issueGameTicket( grant._token, "game1", kNow, 52 );
     SW_EXPECT_TRUE( fixture.take( 52 )._result != LoginResult::Ok );
+}
+
+/** @brief [LoginLogicTest] 티켓을 달라며 보낸 서버 id 는 전역 이름 표에 남지 않는다 — 요청마다 다른 글을 보내 서버 메모리를 끝없이 키울 수 없다 */
+SW_TEST_CASE( LoginLogicTest, GameTicketServerIDIsNotInterned )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          fixture( database );
+    const LoginGrant      grant = fixture.signIn( "alice" );
+    fixture._service.issueGameTicket( grant._token, "forged-server-id-never-interned", kNow, 50 );
+    SW_EXPECT_TRUE( fixture.take( 50 )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( hashed_string::findInterned( "forged-server-id-never-interned" ).empty() );
 }
 
 /**
