@@ -16,7 +16,7 @@
 	<!-- 후보 여덟을 한 걸음에 공 60 걸음씩 날려 본다. 한 차례에 길어야 1 초 남짓이다. -->
 	<Plan attemptCount="8" ballStepCount="60"/>
 	<!-- 먼 것부터. 퍼터(launchAngle 0)는 마지막이다. -->
-	<Club id="wood" name="Wood" speed="42" launchAngle="22" backSpin="60" range="125"/>
+	<Club id="wood" name="Fairway wood" speed="42" launchAngle="22" backSpin="60" range="125"/>
 	<Club id="iron" name="Iron" speed="34" launchAngle="32" backSpin="110" range="92"/>
 	<Club id="wedge" name="Wedge" speed="23.5" launchAngle="48" backSpin="120" range="52"/>
 	<Club id="putter" name="Putter" speed="7" launchAngle="0" backSpin="0" range="20"/>
