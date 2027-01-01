@@ -13,10 +13,13 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     WorldCatalog::WorldCatalog()
         : _catalog{}
+        , _transitionCatalog{}
     {
     }
 
@@ -32,6 +35,11 @@ namespace sw
             Error error{ Error::Type::AlreadyExists, "worlds of two packs open the same scene - give one of them its own map", pOwner->_id.view() };
             error.appendDetail( ", " ).appendDetail( world._id.view() );
             return unexpected( error );
+        }
+        for ( const WorldTransitionDef& transition : getTransitions() )
+        {
+            if ( other._transitionCatalog.find( transition._id ) != nullptr )
+                return unexpected( Error{ Error::Type::AlreadyExists, "two packs define the same transition", transition._id.view() } );
         }
         return {};
     }
@@ -58,6 +66,21 @@ namespace sw
             }
             listCatalog.push_back( std::move( pCatalog ) );
         }
+        // 다른 팩의 월드로 가는 전환은 파일 하나만 읽을 때 볼 수 없다(`loadRoot`).
+        for ( const SharedAssetRef<WorldCatalog>& pCatalog : listCatalog )
+        {
+            for ( const WorldTransitionDef& transition : pCatalog->getTransitions() )
+            {
+                const WorldDef* const pTo          = findWorld( listCatalog, transition._to.key() );
+                const WorldDef* const pFrom        = findWorld( listCatalog, transition._from.key() );
+                const bool            bFromMissing = pFrom == nullptr && transition._from.empty() == false;
+                if ( pTo == nullptr || bFromMissing )
+                    return unexpected( Error{ Error::Type::NotFound, "a transition names a world that no pack of the game has", transition._id.view() } );
+                ValidationContext context( transition._id.view() );
+                if ( transition.validateWorlds( *pTo, pFrom, context ) == false )
+                    return unexpected( context.toExpected().error() );
+            }
+        }
         return listCatalog;
     }
 
@@ -83,6 +106,17 @@ namespace sw
         return nullptr;
     }
 
+    const WorldTransitionDef* WorldCatalog::findTransition( const vector<SharedAssetRef<WorldCatalog>>& listCatalog, const hashed_string& id )
+    {
+        for ( const SharedAssetRef<WorldCatalog>& pCatalog : listCatalog )
+        {
+            const WorldTransitionDef* const pTransition = pCatalog->_transitionCatalog.find( id );
+            if ( pTransition != nullptr )
+                return pTransition;
+        }
+        return nullptr;
+    }
+
     const WorldDef* WorldCatalog::findSceneOwner( string_view sceneID ) const
     {
         return VectorUtil::findIf( getWorlds(), [sceneID]( const WorldDef& world )
@@ -94,8 +128,18 @@ namespace sw
         using Element                          = XMLCatalogElement<WorldCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&WorldCatalog::loadWorld>( "World" ),
+            Element::of<&WorldCatalog::loadTransition>( "Transition" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        for ( const WorldTransitionDef& transition : getTransitions() )
+        {
+            const WorldDef* const pTo          = findWorld( transition._to.key() );
+            const WorldDef* const pFrom        = findWorld( transition._from.key() );
+            const bool            bFromMissing = pFrom == nullptr && transition._from.empty() == false;
+            if ( pTo != nullptr && bFromMissing == false )
+                (void)transition.validateWorlds( *pTo, pFrom, context ); // 틀린 것은 문맥에 남아 파일 전체가 거절된다. 다른 팩의 월드는 `loadCatalogs` 가 본다
+        }
+        return result;
     }
 
     bool WorldCatalog::loadWorld( const XMLNode& node, ValidationContext& context )
@@ -113,6 +157,16 @@ namespace sw
             bValid = false;
         }
         return bValid && GameDataXML::addUnique( world, context, _catalog );
+    }
+
+    bool WorldCatalog::loadTransition( const XMLNode& node, ValidationContext& context )
+    {
+        auto [transition, bValid] = GameDataXML::readDef<WorldTransitionDef>( node, context );
+        if ( bValid == false )
+            return false;
+        bValid = ConditionExpr::compile( transition._when, context.getSourceLabel(), transition._condition, GameFlags::makeNameResolver() );
+        bValid = transition.validateProperties( context ) && bValid;
+        return bValid && GameDataXML::addUnique( transition, context, _transitionCatalog );
     }
 
     /** @brief `WorldCatalog` 의 데이터 파일 종류입니다. 파일이 바뀌면 다시 읽기가 새 판을 넣습니다. */

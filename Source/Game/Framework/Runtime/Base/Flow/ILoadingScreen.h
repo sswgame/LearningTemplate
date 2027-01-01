@@ -20,6 +20,8 @@ namespace sw
         [[nodiscard]] virtual bool hasLoadingScreenDocument() const = 0;
         /** @brief 로딩 화면을 띄웁니다. 띄우지 못하면(UI 가 없다) false 입니다. */
         virtual bool beginLoading() = 0;
+        /** @brief 로딩 화면이 떠 있으면 true 입니다 — 씬이 선 뒤에도 최소 표시 시간 · 셰이더 준비 동안 떠 있다. */
+        [[nodiscard]] virtual bool isShowing() const = 0;
         /** @brief 매 프레임 로딩 상태 · 진행률과 화면 페이드를 반영합니다. */
         virtual void update( float32 deltaSeconds, bool bLoading, optional<float32> loadProgress, ScreenTransitionSubsystem& transition ) = 0;
     };

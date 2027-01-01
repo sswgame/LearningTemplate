@@ -102,8 +102,11 @@ namespace
         SaveBlockList&       getSaveBlockList() override { return _saveBlockList; }
         optional<int32>      findGameDay() const override { return nullopt; }
         bool                 captureCarried( bool, bool ) override { return false; }
-        bool                 applyCarried() override { return false; }
-        bool                 placePlayersAt( const GameObject&, const GameObject* ) override { return false; }
+        bool                 applyCarried( TeleportType ) override { return false; }
+        bool                 placePlayersAt( const GameObject&, const GameObject*, TeleportType ) override { return false; }
+        bool                 isRemotePlayer( const GameObject& ) const override { return false; }
+        void                 holdView( const GameObject*, const CatalogKey<CameraPresetDef>& ) override {}
+        void                 selectView( const GameObject*, const CatalogKey<CameraPresetDef>& ) override {}
 
     private:
         SaveBlockList& _saveBlockList;

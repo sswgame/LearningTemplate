@@ -1,4 +1,4 @@
-// SceneGameActionsTest — 씬 행동 셋의 판정: `layer.set` 이 대상이 선 씬의 레이어를 켜고 끄며, 흐름이 없는 곳의 `world.travel` · `run.end` 와 대상 없는 호출은 실패다(nogpu, 에셋 없음).
+// SceneGameActionsTest — 씬 행동의 판정: `layer.set` 이 대상이 선 씬의 레이어를 켜고 끄며, 흐름이 없는 곳의 `world.travel` · `world.transition` · `run.end` 와 대상 없는 호출은 실패다(nogpu, 에셋 없음).
 // 이동이 도착하고 판이 끝나는지, 넷 세션의 거절은 `WorldSubsystemTest` 가 본다.
 #include "pch.h"
 
@@ -62,13 +62,14 @@ SW_TEST_CASE( SceneGameActionsTest, LayerSetSwitchesTheSceneLayer )
     SW_EXPECT_FALSE( layers.isLayerActive( "Night" ) );
 }
 
-/** @brief [SceneGameActionsTest] 월드 흐름이 없는 범위(도구 · 테스트)의 `world.travel` · `run.end` 는 실패다. 레이어를 적지 않은 `layer.set` 은 읽히지 않는다 */
+/** @brief [SceneGameActionsTest] 월드 흐름이 없는 범위(도구 · 테스트)의 `world.travel` · `world.transition` · `run.end` 는 실패다. 레이어를 적지 않은 `layer.set` 은 읽히지 않는다 */
 SW_TEST_CASE( SceneGameActionsTest, TravelWithoutTheWorldFlowFails )
 {
     GameObjectManager manager;
     GameObject* const pVisitor = manager.createGameObject( hashed_string( "Visitor" ) );
     SW_REQUIRE_NOT_NULL( pVisitor );
     SW_EXPECT_TRUE( invokeText( "world.travel(cave)", pVisitor ) == ActionResult::Failed );
+    SW_EXPECT_TRUE( invokeText( "world.transition(to_cave)", pVisitor ) == ActionResult::Failed );
     SW_EXPECT_TRUE( invokeText( "run.end", pVisitor ) == ActionResult::Failed );
 
     SW_EXPECT_LOG( "GameAction.Invalid" );

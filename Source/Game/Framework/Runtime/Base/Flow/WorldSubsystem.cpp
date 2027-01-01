@@ -5,10 +5,15 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
@@ -19,8 +24,10 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/WorldCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
 #include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
@@ -34,6 +41,174 @@ namespace sw
     {
         constexpr const utf8* kTravelSaveBlockReason = "world.travel"; ///< 옮기는 동안 쥐는 저장 막기의 까닭
     } // namespace
+
+    /**
+     * @class WorldSubsystem::TransitionController
+     * @brief 전환 하나의 흐름입니다 — 나가는 연출 → 덮기 → 이동(`WorldSubsystem::beginTravel`) → 드러내기. 옮기는 일의 실패 · 되돌리기는 이동이 알려 주는 끝 하나(`onArrived`)로 받는다.
+     */
+    class WorldSubsystem::TransitionController
+    {
+    public:
+        explicit TransitionController( WorldSubsystem& worlds )
+            : _worlds{ worlds }
+            , _route{}
+            , _traveler{}
+            , _exitSequence{}
+            , _sceneSerial{ 0 }
+            , _step{ TransitionStep::None }
+        {
+        }
+
+        /** @brief 이동을 걸기 전이면 true 입니다. 건 뒤에는 `_travel` 이 말한다. */
+        bool isLeaving() const { return _step == TransitionStep::Requested || _step == TransitionStep::Leaving || _step == TransitionStep::Covering; }
+
+        /** @brief 전환을 겁니다. 일은 `update` 가 한다(틱 도중에 불린다). 앞 전환이 아직 드러내기 전이면 덮인 채로 잇는다. */
+        void begin( TransitionRoute route, const Scene& scene, const GameObject* pTraveler )
+        {
+            _route        = std::move( route );
+            _traveler     = pTraveler != nullptr ? pTraveler->getHandle() : GameObjectHandle{};
+            _exitSequence = GameObjectHandle{};
+            _sceneSerial  = scene.getHandleSerial();
+            _step         = TransitionStep::Requested;
+        }
+
+        /** @brief 한 프레임을 넘깁니다. @p pScene 은 활성 씬입니다. */
+        void update( const Scene* pScene )
+        {
+            if ( _step == TransitionStep::Revealing )
+                updateRevealing( pScene );
+            else if ( isLeaving() )
+                updateLeaving( pScene );
+        }
+
+        /** @brief 하던 전환을 버립니다 — 붙든 카메라를 놓고 덮은 화면을 드러낸다. */
+        void cancel()
+        {
+            if ( isLeaving() )
+                _worlds._owner.holdView( nullptr, CatalogKey<CameraPresetDef>{} );
+            finish();
+        }
+
+    private:
+        void updateLeaving( const Scene* pScene )
+        {
+            GameSceneSubsystem& scenes        = _worlds._gameScope.get<GameSceneSubsystem>();
+            const bool          bElsewhere    = pScene == nullptr || pScene->getHandleSerial() != _sceneSerial || scenes.isTraveling();
+            const bool          bTravelerGone = bElsewhere == false && _traveler.isValid() && findTraveler( *pScene ) == nullptr;
+            const bool          bCannotLeave  = bTravelerGone || _worlds.isInMinigame();
+            if ( bElsewhere || bCannotLeave )
+            {
+                SW_LOG_INFO_ID( "WorldSubsystem.TransitionSuperseded", "전환 '%#' 을 버립니다 - %#", _route._transition._id.c_str(), bTravelerGone ? "가던 플레이어가 사라졌습니다" : "다른 이동이 먼저 씬을 바꿨습니다" );
+                cancel();
+                return;
+            }
+            if ( needsSceneLoad( _route._target, *pScene ) )
+                (void)GameInstanceSubsystem::getSubsystem<SceneSubsystem>().preloadScene( _route._target._map.get() ); // 도착 시퀀스의 에셋도 그 씬의 목록에 있다. 자리가 없거나 목록이 없으면 들어갈 때 읽는다
+            if ( _step == TransitionStep::Requested )
+            {
+                beginExit( *pScene );
+                _step = TransitionStep::Leaving;
+            }
+            if ( _step == TransitionStep::Leaving )
+            {
+                if ( isExitPlaying( *pScene ) || beginCover( *pScene ) == false )
+                    return;
+                _step = TransitionStep::Covering;
+            }
+            if ( scenes.getScreenTransition().getPhase() == FadePhase::FadingOut )
+                return;
+            const GameObject* const pTraveler = findTraveler( *pScene );
+            _worlds._owner.holdView( pTraveler, CatalogKey<CameraPresetDef>{} );
+            _step = TransitionStep::Traveling;
+            _worlds.beginTravel( _route._target, _route._entrance, pTraveler, _route.getTeleport(), SW_DELEGATE_LAMBDA( ArrivedFunction, [this]( Scene* pArrived )
+            { onArrived( pArrived ); } ) );
+        }
+
+        void updateRevealing( const Scene* pScene )
+        {
+            const bool bHere = pScene != nullptr && pScene->getHandleSerial() == _sceneSerial;
+            if ( bHere && _worlds._gameScope.get<GameSceneSubsystem>().isShowingLoadingScreen() )
+                return;
+            if ( bHere )
+                playArriveSequence( _route, *pScene );
+            finish();
+        }
+
+        void beginExit( const Scene& scene )
+        {
+            const optional<WorldTransitionStepDef>& exit = _route._transition._exit;
+            if ( exit.has_value() && exit->_cameraPreset.empty() == false )
+                _worlds._owner.holdView( findTraveler( scene ), exit->_cameraPreset );
+            if ( _route._exitSequence.empty() == false )
+                _exitSequence = playSequence( scene, _route._exitSequence );
+        }
+
+        bool isExitPlaying( const Scene& scene ) const
+        {
+            const GameObject* const              pOwner  = scene.getObjectManager()->resolveGameObject( _exitSequence );
+            const SequencePlayerComponent* const pPlayer = pOwner != nullptr ? pOwner->getComponent<SequencePlayerComponent>() : nullptr;
+            return pPlayer != nullptr && pPlayer->isActiveInHierarchy() && pPlayer->isPlaying(); // 꺼진 플레이어는 진행하지 않는다 — 기다리면 영영 떠나지 못한다
+        }
+
+        /** @brief 떠날 수 있으면 화면을 덮기 시작합니다. 아직이면 false 이고 다음 프레임에 다시 부른다. */
+        bool beginCover( const Scene& scene )
+        {
+            const expected<CatalogList> listCatalog = _worlds.loadCatalogs();
+            const bool                  bWaiting    = listCatalog.has_value() && needsSceneLoad( _route._target, scene ) && _worlds.isWaitingForSave( *listCatalog, scene );
+            if ( bWaiting )
+            {
+                _worlds.logSaveWait( _route._target._id, _route._bWaitLogged ); // 덮고 기다리면 검은 화면에 갇힌 것으로 보인다
+                return false;
+            }
+            if ( _worlds._gameScope.get<GameSceneSubsystem>().getScreenTransition().beginCover( _route._transition.getCoverEffect() ).has_value() == false )
+                return false; // 다른 전환이 덮는 중이다
+            if ( _route._transition._bKeepMusic == false )
+                GameSound::stopMusic();
+            return true;
+        }
+
+        void onArrived( Scene* pScene )
+        {
+            if ( _step != TransitionStep::Traveling )
+                return; // 세이브 불러오기가 전환을 먼저 버렸다
+            if ( pScene == nullptr )
+            {
+                finish();
+                return;
+            }
+            const bool              bNewScene = pScene->getHandleSerial() != _sceneSerial;
+            const GameObject* const pTraveler = bNewScene ? nullptr : findTraveler( *pScene ); // 씬을 바꾼 이동은 모두 함께 왔다
+            const bool              bGone     = bNewScene == false && _traveler.isValid() && pTraveler == nullptr;
+            _sceneSerial                      = pScene->getHandleSerial();
+            _step                             = TransitionStep::Revealing;
+            if ( bGone == false )
+                _worlds.applyArriveView( _route, pTraveler );
+        }
+
+        void finish()
+        {
+            const bool bCovered = _step == TransitionStep::Covering || _step == TransitionStep::Traveling || _step == TransitionStep::Revealing;
+            _step               = TransitionStep::None;
+            if ( bCovered )
+                _worlds._gameScope.get<GameSceneSubsystem>().getScreenTransition().reveal( _route._transition.getRevealEffect() );
+        }
+
+        /** @brief 씬 @p scene 에서 이동하는 사람입니다. 모두 가는 전환이거나 사라졌으면 nullptr 입니다. */
+        const GameObject* findTraveler( const Scene& scene ) const { return scene.getObjectManager()->resolveGameObject( _traveler ); }
+
+    private:
+        WorldSubsystem&  _worlds;
+        TransitionRoute  _route;
+        GameObjectHandle _traveler;     ///< 이동하는 사람. 무효면 모두
+        GameObjectHandle _exitSequence; ///< 나가는 시퀀스를 튼 오브젝트
+        uint64           _sceneSerial;  ///< 떠나는 씬, 도착한 뒤에는 도착한 씬
+        TransitionStep   _step;
+    };
+
+    TeleportType WorldSubsystem::TransitionRoute::getTeleport() const
+    {
+        return _transition._bKeepVelocity ? TeleportType::TeleportPhysics : TeleportType::ResetPhysics;
+    }
 
     void WorldSubsystem::WorldRecord::serializeState( StateIO& io )
     {
@@ -95,6 +270,7 @@ namespace sw
         , _owner{ owner }
         , _state{}
         , _travel{}
+        , _pTransition{ make_unique<TransitionController>( *this ) }
         , _listNeighborScene{}
         , _neighborAdded{}
         , _neighborSceneSerial{ 0 }
@@ -118,8 +294,9 @@ namespace sw
 
     void WorldSubsystem::shutdownSubsystem()
     {
-        _travel = nullopt;
-        _state  = SavedState{};
+        _pTransition = make_unique<TransitionController>( *this );
+        _travel      = nullopt;
+        _state       = SavedState{};
     }
 
     expected<WorldSubsystem::CatalogList> WorldSubsystem::loadCatalogs() const
@@ -134,16 +311,20 @@ namespace sw
         expected<WorldDef> target = findTravelTarget( worldID, entrance, pTraveler );
         if ( target.has_value() )
         {
-            beginTravel( std::move( *target ), entrance, pTraveler, onArrived );
+            beginTravel( std::move( *target ), entrance, pTraveler, TeleportType::ResetPhysics, onArrived );
             return true;
         }
-        // 데이터가 틀린 것만 오류다 — 잠긴 문 · 겹친 요청은 플레이 중에 늘 있다.
-        const Error::Type type = target.error().type();
-        if ( type == Error::Type::NotFound || type == Error::Type::InvalidArgument )
-            SW_LOG_ERROR_ID( "WorldSubsystem.TravelInvalid", "월드 '%#' 로 갈 수 없습니다: %#", worldID.c_str(), target.error() );
-        else
-            SW_LOG_INFO_ID( "WorldSubsystem.TravelRefused", "월드 '%#' 로 가지 않습니다: %#", worldID.c_str(), target.error() );
+        logRefusal( worldID, target.error() );
         return false;
+    }
+
+    void WorldSubsystem::logRefusal( const hashed_string& id, const Error& error )
+    {
+        const Error::Type type = error.type();
+        if ( type == Error::Type::NotFound || type == Error::Type::InvalidArgument )
+            SW_LOG_ERROR_ID( "WorldSubsystem.TravelInvalid", "'%#' 로 갈 수 없습니다: %#", id.c_str(), error );
+        else
+            SW_LOG_INFO_ID( "WorldSubsystem.TravelRefused", "'%#' 로 가지 않습니다: %#", id.c_str(), error );
     }
 
     bool WorldSubsystem::requestTravelToMap( string_view scenePath, const ArrivedFunction& onArrived )
@@ -163,23 +344,240 @@ namespace sw
         return requestTravel( pWorld->_id, hashed_string{}, nullptr, onArrived );
     }
 
+    bool WorldSubsystem::requestTransition( const hashed_string& transitionID, const GameObject* pTraveler )
+    {
+        expected<TransitionRoute> route = findLoadingRoute( transitionID, pTraveler );
+        if ( route.has_value() == false )
+        {
+            logRefusal( transitionID, route.error() );
+            return false;
+        }
+        if ( pTraveler != nullptr && _owner.isRemotePlayer( *pTraveler ) )
+            beginTravel( route->_target, route->_entrance, pTraveler, route->getTeleport(), ArrivedFunction{} );
+        else
+            _pTransition->begin( std::move( *route ), *MinigameSubsystem::findActivePlayScene(), pTraveler );
+        return true;
+    }
+
+    expected<WorldSubsystem::TransitionRoute> WorldSubsystem::findLoadingRoute( const hashed_string& transitionID, const GameObject* pTraveler ) const
+    {
+        const expected<const Scene*> scene = findSceneToLeave();
+        if ( scene.has_value() == false )
+            return unexpected( scene.error() );
+        const expected<CatalogList> listCatalog = loadCatalogs();
+        if ( listCatalog.has_value() == false )
+            return unexpected( listCatalog.error() );
+        const WorldDef* const     pCurrent    = findCurrentWorld( *listCatalog, **scene );
+        const WorldDef* const     pSceneWorld = WorldCatalog::findWorldOfScene( *listCatalog, ( *scene )->getSourcePath() );
+        expected<TransitionRoute> route       = findRoute( *listCatalog, transitionID, pCurrent != nullptr ? pCurrent->_id : hashed_string{}, pSceneWorld != nullptr ? pSceneWorld->_id : hashed_string{} );
+        if ( route.has_value() == false )
+            return route;
+        const WorldTransitionDef& transition = route->_transition;
+        if ( transition._seamless.has_value() )
+            return unexpected( Error{ Error::Type::InvalidArgument, "it has <Seamless> - put it on a teleport trigger with a Scene Link and walk through" } );
+        const expected<WorldDef> target = findTravelTarget( route->_target._id, route->_entrance, pTraveler );
+        if ( target.has_value() == false )
+            return unexpected( target.error() );
+        const expected<void> condition = route->_bReturning ? expected<void>{} : validateCondition( transition._when, transition._condition, **scene );
+        if ( condition.has_value() == false )
+            return unexpected( condition.error() );
+        return route;
+    }
+
+    expected<WorldSubsystem::TransitionRoute> WorldSubsystem::findRoute( const CatalogList& listCatalog, const hashed_string& transitionID, const hashed_string& currentID, const hashed_string& sceneID )
+    {
+        const WorldTransitionDef* const pTransition = WorldCatalog::findTransition( listCatalog, transitionID );
+        if ( pTransition == nullptr )
+            return unexpected( Error{ Error::Type::NotFound, "no *.worlds.xml of the game has this transition" } );
+        const hashed_string& from       = pTransition->_from.key();
+        const bool           bReturning = pTransition->_bTwoWay && currentID == pTransition->_to.key();
+        const bool           bAtStart   = from.empty() || from == currentID || from == sceneID;
+        if ( bReturning == false && bAtStart == false )
+            return unexpected( Error{ Error::Type::InvalidArgument, "the transition starts in another world", from.view() } );
+        const WorldDef* const pFrom   = WorldCatalog::findWorld( listCatalog, from );
+        const WorldDef* const pTarget = bReturning ? pFrom : WorldCatalog::findWorld( listCatalog, pTransition->_to.key() );
+        if ( pTarget == nullptr )
+            return unexpected( Error{ Error::Type::NotFound, "no *.worlds.xml of the game has the world it leads to" } );
+        TransitionRoute route;
+        route._transition = *pTransition;
+        route._target     = *pTarget;
+        route._entrance   = bReturning ? pTransition->_fromEntrance : pTransition->_entrance;
+        route._bReturning = bReturning;
+        // 시퀀스는 한 방향 전환에만 있다(`WorldTransitionDef::validateProperties`) — 되돌아가는 길에서는 둘 다 비었다.
+        const bool bExitSequence = pTransition->_exit.has_value() && pTransition->_exit->_sequence.empty() == false;
+        if ( pFrom != nullptr && bExitSequence )
+            route._exitSequence = pFrom->makeObjectName( pTransition->_exit->_sequence );
+        if ( pTransition->_arrive.has_value() && pTransition->_arrive->_sequence.empty() == false )
+            route._arriveSequence = pTarget->makeObjectName( pTransition->_arrive->_sequence );
+        return route;
+    }
+
+    expected<WorldSubsystem::TransitionRoute> WorldSubsystem::findSeamlessRoute( const hashed_string& transitionID, const GameObject& linkOwner ) const
+    {
+        const Scene* const pScene = MinigameSubsystem::findActivePlayScene();
+        if ( pScene == nullptr )
+            return unexpected( Error{ Error::Type::InvalidArgument, "there is no active scene to walk from" } );
+        const expected<CatalogList> listCatalog = loadCatalogs();
+        if ( listCatalog.has_value() == false )
+            return unexpected( listCatalog.error() );
+        const WorldTransitionDef* const pTransition = WorldCatalog::findTransition( *listCatalog, transitionID );
+        const WorldDef* const           pSceneWorld = WorldCatalog::findWorldOfScene( *listCatalog, pScene->getSourcePath() );
+        const hashed_string             sceneID     = pSceneWorld != nullptr ? pSceneWorld->_id : hashed_string{};
+        // 링크가 선 하위 레벨은 주인 이름의 머리말로 안다 — 링크가 올린 하위 레벨은 `_state._added` 에 없다.
+        const WorldDef* const pTo         = pTransition != nullptr ? WorldCatalog::findWorld( *listCatalog, pTransition->_to.key() ) : nullptr;
+        const WorldDef* const pFrom       = pTransition != nullptr ? WorldCatalog::findWorld( *listCatalog, pTransition->_from.key() ) : nullptr;
+        hashed_string         linkWorldID = sceneID;
+        for ( const WorldDef* const pWorld : { pTo, pFrom } )
+        {
+            const bool bSubLevel = pWorld != nullptr && pWorld->_entry == SceneEntryMode::SubLevel;
+            if ( bSubLevel && StringUtil::startsWith( linkOwner.getName().view(), pWorld->makeObjectName( hashed_string{} ).view() ) )
+                linkWorldID = pWorld->_id;
+        }
+        expected<TransitionRoute> route = findRoute( *listCatalog, transitionID, linkWorldID, sceneID );
+        if ( route.has_value() && route->_transition._seamless.has_value() == false )
+            return unexpected( Error{ Error::Type::InvalidArgument, "a Scene Link needs a transition with <Seamless> - remove the link to use the loading screen" } );
+        return route;
+    }
+
+    bool WorldSubsystem::connectSeamlessLink( const hashed_string& transitionID, SceneLinkComponent& link ) const
+    {
+        const expected<TransitionRoute> route = findSeamlessRoute( transitionID, link.getOwner() );
+        if ( route.has_value() == false )
+        {
+            logRefusal( transitionID, route.error() );
+            return false;
+        }
+        const WorldDef&               target    = route->_target;
+        const WorldEntranceDef* const pEntrance = target.findEntrance( route->_entrance );
+        if ( pEntrance == nullptr )
+        {
+            logRefusal( transitionID, Error{ Error::Type::NotFound, "the world has no such entrance", route->_entrance.view() } );
+            return false;
+        }
+        SceneLinkComponent::OtherSide otherSide;
+        if ( target._entry == SceneEntryMode::SubLevel )
+        {
+            otherSide._worldName     = target.makeSubLevelName();
+            otherSide._worldScene    = target._map;
+            otherSide._worldPosition = target._position;
+            otherSide._worldRotation = target._rotation;
+        }
+        otherSide._exitName        = pEntrance->_object.c_str();
+        otherSide._preloadDistance = route->_transition._seamless->_preloadDistance;
+        otherSide._bSeeThrough     = route->_transition._seamless->_bSeeThrough;
+        link.connectSeamless( otherSide );
+        return true;
+    }
+
+    bool WorldSubsystem::crossSeamless( const hashed_string& transitionID, SceneLinkComponent& link, GameObject& traveler )
+    {
+        const expected<TransitionRoute> route = findSeamlessRoute( transitionID, link.getOwner() );
+        if ( route.has_value() == false )
+        {
+            logRefusal( transitionID, route.error() );
+            return false;
+        }
+        const Scene&         scene     = *MinigameSubsystem::findActivePlayScene();
+        const expected<void> condition = route->_bReturning ? expected<void>{} : validateCondition( route->_transition._when, route->_transition._condition, scene );
+        if ( condition.has_value() == false )
+        {
+            logRefusal( transitionID, condition.error() );
+            return false;
+        }
+        if ( link.traverse( traveler ) == false )
+        {
+            logRefusal( transitionID, Error{ Error::Type::NotFound, "the entrance object is not loaded behind the link", route->_entrance.view() } );
+            return false;
+        }
+        if ( _owner.isRemotePlayer( traveler ) )
+            return true; // 그 플레이어의 화면은 이 기계에 없다
+        applyArriveView( *route, &traveler );
+        playArriveSequence( *route, scene );
+        return true;
+    }
+
+    void WorldSubsystem::applyArriveView( const TransitionRoute& route, const GameObject* pTraveler )
+    {
+        const optional<WorldTransitionStepDef>& arrive = route._transition._arrive;
+        if ( arrive.has_value() && arrive->_cameraPreset.empty() == false )
+            _owner.selectView( pTraveler, arrive->_cameraPreset );
+    }
+
+    void WorldSubsystem::playArriveSequence( const TransitionRoute& route, const Scene& scene )
+    {
+        if ( route._arriveSequence.empty() )
+            return;
+        const FlagName&  once   = route._transition._once;
+        GameFlags* const pFlags = once.isValid() ? IGameFlagsOwner::findWritableWorldFlags( scene.getObjectManager() ) : nullptr;
+        if ( once.isValid() && pFlags == nullptr )
+        {
+            SW_LOG_ERROR_ID( "WorldSubsystem.OnceWithoutFlags", "전환 '%#' 의 once 를 적을 판 상태가 도착한 씬에 없어 도착 시퀀스를 틀지 않습니다", route._transition._id.c_str() );
+            return;
+        }
+        if ( pFlags != nullptr && pFlags->hasFlag( once ) )
+            return;
+        const bool bPlayed = playSequence( scene, route._arriveSequence ).isValid();
+        if ( bPlayed && pFlags != nullptr )
+            pFlags->setFlag( once );
+    }
+
+    GameObjectHandle WorldSubsystem::playSequence( const Scene& scene, const hashed_string& objectName )
+    {
+        GameObject* const              pOwner  = scene.getObjectManager()->findGameObjectByName( objectName );
+        SequencePlayerComponent* const pPlayer = pOwner != nullptr ? pOwner->getComponent<SequencePlayerComponent>() : nullptr;
+        if ( pPlayer == nullptr )
+        {
+            SW_LOG_ERROR_ID( "WorldSubsystem.SequenceNotLoaded", "전환이 틀 시퀀스 오브젝트 '%#' 이 씬에 없거나 Sequence Player 를 들지 않았습니다", objectName.c_str() );
+            return {};
+        }
+        pPlayer->setLoopMode( LoopMode::Once ); // 반복하는 시퀀스는 끝나지 않아 전환이 나아가지 못한다
+        pPlayer->play();
+        return pOwner->getHandle();
+    }
+
+    bool WorldSubsystem::isTraveling() const
+    {
+        return _travel.has_value() || _pTransition->isLeaving();
+    }
+
     bool WorldSubsystem::isInMinigame() const
     {
         const MinigameSubsystem& minigame = _gameScope.get<MinigameSubsystem>();
         return minigame.getStack().isEmpty() == false || minigame.isEntering() || minigame.isLeaving() || minigame.isObserving();
     }
 
-    expected<WorldDef> WorldSubsystem::findTravelTarget( const hashed_string& worldID, const hashed_string& entrance, const GameObject* pTraveler ) const
+    expected<const Scene*> WorldSubsystem::findSceneToLeave() const
     {
         const Scene* const pScene = MinigameSubsystem::findActivePlayScene();
         if ( pScene == nullptr )
             return unexpected( Error{ Error::Type::Conflict, "there is no active scene to leave" } );
-        if ( _travel.has_value() || _gameScope.get<GameSceneSubsystem>().isTraveling() )
+        if ( isTraveling() || _gameScope.get<GameSceneSubsystem>().isTraveling() )
             return unexpected( Error{ Error::Type::Conflict, "another travel has not finished" } );
         if ( isInMinigame() )
             return unexpected( Error{ Error::Type::Conflict, "a minigame is open - its scene to return to is the one to leave" } );
         if ( _owner.isInServerWorld() )
             return unexpected( Error{ Error::Type::AccessDenied, "this is the server's world" } );
+        return pScene;
+    }
+
+    expected<void> WorldSubsystem::validateCondition( const string& when, const ConditionExpr& condition, const Scene& scene )
+    {
+        if ( when.empty() )
+            return {};
+        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findOpenOwner( scene.getObjectManager() );
+        const GameFlags* const pFlags = pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr; // `when` 은 월드 플래그만 받는다(`GameFlags::makeNameResolver`)
+        if ( pFlags == nullptr )
+            return unexpected( Error{ Error::Type::InvalidArgument, "it has 'when' but the scene to leave has no open game state to check it on" } );
+        if ( pFlags->evaluate( condition ) == false )
+            return unexpected( Error{ Error::Type::AccessDenied, "its 'when' is not met", when } );
+        return {};
+    }
+
+    expected<WorldDef> WorldSubsystem::findTravelTarget( const hashed_string& worldID, const hashed_string& entrance, const GameObject* pTraveler ) const
+    {
+        const expected<const Scene*> scene = findSceneToLeave();
+        if ( scene.has_value() == false )
+            return unexpected( scene.error() );
         const expected<CatalogList> listCatalog = loadCatalogs();
         if ( listCatalog.has_value() == false )
             return unexpected( listCatalog.error() );
@@ -188,19 +586,13 @@ namespace sw
             return unexpected( Error{ Error::Type::NotFound, "no *.worlds.xml of the game has this world" } );
         if ( entrance.empty() == false && pWorld->findEntrance( entrance ) == nullptr )
             return unexpected( Error{ Error::Type::NotFound, "the world has no such entrance", entrance.view() } );
-        if ( pWorld->_when.empty() == false )
-        {
-            IGameFlagsOwner* const pOwner = IGameFlagsOwner::findOpenOwner( pScene->getObjectManager() );
-            const GameFlags* const pFlags = pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr; // `when` 은 월드 플래그만 받는다(`GameFlags::makeNameResolver`)
-            if ( pFlags == nullptr )
-                return unexpected( Error{ Error::Type::InvalidArgument, "the world has 'when' but the scene to leave has no open game state to check it on" } );
-            if ( pFlags->evaluate( pWorld->_condition ) == false )
-                return unexpected( Error{ Error::Type::AccessDenied, "its 'when' is not met", pWorld->_when } );
-        }
+        const expected<void> condition = validateCondition( pWorld->_when, pWorld->_condition, **scene );
+        if ( condition.has_value() == false )
+            return unexpected( condition.error() );
         // 엔진에 서버 이동(클라이언트가 서버의 씬 전환을 따르는 길)이 없다 — 한 피어만 씬이 바뀌면 복제 대상이 갈린다(`MinigameSubsystem::validateEntry` 와 같은 규칙).
         const NetSessionSubsystem* const pNetSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
         const bool                       bSession    = pNetSession != nullptr && pNetSession->isActive();
-        if ( bSession && findCurrentWorld( *listCatalog, *pScene ) != pWorld )
+        if ( bSession && findCurrentWorld( *listCatalog, **scene ) != pWorld )
             return unexpected( Error{ Error::Type::Unsupported, "a net session is open - its peers do not follow a change of scene" } );
         const bool bEveryonePlaced = entrance.empty() == false && pTraveler == nullptr;
         if ( bSession && bEveryonePlaced )
@@ -208,7 +600,7 @@ namespace sw
         return *pWorld;
     }
 
-    void WorldSubsystem::beginTravel( WorldDef target, const hashed_string& entrance, const GameObject* pTraveler, const ArrivedFunction& onArrived )
+    void WorldSubsystem::beginTravel( WorldDef target, const hashed_string& entrance, const GameObject* pTraveler, TeleportType teleport, const ArrivedFunction& onArrived )
     {
         Travel travel;
         travel._target      = std::move( target );
@@ -217,6 +609,7 @@ namespace sw
         travel._traveler    = pTraveler != nullptr ? pTraveler->getHandle() : GameObjectHandle{};
         travel._sceneSerial = MinigameSubsystem::findActivePlayScene()->getHandleSerial();
         travel._serial      = ++_lastTravelSerial;
+        travel._teleport    = teleport;
         _travel             = std::move( travel );
     }
 
@@ -285,10 +678,11 @@ namespace sw
             if ( _sceneSerial != _gameScope.get<MinigameSubsystem>().getRestoredSceneSerial() )
                 _state._sceneRun = _state._runSerial;
         }
+        _pTransition->update( pScene );
         while ( _travel.has_value() && advanceTravel() )
         {
         }
-        if ( pScene != nullptr && _travel.has_value() == false )
+        if ( pScene != nullptr && isTraveling() == false )
             preloadNeighbors( *pScene );
     }
 
@@ -318,7 +712,7 @@ namespace sw
             case TravelStep::Requested:
                 return closeAddedWorld( *listCatalog, *pScene );
             case TravelStep::Closing:
-                return needsSceneLoad( *pScene ) ? leaveScene( *listCatalog, *pScene ) : openInScene( *listCatalog, *pScene );
+                return needsSceneLoad( _travel->_target, *pScene ) ? leaveScene( *listCatalog, *pScene ) : openInScene( *listCatalog, *pScene );
             case TravelStep::Opening:
                 return finishOpening( *pScene );
             case TravelStep::LoadingScene:
@@ -330,9 +724,9 @@ namespace sw
 
     bool WorldSubsystem::closeAddedWorld( const CatalogList& listCatalog, Scene& scene )
     {
-        if ( needsSceneLoad( scene ) && isWaitingForSave( listCatalog, scene ) )
+        if ( needsSceneLoad( _travel->_target, scene ) && isWaitingForSave( listCatalog, scene ) )
         {
-            logSaveWait(); // 연출 · 대화가 저장을 막은 동안 떠나면 이곳의 진행이 세이브에서 빠진다
+            logSaveWait( _travel->_target._id, _travel->_bWaitLogged ); // 연출 · 대화가 저장을 막은 동안 떠나면 이곳의 진행이 세이브에서 빠진다
             return false;
         }
         _travel->_saveBlock          = _owner.getSaveBlockList().block( hashed_string( kTravelSaveBlockReason ) );
@@ -383,7 +777,7 @@ namespace sw
         travel._saveBlock.reset(); // 막힌 동안에는 세이브 본문을 찍을 수 없다
         const bool bWaiting = isWaitingForSave( listCatalog, scene );
         if ( bWaiting )
-            logSaveWait(); // 하위 레벨을 내리는 사이 저장이 막혔다
+            logSaveWait( travel._target._id, travel._bWaitLogged ); // 하위 레벨을 내리는 사이 저장이 막혔다
         if ( const WorldDef* const pKept = bWaiting ? nullptr : findKeptWorld( listCatalog, scene ) )
         {
             WorldRecord record;
@@ -564,7 +958,7 @@ namespace sw
         {
             if ( _travel->_bRunEnded )
                 endRunFlags( *pScene );
-            (void)_owner.applyCarried(); // 얹지 못한 것마다 오류를 남긴다. 씬은 이미 섰으므로 끝은 그대로다
+            (void)_owner.applyCarried( _travel->_teleport ); // 얹지 못한 것마다 오류를 남긴다. 씬은 이미 섰으므로 끝은 그대로다
         }
         const bool bArrived = bHere && _travel->_bArrived;
         if ( bArrived )
@@ -580,7 +974,7 @@ namespace sw
         if ( pEntrance == nullptr )
             return;
         const GameObjectManager& manager = *scene.getObjectManager();
-        const GameObject* const  pObject = manager.findGameObjectByName( target.makeEntranceObjectName( *pEntrance ) );
+        const GameObject* const  pObject = manager.findGameObjectByName( target.makeObjectName( pEntrance->_object ) );
         if ( pObject == nullptr )
         {
             SW_LOG_ERROR_ID( "WorldSubsystem.EntranceNotLoaded", "월드 '%#' 의 입구 '%#' 오브젝트 '%#' 이 씬에 올라 있지 않아 자리를 옮기지 못했습니다 - 스트리밍 셀에 들지 않게 늘 올려 두십시오", target._id.c_str(),
@@ -590,7 +984,7 @@ namespace sw
         const bool              bEveryone = _travel->_bNewScene || _travel->_traveler.isValid() == false; // 떠난 씬의 오브젝트는 이 씬에 없다
         const GameObject* const pTraveler = bEveryone ? nullptr : manager.resolveGameObject( _travel->_traveler );
         if ( bEveryone || pTraveler != nullptr )
-            (void)_owner.placePlayersAt( *pObject, pTraveler ); // 까닭은 부른 쪽이 남긴다
+            (void)_owner.placePlayersAt( *pObject, pTraveler, _travel->_teleport ); // 까닭은 부른 쪽이 남긴다
         else
             SW_LOG_INFO_ID( "WorldSubsystem.TravelerGone", "월드 '%#' 로 가던 플레이어가 그 사이 사라져 입구에 세우지 않습니다", target._id.c_str() );
     }
@@ -601,17 +995,17 @@ namespace sw
         optional<WorldDef>    closed    = std::move( _travel->_closed );
         _travel                         = nullopt; // 받는 쪽이 다음 이동을 걸 수 있게 먼저 비운다
         if ( bReopen && closed.has_value() )
-            beginTravel( std::move( *closed ), hashed_string{}, nullptr, ArrivedFunction{} ); // 닫은 것이 없는 이동이라 또 져도 여기서 끝난다
+            beginTravel( std::move( *closed ), hashed_string{}, nullptr, TeleportType::ResetPhysics, ArrivedFunction{} ); // 닫은 것이 없는 이동이라 또 져도 여기서 끝난다
         if ( onArrived.isBound() )
             onArrived( pArrived );
     }
 
-    void WorldSubsystem::logSaveWait()
+    void WorldSubsystem::logSaveWait( const hashed_string& worldID, bool& inoutLogged )
     {
-        if ( _travel->_bWaitLogged )
+        if ( inoutLogged )
             return;
-        _travel->_bWaitLogged = true;
-        SW_LOG_INFO_ID( "WorldSubsystem.WaitingForSave", "월드 '%#' 로 가기를 미룹니다 - 저장이 막혀 있어('%#') 떠나는 곳을 세이브에 실을 수 없습니다", _travel->_target._id.c_str(),
+        inoutLogged = true;
+        SW_LOG_INFO_ID( "WorldSubsystem.WaitingForSave", "월드 '%#' 로 가기를 미룹니다 - 저장이 막혀 있어('%#') 떠나는 곳을 세이브에 실을 수 없습니다", worldID.c_str(),
                         _owner.getSaveBlockList().findBlockReason()->c_str() );
     }
 
@@ -649,9 +1043,8 @@ namespace sw
         return pKept != nullptr && pKept->shouldSaveState() && _owner.getSaveBlockList().isBlocked();
     }
 
-    bool WorldSubsystem::needsSceneLoad( const Scene& scene ) const
+    bool WorldSubsystem::needsSceneLoad( const WorldDef& target, const Scene& scene )
     {
-        const WorldDef& target = _travel->_target;
         return target._entry != SceneEntryMode::SubLevel && PathUtil::isSameAssetID( target._map.get(), scene.getSourcePath() ) == false;
     }
 
@@ -764,6 +1157,7 @@ namespace sw
 
     void WorldSubsystem::applySavedState( SavedState state )
     {
+        _pTransition->cancel(); // 이동의 끝 알림보다 먼저 버려야 그 알림을 도착으로 읽지 않는다
         if ( _travel.has_value() )
             closeTravel( nullptr, false ); // 얹을 진행도 세이브의 것이 대신한다
         _state                    = std::move( state );

@@ -303,18 +303,19 @@ SW_TEST_CASE( DataCatalogKeyTableTest, ElementRowFindsCatalogDefinitionKeys )
 }
 
 /**
- * @brief [DataCatalogKeyTableTest] 행동의 키 인자(`world.travel( world, entrance )`)는 글에 차례로 · 이름으로 적었든, 행동을 적은 원소의 속성으로 적었든 대조한다
+ * @brief [DataCatalogKeyTableTest] 행동의 키 인자(`world.travel( world, entrance )` · `world.transition( transition )`)는 글에 차례로 · 이름으로 적었든, 행동을 적은 원소의 속성으로 적었든 대조한다. 포탈이 가리키는 전환 · 전환이 가리키는 월드도 같다
  * @details 원소 줄만 보면 퀘스트 · 대화 · 볼륨이 가리키는 없는 월드가 쿠킹을 지나고, 그 문을 밟아야 드러난다. 표는 구운 것을 쓴다 — 행동 줄이 생성기에서 나오는지도 함께 본다.
  */
 SW_TEST_CASE( DataCatalogKeyTableTest, ActionArgumentsAreKeyUses )
 {
     const DataCatalogKeyTable table = DataCatalogKeyTable::makeBuilt();
-    constexpr const utf8*     kWorlds = R"(<Worlds><World id="mine" map="testproject/mine.scene.xml" entry="SceneSwitch"><Entrance name="gate" object="Gate"/></World></Worlds>)";
+    constexpr const utf8*     kWorlds = R"(<Worlds><World id="mine" map="testproject/mine.scene.xml" entry="SceneSwitch"><Entrance name="gate" object="Gate"/></World><Transition id="to_mine" to="mine" entrance="gate"/></Worlds>)";
     DataCatalogKeyCheck       valid( table );
     addDataText( valid, kWorlds, "worlds" );
     addDataText( valid, R"xml(<Quest onStart="flag.set(open); world.travel(mine, gate)"/>)xml", "positional" );
     addDataText( valid, R"xml(<Quest onStart="World.Travel(entrance=gate, world=&quot;mine&quot;)"/>)xml", "named" );
     addDataText( valid, R"(<Tree><Action task="world.travel" world="mine"/><item>world.travel(mine)</item></Tree>)", "attribute" );
+    addDataText( valid, R"(<Scene><TeleportTriggerComponent _transition="to_mine"/><item>world.transition(to_mine)</item></Scene>)", "transition" );
     addDataText( valid, R"xml(<Quest text="We use world.travel here, not world.travelled(nowhere)"/>)xml", "prose" );
     SW_EXPECT_TRUE( valid.isMentioned( R"xml(<Quest onStart="world.travel(mine)"/>)xml" ) );
     SW_EXPECT_FALSE( valid.isMentioned( R"xml(<QuestLine onStart="flag.set(open)"/>)xml" ) );
@@ -324,6 +325,9 @@ SW_TEST_CASE( DataCatalogKeyTableTest, ActionArgumentsAreKeyUses )
         R"xml(<Quest onStart="world.travel(nowhere, gate)"/>)xml",
         R"xml(<Quest onStart="world.travel(mine, entrance=roof)"/>)xml",
         R"(<Action task="world.travel" world="nowhere"/>)",
+        R"xml(<Quest onStart="world.transition(nowhere)"/>)xml",
+        R"(<Scene><TeleportTriggerComponent _transition="nowhere"/></Scene>)",
+        R"(<Worlds><Transition id="lost" to="nowhere"/></Worlds>)",
     };
     for ( const utf8* const pText : kArrBroken )
     {

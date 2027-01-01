@@ -135,6 +135,17 @@ namespace sw
         return pCamera != nullptr && ( pCamera->getRole() == CameraRole::Game || CameraManagerComponent::isViewTarget( manager, getOwner().getHandle() ) );
     }
 
+    void CameraDirectorComponent::collectViewDirectors( const GameObjectManager& manager, GameObjectHandle followed, vector<CameraDirectorComponent*>& outListDirector )
+    {
+        outListDirector.clear();
+        for ( CameraDirectorComponent* const pDirector : manager.getComponentRegistry().getAll<CameraDirectorComponent>() )
+        {
+            const bool bFollows = followed.isValid() == false || pDirector->isFollowing( followed );
+            if ( bFollows && pDirector->isViewDirector( manager ) )
+                outListDirector.push_back( pDirector );
+        }
+    }
+
     bool CameraDirectorComponent::isFollowing( GameObjectHandle object ) const
     {
         return _target == object || VectorUtil::contains( _listGroupTarget, object );

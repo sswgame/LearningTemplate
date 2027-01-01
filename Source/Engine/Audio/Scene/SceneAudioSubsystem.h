@@ -19,6 +19,7 @@
 
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/World/Object/Component/BlendVolumeHistory.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
@@ -142,6 +143,7 @@ namespace sw
         vector<EmitterMotion>                        _listEmitterMotion;      /**< 사본과 같은 순서의 이번 프레임 자리 · 속도(재사용)입니다. 워커는 자기 칸에만 쓴다. */
         vector<ZoneValue> _listZoneValue             SW_GUARDED_BY( _mutex ); /**< 지난 프레임의 스냅샷 세기입니다. */
         vector<ZoneValue>                            _listZoneCurrent;        /**< 이번 프레임의 스냅샷 세기(작업 목록)입니다. */
+        BlendVolumeHistory _zoneHistory              SW_GUARDED_BY( _mutex ); /**< 첫 리스너가 존마다 지금 섞고 있는 무게입니다. */
         vector<FollowedOneShot> _listFollowedOneShot SW_GUARDED_BY( _mutex ); /**< 오브젝트의 시계를 따라가는 한 번 소리들입니다. */
         GameObjectManager&                           _manager;                /**< 이 서비스를 가진 씬의 매니저입니다(카메라 · 물리 서비스를 찾는다). */
         AudioSubsystem*                              _pAudioSubsystem;        /**< 생성자로 받은 오디오 서비스(빌림)입니다. */

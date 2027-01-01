@@ -115,8 +115,8 @@ namespace sw
         [[nodiscard]] const WorldEntranceDef* findEntrance( const hashed_string& name ) const;
         /** @brief 하위 레벨로 얹을 때의 이름입니다(`world:<id>`). 미니게임 하위 레벨은 미니게임 이름을 그대로 쓴다 — 머리말이 있어 id 와 미니게임 이름이 같아도 한 씬에서 부딪히지 않는다. */
         [[nodiscard]] string makeSubLevelName() const;
-        /** @brief 입구 @p entrance 의 도착 오브젝트가 활성 씬에서 갖는 이름입니다 — 하위 레벨의 멤버는 `<하위 레벨 이름>/<이름>` 이다(`makeSubLevelName`). */
-        [[nodiscard]] hashed_string makeEntranceObjectName( const WorldEntranceDef& entrance ) const;
+        /** @brief 맵 씬의 오브젝트 @p object 가 활성 씬에서 갖는 이름입니다 — 하위 레벨의 멤버는 `<하위 레벨 이름>/<이름>` 이다(`makeSubLevelName`). */
+        [[nodiscard]] hashed_string makeObjectName( const hashed_string& object ) const;
 
         /** @brief 글만 보고 아는 조합(레이어 칸 · 자리 칸 · 겹친 입구 · 레이어 월드의 수명 · 제 시계를 가진 월드의 날짜 되돌리기 · 하위 레벨의 데려가기 칸)을 봅니다. 틀린 것마다 @p context 에 오류를 적고 하나라도 있으면 false 입니다. */
         [[nodiscard]] bool validateProperties( ValidationContext& context ) const;
@@ -126,5 +126,7 @@ namespace sw
          * @return 틀린 것마다 오류를 남기고 하나라도 있으면 false 입니다.
          */
         [[nodiscard]] bool validateScene( const SceneDocument& document ) const;
+        /** @brief 맵 씬 @p document 에 @p role 이 가리키는 오브젝트 @p object 가 있고 스트리밍 셀에 들지 않았는지 봅니다(입구 · 전환의 시퀀스). 아니면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool validateSceneObject( const SceneDocument& document, const hashed_string& object, string_view role ) const;
     };
 } // namespace sw

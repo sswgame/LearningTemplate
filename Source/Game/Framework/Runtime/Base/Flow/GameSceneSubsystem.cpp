@@ -172,6 +172,11 @@ namespace sw
             _titleSaveBlock = _saveBlockList.block( "scene.title" );
     }
 
+    bool GameSceneSubsystem::isShowingLoadingScreen() const
+    {
+        return _pLoadingScreen != nullptr && _pLoadingScreen->isShowing();
+    }
+
     bool GameSceneSubsystem::hasTitleScene() const
     {
         return _settings._titleScene.isSet();

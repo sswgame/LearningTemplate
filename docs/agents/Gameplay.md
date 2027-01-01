@@ -88,6 +88,7 @@
 - 키트는 모두 링크하고 게임 기능(`GameFeatureSubsystem`)이 등록 · 서비스 바인딩 · 컴포넌트(받는 이름 `GameFeatureReceiverComponent`)만 켜고 끈다(런타임 모듈 로드 · 언로드 금지).
 - 새 미니게임은 `hub.minigames.xml` 줄 · 맵 · 팩 카탈로그 · 입력 레이어 · 디렉터와 뷰 · `<묶음>_slice` 시나리오(이기는 판 · 지는 판) · 허브 입구 자리(`portalSlot`)를 함께 둔다. 입구 드나들기는 `hub_portals` 가 정의를 돌며 본다(시나리오를 고치지 않는다 — 하위 레벨 입구만 제 묶음을 쓴다). 키트에 더하는 규칙은 기본 꺼짐이고, 뽑기는 게임 안 재화만 쓴다.
 - 갈 수 있는 곳은 `*.worlds.xml` 한 줄(`WorldDef`)이다. 이동은 행동 `world.travel` 이나 `WorldSubsystem::requestTravel` 로 걸고 게임 코드가 씬을 직접 바꾸지 않는다. 판의 끝은 `WorldSubsystem::endRun`(행동 `run.end`) 하나다(Run 플래그와 Run 월드 기록을 함께 지운다). 방 · 시설 하나를 되돌리는 것은 판의 끝이 아니므로 제 플래그만 지운다. 미니게임(들어갔다 돌아오는 판)만 `MinigameSubsystem` 이 연다.
+- 월드로 가는 연출(나가기 · 화면 효과 · 도착 시퀀스 · 조건 · 속도와 음악 이음)은 같은 파일의 `<Transition>` 한 줄(`WorldTransitionDef`)이고, 포탈(`TeleportTriggerComponent::_transition`)과 행동 `world.transition` 은 id 만 가리킨다. 시퀀스를 손으로 튼 뒤 `world.travel` 을 잇지 않는다(건너뛰기 · 미리 읽기 · 저장 잠금이 빠진다). 걸어서 넘어가기(`<Seamless>`)는 링크가 있는 포탈과 `SubLevel` 월드만이다(두 월드를 함께 올린다).
 - 미니게임의 글꼴 · 색은 정의의 `uiTheme`(UI 테마 목록의 이름)으로 고르고, 화면 · 자막마다 따로 적지 않는다. 사용자가 고른 고대비 테마가 이긴다. 게임이 더하는 테마 · 글꼴 가족은 덮어쓰기 층(본보기 `game/layers/hub/pixel_fonts`)으로 엔진 목록에 얹고, 테마 시트에 글 크기를 적지 않는다(자막 크기 설정이 듣지 않는다).
 - 미니게임 카탈로그는 `ScopedGameFeature::registerCatalog<T>()` 로 받는다. 읽는 종류는 그 켜기 함수 한 곳에만 적고 미니게임 정의에 되적지 않는다(파일은 팩 매니페스트의 `<Data owner>` 줄). 카탈로그만 거는 키트는 켜기 함수를 쓰지 않고 `SW_GAME_FEATURE( Name, &ScopedGameFeature::activateCatalogFeature<A, B> )` 로 등록한다.
 - 범용 스크립트 VM 대신 `BehaviorTreeAsset` · `ConditionExpr` · `DialogueGraphAsset` · `AnimationGraphPlayer` 에 노드 · 식을 더한다.

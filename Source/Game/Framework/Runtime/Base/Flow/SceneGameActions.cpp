@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Flow/WorldDef.h"
 #include "Game/Framework/Runtime/Base/Flow/WorldSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/WorldTransitionDef.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
@@ -30,6 +31,16 @@ namespace sw
         CatalogKey<WorldDef> _world{};
         PROPERTY( Tooltip = "Entrance of that world to stand at - empty keeps the player where the scene puts them" )
         CatalogKey<WorldEntranceDef> _entrance{};
+    };
+
+    /** @brief `world.transition` 의 칸입니다(`world.transition(to_mine)`). */
+    REFLECT()
+    struct WorldTransitionActionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Transition to take (an id of a Transition line in *.worlds.xml)" )
+        CatalogKey<WorldTransitionDef> _transition{};
     };
 
     /** @brief `layer.set` 의 칸입니다(`layer.set(night, true)`). */
@@ -52,6 +63,15 @@ namespace sw
             GameObject* const     pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
             WorldSubsystem* const pWorlds = pTarget != nullptr ? GameInstanceSubsystem::findSubsystem<WorldSubsystem>() : nullptr;
             const bool            bGoing  = pWorlds != nullptr && pWorlds->requestTravel( params._world.key(), params._entrance.key(), pTarget );
+            return bGoing ? ActionResult::Succeeded : ActionResult::Failed;
+        }
+
+        /** @brief 대상이 가는 월드 전환을 겁니다(`WorldSubsystem::requestTransition`). `world.travel` 과 같은 규칙이다. */
+        ActionResult runWorldTransition( ActionContext& context, const WorldTransitionActionParams& params )
+        {
+            GameObject* const     pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
+            WorldSubsystem* const pWorlds = pTarget != nullptr ? GameInstanceSubsystem::findSubsystem<WorldSubsystem>() : nullptr;
+            const bool            bGoing  = pWorlds != nullptr && pWorlds->requestTransition( params._transition.key(), pTarget );
             return bGoing ? ActionResult::Succeeded : ActionResult::Failed;
         }
 
@@ -82,6 +102,7 @@ namespace sw
     } // namespace
 
     SW_GAME_ACTION( WorldTravel, "world.travel", WorldTravelActionParams, &runWorldTravel );
+    SW_GAME_ACTION( WorldTransition, "world.transition", WorldTransitionActionParams, &runWorldTransition );
     SW_GAME_ACTION( RunEnd, "run.end", EmptyParams, &runRunEnd );
     SW_GAME_ACTION( LayerSet, "layer.set", LayerSetActionParams, &runLayerSet );
 } // namespace sw

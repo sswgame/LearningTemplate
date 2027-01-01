@@ -12,6 +12,8 @@
 
 namespace sw
 {
+    enum class TeleportType : uint8; // Engine/World/Object/Component/SceneComponent.h
+
     class GameObject;
     class GameObjectManager;
 
@@ -28,15 +30,18 @@ namespace sw
         [[nodiscard]] bool capture( const GameObjectManager& manager, bool bProgress, bool bPlayer );
         /**
          * @brief 뜬 것을 도착한 씬 @p manager 에 얹습니다. 폰은 도착한 씬에서 서 있던 자리에 그대로 둡니다.
+         * @param teleport `ResetPhysics` 면 멈춰 세우고, `TeleportPhysics` 면 떠날 때의 속도를 잇습니다(달려 들어가는 전환).
          * @return 받을 판 상태 · 플레이어 번호가 없거나 읽지 못한 것이 있으면 그것마다 오류를 남기고 false 입니다(나머지는 얹는다).
          */
-        [[nodiscard]] bool apply( GameObjectManager& manager ) const;
+        [[nodiscard]] bool apply( GameObjectManager& manager, TeleportType teleport ) const;
         /**
          * @brief 씬 @p manager 의 플레이어 폰을 @p entrance 의 자리와 바라보는 쪽에 세웁니다.
+         * @details 바로 다시 쓰지 않게, 세운 사람을 그 씬의 전환 포탈(`TeleportTriggerComponent`)마다 도착할 사람으로 알린다 — 입구가 돌아가는 포탈 안에 있어도 되돌아가지 않는다.
          * @param pTraveler 이동한 플레이어의 폰이나 조종자 오브젝트입니다. nullptr 이면 모두 세웁니다(씬을 바꾼 이동).
+         * @param teleport `ResetPhysics` 면 멈춰 세우고, `TeleportPhysics` 면 몸이 보던 쪽과 입구가 바라보는 쪽의 차이만큼 속도와 시선을 함께 돌려 잇습니다(`GameObjectManager::traverseLink`).
          * @return 자리(씬 컴포넌트)가 없거나 @p pTraveler 가 폰을 쥔 플레이어가 아니면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool placePlayersAt( const GameObjectManager& manager, const GameObject& entrance, const GameObject* pTraveler );
+        [[nodiscard]] static bool placePlayersAt( GameObjectManager& manager, const GameObject& entrance, const GameObject* pTraveler, TeleportType teleport );
 
     private:
         /** @brief 플레이어 하나가 보던 파티 플래그(`FlagScope::Party`)입니다. 파티의 표에 있든 파티가 없어 플레이어의 표에 있든 같다. */
@@ -56,7 +61,7 @@ namespace sw
         };
 
         [[nodiscard]] bool applyProgress( const GameObjectManager& manager ) const;
-        [[nodiscard]] bool applyPlayer( const GameObjectManager& manager, const CarriedPlayer& player ) const;
+        [[nodiscard]] bool applyPlayer( const GameObjectManager& manager, const CarriedPlayer& player, TeleportType teleport ) const;
         /** @brief 파티 플래그를 그 플레이어가 도착한 씬에서 보는 표(파티의 것, 파티가 없으면 제 것)에 얹습니다. 플레이어 상태를 얹은 뒤에 부른다 — 그것이 플레이어의 표를 통째로 바꾼다. */
         [[nodiscard]] bool applyPartyFlags( const GameObjectManager& manager, const CarriedPartyFlags& party ) const;
 

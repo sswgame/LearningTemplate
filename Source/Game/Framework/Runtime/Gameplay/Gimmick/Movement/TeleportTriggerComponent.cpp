@@ -15,6 +15,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Flow/WorldSubsystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 
@@ -32,18 +33,32 @@ namespace sw
     void TeleportTriggerComponent::onBeginPlay()
     {
         TriggerComponent::onBeginPlay();
-        const GameObject&               owner = getOwner();
-        const SceneLinkComponent* const pLink = owner.getComponent<SceneLinkComponent>();
+        const GameObject&         owner = getOwner();
+        SceneLinkComponent* const pLink = owner.getComponent<SceneLinkComponent>();
         if ( pLink != nullptr && _destination.isValid() )
             SW_LOG_ERROR_ID( "TeleportTrigger.LinkAndDestination", "텔레포트 볼륨 '%#' 은 Scene Link 가 있으면 Destination 을 비워야 합니다 — 링크의 출구를 씁니다", owner.getName().c_str() );
         const bool bNoDestination = pLink != nullptr ? pLink->hasExit() == false : _destination.isValid() == false;
-        if ( bNoDestination )
+        if ( _transition.empty() == false )
+            beginTransitionPortal( pLink );
+        else if ( bNoDestination )
             SW_LOG_ERROR_ID( "TeleportTrigger.NoDestination", "Teleport trigger '%#' has no destination - nothing is moved", owner.getName().c_str() );
         _listPendingArrival.clear();
         for ( const GameObjectHandle& arrived : _listArrival )
         {
             _listPendingArrival.push_back( PendingArrival{ arrived, nullopt } );
         }
+    }
+
+    void TeleportTriggerComponent::beginTransitionPortal( SceneLinkComponent* pLink ) const
+    {
+        if ( _destination.isValid() )
+            SW_LOG_ERROR_ID( "TeleportTrigger.TransitionAndDestination", "텔레포트 볼륨 '%#' 은 Transition 이 있으면 Destination 을 비워야 합니다 - 도착할 곳은 전환이 정합니다", getOwnerName().c_str() );
+        const WorldSubsystem* const pWorlds = GameInstanceSubsystem::findSubsystem<WorldSubsystem>();
+        if ( pWorlds == nullptr )
+            return; // 게임 인스턴스 없이 선 씬(도구 · 테스트)이다 — 쓰려 할 때 알린다
+        // 링크가 없는 포탈은 들어설 때 본다 — 같은 전환을 조건이 맞을 때까지 거절하는 길이 그쪽 하나다.
+        if ( pLink != nullptr )
+            (void)pWorlds->connectSeamlessLink( _transition.key(), *pLink ); // 까닭은 부른 쪽이 남긴다. 너머가 비어 아무도 넘지 못한다
     }
 
     void TeleportTriggerComponent::onTick( TickContext& context )
@@ -206,16 +221,26 @@ namespace sw
         }
         GameObjectManager* const pManager = findMutableManager();
         GameObject* const        pTarget  = pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
+        WorldSubsystem* const    pWorlds  = _transition.empty() ? nullptr : GameInstanceSubsystem::findSubsystem<WorldSubsystem>();
+        if ( _transition.empty() == false && pWorlds == nullptr )
+        {
+            SW_LOG_ERROR_ID( "TeleportTrigger.NoWorldSubsystem", "텔레포트 볼륨 '%#' 의 전환 '%#' 을 쓸 게임 인스턴스가 없어 '%#' 를 옮기지 않습니다", getOwnerName().c_str(), _transition.c_str(), activator.getName().c_str() );
+            return false;
+        }
         if ( SceneLinkComponent* const pLink = getOwner().getComponent<SceneLinkComponent>() )
         {
             const bool bUnusable = _destination.isValid() || pTarget == nullptr;
             if ( bUnusable || pLink->canCross() == false )
                 return false; // 잘못 놓은 것은 시작할 때 알렸다. 닫힌 링크는 넘기지 않는다
+            if ( _transition.empty() == false )
+                return pWorlds != nullptr && pWorlds->crossSeamless( _transition.key(), *pLink, *pTarget );
             if ( pLink->traverse( *pTarget ) )
                 return true;
             SW_LOG_WARNING_ID( "TeleportTrigger.LinkHasNoExit", "텔레포트 볼륨 '%#' 의 링크에 출구가 없어 '%#' 를 넘기지 못했습니다", getOwnerName().c_str(), activator.getName().c_str() );
             return false;
         }
+        if ( pWorlds != nullptr )
+            return pWorlds->requestTransition( _transition.key(), &activator );
         GameObject* const           pDestination = pManager != nullptr ? pManager->resolveGameObject( _destination ) : nullptr;
         SceneComponent* const       pRoot        = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         const SceneComponent* const pPlace       = pDestination != nullptr ? pDestination->getPrimarySceneComponent() : nullptr;
@@ -239,6 +264,13 @@ namespace sw
         if ( pPair != nullptr && pPair->_enterButton.empty() )
             pPair->expectArrival( handle );
         return true;
+    }
+
+    void TeleportTriggerComponent::expectTransitionArrival( GameObjectHandle arrived )
+    {
+        const bool bWalksIn = _transition.empty() == false && _enterButton.empty();
+        if ( bWalksIn )
+            expectArrival( arrived );
     }
 
     void TeleportTriggerComponent::expectArrival( GameObjectHandle arrived )

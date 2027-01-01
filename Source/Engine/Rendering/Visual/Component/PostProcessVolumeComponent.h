@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    class ComponentRegistry;
+    class GameObjectManager;
 
     /**
      * @class PostProcessVolumeComponent
@@ -53,9 +53,10 @@ namespace sw
 
         /**
          * @brief @p base(카메라 자신의 값) 위에 @p position 에 닿는 볼륨들을 우선순위 순으로 섞은 값입니다(`BlendVolumeComponent::blendAt`).
-         * @param registry 볼륨이 등록된 씬의 컴포넌트 레지스트리
+         * @param manager 볼륨이 등록된 씬. 블렌드 시간은 그 세계 시계로 흐른다
+         * @param inoutHistory 카메라가 드는 볼륨 무게(`CameraComponent::getVolumeHistory`)
          */
-        static PostProcessSettings resolveAt( const ComponentRegistry& registry, const float3& position, const PostProcessSettings& base );
+        static PostProcessSettings resolveAt( const GameObjectManager& manager, const float3& position, const PostProcessSettings& base, BlendVolumeHistory& inoutHistory );
 
     private:
         PROPERTY( Category = "Post Process", DisplayName = "Values", Tooltip = "Post-process values this volume applies (only the fields listed in Overrides)" )

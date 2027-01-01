@@ -8,12 +8,16 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    enum class TeleportType : uint8; // Engine/World/Object/Component/SceneComponent.h
+
+    struct CameraPresetDef;
     struct SaveBody;
     class FrameTimeBudget;
     class GameObject;
@@ -67,12 +71,19 @@ namespace sw
         [[nodiscard]] virtual optional<int32> findGameDay() const = 0;
         /** @brief 떠나는 활성 씬에서 도착할 씬으로 데려갈 상태를 뜹니다(`CarriedState::capture`). 앞의 것은 버린다. 쓰지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] virtual bool captureCarried( bool bProgress, bool bPlayer ) = 0;
-        /** @brief 뜬 상태를 활성 씬에 얹고 버립니다(`CarriedState::apply`). 얹지 못한 것이 있으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] virtual bool applyCarried() = 0;
+        /** @brief 뜬 상태를 활성 씬에 얹고 버립니다(`CarriedState::apply`). @p teleport 가 `TeleportPhysics` 면 속도도 데려옵니다. 얹지 못한 것이 있으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool applyCarried( TeleportType teleport ) = 0;
         /**
          * @brief 활성 씬의 플레이어 폰을 @p entrance 에 세웁니다(`CarriedState::placePlayersAt`). 자리가 없는 오브젝트거나 @p pTraveler 가 플레이어가 아니면 오류를 남기고 false 입니다.
          * @param pTraveler 이동한 플레이어의 폰이나 조종자 오브젝트입니다. nullptr 이면 모두 세웁니다.
+         * @param teleport `TeleportPhysics` 면 달리던 속도를 입구가 바라보는 쪽으로 돌려 지킵니다.
          */
-        [[nodiscard]] virtual bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler ) = 0;
+        [[nodiscard]] virtual bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler, TeleportType teleport ) = 0;
+        /** @brief 이동하는 오브젝트 @p traveler 가 다른 기계의 플레이어가 조종하는 폰(이나 그 조종자)이면 true 입니다 — 화면 효과 · 카메라를 이 기계의 화면에 걸지 않는다. */
+        [[nodiscard]] virtual bool isRemotePlayer( const GameObject& traveler ) const = 0;
+        /** @brief @p pTraveler(nullptr 이면 모두)를 따라가는 화면 카메라를 프리셋 @p preset 에 붙듭니다. 빈 키면 놓습니다. 저장하지 않으므로 떠난 씬으로 돌아와도 남지 않는다. */
+        virtual void holdView( const GameObject* pTraveler, const CatalogKey<CameraPresetDef>& preset ) = 0;
+        /** @brief @p pTraveler(nullptr 이면 모두)를 따라가는 화면 카메라의 선택 프리셋을 @p preset 으로 바꿉니다(`camera.preset` 과 같다). */
+        virtual void selectView( const GameObject* pTraveler, const CatalogKey<CameraPresetDef>& preset ) = 0;
     };
 } // namespace sw

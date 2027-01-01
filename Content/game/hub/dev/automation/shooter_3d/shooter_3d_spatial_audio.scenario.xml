@@ -15,12 +15,12 @@
 
 	<DevCommand line="object.place ArenaReverbZone 0 2 -16"/>
 	<DevCommand line="object.place ArenaAmbience 0 2 -16"/>
-	<WaitUntil watch="Audio.ReverbIntensity" key="Cave" atLeast="0.99" timeoutFrames="10"/>
+	<WaitUntil watch="Audio.ReverbIntensity" key="Cave" atLeast="0.99" timeoutFrames="60"/> <!-- 존의 블렌드 시간(0.5 초 = 30 프레임)에 걸쳐 오르내린다 -->
 	<WaitUntil watch="Audio.EmitterDistance" target="ArenaAmbience" atMost="0.01" timeoutFrames="10"/>
 
 	<DevCommand line="object.place ArenaReverbZone -15 2 15"/>
 	<DevCommand line="object.place ArenaAmbience 15 2 15"/>
-	<WaitUntil watch="Audio.ReverbIntensity" key="Cave" atMost="0.01" timeoutFrames="10"/>
+	<WaitUntil watch="Audio.ReverbIntensity" key="Cave" atMost="0.01" timeoutFrames="60"/>
 	<WaitUntil watch="Audio.EmitterDistance" target="ArenaAmbience" atLeast="10" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

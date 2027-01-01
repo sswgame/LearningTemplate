@@ -23,13 +23,13 @@ namespace sw
         return name;
     }
 
-    hashed_string WorldDef::makeEntranceObjectName( const WorldEntranceDef& entrance ) const
+    hashed_string WorldDef::makeObjectName( const hashed_string& object ) const
     {
         if ( _entry != SceneEntryMode::SubLevel )
-            return entrance._object;
+            return object;
         string name = makeSubLevelName();
         name.append( "/" );
-        name.append( entrance._object.view() );
+        name.append( object.view() );
         return hashed_string( name );
     }
 
@@ -103,17 +103,24 @@ namespace sw
         }
         for ( const WorldEntranceDef& entrance : _listEntrance )
         {
-            const string_view object = entrance._object.view();
-            if ( VectorUtil::containsBy<&SceneDocument::GameObjectNode::_name>( document._listGameObjectNode, object ) )
-                continue;
-            const SceneDocument::StreamingCell* const pCell = VectorUtil::findIf( document._listStreamingCell, [object]( const SceneDocument::StreamingCell& cell )
-            { return VectorUtil::containsBy<&SceneDocument::GameObjectNode::_name>( cell._listGameObjectNode, object ); } );
-            if ( pCell != nullptr )
-                SW_LOG_ERROR_ID( "WorldDef.EntranceInStreamingCell", "월드 '%#': 입구 '%#' 의 도착 오브젝트 '%#' 이 씬 '%#' 의 스트리밍 셀에 들어 도착할 때 올라 있지 않을 수 있습니다 - 오브젝트에 _bAlwaysLoaded=\"true\" 를 적으십시오", pID, entrance._id.c_str(), object, _map.c_str() );
-            else
-                SW_LOG_ERROR_ID( "WorldDef.EntranceObjectMissing", "월드 '%#': 입구 '%#' 의 도착 오브젝트 '%#' 이 씬 '%#' 에 없습니다", pID, entrance._id.c_str(), object, _map.c_str() );
-            bValid = false;
+            string role{ "입구 " };
+            role.append( entrance._id.view() );
+            bValid = validateSceneObject( document, entrance._object, role ) && bValid;
         }
         return bValid;
+    }
+
+    bool WorldDef::validateSceneObject( const SceneDocument& document, const hashed_string& object, string_view role ) const
+    {
+        const string_view name = object.view();
+        if ( VectorUtil::containsBy<&SceneDocument::GameObjectNode::_name>( document._listGameObjectNode, name ) )
+            return true;
+        const SceneDocument::StreamingCell* const pCell = VectorUtil::findIf( document._listStreamingCell, [name]( const SceneDocument::StreamingCell& cell )
+        { return VectorUtil::containsBy<&SceneDocument::GameObjectNode::_name>( cell._listGameObjectNode, name ); } );
+        if ( pCell != nullptr )
+            SW_LOG_ERROR_ID( "WorldDef.ObjectInStreamingCell", "월드 '%#': '%#' 의 오브젝트 '%#' 이 씬 '%#' 의 스트리밍 셀에 들어 쓸 때 올라 있지 않을 수 있습니다 - 오브젝트에 _bAlwaysLoaded=\"true\" 를 적으십시오", _id.c_str(), role, name, _map.c_str() );
+        else
+            SW_LOG_ERROR_ID( "WorldDef.ObjectMissing", "월드 '%#': '%#' 의 오브젝트 '%#' 이 씬 '%#' 에 없습니다", _id.c_str(), role, name, _map.c_str() );
+        return false;
     }
 } // namespace sw

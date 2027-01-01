@@ -5,6 +5,8 @@
  *          언리얼은 여행 URL 과 레벨 스트리밍에, 유니티는 `SceneManager` 호출에 이 결정을 흩어 두고 떠난 곳의 상태는 게임이 손으로 저장한다.
  *          상태는 새로 뜨지 않고 있는 것을 쓴다: 씬은 `SuspendedScene`(미니게임이 덮은 씬과 같은 형식), 하위 레벨은 `SceneSubLevelSubsystem::stashSubLevel`, 데이터 레이어는 바탕 씬.
  *          이동은 어디서 끝나든(도착 · 실패 · 다른 이동에 밀림) 자리 하나(`completeTravel`)에서 맺는다 — 씬이 바뀌었으면 데려온 진행을 얹은 뒤에야 저장을 풀고 알린다.
+ *          전환(`requestTransition`, `<Transition>` 한 줄)은 이 이동의 앞뒤에 연출을 붙인 것이다 — 나가는 시퀀스 · 카메라 → 화면 덮기 → 이동 → 로딩 화면이 닫히면 드러내기 · 도착 시퀀스.
+ *          시퀀스를 건너뛰면 그 시퀀스의 끝 상태가 적용되고(`SequencePlayerComponent::skipToEnd`) 전환은 다음 걸음으로 간다.
  *          찍기 · 도착은 모두 `update`(틱 밖)에서 한다 — 되살린 씬은 활성이 된 프레임에 아직 시작하지 않았고, 플레이어 조종자는 그 첫 틱이 세운다.
  *          shortcut: 되살린 씬의 첫 틱은 데려온 진행을 얹기 앞이라 떠날 때의 플래그로 돈다. 그 한 틱에 플래그로 갈리는 규칙이 생기면 씬이 시작하기 앞에 얹을 자리를 판 상태에 낸다.
  *          shortcut: 떠난 씬을 되살리면 파생 인스턴스 상태(`GameInstance::getStateInstance`)도 떠날 때로 돌아간다. 지금은 그 상태를 든 게임이 없다 — 생기면 데려가는 것(`CarriedState`)에 더한다.
@@ -17,6 +19,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
@@ -24,6 +27,7 @@
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Base/Flow/WorldDef.h"
+#include "Game/Framework/Runtime/Base/Flow/WorldTransitionDef.h"
 #include "Game/Framework/Runtime/Base/Save/SuspendedScene.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
@@ -35,9 +39,12 @@ namespace sw
     class GameObject;
     class IGameStateHost;
     class Scene;
+    class SceneLinkComponent;
     class SubsystemCollection;
     class WorldCatalog;
     struct GamePack;
+
+    enum class TeleportType : uint8; // Engine/World/Object/Component/SceneComponent.h
 
     /**
      * @class WorldSubsystem
@@ -102,8 +109,24 @@ namespace sw
         [[nodiscard]] bool requestTravel( const hashed_string& worldID, const hashed_string& entrance, const GameObject* pTraveler, const ArrivedFunction& onArrived = {} );
         /** @brief 씬 @p scenePath 를 여는 월드로 이동을 겁니다(자리는 @p onArrived 가 정한다 — 타일 맵의 워프). 그 씬을 여는 월드 줄이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool requestTravelToMap( string_view scenePath, const ArrivedFunction& onArrived );
-        /** @brief 건 이동이 아직 끝나지 않았으면 true 입니다 — 도착한 씬이 이미 도는 첫 프레임도 든다. 그동안 미니게임은 들어가지 않는다(`MinigameSubsystem::enter`). */
-        [[nodiscard]] bool isTraveling() const { return _travel.has_value(); }
+        /**
+         * @brief 전환 @p transitionID(`<Transition>`)로 이동을 겁니다. 틱 도중에 불러도 됩니다 — 다음 `update` 부터 연출하고 옮긴다.
+         * @details 도착 월드에서 부른 양방향 전환은 떠나온 월드로 되돌아간다. 다른 기계의 플레이어(@p pTraveler)면 이 기계의 화면을 덮지 않고 옮기기만 한다.
+         *          shortcut: 그 플레이어의 화면에는 연출이 나오지 않는다 — 클라이언트에 전환을 알리는 복제가 생기면 그쪽에서 튼다.
+         * @param pTraveler 이동하는 플레이어의 폰이나 조종자 오브젝트입니다. nullptr 이면 모두다(`requestTravel` 과 같다).
+         * @return 없는 전환이거나, `when` 이 거짓이거나, `from` 이 아닌 월드에서 불렀거나, 걸어서 넘는(`<Seamless>`) 전환이거나, `requestTravel` 이 거절할 이동이면 까닭을 알리고 false 입니다.
+         */
+        [[nodiscard]] bool requestTransition( const hashed_string& transitionID, const GameObject* pTraveler );
+        /**
+         * @brief 걸어서 넘는 전환 @p transitionID(`<Seamless>`)가 가리키는 월드로 링크 @p link 의 너머를 채웁니다. 링크 주인이 도착 월드의 하위 레벨에 있으면 되돌아가는 쪽이다.
+         * @details 이렇게 선 하위 레벨은 링크가 올리고 내린다(`SceneLinkSubsystem`) — 이 흐름의 더해 연 월드가 아니라 기록(`WorldRecord`)도 남지 않는다.
+         * @return 없는 전환이거나 걸어서 넘는 전환이 아니거나 `from` 이 아닌 월드에 놓은 링크면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool connectSeamlessLink( const hashed_string& transitionID, SceneLinkComponent& link ) const;
+        /** @brief 전환 @p transitionID 의 `when` 이 맞으면 @p traveler 를 링크 @p link 너머로 넘기고 도착 연출(카메라 · 시퀀스)을 겁니다. 넘기지 않았으면 까닭을 알리고 false 입니다. 틱 밖에서만 부른다. */
+        [[nodiscard]] bool crossSeamless( const hashed_string& transitionID, SceneLinkComponent& link, GameObject& traveler );
+        /** @brief 건 이동이 아직 끝나지 않았으면 true 입니다 — 나가는 연출과 도착한 씬이 이미 도는 첫 프레임도 든다. 그동안 미니게임은 들어가지 않는다(`MinigameSubsystem::enter`). */
+        [[nodiscard]] bool isTraveling() const;
         /** @brief 지금 있는 월드의 id 입니다(더해 연 월드가 먼저다). 월드 줄이 없는 씬이면 빈 이름입니다. */
         [[nodiscard]] hashed_string findCurrentWorldID() const;
         /**
@@ -137,6 +160,33 @@ namespace sw
             Opening,      ///< 연 것이 다 서면 도착이다
             Ending,       ///< 끝이 정해졌다(`endTravel`) — 지금 씬이 시작했으면 맺는다(`completeTravel`)
         };
+        /** @brief 전환의 단계입니다. */
+        ENUM()
+        enum class TransitionStep : uint8
+        {
+            None = 0,
+            Requested, ///< 나가는 카메라 · 시퀀스를 건다. 도착할 씬은 이때부터 미리 읽는다
+            Leaving,   ///< 나가는 시퀀스가 끝나기를 기다린다. 떠나는 씬을 세이브에 실어야 하는데 저장이 막혔으면 풀리기도 기다린다
+            Covering,  ///< 화면이 다 덮이기를 기다린다
+            Traveling, ///< 덮인 동안 이동(`Travel`)이 돈다
+            Revealing, ///< 도착했다. 로딩 화면이 닫히면 도착 시퀀스를 틀고 드러낸다
+        };
+        class TransitionController; ///< 하는 전환 하나의 흐름(WorldSubsystem.cpp)
+
+        /** @brief 전환 하나가 지금 있는 곳에서 어디로 가는지입니다. */
+        struct TransitionRoute
+        {
+            WorldTransitionDef _transition;
+            WorldDef           _target;         ///< 도착할 월드(되돌아가면 `_from`)
+            hashed_string      _entrance;       ///< 도착할 입구
+            hashed_string      _exitSequence;   ///< 나가는 시퀀스를 든 오브젝트의 지금 씬 안 이름. 없으면 빈 이름
+            hashed_string      _arriveSequence; ///< 도착 시퀀스를 든 오브젝트의 도착한 씬 안 이름. 없으면 빈 이름
+            bool               _bReturning{ false };
+            bool               _bWaitLogged{ false }; ///< 세이브를 기다린다고 한 번 남겼는지
+
+            /** @brief 도착해 속도를 잇는지 멈추는지입니다. */
+            TeleportType getTeleport() const;
+        };
         /** @brief 하는 이동 하나입니다. */
         struct Travel
         {
@@ -150,6 +200,7 @@ namespace sw
             GameObjectHandle      _traveler;         ///< 이동하는 사람. 무효면 모두
             uint64                _sceneSerial{ 0 }; ///< 이동이 서 있는 활성 씬(`Scene::getHandleSerial`) — 달라졌으면 다른 이동에 밀렸다
             uint32                _serial{ 0 };      ///< 늦게 온 씬 로드의 끝을 가른다
+            TeleportType          _teleport{};       ///< 도착해 멈춰 세우는지, 달리던 속도를 잇는지
             TravelStep            _step{ TravelStep::Requested };
             bool                  _bWaitLogged{ false };
             bool                  _bNewScene{ false };      ///< 씬이 바뀌었다 — 끝이 어떻든 데려온 상태를 얹는다
@@ -158,9 +209,31 @@ namespace sw
             bool                  _bArrived{ false };       ///< `Ending` 의 끝이 도착이다
         };
 
+        /** @brief 지금 떠날 수 있는 활성 씬입니다. 이동 중이거나 미니게임 안이거나 서버의 월드면 그 까닭입니다. */
+        [[nodiscard]] expected<const Scene*> findSceneToLeave() const;
         /** @brief 이동할 월드를 찾고 지금 갈 수 있는지 봅니다. 못 가면 그 까닭입니다. */
         [[nodiscard]] expected<WorldDef> findTravelTarget( const hashed_string& worldID, const hashed_string& entrance, const GameObject* pTraveler ) const;
-        void                             beginTravel( WorldDef target, const hashed_string& entrance, const GameObject* pTraveler, const ArrivedFunction& onArrived );
+        void                             beginTravel( WorldDef target, const hashed_string& entrance, const GameObject* pTraveler, TeleportType teleport, const ArrivedFunction& onArrived );
+        /** @brief 이동이나 전환 @p id 를 거절한 까닭 @p error 를 알립니다 — 데이터가 틀린 것만 오류이고, 잠긴 문 · 겹친 요청은 정보다. */
+        static void logRefusal( const hashed_string& id, const Error& error );
+        /** @brief 조건 식 @p when(컴파일한 것이 @p condition)을 씬 @p scene 의 월드 플래그로 봅니다. 맞지 않거나 볼 플래그가 없으면 그 까닭입니다. */
+        [[nodiscard]] static expected<void> validateCondition( const string& when, const ConditionExpr& condition, const Scene& scene );
+        /**
+         * @brief 전환 @p transitionID 가 @p currentID 에서 가리키는 곳입니다. 찾지 못하면 그 까닭입니다.
+         * @param currentID 지금 있는 월드(더해 연 월드가 먼저)입니다.
+         * @param sceneID 바탕 씬의 월드입니다 — 그 위에 더해 연 월드에서도 바탕의 전환을 쓴다.
+         */
+        [[nodiscard]] static expected<TransitionRoute> findRoute( const CatalogList& listCatalog, const hashed_string& transitionID, const hashed_string& currentID, const hashed_string& sceneID );
+        /** @brief 지금 있는 곳에서 화면을 덮고 가는 전환 @p transitionID 가 가리키는 곳입니다. 지금 갈 수 없으면 그 까닭입니다. */
+        [[nodiscard]] expected<TransitionRoute> findLoadingRoute( const hashed_string& transitionID, const GameObject* pTraveler ) const;
+        /** @brief 링크 주인 @p linkOwner 가 선 곳에서 걸어서 넘는 전환 @p transitionID 가 가리키는 곳입니다. 찾지 못하면 그 까닭입니다. */
+        [[nodiscard]] expected<TransitionRoute> findSeamlessRoute( const hashed_string& transitionID, const GameObject& linkOwner ) const;
+        /** @brief 전환 @p route 의 도착 카메라를 활성 씬에 겁니다. @p pTraveler 가 nullptr 이면 모두의 화면이다. */
+        void applyArriveView( const TransitionRoute& route, const GameObject* pTraveler );
+        /** @brief 도착한 씬 @p scene 에서 전환 @p route 의 도착 시퀀스를 틉니다(`once` 면 처음 한 번만). */
+        static void playArriveSequence( const TransitionRoute& route, const Scene& scene );
+        /** @brief 씬 @p scene 의 오브젝트 @p objectName 이 든 시퀀스를 한 번 틉니다. 튼 오브젝트이고, 없으면 오류를 남기고 무효입니다. */
+        static GameObjectHandle playSequence( const Scene& scene, const hashed_string& objectName );
         /** @brief 단계를 하나 넘깁니다(아래 다섯도 같다). 다음 단계를 이 프레임에 이어 해도 되면 true 입니다. 이동을 맺었으면 `_travel` 이 비고 false 입니다. */
         bool advanceTravel();
         bool closeAddedWorld( const CatalogList& listCatalog, Scene& scene );
@@ -178,8 +251,8 @@ namespace sw
         void placeAtEntrance( const Scene& scene );
         /** @brief 이동을 비우고 @p pArrived 로 알립니다. @p bReopen 이면 닫은 월드를 다시 여는 이동을 겁니다. `completeTravel` 과 상태를 통째로 바꾸는 `applySavedState` 만 부른다. */
         void closeTravel( Scene* pArrived, bool bReopen );
-        /** @brief 저장이 풀리기를 기다린다고 이동마다 한 번 남깁니다. */
-        void logSaveWait();
+        /** @brief 월드 @p worldID 로 가려고 저장이 풀리기를 기다린다고 한 번(@p inoutLogged) 남깁니다. */
+        void logSaveWait( const hashed_string& worldID, bool& inoutLogged );
 
         /** @brief 미니게임에 들어 있거나 드나드는 중이면 true 입니다 — 활성 씬이 이 흐름의 것이 아니다. */
         [[nodiscard]] bool isInMinigame() const;
@@ -196,8 +269,8 @@ namespace sw
         const WorldDef* findKeptWorld( const CatalogList& listCatalog, const Scene& scene ) const;
         /** @brief 떠나는 씬을 세이브에 실어야 하는데 지금 저장이 막혔으면 true 입니다. */
         bool isWaitingForSave( const CatalogList& listCatalog, const Scene& scene ) const;
-        /** @brief 이동의 월드가 활성 씬 @p scene 이 아닌 씬에 있으면 true 입니다. */
-        bool needsSceneLoad( const Scene& scene ) const;
+        /** @brief 월드 @p target 이 활성 씬 @p scene 이 아닌 씬에 있으면 true 입니다. */
+        static bool needsSceneLoad( const WorldDef& target, const Scene& scene );
 
         WorldRecord* findRecord( const hashed_string& worldID, string_view scenePath );
         void         removeRecord( const hashed_string& worldID, string_view scenePath );
@@ -210,15 +283,16 @@ namespace sw
         void preloadNeighbors( const Scene& scene );
 
     private:
-        SubsystemCollection& _gameScope;
-        const GamePack&      _gamePack;
-        IGameStateHost&      _owner;
-        SavedState           _state; ///< shortcut: 떠난 씬마다 봉투를 메모리와 세이브에 통째로 든다. 들를 곳이 많아 세이브 크기가 문제되면 처음 상태와의 차이만 싣는다
-        optional<Travel>     _travel;
-        vector<string>       _listNeighborScene;   ///< 지금 월드의 이웃이 여는 씬
-        hashed_string        _neighborAdded;       ///< `_listNeighborScene` 을 모은 때 더해 연 월드
-        uint64               _neighborSceneSerial; ///< `_listNeighborScene` 을 모은 씬
-        uint64               _sceneSerial;         ///< 마지막으로 본 활성 씬
-        uint32               _lastTravelSerial;
+        SubsystemCollection&             _gameScope;
+        const GamePack&                  _gamePack;
+        IGameStateHost&                  _owner;
+        SavedState                       _state; ///< shortcut: 떠난 씬마다 봉투를 메모리와 세이브에 통째로 든다. 들를 곳이 많아 세이브 크기가 문제되면 처음 상태와의 차이만 싣는다
+        optional<Travel>                 _travel;
+        unique_ptr<TransitionController> _pTransition;         ///< 하는 전환. 늘 있다
+        vector<string>                   _listNeighborScene;   ///< 지금 월드의 이웃이 여는 씬
+        hashed_string                    _neighborAdded;       ///< `_listNeighborScene` 을 모은 때 더해 연 월드
+        uint64                           _neighborSceneSerial; ///< `_listNeighborScene` 을 모은 씬
+        uint64                           _sceneSerial;         ///< 마지막으로 본 활성 씬
+        uint32                           _lastTravelSerial;
     };
 } // namespace sw

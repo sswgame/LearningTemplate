@@ -6,7 +6,6 @@
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
@@ -50,11 +49,12 @@ namespace sw
             const GameObjectManager* const pManager = pTarget != nullptr ? pTarget->getManager() : nullptr;
             if ( pManager == nullptr )
                 return ActionResult::Failed;
+            vector<CameraDirectorComponent*> listDirector;
+            CameraDirectorComponent::collectViewDirectors( *pManager, pTarget->getHandle(), listDirector );
             bool bDone = false;
-            for ( CameraDirectorComponent* const pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )
+            for ( CameraDirectorComponent* const pDirector : listDirector )
             {
-                if ( pDirector->isFollowing( pTarget->getHandle() ) && pDirector->isViewDirector( *pManager ) )
-                    bDone = apply( *pDirector ) || bDone;
+                bDone = apply( *pDirector ) || bDone;
             }
             return bDone ? ActionResult::Succeeded : ActionResult::Failed;
         }

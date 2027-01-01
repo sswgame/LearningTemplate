@@ -1,14 +1,16 @@
-// WorldCatalogTest — 갈 수 있는 곳 목록(`*.worlds.xml`)의 읽기: 칸과 기본값, 글만 보고 막는 조합, 두 팩의 겹침, 형식 왕복, 씬을 읽어야 아는 조합(`WorldDef::validateScene`)(nogpu, 파일 없음).
+// WorldCatalogTest — 갈 수 있는 곳 목록(`*.worlds.xml`)의 읽기: 칸과 기본값, 글만 보고 막는 조합, 두 팩의 겹침, 전환 줄, 형식 왕복, 씬을 읽어야 아는 조합(`WorldDef::validateScene`)(nogpu, 파일 없음).
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 #define SW_TEST_INTERNAL // 형식 왕복 도우미(`FormatRoundTripTestUtil`)가 엔진 서비스를 직접 쓴다
 #include "Game/Framework/Runtime/Base/Flow/WorldCatalog.h"
 #include "Game/Framework/Runtime/Base/Flow/WorldDef.h"
+#include "Game/Framework/Runtime/Base/Flow/WorldTransitionDef.h"
 
 #include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
@@ -45,6 +47,16 @@ namespace
             return document;
         }
 
+        /** @brief 입구 하나씩을 가진 세 월드(마을 · 광산은 씬을 바꿔 열고 가게는 얹는다)에 전환 줄 @p transitionsXML 을 더해 읽습니다. */
+        static bool loadTransitions( string_view transitionsXML, WorldCatalog& outCatalog )
+        {
+            string text{ R"(<World id="town" map="testproject/town.scene.xml" entry="SceneSwitch"><Entrance name="square" object="Square"/></World>
+                <World id="mine" map="testproject/mine.scene.xml" entry="SceneSwitch"><Entrance name="gate" object="Gate"/></World>
+                <World id="shop" map="testproject/shop.scene.xml" entry="SubLevel"><Entrance name="door" object="Door"/></World>)" };
+            text.append( transitionsXML );
+            return load( text, outCatalog );
+        }
+
         static WorldDef makeWorld( SceneEntryMode entry )
         {
             WorldDef world;
@@ -76,7 +88,7 @@ SW_TEST_CASE( WorldCatalogTest, ReadsWorlds )
     SW_EXPECT_TRUE( pMine->_listNeighbor[0].key() == hashed_string( "town" ) );
     const WorldEntranceDef* const pEntrance = pMine->findEntrance( hashed_string( "gate" ) );
     SW_REQUIRE_NOT_NULL( pEntrance );
-    SW_EXPECT_TRUE( pMine->makeEntranceObjectName( *pEntrance ) == hashed_string( "MineGate" ) );
+    SW_EXPECT_TRUE( pEntrance->_object == hashed_string( "MineGate" ) );
     SW_EXPECT_NULL( pMine->findEntrance( hashed_string( "roof" ) ) );
 
     const WorldDef* const pTown = catalog.findWorld( hashed_string( "town" ) );
@@ -101,13 +113,12 @@ SW_TEST_CASE( WorldCatalogTest, LifetimeDecidesWhatIsKept )
     }
 }
 
-/** @brief [WorldCatalogTest] 하위 레벨의 입구는 하위 레벨 이름(`world:<id>`) 아래에 선다 — 같은 씬을 두 번 얹어도, 이름이 같은 미니게임이 있어도 갈린다 */
-SW_TEST_CASE( WorldCatalogTest, SubLevelEntranceIsScopedByTheWorld )
+/** @brief [WorldCatalogTest] 하위 레벨의 오브젝트(입구 · 시퀀스)는 하위 레벨 이름(`world:<id>`) 아래에 선다 — 같은 씬을 두 번 얹어도, 이름이 같은 미니게임이 있어도 갈린다 */
+SW_TEST_CASE( WorldCatalogTest, SubLevelObjectIsScopedByTheWorld )
 {
-    WorldEntranceDef entrance;
-    entrance._object = hashed_string( "Gate" );
-    SW_EXPECT_TRUE( Util::makeWorld( SceneEntryMode::SubLevel ).makeEntranceObjectName( entrance ) == hashed_string( "world:mine/Gate" ) );
-    SW_EXPECT_TRUE( Util::makeWorld( SceneEntryMode::Streaming ).makeEntranceObjectName( entrance ) == hashed_string( "Gate" ) );
+    const hashed_string objectName( "Gate" );
+    SW_EXPECT_TRUE( Util::makeWorld( SceneEntryMode::SubLevel ).makeObjectName( objectName ) == hashed_string( "world:mine/Gate" ) );
+    SW_EXPECT_TRUE( Util::makeWorld( SceneEntryMode::Streaming ).makeObjectName( objectName ) == objectName );
 }
 
 /** @brief [WorldCatalogTest] 데이터 레이어 이름은 `DataLayer` 만, 꼭 적는다 */
@@ -216,6 +227,84 @@ SW_TEST_CASE( WorldCatalogTest, WorldSurvivesRewrite )
                                                        R"(<World map="testproject/mine.scene.xml" entry="SubLevel" id="mine" lifetime="Run" sharing="Party" reset="GameDay" fallback="gate" carryProgress="false" carryPlayer="false" neighbors="town" layer="Night" position="1, 2, 3" rotation="0, 0.5, 0" disconnectedLinger="10" when="open"><Entrance name="gate" object="MineGate"/></World>)" );
 }
 
+/** @brief [WorldCatalogTest] 전환 줄의 칸을 읽는다. 적지 않은 연출은 기본 페이드(0.35 초)이고 속도와 음악은 이어진다 */
+SW_TEST_CASE( WorldCatalogTest, ReadsTransitions )
+{
+    WorldCatalog catalog;
+    SW_REQUIRE_TRUE( Util::loadTransitions( R"(<Transition id="to_mine" from="town" to="mine" entrance="gate" keepVelocity="false" keepMusic="false"><Exit sequence="Door"><Effect type="Wipe" duration="0.5" color="1, 0, 0, 1"/></Exit></Transition>
+        <Transition id="to_town" to="town"/>)",
+                                            catalog ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, catalog.getTransitions().size() );
+    const WorldTransitionDef& toMine = catalog.getTransitions()[0];
+    SW_EXPECT_TRUE( toMine._to.key() == hashed_string( "mine" ) );
+    SW_EXPECT_TRUE( toMine._exit.has_value() && toMine._exit->_sequence == hashed_string( "Door" ) );
+    SW_EXPECT_TRUE( toMine.getCoverEffect()._type == ScreenEffectType::Wipe );
+    SW_EXPECT_TRUE( toMine.getCoverEffect()._duration == Duration::fromMilliseconds( 500 ) );
+    SW_EXPECT_NEAR( 1.0f, toMine.getCoverEffect()._color._x, 0.0f );
+    SW_EXPECT_TRUE( toMine.getRevealEffect()._type == ScreenEffectType::Fade );
+    SW_EXPECT_FALSE( toMine._bKeepVelocity );
+    SW_EXPECT_FALSE( toMine._bKeepMusic );
+
+    const WorldTransitionDef& toTown = catalog.getTransitions()[1];
+    SW_EXPECT_TRUE( toTown.getCoverEffect()._type == ScreenEffectType::Fade );
+    SW_EXPECT_TRUE( toTown.getCoverEffect()._duration == Duration::fromMilliseconds( 350 ) );
+    SW_EXPECT_TRUE( toTown._bKeepVelocity );
+    SW_EXPECT_TRUE( toTown._bKeepMusic );
+}
+
+/** @brief [WorldCatalogTest] 전환이 지킬 수 없는 조합과 없는 입구는 읽기 오류다 — 실행할 때 연출이나 도착이 조용히 빠지지 않는다 */
+SW_TEST_CASE( WorldCatalogTest, InvalidTransitionsAreReadErrors )
+{
+    (void)test::TestRunner::declareTestFlag( "worldCatalogTest.seen" );
+    (void)test::TestRunner::declareTestFlag( "worldCatalogTest.seenByPlayer", FlagLifetime::Permanent, FlagScope::Player );
+    struct InvalidLine
+    {
+        const utf8* _pLogID;
+        string_view _line;
+    };
+    const InvalidLine arrInvalid[] = {
+        {        "WorldCatalog.TransitionFrom",                                            R"(<Transition id="t" to="mine"><Exit sequence="Door"/></Transition>)" },
+        { "WorldCatalog.TransitionFromEntrance",                                            R"(<Transition id="t" from="town" to="mine" twoWay="true"/>)" },
+        { "WorldCatalog.TransitionFromEntrance",                                            R"(<Transition id="t" from="town" to="mine" fromEntrance="square"/>)" },
+        {   "WorldCatalog.TransitionSameWorld",                       R"(<Transition id="t" from="town" to="town" twoWay="true" fromEntrance="square"/>)" },
+        {  "WorldCatalog.TransitionTwoWayStep", R"(<Transition id="t" from="town" to="mine" twoWay="true" fromEntrance="square"><Arrive sequence="View"/></Transition>)" },
+        {        "WorldCatalog.TransitionOnce",                                            R"(<Transition id="t" to="mine" once="worldCatalogTest.seen"/>)" },
+        {   "WorldCatalog.TransitionOnceScope",      R"(<Transition id="t" to="mine" once="worldCatalogTest.seenByPlayer"><Arrive sequence="View"/></Transition>)" },
+        {      "WorldCatalog.SeamlessEntrance",                                            R"(<Transition id="t" to="shop"><Seamless/></Transition>)" },
+        {         "WorldCatalog.SeamlessField",                       R"(<Transition id="t" to="shop" entrance="door" keepMusic="false"><Seamless/></Transition>)" },
+        {    "WorldCatalog.TransitionEntrance",                                            R"(<Transition id="t" to="mine" entrance="roof"/>)" },
+        {    "WorldCatalog.TransitionEntrance",                       R"(<Transition id="t" from="town" to="mine" twoWay="true" fromEntrance="roof"/>)" },
+        {         "WorldCatalog.SeamlessWorld",                                            R"(<Transition id="t" to="mine" entrance="gate"><Seamless/></Transition>)" },
+    };
+    for ( const InvalidLine& invalid : arrInvalid )
+    {
+        WorldCatalog catalog;
+        SW_EXPECT_LOG( invalid._pLogID );
+        SW_EXPECT_FALSE( Util::loadTransitions( invalid._line, catalog ) );
+    }
+}
+
+/** @brief [WorldCatalogTest] 두 팩이 같은 전환 id 를 내지 못한다. 다른 팩의 월드로 가는 전환은 파일 하나만 읽을 때는 지난다(`loadCatalogs` 가 본다) */
+SW_TEST_CASE( WorldCatalogTest, TwoPacksMayNotShareATransition )
+{
+    WorldCatalog base;
+    WorldCatalog same;
+    WorldCatalog other;
+    SW_REQUIRE_TRUE( Util::load( R"(<Transition id="to_mine" to="mine"/>)", base ) );
+    SW_REQUIRE_TRUE( Util::load( R"(<Transition id="to_mine" to="town"/>)", same ) );
+    SW_REQUIRE_TRUE( Util::load( R"(<Transition id="to_town" to="town"/>)", other ) );
+    SW_EXPECT_FALSE( same.validateDistinctFrom( base ).has_value() );
+    SW_EXPECT_TRUE( other.validateDistinctFrom( base ).has_value() );
+}
+
+/** @brief [WorldCatalogTest] 전환 견본을 읽어 다시 쓴 줄은 견본과 꼴이 같다 */
+SW_TEST_CASE( WorldCatalogTest, TransitionSurvivesRewrite )
+{
+    (void)test::TestRunner::declareTestFlag( "worldCatalogTest.seen" );
+    FormatRoundTripTestUtil::expectXMLSurvivesRewrite( "sw::WorldTransitionDef",
+                                                       R"(<Transition id="to_mine" to="mine" entrance="gate" from="town" fromEntrance="square" twoWay="true" keepVelocity="false" keepMusic="false" once="worldCatalogTest.seen" when="open"><Exit sequence="Door" camera="close"><Effect type="Wipe" duration="0.5" color="1, 0, 0, 1"/></Exit><Arrive sequence="View"/><Seamless preloadDistance="12" seeThrough="false"/></Transition>)" );
+}
+
 /** @brief [WorldCatalogTest] 데이터 레이어를 쓰는 씬은 하위 레벨로, 셀을 나눈 씬은 회전한 하위 레벨로, 스트리밍하지 않는 씬은 `Streaming` 으로 열 수 없다 */
 SW_TEST_CASE( WorldCatalogTest, SceneMustSuitTheEntryMode )
 {
@@ -257,12 +346,12 @@ SW_TEST_CASE( WorldCatalogTest, EntranceObjectMustExist )
     world._listEntrance.push_back( entrance );
     SW_EXPECT_TRUE( world.validateScene( Util::makeMap() ) );
     world._listEntrance[0]._object = hashed_string( "Roof" );
-    SW_EXPECT_LOG( "WorldDef.EntranceObjectMissing" );
+    SW_EXPECT_LOG( "WorldDef.ObjectMissing" );
     SW_EXPECT_FALSE( world.validateScene( Util::makeMap() ) );
 
     SceneDocument split = Util::makeMap();
     split._listStreamingCell.emplace_back()._listGameObjectNode.push_back( test::SceneTestNode::make( 2, "Roof", "50,0,0" ) );
-    SW_EXPECT_LOG( "WorldDef.EntranceInStreamingCell" );
+    SW_EXPECT_LOG( "WorldDef.ObjectInStreamingCell" );
     SW_EXPECT_FALSE( world.validateScene( split ) );
 }
 

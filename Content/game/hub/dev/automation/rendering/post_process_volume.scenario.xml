@@ -18,6 +18,7 @@
 
 	<!-- 상자(반 크기 1 m)에서 블렌드 반경(2 m)보다 멀리 — 무한 볼륨만 남는다 -->
 	<DevCommand line="teleport GameCamera 0 1.6 -10"/>
+	<DevCommand line="camera.cut"/> <!-- 볼륨의 블렌드 시간(0.5 초)을 기다리지 않고 새 자리의 값으로 선다 -->
 	<Screenshot file="ppvolume_outside.ppm"/>
 
 	<ExpectImagesDiffer first="ppvolume_off.ppm" second="ppvolume_inside.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.3"/>

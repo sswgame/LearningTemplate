@@ -124,6 +124,10 @@ namespace sw
         bool hasPendingSceneLoad() const { return _listPendingSceneLoad.empty() == false; }
         /** @brief 게임 이동이나 플레이어가 고른 이동(세이브 적용 포함)이 끝나지 않았으면 true 입니다 — 활성 씬에 새 일(다른 이동 · 넷 세션)을 걸지 않는다. */
         bool isTraveling() const { return hasPendingSceneLoad() || hasSessionTravel(); }
+        /** @brief 로딩 화면이 떠 있으면 true 입니다(전용 서버는 늘 false). */
+        bool isShowingLoadingScreen() const;
+        /** @brief 이 씬 흐름이 진행하는 화면 전환입니다 — 월드 전환(`WorldSubsystem::requestTransition`)이 화면을 덮고 드러낸다. */
+        ScreenTransitionSubsystem& getScreenTransition() { return _screenTransition; }
         /** @brief 타이틀 씬이 있는 게임이면 true 입니다 — 세션 명령(타이틀로)을 걸지 정한다. */
         bool hasTitleScene() const;
         /** @brief @p scenePath 가 타이틀 씬이면 true 입니다. 에셋 id 로 견준다(`PathUtil::isSameAssetID`). */

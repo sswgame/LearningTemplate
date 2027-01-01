@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/Flow/WorldTransitionDef.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TeleportTriggerComponent.h"
 
@@ -177,6 +178,35 @@ SW_TEST_CASE( TeleportTriggerTest, LinkPortalMovesOnCrossingThePlane )
     Internal::moveAndStep( manager, *pRoot, float3{ 19.5f, 0.0f, -0.3f } );
     SW_EXPECT_NEAR( 0.3f, pRoot->getWorldPosition()._x, 1.0e-3f );
     SW_EXPECT_NEAR( 4.5f, pRoot->getWorldPosition()._z, 1.0e-3f );
+}
+
+/** @brief [TeleportTriggerTest] 전환 포탈: 월드를 옮겨 와 안에 선 것은 나갈 때까지 되돌려 보내지 않는다. 게임 인스턴스가 없는 씬에서 쓰면 오류이고 옮기지 않는다 */
+SW_TEST_CASE( TeleportTriggerTest, TransitionPortalWaitsUntilTheArrivalLeaves )
+{
+    GameObjectManager         manager;
+    TeleportTriggerComponent* pPortal = TeleportTriggerTestInternal::addPortal( manager, "Portal", float3{}, 0.0f );
+    pPortal->setTransition( CatalogKey<WorldTransitionDef>{ hashed_string( "to_mine" ) } );
+    GameObject* pRider = manager.createGameObject( hashed_string( "Rider" ) );
+    (void)pRider->addComponent<SceneComponent>();
+
+    pPortal->expectTransitionArrival( pRider->getHandle() );
+    SW_EXPECT_FALSE( pPortal->activate( pRider ) ); // 도착해서 생긴 진입이라 전환을 묻지도 않는다
+    OverlapInfo left;
+    left._pOther = pRider;
+    GameObjectEvents::broadcastOverlap( pPortal->getOwner(), false, left );
+    SW_EXPECT_LOG( "TeleportTrigger.NoWorldSubsystem" );
+    SW_EXPECT_FALSE( pPortal->activate( pRider ) );
+}
+
+/** @brief [TeleportTriggerTest] 전환과 도착 오브젝트를 함께 적은 포탈은 시작할 때 오류다 — 도착할 곳이 둘이 되지 않는다 */
+SW_TEST_CASE( TeleportTriggerTest, TransitionExcludesDestination )
+{
+    GameObjectManager         manager;
+    TeleportTriggerComponent* pPortal = TeleportTriggerTestInternal::addPortal( manager, "Portal", float3{}, 0.0f );
+    pPortal->setTransition( CatalogKey<WorldTransitionDef>{ hashed_string( "to_mine" ) } );
+    pPortal->setDestination( pPortal->getOwner().getHandle() );
+    SW_EXPECT_LOG( "TeleportTrigger.TransitionAndDestination" );
+    manager.beginPlay();
 }
 
 SW_TEST_FILE_END()
