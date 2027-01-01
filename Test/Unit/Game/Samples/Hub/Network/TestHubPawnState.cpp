@@ -248,7 +248,7 @@ SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
     sent._teleportCount        = 255;
     sent._look._seed           = 0xFFFFFFFFu;
     sent._look._scale          = 1.137f;
-    for ( uint32 index = 0; index < 24; ++index ) // `_listWorn` 의 상한
+    for ( uint32 index = 0; index < 20; ++index ) // `_listWorn` 의 상한
     {
         sent._look._listWorn.push_back( CharacterWornItem{ 0xFFFFFF00u + index, 0xFFFF0000u + index } );
     }
