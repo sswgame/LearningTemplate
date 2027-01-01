@@ -7,12 +7,14 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/PreloadJob.h"
+#include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Core/File/PlatformFileUtilTestAccess.h"
 #include "Unit/Engine/Data/Asset/AssetPinSetTestAccess.h"
 #include "Unit/Engine/Data/Asset/AssetStreamingQueueSubsystemTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -42,7 +44,7 @@ namespace
 
 namespace
 {
-    /** @brief 지금 콘텐츠 소스에 넘기며 이름이 @p fileName 으로 끝나는 파일의 읽기(통째 · 글 · 비동기 · 구간)를 셉니다. 열기(크기 찾기)는 읽기가 아니다. */
+    /** @brief 지금 콘텐츠 소스에 넘기며 이름이 @p fileName 으로 끝나는 파일의 읽기(통째 · 글 · 비동기 · 구간)를 셉니다. 열기는 읽기가 아니다. */
     class CountingContentFileSource final : public IContentFileSource
     {
     public:
@@ -140,6 +142,23 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
         SW_EXPECT_EQUAL( 1u, counter.getReadCount() );
     }
     AssetStreamingQueueSubsystemTestAccess::shutdown( queue );
+}
+
+/**
+ * @brief [PreloadJobTest] 결함: 미리 읽기가 붙든 에셋의 크기를 게임 스레드에서 파일을 열어 찾아, 플레이 중에 하위 레벨을 얹으면 붙든 파일마다 동기 열기가 한 번 있었다
+ * @details 변이: 디스크 소스의 `findFileSize` 를 지우면(기본 구현이 연다) 연 수가 1 이다.
+ */
+SW_TEST_CASE( PreloadJobTest, AssetSizeIsFoundWithoutOpeningTheFile )
+{
+    constexpr const utf8*           kFileName = "preloadsize.bin";
+    const test::ScopedScratchDomain domain;
+    const vector<uint8>             bytes( 7, uint8{ 1 } );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFileName ), bytes ).has_value() );
+
+    const test::ScopedFileOpenCounter counter;
+    const optional<uint64>            size = AssetIO::findAssetSize( test::ScopedScratchDomain::makeID( kFileName ) );
+    SW_EXPECT_EQUAL( static_cast<uint64>( bytes.size() ), size.value_or( 0 ) );
+    SW_EXPECT_EQUAL( 0u, counter.getOpenCount() );
 }
 
 SW_TEST_FILE_END()

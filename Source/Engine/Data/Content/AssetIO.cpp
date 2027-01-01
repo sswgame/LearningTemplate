@@ -374,11 +374,8 @@ namespace sw
             id.view(), nullptr,
             [&size]( const DiskPath& absPath )
         {
-            const AsyncFileHandle file = AssetIOInternal::getFileSource().open( absPath );
-            if ( file.isValid() == false )
-                return false;
-            size = file.getSize();
-            return true;
+            size = AssetIOInternal::getFileSource().findFileSize( absPath );
+            return size.has_value();
         },
             [&size]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         {
