@@ -58,18 +58,6 @@ namespace sw
         bool _bPresent{ false }; ///< 서버가 이 클라이언트의 상태를 아직 정하지 않았으면 false 이다
     };
 
-    /** @brief 기준에서 바뀐 조각만 실은 복제 객체 하나입니다. */
-    REFLECT()
-    struct NetSnapshotChunkBody
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        uint32 _netObjectID{ 0 };
-        PROPERTY()
-        NetStateDelta _delta{};
-    };
-
     /** @brief 스냅샷(서버 → 클라이언트) 본문입니다. 채우고 읽는 규칙은 `NetSnapshot::writeDelta` · `readDelta` 다. */
     REFLECT()
     struct NetSnapshotBody
@@ -107,7 +95,7 @@ namespace sw
         PROPERTY( MaxCount = NetSnapshotBody::kMaxListedObjects )
         vector<NetSnapshotObjectBody> _listFull{};
         PROPERTY( MaxCount = NetSnapshotBody::kMaxListedObjects )
-        vector<NetSnapshotChunkBody> _listChunk{};
+        vector<NetObjectStateDelta> _listChunk{};
         PROPERTY()
         uint32 _largeStateSequence{ 0 }; ///< `_listFromLargeState` 가 가리키는 묶음(`NetLargeStateBody::_sequence`). 가리키지 않으면 0 이다
         PROPERTY( MaxCount = NetSnapshotBody::kMaxListedObjects )

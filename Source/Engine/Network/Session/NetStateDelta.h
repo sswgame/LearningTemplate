@@ -96,6 +96,17 @@ namespace sw
         [[nodiscard]] static bool tryApplyChunks( const DynamicBitset& changedGroup, const vector<uint8>& bytes, vector<uint8>& inoutState );
     };
 
+    /** @brief 바뀐 조각만 실은 복제 객체 하나입니다. */
+    REFLECT()
+    struct NetObjectStateDelta
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _netObjectID{ 0 };
+        PROPERTY()
+        NetStateDelta _delta{};
+    };
+
     /**
      * @brief 상태 하나가 어느 판에서 어디가 바뀌었는지의 기록입니다(보내는 쪽만). 받는 쪽이 판 b 를 가졌으면 그 뒤에 바뀐 조각(판 > b)만 실으면 됩니다.
      * @details 판 번호는 쓰는 쪽이 준다 — 하나씩 올라 같은 번호를 다시 쓰지 않아야 한다.

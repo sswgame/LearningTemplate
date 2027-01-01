@@ -153,8 +153,8 @@ namespace sw
             // 둘 다 메시지에 바로 싣는 크기를 넘으면 받는 쪽이 확인한 큰 상태 묶음의 판으로 옮긴다. 그 뒤에 바뀐 것은 이 판을 기준으로 다음 델타가 조각으로 싣는다 —
             // 바뀐 것이 그래도 크면 새 묶음이 이어받으므로, 상태가 틱마다 다 바뀌어도 받는 쪽은 멈추지 않고 왕복 시간만큼 늦은 상태를 본다.
             // 예산에 안 들어가면 건너뛴다 — 뒤에 오는 작은 복제 객체는 들어갈 수 있다.
-            uint64               writtenRevision = netObject._revision;
-            NetSnapshotChunkBody chunk;
+            uint64              writtenRevision = netObject._revision;
+            NetObjectStateDelta chunk;
             if ( bInBaseline && netObject._history.tryFillDelta( netObject._buffer, pFound->_revision, chunk._delta ) )
             {
                 chunk._netObjectID = netObject._netObjectID;
@@ -262,7 +262,7 @@ namespace sw
         }
         // 기준에 있던 복제 객체는 그 항목을 고치고(id 순이므로 이분 탐색), 새 복제 객체는 뒤에 붙인 뒤 끝에서 한 번 정렬한다.
         const size_t baselineCount = listNetObject.size(); // [0, baselineCount) 는 id 오름차순이다
-        for ( const NetSnapshotChunkBody& chunk : body._listChunk )
+        for ( const NetObjectStateDelta& chunk : body._listChunk )
         {
             NetObjectState* const pNetObject = NetSnapshotInternal::findSorted( listNetObject, baselineCount, chunk._netObjectID );
             if ( pNetObject == nullptr )

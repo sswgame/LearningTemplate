@@ -100,6 +100,12 @@ namespace sw
         return VectorUtil::findBy<&Entry::_connectionID>( _listEntry, connectionID ) != nullptr;
     }
 
+    bool NetStateSendQueue::isPending( int32 connectionID, uint64 key ) const
+    {
+        return ContainerUtil::containsIf( _listEntry, [connectionID, key]( const Entry& entry )
+        { return entry._connectionID == connectionID && entry._key == key; } );
+    }
+
     bool NetStateSendQueue::isBlocked( const vector<int32>& listBlocked, int32 connectionID )
     {
         return VectorUtil::contains( listBlocked, connectionID );

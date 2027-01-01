@@ -5,17 +5,14 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
-#include "Core/Math/MathUtil.h"
+#include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Network/Session/NetStateDelta.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
-#include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
-
-#include <algorithm>
 
 namespace sw
 {
@@ -23,12 +20,10 @@ namespace sw
     {
         struct NetHousingMessageInternal
         {
-            static constexpr int32 kChunkHeaderBytes = 64; ///< 조각 메시지의 머리(종류 · 해시 · 주인 · 잔액 · 크기 · 자리 · 길이)의 넉넉한 상한
             /** @brief 다시 맞추기 요청에 첫 조각이 오지 않을 때 다시 보내기까지의 클라이언트 갱신 수입니다(60 Hz 로 2 초). 서버는 틱 요청 상한을 넘은 요청을 답 없이 버린다. */
             static constexpr int32 kSnapshotRetryUpdateCount = 120;
             /** @brief 클라이언트가 아직 없는 부지의 일(상태 · 델타)을 들고 있는 상한입니다. 넘으면 모두 버리고 부지 해시만 남겨, 부지가 생길 때 상태를 다시 받는다(해시 목록은 서버가 보낸 부지 수만큼 자란다). */
             static constexpr size_t kMaxHeldOps = 64;
-            static_assert( NetHousingMessage::kSnapshotChunkBytes + kChunkHeaderBytes <= NetConnection::kMaxReliableMessageSize, "a snapshot chunk must fit one reliable message" );
 
             static uint64 computeIDHash( const hashed_string& id ) { return static_cast<uint64>( id.getHash() ); }
 
@@ -57,6 +52,21 @@ namespace sw
             }
 
             static int64 readFunds( const HousingNetPlotRef& plot ) { return plot._pWallet->getBalance( plot._pLayout->getCatalog()->getRoot()._currency ); }
+
+            /** @brief 나눠 보낼 부지 상태(`HousingPlotStateBody`)의 바이트입니다. 쓰지 못하면 오류를 남기고 nullptr 입니다. */
+            static shared_ptr<const vector<uint8>> makePlotState( const HousingNetPlotRef& plot, HousingPlotOwner owner )
+            {
+                HousingPlotStateBody body;
+                body._owner = owner;
+                body._funds = readFunds( plot );
+                BitWriter writer;
+                if ( StateIO::writeBytes( *plot._pLayout, body._layout ) == false || LayoutSerializer::write( body, writer ) == false )
+                {
+                    SW_LOG_ERROR_ID( "HousingReplication.PlotStateWriteFailed", "Housing server: the state of plot '%#' could not be written - it is not sent", plot._pLayout->getSettings()._plotID.c_str() );
+                    return nullptr;
+                }
+                return sw::make_shared<const vector<uint8>>( writer.releaseBytes() );
+            }
 
             static bool isSamePlacement( const HousingPlacement& lhs, const HousingPlacement& rhs )
             {
@@ -152,7 +162,7 @@ namespace sw
         : _listPlot{}
         , _listPending{}
         , _listSnapshotRequest{}
-        , _listTransfer{}
+        , _snapshotQueue{}
         , _listLoad{}
         , _listJoined{}
         , _listClosed{}
@@ -178,7 +188,7 @@ namespace sw
         _listPlot.clear();
         _listPending.clear();
         _listSnapshotRequest.clear();
-        _listTransfer.clear();
+        _snapshotQueue.clear();
         _listLoad.clear();
         _listJoined.clear();
         _listClosed.clear();
@@ -231,11 +241,10 @@ namespace sw
 
     NetHandleResult HousingReplicationServer::receive( NetMessageKey<NetHousingSnapshotRequestMessage>, const NetMessageContext& context, const HousingSnapshotRequestBody& body )
     {
-        const uint64 plotHash = body._plotHash;
-        const bool   bQueued  = ContainerUtil::containsIf( _listSnapshotRequest, [&context, plotHash]( const SnapshotRequestEntry& entry )
+        const uint64 plotHash  = body._plotHash;
+        const bool   bQueued   = ContainerUtil::containsIf( _listSnapshotRequest, [&context, plotHash]( const SnapshotRequestEntry& entry )
         { return entry._connectionID == context._connectionID && entry._plotHash == plotHash; } );
-        // 그 부지의 상태를 이미 보내는 중이면 그것이 답이다 — 받으면 전송을 처음부터 다시 해 끝나지 않을 수 있다
-        const bool bAnswered = bQueued || hasTransfer( plotHash, context._connectionID );
+        const bool   bAnswered = bQueued || _snapshotQueue.isPending( context._connectionID, plotHash ); // 그 부지의 상태를 이미 보내는 중이면 그것이 답이다
         if ( bAnswered == false && acceptRequest( context._connectionID ) )
             _listSnapshotRequest.push_back( SnapshotRequestEntry{ plotHash, context._connectionID } );
         return NetHandleResult::Handled; // 넘친 다시 맞추기 요청은 답 없이 버린다 — 첫 조각이 오지 않으면 클라이언트가 `kSnapshotRetryUpdateCount` 갱신 뒤 다시 보낸다
@@ -253,8 +262,7 @@ namespace sw
         { return edit._connectionID == connectionID; } );
         (void)VectorUtil::removeIf( _listSnapshotRequest, [connectionID]( const SnapshotRequestEntry& entry )
         { return entry._connectionID == connectionID; } );
-        (void)VectorUtil::removeIf( _listTransfer, [connectionID]( const Transfer& transfer )
-        { return transfer._connectionID == connectionID; } );
+        _snapshotQueue.remove( connectionID );
         // 계정 주인은 남는다(다시 붙으면 같은 주인). 세션 주인은 다음 update 에서 푼다 — 부지 포인터는 update 동안만 빌린다.
         _listClosed.push_back( connectionID );
     }
@@ -310,7 +318,17 @@ namespace sw
         }
         _listJoined.clear();
         _listSnapshotRequest.clear();
-        sendTransfers();
+        _snapshotQueue.flush( [this]( int32 connectionID, uint64 plotHash, NetStatePiece&& piece )
+        {
+            HousingPlotSnapshotBody body;
+            body._plotHash   = plotHash;
+            body._piece      = std::move( piece );
+            const bool bSent = _writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( body ) &&
+                               _writer.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) > 0;
+            if ( bSent )
+                ++_stats._snapshotChunkCount;
+            return bSent;
+        } );
     }
 
     void HousingReplicationServer::sendPlotChanges( PlotEntry& entry, const HousingNetPlotRef& plot, const vector<int32>& listFresh )
@@ -325,18 +343,17 @@ namespace sw
             return;
         // 배치가 그대로인 갱신(잔액 · 주인만 바뀜, 새 연결)은 배치 목록을 견주지도 베끼지도 않는다.
         const bool bPlacementsChanged = entry._bSent == SW_FALSE || entry._sentRevision != layout.getRevision();
-        // 상태 바이트는 조각 전송이 하나라도 있을 때만 만든다(큰 부지를 편집마다 통째로 쓰지 않는다).
-        // 이번 갱신의 연결들은 한 벌을 나눠 든다 — 연결마다 베끼면 함께 들어온 연결 수 × 부지 상태만큼 잡는다.
-        shared_ptr<const vector<uint8>> pBytes;
-        const auto                      readBytes = [&layout, &pBytes]() -> const shared_ptr<const vector<uint8>>&
+        // 상태 바이트는 통째로 받을 연결이 있을 때만 만든다(큰 부지를 편집마다 통째로 쓰지 않는다).
+        // 주인을 같게 보는 연결들은 한 벌을 나눠 든다 — 연결마다 베끼면 함께 들어온 연결 수 × 부지 상태만큼 잡는다.
+        EnumArray<HousingPlotOwner, shared_ptr<const vector<uint8>>> arrState;
+        const auto                                                   pushWhole = [this, &entry, &plot, &arrState, owner]( int32 connectionID )
         {
-            if ( pBytes == nullptr )
-            {
-                vector<uint8> bytes;
-                (void)StateIO::writeBytes( layout, bytes ); // 쓰기 실패는 빈 바이트로 남는다 — 레이아웃은 버전을 늘 싣는 값이라 `startTransfer` 가 빈 바이트를 실패로 거절한다
-                pBytes = sw::make_shared<const vector<uint8>>( std::move( bytes ) );
-            }
-            return pBytes;
+            const HousingPlotOwner           ownerView = Internal::computeOwner( owner, findCallerOwner( connectionID ) );
+            shared_ptr<const vector<uint8>>& pState    = arrState[ownerView];
+            if ( pState == nullptr )
+                pState = Internal::makePlotState( plot, ownerView );
+            if ( pState == nullptr || _snapshotQueue.tryPush( connectionID, entry._plotHash, pState ) == false )
+                ++_stats._sendFailedCount;
         };
         const bool bSendWhole = entry._bSent == SW_TRUE && entry._sentStateRevision != layout.getStateRevision();
         // 처음 받는 연결과 상태를 아직 받지 않은 부지는 조각 전송이다.
@@ -344,7 +361,7 @@ namespace sw
         {
             const bool bFresh = entry._bSent == SW_FALSE || VectorUtil::contains( listFresh, connectionID );
             if ( bFresh )
-                startTransfer( plot, entry._plotHash, connectionID, readBytes() );
+                pushWhole( connectionID );
         }
         if ( bChanged && entry._bSent == SW_TRUE )
         {
@@ -382,9 +399,9 @@ namespace sw
             {
                 if ( VectorUtil::contains( listFresh, connectionID ) )
                     continue;
-                if ( bAllWhole || hasTransfer( entry._plotHash, connectionID ) )
+                if ( bAllWhole || _snapshotQueue.isPending( connectionID, entry._plotHash ) )
                 {
-                    startTransfer( plot, entry._plotHash, connectionID, readBytes() ); // 델타에 없는 것이 바뀌었거나 보내던 상태가 낡았다 — 새 상태로 처음부터
+                    pushWhole( connectionID ); // 델타에 없는 것이 바뀌었거나, 나가는 중인 상태에 이 변화가 없다
                     continue;
                 }
                 body._owner = Internal::computeOwner( owner, findCallerOwner( connectionID ) );
@@ -392,12 +409,12 @@ namespace sw
                 {
                     // 서버 레이아웃이 받아 준 배치가 와이어 범위 밖이다 — 레이아웃과 와이어 선언의 어긋남(결함)이다. 상태 바이트(범위 없는 레이아웃 저장 꼴)로 보낸다.
                     SW_LOG_ERROR_ID( "HousingReplication.PlacementOutsideWireRange", "HousingReplication: a placement of plot %# is outside the wire transform range - sent as a full state", entry._plotHash );
-                    startTransfer( plot, entry._plotHash, connectionID, readBytes() );
+                    pushWhole( connectionID );
                     continue;
                 }
                 if ( _writer.getByteCount() > NetHousingMessage::kMaxDeltaBytes )
                 {
-                    startTransfer( plot, entry._plotHash, connectionID, readBytes() ); // 바뀐 것이 많다 — 조각 전송이 창을 나눠 쓴다
+                    pushWhole( connectionID ); // 바뀐 것이 많다 — 조각 전송이 창을 나눠 쓴다
                     continue;
                 }
                 if ( _writer.send( *_pHost, NetSendTarget::connection( connectionID ) ) )
@@ -413,70 +430,6 @@ namespace sw
         entry._sentOwner         = owner;
         if ( bPlacementsChanged )
             entry._listSentPlacement = listPlacement;
-    }
-
-    bool HousingReplicationServer::hasTransfer( uint64 plotHash, int32 connectionID ) const
-    {
-        return ContainerUtil::containsIf( _listTransfer, [plotHash, connectionID]( const Transfer& transfer )
-        { return transfer._plotHash == plotHash && transfer._connectionID == connectionID; } );
-    }
-
-    void HousingReplicationServer::startTransfer( const HousingNetPlotRef& plot, uint64 plotHash, int32 connectionID, const shared_ptr<const vector<uint8>>& pBytes )
-    {
-        using Internal             = NetHousingMessageInternal;
-        const vector<uint8>& bytes = *pBytes;
-        if ( bytes.empty() )
-        {
-            SW_LOG_ERROR_ID( "HousingReplication.PlotStateWriteFailed", "Housing server: the state of plot '%#' could not be written - it is not sent", plot._pLayout->getSettings()._plotID.c_str() );
-            ++_stats._sendFailedCount;
-            return;
-        }
-        const int32 maxStateBytes = NetStateDelta::getMaxSplitStateBytes();
-        if ( bytes.size() > static_cast<size_t>( maxStateBytes ) )
-        {
-            SW_LOG_ERROR_ID( "HousingReplication.PlotStateTooLarge", "Housing server: the state of plot '%#' is %# bytes, over the limit %# - it is not sent",
-                             plot._pLayout->getSettings()._plotID.c_str(), bytes.size(), maxStateBytes );
-            ++_stats._sendFailedCount;
-            return;
-        }
-        (void)VectorUtil::removeIf( _listTransfer, [plotHash, connectionID]( const Transfer& transfer )
-        { return transfer._plotHash == plotHash && transfer._connectionID == connectionID; } );
-        Transfer transfer;
-        transfer._pBytes       = pBytes;
-        transfer._plotHash     = plotHash;
-        transfer._funds        = Internal::readFunds( plot );
-        transfer._connectionID = connectionID;
-        transfer._owner        = Internal::computeOwner( *plot._pOwner, findCallerOwner( connectionID ) );
-        _listTransfer.push_back( std::move( transfer ) );
-    }
-
-    void HousingReplicationServer::sendTransfers()
-    {
-        HousingPlotSnapshotBody body; // 조각마다 새로 만들지 않고 _chunk 용량을 이어 쓴다
-        for ( Transfer& transfer : _listTransfer )
-        {
-            const vector<uint8>& bytes     = *transfer._pBytes;
-            const int32          totalSize = static_cast<int32>( bytes.size() );
-            do
-            {
-                const int32 chunkSize = MathUtil::min( NetHousingMessage::kSnapshotChunkBytes, totalSize - transfer._offset );
-                body._plotHash        = transfer._plotHash;
-                body._owner           = transfer._owner;
-                body._funds           = transfer._funds;
-                body._totalSize       = totalSize;
-                body._offset          = transfer._offset;
-                body._chunk.assign( bytes.begin() + transfer._offset, bytes.begin() + transfer._offset + chunkSize );
-                if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( body ) == false )
-                    break; // 상태가 비었거나 주인 값이 틀렸다 — 오류 로그가 남았다
-                // 창이 차면 닫지 않고 다음 틱에 잇는다(조각 여럿을 한 틱에 밀어 넣으면 신뢰 창을 넘는다).
-                if ( _writer.send( *_pHost, NetSendTarget::connection( transfer._connectionID ), NetSendMode::failOnFull() ) == 0 )
-                    break;
-                ++_stats._snapshotChunkCount;
-                transfer._offset += chunkSize;
-            } while ( transfer._offset < totalSize );
-        }
-        (void)VectorUtil::removeIf( _listTransfer, []( const Transfer& transfer )
-        { return transfer._offset >= static_cast<int32>( transfer._pBytes->size() ); } );
     }
 
     HousingPlaceResult HousingReplicationServer::evaluateEdit( const PendingEdit& pending, const vector<HousingNetPlotRef>& listPlot, uint32& outPlacementID )
@@ -577,7 +530,7 @@ namespace sw
 
     HousingReplicationClient::HousingReplicationClient()
         : _listOp{}
-        , _listAssembly{}
+        , _snapshotAssembly{}
         , _listAwaitingSnapshot{}
         , _listStalePlot{}
         , _listReply{}
@@ -594,7 +547,7 @@ namespace sw
     {
         _pHost = pHost;
         _listOp.clear();
-        _listAssembly.clear();
+        _snapshotAssembly.reset();
         _listAwaitingSnapshot.clear();
         _listStalePlot.clear();
         _listReply.clear();
@@ -614,7 +567,7 @@ namespace sw
     void HousingReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
         _listOp.clear();
-        _listAssembly.clear();
+        _snapshotAssembly.reset();
         _listAwaitingSnapshot.clear();
         _listStalePlot.clear();
     }
@@ -652,50 +605,30 @@ namespace sw
 
     NetHandleResult HousingReplicationClient::receive( NetMessageKey<NetHousingPlotSnapshotMessage>, const NetMessageContext& /*context*/, const HousingPlotSnapshotBody& body )
     {
-        const uint64           plotHash  = body._plotHash;
-        const HousingPlotOwner owner     = body._owner;
-        const int64            funds     = body._funds;
-        const int32            totalSize = body._totalSize;
-        const int32            offset    = body._offset;
-        const vector<uint8>&   chunk     = body._chunk;
-        const int32            chunkSize = static_cast<int32>( chunk.size() );
-        // 열거자 · 음수 · 조각 길이는 본문 읽기가 봤다. 전체 크기 상한과 조각이 전체 안인지는 값 사이의 관계라 여기서 본다.
-        const bool bShape = totalSize <= NetStateDelta::getMaxSplitStateBytes() && chunkSize > 0 && static_cast<int64>( offset ) + chunkSize <= totalSize;
-        if ( bShape == false )
+        const uint64      plotHash  = body._plotHash;
+        AwaitingSnapshot* pAwaiting = VectorUtil::findBy<&AwaitingSnapshot::_plotHash>( _listAwaitingSnapshot, plotHash );
+        if ( pAwaiting != nullptr )
+            pAwaiting->_idleUpdateCount = 0; // 조각이 오는 중이면 서버가 요청을 받았다
+        if ( _snapshotAssembly.tryAppend( body._piece ) == false )
             return NetHandleResult::Malformed;
-        Assembly* pAssembly = VectorUtil::findIf( _listAssembly, [plotHash]( const Assembly& assembly )
-        { return assembly._plotHash == plotHash; } );
-        if ( offset == 0 )
-        {
-            // 새 전송 — 받던 조각은 낡았다(서버가 새 상태로 다시 시작했다).
-            if ( pAssembly == nullptr )
-            {
-                _listAssembly.push_back( Assembly{ {}, plotHash, totalSize } );
-                pAssembly = &_listAssembly.back();
-            }
-            pAssembly->_bytes.clear();
-            pAssembly->_totalSize = totalSize;
-        }
-        const bool bInOrder = pAssembly != nullptr && pAssembly->_totalSize == totalSize && static_cast<int32>( pAssembly->_bytes.size() ) == offset;
-        if ( bInOrder == false )
-            return NetHandleResult::Malformed; // 신뢰 순서 채널이라 빈 조각 · 어긋난 자리는 깨진 것이다
-        pAssembly->_bytes.insert( pAssembly->_bytes.end(), chunk.begin(), chunk.end() );
-        if ( static_cast<int32>( pAssembly->_bytes.size() ) < totalSize )
+        vector<uint8> bytes;
+        if ( _snapshotAssembly.tryTake( bytes ) == false )
             return NetHandleResult::Handled;
+        HousingPlotStateBody state;
+        if ( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), state ) != LayoutReadResult::Ok )
+            return NetHandleResult::Malformed;
         PendingOp op;
         op._type          = OpType::Snapshot;
         op._plotHash      = plotHash;
-        op._owner         = owner;
-        op._funds         = funds;
-        op._snapshotBytes = std::move( pAssembly->_bytes );
+        op._owner         = state._owner;
+        op._funds         = state._funds;
+        op._snapshotBytes = std::move( state._layout );
         // 상태는 그 부지의 앞선 일을 모두 담는다. 아직 적용하지 않은 것(부지를 기다리는 것)은 버린다 — 부지마다 상태 하나와 그 뒤의 델타만 남는다.
         (void)VectorUtil::removeIf( _listOp, [plotHash]( const PendingOp& pending )
         { return pending._plotHash == plotHash; } );
         (void)VectorUtil::removeIf( _listStalePlot, [plotHash]( uint64 stale )
         { return stale == plotHash; } );
         _listOp.push_back( std::move( op ) );
-        (void)VectorUtil::removeIf( _listAssembly, [plotHash]( const Assembly& assembly )
-        { return assembly._plotHash == plotHash; } );
         return NetHandleResult::Handled;
     }
 
@@ -755,10 +688,8 @@ namespace sw
             return;
         for ( AwaitingSnapshot& awaiting : _listAwaitingSnapshot )
         {
-            // 조각이 오는 중이면 서버가 요청을 받았다 — 다시 보내면 서버가 전송을 처음부터 다시 한다
-            const bool bReceiving     = VectorUtil::containsBy<&Assembly::_plotHash>( _listAssembly, awaiting._plotHash );
-            awaiting._idleUpdateCount = bReceiving ? 0 : awaiting._idleUpdateCount + 1;
-            const bool bDue           = awaiting._bRetry && awaiting._idleUpdateCount >= Internal::kSnapshotRetryUpdateCount;
+            ++awaiting._idleUpdateCount;
+            const bool bDue = awaiting._bRetry && awaiting._idleUpdateCount >= Internal::kSnapshotRetryUpdateCount;
             if ( bDue == false )
                 continue;
             HousingSnapshotRequestBody body;

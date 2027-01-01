@@ -92,7 +92,8 @@ SW_TEST_CASE( NetStatePieceTest, BlockedConnectionResumesWithoutHoldingOthers )
         return true;
     };
     queue.flush( send );
-    SW_EXPECT_TRUE( queue.isPending( 1 ) );
+    SW_EXPECT_TRUE( queue.isPending( 1 ) && queue.isPending( 1, 0 ) );
+    SW_EXPECT_FALSE( queue.isPending( 1, 7 ) ); // 다른 열쇠
     SW_EXPECT_TRUE( arrReceived[1].empty() );
     SW_EXPECT_FALSE( queue.isPending( 2 ) );
     SW_EXPECT_TRUE( arrReceived[2] == *pState );

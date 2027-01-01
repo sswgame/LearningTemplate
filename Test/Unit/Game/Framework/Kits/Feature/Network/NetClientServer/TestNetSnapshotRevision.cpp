@@ -583,7 +583,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, LargestInlineStatesFitOneMessage )
     body._largeStateSequence    = kLongest;
     body._ownerState            = NetOwnerState{ vector<uint8>( kInlineBytes, uint8{ 7 } ), kLongest, true };
     body._ownerChangedGroup     = DynamicBitset{ static_cast<uint32>( kInlineBytes ) / static_cast<uint32>( NetStateDelta::kGroupBytes ) };
-    NetSnapshotChunkBody chunk;
+    NetObjectStateDelta chunk;
     chunk._netObjectID = kLongest;
     chunk._delta._listSplice.assign( static_cast<size_t>( NetStateDelta::kMaxSpliceCount ), NetStateSplice{ static_cast<uint32>( NetStateDelta::kMaxWireStateBytes ), -NetStateDelta::kMaxWireStateBytes } );
     chunk._delta._changedGroup = DynamicBitset{ static_cast<uint32>( NetStateDelta::kMaxGroupCount ) };
@@ -606,7 +606,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
         body._tick         = 6;
         body._bHasBaseline = true;
         body._baselineTick = 5;
-        NetSnapshotChunkBody chunk;
+        NetObjectStateDelta chunk;
         chunk._netObjectID         = netObjectID;
         chunk._delta._listSplice   = listSplice;
         chunk._delta._changedGroup = DynamicBitset{ groupCount };
@@ -740,7 +740,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, SnapshotBitsByField )
     SW_EXPECT_EQUAL( 11, empty.computeTotalBits( "_ownerChangedGroup" ) );                     // 묶음 수만
     SW_EXPECT_EQUAL( 8 + 1 + 1 + 8 + 8 + 18 + 11 + 4 * 10 + 8, empty.computeTotalBits( {} ) ); // 목록 넷의 길이와 묶음 순번. 틱이 128 부터 가변 정수마다 8 비트씩 는다
 
-    NetSnapshotChunkBody chunk;
+    NetObjectStateDelta chunk;
     chunk._netObjectID         = 9;
     chunk._delta._changedGroup = DynamicBitset{ 1 };
     chunk._delta._changedGroup.set( 0 );
@@ -771,7 +771,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, BodiesAreStrict )
     snapshot._ownerChangedGroup.set( 1 );
     snapshot._listRemoved = vector<uint32>{ 1, 200, 70000 };
     snapshot._listFull.push_back( NetSnapshotObjectBody{ 5, 2, vector<uint8>( 255, uint8{ 3 } ) } );
-    NetSnapshotChunkBody chunk;
+    NetObjectStateDelta chunk;
     chunk._netObjectID         = 9;
     chunk._delta._listSplice   = vector<NetStateSplice>{ NetStateSplice{ 7, 300 }, NetStateSplice{ 0, -12 } };
     chunk._delta._changedGroup = DynamicBitset{ static_cast<uint32>( NetStateDelta::kMaxGroupCount ) };
