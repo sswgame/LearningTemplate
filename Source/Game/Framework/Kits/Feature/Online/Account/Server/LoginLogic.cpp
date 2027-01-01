@@ -52,7 +52,7 @@ namespace sw
     {
         LoginCredential     _credential{};
         LoginSessionToken   _token{};
-        hashed_string       _serverID{};
+        string              _serverID{}; ///< 클라이언트가 보낸 글이라 이름 표에 넣지 않는다(넣은 이름은 지워지지 않는다)
         string              _provider{};
         string              _subject{};
         string              _displayNameHint{};
@@ -900,7 +900,7 @@ namespace sw
         submitTokenCall( LoginOperation::Logout, token, now, requestTag );
     }
 
-    void LoginLogic::issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds now, uint64 requestTag )
+    void LoginLogic::issueGameTicket( const LoginSessionToken& token, string_view serverID, UnixMilliseconds now, uint64 requestTag )
     {
         LoginCallInput input = makeCallInput( LoginOperation::IssueGameTicket, requestTag, now );
         input._token         = token;

@@ -698,7 +698,8 @@ namespace sw
         const bool                    bItemStack = parsed.has_value() && parsed->getType() == LedgerAssetType::Item;
         if ( _pItemCatalog == nullptr || bItemStack == false )
             return false;
-        const ItemDef* const pDef = _pItemCatalog->find( hashed_string( parsed->getName() ) );
+        // 자산 id 는 요청에서 올 수 있다. 카탈로그의 이름은 모두 이름 표에 있으므로 없는 글은 없는 아이템이다
+        const ItemDef* const pDef = _pItemCatalog->find( hashed_string::findInterned( parsed->getName() ) );
         return pDef != nullptr && pDef->hasInstanceData();
     }
 

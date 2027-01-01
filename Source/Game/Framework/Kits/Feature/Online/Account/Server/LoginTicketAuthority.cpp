@@ -33,7 +33,7 @@ namespace sw
             static constexpr int32 kNonceSize     = 16;
 
             /** @brief 서버 id 는 `hashed_string` 규칙대로 대소문자를 구분하지 않습니다. */
-            static uint64 computeServerHash( const hashed_string& serverID ) { return Hash::compute( serverID.c_str(), serverID.size(), TextCase::IgnoreCase ); }
+            static uint64 computeServerHash( string_view serverID ) { return Hash::compute( serverID.data(), serverID.size(), TextCase::IgnoreCase ); }
 
             /** @brief 정보를 라벨 뒤에 본문을 붙인 값으로 하여 키를 쓰는 해시를 계산합니다. */
             static bool tryComputeLabeledHash( ILoginCrypto& crypto, const uint8* pMasterKey, int32 masterKeySize, const utf8* pLabel, int32 labelSize, const uint8* pBody,
@@ -65,7 +65,7 @@ namespace sw
         Memory::secureZero( _arrMasterKey, kMasterKeySize );
     }
 
-    bool LoginTicketAuthority::issueTicket( uint64 accountID, uint64 sessionID, const hashed_string& serverID, UnixMilliseconds expiresAt, NetGameTicket& outTicket ) const
+    bool LoginTicketAuthority::issueTicket( uint64 accountID, uint64 sessionID, string_view serverID, UnixMilliseconds expiresAt, NetGameTicket& outTicket ) const
     {
         if ( _pCrypto == nullptr )
             return false;
@@ -104,7 +104,7 @@ namespace sw
         const uint64           serverHash = body.readUint64();
         if ( now >= expiresAt )
             return false;
-        if ( serverHash != LoginTicketAuthorityInternal::computeServerHash( serverID ) )
+        if ( serverHash != LoginTicketAuthorityInternal::computeServerHash( serverID.view() ) )
             return false;
         GameClaim claim;
         if ( tryComputeSecret( pToken, claim._secret.reveal() ) == false )

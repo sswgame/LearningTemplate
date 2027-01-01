@@ -653,6 +653,18 @@ SW_TEST_CASE( EconomyPurchaseTest, EquipmentIsNeverIssuedAsStack )
     SW_EXPECT_TRUE( grant( "item.ore", 2 ) == LedgerResult::Ok );
 }
 
+/** @brief [EconomyPurchaseTest] 카탈로그에 없는 자산 id 를 물어도 그 글이 전역 이름 표에 남지 않는다(요청에서 온 글일 수 있다) */
+SW_TEST_CASE( EconomyPurchaseTest, UnknownAssetIDIsNotInterned )
+{
+    Fixture     fixture;
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" transferLimit="1"/></ItemCatalog>)", "test" ) );
+    const EconomyLedgerPolicy policy{ fixture.currencies.getLedgerPolicy(), &items };
+    SW_EXPECT_TRUE( policy.needsInstance( "item.core" ) );
+    SW_EXPECT_FALSE( policy.needsInstance( "item.forged_never_interned" ) );
+    SW_EXPECT_TRUE( hashed_string::findInterned( "forged_never_interned" ).empty() );
+}
+
 /** @brief [EconomyPurchaseTest] 장비를 주는 상품은 서버가 개체를 발행한다 — 카탈로그의 상태를 싣고, 같은 멱등 키의 재시도는 둘째 개체를 만들지 않는다 */
 SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
 {

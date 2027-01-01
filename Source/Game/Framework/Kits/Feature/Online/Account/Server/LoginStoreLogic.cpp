@@ -1161,7 +1161,7 @@ namespace sw
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds now, NetGameTicket& outTicket )
+    LoginServiceResult LoginStoreLogic::issueGameTicket( const LoginSessionToken& token, string_view serverID, UnixMilliseconds now, NetGameTicket& outTicket )
     {
         AccountIdentity          identity;
         const LoginServiceResult state = validateSession( token, now, identity );
