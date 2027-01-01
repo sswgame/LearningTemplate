@@ -98,14 +98,34 @@ namespace sw
     };
 
     /**
+     * @class IServerBusListener
+     * @brief 호스트의 버스 구독(`OnlineServiceHost::subscribeServerBus`)이 메시지를 넘기는 상대입니다. 클라이언트가 부르는 메서드가 없는 부품(게임 포트의 제재 정책)은 이것만 잇습니다.
+     */
+    class IServerBusListener
+    {
+    public:
+        IServerBusListener()          = default;
+        virtual ~IServerBusListener() = default;
+
+        IServerBusListener( const IServerBusListener& )            = delete;
+        IServerBusListener& operator=( const IServerBusListener& ) = delete;
+
+        /**
+         * @brief `subscribeServerBus` 한 주제의 메시지를 받습니다. 자기 서버가 낸 것도 오므로 `getOriginServerID` 로 거릅니다.
+         * @param bus 메시지를 받은 호스트의 버스 앞입니다. 본문은 이 앞으로 주제 정의(`ServerBusTopic::read`)가 읽습니다 — 받는 쪽이 앞을 따로 찾지 않는다.
+         */
+        virtual void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) = 0;
+    };
+
+    /**
      * @class IOnlineServerService
      * @brief 메서드 영역 하나를 맡은 서비스입니다. 모든 콜백은 호스트 `update` 스레드에서 불립니다.
      */
-    class SW_GAME_API IOnlineServerService
+    class SW_GAME_API IOnlineServerService : public IServerBusListener
     {
     public:
-        IOnlineServerService()          = default;
-        virtual ~IOnlineServerService() = default;
+        IOnlineServerService()           = default;
+        ~IOnlineServerService() override = default;
 
         IOnlineServerService( const IOnlineServerService& )            = delete;
         IOnlineServerService& operator=( const IOnlineServerService& ) = delete;
@@ -141,11 +161,8 @@ namespace sw
         virtual void onConnectionClosed( OnlineServiceHost& /*host*/, StreamConnectionHandle /*connection*/ )
         {
         }
-        /**
-         * @brief 이 서비스가 `subscribeServerBus` 한 주제의 메시지를 받습니다. 자기 서버가 낸 것도 오므로 `getOriginServerID` 로 거릅니다.
-         * @param bus 메시지를 받은 호스트의 버스 앞입니다. 본문은 이 앞으로 주제 정의(`ServerBusTopic::read`)가 읽습니다 — 받는 쪽이 앞을 따로 찾지 않는다.
-         */
-        virtual void onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& /*bus*/, const ServerBusMessage& /*message*/ )
+        /** @brief 버스를 듣지 않는 서비스의 기본 구현입니다. */
+        void onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& /*bus*/, const ServerBusMessage& /*message*/ ) override
         {
         }
         /**
@@ -266,11 +283,11 @@ namespace sw
         /** @brief 캐시 답과 채널 메시지를 나눠 주는 라우터입니다(캐시는 `initialize` 가 요구한다). 호스트 `update` 가 비웁니다. */
         CacheStoreRouter& getCacheRouter() { return _cacheRouter; }
         /**
-         * @brief @p pService 가 @p topic 의 버스 메시지를 받게 하고, 그 구독을 돌려줍니다. 구독이 사라지면 끊고, 그 주제를 듣는 서비스가 없으면 버스 구독도 닫습니다.
-         * @details 같은 주제를 둘이 구독해도 버스에는 한 번만 구독한다. 버스가 없거나(서버 한 대 · `initialize` 전) 같은 서비스가 같은 주제를 이미 구독했으면
+         * @brief @p pListener 가 @p topic 의 버스 메시지를 받게 하고, 그 구독을 돌려줍니다. 구독이 사라지면 끊고, 그 주제를 듣는 쪽이 없으면 버스 구독도 닫습니다.
+         * @details 같은 주제를 둘이 구독해도 버스에는 한 번만 구독한다. 버스가 없거나(서버 한 대 · `initialize` 전) 같은 상대가 같은 주제를 이미 구독했으면
          *          오류를 남기고 빈 구독을 돌려준다 — 서버 한 대인지는 부르는 쪽이 `getServerBus` 로 먼저 가른다. 호스트가 `shutdown` 하면 남은 구독은 무효가 된다.
          */
-        [[nodiscard]] Subscription subscribeServerBus( string_view topic, IOnlineServerService* pService );
+        [[nodiscard]] Subscription subscribeServerBus( string_view topic, IServerBusListener* pListener );
         /**
          * @brief 서비스 로직이 낸 주제 바뀜을 @p inoutMapSubscription(주제 → 구독)에 입힙니다. 구독은 아직 없는 주제만 새로 걸고, 해지는 구독을 놓아 끊습니다.
          * @details 버스가 없으면(서버 한 대) 구독은 건너뛰고 해지만 입힌다.
@@ -308,9 +325,9 @@ namespace sw
 
         struct BusSubscription
         {
-            string                _topic{};
-            IOnlineServerService* _pService{ nullptr };
-            uint64                _subscriptionID{ 0 }; ///< 이 항목을 소유하는 구독(`Subscription`)이 찾는 번호
+            string              _topic{};
+            IServerBusListener* _pListener{ nullptr };
+            uint64              _subscriptionID{ 0 }; ///< 이 항목을 소유하는 구독(`Subscription`)이 찾는 번호
         };
 
         struct WaitingRequest;

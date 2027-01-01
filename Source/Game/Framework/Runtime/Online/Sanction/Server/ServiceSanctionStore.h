@@ -51,8 +51,8 @@ namespace sw
         REFLECT_BODY( DevReflect );
 
         /**
-         * @brief 제재가 바뀌었다는 서버 버스 주제입니다. GM 키트가 쓴 뒤 내고, 제재를 묵혀 보는 키트(채팅)는 그 계정의 묵힌 값을 버린다.
-         * @details 버스는 최대 한 번 배달한다. 놓치면 읽는 쪽이 캐시 시한(채팅 60 초) 안에 다시 읽는다.
+         * @brief 제재가 바뀌었다는 서버 버스 주제입니다. GM 키트가 쓴 뒤 내고, 제재를 묵혀 보는 키트(채팅)는 그 계정의 묵힌 값을 버리고, 게임 포트(계정 키트 `gameConnect`)는 정지된 계정을 내보낸다.
+         * @details 버스는 최대 한 번 배달한다. 놓치면 채팅은 캐시 시한(60 초) 안에 다시 읽고, 게임 포트는 다음 알림까지 그 연결을 둔다.
          */
         static constexpr ServerBusTopic<ServiceSanctionChanged> kChangedTopic{ "sanction.changed" };
 

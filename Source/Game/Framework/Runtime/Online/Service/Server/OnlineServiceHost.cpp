@@ -561,7 +561,7 @@ namespace sw
         return sentCount;
     }
 
-    Subscription OnlineServiceHost::subscribeServerBus( string_view topic, IOnlineServerService* pService )
+    Subscription OnlineServiceHost::subscribeServerBus( string_view topic, IServerBusListener* pListener )
     {
         // 버스가 없을 때 조용히 넘기면 `initialize` 전에 부른 구독이 소리 없이 사라진다 — 서버 한 대인지는 부르는 쪽이 가른다.
         if ( _settings._pServerBusTransport == nullptr || _bInitialized == SW_FALSE )
@@ -569,18 +569,18 @@ namespace sw
             SW_LOG_ERROR_ID( "OnlineHost.BusSubscribeWithoutTransport", "OnlineServiceHost: subscribeServerBus('%#') without a server bus - check getServerBus() first (single server, or called before initialize)", topic );
             return Subscription{};
         }
-        if ( pService == nullptr )
+        if ( pListener == nullptr )
         {
-            SW_LOG_ERROR_ID( "OnlineHost.BusSubscribeNullService", "OnlineServiceHost: subscribeServerBus('%#') got a null service", topic );
+            SW_LOG_ERROR_ID( "OnlineHost.BusSubscribeNullListener", "OnlineServiceHost: subscribeServerBus('%#') got a null listener", topic );
             return Subscription{};
         }
         bool bTopicOpen = false;
         for ( const BusSubscription& subscription : _listBusSubscription )
         {
-            if ( subscription._topic == topic && subscription._pService == pService )
+            if ( subscription._topic == topic && subscription._pListener == pListener )
             {
                 // 두 구독이 한 항목을 나눠 가지면 먼저 풀린 쪽이 다른 쪽의 구독까지 끊는다 — 처음 받은 구독을 쥔다.
-                SW_LOG_ERROR_ID( "OnlineHost.BusSubscribeTwice", "OnlineServiceHost: the service already subscribes '%#' - keep the first Subscription", topic );
+                SW_LOG_ERROR_ID( "OnlineHost.BusSubscribeTwice", "OnlineServiceHost: the listener already subscribes '%#' - keep the first Subscription", topic );
                 return Subscription{};
             }
             bTopicOpen = bTopicOpen || subscription._topic == topic;
@@ -588,7 +588,7 @@ namespace sw
         if ( bTopicOpen == false )
             _settings._pServerBusTransport->subscribe( topic );
         const uint64 subscriptionID = _busSubscriptionIDAllocator.allocate();
-        _listBusSubscription.push_back( BusSubscription{ string( topic ), pService, subscriptionID } );
+        _listBusSubscription.push_back( BusSubscription{ string( topic ), pListener, subscriptionID } );
         return _subscriptionTarget.makeSubscription( subscriptionID );
     }
 
@@ -812,15 +812,15 @@ namespace sw
     void OnlineServiceHost::dispatchServerBusMessage( const ServerBus& bus, const ServerBusMessage& message )
     {
         // 서비스가 메시지를 받는 동안 구독을 바꿀 수 있다 — 대상 목록을 먼저 뽑는다.
-        vector<IOnlineServerService*> listTarget;
+        vector<IServerBusListener*> listTarget;
         for ( const BusSubscription& subscription : _listBusSubscription )
         {
             if ( subscription._topic == message.getTopic() )
-                listTarget.push_back( subscription._pService );
+                listTarget.push_back( subscription._pListener );
         }
-        for ( IOnlineServerService* pService : listTarget )
+        for ( IServerBusListener* pListener : listTarget )
         {
-            pService->onServerBusMessage( *this, bus, message );
+            pListener->onServerBusMessage( *this, bus, message );
         }
     }
 
