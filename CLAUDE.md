@@ -58,6 +58,7 @@
 | 결함 | 크래시 덤프는 MCP `mcp-windbg`(`scenario-debug` 6 절) |
 | 완료 보고 · 리뷰 | 변경분 `/code-review` · 보안 변경분 `/security-review` |
 | 외부 라이브러리 · API 문서 | MCP `context7`(기억 대신 그 판의 문서를 찾는다) |
+| 자료 조사(웹 · 영상 · 소리) | `agent-reach`(웹 · GitHub · 유튜브 검색. `setup` · `login` 은 쓰지 않고 쿠키 · API 키를 넣지 않는다) · `yt-dlp` · 플러그인 `watch`(영상 장면 · 자막. 영상은 밖으로 올리지 않는다) · `earshot`(효과음 분석). 검색어에 프로젝트 정보를 넣지 않는다(사용자 결정 2027-01-01) |
 | 영역 점검 · 구조 정리 | 병합 뒤 단일화는 연관된 것끼리 나눠 `code-simplifier`(작업 종류 simplify) · `/simplify` |
 | C++ 진단 보충 | `getDiagnostics`(편집기의 clangd)는 메인 폴더 세션에서 CodeGraph 가 못 주는 매크로 · 템플릿 · 오버로드 확인에만 쓴다(clangd 는 메인 폴더 하나만 색인해 워크트리 작업자에게는 없다) |
 | 결과 공유 | `claude-artifacts`(guide 먼저, 비공개로 올리고 공개는 사용자가 한다) · `dataviz` |
