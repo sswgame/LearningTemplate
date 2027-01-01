@@ -415,20 +415,12 @@ namespace sw
             return;
         }
 
-        RECT clipRect{};
-        if ( tryComputeLockRect( pHwnd, clipRect ) == false )
-            return;
-
-        ClipCursor( &clipRect );
-        setRawMouseInput( *_pMouse, true, _lastRawMouseAbsolute ); // 잠금의 상대 이동은 원시 입력이다(감사 P-1) — 가속 · 가장자리 · 가운데 되돌림을 타지 않는다
-
-        if ( _pMouse->getLockMode() == WindowPointerLock::Locked )
-            recenterLockedCursorPlatform();
+        holdMouseLockPlatform();
     }
 
-    void InputSubsystem::recenterLockedCursorPlatform()
+    void InputSubsystem::holdMouseLockPlatform()
     {
-        if ( _pMouse == nullptr || _pMouse->getLockMode() != WindowPointerLock::Locked )
+        if ( _pMouse == nullptr || _pMouse->getLockMode() == WindowPointerLock::Released )
             return;
 
         HWND pHwnd = findMainWindowHandle();
@@ -438,6 +430,19 @@ namespace sw
 
         RECT lockRect{};
         if ( tryComputeLockRect( pHwnd, lockRect ) == false )
+            return;
+
+        // 커서 클립은 데스크톱이 나눠 쓰는 자원이라 다른 프로세스가 알림 없이 풀 수 있다. 지금 클립이 잠금 영역과 다르면(풀림 · 창 이동) 다시 가둔다.
+        // 근거: https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-clipcursor ("The cursor is a shared resource"), SDL `WIN_UpdateClipCursor` 도 지금 클립과 다르면 다시 건다.
+        // 전체 화면 창은 가두기 전에도 클립이 잠금 영역과 같으므로 이 창이 가뒀는지를 먼저 본다.
+        RECT       clipRect{};
+        const bool bClipMatches = GetClipCursor( &clipRect ) != FALSE && EqualRect( &clipRect, &lockRect ) != FALSE;
+        if ( _bOSPointerLocked == SW_FALSE || bClipMatches == false )
+        {
+            _bOSPointerLocked = ClipCursor( &lockRect ) != FALSE ? SW_TRUE : SW_FALSE;
+            setRawMouseInput( *_pMouse, true, _lastRawMouseAbsolute ); // 잠금의 상대 이동은 원시 입력이다(감사 P-1) — 가속 · 가장자리 · 가운데 되돌림을 타지 않는다
+        }
+        if ( _pMouse->getLockMode() != WindowPointerLock::Locked )
             return;
 
         const int32 halfWidth  = static_cast<int32>( lockRect.right - lockRect.left ) / 2;
@@ -454,7 +459,10 @@ namespace sw
 
     void InputSubsystem::releaseMouseLockMode()
     {
-        ClipCursor( nullptr );
+        // 가두지 않은 창이 풀면 다른 프로그램의 커서 클립이 풀린다.
+        if ( _bOSPointerLocked == SW_TRUE )
+            ClipCursor( nullptr );
+        _bOSPointerLocked = SW_FALSE;
         if ( _pMouse != nullptr )
             setRawMouseInput( *_pMouse, false, _lastRawMouseAbsolute );
     }
