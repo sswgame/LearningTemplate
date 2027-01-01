@@ -15,6 +15,7 @@ from typing import AbstractSet, Any, Callable, Iterable, Mapping, Sequence
 from xml.etree import ElementTree
 
 from common import cpp_text, project_constants
+from common.command_output import Problem, Severity
 from common.config_file import read_json
 from common.include_graph import QUOTED_INCLUDE
 from common.key_tables import ScriptMember
@@ -63,13 +64,13 @@ NAMING_WORDS_FILE = "Scripts/lint/tables/NamingWords.json"   # 주인은 naming-
 class IdentityPart(RulePart):
     key = "identity"
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         """커밋 훅은 스테이지의 바뀐 파일과 그 짝만, 저장소 전체면 작업 트리 전체."""
         if not scope.whole_repo:
             return find_staged_asset_guid_problems(self.root, scope) or []
         rules = load_rules(self.root)
         list_issue, _ = collect_issues(read_worktree_texts(self.root, list_worktree_ids(self.root), rules), rules)
-        return [str(issue) for issue in list_issue]
+        return [issue.to_problem() for issue in list_issue]
 
     def self_check(self) -> None:
         """C++ `AssetGUIDTest` 와 같은 사례 · 규칙 파일의 산출물 폴더가 참조 칸 표의 임포트 폴더와 같은가."""
@@ -218,11 +219,11 @@ class ReferencePart(RulePart):
         map_reference = {path: extract_references(path, body, config) for path, body in (("Content/x.xml", xml), ("Config/Engine/E.json", json_text), ("Config/Editor/E.json", json_text))}
         list_problem = find_path_reference_problems(map_reference, {"game/a.prefab.xml": guid}, config)
         # 산출물(.meta 없음) · 쓰는 자리 · 엔진 설정은 경로로 적는다. 글 칸(`DevCommand.line`)은 경로 칸과 같이 guid 로 적는다
-        assert [problem.split(": ")[0] for problem in list_problem] == ["Content/x.xml:2", "Content/x.xml:5", "Config/Editor/E.json:1"], list_problem
+        assert [(problem.path, problem.line) for problem in list_problem] == [("Content/x.xml", 2), ("Content/x.xml", 5), ("Config/Editor/E.json", 1)], list_problem
         rewritten, count = rewrite_path_references("Content/x.xml", xml, {"game/a.prefab.xml": guid}, config)
         assert count == 2 and rewritten == xml.replace('_prefab="game/a.prefab.xml"/>', f'_prefab="guid:{guid}"/>').replace("prefab.spawn game/a.prefab.xml", f"prefab.spawn guid:{guid}"), rewritten
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         """
         인덱스 전체의 끊어진 참조 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)까지 잡으려고 판정은 늘 전체로 낸다.
         참조 파일마다 뽑은 경로는 블롭 id 를 키로 한 색인(`repo_index`)에 두어 바뀐 파일만 다시 읽는다. 커밋 훅은 Content · Config · CMake 참조 파일이 바뀌었을 때만 돈다
@@ -230,8 +231,7 @@ class ReferencePart(RulePart):
         """
         table_path = find_field_table(self.root)
         if table_path is None:
-            print(f"[assets] 에셋 참조 검사를 건너뜀: {MISSING_TABLE_MESSAGE}", flush=True)
-            return []
+            return [Problem(f"에셋 참조 검사를 건너뜀: {MISSING_TABLE_MESSAGE}", severity=Severity.WARNING)]
         config = load_config(self.root)
         if not scope.whole_repo and not scope.touches((CONTENT_FOLDER, DIR_CONFIG), files=config.list_cmake_file):
             return []
@@ -300,13 +300,13 @@ def _collect_format_folders(table: Mapping[str, Any]) -> set[str]:
     return {*table["_formatFolders"].values(), table[DEFAULT_FORMAT_FOLDER_KEY], *table["_folders"], *table["_importFolders"]}
 
 
-def _find_default_row_problems(table: Mapping[str, Any]) -> list[str]:
+def _find_default_row_problems(table: Mapping[str, Any]) -> list[Problem]:
     """기본 자리를 다시 적은 접미사 줄 — 새 데이터 종류마다 표에 줄을 더하던 꼴로 돌아가지 않게 막는다."""
-    return [f"{CONTENT_FOLDERS_FILE}: _formatFolders 의 '{suffix}' 줄은 기본 자리({folder}, {DEFAULT_FORMAT_FOLDER_KEY})와 같다 — 줄을 지운다"
+    return [Problem(f"_formatFolders 의 '{suffix}' 줄은 기본 자리({folder}, {DEFAULT_FORMAT_FOLDER_KEY})와 같다 — 줄을 지운다", CONTENT_FOLDERS_FILE)
             for suffix, folder in table["_formatFolders"].items() if folder == table[DEFAULT_FORMAT_FOLDER_KEY]]
 
 
-def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tuple[ContentLayout, ...] = (LAYOUT,)) -> str | None:
+def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tuple[ContentLayout, ...] = (LAYOUT,)) -> Problem | None:
     """
     콘텐츠 뿌리 아래 파일 하나의 자리 문제(없으면 None) — `Content/<도메인 폴더>/<종류 폴더>/<형식 폴더>/…`. 도메인 폴더의 첫 층은 종류 폴더뿐이다(도메인 폴더 하나가 서브모듈이 될 수 있게).
     미니게임 이름은 형식 폴더 뒤 상대 경로에 든다. 형식 폴더는 표의 이름, 접미사가 표에 있으면 그 폴더,
@@ -319,8 +319,8 @@ def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tu
     parts = found[0].split_asset_id(found[1]) if found is not None else None
     if parts is None:
         list_domain_folder = dict.fromkeys(domain.folder for layout in list_layout for domain in layout.domains)
-        return (f"{path}: 콘텐츠 자리가 아니다 — {CONTENT_FOLDER}/<도메인>/ 의 첫 층은 {' · '.join(category.folder for category in LAYOUT.categories)} 뿐이다"
-                f"(도메인 폴더 {' · '.join(list_domain_folder)}, DLC 는 <게임 폴더>/{LAYOUT.dlc_folder}/<이름>)")
+        return (Problem(f"콘텐츠 자리가 아니다 — {CONTENT_FOLDER}/<도메인>/ 의 첫 층은 {' · '.join(category.folder for category in LAYOUT.categories)} 뿐이다"
+                        f"(도메인 폴더 {' · '.join(list_domain_folder)}, DLC 는 <게임 폴더>/{LAYOUT.dlc_folder}/<이름>)", path))
     is_raw = parts.category == SOURCE   # 원본 폴더에는 임포트 종류 폴더(`_rawFolders`)만 둔다
     rest = parts.relative.split("/")
     if len(rest) < 2:
@@ -329,9 +329,9 @@ def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tu
     set_folder = set(table["_rawFolders"]) if is_raw else {*_collect_format_folders(table), *table["_exemptFolders"]}
     folder = rest[0]
     if folder not in set_folder:
-        return f"{path}: '{folder}' 는 형식 폴더가 아니다 — {parts.domain} 의 첫 층은 {CONTENT_FOLDERS_FILE} 의 형식 폴더다"
+        return Problem(f"'{folder}' 는 형식 폴더가 아니다 — {parts.domain} 의 첫 층은 {CONTENT_FOLDERS_FILE} 의 형식 폴더다", path)
     if folder == AUTOMATION_FOLDER and parts.category != DEVELOPMENT:
-        return f"{path}: 시나리오와 테스트 자료는 개발 전용 폴더 {LAYOUT.development_domain}/<도메인>/{AUTOMATION_FOLDER}/ 에 둔다 — 배포 콘텐츠에 섞지 않는다"
+        return Problem(f"시나리오와 테스트 자료는 개발 전용 폴더 {LAYOUT.development_domain}/<도메인>/{AUTOMATION_FOLDER}/ 에 둔다 — 배포 콘텐츠에 섞지 않는다", path)
     if is_raw or folder in table["_exemptFolders"]:
         return None
     if folder in table["_importFolders"]:
@@ -339,26 +339,26 @@ def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tu
     name = rest[-1].lower()
     suffix = max((key for key in map_format if name.endswith(key)), key=len, default="")
     if suffix:
-        return None if map_format[suffix] == folder else f"{path}: '{suffix}' 는 {map_format[suffix]}/ 에 둔다(지금 {folder}/)"
+        return None if map_format[suffix] == folder else Problem(f"'{suffix}' 는 {map_format[suffix]}/ 에 둔다(지금 {folder}/)", path)
     parts = name.split(".")
     default_folder = table[DEFAULT_FORMAT_FOLDER_KEY]
     if len(parts) >= 3 and name.endswith(CHECKED_DOUBLE_EXTENSIONS) and folder != default_folder:
-        return (f"{path}: 접미사 '.{'.'.join(parts[-2:])}' 는 {CONTENT_FOLDERS_FILE} 의 _formatFolders 에 줄이 없어 {default_folder}/ 에 둔다(지금 {folder}/) — "
-                f"다른 형식 폴더에 둘 형식이면 그 폴더와 함께 한 줄 더한다")
+        return (Problem(f"접미사 '.{'.'.join(parts[-2:])}' 는 {CONTENT_FOLDERS_FILE} 의 _formatFolders 에 줄이 없어 {default_folder}/ 에 둔다(지금 {folder}/) — "
+                        f"다른 형식 폴더에 둘 형식이면 그 폴더와 함께 한 줄 더한다", path))
     return None
 
 
-def _find_game_list_problems(list_file: Iterable[str]) -> list[str]:
+def _find_game_list_problems(list_file: Iterable[str]) -> list[Problem]:
     """게임마다 프리셋(`Config/Game/<게임>.json`)과 콘텐츠 폴더(`Content/game/<게임 소문자>`)가 한 쌍인가. 게임이 둘 이상이면 id 로 색인하는 갈래가 보지 못하는 게임이 있다고 알린다."""
     list_file = list(list_file)
     set_preset = {path[len(DIR_RUNTIME_GAME_PRESET) + 1:-len(".json")].lower() for path in list_file if path.startswith(DIR_RUNTIME_GAME_PRESET + "/") and path.endswith(".json")}
     game_root = f"{CONTENT_FOLDER}/{LAYOUT.game.name}/"
     set_folder = {path[len(game_root):].split("/", 1)[0] for path in list_file if path.startswith(game_root)}
     # shortcut: 정체성 · 참조 · 층 갈래와 옮기기 도구는 에셋 id 로 색인해(`asset_guid.LAYOUT`) 빌드가 고른 게임만 본다. 두 번째 게임을 더할 때 게임마다 돌게 고치고 이 줄을 지운다.
-    list_unchecked = [f"{DIR_RUNTIME_GAME_PRESET}/: 게임이 {len(set_preset)} 개다 — 정체성 · 참조 · 층 검사는 고른 게임({GAME_NAME})만 봐서 나머지 게임의 콘텐츠가 검사 없이 지난다. 그 갈래를 게임마다 돌게 고친다"
+    list_unchecked = [Problem(f"게임이 {len(set_preset)} 개다 — 정체성 · 참조 · 층 검사는 고른 게임({GAME_NAME})만 봐서 나머지 게임의 콘텐츠가 검사 없이 지난다. 그 갈래를 게임마다 돌게 고친다", f"{DIR_RUNTIME_GAME_PRESET}/")
                       ] if len(set_preset) > 1 else []
-    return ([f"{DIR_RUNTIME_GAME_PRESET}/: 게임 '{name}' 의 콘텐츠 폴더 {game_root}{name} 이 없다" for name in sorted(set_preset - set_folder)]
-            + [f"{game_root}{name}: 게임 프리셋 {DIR_RUNTIME_GAME_PRESET}/<게임>.json 이 없다" for name in sorted(set_folder - set_preset)] + list_unchecked)
+    return ([Problem(f"게임 '{name}' 의 콘텐츠 폴더 {game_root}{name} 이 없다", f"{DIR_RUNTIME_GAME_PRESET}/") for name in sorted(set_preset - set_folder)]
+            + [Problem(f"게임 프리셋 {DIR_RUNTIME_GAME_PRESET}/<게임>.json 이 없다", f"{game_root}{name}") for name in sorted(set_folder - set_preset)] + list_unchecked)
 
 
 class PlacementPart(RulePart):
@@ -366,12 +366,12 @@ class PlacementPart(RulePart):
 
     key = PLACEMENT
 
-    def find_problems(self, list_path: list[str]) -> dict[str, str]:
+    def find_problems(self, list_path: list[str]) -> dict[str, Problem]:
         table = read_table(self.root, CONTENT_FOLDERS_FILE)
         list_layout = list_content_layouts(self.root)
         return {path: problem for path in list_path if (problem := _find_placement_problem(path, table, list_layout))}
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         list_path = scope.select((CONTENT_FOLDER,))
         map_problem = self.find_problems(list_path)
         baseline = Baseline.load(self.root, self.id)
@@ -456,7 +456,7 @@ class SnakeCasePart(RulePart):
 
     key = "snakeCase"
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         list_path = [path for path in scope.select((CONTENT_FOLDER,)) if path.endswith(META_EXTENSION)]
         if not list_path:
             return []
@@ -465,7 +465,7 @@ class SnakeCasePart(RulePart):
         joined = _make_joined_pattern(set_word)
         map_token = {path: list_token for path in list_path if (list_token := _find_joined_words(path, set_known | set_single, joined))}
         map_text = read_staged_texts(self.root, list(map_token))
-        return [f"{path.removesuffix(META_EXTENSION)}: 이름의 '{token}' 은 붙여 쓴 낱말이다 — `move-asset` 으로 낱말을 `_` 로 나눈다(한 낱말이면 {CONTENT_FOLDERS_FILE} 의 _singleWords)"
+        return [Problem(f"이름의 '{token}' 은 붙여 쓴 낱말이다 — `move-asset` 으로 낱말을 `_` 로 나눈다(한 낱말이면 {CONTENT_FOLDERS_FILE} 의 _singleWords)", path.removesuffix(META_EXTENSION))
                 for path, list_token in map_token.items() if not _is_extracted_image(path, map_text[path]) for token in list_token]
 
     def self_check(self) -> None:
@@ -503,12 +503,11 @@ class LayerPart(RulePart):
 
     key = "layers"
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         if not scope.whole_repo:
             return []   # shortcut: 참조를 GUID 로 풀려면 저장소 전체 지도가 필요해 커밋 훅(스테이지 범위)에서는 건너뛴다. 묶음 검증의 `lint --all` 이 본다.
         if find_field_table(self.root) is None:
-            print(f"[assets] 층 사이 참조 검사를 건너뜀: {MISSING_TABLE_MESSAGE}", flush=True)
-            return []
+            return [Problem(f"층 사이 참조 검사를 건너뜀: {MISSING_TABLE_MESSAGE}", severity=Severity.WARNING)]
         config = load_config(self.root)
         rules = load_rules(self.root)
         list_index = list(get_index_keys(self.root))
@@ -516,7 +515,7 @@ class LayerPart(RulePart):
         map_text = read_staged_texts(self.root, list_referrer)
         map_guid = {guid: asset_id for list_row in open_index_guid_rows(self.root, rules).map_fact.values() for guid, asset_id in list_row}
         table = read_table(self.root, CONTENT_FOLDERS_FILE)["_layerReferences"]
-        list_problem: list[str] = []
+        list_problem: list[Problem] = []
         for path, text in map_text.items():
             asset_id = find_asset_id(path) or path
             source = LAYOUT.split_asset_id(asset_id)
@@ -529,7 +528,7 @@ class LayerPart(RulePart):
                 target = LAYOUT.split_asset_id(target_id)   # 작업 사본 같은 역할 도메인은 층이 아니다
                 problem = _find_layer_problem(source, target, table) if target is not None else None
                 if problem:
-                    list_problem.append(f"{path}: {target_id} — {problem}")
+                    list_problem.append(Problem(f"{target_id} — {problem}", path))
         return list_problem
 
     def self_check(self) -> None:
@@ -553,9 +552,9 @@ class LayerPart(RulePart):
 
 
 
-def _find_repeated_cooked_rows(map_root: Mapping[str, list[str]], table_text: str) -> list[str]:
+def _find_repeated_cooked_rows(map_root: Mapping[str, list[str]], table_text: str) -> list[Problem]:
     set_cooked = set(re.findall(r'<Cooked root="(\w+)"', table_text))
-    return [f"{FILE_CATALOG_REFERENCE_TABLE}: `<Cooked root=\"{root}\"/>` 줄을 지운다 — {path} 의 kXMLRootName 선언을 configure 가 쿠킹 루트로 굽는다(다시 적으면 겹친 줄이라 표가 읽히지 않는다)"
+    return [Problem(f"`<Cooked root=\"{root}\"/>` 줄을 지운다 — {path} 의 kXMLRootName 선언을 configure 가 쿠킹 루트로 굽는다(다시 적으면 겹친 줄이라 표가 읽히지 않는다)", FILE_CATALOG_REFERENCE_TABLE)
             for path, list_root in map_root.items() for root in list_root if root in set_cooked]
 
 
@@ -570,7 +569,7 @@ class CookedRootPart(RulePart):
     def inspect(self, file: SourceFile) -> list[str]:
         return read_xml_catalog_roots(file.text) or []   # 읽지 못한 선언은 configure 가 멈춘다
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         return _find_repeated_cooked_rows(found, read_text(self.root / FILE_CATALOG_REFERENCE_TABLE) or "") if found else []
 
     def self_check(self) -> None:
@@ -584,7 +583,7 @@ class StructurePart(RulePart):
 
     key = "structure"
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         if not scope.touches((CONTENT_FOLDER,)) and not scope.whole_repo:
             return []
         map_key = get_index_keys(self.root)
@@ -593,7 +592,7 @@ class StructurePart(RulePart):
         facts = open_facts(self.root, "assets-minigame-folders", [__file__, str(self.root / CONTENT_FOLDERS_FILE)], list_path, lambda path, text: _list_map_tokens(path, text, list_layout),
                            map_key=map_key, read_texts=lambda list_stale: dict(read_staged_texts(self.root, list_stale)), contribute=lambda _, list_token: list_token)
 
-        def find_problems() -> list[str]:
+        def find_problems() -> list[Problem]:
             table = read_table(self.root, CONTENT_FOLDERS_FILE)
             # 묶음은 게임마다 따로다. 공용 도메인의 문제는 게임 수만큼 나오므로 한 번씩만 남긴다.
             return list(dict.fromkeys(problem for layout in list_layout
@@ -621,7 +620,7 @@ class StructurePart(RulePart):
         assert _collect_minigame_folders(set_token | {stray}, LAYOUT) == {"farm", "stray"} and _collect_minigame_folders(set_token | {stray}, other) == {"annex"}   # 묶음은 그 게임 것만
         assert _list_map_tokens(other_meta, map_text[other_meta], (LAYOUT,)) == []   # 목록에 없는 게임의 맵
 
-        def find_structure_problems(*list_path: str) -> list[str]:
+        def find_structure_problems(*list_path: str) -> list[Problem]:
             return _find_structure_problems({name for path in list_path for name in (path, path + META_EXTENSION)}, set_bundle, table, LAYOUT)
 
         raw, dlc, dlc_raw = "Content/game/hub/raw/", f"Content/{LAYOUT.dlc_parent}/winter/", f"Content/{LAYOUT.dlc_parent}/winter/raw/"
@@ -665,7 +664,7 @@ def _collect_minigame_folders(set_token: AbstractSet[str], game_layout: ContentL
     return {row[2] for row in (token.split(" ") for token in set_token) if len(row) == 3 and row[1] == game_layout.game.folder and row[0] in set_token}
 
 
-def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: AbstractSet[str], table: Mapping[str, Any], game_layout: ContentLayout) -> list[str]:
+def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: AbstractSet[str], table: Mapping[str, Any], game_layout: ContentLayout) -> list[Problem]:
     """
     게임 @p game_layout 과 공용 도메인에서, 정체성을 가진 콘텐츠 파일(곁 `.meta` 가 있는 것 — 임포트 산출물은 원본을 따른다)의 폴더 모양 문제들.
     게임 · DLC 의 배포 · 원본 뿌리는 형식 폴더 아래 같은 묶음 이름을 쓴다(DLC 는 자기 이름의 묶음도).
@@ -677,7 +676,7 @@ def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: A
                   and (asset_id := game_layout.find_asset_id(path)) is not None and (parts := game_layout.split_asset_id(asset_id)) is not None]
     set_bundle = set_minigame_folder | layout["_gameFolders"].keys()
     retired: Mapping[str, str] = layout["_retiredFolders"]   # 산출물 폴더도 막으려고 곁 `.meta` 를 묻지 않는다
-    list_problem = [f"{path}: '{name}' 폴더는 없앴다 — {retired[name]}" for path in sorted(set_index)
+    list_problem = [Problem(f"'{name}' 폴더는 없앴다 — {retired[name]}", path) for path in sorted(set_index)
                     if path.startswith(f"{CONTENT_FOLDER}/") and (name := next((name for name in path.split("/")[:-1] if name in retired), None)) is not None]
     map_file: dict[str, str] = {}   # 폴더 → 그 폴더 바로 아래의 파일 하나
     set_parent: set[str] = set()    # 하위 폴더가 있는 폴더
@@ -712,8 +711,8 @@ def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: A
                 list_reason.append(f"{AUTOMATION_FOLDER}/testbed/ 에는 실행 방식의 하위 폴더만 둔다 — 시나리오는 그 미니게임 묶음이나 주제 폴더로 옮긴다")
             elif group not in set_bundle and group not in layout["_topics"] and group not in layout["_scenarioGroups"]:
                 list_reason.append(f"시나리오 폴더 '{group}' 가 미니게임 묶음도 주제(_layout._topics)도 아니다")
-        list_problem += [f"{path}: {reason}" for reason in list_reason]
-    return list_problem + [f"{map_file[folder]}: {folder}/ 에 파일과 하위 폴더가 섞여 있다 — 파일을 주제 하위 폴더로 옮긴다" for folder in sorted(set_parent & map_file.keys())]
+        list_problem += [Problem(reason, path) for reason in list_reason]
+    return list_problem + [Problem(f"{folder}/ 에 파일과 하위 폴더가 섞여 있다 — 파일을 주제 하위 폴더로 옮긴다", map_file[folder]) for folder in sorted(set_parent & map_file.keys())]
 
 
 class PackManifestPart(RulePart):
@@ -726,8 +725,8 @@ class PackManifestPart(RulePart):
     def inspect(self, file: SourceFile) -> dict[str, Any]:
         return {"sorted": sort_data_lines(file.text) == file.text, "rows": [(row.get("owner", ""), row.get("type", ""), row.get("asset", "")) for row in read_data_rows(file.text)]}
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[str]:
-        list_problem = [f"{path}: <Data> 줄이 owner(없으면 앞) · GUID 순이 아니다 — `py -3 -m Scripts sort-pack-manifest`" for path, fact in found.items() if not fact["sorted"]]
+    def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[Problem]:
+        list_problem = [Problem("<Data> 줄이 owner(없으면 앞) · GUID 순이 아니다 — `py -3 -m Scripts sort-pack-manifest`", path) for path, fact in found.items() if not fact["sorted"]]
         if not scope.whole_repo:
             return list_problem   # shortcut: GUID 를 파일로 풀려면 저장소 전체 지도가 필요해 커밋 훅에서는 차례만 본다. 묶음 검증의 `lint --all` 이 본다.
         map_guid = {guid: asset_id for list_row in open_index_guid_rows(self.root, load_rules(self.root)).map_fact.values() for guid, asset_id in list_row}
@@ -742,9 +741,9 @@ class PackManifestPart(RulePart):
         assert len(_find_repeated_types("p", [("", "", "3"), ("", "flags", "")], map_guid)) == 1
 
 
-def _find_repeated_types(path: str, list_row: Iterable[tuple[str, str, str]], map_guid: Mapping[str, str]) -> list[str]:
+def _find_repeated_types(path: str, list_row: Iterable[tuple[str, str, str]], map_guid: Mapping[str, str]) -> list[Problem]:
     """같은 (owner, 종류)를 적은 둘째 줄부터. 종류는 가리키는 파일의 접미사(`a.monsters.xml` → `monsters`), 폴더 줄은 적은 `type` 다. 끊어진 GUID 는 다른 검사가 본다."""
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     map_first: dict[tuple[str, str], str] = {}
     for owner, folder_type, guid in list_row:
         name = map_guid.get(guid, "").rsplit("/", 1)[-1]
@@ -752,7 +751,7 @@ def _find_repeated_types(path: str, list_row: Iterable[tuple[str, str, str]], ma
         if not category:
             continue
         if (owner, category) in map_first:
-            list_problem.append(f"{path}: 종류 '{category}'(owner '{owner}')를 두 줄이 적는다({map_first[owner, category]} · {name or '폴더 줄'}) — 어느 것인지 정할 수 없다, 하나만 남긴다")
+            list_problem.append(Problem(f"종류 '{category}'(owner '{owner}')를 두 줄이 적는다({map_first[owner, category]} · {name or '폴더 줄'}) — 어느 것인지 정할 수 없다, 하나만 남긴다", path))
         map_first.setdefault((owner, category), name or "폴더 줄")
     return list_problem
 
@@ -866,7 +865,7 @@ def _read_component_key_facts(path: str, text: str) -> dict[str, Any]:
     return {"units": list_unit, "problems": [], "base": root.get("_base", "")}
 
 
-def _find_component_key_problems(map_fact: Mapping[str, Mapping[str, Any]]) -> list[str]:
+def _find_component_key_problems(map_fact: Mapping[str, Mapping[str, Any]]) -> list[Problem]:
     """겹친 지역 id 와 끊긴 키. 파일을 건너는 판정(프리팹 · 바탕 씬 · 내부 씬)은 그 파일과 곁 .meta 가 @p map_fact 에 있을 때만 한다(커밋 훅은 바뀐 파일만 준다)."""
     map_asset = {fact["guid"]: path[:-len(META_EXTENSION)] for path, fact in map_fact.items() if "guid" in fact}
 
@@ -971,7 +970,7 @@ def _find_component_key_problems(map_fact: Mapping[str, Mapping[str, Any]]) -> l
     list_problem = []
     for path, fact in map_fact.items():
         list_written_unit = fact.get("units", [])
-        list_problem += [f"{path}: {problem}" for problem in fact.get("problems", [])]
+        list_problem += [Problem(problem, path) for problem in fact.get("problems", [])]
         set_own = {make_unit_key(index, unit) for index, unit in enumerate(list_written_unit)}
         map_unit = collect_units(fact)
         if map_unit is None:
@@ -989,29 +988,29 @@ def _find_component_key_problems(map_fact: Mapping[str, Mapping[str, Any]]) -> l
                 list_written = [local_id for local_id in (unit["ids"] or []) + (unit["added"] or [] if overlaid else []) if local_id is not None]
                 list_taken = list_written + sorted(int(key[1:], 16) for key in prefab_keys or ())
                 for local_id in sorted({local_id for local_id in list_written if list_taken.count(local_id) > 1}):
-                    list_problem.append(f"{path}: {label} 의 컴포넌트 둘에 같은 {_ComponentField._localID} {local_id}({_format_component_key(local_id)})가 적혀 있다 — 한쪽에 새 id 를 준다"
-                                        "(엔진은 이 오브젝트의 상태를 읽지 않는다)")
+                    list_problem.append(Problem(f"{label} 의 컴포넌트 둘에 같은 {_ComponentField._localID} {local_id}({_format_component_key(local_id)})가 적혀 있다 — 한쪽에 새 id 를 준다"
+                                                "(엔진은 이 오브젝트의 상태를 읽지 않는다)", path))
                 if base is not None:
-                    list_problem += [f"{path}: {label} 의 <{tag}> 가 가리키는 컴포넌트 {key} 가 바탕(프리팹 · 바탕 씬의 상태)에 없다 — 대상의 {_ComponentField._localID} 가 바뀌었는지 본다(덮어쓴 것이 얹히지 않는다)"
+                    list_problem += [Problem(f"{label} 의 <{tag}> 가 가리키는 컴포넌트 {key} 가 바탕(프리팹 · 바탕 씬의 상태)에 없다 — 대상의 {_ComponentField._localID} 가 바뀌었는지 본다(덮어쓴 것이 얹히지 않는다)", path)
                                      for tag, key in unit["keys"] if key not in base]
                 if unit["prefab"]:
-                    list_problem += [f"{path}: {label} 의 {problem}" for problem in find_part_problems(unit["parts"], unit["prefab"])]
+                    list_problem += [Problem(f"{label} 의 {problem}", path) for problem in find_part_problems(unit["parts"], unit["prefab"])]
                 for part in unit["parts"] or [] if unit["scene"] else []:
                     part_path = part["path"]
                     target = find_instance_member(unit, part_path)
                     set_key = None if target is None else collect_keys(target) if target else set()
                     if set_key is not None:
-                        list_problem += [f"{path}: {label} 의 <{PART_TAG} path='{part_path}'> <{tag}> 가 가리키는 컴포넌트 {key} 가 내부 씬에 없다 — 내부 씬의 노드 id · {_ComponentField._localID} 가 바뀌었는지 본다"
+                        list_problem += [Problem(f"{label} 의 <{PART_TAG} path='{part_path}'> <{tag}> 가 가리키는 컴포넌트 {key} 가 내부 씬에 없다 — 내부 씬의 노드 id · {_ComponentField._localID} 가 바뀌었는지 본다", path)
                                          for tag, key in part["keys"] if key not in set_key]
                     if target and target["prefab"]:
-                        list_problem += [f"{path}: {label} 의 <{PART_TAG} path='{part_path}'> 안 {problem}" for problem in find_part_problems(part["parts"], target["prefab"], target["parts"])]
+                        list_problem += [Problem(f"{label} 의 <{PART_TAG} path='{part_path}'> 안 {problem}", path) for problem in find_part_problems(part["parts"], target["prefab"], target["parts"])]
             for owner, key, field_name in (unit["references"] or []) + (unit["addedReferences"] or [] if overlaid else []):
                 target_key = unit_key if not owner else map_owner.get(owner)
                 if target_key is None or not (own or target_key in set_own):
                     continue
                 set_key = collect_keys(map_unit[target_key])
                 if set_key is not None and key not in set_key:
-                    list_problem.append(f"{path}: {label} 의 {field_name} 가 가리키는 컴포넌트 {key} 가 {map_unit[target_key]['label']} 에 없다 — 대상의 {_ComponentField._localID} 가 바뀌었는지 본다")
+                    list_problem.append(Problem(f"{label} 의 {field_name} 가 가리키는 컴포넌트 {key} 가 {map_unit[target_key]['label']} 에 없다 — 대상의 {_ComponentField._localID} 가 바뀌었는지 본다", path))
     return list_problem
 
 
@@ -1027,7 +1026,7 @@ class ComponentKeyPart(RulePart):
     def inspect(self, file: SourceFile) -> dict[str, Any]:
         return _read_component_key_facts(file.path, file.text)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[Problem]:
         return _find_component_key_problems(found)
 
     def self_check(self) -> None:
@@ -1049,7 +1048,7 @@ class ComponentKeyPart(RulePart):
         # 중첩 노드 겹침 1 · Twin 의 겹친 id 1 · Twin 의 끊긴 부착 1 · 끊긴 핸들 1 · Placed 의 더한 컴포넌트가 프리팹 id 와 겹침 1 · 없는 것을 지움 1 · Child 가 Placed 에 없는 컴포넌트에 붙음 1.
         # Child 의 셋째 컴포넌트는 id 가 없어 그 오브젝트 안의 부착(#…04)은 가리지 않는다.
         assert len(list_problem) == 7, list_problem
-        assert sum("s.scene.xml" in problem for problem in _find_component_key_problems({"s.scene.xml": map_fact["s.scene.xml"]})) == 3   # 프리팹이 범위에 없으면 파일 안에서 끝나는 것만
+        assert sum(problem.path == "s.scene.xml" for problem in _find_component_key_problems({"s.scene.xml": map_fact["s.scene.xml"]})) == 3   # 프리팹이 범위에 없으면 파일 안에서 끝나는 것만
         # 바탕 씬의 노드에 얹는 덮어쓰기(프리팹 · 상태는 바탕이 안다)와 씬 인스턴스의 `<Part>`. 바탕이 범위에 없으면 판정하지 않는다.
         derived_guid = "f" * 32
         derived = (f'<Scene _base="guid:{derived_guid}"><gameObjects><node id="2"><PrefabOverrides><Override key="#0000000000000001"/><Remove key="#00000000000000ee"/></PrefabOverrides></node>'
@@ -1058,7 +1057,7 @@ class ComponentKeyPart(RulePart):
                    '</PrefabOverrides></Part><Part path="77"><PrefabOverrides><Remove key="#0000000000000005"/></PrefabOverrides></Part></PrefabOverrides></node></gameObjects></Scene>')
         map_fact["d.scene.xml"] = _read_component_key_facts("d.scene.xml", derived)
         map_fact["s.scene.xml.meta"] = _read_component_key_facts("s.scene.xml.meta", make_meta_text("s.scene.xml", derived_guid))
-        list_derived = [problem for problem in _find_component_key_problems(map_fact) if problem.startswith("d.scene.xml")]
+        list_derived = [problem for problem in _find_component_key_problems(map_fact) if problem.path == "d.scene.xml"]
         # 프리팹에 없는 …ee 를 지움 · 바탕 상태에 없는 …cc 를 지움 · 내부 씬의 1 에 없는 …dd · 내부 씬에 없는 노드 77 · 물려받은 Child 가 다시 쓴 Placed 에 없는 컴포넌트에 붙음.
         assert len(list_derived) == 5, list_derived
         assert not _find_component_key_problems({"d.scene.xml": map_fact["d.scene.xml"]})
@@ -1086,8 +1085,8 @@ class ComponentKeyPart(RulePart):
         part_facts.update({path + META_EXTENSION: _read_component_key_facts(path + META_EXTENSION, make_meta_text(path, part_guid)) for path, (part_guid, _) in texts.items()})
         part_problems = _find_component_key_problems(part_facts)
         # 변형이 부품에 없는 3 을 덮어씀 1 · 씬의 두 자리마다 변형이 지운 2 · 두 단 아래 없는 4 · 없는 부품 9 의 1.
-        assert sum(problem.startswith("variant.prefab.xml") for problem in part_problems) == 1, part_problems
-        assert sum(problem.startswith("placed.scene.xml") for problem in part_problems) == 6 and len(part_problems) == 7, part_problems
+        assert sum(problem.path == "variant.prefab.xml" for problem in part_problems) == 1, part_problems
+        assert sum(problem.path == "placed.scene.xml" for problem in part_problems) == 6 and len(part_problems) == 7, part_problems
         assert not _find_component_key_problems({"placed.scene.xml": part_facts["placed.scene.xml"]})   # 프리팹이 범위에 없으면 판정하지 않는다
 
 
@@ -1252,12 +1251,12 @@ def _fold_tokens(path: str, facts: dict[str, list[str]]) -> list[str]:
     return list_token
 
 
-def _evaluate_facts(map_fact: dict[str, dict[str, list[str]]], table: ExceptionTable) -> list[str]:
+def _evaluate_facts(map_fact: dict[str, dict[str, list[str]]], table: ExceptionTable) -> list[Problem]:
     """저장소 전체 사실(경로 → 사실, 경로 순)로 참조 0 을 가린다 — 자체 검사의 입구. 커밋 훅은 접은 요약(`_evaluate_summary`)을 쓴다."""
     return _evaluate_summary([token for path, facts in sorted(map_fact.items()) for token in _fold_tokens(path, facts)], table)
 
 
-def _evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[str]:
+def _evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[Problem]:
     """요약 토큰으로 참조 0 을 가린다 — 참조는 어느 파일에서 와도 되므로 판정은 늘 전체(의 요약)로 낸다."""
     map_define: dict[str, dict[str, str]] = {key: {} for key in DEFINE_KEYS}
     map_collect: dict[str, set[str]] = {key: set() for key in COLLECT_KEYS}
@@ -1278,7 +1277,7 @@ def _evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[
     def define(key: str) -> dict[str, str]:
         return map_define[key]
 
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     dict_component = define("component")
     set_component_reference = collect("componentReference")
     for name, path in sorted(dict_component.items()):
@@ -1288,7 +1287,7 @@ def _evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[
         if folder is not None:
             table.mark_used("_folders", folder)
             continue
-        list_problem.append(f"{path}: 컴포넌트 {name} 를 콘텐츠도 코드도 쓰지 않는다 — 배치하거나 {table.hint('_components')}")
+        list_problem.append(Problem(f"컴포넌트 {name} 를 콘텐츠도 코드도 쓰지 않는다 — 배치하거나 {table.hint('_components')}", path))
 
     dict_watch = define("watch")
     dict_command = define("command")
@@ -1297,30 +1296,30 @@ def _evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[
     set_command_reference = collect("commandWord") | set_literal
     for name, path in sorted(dict_watch.items()):
         if name not in set_watch_reference and not table.allows("_watches", name):
-            list_problem.append(f"{path}: 감시 값 {name} 를 아무도 읽지 않는다 — 판정에 쓰거나 지우거나 {table.hint('_watches')}")
+            list_problem.append(Problem(f"감시 값 {name} 를 아무도 읽지 않는다 — 판정에 쓰거나 지우거나 {table.hint('_watches')}", path))
     for name, path in sorted(dict_command.items()):
         if name not in set_command_reference and not table.allows("_devCommands", name):
-            list_problem.append(f"{path}: 개발 명령 {name} 를 자동화가 부르지 않는다 — 시나리오로 잇거나 {table.hint('_devCommands')}")
+            list_problem.append(Problem(f"개발 명령 {name} 를 자동화가 부르지 않는다 — 시나리오로 잇거나 {table.hint('_devCommands')}", path))
     set_step_reference = collect("stepUse")
     for name, path in sorted(define("step").items()):
         if name not in set_step_reference and not table.allows("_steps", name):
-            list_problem.append(f"{path}: 자동화 단계 {name} 를 쓰는 시나리오 · 테스트가 없다 — 쓰는 시나리오를 두거나 지우거나 {table.hint('_steps')}")
+            list_problem.append(Problem(f"자동화 단계 {name} 를 쓰는 시나리오 · 테스트가 없다 — 쓰는 시나리오를 두거나 지우거나 {table.hint('_steps')}", path))
     set_hud_reference = collect("hudWord")
     for name, path in sorted(define("hud").items()):
         if name not in set_hud_reference and not table.allows("_hudSections", name):
-            list_problem.append(f"{path}: 디버그 HUD 섹션 {name} 를 찍는 시나리오가 없다 — `hud.print {name}` 로 잇거나 {table.hint('_hudSections')}")
+            list_problem.append(Problem(f"디버그 HUD 섹션 {name} 를 찍는 시나리오가 없다 — `hud.print {name}` 로 잇거나 {table.hint('_hudSections')}", path))
     dict_log_reference = define("logReference")
     set_log_id = collect("logID")
     for name, path in sorted(dict_log_reference.items()):
         if name not in set_log_id and not table.allows("_logIDs", name):
-            list_problem.append(f"{path}: 기대 로그 id {name} 를 내는 코드가 없다(바꿨거나 지웠다) — 지금 id 로 고치거나 기대를 지우거나 {table.hint('_logIDs')}")
+            list_problem.append(Problem(f"기대 로그 id {name} 를 내는 코드가 없다(바꿨거나 지웠다) — 지금 id 로 고치거나 기대를 지우거나 {table.hint('_logIDs')}", path))
     for path, _, name in sorted(list_lost):
-        list_problem.append(f"{path}: 명령 함수 {name} 를 등록(SW_DEV_COMMAND)도 호출도 하지 않는다 — 등록 줄을 되살리거나 함수를 지운다")
+        list_problem.append(Problem(f"명령 함수 {name} 를 등록(SW_DEV_COMMAND)도 호출도 하지 않는다 — 등록 줄을 되살리거나 함수를 지운다", path))
     # 참조는 어느 파일에서 와도 되므로 판정은 늘 전체 요약이다. 낡은 줄(이제 참조 · 정의가 생겼거나 이름이 사라진 줄)도 늘 센다.
     return list_problem + table.list_problems(whole_repo=True)
 
 
-def find_feature_ref_problems(sources: Sources, table: ExceptionTable) -> list[str]:
+def find_feature_ref_problems(sources: Sources, table: ExceptionTable) -> list[Problem]:
     map_fact = {path: _extract_facts(bucket, path, text) for bucket in ("dict_header", "dict_test_code", "dict_content", "dict_script")
                for path, text in getattr(sources, bucket).items()}
     return _evaluate_facts(map_fact, table)
@@ -1339,7 +1338,7 @@ class FeatureRefsRule(LintRule):
     tables = ("",)
     result_inputs = (CONTENT_FOLDERS_FILE,)   # `_classify_path` 가 `LAYOUT` 으로 콘텐츠 에셋을 가린다. 표의 주인은 assets 규칙이라 판에만 넣는다
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         """커밋 훅은 훑는 파일이 바뀌었을 때만 돈다(지운 파일 포함 — 참조를 지우면 참조 0 이 생긴다)."""
         if not scope.whole_repo and not any(_classify_path(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
@@ -1353,10 +1352,7 @@ class FeatureRefsRule(LintRule):
         if not scope.whole_repo:
             return list_problem
         # 플래그의 세움 · 읽음 짝은 데이터와 선언 전부를 봐야 안다 — 묶음 검증(`lint --all`)에서만 돈다. 세우기만 하는 플래그는 알리기만 한다.
-        list_flag_problem, list_warning = flag_pairs.find_repo_flag_problems(self.root, list_repo_files(self.root))
-        for warning in list_warning:
-            print(f"[{self.id}] 경고: {warning}")
-        return list_problem + list_flag_problem
+        return list_problem + flag_pairs.find_repo_flag_problems(self.root, list_repo_files(self.root))
 
     def self_check(self) -> None:
         """규칙 자체의 테스트 — 저장소를 읽지 않는다."""
@@ -1397,15 +1393,15 @@ class FeatureRefsRule(LintRule):
         list_expected = ("runLost", "LonelyComponent", "A.Unread", "cmd.alone", "A.Lonely", "cmd.reflected", "A.Semicolon", "cmd.scene", "cmd.reply", "LonelyStep", "lonelyhud")
         assert len(list_problem) == len(list_expected), list_problem
         for expected in list_expected:
-            assert any(expected in line for line in list_problem), (expected, list_problem)
+            assert any(expected in str(line) for line in list_problem), (expected, list_problem)
 
         # 예외: 까닭과 함께면 받고, 낡은 줄은 위반이다.
         assert [line for line in find_feature_ref_problems(sources, make_table(_folders={"Source/A": "x"}, _watches={"A.Unread": "x", "A.Lonely": "x", "A.Semicolon": "x"},
                                                                     _devCommands={"cmd.alone": "x", "cmd.reflected": "x", "cmd.scene": "x", "cmd.reply": "x"},
-                                                                    _steps={"LonelyStep": "x"}, _hudSections={"lonelyhud": "x"})) if "runLost" not in line] == []
+                                                                    _steps={"LonelyStep": "x"}, _hudSections={"lonelyhud": "x"})) if "runLost" not in str(line)] == []
         list_stale = find_feature_ref_problems(sources, make_table(_components={"LonelyComponent": "", "UsedComponent": "x", "GoneComponent": "x"}, _watches={"A.Unread": "x"}, _devCommands={"cmd.alone": "x"}))
-        assert sum("까닭이 비었다" in line for line in list_stale) == 1, list_stale
-        assert sorted(line.split("'")[1] for line in list_stale if "낡은 예외" in line) == ["GoneComponent", "UsedComponent"], list_stale   # 이제 참조가 있다 · 정의가 없다
+        assert sum("까닭이 비었다" in str(line) for line in list_stale) == 1, list_stale
+        assert sorted(line.message.split("'")[1] for line in list_stale if "낡은 예외" in str(line)) == ["GoneComponent", "UsedComponent"], list_stale   # 이제 참조가 있다 · 정의가 없다
 
 
 # ------------------------------------------------------------------------------
@@ -1493,9 +1489,9 @@ def _split_conjuncts(condition: str) -> list[str]:
     return [_strip_outer(term) for term in list_term]
 
 
-def _find_problems_in_text(path: str, text: str) -> list[str]:
+def _find_problems_in_text(path: str, text: str) -> list[Problem]:
     code = strip_code(text)
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     set_else_if_start: set[int] = set()
     for match in IF_PATTERN.finditer(code):
         if match.start() in set_else_if_start:
@@ -1508,8 +1504,8 @@ def _find_problems_in_text(path: str, text: str) -> list[str]:
             shared = next((term for earlier in list_condition if len(earlier) > 1 for term in list_term if term in earlier), None)
             if shared is not None:
                 line = get_line_of(code, open_index)
-                list_problem.append(f"{path}:{line}: else if 가 앞 갈래의 && 항 `{shared}` 를 다시 묻는다 — NVIDIA GL(ARB_gl_spirv)이 이 모양을 잘못 컴파일한다(46c0d6ad17). "
-                                   f"`if ( {shared} ) {{ if ( 나머지 ) … else … }}` 로 겹친다")
+                list_problem.append(Problem(f"else if 가 앞 갈래의 && 항 `{shared}` 를 다시 묻는다 — NVIDIA GL(ARB_gl_spirv)이 이 모양을 잘못 컴파일한다(46c0d6ad17). "
+                                   f"`if ( {shared} ) {{ if ( 나머지 ) … else … }}` 로 겹친다", path, line))
             list_condition.append(list_term)
             next_match = ELSE_IF_PATTERN.match(code, _skip_statement(code, close_index + 1))
             if not next_match:
@@ -1534,10 +1530,10 @@ class ShaderPart(RulePart):
 class BranchChainPart(ShaderPart):
     key = "branchChains"
 
-    def inspect(self, file: SourceFile) -> list[str]:
+    def inspect(self, file: SourceFile) -> list[Problem]:
         return _find_problems_in_text(file.path, file.text)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
         return [problem for list_found in found.values() for problem in list_found]
 
     def self_check(self) -> None:
@@ -1549,7 +1545,7 @@ class BranchChainPart(ShaderPart):
         good_separate = "void f() { if ( a && b ) { x = 1; } if ( a ) { x = 2; } }"
         good_single = "void f() { if ( a ) { x = 1; } else if ( a && b ) { x = 2; } }"
         assert len(_find_problems_in_text("a.hlsl", bad)) == 1, _find_problems_in_text("a.hlsl", bad)
-        assert ":8:" in _find_problems_in_text("a.hlsl", bad)[0]
+        assert ":8:" in str(_find_problems_in_text("a.hlsl", bad)[0])
         assert len(_find_problems_in_text("a.hlsl", bad_branch)) == 1, _find_problems_in_text("a.hlsl", bad_branch)
         assert len(_find_problems_in_text("a.hlsl", bad_nested)) == 1, _find_problems_in_text("a.hlsl", bad_nested)
         for text in (good, good_or, good_separate, good_single, "// if ( a && b ) {} else if ( a ) {}\n"):
@@ -1595,12 +1591,12 @@ def _find_first_kill(body: str, set_kill: set[str]) -> int:
     return first if first < len(body) else -1
 
 
-def _find_problems(list_source: Iterable[tuple[str, str]]) -> list[str]:
+def _find_problems(list_source: Iterable[tuple[str, str]]) -> list[Problem]:
     return _find_problems_in_functions([function for path, text in list_source for function in _collect_functions(path, text)])
 
 
-def _evaluate_function(path: str, name: str, body: str, set_kill: set[str], set_derivative: set[str]) -> str | None:
-    """함수 하나의 위반 줄(없으면 None) — 버리기 · 미분 닫힘(`set_kill` · `set_derivative`)과 그 함수 본문만 본다."""
+def _evaluate_function(path: str, name: str, body: str, set_kill: set[str], set_derivative: set[str]) -> Problem | None:
+    """함수 하나의 위반(없으면 None) — 버리기 · 미분 닫힘(`set_kill` · `set_derivative`)과 그 함수 본문만 본다."""
     kill_index = _find_first_kill(body, set_kill)
     if kill_index < 0:
         return None
@@ -1612,10 +1608,10 @@ def _evaluate_function(path: str, name: str, body: str, set_kill: set[str], set_
     if not (derivative or late_call):
         return None
     what = derivative.group(0).strip() if derivative else f"{late_call}()"
-    return f"{path}: {name} 이 픽셀을 버린 뒤 미분을 쓰는 읽기({what})를 한다 — 버리기를 출력을 다 만든 뒤로 옮긴다(binding.hlsli 8-1 절)"
+    return Problem(f"{name} 이 픽셀을 버린 뒤 미분을 쓰는 읽기({what})를 한다 — 버리기를 출력을 다 만든 뒤로 옮긴다(binding.hlsli 8-1 절)", path)
 
 
-def _find_problems_in_functions(list_function: list[tuple[str, str, str]]) -> list[str]:
+def _find_problems_in_functions(list_function: list[tuple[str, str, str]]) -> list[Problem]:
     """(경로, 이름, 몸) 목록 — 버리기 · 미분을 부르는 함수 닫힘은 파일을 건너므로 셰이더 전체를 넘긴다(자체 검사의 입구)."""
     set_derivative = _close_over(list_function, DERIVATIVE_PATTERN)
     set_kill = _close_over(list_function, KILL_PATTERN)
@@ -1661,12 +1657,12 @@ def _close_over_rows(list_row: list[FunctionRow], is_direct: Callable[[FunctionR
     return set_name
 
 
-def _evaluate_incremental(list_row: list[FunctionRow], map_cached: dict[str, str], read_bodies: Callable[[list[str]], dict[str, list[list[str]]]],
-                     list_path_order: Sequence[str]) -> tuple[list[str], dict[str, str]]:
+def _evaluate_incremental(list_row: list[FunctionRow], map_cached: Mapping[str, Any], read_bodies: Callable[[list[str]], dict[str, list[list[str]]]],
+                     list_path_order: Sequence[str]) -> tuple[list[Problem], dict[str, Any]]:
     """
     요약(함수마다의 행)으로 닫힘을 내고, 버리기에 닿는 함수(직접 버리거나 버리는 이름을 부른다)만 판정한다. 판정은 (경로, 차례, 이름, 본문 해시, 부르는 이름 중 닫힘에 든 것)을
     열쇠로 `map_cached` 에서 꺼내고, 없을 때만 그 파일의 본문(`read_bodies`)을 읽는다 — 바뀐 파일의 함수와, 닫힘 소속이 바뀐 이름을 부르는 함수만 다시 판정한다.
-    돌려주는 것은 (위반 줄, 새 판정 캐시).
+    돌려주는 것은 (문제, 새 판정 캐시).
     """
     set_kill = _close_over_rows(list_row, lambda row: row.has_kill)
     set_derivative = _close_over_rows(list_row, lambda row: row.has_derivative)
@@ -1676,7 +1672,7 @@ def _evaluate_incremental(list_row: list[FunctionRow], map_cached: dict[str, str
             map_key[json.dumps([row.path, row.index, row.name, row.body_hash, sorted(row.set_call & set_kill), sorted(row.set_call & set_derivative)])] = row
     list_miss = sorted({row.path for key, row in map_key.items() if key not in map_cached})
     map_body = read_bodies(list_miss) if list_miss else {}
-    map_result: dict[str, str] = {}
+    map_result: dict[str, Any] = {}   # 열쇠 → 문제(캐시에서 꺼내면 리스트) 또는 빈 글
     for key, row in map_key.items():
         if key in map_cached:
             map_result[key] = map_cached[key]
@@ -1684,7 +1680,7 @@ def _evaluate_incremental(list_row: list[FunctionRow], map_cached: dict[str, str
             name, body = map_body[row.path][row.index]
             map_result[key] = _evaluate_function(row.path, name, body, set_kill, set_derivative) or ""
     map_order = {path: order for order, path in enumerate(list_path_order)}
-    list_problem = [map_result[key] for key, row in sorted(map_key.items(), key=lambda item: (map_order.get(item[1].path, len(map_order)), item[1].path, item[1].index))
+    list_problem = [Problem(*map_result[key]) for key, row in sorted(map_key.items(), key=lambda item: (map_order.get(item[1].path, len(map_order)), item[1].path, item[1].index))
                    if map_result[key]]
     return list_problem, map_result
 
@@ -1692,7 +1688,7 @@ def _evaluate_incremental(list_row: list[FunctionRow], map_cached: dict[str, str
 class KillOrderPart(RulePart):
     key = "killOrder"
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         """
         Content · Source 의 셰이더 함수 — 함수마다의 요약 행(`_fold_functions`)만 읽어 버리기 · 미분 닫힘을 내고(역방향 간선), 버리기에 닿는 함수의 판정은
         `result.json` 에 둔다. 본문(사실)은 판정이 없는(바뀐 파일 · 닫힘 소속이 바뀐 이름을 부르는) 함수의 파일만 읽는다(`_evaluate_incremental`).
@@ -1743,7 +1739,7 @@ class KillOrderPart(RulePart):
         map_source = {"a.hlsl": helper + killer, "b.hlsl": "float4 PSMain( float2 uv : TEXCOORD0 ) SW_RETURN_SEMANTIC( SV_Target )\n{\n    Appearance::clipDither( 0.5f, uv );\n    return readAlbedo( uv );\n}\n",
                      "c.hlsl": good.replace("PSMain", "PSGood"), "d.hlsl": direct}
 
-        def incremental(map_text: dict[str, str], map_cached: dict[str, str]) -> tuple[list[str], dict[str, str], list[str]]:
+        def incremental(map_text: dict[str, str], map_cached: dict[str, Any]) -> tuple[list[Problem], dict[str, Any], list[str]]:
             map_fact = {path: [[name, body] for _, name, body in _collect_functions(path, text)] for path, text in map_text.items()}
             list_read: list[str] = []
             list_row = [_parse_row(token) for path in sorted(map_fact) for token in _fold_functions(path, map_fact[path])]
@@ -1763,18 +1759,18 @@ class KillOrderPart(RulePart):
 SHARED_FLOOR = SHARED_FOLDER + "common/shader_shared.h"
 
 
-def _find_boundary_problems(path: str, text: str) -> list[str]:
+def _find_boundary_problems(path: str, text: str) -> list[Problem]:
     """include 줄 하나마다 경계를 본다. 주석 처리한 include 는 줄 머리가 `#` 이 아니라 걸리지 않는다."""
     is_shader = is_shader_source(path)
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for match in QUOTED_INCLUDE.finditer(text):
         target = match.group(1)
         line = get_line_of(text, match.start())
         if target.endswith(".hlsli") and not target.startswith("shared/") and (not is_shader or path.startswith(SHARED_FOLDER)):
             who = "shared 헤더" if is_shader else "C++"
-            list_problem.append(f'{path}:{line}: {who} 가 shared 밖의 셰이더 헤더 `{target}` 을 include 한다 — 함께 컴파일하는 선언 · 식은 {SHARED_FOLDER} 에 두고 "shared/…" 로 include 한다')
+            list_problem.append(Problem(f'{who} 가 shared 밖의 셰이더 헤더 `{target}` 을 include 한다 — 함께 컴파일하는 선언 · 식은 {SHARED_FOLDER} 에 두고 "shared/…" 로 include 한다', path, line))
         elif is_shader and target.endswith(".h") and not target.startswith("shared/") and path != SHARED_FLOOR:
-            list_problem.append(f"{path}:{line}: 셰이더가 C++ 헤더 `{target}` 를 include 한다 — C++ 판 형식 · 내장 함수는 ShaderInterop.h 에 두고 {SHARED_FLOOR} 만 include 한다")
+            list_problem.append(Problem(f"셰이더가 C++ 헤더 `{target}` 를 include 한다 — C++ 판 형식 · 내장 함수는 ShaderInterop.h 에 두고 {SHARED_FLOOR} 만 include 한다", path, line))
     return list_problem
 
 
@@ -1784,10 +1780,10 @@ class IncludeBoundaryPart(RulePart):
     suffixes = EXTENSIONS + (".cpp", ".inl")
     skip_parts = SKIP_THIRD_PARTY
 
-    def inspect(self, file: SourceFile) -> list[str]:
+    def inspect(self, file: SourceFile) -> list[Problem]:
         return _find_boundary_problems(file.path, file.text)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
         return [problem for list_found in found.values() for problem in list_found]
 
     def self_check(self) -> None:
@@ -1813,14 +1809,14 @@ _FUNCTION_NAME_RE = re.compile(r"[a-z][A-Za-z0-9]*|[VHDGPCAM]S[A-Z]\w*|[A-Z]\w*M
 _MAP_GUARD_NAME_RE = {".hlsli": re.compile(r"SW_[A-Z0-9_]+_HLSLI"), ".h": re.compile(r"SW_[A-Z0-9_]+_H")}
 
 
-def _find_name_problems(path: str, text: str) -> list[str]:
+def _find_name_problems(path: str, text: str) -> list[Problem]:
     """이름 꼴이 어긋난 선언을 "파일:줄: 까닭" 줄로 돌려준다."""
     code = strip_code(text)
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
 
     def require_shape(shape: re.Pattern, name: str, index: int, reason: str) -> None:
         if shape.fullmatch(name) is None:
-            list_problem.append(f"{path}:{get_line_of(text, index)}: '{name}' — {reason}")
+            list_problem.append(Problem(f"'{name}' — {reason}", path, get_line_of(text, index)))
 
     for found in _STRUCT_RE.finditer(code):
         require_shape(_TYPE_NAME_RE, found[1], found.start(1), "형식은 PascalCase 다")
@@ -1856,10 +1852,10 @@ class NamePart(ShaderPart):
     key = "names"
     skip_parts = SKIP_THIRD_PARTY | {"material_graph"}   # 머티리얼 그래프가 짓는 생성물이다
 
-    def inspect(self, file: SourceFile) -> list[str]:
+    def inspect(self, file: SourceFile) -> list[Problem]:
         return _find_name_problems(file.path, file.text)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
         return [problem for list_problem in found.values() for problem in list_problem]
 
     def self_check(self) -> None:
@@ -1870,7 +1866,7 @@ class NamePart(ShaderPart):
         for bad, word in (("struct instance_t\n{\n};\n", "PascalCase"), ("struct A\n{\n    float get()\n    {\n    }\n    float position;\n};\n", "_camelCase"),
                           ("float LoadDepth( float2 uv )\n{\n}\n", "진입점")):
             list_problem = _find_name_problems("a.hlsl", bad)
-            assert len(list_problem) == 1 and word in list_problem[0], (bad, list_problem)
+            assert len(list_problem) == 1 and word in str(list_problem[0]), (bad, list_problem)
         assert len(_find_name_problems("a.hlsli", "float get()\n{\n}\n")) == 1
         assert len(_find_name_problems("a.h", clean)) == 1 and _find_name_problems("a.h", clean.replace("_HLSLI", "_H")) == []
 
@@ -1879,22 +1875,22 @@ _BINDING_BRANCH_RE = re.compile(r"^[ \t]*#[ \t]*(?:el)?if[^\n]*?\b(SW_NATIVE_BIN
 _BINDING_BRANCH_HOMES = ("Content/engine/resource/shaders/binding/", "Content/engine/resource/shaders/common/common.hlsli")
 
 
-def _find_binding_branch_problems(path: str, text: str) -> list[str]:
+def _find_binding_branch_problems(path: str, text: str) -> list[Problem]:
     """바인딩 방식 · 텍스처 한도로 가르는 전처리 줄을 "파일:줄: 까닭" 으로 돌려준다. 줄 끝 주석은 보지 않는다."""
     if path.startswith(_BINDING_BRANCH_HOMES):
         return []
     code = re.sub(r"//[^\n]*", "", text)
-    return [f"{path}:{get_line_of(code, found.start(1))}: `{found[1]}` 로 가른다 — 백엔드마다 다른 바인딩은 binding/ 의 함수가 풀고, 텍스처 한도로 빠지는 읽기는 common.hlsli 예산의 "
-            "기능 이름(SW_SURFACE_READS_*)으로 가른다" for found in _BINDING_BRANCH_RE.finditer(code)]
+    return [Problem(f"`{found[1]}` 로 가른다 — 백엔드마다 다른 바인딩은 binding/ 의 함수가 풀고, 텍스처 한도로 빠지는 읽기는 common.hlsli 예산의 "
+                    "기능 이름(SW_SURFACE_READS_*)으로 가른다", path, get_line_of(code, found.start(1))) for found in _BINDING_BRANCH_RE.finditer(code)]
 
 
 class BindingBranchPart(ShaderPart):
     key = "bindingBranch"
 
-    def inspect(self, file: SourceFile) -> list[str]:
+    def inspect(self, file: SourceFile) -> list[Problem]:
         return _find_binding_branch_problems(file.path, file.text)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
         return [problem for list_problem in found.values() for problem in list_problem]
 
     def self_check(self) -> None:

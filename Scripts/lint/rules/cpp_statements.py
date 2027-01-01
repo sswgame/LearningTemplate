@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 from typing import Callable, Mapping
 
+from common.command_output import Problem
 from common.cpp_text import NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code, strip_comments_and_strings
 from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import ONLINE_KIT_ROOT
@@ -529,7 +530,7 @@ ONLINE_INTERFACE_PATTERN = re.compile(r"public\s+(IOnlineServerService|OnlineCli
 # ------------------------------------------------------------------------------
 
 
-def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Finding]]) -> list[str]:
+def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Finding]]) -> list[Problem]:
     """`.cpp` 생성자의 자리를 짝 헤더의 PROPERTY 칸과 견준다. 헤더는 내용 해시 색인으로 읽는다(커밋 훅이 스테이지 밖 파일을 inspect 에서 읽지 않는다)."""
     map_pending = {path: [finding for finding in list_finding if finding[2] == PROPERTY_CTOR_PENDING] for path, list_finding in found.items()}
     map_pending = {path: list_finding for path, list_finding in map_pending.items() if list_finding}
@@ -542,11 +543,11 @@ def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Fin
     # 사실은 걸린 .cpp 의 짝 헤더 것만 읽는다 — 저장소의 헤더를 요약 하나로 접어 읽던 때는 생성자를 고친 커밋마다 토큰 약 1 천 개를 읽고 폈다.
     facts = open_facts(root, "cpp-style-property-defaults", [__file__], list_paired, extract_header_property_defaults,
                        want=[path[:-len(".cpp")] + ".h" for path in map_pending])
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for path, list_finding in map_pending.items():
         classes = facts.map_fact.get(path[:-len(".cpp")] + ".h", {})
         list_constant = [(line, *key.split("|", 2)) for line, key, _, _ in list_finding]
-        list_problem += [f"{path}:{line}: {message}" for line, message in find_property_ctor_problems(list_constant, classes)]
+        list_problem += [Problem(message, path, line) for line, message in find_property_ctor_problems(list_constant, classes)]
     return list_problem
 
 
@@ -571,7 +572,7 @@ def _contribute_provided_names(relative: str, provided: Mapping) -> list[str]:
     return [f"{relative}\t{json.dumps(provided, separators=(',', ':'), sort_keys=True)}"]
 
 
-def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, list[Finding]], table: ExceptionTable, read_edges: Callable[[], dict[str, list[str]]]) -> list[str]:
+def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, list[Finding]], table: ExceptionTable, read_edges: Callable[[], dict[str, list[str]]]) -> list[Problem]:
     """
     규칙 28: 헤더가 include 한 헤더의 클래스를 포인터 · 참조 · 선언에만 쓰면 앞 선언으로 바꾸고, 이름을 하나도 안 쓰면 include 를 지운다. 판정은 `lint/rules/cpp_types.py` 다.
     include 한 헤더와 그 닫힘이 주는 이름은 `repo_index` 요약으로 읽는다(스테이지 밖 파일을 열지 않는다). @p read_edges 는 Source 의 include 그래프다(`CppStyleRule._read_edges`).
@@ -609,18 +610,20 @@ def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, l
         return []
     edges = read_edges()
     map_line = {(header, include): line for (header, include), line in map_line.items() if include in edges.get(header, ())}
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for (header, include), used in sorted(cpp_types.find_candidates(edges, map_line, map_uses, provided_of).items()):
         if table.allows(FORWARD_SECTION, f"{SOURCE_ROOT}{header}|{include}"):
             continue
         names = " · ".join(f"`{name}`" for name in used)
-        list_problem.append(f"{SOURCE_ROOT}{header}:{map_line[(header, include)]}: `{include}` 의 {names} 를 포인터 · 참조 · 선언에만 쓴다. 앞 선언(`class X;`)으로 바꾸고"
-                            f" include 는 .cpp 로 옮긴다(CppStyle.md Includes and layers). 완전한 형식이 필요하면 {HINT.format(FORWARD_SECTION)} 적는다")
+        list_problem.append(Problem(f"`{include}` 의 {names} 를 포인터 · 참조 · 선언에만 쓴다. 앞 선언(`class X;`)으로 바꾸고"
+                                    f" include 는 .cpp 로 옮긴다(CppStyle.md Includes and layers). 완전한 형식이 필요하면 {HINT.format(FORWARD_SECTION)} 적는다",
+                                    f"{SOURCE_ROOT}{header}", map_line[(header, include)]))
     for header, include in sorted(cpp_types.find_unused_includes(edges, map_line, map_uses, provided_of, collect_pch_closure(edges))):
         if table.allows(UNUSED_INCLUDE_SECTION, f"{SOURCE_ROOT}{include}") or table.allows(UNUSED_INCLUDE_SECTION, f"{SOURCE_ROOT}{header}|{include}"):
             continue
-        list_problem.append(f"{SOURCE_ROOT}{header}:{map_line[(header, include)]}: `{include}` 의 이름을 하나도 안 쓴다. include 를 지우고 쓰는 .cpp · 헤더가 직접 include 한다"
-                            f"(CppStyle.md Includes and layers). 필요하면 {HINT.format(UNUSED_INCLUDE_SECTION)} 적는다")
+        list_problem.append(Problem(f"`{include}` 의 이름을 하나도 안 쓴다. include 를 지우고 쓰는 .cpp · 헤더가 직접 include 한다"
+                                    f"(CppStyle.md Includes and layers). 필요하면 {HINT.format(UNUSED_INCLUDE_SECTION)} 적는다",
+                                    f"{SOURCE_ROOT}{header}", map_line[(header, include)]))
     return list_problem
 
 
@@ -988,7 +991,7 @@ class CppStyleRule(LintRule):
         facts = open_include_facts(self.root)
         return dict(self.remember(scope, "include-edges", (facts.digest, get_repo_digest(self.root)), lambda: sorted(resolve_edges(self.root, facts).items())))
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[Problem]:
         table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, UNUSED_INCLUDE_SECTION, FREE_FUNCTION,
                                      cpp_types.PAREN_INIT_SECTION, cpp_types.ENUM_SECTION)
         has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
@@ -1005,7 +1008,7 @@ class CppStyleRule(LintRule):
                     set_problem.add((line, message))
             return sorted(set_problem)
 
-        list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in list_file_problems(list_finding)]
+        list_problem = [Problem(message, path, line) for path, list_finding in found.items() for line, message in list_file_problems(list_finding)]
         list_problem += find_pending_property_ctor_problems(self.root, found)
         list_problem += _find_pending_forward_declaration_problems(self.root, found, table, lambda: self._read_edges(scope))
         return list_problem + table.list_problems(scope.whole_repo)

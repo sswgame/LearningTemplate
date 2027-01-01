@@ -12,6 +12,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from common.command_output import Problem
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.cpp_text import strip_code
 from common.include_graph import ANY_INCLUDE_PATTERN
@@ -172,9 +173,9 @@ def read_layer_grid(project_root: Path) -> LayerGrid:
     return make_grid(require_config(path), require_config(project_root / DEV_FOLDERS_FILE), path)
 
 
-def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[str]:
+def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[Problem]:
     """개발 전용 모듈 뿌리(`_devModuleRoots`)인데 격자가 Runtime 칸으로 읽는 곳 — 두 표가 엇갈리면 배포 분류가 둘이 된다."""
-    return [f"{GRID_FILE}: `{root}` 는 {DEV_FOLDERS_FILE} 의 개발 전용 모듈인데 격자는 Runtime 칸이다 — [cell] 에 Dev · Editor 종류로 적는다"
+    return [Problem(f"`{root}` 는 {DEV_FOLDERS_FILE} 의 개발 전용 모듈인데 격자는 Runtime 칸이다 — [cell] 에 Dev · Editor 종류로 적는다", GRID_FILE)
             for root in dev_folders.get("_devModuleRoots", {}) if (cell := grid.find_cell(root[len(SOURCE_ROOT):] + "x.h")) is not None and cell[1] == 0]
 
 
@@ -698,13 +699,13 @@ def _find_route(start: str, map_edge: Mapping[str, Sequence[str]], set_denied_pa
     raise ValueError(f"{start} 는 막힌 파일에 닿지 않는다")
 
 
-def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: TargetRules, layers: LayerBoundaryRules | None = None) -> list[str]:
+def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: TargetRules, layers: LayerBoundaryRules | None = None) -> list[Problem]:
     """@p map_include(저장소 기준 C++ 파일 → include 글)에서 막힌 헤더에 닿는 파일. 같은 마지막 include 줄에 걸린 파일은 한 줄로 모은다(가장 짧은 사슬 하나와 파일 수).
     @p layers 를 주면 층 · 폴더 · 에디터 View 가드(`layer_rules`)도 같은 그래프로 본다."""
     set_file = set(map_include) | {SOURCE_ROOT + header for headers in rules.map_guard.values() for header in headers}
     if layers:
         set_file = set_file.union(*layers.map_guard.values())
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     map_denied: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {}
     map_layer_name: dict[str, tuple[str, ...]] = {}
     for path in sorted(map_include):
@@ -712,7 +713,7 @@ def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: Target
         if path.startswith(CODE_ROOTS) and not b_shared_header:   # CODE_ROOTS 는 모듈 타깃이 짓는 자리이기도 하다
             denied = rules.find_denied(path)
             if denied is None:
-                list_problem.append(f"{path}: {TARGET_LAYERS_FILE} 의 [target] 에 없는 폴더다 — 받을 가드를 적는다(막는 것이 없으면 {NO_GUARD_NAME})")
+                list_problem.append(Problem(f"{TARGET_LAYERS_FILE} 의 [target] 에 없는 폴더다 — 받을 가드를 적는다(막는 것이 없으면 {NO_GUARD_NAME})", path))
             elif denied[1]:
                 map_denied[path] = denied
             list_layer_name = layers.find_guards(path) if layers else ()
@@ -742,6 +743,6 @@ def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: Target
         list_cause = ([guard for guard in list_guard if header.removeprefix(SOURCE_ROOT) in rules.map_guard[guard]]
                       + [name for name in list_layer_name if header in layers.map_guard[name]])
         more = f" (같은 include 줄에 걸린 파일 {len(list_hit)} 개)" if len(list_hit) > 1 else ""
-        list_problem.append(f"{route[0]}: 가드 {' · '.join(list_cause)} 가 막는 `{header}` 에 닿는다{more} — {' -> '.join(route)}. 필요한 것을 아래로 내리거나 의존을 뒤집는다"
-                            f"(층 · View 가드는 Config/Build/Layers/<모듈>Layers.toml, 타깃 가드는 {TARGET_LAYERS_FILE}, 모듈 가드는 _listDependency)")
+        list_problem.append(Problem(f"가드 {' · '.join(list_cause)} 가 막는 `{header}` 에 닿는다{more} — {' -> '.join(route)}. 필요한 것을 아래로 내리거나 의존을 뒤집는다"
+                                    f"(층 · View 가드는 Config/Build/Layers/<모듈>Layers.toml, 타깃 가드는 {TARGET_LAYERS_FILE}, 모듈 가드는 _listDependency)", route[0]))
     return list_problem

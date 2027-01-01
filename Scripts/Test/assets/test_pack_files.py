@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
+from common.command_output import Problem  # noqa: E402
 from common.config_file import ConfigError  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.key_tables import ScriptMember  # noqa: E402
@@ -181,11 +182,11 @@ class RewriteLocalizationTest(unittest.TestCase):
             self.assertNotEqual(moved, strings)
             strings_path.write_bytes(moved.encode("utf-8"))
             self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
-            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [f"{po}: 표에서 다시 쓴 글과 다르다"])
+            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [Problem("표에서 다시 쓴 글과 다르다", po)])
 
             for path, text in find_changed_files([project / "hub.locproject.xml"]).items():
                 path.write_bytes(text.encode("utf-8"))
-            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [f"{po}: 스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다"])
+            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [Problem("스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다", po)])
             self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
             self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [])
 

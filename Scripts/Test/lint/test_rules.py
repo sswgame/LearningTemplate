@@ -23,6 +23,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
+from common.command_output import Severity  # noqa: E402
 from common.config_file import ConfigError, require_config  # noqa: E402
 from common.cpp_text import strip_code  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
@@ -121,7 +122,7 @@ class AssetIdentityReadsTest(unittest.TestCase):
             run_fixture_git(root, "add", "-A")
             list_problem, _ = _count_reads(root, LintScope((copy, f"{copy}.meta"), (), False))
             self.assertEqual(len(list_problem or []), 1, list_problem)
-            self.assertIn("Content/common/resource/data/anim/hero.animgraph.xml", list_problem[0])
+            self.assertIn("Content/common/resource/data/anim/hero.animgraph.xml", str(list_problem[0]))
 
 
 # ------------------------------------------------------------------------------
@@ -134,7 +135,7 @@ MAP_HEADING = {"docs/NEXT.md": ["할 일", "2. 결함 수정", "사용자에게 
 
 
 def _problems(text: str, path: str = "docs/agents/Testing.md") -> list[str]:
-    return find_reference_problems(path, scan_document(path, text, ROOTS)[0], REPO, lambda target: MAP_HEADING.get(target, []), SKIPS)
+    return [str(problem) for problem in find_reference_problems(path, scan_document(path, text, ROOTS)[0], REPO, lambda target: MAP_HEADING.get(target, []), SKIPS)]
 
 
 class DocLinkTest(unittest.TestCase):
@@ -146,7 +147,7 @@ class DocLinkTest(unittest.TestCase):
     def test_missing_file_anchor_and_next_section_are_reported(self) -> None:
         list_problem = _problems("[a](../Gone.md) `Scripts/gone.py`\n[b](../NEXT.md#없는-절) [NEXT](../NEXT.md) \"지킬 결정\" NEXT 의 리소스 절\n")
         self.assertEqual(len(list_problem), 5, list_problem)
-        self.assertTrue(list_problem[0].startswith("docs/agents/Testing.md:1: `docs/Gone.md`"))
+        self.assertTrue(list_problem[0].startswith("docs/agents/Testing.md:1: error: `docs/Gone.md`"))
         self.assertIn("`Scripts/gone.py`", list_problem[1])
         self.assertIn("docs/NEXT.md#없는-절", list_problem[2])
         self.assertIn("\"지킬 결정\"", list_problem[3])
@@ -174,7 +175,7 @@ class DocLinkTest(unittest.TestCase):
         self.assertEqual(find_index_problems("AGENTS.md", index, REPO, "docs/agents/"), [])
         list_problem = find_index_problems("AGENTS.md", index, sorted(REPO + ["docs/agents/New.md"]), "docs/agents/")
         self.assertEqual(len(list_problem), 1, list_problem)
-        self.assertIn("docs/agents/New.md", list_problem[0])
+        self.assertIn("docs/agents/New.md", list_problem[0].message)
 
     def test_heading_list_skips_code_blocks(self) -> None:
         self.assertEqual(scan_document("a.md", "# 하나\n```\n# 주석\n```\n## 둘 ##\n", ROOTS)[1], ["하나", "둘"])
@@ -192,11 +193,11 @@ class DocLinkTest(unittest.TestCase):
             make_staged_scope(root)   # 목록 캐시를 이 트리로
             list_problem = rule.evaluate(LintScope((), ("Scripts/gone.py",), False), {})
             self.assertEqual(len(list_problem), 1, list_problem)
-            self.assertIn("`Scripts/gone.py`", list_problem[0])
+            self.assertIn("`Scripts/gone.py`", list_problem[0].message)
             renamed = {"docs/NEXT.md": {"references": [], "heading": ["할 일"], "shapes": []}}
             list_problem = rule.evaluate(LintScope(("docs/NEXT.md",), (), False), renamed)
             self.assertEqual(len(list_problem), 1, list_problem)
-            self.assertIn("\"결함 수정\"", list_problem[0])
+            self.assertIn("\"결함 수정\"", list_problem[0].message)
 
 
 # ------------------------------------------------------------------------------
@@ -219,7 +220,7 @@ def _make_sources() -> Sources:
 
 
 def _log_problems(sources: Sources, dict_log_id: dict[str, str]) -> list[str]:
-    return [line for line in find_feature_ref_problems(sources, make_table(_logIDs=dict_log_id)) if "로그 id" in line or "_logIDs" in line]
+    return [line for line in map(str, find_feature_ref_problems(sources, make_table(_logIDs=dict_log_id))) if "로그 id" in line or "_logIDs" in line]
 
 
 class ScenarioUseTest(unittest.TestCase):
@@ -230,7 +231,7 @@ class ScenarioUseTest(unittest.TestCase):
         sources.dict_content["Content/a.scenario.xml"] = '<!-- <DevCommand line="shop.restock"/>\n<AllowLog id="A.Gone" reason="x"/> -->\n'
         list_problem = find_feature_ref_problems(sources, make_table())
         self.assertEqual(len(list_problem), 1, list_problem)   # 낡은 기대(A.Gone)는 없고 부르는 곳 없는 명령만 남는다
-        self.assertIn("shop.restock", list_problem[0])
+        self.assertIn("shop.restock", list_problem[0].message)
 
 
 class StaleLogIDTest(unittest.TestCase):
@@ -330,8 +331,8 @@ class ModuleDependencyTest(unittest.TestCase):
     def test_include_of_module_missing_from_dependency_is_reported(self) -> None:
         list_problem = find_dependency_problems(self.includes, _make_modules(["Game_Server_Economy"]))
         self.assertEqual(len(list_problem), 1, list_problem)
-        self.assertIn("FakeReceipt.cpp:3:", list_problem[0])
-        self.assertIn("Game_Server_OnlineCore", list_problem[0])
+        self.assertIn("FakeReceipt.cpp:3:", str(list_problem[0]))
+        self.assertIn("Game_Server_OnlineCore", list_problem[0].message)
 
     def test_listed_dependency_passes(self) -> None:
         self.assertEqual(find_dependency_problems(self.includes, _make_modules(["Game_Server_Economy", "Game_Server_OnlineCore"])), [])
@@ -365,7 +366,7 @@ class ModuleDependencyTest(unittest.TestCase):
             make_manifest(f"Source/{CORE_FOLDER}/Game_Server_OnlineCore.module.json", "Game_Server_OnlineCore", "Kit", [])])
         includes = {"Source/Game/Samples/Hub/Hub.cpp": [[1, f"{kit}/Rhythm/Chart.h"], [2, f"{kit}/Solo/Solo.h"], [3, f"{CORE_FOLDER}/OnlineCore.h"]]}
         list_problem = find_dependency_problems(includes, list_module)
-        self.assertEqual([problem.split(":")[1] for problem in list_problem], ["2", "3"], list_problem)
+        self.assertEqual([problem.line for problem in list_problem], [2, 3], list_problem)
 
 
 # ------------------------------------------------------------------------------
@@ -426,7 +427,7 @@ class BaselineTest(unittest.TestCase):
             table.parent.mkdir(parents=True)
             table.write_text(json.dumps({"_comment": "테스트", "_files": {self.PATH: limits}}), encoding="utf-8")
             found = rule.inspect(SourceFile(self.PATH, code))
-            return rule.evaluate(LintScope((self.PATH,), (), False), {self.PATH: found} if found else {})
+            return [str(problem) for problem in rule.evaluate(LintScope((self.PATH,), (), False), {self.PATH: found} if found else {})]
 
     def test_ratchet(self) -> None:
         limits = {"try-out": 1, "failing-require": 1}
@@ -500,7 +501,9 @@ FLAG_TABLE = """<Flags>
 
 class FlagPairsTest(unittest.TestCase):
     def _problems(self, data: str, code: str = FLAG_CODE, mod: str = "<Root/>") -> tuple[list[str], list[str]]:
-        return find_flag_problems({"Source/A/Def.h": code}, {"Content/a.flags.xml": FLAG_TABLE, "Content/data.xml": data, "Test/Mods/m/data.xml": mod})
+        """(위반, 경고)의 글."""
+        list_problem = find_flag_problems({"Source/A/Def.h": code}, {"Content/a.flags.xml": FLAG_TABLE, "Content/data.xml": data, "Test/Mods/m/data.xml": mod})
+        return tuple([problem.message for problem in list_problem if problem.severity == severity] for severity in (Severity.ERROR, Severity.WARNING))
 
     def test_read_without_set_is_a_problem_and_set_without_read_is_a_warning(self) -> None:
         problems, warnings = self._problems('<Root><DoorDef flag="neverSet"/><LeverDef flag="neverRead"/><Gate when="byCode"/></Root>')

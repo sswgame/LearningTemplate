@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote, unquote
 
+from common.command_output import Problem, output
 from common.content_layout import (DEVELOPMENT, GOLDEN_ROOT, IMAGE_SUFFIX, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
                                    read_scenario_name_text)
 from common.cpp_text import CPP_TOKEN
@@ -545,9 +546,9 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
             print(f"  [glTF uri] {path}")
 
 
-def find_gltf_problems(root: Path) -> list[str]:
+def find_gltf_problems(root: Path) -> list[Problem]:
     """곁 파일이 없는 glTF 원본."""
-    return [f"{path}: glTF uri 가 가리키는 '{target}' 가 없다" for path in sorted(_list_tree_files(root, (CONTENT_FOLDER,))) if path.endswith(GLTF_SUFFIXES)
+    return [Problem(f"glTF uri 가 가리키는 '{target}' 가 없다", path) for path in sorted(_list_tree_files(root, (CONTENT_FOLDER,))) if path.endswith(GLTF_SUFFIXES)
             for target in list_linked_files(path, read_source_bytes(root / path)) if not (root / target).is_file()]
 
 
@@ -697,8 +698,5 @@ class MoveAssetCommand(Command):
         _report_leftovers(root, plan.list_leftover)
         list_problem = find_working_tree_reference_problems(root) + find_gltf_problems(root)
         for problem in list_problem:
-            print(f"  - {problem}")
-        if list_problem:
-            print(f"[move-asset] 끊어진 참조 {len(list_problem)}건이 남았습니다 — 목록에 없는 칸이면 그 칸을 AssetRef<T> · DataPath 로 선언한다(표는 빌드가 다시 만든다)")
-            return ExitCode.FAILURE
-        return ExitCode.PASSED
+            output.problem(problem._replace(fix="목록에 없는 칸이면 그 칸을 AssetRef<T> · DataPath 로 선언한다(표는 빌드가 다시 만든다)"))
+        return ExitCode.FAILURE if list_problem else ExitCode.PASSED

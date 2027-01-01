@@ -273,16 +273,18 @@ class CommandOutput:
             self._write_screen(text)
 
     def run_child(self, command: Sequence[str | Path], *, cwd: Path | None = None, environment: Mapping[str, str] | None = None,
-                  timeout_seconds: float | None = None) -> ProcessResult:
-        """자식을 끝까지 돌린다. 출력은 로그로 가고 문제 줄만 화면에 오른다. 문제 줄 없이 졌으면 로그에서 오류로 보이는 첫 줄을(없으면 마지막 줄) 문제로 낸다."""
-        seen_count = self._error_count
+                  timeout_seconds: float | None = None, fix: str = "") -> ProcessResult:
+        """자식을 끝까지 돌린다. 출력은 로그로 가고 문제 줄만 화면에 오른다. 문제 줄 없이 졌으면 로그에서 오류로 보이는 첫 줄을(없으면 마지막 줄) 문제로 낸다.
+        @p fix 는 자식이 낸 문제마다 붙일 고치는 명령이다."""
+        has_error = False
         suspect: tuple[str, int] | None = None
         last = ("", 0)
 
         def read_line(line: str) -> None:
-            nonlocal suspect, last
+            nonlocal has_error, suspect, last
             if (problem := Problem.parse(line)) is not None:
-                self.problem(problem)
+                self.problem(problem._replace(fix=fix))
+                has_error |= problem.severity == Severity.ERROR
                 return
             self.detail(line)
             if line.strip():
@@ -291,10 +293,10 @@ class CommandOutput:
 
         result = run_process(command, cwd=cwd, timeout_seconds=timeout_seconds, on_line=read_line,
                              environment={**(os.environ if environment is None else environment), OUTPUT_VARIABLE: OUTPUT_FULL})
-        if not result.succeeded and self._error_count == seen_count:
+        if not result.succeeded and not has_error:
             text, number = suspect or last
             reason = result.stderr or text or "아무것도 찍지 않았다"
-            self.problem(Problem(f"{Path(str(command[0])).name} 종료 코드 {result.return_code}: {reason}", self._log_path, max(number, 1)))
+            self.problem(Problem(f"{Path(str(command[0])).name} 종료 코드 {result.return_code}: {reason}", self._log_path, max(number, 1), fix=fix))
         return result
 
     # --- 안쪽 ------------------------------------------------------------------------------------------------------------------

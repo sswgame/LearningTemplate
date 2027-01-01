@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
+from common.command_output import Problem, output
 from common.config_file import require_table, require_table_head
 from common.cpp_text import blank_preprocessor, strip_comments_and_strings
 from common.project_paths import is_test_path
@@ -137,14 +138,14 @@ class ExceptionTable:
         """위반 안내 끝 — 예외를 어디에 적는가."""
         return f"{self.path} 의 {section} 에 까닭과 함께"
 
-    def list_problems(self, whole_repo: bool) -> list[str]:
+    def list_problems(self, whole_repo: bool) -> list[Problem]:
         """까닭이 빈 줄(늘)과 쓰이지 않은 줄(@p whole_repo 일 때만 — 바뀐 파일만 보고 "쓰이지 않는다" 고 말할 수 없다). 낡은 줄은 모든 칸에서 센다.
         칸마다 끌 수 있으면 꺼 둔 칸에 낡은 줄이 쌓인다 — 판정이 예외를 묻는 자리마다 `allows` · `allows_prefix` · `mark_used` 로 쓴 키를 남긴다."""
-        list_problem = [f"{self.path}: {section} '{key}' 의 까닭이 비었다" for section, entries in self._map_section.items()
+        list_problem = [Problem(f"{section} '{key}' 의 까닭이 비었다", self.path) for section, entries in self._map_section.items()
                         for key, value in entries.items() if not _get_reason(value)]
         if whole_repo:
             for section in self._map_section:
-                list_problem += [f"{self.path}: 낡은 예외 {section} '{key}' — 더는 걸리지 않는다, 줄을 지운다"
+                list_problem += [Problem(f"낡은 예외 {section} '{key}' — 더는 걸리지 않는다, 줄을 지운다", self.path)
                                  for key in self._map_section[section] if (section, key) not in self._set_used]
         return list_problem
 
@@ -193,18 +194,18 @@ class Baseline:
         return list_change
 
     @staticmethod
-    def describe_lowered(path: str, category: str, limit: int, count: int, rule_id: str) -> str:
+    def describe_lowered(path: str, category: str, limit: int, count: int, rule_id: str) -> Problem:
         """줄어든 줄의 안내 — 래칫 명령은 규칙 id 하나로 짓는다(규칙마다 명령 글을 따로 적으면 id 를 바꿀 때 안내만 낡는다)."""
-        return f"{path}: {category} {limit} -> {count} — 줄었다: `py -3 -m Scripts lint {rule_id} --ratchet` 로 기준선을 낮추고 함께 커밋한다"
+        return Problem(f"{category} {limit} -> {count} — 줄었다: `py -3 -m Scripts lint {rule_id} --ratchet` 로 기준선을 낮추고 함께 커밋한다", path)
 
     def compare(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str], categories: Sequence[str],
-                advise: Callable[[str], str], rule_id: str) -> list[str]:
+                advise: Callable[[str], str], rule_id: str) -> list[Problem]:
         """@p list_path 파일마다 지금 수(@p actual)를 기준선과 견준다 — 늘면 `advise` 의 안내, 줄면 래칫 안내."""
-        return [f"{path}: {category} {limit} -> {count} — 늘었다: {advise(category)}" if count > limit else self.describe_lowered(path, category, limit, count, rule_id)
+        return [Problem(f"{category} {limit} -> {count} — 늘었다: {advise(category)}", path) if count > limit else self.describe_lowered(path, category, limit, count, rule_id)
                 for path, category, limit, count in self.find_changes(actual, list_path, map_old, categories)]
 
-    def list_missing(self, set_existing: set[str]) -> list[str]:
-        return [f"{path}: 없는 파일의 기준선 — `--ratchet` 으로 지운다" for path in sorted(self.files) if path not in set_existing]
+    def list_missing(self, set_existing: set[str]) -> list[Problem]:
+        return [Problem("없는 파일의 기준선 — `--ratchet` 으로 지운다", path) for path in sorted(self.files) if path not in set_existing]
 
     def lower(self, actual: Mapping[str, Mapping[str, int]], set_existing: set[str]) -> None:
         """줄어든 수만 낮춘다(늘어난 수는 기준선을 지킨다). 없어진 파일은 지운다."""
@@ -243,10 +244,10 @@ class Baseline:
                     prefix = "" if relative == "." else relative.rstrip("/") + "/"
                     list_relative = sorted(file for file in {*actual, *self.files} if file.startswith(prefix))
                 for file in list_relative:
-                    print(f"[lint] accept {file}: {self.files.get(file, {})} -> {actual.get(file, {})}")
+                    output.detail(f"{file}: {self.files.get(file, {})} -> {actual.get(file, {})}")
                     self.accept(file, actual.get(file, {}))
         self.write(project_root)
-        print(f"[lint] baseline -> {self.path}")
+        output.add_summary(f"기준선 {self.path}")
 
 
 # ------------------------------------------------------------------------------
@@ -315,7 +316,7 @@ class RulePart:
     def inspect(self, file: SourceFile) -> Any:
         raise NotImplementedError(f"{self.id}.{self.key}: selects 가 참이면 inspect 를 채운다")
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[Problem]:
         raise NotImplementedError(f"{self.id}.{self.key}: evaluate 를 채운다")
 
     def self_check(self) -> None:
@@ -376,7 +377,7 @@ class LintRule(abc.ABC):
             return {part.key: found for part in self.list_part if part.selects(file.path) and (found := part.inspect(file))}
         raise NotImplementedError(f"{self.id}: selects 가 참이면 inspect 를 채운다")
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, Any]) -> list[Problem]:
         """위반 줄 — @p found 는 경로 순으로 모은 `inspect` 의 거짓이 아닌 결과다. 갈래가 있으면 갈래마다 제 칸만 받는다."""
         if not self.parts:
             raise NotImplementedError(f"{self.id}: evaluate 를 채운다")
@@ -416,16 +417,20 @@ class LintRule(abc.ABC):
         저장소 전체의 사실로 내는 판정 @p evaluate 를 입력 지문으로 기억한다(`repo_index.remember_result`) — 커밋 훅이 include 그래프 · 호출 범위 판정을 커밋마다 되풀이하지 않는다.
         @p list_input 은 판정이 읽는 것의 지문이다(요약 지문 `Facts.digest` · 저장소 목록 `get_repo_digest` · 기준선 글). 규칙의 판(`result_version` — 규칙 코드와
         기준선 밖 표)은 늘 열쇠에 든다. git 의 무시 목록처럼 지문을 낼 수 없는 입력은 @p evaluate 밖에서 읽는다. 저장소 전체 실행은 기억을 쓰지 않는다 —
-        @p list_input 이 빠뜨린 입력이 있어도 묶음 검증에서 드러난다. 결과는 JSON 으로 두므로 튜플은 기억에서 꺼내면 리스트다.
+        @p list_input 이 빠뜨린 입력이 있어도 묶음 검증에서 드러난다. 결과는 JSON 으로 두므로 튜플은 기억에서 꺼내면 리스트다(문제는 `collect_problems` 가 되살린다).
         """
         if scope.whole_repo or not scope.remembers:
             return evaluate()
         return remember_result(self.root, f"{self.id}-{part}" if part else self.id, (self.result_version, *list_input), evaluate)
 
-    def list_problems(self, scope: LintScope) -> list[str]:
+    def collect_problems(self, scope: LintScope, found: Mapping[str, Any]) -> list[Problem]:
+        """`evaluate` 의 문제 — 규칙 id 를 코드로 붙인다. 캐시와 기억(`remember`)은 JSON 이라 튜플이 리스트로 돌아오므로 여기서 되살린다."""
+        return [Problem(*row)._replace(code=self.id) for row in self.evaluate(scope, found)]
+
+    def list_problems(self, scope: LintScope) -> list[Problem]:
         """이 규칙 하나만 — 단독 실행의 길."""
         found, _ = inspect_files(self.root, {self: scope})
-        return self.evaluate(scope, found[self.id])
+        return self.collect_problems(scope, found[self.id])
 
     def describe_tables(self) -> str:
         """`--list` · 실패 줄이 찍는 표."""
@@ -730,19 +735,19 @@ def inspect_files(root: Path, map_scope: Mapping[LintRule, LintScope]) -> tuple[
     return {rule_id: dict(sorted(found.items())) for rule_id, found in map_found.items()}, seconds
 
 
-def find_orphan_tables(root: Path) -> list[str]:
+def find_orphan_tables(root: Path) -> list[Problem]:
     """표 폴더(`TABLE_FOLDER`)의 표마다 그것을 읽는 규칙이 꼭 하나인지 — 주인 없는 표는 아무도 읽지 않는 낡은 데이터이고, 둘이 읽으면 규칙 id 하나에 표 하나가 깨진다."""
     map_owner: dict[str, list[str]] = collections.defaultdict(list)
     for rule in find_rules(root).values():
         for table in rule.list_tables():
             map_owner[table].append(rule.id)
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for path in sorted((root / TABLE_FOLDER).glob("*.json")):
         relative = path.relative_to(root).as_posix()
         owners = map_owner.get(relative, [])
         if len(owners) != 1:
-            list_problem.append(f"{relative}: 이 표를 읽는 규칙이 {len(owners)} 개다({', '.join(owners) or '없음'}) — 규칙의 tables 로 하나에 붙이거나 지운다")
-    list_problem += [f"{table}: 규칙 {', '.join(owners)} 의 표가 없다"
+            list_problem.append(Problem(f"이 표를 읽는 규칙이 {len(owners)} 개다({', '.join(owners) or '없음'}) — 규칙의 tables 로 하나에 붙이거나 지운다", relative))
+    list_problem += [Problem(f"규칙 {', '.join(owners)} 의 표가 없다", table)
                      for table, owners in sorted(map_owner.items()) if table.startswith(TABLE_FOLDER) and not (root / table).is_file()]
     return list_problem
 

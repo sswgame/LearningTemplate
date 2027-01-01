@@ -190,7 +190,7 @@ class IndexCacheTest(unittest.TestCase):
             for damage in (("UPDATE summary SET count = count + 1 WHERE token = 'x'", "DELETE FROM snapshot"), ("UPDATE tree SET digest = '1'",)):
                 with self.subTest(damage=damage):
                     facts, printed = open_checked(*damage)
-                    self.assertIn("[lint-index] probe", printed)
+                    self.assertIn("probe: 저장한 요약이", printed)
                     self.assertEqual((facts.summary, facts.digest), (right, digest))
                     repo_index.get_facts_store.cache_clear()
                     stored = _open_words(root, map_text, [])

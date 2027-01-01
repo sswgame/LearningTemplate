@@ -13,6 +13,7 @@ import posixpath
 import re
 from typing import AbstractSet, Any, Callable, Iterable, Mapping, Sequence
 
+from common.command_output import Problem
 from common.config_file import DuplicateKeyError, reject_duplicate_keys, require_table
 from common.cpp_text import get_line_of
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
@@ -118,15 +119,15 @@ def _defines_owner_members(stem: str, code: str) -> bool:
     return not set_owner.isdisjoint(MEMBER_OWNER.findall(code))
 
 
-def _find_main_type_problem(path: str, code: str, has_header: bool, registration_suffixes: Sequence[str] = ()) -> str | None:
+def _find_main_type_problem(path: str, code: str, has_header: bool, registration_suffixes: Sequence[str] = ()) -> Problem | None:
     stem = _get_stem(path)
     if stem.endswith(tuple(registration_suffixes)):   # 등록 파일(`<X>Watches` · `<X>DevCommands` · `<X>SelfTests` …)은 등록하는 것으로 이름 짓는다
         return None
     if path.endswith(".h") and not _declares_main_type(stem, code):
-        return (f"{path}: 헤더 이름 '{stem}' 와 같은 형식 · 이름공간을 선언하지 않는다 — 파일을 주 형식 이름으로 바꾸거나, 주 형식이 없으면 쓰는 주인 헤더로 합친다"
-                f"(작은 형식은 한 헤더에 함께 둔다, FolderLayout 4 절)")
+        return (Problem(f"헤더 이름 '{stem}' 와 같은 형식 · 이름공간을 선언하지 않는다 — 파일을 주 형식 이름으로 바꾸거나, 주 형식이 없으면 쓰는 주인 헤더로 합친다"
+                        f"(작은 형식은 한 헤더에 함께 둔다, FolderLayout 4 절)", path))
     if path.endswith(".cpp") and not has_header and not _defines_owner_members(stem, code):
-        return f"{path}: 짝 헤더가 없는데 '{stem}'(또는 그 앞머리) 형식의 멤버도 진입점도 없다 — 정의하는 형식 이름으로 바꾼다(FolderLayout 4 절)"
+        return Problem(f"짝 헤더가 없는데 '{stem}'(또는 그 앞머리) 형식의 멤버도 진입점도 없다 — 정의하는 형식 이름으로 바꾼다(FolderLayout 4 절)", path)
     return None
 
 
@@ -141,13 +142,13 @@ def _resolve_header_rows(found: Mapping[str, list[tuple[str, str]]], has_header:
     return {path: resolve(path, rows) for path, rows in found.items()}
 
 
-def _find_problems(list_path: list[str], table: dict, platform_folders: Sequence[str] = ()) -> list[str]:
+def _find_problems(list_path: list[str], table: dict, platform_folders: Sequence[str] = ()) -> list[Problem]:
     banned = {name.lower(): reason for name, reason in table["_bannedFolderNames"].items()}
     layer_only = table.get("_layerOnlyFolderNames", {})
     synonyms = table.get("_folderSynonyms", {})
     component_roots = tuple(table["_componentFolderModel"])
     component_suffixes = tuple(table["_componentSuffixes"])
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     seen_folder: set[str] = set()
     for relative in list_path:
         parts = relative.split("/")
@@ -157,24 +158,24 @@ def _find_problems(list_path: list[str], table: dict, platform_folders: Sequence
                 continue
             if folder.lower() in banned:
                 seen_folder.add(prefix)
-                list_problem.append(f"{prefix}: 잡동사니 폴더 '{folder}' — {banned[folder.lower()]}")
+                list_problem.append(Problem(f"잡동사니 폴더 '{folder}' — {banned[folder.lower()]}", prefix))
             elif index > 1 and folder in layer_only:   # `Source/<층>/` 자리(index 1)만 층 이름을 쓴다
                 seen_folder.add(prefix)
-                list_problem.append(f"{prefix}: '{folder}' 는 최상위 층 이름이라 층 안 폴더 이름으로 쓰지 않는다 — {layer_only[folder]}")
+                list_problem.append(Problem(f"'{folder}' 는 최상위 층 이름이라 층 안 폴더 이름으로 쓰지 않는다 — {layer_only[folder]}", prefix))
             elif folder in synonyms:
                 seen_folder.add(prefix)
-                list_problem.append(f"{prefix}: 폴더 이름 '{folder}' — {synonyms[folder]}")
+                list_problem.append(Problem(f"폴더 이름 '{folder}' — {synonyms[folder]}", prefix))
             elif folder in platform_folders and parts[index - 1] == PLATFORM_WRAPPER_FOLDER:
                 seen_folder.add(prefix)
-                list_problem.append(f"{prefix}: 플랫폼 폴더 '{folder}' 는 기능 폴더 바로 아래에 둔다 — 사이의 `{PLATFORM_WRAPPER_FOLDER}/` 을 없앤다(FolderLayout 4 절)")
+                list_problem.append(Problem(f"플랫폼 폴더 '{folder}' 는 기능 폴더 바로 아래에 둔다 — 사이의 `{PLATFORM_WRAPPER_FOLDER}/` 을 없앤다(FolderLayout 4 절)", prefix))
         if "Component" in parts[:-1] and not is_test_path(relative) and not relative.startswith(component_roots):
             stem = parts[-1].split(".")[0]
             if not stem.endswith(component_suffixes):
-                list_problem.append(f"{relative}: `Component/` 에는 컴포넌트만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`(FolderLayout 4 절)")
+                list_problem.append(Problem("`Component/` 에는 컴포넌트만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`(FolderLayout 4 절)", relative))
     return list_problem
 
 
-def _find_single_folder_problems(list_path: Sequence[str], table: Mapping[str, Any], platform_folders: Sequence[str]) -> tuple[list[str], set[str]]:
+def _find_single_folder_problems(list_path: Sequence[str], table: Mapping[str, Any], platform_folders: Sequence[str]) -> tuple[list[Problem], set[str]]:
     """
     `Source/` 의 코드 파일만 보고 (안내, 쓴 예외 줄). 파일들 곁에 홀로 선 하위 폴더(파일 둘 이하)와 하위 폴더 하나만 든 빈 폴더를 막는다.
     구성 · 플랫폼 · 종류 폴더와 거울(`_mirrorRoots`)은 보지 않는다. 그 밖의 예외는 표 `_singleFolderExceptions`(폴더 앞머리).
@@ -193,7 +194,7 @@ def _find_single_folder_problems(list_path: Sequence[str], table: Mapping[str, A
         for index in range(1, len(parts) - 1):
             children.setdefault("/".join(parts[:index]), set()).add("/".join(parts[: index + 1]))
 
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     set_used: set[str] = set()
     for parent, set_child in sorted(children.items()):
         if parent.count("/") < 1 or len(set_child) != 1:   # `Source/<층>` 아래부터
@@ -203,27 +204,27 @@ def _find_single_folder_problems(list_path: Sequence[str], table: Mapping[str, A
         if child_name in exempt_names or f"{child}/".startswith(mirrors):
             continue
         if parent not in file_count and parent_name not in exempt_names:
-            text = f"{parent}/: 하위 폴더 `{child_name}/` 하나만 든 빈 폴더다"
+            folder, text = f"{parent}/", f"하위 폴더 `{child_name}/` 하나만 든 빈 폴더다"
         elif parent in file_count and child not in children and file_count[child] <= 2:
-            text = f"{child}/: 파일들 곁에 홀로 선 파일 {file_count[child]} 개짜리 폴더다"
+            folder, text = f"{child}/", f"파일들 곁에 홀로 선 파일 {file_count[child]} 개짜리 폴더다"
         else:
             continue
         row = next((row for row in exceptions if f"{child}/".startswith(row)), None)
         if row is not None:
             set_used.add(row)
         else:
-            list_problem.append(f"{text} — 부모 폴더에 합친다(FolderLayout 4 절, 예외는 FolderLayout.json 의 _singleFolderExceptions)")
+            list_problem.append(Problem(f"{text} — 부모 폴더에 합친다(FolderLayout 4 절, 예외는 FolderLayout.json 의 _singleFolderExceptions)", folder))
     return list_problem, set_used
 
 
-def _find_test_place_problems(list_path: Sequence[str], table: Mapping[str, Any]) -> tuple[list[str], set[str]]:
+def _find_test_place_problems(list_path: Sequence[str], table: Mapping[str, Any]) -> tuple[list[Problem], set[str]]:
     """(안내, 쓴 예외 줄). `Test/Unit/<경로>/Test<X>.cpp` 는 `X` 의 소스가 `Source/<경로>/` 에 있어야 한다(`X` 라는 소스가 없으면 보지 않는다)."""
     map_folder: dict[str, set[str]] = {}
     for path in list_path:
         if path.startswith(SOURCE_ROOT) and path.endswith(CPP_PAIR_SUFFIXES):
             map_folder.setdefault(_get_stem(path), set()).add(path.rsplit("/", 1)[0])
     exceptions = table["_testPlacementExceptions"]
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     set_used: set[str] = set()
     for path in list_path:
         stem = _get_stem(path)
@@ -235,17 +236,17 @@ def _find_test_place_problems(list_path: Sequence[str], table: Mapping[str, Any]
         if path in exceptions:
             set_used.add(path)
         else:
-            list_problem.append(f"{path}: 테스트하는 `{stem.removeprefix('Test')}` 는 `{sorted(set_folder)[0]}/` 에 있다 — 그 거울 폴더로 옮긴다(`move-source`). "
-                                f"다른 모듈 · 위 층의 픽스처가 있어야 도는 테스트만 까닭과 함께 FolderLayout.json 의 _testPlacementExceptions 에 적는다")
+            list_problem.append(Problem(f"테스트하는 `{stem.removeprefix('Test')}` 는 `{sorted(set_folder)[0]}/` 에 있다 — 그 거울 폴더로 옮긴다(`move-source`). "
+                                        f"다른 모듈 · 위 층의 픽스처가 있어야 도는 테스트만 까닭과 함께 FolderLayout.json 의 _testPlacementExceptions 에 적는다", path))
     return list_problem, set_used
 
 
-def _find_category_problems(list_path: Sequence[str], table: Mapping[str, Any], folder_exists: Callable[[str], bool]) -> list[str]:
+def _find_category_problems(list_path: Sequence[str], table: Mapping[str, Any], folder_exists: Callable[[str], bool]) -> list[Problem]:
     """`Engine`(과 거울) 최상위의 분류 밖 폴더, 그리고 형제 `X/` 곁의 `XCore/` · `XNotify/` 평행 폴더."""
     categories = set(table["_engineCategories"])
     suffixes = tuple(table["_parallelFolderSuffixes"])
     set_configuration = {name for _, _, name in SOURCE_FOLDER_SECTIONS}   # `Client/` 같은 구성 폴더의 자리는 5 의 표가 본다
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     seen_folder: set[str] = set()
     for relative in list_path:
         parts = relative.split("/")
@@ -257,11 +258,11 @@ def _find_category_problems(list_path: Sequence[str], table: Mapping[str, Any], 
             seen_folder.add(prefix)
             is_top = any(parent == root or parent in {f"{root}{name}/" for name in set_configuration} for root in table["_categoryRoots"])
             if is_top and folder not in categories and folder not in set_configuration:
-                list_problem.append(f"{prefix}: `Engine` 최상위에는 분류 폴더만 둔다 — {' · '.join(table['_engineCategories'])} 아래로 옮긴다(FolderLayout 2 절)")
+                list_problem.append(Problem(f"`Engine` 최상위에는 분류 폴더만 둔다 — {' · '.join(table['_engineCategories'])} 아래로 옮긴다(FolderLayout 2 절)", prefix))
             for suffix in suffixes:
                 base = folder.removesuffix(suffix)
                 if base and base != folder and folder_exists(f"{parent}{base}"):
-                    list_problem.append(f"{prefix}: `{base}/` 곁의 평행 폴더다 — `{base}/{suffix}/` 로 넣는다(FolderLayout 2 절)")
+                    list_problem.append(Problem(f"`{base}/` 곁의 평행 폴더다 — `{base}/{suffix}/` 로 넣는다(FolderLayout 2 절)", prefix))
     return list_problem
 
 
@@ -271,12 +272,12 @@ def _find_named_folder(path: str, name: str) -> str | None:
     return None if index == -1 else path[:index + len(name) + 1]
 
 
-def _find_folder_table_problems(list_source: Sequence[str], tables: Mapping[str, Mapping[str, Any]], check_rows: bool) -> list[str]:
+def _find_folder_table_problems(list_source: Sequence[str], tables: Mapping[str, Mapping[str, Any]], check_rows: bool) -> list[Problem]:
     """
     `Source/` 파일 @p list_source 와 자리 표 @p tables(표 경로 → JSON)를 견준다. 표 밖 `<이름>/` 폴더는 늘, 가리키는 폴더가 없는 줄은 @p check_rows 일 때만 낸다
     (@p list_source 가 저장소 전체여야 "없다" 고 말할 수 있다). 줄이 `<이름>/` 로 끝나면 그 폴더 하나, 아니면 그 아래 어느 `<이름>/` 든이다.
     """
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for table_path, section, name in SOURCE_FOLDER_SECTIONS:
         rows = tables[table_path][section]
         set_used: set[str] = set()
@@ -284,18 +285,18 @@ def _find_folder_table_problems(list_source: Sequence[str], tables: Mapping[str,
             list_hit = [row for row in rows if folder.startswith(row)]
             set_used.update(list_hit)
             if not list_hit:
-                list_problem.append(f"{folder}: `{name}/` 폴더가 {table_path} 의 {section} 밖에 있다 — 까닭과 함께 줄을 적거나, 그 구성이 지어야 하는 코드면 폴더 이름을 바꾼다")
+                list_problem.append(Problem(f"`{name}/` 폴더가 {table_path} 의 {section} 밖에 있다 — 까닭과 함께 줄을 적거나, 그 구성이 지어야 하는 코드면 폴더 이름을 바꾼다", folder))
         if check_rows:
-            list_problem += [f"{table_path}: {section} 의 '{row}' 가 가리키는 `{name}/` 폴더가 없다 — 옮겼으면 줄도 고친다" for row in rows if row not in set_used]
+            list_problem += [Problem(f"{section} 의 '{row}' 가 가리키는 `{name}/` 폴더가 없다 — 옮겼으면 줄도 고친다", table_path) for row in rows if row not in set_used]
     if check_rows:
-        list_problem += [f"{TARGET_FOLDER_FILE}: {ENGINE_FOLDER_SECTION} 의 '{row}' 폴더가 없다 — 옮겼으면 줄도 고친다"
+        list_problem += [Problem(f"{ENGINE_FOLDER_SECTION} 의 '{row}' 폴더가 없다 — 옮겼으면 줄도 고친다", TARGET_FOLDER_FILE)
                          for row in tables[TARGET_FOLDER_FILE][ENGINE_FOLDER_SECTION] if not any(path.startswith(row) for path in list_source)]
     return list_problem
 
 
-def _compare_rows(found: Mapping[str, list[tuple[str, str]]], baseline: Baseline, list_path: Sequence[str], map_old: Mapping[str, str]) -> list[str]:
+def _compare_rows(found: Mapping[str, list[tuple[str, Any]]], baseline: Baseline, list_path: Sequence[str], map_old: Mapping[str, str]) -> list[Problem]:
     """(종류, 안내) 를 파일마다 기준선과 견준다 — 늘면 그 종류의 안내, 줄면 래칫 안내."""
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for path, category, limit, count in baseline.find_changes(_count_rows(found), list_path, map_old):
         if count > limit:
             list_problem += [hint for row_type, hint in found[path] if row_type == category]
@@ -304,7 +305,7 @@ def _compare_rows(found: Mapping[str, list[tuple[str, str]]], baseline: Baseline
     return list_problem
 
 
-def _count_rows(found: Mapping[str, list[tuple[str, str]]]) -> dict[str, dict[str, int]]:
+def _count_rows(found: Mapping[str, list[tuple[str, Any]]]) -> dict[str, dict[str, int]]:
     map_count: dict[str, dict[str, int]] = {}
     for path, rows in found.items():
         for category, _ in rows:
@@ -328,16 +329,16 @@ class FolderLayoutRule(LintRule):
 
     caches_inspect = True
 
-    def inspect(self, file: SourceFile) -> list[tuple[str, str]]:
+    def inspect(self, file: SourceFile) -> list[tuple[str, Any]]:
         """
-        (기준선 종류, 안내) — 잡동사니 줄기와 주 형식. 예외가 판정을 막았으면 (`kept`, 칸) 줄 — inspect 는 자식 프로세스라 표의 쓴 줄 기록이 부모에 닿지 않는다.
+        (기준선 종류, 문제) — 잡동사니 줄기와 주 형식. 예외가 판정을 막았으면 (`kept`, 칸) 줄 — inspect 는 자식 프로세스라 표의 쓴 줄 기록이 부모에 닿지 않는다.
         .cpp 는 짝 헤더가 없다고 보고 판정해 종류 앞에 `NO_HEADER` 를 붙인다. 짝 헤더가 있는지는 `resolve_rows` 가 부모에서 묻는다(결과가 파일 글로만 정해져야 캐시된다).
         """
         table = self.table
-        rows: list[tuple[str, str]] = []
+        rows: list[tuple[str, Any]] = []
         stem_word = _find_banned_stem(file.path, table["_bannedFileStems"])
         if stem_word is not None:
-            rows.append((f"stem:{stem_word}", f"{file.path}: 파일 줄기 끝 '{stem_word}' 는 잡동사니 이름이다 — {table['_bannedFileStems'][stem_word]}"))
+            rows.append((f"stem:{stem_word}", Problem(f"파일 줄기 끝 '{stem_word}' 는 잡동사니 이름이다 — {table['_bannedFileStems'][stem_word]}", file.path)))
         if _is_main_type_target(file.path):
             problem = _find_main_type_problem(file.path, file.code_with_macros, file.path.endswith(".h"), table["_registrationFileSuffixes"])
             if problem is not None:
@@ -353,7 +354,7 @@ class FolderLayoutRule(LintRule):
     def table(self) -> dict:
         return self.read_table()
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[str, str]]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[str, str]]]) -> list[Problem]:
         found = self.resolve_rows(found)
         table = self.read_table()
         exceptions = ExceptionTable(self.get_table(), table, ("_multiTypeHeaders", "_singleFolderExceptions", "_testPlacementExceptions"))
@@ -369,7 +370,7 @@ class FolderLayoutRule(LintRule):
                 ("_testPlacementExceptions", _find_test_place_problems(list_repo, table)))]
 
         # 파일 목록과 표만 보므로 내용만 고친 커밋은 지난 판정을 쓴다
-        list_folder_problem: list[str] = []
+        list_folder_problem: list[Problem] = []
         for section, list_found, list_used in self.remember(scope, "", (get_repo_digest(self.root),), find_tree_problems):
             list_folder_problem += list_found
             for row in list_used:
@@ -384,7 +385,7 @@ class FolderLayoutRule(LintRule):
             list_problem += baseline.list_missing(set(scope.list_file))
         return list_problem + exceptions.list_problems(scope.whole_repo)
 
-    def find_folder_table_problems(self, scope: LintScope) -> list[str]:
+    def find_folder_table_problems(self, scope: LintScope) -> list[Problem]:
         """자리 표 검사(5). 표 줄은 저장소 전체를 봐야 판정하므로 표를 고쳤거나 `Source/` 파일을 지운 커밋이면 git 이 아는 `Source/` 파일 전체로 본다."""
         set_table = {DEV_FOLDERS_FILE, TARGET_FOLDER_FILE}
         check_rows = (scope.whole_repo or any(path in set_table for path in (*scope.list_file, *scope.list_removed))
@@ -405,28 +406,28 @@ class FolderLayoutRule(LintRule):
         table = {"_bannedFolderNames": {"Utils": "기능 이름으로"}, "_componentFolderModel": ["Source/Game/Framework/Runtime/"], "_componentSuffixes": ["Component"]}
         list_problem = _find_problems(["Source/Engine/Utils/A.h", "Source/Engine/utils/B.h", "Source/Engine/X/Component/FooComponent.h",
                                     "Source/Engine/X/Component/FooQuery.h", "Source/Game/Framework/Runtime/Component/Any.h", "Test/Unit/Engine/X/Component/T.cpp"], table)
-        assert list_problem == ["Source/Engine/Utils/: 잡동사니 폴더 'Utils' — 기능 이름으로", "Source/Engine/utils/: 잡동사니 폴더 'utils' — 기능 이름으로",
-                               "Source/Engine/X/Component/FooQuery.h: `Component/` 에는 컴포넌트만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`(FolderLayout 4 절)"], list_problem
+        assert list_problem == [Problem("잡동사니 폴더 'Utils' — 기능 이름으로", "Source/Engine/Utils/"), Problem("잡동사니 폴더 'utils' — 기능 이름으로", "Source/Engine/utils/"),
+                                Problem("`Component/` 에는 컴포넌트만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`(FolderLayout 4 절)", "Source/Engine/X/Component/FooQuery.h")], list_problem
         layer_table = {**table, "_layerOnlyFolderNames": {"Foundation": "바닥은 Base"}}
         assert _find_problems(["Source/Foundation/Network/A.h"], layer_table) == []   # 음성: 최상위 층 자리
         assert _find_problems(["Source/Game/Framework/Runtime/Foundation/A.h"], layer_table) == [
-            "Source/Game/Framework/Runtime/Foundation/: 'Foundation' 는 최상위 층 이름이라 층 안 폴더 이름으로 쓰지 않는다 — 바닥은 Base"]   # 양성
+            Problem("'Foundation' 는 최상위 층 이름이라 층 안 폴더 이름으로 쓰지 않는다 — 바닥은 Base", "Source/Game/Framework/Runtime/Foundation/")]   # 양성
         name_table = {**table, "_folderSynonyms": {"Debug": "`Diagnostics` 로"}}
         list_name = _find_problems(["Source/Engine/X/Debug/A.h", "Source/Engine/X/DebugDraw/B.h", "Source/Engine/X/Platform/Linux/C.h", "Source/Engine/Platform/Window/Linux/D.h"], name_table, ("Linux",))
-        assert list_name == ["Source/Engine/X/Debug/: 폴더 이름 'Debug' — `Diagnostics` 로",
-                             "Source/Engine/X/Platform/Linux/: 플랫폼 폴더 'Linux' 는 기능 폴더 바로 아래에 둔다 — 사이의 `Platform/` 을 없앤다(FolderLayout 4 절)"], list_name   # 음성: 기능 이름에 든 낱말 · 기능 폴더 바로 아래의 플랫폼 폴더
+        assert list_name == [Problem("폴더 이름 'Debug' — `Diagnostics` 로", "Source/Engine/X/Debug/"),
+                             Problem("플랫폼 폴더 'Linux' 는 기능 폴더 바로 아래에 둔다 — 사이의 `Platform/` 을 없앤다(FolderLayout 4 절)", "Source/Engine/X/Platform/Linux/")], list_name   # 음성: 기능 이름에 든 낱말 · 기능 폴더 바로 아래의 플랫폼 폴더
 
         folder_table = {"_singleFolderExemptNames": ["Client", "Component"], "_mirrorRoots": ["Source/Dev/Game/"], "_singleFolderExceptions": {"Source/Engine/T/ACL/": "서드파티"}}
         list_single, set_used = _find_single_folder_problems(
             ["Source/Engine/A/a.h", "Source/Engine/A/Lone/l.h", "Source/Engine/B/Only/o.h", "Source/Engine/C/c.h", "Source/Engine/C/Component/x.h",
              "Source/Engine/T/t.h", "Source/Engine/T/ACL/a.h", "Source/Dev/Game/D/d.h", "Source/Dev/Game/D/Sub/s.h", "Source/Engine/E/e.h",
              "Source/Engine/E/Big/1.h", "Source/Engine/E/Big/2.h", "Source/Engine/E/Big/3.h", "Source/Engine/F/G/g.module.json"], folder_table, ("Linux",))
-        assert [text.split(":")[0] for text in list_single] == ["Source/Engine/A/Lone/", "Source/Engine/B/"], list_single   # 음성: 구성 · 거울 · 예외 · 파일 셋 · 코드 아닌 파일
+        assert [problem.path for problem in list_single] == ["Source/Engine/A/Lone/", "Source/Engine/B/"], list_single   # 음성: 구성 · 거울 · 예외 · 파일 셋 · 코드 아닌 파일
         assert set_used == {"Source/Engine/T/ACL/"}, set_used
         list_place, set_kept = _find_test_place_problems(
             ["Source/Engine/A/Foo.h", "Test/Unit/Engine/A/TestFoo.cpp", "Test/Unit/Engine/B/TestFoo.cpp", "Test/Unit/Engine/C/TestFoo.cpp", "Test/Unit/Engine/B/TestNoSource.cpp"],
             {"_testPlacementExceptions": {"Test/Unit/Engine/C/TestFoo.cpp": "픽스처"}})
-        assert [text.split(":")[0] for text in list_place] == ["Test/Unit/Engine/B/TestFoo.cpp"] and set_kept == {"Test/Unit/Engine/C/TestFoo.cpp"}, list_place
+        assert [problem.path for problem in list_place] == ["Test/Unit/Engine/B/TestFoo.cpp"] and set_kept == {"Test/Unit/Engine/C/TestFoo.cpp"}, list_place
 
         banned = {"Types": "내용으로", "Defines": "내용으로"}
         assert _find_banned_stem("Source/Engine/Gameplay/AppearanceTypes.h", banned) == "Types"   # 양성
@@ -462,7 +463,7 @@ class FolderLayoutRule(LintRule):
         list_category = _find_category_problems(["Source/Engine/Animation/Core/a.h", "Source/Engine/a.h", "Source/Engine/Client/c.h", "Source/Kits/Online/OnlineCore/b.h"], category_table, set_folder.__contains__)
         assert list_category == [], list_category   # 음성: 분류 폴더 · 뿌리의 파일 · 형제 `Online/` 이 없는 OnlineCore
         list_category = _find_category_problems(["Source/Engine/AnimationCore/a.h", "Source/Engine/Client/Renderer/b.h"], category_table, set_folder.__contains__)
-        assert [line.split(":")[0] for line in list_category] == ["Source/Engine/AnimationCore/"] * 2 + ["Source/Engine/Client/Renderer/"], list_category   # 양성: 분류 밖 · 평행 · 구성 폴더 안
+        assert [problem.path for problem in list_category] == ["Source/Engine/AnimationCore/"] * 2 + ["Source/Engine/Client/Renderer/"], list_category   # 양성: 분류 밖 · 평행 · 구성 폴더 안
 
         assert _find_named_folder("Source/A/Dev/B/Dev/x.h", "Dev") == "Source/A/Dev/" and _find_named_folder("Source/A/Devices/x.h", "Dev") is None
         tables = {DEV_FOLDERS_FILE: {"_devFolderAllowed": {"Source/Dev/": "", "Source/Game/Samples/": ""}},
@@ -472,15 +473,15 @@ class FolderLayoutRule(LintRule):
                      "Source/Engine/Platform/Window/Headless/e.cpp", "Source/Engine/Audio/f.cpp"]
         assert _find_folder_table_problems(list_good, tables, True) == []   # 음성: 표가 연 자리 · 바깥 폴더를 따르는 깊은 `Client/`
         list_stray = _find_folder_table_problems(["Source/Engine/World/Scene/Dev/a.cpp", "Source/Engine/Gameplay/Server/b.cpp", "Source/Engine/Platform/Window/Headless/Sub/c.cpp"], tables, False)
-        assert [line.split(":")[0] for line in list_stray] == ["Source/Engine/World/Scene/Dev/", "Source/Engine/Gameplay/Server/"], list_stray   # 양성: 표 밖 폴더(줄 검사는 꺼짐)
+        assert [problem.path for problem in list_stray] == ["Source/Engine/World/Scene/Dev/", "Source/Engine/Gameplay/Server/"], list_stray   # 양성: 표 밖 폴더(줄 검사는 꺼짐)
         list_row = _find_folder_table_problems(["Source/Dev/x.h"], tables, True)
-        assert len(list_row) == 5 and all("없다" in line for line in list_row), list_row   # 양성: 가리키는 폴더가 없는 줄(Samples · Kits · Server · Headless · Audio)
+        assert len(list_row) == 5 and all("없다" in problem.message for problem in list_row), list_row   # 양성: 가리키는 폴더가 없는 줄(Samples · Kits · Server · Headless · Audio)
         assert _find_folder_table_problems(["Source/Engine/Network/Server/Sub/x.cpp"], tables, False) == []   # 음성: `Server/` 로 끝나는 줄은 그 폴더 하나 — 그 아래는 같은 폴더
 
         baseline = Baseline("t.json", {"_comment": "t", "_files": {"Source/A/B.h": {"main-type": 1}}})
         found = {"Source/A/B.h": [("main-type", "b")], "Source/A/C.h": [("stem:Types", "c")]}
         assert _compare_rows(found, baseline, ["Source/A/B.h", "Source/A/C.h"], {}) == ["c"]   # 기준선 안은 통과, 새 파일은 멈춘다
-        assert "줄었다" in _compare_rows({}, baseline, ["Source/A/B.h"], {})[0]
+        assert "줄었다" in str(_compare_rows({}, baseline, ["Source/A/B.h"], {})[0])
 
 
 # ------------------------------------------------------------------------------
@@ -500,22 +501,22 @@ def _extract_names(text: str) -> dict[str, list[str]]:
     return {"defined": _DEFINITION_RE.findall(code), "used": sorted(set(_NAME_RE.findall(code)))}
 
 
-def _evaluate_visibility(map_fact: Mapping[str, Mapping[str, list[str]]]) -> list[str]:
-    """CMake 파일(경로 → `_extract_names`) 전부에서 접미와 호출 범위가 어긋난 함수를 "파일: 까닭" 줄로 돌려준다."""
+def _evaluate_visibility(map_fact: Mapping[str, Mapping[str, list[str]]]) -> list[Problem]:
+    """CMake 파일(경로 → `_extract_names`) 전부에서 접미와 호출 범위가 어긋난 함수를 문제로 돌려준다."""
     map_user: dict[str, set[str]] = {}
     for path, fact in map_fact.items():
         for name in fact.get("used", ()):
             map_user.setdefault(name, set()).add(path)
 
-    list_violation: list[str] = []
+    list_problem: list[Problem] = []
     for path, fact in sorted(map_fact.items()):
         for name in fact.get("defined", ()):
             list_outside = sorted(map_user.get(name, set()) - {path})
             if list_outside and name.endswith(_SUFFIX):
-                list_violation.append(f"{path}: '{name}' 을 다른 파일({list_outside[0]})이 부른다 — `_internal` 을 뗀다")
+                list_problem.append(Problem(f"'{name}' 을 다른 파일({list_outside[0]})이 부른다 — `_internal` 을 뗀다", path))
             elif not list_outside and not name.endswith(_SUFFIX):
-                list_violation.append(f"{path}: '{name}' 은 이 파일만 부른다 — `_internal` 을 붙인다")
-    return list_violation
+                list_problem.append(Problem(f"'{name}' 은 이 파일만 부른다 — `_internal` 을 붙인다", path))
+    return list_problem
 
 
 class CMakeFunctionVisibilityRule(LintRule):
@@ -524,7 +525,7 @@ class CMakeFunctionVisibilityRule(LintRule):
     blocks = "호출 범위와 어긋난 CMake 함수의 `_internal` 접미"
     why_not_type = "CMake 에는 private 함수가 없다"
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         """판정이 다른 파일의 호출에 달려 있어 늘 CMake 파일 전부를 읽는다. 커밋 훅은 CMake 파일이 바뀌었거나 지워졌을 때만 돈다."""
         if not scope.whole_repo and not scope.list_removed and not scope.touches(("",), suffixes=(".cmake", "CMakeLists.txt")):
             return []
@@ -533,7 +534,7 @@ class CMakeFunctionVisibilityRule(LintRule):
         return self.remember(scope, "", (facts.digest,), lambda: _evaluate_visibility(expand_facts(facts.summary)))
 
     def self_check(self) -> None:
-        def evaluate(map_text: Mapping[str, str]) -> list[str]:
+        def evaluate(map_text: Mapping[str, str]) -> list[Problem]:
             return _evaluate_visibility({path: _extract_names(text) for path, text in map_text.items()})
 
         map_text = {"a.cmake": "function(sw_helper_internal)\nendfunction()\nfunction(sw_add_tool)\n  sw_helper_internal()\nendfunction()\n",
@@ -541,7 +542,7 @@ class CMakeFunctionVisibilityRule(LintRule):
         assert evaluate(map_text) == [], evaluate(map_text)
         list_violation = evaluate({"a.cmake": "function(sw_helper)\nendfunction()\nfunction(sw_shared_internal)\nendfunction()\n",
                                    "b.cmake": "sw_shared_internal()\n"})
-        assert len(list_violation) == 2 and "붙인다" in list_violation[0] and "뗀다" in list_violation[1], list_violation
+        assert len(list_violation) == 2 and "붙인다" in str(list_violation[0]) and "뗀다" in str(list_violation[1]), list_violation
 
 
 # ------------------------------------------------------------------------------
@@ -585,18 +586,18 @@ class CMakeLogPrefixRule(LintRule):
     def selects(self, path: str) -> bool:
         return is_cmake_path(path) and path != _LOG_MODULE and "/vcpkg-port/" not in path   # vcpkg 포트는 받아 온 코드다
 
-    def inspect(self, file: SourceFile) -> list[str]:
-        problems = [f"{file.path}:{get_line_of(file.text, match.start())}: `message()` 대신 `sw_log()` 를 쓴다(`[SW-<단계>]` 접두어)"
+    def inspect(self, file: SourceFile) -> list[Problem]:
+        problems = [Problem("`message()` 대신 `sw_log()` 를 쓴다(`[SW-<단계>]` 접두어)", file.path, get_line_of(file.text, match.start()))
                     for match in _MESSAGE_RE.finditer(file.text)]
         stage = _get_log_stage(file.path)
-        problems.extend(f"{file.path}:{get_line_of(file.text, match.start())}: 이 파일의 단계는 `{stage}` 다(`{match.group(1)}` 을 적었다)"
+        problems.extend(Problem(f"이 파일의 단계는 `{stage}` 다(`{match.group(1)}` 을 적었다)", file.path, get_line_of(file.text, match.start()))
                         for match in _STAGE_RE.finditer(file.text) if match.group(1) != stage)
         # 모듈은 `cmake -P` 가 하나만 include 해 쓴다 — 창구를 스스로 들이지 않으면 오류 경로에서야 "Unknown CMake command" 로 선다.
         if file.path.endswith(".cmake") and _CALL_RE.search(file.text) and 'Log.cmake")' not in file.text:
-            problems.append(f"{file.path}: `sw_log()` 를 쓰는 모듈이 Log.cmake 를 include 하지 않는다")
+            problems.append(Problem("`sw_log()` 를 쓰는 모듈이 Log.cmake 를 include 하지 않는다", file.path))
         return problems
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
         return [problem for problems in found.values() for problem in problems]
 
     def self_check(self) -> None:
@@ -624,7 +625,7 @@ def _extract_paths(text: str) -> dict[str, list[str]]:
             "call": [match.group(1) for match in _PATH_CALL_RE.finditer(text) if "$" not in match.group(1) and "<" not in match.group(1)]}   # 변수 · 생성기 식은 구성 때에만 풀린다
 
 
-def _evaluate_paths(set_file: AbstractSet[str], set_folder: AbstractSet[str], map_fact: Mapping[str, Mapping[str, list[str]]]) -> list[str]:
+def _evaluate_paths(set_file: AbstractSet[str], set_folder: AbstractSet[str], map_fact: Mapping[str, Mapping[str, list[str]]]) -> list[Problem]:
     """저장소의 파일 · 폴더와 CMake 파일마다 적은 경로(`_extract_paths`)로 대소문자만 다른 경로를 찾는다."""
     map_lower: dict[str, str] = {}   # 어긋난 경로가 있을 때만 짓는다(거의 없다)
 
@@ -633,21 +634,21 @@ def _evaluate_paths(set_file: AbstractSet[str], set_folder: AbstractSet[str], ma
             map_lower.update((path.lower(), path) for path in (*set_file, *set_folder))
         return map_lower.get(written.lower())
 
-    list_violation: list[str] = []
+    list_problem: list[Problem] = []
     for file, facts in map_fact.items():
         base_dir = file.rpartition("/")[0]
         # 스크립트 경로(`-P`) · 파일 인자처럼 저장소 루트에서 적은 경로도 같은 덫이다 — 윈도우는 통과하고 리눅스 구성 · 빌드가 선다.
         for written in facts["root"]:
             if written not in set_file and written not in set_folder and (actual := find_actual(written)) is not None:
-                list_violation.append(f"{file}: '{written}' → 실제 이름 '{actual}'")
+                list_problem.append(Problem(f"'{written}' → 실제 이름 '{actual}'", file))
         for written in facts["call"]:
             candidates = [written, f"{base_dir}/{written}" if base_dir else written]
             if any(candidate in set_file or candidate in set_folder for candidate in candidates):
                 continue
             actual = next((actual for candidate in candidates if (actual := find_actual(candidate)) is not None), None)
             if actual is not None:
-                list_violation.append(f"{file}: '{written}' → 실제 이름 '{actual}'")
-    return list_violation
+                list_problem.append(Problem(f"'{written}' → 실제 이름 '{actual}'", file))
+    return list_problem
 
 
 class CMakePathCaseRule(LintRule):
@@ -656,8 +657,8 @@ class CMakePathCaseRule(LintRule):
     blocks = "대소문자만 다른 CMake include · add_subdirectory 경로"
     why_not_type = "CMake 경로는 컴파일러가 보지 않는다(Linux 구성만 선다)"
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        """대소문자만 다른 CMake 경로를 "파일: 적은 경로 → 실제 이름" 줄로 돌려준다.
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
+        """대소문자만 다른 CMake 경로를 문제로 돌려준다.
         이름 바꾸기도 바뀌지 않은 CMake 파일의 참조를 깨므로 판정은 늘 저장소 전체 색인으로 낸다 — 커밋 훅은 CMake 파일이 바뀌었거나 파일을 지웠을(옮겼을) 때만 돈다."""
         if not scope.whole_repo and not scope.list_removed and not scope.touches(("",), suffixes=(".cmake", "CMakeLists.txt")):
             return []
@@ -671,9 +672,9 @@ class CMakePathCaseRule(LintRule):
         list_file = ["CMakeLists.txt", "cmake/Modules/Build/OutputLayout.cmake", "Source/Engine/CMakeLists.txt", "Source/Engine/Audio/CMakeLists.txt"]
         text = 'include(${CMAKE_SOURCE_DIR}/cmake/modules/build/OutputLayout.cmake)\nadd_subdirectory(Audio)\nadd_subdirectory(audio)\nadd_subdirectory(${X})\n'
         set_file, set_folder = set(list_file), collect_folders(list_file)
-        list_violation = _evaluate_paths(set_file, set_folder, {"Source/Engine/CMakeLists.txt": _extract_paths(text)})
-        assert list_violation == ["Source/Engine/CMakeLists.txt: 'cmake/modules/build/OutputLayout.cmake' → 실제 이름 'cmake/Modules/Build/OutputLayout.cmake'",
-                                 "Source/Engine/CMakeLists.txt: 'audio' → 실제 이름 'Source/Engine/Audio'"], list_violation
+        list_problem = _evaluate_paths(set_file, set_folder, {"Source/Engine/CMakeLists.txt": _extract_paths(text)})
+        assert list_problem == [Problem("'cmake/modules/build/OutputLayout.cmake' → 실제 이름 'cmake/Modules/Build/OutputLayout.cmake'", "Source/Engine/CMakeLists.txt"),
+                                Problem("'audio' → 실제 이름 'Source/Engine/Audio'", "Source/Engine/CMakeLists.txt")], list_problem
         assert _evaluate_paths(set_file, set_folder, {"CMakeLists.txt": _extract_paths("add_subdirectory(Source/Engine)\n")}) == [], "맞는 대소문자는 통과한다"
         assert _extract_paths("  # include(audio) 는 주석이다\n") == {"root": [], "call": []}, "주석 줄은 호출이 아니다"
 
@@ -699,13 +700,13 @@ RULE_FOLDER = "docs/agents/"
 _NEXT_NAMED = re.compile(r"NEXT(?:\.md)?(?:\]\([^)\s]*\))?`?\s*의\s+([^\s\"“「`(]+(?:\s[^\s\"“「`(]+){0,3}?)\s+절")
 
 
-def _find_document_shape_problems(path: str, text: str, shapes: Mapping[str, str]) -> list[str]:
+def _find_document_shape_problems(path: str, text: str, shapes: Mapping[str, str]) -> list[Problem]:
     """문서 @p path 의 줄 가운데 `shapes`(줄 정규식 → 옮길 곳)에 맞는 줄마다 안내 하나."""
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for pattern, hint in shapes.items():
         for match in re.finditer(pattern, text, re.M):
             line = get_line_of(text, match.start())
-            list_problem.append(f"{path}:{line}: {hint}(DocsShape.json _shapes)")
+            list_problem.append(Problem(f"{hint}(DocsShape.json _shapes)", path, line))
     return list_problem
 
 
@@ -775,37 +776,36 @@ def exists_in(list_repo: Sequence[str], target: str) -> bool:
 
 
 def find_reference_problems(path: str, references: Iterable[tuple[int, str, str, str]], list_repo: Sequence[str],
-                            get_heading_list: Callable[[str], list[str]], skips: Sequence[str]) -> list[str]:
+                            get_heading_list: Callable[[str], list[str]], skips: Sequence[str]) -> list[Problem]:
     """
     가리킴마다 파일(폴더면 그 아래 파일 하나라도) · 절 머리가 있는지. @p list_repo 는 정렬된 저장소 파일, @p get_heading_list 는 경로 → 절 머리 목록,
     @p skips 는 건너뛸 경로 정규식(글롭 · 자리표시 · 생성물).
     """
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for line, category, target, section in references:
-        where = f"{path}:{line}"
         if category == "section" and exists_in(list_repo, target) is False:
             continue   # 규칙 문서 이름이 아닌 낱말 뒤의 따옴표다
         if category not in ("next", "section") and any(re.search(skip, target) for skip in skips):
             continue
         if not exists_in(list_repo, target):
-            list_problem.append(f"{where}: `{target}` 가 저장소에 없다 — 옮겼으면 새 경로로, 지웠으면 가리킴을 지운다(DocsShape.json _links)")
+            list_problem.append(Problem(f"`{target}` 가 저장소에 없다 — 옮겼으면 새 경로로, 지웠으면 가리킴을 지운다(DocsShape.json _links)", path, line))
             continue
         if not section or not target.endswith(".md"):
             continue
         list_heading = get_heading_list(target)
         if category == "link" and section not in {_make_anchor(heading) for heading in list_heading}:
-            list_problem.append(f"{where}: `{target}#{section}` 의 절이 없다(DocsShape.json _links)")
+            list_problem.append(Problem(f"`{target}#{section}` 의 절이 없다(DocsShape.json _links)", path, line))
         elif category == "next" and not any(section in heading for heading in list_heading):
-            list_problem.append(f"{where}: NEXT 에 \"{section}\" 절이 없다 — 지금 절 이름으로 고치거나 가리킴을 지운다(DocsShape.json _links)")
+            list_problem.append(Problem(f"NEXT 에 \"{section}\" 절이 없다 — 지금 절 이름으로 고치거나 가리킴을 지운다(DocsShape.json _links)", path, line))
         elif category == "section" and not any(section in heading for heading in list_heading):
-            list_problem.append(f"{where}: `{target}` 에 \"{section}\" 절이 없다 — 지금 절 이름으로 고치거나 가리킴을 지운다(DocsShape.json _links)")
+            list_problem.append(Problem(f"`{target}` 에 \"{section}\" 절이 없다 — 지금 절 이름으로 고치거나 가리킴을 지운다(DocsShape.json _links)", path, line))
     return list_problem
 
 
-def find_index_problems(index_path: str, index_references: Iterable[tuple[int, str, str, str]], list_repo: Sequence[str], folder: str) -> list[str]:
+def find_index_problems(index_path: str, index_references: Iterable[tuple[int, str, str, str]], list_repo: Sequence[str], folder: str) -> list[Problem]:
     """목차 문서 @p index_path 의 링크가 @p folder 의 .md 를 모두 가리키는지. 빠진 문서마다 안내 하나."""
     linked = {target for _, category, target, _ in index_references if category == "link"}
-    return [f"{index_path}: `{document}` 를 목차 표가 가리키지 않는다 — 언제 읽는지 한 줄을 표에 더한다(DocsShape.json _links.index)"
+    return [Problem(f"`{document}` 를 목차 표가 가리키지 않는다 — 언제 읽는지 한 줄을 표에 더한다(DocsShape.json _links.index)", index_path)
             for document in list_repo if document.startswith(folder) and document.endswith(".md") and "/" not in document[len(folder):] and document not in linked]
 
 
@@ -830,7 +830,7 @@ class DocsShapeRule(LintRule):
         return {"references": list_reference, "heading": list_heading,
                 "shapes": _find_document_shape_problems(file.path, file.text, table["_shapes"].get(file.path, {}))}
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         if not found and not scope.list_removed:
             return []   # 볼 문서 · 지운 파일이 없으면 저장소 목록(git ls-files)을 만들지 않는다(layers 와 같은 길)
         table = self.table
@@ -840,7 +840,7 @@ class DocsShapeRule(LintRule):
         def get_heading_list(target: str) -> list[str]:
             return map_document[target]["heading"] if target in map_document else []
 
-        list_problem: list[str] = []
+        list_problem: list[Problem] = []
         for path, value in found.items():
             list_problem += value["shapes"]
             list_problem += find_reference_problems(path, value["references"], list_repo, get_heading_list, table["_links"]["skip"])
@@ -869,7 +869,7 @@ class DocsShapeRule(LintRule):
         return expand_facts(facts.summary)
 
     def find_unchanged_document_problems(self, scope: LintScope, found: Mapping[str, object], map_document: Mapping[str, Any], list_repo: Sequence[str],
-                                         get_heading_list: Callable[[str], list[str]]) -> list[str]:
+                                         get_heading_list: Callable[[str], list[str]]) -> list[Problem]:
         """
         커밋 훅: 이 커밋이 지운 파일 · 고친 문서(절 머리)를 가리키는 스테이지 밖 문서의 낡은 가리킴. 바뀌지 않은 문서는 범위에 없어, 파일을 지우거나
         절 이름을 바꾼 커밋이 다른 문서의 가리킴을 낡게 만들어도 묶음 검증(`--all`)까지 지나갔다. 대상 줄기 낱말이 없는 문서는 넘긴다(폴더만 가리킨 줄은 `--all` 이 본다).
@@ -883,7 +883,7 @@ class DocsShapeRule(LintRule):
             folder = target.rstrip("/") + "/"
             return target in set_target or any(removed.startswith(folder) for removed in scope.list_removed)
 
-        list_problem: list[str] = []
+        list_problem: list[Problem] = []
         for path, document in map_document.items():
             if path in found:
                 continue
@@ -896,13 +896,13 @@ class DocsShapeRule(LintRule):
     def self_check(self) -> None:
         shapes ={"^#{2,}\\s.*지킬 결정": "agents 로", "남김\\s*[(:]": "커밋으로"}
         assert _find_document_shape_problems("docs/NEXT.md", "# 할 일\n\n## 지킬 결정\n- a. 남김(까닭)\n", shapes) == [   # 양성: 머리말 · 목록 꼴, 줄 번호
-            "docs/NEXT.md:3: agents 로(DocsShape.json _shapes)",
-            "docs/NEXT.md:4: 커밋으로(DocsShape.json _shapes)"]
+            Problem("agents 로(DocsShape.json _shapes)", "docs/NEXT.md", 3),
+            Problem("커밋으로(DocsShape.json _shapes)", "docs/NEXT.md", 4)]
         assert _find_document_shape_problems("docs/NEXT.md", "## 0.1 통합\n- 결정을 지킬 곳을 본다. 남긴 몫\n", shapes) == []   # 음성: 머리말이 아닌 줄 · 다른 활용
         assert _make_anchor("2. 결함 수정") == "2-결함-수정" and _make_anchor("A · B") == "a--b"
         text = "[a](../NEXT.md#2-결함-수정) `Scripts/x.py:3` [NEXT](../NEXT.md) \"결함\"\n```\n`Source/gone.h`\n```\n"
         assert find_index_problems("AGENTS.md", [(1, "link", "docs/agents/A.md", "")], ["docs/agents/A.md", "docs/agents/B.md", "docs/agents/x/C.md"], "docs/agents/") == [
-            "AGENTS.md: `docs/agents/B.md` 를 목차 표가 가리키지 않는다 — 언제 읽는지 한 줄을 표에 더한다(DocsShape.json _links.index)"]
+            Problem("`docs/agents/B.md` 를 목차 표가 가리키지 않는다 — 언제 읽는지 한 줄을 표에 더한다(DocsShape.json _links.index)", "AGENTS.md")]
         assert scan_document("docs/agents/A.md", text, ("Source/", "Scripts/"))[0] == [
             (1, "link", "docs/NEXT.md", "2-결함-수정"), (1, "link", "docs/NEXT.md", ""), (1, "path", "Scripts/x.py", ""), (1, "next", "docs/NEXT.md", "결함")]
 
@@ -939,8 +939,8 @@ class JsonDuplicateKeysRule(LintRule):
     def inspect(self, file: SourceFile) -> str | None:
         return find_duplicate_key(file.text)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, str]) -> list[str]:
-        return [f"{path}: {problem} — 엔진 JSON 읽기가 거절한다. 한 키만 남긴다" for path, problem in found.items()]
+    def evaluate(self, scope: LintScope, found: Mapping[str, str]) -> list[Problem]:
+        return [Problem(f"{problem} — 엔진 JSON 읽기가 거절한다. 한 키만 남긴다", path) for path, problem in found.items()]
 
     def self_check(self) -> None:
         assert find_duplicate_key('{"a": 1, "b": {"c": 1}}') is None
@@ -992,8 +992,8 @@ class MergeConflictMarkerRule(LintRule):
     def inspect(self, file: SourceFile) -> list[int]:
         return find_marker_lines(file.text)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[int]]) -> list[str]:
-        return [f"{path}:{lines[0]}: 병합 충돌 표지가 남았다(줄 {', '.join(map(str, lines))}) — 충돌을 풀고 표지를 지운다" for path, lines in found.items()]
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[int]]) -> list[Problem]:
+        return [Problem(f"병합 충돌 표지가 남았다(줄 {', '.join(map(str, lines))}) — 충돌을 풀고 표지를 지운다", path, lines[0]) for path, lines in found.items()]
 
     def self_check(self) -> None:
         conflict = "a\n<<<<<<< HEAD\nx\n=======\ny\n>>>>>>> w-ro\nb\n"

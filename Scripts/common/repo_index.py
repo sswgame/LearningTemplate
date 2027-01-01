@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 
+from common.command_output import Problem, Severity, output
 from common.config_file import read_json
 from common.git import get_main_working_tree, list_hook_repository_paths, read_blobs, run_git_bytes, run_git_in_hook_repository
 from common.run_process import flat_map_in_processes
@@ -1153,7 +1154,7 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
         digest = _digest_tokens(summary)
         found = store.read_summary(tree) if tree is not None else None   # 쓰지 못했거나 그 사이 줄이 바뀌었으면 견주지 않고 접은 것만 쓴다
         if found is not None and (collections.Counter(found[0]) != summary or tree.digest != digest):
-            print(f"[lint-index] {name}: 저장한 요약이 사실에서 접은 것과 달라 다시 지었다(정전 뒤라면 옛 페이지가 남은 것이다)", flush=True)
+            output.problem(Problem(f"{name}: 저장한 요약이 사실에서 접은 것과 달라 다시 지었다(정전 뒤라면 옛 페이지가 남은 것이다)", severity=Severity.WARNING, code="lint-index"))
             store.write({}, wait_for_lock=True, change=_TreeChange(_get_tree_folder(project_root), tree, _pack(map_current), _pack(map_current.values()), {}, summary))
 
     def read_summary() -> collections.Counter[str]:

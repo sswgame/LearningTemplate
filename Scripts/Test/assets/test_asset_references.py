@@ -19,6 +19,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
+from common.command_output import Problem  # noqa: E402
 from common.content_layout import GOLDEN_ROOT  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import run_git  # noqa: E402
@@ -393,7 +394,7 @@ class MoveAssetGltfTest(unittest.TestCase):
             self.assertEqual(packed[20 + size:], binary)
             self.assertEqual(find_gltf_problems(root), [])
             (root / "Content/game/hub/raw/models/rock.bin").unlink()
-            self.assertEqual(find_gltf_problems(root), [f"Content/game/hub/raw/models/{path}: glTF uri 가 가리키는 'Content/game/hub/raw/models/rock.bin' 가 없다" for path in ("kit/rock.gltf", "pack.glb")])
+            self.assertEqual(find_gltf_problems(root), [Problem("glTF uri 가 가리키는 'Content/game/hub/raw/models/rock.bin' 가 없다", f"Content/game/hub/raw/models/{path}") for path in ("kit/rock.gltf", "pack.glb")])
 
 
 class CompressedSourceTest(unittest.TestCase):

@@ -26,6 +26,7 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from common.command_output import Problem
 from common.content_layout import AUTHORED, DEVELOPMENT
 from common.repo_index import LintScope, list_staged_with_unstaged_changes
 from common.run_process import ExitCode
@@ -314,7 +315,7 @@ def _list_touched_projects(root: Path, list_relative: tuple[str, ...]) -> list[P
     return sorted(found)
 
 
-def list_lint_problems(root: Path, scope: LintScope) -> list[str]:
+def list_lint_problems(root: Path, scope: LintScope) -> list[Problem]:
     """
     `lint` 의 현지화 단계(`--check` 와 같은 판정). 저장소 전체가 아니면 @p scope 가 닿은 프로젝트만 본다.
     린트는 작업 폴더 글을 읽으므로, 다시 쓴 PO 를 git add 하지 않은 커밋(표만 새것)은 스테이지 안 된 변경으로 잡는다.
@@ -324,10 +325,10 @@ def list_lint_problems(root: Path, scope: LintScope) -> list[str]:
     map_output: dict[Path, str] = {}
     for project_path in list_project:
         map_output.update(make_project_files(project_path))
-    list_problem = [f"{path.relative_to(root).as_posix()}: 표에서 다시 쓴 글과 다르다" for path, text in sorted(map_output.items()) if path.read_bytes() != text.encode("utf-8")]
+    list_problem = [Problem("표에서 다시 쓴 글과 다르다", path.relative_to(root).as_posix()) for path, text in sorted(map_output.items()) if path.read_bytes() != text.encode("utf-8")]
     if not scope.whole_repo:
         outputs = LintScope(tuple(sorted(path.relative_to(root).as_posix() for path in map_output)), (), False)
-        list_problem += [f"{relative}: 스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다" for relative in list_staged_with_unstaged_changes(root, outputs)]
+        list_problem += [Problem("스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다", relative) for relative in list_staged_with_unstaged_changes(root, outputs)]
     return list_problem
 
 

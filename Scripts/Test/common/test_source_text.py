@@ -340,7 +340,7 @@ class TargetRuleTest(unittest.TestCase):
     rules = read_target_rules(get_project_root(), list_repo_files(get_project_root()))
 
     def find_problems(self, path: str, *includes: str, **through: list[str]) -> list[str]:
-        return find_target_problems({path: list(includes), **through}, self.rules)
+        return [str(problem) for problem in find_target_problems({path: list(includes), **through}, self.rules)]
 
     def require_one(self, header: str, path: str, *includes: str, **through: list[str]) -> str:
         list_problem = self.find_problems(path, *includes, **through)
@@ -503,10 +503,10 @@ class LayerBoundaryTest(unittest.TestCase):
 
     def require_denied(self, guard: str, path: str, header: str, *includes: str, **through: list[str]) -> None:
         list_problem = find_target_problems({path: list(includes or (header,)), **through}, self.rules, self.layers)
-        list_own = [problem for problem in list_problem if problem.startswith(f"{path}:")]   # 거쳐 가는 픽스처 헤더도 자기 경계로 판정된다
+        list_own = [problem for problem in list_problem if problem.path == path]   # 거쳐 가는 픽스처 헤더도 자기 경계로 판정된다
         self.assertEqual(1, len(list_own), list_problem)
-        self.assertIn(guard, list_own[0])
-        self.assertIn(header, list_own[0])
+        self.assertIn(guard, list_own[0].message)
+        self.assertIn(header, list_own[0].message)
 
     def require_passed(self, path: str, *includes: str, **through: list[str]) -> None:
         self.assertEqual([], find_target_problems({path: list(includes), **through}, self.rules, self.layers))
@@ -590,7 +590,7 @@ class LayerBoundaryTest(unittest.TestCase):
         for path in ("Source/Engine/Fake.cpp", "Source/Dev/Tools/Fake.cpp", "Source/Host/App/Fake.cpp", "Test/Unit/Engine/Fake.cpp", "Test/Unit/Editor/Base/Asset/TestAssetWriter.cpp"):
             with self.subTest(path=path):
                 self.require_passed(path, bridge, **through)
-        self.assertEqual([], [problem for problem in find_target_problems({f"{GAME}/Fake.h": [bridge], **through}, self.rules, self.layers) if "#error(" in problem],
+        self.assertEqual([], [problem for problem in find_target_problems({f"{GAME}/Fake.h": [bridge], **through}, self.rules, self.layers) if "#error(" in problem.message],
                          "헤더는 그것을 include 하는 번역 단위가 판정한다")
 
     def test_internal_access_is_read_from_guards_defines_and_cmake(self) -> None:
