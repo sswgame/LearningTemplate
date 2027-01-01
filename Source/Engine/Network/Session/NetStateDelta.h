@@ -15,7 +15,7 @@
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/System/Config/Network/NetSendThrottleSettings.h"
+#include "Engine/System/Config/Network/NetLimitSettings.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -52,9 +52,9 @@ namespace sw
          * @brief 와이어가 나를 수 있는 상태 하나의 바이트 수입니다 — 개수 칸(`MaxCount`)의 폭이라 컴파일 때 정해진다. 실제 상한은 설정이 정하는 `getMaxStateBytes` 이고 이것을 넘지 못한다.
          * @details 메시지 하나에 들지 않는 상태는 신뢰 채널이 조각으로 나르므로 상태의 모양이 아니라 신뢰 메시지의 상한에서 나온다.
          */
-        static constexpr int32 kMaxWireStateBytes = NetSendThrottleSettings::kMaxObjectStateLimit;
+        static constexpr int32 kMaxWireStateBytes = NetLimitSettings::kMaxObjectStateLimit;
         static_assert( kMaxWireStateBytes < NetConnection::kMaxReliableMessageSize, "one state must fit one reliable message with its header" );
-        static_assert( NetSendThrottleSettings::kMinObjectStateLimit >= NetConnection::kMaxSingleMessageSize, "a state inside one unreliable message must never exceed the configured limit" );
+        static_assert( NetLimitSettings::kMinObjectStateLimit >= NetConnection::kMaxSingleMessageSize, "a state inside one unreliable message must never exceed the configured limit" );
         /**
          * @brief 비신뢰 메시지에 바로 싣는 상태(통째 · 묶음 마스크를 더한 바뀐 조각)의 상한입니다. 이런 상태 둘이 함께 메시지 하나(1024 B)에 든다 — 머리 · 자리 바꿈의 몫으로 192 를 뺐다.
          * @details 첫 항목은 틱 예산을 넘어도 메시지 상한까지 실리므로(`NetSendBudget`) 이 크기 안의 항목은 예산이 작은 연결에서도 밀리기만 하고 빠지지 않는다.
@@ -74,11 +74,11 @@ namespace sw
         vector<uint8> _bytes{}; ///< 바뀐 묶음마다 조각 마스크 한 바이트와 바뀐 조각을 앞에서부터 이은 것
 
         /**
-         * @brief 상태 하나의 바이트 상한입니다 — 엔진 설정 `_netSendThrottle._maxObjectStateBytes`. 보내는 쪽은 넘는 상태를 오류로 알리고 받는 쪽은 깨진 메시지로 본다.
-         * @details 두 쪽이 같은 설정을 읽어야 한다. 키트가 엔진 설정을 읽는 길은 이 함수와 `getMaxSplitStateBytes` 다(엔진 서브시스템 창구는 엔진 안쪽 전용이다).
+         * @brief 상태 하나의 바이트 상한입니다(`NetLimitSettings::_maxObjectStateBytes`). 보내는 쪽은 넘는 상태를 오류로 알리고 받는 쪽은 깨진 메시지로 본다.
+         * @details 값은 서버 설정이 정하고 접속한 클라이언트는 서버의 값을 받는다(`NetSessionSubsystem::getLimits`).
          */
         static int32 getMaxStateBytes();
-        /** @brief 조각으로 나눠 보내는 상태 전체(`NetStatePiece`)의 바이트 상한입니다 — 엔진 설정 `_netSendThrottle._maxSplitStateBytes`. 받는 쪽은 넘는 크기를 깨진 메시지로 본다. */
+        /** @brief 조각으로 나눠 보내는 상태 전체(`NetStatePiece`)의 바이트 상한입니다(`NetLimitSettings::_maxSplitStateBytes`). 받는 쪽은 넘는 크기를 깨진 메시지로 본다. */
         static int32 getMaxSplitStateBytes();
         /** @brief 상태 @p byteCount 바이트가 `getMaxStateBytes` 를 넘으면 true 입니다. */
         static bool isOverStateLimit( size_t byteCount ) { return byteCount > static_cast<size_t>( getMaxStateBytes() ); }

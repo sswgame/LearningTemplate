@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
+
 #include "Core/Base/Constants.h"
 #include "Core/Time/Duration.h"
 #include "Core/Base/TypeAliases.h"
@@ -25,6 +27,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Network/Session/ScopedNetStateLimit.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
@@ -308,13 +311,15 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
     }
     SW_EXPECT_EQUAL( uint32{ 12 }, client.getStats()._overflowCount );
 
-    // 0 번을 잃은 채 1 번부터 오는 사건은 앞선 사건으로 쌓인다 — 상한을 넘는 사건에서 다 버리고 스냅숏을 기다린다.
-    for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
+    // 0 번을 잃은 채 1 번부터 오는 사건은 앞선 사건으로 쌓인다 — 상한(설정)을 넘는 사건에서 다 버리고 스냅숏을 기다린다.
+    constexpr uint32                kMaxFutureEventCount = 20;
+    const test::ScopedNetStateLimit limit{ static_cast<int32>( kMaxFutureEventCount ), &NetLimitSettings::_maxFutureDestructionEvents };
+    for ( uint32 index = 1; index <= kMaxFutureEventCount + 1; ++index )
     {
         SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionEventMessage>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
         SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     }
-    SW_EXPECT_EQUAL( uint32{ 12 } + static_cast<uint32>( DestructionReplicationClient::kMaxFutureEventCount ) + 1, client.getStats()._overflowCount );
+    SW_EXPECT_EQUAL( uint32{ 12 } + kMaxFutureEventCount + 1, client.getStats()._overflowCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, client.getStats()._hashMismatchCount ); // 스냅숏 요청
 }
 
@@ -393,11 +398,13 @@ SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
     FractureComponent*           pFracture = manager.createGameObject( hashed_string( "Wall" ) )->addComponent<FractureComponent>();
     DestructionReplicationClient client;
     client.registerObject( 42, *pFracture );
-    NetMessageWriter writer;
-    const auto       overflow = [&client, &writer]()
+    NetMessageWriter                writer;
+    constexpr uint32                kMaxFutureEventCount = 20;
+    const test::ScopedNetStateLimit limit{ static_cast<int32>( kMaxFutureEventCount ), &NetLimitSettings::_maxFutureDestructionEvents };
+    const auto                      overflow = [&client, &writer]()
     {
         // 0 번을 잃은 채 1 번부터 오는 사건이 상한을 넘으면 스냅숏을 묻는다.
-        for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
+        for ( uint32 index = 1; index <= kMaxFutureEventCount + 1; ++index )
         {
             SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionEventMessage>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
             SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );

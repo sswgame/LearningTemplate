@@ -8,7 +8,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/Duration.h"
 
-#include "Game/Framework/Kits/Feature/Online/UserContent/Runtime/UserContentProtocol.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Sanction/ServiceSanctionState.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
@@ -17,7 +16,7 @@
 
 namespace sw
 {
-    /** @brief 사용자 제작 콘텐츠 공유 키트의 서버 설정입니다. 크기 · 수 · 속도 상한은 모두 여기서 읽는다. */
+    /** @brief 사용자 제작 콘텐츠 공유 키트의 서버 설정입니다. 수 · 속도 상한을 여기서 읽고, 콘텐츠 하나의 크기는 공용 상한(`OnlineServerConfig::_limit`)이 정한다. */
     REFLECT()
     struct SW_KIT_SERVER_API UserContentKitConfig
     {
@@ -25,9 +24,6 @@ namespace sw
         /** @brief 받는 콘텐츠 종류입니다(`[0-9a-z_-]`, 저장소 키의 첫 칸). 목록에 없는 종류의 올리기는 `UnknownType` 입니다. */
         PROPERTY( Required )
         vector<string> _listType{};
-        /** @brief 콘텐츠 하나의 바이트 상한입니다. 넘는 올리기는 `TooLarge` 입니다. */
-        PROPERTY( Required, Min = 1, Max = UserContentProtocol::kMaxContentBytes )
-        int32 _maxContentBytes{ 0 };
         /** @brief 계정 하나가 올려 둘 수 있는 콘텐츠 수입니다(종류를 합쳐 센다). 채우면 `QuotaReached` 이고 지운 뒤 다시 올린다. */
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _maxContentPerAccount{ 0 };

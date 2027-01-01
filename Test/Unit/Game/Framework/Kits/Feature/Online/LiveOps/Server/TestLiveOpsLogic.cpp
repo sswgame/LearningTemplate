@@ -106,10 +106,22 @@ namespace
             return test::OnlineCompletionTestUtil::takeOnly( listCompletion, missing )._result;
         }
 
-        vector<LiveEventState> active( string_view region, UnixMilliseconds now, bool bClientOnly = true ) const
+        /** @brief 열린 이벤트를 끝 쪽까지 모읍니다. @p pOutPageCount 가 있으면 쪽 수를 담습니다. */
+        vector<LiveEventState> active( string_view region, UnixMilliseconds now, bool bClientOnly = true, int32* pOutPageCount = nullptr ) const
         {
             vector<LiveEventState> listEvent;
-            _service.computeActiveEvents( kPlayer, region, 0, now, bClientOnly, listEvent );
+            LiveOpsStateRequest    request;
+            request._region = string( region );
+            int32 pageCount = 0;
+            do
+            {
+                const LiveOpsStateReply reply = _service.computeActiveEvents( kPlayer, request, now, bClientOnly );
+                listEvent.insert( listEvent.end(), reply._listEvent.begin(), reply._listEvent.end() );
+                request._afterEventID = reply._nextEventID;
+                ++pageCount;
+            } while ( request._afterEventID.empty() == false );
+            if ( pOutPageCount != nullptr )
+                *pOutPageCount = pageCount;
             return listEvent;
         }
 
@@ -271,6 +283,42 @@ SW_TEST_CASE( LiveOpsLogicTest, EventsPastTheOldCapReachTheClient )
     SW_EXPECT_EQUAL( string( "event.0" ), reply._listEvent[0]._eventID );
     SW_EXPECT_EQUAL( size_t( kEntryCount ), reply._listEvent[0]._listParameter.size() );
     test::NetBodyTestUtil::expectPayloadRoundTrips( reply );
+}
+
+/**
+ * @brief [LiveOpsLogicTest] 결함: 열린 이벤트를 응답 하나에 모두 실어 스트림 프레임 상한을 넘으면 답하지 못했다. 쪽은 바이트로 자르고 빠짐 · 겹침 없이 이어진다
+ * @details 변이: 쪽을 자르지 않으면 쪽 하나가 프레임보다 커지고, 커서 비교를 빼면 첫 쪽이 되풀이된다.
+ */
+SW_TEST_CASE( LiveOpsLogicTest, OpenEventsSplitIntoPagesByBytes )
+{
+    constexpr int32 kEventCount     = 40;
+    constexpr int32 kParameterCount = 50;
+    LiveOpsFixture  fixture;
+    fixture.update( kStart );
+    for ( int32 index = 0; index < kEventCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax32> eventID;
+        eventID.appendFormat( "event.%#", index );
+        LiveEventDef definition = LiveOpsTestUtil::makeEvent( eventID.view() );
+        for ( int32 entry = 0; entry < kParameterCount; ++entry )
+        {
+            StringBuilder<constant::buffer::kMax32> key;
+            key.appendFormat( "key%#", entry );
+            definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( key.view(), string( static_cast<size_t>( LiveOpsLimit::kMaxParameterValue ), 'v' ) ) );
+        }
+        SW_REQUIRE_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
+    }
+    fixture.update( kStart );
+
+    int32                        pageCount = 0;
+    const vector<LiveEventState> listEvent = fixture.active( "kr", kStart, true, &pageCount );
+    SW_EXPECT_TRUE( pageCount > 1 );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kEventCount ), listEvent.size() );
+    for ( size_t index = 1; index < listEvent.size(); ++index )
+    {
+        SW_EXPECT_TRUE( listEvent[index - 1]._eventID < listEvent[index]._eventID );
+    }
+    test::NetBodyTestUtil::expectPayloadRoundTrips( fixture._service.computeActiveEvents( kPlayer, LiveOpsStateRequest{}, kStart, true ) );
 }
 
 /** @brief [LiveOpsLogicTest] TTL 규칙: 끝난 이벤트는 기간 뒤에 지우고, 끝나지 않은 이벤트는 남긴다(끝난 이벤트가 상한을 채우지 않는다) */
@@ -475,6 +523,27 @@ SW_TEST_CASE( LiveOpsLogicTest, DeviceReplyKeepsTheEventCache )
 
     client.onCallSucceeded( NetMessageKey<LiveOpsRegisterDeviceMethod>{}, PushDeviceRegistration{}, OnlineNoBody{} );
     SW_EXPECT_TRUE( client.hasEventType( "double_xp" ) );
+    SW_EXPECT_EQUAL( revision, getRevision( client ) );
+}
+
+/** @brief [LiveOpsLogicTest] 클라이언트는 끝 쪽까지 모은 뒤에만 캐시를 바꾼다. 다음 쪽을 받지 못하면 이전 목록을 두고, 늦게 온 쪽은 버린다 */
+SW_TEST_CASE( LiveOpsLogicTest, FailedNextPageKeepsTheEventCache )
+{
+    LiveOpsClient     client; // 서비스 클라이언트가 없어 다음 쪽 요청은 바로 실패한다
+    LiveOpsStateReply whole;
+    whole._listEvent.emplace_back()._type = "double_xp";
+    client.onCallSucceeded( NetMessageKey<LiveOpsGetLiveStateMethod>{}, LiveOpsStateRequest{}, whole );
+    const uint64 revision = getRevision( client );
+
+    LiveOpsStateReply firstPage;
+    firstPage._listEvent.emplace_back()._type = "shop_sale";
+    firstPage._nextEventID                    = "event.1";
+    client.onCallSucceeded( NetMessageKey<LiveOpsGetLiveStateMethod>{}, LiveOpsStateRequest{}, firstPage );
+    LiveOpsStateRequest lateRequest;
+    lateRequest._afterEventID = "event.1";
+    client.onCallSucceeded( NetMessageKey<LiveOpsGetLiveStateMethod>{}, lateRequest, LiveOpsStateReply{} );
+    SW_EXPECT_TRUE( client.hasEventType( "double_xp" ) );
+    SW_EXPECT_FALSE( client.hasEventType( "shop_sale" ) );
     SW_EXPECT_EQUAL( revision, getRevision( client ) );
 }
 

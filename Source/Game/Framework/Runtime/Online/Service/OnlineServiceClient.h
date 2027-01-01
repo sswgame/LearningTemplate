@@ -39,6 +39,8 @@
 
 namespace sw
 {
+    struct OnlineLimitSettings;
+
     class IStreamTransport;
     class OnlineProtocolEntry;
     class OnlineServiceClient;
@@ -267,6 +269,8 @@ namespace sw
         bool              isInitialized() const { return _bInitialized == SW_TRUE; }
         bool              isReady() const { return _state == OnlineClientState::Ready; }
         OnlineClientState getState() const { return _state; }
+        /** @brief 접속한 서버의 방어용 바이트 상한입니다(Hello 답). 보내기 전에 크기를 보는 쪽이 읽습니다. `Ready` 전에는 기본값이나 앞 연결의 값입니다. */
+        const OnlineLimitSettings& getLimits() const { return *_limit; }
 
         // IStreamEndpointListener 구현이다. 자기 엔드포인트 모드의 `update` 안에서 불린다.
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
@@ -333,15 +337,16 @@ namespace sw
         IStreamTransport*                 _pTransport;
         const QueuedCall*                 _pSendingCall; ///< `sendRequest` 가 즉시 실패를 부를 때의 대상
         PROPERTY( NoSave )
-        StreamConnectionHandle _connection;
-        MonotonicMilliseconds  _now;
-        MonotonicMilliseconds  _nextConnectMs;
-        ExponentialBackoff     _backoff;
-        uint64                 _schemaHash; ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다
-        IDAllocator<uint64>    _requestIDAllocator;
-        OnlineClientState      _state;
-        uint8                  _bSessionHeld;
-        uint8                  _bSharedEndpoint;
-        uint8                  _bInitialized;
+        StreamConnectionHandle          _connection;
+        unique_ptr<OnlineLimitSettings> _limit; ///< 늘 있다(형식을 헤더에 끌어오지 않으려고 포인터로 든다). 마지막 Hello 가 알린 서버의 값. 처음에는 선언의 기본값이다
+        MonotonicMilliseconds           _now;
+        MonotonicMilliseconds           _nextConnectMs;
+        ExponentialBackoff              _backoff;
+        uint64                          _schemaHash; ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다
+        IDAllocator<uint64>             _requestIDAllocator;
+        OnlineClientState               _state;
+        uint8                           _bSessionHeld;
+        uint8                           _bSharedEndpoint;
+        uint8                           _bInitialized;
     };
 } // namespace sw

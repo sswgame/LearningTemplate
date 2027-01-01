@@ -220,29 +220,39 @@ namespace sw
         return VectorUtil::findBy<&LiveEventDef::_eventID>( _listEvent, eventID );
     }
 
-    void LiveOpsLogic::computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now, bool bClientOnly,
-                                            vector<LiveEventState>& outListEvent ) const
+    LiveOpsStateReply LiveOpsLogic::computeActiveEvents( AccountID accountID, const LiveOpsStateRequest& request, UnixMilliseconds now, bool bClientOnly ) const
     {
+        LiveOpsStateReply reply;
         if ( isKillSwitchOff() )
-            return;
-        for ( const LiveEventDef& definition : _listEvent )
+            return reply;
+        size_t pageSize = 0;
+        for ( const LiveEventDef& definition : _listEvent ) // 표를 키 순서로 읽어 id 순서다
         {
             UnixMilliseconds windowStart{};
             UnixMilliseconds windowEnd{};
-            if ( bClientOnly && definition._bClientVisible == SW_FALSE )
+            const bool       bSkip = definition._eventID <= request._afterEventID || ( bClientOnly && definition._bClientVisible == SW_FALSE );
+            if ( bSkip )
                 continue;
             if ( LiveEventRules::tryGetOpenSpan( definition, now, windowStart, windowEnd ) == false ||
-                 LiveEventRules::isAudienceMatch( definition, accountID, region, buildVersion ) == false )
+                 LiveEventRules::isAudienceMatch( definition, accountID, request._region, request._buildVersion ) == false )
                 continue;
-            LiveEventState& state = outListEvent.emplace_back();
+            if ( pageSize >= static_cast<size_t>( LiveOpsLimit::kStatePageSize ) )
+            {
+                reply._nextEventID = reply._listEvent.back()._eventID;
+                break;
+            }
+            LiveEventState& state = reply._listEvent.emplace_back();
             state._eventID        = definition._eventID;
             state._type           = definition._type;
             state._windowEnd      = windowEnd;
+            pageSize += sizeof( LiveEventState ) + state._eventID.size() + state._type.size();
             for ( const LiveEventParameter& parameter : definition._listParameter )
             {
-                state._listParameter.push_back( LiveEventParameter{ parameter._key, resolveValue( parameter._value ) } );
+                const LiveEventParameter& resolved = state._listParameter.emplace_back( LiveEventParameter{ parameter._key, resolveValue( parameter._value ) } );
+                pageSize += sizeof( LiveEventParameter ) + resolved._key.size() + resolved._value.size();
             }
         }
+        return reply;
     }
 
     bool LiveOpsLogic::isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now ) const

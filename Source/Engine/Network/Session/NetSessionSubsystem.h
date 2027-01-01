@@ -178,7 +178,9 @@ namespace sw
                                       // `net.traffic` 부하 메시지입니다. 처리기가 없어 받는 쪽 라우터가 버린다.
                                       // 재전송 수치를 보려고 신뢰 메시지를 흘리는 용도다 — 키트가 없는 게임(Hub)의 세션은 연결 유지 패킷만 오가서 다시 보낼 것이 없다.
                                       // 0x0A 부터는 라우터의 종류다(`NetRouterMessage`) — 이 메시지가 0x0F 에 있던 때 받는 라우터가 판 알림으로 읽었다(표가 이제 컴파일 오류로 막는다).
-                                      NetHandledMessageDesc<NetMessageBodyDesc<struct NetSessionTrafficMessage, 0x03, NetMessageDirection::Both, NetChannelType::ReliableOrdered, NetTrafficBody>, void>>;
+                                      NetHandledMessageDesc<NetMessageBodyDesc<struct NetSessionTrafficMessage, 0x03, NetMessageDirection::Both, NetChannelType::ReliableOrdered, NetTrafficBody>, void>,
+                                      // 서버 → 클라이언트. 이 서버의 방어용 상한 — 연결이 열리면 키트의 첫 메시지보다 먼저 보낸다(엔진 처리기를 가장 먼저 단다). 받기 전의 클라이언트는 선언의 초기값을 쓴다
+                                      NetMessageBodyDesc<struct NetSessionLimitMessage, 0x04, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, NetLimitSettings>>;
     };
 
     /**
@@ -286,6 +288,8 @@ namespace sw
         const NetAddress& getServerAddress() const { return _state._serverAddress; }
         /** @brief 클라이언트가 접속 티켓으로 붙은 세션이면 true 입니다 — 돌아올 때 새 티켓이 있어야 한다(티켓은 되쓰지 않는다). */
         bool isTicketBound() const { return _state._bTicketBound == SW_TRUE; }
+        /** @brief 이 세션의 방어용 상한입니다 — 서버는 여는 인자(`NetSessionParams::_limit`), 클라이언트는 서버가 알린 값이고 닫으면 초기값으로 돌아간다. 세션을 열지 않았으면 초기값이다. */
+        const NetLimitSettings& getLimits() const { return _state._limit; }
         /** @brief 클라이언트의 접속 시도가 한 번이라도 실패했으면 true 입니다(시간 초과로 뒤에서 다시 시도하거나 거절). 붙은 뒤에도 남으므로 `getConnectedCount` 를 먼저 본다. 세션을 다시 열면 지워진다. */
         bool hasConnectFailed() const { return _state._bConnectFailureReported == SW_TRUE; }
         /**
@@ -400,6 +404,9 @@ namespace sw
         /** @brief 가장 새 서버 틱 번호입니다. 전용 서버는 끝낸 틱(`finishServerTick`), 클라이언트는 받은 틱입니다. 아직 모르면 false 입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         bool tryGetServerTick( uint64& outTick ) const;
+        /** @brief 이 세션의 상한을 정합니다. 서버는 열 때, 클라이언트는 서버의 알림(`NetSessionLimitMessage`)을 받을 때 부른다. */
+        FUNCTION( TestCallable )
+        void setLimits( const NetLimitSettings& limits ) { _state._limit = limits; }
 
     private:
         class ShardSet;
@@ -421,6 +428,7 @@ namespace sw
             Subscription                  _worldTimeShare{};       ///< 열려 있는 동안 이 기계의 시간을 상대와 함께 쓴다(`GameTimeScaleSubsystem::shareWorldTime`)
             NetShutdownNotification       _shutdownNotification{}; ///< 클라이언트 — 받은 서버 종료 통지(`_bShutdownNotificationKnown` 일 때만 뜻이 있다)
             optional<NetDisconnectReason> _lostReason{};           ///< 클라이언트 — 서버를 잃었거나 거절당한 까닭
+            NetLimitSettings              _limit{};                ///< 이 세션의 방어용 상한(`getLimits`)
             uint16                        _listenPort{ 0 };
             NetSessionRole                _role{ NetSessionRole::None };
             uint8                         _bTicketBound{ SW_FALSE };               ///< 티켓에 묶인 세션이다 — 서버는 모든 연결에 티켓을 요구하고, 클라이언트는 티켓을 내민다(티켓이 지워진 뒤에는 새 티켓 없이 다시 붙지 않는다)
@@ -479,7 +487,7 @@ namespace sw
         unique_ptr<EngineMessageHandler> _engineMessageHandler;  ///< `_router` 의 엔진 영역에 다는 처리기(등록보다 먼저 선언 — 나중에 풀린다)
         Subscription                     _routerSubscription;    ///< `_engineMessageHandler` 를 엔진 영역 처리기로 `_router` 에 단 등록
         NetConnectSecurity               _connectSecurity;       ///< 티켓 게임 포트의 암호 제공자 · 접속 인증기 자리(`getConnectSecurity`)
-        NetMessageWriter                 _tickWriter;            ///< 서버 — `finishServerTick` 이 다시 쓴다
+        NetMessageWriter                 _tickWriter;            ///< 서버 — 틱 · 종료 통지 · 상한 알림이 다시 쓴다(게임 스레드)
         SessionState                     _state;                 ///< 열린 세션 하나의 상태. `shutdown` 이 통째로 비운다
         vector<NetEndpointEvent>         _listEventScratch;      ///< `update` 가 다시 쓴다
         vector<ReplicaStat>              _listReplicaStat;       ///< 복제 키트가 올린 셈(`setReplicaStats`)

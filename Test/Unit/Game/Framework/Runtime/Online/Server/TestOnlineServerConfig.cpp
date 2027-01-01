@@ -110,6 +110,34 @@ SW_TEST_CASE( OnlineServerConfigTest, TopologyServerIDAndLimitsAreRequired )
 }
 
 /**
+ * @brief [OnlineServerConfigTest] 바이트 상한(`_limit`)은 적은 칸만 바뀌고, 범위 밖 값 · 칸 사이 규칙(콘텐츠는 요청에, 요청은 프레임에) 어김 · 모르는 칸은 읽기 실패다
+ */
+SW_TEST_CASE( OnlineServerConfigTest, LimitsAreReadAndRefusedOutOfRange )
+{
+    const auto loads = []( const utf8* pLimit, sw::OnlineServerConfig& outConfig )
+    {
+        const sw::string text = sw::test::OnlineRuntimeFixture::withBaseSettings( sw::string( R"({ "_mapKit": {}, "_limit": )" ) + pLimit + " }" );
+        return sw::ConfigReader::readConfigJSON( outConfig, text, "online config" );
+    };
+    sw::OnlineServerConfig config;
+    SW_REQUIRE_TRUE( loads( R"({ "_maxRequestBytes": 131072, "_maxUserContentBytes": 98304 })", config ) );
+    SW_EXPECT_EQUAL( 131072, config._limit._maxRequestBytes );
+    SW_EXPECT_EQUAL( 98304, config._limit._maxUserContentBytes );
+    SW_EXPECT_EQUAL( sw::OnlineLimitSettings{}._maxRecordBytes, config._limit._maxRecordBytes ); // 적지 않은 칸은 선언의 기본값
+
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.OrphanValue" );
+    SW_EXPECT_LOG( "OnlineLimitSettings.RequestTooSmall" );
+    SW_EXPECT_LOG( "OnlineLimitSettings.FrameTooSmall" );
+    for ( const utf8* pBroken : { R"({ "_maxRequestBytes": 1 })", R"({ "_maxRecordBytes": 8388608 })", R"({ "_maxFrameBytes": 4194304 })", R"({ "_maxRequestByte": 65536 })",
+                                  R"({ "_maxUserContentBytes": 65536 })", R"({ "_maxRequestBytes": 1048576 })" } )
+    {
+        sw::OnlineServerConfig broken;
+        SW_EXPECT_FALSE_MSG( loads( pBroken, broken ), pBroken );
+    }
+}
+
+/**
  * @brief [OnlineServerConfigTest] 설정을 적지 않은 키트는 빈 객체로 읽는다 — 초기값 그대로이고, 필수 칸이 있으면 빠졌다고 알린다
  */
 SW_TEST_CASE( OnlineServerConfigTest, MissingSettingsReadAsEmptyObject )

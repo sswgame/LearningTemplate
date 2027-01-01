@@ -825,7 +825,7 @@ SW_TEST_CASE( OnlineServiceHostTest, OversizedBodyIsRefusedAndClosesTheConnectio
     SW_REQUIRE_TRUE( raw._bAnswered );
     SW_REQUIRE_TRUE( raw._lastResponse._status == NetRequestStatus::Ok );
 
-    const vector<uint8> bytes( static_cast<size_t>( OnlineLimit::kMaxRequestBodySize ) + 1, 7 );
+    const vector<uint8> bytes( static_cast<size_t>( OnlineLimitSettings{}._maxRequestBytes ) + 1, 7 );
     raw.sendBytes( kRangeA + kEcho, bytes.data(), static_cast<int32>( bytes.size() ) );
     raw.waitAnswer( fixture );
     SW_REQUIRE_TRUE( raw._bAnswered );
@@ -837,6 +837,44 @@ SW_TEST_CASE( OnlineServiceHostTest, OversizedBodyIsRefusedAndClosesTheConnectio
         fixture.step( 1 );
     }
     SW_EXPECT_EQUAL( 0, fixture._host.getConnectionCount() );
+}
+
+/** @brief [OnlineServiceHostTest] 서버 설정의 바이트 상한이 Hello 답으로 클라이언트에 간다. 클라이언트는 그 값까지 보내고, 넘는 요청은 보내지 않고 끝내 연결을 지킨다 */
+SW_TEST_CASE( OnlineServiceHostTest, ServerLimitsReachTheClientInHello )
+{
+    OnlineServiceHost::Desc settings = HostFixture::makeSettings();
+    settings._limit._maxRequestBytes = 200 * 1024;
+    settings._limit._maxReceiptBytes = 32 * 1024;
+    HostFixture fixture( settings );
+    ClientSide  client( fixture._network, fixture.getPort() );
+    fixture._listClient.push_back( &client );
+    SW_EXPECT_EQUAL( OnlineLimitSettings{}._maxRequestBytes, client._client.getLimits()._maxRequestBytes );
+    ResponseRecord early; // Hello 전에 맡긴 요청도 서버의 값으로 잰다
+    const auto     sendBytes = [&client]( int32 byteCount, ResponseRecord& outRecord )
+    {
+        const vector<uint8> bytes( static_cast<size_t>( byteCount ), 1 );
+        BitWriter           body;
+        body.writeBytes( bytes.data(), byteCount );
+        (void)client._client.sendRequest( kRangeA + kEcho, body, OnlineServiceClient::RequestParams{}, SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &ResponseRecord::onResponse, &outRecord ) );
+    };
+    sendBytes( settings._limit._maxRequestBytes, early );
+    for ( int32 attempt = 0; attempt < 50 && early._bAnswered == false; ++attempt )
+    {
+        fixture.step( 1 );
+    }
+    SW_REQUIRE_TRUE( client._client.isReady() );
+    SW_EXPECT_EQUAL( settings._limit._maxRequestBytes, client._client.getLimits()._maxRequestBytes );
+    SW_EXPECT_EQUAL( settings._limit._maxReceiptBytes, client._client.getLimits()._maxReceiptBytes );
+    SW_EXPECT_TRUE( early._bAnswered && early._status == NetRequestStatus::Ok );
+    SW_EXPECT_EQUAL( 1, fixture._serviceA._handledCount );
+
+    ResponseRecord tooLarge;
+    sendBytes( settings._limit._maxRequestBytes + 1, tooLarge );
+    SW_EXPECT_TRUE( tooLarge._bAnswered && tooLarge._status == NetRequestStatus::TooLarge );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, tooLarge._errorCode );
+    fixture.step();
+    SW_EXPECT_EQUAL( 1, fixture._serviceA._handledCount );
+    SW_EXPECT_TRUE( client._client.isReady() );
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, FloodsAreRefused )

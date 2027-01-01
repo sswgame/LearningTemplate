@@ -19,7 +19,7 @@
  *             예산 안에서 우선도가 큰 순서로 보내고, 보낸 복제 객체의 우선도는 0으로 되돌린 뒤 확인을 기다린다. 잃었으면 우선도를 되돌려 놓는다.
  *             멀거나 변하지 않는 복제 객체도 언젠가는 차례가 오므로 굶지 않는다. 상태가 바뀐 복제 객체는 우선도가 더 빨리 쌓인다.
  *
- *          상태의 크기는 `NetStateDelta::getMaxStateBytes`(엔진 설정)까지이고, 이를 넘는 `setNetObject` 는 받지 않는다. 비신뢰 메시지에 바로 싣는 크기(`NetStateDelta::kMaxInlineBytes`)를
+ *          상태의 크기는 `NetStateDelta::getMaxStateBytes`(서버 설정)까지이고, 이를 넘는 `setNetObject` 는 받지 않는다. 비신뢰 메시지에 바로 싣는 크기(`NetStateDelta::kMaxInlineBytes`)를
  *          넘는 상태는 갱신이 자리만 싣고(`MMOUpdateBody::_listPosition`), 상태는 바뀔 때만 신뢰 메시지(`NetMMOLargeStateMessage`)로 간다 — 장비칸처럼 늘어나는 상태도 바뀐 조각만 실린다(`NetStateHistory`).
  *          신뢰 순서 채널이라 마지막으로 신뢰로 보낸 판이 곧 받는 쪽의 기준이고 확인 메시지가 필요 없다(언리얼이 큰 묶음을 나눠 보낼 때 신뢰로 바꾸는 자리).
  *

@@ -38,9 +38,7 @@ namespace sw
 
     void LiveOpsService::handleCall( OnlineServerCall<LiveOpsGetLiveStateMethod> call, const OnlineCallContext& context, const LiveOpsStateRequest& request )
     {
-        LiveOpsStateReply reply;
-        _pService->computeActiveEvents( context._accountID, request._region, request._buildVersion, context._now, true, reply._listEvent );
-        (void)respond( call, reply );
+        (void)respond( call, _pService->computeActiveEvents( context._accountID, request, context._now, true ) );
     }
 
     void LiveOpsService::handleCall( OnlineServerCall<LiveOpsRegisterDeviceMethod> call, const OnlineCallContext& context, const PushDeviceRegistration& request )

@@ -6,7 +6,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include <algorithm>
 
@@ -126,12 +126,12 @@ namespace sw
 
     int32 NetStateDelta::getMaxStateBytes()
     {
-        return engine::EngineScopeUtil::getSubsystem<EngineConfig>()._netSendThrottle._maxObjectStateBytes;
+        return engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().getLimits()._maxObjectStateBytes;
     }
 
     int32 NetStateDelta::getMaxSplitStateBytes()
     {
-        return engine::EngineScopeUtil::getSubsystem<EngineConfig>()._netSendThrottle._maxSplitStateBytes;
+        return engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().getLimits()._maxSplitStateBytes;
     }
 
     bool NetStateDelta::tryApply( vector<uint8>& inoutState ) const

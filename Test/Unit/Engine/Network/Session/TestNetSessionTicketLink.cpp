@@ -210,6 +210,38 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = D
     server.shutdown();
 }
 
+/** @brief [NetSessionTicketLinkTest] 서버 설정의 방어용 상한이 서버 세션에 적용되고, 접속한 클라이언트가 자기 파일 대신 그 값을 쓰며, 닫으면 둘 다 초기값으로 돌아간다 */
+SW_TEST_CASE( NetSessionTicketLinkTest, ServerLimitsReachTheClientOnConnect, ._timeout = Duration::fromSeconds( 60 ) )
+{
+    const NetLimitSettings initial{};
+    NetSessionSubsystem    server{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
+    server.setRunWireContent( NetSessionWireContent{} );
+    NetSessionSubsystem client{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
+    client.setRunWireContent( NetSessionWireContent{} );
+    ServerConfig config                   = test::LoopbackServerConfig::make();
+    config._netLimit._maxObjectStateBytes = 20000;
+    config._netLimit._maxCallArguments    = 12;
+    optional<NetSessionParams> serverParams = NetSessionParams::tryMakeServer( config, server.getConnectSecurity() );
+    SW_REQUIRE_TRUE( serverParams.has_value() );
+    SW_REQUIRE_TRUE( server.initialize( *serverParams ) );
+    SW_EXPECT_EQUAL( 20000, server.getLimits()._maxObjectStateBytes );
+    SW_REQUIRE_TRUE( server.startListening() );
+    NetSessionParams clientParams;
+    clientParams._role          = NetSessionRole::Client;
+    clientParams._serverAddress = NetAddress::makeLoopback( server.getListenPort() );
+    SW_REQUIRE_TRUE( client.initialize( clientParams ) );
+    SW_EXPECT_EQUAL( initial._maxObjectStateBytes, client.getLimits()._maxObjectStateBytes ); // 아직 붙지 않았다
+    SW_EXPECT_TRUE( pollUntil( server, client, [&client]()
+    { return client.getLimits()._maxObjectStateBytes == 20000; } ) );
+    SW_EXPECT_EQUAL( 12, client.getLimits()._maxCallArguments );
+    SW_EXPECT_EQUAL( initial._maxSplitStateBytes, client.getLimits()._maxSplitStateBytes );
+
+    client.shutdown();
+    server.shutdown();
+    SW_EXPECT_EQUAL( initial._maxObjectStateBytes, client.getLimits()._maxObjectStateBytes );
+    SW_EXPECT_EQUAL( initial._maxObjectStateBytes, server.getLimits()._maxObjectStateBytes );
+}
+
 /** @brief [NetSessionTicketLinkTest] 결함: 서버를 잃은 클라이언트의 씬이 세션이 닫히면 혼자 하는 월드로 여겨져 서버 세계가 저장됐다 — 클라이언트로 묶였던 월드는 세션이 닫혀도 서버의 것이고, 세션을 여는 앞머리를 알린다 */
 SW_TEST_CASE( NetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
 {

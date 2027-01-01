@@ -29,6 +29,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = ServerRecord::kMaxNameSize )
         string _region{}; ///< 상한은 `ServerRecord::kMaxNameSize` 와 같다
+        PROPERTY( MaxCount = LiveOpsLimit::kMaxIDSize )
+        string _afterEventID{}; ///< 이 id 다음부터 받는다(앞 응답의 `LiveOpsStateReply::_nextEventID`). 비면 첫 쪽이다
         PROPERTY()
         uint32 _buildVersion{ 0 };
     };
@@ -44,14 +46,18 @@ namespace sw
         string _token{}; ///< 상한은 `PushLimit::kMaxTokenSize` 와 같다
     };
 
-    /** @brief 열린 이벤트 조회(`GetLiveState`)의 응답입니다. */
+    /**
+     * @brief 열린 이벤트 조회(`GetLiveState`)의 응답 한 쪽입니다. 끝 쪽까지 모으는 일은 `LiveOpsClient` 가 한다.
+     * @details 매개변수 수를 운영이 정해 이벤트마다 크기가 다르므로, 쪽은 이벤트 수가 아니라 바이트(`LiveOpsLimit::kStatePageSize`)로 자른다.
+     */
     REFLECT()
     struct LiveOpsStateReply
     {
         REFLECT_BODY();
-        // shortcut: 계정 하나에 열린 이벤트가 스트림 프레임 1 MB(이벤트 하나 200 바이트면 5,000 개쯤)를 넘으면 답하지 못한다, 그만큼 여는 게임이 나오면 지갑(`EconomyWalletReply::_nextAssetID`)처럼 쪽으로 나눈다
         PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<LiveEventState> _listEvent{};
+        PROPERTY( MaxCount = LiveOpsLimit::kMaxIDSize )
+        string _nextEventID{}; ///< 다음 쪽의 `LiveOpsStateRequest::_afterEventID` 다. 비면 끝 쪽이다
     };
 
     /**

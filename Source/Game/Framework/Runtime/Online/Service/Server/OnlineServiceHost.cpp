@@ -17,7 +17,6 @@
 
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
@@ -27,7 +26,7 @@
 
 namespace sw
 {
-    /** @brief 도배 창의 셈을 기다리는 요청입니다. 받은 문맥의 몸은 콜백 동안만 살아 있어 사본을 든다(크기는 `OnlineLimit::kMaxRequestBodySize` 이하). */
+    /** @brief 도배 창의 셈을 기다리는 요청입니다. 받은 문맥의 몸은 콜백 동안만 살아 있어 사본을 든다(크기는 `OnlineLimitSettings::_maxRequestBytes` 이하). */
     struct OnlineServiceHost::WaitingRequest
     {
         NetRequestContext _context{}; ///< `_pBody` 는 비운다. 몸은 `_body` 다
@@ -258,8 +257,9 @@ namespace sw
             return unexpected( Error{ Error::Type::InvalidArgument, "online service host needs transport _maxConnectionsPerRemote of at least 1 and a positive _handshakeTimeout (the online server config sets them)" } );
         if ( settings._pServerBusTransport != nullptr && settings._pServerBusReadLog == nullptr )
             return unexpected( Error{ Error::Type::InvalidArgument, "online service host needs _pServerBusReadLog with a server bus transport (the assembly owns the bus read metric)" } );
-        _settings                    = settings;
-        const expected<void> weights = resolveRequestWeights();
+        _settings                                     = settings;
+        _settings._endpointSettings._maxFrameBodySize = settings._limit._maxFrameBytes;
+        const expected<void> weights                  = resolveRequestWeights();
         if ( weights.has_value() == false )
             return weights;
         _listenerTransport = make_unique<ListenerTransport>( pTransport, settings._pAdminTransport );
@@ -267,7 +267,7 @@ namespace sw
         _streamMetrics._reported = _listenerTransport->getStats();
         _pServerBus              = settings._pServerBusTransport != nullptr ? make_unique<ServerBus>( *settings._pServerBusTransport, *settings._pServerBusReadLog ) : nullptr;
         _schemaHash              = OnlineProtocolRegistry::computeSchemaHash(); // 서비스를 올린 뒤 기동 때 한 번. 같은 빌드의 클라이언트와 같은 값이다
-        if ( _endpoint.initialize( _listenerTransport.get(), settings._endpointSettings ) == false )
+        if ( _endpoint.initialize( _listenerTransport.get(), _settings._endpointSettings ) == false )
         {
             releaseTransportSide();
             return unexpected( Error{ Error::Type::ExternalFailure, "online service host could not set up its stream endpoint" } );
@@ -709,7 +709,7 @@ namespace sw
             _endpoint.close( context._token._handle, StreamCloseMode::Graceful );
             return;
         }
-        if ( connection._bHelloDone == SW_FALSE || context._bodySize > OnlineLimit::kMaxRequestBodySize )
+        if ( connection._bHelloDone == SW_FALSE || context._bodySize > _settings._limit._maxRequestBytes )
         {
             (void)respondError( context._token, OnlineError::kInvalidRequest );
             // 이 답은 요청 창을 거치지 않는다 — 두 번째 Hello 처럼 닫아 끝없이 보내지 못하게 한다. Hello 전은 전송의 핸드셰이크 기한이 묶는다
@@ -806,9 +806,17 @@ namespace sw
             _endpoint.close( context._token._handle, StreamCloseMode::Graceful ); // 해시는 같은데 몸이 깨졌다. 클라이언트도 실패로 끝내므로 연결을 남기지 않는다
             return;
         }
+        BitWriter limitBody;
+        if ( LayoutSerializer::write( _settings._limit, limitBody ) == false )
+        {
+            // 설정 읽기를 지나지 않고 코드로 채운 범위 밖 값이다(쓰기가 칸을 로그에 남겼다)
+            (void)respondError( context._token, OnlineError::kInternal );
+            _endpoint.close( context._token._handle, StreamCloseMode::Graceful );
+            return;
+        }
         connection._bHelloDone = SW_TRUE;
-        _listenerTransport->markHandshakeComplete( context._token._handle );        // PROXY · WebSocket · TLS · Hello 를 모두 지났다 — 전송의 핸드셰이크 기한을 푼다
-        (void)respondOk( context._token, BitWriter{}, NetResponseRetention::Keep ); // 빈 답이다. Hello 는 멱등 키 없이 온다
+        _listenerTransport->markHandshakeComplete( context._token._handle );      // PROXY · WebSocket · TLS · Hello 를 모두 지났다 — 전송의 핸드셰이크 기한을 푼다
+        (void)respondOk( context._token, limitBody, NetResponseRetention::Keep ); // 이 서버의 바이트 상한을 알린다. Hello 는 멱등 키 없이 온다
     }
 
     void OnlineServiceHost::respondVersionMismatch( const NetRequestToken& token )

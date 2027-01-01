@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 엔진 설정을 직접 바꾼다
+#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
 
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -164,8 +164,8 @@ SW_TEST_CASE( NetStatePieceTest, BrokenPiecesAreRefused )
 SW_TEST_CASE( NetStatePieceTest, StateOverTheConfiguredLimitIsRefusedLoudly )
 {
     SW_EXPECT_LOG( "NetState.SplitStateTooLarge" );
-    constexpr int32                       kLimitBytes = NetSendThrottleSettings::kMinSplitStateLimit;
-    test::ScopedNetStateLimit             limit{ kLimitBytes, &NetSendThrottleSettings::_maxSplitStateBytes };
+    constexpr int32                       kLimitBytes = NetLimitSettings::kMinSplitStateLimit;
+    test::ScopedNetStateLimit             limit{ kLimitBytes, &NetLimitSettings::_maxSplitStateBytes };
     const shared_ptr<const vector<uint8>> pState = NetStatePieceTestUtil::makeState( static_cast<size_t>( kLimitBytes ) + 1, 1 );
     NetStateSendQueue                     queue;
     SW_EXPECT_FALSE( queue.tryPush( 1, 0, pState ) );

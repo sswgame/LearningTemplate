@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 엔진 설정을 직접 바꾼다
+#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
 
 #include "Core/Serialization/BitWriter.h"
 
@@ -299,7 +299,7 @@ SW_TEST_CASE( MMOReplicatorLargeStateTest, StatesOverTheLimitAreRefused )
 }
 
 /**
- * @brief [MMOReplicatorLargeStateTest] 상태 하나의 상한은 엔진 설정을 따른다 — 올리면 와이어의 상한까지 오가고 바뀐 몫만 이어지며, 내리면 서버도 보기도 그 값에서 거절한다
+ * @brief [MMOReplicatorLargeStateTest] 상태 하나의 상한은 설정을 따른다 — 올리면 와이어의 상한까지 오가고 바뀐 몫만 이어지며, 내리면 서버도 보기도 그 값에서 거절한다
  * @details 변이: 보내는 쪽이나 받는 쪽 하나가 상수를 읽으면 올린 값의 왕복이나 내린 값의 거절이 진다.
  */
 SW_TEST_CASE( MMOReplicatorLargeStateTest, StateLimitFollowsTheEngineConfig )

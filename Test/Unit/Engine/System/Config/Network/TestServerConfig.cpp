@@ -1,8 +1,10 @@
 // ServerConfig — 저장소의 서버 설정이 모두 엄격하게 읽히고, 저장소 · 캐시 항목 표가 값 구조체 본문으로 읽히며, `_base` 위의 바깥 판이 키 단위로 합쳐진다(nogpu). 비밀(`ServerSecret`)은 서버 코드라 `Test/Unit/Engine/System/Config/Server` 가 본다.
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/System/Config/ConfigReader.h"
@@ -154,6 +156,55 @@ SW_TEST_CASE_EACH( ServerConfigTest, InvalidConfigIsRejectedAtRead, kArrInvalidS
     SW_EXPECT_LOG( param._pExpectedID );
     sw::ServerConfig config;
     SW_EXPECT_FALSE_MSG( sw::ConfigReader::readConfigJSON( config, json, "server config" ), param._pJSON );
+}
+
+/**
+ * @brief [ServerConfigTest] 게임 세션의 방어용 상한(`_netLimit`)은 적은 칸만 바뀌고, 칸마다 최소 · 최대 안에서만 읽힌다
+ * @details 칸 이름과 끝값은 리플렉션이 아니라 여기 적는다 — 범위 선언을 지우면 진다. 상태 하나의 상한은 비신뢰 메시지 하나 이상, 나눈 상태 전체의 상한은 조각 하나보다 커야 한다.
+ */
+SW_TEST_CASE( ServerConfigTest, NetLimitsAreReadAndRefusedOutOfRange )
+{
+    struct LimitCase
+    {
+        const utf8*                    _pKey;
+        int32 sw::NetLimitSettings::*  _pField;
+        int32                          _min;
+        int32                          _max;
+    };
+    const LimitCase arrCase[] = {
+        {       "_maxObjectStateBytes",        &sw::NetLimitSettings::_maxObjectStateBytes, sw::NetLimitSettings::kMinObjectStateLimit, sw::NetLimitSettings::kMaxObjectStateLimit},
+        {        "_maxSplitStateBytes",         &sw::NetLimitSettings::_maxSplitStateBytes,  sw::NetLimitSettings::kMinSplitStateLimit,  sw::NetLimitSettings::kMaxSplitStateLimit},
+        {        "_maxTurnActionBytes",         &sw::NetLimitSettings::_maxTurnActionBytes,                                          1,  sw::NetLimitSettings::kMaxTurnActionLimit},
+        {          "_maxCallTextBytes",           &sw::NetLimitSettings::_maxCallTextBytes,                                          1,    sw::NetLimitSettings::kMaxCallTextLimit},
+        {          "_maxCallArguments",           &sw::NetLimitSettings::_maxCallArguments,                                          1,     sw::NetLimitSettings::kMaxCallArgumentLimit},
+        {"_maxFutureDestructionEvents", &sw::NetLimitSettings::_maxFutureDestructionEvents,                                          1,                                      65536},
+    };
+    const auto read = []( const utf8* pKey, int32 value, sw::ServerConfig& outConfig )
+    {
+        sw::StringBuilder<sw::constant::buffer::kMax1024> json;
+        json.appendFormat( "{ %#, \"_netLimit\": { \"%#\": %# } }", kPolicyJSON, pKey, value );
+        return sw::ConfigReader::readConfigJSON( outConfig, json.view(), "server config" );
+    };
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    for ( const LimitCase& limitCase : arrCase )
+    {
+        for ( const int32 valid : { limitCase._min, limitCase._max } )
+        {
+            sw::ServerConfig config;
+            SW_EXPECT_TRUE_MSG( read( limitCase._pKey, valid, config ), limitCase._pKey );
+            sw::NetLimitSettings wanted;
+            wanted.*limitCase._pField = valid;
+            for ( const LimitCase& other : arrCase )
+            {
+                SW_EXPECT_EQUAL( wanted.*other._pField, config._netLimit.*other._pField ); // 적지 않은 칸은 초기값 그대로다
+            }
+        }
+        for ( const int32 invalid : { limitCase._min - 1, limitCase._max + 1 } )
+        {
+            sw::ServerConfig config;
+            SW_EXPECT_FALSE_MSG( read( limitCase._pKey, invalid, config ), limitCase._pKey );
+        }
+    }
 }
 
 SW_TEST_FILE_END()

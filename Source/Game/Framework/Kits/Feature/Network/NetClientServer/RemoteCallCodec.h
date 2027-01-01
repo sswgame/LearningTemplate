@@ -3,9 +3,12 @@
  * @brief 원격 호출 메시지 본문의 인자 꼴 · 함수 찾기 · 대상 번호입니다. 서버(`RemoteCallServer.cpp`)와 클라이언트(`RemoteCallClient.cpp`)가 같은 꼴을 읽고 쓴다 — 모듈 안에서만 쓴다(내보내지 않는다).
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
+
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -101,7 +104,7 @@ namespace sw
         {
             RemoteCallText text;
             text._text       = ReflectBuiltinInfo::formatBuiltin( parameter._pType->_builtinIndex, value.getRawPointer() );
-            const bool bFits = text._text.size() <= static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentBytes );
+            const bool bFits = text._text.size() <= static_cast<size_t>( getLimits()._maxCallTextBytes );
             // 받는 쪽 스키마가 거절할 글(깨진 UTF-8 · NUL)은 보내지 않는다 — 보내면 이쪽 연결이 깨진 메시지를 보낸 것으로 세인다.
             const bool bCleanText = StringUtil::isValidUTF8( text._text ) && text._text.find( '\0' ) == string::npos;
             if ( bFits == false || bCleanText == false )
@@ -234,7 +237,7 @@ namespace sw
         [[nodiscard]] static WriteResult writeCall( NetMessageWriter& messageWriter, uint32 sequence, uint32 targetID, uint8 worldGeneration, const FunctionInfo& function, const vector<ReflectedValue>& listArgument,
                                                     NetChannelType& outChannel )
         {
-            if ( listArgument.size() > function._listParameter.size() || listArgument.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) )
+            if ( listArgument.size() > function._listParameter.size() || listArgument.size() > static_cast<size_t>( getLimits()._maxCallArguments ) )
                 return WriteResult::BadArgument;
             outChannel = function._metadata->hasFlag( FunctionMetadataFlag::Reliable ) ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
             RemoteCallBody body;
@@ -262,14 +265,27 @@ namespace sw
         /** @brief 호출이 @p function 의 인자보다 많은 인자를 실었으면 true 입니다. 서버는 꺼내기 전에 보고 깨진 호출이 아니라 인자 불일치로 거절한다. */
         static bool hasExtraArguments( const RemoteCallBody& call, const FunctionInfo& function ) { return call.getArgumentCount() > function._listParameter.size(); }
 
+        /** @brief 이 세션의 방어용 상한입니다(서버 설정, 접속한 클라이언트는 서버가 알린 값). */
+        static const NetLimitSettings& getLimits() { return GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>().getLimits(); }
+
+        /** @brief 인자 수나 글 하나의 길이가 이 세션의 상한(`getLimits`)을 넘으면 true 입니다. 보내는 쪽은 `writeCall` 이 같은 상한으로 막으므로 넘은 것은 깨진 호출이다. */
+        static bool isOverLimit( const RemoteCallBody& call )
+        {
+            const NetLimitSettings& limits = getLimits();
+            if ( call.getArgumentCount() > static_cast<size_t>( limits._maxCallArguments ) )
+                return true;
+            return ContainerUtil::containsIf( call._listText, [&limits]( const RemoteCallText& text )
+            { return text._text.size() > static_cast<size_t>( limits._maxCallTextBytes ); } );
+        }
+
         /**
          * @brief @p function 의 인자 차례대로 목록에서 하나씩 꺼냅니다. 꺼낸 수가 실린 수와 같으므로 모두 꺼냈으면 남는 인자도 없다.
-         * @return 인자가 함수보다 많거나(`hasExtraArguments`), 그 종류의 목록이 모자라거나, 범위 밖이면 `Invalid` 입니다.
+         * @return 상한을 넘거나(`isOverLimit`), 인자가 함수보다 많거나(`hasExtraArguments`), 그 종류의 목록이 모자라거나, 범위 밖이면 `Invalid` 입니다.
          */
         [[nodiscard]] static ReadResult readArguments( const RemoteCallBody& call, const FunctionInfo& function, vector<ReflectedValue>& outListArgument )
         {
             outListArgument.clear();
-            if ( hasExtraArguments( call, function ) )
+            if ( isOverLimit( call ) || hasExtraArguments( call, function ) )
                 return ReadResult::Invalid;
             outListArgument.resize( call.getArgumentCount() );
             ArgumentCursor cursor;

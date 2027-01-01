@@ -785,7 +785,7 @@ namespace sw
         listEntered.reserve( body._listNetObject.size() );
         for ( const MMONetObjectEnterEntry& received : body._listNetObject )
         {
-            // 상한은 신뢰 메시지(새로 보임 · 큰 상태)에서만 본다 — 비신뢰 갱신은 메시지 하나 안이라 늘 상한 안이다(`NetSendThrottleSettings::kMinObjectStateLimit`).
+            // 상한은 신뢰 메시지(새로 보임 · 큰 상태)에서만 본다 — 비신뢰 갱신은 메시지 하나 안이라 늘 상한 안이다(`NetLimitSettings::kMinObjectStateLimit`).
             if ( NetStateDelta::isOverStateLimit( received._update._listState.size() ) )
                 return NetHandleResult::Malformed;
             optional<MMONetObject> netObject = MMOReplicatorInternal::toNetObject( received, _acceptedTypes );
