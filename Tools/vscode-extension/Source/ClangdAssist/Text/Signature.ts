@@ -1,5 +1,5 @@
 // 함수 선언자 읽기 · 다시 쓰기와 호출 인자 다시 배열(순수 함수).
-import { findClose, identifierAt, maskCode, skipSpace, splitTopLevel, trimSpan } from '../../Common/CppText';
+import { findClose, identifierAt, maskCode, skipSpace, splitTopLevel, trimSpan, wordStart } from '../../Common/CppText';
 
 export interface Parameter {
     start: number;
@@ -36,7 +36,7 @@ export interface NewParameter {
 
 export interface NewSignature { returnType: string; params: NewParameter[] }
 
-const TYPE_WORDS = new Set(['void', 'bool', 'char', 'wchar_t', 'char8_t', 'char16_t', 'char32_t', 'short', 'int', 'long', 'float',
+const kSetTypeWord = new Set(['void', 'bool', 'char', 'wchar_t', 'char8_t', 'char16_t', 'char32_t', 'short', 'int', 'long', 'float',
     'double', 'signed', 'unsigned', 'auto', 'const', 'volatile', 'struct', 'class', 'enum', 'union', 'typename']);
 
 export const normalizeType = (type: string): string =>
@@ -89,7 +89,7 @@ function findParameterName(code: string): number {
     if (pointer) return pointer.index + pointer[0].length - pointer[1].length;
     const trimmed = code.replace(/(\s*\[[^\]]*\])+$/, '');
     const last = /[A-Za-z_]\w*$/.exec(trimmed);
-    if (!last || TYPE_WORDS.has(last[0])) return -1;
+    if (!last || kSetTypeWord.has(last[0])) return -1;
     const before = trimmed.slice(0, last.index).trimEnd();
     if (before === '' || before.endsWith('::')) return -1;
     return before.split(/\s+/).every(w => ['const', 'volatile', 'struct', 'class', 'enum', 'union', 'typename'].includes(w)) ? -1 : last.index;
@@ -112,8 +112,7 @@ export function qualifierStart(masked: string, nameStart: number): number {
                 else if (masked[j] === '<' && --depth === 0) break;
             }
         }
-        while (j > 0 && /\w/.test(masked[j - 1])) j--;
-        i = j;
+        i = wordStart(masked, j);
     }
 }
 
@@ -142,9 +141,26 @@ export function templateHeads(masked: string, nameStart: number): [number, numbe
 }
 
 /** 인자 목록 `)` 뒤의 cv · ref · noexcept */
-export const TRAILING_QUALIFIERS = /^(\s*(const\b|volatile\b|&&|&|noexcept\b(\s*\((?:[^()]|\([^()]*\))*\))?))*/;
+export const kTrailingQualifiers = /^(\s*(const\b|volatile\b|&&|&|noexcept\b(\s*\((?:[^()]|\([^()]*\))*\))?))*/;
 
-const SPECIFIER = /^(?:virtual|static|inline|constexpr|consteval|explicit|friend|extern(?:\s*"[^"]*")?|__forceinline|FORCEINLINE)\b\s*/;
+/** 선언자와 그 뒤 */
+export interface FunctionText {
+    declarator: Declarator;
+    /** `)` 뒤 cv · ref · noexcept 구간 */
+    qualifiers: [number, number];
+    hasBody: boolean;
+}
+
+/** nameStart 의 함수 선언 · 정의. 읽을 수 없으면 undefined */
+export function readFunction(text: string, nameStart: number): FunctionText | undefined {
+    const declarator = parseDeclarator(text, nameStart);
+    if (!declarator) return undefined;
+    const from = declarator.close + 1;
+    const tail = maskCode(text).slice(from);
+    return { declarator, qualifiers: [from, from + kTrailingQualifiers.exec(tail)![0].length], hasBody: /^[^;{]*\{/.test(tail) };
+}
+
+const kSpecifier = /^(?:virtual|static|inline|constexpr|consteval|explicit|friend|extern(?:\s*"[^"]*")?|__forceinline|FORCEINLINE)\b\s*/;
 
 /** 반환 형식 원문의 [시작, 끝). 생성자처럼 없으면 undefined. 후행 반환 형식(`auto f() -> T`)은 `->` 뒤다. */
 export function findReturnType(text: string, declStart: number, declarator: Declarator): [number, number] | undefined {
@@ -152,7 +168,7 @@ export function findReturnType(text: string, declStart: number, declarator: Decl
     let [start, end] = trimSpan(masked, declStart, qualifierStart(masked, declarator.nameStart));
     for (;;) {
         const rest = masked.slice(start, end);
-        let skip = SPECIFIER.exec(rest)?.[0].length ?? 0;
+        let skip = kSpecifier.exec(rest)?.[0].length ?? 0;
         if (!skip && rest.startsWith('[[')) skip = rest.indexOf(']]') + 2;
         if (!skip && rest.startsWith('template')) skip = findClose(masked, start + rest.indexOf('<')) - start + 1;
         if (!skip) {
@@ -223,20 +239,20 @@ export type CallPlan = { args: (number | string)[] } | { unresolved: string };
  * oldDefaults 는 선언의 기본값, count 는 이 호출이 넘긴 인자 수.
  */
 export function planCall(count: number, oldDefaults: (string | undefined)[], params: NewParameter[]): CallPlan {
-    const slots: ({ value: number | string; optional: boolean } | { fill: string | undefined; name: string })[] = params.map(p => {
+    const items: ({ value: number | string; optional: boolean } | { fill: string | undefined; name: string })[] = params.map(p => {
         if (p.from !== undefined && p.from < count) return { value: p.from, optional: false };
         const fill = p.from !== undefined ? oldDefaults[p.from] : p.defaultValue;
         if (p.from === undefined && p.callValue) return { value: p.callValue, optional: false };
         return { fill, name: p.name || p.type };
     });
-    let last = slots.length - 1;
-    while (last >= 0 && 'fill' in slots[last] && (slots[last] as { fill?: string }).fill !== undefined) last--;
+    let last = items.length - 1;
+    while (last >= 0 && 'fill' in items[last] && (items[last] as { fill?: string }).fill !== undefined) last--;
     const args: (number | string)[] = [];
     for (let i = 0; i <= last; i++) {
-        const slot = slots[i];
-        if ('value' in slot) args.push(slot.value);
-        else if (slot.fill !== undefined) args.push(slot.fill);
-        else return { unresolved: `인자 '${slot.name}' 에 넣을 값이 없습니다` };
+        const item = items[i];
+        if ('value' in item) args.push(item.value);
+        else if (item.fill !== undefined) args.push(item.fill);
+        else return { unresolved: `인자 '${item.name}' 에 넣을 값이 없습니다` };
     }
     return { args };
 }

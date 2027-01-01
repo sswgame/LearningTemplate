@@ -1,16 +1,15 @@
 // 클래스 밖 정의를 선언 순서로 정렬한다. 사이에 다른 코드가 없는 구간 안에서만 자리를 바꾼다.
 import { maskCode, Position } from '../../Common/CppText';
 import { withLeadingComments } from '../Ast';
-import { Edits } from './Inline';
-import { Document, DocumentSymbol, emptyResult, FeatureResult, Host, isFunctionType, Session, SymbolKind } from '../Host';
+import { Document, DocumentSymbol, Edits, FeatureResult, Host, isFunctionType, isHeader, Session, SymbolKind } from '../Host';
 
 interface Block { start: number; end: number; symbol: DocumentSymbol; declaration: { uri: string; offset: number } | undefined }
 
 export async function sortDefinitions(host: Host, uri: string, position: Position): Promise<FeatureResult> {
     const session = new Session(host);
     let document = await session.document(uri);
-    if (/\.(h|hh|hpp|hxx)$/i.test(document.uri)) {
-        const paired = await host.request<string | null>('textDocument/switchSourceHeader', { uri: document.uri });
+    if (isHeader(document.uri)) {
+        const paired = await session.pairedFile(document.uri);
         if (paired) document = await session.document(paired);
     }
     const edits = new Edits();
@@ -35,9 +34,7 @@ export async function sortDefinitions(host: Host, uri: string, position: Positio
         }
         sortRuns(document, blocks, edits);
     }
-    const result = edits.finish();
-    if (result.edits.size === 0 && result.unresolved.length === 0) result.message = '정의가 이미 선언 순서입니다';
-    return result;
+    return edits.finish('정의가 이미 선언 순서입니다');
 }
 
 /** 파일과 namespace 마다의 자식 목록 */

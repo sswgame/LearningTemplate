@@ -6,7 +6,7 @@ Scripts/source_edit/text_readers.py
 
 - 현지화 프로젝트의 에셋 규칙(`attribute=` · `elements`)이 요소마다 데이터에 한 번은 걸린다.
 - 현지화 호출의 인자 이름이 그 원문의 자리표시자다.
-- `Tools/` JS 가 글로 읽는 C++ 상수(`kName`)와 원소 이름(`'_name'`)이 C++ · 데이터에 있다.
+- `Tools/` TypeScript 가 글로 읽는 C++ 상수(`kName`)와 원소 이름(`'_name'`)이 C++ · 데이터에 있다.
 - `Source/` JSON 설정의 값 키가 리플렉션 칸의 데이터 이름이다.
 - 파서 사례의 `EXPECT-ERROR` 글이 파서의 글자열에 있다.
 """
@@ -32,8 +32,8 @@ TEXT_ARGUMENT = re.compile(r'\.add(?:Text|Key|Integer|Decimal|DateTime|UnixTime|
 PLACEHOLDER = re.compile(r"\{\s*(\w+)\s*[,}]")
 
 JS_CONSTANT = re.compile(r"(?<![\w.$])k[A-Z]\w*")
-JS_DECLARED = re.compile(r"\b(?:const|let|var|static|function|class)\s+(k[A-Z]\w*)|\b(k[A-Z]\w*)\s*(?::|=(?!=))")
-JS_IMPORTED = re.compile(r"\{([^{}]*)\}\s*=\s*require")
+JS_DECLARED = re.compile(r"\b(?:const|let|var|static|readonly|function|class)\s+(k[A-Z]\w*)|\b(k[A-Z]\w*)\s*(?::|=(?!=))")
+JS_IMPORTED = re.compile(r"\bimport\s+(?:type\s+)?\{([^{}]*)\}\s*from\b")
 JS_ELEMENT_NAME = re.compile(r"""["'`]<?(_[A-Za-z]\w*)["'`>]""")
 JS_MEMBER = re.compile(r"(?:this\.|^[ \t]*(?:async[ \t]+)?)(_\w+)", re.M)
 DATA_KEY = re.compile(r'<(_\w+)|"(_\w+)"\s*:|\s(_\w+)="')
@@ -90,14 +90,14 @@ def _find_argument_problems(map_text: Mapping[str, str]) -> Iterator[str]:
 
 
 def _find_declared(script: str) -> set[str]:
-    """JS 글이 선언하거나 `require` 로 받은 `kName`."""
+    """TypeScript 글이 선언하거나 `import` 로 받은 `kName`."""
     declared = {name for found in JS_DECLARED.findall(script) for name in found if name}
     declared.update(name for found in JS_IMPORTED.findall(script) for name in re.findall(r"\w+", found))
     return declared
 
 
 def _find_tool_problems(schema: Schema, map_text: Mapping[str, str]) -> Iterator[str]:
-    list_script = sorted((path, text) for path, text in map_text.items() if path.startswith("Tools/") and path.endswith(".js"))
+    list_script = sorted((path, text) for path, text in map_text.items() if path.startswith("Tools/") and path.endswith(".ts"))
     if not list_script:
         return
     constants = {word for path, text in map_text.items() if path.startswith(SOURCE_ROOT) and path.endswith(ENGINE_CPP_TABLE_SUFFIXES)
@@ -105,20 +105,20 @@ def _find_tool_problems(schema: Schema, map_text: Mapping[str, str]) -> Iterator
     names = set(schema.field_names)
     names.update(key.lower() for path, text in map_text.items() if path.startswith(("Content/", "Config/", SOURCE_ROOT)) and path.endswith((".xml", ".json", ".material"))
                  for found in DATA_KEY.findall(text) for key in found if key)
-    # 테스트 밖 JS 가 선언한 이름은 어느 파일이 적어도 JS 것이다. 테스트의 선언은 표본 C++ 글일 수 있어 그 파일에서만 본다
+    # 테스트 밖 글이 선언한 이름은 어느 파일이 적어도 확장의 것이다. 테스트의 선언은 표본 C++ 글일 수 있어 그 파일에서만 본다
     shared = {name for path, text in list_script if "/Tests/" not in path for name in _find_declared(text)}
     for path, text in list_script:
         code = text.replace(r"\b", "  ")   # 정규식의 낱말 경계가 뒤 이름에 붙어 읽히지 않게
         declared = shared | _find_declared(code)
         for match in JS_CONSTANT.finditer(code):
             if match.group() not in declared and match.group() not in constants:
-                yield format_place(path, text, match.start(), f"JS 가 읽는 C++ 상수 '{match.group()}' 가 Source 에 없다")
+                yield format_place(path, text, match.start(), f"확장이 읽는 C++ 상수 '{match.group()}' 가 Source 에 없다")
         if "/Tests/" in path:   # 테스트의 표본 데이터는 지어낸 이름을 쓴다
             continue
         members = set(JS_MEMBER.findall(text))
         for match in JS_ELEMENT_NAME.finditer(text):
             if match.group(1) not in members and match.group(1).lower() not in names:
-                yield format_place(path, text, match.start(), f"JS 가 읽는 원소 이름 '{match.group(1)}' 이 데이터 · 리플렉션 칸에 없다")
+                yield format_place(path, text, match.start(), f"확장이 읽는 원소 이름 '{match.group(1)}' 이 데이터 · 리플렉션 칸에 없다")
 
 
 def _find_config_key_problems(schema: Schema, map_text: Mapping[str, str]) -> Iterator[str]:

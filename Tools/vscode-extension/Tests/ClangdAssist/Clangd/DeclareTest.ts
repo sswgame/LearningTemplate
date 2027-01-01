@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { addForwardDeclaration, addInclude, generateDeclaration } from '../../../Source/ClangdAssist/Refactor/Declare';
 import { generateDefinitions } from '../../../Source/ClangdAssist/Refactor/Generate';
 import { fakeUi } from '../FakeUi';
-import { at, invoke, onceIndexed, options, withProject, write } from './ClangdProject';
+import { at, invoke, kTestParams, onceIndexed, withProject, write } from './ClangdProject';
 
-test('선언 생성: 클래스 밖 정의는 클래스에, 자유 함수는 짝 헤더의 namespace 에', { ...options, timeout: 600000 }, async () => {
+test('선언 생성: 클래스 밖 정의는 클래스에, 자유 함수는 짝 헤더의 namespace 에', { ...kTestParams, timeout: 600000 }, async () => {
     const header = `#pragma once
 namespace gauge
 {
@@ -59,7 +59,7 @@ static int local() { return 1; }
     await withProject({ 'meter.cpp': source, 'meter.h': complete }, async ({ check }) => check(['meter.cpp']));
 });
 
-test('전방 선언: 열린 namespace 의 묶음에 이름 순으로, 없으면 include 뒤에', { ...options, timeout: 600000 }, async () => {
+test('전방 선언: 열린 namespace 의 묶음에 이름 순으로, 없으면 include 뒤에', { ...kTestParams, timeout: 600000 }, async () => {
     const shape = `#pragma once
 namespace geo
 {
@@ -121,7 +121,7 @@ struct Tool
     });
 });
 
-test('#include 추가: 간접으로만 보이는 이름의 헤더를 clangd 가 정한 경로로 넣는다', options, async () => {
+test('#include 추가: 간접으로만 보이는 이름의 헤더를 clangd 가 정한 경로로 넣는다', kTestParams, async () => {
     const main = '#include "b.h"\n\nint read( const Alpha& alpha, const Beta& beta ) { return alpha._value + beta._alpha._value; }\n';
     const files = {
         'main.cpp': main,
@@ -143,7 +143,7 @@ test('#include 추가: 간접으로만 보이는 이름의 헤더를 clangd 가 
 /** 헤더 · 소스 한 쌍에서 선언 생성 한 번. header 는 고친 뒤의 헤더 전문, 없으면 refused 로 거절한다 */
 interface DeclarationCase { h: string; cpp: string; at: string; header?: string; source?: string; refused?: RegExp; reports?: RegExp }
 
-const DECLARATIONS: Record<string, DeclarationCase> = {
+const kDeclarations: Record<string, DeclarationCase> = {
     nested: {
         h: '#pragma once\nnamespace g\n{\n    struct S { int v; };\n}\nnamespace g::detail\n{\n    struct T { int v; };\n}\n',
         cpp: 'namespace g\n{\n    int len( const S& s ) { return s.v; }\n}\n', at: 'len',
@@ -243,10 +243,10 @@ const DECLARATIONS: Record<string, DeclarationCase> = {
     constant: { h: '#pragma once\n', cpp: 'constexpr int len( int s ) { return s; }\n', at: 'len', refused: /constexpr/ },
 };
 
-test('선언 생성: 한 줄 · 중첩 · 템플릿 · 주석 · #if · 기본값 입력', { ...options, timeout: 600000 }, async () => {
+test('선언 생성: 한 줄 · 중첩 · 템플릿 · 주석 · #if · 기본값 입력', { ...kTestParams, timeout: 600000 }, async () => {
     const files: Record<string, string> = {};
     // 색인을 함께 쓰므로 경우마다 이름을 다르게 한다(같은 이름이면 다른 경우의 선언을 짝으로 찾는다)
-    const cases = Object.entries(DECLARATIONS).map(([name, c]): [string, DeclarationCase] => {
+    const cases = Object.entries(kDeclarations).map(([name, c]): [string, DeclarationCase] => {
         const own = (text: string): string => text.replace(/\b(g|o|S|M|Box|Meter|Hidden|sum|len|one|zero|twice)\b/g, `$1_${name}`);
         return [name, { ...c, h: own(c.h), cpp: own(c.cpp), at: own(c.at), header: c.header && own(c.header), source: c.source && own(c.source) }];
     });
@@ -274,7 +274,7 @@ test('선언 생성: 한 줄 · 중첩 · 템플릿 · 주석 · #if · 기본�
     });
 });
 
-test('선언 생성: 소스만 포함한 헤더의 형식이면 알린다', options, async () => {
+test('선언 생성: 소스만 포함한 헤더의 형식이면 알린다', kTestParams, async () => {
     const files = {
         'far.cpp': '#include "far.h"\n#include "shape.h"\nint far( const Shape& s ) { return s.v; }\n',
         'far.h': '#pragma once\n',
@@ -297,7 +297,7 @@ test('선언 생성: 소스만 포함한 헤더의 형식이면 알린다', opti
     });
 });
 
-test('선언 생성: 접근 지정자가 #if 안이면 고치지 않는다', options, async () => {
+test('선언 생성: 접근 지정자가 #if 안이면 고치지 않는다', kTestParams, async () => {
     const files = {
         's.cpp': '#include "s.h"\nint S::get() const { return v; }\n',
         's.h': '#pragma once\nclass S\n{\npublic:\n    int v;\n#if 1\nprivate:\n#endif\n    int w;\n};\n',
@@ -307,7 +307,7 @@ test('선언 생성: 접근 지정자가 #if 안이면 고치지 않는다', opt
     });
 });
 
-test('정의 생성: namespace a::b 만 열린 소스에서 a 의 정의를 그 안에 넣지 않는다', options, async () => {
+test('정의 생성: namespace a::b 만 열린 소스에서 a 의 정의를 그 안에 넣지 않는다', kTestParams, async () => {
     const files = {
         'n.cpp': '#include "n.h"\nnamespace g::detail\n{\n    int other() { return 1; }\n}\n',
         'n.h': '#pragma once\nnamespace g\n{\n    int len( int s );\n}\nnamespace g::detail\n{\n    int other();\n}\n',
@@ -318,7 +318,7 @@ test('정의 생성: namespace a::b 만 열린 소스에서 a 의 정의를 그 
     });
 });
 
-test('전방 선언: 중첩 · 한 줄 · 뒤에 열린 · #if 안 namespace, 동명 선언, 별칭', { ...options, timeout: 600000 }, async () => {
+test('전방 선언: 중첩 · 한 줄 · 뒤에 열린 · #if 안 namespace, 동명 선언, 별칭', { ...kTestParams, timeout: 600000 }, async () => {
     const shape = '#pragma once\nnamespace geo\n{\n    struct Shape { int _id; };\n    using Alias = Shape;\n    inline namespace v1 { struct Inner { int _id; }; }\n}\n';
     const use = '\nstruct View\n{\n    const geo::Shape* _s;\n};\n';
     const block = '\nnamespace geo\n{\n    struct Shape;\n}\n';
@@ -350,7 +350,7 @@ test('전방 선언: 중첩 · 한 줄 · 뒤에 열린 · #if 안 namespace, �
     });
 });
 
-test('#include 추가: 이름만 같은 다른 심볼의 헤더를 넣지 않는다', options, async () => {
+test('#include 추가: 이름만 같은 다른 심볼의 헤더를 넣지 않는다', kTestParams, async () => {
     const main = `#include "b.h"
 int read( const Beta& b, const Deep& d ) { int Zed = 0; return Zed + b._v + d._v; }
 Lost* lost;

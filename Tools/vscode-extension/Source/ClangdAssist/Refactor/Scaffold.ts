@@ -1,12 +1,11 @@
-// 재정의 멤버 · 파생 클래스 · Google Mock · 문서 주석 · 사용에서 선언 생성.
-import { eolOf, maskCode, padParens, Position } from '../../Common/CppText';
+// 재정의 멤버 · 파생 클래스 · 문서 주석 · 사용에서 선언 생성.
+import { eolOf, maskCode, padParens, Position, statementEnd } from '../../Common/CppText';
 import { linesBefore } from '../Text/Blocks';
-import { findReturnType, parseDeclarator, templateHeads } from '../Text/Signature';
+import { templateHeads } from '../Text/Signature';
 import { ancestor, bareTypeName, isExpression, isFunctionNode, nodeAt, Tree, treeOf, typeOf, walk, written } from '../Ast';
 import { classAt, ClassModel } from '../ClassModel';
 import { publicEdit } from './Generate';
-import { Edits } from './Inline';
-import { contains, Document, emptyResult, FeatureResult, Host, isFunctionType, Session, symbolPath } from '../Host';
+import { Document, Edits, emptyResult, FeatureResult, functionAt, functionSite, Host, returnTypeSpan, Session } from '../Host';
 
 /** 클래스 안에서 아직 재정의하지 않은 가상 함수(clangd 의 코드 완성이 준다). */
 export async function overridable(host: Host, uri: string, position: Position): Promise<string[]> {
@@ -47,44 +46,10 @@ export async function createDerivedClass(host: Host, uri: string, position: Posi
     }
     const eol = eolOf(document.text);
     const indent = document.lines.indentAt(document.lines.offsetAt(symbol.range.start));
-    const end = document.lines.offsetAt(symbol.range.end);
-    const at = end + (/^\s*;/.exec(document.text.slice(end))?.[0].length ?? 0);
+    const at = statementEnd(document.text, document.lines.offsetAt(symbol.range.end));
     const body = [`class ${name} : public ${model.name}`, '{', 'public:', `${indentUnit}using ${model.name}::${model.name};`, '};'];
     const edits = new Edits();
     edits.replace(document, at, at, `${eol}${eol}${body.map(l => indent + l).join(eol)}`);
-    return edits.finish();
-}
-
-/** 클래스가 선언한 가상 함수의 Google Mock 클래스를 클래스 뒤에 만든다. */
-export async function generateMock(host: Host, uri: string, position: Position, indentUnit: string): Promise<FeatureResult> {
-    const session = new Session(host);
-    const model = await classAt(session, uri, position);
-    if (!model) return emptyResult('커서 위치에서 클래스를 찾지 못했습니다');
-    const { document, symbol } = model;
-    const start = document.lines.offsetAt(symbol.range.start);
-    const record = nodeAt(await treeOf(session, document), document.lines.offsetAt(symbol.selectionRange.start), undefined, t => t.nodeType === 'CXXRecord');
-    const wrap = (type: string): string => (/,/.test(type) ? `( ${type} )` : type);
-    const methods: string[] = [];
-    for (const method of record?.children ?? []) {
-        const arcana = method.node.arcana ?? '';
-        if (method.nodeType !== 'CXXMethod' || !/ virtual\b|Overrides:/.test(arcana) || method.node.detail?.startsWith('operator') || method.start < 0) continue;
-        const signature = typeOf(method);
-        const returns = signature.slice(0, signature.indexOf('(')).trim();
-        const params = method.children.filter(c => c.nodeType === 'FunctionProto').flatMap(c => c.children.filter(p => p.nodeType === 'ParmVar'))
-            .map(p => wrap(typeOf(p)));
-        const tail = signature.slice(signature.lastIndexOf(')') + 1);
-        const qualifiers = [/\bconst\b/.test(tail) && 'const', /\bnoexcept\b/.test(tail) && 'noexcept', 'override'].filter(Boolean);
-        methods.push(`MOCK_METHOD( ${wrap(returns)}, ${method.node.detail}, ( ${params.join(', ')} ), ( ${qualifiers.join(', ')} ) );`);
-    }
-    if (methods.length === 0) return emptyResult('이 클래스가 선언한 가상 함수가 없습니다');
-    const eol = eolOf(document.text);
-    const indent = document.lines.indentAt(start);
-    const end = document.lines.offsetAt(symbol.range.end);
-    const at = end + (/^\s*;/.exec(document.text.slice(end))?.[0].length ?? 0);
-    const body = [`class Mock${model.name} : public ${model.name}`, '{', 'public:', ...methods.map(m => indentUnit + m), '};'];
-    const edits = new Edits();
-    edits.replace(document, at, at, `${eol}${eol}${body.map(l => indent + l).join(eol)}`);
-    edits.report(document, start, '<gmock/gmock.h> 포함과 기반 클래스의 가상 함수는 직접 확인하세요');
     return edits.finish();
 }
 
@@ -92,17 +57,18 @@ export async function generateMock(host: Host, uri: string, position: Position, 
 export async function generateDocComment(host: Host, uri: string, position: Position): Promise<FeatureResult> {
     const session = new Session(host);
     const document = await session.document(uri);
-    const symbol = symbolPath(document.symbols, s => isFunctionType(s.kind) && contains(s.range, position))?.pop();
-    const declarator = symbol && parseDeclarator(document.text, document.lines.offsetAt(symbol.selectionRange.start));
-    if (!symbol || !declarator) return emptyResult('함수에 커서를 두세요');
-    const start = document.lines.offsetAt(symbol.range.start);
+    const symbol = functionAt(document.symbols, position);
+    const site = symbol && functionSite(document, symbol);
+    if (!site) return emptyResult('함수에 커서를 두세요');
+    const { declarator } = site;
+    const start = document.lines.offsetAt(site.symbol.range.start);
     // 템플릿이면 `template <…>` 줄 위에
     const masked = maskCode(document.text);
     const [head] = templateHeads(masked, declarator.nameStart);
     const top = head ? masked.lastIndexOf('template', head[0]) : start;
     const line = document.text.lastIndexOf('\n', top - 1) + 1;
     if (/(\/\/\/|\*\/)[^\n]*\r?\n$/.test(document.text.slice(0, line))) return emptyResult('이미 주석이 있습니다');
-    const span = findReturnType(document.text, start, declarator);
+    const span = returnTypeSpan(site);
     const returns = span && document.text.slice(...span) !== 'void';
     const indent = document.lines.indentAt(top);
     const tags = [...declarator.params.filter(p => p.name).map(p => `@param ${p.name}`), ...(returns ? ['@return'] : [])];

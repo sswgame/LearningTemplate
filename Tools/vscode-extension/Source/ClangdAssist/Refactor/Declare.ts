@@ -1,19 +1,18 @@
 // 정의에서 선언 만들기 · 전방 선언 추가 · #include 추가.
 // 틀린 자리 · 틀린 헤더도 컴파일되는 일이 많다. 확신할 수 없는 입력이면 고치지 않고 까닭을 알린다.
 import { afterOpen, Conditionals, gapBefore, linesBefore } from '../Text/Blocks';
-import { blankComments, eolOf, findClose, maskCode, Position, Range, splitTopLevel, squash } from '../../Common/CppText';
-import { declarationHead, findReturnType, parseDeclarator, qualifierStart, templateHeads, TRAILING_QUALIFIERS } from '../Text/Signature';
+import { blankComments, eolOf, findClose, identifierAt, maskCode, Position, Range, splitTopLevel, squash, wordStart } from '../../Common/CppText';
+import { declarationHead, findReturnType, parseDeclarator, qualifierStart, readFunction, templateHeads } from '../Text/Signature';
 import { afterIncludes } from '../Ast';
 import { ClassModel, classAt } from '../ClassModel';
 import { publicEdit } from './Generate';
-import { Edits } from './Inline';
 import { deepestBlock, isInlineNamespace, namespaceBlocks } from './Namespaces';
 import { counterparts } from '../Navigate';
 import {
-    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, isHeader, Session, SymbolKind, symbolPath,
+    contains, Document, DocumentSymbol, Edits, emptyResult, FeatureResult, Host, isClassType, isFunctionType, isHeader, Session, shortPath, SymbolKind, symbolPath, symbolsAt,
 } from '../Host';
 
-const ANONYMOUS = '(anonymous namespace)';
+const kAnonymousNamespace = '(anonymous namespace)';
 
 const partsOf = (container: string): string[] => container.split('::').filter(Boolean);
 
@@ -38,14 +37,14 @@ function writtenDeclaration(document: Document, declStart: number, nameStart: nu
     const masked = maskCode(text);
     // 주석을 지운 글에서 읽는다: 한 줄로 합칠 때 `//` 가 뒤를 삼키지 않는다
     const code = blankComments(text);
-    const declarator = parseDeclarator(code, nameStart)!;
+    const { declarator, qualifiers } = readFunction(code, nameStart)!;
     const nameFrom = qualifierStart(masked, nameStart);
     const span = findReturnType(code, declStart, declarator);
     const trailing = span !== undefined && span[0] > declarator.close;
     const tail = masked.slice(declarator.close + 1);
     const brace = declarator.close + 1 + tail.indexOf('{');
     // 후행 반환 형식은 본문 앞까지, 아니면 cv · ref · noexcept 까지(생성자의 초기화 목록은 뺀다)
-    const suffixEnd = trailing ? brace : declarator.close + 1 + TRAILING_QUALIFIERS.exec(tail)![0].length;
+    const suffixEnd = trailing ? brace : qualifiers[1];
     const suffix = masked.slice(declarator.close + 1, suffixEnd);
     if (/^[ \t]*#/m.test(masked.slice(declStart, brace))) throw new Error('시그니처 안에 #if 같은 전처리 줄이 있어 선언을 만들지 않습니다');
     const rest = masked.slice(suffixEnd, brace).trim();
@@ -98,9 +97,7 @@ async function unseenName(session: Session, source: Document, written: Written, 
         ...templateHeads(masked, nameStart).flatMap(head => templateNames(masked, head).split(',')),
     ]);
     const seen = new Set<string>();
-    const included = async ({ uri }: Document): Promise<Set<string>> =>
-        new Set((await session.host.request<{ target?: string }[] | null>('textDocument/documentLink', { textDocument: { uri } }) ?? [])
-            .flatMap(link => (link.target ? [session.host.canonical(link.target)] : [])));
+    const included = async ({ uri }: Document): Promise<Set<string>> => new Set((await session.includes(uri)).map(link => link.uri));
     const [bySource, byTarget] = [await included(source), await included(target)];
     const doubtful: string[] = [];
     for (const [start, end] of written.spans) {
@@ -125,7 +122,7 @@ async function unseenName(session: Session, source: Document, written: Written, 
                     return { refused: `'${word}' 이 선언을 넣을 자리보다 뒤(또는 이 파일)에 선언돼 있어 만들지 않습니다`, doubtful };
                 }
                 if (source !== target && bySource.has(declared.uri) && !byTarget.has(declared.uri)) {
-                    doubtful.push(`'${word}' 을 선언한 ${decodeURIComponent(declared.uri).split('/').pop()} 를 이 파일이 직접 포함하지 않습니다. 새 선언에서 보이는지 확인하세요`);
+                    doubtful.push(`'${word}' 을 선언한 ${shortPath(declared.uri, 1)} 를 이 파일이 직접 포함하지 않습니다. 새 선언에서 보이는지 확인하세요`);
                 }
             }
         }
@@ -155,16 +152,17 @@ function matchesClassTemplate(masked: string, nameStart: number, qualifier: stri
 export async function generateDeclaration(host: Host, uri: string, position: Position, indentUnit: string): Promise<FeatureResult> {
     const session = new Session(host);
     const document = await session.document(uri);
-    const chain = symbolPath(document.symbols, s => contains(s.range, position)) ?? [];
+    const chain = symbolsAt(document.symbols, position);
     const symbol = [...chain].reverse().find(s => isFunctionType(s.kind));
     const masked = maskCode(document.text);
-    const declarator = symbol && parseDeclarator(document.text, document.lines.offsetAt(symbol.selectionRange.start));
-    if (!symbol || !declarator || !/^[^;{]*\{/.test(masked.slice(declarator.close + 1))) return emptyResult('함수 정의에 커서를 두세요');
+    const read = symbol && readFunction(document.text, document.lines.offsetAt(symbol.selectionRange.start));
+    if (!symbol || !read?.hasBody) return emptyResult('함수 정의에 커서를 두세요');
     if (chain.some(s => isClassType(s.kind))) return emptyResult('클래스 안에 정의한 함수는 선언이 따로 필요 없습니다');
     if ((await counterparts(session, document.uri, symbol.selectionRange.start)).length > 0) {
         return emptyResult('이미 선언이 있습니다. 시그니처가 다르면 "선언 · 정의를 이 시그니처에 맞추기" 를 쓰세요');
     }
 
+    const { declarator } = read;
     const { nameStart } = declarator;
     const declStart = document.lines.offsetAt(symbol.range.start);
     const qualifierFrom = qualifierStart(masked, nameStart);
@@ -209,7 +207,7 @@ export async function generateDeclaration(host: Host, uri: string, position: Pos
     if (symbol.kind === SymbolKind.Method || symbol.kind === SymbolKind.Constructor) return emptyResult('이 멤버의 클래스를 찾지 못했습니다');
 
     if (isHeader(document.uri)) return emptyResult('헤더에 정의한 함수는 선언이 따로 필요 없습니다');
-    if (/\bstatic\b/.test(masked.slice(declStart, nameStart)) || chain.some(s => s.name === ANONYMOUS)) {
+    if (/\bstatic\b/.test(masked.slice(declStart, nameStart)) || chain.some(s => s.name === kAnonymousNamespace)) {
         return emptyResult('static · 익명 namespace 의 함수는 이 파일 안에서만 씁니다');
     }
     if (templateHeads(masked, nameStart).length) return emptyResult('템플릿 함수는 정의까지 헤더에 있어야 합니다');
@@ -218,7 +216,7 @@ export async function generateDeclaration(host: Host, uri: string, position: Pos
     }
     // clangd 의 containerName 은 inline namespace 를 빼서, 그대로 쓰면 바깥 namespace 에 다른 함수를 선언한다
     if (chain.some(s => isInlineNamespace(document, s))) return emptyResult('inline namespace 의 함수는 직접 선언하세요');
-    const paired = await host.request<string | null>('textDocument/switchSourceHeader', { uri: document.uri });
+    const paired = await session.pairedFile(document.uri);
     if (!paired) return emptyResult('짝 헤더를 찾지 못했습니다');
     const header = await session.document(paired);
     const wanted = partsOf(container);
@@ -307,7 +305,7 @@ export async function addForwardDeclaration(host: Host, uri: string, position: P
         const outer = path.slice(0, -1);
         if (owner.uri === document.uri) return emptyResult(`${target.name} 은 이 파일에 이미 선언돼 있습니다`);
         if (outer.some(s => s.kind !== SymbolKind.Namespace)) return emptyResult('클래스 안에 선언한 형식은 전방 선언할 수 없습니다');
-        if (outer.some(s => s.name === ANONYMOUS)) return emptyResult('익명 namespace 의 형식은 다른 파일에서 쓸 수 없습니다');
+        if (outer.some(s => s.name === kAnonymousNamespace)) return emptyResult('익명 namespace 의 형식은 다른 파일에서 쓸 수 없습니다');
         let declaration: string;
         try {
             declaration = forwardText(owner, target);
@@ -357,9 +355,7 @@ export async function addForwardDeclaration(host: Host, uri: string, position: P
             const lead = at === 0 ? '' : document.text[at - 1] === '\n' ? eol : eol + eol;
             edits.replace(document, at, at, `${lead}${body.map(l => l + eol).join('')}${after}`);
         }
-        // 출처: https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocument_documentLink
-        const links = await host.request<{ range: Range; target?: string }[] | null>('textDocument/documentLink', { textDocument: { uri: document.uri } });
-        const include = (links ?? []).find(link => link.target && host.canonical(link.target) === owner.uri);
+        const include = (await session.includes(document.uri)).find(link => link.uri === owner.uri);
         if (include) {
             edits.report(document, document.lines.offsetAt(include.range.start),
                 `전방 선언으로 충분하면(포인터 · 참조 · 함수 선언의 인자 · 반환으로만 쓰면) 이 include 를 소스 파일로 옮기세요`);
@@ -396,9 +392,8 @@ export async function addInclude(host: Host, uri: string, position: Position,
     const session = new Session(host);
     const document = await session.document(uri);
     const masked = maskCode(document.text);
-    let start = document.lines.offsetAt(position);
-    while (start > 0 && /\w/.test(masked[start - 1])) start--;
-    const name = /^[A-Za-z_]\w*/.exec(masked.slice(start, start + 256))?.[0];
+    const start = wordStart(masked, document.lines.offsetAt(position));
+    const name = identifierAt(masked, start);
     if (!name) return emptyResult('이름에 커서를 두세요');
 
     const infos = (await session.symbolInfos(document.uri, document.lines.positionAt(start))).filter(info => info.name === name);
@@ -408,8 +403,7 @@ export async function addInclude(host: Host, uri: string, position: Position,
     const outside = defined.filter(home => home !== document.uri && isHeader(home));
     const headers = new Set(outside.length ? outside : declared.filter(home => home !== document.uri));
     if (headers.size === 0 && [...defined, ...declared].includes(document.uri)) return emptyResult(`${name} 은 이 파일에 선언돼 있습니다`);
-    const links = await host.request<{ target?: string }[] | null>('textDocument/documentLink', { textDocument: { uri: document.uri } });
-    if ((links ?? []).some(link => link.target && headers.has(host.canonical(link.target)))) return emptyResult(`${name} 의 헤더는 이미 포함했습니다`);
+    if ((await session.includes(document.uri)).some(link => headers.has(link.uri))) return emptyResult(`${name} 의 헤더는 이미 포함했습니다`);
 
     const completion = await host.request<CompletionItem[] | { items: CompletionItem[] } | null>('textDocument/completion', {
         textDocument: { uri: document.uri }, position: document.lines.positionAt(start + name.length), context: { triggerKind: 1 },

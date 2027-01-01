@@ -176,8 +176,9 @@ def _run_host_case(code_path: Path, extension_root: Path, case_path: Path) -> bo
         result_text = result_path.read_text(encoding="utf-8") if result_path.is_file() else ""
         passed = result_text.startswith("PASS")
         print(f"[integration] {case_name}: {time.monotonic() - started:.0f} 초, 종료 코드 {result.return_code}, 결과 {'PASS' if passed else ('없음' if result_text == '' else 'FAIL')}", flush=True)
-        if not passed and result_text:
-            print(result_text, file=sys.stderr, flush=True)
+        detail = result_text.partition("\n")[2].rstrip()   # 오류 글, 통과했으면 건너뛴 확인
+        if detail:
+            print(detail, file=sys.stderr, flush=True)
         return result.succeeded and passed
 
 

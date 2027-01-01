@@ -1,10 +1,9 @@
 // Introduce field / typedef / namespace alias.
 import { linesBefore } from '../Text/Blocks';
-import { identifierAt, maskCode, Position, Range, eolOf } from '../../Common/CppText';
+import { eolOf, identifierAt, maskCode, Position, Range, wordStart } from '../../Common/CppText';
 import { normalizeType, qualifierStart } from '../Text/Signature';
 import { ancestor, isExpression, isFunctionNode, nodeAt, removal, Tree, treeOf, typeOf, walk, written } from '../Ast';
-import { Edits } from './Inline';
-import { Document, emptyResult, FeatureResult, Host, isHeader, Session } from '../Host';
+import { Document, Edits, emptyResult, FeatureResult, Host, isHeader, Session } from '../Host';
 
 /** 선택(비었으면 커서)의 [start, end) 를 공백 없이 */
 export function spanOf(document: Document, range: Range): [number, number] {
@@ -160,8 +159,7 @@ export async function introduceNamespaceAlias(host: Host, uri: string, position:
     const session = new Session(host);
     const document = await session.document(uri);
     const masked = maskCode(document.text);
-    let at = document.lines.offsetAt(position);
-    while (at > 0 && /\w/.test(masked[at - 1])) at--;
+    let at = wordStart(masked, document.lines.offsetAt(position));
     // 커서가 마지막 이름에 있으면 한 칸 앞 한정자를 고른다
     let word = identifierAt(masked, at);
     if (!/^\s*::/.test(masked.slice(at + word.length))) {

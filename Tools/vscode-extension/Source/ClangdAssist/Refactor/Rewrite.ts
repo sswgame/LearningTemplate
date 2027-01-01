@@ -1,8 +1,7 @@
 // 식 · 문장 다시 쓰기: ?: ↔ if, 중첩 if 합치기, 조건 부정, De Morgan, 선언 나누기 · 합치기.
-import { eolOf, findClose, maskCode, Position } from '../../Common/CppText';
+import { eolOf, findClose, maskCode, Position, statementEnd } from '../../Common/CppText';
 import { bareTypeName, canonicalTypeOf, hasSideEffects, isAtomic, isExpression, isScalarType, nodeAt, outerParent, Tree, treeOf, typeOf, walk, written } from '../Ast';
-import { Edits } from './Inline';
-import { Document, emptyResult, FeatureResult, Host, Session } from '../Host';
+import { Document, Edits, emptyResult, FeatureResult, Host, Session } from '../Host';
 
 export type Rewrite = 'toIf' | 'toConditional' | 'mergeIf' | 'invertIf' | 'deMorgan' | 'splitDeclaration' | 'joinDeclaration';
 
@@ -23,19 +22,19 @@ function core(tree: Tree): Tree {
     return t;
 }
 
-const OPPOSITE: Record<string, string> = { '==': '!=', '!=': '==', '<': '>=', '>=': '<', '>': '<=', '<=': '>' };
+const kMapOppositeOperator: Record<string, string> = { '==': '!=', '!=': '==', '<': '>=', '>=': '<', '>': '<=', '<=': '>' };
 
 /** 조건의 부정. 순서 비교는 부동소수(NaN)와 재정의 연산자에서 뒤집을 수 없어 `!( )` 로 감싼다. */
 function negate(context: Context, tree: Tree): string {
     const t = core(tree);
     const detail = t.node.detail ?? '';
     if (t.nodeType === 'UnaryOperator' && detail === '!') return textOf(context, core(t.children[0]));
-    if (t.nodeType === 'BinaryOperator' && OPPOSITE[detail]) {
+    if (t.nodeType === 'BinaryOperator' && kMapOppositeOperator[detail]) {
         const [left, right] = t.children;
         const ordered = detail !== '==' && detail !== '!=';
         const floating = [left, right].some(c => /float|double/.test(canonicalTypeOf(c)));
         if (!ordered || !floating) {
-            const between = context.document.text.slice(left.end, right.start).replace(detail, OPPOSITE[detail]);
+            const between = context.document.text.slice(left.end, right.start).replace(detail, kMapOppositeOperator[detail]);
             return textOf(context, left) + between + textOf(context, right);
         }
     }
@@ -63,7 +62,7 @@ function ifParts(tree: Tree): { condition: Tree; then: Tree; other: Tree | undef
 }
 
 /** 문장 끝(`;` 까지) */
-const statementEnd = (context: Context, tree: Tree): number => tree.end + (/^\s*;/.exec(context.document.text.slice(tree.end))?.[0].length ?? 0);
+const endOf = (context: Context, tree: Tree): number => statementEnd(context.document.text, tree.end);
 
 function block(context: Context, indent: string, body: string): string {
     return `${indent}{${context.eol}${indent}${context.indentUnit}${body}${context.eol}${indent}}`;
@@ -100,7 +99,7 @@ function toIf(context: Context): string | undefined {
         `${indent}else`, block(context, indent, `${target}${textOf(context, b)};`),
     ].join(context.eol);
     const prefix = declaration ? `${declaration}${context.eol}${indent}` : '';
-    context.edits.replace(context.document, statement.start, statementEnd(context, statement), prefix + lines);
+    context.edits.replace(context.document, statement.start, endOf(context, statement), prefix + lines);
     return undefined;
 }
 
@@ -128,9 +127,9 @@ function toConditional(context: Context): string | undefined {
     if (bareTypeName(canonicalTypeOf(x)) !== bareTypeName(canonicalTypeOf(y))) return '두 값의 형식이 달라 `?:` 의 형식 변환이 생깁니다';
     if (/\/[/*]/.test(textOf(context, statement))) return '주석이 있어 바꾸지 않았습니다';
     const test = core(condition);
-    const conditionText = isAtomic(test) || isLogical(test) || test.nodeType === 'BinaryOperator' && OPPOSITE[test.node.detail ?? '']
+    const conditionText = isAtomic(test) || isLogical(test) || test.nodeType === 'BinaryOperator' && kMapOppositeOperator[test.node.detail ?? '']
         ? textOf(context, test) : group(context, textOf(context, test));
-    context.edits.replace(context.document, statement.start, statementEnd(context, statement.children[statement.children.length - 1]),
+    context.edits.replace(context.document, statement.start, endOf(context, statement.children[statement.children.length - 1]),
         `${head}${conditionText} ? ${textOf(context, x)} : ${textOf(context, y)};`);
     return undefined;
 }
@@ -152,12 +151,12 @@ function mergeIf(context: Context): string | undefined {
     if (/\/[/*]/.test(between)) return '사이에 주석이 있어 합치지 않았습니다';
     const joined = joinLogical(context, { ...outerIf, children: [outer.condition, nested.condition] }, '&&', c => textOf(context, core(c)));
     const innerOpen = masked.indexOf('(', inner[0].start);
-    const body = context.document.text.slice(findClose(masked, innerOpen) + 1, statementEnd(context, nested.then));
+    const body = context.document.text.slice(findClose(masked, innerOpen) + 1, endOf(context, nested.then));
     const outerIndent = context.document.lines.indentAt(outerIf.start);
     const innerIndent = context.document.lines.indentAt(inner[0].start);
     const dedented = innerIndent.length > outerIndent.length
         ? body.split('\n').map(l => (l.startsWith(innerIndent) ? outerIndent + l.slice(innerIndent.length) : l)).join('\n') : body;
-    context.edits.replace(context.document, outerIf.start, statementEnd(context, outerIf), `${ifHead(context, joined)}${dedented}`);
+    context.edits.replace(context.document, outerIf.start, endOf(context, outerIf), `${ifHead(context, joined)}${dedented}`);
     return undefined;
 }
 
@@ -166,13 +165,13 @@ function invertIf(context: Context): string | undefined {
     if (!statement) return '`if` 에 커서를 두세요';
     const { condition, then, other, plain } = ifParts(statement);
     if (!other || !plain) return 'else 가 있고 초기화 문장이 없는 if 만 뒤집습니다';
-    const thenText = context.document.text.slice(then.start, statementEnd(context, then));
-    const otherText = context.document.text.slice(other.start, statementEnd(context, other));
+    const thenText = context.document.text.slice(then.start, endOf(context, then));
+    const otherText = context.document.text.slice(other.start, endOf(context, other));
     const nestedElse = other.nodeType === 'If';
     const indent = context.document.lines.indentAt(statement.start);
     context.edits.replace(context.document, condition.start, condition.end, negate(context, condition));
-    context.edits.replace(context.document, then.start, statementEnd(context, then), nestedElse ? block(context, indent, otherText) : otherText);
-    context.edits.replace(context.document, other.start, statementEnd(context, other), thenText);
+    context.edits.replace(context.document, then.start, endOf(context, then), nestedElse ? block(context, indent, otherText) : otherText);
+    context.edits.replace(context.document, other.start, endOf(context, other), thenText);
     return undefined;
 }
 
@@ -225,11 +224,11 @@ function joinDeclaration(context: Context): string | undefined {
     if ([...walk(value)].some(t => t.nodeType === 'DeclRef' && t.node.detail === variable.node.detail)) return '대입하는 식이 그 변수를 읽습니다';
     if (/\/[/*]/.test(context.document.text.slice(statement.end, next.start))) return '사이에 주석이 있어 합치지 않았습니다';
     const declaration = textOf(context, variable);
-    context.edits.replace(context.document, statement.start, statementEnd(context, next), `${declaration} = ${textOf(context, written(value))};`);
+    context.edits.replace(context.document, statement.start, endOf(context, next), `${declaration} = ${textOf(context, written(value))};`);
     return undefined;
 }
 
-const REWRITES: Record<Rewrite, (context: Context) => string | undefined> =
+const kMapRewrite: Record<Rewrite, (context: Context) => string | undefined> =
     { toIf, toConditional, mergeIf, invertIf, deMorgan, splitDeclaration, joinDeclaration };
 
 export async function rewrite(host: Host, uri: string, position: Position, rewriteType: Rewrite, indentUnit: string): Promise<FeatureResult> {
@@ -241,6 +240,6 @@ export async function rewrite(host: Host, uri: string, position: Position, rewri
         document, root: await treeOf(session, document), offset: document.lines.offsetAt(position),
         indentUnit, eol: eolOf(document.text), edits: new Edits(),
     };
-    const refused = REWRITES[rewriteType](context);
+    const refused = kMapRewrite[rewriteType](context);
     return refused ? emptyResult(refused) : context.edits.finish();
 }

@@ -10,7 +10,7 @@ export interface Style {
     indentUnit: string;
 }
 
-export const DEFAULT_STYLE: Style = { listStyle: 'leadingComma', bracket: 'brace', padInside: true, indentUnit: '    ' };
+export const kDefaultStyle: Style = { listStyle: 'leadingComma', bracket: 'brace', padInside: true, indentUnit: '    ' };
 
 export interface Initializer {
     /** 한정 · 템플릿 인자를 뗀 이름 */

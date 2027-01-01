@@ -1,24 +1,25 @@
-// 명령 표: 명령을 더하고 빼는 한 곳. package.json 의 contributes 와 README 의 명령 표는 여기서 만든다(src/manifest.ts).
+// 명령 표: 명령을 더하고 빼는 한 곳. package.json 의 contributes 와 README 의 명령 표는 여기서 만든다(Manifest.ts).
 // VS Code 를 모른다(묻는 것은 Ui 로) — 표를 Node 에서 읽어 매니페스트를 만들고 단위 테스트한다.
-import type { Style } from './Text/InitializerList';
 import type { Position, Range } from '../Common/CppText';
+import type { Command } from '../Common/Feature';
+import type { ClangdAssist } from './ClangdAssist';
+import { DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, SymbolKind, symbolsAt } from './Host';
+import { goToCounterpart, goToMember, marksAt, relatedPlaces } from './Navigate';
 import { changeSignature, readSignature } from './Refactor/ChangeSignature';
 import { addMissingInitializers, sortInitializers } from './Refactor/Constructors';
 import { addForwardDeclaration, addInclude, generateDeclaration } from './Refactor/Declare';
 import { AccessorStyle, generateAccessors, generateDefinitions } from './Refactor/Generate';
-import { marksAt } from './Highlight';
-import { contains, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, SymbolKind } from './Host';
 import { inlineAt } from './Refactor/Inline';
 import { introduceField, introduceNamespaceAlias, introduceTypedef } from './Refactor/Introduce';
 import { moveToFolder } from './Refactor/MoveFile';
-import { goToCounterpart, goToMember, relatedPlaces } from './Navigate';
 import { generateOperators, OperatorType } from './Refactor/Operators';
 import { rewrite, Rewrite } from './Refactor/Rewrite';
 import { safeDelete } from './Refactor/SafeDelete';
-import { createDerivedClass, generateDocComment, generateFromUsage, generateMock, generateOverrides, overridable } from './Refactor/Scaffold';
+import { createDerivedClass, generateDocComment, generateFromUsage, generateOverrides, overridable } from './Refactor/Scaffold';
 import { sortDefinitions } from './Refactor/SortDefinitions';
 import { addSpecifier, Specifier } from './Refactor/Specifiers';
 import { syncSignature } from './Refactor/SyncSignature';
+import type { Style } from './Text/InitializerList';
 import { askName, editSignature, Ui } from './Ui';
 
 /** 전구를 띄울지 정하는 데 쓰는 커서 자리. 커서가 움직일 때마다 보므로 문서 심볼만으로 정한다. */
@@ -35,13 +36,7 @@ export interface Cursor {
 }
 
 export function cursorAt(symbols: DocumentSymbol[], position: Position, line: string, selected: boolean): Cursor {
-    const chain: DocumentSymbol[] = [];
-    for (let list = symbols; ;) {
-        const found = list.find(s => contains(s.range, position));
-        if (!found) break;
-        chain.push(found);
-        list = found.children ?? [];
-    }
+    const chain = symbolsAt(symbols, position);
     const symbol = chain[chain.length - 1];
     return {
         symbolType: symbol?.kind,
@@ -68,14 +63,10 @@ export interface Invocation {
 /** VS Code 의 CodeActionKind 값. https://code.visualstudio.com/api/references/vscode-api#CodeActionKind */
 export type ActionType = 'quickfix' | 'refactor' | 'refactor.rewrite' | 'refactor.inline' | 'refactor.extract';
 
-export const GROUPS = ['이동', '보기', '고치기', '만들기'] as const;
-
-export interface Command {
-    /** `clangdAssist.<id>` 가 명령 이름이다 */
+export interface AssistCommand {
     id: string;
     title: string;
-    /** README 의 절. place · does 가 같은 이웃 명령은 한 줄로 묶인다 */
-    group: typeof GROUPS[number];
+    group: '이동' | '보기' | '고치기' | '만들기';
     place: string;
     does: string;
     /** 전구에 띄울 때의 종류와 조건. 없으면 명령 팔레트 · 단축키로만 부른다 */
@@ -85,39 +76,37 @@ export interface Command {
     run: (invocation: Invocation) => Promise<FeatureResult | undefined>;
 }
 
-export const commandId = (command: Command): string => `clangdAssist.${command.id}`;
-
 const onClassName = (c: Cursor): boolean => c.isClass && c.onName;
 const onFunctionName = (c: Cursor): boolean => c.isFunction && c.onName;
 const atConstructor = (c: Cursor): boolean => c.symbolType === SymbolKind.Constructor || onClassName(c);
 
-const specifier = (specifierType: Specifier, id: string, title: string): Command => ({
+const specifier = (specifierType: Specifier, id: string, title: string): AssistCommand => ({
     id, title, group: '고치기', place: '함수 선언 · 정의',
     does: '클래스 밖 정의도 함께 고칩니다. `= delete` 는 쓰는 곳을 알립니다',
     light: { actionType: 'refactor.rewrite', when: onFunctionName },
     run: i => addSpecifier(i.host, i.uri, i.position, specifierType),
 });
 
-const operators = (operatorType: OperatorType, id: string, title: string): Command => ({
+const operators = (operatorType: OperatorType, id: string, title: string): AssistCommand => ({
     id, title, group: '만들기', place: '클래스 이름', does: '클래스 안 `friend` 함수와 필요한 `#include`. C++17',
     light: { actionType: 'refactor.rewrite', when: onClassName },
     run: i => generateOperators(i.host, i.uri, i.position, operatorType, i.style.indentUnit),
 });
 
-const rewriting = (rewriteType: Rewrite, title: string, pattern: RegExp): Command => ({
+const rewriting = (rewriteType: Rewrite, title: string, pattern: RegExp): AssistCommand => ({
     id: rewriteType, title, group: '고치기', place: '그 문장 · 식',
     does: '뜻이 바뀌는 모양(부동소수 순서 비교, else 가 있는 중첩, 형식이 다른 가지)은 바꾸지 않거나 `!( )` 로 감쌉니다',
     light: { actionType: 'refactor.rewrite', when: c => c.inFunction && pattern.test(c.line) },
     run: i => rewrite(i.host, i.uri, i.position, rewriteType, i.style.indentUnit),
 });
 
-const member = (move: 'next' | 'previous', id: string, title: string, key: string): Command => ({
+const member = (move: 'next' | 'previous', id: string, title: string, key: string): AssistCommand => ({
     id, title, group: '이동', place: '어디든', key,
     does: '파일의 다음 · 이전 함수 · 형식 이름으로 갑니다(필드 · 변수는 건너뜁니다). 함수 안에서 이전은 그 함수의 이름입니다',
     run: i => goToMember(i.host, i.uri, i.position, move),
 });
 
-export const COMMANDS: Command[] = [
+export const kListAssistCommand: readonly AssistCommand[] = [
     {
         id: 'goToCounterpart', title: '짝 선언 · 정의로 이동', group: '이동', place: '함수 안 어디든 · 그 밖', key: 'alt+g',
         does: '그 함수의 선언 ↔ 정의로 갑니다(이름 위가 아니어도). 짝이 없거나 함수 밖이면 짝 파일(헤더 ↔ 소스)을 엽니다',
@@ -299,12 +288,6 @@ export const COMMANDS: Command[] = [
         },
     },
     {
-        id: 'generateMock', title: 'Google Mock 클래스 생성', group: '만들기', place: '클래스 이름',
-        does: '이 클래스가 선언한 가상 함수의 `MOCK_METHOD`',
-        light: { actionType: 'refactor.rewrite', when: onClassName },
-        run: i => generateMock(i.host, i.uri, i.position, i.style.indentUnit),
-    },
-    {
         id: 'generateDocComment', title: '문서 주석 생성', group: '만들기', place: '함수',
         does: '블록 문서 주석 뼈대(`@brief` · `@param` · `@return`). 인자 · 반환이 없으면 한 줄',
         light: { actionType: 'refactor.rewrite', when: onFunctionName },
@@ -333,3 +316,8 @@ export const COMMANDS: Command[] = [
         },
     },
 ];
+
+export const kListCommand: readonly Command<ClangdAssist>[] = kListAssistCommand.map(command => {
+    const { id, title, group, place, does, key } = command;
+    return { id, title, group, place, does, key, run: feature => feature.run(command) };
+});

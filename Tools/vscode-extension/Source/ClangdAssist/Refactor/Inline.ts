@@ -1,45 +1,13 @@
 // Inline variable / function / typedef. 모든 사용처를 바꾼 때만 선언을 지운다.
-import { findClose, identifierAt, maskCode, Position, skipSpace, splitTopLevel } from '../../Common/CppText';
-import { composeEdits, NestedEdit, OffsetEdit } from '../Text/Edits';
+import { findClose, identifierAt, maskCode, Position, skipSpace, splitTopLevel, statementEnd } from '../../Common/CppText';
 import { parseDeclarator, qualifierStart } from '../Text/Signature';
 import {
-    ancestor, bareTypeName, canonicalTypeOf, capturedName, conditionallyEvaluated, hasSideEffects,insideMacro, isAtomic, isExpression, isFunctionNode, isRead, isScalarType,
+    ancestor, bareTypeName, canonicalTypeOf, capturedName, conditionallyEvaluated, hasSideEffects, insideMacro, isAtomic, isExpression, isFunctionNode, isRead, isScalarType,
     namespaceAt, nodeAt, outerParent, qualified, removal, substituted, Tree, treeOf, typeOf, walk, withLeadingComments, written,
 } from '../Ast';
-import { Document, emptyResult, FeatureResult, Host, Location, Session } from '../Host';
+import { Document, Edits, emptyResult, FeatureResult, Host, Location, Session } from '../Host';
 
 interface Use { document: Document; tree: Tree; offset: number }
-
-/** 여러 파일의 편집 · 알림을 모은다. */
-export class Edits {
-    private readonly files = new Map<string, { document: Document; edits: NestedEdit[] }>();
-    readonly result: FeatureResult = emptyResult();
-
-    replace(document: Document, start: number, end: number, newText: string): void {
-        this.add(document, { start, end, build: () => newText });
-    }
-
-    insert(document: Document, edit: OffsetEdit): void {
-        this.replace(document, edit.start, edit.end, edit.newText);
-    }
-
-    add(document: Document, edit: NestedEdit): void {
-        const file = this.files.get(document.uri) ?? { document, edits: [] };
-        file.edits.push(edit);
-        this.files.set(document.uri, file);
-    }
-
-    report(document: Document, offset: number, reason: string): void {
-        this.result.unresolved.push({ uri: document.uri, position: document.lines.positionAt(offset), reason });
-    }
-
-    finish(): FeatureResult {
-        for (const [uri, file] of this.files) {
-            this.result.edits.set(uri, { text: file.document.text, edits: composeEdits(file.document.text, file.edits) });
-        }
-        return this.result;
-    }
-}
 
 export interface Declared { session: Session; document: Document; offset: number; name: string }
 
@@ -138,7 +106,7 @@ async function inlineVariable(declared: Declared, root: Tree, variable: Tree): P
             converted ? `static_cast<${bareTypeName(type)}>( ${text} )` : substituted(source, text, use.tree));
     }
     if (complete) {
-        const end = statement ? statement.end : variable.end + (/^\s*;/.exec(document.text.slice(variable.end))?.[0].length ?? 0);
+        const end = statement ? statement.end : statementEnd(document.text, variable.end);
         const cut = removal(document.text, statement?.start ?? variable.start, end);
         edits.replace(document, cut.start, cut.end, '');
     }
@@ -355,8 +323,7 @@ async function removeFunction(declared: Declared, edits: Edits): Promise<void> {
         const fn = nodeAt(await treeOf(session, where), at, at, isFunctionNode);
         if (!fn || done.has(`${where.uri}:${fn.start}`)) continue;
         done.add(`${where.uri}:${fn.start}`);
-        const end = fn.end + (/^\s*;/.exec(where.text.slice(fn.end))?.[0].length ?? 0);
-        const cut = removal(where.text, withLeadingComments(where.text, fn.start), end);
+        const cut = removal(where.text, withLeadingComments(where.text, fn.start), statementEnd(where.text, fn.end));
         edits.replace(where, cut.start, cut.end, '');
     }
 }
@@ -414,8 +381,7 @@ async function inlineAlias(declared: Declared, alias: Tree): Promise<FeatureResu
         edits.replace(use.document, start, use.offset + name.length, text);
     }
     if (replaced) {
-        const end = alias.end + (/^\s*;/.exec(document.text.slice(alias.end))?.[0].length ?? 0);
-        const cut = removal(document.text, withLeadingComments(document.text, alias.start), end);
+        const cut = removal(document.text, withLeadingComments(document.text, alias.start), statementEnd(document.text, alias.end));
         edits.replace(document, cut.start, cut.end, '');
     }
     return edits.finish();

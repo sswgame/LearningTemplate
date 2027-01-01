@@ -1,13 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { applyEdits, composeEdits, NestedEdit } from '../../Source/ClangdAssist/Text/Edits';
 import { FileIndex, includeChanges } from '../../Source/ClangdAssist/Text/Includes';
 import { Host } from '../../Source/ClangdAssist/Host';
 import { moveToFolder } from '../../Source/ClangdAssist/Refactor/MoveFile';
 import { databaseDirectory, unindexed } from '../../Source/ClangdAssist/IndexState';
+import { makeTempFolder, writeFiles } from '../Common/TempFolder';
 
 const edit = (start: number, end: number, text: string): NestedEdit => ({ start, end, build: () => text });
 
@@ -43,18 +42,22 @@ test('목록에 없는 파일은 옮기지 않는다', async () => {
     assert.equal(result.rename, undefined);
 });
 
-test('색인 파일이 없는 소스를 센다', () => {
-    const root = mkdtempSync(join(tmpdir(), 'clangd-assist-index-'));
-    try {
-        mkdirSync(join(root, 'build'));
-        mkdirSync(join(root, 'src'));
-        writeFileSync(join(root, 'build/compile_commands.json'), JSON.stringify([{ file: 'src/A.cpp' }, { file: 'src/b.cpp' }]));
-        assert.equal(databaseDirectory(join(root, 'src/A.cpp')), join(root, 'build'));
-        assert.deepEqual(unindexed(join(root, 'build')), { missing: 2, total: 2 });
-        mkdirSync(join(root, '.cache/clangd/index'), { recursive: true });
-        writeFileSync(join(root, '.cache/clangd/index/A.cpp.0123456789ABCDEF.idx'), '');
-        assert.deepEqual(unindexed(join(root, 'build')), { missing: 1, total: 2 });
-    } finally {
-        rmSync(root, { recursive: true, force: true });
-    }
+test('색인 상태: 색인 파일이 없는 소스를 세고, DB 나 색인 폴더가 바뀌면 다시 읽는다', context => {
+    const root = makeTempFolder(context, { 'build/compile_commands.json': JSON.stringify([{ file: 'src/A.cpp' }, { file: 'src/b.cpp' }]), 'src/A.cpp': '' });
+    const build = join(root, 'build');
+    assert.equal(databaseDirectory(join(root, 'src/A.cpp')), build);
+    assert.deepEqual(unindexed(build), { missing: 2, total: 2 });
+    assert.deepEqual(unindexed(build), { missing: 2, total: 2 });
+    writeFiles(root, { '.cache/clangd/index/A.cpp.0123456789ABCDEF.idx': '' });
+    assert.deepEqual(unindexed(build), { missing: 1, total: 2 });
+    writeFiles(root, { 'build/compile_commands.json': JSON.stringify([{ file: 'src/A.cpp' }, { file: 'src/b.cpp' }, { file: 'src/c.cpp' }, { file: 'app.rc' }]) });
+    assert.deepEqual(unindexed(build), { missing: 2, total: 3 });
+});
+
+test('파일 색인: 대소문자를 가리지 않고, 끝이 맞는 파일 수는 폴더 경계에서만 센다', () => {
+    const index = new FileIndex(['/p/Src/a/W.h', '/p/src/b/w.h', '/p/src/b/vw.h', '/p/src/use.cpp']);
+    assert.ok(index.has('/P/SRC/A/w.h') && !index.has('/p/src/a/x.h'));
+    assert.equal(index.countEndingWith('w.h'), 2);
+    assert.equal(index.countEndingWith('a/w.h'), 1);
+    assert.equal(index.countEndingWith('missing.h'), 0);
 });

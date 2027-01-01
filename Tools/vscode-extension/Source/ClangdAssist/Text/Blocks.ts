@@ -3,7 +3,7 @@ import type { OffsetEdit } from './Edits';
 import { eolOf, Lines, maskCode } from '../../Common/CppText';
 
 /** 전처리 줄 하나(줄 잇기 `\` 까지) */
-const DIRECTIVE = /^[ \t]*#[ \t]*(\w*)(?:[^\n]*\\\r?\n)*[^\n]*\n?/gm;
+const kDirective = /^[ \t]*#[ \t]*(\w*)(?:[^\n]*\\\r?\n)*[^\n]*\n?/gm;
 
 interface Conditional { start: number; end: number; bodyStart: number; bodyEnd: number; hasBranches: boolean }
 
@@ -22,7 +22,7 @@ export class Conditionals {
         };
         let code = '';
         let from = 0;
-        for (const match of masked.matchAll(DIRECTIVE)) {
+        for (const match of masked.matchAll(kDirective)) {
             const end = match.index + match[0].length;
             code += masked.slice(from, match.index) + match[0].replace(/[^\n]/g, ' ');
             from = end;

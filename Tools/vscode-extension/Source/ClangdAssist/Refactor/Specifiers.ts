@@ -3,8 +3,7 @@ import { maskCode, Position, skipSpace } from '../../Common/CppText';
 import { parseConstructor } from '../Text/InitializerList';
 import { parseDeclarator, qualifierStart } from '../Text/Signature';
 import { ancestor, isFunctionNode, nodeAt, removal, Tree, treeOf, typeOf, withLeadingComments } from '../Ast';
-import { Edits } from './Inline';
-import { Document, emptyResult, FeatureResult, Host, Session } from '../Host';
+import { Document, Edits, emptyResult, FeatureResult, Host, Session } from '../Host';
 
 export type Specifier = 'default' | 'delete' | 'pure';
 

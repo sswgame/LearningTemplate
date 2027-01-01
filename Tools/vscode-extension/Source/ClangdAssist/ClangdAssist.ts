@@ -1,17 +1,18 @@
-// VS Code 배선: clangd 연결 · 입력 창 · 편집 적용 · 전구. 명령은 commands.ts 의 표가 정한다.
+// VS Code 배선: clangd 연결 · 입력 창 · 편집 적용 · 전구. 명령은 Commands.ts 의 표가 정한다.
 import { resolve } from 'node:path';
 import * as vscode from 'vscode';
-import { Command, commandId, COMMANDS, cursorAt, Invocation } from './Commands';
-import { databaseDirectory, unindexed } from './IndexState';
-import { Style } from './Text/InitializerList';
-import { Pin } from './Pins';
-import { hasMixedEol, Lines } from '../Common/CppText';
 import { VersionCache } from '../Common/CachedLoad';
-import { AccessorStyle } from './Refactor/Generate';
-import { marksAt } from './Highlight';
-import { DocumentSymbol, FeatureResult, Host } from './Host';
+import { hasMixedEol, Lines } from '../Common/CppText';
+import type { Feature, FeatureInfo } from '../Common/Feature';
+import { AssistCommand, cursorAt, kListAssistCommand } from './Commands';
 import { Highlights } from './Highlights';
-import { Ui } from './Ui';
+import { DocumentSymbol, FeatureResult, Host } from './Host';
+import { databaseDirectory, unindexed } from './IndexState';
+import { marksAt } from './Navigate';
+import type { Pin } from './Pins';
+import type { AccessorStyle } from './Refactor/Generate';
+import type { Style } from './Text/InitializerList';
+import type { Ui } from './Ui';
 
 /** vscode-clangd 가 내보내는 API. https://github.com/clangd/vscode-clangd/blob/master/api/vscode-clangd.d.ts */
 interface ClangdExtension {
@@ -72,8 +73,8 @@ async function confirmIndex(uri: vscode.Uri): Promise<boolean> {
     return await vscode.window.showWarningMessage('clangd 색인이 끝나지 않았을 수 있습니다', { modal: true, detail }, '그래도 적용') !== undefined;
 }
 
-function readStyle(document: vscode.TextDocument): Style & AccessorStyle {
-    const config = vscode.workspace.getConfiguration('clangdAssist', document.uri);
+function readStyle(prefix: string, document: vscode.TextDocument): Style & AccessorStyle {
+    const config = vscode.workspace.getConfiguration(prefix, document.uri);
     const editor = vscode.workspace.getConfiguration('editor', document);
     const tabSize = Number(editor.get('tabSize', 4));
     return {
@@ -86,9 +87,7 @@ function readStyle(document: vscode.TextDocument): Style & AccessorStyle {
     };
 }
 
-const highlights = new Highlights(async (uri, position) => marksAt(await clangdHost(), uri, position));
-
-const ui: Ui = {
+const makeUi = (highlights: Highlights): Ui => ({
     input: async (title, value) => vscode.window.showInputBox({ title, value, ignoreFocusOut: true }),
     pick: async (title, items) => vscode.window.showQuickPick(items, { title, ignoreFocusOut: true, matchOnDescription: true }),
     pickMany: async (title, labels) => vscode.window.showQuickPick(labels, { title, canPickMany: true, ignoreFocusOut: true }),
@@ -103,11 +102,9 @@ const ui: Ui = {
         .map(file => file.toString()),
     pins: uri => highlights.board(uri),
     showPins: uri => highlights.show(uri),
-};
+});
 
-const output = vscode.window.createOutputChannel('clangd Assist');
-
-async function apply(result: FeatureResult): Promise<void> {
+async function apply(result: FeatureResult, output: vscode.OutputChannel): Promise<void> {
     const workspaceEdit = new vscode.WorkspaceEdit();
     for (const [uri, file] of result.edits) {
         const target = vscode.Uri.parse(uri);
@@ -150,52 +147,73 @@ async function apply(result: FeatureResult): Promise<void> {
     }
 }
 
-async function runCommand(command: Command, editor: vscode.TextEditor): Promise<void> {
-    try {
+export class ClangdAssist implements Feature {
+    private readonly output: vscode.OutputChannel;
+    private readonly highlights = new Highlights(async (uri, position) => marksAt(await clangdHost(), uri, position));
+    private readonly ui = makeUi(this.highlights);
+    /** 전구의 조건이 보는 문서 심볼 */
+    private readonly symbolCache = new VersionCache<DocumentSymbol[] | null>();
+    private readonly disposables: vscode.Disposable[];
+
+    constructor(private readonly info: FeatureInfo) {
+        this.output = vscode.window.createOutputChannel(info.displayName);
+        // 전구는 커서 자리에 맞는 것만 띄운다. 나머지는 명령 팔레트에서 한다
+        const lights = kListAssistCommand.flatMap(command => (command.light ? [{ command, ...command.light }] : []));
+        const actionTypes = [...new Set(lights.map(l => l.actionType))].map(actionType => vscode.CodeActionKind.Empty.append(actionType));
+        this.disposables = [
+            this.output,
+            this.highlights,
+            vscode.workspace.onDidCloseTextDocument(document => this.symbolCache.delete(document.uri.toString())),
+            vscode.languages.registerCodeActionsProvider([...info.listLanguage], {
+                provideCodeActions: async (document, range) => {
+                    const cursor = cursorAt(await this.symbolsOf(document), range.start, document.lineAt(range.start.line).text, !range.isEmpty);
+                    return lights.filter(l => l.when(cursor)).map(({ command, actionType }) => {
+                        const item = new vscode.CodeAction(command.title, vscode.CodeActionKind.Empty.append(actionType));
+                        item.command = { command: `${info.prefix}.${command.id}`, title: command.title };
+                        return item;
+                    });
+                },
+            }, { providedCodeActionKinds: actionTypes }),
+        ];
+    }
+
+    dispose(): void {
+        for (const disposable of this.disposables) disposable.dispose();
+    }
+
+    /** 활성 편집기에서 명령을 돌린다. 편집기가 없으면 아무것도 하지 않는다. */
+    async run(command: AssistCommand): Promise<void> {
+        const editor = vscode.window.activeTextEditor;
+        if (!editor) return;
+        const { document, selection } = editor;
         const host = await clangdHost();
-        const invocation: Invocation = {
-            host, ui, uri: editor.document.uri.toString(), position: editor.selection.active, selection: editor.selection,
-            style: readStyle(editor.document),
-        };
         // 입력 창을 띄우는 기능이 있어 진행 표시는 창 아래에만 둔다
         const result = await vscode.window.withProgress(
-            { location: vscode.ProgressLocation.Window, title: `clangd Assist: ${command.title}` },
-            async () => command.run(invocation));
+            { location: vscode.ProgressLocation.Window, title: `${this.info.displayName}: ${command.title}` },
+            async () => command.run({
+                host, ui: this.ui, uri: document.uri.toString(), position: selection.active, selection, style: readStyle(this.info.prefix, document),
+            }));
         if (!result) return;
         const changes = result.edits.size > 0 || result.rename !== undefined;
-        if (changes && host.usedIndex && !await confirmIndex(editor.document.uri)) return;
-        await apply(result);
-    } catch (error) {
-        void vscode.window.showErrorMessage(`clangd Assist: ${error instanceof Error ? error.message : String(error)}`);
+        if (changes && host.usedIndex && !await confirmIndex(document.uri)) return;
+        await apply(result, this.output);
+    }
+
+    /** 그 문서에 고정한 강조(통합 테스트가 읽는다) */
+    pins(uri: string): readonly Pin[] {
+        return this.highlights.board(uri).all;
+    }
+
+    /** clangd 가 아직 뜨지 않았으면 빈 목록이라 전구를 띄우지 않는다 */
+    private async symbolsOf(document: vscode.TextDocument): Promise<DocumentSymbol[]> {
+        const uri = document.uri.toString();
+        try {
+            return await this.symbolCache.get(uri, document.version, async () => (await clangdHost())
+                .request<DocumentSymbol[] | null>('textDocument/documentSymbol', { textDocument: { uri } })) ?? [];
+        } catch {
+            return [];
+        }
     }
 }
 
-/** 테스트가 읽는 창구: 그 문서에 고정한 강조 */
-export interface Api { pins(uri: string): readonly Pin[] }
-
-export function activate(context: vscode.ExtensionContext): Api {
-    context.subscriptions.push(output, highlights);
-    for (const command of COMMANDS) {
-        context.subscriptions.push(vscode.commands.registerTextEditorCommand(commandId(command), editor => runCommand(command, editor)));
-    }
-    // 전구는 커서 자리에 맞는 것만 띄운다. 나머지는 명령 팔레트에서 한다
-    const symbolCache = new VersionCache<DocumentSymbol[] | null>();
-    context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(document => symbolCache.delete(document.uri.toString())));
-    const lights = COMMANDS.flatMap(command => (command.light ? [{ command, ...command.light }] : []));
-    const actionTypes = [...new Set(lights.map(l => l.actionType))].map(actionType => vscode.CodeActionKind.Empty.append(actionType));
-    context.subscriptions.push(vscode.languages.registerCodeActionsProvider(['cpp', 'c'], {
-        provideCodeActions: async (document, range) => {
-            const uri = document.uri.toString();
-            // clangd 가 아직 뜨지 않았으면 전구를 띄우지 않는다
-            const symbols = await symbolCache.get(uri, document.version, async () => (await clangdHost())
-                .request<DocumentSymbol[] | null>('textDocument/documentSymbol', { textDocument: { uri } })).catch(() => null);
-            const cursor = cursorAt(symbols ?? [], range.start, document.lineAt(range.start.line).text, !range.isEmpty);
-            return lights.filter(l => l.when(cursor)).map(({ command, actionType }) => {
-                const item = new vscode.CodeAction(command.title, vscode.CodeActionKind.Empty.append(actionType));
-                item.command = { command: commandId(command), title: command.title };
-                return item;
-            });
-        },
-    }, { providedCodeActionKinds: actionTypes }));
-    return { pins: uri => highlights.board(uri).all };
-}
+export const activate = (_context: vscode.ExtensionContext, info: FeatureInfo): ClangdAssist => new ClangdAssist(info);

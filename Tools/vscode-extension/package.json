@@ -27,13 +27,15 @@
     "main": "./out/Source/Extension.js",
     "files": [
         "out/Source",
-        "Webview",
+        "out/Webview",
+        "Webview/Index.html",
+        "Webview/Style.css",
         "Profiles",
         "Snippets",
         "LICENSE"
     ],
     "scripts": {
-        "compile": "tsc -p ."
+        "compile": "tsc -p . && tsc -p Webview && node out/Source/Manifest.js"
     },
     "devDependencies": {
         "@types/node": "^24.19.5",
@@ -44,339 +46,380 @@
         "commands": [
             {
                 "command": "assetGuid.search",
-                "title": "Search Assets by GUID or Path",
-                "category": "Asset GUID"
+                "title": "GUID · 경로로 에셋 찾기",
+                "category": "Asset GUID",
+                "enablement": "config.assetGuid.enabled"
             },
             {
                 "command": "clangdAssist.goToCounterpart",
                 "title": "짝 선언 · 정의로 이동",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.goToRelated",
                 "title": "관련 위치로 이동…",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.nextMember",
                 "title": "다음 함수 · 형식으로 이동",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.previousMember",
                 "title": "이전 함수 · 형식으로 이동",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.goToContaining",
                 "title": "감싸는 선언으로 이동",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.pinHighlight",
                 "title": "사용처 강조 고정 · 해제",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.clearHighlights",
                 "title": "고정한 강조 모두 지우기",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.addMissingInitializers",
                 "title": "빠진 멤버 초기화 추가",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.sortInitializers",
                 "title": "초기화 목록을 선언 순서로 정렬",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.changeSignature",
                 "title": "함수 시그니처 변경…",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.syncSignature",
                 "title": "선언 · 정의를 이 시그니처에 맞추기",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateDefinitions",
                 "title": "정의 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateDeclaration",
                 "title": "선언 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.addForwardDeclaration",
                 "title": "전방 선언 추가",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.addInclude",
                 "title": "#include 추가",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateAccessors",
                 "title": "getter · setter 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.inline",
                 "title": "인라인(변수 · 함수 · 형식 별칭)",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.introduceField",
                 "title": "멤버 만들기…",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.introduceTypedef",
                 "title": "형식 별칭 만들기…",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.introduceNamespaceAlias",
                 "title": "namespace 별칭 만들기…",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.safeDelete",
                 "title": "안전 삭제",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.sortDefinitions",
                 "title": "정의를 선언 순서로 정렬",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.makeDefault",
                 "title": "= default 로 바꾸기",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.makeDelete",
                 "title": "= delete 로 바꾸기",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.makePure",
                 "title": "순수 가상(= 0)으로 바꾸기",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateEquality",
                 "title": "== · != 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateRelational",
                 "title": "< · > · <= · >= 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateStream",
                 "title": "스트림 출력 << 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateHash",
                 "title": "std::hash 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateSwap",
                 "title": "swap 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateOverrides",
                 "title": "가상 함수 재정의…",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.createDerivedClass",
                 "title": "파생 클래스 만들기…",
-                "category": "clangd Assist"
-            },
-            {
-                "command": "clangdAssist.generateMock",
-                "title": "Google Mock 클래스 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateDocComment",
                 "title": "문서 주석 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.generateFromUsage",
                 "title": "사용에서 선언 생성",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.toIf",
                 "title": "?: 를 if 로",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.toConditional",
                 "title": "if 를 ?: 로",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.mergeIf",
                 "title": "중첩 if 합치기",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.invertIf",
                 "title": "조건을 부정하고 가지 바꾸기",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.deMorgan",
                 "title": "De Morgan 적용",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.splitDeclaration",
                 "title": "선언과 대입 나누기",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.joinDeclaration",
                 "title": "선언과 대입 합치기",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "clangdAssist.moveToFolder",
                 "title": "파일을 다른 폴더로 옮기기(#include 갱신)…",
-                "category": "clangd Assist"
+                "category": "clangd Assist",
+                "enablement": "config.clangdAssist.enabled"
             },
             {
                 "command": "commentFold.toggle",
-                "title": "Toggle Comments",
+                "title": "주석 접기 · 펴기",
                 "category": "Comment Fold",
                 "icon": "$(fold)",
-                "enablement": "commentFold.isSupported"
+                "enablement": "config.commentFold.enabled && commentFold.isSupported"
             },
             {
                 "command": "commentFold.toggleHeader",
-                "title": "Toggle File Header Comments",
+                "title": "파일 머리 주석 접기 · 펴기",
                 "category": "Comment Fold",
-                "enablement": "commentFold.isSupported"
+                "enablement": "config.commentFold.enabled && commentFold.isSupported"
             },
             {
                 "command": "commentFold.toggleDoc",
-                "title": "Toggle Documentation Comments",
+                "title": "문서 주석 접기 · 펴기",
                 "category": "Comment Fold",
-                "enablement": "commentFold.isSupported"
+                "enablement": "config.commentFold.enabled && commentFold.isSupported"
             },
             {
                 "command": "commentFold.togglePlain",
-                "title": "Toggle Plain Comments",
+                "title": "그 밖의 주석 접기 · 펴기",
                 "category": "Comment Fold",
-                "enablement": "commentFold.isSupported"
+                "enablement": "config.commentFold.enabled && commentFold.isSupported"
             },
             {
                 "command": "launchArgs.refresh",
-                "title": "Rescan Source (reload profile)",
+                "title": "소스 다시 읽기",
                 "category": "Launch Args",
                 "icon": "$(refresh)",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "launchArgs.copyCommandLine",
-                "title": "Copy Command Line",
+                "title": "명령줄 복사",
                 "category": "Launch Args",
                 "icon": "$(copy)",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "launchArgs.run",
-                "title": "Run Launch Target Without Shell",
+                "title": "셸 없이 실행",
                 "category": "Launch Args",
                 "icon": "$(play)",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "launchArgs.debug",
-                "title": "Debug With CMake Tools",
+                "title": "CMake Tools 로 디버그",
                 "category": "Launch Args",
                 "icon": "$(debug-alt)",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "launchArgs.pickEntry",
-                "title": "Add or Change an Argument…",
+                "title": "인자 더하기 · 바꾸기…",
                 "category": "Launch Args",
                 "icon": "$(search)",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "launchArgs.pickValue",
-                "title": "Pick a Value From Workspace Files…",
+                "title": "값을 작업 폴더의 파일에서 고르기…",
                 "category": "Launch Args",
                 "icon": "$(folder-opened)",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "launchArgs.loadPreset",
-                "title": "Load Preset…",
+                "title": "프리셋 불러오기…",
                 "category": "Launch Args",
                 "icon": "$(list-selection)",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "launchArgs.savePreset",
-                "title": "Save Current Arguments as Preset…",
+                "title": "지금 인자를 프리셋으로 저장…",
                 "category": "Launch Args",
                 "icon": "$(save)",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "launchArgs.deletePreset",
-                "title": "Delete Preset…",
+                "title": "프리셋 지우기…",
                 "category": "Launch Args",
                 "icon": "$(trash)",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "launchArgs.disableAll",
-                "title": "Turn Off Every Argument",
+                "title": "모든 인자 끄기",
                 "category": "Launch Args",
                 "icon": "$(clear-all)",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "launchArgs.resetState",
-                "title": "Delete Saved State (values · presets · recent values)",
+                "title": "저장한 상태 지우기(값 · 프리셋 · 최근 값)",
                 "category": "Launch Args",
-                "enablement": "launchArgs.isActive"
+                "enablement": "config.launchArgs.enabled && launchArgs.isActive"
             },
             {
                 "command": "shaderAssist.showMaterials",
-                "title": "Find Materials by Macro or Switch",
-                "category": "Shader Assist"
+                "title": "매크로나 스위치를 켜는 머티리얼 찾기",
+                "category": "Shader Assist",
+                "enablement": "config.shaderAssist.enabled"
             },
             {
                 "command": "shaderAssist.updateServerConfig",
-                "title": "Update Shader Server Config",
-                "category": "Shader Assist"
+                "title": "셰이더 서버 설정 쓰기",
+                "category": "Shader Assist",
+                "enablement": "config.shaderAssist.enabled"
             },
             {
                 "command": "shaderAssist.showOutput",
-                "title": "Show Output",
-                "category": "Shader Assist"
+                "title": "출력 보기",
+                "category": "Shader Assist",
+                "enablement": "config.shaderAssist.enabled"
             }
         ],
         "keybindings": [
@@ -427,14 +470,9 @@
             ],
             "view/title": [
                 {
-                    "command": "launchArgs.debug",
+                    "command": "launchArgs.refresh",
                     "when": "view == launchArgsView",
-                    "group": "navigation@1"
-                },
-                {
-                    "command": "launchArgs.run",
-                    "when": "view == launchArgsView",
-                    "group": "navigation@2"
+                    "group": "navigation@4"
                 },
                 {
                     "command": "launchArgs.copyCommandLine",
@@ -442,9 +480,14 @@
                     "group": "navigation@3"
                 },
                 {
-                    "command": "launchArgs.refresh",
+                    "command": "launchArgs.run",
                     "when": "view == launchArgsView",
-                    "group": "navigation@4"
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "launchArgs.debug",
+                    "when": "view == launchArgsView",
+                    "group": "navigation@1"
                 },
                 {
                     "command": "launchArgs.pickEntry",
@@ -487,17 +530,27 @@
             {
                 "title": "Asset GUID",
                 "properties": {
+                    "assetGuid.enabled": {
+                        "type": "boolean",
+                        "default": true,
+                        "markdownDescription": "`guid:` 참조의 경로 표시 · 호버 · 정의로 이동과 에셋 검색을 켭니다."
+                    },
                     "assetGuid.showPaths": {
                         "type": "boolean",
                         "default": true,
                         "scope": "language-overridable",
-                        "description": "Show the asset path in dimmed text at the end of each line that has a guid: reference. Hover and Go to Definition work either way."
+                        "markdownDescription": "`guid:` 참조가 있는 줄 끝에 에셋 경로를 흐린 글로 보입니다. 호버와 정의로 이동은 이 설정과 상관없이 됩니다."
                     }
                 }
             },
             {
                 "title": "clangd Assist",
                 "properties": {
+                    "clangdAssist.enabled": {
+                        "type": "boolean",
+                        "default": true,
+                        "markdownDescription": "clangd 를 보조하는 C++ 이동 · 리팩터링 · 코드 생성 명령과 전구를 켭니다."
+                    },
                     "clangdAssist.initializerList.style": {
                         "type": "string",
                         "enum": [
@@ -536,6 +589,11 @@
             {
                 "title": "Comment Fold",
                 "properties": {
+                    "commentFold.enabled": {
+                        "type": "boolean",
+                        "default": true,
+                        "markdownDescription": "주석 접기 범위 · 토글 명령 · 상태 표시줄 단추를 켭니다."
+                    },
                     "commentFold.types": {
                         "type": "array",
                         "items": {
@@ -545,9 +603,9 @@
                                 "plain"
                             ],
                             "enumDescriptions": [
-                                "The file header: comments before the first line of code (#pragma once does not count as code) and any comment with an @file or \\file tag.",
-                                "Documentation comments: runs of /// or //! lines and /** */ or /*! */ blocks.",
-                                "Every other comment: runs of // lines and /* */ blocks."
+                                "파일 머리: 첫 코드 줄 앞의 주석(#pragma once 는 코드로 치지 않습니다)과 @file · \\file 태그가 든 주석.",
+                                "문서 주석: /// · //! 줄 묶음과 /** */ · /*! */ 블록.",
+                                "그 밖의 주석: // 줄 묶음과 /* */ 블록."
                             ]
                         },
                         "uniqueItems": true,
@@ -557,40 +615,60 @@
                             "plain"
                         ],
                         "scope": "language-overridable",
-                        "markdownDescription": "The types of comment that **Toggle Comments** (and `#commentFold.foldOnOpen#`) folds. Leave a type out to keep it visible, e.g. `[\"doc\", \"plain\"]` keeps the file header open. Each type also has its own toggle command."
+                        "markdownDescription": "**주석 접기 · 펴기**(와 `#commentFold.foldOnOpen#`)가 접는 주석의 종류입니다. 뺀 종류는 열어 둡니다. 예를 들어 `[\"doc\", \"plain\"]` 은 파일 머리를 열어 둡니다. 종류마다 따로 접는 명령도 있습니다."
                     },
                     "commentFold.foldOnOpen": {
                         "type": "boolean",
                         "default": false,
                         "scope": "language-overridable",
-                        "markdownDescription": "Fold comments (the types in `#commentFold.types#`) when a C, C++ or HLSL file is opened for the first time in this window. A file whose state is remembered (`#commentFold.rememberState#`) opens the way you left it instead."
+                        "markdownDescription": "이 창에서 C · C++ · HLSL 파일을 처음 열 때 주석(`#commentFold.types#` 의 종류)을 접습니다. 접은 상태를 기억한 파일(`#commentFold.rememberState#`)은 기억대로 엽니다."
                     },
                     "commentFold.rememberState": {
                         "type": "boolean",
                         "default": true,
                         "scope": "language-overridable",
-                        "markdownDescription": "Remember per file which types of comment you folded, and fold them again when the file is reopened - also after the window is reloaded. Stored in the workspace state for the most recently toggled files."
+                        "markdownDescription": "파일마다 어느 종류의 주석을 접었는지 기억해, 다시 열 때(창을 다시 읽은 뒤에도) 그대로 접습니다. 가장 최근에 접거나 편 파일부터 작업 영역 저장소에 둡니다."
                     },
                     "commentFold.minimumLineCount": {
                         "type": "integer",
                         "default": 2,
                         "minimum": 2,
                         "scope": "language-overridable",
-                        "description": "Fold only comments (a block comment or a run of // lines) that span at least this many lines."
+                        "description": "이 줄 수 이상인 주석(블록 주석이나 이어진 // 줄 묶음)만 접습니다."
                     }
                 }
             },
             {
                 "title": "Launch Args",
                 "properties": {
+                    "launchArgs.enabled": {
+                        "type": "boolean",
+                        "default": true,
+                        "markdownDescription": "실행 인자 패널과 디버그 구성의 인자 주입을 켭니다."
+                    },
                     "launchArgs.catalog": {
                         "scope": "resource",
-                        "markdownDescription": "What to scan for the argument catalog: a profile object, or a workspace-relative path to a profile JSON file. Without it only custom arguments, environment variables and presets are available. See the extension README (`Profiles/SwEngine.json` is a full example).",
+                        "markdownDescription": "인자 목록을 어디서 읽을지 정합니다: 프로필 객체, 또는 작업 폴더 기준 프로필 JSON 경로. 없으면 사용자 인자 · 환경 변수 · 프리셋만 쓸 수 있습니다. 확장 README 의 \"Launch Args\" 를 보세요(`Profiles/SwEngine.json` 이 온전한 예입니다).",
                         "default": "",
                         "type": [
                             "string",
                             "object"
                         ]
+                    }
+                }
+            },
+            {
+                "title": "Shader Assist",
+                "properties": {
+                    "shaderAssist.enabled": {
+                        "type": "boolean",
+                        "default": true,
+                        "markdownDescription": "저장한 셰이더의 진단 · 정의로 이동 · 호버와 머티리얼 찾기를 켭니다."
+                    },
+                    "shaderAssist.symbolProviders": {
+                        "type": "boolean",
+                        "default": true,
+                        "markdownDescription": "HLSL 의 정의로 이동과 호버를 냅니다. HLSL 언어 서버(shader-validator)의 것과 겹쳐 같은 자리가 두 번 보이면 끕니다."
                     }
                 }
             }
@@ -610,7 +688,7 @@
                     "id": "launchArgsView",
                     "name": "인자",
                     "type": "webview",
-                    "when": "launchArgs.isActive"
+                    "when": "config.launchArgs.enabled && launchArgs.isActive"
                 }
             ]
         },
@@ -623,7 +701,7 @@
                 "properties": {
                     "target": {
                         "type": "string",
-                        "description": "Executable started with the arguments chosen in the Launch Args view."
+                        "description": "실행 인자 패널에서 고른 인자로 시작할 실행 파일."
                     }
                 }
             }
@@ -640,10 +718,10 @@
                                     "replace"
                                 ],
                                 "enumDescriptions": [
-                                    "Add the arguments and environment chosen in the Launch Args view after this configuration's args.",
-                                    "Use only the arguments chosen in the Launch Args view (this configuration's args are ignored)."
+                                    "이 구성의 args 뒤에 실행 인자 패널에서 고른 인자와 환경 변수를 붙입니다.",
+                                    "이 구성의 args 대신 실행 인자 패널에서 고른 인자를 씁니다."
                                 ],
-                                "markdownDescription": "Launch Args: inject the arguments and environment variables chosen in the sidebar when this configuration starts."
+                                "markdownDescription": "Launch Args: 이 구성을 시작할 때 실행 인자 패널에서 고른 인자와 환경 변수를 넣습니다."
                             }
                         }
                     }
@@ -660,10 +738,10 @@
                                     "replace"
                                 ],
                                 "enumDescriptions": [
-                                    "Add the arguments and environment chosen in the Launch Args view after this configuration's args.",
-                                    "Use only the arguments chosen in the Launch Args view (this configuration's args are ignored)."
+                                    "이 구성의 args 뒤에 실행 인자 패널에서 고른 인자와 환경 변수를 붙입니다.",
+                                    "이 구성의 args 대신 실행 인자 패널에서 고른 인자를 씁니다."
                                 ],
-                                "markdownDescription": "Launch Args: inject the arguments and environment variables chosen in the sidebar when this configuration starts."
+                                "markdownDescription": "Launch Args: 이 구성을 시작할 때 실행 인자 패널에서 고른 인자와 환경 변수를 넣습니다."
                             }
                         }
                     }
@@ -680,10 +758,10 @@
                                     "replace"
                                 ],
                                 "enumDescriptions": [
-                                    "Add the arguments and environment chosen in the Launch Args view after this configuration's args.",
-                                    "Use only the arguments chosen in the Launch Args view (this configuration's args are ignored)."
+                                    "이 구성의 args 뒤에 실행 인자 패널에서 고른 인자와 환경 변수를 붙입니다.",
+                                    "이 구성의 args 대신 실행 인자 패널에서 고른 인자를 씁니다."
                                 ],
-                                "markdownDescription": "Launch Args: inject the arguments and environment variables chosen in the sidebar when this configuration starts."
+                                "markdownDescription": "Launch Args: 이 구성을 시작할 때 실행 인자 패널에서 고른 인자와 환경 변수를 넣습니다."
                             }
                         }
                     }

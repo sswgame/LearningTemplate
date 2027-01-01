@@ -34,7 +34,7 @@ from common.repo_index import Facts, LintScope, get_repo_digest, list_repo_files
 from lint.lint_rule import LintRule
 
 CLAIM_ROOTS = (SOURCE_ROOT, TEST_ROOT, "Scripts/", "cmake/", "CMakeLists.txt")   # 주석을 판정하는 곳
-CPP_SUFFIXES = (".h", ".cpp", ".inl", ".xxx", ".hlsl", ".hlsli", ".js", ".in")
+CPP_SUFFIXES = (".h", ".cpp", ".inl", ".xxx", ".hlsl", ".hlsli", ".js", ".ts", ".in")
 HASH_SUFFIXES = (".cmake", ".sh", ".toml", "CMakeLists.txt")
 DATA_SUFFIXES = (".json",)
 VOCABULARY_SKIP = ("Scripts/lint/rules/comment_refs.py", "Scripts/Test/lint/test_comment_refs.py")

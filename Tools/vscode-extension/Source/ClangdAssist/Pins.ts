@@ -1,4 +1,4 @@
-// 고정한 사용처 강조의 상태(문서 하나). 그리기와 이벤트는 VS Code 배선(src/highlights.ts)이 한다.
+// 고정한 사용처 강조의 상태(문서 하나). 그리기와 이벤트는 VS Code 배선(Highlights.ts)이 한다.
 import type { Position, Range } from '../Common/CppText';
 
 /** 강조 한 곳. write 는 값을 쓰는 곳(대입 · 증감) */
@@ -11,7 +11,7 @@ export interface Mark {
 
 export interface Pin {
     /** 색 칸 번호 */
-    slot: number;
+    color: number;
     /** 다시 물을 때 쓰는 자리(강조 한 곳의 시작) */
     anchor: Position;
     marks: Mark[];
@@ -45,7 +45,7 @@ export function shiftPosition(p: Position, change: TextChange, stick: 'left' | '
 export class PinBoard {
     private pins: Pin[] = [];
 
-    constructor(private readonly slots: number) {}
+    constructor(private readonly colorCount: number) {}
 
     get all(): readonly Pin[] {
         return this.pins;
@@ -60,12 +60,12 @@ export class PinBoard {
     }
 
     pin(position: Position, marks: Mark[]): Pin {
-        if (this.pins.length >= this.slots) this.pins.shift();
-        const used = new Set(this.pins.map(pin => pin.slot));
-        let slot = 0;
-        while (used.has(slot)) slot++;
+        if (this.pins.length >= this.colorCount) this.pins.shift();
+        const used = new Set(this.pins.map(pin => pin.color));
+        let color = 0;
+        while (used.has(color)) color++;
         const anchor = marks.find(mark => containsPosition(mark.range, position))?.range.start ?? position;
-        const pin: Pin = { slot, anchor, marks };
+        const pin: Pin = { color, anchor, marks };
         this.pins.push(pin);
         return pin;
     }

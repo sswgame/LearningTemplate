@@ -4,8 +4,7 @@ import { templateHeads } from '../Text/Signature';
 import { includeEdits } from '../Ast';
 import { classAt, Member } from '../ClassModel';
 import { publicEdit } from './Generate';
-import { Edits } from './Inline';
-import { emptyResult, FeatureResult, Host, Session } from '../Host';
+import { Edits, emptyResult, FeatureResult, Host, Session } from '../Host';
 
 export type OperatorType = 'equality' | 'relational' | 'stream' | 'hash' | 'swap';
 

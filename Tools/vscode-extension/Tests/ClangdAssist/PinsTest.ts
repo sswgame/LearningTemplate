@@ -25,13 +25,13 @@ test('위치 옮기기: 앞의 편집만 밀고, 지워진 구간 안은 시작�
 test('고정: 빈 색 칸을 쓰고, 고정한 심볼 위에서는 풀고, 칸이 차면 가장 오래된 것을 푼다', () => {
     const board = new PinBoard(2);
     const first = board.pin(at(3, 6), [mark(1, 4, 9), mark(3, 4, 9, true)]);
-    assert.deepEqual([first.slot, first.anchor], [0, at(3, 4)], '다시 물을 자리는 그 강조의 시작');
-    assert.equal(board.pin(at(8, 2), [mark(8, 0, 3)]).slot, 1);
+    assert.deepEqual([first.color, first.anchor], [0, at(3, 4)], '다시 물을 자리는 그 강조의 시작');
+    assert.equal(board.pin(at(8, 2), [mark(8, 0, 3)]).color, 1);
     assert.equal(board.release(at(20, 0)), false);
     assert.equal(board.release(at(1, 9)), true, '같은 심볼의 다른 사용처 위에서도 풀린다');
-    assert.deepEqual(board.all.map(p => p.slot), [1]);
-    assert.equal(board.pin(at(5, 0), [mark(5, 0, 2)]).slot, 0, '풀린 칸을 다시 쓴다');
-    assert.equal(board.pin(at(6, 0), [mark(6, 0, 2)]).slot, 1, '칸이 차면 가장 오래된 고정(칸 1)을 밀어낸다');
+    assert.deepEqual(board.all.map(p => p.color), [1]);
+    assert.equal(board.pin(at(5, 0), [mark(5, 0, 2)]).color, 0, '풀린 칸을 다시 쓴다');
+    assert.equal(board.pin(at(6, 0), [mark(6, 0, 2)]).color, 1, '칸이 차면 가장 오래된 고정(칸 1)을 밀어낸다');
     assert.deepEqual(board.all.map(p => spans(p.marks)[0]), ['5:0-2', '6:0-2']);
     board.clear();
     assert.equal(board.all.length, 0);

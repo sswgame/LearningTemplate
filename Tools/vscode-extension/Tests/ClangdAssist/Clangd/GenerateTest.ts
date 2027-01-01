@@ -1,79 +1,153 @@
-// 선언 · 정의 맞추기, safe delete, 연산자 생성, 식 다시 쓰기, 뼈대 생성, 파일 옮기기를 실제 clangd 로.
+// 생성자 초기화 · 정의 · getter · 연산자 · 재정의 · 사용에서 선언 생성을 실제 clangd 로.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, renameSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { generateAccessors } from '../../../Source/ClangdAssist/Refactor/Generate';
+import { kDefaultStyle } from '../../../Source/ClangdAssist/Text/InitializerList';
+import { addMissingInitializers, sortInitializers } from '../../../Source/ClangdAssist/Refactor/Constructors';
+import { generateAccessors, generateDefinitions } from '../../../Source/ClangdAssist/Refactor/Generate';
 import { introduceField, introduceNamespaceAlias, introduceTypedef } from '../../../Source/ClangdAssist/Refactor/Introduce';
-import { moveToFolder } from '../../../Source/ClangdAssist/Refactor/MoveFile';
 import { generateOperators, OperatorType } from '../../../Source/ClangdAssist/Refactor/Operators';
-import { rewrite, Rewrite } from '../../../Source/ClangdAssist/Refactor/Rewrite';
-import { safeDelete } from '../../../Source/ClangdAssist/Refactor/SafeDelete';
-import {
-    createDerivedClass, generateDocComment, generateFromUsage, generateMock, generateOverrides, overridable,
-} from '../../../Source/ClangdAssist/Refactor/Scaffold';
-import { syncSignature } from '../../../Source/ClangdAssist/Refactor/SyncSignature';
-import { at, options, select, withProject, write } from './ClangdProject';
+import { createDerivedClass, generateDocComment, generateFromUsage, generateOverrides, overridable } from '../../../Source/ClangdAssist/Refactor/Scaffold';
+import { fakeUi } from '../FakeUi';
+import { at, invoke, kClangdPath, kTestParams, select, withProject, write } from './ClangdProject';
+import { StdioHost } from './StdioHost';
+import { kWidgetHeader, kWidgetSource } from './Widget';
 
-test('손으로 고친 정의에 선언을 맞추고 반대 방향도 맞춘다', options, async () => {
-    const header = `#pragma once
-struct Meter
-{
-    int read( int unit = 1 ) const;
-    void reset( int value );
-};
-`;
-    const source = `#include "meter.h"
+test('빠진 멤버 초기화를 모든 생성자에 선언 순서로 넣고 정렬한다', kTestParams, async () => {
+    await withProject({ 'widget.h': kWidgetHeader, 'widget.cpp': kWidgetSource }, async ({ host, root, uri, read, check }) => {
+        const added = await addMissingInitializers(host, uri('widget.h'), at(kWidgetHeader, 'class Widget', 7), kDefaultStyle);
+        write(added);
+        const header = read('widget.h');
+        const source = read('widget.cpp');
+        assert.ok(header.includes(`    Widget( int count, const int& limit )
+        : Base( count )
+        , _count( count )
+        , _flag{}
+        , _limit{ limit }
+        , _values{}
+    {} // 한글 주석`), header);
+        assert.ok(header.includes('Widget( char ) : Widget() {}'), '위임 생성자는 그대로');
+        assert.ok(!header.includes('_scale{'), '헤더 기본값이 있는 멤버는 제외');
+        assert.ok(source.includes(`Widget::Widget()
+    : _count{}
+    , _flag{ 1 }
+    , Base{ 0 }
+    , _limit{ kLimit }
+    , _values{}
+{`), source);
 
-long Meter::read( long unit, bool raw ) noexcept { return raw ? unit : 0; }
-
-void Meter::reset( int start ) { (void)start; }
-`;
-    await withProject({ 'meter.cpp': source, 'meter.h': header }, async ({ host, uri, read, check }) => {
-        write(await syncSignature(host, uri('meter.cpp'), at(source, 'read(')));
-        assert.ok(read('meter.h').includes('long read( long unit = 1, bool raw ) const') === false, read('meter.h'));
-        assert.ok(read('meter.h').includes('long read( long unit, bool raw ) noexcept;'), read('meter.h'));
-        await check(['meter.cpp']);
+        const fresh = new StdioHost(kClangdPath, root);
+        try {
+            await fresh.start();
+            await fresh.open(fresh.uri('widget.cpp'));
+            await fresh.open(fresh.uri('widget.h'));
+            write(await sortInitializers(fresh, fresh.uri('widget.cpp'), at(source, 'Widget::Widget', 8), kDefaultStyle));
+        } finally {
+            await fresh.stop();
+        }
+        const sorted = read('widget.cpp');
+        assert.ok(sorted.includes(`    : Base{ 0 }
+    , _count{}
+    , _flag{ 1 }
+    , _limit{ kLimit }
+    , _values{}
+{`), sorted);
+        await check(['widget.cpp']);
     });
-    await withProject({ 'meter.cpp': source.replace('long Meter::read( long unit, bool raw ) noexcept { return raw ? unit : 0; }', 'int Meter::read( int unit ) const { return unit; }'), 'meter.h': header },
-        async ({ host, uri, read, check }) => {
-            write(await syncSignature(host, uri('meter.h'), at(header, 'reset')));
-            assert.ok(read('meter.cpp').includes('void Meter::reset( int value ) { (void)value; }'), read('meter.cpp'));
-            await check(['meter.cpp']);
-        });
 });
 
-test('safe delete: 쓰는 곳이 있으면 알리고 없으면 선언과 정의를 지운다', options, async () => {
+test('헤더 기본값 있는 함수 포인터는 빼고, 비트 필드는 이동하지 않고, 인자는 철자가 달라도 맞춘다', kTestParams, async () => {
     const header = `#pragma once
-struct Tool
+#include <utility>
+namespace ns { struct Tag {}; }
+struct Mixed
 {
-    /// 안 쓰는 것
-    void unused();
-    void used();
+    Mixed( Mixed&& other ) {}
+    Mixed( unsigned count, const ns::Tag& tag ) {}
+    using Byte = unsigned char;
+    Byte flag : 1;
+    unsigned count;
+    ns::Tag tag;
+    void ( *callback )( int ) = nullptr;
+    union { int asInt; float asFloat; };
 };
 `;
-    const source = `#include "tool.h"
+    await withProject({ 'mixed.h': header, 'mixed.cpp': '#include "mixed.h"\n' }, async ({ host, uri, read, check }) => {
+        const result = await addMissingInitializers(host, uri('mixed.h'), at(header, 'struct Mixed', 8), kDefaultStyle);
+        write(result);
+        const changed = read('mixed.h');
+        assert.ok(changed.includes(': flag{ other.flag }\n        , count{ std::move( other.count ) }'), changed);
+        assert.ok(changed.includes(': flag{}\n        , count{ count }\n        , tag{ tag }'), changed);
+        assert.ok(!changed.includes('callback{'), changed);
+        assert.ok(result.unresolved.some(u => u.reason.includes('union')), JSON.stringify(result.unresolved));
+        await check(['mixed.cpp']);
+    });
+});
 
-void Tool::unused() {}
-
-void Tool::used() {}
-
-void run( Tool& tool ) { tool.used(); }
+test('복사 · 이동 생성자는 원본의 멤버로 초기화한다', kTestParams, async () => {
+    const header = `#pragma once
+#include <utility>
+template <typename T>
+struct Holder {};
+struct Item : Holder<int>
+{
+    Item( const Item& other ) : Holder<int>{} {}
+    Item( Item&& other ) noexcept : Holder<int>{} {}
+    Item( int count ) : Holder<int>{} {}
+    int count;
+    int* data;
+};
 `;
-    await withProject({ 'tool.cpp': source, 'tool.h': header }, async ({ host, uri, read, check }) => {
-        const refused = await safeDelete(host, uri('tool.cpp'), at(source, 'used(); }'));
-        assert.equal(refused.edits.size, 0);
-        assert.ok(refused.unresolved.length > 0, refused.message);
-        write(await safeDelete(host, uri('tool.h'), at(header, 'unused')));
-        assert.ok(!read('tool.h').includes('unused') && !read('tool.h').includes('안 쓰는'), read('tool.h'));
-        assert.ok(!read('tool.cpp').includes('unused'), read('tool.cpp'));
-        await check(['tool.cpp']);
+    await withProject({ 'item.h': header, 'item.cpp': '#include "item.h"\n' }, async ({ host, uri, read, check }) => {
+        write(await addMissingInitializers(host, uri('item.h'), at(header, 'struct Item', 8), kDefaultStyle));
+        const changed = read('item.h');
+        assert.ok(changed.includes('        , count{ other.count }\n        , data{ other.data }'), changed);
+        assert.ok(changed.includes('        , count{ std::move( other.count ) }'), changed);
+        assert.ok(changed.includes('        , count{ count }\n        , data{}'), changed);
+        await check(['item.cpp']);
+    });
+});
+
+test('정의 생성과 getter · setter', kTestParams, async () => {
+    const header = `#pragma once
+namespace game
+{
+class Actor
+{
+public:
+    enum class State { Idle };
+    Actor( int hp = 3 );
+    State getState() const noexcept;
+    static void reset();
+
+private:
+    int _hp;
+    const char* _name;
+};
+}
+`;
+    const source = `#include "actor.h"
+
+namespace game
+{
+}
+`;
+    await withProject({ 'actor.h': header, 'actor.cpp': source }, async ({ host, uri, read, check }) => {
+        write(await generateDefinitions(host, uri('actor.h'), at(header, 'class Actor', 7)));
+        const generated = read('actor.cpp');
+        assert.ok(generated.includes('Actor::Actor( int hp )\n{}'), generated);
+        assert.ok(generated.includes('Actor::State Actor::getState() const noexcept\n{'), generated);
+        assert.ok(generated.includes('void Actor::reset()\n{'), generated);
+
+        write(await generateAccessors(host, uri('actor.h'), at(header, 'int _hp', 5), { getterPrefix: 'get', setterPrefix: 'set', indentUnit: '    ' }));
+        const withAccessors = read('actor.h');
+        assert.ok(withAccessors.includes('int getHp() const'), withAccessors);
+        assert.ok(withAccessors.indexOf('setHp') < withAccessors.indexOf('private:'), withAccessors);
+        await check(['actor.h', 'actor.cpp']);
     });
 });
 
 // 프로젝트 다섯 개가 표준 헤더를 색인한다. 빌드가 함께 돌면 몇 분이 걸린다
-test('비교 · 스트림 · 해시 · swap 생성', { ...options, timeout: 600000 }, async () => {
+test('비교 · 스트림 · 해시 · swap 생성', { ...kTestParams, timeout: 600000 }, async () => {
     const header = `#pragma once
 #include <string>
 namespace game
@@ -107,52 +181,8 @@ namespace game
     }
 });
 
-test('식 · 문장 다시 쓰기', options, async () => {
-    const code = `int pick( int a, int b, float f )
-{
-    int big = a > b ? a : b;
-    if( a > 0 )
-    {
-        if( b > 0 || a > 1 )
-        {
-            big += 1;
-        }
-    }
-    if( f < 1.0f && !( a == b ) )
-        big = 1;
-    else
-        big = 2;
-    int later;
-    later = big + 1;
-    int now = later * 2;
-    if( now > 3 )
-        return a;
-    else
-        return b;
-}
-`;
-    const cases: [Rewrite, string, string][] = [
-        ['toIf', '? a', 'int big;\n    if( a > b )\n    {\n        big = a;\n    }\n    else\n    {\n        big = b;\n    }'],
-        ['mergeIf', 'if( a > 0 )', 'if( a > 0 && ( b > 0 || a > 1 ) )\n    {\n        big += 1;\n    }'],
-        ['invertIf', 'if( f', 'if( !( f < 1.0f ) || a == b )\n        big = 2;\n    else\n        big = 1;'],
-        ['toConditional', 'if( now', 'return now > 3 ? a : b;'],
-        ['toConditional', 'if( f', 'big = f < 1.0f && !( a == b ) ? 1 : 2;'],
-        ['deMorgan', '&& !', 'if( !( !( f < 1.0f ) || a == b ) )'],
-        ['joinDeclaration', 'int later;', 'int later = big + 1;\n    int now'],
-        ['splitDeclaration', 'now =', 'int now;\n    now = later * 2;'],
-    ];
-    for (const [rewriteType, needle, expected] of cases) {
-        await withProject({ 'a.cpp': code }, async ({ host, uri, read, check }) => {
-            const result = write(await rewrite(host, uri('a.cpp'), at(code, needle), rewriteType, '    '));
-            assert.ok(read('a.cpp').includes(expected), `${rewriteType} ${result.message}\n${read('a.cpp')}`);
-            await check(['a.cpp']);
-        });
-    }
-});
-
-test('재정의 · 파생 클래스 · mock · 문서 주석', options, async () => {
+test('재정의 · 파생 클래스 · 문서 주석', kTestParams, async () => {
     const header = `#pragma once
-#define MOCK_METHOD( ret, name, args, specs ) ret name args const override
 struct Shape
 {
     virtual ~Shape() = default;
@@ -178,18 +208,37 @@ struct Square : Shape
         await check(['shape.cpp']);
     });
     await withProject({ 'shape.h': header, 'shape.cpp': source }, async ({ host, uri, read, check }) => {
-        write(await generateMock(host, uri('shape.h'), at(header, 'struct Shape', 8), '    '));
-        assert.ok(read('shape.h').includes('MOCK_METHOD( int, area, ( int ), ( const, override ) );'), read('shape.h'));
-        await check(['shape.cpp']);
-    });
-    await withProject({ 'shape.h': header, 'shape.cpp': source }, async ({ host, uri, read, check }) => {
         write(await generateDocComment(host, uri('shape.h'), at(header, 'area')));
         assert.ok(read('shape.h').includes('    /**\n     * @brief\n     * @param scale\n     * @return\n     */\n    virtual int area'), read('shape.h'));
         await check(['shape.cpp']);
     });
 });
 
-test('사용에서 함수 · 멤버 선언 생성', options, async () => {
+test('명령 표: 가상 함수 재정의는 고른 것만 넣고, 닫으면 아무것도 하지 않는다', kTestParams, async () => {
+    const header = `#pragma once
+struct Shape
+{
+    virtual ~Shape() = default;
+    virtual int area( int scale ) const;
+    virtual void draw() const = 0;
+};
+struct Square : Shape
+{
+};
+`;
+    await withProject({ 'shape.h': header, 'shape.cpp': '#include "shape.h"\n' }, async ({ host, uri, read, check }) => {
+        const position = at(header, 'struct Square', 8);
+        const closed = fakeUi([undefined]);
+        assert.equal(await invoke('generateOverrides', host, uri('shape.h'), position, closed), undefined);
+        assert.deepEqual(closed.asked, ['재정의할 함수']);
+        const ui = fakeUi([labels => labels.filter(l => l.includes('draw'))]);
+        write((await invoke('generateOverrides', host, uri('shape.h'), position, ui))!);
+        assert.ok(/void draw\(\s*\) const override;/.test(read('shape.h')) && !/area\([^)]*\) const override/.test(read('shape.h')), read('shape.h'));
+        await check(['shape.cpp']);
+    });
+});
+
+test('사용에서 함수 · 멤버 선언 생성', kTestParams, async () => {
     const code = `struct Bag
 {
     int size = 0;
@@ -219,25 +268,7 @@ int use( int count, Bag bag )
     }
 });
 
-test('파일을 옮기면 include 를 함께 고친다', options, async () => {
-    const files = {
-        'main.cpp': '#include "part/widget.h"\nWidget w;\n',
-        'part/widget.h': '#pragma once\n#include "base.h"\nstruct Widget : Base {};\n',
-        'part/base.h': '#pragma once\nstruct Base {};\n',
-    };
-    await withProject(files, async ({ host, root, uri, read, check }) => {
-        const result = write(await moveToFolder(host, uri('part/widget.h'), join(root, 'ui'), Object.keys(files).map(uri)));
-        assert.ok(result.rename);
-        mkdirSync(join(root, 'ui'));
-        renameSync(fileURLToPath(result.rename.from), fileURLToPath(result.rename.to));
-        assert.ok(existsSync(join(root, 'ui/widget.h')));
-        assert.ok(read('main.cpp').includes('#include "ui/widget.h"'), read('main.cpp'));
-        assert.ok(read('ui/widget.h').includes('#include "../part/base.h"'), read('ui/widget.h'));
-        await check(['main.cpp']);
-    });
-});
-
-test('한 줄 namespace · 템플릿에서도 문서 주석 · 사용에서 선언 · 비교 · getter 를 맞는 자리에 넣는다', options, async () => {
+test('한 줄 namespace · 템플릿에서도 문서 주석 · 사용에서 선언 · 비교 · getter 를 맞는 자리에 넣는다', kTestParams, async () => {
     const files = {
         'line.cpp': 'namespace g { void run() { helper( 1 ); } }\n',
         'tpl.h': '#pragma once\ntemplate <typename T>\nT twice( T v ) { return v + v; }\n',

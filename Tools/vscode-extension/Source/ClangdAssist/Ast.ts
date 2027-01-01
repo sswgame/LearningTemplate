@@ -1,7 +1,7 @@
 // clangd 의 textDocument/ast 를 부모 · 원문 오프셋이 달린 나무로 바꾼다. https://clangd.llvm.org/extensions#ast
 import { Conditionals } from './Text/Blocks';
 import { eolOf, maskCode } from '../Common/CppText';
-import { AstNode, Document, Session, SymbolKind, symbolPath, contains } from './Host';
+import { AstNode, Document, Session, SymbolKind, symbolsAt } from './Host';
 
 export interface Tree {
     node: AstNode;
@@ -30,6 +30,17 @@ export async function treeOf(session: Session, document: Document): Promise<Tree
 export function* walk(tree: Tree): Generator<Tree> {
     yield tree;
     for (const child of tree.children) yield* walk(child);
+}
+
+/** 먼저 만나는(바깥 · 앞) 조건에 맞는 마디 */
+export function findNode(node: AstNode | null | undefined, test: (n: AstNode) => boolean): AstNode | undefined {
+    if (!node) return undefined;
+    if (test(node)) return node;
+    for (const child of node.children ?? []) {
+        const found = findNode(child, test);
+        if (found) return found;
+    }
+    return undefined;
 }
 
 /** [start, end] 를 담는 가장 좁은 노드(같으면 안쪽). test 로 종류를 거른다. */
@@ -104,17 +115,17 @@ export function isRead(reference: Tree): boolean {
     return parent.node.detail === 'LValueToRValue' || (parent.node.detail === 'NoOp' && /^const\b/.test(typeOf(parent)));
 }
 
-const ATOMIC = new Set(['DeclRef', 'IntegerLiteral', 'FloatingLiteral', 'StringLiteral', 'CharacterLiteral', 'CXXBoolLiteral', 'CXXNullPtrLiteral',
+const kSetAtomicNode = new Set(['DeclRef', 'IntegerLiteral', 'FloatingLiteral', 'StringLiteral', 'CharacterLiteral', 'CXXBoolLiteral', 'CXXNullPtrLiteral',
     'Paren', 'Call', 'CXXMemberCall', 'Member', 'ArraySubscript', 'CXXFunctionalCast', 'CXXStaticCast', 'CXXConstruct', 'CXXTemporaryObject', 'CXXThis']);
-const TIGHT = new Set(['BinaryOperator', 'CompoundAssignOperator', 'UnaryOperator', 'Member', 'ArraySubscript', 'ConditionalOperator', 'CStyleCast',
+const kSetTightNode = new Set(['BinaryOperator', 'CompoundAssignOperator', 'UnaryOperator', 'Member', 'ArraySubscript', 'ConditionalOperator', 'CStyleCast',
     'CXXOperatorCall', 'CXXMemberCall']);
 
-export const isAtomic = (expression: Tree): boolean => ATOMIC.has(written(expression).nodeType);
+export const isAtomic = (expression: Tree): boolean => kSetAtomicNode.has(written(expression).nodeType);
 
 /** expression 의 글을 use 자리에 넣을 때 괄호가 필요한가 */
 export function substituted(expression: Tree, text: string, use: Tree): string {
     const parent = outerParent(use);
-    return !isAtomic(expression) && parent && TIGHT.has(parent.nodeType) ? `( ${text} )` : text;
+    return !isAtomic(expression) && parent && kSetTightNode.has(parent.nodeType) ? `( ${text} )` : text;
 }
 
 /** offset 이 함수 꼴 매크로의 인자 안인가(인자는 여러 번 평가되거나 문자열이 될 수 있다). */
@@ -137,8 +148,7 @@ export async function insideMacro(session: Session, document: Document, offset: 
 
 /** offset 을 감싸는 namespace 들(`a::b::`) */
 export function namespaceAt(document: Document, offset: number): string {
-    const position = document.lines.positionAt(offset);
-    return (symbolPath(document.symbols, s => contains(s.range, position)) ?? [])
+    return symbolsAt(document.symbols, document.lines.positionAt(offset))
         .filter(s => s.kind === SymbolKind.Namespace && s.name !== '(anonymous namespace)').map(s => `${s.name}::`).join('');
 }
 

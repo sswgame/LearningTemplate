@@ -9,14 +9,14 @@ import { rewrite } from '../../../Source/ClangdAssist/Refactor/Rewrite';
 import { safeDelete } from '../../../Source/ClangdAssist/Refactor/SafeDelete';
 import { sortDefinitions } from '../../../Source/ClangdAssist/Refactor/SortDefinitions';
 import { addSpecifier } from '../../../Source/ClangdAssist/Refactor/Specifiers';
-import { at, options, select, withProject, write } from './ClangdProject';
+import { at, kTestParams, select, withProject, write } from './ClangdProject';
 
 const refused = (result: FeatureResult, what: string): void => {
     assert.equal(result.edits.size, 0, what);
     assert.ok(result.message || result.unresolved.length, what);
 };
 
-test('지울 때 앞의 코드 줄은 주석으로 보지 않고, 블록 주석은 통째로 가져간다', options, async () => {
+test('지울 때 앞의 코드 줄은 주석으로 보지 않고, 블록 주석은 통째로 가져간다', kTestParams, async () => {
     const code = `void run( int* out )
 {
     *out = 1;
@@ -46,7 +46,7 @@ void gone2() {}
     });
 });
 
-test('평가 조건 · 횟수 · 이름이 바뀌는 곳은 고치지 않는다', options, async () => {
+test('평가 조건 · 횟수 · 이름이 바뀌는 곳은 고치지 않는다', kTestParams, async () => {
     const code = `struct Lock { Lock( int ); };
 int next();
 bool both( bool a, bool b ) { return a && b; }
@@ -87,7 +87,7 @@ struct S
     });
 });
 
-test('순수 가상 소멸자 거절, 뒤 주석은 정의와 함께, include 는 앞 묶음 뒤', options, async () => {
+test('순수 가상 소멸자 거절, 뒤 주석은 정의와 함께, include 는 앞 묶음 뒤', kTestParams, async () => {
     const header = `#pragma once
 #include <cstddef>
 #if 0

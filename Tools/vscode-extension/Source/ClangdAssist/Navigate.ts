@@ -1,8 +1,10 @@
-// 이동: 짝 선언 · 정의, 관련 위치 목록, 이웃 멤버, 감싸는 선언.
+// 이동: 짝 선언 · 정의, 관련 위치 목록, 이웃 멤버, 감싸는 선언. 그리고 이 파일에서 쓰는 곳.
 import { maskCode, Lines, Position, Range } from '../Common/CppText';
+import { findNode } from './Ast';
 import {
-    AstNode, contains, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, Location, Session, SymbolKind, symbolPath,
+    AstNode, contains, DocumentSymbol, emptyResult, FeatureResult, functionAt, Host, isClassType, isFunctionType, Location, Session, shortPath, SymbolKind, symbolsAt,
 } from './Host';
+import type { Mark } from './Pins';
 
 const revealAt = (uri: string, at: Position): FeatureResult => ({ ...emptyResult(), reveal: { uri, range: { start: at, end: at } } });
 
@@ -24,16 +26,8 @@ export function neighborMember(symbols: DocumentSymbol[], position: Position, di
 }
 
 /** 커서를 감싸는 가장 안쪽 선언(함수 · 형식 · namespace)의 이름 자리. 이미 그 이름 위면 한 겹 바깥. */
-export function containingDeclaration(symbols: DocumentSymbol[], position: Position): Position | undefined {
-    const chain: DocumentSymbol[] = [];
-    for (let list = symbols; ;) {
-        const found = list.find(s => contains(s.range, position));
-        if (!found) break;
-        chain.push(found);
-        list = found.children ?? [];
-    }
-    return chain.reverse().find(s => !contains(s.selectionRange, position))?.selectionRange.start;
-}
+export const containingDeclaration = (symbols: DocumentSymbol[], position: Position): Position | undefined =>
+    symbolsAt(symbols, position).reverse().find(s => !contains(s.selectionRange, position))?.selectionRange.start;
 
 type MemberMove = 'next' | 'previous' | 'containing';
 
@@ -44,10 +38,6 @@ export async function goToMember(host: Host, uri: string, position: Position, mo
     if (target) return revealAt(document.uri, target);
     return emptyResult(move === 'containing' ? '감싸는 선언이 없습니다' : move === 'next' ? '다음 함수 · 형식이 없습니다' : '이전 함수 · 형식이 없습니다');
 }
-
-/** 커서를 담는 가장 안쪽 함수 */
-const functionAt = (symbols: DocumentSymbol[], position: Position): DocumentSymbol | undefined =>
-    symbolPath(symbols, s => isFunctionType(s.kind) && contains(s.range, position))?.pop();
 
 /** position 의 이름에서 선언 ↔ 정의로 건너간 자리들. clangd 는 선언 위에서는 정의를, 정의 위에서는 선언을 준다. */
 export async function counterparts(session: Session, uri: string, position: Position): Promise<Location[]> {
@@ -72,9 +62,8 @@ export async function goToCounterpart(host: Host, uri: string, position: Positio
         const [target] = await counterparts(session, document.uri, enclosing.selectionRange.start);
         if (target) return revealAt(target.uri, target.range.start);
     }
-    // 출처: https://clangd.llvm.org/extensions#switch-between-sourceheader — 없으면 "" 를 준다
-    const paired = await host.request<string | null>('textDocument/switchSourceHeader', { uri: document.uri });
-    if (paired) return { ...emptyResult(), reveal: { uri: host.canonical(paired) } };
+    const paired = await session.pairedFile(document.uri);
+    if (paired) return { ...emptyResult(), reveal: { uri: paired } };
     return emptyResult(enclosing ? '짝 선언 · 정의와 짝 파일을 찾지 못했습니다' : '짝 파일을 찾지 못했습니다');
 }
 
@@ -82,16 +71,6 @@ export interface Related { label: string; description: string; location: Locatio
 
 /** 출처: https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#typeHierarchyItem */
 interface TypeHierarchyItem { name: string; detail?: string; uri: string; range: Range; selectionRange: Range; data?: unknown }
-
-const findNode = (node: AstNode | null | undefined, test: (n: AstNode) => boolean): AstNode | undefined => {
-    if (!node) return undefined;
-    if (test(node)) return node;
-    for (const child of node.children ?? []) {
-        const found = findNode(child, test);
-        if (found) return found;
-    }
-    return undefined;
-};
 
 /**
  * 재정의한 기반 함수. clangd 는 `override` · `final` 낱말 위의 정의 이동을 기반 함수로 보낸다
@@ -102,7 +81,7 @@ async function baseFunctions(session: Session, uri: string, name: Position): Pro
     const sites = [{ uri: session.host.canonical(uri), range: { start: name, end: name } }, ...await counterparts(session, uri, name)];
     for (const site of sites) {
         const document = await session.document(site.uri);
-        const symbol = symbolPath(document.symbols, s => isFunctionType(s.kind) && contains(s.selectionRange, site.range.start))?.pop();
+        const symbol = functionAt(document.symbols, site.range.start, 'selectionRange');
         if (!symbol) continue;
         const node = await session.host.request<AstNode | null>('textDocument/ast', { textDocument: { uri: document.uri }, range: symbol.range });
         const keyword = findNode(node, n => n.role === 'attribute' && (n.kind === 'Override' || n.kind === 'Final') && !!n.range);
@@ -115,13 +94,11 @@ async function baseFunctions(session: Session, uri: string, name: Position): Pro
 const typeOf = (text: string, lines: Lines, at: Position): string =>
     (/^[^;{]*\{/.test(maskCode(text).slice(lines.offsetAt(at))) ? '정의' : '선언');
 
-const shortPath = (uri: string): string => decodeURIComponent(uri).split('/').slice(-2).join('/');
-
 /** 커서의 심볼(이름 위가 아니면 감싸는 함수 · 클래스)과 이 파일에서 갈 수 있는 곳을 한 목록으로. */
 export async function relatedPlaces(host: Host, uri: string, position: Position): Promise<Related[]> {
     const session = new Session(host);
     const document = await session.document(uri);
-    const chain = symbolPath(document.symbols, s => contains(s.range, position)) ?? [];
+    const chain = symbolsAt(document.symbols, position);
     const enclosingClass = [...chain].reverse().find(s => isClassType(s.kind));
     const onSymbol = await session.symbolInfo(document.uri, position) !== undefined;
     const anchor = onSymbol ? position : (functionAt(document.symbols, position) ?? enclosingClass)?.selectionRange.start;
@@ -155,8 +132,8 @@ export async function relatedPlaces(host: Host, uri: string, position: Position)
         anchor ? baseFunctions(session, document.uri, anchor) : [],
         anchor ? session.locations('textDocument/implementation', document.uri, anchor) : [],
         hierarchy(),
-        host.request<string | null>('textDocument/switchSourceHeader', { uri: document.uri }),
-        host.request<{ range: Range; target?: string }[] | null>('textDocument/documentLink', { textDocument: { uri: document.uri } }),
+        session.pairedFile(document.uri),
+        session.includes(document.uri),
     ]);
     for (const location of swapped) await add(undefined, location);
     for (const location of types) await add('형식 정의', location);
@@ -166,11 +143,22 @@ export async function relatedPlaces(host: Host, uri: string, position: Position)
     // 클래스 위의 implementation 은 파생 형식을 준다 — 위에서 이미 넣었으므로 함수의 재정의만 남는다
     for (const location of overrides) await add('재정의', location);
     const top: Range = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
-    if (paired) places.push({ label: '짝 파일', description: shortPath(host.canonical(paired)), location: { uri: host.canonical(paired), range: top } });
-    for (const link of links ?? []) {
-        if (!link.target) continue;
+    if (paired) places.push({ label: '짝 파일', description: shortPath(paired), location: { uri: paired, range: top } });
+    for (const link of links) {
         const written = document.text.slice(document.lines.offsetAt(link.range.start), document.lines.offsetAt(link.range.end));
-        places.push({ label: `#include ${written}`, description: shortPath(host.canonical(link.target)), location: { uri: host.canonical(link.target), range: top } });
+        places.push({ label: `#include ${written}`, description: shortPath(link.uri), location: { uri: link.uri, range: top } });
     }
     return places;
+}
+
+/** 출처: https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#documentHighlightKind — Text 1 · Read 2 · Write 3 */
+const kWriteHighlight = 3;
+
+/** 커서의 심볼을 이 파일에서 쓰는 곳(읽기 · 쓰기 구분) */
+export async function marksAt(host: Host, uri: string, position: Position): Promise<Mark[]> {
+    const document = host.canonical(uri);
+    // clangd 는 열린 문서에만 답한다
+    await host.open(document);
+    const found = await host.request<{ range: Range; kind?: number }[] | null>('textDocument/documentHighlight', { textDocument: { uri: document }, position });
+    return (found ?? []).map(highlight => ({ range: highlight.range, write: highlight.kind === kWriteHighlight }));
 }

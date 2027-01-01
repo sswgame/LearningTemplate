@@ -1,34 +1,18 @@
 // 손으로 한쪽만 고친 선언 · 정의를 커서 쪽 시그니처로 맞춘다.
 import { identifierAt, maskCode, Position } from '../../Common/CppText';
+import { nestedTypeNames } from '../ClassModel';
 import {
-    Declarator, findReturnType, joinDefaults, normalizeType, parseDeclarator, qualifierStart, qualifyNested, renderList, TRAILING_QUALIFIERS,
-} from '../Text/Signature';
-import { Edits } from './Inline';
-import {
-    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, Session, SymbolKind, symbolPath,
+    contains, Document, DocumentSymbol, Edits, emptyResult, FeatureResult, functionAt, FunctionSite, functionSite, Host, isClassType, isFunctionType, returnTypeSpan, Session, symbolPath,
 } from '../Host';
+import { joinDefaults, normalizeType, qualifierStart, qualifyNested, renderList } from '../Text/Signature';
 
-interface Site {
-    document: Document;
-    symbol: DocumentSymbol;
-    declarator: Declarator;
-    /** `)` 뒤 cv · ref · noexcept 구간 */
-    qualifiers: [number, number];
-    hasBody: boolean;
-    qualifiedName: string;
-}
+interface Site extends FunctionSite { qualifiedName: string }
 
 async function siteOf(session: Session, document: Document, symbol: DocumentSymbol): Promise<Site | undefined> {
-    const declarator = parseDeclarator(document.text, document.lines.offsetAt(symbol.selectionRange.start));
-    if (!declarator) return undefined;
-    const tail = maskCode(document.text).slice(declarator.close + 1);
+    const site = functionSite(document, symbol);
+    if (!site) return undefined;
     const info = await session.symbolInfo(document.uri, symbol.selectionRange.start);
-    return {
-        document, symbol, declarator,
-        qualifiers: [declarator.close + 1, declarator.close + 1 + TRAILING_QUALIFIERS.exec(tail)![0].length],
-        hasBody: /^[^;{]*\{/.test(tail),
-        qualifiedName: `${info?.containerName ?? ''}${declarator.name}`,
-    };
+    return { ...site, qualifiedName: `${info?.containerName ?? ''}${site.declarator.name}` };
 }
 
 function* functions(symbols: DocumentSymbol[]): Generator<DocumentSymbol> {
@@ -52,7 +36,7 @@ async function unlinked(session: Session, site: Site): Promise<boolean> {
 export async function syncSignature(host: Host, uri: string, position: Position): Promise<FeatureResult> {
     const session = new Session(host);
     const document = await session.document(uri);
-    const symbol = symbolPath(document.symbols, s => isFunctionType(s.kind) && contains(s.range, position))?.pop();
+    const symbol = functionAt(document.symbols, position);
     const source = symbol && await siteOf(session, document, symbol);
     if (!source) return emptyResult('함수 선언 · 정의에 커서를 두세요');
 
@@ -61,12 +45,12 @@ export async function syncSignature(host: Host, uri: string, position: Position)
         for (const found of await session.locations(method, document.uri, source.symbol.selectionRange.start)) {
             const other = await session.document(found.uri);
             if (other === document && found.range.start.line === source.symbol.selectionRange.start.line) continue;
-            const match = symbolPath(other.symbols, s => isFunctionType(s.kind) && contains(s.selectionRange, found.range.start))?.pop();
+            const match = functionAt(other.symbols, found.range.start, 'selectionRange');
             if (match) target ??= await siteOf(session, other, match);
         }
     }
     if (!target) {
-        const paired = await host.request<string | null>('textDocument/switchSourceHeader', { uri: document.uri });
+        const paired = await session.pairedFile(document.uri);
         const documents = paired ? [document, await session.document(paired)] : [document];
         const candidates: Site[] = [];
         for (const other of documents) {
@@ -89,15 +73,13 @@ export async function syncSignature(host: Host, uri: string, position: Position)
     const { text } = target.document;
     const masked = maskCode(text);
     const classSymbol = symbolPath(document.symbols, s => isClassType(s.kind) && contains(s.range, source.symbol.selectionRange.start))?.pop();
-    const nested = new Set((classSymbol?.children ?? []).filter(s => isClassType(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));
+    const nested = nestedTypeNames(classSymbol);
     const qualifier = text.slice(qualifierStart(masked, target.declarator.nameStart), target.declarator.nameStart);
     const sourceQualifier = document.text.slice(qualifierStart(maskCode(document.text), source.declarator.nameStart), source.declarator.nameStart);
     const spell = (type: string): string => (qualifier && !sourceQualifier ? qualifyNested(type, qualifier, nested) : type);
 
-    const span = (site: Site): [number, number] | undefined =>
-        findReturnType(site.document.text, site.document.lines.offsetAt(site.symbol.range.start), site.declarator);
-    const from = span(source);
-    const to = span(target);
+    const from = returnTypeSpan(source);
+    const to = returnTypeSpan(target);
     if (from && to) {
         const wanted = document.text.slice(...from);
         const bare = (type: string): string => normalizeType(type.replace(/\b\w+::/g, ''));
@@ -135,7 +117,5 @@ export async function syncSignature(host: Host, uri: string, position: Position)
     if (normalizeType(wanted) !== normalizeType(text.slice(...target.qualifiers))) {
         edits.replace(target.document, target.qualifiers[0], target.qualifiers[1], wanted ? ` ${wanted}` : '');
     }
-    const result = edits.finish();
-    if (result.edits.size === 0 && result.unresolved.length === 0) result.message = '선언과 정의가 이미 같습니다';
-    return result;
+    return edits.finish('선언과 정의가 이미 같습니다');
 }

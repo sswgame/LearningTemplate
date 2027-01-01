@@ -1,6 +1,7 @@
-import { findClose, maskCode, Position, skipSpace } from '../Common/CppText';
+import { findClose, maskCode, Position } from '../Common/CppText';
+import { findNode } from './Ast';
+import { AstNode, Document, DocumentSymbol, isClassType, Session, SymbolKind, symbolsAt } from './Host';
 import { simpleName } from './Text/InitializerList';
-import { AstNode, contains, Document, DocumentSymbol, isClassType, Session, SymbolKind, symbolPath } from './Host';
 
 export interface Member {
     name: string;
@@ -27,7 +28,7 @@ export interface ClassModel {
 
 export async function classAt(session: Session, uri: string, position: Position): Promise<ClassModel | undefined> {
     let document = await session.document(uri);
-    const found = symbolPath(document.symbols, s => contains(s.range, position))?.reverse() ?? [];
+    const found = symbolsAt(document.symbols, position).reverse();
     let symbol = found.find(s => isClassType(s.kind));
     if (!symbol) {
         // 클래스 밖 정의(`Foo::Foo`) — 선언이 있는 클래스로 간다
@@ -36,7 +37,7 @@ export async function classAt(session: Session, uri: string, position: Position)
         const [target] = await session.locations('textDocument/declaration', document.uri, method.selectionRange.start);
         if (!target) return undefined;
         document = await session.document(target.uri);
-        symbol = symbolPath(document.symbols, s => contains(s.range, target.range.start))?.reverse().find(s => isClassType(s.kind));
+        symbol = symbolsAt(document.symbols, target.range.start).reverse().find(s => isClassType(s.kind));
         if (!symbol) return undefined;
     }
     return buildClass(session, document, symbol);
@@ -44,7 +45,7 @@ export async function classAt(session: Session, uri: string, position: Position)
 
 async function buildClass(session: Session, document: Document, symbol: DocumentSymbol): Promise<ClassModel | undefined> {
     const root = await session.host.request<AstNode | null>('textDocument/ast', { textDocument: { uri: document.uri }, range: symbol.range });
-    const record = findRecord(root);
+    const record = findNode(root, n => n.kind === 'CXXRecord' || n.kind === 'ClassTemplateSpecialization');
     if (!record) return undefined;
     const name = simpleName(symbol.name);
     const symbols = symbol.children ?? [];
@@ -73,15 +74,9 @@ async function buildClass(session: Session, document: Document, symbol: Document
     return { document, symbol, name, bases, members, constructors, hasAnonymousUnion };
 }
 
-function findRecord(node: AstNode | null | undefined): AstNode | undefined {
-    if (!node) return undefined;
-    if (node.kind === 'CXXRecord' || node.kind === 'ClassTemplateSpecialization') return node;
-    for (const child of node.children ?? []) {
-        const found = findRecord(child);
-        if (found) return found;
-    }
-    return undefined;
-}
+/** 클래스 안에 선언한 형식의 이름들. 클래스 밖에서는 한정해야 한다 */
+export const nestedTypeNames = (symbol: DocumentSymbol | undefined): Set<string> =>
+    new Set((symbol?.children ?? []).filter(s => isClassType(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));
 
 /**
  * 멤버 이름 뒤, 그 선언자가 끝나기(`;` · `,`) 전에 `= 값` 이나 `{ 값 }` 이 있는가.

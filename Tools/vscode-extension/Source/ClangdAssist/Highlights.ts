@@ -4,17 +4,17 @@ import { Mark, PinBoard } from './Pins';
 import type { Position } from '../Common/CppText';
 
 /** 색 칸. 밝은 · 어두운 테마 모두에서 글자가 읽히도록 옅은 배경만 쓴다 */
-const COLORS = ['255, 196, 0', '0, 188, 212', '233, 30, 99', '139, 195, 74', '156, 39, 176', '255, 112, 67'];
+const kListColor = ['255, 196, 0', '0, 188, 212', '233, 30, 99', '139, 195, 74', '156, 39, 176', '255, 112, 67'];
 
 /** 글을 고친 뒤 다시 묻기까지 기다리는 시간. 타자 중에는 묻지 않는다 */
-const REFRESH_DELAY_MS = 300;
+const kRefreshDelayMs = 300;
 
 export class Highlights implements vscode.Disposable {
     private readonly boards = new Map<string, PinBoard>();
     private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
     private readonly subscriptions: vscode.Disposable[] = [];
     /** 칸마다 읽기 · 쓰기 꾸밈. 쓰는 곳은 테두리를 둘러 구분한다 */
-    private readonly types = COLORS.map(rgb => {
+    private readonly types = kListColor.map(rgb => {
         const base: vscode.DecorationRenderOptions = {
             backgroundColor: `rgba(${rgb}, 0.3)`, borderRadius: '2px',
             overviewRulerColor: `rgba(${rgb}, 0.8)`, overviewRulerLane: vscode.OverviewRulerLane.Center,
@@ -36,7 +36,7 @@ export class Highlights implements vscode.Disposable {
 
     board(uri: string): PinBoard {
         let board = this.boards.get(uri);
-        if (!board) this.boards.set(uri, board = new PinBoard(COLORS.length));
+        if (!board) this.boards.set(uri, board = new PinBoard(kListColor.length));
         return board;
     }
 
@@ -46,8 +46,8 @@ export class Highlights implements vscode.Disposable {
             new vscode.Range(mark.range.start.line, mark.range.start.character, mark.range.end.line, mark.range.end.character);
         for (const editor of vscode.window.visibleTextEditors) {
             if (editor.document.uri.toString() !== uri) continue;
-            for (const [slot, type] of this.types.entries()) {
-                const marks = pins.find(pin => pin.slot === slot)?.marks ?? [];
+            for (const [color, type] of this.types.entries()) {
+                const marks = pins.find(pin => pin.color === color)?.marks ?? [];
                 editor.setDecorations(type.read, marks.filter(m => !m.write).map(rangeOf));
                 editor.setDecorations(type.write, marks.filter(m => m.write).map(rangeOf));
             }
@@ -64,7 +64,7 @@ export class Highlights implements vscode.Disposable {
         for (const change of changes) board.shift({ range: change.range, text: change.text });
         clearTimeout(this.timers.get(uri));
         const version = event.document.version;
-        this.timers.set(uri, setTimeout(() => void this.refresh(event.document, version), REFRESH_DELAY_MS));
+        this.timers.set(uri, setTimeout(() => void this.refresh(event.document, version), kRefreshDelayMs));
     }
 
     private async refresh(document: vscode.TextDocument, version: number): Promise<void> {

@@ -2,11 +2,11 @@
 import { Conditionals, linesBefore } from '../Text/Blocks';
 import { eolOf, maskCode, Position } from '../../Common/CppText';
 import type { OffsetEdit } from '../Text/Edits';
-import { findReturnType, parseDeclarator, qualifyNested, templateHeads } from '../Text/Signature';
-import { classAt, ClassModel, Member } from '../ClassModel';
+import { qualifyNested, templateHeads } from '../Text/Signature';
+import { classAt, ClassModel, Member, nestedTypeNames } from '../ClassModel';
 import { deepestBlock } from './Namespaces';
 import {
-    contains, Document, DocumentSymbol, emptyResult, FeatureResult, Host, isClassType, isFunctionType, isHeader, Session, SymbolKind, symbolPath,
+    contains, Document, DocumentSymbol, Edits, emptyResult, FeatureResult, functionSite, Host, isClassType, isFunctionType, isHeader, returnTypeSpan, Session, SymbolKind, symbolsAt,
 } from '../Host';
 
 export interface AccessorStyle { getterPrefix: string; setterPrefix: string; indentUnit: string }
@@ -15,7 +15,7 @@ export interface AccessorStyle { getterPrefix: string; setterPrefix: string; ind
 export async function generateDefinitions(host: Host, uri: string, position: Position): Promise<FeatureResult> {
     const session = new Session(host);
     const header = await session.document(uri);
-    const chain = symbolPath(header.symbols, s => contains(s.range, position)) ?? [];
+    const chain = symbolsAt(header.symbols, position);
     const functionSymbol = [...chain].reverse().find(s => isFunctionType(s.kind));
     const owner = [...chain].reverse().find(s => isClassType(s.kind));
     const candidates: DocumentSymbol[] = functionSymbol ? [functionSymbol] : (owner?.children ?? []).filter(s => isFunctionType(s.kind));
@@ -24,29 +24,26 @@ export async function generateDefinitions(host: Host, uri: string, position: Pos
     const isTemplate = (s: DocumentSymbol): boolean => templateHeads(masked, header.lines.offsetAt(s.selectionRange.start)).length > 0;
     if ([...chain, ...candidates].some(isTemplate)) return emptyResult('템플릿의 정의 생성은 지원하지 않습니다');
 
-    const paired = await host.request<string | null>('textDocument/switchSourceHeader', { uri: header.uri });
+    const paired = await session.pairedFile(header.uri);
     const target = isHeader(header.uri) && paired ? await session.document(paired) : header;
     const eol = eolOf(target.text);
-    const result = emptyResult();
+    const nested = nestedTypeNames(owner);
     const blocks: string[] = [];
     let namespaces: string[] = [];
     for (const symbol of candidates) {
-        const declarator = parseDeclarator(header.text, header.lines.offsetAt(symbol.selectionRange.start));
-        if (!declarator) continue;
+        const site = functionSite(header, symbol);
+        if (!site) continue;
+        const { declarator } = site;
         const tail = /^[^;{]*/.exec(masked.slice(declarator.close + 1))![0];
         if (masked[declarator.close + 1 + tail.length] !== ';' || /=\s*(default|delete|0)\b/.test(tail)) continue;
         const found = await session.locations('textDocument/definition', header.uri, symbol.selectionRange.start);
         if (found.some(l => host.canonical(l.uri) !== header.uri || l.range.start.line !== symbol.selectionRange.start.line)) continue;
 
-        const [info] = await host.request<{ containerName: string | null }[]>('textDocument/symbolInfo',
-            { textDocument: { uri: header.uri }, position: symbol.selectionRange.start });
-        const container = info?.containerName ?? '';
+        const container = (await session.symbolInfo(header.uri, symbol.selectionRange.start))?.containerName ?? '';
         const inside = enclosingNamespaces(target, container);
         namespaces = inside.names;
         const qualifier = container.slice(inside.names.map(n => `${n}::`).join('').length);
-        const classChildren = owner?.children ?? [];
-        const nested = new Set(classChildren.filter(s => isClassType(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));
-        const span = findReturnType(header.text, header.lines.offsetAt(symbol.range.start), declarator);
+        const span = returnTypeSpan(site);
         const trailing = span !== undefined && span[0] > declarator.close;
         const returnType = span && !trailing ? `${qualifyNested(header.text.slice(...span), qualifier, nested)} ` : '';
         const params = declarator.params.map(p => p.declarator).join(', ');
@@ -62,9 +59,9 @@ export async function generateDefinitions(host: Host, uri: string, position: Pos
 
     const at = enclosingNamespaces(target, namespaces.map(n => `${n}::`).join('')).insertAt;
     const lead = at >= target.text.length && !target.text.endsWith('\n') ? `${eol}${eol}` : eol;
-    const newText = `${lead}${blocks.join(`${eol}${eol}`)}${eol}`;
-    result.edits.set(target.uri, { text: target.text, edits: [{ start: at, end: at, newText }] });
-    return result;
+    const edits = new Edits();
+    edits.replace(target, at, at, `${lead}${blocks.join(`${eol}${eol}`)}${eol}`);
+    return edits.finish();
 }
 
 /**
@@ -113,9 +110,9 @@ export async function generateAccessors(host: Host, uri: string, position: Posit
     const existing = new Set((model.symbol.children ?? []).filter(s => s.kind === SymbolKind.Method).map(s => s.name));
     const blocks = members.map(m => accessorText(m, style, indent, eol, existing)).filter(Boolean);
     if (blocks.length === 0) return emptyResult('만들 getter · setter 가 없습니다');
-    const result = emptyResult();
-    result.edits.set(document.uri, { text: document.text, edits: [publicEdit(model, blocks.join(eol))] });
-    return result;
+    const edits = new Edits();
+    edits.insert(document, publicEdit(model, blocks.join(eol)));
+    return edits.finish();
 }
 
 /**

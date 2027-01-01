@@ -1,25 +1,22 @@
 // 누락 멤버 초기화 추가 · 초기화 목록 정렬.
 import { Position } from '../../Common/CppText';
-import type { OffsetEdit } from '../Text/Edits';
 import {
     Constructor, Initializer, insertEntries, parseConstructor, renderInitializerList, sortEntries, Style, wrapValue,
 } from '../Text/InitializerList';
 import { normalizeType } from '../Text/Signature';
 import { classAt, ClassModel, Member } from '../ClassModel';
-import { Document, emptyResult, FeatureResult, Host, Session } from '../Host';
+import { Document, Edits, emptyResult, FeatureResult, Host, Session } from '../Host';
 
 interface Site { document: Document; ctor: Constructor }
 
 /** 클래스의 생성자마다 정의를 찾는다. 위임 · `= default` 는 뺀다. */
-async function definitions(session: Session, model: ClassModel, result: FeatureResult): Promise<Site[]> {
+async function definitions(session: Session, model: ClassModel, edits: Edits): Promise<Site[]> {
     const sites: Site[] = [];
     for (const symbol of model.constructors) {
         let document = model.document;
         let at = document.lines.offsetAt(symbol.selectionRange.start);
         let ctor = parseConstructor(document.text, at);
-        const report = (reason: string): void => {
-            result.unresolved.push({ uri: document.uri, position: document.lines.positionAt(at), reason });
-        };
+        const report = (reason: string): void => edits.report(document, at, reason);
         if (ctor?.type === 'declaration') {
             const found = await session.locations('textDocument/definition', document.uri, symbol.selectionRange.start);
             const target = found.find(l => session.host.canonical(l.uri) !== document.uri || l.range.start.line !== symbol.selectionRange.start.line);
@@ -67,45 +64,32 @@ function valueFor(model: ClassModel, ctor: Constructor, member: Member): { value
 }
 
 async function run(host: Host, uri: string, position: Position,
-    edit: (model: ClassModel, site: Site, result: FeatureResult) => Initializer[] | undefined, style: Style, nothing: string): Promise<FeatureResult> {
+    edit: (model: ClassModel, site: Site, edits: Edits) => Initializer[] | undefined, style: Style, nothing: string): Promise<FeatureResult> {
     const session = new Session(host);
     const model = await classAt(session, uri, position);
     if (!model) return emptyResult('커서 위치에서 클래스를 찾지 못했습니다');
     if (model.constructors.length === 0) return emptyResult(`${model.name} 에 선언한 생성자가 없습니다`);
-    const result = emptyResult();
-    if (model.hasAnonymousUnion) {
-        result.unresolved.push({
-            uri: model.document.uri, position: model.symbol.selectionRange.start,
-            reason: '익명 union 의 멤버는 하나만 초기화할 수 있어 직접 고르세요',
-        });
+    const edits = new Edits();
+    if (model.hasAnonymousUnion) edits.report(model.document, model.document.lines.offsetAt(model.symbol.selectionRange.start), '익명 union 의 멤버는 하나만 초기화할 수 있어 직접 고르세요');
+    for (const site of await definitions(session, model, edits)) {
+        const entries = edit(model, site, edits);
+        if (entries) edits.insert(site.document, renderInitializerList(site.document.text, site.ctor, entries, style));
     }
-    for (const site of await definitions(session, model, result)) {
-        const entries = edit(model, site, result);
-        if (!entries) continue;
-        const change: OffsetEdit = renderInitializerList(site.document.text, site.ctor, entries, style);
-        const file = result.edits.get(site.document.uri) ?? { text: site.document.text, edits: [] };
-        file.edits.push(change);
-        result.edits.set(site.document.uri, file);
-    }
-    if (result.edits.size === 0 && result.unresolved.length === 0) result.message = nothing;
-    return result;
+    return edits.finish(nothing);
 }
 
 export function addMissingInitializers(host: Host, uri: string, position: Position, style: Style): Promise<FeatureResult> {
-    return run(host, uri, position, (model, { document, ctor }, result) => {
+    return run(host, uri, position, (model, { document, ctor }, edits) => {
         const added: Initializer[] = [];
         for (const member of model.members) {
             if (member.hasDefault || ctor.entries.some(e => e.name === member.name)) continue;
             const found = valueFor(model, ctor, member);
             if ('reason' in found) {
-                result.unresolved.push({ uri: document.uri, position: document.lines.positionAt(ctor.declarator.nameStart), reason: found.reason });
+                edits.report(document, ctor.declarator.nameStart, found.reason);
                 continue;
             }
             if (found.value.startsWith('std::move')) {
-                result.unresolved.push({
-                    uri: document.uri, position: document.lines.positionAt(ctor.declarator.nameStart),
-                    reason: `'${member.name}' 에 std::move 를 넣었습니다. <utility> 포함을 확인하세요`,
-                });
+                edits.report(document, ctor.declarator.nameStart, `'${member.name}' 에 std::move 를 넣었습니다. <utility> 포함을 확인하세요`);
             }
             added.push({ name: member.name, text: wrapValue(member.name, found.value, style), before: [], after: '' });
         }
@@ -114,11 +98,11 @@ export function addMissingInitializers(host: Host, uri: string, position: Positi
 }
 
 export function sortInitializers(host: Host, uri: string, position: Position, style: Style): Promise<FeatureResult> {
-    return run(host, uri, position, (model, { document, ctor }, result) => {
+    return run(host, uri, position, (model, { document, ctor }, edits) => {
         const sorted = sortEntries(ctor.entries, orderOf(model));
         if (!sorted) return undefined;
         if ('refused' in sorted) {
-            result.unresolved.push({ uri: document.uri, position: document.lines.positionAt(ctor.declarator.nameStart), reason: sorted.refused });
+            edits.report(document, ctor.declarator.nameStart, sorted.refused);
             return undefined;
         }
         return sorted.entries;

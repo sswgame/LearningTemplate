@@ -1,16 +1,23 @@
-// Inline · Introduce · 정의 정렬 · = default/delete/pure 를 실제 clangd 로.
+// Inline · Introduce · 정의 정렬 · = default/delete/pure · 선언과 정의 맞추기 · 지우기 · 다시 쓰기 · 파일 옮기기를 실제 clangd 로.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, renameSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { inlineAt } from '../../../Source/ClangdAssist/Refactor/Inline';
 import { introduceField, introduceNamespaceAlias, introduceTypedef } from '../../../Source/ClangdAssist/Refactor/Introduce';
+import { moveToFolder } from '../../../Source/ClangdAssist/Refactor/MoveFile';
+import { rewrite, Rewrite } from '../../../Source/ClangdAssist/Refactor/Rewrite';
+import { safeDelete } from '../../../Source/ClangdAssist/Refactor/SafeDelete';
 import { sortDefinitions } from '../../../Source/ClangdAssist/Refactor/SortDefinitions';
 import { addSpecifier } from '../../../Source/ClangdAssist/Refactor/Specifiers';
-import { at, options, select, withProject, write } from './ClangdProject';
+import { syncSignature } from '../../../Source/ClangdAssist/Refactor/SyncSignature';
+import { at, kTestParams, select, withProject, write } from './ClangdProject';
 
 /** 한 파일 프로젝트에서 기능을 돌리고 결과 글을 준다. 거절이면 편집이 없어야 한다. */
 const file = (name: string, text: string) => ({ [name]: text });
 
-test('지역 · 전역 변수 인라인: 괄호 · 형식 유지 · 선언 삭제, 뜻이 바뀌면 거절', options, async () => {
+test('지역 · 전역 변수 인라인: 괄호 · 형식 유지 · 선언 삭제, 뜻이 바뀌면 거절', kTestParams, async () => {
     const code = `int twice( int v ) { return v * 2; }
 void take( int& v ) { ++v; }
 const int kStep = 3;
@@ -46,7 +53,7 @@ int use( int p )
     });
 });
 
-test('함수 인라인: 인자 치환 · 멤버 앞에 객체 · void 문장, 함수 포인터가 있으면 선언을 남긴다', options, async () => {
+test('함수 인라인: 인자 치환 · 멤버 앞에 객체 · void 문장, 함수 포인터가 있으면 선언을 남긴다', kTestParams, async () => {
     const header = `#pragma once
 namespace game
 {
@@ -100,7 +107,7 @@ int use( game::Box& box, game::Box* other )
     });
 });
 
-test('형식 별칭 인라인: 한정 · const 포인터는 남긴다', options, async () => {
+test('형식 별칭 인라인: 한정 · const 포인터는 남긴다', kTestParams, async () => {
     const code = `namespace game
 {
     struct Item {};
@@ -126,7 +133,7 @@ int second( const game::ItemPtr item ) { game::ItemPtr a = item, b = item; retur
     });
 });
 
-test('멤버 · typedef · namespace 별칭 만들기', options, async () => {
+test('멤버 · typedef · namespace 별칭 만들기', kTestParams, async () => {
     const header = `#pragma once
 namespace engine { namespace detail { struct Node { int id; }; } }
 class Player
@@ -186,7 +193,7 @@ engine::detail::Node* find( engine::detail::Node* head )
     });
 });
 
-test('정의를 선언 순서로 정렬: 주석은 따라가고 사이의 다른 코드는 넘지 않는다', options, async () => {
+test('정의를 선언 순서로 정렬: 주석은 따라가고 사이의 다른 코드는 넘지 않는다', kTestParams, async () => {
     const header = `#pragma once
 struct Order
 {
@@ -234,7 +241,7 @@ void Order::fourth() { ++gHelper; }
     });
 });
 
-test('= default · = delete · = 0: 클래스 밖 정의를 함께 고치고 본문이 있으면 거절', options, async () => {
+test('= default · = delete · = 0: 클래스 밖 정의를 함께 고치고 본문이 있으면 거절', kTestParams, async () => {
     const header = `#pragma once
 struct Shape
 {
@@ -280,5 +287,122 @@ int use( Shape& a ) { return a.sides(); }
         write(await addSpecifier(host, uri('shape.h'), at(header, 'area', 1), 'pure'));
         assert.ok(read('shape.h').includes('virtual int area() const = 0;'), read('shape.h'));
         await check(['shape.cpp']);
+    });
+});
+
+test('손으로 고친 정의에 선언을 맞추고 반대 방향도 맞춘다', kTestParams, async () => {
+    const header = `#pragma once
+struct Meter
+{
+    int read( int unit = 1 ) const;
+    void reset( int value );
+};
+`;
+    const source = `#include "meter.h"
+
+long Meter::read( long unit, bool raw ) noexcept { return raw ? unit : 0; }
+
+void Meter::reset( int start ) { (void)start; }
+`;
+    await withProject({ 'meter.cpp': source, 'meter.h': header }, async ({ host, uri, read, check }) => {
+        write(await syncSignature(host, uri('meter.cpp'), at(source, 'read(')));
+        assert.ok(read('meter.h').includes('long read( long unit = 1, bool raw ) const') === false, read('meter.h'));
+        assert.ok(read('meter.h').includes('long read( long unit, bool raw ) noexcept;'), read('meter.h'));
+        await check(['meter.cpp']);
+    });
+    await withProject({ 'meter.cpp': source.replace('long Meter::read( long unit, bool raw ) noexcept { return raw ? unit : 0; }', 'int Meter::read( int unit ) const { return unit; }'), 'meter.h': header },
+        async ({ host, uri, read, check }) => {
+            write(await syncSignature(host, uri('meter.h'), at(header, 'reset')));
+            assert.ok(read('meter.cpp').includes('void Meter::reset( int value ) { (void)value; }'), read('meter.cpp'));
+            await check(['meter.cpp']);
+        });
+});
+
+test('safe delete: 쓰는 곳이 있으면 알리고 없으면 선언과 정의를 지운다', kTestParams, async () => {
+    const header = `#pragma once
+struct Tool
+{
+    /// 안 쓰는 것
+    void unused();
+    void used();
+};
+`;
+    const source = `#include "tool.h"
+
+void Tool::unused() {}
+
+void Tool::used() {}
+
+void run( Tool& tool ) { tool.used(); }
+`;
+    await withProject({ 'tool.cpp': source, 'tool.h': header }, async ({ host, uri, read, check }) => {
+        const refused = await safeDelete(host, uri('tool.cpp'), at(source, 'used(); }'));
+        assert.equal(refused.edits.size, 0);
+        assert.ok(refused.unresolved.length > 0, refused.message);
+        write(await safeDelete(host, uri('tool.h'), at(header, 'unused')));
+        assert.ok(!read('tool.h').includes('unused') && !read('tool.h').includes('안 쓰는'), read('tool.h'));
+        assert.ok(!read('tool.cpp').includes('unused'), read('tool.cpp'));
+        await check(['tool.cpp']);
+    });
+});
+
+test('식 · 문장 다시 쓰기', kTestParams, async () => {
+    const code = `int pick( int a, int b, float f )
+{
+    int big = a > b ? a : b;
+    if( a > 0 )
+    {
+        if( b > 0 || a > 1 )
+        {
+            big += 1;
+        }
+    }
+    if( f < 1.0f && !( a == b ) )
+        big = 1;
+    else
+        big = 2;
+    int later;
+    later = big + 1;
+    int now = later * 2;
+    if( now > 3 )
+        return a;
+    else
+        return b;
+}
+`;
+    const cases: [Rewrite, string, string][] = [
+        ['toIf', '? a', 'int big;\n    if( a > b )\n    {\n        big = a;\n    }\n    else\n    {\n        big = b;\n    }'],
+        ['mergeIf', 'if( a > 0 )', 'if( a > 0 && ( b > 0 || a > 1 ) )\n    {\n        big += 1;\n    }'],
+        ['invertIf', 'if( f', 'if( !( f < 1.0f ) || a == b )\n        big = 2;\n    else\n        big = 1;'],
+        ['toConditional', 'if( now', 'return now > 3 ? a : b;'],
+        ['toConditional', 'if( f', 'big = f < 1.0f && !( a == b ) ? 1 : 2;'],
+        ['deMorgan', '&& !', 'if( !( !( f < 1.0f ) || a == b ) )'],
+        ['joinDeclaration', 'int later;', 'int later = big + 1;\n    int now'],
+        ['splitDeclaration', 'now =', 'int now;\n    now = later * 2;'],
+    ];
+    for (const [rewriteType, needle, expected] of cases) {
+        await withProject({ 'a.cpp': code }, async ({ host, uri, read, check }) => {
+            const result = write(await rewrite(host, uri('a.cpp'), at(code, needle), rewriteType, '    '));
+            assert.ok(read('a.cpp').includes(expected), `${rewriteType} ${result.message}\n${read('a.cpp')}`);
+            await check(['a.cpp']);
+        });
+    }
+});
+
+test('파일을 옮기면 include 를 함께 고친다', kTestParams, async () => {
+    const files = {
+        'main.cpp': '#include "part/widget.h"\nWidget w;\n',
+        'part/widget.h': '#pragma once\n#include "base.h"\nstruct Widget : Base {};\n',
+        'part/base.h': '#pragma once\nstruct Base {};\n',
+    };
+    await withProject(files, async ({ host, root, uri, read, check }) => {
+        const result = write(await moveToFolder(host, uri('part/widget.h'), join(root, 'ui'), Object.keys(files).map(uri)));
+        assert.ok(result.rename);
+        mkdirSync(join(root, 'ui'));
+        renameSync(fileURLToPath(result.rename.from), fileURLToPath(result.rename.to));
+        assert.ok(existsSync(join(root, 'ui/widget.h')));
+        assert.ok(read('main.cpp').includes('#include "ui/widget.h"'), read('main.cpp'));
+        assert.ok(read('ui/widget.h').includes('#include "../part/base.h"'), read('ui/widget.h'));
+        await check(['main.cpp']);
     });
 });

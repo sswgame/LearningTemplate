@@ -31,7 +31,7 @@ KEEP_OLD_NAME_MARKER = "keep-old-name"
 BANNED_NAMES_PATH = get_table_path("naming-words", "BannedNames")     # 이름 이력 — `_bannedNames` 의 키가 옛 이름이다
 
 TEXT_SUFFIX = {".h", ".hpp", ".inl", ".cpp", ".c", ".cmake", ".txt", ".md", ".json", ".in", ".py", ".toml", ".xxx", ".natvis", ".hlsl", ".hlsli", ".xml", ".po", ".tpl",
-               ".manifest", ".sh", ".js"}   # .js — `Tools/` 의 우리 VS Code 확장(launch-args · comment-fold · asset-guid · shader-assist)
+               ".manifest", ".sh", ".js", ".ts"}   # .ts — `Tools/vscode-extension`
 CPP_SUFFIX = frozenset(CPP_TEXT_SUFFIXES)
 SCAN_ROOT = [SOURCE_FOLDER, "Content", "cmake", "Scripts", "Tools", "docs", "Config", TEST_FOLDER, "ThirdParty",
              "CMakeLists.txt", CMAKE_PRESETS_FILE, "AGENTS.md", "CLAUDE.md", ".claude/skills", ".claude/hooks"]

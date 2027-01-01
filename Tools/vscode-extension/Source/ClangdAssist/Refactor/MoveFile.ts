@@ -2,25 +2,10 @@
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { FileIndex, includeChanges } from '../Text/Includes';
 import { Lines } from '../../Common/CppText';
+import { kFileConcurrency, runPooled } from '../../Common/FileScan';
 import { emptyResult, FeatureResult, Host } from '../Host';
 
 const pathOf = (host: Host, uri: string): string => fileURLToPath(host.canonical(uri)).replace(/\\/g, '/');
-
-const READ_CONCURRENCY = 32;
-
-/** 한 번에 limit 개씩 돌린다(파일 수천 개를 한꺼번에 열지 않게). 결과는 넣은 순서다. */
-export async function mapLimit<T, R>(items: T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
-    const results = new Array<R>(items.length);
-    let next = 0;
-    const worker = async (): Promise<void> => {
-        while (next < items.length) {
-            const at = next++;
-            results[at] = await run(items[at]);
-        }
-    };
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-    return results;
-}
 
 /** files 는 작업 영역의 C++ 파일 URI 전부, folder 는 대상 폴더의 절대 경로. */
 export async function moveToFolder(host: Host, uri: string, folder: string, files: string[]): Promise<FeatureResult> {
@@ -35,7 +20,8 @@ export async function moveToFolder(host: Host, uri: string, folder: string, file
     const result = emptyResult();
     result.rename = { from: host.canonical(uri), to: pathToFileURL(newPath).href };
     const entries = [...paths];
-    const texts = await mapLimit(entries, READ_CONCURRENCY, ([, fileUri]) => host.read(fileUri));
+    const texts: string[] = [];
+    await runPooled(entries, kFileConcurrency, async ([, fileUri], at) => { texts[at] = await host.read(fileUri); });
     for (const [at, [path, fileUri]] of entries.entries()) {
         const text = texts[at];
         const { edits, unresolved } = includeChanges(path, text, oldPath, newPath, index);

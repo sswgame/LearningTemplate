@@ -1,4 +1,4 @@
-// 명령이 사용자에게 묻는 창구. VS Code 를 모르게 두어 묻는 흐름을 Node 에서 테스트한다(구현은 extension.ts).
+// 명령이 사용자에게 묻는 창구. VS Code 를 모르게 두어 묻는 흐름을 Node 에서 테스트한다(구현은 ClangdAssist.ts).
 import type { PinBoard } from './Pins';
 import type { NewSignature } from './Text/Signature';
 

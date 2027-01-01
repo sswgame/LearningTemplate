@@ -1,8 +1,8 @@
 // Safe delete: 선언 · 정의 밖에서 쓰는 곳이 없을 때만 지운다.
-import { Position } from '../../Common/CppText';
+import { Position, statementEnd } from '../../Common/CppText';
 import { ancestor, hasSideEffects, isExpression, nodeAt, removal, Tree, treeOf, withLeadingComments } from '../Ast';
-import { declaredAt, Edits } from './Inline';
-import { Document, emptyResult, FeatureResult, Host } from '../Host';
+import { declaredAt } from './Inline';
+import { Document, Edits, emptyResult, FeatureResult, Host } from '../Host';
 
 export async function safeDelete(host: Host, uri: string, position: Position): Promise<FeatureResult> {
     const declared = await declaredAt(host, uri, position);
@@ -49,8 +49,7 @@ export async function safeDelete(host: Host, uri: string, position: Position): P
     }
     for (const site of sites) {
         const { text } = site.document;
-        const end = site.node.end + (/^\s*;/.exec(text.slice(site.node.end))?.[0].length ?? 0);
-        const cut = removal(text, withLeadingComments(text, site.node.start), end);
+        const cut = removal(text, withLeadingComments(text, site.node.start), statementEnd(text, site.node.end));
         edits.replace(site.document, cut.start, cut.end, '');
         if (/Overrides:/.test(site.node.node.arcana ?? '') && ancestor(site.node, t => t.nodeType === 'CXXRecord')) {
             edits.report(site.document, cut.start, '재정의를 지웠습니다. 이제 기반 클래스의 구현이 불립니다');

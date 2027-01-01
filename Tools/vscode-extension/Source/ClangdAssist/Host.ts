@@ -1,6 +1,7 @@
 // 기능 코드와 바깥(VS Code · 테스트의 stdio)의 경계. LSP 원형 그대로 주고받는다.
 import { Lines, Position, Range } from '../Common/CppText';
-import type { OffsetEdit } from './Text/Edits';
+import { composeEdits, NestedEdit, OffsetEdit } from './Text/Edits';
+import { findReturnType, FunctionText, readFunction } from './Text/Signature';
 
 export interface Host {
     /** clangd 에 보내는 LSP 요청. 확장 요청 형식: https://clangd.llvm.org/extensions */
@@ -51,6 +52,39 @@ export interface FeatureResult {
 
 export const emptyResult = (message?: string): FeatureResult => ({ edits: new Map(), unresolved: [], message });
 
+/** 여러 파일의 편집 · 알림을 모은다. */
+export class Edits {
+    private readonly files = new Map<string, { document: Document; edits: NestedEdit[] }>();
+    readonly result: FeatureResult = emptyResult();
+
+    replace(document: Document, start: number, end: number, newText: string): void {
+        this.add(document, { start, end, build: () => newText });
+    }
+
+    insert(document: Document, edit: OffsetEdit): void {
+        this.replace(document, edit.start, edit.end, edit.newText);
+    }
+
+    add(document: Document, edit: NestedEdit): void {
+        const file = this.files.get(document.uri) ?? { document, edits: [] };
+        file.edits.push(edit);
+        this.files.set(document.uri, file);
+    }
+
+    report(document: Document, offset: number, reason: string): void {
+        this.result.unresolved.push({ uri: document.uri, position: document.lines.positionAt(offset), reason });
+    }
+
+    /** nothing 은 고칠 것도 알릴 것도 없을 때의 말 */
+    finish(nothing?: string): FeatureResult {
+        for (const [uri, file] of this.files) {
+            this.result.edits.set(uri, { text: file.document.text, edits: composeEdits(file.document.text, file.edits) });
+        }
+        if (this.result.edits.size === 0 && this.result.unresolved.length === 0) this.result.message ??= nothing;
+        return this.result;
+    }
+}
+
 export interface Document { uri: string; text: string; lines: Lines; symbols: DocumentSymbol[] }
 
 /** 한 기능 실행 동안의 문서 · 심볼 캐시. */
@@ -97,6 +131,18 @@ export class Session {
         return (await this.symbolInfos(uri, position))[0];
     }
 
+    /** 짝 파일(헤더 ↔ 소스). 출처: https://clangd.llvm.org/extensions#switch-between-sourceheader — 없으면 "" 를 준다 */
+    async pairedFile(uri: string): Promise<string | undefined> {
+        const paired = await this.host.request<string | null>('textDocument/switchSourceHeader', { uri });
+        return paired ? this.host.canonical(paired) : undefined;
+    }
+
+    /** `#include` 줄과 그것이 가리키는 파일. 출처: https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocument_documentLink */
+    async includes(uri: string): Promise<Location[]> {
+        const links = await this.host.request<{ range: Range; target?: string }[] | null>('textDocument/documentLink', { textDocument: { uri } });
+        return (links ?? []).flatMap(({ range, target }) => (target ? [{ uri: this.host.canonical(target), range }] : []));
+    }
+
     private readonly asts = new Map<string, Promise<AstNode | null>>();
 
     /** 파일 전체의 AST(그 파일의 선언만) */
@@ -119,6 +165,29 @@ export function symbolPath(symbols: DocumentSymbol[], test: (s: DocumentSymbol) 
     }
     return undefined;
 }
+
+/** position 을 담는 심볼들(바깥에서 안으로) */
+export const symbolsAt = (symbols: DocumentSymbol[], position: Position): DocumentSymbol[] => symbolPath(symbols, s => contains(s.range, position)) ?? [];
+
+/** position 을 담는 가장 안쪽 함수. by 가 selectionRange 면 그 이름 위일 때만 */
+export const functionAt = (symbols: DocumentSymbol[], position: Position, by: 'range' | 'selectionRange' = 'range'): DocumentSymbol | undefined =>
+    symbolPath(symbols, s => isFunctionType(s.kind) && contains(s[by], position))?.pop();
+
+/** 선언 하나나 정의 하나의 자리 */
+export interface FunctionSite extends FunctionText { document: Document; symbol: DocumentSymbol }
+
+/** 클래스 밖 정의의 selectionRange 는 `Foo::` 뒤 이름을 가리킨다 */
+export function functionSite(document: Document, symbol: DocumentSymbol): FunctionSite | undefined {
+    const read = readFunction(document.text, document.lines.offsetAt(symbol.selectionRange.start));
+    return read && { document, symbol, ...read };
+}
+
+/** 반환 형식 원문의 [시작, 끝) */
+export const returnTypeSpan = ({ document, symbol, declarator }: FunctionSite): [number, number] | undefined =>
+    findReturnType(document.text, document.lines.offsetAt(symbol.range.start), declarator);
+
+/** 화면에 보일 짧은 경로: 끝의 segmentCount 마디 */
+export const shortPath = (uri: string, segmentCount = 2): string => decodeURIComponent(uri).split('/').slice(-segmentCount).join('/');
 
 export function contains(range: Range, p: Position): boolean {
     const after = p.line > range.start.line || (p.line === range.start.line && p.character >= range.start.character);

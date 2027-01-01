@@ -277,8 +277,7 @@ select.input:focus {
   font-weight: 600;
 }
 
-.hint,
-.empty-state {
+.hint {
   margin: 2px 0 6px;
   font-size: 11px;
   color: var(--vscode-descriptionForeground);
@@ -286,11 +285,9 @@ select.input:focus {
 
 .empty-state {
   padding: 10px 4px;
+  font-size: 11px;
   text-align: center;
-}
-
-.empty-state code {
-  font-family: var(--mono);
+  color: var(--vscode-descriptionForeground);
 }
 
 /* ---------- 묶음 · 행 ---------- */
@@ -389,13 +386,6 @@ details.group > summary .count {
   flex: 1;
   font-family: var(--mono);
   font-size: 12px;
-}
-
-.row-default {
-  flex: none;
-  font-size: 10px;
-  color: var(--vscode-descriptionForeground);
-  white-space: nowrap;
 }
 
 .row-description,

@@ -10,18 +10,17 @@ import { Host } from '../../../Source/ClangdAssist/Host';
 const normalizeUri = (uri: string): string =>
     uri.replace(/^file:\/\/\/([A-Za-z])(?::|%3[Aa])/, (_, drive: string) => `file:///${drive.toLowerCase()}%3A`);
 
-/** CLANGD_PATH, 없으면 vscode-clangd 가 받아 둔 것. */
-export function findClangd(): string | undefined {
+/** CLANGD_PATH, 없으면 vscode-clangd 가 받아 둔 것. 둘 다 없으면 던진다(건너뛰면 아무것도 보지 않은 채 통과한다). */
+export function findClangd(): string {
     if (process.env.CLANGD_PATH) return process.env.CLANGD_PATH;
     const storage = process.env.APPDATA ? join(process.env.APPDATA, 'Code/User/globalStorage/llvm-vs-code-extensions.vscode-clangd/install') : '';
-    if (!existsSync(storage)) return undefined;
-    for (const version of readdirSync(storage).sort().reverse()) {
+    for (const version of existsSync(storage) ? readdirSync(storage).sort().reverse() : []) {
         for (const folder of readdirSync(join(storage, version))) {
             const exe = join(storage, version, folder, 'bin', 'clangd.exe');
             if (existsSync(exe)) return exe;
         }
     }
-    return undefined;
+    throw new Error('clangd 를 찾지 못했습니다. CLANGD_PATH 를 두거나 VS Code 의 clangd 확장으로 받습니다');
 }
 
 export interface Diagnostic { severity?: number; message: string; range: { start: { line: number } } }
