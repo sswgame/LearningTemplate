@@ -70,7 +70,8 @@ class MemoryLimitTest(unittest.TestCase):
     def test_child_inherits_the_commit_limit(self) -> None:
         """상한을 건 프로세스가 띄운 자식에서 상한보다 큰 할당은 실패하고 작은 할당은 된다."""
         child = "import sys\nfor size in (50, 900):\n    try:\n        bytearray(size << 20); print(size)\n    except MemoryError:\n        print('over')"
-        parent = f"import subprocess, sys\nsys.path.insert(0, {str(Path(__file__).resolve().parents[3] / "Scripts")!r})\nfrom common.host_platform import limit_process_memory\n" \
+        scripts_dir = str(Path(__file__).resolve().parents[3] / "Scripts")
+        parent = f"import subprocess, sys\nsys.path.insert(0, {scripts_dir!r})\nfrom common.host_platform import limit_process_memory\n" \
                  f"limit_process_memory(400 << 20)\nsubprocess.run([sys.executable, '-c', {child!r}], check=True)"
         result = run_process_module.run_process([sys.executable, "-X", "utf8", "-c", parent], timeout_seconds=60)
         self.assertEqual((result.return_code, result.stdout.split()), (0, ["50", "over"]), result.stderr)

@@ -6,10 +6,12 @@ include 가 넘지 못하는 경계 — 층 표와 격자, 층 · 폴더 · 에�
 
 from __future__ import annotations
 
+import bisect
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 from common.config_file import ConfigError, require_config, require_table, require_value
@@ -224,9 +226,13 @@ def extract_internal_access(path: str, text: str) -> list[list[str]] | None:
     return [sorted(set(list_allowed)), sorted(set(list_granted))] if list_allowed or list_granted else None
 
 
-def _find_owner(path: str, list_folder: Sequence[str]) -> str | None:
-    """@p list_folder 가운데 @p path 를 안에 둔 첫 폴더. 중첩 폴더(`NetSimulation/Editor` 는 `NetSimulation` 안이지만 따로다)를 가리려면 긴 것부터 준다."""
-    return next((folder for folder in list_folder if path.startswith(folder + "/")), None)
+def _find_owner(path: str, set_folder: Container[str]) -> str | None:
+    """@p path 를 안에 둔 @p set_folder 의 폴더 가운데 가장 깊은 것(`NetSimulation/Editor` 는 `NetSimulation` 안이지만 따로다).
+    파일의 위 폴더를 아래부터 물어 폴더 수와 상관없다 — 파일마다 표 전체를 대조하면 파일 수 × 폴더 수다."""
+    folder = path.rpartition("/")[0]
+    while folder and folder not in set_folder:
+        folder = folder.rpartition("/")[0]
+    return folder or None
 
 
 def is_view_header(header: str, set_view_layer: set[str], list_extension: Sequence[str]) -> bool:
@@ -481,14 +487,26 @@ def _compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManife
 
 def collect_header_owners(list_header: Sequence[str], list_module: list[ModuleManifest]) -> dict[str, str]:
     """헤더 → 그것을 가진 모듈별 가드 대상 모듈의 폴더. 그런 모듈 밖 헤더는 없다."""
-    list_folder = sorted((module.folder for module in list_module if module.category in MODULE_TYPES), key=len, reverse=True)
-    return {header: owner for header in list_header if (owner := _find_owner(header, list_folder)) is not None}
+    set_folder = {module.folder for module in list_module if module.category in MODULE_TYPES}
+    return {header: owner for header in list_header if (owner := _find_owner(header, set_folder)) is not None}
 
 
 def _collect_module_closures(list_module: list[ModuleManifest]) -> dict[str, set[str]]:
     """모듈별 가드 이름(`module/<이름>`) → 그 모듈이 보는 모듈 폴더."""
     map_by_name = {module.name: module for module in list_module if module.category != "Game"}
     return {f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}": _compute_closure(module, map_by_name) for module in list_module if module.category in MODULE_TYPES}
+
+
+def _list_under_prefix(list_header: Sequence[str], prefix: str) -> Sequence[str]:
+    """정렬한 @p list_header 가운데 `_is_under_prefix` 가 참인 것. `<폴더>/` 로 시작하는 헤더는 이어 있어 이분 탐색으로 자른다(`0` 은 `/` 다음 글자다) —
+    접두어마다 헤더 전체를 대조하지 않는다."""
+    base = prefix.partition(ANY_DEPTH_MARK)[0]
+    start = bisect.bisect_left(list_header, base + "/")
+    list_under = list_header[start:bisect.bisect_left(list_header, base + "0", start)]
+    if base != prefix:
+        return [header for header in list_under if _is_under_prefix(header, prefix)]
+    index = bisect.bisect_left(list_header, prefix)
+    return [prefix, *list_under] if list_header[index:index + 1] == [prefix] else list_under
 
 
 def collect_guards(list_source_file: Sequence[str], map_rule: dict[str, list[str]], map_allow: dict[str, list[str]], map_folder: dict[str, list[str]],
@@ -504,7 +522,7 @@ def collect_guards(list_source_file: Sequence[str], map_rule: dict[str, list[str
     if list_unknown_allow:
         raise ConfigError(rule_file, f"[allow] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_allow))}")
     list_missing_allow = [allowed for list_allowed in map_allow.values() for allowed in list_allowed
-                          if (not any(_is_under_prefix(header, allowed) for header in list_header) if ANY_DEPTH_MARK in allowed else allowed not in set_file)]
+                          if (not _list_under_prefix(list_header, allowed) if ANY_DEPTH_MARK in allowed else allowed not in set_file)]
     if list_missing_allow:
         raise ConfigError(rule_file, f"[allow] 의 헤더가 없다: {', '.join(sorted(set(list_missing_allow)))} — 표를 고치세요")
     list_unknown_folder_guard = [guard_name for guard_name in map_folder if guard_name not in map_rule]
@@ -516,10 +534,11 @@ def collect_guards(list_source_file: Sequence[str], map_rule: dict[str, list[str
         raise ConfigError(rule_file, f"[guardFolder] 의 폴더 이름을 가진 헤더가 없다: {', '.join(sorted(set(list_stale_folder)))} — 표에서 지우세요")
     map_guard: dict[str, list[str]] = {}
     for guard_name, list_prefix in map_rule.items():
-        set_allowed = {header for header in list_header if any(_is_under_prefix(header, allowed) for allowed in map_allow.get(guard_name, []))}
-        set_folder_name = set(map_folder.get(guard_name, []))
-        map_guard[guard_name] = [header for header in list_header
-                                 if (any(is_blocked_by(header, guard_name, prefix) for prefix in list_prefix) or _is_under_folder_name(header, set_folder_name)) and header not in set_allowed]
+        set_denied = {header for prefix in list_prefix for header in _list_under_prefix(list_header, prefix) if is_blocked_by(header, guard_name, prefix)}
+        if set_folder_name := set(map_folder.get(guard_name, [])):
+            set_denied.update(header for header in list_header if _is_under_folder_name(header, set_folder_name))
+        set_denied.difference_update(*(_list_under_prefix(list_header, allowed) for allowed in map_allow.get(guard_name, [])))
+        map_guard[guard_name] = sorted(set_denied)
     map_owner = collect_header_owners(list_header, list_module)
     for guard_name, set_visible in _collect_module_closures(list_module).items():
         map_guard[guard_name] = sorted(header for header, owner in map_owner.items() if owner not in set_visible)
@@ -548,16 +567,28 @@ class TargetRules:
     list_module: list[ModuleManifest]                  # 폴더 긴 것부터
     map_union: dict[tuple[tuple[str, ...], bool], frozenset[str]] = field(default_factory=dict)   # (가드 이름, 개발 파일) → 막는 헤더
 
+    @cached_property
+    def _map_module(self) -> dict[str, ModuleManifest]:
+        """모듈 폴더 → 매니페스트."""
+        return {module.folder: module for module in self.list_module}
+
+    @cached_property
+    def _map_target_folder(self) -> dict[str, str]:
+        """`[target]` 의 `Source/` 폴더 → 가드 이름."""
+        return dict(self.list_target_folder)
+
     def find_denied(self, path: str) -> tuple[tuple[str, ...], frozenset[str]] | None:
         """저장소 기준 @p path 의 (가드 이름, 막는 헤더). 모듈 밖이고 `[target]` 에도 없으면 None."""
         relative = to_source_form(path).removeprefix(SOURCE_ROOT)
         if path.startswith(TEST_FRAMEWORK_ROOT):
             relative = f"{TEST_FRAMEWORK_FOLDER}/{path.removeprefix(TEST_FRAMEWORK_ROOT)}"
-        module = next((module for module in self.list_module if relative.startswith(module.folder + "/")), None)
+        module_folder = _find_owner(relative, self._map_module)
+        module = None if module_folder is None else self._map_module[module_folder]
         if module is not None and module.category in MODULE_TYPES:
             list_guard = [module.category.lower(), f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}"]
         else:
-            guard_name = next((guard for folder, guard in self.list_target_folder if relative.startswith(folder + "/")), None)
+            target_folder = _find_owner(relative, self._map_target_folder)
+            guard_name = None if target_folder is None else self._map_target_folder[target_folder]
             if guard_name is None:
                 return None
             if guard_name == NO_GUARD_NAME:
@@ -698,6 +729,15 @@ def _find_route(start: str, map_edge: Mapping[str, Sequence[str]], set_denied_pa
     raise ValueError(f"{start} 는 막힌 파일에 닿지 않는다")
 
 
+def _make_mask(set_path: Iterable[str], map_bit: Mapping[str, int]) -> int:
+    """@p set_path 파일의 비트를 켠 마스크. 비트마다 큰 정수를 더하면 파일 수의 제곱이 들어 바이트에 켜고 한 번 바꾼다."""
+    bits = bytearray((len(map_bit) >> 3) + 1)
+    for target in set_path:
+        if (index := map_bit.get(target)) is not None:
+            bits[index >> 3] |= 1 << (index & 7)
+    return int.from_bytes(bits, "little")
+
+
 def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: TargetRules, layers: LayerBoundaryRules | None = None) -> list[str]:
     """@p map_include(저장소 기준 C++ 파일 → include 글)에서 막힌 헤더에 닿는 파일. 같은 마지막 include 줄에 걸린 파일은 한 줄로 모은다(가장 짧은 사슬 하나와 파일 수).
     @p layers 를 주면 층 · 폴더 · 에디터 View 가드(`layer_rules`)도 같은 그래프로 본다."""
@@ -731,7 +771,7 @@ def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: Target
         key = (set_denied, list_layer_name)
         if key not in map_denied_mask:
             set_path = {SOURCE_ROOT + header for header in set_denied}.union(*(layers.map_guard[name] for name in list_layer_name))
-            map_denied_mask[key] = (set_path, sum(1 << map_bit[target] for target in set_path if target in map_bit))
+            map_denied_mask[key] = (set_path, _make_mask(set_path, map_bit))
         set_path, mask = map_denied_mask[key]
         if not map_mask.get(path, 0) & mask:
             continue

@@ -47,8 +47,8 @@ class PolicyTestCase(unittest.TestCase):
     def run_main(payload: dict) -> tuple[int, dict | None]:
         """진입점을 이 프로세스에서 돌린다(바꾼 경로가 자식 프로세스로는 넘어가지 않는다)."""
         saved = (sys.stdin, sys.stdout, sys.stderr)
-        sys.stdin = io.TextIOWrapper(io.BytesIO(json.dumps({"session_id": "local", **payload}).encode()))
-        sys.stdout, sys.stderr = io.TextIOWrapper(io.BytesIO()), io.StringIO()
+        sys.stdin = io.TextIOWrapper(io.BytesIO(json.dumps({"session_id": "local", **payload}).encode()), encoding="utf-8")
+        sys.stdout, sys.stderr = io.TextIOWrapper(io.BytesIO(), encoding="utf-8"), io.StringIO()
         try:
             code = hook_policy.main()
             written = sys.stdout.buffer.getvalue()

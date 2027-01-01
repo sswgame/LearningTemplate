@@ -80,6 +80,9 @@ class InputReader:
         self._map_reference = read_reference_map(project_root, list_tracked_files(project_root, CONTENT_FOLDER))[1]
         self._map_binary: dict[tuple[str, int, int], str] = {}
         self._map_owner: dict[tuple[str, str], str | None] = {}
+        self._index_path = project_root / run_git_or_raise(["rev-parse", "--git-path", "index"], cwd=project_root).strip()
+        self._index_key: tuple[int, int, int] | None = None
+        self._map_index: dict[str, str] = {}
 
     def take(self) -> InputSnapshot:
         map_shared = {"platform": platform.platform(), **self._read_binaries()}
@@ -92,12 +95,15 @@ class InputReader:
 
     def _read_blobs(self) -> dict[str, str]:
         """작업 트리의 파일 → git 블롭 id. 커밋하지 않은 파일도 같은 셈이라 그대로 커밋하면 해시가 같다."""
-        map_blob: dict[str, str] = {}
-        for entry in filter(None, run_git_or_raise(["ls-files", "-s", "-z"], cwd=self._project_root).split("\0")):
-            head, path = entry.split("\t", 1)
-            map_blob[path] = head.split()[1]
         list_status = run_git_or_raise(["status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"], cwd=self._project_root).split("\0")
         list_dirty = [line[3:] for line in list_status if line]
+        # 실행마다 부르므로 `ls-files -s` 는 인덱스 파일이 바뀐 때만 다시 띄운다. git 은 인덱스를 새 파일로 바꿔 쓴다. `status` 가 고쳐 쓸 수 있어 그 뒤에 본다.
+        stat = self._index_path.stat()
+        if (key := (stat.st_mtime_ns, stat.st_size, stat.st_ino)) != self._index_key:
+            list_entry = run_git_or_raise(["ls-files", "-s", "-z"], cwd=self._project_root).split("\0")
+            self._map_index = {path: head.split()[1] for head, path in (entry.split("\t", 1) for entry in list_entry if entry)}
+            self._index_key = key
+        map_blob = dict(self._map_index)
         for path in list_dirty:
             map_blob.pop(path, None)
         list_present = [path for path in list_dirty if (self._project_root / path).is_file()]

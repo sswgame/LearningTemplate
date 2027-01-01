@@ -266,7 +266,7 @@ def _read_staged_renames(project_root: Path) -> dict[str, str]:
 
 def list_staged_with_unstaged_changes(project_root: Path, scope: LintScope) -> list[str]:
     """
-    스테이지 파일 가운데 작업 폴더에 스테이지 안 된 변경이 더 있는 것. 규칙은 작업 폴더 글을 읽으므로(`_read_bytes`) 이런 파일은 커밋할 내용이 아닌 글로
+    스테이지 파일 가운데 작업 폴더에 스테이지 안 된 변경이 더 있는 것. 규칙은 작업 폴더 글을 읽으므로(`read_bytes`) 이런 파일은 커밋할 내용이 아닌 글로
     판정된다 — 일부만 스테이지한 작업자의 커밋을 린트가 다른 상태로 본다. 인덱스 블롭을 읽게 바꾸는 대신 멈춘다(커밋 훅의 읽기 경로를 둘로 두지 않는다).
     `git commit -a` 의 임시 인덱스(`GIT_INDEX_FILE`)는 작업 폴더와 같아 빈 목록이다. 작업 트리 상태는 @p scope 를 만들 때(`make_staged_scope`) 읽은 것이다.
     """
@@ -301,7 +301,7 @@ def _read_cached_bytes(key: str) -> bytes | None:
         return None
 
 
-def _read_bytes(path: Path | str) -> bytes | None:
+def read_bytes(path: Path | str) -> bytes | None:
     """
     파일 바이트(없으면 None, 그 밖의 OSError 는 올린다). 규칙은 파일 내용을 이것(`SourceFile` · `read_text` · `read_texts`)이나 `repo_index` 로만 얻는다 — 커밋 훅은
     규칙 스물 몇 개가 같은 스테이지 파일을 보므로 한 번 읽어 함께 쓴다. `lint.find_read_bound_problems` 가 스테이지 파일 하나에 모든 규칙이 연 파일이 그 파일
@@ -314,7 +314,7 @@ def _read_bytes(path: Path | str) -> bytes | None:
 def read_text(path: Path | str, errors: str = "strict", encoding: str = "utf-8") -> str | None:
     """`Path.read_text` 와 같은 글(줄 끝은 LF 로). 못 읽거나(지웠거나 OSError) `errors="strict"` 에서 UTF-8 이 아니면 None."""
     try:
-        data = _read_bytes(path)
+        data = read_bytes(path)
         return None if data is None else data.decode(encoding, errors).replace("\r\n", "\n").replace("\r", "\n")
     except (OSError, UnicodeDecodeError):
         return None
@@ -505,7 +505,7 @@ def get_working_tree_key(project_root: Path, relative: str) -> str | None:
     if relative not in get_dirty_files(project_root) and (key := get_index_keys(project_root).get(relative)) is not None:
         return key
     try:
-        data = _read_bytes(project_root / relative)
+        data = read_bytes(project_root / relative)
     except OSError:
         return None
     return None if data is None else compute_blob_id(data)
@@ -547,7 +547,7 @@ def read_index_blobs(project_root: Path, list_relative: list[str]) -> dict[str, 
     """
     map_data: dict[str, bytes] = {}
     for path in _MAP_STAGED_FILES.get(project_root, frozenset()).intersection(list_relative):
-        data = _read_bytes(project_root / path)
+        data = read_bytes(project_root / path)
         if data is not None and compute_blob_id(data) == get_index_keys(project_root).get(path):
             map_data[path] = data
     list_blob = [path for path in list_relative if path not in map_data]

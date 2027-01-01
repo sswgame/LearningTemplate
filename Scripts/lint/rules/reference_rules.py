@@ -25,7 +25,7 @@ from common.cpp_text import (CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATC
 from common.file_store import lock_shared_file
 from common.project_constants import (CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, ENGINE_CPP_TABLE_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE, GAME_NAME,
                                       SHADER_SOURCE_EXTENSIONS, is_shader_source)
-from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_FOLDER, SOURCE_ROOT, TEST_ROOT, THIRD_PARTY_FOLDER, is_test_path
+from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, TEST_ROOT, THIRD_PARTY_FOLDER, is_test_path
 from common.repo_index import (Facts, LintScope, compute_version, digest_file, expand_facts, fold_facts, get_cache_root, get_index_digest, get_index_keys, get_repo_digest,
                                list_repo_files, open_facts, read_staged_renames, read_text, write_json)
 from assets.asset_guid import (CONTENT_FOLDER, GUID_LENGTH, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id,

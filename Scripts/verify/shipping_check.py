@@ -228,8 +228,14 @@ def find_names_left(data: bytes, list_name: list[str], whole_string: bool) -> li
     if whole_string:
         set_name = {name.encode("utf-8") for name in list_name}
         return sorted({text.decode("utf-8", errors="replace") for text in C_STRING_PATTERN.findall(data) if text in set_name})
-    name_pattern = re.compile(rb"(?<![A-Za-z0-9_])(?:" + b"|".join(re.escape(name.encode("utf-8")) for name in list_name) + rb")(?![A-Za-z0-9_])")
-    return sorted({match.decode("utf-8") for match in name_pattern.findall(data)})
+    # 앞 글자는 식에 넣지 않고 찾은 자리에서 본다 — 식이 후방 탐색으로 시작하면 re 가 이름들의 공통 머리(`gv_`)로 건너뛰지 못해 바이트마다 맞춰 본다(50 MB 에 0.8 초 대 0.03 초).
+    name_pattern = re.compile(rb"(?:" + b"|".join(re.escape(name.encode("utf-8")) for name in list_name) + rb")(?![A-Za-z0-9_])")
+    set_left: set[str] = set()
+    for match in name_pattern.finditer(data):
+        previous = data[match.start() - 1:match.start()]
+        if not (previous.isalnum() or previous == b"_"):
+            set_left.add(match.group().decode("utf-8"))
+    return sorted(set_left)
 
 
 def list_shipping_binaries(project_root: Path) -> list[Path]:

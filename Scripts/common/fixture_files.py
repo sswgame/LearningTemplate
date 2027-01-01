@@ -12,7 +12,8 @@ from pathlib import Path
 from common.git import run_git
 
 # 임시 저장소의 커밋 신원과 줄 끝. 사람의 전역 설정(autocrlf · 신원)이 테스트 저장소에 닿지 않게 한다.
-FIXTURE_GIT_CONFIG = ("-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false")
+# 자동 정리는 끈다 — 커밋마다 `git maintenance run --auto` 자식이 하나 더 뜬다.
+FIXTURE_GIT_CONFIG = ("-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false", "-c", "maintenance.auto=false")
 
 
 def write_fixture_file(path: Path, text: str = "") -> Path:

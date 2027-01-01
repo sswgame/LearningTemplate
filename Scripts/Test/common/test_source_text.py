@@ -96,6 +96,12 @@ class FunctionSpansTest(unittest.TestCase):
         names = [span.name for span in list_span]
         assert names == ["A::loadFromAsset", "A::loadFromAsset#lambda1", "A::loadFromAsset#lambda2", "evaluate", "evaluate#lambda1", "evaluate#lambda1#lambda1"], names   # 제어문 블록 · 배열 초기화는 함수 · 람다가 아니다
 
+    def test_compile_time_branch_and_guarded_member_are_not_functions(self) -> None:
+        """결함: `if constexpr (…) {` 가 함수 `constexpr`, `SW_GUARDED_BY( m ){ 0 }` 멤버 초기화가 함수 `SW_GUARDED_BY` 로 읽혔다 — 그 안의 자리가 엉뚱한 함수 이름을 얻었다."""
+        code = ("void run()\n{\n    if constexpr ( kIsSmall )\n    {\n    }\n    else if constexpr ( kIsWide )\n    {\n        each( [] { call(); } );\n    }\n}\n"
+                "struct A\n{\n    uint32 _count SW_GUARDED_BY( _mutex ){ 0 };\n};\n")
+        self.assertEqual([span.name for span in find_function_spans(code)], ["run", "run#lambda1"])
+
 
 # ------------------------------------------------------------------------------
 # 컴파일 DB 와 include 관계(`common/include_graph.py`)의 회귀 검사.

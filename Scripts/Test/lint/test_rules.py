@@ -35,6 +35,7 @@ from lint.lint import list_blob_reads  # noqa: E402
 from lint.lint_rule import SourceFile, TABLE_FOLDER  # noqa: E402
 from lint.rules.file_rules import (DocsShapeRule, JsonDuplicateKeysRule, MergeConflictMarkerRule, exists_in, find_duplicate_key, find_index_problems, find_marker_lines,
                                    find_reference_problems, scan_document)  # noqa: E402
+from lint.rules import flag_pairs  # noqa: E402
 from lint.rules.flag_pairs import find_flag_problems  # noqa: E402
 from lint.rules.layers import extract_manifest, find_dependency_problems, find_includes, make_manifest  # noqa: E402
 from lint.rules.naming_rules import NameTable, NamingContractsRule  # noqa: E402
@@ -522,6 +523,13 @@ class FlagPairsTest(unittest.TestCase):
     def test_flag_field_without_use_is_a_problem(self) -> None:
         problems, _ = self._problems("<Root/>", code=FLAG_CODE.replace('PROPERTY( FlagUse = "Read" )', "PROPERTY()"))
         self.assertTrue(any("DoorDef::_flag" in line for line in problems), problems)
+
+    def test_each_file_is_read_once(self) -> None:
+        """표지(`CODE_MARKERS`)를 낱말마다 새로 읽으면 표지가 없는 파일은 세 번 풀린다."""
+        list_read: list[str] = []
+        with mock.patch.object(flag_pairs, "read_text", side_effect=lambda path, **_: list_read.append(path.name) or ""):
+            flag_pairs.find_repo_flag_problems(Path("."), ["Source/A/Plain.cpp", "Content/a.xml"])
+        self.assertEqual(["Plain.cpp", "a.xml"], list_read)
 
 
 if __name__ == "__main__":
