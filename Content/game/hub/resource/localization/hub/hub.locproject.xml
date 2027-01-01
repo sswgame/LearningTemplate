@@ -353,6 +353,16 @@
 				<item>Condition</item>
 			</elements>
 		</rule>
+		<rule files=".characters.xml" attribute="recruitWhen" type="NotText">
+			<elements>
+				<item>Recruit</item>
+			</elements>
+		</rule>
+		<rule files=".characters.xml" attribute="coopWhen" type="NotText">
+			<elements>
+				<item>Recruit</item>
+			</elements>
+		</rule>
 		<rule files=".chart.xml" attribute="artist" type="NotText">
 			<elements>
 				<item>Chart</item>
