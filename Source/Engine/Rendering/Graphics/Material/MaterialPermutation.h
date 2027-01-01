@@ -83,6 +83,13 @@ namespace sw
     /** @brief `twoSidedLighting="true"` 머티리얼의 define 입니다. 셰이더가 뒷면 노멀을 뒤집습니다. 머티리얼 XML 에 직접 적지 않습니다(읽기 오류). */
     inline constexpr const utf8* kMaterialTwoSidedDefine = "MATERIAL_TWO_SIDED";
     /**
+     * @brief 반투명의 블렌드 상태(`blendPreset` · `_listBlendTarget`)가 내는 define 셋입니다. 셰이더가 안개의 산란을 얼마나 더할지 고릅니다(`SceneFog::applyToSurface`, sky/scene_fog.hlsli).
+     * @details 곧은 알파(기본)는 define 이 없습니다. 머티리얼 XML 에 직접 적지 않습니다(읽기 오류).
+     */
+    inline constexpr const utf8* kMaterialBlendAdditiveDefine      = "MATERIAL_BLEND_ADDITIVE";
+    inline constexpr const utf8* kMaterialBlendMultiplyDefine      = "MATERIAL_BLEND_MULTIPLY";
+    inline constexpr const utf8* kMaterialBlendPremultipliedDefine = "MATERIAL_BLEND_PREMULTIPLIED";
+    /**
      * @brief 큰 정적 메시를 meshlet 단위로 컬링하는 머티리얼의 표지입니다(`GPUMeshletCulling`). `.material` 의 `_alwaysDefines` 에 적습니다.
      * @details 컬링은 정점 버퍼의 위치로 만든 경계 · 원뿔을 쓰므로 정점을 옮기거나 뒷면을 그리는 머티리얼에는 켤 수 없습니다(읽기 오류).
      */

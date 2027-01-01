@@ -418,6 +418,9 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
         cover                            = lerp( coverA, coverB, phase._blend );
     }
 
+    // 안개는 물 표면 자기 거리로 표면 색에만 입힌다 — 아래에서 섞는 장면 사본은 이미 자기 거리의 안개를 입었다(안개 패스가 사본 앞이다).
+    color = SceneFog::apply( color, SceneFog::computeSurface( context._worldPosition ), 1.0f );
+
     // 굴절 · 화면 공간 두께 — 장면 색 사본이 걸린 파이프라인은 물 뒤의 장면을 파도 노멀로 비껴 읽어 물 색과 섞고, 그 픽셀을 불투명하게 덮는다(장면 색은 이미 이 섞기의 한 항이다).
     // 사본은 반투명 전체 앞에 떠 둔 것이라 물보다 먼저 그려진 다른 반투명은 이 픽셀에서 지워진다. 인덱스는 패스 상수라 분기가 고르다.
     SW_BRANCH if ( SceneRefraction::isAvailable() )

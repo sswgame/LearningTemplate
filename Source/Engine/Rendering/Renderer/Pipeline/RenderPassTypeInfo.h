@@ -484,6 +484,8 @@ namespace sw
         const hashed_string& getDepthPrimedSlot() const { return _depthPrimedSlot; }
         /** @brief 파이프라인 로드가 이 종류의 패스에 규칙 @p rule 을 거는지 반환합니다(표의 칸 `_listRule`). */
         bool hasRule( RenderPassRule rule ) const { return ( _ruleMask & EnumUtil::bit<uint32>( rule ) ) != 0; }
+        /** @brief 반투명 표면의 색을 내는 패스(정렬 반투명 · 가중 누적)입니다. 깊이를 쓰지 않아 안개 패스가 그 거리를 모른다 — 안개 입력을 이어 받고 표면이 안개를 입는다. */
+        bool usesTranslucentColor() const { return hasRule( RenderPassRule::SortedTransparency ) || hasRule( RenderPassRule::WeightedTransparency ); }
 
         // 깃발(`RenderPassTraitFlag`)은 아래 이름 있는 질의로만 읽는다 — 깃발을 직접 묻던 곳이 같은 질문을 서로 다른 깃발 조합으로 물어 갈라졌다.
         // 깃발 하나를 읽는 질의의 뜻은 그 열거자의 설명이다. 깃발 둘 이상에서 나오는 질의만 따로 적는다.

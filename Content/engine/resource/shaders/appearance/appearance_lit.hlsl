@@ -552,7 +552,9 @@ static float4 AppearanceRefraction::compose( PixelContext context, AppearanceSur
 {
     const float3 toView  = View::computeToView( context._worldPosition );
     const float  fresnel = ShadingMath::computeFresnelSchlick( ShadingMath::computeDielectricF0( max( appearance._ior, 1.0f ) ), saturate( dot( appearance._normal, toView ) ) );
-    float4       result  = float4( reflected, max( body, fresnel ) );
+    // 안개는 유리 표면 자기 거리로 표면 몫에만 입힌다(뼈대는 굴절에 입히지 않는다) — 장면 사본은 이미 안개를 입었다.
+    const float4 fog    = SceneFog::computeSurface( context._worldPosition );
+    float4       result = float4( SceneFog::apply( reflected, fog, 1.0f ), max( body, fresnel ) );
     SW_BRANCH if ( SceneRefraction::isAvailable() )
     {
         const float2 screenUV   = context._position.xy * g_SourceTexel.xy;
@@ -560,7 +562,9 @@ static float4 AppearanceRefraction::compose( PixelContext context, AppearanceSur
         const float  blurRadius = saturate( context._material._refractionBlur ) * 0.03f;
         const float3 behind     = SceneRefraction::computeRefractedColor( context._worldPosition, refracted, context._material._thickness, context._position.z, screenUV, blurRadius );
         // 투과 색은 머티리얼 색(알베도 rgb) — 몸통 확산은 reflected 에 이미 있다(확산은 몸통만큼만 — computeMaterialLighting 이 알베도에 곱했다).
-        result = float4( behind * context._material._color.rgb * ( 1.0f - fresnel ) * ( 1.0f - body ) + reflected, 1.0f );
+        // 비치는 몫만큼의 산란은 사본이 이미 담아, 표면 몫에는 남은 만큼만 더한다.
+        const float transmission = ( 1.0f - fresnel ) * ( 1.0f - body );
+        result                   = float4( behind * context._material._color.rgb * transmission + SceneFog::apply( reflected, fog, 1.0f - transmission ), 1.0f );
     }
     return result;
 }

@@ -74,6 +74,7 @@
 
 #include "common/normal_map.hlsli"
 #include "lighting/lighting.hlsli"
+#include "sky/scene_fog.hlsli"
 
 // 에뮬 백엔드는 머티리얼 변형이 가진 텍스처 칸만 읽는다 — 칸 수(MATERIAL_TEXTURE_COUNT)는 머티리얼 정의(Material::computeShaderDefines),
 // 머티리얼 레이아웃 리플렉션(Material::getShaderLayoutDefines), 씬 메시 패스 define(0 — 머티리얼 없는 배치) 가운데 하나가 낸다.

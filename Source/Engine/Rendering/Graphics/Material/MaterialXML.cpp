@@ -355,9 +355,12 @@ namespace sw
             }
         }
 
-        // 두 칸의 define 은 칸이 낸다 — 직접 적으면 칸과 갈라져 컬링 · 깊이 패스와 맞지 않는다.
+        // 칸이 내는 define 은 칸만 낸다 — 직접 적으면 칸과 갈라져 컬링 · 깊이 패스 · 안개 합성과 맞지 않는다.
         const auto isFieldDefine = []( string_view define )
-        { return define == kMaterialAlphaCutoffDefine || define == kMaterialTwoSidedDefine; };
+        {
+            return define == kMaterialAlphaCutoffDefine || define == kMaterialTwoSidedDefine || define == kMaterialBlendAdditiveDefine ||
+                   define == kMaterialBlendMultiplyDefine || define == kMaterialBlendPremultipliedDefine;
+        };
         bool bDefineFound = false;
         for ( const string& define : inoutDesc._permutations._listAlwaysDefine )
         {
@@ -369,7 +372,7 @@ namespace sw
         }
         if ( bDefineFound )
         {
-            SW_LOG_ERROR_ID( "Material.DefineBelongsToField", "%#: %# and %# come from alphaMode=\"Mask\" and twoSidedLighting - do not write them as defines or switches", sourceName, kMaterialAlphaCutoffDefine, kMaterialTwoSidedDefine );
+            SW_LOG_ERROR_ID( "Material.DefineBelongsToField", "%#: 머티리얼 칸이 내는 define 은 직접 적지 않습니다 — %# 는 alphaMode=\"Mask\", %# 는 twoSidedLighting, MATERIAL_BLEND_* 는 블렌드 상태(blendPreset · _listBlendTarget)가 냅니다", sourceName, kMaterialAlphaCutoffDefine, kMaterialTwoSidedDefine );
             fail();
         }
         // 포워드 전용 모델의 포워드 전용 define 은 모델이 낸다 — 직접 적으면 모델을 바꿀 때 define 만 남아 G버퍼에 담길 머티리얼이 포워드로 빠진다.

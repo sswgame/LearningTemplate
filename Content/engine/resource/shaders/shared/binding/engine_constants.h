@@ -182,7 +182,7 @@
     /* 시간 누적 표본(기록 첨부를 첫 출력으로 쓰는 패스마다, C++ FrameGraphExecutor::bindOutputHistory) — 텍셀 안 자리 xy(텍셀 단위 ±0.5), 걸음 시작(0..1), 첨부 나눗수. */ \
     /* 기록을 버리면 0 번 표본부터 */ \
     X( float4, TemporalSample ) \
-    /* 볼륨 안개(안개 패스 fog.hlsl) — 볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성. 켬은 이 뷰에서 froxel 패스가 돈 프레임만 1 이다(`executeFogPass`(FogPassExecutor.cpp)가 고쳐 쓴다) */ \
+    /* 볼륨 안개(sky/scene_fog.hlsli) — 볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성. 켬은 이 뷰에서 froxel 패스가 돈 프레임만 1 이다(볼륨을 거는 `registerDeclaredInputs` 가 고쳐 쓴다) */ \
     X( float4, FogVolumeParams ) \
     /* 볼륨 안개 froxel 패스(C++ FrameFog::makeTemporalParams) — 기록 비율(기록이 없으면 0), 방향광 그림자 표본 수(0 이면 읽지 않음), 지역 안개 볼륨 수, 연막 구멍 수 */ \
     X( float4, FogVolumeTemporal ) \

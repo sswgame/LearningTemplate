@@ -1368,6 +1368,46 @@ namespace sw
                 return issueCount;
             }
 
+            /**
+             * @brief 3-4b) 반투명 색 패스와 그 패스가 읽는 장면 색 사본은 안개 패스 뒤입니다.
+             * @details 안개 패스 앞의 반투명 픽셀은 뒤 불투명 면의 거리로 안개를 한 번 더 받고, 안개 앞에서 뜬 사본을 굴절해 읽으면 뒤 장면에 안개가 없다.
+             */
+            static uint32 validateTranslucentAfterFog( const RenderPipelineDesc& desc, const RenderGraphPassDesc* pFogPass, string_view sourcePath )
+            {
+                if ( pFogPass == nullptr )
+                    return 0;
+                uint32       issueCount{ 0 };
+                const size_t fogIndex = static_cast<size_t>( pFogPass - desc._listPass.data() );
+                for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
+                {
+                    const RenderGraphPassDesc& pass = desc._listPass[passIndex];
+                    if ( RenderPassTypeInfo::find( pass._type ).usesTranslucentColor() == false )
+                        continue;
+                    if ( passIndex < fogIndex )
+                    {
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTranslucentBeforeFog", "[%#] 패스 '%#'(%#): 반투명 패스는 안개 패스 '%#' 뒤에 둔다", sourcePath, pass._name, pass._type, pFogPass->_name );
+                        ++issueCount;
+                        continue;
+                    }
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                    {
+                        if ( input._role != EngineTextureRole::SceneColorCopy )
+                            continue;
+                        bool bCopiedAfterFog = false;
+                        for ( size_t writerIndex = fogIndex + 1; writerIndex < passIndex && bCopiedAfterFog == false; ++writerIndex )
+                        {
+                            bCopiedAfterFog = VectorUtil::contains( desc._listPass[writerIndex]._listOutput, input._attachment );
+                        }
+                        if ( bCopiedAfterFog )
+                            continue;
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassSceneCopyBeforeFog", "[%#] 패스 '%#': 읽는 장면 색 사본 '%#' 는 안개 패스 '%#' 뒤에서 뜬다", sourcePath, pass._name, input._attachment,
+                                         pFogPass->_name );
+                        ++issueCount;
+                    }
+                }
+                return issueCount;
+            }
+
             /** @brief 3-4c) 먼 구름 맵(CloudFarBake 출력)은 고정 크기 첨부다. 폭이 바람의 다시 굽기 칸과 열 묶음의 폭을 정하고, 앞 프레임의 열이 남아야 해 `_loadOp="Load"` 다. */
             static uint32 validateCloudFarExtent( const RenderPipelineDesc& desc, string_view sourcePath )
             {
@@ -1707,6 +1747,7 @@ namespace sw
         issueCount += Internal::validateInputContracts( _desc, sourcePath );
         issueCount += Internal::validateCanvasAndSky( _desc, sourcePath );
         issueCount += Internal::validateFogVolumeExtents( _desc, sourcePath );
+        issueCount += Internal::validateTranslucentAfterFog( _desc, findUniquePass( "Fog" ), sourcePath );
         issueCount += Internal::validateCloudFarExtent( _desc, sourcePath );
         issueCount += Internal::validateMinPostQuality( _desc, sourcePath );
         issueCount += Internal::validateBypassPasses( _desc, sourcePath );

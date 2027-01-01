@@ -56,19 +56,19 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 #if !defined( SW_EXTRA_ENGINE_TEXTURE_COUNT )
     #define SW_EXTRA_ENGINE_TEXTURE_COUNT 0
 #endif
-// 반투명이 읽는 장면 사본 — 굴절은 색 · 깊이 둘, 나머지는 깊이 하나(그래프 DepthFade 노드)
+// 반투명만 읽는 것 — 안개 둘(볼륨 · 공중 원근, sky/scene_fog.hlsli)과 장면 사본(굴절은 색 · 깊이 둘, 나머지는 깊이 하나 — 그래프 DepthFade 노드)
 #if defined( MATERIAL_REFRACTION )
-    #define SW_SCENE_COPY_TEXTURE_COUNT 2
+    #define SW_TRANSLUCENT_TEXTURE_COUNT 4
 #elif defined( MATERIAL_BLEND_TRANSLUCENT )
-    #define SW_SCENE_COPY_TEXTURE_COUNT 1
+    #define SW_TRANSLUCENT_TEXTURE_COUNT 3
 #else
-    #define SW_SCENE_COPY_TEXTURE_COUNT 0
+    #define SW_TRANSLUCENT_TEXTURE_COUNT 0
 #endif
 #if !defined( SW_STAGE_TEXTURE_UNIT_LIMIT )
     #define SW_OPTIONAL_TEXTURE_ROOM 7 // 네이티브 bindless 는 한도가 없다 — 아래 다섯 기능의 일곱 장이 모두 든다
 #elif defined( MATERIAL_TEXTURE_COUNT )
     #define SW_OPTIONAL_TEXTURE_ROOM \
-        ( SW_STAGE_TEXTURE_UNIT_LIMIT - SW_LIGHTING_TEXTURE_COUNT - SW_EXTRA_ENGINE_TEXTURE_COUNT - SW_SCENE_COPY_TEXTURE_COUNT - MATERIAL_TEXTURE_COUNT )
+        ( SW_STAGE_TEXTURE_UNIT_LIMIT - SW_LIGHTING_TEXTURE_COUNT - SW_EXTRA_ENGINE_TEXTURE_COUNT - SW_TRANSLUCENT_TEXTURE_COUNT - MATERIAL_TEXTURE_COUNT )
 #else
     #define SW_OPTIONAL_TEXTURE_ROOM ( SW_STAGE_TEXTURE_UNIT_LIMIT - SW_LIGHTING_TEXTURE_COUNT - SW_EXTRA_ENGINE_TEXTURE_COUNT )
 #endif

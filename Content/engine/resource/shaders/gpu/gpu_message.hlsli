@@ -282,9 +282,10 @@ static void GPUMessage::flushChecks( GPUMessageChecks checks )
         GPUMessage::write( checks._context, checks._id, uint4( checks._value, 0u, 0u, 0u ) );
 }
 
+// 지수가 모두 1 이면 NaN · Inf 다. 비트로 가른다 — FXC 는 /Gis 없이 isnan 을 지우고(X3577), Tint 는 IsNan 을 받지 않는다.
 static bool GPUMessage::isFinite( float value )
 {
-    return isnan( value ) == false && isinf( value ) == false;
+    return ( asuint( value ) & 0x7FFFFFFFu ) < 0x7F800000u;
 }
 static bool GPUMessage::isFinite( float3 value )
 {

@@ -524,10 +524,18 @@ SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
     return SurfaceOutput::pack( float4( 0.0f, 0.0f, 0.0f, 0.0f ), surface._albedo, surface._normal, surface._roughness, surface._metallic, shading );
 }
     #elif defined( MATERIAL_BLEND_TRANSLUCENT )
+/**
+ * @brief 반투명 — 깊이를 쓰지 않아 안개 패스가 못 입히는 안개를 자기 거리로 입는다(sky/scene_fog.hlsli).
+ * @details 굴절(MATERIAL_REFRACTION)은 조명 훅이 이미 안개를 입은 장면 색 사본을 섞으므로, 여기서 덮으면 두 번이다 — 훅이 표면 몫에만 입힌다.
+ */
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
     const SurfaceShading shading = computeOutputShading( surface );
-    return SurfaceOutput::store( computeSelectedLighting( surface ), surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, shading );
+    float4               lit     = computeSelectedLighting( surface );
+        #if !defined( MATERIAL_REFRACTION )
+    lit = SceneFog::applyToSurface( lit, SceneFog::computeSurface( _worldPosition ) );
+        #endif
+    return SurfaceOutput::store( lit, surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, shading );
 }
     #else
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )

@@ -378,8 +378,11 @@ namespace sw
          * @details 역할은 로드 시점에 해석해 둔다(`_listResolvedInput`). 여기서 바인딩하는 목록과 검증이 대조한 목록이 같으므로
          *          "선언은 했는데 바인딩되지 않는 입력" 이 생기지 않는다(패스마다 역할 목록을 따로 적으면 계약에 더한 역할이 빠진다 — 포워드 불투명의 AO 가 그랬다).
          *          쇼 플래그로 끈 역할과 이 패스가 여는 첨부(차례 선언)는 건너뛴다. 빠진 패스의 출력은 `registerPassTexture` 가 거르고 셰이더는 그 역할의 기본값을 쓴다.
+         *          안개 입력을 가진 패스(안개 패스 · 로드가 이어 붙인 반투명 패스)는 볼륨 상수를, 반투명 색 패스는 표면 안개 플래그를 함께 싣는다.
          */
         void registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc );
+        /** @brief @p passDesc 의 FogVolume 입력이 이 뷰의 froxel 누적으로 걸리면 true 입니다 — froxel 패스가 돈 뷰만이다(추가 뷰는 볼륨을 계산하지 않는다). */
+        [[nodiscard]] bool isFogVolumeBound( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const;
         /** @brief 패스 @p passDesc 가 쓴 기록 첨부(`_history` 출력)를 기록 텍스처로 복사합니다 — 패스 종류와 상관없는 패스 끝 단계입니다(`executePass`). */
         void copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /**

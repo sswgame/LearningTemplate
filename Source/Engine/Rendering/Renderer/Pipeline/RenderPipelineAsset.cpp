@@ -398,6 +398,30 @@ namespace sw
                 }
             }
 
+            /**
+             * @brief 반투명 색 패스(`usesTranslucentColor`)에 안개 패스의 froxel 볼륨 · 공중 원근 입력을 이어 붙입니다.
+             * @details 반투명은 깊이를 쓰지 않아 안개 패스가 그 거리를 모른다 — 표면 셰이더가 같은 입력으로 안개를 입는다(sky/scene_fog.hlsli). 파이프라인은 안개 패스 한 곳에만 적는다.
+             *          첨부 역할은 `resolveAttachmentRoles` 가 먼저 푼다. 그래프 접근 · 검사가 `_listInput` 을 보므로 해석 전에 붙인다.
+             */
+            static void inheritFogInputs( RenderPipelineDesc& desc, const RenderGraphPassDesc& fogPass )
+            {
+                for ( const hashed_string& name : fogPass._listInput )
+                {
+                    const RenderPassAttachment* const pAttachment = desc.findAttachment( name );
+                    if ( pAttachment == nullptr )
+                        continue; // 선언 검사가 안개 패스에서 알린다
+                    const EngineTextureRole role      = pAttachment->_resolvedRole;
+                    const bool              bFogInput = role == EngineTextureRole::FogVolume || role == EngineTextureRole::SkyAerialPerspective;
+                    if ( bFogInput == false )
+                        continue;
+                    for ( RenderGraphPassDesc& pass : desc._listPass )
+                    {
+                        if ( RenderPassTypeInfo::find( pass._type ).usesTranslucentColor() && VectorUtil::contains( pass._listInput, name ) == false )
+                            pass._listInput.push_back( name );
+                    }
+                }
+            }
+
             /** @brief 패스의 칸과 블렌드 선언을 PSO 값(`_resolvedRenderState`)으로 합칩니다. 받아 줄 수 없는 선언은 검증(`validatePassBlend`)이 알린다. */
             static void resolvePassRenderState( RenderGraphPassDesc& pass )
             {
@@ -668,6 +692,9 @@ namespace sw
         // 종류 조회 표를 먼저 짓는다 — 선언 규칙이 종류로 묻는다(`validateShadingModel` · `validatePassTypesUnique`). 패스 목록 · 종류 · 퍼뮤테이션은 아래 해석이 바꾸지 않는다.
         rebuildPassSlots();
         Internal::resolveAttachmentRoles( _desc );
+        const RenderGraphPassDesc* const pFogPass = findUniquePass( "Fog" );
+        if ( pFogPass != nullptr )
+            Internal::inheritFogInputs( _desc, *pFogPass );
         uint32 issueCount = validateDeclarations( sourcePath );
         for ( RenderGraphPassDesc& pass : _desc._listPass )
         {

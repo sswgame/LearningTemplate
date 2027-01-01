@@ -14,7 +14,7 @@
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="TransparentAccumulate"
-		                     _after="ScreenSpaceReflection"
+		                     _after="DistortionApply"
 		                     _type="WeightedTransparent"
 		                     _depthAttachment="SceneDepth"
 		                     _vertexEntryPoint="VSMain"

@@ -56,6 +56,11 @@
 - 속도 첨부는 `SceneVelocity`(`R16G16_FLOAT`, 클리어 0). 쓰는 것은 깊이를 쓰는 불투명 패스(`WritesVelocity`)뿐이고 포워드는 둘째 출력이다(`SW_PASS_VELOCITY` 는 포워드만 받는다. G버퍼는 명세의 칸이라 패스 define 만으로 쓴다 — `RenderPassTypeInfo::selectShader`). TAA · MotionBlur 는 `_listInput` 에 적는다. 반투명 · 외곽선 껍질은 쓰지 않는다. 읽는 패스가 없는 파이프라인(2D)은 첨부도 두지 않는다.
 - `Distortion` · `DistortionApply` 는 장면 색 사본 뒤 · 반투명 앞에 둔다(뒤에 두면 앞의 반투명이 끌려 들어온다). 머티리얼은 `_alwaysDefines` 에 `MATERIAL_DISTORTION` · `MATERIAL_BLEND_TRANSLUCENT`(본보기 `engine/materials/effects/distortion.material`).
 
+### 반투명 · 안개
+
+- `Fog` 는 불투명 · 하늘 뒤, 반투명 · 굴절이 읽는 장면 색 사본 앞에 둔다(로드 검증). 반투명 색 패스의 안개 입력은 로드가 `Fog` 의 입력에서 물려주므로 파이프라인에 적지 않는다.
+- 머티리얼 뼈대를 쓰지 않거나 장면 색 사본을 섞는 반투명 셰이더는 `SceneFog::computeSurface( 월드 위치 )` 를 표면 몫에만 덮는다(`sky/scene_fog.hlsli`, 본보기 particle · water · appearance_lit).
+
 ### 순서 무관 반투명
 
 - 켜는 것은 파생 파이프라인(`forward_order_independent_pipeline.xml` · `deferred_pipeline_order_independent.xml`)이고, 들어가는 것은 `_alwaysDefines` 에 `MATERIAL_TAG_ORDER_INDEPENDENT` 를 적은 반투명 머티리얼이다. 다른 파이프라인에서는 정렬 반투명으로 그린다.
