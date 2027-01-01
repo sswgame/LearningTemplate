@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  축구 미니게임(maps/soccer)의 입력 차이. 이동은 공통 Move 축이다 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다.
+  슛은 누르고 있는 동안 세기가 차고 떼는 순간 차므로 Down 이다. 감아차기는 슛을 뗄 때 함께 누르고 있는 수식 단추다. 레이어 Soccer 는 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다.
+-->
+<InputMap>
+	<layers>
+		<layer name="Soccer" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Soccer.Shoot" layer="Soccer" trigger="Down">
+		<bind source="Keyboard" code="Space"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="Soccer.Pass" layer="Soccer" trigger="Pressed">
+		<bind source="Keyboard" code="J"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="Soccer.Curl" layer="Soccer" trigger="Down">
+		<bind source="Keyboard" code="K"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+</InputMap>

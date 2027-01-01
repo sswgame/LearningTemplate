@@ -1,0 +1,8 @@
+{
+    "_description": "축구 5대5 키트 — 벽으로 둘러싼 풋살 한 판(드리블 · 패스 · 감아차기 · 태클 · 골키퍼 · 프리킥 · 골든골 연장)과 봇",
+    "_listDependency": [
+        {
+            "_name": "Game_SportsBase"
+        }
+    ]
+}

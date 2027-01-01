@@ -47,16 +47,6 @@ namespace sw
         float32 _restartGap{ 0.0f }; ///< 다시 시작할 때 수비가 맡은 공격수에게서 떨어져 서는 거리
     };
 
-    /** @brief 공격 대형의 자리 하나입니다. */
-    REFLECT()
-    struct BasketballSpotDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        float2 _position{}; ///< 땅(XZ)
-    };
-
     /** @brief `<Field>` — 코트의 도형입니다. 첫 `<Spot>` 이 공을 들고 다시 시작하는 자리다. */
     REFLECT()
     struct BasketballFieldDef
@@ -86,7 +76,7 @@ namespace sw
         PROPERTY( Name = "RimSurface" )
         BallSurfaceDef _rimSurface{};
         PROPERTY( XMLForm = Repeated, Name = "Spot" )
-        vector<BasketballSpotDef> _listSpot{};
+        vector<FieldSpotDef> _listSpot{}; ///< 공격 대형
     };
 
     /**

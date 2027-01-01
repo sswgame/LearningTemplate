@@ -195,6 +195,23 @@ SW_TEST_CASE_F( BallDefTest, AimedLaunchPassesTheOpening )
     SW_EXPECT_FALSE( rim.isCrossedBy( rim._center + float3::Down, rim._center + float3::Up ) ); // 밑에서 올라온 공이다
 }
 
+/** @brief [BallDefTest] 시간을 정해 겨눈 공은 저항과 옆 회전이 있어도 그 시간 뒤에 목표에 있고, 가운데 길은 회전이 미는 쪽의 반대로 돈다 */
+SW_TEST_CASE_F( BallDefTest, TimedLaunchArrivesOnTime )
+{
+    constexpr int32 kFlightStep = 36;
+    _ball._drag                 = 0.0116f;
+    _ball._spinLift             = 0.004f;
+    const float3 from           = float3::Up * _ball._radius;
+    const float3 to             = float3{ 1.0f, 1.2f, 10.0f };
+    const float3 spin           = float3::Up * -45.0f;
+    BallState    ball           = launch( from, _ball.computeTimedVelocity( from, to, spin, Duration::fromSeconds( kFlightStep * kBallStep.count() ), kBallStep ), spin );
+    advance( ball, _sky, kFlightStep / 2 );
+    const float32 straightX = MathUtil::lerp( from._x, to._x, ( ball._position._z - from._z ) / ( to._z - from._z ) );
+    SW_EXPECT_TRUE( ball._position._x > straightX + 0.1f );
+    advance( ball, _sky, kFlightStep / 2 );
+    SW_EXPECT_TRUE( float3::isWithinDistance( ball._position, to, 0.02f ) );
+}
+
 /** @brief [BallDefTest] 네모 구멍은 모서리까지, 둥근 구멍은 타원 안만 지난 것으로 본다 */
 SW_TEST_CASE_F( BallDefTest, OpeningShapeDecidesTheCorner )
 {

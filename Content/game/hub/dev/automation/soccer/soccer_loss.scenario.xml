@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  축구 5대5 미니게임의 지는 판 — 사람이 아무것도 누르지 않는다. 공에 가장 먼저 닿을 편이 조작 선수가 되므로 안방 팀은 늘 한 명이 서 있고, 원정 팀의 봇은 스스로 드리블 · 패스 · 슛으로 앞선다. 끝은 전후반 180 초다.
+  감시 값: Sports.AwayScore · Match.Result(안방 팀에서 본 결과).
+  실행: App -scenario=dev/game/automation/soccer/soccer_loss.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.soccer.soccer_loss" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="soccer"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="soccer" timeoutWall="60"/>
+	<ExpectLog id="Soccer.Started" atLeast="1"/>
+	<WaitUntil watch="Sports.AwayScore" atLeast="1" timeoutFrames="7200"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="16800"/>
+	<ExpectLog id="Soccer.Finished" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

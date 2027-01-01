@@ -211,4 +211,26 @@ namespace sw
         }
         return BallDefInternal::computeVacuumVelocity( desc._from, aim, apexY, _gravity );
     }
+
+    float3 BallDef::computeTimedVelocity( const float3& from, const float3& to, const float3& spin, Duration flightTime, StepSeconds stepTime ) const
+    {
+        const OpenAirWorld openAir;
+        const int32        stepCount = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( flightTime.toSecondsFloat32() / stepTime.count() ) );
+        const float32      seconds   = static_cast<float32>( stepCount ) * stepTime.count();
+        float3             velocity  = ( to - from ) * ( 1.0f / seconds ) + float3::Up * ( _gravity * seconds * 0.5f );
+        for ( int32 pass = 0; pass < BallDefInternal::kAimPass; ++pass )
+        {
+            BallState launched;
+            launched._position = from;
+            launched._velocity = velocity;
+            launched._spin     = spin;
+            launched._phase    = BallPhase::Flight;
+            for ( int32 count = 0; count < stepCount; ++count )
+            {
+                (void)step( launched, openAir, stepTime );
+            }
+            velocity = velocity + ( to - launched._position ) * ( 1.0f / seconds );
+        }
+        return velocity;
+    }
 } // namespace sw

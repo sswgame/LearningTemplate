@@ -1,0 +1,8 @@
+{
+    "_description": "축구 5대5 키트(클라이언트) — 입력을 선수 명령으로 바꾸고 경기장 · 선수 · 공 · 점수판을 보인다. 규칙 · 디렉터는 Game_Soccer",
+    "_listDependency": [
+        {
+            "_name": "Game_Client_SportsBase"
+        }
+    ]
+}

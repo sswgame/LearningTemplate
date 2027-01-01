@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  축구 5대5 미니게임(Game_Soccer 디렉터 SoccerGameModeComponent)의 이기는 판 — 봇을 세워 두고, 실제 입력(W 로 골 앞 8 m 까지 몰고 가 D 로 오른쪽 구석을 겨누며 슛 단추를 눌렀다 뗀다)으로 한 골을 넣어 1 대 0 으로 이긴다.
+  서 있는 골키퍼는 구석에 닿지 못한다. 그 뒤로는 상대가 공을 든 채 서 있어 시간이 다 될 때까지 점수가 그대로다.
+  감시 값: Soccer.HomeHasBall(조작 선수가 공을 들었다) · .GoalDistance(조작 선수에게서 노리는 골까지) · .ShotCharge(슛의 세기) · .HomeEventCount(SoccerEventType 이름) · Sports.HomeScore · .AwayScore · Match.Result.
+  실행: App -scenario=dev/game/automation/soccer/soccer_win.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.soccer.soccer_win" fixedDelta="0.0166667" timeoutFrames="16000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="soccer"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="soccer" timeoutWall="60"/>
+	<ExpectLog id="Soccer.Started" atLeast="1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
+	<Expect watch="Sports.HomeScore" equals="0"/>
+	<WaitUntil watch="Soccer.HomeHasBall" equals="1" timeoutFrames="1200"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Soccer.GoalDistance" atMost="8" timeoutFrames="600"/>
+	<Press slot="Key.D"/>
+	<Release slot="Key.W"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Soccer.ShotCharge" atLeast="0.5" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Sports.HomeScore" equals="1" timeoutFrames="240"/>
+	<Release slot="Key.D"/>
+	<Expect watch="Soccer.HomeEventCount" key="ShotTaken" equals="1"/>
+	<Expect watch="Soccer.HomeEventCount" key="Scored" equals="1"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="12600"/>
+	<Expect watch="Sports.HomeScore" equals="1"/>
+	<Expect watch="Sports.AwayScore" equals="0"/>
+	<ExpectLog id="Soccer.Finished" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>
