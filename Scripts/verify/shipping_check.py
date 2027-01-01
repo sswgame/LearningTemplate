@@ -221,14 +221,14 @@ C_STRING_PATTERN = re.compile(rb"(?<![\x20-\x7e\x80-\xff])([\x20-\x7e\x80-\xff]{
 
 def find_names_left(data: bytes, list_name: list[str], whole_string: bool) -> list[str]:
     """@p data 에 남은 @p list_name 의 이름. 이름마다 실행 파일 전체를 훑으면 이름 수 × 실행 파일 크기라 한 번만 훑는다.
-    @p whole_string 이면 C 문자열 하나와 같은 이름만 남은 것이다(짧은 명령 이름 `help` 가 다른 글 속에 든 것은 아니다). 아니면 글 어디든 맞고(긴 이름 먼저),
-    다른 이름을 품은 긴 이름이 남으면 긴 이름만 적힌다."""
+    @p whole_string 이면 C 문자열 하나와 같은 이름만 남은 것이다(짧은 명령 이름 `help` 가 다른 글 속에 든 것은 아니다). 아니면 글 어디든 맞되 이름 전체여야 한다
+    (배포에 남는 `gv_asyncComputeMinThreads` 는 테스트 변수 `gv_asyncCompute` 가 남은 것이 아니다)."""
     if not list_name:
         return []
     if whole_string:
         set_name = {name.encode("utf-8") for name in list_name}
         return sorted({text.decode("utf-8", errors="replace") for text in C_STRING_PATTERN.findall(data) if text in set_name})
-    name_pattern = re.compile(b"|".join(re.escape(name.encode("utf-8")) for name in sorted(list_name, key=len, reverse=True)))
+    name_pattern = re.compile(rb"(?<![A-Za-z0-9_])(?:" + b"|".join(re.escape(name.encode("utf-8")) for name in list_name) + rb")(?![A-Za-z0-9_])")
     return sorted({match.decode("utf-8") for match in name_pattern.findall(data)})
 
 
