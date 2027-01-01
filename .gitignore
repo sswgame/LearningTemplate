@@ -105,6 +105,12 @@ Config/Editor/*.local.json
 **/ShaderCache/
 **/shader_cache/
 *.shadercache
+# 텍스처의 형식 변형(ASTC · ETC2)과 그 스탬프 — 교차 빌드의 쿠킹(--cook-texture-variants)이 원본에서 다시 굽는다(묶음 둘에 1.7 GB).
+# 모델 임포스터 · 옷차림 아틀라스의 변형은 그 명령이 다시 만들지 못해 커밋한다 — textures/ 밖이라 여기 걸리지 않는다
+Content/**/textures/**/*.astc.dds
+Content/**/textures/**/*.etc2.dds
+Content/**/textures/**/import.astc.stamp
+Content/**/textures/**/import.etc2.stamp
 # Claude Code — 설정 · 인계 · 작업자 워크트리는 로컬이다. 스킬 · 명령 · 하위 에이전트(`.claude/skills/` · `commands/` · `agents/`)는 저장소에 둔다(2026-11-07 사용자 결정 — 외부 스킬은 라이선스 파일과 함께).
 .claude/*
 !.claude/skills/

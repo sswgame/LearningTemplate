@@ -10,9 +10,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/LipSyncImporter.h"
+#include "Editor/Base/Config/EditorPaths.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
@@ -63,7 +63,8 @@ namespace
     }
 
     /** @brief 임시 체크아웃 `<scratch>/<name>` 의 콘텐츠 뿌리(`Content`)입니다. 원본은 도메인 폴더의 `raw` 에 둔다(`makeSourcePath`). 지울 때는 부모 폴더를 지운다. */
-    AbsolutePath makeContentRoot( string_view name ) { return test::TestRunner::makeScratchPath( name ).join( constant::path::kContentFolder ); }
+    AbsolutePath makeContentRoot( string_view name )
+    { return test::TestRunner::makeScratchPath( name ).join( constant::path::kContentFolder ); }
 
     /** @brief 결과 id @p assetID 를 내는 원본 `raw/<assetID>` 의 자리입니다. */
     AbsolutePath makeSourcePath( const AbsolutePath& contentRoot, string_view assetID )
@@ -107,8 +108,8 @@ namespace
                     outListPath.push_back( path );
             }
         }
-        uint32      getImportCount() const { return _importCount.load(); }
-        bool        importSource( const AbsolutePath& /*sourcePath*/, const AbsolutePath& importedPath, string_view /*assetPath*/ ) const override
+        uint32 getImportCount() const { return _importCount.load(); }
+        bool   importSource( const AbsolutePath& /*sourcePath*/, const AbsolutePath& importedPath, string_view /*assetPath*/ ) const override
         {
             _importCount.fetch_add( 1 );
             StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -194,6 +195,16 @@ namespace
         string_view  getSourceFolderName() const override { return "textures"; }
         bool         isSourceFile( string_view path ) const override { return PathUtil::hasExtension( path, ".png" ); }
         AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, "textures", ".dds" ); }
+    };
+
+    /** @brief 같은 텍스처 원본에서 정체성이 없는 형식 변형(`<y>.astc.dds`, `AssetIdentity.json` 의 `_listSkipPattern`)을 내는 임포터입니다. */
+    class TextureVariantFolderImporter final : public FakeThingImporter
+    {
+    public:
+        string_view  getSourceFolderName() const override { return "textures"; }
+        string_view  getDigestFileName() const override { return "import.astc.stamp"; }
+        bool         isSourceFile( string_view path ) const override { return PathUtil::hasExtension( path, ".png" ); }
+        AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return AssetImportPipeline::makeImportedPath( contentRoot, sourcePath, "textures", ".astc.dds" ); }
     };
 
     /** @brief 모델처럼 원본에서 이미지 `raw/game/pack/textures/a/bark.png` 를 꺼내고 그것을 제 결과로 세는 임포터입니다. 이름이 겹치면 진다. */
@@ -393,7 +404,7 @@ SW_TEST_CASE( AssetImportDigestTest, CacheRestoreNeverOverwritesHandTextures )
     SW_REQUIRE_TRUE( AssetImportSummaryTestAccess::isClean( AssetImportPipelineTestAccess::importAll( firstRoot, ExtractedImageImporter{ firstRoot }, WriteMode::Apply, nullptr, cache ) ) );
 
     // 양성 대조 — 자리가 비어 있으면 임포터 없이 DDC 의 이미지를 받는다
-    const AbsolutePath            cleanRoot = makeCheckout( "ImportHandTextureClean" );
+    const AbsolutePath           cleanRoot = makeCheckout( "ImportHandTextureClean" );
     const ExtractedImageImporter clean{ cleanRoot };
     SW_EXPECT_TRUE( AssetImportSummaryTestAccess::isClean( AssetImportPipelineTestAccess::importAll( cleanRoot, clean, WriteMode::Apply, nullptr, cache ) ) );
     SW_EXPECT_EQUAL( 0u, clean.getImportCount() );
@@ -406,9 +417,9 @@ SW_TEST_CASE( AssetImportDigestTest, CacheRestoreNeverOverwritesHandTextures )
         bool        _bMeta;
     };
     const HandCase arrCase[]{
-        { "ImportHandTextureMeta",    "game/pack/textures/a/bark.png", true},
-        {"ImportHandTextureNoMeta",   "game/pack/textures/a/bark.png", false},
-        {"ImportHandTextureSibling", "game/pack/textures/a/bark.tga", true}  // 확장자만 달라도 같은 `bark.dds` 가 된다
+        {   "ImportHandTextureMeta", "game/pack/textures/a/bark.png",  true},
+        { "ImportHandTextureNoMeta", "game/pack/textures/a/bark.png", false},
+        {"ImportHandTextureSibling", "game/pack/textures/a/bark.tga",  true}  // 확장자만 달라도 같은 `bark.dds` 가 된다
     };
     SW_EXPECT_LOG( "AssetImportDigest.CacheEntryNotRestored" );
     for ( const HandCase& hand : arrCase )
@@ -824,13 +835,44 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
 }
 
 /**
+ * @brief [AssetImportDigestTest] 형식 변형처럼 결과에 정체성이 없는 임포터는 같은 원본의 산출물 표를 고치지 않는다
+ * @details 예전에는 변형 임포트가 `.dds` 줄을 지우고 제 줄을 적어, 두 번째 묶음부터 "임포트하는 동안 바뀌었다" 로 졌다(웹 · Android 쿠킹).
+ */
+SW_TEST_CASE( AssetImportDigestTest, VariantImportLeavesTheOutputTable )
+{
+    const DerivedDataCache cache      = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+    } );
+    const AbsolutePath     root       = makeContentRoot( "ImportVariantTable" );
+    const AbsolutePath     sourcePath = makeSourcePath( root, "game/pack/textures/a.png" );
+    SW_REQUIRE_TRUE( writeText( sourcePath, "a" ) );
+    SW_REQUIRE_TRUE( writeText( AssetMeta::makePath( sourcePath ), AssetMetaTestAccess::makeText( "a.png", AssetGUID::create() ) ) );
+    const TextureFolderImporter importer;
+    AssetImportSummary          summary = AssetImportPipelineTestAccess::importAll( root, importer, WriteMode::Apply, nullptr, cache );
+    summary.writePendingMeta();
+    SW_REQUIRE_TRUE( AssetImportSummaryTestAccess::isClean( summary ) );
+
+    const TextureVariantFolderImporter variantImporter;
+    summary = AssetImportPipelineTestAccess::importAll( root, variantImporter, WriteMode::Apply, nullptr, cache );
+    SW_EXPECT_TRUE( AssetImportSummaryTestAccess::isClean( summary ) );
+    SW_EXPECT_TRUE( summary._listPendingMeta.empty() );
+    SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/textures/a.astc.dds" ) ) );
+    SW_EXPECT_TRUE( AssetImportSummaryTestAccess::isClean( AssetImportPipelineTestAccess::importAll( root, variantImporter, WriteMode::CheckOnly, nullptr, cache ) ) );
+    SW_EXPECT_TRUE( AssetImportSummaryTestAccess::isClean( AssetImportPipelineTestAccess::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ) ) );
+
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
+}
+
+/**
  * @brief 정체성 규칙의 음성 줄 확장자는 공통 디코더가 읽는 소리 접미사(정본)와 같은 집합이어야 한다. 프로젝트 규칙이 어긋나면 여기서 진다.
  */
 SW_TEST_CASE( AssetImportDigestTest, VoiceRuleExtensionsMatchTheDecodableSoundSuffixes )
 {
     SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules() ) );
     AssetIdentityRules rules;
-    rules._listImportedFolder = { AssetImportedFolder{ "voice", { ".ogg", ".wav" }, { ".visemes.xml" }, false, true } };
+    rules._listImportedFolder = {
+        AssetImportedFolder{ "voice", { ".ogg", ".wav" }, { ".visemes.xml" }, false, true }
+    };
     SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( rules ) );
     rules._listImportedFolder[0]._listSourceExtension = { ".wav" }; // 디코더가 읽는 .ogg 를 빠뜨렸다
     SW_EXPECT_FALSE( LipSyncImporter::hasDecodableVoiceExtensions( rules ) );

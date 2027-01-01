@@ -883,9 +883,13 @@ namespace sw::editor
              * @details 유니티가 임포트마다 `.meta` 의 하위 에셋 표를 고쳐 쓰는 자리다. 줄 이름은 정체성 규칙의 산출물 이름(`AssetIdentityRules::collectImportedSources` 가 이 원본으로 푸는 것)이고,
              *          있던 이름은 그 GUID 를 그대로, 새 이름은 원본 GUID 와 이름에서 만든다(`AssetGUID::fromName`) — 다시 임포트해도 · 다른 PC 에서 처음 임포트해도 같은 GUID 다.
              *          결과에서 사라진 이름의 줄은 지운다. 곁에 `.meta` 가 없는 원본은 정체성이 없다(`asset-ids` 가 알린다) — 표를 만들지 않는다.
+             *          결과에 정체성이 없는 임포터(텍스처 형식 변형 `a.astc.dds`)는 표의 주인이 아니다 — 맞추면 같은 원본의 다른 임포터가 적은 줄(`.dds`)을 지운다.
              */
             static void syncOutputTable( const AbsolutePath& contentRoot, const SourceFile& file, const AssetImportPipeline::ISourceImporter& importer, WriteMode mode, AssetImportSummary& inoutSummary )
             {
+                const AssetIdentityRules& rules = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
+                if ( rules.classify( AssetPaths::toContentAssetID( contentRoot, file._importedPath.str() ) ) == AssetIdentityType::Skipped )
+                    return;
                 const AbsolutePath metaPath = AssetMeta::makePath( file._sourcePath );
                 string             metaText;
                 if ( FileUtil::readOptionalTextFile( metaPath, metaText ) != ReadResult::Read )
@@ -899,9 +903,8 @@ namespace sw::editor
                     inoutSummary._listProblem.push_back( problemBuilder.toString() );
                     return;
                 }
-                const AssetIdentityRules& rules = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
-                const AssetIDKey          sourceKey{ PathUtil::normalizeSeparators( file._assetPath ) };
-                vector<AbsolutePath>      listImported;
+                const AssetIDKey     sourceKey{ PathUtil::normalizeSeparators( file._assetPath ) };
+                vector<AbsolutePath> listImported;
                 importer.collectImportedFiles( file._importedPath, listImported );
                 vector<string>                             listName;
                 vector<AssetIdentityRules::ImportedSource> listSource;
