@@ -9,15 +9,17 @@ from __future__ import annotations
 import argparse
 import builtins
 import collections
+import copy
 import io
 import subprocess
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, IO, Sequence
+from typing import Any, Callable, IO, Sequence
 
 from assets.rewrite_localization import list_lint_problems as list_localization_problems
 from common.command_output import Problem, Severity, output
+from common import repo_index
 from common.project_constants import CPP_ALL_EXTENSIONS, DIR_CACHE, DIR_STATE, NOT_OUR_DIR_NAMES, is_shader_source
 from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, get_project_root
 from common.repo_index import (FactsStore, LintScope, validate_stored_summaries, clear_read_cache, get_module_file, list_imported_module_files, list_staged_with_unstaged_changes,
@@ -239,6 +241,9 @@ def find_read_bound_problems(project_root: Path) -> list[Problem]:
     요약(manifest)만 읽어야 한다. 색인을 트리에 맞추는 읽기는 저장의 상태(다른 프로세스 · 식은 색인)를 따라 세지 않는다.
     git 으로 읽는 블롭(`cat-file --batch` · `show`, `list_blob_reads`)도 센다 — 인덱스 블롭은 그 파일을 연 것과 같고, 다른 판(HEAD)의 블롭은 스테이지 파일 자신의 옛 판만 된다.
     세지 않는 것: 규칙의 표(`Config/Build/` · 표 폴더 · `Scripts/` 의 다른 표, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `build/Cache/` · `build/State/`, `.git/`.
+
+    기억하는 판정(`LintRule.remember`) 가운데 세는 읽기가 하나도 없는 것은 입력 지문마다 한 번만 돈다 — 답은 지문으로 정해지고 견본에 남길 읽기가 없다.
+    저장소 전체 판정(include 닫힘 · 타깃 경계)을 견본 8 개마다 되풀이해 이 검사가 20 초를 넘겼다. 파일이나 사실 줄을 읽는 판정(캐시에서 받은 것 포함)은 견본마다 다시 돈다.
     """
     map_rule = find_rules(project_root)
     set_code = {path for rule in map_rule.values() for path in list_imported_module_files(type(rule).__module__)}
@@ -251,21 +256,45 @@ def find_read_bound_problems(project_root: Path) -> list[Problem]:
     original_open = io.open
     original_run = subprocess.run
     original_read = FactsStore.read_wanted
+    original_bytes = repo_index.read_bytes
+    original_remember = LintRule.remember
+    map_judged: dict[tuple[str, str, str], list[Any]] = {}   # (규칙, 갈래, 입력) → 읽기 없이 낸 판정
     for probe in list_probe:
         clear_read_cache()
         list_opened: list[tuple[str, str]] = []
+        list_asked: list[str] = []   # 규칙이 달라고 한 세는 파일(캐시에서 받은 것 포함)
         row_count: collections.Counter[tuple[str, str]] = collections.Counter()   # (규칙, 사실 저장) → 읽은 줄
         current = [""]
 
+        def find_counted(file: Any) -> str:
+            """@p file 이 세는 파일이면 저장소 기준 경로, 아니면 빈 글."""
+            if not isinstance(file, (str, Path)):
+                return ""
+            path = Path(file).resolve()
+            if resolved_root not in path.parents:
+                return ""
+            relative = path.relative_to(resolved_root).as_posix()
+            return "" if relative in set_code or relative.startswith(NOT_COUNTED_PREFIXES) else relative
+
         def counting_open(file: Any, *args: Any, **kwargs: Any) -> IO[Any]:   # io.open 과 같은 인자
-            relative = ""
-            if isinstance(file, (str, Path)):
-                path = Path(file).resolve()
-                if resolved_root in path.parents:
-                    relative = path.relative_to(resolved_root).as_posix()
-            if relative and relative not in set_code and not relative.startswith(NOT_COUNTED_PREFIXES):
+            if relative := find_counted(file):
                 list_opened.append((current[0], relative))
             return original_open(file, *args, **kwargs)
+
+        def counting_bytes(path: Path | str) -> bytes | None:
+            if relative := find_counted(path):
+                list_asked.append(relative)
+            return original_bytes(path)
+
+        def remember_once(rule: LintRule, scope: LintScope, part: str, list_input: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
+            key = (rule.id, part, repr(tuple(list_input)))
+            if key not in map_judged:
+                before = (len(list_opened), len(list_asked), row_count.total())
+                result = evaluate()
+                if (len(list_opened), len(list_asked), row_count.total()) != before:
+                    return result
+                map_judged[key] = result
+            return copy.deepcopy(map_judged[key])
 
         def counting_run(list_argument: Any, *args: Any, **kwargs: Any) -> subprocess.CompletedProcess:   # subprocess.run 과 같은 인자
             if isinstance(list_argument, (list, tuple)):
@@ -281,6 +310,8 @@ def find_read_bound_problems(project_root: Path) -> list[Problem]:
         io.open = builtins.open = counting_open   # Path.read_text · read_bytes 는 io.open, 맨 open 은 builtins.open 을 부른다
         subprocess.run = counting_run              # git 은 `run_process` · `run_git_bytes` 둘 다 subprocess.run 을 부른다
         FactsStore.read_wanted = counting_read
+        repo_index.read_bytes = counting_bytes
+        LintRule.remember = remember_once
         try:
             scope = LintScope((probe,), (), False, remembers=False)   # 기억이 맞으면 판정이 돌지 않아 그 안의 읽기를 세지 못한다
             current[0] = "inspect"
@@ -293,6 +324,8 @@ def find_read_bound_problems(project_root: Path) -> list[Problem]:
             io.open = builtins.open = original_open
             subprocess.run = original_run
             FactsStore.read_wanted = original_read
+            repo_index.read_bytes = original_bytes
+            LintRule.remember = original_remember
         def report(rule_id: str, message: str) -> None:
             list_problem.append(Problem(f"{rule_id}: 스테이지 '{probe}' {message}", get_module_file(type(map_rule[rule_id]).__module__) if rule_id in map_rule else "Scripts/lint/lint_rule.py", code=SHAPE_CODE))
 

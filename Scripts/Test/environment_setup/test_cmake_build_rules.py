@@ -18,7 +18,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common import project_constants  # noqa: E402
-from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.host_platform import list_platform_folders  # noqa: E402
 from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402

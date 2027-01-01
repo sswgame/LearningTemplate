@@ -334,7 +334,7 @@ class ReadTracer:
         self._visit_function(scope, match, list_span, list_lambda)
 
     def _visit_table(self, scope: Scope, table_span: tuple[int, int], paths: Paths, is_element: bool) -> None:
-        file, code = scope.file, scope.file.code
+        code = scope.file.code
         text = code[slice(*table_span)]
         if "_elementRows" in text:
             owner = re.search(r"([\w.]+?)\s*(?:\.|->)\s*_elementRows", text)

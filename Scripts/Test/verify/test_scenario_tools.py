@@ -391,9 +391,8 @@ class ScenarioDeterminismTest(unittest.TestCase):
         self.assertEqual(command.count("-scenario-keep-going"), 1, "앞 단계가 져도 대상 단계가 돈다")
 
     def test_failed_run_is_not_compared(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            verdict = find_determinism_problems(["target"], 0, lambda list_stage: SequenceResult(problem="GoldenMismatch"))
-            self.assertIn("GoldenMismatch", verdict.problems[0])
+        verdict = find_determinism_problems(["target"], 0, lambda list_stage: SequenceResult(problem="GoldenMismatch"))
+        self.assertIn("GoldenMismatch", verdict.problems[0])
 
 
 # ------------------------------------------------------------------------------

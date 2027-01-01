@@ -25,7 +25,7 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from common.git import run_git  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.repo_index import (FactsStore, LintScope, clear_read_cache, get_dirty_files, get_working_tree_key, open_facts,  # noqa: E402
-                               read_checkout_changes)
+                               read_checkout_changes, read_text)
 from lint import lint, lint_rule  # noqa: E402
 from lint.lint import find_read_bound_problems, format_rule_times, list_blob_reads, read_hook_budget_seconds  # noqa: E402
 from lint.lint_rule import (Baseline, ExceptionTable, LintRule, SourceFile, TABLE_FOLDER, find_orphan_tables, find_rules, get_table_path, import_rule_classes,
@@ -258,6 +258,51 @@ class FactsFoldRule(LintRule):
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         open_facts(self.root, self.id, [], self.list_file, lambda _, text: text.split(), contribute=lambda _, list_word: list_word)
         return []
+
+
+class PureRule(LintRule):
+    """기억하는 판정이 아무것도 읽지 않는다 — 몇 번 돌았는지 센다."""
+    id, group, blocks, why_not_type = "pure", "모양", "x", "y"
+    run_count = 0
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        def evaluate_once() -> list[str]:
+            self.run_count += 1
+            return []
+        return self.remember(scope, "", (), evaluate_once)
+
+
+class CachedReadRule(LintRule):
+    """범위의 파일을 먼저 읽고(캐시에 남는다), 기억하는 판정은 늘 Source/a.h 를 캐시를 거쳐 읽는다."""
+    id, group, blocks, why_not_type = "cached-read", "모양", "x", "y"
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        for path in scope.list_file:
+            read_text(self.root / path)
+        return self.remember(scope, "", (), lambda: [read_text(self.root / "Source/a.h")][:0])
+
+
+class ReadBoundRepeatTest(unittest.TestCase):
+    def find_problems(self, rule_class: type[LintRule]) -> tuple[LintRule, list[str]]:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q")
+            list_probe = ["Source/a.h", "Source/b.h", "Source/c.h"]
+            for name in list_probe:
+                write_fixture_file(root / name, "1\n")
+            rule = rule_class(root)
+            with mock.patch.object(lint, "find_rules", return_value={rule.id: rule}), mock.patch.object(lint, "list_probe_files", return_value=list_probe):
+                return rule, find_read_bound_problems(root)
+
+    def test_evaluation_without_reads_runs_once_for_all_probes(self) -> None:
+        """저장소 전체 판정을 견본마다 되풀이하지 않는다 — 데우기 한 번과 첫 견본 한 번."""
+        rule, list_problem = self.find_problems(PureRule)
+        self.assertEqual((rule.run_count, list_problem), (2, []))
+
+    def test_reading_evaluation_is_counted_for_every_probe(self) -> None:
+        """첫 견본에서는 캐시에서 받아 열지 않아도, 다른 견본에서는 스테이지 밖 파일을 읽는 것이다."""
+        _, list_problem = self.find_problems(CachedReadRule)
+        self.assertEqual([line.split("'")[1] for line in list_problem], ["Source/b.h", "Source/c.h"], list_problem)
 
 
 class BlobReadsTest(unittest.TestCase):

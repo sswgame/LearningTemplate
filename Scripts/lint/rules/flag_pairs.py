@@ -175,7 +175,7 @@ def find_flag_problems(map_code: Mapping[str, str], map_data: Mapping[str, str])
 def find_repo_flag_problems(root: Path, list_path: Sequence[str]) -> list[Problem]:
     """저장소 파일 목록 @p list_path 에서 C++ 선언과 데이터를 골라 `find_flag_problems` 를 돈다."""
     map_code = {path: text for path in list_path if path.startswith(SOURCE_ROOT) and path.endswith((".h", ".cpp"))
-                and any(marker in (text := read_text(root / path, errors="ignore") or "") for marker in CODE_MARKERS)}
+                for text in [read_text(root / path, errors="ignore") or ""] if any(marker in text for marker in CODE_MARKERS)}
     map_data = {path: read_text(root / path, encoding="utf-8-sig", errors="ignore") or "" for path in list_path
                 if path.startswith(DATA_ROOTS) and path.endswith(".xml") and not path.endswith(".scenario.xml") and SKIP_DATA_FOLDER not in path}
     return find_flag_problems(map_code, map_data)

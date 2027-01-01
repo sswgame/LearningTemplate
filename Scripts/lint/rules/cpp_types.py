@@ -13,7 +13,7 @@ from typing import Callable, Iterable, Iterator, Mapping
 from common.cpp_text import (CPP_IDENTIFIER, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, iter_property_list_macros, match_body_open, match_brace, match_paren, strip_code,
                              strip_comments_and_strings)
 from common.project_paths import SOURCE_ROOT, is_test_path
-from lint.source_facts import MEMBER_ANNOTATION, ClassInfo, FunctionDeclaration, collect_classes, collect_free_functions, compute_closure, is_constructor_head
+from lint.source_facts import MEMBER_ANNOTATION, ClassInfo, collect_classes, collect_free_functions, compute_closure, is_constructor_head
 from lint.lint_rule import get_table_path
 
 
