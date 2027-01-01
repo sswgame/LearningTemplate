@@ -247,10 +247,6 @@ def run_source_table(context: ScriptContext, args: argparse.Namespace, *, script
 #
 # Usage:
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 TOOLCHAIN_TAG = "ToolchainCMake"
 
 TOOLCHAIN_HEADER = """# ==============================================================================

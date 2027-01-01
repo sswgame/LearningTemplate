@@ -149,15 +149,13 @@ class CommandTest(unittest.TestCase):
         (build_folder / ".ninja_deps").write_bytes(_make_deps({OBJECT_A: [f"{self.root.as_posix()}/Source/Core/X.h"]}))
 
     def run_command(self, *arguments: str, head: str = "f" * 40) -> str:
-        def answer_git(command: list[str], *, cwd: Path) -> str:
-            return f"{head}\n" if command[0] == "rev-parse" else "\0\n\nSource/Core/X.h\n"
-
         output = io.StringIO()
         context = mock.Mock(root=self.root, main_root=self.root)
         command = BuildTimeCommand()
         parser = build_time.argparse.ArgumentParser()
         command.add_arguments(parser)
-        with mock.patch.object(build_time, "read_ninja_targets", return_value=TARGETS), mock.patch.object(build_time, "run_git_or_raise", side_effect=answer_git), contextlib.redirect_stdout(output):
+        with mock.patch.object(build_time, "read_ninja_targets", return_value=TARGETS), mock.patch.object(build_time, "read_head_commit", return_value=head), \
+                mock.patch.object(build_time, "run_git_or_raise", return_value="\0\n\nSource/Core/X.h\n"), contextlib.redirect_stdout(output):
             self.assertEqual(command.run(context, parser.parse_args(arguments)), 0)
         return output.getvalue()
 

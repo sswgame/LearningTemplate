@@ -23,7 +23,7 @@ from common.command_output import Problem, Severity, output, read_log_problems
 from common.project_paths import EDITOR_FOLDER, SOURCE_ROOT, TEST_ROOT, UNIT_TEST_ROOT
 from common.script_command import Command, ScriptContext
 from common.run_process import ExitCode, ProcessResult, run_process
-from common.git import run_git, run_git_or_raise, list_changed_files
+from common.git import list_changed_files, list_worktrees, read_head_commit, run_git
 from common.app_run import flag, make_shader_warm_arguments, option
 from common.include_graph import IncludeIndex, make_include_index
 from common.key_tables import read_script_time_limit
@@ -80,11 +80,7 @@ def _report_failures(suite: str, reason: str, stdout: str) -> None:
 def _remove_merged_worktree(root: Path, branch: str) -> None:
     """합친 갈래의 워크트리와 브랜치를 지운다. 브랜치는 `-d`(main 에 들어간 것만 지워지는 안전한 삭제)라 합치지 않은 커밋은 잃지 않는다.
     지우지 않으면 갈래마다 저장소 사본(수 GB)이 남아 디스크가 찬다(2026-12-05 워크트리 78 개)."""
-    path = None
-    for block in run_git_or_raise(["worktree", "list", "--porcelain"], cwd=root).split("\n\n"):
-        fields = dict(line.split(" ", 1) for line in block.splitlines() if " " in line)
-        if fields.get("branch") == f"refs/heads/{branch}":
-            path = fields.get("worktree")
+    path = next((fields["worktree"] for fields in list_worktrees(root) if fields.get("branch") == f"refs/heads/{branch}"), None)
     if path is not None:
         removed = run_git(["worktree", "remove", path], cwd=root)   # 커밋 안 한 변경이 있으면 지지 않고 알린다
         if not removed.succeeded:
@@ -124,9 +120,9 @@ class MergeBranchCommand(Command):
             return ExitCode.FAILURE
         for ref in args.refs:
             if ref == "@last" or ref.startswith("@since:"):
-                before = run_git_or_raise(["rev-parse", "HEAD^1" if ref == "@last" else ref[len("@since:"):]], cwd=root).strip()
+                before = read_head_commit(root, "HEAD^1" if ref == "@last" else ref[len("@since:"):])
             else:
-                before = run_git_or_raise(["rev-parse", "HEAD"], cwd=root).strip()
+                before = read_head_commit(root)
                 merge = run_git(["merge", "--no-edit", ref], cwd=root)
                 if not merge.succeeded:
                     list_conflict = [line for line in (merge.stdout + merge.stderr).splitlines() if "CONFLICT" in line or "error" in line.lower()]

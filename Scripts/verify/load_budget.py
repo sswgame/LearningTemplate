@@ -53,10 +53,10 @@ from common.config_file import ConfigError, require_config, require_table, requi
 from common.run_process import ExitCode, run_process
 from common.project_constants import DIR_AUTOMATION, DIR_BUILD, RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
-from common.command_output import Problem as OutputProblem, output
+from common.command_output import Problem as OutputProblem, format_table_row, output
 from common.app_run import OVER_BUDGET_LINE, replace_value, variable
 from common.host_platform import limit_process_memory
-from common.verify_config import get_machine_slots
+from common.verify_config import MEGABYTE, get_machine_slots
 from verify.ctest_items import LOAD_LABEL_REGEX, SOAK_LABEL_REGEX, CtestItem, read_ctest_items
 from verify.verify_record import make_ctest_name_regex, read_marker_time
 
@@ -80,7 +80,6 @@ ConnectionField = ScriptMember.LoadBotConnectionReport
 ActionField = ScriptMember.LoadBotActionSummary
 # 부하 시나리오 자리(자동화 폴더 기준) — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario_internal` 가 줍는 폴더와 같다.
 LOAD_SCENARIO_GLOBS = (f"*/load/*{SCENARIO_SUFFIX}", f"engine/editor/load/*{SCENARIO_SUFFIX}")
-BYTES_PER_MEGABYTE = 1024 * 1024
 MICROSECONDS_PER_MILLISECOND = 1000
 
 
@@ -216,7 +215,7 @@ def _read_load_sample(path: Path) -> tuple[int, LoadSample]:
     peak_resident_bytes = int(report[ReportField._peakResidentBytes])
     if peak_resident_bytes <= 0:
         raise ValueError(f"{path}: 프로세스 메모리 최고치를 재지 못했다({ReportField._peakResidentBytes} = {peak_resident_bytes})")
-    memory = {str(row[TagField._name]): MemorySample(int(row[TagField._peakBytes]) / BYTES_PER_MEGABYTE, int(row[TagField._budgetBytes]) / BYTES_PER_MEGABYTE,
+    memory = {str(row[TagField._name]): MemorySample(int(row[TagField._peakBytes]) / MEGABYTE, int(row[TagField._budgetBytes]) / MEGABYTE,
                                                      int(row[TagField._slopeBytesPerRound]), int(row[TagField._slopeBlocksPerRound]))
               for row in report[ReportField._listMemoryTag]}
     return int(report[ReportField._scale]), LoadSample(
@@ -225,7 +224,7 @@ def _read_load_sample(path: Path) -> tuple[int, LoadSample]:
         p95_frame_ms=int(report[ReportField._p95FrameMicro]) / MICROSECONDS_PER_MILLISECOND,
         frame_mean_ms=int(report[ReportField._microPerFrame]) / MICROSECONDS_PER_MILLISECOND,
         worst_frame_ms=tuple(int(micro) / MICROSECONDS_PER_MILLISECOND for micro in report[ReportField._listWorstFrameMicro]),
-        peak_resident_megabytes=peak_resident_bytes / BYTES_PER_MEGABYTE,
+        peak_resident_megabytes=peak_resident_bytes / MEGABYTE,
         allocations_per_frame=int(report[ReportField._allocationsPerFrameX10]) / 10,
         memory_baseline=report[ReportField._bMemoryBaseline] is True,
         scopes=_read_scopes(report[ReportField._listScope]),
@@ -762,14 +761,14 @@ def format_measure_table(table: MeasureTable, before: MeasureTable | None = None
     """markdown 표. @p before 가 있으면 견주는 칸마다 차이를 붙이고, 그쪽에만 있는 줄은 표 아래에 적는다."""
     def make_cell(column: MeasureColumn, value: float | str, old: float | str | None) -> str:
         if isinstance(value, str):
-            return value.replace("|", "\\|")
+            return value
         return f"{value:.{column.digits}f}" + (f" ({value - old:+.{column.digits}f})" if column.metric is not None and isinstance(old, (int, float)) else "")
 
-    list_line = [f"| {' | '.join([*table.keys, *(column.title for column in table.columns)])} |", f"| {' | '.join(['---'] * len(table.keys) + ['---:'] * len(table.columns))} |"]
+    list_line = [format_table_row([*table.keys, *(column.title for column in table.columns)]), format_table_row(["---"] * len(table.keys) + ["---:"] * len(table.columns))]
     for key, row in table.rows.items():
         old_row = before.rows.get(key) if before else None
         cells = [make_cell(column, value, old_row[index] if old_row else None) for index, (column, value) in enumerate(zip(table.columns, row))]
-        list_line.append(f"| {' | '.join([*key, *cells])} |")
+        list_line.append(format_table_row([*key, *cells]))
     if before:
         for label, only in (("새 측정에만", [key for key in table.rows if key not in before.rows]), ("앞 측정에만", [key for key in before.rows if key not in table.rows])):
             list_line += ["", f"{label} 있는 줄 {len(only)}: {', '.join(' '.join(key) for key in only)}"] if only else []
@@ -1025,7 +1024,7 @@ class LoadBudgetCommand(Command):
         """
         scratch_root = build_dir / "Testing"
         list_item = list_profile_items(list_scenario, read_ctest_items(build_dir, LOAD_LABEL_REGEX))
-        limit_process_memory(int(profile.max_process_megabytes * BYTES_PER_MEGABYTE))
+        limit_process_memory(int(profile.max_process_megabytes * MEGABYTE))
         started = time.time()
 
         def find_problems(list_failed: Sequence[str]) -> tuple[dict[str, dict[int, list[LoadSample]]], list[Problem]]:

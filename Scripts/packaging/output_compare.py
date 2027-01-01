@@ -17,7 +17,6 @@ import os
 import re
 import shutil
 import struct
-import sys
 import xml.etree.ElementTree as ElementTree
 import zlib
 from collections import Counter
@@ -27,7 +26,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
 from assets.asset_guid import make_source_disk_path
-from assets.pack_files import BUILD_RECORD_FILE_NAME, PACK_FOLDER_NAME, PackHeader, PackIndexError, read_pack_header
+from assets.pack_files import PACK_FOLDER_NAME, PackHeader, PackIndexError, read_pack_header
 from common.app_run import flag, make_shader_warm_arguments, option, variable
 from common.command_output import Severity, output
 from common.git import list_tracked_files, list_tree_changes, read_head_commit
@@ -574,7 +573,3 @@ class OutputCompareCommand(Command):
         if unstable:
             output.data(f"같은 커밋에서도 달라 판정하지 않은 항목 {len(unstable)} 개: {' · '.join(unstable if args.all else unstable[:SHOWN_PER_GROUP])}{'' if args.all or len(unstable) <= SHOWN_PER_GROUP else ' …'}")
         return ExitCode.FAILURE if result.differences else ExitCode.PASSED
-
-
-if __name__ == "__main__":
-    sys.exit(OutputCompareCommand.main())

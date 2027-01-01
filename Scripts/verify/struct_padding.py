@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from common.command_output import Problem, output
+from common.command_output import Problem, format_duration, output
 from common.config_file import require_table
 from common.include_graph import expand_pch_headers, list_carried_inputs, lower_priority, read_database, require_current_build, rewrite_command
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, RELEASE_PRESET
@@ -443,5 +443,5 @@ class StructPaddingCommand(Command):
         for problem in list_problem:
             output.problem(problem)
         output.add_summary(f"TU {len(list_job)}(실패 {len(list_failed)}), 형식 {len(list_record)}, 줄어드는 형식 {len(list_open)}"
-                           f"({sum(record.size - packed for record, packed in list_open)} B), 표에 둔 형식 {len(list_shrinkable) - len(list_open)}, {time.monotonic() - started:.0f} 초")
+                           f"({sum(record.size - packed for record, packed in list_open)} B), 표에 둔 형식 {len(list_shrinkable) - len(list_open)}, {format_duration(time.monotonic() - started)}")
         return ExitCode.FAILURE if list_open or list_problem or list_failed else ExitCode.PASSED

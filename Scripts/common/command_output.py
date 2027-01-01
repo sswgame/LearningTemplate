@@ -32,7 +32,7 @@ import threading
 import time
 import unicodedata
 from pathlib import Path
-from typing import IO, Iterator, Mapping, NamedTuple, Sequence
+from typing import IO, Iterable, Iterator, Mapping, NamedTuple, Sequence
 
 from common.project_constants import DIR_BUILD
 from common.project_paths import get_project_root
@@ -116,6 +116,12 @@ def format_remaining(done: int, total: int, elapsed_seconds: float) -> str:
     return format_duration(elapsed_seconds / done * (total - done)) if 0 < done < total else ""
 
 
+def format_table_row(cells: Iterable[str]) -> str:
+    """markdown 표의 한 줄. 칸이 표를 깨지 않게 줄 바꿈은 빈칸으로 잇고 `|` 는 벗어난다."""
+    escaped = (" ".join(cell.splitlines()).replace("|", "\\|") for cell in cells)
+    return f"| {' | '.join(escaped)} |"
+
+
 def _measure_width(text: str) -> int:
     """터미널 칸 수 — 한글은 두 칸이다."""
     return sum(2 if unicodedata.east_asian_width(character) in "WF" else 1 for character in text)
@@ -136,6 +142,14 @@ def read_log_problems(path: Path) -> list[Problem]:
     list_problem = (problem._replace(fix=following.removeprefix(FIX_HEAD) if following.startswith(FIX_HEAD) else "")
                     for line, following in zip(list_line, [*list_line[1:], ""]) if (problem := Problem.parse(line)) is not None)
     return list(dict.fromkeys(list_problem))
+
+
+def describe_build_failure(log: Path) -> str:
+    """진 빌드를 말하는 한 줄 — @p log 의 첫 `error` 문제 줄, 없으면 `FAILED` 가 든 첫 줄(ninja)."""
+    if first := next((problem for problem in read_log_problems(log) if problem.severity == Severity.ERROR), None):
+        return first.format()
+    list_line = log.read_bytes().decode("utf-8", "replace").splitlines() if log.is_file() else []
+    return next((line for line in list_line if "FAILED" in line), "빌드가 졌다")
 
 
 class CommandOutput:

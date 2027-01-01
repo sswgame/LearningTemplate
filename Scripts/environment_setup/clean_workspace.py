@@ -22,7 +22,7 @@ from typing import Callable
 
 from common.command_output import Problem, output
 from common.config_file import require_table
-from common.git import list_tree_changes, run_git, run_git_or_raise
+from common.git import list_tree_changes, list_worktrees, run_git, run_git_or_raise
 from common.project_constants import PINNED_TREE_FOLDER_NAME
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
@@ -37,8 +37,11 @@ TEMP_NAME_PATTERNS = (
     "sw_tint_*",                                                          # 엔진 ShaderBackendRunResult 의 Tint 중간 파일
     "swhooktest-*",                                                       # .claude/hooks/test_tool_policy.py
     "swgitpin-*", "swtooldownload-*", "swserverimage-*", "swwebcheck-*",  # Scripts/Test · packaging/server_image.py · verify/shipping_check.py
+    "swoutputcompare-*",                                                  # Scripts/Test/packaging/test_output_compare.py
     "render-doc-inspect-*",                                               # verify/golden_review.py
     "sw-guards", "sw-syntax-pch-*", "sw-reflect-*", "sw-headers-*",       # 지운 명령 cpp-syntax-check 가 남긴 것(913235675d4)
+    "sw-vscode-it-*",                                                     # packaging/vscode_extension.py
+    "comment-fold-it-*", "launch-args-it-*", "asset-guid-it-*", "shader-assist-it-*", "clangd-assist-it-*",   # 확장을 하나로 합치기 전의 통합 테스트가 남긴 것
 )
 #: 잠금을 256 개로 묶기 전(`common/file_store.lock_shared_file`) 대상마다 만든 잠금 파일. 지금 것은 두 글자라 걸리지 않는다.
 LEGACY_LOCK_NAME = re.compile(r"sw-shared-[0-9a-f]{16}\.lock")
@@ -112,8 +115,7 @@ class WorkspaceScanner:
         self.keep_branch = re.compile(require_table(HOOK_FOLDER / "HookRules.json")["_turnEnd"]["keepBranch"])
         self.list_busy = list_worker_paths(state_dir)
         self._has_own_commit = has_own_commit
-        blocks = run_git_or_raise(["worktree", "list", "--porcelain"], cwd=self.main_root).strip().split("\n\n")
-        self.list_worktree = [dict(line.partition(" ")[::2] for line in block.splitlines()) for block in blocks]   # 첫 항목이 메인 작업 폴더
+        self.list_worktree = list_worktrees(self.main_root)
 
     def collect(self) -> list[Item]:
         return [*self._collect_worktrees(), *self._collect_branches(), *self._collect_folders(), *self._collect_temp()]
@@ -192,8 +194,6 @@ class WorkspaceScanner:
         return items
 
     def _collect_temp(self) -> list[Item]:
-        tools = self.main_root / "Tools"   # packaging/vscode_extension.py 의 통합 테스트 폴더는 확장 이름으로 시작한다
-        patterns = [*TEMP_NAME_PATTERNS, *(f"{folder.name}-it-*" for folder in (tools.iterdir() if tools.is_dir() else []) if folder.is_dir())]
         items, list_lock, lock_size = [], [], 0
         with os.scandir(self.temp_root) as entries:
             for entry in entries:
@@ -202,7 +202,7 @@ class WorkspaceScanner:
                     if info.st_mtime <= self.cutoff:
                         list_lock.append(Path(entry.path))
                         lock_size += info.st_size
-                elif any(fnmatch.fnmatchcase(entry.name, pattern) for pattern in patterns):
+                elif any(fnmatch.fnmatchcase(entry.name, pattern) for pattern in TEMP_NAME_PATTERNS):
                     path = Path(entry.path)
                     scan = _scan_tree(path)
                     reason = self._find_use_reason(path.resolve())
@@ -220,7 +220,7 @@ def _remove_tree(path: Path) -> None:
         os.chmod(failed_path, os.stat(failed_path).st_mode | stat.S_IWRITE)
         function(failed_path)
 
-    shutil.rmtree(path, **{"onexc" if sys.version_info >= (3, 12) else "onerror": retry_writable})
+    shutil.rmtree(path, onexc=retry_writable)
 
 
 def remove_item(main_root: Path, item: Item) -> list[str]:

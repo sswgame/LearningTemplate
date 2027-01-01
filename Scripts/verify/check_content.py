@@ -40,7 +40,7 @@ from typing import AbstractSet, Any, Iterable, Mapping
 from xml.etree import ElementTree
 
 from common.command_output import Problem, Severity, output
-from common.comment_text import CODE_SPAN
+from common.comment_text import CODE_FENCE, CODE_SPAN
 from common.config_file import require_table, require_value
 from common.content_layout import AUTHORED, AssetIDParts, ContentLayout, DEVELOPMENT, LAYOUT, SOURCE, find_layout_of, list_content_layouts, load_content_layout
 from common.cpp_text import get_line_of
@@ -1146,7 +1146,7 @@ def _read_credits(path: str, text: str) -> dict[str, Any]:
     is_fenced = False
     list_line = text.split("\n")
     for index, line in enumerate(list_line):
-        if line.lstrip().startswith("```"):
+        if CODE_FENCE.match(line):
             is_fenced = not is_fenced
         if is_fenced:
             continue

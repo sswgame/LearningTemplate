@@ -30,8 +30,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
-from common.command_output import output
-from common.git import run_git_or_raise
+from common.command_output import format_table_row, output
+from common.git import read_head_commit, run_git_or_raise
 from common.project_constants import ALL_PRESETS, DIR_BUILD, KEY_NINJA_PATH
 from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_ROOT, get_build_dir
 from common.run_process import ExitCode, run_process
@@ -307,12 +307,12 @@ def _make_totals_table(list_row: Sequence[tuple[str, str, dict, dict | None]]) -
         time_delta = f" ({(milliseconds - before_ms) / 1000:+,.0f})" if milliseconds != before_ms else ""
         return f"{count:,}{count_delta} / {milliseconds / 1000:,.0f}{time_delta}"
 
-    list_line = [f"| 프리셋 | 측정 | 컴파일 TU / 초 | TU 중앙값 | 링크 수 / 초 | 생성 · 그 밖 수 / 초 | {' | '.join(f'{label} TU / 초' for _, label, _ in COMPILE_PARTS)} |",
-                 f"| --- | --- | {' | '.join(['---:'] * (4 + len(COMPILE_PARTS)))} |"]
+    list_line = [format_table_row(["프리셋", "측정", "컴파일 TU / 초", "TU 중앙값", "링크 수 / 초", "생성 · 그 밖 수 / 초", *(f"{label} TU / 초" for _, label, _ in COMPILE_PARTS)]),
+                 format_table_row(["---", "---", *(["---:"] * (4 + len(COMPILE_PARTS)))])]
     for preset, label, summary, previous in list_row:
         cells = [make_cell(summary, previous, "totals", edge_type) for edge_type, _ in BUILD_EDGE_TYPES]
         cells.insert(1, f"{summary['compile_median'] / 1000:.1f}")
-        list_line.append(f"| {preset} | {label} | {' | '.join([*cells, *(make_cell(summary, previous, 'parts', part) for part, _, _ in COMPILE_PARTS)])} |")
+        list_line.append(format_table_row([preset, label, *cells, *(make_cell(summary, previous, "parts", part) for part, _, _ in COMPILE_PARTS)]))
     return list_line
 
 
@@ -333,7 +333,7 @@ class BuildTimeCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         main_root, out = context.main_root, (args.out or context.root / REPORT_FOLDER).resolve()
-        head = run_git_or_raise(["rev-parse", "HEAD"], cwd=main_root).strip()
+        head = read_head_commit(main_root)
         list_row: list[tuple[str, str, dict, dict | None]] = []
         list_change: list[str] = []
         with contextlib.closing(self._open_history(main_root)) as connection:

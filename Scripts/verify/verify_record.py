@@ -43,7 +43,7 @@ import threading
 import time
 from typing import Iterable, Mapping, Sequence, Callable
 
-from common.command_output import Problem, Severity, output, read_log_problems
+from common.command_output import Problem, Severity, format_table_row, output, read_log_problems
 from common.key_tables import ReportKey, ReportType, StaleReportError, require_test_report
 from common.config_file import require_table, require_value, read_json
 from common.git import run_git_or_raise, get_main_working_tree, list_changed_files, read_blobs, run_git
@@ -484,17 +484,12 @@ class VerifyFailure:
 
     def format_row(self) -> str:
         cells = (self.time, self.stage, self.item, self.backend or "-", self.category, make_one_line(self.reason), self.log or "-", self.dump or "-", self.rerun or "-")
-        return "| " + " | ".join(_make_table_cell(cell) for cell in cells) + " |"
+        return format_table_row(cells)
 
 
 def make_one_line(text: str, limit: int = MAX_REASON_LENGTH) -> str:
     line = text.strip().splitlines()[0] if text.strip() else ""
     return line if len(line) <= limit else line[: limit - 1] + "…"
-
-
-def _make_table_cell(text: str) -> str:
-    """표 칸 하나. 줄바꿈은 빈칸으로 잇고 `|` 는 이스케이프한다. 줄바꿈이 남으면 표의 줄이 갈라진다. 로그 경로 · 재실행 명령은 통째로 써야 해 자르지 않는다."""
-    return " ".join(text.splitlines()).replace("|", "\\|")
 
 
 def _read_seen_count(path: Path) -> int:

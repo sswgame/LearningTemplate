@@ -57,7 +57,7 @@ from common.run_process import ExitCode, ProcessResult, run_process
 from common.key_tables import ReportKey, ReportType, read_script_time_limit, read_test_report
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
 from common.project_paths import CODE_ROOTS, EDITOR_FOLDER, TEST_FOLDER, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
-from common.command_output import Problem, format_duration, format_remaining, output
+from common.command_output import Problem, format_duration, format_remaining, format_table_row, output
 from common.script_command import CommandError, require_preset_build
 from common.verify_config import count_memory_jobs, read_verify_number
 from verify.verify_record import DEFAULT_DATABASE, BackendRun, QuarantineEntry, ingest, open_database, read_parent_report, read_quarantine, read_reports
@@ -694,9 +694,7 @@ def _make_find_branch(project_root: Path, base: str) -> Callable[[str], str]:
 
 def format_changed_table(list_row: Sequence[ChangedRow]) -> list[str]:
     list_line = ["| 항목 | 새것/바뀐 것 | 실패 종류 | 까닭 | 갈래 |", "| --- | --- | --- | --- | --- |"]
-    for row in list_row:
-        cells = (row.item, row.change, row.category or "-", row.reason, row.branch)
-        list_line.append("| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |")
+    list_line += [format_table_row((row.item, row.change, row.category or "-", row.reason, row.branch)) for row in list_row]
     return list_line
 
 

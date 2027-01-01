@@ -22,6 +22,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.script_command import ScriptContext  # noqa: E402
@@ -29,20 +30,6 @@ from environment_setup import clean_workspace  # noqa: E402
 from environment_setup.clean_workspace import CleanWorkspaceCommand, Item, WorkspaceScanner, remove_item  # noqa: E402
 
 OLD = time.time() - 30 * 86400
-
-
-def _git(folder: Path, *arguments: str) -> str:
-    command = ["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *arguments]
-    result = run_process(command)
-    if not result.succeeded:
-        raise RuntimeError(f"{command}: {result.stderr}")
-    return result.stdout.strip()
-
-
-def _write(path: Path, text: str = "x") -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    return path
 
 
 def _link_folder(link: Path, target: Path) -> None:
@@ -69,18 +56,18 @@ class CleanWorkspaceTest(unittest.TestCase):
         self.root, self.worktrees, self.temp, self.state = base / "main", base / "wt", base / "temp", base / "state"
         for path in (self.root, self.temp, self.state):
             path.mkdir()
-        _git(self.root, "init", "-q", "-b", "main")
-        _write(self.root / "tracked.txt")
-        _git(self.root, "add", "tracked.txt")
-        _git(self.root, "commit", "-q", "-m", "first")
+        run_fixture_git(self.root, "init", "-q", "-b", "main")
+        write_fixture_file(self.root / "tracked.txt", "x")
+        run_fixture_git(self.root, "add", "tracked.txt")
+        run_fixture_git(self.root, "commit", "-q", "-m", "first")
 
     def add_worktree(self, branch: str, *, commit: bool = True, merge: bool = True, path: Path | None = None) -> Path:
         path = path or self.worktrees / branch
-        _git(self.root, "worktree", "add", "-q", "-b", branch, str(path), "main")
+        run_fixture_git(self.root, "worktree", "add", "-q", "-b", branch, str(path), "main")
         if commit:
-            _git(path, "commit", "-q", "--allow-empty", "-m", branch)
+            run_fixture_git(path, "commit", "-q", "--allow-empty", "-m", branch)
         if merge:
-            _git(self.root, "merge", "-q", "--no-ff", "-m", f"merge {branch}", branch)
+            run_fixture_git(self.root, "merge", "-q", "--no-ff", "-m", f"merge {branch}", branch)
         return path
 
     def make_scanner(self, list_current: list[Path] | None = None, cutoff: float | None = None) -> WorkspaceScanner:
@@ -92,7 +79,7 @@ class CleanWorkspaceTest(unittest.TestCase):
         return found[0]
 
     def branches(self) -> set[str]:
-        return set(_git(self.root, "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads").split())
+        return set(run_fixture_git(self.root, "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads").split())
 
     def assert_kept(self, item: Item, reason: str) -> None:
         self.assertIn(reason, item.keep_reason)
@@ -109,7 +96,7 @@ class CleanWorkspaceTest(unittest.TestCase):
 
     def test_scratch_alone_does_not_keep_a_worktree(self) -> None:
         path = self.add_worktree("w-scratch")
-        _write(path / ".scratch" / "message.txt")   # 이 저장소는 .gitignore 에 넣었지만, 넣지 않은 저장소도 같다
+        write_fixture_file(path / ".scratch" / "message.txt", "x")   # 이 저장소는 .gitignore 에 넣었지만, 넣지 않은 저장소도 같다
         item = self.find("w-scratch")
         self.assertEqual(item.keep_reason, "")
         self.assertEqual(remove_item(self.root, item), [])
@@ -121,10 +108,10 @@ class CleanWorkspaceTest(unittest.TestCase):
         item = self.find("w-gone")
         self.assertEqual(remove_item(self.root, item), [])
         self.assertNotIn("w-gone", self.branches())
-        self.assertNotIn("w-gone", _git(self.root, "worktree", "list"))
+        self.assertNotIn("w-gone", run_fixture_git(self.root, "worktree", "list"))
 
     def test_merged_branch_without_a_worktree_is_removed(self) -> None:
-        _git(self.root, "branch", "w-bare")
+        run_fixture_git(self.root, "branch", "w-bare")
         item = self.find("w-bare")
         self.assertEqual(item.keep_reason, "")
         self.assertEqual(remove_item(self.root, item), [])
@@ -134,22 +121,22 @@ class CleanWorkspaceTest(unittest.TestCase):
     def test_unmerged_commits_are_kept(self) -> None:
         self.add_worktree("w-open", merge=False)
         self.assert_kept(self.find("w-open"), "합쳐지지 않은 커밋 1 개")
-        _git(self.root, "worktree", "remove", str(self.worktrees / "w-open"))
+        run_fixture_git(self.root, "worktree", "remove", str(self.worktrees / "w-open"))
         self.assert_kept(self.find("w-open"), "합쳐지지 않은 커밋 1 개")   # 워크트리 없는 갈래도
 
     def test_dirty_worktrees_are_kept(self) -> None:
-        _write(self.add_worktree("w-edited") / "tracked.txt", "changed")
-        _write(self.add_worktree("w-untracked") / "new" / "file.txt")
+        write_fixture_file(self.add_worktree("w-edited") / "tracked.txt", "changed")
+        write_fixture_file(self.add_worktree("w-untracked") / "new" / "file.txt", "x")
         self.assert_kept(self.find("w-edited"), "작업 트리에 변경")
         self.assert_kept(self.find("w-untracked"), "작업 트리에 변경")
 
     def test_locked_worktree_is_kept(self) -> None:
-        _git(self.root, "worktree", "lock", "--reason", "usb", str(self.add_worktree("w-locked")))
+        run_fixture_git(self.root, "worktree", "lock", "--reason", "usb", str(self.add_worktree("w-locked")))
         self.assert_kept(self.find("w-locked"), "잠겨 있다 usb")
 
     def test_pinned_tree_is_kept(self) -> None:
         path = self.temp.parent / "sw-pinned-tree" / "0123456789ab"
-        _git(self.root, "worktree", "add", "-q", "--detach", str(path), "main")
+        run_fixture_git(self.root, "worktree", "add", "-q", "--detach", str(path), "main")
         self.assert_kept(self.find("sw-pinned-tree"), "검증이 고정해 둔 트리")
 
     def test_protected_branches_are_kept(self) -> None:
@@ -164,37 +151,36 @@ class CleanWorkspaceTest(unittest.TestCase):
 
     def test_running_worker_folder_is_kept(self) -> None:
         path = self.add_worktree("w-busy")
-        _write(self.state / "worker-s-a1", json.dumps({"type": "implementer", "paths": [path.as_posix() + "/"]}))
+        write_fixture_file(self.state / "worker-s-a1", json.dumps({"type": "implementer", "paths": [path.as_posix() + "/"]}))
         self.assert_kept(self.find("w-busy"), "작업자의 표지")
 
     def test_fresh_and_detached_worktrees_are_kept(self) -> None:
         self.add_worktree("w-fresh", commit=False, merge=False)
-        _git(self.root, "worktree", "add", "-q", "--detach", str(self.worktrees / "loose"), "main")
+        run_fixture_git(self.root, "worktree", "add", "-q", "--detach", str(self.worktrees / "loose"), "main")
         self.assert_kept(self.find("w-fresh"), "만든 커밋이 없다")
         self.assert_kept(self.find("loose"), "detached")
 
     def test_worktree_with_a_link_is_kept(self) -> None:
         path = self.add_worktree("w-link")
-        _write(self.root / ".git" / "info" / "exclude", "build\n")   # 무시된 링크는 status 에 보이지 않는다
-        _link_folder(path / "build", _write(self.temp.parent / "target" / "keep.txt").parent)
+        write_fixture_file(self.root / ".git" / "info" / "exclude", "build\n")   # 무시된 링크는 status 에 보이지 않는다
+        _link_folder(path / "build", write_fixture_file(self.temp.parent / "target" / "keep.txt", "x").parent)
         self.assert_kept(self.find("w-link"), "링크")
 
     def test_temp_items_of_other_programs_and_live_ones_are_kept(self) -> None:
         for name in ("tmpabc123", "sw-cpu-slots", "sw-pinned-tree", "claude-hook-policy", "sw-shared-0a.lock", "someone-else"):
-            _age(_write(self.temp / name / "file").parent)
-        _write(self.temp / "sw-tidy-new" / "file")
+            _age(write_fixture_file(self.temp / name / "file", "x").parent)
+        write_fixture_file(self.temp / "sw-tidy-new" / "file", "x")
         items = [item for item in self.make_scanner().collect() if item.item_type == clean_workspace.TEMP]
         self.assertEqual([(Path(item.label).name, bool(item.keep_reason)) for item in items], [("sw-tidy-new", True)])
 
     # -- 임시 폴더 · 빈 폴더 ----------------------------------------------------
     def test_temp_items_of_this_repository_are_removed(self) -> None:
-        _write(self.root / "Tools" / "asset-assist" / "package.json")
-        os.chmod(_write(self.temp / "sw-guards" / "objects" / "ab"), 0o444)   # git 객체처럼 읽기 전용
-        outside = _write(self.temp.parent / "outside" / "keep.txt")
+        os.chmod(write_fixture_file(self.temp / "sw-guards" / "objects" / "ab", "x"), 0o444)   # git 객체처럼 읽기 전용
+        outside = write_fixture_file(self.temp.parent / "outside" / "keep.txt", "x")
         _link_folder(self.temp / "sw-guards" / "link", outside.parent)
-        _write(self.temp / "asset-assist-it-x" / "file")
+        write_fixture_file(self.temp / "sw-vscode-it-AssetGuid-x" / "file", "x")
         for index in range(3):
-            _write(self.temp / f"sw-shared-{index:016x}.lock", "")
+            write_fixture_file(self.temp / f"sw-shared-{index:016x}.lock", "")
         items = [item for item in self.make_scanner(cutoff=time.time() + 60).collect() if item.item_type == clean_workspace.TEMP]
         self.assertEqual([item.keep_reason for item in items], ["", "", ""], items)
         for item in items:
@@ -205,8 +191,8 @@ class CleanWorkspaceTest(unittest.TestCase):
     def test_only_empty_or_scratch_only_folders_are_removed(self) -> None:
         self.add_worktree("w-live", merge=False)
         (self.worktrees / "empty").mkdir()
-        _write(self.worktrees / "scratch-only" / ".scratch" / "a.txt")
-        _write(self.worktrees / "notes" / "report.md")
+        write_fixture_file(self.worktrees / "scratch-only" / ".scratch" / "a.txt", "x")
+        write_fixture_file(self.worktrees / "notes" / "report.md", "x")
         for name in ("empty", "scratch-only", "notes"):
             _age(self.worktrees / name)
         items = {Path(item.label).name: item for item in self.make_scanner().collect() if item.item_type == clean_workspace.FOLDER}
@@ -217,7 +203,7 @@ class CleanWorkspaceTest(unittest.TestCase):
 
     def test_command_removes_only_with_the_option(self) -> None:
         path = self.add_worktree("w-done")
-        lock = _age(_write(self.temp / f"sw-shared-{1:016x}.lock", ""))
+        lock = _age(write_fixture_file(self.temp / f"sw-shared-{1:016x}.lock"))
         for remove in (False, True):
             output = io.StringIO()
             with mock.patch.object(clean_workspace.tempfile, "gettempdir", return_value=str(self.temp)), \

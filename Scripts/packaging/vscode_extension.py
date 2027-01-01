@@ -28,7 +28,7 @@ import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from common.command_output import Problem, output
+from common.command_output import Problem, format_duration, output
 from common.script_command import Command, CommandError, ScriptContext
 from common.run_process import ExitCode, run_process
 from common.host_platform import is_windows_host
@@ -152,7 +152,7 @@ def _run_host_case(code_path: Path, extension_root: Path, case_path: Path) -> bo
     if list_required is None:
         return False
     # VS Code 가 끝난 뒤에도 자식 프로세스가 user-data 의 파일을 잠시 더 쥔다 — 정리 실패가 정해진 결과를 덮지 않게 한다(못 지운 폴더는 임시 폴더에 남는다).
-    with tempfile.TemporaryDirectory(prefix=f"{case_name}-it-", ignore_cleanup_errors=True) as temporary:
+    with tempfile.TemporaryDirectory(prefix=f"sw-vscode-it-{case_name}-", ignore_cleanup_errors=True) as temporary:
         temporary_root = Path(temporary)
         workspace = temporary_root / "workspace"
         shutil.copytree(integration_root / "Fixture", workspace)
@@ -175,7 +175,7 @@ def _run_host_case(code_path: Path, extension_root: Path, case_path: Path) -> bo
         result_path = workspace / "integration-result.txt"
         result_text = result_path.read_text(encoding="utf-8") if result_path.is_file() else ""
         passed = result_text.startswith("PASS")
-        output.step(f"[integration] {case_name}: {time.monotonic() - started:.0f} 초, 종료 코드 {result.return_code}, 결과 {'PASS' if passed else ('없음' if result_text == '' else 'FAIL')}")
+        output.step(f"[integration] {case_name}: {format_duration(time.monotonic() - started)}, 종료 코드 {result.return_code}, 결과 {'PASS' if passed else ('없음' if result_text == '' else 'FAIL')}")
         detail = result_text.partition("\n")[2].rstrip()   # 오류 글, 통과했으면 건너뛴 확인
         if detail:
             if passed:

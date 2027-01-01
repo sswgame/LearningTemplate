@@ -35,9 +35,6 @@ from environment_setup.toolchain_detect import (find_manifest_tool_path, find_wi
 # post-checkout(Git LFS 의 것 그대로).
 # 설치 명령은 `setup` 하나다(setup.py).
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-
-
 def _write_hook(hook_path: Path, script: str) -> None:
     hook_path.write_text(script, encoding="utf-8")
     if not is_windows_host():
@@ -144,10 +141,6 @@ git lfs post-checkout "$@"
 # ------------------------------------------------------------------------------
 # 개발 PC 설치의 입구 하나(`SetupCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-
-
-# Scripts/ → sys.path (common 패키지 부트스트랩)
 
 
 # ==============================================================================

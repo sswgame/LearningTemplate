@@ -25,6 +25,7 @@ from common.project_constants import DEBUG_PRESET, DEV_CONFIG_FILE, DIR_CACHE
 from common.project_paths import SOURCE_FOLDER
 from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
+from common.verify_config import MEGABYTE
 from generators.generator_output import write_generated_file
 
 
@@ -93,15 +94,10 @@ class ClangdDbCommand(Command):
 # ------------------------------------------------------------------------------
 # 개발 캐시를 정리한다(`CacheEvictCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 DEV_CONFIG_PATH = Path(DEV_CONFIG_FILE)
 CACHE_ROOT_FOLDER = DIR_CACHE   # 엔진 `ProcessRoots::_cache`(<본 트리>/build/Cache)
 SECONDS_PER_DAY = 86400
 BYTES_PER_GIGABYTE = 1 << 30
-BYTES_PER_MEGABYTE = 1 << 20
 REMOVE_ALL = None   # 버킷이 아닌 폴더 — 나이 · 상한 없이 모두 지운다
 LEGACY_ENTRY_FOLDER = re.compile(r"[0-9a-f]{2}")   # 키(16 자리 소문자 16진)의 앞 두 글자 폴더
 
@@ -131,7 +127,7 @@ class EvictionResult:
 
 
 def format_size(size: int) -> str:
-    return f"{size / BYTES_PER_GIGABYTE:.2f} GB" if size >= BYTES_PER_GIGABYTE else f"{size / BYTES_PER_MEGABYTE:,.1f} MB"
+    return f"{size / BYTES_PER_GIGABYTE:.2f} GB" if size >= BYTES_PER_GIGABYTE else f"{size / MEGABYTE:,.1f} MB"
 
 
 def _scan_folder(folder: Path) -> tuple[list[tuple[float, str, int]], list[str]]:
@@ -300,10 +296,6 @@ class CacheEvictCommand(Command):
 # ------------------------------------------------------------------------------
 # 강제로 끝난 git 이 남긴 잠금 파일(`GitLocksCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 MIN_AGE_SECONDS = 10.0
 
 

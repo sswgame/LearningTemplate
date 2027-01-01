@@ -26,7 +26,7 @@ from verify.verify_record import make_ctest_name_regex
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
 from verify.stage_context import BUILD_RECORD, SCRIPTS, StageContext, StageFailedError, list_failed_cases, read_lines
 from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER, make_one_line
-from common.command_output import Problem, Severity, read_log_problems
+from common.command_output import Problem, Severity, format_duration, read_log_problems
 from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LINUX_STAGE, OVER_BUDGET_LINE, flag, make_shader_warm_arguments, option, read_json_object
 from common.config_file import read_json
 from common.file_store import replace_text_atomically
@@ -619,7 +619,7 @@ class LoadStage(Stage):
         slots = get_machine_slots()
         started = time.monotonic()
         with slots.hold_all():
-            shell.write_line(f"[load] 기계 CPU 토큰 {slots.count} 개를 모두 쥐었다({time.monotonic() - started:.0f} 초 기다림) - 측정이 끝날 때까지 토큰을 쓰는 도구가 기다린다")
+            shell.write_line(f"[load] 기계 CPU 토큰 {slots.count} 개를 모두 쥐었다({format_duration(time.monotonic() - started)} 기다림) - 측정이 끝날 때까지 토큰을 쓰는 도구가 기다린다")
             self._measure(shell)
 
     def _measure(self, shell: StageContext) -> None:

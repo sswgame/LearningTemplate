@@ -58,10 +58,6 @@ from assets.pack_files import (BUILD_RECORD_FILE_NAME, CHUNK_FOLDER_NAME, COOK_R
 #
 # 입구는 `py -3 -m Scripts build-package --platform Android` 하나다(`build_package.py`).
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 #: 패키징 값 파일과 매니페스트 틀(저장소 기준).
 PACKAGE_CONFIG_PATH = Path("Config") / "Environment" / "AndroidPackage.json"
 MANIFEST_TEMPLATE_PATH = Path("cmake/Templates/AndroidManifest.xml")   # 한 글로 적는다 — 조각으로 쪼개면 경로 옮기기(move-source)가 찾지 못한다
@@ -357,10 +353,6 @@ def _make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, pro
 #
 # 입구는 `py -3 -m Scripts build-package --platform Web [--serve]` 하나다(`build_package.py`). 배포 확인 `web-package-check` 도 같은 묶기를 쓴다.
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 PRESET_NAME = WEB_SHIPPING_PRESET
 #: 빌드가 내는 두 파일 — pthread 판 Emscripten 은 작업자 JS 를 따로 두지 않고 App.js 가 작업자도 띄운다.
 LIST_APP_FILE_NAME = ("App.js", "App.wasm")
@@ -485,10 +477,6 @@ def _serve(folder: Path, port: int) -> None:
 # ------------------------------------------------------------------------------
 # @file build_package.py(`PackageCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-
 #: 단계 이름 — 창이 `[package] step k/n <이름>` 으로 읽는다. 순서가 진행 순서다.
 LIST_STEP_NAME: tuple[str, ...] = ("build", "cook", "stage", "verify")
 #: 타깃마다 이 호스트의 Shipping 프리셋.

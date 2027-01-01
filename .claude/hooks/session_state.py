@@ -158,15 +158,9 @@ def has_own_commit(git_folder: Path, branch: str) -> bool:
 def list_merged_worktree_roots(folder: str, rules: dict) -> list[list[str]]:
     """통합 갈래에 합쳐졌고 제 커밋이 있는 워크트리의 [갈래, 경로, sha, 합쳐진 통합 갈래]. 문맥 상태(JSON)에 두는 값이라 list 다."""
     sys.path.append(str(Path(__file__).resolve().parents[2] / "Scripts"))   # 훅은 -I 로 떠서 저장소 폴더가 sys.path 에 없다
-    from common.git import run_git, run_git_or_raise   # 물려받은 GIT_DIR 을 떼는 입구는 Scripts 의 한 곳
-    worktrees, path, main_path = [], "", ""
-    for line in run_git_or_raise(["worktree", "list", "--porcelain"], cwd=Path(folder)).splitlines():
-        key, _, value = line.partition(" ")
-        if key == "worktree":
-            path = value
-            main_path = main_path or value   # 첫 줄이 메인 작업 폴더다. HEAD 가 떨어져 있으면 branch 줄이 없어 차례로는 가르지 못한다
-        elif key == "branch" and path != main_path:
-            worktrees.append((value.removeprefix("refs/heads/"), path))
+    from common.git import list_worktrees, run_git   # 물려받은 GIT_DIR 을 떼는 입구는 Scripts 의 한 곳
+    worktrees = [(fields["branch"].removeprefix("refs/heads/"), fields["worktree"])
+                 for fields in list_worktrees(Path(folder))[1:] if "branch" in fields]   # 첫 항목이 메인 작업 폴더다
     keep = re.compile(rules["keepBranch"])
     candidates = [(branch, path) for branch, path in worktrees if not keep.search(branch)]
     if not candidates:

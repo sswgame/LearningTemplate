@@ -130,7 +130,7 @@ def get_main_working_tree(project_root: Path) -> Path:
     return Path(run_git_or_raise(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=project_root).strip()).parent
 
 
-# Scripts 가 자주 묻는 git 질문 다섯. 인자를 자리마다 다시 적으면 `-z` 하나가 빠져 한글 경로가 따옴표에 싸여 나온다.
+# Scripts 가 자주 묻는 git 질문. 인자를 자리마다 다시 적으면 `-z` 하나가 빠져 한글 경로가 따옴표에 싸여 나온다.
 def read_head_commit(cwd: Path, revision: str = "HEAD") -> str:
     """@p revision(기본 HEAD)의 커밋 sha."""
     return run_git_or_raise(["rev-parse", revision], cwd=cwd).strip()
@@ -169,6 +169,15 @@ def search_tracked_files(cwd: Path, *arguments: str) -> str:
     if result.return_code != 0:
         raise RuntimeError(f"git grep {' '.join(arguments)} 실패: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout
+
+
+def list_worktrees(cwd: Path) -> list[dict[str, str]]:
+    """
+    저장소의 워크트리(`git worktree list --porcelain`). 첫 항목이 메인 작업 폴더다.
+    칸은 `worktree`(경로) · `HEAD` · `branch`(`refs/heads/…`) · `detached` · `locked`(까닭) 가운데 있는 것이고, 값 없는 칸은 빈 글이다.
+    """
+    blocks = run_git_or_raise(["worktree", "list", "--porcelain"], cwd=cwd).strip().split("\n\n")
+    return [dict(line.partition(" ")[::2] for line in block.splitlines()) for block in blocks]
 
 
 def move_tracked_file(cwd: Path, old_path: str, new_path: str) -> None:
