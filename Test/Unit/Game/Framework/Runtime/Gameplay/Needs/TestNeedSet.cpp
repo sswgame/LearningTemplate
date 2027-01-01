@@ -11,11 +11,13 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedStationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
+#include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
@@ -426,6 +428,47 @@ SW_TEST_CASE( NeedsComponentTest, StationOffersFollowTheirConditions )
     pVillager->addTag( cold );
     manager.update( GameSeconds{ 0.5f } );
     SW_EXPECT_NEAR( 80.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
+}
+
+/** @brief [NeedsComponentTest] 날씨 조건의 줄은 판의 지금 날씨를 따라 열립니다. */
+SW_TEST_CASE( NeedsComponentTest, StationOffersFollowTheWeather )
+{
+    NeedCatalog needs;
+    SW_REQUIRE_TRUE( needs.loadFromDetachedText( R"(<NeedCatalog>
+  <Need id="hunger" max="100" startRatio="0.2" rate="0"/>
+  <Action id="soup" stationRequired="true"><Change need="hunger" amount="10"/></Action>
+</NeedCatalog>)",
+                                                 "NeedTest" ) );
+    const shared_ptr<WeatherCatalog> pWeathers = make_shared<WeatherCatalog>();
+    SW_REQUIRE_TRUE( pWeathers->loadFromDetachedText( R"(<WeatherCatalog>
+  <Weather id="Clear" minDuration="100000" maxDuration="100000"/>
+  <Weather id="Storm" weight="0" minDuration="100000" maxDuration="100000"/>
+</WeatherCatalog>)",
+                                                      "NeedTest" ) );
+    GameObjectManager   manager;
+    GameStateComponent* pState = manager.createGameObject( hashed_string( "Town" ) )->addComponent<GameStateComponent>();
+    GameStateDesc       settings{};
+    settings._pWeatherCatalog = pWeathers;
+    SW_REQUIRE_TRUE( pState->initialize( settings ) == GameStateInitResult::Fresh );
+
+    GameObject* pStation = manager.createGameObject( hashed_string( "Stove" ) );
+    (void)pStation->addComponent<SceneComponent>();
+    NeedStationOffer& offer = test::ReflectedFieldRead::edit<vector<NeedStationOffer>>( *pStation->addComponent<NeedStationComponent>(), "_listOffer" ).emplace_back();
+    offer._action           = hashed_string( "soup" );
+    offer._when             = "weather(Storm)";
+
+    GameObject* pVillager = manager.createGameObject( hashed_string( "Villager" ) );
+    (void)pVillager->addComponent<SceneComponent>();
+    NeedsComponent* pNeeds = pVillager->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
+    test::ReflectedFieldRead::write( *pNeeds, "_bAutonomy", uint8{ SW_TRUE } );
+    manager.beginPlay();
+
+    manager.update( GameSeconds{ 0.5f } );
+    SW_EXPECT_EQUAL( 0, NeedsComponentTestAccess::getActionCount( *pNeeds ) );
+    pState->getWeather().forceWeather( hashed_string( "Storm" ) );
+    manager.update( GameSeconds{ 0.5f } );
+    SW_EXPECT_EQUAL( 1, NeedsComponentTestAccess::getActionCount( *pNeeds ) );
 }
 
 SW_TEST_FILE_END()

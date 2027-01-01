@@ -28,7 +28,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _action{};
-        PROPERTY( Tooltip = "Condition that opens this offer (phase(Night), season(Winter), flags); empty is always", Meta = "NotLocalizable" )
+        PROPERTY( Tooltip = "Condition that opens this offer (phase(Night), season(Winter), weather(Rain), flags); empty is always", Meta = "NotLocalizable" )
         string _when{};
         PROPERTY( Tooltip = "Animation state or clip an autonomous character loops while doing it; empty keeps the current one" )
         hashed_string _montage{};
@@ -64,7 +64,7 @@ namespace sw
         const vector<NeedStationOffer>& getOffers() const { return _listOffer; }
         /** @brief @p index 번째 줄의 조건이 @p context 에서 참이면 true 입니다. 조건이 비면 늘 참, 틀린 조건이면 늘 거짓입니다. */
         bool isOfferOpen( size_t index, const GameplayContext& context ) const;
-        /** @brief 자리 조건이 읽는 문맥(시계 · 월드 플래그 · @p user 의 태그)을 채웁니다. @p outCalendar 는 @p outContext 를 쓰는 동안 살아 있어야 합니다. */
+        /** @brief 자리 조건이 읽는 문맥(시계 · 날씨 · 월드 플래그 · @p user 의 태그)을 채웁니다. @p outCalendar 는 @p outContext 를 쓰는 동안 살아 있어야 합니다. */
         static void fillConditionContext( const GameObject& user, const GameObjectManager* pManager, ScheduleConditionContext& outCalendar, GameplayContext& outContext );
 
     private:

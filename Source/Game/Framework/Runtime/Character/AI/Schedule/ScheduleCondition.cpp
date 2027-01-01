@@ -13,6 +13,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -343,10 +344,11 @@ namespace sw
         return bValid;
     }
 
-    void ScheduleConditionContext::fillFromClock( const WorldClock& clock )
+    void ScheduleConditionContext::fillFromWorld( const WorldClock& clock, const WeatherState& weather )
     {
         fillFromDay( clock.getSettings(), clock.getDay() );
-        _phase = clock.getDayPhase();
+        _phase   = clock.getDayPhase();
+        _weather = weather.getCurrent();
     }
 
     void ScheduleConditionContext::fillFromDay( const WorldClockRules& rules, int32 day )
