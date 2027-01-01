@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping
 
+from common.command_output import output
 from common.config_file import describe_path, require_config
 from common.cpp_text import CPP_COMMENT
 from common.file_store import FileDigestCache, replace_text_atomically
@@ -35,12 +36,11 @@ from common.script_command import CommandError, ScriptContext
 # - CMake 값은 이스케이프한다. 윈도우 경로(`C:\Program Files`)를 그대로 넣으면 CMake 가 `\P` 를 이스케이프로 읽어 조용히 다른 경로가 된다.
 # - 생성기의 기반 — configure 생성기는 `CodeGenerator`, 빌드 단계가 부르는 것은 `Command`(`common/script_command.py`)다.
 # ------------------------------------------------------------------------------
-def write_generated_file(path: Path, content: str, *, tag: str, summary: str = "", newline: str | None = None,
-                       report_unchanged: bool = True, quiet: bool = False) -> bool:
+def write_generated_file(path: Path, content: str, *, tag: str, summary: str = "", newline: str | None = None, quiet: bool = False) -> bool:
     """
     `content`(줄끝 `\\n`)가 지금 파일과 다를 때만 씁니다. 썼으면 True.
 
-    한 줄 찍는다: `[tag] Wrote|Up to date: <경로> (summary)` — `report_unchanged` 가 거짓이면 쓴 때만, `bQuiet` 면 찍지 않는다.
+    쓴 때만 한 줄 적는다: `[tag] Wrote: <경로> (summary)` — `quiet` 면 적지 않는다. 그대로면 말이 없다(빌드마다 도는 생성기가 줄을 쌓지 않게).
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -49,9 +49,9 @@ def write_generated_file(path: Path, content: str, *, tag: str, summary: str = "
     if changed:
         # 원자 교체 — 빌드 단계 생성물은 나란한 Ninja 작업 · 다른 구성의 생성기가 읽는다. 제자리 쓰기는 끊기면 반쯤 쓴 파일을 남겨 다음 비교가 다른 내용으로 본다
         replace_text_atomically(path, content, newline=newline)
-    if not quiet and (changed or report_unchanged):
+    if changed and not quiet:
         suffix = f" ({summary})" if summary else ""
-        print(f"[{tag}] {'Wrote' if changed else 'Up to date'}: {path}{suffix}")
+        output.detail(f"[{tag}] Wrote: {path}{suffix}")
     return changed
 
 
@@ -152,7 +152,7 @@ def record_read_files(root: Path, *output_dirs: Path) -> Iterator[set[Path]]:
 def write_input_list(path: Path, files: set[Path], *, tag: str) -> bool:
     """`.deps` 목록(한 줄에 절대 경로 하나, 정렬, `/` 구분자)을 바뀌었을 때만 쓴다."""
     content = "".join(file.as_posix() + "\n" for file in sorted(files))
-    return write_generated_file(path, content, tag=tag, newline="\n", report_unchanged=False)
+    return write_generated_file(path, content, tag=tag, newline="\n")
 
 
 class GeneratorError(CommandError):
@@ -227,7 +227,7 @@ def run_source_table(context: ScriptContext, args: argparse.Namespace, *, script
     if args.output.is_file() and stamp_path.is_file() and stamp_path.read_text(encoding="ascii") == stamp:
         return ExitCode.PASSED
     map_text = {relative: (context.root / relative).read_text(encoding="utf-8") for relative in list_relative}
-    write_generated_file(args.output, make_text({relative: body for relative, body in map_text.items() if marker.search(body)}), tag=tag, newline="\n", report_unchanged=False)
+    write_generated_file(args.output, make_text({relative: body for relative, body in map_text.items() if marker.search(body)}), tag=tag, newline="\n")
     replace_text_atomically(stamp_path, stamp)
     return ExitCode.PASSED
 

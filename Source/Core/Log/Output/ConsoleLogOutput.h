@@ -42,6 +42,11 @@ namespace sw
          * @brief 켜면 이 장치가 줄을 쓰지 않습니다(기본 꺼짐). 표준 출력을 다른 장치(`JSONLinesLogOutput`)가 쓸 때 같은 줄이 두 모양으로 섞이지 않게 합니다. 프로세스 전역입니다.
          */
         static void setMuted( bool bMuted );
+        /**
+         * @brief 켜면 Warning · Error 의 본문만 씁니다(기본 꺼짐) — 시각 · 태그 머리와 출처 줄(` -> `)을 떼고, 본문에 심각도가 없으면 `error: ` · `warning: ` 을 앞에 붙입니다. 프로세스 전역입니다.
+         * @details 빌드가 부르는 도구(ReflectionParser)가 켭니다: `파일:줄: error:` 가 줄 처음에서 시작해야 컴파일러의 오류처럼 IDE 가 그 줄로 간다. 나머지 줄은 로그 파일에만 남는다.
+         */
+        static void setProblemLinesOnly( bool bProblemLinesOnly );
 
     private:
         /** @brief `write` · `writeWithoutWaiting` 의 본체입니다. */

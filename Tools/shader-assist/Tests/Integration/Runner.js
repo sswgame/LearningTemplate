@@ -50,7 +50,7 @@ rows = []
 for file in files:
     for number, line in enumerate(Path(file).read_text(encoding="utf-8").splitlines(), 1):
         if "NO_PLAN" in line:
-            print("[shader-syntax-check] App 이 없다")
+            print("error: App 이 없다")
             sys.exit(2)
         if "BROKEN" in line:
             rows.append({"source": file, "path": file, "line": number, "column": line.index("BROKEN") + 1, "severity": "error", "message": "X3004: undeclared", "variants": ["[dx11] PSMain (ps)", "[vk] PSMain (ps)"]})

@@ -6,6 +6,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Log/LogRecord.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include <unistd.h>
@@ -23,13 +24,14 @@ namespace sw
     {
         struct ConsoleLogOutputInternal
         {
-            /** @brief 두 깃발을 한 원자에 모았다 — 프로세스 전역이다. */
+            /** @brief 깃발들을 한 원자에 모았다 — 프로세스 전역이다. */
             static inline atomic<uint32> s_flags{ 0 };
 
             enum class Flag : uint32
             {
-                FlushEveryLine = 1u << 0, ///< 줄마다 비운다(`setFlushEveryLine`)
-                Muted          = 1u << 1, ///< 쓰지 않는다(`setMuted`)
+                FlushEveryLine   = 1u << 0, ///< 줄마다 비운다(`setFlushEveryLine`)
+                Muted            = 1u << 1, ///< 쓰지 않는다(`setMuted`)
+                ProblemLinesOnly = 1u << 2, ///< Warning · Error 의 본문만 쓴다(`setProblemLinesOnly`)
             };
 
             static void setFlag( Flag flag, bool bOn )
@@ -43,6 +45,26 @@ namespace sw
 
             /** @brief 이 수준의 줄을 바로 비우는가 — Error 는 늘, 나머지는 `setFlushEveryLine` 일 때. */
             static bool shouldFlush( LogLevel level ) { return level == LogLevel::Error || hasFlag( Flag::FlushEveryLine ); }
+
+            /** @brief Warning · Error 의 본문만 씁니다(`setProblemLinesOnly`). 크래시 경로도 부르므로 할당하지 않고 조각마다 바로 쓴다. */
+            static void writeProblemLine( const LogRecord& record )
+            {
+                if ( record._level != LogLevel::Error && record._level != LogLevel::Warning )
+                    return;
+                const string_view text = record._formatted.view();
+                ParsedLogLine     line{};
+                const bool        bParsed = ParsedLogLine::tryParse( text.substr( 0, text.rfind( "\n -> " ) ), line );
+                const string_view body    = bParsed ? line._message : text;
+
+                // 본문이 `파일:줄: error:` 로 시작하지 않는 줄(설정 · 파이프라인 전체의 오류)은 심각도만 앞에 붙인다.
+                const string_view severity = record._level == LogLevel::Error ? string_view{ "error: " } : string_view{ "warning: " };
+                if ( body.substr( 0, body.find( '\n' ) ).find( severity ) == string_view::npos )
+                    (void)std::fwrite( severity.data(), 1, severity.size(), stdout );
+                (void)std::fwrite( body.data(), 1, body.size(), stdout );
+                (void)std::fputs( "\n", stdout );
+                if ( shouldFlush( record._level ) )
+                    (void)std::fflush( stdout );
+            }
         };
     } // namespace
 
@@ -54,6 +76,11 @@ namespace sw
     void ConsoleLogOutput::setMuted( bool bMuted )
     {
         ConsoleLogOutputInternal::setFlag( ConsoleLogOutputInternal::Flag::Muted, bMuted );
+    }
+
+    void ConsoleLogOutput::setProblemLinesOnly( bool bProblemLinesOnly )
+    {
+        ConsoleLogOutputInternal::setFlag( ConsoleLogOutputInternal::Flag::ProblemLinesOnly, bProblemLinesOnly );
     }
 
     ConsoleLogOutput::ConsoleLogOutput()
@@ -131,6 +158,11 @@ namespace sw
 
     void ConsoleLogOutput::writeLocked( const LogRecord& record )
     {
+        if ( ConsoleLogOutputInternal::hasFlag( ConsoleLogOutputInternal::Flag::ProblemLinesOnly ) )
+        {
+            ConsoleLogOutputInternal::writeProblemLine( record );
+            return;
+        }
         const LogLevel level    = record._level;
         const utf8*    pMessage = record._formatted.c_str();
 

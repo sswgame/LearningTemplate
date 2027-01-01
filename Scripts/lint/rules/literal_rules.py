@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass
 from typing import Mapping
 
+from common.command_output import Problem
 from common.cpp_text import BRACE
 from common.project_constants import DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES
 from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path
@@ -212,9 +213,9 @@ def _find_literals(file: SourceFile) -> list[LiteralRow]:
 
 # --- 규칙 ------------------------------------------------------------------------------------------
 
-def _list_magic_literals(file: SourceFile) -> list[list[object]]:
-    """이름 없이 일반 코드에 놓인 리터럴의 `[줄 번호, 종류, 값]` 입니다(inspect 캐시가 JSON 으로 든다)."""
-    return [[row.line, row.category, row.value] for row in _find_literals(file) if row.counted]
+def _list_magic_literals(file: SourceFile) -> list[tuple[int, str, str]]:
+    """이름 없이 일반 코드에 놓인 리터럴의 (줄 번호, 종류, 값)."""
+    return [(row.line, row.category, row.value) for row in _find_literals(file) if row.counted]
 
 
 class MagicLiteralsRule(LintRule):
@@ -228,12 +229,12 @@ class MagicLiteralsRule(LintRule):
     suffixes = ENGINE_CPP_SUFFIXES
     skip_parts = SKIP_THIRD_PARTY
 
-    def inspect(self, file: SourceFile) -> list[list[object]]:
+    def inspect(self, file: SourceFile) -> list[tuple[int, str, str]]:
         return _list_magic_literals(file)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[list[object]]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str, str]]]) -> list[Problem]:
         """리터럴마다 한 줄이다. 허용 수가 없어 하나도 통과하지 못한다."""
-        return [f"{path}:{line}: [{category}] {value} — {MAGIC_LITERAL_ADVICE}"
+        return [Problem(f"[{category}] {value} — {MAGIC_LITERAL_ADVICE}", path, line)
                 for path in scope.list_file if self.selects(path) for line, category, value in found.get(path, ())]
 
     def self_check(self) -> None:
@@ -260,7 +261,7 @@ class MagicLiteralsRule(LintRule):
         assert _classify_place("Source/Engine/Foo.cpp", "PROPERTY( Min = 10 )") == "reflection-meta", "reflection metadata is its own place"
         assert _classify_place("Source/Engine/Foo.cpp", "SW_EDITOR_REGISTER( T, A, { kID, 300 } );") == "code", "a macro statement is a registration only at namespace scope"
 
-        assert _list_magic_literals(SourceFile("Source/Sample.cpp", "int32 a = 0;\nx = speed * 0.35f;\n")) == [[2, "float", "0.35f"]], "a counted literal carries its line"
+        assert _list_magic_literals(SourceFile("Source/Sample.cpp", "int32 a = 0;\nx = speed * 0.35f;\n")) == [(2, "float", "0.35f")], "a counted literal carries its line"
 
         # 세지 않는 오탐 유형 — 하나씩 고정한다.
         def counted_values(code: str) -> list[str]:
@@ -377,7 +378,7 @@ class DevMacrosRule(LintRule):
     def inspect(self, file: SourceFile) -> dict[str, int]:
         return _count_dev_macro_types(file)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, dict[str, int]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, dict[str, int]]) -> list[Problem]:
         """늘면 옮기기를, 줄면 기준선 낮추기를 요구한다. 저장소 전체일 때는 고르지 않는 파일(지웠거나 Dev 로 옮긴 파일)의 기준선 줄도 낸다."""
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]

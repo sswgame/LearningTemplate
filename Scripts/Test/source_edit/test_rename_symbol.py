@@ -457,9 +457,9 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Content/a.zones.xml", '<ZoneCatalog><Zone radius="7"/></ZoneCatalog>\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
         before = self.read_tree()
-        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
             self.assertNotEqual(_run_rename(self.root, ["ZoneDef._radius=_extent"]), 0)
-        self.assertIn("Content/a.zones.xml:1", stderr.getvalue())
+        self.assertIn("Content/a.zones.xml:1", stdout.getvalue())
         self.assertEqual(before, self.read_tree())
         self.assertEqual(_run_rename(self.root, ["ZoneDef._radius=_extent", "--bind", "ZoneCatalog/Zone=ZoneDef"]), 0)
         self.assertIn('<Zone extent="7"/>', self.read("Content/a.zones.xml"))
@@ -468,18 +468,18 @@ class RenameSymbolTest(unittest.TestCase):
         """이전하지 못한 이름이 남으면(여기서는 `--bind =-` 로 잘못 두었다) 바꾼 뒤의 전수 검사가 멈춘다. `--verify` 는 손으로 고친 선언 · 데이터의 어긋남을 찾는다."""
         self.write_catalogs()
         before = self.read_tree()
-        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
             self.assertNotEqual(_run_rename(self.root, ["MonsterDef._speed=_walkSpeed", "--bind", "MonsterCatalog/Monster=-"]), 0)
-        self.assertIn("Content/a.monsters.xml:2", stderr.getvalue())
+        self.assertIn("Content/a.monsters.xml:2", stdout.getvalue())
         self.assertEqual(before, self.read_tree())
         self.assertEqual(_run_rename(self.root, ["--verify"]), 0)
         self.write("Source/Game/MonsterDef.h", self.read("Source/Game/MonsterDef.h").replace("_radius", "_bodyRadius"))   # 도구 없이 바꿨다
         self.write("Content/b.scene.xml", '<Scene><LightComponent _falloff="Blurry"/></Scene>\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
             self.assertNotEqual(_run_rename(self.root, ["--verify"]), 0)
-        self.assertIn("'radius'", stderr.getvalue())   # 다른 형식(TrapDef)이 같은 이름을 가져도 이 원소가 읽는 이름이 아니다
-        self.assertIn("'Blurry'", stderr.getvalue())
+        self.assertIn("'radius'", stdout.getvalue())   # 다른 형식(TrapDef)이 같은 이름을 가져도 이 원소가 읽는 이름이 아니다
+        self.assertIn("'Blurry'", stdout.getvalue())
 
     def test_config_json_and_binding_follow(self) -> None:
         """파일 이름이 형식 이름이 아닌 설정 JSON 은 키로 뿌리 형식을 정하고, UI 바인딩 식의 칸 이름도 함께 바뀐다."""
@@ -494,9 +494,9 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertEqual(self.read("Config/Server/Hub.json"), '{\n    "_playerLimit": 8, // 한 판\n    "_limits": { "_attemptCount": 3 }\n}\n')
         self.assertEqual(self.read("Content/hud.ui.xml"), '<Canvas text="{bind:_playerLimit}"/>\n')
         self.write("Content/hud.ui.xml", '<Canvas text="{bind:_maxPlayer}"/>\n')
-        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
             self.assertNotEqual(_run_rename(self.root, ["--verify"]), 0)
-        self.assertIn("바인딩 '_maxPlayer'", stderr.getvalue())
+        self.assertIn("바인딩 '_maxPlayer'", stdout.getvalue())
 
     def test_reapply_finishes_after_a_merge(self) -> None:
         self.write("Source/Engine/Merged.cpp", "NewWidgetPanel a; OldWidgetPanel b;\n")
@@ -520,11 +520,11 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Content/shaders/shared.hlsli", '#include "shader_shared.h"\nSW_SHADER_SHARED_DEFINITION void readOldWidget();\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
         before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
-        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
             self.assertNotEqual(_run_rename(self.root, ["readOldWidget=readNewWidget"]), 0)
-        self.assertIn("Content/shaders/probe.hlsli:2", stderr.getvalue())
-        self.assertNotIn("note.hlsl", stderr.getvalue(), "셰이더 주석은 멈추지 않는다")
-        self.assertNotIn("shared.hlsli", stderr.getvalue(), "공유 선언은 C++ 와 같은 이름이다")
+        self.assertIn("Content/shaders/probe.hlsli:2", stdout.getvalue())
+        self.assertNotIn("note.hlsl", stdout.getvalue(), "셰이더 주석은 멈추지 않는다")
+        self.assertNotIn("shared.hlsli", stdout.getvalue(), "공유 선언은 C++ 와 같은 이름이다")
         after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         self.assertEqual(before, after, "멈추면 아무 파일도 바꾸지 않는다")
         # 셰이더 코드를 치우면 주석 · 공유 선언은 C++ 와 함께 바뀐다
@@ -551,9 +551,9 @@ class RenameSymbolTest(unittest.TestCase):
         table["_bannedNames"]["GoneWidgetPanel"] = "OtherWidgetPanel — 다른 이름으로 바꿨다"
         self.write(BANNED_NAMES_PATH, dump_naming_table(table))
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
             self.assertNotEqual(_run_rename(self.root, ["NewWidgetPanel=GoneWidgetPanel"]), 0)
-        self.assertIn("금지 이름 표", stderr.getvalue())
+        self.assertIn("금지 이름 표", stdout.getvalue())
         self.assertIn("struct NewWidgetPanel", self.read("Source/Engine/NewWidgetPanel.h"))
         self.assertEqual(_run_rename(self.root, ["NewWidgetPanel=OldWidgetPanel", "--force"]), 0)   # 되돌리기 — 헤더 문자열에 옛 철자가 남아 겹침 검사를 끈다
         self.assertIn("struct OldWidgetPanel", self.read("Source/Engine/OldWidgetPanel.h"))

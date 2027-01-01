@@ -18,12 +18,13 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Callable, Iterator, Sequence
+from typing import Callable, Iterable, Sequence
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common import verify_config  # noqa: E402
+from common.command_output import OUTPUT_FULL, OUTPUT_VARIABLE, Problem  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file, write_fixture_json  # noqa: E402
 from common.key_tables import ReportType, make_scenario_report, make_test_report, read_script_time_limit  # noqa: E402
 from common.run_process import CancellationToken, run_process, wait_until  # noqa: E402
@@ -144,6 +145,18 @@ class FakeShell(StageContext):
     def write_line(self, text: str) -> None:
         self.list_line.append(text)
 
+    def write_step(self, text: str) -> None:
+        self.list_line.append(text)
+
+    def write_result(self, line: str) -> None:
+        self.list_line.append(line)
+
+    def write_progress(self, done: int, total: int, what: str) -> None:
+        self.list_line.append(f"[{done}/{total}] {what}")
+
+    def write_problems(self, list_problem: Iterable[Problem]) -> None:
+        self.list_line += [str(problem) for problem in list_problem]
+
 
 class PreflightTest(unittest.TestCase):
     def setUp(self) -> None:
@@ -256,13 +269,32 @@ class StageTest(PreflightTest):
             with self.assertRaisesRegex(StageFailedError, "^Ninja-Release 묶음 밖 컴파일$"):
                 SeparateCompileJob().run(shell)
 
-    def test_failed_build_prints_its_warning_count(self) -> None:
-        """컴파일된 TU 는 다음 실행이 다시 컴파일하지 않아, 진 빌드가 찍지 않으면 그 경고 수는 어디에도 나오지 않는다."""
+    def test_failed_build_reports_compiler_lines_as_problems(self) -> None:
+        """오류뿐 아니라 경고도 — 컴파일된 TU 는 다음 실행이 다시 컴파일하지 않아, 진 빌드가 내지 않으면 그 경고는 어디에도 나오지 않는다."""
         shell = self.shell("cmake --build")
-        shell.output = ["a.cpp(1,1): warning: x [-Wx]", "b.cpp(2,1): error: y"]
+        shell.output = ["[3/9] Building a", "a.cpp(1,1): warning: x [-Wx]", "a.cpp(1,1): warning: x [-Wx]", "FAILED: unity_3.obj", "b.cpp(2,1): error: y"]
         with self.assertRaisesRegex(StageFailedError, "^P build$"):
             shell.build("P")
-        self.assertIn("P build warnings: 1", shell.list_line)
+        self.assertEqual([line for line in shell.list_line if not line.startswith("==")], ["[3/9] P build", "a.cpp:1:1: warning: x [-Wx]", "b.cpp:2:1: error: y"], "같은 경고는 한 번")
+        self.assertEqual([failure.reason for failure in read_failures(self.root)], ["b.cpp:2:1: error: y"], "까닭은 `FAILED: …obj` 가 아니라 컴파일러의 글이다")
+
+    def test_failure_points_at_the_source_line_in_its_log(self) -> None:
+        """테스트 실행기의 줄(코드가 케이스 이름)이 로그에 있으면 그 자리를, 없으면 로그를 가리킨다. 테스트가 일부러 낸 컴파일 오류 글은 진 까닭이 아니다."""
+        shell = self.shell()
+        write_fixture_file(self.root / "build/P/a.log", "x.hlsl(3,4): error X3000: 일부러 낸 것\nTest/Unit/TestA.cpp:88: error: 기대 3, 실제 4 [A.B]\n")
+        write_fixture_file(self.root / "build/P/b.log", "x.hlsl(3,4): error X3000: 일부러 낸 것\n")
+        write_fixture_file(self.root / "build/Verify/lint.log", "a.cpp:3: error: 글 [rule]\n  고치기: 고친다\nerror: 경로 없는 문제\n")
+        for item, log in (("UnitTests.1", "build/P/a.log"), ("UnitTests.2", "build/P/b.log"), ("lint", "build/Verify/lint.log")):
+            shell.record_failure(item, "Failed", "까닭", log=log)
+        self.assertEqual(shell.list_line, ["Test/Unit/TestA.cpp:88: error: 기대 3, 실제 4 [A.B]", "build/P/b.log:1: error: UnitTests.2 Failed - 까닭",
+                                           "a.cpp:3: error: 글 [rule]", "error: 경로 없는 문제"])
+
+    def test_child_commands_write_everything_to_the_given_log(self) -> None:
+        """자식 명령이 제 로그 파일을 따로 만들면 묶음 검증이 읽는 로그가 빈다."""
+        shell = self.shell()
+        with mock.patch.object(shell, "spawn", return_value=0) as spawn:
+            shell.run(["x"], "x.log")
+        self.assertEqual(spawn.call_args.args[3][OUTPUT_VARIABLE], OUTPUT_FULL)
 
     def test_overlapping_builds_share_tokens(self) -> None:
         """겹쳐 도는 빌드는 코어 토큰 하나를 나눠 쓴다 — 모두 같은 세마포어 이름을 받고 `-j` 는 없다(있으면 ninja 가 토큰을 쓰지 않는다)."""
@@ -1509,7 +1541,6 @@ class CommandTest(unittest.TestCase):
                 stack.enter_context(mock.patch.object(preflight, "PreflightRun", side_effect=AssertionError("단계를 띄웠다")))
                 stack.enter_context(mock.patch.object(StageContext, "run_record_command", return_value=True))
                 stack.enter_context(contextlib.redirect_stdout(stream))
-                stack.enter_context(mock.patch.object(sys.stdout, "reconfigure", create=True))   # 이제 sys.stdout 은 stream 이다
                 code = command.run(ScriptContext(root), command.parser.parse_args(argv))
             return code, stream.getvalue()
 
@@ -1519,7 +1550,7 @@ class CommandTest(unittest.TestCase):
             self.assertEqual(run(root, [])[0], 2)
             self.assertIn("워크트리", run(root, [])[1])
             (root / ".git").unlink()
-            self.assertEqual(run(root, [], hold_verify_lock=lambda _: False), (2, "다른 묶음 검증이 이 작업 폴더에서 돌고 있다(build/Verify/lock) — 그것이 끝난 뒤 돌린다\n"))
+            self.assertEqual(run(root, [], hold_verify_lock=lambda _: False), (2, "error: 다른 묶음 검증이 이 작업 폴더에서 돌고 있다(build/Verify/lock)\n  고치기: 그것이 끝난 뒤 돌린다\n"))
             held = hold_verify_lock(root / VERIFY_FOLDER / "lock")
             try:
                 self.assertIs(hold_verify_lock(root / VERIFY_FOLDER / "lock"), False, "한 작업 폴더에 잠금은 하나")

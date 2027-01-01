@@ -9,12 +9,12 @@ from __future__ import annotations
 import logging
 import os
 import shutil
-import sys
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator
 
+from common.command_output import Problem, Severity, output
 from common.host_platform import download_key, is_windows_host, platform_key
 from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_PATH, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_VERSION
 from common.project_paths import expand_path_template, normalize_path
@@ -343,7 +343,7 @@ def find_windows_sdk_path() -> tuple[str, str]:
         latest_version = _select_latest_version([entry.name for entry in include_dir.iterdir() if entry.name.startswith("10.")]) if kits_root and include_dir.is_dir() else ""
     except OSError as error:
         # 레지스트리 키가 없거나 폴더를 못 읽음 — "설치 안 됨" 과 구별되도록 이유를 남긴다.
-        print(f"[ToolchainDetect] Windows SDK 위치를 레지스트리에서 찾지 못했습니다: {error}", file=sys.stderr)
+        output.problem(Problem(f"Windows SDK 위치를 레지스트리에서 찾지 못했습니다: {error}", severity=Severity.WARNING))
         return "", ""
     return (normalize_path(kits_root), latest_version) if latest_version else ("", "")
 

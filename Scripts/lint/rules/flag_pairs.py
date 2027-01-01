@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from common.command_output import Problem, Severity
 from common.project_paths import SOURCE_ROOT
 from common.reflection_schema import read_schema
 from common.repo_index import read_text
@@ -41,7 +42,7 @@ class FlagDeclarations:
     by_data_name: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     type_names: dict[str, frozenset[str]] = field(default_factory=dict)   # 형식 → 데이터에 적히는 칸 이름(물려받은 칸 포함)
     calls: dict[str, list[tuple[tuple[str, ...], str]]] = field(default_factory=dict)
-    problems: list[str] = field(default_factory=list)
+    problems: list[Problem] = field(default_factory=list)
 
 
 def _read_declarations(map_code: Mapping[str, str]) -> FlagDeclarations:
@@ -55,7 +56,7 @@ def _read_declarations(map_code: Mapping[str, str]) -> FlagDeclarations:
             if item.item_type != "FlagName":
                 continue
             if item.flag_use not in FLAG_USES:
-                fields.problems.append(f"{reflected.path}: {reflected.name}::{item.member} 에 `PROPERTY( FlagUse = \"Read\" | \"Set\" | \"ReadSet\" )` 가 없다 — 코드가 이 플래그로 하는 일을 적는다")
+                fields.problems.append(Problem(f"{reflected.name}::{item.member} 에 `PROPERTY( FlagUse = \"Read\" | \"Set\" | \"ReadSet\" )` 가 없다 — 코드가 이 플래그로 하는 일을 적는다", reflected.path))
             elif reflected.name not in set_params:   # 호출 칸은 호출 자리에서만 온다 — 속성 이름이 같은 다른 원소의 후보가 아니다
                 fields.type_names[reflected.name] = frozenset(name for owner in schema.chain(reflected.name) for other in owner.fields for name in other.data_names)
                 for name in set(item.data_names):
@@ -86,8 +87,8 @@ def _resolve_field_use(tag: str, attributes: Mapping[str, str], attribute: str, 
     return uses.pop() if len(uses) == 1 else None
 
 
-def _scan_value(tag: str, attributes: Mapping[str, str], attribute: str, value: str, fields: FlagDeclarations, call_pattern: re.Pattern[str] | None,
-                set_declared: set[str], list_problem: list[str]) -> list[tuple[str, str]]:
+def _scan_value(path: str, tag: str, attributes: Mapping[str, str], attribute: str, value: str, fields: FlagDeclarations, call_pattern: re.Pattern[str] | None,
+                set_declared: set[str], list_problem: list[Problem]) -> list[tuple[str, str]]:
     """속성 하나(본문은 @p attribute 가 빈 글)에 적힌 선언된 플래그마다 (이름, 쓰임)."""
     list_use: list[tuple[str, str]] = []
     if call_pattern is not None:
@@ -114,14 +115,14 @@ def _scan_value(tag: str, attributes: Mapping[str, str], attribute: str, value: 
     if not use and attribute in fields.by_data_name:
         use = _resolve_field_use(tag, attributes, attribute, fields)
         if use is None:
-            list_problem.append(f"<{tag} {attribute}=\"{value}\">: 같은 이름의 `FlagName` 칸 {', '.join(sorted({name for name, _ in fields.by_data_name[attribute]}))} 가 "
-                                f"다르게 쓰여 가를 수 없다 — 원소 이름을 형식 이름에 맞춘다")
+            list_problem.append(Problem(f"<{tag} {attribute}=\"{value}\">: 같은 이름의 `FlagName` 칸 {', '.join(sorted({name for name, _ in fields.by_data_name[attribute]}))} 가 "
+                                        f"다르게 쓰여 가를 수 없다 — 원소 이름을 형식 이름에 맞춘다", path))
             return list_use
     return list_use + [(flag, use or "Read") for flag in list_flag]
 
 
-def find_flag_problems(map_code: Mapping[str, str], map_data: Mapping[str, str]) -> tuple[list[str], list[str]]:
-    """(위반, 경고). @p map_data 는 플래그 표(`*.flags.xml`)와 데이터 XML(시나리오 제외)의 경로 → 글."""
+def find_flag_problems(map_code: Mapping[str, str], map_data: Mapping[str, str]) -> list[Problem]:
+    """위반과 경고(세우기만 하는 플래그). @p map_data 는 플래그 표(`*.flags.xml`)와 데이터 XML(시나리오 제외)의 경로 → 글."""
     fields = _read_declarations(map_code)
     list_problem = list(fields.problems)
     map_table: dict[str, str] = {}   # 플래그 → 선언한 표
@@ -137,13 +138,13 @@ def find_flag_problems(map_code: Mapping[str, str], map_data: Mapping[str, str])
             if code_use is None:
                 continue
             if code_use not in FLAG_USES:
-                list_problem.append(f"{path}: 플래그 `{name}` 의 codeUse=\"{code_use}\" 는 {' · '.join(FLAG_USES)} 가 아니다")
+                list_problem.append(Problem(f"플래그 `{name}` 의 codeUse=\"{code_use}\" 는 {' · '.join(FLAG_USES)} 가 아니다", path))
                 continue
             for map_use in ([map_read] if "Read" in code_use else []) + ([map_set] if "Set" in code_use else []):
                 map_use.setdefault(name, []).append("코드")
     set_declared = set(map_table)
     if not set_declared:
-        return list_problem, []
+        return list_problem
     call_pattern = re.compile(r"(?<![\w.])(" + "|".join(re.escape(name) for name in sorted(fields.calls, key=len, reverse=True)) + r")\s*\(([^()]*)\)") if fields.calls else None
     for path in sorted(map_data):
         if path.endswith(FLAG_TABLE_SUFFIX) or not any(name in map_data[path] for name in set_declared):   # 플래그가 없는 파일은 XML 로 풀지 않는다
@@ -151,11 +152,11 @@ def find_flag_problems(map_code: Mapping[str, str], map_data: Mapping[str, str])
         try:
             map_root[path] = ElementTree.fromstring(map_data[path])
         except ElementTree.ParseError as error:
-            list_problem.append(f"{path}: XML 을 풀지 못해 플래그 짝을 볼 수 없다 — {error}")
+            list_problem.append(Problem(f"XML 을 풀지 못해 플래그 짝을 볼 수 없다 — {error}", path))
     for path, root in map_root.items():
         for element in root.iter():
             for attribute, value in [*element.attrib.items(), ("", element.text or "")]:
-                for flag, use in _scan_value(element.tag, element.attrib, attribute, value, fields, call_pattern, set_declared, list_problem):
+                for flag, use in _scan_value(path, element.tag, element.attrib, attribute, value, fields, call_pattern, set_declared, list_problem):
                     place = f"{path} <{element.tag}{' ' + attribute if attribute else ''}>"
                     for map_use in ([map_read] if "Read" in use else []) + ([map_set] if "Set" in use else []):
                         map_use.setdefault(flag, []).append(place)
@@ -164,14 +165,14 @@ def find_flag_problems(map_code: Mapping[str, str], map_data: Mapping[str, str])
         unique = list(dict.fromkeys(places))
         return ", ".join(unique[:PLACE_LIMIT]) + (f" 외 {len(unique) - PLACE_LIMIT}" if len(unique) > PLACE_LIMIT else "")
 
-    list_problem += [f"{map_table[name]}: 플래그 `{name}` 를 읽기만 한다 — 세우는 데이터가 없어 조건이 늘 거짓이다(읽는 곳: {list_places(map_read[name])}). "
-                     f"세우는 곳을 두거나, 코드가 세우면 `codeUse=\"Set\"` 을 적거나, 선언과 읽는 곳을 지운다" for name in sorted(map_read.keys() - map_set.keys())]
-    list_warning = [f"{map_table[name]}: 플래그 `{name}` 를 세우기만 한다 — 읽는 조건 · 칸이 없다(세우는 곳: {list_places(map_set[name])})"
-                    for name in sorted(map_set.keys() - map_read.keys())]
-    return list_problem, list_warning
+    list_problem += [Problem(f"플래그 `{name}` 를 읽기만 한다 — 세우는 데이터가 없어 조건이 늘 거짓이다(읽는 곳: {list_places(map_read[name])}). "
+                             f"세우는 곳을 두거나, 코드가 세우면 `codeUse=\"Set\"` 을 적거나, 선언과 읽는 곳을 지운다", map_table[name]) for name in sorted(map_read.keys() - map_set.keys())]
+    list_problem += [Problem(f"플래그 `{name}` 를 세우기만 한다 — 읽는 조건 · 칸이 없다(세우는 곳: {list_places(map_set[name])})", map_table[name], severity=Severity.WARNING)
+                     for name in sorted(map_set.keys() - map_read.keys())]
+    return list_problem
 
 
-def find_repo_flag_problems(root: Path, list_path: Sequence[str]) -> tuple[list[str], list[str]]:
+def find_repo_flag_problems(root: Path, list_path: Sequence[str]) -> list[Problem]:
     """저장소 파일 목록 @p list_path 에서 C++ 선언과 데이터를 골라 `find_flag_problems` 를 돈다."""
     map_code = {path: text for path in list_path if path.startswith(SOURCE_ROOT) and path.endswith((".h", ".cpp"))
                 and any(marker in (text := read_text(root / path, errors="ignore") or "") for marker in CODE_MARKERS)}

@@ -13,12 +13,12 @@ import random
 import re
 import shlex
 import socket
-import sys
 import threading
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Iterator, Mapping, Sequence
 
+from common.command_output import output
 from common.key_tables import AppExitLabel, CookContractConfig, ReportKey, ReportType, StaleReportError, flatten_scenario_report, require_test_report
 from common.config_file import read_json
 from common.git import search_tracked_files
@@ -478,7 +478,7 @@ class QuietRequestHandler(http.server.BaseHTTPRequestHandler):
 
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002 — http.server 의 서명
         if self.log_tag:
-            sys.stderr.write(f"[{self.log_tag}] {self.address_string()} {format % args}\n")
+            output.data(f"[{self.log_tag}] {self.address_string()} {format % args}")
 
 
 MAX_REQUEST_BODY_BYTES = 64 * 1024 * 1024

@@ -22,6 +22,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Callable
 
+from common.command_output import output  # noqa: E402
 from common.script_command import Command, CommandError, ScriptContext  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 
@@ -252,9 +253,9 @@ class MakeLtcTableCommand(Command):
             rows = list(executor.map(_fit_row, range(row_count)))
         _validate_table(rows)
         if row_count < TABLE_SIZE:
-            print(f"[make-ltc-table] fitted {row_count} rows - not written")
+            output.add_summary(f"fitted {row_count} rows - not written")
             return ExitCode.PASSED
         _write_table(context.root / OUTPUT, rows)
-        print(f"[make-ltc-table] wrote {OUTPUT}")
+        output.add_summary(f"wrote {OUTPUT}")
         return ExitCode.PASSED
 

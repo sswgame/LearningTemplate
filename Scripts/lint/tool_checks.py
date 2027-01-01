@@ -18,6 +18,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from common.command_output import Problem, Severity, output
 from common.app_run import flag, option
 from common.config_file import read_json, require_table, require_value
 from common.file_store import ResultCache, file_sha256, to_cache_key
@@ -45,8 +46,6 @@ from assets.asset_guid import CONTENT_FOLDER, make_source_disk_path
 
 #: 묶음 검증이 늘 짓는 구성. DB 의 유니티 묶음 항목은 `split_unity_entry` 가 원본 TU 로 펼친다.
 DEFAULT_PRESET = RELEASE_PRESET
-#: `경로:줄:열: warning|error: 메시지 [검사,별칭]`
-DIAGNOSTIC_PATTERN = re.compile(r"^(?P<path>.+?):(?P<line>\d+):(?P<column>\d+): (?P<level>warning|error): (?P<message>.*?) \[(?P<check>[^\]]+)\]$")
 #: 결과 캐시 — 본 트리 기준(`common.file_store`).
 TIDY_CACHE_DIR = Path(DIR_CACHE) / "TidyCache"
 #: `-###` 이 찍는 cc1 인자에서 시스템 포함 폴더와 대상(MSVC 판이 든다).
@@ -228,7 +227,7 @@ class TidyCommand(Command):
             list_file = changed_files(tree_root, args.changed) if args.changed is not None else [path if path.is_absolute() else tree_root / path for path in args.files]
             list_entry, list_skipped = select_entries(list_entry, list_file, tree_root / SOURCE_FOLDER, main_root / TIDY_CACHE_DIR / INCLUDE_INDEX_FOLDER_NAME)
             for path in list_skipped:
-                print(f"[tidy] 건너뜀(컴파일 DB 에 TU 가 없다): {path}")
+                output.detail(f"[tidy] 건너뜀(컴파일 DB 에 TU 가 없다): {path}")
 
             def to_relative(path: Path) -> str:
                 resolved = path.resolve()
@@ -245,7 +244,7 @@ class TidyCommand(Command):
         unit_limit = require_value(require_table(config_path), "_tidyAnalyzerUnitLimit", int, config_path)
         list_check = select_check_args(len(list_entry), args.changed is not None, unit_limit)
         if list_check:
-            print(f"[tidy] TU {len(list_entry)} > {unit_limit}: clang-analyzer 를 빼고 돈다 — 전체 검사는 `py -3 -m Scripts tidy`", flush=True)
+            output.detail(f"[tidy] TU {len(list_entry)} > {unit_limit}: clang-analyzer 를 빼고 돈다 — 전체 검사는 `py -3 -m Scripts tidy`")
         started = time.monotonic()
         cache = ResultCache(main_root / TIDY_CACHE_DIR, tree_root, main_root)
         cache.set_carried(list_carried_inputs(main_root, tree_root, DEFAULT_PRESET))
@@ -260,52 +259,52 @@ class TidyCommand(Command):
                 list_run.append((entry, key))
             else:
                 list_result.append((entry["file"], 0, cached))
-        print(f"[tidy] 캐시 적중 {len(list_result)}/{len(list_entry)} TU ({time.monotonic() - started:.0f} 초)", flush=True)
+        output.detail(f"[tidy] 캐시 적중 {len(list_result)}/{len(list_entry)} TU ({time.monotonic() - started:.0f} 초)")
         with tempfile.TemporaryDirectory(prefix="sw-tidy-") as database_dir:
             (Path(database_dir) / "compile_commands.json").write_text(json.dumps([entry for entry, _ in list_run]), encoding="utf-8")
             admission = MemoryAdmission("tidy", (os.cpu_count() or 2) - 2, tree_root)
-            print(f"[tidy] 동시 상한 {admission.cpu_limit}(남은 커밋 메모리로 TU 마다 다시 잰다)", flush=True)
+            output.detail(f"[tidy] 동시 상한 {admission.cpu_limit}(남은 커밋 메모리로 TU 마다 다시 잰다)")
             list_done = map_in_threads(lambda run: admission.run(_run_one, clang_tidy, Path(database_dir), run[0]["file"], [*list_check, *list_extra]), list_run, admission.cpu_limit)
             for index, ((_, key), result) in enumerate(zip(list_run, list_done), 1):
                 if key and result[1] == 0:   # 진 TU 는 적지 않는다 — 고친 뒤 다시 돌아야 한다
                     cache.write(key, result[2])
                 list_result.append(result)
-                if index % 100 == 0:
-                    print(f"[tidy] {index}/{len(list_run)} TU (동시 최대 {admission.peak})", flush=True)
+                output.progress(index, len(list_run), f"tidy TU (동시 최대 {admission.peak})")
             if list_run:
-                print(f"[tidy] 돈 TU {len(list_run)} · 동시 최대 {admission.peak}", flush=True)
+                output.detail(f"[tidy] 돈 TU {len(list_run)} · 동시 최대 {admission.peak}")
 
-        diagnostics: dict[tuple[str, int, int, str], dict] = {}
+        map_diagnostic: dict[tuple[str, int, int, str], Problem] = {}
         error_count = 0
         out_of_memory_count = 0
-        for file_path, return_code, output in list_result:
-            for line in output.splitlines():
-                match = DIAGNOSTIC_PATTERN.match(line.strip())
+        for file_path, return_code, printed in list_result:
+            list_found = [problem for line in printed.splitlines() if (problem := Problem.parse(line.strip())) is not None and problem.path and problem.code]
+            for problem in list_found:
                 # 시스템 헤더(MSVC STL 등)에 찍힌 것은 우리 코드의 매크로 · 템플릿이 끌고 들어간 것이라 그 자리를 고칠 수 없다 — 이 트리 밖은 세지 않는다.
-                if match and Path(match["path"]).resolve().is_relative_to(tree_root.resolve()):
-                    key = (str(Path(match["path"]).resolve()).lower(), int(match["line"]), int(match["column"]), match["check"])
-                    if key not in diagnostics:
-                        diagnostics[key] = {"path": str(Path(match["path"]).resolve()), "line": int(match["line"]),
-                                            "column": int(match["column"]), "level": match["level"],
-                                            "check": match["check"].split(",")[0], "message": match["message"]}
+                path = Path(problem.path).resolve()
+                if path.is_relative_to(tree_root.resolve()):
+                    map_diagnostic.setdefault((str(path).lower(), problem.line, problem.column, problem.code),
+                                              problem._replace(path=str(path), code=problem.code.split(",")[0]))
             if return_code != 0:
                 error_count += 1
-                out_of_memory_count += bool(OUT_OF_MEMORY_PATTERN.search(output))
-                if not any(DIAGNOSTIC_PATTERN.match(line.strip()) for line in output.splitlines()):
-                    print(f"[tidy] {file_path}: clang-tidy {return_code}\n{output.strip()[:2000]}")
+                out_of_memory_count += bool(OUT_OF_MEMORY_PATTERN.search(printed))
+                if not list_found:
+                    output.problem(Problem(f"clang-tidy 종료 코드 {return_code}\n{printed.strip()[:2000]}", file_path))
 
-        list_diagnostic = sorted(diagnostics.values(), key=lambda d: (d["check"], d["path"], d["line"]))
+        list_diagnostic = sorted(map_diagnostic.values(), key=lambda problem: (problem.code, problem.path, problem.line))
+        for problem in list_diagnostic:
+            output.problem(problem)
         if args.out:
-            args.out.write_text(json.dumps(list_diagnostic, ensure_ascii=False, indent=1), encoding="utf-8")
-        counts = Counter(d["check"] for d in list_diagnostic)
-        errors = Counter(d["check"] for d in list_diagnostic if d["level"] == "error")
+            args.out.write_text(json.dumps([{"path": problem.path, "line": problem.line, "column": problem.column, "level": problem.severity, "check": problem.code, "message": problem.message}
+                                            for problem in list_diagnostic], ensure_ascii=False, indent=1), encoding="utf-8")
+        counts = Counter(problem.code for problem in list_diagnostic)
+        errors = Counter(problem.code for problem in list_diagnostic if problem.severity == Severity.ERROR)
         for check, count in counts.most_common():
-            print(f"{count:6d}  {check}{'  (오류 ' + str(errors[check]) + ')' if errors[check] else ''}")
+            output.detail(f"{count:6d}  {check}{'  (오류 ' + str(errors[check]) + ')' if errors[check] else ''}")
         out_of_memory = f"(메모리 부족 {out_of_memory_count} - 겹친 일 탓일 수 있다, --files 로 다시 돌려 가른다)" if out_of_memory_count else ""
-        print(f"[tidy] TU {len(list_entry)}, 진단 {len(list_diagnostic)}(오류 {sum(errors.values())}), 실패한 TU {error_count}{out_of_memory}, "
+        output.result(f"[tidy] TU {len(list_entry)}, 진단 {len(list_diagnostic)}(오류 {sum(errors.values())}), 실패한 TU {error_count}{out_of_memory}, "
               f"{time.monotonic() - started:.0f} 초")
         for line in list_skip_line:
-            print(line)
+            output.detail(line)
         return ExitCode.FAILURE if error_count or skip_failed else ExitCode.PASSED
 
 
@@ -606,10 +605,10 @@ class ShaderSyntaxCommand(Command):
             marker = require_value(require_table(tree_root / VERIFY_CONFIG_PATH), "_shaderHeaderStandaloneMarker", str, VERIFY_CONFIG_PATH)
             list_skipped = [path for path in list_changed if not is_standalone_header(path, marker)]
             for path in list_skipped:
-                print(f"[shader-syntax-check] 건너뜀(첫 줄 표지 `{marker}`): {path.relative_to(tree_root).as_posix()}")
+                output.detail(f"[shader-syntax-check] 건너뜀(첫 줄 표지 `{marker}`): {path.relative_to(tree_root).as_posix()}")
             list_changed = [path for path in list_changed if path not in list_skipped]
         if not list_changed:
-            print("[shader-syntax-check] 바뀐 셰이더가 없다")
+            output.add_summary("바뀐 셰이더가 없다")
             return ExitCode.PASSED
 
         with tempfile.TemporaryDirectory(prefix="sw-shader-syntax-", dir=args.report.parent if args.report is not None else None) as work:
@@ -625,14 +624,14 @@ class ShaderSyntaxCommand(Command):
                 selected, list_unreached = select_variants(read_variants(plan), list_changed, tree_root, list_root)
                 report.unreached = list_unreached
                 for path in list_unreached:
-                    print(f"[shader-syntax-check] 건너뜀(어느 쿠킹 요청도 include 하지 않는다): {path.relative_to(tree_root).as_posix()}")
+                    output.detail(f"[shader-syntax-check] 건너뜀(어느 쿠킹 요청도 include 하지 않는다): {path.relative_to(tree_root).as_posix()}")
                 if args.variants == "cover":
                     selected = cover_variants(selected)
                 default_format = list(plan[ShaderPlanKey.formats])
             list_format = args.formats.split(",") if args.formats else default_format
             unknown = [name for name in list_format if name not in plan[ShaderPlanKey.formats]]
             if unknown:
-                print(f"[shader-syntax-check] 계획에 없는 형식: {', '.join(unknown)} (있는 것: {', '.join(plan[ShaderPlanKey.formats])})")
+                output.problem(Problem(f"계획에 없는 형식: {', '.join(unknown)} (있는 것: {', '.join(plan[ShaderPlanKey.formats])})"))
                 return ExitCode.USAGE_ERROR
             return self._compile(plan, selected, list_format, tree_root, list_root, main_root, args, work_folder, report)
 
@@ -642,7 +641,7 @@ class ShaderSyntaxCommand(Command):
         if plan_file is None:
             app = get_bin_dir(args.preset, main_root) / executable_name("App")
             if not app.is_file():
-                print(f"[shader-syntax-check] {app} 가 없다 — 본 트리를 지은 뒤 돌린다(이 명령은 빌드하지 않는다)")
+                output.problem(Problem(f"{app} 가 없다 — 본 트리를 지은 뒤 돌린다(이 명령은 빌드하지 않는다)"))
                 return None
             plan_file = args.write_plan or work_folder / "plan.json"
             result = run_process([app, flag("cook-shaders", "--"), option("shader-plan", plan_file), flag("unattended"), option("log-file", work_folder / "plan.log")], cwd=main_root,
@@ -650,13 +649,13 @@ class ShaderSyntaxCommand(Command):
             if not result.succeeded or not plan_file.is_file():
                 reason = f"{PLAN_TIMEOUT_SECONDS} 초 안에 끝나지 않아 끊었다" if result.timed_out else f"App 종료 코드 {result.return_code}"
                 # 끝 글은 종료 로그뿐이라 까닭이 묻힌다. 오류 줄을 먼저 찍는다.
-                print(f"[shader-syntax] 본 트리 App({app})이 컴파일 계획을 쓰지 못했다({reason}, 코드의 뜻은 Config/Build/ProcessExitCodes.json). 이 명령은 빌드하지 않는다. "
-                      "본 트리를 짓는 중이거나 App 이 옛 판이면 빌드가 끝난 뒤 다시 돈다", *read_problems(result.stdout), sep="\n")
+                output.problem(Problem("\n".join([f"본 트리 App({app})이 컴파일 계획을 쓰지 못했다({reason}, 코드의 뜻은 Config/Build/ProcessExitCodes.json). 이 명령은 빌드하지 않는다",
+                                                  *read_problems(result.stdout)]), fix="본 트리를 짓는 중이거나 App 이 옛 판이면 빌드가 끝난 뒤 다시 돈다"))
                 return None
         plan = read_json(plan_file)
         missing = [key for key in (ShaderPlanKey.formatDefines, ShaderPlanKey.pixelStage) if key not in plan]
         if missing:
-            print(f"[shader-syntax] 계획 {plan_file} 에 {', '.join(missing)} 칸이 없다. 이 App 은 옛 판이고 이 명령은 빌드하지 않는다(통합 담당이 본 트리를 지은 뒤 다시 돈다)")
+            output.problem(Problem(f"계획 {plan_file} 에 {', '.join(missing)} 칸이 없다. 이 App 은 옛 판이고 이 명령은 빌드하지 않는다(통합 담당이 본 트리를 지은 뒤 다시 돈다)"))
             return None
         return plan
 
@@ -669,7 +668,7 @@ class ShaderSyntaxCommand(Command):
         list_job = [(format_name, variant) for format_name in list_format for variant in selected if format_name in variant.formats]
         for tool in {plan[ShaderPlanKey.formats][format_name][variant.stage][0] for format_name, variant in list_job}:
             if map_compiler[tool] is None or not map_compiler[tool].is_file():
-                print(f"[shader-syntax-check] {tool} 실행 파일을 찾지 못했다: {map_compiler[tool]}")
+                output.problem(Problem(f"{tool} 실행 파일을 찾지 못했다: {map_compiler[tool]}"))
                 return ExitCode.USAGE_ERROR
 
         cache = ResultCache(main_root / SHADER_SYNTAX_CACHE_DIR, tree_root, main_root)
@@ -739,7 +738,7 @@ class ShaderSyntaxCommand(Command):
 
         lower_priority()
         started = time.monotonic()
-        print(f"[shader-syntax-check] 변형 {len(selected)}개 × 형식 {len(list_format)}개 = {len(list_job)}개 · 동시 {args.jobs}", flush=True)
+        output.detail(f"[shader-syntax-check] 변형 {len(selected)}개 × 형식 {len(list_format)}개 = {len(list_job)}개 · 동시 {args.jobs}")
         failed_count = 0
         hit_count = 0
         report.sources = list(dict.fromkeys(_find_source_path(tree_root, variant).resolve() for _, variant in list_job))
@@ -750,6 +749,11 @@ class ShaderSyntaxCommand(Command):
             failed_count += 1
             variant_label = f"{variant.entry} ({variant.stage}) {' '.join(variant.defines)}".rstrip()
             report.add_failure(_find_source_path(tree_root, variant).resolve(), f"[{format_name}] {variant_label}", result.diagnostics)
-            print(f"  [{format_name}] {variant.source} {variant_label}", *(f"    {line}" for line in result.problems), sep="\n", flush=True)
-        print(f"[shader-syntax-check] {'FAIL' if failed_count else 'OK'} — {len(list_job)}개 가운데 오류 {failed_count}개 · 캐시 적중 {hit_count}/{len(list_job)} ({time.monotonic() - started:.0f} s)")
+            output.detail("\n    ".join([f"  [{format_name}] {variant.source} {variant_label}", *result.problems]))
+            if not result.diagnostics:
+                output.problem(Problem("\n".join(result.problems), variant.source, code=f"[{format_name}] {variant_label}"))
+        for (_, diagnostic), list_label in report.map_variant.items():
+            output.problem(Problem(f"{diagnostic.message} — {list_label[0]}{f' 외 변형 {len(list_label) - 1} 개' if len(list_label) > 1 else ''}", diagnostic.path.as_posix(),
+                                   diagnostic.line, diagnostic.column, Severity(diagnostic.severity)))
+        output.add_summary(f"{len(list_job)}개 가운데 오류 {failed_count}개 · 캐시 적중 {hit_count}/{len(list_job)} ({time.monotonic() - started:.0f} s)")
         return ExitCode.FAILURE if failed_count else ExitCode.PASSED

@@ -12,6 +12,7 @@ import json
 import re
 from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
+from common.command_output import Problem
 from common.cpp_text import CPP_IDENTIFIER, match_brace, strip_code, strip_comments_and_strings
 from common.project_constants import ENGINE_CPP_SUFFIXES, is_shader_source
 from common.project_paths import CODE_ROOTS, DEV_FOLDER, EDITOR_FOLDER, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path, to_source_form
@@ -89,7 +90,7 @@ PLURAL_ENDINGS = (("ies", "y"), ("ves", "f"), ("es", ""), ("s", ""))   # 복수 
 class Row(NamedTuple):
     rule: str   # 판정(`NAME_RULES` · banned · acronym)
     name: str
-    hint: str   # 경로로 시작하는 안내
+    hint: str
     path: str
     key: str = ""   # 기준선 종류의 둘째 마디 — 막은 낱말 · 구절 · 끝말 · 동사(없으면 판정 이름만)
 
@@ -281,7 +282,7 @@ class NameTable:
 
         def record(suffix: str, name: str, problem: str) -> None:
             if not self.keeps(name):
-                list_row.append(Row("suffix", name, f"{path}: '{name}' {problem} — {self.suffix_rules[suffix]['hint']}", path, suffix))
+                list_row.append(Row("suffix", name, f"'{name}' {problem} — {self.suffix_rules[suffix]['hint']}", path, suffix))
 
         set_defined: set[str] = set()
         for name, first_base, end in list_type:
@@ -324,7 +325,7 @@ class NameTable:
 
     def classify_banned(self, path: str, code: str) -> list[Row]:
         """C++ 글 하나(주석 · 문자열을 지운 것)의 옛 이름. 코드 뿌리 밖 테스트(`Test/Integration`)도 엔진 API 를 부르므로 이 판정은 받는다."""
-        return [Row("banned", name, f"{path}: 옛 이름 '{name}' — {self.banned_names[name]}", path) for name in self.find_banned_names(code)] if self.banned_names else []
+        return [Row("banned", name, f"옛 이름 '{name}' — {self.banned_names[name]}", path) for name in self.find_banned_names(code)] if self.banned_names else []
 
     def classify_code(self, path: str, code: str) -> list[Row]:
         """C++ 글 하나(주석 · 문자열을 지운 것)의 위반 — word 밖의 판정."""
@@ -332,7 +333,7 @@ class NameTable:
 
         def record(rule: str, name: str, hint: str, key: str = "") -> None:
             if not self.keeps(name):
-                list_row.append(Row(rule, name, f"{path}: {hint}", path, key))
+                list_row.append(Row(rule, name, hint, path, key))
 
         list_row += self.classify_banned(path, code)
         code = _collapse_blank_runs(code)   # 옛 이름은 위에서 원래 글로 본다 — 빈칸이 든 이름(`class X`)은 빈칸 수까지 맞춘다
@@ -383,12 +384,12 @@ class NameTable:
             if cmake and words[:1] == ["sw"]:
                 words = words[1:]
             if words and words[0] in self.banned_verbs and not (cmake and words[0] in self.cmake_verbs):
-                list_row.append(Row("verb", name, f"{path}: 함수 앞 단어 '{words[0]}'({name}) 는 금지 동사다 — {self.banned_verbs[words[0]]}", path, words[0]))
+                list_row.append(Row("verb", name, f"함수 앞 단어 '{words[0]}'({name}) 는 금지 동사다 — {self.banned_verbs[words[0]]}", path, words[0]))
         if path.endswith(".py"):
             for match in PYTHON_CLASS_HEAD.finditer(text):
                 name, bases = match.group(1), [base.strip().split(".")[-1] for base in match.group(2).split(",")]
                 if any(base.endswith(("Error", "Exception")) for base in bases) and not name.endswith("Error") and not self.keeps(name):
-                    list_row.append(Row("exception", name, f"{path}: 예외 클래스 '{name}' 는 Error 로 끝난다(PEP 8 · docs/agents/NamingCpp.md Python). 오류가 아닌 멈춤 신호면 _keep 에 까닭과 함께", path))
+                    list_row.append(Row("exception", name, f"예외 클래스 '{name}' 는 Error 로 끝난다(PEP 8 · docs/agents/NamingCpp.md Python). 오류가 아닌 멈춤 신호면 _keep 에 까닭과 함께", path))
         if cmake and self.cmake_verbs:
             for match in CMAKE_FUNCTION_BODY.finditer(text):
                 name, body = match.group(1), match.group(2)
@@ -400,7 +401,7 @@ class NameTable:
                 list_forbidden = [token for token in rule.get("forbids", ()) if token in body]
                 if list_missing or list_forbidden:
                     detail = " · ".join([*(f"{token} 가 없다" for token in list_missing), *(f"{token} 가 있다" for token in list_forbidden)])
-                    list_row.append(Row("cmake-verb", name, f"{path}: CMake 함수 '{name}' 의 본문에 {detail} — {rule['hint']}", path, verb))
+                    list_row.append(Row("cmake-verb", name, f"CMake 함수 '{name}' 의 본문에 {detail} — {rule['hint']}", path, verb))
         return list_row
 
     def classify_terms(self, path: str, list_name: Iterable[tuple[str, str]]) -> list[Row]:
@@ -410,7 +411,7 @@ class NameTable:
             return list_row
         for _, name in dict.fromkeys(list_name):
             if (found := self.find_term(name)) is not None and not self.keeps(name):
-                list_row.append(Row(found[0], name, f"{path}: {self.describe_term(name, found)}", path, found[1]))
+                list_row.append(Row(found[0], name, self.describe_term(name, found), path, found[1]))
         return list_row
 
     def find_word_problem(self, category: str, name: str, path: str) -> tuple[str, str] | None:
@@ -419,15 +420,15 @@ class NameTable:
         if self.keeps(name) or is_external_name(name, self.externals) or is_under(path, self.external_paths):
             return None
         if name in self.banned_names and not path.startswith(CODE_ROOTS):   # C++ 의 옛 이름은 classify_code 가 코드 전체에서 본다
-            return f"{path}: 옛 이름 '{name}' — {self.banned_names[name]}", ""
+            return f"옛 이름 '{name}' — {self.banned_names[name]}", ""
         if category == "function" and is_cmake_path(path) and CMAKE_FUNCTION_SHAPE.fullmatch(name) is None:
-            return f"{path}: CMake 함수 '{name}' 는 sw_snake_case 여야 한다(docs/agents/NamingCpp.md — 내장 명령 꼴 + 우리 접두, 약어도 소문자)", ""
+            return f"CMake 함수 '{name}' 는 sw_snake_case 여야 한다(docs/agents/NamingCpp.md — 내장 명령 꼴 + 우리 접두, 약어도 소문자)", ""
         shape = PYTHON_SHAPES.get(category) if path.endswith(".py") else None
         if shape is not None and shape[0].fullmatch(name) is None:
-            return f"{path}: 파이썬 이름 '{name}' 가 PEP 8 꼴이 아니다 — {shape[1]}(docs/agents/NamingCpp.md). 바깥 덮어쓰기(setUp · do_POST)는 _keep", ""
+            return f"파이썬 이름 '{name}' 가 PEP 8 꼴이 아니다 — {shape[1]}(docs/agents/NamingCpp.md). 바깥 덮어쓰기(setUp · do_POST)는 _keep", ""
         for word in self.find_unknown_words(category, name):
             if word not in self.scoped:
-                return (f"{path}: '{name}' 의 낱말 '{word}' 가 낱말 표에 없다 — 언리얼 · 유니티 · Godot · 일반 용어와 대조한 뒤 {CONFIG_PATH} 의 "
+                return (f"'{name}' 의 낱말 '{word}' 가 낱말 표에 없다 — 언리얼 · 유니티 · Godot · 일반 용어와 대조한 뒤 {CONFIG_PATH} 의 "
                         f"_words(a 업계 · b 게임)에 올리거나 업계 낱말로 바꾼다"), ""
             if (problem := self.find_scoped_problem(word, name, path)) is not None:
                 return problem, word
@@ -438,9 +439,9 @@ class NameTable:
         scope = self.scoped[word]
         list_scope_path = (path, to_source_form(path))   # 단위 테스트는 제 자리 줄과 비춘 모듈 폴더의 낱말 범위를 함께 따른다
         if "paths" in scope and not any(is_under(scope_path, scope["paths"]) for scope_path in list_scope_path):
-            return f"{path}: '{name}' 의 낱말 '{word}' 는 {' · '.join(scope['paths'])} 에서만 쓴다 — {scope['hint']}"
+            return f"'{name}' 의 낱말 '{word}' 는 {' · '.join(scope['paths'])} 에서만 쓴다 — {scope['hint']}"
         if any(is_under(scope_path, scope.get("exceptPaths", ())) for scope_path in list_scope_path) and not any(compound in name for compound in scope.get("keepCompounds", ())):
-            return f"{path}: '{name}' 의 낱말 '{word}' 는 {' · '.join(scope['exceptPaths'])} 에서 쓰지 않는다 — {scope['hint']}"
+            return f"'{name}' 의 낱말 '{word}' 는 {' · '.join(scope['exceptPaths'])} 에서 쓰지 않는다 — {scope['hint']}"
         return None
 
     def classify_identifiers(self, path: str, text: str) -> list[Row]:
@@ -490,7 +491,7 @@ class NameTable:
 
         def record(key: str, name: str, hint: str) -> None:
             if not self.keeps(name):
-                list_row.append(Row("prefix", name, f"{path}: '{name}' — {hint}(docs/agents/NamingCpp.md Pointers and containers)", path, key))
+                list_row.append(Row("prefix", name, f"'{name}' — {hint}(docs/agents/NamingCpp.md Pointers and containers)", path, key))
 
         for category, name in dict.fromkeys(list_name):
             if category in VARIABLE_TYPES:
@@ -534,10 +535,10 @@ class NameTable:
         for segment in path.rsplit(".", 1)[0].split("/")[1:]:
             name = segment.split(".")[0]
             if (list_bad := self.find_acronym_words(name)) and not self.keeps(name, "_acronymKeep"):
-                list_row.append(Row("acronym", name, f"{path}: 경로 낱말 '{name}' 의 약어는 모두 대문자({', '.join(list_bad)}) — NamingCpp Acronyms", path))
+                list_row.append(Row("acronym", name, f"경로 낱말 '{name}' 의 약어는 모두 대문자({', '.join(list_bad)}) — NamingCpp Acronyms", path))
         for name in sorted(set(CPP_IDENTIFIER.findall(code))):
             if (list_bad := self.find_acronym_words(name)) and not self.keeps(name, "_acronymKeep"):
-                list_row.append(Row("acronym", name, f"{path}: '{name}' 의 약어는 모두 대문자({', '.join(list_bad)}) — 바깥 이름 · 데이터 철자면 {CONFIG_PATH} 의 _acronymKeep 에 까닭과 함께", path))
+                list_row.append(Row("acronym", name, f"'{name}' 의 약어는 모두 대문자({', '.join(list_bad)}) — 바깥 이름 · 데이터 철자면 {CONFIG_PATH} 의 _acronymKeep 에 까닭과 함께", path))
         return list_row
 
     def classify_path(self, path: str) -> list[Row]:
@@ -545,19 +546,19 @@ class NameTable:
         list_name = list_path_names(path)
         return self.classify_words(path, list_name) + self.classify_terms(path, list_name)
 
-    def find_concept_problems(self) -> list[str]:
+    def find_concept_problems(self) -> list[Problem]:
         """개념표의 동의어마다 그것을 막는 줄이 있는가 — 개념표는 판정을 따로 두지 않는다(같은 층에 막는 모델은 하나)."""
         set_term = {term.lower() for term in self.banned_terms}
-        list_problem: list[str] = []
+        list_problem: list[Problem] = []
         for concept, entry in self.concepts.items():
             for synonym in entry["synonyms"]:
                 if synonym.lower() not in set_term and synonym not in self.banned_phrases and synonym.lower() not in self.scoped and synonym.lower() not in self.banned_verbs:
-                    list_problem.append(f"{CONFIG_PATH}: _concepts '{concept}' 의 동의어 '{synonym}' 를 막는 줄이 없다 — _bannedTerms · _bannedPhrases · _scopedWords · _banned 의 하나에 올린다")
+                    list_problem.append(Problem(f"_concepts '{concept}' 의 동의어 '{synonym}' 를 막는 줄이 없다 — _bannedTerms · _bannedPhrases · _scopedWords · _banned 의 하나에 올린다", CONFIG_PATH))
         return list_problem
 
-    def find_scope_problems(self) -> list[str]:
+    def find_scope_problems(self) -> list[Problem]:
         """범위 낱말(`_scopedWords`)이 `_words` 에도 있는가 — 있으면 아는 낱말이라 범위 판정이 돌지 않는다(`erase` 의 범위 줄이 그렇게 죽어 있었다)."""
-        return [f"{CONFIG_PATH}: '{word}' 가 _words 와 _scopedWords 에 함께 있어 범위 판정이 돌지 않는다 — _words 에서 뺀다" for word in sorted(self.scoped) if word in self.known]
+        return [Problem(f"'{word}' 가 _words 와 _scopedWords 에 함께 있어 범위 판정이 돌지 않는다 — _words 에서 뺀다", CONFIG_PATH) for word in sorted(self.scoped) if word in self.known]
 
 
 def _compile_any(sources: Iterable[str]) -> re.Pattern:
@@ -623,24 +624,24 @@ def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
 #
 # `py -3 -m Scripts lint naming-words [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 # ------------------------------------------------------------------------------
-def find_banned_names_end_problem(banned: Mapping[str, str]) -> list[str]:
+def find_banned_names_end_problem(banned: Mapping[str, str]) -> list[Problem]:
     """이름 이력 표의 끝 표지가 맨 끝 줄이 아니면 실패 한 줄. 표지 뒤에 붙은 줄은 다음 병합에서 다시 쉼표 없이 이어 붙는다(빠진 쉼표는 JSON 읽기가 멈춘다)."""
     names = list(banned)
     if names and names[-1] == BANNED_NAMES_END_KEY:
         return []
     after = names[names.index(BANNED_NAMES_END_KEY) + 1:] if BANNED_NAMES_END_KEY in names else []
-    return [f"[banned-names-end] {get_table_path('naming-words', 'BannedNames')}: 끝 표지 \"{BANNED_NAMES_END_KEY}\" 가 맨 끝 줄이 아니다"
-            + (f" — 표지 뒤의 {', '.join(after)} 를 표지 위로 옮긴다" if after else " — 표지 줄이 없다")]
+    return [Problem(f"[banned-names-end] 끝 표지 \"{BANNED_NAMES_END_KEY}\" 가 맨 끝 줄이 아니다"
+                    + (f" — 표지 뒤의 {', '.join(after)} 를 표지 위로 옮긴다" if after else " — 표지 줄이 없다"), get_table_path("naming-words", "BannedNames"))]
 
 
-def find_banned_names_cycle_problem(banned: Mapping[str, str]) -> list[str]:
+def find_banned_names_cycle_problem(banned: Mapping[str, str]) -> list[Problem]:
     """
     이름 이력 표에서 옛 이름 → 새 이름을 따라가다 처음 이름으로 돌아오는 고리(A → B → A, A → A)마다 실패 한 줄.
     고리 안의 이름은 모두 금지라 어느 쪽으로 써도 린트가 막는다. 개명을 되돌리고 앞 줄을 남기거나 두 갈래가 반대로 바꾸면 생긴다.
     """
     # 안내의 앞머리가 옛 이름인 줄만 정규식으로 본다 — 1 만 2 천 줄마다 맞추면 커밋 훅마다 14 ms 였다
     map_next = {old: new for old, advice in banned.items() if (new := advice.partition(" — ")[0]) in banned and get_banned_new_name(advice) == new}
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     set_done: set[str] = set()
     for start in map_next:
         list_path: list[str] = []
@@ -650,20 +651,20 @@ def find_banned_names_cycle_problem(banned: Mapping[str, str]) -> list[str]:
             name = map_next.get(name)
         if name is not None and name in list_path:
             cycle = list_path[list_path.index(name):]
-            list_problem.append(f"[banned-names-cycle] {get_table_path('naming-words', 'BannedNames')}: 옛 이름이 서로를 새 이름으로 짚는다 "
-                                f"({' → '.join([*cycle, name])}) — 지금 쓰는 이름의 줄을 지운다")
+            list_problem.append(Problem(f"[banned-names-cycle] 옛 이름이 서로를 새 이름으로 짚는다 ({' → '.join([*cycle, name])}) — 지금 쓰는 이름의 줄을 지운다",
+                                        get_table_path("naming-words", "BannedNames")))
         set_done.update(list_path)
     return list_problem
 BASELINE_COMMENT = ("naming-words 의 기준선 — 파일 → 판정 종류(판정:막은 낱말) → 이름 수. 판정을 넓히거나 낱말을 막을 때 지금 이름만 둔다. "
                     "줄면 `py -3 -m Scripts lint naming-words --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 
 
-def _list_problems(rows: Iterable[Row]) -> list[str]:
-    """판정마다 이름 하나에 한 줄(처음 자리) — 줄 머리는 판정 이름(`[verb]`), 옛 이름 · 약어는 머리가 없다."""
-    map_hint: dict[tuple[str, str], str] = {}
+def _list_problems(rows: Iterable[Row]) -> list[Problem]:
+    """판정마다 이름 하나에 한 줄(처음 자리) — 글 머리는 판정 이름(`[verb]`), 옛 이름 · 약어는 머리가 없다."""
+    map_row: dict[tuple[str, str], Row] = {}
     for row in rows:
-        map_hint.setdefault((row.rule, row.name), row.hint)
-    return [f"[{rule}] {hint}" if rule in NAME_RULES else hint for (rule, _), hint in sorted(map_hint.items(), key=lambda item: item[0])]
+        map_row.setdefault((row.rule, row.name), row)
+    return [Problem(f"[{rule}] {row.hint}" if rule in NAME_RULES else row.hint, row.path) for (rule, _), row in sorted(map_row.items(), key=lambda item: item[0])]
 
 
 def _count_rows(rows: Iterable[Row]) -> dict[str, dict[str, int]]:
@@ -674,10 +675,10 @@ def _count_rows(rows: Iterable[Row]) -> dict[str, dict[str, int]]:
     return {path: {category: len(names) for category, names in sorted(categories.items())} for path, categories in map_name.items()}
 
 
-def _compare_rows(rows: Sequence[Row], baseline: Baseline, list_path: Iterable[str], map_old: Mapping[str, str]) -> tuple[list[Row], list[str]]:
+def _compare_rows(rows: Sequence[Row], baseline: Baseline, list_path: Iterable[str], map_old: Mapping[str, str]) -> tuple[list[Row], list[Problem]]:
     """기준선을 넘은 (파일, 종류)의 줄과 줄어든 종류의 안내 — 기준선에 없는 파일 · 종류는 0 이다."""
     set_over: set[tuple[str, str]] = set()
-    list_lowered: list[str] = []
+    list_lowered: list[Problem] = []
     for path, category, limit, count in baseline.find_changes(_count_rows(rows), list_path, map_old):
         if count > limit:
             set_over.add((path, category))
@@ -758,7 +759,7 @@ class NamingWordsRule(LintRule):
             list_row += self.names.classify_path(path)
         return list_row
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[Row]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[Row]]) -> list[Problem]:
         list_row = self.collect_rows(scope, found)
         baseline = Baseline.load(self.root, self.id)
         map_old = read_staged_renames(self.root, scope) if scope.list_file else {}
@@ -797,7 +798,7 @@ class NamingWordsRule(LintRule):
 
         def find_word_problems(list_name: Iterable[tuple[str, str, str]], table: Mapping) -> dict[str, str]:
             names = NameTable({"_banned": {}, **table})
-            return {name: found[0] for category, name, path in list_name if (found := names.find_word_problem(category, name, path)) is not None}
+            return {name: f"{path}: {found[0]}" for category, name, path in list_name if (found := names.find_word_problem(category, name, path)) is not None}
 
         table = {"_banned": {"drain": "flush 또는 poll"},
                  "_bannedTerms": {"Verdict": "Result", "Work": "Job"}, "_keepTerms": ["WorkArea"], "_predicateWords": ["is", "has", "uses", "starts"], "_lookupWords": ["get", "find"],
@@ -823,7 +824,7 @@ class NamingWordsRule(LintRule):
             assert find_code_problems(timing_code, timing_table, path)["timing"] == set(), path   # 음성: 배포에 없는 모듈 · 테스트 · .cpp
         assert _find_first_base("public sw::Map<Key, Value>, private Other") == "Map" and _find_first_base(None) == ""
         name_problems = _list_problems(NameTable(table).classify_code("a.h", strip_comments_and_strings(bad)))
-        assert len(name_problems) == 6 and "[verb] a.h: " in "".join(name_problems) and any("materialGroupFor" in line for line in name_problems), name_problems
+        assert len(name_problems) == 6 and any(problem.path == "a.h" and problem.message.startswith("[verb] ") for problem in name_problems) and any("materialGroupFor" in problem.message for problem in name_problems), name_problems
         table_names = dict(table, _bannedNames={"CombatHealth": "HealthStateMachine"})
         assert find_code_problems("// CombatHealth\nconst char* s = \"CombatHealth\";", table_names)["banned"] == set(), "주석 · 문자열의 옛 이름은 본다고 하지 않는다"
         assert find_code_problems("CombatHealth health; int getCombatHealthRatio();", table_names)["banned"] == {"CombatHealth"}, "통째 이름만 막는다"
@@ -934,17 +935,17 @@ class NamingWordsRule(LintRule):
         assert [row.name for row in names.classify_path("Scripts/verify/tier_table.py") if row.rule == "term"] == ["tier_table"]   # 파일 이름의 금지 명사
 
         # 기준선 — 지금 수까지는 통과, 하나 늘면 그 종류의 줄, 줄면 래칫 안내
-        rows_now = [Row("term", "tierA", "a.py: x", "a.py", "Tier"), Row("term", "tierB", "a.py: y", "a.py", "Tier"), Row("word", "fooSpec", "b.h: z", "b.h", "spec")]
+        rows_now = [Row("term", "tierA", "x", "a.py", "Tier"), Row("term", "tierB", "y", "a.py", "Tier"), Row("word", "fooSpec", "z", "b.h", "spec")]
         baseline = Baseline("t.json", {"_comment": "t", "_files": {"a.py": {"term:Tier": 2}, "b.h": {"word:spec": 1}}})
         assert _compare_rows(rows_now, baseline, ["a.py", "b.h"], {}) == ([], [])
-        over, lowered = _compare_rows([*rows_now, Row("term", "tierC", "a.py: w", "a.py", "Tier"), Row("verb", "drainX", "c.py: v", "c.py", "drain")], baseline, ["a.py", "b.h", "c.py"], {})
+        over, lowered = _compare_rows([*rows_now, Row("term", "tierC", "w", "a.py", "Tier"), Row("verb", "drainX", "v", "c.py", "drain")], baseline, ["a.py", "b.h", "c.py"], {})
         assert {row.name for row in over} == {"tierA", "tierB", "tierC", "drainX"} and lowered == [], over   # 늘어난 종류는 그 종류 이름을 모두 보인다, 기준선 밖은 0
         over, lowered = _compare_rows(rows_now[:1], baseline, ["a.py", "b.h"], {})
-        assert over == [] and len(lowered) == 2 and "term:Tier 2 -> 1" in lowered[0], lowered
-        assert _compare_rows([Row("term", "tierA", "n.py: x", "n.py", "Tier")], Baseline("t.json", {"_comment": "t", "_files": {"o.py": {"term:Tier": 1}}}), ["n.py"], {"n.py": "o.py"}) == ([], [])   # 옮긴 파일은 옛 기준선을 잇는다
+        assert over == [] and len(lowered) == 2 and "term:Tier 2 -> 1" in lowered[0].message, lowered
+        assert _compare_rows([Row("term", "tierA", "x", "n.py", "Tier")], Baseline("t.json", {"_comment": "t", "_files": {"o.py": {"term:Tier": 1}}}), ["n.py"], {"n.py": "o.py"}) == ([], [])   # 옮긴 파일은 옛 기준선을 잇는다
 
         concept_table = dict(table, _concepts={"Result": {"word": "Result", "synonyms": ["Verdict"]}, "GUID": {"word": "GUID", "synonyms": ["UUID"]}})
-        assert NameTable(concept_table).find_concept_problems() == [f"{CONFIG_PATH}: _concepts 'GUID' 의 동의어 'UUID' 를 막는 줄이 없다 — _bannedTerms · _bannedPhrases · _scopedWords · _banned 의 하나에 올린다"]
+        assert NameTable(concept_table).find_concept_problems() == [Problem("_concepts 'GUID' 의 동의어 'UUID' 를 막는 줄이 없다 — _bannedTerms · _bannedPhrases · _scopedWords · _banned 의 하나에 올린다", CONFIG_PATH)]
 
         acronyms = {"ID", "JSON", "UV", "PSO", "UI"}
         assert _find_bad_words("AssetId", acronyms) == ["Id"]
@@ -1059,13 +1060,13 @@ def _find_contract_rows(code: str) -> list[ContractRow]:
             for function in collect_functions(code) for category in _classify_function(function)]
 
 
-def _find_shared_format_tags(list_token: Iterable[str]) -> list[str]:
+def _find_shared_format_tags(list_token: Iterable[str]) -> list[Problem]:
     """`표<탭>경로` 토큰 가운데 두 번 넘게 선언한 표의 위반 줄."""
     map_path: dict[str, list[str]] = collections.defaultdict(list)
     for token in list_token:
         tag, path = token.split("\t")
         map_path[tag].append(path)
-    return [f"{' · '.join(sorted(list_path))}: [format-tag] 저장 형식 표 {tag} 를 함께 쓴다 — 한쪽에 쓰지 않은 네 글자를 준다(Source/Engine/Base/FormatDesc.h)"
+    return [Problem(f"[format-tag] 저장 형식 표 {tag} 를 {' · '.join(sorted(list_path))} 가 함께 쓴다 — 한쪽에 쓰지 않은 네 글자를 준다(Source/Engine/Base/FormatDesc.h)", min(list_path))
             for tag, list_path in sorted(map_path.items()) if len(list_path) > 1]
 
 
@@ -1089,21 +1090,21 @@ class NamingContractsRule(LintRule):
     def count_baseline(self, scope: LintScope, found: Mapping[str, list[ContractRow]]) -> dict[str, dict[str, int]]:
         return {path: dict(sorted(collections.Counter(row.category for row in rows).items())) for path, rows in found.items()}
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[ContractRow]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[ContractRow]]) -> list[Problem]:
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
         map_old = read_staged_renames(self.root, scope) if list_path else {}
-        list_problem: list[str] = []
+        list_problem: list[Problem] = []
         for path, category, limit, count in baseline.find_changes(self.count_baseline(scope, found), list_path, map_old):
             if count > limit:
-                list_problem += [f"{path}:{row.line}: [{category}] {row.label} ({limit} -> {count}) — {ADVICE[category]}(docs/agents/NamingCpp.md)" for row in found[path] if row.category == category]
+                list_problem += [Problem(f"[{category}] {row.label} ({limit} -> {count}) — {ADVICE[category]}(docs/agents/NamingCpp.md)", path, row.line) for row in found[path] if row.category == category]
             else:
                 list_problem.append(baseline.describe_lowered(path, category, limit, count, self.id))
         if scope.whole_repo or list_path:
             list_problem += self._find_format_tag_problems()
         return list_problem + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
 
-    def _find_format_tag_problems(self) -> list[str]:
+    def _find_format_tag_problems(self) -> list[Problem]:
         """커밋 훅도 저장소 전체의 표로 본다. 색인은 바뀐 파일만 다시 읽는다. 표 하나를 한 파일이 두 번 선언해도 토큰의 수로 센다."""
         list_path = [path for path in list_repo_files(self.root) if self.selects(path)]
         summary = open_facts(self.root, "format-tags", [__file__], list_path, lambda _, text: FORMAT_TAG.findall(text), errors="ignore",

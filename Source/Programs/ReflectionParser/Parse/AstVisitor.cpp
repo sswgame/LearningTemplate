@@ -549,9 +549,9 @@ namespace sw
         // C++ 트레이트(`IsBitFlagEnum<>`, 명시한 `ENUM( Flags )` 로만 나간다)와 레지스트리가 다른 답을 낸다. 명시하지 않아 놓친 쪽은
         // 비트 연산자가 없어 컴파일이 그 자리에서 막히지만, 명시하지 않았는데 켜지는 쪽은 조용히 틀린다.
 
-        SW_LOG_INFO_ID( "AstVisitor.ENUMValuesBIsBitFlagAliases", "ENUM          : %#  (%# values, _bIsBitFlag=%# aliases=%#)",
-                        enumInfo._fullyQualifiedName, enumInfo._listEnumerator.size(), enumInfo._bIsBitFlag ? "true" : "false",
-                        enumInfo._listAlias.size() );
+        SW_LOG_TRACE_ID( "AstVisitor.ENUMValuesBIsBitFlagAliases", "ENUM          : %#  (%# values, _bIsBitFlag=%# aliases=%#)",
+                         enumInfo._fullyQualifiedName, enumInfo._listEnumerator.size(), enumInfo._bIsBitFlag ? "true" : "false",
+                         enumInfo._listAlias.size() );
         outHeader._listEnum.push_back( std::move( enumInfo ) );
     }
 } // namespace sw

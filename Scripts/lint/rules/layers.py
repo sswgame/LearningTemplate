@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from common import layer_rules, module_manifest
+from common.command_output import Problem
 from common.config_file import require_config, require_value
 from common.cpp_text import NAMESPACE_OPEN, get_line_of, strip_code
 from common.git import run_git
@@ -57,20 +58,20 @@ from lint.lint_rule import Baseline, LintRule, RulePart, SourceFile
 #
 #   py -3 -m Scripts lint layers [--self-check | --ratchet | --accept <파일…>]
 # ------------------------------------------------------------------------------
-def _find_relative_includes(found: Mapping[str, Sequence[str]], set_repo: set[str]) -> list[str]:
+def _find_relative_includes(found: Mapping[str, Sequence[str]], set_repo: set[str]) -> list[Problem]:
     """@p found 는 저장소 기준 경로 → include 글이다. 같은 폴더 기준으로 풀리는 include(`"Foo.h"` · `"../Foo.h"` · `"Model/Foo.h"`)를 찾는다.
 
     include 는 `Source` 기준 전체 경로로 쓴다. 경계 판정(`targets`)과 격자(`grid`)가 그 글로 헤더를 찾는다.
     생성 파일 · 셰이더처럼 include 자리로만 풀리는 글은 폴더 기준으로 파일이 없어 걸리지 않는다.
     """
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for path, list_include in found.items():
         folder = path.rpartition("/")[0]
         for include in list_include:
             if include == "pch.h":   # 미리 컴파일 머리 — 모듈 자리의 pch.h 를 뜻하는 관례다
                 continue
             if posixpath.normpath(f"{folder}/{include}") in set_repo and f"{SOURCE_ROOT}{include}" not in set_repo:
-                list_problem.append(f"{path}: `#include \"{include}\"` 는 같은 폴더 기준으로 풀린다 — Source 기준 전체 경로로 쓴다")
+                list_problem.append(Problem(f"`#include \"{include}\"` 는 같은 폴더 기준으로 풀린다 — Source 기준 전체 경로로 쓴다", path))
     return list_problem
 
 
@@ -94,12 +95,12 @@ def _count_include_pairs(map_layer: dict[str, int], map_include: dict[str, list[
     return counter
 
 
-def _find_cycles(map_layer: dict[str, int], counter: Counter[tuple[str, str]], set_allowed_layer: set[int]) -> list[str]:
-    list_problem: list[str] = []
+def _find_cycles(table_path: str, map_layer: dict[str, int], counter: Counter[tuple[str, str]], set_allowed_layer: set[int]) -> list[Problem]:
+    list_problem: list[Problem] = []
     for (source, target), count in sorted(counter.items()):
         back = counter.get((target, source), 0)
         if back and source < target and map_layer[source] not in set_allowed_layer:
-            list_problem.append(f"층 {map_layer[source]}: {source} ↔ {target} ({count}/{back}) — 같은 층 폴더가 서로 include 한다. 한쪽을 위 층으로 올리거나 창구를 아래로 내려 방향을 하나로")
+            list_problem.append(Problem(f"층 {map_layer[source]}: {source} ↔ {target} ({count}/{back}) — 같은 층 폴더가 서로 include 한다. 한쪽을 위 층으로 올리거나 창구를 아래로 내려 방향을 하나로", table_path))
     return list_problem
 
 
@@ -118,20 +119,21 @@ def _read_pairs(project_root: Path, module: str, map_layer: dict[str, int]) -> C
     return Counter({tuple(token.split("\t")): count for token, count in facts.summary.items()})
 
 
-def _find_include_cycle(edges: Mapping[str, Sequence[str]]) -> list[str]:
+def _find_include_cycle(edges: Mapping[str, Sequence[str]]) -> list[Problem]:
     """@p edges(Source 기준 파일 → include 하는 파일)의 순환 하나를 문제 줄로. 없으면 빈 목록. 여럿이면 고칠 때마다 다음 것이 나온다."""
     try:
         graphlib.TopologicalSorter(edges).prepare()
     except graphlib.CycleError as error:
         # `args[1]` 은 뒤 노드가 앞 노드를 include 하는 차례다 — 뒤집어 include 방향으로 적는다
-        return [f"include 순환: {' -> '.join(reversed(error.args[1]))} — 한쪽을 전방 선언 · 아래 파일로 끊는다"]
+        list_path = list(reversed(error.args[1]))
+        return [Problem(f"include 순환: {' -> '.join(list_path)} — 한쪽을 전방 선언 · 아래 파일로 끊는다", SOURCE_ROOT + list_path[0])]
     return []
 
 
 class FileCyclePart(RulePart):
     key = "filecycles"
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         if not scope.whole_repo and not scope.touches((SOURCE_FOLDER,), CPP_LAYERED_SUFFIXES):
             return []
         facts = open_include_facts(self.root)   # include 줄과 파일 목록이 그대로면 그래프를 풀지 않는다(그래프 약 7 천 파일에 200 ms)
@@ -140,7 +142,7 @@ class FileCyclePart(RulePart):
     def self_check(self) -> None:
         assert _find_include_cycle({"a.h": ["b.h"], "b.h": ["c.h"], "c.h": []}) == [], "순환이 없으면 통과한다"
         list_problem = _find_include_cycle({"a.h": ["b.h"], "b.h": ["c.h"], "c.h": ["a.h"]})
-        assert len(list_problem) == 1 and any(path in list_problem[0] for path in ("a.h -> b.h", "b.h -> c.h", "c.h -> a.h")), list_problem
+        assert len(list_problem) == 1 and any(path in list_problem[0].message for path in ("a.h -> b.h", "b.h -> c.h", "c.h -> a.h")), list_problem
 
 
 class RelativeIncludePart(RulePart):
@@ -154,7 +156,7 @@ class RelativeIncludePart(RulePart):
     def inspect(self, file: SourceFile) -> list[str]:
         return QUOTED_INCLUDE.findall(file.text)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[Problem]:
         if not found:
             return []   # 볼 C++ 파일이 없으면 저장소 목록(git ls-files, 약 500 ms)을 만들지 않는다
         return _find_relative_includes(found, get_repo_file_set(self.root))
@@ -170,16 +172,16 @@ class RelativeIncludePart(RulePart):
 class SameLayerCyclePart(RulePart):
     key = "cycles"
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         """커밋 훅은 그 모듈의 C++ 이 바뀌었을 때만 돈다."""
-        list_problem: list[str] = []
+        list_problem: list[Problem] = []
         for module in ("Foundation", "Engine"):
             if not scope.whole_repo and not scope.touches((f"{SOURCE_ROOT}{module}",), CPP_LAYERED_SUFFIXES):
                 continue
             table = read_layer_table(module, self.root)
             map_layer: dict[str, int] = table["layer"]
             set_allowed_layer = {int(layer) for layer in table.get("sameLayerCycle", {})}
-            list_problem += [f"{module} {problem}" for problem in _find_cycles(map_layer, _read_pairs(self.root, module, map_layer), set_allowed_layer)]
+            list_problem += _find_cycles(get_layer_table_path(module, self.root).relative_to(self.root).as_posix(), map_layer, _read_pairs(self.root, module, map_layer), set_allowed_layer)
         return list_problem
 
     def self_check(self) -> None:
@@ -188,9 +190,9 @@ class SameLayerCyclePart(RulePart):
                       ("C/z.cpp", '#include "Engine/A/x.h"\n'), ("A/Low/w.cpp", '#include "Engine/B/y.h"\n')]
         counter = _count_pairs(map_layer, "Engine", list_source)
         assert counter == Counter({("A", "B"): 1, ("B", "A"): 1}), "다른 층 · 더 긴 키(A/Low)는 세지 않는다"
-        assert len(_find_cycles(map_layer, counter, set())) == 1, "A ↔ B 는 하나로 낸다"
-        assert _find_cycles(map_layer, counter, {6}) == [], "적은 층은 두고 본다"
-        assert _find_cycles(map_layer, _count_pairs(map_layer, "Engine", list_source[:1]), set()) == [], "한 방향은 통과한다"
+        assert len(_find_cycles("T.toml", map_layer, counter, set())) == 1, "A ↔ B 는 하나로 낸다"
+        assert _find_cycles("T.toml", map_layer, counter, {6}) == [], "적은 층은 두고 본다"
+        assert _find_cycles("T.toml", map_layer, _count_pairs(map_layer, "Engine", list_source[:1]), set()) == [], "한 방향은 통과한다"
 
 
 def _extract_target_facts(path: str, text: str) -> list[Any] | None:
@@ -205,7 +207,7 @@ class TargetIncludePart(RulePart):
     한 파일만 바뀌어도 그 파일을 거치는 다른 파일이 걸리므로 저장소 전체 색인(`repo_index`)으로 판정한다."""
     key = "targets"
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         if not scope.whole_repo and not (scope.touches((SOURCE_FOLDER, TEST_FOLDER), CPP_LAYERED_SUFFIXES)
                                          or scope.touches((SOURCE_FOLDER,), (".module.json", CMAKE_LISTS))):
             return []
@@ -215,7 +217,7 @@ class TargetIncludePart(RulePart):
         facts = open_facts(self.root, "layers-targets", [__file__, layer_rules.__file__, module_manifest.__file__], list_source + list_test, _extract_target_facts, errors="replace",
                            contribute=fold_facts)
 
-        def find_problems() -> list[str]:
+        def find_problems() -> list[Problem]:
             map_fact = expand_facts(facts.summary)
             list_module = add_default_dependencies([make_manifest(path, *fact) for path, fact in map_fact.items() if path.endswith(MANIFEST_SUFFIX)])
             map_code = {path: fact for path, fact in map_fact.items() if not path.endswith(MANIFEST_SUFFIX)}
@@ -252,12 +254,12 @@ def _find_type_name_uses(code: str) -> list[str]:
 
 
 def _find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mapping[str, Sequence[str]], map_guard: Mapping[str, Sequence[str]],
-                       map_allow: Mapping[str, Sequence[str]] | None = None) -> list[str]:
+                       map_allow: Mapping[str, Sequence[str]] | None = None) -> list[Problem]:
     """@p found 는 볼 파일(저장소 기준) → 받는 형식 이름, @p map_definition 은 이름 → 그 이름을 정의하는 파일(`Source/` 기준)이다.
     정의가 모두 그 타깃이 볼 수 없는 접두어 아래면 위 층 이름이다. 같은 이름이 볼 수 있는 곳에도 있으면 어느 쪽인지 모르므로 넘긴다(정의가 없는 서드파티 이름도).
     @p map_allow 는 타깃 → 가드 표 `[allow]` 가 연 헤더다. configure 가드가 여는 헤더라 거기서 정의한 이름도 볼 수 있다."""
     map_allow = map_allow or {}
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for path, list_name in found.items():
         source_form = to_source_form(path)   # 단위 테스트 짝은 그 모듈 타깃에서 지어진다
         target = next((target for target in sorted(map_guard, key=len, reverse=True) if source_form.startswith(f"{SOURCE_ROOT}{target}/")), None)
@@ -268,8 +270,8 @@ def _find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mappi
         for name in list_name:
             list_owner = map_definition.get(name, ())
             if list_owner and all(owner.startswith(tuple_denied) and owner not in set_allowed for owner in list_owner):
-                list_problem.append(f"{path}: {target} 가 위 타깃 형식 `{name}`({list_owner[0]}) 를 friend · 전방 선언으로 안다 — 층 가드는 include 만 막는다. "
-                                    "아래 층 열쇠는 `friend class PassKeyAccess<열쇠>;` 만 두고, 위 층 접근 형식이 `PassKeyAccess<열쇠>` 를 물려받아 자기 친구에게 낸다(`EngineThreadAccess` 꼴)")
+                list_problem.append(Problem(f"{target} 가 위 타깃 형식 `{name}`({list_owner[0]}) 를 friend · 전방 선언으로 안다 — 층 가드는 include 만 막는다. "
+                                            "아래 층 열쇠는 `friend class PassKeyAccess<열쇠>;` 만 두고, 위 층 접근 형식이 `PassKeyAccess<열쇠>` 를 물려받아 자기 친구에게 낸다(`EngineThreadAccess` 꼴)", path))
     return list_problem
 
 
@@ -283,7 +285,7 @@ class UpwardNamePart(RulePart):
     def inspect(self, file: SourceFile) -> list[str]:
         return _find_type_name_uses(file.code)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[Problem]:
         found = {path: list_name for path, list_name in found.items() if list_name}
         if not found:
             return []
@@ -314,24 +316,24 @@ class UpwardNamePart(RulePart):
         assert _find_type_definitions("namespace sw::editor {\nnamespace inner { }\n}") == ["editor", "inner", "sw"], "이름공간도 정의로 센다"
         map_space = {"editor": ["Editor/E.cpp"], "sw": ["Core/C.h", "Editor/E.cpp"]}
         list_space = _find_upward_names({"Source/Engine/k.h": _find_type_name_uses("friend void sw::editor::open();\n")}, map_space, {"Engine": ["Editor"]})
-        assert len(list_space) == 1 and "`editor`" in list_space[0], "위 층에만 있는 이름공간의 friend 함수"
+        assert len(list_space) == 1 and "`editor`" in str(list_space[0]), "위 층에만 있는 이름공간의 friend 함수"
         map_definition = {"Up": ["Editor/Up.h"], "Low": ["Core/Low.h"], "Twin": ["Editor/Twin.h", "Engine/Twin.h"]}
         map_guard = {"Core": ["Engine", "Editor"], "Engine": ["Editor"]}
         found = {"Source/Core/a.h": ["Up", "Low", "Twin", "ThirdParty"], "Source/Engine/b.h": ["Twin"]}
         list_problem = _find_upward_names(found, map_definition, map_guard)
-        assert len(list_problem) == 2 and "`Up`" in list_problem[0] and "Core/a.h: Core" in list_problem[1] and "`Twin`" in list_problem[1], list_problem
+        assert len(list_problem) == 2 and "`Up`" in str(list_problem[0]) and list_problem[1].path == "Source/Core/a.h" and "`Twin`" in str(list_problem[1]), list_problem
         assert _find_upward_names({"Source/Editor/c.h": ["Up"]}, map_definition, map_guard) == [], "표에 없는 타깃은 보지 않는다"
         assert _find_upward_names({"Source/Core/a.h": ["Up"]}, map_definition, map_guard, {"Core": ["Editor/Up.h"]}) == [], "[allow] 가 연 헤더의 이름은 볼 수 있다"
 
 
-def _find_grid_violations(grid: LayerGrid, found: Mapping[str, Sequence[str]], set_repo: set[str]) -> tuple[dict[str, dict[str, int]], list[str]]:
-    """@p found 는 저장소 기준 경로 → include 글이다. (파일 → 어긋난 include → 수, 칸이 없는 파일의 문제 줄)."""
+def _find_grid_violations(grid: LayerGrid, found: Mapping[str, Sequence[str]], set_repo: set[str]) -> tuple[dict[str, dict[str, int]], list[Problem]]:
+    """@p found 는 저장소 기준 경로 → include 글이다. (파일 → 어긋난 include → 수, 칸이 없는 파일의 문제)."""
     actual: dict[str, dict[str, int]] = {}
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for path, list_include in found.items():
         cell = grid.find_cell(path[len(SOURCE_ROOT):])
         if cell is None:
-            list_problem.append(f"{path}: 격자 칸이 없다 — {GRID_FILE} 의 [cell] 에 높이 · 종류를 적는다")
+            list_problem.append(Problem(f"격자 칸이 없다 — {GRID_FILE} 의 [cell] 에 높이 · 종류를 적는다", path))
             continue
         for include in list_include:
             target = grid.find_cell(include) if f"{SOURCE_ROOT}{include}" in set_repo else None
@@ -362,7 +364,7 @@ class LayerGridPart(RulePart):
     def count(self, scope: LintScope, found: Mapping[str, list[str]]) -> dict[str, dict[str, int]]:
         return _find_grid_violations(self.grid, found, get_repo_file_set(self.root))[0]
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[Problem]:
         list_path = [path for path in scope.list_file if self.selects(path)]
         list_problem = find_runtime_dev_roots(self.grid, self.dev_folders) if scope.whole_repo else []
         if not list_path:
@@ -372,8 +374,8 @@ class LayerGridPart(RulePart):
         for path, include, limit, count in baseline.find_changes(actual, list_path, read_staged_renames(self.root, scope)):
             if count > limit:
                 target = self.grid.find_cell(include)
-                list_problem.append(f"{path}: {self.grid.describe(self.grid.find_cell(path[len(SOURCE_ROOT):]))} 칸이 {self.grid.describe(target)} 칸 헤더 `{include}` 를 include 한다 — "
-                                    "격자는 높이 · 종류가 같거나 낮은 칸만 본다. 필요한 것을 아래 칸으로 내리거나 인터페이스로 의존을 뒤집는다")
+                list_problem.append(Problem(f"{self.grid.describe(self.grid.find_cell(path[len(SOURCE_ROOT):]))} 칸이 {self.grid.describe(target)} 칸 헤더 `{include}` 를 include 한다 — "
+                                            "격자는 높이 · 종류가 같거나 낮은 칸만 본다. 필요한 것을 아래 칸으로 내리거나 인터페이스로 의존을 뒤집는다", path))
             else:
                 list_problem.append(baseline.describe_lowered(path, include, limit, count, self.id))
         return list_problem + list_uncovered + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
@@ -401,7 +403,7 @@ class LayerGridPart(RulePart):
         actual, list_uncovered = _find_grid_violations(grid, found, set_repo)
         assert actual == {"Source/Core/a.cpp": {"Core/Up.h": 1, "Engine/e.h": 1}, "Source/Engine/e.cpp": {"Dev/Tools/d.h": 1, "Editor/ed.h": 1},
                           "Source/Dev/Tools/d.cpp": {"Editor/ed.h": 1}}, actual
-        assert len(list_uncovered) == 1 and "Game/Samples/g.cpp" in list_uncovered[0], "칸이 없는 파일은 진다"
+        assert len(list_uncovered) == 1 and "Game/Samples/g.cpp" in str(list_uncovered[0]), "칸이 없는 파일은 진다"
         baseline = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/Core/a.cpp": {"Core/Up.h": 1, "Engine/e.h": 1, "Engine/gone.h": 1}}})
         list_change = baseline.find_changes(actual, ["Source/Core/a.cpp", "Source/Engine/e.cpp"], {})
         assert ("Source/Core/a.cpp", "Engine/gone.h", 1, 0) in list_change and ("Source/Engine/e.cpp", "Editor/ed.h", 0, 1) in list_change, "고친 줄은 줄고 새 줄은 는다"
@@ -450,7 +452,7 @@ def find_includes(text: str) -> list[list]:
     return [[get_line_of(text, match.start()), match.group(1)] for match in QUOTED_INCLUDE.finditer(text) if "/" in match.group(1)]
 
 
-def find_dependency_problems(map_include: Mapping[str, Sequence[Sequence]], list_module: list[ModuleManifest]) -> list[str]:
+def find_dependency_problems(map_include: Mapping[str, Sequence[Sequence]], list_module: list[ModuleManifest]) -> list[Problem]:
     """@p map_include(경로 → `[줄, include]`)에서 모듈 밖 헤더를 `_listDependency` 에 적지 않고 include 한 줄. 전이 의존은 인정하지 않는다(머리 글)."""
     map_folder_of_name = {module.name: module.folder for module in list_module if module.category != "Game"}
     map_visible = {module.folder: {module.folder, *(map_folder_of_name[name] for name in module.list_dependency if name in map_folder_of_name)}
@@ -458,7 +460,7 @@ def find_dependency_problems(map_include: Mapping[str, Sequence[Sequence]], list
     map_name = {module.folder: module.name for module in list_module}
     list_header = sorted({path[len(SOURCE_ROOT):] for path in map_include} | {include for list_row in map_include.values() for _, include in list_row})
     map_owner = collect_header_owners(list_header, list_module)
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for path, list_row in sorted(map_include.items()):
         includer = map_owner.get(path[len(SOURCE_ROOT):])
         if includer is None:
@@ -467,8 +469,8 @@ def find_dependency_problems(map_include: Mapping[str, Sequence[Sequence]], list
         for line, include in list_row:
             owner = map_owner.get(include)
             if owner is not None and owner not in set_visible:
-                list_problem.append(f"{path}:{line}: #include \"{include}\" 는 모듈 {map_name[owner]} 의 헤더인데 {map_name[includer]} 의 _listDependency 에 없다 — "
-                                    f"{map_name[includer]}.module.json 에 {map_name[owner]} 를 적거나 공유 형식을 아래로 내린다")
+                list_problem.append(Problem(f"#include \"{include}\" 는 모듈 {map_name[owner]} 의 헤더인데 {map_name[includer]} 의 _listDependency 에 없다 — "
+                                            f"{map_name[includer]}.module.json 에 {map_name[owner]} 를 적거나 공유 형식을 아래로 내린다", path, line))
     return list_problem
 
 
@@ -484,7 +486,7 @@ class ModuleDependencyRule(LintRule):
     def inspect(self, file: SourceFile) -> list[list]:
         return find_includes(file.text)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, Sequence[Sequence]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, Sequence[Sequence]]) -> list[Problem]:
         if not scope.whole_repo and any(path.endswith(MANIFEST_SUFFIX) for path in (*scope.list_file, *scope.list_removed)):
             return self.list_problems(make_whole_scope(self.root))   # 의존이 바뀌면 바뀌지 않은 파일의 판정도 바뀐다
         if not found:
@@ -501,7 +503,7 @@ class ModuleDependencyRule(LintRule):
         alpha, beta, gamma = (f"Game/Framework/Kits/A/B/{name}/Runtime" for name in ("Alpha", "Beta", "Gamma"))
         map_include = {f"Source/{alpha}/A.cpp": [[1, f"{beta}/B.h"], [2, f"{alpha}/A.h"], [3, "Core/Base/X.h"], [4, f"{gamma}/G.h"]]}
         list_problem = find_dependency_problems(map_include, list_module)
-        assert len(list_problem) == 1 and ":4:" in list_problem[0] and "Game_Gamma" in list_problem[0], list_problem
+        assert len(list_problem) == 1 and ":4:" in str(list_problem[0]) and "Game_Gamma" in str(list_problem[0]), list_problem
         assert find_dependency_problems({"Source/Engine/X.cpp": [[1, f"{gamma}/G.h"]]}, list_module) == [], "모듈 밖 파일은 모듈 의존이 없다"
         assert find_includes('#include "A/B.h"\n#include <vector>\n#include "Local.h"\n// #include "C/D.h"\n  #include "E/F.h"\n') == [[1, "A/B.h"], [5, "E/F.h"]]
 
@@ -533,7 +535,7 @@ def _measure_non_pch(edges: dict[str, list[str]], list_path: Iterable[str]) -> d
     return result
 
 
-def _find_raised(head: Baseline | None, now: Baseline) -> list[str]:
+def _find_raised(head: Baseline | None, now: Baseline) -> list[Problem]:
     """커밋된 기준선(HEAD)보다 상한이 늘어난 줄. 까닭이 있어도 진다. 새로 더한 헤더 줄은 제약을 더하는 것이라 받는다."""
     if head is None:
         return []
@@ -541,7 +543,7 @@ def _find_raised(head: Baseline | None, now: Baseline) -> list[str]:
     for path in sorted(head.files.keys() & now.files.keys()):
         old, new = head.files[path].get(TYPE, 0), now.files[path].get(TYPE, 0)
         if new > old:
-            list_problem.append(f"{now.path}: `{path}` 상한 {old} -> {new} — 상한은 올리지 않는다. 표가 아니라 헤더 구조를 고친다({GROWN_ADVICE})")
+            list_problem.append(Problem(f"`{path}` 상한 {old} -> {new} — 상한은 올리지 않는다. 표가 아니라 헤더 구조를 고친다({GROWN_ADVICE})", now.path))
     return list_problem
 
 
@@ -551,9 +553,9 @@ def _read_head_baseline(project_root: Path, path: str) -> Baseline | None:
     return Baseline(path, json.loads(result.stdout)) if result.return_code == 0 else None
 
 
-def _find_problems(actual: Mapping[str, Mapping[str, int]], baseline: Baseline) -> list[str]:
+def _find_problems(actual: Mapping[str, Mapping[str, int]], baseline: Baseline) -> list[Problem]:
     """까닭 빈 줄, 없는 헤더, 상한과 다른 수 — 상한은 기준선에 적힌 헤더만 잰다."""
-    list_problem = [f"{baseline.path}: `{path}` 의 `_reason` 이 비었다 — 그 헤더를 다이어트한 까닭을 적는다"
+    list_problem = [Problem(f"`{path}` 의 `_reason` 이 비었다 — 그 헤더를 다이어트한 까닭을 적는다", baseline.path)
                     for path in sorted(baseline.files) if not baseline.reasons.get(path, "").strip()]
     list_problem += baseline.list_missing(set(actual))
     return list_problem + baseline.compare(actual, [path for path in baseline.files if path in actual], {}, (TYPE,), lambda _: GROWN_ADVICE, HeaderIncludeLimitsRule.id)
@@ -587,7 +589,7 @@ class HeaderIncludeLimitsRule(LintRule):
     why_not_type = "포함 사슬이 다시 길어지는 것을 막는 형식이 C++17 에 없다"
     tables = ("Baseline",)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         # 상한은 헤더의 포함 사슬만 본다 — .cpp 만 바뀐 커밋은 수가 바뀌지 않는다
         baseline = Baseline.load(self.root, self.id)
         if not scope.whole_repo and not scope.touches(roots=(SOURCE_FOLDER,), suffixes=CPP_HEADER_SUFFIXES, files=(baseline.path,)):
@@ -611,13 +613,13 @@ class HeaderIncludeLimitsRule(LintRule):
     def self_check(self) -> None:
         baseline = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {TYPE: 3, "_reason": "까닭"}, "Source/Z.h": {"_reason": "상한 0"}}})
         assert _find_problems({"Source/A.h": {TYPE: 3}, "Source/Z.h": {}}, baseline) == [], "상한과 같으면 통과해야 한다"
-        assert "늘었다" in _find_problems({"Source/A.h": {TYPE: 4}, "Source/Z.h": {}}, baseline)[0], "상한보다 늘면 져야 한다"
-        assert "늘었다" in _find_problems({"Source/A.h": {TYPE: 3}, "Source/Z.h": {TYPE: 1}}, baseline)[0], "상한 0 인 헤더도 늘면 져야 한다"
-        assert "--ratchet" in _find_problems({"Source/A.h": {TYPE: 2}, "Source/Z.h": {}}, baseline)[0], "줄면 기준선을 낮추게 해야 한다(래칫)"
-        assert "없는 파일" in _find_problems({"Source/Z.h": {}}, baseline)[0], "없는 헤더의 줄은 낡은 줄이다"
-        assert "비었다" in _find_problems({"Source/A.h": {TYPE: 3}, "Source/Z.h": {}}, Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {TYPE: 3}, "Source/Z.h": {"_reason": "r"}}}))[0], "까닭 없는 줄은 진다"
+        assert "늘었다" in _find_problems({"Source/A.h": {TYPE: 4}, "Source/Z.h": {}}, baseline)[0].message, "상한보다 늘면 져야 한다"
+        assert "늘었다" in _find_problems({"Source/A.h": {TYPE: 3}, "Source/Z.h": {TYPE: 1}}, baseline)[0].message, "상한 0 인 헤더도 늘면 져야 한다"
+        assert "--ratchet" in _find_problems({"Source/A.h": {TYPE: 2}, "Source/Z.h": {}}, baseline)[0].message, "줄면 기준선을 낮추게 해야 한다(래칫)"
+        assert "없는 파일" in _find_problems({"Source/Z.h": {}}, baseline)[0].message, "없는 헤더의 줄은 낡은 줄이다"
+        assert "비었다" in _find_problems({"Source/A.h": {TYPE: 3}, "Source/Z.h": {}}, Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {TYPE: 3}, "Source/Z.h": {"_reason": "r"}}}))[0].message, "까닭 없는 줄은 진다"
         raised = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {TYPE: 4, "_reason": "r"}}})
-        assert "올리지 않는다" in _find_raised(baseline, raised)[0], "기준선의 상한을 올리면 져야 한다"
+        assert "올리지 않는다" in _find_raised(baseline, raised)[0].message, "기준선의 상한을 올리면 져야 한다"
         assert _find_raised(raised, baseline) == [], "낮추기 · 새 줄은 받는다"
         assert _drop_missing_parts("가(A.h)를 뺐고, 나(IGone)는 선언만 쓴다", {"A.h"}) == "가(A.h)를 뺐고 쓴다", "없는 이름의 마디를 빼고 서술어를 남긴다"
         assert _drop_missing_parts("가(A.h)를 뺐고, 나(INow)는 선언만 쓴다", {"A.h", "INow"}) == "가(A.h)를 뺐고, 나(INow)는 선언만 쓴다", "있는 이름은 그대로 둔다"

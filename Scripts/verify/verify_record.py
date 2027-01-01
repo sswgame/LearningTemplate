@@ -39,11 +39,11 @@ import math
 from pathlib import Path
 import re
 import sqlite3
-import sys
 import threading
 import time
 from typing import Iterable, Mapping, Sequence, Callable
 
+from common.command_output import Problem, Severity, output, read_log_problems
 from common.key_tables import ReportKey, ReportType, StaleReportError, require_test_report
 from common.config_file import require_table, require_value, read_json
 from common.git import run_git_or_raise, get_main_working_tree, list_changed_files, read_blobs, run_git
@@ -193,7 +193,7 @@ def read_reports(list_root: Iterable[Path]) -> list[dict]:
         except StaleReportError:
             stale_count += 1
     if stale_count > 0:
-        print(f"[history] 옛 앱이 쓴 보고 {stale_count} 개를 건너뛰었다(지난 실행 기록)", file=sys.stderr)
+        output.detail(f"옛 앱이 쓴 보고 {stale_count} 개를 건너뛰었다(지난 실행 기록)")
     for list_run in list_run_by_parent:
         for run in list_run:
             for stage in run.stages:
@@ -463,6 +463,18 @@ class VerifyFailure:
         return [VerifyFailure(stage, QUARANTINE_TABLE, "Quarantine", problem, log=QUARANTINE_TABLE, rerun="bash Scripts/verify/preflight.sh --dry-run")
                 for problem in list_problem]
 
+    def find_problems(self, root: Path) -> list[Problem]:
+        """
+        화면에 낼 문제 — 로그에 적힌 오류(소스 자리가 있다), 없으면 로그를 가리키는 한 줄. 빌드의 로그와 build/Verify 의 로그(우리 명령)는 오류 줄이 모두 진 까닭이다.
+        App 의 로그에는 테스트가 일부러 낸 컴파일 오류 글이 섞이므로 코드가 붙은 줄(테스트 실행기의 `[케이스 이름]`)만 본다.
+        """
+        reads_every_line = self.category == "Build" or Path(self.log).parent == VERIFY_FOLDER
+        list_found = [problem for problem in read_log_problems(root / self.log) if problem.severity == Severity.ERROR and (reads_every_line or problem.code)]
+        list_found = [problem for problem in list_found if problem.code == self.item] or list_found   # 케이스마다 적은 실패는 제 줄만(로그 하나에 진 케이스가 여럿이다)
+        backend = f" [{self.backend}]" if self.backend else ""
+        return [problem._replace(fix=problem.fix or self.rerun)
+                for problem in list_found or [Problem(f"{self.item}{backend} {self.category} - {make_one_line(self.reason)}", self.log)]]
+
     def format_row(self) -> str:
         cells = (self.time, self.stage, self.item, self.backend or "-", self.category, make_one_line(self.reason), self.log or "-", self.dump or "-", self.rerun or "-")
         return "| " + " | ".join(_make_table_cell(cell) for cell in cells) + " |"
@@ -524,24 +536,12 @@ def run_failures(project_root: Path, new_only: bool) -> int:
     seen = _read_seen_count(seen_path) if new_only else 0
     list_shown = list_failure[seen:]
     for line in (*FAILURES_HEAD, *(failure.format_row() for failure in list_shown)) if list_shown else ():
-        print(line)
+        output.data(line)
     if new_only:
         seen_path.parent.mkdir(parents=True, exist_ok=True)
         replace_text_atomically(seen_path, str(len(list_failure)))   # 다른 `--new` 가 쓰는 도중의 빈 글을 읽지 않게
-    print(f"실패 {len(list_failure)} 건{f' (새것 {len(list_shown)})' if new_only else ''} — {main_tree / FAILURES_TABLE}")
+    output.data(f"실패 {len(list_failure)} 건{f' (새것 {len(list_shown)})' if new_only else ''} — {main_tree / FAILURES_TABLE}")
     return ExitCode.PASSED
-
-
-def format_duration(seconds: float) -> str:
-    whole = int(round(seconds))
-    hours, rest = divmod(whole, 3600)
-    minutes, secs = divmod(rest, 60)
-    return f"{hours}시간 {minutes:02d}분" if hours else f"{minutes}분 {secs:02d}초" if minutes else f"{secs}초"
-
-
-def format_remaining(done: int, total: int, elapsed_seconds: float) -> str:
-    """남은 시간 어림 — 끝난 것의 평균 × 남은 수. 끝난 것이 없거나 다 끝났으면 빈 글."""
-    return format_duration(elapsed_seconds / done * (total - done)) if 0 < done < total else ""
 
 
 def format_progress_line(label: str, text: str) -> str:
@@ -735,7 +735,7 @@ def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
 
     list_problem = find_unverified_pushes(list_line, verified_sha, read_verify_list("_verifiedPushRefs", main_tree), is_covered)
     for problem in list_problem:
-        print(f"[pre-push] {problem} — `bash Scripts/verify/preflight.sh --no-linux` 의 끝 줄 WINDOWS_OK=<sha> 를 push 한다({ok_path})", file=sys.stderr)
+        output.problem(Problem(problem, fix=f"`bash Scripts/verify/preflight.sh --no-linux` 의 끝 줄 WINDOWS_OK=<sha> 를 push 한다({ok_path})"))
     return ExitCode.FAILURE if list_problem else ExitCode.PASSED
 
 
@@ -866,7 +866,7 @@ def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, 
 
 def run_skip(project_root: Path, stage: str, sha: str) -> int:
     skip, reason = read_skip_decision(project_root, stage, sha)
-    print(f"[VerifyRecord] {'건너뜀' if skip else '돈다'} — {reason}")
+    output.data(f"{'건너뜀' if skip else '돈다'} — {reason}")
     return ExitCode.PASSED if skip else ExitCode.FAILURE
 
 

@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
+from common.command_output import Problem, output
 from common import app_run
 from common.content_layout import (GOLDEN_ROOT, GoldenMetaError, IMAGE_SUFFIX, find_editor_stage_id, find_golden_scenario, is_golden_path, make_golden_path,
                                    parse_golden_image, parse_mismatched_goldens, parse_mismatched_shots, parse_recorded_goldens, read_scenario_name_text)
@@ -237,7 +238,7 @@ class GoldenReviewCommand(Command):
             map_shot = {to_golden_path(root, golden_id): shot for golden_id, shot in parse_mismatched_shots(failures.read_text(encoding="utf-8")).items()}
             list_golden = sorted(map_shot)
         if not list_golden:
-            print("[golden-review] 볼 골든이 없다")
+            output.add_summary("볼 골든이 없다")
             return ExitCode.PASSED
         list_report = [] if args.old is not None else read_reports([get_build_dir(args.preset, context.main_root) / "Bin" / DIR_AUTOMATION])
 
@@ -265,13 +266,13 @@ class GoldenReviewCommand(Command):
             chunk = list_row[index:index + ROWS_PER_SHEET]
             sheet = out / f"golden-review-{index // ROWS_PER_SHEET + 1}.png"
             write_png(sheet, _stack_rows([row for _, row in chunk]))
-            print(sheet)
+            output.data(str(sheet))
             for number, (golden_id, _) in enumerate(chunk, 1):
-                print(f"  {number}: {golden_id}")
+                output.data(f"  {number}: {golden_id}")
         for error in list_error:
-            print(f"[golden-review] 건너뜀 {error}")
-        print(f"[golden-review] {len(list_row)} 줄 — 칸은 {'옮겨 둔 옛 골든' if args.old else '지금 골든'} · "
-              f"{'지금 골든' if args.old else '찍은 그림(영역 · 골든 크기)'} · 차이 ×{DIFF_GAIN}")
+            output.problem(Problem(f"건너뜀 — {error}"))
+        output.add_summary(f"{len(list_row)} 줄 — 칸은 {'옮겨 둔 옛 골든' if args.old else '지금 골든'} · "
+                           f"{'지금 골든' if args.old else '찍은 그림(영역 · 골든 크기)'} · 차이 ×{DIFF_GAIN}")
         return ExitCode.FAILURE if list_error else ExitCode.PASSED
 
 
@@ -349,14 +350,14 @@ def record_mismatched_goldens(run_chain: Callable[[int, bool], tuple[int, str]],
     for round_number in range(1, rounds + 1):
         exit_code, text = run_chain(round_number, False)
         mismatched = parse_mismatched_goldens(text)
-        print(f'[regen-goldens] {round_number} 회: 허용치를 넘은 골든 {len(mismatched)} 개 (종료 코드 {exit_code})', flush=True)
+        output.step(f'{round_number} 회: 허용치를 넘은 골든 {len(mismatched)} 개 (종료 코드 {exit_code})')
         if not mismatched:
             for golden in sorted(regenerated):
-                print(f'  다시 뜸: {golden}')
+                output.data(f'  다시 뜸: {golden}')
             if exit_code != 0:
-                print(f'[regen-goldens] 골든 어긋남은 없지만 체인이 졌다(종료 코드 {exit_code}) — 보고 폴더의 다른 실패를 본다', flush=True)
+                output.problem(Problem(f'골든 어긋남은 없지만 체인이 졌다(종료 코드 {exit_code}) — 보고 폴더의 다른 실패를 본다'))
                 return 1
-            print(f'[regen-goldens] 끝: 다시 뜬 골든 {len(regenerated)} 개. 그림을 보고 커밋한다', flush=True)
+            output.add_summary(f'다시 뜬 골든 {len(regenerated)} 개. 그림을 보고 커밋한다')
             return 0
         for golden in sorted(mismatched):
             resolve_golden(root, golden).unlink(missing_ok=True)
@@ -364,11 +365,11 @@ def record_mismatched_goldens(run_chain: Callable[[int, bool], tuple[int, str]],
         recorded = parse_recorded_goldens(text)
         for golden in sorted(recorded - mismatched):
             resolve_golden(root, golden).unlink(missing_ok=True)
-            print(f'  원래 없던 골든이라 지움(이 명령은 진 것만 뜬다): {golden}')
+            output.data(f'  원래 없던 골든이라 지움(이 명령은 진 것만 뜬다): {golden}')
         for golden in sorted(mismatched - recorded):
-            print(f'  지웠지만 다시 뜨지 않음(그 단계가 돌지 않았다, git checkout -- {make_golden_path(root, golden)} 로 되살린다): {golden}')
+            output.problem(Problem(f'지웠지만 다시 뜨지 않음(그 단계가 돌지 않았다): {golden}', fix=f'git checkout -- {make_golden_path(root, golden)}'))
         regenerated |= mismatched & recorded
-    print(f'[regen-goldens] {rounds} 회 뒤에도 어긋남이 남았다 — 흔들리는 골든이면 scenario-bisect --golden-margins 로 여유를 본다', flush=True)
+    output.problem(Problem(f'{rounds} 회 뒤에도 어긋남이 남았다 — 흔들리는 골든이면 scenario-bisect --golden-margins 로 여유를 본다'))
     return 1
 
 
@@ -636,7 +637,7 @@ class RenderDocInspectCommand(Command):
             png.parent.mkdir(parents=True, exist_ok=True)
         result = run_replay(qrenderdoc, capture, png, args.vertices, args.timeout)
         for line in format_report(capture, result, args.events, args.vertices):
-            print(line)
+            output.data(line)
         if png is not None and not result["png"]:
             raise CommandError(f"PNG 를 쓰지 못했다: {result['png_error']}")
         return ExitCode.PASSED
@@ -676,8 +677,8 @@ class WatchScenariosCommand(Command):
                            else [find_editor_stage_id(context.root, n) for n in args.stages.split(',')])
             log = build_dir / 'Testing' / 'Logs' / f'Watch.{chain}.log'
             command = [*app_run.make_stage_run_command(chain_command, stage_paths, args.backend, log_file=log), app_run.variable('gv_scenarioPresentInterval', args.speed)]
-            print(f'{chain}: {args.preset} {args.backend} x{args.speed}', flush=True)
-            rc = run_process(command, cwd=build_dir / 'Bin', capture=False).return_code
-            print(f'{chain} rc={rc} 로그 {log}', flush=True)
+            output.step(f'{chain}: {args.preset} {args.backend} x{args.speed}')
+            rc = output.run_child(command, cwd=build_dir / 'Bin').return_code
+            output.step(f'{chain} rc={rc} 로그 {log}')
             code = code or rc
         return code

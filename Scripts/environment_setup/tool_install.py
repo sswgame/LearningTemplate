@@ -9,10 +9,10 @@ from __future__ import annotations
 import contextlib
 import os
 import shutil
-import sys
 from pathlib import Path
 from typing import Callable, Iterator
 
+from common.command_output import Problem, Severity, output
 from common.config_file import read_json, require_config, require_value
 from common.git import checkout_pin_commit, ensure_git_on_path, get_main_working_tree, require_commit_sha, run_git, run_git_or_raise
 from common.host_platform import download_key, host_machine, is_windows_host, platform_key, platform_script_command, shared_library_names
@@ -244,10 +244,8 @@ def _replace_dir(src: Path, dest: Path) -> None:
 
     shutil.rmtree(old, ignore_errors=True)
     if old.exists():
-        print(
-            f"[Llvm] 경고: '{old}' 임시 폴더를 삭제할 수 없습니다 "
-            "(파일이 아직 점유 중입니다. IDE나 clangd 종료 후 수동 삭제 가능합니다)."
-        )
+        output.problem(Problem(f"'{old}' 임시 폴더를 삭제할 수 없습니다 "
+            "(파일이 아직 점유 중입니다. IDE나 clangd 종료 후 수동 삭제 가능합니다).", severity=Severity.WARNING))
 
 def _invalidate_precompiled_headers(project_root: Path) -> int:
     """
@@ -302,9 +300,9 @@ def _extract_tar_minimal(archive: Path, dest_root_dir: Path) -> None:
             relative_member_path = "/".join(parts[1:]) if parts[0] == top_directory else name
             return any(relative_member_path == p.rstrip("/") or relative_member_path.startswith(p) for p in _TAR_KEEP_PREFIXES)
 
-        print("[Llvm] Extracting archive members (minimal)...")
+        output.detail("[Llvm] Extracting archive members (minimal)...")
         count = extract_archive_safe(archive, staging_parent, _is_kit_member)
-        print(f"[Llvm] Extracted {count} archive members")
+        output.detail(f"[Llvm] Extracted {count} archive members")
 
         extracted_dir = staging_parent / (top_directory or "")
         if not extracted_dir.is_dir():
@@ -369,7 +367,7 @@ def _ensure_bin_from_archive(root: Path, search: dict, file_name: str, debugger:
     target = root / "bin" / file_name
     if target.is_file():
         return
-    print(f"[Llvm] Adding {file_name} from the cached LLVM archive...")
+    output.detail(f"[Llvm] Adding {file_name} from the cached LLVM archive...")
     with _extract_from_kit_archive(root, search, lambda name: name.endswith(f"/bin/{file_name}"), debugger) as staging:
         source = next((path for path in staging.glob(f"*/bin/{file_name}") if path.is_file() and not path.is_symlink()), None)
         if source is None:
@@ -411,7 +409,7 @@ def _ensure_debugger(root: Path, search: dict) -> None:
     # lldb 의 파이썬 바인딩(`lib/site-packages/lldb` — `import lldb` 와 `command script import` 가 쓴다). liblldb.dll 이 bin 옆 `../lib/site-packages` 에서 찾는다.
     site_packages = root / "lib" / "site-packages"
     if not (site_packages / "lldb" / "__init__.py").is_file():
-        print("[Llvm] Adding the lldb Python package from the cached LLVM archive...")
+        output.detail("[Llvm] Adding the lldb Python package from the cached LLVM archive...")
         with _extract_from_kit_archive(root, search, lambda name: "/lib/site-packages/" in name, debugger=True) as staging:
             for extracted in staging.glob("*/lib/site-packages"):
                 shutil.copytree(extracted, site_packages, dirs_exist_ok=True)   # 링크는 따라가 보통 파일로 옮긴다
@@ -433,7 +431,7 @@ def _ensure_debugger(root: Path, search: dict) -> None:
         raise RuntimeError(f"[Llvm] {bin_dir / 'lldb.exe'} does not run ({result.return_code}): {result.stderr.strip()} — "
                            f"liblldb.dll needs {python_dll} ({KEY_LLDB_PYTHON_VERSION} in SearchPaths)")
     stamp.write_text(search[KEY_LLDB_ARCHIVE_SHA256], encoding="utf-8")
-    print(f"[Llvm] Debugger ready: {result.stdout.strip()}")
+    output.detail(f"[Llvm] Debugger ready: {result.stdout.strip()}")
 
 
 def setup_llvm(allow_bootstrap: bool = False) -> str:
@@ -445,7 +443,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
     search = load_search_paths()
     tools = resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, search)
     if existing:
-        print(f"[Llvm] Using existing LLVM kit: {existing}")
+        output.detail(f"[Llvm] Using existing LLVM kit: {existing}")
         if Path(existing).resolve() == tools.resolve():
             _ensure_bin_from_archive(tools, search, clang_tidy_file_name())
             if is_windows_host():
@@ -457,10 +455,8 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
         major = _read_clang_include_major(str(tools))
         need = _required_llvm_major()
         if 0 < major < need:
-            print(
-                f"[Llvm] Tools/LLVM is Clang {major}; "
-                f"SearchPaths llvm_version requires Clang {need}+ - re-bootstrapping"
-            )
+            output.detail(f"[Llvm] Tools/LLVM is Clang {major}; "
+                f"SearchPaths llvm_version requires Clang {need}+ - re-bootstrapping")
 
     if not auto_bootstrap_enabled(
         allow_bootstrap,
@@ -468,10 +464,8 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
         ENV_SW_LLVM_AUTO_BOOTSTRAP,
         search=search,
     ):
-        sys.stderr.write(
-            "[Llvm] clang-cl/libclang not found (or too old for this STL). "
-            "Run py -3 -m Scripts setup --install (or llvm_auto_bootstrap / SW_LLVM_AUTO_BOOTSTRAP).\n"
-        )
+        output.problem(Problem("clang-cl/libclang not found (or too old for this STL). "
+            "Run py -3 -m Scripts setup --install (or llvm_auto_bootstrap / SW_LLVM_AUTO_BOOTSTRAP)."))
         return ""
 
     url = search[KEY_LLVM_DOWNLOAD_URLS][download_key()]   # SearchPaths.defaults 의 필수 키 — 없으면 KeyError
@@ -480,30 +474,28 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
     if filename.lower().endswith(".exe") or not filename.endswith(
         (".tar.xz", ".tar.gz", ".tgz", ".tar.bz2", ".tar")
     ):
-        sys.stderr.write(
-            "[Llvm] Use GitHub clang+llvm-*-x86_64-pc-windows-msvc.tar.xz "
-            "(NSIS .exe not supported).\n"
-        )
+        output.problem(Problem("Use GitHub clang+llvm-*-x86_64-pc-windows-msvc.tar.xz "
+            "(NSIS .exe not supported)."))
         return ""
 
     # 부트스트랩을 허락받은 뒤의 받기 · 풀기 실패는 "LLVM 없음" 이 아니라 오류다 — 예외 그대로 멈춘다
     # (빈 문자열로 돌려주면 configure 가 LLVM 없이 다음 단계로 가서 엉뚱한 자리에서 깨진다).
-    print(f"[Llvm] Bootstrapping minimal kit into {tools}")
+    output.detail(f"[Llvm] Bootstrapping minimal kit into {tools}")
     tools.parent.mkdir(parents=True, exist_ok=True)
     archive = ensure_cached_download(
         url, tools_cache_dir() / filename, search[KEY_LLVM_SHA256][download_key()], label="Llvm"
     )
     _extract_tar_minimal(archive, tools)
-    print(f"[Llvm] Pruning to clang-cl/libclang kit under {tools}")
+    output.detail(f"[Llvm] Pruning to clang-cl/libclang kit under {tools}")
     _prune_bin(tools)
     _prune_lib_include(tools)
     if not is_minimal_llvm_root(str(tools)):
         raise RuntimeError(f"[Llvm] Minimal kit check failed under {tools}")
-    print(f"[Llvm] Minimal kit ready: {tools}")
+    output.detail(f"[Llvm] Minimal kit ready: {tools}")
     # 헤더가 바뀌었으니 이 툴체인으로 만든 PCH 는 전부 못 쓴다 (헬퍼 독스트링 참고).
     stale_count = _invalidate_precompiled_headers(get_project_root())
     if stale_count > 0:
-        print(f"[Llvm] Invalidated {stale_count} stale precompiled-header file(s) under build/")
+        output.detail(f"[Llvm] Invalidated {stale_count} stale precompiled-header file(s) under build/")
 
     if is_windows_host():
         _ensure_debugger(tools, search)
@@ -551,7 +543,7 @@ def _remove_incomplete_vcpkg_tree(tools_dir: Path) -> None:
         return
     if is_vcpkg_root(tools_dir):
         return
-    print(f"[Vcpkg] Removing incomplete vcpkg tree: {tools_dir}", file=sys.stderr)
+    output.detail(f"[Vcpkg] Removing incomplete vcpkg tree: {tools_dir}")
     shutil.rmtree(tools_dir, ignore_errors=True)
 
 
@@ -602,13 +594,13 @@ def _run_bootstrap_script(vcpkg_root: Path) -> bool:
     """이미 있는 vcpkg 트리에서 이 OS 의 bootstrap 스크립트만 돌립니다(클론 · 지우기 없음). 성공하면 True 입니다."""
     bootstrap = vcpkg_root / ("bootstrap-vcpkg.bat" if platform_key() == "windows" else "bootstrap-vcpkg.sh")
     if not bootstrap.is_file():
-        sys.stderr.write(f"[Vcpkg Error] bootstrap script missing: {bootstrap}\n")
+        output.problem(Problem(f"bootstrap script missing: {bootstrap}"))
         return False
-    print(f"[Vcpkg] Running {bootstrap.name} in {vcpkg_root} (no current vcpkg executable for this OS)...", file=sys.stderr)
+    output.detail(f"[Vcpkg] Running {bootstrap.name} in {vcpkg_root} (no current vcpkg executable for this OS)...")
     process = run_process(platform_script_command(bootstrap), cwd=vcpkg_root)
     if process.return_code != 0 or not _has_vcpkg_executable(vcpkg_root):
-        sys.stderr.write(f"[Vcpkg Error] bootstrap failed (exit {process.return_code}):\n"
-                         f"{process.stderr.strip() or process.stdout.strip()}\n")
+        output.problem(Problem(f"bootstrap failed (exit {process.return_code}):\n"
+                         f"{process.stderr.strip() or process.stdout.strip()}"))
         return False
     return True
 
@@ -623,21 +615,19 @@ def _bootstrap_vcpkg(tools_dir: Path, git_url: str, git_commit: str, git_exe: st
     tools_dir.parent.mkdir(parents=True, exist_ok=True)
     _remove_incomplete_vcpkg_tree(tools_dir)
 
-    print(f"[Vcpkg] Cloning into {tools_dir}...", file=sys.stderr)
-    print(f"[Vcpkg] Using git: {git_exe}", file=sys.stderr)
+    output.detail(f"[Vcpkg] Cloning into {tools_dir}...")
+    output.detail(f"[Vcpkg] Using git: {git_exe}")
 
     clone = run_git(["clone", git_url, str(tools_dir)])
     if clone.return_code != 0:
-        sys.stderr.write(
-            f"[Vcpkg Error] git clone failed:\n{clone.stderr.strip() or clone.stdout.strip()}\n"
-        )
+        output.problem(Problem(f"git clone failed:\n{clone.stderr.strip() or clone.stdout.strip()}"))
         _remove_incomplete_vcpkg_tree(tools_dir)
         return False
 
     try:
         checkout_pin_commit(tools_dir, git_commit, shallow=False)   # 판 데이터베이스가 git 이력을 읽으므로 얕게 받지 않는다
     except RuntimeError as error:
-        sys.stderr.write(f"[Vcpkg Error] {error}\n")
+        output.problem(Problem(f"{error}"))
         _remove_incomplete_vcpkg_tree(tools_dir)
         return False
 
@@ -646,22 +636,20 @@ def _bootstrap_vcpkg(tools_dir: Path, git_url: str, git_commit: str, git_exe: st
     bootstrap_cmd = platform_script_command(bootstrap)
 
     if not bootstrap.is_file():
-        sys.stderr.write(f"[Vcpkg Error] bootstrap script missing: {bootstrap}\n")
+        output.problem(Problem(f"bootstrap script missing: {bootstrap}"))
         _remove_incomplete_vcpkg_tree(tools_dir)
         return False
 
-    print(f"[Vcpkg] Running {bootstrap.name}...", file=sys.stderr)
+    output.detail(f"[Vcpkg] Running {bootstrap.name}...")
     bootstrap_process = run_process(bootstrap_cmd, cwd=tools_dir)
     if bootstrap_process.return_code != 0:
-        sys.stderr.write(
-            f"[Vcpkg Error] bootstrap failed (exit {bootstrap_process.return_code}):\n"
-            f"{bootstrap_process.stderr.strip() or bootstrap_process.stdout.strip()}\n"
-        )
+        output.problem(Problem(f"bootstrap failed (exit {bootstrap_process.return_code}):\n"
+            f"{bootstrap_process.stderr.strip() or bootstrap_process.stdout.strip()}"))
         _remove_incomplete_vcpkg_tree(tools_dir)
         return False
 
     if not is_vcpkg_root(tools_dir):
-        sys.stderr.write("[Vcpkg Error] bootstrap finished but vcpkg.cmake is missing.\n")
+        output.problem(Problem("bootstrap finished but vcpkg.cmake is missing."))
         _remove_incomplete_vcpkg_tree(tools_dir)
         return False
     return True
@@ -686,7 +674,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
             if ensure_git_on_path() is None:
                 raise RuntimeError(f"[Vcpkg] git not found — cannot check that {tools_dir} is at {git_commit}")
             checkout_pin_commit(tools_dir, git_commit, shallow=False)
-            print(f"[Vcpkg] Using project kit: {tools_dir}", file=sys.stderr)
+            output.detail(f"[Vcpkg] Using project kit: {tools_dir}")
         # 다른 OS 에서 부트스트랩한 트리면 이 OS 의 실행 파일이 없다. 설치를 요청받았으면 그 자리에서 부트스트랩하고, 아니면 알리기만 한다
         # (CMake 툴체인이 configure 때 스스로 부트스트랩한다). 프로젝트가 고정한 트리는 실행 파일의 판도 맞춘다(바깥 vcpkg 는 사용자의 것이라 건드리지 않는다).
         is_usable = is_vcpkg_executable_current(tools_dir) if found_root == tools_dir else _has_vcpkg_executable(Path(found_root))
@@ -695,8 +683,8 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
                 if not _run_bootstrap_script(Path(found_root)):
                     return None
             else:
-                sys.stderr.write(f"[Vcpkg] {found_root} has no current vcpkg executable for this OS — "
-                                 "run py -3 -m Scripts setup --install to bootstrap it here (CMake configure also bootstraps it).\n")
+                output.problem(Problem(f"{found_root} has no current vcpkg executable for this OS — "
+                                 "run py -3 -m Scripts setup --install to bootstrap it here (CMake configure also bootstraps it).", severity=Severity.WARNING))
         return Path(record_engine_path(KEY_VCPKG_ROOT, found_root))
 
     if not auto_bootstrap_enabled(
@@ -705,19 +693,15 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
         ENV_SW_VCPKG_AUTO_BOOTSTRAP,
         search=search,
     ):
-        sys.stderr.write(
-            "[Vcpkg] vcpkg not found. Set VCPKG_ROOT, use Tools/vcpkg, "
-            "or py -3 -m Scripts setup --install / vcpkg_auto_bootstrap / SW_VCPKG_AUTO_BOOTSTRAP.\n"
-        )
+        output.problem(Problem("vcpkg not found. Set VCPKG_ROOT, use Tools/vcpkg, "
+            "or py -3 -m Scripts setup --install / vcpkg_auto_bootstrap / SW_VCPKG_AUTO_BOOTSTRAP."))
         return None
 
     git_exe = ensure_git_on_path()
     if git_exe is None:
-        sys.stderr.write(
-            "[Vcpkg Error] git not found on PATH (or typical Git for Windows locations).\n"
+        output.problem(Problem("git not found on PATH (or typical Git for Windows locations).\n"
             "  Install Git for Windows, or add git to PATH, then re-run CMake configure / "
-            "py -3 -m Scripts setup --install.\n"
-        )
+            "py -3 -m Scripts setup --install."))
         return None
 
     git_url = str(search[KEY_VCPKG_GIT_URL])
@@ -782,8 +766,8 @@ class PlatformSdk:
         checkout_pin_commit(root, commit, shallow=True)
         tool = str(root / ("emsdk.bat" if is_windows_host() else "emsdk"))
         for action in ("install", "activate"):
-            _require_succeeded(run_process([tool, action, version], cwd=root, capture=False), f"emsdk {action} {version}")
-        print(f"[PlatformSdk] emsdk {version}: {root}")
+            _require_succeeded(output.run_child([tool, action, version], cwd=root), f"emsdk {action} {version}")
+        output.detail(f"[PlatformSdk] emsdk {version}: {root}")
         return root
 
     def install_jdk(self) -> Path:
@@ -833,11 +817,11 @@ class PlatformSdk:
             f"build-tools/{self.require('android_build_tools')}": root / "build-tools" / self.require("android_build_tools"),
             "platform-tools": root / "platform-tools",
         }
-        _require_succeeded(run_process([android_cli, f"--sdk={root}", "sdk", "install", *packages], capture=False, environment=env), "android sdk install")
+        _require_succeeded(output.run_child([android_cli, f"--sdk={root}", "sdk", "install", *packages], environment=env), "android sdk install")
         missing = [name for name, folder in packages.items() if not folder.is_dir()]
         if missing:
             raise RuntimeError(f"[PlatformSdk] Android packages not installed after `android sdk install`: {', '.join(missing)}")
-        print(f"[PlatformSdk] Android SDK: {root} (NDK {self.require('android_ndk_version')}, JDK {java_home})")
+        output.detail(f"[PlatformSdk] Android SDK: {root} (NDK {self.require('android_ndk_version')}, JDK {java_home})")
         return root
 
 
@@ -858,4 +842,4 @@ class PlatformSdk:
                 list_mismatch.append(f"{preset_name}.{section}.{key} = {actual} (expected {expected})")
         if list_mismatch:
             raise ValueError("[PlatformSdk] CMakePresets.json does not match Config/Environment/SearchPaths: " + "; ".join(list_mismatch))
-        print("[PlatformSdk] presets match the configured emsdk · NDK")
+        output.detail("[PlatformSdk] presets match the configured emsdk · NDK")

@@ -12,6 +12,7 @@ import re
 import tokenize
 from typing import Mapping, Sequence
 
+from common.command_output import Problem
 from common.content_layout import AUTOMATION, AUTOSAVE, load_domain_roles
 from common.cpp_text import CPP_COMMENT, CPP_TOKEN, find_function_spans, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
@@ -241,66 +242,70 @@ def _find_state_facts(path: str, code: str) -> list[tuple[str, str, str]]:
     return facts + [("stateRegistered", match.group(1) or match.group(2), path) for match in STATE_REGISTRATION.finditer(code)]
 
 
-def _find_unregistered_state(found: Mapping[str, list[tuple[str, str, str]]]) -> list[str]:
-    facts = [item for items in found.values() for item in items]
+def _find_unregistered_state(found: Mapping[str, list[tuple]]) -> list[Problem]:
+    facts = [item for items in found.values() for item in items if item[0] in STATE_FACTS]
     registered = {name for category, name, _ in facts if category == "stateRegistered"}
-    return [f"{path}: {name} 는 상태 직렬화를 선언했는데 코덱에 올리지 않아 상태가 조용히 빠진다 — 컴포넌트 .cpp 에 `SW_COMPONENT_STATE_CODEC( {name} )` 을 둔다"
+    return [Problem(f"{name} 는 상태 직렬화를 선언했는데 코덱에 올리지 않아 상태가 조용히 빠진다 — 컴포넌트 .cpp 에 `SW_COMPONENT_STATE_CODEC( {name} )` 을 둔다", path)
             for category, name, path in facts if category == "stateDeclared" and name not in registered]
 
 
-def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
-    """파일 하나의 (규칙, 예외 열쇠, 설명) 들을 돌려준다."""
+def _collect_violations(file: SourceFile) -> list[tuple[str, str, str, int]]:
+    """파일 하나의 (규칙, 예외 열쇠, 설명, 줄) 들을 돌려준다 — 줄을 재지 않는 규칙은 1 이다."""
     path = file.path
     code = CPP_COMMENT.sub("", file.text)
-    list_violation: list[tuple[str, str, str]] = []
+    list_violation: list[tuple[str, str, str, int]] = []
+
+    def record(rule: str, key: str, message: str, line: int = 1) -> None:
+        list_violation.append((rule, key, message, line))
+
     if not path.startswith("Source/Core/"):
         for enum_name in _find_same_spelling_switches(code):
-            list_violation.append(("enumNameSwitch", f"{path}|{enum_name}", f"철자 같은 열거 이름 표({enum_name}) — ENUM() + EnumNameCache::getEnumName"))
+            record("enumNameSwitch", f"{path}|{enum_name}", f"철자 같은 열거 이름 표({enum_name}) — ENUM() + EnumNameCache::getEnumName")
     if FIRST_COMPONENT_PATTERN.search(code):
-        list_violation.append(("firstComponent", path, "첫 컴포넌트 손 찾기 — AutomationComponentWatch::findFirst"))
+        record("firstComponent", path, "첫 컴포넌트 손 찾기 — AutomationComponentWatch::findFirst")
     if ONE_LINE_VALIDATOR_PATTERN.search(code):
-        list_violation.append(("oneLineValidator", path, "스키마만 읽는 한 줄 검사 함수 — AutomationStepSchema::of<TParams>()"))
+        record("oneLineValidator", path, "스키마만 읽는 한 줄 검사 함수 — AutomationStepSchema::of<TParams>()")
     if SAVED_TEXT_PATTERN.search(code):
-        list_violation.append(("savedText", path, "저장 글 칸 — EditSnapshotHistory"))
+        record("savedText", path, "저장 글 칸 — EditSnapshotHistory")
     if LOCAL_PATH_PATTERN.search(code):
-        list_violation.append(("localPathLiteral", path, "기계의 경로 글(드라이브 문자 · /home · /Users) — 배포 바이너리에 남는다. ProcessRoots · UserDataPath · 설정에서 얻는다"))
+        record("localPathLiteral", path, "기계의 경로 글(드라이브 문자 · /home · /Users) — 배포 바이너리에 남는다. ProcessRoots · UserDataPath · 설정에서 얻는다")
     if MAKE_DELTA_PATTERN.search(code):
-        list_violation.append(("makeDelta", path, "부모 차이 손 저장 — AssetSaveUtil::saveDelta"))
+        record("makeDelta", path, "부모 차이 손 저장 — AssetSaveUtil::saveDelta")
     for entrance in _find_id_dropping_entrances(code):
-        list_violation.append(("assetEntrance", f"{path}|{entrance}", f"id 를 버리는 에셋 입구({entrance}) — AssetComposer::withAsset · parseAssetText · parseAssetRoot"))
+        record("assetEntrance", f"{path}|{entrance}", f"id 를 버리는 에셋 입구({entrance}) — AssetComposer::withAsset · parseAssetText · parseAssetRoot")
     if ENGINE_CHILD_PATTERN.search(code):
-        list_violation.append(("engineChildCommand", path, "Process::Command::at 손 명령 — 엔진 자식은 Process::Command::forEngineChild"))
+        record("engineChildCommand", path, "Process::Command::at 손 명령 — 엔진 자식은 Process::Command::forEngineChild")
     if DPI_SCALE_PATTERN.search(code):
-        list_violation.append(("dpiScale", path, "위젯 밖 DPI 배율 곱 — 크기는 EditorPx · EditorWidth · EditorHeight · EditorSize 로 넘긴다"))
+        record("dpiScale", path, "위젯 밖 DPI 배율 곱 — 크기는 EditorPx · EditorWidth · EditorHeight · EditorSize 로 넘긴다")
     if f"/{EDITOR_FOLDER}/" in path and not path.startswith(IMGUI_SIZE_OWNERS):
         for function in sorted(set(IMGUI_SIZE_PATTERN.findall(code))):
-            list_violation.append(("imguiSize", f"{path}|{function}", f"위젯 밖 ImGui::{function} — 크기는 EditorWidth::applyToNextItem · EditorWidgets 의 EditorSize 판으로 넘긴다"))
+            record("imguiSize", f"{path}|{function}", f"위젯 밖 ImGui::{function} — 크기는 EditorWidth::applyToNextItem · EditorWidgets 의 EditorSize 판으로 넘긴다")
     if path.startswith(IMGUI_SIZE_OWNERS) and path.endswith(".h"):
         for name in sorted(set(WIDGET_FLOAT_SIZE_PATTERN.findall(code))):
-            list_violation.append(("widgetFloatSize", f"{path}|{name}", f"위젯 공개 헤더의 맨 float 크기({name}) — EditorPx · EditorWidth · EditorHeight · EditorSize 로 받는다"))
+            record("widgetFloatSize", f"{path}|{name}", f"위젯 공개 헤더의 맨 float 크기({name}) — EditorPx · EditorWidth · EditorHeight · EditorSize 로 받는다")
     if NAME_HASH_KEY_PATTERN.search(code):
-        list_violation.append(("nameHashKey", path, "getHash() 를 손으로 키로 쓴다 — 저장 · 조회 키는 NameHashCollisionMap(같은 해시의 다른 이름을 거절)"))
+        record("nameHashKey", path, "getHash() 를 손으로 키로 쓴다 — 저장 · 조회 키는 NameHashCollisionMap(같은 해시의 다른 이름을 거절)")
     if f"/{EDITOR_FOLDER}/" in path:
         for argument in sorted(set(_get_scan_key(match) for match in EDITOR_SCAN_PATTERN.finditer(code))):
-            list_violation.append(("editorContentScan", f"{path}|{argument}", f"FileUtil 손 훑기({argument}) — 콘텐츠 트리는 EditorContentScan"))
+            record("editorContentScan", f"{path}|{argument}", f"FileUtil 손 훑기({argument}) — 콘텐츠 트리는 EditorContentScan")
     if is_our_cpp(path) and path != STATE_ENTRY_FILE:
         for line, name, message in _find_state_pairs(file.code):
-            list_violation.append(("statePair", f"{path}|{name}", f"{line}줄: {message}"))
+            record("statePair", f"{path}|{name}", message, line)
         for line, function in _find_hand_state_functions(file.code):
-            list_violation.append(("statePair", f"{path}|{function}", f"{line}줄: 상태 바이트 함수 {function} 가 칸을 손으로 맞춘다 — 값 형식에 `SW_DECLARE_STATE_IO()` 를 달고 그 `writeState` · `readState` 로 싣는다"))
+            record("statePair", f"{path}|{function}", f"상태 바이트 함수 {function} 가 칸을 손으로 맞춘다 — 값 형식에 `SW_DECLARE_STATE_IO()` 를 달고 그 `writeState` · `readState` 로 싣는다", line)
     if path.endswith(".cpp"):
         for function, line in _find_literal_names(code):
-            list_violation.append(("frameIntern", f"{path}|{function}", f"프레임 함수({function})에서 리터럴로 이름을 만든다 — 함수 안 static const 로 옮긴다: {line}"))
+            record("frameIntern", f"{path}|{function}", f"프레임 함수({function})에서 리터럴로 이름을 만든다 — 함수 안 static const 로 옮긴다: {line}")
     for function in sorted(set(_find_clearing_reads(file.code))):   # 문자 상수 '{' 가 함수 끝을 밀지 않게 문자열까지 지운 글
-        list_violation.append(("clearBeforeRead", f"{path}|{function}", f"읽기 함수({function})가 `*this` 를 기본값으로 비운다 — 진 다시 읽기가 쓰던 값을 지운다. StagedRead::into 나 지역 값에 읽고 끝에서 옮긴다"))
+        record("clearBeforeRead", f"{path}|{function}", f"읽기 함수({function})가 `*this` 를 기본값으로 비운다 — 진 다시 읽기가 쓰던 값을 지운다. StagedRead::into 나 지역 값에 읽고 끝에서 옮긴다")
     for match in ERROR_TEXT_PATTERN.finditer(file.code):
-        list_violation.append(("errorText", path, f"{get_line_of(file.code, match.start())}줄: Error 를 message() · detail() 로 펼친다 — `%#` 에 Error 를, 글이면 StringUtil::toString( error ), 감싸기는 Error( type, \"문장\", 안쪽 ), 맥락은 prependDetail"))
+        record("errorText", path, "Error 를 message() · detail() 로 펼친다 — `%#` 에 Error 를, 글이면 StringUtil::toString( error ), 감싸기는 Error( type, \"문장\", 안쪽 ), 맥락은 prependDetail", get_line_of(file.code, match.start()))
     return list_violation
 
 
-def _find_hand_written_problems(found: Mapping[str, list[tuple[str, str, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
-    list_problem = [f"{path}: {message} (예외는 {table.path} 의 _{rule} 에 '{key}' 와 까닭)"
-                    for path, list_violation in found.items() for rule, key, message in list_violation if not table.allows("_" + rule, key)]
+def _find_hand_written_problems(found: Mapping[str, list[tuple[str, str, str, int]]], table: ExceptionTable, whole_repo: bool = True) -> list[Problem]:
+    list_problem = [Problem(f"{message} (예외는 {table.path} 의 _{rule} 에 '{key}' 와 까닭)", path, line)
+                    for path, list_violation in found.items() for rule, key, message, line in list_violation if not table.allows("_" + rule, key)]
     return list_problem + table.list_problems(whole_repo)
 
 
@@ -312,20 +317,20 @@ class HandWrittenPart(RulePart):
     skip_parts = SKIP_THIRD_PARTY
     skip_tests = True
 
-    def inspect(self, file: SourceFile) -> list[tuple[str, str, str]]:
+    def inspect(self, file: SourceFile) -> list[tuple]:
         return _collect_violations(file) + _find_state_facts(file.path, file.code)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[str, str, str]]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple]]) -> list[Problem]:
         violations = {path: [item for item in items if item[0] not in STATE_FACTS] for path, items in found.items()}
         # 선언은 헤더, 등록은 다른 파일이라 저장소 전체를 볼 때만 판정한다(일부만 보면 거짓 양성이다).
         unregistered = _find_unregistered_state(found) if scope.whole_repo else []
         return _find_hand_written_problems(violations, self.load_exceptions(*SECTIONS), scope.whole_repo) + unregistered
 
     def self_check(self) -> None:
-        def violations(path: str, text: str) -> list[tuple[str, str, str]]:
+        def violations(path: str, text: str) -> list[tuple[str, str, str, int]]:
             return _collect_violations(SourceFile(path, text))
 
-        def problems(path: str, text: str, **sections: dict[str, str]) -> list[str]:
+        def problems(path: str, text: str, **sections: dict[str, str]) -> list[Problem]:
             return _find_hand_written_problems({path: violations(path, text)}, ExceptionTable.make(self.id, **{**{section: {} for section in SECTIONS}, **sections}))
 
         same = 'const utf8* f( Type k ) { switch ( k )\n{\ncase Type::Aa: return "Aa";\ncase Type::Bb: return "Bb";\n}\n}'
@@ -338,7 +343,7 @@ class HandWrittenPart(RulePart):
         assert problems("Source/Core/a.cpp", same) == []
         assert problems("Source/A/a.cpp", same, _enumNameSwitch={"Source/A/a.cpp|Type": "이유"}) == []
         stale = problems("Source/A/a.cpp", "int x;", _enumNameSwitch={"Source/A/a.cpp|Type": "이유"})
-        assert len(stale) == 1 and "낡은" in stale[0], stale
+        assert len(stale) == 1 and "낡은" in str(stale[0]), stale
         validator = ("static expected<void> validateX( const AutomationStep& step )\n{\n    const expected<MyParams> read = step.readProperties<MyParams>();\n"
                      "    if ( read.has_value() == false )\n        return unexpected( read.error() );\n    return {};\n}")
         assert [v[0] for v in violations("Source/A/a.cpp", validator)] == ["oneLineValidator"]
@@ -504,11 +509,11 @@ IMGUI_PATTERNS = tuple((group, hint, re.compile(r"\bImGui\s*::\s*(" + "|".join(n
 IMGUI_ALIAS_PATTERN = re.compile(r"\busing\s+namespace\s+(?:::)?ImGui\b|\bnamespace\s+\w+\s*=\s*(?:::)?ImGui\b|\busing\s+(?:::)?ImGui\s*::|\bnamespace\s+ImGui\s*\{")
 
 
-def _find_imgui_call_problems(path: str, text: str) -> list[str]:
+def _find_imgui_call_problems(path: str, text: str) -> list[Problem]:
     code = CPP_COMMENT.sub(lambda match: "\n" * match.group(0).count("\n"), text)   # 줄 번호를 지킨다. 전처리 줄(매크로 몸)은 남긴다
-    list_problem = [f"{path}:{get_line_of(code, match.start())}: ImGui::{match.group(1)} 를 직접 부른다 — {hint}"
+    list_problem = [Problem(f"ImGui::{match.group(1)} 를 직접 부른다 — {hint}", path, get_line_of(code, match.start()))
                     for group, hint, pattern in IMGUI_PATTERNS if path not in IMGUI_CALL_OWNERS[group] for match in pattern.finditer(code)]
-    return list_problem + [f"{path}:{get_line_of(code, match.start())}: ImGui 이름공간을 연다 — `ImGui::` 를 붙여 부른다(금지 판정이 그 접두를 본다)"
+    return list_problem + [Problem("ImGui 이름공간을 연다 — `ImGui::` 를 붙여 부른다(금지 판정이 그 접두를 본다)", path, get_line_of(code, match.start()))
                            for match in IMGUI_ALIAS_PATTERN.finditer(code)]
 
 
@@ -520,11 +525,11 @@ class ImGuiCallsPart(RulePart):
     skip_parts = SKIP_THIRD_PARTY
     skip_tests = True
 
-    def inspect(self, file: SourceFile) -> list[str]:
+    def inspect(self, file: SourceFile) -> list[Problem]:
         return _find_imgui_call_problems(file.path, file.text) if f"/{EDITOR_FOLDER}/" in file.path else []
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
-        missing = [f"{owner}: 없는 파일 — IMGUI_CALL_OWNERS 를 고친다" for owners in IMGUI_CALL_OWNERS.values() for owner in owners if not (self.root / owner).is_file()]
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
+        missing = [Problem("없는 파일 — IMGUI_CALL_OWNERS 를 고친다", owner) for owners in IMGUI_CALL_OWNERS.values() for owner in owners if not (self.root / owner).is_file()]
         return [problem for list_found in found.values() for problem in list_found] + missing
 
     def self_check(self) -> None:
@@ -638,9 +643,9 @@ def _count_types(code: str) -> dict[str, int]:
     return {category: count for category, count in counts.items() if count > 0}
 
 
-def _find_result_type_problems(found: Mapping[str, Mapping[str, int]], table: ExceptionTable, whole_repo: bool) -> list[str]:
+def _find_result_type_problems(found: Mapping[str, Mapping[str, int]], table: ExceptionTable, whole_repo: bool) -> list[Problem]:
     """어느 파일이나 0 이어야 한다(예외 `경로|종류` 말고)."""
-    list_problem = [f"{path}: {category} {count} — 0 이어야 한다: {ADVICE[category]}" for path, counts in found.items() for category, count in counts.items()
+    list_problem = [Problem(f"{category} {count} — 0 이어야 한다: {ADVICE[category]}", path) for path, counts in found.items() for category, count in counts.items()
                     if not table.allows("_exemptions", f"{path}|{category}")]
     return list_problem + table.list_problems(whole_repo)
 
@@ -655,7 +660,7 @@ class ResultTypesPart(RulePart):
     def inspect(self, file: SourceFile) -> dict[str, int]:
         return _count_types(file.code)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, Mapping[str, int]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, Mapping[str, int]]) -> list[Problem]:
         return _find_result_type_problems(found, self.load_exceptions("_exemptions"), scope.whole_repo)
 
     def self_check(self) -> None:
@@ -1048,25 +1053,25 @@ def _find_macro_statics(text: str) -> list[int]:
             if re.search(r"\bstatic\b(?!_assert|_cast)\s+(?!constexpr|const\b|inline\b)[\w:<>]+[^;\\]*\bs_\w+", m.group(0)) and "{" in m.group(0) and re.search(r"\)\s*\\?\s*\{", m.group(0))]
 
 
-def _find_mutable_static_problems(found: Mapping[str, list[tuple[int, str, str, str]]], table: ExceptionTable, whole_repo: bool) -> list[str]:
+def _find_mutable_static_problems(found: Mapping[str, list[tuple[int, str, str, str]]], table: ExceptionTable, whole_repo: bool) -> list[Problem]:
     """찾은 정적 저장소 · 접근자 가운데 예외 표에 없는 것과 낡은 예외 줄입니다."""
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for path, list_static in found.items():
         for line, where, name, statement in list_static:
             if where == "macro":
-                list_problem.append(f"{path}:{line}: 매크로 본문의 함수 정적 가변 변수 — 정적 등록은 공통 틀 매크로(SW_DEFINE_REGISTRY · SW_DEFINE_SUBSCRIPTION_TARGET)를 감싼다")
+                list_problem.append(Problem("매크로 본문의 함수 정적 가변 변수 — 정적 등록은 공통 틀 매크로(SW_DEFINE_REGISTRY · SW_DEFINE_SUBSCRIPTION_TARGET)를 감싼다", path, line))
             elif where == "lookup":
-                list_problem.append(f"{path}:{line}: 찾기 창구 `{name}` 의 정의가 없다 — 옮기거나 지웠으면 code_patterns.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다")
+                list_problem.append(Problem(f"찾기 창구 `{name}` 의 정의가 없다 — 옮기거나 지웠으면 code_patterns.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다", path, line))
             elif where == "accessor":
                 if not table.allows("_staticAccessors", f"{path}|{name}"):
-                    list_problem.append(f"{path}:{line}: 단일체 창구 `{statement}` — 값은 주인(패널 · 도구 · 서브시스템 · 컨텍스트)의 멤버로 두고 참조로 넘긴다. 범위가 소유한 서비스는 getSubsystem<T>() · "
-                                        f"findSubsystem<T>()(에디터 View 는 findInEditorScope<T>())로 찾는다. 정말 프로세스 바닥이면 {table.hint('_staticAccessors')}")
+                    list_problem.append(Problem(f"단일체 창구 `{statement}` — 값은 주인(패널 · 도구 · 서브시스템 · 컨텍스트)의 멤버로 두고 참조로 넘긴다. 범위가 소유한 서비스는 getSubsystem<T>() · "
+                                                f"findSubsystem<T>()(에디터 View 는 findInEditorScope<T>())로 찾는다. 정말 프로세스 바닥이면 {table.hint('_staticAccessors')}", path, line))
             elif where in ("deferred", "dynamic") and not table.allows("_statics", f"{path}|{name}"):
                 when = "처음 부르는 스레드가" if where == "deferred" else "정적 초기화 차례(main 전, TU 순서 없음)에"
-                list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} `{statement}` — {when} 값을 읽는다(설정 파일이면 렌더 스레드 · 워커가 디스크를 읽고, 엔진을 다시 세워도 옛 값이 남는다). "
-                                    f"엔진 기본값은 EngineDefaultSettings, 기동 전 · 도구 값은 호스트의 초기화 단계가 읽어 주인(서비스 · 서브시스템)이 쥔다. 상수 표 · OS 함수 찾기면 {table.hint('_statics')}")
+                list_problem.append(Problem(f"{WHERE_TEXT[where]} `{statement}` — {when} 값을 읽는다(설정 파일이면 렌더 스레드 · 워커가 디스크를 읽고, 엔진을 다시 세워도 옛 값이 남는다). "
+                                            f"엔진 기본값은 EngineDefaultSettings, 기동 전 · 도구 값은 호스트의 초기화 단계가 읽어 주인(서비스 · 서브시스템)이 쥔다. 상수 표 · OS 함수 찾기면 {table.hint('_statics')}", path, line))
             elif where not in ("deferred", "dynamic") and not table.allows("_statics", f"{path}|{name}"):
-                list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} 가변 변수 `{statement}` — 주인 객체(서비스 · 매니저 · 디바이스 · 레지스트리)의 멤버로, 정적 등록이면 SW_DEFINE_REGISTRY · SW_DEFINE_SUBSCRIPTION_TARGET 으로, 정말 프로세스 바닥이면 {table.hint('_statics')}")
+                list_problem.append(Problem(f"{WHERE_TEXT[where]} 가변 변수 `{statement}` — 주인 객체(서비스 · 매니저 · 디바이스 · 레지스트리)의 멤버로, 정적 등록이면 SW_DEFINE_REGISTRY · SW_DEFINE_SUBSCRIPTION_TARGET 으로, 정말 프로세스 바닥이면 {table.hint('_statics')}", path, line))
     return list_problem + table.list_problems(whole_repo)
 
 
@@ -1085,10 +1090,10 @@ class MutableStaticsPart(RulePart):
                          if shape not in ("own-const", "foreign") or file.path.endswith(HEADER_SUFFIXES)]  # `.cpp` 안의 const 표(이름 해시 묶음)는 그 파일 밖에서 보이지 않는다
         return _find_mutable_statics(file.code) + list_accessor + [(line, "macro", "", "") for line in list_macro]
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str, str, str]]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str, str, str]]]) -> list[Problem]:
         table = self.load_exceptions("_statics", "_staticAccessors")
         list_gone = [path for path in SERVICE_LOOKUP_DEFINITIONS if not (get_project_root() / path).is_file()] if scope.whole_repo else []
-        return _find_mutable_static_problems(found, table, scope.whole_repo) + [f"{path}:1: 찾기 창구 헤더가 없다 — code_patterns.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다" for path in list_gone]
+        return _find_mutable_static_problems(found, table, scope.whole_repo) + [Problem("찾기 창구 헤더가 없다 — code_patterns.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다", path, 1) for path in list_gone]
 
     def self_check(self) -> None:
         def statics(code: str) -> list[str]:
@@ -1177,7 +1182,7 @@ class MutableStaticsPart(RulePart):
         assert accessors("template <typename T, bool bOpen = true> T parse(); template <typename T> vector<T>& f( int a ); void g() { struct A { static A& get(); }; }") == []
         table = ExceptionTable.make("code-patterns", _statics={}, _staticAccessors={"Source/A.h|A::get": "까닭"})
         problems = _find_mutable_static_problems({"Source/A.h": [(1, "accessor", "A::get", "static A& get()")], "Source/B.h": [(2, "accessor", "B::get", "static B& get()")]}, table, whole_repo=True)
-        assert len(problems) == 1 and problems[0].startswith("Source/B.h:2: 단일체 창구")
+        assert len(problems) == 1 and (problems[0].path, problems[0].line) == ("Source/B.h", 2) and problems[0].message.startswith("단일체 창구")
 
         # 찾기 창구의 정의 자리: 그 헤더에서 범위 형식의 정적 함수 템플릿 하나씩만 지나간다
         def filtered(path: str, code: str) -> list[tuple[str, str]]:
@@ -1192,7 +1197,7 @@ class MutableStaticsPart(RulePart):
             ("keyed", "A::findSubsystem"), ("own", "A::get"), ("keyed", "getSubsystem")]
         assert filtered(lookup_header, "class GameInstanceSubsystem { public: template <class T> static T* findSubsystem(); };") == [("lookup", "GameInstanceSubsystem::getSubsystem")]
         problems = _find_mutable_static_problems({lookup_header: [(1, "lookup", "GameInstanceSubsystem::getSubsystem", "")]}, ExceptionTable.make("code-patterns", _statics={}, _staticAccessors={}), whole_repo=False)
-        assert len(problems) == 1 and "정의가 없다" in problems[0]
+        assert len(problems) == 1 and "정의가 없다" in str(problems[0])
 
 
 # ------------------------------------------------------------------------------
@@ -1225,9 +1230,9 @@ def _to_owner_key(relative: str) -> str:
     return relative.rsplit(".", 1)[0]
 
 
-def _find_thread_owner_problems(found: Mapping[str, list[int]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
-    list_problem = [f"{path}:{list_line[0]}: 표준 · OS 함수로 스레드를 바로 만든다 — 계산 · 짧은 IO 는 `EngineThreadAccess::parallelFor` · 태스크 · 스테이지로,"
-                    f" OS 를 막고 기다려야 하면 `sw::thread`(주인은 `ThreadCreationKey` 의 친구)로 만든다(그래도 표준 형식이 꼭 있어야 하면 {table.hint('_owners')})"
+def _find_thread_owner_problems(found: Mapping[str, list[int]], table: ExceptionTable, whole_repo: bool = True) -> list[Problem]:
+    list_problem = [Problem("표준 · OS 함수로 스레드를 바로 만든다 — 계산 · 짧은 IO 는 `EngineThreadAccess::parallelFor` · 태스크 · 스테이지로,"
+                            f" OS 를 막고 기다려야 하면 `sw::thread`(주인은 `ThreadCreationKey` 의 친구)로 만든다(그래도 표준 형식이 꼭 있어야 하면 {table.hint('_owners')})", path, list_line[0])
                     for path, list_line in found.items() if not table.allows("_owners", _to_owner_key(path))]
     return list_problem + table.list_problems(whole_repo)
 
@@ -1242,11 +1247,11 @@ class ThreadOwnersPart(RulePart):
     def inspect(self, file: SourceFile) -> list[int]:
         return _find_thread_lines(file)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[int]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[int]]) -> list[Problem]:
         return _find_thread_owner_problems(found, self.load_exceptions("_owners"), scope.whole_repo)
 
     def self_check(self) -> None:
-        def find_case_problems(path: str, text: str, *list_owner: str) -> list[str]:
+        def find_case_problems(path: str, text: str, *list_owner: str) -> list[Problem]:
             list_line = _find_thread_lines(SourceFile(path, text))
             return _find_thread_owner_problems({path: list_line} if list_line else {}, ExceptionTable.make(self.id, _owners={owner: "까닭" for owner in list_owner}))
 
@@ -1262,7 +1267,7 @@ class ThreadOwnersPart(RulePart):
         comment = "// std::thread( &A::run, this ) 는 쓰지 않는다\nconst char* p = \"std::thread\";\n"
         assert find_case_problems("Source/A.cpp", comment) == [], "주석 · 문자열은 통과해야 한다"
         stale = find_case_problems("Source/A.cpp", "void f();\n", "Source/A")
-        assert len(stale) == 1 and "낡은 예외 _owners 'Source/A'" in stale[0], "더는 스레드를 만들지 않는 항목은 낡은 예외다"
+        assert len(stale) == 1 and "낡은 예외 _owners 'Source/A'" in str(stale[0]), "더는 스레드를 만들지 않는 항목은 낡은 예외다"
 
 
 # ------------------------------------------------------------------------------
@@ -1298,9 +1303,9 @@ PLATFORM_ONLY = re.compile(r"^!?defined\( SW_PLATFORM_\w+ \)(?: \|\| !?defined\(
 NEGATED = re.compile(r"!\s*defined\(\s*SW_PLATFORM_\w+\s*\)")
 
 
-def _find_platform_chain_problems(path: str, text: str) -> list[str]:
+def _find_platform_chain_problems(path: str, text: str) -> list[Problem]:
     """글 하나의 사슬 모양 위반을 돌려준다."""
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     lines = text.split("\n")
     stack: list[list[tuple[str, str, int]]] = []
     for line_number, line in enumerate(lines, 1):
@@ -1313,7 +1318,7 @@ def _find_platform_chain_problems(path: str, text: str) -> list[str]:
         if keyword in ("ifdef", "ifndef"):
             condition = f"{'!' if keyword == 'ifndef' else ''}defined( {condition} )"
         if keyword in ("if", "ifdef", "ifndef", "elif") and NEGATED.search(condition):
-            list_problem.append(f"{path}:{line_number}: `!defined( SW_PLATFORM_* )` 는 새 플랫폼까지 삼킨다 — SW_PLATFORM_POSIX 나 플랫폼을 이름으로 적는다")
+            list_problem.append(Problem("`!defined( SW_PLATFORM_* )` 는 새 플랫폼까지 삼킨다 — SW_PLATFORM_POSIX 나 플랫폼을 이름으로 적는다", path, line_number))
         if keyword in ("if", "ifdef", "ifndef"):
             stack.append([(keyword, condition, line_number)])
         elif keyword in ("elif", "else"):
@@ -1325,9 +1330,9 @@ def _find_platform_chain_problems(path: str, text: str) -> list[str]:
                 continue
             last = chain[-1]
             if last[0] != "else":
-                list_problem.append(f"{path}:{chain[0][2]}: 플랫폼 사슬에 `#else` 가 없어 새 플랫폼에서 몸이 조용히 빈다 — `#else` + `#error` 로 끝낸다")
+                list_problem.append(Problem("플랫폼 사슬에 `#else` 가 없어 새 플랫폼에서 몸이 조용히 빈다 — `#else` + `#error` 로 끝낸다", path, chain[0][2]))
             elif not any(body.lstrip().startswith("#error") for body in lines[last[2]:line_number - 1]):
-                list_problem.append(f"{path}:{last[2]}: 플랫폼 사슬의 `#else` 가 몸을 가진다(남은 플랫폼을 가정한다) — `#elif defined( SW_PLATFORM_POSIX )` 처럼 이름으로 적고 `#else` + `#error` 로 끝낸다")
+                list_problem.append(Problem("플랫폼 사슬의 `#else` 가 몸을 가진다(남은 플랫폼을 가정한다) — `#elif defined( SW_PLATFORM_POSIX )` 처럼 이름으로 적고 `#else` + `#error` 로 끝낸다", path, last[2]))
     return list_problem
 
 
@@ -1366,9 +1371,9 @@ def _is_cmake_platform_only(condition: str) -> bool:
     return bool(list_atom) and all(CMAKE_PLATFORM_ATOM.match(atom) for atom in list_atom)
 
 
-def _find_cmake_problems_in_text(path: str, text: str) -> list[str]:
+def _find_cmake_problems_in_text(path: str, text: str) -> list[Problem]:
     """CMake 글 하나의 플랫폼 사슬 위반을 돌려준다."""
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     lines = text.split("\n")
     stack: list[list[tuple[str, str, int]]] = []
     for line_number, line in enumerate(lines, 1):
@@ -1389,33 +1394,33 @@ def _find_cmake_problems_in_text(path: str, text: str) -> list[str]:
                 continue
             if first[1].strip().startswith("NOT") and len(chain) == 1:
                 if not all(CMAKE_GUARD_BODY.match(body) for body in lines[first[2]:line_number - 1]):
-                    list_problem.append(f"{path}:{first[2]}: 플랫폼 부정(`if(NOT WIN32)`)이 몸을 가진다(남은 플랫폼을 가정한다) — 플랫폼을 이름으로 적고 `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다")
+                    list_problem.append(Problem("플랫폼 부정(`if(NOT WIN32)`)이 몸을 가진다(남은 플랫폼을 가정한다) — 플랫폼을 이름으로 적고 `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다", path, first[2]))
                 continue
             if len(chain) < 2:
                 continue
             last = chain[-1]
             if last[0] != "else":
-                list_problem.append(f"{path}:{first[2]}: 플랫폼 사슬에 `else()` 가 없어 새 플랫폼에서 몸이 조용히 빈다 — `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다")
+                list_problem.append(Problem("플랫폼 사슬에 `else()` 가 없어 새 플랫폼에서 몸이 조용히 빈다 — `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다", path, first[2]))
             elif not any(CMAKE_FATAL.match(body) for body in lines[last[2]:line_number - 1]):
-                list_problem.append(f"{path}:{last[2]}: 플랫폼 사슬의 `else()` 가 몸을 가진다(남은 플랫폼을 가정한다) — `elseif(UNIX)` 처럼 이름으로 적고 `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다")
+                list_problem.append(Problem("플랫폼 사슬의 `else()` 가 몸을 가진다(남은 플랫폼을 가정한다) — `elseif(UNIX)` 처럼 이름으로 적고 `else()` + `sw_log(<단계> FATAL_ERROR …)` 로 끝낸다", path, last[2]))
     return list_problem
 
 
-def _find_python_problems_in_text(path: str, text: str) -> list[str]:
+def _find_python_problems_in_text(path: str, text: str) -> list[Problem]:
     """스크립트 하나가 호스트 OS 를 표 밖에서 묻는 줄을 돌려준다."""
     if path == "Scripts/lint/rules/code_patterns.py":   # 이 린트(질의 낱말을 글로 든다)
         return []
-    list_problem: list[str] = []
+    list_problem: list[Problem] = []
     for line_number, line in enumerate(text.split("\n"), 1):
         code = line.split("#")[0]
         if path != PYTHON_HOST_TABLE and PYTHON_HOST_QUERY.search(code):
-            list_problem.append(f"{path}:{line_number}: 호스트 OS 를 직접 묻는다 — `common/host_platform.py`(isWindowsHost · kHost · executableName)를 쓴다")
+            list_problem.append(Problem("호스트 OS 를 직접 묻는다 — `common/host_platform.py`(isWindowsHost · kHost · executableName)를 쓴다", path, line_number))
         if path != PYTHON_GIT_ENTRANCE and PYTHON_DIRECT_GIT.search(code):
-            list_problem.append(f"{path}:{line_number}: git 을 직접 띄운다 — `common/git.py` 의 runGit(물려받은 GIT_DIR · GIT_INDEX_FILE 을 뺀다)을 쓴다. 커밋 훅이 넘긴"
-                               " 환경을 물려받으면 다른 저장소를 가리킨 명령이 훅의 저장소를 건드린다")
+            list_problem.append(Problem("git 을 직접 띄운다 — `common/git.py` 의 runGit(물려받은 GIT_DIR · GIT_INDEX_FILE 을 뺀다)을 쓴다. 커밋 훅이 넘긴"
+                               " 환경을 물려받으면 다른 저장소를 가리킨 명령이 훅의 저장소를 건드린다", path, line_number))
         elif path.startswith("Scripts/") and PYTHON_DIRECT_PROCESS.search(code):
-            list_problem.append(f"{path}:{line_number}: {PROCESS_PROBLEM} — `common/run_process.py` 의 run_process(기다림) · spawn_process(기다리지 않음)를 쓴다(UTF-8 출력,"
-                               " 못 띄움을 결과 칸으로). 입구 구현이면 Scripts/lint/tables/CodePatterns.json 의 _processEntrance 에 까닭과 함께 적는다")
+            list_problem.append(Problem(f"{PROCESS_PROBLEM} — `common/run_process.py` 의 run_process(기다림) · spawn_process(기다리지 않음)를 쓴다(UTF-8 출력,"
+                               " 못 띄움을 결과 칸으로). 입구 구현이면 Scripts/lint/tables/CodePatterns.json 의 _processEntrance 에 까닭과 함께 적는다", path, line_number))
     return list_problem
 
 
@@ -1427,20 +1432,20 @@ def _is_build_file(path: str) -> bool:
             or (path.startswith("Scripts/") and path.endswith(".sh")))
 
 
-def _find_shell_problems_in_text(path: str, text: str) -> list[str]:
+def _find_shell_problems_in_text(path: str, text: str) -> list[Problem]:
     """셸 스크립트 하나가 git 을 띄우는 줄."""
-    return [f"{path}:{line_number}: 셸이 git 을 띄운다 — 파이썬 Scripts 의 runGit 을 부르는 단계로 옮긴다({GIT_HINT})"
+    return [Problem(f"셸이 git 을 띄운다 — 파이썬 Scripts 의 runGit 을 부르는 단계로 옮긴다({GIT_HINT})", path, line_number)
             for line_number, line in enumerate(text.split("\n"), 1) if SHELL_DIRECT_GIT.search(line.split("#")[0])]
 
 
-def _find_cmake_git_problems_in_text(path: str, text: str) -> list[str]:
+def _find_cmake_git_problems_in_text(path: str, text: str) -> list[Problem]:
     """CMake 글 하나가 git 을 띄우는 자리."""
     code = "\n".join(line.split("#")[0] for line in text.split("\n"))
-    return [f"{path}:{get_line_of(code, match.start())}: CMake 가 git 을 띄운다 — 파이썬 Scripts 의 runGit 을 부르는 단계로 옮긴다({GIT_HINT})"
+    return [Problem(f"CMake 가 git 을 띄운다 — 파이썬 Scripts 의 runGit 을 부르는 단계로 옮긴다({GIT_HINT})", path, get_line_of(code, match.start()))
             for match in CMAKE_DIRECT_GIT.finditer(code)]
 
 
-def _find_build_problems(path: str, text: str) -> list[str]:
+def _find_build_problems(path: str, text: str) -> list[Problem]:
     if path.endswith(".py"):
         return _find_python_problems_in_text(path, text)
     if path.endswith(".sh"):
@@ -1454,17 +1459,17 @@ class PlatformChainsPart(RulePart):
     def selects(self, path: str) -> bool:
         return (path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES)) or _is_build_file(path)
 
-    def inspect(self, file: SourceFile) -> list[str]:
+    def inspect(self, file: SourceFile) -> list[Problem]:
         if _is_build_file(file.path):
             return _find_build_problems(file.path, file.text)
         return _find_platform_chain_problems(file.path, file.text) if "SW_PLATFORM_" in file.text else []
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
         table = self.load_exceptions("_exemptPaths", "_processEntrance")
         platform_folders = list_platform_folders(self.root)
         # 예외는 걸린 것이 있는 파일에만 묻는다 — 그래야 아무것도 막지 않는 앞머리 줄이 낡은 줄로 남는다
         list_problem = [problem for path, list_found in found.items() if list_found and (_is_build_file(path) or not _is_exempt(path, table, platform_folders))
-                        for problem in list_found if PROCESS_PROBLEM not in problem or table.allows("_processEntrance", path) is False]
+                        for problem in list_found if PROCESS_PROBLEM not in Problem(*problem).message or table.allows("_processEntrance", path) is False]
         return list_problem + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:
@@ -1504,7 +1509,7 @@ class PlatformChainsPart(RulePart):
         assert len(_find_build_problems("Scripts/a.py", "x = subprocess.check_output([\"git\", \"rev-parse\"])\n")) == 1, "git 직접 띄우기(큰따옴표)"
         assert len(_find_build_problems("Scripts/a.py", "shell(f'cd {CLONE} && git fetch -q')\n")) == 1, "셸 글 안의 git"
         assert len(_find_build_problems("Scripts/a.py", "shell(f'git -C {CLONE} log')\n")) == 1, "셸 글 git"
-        assert all(PROCESS_PROBLEM in problem for problem in _find_build_problems(PYTHON_GIT_ENTRANCE, "subprocess.run([gitExe, 'status'])\n")), "git 입구 자체(프로세스 입구 예외는 표가 본다)"
+        assert all(PROCESS_PROBLEM in problem.message for problem in _find_build_problems(PYTHON_GIT_ENTRANCE, "subprocess.run([gitExe, 'status'])\n")), "git 입구 자체(프로세스 입구 예외는 표가 본다)"
         assert _find_build_problems("Scripts/a.py", "runGit(['mv', a, b], cwd=root)\n") == [], "입구를 거친 git"
         assert len(_find_build_problems("Scripts/a.sh", "SHA=$(git rev-parse HEAD)\n")) == 1, "셸 $( git"
         assert len(_find_build_problems("Scripts/a.sh", "cd x && git status\n")) == 1, "셸 && git"
@@ -1584,10 +1589,10 @@ def _find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str,
     return list_hit
 
 
-def _find_domain_name_problems(found: Mapping[str, list[tuple[int, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
-    list_problem = [f"{path}:{line}: 도메인 이름 '{hit}' 를 글자로 적었다 — C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`, 파이썬은 "
-                    f"`common.content_layout.load_domain_roles` 로 묻는다(이름은 Config/Build/ContentFolders.json 의 _typeFolders · _domainRoles 하나다."
-                    f" 같은 낱말의 다른 뜻이면 {table.hint('_domainName')})"
+def _find_domain_name_problems(found: Mapping[str, list[tuple[int, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[Problem]:
+    list_problem = [Problem(f"도메인 이름 '{hit}' 를 글자로 적었다 — C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`, 파이썬은 "
+                            f"`common.content_layout.load_domain_roles` 로 묻는다(이름은 Config/Build/ContentFolders.json 의 _typeFolders · _domainRoles 하나다."
+                            f" 같은 낱말의 다른 뜻이면 {table.hint('_domainName')})", path, line)
                     for path, list_hit in found.items() for line, hit in list_hit if not table.allows("_domainName", f"{path}|{hit}")]
     return list_problem + table.list_problems(whole_repo)
 
@@ -1613,7 +1618,7 @@ class DomainNamesPart(RulePart):
             return _find_python_literals(file.text, exact, prefixes)
         return _find_cpp_literals(file.text, exact, prefixes)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str]]]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str]]]) -> list[Problem]:
         return _find_domain_name_problems(found, self.load_exceptions("_domainName"), scope.whole_repo)
 
     def self_check(self) -> None:
@@ -1635,7 +1640,7 @@ class DomainNamesPart(RulePart):
         assert _find_domain_name_problems({"Source/A.h": [(3, "srcb")]}, table) == [], "예외 줄은 통과한다"
         assert len(_find_domain_name_problems({"Source/B.h": [(3, "srcb")]}, ExceptionTable.make(self.id, _domainName={}))) == 1, "예외 밖은 걸린다"
         stale = _find_domain_name_problems({}, ExceptionTable.make(self.id, _domainName={"Source/A.h|srcb": "다른 뜻"}))
-        assert len(stale) == 1 and "낡은 예외" in stale[0], "더는 걸리지 않는 줄은 낡은 예외다"
+        assert len(stale) == 1 and "낡은 예외" in str(stale[0]), "더는 걸리지 않는 줄은 낡은 예외다"
 
 
 # ------------------------------------------------------------------------------
@@ -1709,9 +1714,9 @@ class LoaderHandReadsPart(RulePart):
     def inspect(self, file: SourceFile) -> list[tuple[int, str]]:
         return _find_hand_reads(file.code)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str]]]) -> list[str]:
-        return [f"{path}:{line}: 로더가 문서의 값을 손으로 읽는다({name}) — 값은 `PROPERTY` 구조체로 받는다(`XMLFields` · `JSONFields`). "
-                "출력이 글이나 트리인 가공 코드면 `Serialization/` 폴더로 옮기고, 바깥 명세의 JSON 이면 `JSONDocument{ TextCase::Exact }` 로 읽는다"
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str]]]) -> list[Problem]:
+        return [Problem(f"로더가 문서의 값을 손으로 읽는다({name}) — 값은 `PROPERTY` 구조체로 받는다(`XMLFields` · `JSONFields`). "
+                        "출력이 글이나 트리인 가공 코드면 `Serialization/` 폴더로 옮기고, 바깥 명세의 JSON 이면 `JSONDocument{ TextCase::Exact }` 로 읽는다", path, line)
                 for path, list_read in found.items() for line, name in list_read]
 
     def self_check(self) -> None:

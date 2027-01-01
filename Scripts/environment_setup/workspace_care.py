@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
+from common.command_output import output
 from common.config_file import ConfigError, require_table, require_value
 from common.host_platform import is_windows_host
 from common.include_graph import SOURCE_EXTENSIONS, expand_unity_entries, iterate_files, read_database, read_other_platform_folders
@@ -83,8 +84,8 @@ class ClangdDbCommand(Command):
         path = _write_database(main_root, list_expanded)
         list_missing = find_missing_sources(main_root, list_expanded)
         count_by_folder = Counter(Path(missing).parts[1] for missing in list_missing)
-        print(f"[clangd-db] {args.preset}: 항목 {len(list_entry)} → {len(list_expanded)} → {path}")
-        print(f"[clangd-db] Source .cpp 가운데 DB 에 없는 것 {len(list_missing)} 개(다른 플랫폼 폴더 뺌)"
+        output.add_summary(f"{args.preset}: 항목 {len(list_entry)} → {len(list_expanded)} → {path}")
+        output.detail(f"[clangd-db] Source .cpp 가운데 DB 에 없는 것 {len(list_missing)} 개(다른 플랫폼 폴더 뺌)"
               + "".join(f" · {folder} {count}" for folder, count in sorted(count_by_folder.items())))
         return ExitCode.PASSED
 
@@ -289,9 +290,9 @@ class CacheEvictCommand(Command):
         verb = "지울 것" if args.dry_run else "지웠다"
         detail = f" ({' · '.join(result.list_removed)})" if result.list_removed else ""
         skipped = f" · 연 파일 건너뜀 {result.skipped_files}" if result.skipped_files else ""
-        print(f"[clean-dev-caches] {verb} {result.removed_files} 파일 · {_format_size(result.removed_bytes)}{skipped} · 남은 {_format_size(result.kept_bytes)}{detail}", flush=True)
+        output.add_summary(f"{verb} {result.removed_files} 파일 · {_format_size(result.removed_bytes)}{skipped} · 남은 {_format_size(result.kept_bytes)}{detail}")
         for folder in result.kept_foreign:
-            print(f"[clean-dev-caches] 남김: DDC 층 루트의 모르는 폴더 {folder} — 버킷도 옛 항목 폴더도 아니라 지우지 않는다", flush=True)
+            output.detail(f"[clean-dev-caches] 남김: DDC 층 루트의 모르는 폴더 {folder} — 버킷도 옛 항목 폴더도 아니라 지우지 않는다")
         return ExitCode.PASSED
 
 
@@ -384,5 +385,5 @@ class GitLocksCommand(Command):
                 continue   # 그 사이 git 이 끝냈다
             removed = is_leftover and args.remove
             left += 0 if removed else 1
-            print(f"[find-git-locks] {'지웠다' if removed else '남아 있다'}: {path} — {reason}{'' if removed or not is_leftover else ' (--remove 로 지운다)'}")
+            output.step(f"{'지웠다' if removed else '남아 있다'}: {path} — {reason}{'' if removed or not is_leftover else ' (--remove 로 지운다)'}")
         return ExitCode.FAILURE if left else ExitCode.PASSED

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from common.command_output import output
 from common.config_file import ConfigError, require_config, require_value
 from common.content_layout import get_content_layout
 from common.git import list_tracked_files
@@ -287,7 +288,7 @@ class SortPackManifestCommand(Command):
             text = file.read_bytes().decode("utf-8")
             if (result := sort_data_lines(text)) != text:
                 file.write_bytes(result.encode("utf-8"))
-                print(f"[sort-pack-manifest] {path}")
+                output.detail(f"[sort-pack-manifest] {path}")
         return ExitCode.PASSED
 
 
@@ -298,7 +299,6 @@ class SortPackManifestCommand(Command):
 # -*- coding: utf-8 -*-
 
 
-TAG = "ContentModules"
 CONTENT_SUFFIX = (".scene.xml", ".prefab.xml")
 SCOPE_SEPARATOR = "::"
 
@@ -446,5 +446,4 @@ class ContentModulesCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         pack_count = _require_content_modules(context.root, args.inputs)
         args.stamp.write_text(f"{pack_count} game packs checked\n", encoding="utf-8")
-        print(f"[{TAG}] {pack_count} game packs · common · editor · engine: content uses only modules its domain has")
         return ExitCode.PASSED

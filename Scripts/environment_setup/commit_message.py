@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import argparse
 import re
-import sys
 from pathlib import Path
 
+from common.command_output import Problem, output
 from common.script_command import Command, ScriptContext
 from common.run_process import ExitCode
 
@@ -92,8 +92,7 @@ class CommitMessageCommand(Command):
         problems = find_problems(args.message_file.read_text(encoding="utf-8", errors="replace"))
         if not problems:
             return ExitCode.PASSED
-        print("[commit-msg] 커밋 메시지 양식 위반 — 첫 줄 요약 + 본문 `원인:` → `조치:` → `결과:` → `같은 결함:`(사용자 결정 2026-11-20 · 2026-12-12):", file=sys.stderr)
         for problem in problems:
-            print(f"  - {problem}", file=sys.stderr)
-        print(SAMPLE_MESSAGE, file=sys.stderr)
+            output.problem(Problem(problem, args.message_file.as_posix(), code=self.name))
+        output.step(f"양식은 첫 줄 요약 + 본문 `원인:` → `조치:` → `결과:` → `같은 결함:`(사용자 결정 2026-11-20 · 2026-12-12)이다. {SAMPLE_MESSAGE}")
         return ExitCode.FAILURE

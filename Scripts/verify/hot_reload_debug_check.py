@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 
+from common.command_output import Problem, output
 from common.project_constants import DEBUG_PRESET, DIR_AUTOMATION, DIR_SOURCE_GAMES, GAME_NAME, TARGET_GAME_MODULE
 from common.script_command import Command, CommandError, ScriptContext, run_cmake
 from common import app_run
@@ -98,7 +99,7 @@ class HotReloadDebugCheckCommand(Command):
         log_path = get_build_dir(args.preset) / 'Testing' / 'Logs' / f'HotReloadDebug.{args.variant}.log'
         build = ['cmake', '--build', '--preset', args.preset, '--target', GAME_TARGET]
         # 리로드 전 모듈이 지금 소스와 같아야 한다(확인 컴포넌트가 없는 옛 SWGame 으로 띄우면 씬이 읽히지 않는다).
-        if run_cmake(build[1:], cwd=REPO, capture=False).return_code != 0:
+        if run_cmake(build[1:], cwd=REPO).return_code != 0:
             raise CommandError(f'{GAME_TARGET} 을 짓지 못했다')
         config = {
             'app': str(bin_dir / 'App.exe'), 'bin': str(bin_dir), 'repo': str(REPO), 'function': FUNCTION,
@@ -114,12 +115,12 @@ class HotReloadDebugCheckCommand(Command):
             run = run_process([lldb, '--batch', '-o', f'command script import "{script_path}"'], timeout_seconds=seconds)
         finally:
             PROBE.write_bytes(original)
-            restore = run_cmake(build[1:], cwd=REPO, capture=False).return_code
+            restore = run_cmake(build[1:], cwd=REPO).return_code
         if run.timed_out:
             raise CommandError(f'lldb 가 {seconds:g} 초 안에 끝나지 않았다(Config/Dev/TimeLimits.json _hotReloadDebugSeconds) — 로그 {log_path}')
         line = next((l for l in run.stdout.splitlines() if l.startswith(RESULT_PREFIX)), None)
         if line is None:
-            print(run.stdout[-4000:], run.stderr[-4000:])
+            output.detail(f'{run.stdout[-4000:]}\n{run.stderr[-4000:]}')
             raise CommandError('lldb 가 결과를 내지 않았다')
         result = json.loads(line[len(RESULT_PREFIX):])
         hits = result['hits']
@@ -131,8 +132,11 @@ class HotReloadDebugCheckCommand(Command):
             '시나리오 통과': result['exit_code'] == 0,
             '원래 소스로 다시 지음': restore == 0,
         }
-        print(json.dumps(result, ensure_ascii=False, indent=1))
+        output.detail(json.dumps(result, ensure_ascii=False, indent=1))
         for name, ok in checks.items():
-            print(f"{'OK  ' if ok else 'FAIL'} {name}")
-        print(f'로그 {log_path}')
+            if ok:
+                output.detail(f"OK   {name}")
+            else:
+                output.problem(Problem(name, log_path.as_posix()))
+        output.add_summary(f'로그 {log_path}')
         return 0 if all(checks.values()) else 1

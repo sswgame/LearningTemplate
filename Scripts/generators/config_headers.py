@@ -611,8 +611,8 @@ namespace sw::shipping_host
 }}
 """
 
-    write_generated_file(output_path, content, tag=SHIPPING_HOST_DEFAULTS_TAG, report_unchanged=False)
-    write_generated_file(game_output_path, game_content, tag=SHIPPING_HOST_DEFAULTS_TAG, report_unchanged=False)
+    write_generated_file(output_path, content, tag=SHIPPING_HOST_DEFAULTS_TAG)
+    write_generated_file(game_output_path, game_content, tag=SHIPPING_HOST_DEFAULTS_TAG)
 
 
 class ShippingHostDefaultsGenerator(CodeGenerator):

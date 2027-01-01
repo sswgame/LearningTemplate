@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator
 
+from common.command_output import Problem, Severity, output
 from common.config_file import escape_xml, require_config, wrap_long_line
 from common.content_layout import LAYOUT
 from common.file_store import replace_bytes_atomically
@@ -141,19 +142,20 @@ class Issue:
     asset_id: str
     other: str = ""
 
-    def __str__(self) -> str:
+    def to_problem(self) -> Problem:
         path = make_source_disk_path(self.asset_id)
         other = make_source_disk_path(self.other) if self.category == "duplicate" else self.other
-        return {
-            "duplicate": f"{path}: GUID 가 {other} 와 겹친다 — 복사본에는 새 GUID 를 준다(`asset-ids --fix`)",
-            "missing-meta": f"{path}: 곁에 .meta 가 없다(`asset-ids --fix`)",
-            "orphan-meta": f"{path}: 원본이 없다 — 원본과 함께 옮기거나 지운다(`asset-ids --fix` 가 옮긴 원본을 내용 · 이름으로 찾아 다시 붙인다)",
-            "invalid-meta": f"{path}: .meta 를 읽지 못했거나 다른 원본을 적었다(임포트하지 않는 자리의 원본에 산출물 표가 있어도 그렇다) — 손으로 고친다",
-            "invalid-redirect": f"{path}: 리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
-            "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
-            "uppercase-name": f"{path}: {CONTENT_FOLDER} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
-            "changed": f"{path}: HEAD 의 GUID {other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 .meta 를 되살린다)",
+        message = {
+            "duplicate": f"GUID 가 {other} 와 겹친다 — 복사본에는 새 GUID 를 준다(`asset-ids --fix`)",
+            "missing-meta": "곁에 .meta 가 없다(`asset-ids --fix`)",
+            "orphan-meta": f"원본이 없다 — 원본과 함께 옮기거나 지운다(`asset-ids --fix` 가 옮긴 원본을 내용 · 이름으로 찾아 다시 붙인다)",
+            "invalid-meta": f".meta 를 읽지 못했거나 다른 원본을 적었다(임포트하지 않는 자리의 원본에 산출물 표가 있어도 그렇다) — 손으로 고친다",
+            "invalid-redirect": f"리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
+            "unreadable": f"읽지 못했다(UTF-8 이 아니다)",
+            "uppercase-name": f"{CONTENT_FOLDER} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
+            "changed": f"HEAD 의 GUID {other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 .meta 를 되살린다)",
         }[self.category]
+        return Problem(message, path)
 
 
 def load_rules(project_root: Path) -> Rules:
@@ -719,7 +721,7 @@ def _find_guid_owners(project_root: Path, list_guid: list[str], set_own: set[str
     return map_holder
 
 
-def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None = None) -> list[str] | None:
+def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None = None) -> list[Problem] | None:
     """
     커밋 전 검사: 스테이지에 Content 변경이 없으면 None. 있으면 바뀐 파일과 그 짝만 본다(인덱스 전체를 읽지 않으므로 에셋 수가 수십만이 되어도 커밋마다 돈다):
     원본만 지우거나 옮겨 남은 .meta, .meta 없는 새 파일, 새 GUID 가 인덱스의 다른 파일과 겹침(정체성 색인), HEAD 에 있던 경로의 GUID 가 바뀜.
@@ -775,7 +777,7 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
         current = _read_identity(asset_id, map_text.get(asset_id), rules)
         if asset_id in map_head and current and current != map_head[asset_id]:
             list_issue.append(Issue("changed", asset_id, map_head[asset_id]))
-    return [str(issue) for issue in list_issue]
+    return [issue.to_problem() for issue in list_issue]
 
 
 # --- 고치기 ---------------------------------------------------------------------------------------------------------------------
@@ -877,15 +879,15 @@ def fix_worktree(project_root: Path) -> int:
             set_identity(asset_id, create_guid())
             counts["meta-new"] += 1
 
-    print(f"[asset-ids] 고침 — 되살린 .meta {counts['meta-restored']} · 새 .meta {counts['meta-new']} · "
-          f"다시 붙인 .meta {counts['meta-reattached']} · 복사본 새 GUID {counts['copy-renewed']}")
+    output.add_summary(f"되살린 .meta {counts['meta-restored']} · 새 .meta {counts['meta-new']} · "
+                       f"다시 붙인 .meta {counts['meta-reattached']} · 복사본 새 GUID {counts['copy-renewed']}")
     for orphan in list_unattached:
-        print(f"  - {make_source_disk_path(orphan)}: 다시 붙일 원본을 하나로 정하지 못했다 — 원본을 지웠으면 .meta 도 지우고, 옮겼으면 그 자리 곁으로 손으로 옮긴다")
+        output.problem(Problem("다시 붙일 원본을 하나로 정하지 못했다 — 원본을 지웠으면 .meta 도 지우고, 옮겼으면 그 자리 곁으로 손으로 옮긴다", make_source_disk_path(orphan), severity=Severity.WARNING))
     get_dirty_files.cache_clear()   # 방금 쓴 파일은 인덱스와 달라졌다. 옛 상태로 읽으면 고치기 전 블롭을 읽는다
     read_checkout_changes.cache_clear()
     list_left, _ = collect_issues(read_worktree_texts(project_root, list_worktree_ids(project_root), rules), rules)
     for issue in list_left:
-        print(f"  - {issue}")
+        output.problem(issue.to_problem())
     return len(list_left)
 
 

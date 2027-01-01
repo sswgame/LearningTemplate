@@ -26,6 +26,7 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from common.command_output import Problem, output
 from common.content_layout import AUTHORED, DEVELOPMENT
 from common.repo_index import LintScope, list_staged_with_unstaged_changes
 from common.run_process import ExitCode
@@ -94,19 +95,19 @@ def _read_root(path: Path) -> ElementTree.Element:
         # 주석은 버린다. pugixml 은 주석 속 `--`(`--gather-text`)를 받지만 ElementTree 는 거절한다
         return ElementTree.fromstring(COMMENT.sub("", text))
     except ElementTree.ParseError as error:
-        raise CommandError(f"{path}: XML 을 읽지 못했다 ({error})") from error
+        raise CommandError(f"XML 을 읽지 못했다 ({error})", path.as_posix()) from error
 
 
 def _read_entries(path: Path, root_name: str, key_name: str) -> tuple[str, dict[str, ElementTree.Element]]:
     """(문화권, 키 → entry 요소). 루트가 다르거나 키가 겹치면 멈춘다."""
     root = _read_root(path)
     if root.tag != root_name:
-        raise CommandError(f"{path}: 루트가 <{root_name}> 가 아니다")
+        raise CommandError(f"루트가 <{root_name}> 가 아니다", path.as_posix())
     map_element: dict[str, ElementTree.Element] = {}
     for element in root.iterfind("entries/entry"):
         key = element.get(key_name, "")
         if key in map_element:
-            raise CommandError(f"{path}: {key_name} '{key}' 가 두 번 있다")
+            raise CommandError(f"{key_name} '{key}' 가 두 번 있다", path.as_posix())
         map_element[key] = element
     return root.get("culture", ""), map_element
 
@@ -118,7 +119,7 @@ def _require_unquoted_arguments(path: Path, map_element: dict[str, ElementTree.E
     """
     for key, element in map_element.items():
         if LONE_QUOTE_BEFORE_ARGUMENT.search(element.get(attribute, "")):
-            raise CommandError(f"{path}: '{key}' 의 {attribute} 에 홑따옴표 바로 뒤 {{ 가 있다 — 인자를 감싸려면 ''{{x}}'' 로 쓴다")
+            raise CommandError(f"'{key}' 의 {attribute} 에 홑따옴표 바로 뒤 {{ 가 있다 — 인자를 감싸려면 ''{{x}}'' 로 쓴다", path.as_posix())
 
 
 def read_sources(path: Path) -> tuple[str, dict[str, SourceRow]]:
@@ -314,7 +315,7 @@ def _list_touched_projects(root: Path, list_relative: tuple[str, ...]) -> list[P
     return sorted(found)
 
 
-def list_lint_problems(root: Path, scope: LintScope) -> list[str]:
+def list_lint_problems(root: Path, scope: LintScope) -> list[Problem]:
     """
     `lint` 의 현지화 단계(`--check` 와 같은 판정). 저장소 전체가 아니면 @p scope 가 닿은 프로젝트만 본다.
     린트는 작업 폴더 글을 읽으므로, 다시 쓴 PO 를 git add 하지 않은 커밋(표만 새것)은 스테이지 안 된 변경으로 잡는다.
@@ -324,10 +325,10 @@ def list_lint_problems(root: Path, scope: LintScope) -> list[str]:
     map_output: dict[Path, str] = {}
     for project_path in list_project:
         map_output.update(make_project_files(project_path))
-    list_problem = [f"{path.relative_to(root).as_posix()}: 표에서 다시 쓴 글과 다르다" for path, text in sorted(map_output.items()) if path.read_bytes() != text.encode("utf-8")]
+    list_problem = [Problem("표에서 다시 쓴 글과 다르다", path.relative_to(root).as_posix()) for path, text in sorted(map_output.items()) if path.read_bytes() != text.encode("utf-8")]
     if not scope.whole_repo:
         outputs = LintScope(tuple(sorted(path.relative_to(root).as_posix() for path in map_output)), (), False)
-        list_problem += [f"{relative}: 스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다" for relative in list_staged_with_unstaged_changes(root, outputs)]
+        list_problem += [Problem("스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다", relative) for relative in list_staged_with_unstaged_changes(root, outputs)]
     return list_problem
 
 
@@ -350,8 +351,9 @@ class RewriteLocalizationCommand(Command):
             raise CommandError("번역 표로 들이지 않은 PO 편집이 있다 — 다시 쓰면 사라지므로 아무것도 쓰지 않았다. `App --import-po=<파일>` 로 먼저 들이고, 버릴 편집이면 `--discard-po-edits` 를 준다\n"
                                + "\n".join(list_line))
         for path in sorted(map_changed):
-            print(f"{'다름' if args.check else '씀'}: {path.relative_to(context.root).as_posix()}")
-            if not args.check:
+            if args.check:
+                output.problem(Problem("글 수집 꼴과 다르다", path.as_posix(), fix="py -3 -m Scripts rewrite-localization"))
+            else:
                 path.write_bytes(map_changed[path].encode("utf-8"))
-        print(f"[{self.name}] 프로젝트 {len(list_project)} 개, 바뀐 파일 {len(map_changed)} 개")
+        output.add_summary(f"프로젝트 {len(list_project)} 개, 바뀐 파일 {len(map_changed)} 개")
         return ExitCode.FAILURE if args.check and map_changed else ExitCode.PASSED

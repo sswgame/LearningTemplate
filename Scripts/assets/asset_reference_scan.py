@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping
 
+from common.command_output import Problem, output
 from common.config_file import require_config, require_value
 from common.content_layout import SCRATCH, load_domain_roles
 from common.git import get_main_working_tree, list_tracked_files, read_blobs
@@ -371,9 +372,9 @@ def needs_guid_reference(relative_path: str, field: str, config: FieldConfig) ->
     return is_reference_field and field not in config.list_write_target_field and not relative_path.startswith(ENGINE_CONFIG_PREFIXES)
 
 
-def find_path_reference_problems(map_reference: dict[str, list[Reference]], map_guid: dict[str, str], config: FieldConfig) -> list[str]:
-    """곁 `.meta` 가 있는 에셋(@p map_guid: 소문자 에셋 id → GUID)을 경로로 적은 참조를 `파일:줄: 칸 = '경로'` 로 모읍니다."""
-    return [f"{relative_path}:{reference.line}: {reference.field} = '{reference.path}' — 곁 .meta 가 있는 에셋은 '{GUID_REFERENCE_PREFIX}{map_guid[reference.path]}' 로 적는다"
+def find_path_reference_problems(map_reference: dict[str, list[Reference]], map_guid: dict[str, str], config: FieldConfig) -> list[Problem]:
+    """곁 `.meta` 가 있는 에셋(@p map_guid: 소문자 에셋 id → GUID)을 경로로 적은 참조를 모읍니다."""
+    return [Problem(f"{reference.field} = '{reference.path}' — 곁 .meta 가 있는 에셋은 '{GUID_REFERENCE_PREFIX}{map_guid[reference.path]}' 로 적는다", relative_path, reference.line)
             for relative_path, list_reference in map_reference.items() for reference in list_reference
             if reference.path in map_guid and needs_guid_reference(relative_path, reference.field, config)]
 
@@ -635,19 +636,19 @@ def read_staged_texts(project_root: Path, list_relative_path: list[str]) -> dict
     return {path: map_data[path].decode("utf-8", "replace") for path in list_relative_path}
 
 
-def _collect_problems(list_relative_path: list[str], map_text: dict[str, str], assets: AssetSet, config: FieldConfig) -> list[str]:
-    """참조 파일들에서 없는 경로를 `파일:줄: 칸 = '경로'` 로 모읍니다."""
+def _collect_problems(list_relative_path: list[str], map_text: dict[str, str], assets: AssetSet, config: FieldConfig) -> list[Problem]:
+    """참조 파일들에서 없는 경로를 모읍니다."""
     return collect_reference_problems({path: extract_references(path, map_text[path], config) for path in list_relative_path}, assets, config)
 
 
-def collect_reference_problems(map_reference: dict[str, list[Reference]], assets: AssetSet, config: FieldConfig) -> list[str]:
-    list_problem: list[str] = []
+def collect_reference_problems(map_reference: dict[str, list[Reference]], assets: AssetSet, config: FieldConfig) -> list[Problem]:
+    list_problem: list[Problem] = []
     for relative_path, list_reference in map_reference.items():
         for reference in list_reference:
             if not _is_checked(reference, config) or reference.field in config.list_write_target_field:
                 continue
             if not assets.contains(reference.path):
-                list_problem.append(f"{relative_path}:{reference.line}: {reference.field} = '{reference.path}' 가 없습니다")
+                list_problem.append(Problem(f"{reference.field} = '{reference.path}' 가 없습니다", relative_path, reference.line))
     return list_problem
 
 
@@ -657,15 +658,15 @@ def list_pattern_files(list_relative_path: Iterable[str], config: FieldConfig) -
     return [path for path in list_relative_path if matches(path)]
 
 
-def collect_pattern_problems(map_row: dict[str, list[list]], assets: AssetSet, config: FieldConfig) -> list[str]:
-    """설정 파일들의 패턴 줄(`extract_config_patterns`) 가운데 맞는 에셋이 없는 것을 `파일: 키 길 = '패턴'` 으로 모읍니다."""
-    return [f"{relative_path}: {key_path} = '{pattern}' 에 맞는 에셋이 없습니다(뺄 패턴이면 담기 패턴 안에서, 빈 패턴이 정상인 칸이면 {CONFIG_PATH} 의 {PatternField._bMayMatchNothing})"
+def collect_pattern_problems(map_row: dict[str, list[list]], assets: AssetSet, config: FieldConfig) -> list[Problem]:
+    """설정 파일들의 패턴 줄(`extract_config_patterns`) 가운데 맞는 에셋이 없는 것을 모읍니다."""
+    return [Problem(f"{key_path} = '{pattern}' 에 맞는 에셋이 없습니다(뺄 패턴이면 담기 패턴 안에서, 빈 패턴이 정상인 칸이면 {CONFIG_PATH} 의 {PatternField._bMayMatchNothing})", relative_path)
             for relative_path, list_row in map_row.items() for key_path, pattern in _find_unmatched(list_row, assets, config)]
 
 
-def collect_undeclared_problems(map_row: dict[str, list]) -> list[str]:
-    """설정 파일들의 선언 밖 경로 모양 칸(`find_undeclared_path_values`)을 `파일: 키 길 = '값'` 으로 모읍니다."""
-    return [f"{relative_path}: {key_path} = '{value}' 는 에셋 경로 · 패턴 모양인데 선언 밖 칸이다 — 리플렉션 경로 칸(AssetRef · DataPath)으로 두거나 {CONFIG_PATH} 의 {ConfigField._listConfigPattern} 에 적는다"
+def collect_undeclared_problems(map_row: dict[str, list]) -> list[Problem]:
+    """설정 파일들의 선언 밖 경로 모양 칸(`find_undeclared_path_values`)을 모읍니다."""
+    return [Problem(f"{key_path} = '{value}' 는 에셋 경로 · 패턴 모양인데 선언 밖 칸이다 — 리플렉션 경로 칸(AssetRef · DataPath)으로 두거나 {CONFIG_PATH} 의 {ConfigField._listConfigPattern} 에 적는다", relative_path)
             for relative_path, list_row in map_row.items() for key_path, value in list_row]
 
 
@@ -694,7 +695,7 @@ def _rewrite_worktree_path_references(project_root: Path) -> tuple[int, int]:
     return reference_count, file_count
 
 
-def find_working_tree_reference_problems(project_root: Path) -> list[str]:
+def find_working_tree_reference_problems(project_root: Path) -> list[Problem]:
     """작업 트리 전체 검사(손으로 돌릴 때) — 인덱스의 파일 목록, 작업 트리의 내용."""
     config = load_config(project_root)
     list_index = [path for path in list_tracked_files(project_root) if (project_root / path).is_file()]
@@ -732,19 +733,18 @@ class AssetIdsCommand(Command):
         project_root = context.root
         if args.rewrite_references:
             reference_count, file_count = _rewrite_worktree_path_references(project_root)
-            print(f"[asset-ids] 경로 참조 {reference_count}곳({file_count} 파일)을 guid: 로 고쳐 썼다")
+            output.add_summary(f"경로 참조 {reference_count}곳({file_count} 파일)을 guid: 로 고쳐 썼다")
             return ExitCode.PASSED
         if args.redirect:
             table_id = redirect_identity(project_root, *args.redirect)
-            print(f"[asset-ids] {make_source_disk_path(table_id)} 에 정체성 대체 줄을 적었다 — 이제 '{args.redirect[0]}' 를 지운다")
+            output.add_summary(f"{make_source_disk_path(table_id)} 에 정체성 대체 줄을 적었다 — 이제 '{args.redirect[0]}' 를 지운다")
             return ExitCode.PASSED
         if args.fix:
             left = fix_worktree(project_root)
-            print(f"[asset-ids] {'FAIL' if left else 'OK'} — 남은 결함 {left}건")
             return ExitCode.FAILURE if left else ExitCode.PASSED
         rules = load_rules(project_root)
         list_issue, map_guid = collect_issues(read_worktree_texts(project_root, list_worktree_ids(project_root), rules), rules)
         for issue in list_issue:
-            print(f"  - {issue}")
-        print(f"[asset-ids] {'FAIL' if list_issue else 'OK'} — 정체성 {len(map_guid)}개, 결함 {len(list_issue)}건")
+            output.problem(issue.to_problem())
+        output.add_summary(f"정체성 {len(map_guid)}개")
         return ExitCode.FAILURE if list_issue else ExitCode.PASSED

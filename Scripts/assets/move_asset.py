@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote, unquote
 
+from common.command_output import Problem, Severity, output
 from common.content_layout import (DEVELOPMENT, GOLDEN_ROOT, IMAGE_SUFFIX, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
                                    read_scenario_name_text)
 from common.cpp_text import CPP_TOKEN
@@ -439,7 +440,7 @@ def _plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new
         list_golden = list_scenario_golden_renames(tree.list_under(scenario.old_golden_folder), scenario, lambda golden: read_golden_scenario_id(root, tree.map_origin[golden]))
         plan.list_scenario.append(scenario)
         plan.list_leftover.append(scenario.old_name.lower())
-        print(f"  [시나리오 이름] {scenario.old_name} -> {scenario.new_name}")
+        output.detail(f"  [시나리오 이름] {scenario.old_name} -> {scenario.new_name}")
     else:
         list_golden = []
 
@@ -459,7 +460,7 @@ def _plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new
         for old_golden, new_golden in list_golden_folder_moves(tree.list_under(f"{GOLDEN_ROOT}/{old_id}"), old_id, new_id):
             tree.move(old_golden, new_golden)
     for old_golden, new_golden in list_golden:
-        print(f"  [골든] {old_golden} -> {new_golden.rsplit('/', 1)[-1]}")
+        output.detail(f"  [골든] {old_golden} -> {new_golden.rsplit('/', 1)[-1]}")
         tree.move(old_golden, new_golden)
     plan.list_leftover.append(old_id.lower())
 
@@ -542,12 +543,12 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
         rewritten = _rewrite_links(map_origin.get(path, path), path, data, map_moved)
         if rewritten != data:
             (root / path).write_bytes(rewritten)
-            print(f"  [glTF uri] {path}")
+            output.detail(f"  [glTF uri] {path}")
 
 
-def find_gltf_problems(root: Path) -> list[str]:
+def find_gltf_problems(root: Path) -> list[Problem]:
     """곁 파일이 없는 glTF 원본."""
-    return [f"{path}: glTF uri 가 가리키는 '{target}' 가 없다" for path in sorted(_list_tree_files(root, (CONTENT_FOLDER,))) if path.endswith(GLTF_SUFFIXES)
+    return [Problem(f"glTF uri 가 가리키는 '{target}' 가 없다", path) for path in sorted(_list_tree_files(root, (CONTENT_FOLDER,))) if path.endswith(GLTF_SUFFIXES)
             for target in list_linked_files(path, read_source_bytes(root / path)) if not (root / target).is_file()]
 
 
@@ -581,10 +582,10 @@ def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_r
         if rewritten == text:
             continue
         fixed_count += 1
-        print(f"  {relative_path}: {edit_count}")
+        (output.data if dry_run else output.detail)(f"  {relative_path}: {edit_count}")
         if not dry_run:
             (root / relative_path).write_bytes(rewritten.encode("utf-8", "surrogateescape"))
-    print(f"[move-asset] 고친 참조 파일 {fixed_count} 개{' (dry run — 아무것도 바꾸지 않았다)' if dry_run else ''}")
+    output.add_summary(f"고친 참조 파일 {fixed_count} 개{' (dry run — 아무것도 바꾸지 않았다)' if dry_run else ''}")
 
 
 LEFTOVER_TOKEN = re.compile(r"[a-z0-9_.\-/]+")
@@ -611,7 +612,7 @@ def _report_leftovers(root: Path, list_pattern: list[str]) -> None:
         if not relative_path.lower().endswith(LEFTOVER_SUFFIX) or relative_path.endswith("/" + REDIRECT_FILE_NAME) or not (root / relative_path).is_file():
             continue   # 리다이렉트 표는 옛 id 를 적으려고 있다
         if find_leftover((root / relative_path).read_bytes().decode("utf-8", "replace").lower(), set_pattern):
-            print(f"  [남은 옛 경로 — 칸 밖] {relative_path}")
+            output.problem(Problem(f"  [남은 옛 경로 — 칸 밖] {relative_path}", severity=Severity.WARNING))
 
 
 def _read_pair_table(table_path: Path) -> list[str]:
@@ -680,12 +681,12 @@ class MoveAssetCommand(Command):
         try:
             plan = make_plan(root, config, list_pair, args.resume)
         except ValueError as problem:
-            print(f"[move-asset] {problem} — 아무것도 옮기지 않았습니다")
+            output.problem(Problem(f"{problem} — 아무것도 옮기지 않았습니다"))
             return ExitCode.USAGE_ERROR
-        print(f"[move-asset] {len(list_pair)} 쌍, 옮길 파일 {len(plan.list_moved())} 개")
+        output.add_summary(f"{len(list_pair)} 쌍, 옮길 파일 {len(plan.list_moved())} 개")
         list_lost = find_files_leaving_lfs(root, plan.list_moved())
         if list_lost:
-            print(f"[move-asset] 새 자리 {len(list_lost)} 개가 Git LFS 를 벗어난다(예: {list_lost[0]}) — .gitattributes 의 패턴을 새 자리로 먼저 고친다. 아무것도 옮기지 않았습니다")
+            output.problem(Problem(f"새 자리 {len(list_lost)} 개가 Git LFS 를 벗어난다(예: {list_lost[0]}). 아무것도 옮기지 않았습니다", ".gitattributes", fix="패턴을 새 자리로 먼저 고친다"))
             return ExitCode.USAGE_ERROR
         if not args.dry_run:
             apply_file_moves(root, plan.list_moved(), config.list_imported)
@@ -697,8 +698,5 @@ class MoveAssetCommand(Command):
         _report_leftovers(root, plan.list_leftover)
         list_problem = find_working_tree_reference_problems(root) + find_gltf_problems(root)
         for problem in list_problem:
-            print(f"  - {problem}")
-        if list_problem:
-            print(f"[move-asset] 끊어진 참조 {len(list_problem)}건이 남았습니다 — 목록에 없는 칸이면 그 칸을 AssetRef<T> · DataPath 로 선언한다(표는 빌드가 다시 만든다)")
-            return ExitCode.FAILURE
-        return ExitCode.PASSED
+            output.problem(problem._replace(fix="목록에 없는 칸이면 그 칸을 AssetRef<T> · DataPath 로 선언한다(표는 빌드가 다시 만든다)"))
+        return ExitCode.FAILURE if list_problem else ExitCode.PASSED

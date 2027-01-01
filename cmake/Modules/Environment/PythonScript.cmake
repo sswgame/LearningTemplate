@@ -39,6 +39,8 @@ function(sw_run_scripts_command COMMAND_NAME)
 		ERROR_STRIP_TRAILING_WHITESPACE
 	)
 	if(NOT result EQUAL 0)
-		sw_log(Toolchain FATAL_ERROR "Python: ${COMMAND_NAME} failed (${result}):\n${output}\n${error}")
+		# 명령의 출력은 따로 먼저 찍는다 — FATAL_ERROR 는 글을 들여 써서 `파일:줄: error:` 가 줄 처음에서 시작하지 않는다(IDE 가 그 줄로 가지 못한다).
+		sw_log(Toolchain NOTICE "Python: ${COMMAND_NAME} 의 출력\n${output}\n${error}")
+		sw_log(Toolchain FATAL_ERROR "Python: ${COMMAND_NAME} failed (${result})")
 	endif()
 endfunction()

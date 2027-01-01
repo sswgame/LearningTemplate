@@ -12,12 +12,13 @@ import tomllib
 from pathlib import Path
 from typing import Any, Mapping
 
+from common.command_output import Problem
 from common.project_paths import get_project_root
 
 
 # ------------------------------------------------------------------------------
 # 설정 파일(`Config/` 의 정책 값 · 규칙 표 JSON · 층 표 TOML, 게임 프리셋, 모듈 매니페스트) 읽기 한 곳. 필수 설정이 없거나 깨졌거나 객체가 아니면 `ConfigError` 로 멈춘다(폴백 없음).
-# 오류 글은 `[Config] <경로>: <까닭>` 한 꼴이다.
+# 오류는 그 파일의 문제 줄(`common.command_output.Problem`)이다.
 #
 # 표 JSON(린트 규칙 표 · 검증 정책 · 훅 규칙)은 머리 꼴이 하나다: `_comment`(무엇을 담고 누가 읽는가)가 있고 칸 키가 모두 `_` 접두 camelCase 다. `require_table` 이 읽으면서 확인한다.
 #
@@ -32,7 +33,7 @@ class ConfigError(SystemExit):
     """설정 결함. 고칠 자리가 코드가 아니라 설정 파일이라 트레이스백 없이 한 줄로 멈춘다(`SystemExit` 라 `except Exception` 이 삼키지 못한다)."""
 
     def __init__(self, path: Path, problem: str) -> None:
-        super().__init__(f"[Config] {describe_path(path)}: {problem}")
+        super().__init__(Problem(problem, describe_path(path)))
         self.path = path
         self.problem = problem
 

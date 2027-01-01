@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import AbstractSet, Callable, Collection, Iterable, Mapping
 
 from common import cpp_text
+from common.command_output import Problem
 from common.content_layout import LAYOUT, SOURCE
 from common.cpp_text import CPP_TOKEN
 from common.git import run_git_bytes
@@ -233,7 +234,7 @@ class CommentRefsRule(LintRule):
     why_not_type = "주석 글이 가리키는 것은 컴파일러가 보지 않는다"
     result_inputs = (CONTENT_FOLDERS_FILE,)   # `LAYOUT` 이 에셋 id 를 이 표로 낸다. 표의 주인은 assets 규칙이라 `inputs` 가 아니라 판에만 넣는다
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         """커밋 훅은 어휘 파일이 바뀌었을 때만 돈다. 지운 심볼은 바뀌지 않은 파일의 주석을 낡게 하므로 판정은 늘 저장소 전체다."""
         if not scope.whole_repo and not any(_is_vocabulary_path(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
@@ -253,8 +254,8 @@ class CommentRefsRule(LintRule):
         if not list_missing:
             return []
         map_fact = open_vocabulary({row[0] for row in list_missing}).map_fact   # 걸린 때만 — 줄 번호를 낸다
-        return [f"{path}:{line}: 주석이 가리키는 `{f'{owner}::{name}' if owner else name}` 가 저장소에 없다 — 지금 이름 · 경로로 고치거나 문장을 지운다"
-                f"(예시는 `<이름>`, 일부러 적는 옛 이름은 {KEEP_MARKER})"
+        return [Problem(f"주석이 가리키는 `{f'{owner}::{name}' if owner else name}` 가 저장소에 없다 — 지금 이름 · 경로로 고치거나 문장을 지운다"
+                        f"(예시는 `<이름>`, 일부러 적는 옛 이름은 {KEEP_MARKER})", path, line)
                 for path, line, _, owner, name in find_claim_lines(list_missing, map_fact)]
 
     def self_check(self) -> None:

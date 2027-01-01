@@ -19,6 +19,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
+from common.command_output import Problem  # noqa: E402
 from common.config_file import ConfigError, require_table_head  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import run_git  # noqa: E402
@@ -283,7 +284,7 @@ class BlobReadsTest(unittest.TestCase):
             with mock.patch.object(lint, "find_rules", return_value={rule.id: rule}), mock.patch.object(lint, "list_probe_files", return_value=["Source/a.h"]):
                 list_problem = find_read_bound_problems(root)
         self.assertEqual(len(list_problem), 1, list_problem)
-        self.assertIn("docs/other.md", list_problem[0])
+        self.assertIn("docs/other.md", list_problem[0].message)
 
     def test_facts_rows_are_bounded(self) -> None:
         """사실 저장은 `open` 을 거치지 않으니 달라고 한 줄을 센다. 스테이지 파일(이나 그 짝) 하나까지다."""
@@ -298,7 +299,7 @@ class BlobReadsTest(unittest.TestCase):
                 with mock.patch.object(lint, "find_rules", return_value={rule.id: rule}), mock.patch.object(lint, "list_probe_files", return_value=["Source/a.h"]):
                     list_problem = find_read_bound_problems(root)
                 self.assertEqual(len(list_problem), count, list_problem)
-        self.assertIn("2 줄", list_problem[0])
+        self.assertIn("2 줄", list_problem[0].message)
 
     def test_catch_up_reads_are_not_counted(self) -> None:
         """
@@ -376,7 +377,7 @@ class ExceptionTableTest(unittest.TestCase):
         self.assertFalse(table.allows("_owners", "Source/C"))
         problems = table.list_problems(whole_repo=True)
         self.assertEqual(1, len(problems))
-        self.assertIn("낡은 예외 _owners 'Source/B'", problems[0])
+        self.assertIn("낡은 예외 _owners 'Source/B'", problems[0].message)
 
     def test_stale_lines_need_the_whole_repo(self) -> None:
         table = self.make(_owners={"Source/A": "까닭"})
@@ -390,13 +391,13 @@ class ExceptionTableTest(unittest.TestCase):
         table = self.make(_owners={"Source/A": " ", "Source/B": "까닭"}, _paths={"Source/C": ""})
         problems = table.list_problems(whole_repo=False)
         self.assertEqual(2, len(problems))
-        self.assertTrue(all("까닭이 비었다" in line for line in problems))
+        self.assertTrue(all("까닭이 비었다" in line.message for line in problems))
 
     def test_prefix_keys_record_use(self) -> None:
         table = self.make(_paths={"Source/Editor/": "까닭", "Source/Programs/": "까닭"})
         self.assertTrue(table.allows_prefix("_paths", "Source/Editor/A.cpp"))
         self.assertFalse(table.allows_prefix("_paths", "Source/Engine/A.cpp"))
-        self.assertEqual(["Source/Programs/"], [line.split("'")[1] for line in table.list_problems(whole_repo=True)])
+        self.assertEqual(["Source/Programs/"], [line.message.split("'")[1] for line in table.list_problems(whole_repo=True)])
 
 
 class BaselineTest(unittest.TestCase):
@@ -409,11 +410,11 @@ class BaselineTest(unittest.TestCase):
     def test_ratchet(self) -> None:
         baseline = self.make({"Source/A.cpp": {"float": 2}, "Source/Old.cpp": {"integer": 1}})
         self.assertEqual([], self.compare(baseline, {"Source/A.cpp": {"float": 2}}, ["Source/A.cpp"]))
-        self.assertIn("늘었다: float 를 옮긴다", self.compare(baseline, {"Source/A.cpp": {"float": 3}}, ["Source/A.cpp"])[0])
-        self.assertIn("줄었다: `py -3 -m Scripts lint x --ratchet`", self.compare(baseline, {"Source/A.cpp": {"float": 1}}, ["Source/A.cpp"])[0])
+        self.assertIn("늘었다: float 를 옮긴다", self.compare(baseline, {"Source/A.cpp": {"float": 3}}, ["Source/A.cpp"])[0].message)
+        self.assertIn("줄었다: `py -3 -m Scripts lint x --ratchet`", self.compare(baseline, {"Source/A.cpp": {"float": 1}}, ["Source/A.cpp"])[0].message)
         self.assertEqual(1, len(self.compare(baseline, {"Source/New.cpp": {"integer": 1}}, ["Source/New.cpp"])), "새 파일은 0 에서 시작한다")
         self.assertEqual([], self.compare(baseline, {"Source/Moved.cpp": {"integer": 1}}, ["Source/Moved.cpp"], {"Source/Moved.cpp": "Source/Old.cpp"}), "옮긴 파일은 옛 기준선을 잇는다")
-        self.assertEqual(["Source/Old.cpp: 없는 파일의 기준선 — `--ratchet` 으로 지운다"], baseline.list_missing({"Source/A.cpp"}))
+        self.assertEqual([Problem("없는 파일의 기준선 — `--ratchet` 으로 지운다", "Source/Old.cpp")], baseline.list_missing({"Source/A.cpp"}))
 
     def test_lower_keeps_smaller_counts_and_drops_missing_files(self) -> None:
         baseline = self.make({"Source/A.cpp": {"float": 2, "integer": 1}, "Source/Gone.cpp": {"integer": 1}})

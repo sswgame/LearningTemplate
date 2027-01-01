@@ -16,8 +16,9 @@ import sys
 import textwrap
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, NoReturn, Sequence
 
+from common.command_output import Problem, output
 from common.run_process import ExitCode, ProcessResult, run_process
 from common.git import get_main_working_tree
 from common.project_constants import CMAKE_PRESETS_FILE
@@ -31,7 +32,21 @@ from common.project_paths import get_project_root
 # 표가 없으면 명령마다 저장소의 스크립트 글을 모두 훑어야 하는데 빌드마다 도는 생성기에 105 ~ 160 ms 가 든다. 표에 없는 `Command` 클래스는 테스트(`Scripts.ScriptCommand`)가 잡는다.
 # ------------------------------------------------------------------------------
 class CommandError(Exception):
-    """일이 실패했다 — 트레이스백 대신 `[명령] FAILED 까닭` 한 줄과 FAILURE 으로 끝난다."""
+    """일이 실패했다 — 트레이스백 대신 문제 줄 하나와 FAILURE 로 끝난다. 고칠 파일을 알면 @p path · @p line 을 준다(편집기에서 그 줄로 넘어간다)."""
+
+    def __init__(self, message: str, path: str = "", line: int = 1) -> None:
+        super().__init__(f"{path}: {message}" if path else message)
+        self.problem = Problem(message, path, line)
+
+
+class CommandParser(argparse.ArgumentParser):
+    """명령의 인자 파서 — 명령이 도는 동안 낸 사용법 오류(`self.parser.error`)도 문제 줄로 나온다."""
+
+    def error(self, message: str) -> NoReturn:
+        if not output.is_started:
+            super().error(message)
+        output.problem(Problem(message, fix=f"{self.prog} --help"))
+        self.exit(ExitCode.USAGE_ERROR)
 
 
 @dataclass(frozen=True)
@@ -62,13 +77,31 @@ class Command(abc.ABC):
         command = cls()
         # `--help` 의 꼬리 글은 명령 클래스의 docstring 이다(사용 예 · 판정 규칙). 파일 하나에 명령이 하나뿐이라 클래스에 적지 않은 것은 모듈 머리말을 쓴다.
         epilog = textwrap.dedent(cls.__doc__).strip("\n") if cls.__doc__ else sys.modules[cls.__module__].__doc__   # `inspect.cleandoc` 은 import 만 10 ms 다
-        command.parser = argparse.ArgumentParser(prog=f"py -3 -m Scripts {cls.name}", description=COMMANDS[cls.name].help, epilog=epilog, formatter_class=argparse.RawDescriptionHelpFormatter)
+        command.parser = CommandParser(prog=f"py -3 -m Scripts {cls.name}", description=COMMANDS[cls.name].help, epilog=epilog, formatter_class=argparse.RawDescriptionHelpFormatter)
         command.add_arguments(command.parser)
+        command.parser.add_argument("--verbose", action="store_true", help="로그 파일 대신 화면에 모두 찍는다")
         args = command.parser.parse_args(argv)
+        if not output.start(cls.name, args.verbose):
+            with output.nest():
+                return command._run_reported(args)
+        code = ExitCode.FAILURE
         try:
-            return command.run(ScriptContext(get_project_root()), args)
+            code = command._run_reported(args)
+            return code
+        except SystemExit as stopped:   # 설정 오류(`ConfigError`) · `sys.exit("까닭")` — 까닭은 파이썬이 stderr 에 찍는 대신 문제 줄로 낸다
+            if stopped.code is None or isinstance(stopped.code, int):
+                code = stopped.code or ExitCode.PASSED
+                raise
+            output.problem(stopped.code if isinstance(stopped.code, Problem) else Problem(str(stopped.code), code=cls.name))
+            return code
+        finally:
+            output.finish(code == ExitCode.PASSED)
+
+    def _run_reported(self, args: argparse.Namespace) -> int:
+        try:
+            return self.run(ScriptContext(get_project_root()), args)
         except CommandError as error:
-            print(f"[{cls.name}] FAILED {error}", file=sys.stderr, flush=True)
+            output.problem(error.problem._replace(code=self.name))
             return ExitCode.FAILURE
 
 
@@ -218,18 +251,18 @@ def find_preset_argument(list_argument: Sequence[str | Path]) -> tuple[str, str]
     return None
 
 
-def run_cmake(list_argument: Sequence[str | Path], *, cwd: Path, capture: bool = True) -> ProcessResult:
+def run_cmake(list_argument: Sequence[str | Path], *, cwd: Path) -> ProcessResult:
     """
     cmake 구성 · 빌드의 입구(`cmake --preset` · `cmake --build --preset`). 연결된 워크트리(`.git` 이 파일)에서는 멈춘다 — 빌드는 메인 작업 폴더
     하나에서만 한다(공용 vcpkg · 디스크가 겹친다, 사용자 지시 2026-11-12). 작업자는 코드 → 린트 → 커밋만 하고, 컴파일 · 실행은 통합이 본 트리에서 한다.
-    프리셋을 쓰면 그 이름이 `CMakePresets.json` 에 있는지 먼저 본다.
+    프리셋을 쓰면 그 이름이 `CMakePresets.json` 에 있는지 먼저 본다. 출력은 로그로 가고 컴파일러의 오류 줄만 화면에 오른다(`output.run_child`).
     """
     if (cwd / ".git").is_file():
         raise CommandError(f"워크트리({cwd})에서 cmake {' '.join(str(part) for part in list_argument)} 를 시작하지 않는다 — 빌드 · 구성은 메인 작업 폴더에서만")
     preset = find_preset_argument(list_argument)
     if preset is not None:
         require_preset(*preset, cwd)
-    return run_process([find_cmake(), *list_argument], cwd=cwd, capture=capture)
+    return output.run_child([find_cmake(), *list_argument], cwd=cwd)
 
 
 @functools.lru_cache(maxsize=None)
@@ -246,10 +279,8 @@ def require_preset_build(preset: str, *, cwd: Path) -> None:
     지어 둔 App 으로 무엇을 돌리기 전에 `preset` 을 증분 빌드한다(바뀐 것이 없으면 몇 초). 짓지 않으면 고친 코드 대신 옛 바이너리가 돌아 고친 단계가 다시 지거나,
     모듈 리로드처럼 소스와 바이너리를 견주는 시나리오가 거짓으로 진다(preflight.sh --from 과 같은 틈). 지면 멈춘다 — 반쯤 지은 바이너리로 돌리지 않는다.
     """
-    print(f"{preset} 증분 빌드", flush=True)
-    result = run_cmake(["--build", "--preset", preset], cwd=cwd)
-    if not result.succeeded:
-        raise CommandError("\n".join([line for line in result.stdout.splitlines() if "error" in line or "FAILED" in line][:30] + [f"{preset} 빌드 실패 — 고친 뒤 다시 돌린다"]))
+    if not run_cmake(["--build", "--preset", preset], cwd=cwd).succeeded:
+        raise CommandError(f"{preset} 빌드 실패 — 고친 뒤 다시 돌린다")
 
 
 # ------------------------------------------------------------------------------

@@ -26,6 +26,7 @@ from verify.verify_record import make_ctest_name_regex
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
 from verify.stage_context import BUILD_RECORD, SCRIPTS, StageContext, StageFailedError, list_failed_cases, read_lines
 from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER, make_one_line
+from common.command_output import Problem, Severity, read_log_problems
 from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LINUX_STAGE, OVER_BUDGET_LINE, flag, make_shader_warm_arguments, option, read_json_object
 from common.config_file import read_json
 from common.file_store import replace_text_atomically
@@ -38,7 +39,6 @@ from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TA
 
 MAX_TREE_LINES = 20
 LOG_FOLDER = VERIFY_FOLDER.as_posix()
-CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
 TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/tool_checks.py 끝의 요약 줄
 LOAD_REPEAT_COUNT = 2                # 시간이 예산 · 증가율을 넘은 부하 항목을 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
 LOAD_BUDGET_TAIL_LINES = 30
@@ -175,7 +175,7 @@ class CacheEvictJob(Job):
         code = shell.run([*SCRIPTS, "clean-dev-caches"], log)
         shell.show_tail(log, 2)
         if code != 0:
-            shell.write_line(f"경고: clean-dev-caches exit={code} - 검증은 잇는다({log})")
+            shell.write_problems([Problem(f"clean-dev-caches 종료 코드 {code} - 검증은 잇는다", log, severity=Severity.WARNING)])
         return True
 
 
@@ -447,8 +447,8 @@ class ChangedStage(Stage):
         elif GpuReleaseStage.name in shell.planned_stages:
             command += self._write_gpu_scenarios(shell)   # 다시 돌릴 명령(위)에는 넣지 않는다 — 혼자 돈 실행 뒤에는 gpu-release 가 없다
         code = shell.run(command, self.log)
-        shell.show_matches(self.log, CHANGED_SHOWN_LINE)   # 실행 줄(시각 · 진행 수 · 명령)은 로그에만 둔다
         if code != 0:
+            shell.write_problems(problem for problem in read_log_problems(shell.root / self.log) if problem.severity == Severity.ERROR)
             raise StageFailedError("changed")
 
     def _write_gpu_scenarios(self, shell: StageContext) -> list[str]:
@@ -626,8 +626,7 @@ class TreeStage(Stage):
             raise StageFailedError(f"HEAD 가 검증 중에 바뀌었다 {shell.sha} -> {head}")
         list_change = list_tree_changes(shell.root)
         if list_change:
-            shell.write_line("\n".join(list_change[:MAX_TREE_LINES]))
-            raise StageFailedError("검증 중에 추적 파일이 바뀌었다(빌드 · 테스트가 소스 트리를 고쳤다)")
+            raise StageFailedError(f"검증 중에 추적 파일이 바뀌었다(빌드 · 테스트가 소스 트리를 고쳤다): {' · '.join(list_change[:MAX_TREE_LINES])}")
 
 
 class LinuxStage(Stage):

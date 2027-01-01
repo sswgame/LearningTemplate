@@ -228,7 +228,7 @@ class LinuxVerifyTest(unittest.TestCase):
         defaults = {"build_clone": 0, "run_job": 0, "run_chain_action": 0, "run_chains": [[]], "configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "sync_clone": None, "make_configure_command": "",
                     "read_head_commit": "abc", "read_built_tree": "abc", "record_failures": None, "read_linux_chains": CHAINS}
         output = io.StringIO()
-        with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
+        with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output), mock.patch.object(linux_verify.output, "run_child", return_value=ProcessResult(return_code=0)):
             for name, value in {**defaults, **fakes}.items():
                 category = {"side_effect": value} if isinstance(value, (list, BaseException)) else {"return_value": value}
                 _patch_each_module(stack, name, **category)
@@ -257,14 +257,14 @@ class LinuxVerifyTest(unittest.TestCase):
             ("sanitize", [], {"sync_clone": RuntimeError("git")}, ("RuntimeError", "SANITIZE_FAILED")),
             ("fuzz", ["A"], {"configure_and_build": 1}, (1, "FUZZ_FAILED")),
             ("fuzz", ["A"], {"sync_clone": RuntimeError("git")}, ("RuntimeError", "FUZZ_FAILED")),
-            ("server", [], {"run_process": ProcessResult(return_code=0), "run_cmake": ProcessResult(return_code=0)}, (0, "SERVER_OK=abc")),
-            ("server", [], {"run_process": ProcessResult(return_code=0), "run_cmake": ProcessResult(return_code=3)}, (3, "SERVER_FAILED")),
+            ("server", [], {"run_cmake": ProcessResult(return_code=0)}, (0, "SERVER_OK=abc")),
+            ("server", [], {"run_cmake": ProcessResult(return_code=3)}, (3, "SERVER_FAILED")),
         ):
             with self.subTest(action=action, fakes=fakes):
                 self.assertEqual(self.run_action(action, arguments, **fakes), want)
 
     def test_server_runs_the_replay_session_last(self) -> None:
-        with mock.patch.object(linux_verify, "run_process", return_value=ProcessResult(return_code=0)) as run:
+        with mock.patch.object(linux_verify.output, "run_child", return_value=ProcessResult(return_code=0)) as run:
             self.lines("server", [], run_cmake=ProcessResult(return_code=0))
         self.assertEqual(run.call_args.args[0][2:], ["replay-session", "run", "--preset", linux_verify.LINUX_RELEASE_SERVER_PRESET])
 
@@ -364,11 +364,11 @@ class LinuxVerifyTest(unittest.TestCase):
         """체인 · 단계 묶음의 판정은 부모 보고(JSON) 하나다. 로그 문구와 무관하게 진 단계 · 보고 없는 단계(크래시)는 지고, 보고가 없으면 진다."""
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
             root = Path(folder)
-            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "pass", {"a": "Passed", "b": "Skipped"})), 0)
-            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "fail", {"a": "Passed", "b": "Failed"})), 1)
-            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "crash", {"a": "Passed", "b": None})), 1)
-            self.assertEqual(linux_verify.print_chain_failures(root / "none" / "parent.json"), 1)
-            self.assertEqual(linux_verify.print_chain_failures(None), 1)
+            self.assertEqual(linux_verify.report_chain_failures(_write_parent_report(root / "pass", {"a": "Passed", "b": "Skipped"})), 0)
+            self.assertEqual(linux_verify.report_chain_failures(_write_parent_report(root / "fail", {"a": "Passed", "b": "Failed"})), 1)
+            self.assertEqual(linux_verify.report_chain_failures(_write_parent_report(root / "crash", {"a": "Passed", "b": None})), 1)
+            self.assertEqual(linux_verify.report_chain_failures(root / "none" / "parent.json"), 1)
+            self.assertEqual(linux_verify.report_chain_failures(None), 1)
         self.assertIn("vk b: GoldenMismatch - differs", output.getvalue())
 
     def test_shell_line_fails_with_its_pipe(self) -> None:

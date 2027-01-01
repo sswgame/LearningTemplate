@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import os
 import re
-import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -19,6 +18,7 @@ from common.key_tables import ReportKey, ReportType, read_script_time_limit, rea
 from common.script_command import COMMANDS, run_command
 from common.run_process import CancellationToken, ExitCode, run_process, spawn_process
 from common.git import get_main_working_tree
+from common.command_output import OUTPUT_FULL, OUTPUT_VARIABLE, STEP_LINE, Problem, Severity, format_remaining, output, read_log_problems
 from common.include_graph import list_compile_inputs
 from common.host_platform import create_named_semaphore, is_windows_host
 from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
@@ -30,7 +30,7 @@ from verify.pinned_tree import find_head_drift, prepare_pinned_tree
 from verify.separate_compile import SEPARATE_BUILD_FILE, write_separate_build
 from verify.stage_scope import GpuPlan, read_failed_chain_stages, read_gpu_plan
 from verify.verify_record import make_ctest_name_regex
-from verify.verify_record import (VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, format_remaining, list_resume_records, make_one_line,
+from verify.verify_record import (VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, list_resume_records,
                                             read_stages)
 
 
@@ -156,7 +156,7 @@ class PreflightParams:
 
 class StageContext:
     """
-    명령을 돌리고 로그에서 볼 줄을 찍는다. 갈래(스레드)도 부르므로 상태는 스레드마다 둔다 — 줄 머리(`단계 n/전체 이름`), 실패 요약에 적을 단계, 그 스레드가 적은 실패 수.
+    명령을 돌린다. 화면에는 진행률 · 진 까닭(문제 줄) · 단계의 끝 줄만 내고, 나머지 줄(`write_line`)은 묶음 검증의 로그에 둔다. 갈래(스레드)도 부르므로 상태는 스레드마다 둔다 — 줄 머리(`단계 n/전체 이름`), 실패 요약에 적을 단계, 그 스레드가 적은 실패 수.
     """
 
     def __init__(self, root: Path, sha: str, options: PreflightParams, quarantine_exclude: str) -> None:
@@ -183,6 +183,7 @@ class StageContext:
         self._run_lock = threading.Lock()
         self._set_running: set[CancellationToken] = set()
         self.is_interrupted = False
+        self._set_shown: set[Problem] = set()   # 이미 낸 문제 — 여러 항목이 로그 하나를 가리키면 한 번만 낸다
 
     def interrupt(self) -> None:
         """도는 자식 트리를 모두 끝내고 새 자식을 띄우지 않게 한다 — 떼어 낸 단계가 다음 묶음 검증에 자리를 내줄 때 부른다(`BackgroundStage.stop_time_limit`). 시한 실패로 적지 않는다."""
@@ -226,7 +227,7 @@ class StageContext:
               cancellation: CancellationToken | None = None) -> int:
         """자식 하나 — 테스트는 이것만 갈아 끼운다. @p cancellation 이 끊기면 이 호출이 띄운 자식 트리만 끝난다(pid 로 — 이름으로 찾지 않는다)."""
         program = str(self.root / command[0]) if "/" in command[0] else command[0]   # Windows 는 상대 경로 실행 파일을 cwd 가 아니라 부모의 폴더에서 찾는다
-        return run_process([program, *command[1:]], cwd=cwd, capture=False, log=log, environment=environment, on_line=on_line, cancellation=cancellation).return_code
+        return run_process([program, *command[1:]], cwd=cwd, log=log, environment=environment, on_line=on_line, cancellation=cancellation).return_code
 
     def launch_detached(self, command: Sequence[str]) -> None:
         """기다리지 않을 자식(`BackgroundStage`). --dry-run 은 찍기만 한다. 띄우지 못해도 검증은 잇는다(그 단계는 push 를 막지 않는다)."""
@@ -242,11 +243,29 @@ class StageContext:
         """
         이 실행이 끝나도 사는 자식(`spawn_process(detached=True)`). 출력은 자식이 제 로그에 쓴다. 테스트는 이것만 갈아 끼운다.
         """
-        spawn_process(command, cwd=self.root, detached=True)
+        spawn_process(command, cwd=self.root, environment={**os.environ, OUTPUT_VARIABLE: OUTPUT_FULL}, detached=True)
 
     def write_line(self, text: str) -> None:
-        sys.stdout.write(format_progress_line(self.stage_scope[1], text) + "\n")   # 줄 하나를 한 번에 — 갈래끼리 줄 중간에서 섞이지 않게
-        sys.stdout.flush()
+        """로그에만 두는 줄. --dry-run 은 이 줄들이 산출물이라 화면에 찍는다."""
+        (output.data if self.options.dry_run else output.detail)(format_progress_line(self.stage_scope[1], text))
+
+    def write_step(self, text: str) -> None:
+        """단계 하나가 끝난 줄 — 파이프에도 남는다."""
+        output.step(text)
+
+    def write_result(self, line: str) -> None:
+        """끝 줄(`WINDOWS_OK=…`) — 모든 출력의 맨 뒤에 글자 그대로 나온다."""
+        output.result(line)
+
+    def write_progress(self, done: int, total: int, what: str) -> None:
+        output.progress(done, total, what)
+
+    def write_problems(self, list_problem: Iterable[Problem]) -> None:
+        """진 까닭 · 경고를 화면의 문제 줄로 낸다. 이미 낸 것은 다시 내지 않는다."""
+        for problem in list_problem:
+            if problem not in self._set_shown:
+                self._set_shown.add(problem)
+                output.problem(problem)
 
     def announce(self, title: str) -> None:
         self.write_line(f"== {title}")
@@ -255,16 +274,18 @@ class StageContext:
         self.record_failures([VerifyFailure(self.stage_scope[0], item, category, reason, backend, log, dump, rerun=rerun)])
 
     def record_failures(self, list_failure: Sequence[VerifyFailure]) -> None:
-        """실패 요약(build/Verify/failures.*)에 곧바로 덧붙이고 한 줄씩 찍는다. 다시 돌릴 명령이 빈 줄은 단계 재실행 명령을 적는다. --dry-run 은 적지 않고, 떼어 낸 단계는 찍기만 한다."""
+        """
+        실패 요약(build/Verify/failures.*)에 곧바로 덧붙이고 진 까닭을 문제 줄로 낸다(`VerifyFailure.find_problems`).
+        다시 돌릴 명령이 빈 줄은 단계 재실행 명령을 적는다. --dry-run 은 적지 않고, 떼어 낸 단계는 찍기만 한다.
+        """
         if self.options.dry_run or not list_failure:
             return
-        list_failure = [failure if failure.rerun else replace(failure,rerun=self.stage_scope[2]) for failure in list_failure]
+        list_failure = [failure if failure.rerun else replace(failure, rerun=self.stage_scope[2]) for failure in list_failure]
         if self.writes_failure_summary:
             append_failures(self.root, list_failure)
             self._local.recorded = self.recorded_count + len(list_failure)
         for failure in list_failure:
-            self.write_line(f"실패: {failure.item}{f' [{failure.backend}]' if failure.backend else ''} {failure.category} - {make_one_line(failure.reason)}"
-                            f"{f' · 다시: {failure.rerun}' if failure.rerun else ''}")
+            self.write_problems(failure.find_problems(self.root))
 
     def run(self, command: Sequence[str], log: str, *, folder: str = "", utf8: bool = False, on_line: Callable[[str], None] | None = None,
             extra_environment: Mapping[str, str] | None = None) -> int:
@@ -281,7 +302,7 @@ class StageContext:
         if limit is None:
             raise StageFailedError(f"시한 없는 단계는 자식을 띄우지 못한다: {' '.join(command)}")
         cwd = self.root / folder
-        added = {**({"PYTHONUTF8": "1"} if utf8 else {}), **(extra_environment or {})}
+        environment = {**os.environ, OUTPUT_VARIABLE: OUTPUT_FULL, **({"PYTHONUTF8": "1"} if utf8 else {}), **(extra_environment or {})}   # 자식 명령의 출력은 모두 `log` 로 온다
         cancellation = CancellationToken()
         with self._run_lock:
             if self.is_interrupted:
@@ -291,7 +312,7 @@ class StageContext:
         timer.daemon = True
         timer.start()
         try:
-            code = self.spawn(command, cwd / log, cwd, {**os.environ, **added} if added else None, on_line, cancellation)
+            code = self.spawn(command, cwd / log, cwd, environment, on_line, cancellation)
         finally:
             timer.cancel()
             with self._run_lock:
@@ -324,7 +345,7 @@ class StageContext:
         except SystemExit as stopped:
             if isinstance(stopped.code, int) or stopped.code is None:
                 return stopped.code or 0
-            self.write_line(str(stopped.code))
+            self.write_problems([Problem(str(stopped.code), code=arguments[0])])
             return ExitCode.FAILURE
 
     def show_tail(self, log: str, count: int) -> None:
@@ -348,6 +369,8 @@ class StageContext:
         self.show_tail(log, tail)
         if exit_name:
             self.write_line(f"{exit_name} exit={code}")
+        if not self.options.dry_run:
+            self.write_problems(problem for problem in read_log_problems(self.root / log) if problem.severity == Severity.WARNING)
         if code != 0:
             last = next((line for line in reversed(read_lines(self.root / log)) if line.strip()), "")
             self.record_failure(title, "Exit", f"exit={code}{f' · {last}' if last else ''}", log=log, rerun=" ".join(command))
@@ -440,13 +463,17 @@ class StageContext:
         return None if self.options.dry_run else write_separate_build(self.root, preset, base)
 
     def _run_compile(self, title: str, command: Sequence[str], log: str) -> None:
-        """ninja 빌드 하나 — 코어 토큰을 나눠 쓰고, 경고 수와 진 줄을 찍는다. 지면 `StageFailedError`."""
-        code = self.run(command, log, extra_environment=self._share_build_tokens())
-        if not self.options.dry_run:   # 진 빌드도 센다 — 컴파일된 TU 는 다음 실행이 다시 컴파일하지 않아 그 경고가 여기에만 나온다
-            self.write_line(f"{title} warnings: {sum('warning:' in line for line in read_lines(self.root / log))}")
+        """ninja 빌드 하나 — 코어 토큰을 나눠 쓰고, 컴파일러의 경고 · 오류를 문제 줄로 낸다. 지면 `StageFailedError`."""
+        def read_line(line: str) -> None:
+            if match := STEP_LINE.match(line):
+                self.write_progress(int(match[1]), int(match[2]), title)
+
+        code = self.run(command, log, on_line=read_line, extra_environment=self._share_build_tokens())
+        list_problem = [] if self.options.dry_run else read_log_problems(self.root / log)
+        self.write_problems(problem for problem in list_problem if problem.severity == Severity.WARNING)   # 진 빌드의 것도 — 다음 실행은 컴파일된 TU 를 다시 컴파일하지 않아 그 경고가 여기에만 나온다
         if code != 0:
-            self.show_matches(log, "error|FAILED", MAX_SHOWN_LINES)
-            first = next((line for line in read_lines(self.root / log) if re.search("error|FAILED", line)), "빌드가 졌다")
+            first = next((problem.format() for problem in list_problem if problem.severity == Severity.ERROR), "") or \
+                next((line for line in read_lines(self.root / log) if "FAILED" in line), "빌드가 졌다")
             self.record_failure(title, "Build", first, log=log, rerun=" ".join(command))
             raise StageFailedError(title)
 
@@ -483,13 +510,14 @@ class StageContext:
             match = CTEST_DONE_LINE.match(line)
             if match is None:
                 return
+            done, total = int(match.group(1)), int(match.group(2))
+            remaining = format_remaining(done, total, time.monotonic() - started_at)
+            self.write_progress(done, total, f"{preset} ctest {name}{f' · 남은 {remaining}' if remaining else ''}")
             if not is_failed_ctest_type(match.group(4), bool(skip_scenarios)):
                 if on_passed is not None:
                     on_passed(match.group(3))
                 return
-            done, total, test, category = int(match.group(1)), int(match.group(2)), match.group(3), match.group(4).strip()
-            remaining = format_remaining(done, total, time.monotonic() - started_at)
-            self.write_line(f"{preset} ctest {done}/{total} 졌다 {test} ({category}){f' · 남은 {remaining}' if remaining else ''}")
+            test, category = match.group(3), match.group(4).strip()
             item_log = f"{folder}/Testing/Logs/{test}.log"
             report = self.root / folder / "Testing/Reports" / f"{test}.json"   # 크래시면 앞 실행의 것이 남아 있다 — 표지 뒤에 쓴 것만 읽는다
             is_fresh = report.is_file() and report.stat().st_mtime >= (self.root / marker).stat().st_mtime
@@ -516,7 +544,7 @@ class StageContext:
         if self.options.dry_run:
             self.write_line(f"[dry] {' '.join([*SCRIPTS, *ingest])}")
         elif self.run_script(ingest) != 0:
-            self.write_line(f"{preset} test history ingest 실패")
+            self.write_problems([Problem(f"{preset} 테스트 이력을 쌓지 못했다")])
             return False
         return code == 0
 

@@ -12,13 +12,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
 
+from common.command_output import Problem, output
 from common.app_run import flag, option, parse_log, read_log
 from common.content_layout import AUTHORED, DEVELOPMENT, SOURCE as SOURCE_FOLDER
 from common.host_platform import executable_name
 from common.project_constants import RELEASE_PRESET
 from common.project_paths import get_bin_dir
-from common.run_process import ExitCode, run_process
-from common.script_command import Command, ScriptContext
+from common.run_process import ExitCode
+from common.script_command import Command, CommandError, ScriptContext
 from assets.asset_guid import (LAYOUT, META_EXTENSION, Rules, SIDECAR, SOURCE, classify, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text,
                                make_output_id, make_source_disk_path, parse_meta, read_worktree_texts, restore_source)
 from assets.move_asset import GLTF_SUFFIXES, list_linked_files
@@ -29,8 +30,9 @@ from assets.move_asset import GLTF_SUFFIXES, list_linked_files
 # ------------------------------------------------------------------------------
 def _ask(question: str) -> bool:
     """`y` · `yes` 만 참이다. 입력이 닫혔으면 거짓."""
+    output.step(f"{question} [y/N]")
     try:
-        return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+        return input().strip().lower() in ("y", "yes")
     except EOFError:
         return False
 
@@ -76,24 +78,18 @@ def import_with_question(run_import: Callable[[], tuple[int, list[str]]], intera
     code, list_target = run_import()
     if not list_target:
         return code
-    print(f"[import-assets] 임포트가 제 산출물이 아닌 파일 {len(list_target)}개를 덮게 되어 그 원본을 임포트하지 않았다")
-    for target in list_target:
-        print(f"  - {target}")
+    output.step("\n  ".join([f"임포트가 제 산출물이 아닌 파일 {len(list_target)}개를 덮게 되어 그 원본을 임포트하지 않았다", *list_target]))
     list_outside = _find_outside_targets(list_target, list_allowed_root)
     if list_outside:
-        print(f"[import-assets] FAIL — {' · '.join(map(str, list_allowed_root))} 아래 파일이 아닌 대상이 있어 지우지 않는다: {', '.join(list_outside)}")
-        return ExitCode.FAILURE
+        raise CommandError(f"{' · '.join(map(str, list_allowed_root))} 아래 파일이 아닌 대상이 있어 지우지 않는다: {', '.join(list_outside)}")
     if not interactive:
-        print("[import-assets] FAIL — 터미널이 아니라 묻지 않았다. 그 파일을 move-asset 으로 비키거나 지운 뒤 다시 돌리거나, 터미널에서 이 명령을 돌려 답한다")
-        return ExitCode.FAILURE
+        raise CommandError("터미널이 아니라 묻지 않았다. 그 파일을 move-asset 으로 비키거나 지운 뒤 다시 돌리거나, 터미널에서 이 명령을 돌려 답한다")
     if not answer("이 파일과 곁 .meta 를 지우고 덮어 임포트할까?"):
-        print("[import-assets] FAIL — 덮지 않았다")
-        return ExitCode.FAILURE
+        raise CommandError("덮지 않았다")
     _remove_targets(list_target)
     code, list_left = run_import()
     if list_left:
-        print(f"[import-assets] FAIL — 다시 돈 임포트가 새로 겹친 파일 {len(list_left)}개를 남겼다(묻지 않고 덮지 않는다): {', '.join(list_left)}")
-        return ExitCode.FAILURE
+        raise CommandError(f"다시 돈 임포트가 새로 겹친 파일 {len(list_left)}개를 남겼다(묻지 않고 덮지 않는다): {', '.join(list_left)}")
     return code
 
 
@@ -121,17 +117,14 @@ class ImportAssetsCommand(Command):
         bin_dir = get_bin_dir(args.preset, context.root)
         app = bin_dir / executable_name("App")
         if not app.is_file():
-            print(f"[import-assets] {app} 가 없다 — 빌드한 뒤 돌린다(이 명령은 빌드하지 않는다)")
-            return ExitCode.USAGE_ERROR
+            raise CommandError(f"{app} 가 없다 — 빌드한 뒤 돌린다(이 명령은 빌드하지 않는다)")
         list_argument = [flag(f"import-{category}", "--") for category in TYPES if getattr(args, category)] or [flag(f"import-{category}", "--") for category in TYPES]
         log_path = bin_dir.parent / "Testing" / "Logs" / "ImportAssets.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
 
         def run_import() -> tuple[int, list[str]]:
             log_path.unlink(missing_ok=True)   # 다시 돈 실행이 앞 실행의 줄을 읽지 않게
-            result = run_process([app, *list_argument, flag("unattended"), option("log-file", log_path)], cwd=context.root)
-            if not result.succeeded:
-                print(f"[import-assets] App 종료 코드 {result.return_code} — 로그 {log_path}")
+            result = output.run_child([app, *list_argument, flag("unattended"), option("log-file", log_path)], cwd=context.root)
             return (ExitCode.PASSED if result.succeeded else ExitCode.FAILURE), read_overwrite_targets(read_log(log_path) if log_path.is_file() else "")
 
         # 임포트 산출물과 그것이 덮는 손 에셋은 배포 · 개발 전용 폴더에 있다(원본 폴더 `raw` 는 임포트가 쓰지 않는다)
@@ -229,14 +222,12 @@ class ImportOutputsCommand(Command):
         for title, list_line, remove in list_group:
             if not list_line:
                 continue
-            print(f"[import-outputs] {title} {len(list_line)}건")
-            for line in list_line:
-                print(f"  - {line}")
+            output.step("\n  ".join([f"{title} {len(list_line)}건", *list_line]))
             if interactive and _ask("지울까?"):
                 remove()
             else:
                 left += len(list_line)
-        print(f"[import-outputs] {'FAIL' if left else 'OK'} — 남은 어긋남 {left}건" + ("" if interactive or not left else " (터미널이 아니라 묻지 않았다)"))
+        output.add_summary(f"남은 어긋남 {left}건" + ("" if interactive or not left else " (터미널이 아니라 묻지 않았다)"))
         return ExitCode.FAILURE if left else ExitCode.PASSED
 
 
@@ -296,9 +287,8 @@ class DecompressSourcesCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         list_restored, list_problem = restore_sources(context.root, args.paths)
         for path in list_restored:
-            print(f"  {path}")
+            output.detail(str(path))
         for problem in list_problem:
-            print(f"  - {problem}")
-        print(f"[decompress-sources] {'FAIL' if list_problem else 'OK'} — 되돌린 원본 {len(list_restored)}개 · 문제 {len(list_problem)}건"
-              + (". 커밋하기 전에 App --compress-sources 로 다시 압축한다" if list_restored else ""))
+            output.problem(Problem(problem))
+        output.add_summary(f"되돌린 원본 {len(list_restored)}개" + (". 커밋하기 전에 App --compress-sources 로 다시 압축한다" if list_restored else ""))
         return ExitCode.FAILURE if list_problem else ExitCode.PASSED

@@ -17,6 +17,7 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from common.command_output import Problem, output
 from common.config_file import require_table
 from common.include_graph import expand_pch_headers, list_carried_inputs, lower_priority, read_database, require_current_build, rewrite_command
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, RELEASE_PRESET
@@ -430,17 +431,17 @@ class StructPaddingCommand(Command):
         list_result = flat_map_in_processes(parse_unit, list_job, worker_count=count_memory_jobs("tidy", (os.cpu_count() or 2) - 2, context.root), items_per_process=1)
         list_failed = [result for result in list_result if result.error]
         for result in list_failed:
-            print(f"[{self.name}] 파싱 실패 {result.file}: {result.error}")
+            output.problem(Problem(f"파싱 실패: {result.error}", result.file))
 
         list_folder = [folder.strip("/").lower() + "/" for folder in args.folders]
         list_record = [record for record in merge_records(list_result) if not list_folder or record.path.lower().startswith(tuple(list_folder))]
         list_shrinkable = [(record, compute_packed_size(record)) for record in list_record if compute_packed_size(record) < record.size]
         list_open = [(record, packed) for record, packed in list_shrinkable if not table.allows(KEPT_SECTION, record.name)]
         for record, packed in list_open:
-            print(f"{SOURCE_FOLDER}/{record.path}:{record.line}: {record.name} {record.size} -> {packed} B")
+            output.problem(Problem(f"멤버 차례를 바꾸면 {record.size} -> {packed} B", f"{SOURCE_FOLDER}/{record.path}", record.line, code=record.name))
         list_problem = table.list_problems(whole_repo=not args.folders and not list_failed)
         for problem in list_problem:
-            print(problem)
-        print(f"[{self.name}] TU {len(list_job)}(실패 {len(list_failed)}), 형식 {len(list_record)}, 줄어드는 형식 {len(list_open)}"
-              f"({sum(record.size - packed for record, packed in list_open)} B), 표에 둔 형식 {len(list_shrinkable) - len(list_open)}, {time.monotonic() - started:.0f} 초")
+            output.problem(problem)
+        output.add_summary(f"TU {len(list_job)}(실패 {len(list_failed)}), 형식 {len(list_record)}, 줄어드는 형식 {len(list_open)}"
+                           f"({sum(record.size - packed for record, packed in list_open)} B), 표에 둔 형식 {len(list_shrinkable) - len(list_open)}, {time.monotonic() - started:.0f} 초")
         return ExitCode.FAILURE if list_open or list_problem or list_failed else ExitCode.PASSED

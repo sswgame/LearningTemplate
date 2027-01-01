@@ -23,6 +23,7 @@ import sys
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from common.command_output import output
 from common.project_paths import SOURCE_FOLDER
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
@@ -318,7 +319,7 @@ class ResolveModulesCommand(Command):
         build = BuildModuleContext(args.platform, args.configuration, args.target_type, GAME_NAME, static_rhi_backend, static_rhi_module, args.prune_unused_kits)
         if args.preview:
             list_manifest = apply_toggle(read_module_manifests(context.root / SOURCE_FOLDER), args.preview)
-            print("\n".join(_make_module_lines(list_manifest, build, resolve_build_modules(list_manifest, build))))
+            output.data("\n".join(_make_module_lines(list_manifest, build, resolve_build_modules(list_manifest, build))))
             return ExitCode.PASSED
         if args.output is None or args.header is None:
             raise GeneratorError(SUBJECT, "--output and --header are required without --preview")
@@ -328,8 +329,8 @@ class ResolveModulesCommand(Command):
         with record_read_files(context.root, output_dir) as read_files:
             list_manifest = read_module_manifests(context.root / SOURCE_FOLDER)
             resolution = resolve_build_modules(list_manifest, build)
-            write_generated_file(args.output, make_cmake_text(list_manifest, build, resolution), tag=TAG, report_unchanged=False,
+            write_generated_file(args.output, make_cmake_text(list_manifest, build, resolution), tag=TAG,
                                  summary=f"{len(resolution.list_active)} of {len(list_manifest)} modules active")
-            write_generated_file(args.header, make_header_text(make_table_lines(list_manifest, build, resolution)), tag=TAG, report_unchanged=False)
+            write_generated_file(args.header, make_header_text(make_table_lines(list_manifest, build, resolution)), tag=TAG)
         write_input_list(args.output.with_suffix(".deps"), read_files, tag=TAG)
         return ExitCode.PASSED

@@ -104,7 +104,7 @@ class CommitHookTest(unittest.TestCase):
                     cached.cache_clear()
                 clear_read_cache()
                 list_problem = CommentRefsRule(root).evaluate(make_staged_scope(root), {})
-                self.assertEqual([problem.split(": ")[0] for problem in list_problem], [f"Source/a.h:{line}"])
+                self.assertEqual([(problem.path, problem.line) for problem in list_problem], [("Source/a.h", line)])
 
     def test_content_layout_is_part_of_the_result_version(self) -> None:
         """에셋 id 를 내는 배치 표가 바뀌면 기억한 판정을 버린다."""
