@@ -23,7 +23,7 @@ namespace sw
         static constexpr const utf8* kIsSkinMaterial = "isSkinMaterial";
 
         static bool isMergedMeshAwaited( bool bHasMergedParts, bool bMeshMerged, bool bAssemblyInFlight ) { return test::ReflectedMethod<bool( bool, bool, bool )>::callStatic<CharacterAppearanceComponent>( kIsMergedMeshAwaited, bHasMergedParts, bMeshMerged, bAssemblyInFlight ); }
-        static bool isFitAwaited( bool bFittedPart, bool bBaked, bool bAssemblyInFlight ) { return test::ReflectedMethod<bool( bool, bool, bool )>::callStatic<CharacterAppearanceComponent>( kIsFitAwaited, bFittedPart, bBaked, bAssemblyInFlight ); }
+        static bool isFitAwaited( bool bWaitsForMesh, bool bWorn, bool bAssemblyInFlight ) { return test::ReflectedMethod<bool( bool, bool, bool )>::callStatic<CharacterAppearanceComponent>( kIsFitAwaited, bWaitsForMesh, bWorn, bAssemblyInFlight ); }
         static bool isSkinMaterial( const Material& material ) { return test::ReflectedMethod<bool( const Material& )>::callStatic<CharacterAppearanceComponent>( kIsSkinMaterial, material ); }
     };
 } // namespace sw

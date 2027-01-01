@@ -326,6 +326,8 @@ namespace sw
          *          (`pollReadyToAppear`). 바로 보이는 메시(내장 도형, 이미 읽은 에셋)는 1 그대로다.
          */
         float32 getFadeAlpha() const { return _fadeRamp.getAlpha(); }
+        /** @brief 메시가 도착한 뒤 나타나는 데 드는 시간을 정합니다. 0 이면 바로 다 보입니다. */
+        void setAppearDuration( Duration duration ) { _appear = duration; }
         /**
          * @brief 순간이동(`SceneComponent::teleportTo`)했을 때 `_bAppearOnTeleport` 면 새 자리에서 다시 나타납니다. 틱 중(워커)에도 불리므로 표시만 하고, 씬 프레임의
          *        도착 단계가 등장을 시작한다.

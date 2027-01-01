@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Character/Socket/SocketPartPoolSubsystem.h"
@@ -137,7 +138,7 @@ namespace
             </ItemCatalog>)",
                                                            "test" ) );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="MainHand"/><Slot name="OffHand"/></SlotCatalog>)", "test" ) );
-            StringBuilder<constant::buffer::kMax1024> visualXML;
+            StringBuilder<constant::buffer::kMax2048> visualXML;
             visualXML.appendFormat( R"(<ItemVisualCatalog>
                 <ItemVisual id="sword_visual"><Part name="Blade" type="SocketPrefab" prefab="%#" socket="Grip" %#/></ItemVisual>
                 <ItemVisual id="shield_visual"><Part name="Board" type="SocketPrefab" prefab="%#" socket="Grip"/></ItemVisual>
@@ -443,6 +444,12 @@ namespace
         /** @brief 칸 @p pSlot 의 보이는 외형을 @p pVisual 로 바꾸고, @p pDetachedPart 가 있으면 그 부품을 망가뜨립니다. */
         void applyVisual( const utf8* pSlot, const utf8* pVisual, const utf8* pDetachedPart = nullptr )
         {
+            selectVisual( pSlot, pVisual, pDetachedPart );
+            update();
+        }
+        /** @brief `applyVisual` 과 같되 프레임을 돌리지 않습니다. 부품은 이 자리에서 바뀌고, 새 메시는 아직 걸리지 않는다. */
+        void selectVisual( const utf8* pSlot, const utf8* pVisual, const utf8* pDetachedPart = nullptr )
+        {
             AppearanceSelection selection;
             _pAppearance->captureSelection( selection );
             for ( AppearanceSlotRequest& slot : selection._listSlot )
@@ -454,9 +461,79 @@ namespace
                     slot._listDetachedPart.push_back( hashed_string( pDetachedPart ) );
             }
             _pAppearance->applySelection( selection );
-            update();
         }
         GameObject* findPart( const utf8* pPart ) const { return _pManager->resolveGameObject( _pAppearance->findPartObject( hashed_string( pPart ) ) ); }
+    };
+
+    /** @brief 피팅 표가 있는 몸(조립마다 메시를 짓는다)을 입은 기사입니다. 왼손 칸의 외형을 스킨드 옷 `red`(부품 Red) · `blue`(부품 Blue)로 갈아입힙니다. */
+    struct SkinnedOutfitFixture
+    {
+        CharacterMeshCacheSettings _settings; ///< 프레임당 시간 상한이 없어 고르는 자리에서 조립한다
+        DressedKnightFixture       _knight;
+        vector<shared_ptr<Mesh>>   _listMesh; ///< 쥐어 두어 요청이 바로 준비된다
+
+        SkinnedOutfitFixture()
+            : _settings{}
+            , _knight{}
+            , _listMesh{}
+        {
+            using Util           = AppearanceReplayKeyTestUtil;
+            const string swordID = _knight.writePrefab( "sword.prefab.xml", R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
+                                                                            R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)" );
+            const string tableID = _knight.writePrefab( "body.fit.xml", R"(<FitTables><Region name="Body" bones="root" minWeight="0.5"/></FitTables>)" );
+            const string bodyID  = Util::writeSkinnedTriangle( _knight._domain, "body.mesh" );
+            const string redID   = Util::writeSkinnedTriangle( _knight._domain, "red.mesh" );
+            const string blueID  = Util::writeSkinnedTriangle( _knight._domain, "blue.mesh" );
+            for ( const string& meshID : { bodyID, redID, blueID } )
+            {
+                _listMesh.push_back( MeshCache::load( meshID, MeshCPUAccess::Keep ) );
+                SW_REQUIRE_NOT_NULL( _listMesh.back() );
+            }
+            StringBuilder<constant::buffer::kMax1024> visuals;
+            visuals.appendFormat( R"(<ItemVisual id="body"><Part name="Body" type="Skinned" mesh="%#" fitTables="%#"/></ItemVisual>)"
+                                  R"(<ItemVisual id="red"><Part name="Red" type="Skinned" mesh="%#"/></ItemVisual><ItemVisual id="blue"><Part name="Blue" type="Skinned" mesh="%#"/></ItemVisual>)",
+                                  bodyID.c_str(), tableID.c_str(), redID.c_str(), blueID.c_str() );
+            Util::loadKnight( _knight._catalog, _knight._database, swordID, swordID, "", DressedKnightFixture::kGripSocket, R"(body="body")", visuals.c_str() );
+            _settings._budgetMegabytes         = 1;
+            _settings._frameBudgetMicroseconds = 0;
+            SW_REQUIRE_TRUE( _knight._scope.registerBorrowed( &_settings ) );
+            _knight.open();
+            _knight.start();
+            waitMeshes();
+        }
+
+        bool isMeshAwaited() const { return _knight._pAppearance->meshAssembly().isAwaiting(); }
+        /** @brief 짓던 메시가 걸리고 지운 부품이 사라질 때까지 프레임을 돌립니다. */
+        void waitMeshes()
+        {
+            SW_EXPECT_TRUE( test::TestRunner::waitUntil( [this]()
+            {
+                _knight.update();
+                return isMeshAwaited() == false;
+            } ) );
+            _knight.update();
+        }
+        void select( const utf8* pVisual ) { _knight.selectVisual( "OffHand", pVisual ); }
+        GameObjectHandle findPart( const utf8* pPart ) const { return _knight._pAppearance->findPartObject( hashed_string( pPart ) ); }
+        /** @brief 부품 오브젝트가 살아 있고 보이면 true 입니다. */
+        bool isShown( const GameObjectHandle& part ) const
+        {
+            const GameObject* const    pObject = _knight._pManager->resolveGameObject( part );
+            const MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+            return pMesh != nullptr && pMesh->isVisible();
+        }
+        /** @brief 합친 부품의 구간 @p pSection 을 몸 오브젝트가 그리면 true 입니다. */
+        bool isSectionShown( const utf8* pSection ) const
+        {
+            bool bShown = false;
+            _knight._pKnight->forEachComponentOfType<MeshSectionComponent>( [pSection, &bShown]( const MeshSectionComponent* pComponent )
+            {
+                const Mesh* const pMesh = pComponent->getRawMesh();
+                const bool        bDrawn = pComponent->isVisible() && pMesh != nullptr && pMesh->findSectionIndex( pComponent->getSectionName() ).has_value();
+                bShown                   = bShown || ( bDrawn && pComponent->getSectionName() == hashed_string( pSection ) );
+            } );
+            return bShown;
+        }
     };
 
     /** @brief 세이브 슬롯이 메모리 저장소인 게임 인스턴스입니다. 기동하지 않고 리플레이 키 찍기 · 되돌리기만 쓴다(활성 씬은 테스트의 지역 씬 매니저). */
@@ -1413,6 +1490,73 @@ SW_TEST_CASE( AppearanceSocketPartTest, OutfitChangedEveryFrameStillGetsItsMesh 
     } ) );
     SW_EXPECT_EQUAL( 0u, droppedCount );
     SW_EXPECT_TRUE( test::TestRunner::waitUntil( isStable ) );
+}
+
+/**
+ * @brief [AppearanceSocketPartTest] 결함: 옷을 갈아입으면 옛 옷을 바로 지워, 새 메시를 짓는 동안(첫 굽기 100 ~ 240 ms) 옷 밑을 잘라 낸 몸의 구멍이 보였다.
+ *        새 메시가 걸릴 때까지 옛 옷을 그리고 새 옷은 숨기며, 걸리는 프레임에 함께 바꾼다. 그 사이 옛 옷으로 돌아오면 같은 오브젝트를 쓰고, 벗기만 해도 몸이 바뀔 때까지 그린다.
+ */
+SW_TEST_CASE( AppearanceSocketPartTest, OldClothesStayUntilTheNewMeshIsApplied )
+{
+    SkinnedOutfitFixture outfit;
+    outfit.select( "red" );
+    outfit.waitMeshes();
+    const GameObjectHandle red = outfit.findPart( "Red" );
+    SW_REQUIRE_TRUE( outfit.isShown( red ) );
+
+    outfit.select( "blue" );
+    SW_REQUIRE_TRUE( outfit.isMeshAwaited() );
+    const GameObjectHandle blue = outfit.findPart( "Blue" );
+    SW_REQUIRE_TRUE( blue.isValid() );
+    SW_EXPECT_FALSE( outfit.findPart( "Red" ).isValid() ); // 지금 차림의 부품은 새 옷이다
+    SW_EXPECT_TRUE( outfit.isShown( red ) );
+    SW_EXPECT_FALSE( outfit.isShown( blue ) );
+    outfit._knight._pAppearance->setPartsVisible( false ); // 물러나는 옷도 보임을 따른다
+    SW_EXPECT_FALSE( outfit.isShown( red ) );
+    outfit._knight._pAppearance->setPartsVisible( true );
+    SW_EXPECT_TRUE( outfit.isShown( red ) );
+    SW_EXPECT_FALSE( outfit.isShown( blue ) );
+
+    outfit.select( "red" );
+    SW_EXPECT_TRUE( outfit.findPart( "Red" ) == red );
+    SW_EXPECT_TRUE( outfit.isShown( red ) );
+    outfit.waitMeshes();
+    SW_EXPECT_TRUE( outfit.isShown( red ) );
+
+    outfit.select( "blue" );
+    outfit.waitMeshes();
+    SW_EXPECT_NULL( outfit._knight._pManager->resolveGameObject( red ) );
+    const GameObjectHandle worn = outfit.findPart( "Blue" );
+    SW_EXPECT_TRUE( outfit.isShown( worn ) );
+
+    outfit.select( "shield_visual" );
+    SW_EXPECT_TRUE( outfit.isShown( worn ) );
+    outfit.waitMeshes();
+    SW_EXPECT_NULL( outfit._knight._pManager->resolveGameObject( worn ) );
+}
+
+/** @brief [AppearanceSocketPartTest] 합친 옷도 새 합친 메시가 걸릴 때까지 옛 구간을 그리고, 걸기 전에 떼어 없는 구간을 찾지 않는다. 맨몸에 처음 합치는 옷을 입혀도 몸이 사라지지 않는다 */
+SW_TEST_CASE( AppearanceSocketPartTest, OldMergedClothesStayUntilTheNewMeshIsApplied )
+{
+    SW_EXPECT_LOG( "CharacterMeshLOD.LevelNotReduced" ); // 삼각형 하나짜리 구간은 더 줄지 않는다
+    SkinnedOutfitFixture          outfit;
+    CharacterAppearanceComponent& appearance = *outfit._knight._pAppearance;
+    test::ReflectedFieldRead::write( appearance, "_bMergeParts", true );
+    appearance.onPropertyChanged( appearance.getTypeInfo()->requireCodeProperty( hashed_string( "_bMergeParts" ) ).getPropertyName() );
+    outfit.waitMeshes();
+
+    outfit.select( "red" );
+    SW_REQUIRE_TRUE( outfit.isMeshAwaited() );
+    SW_EXPECT_TRUE( outfit._knight._pKnight->getComponent<SkeletalMeshComponent>()->getFadeAlpha() > 0.0f );
+    outfit.waitMeshes();
+    SW_REQUIRE_TRUE( outfit.isSectionShown( "OffHand.Red" ) );
+
+    outfit.select( "blue" );
+    SW_REQUIRE_TRUE( outfit.isMeshAwaited() );
+    SW_EXPECT_TRUE( outfit.isSectionShown( "OffHand.Red" ) );
+    outfit.waitMeshes();
+    SW_EXPECT_FALSE( outfit.isSectionShown( "OffHand.Red" ) );
+    SW_EXPECT_TRUE( outfit.isSectionShown( "OffHand.Blue" ) );
 }
 
 /** @brief [AppearanceSocketPartTest] 줄에 선 갈아입기는 지난 차림을 그리며 새 선택을 답하고, 거듭 요청해도 한 번만 조립하며, 그 사이 풀에 돌아가거나 지워져도 안전하다 */
