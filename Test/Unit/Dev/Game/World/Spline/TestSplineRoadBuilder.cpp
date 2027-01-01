@@ -30,6 +30,7 @@
 #include "Unit/Dev/Tools/World/Interface/TerrainHeightLayerStackTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -92,6 +93,18 @@ namespace
                                   "</_listComponent></GameObject>",
                                   pName, radius, radius, radius, radius, width );
             return builder.toString();
+        }
+
+        /** @brief `makeRoadObject` 의 길이 지형을 깎게 켠 것입니다(감쇠 폭 2 m). */
+        static string makeFlattenRoadObject( const utf8* pName, float32 radius, float32 width )
+        {
+            string            road     = makeRoadObject( pName, radius, width );
+            const string_view roadHead = "<SplineRoadComponent _bActive=\"true\"";
+            const size_t      headAt   = road.find( roadHead.data(), 0, roadHead.size() );
+            SW_EXPECT_TRUE( headAt != string::npos );
+            if ( headAt != string::npos )
+                road.insert( headAt + roadHead.size(), " _bFlattenTerrain=\"true\" _terrainFalloff=\"2\"" );
+            return road;
         }
 
         /** @brief 길 엔티티 하나입니다(`makeRoadObject` 를 씬 엔티티로 감싼다). @p pExtra 는 엔티티 원소에 더할 속성입니다. */
@@ -291,6 +304,68 @@ SW_TEST_CASE( SplineRoadTest, FlattenTerrainToRoadHeight )
     SW_EXPECT_TRUE( again._listHeight == layer._listHeight && again._listWeight == layer._listWeight );
 
     SW_EXPECT_FALSE( SplineRoadBuilder::buildTerrainLayer( SplinePath{}, shape, 4.0f, heightfield, again ) );
+}
+
+/**
+ * @brief [SplineRoadTest] 한 지형을 깎는 길 둘은 한 번씩만 깎는다. 서로의 지형 쓰기를 보고 다시 깎지 않고, 지형의 크기가 바뀌면 다시 깎는다
+ * @details 변이: 미리보기가 높이장 세대로 낡음을 판정하면 길 하나가 깎을 때마다 다른 길의 레이어가 낡아 세대가 프레임마다 오른다(틱 뒤의 높이장 합치기 · 청크 다시 짓기가 끝나지 않는다).
+ */
+SW_TEST_CASE( SplineRoadTest, RoadsOnOneTerrainFlattenOnce )
+{
+    constexpr uint32                kResolution = 65;
+    constexpr uint32                kFrameCount = 4;
+    const GameSeconds               frame{ 1.0f / 60.0f };
+    const test::ScopedScratchDomain domain;
+    const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, kResolution );
+    const test::TerrainTestServices services;
+    GameObjectManager               manager{ services.makeServices() };
+    for ( const utf8* pName : { "Outer", "Inner" } )
+    {
+        GameObject* const pRoadObject = manager.createGameObject( hashed_string( pName ) );
+        SW_REQUIRE_NOT_NULL( pRoadObject );
+        const float32 radius = hashed_string( pName ) == hashed_string( "Outer" ) ? 40.0f : 20.0f;
+        const string  state  = Util::makeFlattenRoadObject( pName, radius, 6.0f );
+        SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRoadObject, state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    }
+    GameObject* const pGround = manager.createGameObject( hashed_string( "Ground" ) );
+    SW_REQUIRE_NOT_NULL( pGround );
+    TerrainComponent* const pTerrain = pGround->addComponent<TerrainComponent>();
+    SW_REQUIRE_NOT_NULL( pTerrain );
+    pTerrain->setWorldPosition( float3{ -64.0f, 0.0f, -64.0f } );
+    pTerrain->setSize( float2{ 128.0f, 128.0f } );
+    pTerrain->setHeightfieldPath( heightfieldID );
+    pTerrain->setMaterialPath( "guid:f8349c02da55a1d5c28265c9247af3a9" );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
+
+    // 길이 지형보다 먼저 읽혀 레이어는 틱이 넣는다.
+    manager.beginPlay();
+    for ( uint32 index = 0; index < kFrameCount; ++index )
+    {
+        manager.update( frame );
+    }
+    const TerrainHeightLayerStack* const pStack = TerrainHeightLayerStackTestAccess::find( *pTerrain );
+    SW_REQUIRE_NOT_NULL( pStack );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, TerrainHeightLayerStackTestAccess::getLayers( *pStack ).size() );
+    const uint32 generation = pTerrain->getHeightfieldGeneration();
+    for ( uint32 index = 0; index < kFrameCount; ++index )
+    {
+        manager.update( frame );
+    }
+    SW_EXPECT_EQUAL( generation, pTerrain->getHeightfieldGeneration() );
+
+    // 크기를 줄이면 같은 해상도라도 셀 크기가 달라 옛 레이어가 어긋난다. 틱이 새 배치로 다시 깎는다.
+    pTerrain->setSize( float2{ 120.0f, 120.0f } );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
+    for ( uint32 index = 0; index < kFrameCount; ++index )
+    {
+        manager.update( frame );
+    }
+    const vector<TerrainHeightLayer>& listLayer = TerrainHeightLayerStackTestAccess::getLayers( *TerrainHeightLayerStackTestAccess::find( *pTerrain ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listLayer.size() );
+    for ( const TerrainHeightLayer& layer : listLayer )
+    {
+        SW_EXPECT_TRUE( layer._cellSize == pTerrain->getHeightfield().getCellSize() );
+    }
 }
 
 /**
@@ -631,11 +706,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
                           "_chunkCells=\"32\" /></_listComponent></GameObject></Prefab>",
                           test::ScopedScratchDomain::makeID( "flat.heightfield" ).str(), kHeightMin );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "ground.prefab.xml" ), terrain.view() ).has_value() );
-    string            road     = Util::makeRoadObject( "Road", 40.0f, 6.0f );
-    const string_view roadHead = "<SplineRoadComponent _bActive=\"true\"";
-    const size_t      headAt   = road.find( roadHead.data(), 0, roadHead.size() );
-    SW_REQUIRE_TRUE( headAt != string::npos );
-    road.insert( headAt + roadHead.size(), " _bFlattenTerrain=\"true\" _terrainFalloff=\"2\"" );
+    const string road = Util::makeFlattenRoadObject( "Road", 40.0f, 6.0f );
     StringBuilder<constant::buffer::kMax2048> roadPrefab;
     roadPrefab.appendFormat( "<Prefab formatVersion=\"0\" name=\"Road\">%#</Prefab>", road );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "road.prefab.xml" ), roadPrefab.view() ).has_value() );

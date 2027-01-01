@@ -12,6 +12,7 @@
 #include "Engine/Data/Curve/SplinePath.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -366,9 +367,9 @@ namespace sw
                 if ( pSpline == nullptr )
                     return;
                 const SplineRoadComponent::PreviewState& state = kSplineRoadBuilderField<Preview>.read( road );
-                // 지형이 늦게 읽혔거나 다시 읽혔으면(세대가 바뀌었으면) 레이어를 다시 넣는다. 깎기를 끈 길은 곡선 번호만 본다.
+                // 지형이 늦게 읽혔거나 다른 배치로 다시 읽혔으면 레이어를 다시 넣는다. 높이만 바뀐 지형은 레이어가 그대로 맞는다. 깎기를 끈 길은 곡선 번호만 본다.
                 const TerrainComponent* const pTerrain      = ReflectedFieldRead::read<bool>( road, "_bFlattenTerrain" ) ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
-                const bool                    bTerrainStale = pTerrain != nullptr && ( pTerrain != state._pLayerTerrain || pTerrain->getHeightfieldGeneration() != state._layerTerrainGeneration );
+                const bool                    bTerrainStale = pTerrain != nullptr && TerrainHeightLayerStack::hasFittingLayer( *pTerrain, &road ) == false;
                 if ( pSpline->getPathRevision() == state._lastRevision && bTerrainStale == false )
                     return;
                 // 메시 컴포넌트 · 지형에 쓰는 일이라 틱 뒤로 미룬다(지형 쓰기는 틱 밖에서만). 지형만 바뀌었으면 메시는 그대로다.
@@ -388,13 +389,13 @@ namespace sw
             void release( SplineRoadComponent& road, GameObjectManager& manager ) override
             {
                 (void)TerrainHeightLayerStack::removeLayerExcept( manager, &road, nullptr ); // 넣은 적이 없는 지형은 뺄 것이 없다
-                kSplineRoadBuilderField<Preview>.edit( road )._pLayerTerrain = nullptr;
             }
 
         private:
             /** @brief 같은 오브젝트의 스플라인 로컬 곡선으로 메시를 짓고 같은 오브젝트의 메시 컴포넌트에 겁니다. 스플라인이 없으면 오류를 한 번 남깁니다. */
             static void rebuildMesh( SplineRoadComponent& road )
             {
+                SW_PROFILE_SCOPE( "GT.SplineRoad.rebuildMesh" );
                 SplineRoadComponent::PreviewState& state   = kSplineRoadBuilderField<Preview>.edit( road );
                 const GameObject&                  owner   = road.getOwner();
                 const SplineComponent* const       pSpline = road.getOwner().getComponent<SplineComponent>();
@@ -431,24 +432,23 @@ namespace sw
             /** @brief 지형 깎기를 켰으면 길 아래 지형에 이 길의 높이 레이어를 넣고(바꾸고), 껐으면 뺍니다. 지형의 원본 높이는 건드리지 않습니다. */
             static void flattenTerrain( SplineRoadComponent& road )
             {
-                SplineRoadComponent::PreviewState& state    = kSplineRoadBuilderField<Preview>.edit( road );
-                const SplineComponent* const       pSpline  = road.getOwner().getComponent<SplineComponent>();
-                const GameObjectManager* const     pManager = road.findManager();
-                TerrainComponent* const            pTerrain = ReflectedFieldRead::read<bool>( road, "_bFlattenTerrain" ) ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
+                SW_PROFILE_SCOPE( "GT.SplineRoad.flattenTerrain" );
+                const SplineComponent* const   pSpline  = road.getOwner().getComponent<SplineComponent>();
+                const GameObjectManager* const pManager = road.findManager();
+                TerrainComponent* const        pTerrain = ReflectedFieldRead::read<bool>( road, "_bFlattenTerrain" ) ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
                 // 길이 다른 지형으로 옮겨 갔거나 깎기를 껐으면 덮는 지형 밖의 모든 지형에서 이 길의 레이어를 뺀다. 원본은 그대로라 옛 자리는 원래 땅이다.
                 if ( pManager != nullptr )
                     (void)TerrainHeightLayerStack::removeLayerExcept( *pManager, &road, pTerrain ); // 넣은 적이 없는 지형은 뺄 것이 없다
-                state._pLayerTerrain = nullptr;
                 if ( pSpline == nullptr || pTerrain == nullptr )
                     return;
                 TerrainHeightLayer layer;
-                if ( SplineRoadBuilder::buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), kSplineRoadBuilderField<TerrainFalloff>.read( road ), pTerrain->getHeightfield(), layer ) == false )
-                    return;
+                {
+                    SW_PROFILE_SCOPE( "GT.SplineRoad.flattenTerrain.layer" ); // 나머지는 지형 쓰기다(`GT.Terrain.edit`)
+                    if ( SplineRoadBuilder::buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), kSplineRoadBuilderField<TerrainFalloff>.read( road ), pTerrain->getHeightfield(), layer ) == false )
+                        return;
+                }
                 layer._pSource = &road;
-                if ( TerrainHeightLayerStack::setLayer( *pTerrain, std::move( layer ) ) == false )
-                    return; // 까닭은 지형이 남겼다
-                state._pLayerTerrain          = pTerrain;
-                state._layerTerrainGeneration = pTerrain->getHeightfieldGeneration();
+                (void)TerrainHeightLayerStack::setLayer( *pTerrain, std::move( layer ) ); // 넣지 못한 까닭은 지형이 남긴다
             }
         };
 
