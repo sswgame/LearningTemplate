@@ -482,6 +482,8 @@ def on_agent_start(payload: dict) -> dict:
     if agent_type in start["editors"]["agentTypes"]:
         from session_state import WorkerTracker
         lines += start["editors"]["context"]
+        if agent_type not in start["editors"]["integratorTypes"]:
+            lines += start["editors"]["workerContext"]
         session_id, agent_id = _find_session_id(payload), str(payload.get("agent_id") or "unknown")
         state = ContextState(agent_id)
         if state.start_names is None:

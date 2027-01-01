@@ -279,6 +279,13 @@ class AdviceTest(PolicyTestCase):
         self.assertNotIn("[맡은 경로의 기준]", start("w2"))
         self.assertEqual(self.run_call("Read", {"file_path": f"{WORKTREE}/Scripts/lint/a.py"}, agent_id="w3", agent_type="scout"), {})
 
+    def test_only_branch_workers_get_the_branch_steps(self) -> None:
+        """병합 · 검증 담당은 메인 폴더에서 빌드 · push 하므로 "push 하지 않는다" 를 받으면 안 된다."""
+        for agent_type, is_worker in (("mechanical", True), ("implementer", True), ("code-simplifier:code-simplifier", True), ("integrator", False), ("scout", False)):
+            context = hook_policy.on_agent_start({"hook_event_name": "SubagentStart", "session_id": "t", "agent_id": agent_type, "agent_type": agent_type})["hookSpecificOutput"]["additionalContext"]
+            for word in ("merge-queue.md", "push · 병합은 하지 않는다", "docs/NEXT.md 를 고치지 않는다"):
+                self.assertEqual(word in context, is_worker, (agent_type, word))
+
     def test_start_context_fits_the_length_cap(self) -> None:
         """10,000 자를 넘으면 앞머리만 전해진다. 모든 문서 · 스킬이 붙은 경우로 잰다."""
         everything = sorted({name for entry in TABLE["_advise"] for name in entry["names"]})
