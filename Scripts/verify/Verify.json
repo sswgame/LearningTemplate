@@ -8,7 +8,7 @@
     "_memoryReserveMegabytes": 4096,
     "_jobWarmupSeconds": 20,
     "_verifiedPushRefs": ["refs/heads/main"],
-    "_nonInputPaths": ["docs/", ".claude/skills/", ".claude/agents/", "CLAUDE.md", "AGENTS.md", "Scripts/lint/tables/", ".claude/hooks/", ".claude/settings.json", ".gitignore", ".clangd", ".clang-format", ".editorconfig", ".vscode/", "Scripts/verify/Verify.json", "Tools/clangd-assist/"],
+    "_nonInputPaths": ["docs/", ".claude/skills/", ".claude/agents/", "CLAUDE.md", "AGENTS.md", "Scripts/lint/tables/", ".claude/hooks/", ".claude/settings.json", ".gitignore", ".clangd", ".clang-format", ".editorconfig", ".vscode/", "Scripts/verify/Verify.json"],
     "_stageNonInputPaths": {".clang-tidy": ["build", "changed", "cpu", "gpu-release", "load", "periodic"], "Tools/": ["build", "changed", "gpu-release", "load", "periodic"], "Scripts/verify/LoadBudgets.json": ["build", "changed", "cpu", "periodic"], "Scripts/lint/": ["changed", "periodic"], "Scripts/Test/lint/": ["changed"], "Scripts/Test/": ["build", "cpu", "load", "periodic"]},
     "_flakyCommitWindow": 20,
     "_flakyRateLimit": 0.01,
