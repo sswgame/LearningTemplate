@@ -446,7 +446,7 @@ SW_TEST_CASE( LayoutSerializerTest, FakeCountOfCompoundElementsIsRefusedBeforeRe
     shortest._listItem.resize( kItemCount );
     for ( LayoutListItemSample& item : shortest._listItem )
     {
-        item._stat._health = 0;
+        item._sampleStat._health = 0;
     }
     BitWriter writer;
     SW_REQUIRE_TRUE( LayoutSerializer::write( shortest, writer ) );

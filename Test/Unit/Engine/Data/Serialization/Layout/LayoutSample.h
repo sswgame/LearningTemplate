@@ -245,7 +245,7 @@ namespace sw
         array<uint8, 2> _arrByte{};
 
         PROPERTY()
-        LayoutSampleStat _stat;
+        LayoutSampleStat _sampleStat; ///< `_stat` 은 Windows CRT 매크로다
     };
 
     /** @brief 묶음 원소의 가변 배열입니다. 위조된 개수를 원소의 최소 비트로 거르는지 본다(`LayoutSerializerTest.FakeCountOfCompoundElementsIsRefusedBeforeReading`). */
