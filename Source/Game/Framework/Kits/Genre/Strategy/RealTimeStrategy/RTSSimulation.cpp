@@ -37,11 +37,16 @@ namespace sw
 
             static constexpr float32 kWallPriorityPenalty  = 200.0f; ///< 자동 목표에서 성벽 · 성문을 건물보다 뒤에 둔다
             static constexpr float32 kMaxUnitExtent        = 4.5f;   ///< 버킷 조회에 더하는 몸 크기의 상한(건물 한 변의 절반)
-            static constexpr float32 kStepMoveSlack        = 1.0f;   ///< 버킷은 걸음 시작의 자리라, 걸음 중에 움직인 만큼 더 본다
             static constexpr float32 kPlacementRadiusScale = 0.9f;   ///< 건물 자리를 막는 지상 유닛의 반지름 비율(스치는 것은 놓게 한다)
             static constexpr uint32  kMinUnitStateBytes    = 128;    ///< 유닛 하나의 상태가 최소한 차지하는 바이트 수(개수 상한 계산용)
             static constexpr uint32  kMinOrderStateBytes   = 34;     ///< 명령 하나의 상태가 최소한 차지하는 바이트 수
-            static constexpr uint32  kMinPlayerStateBytes  = 27;     ///< 플레이어 하나의 최소 바이트 — 시작 위치(12) + 보급(8) + 팀(4) + 알림 걸음 있음(1) + 깃발(2)
+            /**
+             * @brief 한 걸음에 이웃을 미는 세기의 상한입니다(밀기 세기 × 걸음 길이 × 겹친 비율의 합 / 닿는 거리).
+             * @details 모두가 같은 이동 전 자리를 읽고 함께 밀면 이웃이 많을수록 지나치게 밀어, 걸음마다 앞뒤로 떤다. 유닛 36 이 한 점에 몰리는 계산에서 상한이 없으면 이동의 절반이 뒤집혔고 1/3 이면 1% 아래였다.
+             *          조작감 값이 아니라 적분이 발산하지 않는 한계라 데이터로 두지 않는다.
+             */
+            static constexpr float32 kMaxCrowdPush        = 1.0f / 3.0f;
+            static constexpr uint32  kMinPlayerStateBytes = 27; ///< 플레이어 하나의 최소 바이트 — 시작 위치(12) + 보급(8) + 팀(4) + 알림 걸음 있음(1) + 깃발(2)
 
             static void serializeOrder( StateIO& io, const RTSCatalog* pCatalog, RTSOrder& order, vector<uint8>& outListFlowFieldOrder )
             {
@@ -592,13 +597,15 @@ namespace sw
         const size_t unitCount = _listUnit.size(); // 이번 걸음에 생긴 유닛은 다음 걸음부터 처리한다
         {
             SW_PROFILE_SCOPE( "GT.RTS.step.units" );
-            // 한 스레드로 돈다 — 뒤 유닛이 앞 유닛이 이번 걸음에 옮긴 자리와 입힌 피해를 읽어 순서가 결과다(비싼 경로 탐색은 아래 `applyPathResults` 가 워커로 나눈다).
+            // 명령 · 전투는 한 스레드로 돈다 — 뒤 유닛이 앞 유닛이 입힌 피해를 읽어 순서가 결과다. 자리는 모두 걸음 시작의 것을 읽고, 이동은 반복이 끝난 뒤 워커로 나눈다(비싼 경로 탐색은 아래 `applyPathResults`).
             for ( size_t index = 0; index < unitCount; ++index )
             {
                 RTSUnit& unit = _listUnit[index];
                 if ( unit._bAlive )
                     updateUnit( unit, step );
             }
+            SW_PROFILE_SCOPE( "GT.RTS.step.units.move" );
+            _orderController.updateMovement( unitCount, step.count() );
         }
         {
             SW_PROFILE_SCOPE( "GT.RTS.step.paths" );
@@ -643,7 +650,6 @@ namespace sw
         if ( unit._bAlive == SW_FALSE || unit.isContained() )
             return;
         _combat.updateCombat( unit );
-        _orderController.updateMovement( unit, deltaTime );
     }
 
     void RTSSimulation::updateDefeat()
@@ -1019,7 +1025,7 @@ namespace sw
             if ( unit._bAlive && unit.isContained() == false )
                 _buckets.insert( static_cast<int32>( index ), _grid.computeCell( unit._position ) );
         }
-        _mobileExtent = _pCatalog->computeMaxMobileRadius() + RTSSimulationInternal::kStepMoveSlack;
+        _mobileExtent = _pCatalog->computeMaxMobileRadius();
     }
 
     // ------------------------------------------------------------------------------
@@ -1326,7 +1332,6 @@ namespace sw
         , _waterPathfinder{}
         , _pathSolver{ simulation._grid }
         , _pathQueue{ _pathSolver }
-        , _listNeighborScratch{}
         , _listQueryScratch{}
     {
     }
@@ -1814,29 +1819,72 @@ namespace sw
         unit._agent.setPosition( unit._position );
     }
 
-    void RTSSimulation::OrderController::updateMovement( RTSUnit& unit, float32 deltaTime )
+    void RTSSimulation::OrderController::updateMovement( size_t unitCount, float32 deltaTime )
     {
-        const NavGrid& domain = _simulation.getDomainGrid( *unit._pDef );
-        _listNeighborScratch.clear();
+        // 읽는 것: 모든 유닛의 이동 전 `_position` · 명령 · 정의, 버킷, 격자, 흐름장. 쓰는 것: 제 유닛의 `_agent` 하나(남의 `_agent` 는 아무도 읽지 않는다).
+        const auto moveAgents = [this, deltaTime]( uint32 start, uint32 end )
+        {
+            vector<RTSUnitID> listNear; // 구간마다 하나다 — 유닛마다 할당하지 않는다
+            vector<float3>    listNeighbor;
+            for ( uint32 index = start; index < end; ++index )
+            {
+                RTSUnit& unit = _simulation._listUnit[index];
+                if ( unit.canMove() )
+                    updateAgent( unit, deltaTime, listNear, listNeighbor );
+            }
+        };
+        TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), static_cast<uint32>( unitCount ), ParallelSchedule::byCost(), moveAgents );
+        // 모두 계산한 뒤에 옮긴다 — 먼저 돈 유닛의 새 자리를 뒤 유닛이 읽지 않는다.
+        for ( size_t index = 0; index < unitCount; ++index )
+        {
+            RTSUnit& unit = _simulation._listUnit[index];
+            if ( unit.canMove() )
+                unit._position = unit._agent.getPosition();
+        }
+    }
+
+    void RTSSimulation::OrderController::updateAgent( RTSUnit& unit, float32 deltaTime, vector<RTSUnitID>& outListNear, vector<float3>& outListNeighbor ) const
+    {
+        const NavGrid&   domain = _simulation.getDomainGrid( *unit._pDef );
+        NavAgentSettings settings;
+        settings._radius      = unit._pDef->_radius;
+        settings._maxSpeed    = MathUtil::max( RTSSimulationInternal::kMinAgentSpeed, unit.computeSpeed() );
+        const float32 reach   = settings._radius * 2.0f; // `NavAgent` 가 미는 거리
+        float32       overlap = 0.0f;                    // 이웃마다 겹친 비율을 닿는 거리로 나눈 것의 합
+        outListNeighbor.clear();
         // 채취하는 일꾼은 서로 밀지 않는다. 스타크래프트처럼 광물 앞에 모여도 된다.
         const RTSOrder* pOrder = unit.findOrder();
         if ( pOrder == nullptr || pOrder->_type != RTSOrderType::Gather )
         {
-            _simulation.collectUnitsNear( unit._position, unit._pDef->_radius * 2.0f, _simulation._mobileExtent, _listQueryScratch ); // 건물은 쓰지 않으므로 건물 크기만큼 멀리 볼 일이 없다
-            for ( const RTSUnitID otherID : _listQueryScratch )
+            _simulation.collectUnitsNear( unit._position, reach, _simulation._mobileExtent, outListNear ); // 건물은 쓰지 않으므로 건물 크기만큼 멀리 볼 일이 없다
+            for ( const RTSUnitID otherID : outListNear )
             {
                 const RTSUnit* pOther         = _simulation.findUnit( otherID );
-                const bool     bSkipOtherUnit = pOther == nullptr || pOther == &unit || pOther->isMobile() == false || &_simulation.getDomainGrid( *pOther->_pDef ) != &domain;
+                const bool     bSkipOtherUnit = pOther == nullptr || pOther == &unit || pOther->canMove() == false || &_simulation.getDomainGrid( *pOther->_pDef ) != &domain;
                 if ( bSkipOtherUnit )
                     continue;
                 const RTSOrder* pOtherOrder = pOther->findOrder();
                 if ( pOtherOrder != nullptr && pOtherOrder->_type == RTSOrderType::Gather )
                     continue;
-                _listNeighborScratch.push_back( pOther->_position );
+                float3  neighbor = pOther->_position;
+                float32 distance = float3::getHorizontalDistance( unit._position, neighbor );
+                if ( distance < MathUtil::kLooseEpsilon )
+                {
+                    // 똑같이 겹친 둘(같은 건물에서 나왔거나 함께 내렸다)은 미는 방향이 없고 같은 계산을 해 영영 붙어 다닌다. 슬롯 순서로 서로 반대쪽을 고른다(Detour `dtCrowd` 의 겹친 행위자와 같다).
+                    neighbor._x += unit._id.index() < otherID.index() ? settings._radius : -settings._radius;
+                    distance = settings._radius;
+                }
+                outListNeighbor.push_back( neighbor );
+                if ( distance < reach )
+                    overlap += ( reach - distance ) / ( reach * reach );
             }
         }
-        unit._agent.update( domain, _listNeighborScratch, deltaTime );
-        unit._position = unit._agent.getPosition();
+        // 빽빽하면 최고 속도를 낮춘다. 가려는 힘과 미는 힘이 함께 줄어 멈추는 자리(겹치는 깊이)는 그대로이고 떨림만 없어진다.
+        const float32 push = settings._separationWeight * settings._maxSpeed * deltaTime * overlap;
+        if ( push > RTSSimulationInternal::kMaxCrowdPush )
+            settings._maxSpeed *= RTSSimulationInternal::kMaxCrowdPush / push;
+        unit._agent.setSettings( settings );
+        unit._agent.update( domain, outListNeighbor, deltaTime );
     }
 
     // ------------------------------------------------------------------------------
@@ -1904,12 +1952,6 @@ namespace sw
                 unit._bonus._speed += pResearch->_speedBonus;
             }
         }
-        if ( unit.isMobile() == false )
-            return;
-        NavAgentSettings agentSettings;
-        agentSettings._radius   = unit._pDef->_radius;
-        agentSettings._maxSpeed = MathUtil::max( RTSSimulationInternal::kMinAgentSpeed, unit.computeSpeed() );
-        unit._agent.setSettings( agentSettings );
     }
 
     bool RTSSimulation::Economy::isPowered( const RTSUnit& unit ) const
