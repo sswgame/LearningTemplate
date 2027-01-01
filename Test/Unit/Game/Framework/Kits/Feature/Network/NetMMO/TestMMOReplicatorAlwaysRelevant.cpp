@@ -267,7 +267,7 @@ SW_TEST_CASE( MMOReplicatorTest, BodiesAreStrict )
     leave._listNetObjectID.resize( MMOLeaveBody::kMaxLeaveCount + 1 );
     Util::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOLeaveMessage>>( leave );
     MMOUpdateBody longState = update;
-    longState._listNetObject[0]._listState.resize( static_cast<size_t>( NetStateDelta::kMaxStateBytes ) + 1 );
+    longState._listNetObject[0]._listState.resize( static_cast<size_t>( NetStateDelta::kMaxWireStateBytes ) + 1 );
     Util::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( longState );
     MMOUpdateBody crowded;
     crowded._listNetObject.resize( MMOUpdateBody::kMaxUpdateCount + 1 );
@@ -288,7 +288,7 @@ SW_TEST_CASE( MMOReplicatorTest, NonFinitePositionIsRejectedOnBothSides )
     corrupt.writeFloat( std::numeric_limits<float32>::quiet_NaN() );
     corrupt.writeFloat( 0.0f );
     corrupt.writeFloat( 0.0f );
-    corrupt.writeBits( 0, BitMath::computeBitsRequired( 0, NetStateDelta::kMaxStateBytes ) );
+    corrupt.writeBits( 0, BitMath::computeBitsRequired( 0, NetStateDelta::kMaxWireStateBytes ) );
     corrupt.writeBits( 0, BitMath::computeBitsRequired( 0, MMOUpdateBody::kMaxUpdateCount ) ); // 자리만 싣는 목록
     test::NetBodyTestUtil::expectReadRefused<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( corrupt );
 

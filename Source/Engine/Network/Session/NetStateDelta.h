@@ -15,6 +15,8 @@
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/System/Config/Network/NetSendThrottleSettings.h"
+
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -47,19 +49,21 @@ namespace sw
         REFLECT_BODY();
 
         /**
-         * @brief 복제 객체 하나의 상태 바이트 상한입니다. 게임이 넘으면 복제기가 오류를 남기고, 받는 쪽은 넘는 길이를 깨진 메시지로 본다.
-         * @details 메시지 하나에 들지 않는 상태는 신뢰 채널이 조각으로 나르므로 상한은 상태의 모양이 아니라 신뢰 메시지의 상한에서 나온다.
+         * @brief 와이어가 나를 수 있는 상태 하나의 바이트 수입니다 — 개수 칸(`MaxCount`)의 폭이라 컴파일 때 정해진다. 실제 상한은 설정이 정하는 `getMaxStateBytes` 이고 이것을 넘지 못한다.
+         * @details 메시지 하나에 들지 않는 상태는 신뢰 채널이 조각으로 나르므로 상태의 모양이 아니라 신뢰 메시지의 상한에서 나온다.
          */
-        static constexpr int32 kMaxStateBytes = NetConnection::kMaxReliableMessageSize / 4;
+        static constexpr int32 kMaxWireStateBytes = NetSendThrottleSettings::kMaxObjectStateLimit;
+        static_assert( kMaxWireStateBytes < NetConnection::kMaxReliableMessageSize, "one state must fit one reliable message with its header" );
+        static_assert( NetSendThrottleSettings::kMinObjectStateLimit >= NetConnection::kMaxSingleMessageSize, "a state inside one unreliable message must never exceed the configured limit" );
         /**
-         * @brief 비신뢰 메시지에 바로 싣는 상태(통째 · 바뀐 조각)의 상한입니다. 이런 상태 둘이 함께 메시지 하나(1024 B)에 든다 — 머리 · 마스크 · 자리 바꿈의 몫으로 192 를 뺐다.
+         * @brief 비신뢰 메시지에 바로 싣는 상태(통째 · 묶음 마스크를 더한 바뀐 조각)의 상한입니다. 이런 상태 둘이 함께 메시지 하나(1024 B)에 든다 — 머리 · 자리 바꿈의 몫으로 192 를 뺐다.
          * @details 첫 항목은 틱 예산을 넘어도 메시지 상한까지 실리므로(`NetSendBudget`) 이 크기 안의 항목은 예산이 작은 연결에서도 밀리기만 하고 빠지지 않는다.
          */
         static constexpr int32 kMaxInlineBytes = ( NetConnection::kMaxSingleMessageSize - 192 ) / 2;
         static constexpr int32 kChunkBytes     = 4; ///< 조각 크기. 작을수록 덜 싣고 마스크가 는다 — 대개의 칸(실수 · 정수 하나)이 4 바이트다
         static constexpr int32 kChunksPerGroup = 8; ///< 묶음 하나의 조각 수 — 조각 마스크가 한 바이트다
         static constexpr int32 kGroupBytes     = kChunkBytes * kChunksPerGroup;
-        static constexpr int32 kMaxGroupCount  = ( kMaxStateBytes + kGroupBytes - 1 ) / kGroupBytes;
+        static constexpr int32 kMaxGroupCount  = ( kMaxWireStateBytes + kGroupBytes - 1 ) / kGroupBytes;
         static constexpr int32 kMaxSpliceCount = 7; ///< 기준 뒤로 이어 붙이는 길이 변화의 상한(개수 칸 3 비트). 더 바뀌었으면 통째로 싣는다
 
         PROPERTY( MaxCount = NetStateDelta::kMaxSpliceCount )
@@ -70,8 +74,15 @@ namespace sw
         vector<uint8> _bytes{}; ///< 바뀐 묶음마다 조각 마스크 한 바이트와 바뀐 조각을 앞에서부터 이은 것
 
         /**
+         * @brief 상태 하나의 바이트 상한입니다 — 엔진 설정 `_netSendThrottle._maxObjectStateBytes`. 보내는 쪽은 넘는 상태를 오류로 알리고 받는 쪽은 깨진 메시지로 본다.
+         * @details 두 쪽이 같은 설정을 읽어야 한다. 키트가 엔진 설정을 읽는 길은 이 함수 하나다(엔진 서브시스템 창구는 엔진 안쪽 전용이다).
+         */
+        static int32 getMaxStateBytes();
+        /** @brief 상태 @p byteCount 바이트가 `getMaxStateBytes` 를 넘으면 true 입니다. */
+        static bool isOverStateLimit( size_t byteCount ) { return byteCount > static_cast<size_t>( getMaxStateBytes() ); }
+        /**
          * @brief 받는 쪽 — 기준 바이트 @p inoutState 를 이 델타만큼 고칩니다. 자리 · 묶음 수 · 마스크 · 바이트 수가 기준과 맞지 않으면 false 이고 @p inoutState 는 쓸 수 없는 값입니다(받은 수를 믿지 않는다).
-         * @details 상태는 `kMaxStateBytes` 를 넘지 못하고 받은 조각 바이트보다 더 자라지도 못한다 — 몇 바이트짜리 메시지로 받는 쪽 메모리를 불리지 못한다.
+         * @details 상태는 `getMaxStateBytes` 를 넘지 못하고 받은 조각 바이트보다 더 자라지도 못한다 — 몇 바이트짜리 메시지로 받는 쪽 메모리를 불리지 못한다.
          */
         [[nodiscard]] bool tryApply( vector<uint8>& inoutState ) const;
         /**
@@ -109,7 +120,7 @@ namespace sw
         void advance( NetStateHistory& inoutPrevious, const vector<uint8>& oldState, const vector<uint8>& newState, uint64 revision );
         /**
          * @brief 받는 쪽 판이 @p baselineRevision 일 때 그 뒤의 길이 변화와 바뀐 조각만 @p outDelta 에 담습니다. @p state 는 이 기록의 지금 상태입니다.
-         * @return 조각으로 이을 수 없거나(길이 변화의 기록이 밀려났다 · 조각 판이 없다) 통째보다 작아지지 않거나 `NetStateDelta::kMaxInlineBytes` 를 넘으면 false 입니다.
+         * @return 조각으로 이을 수 없거나(길이 변화의 기록이 밀려났다 · 조각 판이 없다) 통째보다 작아지지 않거나 묶음 마스크까지 더해 `NetStateDelta::kMaxInlineBytes` 를 넘으면 false 입니다.
          */
         [[nodiscard]] bool tryFillDelta( const vector<uint8>& state, uint64 baselineRevision, NetStateDelta& outDelta ) const;
     };

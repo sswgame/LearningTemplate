@@ -33,8 +33,8 @@ namespace sw
         uint32 _netObjectID{ 0 };
         PROPERTY()
         uint32 _typeID{ 0 }; ///< 받는 쪽은 `NetSnapshot::readDelta` 의 모음으로만 `NetObjectTypeID` 로 되돌린다
-        PROPERTY( MaxCount = NetStateDelta::kMaxStateBytes, Min = 0, Max = 255 )
-        vector<uint8> _state{};
+        PROPERTY( MaxCount = NetStateDelta::kMaxWireStateBytes, Min = 0, Max = 255 )
+        vector<uint8> _state{}; ///< 실제 상한은 설정이다(`NetStateDelta::getMaxStateBytes` — 큰 상태 묶음을 받을 때 본다)
     };
 
     /**
@@ -275,8 +275,6 @@ namespace sw
             const NetSentLargeState*      _pLargeState{ nullptr }; ///< 받는 쪽이 들고 있다고 확인한 큰 상태 묶음. 없으면 nullptr 이다
         };
 
-        /** @brief 복제 객체 하나의 상태 바이트 상한입니다. 넘는 복제 객체는 싣지 않으며, 복원한 스냅샷에도 넣지 않으므로 서버와 클라이언트의 기준이 같습니다. */
-        static constexpr int32 kMaxNetObjectBytes = NetStateDelta::kMaxStateBytes;
         /** @brief 스냅샷 메시지에 바로 싣는 상태(통째 · 바뀐 조각 · 소유자 상태)의 상한입니다. 넘으면 큰 상태 묶음(`NetLargeStateBody`)으로 먼저 보냅니다. */
         static constexpr int32 kMaxInlineStateBytes = NetStateDelta::kMaxInlineBytes;
         /** @brief `writeDelta` 의 복제 객체별 결과입니다. `outListCurrent` 에 들어가는 값입니다. */
@@ -296,7 +294,7 @@ namespace sw
          * @param maxBytes 메시지 전체의 상한입니다. 종류 · 세대 바이트, 머리, 사라진 목록을 포함하며 `NetConnection::kMaxSingleMessageSize` 로 잘립니다.
          *        넘치는 복제 객체와 사라진 복제 객체는 싣지 않고 @p outWritten 에 실은 것만 반영합니다.
          *        받는 쪽이 복원한 스냅샷은 기준에 실은 것을 더한 것이므로, 못 실은 것은 다음 델타가 다시 고릅니다.
-         *        `kMaxNetObjectBytes` 를 넘는 복제 객체도 싣지 않습니다.
+         *        `NetStateDelta::getMaxStateBytes` 를 넘는 복제 객체도 싣지 않고, 기록에도 넣지 않으므로 서버와 클라이언트의 기준이 같습니다.
          * @param outBody 덮어씁니다. 큰 상태 묶음에서 옮길 복제 객체가 남아 있으면 `_largeStateSequence` 가 0 이 아닙니다(예산에 밀려 id 를 못 실었어도 그렇다).
          * @param outWritten 받는 쪽이 복원할 스냅샷의 기록(복제 객체 · 판)입니다. 항목을 덮어써 용량을 재사용하므로 서버는 보낸 링 버퍼의 슬롯을 넘깁니다.
          * @param outListCurrent `_listRelevant` 의 항목마다 `kNetObject*` 결과 중 하나를 채웁니다.

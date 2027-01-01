@@ -48,7 +48,7 @@ namespace sw
          * @brief 묶음의 회로마다 복제 객체 하나를 냅니다(`ReplicationServer::setNetObject`, `beginTick` 과 `endTick` 사이). 싣지 못한 회로가 있으면 한 번 오류를 남깁니다.
          * @param firstNetObjectID 이 묶음에 할당한 복제 객체 id 범위의 시작입니다(게임의 다른 복제 객체와 겹치지 않게 정한다).
          * @param typeID 복제 객체의 종류 번호입니다(클라이언트가 이 복제 객체를 회로 상태로 알아보는 표시).
-         * @return 싣지 못한 회로 수입니다: 상태의 바이트가 `NetSnapshot::kMaxNetObjectBytes` 를 넘거나, 선언한 범위 밖 값이 있어 쓰지 못했거나, 회로가 `kMaxCircuitCount` 를 넘는 것.
+         * @return 싣지 못한 회로 수입니다: 상태의 바이트가 `NetStateDelta::getMaxStateBytes` 를 넘거나, 선언한 범위 밖 값이 있어 쓰지 못했거나, 회로가 `kMaxCircuitCount` 를 넘는 것.
          */
         FUNCTION( TestCallable )
         static uint32 encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstNetObjectID, NetObjectTypeID typeID );

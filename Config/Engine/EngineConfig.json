@@ -189,7 +189,8 @@
         "_decreaseFactor": 0.7,
         "_lossThreshold": 0.05,
         "_maxQueueDelay": 0.1,
-        "_adjustInterval": 0.25
+        "_adjustInterval": 0.25,
+        "_maxObjectStateBytes": 16384
     },
     "_memoryBudget": {
         "_mapBudget": {

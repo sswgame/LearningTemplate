@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 엔진 설정을 직접 바꾼다
+
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Network/Session/NetStateDelta.h"
@@ -10,6 +12,7 @@
 #include "Foundation/Network/NetProtocol.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
+#include "Unit/Engine/Network/Session/ScopedNetStateLimit.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestTypeTable.h"
@@ -146,7 +149,7 @@ SW_TEST_CASE( MMOReplicatorLargeStateTest, StatesUpToTheLimitRoundTripAndOnlyCha
     using Internal = MMOReplicatorLargeStateTestInternal;
 
     constexpr int32 kMaxDeltaMessageBytes = 128; // 상한 크기의 묶음 마스크(64 B)와 머리 · 바뀐 조각 몇 개
-    for ( const int32 stateBytes : { 600, 5000, NetStateDelta::kMaxStateBytes } )
+    for ( const int32 stateBytes : { 600, 5000, NetStateDelta::getMaxStateBytes() } )
     {
         Internal::Link link;
         vector<uint8>  state = test::NetTestUtil::makePatternMessage( 1u, stateBytes );
@@ -176,13 +179,13 @@ SW_TEST_CASE( MMOReplicatorLargeStateTest, FullStatesArePacedByTheTickBudget )
     using Internal = MMOReplicatorLargeStateTestInternal;
 
     Internal::Link link;
-    link.setState( test::NetTestUtil::makePatternMessage( 1u, NetStateDelta::kMaxStateBytes ) );
+    link.setState( test::NetTestUtil::makePatternMessage( 1u, NetStateDelta::getMaxStateBytes() ) );
     (void)link.step();
-    link.setState( test::NetTestUtil::makePatternMessage( 2u, NetStateDelta::kMaxStateBytes ) );
-    SW_EXPECT_TRUE( link.step() > NetStateDelta::kMaxStateBytes ); // 바이트가 모두 달라 통째다
+    link.setState( test::NetTestUtil::makePatternMessage( 2u, NetStateDelta::getMaxStateBytes() ) );
+    SW_EXPECT_TRUE( link.step() > NetStateDelta::getMaxStateBytes() ); // 바이트가 모두 달라 통째다
     SW_EXPECT_TRUE( link.hasServerState() );
 
-    link.setState( test::NetTestUtil::makePatternMessage( 3u, NetStateDelta::kMaxStateBytes ) );
+    link.setState( test::NetTestUtil::makePatternMessage( 3u, NetStateDelta::getMaxStateBytes() ) );
     SW_EXPECT_EQUAL( 0, link.step() );
     SW_EXPECT_FALSE( link.hasServerState() );
     for ( int32 tick = 0; tick < Internal::kDrainTicks; ++tick )
@@ -283,7 +286,7 @@ SW_TEST_CASE( MMOReplicatorLargeStateTest, StatesOverTheLimitAreRefused )
     link.setState( state );
     (void)link.step();
     SW_EXPECT_LOG( "MMOReplicator.MMOReplicatorNetObjectStateBytes" );
-    link.setState( vector<uint8>( static_cast<size_t>( NetStateDelta::kMaxStateBytes ) + 1, uint8{ 1 } ) );
+    link.setState( vector<uint8>( static_cast<size_t>( NetStateDelta::getMaxStateBytes() ) + 1, uint8{ 1 } ) );
     (void)link.step();
     const MMONetObject* const pNetObject = link._view.findNetObject( Internal::kNetObjectID );
     SW_REQUIRE_TRUE( pNetObject != nullptr );
@@ -291,8 +294,64 @@ SW_TEST_CASE( MMOReplicatorLargeStateTest, StatesOverTheLimitAreRefused )
 
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     MMOLargeStateBody body;
-    body._listFull.push_back( MMOLargeStateEntry{ Internal::kNetObjectID, vector<uint8>( static_cast<size_t>( NetStateDelta::kMaxStateBytes ) + 1, uint8{ 1 } ) } );
+    body._listFull.push_back( MMOLargeStateEntry{ Internal::kNetObjectID, vector<uint8>( static_cast<size_t>( NetStateDelta::kMaxWireStateBytes ) + 1, uint8{ 1 } ) } );
     test::NetBodyTestUtil::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOLargeStateMessage>>( body );
+}
+
+/**
+ * @brief [MMOReplicatorLargeStateTest] 상태 하나의 상한은 엔진 설정을 따른다 — 올리면 와이어의 상한까지 오가고 바뀐 몫만 이어지며, 내리면 서버도 보기도 그 값에서 거절한다
+ * @details 변이: 보내는 쪽이나 받는 쪽 하나가 상수를 읽으면 올린 값의 왕복이나 내린 값의 거절이 진다.
+ */
+SW_TEST_CASE( MMOReplicatorLargeStateTest, StateLimitFollowsTheEngineConfig )
+{
+    using Internal = MMOReplicatorLargeStateTestInternal;
+
+    constexpr int32           kLowLimit = 2048;
+    test::ScopedNetStateLimit limit{ NetStateDelta::kMaxWireStateBytes };
+    Internal::Link            link;
+    vector<uint8>             state = test::NetTestUtil::makePatternMessage( 1u, NetStateDelta::kMaxWireStateBytes );
+    link.setState( state );
+    (void)link.step();
+    SW_EXPECT_TRUE( link.hasServerState() );
+    state[Internal::kChangeOffset] ^= 0xFF;
+    link.setState( state );
+    const int32 changedBytes = link.step();
+    SW_EXPECT_TRUE( 0 < changedBytes && changedBytes < NetConnection::kMaxSingleMessageSize );
+    SW_EXPECT_TRUE( link.hasServerState() );
+
+    limit.set( kLowLimit );
+    SW_EXPECT_LOG( "MMOReplicator.MMOReplicatorNetObjectStateBytes" );
+    Internal::Link lowLink;
+    lowLink.setState( vector<uint8>( static_cast<size_t>( kLowLimit ) + 1, uint8{ 1 } ) );
+    (void)lowLink.step();
+    SW_EXPECT_TRUE( lowLink._view.findNetObject( Internal::kNetObjectID ) == nullptr );
+    lowLink.setState( vector<uint8>( static_cast<size_t>( kLowLimit ), uint8{ 1 } ) );
+    (void)lowLink.step();
+    SW_EXPECT_TRUE( lowLink.hasServerState() );
+
+    // 설정이 다른(또는 거짓말하는) 서버가 보낸 것 — 와이어에는 실리지만 보기가 거절하고 가진 상태를 지킨다.
+    const vector<uint8> oversized( static_cast<size_t>( kLowLimit ) + 1, uint8{ 2 } );
+    const vector<uint8> full( static_cast<size_t>( kLowLimit ), uint8{ 3 } );
+    MMOClientView       view{ test::kMMOTestTypes };
+    MMOEnterBody        enter;
+    enter._tick = 7;
+    enter._listNetObject.resize( 1 );
+    MMONetObjectEnterEntry& entry                 = enter._listNetObject[0];
+    entry._typeID                                 = test::kMMOAvatarType.getValue();
+    entry._update._placement._netObjectID         = Internal::kNetObjectID;
+    entry._update._listState                      = oversized;
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == Internal::dispatch<NetMMOEnterMessage>( view, enter ) );
+    Internal::enterTwo( view, full );
+    MMOLargeStateBody large;
+    large._tick = 8;
+    large._listFull.push_back( MMOLargeStateEntry{ Internal::kNetObjectID, oversized } );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == Internal::dispatch<NetMMOLargeStateMessage>( view, large ) );
+    vector<uint8> grown = full;
+    grown.insert( grown.end(), size_t{ 4 }, uint8{ 9 } );
+    large._listFull.clear();
+    large._listDelta.push_back( MMOLargeStateDeltaEntry{ Internal::kNetObjectID, Internal::computeDelta( full, grown ) } );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == Internal::dispatch<NetMMOLargeStateMessage>( view, large ) );
+    SW_EXPECT_TRUE( view.findNetObject( Internal::kNetObjectID )->_listState == full );
 }
 
 /** @brief [MMOReplicatorLargeStateTest] 큰 상태 메시지는 잘림 · 남는 바이트를 거절하고, 기준과 맞지 않는 거짓 조각 하나가 있으면 앞 항목도 적용하지 않는다. 옛 틱은 버린다 */
@@ -317,7 +376,7 @@ SW_TEST_CASE( MMOReplicatorLargeStateTest, CorruptDeltasAreRefusedAsAWhole )
     listCorrupt[2]._bytes.pop_back();                                                // 조각이 모자란다
     listCorrupt[3]._bytes.push_back( 0 );                                            // 조각이 남는다
     listCorrupt[4]._listSplice.push_back( NetStateSplice{ 601u, 4 } );               // 상태 밖의 자리
-    listCorrupt[5]._listSplice.push_back( NetStateSplice{ 0u, NetStateDelta::kMaxStateBytes } ); // 받은 바이트 없이 상한을 넘겨 자란다
+    listCorrupt[5]._listSplice.push_back( NetStateSplice{ 0u, NetStateDelta::getMaxStateBytes() } ); // 받은 바이트 없이 상한을 넘겨 자란다
 
     MMOClientView view{ test::kMMOTestTypes };
     Internal::enterTwo( view, oldState );

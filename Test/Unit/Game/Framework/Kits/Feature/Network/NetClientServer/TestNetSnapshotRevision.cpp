@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 엔진 설정을 직접 바꾼다
+
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
@@ -9,6 +11,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Layout/LayoutBitReport.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
+#include "Unit/Engine/Network/Session/ScopedNetStateLimit.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServerTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
@@ -449,7 +452,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, LargeStatesArriveAndKeepTheirDeltas )
     resetWorld( 2 );
     sendUntilArrive( Internal::makeBytes( 9, 2000 ) );
     resetWorld( 3 );
-    sendUntilArrive( Internal::makeBytes( 7, static_cast<size_t>( NetSnapshot::kMaxNetObjectBytes ) ) );
+    sendUntilArrive( Internal::makeBytes( 7, static_cast<size_t>( NetStateDelta::getMaxStateBytes() ) ) );
 }
 
 /** @brief [NetSnapshotRevisionTest] 큰 상태가 틱마다 통째로 바뀌어도 클라이언트는 멈추지 않고 새 상태를 이어 받는다 */
@@ -474,14 +477,16 @@ SW_TEST_CASE( NetSnapshotRevisionTest, LargeStateThatAlwaysChangesKeepsMoving )
     SW_EXPECT_TRUE( changeCount >= 5u );
 }
 
-/** @brief [NetSnapshotRevisionTest] 상한을 넘는 상태는 오류를 남기고 실리지 않으며, 다른 복제 객체는 그대로 간다 */
+/** @brief [NetSnapshotRevisionTest] 엔진 설정의 상한을 넘는 상태는 오류를 남기고 실리지 않으며, 다른 복제 객체는 그대로 간다. 받는 쪽도 같은 설정으로 넘는 상태를 깨진 메시지로 본다 */
 SW_TEST_CASE( NetSnapshotRevisionTest, StateOverTheLimitIsReported )
 {
     using Internal = NetSnapshotRevisionTestInternal;
-    NetSnapshotRevisionTestFixture fixture;
+    constexpr int32                 kLimitBytes = 2048; // 설정의 기본값이 아닌 값이라야 상수를 읽는 구현이 진다
+    const test::ScopedNetStateLimit limit{ kLimitBytes };
+    NetSnapshotRevisionTestFixture  fixture;
     fixture._server.beginTick( 1 );
     SW_EXPECT_LOG( "ReplicationServer.ReplicationServerNetObjectStateBytes" );
-    fixture._server.setNetObject( 1, Internal::kFirstType, Internal::makeBytes( 1, static_cast<size_t>( NetSnapshot::kMaxNetObjectBytes ) + 1 ) );
+    fixture._server.setNetObject( 1, Internal::kFirstType, Internal::makeBytes( 1, static_cast<size_t>( kLimitBytes ) + 1 ) );
     fixture._server.setNetObject( 2, Internal::kFirstType, Internal::makeBytes( 2, 8 ) );
     fixture._server.endTick();
     fixture._server.sendSnapshots();
@@ -489,6 +494,16 @@ SW_TEST_CASE( NetSnapshotRevisionTest, StateOverTheLimitIsReported )
     SW_REQUIRE_NOT_NULL( fixture._client.getLatest() );
     SW_EXPECT_NULL( fixture.findObject() );
     SW_EXPECT_NOT_NULL( fixture._client.getLatest()->findNetObject( 2 ) );
+
+    const auto receive = [&fixture]( size_t stateBytes )
+    {
+        NetLargeStateBody received;
+        received._sequence = 1;
+        received._listNetObject.push_back( NetSnapshotObjectBody{ 1, Internal::kFirstType.getValue(), Internal::makeBytes( 1, stateBytes ) } );
+        return fixture._client.receive( NetMessageKey<NetClientServerLargeStateMessage>{}, NetMessageContext{}, received );
+    };
+    SW_EXPECT_TRUE( receive( static_cast<size_t>( kLimitBytes ) ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( receive( static_cast<size_t>( kLimitBytes ) + 1 ) == NetHandleResult::Malformed );
 
     SW_EXPECT_LOG( "ReplicationServer.ReplicationServerOwnerStateConnection" );
     SW_EXPECT_FALSE( fixture._server.setOwnerState( fixture._connectionID, 1, Internal::makeBytes( 1, static_cast<size_t>( NetSnapshot::kMaxInlineStateBytes ) + 1 ) ) );
@@ -570,9 +585,10 @@ SW_TEST_CASE( NetSnapshotRevisionTest, LargestInlineStatesFitOneMessage )
     body._ownerChangedGroup     = DynamicBitset{ static_cast<uint32>( kInlineBytes ) / static_cast<uint32>( NetStateDelta::kGroupBytes ) };
     NetSnapshotChunkBody chunk;
     chunk._netObjectID = kLongest;
-    chunk._delta._listSplice.assign( static_cast<size_t>( NetStateDelta::kMaxSpliceCount ), NetStateSplice{ static_cast<uint32>( NetSnapshot::kMaxNetObjectBytes ), -NetSnapshot::kMaxNetObjectBytes } );
+    chunk._delta._listSplice.assign( static_cast<size_t>( NetStateDelta::kMaxSpliceCount ), NetStateSplice{ static_cast<uint32>( NetStateDelta::kMaxWireStateBytes ), -NetStateDelta::kMaxWireStateBytes } );
     chunk._delta._changedGroup = DynamicBitset{ static_cast<uint32>( NetStateDelta::kMaxGroupCount ) };
-    chunk._delta._bytes.assign( kInlineBytes, uint8{ 7 } );
+    constexpr size_t kMaskBytes = static_cast<size_t>( NetStateDelta::kMaxGroupCount ) / 8; // 묶음 마스크도 바로 싣는 몫에 든다(`NetStateHistory::tryFillDelta`)
+    chunk._delta._bytes.assign( kInlineBytes - kMaskBytes, uint8{ 7 } );
     body._listChunk.push_back( chunk );
     const size_t messageBytes = test::NetBodyTestUtil::write<NetClientServerMessage::Table::MessageOf<NetClientServerSnapshotMessage>>( body ).size() + 2; // 종류 · 세대 바이트
     SW_EXPECT_TRUE( messageBytes <= static_cast<size_t>( NetConnection::kMaxSingleMessageSize ) );
@@ -623,7 +639,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
     SW_EXPECT_TRUE( read( 2, 1, bytes, restored, { NetStateSplice{ 1, -4 } } ) == NetSnapshot::ReadResult::Malformed );           // 가진 것보다 많이 지운다
     SW_EXPECT_TRUE( read( 2, 1, bytes, restored, { NetStateSplice{ 0, kSmallest } } ) == NetSnapshot::ReadResult::Malformed );
     SW_EXPECT_TRUE( read( 2, 4, bytes, restored, { NetStateSplice{ 4, 100 } } ) == NetSnapshot::ReadResult::Malformed );          // 받은 바이트보다 더 자란다
-    SW_EXPECT_TRUE( read( 2, 1, bytes, restored, { NetStateSplice{ 4, NetSnapshot::kMaxNetObjectBytes } } ) == NetSnapshot::ReadResult::Malformed ); // 상한을 넘는다
+    SW_EXPECT_TRUE( read( 2, 1, bytes, restored, { NetStateSplice{ 4, NetStateDelta::getMaxStateBytes() } } ) == NetSnapshot::ReadResult::Malformed ); // 상한을 넘는다
 }
 
 /** @brief [NetSnapshotRevisionTest] 소유자 상태는 확인된 기준에서 바뀐 조각만 가고, 받는 쪽은 틱마다 서버가 정한 바이트 전체를 되찾는다 — 스냅샷을 잃어도, 크기가 바뀌어도. */
@@ -721,8 +737,8 @@ SW_TEST_CASE( NetSnapshotRevisionTest, SnapshotBitsByField )
     const test::LayoutBitReport empty = test::LayoutBitReport::make( **schema, body );
     empty.log( "NetSnapshotBody(empty)" );
     SW_EXPECT_EQUAL( 9 + 8 + 1, empty.computeTotalBits( "_ownerState" ) );                     // 길이 · 입력 틱 · 있음
-    SW_EXPECT_EQUAL( 10, empty.computeTotalBits( "_ownerChangedGroup" ) );                     // 묶음 수만
-    SW_EXPECT_EQUAL( 8 + 1 + 1 + 8 + 8 + 18 + 10 + 4 * 10 + 8, empty.computeTotalBits( {} ) ); // 목록 넷의 길이와 묶음 순번. 틱이 128 부터 가변 정수마다 8 비트씩 는다
+    SW_EXPECT_EQUAL( 11, empty.computeTotalBits( "_ownerChangedGroup" ) );                     // 묶음 수만
+    SW_EXPECT_EQUAL( 8 + 1 + 1 + 8 + 8 + 18 + 11 + 4 * 10 + 8, empty.computeTotalBits( {} ) ); // 목록 넷의 길이와 묶음 순번. 틱이 128 부터 가변 정수마다 8 비트씩 는다
 
     NetSnapshotChunkBody chunk;
     chunk._netObjectID         = 9;
@@ -733,8 +749,8 @@ SW_TEST_CASE( NetSnapshotRevisionTest, SnapshotBitsByField )
     body._listChunk.push_back( chunk );
     const test::LayoutBitReport filled = test::LayoutBitReport::make( **schema, body );
     filled.log( "NetSnapshotBody(13 byte object: full + one chunk)" );
-    SW_EXPECT_EQUAL( 10 + 8 + 8 + 15 + 13 * 8, filled.computeTotalBits( "_listFull" ) );         // 목록 길이 · id · 종류 · 바이트 수 · 상태
-    SW_EXPECT_EQUAL( 10 + 8 + 3 + 10 + 1 + 9 + 5 * 8, filled.computeTotalBits( "_listChunk" ) ); // 목록 길이 · id · 길이 변화 수 · 묶음 수 · 묶음 비트 · 바이트 수 · 조각 마스크와 조각
+    SW_EXPECT_EQUAL( 10 + 8 + 8 + 16 + 13 * 8, filled.computeTotalBits( "_listFull" ) );         // 목록 길이 · id · 종류 · 바이트 수 · 상태
+    SW_EXPECT_EQUAL( 10 + 8 + 3 + 11 + 1 + 9 + 5 * 8, filled.computeTotalBits( "_listChunk" ) ); // 목록 길이 · id · 길이 변화 수 · 묶음 수 · 묶음 비트 · 바이트 수 · 조각 마스크와 조각
 }
 
 /** @brief [NetSnapshotRevisionTest] 스냅샷 · 입력 본문은 비어도 가득 차도 그대로 오가고, 상한을 넘으면 쓰지 못하며, 잘림 · 남는 바이트 · 틱이 감기는 입력은 거절한다. */
@@ -780,12 +796,12 @@ SW_TEST_CASE( NetSnapshotRevisionTest, BodiesAreStrict )
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerInputMessage>>( input );
     input._listInput.assign( 1, NetInputItemBody{ vector<uint8>( 256, uint8{ 0 } ) } );
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerInputMessage>>( input );
-    largeState._listNetObject[0]._state.assign( static_cast<size_t>( NetSnapshot::kMaxNetObjectBytes ) + 1, uint8{ 0 } );
+    largeState._listNetObject[0]._state.assign( static_cast<size_t>( NetStateDelta::kMaxWireStateBytes ) + 1, uint8{ 0 } );
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerLargeStateMessage>>( largeState );
     snapshot._ownerChangedGroup.push_back( true );
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerSnapshotMessage>>( snapshot );
     snapshot._ownerChangedGroup.resize( 1 );
-    snapshot._listFull[0]._state.assign( static_cast<size_t>( NetSnapshot::kMaxNetObjectBytes ) + 1, uint8{ 0 } );
+    snapshot._listFull[0]._state.assign( static_cast<size_t>( NetStateDelta::kMaxWireStateBytes ) + 1, uint8{ 0 } );
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerSnapshotMessage>>( snapshot );
     snapshot._listFull.clear();
     snapshot._listRemoved.assign( static_cast<size_t>( NetSnapshotBody::kMaxListedObjects ) + 1, 1u );

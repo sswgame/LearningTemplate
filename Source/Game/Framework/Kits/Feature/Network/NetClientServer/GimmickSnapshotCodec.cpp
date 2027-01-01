@@ -20,7 +20,7 @@ namespace sw
         {
             writer.clear();
             const bool bWritten = circuitIndex < kMaxCircuitCount && LayoutSerializer::write( state._listEntry[circuitIndex], writer ); // 상태와 체크포인트를 함께 싣는다
-            if ( bWritten == false || writer.getByteCount() > NetSnapshot::kMaxNetObjectBytes )
+            if ( bWritten == false || writer.getByteCount() > NetStateDelta::getMaxStateBytes() )
             {
                 ++notSent;
                 continue;
@@ -30,7 +30,7 @@ namespace sw
         if ( notSent > 0 )
         {
             SW_LOG_ERROR_ONCE_ID( "GimmickSnapshotCodec.CircuitNotReplicated", "GimmickSnapshotCodec: %# gimmick circuits are not replicated (state over %# bytes, a value outside its declared range, or more than %# circuits) - clients keep their own state for them",
-                                  notSent, NetSnapshot::kMaxNetObjectBytes, kMaxCircuitCount );
+                                  notSent, NetStateDelta::getMaxStateBytes(), kMaxCircuitCount );
         }
         return notSent;
     }

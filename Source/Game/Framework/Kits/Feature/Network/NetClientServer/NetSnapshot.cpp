@@ -147,7 +147,7 @@ namespace sw
                 outListCurrent[relevantIndex] = kNetObjectAlreadyCurrent;
                 continue;
             }
-            if ( static_cast<int32>( netObject._buffer.size() ) > kMaxNetObjectBytes )
+            if ( NetStateDelta::isOverStateLimit( netObject._buffer.size() ) )
                 continue; // 받는 쪽이 읽지 않는 크기이므로 싣지도, 기록에 넣지도 않는다
             // 받는 쪽이 기준 판을 가졌으면 그 뒤에 바뀐 조각만, 아니면(새 복제 객체 · 종류가 바뀜) 통째로 싣는다. 조각이 더 크면 통째다.
             // 둘 다 메시지에 바로 싣는 크기를 넘으면 받는 쪽이 확인한 큰 상태 묶음의 판으로 옮긴다. 그 뒤에 바뀐 것은 이 판을 기준으로 다음 델타가 조각으로 싣는다 —
@@ -214,7 +214,7 @@ namespace sw
                 ++writtenCursor;
             }
             const bool bRecorded   = writtenCursor < listWritten.size() && listWritten[writtenCursor]._netObjectID == netObject._netObjectID;
-            const bool bNeverSends = static_cast<int32>( netObject._buffer.size() ) > kMaxNetObjectBytes;
+            const bool bNeverSends = NetStateDelta::isOverStateLimit( netObject._buffer.size() );
             bComplete              = bComplete && ( bRecorded || bNeverSends );
         }
         outBody._bComplete = bComplete;
