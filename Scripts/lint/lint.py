@@ -17,16 +17,15 @@ import time
 from pathlib import Path
 from typing import Any, IO, Sequence
 
-from assets.rewrite_localization import list_lint_problems as list_localization_problems
 from common.project_constants import CPP_ALL_EXTENSIONS, DIR_CACHE, DIR_STATE, NOT_OUR_DIR_NAMES, is_shader_source
 from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, get_project_root
 from common.repo_index import (FactsStore, LintScope, validate_stored_summaries, clear_read_cache, list_imported_module_files, list_staged_with_unstaged_changes,
                                make_changed_scope, make_file_scope, make_staged_scope, make_whole_scope)
 from common.run_process import ExitCode, run_process, run_until_non_zero
-from common.script_command import Command, ScriptContext
+from common.script_command import Command, ScriptContext, run_command
 from common.tool_download import resolve_clang_format
 from common.verify_config import read_verify_number
-from lint.lint_rule import LintRule, TABLE_FOLDER, find_orphan_tables, find_rules, format_rules, inspect_file, inspect_files
+from lint.lint_rule import COMMAND_RULES, LintRule, TABLE_FOLDER, find_orphan_tables, find_rules, format_rules, inspect_file, inspect_files
 
 
 # ------------------------------------------------------------------------------
@@ -336,12 +335,10 @@ def format_rule_times(list_time: Sequence[tuple[float, str]], whole_repo: bool, 
     return f"[lint-time] 경고: 규칙 하나가 {budget_seconds * 1000:.0f} ms 를 넘었다 — {' · '.join(f'{rule_id} {seconds * 1000:.0f} ms' for seconds, rule_id in list_slow)}"
 
 
-def _run_lint(project_root: Path, scope: LintScope) -> int:
-    if not scope.list_file and not scope.list_removed:
-        return ExitCode.PASSED
+def run_rules(project_root: Path, scope: LintScope, list_rule: Sequence[LintRule]) -> tuple[bool, str]:
+    """@p list_rule 을 @p scope 로 돌아 위반과 느린 규칙을 찍는다 — (위반이 있는가, 표가 바뀌어 저장소 전체를 본 규칙의 글). `lint` 와 `COMMAND_RULES` 의 명령이 함께 쓴다."""
     has_errors = False
-    map_rule = find_rules(project_root)
-    map_scope = {rule: _select_rule_scope(rule, scope) for rule in map_rule.values()}
+    map_scope = {rule: _select_rule_scope(rule, scope) for rule in list_rule}
     list_whole = [rule.id for rule, rule_scope in map_scope.items() if rule_scope.whole_repo and not scope.whole_repo]
     map_found, seconds = inspect_files(project_root, map_scope)
     with validate_stored_summaries(scope.whole_repo):   # 아래 모양 검사(`find_read_bound_problems`)는 밖이다 — 읽은 사실 줄을 센다
@@ -358,6 +355,18 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
                 print(f"[{rule.id}] FAIL — {rule.blocks} {len(list_problem)}건{where}")
                 for line in list_problem:
                     print(f"  - {line}")
+    time_line = format_rule_times([(value, rule_id) for rule_id, value in seconds.items()], scope.whole_repo, read_hook_budget_seconds(project_root))
+    if time_line:
+        print(time_line)
+    return has_errors, f"(표가 바뀌어 전체: {', '.join(list_whole)})" if list_whole else ""
+
+
+def _run_lint(project_root: Path, scope: LintScope) -> int:
+    if not scope.list_file and not scope.list_removed:
+        return ExitCode.PASSED
+    map_rule = find_rules(project_root)
+    list_lint_rule = [rule for rule in map_rule.values() if rule.id not in COMMAND_RULES]
+    has_errors, whole = run_rules(project_root, scope, list_lint_rule)
 
     # 린트 코드(규칙 · 도우미 · 이 파일) · 린트 표 폴더가 바뀌면 커밋 훅의 모양(스테이지 비례 읽기)과 린트 표마다 읽는 규칙이 하나인지를 다시 본다 — 시간을 재지 않고 연 파일을 센다.
     if scope.whole_repo or scope.touches(roots=("Scripts/lint/",)) or (
@@ -379,32 +388,44 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
     if run_vcpkg_manifest_format([project_root / path for path in _select_vcpkg_manifests(scope)], check_only=True) != 0:
         has_errors = True
         print("[format] FAIL — 'py -3 -m Scripts format <vcpkg.json>' 으로 고친 뒤 다시 git add 한다.")
-    # 표와 PO 를 함께 쓰지 않는 길은 손 편집뿐이다(`rewrite-localization` 의 `--check`).
-    localization_problems = list_localization_problems(project_root, scope)
-    if localization_problems:
-        has_errors = True
-        print(f"[localization] FAIL — 표와 어긋난 현지화 파일 {len(localization_problems)}건. 'py -3 -m Scripts rewrite-localization' 으로 다시 쓰고 함께 git add 한다"
-              "(PO 에 번역을 손으로 적었으면 먼저 'App --import-po' 로 들인다 — 다시 쓰기는 PO 를 표에서 만든다).")
-        for line in localization_problems:
-            print(f"  - {line}")
 
-    time_line = format_rule_times([(value, rule_id) for rule_id, value in seconds.items()], scope.whole_repo, read_hook_budget_seconds(project_root))
-    if time_line:
-        print(time_line)
     if has_errors:
         print("\n[lint] FAIL — 고친 뒤 다시 git add 하고 커밋한다.")
         return ExitCode.FAILURE
     what = "저장소 전체" if scope.whole_repo else f"스테이지 {len(scope.list_file) + len(scope.list_removed)}개"
-    whole = f"(표가 바뀌어 전체: {', '.join(list_whole)})" if list_whole else ""
-    print(f"[lint] OK — {what}, 규칙 {len(map_rule)}개{whole} · 포맷")
+    print(f"[lint] OK — {what}, 규칙 {len(list_lint_rule)}개{whole} · 포맷")
     return ExitCode.PASSED
+
+
+def add_rule_modes(mode: argparse._MutuallyExclusiveGroup) -> None:
+    """규칙 하나를 도는 방식의 인자(`run_rule` 이 읽는다)."""
+    mode.add_argument("--files", nargs="+", metavar="파일", help="규칙 하나가 이 파일만 본다")
+    mode.add_argument("--self-check", action="store_true", help="규칙 하나의 자체 검사")
+    mode.add_argument("--ratchet", action="store_true", help="규칙 하나의 기준선을 줄어든 만큼 낮춘다(올리지 않는다)")
+    mode.add_argument("--accept", nargs="+", metavar="파일", help="규칙 하나의 기준선에서 그 파일 · 폴더를 지금 수로 바꾼다(올리는 유일한 길 — 통합에서만)")
+
+
+def run_rule(rule: LintRule, args: argparse.Namespace) -> int:
+    """규칙 하나를 `add_rule_modes` 의 방식으로 돈다(방식이 없으면 저장소 전체)."""
+    if args.ratchet or args.accept:
+        rule.update_baseline(args.accept)
+        return ExitCode.PASSED
+    if args.self_check:
+        failure = _run_self_check(rule)
+        list_problem = [f"자체 검사 실패 — {failure}"] if failure else []
+    else:
+        list_problem = rule.list_problems(make_file_scope(rule.root, args.files) if args.files else make_whole_scope(rule.root))
+    for problem in list_problem:
+        print(f"  - {problem}")
+    print(f"[{rule.id}] {'FAIL' if list_problem else 'OK'} ({len(list_problem)}건)")
+    return ExitCode.FAILURE if list_problem else ExitCode.PASSED
 
 
 class LintCommand(Command):
     """
     린트 입구 하나 — 규칙은 `Scripts/lint/rules/*.py` 의 `LintRule` 하위 클래스다(`lint_rule.py`).
 
-      py -3 -m Scripts lint                 # 커밋 훅: 모든 규칙이 스테이지된 파일만 본다(LintScope) + 포맷
+      py -3 -m Scripts lint                 # 커밋 훅: 모든 규칙이 스테이지된 파일만 본다(LintScope) + 포맷 + 콘텐츠 검사(`check-content --staged`)
       py -3 -m Scripts lint --all           # 묶음 검증: 모든 규칙이 저장소 전체를 본다 + 포맷(preflight.sh 첫 단계)
       py -3 -m Scripts lint --list          # 규칙 목록(갈래 · 막는 것 · 왜 린트인가 · 예외 파일)
       py -3 -m Scripts lint <id>            # 규칙 하나가 저장소 전체를 본다(--files: 그 파일만, --self-check: 자체 검사, --ratchet · --accept: 기준선)
@@ -427,15 +448,15 @@ class LintCommand(Command):
         mode = parser.add_mutually_exclusive_group()
         mode.add_argument("--all", action="store_true", help="모든 규칙이 저장소 전체를 본다 + 포맷(묶음 검증)")
         mode.add_argument("--list", action="store_true", help="규칙 목록을 찍는다")
-        mode.add_argument("--files", nargs="+", metavar="파일", help="규칙 하나가 이 파일만 본다")
-        mode.add_argument("--self-check", action="store_true", help="규칙 하나의 자체 검사")
-        mode.add_argument("--ratchet", action="store_true", help="규칙 하나의 기준선을 줄어든 만큼 낮춘다(올리지 않는다)")
-        mode.add_argument("--accept", nargs="+", metavar="파일", help="규칙 하나의 기준선에서 그 파일 · 폴더를 지금 수로 바꾼다(올리는 유일한 길 — 통합에서만)")
+        add_rule_modes(mode)
         parser.add_argument("rule", nargs="?", metavar="규칙", help="규칙 id(--list)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.rule is not None:
-            return self.run_rule(context, args)
+            rule = find_rules(context.root).get(args.rule)
+            if rule is None or rule.id in COMMAND_RULES:
+                self.parser.error(f"모르는 규칙 '{args.rule}' — `py -3 -m Scripts lint --list`")
+            return run_rule(rule, args)
         if args.files or args.self_check or args.ratchet or args.accept:
             self.parser.error("--files · --self-check · --ratchet · --accept 는 규칙 id 와 함께 준다")
         if args.list:
@@ -449,21 +470,6 @@ class LintCommand(Command):
             print(f"[lint] FAIL — 스테이지한 파일에 스테이지 안 된 변경이 더 있다(린트는 작업 폴더 글을 본다): {', '.join(list_partial)}\n"
                   "  남은 변경도 git add 하거나 되돌린 뒤 커밋한다(git stash 는 쓰지 않는다).")
             return ExitCode.FAILURE
-        return _run_lint(context.root, scope)
-
-    def run_rule(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        rule = find_rules(context.root).get(args.rule)
-        if rule is None:
-            self.parser.error(f"모르는 규칙 '{args.rule}' — `py -3 -m Scripts lint --list`")
-        if args.ratchet or args.accept:
-            rule.update_baseline(args.accept)
-            return ExitCode.PASSED
-        if args.self_check:
-            failure = _run_self_check(rule)
-            list_problem = [f"자체 검사 실패 — {failure}"] if failure else []
-        else:
-            list_problem = rule.list_problems(make_file_scope(context.root, args.files) if args.files else make_whole_scope(context.root))
-        for problem in list_problem:
-            print(f"  - {problem}")
-        print(f"[{rule.id}] {'FAIL' if list_problem else 'OK'} ({len(list_problem)}건)")
-        return ExitCode.FAILURE if list_problem else ExitCode.PASSED
+        result = _run_lint(context.root, scope)
+        # 콘텐츠 검사도 여기서 잇는다. 훅 파일(`.git/hooks/pre-commit`)은 모든 워크트리가 함께 써서, 거기에 명령을 더하면 그 명령이 없는 갈래의 커밋이 모두 막힌다.
+        return run_command("check-content", ["--staged"]) or result

@@ -742,6 +742,7 @@ def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
 VERIFY_SCRIPT_FOLDER = "Scripts/verify/"
 VERIFY_TEST_FOLDER = f"{SCRIPT_TEST_ROOT}verify/"   # 검증 스크립트의 자체 테스트 — 어느 단계의 코드도 쓰지 않고, 띄우는 단계가 `Stage.script_inputs` 로 적는다
 COMMAND_LITERAL = re.compile(r"Constant\(value='([a-z-]+)'\)")   # 정의의 코드(`ast.dump`)에 든 글자 리터럴 가운데 명령 이름 꼴
+COMMAND_CALLER_FOLDERS = (VERIFY_SCRIPT_FOLDER, "Scripts/lint/")   # 검증 명령을 이름으로 부르는 폴더. 여기 없는 폴더가 부르면 `test_only_known_folders_run_verify_commands` 가 진다
 
 
 @functools.lru_cache(maxsize=None)
@@ -752,6 +753,7 @@ def _read_stage_scripts(stage: str) -> tuple[Mapping[str, frozenset[str]], tuple
     뿌리는 묶음 검증 명령의 모듈과 그 단계의 클래스이고, 거기서 이름으로 닿는 최상위 정의를 따라간다(`lint_rule.find_used_definitions` — 린트가 규칙마다 제 코드를 가르는 장치).
     자식으로 띄우는 검증 명령은 인자 목록의 글자 리터럴(`[*SCRIPTS, "load-budget", …]`)에서 찾아 그 명령의 모듈을 뿌리에 더한다.
     `VERIFY_SCRIPT_FOLDER` 만 가린다: 이 폴더는 import 차례의 끝이라(FolderLayout 3 절, 린트 `python-style`) 빌드 · ctest 가 부르는 다른 폴더의 명령이 이 폴더를 실행하지 못한다.
+    린트만 콘텐츠 검사(`check-content`)를 이름으로 부르므로 그 폴더의 글자 리터럴도 읽는다(`COMMAND_CALLER_FOLDERS`).
     다른 폴더의 스크립트는 빌드 · ctest 가 어느 것을 부르는지 여기서 알 수 없어 모든 단계의 입력으로 남는다.
     shortcut: 문장에 끼운 명령 이름(`f"… Scripts {name}"`)과 글로 찾는 이름(`getattr`)은 보지 못한다, 단계가 스크립트를 그렇게 부르게 되면 올린다.
     """
@@ -766,7 +768,7 @@ def _read_stage_scripts(stage: str) -> tuple[Mapping[str, frozenset[str]], tuple
     set_root = {(COMMANDS["preflight"].module, "*"), *((type(item).__module__, type(item).__name__) for item in list_stage)}
     while True:
         map_used = find_used_definitions(set_root)
-        set_command = {(COMMANDS[name].module, "*") for (module, _), definition in map_used.items() if find_file(module).startswith(VERIFY_SCRIPT_FOLDER)
+        set_command = {(COMMANDS[name].module, "*") for (module, _), definition in map_used.items() if find_file(module).startswith(COMMAND_CALLER_FOLDERS)
                        for name in COMMAND_LITERAL.findall(definition.code) if name in COMMANDS}
         if set_command <= set_root:
             break

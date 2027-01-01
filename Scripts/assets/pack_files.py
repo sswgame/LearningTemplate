@@ -245,7 +245,7 @@ def read_pack_paths(path: Path) -> set[str]:
 
 
 # ------------------------------------------------------------------------------
-# 팩 매니페스트(`<도메인>.pack.xml`)의 `<Data>` 줄 읽기와 차례: owner 없는 줄이 먼저, 그다음 owner · type(폴더 줄만 적는다) · 줄 순. 명령 `sort-pack-manifest` 와 린트 `assets` 의 `packManifest` 갈래가 함께 쓴다.
+# 팩 매니페스트(`<도메인>.pack.xml`)의 `<Data>` 줄 읽기와 차례: owner 없는 줄이 먼저, 그다음 owner · type(폴더 줄만 적는다) · 줄 순. 명령 `sort-pack-manifest` 와 `check-content` 의 `packManifest` 갈래가 함께 쓴다.
 # ------------------------------------------------------------------------------
 MANIFEST_SUFFIX = ".pack.xml"   # C++ `ContentPackManifest::kFileSuffix`
 DATA_LINE = re.compile(r"^[ \t]*<Data\b[^\n]*$", re.M)

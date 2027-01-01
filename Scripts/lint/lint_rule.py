@@ -26,7 +26,7 @@ from common.project_paths import is_test_path
 from common.repo_index import (LintScope, ResultStore, digest_file, get_cache_root, get_module_file, get_repo_file_set, get_working_tree_key, list_imported_module_files,
                                list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text, remember_result)
 from common.run_process import flat_map_in_processes
-from common.script_command import CommandError
+from common.script_command import COMMANDS, CommandError
 
 
 # ------------------------------------------------------------------------------
@@ -152,7 +152,7 @@ class ExceptionTable:
 class Baseline:
     """
     래칫 기준선 표 — `_files` 칸에 파일 → 종류 → 수. 판정(`compare`)은 늘면 실패 · 줄면 낮추라고 하고, `lower` · `accept` 가 고친 뒤 `write` 가
-    머리(`_comment`)를 지켜 파일 하나를 한 줄로 쓴다. 파일이 없으면 멈춘다(빈 기준선으로 돌면 검사 없이 지나갈 수 있다).
+    파일 하나를 한 줄로 쓴다(머리 글은 규칙의 `baseline_comment`, 없으면 표에 있던 글). 파일이 없으면 멈춘다(빈 기준선으로 돌면 검사 없이 지나갈 수 있다).
     """
 
     def __init__(self, path: str, data: Mapping) -> None:
@@ -169,11 +169,15 @@ class Baseline:
 
     @classmethod
     def load(cls, project_root: Path, rule_id: str, new_comment: str = "") -> "Baseline":
-        """판정은 @p new_comment 없이 부른다(없는 파일은 멈춘다). 기준선을 처음 만드는 `--accept` 만 머리 글을 주어 빈 기준선에서 시작한다."""
+        """
+        판정은 @p new_comment 없이 부른다(없는 파일은 멈춘다). 다시 쓰는 `--ratchet` · `--accept` 는 규칙의 머리 글을 주어, 없는 파일이면 빈 기준선에서 시작하고
+        있는 파일이면 머리를 그 글로 바꾼다 — 표에 남은 글은 규칙을 옮기거나 이름을 바꿀 때 낡는다.
+        """
         path = get_table_path(rule_id, "Baseline")
         if new_comment and not (project_root / path).is_file():
             return cls(path, {"_comment": new_comment, "_files": {}})
-        return cls(path, read_table(project_root, path))
+        table = read_table(project_root, path)
+        return cls(path, {**table, "_comment": new_comment or table["_comment"]})
 
     def get_limits(self, path: str, map_old: Mapping[str, str]) -> dict[str, int]:
         """그 파일의 종류 → 수(옮긴 파일은 옛 경로 @p map_old 의 것)."""
@@ -195,7 +199,7 @@ class Baseline:
     @staticmethod
     def describe_lowered(path: str, category: str, limit: int, count: int, rule_id: str) -> str:
         """줄어든 줄의 안내 — 래칫 명령은 규칙 id 하나로 짓는다(규칙마다 명령 글을 따로 적으면 id 를 바꿀 때 안내만 낡는다)."""
-        return f"{path}: {category} {limit} -> {count} — 줄었다: `py -3 -m Scripts lint {rule_id} --ratchet` 로 기준선을 낮추고 함께 커밋한다"
+        return f"{path}: {category} {limit} -> {count} — 줄었다: `py -3 -m Scripts {rule_id if rule_id in COMMAND_RULES else f'lint {rule_id}'} --ratchet` 로 기준선을 낮추고 함께 커밋한다"
 
     def compare(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str], categories: Sequence[str],
                 advise: Callable[[str], str], rule_id: str) -> list[str]:
@@ -262,6 +266,8 @@ class Baseline:
 #   보는 것)은 `evaluate` 만 쓴다.
 # ------------------------------------------------------------------------------
 RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙과 그 규칙만 쓰는 도우미. 함께 쓰는 도우미 · 명령은 lint/ 에 남는다
+#: `lint` 가 아니라 제 이름의 명령이 도는 규칙 — id 가 명령 이름이고 모듈은 명령 표(`COMMANDS`)에 있다. 표 · 자체 검사 · 커밋 훅의 읽기 한도는 린트 규칙과 같은 것을 쓴다.
+COMMAND_RULES = ("check-content",)
 GROUPS = ("경계", "모양", "이름", "셰이더", "참조", "래칫")   # `--list` 와 도는 차례
 
 
@@ -333,7 +339,7 @@ class RulePart:
 
 
 class LintRule(abc.ABC):
-    id: str             # `py -3 -m Scripts lint <id>`
+    id: str             # `py -3 -m Scripts lint <id>`(`COMMAND_RULES` 의 것은 `py -3 -m Scripts <id>`)
     group: str          # `GROUPS` 의 하나
     blocks: str         # 무엇을 막는가
     why_not_type: str   # 왜 형식 · 빌드로 막지 못하는가
@@ -346,7 +352,7 @@ class LintRule(abc.ABC):
     skip_parts: frozenset[str] = frozenset()  # 경로 마디가 이것이면 뺀다(`ThirdParty`)
     skip_roots: tuple[str, ...] = ()          # 이 앞머리 아래는 뺀다
     skip_tests: bool = False                  # 테스트 소스(`is_test_path`)를 뺀다 — 테스트 경로 글자를 규칙마다 적지 않는다
-    baseline_comment: str = ""               # 기준선(`tables` 의 `Baseline`)을 처음 만들 때의 머리 글
+    baseline_comment: str = ""               # 기준선(`tables` 의 `Baseline`)의 머리 글 — `--ratchet` · `--accept` 가 쓴다
     # `inspect` 결과를 내용 키로 캐시해도 되는가(`lint --all` 이 바뀐 파일만 다시 본다, `result_version`). 결과가 파일 글 · 규칙 모듈의 import 닫힘 · 표(`list_tables`,
     # 기준선 빼고) · `result_inputs` 로만 정해지는 규칙만 참으로 둔다. 다른 파일의 있음(`is_file`) · git 을 inspect 에서 묻는 규칙은 거짓이다.
     caches_inspect: bool = False
@@ -559,10 +565,10 @@ def import_rule_classes(list_module: Sequence[str]) -> list[type[LintRule]]:
 
 @functools.cache
 def find_rules(root: Path) -> dict[str, LintRule]:
-    """id → 규칙. `Scripts/lint/rules/` 의 모듈이 정의한 `LintRule` 하위 클래스를 모두 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 겹치거나(표 경로를 id 로 짓는다) 하위 폴더에 모듈이 있으면(찾지 않아 조용히 빠진다) 멈춘다."""
+    """id → 규칙(`COMMAND_RULES` 의 것도). `Scripts/lint/rules/` 의 모듈이 정의한 `LintRule` 하위 클래스를 모두 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 겹치거나(표 경로를 id 로 짓는다) 하위 폴더에 모듈이 있으면(찾지 않아 조용히 빠진다) 멈춘다."""
     if list_nested := sorted(path.relative_to(RULES_FOLDER).as_posix() for path in RULES_FOLDER.glob("*/**/*.py")):
         sys.exit(f"[lint] {', '.join(list_nested)}: 규칙 모듈은 lint/rules/ 바로 아래에 둔다")
-    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{path.stem}" for path in sorted(RULES_FOLDER.glob("*.py"))])]
+    list_rule = [rule_class(root) for rule_class in import_rule_classes([*(f"lint.rules.{path.stem}" for path in sorted(RULES_FOLDER.glob("*.py"))), *(COMMANDS[name].module for name in COMMAND_RULES)])]
     id_count = collections.Counter(rule.id for rule in list_rule)
     list_bad = [rule.id for rule in list_rule if rule.group not in GROUPS or id_count[rule.id] > 1]
     if list_bad:
@@ -752,6 +758,8 @@ def format_rules(root: Path) -> str:
     list_line: list[str] = []
     group = ""
     for rule in find_rules(root).values():
+        if rule.id in COMMAND_RULES:
+            continue
         if rule.group != group:
             group = rule.group
             list_line.append(f"\n[{group}]")

@@ -395,6 +395,6 @@
     },
     "_domainName": {
         "Source/Engine/Animation/Codec/RawAnimationCodec.h|raw": "애니메이션 코덱 이름이다(임포트 규칙 animationCodec 값). 원본 뿌리 도메인과 같은 낱말일 뿐이다",
-        "Scripts/lint/rules/reference_rules.py|raw": "자체 검사 표본의 animationCodec 값(코덱 이름)이다"
+        "Scripts/verify/check_content.py|raw": "자체 검사 표본의 animationCodec 값(코덱 이름)이다"
     }
 }

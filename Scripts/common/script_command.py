@@ -138,6 +138,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "naming-census": CommandEntry("source_edit.name_reports", "Source 의 모든 이름(형식 · 함수 · 멤버 · 상수 · 매크로 · 파일 · 폴더)을 낱말로 쪼개 종류별로 · 개념표의 동의어마다 센다(--out <폴더>) — 이름 전수 대조용"),
     "new-api-names": CommandEntry("source_edit.name_reports", "묶음이 새로 들인 함수 이름을 검토 목록으로 내고 갈래 사이 같은 새 이름(함수 · 멤버 · 등록 이름 · Config 키)을 찾는다(--base <묶음 시작> [브랜치 …]) — 통합 검토용"),
     "rename-symbol": CommandEntry("source_edit.rename_symbol", "식별자 이름을 코드 · 데이터 · 설정 · 문서에서 한 번에 바꾼다(Old=New 또는 --pairs 표, --reapply) — 문자열 안 · 흔한 이름 · 이미 있는 새 이름은 멈추고, 옛 이름은 금지 이름 표에 올린다"),
+    "check-content": CommandEntry("verify.check_content", "콘텐츠 폴더 규칙(FolderLayout 5 절) 검사 — 정체성 · 참조 · 자리 · 이름 · 층 · 모양 · 팩 · 출처와 라이선스 · 원본 압축 · 현지화(--staged: 커밋 훅, --ratchet: 기준선 낮추기)"),
     "check-next-done": CommandEntry("verify.merge_branch", "커밋 꼬리말 `NEXT: <줄 앞말> 끝` 이 가리킨 줄이 docs/NEXT.md 에 그대로 남아 있는지 본다(--base, 묶음 검증 시작에서). --fix 는 그 줄을 지운다"),
     "golden-review": CommandEntry("verify.golden_review", "진 골든의 옛 그림 · 새 그림 · 차이(×6)를 영역대로 잘라 5 줄씩 PNG 로 그린다(판정은 사람이, --old 는 다시 뜬 뒤 견주기)"),
     "hot-reload-debug-check": CommandEntry("verify.hot_reload_debug_check", "핫 리로드 디버그 확인 — 디버거(lldb)가 붙은 채 모듈을 다시 지어 올리고 중단점이 새 모듈에서 멈추는지 본다(--variant code · layout)"),

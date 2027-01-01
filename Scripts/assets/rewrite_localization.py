@@ -13,7 +13,7 @@ Scripts/assets/rewrite_localization.py
   - 번역 메모리(`tm/<culture>.tm.xml`): 지금 원문과 맞는 번역(검토 표시 없음 · 해시 일치)을 더하고 원문 순서로 쓴다.
   - PO(`po/<culture>.po`): 있는 파일만 표에서 다시 만든다(`makePortableObject`). 표에도 번역 메모리에도 없는 번역이 PO 에 있으면 번역가가 고치고 들이지 않은 것이라
     아무것도 쓰지 않고 멈춘다. `App --import-po` 로 먼저 들인다(버릴 편집이면 `--discard-po-edits`).
-표를 쓰는 App 의 길(수집 · PO 가져오기 · 에디터 저장)도 PO 를 함께 쓴다(`LocalizationTools::refreshProjectPo`). 손으로 표를 고친 커밋은 `lint` 가 잡는다(`list_lint_problems`).
+표를 쓰는 App 의 길(수집 · PO 가져오기 · 에디터 저장)도 PO 를 함께 쓴다(`LocalizationTools::refreshProjectPo`). 손으로 표를 고친 커밋은 `check-content` 가 잡는다(`find_localization_problems`).
 코드 · 에셋을 훑어 출처를 모으는 일과 메모리로 번역을 미리 채우는 일은 하지 않는다. 그 일은 빌드한 App 의 `--gather-text` 가 하고, 이 명령이 쓴 표를 그대로 이어받는다.
 쓰는 꼴은 C++ 직렬화기와 바이트까지 같다(pugixml 들여쓰기 · 이스케이프, `XMLDocument` 의 120 바이트 줄 접기). 새 파일은 만들지 않는다(GUID 를 받는 첫 수집이 만든다).
 """
@@ -314,10 +314,10 @@ def _list_touched_projects(root: Path, list_relative: tuple[str, ...]) -> list[P
     return sorted(found)
 
 
-def list_lint_problems(root: Path, scope: LintScope) -> list[str]:
+def find_localization_problems(root: Path, scope: LintScope) -> list[str]:
     """
-    `lint` 의 현지화 단계(`--check` 와 같은 판정). 저장소 전체가 아니면 @p scope 가 닿은 프로젝트만 본다.
-    린트는 작업 폴더 글을 읽으므로, 다시 쓴 PO 를 git add 하지 않은 커밋(표만 새것)은 스테이지 안 된 변경으로 잡는다.
+    `check-content` 의 현지화 단계(`--check` 와 같은 판정). 저장소 전체가 아니면 @p scope 가 닿은 프로젝트만 본다.
+    검사(`check-content`)는 작업 폴더 글을 읽으므로, 다시 쓴 PO 를 git add 하지 않은 커밋(표만 새것)은 스테이지 안 된 변경으로 잡는다.
     """
     whole = scope.whole_repo or "Scripts/assets/rewrite_localization.py" in scope.list_file
     list_project = _list_projects(root) if whole else _list_touched_projects(root, (*scope.list_file, *scope.list_removed))

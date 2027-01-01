@@ -41,7 +41,7 @@ from verify.stage_context import (  # noqa: E402
     list_pending_ctest,
 )
 from verify.preflight_stages import (  # noqa: E402
-    COOKED_PACKS, AppStartup, AssetReferenceLint, BuildStage, ChangedStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, WARMED_SHADERS,
+    COOKED_PACKS, AppStartup, BuildStage, ChangedStage, CheckedContent, ContentCheckJob, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, WARMED_SHADERS,
     DebugBuildJob, PackCookJob, PeriodicStage, SeparateCompileJob, ShippingBuildJob, TidyStage, TreeStage, WgslSampleCookJob, list_stages,
 )
 from verify.changed_tests import FAILED_ROW_HEAD  # noqa: E402
@@ -375,17 +375,20 @@ class StageTest(PreflightTest):
         with self.assertRaisesRegex(StageFailedError, "^Ninja-Release wgsl sample cook - "):
             WgslSampleCookJob().run(self.shell("-cook-shaders-sample"))
 
-    def test_asset_references_need_the_built_table(self) -> None:
-        AssetReferenceLint().prepare(self.shell())
+    def test_content_check_needs_the_built_table(self) -> None:
+        shell = self.shell()
+        CheckedContent().prepare(shell)
+        self.assertEqual(self.commands(shell), ["py -3 -m Scripts check-content"])
         (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).unlink()
         shell = self.shell()
         with mock.patch("assets.asset_reference_scan.get_main_working_tree", return_value=self.root), self.assertRaisesRegex(StageFailedError, "가 없거나 옛 꼴이다$"):
-            AssetReferenceLint().prepare(shell)
+            CheckedContent().prepare(shell)
         self.assertEqual(shell.list_call, [])
 
     def test_jobs(self) -> None:
         for job, want in (
             (LintJob(), ["py -3 -m Scripts lint --all"]),
+            (ContentCheckJob(), ["py -3 -m Scripts check-content"]),
             (ServerUnitJob(), [f"build/Ninja-Release-Server/Bin/Server.exe --test -unattended --test-report={ServerUnitJob.make_report_path(self.root, shard).as_posix()} --test-shard={shard}" for shard in ("0/2", "1/2")]),
             (ExtensionTestsJob(), ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid Tools/shader-assist"]),
             (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0")]
@@ -902,7 +905,7 @@ class StageTest(PreflightTest):
 class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
-    BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "lint assets --all", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
+    BUILD = ["lint --all", "check-content", "clean-dev-caches", "--preset Ninja-Release", "check-content", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
              "--preset Ninja-Debug", "-cook-development-shaders", "startup-check", "-R ^Pack", "-cook-shaders-sample"]
     COOK, CHANGED = "-R ^Pack", "verify-history changed"
     REST = [CHANGED, "Server.exe", "vscode-extension", "-LE ^(load|soak)$", "flaky"]
@@ -935,7 +938,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "-LE ^(load|soak)$", "flaky"])
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER])
-        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", "-cook-development-shaders", self.COOK, self.CHANGED, "-LE ^(load|soak)$", "flaky", self.PERIODIC])
+        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "check-content", "clean-dev-caches", "--preset Ninja-Release", "-L import", "-cook-development-shaders", self.COOK, self.CHANGED, "-LE ^(load|soak)$", "flaky", self.PERIODIC])
         self.assertEqual(self.order(skipped=["linux"]), [*self.BUILD, *self.REST, self.PERIODIC])
 
     def test_load_runs_only_when_chosen(self) -> None:

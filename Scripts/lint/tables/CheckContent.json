@@ -1,0 +1,20 @@
+{
+  "_comment": "콘텐츠 출처(credits.md · *.sources.json)에 적을 수 있는 라이선스와 금지한 라이선스 — 이름 → 까닭. 규칙은 docs/agents/FolderLayout.md 5 절 '라이선스' 이고 `py -3 -m Scripts check-content` 가 읽는다. 이름 안의 `-` 는 빈칸으로 적어도 같다.",
+  "_allowedLicenses": {
+    "이 저장소": "저장소가 만든 것이다",
+    "CC0": "표기 의무가 없다(우선으로 고른다)",
+    "MIT": "라이선스 글을 동봉해 고지한다",
+    "ISC": "MIT 류 — 라이선스 글을 동봉해 고지한다",
+    "BSD": "MIT 류 — 라이선스 글을 동봉해 고지한다",
+    "Zlib": "MIT 류 — 라이선스 글을 동봉해 고지한다",
+    "OFL-1.1": "글꼴 — 전문을 동봉하고 예약 이름을 쓰지 않는다",
+    "Apache-2.0": "전문과 NOTICE 를 동봉하고 고친 파일을 표시한다"
+  },
+  "_bannedLicenses": {
+    "CC-BY": "저작자 표시 의무(-SA · -NC · -ND 도 이 이름으로 시작한다)",
+    "OGA-BY": "저작자 표시 의무",
+    "NC": "비상업 조건",
+    "ND": "변경 금지 조건",
+    "QAL": "새 Quaternius QAL 은 쓰지 않는다(있는 여덟 묶음은 CC0 로 받은 것이다)"
+  }
+}

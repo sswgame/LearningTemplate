@@ -7422,7 +7422,7 @@
     "MigrateReplayStepsCommand": "지운 이전 명령(migrate-replay-steps) — 이전이 끝났다",
     "sync-claude-json": "지운 setup 인자 — 개발 환경 설치와 무관한 개인 설정 도구였다. mcpServers 는 claude mcp add --scope local 로 둔다",
     "mcp_config_sync": "지운 setup 모듈 — 부르는 곳이 sync-claude-json 하나였다",
-    "AssetRefsCommand": "lint assets — 같은 참조 판정이 린트 규칙 assets 의 references 갈래에 있다(py -3 -m Scripts lint assets)",
+    "AssetRefsCommand": "check-content — 같은 참조 판정이 그 명령의 references 갈래에 있다(py -3 -m Scripts check-content)",
     "replay.record": "지운 개발 명령 — 시나리오는 단계 ReplayStartRecording, 손으로는 명령줄 -replayRecord 로 기록한다",
     "replay.save": "지운 개발 명령 — 시나리오는 단계 ReplayStopRecording 으로 쓴다(명령줄 -replayRecord 는 끝에 쓴다)",
     "replay.play": "지운 개발 명령 — 시나리오는 단계 ReplayStartPlayback · ExpectReplayFinished, 손으로는 재생 막대 불러오기 · 명령줄 -replay 로 튼다",

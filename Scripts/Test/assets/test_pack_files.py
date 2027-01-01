@@ -28,7 +28,7 @@ from common.script_command import CommandError  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
 from assets.pack_files import (BUILD_RECORD_FILE_NAME, FLAG_ENCRYPTED, FLAG_HAS_STRING_POOL, HEADER, MAGIC, PackIndexError, PackageError, list_pack_name_of_game,
                                make_manifest_path, read_pack_list_manifests, read_pack_paths, select_staged_packs)  # noqa: E402
-from assets.rewrite_localization import compute_source_hash, find_changed_files, list_lint_problems, make_project_files, read_sources, read_translations  # noqa: E402
+from assets.rewrite_localization import compute_source_hash, find_changed_files, find_localization_problems, make_project_files, read_sources, read_translations  # noqa: E402
 from verify.shipping_check import find_missing_redirect_tables  # noqa: E402
 
 
@@ -173,7 +173,7 @@ class RewriteLocalizationTest(unittest.TestCase):
                 shutil.copyfile(HUB / name, project / name)
             self.assertTrue(run_git(["init", "-q"], cwd=root).succeeded)
             self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
-            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [])
+            self.assertEqual(find_localization_problems(root, make_staged_scope(root)), [])
 
             strings_path, po = project / "hub.strings.xml", "Content/game/hub/resource/localization/hub/po/ko.po"
             strings = strings_path.read_bytes().decode("utf-8")
@@ -181,13 +181,13 @@ class RewriteLocalizationTest(unittest.TestCase):
             self.assertNotEqual(moved, strings)
             strings_path.write_bytes(moved.encode("utf-8"))
             self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
-            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [f"{po}: 표에서 다시 쓴 글과 다르다"])
+            self.assertEqual(find_localization_problems(root, make_staged_scope(root)), [f"{po}: 표에서 다시 쓴 글과 다르다"])
 
             for path, text in find_changed_files([project / "hub.locproject.xml"]).items():
                 path.write_bytes(text.encode("utf-8"))
-            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [f"{po}: 스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다"])
+            self.assertEqual(find_localization_problems(root, make_staged_scope(root)), [f"{po}: 스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다"])
             self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
-            self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [])
+            self.assertEqual(find_localization_problems(root, make_staged_scope(root)), [])
 
     def test_po_only_edit_stops_the_rewrite(self) -> None:
         """번역가가 PO 에만 적은 번역은 다시 쓰기를 멈춘다. 표에서 고친 번역의 옛 글은 번역 메모리에 있어 멈추지 않는다."""
