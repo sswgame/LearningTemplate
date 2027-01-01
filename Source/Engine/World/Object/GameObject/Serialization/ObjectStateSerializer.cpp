@@ -77,21 +77,21 @@ namespace sw
             };
 
             /**
-             * @brief 상태 글에서 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)의 경로를 모읍니다. 읽지 못하는 글은 빈 목록이다(역직렬화가 알린다).
-             * @details 컴포넌트 목록 원소는 런타임 타입의 칸으로 본다(`XMLSerializer` · `JSONSerializer::collectMissingRequired`).
+             * @brief 상태 글에서 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)과 겹친 열쇠의 경로를 모읍니다. 읽지 못하는 글은 빈 목록이다(역직렬화가 알린다).
+             * @details 컴포넌트 목록 원소는 런타임 타입의 칸으로 본다(`XMLSerializer` · `JSONSerializer::collectSourceErrors`).
              *          형식은 문서를 여는 법만 가른다 — 빠짐 · 빈 이름 판정은 `PropertyConstraints::isRequiredValueMissing` 하나다.
              */
             template <typename TSerializer>
-            static vector<string> collectMissingRequired( const TypeInfo& typeInfo, string_view stateText, string& outObjectName )
+            static SourceContractErrors collectSourceErrors( const TypeInfo& typeInfo, string_view stateText, string& outObjectName )
             {
-                vector<string> listMissing;
+                SourceContractErrors sourceErrors;
                 if constexpr ( std::is_same_v<TSerializer, JSONSerializer> )
                 {
                     JSONDocument document;
                     if ( document.tryParse( stateText ) == false || document.getRoot().isObject() == false )
-                        return listMissing;
+                        return sourceErrors;
                     const JSONValue root = document.getRoot();
-                    JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
+                    JSONSerializer::collectSourceErrors( root, typeInfo, sourceErrors );
                     const JSONValue name = root.get( GameObject::kNameKey );
                     outObjectName        = name.isValid() && name.isString() ? name.asString() : string{};
                 }
@@ -99,26 +99,43 @@ namespace sw
                 {
                     XMLDocument document;
                     if ( document.parse( stateText ) == false )
-                        return listMissing;
+                        return sourceErrors;
                     const XMLNode root = document.getRoot();
-                    XMLSerializer::collectMissingRequired( root, typeInfo, listMissing );
+                    XMLSerializer::collectSourceErrors( root, typeInfo, sourceErrors );
                     const utf8* const pName = root.findAttribute( GameObject::kNameKey );
                     outObjectName           = pName != nullptr ? string( pName ) : string{};
                 }
-                return listMissing;
+                return sourceErrors;
             }
 
             /**
-             * @brief 합친 상태 글(프리팹 기반 + override · 변형)에서 빠졌거나 빈 필수 칸을 오류로 알립니다. 하나라도 있으면 false 입니다.
+             * @brief 합친 상태 글(프리팹 기반 + override · 변형)에서 빠졌거나 빈 필수 칸과 겹친 열쇠를 오류로 알립니다. 하나라도 있으면 false 입니다.
              * @details 씬 · 프리팹 · 되돌리기의 텍스트 로드(XML · JSON)가 모두 이 자리를 지난다. override 는 일부 칸만 적으므로 원소마다 보지 않고 합친 뒤에 본다.
              */
             template <typename TSerializer>
-            static bool reportMissingRequiredOnLoad( const TypeInfo& typeInfo, string_view stateText )
+            static bool reportSourceErrorsOnLoad( const TypeInfo& typeInfo, string_view stateText )
             {
-                string         objectName;
-                vector<string> listMissing = collectMissingRequired<TSerializer>( typeInfo, stateText, objectName );
-                // 모르는 칸 · 읽지 못한 값은 상태 읽기가 따로 다룬다 — 여기서는 빠진 필수 칸만 엄격한 읽기와 같은 로그로 알린다.
-                return StrictReadResult( typeInfo, SerializeReadResult::Read, {}, std::move( listMissing ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
+                string               objectName;
+                SourceContractErrors sourceErrors = collectSourceErrors<TSerializer>( typeInfo, stateText, objectName );
+                // 모르는 칸 · 읽지 못한 값은 상태 읽기가 따로 다룬다 — 여기서는 원문 오류(필수 칸 · 겹친 열쇠)만 엄격한 읽기와 같은 로그로 알린다.
+                return StrictReadResult( typeInfo, SerializeReadResult::Read, {}, std::move( sourceErrors ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
+            }
+
+            /**
+             * @brief 에셋에서 읽은 컴포넌트마다 선언된 범위(`Min` · `Max`)와 읽기 검사(`REFLECT( ReadValidate )`)를 봅니다.
+             * @details XML 읽기의 검사는 루트에서 돌아 소유 포인터 너머의 컴포넌트를 보지 않는다(JSON · 바이너리는 객체를 읽을 때마다 본다).
+             *          복원(`restore`)은 덜 채운 컴포넌트를 받아야 해 에셋 읽기만 부른다.
+             */
+            [[nodiscard]] static bool areComponentsAccepted( const GameObject& gameObject )
+            {
+                bool bAccepted = true;
+                gameObject.forEachComponent( [&bAccepted]( const Component* pComp )
+                {
+                    const TypeInfo* pTypeInfo = pComp->getTypeInfo();
+                    if ( pTypeInfo != nullptr && PropertyConstraints::isReadAccepted( *pTypeInfo, ObjectAddress{ pComp }, {} ) == false )
+                        bAccepted = false;
+                } );
+                return bAccepted;
             }
 
             /**
@@ -815,7 +832,7 @@ namespace sw
 
         // 필수 칸은 합친 상태 글(프리팹 기반 + override · 변형)에서 읽기 전에 본다 — 빠지거나 빈 이름이면 오브젝트를 건드리지 않고 실패다.
         // XML · JSON 이 이 한 자리를 지난다(형식은 문서를 여는 법만 가른다). 떠 둔 상태의 복원(`restore`)은 보지 않는다.
-        if ( bRequireComplete && ObjectStateSerializerInternal::reportMissingRequiredOnLoad<TSerializer>( *pTypeInfo, text ) == false )
+        if ( bRequireComplete && ObjectStateSerializerInternal::reportSourceErrorsOnLoad<TSerializer>( *pTypeInfo, text ) == false )
             return ObjectStateSerializerInternal::reportSourceOnFailure( false, *pGameObject, context );
 
         // 저작 로드(씬 · 프리팹 파일)는 모르는 속성 · 자식을 거절한다. 칸 이름을 바꾼 뒤 옛 이름이 남은 파일이 기본값으로 조용히 읽히면 안 된다(JSON 읽기와 같은 판정).
@@ -823,7 +840,13 @@ namespace sw
         constexpr ReadStrictness kStrictness = bRequireComplete ? ReadStrictness::Strict : ReadStrictness::Soft;
         const bool               bLoaded     = loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
         {
-            return TSerializer::deserialize( pGameObject, *pTypeInfo, text, SerializeReadParams::versioned( kObjectReflectedSchemaVersion, kStrictness ), serializeContext ).isRead();
+            if ( TSerializer::deserialize( pGameObject, *pTypeInfo, text, SerializeReadParams::versioned( kObjectReflectedSchemaVersion, kStrictness ), serializeContext ).isRead() == false )
+                return false;
+            if ( bRequireComplete == false || ObjectStateSerializerInternal::areComponentsAccepted( *pGameObject ) )
+                return true;
+            // 거절한 값을 든 컴포넌트를 남기지 않는다 — 남기면 다음 읽기가 그 값을 되돌릴 상태로 떠 둔다.
+            pGameObject->clearState( GameObject::StateLoadKey{} );
+            return false;
         } );
         return ObjectStateSerializerInternal::reportSourceOnFailure( bLoaded, *pGameObject, context );
     }

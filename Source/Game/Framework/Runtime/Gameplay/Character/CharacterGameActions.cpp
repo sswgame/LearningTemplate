@@ -32,7 +32,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Character catalog (*.characters.xml)" )
         AssetRef<CharacterCatalog> _catalog{};
         PROPERTY( Required, Tooltip = "Character id in the CharacterCatalog, spawned at the target's position" )
-        hashed_string _character{};
+        CatalogKey<CharacterDef> _character{};
         PROPERTY( Min = 1, Tooltip = "Seed of the individual rolls when the world has no server seed" )
         uint32 _seed{ 1 };
     };
@@ -51,7 +51,7 @@ namespace sw
             // 씨앗이 정해진 월드에서도 잇달아 세운 개체가 서로 다르게, 지금 있는 캐릭터 수를 섞는다.
             const uint32 characterCount = static_cast<uint32>( pManager->getComponentRegistry().getAll<CharacterIdentityComponent>().size() );
             const uint32 seed           = DeterministicRandom32::deriveSeed( WorldSeed::makeForWorld( *pScene, params._seed ).getValue(), characterCount );
-            return CharacterSpawner::spawn( *pManager, *pCatalog, CatalogKey<CharacterDef>{ params._character }, pScene->getWorldPosition(), seed ) != nullptr ? ActionResult::Succeeded : ActionResult::Failed;
+            return CharacterSpawner::spawn( *pManager, *pCatalog, params._character, pScene->getWorldPosition(), seed ) != nullptr ? ActionResult::Succeeded : ActionResult::Failed;
         }
     } // namespace
 

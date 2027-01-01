@@ -37,7 +37,7 @@ namespace sw::editor
         }
 
         // 따로 읽고 성공할 때만 덮는다. 틀린 파일의 앞부분 값이 섞이면 어느 값이 맞는지 알 수 없다.
-        // 빠진 `PROPERTY( Required )` 키는 엄격한 JSON 읽기가 실패로 돌린다(`JSONSerializer::collectMissingRequired`).
+        // 빠진 `PROPERTY( Required )` 키는 엄격한 JSON 읽기가 실패로 돌린다(`JSONSerializer::collectSourceErrors`).
         EditorToolDefaults loaded{};
         if ( ConfigReader::readConfigJSON( loaded, jsonText, absPath.c_str() ) == false )
             return false;

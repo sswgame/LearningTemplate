@@ -8,17 +8,17 @@
 
 namespace sw
 {
-    StrictReadResult::StrictReadResult( const TypeInfo& typeInfo, const SerializeReadResult result, vector<SchemaOrphanValue> listOrphan, vector<string> listMissing )
+    StrictReadResult::StrictReadResult( const TypeInfo& typeInfo, const SerializeReadResult result, vector<SchemaOrphanValue> listOrphan, SourceContractErrors sourceErrors )
         : _pTypeInfo{ &typeInfo }
         , _listOrphan{ std::move( listOrphan ) }
-        , _listMissing{ std::move( listMissing ) }
+        , _sourceErrors{ std::move( sourceErrors ) }
         , _result{ result }
     {
     }
 
     bool StrictReadResult::isRead() const noexcept
     {
-        return _result == SerializeReadResult::Read && _listOrphan.empty() && _listMissing.empty();
+        return _result == SerializeReadResult::Read && _listOrphan.empty() && _sourceErrors._listMissing.empty() && _sourceErrors._listRepeatedKey.empty();
     }
 
     bool StrictReadResult::report( const string_view sourceName ) const
@@ -34,10 +34,14 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "Serialization.OrphanValue", "%#: '%#' is unknown to %# or its value '%#' cannot be read", sourceName, orphan.getDisplayName(), pTypeName, orphan._text.c_str() );
         }
-        for ( const string& missingPath : _listMissing )
+        for ( const string& missingPath : _sourceErrors._listMissing )
         {
             SW_LOG_ERROR_ID( "Serialization.RequiredMissing", "%#: <%#> has no required '%#' or it is empty (PROPERTY( Required ) - the initial value is not a default)", sourceName, pTypeName,
                              missingPath.c_str() );
+        }
+        for ( const string& repeatedKey : _sourceErrors._listRepeatedKey )
+        {
+            SW_LOG_ERROR_ID( "Serialization.RepeatedKey", "%#: <%#> 의 열쇠가 겹친다 - %# (열쇠 하나는 원소 하나다. 뒤 것이 덮거나 찾기가 앞 것만 본다)", sourceName, pTypeName, repeatedKey.c_str() );
         }
         return isRead();
     }
@@ -60,11 +64,17 @@ namespace sw
                 problem.append( "; " );
             problem.appendFormat( "unknown key '%#' or a value that cannot be read (%#)", orphan.getDisplayName(), orphan._text );
         }
-        for ( const string& missingPath : _listMissing )
+        for ( const string& missingPath : _sourceErrors._listMissing )
         {
             if ( problem.view().empty() == false )
                 problem.append( "; " );
             problem.appendFormat( "required '%#' is missing or empty", missingPath );
+        }
+        for ( const string& repeatedKey : _sourceErrors._listRepeatedKey )
+        {
+            if ( problem.view().empty() == false )
+                problem.append( "; " );
+            problem.appendFormat( "repeated key %#", repeatedKey );
         }
         if ( _result == SerializeReadResult::Rejected )
             problem.append( problem.view().empty() ? "a value outside its PROPERTY( Min, Max )" : "; a value outside its PROPERTY( Min, Max )" );

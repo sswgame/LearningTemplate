@@ -188,9 +188,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FailedReloadKeepsTheLoadedDesc )
 /** @brief [RenderPipelineAssetTest] 대소문자만 다른 첨부 이름은 겹침이다 — 실행 때 첨부를 대소문자를 무시하는 이름으로 찾는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, AttachmentNamesDifferingOnlyInCaseAreDuplicates )
 {
-    SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentNameDuplicated" );
-    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
-    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    SW_EXPECT_LOG( "Serialization.RepeatedKey" ); // 한 파일 안의 겹침은 읽기가 막는다(렌더 패스와 합쳐 생기는 겹침은 검증이 본다)
     StringBuilder<constant::buffer::kMax256> passAttributesBuilder;
     passAttributesBuilder.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
     const string_view   passAttributes = passAttributesBuilder.view();

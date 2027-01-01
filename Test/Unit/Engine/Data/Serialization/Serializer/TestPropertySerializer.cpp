@@ -924,6 +924,33 @@ SW_TEST_CASE( XMLSerializerPropertyTest, RepeatedAndMisplacedPropertiesAreReport
     SW_EXPECT_FALSE( XMLSerializer::deserialize( &group, *SerializerSampleGroup::StaticType(), R"(<SerializerSampleGroup><_count>5</_count></SerializerSampleGroup>)" ).isRead() );
 }
 
+/**
+ * @brief [XMLSerializerPropertyTest] 목록의 겹친 열쇠(`InheritKey`, 대소문자 무시)와 맵의 겹친 키는 XML · JSON 엄격 읽기 실패다. 빈 열쇠는 겹침이 아니고, 상태를 되살리는 소프트 읽기는 받는다
+ * @details 결함이면 읽기가 성공하고 id 찾기는 첫 줄만, 맵은 뒤 값만 남아 둘 중 한 줄이 말없이 죽는다.
+ */
+SW_TEST_CASE( XMLSerializerPropertyTest, RepeatedKeysFailTheStrictRead )
+{
+    const TypeInfo&       type         = *SerializerSampleKeyed::StaticType();
+    constexpr string_view kDistinct    = R"(<SerializerSampleKeyed><_listRow><SerializerSampleKeyedRow _id="a" /><SerializerSampleKeyedRow /><SerializerSampleKeyedRow /></_listRow>)"
+                                         R"(<_mapCount><entry key="a">1</entry><entry key="b">2</entry></_mapCount></SerializerSampleKeyed>)";
+    constexpr string_view kRepeatedRow = R"(<SerializerSampleKeyed><_listRow><SerializerSampleKeyedRow _id="a" /><SerializerSampleKeyedRow _id="A" /></_listRow></SerializerSampleKeyed>)";
+    constexpr string_view kRepeatedMap = R"(<SerializerSampleKeyed><_mapCount><entry key="a">1</entry><entry key="a">2</entry></_mapCount></SerializerSampleKeyed>)";
+
+    SerializerSampleKeyed distinct;
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &distinct, type, kDistinct ).isRead() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, distinct._listRow.size() );
+
+    SerializerSampleKeyed     restored;
+    vector<SchemaOrphanValue> listOrphan;
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &restored, type, kRepeatedRow, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read );
+
+    SW_EXPECT_LOG( "Serialization.RepeatedKey" );
+    SerializerSampleKeyed rejected;
+    SW_EXPECT_FALSE( XMLSerializer::deserialize( &rejected, type, kRepeatedRow ).isRead() );
+    SW_EXPECT_FALSE( XMLSerializer::deserialize( &rejected, type, kRepeatedMap ).isRead() );
+    SW_EXPECT_FALSE( JSONSerializer::deserialize( &rejected, type, R"({"_listRow":[{"_id":"a"},{"_id":"A"}]})" ).isRead() );
+}
+
 /** @brief [XMLSerializerPropertyTest] 읽기 한 번의 orphan 은 개수 상한(`ObjectReadSession::kOrphanLimits`)까지 받고, 하나라도 넘으면 객체째 거절한다 */
 SW_TEST_CASE( XMLSerializerPropertyTest, OrphanCountLimitRejectsTheObject )
 {

@@ -5,6 +5,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -25,7 +26,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Quest id in the target player's quest catalog" )
-        hashed_string _quest{};
+        CatalogKey<QuestDef> _quest{};
         PROPERTY( Min = 1, Tooltip = "Player level the quest's level condition is checked against" )
         int32 _level{ 1 };
     };
@@ -50,7 +51,7 @@ namespace sw
             }
             if ( pQuests == nullptr || pQuests->isOpen() == false )
                 return ActionResult::Failed; // 일지가 없는 몸(짐승 · 상자)이 들어왔다
-            const QuestStartResult result = pQuests->requireQuestLog().start( params._quest, params._level );
+            const QuestStartResult result = pQuests->requireQuestLog().start( params._quest.key(), params._level );
             if ( result == QuestStartResult::UnknownQuest )
                 SW_LOG_ERROR_ID( "QuestActions.UnknownQuest", "quest.start: 퀘스트 카탈로그에 '%#' 이 없습니다", params._quest.c_str() );
             return result == QuestStartResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;

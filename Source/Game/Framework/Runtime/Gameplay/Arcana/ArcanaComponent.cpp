@@ -32,7 +32,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Item id" )
-        hashed_string _item{};
+        CatalogKey<ItemDef> _item{};
     };
 
     /** @brief `arcana.brew(first, second)` 의 칸입니다. */
@@ -42,9 +42,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "First ingredient item id" )
-        hashed_string _first{};
+        CatalogKey<ItemDef> _first{};
         PROPERTY( Required, Tooltip = "Second ingredient item id" )
-        hashed_string _second{};
+        CatalogKey<ItemDef> _second{};
     };
 
     /** @brief `arcana.enchant(item, enchantment, gem)` 의 칸입니다. */
@@ -54,11 +54,11 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Equipment item id" )
-        hashed_string _item{};
+        CatalogKey<ItemDef> _item{};
         PROPERTY( Required, Tooltip = "Learned enchantment id" )
         hashed_string _enchantment{};
         PROPERTY( Required, Tooltip = "Soul gem item id" )
-        hashed_string _gem{};
+        CatalogKey<ItemDef> _gem{};
     };
 
     namespace
@@ -87,31 +87,31 @@ namespace sw
             static ActionResult runBrew( ActionContext& context, const ArcanaBrewActionParams& params )
             {
                 return runOnBag( context, [&params]( ArcanaComponent& arcana, Inventory& bag )
-                { return arcana.brew( bag, params._first, params._second ); } );
+                { return arcana.brew( bag, params._first.key(), params._second.key() ); } );
             }
 
             static ActionResult runTaste( ActionContext& context, const ArcanaItemActionParams& params )
             {
                 return runOnBag( context, [&params]( ArcanaComponent& arcana, Inventory& bag )
-                { return arcana.taste( bag, params._item ); } );
+                { return arcana.taste( bag, params._item.key() ); } );
             }
 
             static ActionResult runDrink( ActionContext& context, const ArcanaItemActionParams& params )
             {
                 return runOnBag( context, [&params]( ArcanaComponent& arcana, Inventory& bag )
-                { return arcana.drink( bag, params._item ); } );
+                { return arcana.drink( bag, params._item.key() ); } );
             }
 
             static ActionResult runDisenchant( ActionContext& context, const ArcanaItemActionParams& params )
             {
                 return runOnBag( context, [&params]( ArcanaComponent& arcana, Inventory& bag )
-                { return arcana.disenchant( bag, params._item ); } );
+                { return arcana.disenchant( bag, params._item.key() ); } );
             }
 
             static ActionResult runEnchant( ActionContext& context, const ArcanaEnchantActionParams& params )
             {
                 return runOnBag( context, [&params]( ArcanaComponent& arcana, Inventory& bag )
-                { return arcana.enchant( bag, params._item, params._enchantment, params._gem ); } );
+                { return arcana.enchant( bag, params._item.key(), params._enchantment, params._gem.key() ); } );
             }
         };
 

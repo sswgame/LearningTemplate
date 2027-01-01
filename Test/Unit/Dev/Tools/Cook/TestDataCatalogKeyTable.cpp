@@ -158,6 +158,60 @@ SW_TEST_CASE( DataCatalogKeyTableTest, DerivedRowsFollowTheBaseType )
     SW_EXPECT_FALSE( check.validate() );
 }
 
+/** @brief [DataCatalogKeyTableTest] 동작 글(속성 · 원소 글의 호출 목록)이 적은 키도 대조한다 — `character.spawn` 의 캐릭터 id 는 쿠킹이 보지 않았다 */
+SW_TEST_CASE( DataCatalogKeyTableTest, ActionTextKeyValuesAreChecked )
+{
+    static constexpr DataCatalogKeyField kArrActionField[] = {
+        { "CookKeyParams", "_name", "ItemDef" }
+    };
+    static constexpr DataCatalogKeyAction kArrAction[] = {
+        { "test.cookKey", "CookKeyParams", "name" }
+    };
+    const DataCatalogKeyTable table( DataCatalogKeyRows{ kArrItemTarget, kArrActionField, {}, {}, {}, kArrAction } );
+    const auto                cook = [&table]( string_view document )
+    {
+        DataCatalogKeyCheck check( table );
+        SW_EXPECT_TRUE( check.isMentioned( document ) );
+        addDataText( check, R"(<ItemCatalog><Item id="gold"/></ItemCatalog>)", "items" );
+        addDataText( check, document, "actions" );
+        return check.validate();
+    };
+
+    SW_EXPECT_TRUE( cook( R"(<ActionTestRoot onEnter="test.other(1); test.cookKey(gold)"/>)" ) );
+    SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
+    SW_EXPECT_FALSE( cook( R"(<ActionTestRoot onEnter="test.other(1); test.cookKey(name=gone)"/>)" ) );
+    SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
+    SW_EXPECT_FALSE( cook( R"(<ActionTestRoot><item>test.cookKey(gone)</item></ActionTestRoot>)" ) );
+
+    // 구운 줄에 카탈로그 항목을 받는 동작 칸이 모두 있다 — `hashed_string` 으로 되돌리면 줄이 빠진다
+    static constexpr pair<const utf8*, const utf8*> kActionKeyField[] = {
+        {"AbilityEffectActionParams",  "_effect"   },
+        {"AbilityEffectRemoveParams",  "_effect"   },
+        {"AbilityGrantParams",         "_ability"  },
+        {"AbilityStackRemoveParams",   "_effect"   },
+        {"DispatchReportActionParams", "_service"  },
+        {"GrowthProficiencyParams",    "_ability"  },
+        {"GrowthSkillParams",          "_skill"    },
+        {"ReputationActActionParams",  "_faction"  },
+        {"ReputationAddActionParams",  "_faction"  },
+        {"ArcanaBrewActionParams",     "_first"    },
+        {"ArcanaBrewActionParams",     "_second"   },
+        {"ArcanaEnchantActionParams",  "_gem"      },
+        {"ArcanaEnchantActionParams",  "_item"     },
+        {"ArcanaItemActionParams",     "_item"     },
+        {"CameraPresetActionParams",   "_preset"   },
+        {"CharacterSpawnParams",       "_character"},
+        {"EquipmentItemActionParams",  "_item"     },
+        {"QuestStartActionParams",     "_quest"    },
+        {"WeatherForceActionParams",   "_weather"  },
+    };
+    const DataCatalogKeyRows builtRows = DataCatalogKeyTable::makeBuilt().getRows();
+    for ( const pair<const utf8*, const utf8*>& key : kActionKeyField )
+    {
+        SW_EXPECT_TRUE_MSG( findKeyField( builtRows, key.first, key.second ) != nullptr, key.first );
+    }
+}
+
 /** @brief [DataCatalogKeyTableTest] 루트가 항목 원소 하나인 파일(에디터가 내보낸 프리셋)도 그 항목을 정의한다 — 카탈로그 루트만 보면 런타임이 읽는 항목을 모른다 */
 SW_TEST_CASE( DataCatalogKeyTableTest, SingleEntryFileDefinesItsEntry )
 {

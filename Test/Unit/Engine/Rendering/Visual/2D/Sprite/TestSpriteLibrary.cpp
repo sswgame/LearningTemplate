@@ -67,7 +67,7 @@ SW_TEST_CASE( SpriteLibraryTest, RejectsBrokenFiles )
     SpriteLibrary library;
     SW_EXPECT_LOG( "SpriteLibrary.NoAtlas" );
     SW_EXPECT_FALSE( library.loadFromDetachedText( R"(<SpriteLibrary />)", "<test>" ) );
-    SW_EXPECT_LOG( "SpriteLibrary.LabelRepeated" );
+    SW_EXPECT_LOG( "Serialization.RepeatedKey" ); // 겹친 라벨은 읽기가 먼저 막는다
     SW_EXPECT_FALSE( library.loadFromDetachedText( R"(<SpriteLibrary _atlasPath="a.dds"><_listCategory><SpriteLibraryCategory _name="B"><_listLabel><SpriteLibraryLabel _name="X" /><SpriteLibraryLabel _name="X" /></_listLabel></SpriteLibraryCategory></_listCategory></SpriteLibrary>)", "<test>" ) );
     SW_EXPECT_LOG( "SpriteLibrary.BorderNeedsAtlasSize" );
     SW_EXPECT_FALSE( library.loadFromDetachedText( R"(<SpriteLibrary _atlasPath="a.dds"><_listCategory><SpriteLibraryCategory _name="B"><_listLabel><SpriteLibraryLabel _name="X" _borderPixels="1,0,0,0" /></_listLabel></SpriteLibraryCategory></_listCategory></SpriteLibrary>)", "<test>" ) );

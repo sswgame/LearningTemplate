@@ -5,9 +5,11 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/EngineMinimal.h"
@@ -220,5 +222,28 @@ namespace sw
         vector<SerializerSamplePart> _listPart;
 
         SerializerSampleDefaults() { _part._count = 9; }
+    };
+
+    /** @brief 겹친 열쇠 샘플의 원소입니다. */
+    REFLECT()
+    struct SerializerSampleKeyedRow
+    {
+        REFLECT_BODY();
+
+        PROPERTY( InheritKey )
+        hashed_string _id{};
+    };
+
+    /** @brief 열쇠 있는 목록과 맵 샘플입니다(`XMLSerializerPropertyTest.RepeatedKeysFailTheStrictRead`). */
+    REFLECT()
+    struct SerializerSampleKeyed
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        vector<SerializerSampleKeyedRow> _listRow;
+
+        PROPERTY()
+        map<string, int32> _mapCount;
     };
 } // namespace sw

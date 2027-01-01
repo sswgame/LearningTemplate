@@ -4,6 +4,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -25,7 +26,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Service id in the scene's dispatch catalog" )
-        hashed_string _service{};
+        CatalogKey<DispatchServiceDef> _service{};
         PROPERTY( Min = 1, Tooltip = "How severe the incident is" )
         int32 _severity{ 1 };
     };
@@ -46,7 +47,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "DispatchActions.DispatchMissing", "dispatch.report: 씬에 DispatchComponent 가 하나 있어야 하고 대상에 자리가 있어야 한다('%#')", params._service.c_str() );
                 return ActionResult::Failed;
             }
-            return pDispatch->report( params._service, pRoot->getWorldPosition(), params._severity ) ? ActionResult::Succeeded : ActionResult::Failed;
+            return pDispatch->report( params._service.key(), pRoot->getWorldPosition(), params._severity ) ? ActionResult::Succeeded : ActionResult::Failed;
         }
     } // namespace
 

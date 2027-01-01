@@ -18,6 +18,7 @@ namespace sw
     enum class FieldReadResult : uint8;
 
     struct PropertyInfo;
+    struct SourceContractErrors;
     struct TypeInfo;
 
     /**
@@ -41,8 +42,8 @@ namespace sw
 
         /**
          * @brief JSON 글에서 객체를 읽습니다. 모드는 @p params 가 고릅니다.
-         * @details 엄격(기본): 모르는 키 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`)을 모두 오류 로그로 알리고(`StrictReadResult::report`) 하나라도 있으면 `Rejected` 입니다.
-         *          층을 겹쳐 읽는 쪽(설정)은 소프트로 읽고 다 겹친 뒤에 `collectMissingRequired` 로 본다.
+         * @details 엄격(기본): 모르는 키 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`) · 겹친 열쇠를 모두 오류 로그로 알리고(`StrictReadResult::report`) 하나라도 있으면 `Rejected` 입니다.
+         *          층을 겹쳐 읽는 쪽(설정)은 소프트로 읽고 다 겹친 뒤에 `collectSourceErrors` 로 본다.
          *          소프트(`SerializeReadParams::soft`): 본문이 JSON 객체가 아니면 `NotParsed`, 범위 밖 값이 있으면 `Rejected`(orphan 은 끝까지 모은다)입니다.
          *          읽지 못한 필드는 orphan 으로 넘어가고 읽기 전 값으로 남습니다(`ObjectReadSession`). 되돌릴 수 없으면(읽다 만 소유 포인터 목록) 그 자리에서 `Rejected` 입니다.
          *          안쪽(구조체 칸, 컨테이너 원소인 구조체 · 컴포넌트)의 금지된 필드도 그 필드를 넘기지 않고 `Rejected` 입니다(`FieldReadResult::ObjectRejected`).
@@ -51,11 +52,11 @@ namespace sw
         static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const SerializeReadParams& params = {},
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /**
-         * @brief `PROPERTY( Required )` 칸 가운데 @p object 에 적히지 않은 것을 경로(`_listBone[2]._parentIndex`)로 모읍니다.
+         * @brief @p object 에 적히지 않은 `PROPERTY( Required )` 칸과 겹친 열쇠를 경로(`_listBone[2]._parentIndex`)로 모읍니다.
          * @details 구조체 칸과 구조체 목록(배열)의 원소 안으로 들어간다. 필수 칸의 초기값은 형식일 뿐이라, 빠진 칸을 초기값으로 읽으면
          *          "적지 않음" 이 조용히 그럴듯한 값(루트 본의 부모 -1 같은)이 된다. @p prefix 는 경로 앞부분이다(최상위는 빈 값).
          */
-        static void collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix = string() );
+        static void collectSourceErrors( const JSONValue& object, const TypeInfo& typeInfo, SourceContractErrors& outErrors, const string& prefix = string() );
 
         /** @brief JSON 을 절대 경로에 씁니다. 옵션은 `serialize` 와 같고 기본은 4 칸 들여쓰기입니다. */
         [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo,

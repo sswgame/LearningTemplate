@@ -24,7 +24,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Effect id in the AbilityCatalog" )
-        hashed_string _effect{};
+        CatalogKey<AbilityEffectDef> _effect{};
         PROPERTY( Min = 1, Tooltip = "Effect level" )
         int32 _level{ 1 };
         PROPERTY( Tooltip = "SetByCaller name the value goes to (empty: none)" )
@@ -40,7 +40,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Effect id to remove (empty: every effect applied through this source)" )
-        hashed_string _effect{};
+        CatalogKey<AbilityEffectDef> _effect{};
     };
 
     /** @brief `ability.removeStacks` 의 칸입니다(점프 탈출이 가라앉음 스택을 줄인다). */
@@ -50,7 +50,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Stacking effect id" )
-        hashed_string _effect{};
+        CatalogKey<AbilityEffectDef> _effect{};
         PROPERTY( Min = 1, Tooltip = "Stacks to take away (the effect ends when none are left)" )
         int32 _stacks{ 1 };
     };
@@ -62,7 +62,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Ability id in the AbilityCatalog" )
-        hashed_string _ability{};
+        CatalogKey<AbilityDef> _ability{};
     };
 
     /** @brief `health.kill` 의 칸입니다. 기본은 무적을 존중합니다. */
@@ -101,7 +101,7 @@ namespace sw
                 AbilitySystemComponent* const pAbility = findTargetAbility( context );
                 if ( pAbility == nullptr )
                     return ActionResult::Failed;
-                AbilityEffectSpec spec = pAbility->makeOutgoingSpecByID( params._effect, params._level );
+                AbilityEffectSpec spec = pAbility->makeOutgoingSpecByID( params._effect.key(), params._level );
                 if ( spec.isValid() == false )
                     return ActionResult::Failed;
                 if ( const ActionSource* const pSource = context._world.find<ActionSourceContextKey>() )
@@ -112,7 +112,7 @@ namespace sw
                     // 같은 출처가 이미 걸어 둔 끝없는 이펙트는 다시 걸지 않는다 — 영역 안에서 저장하고 불러오면 이펙트는 세이브에서, 진입은 영역에서 다시 온다(둘이 걸리면 값이 두 배다).
                     const bool bHoldsOne    = spec._pDef->_durationPolicy == EffectDurationPolicy::Infinite && spec._pDef->_stackingPolicy == EffectStackingPolicy::None;
                     const bool bNamedSource = bHoldsOne && pSource->_name.empty() == false;
-                    if ( bNamedSource && pAbility->effects().findFromSource( params._effect, pSource->_name ).isValid() )
+                    if ( bNamedSource && pAbility->effects().findFromSource( params._effect.key(), pSource->_name ).isValid() )
                         return ActionResult::Succeeded;
                 }
                 if ( params._setByCaller.empty() == false )
@@ -141,7 +141,7 @@ namespace sw
                     (void)pAbility->removeActiveEffectsFromSource( findSourceName( context ) ); // 지운 수는 쓰지 않는다 — 없으면 할 일이 없었다
                     return ActionResult::Succeeded;
                 }
-                const ActiveEffectHandle handle = pAbility->effects().findByID( params._effect );
+                const ActiveEffectHandle handle = pAbility->effects().findByID( params._effect.key() );
                 if ( handle.isValid() == false )
                     return ActionResult::Succeeded; // 이미 없다 — 지우기는 목표 상태가 같다
                 return pAbility->removeActiveEffect( handle ) ? ActionResult::Succeeded : ActionResult::Failed;
@@ -152,7 +152,7 @@ namespace sw
                 AbilitySystemComponent* const pAbility = findTargetAbility( context );
                 if ( pAbility == nullptr )
                     return ActionResult::Failed;
-                const ActiveEffectHandle handle = pAbility->effects().findByID( params._effect );
+                const ActiveEffectHandle handle = pAbility->effects().findByID( params._effect.key() );
                 if ( handle.isValid() == false )
                     return ActionResult::Failed; // 줄일 스택이 없다 — 탈출할 것이 없었다
                 return pAbility->removeActiveEffect( handle, params._stacks ) ? ActionResult::Succeeded : ActionResult::Failed;
@@ -163,9 +163,9 @@ namespace sw
                 AbilitySystemComponent* const pAbility = findTargetAbility( context );
                 if ( pAbility == nullptr )
                     return ActionResult::Failed;
-                if ( pAbility->abilities().findHandle( params._ability ).isValid() )
+                if ( pAbility->abilities().findHandle( params._ability.key() ).isValid() )
                     return ActionResult::Succeeded; // 이미 가졌다
-                return pAbility->learnAbility( params._ability ).isValid() ? ActionResult::Succeeded : ActionResult::Failed;
+                return pAbility->learnAbility( params._ability.key() ).isValid() ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runActivate( ActionContext& context, const AbilityGrantParams& params )
@@ -173,9 +173,9 @@ namespace sw
                 AbilitySystemComponent* const pAbility = findTargetAbility( context );
                 if ( pAbility == nullptr )
                     return ActionResult::Failed;
-                AbilitySpecHandle handle = pAbility->abilities().findHandle( params._ability );
+                AbilitySpecHandle handle = pAbility->abilities().findHandle( params._ability.key() );
                 if ( handle.isValid() == false )
-                    handle = pAbility->learnAbility( params._ability ); // 스킬 영역은 가지지 않은 스킬도 발동한다(주고 발동)
+                    handle = pAbility->learnAbility( params._ability.key() ); // 스킬 영역은 가지지 않은 스킬도 발동한다(주고 발동)
                 return handle.isValid() && pAbility->tryActivateAbility( handle ) == AbilityActivationResult::Activated ? ActionResult::Succeeded : ActionResult::Failed;
             }
 

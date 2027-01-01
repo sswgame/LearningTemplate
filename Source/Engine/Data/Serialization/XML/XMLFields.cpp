@@ -332,10 +332,7 @@ namespace sw
             /** @brief 목록 원소 @p pElement 의 열쇠 칸 @p keyProp 을 견줄 글입니다. 이름 형식은 대소문자를 가리지 않으므로 접고, 빈 이름(적지 않은 열쇠)은 빈 글이다. */
             [[nodiscard]] static string makeRowKey( const PropertyInfo& keyProp, const void* pElement, const SerializeContext& context )
             {
-                const string text = PropertySerializer::formatPropertyText( keyProp, ObjectAddress{ pElement }, context );
-                if ( PropertyConstraints::isNameValueType( keyProp._typeName ) == false )
-                    return text;
-                return hashed_string( text ).empty() ? string{} : StringUtil::toLower( string_view{ text } );
+                return PropertyConstraints::makeKeyText( keyProp._typeName, PropertySerializer::formatPropertyText( keyProp, ObjectAddress{ pElement }, context ) );
             }
 
             /**

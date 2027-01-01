@@ -56,7 +56,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Skill id in the skill tree" )
-        hashed_string _skill{};
+        CatalogKey<SkillDef> _skill{};
     };
 
     /** @brief `growth.addAbilityExperience` 의 칸입니다(숙련 아이템). */
@@ -66,7 +66,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Ability id" )
-        hashed_string _ability{};
+        CatalogKey<AbilityDef> _ability{};
         PROPERTY( Required, Min = 1, Tooltip = "Proficiency experience to add" )
         int32 _amount{ 1 };
     };
@@ -101,19 +101,19 @@ namespace sw
             static ActionResult runRankUpSkill( ActionContext& context, const GrowthSkillParams& params )
             {
                 CharacterGrowthComponent* const pGrowth = findTarget( context );
-                return pGrowth != nullptr && pGrowth->rankUpSkill( params._skill ) == SkillResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
+                return pGrowth != nullptr && pGrowth->rankUpSkill( params._skill.key() ) == SkillResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runRankDownSkill( ActionContext& context, const GrowthSkillParams& params )
             {
                 CharacterGrowthComponent* const pGrowth = findTarget( context );
-                return pGrowth != nullptr && pGrowth->rankDownSkill( params._skill ) == SkillResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
+                return pGrowth != nullptr && pGrowth->rankDownSkill( params._skill.key() ) == SkillResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runAddAbilityExperience( ActionContext& context, const GrowthProficiencyParams& params )
             {
                 CharacterGrowthComponent* const pGrowth = findTarget( context );
-                return pGrowth != nullptr && pGrowth->addAbilityExperience( params._ability, params._amount ) ? ActionResult::Succeeded : ActionResult::Failed;
+                return pGrowth != nullptr && pGrowth->addAbilityExperience( params._ability.key(), params._amount ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
         };
     } // namespace

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
@@ -235,6 +236,24 @@ namespace sw
                                                       hashed_string( CatalogKeyBase::kTypeName ),
                                                       hashed_string( AssetRefBase::kTypeName ) };
         return VectorUtil::contains( kArrNameType, typeName );
+    }
+
+    string PropertyConstraints::makeKeyText( const hashed_string& typeName, const string_view text )
+    {
+        if ( isNameValueType( typeName ) == false )
+            return string( text );
+        return hashed_string( text ).empty() ? string{} : StringUtil::toLower( text );
+    }
+
+    void PropertyConstraints::collectRepeatedKey( const hashed_string& typeName, const string_view text, const string_view path, unordered_set<string>& inoutUniqueKey,
+                                                  vector<string>& outListRepeated )
+    {
+        const string key = makeKeyText( typeName, text );
+        if ( key.empty() || inoutUniqueKey.insert( key ).second )
+            return;
+        StringBuilder<constant::buffer::kMax256> repeated;
+        repeated.appendFormat( "%#=\"%#\"", path, text );
+        outListRepeated.push_back( repeated.toString() );
     }
 
     bool PropertyConstraints::isRequiredValueMissing( const PropertyInfo& prop, const bool bWritten, const string_view* pWrittenText )
