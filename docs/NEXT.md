@@ -52,7 +52,7 @@
 - CMake 를 게임 프레임워크의 빌드 정의처럼 읽히게 개편한다(모듈마다 무엇을 만들고 무엇에 기대는지 한눈에 선언, 내부 구현은 감춤). 이번 병합에 넣는다(사용자 지시 2027-01-01). 설계를 먼저 보고한다(`LT-wt/notes/cmake-restructure.md`).
 - 부하 기준선은 리팩토링(파일 이동 · 단일화 · `w-start-game`) 전의 병합 커밋에서, 조사 작업자가 없을 때 잰다(`preflight.sh --from load --until load`, DX12 예산 판정). 임시 폴더 `%LOCALAPPDATA%\Temp\sw-guards` 정리도 측정 뒤에 마저 한다.
 - 온라인 서버 2·3·4 몫 수정에서 남은 것(`LT-wt/notes/online-fix2.md`): 제재 알림 · 읽기를 놓친 게임 연결이 그대로 남는다, 허브 개발 명령으로 건 제재는 버스에 알리지 않는다, 회귀 테스트 없는 수정 셋(키 지우기 · 놓친 거래를 거두는 시각 · 두 키가 같은 환경 변수일 때의 기동 오류). 배포 설정에는 `_maxRefusedRequestsPerSecond` · 거래 `_invite` · 장터 `_requestSpan` · `_requestLimit` 이 필수다.
-- 리플렉션 시스템(`Source/Foundation/Reflection`)과 파서(`Source/Programs/ReflectionParser`)를 개편한다. 이번 병합에 넣는다(사용자 지시 2027-01-01). 설계를 먼저 보고한다(`LT-wt/notes/reflection-restructure.md`).
+- 리플렉션 시스템(`Source/Foundation/Reflection`)과 파서(`Source/Programs/ReflectionParser`)를 개편한다. 이번 병합에 넣는다(사용자 지시 2027-01-01). 설계(`LT-wt/notes/reflection-restructure.md`)의 개선안 열 개를 적용한다(사용자 승인 2027-01-01). 저장 · 네트워크 바이트는 바꾸지 않는다.
 - `Scripts` 개편에 재발 방지를 함께 넣는다(사용자 지적 2027-01-01): 다른 규칙이 이미 막는 금지 이름 줄 · 안 쓰는 낱말 · 빈 기준선 · 모든 갈래에 퍼진 개명 줄이 있으면 `lint --all` 이 진다. `rename-symbol` 은 겹치는 줄을 더하지 않는다. 한 번 쓰고 버리는 이전 도구는 `Scripts` 에 커밋하지 않는다. 표를 쓰는 함수는 하나로 둔다.
 - `Scripts` 개편에서 쓸 만한 Python 라이브러리가 있으면 설치해 손 코드를 대신한다. 성능과 유지보수를 기준으로 고른다(사용자 지시 2027-01-01). 판을 고정하고 `setup` 이 깔며, 라이선스는 허용형만 쓴다(`LT-wt/notes/scripts-libraries.md`).
 - 빌드 시간 요약은 Linux 검증(`linux-verify`)의 WSL 빌드에는 남지 않는다. Linux 검증을 돌릴 때 함께 넣는다(`LT-wt/notes/build-time.md`).
