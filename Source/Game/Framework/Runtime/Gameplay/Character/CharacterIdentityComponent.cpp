@@ -6,6 +6,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Character/ICharacterDebugSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
@@ -37,6 +38,10 @@ namespace sw
         _pCatalog = _identity._catalog.load(); // 씬 · 세이브에서 읽은 몸은 `initialize` 를 지나지 않는다
         if ( _pCatalog != nullptr && findDefinition() == nullptr )
             SW_LOG_ERROR_ID( "CharacterIdentity.UnknownCharacter", "'%#' 의 캐릭터 '%#' 가 카탈로그 '%#' 에 없다", getOwnerName().c_str(), _identity._characterID.c_str(), _identity._catalog.path().c_str() );
+        // 개발 설정(무적)은 배포에는 구현이 없다. 앞선 컴포넌트가 시작한 뒤(마지막에 붙는다)에 건다.
+        ICharacterDebugSubsystem* const pDebug = GameInstanceSubsystem::findSubsystem<ICharacterDebugSubsystem>();
+        if ( pDebug != nullptr )
+            pDebug->applyTo( getOwner(), _identity._characterID.key() );
         if ( _listPendingEquipment.empty() )
             return;
         CharacterEquipmentComponent* const pEquipment = getOwner().getComponent<CharacterEquipmentComponent>();

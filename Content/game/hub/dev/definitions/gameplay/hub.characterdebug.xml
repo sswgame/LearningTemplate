@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  캐릭터 디버그 설정(CharacterDebugCatalog). 개발 빌드만 읽는다(배포에는 이 팩도, 읽는 코드도 없다).
+  invulnerable="true" 인 캐릭터는 서는 개체마다 체력이 닳지 않는다. 실행 중에는 `cheat.god <캐릭터> [on|off]` 이나 캐릭터 패널로 바꾼다.
+-->
+<CharacterDebugCatalog>
+	<CharacterDebug id="plains_wolf" invulnerable="false"/>
+</CharacterDebugCatalog>

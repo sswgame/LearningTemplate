@@ -300,7 +300,10 @@ namespace sw::editor
             if ( prop._bIsContainer == SW_TRUE )
                 continue;
             const ReflectValueTypeInfo valueType = prop.resolveValueTypes( context.getTypeRegistry() );
-            CatalogFieldRow            row{};
+            const TypeInfo* const      pStruct   = valueType.findStructType();
+            if ( pStruct != nullptr && pStruct->getProperties().size() > 1 )
+                continue; // 칸이 둘 이상인 구조체는 자식 원소다 — 속성 줄로 적으면 로더가 받지 않는다
+            CatalogFieldRow row{};
             row._name    = _fieldNaming == CatalogFieldNaming::Attribute ? XMLFields::getAttributeName( prop ) : string( prop._name.view() );
             row._tooltip = prop._metadata->getEditor()._tooltip;
 
@@ -308,7 +311,7 @@ namespace sw::editor
             const string* pWritten = pElement->findAttributeValue( row._name );
             if ( pWritten != nullptr )
                 row._text = *pWritten;
-            else if ( valueType.findStructType() == nullptr )
+            else if ( pStruct == nullptr )
                 row._text = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pValue }, context );
 
             if ( isAssetReferenceType( prop._typeName ) )

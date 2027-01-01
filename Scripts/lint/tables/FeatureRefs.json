@@ -24,10 +24,9 @@
         "scene.leakcurve": "씬을 여러 번 다시 읽는 측정 - 체인 시간을 크게 늘리고 씬을 바꾼다",
         "stranger.ping": "입력 없이 신호를 내는 손 테스트용 - 시나리오는 플레이 입력 `Stranger.Ping`(키 · 패드)을 누른다",
         "cheat.heal": "손 플레이 테스트용 치트(체력 채우기) - 시나리오는 체력을 `cheat.attribute Health <값>` 으로 정해 판정한다(zone_buffs)",
-        "cheat.god": "손 플레이 테스트용 치트(무적) - 플레이어 조종자가 쥔 폰에만 걸려 조종자 없는 시나리오 씬에서는 실패로 답한다",
         "cheat.resetCooldowns": "손 플레이 테스트용 치트(쿨다운 지우기) - 지운 수만 답해 시나리오가 판정할 값이 없다",
         "cheat.ammo": "손 플레이 테스트용 치트(예비 탄약 채우기) - 자동화가 판정하지 않는 편의 명령이다",
-        "cheat.shooter.heal": "손 플레이 테스트용 치트(체력 채우기) - 슈터 시나리오는 체력을 `cheat.shooter.god` · `cheat.shooter.down` 으로만 다룬다",
+        "cheat.shooter.heal": "손 플레이 테스트용 치트(체력 채우기) - 슈터 시나리오는 체력을 `cheat.god` · `cheat.shooter.down` 으로만 다룬다",
         "scene.poses": "전용 서버가 디버그 채널로 받는 요청이다 - 클라이언트의 서버 포즈 겹치기(같은 파일의 ServerPoseOverlaySubsystem)가 보내고, 겹치기는 -gv_serverPoseOverlayPort 로 띄운 두 프로세스에서만 돈다"
     },
     "_steps": {},

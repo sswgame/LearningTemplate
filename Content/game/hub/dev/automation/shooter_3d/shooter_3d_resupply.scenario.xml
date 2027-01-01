@@ -8,7 +8,7 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
-	<DevCommand line="cheat.shooter.god"/>
+	<DevCommand line="cheat.god on"/>
 	<Tap slot="Mouse.Left" hold="1"/>
 	<WaitUntil watch="Shooter.ShotCount" equals="1" timeoutFrames="10"/>
 	<Action name="Reload"/>

@@ -346,7 +346,7 @@ def _relay_raid_scores(server: ChildProcess, list_client: list[ChildProcess]) ->
 
 def _relay_raid_fight(server: ChildProcess, list_client: list[ChildProcess]) -> list[str]:
     """두 사람이 같은 값을 본 것(시나리오의 `<Record>` 줄)을 확인하고 다음 사건을 서버에 넣는다 — 가득 찬 보스 → 보스를 깎는다 → 졸개를 세운다(첫 사람이 이때부터 쏜다)."""
-    steps = (("cheat.shooter.god", f"combat.hit {_RAID_BOSS} Body {_RAID_BOSS_HIT}"), (f"shooter.spawn ShooterGameMode {_RAID_ADD} 0 4",))
+    steps = (("cheat.god on", f"combat.hit {_RAID_BOSS} Body {_RAID_BOSS_HIT}"), (f"shooter.spawn ShooterGameMode {_RAID_ADD} 0 4",))
     for count, lines in enumerate(steps, 1):
         if not all(client.wait_for_log("Automation.Record", SESSION_SCENARIO_SECONDS, count) for client in list_client):
             return [f"the two players did not both reach raid step {count}"]

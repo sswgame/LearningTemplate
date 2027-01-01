@@ -7,7 +7,7 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
-	<DevCommand line="cheat.shooter.god"/>
+	<DevCommand line="cheat.god on"/>
 	<DevCommand line="cheat.shooter.aim Ph.barrel_03_2 0.5"/>
 	<!-- 거리 측정기(AimDistance)는 정조준하는 동안만 잰다. 조준선이 드럼통 앞면에서 끝난다 -->
 	<ActionPress name="Aim"/>

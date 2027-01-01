@@ -6,7 +6,7 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
-	<DevCommand line="cheat.shooter.god"/>
+	<DevCommand line="cheat.god on"/>
 	<Expect watch="Shooter.MineCount" equals="3"/>
 	<Expect watch="Shooter.TripwireCount" equals="2"/>
 	<ActionPress name="PlaceTripwire"/>

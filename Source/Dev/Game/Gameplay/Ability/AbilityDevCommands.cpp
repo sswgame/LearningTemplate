@@ -4,23 +4,16 @@
  */
 #include "pch.h"
 
-#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
-#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
-
-#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
@@ -86,55 +79,6 @@ namespace sw
                 return DevCommandReply::okFormat( "cheat.attribute set %# on %# ability system(s)", listArgument[0], changedCount );
             }
 
-            /** @brief @p pComponent 의 주인이 플레이어 조종자(`PlayerControllerComponent`)가 쥔 폰이면 true 입니다. */
-            static bool isPlayerControlled( const GameObjectManager& manager, const AbilitySystemComponent& component )
-            {
-                const PawnComponent* pPawn = component.getOwner().getComponent<PawnComponent>();
-                if ( pPawn == nullptr || pPawn->isPossessed() == false )
-                    return false;
-                const ControllerComponent* pController = manager.resolveComponent( pPawn->getController() );
-                // 종류 거르기는 타입 정보로 한다(`TypeCastUtil::castTo` 는 늘 성공한다).
-                return pController != nullptr && pController->getTypeInfo()->isDerivedFrom( PlayerControllerComponent::StaticType() );
-            }
-
-            /**
-             * @brief `cheat.god [on|off]` — 플레이어가 쥔 폰의 어빌리티 시스템에 무적 태그를 붙이거나 뗍니다. 인자가 없으면 뒤집습니다.
-             * @details 무적은 태그(`AbilitySystemComponent::getInvulnerableTag`) 하나이고 이펙트 없이 붙인다 — 체력 base 가 내려가지 않는다.
-             *          대상은 플레이어 조종 폰뿐이다(다른 치트처럼 모든 시스템에 걸면 적도 죽지 않는다).
-             */
-            static DevCommandResult runGod( const vector<string>& listArgument )
-            {
-                const bool bExplicit = listArgument.size() == 1;
-                bool       bArgumentOn{ false };
-                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bArgumentOn ) == false )
-                    return DevCommandFailure::invalidArguments();
-                expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
-                if ( collected.has_value() == false )
-                    return DevCommandFailure::make( collected.error() );
-                const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
-                const GameObjectManager*              pManager      = engine::ActiveSceneUtil::findActiveObjectManager();
-                // 무적 태그의 하위 태그로 붙인다 — 무적 판정(`hasMatchingTag`)은 하위를 함께 보고, 치트의 몫은 이펙트가 준 무적과 따로 센다.
-                static constexpr HashedNameLiteral kCheatName{ "State.Invulnerable.Cheat" };
-                const TagID                        tag         = TagRegistry::requireNative( kCheatName );
-                int32                              playerCount = 0;
-                int32                              godCount    = 0;
-                for ( AbilitySystemComponent* pComponent : listComponent )
-                {
-                    if ( isPlayerControlled( *pManager, *pComponent ) == false )
-                        continue;
-                    ++playerCount;
-                    TagCountContainer& tags     = pComponent->getOwnedTagCounts();
-                    const bool         bCheatOn = tags.getCount( tag ) > 0;
-                    const bool         bWantOn  = bExplicit ? bArgumentOn : bCheatOn == false;
-                    if ( bWantOn != bCheatOn )
-                        tags.updateCount( tag, bWantOn ? 1 : -1 );
-                    godCount += pComponent->isInvulnerable() ? 1 : 0;
-                }
-                if ( playerCount == 0 )
-                    return DevCommandFailure::make( "cheat.god: no player-controlled ability system in the active scene" );
-                return DevCommandReply::okFormat( "cheat.god invulnerable %# of %# player ability system(s)", godCount, playerCount );
-            }
-
             /** @brief `cheat.resetCooldowns` — 부여된 어빌리티마다 쿨다운 이펙트의 부여 태그와 일치하는 이펙트를 지웁니다. */
             static DevCommandResult runResetCooldowns( const vector<string>& /*listArgument*/ )
             {
@@ -170,8 +114,6 @@ namespace sw
     SW_DEV_COMMAND( CheatHeal, "cheat.heal", "cheat.heal", "Fill health to max health on every ability system in the active scene", &AbilityDevCommandsInternal::runHeal );
     SW_DEV_COMMAND( CheatAttribute, "cheat.attribute", "cheat.attribute <name> <value>", "Set an attribute's base value on every ability system in the active scene that has it",
                     &AbilityDevCommandsInternal::runAttribute );
-    SW_DEV_COMMAND( CheatGod, "cheat.god", "cheat.god [on|off]", "Toggle invulnerability (health never goes down) on every player-controlled ability system",
-                    &AbilityDevCommandsInternal::runGod );
     SW_DEV_COMMAND( CheatResetCooldowns, "cheat.resetCooldowns", "cheat.resetCooldowns", "Remove the cooldown effects of every granted ability in the active scene",
                     &AbilityDevCommandsInternal::runResetCooldowns );
 } // namespace sw
