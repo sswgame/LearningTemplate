@@ -1,7 +1,7 @@
 """
 Scripts/verify/verify_record.py
 
-시나리오 · 테스트 실행 이력(sqlite) — 보고 쌓기, 흔들림 · p95 추세 · 단계 시간, 격리 표. 명령은 `verify_history.py` 다.
+시나리오 · 테스트 실행 이력(sqlite) — 보고 쌓기, 흔들림 · p95 추세 · 단계 시간 · 빌드 시간 요약, 격리 표. 명령은 `verify_history.py` 다.
 
 묶음 검증(`preflight.sh`)의 통과 기록과 push 게이트. 기록은 메인 작업 폴더의 `build/` 에 둔다(빌드 · 검증은 그 폴더 하나).
 
@@ -31,6 +31,7 @@ Scripts/verify/verify_record.py
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict, field
+import contextlib
 import datetime
 import fnmatch
 import functools
@@ -85,6 +86,13 @@ CREATE TABLE IF NOT EXISTS stage (
     seconds REAL NOT NULL,
     startedAtUnixMs INTEGER NOT NULL,
     PRIMARY KEY (name, startedAtUnixMs)
+);
+CREATE TABLE IF NOT EXISTS build (
+    preset TEXT NOT NULL,
+    commitSha TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    recordedAtUnixMs INTEGER NOT NULL,
+    PRIMARY KEY (preset, commitSha)
 );
 """
 
@@ -371,6 +379,92 @@ def format_costs(list_cost: Sequence[ScenarioCost], top: int) -> list[str]:
     list_line.append(f"COST 합 {total / 60000:.1f} 분 · 시나리오 {len(list_cost)} · 여러 백엔드 {len(list_every)} 개 {every_time / 60000:.1f} 분 · "
                      f"백엔드 하나 {len(list_cost) - len(list_every)} 개 {(total - every_time) / 60000:.1f} 분")
     return list_line
+
+
+# ------------------------------------------------------------------------------
+# 빌드 시간 요약(.ninja_log)
+# ------------------------------------------------------------------------------
+MAX_BUILD_TIME_LINES = 15       # 요약에 찍는 타깃 · TU · 차이 줄 수
+MAX_STORED_BUILD_UNITS = 200    # 이력에 남기는 TU 수(큰 것부터) — 다음 요약이 TU 차이를 이 안에서 낸다
+NINJA_OBJECT = re.compile(r"(?:^|/)CMakeFiles/([^/]+)\.dir/(.+?)(?:\.obj|\.o|\.pch|\.gch|\.res)?$")   # (타깃, 번역 단위)
+BUILD_EDGE_TYPES = (("compile", "컴파일"), ("link", "링크"), ("other", "그 밖"))
+
+
+def summarize_build(log_text: str, targets_text: str) -> dict:
+    """
+    `.ninja_log` 의 산출물마다 마지막 기록을 요약한다(ms). 지금 그래프의 산출물(@p targets_text 는 `ninja -t targets all` 의 `<산출물>: <규칙>` 줄)만 센다 —
+    지우거나 이름을 바꾼 소스의 기록은 재압축 때까지 로그에 남는다. 이번 빌드가 다시 짓지 않은 산출물은 앞 기록 그대로라 앞 요약과의 차이는 다시 지은 것에서만 난다.
+    산출물이 여럿인 명령(dll + lib)은 (시작, 끝, 명령 해시)가 같아 한 번만 센다. 값은 겹쳐 도는 부하 속의 태스크 시간이라 벽시계가 아니다.
+    """
+    map_rule = dict(line.rsplit(": ", 1) for line in targets_text.splitlines() if ": " in line)
+    map_latest = {}
+    for line in log_text.splitlines():
+        list_field = line.split("\t")   # 시작 ms · 끝 ms · mtime · 산출물 · 명령 해시
+        if len(list_field) == 5 and list_field[3] in map_rule:
+            map_latest[list_field[3]] = (list_field[0], list_field[1], list_field[4])
+    totals = {edge_type: [0, 0] for edge_type, _ in BUILD_EDGE_TYPES}   # [ms, 수]
+    map_target: dict[str, int] = {}
+    map_unit: dict[str, int] = {}
+    for (start, end, _), output in {edge: output for output, edge in map_latest.items()}.items():
+        rule = map_rule[output]
+        milliseconds = int(end) - int(start)
+        edge_type = "compile" if "_COMPILER__" in rule else "link" if "_LINKER__" in rule else "other"
+        totals[edge_type][0] += milliseconds
+        totals[edge_type][1] += 1
+        if edge_type == "compile":
+            match = NINJA_OBJECT.search(output)
+            target, unit = (match[1], match[2]) if match else ("?", output)
+            map_target[target] = map_target.get(target, 0) + milliseconds
+            map_unit[f"{target}/{unit}"] = milliseconds
+    list_unit = sorted(map_unit.items(), key=lambda item: (-item[1], item[0]))[:MAX_STORED_BUILD_UNITS]
+    return {"totals": totals, "targets": map_target, "units": dict(list_unit)}
+
+
+def _format_build_time(preset: str, summary: dict, previous: dict | None) -> list[str]:
+    """첫 줄은 합계 한 줄(검증 출력), 나머지는 타깃 · TU 상위와 타깃 차이(요약 로그). @p previous 가 있으면 값마다 차이를 붙인다."""
+    def make_delta(milliseconds: int, before: int | None) -> str:
+        return "" if before is None else f" ({(milliseconds - before) / 1000:+.1f})"
+
+    list_part: list[str] = []
+    for edge_type, label in BUILD_EDGE_TYPES:
+        milliseconds, count = summary["totals"][edge_type]
+        before_ms, before_count = previous["totals"][edge_type] if previous else (None, None)
+        count_delta = "" if before_count is None else f" ({count - before_count:+d})"
+        list_part.append(f"{label} {milliseconds / 1000:.1f} 초{make_delta(milliseconds, before_ms)} {count} 개{count_delta}")
+    list_line = [f"{preset} 빌드 시간(산출물마다 마지막 기록의 태스크 초{'' if previous else ', 앞 요약 없음'}): {' · '.join(list_part)}"]
+    for title, section in (("타깃 상위", "targets"), ("TU 상위", "units")):
+        list_line.append(f"[{title}]")
+        for name, milliseconds in sorted(summary[section].items(), key=lambda item: (-item[1], item[0]))[:MAX_BUILD_TIME_LINES]:
+            before = previous[section].get(name) if previous else None
+            missing = " (앞 요약에 없음)" if previous and before is None else ""
+            list_line.append(f"  {milliseconds / 1000:8.1f}{make_delta(milliseconds, before)}{missing}  {name}")
+    if previous:
+        map_delta = {name: summary["targets"].get(name, 0) - previous["targets"].get(name, 0) for name in {*summary["targets"], *previous["targets"]}}
+        list_changed = sorted((item for item in map_delta.items() if item[1]), key=lambda item: (-abs(item[1]), item[0]))[:MAX_BUILD_TIME_LINES]
+        list_line.append(f"[타깃 차이 상위]{'' if list_changed else ' 없음'}")
+        list_line.extend(f"  {delta / 1000:+8.1f}  {name}" for name, delta in list_changed)
+    return list_line
+
+
+def _record_build_time(connection: sqlite3.Connection, preset: str, commit_sha: str, summary: dict, now_unix_ms: int) -> dict | None:
+    """요약을 쌓고 견줄 앞 요약을 돌려준다 — 같은 프리셋의 다른 커밋 가운데 마지막 것이다(같은 커밋을 다시 지어도 견주는 상대가 바뀌지 않는다)."""
+    row = connection.execute("SELECT summary FROM build WHERE preset = ? AND commitSha != ? ORDER BY recordedAtUnixMs DESC LIMIT 1", (preset, commit_sha)).fetchone()
+    connection.execute("INSERT OR REPLACE INTO build VALUES (?, ?, ?, ?)", (preset, commit_sha, json.dumps(summary), now_unix_ms))
+    connection.commit()
+    return None if row is None else json.loads(row[0])
+
+
+def write_build_time(project_root: Path, preset: str, commit_sha: str, targets_text: str) -> str:
+    """지은 프리셋의 `.ninja_log` 를 요약해 이력에 쌓고 `Testing/Logs/verify.buildtime.log` 에 적는다. 검증 출력에 찍을 한 줄을 돌려준다."""
+    build_folder = project_root / "build" / preset
+    summary = summarize_build((build_folder / ".ninja_log").read_text(encoding="utf-8", errors="replace"), targets_text)
+    with contextlib.closing(open_database(project_root / DEFAULT_DATABASE)) as connection:
+        previous = _record_build_time(connection, preset, commit_sha, summary, int(time.time() * 1000))
+    list_line = _format_build_time(preset, summary, previous)
+    log = build_folder / "Testing" / "Logs" / "verify.buildtime.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text("".join(f"{line}\n" for line in list_line), encoding="utf-8")
+    return f"{list_line[0]} - {log.relative_to(project_root).as_posix()}"
 
 
 @dataclass(frozen=True)

@@ -29,7 +29,7 @@ from verify import changed_tests  # noqa: E402
 from verify.changed_tests import ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, list_passed_batch_scenarios, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_name_status, read_batch_rows, read_unit_rows, run_in_slots, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
 from verify.affected_tests import UnitReach  # noqa: E402
 from verify.ctest_items import CTEST_DEFAULT_TIMEOUT_SECONDS, CtestItem, parse_ctest_items  # noqa: E402
-from verify.verify_record import QuarantineEntry, SCHEMA, compute_costs, compute_percentile, compute_stats, decide_flaky, find_flaky, format_costs, ingest, make_ctest_exclude, open_database, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
+from verify.verify_record import QuarantineEntry, SCHEMA, compute_costs, compute_percentile, compute_stats, decide_flaky, find_flaky, format_costs, ingest, make_ctest_exclude, open_database, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name, summarize_build, write_build_time  # noqa: E402
 
 
 def _make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
@@ -572,6 +572,45 @@ class VerifyHistoryTest(unittest.TestCase):
         map_row = {id(passed_run): [ChangedRow("UnitTests", "바뀐 것", "", "", "w")], id(failed_run): [failed_row], id(batch): [failed_row]}
         assert collect_pending_paths([passed_run, failed_run], [batch], map_row) == ["Source/B.cpp", "Source/C.cpp"], "진 줄이 있는 실행과 묶음을 고른 파일만이다(통과한 실행의 A 는 뺀다)"
         assert collect_pending_paths([passed_run], [], map_row) == [], "다 통과면 못 끝낸 몫이 없다"
+
+    def test_build_time_summary(self) -> None:
+        """그래프의 산출물마다 마지막 기록만, 산출물 여럿인 명령은 한 번만 세고, 차이는 같은 프리셋의 앞 커밋과 낸다."""
+        targets = ("Source/Core/CMakeFiles/Core.dir/A.cpp.obj: CXX_COMPILER__Core_unscanned_Release\n"
+                   "Source/Engine/CMakeFiles/Engine.dir/cmake_pch.cxx.pch: CXX_COMPILER__Engine_unscanned_Release\n"
+                   "Bin/Engine.dll: CXX_SHARED_LIBRARY_LINKER__Engine_Release\n"
+                   "Intermediate/Lib/Engine.lib: CXX_SHARED_LIBRARY_LINKER__Engine_Release\n"
+                   "table.json: CUSTOM_COMMAND\n"
+                   "clean: CLEAN\n")
+        log = ("# ninja log v7\n"
+               "0\t9000\t1\tSource/Core/CMakeFiles/Core.dir/A.cpp.obj\taa\n"
+               "0\t2000\t2\tSource/Core/CMakeFiles/Core.dir/A.cpp.obj\taa\n"
+               "0\t3000\t1\tSource/Engine/CMakeFiles/Engine.dir/cmake_pch.cxx.pch\tbb\n"
+               "5\t8005\t1\tBin/Engine.dll\tcc\n"
+               "5\t8005\t1\tIntermediate/Lib/Engine.lib\tcc\n"
+               "0\t500\t1\ttable.json\tdd\n"
+               "0\t7000\t1\tSource/Core/CMakeFiles/Core.dir/Deleted.cpp.obj\tee\n")
+        summary = summarize_build(log, targets)
+        self.assertEqual(summary["totals"], {"compile": [5000, 2], "link": [8000, 1], "other": [500, 1]}, "다시 지은 기록이 이기고 지운 소스는 빠진다")
+        self.assertEqual(summary["targets"], {"Core": 2000, "Engine": 3000})
+        self.assertEqual(summary["units"], {"Engine/cmake_pch.cxx": 3000, "Core/A.cpp": 2000})
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "build/P").mkdir(parents=True)
+            ninja_log = root / "build/P/.ninja_log"
+            summary_log = root / "build/P/Testing/Logs/verify.buildtime.log"
+            ninja_log.write_text(log, encoding="utf-8")
+            self.assertIn("앞 요약 없음", write_build_time(root, "P", "a", targets))
+            ninja_log.write_text(log + "0\t6000\t3\tSource/Core/CMakeFiles/Core.dir/A.cpp.obj\taa\n", encoding="utf-8")
+            for attempt in range(2):   # 같은 커밋을 다시 지어도 견주는 상대는 앞 커밋이다
+                line = write_build_time(root, "P", "b", targets)
+                self.assertIn("컴파일 9.0 초 (+4.0) 2 개 (+0)", line, f"{attempt}")
+            text = summary_log.read_text(encoding="utf-8")
+            self.assertIn("(+4.0)  Core/A.cpp", text)
+            self.assertIn("[타깃 차이 상위]\n      +4.0  Core\n", text, "바뀌지 않은 타깃은 차이 목록에 없다")
+            (root / "build/Q").mkdir()
+            (root / "build/Q/.ninja_log").write_text(log, encoding="utf-8")
+            self.assertIn("앞 요약 없음", write_build_time(root, "Q", "c", targets), "프리셋끼리 견주지 않는다")
 
     def test_open_database_renames_old_run_type_column(self) -> None:
         """옛 열 이름으로 쌓인 이력은 잃지 않고 열 이름만 바뀐다."""

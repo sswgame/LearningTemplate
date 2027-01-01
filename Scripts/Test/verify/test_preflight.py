@@ -85,6 +85,7 @@ class FakeShell(StageContext):
         self.pinned_error = ""                                   # 비지 않으면 prepare_pinned_tree 가 이 글로 진다
         self.head_drift = ""                                     # find_head_drift 가 돌려줄 까닭
         self.changed_source_count = 0                            # write_separate_build 가 돌려줄 수 — 0 이면 묶음 밖 컴파일을 띄우지 않는다
+        self.list_build_time: list[str] = []                     # record_build_time 을 부른 프리셋
         self.use_time_limit(_make_limit(3600))                   # 단계 · 갈래를 실행기 없이 바로 부르는 테스트의 시한
 
     def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None,
@@ -121,6 +122,9 @@ class FakeShell(StageContext):
 
     def write_separate_build(self, preset: str, base: str) -> int | None:
         return None if self.options.dry_run else self.changed_source_count   # git · 컴파일 DB 없이 — 쓰는 파일은 SeparateCompileTest 가 본다
+
+    def record_build_time(self, preset: str) -> None:
+        self.list_build_time.append(preset)   # ninja · 빌드 폴더 없이 — 남기기는 test_build_time_summary_never_fails_the_build 와 test_verify_history 가 본다
 
     def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
         return self.map_resume.get(record)   # 기록 파일 · git 없이 — 고르기는 test_verify_commands 가 본다
@@ -235,9 +239,20 @@ class StageTest(PreflightTest):
         shell = self.shell()
         shell.build("P")
         self.assertEqual(shell.list_call, ["cmake --preset P", "cmake --build --preset P -- -k 0"])
+        self.assertEqual(shell.list_build_time, ["P"])
         for failing, reason in (("cmake --preset P", "P configure"), ("cmake --build", "P build")):
+            shell = self.shell(failing)
             with self.assertRaisesRegex(StageFailedError, f"^{reason}$"):
-                self.shell(failing).build("P")
+                shell.build("P")
+            self.assertEqual(shell.list_build_time, [], "덜 지은 로그는 요약하지 않는다")
+
+    def test_build_time_summary_never_fails_the_build(self) -> None:
+        """요약은 판정이 아니다 — ninja 가 없어도 예외 없이 경고 한 줄이다."""
+        shell = self.shell()
+        with mock.patch("verify.stage_context.load_toolchain_config", return_value={KEY_NINJA_PATH: str(self.root / "no-ninja.exe")}):
+            StageContext.record_build_time(shell, "P")
+        self.assertEqual(len(shell.list_line), 1)
+        self.assertIn("빌드 시간 요약을 남기지 못했다", shell.list_line[0])
 
     def test_changed_sources_are_compiled_outside_unity_batches(self) -> None:
         """바뀐 소스는 지은 프리셋의 묶음 밖에서 하나씩 컴파일된다. 구성은 하나라 묶음을 다시 짓지 않고, 바뀐 소스가 없으면 아무것도 띄우지 않는다."""
