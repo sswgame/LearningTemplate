@@ -1297,7 +1297,7 @@ namespace sw
                     if ( pPage == nullptr )
                         continue;
                     DrawCandidate& candidate = _pCandidate[_pMap[primitiveIndex]];
-                    candidate._world         = pPage->_arrWorldMatrix[transformSlot & SceneTransformPage::kSlotMask];
+                    candidate._world         = pPage->getWorldMatrix( transformSlot );
                     candidate._boundsCenter  = float3::transform( candidate._localBoundsCenter, candidate._world );
                     candidate._boundsRadius  = candidate._localBoundsRadius * candidate._world.getMaximumAxisLength();
                     if ( _pRaw != nullptr )

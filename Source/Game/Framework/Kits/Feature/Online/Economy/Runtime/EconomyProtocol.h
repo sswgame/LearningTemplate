@@ -310,6 +310,16 @@ namespace sw
         vector<LedgerItem> _listItem{}; ///< 이 쪽의 장비 개체(`ItemInstance` 잔액)의 상태
         PROPERTY( Min = 0.0 )
         float32 _maxWearPerReport{ 0.0f }; ///< 마모 보고(`EconomyWorkshopAction::Wear`) 한 번의 상한. 0 이면 작업장이 닫혀 보고하지 않는다
+
+        /** @brief 다음 쪽 커서입니다(`OnlinePagedReply`). */
+        const LedgerAssetID& getPageCursor() const { return _nextAssetID; }
+        /** @brief 이어지는 쪽 @p page 의 목록을 붙이고 커서를 옮깁니다. 나머지 칸은 첫 쪽의 것입니다. */
+        void appendPage( const EconomyWalletReply& page )
+        {
+            _listBalance.insert( _listBalance.end(), page._listBalance.begin(), page._listBalance.end() );
+            _listItem.insert( _listItem.end(), page._listItem.begin(), page._listItem.end() );
+            _nextAssetID = page._nextAssetID;
+        }
     };
 
     /** @brief 내역(`GetHistory`)의 응답입니다. */

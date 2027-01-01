@@ -208,6 +208,8 @@ namespace sw
 
         /**
          * @brief OS 의 메모리 부족 통지입니다(게임 스레드, `AssetManager::trimMemory`). 예산을 낮출 캐시만 덮어씁니다 — 쓰는 쪽이 없는 항목은 부르는 쪽이 `collectUnused( 0 )` 으로 거둡니다.
+         * @details `Subsystem::trimMemory` 와 이름 · 인자가 같지만 합치지 않는다. 캐시는 서브시스템이 아니라 `AssetManager`(서브시스템)가 등록 목록으로 부르는 객체이고,
+         *          상속은 하나라 두 계약을 함께 받는 바탕을 둘 수 없다. 서브시스템의 통지가 입구이고 이 함수는 캐시로 나눠 주는 단계다(`resetGameInstanceValues` 와 같다).
          */
         virtual void trimMemory( MemoryPressureLevel /*level*/ ) {}
 

@@ -32,8 +32,8 @@ namespace sw
     class SW_GAME_API ServiceReadSetConnection final : public IServiceStoreConnection
     {
     public:
-        /** @brief @p pStats 가 있으면 커밋 · 충돌을 거기에 센다. 일의 입구(`ServiceStoreJob::execute`)만 넘긴다(겹쳐 둔 포장은 null, 한 커밋을 두 번 세지 않는다). */
-        explicit ServiceReadSetConnection( IServiceStoreConnection& inner, ServiceStoreCommitStats* pStats = nullptr );
+        /** @brief @p pContext 가 있으면 커밋이 그 레코드 상한을 지나고 커밋 · 충돌을 거기에 센다. 일의 입구(`ServiceStoreJob::execute`)만 넘긴다(겹쳐 둔 포장은 null, 한 커밋을 두 번 세지 않는다). */
+        explicit ServiceReadSetConnection( IServiceStoreConnection& inner, ServiceStoreCommitContext* pContext = nullptr );
 
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;
         /** @brief 기억한 읽기(키 · 범위)를 비우고 안쪽 연결도 비웁니다. */
@@ -72,9 +72,9 @@ namespace sw
             }
         };
 
-        IServiceStoreConnection& _inner;
-        vector<ReadEntry>        _listRead;
-        vector<RangeEntry>       _listRangeRead;
-        ServiceStoreCommitStats* _pStats;
+        IServiceStoreConnection&   _inner;
+        vector<ReadEntry>          _listRead;
+        vector<RangeEntry>         _listRangeRead;
+        ServiceStoreCommitContext* _pContext;
     };
 } // namespace sw

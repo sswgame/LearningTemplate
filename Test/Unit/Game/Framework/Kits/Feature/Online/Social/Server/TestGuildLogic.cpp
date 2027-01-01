@@ -352,7 +352,7 @@ namespace
 
         void submit( unique_ptr<ServiceStoreJob> job ) override
         {
-            job->execute( _connection, _commitStats );
+            job->execute( _connection, _commitContext );
             _listDone.push_back( std::move( job ) );
         }
         int32 pollCompletions() override

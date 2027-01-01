@@ -175,7 +175,7 @@ namespace sw
                 const uint32                        transformSlot = listTransform[slot]; // 컴포넌트가 있는 칸이라 유효하다
                 const uint32                        pageIndex     = transformSlot & SceneTransformPage::kSlotMask;
                 const SceneTransformPage&           page          = *storage.findPage( transformSlot );
-                const MeshLODSubsystem::WorldBounds bounds        = MeshLODSubsystem::WorldBounds::make( copy._localCenter, copy._localRadius, page._arrWorldMatrix[pageIndex] );
+                const MeshLODSubsystem::WorldBounds bounds        = MeshLODSubsystem::WorldBounds::make( copy._localCenter, copy._localRadius, page.getWorldMatrix( transformSlot ) );
                 outSlot._center                                   = bounds._center;
                 outSlot._radius                                   = bounds._radius;
                 outSlot._uvDensity                                = copy._uvDensity;

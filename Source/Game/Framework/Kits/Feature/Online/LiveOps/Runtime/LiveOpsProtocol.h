@@ -58,6 +58,15 @@ namespace sw
         vector<LiveEventState> _listEvent{};
         PROPERTY( MaxCount = LiveOpsLimit::kMaxIDSize )
         string _nextEventID{}; ///< 다음 쪽의 `LiveOpsStateRequest::_afterEventID` 다. 비면 끝 쪽이다
+
+        /** @brief 다음 쪽 커서입니다(`OnlinePagedReply`). */
+        const string& getPageCursor() const { return _nextEventID; }
+        /** @brief 이어지는 쪽 @p page 의 이벤트를 붙이고 커서를 옮깁니다. */
+        void appendPage( const LiveOpsStateReply& page )
+        {
+            _listEvent.insert( _listEvent.end(), page._listEvent.begin(), page._listEvent.end() );
+            _nextEventID = page._nextEventID;
+        }
     };
 
     /**

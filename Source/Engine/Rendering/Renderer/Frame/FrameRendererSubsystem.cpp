@@ -62,19 +62,31 @@ namespace sw
          */
         SW_GLOBAL_VARIABLE( RenderViewMode, gv_viewMode, RenderViewMode::Lit, "주 출력 보기 모드 (RenderViewMode 열거자 이름, 예: Wireframe)" );
 
-        /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. */
-        RenderPipelineRequest loadChosenPipeline( const RHISubsystem& rhiSubsystem )
+        struct FrameRendererSubsystemInternal
         {
-            const string                  commandLinePath = gv_renderPipeline.getPath();
-            RenderPipelineRequest::Choice choice{};
-            choice._commandLinePath     = commandLinePath;
-            choice._listFamilyPath      = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render.makePipelineOrder();
-            choice._listRequiredFeature = engine::EngineScopeUtil::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature;
-            choice._bForward            = gv_forwardShading;
-            // 장치가 R11G11B10 첨부를 못 그리면 설정을 켜도 넓은 형식이다(`RHICapabilities::_bR11G11B10Attachment`). 부르는 쪽은 모두 장치가 선 뒤다.
-            choice._bCompactColor = gv_compactColorBuffers && rhiSubsystem.findRHI()->getDevice().getCapabilities()._bR11G11B10Attachment != SW_FALSE;
-            return RenderPipelineRequest::choose( choice );
-        }
+            /** @brief 파이프라인을 고르는 변수마다 @p function( 변수 ) 을 부릅니다. 바뀌면 다시 고르는 구독 · 해제가 이 목록 하나를 돈다. */
+            template <typename TFunction>
+            static void forEachPipelineVariable( TFunction&& function )
+            {
+                function( gv_renderPipeline );
+                function( gv_forwardShading );
+                function( gv_compactColorBuffers );
+            }
+
+            /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. */
+            static RenderPipelineRequest loadChosenPipeline( const RHISubsystem& rhiSubsystem )
+            {
+                const string                  commandLinePath = gv_renderPipeline.getPath();
+                RenderPipelineRequest::Choice choice{};
+                choice._commandLinePath     = commandLinePath;
+                choice._listFamilyPath      = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render.makePipelineOrder();
+                choice._listRequiredFeature = engine::EngineScopeUtil::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature;
+                choice._bForward            = gv_forwardShading;
+                // 장치가 R11G11B10 첨부를 못 그리면 설정을 켜도 넓은 형식이다(`RHICapabilities::_bR11G11B10Attachment`). 부르는 쪽은 모두 장치가 선 뒤다.
+                choice._bCompactColor = gv_compactColorBuffers && rhiSubsystem.findRHI()->getDevice().getCapabilities()._bR11G11B10Attachment != SW_FALSE;
+                return RenderPipelineRequest::choose( choice );
+            }
+        };
     } // namespace
 
     FrameRendererSubsystem::FrameRendererSubsystem( unique_ptr<FrameRenderer> frameRenderer, const RHISubsystem& rhiSubsystem )
@@ -126,7 +138,7 @@ namespace sw
         }
         // 다시 읽기 횟수는 읽기 앞에 적는다 — 읽는 도중의 다시 읽기를 놓치지 않는다(`AssetReloadWatch::markSeen`).
         _pipelineReload.markSeen();
-        const RenderPipelineRequest firstPipeline = loadChosenPipeline( _rhiSubsystem );
+        const RenderPipelineRequest firstPipeline = FrameRendererSubsystemInternal::loadChosenPipeline( _rhiSubsystem );
         _chosenPipelinePath                       = firstPipeline._path;
         if ( _frameRenderer->initialize( &device, &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), RenderFrameSettings::capture(), firstPipeline,
                                          engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._occlusionCulling ) == false ) // 엔진 설정을 읽을 때 검사했다
@@ -136,14 +148,13 @@ namespace sw
         }
         if ( viewMode != RenderViewMode::Lit )
             _frameRenderer->setViewMode( viewMode );
-        GlobalVariableManager&    globalVariables   = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
-        GlobalVariableInfo* const pPipelineVariable = globalVariables.findVariableOf( gv_renderPipeline );
-        GlobalVariableInfo* const pForwardVariable  = globalVariables.findVariableOf( gv_forwardShading );
-        GlobalVariableInfo* const pCompactVariable  = globalVariables.findVariableOf( gv_compactColorBuffers );
-        const bool                bChoiceMissing    = pPipelineVariable == nullptr || pForwardVariable == nullptr;
-        if ( bChoiceMissing || pCompactVariable == nullptr )
+        GlobalVariableManager& globalVariables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
+        bool                   bAllRegistered  = true;
+        FrameRendererSubsystemInternal::forEachPipelineVariable( [&]( const auto& variable )
+        { bAllRegistered = bAllRegistered && globalVariables.findVariableOf( variable ) != nullptr; } );
+        if ( bAllRegistered == false )
         {
-            SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "A pipeline variable (gv_renderPipeline · gv_forwardShading · gv_compactColorBuffers) is not registered" );
+            SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "파이프라인을 고르는 변수(forEachPipelineVariable)가 등록되지 않았다" );
             return SubsystemInitResult::Failed;
         }
         // 품질 단계 · 플랫폼 층이 바뀌면(`ConfigSubsystem::applyRenderQuality`) 엔진 렌더 설정의 파이프라인이 바뀔 수 있다 — 고른 결과가 달라졌을 때만 바꾼다.
@@ -155,9 +166,8 @@ namespace sw
         }
         // 실패한 초기화 뒤에는 `shutdownSubsystem` 이 불리지 않으므로 콜백은 실패할 자리가 더 없을 때 건다.
         const GlobalVariableChangedDelegate onPipelineChanged = SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this );
-        pPipelineVariable->registerValueChanged( onPipelineChanged );
-        pForwardVariable->registerValueChanged( onPipelineChanged );
-        pCompactVariable->registerValueChanged( onPipelineChanged );
+        FrameRendererSubsystemInternal::forEachPipelineVariable( [&]( const auto& variable )
+        { globalVariables.findVariableOf( variable )->registerValueChanged( onPipelineChanged ); } );
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &FrameRendererSubsystem::onConfigReloaded, this ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -166,7 +176,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> changeBuilder;
         changeBuilder.appendFormat( "%#=%#", pVariable->_name, pVariable->getValueAsString() );
-        requestPipelineChange( changeBuilder.toString(), loadChosenPipeline( _rhiSubsystem ) );
+        requestPipelineChange( changeBuilder.toString(), FrameRendererSubsystemInternal::loadChosenPipeline( _rhiSubsystem ) );
     }
 
     void FrameRendererSubsystem::onConfigReloaded( const hashed_string& configTypeName )
@@ -175,7 +185,7 @@ namespace sw
             return;
         const RenderSettings& render = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
         engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().setQualityCap( render._materialQualityLevel, render._maxShaderLOD );
-        RenderPipelineRequest pipeline = loadChosenPipeline( _rhiSubsystem );
+        RenderPipelineRequest pipeline = FrameRendererSubsystemInternal::loadChosenPipeline( _rhiSubsystem );
         if ( pipeline._path == _chosenPipelinePath )
             return; // 품질 단계가 바뀌어도 고른 파이프라인이 같다(명령줄이 골랐거나 단계가 같은 계열을 적었다)
         requestPipelineChange( "render quality", pipeline );
@@ -186,7 +196,7 @@ namespace sw
         // 파이프라인 XML(또는 그 `_base` 부모)을 다시 읽었다(에디터 핫 리로드 — 공유 캐시 `SharedAssetCache<RenderPipelineAsset>`). 지금 고른 경로를 새 판으로 다시 받는다.
         if ( _pipelineReload.takeChanged() == false )
             return;
-        requestPipelineChange( "pipeline reloaded", loadChosenPipeline( _rhiSubsystem ) );
+        requestPipelineChange( "pipeline reloaded", FrameRendererSubsystemInternal::loadChosenPipeline( _rhiSubsystem ) );
     }
 
     void FrameRendererSubsystem::requestPipelineChange( const string& change, const RenderPipelineRequest& pipeline )
@@ -235,9 +245,8 @@ namespace sw
     void FrameRendererSubsystem::shutdownSubsystem()
     {
         GlobalVariableManager& globalVariables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
-        globalVariables.findVariableOf( gv_renderPipeline )->unregisterValueChanged();
-        globalVariables.findVariableOf( gv_forwardShading )->unregisterValueChanged();
-        globalVariables.findVariableOf( gv_compactColorBuffers )->unregisterValueChanged();
+        FrameRendererSubsystemInternal::forEachPipelineVariable( [&]( const auto& variable )
+        { globalVariables.findVariableOf( variable )->unregisterValueChanged(); } );
         _configReloadedSubscription.reset();
         _packetBuilder->shutdown();
         _offscreenRenderers->shutdown(); // 주 렌더러의 PSO 캐시를 빌려 쓴다 — 먼저 내린다

@@ -14,9 +14,9 @@
 
 namespace sw
 {
-    void ServiceStoreJob::execute( IServiceStoreConnection& connection, ServiceStoreCommitStats& inoutStats )
+    void ServiceStoreJob::execute( IServiceStoreConnection& connection, ServiceStoreCommitContext& inoutContext )
     {
-        ServiceReadSetConnection readSet( connection, &inoutStats );
+        ServiceReadSetConnection readSet( connection, &inoutContext );
         run( readSet );
     }
 

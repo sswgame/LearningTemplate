@@ -426,7 +426,7 @@ namespace sw
     float4x4 SceneComponent::getWorldMatrix() const
     {
         ensureWorldCache();
-        return _pTransformPage->_arrWorldMatrix[getPageIndex()];
+        return _pTransformPage->getWorldMatrix( _transformSlot );
     }
 
     uint32 SceneComponent::getWorldTransformVersion() const

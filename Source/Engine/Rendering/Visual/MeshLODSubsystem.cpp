@@ -404,7 +404,7 @@ namespace sw
                     continue;
                 const uint32              transformSlot = pTransformSlot[slot]; // 단계가 있는 칸은 빈 칸이 아니다
                 const SceneTransformPage* pPage         = storage.findPage( transformSlot );
-                pBounds[slot]                           = WorldBounds::make( copy._localCenter, copy._localRadius, pPage->_arrWorldMatrix[transformSlot & SceneTransformPage::kSlotMask] );
+                pBounds[slot]                           = WorldBounds::make( copy._localCenter, copy._localRadius, pPage->getWorldMatrix( transformSlot ) );
             }
         } );
     }

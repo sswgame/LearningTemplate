@@ -45,7 +45,7 @@ namespace sw
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
         {
             _listEvent.clear(); // 이벤트 대상이 계정마다 다르다
-            _statePages = LiveOpsStateReply{};
+            _statePages.reset();
             _bRequested = SW_FALSE;
             ++_revision;
         }
@@ -55,9 +55,9 @@ namespace sw
         void onStatePageReplied( const OnlineResult<LiveOpsStateReply>& result );
 
     private:
-        vector<LiveEventState> _listEvent;
-        LiveOpsStateReply      _statePages; ///< 모으는 중인 목록. `_nextEventID` 가 비면 모으는 중이 아니다
-        string                 _region;
+        vector<LiveEventState>              _listEvent;
+        OnlinePagedReply<LiveOpsStateReply> _statePages; ///< 모으는 중인 목록
+        string                              _region;
         PROPERTY( NoSave )
         uint64 _revision; ///< 받을 때마다 올라가는 수입니다(테스트가 반사 칸으로 읽는다)
         uint32 _buildVersion;
