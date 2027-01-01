@@ -390,8 +390,8 @@ namespace sw
         const float3  goal         = getTargetGoal( side );
         const float32 goalDistance = computeGoalDistance( player );
         const float32 openness     = computeOpenness( player );
-        const bool    bAngleOpen   = MathUtil::abs( position._x ) <= MathUtil::abs( goal._z - position._z ) * _pBot->_shotAngleSlope + _pBot->_shotAngleWidth;
-        const bool    bOpenShot    = goalDistance <= _pBot->_shotRange && openness >= _pBot->_shotOpenness && bAngleOpen;
+        const bool    bWidthOpen   = MathUtil::abs( position._x ) <= MathUtil::abs( goal._z - position._z ) * _pBot->_shotWidthSlope + _pBot->_shotWidth;
+        const bool    bOpenShot    = goalDistance <= _pBot->_shotRange && openness >= _pBot->_shotOpenness && bWidthOpen;
         if ( bOpenShot || goalDistance <= _pBot->_closeRange )
         {
             const float32 power           = MathUtil::clamp( goalDistance / _pBot->_shotRange, _pBot->_minShotPower, 1.0f ) * _random.nextRange( _pBot->_powerSpread, 1.0f );

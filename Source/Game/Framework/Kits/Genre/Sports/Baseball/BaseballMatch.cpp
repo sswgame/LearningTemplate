@@ -445,9 +445,9 @@ namespace sw
             return false;
 
         const float32 clean   = static_cast<float32>( timing._pWindow->_score ) / kPercent;
-        const float32 error   = swing._angleError * ( 1.0f - clean ) * ( 1.0f - skill._contact );
-        const float32 pitch   = MathUtil::toRadian( swing._levelAngle + _swingAim * swing._aimAngle + _random.nextRange( -error, error ) );
-        const float32 yaw     = MathUtil::toRadian( offset * swing._yawPerSecond );
+        const float32 error   = swing._angleError.radians() * ( 1.0f - clean ) * ( 1.0f - skill._contact );
+        const float32 pitch   = ( swing._levelAngle + _swingAim * swing._aimAngle ).radians() + _random.nextRange( -error, error );
+        const float32 yaw     = offset * swing._yawPerSecond.radians();
         const float32 speed   = MathUtil::lerp( swing._minSpeed, swing._maxSpeed, skill._power ) * clean * ( 1.0f - edge * swing._edgeLoss );
         const float3  forward = float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
 

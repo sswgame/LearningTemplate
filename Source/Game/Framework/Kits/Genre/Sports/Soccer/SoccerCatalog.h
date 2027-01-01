@@ -230,9 +230,9 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _minAim{ 0.0f }; ///< 봇이 겨누는 가장 가운데 쪽
         PROPERTY( Required, Min = 0.0 )
-        float32 _shotAngleSlope{ 0.0f }; ///< 골라인에서 1 m 떨어질 때마다 찰 수 있는 옆 폭이 느는 정도
+        float32 _shotWidthSlope{ 0.0f }; ///< 골라인에서 1 m 떨어질 때마다 찰 수 있는 옆 폭이 느는 정도
         PROPERTY( Required, Min = 0.0 )
-        float32 _shotAngleWidth{ 0.0f }; ///< 골라인 바로 앞에서 찰 수 있는 옆 폭
+        float32 _shotWidth{ 0.0f }; ///< 골라인 바로 앞에서 찰 수 있는 옆 폭
     };
 
     /**

@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
 
@@ -153,13 +154,13 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 0.9 )
         float32 _contactEase{ 0.0f }; ///< 능력치 contact 가 1 이면 어긋난 시간을 이 비율만큼 줄여 본다
         PROPERTY( Required, Min = 1.0 )
-        float32 _yawPerSecond{ 0.0f }; ///< 1 초 어긋나면 돌아가는 각(도). 45 도를 넘으면 파울이다
+        Radians _yawPerSecond{}; ///< 1 초 어긋나면 돌아가는 각. 45 도를 넘으면 파울이다
         PROPERTY( Required )
-        float32 _levelAngle{ 0.0f }; ///< 높이를 겨누지 않은 타구의 발사각(도)
+        Radians _levelAngle{}; ///< 높이를 겨누지 않은 타구의 발사각
         PROPERTY( Required, Min = 0.0 )
-        float32 _aimAngle{ 0.0f }; ///< 위 · 아래로 끝까지 겨눌 때 더하고 빼는 각(도)
+        Radians _aimAngle{}; ///< 위 · 아래로 끝까지 겨눌 때 더하고 빼는 각
         PROPERTY( Required, Min = 0.0 )
-        float32 _angleError{ 0.0f }; ///< contact 가 0 인 타자가 빗맞았을 때 흔들리는 각(도)
+        Radians _angleError{}; ///< contact 가 0 인 타자가 빗맞았을 때 흔들리는 각
         PROPERTY( Required, Min = 1.0 )
         float32 _minSpeed{ 0.0f }; ///< 능력치 power 가 0 인 타자의 타구 속력
         PROPERTY( Required, Min = 1.0 )

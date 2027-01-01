@@ -28,5 +28,5 @@
 	          passArriveSpeed="5" passError="0.16" tackleRadius="1.25" tackleChance="0.35" tackleCooldown="1.1" recoverTime="0.6" foulChance="0.4" behindDot="0.5" switchTime="0.25"/>
 	<Keeper standDistance="1.1" minReach="0.7" maxReach="1.1" handHeight="2.3" minCatchSpeed="11" maxCatchSpeed="22" parrySpeedRatio="0.7" parryRise="0.3" parryForward="0.6" holdTime="1" claimRadius="4.5"/>
 	<Bot id="normal" thinkInterval="0.2" reactionTime="0.2" shotRange="10.5" shotOpenness="1.3" closeRange="6" curlChance="0.3" passChance="0.3" tackleTryChance="0.3" dodgeRadius="2.2" markDistance="1.6" pressDistance="0.7" followRatio="0.6"
-	     driveDistance="4" dodgeOffset="3" passOpenness="0.5" forwardBonus="0.25" minShotPower="0.25" powerSpread="0.6" minAim="0.3" shotAngleSlope="1.6" shotAngleWidth="1"/>
+	     driveDistance="4" dodgeOffset="3" passOpenness="0.5" forwardBonus="0.25" minShotPower="0.25" powerSpread="0.6" minAim="0.3" shotWidthSlope="1.6" shotWidth="1"/>
 </SoccerCatalog>
