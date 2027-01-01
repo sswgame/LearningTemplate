@@ -721,10 +721,10 @@ namespace sw
         }
         // 받아 놓고 듣지 않는 칸을 두지 않는다 — 이어진 큐의 항목이 저마다 자리 · 수명을 갖고, 표면에 얹은 것은 움직이지 않는다.
         const bool bPlaced         = params._socket.empty() == false || params._bAttach;
-        const bool bLinkWithIgnore = pDef->_pContent->getLinkedCueTag().isValid() && ( bPlaced || params._lifetime.has_value() );
+        const bool bLinkWithIgnore = pDef->_pContent->getLinkedCueTag().isValid() && ( bPlaced || params._lifetime.has_value() || params._stopTag.isValid() );
         if ( bLinkWithIgnore )
         {
-            context.addError( "AbilityCueItem.LinkIgnoresField", "<Item type=\"%#\"> 는 socket · attach · lifetime 을 받지 않는다 - 부르는 큐의 항목에 적는다", pType );
+            context.addError( "AbilityCueItem.LinkIgnoresField", "<Item type=\"%#\"> 는 socket · attach · lifetime · stopTag 를 받지 않는다 - 부르는 큐의 항목에 적는다", pType );
             return nullptr;
         }
         if ( pDef->_pContent->needsSurface() && params._bAttach )

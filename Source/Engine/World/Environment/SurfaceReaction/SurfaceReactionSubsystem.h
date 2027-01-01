@@ -150,6 +150,7 @@ namespace sw
             const GameObject* _pClockSource{ nullptr }; ///< 소리 · 효과가 이 오브젝트의 시계(배속 · 정지)를 따른다. 없으면 월드의 시계다
             uint32            _effectPoolSize{ 0 };     ///< 표의 `_stepEffectPoolSize`
             optional<float32> _footprintYaw{};          ///< 적으면 줄의 발자국 도장을 이 방향(라디안)으로 찍는다
+            float32           _footprintScale{ 1.0f };  ///< 도장의 깊이 · 테두리에 곱한다(0 이면 찍지 않는다)
             optional<float3>  _decalPoint{};            ///< 데칼만 `_point` 가 아닌 면에 세울 때의 점(몸에 맞은 탄의 피는 몸 뒤의 면에 튄다)
             float32           _decalAngle{ 0.0f };      ///< 데칼을 법선 둘레로 돌리는 각(라디안) — 같은 자국이 겹쳐 보이지 않게 부르는 쪽이 고른다
             float32           _decalScale{ 1.0f };      ///< 줄의 `_decalSize` 에 곱한다

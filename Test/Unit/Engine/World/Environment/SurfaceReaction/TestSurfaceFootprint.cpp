@@ -29,6 +29,7 @@
 #include "Foundation/Reflection/ReflectedFieldRead.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Environment/Surface/SurfaceDeformLayerTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
@@ -202,6 +203,50 @@ SW_TEST_CASE( SurfaceFootprintTest, FootstepNotifyCastsFromTheSocketAndPlaysItsR
     SW_EXPECT_NEAR( 2.0f, action._position._x, 0.01f );
     SW_EXPECT_NEAR( 0.0f, action._position._y, 0.01f );
     SW_EXPECT_EQUAL( pSnowGround->getOwner().getObjectID(), action._targetObjectID );
+
+    // 깊이 배율 0 인 캐릭터는 같은 알림에도 찍지 않는다.
+    ReflectedFieldRead::write<float32>( *pNotify, "_footstepDepthScale", 0.0f );
+    SW_REQUIRE_TRUE( pNotify->processExternalNotify( fired ) );
+    SW_EXPECT_EQUAL( 1u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( manager.getSubsystem<SurfaceFootprintSubsystem>() ) );
+}
+
+/**
+ * @brief [SurfaceFootprintTest] 걸음의 태그는 같은 표면에서 태그 줄의 발자국을 고르고, 깊이 배율은 도장에 곱한다 — 배율 0 이면 찍지 않는다
+ */
+SW_TEST_CASE( SurfaceFootprintTest, FootstepTagsPickTheRowAndTheDepthScaleShapesTheMark )
+{
+    if constexpr ( build::kWithClientCode == false )
+        SW_TEST_SKIP( "전용 서버는 변형 층을 두지 않는다" );
+    GameObjectManager                        manager;
+    const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const SurfaceTypeDef* const pSnow = pTable->findType( "Snow" );
+    SW_REQUIRE_NOT_NULL( pSnow );
+    SurfaceTypeDef                  snow  = SurfaceFootprintTestUtil::makeSilent( *pSnow );
+    const SurfaceReactionDef* const pStep = snow.findReaction( SurfaceEvent::Footstep, false, TagContainer{}, SurfaceContact{} );
+    SW_REQUIRE_NOT_NULL( pStep );
+    const float32      baseDepth = pStep->_footprint._depth;
+    const TagID        runTag    = "SurfaceFootprintTest.Run"_tag;
+    SurfaceReactionDef running   = *pStep;
+    running._listRequiredTag.push_back( runTag );
+    running._footprint._depth = baseDepth * 2.0f;
+    snow._listReaction.insert( snow._listReaction.begin(), running ); // 태그 줄은 태그 없는 줄 위에 둔다
+    TagContainer runTags;
+    runTags.addTag( runTag );
+
+    SurfaceFootprintSubsystem& footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( snow, float3{ 0.0f, 0.0f, 1.0f }, 0.0f ), *pTable, 0.0f, nullptr );
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( snow, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), *pTable, 0.0f, nullptr, runTags );
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( snow, float3{ 0.0f, 0.0f, 3.0f }, 0.0f ), *pTable, 0.0f, nullptr, TagContainer{}, 0.5f );
+    footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( snow, float3{ 0.0f, 0.0f, 4.0f }, 0.0f ), *pTable, 0.0f, nullptr, runTags, 0.0f );
+
+    const vector<SurfaceDeformLayer::Mark> listMark = test::SurfaceDeformSubsystemTestAccess::takeMarks( manager );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listMark.size() );
+    SW_EXPECT_NEAR( baseDepth, listMark[0]._amount, 1.0e-6f );
+    SW_EXPECT_NEAR( baseDepth * 2.0f, listMark[1]._amount, 1.0e-6f );
+    SW_EXPECT_NEAR( baseDepth * 0.5f, listMark[2]._amount, 1.0e-6f );
+    SW_EXPECT_EQUAL( 3u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( footprints ) );
+    SW_EXPECT_EQUAL( 4u, SurfaceFootprintSubsystemTestAccess::getSceneRecord( footprints ).getCount( hashed_string( "Snow" ) ) );
 }
 
 /**

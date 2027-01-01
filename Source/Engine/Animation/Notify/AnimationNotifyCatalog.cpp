@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -43,20 +44,6 @@
 
 namespace sw
 {
-    /**
-     * @brief 처리기가 받는 인자 하나의 선언입니다. 선택 인자의 "적지 않음" 값도 여기 한 곳에 둡니다.
-     * @details 테이블을 읽을 때 적지 않은 선택 인자는 이 선언의 값으로 채운다 — 그래서 처리기는 인자를 읽을 때 대신할 값을 넘기지 않는다.
-     *          이름 · 글 · 벡터의 "적지 않음" 은 빈 이름 · 빈 글 · 영벡터다.
-     */
-    struct AnimationNotifyParamDesc
-    {
-        const utf8*              _pName{ nullptr };
-        AnimationNotifyParamType _type{ AnimationNotifyParamType::Name };
-        bool                     _bRequired{ false };
-        bool                     _bAbsentBool{ false }; ///< 적지 않은 선택 참거짓 인자의 값
-        float32                  _absentNumber{ 0.0f }; ///< 적지 않은 선택 실수 인자의 값
-    };
-
     /** @brief `SpawnPrefab` 처리기의 에셋 인자입니다. */
     REFLECT()
     struct AnimationNotifySpawnPrefabParams
@@ -78,6 +65,8 @@ namespace sw
         hashed_string _notify{};
         PROPERTY( Required, Name = "handler" )
         hashed_string _handlerName{};
+        PROPERTY()
+        string _when{}; ///< 조건식(`ConditionExpr`). 비면 늘 부른다
         PROPERTY()
         ExtraAttributeList<NamedText> _listArgument{};
     };
@@ -152,6 +141,26 @@ namespace sw
                         bRead = XMLFields::readValueText( text, param._bValue );
                         break;
                     }
+                    case AnimationNotifyParamType::Tags:
+                    {
+                        bRead = true;
+                        StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&param, &def, &bRead]( string_view token )
+                        {
+                            const expected<TagID> tag = TagRegistry::resolve( token, def._pName );
+                            if ( tag.has_value() )
+                                param._tags.addTag( *tag );
+                            else
+                                bRead = false;
+                        } );
+                        if ( bRead && param._tags.getTags().empty() )
+                            reader.addError( "Character.NotifyValueEmpty", node, "has an empty '%#'", def._pName );
+                        break;
+                    }
+                    case AnimationNotifyParamType::Action:
+                    {
+                        bRead = GameActionCall::compileText( text, def._pName, param._action );
+                        break;
+                    }
                 }
                 if ( bRead == false )
                     reader.addError( "Character.NotifyValueUnreadable", node, "has an unreadable '%#'", def._pName );
@@ -187,19 +196,7 @@ namespace sw
             static constexpr const utf8* kParamTranslation = "translation";
             static constexpr const utf8* kParamRotation    = "rotation";
             static constexpr const utf8* kParamVertical    = "vertical";
-
-            /** @brief 처리기가 한 일 하나를 컴포넌트에 적습니다. */
-            static void record( IAnimationNotifyHandler::Context& context, const hashed_string& detail, const float3& position, uint64 targetObjectID, AnimationNotifyPhase phase )
-            {
-                AnimationNotifyComponent::Action action;
-                action._notify         = context._fired._name;
-                action._handler        = context._entry._handlerName;
-                action._detail         = detail;
-                action._position       = position;
-                action._targetObjectID = targetObjectID;
-                action._phase          = phase;
-                context._component.recordAction( action );
-            }
+            static constexpr const utf8* kParamTags        = "tags";
 
             /**
              * @brief 알림을 받은 오브젝트가 사는 씬이 받은 소리 창구입니다. 없으면(전용 서버 — 오디오를 짓지 않는다) nullptr 입니다.
@@ -324,7 +321,10 @@ namespace sw
                 // 발자국 방향은 몸의 앞(루트의 +Z)이다 — 발 뼈의 축은 리그마다 다르다.
                 float4x4 root;
                 (void)context._component.tryGetSocketWorldTransform( hashed_string{}, root ); // 빈 이름은 루트 변환을 담고 false 다(선언 설명)
-                pManager->getSubsystem<SurfaceFootprintSubsystem>().addFootstep( sample, *pTable, OrientationUtil::computeYawFromWorld( root ), &context._owner );
+                static const hashed_string s_tags( kParamTags );
+                // 동작의 몫(`tags` — 달리기 · 살금)은 반응 표의 태그 줄을 고르고, 캐릭터의 몫(깊이 배율)은 도장에 곱한다
+                pManager->getSubsystem<SurfaceFootprintSubsystem>().addFootstep( sample, *pTable, OrientationUtil::computeYawFromWorld( root ), &context._owner,
+                                                                                 context._entry.getTagsParam( s_tags ), context._component.getFootstepDepthScale() );
                 record( context, sample._pType->_name, sample._point, sample._objectID, AnimationNotifyPhase::Instant );
             }
 
@@ -333,6 +333,7 @@ namespace sw
             static constexpr AnimationNotifyParamDesc kArrParam[]               = {
                 { kParamSocket, AnimationNotifyParamType::Name, true },
                 { kParamDistance, AnimationNotifyParamType::Float, false, false, 0.5f },
+                { kParamTags, AnimationNotifyParamType::Tags, false },
             };
         };
         SW_STATIC_REGISTRATION( FootstepHandler, Footstep, );
@@ -592,6 +593,18 @@ namespace sw
 
     SW_DEFINE_REGISTRY( IAnimationNotifyHandler::getEntries, LockedRegistrationList<const IAnimationNotifyHandler>, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 
+    void IAnimationNotifyHandler::record( Context& context, const hashed_string& detail, const float3& position, uint64 targetObjectID, AnimationNotifyPhase phase )
+    {
+        AnimationNotifyComponent::Action action;
+        action._notify         = context._fired._name;
+        action._handler        = context._entry._handlerName;
+        action._detail         = detail;
+        action._position       = position;
+        action._targetObjectID = targetObjectID;
+        action._phase          = phase;
+        context._component.recordAction( action );
+    }
+
     const IAnimationNotifyHandler* AnimationNotifyDef::findHandler() const
     {
         return AnimationNotifyHandlerRegistry::find( _handlerName.view() );
@@ -637,6 +650,20 @@ namespace sw
     {
         const Param* pParam = findDeclaredParam( name );
         return pParam != nullptr && pParam->_bValue;
+    }
+
+    const TagContainer& AnimationNotifyDef::getTagsParam( const hashed_string& name ) const
+    {
+        static const TagContainer kNoTags{};
+        const Param*              pParam = findDeclaredParam( name );
+        return pParam != nullptr ? pParam->_tags : kNoTags;
+    }
+
+    const GameActionCall& AnimationNotifyDef::getActionParam( const hashed_string& name ) const
+    {
+        static const GameActionCall kNoCall{};
+        const Param*                pParam = findDeclaredParam( name );
+        return pParam != nullptr ? pParam->_action : kNoCall;
     }
 
     bool AnimationNotifyCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
@@ -721,6 +748,9 @@ namespace sw
             reader.addError( "Character.NotifyHandlerUnknown", node, "names unknown handler '%#'", entry._handlerName.c_str() );
             return;
         }
+        const expected<void> compiled = ConditionExpr::tryCompile( head._value._when, entry._when, ConditionNameResolver::none( ConditionFlagAccess::EveryScope ) );
+        if ( compiled.has_value() == false )
+            reader.addError( "Character.NotifyConditionInvalid", node, "has an invalid when=\"%#\": %#", head._value._when, compiled.error().detail() );
         const vector_reference<const AnimationNotifyParamDesc> listDef = pHandler->getParams();
         // 테이블 항목은 처리기가 선언한 인자만 쓸 수 있다. 모르는 필드는 오타이므로 오류다.
         for ( const NamedText& argument : head._value._listArgument )

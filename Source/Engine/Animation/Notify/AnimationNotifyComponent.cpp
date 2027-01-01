@@ -3,11 +3,15 @@
 #include "Engine/Animation/Notify/AnimationNotifyComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
+#include "Engine/Gameplay/Behavior/Interface/IGameplayContextSource.h"
 #include "Engine/World/Character/Socket/SocketSetComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -51,6 +55,7 @@ namespace sw
         , _animator{}
         , _teleport{}
         , _pendingDeltaSeconds{ 0.0f }
+        , _conditionRollCount{ 0 }
         , _tableReload{}
         , _boneRequirement{}
         , _bPendingFrame{ SW_FALSE }
@@ -239,7 +244,8 @@ namespace sw
         {
             case AnimationNotifyPhase::Instant:
             {
-                pHandler->onNotify( context );
+                if ( evaluateCondition( entry ) )
+                    pHandler->onNotify( context );
                 break;
             }
             case AnimationNotifyPhase::Begin:
@@ -253,6 +259,19 @@ namespace sw
                 break;
             }
         }
+    }
+
+    bool AnimationNotifyComponent::evaluateCondition( const AnimationNotifyDef& entry )
+    {
+        if ( entry._when.isEmpty() )
+            return true;
+        const GameObject& owner = getOwner();
+        GameplayContext   context;
+        context.setSeed( RandomMix::mix32( static_cast<uint32>( owner.getObjectID() ) ^ RandomMix::mix32( ++_conditionRollCount ) ) );
+        const IGameplayContextSource* const pSource = engine::EngineScopeUtil::findSubsystem<IGameplayContextSource>();
+        if ( pSource != nullptr )
+            pSource->fillSubjectContext( owner, context );
+        return entry._when.evaluate( context );
     }
 
     optional<size_t> AnimationNotifyComponent::findActiveState( const AnimationFiredNotify& fired ) const
@@ -359,6 +378,9 @@ namespace sw
             const optional<size_t> reopenedIndex = findActiveState( fired );
             if ( reopenedIndex.has_value() )
                 endState( *reopenedIndex, nullptr, frame._deltaSeconds );
+            // 조건은 시작에서 한 번 본다 — 거짓이면 구간을 열지 않아 틱 · 끝도 오지 않는다(끝 알림은 열린 것이 없어 버려진다).
+            if ( evaluateCondition( *pEntry ) == false )
+                continue;
             ActiveState state{};
             state._entry      = *pEntry;
             state._fired      = fired;

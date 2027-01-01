@@ -19,6 +19,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -90,8 +91,11 @@ namespace sw
          * @param table  표면 종류 표 — @p sample 을 읽은 그 표(젖음 문턱 · 젖은 발 걸음 수)
          * @param yaw    발자국 방향(라디안, 몸의 앞)
          * @param pOwner 걸은 오브젝트 — 젖은 발을 세고 소리 · 효과가 그 시계를 따른다(nullptr 이면 젖은 자국을 남기지 않고 월드의 시계다)
+         * @param tags   이 걸음의 태그(달리기 · 살금) — 반응 표의 태그 줄(`_listRequiredTag`)이 이것으로 골린다
+         * @param footprintScale 걸은 캐릭터의 발자국 깊이 배율 — 0 이면 도장 · 젖은 자국을 남기지 않는다(소리 · 효과 · 세기는 그대로)
          */
-        void addFootstep( const SurfaceSample& sample, const SurfaceTypeCatalog& table, float32 yaw, const GameObject* pOwner );
+        void addFootstep( const SurfaceSample& sample, const SurfaceTypeCatalog& table, float32 yaw, const GameObject* pOwner, const TagContainer& tags = TagContainer{},
+                          float32 footprintScale = 1.0f );
 
     private:
         /** @brief 걸은 오브젝트 하나의 젖은 발입니다. */

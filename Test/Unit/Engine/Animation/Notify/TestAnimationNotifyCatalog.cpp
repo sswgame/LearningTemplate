@@ -182,7 +182,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, OnlyHitWindowUsesBonesForHitDetection )
     const sw::IAnimationNotifyHandler* pHitWindow = sw::AnimationNotifyHandlerRegistry::find( "HitWindow" );
     SW_REQUIRE_NOT_NULL( pHitWindow );
     SW_EXPECT_TRUE( pHitWindow->needsBonesWhenNotRendered() );
-    for ( const utf8* pName : { "PlaySound", "SpawnPrefab", "Footstep", "CameraShake", "AbilityEvent", "MotionWarp" } )
+    for ( const utf8* pName : { "PlaySound", "SpawnPrefab", "Footstep", "CameraShake", "AbilityEvent", "MotionWarp", "Cue", "GameAction" } )
     {
         const sw::IAnimationNotifyHandler* pHandler = sw::AnimationNotifyHandlerRegistry::find( pName );
         SW_REQUIRE_NOT_NULL( pHandler );
@@ -190,10 +190,23 @@ SW_TEST_CASE( AnimationNotifyTableTest, OnlyHitWindowUsesBonesForHitDetection )
     }
 }
 
-/** @brief [AnimationNotifyTableTest] 엔진 처리기의 이름 목록이 그대로다. 등록 줄이 빠지거나 이름이 바뀌면 그 처리기를 쓰는 표가 통째로 읽히지 않는다 */
+/** @brief [AnimationNotifyTableTest] 처리기(엔진 · 게임 층)의 이름 목록이 그대로다. 등록 줄이 빠지거나 이름이 바뀌면 그 처리기를 쓰는 표가 통째로 읽히지 않는다 */
 SW_TEST_CASE( AnimationNotifyTableTest, EngineHandlerNamesStayTheSame )
 {
-    SW_EXPECT_EQUAL( string( "AbilityEvent, CameraShake, Footstep, HitWindow, MotionWarp, PlaySound, SpawnPrefab" ), AnimationNotifyHandlerRegistry::joinNames() );
+    SW_EXPECT_EQUAL( string( "AbilityEvent, CameraShake, Cue, Footstep, GameAction, HitWindow, MotionWarp, PlaySound, SpawnPrefab" ), AnimationNotifyHandlerRegistry::joinNames() );
+}
+
+/** @brief [AnimationNotifyTableTest] 틀린 `when` · 선언 안 된 태그 · 모르는 동작은 첫 알림이 아니라 표 읽기에서 진다 */
+SW_TEST_CASE( AnimationNotifyTableTest, RejectsBadWhenTagsAndAction )
+{
+    AnimationNotifyCatalog table;
+    SW_EXPECT_LOG( "Character.NotifyConditionInvalid" );
+    SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<AnimationNotifies><Notify name="A" handler="CameraShake" when="noSuchCondition()"/></AnimationNotifies>)", "bad when" ) );
+    SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" );
+    SW_EXPECT_LOG( "Character.NotifyValueUnreadable" );
+    SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<AnimationNotifies><Notify name="A" handler="Footstep" socket="foot_l" tags="AnimationNotifyTableTest.Undeclared"/></AnimationNotifies>)", "bad tags" ) );
+    SW_EXPECT_LOG( "GameAction.Invalid" );
+    SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<AnimationNotifies><Notify name="A" handler="GameAction" action="noSuch.action"/></AnimationNotifies>)", "bad action" ) );
 }
 
 SW_TEST_FILE_END()
