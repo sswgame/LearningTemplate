@@ -24,7 +24,10 @@ sw_add_host_executable(App app_code PREFER_DISCRETE_GPU ${list_app_source})
 if(WIN32)
 	# 실행 파일 아이콘(.rc). 셸은 실행 파일의 리소스만 보므로 부트스트랩(App)에 넣는다. RC 컴파일러는 DetectToolchain 이 llvm-rc 로 정해 둔다. 리눅스에는 RC 가 없어 WIN32 안에서만 켠다.
 	enable_language(RC)
-	target_sources(App PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Windows/App.rc")
+	# App 의 소스로 바로 넣으면 배포에서 App 이 링크한 모든 정적 모듈의 포함 경로가 rc 명령줄에 두 번(전처리 · rc) 실려 CreateProcess 한도(32767 자)를 넘는다. 아이콘은 포함 경로가 필요 없어 따로 짓는다.
+	add_library(AppIcon OBJECT "${CMAKE_CURRENT_SOURCE_DIR}/Windows/App.rc")
+	set_target_properties(AppIcon PROPERTIES FOLDER "Source/Host/App")
+	target_sources(App PRIVATE "$<TARGET_OBJECTS:AppIcon>")
 	# GUI 서브시스템 — OS 가 콘솔 창을 만들지 않는다(언리얼 UnrealEditor.exe 자리). 진입점은 그대로 main 이다. 출력을 파이프로 받는 실행(ctest · 시나리오 · 스크립트)은
 	# 물려받은 핸들로 그대로 쓴다. 로그는 로그 파일과 에디터 출력 로그 패널에 남는다.
 	target_link_options(App PRIVATE "LINKER:/SUBSYSTEM:WINDOWS" "LINKER:/ENTRY:mainCRTStartup")
