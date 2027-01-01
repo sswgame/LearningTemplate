@@ -3,6 +3,7 @@ name: surveyor
 description: 전수조사 · 후보 목록 · 크래시 덤프 읽기를 보고서 파일로 낸다(작업 종류 survey). 코드를 고치지 않는다(Edit 도구가 없다).
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Skill, ToolSearch, mcp__codegraph__codegraph_explore, mcp__mcp-windbg__list_dumps, mcp__mcp-windbg__open_cdb_dump, mcp__mcp-windbg__run_cdb_command, mcp__mcp-windbg__close_cdb_session, SubagentHandback
 model: sonnet
+omitClaudeMd: true
 ---
 
 # 조사 담당

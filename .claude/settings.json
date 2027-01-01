@@ -2,6 +2,21 @@
   "env": {
     "GIT_OPTIONAL_LOCKS": "0"
   },
+  "skillListingMaxDescChars": 300,
+  "skillOverrides": {
+    "claude-api": "user-invocable-only",
+    "schedule": "user-invocable-only",
+    "loop": "user-invocable-only",
+    "eval-builder": "user-invocable-only",
+    "claude-approvals": "user-invocable-only",
+    "plugin-authoring": "user-invocable-only",
+    "keybindings-help": "user-invocable-only",
+    "workflow-authoring": "user-invocable-only",
+    "fewer-permission-prompts": "user-invocable-only",
+    "ship-local": "user-invocable-only",
+    "steward": "user-invocable-only",
+    "init": "user-invocable-only"
+  },
   "permissions": {
     "allow": [
       "mcp__codegraph__codegraph_explore",

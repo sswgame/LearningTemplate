@@ -27,7 +27,7 @@ from common.project_paths import get_project_root, normalize_path  # noqa: E402
 from common.run_process import ProcessResult, run_process  # noqa: E402
 from common.script_command import find_cmake  # noqa: E402
 from environment_setup import tool_install, toolchain_detect  # noqa: E402
-from environment_setup.commit_message import find_problems  # noqa: E402
+from environment_setup.commit_message import SAMPLE_MESSAGE, fill_header, find_problems  # noqa: E402
 from environment_setup.setup import install_pre_commit_hook  # noqa: E402
 from environment_setup.tool_install import is_vcpkg_executable_current, is_vcpkg_root_current, resolve_vcpkg_commit # noqa: E402
 from environment_setup.toolchain_detect import expand_search_root_globs  # noqa: E402
@@ -549,61 +549,77 @@ class GitHooksTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
-# commit_message 회귀 검사 — 커밋 메시지는 첫 줄 요약 + 본문 `원인:` → `조치:` → `결과:` → `같은 결함:` 네 단락(병합 · 되돌리기 예외).
+# commit_message 회귀 검사 — 커밋 메시지는 첫 줄 요약 + `작업자:` 머리 + `원인:` → `조치:` → `결과:` → `같은 결함:` 네 목록 단락(병합 · 되돌리기 예외),
+# `일시:` · `위치:` 는 훅이 git 에서 채운다.
 # ------------------------------------------------------------------------------
 SCRIPTS_ENTRY = Path(__file__).resolve().parents[3] / "Scripts"
 
-GOOD = """HZB 전이를 그래프로 옮긴다
 
-원인: 손 전이라 그래프가 상태를 몰랐다.
-조치: XML 에 출력으로 적고 손 전이 6 곳을 지웠다.
-결과: 레벨 콜백이 한 번에 낸다.
-같은 결함: 손 전이 모양을 전수 검색해 0 곳.
-
-Co-Authored-By: Someone <a@b.c>
-"""
+def _make_message(*, subject: str = "HZB 전이를 그래프로 옮긴다", worker: str = "작업자: 메인 세션", cause: str = "원인:\n- 손 전이였다.",
+                 action: str = "조치:\n- 손 전이를 지웠다.", result: str = "결과:\n- 레벨 콜백이 낸다.", sweep: str = "같은 결함:\n- 0 곳") -> str:
+    return "\n".join([subject, "", worker, "", *(part for part in (cause, action, result, sweep) if part), "", "Co-Authored-By: x <x@y>", ""])
 
 
 class CommitMessageTest(unittest.TestCase):
-    def test_four_sections_in_order_pass(self) -> None:
-        self.assertEqual([], find_problems(GOOD))
+    def assert_reported(self, message: str, reason: str) -> None:
+        problems = find_problems(message)
+        self.assertTrue(any(reason in problem for problem in problems), f"{reason!r} 가 없다: {problems} <- {message!r}")
 
-    def test_multi_line_sections_pass(self) -> None:
-        message = "요약\n\n- 원인:\n  여러 줄 원인\n- 조치: 하나\n  둘\n- 결과: 됨\n- 같은 결함: 해당 없음(기능 추가)\n"
-        self.assertEqual([], find_problems(message))
+    def test_the_canonical_sample_passes(self) -> None:
+        self.assertEqual([], find_problems(SAMPLE_MESSAGE))
+        self.assertEqual([], find_problems(_make_message()))
+
+    def test_continuation_blank_lines_trailers_and_comments_pass(self) -> None:
+        message = _make_message(cause="원인:\n- 하나\n  이어지는 줄\n", sweep="같은 결함:\n- 해당 없음(기능 추가)\n\nNEXT: 서버 끝")
+        self.assertEqual([], find_problems(message + "# 원인: 주석\n# ------------------------ >8 ------------------------\ndiff --git a/x b/x\n+긴 문단\n"))
+
+    def test_a_long_paragraph_is_reported(self) -> None:
+        self.assert_reported(_make_message(cause="원인: 손 전이라 그래프가 상태를 몰랐다."), "홀로")
+        self.assert_reported(_make_message(cause="원인:\n손 전이라 그래프가 상태를 몰랐다."), "목록만")
+        self.assert_reported(_make_message(cause="원인:\n- " + "가" * 99), "100 자")
+        self.assert_reported(_make_message(cause="원인:\n- 하나\n  " + "가" * 99), "100 자")
+        self.assertEqual([], find_problems(_make_message(cause="원인:\n- " + "가" * 98)))
+
+    def test_the_subject_is_short_and_alone(self) -> None:
+        self.assertEqual([], find_problems(_make_message(subject="가" * 72)))
+        self.assert_reported(_make_message(subject="가" * 73), "72 자")
+        self.assert_reported("요약\n" + _make_message().partition("\n\n")[2], "빈 줄")
+
+    def test_the_worker_is_required(self) -> None:
+        for worker in ("", "작업자:", "작업자: a\n작업자: b"):
+            self.assert_reported(_make_message(worker=worker), "`작업자:")
+        self.assert_reported(_make_message(worker="작업자: a\n머리에 적은 문장"), "머리는")
 
     def test_missing_section_is_reported(self) -> None:
-        problems = find_problems("요약\n\n원인: a\n조치: b\n결과: c\n")
-        self.assertTrue(any("`같은 결함:`" in problem for problem in problems))
+        self.assert_reported(_make_message(sweep=""), "`같은 결함:`")
 
     def test_sweep_without_count_is_reported(self) -> None:
-        problems = find_problems("요약\n\n원인: a\n조치: b\n결과: c\n같은 결함: 다른 곳도 봤다\n")
-        self.assertTrue(any("검색한 수" in problem for problem in problems))
+        self.assert_reported(_make_message(sweep="같은 결함:\n- 다른 곳도 봤다"), "검색한 수")
 
     def test_unchecked_sweep_is_reported(self) -> None:
-        for sweep in ("같은 결함: 다른 곳에도 있을 수 있다. 3 곳", "같은 결함: 0 곳, 나머지는 확인하지 못했다"):
-            problems = find_problems(f"요약\n\n원인: a\n조치: b\n결과: c\n{sweep}\n")
-            self.assertTrue(any("얼버무" in problem or "있을 수 있다" in problem for problem in problems), sweep)
+        for sweep in ("같은 결함:\n- 다른 곳에도 있을 수 있다. 3 곳", "같은 결함:\n- 0 곳\n- 나머지는 확인하지 못했다"):
+            self.assert_reported(_make_message(sweep=sweep), "있을 수 있다")
 
     def test_subject_only_is_reported(self) -> None:
-        self.assertEqual(1, len(find_problems("요약만 있다\n")))
+        self.assert_reported("요약만 있다\n", "없는 단락")
 
     def test_wrong_order_is_reported(self) -> None:
-        problems = find_problems("요약\n\n조치: b\n원인: a\n결과: c\n같은 결함: 0 곳\n")
-        self.assertTrue(any("차례" in problem for problem in problems))
+        self.assert_reported(_make_message(cause="조치:\n- b", action="원인:\n- a"), "차례")
 
     def test_empty_section_is_reported(self) -> None:
-        problems = find_problems("요약\n\n원인:\n조치: b\n결과: c\n같은 결함: 0 곳\n")
-        self.assertTrue(any("빈 단락" in problem for problem in problems))
+        self.assert_reported(_make_message(cause="원인:"), "빈 단락")
 
     def test_duplicated_section_is_reported(self) -> None:
-        problems = find_problems("요약\n\n원인: a\n원인: a2\n조치: b\n결과: c\n같은 결함: 0 곳\n")
-        self.assertTrue(any("두 번" in problem for problem in problems))
+        self.assert_reported(_make_message(cause="원인:\n- a\n원인:\n- a2"), "두 번")
 
-    def test_footer_and_comment_lines_do_not_count(self) -> None:
-        message = "요약\n\nCo-Authored-By: x <y>\n# 원인: 주석\n"
-        problems = find_problems(message)
-        self.assertTrue(any("없는 단락" in problem for problem in problems))
+    def test_the_header_is_the_same_after_a_second_fill(self) -> None:
+        written = _make_message(worker="작업자: 메인 세션\n위치: 손으로 적음\n일시: 어제")
+        filled = fill_header(written, "2027-01-02 14:30", "w-x · Scripts/")
+        self.assertEqual(filled, fill_header(filled, "2027-01-02 14:30", "w-x · Scripts/"))
+        self.assertTrue(filled.startswith("HZB 전이를 그래프로 옮긴다\n\n작업자: 메인 세션\n일시: 2027-01-02 14:30\n위치: w-x · Scripts/\n\n원인:\n"), filled)
+        self.assertNotIn("손으로", filled)
+        self.assertNotIn("어제", filled)
+        self.assertEqual(filled, fill_header(_make_message(), "2027-01-02 14:30", "w-x · Scripts/"))
 
     def test_merge_and_revert_are_exempt(self) -> None:
         for subject in ("Merge branch 'w-x'", "Revert \"y\"", "fixup! z", "squash! z"):
@@ -618,12 +634,72 @@ class CommitMessageTest(unittest.TestCase):
             repository = Path(name) / "repo"
             repository.mkdir()
             run_git_or_raise(["init", "-q"], cwd=repository)
+            for key, value in (("user.name", "t"), ("user.email", "t@localhost")):   # 일시는 저자 신원(`git var`)에서 읽는다
+                run_git_or_raise(["config", key, value], cwd=repository)
             message = Path(name) / "message.txt"
-            for text, code in ((GOOD, 0), ("요약만 있다\n", 1)):
+            for text, code in ((_make_message(), 0), ("요약만 있다\n", 1)):
                 with self.subTest(code=code):
                     message.write_text(text, encoding="utf-8")
                     result = run_process([sys.executable, "-X", "utf8", SCRIPTS_ENTRY, "commit-message", message], cwd=repository)
                     self.assertEqual(result.return_code, code, result.stdout + result.stderr)
+
+    def test_the_hook_fills_when_and_where_and_rewrites_keep_the_date(self) -> None:
+        """진짜 commit-msg 훅으로 커밋 · amend · 충돌 난 cherry-pick · rebase 를 돌린다 — 일시는 저자 시각 그대로이고 머리 줄은 하나씩이다."""
+        with tempfile.TemporaryDirectory() as name, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(name)
+
+            def git(*arguments: str, check: bool = True) -> str:
+                return run_fixture_git(root, *arguments, check=check)
+
+            def commit_file(path: str, text: str, *arguments: str) -> None:
+                write_fixture_file(root / path, text)
+                git("add", path)
+                git("commit", "-q", *arguments)
+
+            def header() -> list[str]:
+                message = git("log", "-1", "--format=%B")
+                self.assertEqual((message.count("일시:"), message.count("위치:")), (1, 1), message)
+                return [line for line in message.splitlines() if line.startswith(("일시:", "위치:"))]
+
+            git("init", "-q", "-b", "main")
+            for key, value in (("user.name", "t"), ("user.email", "t@localhost"), ("core.autocrlf", "false"), ("core.hooksPath", ".git/hooks"),
+                               ("core.editor", "true"), ("commit.gpgsign", "false")):
+                git("config", key, value)
+            commit_file("base.txt", "base\n", "-m", "Merge 예외 꼴의 첫 커밋")
+            hook = write_fixture_file(root / ".git/hooks/commit-msg",
+                                      f'#!/bin/sh\n"{Path(sys.executable).as_posix()}" -X utf8 "{SCRIPTS_ENTRY.as_posix()}" commit-message "$1"\n')
+            hook.chmod(0o755)
+
+            git("checkout", "-q", "-b", "w-side")
+            write_fixture_file(root / "Source/a.txt", "a\n")
+            git("add", "Source")
+            commit_file("base.txt", "side\n", "-m", _make_message(), "--date=2027-01-02T14:30:00+0900")
+            self.assertEqual(header(), ["일시: 2027-01-02 14:30", "위치: w-side · Source/, base.txt"])
+
+            git("commit", "-q", "--amend", "--no-edit")
+            self.assertEqual(header(), ["일시: 2027-01-02 14:30", "위치: w-side · Source/, base.txt"])
+            commit_file("docs/b.txt", "b\n", "--amend", "--no-edit")
+            self.assertEqual(header(), ["일시: 2027-01-02 14:30", "위치: w-side · Source/, base.txt, docs/"])
+
+            git("checkout", "-q", "main")
+            commit_file("base.txt", "main\n", "-m", "Merge 예외 꼴의 main 커밋")
+            git("checkout", "-q", "-b", "w-pick")
+            git("cherry-pick", "w-side", check=False)
+            write_fixture_file(root / "base.txt", "resolved\n")
+            git("add", "base.txt")
+            git("cherry-pick", "--continue")
+            self.assertEqual(header(), ["일시: 2027-01-02 14:30", "위치: w-pick · Source/, base.txt, docs/"])
+
+            git("checkout", "-q", "w-side")
+            git("rebase", "main", check=False)
+            write_fixture_file(root / "base.txt", "resolved\n")
+            git("add", "base.txt")
+            git("rebase", "--continue")
+            self.assertEqual(header(), ["일시: 2027-01-02 14:30", "위치: w-side · Source/, base.txt, docs/"])
+
+            git("checkout", "-q", "--detach")   # 갈래가 없을 때(rebase 중)는 적혀 있던 갈래를 둔다
+            git("commit", "-q", "--amend", "--no-edit")
+            self.assertEqual(header(), ["일시: 2027-01-02 14:30", "위치: w-side · Source/, base.txt, docs/"])
 
 
 if __name__ == "__main__":
