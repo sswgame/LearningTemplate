@@ -125,6 +125,9 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 얻기, 없으면 메모리에서 만들기(지연 캐시 조회 포함) | `getOrCreate` | `findOrAdd`, 값을 돌려주는 `ensure` |
 | 있게 만들되 돌려주는 것 없음 | `ensure*` | |
 | 값 계산 | `compute`(다시 셀 때도) | `calculate`, `calc`, `recompute` |
+| 이름 · id · 경로 · 참조를 실제 대상으로 바꾸기, 게임의 타격 판정 확정(`resolveHit`) | `resolve` | 아래 네 뜻에 `resolve` |
+| 승패 · 결과 정하기 | `determine` | `decide`, `judge` |
+| 설정 · 기본값 · 후보 가운데 쓸 것 고르기 | `select` | `choose`, 규칙으로 고르는 `pick` |
 | 프레임마다 진행 | `update` | |
 | 고정 스텝 하나 진행 | `step` | |
 | 쌓인 입력 · 끝난 일 꺼내 처리 | `poll` | |
