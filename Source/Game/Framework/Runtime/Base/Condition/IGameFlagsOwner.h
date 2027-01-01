@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Container/vector.h"
 
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
@@ -35,6 +36,8 @@ namespace sw
          * @param pSubject 누구의 몫인지입니다(폰이나 조종자 오브젝트). `World` 는 보지 않는다.
          */
         [[nodiscard]] virtual GameFlags* findOpenFlags( FlagScope scope, const GameObject* pSubject ) = 0;
+        /** @brief 열린 판의 표를 범위를 가리지 않고 모두 @p outListFlags 에 잇습니다(판 · 파티마다 · 플레이어마다). 판이 열리지 않았으면 잇지 않습니다. 게임 스레드의 틱 밖에서만 부른다. */
+        virtual void collectOpenFlags( vector<GameFlags*>& outListFlags ) = 0;
 
         /**
          * @brief @p flag 가 사는 표입니다. 어느 표인지를 고르는 자리는 이것 하나이고, 선언한 범위(`FlagRegistry::findScope`)로 고릅니다.
@@ -52,7 +55,7 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `findOpenFlags` 로 플래그 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IGameFlagsOwner )` 를 붙인
+     * @brief 주인 @p TOwner 의 공개 `findOpenFlags` · `collectOpenFlags` 로 플래그 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IGameFlagsOwner )` 를 붙인
      *        `GameFlagsOwnerPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
@@ -64,6 +67,7 @@ namespace sw
         }
 
         [[nodiscard]] GameFlags* findOpenFlags( FlagScope scope, const GameObject* pSubject ) override { return _owner->findOpenFlags( scope, pSubject ); }
+        void                     collectOpenFlags( vector<GameFlags*>& outListFlags ) override { _owner->collectOpenFlags( outListFlags ); }
 
     private:
         InterfacePortOwner<TOwner> _owner;

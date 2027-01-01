@@ -69,6 +69,8 @@ namespace sw
         static ControlSystem* find( const GameObjectManager& manager );
         /** @brief 벽시계로 일을 여러 틱에 나누는 프레임 예산입니다. @p manager 가 리플레이를 기록하거나 트는 중이면(`isReplayActive`) 무제한이고, 나머지는 `FrameTimeBudget::fromMicroseconds` 와 같습니다. */
         static FrameTimeBudget makeFrameBudget( const GameObjectManager& manager, int64 microseconds );
+        /** @brief 로컬 플레이어 @p playerIndex 의 조종자를 찾습니다. 없으면 nullptr 입니다(`getOrCreatePlayerController` 는 만든다). */
+        [[nodiscard]] static PlayerControllerComponent* findPlayerController( const GameObjectManager& manager, uint32 playerIndex );
         /**
          * @brief 로컬 플레이어 @p playerIndex 의 조종자를 반환합니다. 없으면 오브젝트 하나를 생성해 만듭니다. 언리얼의 GameMode 가 플레이어마다 PlayerController 를 생성하는 것과 같습니다.
          * @details 오브젝트를 만들기 때문에 게임 스레드의 틱 밖에서 불러야 한다. 자동 빙의나 자동 플레이를 끌 때 플레이어에게 폰을 돌려주는 곳이 쓴다.

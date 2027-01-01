@@ -706,6 +706,18 @@ SW_TEST_CASE( ControlSystemTest, AutoPossessPlayersCountFromPlayer0 )
     SW_EXPECT_TRUE( PawnComponent::findPlayerIndex( PawnAutoPossess::Player3 ) == 3u );
 }
 
+/** @brief [ControlSystemTest] 플레이어 번호로 조종자를 찾기만 하면 만들지 않고, 만든 뒤에는 그 번호의 것만 찾는다 */
+SW_TEST_CASE( ControlSystemTest, FindPlayerControllerNeverCreates )
+{
+    GameObjectManager manager;
+    SW_EXPECT_NULL( ControlSystem::findPlayerController( manager, 1 ) );
+    SW_EXPECT_TRUE( manager.getComponentRegistry().getAll<PlayerControllerComponent>().empty() );
+    PlayerControllerComponent* const pSecond = ControlSystem::getOrCreatePlayerController( manager, 1 );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_EXPECT_TRUE( ControlSystem::findPlayerController( manager, 1 ) == pSecond );
+    SW_EXPECT_NULL( ControlSystem::findPlayerController( manager, 0 ) );
+}
+
 SW_TEST_CASE( ControlSystemTest, AutoPossessSpawnsAnAIThatDiesWithThePawn )
 {
     GameObjectManager manager;

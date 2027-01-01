@@ -101,12 +101,12 @@ SW_TEST_CASE( WorldCatalogTest, LifetimeDecidesWhatIsKept )
     }
 }
 
-/** @brief [WorldCatalogTest] 하위 레벨의 입구는 하위 레벨 이름(월드 id) 아래에 선다 — 같은 씬을 두 번 얹어도 갈린다 */
+/** @brief [WorldCatalogTest] 하위 레벨의 입구는 하위 레벨 이름(`world:<id>`) 아래에 선다 — 같은 씬을 두 번 얹어도, 이름이 같은 미니게임이 있어도 갈린다 */
 SW_TEST_CASE( WorldCatalogTest, SubLevelEntranceIsScopedByTheWorld )
 {
     WorldEntranceDef entrance;
     entrance._object = hashed_string( "Gate" );
-    SW_EXPECT_TRUE( Util::makeWorld( SceneEntryMode::SubLevel ).makeEntranceObjectName( entrance ) == hashed_string( "mine/Gate" ) );
+    SW_EXPECT_TRUE( Util::makeWorld( SceneEntryMode::SubLevel ).makeEntranceObjectName( entrance ) == hashed_string( "world:mine/Gate" ) );
     SW_EXPECT_TRUE( Util::makeWorld( SceneEntryMode::Streaming ).makeEntranceObjectName( entrance ) == hashed_string( "Gate" ) );
 }
 
@@ -136,6 +136,32 @@ SW_TEST_CASE( WorldCatalogTest, DataLayerHasNoLifetimeOfItsOwn )
         SW_EXPECT_LOG( "WorldCatalog.LayerLifetime" );
         const string line = StringBuilder<constant::buffer::kMax256>{}.appendFormat( R"(<World id="night" map="testproject/town.scene.xml" entry="DataLayer" layer="Night" %#/>)", field ).toString();
         SW_EXPECT_FALSE( Util::isAccepted( line ) );
+    }
+}
+
+/**
+ * @brief [WorldCatalogTest] 제 시계를 가진 월드(`carryProgress="false"`)는 날짜로 되돌리지 않는다
+ * @details 결함: 떠난 날은 안의 시계로 적고 돌아올 때는 바깥 시계로 견줘, 하루가 지나지 않아도 처음으로 돌아가거나 며칠이 지나도 그대로였다.
+ */
+SW_TEST_CASE( WorldCatalogTest, DayResetNeedsTheSharedClock )
+{
+    SW_EXPECT_TRUE( Util::isAccepted( R"(<World id="mine" map="testproject/mine.scene.xml" entry="SceneSwitch" reset="GameDay" carryPlayer="false"/>)" ) );
+    SW_EXPECT_TRUE( Util::isAccepted( R"(<World id="mine" map="testproject/mine.scene.xml" entry="SceneSwitch" reset="EveryEntry" carryProgress="false"/>)" ) );
+    SW_EXPECT_LOG( "WorldCatalog.ResetClock" );
+    SW_EXPECT_FALSE( Util::isAccepted( R"(<World id="mine" map="testproject/mine.scene.xml" entry="SceneSwitch" reset="GameDay" carryProgress="false"/>)" ) );
+}
+
+/** @brief [WorldCatalogTest] 데려가기 칸은 씬을 바꾸는 월드만 적는다 — 하위 레벨은 플레이어가 선 씬에 얹혀 적어도 듣지 않는다 */
+SW_TEST_CASE( WorldCatalogTest, CarryBelongsToEntriesThatOpenAScene )
+{
+    for ( const string_view field : { R"(carryProgress="false")", R"(carryPlayer="false")" } )
+    {
+        const auto makeLine = [field]( string_view entry )
+        { return StringBuilder<constant::buffer::kMax256>{}.appendFormat( R"(<World id="shop" map="testproject/shop.scene.xml" %# %#/>)", entry, field ).toString(); };
+        SW_EXPECT_TRUE( Util::isAccepted( makeLine( R"(entry="SceneSwitch")" ) ) );
+        SW_EXPECT_TRUE( Util::isAccepted( makeLine( R"(entry="DataLayer" layer="Night")" ) ) );
+        SW_EXPECT_LOG( "WorldCatalog.CarryField" );
+        SW_EXPECT_FALSE( Util::isAccepted( makeLine( R"(entry="SubLevel")" ) ) );
     }
 }
 
@@ -221,7 +247,7 @@ SW_TEST_CASE( WorldCatalogTest, SceneMustSuitTheEntryMode )
     SW_EXPECT_FALSE( subLevel.validateScene( streaming ) );
 }
 
-/** @brief [WorldCatalogTest] 입구가 가리키는 오브젝트는 맵 씬에 있어야 한다 */
+/** @brief [WorldCatalogTest] 입구가 가리키는 오브젝트는 맵 씬에 있고, 스트리밍 셀에 들지 않아야 한다 */
 SW_TEST_CASE( WorldCatalogTest, EntranceObjectMustExist )
 {
     WorldDef         world = Util::makeWorld( SceneEntryMode::SceneSwitch );
@@ -233,6 +259,11 @@ SW_TEST_CASE( WorldCatalogTest, EntranceObjectMustExist )
     world._listEntrance[0]._object = hashed_string( "Roof" );
     SW_EXPECT_LOG( "WorldDef.EntranceObjectMissing" );
     SW_EXPECT_FALSE( world.validateScene( Util::makeMap() ) );
+
+    SceneDocument split = Util::makeMap();
+    split._listStreamingCell.emplace_back()._listGameObjectNode.push_back( test::SceneTestNode::make( 2, "Roof", "50,0,0" ) );
+    SW_EXPECT_LOG( "WorldDef.EntranceInStreamingCell" );
+    SW_EXPECT_FALSE( world.validateScene( split ) );
 }
 
 SW_TEST_FILE_END()

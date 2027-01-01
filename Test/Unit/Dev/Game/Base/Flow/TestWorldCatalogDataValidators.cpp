@@ -1,4 +1,4 @@
-// WorldCatalogDataValidatorsTest — 쿠킹의 월드 파일 검사: 맵 씬을 읽어 없는 씬 · 입구 오브젝트를 오류로 막는다(nogpu, 임시 콘텐츠 도메인).
+// WorldCatalogDataValidatorsTest — 쿠킹의 월드 파일 검사: 맵 씬을 읽어 없는 씬 · 입구 오브젝트와 스트리밍 셀에 든 입구를 오류로 막는다(nogpu, 임시 콘텐츠 도메인).
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
@@ -57,6 +57,36 @@ SW_TEST_CASE( WorldCatalogDataValidatorsTest, MissingSceneAndEntranceStopTheCook
     SW_EXPECT_FALSE( validateWorld( *pValidator, domain, "roof.worlds.xml", "mine.scene.xml", "Roof" ) );
     SW_EXPECT_LOG( "SceneEntryDef.MapMissing" );
     SW_EXPECT_FALSE( validateWorld( *pValidator, domain, "gone.worlds.xml", "gone.scene.xml", "Gate" ) );
+}
+
+/**
+ * @brief [WorldCatalogDataValidatorsTest] 스트리밍하는 씬의 입구 오브젝트는 셀에 들지 않아야 한다 — 늘 올라 있다고 적은 것만 지난다
+ * @details 결함: 나누기 전의 문서만 봐서 셀에 든 입구가 쿠킹을 지났고, 도착했을 때 그 셀이 아직 오르지 않아 플레이어가 입구에 서지 못했다.
+ */
+SW_TEST_CASE( WorldCatalogDataValidatorsTest, EntranceInAStreamingCellStopsTheCook )
+{
+    const CookDataValidator* const pValidator = findValidator( "Worlds" );
+    SW_REQUIRE_NOT_NULL( pValidator );
+    const test::ScopedScratchDomain domain;
+    test::SceneSettingsFixture      settings;
+    settings._bStreaming                   = true;
+    settings._maxCellLoadsPerFrame         = 8;
+    settings._addToWorldBudgetMicroseconds = 2000;
+    settings._cellSize                     = 10;
+    settings._loadingRadius                = 10;
+    const auto writeMap                    = [&]( const utf8* pFile, string_view alwaysLoaded )
+    {
+        const string node = StringBuilder<constant::buffer::kMax512>{}.appendFormat( R"(<node id="1" name="Gate"><GameObject _schemaVersion="0" _name="Gate" _bActive="true" %#><_listComponent><SceneComponent _localID="1" _localPosition="50,0,0" /></_listComponent></GameObject></node>)",
+                                                                                     alwaysLoaded )
+                                .toString();
+        return FileUtil::writeFile( domain.makeDiskPath( pFile ), test::SceneXMLTestUtil::makeGameObjectsXML( "Field", { node }, settings ) ).has_value();
+    };
+    SW_REQUIRE_TRUE( writeMap( "fieldcell.scene.xml", {} ) );
+    SW_REQUIRE_TRUE( writeMap( "fieldkept.scene.xml", R"(_bAlwaysLoaded="true")" ) );
+
+    SW_EXPECT_TRUE( validateWorld( *pValidator, domain, "fieldkept.worlds.xml", "fieldkept.scene.xml", "Gate" ) );
+    SW_EXPECT_LOG( "WorldDef.EntranceInStreamingCell" );
+    SW_EXPECT_FALSE( validateWorld( *pValidator, domain, "fieldcell.worlds.xml", "fieldcell.scene.xml", "Gate" ) );
 }
 
 SW_TEST_FILE_END()

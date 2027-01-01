@@ -32,6 +32,9 @@ namespace
 
     struct XTestUtil
     {
+        /** @brief 비공개 `GameFlags::clearLifetime` 을 부릅니다 — 제품 코드는 판의 끝(`WorldSubsystem::endRun`)으로만 지운다. */
+        static int32 clearLifetime( GameFlags& flags, FlagLifetime lifetime ) { return test::ReflectedMethod<int32( FlagLifetime )>::call( flags, "clearLifetime", lifetime ); }
+
         /** @brief 시험 식이 읽는 플래그를 선언합니다. `unknown` 은 선언했지만 켜지 않은 플래그다. */
         static void declareFlags() { test::TestRunner::declareTestFlags( { "hasKey", "count", "goal", "ns:name.part_1", "unknown", "a" } ); }
 
@@ -353,16 +356,16 @@ SW_TEST_CASE( GameFlagsTest, ClearLifetimeDropsThatLifetimeAndShorter )
     SW_REQUIRE_TRUE( FlagRegistry::remove( gone ).has_value() ); // 내린 모드의 플래그는 수명을 모른다
 
     uint32 revision = flags.getRevision();
-    SW_EXPECT_EQUAL( 1, flags.clearLifetime( FlagLifetime::Room ) );
+    SW_EXPECT_EQUAL( 1, XTestUtil::clearLifetime( flags, FlagLifetime::Room ) );
     SW_EXPECT_FALSE( flags.hasFlag( room->_name ) );
     SW_EXPECT_TRUE( flags.hasFlag( run->_name ) );
     SW_EXPECT_TRUE( revision != flags.getRevision() );
     revision = flags.getRevision();
-    SW_EXPECT_EQUAL( 0, flags.clearLifetime( FlagLifetime::Room ) );
+    SW_EXPECT_EQUAL( 0, XTestUtil::clearLifetime( flags, FlagLifetime::Room ) );
     SW_EXPECT_EQUAL( revision, flags.getRevision() );
 
     flags.setFlag( room->_name );
-    SW_EXPECT_EQUAL( 2, flags.clearLifetime( FlagLifetime::Run ) );
+    SW_EXPECT_EQUAL( 2, XTestUtil::clearLifetime( flags, FlagLifetime::Run ) );
     SW_EXPECT_EQUAL( size_t( 2 ), flags.getCount() );
     SW_EXPECT_EQUAL( 2, flags.getFlag( kept ) );
     SW_EXPECT_TRUE( flags.hasFlag( gone ) );

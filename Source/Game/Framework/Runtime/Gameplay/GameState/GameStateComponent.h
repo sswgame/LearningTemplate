@@ -122,13 +122,15 @@ namespace sw
          * @details 플레이어는 폰을 쥔 조종자 오브젝트로 정한다 — 부활해 폰이 바뀌어도 몫이 남는다. 파티가 처음 묻는 때 그 표를 만들고, 표의 주소는 판이 사는 동안 바뀌지 않는다.
          */
         [[nodiscard]] GameFlags* findOpenFlags( FlagScope scope, const GameObject* pSubject );
-        GameFlags&               getFlags() { return _flags; }
-        const GameFlags&         getFlags() const { return _flags; }
-        WorldClock&              getClock() { return _clock; }
-        const WorldClock&        getClock() const { return _clock; }
-        WeatherState&            getWeather() { return _weather; }
-        const WeatherState&      getWeather() const { return _weather; }
-        LandRegistry&            getLand() { return _land; }
+        /** @brief 열렸으면 판 · 파티마다 · 이 씬의 플레이어마다의 표를 모두 잇습니다(`IGameFlagsOwner`). */
+        void                collectOpenFlags( vector<GameFlags*>& outListFlags );
+        GameFlags&          getFlags() { return _flags; }
+        const GameFlags&    getFlags() const { return _flags; }
+        WorldClock&         getClock() { return _clock; }
+        const WorldClock&   getClock() const { return _clock; }
+        WeatherState&       getWeather() { return _weather; }
+        const WeatherState& getWeather() const { return _weather; }
+        LandRegistry&       getLand() { return _land; }
 
         /** @brief 이번 틱에 시계가 넘은 경계 목록입니다. 읽기만 하며, 다음 틱 처음에 비웁니다. */
         const vector<WorldClockEvent>& getClockEvents() const { return _listClockEvent; }

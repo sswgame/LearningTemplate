@@ -15,8 +15,6 @@
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
-#include "Game/Framework/Runtime/Base/Flow/WorldSubsystem.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -196,10 +194,11 @@ namespace sw
 
     void ScavengerFacility::clear()
     {
-        // 빌린 플래그는 나눠 쓴다. 판 수명으로 선언된 것(문 잠금 해제 — 카탈로그가 `Run` 인지 본다)만 지우고 영구 플래그는 남긴다.
-        (void)_pFlags->clearLifetime( FlagLifetime::Run );
-        if ( WorldSubsystem* const pWorlds = GameInstanceSubsystem::findSubsystem<WorldSubsystem>() )
-            pWorlds->endRun(); // 판 수명인 월드의 상태도 같은 때에 버린다
+        // 빌린 플래그는 나눠 쓴다. 이 시설의 문만 다시 잠근다 — 시설은 하루마다 비워지므로 판의 끝(`WorldSubsystem::endRun`)이 아니다.
+        for ( const FlagName& unlockFlag : _pCatalog->getFacilitySettings()._listUnlockFlag )
+        {
+            (void)_pFlags->clearFlag( unlockFlag ); // 잠겨 있던 문은 지울 것이 없다
+        }
         _listGroundScrap.clear();
         _roomCount       = 0;
         _lockedDoorCount = 0;
@@ -358,7 +357,7 @@ namespace sw
         const ScavengerMoonDef* pMoon = facility._pCatalog->findMoon( facility._layoutMoonID );
         if ( pMoon == nullptr )
             return;
-        // 지도만 다시 만든다. 빌린 플래그를 주면 `createLayout` 이 방금 읽은 문 잠금 해제(판 수명 플래그)를 지운다 — 주인은 플래그를 시설보다 먼저 읽는다.
+        // 지도만 다시 만든다. 빌린 플래그를 주면 `createLayout` 이 방금 읽은 문 잠금 해제를 지운다 — 주인은 플래그를 시설보다 먼저 읽는다.
         GameFlags         scratchFlags;
         ScavengerFacility built{ *facility._pCatalog, scratchFlags };
         if ( built.createLayout( *pMoon, facility._layoutSeed, 1.0f ) == false )

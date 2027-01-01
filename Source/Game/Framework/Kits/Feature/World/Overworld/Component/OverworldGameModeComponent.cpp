@@ -437,8 +437,7 @@ namespace sw
         const int2                            tile      = _pendingWarpTile;
         const WorldSubsystem::ArrivedFunction onArrived = SW_DELEGATE_LAMBDA( WorldSubsystem::ArrivedFunction, [pMapPath, tile]( Scene* pScene )
         { arriveInScene( pScene, *pMapPath, tile ); } );
-        if ( pWorlds->requestTravelToMap( pTarget->_scenePath, onArrived ) == false )
-            SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneRefused", "[Overworld] the scene '%#' of warp target map '%#' could not be requested - the hero stays", pTarget->_scenePath, mapPath );
+        (void)pWorlds->requestTravelToMap( pTarget->_scenePath, onArrived ); // 거절의 까닭은 월드 흐름이 남긴다 — 잠긴 문 · 겹친 요청은 오류가 아니라 영웅이 그대로 선다
     }
 
     void OverworldGameModeComponent::enterEncounter( const GameObjectManager& manager ) const

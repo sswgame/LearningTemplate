@@ -31,7 +31,7 @@ namespace sw
     {
         Save,    ///< 떠 두고 세이브에 싣는다
         Session, ///< 떠 두되 세이브에 싣지 않는다 — 게임을 다시 켜면 처음부터다
-        Run,     ///< 판이 끝날 때까지 떠 둔다(`WorldSubsystem::endRun`, 플래그의 `FlagLifetime::Run` 과 같은 때). 판 도중의 세이브에는 싣는다
+        Run,     ///< 판이 끝날 때까지 떠 둔다(`WorldSubsystem::endRun` 이 플래그의 `FlagLifetime::Run` 과 함께 끝낸다). 판 도중의 세이브에는 싣는다
         Discard, ///< 떠나면 버린다
     };
 
@@ -68,6 +68,7 @@ namespace sw
     /**
      * @brief 갈 수 있는 곳 하나입니다. `WorldCatalog` 가 읽고(글만 보는 검사는 읽기 오류), 씬을 읽어야 아는 검사는 `validateScene` 이 쿠킹 때 봅니다.
      * @details 하위 레벨(`SubLevel`)의 `_map` 은 얹을 씬이고, 바탕은 들어갈 때의 활성 씬이다. 상태는 바탕 씬이 들므로 바탕 씬의 월드가 상태를 버리면 함께 사라진다.
+     *          데이터 레이어(`DataLayer`) 월드로 갈 때는 이 줄의 `when` · `carry*` 만 본다. 바탕 씬 월드의 것은 그 월드로 갈 때의 조건이다 — 레이어만 잠근 밤 지역처럼 둘은 다를 수 있다.
      */
     REFLECT()
     struct SW_GAME_API WorldDef : public SceneEntryDef
@@ -87,7 +88,7 @@ namespace sw
         PROPERTY( Name = "fallback" )
         hashed_string _fallbackEntrance{}; ///< 재접속했을 때 있던 자리를 쓸 수 없으면 설 입구(이 월드의 입구 이름). 재접속 흐름이 생기면 읽는다
         PROPERTY( Name = "carryProgress" )
-        bool _bCarryProgress{ true }; ///< 드나들 때 진행 플래그와 시계를 데려간다(떠나는 월드와 도착할 월드가 모두 참일 때). 거짓이면 이 씬의 것으로 시작하고, 나갈 때 바깥의 것을 덮지 않는다
+        bool _bCarryProgress{ true }; ///< 드나들 때 진행 플래그와 시계를 데려간다(떠나는 월드와 도착할 월드가 모두 참일 때). 거짓이면 이 씬의 것으로 시작하고, 나갈 때 바깥의 것을 덮지 않는다. 씬을 바꾸지 않는 `SubLevel` 은 적지 않는다
         PROPERTY( Name = "carryPlayer" )
         bool _bCarryPlayer{ true }; ///< 드나들 때 플레이어의 조종자(지갑 · 가방 · 퀘스트)와 폰의 상태를 데려간다(위 칸과 같은 규칙). 거짓이면 이 씬의 플레이어로 시작한다
         PROPERTY( Name = "neighbors" )
@@ -112,13 +113,16 @@ namespace sw
         [[nodiscard]] bool shouldSaveState() const { return shouldKeepState() && _lifetime != WorldLifetime::Session; }
         /** @brief 이름 @p name 의 입구입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const WorldEntranceDef* findEntrance( const hashed_string& name ) const;
-        /** @brief 입구 @p entrance 의 도착 오브젝트가 활성 씬에서 갖는 이름입니다 — 하위 레벨의 멤버는 `<하위 레벨 이름>/<이름>` 이고, 하위 레벨 이름은 월드 id 다. */
+        /** @brief 하위 레벨로 얹을 때의 이름입니다(`world:<id>`). 미니게임 하위 레벨은 미니게임 이름을 그대로 쓴다 — 머리말이 있어 id 와 미니게임 이름이 같아도 한 씬에서 부딪히지 않는다. */
+        [[nodiscard]] string makeSubLevelName() const;
+        /** @brief 입구 @p entrance 의 도착 오브젝트가 활성 씬에서 갖는 이름입니다 — 하위 레벨의 멤버는 `<하위 레벨 이름>/<이름>` 이다(`makeSubLevelName`). */
         [[nodiscard]] hashed_string makeEntranceObjectName( const WorldEntranceDef& entrance ) const;
 
-        /** @brief 글만 보고 아는 조합(레이어 칸 · 자리 칸 · 겹친 입구 · 레이어 월드의 수명)을 봅니다. 틀린 것마다 @p context 에 오류를 적고 하나라도 있으면 false 입니다. */
+        /** @brief 글만 보고 아는 조합(레이어 칸 · 자리 칸 · 겹친 입구 · 레이어 월드의 수명 · 제 시계를 가진 월드의 날짜 되돌리기 · 하위 레벨의 데려가기 칸)을 봅니다. 틀린 것마다 @p context 에 오류를 적고 하나라도 있으면 false 입니다. */
         [[nodiscard]] bool validateProperties( ValidationContext& context ) const;
         /**
-         * @brief 맵 씬 @p document 를 읽어야 아는 조합을 봅니다 — 데이터 레이어를 쓰는 씬을 하위 레벨로 열기, 셀을 나눈 하위 레벨의 회전, 스트리밍하지 않는 씬을 `Streaming` 으로 열기, 없는 레이어 · 입구 오브젝트.
+         * @brief 맵 씬 @p document 를 읽어야 아는 조합을 봅니다 — 데이터 레이어를 쓰는 씬을 하위 레벨로 열기, 셀을 나눈 하위 레벨의 회전, 스트리밍하지 않는 씬을 `Streaming` 으로 열기, 없는 레이어 · 입구 오브젝트, 셀에 든 입구 오브젝트.
+         * @param document 스트리밍하는 씬이면 셀로 나눈 문서입니다(`SceneCellSplitter::split`) — 나누기 전에는 어느 오브젝트가 늘 올라 있는지 모른다.
          * @return 틀린 것마다 오류를 남기고 하나라도 있으면 false 입니다.
          */
         [[nodiscard]] bool validateScene( const SceneDocument& document ) const;

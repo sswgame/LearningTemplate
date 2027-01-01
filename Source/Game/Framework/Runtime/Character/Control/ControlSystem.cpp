@@ -114,13 +114,20 @@ namespace sw
         return GameObjectHash::compute( GameFrameworkSceneIterationAccess::getKey(), manager );
     }
 
-    PlayerControllerComponent* ControlSystem::getOrCreatePlayerController( GameObjectManager& manager, uint32 playerIndex )
+    PlayerControllerComponent* ControlSystem::findPlayerController( const GameObjectManager& manager, uint32 playerIndex )
     {
-        for ( PlayerControllerComponent* pPlayer : manager.getComponentRegistry().getAll<PlayerControllerComponent>() )
+        for ( PlayerControllerComponent* const pPlayer : manager.getComponentRegistry().getAll<PlayerControllerComponent>() )
         {
             if ( pPlayer != nullptr && pPlayer->getPlayerIndex() == playerIndex )
                 return pPlayer;
         }
+        return nullptr;
+    }
+
+    PlayerControllerComponent* ControlSystem::getOrCreatePlayerController( GameObjectManager& manager, uint32 playerIndex )
+    {
+        if ( PlayerControllerComponent* const pFound = findPlayerController( manager, playerIndex ) )
+            return pFound;
         // 언리얼 GameMode 가 플레이어마다 PlayerController 를 세우는 것과 같다 — 씬에 없으면 만든다.
         GameObject*                pObject = manager.createGameObject( hashed_string( "PlayerController" ) );
         PlayerControllerComponent* pPlayer = pObject != nullptr ? pObject->addComponent<PlayerControllerComponent>() : nullptr;

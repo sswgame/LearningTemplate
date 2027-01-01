@@ -1,5 +1,5 @@
 // WorldSubsystemTest — 월드 사이의 이동: 수명 넷(나갔다 들어오기 · 저장 후 불러오기 · 판 끝), 게임 날짜가 되돌리는 상태, 들어갈 조건, 입구 · 데려가는 것, 저장이 막힌 동안의 기다림,
-// 하위 레벨 월드의 떠 두기 · 버리기, 지운 씬의 기록(nogpu, 임시 콘텐츠 팩, 상태 창구는 가짜).
+// 하위 레벨 월드의 떠 두기 · 버리기, 지운 씬의 기록, 씬이 바뀐 뒤 진 이동이 데려온 진행을 잃지 않는 것, 판의 끝이 플래그와 월드를 함께 끝내는 것, 미니게임 왕복, 넷 세션(nogpu, 임시 콘텐츠 팩, 상태 창구는 가짜).
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
@@ -14,12 +14,15 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 팩 픽스처(`ScopedScratchPack`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -42,6 +45,7 @@
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchPack.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
@@ -63,6 +67,7 @@ namespace sw
 
         /** @brief 월드 범위면 자기 `_flags` 를 냅니다(포트가 넘긴다). */
         GameFlags* findOpenFlags( FlagScope scope, const GameObject* /*pSubject*/ ) { return scope == FlagScope::World ? &_flags : nullptr; }
+        void       collectOpenFlags( vector<GameFlags*>& outListFlags ) { outListFlags.push_back( &_flags ); }
     };
 } // namespace sw
 
@@ -72,21 +77,33 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 씬 @p objects 에 진행 플래그를 둡니다. */
+    WorldFlagsTestComponent* addFlags( GameObjectManager& objects, const utf8* pObjectName )
+    {
+        return objects.createGameObject( hashed_string( pObjectName ) )->addComponent<WorldFlagsTestComponent>();
+    }
+
     /** @brief 이동이 상태 창구에 무엇을 시켰는지 적는 가짜입니다. 되살리기는 부른 자리에서 끝난다. */
     class RecordingStateHost final : public IGameStateHost
     {
     public:
+        static constexpr const utf8* kRestoredObject = "Restored"; ///< `_restoredFlag` 를 든 오브젝트
+
         vector<SerializePurpose> _listRestore{}; ///< 되살린 차례
         optional<int32>          _day{ 3 };
-        hashed_string            _entranceObject{}; ///< 마지막으로 세운 입구
+        optional<FlagName>       _restoredFlag{};         ///< 되살린 씬이 떠날 때 켜 두었던 플래그
+        hashed_string            _entranceObject{};       ///< 마지막으로 세운 입구
+        const GameObject*        _pTraveler{ nullptr };   ///< 그때 이동한 사람(모두면 nullptr)
         int32                    _applyCount{ 0 };
         uint8                    _bCarriedProgress : 1;
         uint8                    _bCarriedPlayer : 1;
+        uint8                    _bRestoreFails : 1;      ///< 되살리기가 진다
 
     public:
         explicit RecordingStateHost( SaveBlockList& saveBlockList )
             : _bCarriedProgress{ SW_FALSE }
             , _bCarriedPlayer{ SW_FALSE }
+            , _bRestoreFails{ SW_FALSE }
             , _saveBlockList{ saveBlockList }
             , _bRestoring{ SW_FALSE }
         {
@@ -105,12 +122,18 @@ namespace
         {
             _listRestore.push_back( purpose );
             _bRestoring = SW_TRUE;
+            if ( _restoredFlag.has_value() == false )
+                return;
+            WorldFlagsTestComponent* const pFlags = addFlags( *MinigameSubsystem::findActivePlayScene()->getObjectManager(), kRestoredObject );
+            SW_REQUIRE_NOT_NULL( pFlags );
+            pFlags->_flags.setFlag( *_restoredFlag );
         }
         StateRestoreProgress advanceRestore( const FrameTimeBudget& ) override
         {
-            const bool bRestored = _bRestoring == SW_TRUE;
-            _bRestoring          = SW_FALSE;
-            return bRestored ? StateRestoreProgress::Restored : StateRestoreProgress::None;
+            if ( _bRestoring == SW_FALSE )
+                return StateRestoreProgress::None;
+            _bRestoring = SW_FALSE;
+            return _bRestoreFails == SW_TRUE ? StateRestoreProgress::Failed : StateRestoreProgress::Restored;
         }
         bool            isInServerWorld() const override { return false; }
         SaveBlockList&  getSaveBlockList() override { return _saveBlockList; }
@@ -126,9 +149,10 @@ namespace
             ++_applyCount;
             return true;
         }
-        bool placePlayersAt( const GameObject& entrance ) override
+        bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler ) override
         {
             _entranceObject = entrance.getName();
+            _pTraveler      = pTraveler;
             return true;
         }
 
@@ -137,13 +161,21 @@ namespace
         uint8          _bRestoring : 1;
     };
 
-    /** @brief 마을(활성 씬) · 동굴(바꿔 여는 씬) · 가게(마을에 얹는 하위 레벨)가 있는 임시 팩과, 그 위에 선 월드 흐름입니다. 씬마다 오브젝트 `Gate` 하나가 원점에 있다. */
+    /**
+     * @brief 마을(활성 씬) · 동굴(바꿔 여는 씬) · 가게(마을에 얹는 하위 레벨) · 밤(마을의 데이터 레이어) · 없는 레이어를 적은 월드 `void` 가 있는 임시 팩과, 그 위에 선 월드 흐름입니다.
+     * @details 씬마다 오브젝트 `Gate` 하나가 원점에 있고, 마을의 `NightGate` 는 밤 레이어에 있다. 씬을 바꾸는 미니게임 `arcade` 하나가 있다.
+     */
     struct WorldFlowFixture
     {
-        static constexpr const utf8* kCatalogFile = "definitions/test.worlds.xml";
-        static constexpr const utf8* kTownFile    = "maps/town.scene.xml";
-        static constexpr const utf8* kCaveFile    = "maps/cave.scene.xml";
-        static constexpr const utf8* kShopFile    = "maps/shop.scene.xml";
+        static constexpr const utf8* kCatalogFile  = "definitions/test.worlds.xml";
+        static constexpr const utf8* kMinigameFile = "definitions/worldtest.minigames.xml";
+        static constexpr const utf8* kTownFile     = "maps/town.scene.xml";
+        static constexpr const utf8* kCaveFile     = "maps/cave.scene.xml";
+        static constexpr const utf8* kShopFile     = "maps/shop.scene.xml";
+        static constexpr const utf8* kMinigameSceneFile   = "maps/arcade.scene.xml";
+        static constexpr string_view kEntranceNode     = R"(<node id="1" name="Gate"><GameObject _schemaVersion="0" _name="Gate" _bActive="true"><_listComponent><SceneComponent _localID="1" _localPosition="0,0,0" /></_listComponent></GameObject></node>)";
+        static constexpr string_view kNightEntranceNode =
+            R"(<node id="2" name="NightGate" layers="Night"><GameObject _schemaVersion="0" _name="NightGate" _bActive="true"><_listComponent><SceneComponent _localID="1" _localPosition="0,0,4" /></_listComponent></GameObject></node>)";
 
         const test::ScopedScratchPack            _pack;
         const test::ScopedDeterministicRunPolicy _finishJobs{ true };
@@ -173,12 +205,20 @@ namespace
             (void)domain.makeDiskFolder( "maps" );
             StringBuilder<constant::buffer::kMax2048> catalogText;
             catalogText.append( "<Worlds>" );
-            catalogText.appendFormat( R"(<World id="town" map="%#" entry="SceneSwitch" %#/>)", makeID( kTownFile ), townParams );
+            catalogText.appendFormat( R"(<World id="town" map="%#" entry="SceneSwitch" %#><Entrance name="square" object="Gate"/></World>)", makeID( kTownFile ), townParams );
             catalogText.appendFormat( R"(<World id="cave" map="%#" entry="SceneSwitch" %#><Entrance name="gate" object="Gate"/></World>)", makeID( kCaveFile ), caveParams );
             catalogText.appendFormat( R"(<World id="shop" map="%#" entry="SubLevel" position="100, 0, 0" %#><Entrance name="door" object="Gate"/></World>)", makeID( kShopFile ), shopParams );
+            catalogText.appendFormat( R"(<World id="night" map="%#" entry="DataLayer" layer="Night"><Entrance name="gate" object="NightGate"/></World>)", makeID( kTownFile ) );
+            catalogText.appendFormat( R"(<World id="void" map="%#" entry="DataLayer" layer="Missing"/>)", makeID( kTownFile ) );
             catalogText.append( "</Worlds>" );
-            const bool bWritten = writeScene( kTownFile, "Town" ) && writeScene( kCaveFile, "Cave" ) && writeScene( kShopFile, "Shop" ) &&
-                                  FileUtil::writeFile( domain.makeDiskPath( kCatalogFile ), catalogText.view() ).has_value() && _pack.declareData( { kCatalogFile } );
+            const string minigameText = StringBuilder<constant::buffer::kMax512>{}.appendFormat( R"(<Minigames><Minigame name="arcade" map="%#" entry="SceneSwitch"/></Minigames>)", makeID( kMinigameSceneFile ) ).toString();
+            test::SceneSettingsFixture townSettings;
+            townSettings._extraChildren = R"(<_listDataLayer><SceneDataLayerDef _name="Night" _bInitiallyActive="false" /></_listDataLayer>)";
+            const bool bScenesWritten   = write( kTownFile, test::SceneXMLTestUtil::makeGameObjectsXML( "Town", { kEntranceNode, kNightEntranceNode }, townSettings ) ) &&
+                                        write( kCaveFile, test::SceneXMLTestUtil::makeGameObjectsXML( "Cave", { kEntranceNode } ) ) &&
+                                        write( kShopFile, test::SceneXMLTestUtil::makeGameObjectsXML( "Shop", { kEntranceNode } ) ) &&
+                                        write( kMinigameSceneFile, test::SceneXMLTestUtil::makeGameObjectsXML( "Arcade", { kEntranceNode } ) );
+            const bool bWritten = bScenesWritten && write( kCatalogFile, catalogText.view() ) && write( kMinigameFile, minigameText ) && _pack.declareData( { kCatalogFile, kMinigameFile } );
             if ( bWritten == false )
                 return false;
             (void)SharedAssetCache<WorldCatalog>::reloadShared( makeID( kCatalogFile ) ); // 앞 케이스의 같은 경로가 캐시에 남았으면 이 글로 바꾼다
@@ -186,8 +226,10 @@ namespace
             if ( pTown == nullptr )
                 return false;
             pTown->setSourcePath( makeID( kTownFile ) );
+            (void)pTown->getObjectManager()->createGameObject( hashed_string( "Gate" ) ); // 처음의 마을은 파일에서 열지 않는다 — 입구만 맞춰 둔다
 
             _timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } ); // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
+            _minigameSettings._stackDepthLimit = 1;
             const bool bRegistered = _scope.registerBorrowed( &_sceneManager ) && _scope.registerBorrowed( &_timeScale ) && _scope.registerBorrowed( &_features ) &&
                                      _scope.registerBorrowed<const MinigameSettings>( &_minigameSettings );
             if ( bRegistered == false || _sceneManager.initializeSubsystem() != SubsystemInitResult::Succeeded )
@@ -204,14 +246,16 @@ namespace
             _sceneManager.updateTransitions();
             if ( _sceneManager.isStartingActiveScene() == false )
             {
+                getObjects().getSubsystem<SceneDataLayerSubsystem>().update( GameSeconds{ 0.0f } );
                 getObjects().getSubsystem<SceneSubLevelSubsystem>().update( GameSeconds{ 0.0f } );
                 getObjects().mergePendingAdds();
             }
+            _minigames.update();
             _worlds.update();
             _flow.update();
         }
 
-        [[nodiscard]] bool request( const utf8* pWorld, const utf8* pEntrance = "" )
+        [[nodiscard]] bool request( const utf8* pWorld, const utf8* pEntrance = "", const GameObject* pTraveler = nullptr )
         {
             _pArrived                                       = nullptr;
             _bEnded                                         = false;
@@ -220,7 +264,7 @@ namespace
                 _pArrived = pScene;
                 _bEnded   = true;
             } );
-            return _worlds.requestTravel( hashed_string( pWorld ), hashed_string( pEntrance ), onArrived );
+            return _worlds.requestTravel( hashed_string( pWorld ), hashed_string( pEntrance ), pTraveler, onArrived );
         }
 
         /** @brief 건 이동이 끝날 때까지 돌립니다. 도착했으면 true 입니다. */
@@ -234,7 +278,46 @@ namespace
             return bEnded && _pArrived != nullptr;
         }
 
-        [[nodiscard]] bool travel( const utf8* pWorld, const utf8* pEntrance = "" ) { return request( pWorld, pEntrance ) && finish(); }
+        [[nodiscard]] bool travel( const utf8* pWorld, const utf8* pEntrance = "", const GameObject* pTraveler = nullptr ) { return request( pWorld, pEntrance, pTraveler ) && finish(); }
+
+        /** @brief 건 이동이 씬 로드를 맡길 때까지 돌립니다. */
+        [[nodiscard]] bool startSceneLoad()
+        {
+            return test::TestRunner::waitUntil( [this]()
+            {
+                step();
+                return _flow.hasPendingSceneLoad();
+            } );
+        }
+        /** @brief 맡긴 씬 로드가 끝난 프레임까지 돌립니다 — 이동은 다음 프레임에 맺는다. */
+        [[nodiscard]] bool finishSceneLoad()
+        {
+            return test::TestRunner::waitUntil( [this]()
+            {
+                step();
+                return _flow.hasPendingSceneLoad() == false;
+            } );
+        }
+
+        /** @brief 미니게임 `arcade` 의 씬에 설 때까지 돌립니다(들어가기는 이미 걸었다). */
+        [[nodiscard]] bool finishEnteringMinigame()
+        {
+            return test::TestRunner::waitUntil( [this]()
+            {
+                step();
+                return _minigames.findActiveDefinition() != nullptr && _minigames.isEntering() == false;
+            } );
+        }
+        /** @brief 지금 씬에서 `arcade` 에 들어갔다가 돌아옵니다. */
+        [[nodiscard]] bool playMinigame()
+        {
+            const bool bLeaving = _minigames.enter( "arcade" ) && finishEnteringMinigame() && _minigames.leave();
+            return bLeaving && test::TestRunner::waitUntil( [this]()
+            {
+                step();
+                return _minigames.isLeaving() == false;
+            } );
+        }
 
         /** @brief 지금 상태를 세이브 바이트로 썼다가 그것을 불러온 것으로 바꿉니다. */
         [[nodiscard]] bool saveAndLoad()
@@ -248,7 +331,7 @@ namespace
 
         [[nodiscard]] GameObjectManager& getObjects() { return *_sceneManager.getActiveScene()->getObjectManager(); }
         /** @brief 가게의 `Gate` 입니다. 가게가 올라와 있지 않으면 nullptr 입니다. */
-        [[nodiscard]] GameObject* findShopDoor() { return getObjects().findGameObjectByName( hashed_string( "shop/Gate" ) ); }
+        [[nodiscard]] GameObject* findShopDoor() { return getObjects().findGameObjectByName( hashed_string( "world:shop/Gate" ) ); }
 
         void shutdown()
         {
@@ -261,11 +344,7 @@ namespace
         [[nodiscard]] static string makeID( const utf8* pFile ) { return test::ScopedScratchDomain::makeID( pFile ).str(); }
 
     private:
-        [[nodiscard]] bool writeScene( const utf8* pFile, string_view name ) const
-        {
-            const string text = test::SceneXMLTestUtil::makeGameObjectsXML( name, { R"(<node id="1" name="Gate"><GameObject _schemaVersion="0" _name="Gate" _bActive="true"><_listComponent><SceneComponent _localID="1" _localPosition="0,0,0" /></_listComponent></GameObject></node>)" } );
-            return FileUtil::writeFile( _pack.getDomain().makeDiskPath( pFile ), text ).has_value();
-        }
+        [[nodiscard]] bool write( const utf8* pFile, string_view text ) const { return FileUtil::writeFile( _pack.getDomain().makeDiskPath( pFile ), text ).has_value(); }
     };
 
     /** @brief 마을을 떠나 동굴에 갔다가(그 사이 @p between 을 한다) 돌아와, 마을을 되살린 목적을 돌려줍니다. 처음부터 섰으면 nullopt 입니다. */
@@ -286,6 +365,26 @@ namespace
     }
 
     void doNothing() {}
+
+    /** @brief 씬이 바뀐 뒤에 진 이동입니다 — 도착은 아니지만 데려온 진행은 한 번 얹혔고 저장도 풀렸다. */
+    void expectLostAfterTheScene( const WorldFlowFixture& fixture )
+    {
+        SW_EXPECT_TRUE( fixture._bEnded );
+        SW_EXPECT_NULL( fixture._pArrived );
+        SW_EXPECT_EQUAL( 1, fixture._host._applyCount );
+        SW_EXPECT_FALSE( fixture._saveBlockList.isBlocked() );
+        SW_EXPECT_FALSE( fixture._worlds.isTraveling() );
+    }
+
+    /** @brief 행동 글 @p pText 를 @p target 을 대상으로 부릅니다. */
+    ActionResult invokeText( const utf8* pText, GameObject& target )
+    {
+        GameActionCall call;
+        SW_EXPECT_TRUE( GameActionCall::compileText( pText, "test", call ) );
+        ActionContext context;
+        context._world.set<ActionTargetContextKey>( &target );
+        return call.invoke( context );
+    }
 } // namespace
 
 /** @brief [WorldSubsystemTest] 수명 `Save`: 나갔다 들어오면 떠날 때 상태로 서고, 저장 후 불러온 뒤에도 세이브에 실린 봉투로 선다 */
@@ -320,7 +419,7 @@ SW_TEST_CASE( WorldSubsystemTest, RunLifetimeEndsWithTheRun )
     const auto saveAndLoad = [&fixture]()
     { SW_EXPECT_TRUE( fixture.saveAndLoad() ); };
     const auto endRun = [&fixture]()
-    { fixture._worlds.endRun(); };
+    { SW_EXPECT_TRUE( fixture._worlds.endRun() ); };
     SW_EXPECT_TRUE( visitCaveAndReturn( fixture, &doNothing ) == SerializePurpose::Snapshot );
     SW_EXPECT_TRUE( visitCaveAndReturn( fixture, saveAndLoad ) == SerializePurpose::SaveGame );
     SW_EXPECT_FALSE( visitCaveAndReturn( fixture, endRun ).has_value() );
@@ -334,7 +433,7 @@ SW_TEST_CASE( WorldSubsystemTest, WorldLeftAfterItsRunEndedKeepsNothing )
     WorldFlowFixture fixture;
     SW_REQUIRE_TRUE( fixture.start( R"(lifetime="Run")" ) );
     fixture.step(); // 마을을 지금 판에서 들어온 것으로 본다
-    fixture._worlds.endRun();
+    SW_EXPECT_TRUE( fixture._worlds.endRun() );
     SW_EXPECT_FALSE( visitCaveAndReturn( fixture, &doNothing ).has_value() );
     fixture.shutdown();
 }
@@ -414,7 +513,7 @@ SW_TEST_CASE( WorldSubsystemTest, WhenGatesTheTravel )
     const FlagName   open = test::TestRunner::declareTestFlag( "worldTest.caveOpen" );
     WorldFlowFixture fixture;
     SW_REQUIRE_TRUE( fixture.start( {}, R"(when="worldTest.caveOpen")" ) );
-    WorldFlagsTestComponent* const pFlags = fixture.getObjects().createGameObject( hashed_string( "Progress" ) )->addComponent<WorldFlagsTestComponent>();
+    WorldFlagsTestComponent* const pFlags = addFlags( fixture.getObjects(), "Progress" );
     SW_REQUIRE_NOT_NULL( pFlags );
     SW_EXPECT_FALSE( fixture.request( "cave" ) );
     SW_EXPECT_FALSE( fixture._worlds.isTraveling() );
@@ -467,7 +566,7 @@ SW_TEST_CASE( WorldSubsystemTest, SubLevelWorldKeepsItsStateByLifetime )
         SW_REQUIRE_TRUE( fixture.travel( "shop", "door" ) );
         SW_EXPECT_TRUE( fixture._pArrived == pTown );
         SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "shop" ) );
-        SW_EXPECT_TRUE( fixture._host._entranceObject == hashed_string( "shop/Gate" ) );
+        SW_EXPECT_TRUE( fixture._host._entranceObject == hashed_string( "world:shop/Gate" ) );
         SW_EXPECT_EQUAL( 0, fixture._host._applyCount ); // 같은 씬이라 옮길 것이 없다
         GameObject* const pDoor = fixture.findShopDoor();
         SW_REQUIRE_NOT_NULL( pDoor );
@@ -499,7 +598,7 @@ SW_TEST_CASE( WorldSubsystemTest, SubLevelWorldFollowsTheRunAndClosesBeforeLeavi
     const float32 placedX = pDoor->getPrimarySceneComponent()->getWorldPosition()._x;
     pDoor->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } );
     SW_REQUIRE_TRUE( fixture.travel( "town" ) );
-    fixture._worlds.endRun();
+    SW_EXPECT_TRUE( fixture._worlds.endRun() );
     SW_REQUIRE_TRUE( fixture.travel( "shop" ) );
     GameObject* const pAgain = fixture.findShopDoor();
     SW_REQUIRE_NOT_NULL( pAgain );
@@ -563,11 +662,7 @@ SW_TEST_CASE( WorldSubsystemTest, TravelActionStartsTheTravel )
     SW_REQUIRE_TRUE( fixture.start( {} ) );
     GameObject* const pVisitor = fixture.getObjects().createGameObject( hashed_string( "Visitor" ) );
     SW_REQUIRE_NOT_NULL( pVisitor );
-    GameActionCall call;
-    SW_REQUIRE_TRUE( GameActionCall::compileText( "world.travel(cave, gate)", "test", call ) );
-    ActionContext context;
-    context._world.set<ActionTargetContextKey>( pVisitor );
-    SW_EXPECT_TRUE( call.invoke( context ) == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( invokeText( "world.travel(cave, gate)", *pVisitor ) == ActionResult::Succeeded );
     SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&fixture]()
     {
         fixture.step();
@@ -575,6 +670,225 @@ SW_TEST_CASE( WorldSubsystemTest, TravelActionStartsTheTravel )
     } ) );
     SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "cave" ) );
     SW_EXPECT_TRUE( fixture._host._entranceObject == hashed_string( "Gate" ) );
+    fixture.shutdown();
+}
+
+/**
+ * @brief [WorldSubsystemTest] 새 씬이 선 뒤에 진 이동도 데려온 진행을 얹고 끝난다 — 떠 둔 상태를 되살리지 못했을 때, 레이어를 켜지 못했을 때, 월드 목록을 읽지 못했을 때
+ * @details 결함: 도착만 진행을 얹고 지는 길은 저마다 그냥 끝나, 씬은 바뀌었는데 진행이 그 씬의 옛 값 · 빈 값이 되고 그대로 저장됐다.
+ */
+SW_TEST_CASE( WorldSubsystemTest, TravelLostInTheNewSceneKeepsTheProgress )
+{
+    {
+        WorldFlowFixture fixture;
+        SW_REQUIRE_TRUE( fixture.start( R"(lifetime="Save")" ) );
+        SW_REQUIRE_TRUE( fixture.travel( "cave" ) );
+        fixture._host._applyCount    = 0;
+        fixture._host._bRestoreFails = SW_TRUE;
+        SW_EXPECT_LOG( "WorldSubsystem.SceneNotRestored" );
+        SW_EXPECT_FALSE( fixture.travel( "town" ) );
+        expectLostAfterTheScene( fixture );
+        fixture.shutdown();
+    }
+    {
+        WorldFlowFixture fixture;
+        SW_REQUIRE_TRUE( fixture.start( {} ) );
+        SW_REQUIRE_TRUE( fixture.travel( "cave" ) );
+        fixture._host._applyCount = 0;
+        SW_EXPECT_LOG( "SceneDataLayers.LayerNotDeclared" );
+        SW_EXPECT_LOG( "WorldSubsystem.NotOpened" );
+        SW_EXPECT_FALSE( fixture.travel( "void" ) );
+        SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "town" ) );
+        expectLostAfterTheScene( fixture );
+        fixture.shutdown();
+    }
+    {
+        WorldFlowFixture fixture;
+        SW_REQUIRE_TRUE( fixture.start( {} ) );
+        SW_REQUIRE_TRUE( fixture.request( "cave" ) );
+        SW_REQUIRE_TRUE( fixture.startSceneLoad() );
+        SW_REQUIRE_TRUE( fixture.finishSceneLoad() );
+        SW_REQUIRE_TRUE( fixture._worlds.isTraveling() );
+        SW_REQUIRE_TRUE( PropertyTestUtil::applyText( fixture._gamePack, "_packRoot", WorldFlowFixture::makeID( "gone" ) ) );
+        SW_EXPECT_LOG( "WorldSubsystem.WorldsNotListed" );
+        SW_EXPECT_FALSE( fixture.finish() );
+        expectLostAfterTheScene( fixture );
+        fixture.shutdown();
+    }
+}
+
+/**
+ * @brief [WorldSubsystemTest] 이동하는 동안 맡긴 미니게임은 도착해 진행을 얹은 뒤에 들어가고, 바로 들어가려는 쪽은 거절한다
+ * @details 결함: 도착한 씬이 진행을 받기 앞에 미니게임이 그 씬을 덮어, 이동은 밀려나고 데려온 진행이 사라졌다.
+ */
+SW_TEST_CASE( WorldSubsystemTest, MinigameWaitsForTheArrival )
+{
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( {} ) );
+    SW_REQUIRE_TRUE( fixture.request( "cave" ) );
+    SW_REQUIRE_TRUE( fixture.startSceneLoad() );
+    SW_EXPECT_LOG( "MinigameSubsystem.Busy" );
+    SW_EXPECT_FALSE( fixture._minigames.enter( "arcade" ) );
+    fixture._minigames.requestEnter( "arcade", nullopt );
+    SW_EXPECT_TRUE( fixture.finish() );
+    SW_EXPECT_EQUAL( 1, fixture._host._applyCount );
+    SW_EXPECT_TRUE( fixture._minigames.getStack().isEmpty() );
+    SW_EXPECT_TRUE( fixture.finishEnteringMinigame() );
+    fixture.shutdown();
+}
+
+/**
+ * @brief [WorldSubsystemTest] 행동 `run.end` 하나가 판의 플래그와 판의 월드를 함께 끝낸다. 다른 수명의 플래그는 남는다
+ * @details 결함: 플래그 지우기와 월드 끝내기를 따로 불러야 해, 한쪽만 부르면 지난 판의 문이 열린 채 월드만 처음이거나 그 반대였다.
+ */
+SW_TEST_CASE( WorldSubsystemTest, RunEndsItsFlagsAndItsWorlds )
+{
+    const FlagName   runFlag = test::TestRunner::declareTestFlag( "worldTest.runOnly", FlagLifetime::Run );
+    const FlagName   kept    = test::TestRunner::declareTestFlag( "worldTest.kept" );
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( R"(lifetime="Run")" ) );
+    WorldFlagsTestComponent* const pFlags = addFlags( fixture.getObjects(), "Progress" );
+    SW_REQUIRE_NOT_NULL( pFlags );
+    pFlags->_flags.setFlag( runFlag );
+    pFlags->_flags.setFlag( kept );
+    fixture.step(); // 마을을 지금 판에서 들어온 것으로 본다
+    SW_EXPECT_TRUE( invokeText( "run.end", pFlags->getOwner() ) == ActionResult::Succeeded );
+    SW_EXPECT_FALSE( pFlags->_flags.hasFlag( runFlag ) );
+    SW_EXPECT_TRUE( pFlags->_flags.hasFlag( kept ) );
+    SW_EXPECT_FALSE( visitCaveAndReturn( fixture, &doNothing ).has_value() );
+    fixture.shutdown();
+}
+
+/** @brief [WorldSubsystemTest] 데려가는 진행이 아직 도착하지 않았거나 미니게임 안이면 판을 끝내지 않는다 — 판의 월드도 그대로 되살아난다 */
+SW_TEST_CASE( WorldSubsystemTest, RunDoesNotEndInTheMiddle )
+{
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( R"(lifetime="Run")" ) );
+    SW_REQUIRE_TRUE( fixture.travel( "cave" ) );
+    SW_REQUIRE_TRUE( fixture.request( "town" ) );
+    SW_REQUIRE_TRUE( fixture.startSceneLoad() );
+    SW_EXPECT_FALSE( fixture._worlds.endRun() );
+    SW_EXPECT_TRUE( fixture.finish() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, fixture._host._listRestore.size() );
+
+    SW_REQUIRE_TRUE( fixture._minigames.enter( "arcade" ) );
+    SW_EXPECT_FALSE( fixture._worlds.endRun() );
+    SW_REQUIRE_TRUE( fixture.finishEnteringMinigame() );
+    SW_EXPECT_FALSE( fixture._worlds.endRun() );
+    fixture.shutdown();
+}
+
+/**
+ * @brief [WorldSubsystemTest] 판이 끝나기 전에 떠난 `Save` 월드는 되살아나지만, 그 안에 남은 지난 판의 플래그는 되살아나지 않는다
+ * @details 결함: 판을 끝낼 때 활성 씬의 플래그만 지워, 떠 둔 씬으로 돌아가면 지난 판의 플래그가 다시 켜졌다.
+ */
+SW_TEST_CASE( WorldSubsystemTest, KeptWorldDropsTheFlagsOfAnEndedRun )
+{
+    const FlagName   runFlag = test::TestRunner::declareTestFlag( "worldTest.runOnly", FlagLifetime::Run );
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( R"(lifetime="Save")" ) );
+    fixture._host._restoredFlag = runFlag;
+    const auto endRun           = [&fixture]()
+    { SW_EXPECT_TRUE( fixture._worlds.endRun() ); };
+    for ( const bool bRunEnded : { false, true } )
+    {
+        const optional<SerializePurpose> restored = bRunEnded ? visitCaveAndReturn( fixture, endRun ) : visitCaveAndReturn( fixture, &doNothing );
+        SW_EXPECT_TRUE( restored == SerializePurpose::Snapshot );
+        GameObject* const pRestored = fixture.getObjects().findGameObjectByName( hashed_string( RecordingStateHost::kRestoredObject ) );
+        SW_REQUIRE_NOT_NULL( pRestored );
+        SW_EXPECT_EQUAL( bRunEnded == false, pRestored->getComponent<WorldFlagsTestComponent>()->_flags.hasFlag( runFlag ) );
+    }
+    fixture.shutdown();
+}
+
+/**
+ * @brief [WorldSubsystemTest] 씬을 바꾸는 미니게임에 다녀와도 그 월드에 들어온 판은 그대로다 — 이미 끝난 판의 월드는 떠나면 버리고, 지금 판의 월드는 떠 둔다
+ * @details 결함: 미니게임의 씬과 되살린 씬을 새로 들어온 월드로 보아, 끝난 판의 월드가 지금 판의 것으로 바뀌어 지난 판에서 턴 곳이 되살아났다.
+ */
+SW_TEST_CASE( WorldSubsystemTest, MinigameDoesNotRenewTheRunOfAWorld )
+{
+    for ( const bool bRunEnded : { true, false } )
+    {
+        WorldFlowFixture fixture;
+        SW_REQUIRE_TRUE( fixture.start( R"(lifetime="Run")" ) );
+        fixture.step(); // 마을을 지금 판에서 들어온 것으로 본다
+        if ( bRunEnded )
+            SW_EXPECT_TRUE( fixture._worlds.endRun() );
+        SW_REQUIRE_TRUE( fixture.playMinigame() );
+        SW_EXPECT_EQUAL( bRunEnded == false, visitCaveAndReturn( fixture, &doNothing ).has_value() );
+        fixture.shutdown();
+    }
+}
+
+/**
+ * @brief [WorldSubsystemTest] 씬이 바뀌지 않는 이동은 행동의 대상이나 적은 사람만 입구에 세우고, 씬을 바꾼 이동은 모두 세운다
+ * @details 결함: 누가 가는지 넘기지 않아 한 사람이 문을 밟으면 협동 중인 플레이어가 모두 끌려갔다.
+ */
+SW_TEST_CASE( WorldSubsystemTest, TravelWithinTheSceneMovesTheTraveler )
+{
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( {} ) );
+    GameObject* const pVisitor = fixture.getObjects().createGameObject( hashed_string( "Visitor" ) );
+    SW_REQUIRE_NOT_NULL( pVisitor );
+    SW_EXPECT_TRUE( invokeText( "world.travel(town, square)", *pVisitor ) == ActionResult::Succeeded );
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&fixture]()
+    {
+        fixture.step();
+        return fixture._worlds.isTraveling() == false;
+    } ) );
+    SW_EXPECT_TRUE( fixture._host._entranceObject == hashed_string( "Gate" ) );
+    SW_EXPECT_TRUE( fixture._host._pTraveler == pVisitor );
+
+    fixture._host._pTraveler = nullptr;
+    SW_REQUIRE_TRUE( fixture.travel( "shop", "door", pVisitor ) );
+    SW_EXPECT_TRUE( fixture._host._pTraveler == pVisitor );
+
+    SW_REQUIRE_TRUE( fixture.travel( "cave", "gate", pVisitor ) );
+    SW_EXPECT_TRUE( fixture._host._entranceObject == hashed_string( "Gate" ) );
+    SW_EXPECT_NULL( fixture._host._pTraveler ); // 떠난 씬의 오브젝트는 새 씬에 없다
+    fixture.shutdown();
+}
+
+/** @brief [WorldSubsystemTest] 넷 세션이 열렸으면 누가 가는지 모르는 입구 이동과 복제되지 않는 `layer.set` 을 거절한다. 사람을 적은 같은 씬의 이동은 간다 */
+SW_TEST_CASE( WorldSubsystemTest, NetSessionTravelNeedsATraveler )
+{
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
+    session.setRunWireContent( NetSessionWireContent{} );
+    const ServerConfig               config = test::LoopbackServerConfig::make();
+    const optional<NetSessionParams> params = NetSessionParams::tryMakeServer( config, session.getConnectSecurity() );
+    SW_REQUIRE_TRUE( params.has_value() );
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( {} ) );
+    GameObject* const pVisitor = fixture.getObjects().createGameObject( hashed_string( "Visitor" ) );
+    SW_REQUIRE_NOT_NULL( pVisitor );
+    SW_REQUIRE_TRUE( fixture._scope.registerBorrowed( &session ) );
+    SW_REQUIRE_TRUE( session.initialize( *params ) );
+
+    SW_EXPECT_FALSE( fixture.request( "town", "square" ) );
+    SW_EXPECT_TRUE( fixture.travel( "town", "square", pVisitor ) );
+    SW_EXPECT_TRUE( fixture._host._pTraveler == pVisitor );
+    SW_EXPECT_LOG( "SceneGameActions.LayerSetInNetSession" );
+    SW_EXPECT_TRUE( invokeText( "layer.set(Night, true)", *pVisitor ) == ActionResult::Failed );
+    SW_EXPECT_FALSE( fixture.getObjects().getSubsystem<SceneDataLayerSubsystem>().isLayerActive( "Night" ) );
+    session.shutdown();
+    fixture.shutdown();
+}
+
+/**
+ * @brief [WorldSubsystemTest] 데이터 레이어 월드는 켠 레이어의 오브젝트가 선 뒤에 도착한다 — 입구가 그 레이어에 있어도 선다
+ * @details 결함: 레이어를 켠 프레임에 바로 도착으로 쳐, 아직 없는 입구 오브젝트를 찾다가 자리를 옮기지 못했다.
+ */
+SW_TEST_CASE( WorldSubsystemTest, LayerWorldArrivesWhenItsObjectsStand )
+{
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( {} ) );
+    SW_REQUIRE_TRUE( fixture.travel( "cave" ) ); // 처음의 마을에는 레이어가 없다 — 파일로 다시 연다
+    SW_REQUIRE_TRUE( fixture.travel( "town" ) );
+    SW_REQUIRE_TRUE( fixture.travel( "night", "gate" ) );
+    SW_EXPECT_TRUE( fixture._host._entranceObject == hashed_string( "NightGate" ) );
+    SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "night" ) );
+    SW_REQUIRE_TRUE( fixture.travel( "town" ) );
+    SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "town" ) );
     fixture.shutdown();
 }
 

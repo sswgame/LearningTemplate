@@ -92,17 +92,17 @@ namespace sw
          * @param placement `SubLevel` 을 얹을 자리(진입을 건 사물의 변환). `SubLevel` 은 반드시 있어야 하고, `SceneSwitch` 는 보지 않는다.
          *        매치형(`MinigameDef::isMatch`)이면 들어가지 않고 매칭 창구(`IMinigameMatchmaking`)로 줄을 선다 — 배정되면 창구가 `enterMatch` 한다. 첫 씬을 매치로 띄우는 전용 서버만 바로 들어간다.
          * @return 못 읽거나 검사에서 지거나, 매치형인데 매칭 창구가 없거나, 넷 세션이 열렸는데 `SceneSwitch` 이거나, `SubLevel` 인데 활성 씬 · 자리가 없거나, 맨 위와 같은 미니게임이거나, 깊이 한도에 닿았거나,
-         *         다른 진입 · 나가기가 맵을 기다리는 중이면 알리고 false 입니다. 찍기 · 켜기 · 맵 · 하위 레벨 요청이 져도 false 이고, 그때는 덮었던 미니게임을 다시 켠다(원자적).
+         *         다른 진입 · 나가기가 맵을 기다리거나 월드 이동이 끝나지 않았으면 알리고 false 입니다. 찍기 · 켜기 · 맵 · 하위 레벨 요청이 져도 false 이고, 그때는 덮었던 미니게임을 다시 켠다(원자적).
          */
         [[nodiscard]] bool enter( string_view name, const optional<SubLevelPlacement>& placement = nullopt );
         /**
          * @brief 배정받은 매치 @p matchID 의 매치형 미니게임 @p name 에 들어갑니다 — 매칭 창구(`IMinigameMatchmaking`)가 매치 세션으로 옮긴 뒤 부릅니다.
          * @details 매치형은 이 길로만 들어간다(`enter` 는 줄을 설 뿐이다). 매치 세션은 방금 옮겨 온 것이라 씬을 바꿔도 허브 세션을 가르지 않는다 — 넷 세션 거절을 보지 않는다.
-         * @return 매치형이 아니거나, 매치 번호가 없거나, 이미 매치에 있거나, 다른 진입 · 나가기가 맵을 기다리는 중이거나 들어가지 못하면 알리고 false 입니다.
+         * @return 매치형이 아니거나, 매치 번호가 없거나, 이미 매치에 있거나, 다른 진입 · 나가기가 맵을 기다리거나, 월드 이동이 끝나지 않았거나, 들어가지 못하면 알리고 false 입니다.
          */
         [[nodiscard]] bool enterMatch( string_view name, uint64 matchID );
         /**
-         * @brief `enterMatch` 앞에 미니게임 @p name 전용 데이터(카탈로그)를 비동기로 읽습니다. 다 읽었으면 true 입니다 — 매칭 창구가 매 프레임 묻고 true 인 프레임에 들어간다.
+         * @brief `enterMatch` 앞에 미니게임 @p name 전용 데이터(카탈로그)를 비동기로 읽습니다. 다 읽었으면 true 입니다 — 매칭 창구가 매 프레임 묻고 true 인 프레임에 들어간다. 월드 이동이 끝나지 않았으면 false 다.
          * @details `requestEnter` 가 맡긴 진입에 하는 준비와 같다. 결정적 실행은 기다리지 않고 true 다. 못 읽는 이름도 true 다(까닭은 `enterMatch` 가 알린다).
          */
         [[nodiscard]] bool prepareMatch( string_view name );
@@ -153,7 +153,7 @@ namespace sw
         void requestQuit();
         /**
          * @brief 틱 뒤 작업(트리거)에서 진입을 맡깁니다 — `update`(틱 밖)가 그 미니게임 전용 데이터(카탈로그)를 다 읽은 프레임에 `enter` 합니다. 다른 미니게임을 이미 맡겼으면 경고하고 이것을 버립니다.
-         * @details 결정적 실행은 읽기를 기다리지 않고 다음 `update` 에 들어간다(들어가는 프레임이 디스크 속도에 달리지 않게).
+         * @details 결정적 실행은 읽기를 기다리지 않고 다음 `update` 에 들어간다(들어가는 프레임이 디스크 속도에 달리지 않게). 월드 이동 중이면 그 이동이 끝날 때까지 미룬다.
          *          씬 전환의 스냅숏은 씬을 도는 동안 찍지 않는다(자동 저장과 같은 자리 — `GameInstance::update`).
          */
         void requestEnter( string_view name, const optional<SubLevelPlacement>& placement );
@@ -196,6 +196,8 @@ namespace sw
         bool isEntering() const { return _awaitedLoad != 0 && isLeaving() == false; }
         /** @brief 나가며 돌아갈 씬이 서기를 기다리는 중이면 true 입니다. */
         bool isLeaving() const { return _pReturning != nullptr; }
+        /** @brief 씬 전환 미니게임에서 나와 마지막으로 되살린 씬의 번호입니다(`Scene::getHandleSerial`, 되살린 적이 없으면 0) — 새로 연 씬과 가른다(`WorldSubsystem` 이 들어갈 때의 판을 지킨다). */
+        uint64 getRestoredSceneSerial() const { return _restoredSceneSerial; }
 
         /** @brief 팩 @p packConfig 의 게임이 싣는 팩들의 미니게임 정의(`MinigameCatalog`)에서 @p name 을 찾아 사본을 줍니다(참조는 보지 않는다). 실패하면 이유를 알리고 false 입니다 — 인스턴스 없이도 쓴다(넷 시뮬레이션). */
         [[nodiscard]] static bool loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDef& outDefinition );
@@ -292,6 +294,10 @@ namespace sw
         static string findReturnScene( const MinigameFrame& frame );
         /** @brief 다른 진입 · 나가기가 맵을 기다리는 중이면 @p name 의 요청을 거절한다고 알리고 true 입니다. */
         bool rejectIfLoadPending( string_view name ) const;
+        /** @brief 월드 이동(`WorldSubsystem`)이 아직 끝나지 않았으면 true 입니다. 데려온 진행을 얹기 앞이라, 그 씬을 덮으면 떠날 때의 낡은 진행이 돌아올 자리로 찍힌다. */
+        [[nodiscard]] bool isWorldTraveling() const;
+        /** @brief 월드 이동 중이면 @p name 의 진입을 거절한다고 알리고 true 입니다. */
+        [[nodiscard]] bool rejectIfWorldTraveling( string_view name ) const;
         /**
          * @brief @p definition 이 지금 인스턴스에서 들어갈 수 있는 방식인지 봅니다 — 넷 세션이 열렸으면(@p bNetSessionActive) 씬 전환은 거절한다(폴백 없음). 씬이 서기 전 첫 진입은 세션을 가르지 않아 열린 것으로 치지 않는다.
          * @return 거절이면 알리고 false 입니다.
@@ -305,6 +311,7 @@ namespace sw
         uint32 _leakCount{ 0 };
         PROPERTY( NoSave, ReadOnly, Watch = "Minigame.RestoreCount", Tooltip = "Times the scene captured before a scene-switch minigame was restored on leaving" )
         uint32                      _restoreCount{ 0 };
+        uint64                      _restoredSceneSerial;  ///< 마지막으로 되살린 씬의 번호(`getRestoredSceneSerial`)
         SubsystemCollection&        _gameScope;            ///< 기능이 서비스를 거는 게임 범위
         const GamePack&             _gamePack;             ///< 미니게임 · 카탈로그 경로의 팩 설정
         IGameStateHost&             _owner;                ///< 돌아올 씬을 찍고 복원하는 인스턴스

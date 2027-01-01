@@ -16,11 +16,18 @@ namespace sw
         return VectorUtil::findBy<&WorldEntranceDef::_id>( _listEntrance, name );
     }
 
+    string WorldDef::makeSubLevelName() const
+    {
+        string name{ "world:" };
+        name.append( _id.view() );
+        return name;
+    }
+
     hashed_string WorldDef::makeEntranceObjectName( const WorldEntranceDef& entrance ) const
     {
         if ( _entry != SceneEntryMode::SubLevel )
             return entrance._object;
-        string name{ _id.view() };
+        string name = makeSubLevelName();
         name.append( "/" );
         name.append( entrance._object.view() );
         return hashed_string( name );
@@ -46,6 +53,18 @@ namespace sw
         if ( _entry == SceneEntryMode::DataLayer && bOwnLifetime )
         {
             context.addError( "WorldCatalog.LayerLifetime", "world '%#': a data layer lives as long as the scene it belongs to - write 'lifetime' and 'reset' on the world of that scene", pID );
+            bValid = false;
+        }
+        // 진행을 데려가지 않는 월드의 시계는 바깥 시계와 다르다 — 떠난 날짜(안의 시계)와 돌아올 때의 날짜(바깥 시계)를 견줄 수 없다.
+        if ( _reset == WorldReset::GameDay && _bCarryProgress == false )
+        {
+            context.addError( "WorldCatalog.ResetClock", "world '%#': reset=\"GameDay\" compares the day it was left with the day outside - carryProgress=\"false\" gives it a clock of its own", pID );
+            bValid = false;
+        }
+        const bool bCarriesAll = _bCarryProgress && _bCarryPlayer;
+        if ( _entry == SceneEntryMode::SubLevel && bCarriesAll == false )
+        {
+            context.addError( "WorldCatalog.CarryField", "world '%#': a sub-level stands in the scene the player is already in, so nothing is carried - only entries that open a scene take 'carryProgress' and 'carryPlayer'", pID );
             bValid = false;
         }
         if ( const WorldEntranceDef* const pRepeated = VectorUtil::findDuplicateBy<&WorldEntranceDef::_id>( _listEntrance ) )
@@ -84,9 +103,15 @@ namespace sw
         }
         for ( const WorldEntranceDef& entrance : _listEntrance )
         {
-            if ( VectorUtil::containsBy<&SceneDocument::GameObjectNode::_name>( document._listGameObjectNode, entrance._object.view() ) )
+            const string_view object = entrance._object.view();
+            if ( VectorUtil::containsBy<&SceneDocument::GameObjectNode::_name>( document._listGameObjectNode, object ) )
                 continue;
-            SW_LOG_ERROR_ID( "WorldDef.EntranceObjectMissing", "월드 '%#': 입구 '%#' 의 도착 오브젝트 '%#' 이 씬 '%#' 에 없습니다", pID, entrance._id.c_str(), entrance._object.c_str(), _map.c_str() );
+            const SceneDocument::StreamingCell* const pCell = VectorUtil::findIf( document._listStreamingCell, [object]( const SceneDocument::StreamingCell& cell )
+            { return VectorUtil::containsBy<&SceneDocument::GameObjectNode::_name>( cell._listGameObjectNode, object ); } );
+            if ( pCell != nullptr )
+                SW_LOG_ERROR_ID( "WorldDef.EntranceInStreamingCell", "월드 '%#': 입구 '%#' 의 도착 오브젝트 '%#' 이 씬 '%#' 의 스트리밍 셀에 들어 도착할 때 올라 있지 않을 수 있습니다 - 오브젝트에 _bAlwaysLoaded=\"true\" 를 적으십시오", pID, entrance._id.c_str(), object, _map.c_str() );
+            else
+                SW_LOG_ERROR_ID( "WorldDef.EntranceObjectMissing", "월드 '%#': 입구 '%#' 의 도착 오브젝트 '%#' 이 씬 '%#' 에 없습니다", pID, entrance._id.c_str(), object, _map.c_str() );
             bValid = false;
         }
         return bValid;

@@ -99,6 +99,28 @@ namespace sw
         return pState != nullptr ? &pState->getProgressFlags() : nullptr;
     }
 
+    void GameStateComponent::collectOpenFlags( vector<GameFlags*>& outListFlags )
+    {
+        if ( isInitialized() == false )
+            return;
+        outListFlags.push_back( &_flags );
+        {
+            scoped_lock<mutex> lock{ _partyFlagsMutex };
+            for ( auto& [partyID, pFlags] : _mapPartyFlags )
+            {
+                outListFlags.push_back( pFlags.get() );
+            }
+        }
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager == nullptr )
+            return;
+        for ( PlayerStateComponent* const pPlayer : pManager->getComponentRegistry().getAll<PlayerStateComponent>() )
+        {
+            if ( pPlayer != nullptr )
+                outListFlags.push_back( &pPlayer->getProgressFlags() );
+        }
+    }
+
     GameFlags& GameStateComponent::getOrCreatePartyFlags( uint64 partyID )
     {
         scoped_lock<mutex>     lock{ _partyFlagsMutex };

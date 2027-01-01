@@ -103,7 +103,7 @@ namespace
         optional<int32>      findGameDay() const override { return nullopt; }
         bool                 captureCarried( bool, bool ) override { return false; }
         bool                 applyCarried() override { return false; }
-        bool                 placePlayersAt( const GameObject& ) override { return false; }
+        bool                 placePlayersAt( const GameObject&, const GameObject* ) override { return false; }
 
     private:
         SaveBlockList& _saveBlockList;

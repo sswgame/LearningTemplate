@@ -131,7 +131,7 @@ namespace sw
             _carried                   = CarriedState{};
             return carried.apply( *game::ActiveSceneUtil::findActiveObjectManager() );
         }
-        bool placePlayersAt( const GameObject& entrance ) override { return CarriedState::placePlayersAt( *game::ActiveSceneUtil::findActiveObjectManager(), entrance ); }
+        bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler ) override { return CarriedState::placePlayersAt( *game::ActiveSceneUtil::findActiveObjectManager(), entrance, pTraveler ); }
     };
 
     GameInstance::GameInstance()

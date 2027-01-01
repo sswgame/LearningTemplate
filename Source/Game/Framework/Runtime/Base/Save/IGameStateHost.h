@@ -69,7 +69,10 @@ namespace sw
         [[nodiscard]] virtual bool captureCarried( bool bProgress, bool bPlayer ) = 0;
         /** @brief 뜬 상태를 활성 씬에 얹고 버립니다(`CarriedState::apply`). 얹지 못한 것이 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] virtual bool applyCarried() = 0;
-        /** @brief 활성 씬의 플레이어 폰을 @p entrance 에 세웁니다(`CarriedState::placePlayersAt`). 자리가 없는 오브젝트면 오류를 남기고 false 입니다. */
-        [[nodiscard]] virtual bool placePlayersAt( const GameObject& entrance ) = 0;
+        /**
+         * @brief 활성 씬의 플레이어 폰을 @p entrance 에 세웁니다(`CarriedState::placePlayersAt`). 자리가 없는 오브젝트거나 @p pTraveler 가 플레이어가 아니면 오류를 남기고 false 입니다.
+         * @param pTraveler 이동한 플레이어의 폰이나 조종자 오브젝트입니다. nullptr 이면 모두 세웁니다.
+         */
+        [[nodiscard]] virtual bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler ) = 0;
     };
 } // namespace sw

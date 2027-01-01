@@ -219,7 +219,8 @@ namespace sw
     };
 
     MinigameSubsystem::MinigameSubsystem( SubsystemCollection& gameScope, const GamePack& packConfig, IGameStateHost& owner )
-        : _gameScope{ gameScope }
+        : _restoredSceneSerial{ 0 }
+        , _gameScope{ gameScope }
         , _gamePack{ packConfig }
         , _owner{ owner }
         , _stack{}
@@ -379,6 +380,20 @@ namespace sw
         return true;
     }
 
+    bool MinigameSubsystem::isWorldTraveling() const
+    {
+        const WorldSubsystem* const pWorlds = _gameScope.find<WorldSubsystem>(); // 월드 흐름을 걸지 않은 범위(테스트)는 이동이 없다
+        return pWorlds != nullptr && pWorlds->isTraveling();
+    }
+
+    bool MinigameSubsystem::rejectIfWorldTraveling( string_view name ) const
+    {
+        if ( isWorldTraveling() == false )
+            return false;
+        SW_LOG_ERROR_ID( "MinigameSubsystem.Busy", "Minigame request '%#' is refused - a world travel has not finished", name );
+        return true;
+    }
+
     bool MinigameSubsystem::requestScene( const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel,
                                           const Delegate<bool( Scene& scene, const FrameTimeBudget& budget )>& onActivated )
     {
@@ -471,7 +486,7 @@ namespace sw
 
     bool MinigameSubsystem::enter( string_view name, const optional<SubLevelPlacement>& placement )
     {
-        if ( rejectIfLoadPending( name ) )
+        if ( rejectIfLoadPending( name ) || rejectIfWorldTraveling( name ) )
             return false;
         // 맨 위만 본다 — 같은 미니게임 위에 같은 것을 쌓는 것은 실수다(아래 칸의 같은 이름은 다른 판으로 친다).
         const MinigameFrame* const pTop = _stack.findTop();
@@ -506,7 +521,8 @@ namespace sw
     bool MinigameSubsystem::enterMatch( string_view name, uint64 matchID )
     {
         MinigameDef definition;
-        const bool  bDefinitionLoaded = rejectIfLoadPending( name ) == false && _pActivation->loadDefinition( name, definition );
+        const bool  bBusy             = rejectIfLoadPending( name ) || rejectIfWorldTraveling( name );
+        const bool  bDefinitionLoaded = bBusy == false && _pActivation->loadDefinition( name, definition );
         if ( bDefinitionLoaded == false || validateDepth( name ) == false )
             return false;
         const bool bMatchFree = matchID != 0 && _stack.findMatchID() == 0;
@@ -915,7 +931,8 @@ namespace sw
 
     bool MinigameSubsystem::prepareMatch( string_view name )
     {
-        return _pActivation->prepareOwnedData( name );
+        const bool bPrepared = _pActivation->prepareOwnedData( name ); // 이동을 기다리는 동안에도 읽어 둔다
+        return bPrepared && isWorldTraveling() == false;
     }
 
     void MinigameSubsystem::Activation::updateOwnedDataPreload()
@@ -950,6 +967,8 @@ namespace sw
         }
         if ( _pendingEnter.empty() || _pActivation->prepareOwnedData( _pendingEnter ) == false )
             return; // 없거나, 켤 카탈로그를 읽는 중이다
+        if ( isWorldTraveling() )
+            return; // 도착한 씬에 데려온 진행을 얹은 뒤에 덮는다 — 이동이 떠나는 씬의 진입은 `onSceneLoadRequested` 가 버린다
         const string                      name      = std::move( _pendingEnter );
         const optional<SubLevelPlacement> placement = _pendingPlacement;
         _pendingEnter.clear();
@@ -1178,6 +1197,7 @@ namespace sw
                 return;
             }
             ++_restoreCount;
+            _restoredSceneSerial = pScene->getHandleSerial();
             SW_LOG_INFO_ID( "MinigameSubsystem.Restored", "Returned to '%#' - the captured scene is restored", pSuspended->_scenePath.c_str() );
             // 복원은 오브젝트를 되살리고 상태 적용 · 시작은 그 뒤 단계다 — 지금 알리면 보상이 복원 값에 덮인다(언리얼 레벨 전환 뒤 BeginPlay 이후의 결과 전달과 같은 자리).
             _stack.pushResult( pReturn->_scenePath, std::move( pReturn->_result ) );
