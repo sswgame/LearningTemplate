@@ -365,6 +365,7 @@
 | 감기는 16 비트 시퀀스 비교 | `NetSequence::isGreater` · `isLess` · `computeDifference` | Foundation/Network/NetProtocol.h | 맨 `<` · `>` |
 | 살아 있는 것을 늦게 들어온 연결에 알리기 · 연결마다 상태 | `NetLiveItemList` · `NetJoiningPeers` · `NetPeerBarrier` · `NetConnectionTable` | Foundation/Network/Message/NetLiveItemList.h | 키트마다 참가 목록 · 끝과 시작 차례 |
 | 관심 영역 · 복제 우선도 · 연결마다 병렬 | `NetInterestGrid` · `NetPrioritizer` · `NetParallelFor` + `NetParallelScratch<T>` | Foundation/Network/Replication | 키트마다 거리 거르기 · 누적기 |
+| 복제 객체 상태의 바뀐 몫만 싣기 · 상태 크기 상한 | `NetStateHistory`(보내는 쪽 판 기록 `reset` · `advance` · `tryFillDelta`) · `NetStateDelta`(받는 쪽 `tryApply`, `kMaxStateBytes` · `kMaxInlineBytes`) | Engine/Network/Session/NetStateDelta.h | 키트마다의 조각 델타 · 상태 상한 |
 | 메시지 하나 안의 비트 예산 | `NetSendBudget`(`reserveBits` · `tryReserveBits`) | Foundation/Network/Message/NetSendBudget.h | 쓴 뒤에 크기 재기 |
 | 형식 목록으로 받는 서버 키트 인터페이스 묶음 | `ServerKitResolvedInterfaces<ServerKitRequired<…>, ServerKitOptional<…>>`, 파생은 `fill` 만 | Engine/Base/Module/IServerKitLocator.h | 손 `tuple` · `static_assert` |
 | 종류를 접두로 싣는 id · 저장소 키 | id 형식 안 `EnumArray::makeKeyed` 접두 표 + 만들기 · 읽기 짝(`LedgerHolder::tryMakeKey` · `tryParseKey`, `LedgerAssetID::make` · `getType`) | Core/Container/EnumArray.h, Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h | `startsWith( "acct." )`, 접두 상수 복사 |

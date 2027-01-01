@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetStateDelta.h"
 #include "Engine/Network/Session/NetTableID.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
@@ -28,22 +29,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /**
-         * @brief 복제 객체 하나의 상태 바이트 상한입니다. 게임이 넘으면 `ReplicationServer::setNetObject` 가 오류를 남기고, 받는 쪽은 넘는 길이를 깨진 메시지로 본다.
-         * @details 메시지 하나에 들지 않는 상태는 신뢰 채널이 조각으로 나르므로(`NetLargeStateBody`) 상한은 상태의 모양이 아니라 신뢰 메시지의 상한에서 나온다.
-         */
-        static constexpr int32 kMaxNetObjectBytes = NetConnection::kMaxReliableMessageSize / 4;
-        /**
-         * @brief 스냅샷 메시지에 바로 싣는 상태 바이트의 상한입니다. 소유자 상태 하나와 가장 큰 항목 하나가 함께 메시지 하나(1024 B)에 든다 — 머리 · 마스크 · 자리 바꿈의 몫으로 192 를 뺐다.
-         * @details 첫 항목은 틱 예산을 넘어도 메시지 상한까지 실리므로(`NetSendBudget`) 이 크기 안의 항목은 예산이 작은 연결에서도 밀리기만 하고 빠지지 않는다.
-         */
-        static constexpr int32 kMaxInlineStateBytes = ( NetConnection::kMaxSingleMessageSize - 192 ) / 2;
-
         PROPERTY()
         uint32 _netObjectID{ 0 };
         PROPERTY()
         uint32 _typeID{ 0 }; ///< 받는 쪽은 `NetSnapshot::readDelta` 의 모음으로만 `NetObjectTypeID` 로 되돌린다
-        PROPERTY( MaxCount = NetSnapshotObjectBody::kMaxNetObjectBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = NetStateDelta::kMaxStateBytes, Min = 0, Max = 255 )
         vector<uint8> _state{};
     };
 
@@ -60,7 +50,7 @@ namespace sw
     struct NetOwnerState
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = NetSnapshotObjectBody::kMaxInlineStateBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = NetStateDelta::kMaxInlineBytes, Min = 0, Max = 255 )
         vector<uint8> _buffer{};
         PROPERTY()
         uint32 _inputTick{ 0 }; ///< 서버가 이 상태를 만들 때 쓴 마지막 입력 틱
@@ -68,46 +58,16 @@ namespace sw
         bool _bPresent{ false }; ///< 서버가 이 클라이언트의 상태를 아직 정하지 않았으면 false 이다
     };
 
-    /**
-     * @brief 상태 바이트의 길이가 바뀐 자리 하나입니다 — 목록에 원소를 더하거나 빼면 그 원소의 바이트만큼 뒤가 밀린다.
-     * @details 이것이 없으면 길이가 바뀔 때마다 뒤쪽 바이트가 모두 달라 상태를 통째로 다시 싣는다. 언리얼의 배열 델타는 원소를 번호로 견줘 가운데에 끼우면 뒤쪽 원소를 모두 다시 싣는데,
-     *          여기는 밀린 뒤쪽이 그대로라 바뀐 원소 몫만 간다. 바이트의 뜻을 몰라도 되므로 손 상태와 복제 스키마가 같은 길을 탄다.
-     *          밀린 양이 바이트의 배수가 아니면(8 비트보다 작은 원소의 목록) 뒤쪽이 더 실릴 뿐 결과는 같다.
-     */
-    REFLECT()
-    struct NetStateSplice
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        uint32 _offset{ 0 };
-        PROPERTY()
-        int32 _sizeChange{ 0 }; ///< 양수면 `_offset` 에 그만큼 0 을 끼우고(값은 바뀐 조각으로 온다), 음수면 그 자리에서 그만큼 지운다
-    };
-
-    /**
-     * @brief 기준에서 바뀐 조각만 실은 복제 객체 하나입니다. 길이 변화를 먼저 입힌 뒤 바뀐 조각을 덮습니다.
-     * @details 조각 마스크는 두 층이다: 묶음(조각 8 개)마다 바뀌었는지 한 비트, 바뀐 묶음에만 그 안의 조각 마스크 한 바이트. 조각마다 한 비트면 상태가 커질수록 바뀐 것 없는 쪽의
-     *          마스크가 메시지를 채운다. 묶음 수와 바이트 수는 받는 쪽 기준에 길이 변화를 입힌 크기와 맞아야 한다.
-     */
+    /** @brief 기준에서 바뀐 조각만 실은 복제 객체 하나입니다. */
     REFLECT()
     struct NetSnapshotChunkBody
     {
         REFLECT_BODY();
 
-        static constexpr int32 kDeltaChunkBytes = 4; ///< 칸 델타의 조각 크기
-        static constexpr int32 kChunksPerGroup  = 8; ///< 묶음 하나의 조각 수 — 조각 마스크가 한 바이트다
-        static constexpr int32 kGroupBytes      = kDeltaChunkBytes * kChunksPerGroup;
-        static constexpr int32 kMaxGroupCount   = ( NetSnapshotObjectBody::kMaxNetObjectBytes + kGroupBytes - 1 ) / kGroupBytes;
-        static constexpr int32 kMaxSpliceCount  = 7; ///< 기준 뒤로 이어 붙이는 길이 변화의 상한(개수 칸 3 비트). 더 바뀌었으면 통째로 싣는다
-
         PROPERTY()
         uint32 _netObjectID{ 0 };
-        PROPERTY( MaxCount = NetSnapshotChunkBody::kMaxSpliceCount )
-        vector<NetStateSplice> _listSplice{}; ///< 기준 뒤의 길이 변화. 앞에서부터 차례로 입힌다
-        PROPERTY( MaxCount = NetSnapshotChunkBody::kMaxGroupCount )
-        DynamicBitset _changedGroup{}; ///< 묶음마다 바뀐 조각이 있는지
-        PROPERTY( MaxCount = NetSnapshotObjectBody::kMaxInlineStateBytes, Min = 0, Max = 255 )
-        vector<uint8> _bytes{}; ///< 바뀐 묶음마다 조각 마스크 한 바이트와 바뀐 조각을 앞에서부터 이은 것
+        PROPERTY()
+        NetStateDelta _delta{};
     };
 
     /** @brief 스냅샷(서버 → 클라이언트) 본문입니다. 채우고 읽는 규칙은 `NetSnapshot::writeDelta` · `readDelta` 다. */
@@ -136,11 +96,11 @@ namespace sw
         PROPERTY()
         NetOwnerState _ownerState{};
         /**
-         * @brief 비었으면 `_ownerState._buffer` 가 상태 전체다. 아니면 묶음마다 기준의 소유자 상태에서 바뀌었는지이고 `_ownerState._buffer` 는 `NetSnapshotChunkBody::_bytes` 와 같은 꼴이다.
+         * @brief 비었으면 `_ownerState._buffer` 가 상태 전체다. 아니면 묶음마다 기준의 소유자 상태에서 바뀌었는지이고 `_ownerState._buffer` 는 `NetStateDelta::_bytes` 와 같은 꼴이다.
          * @details 묶음 수와 바이트 수는 받는 쪽 기준의 크기와 맞아야 하고, 기준 없는 본문에는 쓸 수 없다(`NetSnapshot::readDelta` 가 거절한다).
          *          소유자 상태는 칸이 정해진 예측 상태라 길이 변화를 잇지 않는다 — 크기가 바뀌면 통째다.
          */
-        PROPERTY( MaxCount = NetSnapshotChunkBody::kMaxGroupCount )
+        PROPERTY( MaxCount = NetStateDelta::kMaxGroupCount )
         DynamicBitset _ownerChangedGroup{};
         PROPERTY( MaxCount = NetSnapshotBody::kMaxListedObjects )
         vector<uint32> _listRemoved{};
@@ -218,7 +178,7 @@ namespace sw
     struct NetClientServerMessage
     {
         using Table = NetWorldMessageTable<NetKitMessageRange::kClientServer,
-                                           // 바뀐 복제 객체를 통째 또는 바뀐 조각(`NetSnapshot::kDeltaChunkBytes`)만 싣는다
+                                           // 바뀐 복제 객체를 통째 또는 바뀐 조각(`NetStateDelta`)만 싣는다
                                            NetMessageBodyDesc<struct NetClientServerSnapshotMessage, 0, NetMessageDirection::ToClient, NetChannelType::UnreliableSequenced, NetSnapshotBody>,
                                            // 옛 확인은 새 확인이 덮는다
                                            NetLimitedMessageDesc<NetMessageBodyDesc<struct NetClientServerSnapshotAckMessage, 1, NetMessageDirection::ToServer, NetChannelType::UnreliableSequenced, NetSnapshotAckBody>, NetRequestLimit::kPerTick>,
@@ -243,13 +203,6 @@ namespace sw
      */
     struct NetObjectState
     {
-        /** @brief 바이트의 길이가 바뀐 기록 하나입니다 — 판 `_revision` 의 상태가 바로 앞 판에서 `_splice` 만큼 밀렸다. */
-        struct SpliceRecord
-        {
-            uint64         _revision{ 0 };
-            NetStateSplice _splice{};
-        };
-
         vector<uint8>   _buffer{};
         uint32          _netObjectID{ 0 };
         NetObjectTypeID _typeID; ///< 클라이언트가 어떤 오브젝트를 생성할지 정하는 프리팹 번호
@@ -259,17 +212,8 @@ namespace sw
          *          옛 판과 겹치지 않는다. "안 바뀜" 은 바이트 비교가 아니라 이 번호 비교다(언리얼 Iris 의 상태 바뀜 표시 · 소스 엔진의 복제 객체 변경 틱 자리).
          *          64 비트라 틱마다 복제 객체 수천이 바뀌어도 감기지 않는다.
          */
-        uint64 _revision{ 0 };
-        /** @brief 조각으로 이을 수 있는 가장 옛 판입니다(서버만) — 종류가 바뀐 판이거나 `_listSplice` 에서 밀려난 길이 변화의 판이다. 받는 쪽 판이 이보다 옛것이면 통째로 싣는다. */
-        uint64 _shapeRevision{ 0 };
-        /**
-         * @brief 바이트 조각(`NetSnapshot::kDeltaChunkBytes` 마다)이 마지막으로 바뀐 판입니다(서버만, 비었으면 통째로만 싣는다).
-         * @details 받는 쪽 판이 b 면 그 뒤에 바뀐 조각(판 > b)만 실으면 된다 — 연결마다 기준 바이트를 두지 않고 칸 변경을 안다(언리얼 Push Model 의 바뀐 칸 표시,
-         *          Iris 의 칸별 변경 마스크 자리). 게임이 준 바이트를 그대로 나누므로 손 상태 · 복제 스키마(`ReplicatedLayout`)가 같은 길을 탄다.
-         */
-        vector<uint64> _listChunkRevision{};
-        /** @brief `_shapeRevision` 뒤에 바이트의 길이가 바뀐 기록입니다(서버만, 오래된 것부터 `NetSnapshotChunkBody::kMaxSpliceCount` 개까지). 받는 쪽 판보다 새것만 싣는다. */
-        vector<SpliceRecord> _listSplice{};
+        uint64          _revision{ 0 };
+        NetStateHistory _history{}; ///< 어느 판에서 어느 조각이 바뀌었는지(서버만). 종류가 바뀌면 새로 시작한다 — 받는 쪽 판이 그보다 옛것이면 통째로 싣는다
         /**
          * @brief 마지막으로 깨어난 서버 틱입니다 — 판이 오른 틱이거나 정책이 관련 여부가 바뀌었다고 알린 틱입니다. 서버만 채웁니다.
          * @details 이 틱에서 `ReplicationServerDesc::_dormancyTicks` 가 지나면 휴면이다(`ReplicationServer` 머리말). 판을 올리는 자리(`endTick`)가 함께 정하므로 깨우는 호출을 따로 두지 않는다.
@@ -284,7 +228,7 @@ namespace sw
 
     /**
      * @brief 서버가 연결 하나에 보낸 스냅샷의 기록입니다. 받는 쪽이 복원한 스냅샷과 같은 복제 객체를 같은 판으로 듭니다. 받는 쪽이 확인하면 다음 델타의 기준입니다.
-     * @details 연결당 기록 메모리는 복제 객체 바이트 합이 아니라 복제 객체 수에 비례한다. 칸 델타도 기준의 바이트가 아니라 조각마다 바뀐 판(`NetObjectState::_listChunkRevision`)으로 고른다.
+     * @details 연결당 기록 메모리는 복제 객체 바이트 합이 아니라 복제 객체 수에 비례한다. 칸 델타도 기준의 바이트가 아니라 조각마다 바뀐 판(`NetObjectState::_history`)으로 고른다.
      *          소유자 상태만 바이트로 든다 — 연결마다 하나라 기록마다 `NetSnapshot::kMaxInlineStateBytes` 를 넘지 않는다.
      */
     struct SW_KIT_API NetSentSnapshot
@@ -332,11 +276,9 @@ namespace sw
         };
 
         /** @brief 복제 객체 하나의 상태 바이트 상한입니다. 넘는 복제 객체는 싣지 않으며, 복원한 스냅샷에도 넣지 않으므로 서버와 클라이언트의 기준이 같습니다. */
-        static constexpr int32 kMaxNetObjectBytes = NetSnapshotObjectBody::kMaxNetObjectBytes;
+        static constexpr int32 kMaxNetObjectBytes = NetStateDelta::kMaxStateBytes;
         /** @brief 스냅샷 메시지에 바로 싣는 상태(통째 · 바뀐 조각 · 소유자 상태)의 상한입니다. 넘으면 큰 상태 묶음(`NetLargeStateBody`)으로 먼저 보냅니다. */
-        static constexpr int32 kMaxInlineStateBytes = NetSnapshotObjectBody::kMaxInlineStateBytes;
-        /** @brief 칸 델타의 조각 크기입니다. 조각마다 마스크 1 비트라 작을수록 덜 싣고 마스크가 는다 — 대개의 칸(실수 · 정수 하나)이 4 바이트다. */
-        static constexpr size_t kDeltaChunkBytes = static_cast<size_t>( NetSnapshotChunkBody::kDeltaChunkBytes );
+        static constexpr int32 kMaxInlineStateBytes = NetStateDelta::kMaxInlineBytes;
         /** @brief `writeDelta` 의 복제 객체별 결과입니다. `outListCurrent` 에 들어가는 값입니다. */
         static constexpr uint8 kNetObjectNotSent         = 0; ///< 예산에 들어가지 못했다. 받는 쪽은 기준 값을 그대로 쓴다
         static constexpr uint8 kNetObjectAlreadyCurrent  = 1; ///< 받는 쪽 기준이 이미 지금 상태이다(확인된 것)
@@ -349,14 +291,6 @@ namespace sw
         NetOwnerState          _ownerState{};               ///< 받는 클라이언트가 조종하는 복제 객체의 상태와 그 입력 틱. 클라이언트 예측을 맞추는 데 쓴다
 
         const NetObjectState* findNetObject( uint32 netObjectID ) const;
-        /** @brief 바이트 @p byteCount 의 조각 수입니다(마지막 조각은 짧을 수 있다). */
-        static size_t computeChunkCount( size_t byteCount ) { return ( byteCount + kDeltaChunkBytes - 1 ) / kDeltaChunkBytes; }
-        /**
-         * @brief @p inoutNetObject 의 조각 판을 지난 틱의 같은 복제 객체 @p pPrevious(없으면 nullptr)에서 이어받고, 바이트가 바뀐 조각에 @p inoutNetObject 의 판을 적습니다(`ReplicationServer::endTick`).
-         * @details 바이트의 길이가 바뀌었으면 어디서 밀렸는지 찾아 기록하고(`NetObjectState::_listSplice`), 밀린 뒤쪽은 값이 같은 한 옛 판을 그대로 둔다.
-         *          안 바뀐 복제 객체의 목록은 @p pPrevious 에서 옮겨 온다 — 지난 틱 목록은 다음 틱의 빈 자리라 틱마다 할당하지 않는다.
-         */
-        static void updateChunkRevision( NetObjectState& inoutNetObject, NetObjectState* pPrevious );
         /**
          * @brief 서버가 @p pBaseline 대비 판이 바뀐 복제 객체, 사라진 복제 객체, 소유자 상태의 바뀐 조각을 본문에 담습니다. @p pBaseline 이 없으면 모두 담습니다.
          * @param maxBytes 메시지 전체의 상한입니다. 종류 · 세대 바이트, 머리, 사라진 목록을 포함하며 `NetConnection::kMaxSingleMessageSize` 로 잘립니다.

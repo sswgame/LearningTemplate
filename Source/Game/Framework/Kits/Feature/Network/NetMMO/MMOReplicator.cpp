@@ -36,9 +36,16 @@ namespace sw
             /** @brief 복제 객체를 갱신 항목으로 옮깁니다. @p outEntry 의 상태 버퍼 용량을 다시 쓴다. */
             static void fillUpdate( const MMONetObject& netObject, MMONetObjectUpdateEntry& outEntry )
             {
-                outEntry._netObjectID = netObject._netObjectID;
-                outEntry._position    = netObject._position._value;
-                outEntry._listState   = netObject._listState;
+                outEntry._placement = makePlacement( netObject );
+                outEntry._listState = netObject._listState;
+            }
+
+            static MMONetObjectPositionEntry makePlacement( const MMONetObject& netObject ) { return MMONetObjectPositionEntry{ netObject._netObjectID, netObject._position._value }; }
+
+            /** @brief 보이지 않게 됨을 아직 못 보낸 복제 객체면 true 입니다(@p listLeave 의 @p pendingLeaveIndex 뒤). 신뢰 창이 찼기 때문이며, 이미 사라진 복제 객체일 수 있다. */
+            static bool isLeavePending( const vector<uint32>& listLeave, size_t pendingLeaveIndex, uint32 netObjectID )
+            {
+                return std::binary_search( listLeave.begin() + static_cast<ptrdiff_t>( pendingLeaveIndex ), listLeave.end(), netObjectID );
             }
 
             static MMONetObjectEnterEntry makeEnter( const MMONetObject& netObject )
@@ -60,12 +67,12 @@ namespace sw
                 if ( typeID.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "MMOClientView.UnknownNetObjectType", "MMOClientView: net object %# has type %# that this client does not accept - the enter message is dropped as malformed",
-                                     entry._update._netObjectID, entry._typeID );
+                                     entry._update._placement._netObjectID, entry._typeID );
                     return nullopt;
                 }
                 optional<MMONetObject> netObject{ std::in_place, *typeID };
-                netObject->_netObjectID = entry._update._netObjectID;
-                netObject->_position    = AbsolutePosition{ entry._update._position };
+                netObject->_netObjectID = entry._update._placement._netObjectID;
+                netObject->_position    = AbsolutePosition{ entry._update._placement._position };
                 netObject->_staticID    = entry._staticID;
                 netObject->_listState   = entry._update._listState;
                 return netObject;
@@ -88,6 +95,8 @@ namespace sw
         , _sentUpdateCount{ 0 }
         , _oversizedNetObjectCount{ 0 }
         , _outOfRangeNetObjectCount{ 0 }
+        , _lastRevision{ 0 }
+        , _historyScratch{}
         , _rangeScratch{}
         , _parallel{}
         , _observerScratch{}
@@ -137,19 +146,19 @@ namespace sw
 
     void MMOReplicator::setNetObject( const MMONetObject& netObject )
     {
-        if ( netObject._listState.size() > MMONetObjectUpdateEntry::kMaxStateBytes )
+        if ( netObject._listState.size() > static_cast<size_t>( NetStateDelta::kMaxStateBytes ) )
         {
             if ( _oversizedNetObjectCount == 0 )
             {
                 SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorNetObjectStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", netObject._netObjectID,
-                                 static_cast<int32>( netObject._listState.size() ), MMONetObjectUpdateEntry::kMaxStateBytes );
+                                 static_cast<int32>( netObject._listState.size() ), NetStateDelta::kMaxStateBytes );
             }
             ++_oversizedNetObjectCount;
             return;
         }
-        // 항목은 보낼 때 다시 쓴다 — 여기서 거르면 보내는 쪽(여러 스레드)이 범위 밖 값을 만나지 않는다.
+        // 항목은 보낼 때 다시 쓴다 — 여기서 거르면 보내는 쪽(여러 스레드)이 범위 밖 값을 만나지 않는다. 범위가 좁은 칸은 자리뿐이다(상태의 크기는 위에서 봤다).
         _rangeScratch.clear();
-        if ( LayoutSerializer::write( MMOReplicatorInternal::makeEnter( netObject ), _rangeScratch ) == false )
+        if ( LayoutSerializer::write( MMOReplicatorInternal::makePlacement( netObject ), _rangeScratch ) == false )
         {
             if ( _outOfRangeNetObjectCount == 0 )
             {
@@ -159,7 +168,25 @@ namespace sw
             ++_outOfRangeNetObjectCount;
             return;
         }
-        _mapNetObject.insert_or_assign( netObject._netObjectID, netObject );
+        // 상태가 지난 값과 다를 때만 새 판을 준다. 관찰자마다 바이트를 견주지 않고 판으로 "바뀜" 을 안다.
+        const auto netObjectIter = _mapNetObject.find( netObject._netObjectID );
+        if ( netObjectIter == _mapNetObject.end() )
+        {
+            ServerNetObject& added = _mapNetObject.try_emplace( netObject._netObjectID, ServerNetObject{ netObject } ).first->second;
+            added._revision        = ++_lastRevision;
+            added._history.reset( netObject._listState.size(), added._revision );
+        }
+        else
+        {
+            ServerNetObject& known = netObjectIter->second;
+            if ( known._netObject._listState != netObject._listState )
+            {
+                known._revision = ++_lastRevision;
+                _historyScratch.advance( known._history, known._netObject._listState, netObject._listState, known._revision );
+                std::swap( known._history, _historyScratch );
+            }
+            known._netObject = netObject;
+        }
         _interest.setPoint( netObject._netObjectID, netObject._position._value );
         if ( netObject._bAlwaysRelevant )
             _uniqueAlwaysRelevant.insert( netObject._netObjectID );
@@ -258,7 +285,8 @@ namespace sw
         if ( pObserver == nullptr )
             return;
         pObserver->_mapVisible.clear();
-        pObserver->_prioritizer = NetPrioritizer{};
+        pObserver->_prioritizer           = NetPrioritizer{};
+        pObserver->_largeStatePrioritizer = NetPrioritizer{};
         pObserver->_updateResult.reset();
     }
 
@@ -277,7 +305,7 @@ namespace sw
                 continue;
             const auto netObjectIter = _mapNetObject.find( observer._netObjectID );
             if ( netObjectIter != _mapNetObject.end() )
-                outListSource.push_back( StreamingSource{ netObjectIter->second._position._value, observer._streamingRadius, observer._streamingPriority } );
+                outListSource.push_back( StreamingSource{ netObjectIter->second._netObject._position._value, observer._streamingRadius, observer._streamingPriority } );
         }
     }
 
@@ -332,7 +360,7 @@ namespace sw
         }
     }
 
-    const MMONetObject& MMOReplicator::getNetObject( uint32 netObjectID ) const
+    const MMOReplicator::ServerNetObject& MMOReplicator::getNetObject( uint32 netObjectID ) const
     {
         // 병렬 본문에서 부른다. `operator[]` 는 없으면 항목을 넣으므로(쓰기) 쓰지 않는다. 보이지 않게 된 단계가 사라진 복제 객체를 이미 뺐으므로 보이는 복제 객체는 항상 존재한다.
         const auto netObjectIter = _mapNetObject.find( netObjectID );
@@ -346,7 +374,7 @@ namespace sw
         const auto observerIter = _mapNetObject.find( observer._netObjectID );
         if ( observerIter == _mapNetObject.end() )
             return;
-        const float3 center = observerIter->second._position._value;
+        const float3 center = observerIter->second._netObject._position._value;
 
         // 1) 보이지 않게 됨: 사라졌거나 나가는 반경 밖으로 간 복제 객체이다. 항상 보이는 복제 객체는 제외한다.
         vector<uint32>& listLeave = scratch._listLeave;
@@ -359,16 +387,18 @@ namespace sw
                 listLeave.push_back( visible.first );
                 continue;
             }
-            const bool bAlways = netObjectIter->second._bAlwaysRelevant && _pPolicy->isAlwaysRelevant( connectionID, netObjectIter->second );
-            if ( bAlways == false && _interest.isOutsideLeaveRadius( center, netObjectIter->second._position._value ) )
+            const MMONetObject& netObject = netObjectIter->second._netObject;
+            const bool          bAlways   = netObject._bAlwaysRelevant && _pPolicy->isAlwaysRelevant( connectionID, netObject );
+            if ( bAlways == false && _interest.isOutsideLeaveRadius( center, netObject._position._value ) )
                 listLeave.push_back( visible.first );
         }
         VectorUtil::sort( listLeave );
         const size_t pendingLeaveIndex = sendLeaves( connectionID, observer, scratch );
 
-        // 2) 새로 보임 · 3) 갱신
+        // 2) 새로 보임 · 3) 갱신 · 4) 큰 상태
         sendEnters( connectionID, observer, center, scratch );
         sendUpdates( connectionID, observer, center, pendingLeaveIndex, deltaTime, scratch );
+        sendLargeStates( connectionID, observer, center, pendingLeaveIndex, deltaTime, scratch );
     }
 
     void MMOReplicator::sendEnters( int32 connectionID, Observer& observer, const float3& center, ObserverScratch& scratch )
@@ -379,7 +409,7 @@ namespace sw
         // 후보 집합만 묻는다 — 관찰자 × 월드 전체 복제 객체가 아니라 관찰자 × 후보 수이다(언리얼 Replication Graph 의 AlwaysRelevant 노드가 미리 만든 목록을 주는 것과 같다).
         for ( const uint32 netObjectID : _uniqueAlwaysRelevant )
         {
-            if ( _pPolicy->isAlwaysRelevant( connectionID, getNetObject( netObjectID ) ) )
+            if ( _pPolicy->isAlwaysRelevant( connectionID, getNetObject( netObjectID )._netObject ) )
                 listNear.push_back( NetInterestGrid::makeKey( netObjectID ) );
         }
         // 거리는 한 번만 계산하고 (거리, id) 로 정렬한다. 비교마다 해시를 찾지 않으려는 것이다. 이미 보이는 복제 객체는 뺀다.
@@ -392,13 +422,13 @@ namespace sw
                 continue;
             const auto netObjectIter = _mapNetObject.find( netObjectID );
             if ( netObjectIter != _mapNetObject.end() )
-                listRank.push_back( { float3::getHorizontalDistance( center, netObjectIter->second._position._value ), netObjectID, &netObjectIter->second } );
+                listRank.push_back( { float3::getHorizontalDistance( center, netObjectIter->second._netObject._position._value ), netObjectID, &netObjectIter->second } );
         }
         // 반경 안의 복제 객체와 항상 보이는 복제 객체가 겹친 항목을 제거한다(같은 id 는 같은 거리이므로 이웃이다)
         VectorUtil::sortUnique( listRank, []( const ObserverScratch::EnterCandidate& left, const ObserverScratch::EnterCandidate& right )
         { return left._distance != right._distance ? left._distance < right._distance : left._netObjectID < right._netObjectID; } );
         // 신뢰 메시지 하나에 묶어 보낸다. 복제 객체마다 신뢰 창 슬롯과 헤더를 쓰지 않으려는 것이며, Core 가 64 KB까지 조각으로 나눠 전송한다. 전송이 받아들여져야 보이는 목록에 넣는다.
-        vector<const MMONetObject*>& listEnter = scratch._listEnter;
+        vector<const ServerNetObject*>& listEnter = scratch._listEnter;
         listEnter.clear();
         {
             MMOEnterBody body;
@@ -409,7 +439,7 @@ namespace sw
             {
                 if ( static_cast<int32>( listEnter.size() ) >= _settings._maxEnterPerTick )
                     break; // 가까운 것부터 처리했으므로 나머지는 다음 틱에 보낸다
-                MMONetObjectEnterEntry entry = MMOReplicatorInternal::makeEnter( *ranked._pNetObject );
+                MMONetObjectEnterEntry entry = MMOReplicatorInternal::makeEnter( ranked._pNetObject->_netObject );
                 if ( budget.tryReserve( entry ) == false )
                     break; // 64 KB에 도달했으므로 나머지는 다음 틱에 보낸다(값 범위는 `setNetObject` 가 받을 때 봤다)
                 body._listNetObject.push_back( std::move( entry ) );
@@ -418,11 +448,12 @@ namespace sw
             const bool bWritten = listEnter.empty() == false && scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOEnterMessage>( body );
             if ( bWritten && scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull().barrier() ) )
             {
-                for ( const MMONetObject* const pNetObject : listEnter )
+                for ( const ServerNetObject* const pNetObject : listEnter )
                 {
-                    VisibleEntry& entry  = observer._mapVisible[pNetObject->_netObjectID];
-                    entry._listSentState = pNetObject->_listState; // 신뢰 전송이므로 확인된 것으로 둔다
-                    entry._bInFlight     = SW_FALSE;
+                    VisibleEntry& entry     = observer._mapVisible[pNetObject->_netObject._netObjectID];
+                    entry._sentRevision     = pNetObject->_revision; // 신뢰 전송이므로 확인된 것으로 둔다
+                    entry._baselineRevision = pNetObject->_revision;
+                    entry._bInFlight        = SW_FALSE;
                 }
             }
             // 전송이 거절됐으면(신뢰 창이 찼다) 아무것도 보이는 목록에 넣지 않고, 다음 틱에 다시 고른다.
@@ -438,15 +469,16 @@ namespace sw
         NetPrioritizer& prioritizer = observer._prioritizer;
         for ( const auto& visible : observer._mapVisible )
         {
-            if ( std::binary_search( listLeave.begin() + static_cast<ptrdiff_t>( pendingLeaveIndex ), listLeave.end(), visible.first ) )
+            if ( MMOReplicatorInternal::isLeavePending( listLeave, pendingLeaveIndex, visible.first ) )
                 continue;
-            const MMONetObject& netObject = getNetObject( visible.first );
-            const float32       distance  = float3::getHorizontalDistance( center, netObject._position._value );
-            const VisibleEntry& entry     = visible.second;
-            // 전송 중인 갱신이 있으면 그것과 비교한다. 확인을 기다리는 동안 같은 상태를 "바뀜" 으로 가속하지 않으려는 것이다. 잃으면 확인된 상태(오래된 것)와 비교하게 된다.
-            const vector<uint8>& reference = entry._bInFlight == SW_TRUE ? entry._listInFlightState : entry._listSentState;
-            const bool           bChanged  = netObject._listState != reference;
-            prioritizer.accumulate( visible.first, _pPolicy->computePriority( connectionID, netObject, distance ) * ( bChanged ? _settings._changedBoost : 1.0f ), deltaTime );
+            const ServerNetObject& netObject = getNetObject( visible.first );
+            const float32          distance  = float3::getHorizontalDistance( center, netObject._netObject._position._value );
+            const VisibleEntry&    entry     = visible.second;
+            // 전송 중인 갱신의 판도 본다. 확인을 기다리는 동안 같은 상태를 "바뀜" 으로 가속하지 않으려는 것이다. 잃으면 확인된 판(오래된 것)과 비교하게 된다.
+            // 큰 상태는 갱신이 싣지 않으므로 그 바뀜은 자리의 차례를 당기지 않는다(`sendLargeStates` 가 따로 쌓는다).
+            const uint64 reference = entry._bInFlight == SW_TRUE ? MathUtil::max( entry._inFlightRevision, entry._sentRevision ) : entry._sentRevision;
+            const bool   bChanged  = netObject.isLargeState() == false && netObject._revision != reference;
+            prioritizer.accumulate( visible.first, _pPolicy->computePriority( connectionID, netObject._netObject, distance ) * ( bChanged ? _settings._changedBoost : 1.0f ), deltaTime );
         }
         vector<uint32>& listOrder = scratch._listOrder;
         prioritizer.collectOrder( listOrder );
@@ -454,17 +486,27 @@ namespace sw
         body._tick = _tick;
         NetBodyBudget budget{ observer._updateBudgetBytes };
         budget.reserve( body );
-        vector<const MMONetObject*>& listSent = scratch._listSent;
+        vector<const ServerNetObject*>& listSent = scratch._listSent;
         listSent.clear();
         for ( const uint32 netObjectID : listOrder )
         {
-            if ( std::binary_search( listLeave.begin() + static_cast<ptrdiff_t>( pendingLeaveIndex ), listLeave.end(), netObjectID ) )
+            if ( MMOReplicatorInternal::isLeavePending( listLeave, pendingLeaveIndex, netObjectID ) )
                 continue;
-            const MMONetObject& netObject = getNetObject( netObjectID );
-            MMOReplicatorInternal::fillUpdate( netObject, scratch._updateEntry );
-            if ( budget.tryReserve( scratch._updateEntry ) == false )
-                continue;
-            body._listNetObject.push_back( scratch._updateEntry );
+            const ServerNetObject& netObject = getNetObject( netObjectID );
+            if ( netObject.isLargeState() )
+            {
+                const MMONetObjectPositionEntry placement = MMOReplicatorInternal::makePlacement( netObject._netObject );
+                if ( budget.tryReserve( placement ) == false )
+                    continue;
+                body._listPosition.push_back( placement );
+            }
+            else
+            {
+                MMOReplicatorInternal::fillUpdate( netObject._netObject, scratch._updateEntry );
+                if ( budget.tryReserve( scratch._updateEntry ) == false )
+                    continue;
+                body._listNetObject.push_back( scratch._updateEntry );
+            }
             listSent.push_back( &netObject );
         }
         if ( listSent.empty() || scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOUpdateMessage>( body ) == false )
@@ -474,14 +516,81 @@ namespace sw
         // shortcut: 등장 메시지를 잃으면 이미 보이는 객체의 갱신도 재전송까지 늦는다, 그 지연이 문제가 되면 객체별 순서 표시를 둔다
         if ( scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::notified( _tick ).afterReliable() ) == 0 )
             return; // 연결이 없다 — 보낸 것으로 적지 않으므로 우선도가 남는다
-        for ( const MMONetObject* const pNetObject : listSent )
+        for ( const ServerNetObject* const pNetObject : listSent )
         {
-            // 확인될 때까지 보낸 상태를 따로 보관한다. 잃으면 확인된 상태(`_listSentState`)가 오래된 것이므로 "바뀜" 가중치가 다시 적용된다.
-            prioritizer.markSentUnconfirmed( pNetObject->_netObjectID, _tick );
-            VisibleEntry& entry      = observer._mapVisible[pNetObject->_netObjectID];
-            entry._listInFlightState = pNetObject->_listState;
-            entry._inFlightTick      = _tick;
-            entry._bInFlight         = SW_TRUE;
+            // 확인될 때까지 보낸 판을 따로 든다. 잃으면 확인된 판(`_sentRevision`)이 오래된 것이므로 "바뀜" 가중치가 다시 적용된다.
+            const uint32 netObjectID = pNetObject->_netObject._netObjectID;
+            prioritizer.markSentUnconfirmed( netObjectID, _tick );
+            VisibleEntry& entry     = observer._mapVisible[netObjectID];
+            entry._inFlightRevision = pNetObject->isLargeState() ? 0 : pNetObject->_revision;
+            entry._inFlightTick     = _tick;
+            entry._bInFlight        = SW_TRUE;
+            if ( pNetObject->isLargeState() == false && entry._baselineRevision != pNetObject->_revision )
+                entry._baselineRevision = 0;
+        }
+        scratch._sentUpdateCount += listSent.size();
+    }
+
+    void MMOReplicator::sendLargeStates( int32 connectionID, Observer& observer, const float3& center, size_t pendingLeaveIndex, float32 deltaTime, ObserverScratch& scratch )
+    {
+        // 차례를 기다리는 동안에도 우선도는 쌓는다. 보낸 것 · 작아진 것은 이번에 쌓이지 않아 잊힌다.
+        NetPrioritizer& prioritizer = observer._largeStatePrioritizer;
+        prioritizer.beginAccumulate();
+        for ( const auto& visible : observer._mapVisible )
+        {
+            if ( MMOReplicatorInternal::isLeavePending( scratch._listLeave, pendingLeaveIndex, visible.first ) )
+                continue;
+            const ServerNetObject& netObject = getNetObject( visible.first );
+            if ( netObject.isLargeState() == false || visible.second._baselineRevision == netObject._revision )
+                continue;
+            const float32 distance = float3::getHorizontalDistance( center, netObject._netObject._position._value );
+            prioritizer.accumulate( visible.first, _pPolicy->computePriority( connectionID, netObject._netObject, distance ), deltaTime );
+        }
+        prioritizer.removeUntouched();
+        observer._largeStateDebtBytes = MathUtil::max( observer._largeStateDebtBytes - observer._updateBudgetBytes, 0 );
+        if ( observer._largeStateDebtBytes > 0 )
+            return;
+        vector<uint32>& listOrder = scratch._listOrder;
+        prioritizer.collectOrder( listOrder );
+        MMOLargeStateBody body;
+        body._tick = _tick;
+        NetBodyBudget budget{ observer._updateBudgetBytes, NetConnection::kMaxReliableMessageSize };
+        budget.reserve( body );
+        vector<const ServerNetObject*>& listSent = scratch._listSent;
+        listSent.clear();
+        for ( const uint32 netObjectID : listOrder )
+        {
+            const ServerNetObject&  netObject        = getNetObject( netObjectID );
+            const uint64            baselineRevision = observer._mapVisible[netObjectID]._baselineRevision;
+            MMOLargeStateDeltaEntry changed;
+            changed._netObjectID = netObjectID;
+            if ( baselineRevision != 0 && netObject._history.tryFillDelta( netObject._netObject._listState, baselineRevision, changed._delta ) )
+            {
+                if ( budget.tryReserve( changed ) == false )
+                    break; // 나머지는 다음 차례다. 작은 것으로 빈자리를 메우려고 남은 상태를 모두 재 보지 않는다
+                body._listDelta.push_back( std::move( changed ) );
+            }
+            else
+            {
+                MMOLargeStateEntry full{ netObjectID, netObject._netObject._listState };
+                if ( budget.tryReserve( full ) == false )
+                    break;
+                body._listFull.push_back( std::move( full ) );
+            }
+            listSent.push_back( &netObject );
+        }
+        if ( listSent.empty() || scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOLargeStateMessage>( body ) == false )
+            return;
+        if ( scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
+            return; // 신뢰 창이 찼다
+        observer._largeStateDebtBytes = scratch._messageWriter.getByteCount();
+        for ( const ServerNetObject* const pNetObject : listSent )
+        {
+            const uint32 netObjectID = pNetObject->_netObject._netObjectID;
+            prioritizer.markSent( netObjectID ); // 틱마다 바뀌는 상태도 차례를 처음부터 다시 쌓는다
+            VisibleEntry& entry     = observer._mapVisible[netObjectID];
+            entry._sentRevision     = pNetObject->_revision; // 신뢰 전송이므로 확인된 것으로 둔다
+            entry._baselineRevision = pNetObject->_revision;
         }
         scratch._sentUpdateCount += listSent.size();
     }
@@ -500,8 +609,7 @@ namespace sw
                 continue; // 아직 판정이 없다(패킷이 오가는 중이다)
             const bool bDelivered = pResult != nullptr && *pResult == SW_TRUE;
             if ( bDelivered )
-                entry._listSentState.swap( entry._listInFlightState );
-            entry._listInFlightState.clear();
+                entry._sentRevision = MathUtil::max( entry._sentRevision, entry._inFlightRevision ); // 그 사이 신뢰로 보낸 더 새 판을 되돌리지 않는다
             entry._bInFlight = SW_FALSE;
             observer._prioritizer.resolveSend( visible.first, bDelivered );
         }
@@ -689,17 +797,7 @@ namespace sw
             if ( netObjectIter != _mapNetObject.end() )
             {
                 // 이미 아는 복제 객체의 새로 보임(순서가 뒤바뀐 재전송 등)은 상태만 새로 한다 — 한 id 는 보류 · 보임 중 하나이고 Entered · Bound 는 한 번이다.
-                ClientNetObject& known = netObjectIter->second;
-                if ( tick < known._tick )
-                {
-                    _staleUpdateCount.add();
-                    continue;
-                }
-                known._tick                 = tick;
-                known._netObject._position  = netObject._position;
-                known._netObject._listState = std::move( netObject._listState );
-                if ( known._state == ClientNetObjectState::Visible )
-                    _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Type::Updated, known._staticObjectID } );
+                applyUpdate( tick, MMOReplicatorInternal::makePlacement( netObject ), &netObject._listState );
                 continue;
             }
             if ( _pWorld == nullptr && netObject._staticID != 0 )
@@ -708,7 +806,8 @@ namespace sw
                                  netObjectID, netObject._staticID );
             }
             ClientNetObject& entry = _mapNetObject.try_emplace( netObjectID, ClientNetObject{ std::move( netObject ) } ).first->second;
-            entry._tick            = tick;
+            entry._positionTick    = tick;
+            entry._stateTick       = tick;
             entry._state           = ClientNetObjectState::Held;
             _heldCount += 1;
             uint64 staticObjectID = 0;
@@ -744,26 +843,87 @@ namespace sw
 
     NetHandleResult MMOClientView::receive( NetMessageKey<NetMMOUpdateMessage>, const NetMessageContext& /*context*/, const MMOUpdateBody& body )
     {
-        const uint32 tick = body._tick;
         for ( const MMONetObjectUpdateEntry& update : body._listNetObject )
         {
-            const uint32 netObjectID   = update._netObjectID;
-            const auto   netObjectIter = _mapNetObject.find( netObjectID );
-            if ( netObjectIter == _mapNetObject.end() )
-                continue; // 새로 보임보다 먼저 왔거나 이미 보이지 않게 된 복제 객체이므로 버린다
-            ClientNetObject& entry = netObjectIter->second;
-            if ( tick < entry._tick )
-            {
-                _staleUpdateCount.add(); // 순서가 뒤바뀐 오래된 갱신이다. 더 새로운 상태를 덮어쓰지 않게 버린다
-                continue;
-            }
-            entry._tick                 = tick;
-            entry._netObject._position  = AbsolutePosition{ update._position };
-            entry._netObject._listState = update._listState;     // 복사 대입은 항목의 용량을 재사용한다
-            if ( entry._state == ClientNetObjectState::Visible ) // 보류 중이면 놓을 때 마지막 상태로 알린다
-                _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Type::Updated, entry._staticObjectID } );
+            applyUpdate( body._tick, update._placement, &update._listState );
+        }
+        for ( const MMONetObjectPositionEntry& placement : body._listPosition )
+        {
+            applyUpdate( body._tick, placement, nullptr );
         }
         return NetHandleResult::Handled;
+    }
+
+    NetHandleResult MMOClientView::receive( NetMessageKey<NetMMOLargeStateMessage>, const NetMessageContext& /*context*/, const MMOLargeStateBody& body )
+    {
+        const uint32 tick             = body._tick;
+        const auto   findEntryForTick = [this, tick]( uint32 netObjectID ) -> ClientNetObject*
+        {
+            const auto netObjectIter = _mapNetObject.find( netObjectID );
+            if ( netObjectIter == _mapNetObject.end() )
+                return nullptr; // 이미 보이지 않게 된 복제 객체다
+            if ( tick >= netObjectIter->second._stateTick )
+                return &netObjectIter->second;
+            _staleUpdateCount.add(); // 상태가 작아져 비신뢰로 온 더 새 갱신이 앞질렀다. 서버는 그 뒤의 큰 상태를 통째로 보낸다
+            return nullptr;
+        };
+        // 조각이 모두 맞을 때만 적용한다 — 버리는 메시지의 앞부분이 보이는 상태에 들지 않게.
+        vector<pair<ClientNetObject*, vector<uint8>>> listPatched;
+        listPatched.reserve( body._listDelta.size() );
+        for ( const MMOLargeStateDeltaEntry& changed : body._listDelta )
+        {
+            ClientNetObject* const pEntry = findEntryForTick( changed._netObjectID );
+            if ( pEntry == nullptr )
+                continue;
+            vector<uint8> state = pEntry->_netObject._listState;
+            if ( changed._delta.tryApply( state ) == false )
+                return NetHandleResult::Malformed;
+            listPatched.emplace_back( pEntry, std::move( state ) );
+        }
+        for ( const MMOLargeStateEntry& full : body._listFull )
+        {
+            ClientNetObject* const pEntry = findEntryForTick( full._netObjectID );
+            if ( pEntry != nullptr )
+                listPatched.emplace_back( pEntry, full._listState );
+        }
+        for ( pair<ClientNetObject*, vector<uint8>>& patched : listPatched )
+        {
+            ClientNetObject& entry      = *patched.first;
+            entry._stateTick            = tick;
+            entry._netObject._listState = std::move( patched.second );
+            notifyUpdated( entry );
+        }
+        return NetHandleResult::Handled;
+    }
+
+    void MMOClientView::applyUpdate( uint32 tick, const MMONetObjectPositionEntry& placement, const vector<uint8>* pState )
+    {
+        const auto netObjectIter = _mapNetObject.find( placement._netObjectID );
+        if ( netObjectIter == _mapNetObject.end() )
+            return;
+        ClientNetObject& entry          = netObjectIter->second;
+        const bool       bNewerPosition = tick >= entry._positionTick;
+        const bool       bNewerState    = pState != nullptr && tick >= entry._stateTick;
+        if ( bNewerPosition )
+        {
+            entry._positionTick        = tick;
+            entry._netObject._position = AbsolutePosition{ placement._position };
+        }
+        if ( bNewerState )
+        {
+            entry._stateTick            = tick;
+            entry._netObject._listState = *pState; // 복사 대입은 항목의 용량을 재사용한다
+        }
+        if ( bNewerPosition || bNewerState )
+            notifyUpdated( entry );
+        else
+            _staleUpdateCount.add();
+    }
+
+    void MMOClientView::notifyUpdated( const ClientNetObject& entry )
+    {
+        if ( entry._state == ClientNetObjectState::Visible )
+            _eventBuffer.push( MMOClientEvent{ entry._netObject._netObjectID, MMOClientEvent::Type::Updated, entry._staticObjectID } );
     }
 
     void MMOClientView::pollEvents( vector<MMOClientEvent>& outListEvent )
