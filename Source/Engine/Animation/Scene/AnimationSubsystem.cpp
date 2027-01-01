@@ -7,7 +7,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
+#include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/Duration.h"
 #include "Core/Time/MonotonicClock.h"
 

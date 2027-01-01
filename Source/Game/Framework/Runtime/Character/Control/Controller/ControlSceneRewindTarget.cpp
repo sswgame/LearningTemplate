@@ -4,8 +4,8 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"

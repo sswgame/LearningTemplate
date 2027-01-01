@@ -5,7 +5,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
+#include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

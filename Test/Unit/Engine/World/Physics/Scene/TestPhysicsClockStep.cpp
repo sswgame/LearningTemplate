@@ -3,7 +3,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
+#include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
