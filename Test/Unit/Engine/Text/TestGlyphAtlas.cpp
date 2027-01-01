@@ -441,12 +441,12 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheBatchStopsAtTheFrameBudget )
 }
 
 /**
- * @brief [GlyphAtlasTest] 결함: 배경 굽기가 묶음 하나에 태스크 하나라, 다른 태스크 그룹을 기다리며 Low 줄을 돕는 게임 스레드가 묶음 전체(글리프 25 개에 42 ms)를 집을 수 있었다.
- *        프레임 안의 합류(`joinTaskGroup`)는 하나도 굽지 않고, `waitTaskGroup` 으로 기다리는 스레드는 많아야 글리프 하나를 굽는다
- * @details 워커를 모두 붙들어 Low 줄은 이 스레드만 돌린다. 굽기 뒤에 넣은 제 태스크에 닿으려면 줄 앞의 글리프 하나를 지난다. 변이: 묶음을 태스크 하나로 내면 구운 수가 8 이고,
- *          굽기를 Normal 로 내면 합류가 줄 앞의 글리프를 먼저 굽는다.
+ * @brief [GlyphAtlasTest] 결함: 배경 굽기가 묶음 하나에 태스크 하나이고 기다리는 스레드가 남의 태스크를 집어, 게임 스레드가 묶음 전체(글리프 25 개에 42 ms)를 구울 수 있었다.
+ *        굽기는 글리프마다 태스크 하나이고, 게임 스레드는 다른 태스크 그룹을 합류(`joinTaskGroup`)하거나 기다려도(`waitTaskGroup`) 하나도 굽지 않는다
+ * @details 워커를 모두 붙들어 굽기를 집을 수 있는 것은 이 스레드뿐이다. 제 태스크는 줄에서 굽기 뒤에 선다. 변이: 묶음을 태스크 하나로 내면 늘어난 태스크 수가 1 이고,
+ *          대기가 큐에서 꺼내면 줄 앞의 글리프를 먼저 굽는다.
  */
-SW_TEST_CASE( GlyphAtlasTest, WaitingThreadRasterizesAtMostOneBackgroundGlyph )
+SW_TEST_CASE( GlyphAtlasTest, WaitingThreadNeverRasterizesBackgroundGlyphs )
 {
     constexpr uint32                    kGlyphCount  = 8;
     constexpr int64                     kLargeBudget = 60'000'000'000; // 윤곽이 모두 한 묶음에 든다
@@ -465,7 +465,9 @@ SW_TEST_CASE( GlyphAtlasTest, WaitingThreadRasterizesAtMostOneBackgroundGlyph )
     {
         const sw::test::HeldWorkers heldWorkers;
         cache.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1, listGlyph );
+        const uint32 heldTaskCount = tasks.getActiveTaskCount();
         cache.beginFrame(); // 굽기를 낸다
+        SW_EXPECT_EQUAL( heldTaskCount + kGlyphCount, tasks.getActiveTaskCount() );
         SW_EXPECT_EQUAL( 0u, rasterizer.getBakedCount() );
 
         sw::TaskGroupHandle frameTaskGroup;
@@ -474,13 +476,13 @@ SW_TEST_CASE( GlyphAtlasTest, WaitingThreadRasterizesAtMostOneBackgroundGlyph )
         tasks.addToTaskGroup( frameTaskGroup, frameTask, "GlyphAtlasTestFrame" );
         frameTask.submit();
         tasks.joinTaskGroup( frameTaskGroup, "GlyphAtlasTest" );
-        SW_EXPECT_EQUAL( 0u, rasterizer.getBakedCount() ); // 프레임 합류는 Low 줄을 돕지 않는다
+        SW_EXPECT_EQUAL( 0u, rasterizer.getBakedCount() );
 
         sw::TaskGroupHandle  ownTaskGroup;
         const sw::TaskHandle own = tasks.launchBackground( ownTaskGroup, "GlyphAtlasTestOwn", SW_DELEGATE_LAMBDA( sw::TaskDelegate, []() {} ) );
         SW_EXPECT_TRUE( own.isValid() );
         tasks.waitTaskGroup( ownTaskGroup, "GlyphAtlasTest" );
-        SW_EXPECT_EQUAL( 1u, rasterizer.getBakedCount() );
+        SW_EXPECT_EQUAL( 0u, rasterizer.getBakedCount() ); // 같은 Low 줄이어도 제 그룹의 일만 대신 돈다
     }
     cache.waitRasterize();
     cache.beginFrame();
