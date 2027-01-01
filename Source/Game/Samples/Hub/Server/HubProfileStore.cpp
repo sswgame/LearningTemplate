@@ -222,6 +222,12 @@ namespace sw
         return nullptr;
     }
 
+    int32 HubProfileStore::getMaxBagBytes() const
+    {
+        const ServiceStore* const pStore = findBoundStore();
+        return pStore != nullptr ? pStore->getMaxRecordBytes() - HubProfile::kOtherFieldBytes : HubProfile::kMaxBagBytes;
+    }
+
     bool HubProfileStore::waitCompletions( const Deadline& deadline ) const
     {
         ServiceStore* const pStore = findBoundStore();

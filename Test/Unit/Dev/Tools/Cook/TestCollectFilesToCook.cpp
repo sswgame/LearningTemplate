@@ -6,6 +6,7 @@
 #include "Dev/Tools/Cook/CookSourceRules.h"
 #include "Dev/Tools/Cook/VertexAnimationCookList.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
 
@@ -50,6 +51,27 @@ SW_TEST_CASE( CollectFilesToCookTest, AssetIDMatchesPackCookerID )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSource.size() );
     SW_EXPECT_EQUAL( AssetPaths::makeAssetID( "game/", "maps\\hub\\a.scene.xml" ), listSource[0].getAssetID() );
     SW_EXPECT_EQUAL( string( "game/maps/hub/a.scene.xml" ), listSource[0].getAssetID() );
+}
+
+/** @brief [CollectFilesToCookTest] 대상 플랫폼의 전용 파일이 있는 소스는 같은 id 로 그 파일을 읽고, 다른 플랫폼의 것은 보지 않는다 */
+SW_TEST_CASE( CollectFilesToCookTest, PlatformFileIsReadInPlaceOfItsBase )
+{
+    const AbsolutePath root           = test::TestRunner::makeScratchPath( "Content" );
+    const string&      targetPlatform = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getTargetPlatform();
+    const AbsolutePath platformRoot   = root.join( "engine/platform" );
+    const AbsolutePath covered        = platformRoot.join( targetPlatform ).join( "resource/a.scene.xml" );
+    for ( const AbsolutePath& path : { root.join( "engine/resource/a.scene.xml" ), root.join( "engine/resource/b.scene.xml" ), covered, platformRoot.join( "otherplatform/resource/b.scene.xml" ) } )
+    {
+        SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<x/>" ).has_value() );
+    }
+
+    vector<CookSourceFile> listSource;
+    SW_REQUIRE_TRUE( CookSourceRules::collectFilesToCook( root, { ".scene.xml" }, listSource ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listSource.size() );
+    SW_EXPECT_EQUAL( string( "engine/a.scene.xml" ), listSource[0].getAssetID() );
+    SW_EXPECT_TRUE( listSource[0].getPath().isSamePath( covered ) );
+    SW_EXPECT_EQUAL( string( "engine/b.scene.xml" ), listSource[1].getAssetID() );
+    SW_EXPECT_TRUE( listSource[1].getPath().isSamePath( root.join( "engine/resource/b.scene.xml" ) ) );
 }
 
 SW_TEST_FILE_END()

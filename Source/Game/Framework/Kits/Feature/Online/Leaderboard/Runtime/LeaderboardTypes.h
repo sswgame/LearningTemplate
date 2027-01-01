@@ -164,8 +164,8 @@ namespace sw
         static constexpr int32 kMaxIDSize           = 32;
         static constexpr int32 kMaxPage             = 100;
         static constexpr int64 kMaxAbsScore         = 1ll << 53; ///< 캐시 점수(배정밀도)가 정확하게 표현되는 범위이다
-        static constexpr int32 kMaxStatCount        = 256;       ///< 계정 하나의 통계 수이며 조회의 상한이다
-        static constexpr int32 kMaxAchievementCount = 1024;      ///< 계정 하나의 업적 수이며 조회의 상한이다
+        static constexpr int32 kMaxStatCount        = 256;       ///< 통계 조회 한 쪽의 수이다. 나머지는 커서로 잇는다
+        static constexpr int32 kMaxAchievementCount = 1024;      ///< 달성한 업적 조회 한 쪽의 수이다. 나머지는 커서로 잇는다
         static constexpr int32 kMaxScoresOfCount    = 201;       ///< 계정 목록 조회의 상한이다. 친구 200 명과 나이다(`SocialLimit::kMaxFriend` + 1)
     };
 

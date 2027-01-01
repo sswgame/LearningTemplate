@@ -460,6 +460,16 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, assign, reply ) == AdminResult::Ok );
     SW_EXPECT_TRUE( ServiceSanctionStore::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), record._listChannel.size() );
+    // 맡는 채널 수는 채널 설정과 함께 는다 — 옛 상한 16 을 넘어도 모두 맡는다
+    constexpr uint32 kChannelCount = 40;
+    for ( uint32 number = 2; number <= kChannelCount; ++number )
+    {
+        assign._keyLow                 = 1000 + number;
+        assign._request._channelNumber = number;
+        SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, assign, reply ) == AdminResult::Ok );
+    }
+    SW_EXPECT_TRUE( ServiceSanctionStore::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t{ kChannelCount }, record._listChannel.size() );
 
     // 범위 제재 — Operator 상한(픽스처) 안은 되고, Super 가 건 더 긴 제재는 Operator 가 못 줄인다
     AdminCommand ban              = makeAdjust( kSuper, 0, 63 );

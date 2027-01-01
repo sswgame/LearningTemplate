@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -96,20 +97,20 @@ SW_TEST_CASE( SeaVoyageCatalogTest, ReadsShipsAndSitesAndRejectsDuplicates )
 }
 
 /**
- * @brief [SeaVoyageCatalogTest] 선원이나 떠 있는 포탄이 상태 본문의 칸을 넘을 수 있는 배는 읽기에서 거절한다 — 복제가 잘라 보낼 것이 없다
+ * @brief [SeaVoyageCatalogTest] 선원과 함포 수는 배 데이터가 정한다 — 옛 상한(선원 64, 포탄 64)을 넘는 배도 읽히고 그 판의 상태가 그대로 오간다
  */
-SW_TEST_CASE( SeaVoyageCatalogTest, RejectsShipsThatDoNotFitTheSnapshot )
+SW_TEST_CASE( SeaVoyageCatalogTest, BigShipsLoadAndTheirSnapshotRoundTrips )
 {
-    SW_EXPECT_LOG( "SeaVoyage.TooMuchCrew" );
-    sw::SeaVoyageCatalog crowded;
-    SW_EXPECT_FALSE( crowded.loadFromDetachedText( R"(<SeaVoyageCatalog currency="Doubloon"><Ship id="ark" name="Ark" crewCount="60"/><Upgrade id="hands" name="Hands" crew="5"/></SeaVoyageCatalog>)",
-                                                   "SeaVoyageCatalogTest" ) );
+    sw::SeaVoyageCatalog catalog;
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SeaVoyageCatalog currency="Doubloon"><Ship id="ark" name="Ark" cannonsPerSide="40" crewCount="200"/><Upgrade id="hands" name="Hands" crew="5"/></SeaVoyageCatalog>)",
+                                                  "SeaVoyageCatalogTest" ) );
 
-    SW_EXPECT_LOG( "SeaVoyage.TooManyBalls" );
-    sw::SeaVoyageCatalog broadside;
-    SW_EXPECT_FALSE( broadside.loadFromDetachedText( R"(<SeaVoyageCatalog currency="Doubloon"><Ship id="fort" name="Fort" cannonsPerSide="17"/></SeaVoyageCatalog>)", "SeaVoyageCatalogTest" ) );
-    sw::SeaVoyageCatalog fitting;
-    SW_EXPECT_TRUE( fitting.loadFromDetachedText( R"(<SeaVoyageCatalog currency="Doubloon"><Ship id="frigate" name="Frigate" cannonsPerSide="16" crewCount="64"/></SeaVoyageCatalog>)", "SeaVoyageCatalogTest" ) );
+    sw::SeaVoyageSnapshot snapshot;
+    snapshot._player._listCrew.resize( 200 );
+    snapshot._listBoarder.resize( 100 );
+    snapshot._listBall.resize( 300 );
+    snapshot._upgradeCount = 256;
+    sw::test::NetBodyTestUtil::expectPayloadRoundTrips( snapshot );
 }
 
 /**

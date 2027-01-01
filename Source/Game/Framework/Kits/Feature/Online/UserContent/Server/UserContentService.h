@@ -2,7 +2,7 @@
  * @file UserContentService.h
  * @brief 사용자 제작 콘텐츠 공유 서비스(서버)입니다. 올리기 · 목록 · 받기 · 신고 · 지우기를 저장소 작업으로 맡기고 완료에서 응답합니다.
  * @details - 프로토콜 표로 선다(`OnlineProtocolService`). 로그인 · 본문 상한 · 멱등 키는 기반이 먼저 거른다 — 모든 메서드가 로그인한 계정의 것이다.
- *          - 올리기는 종류(설정의 허용 목록)와 크기(설정 상한)를 저장소에 닿기 전에 가른다. 받지 않을 올리기는 올리기 창을 쓰지 않는다.
+ *          - 올리기는 종류(설정의 허용 목록)와 크기(서버 공용 상한 `OnlineLimitSettings::_maxUserContentBytes`)를 저장소에 닿기 전에 가른다. 받지 않을 올리기는 올리기 창을 쓰지 않는다.
  *          - 올리기와 신고는 계정마다 서버 전체 창(`SharedWindowCounter`)으로 센 뒤에 저장소로 간다. 캐시가 세지 못하면 거절한다(fail-closed).
  *            창이 찬 올리기는 이미 받은 것의 재전송인지만 저장소에서 본다. 답을 잃은 클라이언트가 같은 멱등 키로 다시 물으면 앞의 키를 받는다.
  *          - 저장 규칙(계정 상한 · 소유 확인 · 신고 큐)은 `UserContentStoreLogic` 에 있다.
@@ -19,6 +19,7 @@
 namespace sw
 {
     struct OnlineCallContext;
+    struct OnlineLimitSettings;
     struct UserContentCallInput;
 
     class CacheStoreRouter;
@@ -58,8 +59,8 @@ namespace sw
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
 
     private:
-        /** @brief 올리기 요청의 종류 · 크기를 설정과 견줍니다. 받을 수 있으면 Ok 입니다. */
-        [[nodiscard]] UserContentServiceResult validateUpload( const UserContentUploadRequest& request ) const;
+        /** @brief 올리기 요청의 종류(키트 설정) · 크기(호스트의 상한 @p limits)를 견줍니다. 받을 수 있으면 Ok 입니다. */
+        [[nodiscard]] UserContentServiceResult validateUpload( const OnlineLimitSettings& limits, const UserContentUploadRequest& request ) const;
         /** @brief 저장소 작업을 맡기고 완료에서 @p call 을 끝냅니다. 올리기 · 신고는 계정 창을 센 뒤에 온다. */
         template <typename TKey>
         void submitCall( OnlineServerCall<TKey> call, const UserContentCallInput& input, typename MethodOf<TKey>::Request request );

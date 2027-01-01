@@ -349,9 +349,10 @@ SW_TEST_CASE( PartyComponentTest, CoopSkillOpensAtTier )
     SW_EXPECT_FALSE( pParty->isCoopReady( hashed_string( "nobody" ) ) );
 }
 
-/** @brief [PartyComponentTest] 카탈로그의 영입 대상이 상한을 넘으면 알리고 넘는 것은 영입하지 않아, 복제가 잘라 보낼 일원이 없다 */
-SW_TEST_CASE( PartyComponentTest, RecruitsOverTheLimitAreRefused )
+/** @brief [PartyComponentTest] 영입 대상 수에 상한이 없다 — 예전 상한(32)을 넘는 카탈로그의 마지막 대상도 영입한다 */
+SW_TEST_CASE( PartyComponentTest, EveryRecruitOfABigCatalogCanJoin )
 {
+    constexpr uint32 kRecruitCount = 100;
     const auto makeID = []( uint32 index )
     {
         StringBuilder<constant::buffer::kMax256> id;
@@ -360,15 +361,14 @@ SW_TEST_CASE( PartyComponentTest, RecruitsOverTheLimitAreRefused )
     };
     const test::ScopedCharacterCatalog files;
     string                             characters;
-    for ( uint32 index = 0; index <= PartyComponent::kMaxMember; ++index )
+    for ( uint32 index = 0; index < kRecruitCount; ++index )
     {
         characters += Util::makeRecruit( files, makeID( index ).c_str(), "type=\"Companion\"" );
     }
-    SW_EXPECT_LOG( "Party.TooManyRecruits" );
     GameObjectManager     manager;
     PartyComponent* const pParty = Util::spawnCatalogParty( manager, files, "party_crowd.characters.xml", characters );
-    SW_EXPECT_TRUE( pParty->recruit( hashed_string( makeID( PartyComponent::kMaxMember - 1 ).c_str() ) ) == PartyResult::Joined );
-    SW_EXPECT_TRUE( pParty->recruit( hashed_string( makeID( PartyComponent::kMaxMember ).c_str() ) ) == PartyResult::ConditionFailed );
+    SW_EXPECT_TRUE( pParty->recruit( hashed_string( makeID( 0 ).c_str() ) ) == PartyResult::Joined );
+    SW_EXPECT_TRUE( pParty->recruit( hashed_string( makeID( kRecruitCount - 1 ).c_str() ) ) == PartyResult::Joined );
 }
 
 SW_TEST_FILE_END()

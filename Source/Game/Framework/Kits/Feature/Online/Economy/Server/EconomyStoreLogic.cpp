@@ -698,7 +698,8 @@ namespace sw
         const bool                    bItemStack = parsed.has_value() && parsed->getType() == LedgerAssetType::Item;
         if ( _pItemCatalog == nullptr || bItemStack == false )
             return false;
-        const ItemDef* const pDef = _pItemCatalog->find( hashed_string( parsed->getName() ) );
+        // 자산 id 는 요청에서 올 수 있다. 카탈로그의 이름은 모두 이름 표에 있으므로 없는 글은 없는 아이템이다
+        const ItemDef* const pDef = _pItemCatalog->find( hashed_string::findInterned( parsed->getName() ) );
         return pDef != nullptr && pDef->hasInstanceData();
     }
 
@@ -856,7 +857,7 @@ namespace sw
             if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                 return false;
             const bool bCurrent = read == ServiceStoreResult::Ok && record._periodIndex == offer.computeLimitPeriodIndex( now ) && record._count > 0;
-            if ( bCurrent && outListUse.size() < static_cast<size_t>( OnlineLimit::kMaxBalanceCount ) )
+            if ( bCurrent )
                 outListUse.push_back( EconomyPurchaseUse{ offer._id, record._count } );
         }
         return true;
@@ -1558,12 +1559,17 @@ namespace sw
         return ServiceCommitRunner::commitRemaining( connection, transaction );
     }
 
-    EconomyServiceResult EconomyStoreLogic::readWallet( IServiceStoreConnection& connection, uint64 accountID, EconomyWalletReply& outReply )
+    EconomyServiceResult EconomyStoreLogic::readWallet( IServiceStoreConnection& connection, uint64 accountID, const EconomyWalletRequest& request, EconomyWalletReply& outReply )
     {
-        outReply                      = EconomyWalletReply{};
-        const ServiceStoreResult read = LedgerStore::listBalances( connection, LedgerHolder::makeAccount( accountID ), outReply._listBalance );
+        outReply = EconomyWalletReply{};
+        optional<LedgerAssetID> afterAssetID;
+        if ( request._afterAssetID.isEmpty() == false )
+            afterAssetID = request._afterAssetID;
+        const ServiceStoreResult read = LedgerStore::listBalancePage( connection, LedgerHolder::makeAccount( accountID ), afterAssetID, EconomyWalletRequest::kMaxPageCount, outReply._listBalance );
         if ( read != ServiceStoreResult::Ok )
             return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
+        if ( outReply._listBalance.size() == static_cast<size_t>( EconomyWalletRequest::kMaxPageCount ) )
+            outReply._nextAssetID = outReply._listBalance.back()._assetID;
         // 가진 장비 개체의 상태를 함께 싣는다 — 거래로 받은 쪽이 무엇을 받았는지 본다
         for ( const LedgerBalance& balance : outReply._listBalance )
         {

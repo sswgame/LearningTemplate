@@ -444,6 +444,7 @@ namespace sw
         , _bTextureETC2{ SW_FALSE }
         , _bDepthClipControl{ SW_FALSE }
         , _bTimestampQuery{ SW_FALSE }
+        , _bRG11B10Renderable{ SW_FALSE }
         , _reservedFeature{ 0 }
     {
     }
@@ -549,6 +550,7 @@ namespace sw
         _bTextureFormatsTier1 = enableOptional( WGPUFeatureName_TextureFormatsTier1 );
         _bDepthClipControl    = enableOptional( WGPUFeatureName_DepthClipControl );
         _bTimestampQuery      = enableOptional( WGPUFeatureName_TimestampQuery ); // GPU 패스 시간(브라우저는 기본 100 µs 단위로 거칠게 준다 — 명세의 정밀도 제한)
+        _bRG11B10Renderable   = enableOptional( WGPUFeatureName_RG11B10UfloatRenderable );
 
         // 한도는 어댑터가 주는 최대를 그대로 요구한다. 쿠킹한 셰이더는 단계 한도(텍스처 16 · 저장 버퍼 8, https://www.w3.org/TR/webgpu/#limits 의 기본값)를 쿠킹 검사가 지킨다.
         // 기본 한도를 넘는 것은 쿠킹하지 않는 개발 전용 메시지 변형(-gv_gpuMessages)뿐이다. 메시지 링 u7 이 더해져 컬링이 저장 버퍼 9 개가 된다(픽셀 단계도 한 칸 더 쓴다).
@@ -995,6 +997,7 @@ namespace sw
             return caps;
         // 버퍼 묶기 한도는 GPUSize64 다(https://www.w3.org/TR/webgpu/#limits). 버퍼 크기가 32 비트라 그 안으로 자른다.
         constexpr uint64 kUInt32Max               = ~uint32{ 0 };
+        caps._bR11G11B10Attachment                = _bRG11B10Renderable;
         caps._limits._maxComputeSharedMemoryBytes = _limits.maxComputeWorkgroupStorageSize;
         caps._limits._maxConstantBufferBytes      = static_cast<uint32>( MathUtil::min( static_cast<uint64>( _limits.maxUniformBufferBindingSize ), kUInt32Max ) );
         caps._limits._maxStorageBufferBytes       = static_cast<uint32>( MathUtil::min( static_cast<uint64>( _limits.maxStorageBufferBindingSize ), kUInt32Max ) );
@@ -1015,6 +1018,11 @@ namespace sw
         if ( row._requiredFeature == WGPUFeatureName_TextureCompressionASTC && _bTextureASTC == SW_FALSE )
             return WGPUTextureFormat_Undefined;
         if ( row._requiredFeature == WGPUFeatureName_TextureCompressionETC2 && _bTextureETC2 == SW_FALSE )
+            return WGPUTextureFormat_Undefined;
+        // WebGPU 는 압축 텍스처의 크기가 블록의 배수여야 한다(https://gpuweb.github.io/gpuweb/#texture-creation). 쿠킹은 4 의 배수만 보장하므로 4 를 넘는 블록(ASTC 6x6)은 받지 않는다 —
+        // 그 형식이 든 묶음은 탈락하고 다음 묶음(ETC2)을 고른다(`TextureFormatFamily::selectFamily`).
+        // shortcut: 모바일 브라우저가 ASTC 를 쓰지 않는다. `texture-compression-unaligned` 를 켜거나 웹 전용 ASTC 4x4 묶음이 필요해지면 올린다.
+        if ( RHIFormatInfo::getBlockInfo( format )._blockWidth > 4 )
             return WGPUTextureFormat_Undefined;
         return row._wgpuFormat;
     }

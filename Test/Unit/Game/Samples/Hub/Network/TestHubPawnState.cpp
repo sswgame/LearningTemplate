@@ -1,4 +1,4 @@
-// HubPickupStateTest — 바닥에 놓인 것의 복제 상태는 가장 긴 이름 · 경로도 복제 객체 하나에 들고, NaN · 긴 이름은 쓰지 않는다(nogpu).
+// HubPickupStateTest — 바닥에 놓인 것의 복제 상태는 긴 이름 · 경로도 그대로 왕복하고, NaN 은 쓰지 않는다(nogpu).
 // HubTameableStateTest — 길들일 수 있는 생물의 복제 상태는 길든 값 · 주인 · 자리가 왕복하고 복제 객체 하나에 든다(nogpu).
 // HubPawnStateTest — 허브 폰의 소유자 상태는 칸 선언이 바이트를 정한다: 왕복이 비트까지 같고, NaN · 잘린 바이트는 거절하며, 재조정 판정은 몸(걷기 · 말)과 자리를 본다(nogpu).
 #include "pch.h"
@@ -56,7 +56,7 @@ SW_TEST_CASE( HubPawnStateTest, OwnerStateRoundTripsExactly )
     const HubPawnState sent = makeRidingState();
     vector<uint8>      bytes;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
-    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
+    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxInlineStateBytes );
     HubPawnState received;
     SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
     SW_EXPECT_TRUE( received._walk._motion._position == sent._walk._motion._position );
@@ -77,16 +77,16 @@ SW_TEST_CASE( HubPawnStateTest, PawnBitsByField )
     SW_EXPECT_EQUAL( 4 * 96 + 32 + 3 + 1 + 128, owner.computeTotalBits( "_walk._motion." ) );
     SW_EXPECT_EQUAL( 5 + 3 * 96 + 7 * 32 + 20 + 8, owner.computeTotalBits( "_walk._traversal." ) );
     SW_EXPECT_EQUAL( 96 + 2 * 32 + 3 + 3 + 1, owner.computeTotalBits( "_ride." ) );
-    SW_EXPECT_EQUAL( 1433, owner.computeTotalBits( {} ) ); // 180 바이트
+    SW_EXPECT_EQUAL( 1445, owner.computeTotalBits( {} ) ); // 181 바이트
 
     const test::LayoutBitReport pose = test::LayoutBitReport::make( ReplicatedLayout::requireSchema<HubPawnPose>(), HubPawnPose{} );
     pose.log( "HubPawnPose" );
     SW_EXPECT_EQUAL( 3 * 23, pose.computeTotalBits( "_position" ) );
     SW_EXPECT_EQUAL( 13, pose.computeTotalBits( "_yaw" ) );
-    SW_EXPECT_EQUAL( 102, pose.computeTotalBits( {} ) ); // 13 바이트
+    SW_EXPECT_EQUAL( 125, pose.computeTotalBits( {} ) ); // 16 바이트
 }
 
-/** @brief [HubPawnStateTest] 걷는 동안의 소유자 상태는 확인된 기준에서 바뀐 조각만 가고(통째는 180 바이트), 멈춰 있으면 조각이 하나도 가지 않는다. */
+/** @brief [HubPawnStateTest] 걷는 동안의 소유자 상태는 확인된 기준에서 바뀐 조각만 가고(통째는 181 바이트), 멈춰 있으면 조각이 하나도 가지 않는다. */
 SW_TEST_CASE( HubPawnStateTest, WalkingOwnerStateSendsOnlyTheChangedChunks )
 {
     HubPawnState state;
@@ -96,7 +96,7 @@ SW_TEST_CASE( HubPawnStateTest, WalkingOwnerStateSendsOnlyTheChangedChunks )
     NetOwnerState ownerState;
     ownerState._bPresent = true;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( state, ownerState._buffer ) );
-    SW_EXPECT_EQUAL( size_t{ 180 }, ownerState._buffer.size() );
+    SW_EXPECT_EQUAL( size_t{ 181 }, ownerState._buffer.size() );
 
     const vector<NetObjectState> listWorld{};
     const vector<uint32>         listRelevant{};
@@ -106,14 +106,14 @@ SW_TEST_CASE( HubPawnStateTest, WalkingOwnerStateSendsOnlyTheChangedChunks )
     NetSentSnapshot              second;
     vector<uint8>                listCurrent;
     NetSnapshot::writeDelta( NetSnapshot::DeltaSource{ listWorld, listRelevant, listOrder, ownerState, 1, 0 }, nullptr, 1000, body, first, listCurrent );
-    SW_EXPECT_TRUE( body._ownerChangedChunk.empty() );
+    SW_EXPECT_TRUE( body._ownerChangedGroup.empty() );
     SW_EXPECT_TRUE( body._ownerState._buffer == ownerState._buffer );
 
     NetSnapshot::writeDelta( NetSnapshot::DeltaSource{ listWorld, listRelevant, listOrder, ownerState, 2, 0 }, &first, 1000, body, second, listCurrent );
-    SW_EXPECT_EQUAL( 45u, body._ownerChangedChunk.size() );
+    SW_EXPECT_EQUAL( 6u, body._ownerChangedGroup.size() ); // 조각 46 개를 여덟씩 묶었다
     SW_EXPECT_TRUE( body._ownerState._buffer.empty() ); // 멈춰 있다
 
-    // 자리 둘 · 걷는 속도 둘은 조각 하나씩, 조각 경계에 걸친 이동기 속도 둘 · 요는 조각 둘씩이다.
+    // 자리 둘 · 걷는 속도 둘은 조각 하나씩, 조각 경계에 걸친 이동기 속도 둘 · 요는 조각 둘씩이다. 묶음마다 마스크 한 바이트가 더 든다.
     state._walk._motion._position     = float3{ 12.625f, 0.05f, -32.875f };
     state._walk._motion._walkVelocity = float3{ 1.5f, 0.0f, 3.5f };
     state._walk._velocity             = float3{ 1.5f, 0.0f, 3.5f };
@@ -121,25 +121,34 @@ SW_TEST_CASE( HubPawnStateTest, WalkingOwnerStateSendsOnlyTheChangedChunks )
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( state, ownerState._buffer ) );
     NetSnapshot::writeDelta( NetSnapshot::DeltaSource{ listWorld, listRelevant, listOrder, ownerState, 3, 0 }, &second, 1000, body, first, listCurrent );
     SW_EXPECT_TRUE( body._ownerState._buffer.empty() == false );
-    SW_EXPECT_TRUE( body._ownerState._buffer.size() <= size_t{ 10 * 4 } );
+    SW_EXPECT_TRUE( body._ownerState._buffer.size() <= size_t{ 10 * 4 + 6 } );
 }
 
-/** @brief [HubPawnStateTest] NaN · 범위 밖 탈것 번호는 쓰지 않고, 잘린 바이트는 읽지 않는다 */
+/** @brief [HubPawnStateTest] 결함: 탈것 번호가 네 비트라 탈것을 여덟 마리보다 많이 놓은 콘텐츠가 서지 못했다 */
+SW_TEST_CASE( HubPawnStateTest, MountNumberPastTheOldCapRoundTrips )
+{
+    HubPawnState sent = makeRidingState();
+    sent._mountNumber = 300;
+    vector<uint8> bytes;
+    HubPawnState  received;
+    SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
+    SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
+    SW_EXPECT_EQUAL( uint16{ 300 }, received._mountNumber );
+}
+
+/** @brief [HubPawnStateTest] NaN 은 쓰지 않고, 잘린 바이트는 읽지 않는다 */
 SW_TEST_CASE( HubPawnStateTest, BrokenStatesAreRefused )
 {
     vector<uint8> bytes;
     HubPawnState  broken              = makeRidingState();
     broken._walk._motion._position._x = std::numeric_limits<float32>::quiet_NaN();
     SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( broken, bytes ) );
-    HubPawnState badMount = makeRidingState();
-    badMount._mountNumber = static_cast<uint8>( HubPawnReplicationComponent::kMaxMount + 1u );
-    SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( badMount, bytes ) );
 
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( makeRidingState(), bytes ) );
     const vector<uint8> truncated( bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>( bytes.size() / 2 ) );
     HubPawnState        received;
     SW_EXPECT_FALSE( ReplicatedLayout::readFullBytes( truncated, received ) );
-    SW_EXPECT_EQUAL( uint8{ 0 }, received._mountNumber ); // 실패하면 값을 바꾸지 않는다
+    SW_EXPECT_EQUAL( uint16{ 0 }, received._mountNumber ); // 실패하면 값을 바꾸지 않는다
 }
 
 /** @brief [HubPawnStateTest] 재조정 판정 — 타고 있는 동안은 말의 자리만, 타고 내림이 갈리면 늘 다르다 */
@@ -196,17 +205,17 @@ SW_TEST_CASE( HubPawnStateTest, FloorTickOffsetStaysUntilTheClocksDrift )
     SW_EXPECT_EQUAL( 0, offset._offset ); // 모르면 차이를 그대로 더하는 그리기 시각이 입력 틱이 된다
 }
 
-/** @brief [HubPickupStateTest] 상한까지 찬 이름 · 경로가 복제 객체 상한 안에서 왕복한다 */
-SW_TEST_CASE( HubPickupStateTest, LargestStateFitsOneNetObject )
+/** @brief [HubPickupStateTest] 예전 글자 상한(64 · 160)을 넘는 이름 · 경로가 복제 객체 상한 안에서 왕복한다 */
+SW_TEST_CASE( HubPickupStateTest, LongNamesFitOneNetObject )
 {
     HubPickupState sent;
     sent._position      = float3{ 12.5f, 0.25f, -33.75f };
-    sent._name          = string( size_t{ 64 }, 'n' );
-    sent._prefabPath    = string( size_t{ 160 }, 'p' );
+    sent._name          = string( size_t{ 300 }, 'n' );
+    sent._prefabPath    = string( size_t{ 600 }, 'p' );
     sent._teleportCount = 255;
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
-    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
+    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetStateDelta::getMaxStateBytes() );
     HubPickupState received;
     SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
     SW_EXPECT_TRUE( float3::getDistance( received._position, sent._position ) < 0.02f );
@@ -215,7 +224,7 @@ SW_TEST_CASE( HubPickupStateTest, LargestStateFitsOneNetObject )
     SW_EXPECT_EQUAL( sent._teleportCount, received._teleportCount );
 }
 
-/** @brief [HubPickupStateTest] 월드 범위 밖의 자리는 경계로 잘라 쓰고(`Step` 을 적은 실수, `LayoutFieldCodec`), NaN 자리와 상한을 넘는 이름은 쓰지 않는다 */
+/** @brief [HubPickupStateTest] 월드 범위 밖의 자리는 경계로 잘라 쓰고(`Step` 을 적은 실수, `LayoutFieldCodec`), NaN 자리는 쓰지 않는다 */
 SW_TEST_CASE( HubPickupStateTest, OutOfRangePositionClampsAndBrokenStatesAreRefused )
 {
     vector<uint8>  bytes;
@@ -228,12 +237,9 @@ SW_TEST_CASE( HubPickupStateTest, OutOfRangePositionClampsAndBrokenStatesAreRefu
     HubPickupState broken;
     broken._position._y = std::numeric_limits<float32>::quiet_NaN();
     SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( broken, bytes ) );
-    HubPickupState longName;
-    longName._name = string( size_t{ 65 }, 'n' );
-    SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( longName, bytes ) );
 }
 
-/** @brief [HubTameableStateTest] 길든 상태 · 주인 · 큰 누적 경험치 · 굴린 크기 · 가장 많이 입은 장비가 왕복하고 복제 객체 하나에 든다 */
+/** @brief [HubTameableStateTest] 길든 상태 · 주인 · 큰 누적 경험치 · 굴린 크기 · 가장 많이 입은 장비가 왕복한다 */
 SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
 {
     HubTameableState sent;
@@ -248,13 +254,14 @@ SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
     sent._teleportCount        = 255;
     sent._look._seed           = 0xFFFFFFFFu;
     sent._look._scale          = 1.137f;
-    for ( uint32 index = 0; index < 20; ++index ) // `_listWorn` 의 상한
+    for ( uint32 index = 0; index < 300; ++index ) // 장비칸 수에 상한이 없다(예전 상한 24)
     {
         sent._look._listWorn.push_back( CharacterWornItem{ 0xFFFFFF00u + index, 0xFFFF0000u + index } );
     }
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
-    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
+    SW_EXPECT_TRUE( bytes.size() > size_t{ 255 } ); // 예전 상한을 넘는 상태다 — 그때는 이 객체가 통째로 전송에서 빠졌다
+    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetStateDelta::getMaxStateBytes() );
     HubTameableState received;
     SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
     SW_EXPECT_TRUE( float3::getDistance( received._position, sent._position ) < 0.02f );
@@ -269,9 +276,6 @@ SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
     SW_EXPECT_EQUAL( sent._look._seed, received._look._seed );
     SW_EXPECT_TRUE( received._look._scale == sent._look._scale ); // 캡슐 크기라 깎지 않는다
     SW_EXPECT_TRUE( received._look._listWorn == sent._look._listWorn );
-
-    sent._look._listWorn.push_back( CharacterWornItem{} );
-    SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( sent, bytes ) ); // 상한을 넘는 장비는 잘라 보내지 않는다
 }
 
 SW_TEST_FILE_END()

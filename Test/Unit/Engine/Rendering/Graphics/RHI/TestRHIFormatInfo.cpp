@@ -2,11 +2,32 @@
 
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 
+#include "Engine/Data/Asset/Image/DDSFormat.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestRHIFormatInfo )
 
 using namespace sw;
+
+/**
+ * @brief [RHIFormatInfoTest] 쿠킹 변형 형식(ASTC · ETC2 계열)은 모두 DDS 번호가 있고 그 번호가 같은 형식으로 돌아온다
+ * @details 변이: 형식 목록의 변형 DDS 번호를 0 으로 둔다.
+ */
+SW_TEST_CASE( RHIFormatInfoTest, EveryMobileFormatHasItsOwnDDSNumber )
+{
+    for ( const RHIFormat format : EnumRange<RHIFormat>{} )
+    {
+        const RHIBlockCompression compression = RHIFormatInfo::getCompression( format );
+        if ( compression != RHIBlockCompression::ASTC && compression != RHIBlockCompression::ETC2 )
+            continue;
+        const optional<uint32> number = DDSFormat::findDXGIFormatOf( format );
+        SW_REQUIRE_TRUE( number.has_value() );
+        const DDSFormatRow* pRow = DDSFormat::findRow( *number );
+        SW_REQUIRE_TRUE( pRow != nullptr );
+        SW_EXPECT_TRUE( pRow->_format == format );
+    }
+}
 
 /** @brief [RHIFormatInfoTest] 표가 예전 손 표(블록 · 렌더 가능 · 깊이 · 실수)와 같은 답을 냅니다. */
 SW_TEST_CASE( RHIFormatInfoTest, RowsAnswerTheFormatFacts )
@@ -23,12 +44,18 @@ SW_TEST_CASE( RHIFormatInfoTest, RowsAnswerTheFormatFacts )
     SW_EXPECT_FALSE( RHIFormatInfo::isDepth( RHIFormat::R32_FLOAT ) );
     SW_EXPECT_TRUE( RHIFormatInfo::isFloatTexel( RHIFormat::R32G32_FLOAT ) );
     SW_EXPECT_FALSE( RHIFormatInfo::isFloatTexel( RHIFormat::BC6H_UF16 ) );
+
+    SW_EXPECT_EQUAL( 6u, RHIFormatInfo::getBlockInfo( RHIFormat::ASTC_6x6_UNORM )._blockWidth );
+    SW_EXPECT_TRUE( RHIFormatInfo::getCompression( RHIFormat::ASTC_6x6_UNORM ) == RHIBlockCompression::ASTC );
+    SW_EXPECT_TRUE( RHIFormatInfo::getCompression( RHIFormat::EAC_RG11_UNORM ) == RHIBlockCompression::ETC2 );
+    SW_EXPECT_TRUE( RHIFormatInfo::getCompression( RHIFormat::BC7_UNORM_SRGB ) == RHIBlockCompression::BC );
+    SW_EXPECT_TRUE( RHIFormatInfo::getCompression( RHIFormat::R8_UNORM ) == RHIBlockCompression::Raw );
 }
 
 /** @brief [RHIFormatInfoTest] sRGB 짝은 서로를 가리키고 블록이 같으며, 짝이 없는 형식은 sRGB 로 바꾸지 못합니다. sRGB 형식은 첨부로 만들지 않습니다. */
 SW_TEST_CASE( RHIFormatInfoTest, ColorSpacePairsRoundTrip )
 {
-    const RHIFormat arrLinear[] = { RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM, RHIFormat::BC1_UNORM, RHIFormat::BC2_UNORM, RHIFormat::BC3_UNORM, RHIFormat::BC7_UNORM, RHIFormat::ASTC_4x4_UNORM, RHIFormat::ETC2_RGBA8_UNORM };
+    const RHIFormat arrLinear[] = { RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM, RHIFormat::BC1_UNORM, RHIFormat::BC2_UNORM, RHIFormat::BC3_UNORM, RHIFormat::BC7_UNORM, RHIFormat::ASTC_4x4_UNORM, RHIFormat::ASTC_6x6_UNORM, RHIFormat::ETC2_RGBA8_UNORM };
     for ( const RHIFormat linear : arrLinear )
     {
         const optional<RHIFormat> srgb = RHIFormatInfo::toSRGB( linear );
@@ -60,6 +87,8 @@ SW_TEST_CASE( RHIFormatInfoTest, ListKeepsTheFormatNumbers )
     SW_EXPECT_EQUAL( 16u, static_cast<uint32>( RHIFormat::R16G16_SNORM ) );
     SW_EXPECT_EQUAL( 23u, static_cast<uint32>( RHIFormat::R10G10B10A2_UNORM ) );
     SW_EXPECT_EQUAL( 31u, static_cast<uint32>( RHIFormat::ETC2_RGBA8_UNORM_SRGB ) );
+    SW_EXPECT_EQUAL( 33u, static_cast<uint32>( RHIFormat::ASTC_6x6_UNORM_SRGB ) );
+    SW_EXPECT_EQUAL( 34u, static_cast<uint32>( RHIFormat::R11G11B10_FLOAT ) );
 }
 
 namespace

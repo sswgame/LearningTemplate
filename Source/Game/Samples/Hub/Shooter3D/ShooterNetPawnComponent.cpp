@@ -204,7 +204,7 @@ namespace sw
             PawnBasedPosition& floor = _component._floor;
             float3             floorPosition;
             float32            floorYaw = 0.0f;
-            floor._number               = current._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _component._listFloorScratch, current._position ) : uint8{ 0 };
+            floor._number               = current._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _component._listFloorScratch, current._position ) : uint16{ 0 };
             const bool bRiding          = floor._number != 0 && _floorTick.has_value() && _pGameMode->tryComputeFloorPose( floor._number, _component.computeFloorTime( *_floorTick ), floorPosition, floorYaw );
             if ( bRiding )
                 floor._localPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, current._position );
@@ -680,7 +680,7 @@ namespace sw
             float32                         floorYaw = 0.0f;
             if ( pGameMode != nullptr )
                 computeFloorSteps( *pGameMode, pawn._floorTick, _listFloorScratch );
-            const uint8 floorNumber = pGameMode != nullptr && state._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, move._position ) : uint8{ 0 };
+            const uint16 floorNumber = pGameMode != nullptr && state._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, move._position ) : uint16{ 0 };
             if ( floorNumber != 0 && pGameMode->tryComputeFloorPose( floorNumber, computeFloorTime( pawn._floorTick ), floorPosition, floorYaw ) )
             {
                 state._position    = ShooterFloorStep::toLocal( floorPosition, floorYaw, move._position );
@@ -939,7 +939,7 @@ namespace sw
             float32                         floorYaw = 0.0f;
             if ( pArena != nullptr )
                 computeFloorSteps( *pArena, pawn._floorTick, _listFloorScratch );
-            const uint8 floorNumber = pArena != nullptr && pMovement->isOnGround() ? ShooterFloorStep::findNumber( _listFloorScratch, record._position ) : uint8{ 0 };
+            const uint16 floorNumber = pArena != nullptr && pMovement->isOnGround() ? ShooterFloorStep::findNumber( _listFloorScratch, record._position ) : uint16{ 0 };
             if ( floorNumber != 0 && pArena->tryComputeFloorPose( floorNumber, computeFloorTime( pawn._floorTick ), floorPosition, floorYaw ) )
             {
                 record._position    = ShooterFloorStep::toLocal( floorPosition, floorYaw, record._position );
@@ -1164,8 +1164,8 @@ namespace sw
     {
         ShooterAvatarPose _pose{};
         float3            _floorLocalPosition{}; ///< 디딘 바닥 기준 발(바닥 밖이면 0)
+        uint16            _floorNumber{ 0 };     ///< 디딘 바닥(0 이면 없다)
         uint8             _weaponIndex{ 0 };
-        uint8             _floorNumber{ 0 }; ///< 디딘 바닥(0 이면 없다)
     };
 
     bool ShooterNetPawnComponent::trySampleRemotePawn( uint32 netObjectID, RemotePawnSample& outSample ) const
@@ -1417,7 +1417,7 @@ namespace sw
                 return false;
             float3  floorPosition;
             float32 floorYaw = 0.0f;
-            if ( pGameMode == nullptr || pGameMode->tryComputeFloorPose( static_cast<uint8>( record._frameNumber ), seconds, floorPosition, floorYaw ) == false )
+            if ( pGameMode == nullptr || pGameMode->tryComputeFloorPose( static_cast<uint16>( record._frameNumber ), seconds, floorPosition, floorYaw ) == false )
                 return true; // 그 바닥은 사라졌다 — 쏜 사람의 화면에도 없다
             record._position    = ShooterFloorStep::toAbsolute( floorPosition, floorYaw, record._position );
             record._frameNumber = 0;

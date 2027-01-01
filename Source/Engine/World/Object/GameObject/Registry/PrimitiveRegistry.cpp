@@ -64,7 +64,8 @@ namespace sw
     void PrimitiveRegistry::recordMeshSetChange( uint32 slot )
     {
         markSetDirty();
-        _listMeshChangeGeneration[slot] = ++_meshChangeGeneration;
+        _listMeshChangeGeneration[slot]      = ++_meshChangeGeneration;
+        _listMeshStateChangeGeneration[slot] = _meshChangeGeneration;
     }
 
     void PrimitiveRegistry::growMeshRegion()
@@ -76,6 +77,7 @@ namespace sw
         _listPrimitiveSerial.resize( newCount, 0u );
         // 아래에서 더티 비트를 버린다 — 버린 표시를 잃지 않게 모든 칸이 바뀐 것으로 친다(늘리기는 두 배씩이라 드물다).
         _listMeshChangeGeneration.assign( newCount, ++_meshChangeGeneration );
+        _listMeshStateChangeGeneration.assign( newCount, _meshChangeGeneration );
         // 스택이라 끝에서 꺼낸다 — 작은 번호부터 쓰이게 큰 번호를 먼저 넣는다. 빈 스택일 때만 부르므로(`add`) 새 칸 수가 곧 총량이다.
         SW_ASSERT( _freePrimitiveSlot.empty() );
         for ( uint32 slot = newCount; slot > oldCount; --slot )
@@ -469,8 +471,9 @@ namespace sw
         VectorUtil::resizeForOverwrite( outListStateSlot, stateCount );
         VectorUtil::resizeForOverwrite( outListTransformSlot, transformCount );
         ++_meshChangeGeneration;
-        recordMeshChanges( outListStateSlot );
-        recordMeshChanges( outListTransformSlot );
+        recordMeshChanges( outListStateSlot, _listMeshChangeGeneration );
+        recordMeshChanges( outListStateSlot, _listMeshStateChangeGeneration );
+        recordMeshChanges( outListTransformSlot, _listMeshChangeGeneration );
     }
 
     void PrimitiveRegistry::markMeshChanged( const vector<uint32>& listSlot )
@@ -479,20 +482,23 @@ namespace sw
             return;
         scoped_lock<mutex> lock{ _mutex };
         ++_meshChangeGeneration;
-        const uint32  slotCount         = static_cast<uint32>( _listMeshChangeGeneration.size() );
-        uint64* const pChangeGeneration = _listMeshChangeGeneration.data();
+        const uint32  slotCount              = static_cast<uint32>( _listMeshChangeGeneration.size() );
+        uint64* const pChangeGeneration      = _listMeshChangeGeneration.data();
+        uint64* const pStateChangeGeneration = _listMeshStateChangeGeneration.data();
         for ( const uint32 slot : listSlot )
         {
-            if ( slot < slotCount )
-                pChangeGeneration[slot] = _meshChangeGeneration;
+            if ( slot >= slotCount )
+                continue;
+            pChangeGeneration[slot]      = _meshChangeGeneration;
+            pStateChangeGeneration[slot] = _meshChangeGeneration;
         }
     }
 
-    void PrimitiveRegistry::recordMeshChanges( const vector<uint32>& listSlot )
+    void PrimitiveRegistry::recordMeshChanges( const vector<uint32>& listSlot, vector<uint64>& inoutListGeneration )
     {
         // 목록은 오름차순이고 메시 칸이 인스턴스 항목보다 앞이다.
-        const uint32  slotCount         = static_cast<uint32>( _listMeshChangeGeneration.size() );
-        uint64* const pChangeGeneration = _listMeshChangeGeneration.data();
+        const uint32  slotCount         = static_cast<uint32>( inoutListGeneration.size() );
+        uint64* const pChangeGeneration = inoutListGeneration.data();
         for ( const uint32 slot : listSlot )
         {
             if ( slot >= slotCount )
@@ -503,28 +509,40 @@ namespace sw
 
     bool PrimitiveRegistry::collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outListSlot, bool bIncludePending ) const
     {
+        return collectChangedSlots( _listMeshChangeGeneration, sinceGeneration, bIncludePending, bIncludePending, outListSlot );
+    }
+
+    bool PrimitiveRegistry::collectMeshStateChanges( uint64 sinceGeneration, vector<uint32>& outListSlot ) const
+    {
+        return collectChangedSlots( _listMeshStateChangeGeneration, sinceGeneration, true, false, outListSlot );
+    }
+
+    bool PrimitiveRegistry::collectChangedSlots( const vector<uint64>& listGeneration, uint64 sinceGeneration, bool bStatePending, bool bTransformPending, vector<uint32>& outListSlot ) const
+    {
         outListSlot.clear();
         // 다른 레지스트리의 세대(앞 구간이든 뒤 구간이든)는 이 칸 세대로 거슬러 갈 수 없다 — 다시 만든다.
         const bool bOtherRegistry = sinceGeneration < _meshChangeGenerationStart || sinceGeneration > _meshChangeGeneration;
         if ( bOtherRegistry )
             return false;
-        const bool bScanPending = bIncludePending && hasDirty();
+        const bool bScanPending = ( bStatePending || bTransformPending ) && hasDirty();
         if ( sinceGeneration == _meshChangeGeneration && bScanPending == false )
             return true;
         // 지난 변경과 대기 중인 더티를 칸 순서로 한 번에 본다 — 따로 모아 덧붙이면 움직이는 칸마다 두 번 담겨 정렬이 프레임 비용이 된다.
         constexpr uint32 kSlotsPerWord = 64u;
-        const uint32     slotCount     = static_cast<uint32>( _listMeshChangeGeneration.size() );
+        const uint32     slotCount     = static_cast<uint32>( listGeneration.size() );
         const uint32     pendingCount  = bScanPending ? MathUtil::min( slotCount, _dirtyFlagCapacity ) : 0u;
         // 칸 전체를 프레임마다 훑는다 — 검사 빌드의 `vector` 접근(원소마다 원자 갱신 둘)이 훑기보다 비싸 주소를 한 번만 뜨고, 고르는 칸은 분기 없이 적는다.
-        const uint64* const pChangeGeneration = _listMeshChangeGeneration.data();
+        const uint64* const pChangeGeneration = listGeneration.data();
         outListSlot.resize( slotCount );
         uint32* const pOutSlot = outListSlot.data();
         uint32        outCount = 0;
         for ( uint32 wordStart = 0; wordStart < slotCount; wordStart += kSlotsPerWord )
         {
-            const uint32 wordIndex = wordStart / kSlotsPerWord;
-            const uint64 pending   = wordStart < pendingCount ? _arrDirtyWord[wordIndex].load( std::memory_order_acquire ) | _arrTransformDirtyWord[wordIndex].load( std::memory_order_acquire ) : 0u;
-            const uint32 wordEnd   = MathUtil::min( wordStart + kSlotsPerWord, slotCount );
+            const uint32 wordIndex        = wordStart / kSlotsPerWord;
+            const uint64 statePending     = bStatePending && wordStart < pendingCount ? _arrDirtyWord[wordIndex].load( std::memory_order_acquire ) : 0u;
+            const uint64 transformPending = bTransformPending && wordStart < pendingCount ? _arrTransformDirtyWord[wordIndex].load( std::memory_order_acquire ) : 0u;
+            const uint64 pending          = statePending | transformPending;
+            const uint32 wordEnd          = MathUtil::min( wordStart + kSlotsPerWord, slotCount );
             for ( uint32 slot = wordStart; slot < wordEnd; ++slot )
             {
                 const bool bPending = slot < pendingCount && ( ( pending >> ( slot - wordStart ) ) & 1u ) != 0u;

@@ -16,6 +16,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Identity/IDAllocator.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
@@ -51,7 +52,7 @@ namespace sw
     struct MinigameStateBody
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = MinigameNetMessage::kMaxEntry )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<MinigameNetEntry> _listEntry{};
     };
 
@@ -73,8 +74,7 @@ namespace sw
                                            NetMessageBodyDesc<struct MinigameNetStateMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MinigameStateBody>,
                                            NetLimitedMessageDesc<NetMessageBodyDesc<struct MinigameNetReadyMessage, 1, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, MinigameReadyBody>, NetRequestLimit::kCommand>>;
 
-        static constexpr uint32 kMaxEntry      = 16; ///< 목록의 상한 — 쌓는 깊이 한도보다 넉넉하다
-        static constexpr int32  kMaxNameLength = 64; ///< 미니게임 이름의 상한(바이트)
+        static constexpr int32 kMaxNameLength = 64; ///< 미니게임 이름의 상한(바이트)
 
         /** @brief 미니게임 이름으로 받을 수 있는 글이면 true 입니다(`[a-z0-9_]`, 1 ~ `kMaxNameLength`) — 이름은 파일 경로가 된다. */
         [[nodiscard]] static SW_GAME_API bool isValidName( string_view name );
@@ -93,7 +93,7 @@ namespace sw
         /**
          * @brief 들어간 하위 레벨을 목록 끝에 더합니다. 짓기를 이미 시작했으면 @p bReleased 다.
          * @param deadline 준비를 기다리는 끝 시각(엔진 시계)입니다.
-         * @return 이름이 받을 수 없는 글이거나, 이미 있거나, 목록이 찼으면 오류를 남기고 false 입니다.
+         * @return 이름이 받을 수 없는 글이거나, 이미 있으면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool addEntry( string_view name, const SubLevelPlacement& placement, bool bReleased, MonotonicNanoseconds deadline );
         /** @brief 나온 하위 레벨을 뺍니다. 없으면 할 일이 없습니다. */

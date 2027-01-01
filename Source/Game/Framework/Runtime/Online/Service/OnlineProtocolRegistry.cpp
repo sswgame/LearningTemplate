@@ -5,6 +5,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Game/Framework/Runtime/Online/Service/OnlineLimitSettings.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 namespace sw
@@ -52,7 +53,7 @@ namespace sw
     uint64 OnlineProtocolRegistry::computeSchemaHash()
     {
         Hasher hasher;
-        hasher.add( OnlineProtocolConstant::kBaseVersion );
+        hasher.add( OnlineProtocolConstant::kBaseVersion ).add( LayoutSerializer::getSchemaHash<OnlineLimitSettings>() ); // Hello 답의 몸도 스키마 결합형이다
         for ( const OnlineProtocolEntry* pEntry : OnlineProtocolEntry::getEntries().getItems() )
         {
             hasher.add( pEntry->_methodRange ).add( pEntry->_pComputeMethodHash() ).add( pEntry->_pComputeMessageHash() );

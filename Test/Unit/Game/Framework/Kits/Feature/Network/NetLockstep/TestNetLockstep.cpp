@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
+
 #include "Core/Container/map.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
@@ -14,6 +16,8 @@
 #include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
+#include "Unit/Engine/Network/Session/ScopedNetStateLimit.h"
+#include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetInboundReader.h"
@@ -122,9 +126,11 @@ namespace
         public:
             DuelGame _game;
             int32    _faultFrame{ -1 }; ///< 이 프레임을 지나면 자리를 1 어긋나게 한다(한쪽만 다른 판정)
+            size_t   _extraBytes{ 0 };  ///< 상태에 끼우는 바이트 수(큰 판). 자리와 프레임 번호 사이에 둔다
             void     saveState( vector<uint8>& outStateBuffer ) override
             {
                 _game.saveState( outStateBuffer );
+                outStateBuffer.resize( outStateBuffer.size() + _extraBytes, uint8{ 0x5A } );
                 outStateBuffer.push_back( static_cast<uint8>( _game._frame & 0xFF ) );
                 outStateBuffer.push_back( static_cast<uint8>( ( _game._frame >> 8 ) & 0xFF ) );
             }
@@ -167,14 +173,67 @@ namespace
             }
         };
 
-        /** @brief 프레임 상태가 호스트 정정의 상한보다 큰 게임입니다. */
-        class OversizedStateGame final : public IRollbackGame
+        /**
+         * @brief 상태가 큰 판의 서버 세션과, 보낸 확정 상태 조각을 그대로 받는 클라이언트 세션입니다(망 · 시각 없음).
+         * @details 클라이언트는 프레임을 내지 않고 조각만 모은다 — 다 모은 상태가 서버의 것과 같은지 본다.
+         */
+        class HostStateLink
         {
         public:
-            void saveState( vector<uint8>& outStateBuffer ) override { outStateBuffer.assign( RollbackSession::kMaxStateBytes + 1, uint8{ 0 } ); }
-            void loadState( const vector<uint8>& /*stateBuffer*/ ) override {}
-            void advanceFrame( const vector<uint8>& /*listInput*/, bool /*bResimulating*/ ) override {}
+            test::FakeNetPeers _serverPeers;
+            test::FakeNetPeers _clientPeers;
+            TrackedDuel        _serverGame;
+            TrackedDuel        _clientGame;
+            RollbackSession    _server;
+            RollbackSession    _client;
+
+            explicit HostStateLink( size_t extraBytes )
+                : _serverPeers{ NetPeerRole::Server }
+                , _clientPeers{ NetPeerRole::Client }
+                , _serverGame{}
+                , _clientGame{}
+                , _server{}
+                , _client{}
+            {
+                _serverPeers.connectInWorld( 0 );
+                _clientPeers.connectInWorld( 0 );
+                _serverGame._extraBytes = extraBytes;
+                RollbackDesc settings;
+                settings._maxFrameAdvantage = 0; // 상대의 프레임은 오지 않는다 — 앞선다고 쉬지 않는다
+                SW_EXPECT_TRUE( _server.initialize( &_serverPeers, &_serverGame, 2, 0, settings ) );
+                SW_EXPECT_TRUE( _client.initialize( &_clientPeers, &_clientGame, 2, 1, settings ) );
+            }
+
+            /** @brief 상대의 입력을 지연만큼 미리 주며 서버를 @p frameCount 프레임 돌리고, 보낸 조각마다 그 바이트 수를 반환합니다. */
+            vector<int32> advance( int32 frameCount )
+            {
+                vector<int32> listPieceBytes;
+                for ( int32 index = 0; index < frameCount; ++index )
+                {
+                    sendRollbackInput( _server, _server.getFrame() + RollbackDesc{}._inputDelay, vector<uint8>{ 1 } );
+                    SW_EXPECT_TRUE( _server.advanceFrame( 2 ) );
+                    for ( const test::FakeNetPeers::Sent& sent : _serverPeers.takeSent() )
+                    {
+                        if ( sent._bytes[0] != NetLockstepMessage::Table::getTypeOf<NetLockstepRollbackStateMessage>() )
+                            continue;
+                        listPieceBytes.push_back( static_cast<int32>( sent._bytes.size() ) );
+                        SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( _client, 0, sent._bytes ) );
+                    }
+                }
+                return listPieceBytes;
+            }
+
+            /** @brief 마지막으로 다 오간 상태가 두 쪽에서 같고 크기가 @p stateBytes 이면 true 입니다. */
+            bool hasSameState( size_t stateBytes ) const
+            {
+                const vector<uint8>& sent     = getBaseline( _server );
+                const vector<uint8>& received = getBaseline( _client );
+                return sent.size() == stateBytes && sent == received;
+            }
         };
+
+        /** @brief 세션이 들고 있는, 다 오간 마지막 확정 상태입니다. */
+        static const vector<uint8>& getBaseline( const RollbackSession& session ) { return test::ReflectedFieldRead::readReference<vector<uint8>>( session, "_listHostBaseline" ); }
 
         /** @brief 플레이어 1 의 롤백 입력 메시지 — 확인 · 이점은 비우고 [@p first, @p first + 입력 수) 프레임을 싣는다. */
         static void sendRollbackInput( RollbackSession& session, int32 first, const vector<uint8>& listInput, uint32 matchID = 0 )
@@ -461,22 +520,28 @@ SW_TEST_CASE( NetLockstepTest, RollbackCorrectsAnInjectedDivergenceOnce )
     SW_EXPECT_EQUAL( 0, mismatchCount );
 }
 
-/** @brief [NetLockstepTest] 프레임 상태가 상한을 넘어 호스트가 확정 상태를 보내지 못하면 판마다 한 번 알린다(옛 구현은 말없이 정정을 껐다) */
-SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
+/**
+ * @brief [NetLockstepTest] 메시지 하나(64 KB)보다 큰 프레임 상태도 나뉘어 닿아, 갈린 클라이언트가 서버의 값으로 돌아온다
+ * @details 예전에는 16 KB 를 넘는 상태를 오류만 남기고 보내지 않아 정정이 꺼졌다.
+ */
+SW_TEST_CASE( NetLockstepTest, RollbackCorrectsAStateLargerThanOneMessage )
 {
-    SW_EXPECT_LOG( "Rollback.StateTooLargeToCorrect" );
+    SW_EXPECT_LOG( "Rollback.StateCorrected" );
     test::LoopbackCluster cluster( 37u );
     NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
     SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
 
-    NetLockstepTestInternal::OversizedStateGame arrGame[2];
-    RollbackSession                             arrSession[2];
+    NetLockstepTestInternal::TrackedDuel arrGame[2];
+    RollbackSession                      arrSession[2];
+    arrGame[1]._faultFrame = 150; // 첫 상태가 다 닿은 뒤에 갈린다 — 고치는 것은 바뀐 몫만 실은 상태다
     for ( int32 index = 0; index < 2; ++index )
     {
+        arrGame[index]._extraBytes = static_cast<size_t>( NetConnection::kMaxReliableMessageSize ) + 1000;
         SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, RollbackDesc{} ) );
     }
     SecretBuffer buffer;
-    for ( int32 frame = 0; frame < 60 * 4; ++frame )
+    int32        arrLocalFrame[2] = { 0, 0 };
+    for ( int32 frame = 0; frame < 60 * 7; ++frame )
     {
         cluster.step();
         for ( int32 index = 0; index < 2; ++index )
@@ -488,11 +553,117 @@ SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
             {
                 SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( arrSession[index], connectionID, buffer ) );
             }
-            (void)arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, frame ) );
+            if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
+                ++arrLocalFrame[index];
         }
     }
-    SW_EXPECT_TRUE( arrSession[0].getConfirmedFrame() > RollbackSession::kStateInterval ); // 보낼 때가 지났다
-    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) );
+    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[0] ) );
+    SW_EXPECT_TRUE( NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) > 0 );
+    const int32 confirmed = MathUtil::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    SW_REQUIRE_TRUE( confirmed > 250 );
+    int32 mismatchCount = 0;
+    for ( int32 checkFrame = confirmed - 20; checkFrame < confirmed; ++checkFrame )
+    {
+        mismatchCount += arrGame[0]._game._mapHistory[checkFrame] == arrGame[1]._game._mapHistory[checkFrame] ? 0 : 1;
+    }
+    SW_EXPECT_EQUAL( 0, mismatchCount );
+}
+
+/**
+ * @brief [NetLockstepTest] 확정 상태는 설정의 상한만큼씩 프레임마다 하나로 나뉘어 가고, 다음 상태는 바뀐 몫만 실리며, 창이 차면 기다렸다 잇는다
+ * @details 변이: 조각 크기가 설정이 아니라 상수면 조각 수가 달라져 진다. 거절된 조각을 보낸 것으로 적으면 받는 쪽이 어긋난 자리를 깨진 메시지로 본다.
+ */
+SW_TEST_CASE( NetLockstepTest, RollbackStatePiecesFollowTheConfiguredLimit )
+{
+    constexpr int32                        kPieceBytes = 2048;
+    constexpr size_t                       kExtraBytes = 5000;
+    constexpr size_t                       kStateBytes = kExtraBytes + 10; // 자리 둘(8)과 프레임 번호(2)
+    const test::ScopedNetStateLimit        limit{ kPieceBytes };
+    NetLockstepTestInternal::HostStateLink link{ kExtraBytes };
+
+    link._serverPeers._heldFragmentCount = NetConnection::kReliableWindow;
+    SW_EXPECT_TRUE( link.advance( RollbackSession::kStateInterval + 5 ).empty() ); // 창이 차 첫 조각부터 기다린다
+    link._serverPeers._heldFragmentCount = 0;
+    const vector<int32> listFull = link.advance( 10 );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listFull.size() );
+    SW_EXPECT_TRUE( listFull[0] > kPieceBytes && listFull[1] > kPieceBytes );
+    SW_EXPECT_TRUE( listFull[2] < kPieceBytes );
+    SW_EXPECT_TRUE( link.hasSameState( kStateBytes ) );
+
+    const vector<uint8> firstState    = NetLockstepTestInternal::getBaseline( link._client );
+    const vector<int32> listChanged   = link.advance( RollbackSession::kStateInterval );
+    constexpr int32     kChangedLimit = 64; // 머리 · 묶음 마스크(8 B) · 바뀐 조각 몇 개
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listChanged.size() );
+    for ( const int32 pieceBytes : listChanged )
+    {
+        SW_EXPECT_TRUE( pieceBytes < kChangedLimit );
+    }
+    SW_EXPECT_TRUE( link.hasSameState( kStateBytes ) );
+    SW_EXPECT_TRUE( firstState != NetLockstepTestInternal::getBaseline( link._client ) );
+}
+
+/** @brief [NetLockstepTest] 결함: 판의 상한(기본 128 KB, 코드 상수 1 MB)을 넘는 프레임 상태는 오류만 남기고 정정이 꺼졌다. 그보다 큰 상태도 나뉘어 끝까지 닿는다 */
+SW_TEST_CASE( NetLockstepTest, RollbackStatePastTheOldCapArrives )
+{
+    constexpr size_t                       kExtraBytes = 300 * 1024;
+    NetLockstepTestInternal::HostStateLink link{ kExtraBytes };
+    (void)link.advance( RollbackSession::kStateInterval * 2 );
+    SW_EXPECT_TRUE( link.hasSameState( kExtraBytes + 10 ) ); // 자리 둘(8)과 프레임 번호(2)
+}
+
+/** @brief [NetLockstepTest] 프레임 상태가 설정의 방어 상한(`_maxSplitStateBytes`)을 넘어 호스트가 확정 상태를 보내지 못하면 판마다 한 번 알린다 */
+SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
+{
+    SW_EXPECT_LOG( "Rollback.StateTooLargeToCorrect" );
+    const test::ScopedNetStateLimit        limit{ NetLimitSettings::kMinSplitStateLimit, &NetLimitSettings::_maxSplitStateBytes };
+    NetLockstepTestInternal::HostStateLink link{ static_cast<size_t>( NetLimitSettings::kMinSplitStateLimit ) };
+    SW_EXPECT_TRUE( link.advance( RollbackSession::kStateInterval * 2 ).empty() );
+    SW_EXPECT_TRUE( link._server.getConfirmedFrame() > RollbackSession::kStateInterval ); // 보낼 때가 지났다
+}
+
+/** @brief [NetLockstepTest] 이어지지 않는 조각 · 상한을 넘는 크기 · 조각 크기가 다른 것 · 이을 상태가 없는 바뀐 몫은 깨진 메시지이고, 그 뒤에도 맞는 조각은 이어진다 */
+SW_TEST_CASE( NetLockstepTest, RollbackRefusesMisplacedStatePieces )
+{
+    using Internal = NetLockstepTestInternal;
+    constexpr size_t                kPieceBytes = 2048;
+    constexpr size_t                kLastBytes  = 10;
+    constexpr uint32                kStateBytes = static_cast<uint32>( kPieceBytes + kLastBytes );
+    const test::ScopedNetStateLimit limit{ static_cast<int32>( kPieceBytes ) };
+    Internal::HostStateLink         link{ 0 };
+    const auto                      receive = [&link]( const RollbackStateBody& body )
+    { return Internal::deliver<NetLockstepRollbackStateMessage>( link._client, body ); };
+    const auto makePiece = []( uint32 offset, size_t byteCount )
+    { return RollbackStateBody{ 0, 60, kStateBytes, offset, DynamicBitset{}, vector<uint8>( byteCount, uint8{ 7 } ) }; };
+
+    SW_EXPECT_TRUE( receive( RollbackStateBody{} ) == NetHandleResult::Malformed ); // 빈 상태
+    SW_EXPECT_TRUE( receive( makePiece( static_cast<uint32>( kPieceBytes ), kLastBytes ) ) == NetHandleResult::Malformed ); // 첫 조각 없이 뒤 조각이다
+    SW_EXPECT_TRUE( receive( makePiece( kStateBytes, kLastBytes ) ) == NetHandleResult::Malformed );                        // 상태 밖의 자리다
+    SW_EXPECT_TRUE( receive( makePiece( 0, kPieceBytes - 1 ) ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( receive( makePiece( 0, kPieceBytes + 1 ) ) == NetHandleResult::Malformed );
+    RollbackStateBody tooLarge = makePiece( 0, kPieceBytes );
+    tooLarge._stateBytes       = static_cast<uint32>( NetStateDelta::getMaxSplitStateBytes() ) + 1;
+    SW_EXPECT_TRUE( receive( tooLarge ) == NetHandleResult::Malformed );
+    RollbackStateBody changed = makePiece( 0, 5 );
+    changed._changedGroup     = DynamicBitset{ static_cast<uint32>( kPieceBytes ) / static_cast<uint32>( NetStateDelta::kGroupBytes ) };
+    changed._changedGroup.set( 0 );
+    changed._state[0] = 1;
+    SW_EXPECT_TRUE( receive( changed ) == NetHandleResult::Malformed ); // 지난 상태가 없다
+
+    SW_EXPECT_TRUE( receive( makePiece( 0, kPieceBytes ) ) == NetHandleResult::Handled );
+    RollbackStateBody otherFrame = makePiece( static_cast<uint32>( kPieceBytes ), kLastBytes );
+    otherFrame._frame            = 61;
+    SW_EXPECT_TRUE( receive( otherFrame ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( receive( makePiece( static_cast<uint32>( kPieceBytes ) - 1, kLastBytes + 1 ) ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( Internal::getBaseline( link._client ).empty() );
+    SW_EXPECT_TRUE( receive( makePiece( static_cast<uint32>( kPieceBytes ), kLastBytes ) ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( Internal::getBaseline( link._client ) == vector<uint8>( kStateBytes, uint8{ 7 } ) );
+    SW_EXPECT_TRUE( receive( changed ) == NetHandleResult::Handled ); // 이제 이을 상태가 있다
+    changed._changedGroup.push_back( true );
+    SW_EXPECT_TRUE( receive( changed ) == NetHandleResult::Malformed ); // 묶음 수가 조각과 맞지 않는다
+
+    RollbackStateBody lateMatch = makePiece( 0, 1 );
+    lateMatch._matchID          = 9;
+    SW_EXPECT_TRUE( receive( lateMatch ) == NetHandleResult::Handled ); // 지난 판의 늦은 메시지는 버린다
 }
 
 /**
@@ -845,12 +1016,12 @@ SW_TEST_CASE( NetLockstepTest, RollbackBodiesAreStrict )
     input._listPeer.assign( static_cast<size_t>( RollbackInputBody::kMaxPlayers ), RollbackPeerBody{ 990, -3 } );
     input._listInput.assign( static_cast<size_t>( RollbackInputBody::kFrameWindow ), uint8{ 0xA5 } );
     test::NetBodyTestUtil::expectStrict<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackInputMessage>>( input );
-    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackStateMessage>>( RollbackStateBody{ 7, 60, vector<uint8>( 300, uint8{ 0x5A } ) } );
+    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackStateMessage>>( RollbackStateBody{ 7, 60, 70000, 49152, DynamicBitset{ 512 }, vector<uint8>( 300, uint8{ 0x5A } ) } );
 
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     input._listInput.push_back( 0 );
     test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackInputMessage>>( input );
-    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackStateMessage>>( RollbackStateBody{ 0, 0, vector<uint8>( static_cast<size_t>( RollbackStateBody::kMaxStateBytes ) + 1, uint8{ 0 } ) } );
+    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackStateMessage>>( RollbackStateBody{ 0, 0, 0, 0, DynamicBitset{}, vector<uint8>( static_cast<size_t>( NetStateDelta::kMaxWireStateBytes ) + 1, uint8{ 0 } ) } );
 }
 
 /**
@@ -875,7 +1046,6 @@ SW_TEST_CASE( NetLockstepTest, RollbackInputWithAForeignShapeIsMalformed )
         SW_EXPECT_TRUE( session.advanceFrame( 0 ) );
     }
     SW_EXPECT_EQUAL( RollbackDesc{}._inputDelay - 1, session.getConfirmedFrame() ); // 지연 프레임까지만 안다
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepRollbackStateMessage>( session, RollbackStateBody{} ) ); // 빈 상태
 }
 
 SW_TEST_FILE_END()

@@ -36,6 +36,8 @@ namespace sw
     class ServiceStore;
     class RemoteConfig;
     class ServerBus;
+    struct LiveOpsStateReply;
+    struct LiveOpsStateRequest;
     struct ServiceTTLRule;
 
     /**
@@ -123,9 +125,9 @@ namespace sw
          */
         void takeStartedEvents( vector<LiveEventStart>& outListStart );
 
-        /** @brief 이 계정에 지금 열린 이벤트를 반환합니다. @p bClientOnly 이면 클라이언트에 보이는 것만 반환합니다. */
-        void computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now, bool bClientOnly, vector<LiveEventState>& outListEvent ) const;
-        bool isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now ) const;
+        /** @brief 이 계정에 지금 열린 이벤트 한 쪽을 id 순서로 반환합니다. @p bClientOnly 이면 클라이언트에 보이는 것만 반환합니다. */
+        LiveOpsStateReply computeActiveEvents( AccountID accountID, const LiveOpsStateRequest& request, UnixMilliseconds now, bool bClientOnly ) const;
+        bool              isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now ) const;
 
         // 운영 함수들이다. Game_Admin 은 서버 조립 문맥의 `ILiveEventControl` 로 부르고 완료를 `pollControlCompletions` 로 받는다.
         // 같은 프로세스의 코드와 테스트는 직접 부르고 `takeCompletions` 로 받는다. 한 서비스의 완료를 두 쪽이 함께 거두지 않는다. @p instigatorID 는 감사 기록의 GM 계정이며 0이면 system 이다.

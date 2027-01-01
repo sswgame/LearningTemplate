@@ -158,6 +158,7 @@
 		<entry source="Closest distance the camera draws. Geometry nearer than this is clipped; keep it as large as the scene allows to avoid depth fighting."
 		       text="카메라가 그리는 가장 가까운 거리입니다. 이보다 가까운 지오메트리는 잘려 나갑니다. 깊이 충돌(z-fighting)을 피하려면 장면이 허용하는 만큼 크게 두세요." />
 		<entry source="Color Vision Mode" text="색각 보정" />
+		<entry source="Compact Color Buffers" text="색 버퍼 절약" />
 		<entry source="Compare" text="비교" />
 		<entry source="Confirm Purchase" text="구매 확인" />
 		<entry source="Connect" text="연결" />
@@ -230,6 +231,7 @@
 		<entry source="Dye channels" text="염색 채널" />
 		<entry source="Dye sections" text="염색 구간" />
 		<entry source="Dyeable" text="염색" />
+		<entry source="Dynamic Resolution" text="동적 해상도" />
 		<entry source="E" text="동" />
 		<entry source="E (blue)" text="동(파랑)" />
 		<entry source="ENEMY {health}" text="적 {health}" />
@@ -279,6 +281,7 @@
 		<entry source="Foliage Density" text="초목 밀도" />
 		<entry source="Follow game clock" text="게임 시계 따라가기" />
 		<entry source="Foot lift (m)" text="발 들림(m)" />
+		<entry source="Frame Rate Limit" text="프레임 상한" />
 		<entry source="Free camera" text="자유 카메라" />
 		<entry source="Friends" text="친구" />
 		<entry source="From" text="보내는 곳" />

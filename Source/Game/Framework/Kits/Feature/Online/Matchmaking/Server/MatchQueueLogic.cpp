@@ -274,6 +274,8 @@ namespace sw
         if ( lobby._maxMemberCount > pMode->computeMatchCapacity() )
             return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
         // 방 설정은 클라이언트가 보낸 값이다 — 모드가 선언한 규칙의 범위 안 정수만 받고 모르는 키 · 겹친 키는 거절한다.
+        if ( lobby._listSetting.size() > pMode->_listRoomRuleDef.size() )
+            return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest ); // 선언한 규칙보다 많으면 모르는 키나 겹친 키가 있다
         for ( size_t index = 0; index < lobby._listSetting.size(); ++index )
         {
             const LobbySetting& setting = lobby._listSetting[index];

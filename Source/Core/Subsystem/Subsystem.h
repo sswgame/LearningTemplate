@@ -50,6 +50,13 @@ namespace sw
         Starting, ///< 다음 인스턴스가 시작한다(게임 다시 시작 · PIE 시작) — 끝난 뒤에도 읽는 기록(비주얼 로그 · 추적)은 여기서 비운다(언리얼 Visual Logger 와 같다)
     };
 
+    /** @brief OS 가 알린 메모리 부족의 세기입니다(`Subsystem::trimMemory`). 다시 읽는 히치가 있어 두 단계로 나눈다. */
+    enum class MemoryPressureLevel : uint8
+    {
+        Low,      ///< 다시 만들 수 있는 캐시를 놓는다(배경으로 감 · 전경의 약한 압박)
+        Critical, ///< 그 위에 품질 예산(텍스처 스트리밍 풀)까지 낮춘다(프로세스가 곧 죽을 수 있다)
+    };
+
     /**
      * @struct SubsystemSimulationRestoreContext
      * @brief 리플레이 · 되감기 키 복원이 서브시스템에 넘기는 문맥입니다. 씬 · 엔진 · 게임 인스턴스 서브시스템이 함께 쓴다.
@@ -226,6 +233,11 @@ namespace sw
         virtual void resetGameInstanceState( GameInstanceBoundary /*boundary*/ ) {}
         /** @brief 지금 든 게임 인스턴스 상태의 이름입니다(`"queued subtitles"`). 비었으면 nullptr 입니다. `resetGameInstanceState` 가 비우는 것과 같은 것을 본다(개발의 누수 검사가 이름을 댄다). */
         virtual const utf8* findGameInstanceStateName() const { return nullptr; }
+        /**
+         * @brief OS 의 메모리 부족 통지입니다. 다시 만들 수 있는 캐시를 든 서브시스템만 재정의해 쓰는 쪽이 없는 항목을 놓습니다. 게임 스레드에서 초기화의 역순으로 불립니다.
+         * @details 언리얼 `FCoreDelegates::GetMemoryTrimDelegate` · Godot `NOTIFICATION_OS_MEMORY_WARNING` 자리다.
+         */
+        virtual void trimMemory( MemoryPressureLevel /*level*/ ) {}
         /**
          * @brief 디버그 도구(에디터 창 · 콘솔 명령)가 바꾼 프로세스 수명 값을 시작 값으로 되돌립니다. 이 서브시스템의 `ToolState` 칸을 모두 걷는다.
          * @details 게임을 다시 시작해도 남는 값이라 `resetGameInstanceState` 는 건드리지 않는다. 자동화 체인이 단계 사이에 모든 서브시스템에 부른다.

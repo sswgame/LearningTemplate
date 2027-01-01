@@ -221,9 +221,11 @@ namespace sw
         return bPaid && pConfig != nullptr && pConfig->isFeatureEnabled( kFeatureFlag, context._accountID, true ) == false ? OnlineError::kFeatureDisabled : OnlineError::kOk;
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyGetWalletMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void EconomyService::handleCall( OnlineServerCall<EconomyGetWalletMethod> call, const OnlineCallContext& context, const EconomyWalletRequest& request )
     {
-        startCall( EconomyServiceInternal::makeCall<EconomyGetWalletMethod>( context ), call._callID );
+        Call economyCall    = EconomyServiceInternal::makeCall<EconomyGetWalletMethod>( context );
+        economyCall._wallet = request;
+        startCall( economyCall, call._callID );
     }
 
     void EconomyService::handleCall( OnlineServerCall<EconomyGetHistoryMethod> call, const OnlineCallContext& context, const EconomyHistoryRequest& request )
@@ -242,6 +244,17 @@ namespace sw
 
     void EconomyService::handleCall( OnlineServerCall<EconomyRedeemReceiptMethod> call, const OnlineCallContext& context, const EconomyRedeemRequest& request )
     {
+        const OnlineServiceHost* const pHost = getAttachedHost();
+        if ( pHost == nullptr )
+        {
+            failCallByID( call._callID, OnlineError::kUnavailable ); // 첫 틱 전이라 상한을 모른다
+            return;
+        }
+        if ( request._payload.size() > static_cast<size_t>( pHost->getLimits()._maxReceiptBytes ) )
+        {
+            failCallByID( call._callID, OnlineError::kInvalidRequest ); // 스토어 서명을 확인하기 전에 가른다
+            return;
+        }
         Call economyCall    = EconomyServiceInternal::makeCall<EconomyRedeemReceiptMethod>( context );
         economyCall._redeem = request;
         startCall( economyCall, call._callID );
@@ -543,11 +556,11 @@ namespace sw
             case EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>():
             {
                 const float32 maxWear = _settings._workshop.isEnabled() ? _settings._workshop._maxWearPerReport : 0.0f;
-                submitStoreCall<EconomyWalletReply>( callID, [accountID, now, pOffers, maxWear]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
+                submitStoreCall<EconomyWalletReply>( callID, [accountID, now, pOffers, maxWear, wallet = call._wallet]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
                 {
-                    const EconomyServiceResult result = EconomyStoreLogic::readWallet( connection, accountID, outReply );
-                    if ( result != EconomyResult::Ok )
-                        return result;
+                    const EconomyServiceResult result = EconomyStoreLogic::readWallet( connection, accountID, wallet, outReply );
+                    if ( result != EconomyResult::Ok || wallet._afterAssetID.isEmpty() == false )
+                        return result; // 잔액이 아닌 칸은 첫 쪽만 싣는다
                     if ( EconomyStoreLogic::readMonthPaid( connection, accountID, now, outReply._monthPaid ) == false )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
                     if ( pOffers != nullptr && EconomyStoreLogic::readPurchaseUse( connection, *pOffers, accountID, now, outReply._listPurchaseUse ) == false )

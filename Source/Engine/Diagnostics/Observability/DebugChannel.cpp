@@ -275,7 +275,7 @@ namespace sw
                 const size_t      space     = head.find( ' ' );
                 uint64            bodySize  = 0;
                 const bool        bHasSize  = space != string_view::npos && StringUtil::parseUint64( head.substr( space + 1 ), bodySize );
-                const bool        bComplete = bHasSize && _received.size() >= headEnd + 1 + bodySize;
+                const bool        bComplete = bHasSize && bodySize <= _received.size() - ( headEnd + 1 ); // 적힌 크기에 더하면 큰 값이 넘쳐 덜 온 답이 다 온 것이 된다
                 if ( bComplete )
                 {
                     string body = _received.substr( headEnd + 1, static_cast<size_t>( bodySize ) );

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
+
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -17,6 +19,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
+#include "Unit/Engine/Network/Session/ScopedNetStateLimit.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
@@ -703,6 +706,39 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( chunk ) ) );
     const vector<uint8> listTruncated( NetMessageWriterTestAccess::getBytes( writer ).begin(), NetMessageWriterTestAccess::getBytes( writer ).end() - 1 );
     SW_EXPECT_TRUE( test::NetTestUtil::dispatchTo( client, 0, listTruncated, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+}
+
+/**
+ * @brief [HousingReplicationTest] 부지 상태의 크기는 코드 상수가 아니라 엔진 설정이 막는다 — 설정을 올리면 옛 상한 4 MB 를 넘는 부지도 끝까지 모으고, 설정을 넘는 전체 크기는 깨진 메시지다
+ */
+SW_TEST_CASE( HousingReplicationTest, PlotPastTheOldCapArrivesWhole )
+{
+    constexpr int32 kOldLimitBytes = 4 * 1024 * 1024;
+    constexpr int32 kStateBytes    = kOldLimitBytes + 5;
+    const auto      receiveAll     = []( HousingReplicationClient& client )
+    {
+        NetMessageWriter        writer;
+        HousingPlotSnapshotBody body;
+        body._plotHash  = 7;
+        body._owner     = HousingPlotOwner::Self;
+        body._totalSize = kStateBytes;
+        for ( int32 offset = 0; offset < kStateBytes; offset += NetHousingMessage::kSnapshotChunkBytes )
+        {
+            body._offset = offset;
+            body._chunk.assign( static_cast<size_t>( MathUtil::min( NetHousingMessage::kSnapshotChunkBytes, kStateBytes - offset ) ), uint8{ 1 } );
+            if ( writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( body ) == false )
+                return false;
+            if ( test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ), NetChannelType::ReliableOrdered ) != NetHandleResult::Handled )
+                return false;
+        }
+        return true;
+    };
+    test::ScopedNetStateLimit limit{ kOldLimitBytes * 2, &NetLimitSettings::_maxSplitStateBytes };
+    HousingReplicationClient  client;
+    SW_EXPECT_TRUE( receiveAll( client ) );
+    limit.set( kOldLimitBytes );
+    HousingReplicationClient limited;
+    SW_EXPECT_FALSE( receiveAll( limited ) );
 }
 
 /**

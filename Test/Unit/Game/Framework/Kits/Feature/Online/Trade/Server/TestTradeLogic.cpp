@@ -795,8 +795,8 @@ SW_TEST_CASE( TradeLogicTest, EquipmentWithoutTransfersLeftClosesTheTrade )
     SW_EXPECT_TRUE( fixture.invite( kBob, kCarol )._result == TradeResult::Ok ); // 두 사람이 풀렸다
 }
 
-/** @brief [TradeLogicTest] 계정의 장비 개체 수 상한: 상한까지는 받고 하나 더는 CapExceeded 다(지갑 응답 하나에 다 싣는다) */
-SW_TEST_CASE( TradeLogicTest, EquipmentCountIsCappedPerAccount )
+/** @brief [TradeLogicTest] 결함: 지갑 응답 하나에 다 실으려고 계정의 장비를 512 개로 막아, 그 뒤의 구매 · 보상이 CapExceeded 였다 */
+SW_TEST_CASE( TradeLogicTest, EquipmentCountIsNotCappedPerAccount )
 {
     TradeWorld world;
     uint64     nextID   = 1;
@@ -816,12 +816,11 @@ SW_TEST_CASE( TradeLogicTest, EquipmentCountIsCappedPerAccount )
         LedgerTransferResult result;
         return LedgerStore::executeTransfer( world._database, request, result );
     };
-    static_assert( LedgerConstant::kMaxItemInstancesPerAccount % LedgerConstant::kMaxPostingCount == 0, "한 요청에 다리 상한만큼 발행해 상한에 딱 맞춘다" );
-    for ( int32 issued = 0; issued < LedgerConstant::kMaxItemInstancesPerAccount; issued += LedgerConstant::kMaxPostingCount )
+    for ( int32 issued = 0; issued < 512; issued += LedgerConstant::kMaxPostingCount )
     {
         SW_REQUIRE_TRUE( mintMany( LedgerConstant::kMaxPostingCount ) == LedgerResult::Ok );
     }
-    SW_EXPECT_TRUE( mintMany( 1 ) == LedgerResult::CapExceeded );
+    SW_EXPECT_TRUE( mintMany( 1 ) == LedgerResult::Ok );
 }
 
 /** @brief [TradeLogicTest] 장비 개체 발행: 상태 없이 · 같은 id 를 다시 · 한 요청에 두 번은 거절하고, 같은 분개 키는 재생이며 내용이 다르면 거절이다. 귀속은 계정 사이를 건너지 못한다 */

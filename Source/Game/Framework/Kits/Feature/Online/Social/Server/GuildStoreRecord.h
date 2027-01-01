@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
@@ -120,9 +121,9 @@ namespace sw
     struct GuildActivityStoreRecord
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = GuildLimit::kMaxQuest )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<GuildQuestProgress> _listQuest{};
-        PROPERTY( MaxCount = GuildLimit::kMaxBuff )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<GuildBuffState> _listBuff{};
         PROPERTY( Min = 0 )
         int64 _funds{ 0 };

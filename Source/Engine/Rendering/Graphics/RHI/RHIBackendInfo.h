@@ -71,6 +71,7 @@ namespace sw
             caps._bMaterialTessellation       = SW_TRUE; // 헐 · 도메인이 정점 · 픽셀과 같은 상수 · 텍스처 · 구조 버퍼를 받는다(D3D11RHICommandContext 가 HS · DS 에도 건다)
             caps._bGraphicsShaderWrites       = SW_TRUE; // 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤(UAVStartSlot >= 렌더 타깃 수)
             caps._bVertexPipelineShaderWrites = SW_TRUE; // 후보. 런타임은 D3D11RHIDevice::getCapabilities 가 기능 수준으로 덮는다
+            caps._bR11G11B10Attachment        = SW_TRUE;
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 }; // 셰이더 기능 대조는 SPIR-V 만 받는다(`RHICapabilities::_deviceFeatures`)
@@ -98,6 +99,7 @@ namespace sw
             caps._bMaterialTessellation        = SW_TRUE; // 루트 시그니처가 모든 스테이지에 보인다(D3D12_SHADER_VISIBILITY_ALL)
             caps._bGraphicsShaderWrites        = SW_TRUE;
             caps._bVertexPipelineShaderWrites  = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 기능 수준으로 덮는다
+            caps._bR11G11B10Attachment         = SW_TRUE;
             caps._bGeometryStage               = SW_TRUE;
             caps._bTessellationStages          = SW_TRUE;
             caps._bWaveOperations              = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 OPTIONS1::WaveOps 로 덮는다
@@ -135,6 +137,7 @@ namespace sw
             caps._bGeometryStage               = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
             caps._bTessellationStages          = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
             caps._bWaveOperations              = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 서브그룹 속성으로 덮는다
+            caps._bR11G11B10Attachment         = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 형식 기능으로 덮는다
             caps._deviceFeatures               = ~RHIDeviceFeatureMask{ 0 }; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 표로 켠 기능으로 덮는다
             return caps;
         }
@@ -186,6 +189,7 @@ namespace sw
             caps._bThreadSafeResourceCreation = SW_FALSE;
             caps._bThreadSafeBufferCreation   = SW_TRUE; // 핸들을 먼저 내주고 생성은 컨텍스트를 쥔 스레드가 한다(`OpenGLRHIDevice::createGlBuffer`)
             caps._bWireframeFill              = SW_TRUE;
+            caps._bR11G11B10Attachment        = SW_TRUE;
             caps._bGraphicsShaderWrites       = SW_TRUE; // GL 4.3 SSBO 는 단계를 가리지 않는다
             caps._bVertexPipelineShaderWrites = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 단계별 SSBO 한도로 덮는다
             caps._bGeometryStage              = SW_TRUE;

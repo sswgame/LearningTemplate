@@ -9,6 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ReadLimits.h"
 
@@ -115,12 +116,16 @@ namespace sw
             }
         };
 
-        /** @brief 범위 이름이 볼 수 있는 객체 하나입니다. 최상위가 깊이 0 이고, 펼친 중첩 타입(`Inline`)마다 하나씩 쌓입니다. 호출 스택에만 삽니다. */
+        /**
+         * @brief 범위 이름이 볼 수 있는 객체 하나입니다. 최상위가 깊이 0 이고, 펼친 중첩 타입(`Inline`)마다 하나씩 쌓입니다. 호출 스택에만 삽니다.
+         * @details `_objectDepth` 는 다른 스키마(`Dependency`)로 내려온 횟수다. 범위 깊이는 스키마마다 0 에서 다시 시작하므로 따로 센다.
+         */
         struct ScopedLayout
         {
             const void*         _pObject;
             const ScopedLayout* _pParent;
             uint32              _depth;
+            uint32              _objectDepth;
         };
 
         template <typename T>
@@ -232,11 +237,14 @@ namespace sw
             // ------------------------------------------------------------------------------
             // 1) 쓰기
             // ------------------------------------------------------------------------------
-            static bool writeObject( const LayoutSchema& schema, BitWriter& writer, const void* pObject )
+            /** @brief 읽기와 같은 깊이 상한(`constant::reflection::kValueLimits`)을 넘는 객체는 쓰지 않는다 — 쓴 스트림은 늘 읽힌다. */
+            static bool writeObject( const LayoutSchema& schema, BitWriter& writer, const void* pObject, const uint32 objectDepth )
             {
-                if ( schema._pBaseCast != nullptr && writeObject( requireDependency( schema, 0 ), writer, schema._pBaseCast( pObject ) ) == false )
+                if ( constant::reflection::kValueLimits.allowsDepth( objectDepth ) == false )
                     return false;
-                const ScopedLayout scope{ pObject, nullptr, 0 };
+                if ( schema._pBaseCast != nullptr && writeObject( requireDependency( schema, 0 ), writer, schema._pBaseCast( pObject ), objectDepth ) == false )
+                    return false;
+                const ScopedLayout scope{ pObject, nullptr, 0, objectDepth };
                 return writeChildren( schema, 0, schema._fieldCount, writer, pObject, scope );
             }
 
@@ -257,8 +265,7 @@ namespace sw
             static bool isByteBlock( const LayoutSequenceOps& ops, const LayoutFieldDesc& element ) noexcept
             {
                 const bool bByte      = element._type == LayoutFieldType::Integer && element._numberType == LayoutScalarType::UInt8;
-                const bool bLiteral   = element._min._type == LayoutFieldDesc::Bound::Type::Literal && element._max._type == LayoutFieldDesc::Bound::Type::Literal;
-                const bool bFullRange = bLiteral && element._min._integer == 0 && element._max._integer == std::numeric_limits<uint8>::max();
+                const bool bFullRange = isLiteralRange( element ) && element._min._integer == 0 && element._max._integer == std::numeric_limits<uint8>::max();
                 return bByte && bFullRange && ops._pData != nullptr;
             }
 
@@ -291,16 +298,19 @@ namespace sw
             // ------------------------------------------------------------------------------
             // 2) 읽기 — 읽는 바이트는 네트워크 · 세이브에서 온다. 경계 · 개수 · 열거자 · 글자 검사는 `LayoutFieldCodec` 이 하고 여기서 하나도 건너뛰지 않는다.
             // ------------------------------------------------------------------------------
-            static LayoutReadResult readObject( const LayoutSchema& schema, BitReader& reader, void* pObject )
+            /** @brief 자기를 담는 타입(나무)은 받은 바이트가 깊이를 정하므로, 상한을 넘으면 호출 스택을 다 쓰기 전에 `OutOfRange` 로 거절한다. */
+            static LayoutReadResult readObject( const LayoutSchema& schema, BitReader& reader, void* pObject, const uint32 objectDepth )
             {
+                if ( constant::reflection::kValueLimits.allowsDepth( objectDepth ) == false )
+                    return LayoutReadResult::OutOfRange;
                 LayoutReadResult result = LayoutReadResult::Ok;
                 if ( schema._pBaseCast != nullptr )
                 {
-                    result = readObject( requireDependency( schema, 0 ), reader, const_cast<void*>( schema._pBaseCast( pObject ) ) );
+                    result = readObject( requireDependency( schema, 0 ), reader, const_cast<void*>( schema._pBaseCast( pObject ) ), objectDepth );
                     if ( result != LayoutReadResult::Ok )
                         return result;
                 }
-                const ScopedLayout scope{ pObject, nullptr, 0 };
+                const ScopedLayout scope{ pObject, nullptr, 0, objectDepth };
                 result = readChildren( schema, 0, schema._fieldCount, reader, pObject, scope );
                 if ( result != LayoutReadResult::Ok )
                     return result;
@@ -463,14 +473,39 @@ namespace sw
                 bool ( *_pWrite )( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* pBase, const void* pValue, const ScopedLayout& scope );
                 LayoutReadResult ( *_pRead )( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* pBase, void* pValue, const ScopedLayout& scope );
                 bool ( *_pEquals )( const LayoutSchema& schema, const LayoutFieldDesc& desc, const void* pBaseA, const void* pBaseB, const void* pA, const void* pB );
-                /** @brief 가변 배열의 원소일 때 스트림에서 적어도 차지하는 비트입니다. 크게 잡으면 맞는 스트림을 거절한다. */
-                uint32 ( *_pComputeMinBits )( const LayoutFieldDesc& desc ) noexcept;
+                /** @brief 가변 배열의 원소일 때 스트림에서 적어도 차지하는 비트입니다. 크게 잡으면 맞는 스트림을 거절하고, 작게 잡으면 위조된 개수가 그만큼 큰 자리를 잡는다. */
+                uint32 ( *_pComputeMinBits )( const LayoutSchema& schema, const LayoutFieldDesc& desc );
             };
 
             static const FieldOps& getFieldOps( LayoutFieldType type ) noexcept;
 
-            /** @brief 0 비트가 될 수 있는 종류(범위 정수 · 양자화 실수 · 묶음)의 최소 비트입니다. 개수를 남은 비트로 거르지 않는다. */
-            static uint32 computeMinBits( const LayoutFieldDesc& /*desc*/ ) noexcept { return 0; }
+            /** @brief 칸 하나의 최소 비트입니다. 가변 배열은 개수 비트까지만 세고 원소로 내려가지 않아, 자기를 담는 타입에서도 끝난다. */
+            static uint32 computeFieldMinBits( const LayoutSchema& schema, const LayoutFieldDesc& desc ) { return getFieldOps( desc._type )._pComputeMinBits( schema, desc ); }
+
+            static uint32 computeChildrenMinBits( const LayoutSchema& schema, const uint32 first, const uint32 count )
+            {
+                uint32 minBits = 0;
+                for ( uint32 index = first; index < first + count; ++index )
+                {
+                    minBits += computeFieldMinBits( schema, schema._pField[index] );
+                }
+                return minBits;
+            }
+
+            static uint32 computeObjectMinBits( const LayoutSchema& schema )
+            {
+                const uint32 baseBits = schema._pBaseCast != nullptr ? computeObjectMinBits( requireDependency( schema, 0 ) ) : 0;
+                return baseBits + computeChildrenMinBits( schema, 0, schema._fieldCount );
+            }
+
+            /** @brief `MaxCount` 로 길이를 묶은 종류(글 · 비트 묶음 · 가변 배열)의 최소 비트입니다. 빈 값도 개수는 쓴다. */
+            static uint32 computeCountMinBits( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc ) { return static_cast<uint32>( BitMath::computeBitsRequired( 0, static_cast<int64>( desc._maxCount ) ) ); }
+
+            /** @brief 수학 타입 · 펼친 중첩 타입의 최소 비트는 자식 칸의 합입니다. */
+            static uint32 computeNestedMinBits( const LayoutSchema& schema, const LayoutFieldDesc& desc ) { return computeChildrenMinBits( schema, desc._firstChild, desc._childCount ); }
+
+            /** @brief 범위의 두 끝이 모두 숫자인지입니다. 필드 이름이 낀 범위는 객체 없이 비트 수를 모른다. */
+            static bool isLiteralRange( const LayoutFieldDesc& desc ) noexcept { return desc._min._type == LayoutFieldDesc::Bound::Type::Literal && desc._max._type == LayoutFieldDesc::Bound::Type::Literal; }
         };
 
         template <>
@@ -492,7 +527,7 @@ namespace sw
 
             static constexpr auto equals = &equalsValueField<bool>;
 
-            static uint32 computeMinBits( const LayoutFieldDesc& /*desc*/ ) noexcept { return 1; }
+            static uint32 computeMinBits( const LayoutSchema& /*schema*/, const LayoutFieldDesc& /*desc*/ ) { return 1; }
         };
 
         template <>
@@ -518,7 +553,7 @@ namespace sw
                 return desc._pGetBit( pBaseA ) == desc._pGetBit( pBaseB );
             }
 
-            static uint32 computeMinBits( const LayoutFieldDesc& /*desc*/ ) noexcept { return 1; }
+            static uint32 computeMinBits( const LayoutSchema& /*schema*/, const LayoutFieldDesc& /*desc*/ ) { return 1; }
         };
 
         template <>
@@ -558,14 +593,13 @@ namespace sw
 
             static constexpr auto equals = &equalsIntegerField;
 
-            static uint32 computeMinBits( const LayoutFieldDesc& desc ) noexcept
+            static uint32 computeMinBits( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc )
             {
                 constexpr uint32 kVarIntChunkBits = 8;
                 if ( desc._min.isPresent() == false || desc._max.isPresent() == false )
                     return kVarIntChunkBits;
                 // 범위가 둘 다 숫자면 원소마다 쓰는 비트가 정해져 있다 — 길이만 크게 적은 바이트 덩어리에 받을 버퍼를 잡지 않는다.
-                const bool bLiteral = desc._min._type == LayoutFieldDesc::Bound::Type::Literal && desc._max._type == LayoutFieldDesc::Bound::Type::Literal;
-                return bLiteral ? static_cast<uint32>( BitMath::computeBitsRequired( desc._min._integer, desc._max._integer ) ) : 0u;
+                return isLiteralRange( desc ) ? static_cast<uint32>( BitMath::computeBitsRequired( desc._min._integer, desc._max._integer ) ) : 0u;
             }
         };
 
@@ -604,7 +638,14 @@ namespace sw
 
             static constexpr auto equals = &equalsBitsField<float32>;
 
-            static uint32 computeMinBits( const LayoutFieldDesc& desc ) noexcept { return desc._step > 0.0f ? 0u : static_cast<uint32>( sizeof( float32 ) * 8 ); }
+            static uint32 computeMinBits( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc )
+            {
+                if ( desc._step <= 0.0f )
+                    return static_cast<uint32>( sizeof( float32 ) * 8 );
+                uint32     indexCount = 0;
+                const bool bKnown     = isLiteralRange( desc ) && LayoutFieldCodec::tryComputeQuantizedIndexCount( static_cast<float32>( desc._min._float ), static_cast<float32>( desc._max._float ), desc._step, indexCount );
+                return bKnown ? static_cast<uint32>( BitMath::computeBitsRequired( 0, static_cast<int64>( indexCount ) ) ) : 0u;
+            }
         };
 
         template <>
@@ -626,7 +667,7 @@ namespace sw
 
             static constexpr auto equals = &equalsBitsField<float64>;
 
-            static uint32 computeMinBits( const LayoutFieldDesc& /*desc*/ ) noexcept { return static_cast<uint32>( sizeof( float64 ) * 8 ); }
+            static uint32 computeMinBits( const LayoutSchema& /*schema*/, const LayoutFieldDesc& /*desc*/ ) { return static_cast<uint32>( sizeof( float64 ) * 8 ); }
         };
 
         template <>
@@ -661,6 +702,8 @@ namespace sw
             }
 
             static constexpr auto equals = &equalsIntegerField;
+
+            static uint32 computeMinBits( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc ) { return static_cast<uint32>( BitMath::computeBitsRequired( desc._min._integer, desc._max._integer ) ); }
         };
 
         template <>
@@ -699,6 +742,12 @@ namespace sw
             }
 
             static constexpr auto equals = &equalsIntegerField;
+
+            static uint32 computeMinBits( const LayoutSchema& /*schema*/, const LayoutFieldDesc& desc )
+            {
+                return dispatchInteger( desc._numberType, []( auto tag ) -> uint32
+                { return static_cast<uint32>( sizeof( typename decltype( tag )::Type ) * 8 ); } );
+            }
         };
 
         template <>
@@ -716,7 +765,8 @@ namespace sw
                 return LayoutFieldCodec::readString( reader, desc._maxCount, *static_cast<string*>( pValue ) );
             }
 
-            static constexpr auto equals = &equalsValueField<string>;
+            static constexpr auto equals         = &equalsValueField<string>;
+            static constexpr auto computeMinBits = &computeCountMinBits;
         };
 
         template <>
@@ -734,7 +784,8 @@ namespace sw
                 return LayoutFieldCodec::readBitset( reader, desc._maxCount, *static_cast<DynamicBitset*>( pValue ) );
             }
 
-            static constexpr auto equals = &equalsValueField<DynamicBitset>;
+            static constexpr auto equals         = &equalsValueField<DynamicBitset>;
+            static constexpr auto computeMinBits = &computeCountMinBits;
         };
 
         template <>
@@ -752,7 +803,7 @@ namespace sw
                                           const ScopedLayout& scope )
             {
                 uint32                 count  = 0;
-                const LayoutReadResult result = LayoutFieldCodec::readCount( reader, desc._maxCount, getFieldOps( schema._pField[desc._firstChild]._type )._pComputeMinBits( schema._pField[desc._firstChild] ), count );
+                const LayoutReadResult result = LayoutFieldCodec::readCount( reader, desc._maxCount, computeFieldMinBits( schema, schema._pField[desc._firstChild] ), count );
                 if ( result != LayoutReadResult::Ok )
                     return result;
                 if ( desc._pSequenceOps->_pResize( pValue, count ) == false )
@@ -767,6 +818,8 @@ namespace sw
                     return false;
                 return equalsElements( schema, desc, pA, pB );
             }
+
+            static constexpr auto computeMinBits = &computeCountMinBits;
         };
 
         template <>
@@ -789,6 +842,12 @@ namespace sw
             {
                 return equalsElements( schema, desc, pA, pB );
             }
+
+            static uint32 computeMinBits( const LayoutSchema& schema, const LayoutFieldDesc& desc )
+            {
+                const size_t count = desc._pSequenceOps->_pSize( nullptr ); // 고정 배열의 길이는 타입이 정한다(`LayoutArrayOpsOf::size` 는 객체를 읽지 않는다)
+                return static_cast<uint32>( count ) * computeFieldMinBits( schema, schema._pField[desc._firstChild] );
+            }
         };
 
         template <>
@@ -806,7 +865,8 @@ namespace sw
                 return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, scope );
             }
 
-            static constexpr auto equals = &equalsNestedField;
+            static constexpr auto equals         = &equalsNestedField;
+            static constexpr auto computeMinBits = &computeNestedMinBits;
         };
 
         template <>
@@ -815,33 +875,34 @@ namespace sw
             static bool write( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
                                const ScopedLayout& scope )
             {
-                const ScopedLayout inner{ pValue, &scope, scope._depth + 1 };
+                const ScopedLayout inner{ pValue, &scope, scope._depth + 1, scope._objectDepth };
                 return writeChildren( schema, desc._firstChild, desc._childCount, writer, pValue, inner );
             }
 
             static LayoutReadResult read( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
                                           const ScopedLayout& scope )
             {
-                const ScopedLayout inner{ pValue, &scope, scope._depth + 1 };
+                const ScopedLayout inner{ pValue, &scope, scope._depth + 1, scope._objectDepth };
                 return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, inner );
             }
 
-            static constexpr auto equals = &equalsNestedField;
+            static constexpr auto equals         = &equalsNestedField;
+            static constexpr auto computeMinBits = &computeNestedMinBits;
         };
 
         template <>
         struct LayoutInterpreter::FieldOf<LayoutFieldType::Dependency> : LayoutInterpreter
         {
             static bool write( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* /*pBase*/, const void* pValue,
-                               const ScopedLayout& /*scope*/ )
+                               const ScopedLayout& scope )
             {
-                return writeObject( requireDependency( schema, desc._dependencyIndex ), writer, pValue );
+                return writeObject( requireDependency( schema, desc._dependencyIndex ), writer, pValue, scope._objectDepth + 1 );
             }
 
             static LayoutReadResult read( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* /*pBase*/, void* pValue,
-                                          const ScopedLayout& /*scope*/ )
+                                          const ScopedLayout& scope )
             {
-                const LayoutReadResult result = readObject( requireDependency( schema, desc._dependencyIndex ), reader, pValue );
+                const LayoutReadResult result = readObject( requireDependency( schema, desc._dependencyIndex ), reader, pValue, scope._objectDepth + 1 );
                 // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)을 세운다. 자기 자신 의존(나무)은 이름을 들지 않아 그 형식의 처리기를 부르지 못한다.
                 // 처리기를 올린 형식(TagContainer)은 나무가 아니라 지금 빠지는 값이 없다. 나무 형식에 처리기를 올리면 스키마가 자기 정규 이름을 들어야 한다.
                 if ( result == LayoutReadResult::Ok && desc._dependencyIndex != LayoutFieldDesc::kSelfDependency )
@@ -854,6 +915,8 @@ namespace sw
             {
                 return equalsObject( requireDependency( schema, desc._dependencyIndex ), pA, pB );
             }
+
+            static uint32 computeMinBits( const LayoutSchema& schema, const LayoutFieldDesc& desc ) { return computeObjectMinBits( requireDependency( schema, desc._dependencyIndex ) ); }
         };
 
         const LayoutInterpreter::FieldOps& LayoutInterpreter::getFieldOps( const LayoutFieldType type ) noexcept
@@ -861,7 +924,7 @@ namespace sw
             static constexpr EnumArray<LayoutFieldType, FieldOps> kArrFieldOp = EnumArray<LayoutFieldType, FieldOps>::makeEach( []( auto key )
             {
                 using Impl = FieldOf<decltype( key )::value>;
-                return FieldOps{ &Impl::write, &Impl::read, Impl::equals, &Impl::computeMinBits };
+                return FieldOps{ &Impl::write, &Impl::read, Impl::equals, Impl::computeMinBits };
             } );
             return kArrFieldOp[type];
         }
@@ -1115,7 +1178,7 @@ namespace sw
     bool LayoutSerializer::writeWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer )
     {
         writer.writeBits64( getSchemaHash( schema ), BitMath::kUint64Bits );
-        return LayoutInterpreter::writeObject( schema, writer, pObject );
+        return LayoutInterpreter::writeObject( schema, writer, pObject, 0 );
     }
 
     LayoutReadResult LayoutSerializer::readWithSchema( const LayoutSchema& schema, const hashed_string& typeFullyQualifiedName, BitReader& reader, void* pObject )
@@ -1160,12 +1223,12 @@ namespace sw
 
     bool LayoutSerializer::writeBodyWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer )
     {
-        return LayoutInterpreter::writeObject( schema, writer, pObject );
+        return LayoutInterpreter::writeObject( schema, writer, pObject, 0 );
     }
 
     LayoutReadResult LayoutSerializer::readPropertiesWithSchema( const LayoutSchema& schema, BitReader& reader, void* pObject )
     {
-        const LayoutReadResult result = LayoutInterpreter::readObject( schema, reader, pObject );
+        const LayoutReadResult result = LayoutInterpreter::readObject( schema, reader, pObject, 0 );
         // 모자란 스트림은 0 을 읽으므로 그 전에 범위 · 열거자 검사가 먼저 걸릴 수 있습니다. 원인은 잘림입니다.
         if ( reader.hasFailed() )
             return LayoutReadResult::Truncated;

@@ -162,4 +162,24 @@ SW_TEST_CASE( ServiceCommitRunnerTest, BackfillPageReadsStayInThePage )
     SW_EXPECT_TRUE( ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok );
 }
 
+/** @brief [ServiceCommitRunnerTest] 서버 설정의 레코드 상한을 넘는 쓰기는 이름을 남기고 커밋되지 않으며, 상한 크기까지는 쓴다 */
+SW_TEST_CASE( ServiceCommitRunnerTest, RecordOverTheConfiguredLimitIsNotWritten )
+{
+    SW_EXPECT_LOG( "ServiceStore.RecordOverLimit" );
+    MemoryServiceDatabase   database;
+    ServiceStoreCommitStats stats;
+    stats._maxRecordBytes.store( 64 );
+    ServiceReadSetConnection connection( database, &stats );
+    const auto               write = [&connection]( size_t byteCount )
+    {
+        ServiceTransaction transaction;
+        ServiceStoreTestAccess::putBytes( transaction, kTable, "row", vector<uint8>( byteCount, uint8{ 1 } ) );
+        return ServiceCommitRunner::commitOnce( connection, transaction );
+    };
+    SW_EXPECT_TRUE( write( 65 ) == ServiceStoreResult::Invalid );
+    SW_EXPECT_EQUAL( size_t{ 0 }, readRowSize( database ) );
+    SW_EXPECT_TRUE( write( 64 ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t{ 64 }, readRowSize( database ) );
+}
+
 SW_TEST_FILE_END()

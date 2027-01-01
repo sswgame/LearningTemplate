@@ -23,8 +23,7 @@ namespace sw::editor
     {
         struct TextureBlockEncoderInternal
         {
-            static constexpr uint32 kBlockSize = 4;
-            static constexpr uint32 kBandRows  = TextureBlockEncoder::kBandRows;
+            static constexpr uint32 kETCBlockSize = 4; ///< ETC2 · EAC 블록은 4x4 뿐이다(etcpak). ASTC 블록은 형식 표가 준다
 
             /** @brief 밉의 가로 띠 하나입니다. */
             struct Band
@@ -47,30 +46,32 @@ namespace sw::editor
                 }
             };
 
-            /** @brief 이 스레드의 ASTC 4x4 LDR 문맥입니다. 만들지 못하면 오류를 남기고 nullptr 입니다. */
-            static astcenc_context* getOrCreateThreadASTCContext()
+            /** @brief 이 스레드의 @p format(선형 ASTC) LDR 문맥입니다. 블록 크기마다 하나입니다. 만들지 못하면 오류를 남기고 nullptr 입니다. */
+            static astcenc_context* getOrCreateThreadASTCContext( RHIFormat format )
             {
-                thread_local ASTCContext t_context{};
-                if ( t_context._pContext != nullptr )
-                    return t_context._pContext;
-                astcenc_config   config{};
-                astcenc_error    status   = astcenc_config_init( ASTCENC_PRF_LDR, kBlockSize, kBlockSize, 1, ASTCENC_PRE_MEDIUM, 0, &config ); // 품질은 astcenc `-medium`(쿠킹 기본 자리)
-                astcenc_context* pContext = nullptr;
+                thread_local ASTCContext t_arrContext[static_cast<size_t>( RHIFormat::Count )]{};
+                ASTCContext&             context = t_arrContext[static_cast<size_t>( format )];
+                if ( context._pContext != nullptr )
+                    return context._pContext;
+                const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( format );
+                astcenc_config           config{};
+                astcenc_error            status   = astcenc_config_init( ASTCENC_PRF_LDR, block._blockWidth, block._blockHeight, 1, ASTCENC_PRE_MEDIUM, 0, &config ); // 품질은 astcenc `-medium`(쿠킹 기본 자리)
+                astcenc_context*         pContext = nullptr;
                 if ( status == ASTCENC_SUCCESS )
                     status = astcenc_context_alloc( &config, 1, &pContext, nullptr );
                 if ( status != ASTCENC_SUCCESS )
                 {
-                    SW_LOG_ERROR_ID( "TextureBlockEncoder.ASTCContextFailed", "astcenc could not create a 4x4 LDR context: %#", astcenc_get_error_string( status ) );
+                    SW_LOG_ERROR_ID( "TextureBlockEncoder.ASTCContextFailed", "astcenc could not create a %#x%# LDR context: %#", block._blockWidth, block._blockHeight, astcenc_get_error_string( status ) );
                     return nullptr;
                 }
-                t_context._pContext = pContext;
+                context._pContext = pContext;
                 return pContext;
             }
 
-            /** @brief astcenc 로 ASTC 4x4 블록을 @p pOut 에 씁니다. 가장자리 블록은 astcenc 가 마지막 화소를 되풀이해 채운다. */
-            static bool encodeASTC( const uint8* pRGBA, uint32 width, uint32 height, uint8* pOut, size_t outBytes )
+            /** @brief astcenc 로 @p format(선형 ASTC) 블록을 @p pOut 에 씁니다. 가장자리 블록은 astcenc 가 마지막 화소를 되풀이해 채운다. */
+            static bool encodeASTC( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, uint8* pOut, size_t outBytes )
             {
-                astcenc_context* const pContext = getOrCreateThreadASTCContext();
+                astcenc_context* const pContext = getOrCreateThreadASTCContext( format );
                 if ( pContext == nullptr )
                     return false;
                 // 입력 칸이 const 가 아니다(astcenc 의 slice 배열) — 원본을 건드리지 않게 사본을 넘긴다.
@@ -114,13 +115,13 @@ namespace sw::editor
             /** @brief etcpak 으로 ETC2 RGBA8(EAC 알파 + 색) · EAC R11 · RG11 블록을 @p pOut 에 씁니다. 블록은 줄 우선이고 바이트 배치는 명세 그대로다(etcpak 이 바꿔 쓴다). */
             static void encodeETC( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, uint8* pOut )
             {
-                const uint32         blocksX    = ( width + kBlockSize - 1 ) / kBlockSize;
-                const uint32         blocksY    = ( height + kBlockSize - 1 ) / kBlockSize;
-                const vector<uint32> listSource = makeETCSource( pRGBA, width, height, blocksX * kBlockSize, blocksY * kBlockSize );
+                const uint32         blocksX    = ( width + kETCBlockSize - 1 ) / kETCBlockSize;
+                const uint32         blocksY    = ( height + kETCBlockSize - 1 ) / kETCBlockSize;
+                const vector<uint32> listSource = makeETCSource( pRGBA, width, height, blocksX * kETCBlockSize, blocksY * kETCBlockSize );
                 const uint32         blocks     = blocksX * blocksY;
                 const bool           bTwo       = format != RHIFormat::EAC_R11_UNORM;
                 vector<uint64>       encoded( static_cast<size_t>( blocks ) * ( bTwo ? 2 : 1 ) );
-                const size_t         width4 = static_cast<size_t>( blocksX ) * kBlockSize;
+                const size_t         width4 = static_cast<size_t>( blocksX ) * kETCBlockSize;
                 if ( format == RHIFormat::ETC2_RGBA8_UNORM )
                     CompressEtc2Rgba( listSource.data(), encoded.data(), blocks, width4, false ); // 휴리스틱 끔 — 쿠킹은 오프라인이라 planar 를 포함한 모든 모드를 본다(켜면 2 축 그라디언트가 26 dB 로 무너진다)
                 else if ( format == RHIFormat::EAC_RG11_UNORM )
@@ -134,8 +135,8 @@ namespace sw::editor
 
     bool TextureBlockEncoder::isEncodable( RHIFormat format )
     {
-        const RHIFormat linear = RHIFormatInfo::toLinear( format ); // sRGB 짝은 바이트가 같고, 색 공간은 샘플러가 읽을 때 정한다
-        return linear == RHIFormat::ASTC_4x4_UNORM || linear == RHIFormat::ETC2_RGBA8_UNORM || linear == RHIFormat::EAC_R11_UNORM || linear == RHIFormat::EAC_RG11_UNORM;
+        const RHIBlockCompression compression = RHIFormatInfo::getCompression( format ); // sRGB 짝은 바이트가 같고, 색 공간은 샘플러가 읽을 때 정한다
+        return compression == RHIBlockCompression::ASTC || compression == RHIBlockCompression::ETC2;
     }
 
     bool TextureBlockEncoder::encodeMip( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, vector<uint8>& inoutBytes, TaskSubsystem* pTaskManager )
@@ -147,29 +148,31 @@ namespace sw::editor
             return false;
         }
         // shortcut: sRGB 짝도 선형 프로필(ASTCENC_PRF_LDR)로 굽는다. 오차를 sRGB 값 그대로 재서 어두운 쪽 정밀도가 덜 고르다. 품질 차가 보이면 sRGB 용 ASTCENC_PRF_LDR_SRGB 문맥을 따로 둔다.
-        const RHIFormat linearFormat = RHIFormatInfo::toLinear( format );
-        const uint32    blockBytes   = RHIFormatInfo::getBlockInfo( linearFormat )._blockBytes;
-        const uint32    blocksX      = ( width + Internal::kBlockSize - 1 ) / Internal::kBlockSize;
-        const uint32    blocksY      = ( height + Internal::kBlockSize - 1 ) / Internal::kBlockSize;
-        const size_t    offset       = inoutBytes.size();
-        const size_t    mipBytes     = static_cast<size_t>( blocksX ) * blocksY * blockBytes;
+        const RHIFormat          linearFormat = RHIFormatInfo::toLinear( format );
+        const RHIFormatBlockInfo block        = RHIFormatInfo::getBlockInfo( linearFormat );
+        const uint32             blocksX      = ( width + block._blockWidth - 1 ) / block._blockWidth;
+        const uint32             blocksY      = ( height + block._blockHeight - 1 ) / block._blockHeight;
+        const size_t             offset       = inoutBytes.size();
+        const size_t             mipBytes     = static_cast<size_t>( blocksX ) * blocksY * block._blockBytes;
         inoutBytes.resize( offset + mipBytes );
 
+        // 띠는 블록 행 전체를 덮어야 한다 — 중간 띠가 블록 중간에서 끊기면 가장자리 채우기가 그림 안에 생긴다(6x6 은 60 행)
+        const uint32           bandRows = TextureBlockEncoder::kBandRows - TextureBlockEncoder::kBandRows % block._blockHeight;
         vector<Internal::Band> listBand;
-        for ( uint32 firstRow = 0; firstRow < height; firstRow += Internal::kBandRows )
+        for ( uint32 firstRow = 0; firstRow < height; firstRow += bandRows )
         {
             Internal::Band band;
             band._pRGBA    = pRGBA + static_cast<size_t>( firstRow ) * width * RawImageData::kChannelCount;
-            band._pOut     = inoutBytes.data() + offset + static_cast<size_t>( firstRow / Internal::kBlockSize ) * blocksX * blockBytes;
-            band._rowCount = MathUtil::min( Internal::kBandRows, height - firstRow );
+            band._pOut     = inoutBytes.data() + offset + static_cast<size_t>( firstRow / block._blockHeight ) * blocksX * block._blockBytes;
+            band._rowCount = MathUtil::min( bandRows, height - firstRow );
             listBand.push_back( band );
         }
-        const auto encodeBand = [linearFormat, width, blocksX, blockBytes]( uint32, Internal::Band& band )
+        const auto encodeBand = [linearFormat, width, blocksX, block]( uint32, Internal::Band& band )
         {
-            if ( linearFormat == RHIFormat::ASTC_4x4_UNORM )
+            if ( RHIFormatInfo::getCompression( linearFormat ) == RHIBlockCompression::ASTC )
             {
-                const size_t bandBytes = static_cast<size_t>( ( band._rowCount + Internal::kBlockSize - 1 ) / Internal::kBlockSize ) * blocksX * blockBytes;
-                band._bEncoded         = Internal::encodeASTC( band._pRGBA, width, band._rowCount, band._pOut, bandBytes );
+                const size_t bandBytes = static_cast<size_t>( ( band._rowCount + block._blockHeight - 1 ) / block._blockHeight ) * blocksX * block._blockBytes;
+                band._bEncoded         = Internal::encodeASTC( linearFormat, band._pRGBA, width, band._rowCount, band._pOut, bandBytes );
                 return;
             }
             Internal::encodeETC( linearFormat, band._pRGBA, width, band._rowCount, band._pOut );

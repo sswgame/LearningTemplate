@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
@@ -34,10 +35,10 @@ namespace sw
         PROPERTY( Replicated )
         uint8 _teleportCount{ 0 }; ///< 칸을 다시 쓴 번호. 다르면 같은 칸이라도 다른 물건이다
 
-        PROPERTY( Replicated, MaxCount = 64 )
+        PROPERTY( Replicated, MaxCount = ReadLimits::kMaxContentCount )
         string _name{}; ///< 서버 오브젝트의 이름. 줍기 명령이 이 이름을 되돌려 보낸다
 
-        PROPERTY( Replicated, MaxCount = 160 )
+        PROPERTY( Replicated, MaxCount = ReadLimits::kMaxContentCount )
         string _prefabPath{}; ///< 모습 프리팹(`PickupComponent::getSpawnPrefab`)
     };
 
@@ -50,7 +51,7 @@ namespace sw
     public:
         HubPickupReplication();
 
-        /** @brief 서버 — 사라진 것의 칸을 비우고, 새로 놓인 것에 칸을 주고, 놓인 것을 모두 이번 틱에 올립니다. 칸이 모자라면 오류를 한 번 남기고, 넘은 것은 칸이 빌 때까지 보이지 않습니다. */
+        /** @brief 서버 — 사라진 것의 칸을 비우고, 새로 놓인 것에 칸을 주고, 놓인 것을 모두 이번 틱에 올립니다. */
         void publish( GameObjectManager& manager, PawnNetSession& session );
         /** @brief 클라이언트 — 보이는 복제 객체 @p listVisibleNetObjectID(오름차순) 에 맞춰 모습을 세우고 거둡니다. */
         void applyVisible( GameObjectManager& manager, const ReplicationClient& client, const vector<uint32>& listVisibleNetObjectID );
@@ -84,6 +85,5 @@ namespace sw
     private:
         vector<ServerSlot>            _listSlot;
         RemotePawnTable<RemotePickup> _remoteTable;
-        uint8                         _bOverflowReported;
     };
 } // namespace sw

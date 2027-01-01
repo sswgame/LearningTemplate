@@ -642,7 +642,7 @@ namespace sw
             }
             case LoadBotAction::EconomyWallet:
             {
-                callKit<EconomyGetWalletMethod>( _economyClient, OnlineNoBody{} );
+                callKit<EconomyGetWalletMethod>( _economyClient, EconomyWalletRequest{} );
                 return true;
             }
             case LoadBotAction::EconomyPurchase:

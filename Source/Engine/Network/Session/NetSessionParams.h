@@ -13,6 +13,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/System/Config/Network/NetLimitSettings.h"
+
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
 #include "Foundation/Network/NetAddress.h"
@@ -48,6 +50,7 @@ namespace sw
         static constexpr uint16 kDefaultPort = 7777;
 
         NetEndpointDesc  _hostSettings{};
+        NetLimitSettings _limit{};                            ///< 서버 — 이 세션의 방어용 상한(`ServerConfig::_netLimit`). 접속한 클라이언트에 알린다
         NetAddress       _serverAddress{};                    ///< 클라이언트 — 붙을 서버
         int32            _shardCount{ 1 };                    ///< 서버 — 포트 샤드 수(샤드마다 소켓 · 호스트 · 스레드). 클라이언트는 1
         vector<uint32>   _listStreamTrustedProxy{};           ///< 서버 — 스트림 포트의 신뢰 프록시(`ServerConfig::_listGameStreamTrustedProxy`). 비면 프록시 없이 받는다

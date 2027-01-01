@@ -338,6 +338,14 @@ namespace sw
         _pEngine->stopAllPlayback();
     }
 
+    void AudioSubsystem::trimMemory( const MemoryPressureLevel /*level*/ )
+    {
+        AudioClipCache& clipCache   = _pEngine->getClipCache();
+        const uint64    bytesBefore = clipCache.getCachedBytes();
+        clipCache.evictUnused();
+        SW_LOG_INFO_ID( "Audio.MemoryTrimmed", "메모리 부족: 디코드 클립 캐시 %# -> %# 바이트", bytesBefore, clipCache.getCachedBytes() );
+    }
+
     void AudioSubsystem::applySettingsMix( bool bClearToolState )
     {
         if ( bClearToolState )

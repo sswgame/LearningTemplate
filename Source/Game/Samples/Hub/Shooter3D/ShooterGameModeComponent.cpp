@@ -532,16 +532,11 @@ namespace sw
             const bool                bHasShape = pBody != nullptr && pBody->getShapes().empty() == false;
             if ( bHasShape == false || pBody->getShapes().front()._type != PhysicsShapeType3D::Box )
                 continue; // 상자가 아닌 장치는 디딜 윗면이 없다
-            if ( _listFloor.size() >= kMaxFloor )
-            {
-                SW_LOG_ERROR_ID( "ShooterGameMode.TooManyFloors", "[Shooter] the scene has more than %# moving floors - the further ones do not carry bodies", kMaxFloor );
-                return;
-            }
             _listFloor.push_back( ArenaFloor{ pMover->getOwner().getHandle(), pBody->getShapes().front()._halfExtents } );
         }
     }
 
-    bool ShooterGameModeComponent::tryComputeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const
+    bool ShooterGameModeComponent::tryComputeFloorPose( uint16 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const
     {
         const GameObjectManager* pManager    = findManager();
         const bool               bFloorKnown = floorNumber != 0 && floorNumber <= _listFloor.size();
@@ -562,7 +557,7 @@ namespace sw
         outListFloor.clear();
         for ( size_t floorIndex = 0; floorIndex < _listFloor.size(); ++floorIndex )
         {
-            const uint8       floorNumber = static_cast<uint8>( floorIndex + 1u );
+            const uint16      floorNumber = static_cast<uint16>( floorIndex + 1u );
             ShooterFloorStep& step        = outListFloor.emplace_back();
             const bool        bPosed      = tryComputeFloorPose( floorNumber, fromSeconds, step._fromPosition, step._fromYaw ) && tryComputeFloorPose( floorNumber, toSeconds, step._toPosition, step._toYaw );
             if ( bPosed )

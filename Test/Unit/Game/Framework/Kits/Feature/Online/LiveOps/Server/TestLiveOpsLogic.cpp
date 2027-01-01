@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceOperatorTestUtil.h"
@@ -105,10 +106,22 @@ namespace
             return test::OnlineCompletionTestUtil::takeOnly( listCompletion, missing )._result;
         }
 
-        vector<LiveEventState> active( string_view region, UnixMilliseconds now, bool bClientOnly = true ) const
+        /** @brief 열린 이벤트를 끝 쪽까지 모읍니다. @p pOutPageCount 가 있으면 쪽 수를 담습니다. */
+        vector<LiveEventState> active( string_view region, UnixMilliseconds now, bool bClientOnly = true, int32* pOutPageCount = nullptr ) const
         {
             vector<LiveEventState> listEvent;
-            _service.computeActiveEvents( kPlayer, region, 0, now, bClientOnly, listEvent );
+            LiveOpsStateRequest    request;
+            request._region = string( region );
+            int32 pageCount = 0;
+            do
+            {
+                const LiveOpsStateReply reply = _service.computeActiveEvents( kPlayer, request, now, bClientOnly );
+                listEvent.insert( listEvent.end(), reply._listEvent.begin(), reply._listEvent.end() );
+                request._afterEventID = reply._nextEventID;
+                ++pageCount;
+            } while ( request._afterEventID.empty() == false );
+            if ( pOutPageCount != nullptr )
+                *pOutPageCount = pageCount;
             return listEvent;
         }
 
@@ -233,11 +246,13 @@ SW_TEST_CASE( LiveOpsLogicTest, MissedChangeIsReadAfterTheConfiguredPeriod )
 }
 
 /**
- * @brief [LiveOpsLogicTest] 이벤트 수 상한: 표가 상한(256)에 닿으면 새 이벤트를 거절하고 있는 이벤트의 고치기는 받는다. 다른 서버가 하나 넘겨도 다시 읽기가 이어진다
- * @details 변이: 쓰기가 수를 보지 않아 257 번째 이벤트가 저장되면 모든 서버의 다시 읽기가 실패해 그 뒤의 변경이 영영 보이지 않던 결함이다.
+ * @brief [LiveOpsLogicTest] 결함: 이벤트 256 개 · 매개변수와 지역 16 개에서 막혔다. 수는 운영이 정하고, 열린 이벤트가 모두 응답 본문을 왕복한다
+ * @details 변이: 표를 한 쪽(`kEventPageSize`)만 읽으면 마지막 이벤트가 보이지 않는다.
  */
-SW_TEST_CASE( LiveOpsLogicTest, EventCountLimitRefusesNewEvents )
+SW_TEST_CASE( LiveOpsLogicTest, EventsPastTheOldCapReachTheClient )
 {
+    constexpr int32 kEventCount = 600;
+    constexpr int32 kEntryCount = 40;
     LiveOpsFixture fixture;
     const auto     makeNumbered = []( int32 index )
     {
@@ -246,23 +261,64 @@ SW_TEST_CASE( LiveOpsLogicTest, EventCountLimitRefusesNewEvents )
         return LiveOpsTestUtil::makeEvent( eventID.view() );
     };
     fixture.update( kStart );
-    for ( int32 index = 0; index < LiveOpsLimit::kMaxEventCount - 1; ++index )
+    for ( int32 index = 0; index < kEventCount; ++index )
     {
-        SW_REQUIRE_TRUE( fixture.setEvent( makeNumbered( index ) ) == LiveOpsResult::Ok );
+        LiveEventDef definition = makeNumbered( index );
+        for ( int32 entry = 0; index == 0 && entry < kEntryCount; ++entry )
+        {
+            StringBuilder<constant::buffer::kMax32> name;
+            name.appendFormat( "key%#", entry );
+            definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( name.view(), "value" ) );
+            definition._listRegion.push_back( name.toString() );
+        }
+        if ( index == 0 )
+            definition._listRegion.push_back( "kr" );
+        SW_REQUIRE_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
     }
     fixture.update( kStart );
-    // 다시 읽기 전에는 이 서버가 아는 수가 상한 아래라 둘 다 받는다(서버 둘이 함께 더한 것과 같다). 표는 257 줄이 된다
-    SW_REQUIRE_TRUE( fixture.setEvent( makeNumbered( 1000 ) ) == LiveOpsResult::Ok );
-    SW_REQUIRE_TRUE( fixture.setEvent( makeNumbered( 1001 ) ) == LiveOpsResult::Ok );
-    fixture.update( kStart );
-    SW_EXPECT_TRUE( fixture._service.isEventActive( "event.1001", kPlayer, "kr", 0, kStart ) );
 
-    SW_EXPECT_TRUE( fixture.setEvent( makeNumbered( 1002 ) ).hasError( OnlineError::kInvalidRequest ) );
-    LiveEventDef changed = makeNumbered( 0 );
-    changed._end         = kStart + Duration::fromMilliseconds( 1 );
-    SW_EXPECT_TRUE( fixture.setEvent( changed ) == LiveOpsResult::Ok );
+    LiveOpsStateReply reply;
+    reply._listEvent = fixture.active( "kr", kStart );
+    SW_REQUIRE_EQUAL( size_t( kEventCount ), reply._listEvent.size() );
+    SW_EXPECT_EQUAL( string( "event.0" ), reply._listEvent[0]._eventID );
+    SW_EXPECT_EQUAL( size_t( kEntryCount ), reply._listEvent[0]._listParameter.size() );
+    test::NetBodyTestUtil::expectPayloadRoundTrips( reply );
+}
+
+/**
+ * @brief [LiveOpsLogicTest] 결함: 열린 이벤트를 응답 하나에 모두 실어 스트림 프레임 상한을 넘으면 답하지 못했다. 쪽은 바이트로 자르고 빠짐 · 겹침 없이 이어진다
+ * @details 변이: 쪽을 자르지 않으면 쪽 하나가 프레임보다 커지고, 커서 비교를 빼면 첫 쪽이 되풀이된다.
+ */
+SW_TEST_CASE( LiveOpsLogicTest, OpenEventsSplitIntoPagesByBytes )
+{
+    constexpr int32 kEventCount     = 40;
+    constexpr int32 kParameterCount = 50;
+    LiveOpsFixture  fixture;
     fixture.update( kStart );
-    SW_EXPECT_FALSE( fixture._service.isEventActive( "event.0", kPlayer, "kr", 0, kStart + Duration::fromMilliseconds( 1 ) ) ); // 고친 값을 읽었다
+    for ( int32 index = 0; index < kEventCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax32> eventID;
+        eventID.appendFormat( "event.%#", index );
+        LiveEventDef definition = LiveOpsTestUtil::makeEvent( eventID.view() );
+        for ( int32 entry = 0; entry < kParameterCount; ++entry )
+        {
+            StringBuilder<constant::buffer::kMax32> key;
+            key.appendFormat( "key%#", entry );
+            definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( key.view(), string( static_cast<size_t>( LiveOpsLimit::kMaxParameterValue ), 'v' ) ) );
+        }
+        SW_REQUIRE_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
+    }
+    fixture.update( kStart );
+
+    int32                        pageCount = 0;
+    const vector<LiveEventState> listEvent = fixture.active( "kr", kStart, true, &pageCount );
+    SW_EXPECT_TRUE( pageCount > 1 );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kEventCount ), listEvent.size() );
+    for ( size_t index = 1; index < listEvent.size(); ++index )
+    {
+        SW_EXPECT_TRUE( listEvent[index - 1]._eventID < listEvent[index]._eventID );
+    }
+    test::NetBodyTestUtil::expectPayloadRoundTrips( fixture._service.computeActiveEvents( kPlayer, LiveOpsStateRequest{}, kStart, true ) );
 }
 
 /** @brief [LiveOpsLogicTest] TTL 규칙: 끝난 이벤트는 기간 뒤에 지우고, 끝나지 않은 이벤트는 남긴다(끝난 이벤트가 상한을 채우지 않는다) */
@@ -467,6 +523,27 @@ SW_TEST_CASE( LiveOpsLogicTest, DeviceReplyKeepsTheEventCache )
 
     client.onCallSucceeded( NetMessageKey<LiveOpsRegisterDeviceMethod>{}, PushDeviceRegistration{}, OnlineNoBody{} );
     SW_EXPECT_TRUE( client.hasEventType( "double_xp" ) );
+    SW_EXPECT_EQUAL( revision, getRevision( client ) );
+}
+
+/** @brief [LiveOpsLogicTest] 클라이언트는 끝 쪽까지 모은 뒤에만 캐시를 바꾼다. 다음 쪽을 받지 못하면 이전 목록을 두고, 늦게 온 쪽은 버린다 */
+SW_TEST_CASE( LiveOpsLogicTest, FailedNextPageKeepsTheEventCache )
+{
+    LiveOpsClient     client; // 서비스 클라이언트가 없어 다음 쪽 요청은 바로 실패한다
+    LiveOpsStateReply whole;
+    whole._listEvent.emplace_back()._type = "double_xp";
+    client.onCallSucceeded( NetMessageKey<LiveOpsGetLiveStateMethod>{}, LiveOpsStateRequest{}, whole );
+    const uint64 revision = getRevision( client );
+
+    LiveOpsStateReply firstPage;
+    firstPage._listEvent.emplace_back()._type = "shop_sale";
+    firstPage._nextEventID                    = "event.1";
+    client.onCallSucceeded( NetMessageKey<LiveOpsGetLiveStateMethod>{}, LiveOpsStateRequest{}, firstPage );
+    LiveOpsStateRequest lateRequest;
+    lateRequest._afterEventID = "event.1";
+    client.onCallSucceeded( NetMessageKey<LiveOpsGetLiveStateMethod>{}, lateRequest, LiveOpsStateReply{} );
+    SW_EXPECT_TRUE( client.hasEventType( "double_xp" ) );
+    SW_EXPECT_FALSE( client.hasEventType( "shop_sale" ) );
     SW_EXPECT_EQUAL( revision, getRevision( client ) );
 }
 

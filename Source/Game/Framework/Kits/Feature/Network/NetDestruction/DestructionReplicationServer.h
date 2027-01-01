@@ -20,7 +20,7 @@
  *            파편(기준 미만)은 클라이언트가 각자 시뮬레이션하는 장식이다. Debris 레이어(`physics_settings.xml`)라서 캐릭터와 부딪히지 않는다.
  *          - 늦은 참가. 연결되면 이벤트가 하나라도 있는 오브젝트마다 스냅숏을 보낸다(`FractureBaseComponent::makeNetworkSnapshot`).
  *            스냅숏에는 끊긴 노드, 연결, 앵커 비트, 0이 아닌 변형, 그룹, 떨어진 그룹의 자세가 들어간다.
- *            신뢰 순서 메시지 하나로 보내며 Core 가 64 KB까지 조각으로 나눠 전송한다. 이를 넘으면 오류를 로그로 남긴다. 신뢰 창이 차 있으면 다음 `update` 에서 다시 보낸다.
+ *            신뢰 순서 메시지 여러 개로 나눠 보내며(`NetStatePiece`) 신뢰 창이 차 있으면 다음 `update` 가 남은 조각을 잇는다.
  *          - 불일치 복구. 서버가 주기적으로 (이벤트 수, 해시)를 보내고, 클라이언트는 같은 이벤트 수에서 해시를 비교한다. 다르면 스냅숏을 요청해 바로잡는다.
  *
  *          파편의 물리 자세는 기계마다 다르다. 장식이므로 롤백(상태 저장과 되돌리기)은 하지 않는다.
@@ -36,13 +36,13 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetStatePiece.h"
 #include "Engine/World/Destruction/DestructionDamageEvent.h"
 #include "Engine/World/Destruction/FractureBaseComponent.h"
 #include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 
-#include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
@@ -56,7 +56,11 @@ namespace sw
     class GameObjectManager;
     class INetPeers;
 
-    /** @brief 오브젝트 하나의 상태 스냅숏(서버 → 클라이언트) 본문입니다. 필드 순서가 와이어 형식이다. */
+    /**
+     * @brief 오브젝트 하나의 상태 스냅숏 조각(서버 → 클라이언트) 본문입니다. 필드 순서가 와이어 형식이다.
+     * @details 나누기 전 상태는 스냅숏이 담은 이벤트 수(32 비트, 다음 이벤트 번호다)와 `FractureBaseComponent::makeNetworkSnapshot` 의 바이트를 이은 것이다.
+     *          스냅숏 바이트가 없으면 서버가 보낼 상태가 없다는 답이다(물은 클라이언트가 기다림을 푼다).
+     */
     REFLECT()
     struct DestructionSnapshotBody
     {
@@ -64,9 +68,7 @@ namespace sw
         PROPERTY()
         NetObjectID _netID{ 0 };
         PROPERTY()
-        uint32 _eventCount{ 0 }; ///< 스냅숏이 담은 이벤트 수 — 다음 이벤트 번호다
-        PROPERTY( MaxCount = NetConnection::kMaxReliableMessageSize, Min = 0, Max = 255 )
-        vector<uint8> _bytes{}; ///< `FractureBaseComponent::makeNetworkSnapshot`. 비면 서버가 보낼 상태가 없다는 답이다(물은 클라이언트가 기다림을 푼다)
+        NetStatePiece _piece{};
     };
 
     /** @brief (이벤트 수, 상태 해시)(서버 → 클라이언트) 본문입니다. */
@@ -189,7 +191,7 @@ namespace sw
         using Table = NetWorldMessageTable<NetKitMessageRange::kDestruction,
                                            // 이벤트 하나. 받는 쪽이 번호로 순서를 맞춘다
                                            NetMessageBodyDesc<struct NetDestructionEventMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableUnordered, DestructionEventBody>,
-                                           // 오브젝트 하나의 상태 스냅숏(64 KB 까지, 조각이 아니라 메시지 하나)
+                                           // 오브젝트 하나의 상태 스냅숏 조각
                                            NetMessageBodyDesc<struct NetDestructionSnapshotMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, DestructionSnapshotBody>,
                                            // 움직이는 중에는 비신뢰, 멈추면 신뢰 순서로 보낸다
                                            NetSenderChannelBodyDesc<struct NetDestructionPoseMessage, 2, NetMessageDirection::ToClient, NetChannelType::Unreliable, DestructionPoseBody>,
@@ -202,7 +204,7 @@ namespace sw
     {
         Duration _hashInterval{ Duration::fromSeconds( 1.0 ) };       ///< 서버가 상태 해시를 보내는 간격
         Duration _interpolationDelay{ Duration::fromSeconds( 0.1 ) }; ///< 클라이언트가 덩어리 자세를 그리는 과거 시점의 최솟값. 실제 값은 이 값과 (가장 긴 자세 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
-        Duration _snapshotInterval{ Duration::fromSeconds( 1.0 ) };   ///< 한 연결에 같은 오브젝트의 스냅숏(최대 64 KB)을 다시 보내기까지의 최소 간격. 그 사이 요청은 줄에서 기다린다
+        Duration _snapshotInterval{ Duration::fromSeconds( 1.0 ) };   ///< 한 연결에 같은 오브젝트의 스냅숏을 다시 보내기까지의 최소 간격. 그 사이 요청은 줄에서 기다린다
     };
 
     /** @brief 보낸 양, 받은 양, 일어난 일의 횟수입니다. 대역폭 확인과 테스트에 씁니다. */
@@ -218,7 +220,7 @@ namespace sw
         uint32 _hashMismatchCount{ 0 }; ///< 클라이언트가 해시가 달라 스냅숏을 요청한 횟수
         uint32 _snapshotAppliedCount{ 0 };
         uint32 _staleEventCount{ 0 };     ///< 클라이언트가 버린 이벤트 수. 스냅숏이 이미 담은 앞 번호의 이벤트이다
-        uint32 _sendRejectedCount{ 0 };   ///< 서버의 메시지를 연결이 거절한 횟수. 신뢰 창이 찼거나 스냅숏이 64 KB를 넘은 경우이다. 이벤트는 해시 비교와 스냅숏으로 복구하고, 스냅숏은 다음 update 에서 다시 보낸다
+        uint32 _sendRejectedCount{ 0 };   ///< 서버의 메시지를 연결이 거절한 횟수. 신뢰 창이 찼거나 스냅숏이 방어 상한(`NetStateDelta::getMaxSplitStateBytes`)을 넘은 경우이다. 이벤트는 해시 비교와 스냅숏으로 복구하고, 스냅숏은 다음 update 가 남은 조각을 잇는다
         uint32 _outOfRangePoseCount{ 0 }; ///< 자세가 선언 범위 밖이라 보내지 않은 횟수 — 움직이는 자세는 양자화 범위(`DestructionMovingPoseNetState::kPositionRange`, 멈추면 비트 그대로 보낸다), 멈춘 자세는 유한하지 않은 값
         uint32 _overflowCount{ 0 };       ///< 클라이언트가 상한(앞선 사건 · 해시 · 덩어리 트랙)에 걸려 버린 수. 앞선 사건이 넘치면 스냅숏으로 맞춘다
     };
@@ -287,10 +289,14 @@ namespace sw
         Entry* findEntry( NetObjectID netID );
         void   sendEvents( Entry& entry, FractureBaseComponent& component, uint32 serverTick );
         /**
-         * @brief 스냅숏 메시지 하나를 보냅니다. 신뢰 창이 찼거나 묻는 요청인데 상태가 아직 서지 않았으면 false 를 반환하고, 호출한 쪽이 요청을 다음 `update` 로 미룹니다.
-         * @details 묻는 요청은 이벤트가 없어도 처음 상태를 보내고, 메시지 상한을 넘는 스냅숏이면 "없음"(`sendUnavailable`)으로 답한다. 기다리는 클라이언트를 답 없이 두지 않는다.
+         * @brief 스냅숏 하나를 보내는 줄에 넣고 보낼 수 있는 만큼 보냅니다. 묻는 요청인데 상태가 아직 서지 않았으면 false 를 반환하고, 호출한 쪽이 요청을 다음 `update` 로 미룹니다.
+         * @details 묻는 요청은 이벤트가 없어도 처음 상태를 보내고, 방어 상한을 넘는 스냅숏이면 "없음"(`sendUnavailable`)으로 답한다. 기다리는 클라이언트를 답 없이 두지 않는다.
          */
         [[nodiscard]] bool sendSnapshot( Entry& entry, FractureBaseComponent& component, const Request& request );
+        /** @brief 줄에 남은 스냅숏 조각을 신뢰 창이 받는 만큼 보냅니다. */
+        void flushSnapshots();
+        /** @brief 스냅숏 조각 하나를 보냅니다. 신뢰 창이 찼으면 false 입니다. */
+        [[nodiscard]] bool sendSnapshotPiece( int32 connectionID, NetObjectID netID, NetStatePiece&& piece );
         /** @brief 이 오브젝트의 상태를 보낼 수 없다는 답(바이트 없는 스냅숏, 이벤트 수 @p eventCount)을 보냅니다. 신뢰 창이 찼으면 false 입니다. */
         [[nodiscard]] bool sendUnavailable( int32 connectionID, NetObjectID netID, uint32 eventCount );
         void               sendPoses( Entry& entry, FractureBaseComponent& component, uint32 serverTick, float32 elapsedSeconds );
@@ -309,9 +315,10 @@ namespace sw
         vector<Request>                                          _listRequest;     ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
         unordered_map<NetObjectID, size_t>                       _mapEntryIndex;   ///< netID → `_listEntry` 칸(사라진 오브젝트를 지우면 다시 적는다)
         unordered_map<int32, unordered_map<NetObjectID, size_t>> _mapRequestIndex; ///< 연결 → netID → `_listRequest` 칸. 보내는 차례는 목록이 지킨다
-        /** @brief 연결 → netID → 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotInterval`)을 둔다. 연결이 월드를 떠나면 지운다 */
-        unordered_map<int32, unordered_map<NetObjectID, uint32>> _mapSentSnapshotTick;
-        unordered_map<NetObjectID, vector<uint8>>                _mapTickSnapshot; ///< 이번 `update` 에 만든 스냅숏 바이트(오브젝트마다 한 번). `update` 가 요청을 다 보낸 뒤 비운다
+        /** @brief 연결 → netID → 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 큰 스냅숏을 부르므로 간격(`_snapshotInterval`)을 둔다. 연결이 월드를 떠나면 지운다 */
+        unordered_map<int32, unordered_map<NetObjectID, uint32>>    _mapSentSnapshotTick;
+        unordered_map<NetObjectID, shared_ptr<const vector<uint8>>> _mapTickSnapshot; ///< 이번 `update` 에 만든 스냅숏 상태(오브젝트마다 한 번). `update` 가 요청을 다 처리한 뒤 비운다
+        NetStateSendQueue                                           _snapshotQueue;   ///< 아직 다 나가지 않은 스냅숏. 열쇠는 netID 다
         // `sendPoses` 가 틱 · 오브젝트마다 쓰는 목록 — 용량을 틱 사이에 재사용한다(게임 스레드 하나만 쓴다). `_listKeepScratch` 는 끝에서 `Entry::_listChunk` 와 맞바꿔 버퍼가 오브젝트 사이를 돈다
         vector<FractureGroupPose>        _listPoseScratch;
         vector<const FractureGroupPose*> _listMovingScratch;
@@ -339,10 +346,9 @@ namespace sw
     class SW_KIT_API DestructionReplicationClient : public NetTableHandler<DestructionReplicationClient, NetDestructionMessage::Table, NetMessageDirection::ToClient>
     {
     public:
-        // 서버가 보낸 값마다 쌓이는 목록의 상한이다. 손실 · 어긋남 · 조작된 서버에서 끝없이 늘지 않게 한다.
-        static constexpr size_t kMaxFutureEventCount = 256;  ///< 넘치면 쌓인 사건을 버리고 스냅숏으로 맞춘다
-        static constexpr size_t kMaxHashCheckCount   = 8;    ///< 넘치면 가장 오래된 비교를 버린다
-        static constexpr size_t kMaxChunkTrackCount  = 4096; ///< 넘는 새 그룹의 자세는 버린다. 쇼케이스 잎 312 개보다 넉넉하다
+        // 서버가 보낸 값마다 쌓이는 목록의 상한이다. 손실 · 어긋남 · 조작된 서버에서 끝없이 늘지 않게 한다. 앞선 이벤트의 상한은 설정이다(`NetLimitSettings::_maxFutureDestructionEvents`).
+        static constexpr size_t kMaxHashCheckCount  = 8;                                                    ///< 넘치면 가장 오래된 비교를 버린다
+        static constexpr size_t kMaxChunkTrackCount = FractureBaseComponent::NetworkSync::kMaxDriveTargets; ///< 넘는 새 그룹의 자세는 버린다. 그룹 수는 에셋의 조각 수 상한을 넘지 못해 콘텐츠가 닿지 않는다
 
         DestructionReplicationClient();
 
@@ -399,11 +405,11 @@ namespace sw
         FractureBaseComponent* resolve( const Entry& entry ) const;
         Entry*                 findEntry( NetObjectID netID );
         void                   handleEvent( Entry& entry, const BufferedEvent& received );
-        /** @brief 번호가 앞선 이벤트를 쌓아 둡니다. 같은 번호는 한 번만 보관하고, 상한(`kMaxFutureEventCount`)이면 쌓인 것을 버리고 스냅숏을 요청합니다. */
+        /** @brief 번호가 앞선 이벤트를 쌓아 둡니다. 같은 번호는 한 번만 보관하고, 상한(`NetLimitSettings::_maxFutureDestructionEvents`)이면 쌓인 것을 버리고 스냅숏을 요청합니다. */
         void        bufferEvent( Entry& entry, const BufferedEvent& received );
         static void applyToComponent( FractureBaseComponent& component, const BufferedEvent& buffered );
-        /** @brief 스냅숏 하나를 적용합니다. 바이트가 없으면 서버가 보낼 상태가 없다는 답이라 기다림만 풀고 그 이벤트 수부터 잇는다. */
-        void handleSnapshot( Entry& entry, const DestructionSnapshotBody& body );
+        /** @brief 다 모은 스냅숏 하나를 적용합니다. 바이트가 없으면 서버가 보낼 상태가 없다는 답이라 기다림만 풀고 그 이벤트 수부터 잇는다. */
+        void handleSnapshot( Entry& entry, uint32 snapshotEventCount, const vector<uint8>& snapshotBytes );
         /** @brief 사건 · 자세가 실은 서버 틱을 월드의 시계와 그리는 시각에 알립니다. */
         void observeTick( uint32 serverTick );
         /** @brief 받은 자세 하나를 덩어리 트랙에 끼웁니다. 서버가 덩어리를 트랙과 같은 순서로 실으므로 @p inoutTrackCursor(앞 트랙의 다음 칸)부터 봅니다. */
@@ -416,7 +422,8 @@ namespace sw
 
     private:
         vector<Entry>                      _listEntry;
-        unordered_map<NetObjectID, size_t> _mapEntryIndex; ///< netID → `_listEntry` 칸(메시지마다 목록을 훑지 않는다)
+        unordered_map<NetObjectID, size_t> _mapEntryIndex;    ///< netID → `_listEntry` 칸(메시지마다 목록을 훑지 않는다)
+        NetStateAssembly                   _snapshotAssembly; ///< 모으는 중인 스냅숏. 서버가 연결마다 하나씩 끝까지 보내므로 하나면 된다
         DestructionReplicationDesc         _settings;
         DestructionReplicationStats        _stats;
         NetMessageWriter                   _writer;

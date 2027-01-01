@@ -80,7 +80,8 @@ namespace sw
 
         // OnlineProtocolClient 의 훅 - 잔액을 싣는 메서드만 캐시를 고친다
         using OnlineProtocolClient::onCallSucceeded;
-        void onCallSucceeded( NetMessageKey<EconomyGetWalletMethod>, const OnlineNoBody& request, const EconomyWalletReply& reply );
+        /** @brief 지갑 응답을 끝 쪽까지 모아 한 번에 캐시를 바꿉니다. 다음 쪽은 스스로 청합니다 — 모으는 동안 온 변경은 마지막에 다시 얹습니다. */
+        void onCallSucceeded( NetMessageKey<EconomyGetWalletMethod>, const EconomyWalletRequest& request, const EconomyWalletReply& reply );
         void onCallSucceeded( NetMessageKey<EconomyPurchaseMethod>, const EconomyPurchaseRequest& request, const EconomyPurchaseReply& reply );
         void onCallSucceeded( NetMessageKey<EconomyRedeemReceiptMethod>, const EconomyRedeemRequest& request, const EconomyRedeemReply& reply );
         void onCallSucceeded( NetMessageKey<EconomyWithdrawPurchaseMethod>, const EconomyWithdrawRequest& request, const EconomyWithdrawReply& reply );
@@ -111,6 +112,8 @@ namespace sw
         };
 
         void onWearReplied( const OnlineResult<EconomyWorkshopReply>& result );
+        /** @brief 지갑의 둘째 쪽부터 실패하면 모으던 지갑을 버립니다. 성공한 쪽은 `onCallSucceeded` 가 이미 모았습니다. */
+        void onWalletPageReplied( const OnlineResult<EconomyWalletReply>& result );
         /** @brief 원장에 아직 적히지 않은 개체 @p assetID 의 마모(쌓인 것 + 보낸 것)입니다. */
         float32 computePendingWear( const LedgerAssetID& assetID ) const;
         /** @brief 응답 · 알림이 바뀐 잔액을 실었으면 캐시에 넣습니다. 상태를 모르는 장비 개체가 들어왔으면 지갑을 다시 받습니다. */
@@ -124,6 +127,12 @@ namespace sw
         /** @brief 잔액을 캐시에 넣습니다. 다른 키트 응답의 잔액도 게임이 이 함수로 넘깁니다. */
         FUNCTION( TestCallable )
         void applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update );
+        /** @brief @p listChange 에 담긴 자산의 잔액만 @p inoutListBalance 에 덮거나 더합니다. */
+        static void mergeBalances( const vector<LedgerBalance>& listChange, vector<LedgerBalance>& inoutListBalance );
+        /** @brief 개체 @p item 의 상태를 @p inoutListItem 에 덮거나 더합니다. */
+        static void mergeItem( const LedgerItem& item, vector<LedgerItem>& inoutListItem );
+        /** @brief 지갑의 다음 쪽을 기다리는 중이면 true 입니다. */
+        bool isCollectingWallet() const { return _walletPages._nextAssetID.isEmpty() == false; }
 
     private:
         vector<LedgerBalance>       _listBalance;
@@ -133,6 +142,9 @@ namespace sw
         vector<EconomyHistoryEntry> _listHistory;
         vector<EconomyPurchaseUse>  _listPurchaseUse;
         vector<LedgerItem>          _listItem;
+        EconomyWalletReply          _walletPages;              ///< 모으는 중인 지갑. `_nextAssetID` 가 비면 모으는 중이 아니다
+        vector<LedgerBalance>       _listWalletChangedBalance; ///< 모으는 동안 바뀐 잔액. 먼저 읽은 쪽보다 새것이다
+        vector<LedgerItem>          _listWalletChangedItem;    ///< 모으는 동안 바뀐 개체 상태
         vector<PendingWear>         _listPendingWear;
         EconomyWorkshopRequest      _wearRequest; ///< 결과를 모르는 마모 보고. 다시 보낼 때 본문이 같아야 하므로 그 뒤에 닳은 것은 `_listPendingWear` 에 쌓는다
         NetIdempotencyKey           _wearKey;     ///< `_wearRequest` 의 키. 무효면 결과를 기다리는 보고가 없다

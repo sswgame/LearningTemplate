@@ -100,13 +100,13 @@ namespace sw
 
     void ReplicationServer::setNetObject( uint32 netObjectID, NetObjectTypeID typeID, const vector<uint8>& buffer )
     {
-        if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxNetObjectBytes )
+        if ( NetStateDelta::isOverStateLimit( buffer.size() ) )
         {
             // 월드에는 넣는다. 빼면 클라이언트에서 복제 객체가 사라지기 때문이다. 델타가 싣지 않으므로 클라이언트는 마지막으로 받은 상태를 유지한다.
             if ( _oversizedNetObjectCount == 0 )
             {
                 SW_LOG_ERROR_ID( "ReplicationServer.ReplicationServerNetObjectStateBytes", "ReplicationServer: entity %# has %# state bytes, more than the snapshot limit %# - it is not replicated (a state schema defect: shrink or quantize the state; further ones are only counted)",
-                                 netObjectID, static_cast<int32>( buffer.size() ), NetSnapshot::kMaxNetObjectBytes );
+                                 netObjectID, static_cast<int32>( buffer.size() ), NetStateDelta::getMaxStateBytes() );
             }
             ++_oversizedNetObjectCount;
         }
@@ -146,7 +146,13 @@ namespace sw
             const bool            bUnchanged = pOld != nullptr && pOld->_typeID == netObject._typeID && pOld->_buffer == netObject._buffer;
             netObject._revision              = bUnchanged ? pOld->_revision : ++_lastRevision;
             netObject._wakeTick              = bUnchanged ? pOld->_wakeTick : _world._tick; // 판이 오르면 깨어난다 — 깨우는 호출이 따로 없다
-            NetSnapshot::updateChunkRevision( netObject, pOld );
+            // 지난 틱 목록은 다음 틱의 빈 자리라 기록의 저장 공간을 옮겨 온다 — 틱마다 할당하지 않는다.
+            if ( bUnchanged )
+                std::swap( netObject._history, pOld->_history );
+            else if ( pOld != nullptr && pOld->_typeID == netObject._typeID )
+                netObject._history.advance( pOld->_history, pOld->_buffer, netObject._buffer, netObject._revision );
+            else
+                netObject._history.reset( netObject._buffer.size(), netObject._revision );
         }
         _world._listNetObject.swap( _listPendingNetObject );
     }
@@ -256,20 +262,38 @@ namespace sw
         }
         prioritizer.removeUntouched(); // 더는 관련 없거나 받는 쪽에 자리 잡은 휴면 복제 객체는 잊는다. 다시 후보가 되면 0부터 쌓는다
         resolveUnconfirmedSends( client, listRelevantIndex );
-        // 쌓인 우선도가 큰 것부터 처리한다. 관련 복제 객체는 id 순이므로 이분 탐색으로 찾는다.
+        // 관련 복제 객체는 id 순이므로 이분 탐색으로 찾는다.
+        const auto findRelevant = [&world, &listRelevantIndex]( uint32 netObjectID )
+        {
+            return std::lower_bound( listRelevantIndex.begin(), listRelevantIndex.end(), netObjectID, [&world]( uint32 worldIndex, uint32 searchedID )
+            { return world._listNetObject[worldIndex]._netObjectID < searchedID; } );
+        };
+        // 큰 상태 묶음에서 다 쓴 것을 잊는다: 확인된 스냅샷으로 옮겨 간 것과 사라졌거나 관련 없어진 것이다. 남겨 두면 기준을 잃은 연결이나 같은 id 로 다시 생긴 복제 객체가 옛 상태로 되돌아간다.
+        VectorUtil::removeIf( client._largeState._listNetObject, [&]( const NetSentSnapshot::ObjectRecord& record )
+        {
+            const auto                           relevantIt = findRelevant( record._netObjectID );
+            const bool                           bRelevant  = relevantIt != listRelevantIndex.end() && world._listNetObject[*relevantIt]._netObjectID == record._netObjectID;
+            const NetSentSnapshot::ObjectRecord* pHave      = pBaseline != nullptr ? pBaseline->findNetObject( record._netObjectID ) : nullptr;
+            return bRelevant == false || ( pHave != nullptr && pHave->_revision >= record._revision );
+        } );
+        // 쌓인 우선도가 큰 것부터 처리한다.
         vector<uint32>& listOrderNetObject = scratch._listOrderNetObject;
         prioritizer.collectOrder( listOrderNetObject );
         vector<int32>& listOrder = scratch._listOrder;
         listOrder.resize( listOrderNetObject.size() );
         for ( size_t index = 0; index < listOrderNetObject.size(); ++index )
         {
-            const auto relevantIt = std::lower_bound( listRelevantIndex.begin(), listRelevantIndex.end(), listOrderNetObject[index], [&world]( uint32 worldIndex, uint32 netObjectID )
-            { return world._listNetObject[worldIndex]._netObjectID < netObjectID; } );
-            listOrder[index]      = static_cast<int32>( relevantIt - listRelevantIndex.begin() );
+            listOrder[index] = static_cast<int32>( findRelevant( listOrderNetObject[index] ) - listRelevantIndex.begin() );
         }
 
         // 입력(빈틈없이 받은 다음 틱)은 전송 전에 게임 스레드가 넣었다 — 여러 워커가 읽기만 한다.
-        const NetSnapshot::DeltaSource source{ world._listNetObject, listRelevantIndex, listOrder, client._ownerState, world._tick, client._input.getFirstMissingTick() };
+        const NetSnapshot::DeltaSource source{ world._listNetObject,
+                                               listRelevantIndex,
+                                               listOrder,
+                                               client._ownerState,
+                                               world._tick,
+                                               client._input.getFirstMissingTick(),
+                                               client._largeState._bAcked ? &client._largeState : nullptr };
         NetSnapshotBody&               body = scratch._snapshotBody;
         // 보낸 기록은 그 틱의 슬롯에 바로 쓴다. 같은 틱을 두 번 보내서 기준 슬롯과 겹치면 사본을 거친다. 슬롯의 이전 버퍼는 남는다.
         NetSentSnapshot& slot = client._listSent.claim( world._tick );
@@ -295,6 +319,49 @@ namespace sw
         }
         if ( scratch._messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerSnapshotMessage>( body ) )
             (void)scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 여러 스레드가 동시에 호출해도 NetEndpoint 가 보호한다
+        sendLargeState( connectionID, client, scratch );
+    }
+
+    void ReplicationServer::sendLargeState( int32 connectionID, ClientState& client, SnapshotScratch& scratch )
+    {
+        const NetSnapshot& world      = _world; // 여러 워커가 함께 읽는다
+        NetSentLargeState& largeState = client._largeState;
+        const bool         bAwaitsAck = largeState._sequence != 0 && largeState._bAcked == false;
+        if ( bAwaitsAck || scratch._snapshotBody._largeStateSequence != 0 )
+            return;
+        NetLargeStateBody& body = scratch._largeStateBody;
+        body._sequence          = largeState._sequence + 1u;
+        body._listNetObject.clear();
+        // 묶음 하나는 상태 상한만큼이다. 첫 항목은 예산을 넘어도 신뢰 메시지의 상한까지 들므로 상한까지 찬 상태도 반드시 간다.
+        NetBodyBudget budget{ NetStateDelta::getMaxStateBytes(), NetConnection::kMaxReliableMessageSize };
+        budget.reserve( body );
+        for ( const int32 orderIndex : scratch._listOrder )
+        {
+            const size_t relevantIndex = static_cast<size_t>( orderIndex );
+            const bool   bHasRoom      = body._listNetObject.size() < static_cast<size_t>( NetSnapshotBody::kMaxListedObjects );
+            if ( bHasRoom == false || scratch._listCurrent[relevantIndex] != NetSnapshot::kNetObjectNeedsLargeState )
+                continue;
+            const NetObjectState& netObject = world._listNetObject[scratch._listRelevantIndex[relevantIndex]];
+            NetSnapshotObjectBody full{ netObject._netObjectID, netObject._typeID.getValue(), netObject._buffer };
+            if ( budget.tryReserve( full ) )
+                body._listNetObject.push_back( std::move( full ) );
+        }
+        if ( body._listNetObject.empty() )
+            return;
+        VectorUtil::sort( body._listNetObject, Ascending<&NetSnapshotObjectBody::_netObjectID>{} );
+        const bool bSent = scratch._messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerLargeStateMessage>( body ) &&
+                           scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) != 0;
+        if ( bSent == false )
+            return; // 신뢰 창이 찼다 — 기록하지 않았으므로 다음 틱이 그때의 상태로 다시 보낸다
+        largeState._sequence = body._sequence;
+        largeState._bAcked   = false;
+        largeState._listNetObject.clear();
+        for ( const NetSnapshotObjectBody& sent : body._listNetObject )
+        {
+            const NetObjectState* const pNetObject = world.findNetObject( sent._netObjectID );
+            SW_ASSERT( pNetObject != nullptr ); // 바로 위에서 월드 목록에서 담았다
+            largeState._listNetObject.push_back( NetSentSnapshot::ObjectRecord{ pNetObject->_revision, sent._netObjectID } );
+        }
     }
 
     void ReplicationServer::resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const
@@ -332,6 +399,9 @@ namespace sw
             client._ackedTick = tick;
             client._bHasAck   = SW_TRUE;
         }
+        // 확인을 기다리는 묶음은 하나뿐이라 순번이 같은 것만 받는다 — 보내지 않은 순번을 확인했다고 말해도 아무 일이 없다.
+        if ( body._largeStateSequence == client._largeState._sequence )
+            client._largeState._bAcked = true;
         return NetHandleResult::Handled;
     }
 
@@ -462,10 +532,10 @@ namespace sw
 
     bool ReplicationServer::setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer )
     {
-        if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxNetObjectBytes )
+        if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxInlineStateBytes )
         {
             SW_LOG_ERROR_ID( "ReplicationServer.ReplicationServerOwnerStateConnection", "ReplicationServer: owner state of connection %# has %# bytes, more than the snapshot limit %# - not set", connectionID,
-                             static_cast<int32>( buffer.size() ), NetSnapshot::kMaxNetObjectBytes );
+                             static_cast<int32>( buffer.size() ), NetSnapshot::kMaxInlineStateBytes );
             return false;
         }
         ClientState* const pClient = _clientTable.find( connectionID );

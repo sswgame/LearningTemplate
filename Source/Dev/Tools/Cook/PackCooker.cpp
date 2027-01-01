@@ -65,7 +65,9 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
+#include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
 #include "Engine/System/Config/ConfigReader.h"
+#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/System/Config/RHIBackend.h"
@@ -131,7 +133,8 @@ namespace sw
             {
                 uint64        _pathHash{ 0 };
                 string        _relativePath;
-                AbsolutePath  _absPath;
+                AbsolutePath  _absPath;           ///< 이 항목의 원본 파일 — 정체성(GUID)은 여기서 읽는다
+                AbsolutePath  _contentPath;       ///< 팩에 담을 바이트의 파일. 대상 플랫폼의 전용 파일(`PackSourceFile::_contentPath`)이나 텍스처 변형(`PackSelection::_mapSlotSuffix`)이 원본 자리를 채우면 `_absPath` 와 다르다
                 vector<uint8> _listGeneratedByte; ///< `Generated` 의 바이트
                 /// 스테이징의 셰이더 리플렉션 매니페스트에서 고를 키(바이너리 파일 이름)입니다. 비면 파일 그대로 담는다(`assignDLCShaderVariants` 만 채운다).
                 vector<string>                     _listManifestKey;
@@ -145,6 +148,8 @@ namespace sw
                 unordered_set<string>                  _uniqueIncluded;
                 unordered_set<string>                  _uniqueReferencedExcluded;
                 optional<unordered_set<string>>        _uniqueBaseIncluded; ///< 본편만의 닿음(`PackDependencySet::validateBaseGame`). DLC 가 없는 쿠킹은 없다 — 본편 팩과 DLC 팩이 셰이더 변형을 나눠 싣는 근거다
+                unordered_map<string, string>          _mapSlotSuffix;      ///< 원본 id → 팩에서 그 원본 자리를 채우는 텍스처 변형의 접미사(`TexturePackPlan`, 데스크톱 · 웹은 비어 있다)
+                unordered_set<string>                  _uniquePlatformFile; ///< 대상 플랫폼의 전용 파일이 덮은 원본 id(모든 도메인)
                 PackStagedSelection                    _staged;
                 vector<PackSceneChunkPlan::Dependency> _listSceneReach;    ///< 씬 청크로 미룬 씬마다의 닿음(`PackSplitSettings::_listScenePattern` 이 비면 빈 목록)
                 PackSceneChunkPlan                     _scenePlan;         ///< 기동 필수가 아닌 에셋의 청크
@@ -203,30 +208,39 @@ namespace sw
             /** @brief 도메인 팩에 담길 수 있는 원본 파일 하나입니다(사람이 적는 에셋과 그 자리의 임포트 산출물). */
             struct PackSourceFile
             {
-                string       _assetID;    ///< 정규화한 에셋 id
-                string       _pathInPack; ///< 팩 항목 경로(`AssetPaths::findUnderDomain`)
-                string       _domainPath; ///< 제외 규칙이 보는 도메인 안 자리(팩 항목 경로와 같다)
-                AbsolutePath _absPath;
+                string       _assetID;     ///< 정규화한 에셋 id
+                string       _pathInPack;  ///< 팩 항목 경로(`AssetPaths::findUnderDomain`)
+                string       _domainPath;  ///< 제외 규칙이 보는 도메인 안 자리(팩 항목 경로와 같다)
+                AbsolutePath _absPath;     ///< 기본 파일
+                AbsolutePath _contentPath; ///< 내용을 읽을 파일. 대상 플랫폼의 전용 파일이 있으면 그것, 아니면 `_absPath`
             };
 
             /**
              * @brief 도메인 @p domain 의 원본 파일을 @p outList 에 모읍니다. 고르기(`loadReachInputs`)와 팩 목록(`collectDomainItems`)이 같은 목록을 본다.
-             * @details 목록은 `CookJob::collectFiles` 로 읽어 작업 안이면 그 입력이 된다.
-             * @return 목록을 끝까지 못 읽었으면 이유를 남기고 false 입니다.
+             * @details 목록은 `CookJob::collectFiles` 로 읽어 작업 안이면 그 입력이 된다. 전용 파일의 목록은 설정 해시(`computeSelectionHash`)에 든다.
+             * @return 목록을 끝까지 못 읽었거나 기본 파일이 없는 플랫폼 전용 파일이 있으면 이유를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool collectDomainSources( const AbsolutePath& contentRoot, const string& domain, vector<PackSourceFile>& outList )
+            [[nodiscard]] static bool collectDomainSources( const PackCooker::CookParams& params, const string& domain, vector<PackSourceFile>& outList )
             {
-                const AbsolutePath   domainDir = AssetPaths::joinContentPath( contentRoot, domain );
-                vector<AbsolutePath> listFile;
-                if ( CookJob::collectFiles( domainDir, "", listFile ) == false )
+                const AbsolutePath               domainDir = AssetPaths::joinContentPath( params._contentRoot, domain );
+                vector<AbsolutePath>             listFile;
+                vector<AssetPaths::PlatformFile> listPlatformFile;
+                if ( CookJob::collectFiles( domainDir, "", listFile ) == false || AssetPaths::collectPlatformFiles( params._contentRoot, params._platformID, domain, listPlatformFile ) == false )
                     return false;
+                unordered_map<string, AbsolutePath> mapPlatformPath;
+                for ( AssetPaths::PlatformFile& file : listPlatformFile )
+                {
+                    mapPlatformPath.emplace( std::move( file._assetID ), std::move( file._path ) );
+                }
                 for ( const AbsolutePath& absPath : listFile )
                 {
                     string relativePath;
                     if ( tryMakeListedRelativePath( domainDir.str(), absPath.str(), relativePath ) == false )
                         return false;
-                    string assetID = AssetPaths::makeAssetID( domain, relativePath );
-                    outList.push_back( PackSourceFile{ std::move( assetID ), relativePath, relativePath, absPath } );
+                    string       assetID      = AssetPaths::makeAssetID( domain, relativePath );
+                    const auto   platformIter = mapPlatformPath.find( assetID );
+                    AbsolutePath contentPath  = platformIter != mapPlatformPath.end() ? platformIter->second : absPath;
+                    outList.push_back( PackSourceFile{ std::move( assetID ), relativePath, relativePath, absPath, std::move( contentPath ) } );
                 }
                 return true;
             }
@@ -333,7 +347,7 @@ namespace sw
                 if ( pReferences == nullptr )
                     return false;
                 const DataCatalogReferenceRules& references = *pReferences;
-                DataInheritanceDiskSource        source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource        source{ params._contentRoot, params._platformID, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
                 bool                             bValid = true;
                 for ( const vector<string>& listRoot : selection._listGameLayerRoot )
                 {
@@ -428,7 +442,7 @@ namespace sw
             [[nodiscard]] static bool validateCatalogKeys( const PackCooker::CookParams& params, const PackSelection& selection, const vector<PackDomainCandidates>& listCandidate )
             {
                 DataCatalogKeyCheck       check( DataCatalogKeyTable::makeBuilt() );
-                DataInheritanceDiskSource source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource source{ params._contentRoot, params._platformID, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
                 bool                      bRead = true;
                 for ( const PackDomainCandidates& candidates : listCandidate )
                 {
@@ -509,6 +523,7 @@ namespace sw
                 PackDependencySet::Graph::Files _files;
                 PackDiskDependencySource        _source;
                 vector<PackDomainCandidates>    _listCandidates;
+                unordered_set<string>           _uniquePlatformFile; ///< 대상 플랫폼의 전용 파일이 덮은 원본 id
             };
 
             /**
@@ -530,7 +545,7 @@ namespace sw
                 for ( const string& domain : listDomain )
                 {
                     vector<PackSourceFile> listSource;
-                    if ( collectDomainSources( params._contentRoot, domain, listSource ) == false )
+                    if ( collectDomainSources( params, domain, listSource ) == false )
                         return false;
                     PackDomainCandidates& candidates = outInputs._listCandidates.emplace_back();
                     candidates._domain               = domain;
@@ -541,8 +556,10 @@ namespace sw
                         if ( isPackableSource( source._domainPath, config, params ) == false )
                             continue;
                         outInputs._files._uniquePackable.insert( source._assetID );
-                        outInputs._source._mapAbsolutePath.try_emplace( source._assetID, source._absPath );
-                        candidates._listFile.push_back( PackCandidateFile{ std::move( source._assetID ), source._absPath } );
+                        outInputs._source._mapAbsolutePath.try_emplace( source._assetID, source._contentPath );
+                        if ( source._contentPath.isSamePath( source._absPath ) == false )
+                            outInputs._uniquePlatformFile.insert( source._assetID );
+                        candidates._listFile.push_back( PackCandidateFile{ std::move( source._assetID ), std::move( source._contentPath ) } );
                     }
                     const PathKey normalized = PathUtil::normalizePath( domain );
                     outInputs._files._listDomain.push_back( normalized.str() );
@@ -553,7 +570,7 @@ namespace sw
                 for ( const string& domain : AssetPaths::collectProjectDomains( params._contentRoot ) )
                 {
                     const string       manifestID   = ContentPackManifest::makeAssetID( domain );
-                    const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, manifestID );
+                    const AbsolutePath manifestPath = AssetPaths::findPlatformContentPath( params._contentRoot, params._platformID, manifestID );
                     if ( FileUtil::isRegularFile( manifestPath ) )
                         (void)outInputs._source._mapAbsolutePath.try_emplace( PathUtil::normalizePath( manifestID ).str(), manifestPath );
                 }
@@ -562,6 +579,26 @@ namespace sw
                     return false; // 읽기가 설정 파일 이름과 까닭을 남겼다
                 outInputs._files._bIncludeAutomation = params._bIncludeAutomation;
                 return collectLayerRoots( outInputs._files._listGameDomain, gamePackLists, outInputs._files._listGameLayerRoot );
+            }
+
+            /** @brief 대상 플랫폼의 텍스처 변형 정리(`TextureFormatFamily::tryPlanPlatformPack`)를 닿음 @p inoutReach 에 적용하고, 원본 자리를 채울 접미사를 @p outMapSlotSuffix 에 냅니다. */
+            [[nodiscard]] static bool applyPlatformTexturePlan( const PackCooker::CookParams& params, const unordered_set<string>& uniquePlatformFile, PackDependencySet& inoutReach,
+                                                                unordered_map<string, string>& outMapSlotSuffix )
+            {
+                TexturePackPlan plan;
+                if ( TextureFormatFamily::tryPlanPlatformPack( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._textureFormats, params._platformID, inoutReach._uniqueIncluded, uniquePlatformFile, plan ) == false )
+                    return false;
+                for ( const string& assetID : plan._listDropped )
+                {
+                    inoutReach._uniqueIncluded.erase( assetID );
+                }
+                outMapSlotSuffix = std::move( plan._mapSlotSuffix );
+                if ( plan._listDropped.empty() == false )
+                {
+                    SW_LOG_INFO_ID( "PackCooker.PlatformTextures", "팩 쿠킹: 플랫폼 '%#' 의 팩에서 텍스처 변형 %# 개를 빼고 원본 자리 %# 개를 변형으로 채운다", params._platformID,
+                                    static_cast<uint64>( plan._listDropped.size() ), static_cast<uint64>( outMapSlotSuffix.size() ) );
+                }
+                return true;
             }
 
             /**
@@ -584,12 +621,16 @@ namespace sw
                 logSelection( inputs._listCandidates, reach );
                 if ( bReached == false )
                     return false;
+                PackDependencySet baseReach;
+                if ( graph.hasDLC() && PackDependencySet::validateBaseGame( graph, reach, baseReach ) == false )
+                    return false;
+                // 출시본 대조보다 먼저 뺀다 — 그 팩이 싣지 않는 변형은 출시한 내용 목록에도 없다.
+                if ( applyPlatformTexturePlan( params, inputs._uniquePlatformFile, reach, outSelection._mapSlotSuffix ) == false )
+                    return false;
+                outSelection._uniquePlatformFile = std::move( inputs._uniquePlatformFile );
                 if ( graph.hasDLC() )
                 {
                     // 본편 팩은 DLC 가 있든 없든 같아야 한다 — 본편만의 닿음을 남겨 셰이더 변형을 본편 팩과 DLC 팩으로 가른다(`PackCooker::findShaderVariantDLCs`).
-                    PackDependencySet baseReach;
-                    if ( PackDependencySet::validateBaseGame( graph, reach, baseReach ) == false )
-                        return false;
                     if ( validateReleasedBase( params, listDomain, graph, reach, baseReach._uniqueIncluded ) == false )
                         return false;
                     outSelection._uniqueBaseIncluded.emplace( std::move( baseReach._uniqueIncluded ) );
@@ -825,6 +866,7 @@ namespace sw
                 item._pathHash     = PackStreamWriter::makePathHash( relativePath );
                 item._relativePath = relativePath;
                 item._absPath      = absPath;
+                item._contentPath  = absPath;
                 item._source       = source;
                 return item;
             }
@@ -857,6 +899,14 @@ namespace sw
                     }
                 }
                 VectorUtil::sort( listID );
+                // 원본 자리를 채우는 변형은 id 목록이 같아도 담는 바이트를 바꾼다.
+                vector<string> listSlot;
+                for ( const auto& [assetID, suffix] : selection._mapSlotSuffix )
+                {
+                    if ( AssetPaths::findUnderDomain( assetID, domain ).empty() == false )
+                        listSlot.push_back( TextureFormatFamily::makeVariantPath( assetID, suffix ) );
+                }
+                VectorUtil::sort( listSlot );
                 Hasher hasher;
                 hasher.add( settingsHash );
                 for ( const vector<string>& listRoot : selection._listGameLayerRoot ) // 층 파일은 다르게 담는다(`readSourceFile`)
@@ -864,6 +914,13 @@ namespace sw
                     hasher.addEach( listRoot, TextCase::Exact );
                 }
                 hasher.addEach( listID, TextCase::Exact );
+                if ( listSlot.empty() == false )
+                    hasher.addEach( listSlot, TextCase::Exact );
+                // 전용 파일이 생기거나 사라져도 id 목록은 같다. 데이터의 부모는 다른 도메인에도 있어 도메인으로 거르지 않는다.
+                vector<string> listPlatformFile( selection._uniquePlatformFile.begin(), selection._uniquePlatformFile.end() );
+                VectorUtil::sort( listPlatformFile );
+                if ( listPlatformFile.empty() == false )
+                    hasher.addEach( listPlatformFile, TextCase::Exact );
                 if ( variantHash != 0 )
                     hasher.add( variantHash );
                 return hasher.finish();
@@ -904,7 +961,7 @@ namespace sw
                 }
                 for ( string& domain : AssetPaths::collectProjectDomains( params._contentRoot ) )
                 {
-                    const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, ContentPackManifest::makeAssetID( domain ) );
+                    const AbsolutePath manifestPath = AssetPaths::findPlatformContentPath( params._contentRoot, params._platformID, ContentPackManifest::makeAssetID( domain ) );
                     string             text;
                     const ReadResult   read = FileUtil::readOptionalTextFile( manifestPath, text );
                     if ( read != ReadResult::Read )
@@ -1110,7 +1167,7 @@ namespace sw
              *          쿠킹 실패다 — 런타임 카탈로그 읽기와 같은 표 · 같은 검사라 실행해야 드러나던 깨진 id 가 팩에 담기지 않는다.
              *          덮어쓰기 층(@p bLayer)은 읽을 때 원본 위에 얹히는 차이라 쿠킹 축 조건만 풀어 글로 담는다 — 부모 · 참조는 원본과 합쳐야 답할 수 있다(`validateLayeredCatalogs`).
              */
-            [[nodiscard]] static bool readSourceFile( string_view relativePath, const AbsolutePath& absPath, const AbsolutePath& contentRoot, const DataCatalogReferenceRules& references,
+            [[nodiscard]] static bool readSourceFile( string_view relativePath, const AbsolutePath& absPath, const PackCooker::CookParams& params, const DataCatalogReferenceRules& references,
                                                       bool bLayer, PackCookTiming& inoutTiming, vector<uint8>& outBytes )
             {
                 vector<uint8>& bytes = outBytes;
@@ -1127,7 +1184,7 @@ namespace sw
                     bytes.assign( layerText.begin(), layerText.end() );
                     return true;
                 }
-                DataInheritanceDiskSource source{ contentRoot, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource source{ params._contentRoot, params._platformID, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
                 string                    flatText;
                 bool                      bComposed = false;
                 if ( AssetComposer::forPackCook( source ).compose( text, absPath.str(), flatText, bComposed ) == false )
@@ -1209,9 +1266,9 @@ namespace sw
                     vector<uint8> bytes;
                     bool          bRead = true;
                     if ( item._source == PackItemSource::Source )
-                        bRead = readSourceFile( item._relativePath, item._absPath, params._contentRoot, references, isLayerFile( selection, AssetPaths::makeAssetID( writerDesc._mountDomain, item._relativePath ) ), inoutTiming, bytes );
+                        bRead = readSourceFile( item._relativePath, item._contentPath, params, references, isLayerFile( selection, AssetPaths::makeAssetID( writerDesc._mountDomain, item._relativePath ) ), inoutTiming, bytes );
                     else if ( item._source == PackItemSource::Staged )
-                        bRead = readStagedFile( item._absPath, inoutTiming, bytes ) && filterReflectionManifest( item, bytes );
+                        bRead = readStagedFile( item._contentPath, inoutTiming, bytes ) && filterReflectionManifest( item, bytes );
                     else
                         bytes = std::move( item._listGeneratedByte );
                     if ( bRead == false )
@@ -1271,7 +1328,7 @@ namespace sw
                     if ( reference.has_value() == false )
                         return unexpected( reference.error() );
                     const shared_ptr<Material> material = Material::create();
-                    if ( material->loadFromFile( item._absPath ) == false )
+                    if ( material->loadFromFile( item._contentPath ) == false )
                         return unexpected( Error{ Error::Type::InvalidArgument, "a packed material could not be read", assetID } );
                     index._listEntry.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
                 }
@@ -1282,9 +1339,9 @@ namespace sw
             [[nodiscard]] static bool addIdentityRedirects( const PackItem& item, AssetPackIndex& inoutIndex )
             {
                 string text;
-                if ( AssetIO::readTextFile( item._absPath, text ) == false )
+                if ( AssetIO::readTextFile( item._contentPath, text ) == false )
                     return false;
-                const expected<vector<AssetIdentityRedirect>> listRow = AssetRedirect::parseIdentityRows( text, item._absPath.str() );
+                const expected<vector<AssetIdentityRedirect>> listRow = AssetRedirect::parseIdentityRows( text, item._contentPath.str() );
                 if ( listRow.has_value() == false )
                     return false;
                 inoutIndex._listRedirect.insert( inoutIndex._listRedirect.end(), listRow->begin(), listRow->end() );
@@ -1336,7 +1393,7 @@ namespace sw
                 const AbsolutePath stagedDir = params._cookedDir.join( domain );
 
                 vector<PackSourceFile> listSource;
-                if ( collectDomainSources( params._contentRoot, domain, listSource ) == false )
+                if ( collectDomainSources( params, domain, listSource ) == false )
                     return false;
                 for ( const PackSourceFile& source : listSource )
                 {
@@ -1352,7 +1409,12 @@ namespace sw
                     }
                     if ( ContainerUtil::contains( selection._uniqueIncluded, source._assetID ) == false )
                         continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackDependencySet`)
-                    outListing._listItem.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
+                    PackItem item       = makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source );
+                    item._contentPath   = source._contentPath;
+                    const auto slotIter = selection._mapSlotSuffix.find( source._assetID );
+                    if ( slotIter != selection._mapSlotSuffix.end() )
+                        item._contentPath = source._absPath.removeExtension().appendSuffix( TextureFormatFamily::makeVariantPath( ".dds", slotIter->second ) );
+                    outListing._listItem.push_back( std::move( item ) );
                 }
 
                 vector<AbsolutePath> listStagedFile;
@@ -1577,7 +1639,7 @@ namespace sw
                 for ( const PackItem& item : listing._listItem )
                 {
                     FileStat itemStat{};
-                    bSized = bSized && FileUtil::tryGetFileStat( item._absPath, itemStat );
+                    bSized = bSized && FileUtil::tryGetFileStat( item._contentPath, itemStat );
                     listSplitEntry.push_back( PackCooker::SplitEntry{ item._relativePath, itemStat._sizeBytes } );
                 }
                 if ( bSized == false )
@@ -2176,12 +2238,12 @@ namespace sw
 
     bool PackCooker::cookAllPacks( const PackConfig& engineConfig, const CookParams& params, const CookCache& cookCache, uint32& outPackCount )
     {
-        outPackCount = 0;
-        const bool bMissingParam =
-            params._projectRoot.empty() || params._contentRoot.empty() || params._cookedDir.empty() || params._packOutputDir.empty() || params._shaderFolder.empty();
+        outPackCount             = 0;
+        const bool bMissingParam = params._projectRoot.empty() || params._contentRoot.empty() || params._cookedDir.empty() || params._packOutputDir.empty() || params._shaderFolder.empty() ||
+                                   params._platformID.empty();
         if ( bMissingParam )
         {
-            SW_LOG_ERROR_ID( "PackCooker.PackCookNeedsContent", "Pack cook needs the project root, the content root, --cooked-dir, --pack-dir and a shader folder" );
+            SW_LOG_ERROR_ID( "PackCooker.PackCookNeedsContent", "Pack cook needs the project root, the content root, --cooked-dir, --pack-dir, a shader folder and a platform id" );
             return false;
         }
 

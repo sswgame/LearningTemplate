@@ -1944,6 +1944,11 @@
 				<item>engine/settings/engine.settings.xml</item>
 			</origins>
 		</entry>
+		<entry key="settings.display.frameRateLimit" source="Frame Rate Limit" context="Options menu label" maxLength="32">
+			<origins>
+				<item>engine/settings/engine.settings.xml</item>
+			</origins>
+		</entry>
 		<entry key="settings.display.hdr" source="HDR" context="Options menu label" maxLength="32">
 			<origins>
 				<item>engine/settings/engine.settings.xml</item>
@@ -2038,6 +2043,22 @@
 			</origins>
 		</entry>
 		<entry key="settings.graphics.antiAliasing.taa" source="TAA" context="Options menu label" maxLength="32">
+			<origins>
+				<item>engine/settings/engine.settings.xml</item>
+			</origins>
+		</entry>
+		<entry key="settings.graphics.autoRenderScale"
+		       source="Dynamic Resolution"
+		       context="Options menu label"
+		       maxLength="32">
+			<origins>
+				<item>engine/settings/engine.settings.xml</item>
+			</origins>
+		</entry>
+		<entry key="settings.graphics.compactColorBuffers"
+		       source="Compact Color Buffers"
+		       context="Options menu label"
+		       maxLength="32">
 			<origins>
 				<item>engine/settings/engine.settings.xml</item>
 			</origins>

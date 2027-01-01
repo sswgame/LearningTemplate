@@ -34,19 +34,23 @@ namespace sw
      */
     struct RHIFormatInfo
     {
-        RHIFormatBlockInfo _block;
-        uint8              _channelCount;                         ///< 저장 채널 수(깊이 · 스텐실도 센다). Unknown 은 0 이다
-        uint8              _bRenderable : 1;                      ///< 렌더 타깃 · 깊이 첨부로 만들 수 있다. 다섯 백엔드가 모두 보장하는 포맷만이다(블록 압축 · Unknown 은 안 된다. R32G32B32_FLOAT 는 D3D11 · D3D12 · Vulkan 모두 선택 사항이라 뺀다)
-        uint8              _bDepth      : 1;                      ///< 깊이 포맷이다
-        uint8              _bFloatTexel : 1;                      ///< 텍셀이 비압축 실수다(NaN 검사가 훑을 수 있다)
-        uint8              _bSRGB       : 1;                      ///< 샘플러가 sRGB 에서 선형으로 풀어 읽는다. 렌더 타깃으로 만들지 않는다(출력 sRGB 인코딩은 쓰지 않는다)
-        RHIFormat          _colorSpacePair{ RHIFormat::Unknown }; ///< 같은 바이트의 다른 색 공간 형식(선형 ↔ sRGB). 짝이 없으면 Unknown 이다
+        RHIFormatBlockInfo  _block;
+        uint8               _channelCount;                            ///< 저장 채널 수(깊이 · 스텐실도 센다). Unknown 은 0 이다
+        uint8               _bRenderable : 1;                         ///< 렌더 타깃 · 깊이 첨부로 만들 수 있다. 다섯 백엔드가 모두 보장하는 포맷만이다(블록 압축 · Unknown 은 안 된다. R32G32B32_FLOAT 는 D3D11 · D3D12 · Vulkan 모두 선택 사항이라 뺀다)
+        uint8               _bDepth      : 1;                         ///< 깊이 포맷이다
+        uint8               _bFloatTexel : 1;                         ///< 텍셀이 비압축 실수다(NaN 검사가 훑을 수 있다)
+        uint8               _bSRGB       : 1;                         ///< 샘플러가 sRGB 에서 선형으로 풀어 읽는다. 렌더 타깃으로 만들지 않는다(출력 sRGB 인코딩은 쓰지 않는다)
+        RHIFormat           _colorSpacePair{ RHIFormat::Unknown };    ///< 같은 바이트의 다른 색 공간 형식(선형 ↔ sRGB). 짝이 없으면 Unknown 이다
+        RHIBlockCompression _compression{ RHIBlockCompression::Raw }; ///< 블록 압축 계열
 
         /** @brief 포맷의 블록 정보를 반환합니다. 다섯 백엔드가 밉 크기와 행 바이트를 같은 규칙으로 계산하게 하는 유일한 원본입니다. */
         [[nodiscard]] static constexpr RHIFormatBlockInfo getBlockInfo( RHIFormat format );
 
         /** @brief 블록 압축 포맷인지 확인합니다. */
         [[nodiscard]] static constexpr bool isBlockCompressed( RHIFormat format );
+
+        /** @brief 블록 압축 계열입니다. 비압축 · Unknown 은 `Raw` 입니다. */
+        [[nodiscard]] static constexpr RHIBlockCompression getCompression( RHIFormat format );
 
         /** @brief 렌더 타깃(컬러 첨부) 또는 깊이 첨부로 만들 수 있는 포맷인지 확인합니다. 다섯 백엔드가 모두 보장하는 포맷만 true 입니다. */
         [[nodiscard]] static constexpr bool isRenderable( RHIFormat format );
@@ -100,9 +104,9 @@ namespace sw
     /** @brief 형식 공통 표입니다. 값 번호가 곧 행 번호입니다(`RHIFormat` 은 기존 번호를 바꾸지 않는다). */
     struct RHIFormatInfoTable
     {
-        // 줄은 `SW_RHI_FORMAT_LIST` 의 공통 사실 칸이다: 블록( 폭, 높이, 바이트 ), 채널 수, 렌더 가능, 깊이, 실수, sRGB, 색 공간 짝(없으면 Unknown).
+        // 줄은 `SW_RHI_FORMAT_LIST` 의 공통 사실 칸이다: 블록( 폭, 높이, 바이트 ), 채널 수, 렌더 가능, 깊이, 실수, sRGB, 색 공간 짝(없으면 Unknown), 블록 압축 계열, 변형 DDS 번호(`DDSFormat` 만 읽는다).
         // clang-format off
-#define SW_RHI_FORMAT_INFO_CELLS( blockWidth, blockHeight, blockBytes, channelCount, bRenderable, bDepth, bFloatTexel, bSRGB, colorSpacePair ) { { blockWidth, blockHeight, blockBytes }, channelCount, bRenderable, bDepth, bFloatTexel, bSRGB, RHIFormat::colorSpacePair }
+#define SW_RHI_FORMAT_INFO_CELLS( blockWidth, blockHeight, blockBytes, channelCount, bRenderable, bDepth, bFloatTexel, bSRGB, colorSpacePair, compression, variantDDSNumber ) { { blockWidth, blockHeight, blockBytes }, channelCount, bRenderable, bDepth, bFloatTexel, bSRGB, RHIFormat::colorSpacePair, RHIBlockCompression::compression }
 #define SW_RHI_FORMAT_INFO_ROW( id, info, dxgi, gl, vulkan, wgpu ) { RHIFormat::id, SW_RHI_FORMAT_INFO_CELLS info },
         // clang-format on
         static constexpr auto kArrRow = EnumArray<RHIFormat, RHIFormatInfo>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_INFO_ROW ) } );
@@ -147,6 +151,11 @@ namespace sw
     constexpr bool RHIFormatInfo::isBlockCompressed( RHIFormat format )
     {
         return getBlockInfo( format )._blockWidth > 1;
+    }
+
+    constexpr RHIBlockCompression RHIFormatInfo::getCompression( RHIFormat format )
+    {
+        return RHIFormatInfoTable::find( format )._compression;
     }
 
     constexpr bool RHIFormatInfo::isRenderable( RHIFormat format )

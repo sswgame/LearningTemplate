@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Math/AABB.h"
 
@@ -330,6 +331,48 @@ SW_TEST_CASE( PrimitiveRegistryTest, MeshChangesMatchPerSlotCheckAcrossWords )
         SW_REQUIRE_TRUE( registry.collectMeshChanges( changeBefore, listChanged ) );
         SW_EXPECT_TRUE( listExpectedRecorded == listChanged );
         registry.consumeDirty( listStateSlot, listTransformSlot );
+    }
+}
+
+/**
+ * @brief [PrimitiveRegistryTest] 움직이기만 한 칸은 `collectMeshChanges` 에만 들고, 렌더 상태가 바뀌거나 순간이동한 칸은 `collectMeshStateChanges` 에도 든다(더티를 가져가기 전과 뒤 모두)
+ * @details 변이: 움직임을 상태 변경으로 치면 움직인 칸 수만큼 컴포넌트를 다시 읽고(메시 LOD 사본), 순간이동을 빼면 그 프레임에 새로 고르지 않는다.
+ */
+SW_TEST_CASE( PrimitiveRegistryTest, MeshStateChangesLeaveOutSlotsThatOnlyMoved )
+{
+    GameObjectManager      manager;
+    vector<MeshComponent*> listMesh;
+    for ( uint32 meshIndex = 0; meshIndex < 3; ++meshIndex )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( "StateMesh" ) );
+        SW_REQUIRE_NOT_NULL( pObject );
+        MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
+        SW_REQUIRE_NOT_NULL( pMesh );
+        listMesh.push_back( pMesh );
+    }
+    manager.mergePendingAdds();
+    manager.flushSceneTransforms();
+    PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
+    vector<uint32>     listStateSlot;
+    vector<uint32>     listTransformSlot;
+    registry.consumeDirty( listStateSlot, listTransformSlot );
+
+    const uint64 changeBefore = registry.getMeshChangeGeneration();
+    listMesh[0]->setWorldPosition( float3{ 1.0f, 0.0f, 0.0f } );
+    listMesh[1]->setVisible( false );
+    listMesh[2]->teleportTo( float3{ 2.0f, 0.0f, 0.0f } );
+    manager.flushSceneTransforms();
+    vector<uint32> listExpectedState{ listMesh[1]->getPrimitiveIndex(), listMesh[2]->getPrimitiveIndex() };
+    VectorUtil::sort( listExpectedState );
+    for ( const bool bConsumed : { false, true } )
+    {
+        if ( bConsumed )
+            registry.consumeDirty( listStateSlot, listTransformSlot );
+        vector<uint32> listChanged;
+        SW_REQUIRE_TRUE( registry.collectMeshChanges( changeBefore, listChanged, true ) );
+        SW_EXPECT_EQUAL( size_t( 3 ), listChanged.size() );
+        SW_REQUIRE_TRUE( registry.collectMeshStateChanges( changeBefore, listChanged ) );
+        SW_EXPECT_TRUE( listExpectedState == listChanged );
     }
 }
 

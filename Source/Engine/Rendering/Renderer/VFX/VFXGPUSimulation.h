@@ -26,6 +26,7 @@ namespace sw
     struct GPUParticleBatch;
     struct GPUVFXMeshEmitter;
     struct VFXCollisionDef;
+    enum class VFXCollisionMethod : uint8;
 
     class RenderGraphImportedResourceTable;
     class IRHICommandList;
@@ -145,8 +146,8 @@ namespace sw
         static LightAssignment assignLightRanges( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
                                                   vector<VFXGPULightRange>& outListRange );
 
-        /** @brief 비 가림 맵을 읽는 방출기(`VFXCollisionMethod::RainOcclusion`)가 있으면 true 입니다 — 렌더러가 맵을 그릴지 정합니다. */
-        [[nodiscard]] static bool usesRainOcclusion( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter );
+        /** @brief 충돌에서 @p method 의 깊이를 읽는 방출기가 있으면 true 입니다 — 렌더러가 비 가림 맵을 그릴지, 지난 장면 깊이를 옮길지 정합니다. */
+        [[nodiscard]] static bool usesCollisionMethod( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter, VFXCollisionMethod method );
         /**
          * @brief 이번 프레임의 GPU 배치 · GPU 메시 방출기마다 상태를 갖추고 매개변수를 올립니다. 기록 시작 전에(GPUScene 을 올린 뒤) 부릅니다.
          * @details PSO 가 없으면 한 번 오류를 남기고 방출기를 그리지 않는다.

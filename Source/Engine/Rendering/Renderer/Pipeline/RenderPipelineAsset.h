@@ -152,6 +152,8 @@ namespace sw
         [[nodiscard]] bool loadFromFile( const AbsolutePath& diskPath );
         /** @brief 파이프라인 디스크립터를 반환합니다. */
         const RenderPipelineDesc& getDesc() const { return _desc; }
+        /** @brief 첨부의 `_compactFormat` 을 `_format` 으로 쓴 판입니다(읽을 때 함께 짓고 검사한다). 좁힐 첨부가 없으면 nullptr 입니다. */
+        const shared_ptr<const RenderPipelineAsset>& getCompactColorVariant() const { return _pCompactVariant; }
         /**
          * @brief 서술을 @p desc 로 바꾸고 종류 조회 표(`findUniquePass` · `hasPass` · `hasFramePass` · `findTonemapPass` · `findTemporalJitterPass` · `findDeferredTilePass`)를 다시 짓습니다.
          * @details 서술을 밖에서 고치는 길은 이것 하나다 — 고칠 수 있는 참조를 내주면 패스 목록이 바뀌어도 조회 표가 옛 번호를 가리킨다.
@@ -298,8 +300,9 @@ namespace sw
         [[nodiscard]] uint32 validatePassTypesUnique( string_view sourcePath ) const;
 
     private:
-        RenderPipelineDesc _desc;
-        PassLookup         _lookup;
+        RenderPipelineDesc                    _desc;
+        PassLookup                            _lookup;
+        shared_ptr<const RenderPipelineAsset> _pCompactVariant;
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, RenderPipelineAsset );

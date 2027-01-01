@@ -1830,6 +1830,8 @@
 		<entry source="Normals" text="노멀" />
 		<entry source="Not in the skeleton: {bones}. The game drops this mask until they are fixed."
 		       text="스켈레톤에 없는 본: {bones}. 고치기 전까지 게임은 이 마스크를 버립니다." />
+		<entry source="Not saved - this build reads the platform file {platformPath} instead of {path}. Edit that file directly"
+		       text="저장하지 않았습니다. 이 빌드는 {path} 대신 플랫폼 전용 파일 {platformPath} 를 읽습니다. 그 파일을 직접 고치세요" />
 		<entry source="Not saved: the file could not be written (see the log)"
 		       text="저장하지 않았습니다: 파일을 쓰지 못했습니다(로그를 확인하십시오)" />
 		<entry source="Not saved: the file is read-only or changed on disk"

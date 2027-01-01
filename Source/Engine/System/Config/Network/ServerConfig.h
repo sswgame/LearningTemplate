@@ -15,6 +15,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/Duration.h"
 
+#include "Engine/System/Config/Network/NetLimitSettings.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -267,6 +269,9 @@ namespace sw
          */
         PROPERTY( Min = 0, Max = 100 )
         int32 _tickLoadWarnPercent{ 0 };
+        /** @brief 게임 세션의 방어용 상한입니다. 적지 않은 칸은 `NetLimitSettings` 의 초기값이고, 접속한 클라이언트는 이 서버의 값을 받아 쓴다. */
+        PROPERTY()
+        NetLimitSettings _netLimit{};
         /** @brief 운영 HTTP · 관측의 시한과 간격입니다(필수). */
         PROPERTY( Required )
         ServerOpsPolicy _ops{};

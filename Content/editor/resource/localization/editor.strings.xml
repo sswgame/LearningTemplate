@@ -1667,6 +1667,12 @@
 				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.SaveHiddenByPlatformFile"
+		       source="Not saved - this build reads the platform file {platformPath} instead of {path}. Edit that file directly">
+			<origins>
+				<item>Source/Editor/Base/Asset/AssetWriter.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.SaveLayout"
 		       source="Save the current dock layout and panel visibility under this name (build/State/Editor/Layouts; letters, digits, spaces, _ and - only).">
 			<origins>

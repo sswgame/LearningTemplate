@@ -35,6 +35,16 @@ namespace sw::test
             return writer.getBytes();
         }
 
+        /** @brief 나눠 보내는 상태 @p payload 가 쓴 바이트에서 같은 값으로 돌아오는지 봅니다. 크기가 신뢰 메시지 하나를 넘어도 된다. */
+        template <typename TPayload>
+        static void expectPayloadRoundTrips( const TPayload& payload )
+        {
+            const vector<uint8> bytes = packPayload( payload );
+            TPayload            received{};
+            SW_EXPECT_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), received ) == LayoutReadResult::Ok );
+            SW_EXPECT_TRUE( sw::LayoutSerializerTestAccess::equals( payload, received ) );
+        }
+
         /** @brief 종류 바이트 없이 본문만 쓴 바이트입니다. 쓰지 못하면 확인이 진다. */
         template <typename TMessage>
         static vector<uint8> write( const typename TMessage::Body& body )

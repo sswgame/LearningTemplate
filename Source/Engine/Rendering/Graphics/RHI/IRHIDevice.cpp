@@ -603,6 +603,13 @@ namespace sw
         releaseSurfaceInternal();
     }
 
+    void IRHIDevice::savePipelineCache()
+    {
+        flushRenderThread(); // 프레임 시작의 주기 저장과 겹치지 않게 비운다
+        ScopedThreadRoleBorrow borrow{ _renderThread };
+        savePipelineCacheInternal();
+    }
+
     bool IRHIDevice::restoreSurface()
     {
         waitIdle( RHIWaitIdleReason::WindowSwapChain );

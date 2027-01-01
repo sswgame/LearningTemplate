@@ -453,6 +453,7 @@ namespace sw
                 return unexpected( store.error() );
             parts._store = std::move( *store );
         }
+        parts._store->setMaxRecordBytes( parts._config._limit._maxRecordBytes );
 
         if ( Internal::isMemoryDriver( settings._cache._driver ) )
         {
@@ -619,6 +620,7 @@ namespace sw
         hostSettings._maxPendingCallsPerService                     = parts._config._maxPendingCallsPerService;
         hostSettings._requestBurstPerAccount                        = parts._config._requestBurstPerAccount;
         hostSettings._mapRequestWeight                              = parts._config._mapRequestWeight;
+        hostSettings._limit                                         = parts._config._limit;
         hostSettings._endpointSettings._maxTotalPendingReceiveBytes = parts._config._maxTotalPendingReceiveBytes;
         hostSettings._endpointSettings._maxDecompressRatio          = parts._config._maxDecompressRatio;
         hostSettings._endpointSettings._maxPingsPerSecond           = parts._config._maxPingsPerSecond;

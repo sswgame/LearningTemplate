@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -89,8 +90,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        static constexpr int32  kNoWinner            = constant::InvalidIndex::kInt32; ///< 우승자 없음을 뜻한다(끝나지 않았거나 무승부). `reportRoundWinner` 에서는 무승부 라운드를 뜻한다
-        static constexpr uint32 kMaxParticipantCount = 64;                             ///< 스키마 결합형이 싣는 참가자 수의 상한
+        static constexpr int32 kNoWinner = constant::InvalidIndex::kInt32; ///< 우승자 없음을 뜻한다(끝나지 않았거나 무승부). `reportRoundWinner` 에서는 무승부 라운드를 뜻한다
 
         RoundSeries();
 
@@ -131,7 +131,7 @@ namespace sw
 
     private:
         RoundSeriesRules _settings;
-        PROPERTY( MaxCount = kMaxParticipantCount )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<int32> _listTotal{}; ///< 참가자마다 총점
         PROPERTY( Min = 0 )
         int32 _roundIndex{ 0 };

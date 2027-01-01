@@ -29,15 +29,14 @@ namespace sw
         /** @brief 그릴 파이프라인을 고르는 입력입니다(게임 스레드가 변수 · 설정에서 뜬다). */
         struct Choice
         {
-            string_view                       _commandLinePath{};     ///< `-gv_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
-            string_view                       _deferredPath{};        ///< 엔진 기본 디퍼드 — `_bDeferred` 면 계열이 이 파일 하나다
-            vector<string_view>               _listFamilyPath{};      ///< 엔진 렌더 설정의 계열(`RenderSettings::_listRenderPipeline`, 플랫폼 · 품질 단계)
-            string_view                       _defaultPath{};         ///< 계열의 기본 파일(`RenderSettings::_defaultRenderPipeline`)이고 계열에서 먼저 본다
-            span<const RenderPipelineFeature> _listRequiredFeature{}; ///< 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)
-            bool                              _bDeferred{ false };    ///< `-gv_deferredShading`
+            string_view                       _commandLinePath{};      ///< `-gv_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
+            vector<string_view>               _listFamilyPath{};       ///< 엔진 렌더 설정의 계열을 보는 차례(`RenderSettings::makePipelineOrder`, 플랫폼 · 품질 단계)
+            span<const RenderPipelineFeature> _listRequiredFeature{};  ///< 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)
+            bool                              _bForward{ false };      ///< `-gv_forwardShading` — 계열에서 포워드 파일(`RenderPipelineShadingModel::Forward`)만 본다
+            bool                              _bCompactColor{ false }; ///< `-gv_compactColorBuffers`(사용자 설정) — 고른 파일의 좁은 색 형식 판을 그린다
         };
         /**
-         * @brief 계열에서 요구 기능을 모두 받는 파일을 기본 파일, 그다음 목록 차례로 찾아 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 명령줄 파일이 있으면 그것을 그대로 읽습니다.
+         * @brief 계열에서 요구 기능을 모두 받는 첫 파일을 찾아 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 명령줄 파일이 있으면 그것을 그대로 읽습니다.
          * @details 받는 파일이 없거나 계열이 비면 오류를 남기고 `_asset` 이 빈 판입니다(렌더러가 서지 않는다 — 기능을 빼고 그리지 않는다). 읽지 못한 계열 파일은 그 오류로 멈춘다.
          *          언리얼은 r.DBuffer 가 깊이 프리패스를 켜고 플랫폼 DeviceProfile 이 렌더러를 고르며, 유니티 URP 는 Quality 단계의 Pipeline Asset 이 Renderer 목록을 든다 — 이 둘을 계열 × 요구로 합친 꼴이다.
          */

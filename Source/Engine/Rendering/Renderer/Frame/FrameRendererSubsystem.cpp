@@ -29,7 +29,6 @@
 #include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -41,16 +40,21 @@ namespace sw
         // 렌더러를 세우고 고르는 변수 — 이 파일(게임 스레드)만 읽고 렌더러에는 읽은 파이프라인(`RenderPipelineRequest`) · 보기 모드를 넘긴다. 익명 이름공간이라 렌더 쪽 코드는 이름을 볼 수 없다.
 
         /**
-         * @brief `-gv_deferredShading=1` 이면 기본 파이프라인을 디퍼드로 고릅니다(기본은 포워드).
-         * @details 디퍼드는 레벨이 나뉘어(레벨 0은 Shadow 와 GBuffer) 병렬 기록이 실제로 도는 유일한 경로이기도 하다.
+         * @brief `-gv_forwardShading=1` 이면 엔진 렌더 설정의 계열에서 포워드 파일만 봅니다(언리얼 `r.ForwardShading` 자리).
+         * @details 데스크톱의 기본은 디퍼드이고 Android · 웹의 계열은 포워드뿐이라 효과가 없다. 팩이 요구한 기능은 그대로 본다(DBuffer 데칼을 요구하면 깊이 프리패스 포워드).
          */
-        SW_GLOBAL_VARIABLE( bool, gv_deferredShading, false, "기본 파이프라인을 디퍼드로 (기본 포워드)" );
+        SW_GLOBAL_VARIABLE( bool, gv_forwardShading, false, "계열에서 포워드 파이프라인만 고른다 (데스크톱 기본은 디퍼드)" );
         /**
-         * @brief `-gv_renderPipeline=<파이프라인 XML>` 이면 그 파이프라인으로 그립니다(디퍼드 선택 · 엔진 렌더 설정의 계열보다 우선하고, 팩이 요구한 기능을 보지 않습니다).
+         * @brief `-gv_compactColorBuffers=1` 이면 파이프라인의 좁은 색 형식 판(첨부의 `_compactFormat`)을 그립니다.
+         * @details 사용자 설정 `graphics.compactColorBuffers` 가 가리키는 변수다(Android 는 기본으로 켠다). 화면 버퍼의 대역을 줄이는 대신 HDR 색의 정밀도가 낮다.
+         */
+        SW_GLOBAL_VARIABLE( bool, gv_compactColorBuffers, false, "장면 색 · 톤맵 · 블룸 버퍼를 좁은 형식으로 (사용자 설정 graphics.compactColorBuffers)" );
+        /**
+         * @brief `-gv_renderPipeline=<파이프라인 XML>` 이면 그 파이프라인으로 그립니다(포워드 선택 · 엔진 렌더 설정의 계열보다 우선하고, 팩이 요구한 기능을 보지 않습니다).
          * @details 평소에는 플랫폼 · 품질 단계의 계열(`RenderSettings::_listRenderPipeline`)에서 팩 요구 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 받는 파일을 고른다.
          *          이 스위치는 측정 · 검증용으로 그것을 덮는다(2D 시나리오의 `engine/pipelines/forward/forward_2d_pipeline.xml` — 그림자 맵과 톤맵이 없다).
          */
-        SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (guid: 참조나 에셋 경로, 비우면 gv_deferredShading · 엔진 렌더 설정의 계열)" );
+        SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (guid: 참조나 에셋 경로, 비우면 엔진 렌더 설정의 계열 · gv_forwardShading)" );
         /**
          * @brief `-gv_viewMode=<이름>` 은 주 출력(게임 창)의 보기 모드입니다. 에디터 씬 뷰 툴바와 같은 값을 가리킨다(`RenderViewMode`).
          * @details 여기 있는 이유는 검증이다 — 뷰 모드가 정말로 픽셀을 바꾸는지 `-gv_screenshot` 으로 확인하려면 에디터를 띄우지 않고 모드를 고를 수 있어야 한다.
@@ -58,21 +62,17 @@ namespace sw
          */
         SW_GLOBAL_VARIABLE( RenderViewMode, gv_viewMode, RenderViewMode::Lit, "주 출력 보기 모드 (RenderViewMode 열거자 이름, 예: Wireframe)" );
 
-        /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. 디퍼드 경로(와 그 위의 조명)를 측정하거나 검증하려면 `-gv_deferredShading=1` 을 준다. */
-        RenderPipelineRequest loadChosenPipeline()
+        /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. */
+        RenderPipelineRequest loadChosenPipeline( const RHISubsystem& rhiSubsystem )
         {
             const string                  commandLinePath = gv_renderPipeline.getPath();
             RenderPipelineRequest::Choice choice{};
-            choice._commandLinePath      = commandLinePath;
-            choice._deferredPath         = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();
-            const RenderSettings& render = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
-            for ( const DataPath& path : render._listRenderPipeline )
-            {
-                choice._listFamilyPath.push_back( path.get() );
-            }
-            choice._defaultPath         = render._defaultRenderPipeline.get();
+            choice._commandLinePath     = commandLinePath;
+            choice._listFamilyPath      = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render.makePipelineOrder();
             choice._listRequiredFeature = engine::EngineScopeUtil::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature;
-            choice._bDeferred           = gv_deferredShading;
+            choice._bForward            = gv_forwardShading;
+            // 장치가 R11G11B10 첨부를 못 그리면 설정을 켜도 넓은 형식이다(`RHICapabilities::_bR11G11B10Attachment`). 부르는 쪽은 모두 장치가 선 뒤다.
+            choice._bCompactColor = gv_compactColorBuffers && rhiSubsystem.findRHI()->getDevice().getCapabilities()._bR11G11B10Attachment != SW_FALSE;
             return RenderPipelineRequest::choose( choice );
         }
     } // namespace
@@ -126,7 +126,7 @@ namespace sw
         }
         // 다시 읽기 횟수는 읽기 앞에 적는다 — 읽는 도중의 다시 읽기를 놓치지 않는다(`AssetReloadWatch::markSeen`).
         _pipelineReload.markSeen();
-        const RenderPipelineRequest firstPipeline = loadChosenPipeline();
+        const RenderPipelineRequest firstPipeline = loadChosenPipeline( _rhiSubsystem );
         _chosenPipelinePath                       = firstPipeline._path;
         if ( _frameRenderer->initialize( &device, &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), RenderFrameSettings::capture(), firstPipeline,
                                          engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._occlusionCulling ) == false ) // 엔진 설정을 읽을 때 검사했다
@@ -138,10 +138,12 @@ namespace sw
             _frameRenderer->setViewMode( viewMode );
         GlobalVariableManager&    globalVariables   = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
         GlobalVariableInfo* const pPipelineVariable = globalVariables.findVariableOf( gv_renderPipeline );
-        GlobalVariableInfo* const pDeferredVariable = globalVariables.findVariableOf( gv_deferredShading );
-        if ( pPipelineVariable == nullptr || pDeferredVariable == nullptr )
+        GlobalVariableInfo* const pForwardVariable  = globalVariables.findVariableOf( gv_forwardShading );
+        GlobalVariableInfo* const pCompactVariable  = globalVariables.findVariableOf( gv_compactColorBuffers );
+        const bool                bChoiceMissing    = pPipelineVariable == nullptr || pForwardVariable == nullptr;
+        if ( bChoiceMissing || pCompactVariable == nullptr )
         {
-            SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "A pipeline variable (gv_renderPipeline · gv_deferredShading) is not registered" );
+            SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "A pipeline variable (gv_renderPipeline · gv_forwardShading · gv_compactColorBuffers) is not registered" );
             return SubsystemInitResult::Failed;
         }
         // 품질 단계 · 플랫폼 층이 바뀌면(`ConfigSubsystem::applyRenderQuality`) 엔진 렌더 설정의 파이프라인이 바뀔 수 있다 — 고른 결과가 달라졌을 때만 바꾼다.
@@ -154,7 +156,8 @@ namespace sw
         // 실패한 초기화 뒤에는 `shutdownSubsystem` 이 불리지 않으므로 콜백은 실패할 자리가 더 없을 때 건다.
         const GlobalVariableChangedDelegate onPipelineChanged = SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this );
         pPipelineVariable->registerValueChanged( onPipelineChanged );
-        pDeferredVariable->registerValueChanged( onPipelineChanged );
+        pForwardVariable->registerValueChanged( onPipelineChanged );
+        pCompactVariable->registerValueChanged( onPipelineChanged );
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &FrameRendererSubsystem::onConfigReloaded, this ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -163,7 +166,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> changeBuilder;
         changeBuilder.appendFormat( "%#=%#", pVariable->_name, pVariable->getValueAsString() );
-        requestPipelineChange( changeBuilder.toString(), loadChosenPipeline() );
+        requestPipelineChange( changeBuilder.toString(), loadChosenPipeline( _rhiSubsystem ) );
     }
 
     void FrameRendererSubsystem::onConfigReloaded( const hashed_string& configTypeName )
@@ -172,7 +175,7 @@ namespace sw
             return;
         const RenderSettings& render = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
         engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().setQualityCap( render._materialQualityLevel, render._maxShaderLOD );
-        RenderPipelineRequest pipeline = loadChosenPipeline();
+        RenderPipelineRequest pipeline = loadChosenPipeline( _rhiSubsystem );
         if ( pipeline._path == _chosenPipelinePath )
             return; // 품질 단계가 바뀌어도 고른 파이프라인이 같다(명령줄이 골랐거나 단계가 같은 계열을 적었다)
         requestPipelineChange( "render quality", pipeline );
@@ -183,7 +186,7 @@ namespace sw
         // 파이프라인 XML(또는 그 `_base` 부모)을 다시 읽었다(에디터 핫 리로드 — 공유 캐시 `SharedAssetCache<RenderPipelineAsset>`). 지금 고른 경로를 새 판으로 다시 받는다.
         if ( _pipelineReload.takeChanged() == false )
             return;
-        requestPipelineChange( "pipeline reloaded", loadChosenPipeline() );
+        requestPipelineChange( "pipeline reloaded", loadChosenPipeline( _rhiSubsystem ) );
     }
 
     void FrameRendererSubsystem::requestPipelineChange( const string& change, const RenderPipelineRequest& pipeline )
@@ -233,7 +236,8 @@ namespace sw
     {
         GlobalVariableManager& globalVariables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
         globalVariables.findVariableOf( gv_renderPipeline )->unregisterValueChanged();
-        globalVariables.findVariableOf( gv_deferredShading )->unregisterValueChanged();
+        globalVariables.findVariableOf( gv_forwardShading )->unregisterValueChanged();
+        globalVariables.findVariableOf( gv_compactColorBuffers )->unregisterValueChanged();
         _configReloadedSubscription.reset();
         _packetBuilder->shutdown();
         _offscreenRenderers->shutdown(); // 주 렌더러의 PSO 캐시를 빌려 쓴다 — 먼저 내린다
@@ -243,7 +247,7 @@ namespace sw
     span<const utf8* const> FrameRendererSubsystem::getSubsystemDependencies() const
     {
         // 렌더 파이프라인은 팩 설정이 요구한 기능(`<Engine><_listRequiredRenderFeature>`)을 받는 계열 파일이다. 2D 정렬 레이어 표는 엔진 파일이고 기동에서 Render2DSettings 가 읽는다.
-        // 파이프라인 읽기는 엔진 기본 에셋(디퍼드 경로)과 블렌드 프리셋 표(`RenderBlendPresetTable::find`)를 찾는다 — 둘 다 EngineDefaultAssets 가 읽는다.
+        // 파이프라인 읽기는 블렌드 프리셋 표(`RenderBlendPresetTable::find`)를 찾는다 — EngineDefaultAssets 가 읽는다.
         // RHI 는 공장이 받아 의존이 적힌다(`ScopedEngineSubsystemFactory::get`).
         static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName,
                                                           TaskSubsystem::kSubsystemName };

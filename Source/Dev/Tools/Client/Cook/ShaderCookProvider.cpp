@@ -65,7 +65,7 @@ namespace sw
                     bool                  _bScreenEffect;
                 };
                 // `SceneCooker::collectRenderFeatures` 가 내는 기능. 빠질 수 있는 것은 층에 칸이 없는 화면 효과(접촉 그림자 · SSR)뿐이다(언리얼 모바일이 조용히 빼는 자리).
-                // DBuffer 데칼은 층 칸이 없어도 빠지지 않는다 — 팩이 요구해야 프리패스 판을 고르고, 기본 포워드가 데칼을 뺐다고 적어도 씬의 데칼은 그려지지 않는다.
+                // DBuffer 데칼은 층 칸이 없어도 빠지지 않는다 — 포워드가 기본인 층은 팩이 요구해야 프리패스 판을 고르고, 프리패스 없는 포워드가 데칼을 뺐다고 적어도 씬의 데칼은 그려지지 않는다.
                 static constexpr SceneFeatureRow kArrSceneFeature[] = {
                     {     RenderPipelineFeature::VolumetricClouds, false},
                     {        RenderPipelineFeature::VolumetricFog, false},
@@ -80,18 +80,19 @@ namespace sw
                 {
                     const RenderPipelineAsset* pChosen = nullptr;
                     string                     chosenPath;
-                    for ( const DataPath& path : layer._render._listRenderPipeline )
+                    for ( const string_view familyPath : layer._render.makePipelineOrder() )
                     {
-                        auto pipelineIt = mapPipeline.find( path.get() );
+                        const string path{ familyPath };
+                        auto         pipelineIt = mapPipeline.find( path );
                         if ( pipelineIt == mapPipeline.end() )
                         {
                             unique_ptr<RenderPipelineAsset> pPipeline = make_unique<RenderPipelineAsset>();
-                            if ( pPipeline->load( AssetID{ string_view( path.get() ) }, SerializeFormat::XML ) == false )
+                            if ( pPipeline->load( AssetID{ familyPath }, SerializeFormat::XML ) == false )
                             {
-                                SW_LOG_ERROR_ID( "SceneCooker.ShippedPipelineUnreadable", "Scene cook: shipped pipeline '%#' (render layer '%#') could not be read", path.get(), layer._sourceName );
+                                SW_LOG_ERROR_ID( "SceneCooker.ShippedPipelineUnreadable", "Scene cook: shipped pipeline '%#' (render layer '%#') could not be read", path, layer._sourceName );
                                 return false;
                             }
-                            pipelineIt = mapPipeline.emplace( path.get(), std::move( pPipeline ) ).first;
+                            pipelineIt = mapPipeline.emplace( path, std::move( pPipeline ) ).first;
                         }
                         bool bSupportsAll = true;
                         for ( const RenderPipelineFeature feature : listRequired )
@@ -101,7 +102,7 @@ namespace sw
                         if ( bSupportsAll )
                         {
                             pChosen    = pipelineIt->second.get();
-                            chosenPath = path.get();
+                            chosenPath = path;
                             break;
                         }
                     }

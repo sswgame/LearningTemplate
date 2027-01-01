@@ -131,11 +131,11 @@ namespace
             return send<EconomyGiftPurchaseMethod, EconomyPurchaseReply>( _buyerClient, request );
         }
 
-        OnlineResult<EconomyRedeemReply> redeem( EconomyClient& client )
+        OnlineResult<EconomyRedeemReply> redeem( EconomyClient& client, const string& payload = "receipt" )
         {
             EconomyRedeemRequest request;
             request._storeName = "fake";
-            request._payload   = "receipt";
+            request._payload   = payload;
             return send<EconomyRedeemReceiptMethod, EconomyRedeemReply>( client, request );
         }
 
@@ -172,6 +172,15 @@ SW_TEST_CASE( EconomyServiceTest, RedeemLimitCarriesTheRetryTime )
     SW_EXPECT_TRUE( OnlineError::readRetryAfter( limited._errorDetail.data(), static_cast<int32>( limited._errorDetail.size() ) ) == kRedeemSpan );
 
     SW_EXPECT_EQUAL( OnlineError::kOk, fixture.redeem( fixture._otherClient )._errorCode );
+}
+
+/** @brief [EconomyServiceTest] 서버 설정의 영수증 상한(`_maxReceiptBytes`)을 넘는 영수증은 지급 창을 쓰지 않고 kInvalidRequest 이고, 상한까지는 받는다 */
+SW_TEST_CASE( EconomyServiceTest, ReceiptOverTheServerLimitIsRefused )
+{
+    EconomyWireFixture fixture;
+    const size_t       maxBytes = static_cast<size_t>( OnlineLimitSettings{}._maxReceiptBytes );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.redeem( fixture._buyerClient, string( maxBytes + 1, 'r' ) )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kOk, fixture.redeem( fixture._buyerClient, string( maxBytes, 'r' ) )._errorCode ); // 창은 하나뿐이라 앞 요청이 썼다면 kRateLimited 다
 }
 
 /** @brief [EconomyServiceTest] 서비스에 건 차단 목록(`setBlockList`)이 선물까지 간다. 막힌 상대의 답은 없는 이름의 답과 같고, 막지 않은 상대는 값을 치르는 단계까지 간다 */

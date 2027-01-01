@@ -1227,6 +1227,12 @@ namespace sw
             _file.saveIfDue( static_cast<uint64>( _library->GetSerializedSize() ) ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다
     }
 
+    void D3D12RHIDevice::PipelineLibrary::saveNow()
+    {
+        if ( _library != nullptr )
+            _file.saveNow();
+    }
+
     void D3D12RHIDevice::PipelineLibrary::saveAndRelease( bool bDeviceLost )
     {
         // 장치를 잃었으면 저장하지 않는다 — 직렬화가 실패하고, 주기 저장이 남긴 파일이 있다. 워커에 맡긴 주기 저장은 두 길 모두 기다린다(라이브러리를 읽는 중이다).

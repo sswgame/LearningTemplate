@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -432,6 +433,72 @@ SW_TEST_CASE( LayoutSerializerTest, MigratedBytesWithTrailingDataAreRejected )
     stat._health = 40;
     SW_EXPECT_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), stat ) == LayoutReadResult::TrailingData );
     SW_EXPECT_EQUAL( 40, stat._health );
+}
+
+/**
+ * @brief [LayoutSerializerTest] 묶음 원소(열거 · 플래그 · 글 · 수학 · 양자화 · 고정 배열 · 다른 스키마)의 개수가 남은 비트에 담길 수 없으면 원소를 만들기 전에 `Truncated` 로 거절한다
+ * @details 첫 원소의 열거자를 깨뜨려 둔다. 개수를 먼저 거르지 않고 원소를 읽기 시작하면 `OutOfRange` 가 나온다.
+ */
+SW_TEST_CASE( LayoutSerializerTest, FakeCountOfCompoundElementsIsRefusedBeforeReading )
+{
+    constexpr size_t kItemCount = 3;
+    LayoutListSample shortest;
+    shortest._listItem.resize( kItemCount );
+    for ( LayoutListItemSample& item : shortest._listItem )
+    {
+        item._sampleStat._health = 0;
+    }
+    BitWriter writer;
+    SW_REQUIRE_TRUE( LayoutSerializer::write( shortest, writer ) );
+    const vector<uint8> shortestBytes = writer.getBytes();
+
+    // 가장 짧은 원소만 담은 스트림은 거절되지 않는다 — 최소 비트를 크게 잡지 않았다
+    LayoutListSample read;
+    SW_REQUIRE_TRUE( LayoutSerializer::read( shortestBytes.data(), static_cast<int32>( shortestBytes.size() ), read ) == LayoutReadResult::Ok );
+    SW_EXPECT_EQUAL( kItemCount, read._listItem.size() );
+
+    BitWriter fake;
+    fake.writeBits64( LayoutSerializer::getSchemaHash<LayoutListSample>(), 64 );
+    fake.writeBits( static_cast<uint32>( kItemCount ), 6 ); // [0, 63]
+    fake.writeBits( 3, 2 );                                 // 열거자 [0, 2] 밖
+    vector<uint8> fakeBytes = fake.getBytes();
+    fakeBytes.resize( shortestBytes.size(), uint8{ 0 } );
+    LayoutListSample target;
+    SW_EXPECT_TRUE( LayoutSerializer::read( fakeBytes.data(), static_cast<int32>( fakeBytes.size() ), target ) == LayoutReadResult::OutOfRange );
+    SW_EXPECT_TRUE( LayoutSerializer::read( fakeBytes.data(), static_cast<int32>( fakeBytes.size() ) - 1, target ) == LayoutReadResult::Truncated );
+    SW_EXPECT_TRUE( target._listItem.empty() );
+}
+
+/** @brief [LayoutSerializerTest] 자기를 담는 타입은 깊이 상한까지 왕복하고, 넘으면 쓰기는 실패하고 읽기는 호출 스택을 다 쓰기 전에 `OutOfRange` 다 */
+SW_TEST_CASE( LayoutSerializerTest, NestedObjectDepthIsLimitedOnBothSides )
+{
+    LayoutTreeSample  root;
+    LayoutTreeSample* pDeepest = &root;
+    for ( uint32 depth = 0; depth < constant::reflection::kValueLimits._maxDepth; ++depth )
+    {
+        pDeepest->_listChild.resize( 1 );
+        pDeepest = &pDeepest->_listChild.front();
+    }
+    BitWriter writer;
+    SW_REQUIRE_TRUE( LayoutSerializer::write( root, writer ) );
+    const vector<uint8> bytes = writer.getBytes();
+    LayoutTreeSample    read;
+    SW_REQUIRE_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), read ) == LayoutReadResult::Ok );
+    SW_EXPECT_TRUE( LayoutSerializerTestAccess::equals( root, read ) );
+
+    pDeepest->_listChild.resize( 1 );
+    BitWriter deepWriter;
+    SW_EXPECT_FALSE( LayoutSerializer::write( root, deepWriter ) );
+
+    // 켜진 비트만 이은 본문은 비트마다 자식을 하나씩 연다
+    constexpr size_t kFakeBodyBytes = 4096;
+    BitWriter        fake;
+    fake.writeBits64( LayoutSerializer::getSchemaHash<LayoutTreeSample>(), 64 );
+    vector<uint8> fakeBytes = fake.getBytes();
+    fakeBytes.resize( fakeBytes.size() + kFakeBodyBytes, uint8{ 0xFF } );
+    LayoutTreeSample target;
+    SW_EXPECT_TRUE( LayoutSerializer::read( fakeBytes.data(), static_cast<int32>( fakeBytes.size() ), target ) == LayoutReadResult::OutOfRange );
+    SW_EXPECT_TRUE( target._listChild.empty() );
 }
 
 SW_TEST_FILE_END()

@@ -34,16 +34,16 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 
+#include <limits>
 #include <utility>
 
 namespace sw
 {
     namespace
     {
-        static_assert( HubPawnReplicationComponent::kMaxFloor == HubPawnReplicationComponent::kMaxMount * 2u, "HubPawnPose::_floorNumber 의 Max 를 kMaxFloor 와 맞춘다" );
-        static_assert( HubPawnReplicationComponent::kMaxMount == 8, "HubPawnState · HubPawnPose 의 _mountNumber Max 를 kMaxMount 와 맞춘다" );
+        static_assert( kHubNetIDRanges._mounts.getCount() > std::numeric_limits<uint16>::max(), "탈것 번호(uint16)가 나타내는 말은 모두 복제 객체 id 를 받는다" );
         static_assert( static_cast<uint8>( MountGait::Count ) - 1 == 4, "HubPawnPose::_gait 의 Max 를 열거의 끝 값과 맞춘다" );
-        static_assert( HubNetIDRanges::kGimmickNetObjectSpan == GimmickSnapshotCodec::kMaxCircuitCount * GimmickSnapshotCodec::kMaxChunksPerCircuit,
+        static_assert( HubNetIDRanges::kGimmickNetObjectSpan == GimmickSnapshotCodec::kCircuitIDSpan,
                        "HubNetIDRanges 의 기믹 범위 폭을 코덱이 쓰는 복제 객체 수와 맞춘다" );
         struct HubPawnReplicationComponentInternal
         {
@@ -82,7 +82,7 @@ namespace sw
         GameObject*                   _pPawnObject{ nullptr }; ///< 이번 프레임의 자기 폰(`beginFrame` 이 잡는다)
 
         /** @brief 자기 폰이 모는 폰(탄 말 · 걷는 몸)입니다. */
-        const PawnComponent* findControlledPawn( uint8 mountNumber ) const
+        const PawnComponent* findControlledPawn( uint16 mountNumber ) const
         {
             const GameObject* pControlled = mountNumber != 0 ? _manager.resolveGameObject( _component._listMount[mountNumber - 1u] ) : _pPawnObject;
             return pControlled != nullptr ? pControlled->getComponent<PawnComponent>() : nullptr;
@@ -99,7 +99,7 @@ namespace sw
             if ( _pPawnObject == nullptr )
                 return false;
             // 발동은 한 프레임만 참이다 — 입력 틱이 없던 프레임의 발동이 사라지지 않게 매 프레임 모은다.
-            const uint8          mountNumber = _component.findMountNumber( _manager, *_pPawnObject );
+            const uint16         mountNumber = _component.findMountNumber( _manager, *_pPawnObject );
             const PawnComponent* pPawn       = findControlledPawn( mountNumber );
             if ( pPawn != nullptr )
                 _component.collectPendingTriggers( *pPawn, makePawnNetObjectID( _component._localAvatarID, mountNumber ) );
@@ -236,13 +236,11 @@ namespace sw
         const bool bHubReady = bServer ? hub.findServer() != nullptr : hub.getClient().isActive();
         if ( _bStartTried == SW_TRUE || bHubReady == false )
             return; // 티켓 없는 서버 세션에는 허브 서버가 없다 — 폰도 세우지 않는다
-        _bStartTried         = SW_TRUE;
-        const bool bRidesFit = _listMount.size() <= kMaxMount && _listFloor.size() <= kMaxFloor;
-        const bool bListsFit = bRidesFit && _listWildCreature.size() <= kHubNetIDRanges._tameables.getCount();
-        if ( bListsFit == false || _predictedPawn.initialize( _net._netTickInterval, _net.makeSmoothing() ) == false )
+        _bStartTried = SW_TRUE;
+        if ( _predictedPawn.initialize( _net._netTickInterval, _net.makeSmoothing() ) == false )
         {
-            SW_LOG_ERROR_ID( "Hub.PawnReplicationSettings", "[Hub] pawn replication settings are not usable (%# mounts of at most %#, %# creatures, smoothing half life %# s, snap %# m) - pawns stay local",
-                             static_cast<uint32>( _listMount.size() ), kMaxMount, static_cast<uint32>( _listWildCreature.size() ), _net._smoothingHalfLife.toSecondsFloat32(), _net._smoothingSnapDistance );
+            SW_LOG_ERROR_ID( "Hub.PawnReplicationSettings", "[Hub] pawn replication settings are not usable (smoothing half life %# s, snap %# m) - pawns stay local",
+                             _net._smoothingHalfLife.toSecondsFloat32(), _net._smoothingSnapDistance );
             return;
         }
         if ( _session.start( link, _net ) == false )
@@ -293,7 +291,7 @@ namespace sw
         }
         for ( size_t mountIndex = 0; mountIndex < _listMount.size(); ++mountIndex )
         {
-            MountMovementComponent* pMount = findMount( manager, static_cast<uint8>( mountIndex + 1u ) );
+            MountMovementComponent* pMount = findMount( manager, static_cast<uint16>( mountIndex + 1u ) );
             if ( pMount != nullptr )
                 (void)pMount->setNetDriven( false ); // 끄기는 실패하지 않는다
         }
@@ -398,7 +396,7 @@ namespace sw
     {
         for ( size_t mountIndex = 0; mountIndex < _listMount.size(); ++mountIndex )
         {
-            const uint8             mountNumber = static_cast<uint8>( mountIndex + 1u );
+            const uint16            mountNumber = static_cast<uint16>( mountIndex + 1u );
             MountMovementComponent* pMount      = findMount( manager, mountNumber );
             if ( pMount == nullptr )
                 continue;
@@ -466,9 +464,9 @@ namespace sw
             const AbsolutePosition position{ pose._position };
             _session.getInterest().setObserver( pawn._connectionID, position );
             // 움직이는 바닥 위의 폰은 바닥 기준으로 싣는다 — 받는 쪽의 바닥은 다른 틱(예측)에 있어 절대 자리면 바닥에서 떨어져 보인다(언리얼 `FBasedMovementInfo`).
-            float3      floorPosition;
-            quaternion  floorRotation;
-            const uint8 floorNumber = pose._mountNumber == 0 ? findFloorNumber( manager, *pObject ) : uint8{ 0 };
+            float3       floorPosition;
+            quaternion   floorRotation;
+            const uint16 floorNumber = pose._mountNumber == 0 ? findFloorNumber( manager, *pObject ) : uint16{ 0 };
             if ( tryComputeFloorPose( manager, floorNumber, static_cast<float64>( pawn._floorTick ), floorPosition, floorRotation ) )
             {
                 const quaternion toFloor = std::as_const( floorRotation ).inverse();
@@ -480,7 +478,7 @@ namespace sw
         }
         for ( size_t mountIndex = 0; mountIndex < _listMount.size(); ++mountIndex )
         {
-            const MountMovementComponent* pMount = findMount( manager, static_cast<uint8>( mountIndex + 1u ) );
+            const MountMovementComponent* pMount = findMount( manager, static_cast<uint16>( mountIndex + 1u ) );
             if ( pMount == nullptr )
                 continue;
             const MountMoveState state = pMount->getState();
@@ -516,7 +514,7 @@ namespace sw
         pMovement->setNetDriven( true );
         for ( size_t mountIndex = 0; mountIndex < _listMount.size(); ++mountIndex )
         {
-            MountMovementComponent* pMount = findMount( manager, static_cast<uint8>( mountIndex + 1u ) );
+            MountMovementComponent* pMount = findMount( manager, static_cast<uint16>( mountIndex + 1u ) );
             if ( pMount != nullptr )
                 (void)pMount->setNetDriven( true ); // 켤 수 없는 탈것이면 오류를 남기고 틱이 그대로 몬다
         }
@@ -527,7 +525,7 @@ namespace sw
         return true;
     }
 
-    void HubPawnReplicationComponent::syncLocalMount( GameObjectManager& manager, GameObject& pawnObject, uint8 mountNumber )
+    void HubPawnReplicationComponent::syncLocalMount( GameObjectManager& manager, GameObject& pawnObject, uint16 mountNumber )
     {
         PawnComponent* const pPawn = pawnObject.getComponent<PawnComponent>();
         if ( pPawn == nullptr || findMountNumber( manager, pawnObject ) == mountNumber )
@@ -570,7 +568,7 @@ namespace sw
         }
         const float32 alpha       = _predictedPawn.computeTickAlpha();
         const float3  previous    = manager.getWorldOrigin().toLocal( _previousPosition ); // 틱 사이에 원점이 옮겨져도 지금 씬의 자리다
-        const uint8   mountNumber = findMountNumber( manager, pawnObject );
+        const uint16  mountNumber = findMountNumber( manager, pawnObject );
         if ( mountNumber != 0 )
         {
             MountMovementComponent* const pMount = findMount( manager, mountNumber );
@@ -588,7 +586,7 @@ namespace sw
     void HubPawnReplicationComponent::updateRemotePawnList( GameObjectManager& manager )
     {
         const GameObject* pLocal         = manager.resolveGameObject( _localPawn );
-        const uint8       ownMountNumber = pLocal != nullptr ? findMountNumber( manager, *pLocal ) : 0;
+        const uint16      ownMountNumber = pLocal != nullptr ? findMountNumber( manager, *pLocal ) : uint16{ 0 };
         _listNetObjectScratch.clear();
         _session.getClient().collectVisibleNetObjects( _listNetObjectScratch );
         _remotePawnTable.retainVisible( _listNetObjectScratch, [&manager]( const RemotePawn& remote )
@@ -597,7 +595,7 @@ namespace sw
         {
             if ( netObjectID == _localAvatarID )
                 continue;
-            const bool                                                     bMount = netObjectID >= kMountNetObjectIDBase && netObjectID - kMountNetObjectIDBase < kMaxMount;
+            const bool                                                     bMount = kHubNetIDRanges._mounts.contains( netObjectID );
             const optional<ReplicationClient::NetStateSample<HubPawnPose>> sample = _session.getClient().sampleState<HubPawnPose>( netObjectID, bMount ? HubNetTypeTable::get<HubMountNetType>() : HubNetTypeTable::get<HubPawnNetType>() );
             if ( sample.has_value() == false )
                 continue;
@@ -605,11 +603,11 @@ namespace sw
             const HubPawnPose& to    = sample->_to;
             NetSampleRatio     ratio = sample->_ratio;
             ratio.breakAt( from._floorNumber, to._floorNumber ); // 바닥을 옮겨 탄 두 자리는 기준이 다르다
-            float3      position    = ratio.interpolate( from._position, to._position );
-            float32     yaw         = ratio.interpolateAngle( from._yaw, to._yaw );
-            const uint8 floorNumber = ratio.choose( from._floorNumber, to._floorNumber );
-            float3      floorPosition;
-            quaternion  floorRotation;
+            float3       position    = ratio.interpolate( from._position, to._position );
+            float32      yaw         = ratio.interpolateAngle( from._yaw, to._yaw );
+            const uint16 floorNumber = ratio.choose( from._floorNumber, to._floorNumber );
+            float3       floorPosition;
+            quaternion   floorRotation;
             // 바닥 위의 남은 이 화면의 바닥에 얹는다 — 바닥은 예측 시각에 그려진다.
             if ( tryComputeFloorPose( manager, floorNumber, computeDisplayFloorTick(), floorPosition, floorRotation ) )
             {
@@ -628,7 +626,7 @@ namespace sw
             {
                 const uint32            mountIndex = netObjectID - kMountNetObjectIDBase;
                 const bool              bListed    = mountIndex < static_cast<uint32>( _listMount.size() );
-                MountMovementComponent* pMount     = bListed ? findMount( manager, static_cast<uint8>( mountIndex + 1u ) ) : nullptr;
+                MountMovementComponent* pMount     = bListed ? findMount( manager, static_cast<uint16>( mountIndex + 1u ) ) : nullptr;
                 const bool              bOwnRide   = bListed && mountIndex + 1u == ownMountNumber;
                 const bool              bOtherRide = pMount != nullptr && bOwnRide == false;
                 if ( bOtherRide == false || pMount->isNetDriven() == false )
@@ -721,7 +719,7 @@ namespace sw
         return static_cast<float64>( _session.findFloorTick().value_or( _session.getTick() ) ) - 1.0 + static_cast<float64>( _predictedPawn.computeTickAlpha() );
     }
 
-    uint8 HubPawnReplicationComponent::findFloorNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const
+    uint16 HubPawnReplicationComponent::findFloorNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const
     {
         const CharacterControllerComponent* pController = pawnObject.getComponent<CharacterControllerComponent>();
         const PhysicsBodyHandle             ground      = pController != nullptr && pController->isGrounded() ? pController->getCharacterState()._groundBody : PhysicsBodyHandle{};
@@ -732,12 +730,12 @@ namespace sw
             const GameObject*         pFloor = manager.resolveGameObject( _listFloor[floorIndex] );
             const RigidBodyComponent* pBody  = pFloor != nullptr ? pFloor->getComponent<RigidBodyComponent>() : nullptr;
             if ( pBody != nullptr && pBody->getBodyHandle() == ground )
-                return static_cast<uint8>( floorIndex + 1u );
+                return static_cast<uint16>( floorIndex + 1u );
         }
         return 0;
     }
 
-    bool HubPawnReplicationComponent::tryComputeFloorPose( const GameObjectManager& manager, uint8 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const
+    bool HubPawnReplicationComponent::tryComputeFloorPose( const GameObjectManager& manager, uint16 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const
     {
         if ( floorNumber == 0 || floorNumber > _listFloor.size() )
             return false;
@@ -749,7 +747,7 @@ namespace sw
     void HubPawnReplicationComponent::updateFloorSlip( GameObjectManager& manager, const GameObject& pawnObject, bool bWalking )
     {
         const CharacterMovementComponent* pMovement   = pawnObject.getComponent<CharacterMovementComponent>();
-        const uint8                       floorNumber = pMovement != nullptr ? findFloorNumber( manager, pawnObject ) : uint8{ 0 };
+        const uint16                      floorNumber = pMovement != nullptr ? findFloorNumber( manager, pawnObject ) : uint16{ 0 };
         float3                            floorPosition;
         quaternion                        floorRotation;
         const bool                        bOnFloor             = tryComputeFloorPose( manager, floorNumber, static_cast<float64>( _session.findFloorTick().value_or( _session.getTick() ) ), floorPosition, floorRotation );
@@ -759,7 +757,7 @@ namespace sw
         const float3 local = bOnFloor ? float3::transform( pMovement->getState()._motion._position - floorPosition, std::as_const( floorRotation ).inverse() ) : float3{};
         if ( bStandingOnSameFloor )
             _floorSlip += float3::getDistance( local, _floor._localPosition );
-        _floor._number        = bOnFloor ? floorNumber : uint8{ 0 };
+        _floor._number        = bOnFloor ? floorNumber : uint16{ 0 };
         _floor._localPosition = local;
     }
 
@@ -846,7 +844,7 @@ namespace sw
         return pObject;
     }
 
-    uint8 HubPawnReplicationComponent::findMountNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const
+    uint16 HubPawnReplicationComponent::findMountNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const
     {
         const VehicleSeatComponent* const pSeat = VehicleSeatComponent::findSeatOf( manager, pawnObject.getHandle() );
         if ( pSeat == nullptr || pSeat->isDriverSeat() == false )
@@ -854,12 +852,12 @@ namespace sw
         for ( size_t mountIndex = 0; mountIndex < _listMount.size(); ++mountIndex )
         {
             if ( manager.resolveGameObject( _listMount[mountIndex] ) == &pSeat->getOwner() )
-                return static_cast<uint8>( mountIndex + 1u );
+                return static_cast<uint16>( mountIndex + 1u );
         }
         return 0;
     }
 
-    MountMovementComponent* HubPawnReplicationComponent::findMount( GameObjectManager& manager, uint8 mountNumber ) const
+    MountMovementComponent* HubPawnReplicationComponent::findMount( GameObjectManager& manager, uint16 mountNumber ) const
     {
         const size_t mountIndex = static_cast<size_t>( mountNumber ) - 1u;
         GameObject*  pObject    = mountNumber != 0 && mountIndex < _listMount.size() ? manager.resolveGameObject( _listMount[mountIndex] ) : nullptr;

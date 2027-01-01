@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Admin/Server/AdminTestAudit.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
@@ -924,6 +925,15 @@ SW_TEST_CASE( AdminServiceTest, AppealCountResetsOnlyForANewSanction )
     SW_REQUIRE_TRUE( fixture.call( kOperator, AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
     const AdminTestReply again = fixture.call( kOperator, AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), makeSanction( ServiceSanctionType::Suspend, kNow + kDay ) );
     SW_EXPECT_EQUAL( 0, again._sanction._arrAppealCount[ServiceSanctionType::Suspend] );
+}
+
+/** @brief [AdminServiceTest] 계정 잔액 · 분개 순변화의 자산 종류 수에는 상한이 없다 — 콘텐츠의 자산이 정한다 */
+SW_TEST_CASE( AdminServiceTest, BalancesPastTheOldCapRoundTrip )
+{
+    AdminReply reply;
+    reply._listBalance.assign( 1500, LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.wood" ), 3 } );
+    reply._listJournal.emplace_back()._listChange = reply._listBalance;
+    test::NetBodyTestUtil::expectPayloadRoundTrips( reply );
 }
 
 SW_TEST_FILE_END()

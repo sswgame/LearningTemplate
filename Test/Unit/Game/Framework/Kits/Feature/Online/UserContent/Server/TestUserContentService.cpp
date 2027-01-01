@@ -51,7 +51,6 @@ namespace
     {
         UserContentKitConfig config;
         config._listType.push_back( kType );
-        config._maxContentBytes      = kMaxBytes;
         config._maxContentPerAccount = 4;
         config._uploadLimit          = 8;
         config._uploadSpan           = kWindow;
@@ -77,7 +76,9 @@ namespace
         {
             SW_EXPECT_TRUE( _service.initialize( _rig._server._store, config, &_directory, _rig._server._metricRegistry ) );
             SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
-            _rig._server.start();
+            OnlineLimitSettings limits;
+            limits._maxUserContentBytes = kMaxBytes;
+            _rig._server.start( limits );
             _service.attachCache( _rig._server._host.getCacheRouter() ); // 호스트가 선 뒤에야 라우터가 돈다
             const int32 authorIndex   = _rig._clients.connect( _rig._server._port, { &_authorClient } );
             const int32 strangerIndex = _rig._clients.connect( _rig._server._port, { &_strangerClient } );
@@ -159,6 +160,7 @@ SW_TEST_CASE( UserContentServiceTest, EntryRules )
         SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, anonymous.upload( anonymous._authorClient )._errorCode );
     }
     UserContentFixture fixture( makeConfig() );
+    SW_EXPECT_EQUAL( kMaxBytes, fixture._rig._clients.getClient( 0 ).getLimits()._maxUserContentBytes ); // 접속 때 서버가 알린 값이다(먼저 붙은 올린 계정)
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.upload( fixture._authorClient, 0 )._errorCode );
     const OnlineResult<UserContentUploadReply> unknownType = fixture.upload( fixture._authorClient, 64, "hide_seek_map" );
     SW_EXPECT_EQUAL( OnlineError::kOk, unknownType._errorCode );
@@ -320,10 +322,10 @@ SW_TEST_CASE( UserContentServiceTest, BrokenSettingsAreRefused )
     SW_EXPECT_LOG( "UserContentService.SanctionInvalid" );
     SW_EXPECT_FALSE( service.initialize( store, badSanction, nullptr, metricRegistry ) );
 
-    UserContentKitConfig tooLarge = makeConfig();
-    tooLarge._maxContentBytes     = UserContentProtocol::kMaxContentBytes + 1;
+    UserContentKitConfig noQuota  = makeConfig();
+    noQuota._maxContentPerAccount = 0;
     SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
-    SW_EXPECT_FALSE( service.initialize( store, tooLarge, nullptr, metricRegistry ) );
+    SW_EXPECT_FALSE( service.initialize( store, noQuota, nullptr, metricRegistry ) );
     store.shutdown();
 }
 

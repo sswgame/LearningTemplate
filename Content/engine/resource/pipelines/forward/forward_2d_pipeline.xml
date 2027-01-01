@@ -26,7 +26,7 @@
 		<RenderPassAttachment _name="SceneColor" _format="R10G10B10A2_UNORM" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" />
 		<RenderPassAttachment _name="SceneDepth" _format="D24_UNORM_S8_UINT" _clearColor="1,0,0,0" _loadOp="Clear" _role="SceneDepth" _resolutionDivisor="1" />
 		<!-- 부모의 후처리 머티리얼 출력 — 원본이 LDR 형식 장면 색이라 형식 · 공간을 맞춘다. -->
-		<RenderPassAttachment _name="PostMaterialHDRColor" _format="R10G10B10A2_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="PostMaterialHDRColor" _format="R10G10B10A2_UNORM" _compactFormat="R10G10B10A2_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" _resolutionSpace="Render" />
 		<!-- 톤맵 출력 · 톤맵 뒤 머티리얼 출력도 원본과 같은 렌더 공간이다(화면 크기로 키우는 것은 Present). -->
 		<RenderPassAttachment _name="TonemapColor" _format="R10G10B10A2_UNORM" _resolutionSpace="Render" />
 		<RenderPassAttachment _name="PostMaterialLDRColor" _format="R10G10B10A2_UNORM" _resolutionSpace="Render" />

@@ -62,7 +62,10 @@ namespace sw
                 params._bDeferListen = pServerConfig != nullptr;
                 params._bLocalPlayer = pServerConfig == nullptr;
                 if ( pServerConfig != nullptr )
+                {
                     params._hostSettings._maxConnections = pServerConfig->_maxGameConnectionsPerShard; // 포트만 덮어쓴다. 상한은 서버 설정이 정한다
+                    params._limit                        = pServerConfig->_netLimit;
+                }
             }
             return params;
         }
@@ -111,6 +114,7 @@ namespace sw
         // 샤드 배치(한 포트 나누기는 리눅스만 · 샤드 여럿은 고정 포트)는 `validate` 한 곳이 거절한다 — 다른 플랫폼에서 연이은 포트로 바꿔 열지 않는다.
         NetSessionParams params;
         params._role             = NetSessionRole::Server;
+        params._limit            = config._netLimit;
         params._listenPort       = static_cast<uint16>( config._gamePort );
         params._shardCount       = config._gamePortShardCount;
         params._bLoopbackOnly    = bLoopbackOnly;

@@ -24,7 +24,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Callable, Iterable, Mapping
 
-from assets.asset_guid import CONTENT_FOLDER, find_asset_id
+from assets.asset_guid import CONTENT_FOLDER, find_base_asset_id
 from common.content_layout import SCENARIO_SUFFIX, GoldenMetaError, find_golden_scenario, is_golden_path
 from common.file_store import file_sha256
 from common.git import list_tracked_files, run_git_bytes_or_raise, run_git_or_raise
@@ -142,7 +142,7 @@ class InputReader:
                 path = find_golden_scenario(self._project_root, path)
             except GoldenMetaError:
                 return None
-        asset_id = find_asset_id(path)
+        asset_id = find_base_asset_id(path)
         asset = None if asset_id is None else find_asset_of(asset_id)
         return asset if asset is not None and asset.endswith(SCENARIO_SUFFIX) else None
 

@@ -79,8 +79,8 @@ namespace
     MMOEnterBody makeMMOEnterForTest( uint32 netObjectID, uint32 wireTypeID = test::kMMOAvatarType.getValue() )
     {
         MMONetObjectEnterEntry entry;
-        entry._update._netObjectID = netObjectID;
-        entry._typeID              = wireTypeID; // 정적 id 0 — 동적 복제 객체
+        entry._update._placement._netObjectID = netObjectID;
+        entry._typeID                         = wireTypeID; // 정적 id 0 — 동적 복제 객체
         MMOEnterBody body;
         body._tick = 7;
         body._listNetObject.push_back( entry );
@@ -241,19 +241,20 @@ SW_TEST_CASE( MMOReplicatorTest, EnterIsABarrierAndUpdatesFollowIt )
     SW_EXPECT_EQUAL( 1, updateCount );
 }
 
-/** @brief [MMOReplicatorTest] 세 본문이 상태 상한까지 그대로 돌아오고, 잘린 바이트 · 남는 바이트 · 상한 넘는 목록 · 범위 밖 자리를 거절한다 */
+/** @brief [MMOReplicatorTest] 세 본문이 그대로 돌아오고, 잘린 바이트 · 남는 바이트 · 상한 넘는 목록 · 범위 밖 자리를 거절한다 */
 SW_TEST_CASE( MMOReplicatorTest, BodiesAreStrict )
 {
     using Util = test::NetBodyTestUtil;
 
-    MMOEnterBody enter                         = makeMMOEnterForTest( 70000 );
-    enter._listNetObject[0]._staticID          = 0x0123456789ABCDEFull;
-    enter._listNetObject[0]._update._position  = float3{ -1234.5f, 8.25f, 99999.0f };
-    enter._listNetObject[0]._update._listState = vector<uint8>( MMONetObjectUpdateEntry::kMaxStateBytes, uint8{ 0xAB } );
+    MMOEnterBody enter                                     = makeMMOEnterForTest( 70000 );
+    enter._listNetObject[0]._staticID                      = 0x0123456789ABCDEFull;
+    enter._listNetObject[0]._update._placement._position   = float3{ -1234.5f, 8.25f, 99999.0f };
+    enter._listNetObject[0]._update._listState             = vector<uint8>( 600, uint8{ 0xAB } ); // `expectStrict` 는 바이트마다 잘라 다시 읽으므로 상한까지 채우지 않는다
     MMOUpdateBody update;
     update._tick = 9;
     update._listNetObject.push_back( enter._listNetObject[0]._update );
     update._listNetObject.push_back( MMONetObjectUpdateEntry{} );
+    update._listPosition.push_back( MMONetObjectPositionEntry{ 70001, float3{ 1.0f, 2.0f, 3.0f } } );
     MMOLeaveBody leave;
     leave._listNetObjectID = vector<uint32>( MMOLeaveBody::kMaxLeaveCount, 0xFFFFFFFFu );
     Util::expectStrict<NetMMOMessage::Table::MessageOf<NetMMOEnterMessage>>( enter );
@@ -266,14 +267,14 @@ SW_TEST_CASE( MMOReplicatorTest, BodiesAreStrict )
     leave._listNetObjectID.resize( MMOLeaveBody::kMaxLeaveCount + 1 );
     Util::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOLeaveMessage>>( leave );
     MMOUpdateBody longState = update;
-    longState._listNetObject[0]._listState.push_back( 0 );
+    longState._listNetObject[0]._listState.resize( static_cast<size_t>( NetStateDelta::kMaxWireStateBytes ) + 1 );
     Util::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( longState );
     MMOUpdateBody crowded;
     crowded._listNetObject.resize( MMOUpdateBody::kMaxUpdateCount + 1 );
     Util::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( crowded );
     MMOUpdateBody far;
     far._listNetObject.resize( 1 );
-    far._listNetObject[0]._position._x = 2000000.0f; // 선언 범위(±1,000,000 m) 밖
+    far._listNetObject[0]._placement._position._x = 2000000.0f; // 선언 범위(±1,000,000 m) 밖
     Util::expectWriteRefused<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( far );
 }
 
@@ -287,7 +288,8 @@ SW_TEST_CASE( MMOReplicatorTest, NonFinitePositionIsRejectedOnBothSides )
     corrupt.writeFloat( std::numeric_limits<float32>::quiet_NaN() );
     corrupt.writeFloat( 0.0f );
     corrupt.writeFloat( 0.0f );
-    corrupt.writeBits( 0, BitMath::computeBitsRequired( 0, MMONetObjectUpdateEntry::kMaxStateBytes ) );
+    corrupt.writeBits( 0, BitMath::computeBitsRequired( 0, NetStateDelta::kMaxWireStateBytes ) );
+    corrupt.writeBits( 0, BitMath::computeBitsRequired( 0, MMOUpdateBody::kMaxUpdateCount ) ); // 자리만 싣는 목록
     test::NetBodyTestUtil::expectReadRefused<NetMMOMessage::Table::MessageOf<NetMMOUpdateMessage>>( corrupt );
 
     MMOReplicator replicator;

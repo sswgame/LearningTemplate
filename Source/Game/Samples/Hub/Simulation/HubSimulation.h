@@ -28,6 +28,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallFunctionRate.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 #include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 
@@ -92,7 +93,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr int32 kMaxGroundItem = static_cast<int32>( kHubNetIDRanges._pickups.getCount() ); ///< 바닥에 함께 놓일 수 있는 수. 복제 칸 수와 같다
+        static constexpr int32 kMaxGroundItem = static_cast<int32>( kHubNetIDRanges._pickups.getCount() ); ///< 바닥 복제 id 범위의 폭. 함께 놓이는 수는 `_groundItemCapacity` 가 정한다
 
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Greatest distance at which a strike lands", Meta = "Shape=None" )
         float32 _attackRange{ 3.0f };
@@ -171,7 +172,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr int32 kMaxBagBytes = 32 * 1024; ///< 가방 상태의 상한. 신뢰 메시지 하나(`HubBagUpdateMessage`)에 들어간다
+        static constexpr int32 kOtherFieldBytes = 4096; ///< 레코드에서 가방 밖의 칸이 쓰는 자리
+        /** @brief 가방 바이트의 개수 칸 폭입니다. 가방 수를 정하지 않는다 — 운영하는 상한은 서버 설정의 레코드 상한에서 나오고(`HubProfileStore::getMaxBagBytes`), 주인에게는 나눠 보낸다(`HubBagUpdateMessage`). */
+        static constexpr int32 kMaxBagBytes = OnlineLimit::kMaxRecordSize - kOtherFieldBytes;
 
         PROPERTY( SaveGame, Replicated, Min = 1 )
         int32 _level{ 1 };
@@ -227,7 +230,6 @@ namespace sw
         /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 와 함께 복제 객체 id 로 쓰므로 범위는 `HubNetIDRanges` 가 나눠 준다. */
         static constexpr uint32 kPlacementIDBase = kHubNetIDRanges._placements._first;
         static constexpr uint32 kMaxPlacement    = kHubNetIDRanges._placements.getCount();
-        static constexpr int32  kMaxLevelStep    = 64;
 
         HubSimulation();
 

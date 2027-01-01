@@ -8,6 +8,15 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
+# 종류 폴더 TYPE_FOLDER(절대 경로, `<도메인 폴더>/resource`)에 짝이 되는 이 빌드 플랫폼의 전용 폴더(`<도메인 폴더>/platform/<소문자 플랫폼>/resource`)를 OUT_FOLDER 에 낸다. 폴더가 있는지는 보지 않는다.
+function(sw_make_content_platform_folder TYPE_FOLDER OUT_FOLDER)
+	sw_require_json_value(platform_folder "${CMAKE_SOURCE_DIR}/Config/Build/ContentFolders.json" _platformFolder)
+	cmake_path(GET TYPE_FOLDER PARENT_PATH domain_root)
+	cmake_path(GET TYPE_FOLDER FILENAME type_name)
+	string(TOLOWER "${SW_PLATFORM_NAME}" platform_id)
+	set(${OUT_FOLDER} "${domain_root}/${platform_folder}/${platform_id}/${type_name}" PARENT_SCOPE)
+endfunction()
+
 # 종류 TYPE(표의 `_type` — authored · source · development)의 폴더 전부. 두 목록은 순서가 같다(`foreach(… IN ZIP_LISTS …)`).
 #   OUT_DOMAIN: 에셋 id 앞머리(`engine` · `dev/game` · `dev/dlc/<이름>`), OUT_FOLDER: 절대 경로. 게임은 고른 게임(SW_GAME_NAME)과 그 게임의 DLC 만 든다.
 function(sw_list_content_folders TYPE OUT_DOMAIN OUT_FOLDER)

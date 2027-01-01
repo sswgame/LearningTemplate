@@ -46,7 +46,7 @@ namespace sw
      * @brief 등록된 유닛을 의존(위 유닛 → 아래 유닛)으로 이어진 묶음(연결 성분)으로 나눠 평가합니다. 언리얼의 애니메이션 평가, 유니티의 Playable 그래프 평가에 해당합니다.
      * @details 프레임 순서는 다음과 같다. (0) 등록 · 해제 · 의존이 바뀐 성분만 다시 만든다(위상 정렬 + union-find. 성분 안은 위 유닛이 먼저이고, 고리는 오류로 알리며 고리의 유닛과 그 아래 유닛은 성분의 뒤에 등록 순서로 놓는다 —
      *          성분 안은 직렬이라 고리 유닛이 서로의 포즈를 읽고 써도 레이스가 아니다). (1) 유닛마다 이번 프레임 할 일과 LOD(갱신 주기, 화면 밖 여부)를 정한다.
-     *          (2) 시간 단계를 일하는 유닛 위로 `EngineThreadAccess::parallelFor` 한 번에 돌리고, 동기 그룹을 맞추고 군중을 정한다. (3) 포즈 단계 넷(기본 포즈 · 부착 · 후처리 · 보간)을
+     *          시간 단계도 그 워커가 이어서 돌리고, 준비 훅이 필요한 유닛만 게임 스레드의 준비 뒤에 따로 돌린다. (2) 동기 그룹을 맞추고 군중을 정한다. (3) 포즈 단계 넷(기본 포즈 · 부착 · 후처리 · 보간)을
      *          성분 위로 `parallelFor` 한 번에 돌린다 — 성분 하나를 항목 하나로, 성분 안은 유닛 먼저(위 유닛이 네 단계를 모두 마친 뒤 아래 유닛)다. 전체 대기는 프레임에 두 번이다.
      *          (4) 게임 스레드에서 `finishAnimationFrame` 을 부른다. 쉬는 유닛(할 일 없음, 포즈 깨끗함)은 (1) 에서 빠지므로 비용이 없다.
      *          "상태를 가진 시스템 타입, `EngineThreadAccess::parallelFor`, 매니저 tick 의 단계 한 줄"이라는 구조를 따른다(`SceneTransformHierarchy` 와 같다).
@@ -144,6 +144,14 @@ namespace sw
                 if ( it == _mapSerial.end() )
                     return nullopt;
                 return findSlot( it->second );
+            }
+            /** @brief 원소의 등록 번호입니다. 먼저 등록한 원소가 작고, 등록돼 있는 동안 바뀌지 않습니다. 없으면 비어 있습니다. */
+            [[nodiscard]] optional<uint64> findSerial( const T* pItem ) const
+            {
+                const auto it = _mapSerial.find( pItem );
+                if ( it == _mapSerial.end() )
+                    return nullopt;
+                return it->second;
             }
 
         private:
@@ -260,18 +268,8 @@ namespace sw
             }
             /** @brief @p source 에서 @p listSelected 칸이 0 이 아닌 유닛만 순서 그대로 담습니다. 고른 유닛이 없는 성분은 빠집니다. 유닛을 역참조하지 않습니다. */
             SW_API void assignSelected( const ComponentPartition& source, const vector<uint8>& listSelected );
-            /** @brief @p source 의 [@p firstComponent, @p endComponent) 성분을 순서 그대로 끝에 더합니다. */
-            void appendComponents( const ComponentPartition& source, uint32 firstComponent, uint32 endComponent )
-            {
-                for ( uint32 componentIndex = firstComponent; componentIndex < endComponent; ++componentIndex )
-                {
-                    for ( uint32 slot = source.getComponentStart( componentIndex ); slot < source.getComponentEnd( componentIndex ); ++slot )
-                    {
-                        _listSkeletalMesh.push_back( source._listSkeletalMesh[slot] );
-                    }
-                    closeComponent();
-                }
-            }
+            /** @brief @p source 의 [@p firstComponent, @p endComponent) 성분을 순서 그대로 끝에 더합니다. 유닛은 구간째 옮기고 역참조하지 않습니다. */
+            SW_API void appendComponents( const ComponentPartition& source, uint32 firstComponent, uint32 endComponent );
 
             /** @brief 성분 수입니다. */
             uint32 getComponentCount() const { return _listStart.empty() ? 0u : static_cast<uint32>( _listStart.size() - 1 ); }
@@ -285,20 +283,6 @@ namespace sw
             uint32 getComponentEnd( uint32 componentIndex ) const { return _listStart[componentIndex + 1]; }
             /** @brief 성분 순서로 이어 붙인 유닛 전부입니다. */
             const vector<SkeletalMeshComponent*>& getSkeletalMeshes() const { return _listSkeletalMesh; }
-
-        private:
-            /** @brief 끝에 더한 유닛을 성분 하나로 닫습니다. 더한 유닛이 없으면 성분을 만들지 않습니다. */
-            void closeComponent()
-            {
-                const uint32 start = _listStart.empty() ? 0u : _listStart.back();
-                const uint32 end   = getSkeletalMeshCount();
-                if ( start == end )
-                    return;
-                if ( _listStart.empty() )
-                    _listStart.push_back( start );
-                _listStart.push_back( end );
-                _maxComponentSize = MathUtil::max( _maxComponentSize, end - start );
-            }
 
         private:
             vector<SkeletalMeshComponent*> _listSkeletalMesh;      ///< 성분 순서로 이어 붙인 유닛이다
@@ -454,19 +438,19 @@ namespace sw
         void splitComponents();
         /** @brief `_listScratchMesh` 의 의존 핸들을 풀어 `_listScratchEdge` 에 간선을 모으고, 유닛의 "아래 유닛이 있음" 표시를 고칩니다. */
         void collectDependencyEdges();
-        /** @brief 남긴 성분과 다시 지은 성분을 "성분에서 가장 앞선 등록 순서" 순으로 `_componentAll` 에 합칩니다. */
+        /** @brief 남긴 성분과 다시 지은 성분을 "성분에서 가장 앞선 등록 순서" 순으로 `_componentAll` 에 합치고, 다시 지은 유닛의 `_mapFirstSerial` 을 고칩니다. */
         void mergeComponents();
+        /** @brief @p partition 에서 가장 앞선 등록 번호가 @p firstSerial 이상인 첫 성분의 번호입니다(없으면 성분 수). 성분은 모두 `_mapFirstSerial` 에 있어야 합니다. */
+        uint32 findFirstComponentFrom( const ComponentPartition& partition, uint64 firstSerial ) const;
         /**
-         * @brief 이번 프레임에 일하는 유닛만 성분 순서로 `_componentActive` 에 모읍니다(쉬는 유닛은 빠져 단계를 돌지 않는다).
-         * @details `beginAnimationFrame` 은 유닛끼리 병렬이고, 압축과 준비 훅만 직렬이다(압축은 배열만 읽고, 준비할 유닛이 없는 프레임은 다시 훑지 않는다). 성분 안은 위 유닛이 먼저이므로, 게임 스레드의 순회(`prepareAnimationTasks` · 군중 ·
+         * @brief 이번 프레임에 일하는 유닛만 성분 순서로 `_componentActive` 에 모으고 시간 단계까지 마칩니다(쉬는 유닛은 빠져 단계를 돌지 않는다).
+         * @details `beginAnimationFrame` 과 시간 단계는 유닛끼리 병렬이고, 압축과 준비 훅만 직렬이다(압축은 배열만 읽고, 준비할 유닛이 없는 프레임은 다시 훑지 않는다). 유닛을 시작한 워커가 시간 단계를 이어서 돌려
+         *          모든 유닛을 한 번 덜 훑는다. 준비 훅이 필요한 유닛의 시간 단계만 준비 뒤에 따로 나눠 돈다. 성분 안은 위 유닛이 먼저이므로, 게임 스레드의 순회(`prepareAnimationTasks` · 군중 ·
          *          동기 그룹 · `finishAnimationFrame` · 되감기 기록)도 이 순서를 따른다 — 아래 유닛이 위 유닛의 결과를 이어 받는다(군중 묶음 가입 등).
          */
         void collectActiveMeshes( float32 deltaSeconds );
-        /**
-         * @brief 포즈 단계 넷(기본 포즈 · 부착 · 후처리 · 보간)을 성분 위로 `parallelFor` 한 번에 돌리고(성분 안은 유닛 먼저), 단계별 시간은 워커가 단계마다 누적해 한 청크에 한 번 프로파일 카운터로 냅니다.
-         * @param poseNeededCount 시간 단계가 센, 이번 프레임에 포즈를 만들 유닛 수입니다. 나누는 방식만 고르고 결과에는 닿지 않습니다.
-         */
-        void runPosePhases( uint32 poseNeededCount );
+        /** @brief 포즈 단계 넷(기본 포즈 · 부착 · 후처리 · 보간)을 성분 위로 `parallelFor` 한 번에 돌리고(성분 안은 유닛 먼저), 단계별 시간은 워커가 단계마다 누적해 한 청크에 한 번 프로파일 카운터로 냅니다. */
+        void runPosePhases();
         /** @brief 프레임을 마칩니다 — 군중을 닫고 되감기 기록을 남깁니다. */
         void endEvaluationFrame( float32 deltaSeconds );
         /** @brief 군중 공유를 켠 유닛의 묶음, 사본, VAT 를 정하고 묶음을 평가합니다(시간 단계 뒤). */
@@ -478,6 +462,8 @@ namespace sw
         MeshList                                    _skeletalMeshList;
         unordered_set<const SkeletalMeshComponent*> _uniqueChangedMesh;    ///< 성분을 지은 뒤 등록 · 해제 · 의존이 바뀐 유닛이다. 해제한 유닛은 풀렸을 수 있어 주소로만 본다
         unordered_set<const SkeletalMeshComponent*> _uniqueUnresolvedMesh; ///< 위 유닛을 못 찾은 의존이 있는 유닛이다. 성분을 지을 때마다 다시 푼다(위 유닛이 나중에 등록될 수 있다)
+        /// `_componentAll` 의 유닛 → 그 성분의 가장 앞선 등록 번호다. 바뀐 유닛의 성분을 모든 유닛을 훑지 않고 이분 탐색으로 찾는다. 성분 번호를 들면 앞쪽 성분 하나가 빠질 때마다 뒤를 모두 고쳐야 한다
+        unordered_map<const SkeletalMeshComponent*, uint64> _mapFirstSerial;
         PROPERTY( NoSave )
         ComponentPartition _componentAll;         ///< 모든 유닛의 성분이다(평가 순서)
         ComponentPartition _componentActive;      ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
@@ -486,8 +472,9 @@ namespace sw
         ComponentPartition                   _componentScratchRebuilt; ///< 마지막으로 다시 지은 성분이다(재사용)
         vector<SkeletalMeshComponent*>       _listScratchMesh;         ///< 다시 지을 유닛이다(등록 순서, 재사용)
         vector<uint32>                       _listScratchIndex;        ///< `_listScratchMesh` 유닛마다 `_skeletalMeshList` 안의 위치다(오름차순, 재사용)
-        vector<const SkeletalMeshComponent*> _listScratchChanged;      ///< `_uniqueChangedMesh` 를 주소순으로 편 것이다(`splitComponents`, 재사용)
+        vector<uint64>                       _listScratchSerial;       ///< 다시 지을 성분의 가장 앞선 등록 번호다(오름차순, `splitComponents`, 재사용)
         vector<uint8>                        _listScratchActive;       ///< `_componentAll` 칸마다 이번 프레임에 일하는지와 직렬 순회가 물을 것의 비트다(0 이면 쉰다. `collectActiveMeshes`, 재사용)
+        vector<SkeletalMeshComponent*>       _listScratchPrepared;     ///< 이번 프레임에 준비 훅을 부른 유닛이다. 시간 단계를 준비 뒤에 돌린다(`collectActiveMeshes`, 재사용)
         vector<uint8>                        _listScratchFinish;       ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
         vector<AnimationCrowdShareInput>     _listScratchCrowdInput;   ///< `_componentActive` 칸마다 워커가 읽어 둔 군중 가입 입력이다(`updateCrowd`, 재사용)
         unique_ptr<SkeletonBoneLODMaskCache> _pBoneLODMaskCache;       ///< 유닛이 함께 쓰는 본 LOD 마스크
@@ -508,7 +495,9 @@ namespace sw
         uint32                                      _poseEvaluatedMeshCount; ///< 지난 평가에서 실제로 포즈를 만든 유닛 수
         uint32                                      _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
         uint32                                      _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
+        uint32                                      _poseNeededMeshCount;    ///< 시간 단계에서 센, 이번 프레임에 포즈를 만들 유닛 수. 포즈 단계를 나누는 방식만 고르고 결과에는 닿지 않는다
         uint8                                       _bLODViewsSet;           ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
         uint8                                       _bCrowdInUse;            ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
+        uint8                                       _bSyncPlayerInUse;       ///< 이번 프레임의 일하는 유닛 중 동기 그룹에 드는 것이 있다. 없으면 `GroupSync` 를 건너뛴다(`collectActiveMeshes`)
     };
 } // namespace sw

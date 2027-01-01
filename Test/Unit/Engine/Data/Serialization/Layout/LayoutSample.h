@@ -219,4 +219,52 @@ namespace sw
         PROPERTY()
         EnumArray<LayoutSampleMode, int32> _arrValue{};
     };
+
+    /** @brief 묶음 원소입니다. 모두 기본값이면 141 비트(2 + 8 + 4 + 96 + 5 + 16 + 10)이고, 이보다 짧게 실리는 값은 없다. */
+    REFLECT()
+    struct LayoutListItemSample
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        LayoutSampleMode _mode = LayoutSampleMode::Idle;
+
+        PROPERTY()
+        LayoutSampleFlags _flags = LayoutSampleFlags::None;
+
+        PROPERTY( MaxCount = 15 )
+        string _name;
+
+        PROPERTY()
+        float3 _position{ 0.0f, 0.0f, 0.0f };
+
+        PROPERTY( Min = 0, Max = 10, Step = 0.5 )
+        float32 _quantized = 0.0f;
+
+        PROPERTY()
+        array<uint8, 2> _arrByte{};
+
+        PROPERTY()
+        LayoutSampleStat _sampleStat; ///< `_stat` 은 Windows CRT 매크로다
+    };
+
+    /** @brief 묶음 원소의 가변 배열입니다. 위조된 개수를 원소의 최소 비트로 거르는지 본다(`LayoutSerializerTest.FakeCountOfCompoundElementsIsRefusedBeforeReading`). */
+    REFLECT()
+    struct LayoutListSample
+    {
+        REFLECT_BODY();
+
+        PROPERTY( MaxCount = 63 )
+        vector<LayoutListItemSample> _listItem;
+    };
+
+    /** @brief 자기를 담는 타입입니다. 개수가 1 비트라 받은 비트 하나가 깊이 하나다(`LayoutSerializerTest.NestedObjectDepthIsLimitedOnBothSides`). */
+    REFLECT()
+    struct LayoutTreeSample
+    {
+        REFLECT_BODY();
+
+        PROPERTY( MaxCount = 1 )
+        vector<LayoutTreeSample> _listChild;
+    };
 } // namespace sw

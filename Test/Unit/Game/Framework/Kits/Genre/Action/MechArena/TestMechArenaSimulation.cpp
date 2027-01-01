@@ -11,6 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -866,6 +867,20 @@ SW_TEST_CASE_F( MechArenaRulesTest, SnapshotMirrorsTheWorld )
     SW_EXPECT_EQUAL( 1, snapshot._listPilot[0]._lockTarget );
     SW_REQUIRE_EQUAL( size_t( 1 ), snapshot._listProjectile.size() );
     SW_EXPECT_EQUAL( 0, snapshot._listProjectile[0]._owner );
+}
+
+/** @brief [MechArenaSnapshotTest] 탄 · 조종사 · 기체 번호는 콘텐츠와 함께 늘어난다 — 옛 상한(255)을 넘는 스냅샷이 그대로 오간다 */
+SW_TEST_CASE( MechArenaSnapshotTest, CountsPastTheOldCapRoundTrip )
+{
+    MechArenaSnapshot snapshot;
+    snapshot._listTeamGauge.resize( 300 );
+    snapshot._listPilot.resize( 300 );
+    snapshot._listPilot.back()._mechIndex    = 1000;
+    snapshot._listPilot.back()._magazineAmmo = 5000;
+    snapshot._listPilot.back()._lockTarget   = 299;
+    snapshot._listProjectile.resize( 2000 );
+    snapshot._listProjectile.back()._owner = 299;
+    test::NetBodyTestUtil::expectPayloadRoundTrips( snapshot );
 }
 
 /**

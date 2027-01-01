@@ -183,7 +183,11 @@ namespace sw
 
     bool FramePassExecutor::canCopyDepthHistory( const FrameViewTarget& view ) const
     {
-        return view._depthHistory._bLastFrameDepthValid == SW_TRUE && canCopySceneDepth( view );
+        // 읽는 쪽이 없으면 옮기지 않는다 — 화면 크기 R32 전체 화면 복사라 타일 기반 GPU 의 대역을 그냥 쓴다. 읽는 쪽은 프레임 HZB(가림 컬링)와 주 시점의 지난 깊이에
+        // 부딪히는 GPU 입자 둘이다(뷰 그래프의 HZB 는 스스로 다시 옮긴다).
+        const bool bReadByFrameHZB  = _gpuCulling.isOcclusionCullingEnabled() && view._bHistoryReset == SW_FALSE && view._bRenderThisFrame == SW_TRUE;
+        const bool bReadByParticles = &view == &_state.getMainView() && VFXGPUSimulation::usesCollisionMethod( _state._gpuScene.getParticleBatches(), _state._gpuScene.getVFXMeshEmitters(), VFXCollisionMethod::SceneDepth );
+        return view._depthHistory._bLastFrameDepthValid == SW_TRUE && ( bReadByFrameHZB || bReadByParticles ) && canCopySceneDepth( view );
     }
 
     bool FramePassExecutor::canCopySceneDepth( const FrameViewTarget& view ) const

@@ -48,8 +48,8 @@ GAME_FOLDER = f"Content/game/{GAME_NAME.lower()}"
 
 
 class ContentRootsTest(unittest.TestCase):
-    def _write(self, folder: str, type_rows: object, domain_rows: object, role_rows: object) -> Path:
-        write_fixture_json(Path(folder) / CONTENT_FOLDERS_FILE, {"_comment": "테스트 표", "_contentFolder": "Content", "_typeFolders": type_rows, "_domains": domain_rows, "_domainRoles": role_rows})
+    def _write(self, folder: str, type_rows: object, domain_rows: object, role_rows: object, platform_folder: object = "platform") -> Path:
+        write_fixture_json(Path(folder) / CONTENT_FOLDERS_FILE, {"_comment": "테스트 표", "_contentFolder": "Content", "_platformFolder": platform_folder, "_typeFolders": type_rows, "_domains": domain_rows, "_domainRoles": role_rows})
         return Path(folder)
 
     def _load(self, type_rows: object = GOOD_TYPES, domain_rows: object = GOOD_DOMAINS) -> ContentLayout:
@@ -94,6 +94,28 @@ class ContentRootsTest(unittest.TestCase):
             with self.subTest(path):
                 self.assertIsNone(layout.find_asset_id(path))
 
+    def test_platform_path_keeps_the_base_id(self) -> None:
+        layout = self._load()
+        for platform_path, base_path, asset_id in (("Content/engine/platform/android/resource/maps/a.xml", "Content/engine/resource/maps/a.xml", "engine/maps/a.xml"),
+                                                   ("Content/engine/platform/web/dev/maps/a.xml", "Content/engine/dev/maps/a.xml", "dev/engine/maps/a.xml"),
+                                                   (f"{GAME_FOLDER}/platform/android/resource/a.xml", f"{GAME_FOLDER}/resource/a.xml", "game/a.xml"),
+                                                   (f"{GAME_FOLDER}/dlc/snow/platform/android/resource/a.xml", f"{GAME_FOLDER}/dlc/snow/resource/a.xml", "dlc/snow/a.xml")):
+            with self.subTest(platform_path):
+                platform = "web" if "/web/" in platform_path else "android"
+                self.assertEqual((platform, base_path), layout.split_platform_path(platform_path))
+                self.assertEqual(platform_path, layout.make_platform_path(base_path, platform))
+                self.assertIsNone(layout.find_asset_id(platform_path))   # 그 id 의 주인은 기본 파일이다 — 색인이 한 id 를 두 번 싣지 않는다
+                self.assertEqual(asset_id, layout.find_base_asset_id(platform_path))
+                self.assertEqual(asset_id, layout.find_base_asset_id(base_path))
+        for path in ("Content/engine/resource/platform/android/a.xml", "Content/engine/platform", "Content/platform/android/resource/a.xml", "Config/platform/android/a.json", "Content/game/othergame/platform/android/resource/a.xml"):
+            with self.subTest(path):
+                self.assertIsNone(layout.split_platform_path(path))
+
+    def test_bad_platform_folder_is_rejected(self) -> None:
+        for platform_folder in (None, "", "Platform", "a/b", "raw", "dlc", "engine"):
+            with self.subTest(platform_folder), tempfile.TemporaryDirectory() as folder, self.assertRaises(ConfigError):
+                load_content_layout(self._write(folder, GOOD_TYPES, GOOD_DOMAINS, GOOD_ROLES, platform_folder))
+
     def test_each_game_has_its_own_layout(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = self._write(folder, GOOD_TYPES, GOOD_DOMAINS, GOOD_ROLES)
@@ -112,7 +134,7 @@ class ContentRootsTest(unittest.TestCase):
 
     def test_header_has_every_table(self) -> None:
         text = make_content_roots_header(self._load(), self._load_roles(GOOD_ROLES))
-        for line in ('    X( Source, "raw", "raw" )', '    X( Authored, "resource", "" )', f'    X( "game", "game/{GAME_NAME.lower()}" )', f'SW_CONTENT_DLC_FOLDER "game/{GAME_NAME.lower()}/dlc"', '    X( ImportScratch, "work/import" )'):
+        for line in ('    X( Source, "raw", "raw" )', '    X( Authored, "resource", "" )', f'    X( "game", "game/{GAME_NAME.lower()}" )', f'SW_CONTENT_DLC_FOLDER "game/{GAME_NAME.lower()}/dlc"', 'SW_CONTENT_PLATFORM_FOLDER "platform"', '    X( ImportScratch, "work/import" )'):
             self.assertIn(line, text)
 
     def test_roles_come_in_role_order_and_follow_parent(self) -> None:

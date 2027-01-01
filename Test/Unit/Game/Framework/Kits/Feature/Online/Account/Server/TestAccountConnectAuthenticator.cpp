@@ -67,7 +67,7 @@ namespace
             _authority.initialize( &_crypto, arrKey );
         }
 
-        bool issue( const utf8* pServerID ) { return _authority.issueTicket( kAccount, kSession, hashed_string( pServerID ), kExpires, _ticket ); }
+        bool issue( const utf8* pServerID ) { return _authority.issueTicket( kAccount, kSession, pServerID, kExpires, _ticket ); }
     };
 } // namespace
 
@@ -110,6 +110,18 @@ SW_TEST_CASE( AccountConnectAuthenticatorTest, ExpiredOtherServerOrOtherKeyIsRej
     otherKeyServer.setNow( kNow );
     SW_EXPECT_TRUE( otherKeyServer.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Rejected );
     SW_EXPECT_EQUAL( uint64( 0 ), principalID );
+}
+
+/** @brief [AccountConnectAuthenticatorTest] 서버 id 의 대소문자는 가리지 않는다 — 발급은 글로, 확인은 이름으로 받아도 같은 해시다 */
+SW_TEST_CASE( AccountConnectAuthenticatorTest, ServerIDIgnoresCase )
+{
+    TicketFixture fixture;
+    SW_REQUIRE_TRUE( fixture.issue( "GAME-1" ) );
+    AccountConnectAuthenticator authenticator( &fixture._authority, hashed_string( "game-1" ), kListAcceptAll );
+    authenticator.setNow( kNow );
+    NetSessionSecret secret;
+    uint64           principalID = 0;
+    SW_EXPECT_TRUE( authenticator.authenticate( fixture._ticket._arrToken, NetGameTicket::kTokenSize, secret, principalID ) == NetAuthenticationResult::Accepted );
 }
 
 /** @brief [AccountConnectAuthenticatorTest] 본문을 바꾼 티켓(계정 바꿔치기), 길이가 다른 토큰, 확인기 없는 서버는 거절한다 */

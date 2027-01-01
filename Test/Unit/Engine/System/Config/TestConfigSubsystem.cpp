@@ -305,7 +305,7 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
 {
     JSONDocument document;
     SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
-    document.getRoot().get( "_render" ).set( "_defaultRenderPipeline" ).setString( "engine/pipelines/deferred/deferred_pipeline.xml" );
+    document.getRoot().get( "_render" ).set( "_defaultRenderPipeline" ).setString( "engine/pipelines/forward/forward_2d_pipeline.xml" );
     const expected<string> outside = document.dump();
     SW_REQUIRE_TRUE( outside.has_value() );
     SW_EXPECT_LOG( "RenderSettings.DefaultPipelineNotInFamily" );
@@ -322,6 +322,25 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, missing, "missing" ) );
+}
+
+/**
+ * @brief [ConfigManagerTest] 계열을 보는 차례는 기본 파일이 먼저이고 나머지는 목록 차례다(같은 파일을 두 번 보지 않는다)
+ * @details 변이: `RenderSettings::makePipelineOrder` 가 목록 차례만 따르면 앞 단언이, 기본 파일을 목록에서 빼지 않으면 수 단언이 진다.
+ */
+SW_TEST_CASE( ConfigManagerTest, PipelineOrderStartsWithTheDefaultFile )
+{
+    JSONDocument document;
+    SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
+    document.getRoot().get( "_render" ).set( "_defaultRenderPipeline" ).setString( "engine/pipelines/forward/forward_prepass_pipeline.xml" ); // 목록의 끝 파일
+    const expected<string> text = document.dump();
+    SW_REQUIRE_TRUE( text.has_value() );
+    EngineConfig config;
+    SW_REQUIRE_TRUE( ConfigReader::readConfigJSON( config, *text, "order" ) );
+    const vector<string_view> listPath = config._render.makePipelineOrder();
+    SW_REQUIRE_EQUAL( config._render._listRenderPipeline.size(), listPath.size() );
+    SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_prepass_pipeline.xml" ), string( listPath.front() ) );
+    SW_EXPECT_EQUAL( config._render._listRenderPipeline.front().get(), string( listPath[1] ) );
 }
 
 /**

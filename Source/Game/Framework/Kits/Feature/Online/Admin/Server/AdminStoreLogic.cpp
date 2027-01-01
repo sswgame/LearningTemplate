@@ -276,15 +276,9 @@ namespace sw
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 const bool bHas = VectorUtil::contains( record._listChannel, request._channelNumber );
                 if ( request._bAssign == SW_TRUE && bHas == false )
-                {
-                    if ( static_cast<int32>( record._listChannel.size() ) >= ServiceChannelOperatorRecord::kMaxChannelCount )
-                        return AdminServiceResult::fail( OnlineError::kCapExceeded );
                     record._listChannel.push_back( request._channelNumber );
-                }
                 else if ( request._bAssign == SW_FALSE )
-                {
                     VectorUtil::removeValue( record._listChannel, request._channelNumber );
-                }
                 ServiceSanctionStore::stageOperator( inoutTransaction, request._accountID, record, version );
                 inoutAudit._action = "admin.channel.operator";
                 StringBuilder<constant::buffer::kMax64> after;

@@ -2,7 +2,7 @@
  * @file BossRaidSnapshot.h
  * @brief 레이드를 여러 사람이 할 때 선 위로 오가는 것입니다 — 호스트가 보내는 판(`BossRaidSnapshot`)과 원격 공격대원이 올리는 조작(`BossRaidMemberInput`).
  * @details 호스트의 판이 정본이다. 클라이언트는 받은 판을 세이브를 읽는 길로 덮고(`BossRaidGameModeComponent::applyHostSnapshot`) 규칙을 돌리지 않는다.
- *          바이트는 스키마 결합형(`LayoutSerializer`)이라 범위 밖 값 · 상한을 넘는 목록은 쓰기 · 읽기가 실패한다. 판의 디렉터(`BossRaidGameModeComponent`)가 `MatchNetSession` 으로 싣는다.
+ *          바이트는 스키마 결합형(`LayoutSerializer`)이라 범위 밖 값은 쓰기 · 읽기가 실패한다. 판의 디렉터(`BossRaidGameModeComponent`)가 `MatchNetSession` 으로 싣는다.
  *          필드 순서가 와이어 형식이다.
  */
 #pragma once
@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Game/Framework/Runtime/Base/Network/NetStickAxis.h"
 
@@ -23,8 +24,7 @@ namespace sw
     struct SW_KIT_API BossRaidSnapshot
     {
         REFLECT_BODY();
-        static constexpr uint32 kMaxStateBytes = 16384; ///< 공격대 넷과 보스의 상태는 몇 KB 다. 넘으면 보내지 않는다
-        static constexpr int32  kNoMember      = 4;     ///< 받는 연결이 맡은 공격대원이 없다(= `BossRaidEncounter::kPartySize`, 구경만 한다)
+        static constexpr int32 kNoMember = 4; ///< 받는 연결이 맡은 공격대원이 없다(= `BossRaidEncounter::kPartySize`, 구경만 한다)
 
         PROPERTY()
         uint32 _tick{ 0 }; ///< 호스트가 보낸 차례(1 부터)
@@ -36,8 +36,8 @@ namespace sw
         uint32 _inputAck{ 0 }; ///< `_localMember` 의 자리가 치른 예측 틱(`NetInputAck::computeTick`). 0 은 아직 그 연결의 입력을 받지 않았다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bPreparing{ SW_TRUE }; ///< 호스트가 준비 화면에 있다 — 상태 바이트에 싸움이 없다
-        PROPERTY( MaxCount = kMaxStateBytes, Min = 0, Max = 255 )
-        vector<uint8> _stateBytes{};
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount, Min = 0, Max = 255 )
+        vector<uint8> _stateBytes{}; ///< 편성 · 장비와 함께 커지므로 상한이 없다 — 세션이 나눠 보낸다
     };
 
     /**

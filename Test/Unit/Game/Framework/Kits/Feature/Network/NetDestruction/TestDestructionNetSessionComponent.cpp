@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
+
 #include "Core/Base/Constants.h"
 #include "Core/Time/Duration.h"
 #include "Core/Base/TypeAliases.h"
@@ -25,6 +27,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Network/Session/ScopedNetStateLimit.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
@@ -241,10 +244,23 @@ SW_TEST_CASE( DestructionReplicationTest, BodyMessagesRejectTruncatedAndTrailing
     listTrailing.push_back( 0xFF );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, listTrailing ) );
 
-    DestructionSnapshotBody snapshot; // 바이트가 없다 — 서버가 보낼 상태가 없다는 답이다
-    snapshot._netID = 42;
+    DestructionSnapshotBody snapshot{ 42, NetStatePiece::make( vector<uint8>( 4, uint8{ 0 } ), 0 ) }; // 사건 수만 있고 스냅숏 바이트가 없다 — 서버가 보낼 상태가 없다는 답이다
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( snapshot ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    snapshot._piece = NetStatePiece::make( vector<uint8>( 3, uint8{ 0 } ), 0 ); // 사건 수가 잘렸다
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( snapshot ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+
+    // 결함: 스냅숏이 신뢰 메시지 하나(64 KB)를 넘으면 오류만 남기고 늦은 참가 · 복구가 꺼졌다. 그보다 큰 상태도 조각으로 모인다
+    const vector<uint8> bigState( 200000, uint8{ 3 } );
+    for ( uint32 offset = 0; offset < bigState.size(); )
+    {
+        snapshot._piece = NetStatePiece::make( bigState, offset );
+        offset += static_cast<uint32>( snapshot._piece._bytes.size() );
+        SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( snapshot ) ) );
+        SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    }
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) ); // 다 모은 뒤 되풀이된 뒤 조각은 이을 자리가 없다
 
     // 클라이언트는 스냅숏 요청(클라이언트 → 서버)을 맡지 않는다.
     DestructionSnapshotRequestBody request;
@@ -295,19 +311,21 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
     }
     SW_EXPECT_EQUAL( uint32{ 12 }, client.getStats()._overflowCount );
 
-    // 0 번을 잃은 채 1 번부터 오는 사건은 앞선 사건으로 쌓인다 — 상한을 넘는 사건에서 다 버리고 스냅숏을 기다린다.
-    for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
+    // 0 번을 잃은 채 1 번부터 오는 사건은 앞선 사건으로 쌓인다 — 상한(설정)을 넘는 사건에서 다 버리고 스냅숏을 기다린다.
+    constexpr uint32                kMaxFutureEventCount = 20;
+    const test::ScopedNetStateLimit limit{ static_cast<int32>( kMaxFutureEventCount ), &NetLimitSettings::_maxFutureDestructionEvents };
+    for ( uint32 index = 1; index <= kMaxFutureEventCount + 1; ++index )
     {
         SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionEventMessage>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
         SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     }
-    SW_EXPECT_EQUAL( uint32{ 12 } + static_cast<uint32>( DestructionReplicationClient::kMaxFutureEventCount ) + 1, client.getStats()._overflowCount );
+    SW_EXPECT_EQUAL( uint32{ 12 } + kMaxFutureEventCount + 1, client.getStats()._overflowCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, client.getStats()._hashMismatchCount ); // 스냅숏 요청
 }
 
 /**
  * @brief [DestructionReplicationTest] 한 연결이 같은 오브젝트의 스냅숏을 간격 안에 다시 요청하면 줄에서 기다렸다가 간격이 지난 틱에 한 번만 간다
- * @details 작은 요청 하나가 큰 스냅숏(최대 64 KB)을 부르므로 간격(`_snapshotInterval`)이 증폭을 막는다. 사건이 없는 오브젝트는 스냅숏을 보내지 않으므로
+ * @details 작은 요청 하나가 큰 스냅숏을 부르므로 간격(`_snapshotInterval`)이 증폭을 막는다. 사건이 없는 오브젝트는 스냅숏을 보내지 않으므로
  *          자산 파일 없이 쪼개지는 2D 파괴물에 실제 사건 하나를 낸다(헤더가 없는 형식이라 이름으로 붙인다).
  */
 SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInterval )
@@ -380,11 +398,13 @@ SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
     FractureComponent*           pFracture = manager.createGameObject( hashed_string( "Wall" ) )->addComponent<FractureComponent>();
     DestructionReplicationClient client;
     client.registerObject( 42, *pFracture );
-    NetMessageWriter writer;
-    const auto       overflow = [&client, &writer]()
+    NetMessageWriter                writer;
+    constexpr uint32                kMaxFutureEventCount = 20;
+    const test::ScopedNetStateLimit limit{ static_cast<int32>( kMaxFutureEventCount ), &NetLimitSettings::_maxFutureDestructionEvents };
+    const auto                      overflow = [&client, &writer]()
     {
         // 0 번을 잃은 채 1 번부터 오는 사건이 상한을 넘으면 스냅숏을 묻는다.
-        for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
+        for ( uint32 index = 1; index <= kMaxFutureEventCount + 1; ++index )
         {
             SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionEventMessage>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
             SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );

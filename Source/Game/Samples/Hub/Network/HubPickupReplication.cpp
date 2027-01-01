@@ -8,6 +8,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Network/Session/NetStateDelta.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -23,7 +24,6 @@ namespace sw
     HubPickupReplication::HubPickupReplication()
         : _listSlot{}
         , _remoteTable{}
-        , _bOverflowReported{ SW_FALSE }
     {
     }
 
@@ -60,8 +60,8 @@ namespace sw
             // 월드 범위 밖으로 떨어진 것은 싣지 않는다. 폰도 닿지 못하는 자리라 보이지 않아도 된다
             if ( session.publishNetObject( kHubNetIDRanges._pickups._first + static_cast<uint32>( slotIndex ), HubNetTypeTable::get<HubPickupNetType>(), state, AbsolutePosition{ state._position } ) == false )
             {
-                SW_LOG_WARNING_ONCE_ID( "Hub.PickupNotReplicated", "[Hub] '%#'(프리팹 '%#')은 복제 범위(자리 · 이름 64 · 프리팹 경로 160 바이트)를 벗어나 클라이언트에 보이지 않습니다", state._name.c_str(),
-                                        state._prefabPath.c_str() );
+                SW_LOG_WARNING_ONCE_ID( "Hub.PickupNotReplicated", "[Hub] '%#'(프리팹 '%#')의 자리가 월드 범위를 벗어나거나 상태가 복제 객체 상한(%# 바이트)을 넘어 클라이언트에 보이지 않습니다", state._name.c_str(),
+                                        state._prefabPath.c_str(), NetStateDelta::getMaxStateBytes() );
             }
         }
     }
@@ -77,15 +77,8 @@ namespace sw
             if ( bNew == false || object.isDestroyed() )
                 continue;
             ServerSlot* pSlot = VectorUtil::findBy<&ServerSlot::_objectID>( _listSlot, uint64{ 0 } );
-            if ( pSlot == nullptr && _listSlot.size() < kHubNetIDRanges._pickups.getCount() )
-                pSlot = &_listSlot.emplace_back();
             if ( pSlot == nullptr )
-            {
-                if ( _bOverflowReported == SW_FALSE )
-                    SW_LOG_ERROR_ID( "Hub.TooManyPickups", "[Hub] 바닥에 놓인 것이 상한 %# 개를 넘어, 칸이 빌 때까지 넘은 것을 클라이언트에 보이지 않습니다", kHubNetIDRanges._pickups.getCount() );
-                _bOverflowReported = SW_TRUE;
-                return;
-            }
+                pSlot = &_listSlot.emplace_back(); // 수는 허브 규칙(`HubRules::_groundItemCapacity`)이 묶는다
             pSlot->_objectID = object.getObjectID();
             object.setAlwaysLoaded( true ); // 누가 볼지는 관심 영역이 정한다. 스트리밍 셀이 내리면 버린 아이템이 사라진다
         }
@@ -157,6 +150,5 @@ namespace sw
     {
         _remoteTable.clear( []( const RemotePickup& ) {} );
         _listSlot.clear();
-        _bOverflowReported = SW_FALSE;
     }
 } // namespace sw

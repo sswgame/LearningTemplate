@@ -12,6 +12,7 @@
 #include "Engine/Platform/Input/Core/InputKeyTable.h"
 #include "Engine/Platform/Window/Android/AndroidJNIString.h"
 #include "Engine/Platform/Window/Android/ScopedAndroidJNI.h"
+#include "Engine/Platform/Window/AndroidTrimMemory.h"
 #include "Engine/Platform/Window/WindowPlatform.h"
 
 #include <android/configuration.h>
@@ -141,6 +142,10 @@ namespace sw
 
             static constexpr const utf8* kPadSensorClassName = "com.swengine.engine.SWPadSensor";
             static constexpr jsize       kPadGyroAxisCount   = 3;
+
+            static constexpr const utf8* kMemoryWatcherClassName = "com.swengine.engine.SWMemoryWatcher";
+            static constexpr uint32      kPendingMemoryLow       = 1u;
+            static constexpr uint32      kPendingMemoryCritical  = 2u;
         };
 
         android_app*   AndroidWindowInternal::s_pApp    = nullptr;
@@ -159,6 +164,8 @@ namespace sw
         , _arrGamepadDeviceID{}
         , _gamepadScanCountdown{ 0 }
         , _pInputView{}
+        , _memoryWatcher{ nullptr }
+        , _pendingTrimMemory{ 0 }
         , _gyroSensor{}
         , _arrPadGyro{}
         , _displayQuarterTurns{ 0 }
@@ -241,6 +248,11 @@ namespace sw
             destroy();
             return false; // 입력기 조합 없이 띄우지 않는다 — 이유는 attach 가 남겼다
         }
+        if ( attachMemoryWatcher() == false )
+        {
+            destroy();
+            return false; // 메모리 통지 없이 띄우지 않는다 — 배경에서 까닭 없이 죽는다
+        }
         syncSurfaceMetrics();
         applyTextInputWanted( isTextInputWanted() );
         applyPlatformFocus( true );
@@ -302,6 +314,7 @@ namespace sw
             (void)padGyro.close();
         }
         _pInputView.reset(); // Java 뷰를 떼고 파이프를 닫는다 — 아래에서 콜백을 풀기 전에
+        detachMemoryWatcher();
         android_app* const pApp = AndroidWindowInternal::s_pApp;
         if ( pApp != nullptr && AndroidWindowInternal::s_pWindow == this )
         {
@@ -318,6 +331,7 @@ namespace sw
         // 명령 · 입력 콜백이 이 안에서 불린다(같은 스레드) — 모인 입력은 바탕이 처리기로 넘긴다.
         if ( AndroidWindowInternal::pollLooper( 0 ) == false )
             forceClose();
+        deliverTrimMemory();
         if ( _gamepadScanCountdown == 0 )
         {
             syncGamepadDevices();
@@ -335,6 +349,55 @@ namespace sw
     {
         if ( AndroidWindowInternal::pollLooper( static_cast<int32>( timeoutMilliseconds ) ) == false )
             forceClose();
+        deliverTrimMemory(); // 배경의 통지는 멈춘 동안 온다
+    }
+
+    bool AndroidWindow::attachMemoryWatcher()
+    {
+        const ScopedAndroidJNI jni;
+        const jclass           watcherC = jni.isValid() ? jni.loadAppClass( AndroidWindowInternal::kMemoryWatcherClassName ) : nullptr;
+        const JNINativeMethod  method{ "nativeTrimMemory", "(JI)V", reinterpret_cast<void*>( &AndroidWindow::onTrimMemory ) };
+        const bool             bRegistered = watcherC != nullptr && jni.getEnv()->RegisterNatives( watcherC, &method, 1 ) == JNI_OK && jni.takeException() == false;
+        const jmethodID        attach      = bRegistered ? jni.getStaticMethod( watcherC, "attach", "(Landroid/app/Activity;J)Lcom/swengine/engine/SWMemoryWatcher;" ) : nullptr;
+        const jobject          watcher     = attach != nullptr ? jni.callStaticObject( watcherC, attach, jni.getActivity(), reinterpret_cast<jlong>( this ) ) : nullptr;
+        if ( watcher != nullptr )
+            _memoryWatcher = jni.getEnv()->NewGlobalRef( watcher );
+        if ( _memoryWatcher == nullptr )
+        {
+            SW_LOG_ERROR_ID( "AndroidWindow.MemoryWatcherFailed", "Android: %# 를 붙이지 못했다 - APK 의 classes.dex 와 logcat 의 Java 예외를 본다", AndroidWindowInternal::kMemoryWatcherClassName );
+            return false;
+        }
+        return true;
+    }
+
+    void AndroidWindow::detachMemoryWatcher()
+    {
+        if ( _memoryWatcher == nullptr )
+            return;
+        const ScopedAndroidJNI jni;
+        if ( jni.isValid() )
+        {
+            // Java 가 잠금 안에서 끊는다 — 돌아오면 UI 스레드가 네이티브 메서드를 더 부르지 않는다.
+            (void)jni.callVoid( _memoryWatcher, jni.getMethod( jni.getObjectClass( _memoryWatcher ), "detach", "()V" ) );
+            jni.getEnv()->DeleteGlobalRef( _memoryWatcher );
+        }
+        _memoryWatcher = nullptr;
+    }
+
+    void JNICALL AndroidWindow::onTrimMemory( JNIEnv*, jclass, jlong windowHandle, jint level )
+    {
+        AndroidWindow* const pWindow = reinterpret_cast<AndroidWindow*>( windowHandle ); // `detachMemoryWatcher` 가 돌아오기 전까지 산다
+        pWindow->_pendingTrimMemory.fetch_or( AndroidTrimMemory::isCritical( static_cast<int32>( level ) ) ? AndroidWindowInternal::kPendingMemoryCritical : AndroidWindowInternal::kPendingMemoryLow );
+        ALooper_wake( AndroidWindowInternal::s_pApp->looper ); // 스레드 안전 — https://developer.android.com/ndk/reference/group/looper#alooper_wake
+    }
+
+    void AndroidWindow::deliverTrimMemory()
+    {
+        const uint32 pending = _pendingTrimMemory.exchange( 0 );
+        if ( pending == 0 )
+            return;
+        const bool bCritical = ( pending & AndroidWindowInternal::kPendingMemoryCritical ) != 0;
+        notifyLifecycleEvent( bCritical ? WindowLifecycleEvent::MemoryCritical : WindowLifecycleEvent::MemoryLow );
     }
 
     optional<uint32> AndroidWindow::findOrAssignGamepadSlot( int32 deviceId )
@@ -542,6 +605,11 @@ namespace sw
                 pWindow->notifyLifecycleEvent( WindowLifecycleEvent::AppResumed );
                 break;
             }
+            case APP_CMD_LOW_MEMORY:
+            {
+                pWindow->notifyLifecycleEvent( WindowLifecycleEvent::MemoryCritical ); // `onLowMemory` — API 33 까지만 온다
+                break;
+            }
             case APP_CMD_GAINED_FOCUS:
             case APP_CMD_LOST_FOCUS:
             {
@@ -556,7 +624,7 @@ namespace sw
             }
             default:
             {
-                break; // 저장 상태 · 메모리 부족 · 시작 · 멈춤은 엔진이 받지 않는다
+                break; // 저장 상태 · 시작 · 멈춤은 엔진이 받지 않는다
             }
         }
     }

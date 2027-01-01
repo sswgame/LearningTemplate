@@ -386,7 +386,7 @@ namespace sw
             return;
         MechArenaSnapshot snapshot;
         requireSimulation().makeSnapshot( snapshot );
-        _session.send( snapshot, isMatchEnded() );
+        _session.send( snapshot );
     }
 
     void MechArenaGameModeComponent::serializeGameState( StateIO& io )

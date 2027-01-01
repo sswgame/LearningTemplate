@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/FakeLiveEventQuery.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -113,7 +114,26 @@ SW_TEST_CASE( ChannelLogicTest, ClientChannelStateForScreen )
     SW_EXPECT_EQUAL( uint32{ 2 }, client.getChannelNumber() );
 }
 
-/** @brief [ChannelLogicTest] 클라이언트의 대기 표시는 서버가 알린 상태를 그대로 따른다 — 시한 · 닫힘으로 빠지면 까닭이 남고, 끊기면 비운다 */
+/** @brief [ChannelLogicTest] 채널 수는 설정이 정한다 — 옛 상한 32 를 넘는 채널도 서버가 모두 목록에 싣고 응답이 그대로 돌아온다 */
+SW_TEST_CASE( ChannelLogicTest, ChannelsPastTheOldCapAreListed )
+{
+    constexpr uint32    kChannelCount = 200;
+    sw::ChannelSettings policy        = makePolicy();
+    for ( uint32 number = static_cast<uint32>( policy._listChannel.size() ) + 1; number <= kChannelCount; ++number )
+    {
+        sw::ChannelDef def = policy._listChannel[0];
+        def._number        = number;
+        policy._listChannel.push_back( def );
+    }
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
+    sw::ChannelListReply reply;
+    logic.makeEntries( reply._listChannel );
+    SW_EXPECT_EQUAL( size_t{ kChannelCount }, reply._listChannel.size() );
+    sw::test::NetBodyTestUtil::expectPayloadRoundTrips( reply );
+}
+
+/** @brief [ChannelLogicTest] 클라이언트의 대기 표시는서버가 알린 상태를 그대로 따른다 — 시한 · 닫힘으로 빠지면 까닭이 남고, 끊기면 비운다 */
 SW_TEST_CASE( ChannelLogicTest, ClientFollowsQueueNotices )
 {
     sw::ServerDirectoryClient client;

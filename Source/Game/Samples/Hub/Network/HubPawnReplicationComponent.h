@@ -70,8 +70,8 @@ namespace sw
         PROPERTY( Replicated )
         MountMoveState _ride{}; ///< `_mountNumber` 가 0 이면 뜻이 없다
 
-        PROPERTY( Replicated, Min = 0, Max = 8 )
-        uint8 _mountNumber{ 0 }; ///< 탄 말의 번호(`_listMount` 차례 + 1). 0 이면 걷는다. 범위는 cpp 의 static_assert 가 `kMaxMount` 와 맞춘다
+        PROPERTY( Replicated )
+        uint16 _mountNumber{ 0 }; ///< 탄 말의 번호(`_listMount` 차례 + 1). 0 이면 걷는다. 씬의 말 수를 정하지 않도록 범위를 적지 않는다
 
         PROPERTY( Replicated )
         MovingPlatformTickOffset _floorTickOffset{}; ///< 서버가 연결마다 정한다 — 예측 · 다시 돌리기가 서버와 같은 틱의 바닥 위에서 걷는다
@@ -89,8 +89,8 @@ namespace sw
         PROPERTY( Replicated, Min = -3.2, Max = 3.2, Step = 0.001 )
         float32 _yaw{ 0.0f }; ///< 라디안, [-π, π] 로 감은 값
 
-        PROPERTY( Replicated, Min = 0, Max = 8 )
-        uint8 _mountNumber{ 0 }; ///< 폰 — 탄 말의 번호(0 이면 걷는다)
+        PROPERTY( Replicated )
+        uint16 _mountNumber{ 0 }; ///< 폰 — 탄 말의 번호(0 이면 걷는다)
 
         PROPERTY( Replicated, Min = 0, Max = 4 )
         uint8 _gait{ 0 }; ///< 말 — `MountGait`
@@ -98,8 +98,8 @@ namespace sw
         PROPERTY( Replicated )
         uint8 _teleportCount{ 0 }; ///< 순간 이동 · 타고 내림 번호 — 다른 두 표본은 잇지 않는다(`NetSampleRatio`)
 
-        PROPERTY( Replicated, Min = 0, Max = 16 )
-        uint8 _floorNumber{ 0 }; ///< 폰 — 디딘 움직이는 바닥의 번호(`_listFloor` 차례 + 1, 0 이면 없다). 0 이 아니면 `_position` · `_yaw` 는 그 바닥 기준이다
+        PROPERTY( Replicated )
+        uint16 _floorNumber{ 0 }; ///< 폰 — 디딘 움직이는 바닥의 번호(`_listFloor` 차례 + 1, 0 이면 없다). 0 이 아니면 `_position` · `_yaw` 는 그 바닥 기준이다
     };
 
     /**
@@ -113,10 +113,8 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( HubPawnReplicationComponent );
 
-        static constexpr uint32 kMaxMount               = kHubNetIDRanges._mounts.getCount(); ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
-        static constexpr uint32 kMaxFloor               = 16;                                 ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
-        static constexpr uint32 kMountNetObjectIDBase   = kHubNetIDRanges._mounts._first;     ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
-        static constexpr uint32 kGimmickNetObjectIDBase = kHubNetIDRanges._gimmicks._first;   ///< 기믹 조각 복제 객체 id 범위의 시작
+        static constexpr uint32 kMountNetObjectIDBase   = kHubNetIDRanges._mounts._first;   ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
+        static constexpr uint32 kGimmickNetObjectIDBase = kHubNetIDRanges._gimmicks._first; ///< 기믹 복제 객체 id 범위의 시작
 
         explicit HubPawnReplicationComponent( GameObject& owner );
         ~HubPawnReplicationComponent() override;
@@ -134,9 +132,9 @@ namespace sw
         {
             AbsolutePosition _acceptedPosition{}; ///< 허브 규칙이 받은 마지막 자리(절대) — 받지 않은 걸음은 여기로 되돌린다
             uint32           _avatarID{ 0 };
+            uint16           _mountNumber{ 0 };   ///< 마지막으로 낸 탈것 번호(바뀌면 순간 이동이다)
             uint8            _bSeen{ SW_FALSE };  ///< 이번 프레임의 접속 목록에 있다
             uint8            _teleportCount{ 0 }; ///< 규칙이 받은 자리로 되돌리거나 타고 내릴 때마다 오른다
-            uint8            _mountNumber{ 0 };   ///< 마지막으로 낸 탈것 번호(바뀌면 순간 이동이다)
         };
 
         /** @brief 클라이언트 — 남의 폰 모습 하나입니다. */
@@ -171,7 +169,7 @@ namespace sw
         /** @brief 씬의 플레이어 폰을 자기 폰으로 잡고 예측을 시작합니다. 아직 몸이 서지 않았으면 false 이고 다음 프레임에 다시 합니다. */
         [[nodiscard]] bool startPrediction( GameObjectManager& manager, uint32 avatarID );
         /** @brief 서버가 정한 탈것 번호에 로컬 좌석을 맞춥니다. */
-        void syncLocalMount( GameObjectManager& manager, GameObject& pawnObject, uint8 mountNumber );
+        void syncLocalMount( GameObjectManager& manager, GameObject& pawnObject, uint16 mountNumber );
         void collectPendingTriggers( const PawnComponent& controlledPawn, uint32 pawnNetObjectID );
         void applyDisplay( GameObjectManager& manager, GameObject& pawnObject );
         void updateRemotePawnList( GameObjectManager& manager );
@@ -191,16 +189,16 @@ namespace sw
         void        applyState( GameObjectManager& manager, GameObject& pawnObject, const HubPawnState& state ) const;
         GameObject* spawnPawnObject( GameObjectManager& manager, const utf8* pName, const float3& localPosition ) const;
         /** @brief 이 폰이 운전석에 앉은 말의 번호입니다(0 이면 앉지 않았다). */
-        uint8                   findMountNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const;
-        MountMovementComponent* findMount( GameObjectManager& manager, uint8 mountNumber ) const;
+        uint16                  findMountNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const;
+        MountMovementComponent* findMount( GameObjectManager& manager, uint16 mountNumber ) const;
         /** @brief 이 폰이 디딘 움직이는 바닥의 번호입니다(0 이면 없다). */
-        uint8 findFloorNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const;
+        uint16 findFloorNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const;
         /** @brief 바닥 @p floorNumber 의 틱 @p tick 자세입니다. 없는 바닥이면 false 입니다. */
-        [[nodiscard]] bool tryComputeFloorPose( const GameObjectManager& manager, uint8 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const;
+        [[nodiscard]] bool tryComputeFloorPose( const GameObjectManager& manager, uint16 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const;
         /** @brief 클라이언트가 지금 그리는 바닥 틱(소수)입니다. */
         float64       computeDisplayFloorTick() const;
         void          updateFloorSlip( GameObjectManager& manager, const GameObject& pawnObject, bool bWalking );
-        static uint32 makePawnNetObjectID( uint32 avatarID, uint8 mountNumber ) { return mountNumber != 0 ? kMountNetObjectIDBase + mountNumber - 1u : avatarID; }
+        static uint32 makePawnNetObjectID( uint32 avatarID, uint16 mountNumber ) { return mountNumber != 0 ? kMountNetObjectIDBase + mountNumber - 1u : avatarID; }
         /** @brief 절대 자리의 상태를 원점 @p origin 인 씬의 상태로 옮깁니다(몸에 넣기 전). 타지 않았으면 말 상태는 뜻이 없어 그대로입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         static HubPawnState toLocalState( const WorldOrigin& origin, const HubPawnState& state );
@@ -216,13 +214,13 @@ namespace sw
         AssetRef<PrefabAsset> _pawnPrefab;
         PROPERTY( Category = "Network", DisplayName = "Local Pawn", Tooltip = "The player object of this scene: a client predicts it; spawned pawns copy its movement tuning" )
         GameObjectHandle _localPawn{};
-        PROPERTY( Category = "Network", DisplayName = "Mounts", Tooltip = "Horses of this scene (at most 8), in an order the server and the clients share" )
+        PROPERTY( Category = "Network", DisplayName = "Mounts", Tooltip = "Horses of this scene, in an order the server and the clients share" )
         vector<GameObjectHandle> _listMount{};
-        PROPERTY( Category = "Network", DisplayName = "Moving Floors", Tooltip = "Floors that move as a function of the tick (at most 16), in an order the server and the clients share" )
+        PROPERTY( Category = "Network", DisplayName = "Moving Floors", Tooltip = "Floors that move as a function of the tick, in an order the server and the clients share" )
         vector<GameObjectHandle> _listFloor;
         PROPERTY( Category = "Network", DisplayName = "Character Catalog", Tooltip = "Character catalog (*.characters.xml) the wild creatures are in" )
         AssetRef<CharacterCatalog> _characterCatalog{};
-        PROPERTY( Category = "Network", DisplayName = "Wild Creatures", Tooltip = "Tameable creatures the server keeps in this scene (at most 64), in an order the server and the clients share" )
+        PROPERTY( Category = "Network", DisplayName = "Wild Creatures", Tooltip = "Tameable creatures the server keeps in this scene, in an order the server and the clients share" )
         vector<HubWildCreatureDef> _listWildCreature{};
         PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance", Meta = "Shape=None" )
         float32 _spawnSearchRadius{ 3.0f };

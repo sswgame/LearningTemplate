@@ -158,15 +158,15 @@ b72e11189958c10d 023516da8318ec0e kenney/nature_kit/crops_dirt_row.glb
 @ raw/common/models/kenney/nature_kit/crops_dirt_row.clips.json
 5b80dfbfe1789238 98fafe3fa322788e kenney/nature_kit/crops_dirt_single.glb
 @ raw/common/models/kenney/nature_kit/crops_dirt_single.clips.json
-a1586ac34cec3b70 2647f481b81ee64d kenney/space_kit/craft_cargo_a.glb
+f49e5378c01e0c65 bd21392496c2de48 kenney/space_kit/craft_cargo_a.glb
 @ raw/common/models/kenney/space_kit/craft_cargo_a.clips.json
-b9f76a47342e2a00 503ecf75b73dc895 kenney/space_kit/craft_miner.glb
+26bcc927391ec3ba 93b7fe9e832ba9c2 kenney/space_kit/craft_miner.glb
 @ raw/common/models/kenney/space_kit/craft_miner.clips.json
-32af2fe93c7ac898 063ccaa3259e06bd kenney/space_kit/craft_racer.glb
+038b7fe73d3271c9 f7060a155e9db55f kenney/space_kit/craft_racer.glb
 @ raw/common/models/kenney/space_kit/craft_racer.clips.json
-fe538a337257e2d3 34e450a0ca9078b4 kenney/space_kit/craft_speeder_a.glb
+5af2eaa5b0288aaf 6bb1b85494835f0c kenney/space_kit/craft_speeder_a.glb
 @ raw/common/models/kenney/space_kit/craft_speeder_a.clips.json
-f6e7543242f8f196 eac2e3825bc1e536 kenney/space_kit/craft_speeder_b.glb
+145b8c9c3c72180e 92aaa79de4648b1f kenney/space_kit/craft_speeder_b.glb
 @ raw/common/models/kenney/space_kit/craft_speeder_b.clips.json
 01cda9180f80c7e5 53d4ca27fda9e1cf kenney/space_kit/crater.glb
 @ raw/common/models/kenney/space_kit/crater.clips.json
@@ -291,19 +291,19 @@ a60cc72f10b2e05f 1d05437339789d3f quaternius/hair/hair_buzzed_female.gltf
 39f48d557214f557 20a0bd728709755d quaternius/nature/bush_common_flowers.gltf
 @ raw/common/models/quaternius/nature/bush_common_flowers.bin
 @ raw/common/models/quaternius/nature/bush_common_flowers.clips.json
-3b4ea5c89820510f 2b0ef5167a8ba1cd quaternius/nature/common_tree_1.gltf
+17b188073d11f27b 765d80c585351185 quaternius/nature/common_tree_1.gltf
 @ raw/common/models/quaternius/nature/common_tree_1.bin
 @ raw/common/models/quaternius/nature/common_tree_1.clips.json
-dc890e06ec9a9604 ffa035ad59d03e97 quaternius/nature/common_tree_2.gltf
+a44e44f0b0674560 83bc682604821d55 quaternius/nature/common_tree_2.gltf
 @ raw/common/models/quaternius/nature/common_tree_2.bin
 @ raw/common/models/quaternius/nature/common_tree_2.clips.json
-ee2ff23e022d0cc6 a7628580239eed26 quaternius/nature/common_tree_3.gltf
+e0c6f73d94901037 8848fb65cd3bded7 quaternius/nature/common_tree_3.gltf
 @ raw/common/models/quaternius/nature/common_tree_3.bin
 @ raw/common/models/quaternius/nature/common_tree_3.clips.json
-31d626a170168b35 9e8b18010e6be595 quaternius/nature/common_tree_4.gltf
+378ef71dacc80301 b66ee0723a89d190 quaternius/nature/common_tree_4.gltf
 @ raw/common/models/quaternius/nature/common_tree_4.bin
 @ raw/common/models/quaternius/nature/common_tree_4.clips.json
-4cfcbd5803e95c1b 43a20d78113a862f quaternius/nature/common_tree_5.gltf
+6ef6045aa64d5258 0654ed5fa5fdf3b8 quaternius/nature/common_tree_5.gltf
 @ raw/common/models/quaternius/nature/common_tree_5.bin
 @ raw/common/models/quaternius/nature/common_tree_5.clips.json
 d2e8144cf98e1246 2292b5499da91534 quaternius/nature/fern_1.gltf
@@ -318,10 +318,10 @@ d2e8144cf98e1246 2292b5499da91534 quaternius/nature/fern_1.gltf
 f75be13c837301a0 46ec54be20589f06 quaternius/nature/grass_common_tall.gltf
 @ raw/common/models/quaternius/nature/grass_common_tall.bin
 @ raw/common/models/quaternius/nature/grass_common_tall.clips.json
-be3c90324db31eb8 4b9217f2a5347a37 quaternius/nature/pine_1.gltf
+83670b8678ab7836 4dc0aa24cfe0311f quaternius/nature/pine_1.gltf
 @ raw/common/models/quaternius/nature/pine_1.bin
 @ raw/common/models/quaternius/nature/pine_1.clips.json
-9d9ad5230b8f19ad 7f8d3db553f65da3 quaternius/nature/pine_3.gltf
+473f562c1fdedaea 6056c8eb9a8075fd quaternius/nature/pine_3.gltf
 @ raw/common/models/quaternius/nature/pine_3.bin
 @ raw/common/models/quaternius/nature/pine_3.clips.json
 06a450cf5f0a9edc e01ada51ae26ce4e quaternius/nature/plant_1.gltf

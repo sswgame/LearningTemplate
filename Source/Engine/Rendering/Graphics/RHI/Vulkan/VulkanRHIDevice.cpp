@@ -489,7 +489,7 @@ namespace sw
             destroyFrameFences();
             logShutdownPhase( "swapChain" );
 
-            savePipelineCache(); // 캐시를 놓기 전에 디스크에 쓴다
+            closePipelineCache(); // 캐시를 놓기 전에 디스크에 쓴다
             logShutdownPhase( "pipelineCache" );
             if ( _objects._descriptorPool.isValid() )
                 getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( _objects._descriptorPool.get() ) );
@@ -1361,14 +1361,17 @@ namespace sw
         }
         // 채널 순서만 다른 블릿(계약 형식 RGBA8 캡처 → BGRA8 스왑체인)은 vkCmdBlitImage 의 형식 변환이다. 두 형식의 BLIT_SRC · BLIT_DST 를 물어 없으면 캡처를 스왑체인 형식으로 만든다
         // (`RHICheckedTextureBlit::findCopyableFormat`). 스왑체인 이미지는 최적 타일링이다. https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBlitImage.html
-        const auto hasBlitFeatures = [this]( VkFormat format )
+        const auto hasFormatFeatures = [this]( VkFormat format, VkFormatFeatureFlags features )
         {
-            constexpr VkFormatFeatureFlags kBlitFeatures = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
-            VkFormatProperties             properties{};
+            VkFormatProperties properties{};
             vkGetPhysicalDeviceFormatProperties( _physicalDevice, format, &properties );
-            return ( properties.optimalTilingFeatures & kBlitFeatures ) == kBlitFeatures;
+            return ( properties.optimalTilingFeatures & features ) == features;
         };
-        _bBlitChannelSwizzle = hasBlitFeatures( VK_FORMAT_R8G8B8A8_UNORM ) && hasBlitFeatures( VK_FORMAT_B8G8R8A8_UNORM ) ? SW_TRUE : SW_FALSE;
+        constexpr VkFormatFeatureFlags kBlitFeatures = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
+        _bBlitChannelSwizzle                         = hasFormatFeatures( VK_FORMAT_R8G8B8A8_UNORM, kBlitFeatures ) && hasFormatFeatures( VK_FORMAT_B8G8R8A8_UNORM, kBlitFeatures ) ? SW_TRUE : SW_FALSE;
+        // R11G11B10 의 색 첨부는 Vulkan 필수 기능이 아니다 — 블렌드(장면 색에 투명을 섞는다)까지 물어 없으면 좁은 색 버퍼를 고르지 않는다(`RHICapabilities::_bR11G11B10Attachment`).
+        constexpr VkFormatFeatureFlags kAttachmentFeatures = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT;
+        _bR11G11B10Attachment                              = hasFormatFeatures( VK_FORMAT_B10G11R11_UFLOAT_PACK32, kAttachmentFeatures ) ? SW_TRUE : SW_FALSE;
 
         // 묶음 비트(descriptorIndexing)도 켠다 — 개별 비트를 대신하지 않는 "descriptor indexing 을 쓴다" 선언이다(VkPhysicalDeviceVulkan12Features 명세:
         // "does not imply the other minimum descriptor indexing features are also enabled"). dzn(Mesa 26 Vulkan-on-D3D12)은 이 비트나 그 확장을 보고서야
@@ -1971,12 +1974,18 @@ namespace sw
         return true;
     }
 
-    void VulkanRHIDevice::savePipelineCache()
+    void VulkanRHIDevice::closePipelineCache()
     {
         // 캐시 핸들은 종료가 장치 수명 객체와 함께 놓는다(`_objects`).
         if ( _device.isValid() == false || _objects._pipelineCache.get() == VK_NULL_HANDLE )
             return;
         _pipelineCacheFile.saveAndClose();
+    }
+
+    void VulkanRHIDevice::savePipelineCacheInternal()
+    {
+        if ( _device.isValid() && _objects._pipelineCache.get() != VK_NULL_HANDLE )
+            _pipelineCacheFile.saveNow();
     }
 
     void VulkanRHIDevice::savePipelineCacheIfDue()

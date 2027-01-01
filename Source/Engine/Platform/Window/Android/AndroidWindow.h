@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Container/string.h"
@@ -240,6 +241,14 @@ namespace sw
         void queueKeyText( AInputEvent* pEvent );
         /** @brief 입력 뷰가 옮겨 둔 조합 · 확정 글과 지우기 키를 입력으로 모읍니다(게임 스레드 — 입력 뷰의 파이프가 ALooper 를 깨웠을 때). */
         void pollInputView();
+        /** @brief Java `SWMemoryWatcher`(`onTrimMemory`)를 붙입니다. 못 하면 오류 로그와 false 입니다. */
+        [[nodiscard]] bool attachMemoryWatcher();
+        /** @brief 떼고 전역 참조를 놓습니다. 여러 번 불러도 됩니다. */
+        void detachMemoryWatcher();
+        /** @brief UI 스레드가 남긴 메모리 부족 단계를 게임 스레드의 수명 이벤트로 냅니다. */
+        void deliverTrimMemory();
+        /** @brief Java `SWMemoryWatcher.nativeTrimMemory` 입니다(UI 스레드). @p windowHandle 의 창에 비트만 남기고 게임 스레드의 ALooper 를 깨웁니다. */
+        static void JNICALL onTrimMemory( JNIEnv* pEnv, jclass watcherClass, jlong windowHandle, jint level );
 
         static void onInputViewReady( android_app* pApp, android_poll_source* pSource );
 
@@ -250,6 +259,8 @@ namespace sw
         int32                 _arrGamepadDeviceID[kMaxGamepadSlot]; ///< 칸마다 붙은 입력 장치 번호(-1 이면 빈 칸)
         uint32                _gamepadScanCountdown;                ///< 다음 장치 대조까지 남은 메시지 처리 수
         unique_ptr<InputView> _pInputView;                          ///< 입력기 조합을 받는 Java 뷰의 짝(창이 선 동안)
+        jobject               _memoryWatcher;                       ///< Java `SWMemoryWatcher` 의 전역 참조(없으면 nullptr)
+        atomic<uint32>        _pendingTrimMemory;                   ///< UI 스레드가 쌓고 게임 스레드가 꺼낸다(`kPendingMemory*` 비트)
         GyroSensor            _gyroSensor;
         PadGyro               _arrPadGyro[kMaxGamepadSlot]; ///< 칸마다의 패드 자체 자이로(없으면 닫힌 채)
         int32                 _displayQuarterTurns;         ///< `Display.getRotation`(0 ~ 3)

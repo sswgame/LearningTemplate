@@ -24,6 +24,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxServiceTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
@@ -568,6 +569,18 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     error1Builder.appendFormat( "%#", failed1.error() );
     const sw::string error1( error1Builder.view() );
     SW_EXPECT_TRUE( error1.find( "_storeName" ) != string::npos );
+}
+
+/** @brief [MailboxServiceTest] 수령 · 소포 응답의 바뀐 잔액 수에는 상한이 없다 — 첨부한 자산 종류가 정한다 */
+SW_TEST_CASE( MailboxServiceTest, BalancesPastTheOldCapRoundTrip )
+{
+    const LedgerBalance balance{ LedgerAssetID::parseOrEmpty( "item.wood" ), 3 };
+    MailboxClaimReply   claim;
+    claim._listBalance.assign( 1500, balance );
+    test::NetBodyTestUtil::expectPayloadRoundTrips( claim );
+    MailboxParcelReply parcel;
+    parcel._listBalance.assign( 1500, balance );
+    test::NetBodyTestUtil::expectPayloadRoundTrips( parcel );
 }
 
 SW_TEST_FILE_END()

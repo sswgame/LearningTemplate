@@ -485,10 +485,10 @@ SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForReusedSlotMeshSwapAndSce
 }
 
 /**
- * @brief [MeshLODSystemTest] 두 `update` 사이에 빌더가 더티를 가져가도(`consumeDirty`) 움직인 칸의 사본을 다시 베끼고, 가져가기 전의 더티 칸도 베낀다
- * @details 변이: 증분 갱신이 변경 세대를 보지 않으면 첫 위치 단언이, 아직 가져가지 않은 더티 칸을 보지 않으면 둘째가 진다.
+ * @brief [MeshLODSystemTest] 두 `update` 사이에 빌더가 더티를 가져가도(`consumeDirty`) 움직인 칸을 새 자리에서 고르고, 가져가기 전의 더티 칸도 그렇다
+ * @details 변이: 경계 갱신이 변경 세대를 보지 않으면 가까이 온 첫 단언이, 아직 가져가지 않은 더티 칸을 보지 않으면 멀어진 둘째가 진다.
  */
-SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
+SW_TEST_CASE( MeshLODSystemTest, IncrementalBoundsFollowMovesAcrossConsumeDirty )
 {
     const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
@@ -509,17 +509,20 @@ SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
 
     vector<uint32> listStateSlot;
     vector<uint32> listTransformSlot;
-    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 50.0f } );
+    SW_REQUIRE_TRUE( pMesh->getLODIndex() > 0u );
+    pMesh->setWorldPosition( float3{} ); // 눈에서 10 m
     manager.flushSceneTransforms();
     manager.getPrimitiveRegistry().consumeDirty( listStateSlot, listTransformSlot ); // GPUScene 빌더 자리
     lodSystem.update( GameSeconds{ 0.0f } );
+    lodSystem.completeFrameJob();
     SW_REQUIRE_TRUE( slot < static_cast<uint32>( lodSystem.getSlotCopies().size() ) );
-    SW_EXPECT_NEAR( 50.0f, lodSystem.getSlotCopies()[slot]._position._z, 1.0e-4f );
+    SW_EXPECT_EQUAL( 0u, pMesh->getLODIndex() );
 
-    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 20.0f } );
+    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 100.0f } );
     manager.flushSceneTransforms();
     lodSystem.update( GameSeconds{ 0.0f } );
-    SW_EXPECT_NEAR( 20.0f, lodSystem.getSlotCopies()[slot]._position._z, 1.0e-4f );
+    lodSystem.completeFrameJob();
+    SW_EXPECT_TRUE( pMesh->getLODIndex() > 0u );
 
     // 결과 적용은 사본의 지금 단계를 쓰지 않는다 — 단계가 바뀐 칸은 빌더가 더티를 먼저 가져가도 다시 베낀다.
     lodSystem.completeFrameJob();
@@ -528,6 +531,40 @@ SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
     manager.getPrimitiveRegistry().consumeDirty( listStateSlot, listTransformSlot );
     lodSystem.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( changedLOD, static_cast<uint32>( lodSystem.getSlotCopies()[slot]._lodIndex ) );
+}
+
+/**
+ * @brief [MeshLODSystemTest] GPU 가 고르는 동안 움직인 칸을 CPU 가 넘겨받으면 지금 자리에서 고른다
+ * @details GPU 가 고르는 칸은 월드 경계를 맞추지 않는다. 변이: 넘겨받는 프레임에 경계를 전부 다시 구하지 않으면 처음 자리(10 m)의 단계 0 이 남아 진다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, TakeoverFromGPUPicksAtThePlaceMovedToMeanwhile )
+{
+    const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setMesh( mesh );
+    manager.mergePendingAdds();
+    manager.flushSceneTransforms();
+
+    MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
+    lodSystem.update( GameSeconds{ 0.0f } ); // CPU 가 10 m 자리의 경계를 구해 둔다
+    lodSystem.setGPUSelectionActive( true );
+    vector<uint32> listStateSlot;
+    vector<uint32> listTransformSlot;
+    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, 100.0f } );
+    manager.flushSceneTransforms();
+    manager.getPrimitiveRegistry().consumeDirty( listStateSlot, listTransformSlot );
+    lodSystem.update( GameSeconds{ 0.0f } );
+    SW_REQUIRE_EQUAL( 0u, pMesh->getLODIndex() );
+
+    lodSystem.setPendingView( test::LODTestView::make() );
+    lodSystem.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_TRUE( pMesh->getLODIndex() > 0u );
 }
 
 /**

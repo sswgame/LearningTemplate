@@ -14,18 +14,21 @@
 
 namespace sw
 {
-    /** @brief 허브 복제 서버의 오브젝트 id 범위입니다(MMO 복제와 폰 복제가 아바타 · 놓인 것 번호를 같이 쓴다). */
+    /**
+     * @brief 허브 복제 서버의 오브젝트 id 범위입니다(MMO 복제와 폰 복제가 아바타 · 놓인 것 번호를 같이 쓴다).
+     * @details 범위는 32 비트 id 공간을 나누는 일만 한다. 씬에 둘 수 있는 수를 정하지 않도록 다음 범위까지의 빈 번호를 모두 준다.
+     */
     struct HubNetIDRanges
     {
-        /** @brief 기믹 조각 오브젝트 범위의 폭입니다(`GimmickSnapshotCodec::kMaxCircuitCount * kMaxChunksPerCircuit`, `HubPawnReplicationComponent.cpp` 의 static_assert 가 맞춘다). */
-        static constexpr uint32 kGimmickNetObjectSpan = 4096u * 16u;
+        /** @brief 기믹 오브젝트 범위의 폭입니다(`GimmickSnapshotCodec::kCircuitIDSpan`, `HubPawnReplicationComponent.cpp` 의 static_assert 가 맞춘다). */
+        static constexpr uint32 kGimmickNetObjectSpan = 1u << 20;
 
         NetObjectIDRange _avatars{ 1, 100000 };
-        NetObjectIDRange _placements{ 100000, 100000 + 1024 };
-        NetObjectIDRange _mounts{ 200000, 200000 + 8 };
-        NetObjectIDRange _gimmicks{ 300000, 300000 + kGimmickNetObjectSpan };
-        NetObjectIDRange _pickups{ 400000, 400000 + 256 };  ///< 바닥에 함께 놓여 보일 수 있는 수
-        NetObjectIDRange _tameables{ 500000, 500000 + 64 }; ///< 씬에 둘 수 있는 길들일 수 있는 생물 수
+        NetObjectIDRange _placements{ 100000, 200000 };
+        NetObjectIDRange _mounts{ 200000, 300000 };
+        NetObjectIDRange _pickups{ 400000, 500000 };
+        NetObjectIDRange _tameables{ 500000, 600000 };
+        NetObjectIDRange _gimmicks{ 0x00100000u, 0x00100000u + kGimmickNetObjectSpan };
     };
     inline constexpr HubNetIDRanges kHubNetIDRanges{};
     static_assert( NetObjectIDRange::isDisjoint( StructRows<HubNetIDRanges, NetObjectIDRange>::copy( kHubNetIDRanges )._arrRow ), "허브 복제 오브젝트 id 범위가 겹친다" );
@@ -58,7 +61,7 @@ namespace sw
         NetReplicatedTypeDesc<struct HubPawnOwnerNetType, 4, struct HubPawnState, HubNetReceiver::OwnerState>,
         NetReplicatedTypeDesc<struct HubPawnNetType, 5, struct HubPawnPose, HubNetReceiver::HubSnapshot>,
         NetReplicatedTypeDesc<struct HubMountNetType, 6, struct HubPawnPose, HubNetReceiver::HubSnapshot>,
-        NetReplicatedTypeDesc<struct HubGimmickNetType, 7, void, HubNetReceiver::HubSnapshot>, // 조각마다 스키마 해시를 싣는다(`GimmickSnapshotCodec`)
+        NetReplicatedTypeDesc<struct HubGimmickNetType, 7, void, HubNetReceiver::HubSnapshot>, // 회로마다 스키마 해시를 싣는다(`GimmickSnapshotCodec`)
         NetReplicatedTypeDesc<struct HubPickupNetType, 8, struct HubPickupState, HubNetReceiver::HubSnapshot>,
         NetReplicatedTypeDesc<struct HubTameableNetType, 9, struct HubTameableState, HubNetReceiver::HubSnapshot>,
         NetReplicatedTypeDesc<struct ShooterPawnNetType, 16, struct ShooterPawnNetState, HubNetReceiver::ShooterSnapshot>,

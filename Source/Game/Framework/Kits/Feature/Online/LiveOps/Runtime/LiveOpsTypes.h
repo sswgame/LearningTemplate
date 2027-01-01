@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/TimePoint.h"
 
@@ -55,10 +56,10 @@ namespace sw
     struct SW_KIT_API LiveEventDef
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LiveOpsLimit::kMaxParameterCount )
-        vector<LiveEventParameter> _listParameter{}; ///< 16개 이하이다
-        PROPERTY( MaxCount = LiveOpsLimit::kMaxRegionCount )
-        vector<string> _listRegion{}; ///< 비면 모든 지역에 열린다. 16개 이하이며 이름은 `ServerRecord::kMaxNameSize` 바이트 이하이다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LiveEventParameter> _listParameter{}; ///< 수는 운영이 정한다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<string> _listRegion{}; ///< 비면 모든 지역에 열린다. 이름은 `ServerRecord::kMaxNameSize` 바이트 이하이다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxIDSize )
         string _eventID{}; ///< `[0-9a-z_.]` 형식이며 48바이트 이하이다. 저장소 키로 쓴다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxTypeSize )
@@ -90,8 +91,8 @@ namespace sw
     struct LiveEventState
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LiveOpsLimit::kMaxParameterCount )
-        vector<LiveEventParameter> _listParameter{}; ///< 상한은 `LiveOpsLimit::kMaxParameterCount` 와 같다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<LiveEventParameter> _listParameter{};
         PROPERTY( MaxCount = LiveOpsLimit::kMaxIDSize )
         string _eventID{}; ///< 상한은 `LiveOpsLimit::kMaxIDSize` 와 같다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxTypeSize )
@@ -137,11 +138,9 @@ namespace sw
     {
         static constexpr int32 kMaxIDSize         = 48;
         static constexpr int32 kMaxTypeSize       = 32;
-        static constexpr int32 kMaxParameterCount = 16;
         static constexpr int32 kMaxParameterKey   = 32;
         static constexpr int32 kMaxParameterValue = 128;
-        static constexpr int32 kMaxRegionCount    = 16;
-        static constexpr int32 kMaxEventCount     = 256;
+        static constexpr int32 kStatePageSize     = 64 * 1024; ///< 열린 이벤트 응답 한 쪽이 이 바이트를 넘으면 거기서 자른다. 큰 이벤트 하나는 혼자 한 쪽이다
 
         /** @brief 이벤트 id 와 매개변수 키 규칙(`[0-9a-z_.]`, 1~@p maxSize 바이트)에 맞으면 true 입니다. */
         SW_KIT_API static bool isValidKey( string_view key, int32 maxSize );

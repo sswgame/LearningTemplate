@@ -113,6 +113,8 @@ namespace sw
         [[nodiscard]] bool waitCompletions( const Deadline& deadline ) const;
         /** @brief 맡긴 뒤 아직 거두지 않은 일 수입니다. */
         int32 getPendingCount() const { return _pendingJobCount; }
+        /** @brief 지금 저장소의 레코드 상한(서버 설정 `_limit._maxRecordBytes`)에 드는 가방의 바이트 상한입니다. 저장소가 없으면 형식의 끝(`HubProfile::kMaxBagBytes`)입니다. */
+        int32 getMaxBagBytes() const;
 
         /** @brief 진행 표(`kTableName`)입니다. */
         static const ServiceRecordTable<HubProfile>& getTable();

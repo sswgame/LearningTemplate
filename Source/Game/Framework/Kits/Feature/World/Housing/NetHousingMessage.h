@@ -86,7 +86,7 @@ namespace sw
         PROPERTY()
         int64 _funds{ 0 };
         PROPERTY( Min = 1 )
-        int32 _totalSize{ 1 }; ///< 부지 상태 전체 바이트(상한 `NetHousingMessage::kMaxSnapshotBytes` 는 받는 쪽이 본다)
+        int32 _totalSize{ 1 }; ///< 부지 상태 전체 바이트(상한 `NetStateDelta::getMaxSplitStateBytes` 는 받는 쪽이 본다)
         PROPERTY( Min = 0 )
         int32 _offset{ 0 };
         PROPERTY( MaxCount = NetHousingMessage::kSnapshotChunkBytes, Min = 0, Max = 255 )
@@ -207,10 +207,9 @@ namespace sw
                                            // 클라이언트 → 서버. 부지 상태를 처음부터 다시 달라는 요청(`HousingSnapshotRequestBody`).
                                            NetLimitedMessageDesc<NetMessageBodyDesc<struct NetHousingSnapshotRequestMessage, 4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HousingSnapshotRequestBody>, NetRequestLimit::kPerTick>>;
 
-        static constexpr int32 kSnapshotChunkBytes = 16 * 1024;                                                     ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다)
-        static constexpr int32 kMaxDeltaBytes      = 16 * 1024;                                                     ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
-        static constexpr int32 kMaxDeltaEntries    = kMaxDeltaBytes;                                                ///< 델타의 사라진 id 수 · 배치 수의 상한(하나가 적어도 1 바이트다). 넘으면 조각 전송이다
-        static constexpr int32 kMaxSnapshotBytes   = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 부지 상태 하나의 상한(64 x 64 칸 · 8 층을 꽉 채워도 들어간다). 넘는 전체 크기는 깨진 메시지다
+        static constexpr int32 kSnapshotChunkBytes = 16 * 1024;      ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다). 전체 크기의 방어 상한은 `NetStateDelta::getMaxSplitStateBytes` 다
+        static constexpr int32 kMaxDeltaBytes      = 16 * 1024;      ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
+        static constexpr int32 kMaxDeltaEntries    = kMaxDeltaBytes; ///< 델타의 사라진 id 수 · 배치 수의 상한(하나가 적어도 1 바이트다). 넘으면 조각 전송이다
     };
 
     /**

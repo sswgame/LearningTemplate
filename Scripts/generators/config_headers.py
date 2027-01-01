@@ -27,7 +27,7 @@ from generators.generator_output import (CodeGenerator, GeneratorError, make_gen
 
 
 # ------------------------------------------------------------------------------
-# 콘텐츠 배치 표 · 도메인 역할 표(`common/content_layout.py` 가 읽는 `_contentFolder` · `_typeFolders` · `_domains` · `_domainRoles`)로 C++ 헤더(sw/config/ContentRoots.gen.h)를 생성합니다.
+# 콘텐츠 배치 표 · 도메인 역할 표(`common/content_layout.py` 가 읽는 `_contentFolder` · `_platformFolder` · `_typeFolders` · `_domains` · `_domainRoles`)로 C++ 헤더(sw/config/ContentRoots.gen.h)를 생성합니다.
 # C++ `AssetPaths`(`ContentRootType` · `AssetDomainRole`)가 이 헤더를 읽는다.
 # ------------------------------------------------------------------------------
 CONTENT_ROOTS_TAG = "ContentRoots"
@@ -37,7 +37,7 @@ def make_content_roots_header(layout: ContentLayout, domain_roles: dict[str, str
     type_rows = " \\\n".join(f'    X( {category.category.capitalize()}, "{category.folder}", "{category.domain}" )' for category in layout.categories)
     domain_rows = " \\\n".join(f'    X( "{domain.name}", "{domain.folder}" )' for domain in layout.domains)
     role_rows = " \\\n".join(f'    X( {role}, "{name}" )' for role, name in domain_roles.items())
-    return make_generated_header(__file__, f"{CONTENT_FOLDERS_FILE} 의 _contentFolder · _typeFolders · _domains · _domainRoles", f"""
+    return make_generated_header(__file__, f"{CONTENT_FOLDERS_FILE} 의 _contentFolder · _platformFolder · _typeFolders · _domains · _domainRoles", f"""
 /** @brief 프로젝트 루트 아래 콘텐츠 뿌리 폴더 이름입니다(Core 의 `constant::path::kContentFolder` 와 같아야 한다). */
 #define SW_CONTENT_FOLDER "{layout.root_folder}"
 /**
@@ -56,6 +56,9 @@ def make_content_roots_header(layout: ContentLayout, domain_roles: dict[str, str
 
 /** @brief DLC 폴더들의 부모입니다(콘텐츠 뿌리 기준). 그 아래 폴더 이름이 DLC 이름이다. */
 #define SW_CONTENT_DLC_FOLDER "{layout.dlc_parent}"
+
+/** @brief 도메인 폴더 아래 플랫폼 전용 에셋의 부모 폴더입니다(`<도메인 폴더>/{layout.platform_folder}/<소문자 플랫폼>/<종류 폴더>/…`). */
+#define SW_CONTENT_PLATFORM_FOLDER "{layout.platform_folder}"
 
 /** @brief 역할로 묻는 id 도메인 이름입니다. X( Role, Name ) — Role = `AssetDomainRole` 열거자(줄 순서가 열거 값), Name = 도메인 이름(`/` 로 이은 마디). */
 #define SW_ASSET_DOMAIN_ROLE_TABLE( X ) \\

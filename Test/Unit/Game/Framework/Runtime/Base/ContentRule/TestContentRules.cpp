@@ -3,12 +3,19 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Time/DateTime.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentAgeProfile.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleDef.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
@@ -17,7 +24,10 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
+#include <utility>
 
 SW_TEST_FILE_BEGIN( TestContentRules )
 
@@ -58,6 +68,43 @@ SW_TEST_CASE( ContentRulesTest, AgeLimitsLowerTheValue )
     SW_EXPECT_EQUAL( 1, blood.limitValue( 2, 15 ) );
     SW_EXPECT_EQUAL( 0, blood.limitValue( 2, 11 ) );
     SW_EXPECT_EQUAL( 0, blood.limitValue( -3, 18 ) );
+}
+
+/** @brief [ContentRulesTest] 고른 값의 글은 규칙 수와 함께 는다 — 옛 상한 4096 바이트를 넘어도 모두 실려 돌아온다 */
+SW_TEST_CASE( ContentRulesTest, ChoicesPastTheOldCapRoundTrip )
+{
+    constexpr int32        kRuleCount = 120;
+    GameObjectManager      manager;
+    ContentRulesComponent* pSent     = manager.createGameObject( hashed_string( "Sent" ) )->addComponent<ContentRulesComponent>();
+    ContentRulesComponent* pReceived = manager.createGameObject( hashed_string( "Received" ) )->addComponent<ContentRulesComponent>();
+    SW_REQUIRE_TRUE( pSent != nullptr && pReceived != nullptr );
+    vector<ContentRuleDef> listRule;
+    for ( int32 index = 0; index < kRuleCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax128> id;
+        id.appendFormat( "content.rule.with.a.long.descriptive.name.%#", index );
+        ContentRuleDef rule;
+        rule._id       = hashed_string( id.view() );
+        rule._maxValue = 1000;
+        listRule.push_back( rule );
+    }
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pSent, "_listRule" )     = listRule;
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pReceived, "_listRule" ) = listRule;
+    for ( int32 index = 0; index < kRuleCount; ++index )
+    {
+        SW_EXPECT_TRUE( pSent->setRule( listRule[static_cast<size_t>( index )]._id, index + 1 ) );
+    }
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::readReference<string>( *pSent, "_overrides" ).size() > 4096 );
+
+    Archive saved;
+    pSent->writeState( saved );
+    vector<uint8> bytes;
+    saved.writeData( bytes );
+    ComponentStateCodec::restoreComponent( *pReceived, std::move( bytes ) );
+    for ( int32 index = 0; index < kRuleCount; ++index )
+    {
+        SW_EXPECT_EQUAL( index + 1, pReceived->getChosenValue( listRule[static_cast<size_t>( index )] ) );
+    }
 }
 
 /** @brief [ContentRulesTest] 출하하는 등급 카탈로그 꼴(속성은 `_` 없이, 연령 제한은 `<AgeLimit>` 자식)이 읽히고 제한이 걸린다. 모르는 자식은 파일째 거절한다 */

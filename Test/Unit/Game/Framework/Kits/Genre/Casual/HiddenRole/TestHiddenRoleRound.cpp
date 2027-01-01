@@ -6,6 +6,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 
 // HiddenRoleRound — 희망 역할, 근접 음성(거리 · 벽 · 유령 · 감쇠), 처치(대기 · 보안관의 오사) · 목격 · 신고, 투표 집계, 임무 승리, 상태 왕복, 자리별로 가린 판, 접속한 사람의 자리.
 SW_TEST_FILE_BEGIN( TestHiddenRoleRound )
@@ -121,6 +122,15 @@ SW_TEST_CASE( HiddenRoleTest, StateRoundTrip )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.getPhase() == HiddenRolePhase::Playing );
     SW_EXPECT_EQUAL( 4, restored.getAliveCount() );
+}
+
+/** @brief [HiddenRoleTest] 벽 · 환풍구 수에는 상한이 없다 — 지도가 정한다 */
+SW_TEST_CASE( HiddenRoleTest, MapListsPastTheOldCapRoundTrip )
+{
+    HiddenRoleRules rules = makeRules();
+    rules._listVentPosition.assign( 300, float2{ 1.0f, 2.0f } );
+    rules._listWall.assign( 300, HiddenRoleWall{ float2{ 0.0f, 5.0f }, float2{ 3.0f, 0.5f } } );
+    test::NetBodyTestUtil::expectPayloadRoundTrips( rules );
 }
 
 SW_TEST_CASE( HiddenRoleTest, SeatViewHidesOthersAndStillLoads )

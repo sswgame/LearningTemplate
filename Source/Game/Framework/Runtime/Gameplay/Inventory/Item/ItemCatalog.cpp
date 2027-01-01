@@ -116,11 +116,6 @@ namespace sw
                     context.addError( "ItemCatalog.SocketNeedsEquipment", "item '%#' has sockets or enhance - only equipment with maxStack 1 can carry them", pID );
                     bValid = false;
                 }
-                if ( def._listSocket.size() > InventorySlot::kMaxSockets )
-                {
-                    context.addError( "ItemCatalog.TooManySockets", "item '%#' has %# sockets - the limit is %#", pID, static_cast<uint32>( def._listSocket.size() ), InventorySlot::kMaxSockets );
-                    bValid = false;
-                }
                 if ( def._socketType.empty() == false && def._maxDurability > 0.0f )
                 {
                     // 끼운 것은 겹침 키(id · 품질)만 남아 내구도를 잃는다(`InventorySlot::SocketedItem`)

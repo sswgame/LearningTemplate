@@ -188,12 +188,12 @@ namespace sw
         return ground;
     }
 
-    uint8 ShooterFloorStep::findNumber( const vector<ShooterFloorStep>& listFloor, const float3& feet )
+    uint16 ShooterFloorStep::findNumber( const vector<ShooterFloorStep>& listFloor, const float3& feet )
     {
         for ( size_t floorIndex = 0; floorIndex < listFloor.size(); ++floorIndex )
         {
             if ( listFloor[floorIndex].isStandingAfter( feet ) )
-                return static_cast<uint8>( floorIndex + 1u );
+                return static_cast<uint16>( floorIndex + 1u );
         }
         return 0;
     }

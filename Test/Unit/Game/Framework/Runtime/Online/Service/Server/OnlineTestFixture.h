@@ -154,10 +154,11 @@ namespace sw::test
         OnlineTestServer( const OnlineTestServer& )            = delete;
         OnlineTestServer& operator=( const OnlineTestServer& ) = delete;
 
-        /** @brief 받기 시작합니다(서비스를 모두 올린 뒤). */
-        void start()
+        /** @brief 받기 시작합니다(서비스를 모두 올린 뒤). @p limits 는 서버 설정 `_limit` 자리입니다. */
+        void start( const OnlineLimitSettings& limits = OnlineLimitSettings{} )
         {
             OnlineServiceHost::Desc settings;
+            settings._limit                                      = limits;
             settings._transportSettings._ioThreadCount           = 0;
             settings._transportSettings._maxConnectionsPerRemote = 64;
             settings._transportSettings._handshakeTimeout        = Duration::fromSeconds( 5 );

@@ -43,6 +43,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
@@ -184,7 +185,7 @@ namespace sw
         PROPERTY( Min = 0, Units = ms )
         Duration _baseProtection{};
         /** @brief 동시에 켤 수 있는 버프 수입니다. */
-        PROPERTY( Min = 0, Max = GuildLimit::kMaxBuff )
+        PROPERTY( Min = 0 )
         int32 _maxActiveBuff{ 0 };
         /** @brief 버프를 켤 수 있는 가장 낮은 역할입니다. */
         PROPERTY( Required )
@@ -192,11 +193,11 @@ namespace sw
         /** @brief 거점을 점령 · 선전포고할 수 있는 가장 낮은 역할입니다. */
         PROPERTY( Required )
         GuildRole _minWarRole{ GuildRole::Officer };
-        PROPERTY( MaxCount = GuildLimit::kMaxQuest )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<GuildQuestDef> _listQuest{};
-        PROPERTY( MaxCount = GuildLimit::kMaxBuff )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<GuildBuffDef> _listBuff{};
-        PROPERTY( MaxCount = GuildLimit::kMaxBase )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<GuildBaseDef> _listBase{};
 
         /** @brief 칸 사이 규칙(재화 id, 겹치지 않는 id, 거점 id 는 저장소 키라 `[a-z0-9_]`)을 봅니다. */

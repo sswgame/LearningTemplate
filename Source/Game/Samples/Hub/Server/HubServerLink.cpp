@@ -15,6 +15,7 @@
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -67,6 +68,7 @@ namespace sw
         , _listLoadScratch{}
         , _listStateScratch{}
         , _bagWriter{}
+        , _bagQueue{}
         , _groundItems{}
         , _pLoot{}
         , _lootRandom{ DeterministicRandom32::deriveSeed( static_cast<uint32>( SecureRandom::nextUint64() ), kLootSeedSalt ) }
@@ -151,6 +153,7 @@ namespace sw
         }
         _mapAgent.clear();
         _mapPendingAccount.clear();
+        _bagQueue.clear();
         _listSubscription.clear();
         _sessionKick.close();
         // 맡긴 쓰기는 저장소가 끝내고 그 일이 결과를 로그로 남긴다 — 저장소는 온라인 조립의 것이라 여기서 닫지 않는다.
@@ -365,10 +368,11 @@ namespace sw
         if ( bItemsChanged || report._count != bag._savedReportCount )
         {
             vector<uint8> bagBytes;
-            if ( StateIO::writeBytes( *pEquipment, bagBytes ) && bagBytes.size() <= static_cast<size_t>( HubProfile::kMaxBagBytes ) )
+            const int32   maxBagBytes = _profiles.getMaxBagBytes();
+            if ( StateIO::writeBytes( *pEquipment, bagBytes ) && bagBytes.size() <= static_cast<size_t>( maxBagBytes ) )
                 _world.setAvatarBag( pAvatar->_avatarID, std::move( bagBytes ) );
             else
-                SW_LOG_ERROR_ID( "Hub.BagNotSaved", "[Hub] 계정 %# 의 가방이 저장 상한 %# 바이트를 넘는다 - 앞서 적은 가방이 남는다", pAvatar->_accountID, HubProfile::kMaxBagBytes );
+                SW_LOG_ERROR_ID( "Hub.BagNotSaved", "[Hub] 계정 %# 의 가방이 저장 상한 %# 바이트를 넘는다 - 앞서 적은 가방이 남는다", pAvatar->_accountID, maxBagBytes );
         }
         if ( bFirst )
             bag._sentReportCount = report._count;
@@ -384,6 +388,8 @@ namespace sw
         const bool bNothingToSend = bag._bStatePending == SW_FALSE && report._count == bag._sentReportCount;
         if ( bNothingToSend || _pPeers->isInWorld( connectionID ) == false )
             return; // 월드에 들어오면 `markBagPending` 가 처음부터 보내게 한다
+        if ( _bagQueue.isPending( connectionID ) )
+            return; // 앞 소식이 다 나간 뒤에 그때의 가방과 결과를 보낸다 — 줄 선 소식을 바꿔치우면 그 안의 명령 결과를 잃는다
         HubBagBody body;
         if ( bag._bStatePending == SW_TRUE )
         {
@@ -393,12 +399,21 @@ namespace sw
         }
         if ( report._count != bag._sentReportCount )
             body._report = report;
-        const bool bSent = _bagWriter.writeMessage<HubNetMessage::Table, HubBagUpdateMessage>( body ) && _bagWriter.send( *_pPeers, NetSendTarget::connection( connectionID ) ) > 0;
-        if ( bSent )
+        BitWriter writer;
+        if ( LayoutSerializer::write( body, writer ) && _bagQueue.tryPush( connectionID, 0, sw::make_shared<const vector<uint8>>( writer.releaseBytes() ) ) )
         {
             bag._bStatePending   = SW_FALSE;
             bag._sentReportCount = report._count;
         }
+    }
+
+    void HubServerLink::flushBagQueue()
+    {
+        _bagQueue.flush( [this]( int32 connectionID, uint64 /*key*/, NetStatePiece&& piece )
+        {
+            return _pPeers->isInWorld( connectionID ) && _bagWriter.writeMessage<HubNetMessage::Table, HubBagUpdateMessage>( piece ) &&
+                   _bagWriter.send( *_pPeers, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) > 0;
+        } );
     }
 
     void HubServerLink::syncBags()
@@ -407,6 +422,7 @@ namespace sw
         {
             syncBag( entry.first, entry.second );
         }
+        flushBagQueue();
         if ( _bGroundReady == SW_FALSE )
             return; // 읽는 사이 놓인 것은 바닥이 선 뒤 첫 맞춤이 싣는다
         const UnixMilliseconds     now            = DeterministicRunUtil::nowUnixMilliseconds();
@@ -447,6 +463,7 @@ namespace sw
     void HubServerLink::markBagPending( int32 connectionID )
     {
         const auto iter = _mapAgent.find( connectionID );
+        _bagQueue.remove( connectionID ); // 앞 월드에서 보내던 조각은 이어지지 않는다
         if ( iter != _mapAgent.end() )
             iter->second._bag._bStatePending = SW_TRUE;
     }
@@ -588,6 +605,7 @@ namespace sw
             return;
         syncBags(); // 마지막 맞춤 뒤의 명령까지 적는다. 읽지 못한 가방은 진행에 그대로 남는다
         iter->second._sessionTarget.reset();
+        _bagQueue.remove( connectionID );
         _replicator.removeObserver( connectionID );
         const uint32                 avatarID = iter->second._pAgent->_avatarID;
         const HubSimulation::Avatar* pAvatar  = _world.findAvatar( avatarID );

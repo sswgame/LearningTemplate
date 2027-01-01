@@ -20,10 +20,13 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/Duration.h"
 
+#include "Game/Framework/Runtime/Online/Service/OnlineLimitSettings.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class ValidationContext;
     struct ServiceTTLRule;
     struct TypeInfo;
 
@@ -242,6 +245,12 @@ namespace sw
         /** @brief TTL 쓸기(`ServiceTTLMonitor`)를 도는 시각(UTC 분, 0..1439)입니다. 저장소가 한가한 시간에 둡니다. */
         PROPERTY( Required, Min = 0, Max = 1439 )
         int32 _ttlSweepMinuteOfDay{ 0 };
+        /** @brief 방어용 바이트 상한입니다. 적지 않은 칸은 선언의 기본값이다(`OnlineLimitSettings`). 접속한 클라이언트에는 호스트가 이 값을 알린다. */
+        PROPERTY()
+        OnlineLimitSettings _limit{};
+
+        /** @brief 칸 사이 규칙을 봅니다(`OnlineLimitSettings::validate`). 설정 읽기(`ConfigReader::readConfigJSON`)가 부른다. */
+        void validate( ValidationContext& context ) const { _limit.validate( context ); }
 
         /** @brief 배포 창(`_backfillRolloutHours`)을 시간 값으로 돌려줍니다. 백필을 돌리는 곳(TTL 규칙 · 계정 · 채팅 키트)이 모두 이것을 쓴다. */
         Duration getBackfillRollout() const { return Duration::fromSeconds( static_cast<int64>( _backfillRolloutHours ) * constant::time::kSecondsPerHour ); }

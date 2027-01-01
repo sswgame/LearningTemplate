@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
+
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
@@ -20,6 +22,7 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
+#include "Unit/Engine/Network/Session/ScopedNetStateLimit.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
@@ -887,23 +890,58 @@ SW_TEST_CASE( RemoteCallTest, CallBodyIsStrict )
     hugeCount.writeVarUint( kAvatarID );
     hugeCount.writeVarUint( 0u ); // 함수 번호
     hugeCount.writeBits( 0, 8 );  // 월드 세대
-    hugeCount.writeBits( 9, 4 );  // 정수 인자 수 — 상한 8
-    for ( int32 index = 0; index < 9; ++index )
+    hugeCount.writeBits( 17, 5 ); // 정수 인자 수 — 칸 폭 16
+    for ( int32 index = 0; index < 17; ++index )
     {
         hugeCount.writeVarInt( 0 );
     }
-    hugeCount.writeBits( 0, 12 ); // 나머지 목록이 비었다
+    hugeCount.writeBits( 0, 15 ); // 나머지 목록이 비었다
     test::NetBodyTestUtil::expectReadRefused<Call>( hugeCount );
     BitWriter brokenText;
     brokenText.writeVarUint( 1u );
     brokenText.writeVarUint( kAvatarID );
     brokenText.writeVarUint( 0u );
     brokenText.writeBits( 0, 8 );
-    brokenText.writeBits( 0, 12 );   // 정수 · 부호 없는 · 실수 목록이 비었다
-    brokenText.writeBits( 1, 4 );    // 글 하나
-    brokenText.writeBits( 1, 9 );    // 길이 1(상한 256 — 9 비트)
+    brokenText.writeBits( 0, 15 );   // 정수 · 부호 없는 · 실수 목록이 비었다
+    brokenText.writeBits( 1, 5 );    // 글 하나
+    brokenText.writeBits( 1, 11 );   // 길이 1(칸 폭 1024 — 11 비트)
     brokenText.writeBits( 0xFF, 8 ); // UTF-8 이 아닌 바이트
     test::NetBodyTestUtil::expectReadRefused<Call>( brokenText );
+}
+
+/** @brief [RemoteCallTest] 인자 수 · 글 길이의 상한은 설정이다 — 넘는 호출은 보내지 않고, 손으로 보낸 것은 서버가 깨진 메시지로 보며, 올리면 같은 호출이 닿는다 */
+SW_TEST_CASE( RemoteCallTest, ArgumentLimitsFollowTheSettings )
+{
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
+    const auto call = [&fixture]( const string& text )
+    {
+        return fixture._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "recordArguments",
+                                           { ReflectedValue::make( uint64{ 1 } ), ReflectedValue::make( 0.5 ), ReflectedValue::makeText( text ), ReflectedValue::make( true ),
+                                             ReflectedValue::make( RemoteCallTestMode::Loud ) } );
+    };
+    const auto craft = [&fixture]( const string& text )
+    {
+        RemoteCallBody body;
+        body._listInteger  = { 1, 1 };
+        body._listUnsigned = { 1 };
+        body._listNumber   = { 0.5 };
+        body._listText     = { RemoteCallText{ text } };
+        return fixture.craftCallWith( kAvatarID, "recordArguments", body, NetChannelType::ReliableOrdered );
+    };
+    const string longText( 300, 'a' ); // 초기값 256 을 넘는다
+    SW_EXPECT_LOG( "RemoteCall.ServerCallRefused" );
+    SW_EXPECT_EQUAL( 0u, call( longText ) );
+    SW_EXPECT_TRUE( craft( longText ) == NetHandleResult::Malformed );
+    {
+        const test::ScopedNetStateLimit textLimit{ 300, &NetLimitSettings::_maxCallTextBytes };
+        SW_EXPECT_TRUE( craft( longText ) == NetHandleResult::Handled );
+        SW_EXPECT_EQUAL( longText, fixture._serverAvatar._lastText );
+        SW_EXPECT_NOT_EQUAL( 0u, call( longText ) );
+    }
+    const test::ScopedNetStateLimit countLimit{ 4, &NetLimitSettings::_maxCallArguments }; // 이 함수의 인자는 다섯이다
+    SW_EXPECT_EQUAL( 0u, call( "a" ) );
+    SW_EXPECT_TRUE( craft( "a" ) == NetHandleResult::Malformed );
 }
 
 SW_TEST_FILE_END()

@@ -449,6 +449,16 @@ namespace sw
             _cacheRegistry.resetGameInstanceValues();
     }
 
+    void AssetManager::trimMemory( const MemoryPressureLevel level )
+    {
+        for ( AssetCacheBase* const pCache : _cacheRegistry.getAllAssetCache() )
+        {
+            pCache->trimMemory( level );
+        }
+        const size_t releasedCount = _cacheRegistry.collectUnusedAssets( 0 );
+        SW_LOG_INFO_ID( "Asset.MemoryTrimmed", "메모리 부족: 쓰는 쪽이 없는 에셋 %# 개를 놓았다", releasedCount );
+    }
+
     void AssetManager::shutdownSubsystem()
     {
         _configReloadedSubscription.reset();

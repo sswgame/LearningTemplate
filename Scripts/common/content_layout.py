@@ -20,7 +20,7 @@ from common.key_tables import GoldenMetaKey
 
 
 # ------------------------------------------------------------------------------
-# 콘텐츠 배치 표 `Config/Build/ContentFolders.json`(`_contentFolder` · `_typeFolders` · `_domains`)와 역할 도메인 표(`_domainRoles`)를 읽고, 에셋 id 와 디스크 자리를 서로 바꾼다.
+# 콘텐츠 배치 표 `Config/Build/ContentFolders.json`(`_contentFolder` · `_platformFolder` · `_typeFolders` · `_domains`)와 역할 도메인 표(`_domainRoles`)를 읽고, 에셋 id 와 디스크 자리를 서로 바꾼다.
 # 자리는 `Content/<도메인 폴더>/<종류 폴더>/<나머지>` 하나다. 도메인 폴더 하나가 자기 배포 콘텐츠(`resource`) · 임포트 원본(`raw`) · 개발 전용(`dev`)을 모두 갖는다.
 #
 #   Content/engine/resource/x            engine/x
@@ -29,6 +29,8 @@ from common.key_tables import GoldenMetaKey
 #   Content/engine/raw/dev/x             raw/dev/engine/x          개발 전용 산출물의 원본
 #   Content/game/<게임>/resource/x       game/x                    게임 폴더 이름은 게임 이름의 소문자이고 id 에는 나오지 않는다(언리얼 `/Game/`)
 #   Content/game/<게임>/dlc/<이름>/resource/x   dlc/<이름>/x
+#   Content/engine/platform/<플랫폼>/resource/x   engine/x 를 그 플랫폼에서만 덮는 파일. 도메인 폴더(DLC 도) 바로 아래에 두 마디가 끼고 나머지는 기본 경로와 같다.
+#                                        제 id 가 없다 — `split_platform_path` 로 기본 경로를 얻어 그 id 를 묻는다(언리얼 `Platforms/<플랫폼>/Content`)
 #
 # 배치는 게임마다 하나다(`get_content_layout( root, game )`) — `game/…` · `dlc/…` id 는 그 게임 안에서만 뜻이 있다. 게임 목록은 `list_game_names` 이고,
 # 게임을 주지 않으면 빌드가 고른 게임(`GAME_NAME`)이다. 경로만 보는 검사(check-content 의 자리 · 모양)는 모든 게임의 배치(`list_content_layouts`)로 본다.
@@ -77,6 +79,7 @@ class ContentLayout:
     domains: tuple[ContentDomain, ...]
     game: ContentDomain                    # `domains` 가운데 게임마다 폴더가 나뉘는 줄(`_bPerGame`) — 이 배치의 게임 폴더(`game/hub`)
     dlc_folder: str                        # 게임 폴더 아래 DLC 의 부모 폴더 이름이자 id 첫 마디(`dlc`)
+    platform_folder: str                   # 도메인 폴더 아래 플랫폼 전용 에셋의 부모 폴더 이름(`platform`)
     table_path: Path                       # 읽은 표 파일. 이 배치로 사실을 뽑는 색인이 판에 넣는다
 
     @functools.cached_property
@@ -135,7 +138,7 @@ class ContentLayout:
         return {}   # 폴더 → 에셋 id(`find_asset_id` 가 채운다)
 
     def find_asset_id(self, path: str) -> str | None:
-        """저장소 기준 경로의 에셋 id — `make_content_path` 의 짝(C++ `AssetPaths::toContentAssetID`). 종류 폴더 밖이면 None."""
+        """저장소 기준 경로의 에셋 id — `make_content_path` 의 짝(C++ `AssetPaths::toContentAssetID`). 종류 폴더 밖이면 None(플랫폼이 덮는 파일도 — 기본 파일이 그 id 의 주인이다)."""
         # 파일의 id 는 폴더의 id + 이름이다. 커밋 훅이 경로 2 만 개를 여러 번 물어 폴더(약 1 천 개)마다 한 번만 푼다. 원본 폴더 바로 아래의 `dev` 만 이름이 아니라 종류 마디다
         folder, _, name = path.replace("\\", "/").rpartition("/")
         if folder not in self._map_folder_id:
@@ -150,14 +153,10 @@ class ContentLayout:
             return None
         segments = path.replace("\\", "/").split("/")
         lowered = [segment.lower() for segment in segments]
-        dlc = self.dlc_parent.split("/")
-        if lowered[1:1 + len(dlc)] == dlc and len(lowered) > 1 + len(dlc):
-            layer, position = f"{self.dlc_folder}/{lowered[1 + len(dlc)]}", 2 + len(dlc)
-        else:
-            found = next((domain for domain in self.domains if lowered[1:1 + domain.folder.count("/") + 1] == domain.folder.split("/")), None)
-            if found is None:
-                return None
-            layer, position = found.name, 2 + found.folder.count("/")
+        found = self._find_layer(lowered)
+        if found is None:
+            return None
+        layer, position = found
         category = next((category for category in self.categories if lowered[position:position + 1] == [category.folder]), None)
         if category is None:
             return None
@@ -167,6 +166,38 @@ class ContentLayout:
             head.append(self.development_domain)
             position += 1
         return "/".join([*head, layer, *segments[position:]])
+
+    def _find_layer(self, lowered: list[str]) -> tuple[str, int] | None:
+        """저장소 기준 경로의 소문자 마디에서 도메인 이름과 도메인 폴더 다음 마디의 자리. 도메인 폴더 밖이면 None."""
+        dlc = self.dlc_parent.split("/")
+        if lowered[1:1 + len(dlc)] == dlc and len(lowered) > 1 + len(dlc):
+            return f"{self.dlc_folder}/{lowered[1 + len(dlc)]}", 2 + len(dlc)
+        found = next((domain for domain in self.domains if lowered[1:1 + domain.folder.count("/") + 1] == domain.folder.split("/")), None)
+        return (found.name, 2 + found.folder.count("/")) if found is not None else None
+
+    def split_platform_path(self, path: str) -> tuple[str, str] | None:
+        """플랫폼이 덮는 파일(폴더)의 저장소 기준 경로를 (플랫폼 폴더 이름, 기본 경로)로 가른다. 덮는 자리가 아니면 None. 이름이 플랫폼 표에 있는지는 check-content 가 본다."""
+        segments = path.replace("\\", "/").split("/")
+        lowered = [segment.lower() for segment in segments]
+        if self.platform_folder not in lowered or lowered[0] != self.root_folder.lower():
+            return None
+        found = self._find_layer(lowered)
+        if found is None or lowered[found[1]] != self.platform_folder or len(segments) < found[1] + 2:
+            return None
+        return segments[found[1] + 1], "/".join([*segments[:found[1]], *segments[found[1] + 2:]])
+
+    def make_platform_path(self, base_path: str, platform: str) -> str:
+        """기본 경로 @p base_path 를 @p platform 에서 덮는 저장소 기준 경로 — `split_platform_path` 의 짝. 도메인 폴더 밖이면 ValueError."""
+        segments = base_path.replace("\\", "/").split("/")
+        found = self._find_layer([segment.lower() for segment in segments])
+        if found is None:
+            raise ValueError(f"'{base_path}' 는 콘텐츠 도메인 폴더 아래가 아니다")
+        return "/".join([*segments[:found[1]], self.platform_folder, platform, *segments[found[1]:]])
+
+    def find_base_asset_id(self, path: str) -> str | None:
+        """`find_asset_id` 와 같되, 플랫폼이 덮는 파일이면 그것이 덮는 에셋의 id 다 — 바뀐 파일이 어느 에셋에 닿는지 물을 때 쓴다."""
+        found = self.split_platform_path(path)
+        return self.find_asset_id(path if found is None else found[1])
 
     def find_path_type(self, path: str) -> str | None:
         """저장소 기준 경로의 종류(TYPES). 종류 폴더 밖이면 None."""
@@ -229,11 +260,14 @@ def load_content_layout(root: Path, game: str = GAME_NAME) -> ContentLayout:
             game_domain = domains[-1]
     if game_domain is None:
         raise ConfigError(path, "_domains 에 _bPerGame 줄이 없다")
-    names = [category.folder for category in by_type.values()] + [domain.name for domain in domains] + [dlc_folder]
+    platform_folder = table.get("_platformFolder")
+    if not isinstance(platform_folder, str):
+        raise ConfigError(path, f"_platformFolder '{platform_folder}' 는 폴더 이름 한 마디다")
+    names = [category.folder for category in by_type.values()] + [domain.name for domain in domains] + [dlc_folder, platform_folder]
     marks = [category.domain for category in by_type.values() if category.domain] + [domain.name for domain in domains] + [dlc_folder]
     if any(_DOMAIN_SHAPE.fullmatch(name) is None for name in names) or len(set(names)) != len(names) or len(set(marks)) != len(marks):
-        raise ConfigError(path, f"종류 폴더 · 도메인 · DLC 이름은 서로 겹치지 않는 소문자 한 마디다: {names}")
-    return ContentLayout(root_folder, tuple(by_type[category] for category in TYPES), tuple(domains), game_domain, dlc_folder, path)
+        raise ConfigError(path, f"종류 폴더 · 도메인 · DLC · 플랫폼 폴더 이름은 서로 겹치지 않는 소문자 한 마디다: {names}")
+    return ContentLayout(root_folder, tuple(by_type[category] for category in TYPES), tuple(domains), game_domain, dlc_folder, platform_folder, path)
 
 
 @functools.lru_cache(maxsize=None)
@@ -248,8 +282,8 @@ def list_content_layouts(root: Path) -> tuple[ContentLayout, ...]:
 
 
 def find_layout_of(path: str, list_layout: tuple[ContentLayout, ...]) -> tuple[ContentLayout, str] | None:
-    """저장소 기준 경로 @p path 를 에셋 id 로 푸는 첫 배치와 그 id. 어느 게임의 종류 폴더도 아니면 None."""
-    return next(((layout, asset_id) for layout in list_layout if (asset_id := layout.find_asset_id(path)) is not None), None)
+    """저장소 기준 경로 @p path 를 에셋 id 로 푸는 첫 배치와 그 id(플랫폼이 덮는 파일은 덮는 에셋의 id). 어느 게임의 종류 폴더도 아니면 None."""
+    return next(((layout, asset_id) for layout in list_layout if (asset_id := layout.find_base_asset_id(path)) is not None), None)
 
 
 def _require_rows(path: Path, table: dict[str, object], key: str, required: dict[str, type], optional: dict[str, type] | None = None) -> list[dict]:

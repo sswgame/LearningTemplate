@@ -56,7 +56,8 @@ namespace sw
         void initialize( ILoginCrypto* pCrypto, const uint8 ( &arrMasterKey )[kMasterKeySize] );
         void shutdown();
 
-        [[nodiscard]] bool issueTicket( uint64 accountID, uint64 sessionID, const hashed_string& serverID, UnixMilliseconds expiresAt, NetGameTicket& outTicket ) const;
+        /** @brief @p serverID 로만 들어갈 수 있는 티켓을 만듭니다. 클라이언트가 보낸 글이라 `hashed_string` 으로 받지 않는다 — 이름 표에 넣은 글은 지워지지 않는다. */
+        [[nodiscard]] bool issueTicket( uint64 accountID, uint64 sessionID, string_view serverID, UnixMilliseconds expiresAt, NetGameTicket& outTicket ) const;
         /** @brief 태그, 서버, 시한을 확인합니다. 틀리면 false 를 반환하고 @p outClaim 은 그대로 둡니다. */
         [[nodiscard]] bool verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, UnixMilliseconds now, GameClaim& outClaim ) const;
 

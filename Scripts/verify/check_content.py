@@ -44,13 +44,14 @@ from common.comment_text import CODE_FENCE, CODE_SPAN
 from common.config_file import require_table, require_value
 from common.content_layout import AUTHORED, AssetIDParts, ContentLayout, DEVELOPMENT, LAYOUT, SOURCE, find_layout_of, list_content_layouts, load_content_layout
 from common.cpp_text import get_line_of
+from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_names
 from common.key_tables import ScriptMember
 from common.project_constants import CONTENT_FOLDERS_FILE, DEV_CONFIG_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, GAME_NAME
 from common.repo_index import (Facts, LintScope, digest_file, expand_facts, fold_facts, get_index_digest, get_index_keys, list_repo_files, make_staged_scope, make_whole_scope, open_facts,
                                read_staged_renames)
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
-from assets.asset_guid import (CONTENT_FOLDER, GUID_LENGTH, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id,
+from assets.asset_guid import (CONTENT_FOLDER, GUID_LENGTH, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_base_asset_id,
                                find_staged_asset_guid_problems, is_compressed_source, is_extracted_source, is_guid, iterate_imported_sources, list_worktree_ids, load_rules,
                                make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta, read_output_ids,
                                read_worktree_texts)
@@ -311,6 +312,24 @@ def _find_default_row_problems(table: Mapping[str, Any]) -> list[Problem]:
             for suffix, folder in table["_formatFolders"].items() if folder == table[DEFAULT_FORMAT_FOLDER_KEY]]
 
 
+def _find_platform_problem(path: str, list_layout: tuple[ContentLayout, ...], set_platform: AbstractSet[str], set_index: AbstractSet[str]) -> Problem | None:
+    """
+    플랫폼이 덮는 파일(`<도메인 폴더>/platform/<플랫폼>/…`)만의 문제(덮는 파일이 아니거나 없으면 None). 형식 폴더 · 접미사는 기본 파일과 같은 규칙이 본다(`_find_placement_problem`).
+    기본 파일이 없으면 다른 플랫폼에서 id 가 풀리지 않는다 — 쿠킹도 같은 이유로 멈춘다(C++ `AssetPaths::collectPlatformFiles`).
+    """
+    found = next((found for layout in list_layout if (found := layout.split_platform_path(path)) is not None), None)
+    if found is None:
+        return None
+    platform, base_path = found
+    if platform not in set_platform:
+        return Problem(f"'{platform}' 는 플랫폼 이름({' · '.join(sorted(set_platform))}, {PLATFORM_FOLDER_RULE.as_posix()} 의 표를 소문자로)이 아니다 — 어느 빌드도 읽지 않는다", path)
+    if path.endswith(META_EXTENSION):
+        return Problem("플랫폼이 덮는 파일은 제 정체성을 두지 않는다 — 기본 파일의 .meta 하나가 그 id 의 것이다", path)
+    if any(layout.find_path_type(base_path) == SOURCE for layout in list_layout):
+        return Problem(f"임포트 원본({LAYOUT.source_domain}/)은 플랫폼마다 나누지 않는다 — 산출물 자리의 파일을 덮는다", path)
+    return None if base_path in set_index else Problem(f"덮을 기본 파일 {base_path} 가 없다 — 다른 플랫폼에서 이 에셋 id 가 풀리지 않는다", path)
+
+
 def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tuple[ContentLayout, ...] = (LAYOUT,)) -> Problem | None:
     """
     콘텐츠 뿌리 아래 파일 하나의 자리 문제(없으면 None) — `Content/<도메인 폴더>/<종류 폴더>/<형식 폴더>/…`. 도메인 폴더의 첫 층은 종류 폴더뿐이다(도메인 폴더 하나가 서브모듈이 될 수 있게).
@@ -406,7 +425,11 @@ class PlacementPart(BaselinePart):
             return {}
         table = read_table(self.root, CONTENT_FOLDERS_FILE)
         list_layout = list_content_layouts(self.root)
-        return {path: {PLACEMENT: [problem]} if (problem := _find_placement_problem(path, table, list_layout)) else {} for path in list_path}
+        has_platform_path = any(layout.split_platform_path(path) is not None for path in list_path for layout in list_layout)
+        set_platform = {name.lower() for name in list_platform_names(self.root)} if has_platform_path else set()
+        set_index = get_index_keys(self.root).keys()
+        return {path: {PLACEMENT: [problem]} if (problem := _find_platform_problem(path, list_layout, set_platform, set_index) or _find_placement_problem(path, table, list_layout)) else {}
+                for path in list_path}
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         list_problem = super().evaluate(scope, found)
@@ -440,6 +463,16 @@ class PlacementPart(BaselinePart):
             assert _find_placement_problem(path, table, two_games) is None, path
         for path in ("Content/game/third/resource/maps/a.scene.xml", "Content/game/other/resource/stuff/a.xml", "Content/game/other/dlc/winter/resource/input/a.scene.xml"):
             assert _find_placement_problem(path, table, two_games) is not None, path
+        # 플랫폼이 덮는 파일은 기본 파일과 같은 자리 규칙을 따르고, 표에 있는 플랫폼과 같은 도메인의 기본 파일이 있어야 한다.
+        set_platform = {name.lower() for name in list_platform_names(self.root)}
+        set_index = {"Content/game/hub/resource/maps/p/a.scene.xml", "Content/game/hub/dlc/winter/resource/maps/a.scene.xml", "Content/game/hub/raw/textures/p/a.png", "Content/game/hub/resource/input/a.scene.xml"}
+        for path, is_good in (("Content/game/hub/platform/android/resource/maps/p/a.scene.xml", True), ("Content/game/hub/dlc/winter/platform/android/resource/maps/a.scene.xml", True),
+                              ("Content/game/hub/platform/Android/resource/maps/p/a.scene.xml", False), ("Content/game/hub/platform/console/resource/maps/p/a.scene.xml", False),
+                              ("Content/game/hub/platform/android/resource/maps/a.scene.xml", False), ("Content/common/platform/android/resource/maps/p/a.scene.xml", False),
+                              ("Content/game/hub/platform/android/resource/maps/p/a.scene.xml.meta", False), ("Content/game/hub/platform/android/raw/textures/p/a.png", False),
+                              ("Content/game/hub/platform/android/resource/input/a.scene.xml", False), ("Content/game/hub/platform/readme.md", False)):
+            problem = _find_platform_problem(path, (LAYOUT,), set_platform, set_index) or _find_placement_problem(path, table)
+            assert (problem is None) == is_good, (path, problem)
         assert _find_game_list_problems(["Config/Game/Hub.json", "Content/game/hub/resource/a.xml"]) == []
         assert len(_find_game_list_problems(["Config/Game/Hub.json", "Content/game/other/resource/a.xml"])) == 2
         assert len(_find_game_list_problems(["Config/Game/Hub.json", "Config/Game/Other.json", "Content/game/hub/resource/a.xml", "Content/game/other/resource/a.xml"])) == 1   # 짝은 맞고, id 검사가 못 보는 게임이 남는다
@@ -541,13 +574,13 @@ class LayerPart(RulePart):
         config = load_config(self.root)
         rules = load_rules(self.root)
         list_index = list(get_index_keys(self.root))
-        list_referrer = [path for path in list_referrers(list_index, config, open_index_outputs(self.root, rules).summary, rules) if LAYOUT.is_asset_path(path)]
+        list_referrer = [path for path in list_referrers(list_index, config, open_index_outputs(self.root, rules).summary, rules) if path.startswith(f"{CONTENT_FOLDER}/")]
         map_text = read_staged_texts(self.root, list_referrer)
         map_guid = {guid: asset_id for list_row in open_index_guid_rows(self.root, rules).map_fact.values() for guid, asset_id in list_row}
         table = read_table(self.root, CONTENT_FOLDERS_FILE)["_layerReferences"]
         list_problem: list[Problem] = []
         for path, text in map_text.items():
-            asset_id = find_asset_id(path) or path
+            asset_id = find_base_asset_id(path) or path
             source = LAYOUT.split_asset_id(asset_id)
             if source is None:
                 continue
@@ -1224,7 +1257,7 @@ def _make_license_problem(path: str, where: int | str, message: str) -> Problem:
 
 def _needs_credit(path: str) -> bool:
     """출처 줄이 있어야 하는 파일인가 — 임포트 원본과 받은 그대로 읽는 파일."""
-    asset_id = find_asset_id(path)
+    asset_id = find_base_asset_id(path)
     parts = LAYOUT.split_asset_id(asset_id) if asset_id is not None else None
     if parts is None or "/" not in parts.relative or path.endswith((META_EXTENSION, ".json", ".xml")):
         return False   # 원본 옆의 글 파일(클립 이름 표 · 원본 목록)은 저장소가 쓴 것이다
@@ -1233,7 +1266,7 @@ def _needs_credit(path: str) -> bool:
 
 def _list_credit_names(path: str) -> list[str]:
     """에셋 @p path 의 출처를 적는 id. 글 glTF 의 버퍼(`.bin`)는 그 `.gltf` 의 줄이 함께 말한다."""
-    asset_id = (find_asset_id(path) or "").lower()
+    asset_id = (find_base_asset_id(path) or "").lower()
     return [asset_id, asset_id.removesuffix(".bin") + ".gltf"] if asset_id.endswith(".bin") else [asset_id]
 
 

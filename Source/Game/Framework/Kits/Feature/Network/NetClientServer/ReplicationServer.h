@@ -6,6 +6,7 @@
  *          받는 쪽이 이미 지금 판을 가진 휴면 복제 객체는 기준에서 그대로 둔다(평가 · 우선도 · 델타를 모두 건너뛴다). 깨우는 자리는 판을 올리는 `endTick` 과
  *          정책의 관련 여부 바뀜 알림(`IReplicationPolicy::collectWokenNetObjects`) 둘뿐이다 — 상태를 쓰는 쪽은 깨우는 함수를 따로 부르지 않는다.
  *          새 연결은 첫 스냅샷에서 휴면 복제 객체까지 한 번 평가한다(언리얼 `HandleConnectionAdded` 가 휴면 목록을 되살리는 자리).
+ *          큰 상태: 메시지 하나에 들지 않는 복제 객체는 신뢰 채널의 묶음으로 먼저 보내고(`sendLargeState`), 받았다는 확인이 온 뒤 스냅샷이 그 id 를 적는다(`NetLargeStateBody`).
  *          받은 입력은 틱 순서로 꺼내 주고, "빈틈없이 받은 다음 틱" 을 스냅샷에 실어 돌려준다. 클라이언트는 그 틱부터 입력을 다시 보낸다.
  */
 #pragma once
@@ -147,7 +148,7 @@ namespace sw
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, const ReplicationServerDesc& settings, IReplicationPolicy* pPolicy = nullptr );
         void               beginTick( uint32 tick );
-        /** @brief 이 틱의 복제 객체를 등록합니다. 상태가 `NetSnapshot::kMaxNetObjectBytes` 를 넘으면 복제하지 않으며, 처음 한 번 오류를 남기고(상태 스키마의 결함이다 — 테스트 · 시나리오가 멈춘다) 그 뒤로는 횟수만 셉니다. */
+        /** @brief 이 틱의 복제 객체를 등록합니다. 메시지 하나에 들지 않는 상태도 나눠 보냅니다. 상태가 `NetStateDelta::getMaxStateBytes` 를 넘으면 복제하지 않으며, 처음 한 번 오류를 남기고(상태 스키마의 결함이다 — 테스트 · 시나리오가 멈춘다) 그 뒤로는 횟수만 셉니다. */
         void setNetObject( uint32 netObjectID, NetObjectTypeID typeID, const vector<uint8>& buffer );
         /**
          * @brief 이 틱의 복제 객체를 확정하고 id 순으로 정렬합니다. 그 전까지 월드에는 지난 틱의 복제 객체가 남아 있으므로 `sendSnapshots` 는 이 함수 뒤에 씁니다.
@@ -182,7 +183,7 @@ namespace sw
         [[nodiscard]] optional<uint32> popNextIntent( int32 connectionID, ControlIntent& outIntent, uint32& outPawnNetObjectID, vector<MeleeHitClaim>& outListClaim );
         /**
          * @brief 이 클라이언트가 조종하는 복제 객체의 상태를, 그 상태를 만든 마지막 입력 틱과 함께 정합니다. 다음 스냅샷부터 예산과 관련 정책에 상관없이 싣습니다(확인된 기준이 있으면 바뀐 조각만).
-         * @details 틱과 상태는 늘 한 번에 정한다. 상태가 `NetSnapshot::kMaxNetObjectBytes` 를 넘으면 오류를 남기고 정하지 않으며 false 를 반환한다.
+         * @details 틱과 상태는 늘 한 번에 정한다. 상태가 `NetSnapshot::kMaxInlineStateBytes` 를 넘으면 오류를 남기고 정하지 않으며 false 를 반환한다.
          */
         [[nodiscard]] bool setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer );
 
@@ -202,6 +203,7 @@ namespace sw
             NetInputReceiveBuffer            _input{};       ///< 받은 입력. 받은 가장 새 틱을 따라가는 창이며 꺼낸 틱은 버린다
             vector<uint8>                    _lastInput{};
             NetOwnerState                    _ownerState{}; ///< 이 클라이언트가 조종하는 복제 객체의 상태와 그 입력 틱. 스냅샷마다 싣는다
+            NetSentLargeState                _largeState{}; ///< 마지막으로 보낸 큰 상태 묶음. 이 안의 것을 스냅샷으로 다 옮긴 뒤에 다음 묶음을 보낸다
             float64                          _viewTick{ 0.0 };
             float32                          _inputBudget{ 0.0f };      ///< 지금 꺼낼 수 있는 입력 수(`accumulateInputBudget` 이 채우고 `popNextIntent` 가 쓴다)
             int32                            _snapshotBudgetBytes{ 0 }; ///< 이번 `sendSnapshots` 의 예산(그 연결의 지금 송신 속도에서). 나눠 실행하기 전에 정하며 워커는 읽기만 한다
@@ -225,12 +227,18 @@ namespace sw
             vector<NetRelevantObject> _listRelevant{}; ///< 정책이 고른 이 연결의 복제 객체(`IReplicationPolicy::collectRelevantNetObjects`)
             vector<NetRelevantObject> _listMerged{};   ///< 위에 지난 판단을 이어 가는 휴면 복제 객체를 월드 차례로 합친 것
             NetSnapshotBody           _snapshotBody{}; ///< `writeDelta` 가 채우는 본문
+            NetLargeStateBody         _largeStateBody{};
             NetMessageWriter          _messageWriter{};
         };
 
         ClientState& getOrCreateClient( int32 connectionID );
         void         sendSnapshotRange( uint32 start, uint32 end );
         void         sendSnapshot( int32 connectionID, ClientState& client, SnapshotScratch& scratch );
+        /**
+         * @brief 방금 쓴 스냅샷에 들지 못한 큰 복제 객체(`NetSnapshot::kNetObjectNeedsLargeState`)를 우선도 차례로 한 묶음에 담아 보냅니다(`sendSnapshot` 의 끝).
+         * @details 확인을 기다리는 묶음이나 아직 스냅샷으로 옮기지 못한 묶음이 있으면 보내지 않는다. 신뢰 창이 차 넣지 못하면 기록하지 않고 다음 틱에 다시 보낸다 — 연결을 닫지 않는다.
+         */
+        void sendLargeState( int32 connectionID, ClientState& client, SnapshotScratch& scratch );
         /** @brief 이 클라이언트가 확인을 기다리는 전송을 판정합니다. 확인한 틱이 보낸 틱을 지났는데 확인된 스냅샷에 그때 보낸 상태가 없으면 잃은 것으로 보고 우선도를 되돌립니다. */
         void resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const;
         /** @brief @p tick 의 입력(없으면 늦게 온 가장 새 입력)을 `_lastInput` 에 두고 창을 그 틱 뒤로 밉니다. 받은 입력이 한 번도 없으면 false 입니다(`popInput` · `popIntent` 가 같은 규칙). */

@@ -90,7 +90,7 @@ namespace sw
         /**
          * @brief 정의를 검증하고 회로를 만듭니다. 문제는 하나에서 멈추지 않고 모두 @p context 에 적습니다. 노드의 문제는 출처 id(`_sourceID`)가 그 노드 id 의 해시이고, 회로 전체의 문제는 0 입니다. 문제가 하나라도 있으면 false 를 반환하고 회로는 비어 있습니다.
          * @details 검증 항목은 다음과 같다. 비어 있거나 겹치는 노드 id, 알 수 없는 종류, 알 수 없는 매개변수, 숫자가 아닌 숫자 매개변수, 풀 수 없거나 종류가 다른 에셋 매개변수, 배선의 알 수 없는 노드와 포트(출력에서 입력 방향),
-         *          종류의 초기화가 거절한 매개변수, 지연(Delay)을 지나지 않는 고리, 상태가 담을 수 있는 노드 수(`GimmickState::kMaxNodeCount`)를 넘는 회로이다.
+         *          종류의 초기화가 거절한 매개변수, 지연(Delay)을 지나지 않는 고리이다.
          *          슬롯 수 상한은 종류를 등록할 때 이미 막았다(`GimmickNodeRegistry::registerType`). 레지스트리는 소유하지 않고 참조만 하므로 회로보다 오래 살아 있어야 한다.
          */
         [[nodiscard]] bool populate( const GimmickDef& def, const GimmickNodeRegistry& registry, ValidationContext& context );

@@ -10,13 +10,17 @@ SW_TEST_FILE_BEGIN( TestNetSessionMessage )
 
 using namespace sw;
 
-/** @brief [NetSessionMessageTest] 네 본문은 왕복하고 잘리거나 남으면 거절된다. 부하 메시지는 채움 상한에서도 조각나지 않고, 상한을 넘으면 쓰지 않는다 */
+/** @brief [NetSessionMessageTest] 다섯 본문은 왕복하고 잘리거나 남으면 거절된다. 부하 메시지는 채움 상한에서도 조각나지 않고, 상한을 넘으면 쓰지 않는다 */
 SW_TEST_CASE( NetSessionMessageTest, BodiesAreStrict )
 {
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionServerTickMessage>>( NetServerTickBody{ 0x1122334455667788ull } );
     test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionShutdownNotificationMessage>>( NetShutdownNotification{ NetShutdownReason::Maintenance, 30u } );
     test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionAssetDigestMessage>>( NetAssetDigestBody{ 1u, 2u, 3u } );
+    NetLimitSettings limits;
+    test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionLimitMessage>>( limits );
+    limits._maxObjectStateBytes = NetLimitSettings::kMaxObjectStateLimit + 1;
+    test::NetBodyTestUtil::expectWriteRefused<NetSessionMessage::Table::MessageOf<NetSessionLimitMessage>>( limits );
 
     NetTrafficBody traffic;
     test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionTrafficMessage>>( traffic );

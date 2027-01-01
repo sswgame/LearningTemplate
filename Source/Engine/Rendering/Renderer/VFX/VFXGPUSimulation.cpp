@@ -163,10 +163,10 @@ namespace sw
             /** @brief 비 가림 맵의 두께(m) — 맵 아래 어디에 있든 덮였다(장면 깊이처럼 "다른 물체 뒤" 를 가리지 않는다). */
             static constexpr float32 kRainOcclusionThickness = 1.0e6f;
 
-            /** @brief 충돌을 켜고 비 가림 맵을 읽는 방법이면 true 입니다. */
-            static bool usesRainOcclusionDepth( const VFXCollisionDef& collision )
+            /** @brief 충돌을 켜고 @p method 의 깊이를 읽으면 true 입니다. */
+            static bool usesCollisionMethod( const VFXCollisionDef& collision, VFXCollisionMethod method )
             {
-                return collision._mode != VFXCollisionMode::None && collision._method == VFXCollisionMethod::RainOcclusion;
+                return collision._mode != VFXCollisionMode::None && collision._method == method;
             }
 
             /** @brief 깊이 충돌의 플래그입니다. 충돌을 끈 방출기는 0 이다. */
@@ -262,16 +262,16 @@ namespace sw
         return assignment;
     }
 
-    bool VFXGPUSimulation::usesRainOcclusion( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter )
+    bool VFXGPUSimulation::usesCollisionMethod( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter, VFXCollisionMethod method )
     {
-        const auto reads = []( const auto& emitter )
-        { return emitter._request._pDef != nullptr && VFXGPUSimulationInternal::usesRainOcclusionDepth( emitter._request._pDef->_collision ); };
+        const auto reads = [method]( const auto& emitter )
+        { return emitter._request._pDef != nullptr && VFXGPUSimulationInternal::usesCollisionMethod( emitter._request._pDef->_collision, method ); };
         return ContainerUtil::containsIf( listBatch, reads ) || ContainerUtil::containsIf( listMeshEmitter, reads );
     }
 
     const VFXDepthHistoryInput& VFXGPUSimulation::getCollisionDepth( const VFXCollisionDef& collision ) const
     {
-        return VFXGPUSimulationInternal::usesRainOcclusionDepth( collision ) ? _frameInput._rainOcclusion : _frameInput._depth;
+        return VFXGPUSimulationInternal::usesCollisionMethod( collision, VFXCollisionMethod::RainOcclusion ) ? _frameInput._rainOcclusion : _frameInput._depth;
     }
 
     void VFXGPUSimulation::prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
@@ -605,7 +605,7 @@ namespace sw
         Internal::setFloatRow( pOutSection, SW_VFX_PARAM_ROW_VELOCITY_MAX, def._velocityMax._x, def._velocityMax._y, def._velocityMax._z, def._lifetimeMax.toSecondsFloat32() );
         Internal::setFloatRow( pOutSection, SW_VFX_PARAM_ROW_GRAVITY, def._gravity._x, def._gravity._y, def._gravity._z, stepTime );
         Internal::setFloatRow( pOutSection, SW_VFX_PARAM_ROW_COLLISION, def._collision._restitution, def._collision._friction, VFXCollisionDef::kSurfaceSkin,
-                               Internal::usesRainOcclusionDepth( def._collision ) ? Internal::kRainOcclusionThickness : def._collision._depthThickness );
+                               Internal::usesCollisionMethod( def._collision, VFXCollisionMethod::RainOcclusion ) ? Internal::kRainOcclusionThickness : def._collision._depthThickness );
         Internal::setRow( pOutSection, SW_VFX_PARAM_ROW_DEPTH_INFO, depth._width, depth._height, historyIndex, 0u );
         Internal::setFloatRow( pOutSection, SW_VFX_PARAM_ROW_DEPTH_EYE, depth._eye._x, depth._eye._y, depth._eye._z, 0.0f );
         Internal::setMatrixRows( pOutSection, SW_VFX_PARAM_ROW_WORLD, world );

@@ -285,17 +285,29 @@ namespace sw
                 _cachedBytes = 0;
             }
 
+            /** @brief 그리는 쪽이 없는 항목을 모두 뺍니다(메모리 부족). 다음에 그 차림을 쓰면 다시 굽습니다. */
+            void trimMemory( const MemoryPressureLevel /*level*/ ) override
+            {
+                vector<AppearanceMeshPartInternal::BakedEntry> listEvicted; // 잠금을 놓은 뒤 놓는다
+                {
+                    scoped_lock<mutex> lock{ _mutex };
+                    evictOverBudgetLocked( nullptr, 0, listEvicted );
+                }
+                SW_LOG_INFO_ID( "AppearanceBakedMeshSubsystem.MemoryTrimmed", "메모리 부족: 구운 메시 %# 항목을 놓았다", listEvicted.size() );
+            }
+
             /**
-             * @brief @p budgetBytes 를 넘는 동안 그리는 쪽이 없는 항목을 가장 오래 안 쓴 것부터 뺍니다. @p keepKey 는 방금 넣은 항목이다.
+             * @brief @p budgetBytes 를 넘는 동안 그리는 쪽이 없는 항목을 가장 오래 안 쓴 것부터 뺍니다. @p pKeepKey 는 방금 넣은 항목이다(없으면 nullptr).
              * @param outListEvicted 뺀 항목 — 부르는 쪽이 잠금을 놓은 뒤 놓는다(메시 하나가 수 MB 이고 GPU 자원까지 놓는다).
              */
-            void evictOverBudgetLocked( uint64 keepKey, uint64 budgetBytes, vector<AppearanceMeshPartInternal::BakedEntry>& outListEvicted ) SW_REQUIRES_LOCK( _mutex )
+            void evictOverBudgetLocked( const uint64* pKeepKey, uint64 budgetBytes, vector<AppearanceMeshPartInternal::BakedEntry>& outListEvicted ) SW_REQUIRES_LOCK( _mutex )
             {
                 // 가장 오래 안 쓴 것부터 한 번 걷는다 — 그리는 쪽이 있는 것만 건너뛴다.
                 auto it = _mapEntry.begin();
                 while ( _cachedBytes > budgetBytes && it != _mapEntry.end() )
                 {
-                    const bool bEvictable = it->_key != keepKey && AppearanceMeshPartInternal::isHeldOutside( it->_value ) == false;
+                    const bool bKept      = pKeepKey != nullptr && it->_key == *pKeepKey;
+                    const bool bEvictable = bKept == false && AppearanceMeshPartInternal::isHeldOutside( it->_value ) == false;
                     if ( bEvictable == false )
                     {
                         ++it;
@@ -507,7 +519,7 @@ namespace sw
         {
             pTable->_mapEntry.insertOrAssign( key, std::move( entry ) );
         }
-        pTable->evictOverBudgetLocked( key, budgetBytes, listEvicted );
+        pTable->evictOverBudgetLocked( &key, budgetBytes, listEvicted );
     }
 
     AppearanceBakedMeshCache::Counters AppearanceBakedMeshCache::readCounters()

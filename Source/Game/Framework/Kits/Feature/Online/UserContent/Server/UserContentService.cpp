@@ -115,18 +115,19 @@ namespace sw
         _store.linkStore( nullptr );
     }
 
-    void UserContentService::onServiceTick( OnlineServiceHost& /*host*/, UnixMilliseconds /*now*/ )
+    void UserContentService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds /*now*/ )
     {
+        (void)attachHostOnce( host );
         _calls.publishPendingCount();
     }
 
-    UserContentServiceResult UserContentService::validateUpload( const UserContentUploadRequest& request ) const
+    UserContentServiceResult UserContentService::validateUpload( const OnlineLimitSettings& limits, const UserContentUploadRequest& request ) const
     {
         if ( request._bytes.empty() )
             return UserContentServiceResult::fail( OnlineError::kInvalidRequest );
         if ( VectorUtil::contains( _config._listType, request._type ) == false )
             return UserContentResult::UnknownType;
-        if ( request._bytes.size() > static_cast<size_t>( _config._maxContentBytes ) )
+        if ( request._bytes.size() > static_cast<size_t>( limits._maxUserContentBytes ) )
             return UserContentResult::TooLarge;
         return UserContentResult::Ok;
     }
@@ -170,9 +171,10 @@ namespace sw
         constexpr bool kIsUpload  = std::is_same_v<TKey, UserContentUploadMethod>;
         constexpr bool kIsCounted = kIsUpload || std::is_same_v<TKey, UserContentReportMethod>;
 
-        if ( _store.hasStore() == false )
+        const OnlineServiceHost* const pHost = getAttachedHost();
+        if ( _store.hasStore() == false || pHost == nullptr )
         {
-            (void)fail( call, OnlineError::kUnavailable ); // 내려가는 중이다
+            (void)fail( call, OnlineError::kUnavailable ); // 내려가는 중이거나 첫 틱 전이다
             return;
         }
         // 계정 · 시각 · 키 · 난수 · 표시 이름 · 상한은 서버가 정한다. 요청 본문에는 종류 · 바이트 · 키 · 사유만 있다
@@ -186,7 +188,7 @@ namespace sw
         if constexpr ( kIsUpload )
         {
             // 종류 · 크기는 저장소와 올리기 창을 쓰기 전에 가른다
-            const UserContentServiceResult checked = validateUpload( request );
+            const UserContentServiceResult checked = validateUpload( pHost->getLimits(), request );
             if ( checked != UserContentResult::Ok )
             {
                 UserContentUploadReply reply;

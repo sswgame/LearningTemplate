@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -97,7 +98,7 @@ namespace sw
         AssetRef<ContentRuleCatalog> _catalog;
         PROPERTY( Category = "Rules", DisplayName = "Room Draft", Tooltip = "Holds the room settings of a lobby instead of this world's rules" )
         uint8 _bRoomDraft : 1;
-        PROPERTY( RuntimeState, Replicated, MaxCount = 4096 )
+        PROPERTY( RuntimeState, Replicated, MaxCount = ReadLimits::kMaxContentCount )
         string                             _overrides{}; ///< 고른 값 "id=value;" 목록 — 선언이 바뀌어도 남은 id 는 살고 사라진 id 는 읽히지 않는다
         SharedAssetRef<ContentRuleCatalog> _pCatalog;    ///< `_catalog` 를 `onBeginPlay` 에서 받는다
     };

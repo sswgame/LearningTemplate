@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
@@ -83,7 +84,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( MaxCount = PartyComponent::kMaxMember )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<PartyNetMember> _listMember{};
 
         bool operator==( const PartyNetSeat& other ) const { return _listMember == other._listMember; }

@@ -2,12 +2,16 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationIntentCodec.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
+
+#include <algorithm>
+
 namespace sw
 {
     ReplicationClient::ReplicationClient( const NetObjectTypeSet& acceptedTypes )
@@ -23,6 +27,7 @@ namespace sw
         , _intentWriter{}
         , _acceptedTypes{ acceptedTypes }
         , _bracket{}
+        , _largeState{}
     {
     }
 
@@ -57,9 +62,10 @@ namespace sw
 
     void ReplicationClient::resetHistory()
     {
-        _listSnapshot.reset(); // 스냅샷 버퍼는 그대로 남아 다음 연결이 재사용한다
-        _inputWindow.reset();  // 새 서버이므로 이전 확인은 이 연결의 것이 아니다
-        _renderClock.reset();  // 새 서버의 틱은 이전 서버보다 작을 수 있으므로 첫 스냅샷에서 다시 맞춘다(월드의 시계는 라우터가 되돌린다)
+        _listSnapshot.reset();             // 스냅샷 버퍼는 그대로 남아 다음 연결이 재사용한다
+        _inputWindow.reset();              // 새 서버이므로 이전 확인은 이 연결의 것이 아니다
+        _largeState = NetLargeStateBody{}; // 순번은 월드마다 처음부터 오른다
+        _renderClock.reset();              // 새 서버의 틱은 이전 서버보다 작을 수 있으므로 첫 스냅샷에서 다시 맞춘다(월드의 시계는 라우터가 되돌린다)
         _bracket = computeBracket();
     }
 
@@ -91,7 +97,7 @@ namespace sw
             pBaseline = _listSnapshot.find( body._baselineTick );
         else if ( body._bComplete == false )
             pBaseline = getLatest();
-        const NetSnapshot::ReadResult readResult = NetSnapshot::readDelta( body, pBaseline, _acceptedTypes, _decodeScratch );
+        const NetSnapshot::ReadResult readResult = NetSnapshot::readDelta( body, pBaseline, _acceptedTypes, _decodeScratch, &_largeState );
         if ( readResult == NetSnapshot::ReadResult::Malformed )
             return NetHandleResult::Malformed; // 기준과 맞지 않는 조각 · 모르는 타입 번호
         if ( readResult == NetSnapshot::ReadResult::BaselineMissing )
@@ -102,9 +108,25 @@ namespace sw
         _renderClock.observeSample( tick );
         _bracket = computeBracket(); // 링 버퍼 슬롯이 바뀌었다 — 찾아 둔 구간의 포인터가 밀려난 스냅샷을 가리킬 수 있다
         NetSnapshotAckBody ack;
-        ack._tick = tick;
+        ack._tick               = tick;
+        ack._largeStateSequence = _largeState._sequence;
         if ( _pHost != nullptr && _messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerSnapshotAckMessage>( ack ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ); // 서술자의 채널(순서 있는 비신뢰 — 옛 확인은 새 확인이 덮는다)
+        return NetHandleResult::Handled;
+    }
+
+    NetHandleResult ReplicationClient::receive( NetMessageKey<NetClientServerLargeStateMessage>, const NetMessageContext& /*context*/, const NetLargeStateBody& body )
+    {
+        // 스냅샷이 id 로 이분 탐색하므로 차례를 믿지 않고 본다. 같은 id 가 둘인 묶음도 여기서 걸린다.
+        const bool bUnordered = std::adjacent_find( body._listNetObject.begin(), body._listNetObject.end(), []( const NetSnapshotObjectBody& lhs, const NetSnapshotObjectBody& rhs )
+        { return lhs._netObjectID >= rhs._netObjectID; } ) != body._listNetObject.end();
+        // 스냅샷에 바로 실린 상태는 메시지 하나 안이라 늘 상한 안이다(`NetLimitSettings::kMinObjectStateLimit`) — 통째 상태의 상한은 여기서만 본다.
+        const bool bTooLarge = ContainerUtil::containsIf( body._listNetObject, []( const NetSnapshotObjectBody& netObject )
+        { return NetStateDelta::isOverStateLimit( netObject._state.size() ); } );
+        const bool bBroken   = bUnordered || bTooLarge;
+        if ( body._sequence == 0 || bBroken )
+            return NetHandleResult::Malformed;
+        _largeState = body;
         return NetHandleResult::Handled;
     }
 

@@ -1,7 +1,7 @@
 /**
  * @file PackedValues.h
  * @brief 저장 전용 압축 타입과 그 풀이를 한 헤더에 둡니다. 정의는 `half`(IEEE 754 binary16), `unorm` · `snorm`(정규화 정수), `OctahedralNormal`(팔면체 단위 벡터),
- *        `RGB10A2` 이고, 실수 성분 규칙 `PackedValueTraits` 와 32 비트 단어 패킹 `PackUtil` 이 함께 있습니다.
+ *        `R11G11B10Float` · `RGB10A2` 이고, 실수 성분 규칙 `PackedValueTraits` 와 32 비트 단어 패킹 `PackUtil` 이 함께 있습니다.
  * @details 모두 GPU 정점 · 텍스처 형식과 같은 비트로 담는 값 형식이고 함께 쓰인다(리플렉션 표 · 직렬화 · 정점 스트림). 압축 형식을 한 헤더에 모으는 것은
  *          언리얼 `PackedVector.h` 와 같은 꼴이다. `unorm8` 같은 별칭도 여기 한 곳에서 정의해 `ReflectBuiltins.xxx` 의 C++ 타입 칸과 어긋나지 않는다.
  */
@@ -441,6 +441,34 @@ namespace sw
     static_assert( sizeof( OctahedralNormal ) == 4 && alignof( OctahedralNormal ) == 2, "OctahedralNormal 은 snorm16 두 개, 4 바이트다" );
     static_assert( sizeof( OctahedralNormal ) == sizeof( snorm16x2 ), "R16G16_SNORM 과 같은 크기다" );
     static_assert( std::is_trivially_copyable_v<OctahedralNormal> && std::is_standard_layout_v<OctahedralNormal>, "OctahedralNormal 은 비트 복사가 가능해야 한다" );
+
+    /**
+     * @struct R11G11B10Float
+     * @brief 부호 없는 실수 R 11 · G 11 · B 10 비트 묶음(`R11G11B10_FLOAT` 텍셀)입니다. R 이 낮은 자리입니다(DXGI R11G11B10 · Vulkan B10G11R11_PACK32 가 같은 배치).
+     * @details 채널은 half 와 같은 지수 5 비트(치우침 15)에 가수 6 · 6 · 5 비트라 비트를 옮기기만 해 half 로 손실 없이 풉니다(비정규수 · 무한대 · NaN 포함).
+     */
+    struct R11G11B10Float final
+    {
+        uint32 _packed{ 0 };
+
+        /** @brief 담긴 `uint32` 를 그대로 감쌉니다(GPU 에서 읽은 값). */
+        [[nodiscard]] static constexpr R11G11B10Float fromPacked( const uint32 packed ) noexcept
+        {
+            R11G11B10Float result{};
+            result._packed = packed;
+            return result;
+        }
+
+        /** @brief R 입니다. */
+        [[nodiscard]] constexpr half getRed() const noexcept { return half::fromBits( static_cast<uint16>( ( _packed & kRedGreenMask ) << 4 ) ); }
+        /** @brief G 입니다. */
+        [[nodiscard]] constexpr half getGreen() const noexcept { return half::fromBits( static_cast<uint16>( ( ( _packed >> 11 ) & kRedGreenMask ) << 4 ) ); }
+        /** @brief B 입니다. */
+        [[nodiscard]] constexpr half getBlue() const noexcept { return half::fromBits( static_cast<uint16>( ( _packed >> 22 ) << 5 ) ); }
+
+    private:
+        static constexpr uint32 kRedGreenMask = 0x7FFu; ///< R · G 채널 하나(11 비트)
+    };
 
     /**
      * @struct RGB10A2

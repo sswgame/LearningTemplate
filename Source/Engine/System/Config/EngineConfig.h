@@ -343,6 +343,13 @@ namespace sw
         uint32 _poolMegabytes{};
 
         /**
+         * @brief OS 가 메모리가 곧 바닥난다고 알린 뒤(`MemoryPressureLevel::Critical`)의 풀 상한(MB)입니다. `_poolMegabytes` 보다 크면 효과가 없습니다.
+         * @details 회복 알림이 없어 게임 인스턴스가 끝날 때까지 남는다. 데스크톱은 통지를 내지 않아 닿지 않는다.
+         */
+        PROPERTY( Min = 1, Meta = "Units=MB" )
+        uint32 _memoryPressurePoolMegabytes{};
+
+        /**
          * @brief 위쪽 밉을 범위로 읽는 중이거나 읽어 제출을 기다리는 바이트 합의 상한(MB)입니다(`TextureCache::updateStreaming`, 대기 줄은 바이트를 쥐지 않는다).
          * @details 유니티 `QualitySettings.streamingMipmapsMaxFileIORequests` 자리를 바이트로 잰다(텍스처마다 크기가 달라 수보다 바이트가 RAM 을 묶는다). 하나가 이보다 크면 혼자일 때만 읽는다.
          */
@@ -708,7 +715,7 @@ namespace sw
          * @brief 렌더 파이프라인 계열입니다. 기본 파일(`_defaultRenderPipeline`)과 기능 변형(깊이 프리패스 · DBuffer 데칼)을 담는다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 목록째 덮는다.
          * @details 그리는 파일은 기본 파일, 그다음 목록 차례로 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 모두 받는 첫 파일이고, 없으면 기동 오류다(`RenderPipelineRequest::choose`).
          *          유니티 Quality 단계마다의 Render Pipeline Asset 과 그 Renderer 목록 자리다. 목록째 덮으므로 플랫폼 층이 다른 계열의 변형을 물려받지 않는다.
-         *          `-gv_renderPipeline` 이 이 목록보다 앞서고 `-gv_deferredShading` 은 계열을 디퍼드 하나로 바꾼다. 품질 단계가 바뀌어 고른 결과가 달라지면 렌더러가 다시 고른다(`FrameRendererSubsystem`).
+         *          `-gv_renderPipeline` 이 이 목록보다 앞서고 `-gv_forwardShading` 은 계열에서 포워드 파일만 본다. 품질 단계가 바뀌어 고른 결과가 달라지면 렌더러가 다시 고른다(`FrameRendererSubsystem`).
          */
         PROPERTY( Required )
         vector<DataPath> _listRenderPipeline;
@@ -761,6 +768,21 @@ namespace sw
         /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `DynamicResolutionSettings`). */
         PROPERTY()
         DynamicResolutionSettings _autoRenderScale{};
+
+        /**
+         * @brief 계열을 보는 차례입니다 — 기본 파일, 그다음 목록 차례. 런타임 고르기(`RenderPipelineRequest::choose`)와 쿠킹 대조(`IShaderCookProvider::tryGetMissingRenderFeatures`)가 이 차례 하나를 쓴다.
+         * @return 이 설정의 경로를 가리킵니다(설정을 다시 읽으면 낡는다).
+         */
+        [[nodiscard]] vector<string_view> makePipelineOrder() const
+        {
+            vector<string_view> listPath{ string_view( _defaultRenderPipeline.get() ) };
+            for ( const DataPath& path : _listRenderPipeline )
+            {
+                if ( path != listPath.front() )
+                    listPath.push_back( path.get() );
+            }
+            return listPath;
+        }
 
         /**
          * @brief 칸 사이 규칙을 봅니다(`EngineConfig::validate` 가 부른다). 기본 파이프라인이 계열 안에 있는지, 짝을 이루는 하한 · 상한의 순서.

@@ -15,6 +15,7 @@
  *          - GM 리슨(`_pAdminTransport`)을 주면 리슨이 둘이 된다. 호스트 안의 묶음 전송(`ListenerTransport`)이 연결 핸들에 리슨 번호를 섞어 두 전송을 전송 하나로 보이므로
  *            엔드포인트 · 요청 서버 · 계정 표는 하나다(GM 이 GM 포트에서 로그인해도 같은 계정 표). 서비스의 노출(`getExposure`)과 연결이 들어온 리슨이 맞지 않는 요청은
  *            없는 메서드와 같은 `kInvalidRequest` 로 답한다(영역이 있는지 드러내지 않는다). Hello 는 두 리슨 모두 받는다.
+ *          - Hello 의 성공 답은 이 서버의 바이트 상한(`OnlineLimitSettings`)이다. 클라이언트는 제 파일이 아니라 이 값으로 보내기 전 크기를 본다.
  *          - Hello 는 다른 어떤 바이트보다 먼저 온라인 스키마 해시(`OnlineProtocolRegistry`)를 비교한다. 다르면 `kVersionMismatch` 와 서버 해시로 답하고 연결을 닫는다.
  *            해시는 `initialize` 때 한 번 정한다. 이 비교는 B 형식이 아니라 고정된 작은 형식이라 스키마가 바뀌어도 늘 읽힌다.
  *          - 수명 계약: 서비스는 빌려 쓴다. 호스트 `shutdown` 이 서비스마다 `onHostShutdown` 을 한 번 불러 호스트 포인터와 구독을 떼게 한다.
@@ -41,6 +42,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineLimitSettings.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Network/NetAddress.h"
@@ -204,6 +206,7 @@ namespace sw
             int32                _requestBurstPerRemote{ 0 };                                           ///< 필수(온라인 서버 설정) — 로그인 전(주소마다). 2 이상이다
             Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
             Duration             _requestRefillIntervalPerRemote{ Duration::fromMilliseconds( 500 ) };
+            OnlineLimitSettings  _limit{};            ///< 방어용 바이트 상한(온라인 서버 설정). 엔드포인트의 프레임 상한도 이것이 정하고, Hello 답으로 클라이언트에 알린다
             map<string, int32>   _mapRequestWeight{}; ///< 계정 창이 여러 번으로 셀 메서드(`OnlineServerConfig::_mapRequestWeight`). 비면 모두 1 이다
             /**
              * @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다. 넘는 요청은 저장소에 맡기지 않고 `kBusy` 로 끝납니다(`OnlineProtocolService`). 필수 — 1 미만이면 `initialize` 가 거절한다.
@@ -302,6 +305,8 @@ namespace sw
         uint16     getListenPort() const;
         /** @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다(`Desc::_maxPendingCallsPerService`). */
         int32 getMaxPendingCallsPerService() const { return _settings._maxPendingCallsPerService; }
+        /** @brief 이 서버의 방어용 바이트 상한입니다(`Desc::_limit`). */
+        const OnlineLimitSettings& getLimits() const { return _settings._limit; }
         /** @brief GM 리슨의 포트입니다. GM 리슨이 없으면 0 입니다. */
         uint16 getAdminListenPort() const;
         int32  getConnectionCount() const { return static_cast<int32>( _mapConnection.size() ); }

@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -21,6 +22,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
@@ -960,7 +962,13 @@ SW_TEST_CASE( GuildLogicTest, ExperienceDrivesLevels )
     SW_REQUIRE_FALSE( equal.has_value() );
     SW_EXPECT_FALSE( equal.error().detail().empty() );
     SW_EXPECT_FALSE( fixture._service.setLevelTable( vector<int64>{ 0 } ) );
-    SW_EXPECT_FALSE( fixture._service.setLevelTable( vector<int64>( static_cast<size_t>( GuildLimit::kMaxLevelCount ) + 1, 1 ) ) );
+    vector<int64> listLong;
+    for ( int64 level = 1; level <= 150; ++level ) // 레벨 수는 표가 정한다(옛 상한 100)
+    {
+        listLong.push_back( level );
+    }
+    SW_REQUIRE_TRUE( fixture._service.setLevelTable( listLong ) );
+    SW_EXPECT_EQUAL( 151, GuildLogicTestAccess::computeLevel( fixture._service, 150 ) );
     SW_REQUIRE_TRUE( fixture._service.setLevelTable( vector<int64>{ 10, 30 } ) );
     SW_EXPECT_EQUAL( 1, GuildLogicTestAccess::computeLevel( fixture._service, 9 ) );
     SW_EXPECT_EQUAL( 2, GuildLogicTestAccess::computeLevel( fixture._service, 10 ) );
@@ -1742,6 +1750,55 @@ SW_TEST_CASE( GuildLogicTest, DissolvedGuildFreesItsBase )
     SW_EXPECT_EQUAL( uint64( 0 ), claimed._activity._listBase[0]._attackerGuildID ); // 전쟁 없이 점령했다
 }
 
+/**
+ * @brief [GuildLogicTest] 결함: 거점마다 레코드를 읽어 거점이 트랜잭션 조건 상한을 넘으면 출석 · 납품 · 점령이 모두 실패했다. 거점 수는 설정이 정하고 커밋은 묶이지 않는다
+ * @details 거점마다 주인 길드가 달라 주인 확인도 조건 상한을 넘는다. 변이: 거점을 하나씩 읽거나 남의 거점을 커밋 전에 정리하면 출석이 실패한다.
+ */
+SW_TEST_CASE( GuildLogicTest, ActivityCommitsWithMoreBasesThanTransactionConditions )
+{
+    constexpr int32 kBaseCount    = ServiceTransaction::kMaxConditionCount + 44;
+    constexpr int32 kSeedCount    = ServiceTransaction::kMaxWriteCount;
+    constexpr int32 kFirstOwnerID = 1000000; ///< 없는 길드다
+    GuildSettings   settings      = test::SocialTestPolicy::makeGuild();
+    settings._activity._listBase.clear();
+    for ( int32 index = 0; index < kBaseCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax32> id;
+        id.appendFormat( "base_%#", index );
+        GuildBaseDef def;
+        def._id       = id.toString();
+        def._effect   = GuildEffect::FundsBonus;
+        def._cost     = 10;
+        def._minLevel = 1;
+        settings._activity._listBase.push_back( def );
+    }
+    GuildFixture fixture{ getAllTransferablePolicy(), settings };
+    const uint64 guildID = fixture.makeGuild();
+    for ( int32 first = 0; first < kBaseCount; first += kSeedCount )
+    {
+        ServiceTransaction transaction;
+        for ( int32 index = first; index < first + kSeedCount && index < kBaseCount; ++index )
+        {
+            GuildBaseStoreRecord base;
+            base._ownerID = static_cast<uint64>( kFirstOwnerID + index );
+            transaction.put( GuildLogic::getBaseTable(), settings._activity._listBase[static_cast<size_t>( index )]._id, base );
+        }
+        SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( fixture._database, transaction ) == ServiceStoreResult::Ok );
+    }
+
+    const GuildCompletion checked = fixture.act( GuildOperation::CheckIn, kMember );
+    SW_REQUIRE_TRUE( checked._result == SocialResult::Ok );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kBaseCount ), checked._activity._listBase.size() );
+    SW_EXPECT_EQUAL( uint64( 0 ), checked._activity._listBase.back()._ownerGuildID ); // 없는 길드의 거점은 빈 거점으로 보인다
+    SW_EXPECT_EQUAL( int64( 20 ), checked._activity._funds );
+
+    const string& lastID = settings._activity._listBase.back()._id;
+    SW_REQUIRE_TRUE( fixture.act( GuildOperation::ClaimBase, kMaster, lastID )._result == SocialResult::Ok );
+    const GuildCompletion activityView = fixture.act( GuildOperation::ViewActivity, kMember );
+    SW_REQUIRE_TRUE( activityView._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( guildID, activityView._activity._listBase.back()._ownerGuildID );
+}
+
 /** @brief [GuildLogicTest] 찾기는 가입을 받는 길드와 살아 있는 초대를 길드 없는 계정에 준다 */
 SW_TEST_CASE( GuildLogicTest, BrowseListsOpenGuildsAndInvites )
 {
@@ -1757,6 +1814,22 @@ SW_TEST_CASE( GuildLogicTest, BrowseListsOpenGuildsAndInvites )
     SW_REQUIRE_EQUAL( size_t( 1 ), listed._browse._listInvite.size() );
     SW_EXPECT_EQUAL( guildID, listed._browse._listInvite[0]._guildID );
     SW_EXPECT_EQUAL( uint64( 0 ), listed._browse._myGuildID );
+}
+
+/** @brief [GuildLogicTest] 결함: 퀘스트 · 버프 16 개와 거점 8 개에서 막혔다. 수는 서버 설정이 정하고 활동 응답이 전부 싣는다 */
+SW_TEST_CASE( GuildLogicTest, ActivityListsPastTheOldCapRoundTrip )
+{
+    constexpr int32   kEntryCount = 40;
+    GuildActivityInfo info;
+    for ( int32 index = 0; index < kEntryCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax32> id;
+        id.appendFormat( "entry_%#", index );
+        info._listQuest.emplace_back()._id = id.toString();
+        info._listBuff.emplace_back()._id  = id.toString();
+        info._listBase.emplace_back()._id  = id.toString();
+    }
+    test::NetBodyTestUtil::expectPayloadRoundTrips( info );
 }
 
 /** @brief [GuildLogicTest] 활동 설정은 겹치는 id 와 화폐가 아닌 납품 자산을 거절한다 */

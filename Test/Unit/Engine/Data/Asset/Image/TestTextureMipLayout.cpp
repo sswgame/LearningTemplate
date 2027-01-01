@@ -24,7 +24,8 @@ SW_TEST_CASE( TextureMipLayoutTest, OffsetsMatchWholeFileDecode )
         {                          71, 4,  8}, // BC1_UNORM
         {                          98, 4, 16}, // BC7_UNORM
         {                          28, 1,  4}, // R8G8B8A8_UNORM
-        {DDSFormat::kDXGIFormatASTC4x4Unorm, 4, 16},
+        {                         134, 4, 16}, // ASTC 4x4
+        {                         150, 6, 16}, // ASTC 6x6 — 64 × 32 는 6 으로 나뉘지 않아 블록 올림을 본다
     };
     constexpr uint32 kWidth    = 64;
     constexpr uint32 kHeight   = 32;

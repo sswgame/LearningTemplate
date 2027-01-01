@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
+
 #include "Core/Container/unordered_map.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -8,6 +10,7 @@
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/ScopedNetStateLimit.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
@@ -143,6 +146,25 @@ namespace
         bool writeSeatView( const TurnRoom& room, int32 seat, vector<uint8>& outView ) const override
         {
             outView = { static_cast<uint8>( seat ), static_cast<uint8>( room._listAction.size() ) };
+            return true;
+        }
+    };
+
+    /** @brief 신뢰 메시지 하나에 안 드는 큰 모습을 내는 정책입니다. */
+    class LargeViewPolicy final : public ITurnGame
+    {
+    public:
+        static constexpr size_t kViewBytes = 300000;
+
+        static uint8 makeByte( int32 seat, size_t index ) { return static_cast<uint8>( index * 7 + static_cast<size_t>( seat ) ); }
+
+        bool writeSeatView( const TurnRoom& /*room*/, int32 seat, vector<uint8>& outView ) const override
+        {
+            outView.resize( kViewBytes );
+            for ( size_t index = 0; index < kViewBytes; ++index )
+            {
+                outView[index] = makeByte( seat, index );
+            }
             return true;
         }
     };
@@ -557,23 +579,39 @@ SW_TEST_CASE_F( TurnRelayTest, ConnectionThatNeverDrainsIsDropped )
     SW_EXPECT_TRUE( _serverPeers._listSent.empty() );
 }
 
-// 행동 크기 상한: 넘으면 보내지 않고 번호를 쓰지 않는다. 서버는 꾸민 긴 행동을 손상으로 본다.
+// 행동 크기 상한(설정): 넘으면 보내지 않고 번호를 쓰지 않는다. 서버는 꾸민 긴 행동을 손상으로 본다.
 SW_TEST_CASE_F( TurnRelayTest, OversizedActionsAreRefused )
 {
     startRoom();
+    constexpr int32           kLimitBytes = 100;
+    test::ScopedNetStateLimit limit{ kLimitBytes, &NetLimitSettings::_maxTurnActionBytes };
+    TurnActionBody            overLimit;
+    overLimit._roomID = 7;
+    overLimit._action.assign( static_cast<size_t>( kLimitBytes ) + 1, uint8{ 0 } );
+    NetMessageWriter overLimitWriter;
+    const auto       deliverOverLimit = [&]()
+    {
+        SW_EXPECT_TRUE( ( overLimitWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayActionMessage>( overLimit ) ) );
+        return test::NetTestUtil::dispatchTo( _server, 0, NetMessageWriterTestAccess::getBytes( overLimitWriter ), NetChannelType::ReliableOrdered );
+    };
+    SW_EXPECT_TRUE( deliverOverLimit() == NetHandleResult::Malformed );
+    limit.set( kLimitBytes + 1 );
+    SW_EXPECT_TRUE( deliverOverLimit() == NetHandleResult::Handled ); // 크기는 지났다. 방의 세대가 달라 행동은 적용되지 않는다
+    limit.set( kLimitBytes );
+
     SW_EXPECT_LOG( "TurnRelay.TurnActionBytesExceeds" );
-    SW_EXPECT_EQUAL( relay( 0 ).submitAction( vector<uint8>( static_cast<size_t>( NetTurnRelayMessage::kMaxActionBytes ) + 1, 0 ) ), IDAllocator<uint32>::kInvalid );
+    SW_EXPECT_EQUAL( relay( 0 ).submitAction( vector<uint8>( static_cast<size_t>( kLimitBytes ) + 1, 0 ) ), IDAllocator<uint32>::kInvalid );
     SW_EXPECT_TRUE( _listClient[0]->_peers._listSent.empty() );
     SW_EXPECT_EQUAL( relay( 0 ).submitAction( makeAction( 1 ) ), uint32{ 1 } ); // 번호는 1 부터, 거절한 행동은 번호를 쓰지 않았다
 
-    // 상한 길이의 본문을 쓰면 본문 형식이 더 쓰지 못하게 막는다(쓰기 실패). 상한 본문 뒤에 바이트를 덧붙인 꾸민 메시지는 남는 비트라 손상이다.
+    // 와이어 폭(설정의 최대)을 넘는 본문은 본문 형식이 쓰지 못하게 막는다(쓰기 실패). 설정 상한 길이의 본문 뒤에 바이트를 덧붙인 꾸민 메시지는 남는 비트라 손상이다.
     TurnActionBody action;
     action._roomID = 7;
     action._action.assign( static_cast<size_t>( NetTurnRelayMessage::kMaxActionBytes ) + 1, uint8{ 0 } );
     NetMessageWriter refusedWriter;
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     SW_EXPECT_FALSE( ( refusedWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayActionMessage>( action ) ) );
-    action._action.resize( static_cast<size_t>( NetTurnRelayMessage::kMaxActionBytes ) );
+    action._action.resize( static_cast<size_t>( kLimitBytes ) );
     BitWriter writer;
     writer.writeBits( NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayActionMessage>(), 8 );
     SW_REQUIRE_TRUE( NetTurnRelayMessage::Table::MessageOf<NetTurnRelayActionMessage>::writeBody( action, writer ) );
@@ -788,6 +826,28 @@ SW_TEST_CASE( TurnRelayViewTest, EachSeatReceivesOnlyItsOwnView )
     // 다른 방으로 가면 지난 방의 모습을 버린다.
     fixture.relay( 0 ).join( 8 );
     SW_EXPECT_TRUE( fixture.relay( 0 ).getView().empty() );
+}
+
+/** @brief [TurnRelayViewTest] 신뢰 메시지 하나(64 KB)와 신뢰 창을 넘는 모습도 조각으로 나뉘어 온전히 닿고, 다 오기 전에는 지금 모습을 바꾸지 않는다 */
+SW_TEST_CASE( TurnRelayViewTest, ViewLargerThanOneMessageArrivesWhole )
+{
+    LargeViewPolicy policy;
+    TurnRelayTest   fixture;
+    TurnRelayDesc   config;
+    config._seatCount = 2;
+    SW_REQUIRE_TRUE( fixture._server.initialize( &fixture._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
+    fixture.startRoom();
+    SW_EXPECT_TRUE( fixture.relay( 0 ).getView().empty() );
+    for ( int32 tick = 0; tick < 64 && fixture.relay( 1 ).getView().empty(); ++tick )
+    {
+        fixture._server.update( MonotonicNanoseconds{} );
+        fixture.poll();
+    }
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        SW_REQUIRE_EQUAL( LargeViewPolicy::kViewBytes, fixture.relay( index ).getView().size() );
+        SW_EXPECT_EQUAL( LargeViewPolicy::makeByte( fixture.relay( index ).getSeat(), LargeViewPolicy::kViewBytes - 1 ), fixture.relay( index ).getView().back() );
+    }
 }
 
 // 판이 끝나고 두 자리가 떠나면(떠남 메시지 · 끊김) 방을 되돌려 같은 번호로 새 판을 연다.

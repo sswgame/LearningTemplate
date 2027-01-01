@@ -169,7 +169,7 @@ namespace sw
         }
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
-            _pLoginLogic->issueGameTicket( *pToken, hashed_string( request._serverID ), context._now, call._callID );
+            _pLoginLogic->issueGameTicket( *pToken, request._serverID, context._now, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountUnlinkPlatformMethod> call, const OnlineCallContext& context, const AccountProviderRequest& request )

@@ -176,6 +176,8 @@ namespace sw
          *          앱 멈춤의 오디오 출력 닫기 · 입력 리셋은 앱 몫이다(`App::onAppLifecycle` → `AudioSubsystem::OutputStream::suspend`).
          */
         void onMainWindowLifecycle( WindowLifecycleEvent event );
+        /** @brief 주 렌더러와 화면 밖 렌더러의 트랜지언트 텍스처를 렌더 스레드에서 해제하고 끝날 때까지 기다립니다. 다음에 그리는 프레임이 다시 만든다. */
+        void releaseTransientResources();
 
     private:
         SubsystemCollection&    _startupScope;

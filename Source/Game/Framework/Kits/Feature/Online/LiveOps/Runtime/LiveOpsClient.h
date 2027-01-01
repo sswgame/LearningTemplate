@@ -31,25 +31,32 @@ namespace sw
 
         LiveOpsClient();
 
-        /** @brief 열린 이벤트를 받습니다. 로그인한 뒤에 부릅니다. 지역과 빌드 버전은 보관했다가 변경 알림이 올 때 다시 씁니다. */
+        /** @brief 열린 이벤트를 받습니다. 로그인한 뒤에 부릅니다. 지역과 빌드 버전은 보관했다가 변경 알림이 올 때 다시 씁니다. @p onReply 는 첫 쪽의 답을 받고, 나머지 쪽은 스스로 청합니다. */
         uint64 requestLiveState( string_view region, uint32 buildVersion, const OnlineReplyDelegate<LiveOpsStateReply>& onReply );
 
         bool hasEventType( string_view type ) const;
 
         // OnlineProtocolClient 의 훅 - 이벤트 목록을 싣는 메서드만 캐시를 고친다
         using OnlineProtocolClient::onCallSucceeded;
+        /** @brief 이벤트 응답을 끝 쪽까지 모아 한 번에 캐시를 바꿉니다. */
         void onCallSucceeded( NetMessageKey<LiveOpsGetLiveStateMethod>, const LiveOpsStateRequest& request, const LiveOpsStateReply& reply );
         void onPush( NetMessageKey<LiveOpsLiveStatePush>, const OnlineNoBody& body );
         // OnlineClientService
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
         {
             _listEvent.clear(); // 이벤트 대상이 계정마다 다르다
+            _statePages = LiveOpsStateReply{};
             _bRequested = SW_FALSE;
             ++_revision;
         }
 
     private:
+        /** @brief 둘째 쪽부터 실패하면 모으던 목록을 버립니다. 성공한 쪽은 `onCallSucceeded` 가 이미 모았습니다. */
+        void onStatePageReplied( const OnlineResult<LiveOpsStateReply>& result );
+
+    private:
         vector<LiveEventState> _listEvent;
+        LiveOpsStateReply      _statePages; ///< 모으는 중인 목록. `_nextEventID` 가 비면 모으는 중이 아니다
         string                 _region;
         PROPERTY( NoSave )
         uint64 _revision; ///< 받을 때마다 올라가는 수입니다(테스트가 반사 칸으로 읽는다)

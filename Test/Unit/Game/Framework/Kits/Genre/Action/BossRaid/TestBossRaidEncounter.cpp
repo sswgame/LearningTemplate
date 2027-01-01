@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestBossRaidEncounter )
@@ -403,6 +404,14 @@ SW_TEST_CASE( BossRaidEncounterTest, MemberInputComparesQuantizedSticks )
     BossRaidMemberInput nearHalf;
     nearHalf._moveY = 0.51f;
     SW_EXPECT_TRUE( half.isSameAs( nearHalf ) );
+}
+
+/** @brief [BossRaidEncounterTest] 판 상태는 편성 · 장비와 함께 커진다 — 옛 상한(16 KB)과 신뢰 메시지 하나(64 KB)를 넘는 상태도 그대로 오간다. 고치기 전에는 넘는 순간 판을 보내지 않았다 */
+SW_TEST_CASE( BossRaidEncounterTest, SnapshotPastTheOldCapRoundTrips )
+{
+    BossRaidSnapshot snapshot;
+    snapshot._stateBytes.resize( 100 * 1024, uint8{ 7 } );
+    test::NetBodyTestUtil::expectPayloadRoundTrips( snapshot );
 }
 
 /** @brief [BossRaidEncounterTest] 도는 판의 상태를 빈 판이 읽고 데이터에 다시 걸면 보스 체력 · 단계 · 공격대 자리가 같다(호스트의 판을 클라이언트가 덮는 길). 번호 칸이 데이터 밖을 가리키면 걸지 않는다 */

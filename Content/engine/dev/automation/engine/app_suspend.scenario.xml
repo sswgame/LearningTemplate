@@ -2,6 +2,7 @@
 <!--
   엔진 시나리오 — 앱 멈춤: 표면을 잃고 앱이 멈췄다가(Android onPause 의 순서) 돌아온다. 데스크톱에는 이 이벤트가 없어 SimulateAppSuspend 로 같은 길을 태운다.
   멈춘 동안 메인 루프가 프레임을 돌지 않았음을 Window.RenderPausedTicks 값으로 보고, 돌아온 뒤 프레임이 이어지는지(조건 대기가 다음 프레임에 끝나는지) 본다.
+  이어서 메모리 부족 통지(SimulateMemoryPressure)를 태워 캐시를 놓은 뒤 그림이 다시 안정되는지 본다.
   실행: App -scenario=dev/engine/automation/engine/app_suspend.scenario.xml -unattended
 -->
 <Scenario name="engine.app_suspend" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -9,6 +10,9 @@
 	<Expect watch="Window.RenderPausedTicks" equals="0"/>
 	<SimulateAppSuspend ticks="5"/>
 	<WaitUntil watch="Window.RenderPausedTicks" equals="5" timeoutFrames="30"/> <!-- 돌아온 뒤 프레임이 이어진다 -->
+	<SimulateMemoryPressure/> <!-- MemoryLow: 캐시 주인이 놓은 뒤에도 프레임이 이어진다(Critical 은 풀 상한이 체인의 다음 시나리오에 남아 쓰지 않는다) -->
+	<ExpectLog id="Engine.MemoryPressure" count="1"/>
+	<WaitRenderStable/>
 	<ExpectLog id="App.QuitRequested" count="0"/>
 	<Pass/>
 </Scenario>

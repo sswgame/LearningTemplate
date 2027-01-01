@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
@@ -26,10 +27,8 @@ namespace sw
     struct SW_GAME_API ServiceChannelOperatorRecord
     {
         REFLECT_BODY();
-        static constexpr int32 kMaxChannelCount = 16; ///< 계정 하나가 맡을 수 있는 채널 수
-
-        PROPERTY( MaxCount = kMaxChannelCount )
-        vector<uint32> _listChannel{}; ///< 맡은 채널 번호
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
+        vector<uint32> _listChannel{}; ///< 맡은 채널 번호(채널 설정과 함께 는다)
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

@@ -8,6 +8,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+
+#include "Game/Framework/Runtime/Online/Service/OnlineLimitSettings.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
@@ -39,6 +42,7 @@ namespace sw
         , _pTransport{ nullptr }
         , _pSendingCall{ nullptr }
         , _connection{}
+        , _limit{ make_unique<OnlineLimitSettings>() }
         , _now{ 0 }
         , _nextConnectMs{ 0 }
         , _backoff{ ExponentialBackoff::createWithRandomSeed( kFirstBackoff ) }
@@ -122,7 +126,8 @@ namespace sw
             return unexpected( Error{ Error::Type::InvalidArgument, "plaintext is only allowed to a loopback address - use OnlineClientSecurity::tls", settings._serverAddress.toString() } );
         _settings                           = settings;
         StreamEndpointDesc endpointSettings = settings._endpointSettings;
-        endpointSettings._pTLSContext       = settings._security._pTLSContext; // 보안 선택이 컨텍스트의 유일한 길이다
+        endpointSettings._pTLSContext       = settings._security._pTLSContext;     // 보안 선택이 컨텍스트의 유일한 길이다
+        endpointSettings._maxFrameBodySize  = OnlineLimitSettings::kMaxFrameBytes; // 서버가 정한 상한을 받기 전에 선다 — 설정의 최대까지 받는다
         _pTransport                         = pTransport;
         _schemaHash                         = OnlineProtocolRegistry::computeSchemaHash();
         _ownedEndpoint                      = sw::make_unique<StreamMessageEndpoint>();
@@ -354,6 +359,13 @@ namespace sw
 
     void OnlineServiceClient::sendQueuedCall( QueuedCall&& call )
     {
+        if ( call._bodyBytes.size() > static_cast<size_t>( _limit->_maxRequestBytes ) )
+        {
+            // 서버는 이 본문을 거절하고 연결을 닫는다. 다른 요청까지 끊기지 않게 보내기 전에 끝낸다
+            SW_LOG_WARNING_ID( "OnlineClient.RequestTooLarge", "온라인 요청 %# 의 본문 %# 바이트가 서버의 상한 %# 를 넘는다 - 보내지 않는다", static_cast<uint32>( call._method ), static_cast<uint64>( call._bodyBytes.size() ), _limit->_maxRequestBytes );
+            deliverFailure( call._onResponse, call._requestID, NetRequestStatus::TooLarge, OnlineError::kInvalidRequest );
+            return;
+        }
         NetRequestParams params   = call._params;
         params._timeout           = MathUtil::max( Duration::fromMilliseconds( 1 ), call._deadline - _now );
         _pSendingCall             = &call;
@@ -415,7 +427,15 @@ namespace sw
     {
         if ( response._status == NetRequestStatus::Ok )
         {
-            _state = OnlineClientState::Ready; // 답의 몸은 비어 있다. 스키마가 같다는 것만 알린다
+            // 답의 몸은 서버의 바이트 상한이다. 스키마 해시가 같으므로 못 읽는 몸은 결함이다 — 제 기본값으로 물러나지 않는다
+            const LayoutReadResult read = LayoutSerializer::read( response._pBody, response._bodySize, *_limit );
+            if ( read != LayoutReadResult::Ok )
+            {
+                SW_LOG_ERROR_ID( "OnlineClient.HelloLimitUnreadable", "Hello 답의 바이트 상한(%# 바이트)을 읽지 못했다(%#) - 접속을 멈춘다", response._bodySize, static_cast<uint32>( read ) );
+                stopAfterHello( OnlineClientState::HandshakeFailed, OnlineError::kInvalidRequest );
+                return;
+            }
+            _state = OnlineClientState::Ready;
             _backoff.reset();
             notifyServices( &OnlineClientService::onClientReady ); // 재접속 요청이 모은 요청보다 먼저 나간다
             flushQueuedCalls();

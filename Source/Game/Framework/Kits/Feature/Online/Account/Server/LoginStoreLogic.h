@@ -185,7 +185,7 @@ namespace sw
         LoginServiceResult logout( const LoginSessionToken& token, UnixMilliseconds now );
         void               markDisconnected( uint64 sessionID, UnixMilliseconds now );
         LoginServiceResult revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now );
-        LoginServiceResult issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds now, NetGameTicket& outTicket );
+        LoginServiceResult issueGameTicket( const LoginSessionToken& token, string_view serverID, UnixMilliseconds now, NetGameTicket& outTicket );
 
         /** @brief 세션의 계정에 이름과 비밀번호를 붙여 게스트를 정식 계정으로 바꿉니다. 이 계정에 이미 이름이 있거나 그 이름이 다른 계정의 것이면 `AlreadyLinked` 입니다. */
         LoginServiceResult linkCredential( const LoginSessionToken& token, const LoginCredential& credential, const PasswordHashRecord& prepared, UnixMilliseconds now,

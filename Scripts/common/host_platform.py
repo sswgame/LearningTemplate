@@ -207,25 +207,24 @@ def platform_script_command(script_path: str | Path) -> list[str]:
     return ["bash", resolved]
 
 
-# 빌드 플랫폼의 정본은 CMake 다 — 이름은 플랫폼 툴체인 파일의 `SW_PLATFORM_NAME="…"`(C++ `sw::build::kPlatformName`), 폴더는 대상 플랫폼 표(`TargetPlatform.cmake`)의 끝 칸.
+# 빌드 플랫폼의 정본은 CMake 의 대상 플랫폼 표(`TargetPlatform.cmake`)다 — 첫 칸이 이름(C++ `sw::build::kPlatformName`), 끝 칸이 그 플랫폼만 짓는 폴더.
 # 스크립트는 그 글을 읽는다. 따로 표를 두면 `LinuxKernel/` 처럼 한쪽에만 생긴 폴더를 린트 · 문법 검사가 모른다.
-PLATFORM_TOOLCHAIN_FOLDER = Path("cmake") / "Toolchain"
 PLATFORM_FOLDER_RULE = Path("cmake") / "Modules" / "Config" / "TargetPlatform.cmake"
 
 
 def list_platform_names(project_root: Path) -> frozenset[str]:
-    """빌드 플랫폼 이름(`Windows` · `Linux` · `Android` · `Web`). 하나도 못 읽으면 멈춘다."""
-    names = frozenset(name for path in sorted((project_root / PLATFORM_TOOLCHAIN_FOLDER).glob("Platform*.cmake"))
-                      for name in re.findall(r'SW_PLATFORM_NAME="(\w+)"', path.read_text(encoding="utf-8")))
-    if not names:
-        raise RuntimeError(f"{PLATFORM_TOOLCHAIN_FOLDER}: SW_PLATFORM_NAME 정의를 하나도 읽지 못했다 — 꼴이 바뀌었으면 list_platform_names 를 고친다")
-    return names
+    """빌드 플랫폼 이름(`Windows` · `Linux` · `Android` · `Web`)."""
+    return frozenset(name for name, _ in _read_platform_rows(project_root))
 
 
 def list_platform_folders(project_root: Path) -> tuple[str, ...]:
-    """플랫폼 폴더 이름(`Windows/` · `Posix/` · `LinuxKernel/` …) — 그 구성에서만 짓는 폴더. 표의 줄(`"<이름>|<시스템>|<triplet OS>|<ON·OFF>|<폴더,…>"`)마다 끝 칸을 모으고, 못 읽으면 멈춘다."""
-    rows = re.findall(r'^\s*"\w+\|\w+\|\w+\|(?:ON|OFF)\|([\w,]+)"$', (project_root / PLATFORM_FOLDER_RULE).read_text(encoding="utf-8"), re.M)
-    folders = tuple(dict.fromkeys(folder for row in rows for folder in row.split(",")))
-    if not folders:
-        raise RuntimeError(f"{PLATFORM_FOLDER_RULE}: 플랫폼 폴더 규칙을 하나도 읽지 못했다 — 꼴이 바뀌었으면 list_platform_folders 를 고친다")
-    return folders
+    """플랫폼 폴더 이름(`Windows/` · `Posix/` · `LinuxKernel/` …) — 그 구성에서만 짓는 폴더. 표의 줄마다 끝 칸을 모은다."""
+    return tuple(dict.fromkeys(folder for _, folders in _read_platform_rows(project_root) for folder in folders.split(",")))
+
+
+def _read_platform_rows(project_root: Path) -> list[tuple[str, str]]:
+    """대상 플랫폼 표의 줄(`"<이름>|<시스템>|<triplet OS>|<ON·OFF>|<폴더,…>"`)마다 (이름, 폴더 칸). 하나도 못 읽으면 멈춘다."""
+    rows = re.findall(r'^\s*"(\w+)\|\w+\|\w+\|(?:ON|OFF)\|([\w,]+)"$', (project_root / PLATFORM_FOLDER_RULE).read_text(encoding="utf-8"), re.M)
+    if not rows:
+        raise RuntimeError(f"{PLATFORM_FOLDER_RULE}: 대상 플랫폼 표를 하나도 읽지 못했다 — 꼴이 바뀌었으면 _read_platform_rows 를 고친다")
+    return rows

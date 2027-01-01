@@ -45,6 +45,7 @@
 #include "Engine/Platform/Window/SplashWindow.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
+#include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/DevOnlyArguments.h"
 #include "Engine/System/Config/EngineConfig.h"
@@ -146,8 +147,11 @@ namespace sw
             return params;
         }
 
-        /** @brief 표면이 없거나 앱이 멈춘 동안 창 메시지를 기다리는 최대 시간입니다. 메시지(수명 이벤트)가 오면 곧 깬다(`GenericWindow::waitForMessages`). */
-        static constexpr uint32 kPausedWaitMilliseconds = 10;
+        /**
+         * @brief 표면이 없거나 앱이 멈춘 동안 창 메시지를 기다리는 최대 시간입니다. 메시지(수명 이벤트)가 오면 곧 깬다(`GenericWindow::waitForMessages`).
+         * @details 멈춘 동안 시간으로 할 일은 멈춤 흉내의 틱 세기(`GenericWindow::advanceLifecycleTick`)뿐이라 길게 잔다 — 배경에서 자주 깨면 전력을 쓴다.
+         */
+        static constexpr uint32 kPausedWaitMilliseconds = 100;
 
     public:
         App();
@@ -488,6 +492,14 @@ namespace sw
 
     void App::onAppLifecycle( const WindowLifecycleEvent event )
     {
+        if ( event == WindowLifecycleEvent::MemoryLow || event == WindowLifecycleEvent::MemoryCritical )
+        {
+            // 이미 낸 패킷이 유예 없이 거둘 에셋을 읽고 있을 수 있다(씬 전환의 `ISceneRenderBinding::flushRenderThread` 와 같다).
+            if ( IEngineRenderer* const pRenderer = _launch.getEngine().getEngineRenderer() )
+                pRenderer->flushSubmittedPackets();
+            engine::EngineScopeUtil::notifyMemoryPressure( event == WindowLifecycleEvent::MemoryCritical ? MemoryPressureLevel::Critical : MemoryPressureLevel::Low );
+            return;
+        }
         // 표면을 잃고 찾는 것(SurfaceLost · SurfaceRestored)은 렌더러 몫이다 — 앱이 멈추고 돌아오는 것만 본다.
         if ( event != WindowLifecycleEvent::AppSuspended && event != WindowLifecycleEvent::AppResumed )
             return;

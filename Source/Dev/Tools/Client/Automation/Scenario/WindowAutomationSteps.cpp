@@ -75,8 +75,18 @@ namespace sw
         uint32 _ticks{ 0 };
     };
 
+    /** @brief `SimulateMemoryPressure` 의 인자입니다. */
+    REFLECT()
+    struct AutomationMemoryPressureParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "critical", Tooltip = "true raises MemoryCritical (also lowers the texture streaming pool until the game instance ends), false raises MemoryLow" )
+        bool _bCritical{ false };
+    };
+
     /**
-     * @brief `SendInput` 의 인자입니다 — OS 입력 큐에 상대 마우스 이동을 넣는다(Win32 `SendInput` + `MOUSEEVENTF_MOVE`).
+     * @brief `SendInput` 의 인자입니다 —OS 입력 큐에 상대 마우스 이동을 넣는다(Win32 `SendInput` + `MOUSEEVENTF_MOVE`).
      * @details 창 메시지(`PostWindowMessage`)와 달리 OS 입력 스택을 지나므로 원시 입력(WM_INPUT)도 난다 — 커서 잠금 중 시선이 원시 델타로 도는지 볼 때 쓴다.
      */
     REFLECT()
@@ -193,7 +203,21 @@ namespace sw
                 return true;
             }
 
-            /** @brief 브라우저 페이지에 DOM 이벤트를 냅니다 — 창의 DOM 콜백과 숨은 글 칸이 사람의 입력처럼 받는다. 웹 밖에서는 시나리오를 건너뜀으로 끝냅니다. */
+            /** @brief 메모리 부족 통지를 흉내 냅니다(Android `onTrimMemory` 와 같은 창구 — `GenericWindow::notifyLifecycleEvent`). */
+            static bool runMemoryPressure( IAutomationStepContext& runner, const AutomationStep& step )
+            {
+                GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+                if ( pWindow == nullptr )
+                {
+                    runner.recordFailure( step, "there is no window to raise a memory event on" );
+                    return true;
+                }
+                const bool bCritical = step.readValidatedProperties<AutomationMemoryPressureParams>()._bCritical;
+                pWindow->notifyLifecycleEvent( bCritical ? WindowLifecycleEvent::MemoryCritical : WindowLifecycleEvent::MemoryLow );
+                return true;
+            }
+
+            /** @brief 브라우저 페이지에 DOM 이벤트를 냅니다 —창의 DOM 콜백과 숨은 글 칸이 사람의 입력처럼 받는다. 웹 밖에서는 시나리오를 건너뜀으로 끝냅니다. */
             static bool runDOMEvent( IAutomationStepContext& runner, const AutomationStep& step )
             {
 #if defined( SW_PLATFORM_WEB )
@@ -511,6 +535,7 @@ namespace sw
 
     // 렌더러가 표면을 놓고 다시 짓는다(`EngineRenderer::onMainWindowLifecycle`) — 백엔드마다 다른 길이라 이 단계가 있는 시나리오는 모든 백엔드에서 돈다.
     SW_AUTOMATION_STEP( windowAppSuspend, "SimulateAppSuspend", &WindowAutomationStepsInternal::runAppSuspend, AutomationStepSchema::of<AutomationAppSuspendParams>( &WindowAutomationStepsInternal::validateAppSuspend ), AutomationStepDesc{}.withBackendEvaluation( AutomationBackendEvaluation::EveryBackend ), Simulation );
+    SW_AUTOMATION_STEP( windowMemoryPressure, "SimulateMemoryPressure", &WindowAutomationStepsInternal::runMemoryPressure, AutomationStepSchema::of<AutomationMemoryPressureParams>(), AutomationStepDesc{}.withBackendEvaluation( AutomationBackendEvaluation::EveryBackend ), Simulation );
     SW_AUTOMATION_STEP( windowMessage, "PostWindowMessage", &WindowAutomationStepsInternal::runMessage, AutomationStepSchema::of<AutomationWindowMessageParams>(), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( windowSendInput, "SendInput", &WindowAutomationStepsInternal::runSendInput, AutomationStepSchema::of<AutomationSendInputParams>( &WindowAutomationStepsInternal::validateSendInput ), AutomationStepDesc{}.withDesktop(), Simulation );
     SW_AUTOMATION_STEP( windowDOMEvent, "DispatchDOMEvent", &WindowAutomationStepsInternal::runDOMEvent, AutomationStepSchema::of<AutomationDOMEventParams>(), AutomationStepDesc{}, Simulation );

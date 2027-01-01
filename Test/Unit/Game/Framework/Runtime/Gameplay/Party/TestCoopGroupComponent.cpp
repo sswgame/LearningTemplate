@@ -387,16 +387,14 @@ SW_TEST_CASE( CoopGroupComponentTest, LateJoinerGetsStateAndStrangersAreRejected
     SW_EXPECT_TRUE( static_cast<int32>( ( fixture._serverSeats._pGroup->findParty( 1 ) )->getMembers().size() ) == 0 );
 }
 
-/** @brief [CoopGroupComponentTest] 상한을 넘는 일원 수 · 표식 수 · 이름 길이는 싣지 못하고, 자리 수를 넘는 자리 번호는 받는 쪽이 거절한다 */
+/** @brief [CoopGroupComponentTest] 상한을 넘는 자리 수 · 표식 수 · 이름 길이는 싣지 못하고, 자리 수를 넘는 자리 번호는 받는 쪽이 거절한다 */
 SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
 {
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
-    PartyStateBody crowded;
+    PartyStateBody crowded; // 일원 수에는 상한이 없다(예전 상한 32)
     crowded._listSeat.resize( 1 );
-    crowded._listSeat[0]._listMember.resize( PartyComponent::kMaxMember );
+    crowded._listSeat[0]._listMember.resize( 200 );
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( crowded );
-    crowded._listSeat[0]._listMember.emplace_back();
-    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( crowded );
     PartyStateBody manySeats;
     manySeats._listSeat.resize( CoopGroupComponent::kMaxSeat + 1 );
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( manySeats );
@@ -413,14 +411,11 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
     command._memberName.push_back( 'a' );
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( command );
 
-    RaisingNetState raising;
-    raising._listStat.resize( RaisingNetState::kMaxStat );
+    RaisingNetState raising; // 능력치 가짓수에는 상한이 없다(예전 상한 32)
+    raising._listStat.resize( 200 );
     raising._fatigue = RaisingComponent::kMaxFatigue;
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetRaisingStateMessage>>( raising );
     raising._fatigue = RaisingComponent::kMaxFatigue + 1;
-    test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetRaisingStateMessage>>( raising );
-    raising._fatigue = 0;
-    raising._listStat.emplace_back();
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetRaisingStateMessage>>( raising );
 
     RaisingNetRequest request;

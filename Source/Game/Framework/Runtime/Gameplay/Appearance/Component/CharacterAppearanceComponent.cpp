@@ -1123,6 +1123,7 @@ namespace sw
         , _pEquipment{ nullptr }
         , _socketPose{}
         , _listSpawnedPart{}
+        , _listOutgoingPart{}
         , _releasedParts{}
         , _listSlotOverride{}
         , _listHiddenSlot{}
@@ -1283,6 +1284,8 @@ namespace sw
     void CharacterAppearanceComponent::onUnregister( GameObjectManager& manager )
     {
         manager.getPrimitiveRegistry().removeAssetWaiter( this );
+        if ( _meshAssembly.isAwaiting() )
+            _bAssembleScheduled = SW_TRUE; // 기다리던 메시를 버리면 물러나는 부품이 남고 새 부품은 숨은 채다 — 다시 등록한 뒤의 줄이 조립한다
         _meshAssembly.cancel();
         _assembledKey.reset(); // 메시 조립을 버렸다 — 다시 등록한 뒤의 조립은 처음부터 한다
         _firstPersonSubscription.reset();
@@ -1680,7 +1683,8 @@ namespace sw
     SpawnStateReset CharacterAppearanceComponent::resetToSpawnState()
     {
         // 줄에 선 조립은 버린다 — 꺼진 풀 오브젝트를 입히지 않고, 다시 켜진 뒤에 지금 프리셋으로 입힌다.
-        if ( _listSpawnedPart.empty() == false || _bAssembleScheduled == SW_TRUE )
+        const bool bHasParts = _listSpawnedPart.empty() == false || _listOutgoingPart.empty() == false;
+        if ( bHasParts || _bAssembleScheduled == SW_TRUE )
         {
             removeParts( true ); // 풀 반환은 틱 밖이다 — 소켓에서 떼기를 바로 한다
             _bPartsStripped = _bStarted;
@@ -1696,16 +1700,13 @@ namespace sw
     void CharacterAppearanceComponent::removeParts( bool bPool )
     {
         unlinkRigUnits();
+        reclaimOutgoingParts();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
         {
             for ( const SpawnedPart& part : _listSpawnedPart )
             {
-                GameObject* pObject = pManager->resolveGameObject( part._object );
-                if ( part._bMerged == SW_TRUE )
-                    retireMergedPart( *pManager, part );
-                else if ( pObject != nullptr )
-                    retirePart( *pManager, *pObject, part, bPool );
+                retirePart( *pManager, part, bPool );
             }
         }
         _listSpawnedPart.clear();
@@ -1719,8 +1720,19 @@ namespace sw
         _assembledKey.reset(); // 같은 차림을 다시 조립해도 부품을 다시 세운다
     }
 
-    void CharacterAppearanceComponent::retirePart( GameObjectManager& manager, GameObject& object, const SpawnedPart& spawned, bool bPool ) const
+    void CharacterAppearanceComponent::retirePart( GameObjectManager& manager, const SpawnedPart& spawned, bool bPool ) const
     {
+        if ( spawned._bMerged == SW_TRUE )
+        {
+            for ( const TComponentHandle<MeshSectionComponent>& handle : spawned._listSection )
+            {
+                CharacterAppearanceComponentInternal::removeSection( manager, getOwner(), handle, spawned._partName, _presetID );
+            }
+            return;
+        }
+        GameObject* const pObject = manager.resolveGameObject( spawned._object );
+        if ( pObject == nullptr )
+            return;
         // 프리팹에서 스폰한 소켓 부품만 풀에 넣는다 — 스킨드 · 단단한 조각 · 스프라이트는 이 컴포넌트가 만든 작은 오브젝트라 다시 세우는 비용이 작다
         // (풀 열쇠가 에셋 · 머티리얼뿐이라 구간 머티리얼을 담지 못한다). 풀이 거절하면(물리로 떨어짐) 지운다.
         using Internal       = CharacterAppearanceComponentInternal;
@@ -1728,21 +1740,30 @@ namespace sw
         if ( bPoolable )
         {
             // 염색은 이 외형이 만든 런타임 인스턴스다(`applyParameter`) — 버려서 프리팹 그대로 쉬게 한다. 꺼낸 쪽의 외형이 자기 값을 다시 입힌다.
-            Internal::forEachMesh( object, []( MeshComponent& mesh )
+            Internal::forEachMesh( *pObject, []( MeshComponent& mesh )
             { mesh.setMaterialInstance( nullptr ); } );
-            if ( manager.getSubsystem<SocketPartPoolSubsystem>().storePart( object, Internal::makePoolKey( spawned._asset, spawned._material, spawned._renderFlags ) ) )
+            if ( manager.getSubsystem<SocketPartPoolSubsystem>().storePart( *pObject, Internal::makePoolKey( spawned._asset, spawned._material, spawned._renderFlags ) ) )
                 return;
         }
-        manager.destroyGameObject( &object );
+        manager.destroyGameObject( pObject );
     }
 
-    void CharacterAppearanceComponent::retireMergedPart( GameObjectManager& manager, const SpawnedPart& spawned ) const
+    void CharacterAppearanceComponent::retireOutgoingParts( GameObjectManager& manager )
     {
-        GameObject& owner = getOwner();
-        for ( const TComponentHandle<MeshSectionComponent>& handle : spawned._listSection )
+        for ( const SpawnedPart& outgoing : _listOutgoingPart )
         {
-            CharacterAppearanceComponentInternal::removeSection( manager, owner, handle, spawned._partName, _presetID );
+            retirePart( manager, outgoing, false );
         }
+        _listOutgoingPart.clear();
+    }
+
+    void CharacterAppearanceComponent::reclaimOutgoingParts()
+    {
+        for ( SpawnedPart& outgoing : _listOutgoingPart )
+        {
+            _listSpawnedPart.push_back( std::move( outgoing ) );
+        }
+        _listOutgoingPart.clear();
     }
 
     template <typename Func>
@@ -1751,11 +1772,12 @@ namespace sw
         if ( spawned._bMerged == SW_TRUE )
         {
             // 합친 조각 i 는 부품의 i 번째 `<Section>` 이다(`makeMergePart` 순서). 합친 구간 이름은 조립이 만든 것이라 원본 구간 이름을 따로 넘긴다.
-            const ResolvedPart& part = _state.getResolved()._listPart[spawned._partIndex];
+            const vector<ResolvedPart>& listPart = _state.getResolved()._listPart;
+            const ResolvedPart* const   pPart    = spawned._partIndex < listPart.size() ? &listPart[spawned._partIndex] : nullptr; // 물러나는 부품은 해석에 없다
             for ( size_t index = 0; index < spawned._listSection.size(); ++index )
             {
                 MeshSectionComponent* pSection = manager.resolveComponent( spawned._listSection[index] );
-                const hashed_string   source   = index < part._listSection.size() ? part._listSection[index]._name : hashed_string{};
+                const hashed_string   source   = pPart != nullptr && index < pPart->_listSection.size() ? pPart->_listSection[index]._name : hashed_string{};
                 if ( pSection != nullptr )
                     func( *pSection, source ); // 아직 합친 메시를 걸기 전이면 구간 컴포넌트가 없다
             }
@@ -1881,8 +1903,11 @@ namespace sw
 
     bool CharacterAppearanceComponent::isAwaitingFit( const SpawnedPart& spawned ) const
     {
-        const bool bFitted = spawned._bSocketPart == SW_FALSE && _state.getResolved()._listPart[spawned._partIndex]._fit.empty() == false;
-        return isFitAwaited( bFitted, spawned._bBaked == SW_TRUE, _meshAssembly.isAwaiting() );
+        if ( spawned._bSocketPart == SW_TRUE || spawned._bWorn == SW_TRUE )
+            return false;
+        // 물러나는 부품이 있으면 피팅하지 않는 새 부품도 기다린다. 먼저 나타나면 옛 옷과 겹쳐 그린다.
+        const bool bWaitsForMesh = _listOutgoingPart.empty() == false || _state.getResolved()._listPart[spawned._partIndex]._fit.empty() == false;
+        return isFitAwaited( bWaitsForMesh, false, _meshAssembly.isAwaiting() );
     }
 
     bool CharacterAppearanceComponent::tryGetSocketWorldTransform( const hashed_string& fullName, float4x4& outWorldTransform ) const
@@ -1940,6 +1965,13 @@ namespace sw
             GameObject* const pObject = manager.resolveGameObject( _releasedParts.getList()[index]._object );
             if ( pObject != nullptr )
                 recordSpawnedChild( *pObject, SpawnedChildKey::make( 1, static_cast<uint32>( index ) ) );
+        }
+        // 물러나는 부품(종류 2)은 옛 해석의 차례를 들고 있으면 새 부품의 열쇠와 겹친다. 복원은 이것을 세우지 않는다.
+        for ( size_t index = 0; index < _listOutgoingPart.size(); ++index )
+        {
+            GameObject* const pObject = manager.resolveGameObject( _listOutgoingPart[index]._object );
+            if ( pObject != nullptr )
+                recordSpawnedChild( *pObject, SpawnedChildKey::make( 2, static_cast<uint32>( index ) ) );
         }
     }
 
@@ -2242,13 +2274,13 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "GT.Appearance.assemble.materials" );
             applyMaterialValues( manager, body );
-            applyVisibility( manager );
             rebuildSurface( _surface.getFitRegionCount() ); // 영역 수는 피팅 표를 읽은 뒤 `applyMeshAssembly` 가 맞춘다
             applySurface( manager, true );
         }
         registerSocketTask( body );
         ++_assembleCount;
         requestMeshAssembly( manager );
+        applyVisibility( manager ); // 메시를 기다리는 부품(`isAwaitingFit`)은 요청 뒤에야 정해진다
         applyEquipmentMotions();
         severDetachedRegions( listDetachEvent );
         // 조립이 몸에 건 값까지 담아야 다음 요청과 맞는다. 스폰하지 못한 부품이 있으면 남기지 않는다 — 다음 조립이 다시 스폰한다.
@@ -2487,6 +2519,8 @@ namespace sw
         if ( pSkinned == nullptr )
             return nullptr;
         GameObject& owner = pSkinned->getOwner();
+        if ( _assembledKey.has_value() )
+            pSkinned->setAppearDuration( Duration::zero() ); // 갈아입은 부품은 옛 부품과 한 프레임에 바뀐다. 서서히 나타나면 그동안 몸의 구멍이 비친다
         pSkinned->setSkeletonPath( part._skeleton.empty() ? string_view( body.getSkeletonPath() ) : string_view( part._skeleton.c_str() ) );
         if ( part._material.empty() == false )
             pSkinned->setMaterialPath( part._material.view() );
@@ -2584,7 +2618,11 @@ namespace sw
         bool bAllSpawned = true;
         // 남길 것을 고르고 없어진 것은 지운다. 같은 부품(주인, 이름, 에셋)은 그 오브젝트를 그대로 쓴다. 그래서 무기를 바꿔도 투구는 그대로 남는다.
         const vector<ResolvedPart>& listPart = _state.getResolved()._listPart;
-        vector<SpawnedPart>         listKeep;
+        // 몸이 바뀌면 옛 옷은 그 몸에 맞지 않는다.
+        const bool bSameBody = string_view( body.getMeshID() ) == string_view( _dynamicsBodyMesh );
+        // 메시가 걸리기 전에 옛 차림으로 돌아오면 그 오브젝트를 그대로 쓴다.
+        reclaimOutgoingParts();
+        vector<SpawnedPart> listKeep;
         listKeep.reserve( _listSpawnedPart.size() );
         vector<uint8> listPartCovered( listPart.size(), SW_FALSE );
         for ( SpawnedPart& spawned : _listSpawnedPart )
@@ -2606,10 +2644,18 @@ namespace sw
             const bool  bAlive  = spawned._bMerged == SW_TRUE || pObject != nullptr;
             if ( matched < 0 || bAlive == false )
             {
-                if ( spawned._bMerged == SW_TRUE )
-                    retireMergedPart( manager, spawned );
-                else if ( pObject != nullptr && releaseDetachedPart( manager, *pObject, spawned, listDetachEvent ) == false )
-                    retirePart( manager, *pObject, spawned, true ); // 바꾼 무기는 쉬게 해 두고 다른 캐릭터가 꺼내 쓴다
+                // 그려지던 스킨드 부품은 새 메시가 걸릴 때까지 그대로 그린다(언리얼 Mutable 의 준비 뒤 교체). 바로 지우면 몸의 구운 메시에서 그 옷이 덮던 자리가 구멍으로 보인다.
+                const bool bDrawn    = spawned._bMerged == SW_TRUE ? spawned._listSection.empty() == false : bAlive && spawned._bWorn == SW_TRUE;
+                const bool bBodyPart = bSameBody && spawned._bSocketPart == SW_FALSE;
+                if ( bBodyPart && bDrawn )
+                {
+                    spawned._partIndex = constant::InvalidIndex::kUint32; // 새 해석에는 이 부품이 없다
+                    _listOutgoingPart.push_back( std::move( spawned ) );
+                }
+                else if ( pObject == nullptr || releaseDetachedPart( manager, *pObject, spawned, listDetachEvent ) == false )
+                {
+                    retirePart( manager, spawned, true ); // 바꾼 무기는 쉬게 해 두고 다른 캐릭터가 꺼내 쓴다
+                }
                 continue;
             }
             listPartCovered[static_cast<size_t>( matched )] = SW_TRUE;
@@ -2820,14 +2866,16 @@ namespace sw
             mesh.setVisible( _bPartsVisible );
             mesh.setFirstPersonView( bFirstPerson ); // 조립이 새로 붙인 구간 컴포넌트도 지금 시점을 따른다
         } );
-        for ( SpawnedPart& spawned : _listSpawnedPart )
+        const auto applyToPart = [this, &manager, bFirstPerson]( SpawnedPart& spawned )
         {
             // 숨기는 칸의 부품은 몸이 보여도 숨긴다(1인칭의 머리 · 손 무기).
-            const hashed_string& owner        = _state.getResolved()._listPart[spawned._partIndex]._owner;
-            const bool           bVisible     = _bPartsVisible && ( owner.empty() || VectorUtil::contains( _listHiddenSlot, owner ) == false );
-            const bool           bDrawn       = bVisible && isAwaitingFit( spawned ) == false;
-            const bool           bOwnerHidden = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listFirstPersonHiddenSlot, owner );
-            const bool           bReplaced    = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listViewModelSlot, owner );
+            const hashed_string& owner    = spawned._owner;
+            const bool           bVisible = _bPartsVisible && ( owner.empty() || VectorUtil::contains( _listHiddenSlot, owner ) == false );
+            if ( isAwaitingFit( spawned ) == false )
+                spawned._bWorn = SW_TRUE;
+            const bool bDrawn       = bVisible && spawned._bWorn == SW_TRUE;
+            const bool bOwnerHidden = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listFirstPersonHiddenSlot, owner );
+            const bool bReplaced    = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listViewModelSlot, owner );
             forEachPartMesh( manager, spawned, [&spawned, bDrawn, bFirstPerson, bOwnerHidden, bReplaced]( MeshComponent& mesh, const hashed_string& /*source*/ )
             {
                 if ( spawned._renderFlags.has_value() )
@@ -2840,6 +2888,14 @@ namespace sw
             if ( bVisible && spawned._bShown == SW_FALSE )
                 restartPartDynamics( manager, spawned );
             spawned._bShown = bVisible ? SW_TRUE : SW_FALSE;
+        };
+        for ( SpawnedPart& spawned : _listSpawnedPart )
+        {
+            applyToPart( spawned );
+        }
+        for ( SpawnedPart& outgoing : _listOutgoingPart )
+        {
+            applyToPart( outgoing );
         }
     }
 
@@ -2918,6 +2974,7 @@ namespace sw
         if ( pBodyPart == nullptr || bNothingToBake )
         {
             _meshAssembly.cancel();
+            retireOutgoingParts( manager ); // 기다릴 메시가 없다
             return;
         }
 
@@ -2936,20 +2993,12 @@ namespace sw
         // 처음 합치는 몸은 합친 메시가 걸릴 때까지 그리지 않는다 — 원본 몸(LOD 없음)을 한 프레임이라도 그리면 대량 스폰이 스킨 변형 풀을 넘친다(`isMergedMeshAwaited`).
         // 소켓 작업은 조립(`registerSocketTask`)이 이 앞에서 몸 유닛에 걸었다 — 그 작업의 준비 질의가 기다림을 푼다.
         SkeletalMeshComponent* pBodyUnit = findSkinnedUnit( manager, static_cast<uint32>( _bodyPart ) );
-        if ( pBodyUnit != nullptr && isAwaitingMergedMesh() )
+        // 이미 입고 있던 몸은 숨기지 않는다. 맨몸에 합칠 옷을 처음 입혀도 걸릴 때까지 지난 모습을 그린다.
+        const bool bFirstMerge = _assembledKey.has_value() == false && isAwaitingMergedMesh();
+        if ( pBodyUnit != nullptr && bFirstMerge )
             pBodyUnit->markAnimationAssetsPending();
         // 씬의 에셋 대기 목록에 건다 — 도착 단계가 받아 걸고, 자동화의 "에셋 일 0"(`Assets.Pending`)이 그동안 사진을 미룬다(옷이 숨은 몸이 찍히지 않게).
         manager.getPrimitiveRegistry().addAssetWaiter( this, &CharacterAppearanceComponent::waitMeshAssembly );
-        // 새로 입은 피팅 부품은 베이크한 메시를 걸 때까지 숨긴다 — 피팅 전의 옷은 몸을 뚫고 나온다. 이미 베이크한 것을 그리는 부품은 다시 조립하는 동안 그대로 보인다.
-        for ( const SpawnedPart& spawned : _listSpawnedPart )
-        {
-            GameObject* pObject = manager.resolveGameObject( spawned._object );
-            if ( pObject != nullptr && isAwaitingFit( spawned ) )
-            {
-                CharacterAppearanceComponentInternal::forEachMesh( *pObject, []( MeshComponent& mesh )
-                { mesh.setVisible( false ); } );
-            }
-        }
     }
 
     bool CharacterAppearanceComponent::waitMeshAssembly( Component& component, GameSeconds /*deltaTime*/ )
@@ -3016,11 +3065,6 @@ namespace sw
             const bool bApplies   = pUnit != nullptr && mesh != nullptr;
             if ( bApplies && bUnchanged == false )
                 pUnit->setSkinSourceMesh( std::move( mesh ) );
-            for ( SpawnedPart& spawned : _listSpawnedPart )
-            {
-                if ( spawned._partIndex == partIndex && spawned._bSocketPart == SW_FALSE )
-                    spawned._bBaked = baked != nullptr ? SW_TRUE : SW_FALSE;
-            }
         }
         return bAnyBaked;
     }
@@ -3030,6 +3074,7 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Appearance.meshBuild.apply" );
         const shared_ptr<CharacterAppearanceMeshBuild> build = _meshAssembly.takeBuild();
         const CharacterAppearanceMeshBuild&            job   = *build;
+        retireOutgoingParts( manager ); // 새 메시를 걸기 전에 거둔다. 합친 옛 구간의 이름은 새 메시에 없다
         // 합친 메시가 있으면 몸 유닛에 건다. 합치지 못했으면(오류는 워커가 남겼다) 몸 원본만 그려지고 아래 부품별 길로 간다.
         SkeletalMeshComponent* pBodyUnit = _bodyPart >= 0 ? findSkinnedUnit( manager, static_cast<uint32>( _bodyPart ) ) : nullptr;
         {
