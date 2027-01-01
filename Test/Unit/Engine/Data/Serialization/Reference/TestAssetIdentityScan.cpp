@@ -523,6 +523,7 @@ SW_TEST_CASE( AssetMetaTest, MaterialRemapRoundTripsAndRejectsPaths )
                                                                         {}, { { "Body", "common/materials/body.material" } } ),
                                          "horse.glb.meta" )
                          .has_value() );
+    SW_EXPECT_LOG( "Serialization.RepeatedKey" );
     AssetMeta twiceRemap;
     SW_EXPECT_FALSE( twiceRemap.parseXML( AssetMetaTestAccess::makeText( "a/horse.glb", guid, {}, {}, { listRemap[0], listRemap[0] } ), "horse.glb.meta" ).has_value() );
 }

@@ -74,13 +74,12 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetMeta.InvalidSource", "%# has source '%#' - a source is a file name or store:<SHA-256>/<file name>", label, staged._source );
             return nullopt;
         }
-        // 리맵 줄은 GUID 참조로만 가리키고 슬롯 하나에 한 줄이다 — 경로 글이나 겹친 슬롯은 어느 머티리얼을 쓸지 둘이 된다.
+        // 리맵 줄은 GUID 참조로만 가리킨다. 겹친 슬롯은 위의 엄격한 읽기가 열쇠(`_slot`)로 거절한다.
         for ( const AssetMaterialRemap& remap : staged._listMaterialRemap )
         {
-            const bool bTwice = VectorUtil::findBy<&AssetMaterialRemap::_slot>( staged._listMaterialRemap, remap._slot ) != &remap; // 같은 슬롯의 앞 줄이 있다
-            if ( bTwice || AssetIndex::parseReferenceText( remap._material ).has_value() == false )
+            if ( AssetIndex::parseReferenceText( remap._material ).has_value() == false )
             {
-                SW_LOG_ERROR_ID( "AssetMeta.InvalidMaterialRemap", "%# remaps slot '%#' to '%#' - each slot appears once and points at a guid:<32 hex> reference", label, remap._slot, remap._material );
+                SW_LOG_ERROR_ID( "AssetMeta.InvalidMaterialRemap", "%# remaps slot '%#' to '%#' - a slot points at a guid:<32 hex> reference", label, remap._slot, remap._material );
                 return nullopt;
             }
         }

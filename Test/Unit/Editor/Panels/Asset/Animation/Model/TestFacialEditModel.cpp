@@ -179,7 +179,7 @@ SW_TEST_CASE( FacialEditModelTest, SavedRigIsWhatTheRuntimeReads )
 SW_TEST_CASE( FacialEditModelTest, RigBreakingARuleIsNotOpened )
 {
     using Internal = FacialEditModelTestInternal;
-    SW_EXPECT_LOG( "FacialRig.FacialRigEntryNeeds" );
+    SW_EXPECT_LOG( "Serialization.RepeatedKey" );
     constexpr string_view           kSameNames = "<FacialRig><_listExpression><FacialPose _name=\"Happy\" /><FacialPose _name=\"Happy\" /></_listExpression></FacialRig>";
     const test::EditorScratchDomain domain;
     const string                    validID     = Internal::writeRig( domain, "valid.facial.xml", Internal::kRig );
@@ -199,7 +199,7 @@ SW_TEST_CASE( FacialEditModelTest, RigBreakingARuleIsNotOpened )
 SW_TEST_CASE( FacialEditModelTest, RuleBreakingEditIsNotSaved )
 {
     using Internal = FacialEditModelTestInternal;
-    SW_EXPECT_LOG( "FacialRig.FacialRigEntryNeeds" );
+    SW_EXPECT_LOG( "Serialization.RepeatedKey" );
     const test::EditorScratchDomain domain;
     const string                    assetID = Internal::writeRig( domain, "renamed.facial.xml", Internal::kRig );
 

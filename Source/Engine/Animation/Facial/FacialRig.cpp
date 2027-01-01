@@ -15,26 +15,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 포즈 이름이 모두 비지 않았고 겹치지 않는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
-        bool validatePoseNames( const vector<FacialPose>& listPose, const utf8* pListName, string_view sourceLabel )
-        {
-            bool                         bValid = true;
-            unordered_set<hashed_string> uniqueSeen;
-            uniqueSeen.reserve( listPose.size() );
-            for ( size_t poseIndex = 0; poseIndex < listPose.size(); ++poseIndex )
-            {
-                const hashed_string& name = listPose[poseIndex]._name;
-                if ( name.empty() == false && uniqueSeen.insert( name ).second )
-                    continue;
-                SW_LOG_ERROR_ID( "FacialRig.FacialRigEntryNeeds", "Facial rig '%#': %# entry %# needs a unique, non-empty _name", sourceLabel, pListName, poseIndex );
-                bValid = false;
-            }
-            return bValid;
-        }
-    } // namespace
-
     bool FacialRig::postLoad( string_view sourceLabel )
     {
         // 영 벡터를 정규화하지 않도록 검사가 먼저다.
@@ -46,9 +26,7 @@ namespace sw
 
     bool FacialRig::validateFile( string_view sourceLabel ) const
     {
-        bool bValid = validatePoseNames( _listExpression, "_listExpression", sourceLabel );
-        if ( validatePoseNames( _listViseme, "_listViseme", sourceLabel ) == false )
-            bValid = false;
+        bool       bValid                = true;
         const bool bInvalidBlinkSettings = _blink._minInterval <= Duration::zero() || _blink._maxInterval < _blink._minInterval || _blink._duration <= Duration::zero();
         if ( bInvalidBlinkSettings )
         {
