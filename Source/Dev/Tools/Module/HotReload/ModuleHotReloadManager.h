@@ -22,7 +22,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Module/HotReload/DeferredLibraryUnloadQueue.h"

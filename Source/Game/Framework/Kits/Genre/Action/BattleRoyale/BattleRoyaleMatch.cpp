@@ -126,7 +126,7 @@ namespace sw
 
     void BattleRoyaleMatch::update( GameSeconds frameTime )
     {
-        for ( const StepSeconds stepTime : _stepTimer.consume( frameTime ) )
+        for ( const StepSeconds stepTime : _timestep.consume( frameTime ) )
         {
             stepFixed( stepTime );
         }
@@ -468,7 +468,7 @@ namespace sw
 
     void BattleRoyaleMatch::serializeState( StateIO& io )
     {
-        // 판 상태 · 자기장 · 난수 · 고정 걸음 타이머 · 보급 상자 · 판 시각 · 다음 보급 상자. 바닥은 칸의 `PROPERTY( Min )`. 사람 수 · 팀 검사가 판 상태를 보므로 먼저 읽는다
+        // 판 상태 · 자기장 · 난수 · 고정 걸음 누적기 · 보급 상자 · 판 시각 · 다음 보급 상자. 바닥은 칸의 `PROPERTY( Min )`. 사람 수 · 팀 검사가 판 상태를 보므로 먼저 읽는다
         io.reflected( *this );
         if ( io.isOk() == false )
             return;

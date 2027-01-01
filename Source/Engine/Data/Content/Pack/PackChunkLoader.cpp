@@ -5,7 +5,7 @@
 #include "Core/Concurrency/scoped_lock.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackManager.h"

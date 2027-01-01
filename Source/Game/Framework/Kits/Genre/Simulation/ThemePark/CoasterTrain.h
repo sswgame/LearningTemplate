@@ -6,7 +6,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
@@ -80,7 +81,7 @@ namespace sw
         float32              _distance;
         float32              _speed;
         CoasterStepCount     _stepCount;
-        FixedStepTimer       _stepTimer;
+        FixedTimestep        _timestep;
         int32                _lapCount;
         uint8                _bHasPreviousVelocity;
     };

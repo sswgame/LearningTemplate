@@ -9,9 +9,9 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/Deadline.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/IClock.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

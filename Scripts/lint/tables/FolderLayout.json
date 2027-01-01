@@ -109,6 +109,7 @@
         "Source/Core/Math/MatrixMath.h": "HLSL 철자의 값 형식 `float4x4` · `quaternion` 과 그 연산을 일부러 한 헤더에 모았다 — 형식마다 나누면 수학 include 가 형식 수만큼 는다",
         "Source/Core/Math/PackedValues.h": "압축 값 형식(`half` · `unorm` · `snorm` · `RGB10A2` …)과 그 특성 표를 일부러 한 헤더에 모았다 — 작은 값 형식을 형식마다 나누지 않는다",
         "Source/Core/Math/VectorMath.h": "벡터 값 형식 `float2` · `float3` · `float4` · `int2` · `double3` 가 기반 `VectorBase` 하나를 나눠 쓴다 — 일부러 한 헤더에 모았다",
+        "Source/Core/Time/Clock.h": "받아 쓰는 시계 셋(`IClock` · `ManualClock` · `ClockReference`)을 일부러 한 헤더에 모았다 — 계약 · 테스트 구현 · 받아 드는 값은 늘 함께 쓰이고, 형식마다 나누면 어느 것이 시계인지 파일 목록에서 흩어진다",
         "Source/Dev/Tools/Automation/AutomationRunnerParams.h": "시나리오 실행기가 반사로 읽는 단계 인자(`Automation…Params`) 묶음이다 — 단계마다 헤더를 두면 구조체 하나짜리 헤더가 수십 개가 된다",
         "Source/Dev/Tools/Automation/Interface/AutomationStepParams.h": "단계 등록 파일들이 함께 쓰는 단계 인자(`Automation…Params`) 묶음이다 — 까닭은 AutomationRunnerParams.h 와 같다",
         "Source/Editor/Base/Config/EditorPreferences.h": "`EditorPreferences.json` 의 섹션 형식 여섯(`Editor…Preferences`)을 한 헤더에 모았다 — 섹션마다 나누면 형식 하나짜리 헤더가 된다",

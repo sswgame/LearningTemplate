@@ -3,8 +3,8 @@
  * @brief 기다림을 묶는 기한입니다.
  */
 #pragma once
+#include "Core/Time/Clock.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw

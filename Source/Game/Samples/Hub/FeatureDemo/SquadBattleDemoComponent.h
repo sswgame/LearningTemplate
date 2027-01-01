@@ -11,7 +11,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -122,7 +122,7 @@ namespace sw
         PROPERTY( NoSave )
         SquadTrial _trial{};
         PROPERTY( NoSave )
-        FixedStepTimer _stepTimer{}; ///< 프레임 시간을 판의 걸음(`SquadTrial::kStepSeconds`)으로 바꾼다
+        FixedTimestep _timestep{}; ///< 프레임 시간을 판의 걸음(`SquadTrial::kStepSeconds`)으로 바꾼다
         PROPERTY( NoSave )
         uint32 _pendingButtonMask{ 0 }; ///< 다음 걸음에 넣을 누름(걸음이 없는 프레임의 누름을 잃지 않는다)
         PROPERTY( NoSave, ReadOnly, Watch = "Squad.GearDamage", Tooltip = "Damage bonus percent the worn gear gave the current round" )

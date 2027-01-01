@@ -11,7 +11,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 

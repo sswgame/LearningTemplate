@@ -7,7 +7,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 

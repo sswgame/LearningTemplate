@@ -3,7 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Time/WallClock.h"
+#include "Core/Time/DateTime.h"
 
 #include "Dev/Tools/Client/Capture/ScreenshotPath.h"
 
@@ -17,13 +17,7 @@ using namespace sw;
  */
 SW_TEST_CASE( ScreenshotPathTest, DefaultPathIsTimestampPNGUnderSaved )
 {
-    sw::LocalCalendarTime localTime{};
-    localTime._year   = 2026;
-    localTime._month  = 3;
-    localTime._day    = 7;
-    localTime._hour   = 9;
-    localTime._minute = 5;
-    localTime._second = 1;
+    const sw::DateTime localTime{ sw::CalendarDate{ 2026, 3, 7 }, 9, 5, 1 };
     SW_EXPECT_TRUE( ScreenshotPath::make( localTime ) == sw::ProcessRoots::get()._output.join( "Screenshots/20260307-090501.png" ) );
 }
 

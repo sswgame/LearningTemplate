@@ -11,7 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Spatial/PolygonTriangulationUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Framework/TestCaseRegistration.h"
 

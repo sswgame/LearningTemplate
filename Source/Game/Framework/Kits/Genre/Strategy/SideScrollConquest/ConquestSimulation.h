@@ -3,7 +3,7 @@
  * @brief 횡스크롤 정복 한 판을 진행합니다. 1차원 전선(x 레인) 위의 거점, 건물, 일꾼, 생산, 병력 훈련을 다루고,
  *        지휘관이 이끄는 부대(따라오기, 대기, 돌격, 진형 간격, 자동 전투, 지휘관 근처 사기)와 공성(성문, 성벽, 충차, 사다리)을 처리합니다.
  *        점령으로 영토와 수입이 생기고, 시간과 영토에 비례하는 반격 웨이브가 옵니다.
- * @details 시간은 고정 걸음(`FixedStepTimer`)으로만 흐르고, 유닛은 항상 같은 순서로 처리하며, 난수를 쓰지 않는다. 그래서 같은 입력이면 같은 판이 나온다.
+ * @details 시간은 고정 걸음(`FixedTimestep`)으로만 흐르고, 유닛은 항상 같은 순서로 처리하며, 난수를 쓰지 않는다. 그래서 같은 입력이면 같은 판이 나온다.
  *          플레이어는 왼쪽(작은 x)에서 오른쪽으로, 적은 오른쪽에서 왼쪽으로 진행한다. 성문은 거점의 점령 구역 바깥 가장자리(공격하는 쪽)에 있고,
  *          서 있는 동안 상대편은 지나지 못한다. 단, 그 성문에 자기편 사다리가 걸쳐 있으면 넘어간다.
  */
@@ -14,10 +14,10 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/RateAccumulator.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
-#include "Core/Time/FixedStepTimer.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -301,7 +301,7 @@ namespace sw
         vector<RespawnSpawnPoint> _listHomePoint; ///< 지휘관이 죽어 있는 동안 걸음마다 채우는 부활 자리 그릇(걸음마다 새로 만들지 않는다)
         const ConquestCatalog*    _pCatalog;
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{};
+        FixedTimestep _timestep{};
         PROPERTY( RuntimeState, Min = 0 )
         float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState )

@@ -3,9 +3,9 @@
  * @brief 초당 비율을 정수 발생으로 바꾸는 누적기입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/TimeSeconds.h"
 
 namespace sw
 {
@@ -38,10 +38,10 @@ namespace sw
         constexpr void add( float32 amount )
         {
             if ( MathUtil::isFinite( amount ) == false )
-                internal::TimeCheckUtil::reportOutOfRange( "RateAccumulator", "add needs a finite amount" );
+                RateAccumulator::reportInvalidAdd( "needs a finite amount" );
             const float32 sum = _fraction + amount;
             if ( ( -kMaxFraction <= sum && sum <= kMaxFraction ) == false )
-                internal::TimeCheckUtil::reportOutOfRange( "RateAccumulator", "add went past 2^24 - takeOne could no longer subtract one" );
+                RateAccumulator::reportInvalidAdd( "went past 2^24 - takeOne could no longer subtract one" );
             _fraction = sum;
         }
 
@@ -63,7 +63,13 @@ namespace sw
             return whole;
         }
 
-        constexpr void    reset() { _fraction = 0.0f; }
-        constexpr float32 getFraction() const { return _fraction; }
+        constexpr void reset() { _fraction = 0.0f; }
+
+    private:
+        /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
+        [[noreturn]] static void reportInvalidAdd( const utf8* pReason ) noexcept
+        {
+            SW_LOW_LEVEL_FATAL( "RateAccumulator: add %s", pReason );
+        }
     };
 } // namespace sw

@@ -7,7 +7,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Foundation/Network/Request/NetRequestClient.h"
 #include "Foundation/Network/Request/NetRequestServer.h"

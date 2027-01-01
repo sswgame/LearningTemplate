@@ -3,7 +3,7 @@
 #include "Engine/Rendering/Renderer/Interface/DeviceChangeSequence.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"

@@ -8,7 +8,7 @@
 #include "pch.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"

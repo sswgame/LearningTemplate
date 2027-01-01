@@ -3,7 +3,7 @@
 // 애플 사슬의 유효 기간이 지금 시각에서 시작하므로 애플 픽스처의 시계는 벽시계에서 출발한다. 스팀은 `TestSteamReceiptValidator.cpp`. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Network/HTTP/HTTPServer.h"

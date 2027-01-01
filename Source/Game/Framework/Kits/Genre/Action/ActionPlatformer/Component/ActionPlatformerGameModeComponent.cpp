@@ -128,8 +128,8 @@ namespace sw
         _listSpawnPoint.push_back( startPoint );
         placeBody( _startPosition );
         _hook.reset( _pCatalog->getHookSettings() );
-        _command     = ActionPlatformerPlayerCommand{};
-        _combatTimer = FixedStepTimer{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
+        _command        = ActionPlatformerPlayerCommand{};
+        _combatTimestep = FixedTimestep{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
         _combat.reset(); // 싸움을 쓰지 않는 판이나 못 연 판은 앞 판을 남기지 않는다
         _listEnemy.clear();
         if ( loadCombatData() == false )
@@ -246,7 +246,7 @@ namespace sw
         placeBody( room.has_value() ? float2{ room->_startX, room->_startY } : _startPosition );
         _playerFacing = kFacingRight;
         _hook.reset( _pCatalog->getHookSettings() );
-        _combatTimer                                      = FixedStepTimer{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
+        _combatTimestep                                   = FixedTimestep{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
         optional<ActionPlatformerCombatSimulation> combat = makeCombat();
         _combat.reset();
         if ( combat.has_value() == false )
@@ -696,7 +696,7 @@ namespace sw
         _body.update( _map, _terrain, input, worldTime );
         if ( _combat.has_value() )
         {
-            const int32 stepCount = _combatTimer.consume( worldTime ).getCount();
+            const int32 stepCount = _combatTimestep.consume( worldTime ).getCount();
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 stepCombat();

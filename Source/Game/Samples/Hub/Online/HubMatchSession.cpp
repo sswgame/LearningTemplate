@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"

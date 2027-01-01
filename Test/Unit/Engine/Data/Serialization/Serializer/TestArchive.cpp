@@ -10,7 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/VarIntUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

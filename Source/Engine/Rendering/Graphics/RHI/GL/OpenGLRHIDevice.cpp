@@ -7,8 +7,8 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/Deadline.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"

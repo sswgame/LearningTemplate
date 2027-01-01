@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 

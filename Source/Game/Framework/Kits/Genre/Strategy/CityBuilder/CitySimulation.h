@@ -14,7 +14,8 @@
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -310,7 +311,7 @@ namespace sw
         PROPERTY( NoSave )
         CityRules _settings;
         PROPERTY( RuntimeState )
-        FixedStepTimer _stepTimer{};
+        FixedTimestep _timestep{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

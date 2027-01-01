@@ -4,7 +4,7 @@
  * @details 시계를 밀지 않으면 캐시 창(한도 셈 · TTL)은 테스트 동안 닫히지 않는다. 서버 여럿이 데이터를 나누는 테스트는 `MemoryCacheData` 만 두고 서버마다 앞을 만든다.
  */
 #pragma once
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"

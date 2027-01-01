@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -134,7 +134,7 @@ namespace sw
         PROPERTY( NoSave )
         CommandMoveRunner _moveRunner{};
         PROPERTY( NoSave )
-        FixedStepTimer _moveTimer{};
+        FixedTimestep _moveTimestep{};
 
         PROPERTY( RuntimeState )
         DefenseState _defense{};

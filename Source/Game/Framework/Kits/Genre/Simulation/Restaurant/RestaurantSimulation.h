@@ -12,9 +12,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/RateAccumulator.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/FixedStepTimer.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -295,7 +295,7 @@ namespace sw
         void openDay( const hashed_string& weatherID );
         /**
          * @brief 게임 시간 @p frameTime 에 @p minutesPerSecond(게임 초당 가게 분)를 곱한 만큼 진행합니다. 닫는 시각이 지나도 안에 있는 손님은 계속 받습니다.
-         * @details 걸음 상한은 곱하기 전의 프레임 시간에 건다(`FixedStepTimer::consumeScaled`).
+         * @details 걸음 상한은 곱하기 전의 프레임 시간에 건다(`FixedTimestep::consumeScaled`).
          */
         void update( GameSeconds frameTime, float32 minutesPerSecond );
         /** @brief 손님 하나를 바로 들입니다(예약과 테스트용). 손님 id 를 반환하고, 모르는 성향이면 -1 입니다. */
@@ -432,7 +432,7 @@ namespace sw
         PROPERTY( RuntimeState )
         IngredientStock _stock{}; ///< 빌린 창고를 가리키는 채로 배치만 읽는다
         PROPERTY( RuntimeState )
-        FixedStepTimer _stepTimer{ kStepMinutes, static_cast<float32>( constant::time::kMinutesPerDay ) };
+        FixedTimestep _timestep{ kStepMinutes, static_cast<float32>( constant::time::kMinutesPerDay ) };
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

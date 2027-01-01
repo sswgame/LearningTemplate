@@ -13,7 +13,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/JSONWriter.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 

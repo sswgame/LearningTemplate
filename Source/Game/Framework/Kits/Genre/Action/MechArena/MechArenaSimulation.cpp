@@ -285,7 +285,7 @@ namespace sw
         , _pMoveCatalog{ &moveCatalog }
     {
         _match.initialize( MatchRules{}, StepSeconds{ _settings._fixedStep } );
-        _timer = FixedStepTimer( _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds );
+        _timestep = FixedTimestep( _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds );
     }
 
     optional<MechArenaSimulation> MechArenaSimulation::make( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog,
@@ -405,7 +405,7 @@ namespace sw
     {
         if ( _bStarted == SW_FALSE )
             return;
-        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
+        for ( const StepSeconds stepTime : _timestep.consume( frameTime ) )
         {
             step( stepTime );
         }
@@ -1020,7 +1020,7 @@ namespace sw
 
     void MechArenaSimulation::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 팀 이름 · 걸음 수 · 시작 · 끝 알림 · 고정 걸음 타이머(설정된 걸음으로 읽는다) · 탄(조종사 수와 견주는 검사는 조종사를 읽은 뒤 아래에서 한다)
+        io.reflected( *this ); // 팀 이름 · 걸음 수 · 시작 · 끝 알림 · 고정 걸음 누적기(설정된 걸음으로 읽는다) · 탄(조종사 수와 견주는 검사는 조종사를 읽은 뒤 아래에서 한다)
         // 판의 씨앗 — 서버 월드는 열 때마다 씨앗이 달라(`WorldSeed::makeForWorld`) 싣지 않으면 다시 읽은 판에서 기체를 바꿀 때 든 총의 퍼짐이 쓴 판과 갈린다(`equipMech`).
         io.value( _settings._seed );
         if ( io.isOk() == false )

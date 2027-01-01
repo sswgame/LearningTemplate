@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Content/ContentHash.h"

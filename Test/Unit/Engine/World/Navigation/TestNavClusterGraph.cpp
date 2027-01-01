@@ -5,7 +5,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavClusterGraph.h"

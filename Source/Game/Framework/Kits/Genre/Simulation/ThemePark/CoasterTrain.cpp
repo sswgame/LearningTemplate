@@ -79,7 +79,7 @@ namespace sw
         , _distance{ 0.0f }
         , _speed{ 0.0f }
         , _stepCount{}
-        , _stepTimer{}
+        , _timestep{}
         , _lapCount{ 0 }
         , _bHasPreviousVelocity{ SW_FALSE }
     {
@@ -96,7 +96,7 @@ namespace sw
         _previousVelocity     = float3{};
         _speed                = 0.0f;
         _stepCount            = CoasterStepCount{};
-        _stepTimer            = FixedStepTimer( _params._fixedStep, constant::time::kDefaultMaxFrameSeconds );
+        _timestep             = FixedTimestep( _params._fixedStep, constant::time::kDefaultMaxFrameSeconds );
         _lapCount             = 0;
         _bHasPreviousVelocity = SW_FALSE;
         setDistance( startDistance );
@@ -108,7 +108,7 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( _pTrack == nullptr || deltaTime <= 0.0f )
             return;
-        for ( const StepSeconds stepTime : _stepTimer.consume( frameTime ) )
+        for ( const StepSeconds stepTime : _timestep.consume( frameTime ) )
         {
             integrate( stepTime );
         }

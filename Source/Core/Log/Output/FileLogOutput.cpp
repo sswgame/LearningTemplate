@@ -137,7 +137,7 @@ namespace sw
         if ( _bOpened == SW_FALSE )
             return {};
 
-        if ( _fixedFilePath.empty() && record._hour != _lastLogHour )
+        if ( _fixedFilePath.empty() && record._localTime._hour != _lastLogHour )
         {
             if ( _pFile != nullptr )
             {
@@ -145,9 +145,10 @@ namespace sw
                 _pFile = nullptr;
             }
 
-            _lastLogHour = record._hour;
+            _lastLogHour = record._localTime._hour;
             StringBuilder<constant::buffer::kMax128> expectedFileName;
-            expectedFileName.appendFormat( "LOG_%#-%#-%#-%#_%#.txt", record._year, record._month, record._day, record._hour, Process::getSessionID() );
+            const CalendarDate&                      date = record._localTime._date;
+            expectedFileName.appendFormat( "LOG_%#-%#-%#-%#_%#.txt", date._year, date._month, date._day, record._localTime._hour, Process::getSessionID() );
             _currentLogFileName = expectedFileName.toString();
             _nextOpenAttempt    = MonotonicNanoseconds{}; // 새 이름은 바로 열어 본다
         }

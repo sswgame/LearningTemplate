@@ -4,7 +4,7 @@
 
 #include "Core/Math/SecureRandom.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"

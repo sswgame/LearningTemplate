@@ -4,7 +4,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/AABB.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"

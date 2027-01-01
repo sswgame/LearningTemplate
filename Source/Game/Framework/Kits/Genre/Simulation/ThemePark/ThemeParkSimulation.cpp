@@ -178,7 +178,7 @@ namespace sw
         _arrival.reset();
         _runningCost.reset();
         _stepCount = ParkStepCount{};
-        _stepTimer = FixedStepTimer( settings._fixedStep, settings._maxFrameTime );
+        _timestep  = FixedTimestep( settings._fixedStep, settings._maxFrameTime );
         _guestIDAllocator.restore( 1 );
         _totalVisitorCount = 0;
         _random.setSeed( settings._randomSeed );
@@ -188,7 +188,7 @@ namespace sw
 
     void ThemeParkSimulation::update( GameSeconds frameTime )
     {
-        for ( const StepSeconds stepTime : _stepTimer.consume( frameTime ) )
+        for ( const StepSeconds stepTime : _timestep.consume( frameTime ) )
         {
             stepFixed( stepTime );
         }
@@ -792,7 +792,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void ThemeParkSimulation::serializeState( StateIO& io )
     {
-        // 놀이기구(남은 운행 시간 포함) · 손님 · 경과 · 평가 · 다음 손님 번호 · 누적 방문 · 운영비 누적 · 걸음 타이머 · 난수는 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min · Max )`).
+        // 놀이기구(남은 운행 시간 포함) · 손님 · 경과 · 평가 · 다음 손님 번호 · 누적 방문 · 운영비 누적 · 걸음 누적기 · 난수는 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min · Max )`).
         io.reflected( *this );
         io.value( _settings._entryFee ); // 리플렉션 밖 값 — 입장료(설정 칸)와 1 위로 쌓일 수 있는 도착 누적
         io.validate( 0 <= _settings._entryFee );

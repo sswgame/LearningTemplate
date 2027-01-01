@@ -6,7 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Programs/OnlineLoadBot/LoadBot.h"
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"

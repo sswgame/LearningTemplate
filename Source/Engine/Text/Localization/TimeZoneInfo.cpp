@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/CalendarDate.h"
+#include "Core/Time/DateTime.h"
 
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
@@ -51,7 +51,7 @@ namespace sw
                 if ( zone._daylightRule == DaylightRule::None )
                     return false;
                 const int64 standardSeconds = static_cast<int64>( zone._standardOffsetMinutes ) * constant::time::kSecondsPerMinute;
-                const int32 year            = static_cast<int32>( CalendarDate::fromUnixDays( MathUtil::floorDivide( unixSeconds + standardSeconds, constant::time::kSecondsPerDay ) )._year );
+                const int32 year            = static_cast<int32>( DateTime::fromUnixSeconds( unixSeconds + standardSeconds )._date._year );
                 int64       startSeconds{ 0 };
                 int64       endSeconds{ 0 };
                 if ( zone._daylightRule == DaylightRule::UnitedStates )
@@ -99,29 +99,7 @@ namespace sw
     {
         const int64 unixSeconds   = MathUtil::floorDivide( unixMilliseconds, constant::time::kMillisecondsPerSecond );
         const int32 offsetMinutes = computeOffsetMinutes( unixSeconds, zone );
-        const int64 localSeconds  = unixSeconds + static_cast<int64>( offsetMinutes ) * constant::time::kSecondsPerMinute;
-        const int64 days          = MathUtil::floorDivide( localSeconds, constant::time::kSecondsPerDay );
-        const int64 secondOfDay   = localSeconds - days * constant::time::kSecondsPerDay;
-
-        const CalendarDate date = CalendarDate::fromUnixDays( days );
-
-        TextDateTime value;
-        value._year             = static_cast<int32>( date._year );
-        value._month            = static_cast<uint8>( date._month );
-        value._day              = static_cast<uint8>( date._day );
-        value._hour             = static_cast<uint8>( secondOfDay / constant::time::kSecondsPerHour );
-        value._minute           = static_cast<uint8>( secondOfDay % constant::time::kSecondsPerHour / constant::time::kSecondsPerMinute );
-        value._second           = static_cast<uint8>( secondOfDay % constant::time::kSecondsPerMinute );
-        value._utcOffsetMinutes = static_cast<int16>( offsetMinutes );
-        value._bZoned           = true;
-        return value;
-    }
-
-    int64 TimeZoneInfo::computeUnixSeconds( const TextDateTime& value )
-    {
-        const int64 days = CalendarDate{ value._year, value._month, value._day }.toUnixDays();
-        return days * constant::time::kSecondsPerDay + value._hour * constant::time::kSecondsPerHour +
-               value._minute * constant::time::kSecondsPerMinute + value._second;
+        return TextDateTime{ DateTime::fromUnixSeconds( unixSeconds + static_cast<int64>( offsetMinutes ) * constant::time::kSecondsPerMinute ), static_cast<int16>( offsetMinutes ), true };
     }
 
     string TimeZoneInfo::formatOffset( int32 offsetMinutes, bool bPadded )

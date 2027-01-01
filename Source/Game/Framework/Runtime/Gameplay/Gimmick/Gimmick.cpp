@@ -102,7 +102,7 @@ namespace sw
         , _listIntState{}
         , _listOrder{}
         , _initialState{}
-        , _timer{}
+        , _timestep{}
         , _stepIndex{ 0 }
         , _stepTime{ constant::time::kDefaultFixedStepSeconds }
         , _listTransition{}
@@ -118,7 +118,7 @@ namespace sw
         _listIntState.clear();
         _listOrder.clear();
         _initialState = GimmickState{};
-        _timer.reset();
+        _timestep.reset();
         _stepIndex = 0;
         _listTransition.clear();
     }
@@ -134,7 +134,7 @@ namespace sw
         const size_t issueBase = context.getIssues().size();
         clear();
         _stepTime = def.getStepTime() > 0.0f ? def.getStepTime() : constant::time::kDefaultFixedStepSeconds;
-        _timer    = FixedStepTimer( _stepTime, constant::time::kDefaultMaxFrameSeconds );
+        _timestep = FixedTimestep( _stepTime, constant::time::kDefaultMaxFrameSeconds );
 
         // 상태가 담을 수 있는 노드 수를 넘으면 다른 검증 전에 멈춘다(노드마다 할당하지 않는다).
         const vector<GimmickDef::NodeDef>& listNodeDef = def.getNodes();
@@ -456,7 +456,7 @@ namespace sw
     {
         if ( isBuilt() == false )
             return 0;
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             step();
@@ -466,7 +466,7 @@ namespace sw
 
     int32 Gimmick::consumeTime( GameSeconds frameTime )
     {
-        return isBuilt() ? _timer.consume( frameTime ).getCount() : 0;
+        return isBuilt() ? _timestep.consume( frameTime ).getCount() : 0;
     }
 
     void Gimmick::resetToInitial()
@@ -573,7 +573,7 @@ namespace sw
     void Gimmick::saveState( GimmickState& outState ) const
     {
         outState._stepIndex   = _stepIndex;
-        outState._accumulator = _timer.getAccumulator();
+        outState._accumulator = _timestep.getAccumulator();
         outState._listNode.resize( _listNode.size() );
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
@@ -607,7 +607,7 @@ namespace sw
     {
         SW_ASSERT( state._listNode.size() == _listNode.size() );
         _stepIndex                                 = state._stepIndex;
-        [[maybe_unused]] const bool bTimerRestored = _timer.restoreAccumulator( state._accumulator );
+        [[maybe_unused]] const bool bTimerRestored = _timestep.restoreAccumulator( state._accumulator );
         SW_ASSERT( bTimerRestored ); // 처음 상태 · 되감기 사본은 이 회로가 쓴 값이다
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
@@ -673,13 +673,13 @@ namespace sw
             return result;
 
         // 3) 옮기기: 짝이 없는 회로 노드(새로 더한 노드)는 처음 상태다. 쌓인 시간을 타이머가 거절하면(음수 · NaN · 상한 넘음) 아무것도 옮기지 않는다.
-        FixedStepTimer timer = _timer;
-        if ( timer.restoreAccumulator( state._accumulator ) == false )
+        FixedTimestep timestep = _timestep;
+        if ( timestep.restoreAccumulator( state._accumulator ) == false )
             return result;
         if ( result._match != GimmickStateMatch::Exact )
             copyState( _initialState );
         _stepIndex = state._stepIndex;
-        _timer     = timer;
+        _timestep  = timestep;
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
             if ( listSavedIndex[nodeIndex].has_value() )

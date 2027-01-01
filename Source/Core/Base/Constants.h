@@ -71,12 +71,12 @@ namespace sw::constant::time
     /** @brief 1일당 분 수입니다. */
     inline constexpr int32 kMinutesPerDay = 24 * kMinutesPerHour;
     /**
-     * @brief 고정 스텝 시뮬레이션의 기본 한 걸음(60 Hz)입니다. 고정 스텝 타이머 · 시나리오 · VFX 시계 · 키트의 결정적 세계가 따로 정하지 않을 때 쓴다.
+     * @brief 고정 스텝 시뮬레이션의 기본 한 걸음(60 Hz)입니다. 고정 스텝 누적기 · 시나리오 · VFX 시계 · 키트의 결정적 세계가 따로 정하지 않을 때 쓴다.
      * @details 예전에는 같은 `1.0f / 60.0f` 가 스무 곳에 따로 적혀 있었다. 기본을 바꾸면 결정적 재생 · 골든이 함께 바뀌므로 한 값으로 둔다.
      */
     inline constexpr float32 kDefaultFixedStepSeconds = 1.0f / 60.0f;
     /**
-     * @brief 고정 스텝 시뮬레이션이 한 프레임에 따라잡는 시간의 기본 상한(s)입니다(`FixedStepTimer::_maxFrameTime`).
+     * @brief 고정 스텝 시뮬레이션이 한 프레임에 따라잡는 시간의 기본 상한(s)입니다(`FixedTimestep::_maxFrameTime`).
      * @details 디버거 정지 · 로딩 같은 큰 프레임이 수천 번의 걸음이 되지 않게 자른다(유니티 `Time.maximumDeltaTime` 자리). 키트 열 곳이
      *          같은 `0.25f` 를 따로 적고 있었다 — 빨리 감기처럼 더 받아야 하는 세계만 자기 값을 쓴다.
      */

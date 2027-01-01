@@ -3,8 +3,8 @@
 #include "Dev/Tools/Network/HTTP/PlainHTTPClient.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/Deadline.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Network/HTTP/HTTPMessageParser.h"

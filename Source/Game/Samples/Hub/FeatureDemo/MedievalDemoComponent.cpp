@@ -62,7 +62,7 @@ namespace sw
         if ( _moveRunner.setMoves( *_pMoves ) == false )
             return false;
         _crafter.emplace( *_pRecipes );
-        _moveTimer.reset();
+        _moveTimestep.reset();
         _pendingButtons = 0;
 
         TimingWindow counter;
@@ -142,7 +142,7 @@ namespace sw
             _pendingButtons = static_cast<uint16>( _pendingButtons | kPunchButton );
         if ( pawn.wasNamedButtonTriggered( s_heavyButton ) && bHasStamina )
             _pendingButtons = static_cast<uint16>( _pendingButtons | kHeavyButton );
-        const int32 stepCount = _moveTimer.consume( frameTime ).getCount();
+        const int32 stepCount = _moveTimestep.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             InputFrame frame;

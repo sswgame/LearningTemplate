@@ -192,7 +192,7 @@ namespace sw
         _today               = RestaurantDaySummary{};
         _today._spoilageCost = _pendingSpoilageCost;
         _pendingSpoilageCost = 0;
-        _stepTimer.reset();
+        _timestep.reset();
         _listCustomer.clear();
         _listOrder.clear();
         for ( StaffMember& staff : _listStaff )
@@ -205,7 +205,7 @@ namespace sw
     void RestaurantSimulation::update( GameSeconds frameTime, float32 minutesPerSecond )
     {
         constexpr int32 kMaxStepsPerFrame = static_cast<int32>( constant::time::kMinutesPerDay / kStepMinutes ); // 한 프레임에 하루까지
-        const int32     stepCount         = _stepTimer.consumeScaled( frameTime, minutesPerSecond, kMaxStepsPerFrame ).getCount();
+        const int32     stepCount         = _timestep.consumeScaled( frameTime, minutesPerSecond, kMaxStepsPerFrame ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepFixed();
@@ -285,7 +285,7 @@ namespace sw
 
     void RestaurantSimulation::serializeState( StateIO& io )
     {
-        // 직원 · 손님 · 주문 · 스테이션 · 만족 · 결산 · 날씨 · 시각 · 버린 재료 · 다음 손님 번호 · 영업 · 조리 · 시장 · 재고 · 걸음 타이머 · 난수 · 도착 누적은 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min · Max )`).
+        // 직원 · 손님 · 주문 · 스테이션 · 만족 · 결산 · 날씨 · 시각 · 버린 재료 · 다음 손님 번호 · 영업 · 조리 · 시장 · 재고 · 걸음 누적기 · 난수 · 도착 누적은 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min · Max )`).
         io.reflected( *this );
         // 메뉴는 카탈로그의 요리마다 하나이다 — 저장한 항목은 요리 id 로 짝짓는다(감사 A-6: 요리를 더하거나 순서를 바꾼 패치 뒤에도 가격 · 켜짐이 남는다).
         // 카탈로그에서 빠진 요리의 항목은 버리고(아이템이 아니라 그 요리의 설정이다), 새 요리는 지금 값 그대로다. 이름(4) + 가격(8) + 켜짐(1)

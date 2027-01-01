@@ -119,7 +119,7 @@ namespace sw
 
         /**
          * @brief 고정 스텝 하나를 진행합니다. 접촉 이벤트는 이 스텝의 것으로 바뀝니다(`getContactEvents`).
-         * @details 가변 프레임 시간은 호출하는 쪽이 `FixedStepTimer` 로 고정 스텝 수로 바꾼다. 같은 스텝 크기와 같은 입력이면 같은 결과가 나온다.
+         * @details 가변 프레임 시간은 호출하는 쪽이 `FixedTimestep` 로 고정 스텝 수로 바꾼다. 같은 스텝 크기와 같은 입력이면 같은 결과가 나온다.
          */
         virtual void step( float32 fixedDeltaTime ) = 0;
         /**

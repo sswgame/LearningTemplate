@@ -40,7 +40,7 @@ namespace sw
     {
         _pCatalog = &catalog;
         _pBot     = &bot;
-        _timer    = FixedStepTimer{ constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultMaxFrameSeconds };
+        _timestep = FixedTimestep{ constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultMaxFrameSeconds };
         _random.setSeed( seed );
 
         const BaseballFieldDef& field     = catalog.getField();
@@ -55,7 +55,7 @@ namespace sw
         _world.addBox( float3{ minimum._x - thickness, 0.0f, minimum._y }, float3{ minimum._x, height, maximum._y }, field._fenceSurface );
         _world.addBox( float3{ maximum._x, 0.0f, minimum._y }, float3{ maximum._x + thickness, height, maximum._y }, field._fenceSurface );
 
-        _match.initialize( MatchRules{}, _timer.getStep() ); // 끝은 이닝이 정한다. 점수 · 시간 제한이 없다
+        _match.initialize( MatchRules{}, _timestep.getStep() ); // 끝은 이닝이 정한다. 점수 · 시간 제한이 없다
         _listSkill.clear();
         for ( const SportsTeamDef* const pTeam : { &home, &away } )
         {
@@ -86,7 +86,7 @@ namespace sw
 
     void BaseballMatch::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 index = 0; index < stepCount; ++index )
         {
             step();
@@ -154,7 +154,7 @@ namespace sw
     {
         if ( _match.getPhase() != MatchPhase::InProgress )
             return;
-        const StepSeconds stepTime = _timer.getStep();
+        const StepSeconds stepTime = _timestep.getStep();
         _stepCount.advance();
         _match.update();
         const BaseballInput batting  = makeInput( getBattingSide() );
@@ -374,7 +374,7 @@ namespace sw
         desc._spin          = pitch._spin;
         desc._apexClearance = pitch._apexClearance;
         _ball._position     = desc._from;
-        _ball._velocity     = _pCatalog->getBall().computeLaunchVelocity( desc, _timer.getStep() );
+        _ball._velocity     = _pCatalog->getBall().computeLaunchVelocity( desc, _timestep.getStep() );
         _ball._spin         = desc._spin;
         _ball._phase        = BallPhase::Flight;
         _carrier            = kNoPlayer;
@@ -387,8 +387,8 @@ namespace sw
 
     void BaseballMatch::updateArriveTime()
     {
-        const float32 stepSeconds = _timer.getStep().count();
-        _pCatalog->getBall().predict( _ball, _world, _timer.getStep(), Duration::fromSeconds( kPitchSeconds ), _listPath );
+        const float32 stepSeconds = _timestep.getStep().count();
+        _pCatalog->getBall().predict( _ball, _world, _timestep.getStep(), Duration::fromSeconds( kPitchSeconds ), _listPath );
         float3 previous = _ball._position;
         _arriveTime     = 0.0f;
         for ( const float3& position : _listPath )
@@ -622,10 +622,10 @@ namespace sw
     void BaseballMatch::planChase( Duration reaction )
     {
         const BaseballFieldingDef& fielding    = _pCatalog->getFielding();
-        const float32              stepSeconds = _timer.getStep().count();
+        const float32              stepSeconds = _timestep.getStep().count();
         const float32              lockTime    = _throwTimer.getRemaining();
         const float32              reach       = fielding._catchRadius * kReachShare;
-        _pCatalog->getBall().predict( _ball, _world, _timer.getStep(), Duration::fromSeconds( kChaseSeconds ), _listPath );
+        _pCatalog->getBall().predict( _ball, _world, _timestep.getStep(), Duration::fromSeconds( kChaseSeconds ), _listPath );
         float3  previous = _ball._position;
         float32 elapsed  = 0.0f;
         bool    bFalling = false;
@@ -846,7 +846,7 @@ namespace sw
         desc._to            = point + float3::Up * fielding._throwHeight;
         desc._apexClearance = MathUtil::max( fielding._minThrowApex, _pCatalog->getBall()._gravity * flight * flight * kApexShare );
         _ball._position     = desc._from;
-        _ball._velocity     = _pCatalog->getBall().computeLaunchVelocity( desc, _timer.getStep() );
+        _ball._velocity     = _pCatalog->getBall().computeLaunchVelocity( desc, _timestep.getStep() );
         _ball._spin         = float3{};
         _ball._phase        = BallPhase::Flight;
         _lastTouch          = _carrier;

@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Content/AssetID.h"

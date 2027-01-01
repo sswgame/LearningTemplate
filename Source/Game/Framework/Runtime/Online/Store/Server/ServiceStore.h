@@ -26,8 +26,8 @@
 #include "Core/Log/LogRecord.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/Deadline.h"
-#include "Core/Time/IClock.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 

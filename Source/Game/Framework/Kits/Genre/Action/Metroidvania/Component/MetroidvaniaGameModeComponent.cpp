@@ -448,7 +448,7 @@ namespace sw
         if ( enemy._strike.tryExecute( rules, health, nullopt ) )
         {
             _execution.record( enemy._position );
-            (void)_hitStop.request( HitStopClock::computeFrames( rules._hitstop, _timer.getStep().count() ) );
+            (void)_hitStop.request( HitStopClock::computeFrames( rules._hitstop, _timestep.getStep().count() ) );
             getSoundQueue().queueEvent( _enemyHitSound );
             _ink.record( enemy._position );
             if ( health.isAlive() == false )
@@ -484,7 +484,7 @@ namespace sw
             enemy._cooldown.start( _enemyInterval );
         }
         if ( bCountered || event._bSevered == SW_TRUE )
-            (void)_hitStop.request( HitStopClock::computeFrames( rules._hitstop, _timer.getStep().count() ) );
+            (void)_hitStop.request( HitStopClock::computeFrames( rules._hitstop, _timestep.getStep().count() ) );
         if ( hit._healthDamage > 0.0f )
         {
             _soul = MetroidvaniaSoulRule::gain( _soul, _pCatalog->getRules()._soulPerHit, _pCatalog->getRules()._soulMax );
@@ -763,7 +763,7 @@ namespace sw
         if ( pCue == nullptr )
             return;
         getSoundQueue().queueEvent( pSoundOverride != nullptr ? *pSoundOverride : pCue->_sound );
-        (void)_hitStop.request( HitStopClock::computeFrames( pCue->_hitstop, _timer.getStep().count() ) );
+        (void)_hitStop.request( HitStopClock::computeFrames( pCue->_hitstop, _timestep.getStep().count() ) );
         const GameObjectManager* const pManager = getOwner().getManager();
         if ( pManager != nullptr )
             rules.presentCue( type, *pManager, toAbsolute( position )._value );
@@ -1185,7 +1185,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
+        for ( const StepSeconds stepTime : _timestep.consume( frameTime ) )
         {
             if ( isMatchEnded() )
                 break;

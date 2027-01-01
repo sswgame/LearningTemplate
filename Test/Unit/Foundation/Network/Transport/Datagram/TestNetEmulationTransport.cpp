@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Foundation/Network/Transport/Datagram/INetTransport.h"
 #include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"

@@ -11,7 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Task/TaskFuture.h"
-#include "Core/Time/FrameClock.h"
+#include "Core/Time/FrameTimestep.h"
 
 #include "Dev/Tools/Automation/AutomationFrameStats.h"
 #include "Dev/Tools/Automation/AutomationStallDetector.h"
@@ -478,7 +478,7 @@ namespace sw
          */
         [[nodiscard]] bool canPackGameSteps( const InputSubsystem& input ) const;
         /**
-         * @brief 다음 호스트 프레임의 게임 걸음 수를 정해 `gv_timeScale` 에 겁니다(`AutomationStepTimeline::planGameSteps`). 프레임 끝에서 부른다 — 프레임 시계는 다음 프레임 맨 앞에서 배율을 읽는다.
+         * @brief 다음 호스트 프레임의 게임 걸음 수를 정해 `gv_timeScale` 에 겁니다(`AutomationStepTimeline::planGameSteps`). 프레임 끝에서 부른다 — `FrameTimestep` 은 다음 프레임 맨 앞에서 배율을 읽는다.
          * @details 배속은 시나리오마다 적지 않고 여기 한 곳에서 건다(`gv_scenarioTimeScale`). 건 프레임이 끝나면 `endPlannedSteps` 가 1 로 되돌린다.
          */
         void planNextFrameSteps( const InputSubsystem& input );

@@ -6,7 +6,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"

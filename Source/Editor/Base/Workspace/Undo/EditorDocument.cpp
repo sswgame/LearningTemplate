@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"

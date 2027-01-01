@@ -1776,7 +1776,7 @@ namespace sw
     void FractureBaseComponent::onPostPhysicsStep( const FixedStepContext& context )
     {
         ScenePhysicsSubsystem& physics = context.getPhysics();
-        _frameSimulatedTime += physics.getStepClock().getTimer().getStep().count();
+        _frameSimulatedTime += physics.getStepClock().getTimestep().getStep().count();
     }
 
     void FractureBaseComponent::onPhysicsFrameEnd( const FixedStepContext& context )

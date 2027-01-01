@@ -128,7 +128,7 @@ namespace
             sw::test::ReflectedFieldRead::edit<uint32>( reflected, "_nextCustomerID" )                                         = _nextCustomerID;
             sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bOpen" )                                                   = SW_TRUE;
             sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" )                              = sw::DeterministicRandom32( 9u );
-            // 재고(`IngredientStock`)도 배치 칸 하나뿐인 리플렉션 상태라 그 칸을 바꾼다. 걸음 타이머 · 도착 누적은 새 식당의 값이다
+            // 재고(`IngredientStock`)도 배치 칸 하나뿐인 리플렉션 상태라 그 칸을 바꾼다. 걸음 누적기 · 도착 누적은 새 식당의 값이다
             sw::IngredientStock& stock                                                                                                   = sw::test::ReflectedFieldRead::edit<sw::IngredientStock>( reflected, "_stock" );
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::IngredientBatch>>( stock, "_listBatch" ) = _listBatch;
             sw::StateIO io( outArchive );

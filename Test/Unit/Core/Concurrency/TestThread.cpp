@@ -12,7 +12,7 @@
 #include "Core/Diagnostics/DeadlockDetector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Module/DynamicLibrary.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Framework/ScopedAssertCapture.h"

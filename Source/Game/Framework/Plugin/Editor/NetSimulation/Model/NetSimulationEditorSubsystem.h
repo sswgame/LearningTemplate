@@ -15,7 +15,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 
 #include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
 #include "Dev/Tools/Network/Session/Interface/NetSimulationHarness.h"
@@ -142,7 +142,7 @@ namespace sw::editor
         optional<NetSimulationPreviewFraming> _framing; ///< 시작한 게임 항목의 카메라 · 바닥(`NetSimulationGameEntry::_framing`). 월드 뷰포트를 만들 때 쓴다
         unique_ptr<NetSimulationHarness>      _pHarness;
         vector<WorldView>                     _listView;
-        FixedStepTimer                        _stepTimer;     ///< 프레임 시간 → 하니스 틱 간격의 고정 스텝
+        FixedTimestep                         _timestep;      ///< 프레임 시간 → 하니스 틱 간격의 고정 스텝
         GameSeconds                           _requestedTime; ///< 탭이 그린 프레임이 요청한 진행 시간. 게임 단계가 꺼낸다
         NetSimulationLinkConditions           _conditions;    ///< 시작 설정의 회선 조건 — 늦게 붙는 클라이언트도 같은 회선이다
         uint8                                 _bViewAttached; ///< 이 프레임에 뷰포트 하나를 붙였거나 조명 환경의 부분 하나를 놓았다. `requestUpdate` 가 푼다

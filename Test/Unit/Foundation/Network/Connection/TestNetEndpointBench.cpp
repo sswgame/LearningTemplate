@@ -14,8 +14,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Clock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"

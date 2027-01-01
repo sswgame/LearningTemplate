@@ -14,6 +14,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/DateTime.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
@@ -110,7 +111,7 @@ namespace sw
                                    kMaxScenarioWallScale );
     /**
      * @brief `-gv_scenarioTimeScale=<N>`: 실행기가 그리지 않는 프레임(진행 구간 · 게임 상태만 읽는 조건 대기)에 거는 게임 배속입니다(1 = 걸지 않는다).
-     * @details 게임 걸음의 크기는 그대로이고 한 호스트 프레임에 걸음을 N 번 돈다(`FrameClock`). 걸음마다 시나리오 프레임을 세고 조건을 판정해 1 배속과 같은 걸음에서 단계가 돈다.
+     * @details 게임 걸음의 크기는 그대로이고 한 호스트 프레임에 걸음을 N 번 돈다(`FrameTimestep`). 걸음마다 시나리오 프레임을 세고 조건을 판정해 1 배속과 같은 걸음에서 단계가 돈다.
      *          호스트 프레임마다 한 번 도는 것(런타임 UI · 오디오 · 렌더 패킷)은 걸음보다 덜 돈다 — 판정이 1 배속과 같은지는 `-gv_scenarioTimeScale=1` 실행과 견준다.
      *          기본 8 은 재지 않고 정했다: 호스트 프레임 몫의 7/8 을 덜고, 16 으로 올려 더 더는 몫은 1/16 뿐인데 UI · 오디오가 걸음보다 뒤처지는 폭은 두 배다.
      */
@@ -751,10 +752,10 @@ namespace sw
         _run._pCompileBusy       = &engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator();
         _run._compileBusyAtStart = _run._pCompileBusy->getBusy( MonotonicClock::now() );
         _startedUnixMs           = WallClock::nowUnixMilliseconds().count();
-        LocalCalendarTime calendar{};
+        DateTime calendar{};
         if ( WallClock::toLocalCalendar( _startedUnixMs / constant::time::kMillisecondsPerSecond, calendar ) == false )
             return; // 달력으로 못 바꾸는 플랫폼이면 지역 시각 글은 비운다(유닉스 밀리초는 남는다)
-        utf8 arrText[LocalCalendarTime::kDisplayTextLength + 1];
+        utf8 arrText[DateTime::kDisplayTextLength + 1];
         calendar.writeDisplayText( arrText );
         _startedAt = arrText;
     }

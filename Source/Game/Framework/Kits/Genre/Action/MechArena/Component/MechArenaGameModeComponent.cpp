@@ -118,8 +118,8 @@ namespace sw
             return false;
         _simulation.emplace( std::move( *opened ) );
         requireSimulation().start();
-        _timer  = FixedStepTimer{ _rules._fixedStep, constant::time::kDefaultMaxFrameSeconds };
-        _random = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, kBotSalt ) );
+        _timestep = FixedTimestep{ _rules._fixedStep, constant::time::kDefaultMaxFrameSeconds };
+        _random   = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, kBotSalt ) );
         _listAIState.assign( static_cast<size_t>( requireSimulation().getPilotCount() ), MechArenaAIState{} );
         _command = MechInput{};
         return _session.open();
@@ -371,7 +371,7 @@ namespace sw
     void MechArenaGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         const bool bAutoPlay = isAutoPlayOn();
-        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
+        for ( const StepSeconds stepTime : _timestep.consume( frameTime ) )
         {
             if ( requireSimulation().isMatchEnded() )
                 break;

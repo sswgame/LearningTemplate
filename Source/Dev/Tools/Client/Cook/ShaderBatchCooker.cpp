@@ -33,7 +33,7 @@
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
 #include "Dev/Tools/Material/MaterialGraphCooker.h"

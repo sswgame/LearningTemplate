@@ -217,7 +217,7 @@ namespace sw
         if ( bCatalogsGiven )
             _items = ItemSources{ pItemCatalog, pRankTableCatalog, pProjectileCatalog };
         _random.setSeed( settings._seed );
-        _timer = FixedStepTimer{ settings._step, constant::time::kDefaultMaxFrameSeconds };
+        _timestep = FixedTimestep{ settings._step, constant::time::kDefaultMaxFrameSeconds };
         _listRacer.clear();
         _projectiles = ProjectileSimulation{};
         _projectiles.setPlaneNormal( float3{ 0.0f, 1.0f, 0.0f } ); // 아이템은 수평으로 날고 높이는 트랙을 따른다
@@ -352,7 +352,7 @@ namespace sw
 
     int32 KartRace::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             step();
@@ -1174,7 +1174,7 @@ namespace sw
     void KartRace::serializeState( StateIO& io )
     {
         const size_t savedBoxCount = _listItemBoxTimer.size(); // 상자 수는 트랙이 정한다
-        // 경기 걸음 수 · 들어온 수 · 최고 기록(Min 이 NaN 도 거절한다) · 첫 결승 · 상자 시간 · 순위 · 난수 · 걸음 타이머 · 카운트다운 · 단계 · 탄
+        // 경기 걸음 수 · 들어온 수 · 최고 기록(Min 이 NaN 도 거절한다) · 첫 결승 · 상자 시간 · 순위 · 난수 · 걸음 누적기 · 카운트다운 · 단계 · 탄
         io.reflected( *this );
         const int32 racerCount = static_cast<int32>( _listRacer.size() ); // 차 수는 설정이 정해 읽어도 그대로다(아래 expect)
         if ( io.isReading() && io.isOk() )
@@ -1396,7 +1396,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     KartGhostPlayer::KartGhostPlayer()
         : _motor{}
-        , _timer{}
+        , _timestep{}
         , _boostIndex{ 0 }
         , _pGhost{ nullptr }
         , _pTrack{ nullptr }
@@ -1421,7 +1421,7 @@ namespace sw
         _motor.setSettings( settings );
         _motor.setGround( &track );
         _motor.reset( ghost.getStartPosition(), ghost.getStartYaw() );
-        _timer = FixedStepTimer{ ghost.getStep(), constant::time::kDefaultMaxFrameSeconds };
+        _timestep = FixedTimestep{ ghost.getStep(), constant::time::kDefaultMaxFrameSeconds };
     }
 
     bool KartGhostPlayer::step()
@@ -1448,7 +1448,7 @@ namespace sw
 
     int32 KartGhostPlayer::advance( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         int32       stepped   = 0;
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {

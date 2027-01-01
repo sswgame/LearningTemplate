@@ -13,7 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Foundation/AsyncFile/IAsyncFileIOBackend.h"
 #include "Foundation/Base/FoundationThreadAccess.h"

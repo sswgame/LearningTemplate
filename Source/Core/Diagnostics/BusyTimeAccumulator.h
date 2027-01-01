@@ -11,8 +11,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/scoped_lock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/TimePoint.h"
 

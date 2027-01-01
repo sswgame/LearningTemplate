@@ -2,8 +2,8 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/FrameClock.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/FrameTimestep.h"
+#include "Core/Time/Clock.h"
 
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 
@@ -51,23 +51,21 @@ namespace
 
     /**
      * @brief 로딩 화면이 닫힌 뒤의 페이드 인(0.35 초, `LoadingScreenSubsystem::Settings::_fadeIn`)이 걷히기까지 돈 프레임 수입니다.
-     * @details App 처럼 프레임 시계의 실제 경과(`_unscaledDeltaTime`)로 페이드를 민다(`GameSceneSubsystem::update`). 벽시계는 프레임마다 다르게 흐르게 둔다.
+     * @details App 처럼 `FrameTimestep` 의 실제 경과(`_unscaledDeltaTime`)로 페이드를 민다(`GameSceneSubsystem::update`). 벽시계는 프레임마다 다르게 흐르게 둔다.
      */
     uint32 countFadeInFrames( float32 fixedFrameDelta, float32 timeScale, int64 wallStepMilliseconds )
     {
         ManualClock clock{ MonotonicMilliseconds{ 1000 } };
-        FrameClock  frameClock{
-            FrameClock::Params{ 0.1f, 1.0f / 60.0f, 6, 8 },
-            clock
-        };
-        frameClock.start();
+        FrameTimestep frameTimestep{ clock };
+        frameTimestep.configure( FrameTimestep::Params{ 0.1f, 1.0f / 60.0f, 6, 8 } );
+        frameTimestep.start();
         ScreenTransitionSubsystem transition;
         transition.fadeInFromBlack( Duration::fromSeconds( 0.35 ) );
         uint32 frameCount = 0;
         while ( transition.getFade().getOverlayAlpha() > 0.0f && frameCount < 1000 )
         {
             clock.advance( sw::Duration::fromMilliseconds( wallStepMilliseconds + static_cast<int64>( frameCount % 3 ) * 7 ) );
-            const FrameClock::Time frame = frameClock.advance( timeScale, RealSeconds{ fixedFrameDelta } );
+            const FrameTimestep::Time frame = frameTimestep.advance( timeScale, RealSeconds{ fixedFrameDelta } );
             transition.update( frame._unscaledDeltaTime.count() );
             ++frameCount;
         }

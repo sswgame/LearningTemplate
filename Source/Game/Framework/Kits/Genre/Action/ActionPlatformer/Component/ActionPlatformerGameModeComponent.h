@@ -18,7 +18,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -437,7 +437,7 @@ namespace sw
         PROPERTY( CustomSave )
         vector<Enemy> _listEnemy; ///< 읽는 중 씬 배치에서 다시 채우고 수를 `expect` 로 맞추므로 손 본문이 싣는다
         PROPERTY( RuntimeState )
-        FixedStepTimer _combatTimer{}; ///< 싸움은 60 Hz 걸음이다(`ActionPlatformerCombatSimulation::kFrameTime`)
+        FixedTimestep _combatTimestep{}; ///< 싸움은 60 Hz 걸음이다(`ActionPlatformerCombatSimulation::kFrameTime`)
         PROPERTY( NoSave, ReadOnly, Watch = "ActionPlatformer.TimeScale", Tooltip = "World time scale of the last tick (aim slow motion)" )
         float32 _timeScale{ 1.0f };
         PROPERTY( NoSave )

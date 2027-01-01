@@ -13,14 +13,14 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Math/Radians.h"
+#include "Core/Math/RateAccumulator.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -343,14 +343,14 @@ namespace sw
         writeCountdown( *_pArchive, inoutCountdown );
     }
 
-    void StateIO::value( FixedStepTimer& inoutTimer )
+    void StateIO::value( FixedTimestep& inoutTimestep )
     {
         if ( isReading() )
         {
-            validate( readStepTimer( *_pArchive, inoutTimer ) );
+            validate( readFixedTimestep( *_pArchive, inoutTimestep ) );
             return;
         }
-        writeStepTimer( *_pArchive, inoutTimer );
+        writeFixedTimestep( *_pArchive, inoutTimestep );
     }
 
     void StateIO::value( RateAccumulator& inoutAccumulator )
@@ -563,16 +563,16 @@ namespace sw
         outArchive << random.getState();
     }
 
-    void StateIO::writeStepTimer( Archive& outArchive, const FixedStepTimer& timer )
+    void StateIO::writeFixedTimestep( Archive& outArchive, const FixedTimestep& timestep )
     {
-        outArchive << timer.getAccumulator();
+        outArchive << timestep.getAccumulator();
     }
 
-    bool StateIO::readStepTimer( Archive& archive, FixedStepTimer& inoutTimer )
+    bool StateIO::readFixedTimestep( Archive& archive, FixedTimestep& inoutTimestep )
     {
         float32 accumulator = 0.0f;
         archive >> accumulator;
-        return archive.isError() == false && inoutTimer.restoreAccumulator( accumulator );
+        return archive.isError() == false && inoutTimestep.restoreAccumulator( accumulator );
     }
 
     void StateIO::writeCountdown( Archive& outArchive, const Countdown& countdown )

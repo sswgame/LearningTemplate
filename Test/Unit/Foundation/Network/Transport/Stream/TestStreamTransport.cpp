@@ -5,8 +5,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Clock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Foundation/Network/Transport/Stream/DelayedStreamTransport.h"
 #include "Foundation/Network/Transport/Stream/IStreamTransport.h"

@@ -206,7 +206,7 @@ namespace
             return target.readState( reading );
         }
 
-        /** @brief 첫 사람 머리의 자리입니다. 리플렉션 본문(머리 · 판 걸음 수 · 고정 걸음 타이머 · 경기) 뒤 사람 수(4) 다음이다. */
+        /** @brief 첫 사람 머리의 자리입니다. 리플렉션 본문(머리 · 판 걸음 수 · 고정 걸음 누적기 · 경기) 뒤 사람 수(4) 다음이다. */
         size_t computeFirstPlayer() const { return StateBytesTestUtil::computeReflectedBytes( _arena ) + sizeof( uint32 ); }
 
         template <typename T>

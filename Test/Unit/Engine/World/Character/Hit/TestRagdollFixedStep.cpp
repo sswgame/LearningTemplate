@@ -64,7 +64,7 @@ namespace
             }
             _manager.beginPlay();
             ScenePhysicsSubsystemTestAccess::step( getPhysics(), GameSeconds{ 0.0f } );
-            _stepSeconds = getPhysics().getStepClock().getTimer().getStep().count();
+            _stepSeconds = getPhysics().getStepClock().getTimestep().getStep().count();
         }
 
         /** @brief @p listBone 을 차례로 이은 사슬 스켈레톤입니다. */

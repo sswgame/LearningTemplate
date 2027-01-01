@@ -9,6 +9,6 @@
 #pragma once
 #include "Core/Math/Math.h"
 #include "Core/String/FormatString.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/EngineMinimal.h"

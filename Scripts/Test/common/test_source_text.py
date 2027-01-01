@@ -410,7 +410,7 @@ class TargetRuleTest(unittest.TestCase):
 
     def test_os_clock_is_denied_to_game_layers(self) -> None:
         self.require_one(MONOTONIC_CLOCK, f"{GAME}/Fake.cpp", MONOTONIC_CLOCK)
-        self.require_none(f"{GAME}/Fake.cpp", "Core/Time/IClock.h")
+        self.require_none(f"{GAME}/Fake.cpp", "Core/Time/Clock.h")
         self.require_none("Source/Engine/Fake.cpp", MONOTONIC_CLOCK)
 
     def test_configuration_folders_are_denied_to_shared_files(self) -> None:

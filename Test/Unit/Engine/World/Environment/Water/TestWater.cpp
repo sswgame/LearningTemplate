@@ -2,7 +2,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"

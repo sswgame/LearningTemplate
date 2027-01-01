@@ -321,7 +321,7 @@ namespace
             written << static_cast<uint32>( 1 );
             written << sw::vector<uint8>( kSize * kSize, _visibility );
             written << 0.0f;
-            sw::StateIOTestAccess::writeStepTimer( written, sw::FixedStepTimer{ 0.05f, 0.25f } );
+            sw::StateIOTestAccess::writeFixedTimestep( written, sw::FixedTimestep{ 0.05f, 0.25f } );
             written << _stepTicks;
             written << _winningTeam;
             written << _bMatchOver;

@@ -34,7 +34,7 @@ namespace sw
     {
         _pCatalog = &catalog;
         _pBot     = &bot;
-        _timer    = FixedStepTimer{ constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultMaxFrameSeconds };
+        _timestep = FixedTimestep{ constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultMaxFrameSeconds };
         _random.setSeed( seed );
         _clock.initialize( catalog.getPeriod() );
 
@@ -48,7 +48,7 @@ namespace sw
 
         MatchRules rules;
         rules._scoreLimit = catalog.getRules()._scoreLimit;
-        _match.initialize( rules, _timer.getStep() );
+        _match.initialize( rules, _timestep.getStep() );
         _listSkill.clear();
         for ( const SportsTeamDef* const pTeam : { &home, &away } )
         {
@@ -84,7 +84,7 @@ namespace sw
 
     void BasketballMatch::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 index = 0; index < stepCount; ++index )
         {
             step();
@@ -147,7 +147,7 @@ namespace sw
     {
         if ( _match.getPhase() != MatchPhase::InProgress )
             return;
-        const StepSeconds stepTime = _timer.getStep();
+        const StepSeconds stepTime = _timestep.getStep();
         _stepCount.advance();
         _match.update();
         updateActivePlayers();
@@ -460,7 +460,7 @@ namespace sw
 
         BallState state;
         state._position = desc._from;
-        state._velocity = _pCatalog->getBall().computeLaunchVelocity( desc, _timer.getStep() );
+        state._velocity = _pCatalog->getBall().computeLaunchVelocity( desc, _timestep.getStep() );
         state._spin     = desc._spin;
         _shotScore      = rimDistance > rules._arcRadius ? rules._outsideScore : rules._insideScore;
         _bShotLive      = SW_TRUE;
@@ -483,7 +483,7 @@ namespace sw
 
         BallState state;
         state._position = desc._from;
-        state._velocity = _pCatalog->getBall().computeLaunchVelocity( desc, _timer.getStep() );
+        state._velocity = _pCatalog->getBall().computeLaunchVelocity( desc, _timestep.getStep() );
         _bPassLive      = SW_TRUE;
         launchBall( player, state );
         pushEvent( BasketballEventType::Passed, player, 0 );
@@ -531,7 +531,7 @@ namespace sw
             _ball._position = body._position + float3::Up * handling._handHeight;
             return;
         }
-        const float32 bounce = MathUtil::abs( MathUtil::cos( _stepCount.getElapsed( _timer.getStep() ).count() / handling._carryPeriod.toSecondsFloat32() * MathUtil::kPi ) );
+        const float32 bounce = MathUtil::abs( MathUtil::cos( _stepCount.getElapsed( _timestep.getStep() ).count() / handling._carryPeriod.toSecondsFloat32() * MathUtil::kPi ) );
         const float32 height = MathUtil::lerp( _pCatalog->getBall()._radius, handling._carryHeight, bounce );
         _ball._position      = body._position + body._facing * handling._carryOffset + float3::Up * height;
     }
@@ -635,7 +635,7 @@ namespace sw
 
     void BasketballMatch::refreshLandingPoint()
     {
-        _pCatalog->getBall().predict( _ball, _world, _timer.getStep(), Duration::fromSeconds( kPredictSeconds ), _listPath );
+        _pCatalog->getBall().predict( _ball, _world, _timestep.getStep(), Duration::fromSeconds( kPredictSeconds ), _listPath );
         float3 landing  = _ball._position;
         float3 previous = _ball._position;
         for ( const float3& position : _listPath )

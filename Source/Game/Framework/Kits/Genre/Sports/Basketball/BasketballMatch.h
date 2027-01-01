@@ -17,7 +17,8 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -232,7 +233,7 @@ namespace sw
         void pushEvent( BasketballEventType type, optional<int32> player, int32 value );
 
         float3      getRimGround() const;
-        GameSeconds getChargeTime() const { return _stepCount.getElapsedSince( _chargeStartStep, _timer.getStep() ); }
+        GameSeconds getChargeTime() const { return _stepCount.getElapsedSince( _chargeStartStep, _timestep.getStep() ); }
         float32     computeRimDistance( int32 player ) const;
         /** @brief 림에서 선수 @p player 쪽을 보는 수평 방향입니다. 림 바로 밑이면 -Z 다. */
         float3 computeRimOutward( int32 player ) const;
@@ -258,7 +259,7 @@ namespace sw
         uint8 _bBotsHeld;
 
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{};
+        FixedTimestep _timestep{};
         PROPERTY( RuntimeState )
         BasketballStepCount _stepCount{};
         PROPERTY( RuntimeState )

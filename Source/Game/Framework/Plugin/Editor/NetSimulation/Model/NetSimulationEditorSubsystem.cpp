@@ -42,7 +42,7 @@ namespace sw::editor
         , _framing{}
         , _pHarness{}
         , _listView{}
-        , _stepTimer{}
+        , _timestep{}
         , _requestedTime{}
         , _conditions{}
         , _bViewAttached{ SW_FALSE }
@@ -100,7 +100,7 @@ namespace sw::editor
         }
         // 한 프레임에 `kMaxStepsPerFrame` 을 넘겨 밀린 시간은 버린다(중단점 뒤 몰아 돌지 않게). 상한에 딱 닿은 프레임의 나머지는 남도록 한 스텝 더 받는다.
         const float32 step = _pHarness->getTickInterval().toSecondsFloat32();
-        _stepTimer.configure( step, step * static_cast<float32>( kMaxStepsPerFrame + 1 ) );
+        _timestep.configure( step, step * static_cast<float32>( kMaxStepsPerFrame + 1 ) );
         (void)_pHarness->setInputFocus( 1 ); // 첫 클라이언트가 입력을 받으며 시작한다(창의 시작 단추와 `netsim.start` 가 같다). 클라이언트가 하나 이상이라 월드 1 이 있다
         SW_LOG_INFO_ID( "NetSimulation.PlayStarted", "In-process play started: %# with %# client(s)", settings._gameName, settings._clientCount );
         return {};
@@ -132,7 +132,7 @@ namespace sw::editor
         _pGame.reset();
         _framing.reset();
         _pSceneSource.reset();
-        _stepTimer.reset();
+        _timestep.reset();
         _requestedTime = GameSeconds{};
         _bViewAttached = SW_FALSE;
     }
@@ -148,7 +148,7 @@ namespace sw::editor
     {
         if ( _pHarness == nullptr )
             return 0;
-        const uint32 stepCount = static_cast<uint32>( _stepTimer.consumeScaled( _requestedTime, 1.0f, kMaxStepsPerFrame ).getCount() ); // 요청이 없으면 0 이라 쌓이지 않는다
+        const uint32 stepCount = static_cast<uint32>( _timestep.consumeScaled( _requestedTime, 1.0f, kMaxStepsPerFrame ).getCount() ); // 요청이 없으면 0 이라 쌓이지 않는다
         _requestedTime         = GameSeconds{};
         _pHarness->stepTicks( stepCount );
         return stepCount;

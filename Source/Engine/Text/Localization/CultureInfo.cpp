@@ -482,8 +482,10 @@ namespace sw
 
     string CultureInfo::formatDateTime( const TextDateTime& value, string_view pattern ) const
     {
-        string text;
-        size_t position = 0;
+        const DateTime&     dateTime = value._dateTime;
+        const CalendarDate& date     = dateTime._date;
+        string              text;
+        size_t              position = 0;
         while ( position < pattern.size() )
         {
             const utf8 character = pattern[position];
@@ -505,12 +507,12 @@ namespace sw
             }
             position += runLength;
 
-            const uint32 monthIndex = 1 <= value._month && value._month <= CultureInfoInternal::kMonthsPerYear ? static_cast<uint32>( value._month - 1 ) : 0u;
+            const uint32 monthIndex = 1 <= date._month && date._month <= CultureInfoInternal::kMonthsPerYear ? static_cast<uint32>( date._month - 1 ) : 0u;
             switch ( character )
             {
                 case 'y':
                 {
-                    const int64 year = runLength == 2 ? value._year % CultureInfoInternal::kTwoDigitYearRange : value._year;
+                    const int64 year = runLength == 2 ? date._year % CultureInfoInternal::kTwoDigitYearRange : date._year;
                     appendDigits( text, CultureInfoInternal::makePadded( year, runLength == 2 ? 2u : runLength ) );
                     break;
                 }
@@ -521,39 +523,39 @@ namespace sw
                     else if ( runLength == 3 && _listMonthAbbreviation.size() == CultureInfoInternal::kMonthsPerYear )
                         text.append( _listMonthAbbreviation[monthIndex] );
                     else
-                        appendDigits( text, CultureInfoInternal::makePadded( value._month, runLength >= 2 ? 2u : 1u ) );
+                        appendDigits( text, CultureInfoInternal::makePadded( date._month, runLength >= 2 ? 2u : 1u ) );
                     break;
                 }
                 case 'd':
                 {
-                    appendDigits( text, CultureInfoInternal::makePadded( value._day, runLength >= 2 ? 2u : 1u ) );
+                    appendDigits( text, CultureInfoInternal::makePadded( date._day, runLength >= 2 ? 2u : 1u ) );
                     break;
                 }
                 case 'H':
                 {
-                    appendDigits( text, CultureInfoInternal::makePadded( value._hour, runLength >= 2 ? 2u : 1u ) );
+                    appendDigits( text, CultureInfoInternal::makePadded( dateTime._hour, runLength >= 2 ? 2u : 1u ) );
                     break;
                 }
                 case 'h':
                 {
-                    const uint32 hour12 = value._hour % CultureInfoInternal::kHoursPerHalfDay == 0 ? static_cast<uint32>( CultureInfoInternal::kHoursPerHalfDay ) : static_cast<uint32>( value._hour % CultureInfoInternal::kHoursPerHalfDay );
+                    const uint32 hour12 = dateTime._hour % CultureInfoInternal::kHoursPerHalfDay == 0 ? static_cast<uint32>( CultureInfoInternal::kHoursPerHalfDay ) : static_cast<uint32>( dateTime._hour % CultureInfoInternal::kHoursPerHalfDay );
                     appendDigits( text, CultureInfoInternal::makePadded( hour12, runLength >= 2 ? 2u : 1u ) );
                     break;
                 }
                 case 'm':
                 {
-                    appendDigits( text, CultureInfoInternal::makePadded( value._minute, runLength >= 2 ? 2u : 1u ) );
+                    appendDigits( text, CultureInfoInternal::makePadded( dateTime._minute, runLength >= 2 ? 2u : 1u ) );
                     break;
                 }
                 case 's':
                 {
-                    appendDigits( text, CultureInfoInternal::makePadded( value._second, runLength >= 2 ? 2u : 1u ) );
+                    appendDigits( text, CultureInfoInternal::makePadded( dateTime._second, runLength >= 2 ? 2u : 1u ) );
                     break;
                 }
                 case 'a':
                 {
                     if ( _listDayPeriod.size() == 2 )
-                        text.append( _listDayPeriod[value._hour < CultureInfoInternal::kHoursPerHalfDay ? 0 : 1] );
+                        text.append( _listDayPeriod[dateTime._hour < CultureInfoInternal::kHoursPerHalfDay ? 0 : 1] );
                     break;
                 }
                 case 'z':

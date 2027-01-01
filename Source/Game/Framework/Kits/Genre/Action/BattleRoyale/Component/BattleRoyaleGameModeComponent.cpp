@@ -173,7 +173,7 @@ namespace sw
         _match.emplace( std::move( *opened ) );
         if ( prepareDrop() == false )
             return false;
-        _timer.reset();
+        _timestep.reset();
         _command     = Command{};
         _bFireQueued = SW_FALSE;
         resetField();
@@ -834,7 +834,7 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
+        for ( const StepSeconds stepTime : _timestep.consume( frameTime ) )
         {
             if ( _phase == BattleRoyalePhase::Ended )
                 break;
@@ -853,7 +853,7 @@ namespace sw
         io.header( kBattleRoyaleStateFormat );
         if ( io.isOk() == false )
             return;
-        // 씨앗 · 고정 걸음 타이머 · 난수 · 바닥 무더기는 상태 칸이라 이미 읽혀 있다(`GameModeComponent::serializeState`). 판 · 비행 경로는 그 씨앗으로 연다.
+        // 씨앗 · 고정 걸음 누적기 · 난수 · 바닥 무더기는 상태 칸이라 이미 읽혀 있다(`GameModeComponent::serializeState`). 판 · 비행 경로는 그 씨앗으로 연다.
         // 서버 월드는 열 때마다 씨앗이 달라(`WorldSeed::makeForWorld`) 싣지 않으면 다시 읽은 판의 비행 경로 · 구역이 바뀐다. 읽다 어긋나면 씨앗도 되돌린다(`GameModeComponent::readState`). 입력 명령은 싣지 않는다.
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 판도 없어 어느 쪽이든 거절이다.
         if ( io.validateFilled( _match ) == false )

@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIBindlessReadSlot.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIBindlessRegistry.h"

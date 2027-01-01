@@ -40,8 +40,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/Deadline.h"
-#include "Core/Time/IClock.h"
 
 #include "Editor/Base/Config/EditorUserFile.h"
 #include "Editor/Base/EditorSubsystem.h"

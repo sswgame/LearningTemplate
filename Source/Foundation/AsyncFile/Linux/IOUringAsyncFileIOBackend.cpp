@@ -13,7 +13,7 @@
     #include "Core/Math/MathUtil.h"
     #include "Core/Memory/Memory.h"
     #include "Core/Process/Process.h"
-    #include "Core/Time/IClock.h"
+    #include "Core/Time/Clock.h"
     #include "Core/Time/MonotonicClock.h"
 
     #include <cerrno>

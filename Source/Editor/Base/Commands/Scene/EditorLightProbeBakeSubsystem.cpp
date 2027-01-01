@@ -2,7 +2,7 @@
 
 #include "Editor/Base/Commands/Scene/EditorLightProbeBakeSubsystem.h"
 
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 

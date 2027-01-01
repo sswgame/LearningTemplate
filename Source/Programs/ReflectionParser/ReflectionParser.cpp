@@ -7,7 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/Log/Logger.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Emit/BuiltinTypeGenerator.h"

@@ -601,11 +601,11 @@ namespace sw
     }
 
     PhysicsStepClock::PhysicsStepClock()
-        : _timer{}
+        : _timestep{}
         , _stepCount{ 0 }
         , _stepSerial{ 0 }
         , _worldStepSerial{ 0 }
-        , _listClockTimer{}
+        , _listClockTimestep{}
         , _listStepGroup{}
         , _listFastClock{}
     {
@@ -613,54 +613,54 @@ namespace sw
 
     void PhysicsStepClock::configure( float32 fixedStep, float32 maxFrameTime )
     {
-        _timer.configure( fixedStep, maxFrameTime );
+        _timestep.configure( fixedStep, maxFrameTime );
     }
 
     void PhysicsStepClock::reset()
     {
-        _timer.reset();
-        _listClockTimer.clear();
+        _timestep.reset();
+        _listClockTimestep.clear();
     }
 
     PhysicsStepClock::SavedTime PhysicsStepClock::save() const
     {
         SavedTime saved;
-        saved._accumulator = _timer.getAccumulator();
+        saved._accumulator = _timestep.getAccumulator();
         saved._stepCount   = _stepCount;
-        for ( const ClockStepTimer& clockTimer : _listClockTimer )
+        for ( const ClockTimestep& clockTimestep : _listClockTimestep )
         {
-            saved._listClock.push_back( clockTimer._clock );
-            saved._listClockAccumulator.push_back( clockTimer._timer.getAccumulator() );
+            saved._listClock.push_back( clockTimestep._clock );
+            saved._listClockAccumulator.push_back( clockTimestep._timestep.getAccumulator() );
         }
         return saved;
     }
 
     bool PhysicsStepClock::restore( const SavedTime& saved )
     {
-        FixedStepTimer timer = _timer;
-        if ( saved._listClock.size() != saved._listClockAccumulator.size() || timer.restoreAccumulator( saved._accumulator ) == false )
+        FixedTimestep timestep = _timestep;
+        if ( saved._listClock.size() != saved._listClockAccumulator.size() || timestep.restoreAccumulator( saved._accumulator ) == false )
             return false;
-        vector<ClockStepTimer> listClockTimer;
+        vector<ClockTimestep> listClockTimestep;
         for ( size_t index = 0; index < saved._listClock.size(); ++index )
         {
-            listClockTimer.push_back( ClockStepTimer{ timer, saved._listClock[index], saved._stepCount } );
-            if ( listClockTimer.back()._timer.restoreAccumulator( saved._listClockAccumulator[index] ) == false )
+            listClockTimestep.push_back( ClockTimestep{ timestep, saved._listClock[index], saved._stepCount } );
+            if ( listClockTimestep.back()._timestep.restoreAccumulator( saved._listClockAccumulator[index] ) == false )
                 return false;
         }
-        _timer           = timer;
-        _stepCount       = saved._stepCount;
-        _stepSerial      = saved._stepCount;
-        _worldStepSerial = saved._stepCount;
-        _listClockTimer  = std::move( listClockTimer );
+        _timestep          = timestep;
+        _stepCount         = saved._stepCount;
+        _stepSerial        = saved._stepCount;
+        _worldStepSerial   = saved._stepCount;
+        _listClockTimestep = std::move( listClockTimestep );
         return true;
     }
 
     uint64 PhysicsStepClock::getLastStepSerial( uint16 clock ) const
     {
-        for ( const ClockStepTimer& clockTimer : _listClockTimer )
+        for ( const ClockTimestep& clockTimestep : _listClockTimestep )
         {
-            if ( clockTimer._clock == clock )
-                return clockTimer._lastStepSerial;
+            if ( clockTimestep._clock == clock )
+                return clockTimestep._lastStepSerial;
         }
         return _worldStepSerial; // 세계보다 빠르지 않은 시계는 모두 세계 묶음이다
     }
@@ -670,29 +670,29 @@ namespace sw
         clocks.collectFasterClocks( _listFastClock );
         VectorUtil::removeIf( _listFastClock, [&physics]( uint16 clock )
         { return ScenePhysicsSubsystemInternal::hasComponentOnClock( physics, clock ) == false; } );
-        VectorUtil::removeIf( _listClockTimer, [this]( const ClockStepTimer& clockTimer )
-        { return VectorUtil::contains( _listFastClock, clockTimer._clock ) == false; } );
+        VectorUtil::removeIf( _listClockTimestep, [this]( const ClockTimestep& clockTimestep )
+        { return VectorUtil::contains( _listFastClock, clockTimestep._clock ) == false; } );
         // 새로 빨라진 시계는 세계 누적기를 이어받는다 — 1 배속으로 돌던 바디의 스텝 차례가 그대로다.
         for ( const uint16 clock : _listFastClock )
         {
             bool bFound = false;
-            for ( const ClockStepTimer& clockTimer : _listClockTimer )
+            for ( const ClockTimestep& clockTimestep : _listClockTimestep )
             {
-                if ( clockTimer._clock == clock )
+                if ( clockTimestep._clock == clock )
                     bFound = true;
             }
             if ( bFound == false )
-                _listClockTimer.push_back( ClockStepTimer{ _timer, clock, _worldStepSerial } );
+                _listClockTimestep.push_back( ClockTimestep{ _timestep, clock, _worldStepSerial } );
         }
 
         _listStepGroup.clear();
         // 세계 바디는 세계 걸음에만 돈다. 빠른 시계에 물리가 없으면 그 추가 걸음에는 아무 묶음도 돌지 않는다.
         const bool bWorldRunning = clocks.isSteppedOut( SceneTimeClocks::kWorldClock ) == false;
-        _listStepGroup.push_back( StepGroup{ &_timer, &_worldStepSerial, frameTime.count(), 0, SceneTimeClocks::kWorldClock, bWorldRunning } );
-        for ( ClockStepTimer& clockTimer : _listClockTimer )
+        _listStepGroup.push_back( StepGroup{ &_timestep, &_worldStepSerial, frameTime.count(), 0, SceneTimeClocks::kWorldClock, bWorldRunning } );
+        for ( ClockTimestep& clockTimestep : _listClockTimestep )
         {
-            _listStepGroup.push_back( StepGroup{ &clockTimer._timer, &clockTimer._lastStepSerial, clocks.computeStepDelta( clockTimer._clock, frameTime ).count(), 0,
-                                                 clockTimer._clock, clocks.isSteppedOut( clockTimer._clock ) == false } );
+            _listStepGroup.push_back( StepGroup{ &clockTimestep._timestep, &clockTimestep._lastStepSerial, clocks.computeStepDelta( clockTimestep._clock, frameTime ).count(), 0,
+                                                 clockTimestep._clock, clocks.isSteppedOut( clockTimestep._clock ) == false } );
         }
     }
 
@@ -702,7 +702,7 @@ namespace sw
         for ( StepGroup& group : _listStepGroup )
         {
             if ( group._bRunning )
-                group._stepCount = static_cast<uint32>( group._pTimer->consume( GameSeconds{ group._deltaTime } ).getCount() );
+                group._stepCount = static_cast<uint32>( group._pTimestep->consume( GameSeconds{ group._deltaTime } ).getCount() );
             maxStepCount = MathUtil::max( maxStepCount, group._stepCount );
         }
         return maxStepCount;
@@ -1683,7 +1683,7 @@ namespace sw
             pPendingRestore->apply( *this );
         _pCollider2DSweep->sweep( _pScene2D.get(), _contacts );
 
-        const float32 fixedStep    = _stepClock.getTimer().getStep().count();
+        const float32 fixedStep    = _stepClock.getTimestep().getStep().count();
         const uint32  subStepCount = _stepClock.consumeFrameTime();
         if ( subStepCount > 0 )
             _deferredStep = PhysicsDeferredStep::None;
@@ -1740,7 +1740,7 @@ namespace sw
         for ( const PhysicsStepClock::StepGroup& group : _stepClock.getGroups() )
         {
             if ( group._bRunning )
-                (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameEnd, _stepClock.makeContext( *this, group, fixedStep, 0, group._pTimer->getAlpha() ), freeze );
+                (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameEnd, _stepClock.makeContext( *this, group, fixedStep, 0, group._pTimestep->getAlpha() ), freeze );
         }
         _poseWrites.apply( freeze );
         // 이벤트는 여기서 나눠 주지 않는다 — `FlushPostPhysics` 단계의 `ScenePhysicsEventsSubsystem` 가 부른다(파일 머리말).

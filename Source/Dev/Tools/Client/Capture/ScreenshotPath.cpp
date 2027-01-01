@@ -7,13 +7,14 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/DateTime.h"
 #include "Core/Time/WallClock.h"
 
 namespace sw
 {
-    AbsolutePath ScreenshotPath::make( const LocalCalendarTime& localTime )
+    AbsolutePath ScreenshotPath::make( const DateTime& localTime )
     {
-        utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
+        utf8 arrFileName[DateTime::kFileNameTextLength + 1];
         localTime.writeFileNameText( arrFileName );
         StringBuilder<constant::buffer::kMax32> fileName;
         fileName.appendFormat( "%#.png", arrFileName );

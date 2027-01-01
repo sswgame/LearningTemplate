@@ -4,7 +4,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Foundation/Network/Transport/Stream/WebSocketAcceptTransport.h"
 #include "Foundation/Network/Transport/Stream/WebSocketProtocol.h"

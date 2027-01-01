@@ -16,7 +16,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Spatial/BVHTree3D.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Spatial/BVHTree3DTestAccess.h"

@@ -10,7 +10,7 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"

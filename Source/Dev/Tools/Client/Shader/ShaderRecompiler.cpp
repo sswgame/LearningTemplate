@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"

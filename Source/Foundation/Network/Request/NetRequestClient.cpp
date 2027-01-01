@@ -3,7 +3,7 @@
 #include "Foundation/Network/Request/NetRequestClient.h"
 
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Request/StreamMessageEndpoint.h"

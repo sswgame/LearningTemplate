@@ -75,7 +75,7 @@ namespace sw
         _glideGravity   = 0.0f;
         _bBoostQueued   = SW_FALSE;
         _bJumpQueued    = SW_FALSE;
-        _timer.reset();
+        _timestep.reset();
         _eventBuffer.clear();
     }
 
@@ -211,8 +211,8 @@ namespace sw
 
     int32 KinematicVehicleMotor::advance( const KinematicVehicleInput& input, GameSeconds frameTime )
     {
-        const FixedStepTimer::StepRange stepRange = _timer.consume( frameTime );
-        KinematicVehicleInput           stepInput = input;
+        const FixedTimestep::StepRange stepRange = _timestep.consume( frameTime );
+        KinematicVehicleInput          stepInput = input;
         // 화면이 고정 걸음보다 빠르면 걸음이 없는 프레임이 있다 — 그 프레임의 눌림을 다음 걸음까지 둔다(캐릭터 컨트롤러의 점프 대기 · `KartRace::setInput` 과 같다).
         _bBoostQueued = _bBoostQueued == SW_TRUE || input._bBoostPressed != SW_FALSE ? SW_TRUE : SW_FALSE;
         _bJumpQueued  = _bJumpQueued == SW_TRUE || input._bJumpPressed != SW_FALSE ? SW_TRUE : SW_FALSE;

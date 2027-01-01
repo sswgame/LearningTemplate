@@ -14,7 +14,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Gameplay/Behavior/FlagName.h"
@@ -236,7 +236,7 @@ namespace sw
         vector<int32>                                     _listIntState;
         vector<uint32>                                    _listOrder; ///< 평가 순서. 고리를 끊는 노드가 먼저 온다
         GimmickState                                      _initialState;
-        FixedStepTimer                                    _timer;
+        FixedTimestep                                     _timestep;
         uint32                                            _stepIndex;
         float32                                           _stepTime;
         RingBuffer<OutputTransition, kTransitionCapacity> _listTransition; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)

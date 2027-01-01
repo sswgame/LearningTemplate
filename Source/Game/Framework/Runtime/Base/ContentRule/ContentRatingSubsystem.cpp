@@ -6,7 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/CalendarDate.h"
+#include "Core/Time/DateTime.h"
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
@@ -180,7 +180,7 @@ namespace sw
         const ContentRuleCatalog* const pCatalog = findCatalog();
         if ( pCatalog == nullptr )
             return false;
-        const CalendarDate today = CalendarDate::fromUnixDays( ContentRatingSubsystemInternal::getUnixSeconds() / constant::time::kSecondsPerDay );
+        const CalendarDate today = DateTime::fromUnixSeconds( ContentRatingSubsystemInternal::getUnixSeconds() )._date;
         if ( _profile.submitBirthDate( birthYear, birthMonth, today, pCatalog->getBands() ) == false )
             return false;
         save();

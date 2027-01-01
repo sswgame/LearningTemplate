@@ -8,8 +8,8 @@
 #include "pch.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Clock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Programs/OnlineLoadBot/LoadBot.h"
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"

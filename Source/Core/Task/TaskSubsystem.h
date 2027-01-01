@@ -24,7 +24,7 @@
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
 #include "Core/Task/WorkStealingDeque.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw

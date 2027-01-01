@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Platform/Input/InputSubsystem.h"

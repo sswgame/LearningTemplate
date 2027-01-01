@@ -16,7 +16,7 @@
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
 #include "Core/Identity/SlotHandle.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Transport/Stream/IStreamTransport.h"

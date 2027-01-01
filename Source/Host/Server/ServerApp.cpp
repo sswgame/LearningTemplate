@@ -37,7 +37,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Time/FrameClock.h"
+#include "Core/Time/FrameTimestep.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Frame/EngineFrameListener.h"

@@ -23,6 +23,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/DateTime.h"
 #include "Core/Time/WallClock.h"
 
 #include "Framework/ScopedAllocationCount.h"
@@ -208,10 +209,7 @@ namespace
     {
         sw::LogRecord record{};
         record._formatted = pText;
-        record._year      = 2099;
-        record._month     = 1;
-        record._day       = 2;
-        record._hour      = hour;
+        record._localTime = sw::DateTime{ sw::CalendarDate{ 2099, 1, 2 }, hour, 0, 0 };
         record._level     = level;
         return record;
     }
@@ -658,10 +656,10 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
     SW_REQUIRE_EQUAL( size_t( 1 ), pCapturing->_listFormatted.size() );
     const sw::string& line = pCapturing->_listFormatted[0];
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( line, ".042] [Test] [Info] [tick=10] - moment" ), line.c_str() );
-    sw::LocalCalendarTime calendar;
+    sw::DateTime calendar;
     SW_REQUIRE_TRUE( sw::WallClock::toLocalCalendar( event._metadata._time.toSeconds(), calendar ) );
     sw::fixed_string<sw::constant::buffer::kMax64> expectedTime;
-    formatstring( expectedTime, "%04d-%02d-%02d %02d:%02d:%02d.042", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
+    formatstring( expectedTime, "%04d-%02d-%02d %02d:%02d:%02d.042", calendar._date._year, calendar._date._month, calendar._date._day, calendar._hour, calendar._minute, calendar._second );
     SW_EXPECT_EQUAL( sw::string_view( expectedTime.c_str() ), sw::string_view( listEntry[0]._timeText ) );
 }
 

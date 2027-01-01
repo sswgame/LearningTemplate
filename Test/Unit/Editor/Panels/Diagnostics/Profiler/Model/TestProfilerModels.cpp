@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePointFwd.h"
 
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerCallNode.h"

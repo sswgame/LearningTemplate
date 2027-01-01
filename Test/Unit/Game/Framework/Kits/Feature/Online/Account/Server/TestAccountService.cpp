@@ -6,7 +6,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"

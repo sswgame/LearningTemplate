@@ -13,7 +13,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -157,7 +157,7 @@ namespace sw
         void                   hookFish( int32 player );
         void                   reelIn( int32 player, FishingEventType reason );
         const FishingRivalDef& getRivalDef( int32 player ) const;
-        StepSeconds            getStep() const { return _timer.getStep(); }
+        StepSeconds            getStep() const { return _timestep.getStep(); }
 
     private:
         PROPERTY( RuntimeState )
@@ -169,7 +169,7 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{};
+        FixedTimestep _timestep{};
         PROPERTY( RuntimeState )
         MatchState _match{};
     };

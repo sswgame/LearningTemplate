@@ -5,7 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/CalendarDate.h"
+#include "Core/Time/DateTime.h"
 
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
@@ -207,6 +207,6 @@ namespace sw::editor
 
     CalendarDate LeaderboardEditModel::toDate( UnixMilliseconds time )
     {
-        return CalendarDate::fromUnixDays( MathUtil::floorDivide( time.toSeconds(), constant::time::kSecondsPerDay ) );
+        return DateTime::fromUnixSeconds( time.toSeconds() )._date;
     }
 } // namespace sw::editor

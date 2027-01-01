@@ -12,7 +12,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"

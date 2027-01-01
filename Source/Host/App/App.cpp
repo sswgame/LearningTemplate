@@ -5,7 +5,7 @@
  * 소유권: App 은 최상위 창 콜백과 부팅 열(`HostLaunch` — Engine · 게임 호스트 루프 · 호스트 서비스)만 들고, 나머지 엔진 핵심 로직은 모두 Engine 에 맡깁니다.
  *
  * @details App 이 직접 아는 것은 네 가지로 제한합니다. 부팅 순서, 창, 프레임 순서, 그리고 호스트 ↔ 모듈 콜백 연결입니다.
- *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 게임 호스트 루프(`GameHostLoop` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
+ *          시간 정책은 FrameTimestep, 장치 교체 · 다시 만들기와 모듈 수명은 게임 호스트 루프(`GameHostLoop` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
  *          개발 전용 몫(에디터 호스트 모듈 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IDevToolsModule` — Server 와 같이 쓴다)이
  *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `App::runHeadlessCommandlets` 다.
  *          자동화가 찾아야 하는 호스트 객체(핫 리로드 컨트롤러)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::EngineScopeUtil::findSubsystem<T>()` 로 찾게 합니다.
@@ -22,7 +22,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
-#include "Core/Time/FrameClock.h"
+#include "Core/Time/FrameTimestep.h"
 
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Base/Frame/EngineFrameListener.h"
@@ -136,9 +136,9 @@ namespace sw
         }
 
         /** @brief 엔진 설정에서 프레임 시간 정책 값을 꺼냅니다(값의 출처는 `Config/Engine/EngineConfig.json` 하나다). */
-        static FrameClock::Params makeFrameClockParams( const EngineConfig& config )
+        static FrameTimestep::Params makeFrameTimestepParams( const EngineConfig& config )
         {
-            FrameClock::Params params;
+            FrameTimestep::Params params;
             params._maxFrameDeltaTime    = config._maxFrameDeltaTime;
             params._fixedDeltaTime       = config._fixedDeltaTime;
             params._maxFixedStepPerFrame = config._maxFixedStepPerFrame;
@@ -197,10 +197,10 @@ namespace sw
         [[nodiscard]] FramePacer::PacingInputs makeFramePacingInputs() const;
         /**
          * @brief 배속이 1 을 넘는 프레임의 남은 게임 걸음을 돌립니다. 마지막 걸음의 씬 틱 · 렌더는 부른 쪽의 `Engine::update` 가 합니다.
-         * @param step `FrameClock::advance` 가 준 첫 걸음입니다(게임 업데이트를 이미 받았다).
+         * @param step `FrameTimestep::advance` 가 준 첫 걸음입니다(게임 업데이트를 이미 받았다).
          * @return 마지막 걸음입니다. 걸음 처리기가 앞 걸음 뒤에서 프레임을 닫았으면 비어 있습니다(돈 걸음의 씬 틱이 이미 끝났다).
          */
-        [[nodiscard]] optional<FrameClock::Time> runExtraGameSteps( FrameClock::Time step );
+        [[nodiscard]] optional<FrameTimestep::Time> runExtraGameSteps( FrameTimestep::Time step );
         /**
          * @brief 지난 걸음의 패킷을 소켓에 실은 뒤 결정적 실행의 시계를 한 걸음 밉니다(`DeterministicRunSubsystem::advanceFrameClock`).
          * @return 프레임 장벽(여러 프로세스 실행)에서 다른 프로세스가 같은 시각을 아직 끝내지 않았으면 false 입니다. 걸음을 돌지 않고 다시 부릅니다.
@@ -225,7 +225,7 @@ namespace sw
         /** @brief 주 창입니다(관찰 포인터). 소유자는 엔진 범위의 `MainWindowSubsystem` 이라 엔진 종료 때 창이 파괴된다. `ensureMainWindow` 가 채운다. */
         GenericWindow* _pWindow;
 
-        FrameClock _frameClock;
+        FrameTimestep _frameTimestep;
         /** @brief 런타임 UI 의 호스트 훅(스크린 리더 · 끝내기)입니다. 호스트 서비스 `RuntimeUIBinding`(`initialize` 가 더한다)가 세우고 내린다. */
         UIPlatformBinding _uiPlatformBinding;
 
@@ -255,9 +255,9 @@ namespace sw
     {
         using Step = FrameStep<Frame>;
 
-        App&             _app;
-        FrameClock::Time _frameTime{};          ///< 이번 프레임의 시간(`advanceClock` 이 정한다)
-        bool             _bKeepRunning{ true }; ///< 루프를 끝낼 때면 false
+        App&                _app;
+        FrameTimestep::Time _frameTime{};          ///< 이번 프레임의 시간(`advanceClock` 이 정한다)
+        bool                _bKeepRunning{ true }; ///< 루프를 끝낼 때면 false
 
         /** @brief 창 메시지를 처리하고, 표면이 살아 있으면 프레임 하나를 돕니다. */
         void runLoopPass();
@@ -286,7 +286,7 @@ namespace sw
     App::App()
         : _launch{}
         , _pWindow{ nullptr }
-        , _frameClock{}
+        , _frameTimestep{}
         , _uiPlatformBinding{}
         , _sceneViewCameraProvider{}
         , _configReloadedSubscription{}
@@ -378,7 +378,7 @@ namespace sw
         if ( pRunningDevToolsModule != nullptr && pRunningDevToolsModule->startAutomation( *pCommandLine ) == false )
             return false;
 
-        _frameClock.configure( makeFrameClockParams( *pEngineConfig ) );
+        _frameTimestep.configure( makeFrameTimestepParams( *pEngineConfig ) );
         // 에디터가 Config/ 를 감시해 다시 읽으면(ConfigSubsystem::reloadConfigFile) 프레임 시간 정책도 따라간다.
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &App::onConfigReloaded, this ) );
 
@@ -624,7 +624,7 @@ namespace sw
         if ( _app._bRenderPaused == SW_TRUE )
         {
             _app._bRenderPaused = SW_FALSE;
-            _app._frameClock.start();
+            _app._frameTimestep.start();
         }
         return GameStepFlow::Continue;
     }
@@ -647,8 +647,8 @@ namespace sw
         if ( tryAdvanceRunClock() == false )
             return GameStepFlow::EndFrame; // 다른 프로세스를 기다리는 동안 창 메시지를 처리하고 다시 온다
         const float32 timeScale = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().get();
-        _frameTime              = _app._frameClock.advance( timeScale, RealSeconds{ DeterministicRunUtil::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
-        if ( _app._frameClock.isStepCapped() && _app._bStepCapLogged == SW_FALSE )
+        _frameTime              = _app._frameTimestep.advance( timeScale, RealSeconds{ DeterministicRunUtil::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
+        if ( _app._frameTimestep.isStepCapped() && _app._bStepCapLogged == SW_FALSE )
         {
             _app._bStepCapLogged = SW_TRUE;
             SW_LOG_WARNING_ID( "App.GameStepCapped", "게임 배속 %#배가 한 프레임 걸음 상한(EngineConfig _maxGameStepPerFrame)에 잘려 상한 배수까지만 빨라집니다", timeScale );
@@ -717,7 +717,7 @@ namespace sw
         GameHostLoop&   hostLoop   = *_app.getHostLoop();
         const SceneTick sceneTick  = hostLoop.getFrameState()._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause;
         // 씬 틱이 선(에디터 일시정지) 프레임은 걸음을 늘리지 않는다.
-        const optional<FrameClock::Time> lastStep = sceneTick == SceneTick::Run ? _app.runExtraGameSteps( _frameTime ) : optional<FrameClock::Time>{ _frameTime };
+        const optional<FrameTimestep::Time> lastStep = sceneTick == SceneTick::Run ? _app.runExtraGameSteps( _frameTime ) : optional<FrameTimestep::Time>{ _frameTime };
         // 걸음 처리기가 닫은 프레임은 돈 걸음의 씬 틱이 끝났다 — 다시 틱하면 조건이 선 걸음보다 한 걸음 더 간다.
         if ( lastStep.has_value() )
             gameEngine.update( lastStep->_deltaTime, hostLoop.getViews(), _app._sceneViewCameraProvider, sceneTick );
@@ -760,9 +760,9 @@ namespace sw
         return engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
     }
 
-    optional<FrameClock::Time> App::runExtraGameSteps( FrameClock::Time step )
+    optional<FrameTimestep::Time> App::runExtraGameSteps( FrameTimestep::Time step )
     {
-        /** @brief `FrameClock::runPendingSteps` 가 부르는 일을 엔진 · 게임 호스트 루프에 잇습니다. */
+        /** @brief `FrameTimestep::runPendingSteps` 가 부르는 일을 엔진 · 게임 호스트 루프에 잇습니다. */
         struct GameStepHost
         {
             Engine&       _engine;
@@ -779,10 +779,10 @@ namespace sw
                 {
                 }
             }
-            void updateGameStep( const FrameClock::Time& time ) { _hostLoop.updateGameFrame( time._fixedDeltaTime, time._fixedStepCount, time._deltaTime ); }
+            void updateGameStep( const FrameTimestep::Time& time ) { _hostLoop.updateGameFrame( time._fixedDeltaTime, time._fixedStepCount, time._deltaTime ); }
         };
         GameStepHost host{ _launch.getEngine(), *getHostLoop() };
-        return _frameClock.runPendingSteps( step, host );
+        return _frameTimestep.runPendingSteps( step, host );
     }
 
     bool App::beginMainLoop()
@@ -794,7 +794,7 @@ namespace sw
 
         if ( IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule() )
             pDevToolsModule->onMainLoopEntered();
-        _frameClock.start();
+        _frameTimestep.start();
 
         // 페이서는 주 창 서비스가 든다 — 창(`_pWindow`)을 그 서비스에서 받았으므로 여기서 없으면 결함이다.
         MainWindowSubsystem* const pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
@@ -862,7 +862,7 @@ namespace sw
         const ConfigSubsystem* pConfigManager = _launch.getEngine().getConfigSubsystem();
         const EngineConfig*    pEngineConfig  = pConfigManager != nullptr ? pConfigManager->getConfig<EngineConfig>() : nullptr;
         if ( pEngineConfig != nullptr )
-            _frameClock.configure( makeFrameClockParams( *pEngineConfig ) );
+            _frameTimestep.configure( makeFrameTimestepParams( *pEngineConfig ) );
     }
 
     bool App::onWindowMessage( const NativeWindowEvent& event )

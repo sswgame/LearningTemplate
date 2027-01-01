@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Time/WallClock.h"
+#include "Core/Time/DateTime.h"
 
 #include "Engine/Base/EngineMinimal.h"
 
@@ -124,7 +124,7 @@ namespace sw
     {
         BugReport                     _report;                      ///< info.txt 에 쓸 값(메모, 씬, 백엔드, 빌드, 게임, 카메라)
         AbsolutePath                  _root;                        ///< BugReport 폴더들의 루트(엔진에서는 `BugReports`)
-        LocalCalendarTime             _localTime{};                 ///< 폴더 이름의 시각
+        DateTime                      _localTime{};                 ///< 폴더 이름의 시각
         AbsolutePath                  _logFilePath;                 ///< log.txt 로 복사할 이 프로세스의 로그 파일(`ILogBackend::getLogFilePath`). 비면 건너뛴다
         string                        _executableName;              ///< 재현 명령의 실행 파일 이름(이 프로세스의 `FileUtil::getExecutablePath` 파일 이름 — 타깃마다 다르다)
         string                        _backendFlag;                 ///< 재현 명령의 백엔드 플래그(쿠킹 표의 명령줄 이름 `dx12` · `wgpu`, `RHIBackendCommandLine::findName`). 장치가 없으면 빔

@@ -4,7 +4,7 @@
 
 #include "Core/String/fixed_string.h"
 #include "Core/Time/Deadline.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePointFwd.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryProtocol.h"

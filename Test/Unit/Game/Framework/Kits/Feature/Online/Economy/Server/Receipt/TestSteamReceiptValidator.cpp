@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePointFwd.h"
 
 #include "Engine/Network/HTTP/HTTPServer.h"

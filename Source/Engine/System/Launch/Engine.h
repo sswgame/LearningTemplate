@@ -50,7 +50,7 @@ namespace sw
     class TaskSubsystem;
     class TypeRegistry;
     class IEngineUI;
-    enum class GameStepFlow : uint8; // Core/Time/FrameClock.h
+    enum class GameStepFlow : uint8; // Core/Time/FrameTimestep.h
     class GameTimeScaleSubsystem;
 
     /**
@@ -122,7 +122,7 @@ namespace sw
         void beginFrame( GameSeconds deltaTime, RealSeconds unscaledDeltaTime );
         /**
          * @brief 게임 걸음 하나의 엔진 쪽(에셋 도착 · 스트리밍 · 씬 전환 · 이벤트 · 씬 틱)만 렌더 없이 진행합니다.
-         * @details 배속이 1 을 넘는 프레임은 게임 걸음이 여러 번이다(`FrameClock::nextStep`). 마지막 걸음은 `update` 가, 그 앞 걸음은 이 함수가 맡는다.
+         * @details 배속이 1 을 넘는 프레임은 게임 걸음이 여러 번이다(`FrameTimestep::nextStep`). 마지막 걸음은 `update` 가, 그 앞 걸음은 이 함수가 맡는다.
          *          프레임에 한 번뿐인 것(입력의 눌림 · 뗌, 실제 경과)은 첫 걸음이 쓰고, `update` 의 씬 틱까지 가린다.
          * @return 걸음 처리기(`GameTimeScaleSubsystem::registerStepHandler`)가 이 걸음 뒤에서 프레임을 닫았으면 `GameStepFlow::EndFrame` 입니다 — 호스트는 남은 걸음을 버리고 `update` 를 `SceneTick::Done` 으로 부른다.
          */
