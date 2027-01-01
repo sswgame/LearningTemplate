@@ -101,7 +101,7 @@ namespace sw
         /** @brief 발급한 시리얼과 세대로 `Accepted` 결과를 만듭니다. */
         [[nodiscard]] RHITransferSubmit makeAccepted( uint64 serial ) const { return RHITransferSubmit::makeAccepted( serial, _generation ); }
 
-        /** @brief 1 ~ @p serial 이 모두 끝났음을 알립니다. 워터마크는 올라가기만 합니다. */
+        /** @brief 1 ~ @p serial 이 모두 끝났음을 알립니다. 워터마크는 올라가기만 하고, 장치를 잃은 뒤에는 그대로입니다(끝나지 않은 티켓이 `Ready` 가 되지 않게). */
         void advanceWatermark( uint64 serial );
 
         /** @brief 연속으로 끝난 시리얼의 끝입니다. 어느 스레드에서나 읽습니다. */
@@ -186,7 +186,8 @@ namespace sw
 
         /**
          * @brief 앞에서부터 `isDone( probe )` 가 참인 동안 `retire( probe )` 로 놓고 줄에서 빼며, 마지막으로 뺀 시리얼까지 워터마크를 올립니다. 기다리지 않습니다.
-         * @return 새로 끝난 제출이 있으면 true 입니다.
+         *        장치를 잃었으면 Probe 만 놓고 워터마크는 그대로입니다(`RHITransferSerials::advanceWatermark`).
+         * @return 뺀 제출이 있으면 true 입니다.
          */
         template <typename IsDoneFn, typename RetireFn>
         bool retireDone( IsDoneFn&& isDone, RetireFn&& retire )
@@ -204,7 +205,7 @@ namespace sw
             return doneSerial != 0;
         }
 
-        /** @brief 장치가 쉬었다(`waitIdle`). 남은 Probe 를 모두 `retire` 로 놓고 마지막 시리얼까지 워터마크를 올립니다. */
+        /** @brief 장치가 쉬었다(`waitIdle`). 남은 Probe 를 모두 `retire` 로 놓고 마지막 시리얼까지 워터마크를 올립니다. 대기가 실패해 장치를 잃었으면 놓기만 합니다. */
         template <typename RetireFn>
         void retireAll( RetireFn&& retire )
         {

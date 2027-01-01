@@ -81,6 +81,8 @@ namespace sw
         ConstantBufferSlotAllocator _allocator  SW_GUARDED_BY( _mutex );
         RetireList<RetiredSlice> _listRetired   SW_GUARDED_BY( _mutex ); ///< 놓은 구간(키는 `RHIFrameFenceRing::getReuseKey`)
         vector<RHIBufferHandle> _listPageBuffer SW_GUARDED_BY( _mutex ); ///< 페이지 번호마다 RHI 버퍼(닫힌 번호는 0)
+        vector<RetiredSlice>                    _listReadyScratch;       ///< `write`(렌더 스레드)가 회수한 구간. 용량을 남긴다
+        vector<RHIBufferHandle>                 _listClosedPageScratch;  ///< `write` 가 닫은 페이지. 용량을 남긴다
         const RHIFrameFenceRing&                _frameFenceRing;
         mutable mutex                           _mutex;
     };

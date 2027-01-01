@@ -1744,8 +1744,13 @@ namespace sw
     RHISubmitResult IRHIDevice::fillFromRegions( const RHICheckedBufferRegions& regions )
     {
         // 채우기의 원본 자리는 앞 조각 크기의 합이다(`RHICheckedBufferFill::check`). 조각 수와 목적 자리는 그대로다.
+        // 큰 갱신은 프레임마다 온다 — 조각 배열도 `_listFillScratch` 처럼 꺼내 쓰고 돌려놓는다.
         vector<RHIBufferCopyRegion> listRegion;
-        listRegion.reserve( regions.getRegionCount() );
+        {
+            scoped_lock<mutex> lock{ _fillScratchMutex };
+            listRegion.swap( _listFillRegionScratch );
+        }
+        listRegion.clear();
         uint32 filledBytes = 0;
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
@@ -1753,7 +1758,7 @@ namespace sw
             listRegion.push_back( RHIBufferCopyRegion{ filledBytes, region._destinationOffset, region._sizeBytes } );
             filledBytes += region._sizeBytes;
         }
-        const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&regions]( void* pDestination )
+        const RHIBufferFillDelegate fill   = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&regions]( void* pDestination )
         {
             constexpr uint64 kBlockBytes = kParallelUploadBytes / 4u; // 한 블록이 16 us 쯤이다
             const uint64     totalBytes  = regions.getTotalBytes();
@@ -1763,7 +1768,12 @@ namespace sw
             EngineThreadAccess::parallelFor( static_cast<uint32>( MathUtil::divideAndRoundUp( totalBytes, kBlockBytes ) ), ParallelSchedule::byCost(), [&regions, totalBytes, pByte]( uint32 start, uint32 end )
             { regions.packRangeTo( pByte, start * kBlockBytes, MathUtil::min( totalBytes, end * kBlockBytes ) ); } );
         } );
-        return fillBufferNative( RHICheckedBufferFill::check( regions.getBuffer(), findBufferAccessBytesNative( regions.getBuffer() ), listRegion.data(), static_cast<uint32>( listRegion.size() ), fill, "updateBufferRegions" ) );
+        const RHISubmitResult       result = fillBufferNative( RHICheckedBufferFill::check( regions.getBuffer(), findBufferAccessBytesNative( regions.getBuffer() ), listRegion.data(), static_cast<uint32>( listRegion.size() ), fill, "updateBufferRegions" ) );
+        {
+            scoped_lock<mutex> lock{ _fillScratchMutex };
+            _listFillRegionScratch.swap( listRegion );
+        }
+        return result;
     }
 
     IRHIDevice::BufferUploadRoute IRHIDevice::acceptBufferUpload( RHIBufferHandle buffer, const utf8* pWhat )

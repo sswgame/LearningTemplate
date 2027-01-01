@@ -1840,9 +1840,10 @@ namespace sw
         };
 
     private:
-        mutex                              _fillScratchMutex;                  ///< `_listFillScratch` 를 꺼내고 돌려놓는 동안만 쥔다
-        RHIBackend                         _shaderTargetFormat{};              ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
-        vector<FillBlock> _listFillScratch SW_GUARDED_BY( _fillScratchMutex ); ///< `fillBufferNative` 기본 구현의 임시 배열. 용량을 남긴다
+        mutex                                              _fillScratchMutex;                  ///< 아래 임시 배열 둘을 꺼내고 돌려놓는 동안만 쥔다
+        RHIBackend                                         _shaderTargetFormat{};              ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
+        vector<FillBlock> _listFillScratch                 SW_GUARDED_BY( _fillScratchMutex ); ///< `fillBufferNative` 기본 구현의 임시 배열. 용량을 남긴다
+        vector<RHIBufferCopyRegion> _listFillRegionScratch SW_GUARDED_BY( _fillScratchMutex ); ///< `fillFromRegions` 의 조각 배열. 용량을 남긴다
 
         unique_ptr<DeferredHandleQueue>      _pDeferredHandleQueue;
         unique_ptr<BindlessReservationQueue> _pBindlessReservationQueue;

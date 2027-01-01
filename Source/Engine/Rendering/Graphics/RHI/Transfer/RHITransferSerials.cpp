@@ -24,6 +24,9 @@ namespace sw
 
     void RHITransferSerials::advanceWatermark( uint64 serial )
     {
+        // 잃은 장치의 "끝남" 은 GPU 가 거기를 지났다는 뜻이 아니다(실패한 대기 뒤의 `retireAll`, 손실과 함께 풀리는 WebGPU 큐 완료). 백엔드마다 보지 않고 여기서 막는다.
+        if ( isLost() )
+            return;
         _watermark.fetch_max( serial, std::memory_order_acq_rel );
     }
 

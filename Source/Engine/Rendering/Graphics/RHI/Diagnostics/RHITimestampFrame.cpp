@@ -46,23 +46,23 @@ namespace sw
         return static_cast<int64>( static_cast<float64>( tick ) * nanosPerTick );
     }
 
-    int64 RHITimestampFrame::computeComputeQueueTickOffset( const vector<QueueClockSample>& listSample, uint64 gpuFrequency, uint64 cpuFrequency, Duration sameClockTolerance )
+    int64 RHITimestampFrame::computeComputeQueueTickOffset( const QueueClockSample ( &arrSample )[kQueueClockSampleCount], uint64 gpuFrequency, uint64 cpuFrequency,
+                                                            Duration sameClockTolerance )
     {
-        const bool bNoFrequency = gpuFrequency == 0 || cpuFrequency == 0;
-        if ( listSample.empty() || bNoFrequency )
+        if ( gpuFrequency == 0 || cpuFrequency == 0 )
             return 0;
-        vector<int64> listOffset;
-        listOffset.reserve( listSample.size() );
-        for ( const QueueClockSample& sample : listSample )
+        int64 arrOffset[kQueueClockSampleCount]{};
+        for ( uint32 sampleIndex = 0; sampleIndex < kQueueClockSampleCount; ++sampleIndex )
         {
+            const QueueClockSample& sample = arrSample[sampleIndex];
             // 틱 자체는 float64 정밀도(53 비트)를 넘을 수 있다 — 차이만 부동소수로 바꾼다(부호 없는 뺄셈 뒤 부호로 읽는다).
             const int64   cpuDelta         = static_cast<int64>( sample._computeCPUTick - sample._graphicsCPUTick );
             const int64   gpuDelta         = static_cast<int64>( sample._computeGPUTick - sample._graphicsGPUTick );
             const float64 expectedGPUDelta = static_cast<float64>( cpuDelta ) * static_cast<float64>( gpuFrequency ) / static_cast<float64>( cpuFrequency );
-            listOffset.push_back( static_cast<int64>( expectedGPUDelta ) - gpuDelta );
+            arrOffset[sampleIndex]         = static_cast<int64>( expectedGPUDelta ) - gpuDelta;
         }
-        VectorUtil::sort( listOffset );
-        const int64    offset     = listOffset[listOffset.size() / 2u];
+        VectorUtil::sort( arrOffset );
+        const int64    offset     = arrOffset[kQueueClockSampleCount / 2u];
         const Duration offsetTime = Duration::fromSeconds( MathUtil::abs( static_cast<float64>( offset ) ) / static_cast<float64>( gpuFrequency ) );
         return offsetTime <= sameClockTolerance ? 0 : offset;
     }

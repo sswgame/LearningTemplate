@@ -208,8 +208,7 @@ namespace sw
         struct TransferFence
         {
             atomic<uint8>    _bDone{ SW_FALSE };
-            atomic<uint8>    _bFailed{ SW_FALSE };
-            WebGPURHIDevice* _pDevice{ nullptr }; ///< 읽기 매핑 콜백이 결과 표를 찾는 장치(업로드 표지는 쓰지 않는다)
+            WebGPURHIDevice* _pDevice{ nullptr }; ///< 콜백이 결과 표를 찾고 실패를 손실로 알리는 장치
             uint64           _serial{ 0 };        ///< 읽기 매핑 콜백이 결과를 찾는 시리얼
         };
 
