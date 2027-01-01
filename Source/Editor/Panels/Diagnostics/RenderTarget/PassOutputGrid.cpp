@@ -139,7 +139,8 @@ namespace sw::editor
 
     void PassOutputPixelProbe::drawToggle( const utf8* pAutomationTag )
     {
-        if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##pixelProbe", _bEnabled != SW_FALSE, SW_EDITOR_ICON( "Locate" ), SW_LOCKEY( "EditorRenderTarget", "PixelProbeTip" ) } ) )
+        // 앞 단추의 줄에 잇는 일을 여기서 한다 — 부르는 툴바가 따로 부르던 `SameLine` 을 씬 뷰가 빠뜨려 툴바가 두 줄이 됐고 뷰가 그만큼 낮아졌다.
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Icon, "##pixelProbe", _bEnabled != SW_FALSE, SW_EDITOR_ICON( "Locate" ), SW_LOCKEY( "EditorRenderTarget", "PixelProbeTip" ) } ) )
             _bEnabled = _bEnabled != SW_FALSE ? SW_FALSE : SW_TRUE;
         EditorAutomationTags::record( pAutomationTag );
     }

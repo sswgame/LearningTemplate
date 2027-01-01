@@ -240,9 +240,10 @@ namespace sw::editor
         const ImGuiContext* const pContext = ImGui::GetCurrentContext();
         const ImGuiWindow* const  pWindow  = ImGui::FindWindowByID( windowID );
         const bool                bShown   = pWindow != nullptr && pWindow->WasActive && pWindow->Hidden == false;
-        if ( bShown == false || pWindow->DockIsActive == false )
+        if ( bShown == false )
             return false;
         // 도크 노드는 이번 프레임의 도크스페이스가 이미 놓았다. 탭이 바뀌었거나 노드가 움직였으면 지난 그림이 제자리가 아니다.
+        // `DockIsActive` 로 묻지 않는다 — 노드에 창이 하나면 도크스페이스가 내려 두고 그 창의 `Begin` 이 올린다(ImGui 1.93.1 `DockNodeUpdate`).
         const ImGuiDockNode* const pNode   = pWindow->DockNode;
         const bool                 bInNode = pNode != nullptr && pNode->HostWindow != nullptr && pNode->VisibleWindow == pWindow;
         if ( bInNode == false )

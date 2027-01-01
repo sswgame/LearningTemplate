@@ -181,7 +181,6 @@ namespace sw::editor
                 GameViewModel::setDebugDrawShown( bDebugDrawShown == false );
             EditorAutomationTags::record( "gameView.debugDraw" );
 
-            ImGui::SameLine();
             _pixelProbe.drawToggle( "gameView.pixelProbe" );
 
             if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ), SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) ) ) )

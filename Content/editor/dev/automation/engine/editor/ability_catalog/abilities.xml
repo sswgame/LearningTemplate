@@ -20,8 +20,7 @@
   </Ability>
 
   <AbilitySet id="Healer">
-    <Ability id="GA_Heal" input="1"/>
-    <Ability id="GA_Missing" input="2"/>
+    <Ability id="GA_Missing" input="1"/>
   </AbilitySet>
 
   <AbilityCue tag="AbilityCue.Heal">
