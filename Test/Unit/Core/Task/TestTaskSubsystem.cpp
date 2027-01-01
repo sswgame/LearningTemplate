@@ -1272,6 +1272,7 @@ SW_TEST_CASE( TaskManagerTest, TaskGroupWaitOnMainRunsOnlyItsOwnGroup )
 /**
  * @brief 큐에서 꺼내는 워커와 준비 목록에서 가져가는 대기 스레드가 겨뤄도 그룹의 태스크는 한 번씩만 돈다
  * @details 변이: `_bClaimed` 로 가르지 않으면 같은 태스크가 두 번 돌고 남은 수가 어긋난다. 같은 그룹을 이어 쓰므로 준비 목록에 낡은 항목이 남는 것도 여기서 진다.
+ *          대기 스레드가 권리를 참조보다 먼저 가져가면 풀로 돌아간 노드를 되살려 멎거나 죽는다.
  */
 SW_TEST_CASE( TaskManagerTest, TaskGroupWaitRacingWorkersRunsEachTaskOnce )
 {

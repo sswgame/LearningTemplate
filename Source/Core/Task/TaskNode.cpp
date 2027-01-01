@@ -74,11 +74,20 @@ namespace sw
             TaskGroupReadyItem* const pItem = _listReady[index - 1];
             // 목록에 있는 동안은 큐의 참조가 살아 있다 — 큐에서 꺼낸 쪽도 이 잠금으로 목록에서 뺀 뒤에야 놓는다.
             if ( pItem->_pParallelGroup != nullptr )
+            {
                 pItem->_pParallelGroup->_refCount.fetch_add( 1, std::memory_order_relaxed );
-            else if ( pItem->_pNode->_bClaimed.exchange( true, std::memory_order_acq_rel ) )
-                continue; // 큐에서 꺼낸 쪽이 이겼고 곧 목록에서 뺀다
+            }
             else
-                pItem->_pNode->retain();
+            {
+                // 실행할 권리보다 참조를 먼저 잡는다. 권리를 먼저 가져가면 큐에서 꺼낸 쪽이 곧바로 진 것을 보고 큐의 참조(마지막일 수 있다)를 놓아, 풀로 돌아간 노드를 여기서 되살린다.
+                TaskNode* const pNode = pItem->_pNode;
+                pNode->retain();
+                if ( pNode->_bClaimed.exchange( true, std::memory_order_acq_rel ) )
+                {
+                    pNode->release(); // 큐에서 꺼낸 쪽이 이겼고 곧 목록에서 뺀다(그쪽 참조가 남아 있어 마지막이 아니다)
+                    continue;
+                }
+            }
             VectorUtil::removeAtSwapTracked( _listReady, *pItem, &TaskGroupReadyItem::_listIndex, constant::InvalidIndex::kUint32 );
             return pItem;
         }
