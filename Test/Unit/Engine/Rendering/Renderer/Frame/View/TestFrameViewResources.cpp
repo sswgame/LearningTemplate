@@ -262,6 +262,41 @@ SW_TEST_CASE( FrameViewResourcesTest, UndrawnViewPreparesOneAttachmentPerCall )
 }
 
 /**
+ * @brief [FrameViewResourcesTest] 새 렌더 텍스처 뷰(CCTV)는 첨부를 프레임마다 하나씩 만들며 첫 그리기를 미룬다. 화면 사각형 · 찍는 뷰 · 이미 그린 뷰는 미루지 않는다
+ * @details 변이: `canWaitForAttachments` 가 출력 종류 · 찍는 번호 · 기록을 보지 않으면 뒤 셋이, `advanceFirstDraw` 가 늘 true 면 첫 부름의 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, NewRenderTextureViewWaitsForItsAttachments )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    const FrameViewResources::ViewPassSceneState sceneState{};
+    FrameViewTarget&                             view = fixture._view;
+
+    const auto advance = [&]
+    { return fixture._viewResources.advanceFirstDraw( view, float4x4::Identity, sceneState, fixture._aliasPlan ); };
+    view._output._type = RenderViewOutputType::ScreenRect;
+    SW_EXPECT_TRUE( advance() );
+    view._output._type  = RenderViewOutputType::RenderTexture;
+    view._captureSerial = 1u;
+    SW_EXPECT_TRUE( advance() );
+    view._captureSerial = 0u;
+    SW_EXPECT_TRUE( view._transientPool.isEmpty() ); // 미루지 않는 뷰의 첨부는 그리는 길이 만든다
+
+    SW_EXPECT_FALSE( advance() );
+    SW_EXPECT_EQUAL( view._transientPool.getAll().size(), size_t{ 1 } );
+    bool bReady = false;
+    for ( uint32 frameIndex = 0; frameIndex < 256u && bReady == false; ++frameIndex )
+    {
+        bReady = advance();
+    }
+    SW_EXPECT_TRUE( bReady );
+    SW_EXPECT_FALSE( fixture.select( sceneState ) ); // 첫 그리기가 새로 만들 첨부가 없다
+
+    view.beginViewHistory();
+    SW_EXPECT_FALSE( view.canWaitForAttachments() );
+}
+
+/**
  * @brief [FrameViewResourcesTest] 블룸을 끈 뷰 · 후처리를 끈 뷰에는 피라미드 · 합성 패스와 그 타깃이 없다. 합성이 품질로 빠진 디퍼드도 피라미드를 만들지 않고, 톤맵 체인이 블룸을 읽는 포워드는 품질과 무관하게 만든다.
  * @details 변이: 표 XML 의 BloomDownsample · BloomUpsample 줄에서 `_viewCondition` 을 지우면 포워드 블룸 끔의 단언이, `CullWhenUnconsumed` 를 지우면 품질 0 디퍼드의 단언이 진다.
  */

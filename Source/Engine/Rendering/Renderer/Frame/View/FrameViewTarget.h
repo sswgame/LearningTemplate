@@ -339,6 +339,11 @@ namespace sw
         /** @brief 그리라는 요청을 받고 아직 그리지 못했으면 true 입니다(이번 프레임의 그리기가 끝난 뒤 — `FrameRenderer::getConvergenceSample` 이 읽는다). */
         bool isDrawPending() const { return _bDrawPending == SW_TRUE && _bRenderThisFrame == SW_FALSE; }
         /**
+         * @brief 이 풀로 아직 그리지 않았고 첫 그림을 몇 프레임 미뤄도 되는 뷰면 true 입니다(첨부를 나눠 만든다 — `FrameViewResources::advanceFirstDraw`).
+         * @details 렌더 텍스처만이다. 그리기 전의 내용이 정해져 있다(0 또는 앞 그림). 화면 사각형 · 호스트 타깃은 한 프레임이라도 비면 화면에 보이고, 찍는 뷰는 그림을 기다리는 게임이 면마다 그만큼 늦는다.
+         */
+        bool canWaitForAttachments() const { return _bHasHistory == SW_FALSE && _output._type == RenderViewOutputType::RenderTexture && _captureSerial == 0; }
+        /**
          * @brief 이번 프레임 그린 시간 누적을 사진 앞 정착이 기다려야 하면 true 입니다. 기록 첨부가 쌓였고, 갱신 주기를 낮춰 그릴 때마다 기록을 버리는 뷰가 아니다.
          *        정착은 이런 뷰 모두의 정지 프레임 · 지터 위상을 기다린다(`FrameRenderer::getConvergenceSample`).
          */

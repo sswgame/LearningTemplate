@@ -13,6 +13,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/DevCallTable.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -766,6 +767,12 @@ namespace sw
         const PassSelectionResult result = applyViewPassSelection( view, viewProj, sceneState, aliasPlan, {}, 1u );
         view._skyCache._listPassValid.clear(); // 고르기는 하늘 LUT 를 이번에 구웠다고 적는다. 그리지 않았으니 지운다 — 남기면 첫 그림이 빈 LUT 를 읽는다
         return result._bTargetsChanged == SW_FALSE;
+    }
+
+    bool FrameViewResources::advanceFirstDraw( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState, const RenderGraphAliasPlan& aliasPlan )
+    {
+        const bool bAtOnce = view.canWaitForAttachments() == false || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        return bAtOnce || prepareNextAttachment( view, viewProj, sceneState, aliasPlan );
     }
 
     bool FrameViewResources::ensureViewCullBuffers( FrameViewTarget& view )

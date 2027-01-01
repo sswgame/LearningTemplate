@@ -137,6 +137,12 @@ namespace sw
          */
         [[nodiscard]] bool prepareNextAttachment( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState, const RenderGraphAliasPlan& aliasPlan );
         /**
+         * @brief 추가 뷰의 첫 그리기를 한 걸음 나아가게 합니다. 이번 프레임에 그려도 되면 true, 첨부를 하나 만들었고 더 남았을 수 있으면 false 입니다(그리지 않고 다음 프레임에 다시 부른다).
+         * @details 기다릴 수 있는 뷰(`FrameViewTarget::canWaitForAttachments`)만 나눈다. 결정적 실행은 나누지 않는다 — 첫 그림의 프레임이 첨부 수에 매이지 않게 한다.
+         *          여러 뷰가 함께 새로 생기면 뷰마다 하나씩이다. 크기가 같은 뷰는 텍스처를 나눠 써(`SharedTransientTexturePool`) 나란히 나아가도 새로 만드는 것은 대개 하나다.
+         */
+        [[nodiscard]] bool advanceFirstDraw( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState, const RenderGraphAliasPlan& aliasPlan );
+        /**
          * @brief 고르기(셋업) 때는 모르고 기록 때 정해지는 두 패스를 뷰 계획에서 뺍니다. 실행기(`FrameGraphExecutor::registerViewResources`)가 계획을 고르기 앞에 부른다.
          * @details 두 패스 모두 컬러 첨부를 쓰지 않아 첨부 할당 · 원본 잇기는 고르기의 결과 그대로다.
          * @param bLateOcclusionRegistered 이 뷰에 뒤 단계 자원을 등록했다(`FramePassExecutor::registerViewGraphResources` — 앞 단계가 차례를 적었는지는 프레임 그래프가 정한다). 아니면 `LateOcclusion` 이 빠진다.
