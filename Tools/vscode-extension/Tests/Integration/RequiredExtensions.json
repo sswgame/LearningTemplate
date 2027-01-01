@@ -1,0 +1,5 @@
+{
+    "ClangdAssist": ["llvm-vs-code-extensions.vscode-clangd-"],
+    "LaunchArgs": ["ms-vscode.cmake-tools-"],
+    "ShaderAssist": ["antaalt.shader-validator-"]
+}

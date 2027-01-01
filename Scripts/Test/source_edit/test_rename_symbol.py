@@ -841,11 +841,11 @@ class TextReaderTest(unittest.TestCase):
         assert self._find({"Source/A.cpp": 'arguments.addText( "type", name );\n', **table}) == []   # 메시지를 모르면 보지 않는다
 
     def test_tool_scripts_read_existing_names(self) -> None:
-        """1bdb1e1da17: `Tools` 의 JS 가 정규식 · 원소 이름으로 읽던 C++ 상수와 파이프라인 원소가 옛 글로 남았다."""
+        """1bdb1e1da17: `Tools` 의 확장이 정규식 · 원소 이름으로 읽던 C++ 상수와 파이프라인 원소가 옛 글로 남았다."""
         data = {"Source/Packs.h": "constexpr const utf8* kArrSharedPack[] = {};\n", "Content/a.xml": "<a><_listPermutation/></a>"}
-        script = "const kOwn = 1;\nconst match = /\\b%s\\[\\]/.exec(text);\nif (element.name === '%s') use(kOwn, this._timer, '_timer');\n"
-        assert self._find({"Tools/a/Source/A.js": script % ("kArrSharedPack", "_listPermutation"), **data}) == []
-        list_problem = self._find({"Tools/a/Source/A.js": script % ("kSharedPacks", "_permutations"), **data})
+        script = "import { kShared } from './B';\nconst kOwn = 1;\nconst match = /\\b%s\\[\\]/.exec(text);\nif (element.name === '%s') use(kOwn, kShared, this._timer, '_timer');\n"
+        assert self._find({"Tools/a/Source/A.ts": script % ("kArrSharedPack", "_listPermutation"), **data}) == []
+        list_problem = self._find({"Tools/a/Source/A.ts": script % ("kSharedPacks", "_permutations"), **data})
         assert len(list_problem) == 2 and "kSharedPacks" in list_problem[0] and "_permutations" in list_problem[1], list_problem
 
     def test_source_settings_keys_have_a_field(self) -> None:

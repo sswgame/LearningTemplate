@@ -547,9 +547,9 @@ class ShaderSyntaxCommand(Command):
       … --formats dx11,web        # 형식 폴더 이름(계획의 `formats` 열쇠 — dx11 · dx12 · vk · gl · web 꼴), 기본은 계획의 모든 형식
       … --variants all            # 변형을 모두(기본 cover: 진입점마다 define 하나하나가 한 번은 들게 고른 변형만)
       … --plan <파일>             # 앞서 쓴 계획을 다시 쓴다(없으면 본 트리 App 으로 새로 쓴다)
-      … --report <파일>           # 결과를 JSON 으로도 쓴다(편집기 확장 Tools/shader-assist 가 읽는다). 꼴은 `CheckReport`
+      … --report <파일>           # 결과를 JSON 으로도 쓴다(편집기 확장 Tools/vscode-extension 이 읽는다). 꼴은 `CheckReport`
       py -3 -m Scripts shader-syntax-check --headers [--changed [기준] | --files …]   # 헤더 단독: 셰이더 헤더(.hlsli · shared 의 .h)마다 그 헤더 하나만 include 하는 빈 진입점(없으면 Content 의 것 모두)
-      py -3 -m Scripts shader-syntax-check --write-plan <파일>          # 컴파일하지 않고 계획만 쓴다(Tools/shader-assist 가 HLSL 언어 서버 설정을 만든다)
+      py -3 -m Scripts shader-syntax-check --write-plan <파일>          # 컴파일하지 않고 계획만 쓴다(Tools/vscode-extension 이 HLSL 언어 서버 설정을 만든다)
 
     헤더 단독 모드는 ezEngine 의 헤더 단독 컴파일 점검 자리다. 진입점 셰이더는 앞서 include 한 헤더가 뒤 헤더의 빠진 include 를 가려 준다. 계획의 첫 DXC 형식(--formats 로 바꾼다) ·
     픽셀 스테이지 · 엔진 define 만 쓰고 요청 define 은 넣지 않는다. 진입점이 먼저 정의할 매크로를 요구해 단독으로 못 쓰는 헤더는 첫 줄 주석에

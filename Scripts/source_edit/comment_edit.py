@@ -33,7 +33,7 @@ from lint.lint_rule import read_rule_table
 from lint.rules.comment_refs import KEEP_MARKER, find_claim_lines, find_missing, is_vocabulary_path, open_vocabulary
 
 SIGNAL_TABLE = Path(__file__).with_name("CommentSignals.json")
-EDIT_SUFFIXES = (*(suffix for suffix in C_SUFFIXES if suffix not in (".js", ".in")), *CMAKE_SUFFIXES, PYTHON_SUFFIX)
+EDIT_SUFFIXES = (*(suffix for suffix in C_SUFFIXES if suffix not in (".js", ".ts", ".in")), *CMAKE_SUFFIXES, PYTHON_SUFFIX)
 ROOT_SKIP = ("ThirdParty/",)
 GENERATED_HEAD = re.compile(r"\A\ufeff?(?:[^\n]*\n)?[^\n]*(?:Generated from |가 지었다\. 손으로 고치지 않는다)")   # 도구가 다시 쓰는 커밋된 파일의 첫 두 줄
 HISTORY_WORKERS = 16

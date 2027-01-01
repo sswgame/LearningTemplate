@@ -340,16 +340,15 @@ class ServerUnitJob(CpuFailedTestsJob):
 
 
 class ExtensionTestsJob(Job):
-    """도구 테스트. 실행 인자 GUI(VS Code 확장 Tools/launch-args, 확장이라 JS 다)가 Source 의 매크로 · 인자 표를 읽어서 엔진 쪽 이름 · 형식이 바뀌면 깨진다
-    (어디서도 돌지 않아 오래 깨져 있었다, 2026-11-08). 확장 도구가 VS Code 안의 Node 로 돌리므로 따로 깐 node 가 필요 없다. 주석 접기 확장(Tools/comment-fold)과
-    GUID 보기 확장(Tools/asset-guid, 저장소의 `.meta` 전부를 푼다), 셰이더 확장(Tools/shader-assist, 저장소의 셰이더 include 전부를 푼다)도 함께 돈다."""
+    """VS Code 확장(`Tools/vscode-extension`)의 테스트. 기능마다 Source 의 매크로 · 인자 표, 저장소의 `.meta` · 셰이더 include 전부, 실제 clangd 를 읽어서 엔진 쪽 이름 · 형식이 바뀌면 깨진다
+    (어디서도 돌지 않아 오래 깨져 있었다, 2026-11-08). 확장이 하나라 기능을 더해도 이 목록은 그대로다. npm 과 clangd 가 없으면 진다."""
 
     name = "extension tests"
     record = "extensions"
 
     def run(self, shell: StageContext) -> bool:
         shell.announce(self.name)
-        code = shell.run(["py", "-3", "-m", "Scripts", "vscode-extension", "test", "Tools/launch-args", "Tools/comment-fold", "Tools/asset-guid", "Tools/shader-assist"], f"{LOG_FOLDER}/extensions.log")
+        code = shell.run(["py", "-3", "-m", "Scripts", "vscode-extension", "test", "--clangd"], f"{LOG_FOLDER}/extensions.log")
         shell.show_matches(f"{LOG_FOLDER}/extensions.log", r"^(\[unit\]|ℹ (pass|fail))")
         if code != 0:
             shell.write_line(f"extension tests exit={code}")

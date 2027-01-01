@@ -22,7 +22,7 @@
 | `Host` | App · Server · GameHost |
 | `Programs` | 따로 빌드하는 도구 실행 파일 |
 
-저장소의 편집기 확장은 모두 `Tools/<이름>/` 에 두며, 엔진 빌드 · 층 표 밖이고 확장마다 `package.json` · `Tests/` 를 갖는다. TypeScript 확장(`clangd-assist`)은 Node · npm 으로 짓고 저장소 전용 도구 확장은 Node 없이 `py -3 -m Scripts vscode-extension` 으로 묶는다. 두 확장이 함께 쓰는 코드는 `Tools/vscode-shared` 에 두고, 쓰는 확장의 package.json `dependencies` 에 `file:../vscode-shared` 로 적는다(도구가 VSIX 에 함께 담는다).
+저장소의 편집기 확장은 `Tools/vscode-extension` 하나이고(TypeScript, 엔진 빌드 · 층 표 밖) `py -3 -m Scripts vscode-extension` 으로 테스트하고 묶는다. 새 기능은 그 안의 `Source/<기능>/` 폴더에 두고 `Tools/vscode-extension/Source/Features.ts` 에 한 줄 적는다. 둘 이상의 기능이 쓰는 코드는 `Tools/vscode-extension/Source/Common/` 이다. 명령 · 단축키 · README 의 표는 기능의 명령 표에서 컴파일할 때 만드니 `package.json` 에 손으로 적지 않는다.
 
 층 바닥 폴더는 `Core/Base` · `Foundation/Base` · `Engine/Base` · `Game/Framework/Runtime/Base`, 엔진 pch 묶음은 `Engine/Base/EngineSharedPCH.h` 다(`Foundation` 이름은 최상위 층 `Source/Foundation` 만 쓴다. 언리얼의 HAL · Misc · Templates 나눔은 Misc 가 금지 폴더 이름이라 따르지 않는다).
 
@@ -80,7 +80,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 - `Source/` 안 `Tests/` 폴더는 테스트로 읽지 않는다. 생기면 `py -3 -m Scripts move-source --base . Source/<경로>/Tests=Test/Unit/<경로>` 로 옮긴다.
 - 시나리오 골든(`.ppm` · `.golden.json`)과 시나리오가 읽는 테스트 입력 파일은 `Test/Integration/Scenario/Fixtures/` 에 둔다(골든은 `golden/<시나리오의 에셋 id 폴더>/`). `Content/` 에는 게임이 읽는 에셋만 둔다. 실행은 소스 트리에서만 이 폴더를 도메인 역할 `fixture` 로 붙이고 팩에 굽지 않는다.
 - 시연 모드는 시나리오 · 테스트 자료라 `Test/Mods/` 에 두고 맨 위 `Mods/` 는 만들지 않는다. 패키지의 모드 설치 폴더는 실행 파일 옆 `Mods/`(`ModSession::getInstallFolder`, 테스트 `ModSessionTest.InstallFolder*`).
-- 시나리오 체인 표는 `Config/Verify/`, 격리 표는 `Scripts/verify/Quarantine.json`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 `Scripts/Test/<폴더>/`(`Scripts/` 와 같은 폴더 이름). `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
+- 시나리오 체인 표는 `Config/Verify/`, 격리 표는 `Scripts/verify/Quarantine.json`, VS Code 확장 테스트는 `Tools/vscode-extension/Tests/`, 파이썬은 `Scripts/Test/<폴더>/`(`Scripts/` 와 같은 폴더 이름). `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
 
 ## 4 그 밖의 규칙
 

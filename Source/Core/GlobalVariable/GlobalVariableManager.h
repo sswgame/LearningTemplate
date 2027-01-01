@@ -628,7 +628,7 @@ namespace sw
     public:
         /**
          * @brief 정의 매크로의 첫 인자(@p T)로 선언할 C++ 형식입니다. 글 형식(`GlobalString` 계열)은 그대로, 나머지는 `GlobalValue<T>` 다.
-         * @details 매크로 첫 인자는 `bool` · enum 이름 그대로 둔다. `#type` 이 enum 이름이 되고, 스크립트(`launch-args` · 배포 검사)가 그 글을 읽는다.
+         * @details 매크로 첫 인자는 `bool` · enum 이름 그대로 둔다. `#type` 이 enum 이름이 되고, 스크립트(`Tools/vscode-extension` · 배포 검사)가 그 글을 읽는다.
          */
         template <typename T, typename = void>
         struct StorageOf
@@ -891,7 +891,7 @@ namespace sw
  * @brief 받는 값의 범위(양 끝 포함)가 있는 int32 · float32 전역 변수를 정의합니다: `( type, name, defaultValue, desc, minValue, maxValue )`.
  * @details 값을 받는 입구가 범위 밖 값을 거절하므로(`GlobalVariableRange`) 읽는 쪽은 `MathUtil::clamp` · `max` 로 다시 자르지 않는다. 끝이 없는 쪽은 `MathUtil::kMaxInt32` 를 적는다.
  *          변수 형식은 `GlobalRangedValue<type>` 이라 코드는 대입하지 못하고 `trySet` 으로 쓴다. 다른 TU 는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE` 로 참조한다.
- *          앞 네 인자의 차례는 `SW_GLOBAL_VARIABLE` 과 같다(실행 인자 도구 `Tools/launch-args` 가 같은 자리에서 읽는다).
+ *          앞 네 인자의 차례는 `SW_GLOBAL_VARIABLE` 과 같다(실행 인자 도구 `Tools/vscode-extension` 이 같은 자리에서 읽는다).
  */
 #define SW_GLOBAL_VARIABLE_RANGE( type, name, defaultValue, desc, minValue, maxValue ) \
     SW_GLOBAL_VARIABLE_PATH_CHECK( "SW_GLOBAL_VARIABLE_RANGE" );                       \

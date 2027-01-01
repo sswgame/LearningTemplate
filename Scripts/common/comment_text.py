@@ -1,7 +1,7 @@
 """
 Scripts/common/comment_text.py
 
-글에서 주석의 자리를 찾는다 — C++ · HLSL · JS, CMake, 셸 · TOML, Python(독스트링 포함). 주석 참조 린트와 주석 고쳐 쓰기(`comment-edit`)가 같은 자리를 본다.
+글에서 주석의 자리를 찾는다 — C++ · HLSL · JS · TS, CMake, 셸 · TOML, Python(독스트링 포함). 주석 참조 린트와 주석 고쳐 쓰기(`comment-edit`)가 같은 자리를 본다.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import tokenize
 
 from common.cpp_text import CPP_TOKEN
 
-C_SUFFIXES = (".h", ".cpp", ".inl", ".xxx", ".c", ".hlsl", ".hlsli", ".js", ".in")
+C_SUFFIXES = (".h", ".cpp", ".inl", ".xxx", ".c", ".hlsl", ".hlsli", ".js", ".ts", ".in")
 CMAKE_SUFFIXES = (".cmake", "CMakeLists.txt")
 HASH_LINE_SUFFIXES = (".sh", ".toml")
 PYTHON_SUFFIX = ".py"

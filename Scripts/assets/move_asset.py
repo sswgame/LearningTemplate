@@ -98,9 +98,9 @@ def _rewrite_links(old_path: str, new_path: str, data: bytes, map_moved: dict[st
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
 # 옮긴 뒤 옛 경로가 칸 밖에 남았는지 훑는 글 파일 — 경로 칸의 글 에셋 · 문서 · 출처 표 · 테스트 CMake.
 AUTOMATION_FOLDER = "automation"   # 개발 전용 도메인 폴더 아래 시나리오 묶음 폴더들의 부모
-LEFTOVER_SUFFIX = (".xml", ".json", ".material", ".md", ".txt", ".cpp", ".h", ".py", ".cmake", ".js")
-# 시나리오 이름을 고치는 글 파일 — 문서(.md)는 사람이 읽고 고친다(남은 목록에 찍힌다). `Tools/` 의 우리 확장(launch-args)은 자바스크립트다.
-SCENARIO_NAME_SUFFIX = (".cpp", ".h", ".inl", ".py", ".cmake", ".json", ".xml", ".sh", ".js")
+LEFTOVER_SUFFIX = (".xml", ".json", ".material", ".md", ".txt", ".cpp", ".h", ".py", ".cmake", ".js", ".ts")
+# 시나리오 이름을 고치는 글 파일 — 문서(.md)는 사람이 읽고 고친다(남은 목록에 찍힌다). `.ts` 는 `Tools/vscode-extension` 이다.
+SCENARIO_NAME_SUFFIX = (".cpp", ".h", ".inl", ".py", ".cmake", ".json", ".xml", ".sh", ".js", ".ts")
 SCENARIO_NAME_FILE = ("CMakeLists.txt",)
 # 옮기기가 문자열 리터럴을 고치는 코드 폴더. 고치기 전용이라 없는 참조 검사(check-content · ToolCheckAssetRefs)는 이 목록을 보지 않는다(테스트의 가짜 경로가 걸린다).
 # 공유 규칙 파일(AssetReferenceFields.json)에 두지 않는다: C++ 짝(에디터 옮기기)은 소스를 고치지 않아 이 칸을 읽을 일이 없는데, 설정 읽기가 엄격해 칸을 더하면 C++ 형식에도 칸이 생긴다.
