@@ -46,6 +46,8 @@
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Subsystem/TickableGameInstanceSubsystem.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDataWatcher.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
@@ -125,13 +127,57 @@ namespace sw
         }
         // 월드 흐름은 활성 씬이 있을 때만 부른다.
         bool captureCarried( bool bProgress, bool bPlayer ) override { return _carried.capture( *game::ActiveSceneUtil::findActiveObjectManager(), bProgress, bPlayer ); }
-        bool applyCarried() override
+        bool applyCarried( TeleportType teleport ) override
         {
             const CarriedState carried = std::move( _carried );
             _carried                   = CarriedState{};
-            return carried.apply( *game::ActiveSceneUtil::findActiveObjectManager() );
+            return carried.apply( *game::ActiveSceneUtil::findActiveObjectManager(), teleport );
         }
-        bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler ) override { return CarriedState::placePlayersAt( *game::ActiveSceneUtil::findActiveObjectManager(), entrance, pTraveler ); }
+        bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler, TeleportType teleport ) override
+        {
+            return CarriedState::placePlayersAt( *game::ActiveSceneUtil::findActiveObjectManager(), entrance, pTraveler, teleport );
+        }
+        bool isRemotePlayer( const GameObject& traveler ) const override
+        {
+            const PawnComponent* const pPawn = findPawnObject( traveler ).getComponent<PawnComponent>();
+            return pPawn != nullptr && pPawn->getInputPeer() != 0;
+        }
+        void holdView( const GameObject* pTraveler, const CatalogKey<CameraPresetDef>& preset ) override
+        {
+            CameraViewRules rules;
+            rules._preset = preset;
+            for ( CameraDirectorComponent* const pDirector : collectViews( pTraveler ) )
+            {
+                // 붙든 쪽은 디렉터 자신이다 — 디렉터가 사라지면 함께 풀리고, 볼륨 · 좌석이 붙든 것과 섞이지 않는다.
+                if ( preset.empty() )
+                    pDirector->releaseContext( pDirector->getHandle() );
+                else
+                    pDirector->holdContext( pDirector->getHandle(), hashed_string{}, rules );
+            }
+        }
+        void selectView( const GameObject* pTraveler, const CatalogKey<CameraPresetDef>& preset ) override
+        {
+            for ( CameraDirectorComponent* const pDirector : collectViews( pTraveler ) )
+            {
+                (void)pDirector->selectPreset( preset.key() ); // 없는 프리셋은 그쪽이 알린다. 미니게임이 좁힌 시점은 그대로 둔다
+            }
+        }
+
+    private:
+        /** @brief 이동하는 오브젝트 @p traveler 의 폰 오브젝트입니다 — 조종자면 쥔 폰, 폰이면 그대로다. */
+        static const GameObject& findPawnObject( const GameObject& traveler )
+        {
+            const GameObject* const pPawnObject = PawnComponent::findPawnObject( traveler );
+            return pPawnObject != nullptr ? *pPawnObject : traveler;
+        }
+        static vector<CameraDirectorComponent*> collectViews( const GameObject* pTraveler )
+        {
+            vector<CameraDirectorComponent*> listDirector;
+            const GameObjectManager* const   pManager = game::ActiveSceneUtil::findActiveObjectManager();
+            if ( pManager != nullptr )
+                CameraDirectorComponent::collectViewDirectors( *pManager, pTraveler != nullptr ? findPawnObject( *pTraveler ).getHandle() : GameObjectHandle{}, listDirector );
+            return listDirector;
+        }
     };
 
     GameInstance::GameInstance()

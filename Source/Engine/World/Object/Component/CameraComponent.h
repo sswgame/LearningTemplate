@@ -11,6 +11,7 @@
 #include "Engine/Rendering/Graphics/View/CameraFieldOfView.h"
 #include "Engine/Rendering/Graphics/View/DepthOfFieldSettings.h"
 #include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
+#include "Engine/World/Object/Component/BlendVolumeHistory.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
@@ -219,6 +220,9 @@ namespace sw
         /** @brief 후처리 값을 바꿉니다. 카메라 프리셋 · 블렌드를 쓰는 게임은 포즈가 매 프레임 씁니다(`CameraPose::applyToCamera`). */
         void setPostProcess( const PostProcessSettings& values ) { _postProcess = values; }
 
+        /** @brief 이 카메라가 지금 섞고 있는 후처리 볼륨 무게입니다(렌더 뷰 수집만 쓴다). 저장하지 않습니다. */
+        BlendVolumeHistory& getVolumeHistory() { return _volumeHistory; }
+
         /** @brief 이 카메라의 피사계 심도 렌즈 값(초점 거리 · 조리개)입니다. 렌더 뷰가 이 값을 렌더러로 나릅니다. */
         const DepthOfFieldSettings& getDepthOfField() const { return _depthOfField; }
         /** @brief 피사계 심도 렌즈 값을 바꿉니다. 카메라 프리셋 · 블렌드를 쓰는 게임은 포즈가 매 프레임 씁니다(`CameraPose::applyLensToCamera`). */
@@ -301,5 +305,7 @@ namespace sw
         uint64 _cutFrame; ///< 마지막 `markCut` 의 씬 프레임 번호입니다(저장하지 않는다)
         PROPERTY( NoSave )
         EnumArray<CameraCutReader, uint32> _arrCutSeenSequence; ///< 읽는 쪽마다 마지막으로 본 차례입니다
+        PROPERTY( NoSave )
+        BlendVolumeHistory _volumeHistory; ///< 후처리 볼륨의 지금 무게입니다(보이는 것만 바꾸는 값이라 되감기에 싣지 않는다)
     };
 } // namespace sw

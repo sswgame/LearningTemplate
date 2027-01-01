@@ -1,4 +1,4 @@
-// WorldCatalogDataValidatorsTest — 쿠킹의 월드 파일 검사: 맵 씬을 읽어 없는 씬 · 입구 오브젝트와 스트리밍 셀에 든 입구를 오류로 막는다(nogpu, 임시 콘텐츠 도메인).
+// WorldCatalogDataValidatorsTest — 쿠킹의 월드 파일 검사: 맵 씬을 읽어 없는 씬 · 입구 오브젝트 · 전환의 시퀀스와 스트리밍 셀에 든 입구를 오류로 막는다(nogpu, 임시 콘텐츠 도메인).
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
@@ -53,7 +53,7 @@ SW_TEST_CASE( WorldCatalogDataValidatorsTest, MissingSceneAndEntranceStopTheCook
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mine.scene.xml" ), sceneText ).has_value() );
 
     SW_EXPECT_TRUE( validateWorld( *pValidator, domain, "good.worlds.xml", "mine.scene.xml", "Gate" ) );
-    SW_EXPECT_LOG( "WorldDef.EntranceObjectMissing" );
+    SW_EXPECT_LOG( "WorldDef.ObjectMissing" );
     SW_EXPECT_FALSE( validateWorld( *pValidator, domain, "roof.worlds.xml", "mine.scene.xml", "Roof" ) );
     SW_EXPECT_LOG( "SceneEntryDef.MapMissing" );
     SW_EXPECT_FALSE( validateWorld( *pValidator, domain, "gone.worlds.xml", "gone.scene.xml", "Gate" ) );
@@ -85,8 +85,36 @@ SW_TEST_CASE( WorldCatalogDataValidatorsTest, EntranceInAStreamingCellStopsTheCo
     SW_REQUIRE_TRUE( writeMap( "fieldkept.scene.xml", R"(_bAlwaysLoaded="true")" ) );
 
     SW_EXPECT_TRUE( validateWorld( *pValidator, domain, "fieldkept.worlds.xml", "fieldkept.scene.xml", "Gate" ) );
-    SW_EXPECT_LOG( "WorldDef.EntranceInStreamingCell" );
+    SW_EXPECT_LOG( "WorldDef.ObjectInStreamingCell" );
     SW_EXPECT_FALSE( validateWorld( *pValidator, domain, "fieldcell.worlds.xml", "fieldcell.scene.xml", "Gate" ) );
+}
+
+/** @brief [WorldCatalogDataValidatorsTest] 전환의 시퀀스는 트는 쪽(나가기는 떠나는 월드, 도착은 도착 월드)의 씬에 있어야 한다 */
+SW_TEST_CASE( WorldCatalogDataValidatorsTest, MissingTransitionSequenceStopsTheCook )
+{
+    const CookDataValidator* const pValidator = findValidator( "Worlds" );
+    SW_REQUIRE_NOT_NULL( pValidator );
+    const test::ScopedScratchDomain domain;
+    const auto                      writeMap = [&domain]( const utf8* pFile, const utf8* pObject )
+    {
+        const string node = StringBuilder<constant::buffer::kMax256>{}.appendFormat( R"(<node id="1" name="%#"><GameObject _schemaVersion="0" _name="%#" _bActive="true"/></node>)", pObject, pObject ).toString();
+        return FileUtil::writeFile( domain.makeDiskPath( pFile ), test::SceneXMLTestUtil::makeGameObjectsXML( "Map", { node } ) ).has_value();
+    };
+    SW_REQUIRE_TRUE( writeMap( "leave.scene.xml", "Door" ) );
+    SW_REQUIRE_TRUE( writeMap( "arrive.scene.xml", "View" ) );
+    const auto validate = [&]( const utf8* pFile, const utf8* pExit, const utf8* pArrive )
+    {
+        const string text = StringBuilder<constant::buffer::kMax1024>{}.appendFormat( R"(<Worlds><World id="town" map="%#" entry="SceneSwitch"/><World id="mine" map="%#" entry="SceneSwitch"/><Transition id="down" from="town" to="mine"><Exit sequence="%#"/><Arrive sequence="%#"/></Transition></Worlds>)",
+                                                                                       test::ScopedScratchDomain::makeID( "leave.scene.xml" ).str(), test::ScopedScratchDomain::makeID( "arrive.scene.xml" ).str(), pExit, pArrive )
+                                .toString();
+        SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFile ), text ).has_value() );
+        return pValidator->_pValidate( test::ScopedScratchDomain::makeID( pFile ).view() );
+    };
+    SW_EXPECT_TRUE( validate( "sequence.worlds.xml", "Door", "View" ) );
+    SW_EXPECT_LOG( "WorldDef.ObjectMissing" );
+    SW_EXPECT_FALSE( validate( "exitgone.worlds.xml", "View", "View" ) ); // 도착 월드에만 있다
+    SW_EXPECT_LOG( "WorldDef.ObjectMissing" );
+    SW_EXPECT_FALSE( validate( "arrivegone.worlds.xml", "Door", "Door" ) );
 }
 
 SW_TEST_FILE_END()

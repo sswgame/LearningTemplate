@@ -39,6 +39,11 @@ namespace sw
         _priority    = priority;
     }
 
+    void BlendVolumeComponent::setBlendTime( Duration blendTime )
+    {
+        _blendTime = MathUtil::max( blendTime, Duration::zero() );
+    }
+
     void BlendVolumeComponent::sortByPriority( ContributionList& inoutList )
     {
         VectorUtil::sort<SortStability::Stable>( inoutList, []( const Contribution& left, const Contribution& right )

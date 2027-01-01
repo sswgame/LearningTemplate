@@ -4,7 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 namespace sw
 {
@@ -23,10 +25,11 @@ namespace sw
         }
     }
 
-    PostProcessSettings PostProcessVolumeComponent::resolveAt( const ComponentRegistry& registry, const float3& position, const PostProcessSettings& base )
+    PostProcessSettings PostProcessVolumeComponent::resolveAt( const GameObjectManager& manager, const float3& position, const PostProcessSettings& base, BlendVolumeHistory& inoutHistory )
     {
         PostProcessSettings values = base;
-        BlendVolumeComponent::blendAt( registry.getAll<PostProcessVolumeComponent>(), position, [&values]( const PostProcessVolumeComponent& volume, float32 weight )
+        BlendVolumeComponent::blendAt( manager.getComponentRegistry().getAll<PostProcessVolumeComponent>(), position, inoutHistory,
+                                       manager.getTimeClocks().getElapsedSeconds( SceneTimeClocks::kWorldClock ), [&values]( const PostProcessVolumeComponent& volume, float32 weight )
         {
             const bool bScaled = volume._gainScale != float3{ 1.0f, 1.0f, 1.0f } || volume._saturationScale != 1.0f;
             if ( bScaled == false )

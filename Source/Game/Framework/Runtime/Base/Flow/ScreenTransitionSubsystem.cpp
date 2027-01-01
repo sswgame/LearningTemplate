@@ -6,67 +6,60 @@
 
 namespace sw
 {
-    /** @brief 0 나눗셈을 막는 페이드 길이의 하한입니다. */
-    constexpr Duration kMinFadeDuration = Duration::fromMilliseconds( 1 );
+    /** @brief 0 나눗셈을 막는 구간 길이의 하한입니다. */
+    constexpr Duration kMinFade = Duration::fromMilliseconds( 1 );
 
     // ------------------------------------------------------------------------------
     // 1) ScreenTransitionSubsystem::Fade
     // ------------------------------------------------------------------------------
 
     ScreenTransitionSubsystem::Fade::Fade()
-        : _duration{ kDefaultFadeDuration }
+        : _effect{}
+        , _seconds{ kMinFade.toSecondsFloat32() }
         , _elapsed{ 0.0f }
+        , _startAlpha{ 0.0f }
         , _alpha{ 0.0f }
         , _phase{ FadePhase::Idle }
     {
     }
 
-    void ScreenTransitionSubsystem::Fade::beginFadeOut( Duration duration )
+    void ScreenTransitionSubsystem::Fade::beginPhase( FadePhase phase, const ScreenEffectDef& effect, float32 seconds, float32 startAlpha )
     {
-        // 지금 어둡기에서 잇는다 - 까만 화면에서 새 전환을 걸어도(전환 액션이 또 전환을 건다) 밝아졌다 어두워지지 않는다.
-        _phase    = FadePhase::FadingOut;
-        _duration = duration < kMinFadeDuration ? kMinFadeDuration : duration;
-        _elapsed  = _alpha * _duration.toSecondsFloat32();
+        _effect     = effect;
+        _seconds    = MathUtil::max( seconds, kMinFade.toSecondsFloat32() );
+        _elapsed    = 0.0f;
+        _startAlpha = startAlpha;
+        _alpha      = startAlpha;
+        _phase      = phase;
     }
 
-    void ScreenTransitionSubsystem::Fade::beginFadeIn( Duration duration )
+    void ScreenTransitionSubsystem::Fade::beginFadeOut( const ScreenEffectDef& effect )
     {
-        _phase    = FadePhase::FadingIn;
-        _duration = duration < kMinFadeDuration ? kMinFadeDuration : duration;
-        _elapsed  = 0.0f;
-        _alpha    = 1.0f;
+        // 지금 덮은 비율에서 잇는다 - 다 덮인 화면에서 새 전환을 걸어도(전환 액션이 또 전환을 건다) 드러났다 덮이지 않는다.
+        beginPhase( FadePhase::FadingOut, effect, effect._duration.toSecondsFloat32() * ( 1.0f - _alpha ), _alpha );
+    }
+
+    void ScreenTransitionSubsystem::Fade::beginFadeIn( const ScreenEffectDef& effect )
+    {
+        beginPhase( FadePhase::FadingIn, effect, effect._duration.toSecondsFloat32(), 1.0f );
     }
 
     void ScreenTransitionSubsystem::Fade::update( float32 deltaTime )
     {
-        if ( _phase == FadePhase::Idle )
+        const bool bMoving = _phase == FadePhase::FadingOut || _phase == FadePhase::FadingIn;
+        if ( bMoving == false )
             return;
 
         _elapsed += deltaTime;
-        const float32 t = MathUtil::saturate( _elapsed / _duration.toSecondsFloat32() );
-
-        if ( _phase == FadePhase::FadingOut )
+        const float32 t      = MathUtil::saturate( _elapsed / _seconds );
+        const float32 target = _phase == FadePhase::FadingOut ? 1.0f : 0.0f;
+        if ( t >= 1.0f )
         {
-            _alpha = t;
-            if ( t >= 1.0f )
-            {
-                _phase = FadePhase::HoldBlack;
-                _alpha = 1.0f;
-            }
+            _alpha = target;
+            _phase = _phase == FadePhase::FadingOut ? FadePhase::HoldBlack : FadePhase::Idle;
+            return;
         }
-        else if ( _phase == FadePhase::FadingIn )
-        {
-            _alpha = 1.0f - t;
-            if ( t >= 1.0f )
-            {
-                _phase = FadePhase::Idle;
-                _alpha = 0.0f;
-            }
-        }
-        else if ( _phase == FadePhase::HoldBlack )
-        {
-            _alpha = 1.0f;
-        }
+        _alpha = MathUtil::lerp( _startAlpha, target, _effect.evaluateProgress( t ) );
     }
 
     // ------------------------------------------------------------------------------
@@ -76,22 +69,45 @@ namespace sw
     ScreenTransitionSubsystem::ScreenTransitionSubsystem()
         : _fade{}
         , _pendingAction{}
-        , _pendingFadeInDuration{ kDefaultFadeDuration }
+        , _revealEffect{}
         , _phase{ FadePhase::Idle }
         , _arrReserved{ 0 }
     {
     }
 
-    expected<void> ScreenTransitionSubsystem::beginTransition( Delegate<void()> onExecute, Duration fadeOutDuration, Duration fadeInDuration )
+    expected<void> ScreenTransitionSubsystem::beginTransition( Delegate<void()> onExecute, const ScreenEffectDef& coverEffect, const ScreenEffectDef& revealEffect )
+    {
+        expected<void> covered = beginCover( coverEffect );
+        if ( covered.has_value() == false )
+            return covered;
+        _pendingAction = std::move( onExecute );
+        _revealEffect  = revealEffect;
+        return {};
+    }
+
+    expected<void> ScreenTransitionSubsystem::beginCover( const ScreenEffectDef& effect )
     {
         if ( _phase == FadePhase::FadingOut )
             return unexpected( Error{ Error::Type::AlreadyExists, "a screen transition is fading out and its action has not run yet" } );
-        _pendingAction         = std::move( onExecute );
-        _pendingFadeInDuration = fadeInDuration;
-        _phase                 = FadePhase::FadingOut;
-        _fade.beginFadeOut( fadeOutDuration );
-        SW_LOG_INFO_ID( "ScreenTransition.BeginScreenTransitionFadeOutDuration", "Begin ScreenTransition (FadeOut duration=%#s)", fadeOutDuration.toSecondsFloat32() );
+        _pendingAction = nullptr;
+        _revealEffect.reset();
+        _phase = FadePhase::FadingOut;
+        _fade.beginFadeOut( effect );
+        SW_LOG_INFO_ID( "ScreenTransition.BeginScreenTransitionFadeOutDuration", "Begin ScreenTransition (FadeOut duration=%#s)", effect._duration.toSecondsFloat32() );
         return {};
+    }
+
+    void ScreenTransitionSubsystem::reveal( const ScreenEffectDef& effect )
+    {
+        if ( _phase == FadePhase::FadingOut )
+        {
+            _revealEffect = effect; // 다 덮인 뒤에 드러낸다
+            return;
+        }
+        if ( _phase != FadePhase::HoldBlack )
+            return;
+        _phase = FadePhase::FadingIn;
+        _fade.beginFadeIn( effect );
     }
 
     void ScreenTransitionSubsystem::update( float32 deltaTime )
@@ -114,14 +130,11 @@ namespace sw
                     action();
                 }
 
-                // 액션이 그 안에서 새 전환을 시작했을 수 있다. 그러면 이 아래 두 줄이
-                // 그 전환을 통째로 덮어써서, 새로 건 페이드 아웃이 곧바로 페이드 인으로
-                // 바뀌고 그쪽 액션은 영영 안 불린다. 내가 두고 간 상태 그대로일 때만 잇는다.
-                if ( _phase != FadePhase::HoldBlack )
-                    return;
-
-                _phase = FadePhase::FadingIn;
-                _fade.beginFadeIn( _pendingFadeInDuration );
+                // 액션이 그 안에서 새 전환을 시작했을 수 있다. 그러면 `reveal` 이 그 전환의 효과를
+                // 덮어쓴다. 내가 두고 간 상태 그대로이고 드러낼 효과가 정해졌을 때만 잇는다.
+                const bool bReveal = _phase == FadePhase::HoldBlack && _revealEffect.has_value();
+                if ( bReveal )
+                    reveal( *_revealEffect );
             }
         }
         else if ( _phase == FadePhase::FadingIn && _fade.getPhase() == FadePhase::Idle )
@@ -131,17 +144,18 @@ namespace sw
         }
     }
 
-    void ScreenTransitionSubsystem::fadeInFromBlack( Duration duration )
+    void ScreenTransitionSubsystem::fadeInFromBlack( const ScreenEffectDef& effect )
     {
-        if ( _phase == FadePhase::FadingOut )
-            return;
-        _fade.beginFadeIn( duration );
+        const bool bCovering = _phase == FadePhase::FadingOut || _phase == FadePhase::HoldBlack;
+        if ( bCovering == false )
+            _fade.beginFadeIn( effect );
     }
 
     void ScreenTransitionSubsystem::reset()
     {
         _phase         = FadePhase::Idle;
         _pendingAction = nullptr;
-        _fade          = Fade{};
+        _revealEffect.reset();
+        _fade = Fade{};
     }
 } // namespace sw

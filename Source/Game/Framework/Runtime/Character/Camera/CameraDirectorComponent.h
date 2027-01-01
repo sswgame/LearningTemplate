@@ -290,6 +290,8 @@ namespace sw
         static CameraDirectorComponent* findOnObject( GameObjectManager& manager, const GameObjectHandle& rig );
         /** @brief 어느 플레이어의 화면이든 모는 디렉터인지입니다(게임 시점 카메라에 있거나 카메라 매니저의 뷰 타깃). 캡처 카메라의 디렉터는 아니다. */
         [[nodiscard]] bool isViewDirector( const GameObjectManager& manager ) const;
+        /** @brief 오브젝트 @p followed 를 따라가는 화면 디렉터(`isViewDirector`)를 @p outListDirector 에 담습니다. 무효 핸들이면 화면 디렉터 모두입니다. 담기 전에 비웁니다. */
+        static void collectViewDirectors( const GameObjectManager& manager, GameObjectHandle followed, vector<CameraDirectorComponent*>& outListDirector );
 
         /** @brief 카메라가 따라갈 오브젝트입니다. 비우면 초점은 `_focusPoint` 이고 요와 피치는 0 입니다. */
         void                    setTarget( const GameObjectHandle& target ) { _target = target; }

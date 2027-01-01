@@ -37,7 +37,24 @@ namespace sw
     SceneLinkComponent::SceneLinkComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _bPreloadSignal{ SW_FALSE }
+        , _bSeeThrough{ SW_TRUE }
     {
+    }
+
+    void SceneLinkComponent::connectSeamless( const OtherSide& otherSide )
+    {
+        const float32 scale = _preloadDistance > 0.0f ? otherSide._preloadDistance / _preloadDistance : 1.0f;
+        _transition         = SceneLinkTransition::Seamless;
+        _destination        = GameObjectHandle{};
+        _worldName          = otherSide._worldName;
+        _worldScene         = otherSide._worldScene;
+        _worldPosition      = otherSide._worldPosition;
+        _worldRotation      = otherSide._worldRotation;
+        _exitName           = otherSide._exitName;
+        _preloadDistance    = otherSide._preloadDistance;
+        _openDistance *= scale;
+        _releaseDistance *= scale;
+        _bSeeThrough = otherSide._bSeeThrough ? SW_TRUE : SW_FALSE;
     }
 
     optional<SceneLinkTransform> SceneLinkComponent::computeTransform() const

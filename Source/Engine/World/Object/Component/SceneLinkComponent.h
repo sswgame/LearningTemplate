@@ -84,6 +84,17 @@ namespace sw
             float3  _exitPoint{};        ///< 출구 쪽에서 그 점
             float32 _length{ 0.0f };     ///< 보는 점 → 링크 → 대상의 길이(m)
         };
+        /** @brief 링크 너머 한 곳입니다(`connectSeamless`). 칸의 뜻은 같은 이름의 프로퍼티와 같다. */
+        struct OtherSide
+        {
+            string   _worldName{}; ///< 비면 바탕 씬
+            DataPath _worldScene;  ///< 비면 이미 씬에 있다
+            float3   _worldPosition{};
+            float3   _worldRotation{};
+            string   _exitName{};
+            float32  _preloadDistance{ 30.0f };
+            bool     _bSeeThrough{ true };
+        };
 
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SceneLinkComponent );
@@ -96,6 +107,10 @@ namespace sw
         void              setBoundary( SceneLinkBoundary boundary ) { _boundary = boundary; }
         void              setHalfExtents( const float3& halfExtents ) { _halfExtents = halfExtents; }
         const float3&     getHalfExtents() const { return _halfExtents; }
+        /** @brief 너머를 @p otherSide 로 바꾸고 끊김 없는 전환(`SceneLinkTransition::Seamless`)으로 둡니다. 여는 · 내리는 거리는 미리 읽을 거리와의 비율을 지켜 함께 늘린다. 같은 값으로 다시 불러도 같다. */
+        void connectSeamless( const OtherSide& otherSide );
+        /** @brief 넘기 전에 너머를 보이면 true 입니다(`SceneLinkViewComponent`). */
+        bool isSeeThrough() const { return _bSeeThrough == SW_TRUE; }
 
         /** @brief 출구를 정하는 칸(`_destination` 또는 `_exitName`)이 있으면 true 입니다. */
         bool hasExit() const { return _destination.isValid() || _exitName.empty() == false; }
@@ -181,6 +196,8 @@ namespace sw
 
         PROPERTY( RuntimeState, Category = "Preload", DisplayName = "Preload Signal", Tooltip = "Runtime: the game asked to read the other side" )
         uint8 _bPreloadSignal : 1;
+        PROPERTY( Category = "Link", DisplayName = "See Through", Tooltip = "Show the other side on the link view before crossing; off keeps the view screen hidden" )
+        uint8 _bSeeThrough : 1;
 
         PROPERTY( RuntimeState, ReadOnly )
         SceneLinkState _state{ SceneLinkState::Closed }; ///< 지난 갱신의 값을 다음 요청(이력 구간)과 넘기 판정이 읽는다

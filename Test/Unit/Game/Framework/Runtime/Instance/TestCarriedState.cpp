@@ -1,9 +1,12 @@
-// CarriedStateTest — 월드 이동이 데려가는 상태: 진행(판 · 파티) 플래그와 조종자의 지갑이 도착한 씬의 것이 되고 폰은 서 있던 자리에 남으며, 받을 곳이 없으면 오류다. 입구에는 이동한 사람만 선다(nogpu, 헤드리스).
+// CarriedStateTest — 월드 이동이 데려가는 상태: 진행(판 · 파티) 플래그와 조종자의 지갑이 도착한 씬의 것이 되고 폰은 서 있던 자리에 남으며, 받을 곳이 없으면 오류다. 입구에는 이동한 사람만 서고, 속도를 지키는 이동은 문이 바라보는 쪽으로 돌려 잇는다(nogpu, 헤드리스).
 #include "pch.h"
+
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
@@ -105,7 +108,7 @@ SW_TEST_CASE( CarriedStateTest, ProgressAndPlayerMoveToTheArrivedScene )
 
     CarriedState carried;
     SW_REQUIRE_TRUE( carried.capture( left._manager, true, true ) );
-    SW_REQUIRE_TRUE( carried.apply( arrived._manager ) );
+    SW_REQUIRE_TRUE( carried.apply( arrived._manager, TeleportType::ResetPhysics ) );
     SW_EXPECT_EQUAL( 2, arrived._pState->getFlags().getFlag( met ) );
     SW_EXPECT_EQUAL( int64{ 120 }, arrived.getGold() );
     SW_EXPECT_TRUE( arrived._pPawnRoot->getWorldPosition() == spawn );
@@ -122,7 +125,7 @@ SW_TEST_CASE( CarriedStateTest, UnselectedPartsStay )
 
     CarriedState carried;
     SW_REQUIRE_TRUE( carried.capture( left._manager, true, false ) );
-    SW_REQUIRE_TRUE( carried.apply( arrived._manager ) );
+    SW_REQUIRE_TRUE( carried.apply( arrived._manager, TeleportType::ResetPhysics ) );
     SW_EXPECT_EQUAL( 2, arrived._pState->getFlags().getFlag( met ) );
     SW_EXPECT_EQUAL( int64{ 0 }, arrived.getGold() );
 }
@@ -136,10 +139,10 @@ SW_TEST_CASE( CarriedStateTest, MissingReceiverIsAnError )
     SW_REQUIRE_TRUE( carried.capture( left._manager, true, true ) );
     SW_EXPECT_LOG( "CarriedState.NoGameState" );
     SW_EXPECT_LOG( "CarriedState.NoPlayer" );
-    SW_EXPECT_FALSE( carried.apply( empty ) );
+    SW_EXPECT_FALSE( carried.apply( empty, TeleportType::ResetPhysics ) );
 
     SW_REQUIRE_TRUE( carried.capture( empty, true, true ) );
-    SW_EXPECT_TRUE( carried.apply( empty ) );
+    SW_EXPECT_TRUE( carried.apply( empty, TeleportType::ResetPhysics ) );
 }
 
 /** @brief [CarriedStateTest] 입구에 서면 폰이 그 자리에 놓인다. 자리(씬 컴포넌트)가 없는 입구는 오류이고 폰은 제자리다 */
@@ -151,14 +154,14 @@ SW_TEST_CASE( CarriedStateTest, PlayersStandAtTheEntrance )
     GameObject* const         pNowhere = scene._manager.createGameObject( hashed_string( "Nowhere" ) );
     SW_REQUIRE_NOT_NULL( pNowhere );
     SW_EXPECT_LOG( "CarriedState.EntranceWithoutTransform" );
-    SW_EXPECT_FALSE( CarriedState::placePlayersAt( scene._manager, *pNowhere, nullptr ) );
+    SW_EXPECT_FALSE( CarriedState::placePlayersAt( scene._manager, *pNowhere, nullptr, TeleportType::ResetPhysics ) );
     SW_EXPECT_TRUE( scene._pPawnRoot->getWorldPosition() == start );
 
     GameObject* const     pDoor      = scene._manager.createGameObject( hashed_string( "Gate" ) );
     SceneComponent* const pDoorScene = pDoor->addComponent<SceneComponent>();
     SW_REQUIRE_NOT_NULL( pDoorScene );
     pDoorScene->setWorldPosition( doorPosition );
-    SW_EXPECT_TRUE( CarriedState::placePlayersAt( scene._manager, *pDoor, nullptr ) );
+    SW_EXPECT_TRUE( CarriedState::placePlayersAt( scene._manager, *pDoor, nullptr, TeleportType::ResetPhysics ) );
     SW_EXPECT_TRUE( scene._pPawnRoot->getWorldPosition() == doorPosition );
 }
 
@@ -181,17 +184,17 @@ SW_TEST_CASE( CarriedStateTest, OnlyTheTravelerStandsAtTheEntrance )
     for ( const GameObject* const pTraveler : { &second._pPawnRoot->getOwner(), second._pController } )
     {
         second._pPawnRoot->setWorldPosition( secondStart );
-        SW_EXPECT_TRUE( CarriedState::placePlayersAt( scene._manager, *pDoor, pTraveler ) );
+        SW_EXPECT_TRUE( CarriedState::placePlayersAt( scene._manager, *pDoor, pTraveler, TeleportType::ResetPhysics ) );
         SW_EXPECT_TRUE( second._pPawnRoot->getWorldPosition() == doorPosition );
         SW_EXPECT_TRUE( scene._pPawnRoot->getWorldPosition() == firstStart );
     }
     second._pPawnRoot->setWorldPosition( secondStart );
     SW_EXPECT_LOG( "CarriedState.TravelerNotPlayer" );
-    SW_EXPECT_FALSE( CarriedState::placePlayersAt( scene._manager, *pDoor, pDoor ) );
+    SW_EXPECT_FALSE( CarriedState::placePlayersAt( scene._manager, *pDoor, pDoor, TeleportType::ResetPhysics ) );
     SW_EXPECT_TRUE( scene._pPawnRoot->getWorldPosition() == firstStart );
     SW_EXPECT_TRUE( second._pPawnRoot->getWorldPosition() == secondStart );
 
-    SW_EXPECT_TRUE( CarriedState::placePlayersAt( scene._manager, *pDoor, nullptr ) );
+    SW_EXPECT_TRUE( CarriedState::placePlayersAt( scene._manager, *pDoor, nullptr, TeleportType::ResetPhysics ) );
     SW_EXPECT_TRUE( scene._pPawnRoot->getWorldPosition() == doorPosition );
     SW_EXPECT_TRUE( second._pPawnRoot->getWorldPosition() == doorPosition );
 }
@@ -218,13 +221,62 @@ SW_TEST_CASE( CarriedStateTest, PartyFlagsMoveWithTheProgress )
 
     CarriedState carried;
     SW_REQUIRE_TRUE( carried.capture( left._manager, true, true ) );
-    SW_REQUIRE_TRUE( carried.apply( arrived._manager ) );
+    SW_REQUIRE_TRUE( carried.apply( arrived._manager, TeleportType::ResetPhysics ) );
     SW_EXPECT_EQUAL( 3, pArrivedFlags->getFlag( key ) );
     SW_EXPECT_FALSE( pArrivedFlags->hasFlag( stale ) );
-    SW_REQUIRE_TRUE( carried.apply( alone._manager ) );
+    SW_REQUIRE_TRUE( carried.apply( alone._manager, TeleportType::ResetPhysics ) );
     const GameFlags* const pAloneFlags = alone.findPartyFlags();
     SW_REQUIRE_NOT_NULL( pAloneFlags );
     SW_EXPECT_EQUAL( 3, pAloneFlags->getFlag( key ) );
+}
+
+/**
+ * @brief [CarriedStateTest] 속도를 지키는 이동(`TeleportPhysics`)은 달리던 속도를 문이 바라보는 쪽으로 돌려 잇고, 되돌아오면 처음 속도다. 멈추는 이동(`ResetPhysics`)은 속도를 버린다
+ * @details 떨어지는 캐릭터를 옆으로 쏘아 본다 — 공중이라 수평 속도를 줄이는 것이 없다. 수직은 그동안의 중력이라 보지 않는다.
+ */
+SW_TEST_CASE( CarriedStateTest, KeptVelocityTurnsWithTheDoor )
+{
+    constexpr float32   kFrameSeconds = 1.0f / 60.0f;
+    constexpr float32   kSpeed        = 5.0f;
+    constexpr float32   kTolerance    = 0.25f;
+    const float3        doorPosition{ 20.0f, 50.0f, 0.0f };
+    CarriedStateFixture scene{ float3{} };
+    SW_EXPECT_LOG( "Control.NoLocalUser" );
+    GameObject* const                   pRunner  = scene._manager.createGameObject( hashed_string( "Runner" ) );
+    CharacterControllerComponent* const pCapsule = pRunner->addComponent<CharacterControllerComponent>();
+    SW_REQUIRE_NOT_NULL( pCapsule );
+    pCapsule->setLocalPosition( float3{ 0.0f, 50.0f, 0.0f } );
+    PawnComponent* const             pPawn       = pRunner->addComponent<PawnComponent>();
+    GameObject* const                pController = scene._manager.createGameObject( hashed_string( "RunnerController" ) );
+    PlayerControllerComponent* const pPlayer     = pController->addComponent<PlayerControllerComponent>();
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    pPlayer->setPlayerIndex( 1 );
+    pPlayer->possess( *pPawn );
+    GameObject* const     pDoor     = scene._manager.createGameObject( hashed_string( "Gate" ) );
+    SceneComponent* const pDoorRoot = pDoor->addComponent<SceneComponent>();
+    SW_REQUIRE_NOT_NULL( pDoorRoot );
+    pDoorRoot->setWorldPosition( doorPosition );
+    scene._manager.update( GameSeconds{ kFrameSeconds } ); // 첫 물리 프레임이 캐릭터를 짓는다
+    pCapsule->launch( float3{ kSpeed, 0.0f, 0.0f } );
+    scene._manager.update( GameSeconds{ kFrameSeconds } );
+    SW_EXPECT_NEAR( kSpeed, pCapsule->getVelocity()._x, kTolerance );
+
+    pDoorRoot->setLocalRotation( float3{ 0.0f, MathUtil::kHalfPi, 0.0f } );
+    SW_REQUIRE_TRUE( CarriedState::placePlayersAt( scene._manager, *pDoor, pRunner, TeleportType::TeleportPhysics ) );
+    scene._manager.update( GameSeconds{ kFrameSeconds } );
+    SW_EXPECT_NEAR( doorPosition._x, pCapsule->getWorldPosition()._x, kSpeed * kFrameSeconds * 2.0f );
+    SW_EXPECT_NEAR( 0.0f, pCapsule->getVelocity()._x, kTolerance );
+    SW_EXPECT_NEAR( kSpeed, MathUtil::abs( pCapsule->getVelocity()._z ), kTolerance );
+
+    pDoorRoot->setLocalRotation( float3{} );
+    SW_REQUIRE_TRUE( CarriedState::placePlayersAt( scene._manager, *pDoor, pRunner, TeleportType::TeleportPhysics ) );
+    scene._manager.update( GameSeconds{ kFrameSeconds } );
+    SW_EXPECT_NEAR( kSpeed, pCapsule->getVelocity()._x, kTolerance );
+    SW_EXPECT_NEAR( 0.0f, pCapsule->getVelocity()._z, kTolerance );
+
+    SW_REQUIRE_TRUE( CarriedState::placePlayersAt( scene._manager, *pDoor, pRunner, TeleportType::ResetPhysics ) );
+    scene._manager.update( GameSeconds{ kFrameSeconds } );
+    SW_EXPECT_NEAR( 0.0f, pCapsule->getVelocity()._x, kTolerance );
 }
 
 SW_TEST_FILE_END()

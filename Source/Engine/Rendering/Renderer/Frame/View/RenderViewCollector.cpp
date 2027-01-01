@@ -44,14 +44,17 @@ namespace sw
             static constexpr float64 kPixelsPerMegapixel = 1.0e6;
             /**
              * @brief 카메라 자신의 후처리 값 위에 카메라가 선 자리의 후처리 볼륨들을 우선순위 순으로 섞은 값입니다(`PostProcessVolumeComponent::resolveAt`).
-             * @details 언리얼은 볼륨을 섞은 뒤 카메라 값을 덮지만 여기서는 카메라 값이 바탕이다 — 카메라 값은 프리셋 · 포즈 블렌드가 쓰는 샷의 룩이고, 볼륨은 장소의 룩이다.
+             * @details 컷이면 볼륨 무게의 블렌드도 버린다 — 새 자리의 룩으로 바로 선다.
+             *          언리얼은 볼륨을 섞은 뒤 카메라 값을 덮지만 여기서는 카메라 값이 바탕이다 — 카메라 값은 프리셋 · 포즈 블렌드가 쓰는 샷의 룩이고, 볼륨은 장소의 룩이다.
              */
-            static PostProcessSettings resolvePostProcess( const CameraComponent& camera )
+            static PostProcessSettings resolvePostProcess( CameraComponent& camera, bool bCut )
             {
                 const GameObjectManager* pManager = camera.findManager();
                 if ( pManager == nullptr )
                     return camera.getPostProcess();
-                return PostProcessVolumeComponent::resolveAt( pManager->getComponentRegistry(), camera.getWorldPosition(), camera.getPostProcess() );
+                if ( bCut )
+                    camera.getVolumeHistory().reset();
+                return PostProcessVolumeComponent::resolveAt( *pManager, camera.getWorldPosition(), camera.getPostProcess(), camera.getVolumeHistory() );
             }
 
             /** @brief 상한을 넘지 않는 정수 업스케일 배율입니다(0 = 끔). */
@@ -66,9 +69,10 @@ namespace sw
             static RenderViewSettings consumeViewSettings( CameraComponent& camera )
             {
                 const CameraRenderOutput& output = camera.getRenderOutput();
+                const bool                bCut   = camera.consumeCut( CameraCutReader::Render );
                 RenderViewSettings        settings;
                 settings._screenRect       = output._screenRect;
-                settings._postProcess      = resolvePostProcess( camera );
+                settings._postProcess      = resolvePostProcess( camera, bCut );
                 settings._depthOfField     = camera.getDepthOfField();
                 settings._occlusionHole    = camera.getOcclusionHole();
                 const bool bPerspective    = camera.isOrthographic() == false && camera.getFieldOfViewY() > 0.0f;
@@ -78,7 +82,7 @@ namespace sw
                 settings._bPostProcess     = output._bPostProcess ? SW_TRUE : SW_FALSE;
                 settings._bBloom           = output._bBloom ? SW_TRUE : SW_FALSE;
                 settings._renderLayerMask  = output._renderLayerMask;
-                settings._bCut             = camera.consumeCut( CameraCutReader::Render ) ? SW_TRUE : SW_FALSE;
+                settings._bCut             = bCut ? SW_TRUE : SW_FALSE;
                 return settings;
             }
 

@@ -99,6 +99,27 @@ SW_TEST_CASE( SceneLinkTest, TraverseMovesTheRootOnlyWhenThereIsAnExit )
     SW_EXPECT_NEAR( MathUtil::kHalfPi, pRoot->getLocalRotation()._y, 1.0e-3f );
 }
 
+/** @brief [SceneLinkTest] 너머를 채우면 미리 읽을 거리와 함께 여는 · 내리는 거리도 같은 비율로 바뀌고, 다시 채워도 그대로다 */
+SW_TEST_CASE( SceneLinkTest, ConnectSeamlessKeepsTheDistanceRatio )
+{
+    GameObjectManager   manager;
+    SceneLinkComponent* pLink = manager.createGameObject( hashed_string( "Door" ) )->addComponent<SceneLinkComponent>();
+    SW_EXPECT_TRUE( pLink->isSeeThrough() );
+    SceneLinkComponent::OtherSide otherSide;
+    otherSide._exitName        = "ShopDoor";
+    otherSide._preloadDistance = 15.0f; // 기본 30 의 절반
+    otherSide._bSeeThrough     = false;
+    for ( int32 repeat = 0; repeat < 2; ++repeat )
+    {
+        pLink->connectSeamless( otherSide );
+        SW_EXPECT_NEAR( 15.0f, test::ReflectedFieldRead::read<float32>( *pLink, "_preloadDistance" ), 1.0e-5f );
+        SW_EXPECT_NEAR( 10.0f, test::ReflectedFieldRead::read<float32>( *pLink, "_openDistance" ), 1.0e-5f );
+        SW_EXPECT_NEAR( 22.5f, test::ReflectedFieldRead::read<float32>( *pLink, "_releaseDistance" ), 1.0e-5f );
+        SW_EXPECT_TRUE( pLink->hasExit() );
+        SW_EXPECT_FALSE( pLink->isSeeThrough() );
+    }
+}
+
 /** @brief [SceneLinkTest] 넘는 자리의 비율: 상자는 들어갈 때 처음 면, 나갈 때 나중 면이다 */
 SW_TEST_CASE( SceneLinkTest, CrossingFractionFindsTheBoundaryPoint )
 {

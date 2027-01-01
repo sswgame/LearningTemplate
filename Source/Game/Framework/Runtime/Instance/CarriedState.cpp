@@ -12,6 +12,7 @@
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -21,6 +22,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TeleportTriggerComponent.h"
 
 namespace sw
 {
@@ -95,12 +97,12 @@ namespace sw
         return false;
     }
 
-    bool CarriedState::apply( GameObjectManager& manager ) const
+    bool CarriedState::apply( GameObjectManager& manager, TeleportType teleport ) const
     {
         bool bOk = applyProgress( manager );
         for ( const CarriedPlayer& player : _listPlayer )
         {
-            bOk = applyPlayer( manager, player ) && bOk;
+            bOk = applyPlayer( manager, player, teleport ) && bOk;
         }
         for ( const CarriedPartyFlags& party : _listPartyFlags )
         {
@@ -155,7 +157,7 @@ namespace sw
         return false;
     }
 
-    bool CarriedState::applyPlayer( const GameObjectManager& manager, const CarriedPlayer& player ) const
+    bool CarriedState::applyPlayer( const GameObjectManager& manager, const CarriedPlayer& player, TeleportType teleport ) const
     {
         PlayerControllerComponent* const pController = ControlSystem::findPlayerController( manager, player._playerIndex );
         PawnComponent* const             pPawn       = pController != nullptr ? pController->findPawn() : nullptr;
@@ -172,16 +174,16 @@ namespace sw
         ComponentStateCodec::restoreObject( pController->getOwner(), player._controllerState, pRemap );
         if ( player._pawnID == 0 )
             return true;
-        // 강체 · 이동 상태에는 떠난 씬의 자리와 속도가 실려 있다 — 도착한 씬에서 서 있던 자리에 멈춰 세운다.
+        // 강체 · 이동 상태에는 떠난 씬의 자리와 속도가 실려 있다 — 자리는 도착한 씬에서 서 있던 곳으로 되돌리고, 속도는 @p teleport 가 정한다.
         SceneComponent* const pRoot    = pPawn->getOwner().getPrimarySceneComponent();
         const float3          position = pRoot != nullptr ? pRoot->getWorldPosition() : float3{};
         ComponentStateCodec::restoreObject( pPawn->getOwner(), player._pawnState, pRemap );
         if ( pRoot != nullptr )
-            pRoot->teleportTo( position, TeleportType::ResetPhysics );
+            pRoot->teleportTo( position, teleport );
         return true;
     }
 
-    bool CarriedState::placePlayersAt( const GameObjectManager& manager, const GameObject& entrance, const GameObject* pTraveler )
+    bool CarriedState::placePlayersAt( GameObjectManager& manager, const GameObject& entrance, const GameObject* pTraveler, TeleportType teleport )
     {
         const SceneComponent* const pPlace = entrance.getPrimarySceneComponent();
         if ( pPlace == nullptr )
@@ -202,11 +204,27 @@ namespace sw
             const bool bTraveling = pTraveler == nullptr || pTraveler == &pPawn->getOwner() || pTraveler == &pPlayer->getOwner();
             if ( bTraveling == false )
                 continue; // 다른 사람이 문을 밟았다
-            bPlaced = true;
-            pRoot->teleportTo( position, TeleportType::ResetPhysics );
-            if ( CharacterMovementComponent* const pMovement = pPawn->getOwner().getComponent<CharacterMovementComponent>() )
-                pMovement->setFacingYaw( yaw );
-            pPawn->requestControlRotation( yaw, pPawn->getIntent()._controlPitch );
+            bPlaced                                     = true;
+            CharacterMovementComponent* const pMovement = pPawn->getOwner().getComponent<CharacterMovementComponent>();
+            if ( teleport == TeleportType::TeleportPhysics )
+            {
+                // 두 방향의 차이만큼 이동기 · 강체의 속도와 시선 · 카메라를 함께 돌리는 것은 걸어서 넘는 링크와 같은 일이다.
+                const float32 bodyYaw = pMovement != nullptr ? pMovement->getFacingYaw() : OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() );
+                manager.traverseLink( pPawn->getOwner(), SceneLinkTransform::make( pRoot->getWorldPosition(), quaternion::makeFromYawPitchRoll( bodyYaw, 0.0f, 0.0f ), position,
+                                                                                   quaternion::makeFromYawPitchRoll( yaw, 0.0f, 0.0f ), false ) );
+            }
+            else
+            {
+                pRoot->teleportTo( position, teleport );
+                if ( pMovement != nullptr )
+                    pMovement->setFacingYaw( yaw );
+                pPawn->requestControlRotation( yaw, pPawn->getIntent()._controlPitch );
+            }
+            for ( TeleportTriggerComponent* const pPortal : manager.getComponentRegistry().getAll<TeleportTriggerComponent>() )
+            {
+                if ( pPortal != nullptr )
+                    pPortal->expectTransitionArrival( pPawn->getOwner().getHandle() );
+            }
         }
         if ( bPlaced == false )
             SW_LOG_ERROR_ID( "CarriedState.TravelerNotPlayer", "월드를 옮긴 '%#' 은 폰을 쥔 플레이어가 아니라 입구 '%#' 에 세우지 못했습니다", pTraveler->getName().c_str(), entrance.getName().c_str() );

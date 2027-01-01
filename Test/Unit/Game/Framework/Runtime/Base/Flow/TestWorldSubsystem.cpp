@@ -1,5 +1,6 @@
 // WorldSubsystemTest — 월드 사이의 이동: 수명 넷(나갔다 들어오기 · 저장 후 불러오기 · 판 끝), 게임 날짜가 되돌리는 상태, 들어갈 조건, 입구 · 데려가는 것, 저장이 막힌 동안의 기다림,
 // 하위 레벨 월드의 떠 두기 · 버리기, 지운 씬의 기록, 씬이 바뀐 뒤 진 이동이 데려온 진행을 잃지 않는 것, 판의 끝이 플래그와 월드를 함께 끝내는 것, 미니게임 왕복, 넷 세션(nogpu, 임시 콘텐츠 팩, 상태 창구는 가짜).
+// WorldTransitionTest — `<Transition>` 한 줄의 흐름: 나가는 시퀀스 · 카메라 → 덮기 → 이동 → 드러내기 · 도착 시퀀스(한 번만), 건너뛰기의 끝 상태, 양방향, 거절 · 취소, 다른 기계의 플레이어, 걸어서 넘는 링크 채우기(같은 픽스처).
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
@@ -17,8 +18,11 @@
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
@@ -40,6 +44,7 @@
 #include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
@@ -47,6 +52,7 @@
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 namespace sw
@@ -94,16 +100,21 @@ namespace
         optional<FlagName>       _restoredFlag{};         ///< 되살린 씬이 떠날 때 켜 두었던 플래그
         hashed_string            _entranceObject{};       ///< 마지막으로 세운 입구
         const GameObject*        _pTraveler{ nullptr };   ///< 그때 이동한 사람(모두면 nullptr)
+        hashed_string            _heldPreset{};           ///< 붙들고 있는 카메라 프리셋
+        hashed_string            _selectedPreset{};       ///< 마지막으로 고른 카메라 프리셋
+        TeleportType             _teleport{ TeleportType::WorldOriginShift }; ///< 마지막으로 세운 방식
         int32                    _applyCount{ 0 };
         uint8                    _bCarriedProgress : 1;
         uint8                    _bCarriedPlayer : 1;
         uint8                    _bRestoreFails : 1;      ///< 되살리기가 진다
+        uint8                    _bRemoteTraveler : 1;    ///< 이동하는 사람이 다른 기계의 플레이어다
 
     public:
         explicit RecordingStateHost( SaveBlockList& saveBlockList )
             : _bCarriedProgress{ SW_FALSE }
             , _bCarriedPlayer{ SW_FALSE }
             , _bRestoreFails{ SW_FALSE }
+            , _bRemoteTraveler{ SW_FALSE }
             , _saveBlockList{ saveBlockList }
             , _bRestoring{ SW_FALSE }
         {
@@ -144,17 +155,21 @@ namespace
             _bCarriedPlayer   = bPlayer ? SW_TRUE : SW_FALSE;
             return true;
         }
-        bool applyCarried() override
+        bool applyCarried( TeleportType ) override
         {
             ++_applyCount;
             return true;
         }
-        bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler ) override
+        bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler, TeleportType teleport ) override
         {
             _entranceObject = entrance.getName();
             _pTraveler      = pTraveler;
+            _teleport       = teleport;
             return true;
         }
+        bool isRemotePlayer( const GameObject& ) const override { return _bRemoteTraveler == SW_TRUE; }
+        void holdView( const GameObject*, const CatalogKey<CameraPresetDef>& preset ) override { _heldPreset = preset.key(); }
+        void selectView( const GameObject*, const CatalogKey<CameraPresetDef>& preset ) override { _selectedPreset = preset.key(); }
 
     private:
         SaveBlockList& _saveBlockList;
@@ -197,19 +212,20 @@ namespace
         Scene*                                   _pArrived{ nullptr };
         bool                                     _bEnded{ false };
 
-        /** @brief 씬 · 월드 파일을 쓰고 마을을 활성 씬으로 세웁니다. @p townParams 같은 글은 그 월드 줄의 나머지 칸이다. 하나라도 지면 false 입니다. */
-        [[nodiscard]] bool start( string_view townParams, string_view caveParams = {}, string_view shopParams = {} )
+        /** @brief 씬 · 월드 파일을 쓰고 마을을 활성 씬으로 세웁니다. @p townParams 같은 글은 그 월드 줄의 나머지 칸이고 @p transitions 는 `<Transition>` 줄들이다. 하나라도 지면 false 입니다. */
+        [[nodiscard]] bool start( string_view townParams, string_view caveParams = {}, string_view shopParams = {}, string_view transitions = {} )
         {
             const test::ScopedScratchDomain& domain = _pack.getDomain();
             (void)domain.makeDiskFolder( "definitions" ); // 못 만들면 픽스처가 케이스를 실패로 알린다
             (void)domain.makeDiskFolder( "maps" );
-            StringBuilder<constant::buffer::kMax2048> catalogText;
+            StringBuilder<constant::buffer::kMax4096> catalogText;
             catalogText.append( "<Worlds>" );
             catalogText.appendFormat( R"(<World id="town" map="%#" entry="SceneSwitch" %#><Entrance name="square" object="Gate"/></World>)", makeID( kTownFile ), townParams );
             catalogText.appendFormat( R"(<World id="cave" map="%#" entry="SceneSwitch" %#><Entrance name="gate" object="Gate"/></World>)", makeID( kCaveFile ), caveParams );
             catalogText.appendFormat( R"(<World id="shop" map="%#" entry="SubLevel" position="100, 0, 0" %#><Entrance name="door" object="Gate"/></World>)", makeID( kShopFile ), shopParams );
             catalogText.appendFormat( R"(<World id="night" map="%#" entry="DataLayer" layer="Night"><Entrance name="gate" object="NightGate"/></World>)", makeID( kTownFile ) );
             catalogText.appendFormat( R"(<World id="void" map="%#" entry="DataLayer" layer="Missing"/>)", makeID( kTownFile ) );
+            catalogText.append( transitions );
             catalogText.append( "</Worlds>" );
             const string minigameText = StringBuilder<constant::buffer::kMax512>{}.appendFormat( R"(<Minigames><Minigame name="arcade" map="%#" entry="SceneSwitch"/></Minigames>)", makeID( kMinigameSceneFile ) ).toString();
             test::SceneSettingsFixture townSettings;
@@ -279,6 +295,17 @@ namespace
         }
 
         [[nodiscard]] bool travel( const utf8* pWorld, const utf8* pEntrance = "", const GameObject* pTraveler = nullptr ) { return request( pWorld, pEntrance, pTraveler ) && finish(); }
+
+        /** @brief 건 전환이 도착해 화면을 다 드러낼 때까지 돌립니다. */
+        [[nodiscard]] bool finishTransition()
+        {
+            return test::TestRunner::waitUntil( [this]()
+            {
+                step();
+                return _worlds.isTraveling() == false && _transition.isBusy() == false;
+            } );
+        }
+        [[nodiscard]] bool cross( const utf8* pTransition, const GameObject* pTraveler = nullptr ) { return _worlds.requestTransition( hashed_string( pTransition ), pTraveler ) && finishTransition(); }
 
         /** @brief 건 이동이 씬 로드를 맡길 때까지 돌립니다. */
         [[nodiscard]] bool startSceneLoad()
@@ -366,6 +393,41 @@ namespace
 
     void doNothing() {}
 
+    /** @brief 문(`_pDoor`)의 X 를 0 에서 `kOpenX` 로 옮기는 시퀀스와, 그것을 든 오브젝트입니다. */
+    struct DoorSequence
+    {
+        static constexpr float32 kOpenX = 10.0f;
+
+        SequencePlayerComponent* _pPlayer{ nullptr };
+        SceneComponent*          _pDoor{ nullptr };
+
+        DoorSequence( GameObjectManager& objects, const utf8* pName )
+        {
+            constexpr int32   kFrameCount = 10;
+            GameObject* const pDoor       = objects.createGameObject( hashed_string( "Door" ) );
+            _pDoor                        = pDoor->addComponent<SceneComponent>();
+            SequenceAsset asset;
+            asset._frameMin      = 0;
+            asset._frameMax      = kFrameCount;
+            asset._whenFinished  = SequenceFinishPolicy::KeepState;
+            const uint32 binding = asset.addBinding( "Door" );
+            SequenceKeyTrack track{};
+            track._type    = SequenceTrackType::Transform;
+            track._binding = binding;
+            track.fitChannelsToType();
+            (void)track.setChannelKey( 0, 0.0f, 0.0f );
+            (void)track.setChannelKey( 0, static_cast<float32>( kFrameCount ), kOpenX );
+            asset._listTrack.push_back( track );
+            _pPlayer = objects.createGameObject( hashed_string( pName ) )->addComponent<SequencePlayerComponent>();
+            SW_REQUIRE_NOT_NULL( _pPlayer );
+            _pPlayer->setAutoPlay( false );
+            _pPlayer->setSequence( asset );
+            _pPlayer->setBinding( binding, pDoor->getHandle() );
+        }
+
+        [[nodiscard]] float32 getDoorX() const { return _pDoor->getLocalPosition()._x; }
+    };
+
     /** @brief 씬이 바뀐 뒤에 진 이동입니다 — 도착은 아니지만 데려온 진행은 한 번 얹혔고 저장도 풀렸다. */
     void expectLostAfterTheScene( const WorldFlowFixture& fixture )
     {
@@ -382,7 +444,7 @@ namespace
         GameActionCall call;
         SW_EXPECT_TRUE( GameActionCall::compileText( pText, "test", call ) );
         ActionContext context;
-        context._world.set<ActionTargetContextKey>( &target );
+        GameplayAuthorityInfo::setActionTarget( context._world, &target );
         return call.invoke( context );
     }
 } // namespace
@@ -889,6 +951,185 @@ SW_TEST_CASE( WorldSubsystemTest, LayerWorldArrivesWhenItsObjectsStand )
     SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "night" ) );
     SW_REQUIRE_TRUE( fixture.travel( "town" ) );
     SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "town" ) );
+    fixture.shutdown();
+}
+
+/**
+ * @brief [WorldTransitionTest] 나가는 시퀀스가 끝나야 덮고 떠난다 — 건너뛰면 시퀀스의 끝 상태가 적용되고 바로 다음 걸음으로 간다. 나가는 카메라는 떠날 때 놓고, 도착 카메라는 도착해 고른다
+ * @details 변이: 시퀀스를 기다리지 않으면 문이 열리기 전에 덮이고, 건너뛰기를 멈춤으로 바꾸면 문이 닫힌 채 남는다.
+ */
+SW_TEST_CASE( WorldTransitionTest, ExitPlaysOutThenTheCoveredTravelArrives )
+{
+    constexpr uint32 kPlayingFrameCount = 8;
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( {}, {}, {}, R"(<Transition id="to_cave" from="town" to="cave" entrance="gate"><Exit sequence="Leave" camera="doorClose"><Effect type="Wipe"/></Exit><Arrive camera="wide"/></Transition>)" ) );
+    const DoorSequence leave{ fixture.getObjects(), "Leave" };
+    SW_REQUIRE_TRUE( fixture._worlds.requestTransition( hashed_string( "to_cave" ), nullptr ) );
+    for ( uint32 frame = 0; frame < kPlayingFrameCount; ++frame )
+    {
+        fixture.step();
+    }
+    SW_EXPECT_TRUE( leave._pPlayer->isPlaying() );
+    SW_EXPECT_TRUE( fixture._worlds.isTraveling() );
+    SW_EXPECT_FALSE( fixture._transition.isBusy() );
+    SW_EXPECT_TRUE( fixture._host._heldPreset == hashed_string( "doorClose" ) );
+    SW_EXPECT_FALSE( fixture.request( "shop" ) ); // 연출 중에도 이동 중이다
+
+    SW_REQUIRE_TRUE( leave._pPlayer->requestSkip() );
+    SW_EXPECT_NEAR( DoorSequence::kOpenX, leave.getDoorX(), 1.0e-3f );
+    fixture.step();
+    SW_EXPECT_TRUE( fixture._transition.getPhase() == FadePhase::FadingOut );
+    SW_EXPECT_TRUE( fixture._transition.getFade().getEffect()._type == ScreenEffectType::Wipe );
+    SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "town" ) ); // 다 덮이기 전에는 씬이 그대로다
+
+    SW_REQUIRE_TRUE( fixture.finishTransition() );
+    SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "cave" ) );
+    SW_EXPECT_TRUE( fixture._host._entranceObject == hashed_string( "Gate" ) );
+    SW_EXPECT_TRUE( fixture._host._teleport == TeleportType::TeleportPhysics );
+    SW_EXPECT_TRUE( fixture._host._heldPreset.empty() );
+    SW_EXPECT_TRUE( fixture._host._selectedPreset == hashed_string( "wide" ) );
+    fixture.shutdown();
+}
+
+/** @brief [WorldTransitionTest] 양방향 전환 하나로 들어갔다 나온다 — 도착 월드에서 부르면 떠나온 월드의 입구로 되돌아가고, 들어갈 조건은 나올 때 보지 않는다 */
+SW_TEST_CASE( WorldTransitionTest, TwoWayTransitionReturns )
+{
+    const FlagName   open = test::TestRunner::declareTestFlag( "worldTest.shopOpen" );
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( {}, {}, {}, R"(<Transition id="shop_door" from="town" fromEntrance="square" to="shop" entrance="door" twoWay="true" keepVelocity="false" when="worldTest.shopOpen"/>)" ) );
+    WorldFlagsTestComponent* const pFlags = addFlags( fixture.getObjects(), "Progress" );
+    SW_REQUIRE_NOT_NULL( pFlags );
+    SW_EXPECT_FALSE( fixture._worlds.requestTransition( hashed_string( "shop_door" ), nullptr ) );
+    pFlags->_flags.setFlag( open );
+    SW_REQUIRE_TRUE( fixture.cross( "shop_door" ) );
+    SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "shop" ) );
+    SW_EXPECT_TRUE( fixture._host._entranceObject == hashed_string( "world:shop/Gate" ) );
+    SW_EXPECT_TRUE( fixture._host._teleport == TeleportType::ResetPhysics );
+
+    (void)pFlags->_flags.clearFlag( open );
+    SW_REQUIRE_TRUE( fixture.cross( "shop_door" ) );
+    SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "town" ) );
+    SW_EXPECT_TRUE( fixture._host._entranceObject == hashed_string( "Gate" ) );
+    fixture.shutdown();
+}
+
+/** @brief [WorldTransitionTest] 도착 시퀀스는 도착해 드러낼 때 틀고, `once` 를 적으면 처음 한 번만 튼다. 행동 `world.transition` 이 같은 흐름을 건다 */
+SW_TEST_CASE( WorldTransitionTest, ArriveSequencePlaysOnce )
+{
+    const FlagName   seen = test::TestRunner::declareTestFlag( "worldTest.seenSquare" );
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( {}, {}, {}, R"(<Transition id="to_square" from="town" to="town" entrance="square" once="worldTest.seenSquare"><Arrive sequence="Overview"/></Transition>)" ) );
+    WorldFlagsTestComponent* const pFlags = addFlags( fixture.getObjects(), "Progress" );
+    SW_REQUIRE_NOT_NULL( pFlags );
+    GameObject* const pVisitor = fixture.getObjects().createGameObject( hashed_string( "Visitor" ) );
+    SW_REQUIRE_NOT_NULL( pVisitor );
+    const DoorSequence arriveView{ fixture.getObjects(), "Overview" };
+    SW_EXPECT_TRUE( invokeText( "world.transition(to_square)", *pVisitor ) == ActionResult::Succeeded );
+    SW_EXPECT_FALSE( arriveView._pPlayer->isPlaying() );
+    SW_REQUIRE_TRUE( fixture.finishTransition() );
+    SW_EXPECT_TRUE( arriveView._pPlayer->isPlaying() );
+    SW_EXPECT_TRUE( pFlags->_flags.hasFlag( seen ) );
+    SW_EXPECT_TRUE( fixture._host._pTraveler == pVisitor );
+
+    arriveView._pPlayer->stop();
+    SW_REQUIRE_TRUE( fixture.cross( "to_square", pVisitor ) );
+    SW_EXPECT_FALSE( arriveView._pPlayer->isPlaying() );
+    fixture.shutdown();
+}
+
+/** @brief [WorldTransitionTest] 없는 전환 · 다른 월드의 전환 · 걸어서 넘는 전환은 오류로 거절하고, 시퀀스 오브젝트가 없으면 오류를 남기고 이동은 한다 */
+SW_TEST_CASE( WorldTransitionTest, InvalidTransitionIsRefused )
+{
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( {}, {}, {}, R"(<Transition id="cave_out" from="cave" to="town" entrance="square"/>
+<Transition id="walk_in" from="town" to="shop" entrance="door"><Seamless/></Transition>
+<Transition id="no_sequence" from="town" to="cave"><Exit sequence="Nowhere"/></Transition>)" ) );
+    for ( const utf8* const pTransition : { "nowhere", "cave_out", "walk_in" } )
+    {
+        SW_EXPECT_LOG( "WorldSubsystem.TravelInvalid" );
+        SW_EXPECT_FALSE( fixture._worlds.requestTransition( hashed_string( pTransition ), nullptr ) );
+    }
+    SW_EXPECT_FALSE( fixture._worlds.isTraveling() );
+    SW_EXPECT_LOG( "WorldSubsystem.SequenceNotLoaded" );
+    SW_EXPECT_TRUE( fixture.cross( "no_sequence" ) );
+    SW_EXPECT_TRUE( fixture._worlds.findCurrentWorldID() == hashed_string( "cave" ) );
+    fixture.shutdown();
+}
+
+/** @brief [WorldTransitionTest] 저장이 막힌 동안에는 덮지 않고 기다리고, 그 사이 새 게임(`clear`)이 오면 카메라를 놓고 버린다. 덮은 뒤에 버리면 화면을 드러낸다 */
+SW_TEST_CASE( WorldTransitionTest, WaitsUncoveredAndCancelsCleanly )
+{
+    constexpr uint32 kBlockedFrameCount = 8;
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( R"(lifetime="Save")", {}, {}, R"(<Transition id="to_cave" to="cave"><Exit camera="doorClose"/></Transition>)" ) );
+    {
+        const Subscription block = fixture._saveBlockList.block( "test.cutscene" );
+        SW_REQUIRE_TRUE( fixture._worlds.requestTransition( hashed_string( "to_cave" ), nullptr ) );
+        for ( uint32 frame = 0; frame < kBlockedFrameCount; ++frame )
+        {
+            fixture.step();
+        }
+        SW_EXPECT_TRUE( fixture._worlds.isTraveling() );
+        SW_EXPECT_FALSE( fixture._transition.isBusy() );
+        fixture._worlds.clear();
+        SW_EXPECT_FALSE( fixture._worlds.isTraveling() );
+        SW_EXPECT_TRUE( fixture._host._heldPreset.empty() );
+    }
+    SW_REQUIRE_TRUE( fixture._worlds.requestTransition( hashed_string( "to_cave" ), nullptr ) );
+    SW_REQUIRE_TRUE( fixture.startSceneLoad() );
+    SW_EXPECT_TRUE( fixture._transition.getPhase() == FadePhase::HoldBlack );
+    fixture._worlds.clear();
+    SW_EXPECT_TRUE( fixture._transition.getPhase() == FadePhase::FadingIn );
+    SW_EXPECT_TRUE( fixture.finishSceneLoad() );
+    fixture.shutdown();
+}
+
+/** @brief [WorldTransitionTest] 다른 기계의 플레이어가 밟은 전환은 이 기계의 화면 · 카메라를 건드리지 않고 그 사람만 옮긴다 */
+SW_TEST_CASE( WorldTransitionTest, RemoteTravelerMovesWithoutCovering )
+{
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( {}, {}, {}, R"(<Transition id="to_square" to="town" entrance="square"><Exit camera="doorClose"/></Transition>)" ) );
+    GameObject* const pVisitor = fixture.getObjects().createGameObject( hashed_string( "Visitor" ) );
+    SW_REQUIRE_NOT_NULL( pVisitor );
+    fixture._host._bRemoteTraveler = SW_TRUE;
+    SW_REQUIRE_TRUE( fixture._worlds.requestTransition( hashed_string( "to_square" ), pVisitor ) );
+    fixture.step();
+    SW_EXPECT_FALSE( fixture._transition.isBusy() );
+    SW_REQUIRE_TRUE( fixture.finishTransition() );
+    SW_EXPECT_TRUE( fixture._host._heldPreset.empty() );
+    SW_EXPECT_TRUE( fixture._host._pTraveler == pVisitor );
+    fixture.shutdown();
+}
+
+/** @brief [WorldTransitionTest] 걸어서 넘는 전환은 링크의 너머를 데이터로 채운다 — 떠나는 쪽은 도착 월드의 하위 레벨과 입구를, 도착 월드 안의 링크는 바탕 씬의 입구를 가리킨다. 조건이 거짓이면 넘기지 않는다 */
+SW_TEST_CASE( WorldTransitionTest, SeamlessTransitionFillsTheLink )
+{
+    (void)test::TestRunner::declareTestFlag( "worldTest.shopOpen" );
+    WorldFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( {}, {}, {}, R"(<Transition id="walk_in" from="town" fromEntrance="square" to="shop" entrance="door" twoWay="true" when="worldTest.shopOpen"><Seamless preloadDistance="12" seeThrough="false"/></Transition>
+<Transition id="to_cave" to="cave"/>)" ) );
+    SW_REQUIRE_NOT_NULL( addFlags( fixture.getObjects(), "Progress" ) );
+    GameObject* const         pOutside = fixture.getObjects().createGameObject( hashed_string( "ShopDoor" ) );
+    SceneLinkComponent* const pIn      = pOutside->addComponent<SceneLinkComponent>();
+    GameObject* const         pInside  = fixture.getObjects().createGameObject( hashed_string( "world:shop/Exit" ) );
+    SceneLinkComponent* const pOut     = pInside->addComponent<SceneLinkComponent>();
+    SW_REQUIRE_NOT_NULL( pIn );
+    SW_REQUIRE_NOT_NULL( pOut );
+    SW_REQUIRE_TRUE( fixture._worlds.connectSeamlessLink( hashed_string( "walk_in" ), *pIn ) );
+    SW_EXPECT_TRUE( pIn->isWorldLink() );
+    SW_EXPECT_FALSE( pIn->isSeeThrough() );
+    SW_EXPECT_EQUAL( string( "world:shop" ), test::ReflectedFieldRead::read<string>( *pIn, "_worldName" ) );
+    SW_EXPECT_EQUAL( string( "Gate" ), test::ReflectedFieldRead::read<string>( *pIn, "_exitName" ) );
+    SW_EXPECT_EQUAL( 12.0f, test::ReflectedFieldRead::read<float32>( *pIn, "_preloadDistance" ) );
+
+    SW_REQUIRE_TRUE( fixture._worlds.connectSeamlessLink( hashed_string( "walk_in" ), *pOut ) );
+    SW_EXPECT_FALSE( pOut->isWorldLink() );
+    SW_EXPECT_TRUE( pOut->hasExit() );
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::read<string>( *pOut, "_worldName" ).empty() );
+
+    SW_EXPECT_FALSE( fixture._worlds.crossSeamless( hashed_string( "walk_in" ), *pIn, *pInside ) ); // 플래그가 꺼져 있다
+    SW_EXPECT_LOG( "WorldSubsystem.TravelInvalid" );
+    SW_EXPECT_FALSE( fixture._worlds.connectSeamlessLink( hashed_string( "to_cave" ), *pIn ) ); // 로딩 화면으로 가는 전환이다
     fixture.shutdown();
 }
 

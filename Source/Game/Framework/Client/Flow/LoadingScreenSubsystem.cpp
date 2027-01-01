@@ -21,6 +21,7 @@
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/BorderPanel.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -337,12 +338,12 @@ namespace sw
             }
             else
             {
-                // 닫고 검은 화면에서 씬으로 돌아온다 — 페이드는 Overlay 층이라 입력을 막지 않는다.
+                // 닫고 검은 화면에서 씬으로 돌아온다 — 페이드는 Overlay 층이라 입력을 막지 않는다. 화면을 덮은 전환이 있으면 그 전환이 제 효과로 드러낸다.
                 _loadingScreen.reset();
-                transition.fadeInFromBlack( _settings._fadeIn );
+                transition.fadeInFromBlack( ScreenEffectDef{} );
             }
         }
-        syncFadeOverlay( transition.getFade().getOverlayAlpha() );
+        syncFadeOverlay( transition );
     }
 
     bool LoadingScreenSubsystem::loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip )
@@ -385,9 +386,11 @@ namespace sw
         _fadeScreen.reset();
     }
 
-    void LoadingScreenSubsystem::syncFadeOverlay( float32 alpha )
+    void LoadingScreenSubsystem::syncFadeOverlay( const ScreenTransitionSubsystem& transition )
     {
-        UIScreen* pScreen = findFadeScreen();
+        const ScreenTransitionSubsystem::Fade& fade    = transition.getFade();
+        const float32                          alpha   = fade.getOverlayAlpha();
+        UIScreen*                              pScreen = findFadeScreen();
         if ( alpha <= 0.0f )
         {
             _fadeScreen.reset();
@@ -402,9 +405,24 @@ namespace sw
             if ( pScreen == nullptr )
                 return;
         }
-        Widget* pPanel = pScreen->getTree().getRoot();
-        if ( pPanel != nullptr )
-            pPanel->setOpacity( MathUtil::saturate( alpha ) );
+        BorderPanel* const pPanel = TypeCastUtil::castTo<BorderPanel>( pScreen->getTree().getRoot() );
+        if ( pPanel == nullptr )
+            return;
+        const ScreenEffectDef& effect     = fade.getEffect();
+        UIBrush                background = pPanel->getBackground();
+        background._color                 = effect._color;
+        pPanel->setBackground( background );
+
+        // 와이프는 덮을 때 왼쪽 끝을, 드러낼 때 오른쪽 끝을 붙들고 너비를 바꾼다 — 판이 한 방향으로 지나간다.
+        const bool            bWipe = effect._type == ScreenEffectType::Wipe;
+        WidgetRenderTransform transform{};
+        if ( bWipe )
+        {
+            transform._scale._x = MathUtil::saturate( alpha );
+            transform._pivot._x = fade.getPhase() == FadePhase::FadingIn ? 1.0f : 0.0f;
+        }
+        pPanel->setRenderTransform( transform );
+        pPanel->setOpacity( bWipe ? 1.0f : MathUtil::saturate( alpha ) );
     }
 
     void LoadingScreenSubsystem::applyTip()

@@ -208,7 +208,7 @@ namespace sw
             const GameObject* const         pLinkObject = _manager.resolveGameObject( pView->_linkObject );
             const SceneLinkComponent* const pLink       = pLinkObject != nullptr ? pLinkObject->getComponent<SceneLinkComponent>() : nullptr;
             // 열린 링크만 건너편이 서 있다 — 닫혀 있으면 그리지도 않고 화면도 감춘다
-            const bool bShow = pLink != nullptr && pLink->getState() == SceneLinkState::Open;
+            const bool bShow = pLink != nullptr && pLink->getState() == SceneLinkState::Open && pLink->isSeeThrough();
             showObject( &pView->getOwner(), bShow );
             showObject( _manager.resolveGameObject( pView->_screenObject ), bShow );
             pView->_bShown = bShow ? SW_TRUE : SW_FALSE;

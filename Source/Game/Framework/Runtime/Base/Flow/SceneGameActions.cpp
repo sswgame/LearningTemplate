@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Flow/WorldDef.h"
 #include "Game/Framework/Runtime/Base/Flow/WorldSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/WorldTransitionDef.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
@@ -32,6 +33,16 @@ namespace sw
         CatalogKey<WorldEntranceDef> _entrance{};
     };
 
+    /** @brief `world.transition` 의 칸입니다(`world.transition(to_mine)`). */
+    REFLECT()
+    struct WorldTransitionActionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Transition to take (an id of a Transition line in *.worlds.xml)" )
+        CatalogKey<WorldTransitionDef> _transition{};
+    };
+
     /** @brief `layer.set` 의 칸입니다(`layer.set(night, true)`). */
     REFLECT()
     struct LayerSetActionParams
@@ -49,8 +60,18 @@ namespace sw
         /** @brief 대상이 가는 월드 이동을 겁니다(`WorldSubsystem::requestTravel`). 서버(와 혼자 하는 게임)만 한다. 갈 수 없으면 실패라 볼륨은 발동한 것으로 치지 않는다. */
         ActionResult runWorldTravel( ActionContext& context, const WorldTravelActionParams& params )
         {
-            WorldSubsystem* const pWorlds = GameplayAuthorityInfo::findServerWorld( context ) != nullptr ? GameInstanceSubsystem::findSubsystem<WorldSubsystem>() : nullptr;
-            const bool            bGoing  = pWorlds != nullptr && pWorlds->requestTravel( params._world.key(), params._entrance.key(), context._world.find<ActionTargetContextKey>() );
+            GameObject* const     pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
+            WorldSubsystem* const pWorlds = pTarget != nullptr ? GameInstanceSubsystem::findSubsystem<WorldSubsystem>() : nullptr;
+            const bool            bGoing  = pWorlds != nullptr && pWorlds->requestTravel( params._world.key(), params._entrance.key(), pTarget );
+            return bGoing ? ActionResult::Succeeded : ActionResult::Failed;
+        }
+
+        /** @brief 대상이 가는 월드 전환을 겁니다(`WorldSubsystem::requestTransition`). `world.travel` 과 같은 규칙이다. */
+        ActionResult runWorldTransition( ActionContext& context, const WorldTransitionActionParams& params )
+        {
+            GameObject* const     pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
+            WorldSubsystem* const pWorlds = pTarget != nullptr ? GameInstanceSubsystem::findSubsystem<WorldSubsystem>() : nullptr;
+            const bool            bGoing  = pWorlds != nullptr && pWorlds->requestTransition( params._transition.key(), pTarget );
             return bGoing ? ActionResult::Succeeded : ActionResult::Failed;
         }
 
@@ -81,6 +102,7 @@ namespace sw
     } // namespace
 
     SW_GAME_ACTION( WorldTravel, "world.travel", WorldTravelActionParams, &runWorldTravel );
+    SW_GAME_ACTION( WorldTransition, "world.transition", WorldTransitionActionParams, &runWorldTransition );
     SW_GAME_ACTION( RunEnd, "run.end", EmptyParams, &runRunEnd );
     SW_GAME_ACTION( LayerSet, "layer.set", LayerSetActionParams, &runLayerSet );
 } // namespace sw

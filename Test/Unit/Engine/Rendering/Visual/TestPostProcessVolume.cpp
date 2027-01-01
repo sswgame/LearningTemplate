@@ -5,7 +5,7 @@
 #include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
@@ -51,6 +51,13 @@ namespace
         if ( pVolume != nullptr )
             pVolume->setLocalPosition( position );
         return pVolume;
+    }
+
+    /** @brief 원점을 처음 보는 시점의 값입니다 — 지난 무게가 없어 블렌드 시간 없이 바로 섞인다. */
+    PostProcessSettings resolveAtOnce( const GameObjectManager& manager, const PostProcessSettings& base )
+    {
+        BlendVolumeHistory history;
+        return PostProcessVolumeComponent::resolveAt( manager, float3{}, base, history );
     }
 
     /** @brief 경로 · 무게 · 자리의 블렌더블 하나입니다. 머티리얼 참조는 데이터 읽기와 같은 텍스트 처리기("AssetRef")로 넣는다. */
@@ -221,15 +228,64 @@ SW_TEST_CASE( PostProcessVolumeTest, ResolveBlendsOverriddenPropertiesByPriority
     pHigh->setVolume( VolumeShape::makeUnbound(), 0.0f, 0.5f, 10.0f );
 
     // 우선순위 5 가 먼저(채도 2, 비네트 1), 10 이 반 무게로 그 위(채도 2 → 0 의 절반 = 1). 대비는 아무도 켜지 않아 카메라 값이다.
-    const PostProcessSettings resolved = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, camera );
+    const PostProcessSettings resolved = resolveAtOnce( manager, camera );
     SW_EXPECT_NEAR( 1.0f, resolved._saturation, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, resolved._vignetteIntensity, 1.0e-5f );
     SW_EXPECT_NEAR( 1.5f, resolved._contrast, 1.0e-5f );
 
     // 우선순위를 뒤집으면 높은 쪽(이제 Low)이 마지막에 덮는다: 채도 0.5 → 0 의 절반 0.25, 그 위 2 로 끝까지 = 2.
     pHigh->setVolume( VolumeShape::makeUnbound(), 0.0f, 0.5f, 1.0f );
-    const PostProcessSettings swapped = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, camera );
+    const PostProcessSettings swapped = resolveAtOnce( manager, camera );
     SW_EXPECT_NEAR( 2.0f, swapped._saturation, 1.0e-5f );
+}
+
+/**
+ * @brief [PostProcessVolumeTest] 시점이 드나들면 무게가 블렌드 시간에 걸쳐 따라가고, 컷 · 새로 생긴 볼륨 · 멈춘 시간은 기다리지 않는다
+ * @details 시각은 세계 시계다. 변이: 무게를 시간으로 옮기지 않으면 0.25 초 단언이, `reset` 이 지난 무게를 남기면 컷 단언이 진다.
+ */
+SW_TEST_CASE( PostProcessVolumeTest, WeightFollowsOverBlendTime )
+{
+    GameObjectManager                 manager;
+    PostProcessVolumeComponent* const pVolume = addVolume( manager, "Room", float3{} );
+    SW_REQUIRE_NOT_NULL( pVolume );
+    PostProcessSettings values;
+    values._contrast = 2.0f;
+    pVolume->setSettings( values, { SW_PROPERTY_NAME( PostProcessSettings, _contrast ) } );
+    pVolume->setVolume( VolumeShape::makeBox( float3{ 1.0f, 1.0f, 1.0f } ), 0.0f, 1.0f, 0.0f );
+    pVolume->setBlendTime( Duration::fromMilliseconds( 500 ) );
+
+    const PostProcessSettings camera;
+    const float3              outside{ 10.0f, 0.0f, 0.0f };
+    constexpr float32         kQuarter = 0.25f;
+    const auto                lerpedAt = [&camera]( float32 weight ) { return camera._contrast + ( 2.0f - camera._contrast ) * weight; };
+    BlendVolumeHistory        history;
+    SW_EXPECT_NEAR( lerpedAt( 0.0f ), PostProcessVolumeComponent::resolveAt( manager, outside, camera, history )._contrast, 1.0e-5f );
+
+    manager.getTimeClocks().beginFrame( GameSeconds{ kQuarter } );
+    SW_EXPECT_NEAR( lerpedAt( 0.5f ), PostProcessVolumeComponent::resolveAt( manager, float3{}, camera, history )._contrast, 1.0e-4f );
+    manager.getTimeClocks().beginFrame( GameSeconds{ kQuarter } );
+    SW_EXPECT_NEAR( lerpedAt( 1.0f ), PostProcessVolumeComponent::resolveAt( manager, float3{}, camera, history )._contrast, 1.0e-4f );
+
+    // 나가면 상자 밖(거리 무게 0)에서도 같은 빠르기로 물러난다
+    manager.getTimeClocks().beginFrame( GameSeconds{ kQuarter } );
+    SW_EXPECT_NEAR( lerpedAt( 0.5f ), PostProcessVolumeComponent::resolveAt( manager, outside, camera, history )._contrast, 1.0e-4f );
+
+    // 시간이 흐르지 않으면(정지 · 편집) 바로 목표다
+    SW_EXPECT_NEAR( lerpedAt( 0.0f ), PostProcessVolumeComponent::resolveAt( manager, outside, camera, history )._contrast, 1.0e-5f );
+
+    // 컷은 지난 무게를 버린다
+    manager.getTimeClocks().beginFrame( GameSeconds{ kQuarter } );
+    history.reset();
+    SW_EXPECT_NEAR( lerpedAt( 1.0f ), PostProcessVolumeComponent::resolveAt( manager, float3{}, camera, history )._contrast, 1.0e-5f );
+
+    // 새로 선 볼륨(레이어 · 능력 연출)은 기다리지 않는다
+    PostProcessVolumeComponent* const pCue = addVolume( manager, "Cue", float3{} );
+    SW_REQUIRE_NOT_NULL( pCue );
+    values._contrast = 3.0f;
+    pCue->setSettings( values, { SW_PROPERTY_NAME( PostProcessSettings, _contrast ) } );
+    pCue->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 1.0f );
+    manager.getTimeClocks().beginFrame( GameSeconds{ kQuarter } );
+    SW_EXPECT_NEAR( 3.0f, PostProcessVolumeComponent::resolveAt( manager, float3{}, camera, history )._contrast, 1.0e-5f );
 }
 
 /** @brief [PostProcessVolumeTest] 볼륨의 후처리 머티리얼은 더해진다 — 같은 (경로, 자리) 는 무게를 섞고, 새 항목은 볼륨 무게로 들어오며, 카메라의 항목은 남는다 */
@@ -279,10 +335,10 @@ SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesNeedTheOverride )
     values._listBlendable.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::BeforeTonemap ) );
     pVolume->setSettings( values, {} );
     pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 0.0f );
-    SW_EXPECT_TRUE( PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} )._listBlendable.empty() );
+    SW_EXPECT_TRUE( resolveAtOnce( manager, PostProcessSettings{} )._listBlendable.empty() );
 
     pVolume->setSettings( values, { SW_PROPERTY_NAME( PostProcessSettings, _listBlendable ) } );
-    const PostProcessSettings resolved = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} );
+    const PostProcessSettings resolved = resolveAtOnce( manager, PostProcessSettings{} );
     SW_EXPECT_NEAR( 1.0f, findWeight( resolved._listBlendable, "engine/materials/post_process/a.material" ), 1.0e-5f );
 }
 

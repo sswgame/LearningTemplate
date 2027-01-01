@@ -470,7 +470,8 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterTintsAndRestoresTheScene )
     SW_EXPECT_NEAR( 0.0f, pFog->makeSettings()._color._z, 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, SkyComponentTestAccess::makeGradient( *pSky )._zenithColor._x, 1.0e-6f );
     SW_EXPECT_NEAR( zenith._z, SkyComponentTestAccess::makeGradient( *pSky )._zenithColor._z, 1.0e-6f );
-    const PostProcessSettings resolved = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} );
+    BlendVolumeHistory        history;
+    const PostProcessSettings resolved = PostProcessVolumeComponent::resolveAt( manager, float3{}, PostProcessSettings{}, history );
     SW_EXPECT_NEAR( 0.5f, resolved._colorGain._y, 1.0e-6f );
     SW_EXPECT_NEAR( 2.0f, resolved._colorGain._z, 1.0e-6f );
     SW_EXPECT_NEAR( 0.5f, resolved._saturation, 1.0e-6f );
@@ -478,7 +479,7 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterTintsAndRestoresTheScene )
     writer.close( &manager );
     SW_EXPECT_NEAR( fogColor._z, pFog->makeSettings()._color._z, 1.0e-6f );
     SW_EXPECT_NEAR( zenith._x, SkyComponentTestAccess::makeGradient( *pSky )._zenithColor._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} )._saturation, 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, PostProcessVolumeComponent::resolveAt( manager, float3{}, PostProcessSettings{}, history )._saturation, 1.0e-6f );
 }
 
 SW_TEST_FILE_END()

@@ -26,6 +26,14 @@ namespace
 
     constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
+    /** @brief 길이 @p seconds 초의 화면 효과입니다(나머지는 기본값 — 검은 페이드, 직선). */
+    ScreenEffectDef makeEffect( float64 seconds )
+    {
+        ScreenEffectDef effect{};
+        effect._duration = Duration::fromSeconds( seconds );
+        return effect;
+    }
+
     struct TransitionTestState
     {
         ScreenTransitionSubsystem* _pManager{ nullptr };
@@ -45,12 +53,12 @@ namespace
         void onActionStartingAnother()
         {
             ++_actionCount;
-            _chainedAcceptedCount += _pManager->beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onChainedAction, this ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() ? 1 : 0;
+            _chainedAcceptedCount += _pManager->beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onChainedAction, this ), makeEffect( 1.0 ), makeEffect( 1.0 ) ).has_value() ? 1 : 0;
         }
     };
 
     /**
-     * @brief 로딩 화면이 닫힌 뒤의 페이드 인(0.35 초, `LoadingScreenSubsystem::Settings::_fadeIn`)이 걷히기까지 돈 프레임 수입니다.
+     * @brief 로딩 화면이 닫힌 뒤의 페이드 인(0.35 초, `ScreenEffectDef` 의 기본 길이)이 걷히기까지 돈 프레임 수입니다.
      * @details App 처럼 프레임 시계의 실제 경과(`_unscaledDeltaTime`)로 페이드를 민다(`GameSceneSubsystem::update`). 벽시계는 프레임마다 다르게 흐르게 둔다.
      */
     uint32 countFadeInFrames( float32 fixedFrameDelta, float32 timeScale, int64 wallStepMilliseconds )
@@ -62,7 +70,7 @@ namespace
         };
         frameClock.start();
         ScreenTransitionSubsystem transition;
-        transition.fadeInFromBlack( Duration::fromSeconds( 0.35 ) );
+        transition.fadeInFromBlack( makeEffect( 0.35 ) );
         uint32 frameCount = 0;
         while ( transition.getFade().getOverlayAlpha() > 0.0f && frameCount < 1000 )
         {
@@ -80,7 +88,7 @@ SW_TEST_CASE( ScreenTransitionTest, FadeCurve )
 {
     ScreenTransitionSubsystem::Fade fade;
     SW_EXPECT_FALSE( fade.isBusy() );
-    fade.beginFadeOut( Duration::fromSeconds( 1.0 ) );
+    fade.beginFadeOut( makeEffect( 1.0 ) );
     fade.update( 0.25f );
     SW_EXPECT_NEAR( 0.25f, fade.getOverlayAlpha(), kTolerance );
     SW_EXPECT_TRUE( fade.getPhase() == FadePhase::FadingOut );
@@ -91,14 +99,14 @@ SW_TEST_CASE( ScreenTransitionTest, FadeCurve )
     fade.update( 10.0f ); // 검은 채로 있다
     SW_EXPECT_NEAR( 1.0f, fade.getOverlayAlpha(), kTolerance );
 
-    fade.beginFadeIn( Duration::fromSeconds( 1.0 ) );
+    fade.beginFadeIn( makeEffect( 1.0 ) );
     fade.update( 0.25f );
     SW_EXPECT_NEAR( 0.75f, fade.getOverlayAlpha(), kTolerance );
     fade.update( 1.0f );
     SW_EXPECT_TRUE( fade.getPhase() == FadePhase::Idle );
     SW_EXPECT_NEAR( 0.0f, fade.getOverlayAlpha(), kTolerance );
 
-    fade.beginFadeOut( Duration::fromSeconds( 0.0 ) );
+    fade.beginFadeOut( makeEffect( 0.0 ) );
     fade.update( 0.01f );
     SW_EXPECT_TRUE( fade.getPhase() == FadePhase::HoldBlack );
 }
@@ -107,13 +115,13 @@ SW_TEST_CASE( ScreenTransitionTest, FadeCurve )
 SW_TEST_CASE( ScreenTransitionTest, FadeOutContinuesFromCurrentAlpha )
 {
     ScreenTransitionSubsystem::Fade fade;
-    fade.beginFadeOut( Duration::fromSeconds( 1.0 ) );
+    fade.beginFadeOut( makeEffect( 1.0 ) );
     fade.update( 2.0f );
-    fade.beginFadeIn( Duration::fromSeconds( 1.0 ) );
+    fade.beginFadeIn( makeEffect( 1.0 ) );
     fade.update( 0.5f );
     SW_REQUIRE_TRUE( MathUtil::abs( fade.getOverlayAlpha() - 0.5f ) < kTolerance );
 
-    fade.beginFadeOut( Duration::fromSeconds( 1.0 ) );
+    fade.beginFadeOut( makeEffect( 1.0 ) );
     SW_EXPECT_NEAR( 0.5f, fade.getOverlayAlpha(), kTolerance );
     fade.update( 0.25f );
     SW_EXPECT_NEAR( 0.75f, fade.getOverlayAlpha(), kTolerance );
@@ -127,7 +135,7 @@ SW_TEST_CASE( ScreenTransitionTest, ActionRunsOnceAtBlack )
     testState._pManager = &manager;
     SW_EXPECT_FALSE( manager.isBusy() );
 
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), makeEffect( 1.0 ), makeEffect( 1.0 ) ).has_value() );
     SW_EXPECT_TRUE( manager.isBusy() );
     SW_EXPECT_TRUE( manager.getPhase() == FadePhase::FadingOut );
     manager.update( 0.5f );
@@ -153,7 +161,7 @@ SW_TEST_CASE( ScreenTransitionTest, ActionMayStartAnotherTransition )
     ScreenTransitionSubsystem manager;
     TransitionTestState       testState;
     testState._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onActionStartingAnother, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onActionStartingAnother, &testState ), makeEffect( 1.0 ), makeEffect( 1.0 ) ).has_value() );
     manager.update( 1.0f );
     SW_EXPECT_EQUAL( 1, testState._actionCount );
     SW_EXPECT_EQUAL( 1, testState._chainedAcceptedCount );
@@ -171,7 +179,7 @@ SW_TEST_CASE( ScreenTransitionTest, ResetDropsPendingAction )
     ScreenTransitionSubsystem manager;
     TransitionTestState       testState;
     testState._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), makeEffect( 1.0 ), makeEffect( 1.0 ) ).has_value() );
     manager.update( 0.5f );
     ScreenTransitionSubsystemTestAccess::reset( manager );
     SW_EXPECT_FALSE( manager.isBusy() );
@@ -186,10 +194,10 @@ SW_TEST_CASE( ScreenTransitionTest, SecondTransitionDuringFadeOutDoesNotDropFirs
     ScreenTransitionSubsystem manager;
     TransitionTestState       testState;
     testState._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), makeEffect( 1.0 ), makeEffect( 1.0 ) ).has_value() );
     manager.update( 0.5f );
 
-    const expected<void> second = manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onChainedAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) );
+    const expected<void> second = manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onChainedAction, &testState ), makeEffect( 1.0 ), makeEffect( 1.0 ) );
     SW_REQUIRE_FALSE( second.has_value() );
     SW_EXPECT_TRUE( second.error().type() == Error::Type::AlreadyExists );
 
@@ -206,15 +214,59 @@ SW_TEST_CASE( ScreenTransitionTest, FadeInRequestDoesNotStallAFadeOut )
     ScreenTransitionSubsystem manager;
     TransitionTestState       testState;
     testState._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), makeEffect( 1.0 ), makeEffect( 1.0 ) ).has_value() );
     manager.update( 0.5f );
-    manager.fadeInFromBlack( Duration::fromSeconds( 0.3 ) );
+    manager.fadeInFromBlack( makeEffect( 0.3 ) );
     manager.update( 0.5f );
     SW_EXPECT_EQUAL( 1, testState._actionCount );
     manager.update( 1.01f );
     SW_EXPECT_FALSE( manager.isBusy() );
-    manager.fadeInFromBlack( Duration::fromSeconds( 1.0 ) ); // 전환이 없으면 검은 화면에서 밝힌다
+    manager.fadeInFromBlack( makeEffect( 1.0 ) ); // 전환이 없으면 검은 화면에서 밝힌다
     SW_EXPECT_NEAR( 1.0f, manager.getFade().getOverlayAlpha(), kTolerance );
+}
+
+/** @brief [ScreenTransitionTest] 덮기는 `reveal` 이 올 때까지 덮은 채로 있고, 그동안 로딩 화면의 밝히기도 걷지 않는다. 덮는 중에 온 `reveal` 은 다 덮인 뒤에 드러낸다 */
+SW_TEST_CASE( ScreenTransitionTest, CoverHoldsUntilReveal )
+{
+    ScreenTransitionSubsystem manager;
+    manager.reveal( makeEffect( 1.0 ) ); // 덮은 적이 없다
+    SW_EXPECT_FALSE( manager.isBusy() );
+
+    SW_REQUIRE_TRUE( manager.beginCover( makeEffect( 1.0 ) ).has_value() );
+    SW_EXPECT_FALSE( manager.beginCover( makeEffect( 1.0 ) ).has_value() );
+    manager.update( 1.0f );
+    SW_EXPECT_TRUE( manager.getPhase() == FadePhase::HoldBlack );
+    manager.fadeInFromBlack( makeEffect( 0.1 ) );
+    manager.update( 5.0f );
+    SW_EXPECT_NEAR( 1.0f, manager.getFade().getOverlayAlpha(), kTolerance );
+    manager.reveal( makeEffect( 1.0 ) );
+    manager.update( 0.25f );
+    SW_EXPECT_NEAR( 0.75f, manager.getFade().getOverlayAlpha(), kTolerance );
+
+    SW_REQUIRE_TRUE( manager.beginCover( makeEffect( 1.0 ) ).has_value() ); // 드러내는 중에는 받는다
+    manager.reveal( makeEffect( 1.0 ) );
+    SW_EXPECT_TRUE( manager.getPhase() == FadePhase::FadingOut );
+    manager.update( 1.0f );
+    SW_EXPECT_TRUE( manager.getPhase() == FadePhase::FadingIn );
+}
+
+/** @brief [ScreenTransitionTest] 효과의 종류 · 색은 지금 구간의 것을 내주고, 곡선은 덮은 비율을 굽힌다 */
+SW_TEST_CASE( ScreenTransitionTest, EffectTypeColorAndCurve )
+{
+    ScreenEffectDef wipeEffect = makeEffect( 1.0 );
+    wipeEffect._type           = ScreenEffectType::Wipe;
+    wipeEffect._color          = float4{ 1.0f, 0.5f, 0.0f, 1.0f };
+    wipeEffect._curve          = BlendCurve::CubicIn;
+    ScreenTransitionSubsystem::Fade fade;
+    fade.beginFadeOut( wipeEffect );
+    fade.update( 0.5f );
+    SW_EXPECT_TRUE( fade.getEffect()._type == ScreenEffectType::Wipe );
+    SW_EXPECT_TRUE( fade.getEffect()._color == wipeEffect._color );
+    SW_EXPECT_NEAR( 0.125f, fade.getOverlayAlpha(), kTolerance );
+    fade.update( 0.5f );
+    SW_EXPECT_NEAR( 1.0f, fade.getOverlayAlpha(), kTolerance );
+    fade.beginFadeIn( makeEffect( 1.0 ) );
+    SW_EXPECT_TRUE( fade.getEffect()._type == ScreenEffectType::Fade );
 }
 
 /**

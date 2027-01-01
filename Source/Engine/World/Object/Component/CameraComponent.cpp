@@ -32,6 +32,7 @@ namespace sw
         , _cutSequence{ 0 }
         , _cutFrame{ 0 }
         , _arrCutSeenSequence{}
+        , _volumeHistory{}
     {
     }
 

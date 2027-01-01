@@ -44,8 +44,8 @@ namespace sw
      *            진행률은 부르는 쪽이 넘긴다(`update` 의 `loadProgress` — 씬 매니저의 프리로드 진행 `SceneSubsystem::tryGetLoadProgress`). 문서에 `Progress` 슬라이더가 있으면
      *            값이 있을 때 보이고(입력은 받지 않는다) 없으면 접는다.
      *            팁 목록은 gamesettings 의 `_loadingTips` 파일(`loadTipsFromAsset`)이 채운다.
-     *          - 페이드: `ScreenTransitionSubsystem::Fade::getOverlayAlpha` 가 0 보다 크면 Overlay 층(입력 없음, 로딩 화면 아래)에 페이드 판 문서(`EngineDefaultAssets::_uiScreenFade`)를 띄우고 불투명도를 그 알파로 둔다.
-     *            0 이 되면 닫는다.
+     *          - 화면 효과: `ScreenTransitionSubsystem::Fade::getOverlayAlpha` 가 0 보다 크면 Overlay 층(입력 없음, 로딩 화면 아래)에 페이드 판 문서(`EngineDefaultAssets::_uiScreenFade`)를 띄우고
+     *            효과(`ScreenEffectDef`)대로 불투명도나 덮은 너비를 그 비율로 둔다. 0 이 되면 닫는다.
      *          - 실패 알림: 게임 이동 씬 로드가 실패하면(`SceneLoadCompletedEvent` — 앞 씬에 남는다) 엔진 확인 대화 상자로 알리고 다시 시도할지 묻는다. 뒤 요청에 밀린 로드는
      *            실패가 아니라 알리지 않고, 그 뒤 로드가 서면 떠 있던 알림을 닫는다. 저장 · 불러오기의 실패(`SaveGameSavedEvent` · `SaveGameLoadedEvent`)도 같은 대화 상자로 알리고
      *            같은 슬롯으로 다시 시도한다(까닭이 씬 로드 실패면 그 알림 하나만 둔다).
@@ -99,7 +99,6 @@ namespace sw
             DataPath       _documentPath{};                                 ///< 로딩 화면 문서(Loading 층 — 문서의 `UIScreenDef`). 기준은 gamesettings 의 `_loadingScreen` 이고, 칸이 없으면(`isSet()` 거짓) 로딩 화면을 띄우지 않는다
             vector<string> _listTip{};                                      ///< 팁 글의 현지화 키(원문). 열 때마다 하나를 고른다. 비면 팁 영역을 접는다
             Duration       _minimum{ Duration::fromSeconds( 0.5 ) };        ///< 최소 표시 시간. 빠른 로드에서 한 프레임만 깜박이지 않게 한다
-            Duration       _fadeIn{ Duration::fromSeconds( 0.35 ) };        ///< 닫은 뒤 검은 화면에서 씬으로 돌아오는 페이드 인
             uint32         _tipSeed{ DeterministicRandom32::kDefaultSeed }; ///< 팁 고르기 시드. 같은 시드면 같은 순서다
         };
 
@@ -113,8 +112,8 @@ namespace sw
         void onSaveGameSaved( const SaveGameSavedEvent& event );
         /** @brief 불러오기가 끝났습니다 — 실패면 알리고(다시 불러오기), 성공이면 앞선 실패의 알림을 닫습니다. */
         void onSaveGameLoaded( const SaveGameLoadedEvent& event );
-        /** @brief 페이드 패널을 알파에 맞춥니다. 알파가 0 이면 닫고, 0 보다 크면 열고 불투명도를 맞춥니다. */
-        void syncFadeOverlay( float32 alpha );
+        /** @brief 화면을 덮는 판을 덮은 비율 · 효과에 맞춥니다. 비율이 0 이면 닫고, 0 보다 크면 열어 색과 불투명도(`Fade`) · 덮은 너비(`Wipe`)를 맞춥니다. */
+        void syncFadeOverlay( const ScreenTransitionSubsystem& transition );
         /** @brief 팁을 하나 골라 뷰모델에 넣습니다(문서의 `{bind:_tip}`). 목록이 비면 팁을 접습니다. */
         void applyTip();
         /** @brief 쓸 UI 시스템을 정합니다. 이전 UI 시스템의 화면은 닫으며, nullptr 이면 아무것도 띄우지 않습니다. 테스트는 자기 것을 넘깁니다. */
@@ -159,6 +158,7 @@ namespace sw
 
             [[nodiscard]] bool hasLoadingScreenDocument() const override { return _owner.hasLoadingScreenDocument(); }
             bool               beginLoading() override { return _owner.beginLoading(); }
+            [[nodiscard]] bool isShowing() const override { return _owner.isShowing(); }
             void               update( float32 deltaSeconds, bool bLoading, optional<float32> loadProgress, ScreenTransitionSubsystem& transition ) override { _owner.update( deltaSeconds, bLoading, loadProgress, transition ); }
 
         private:

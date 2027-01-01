@@ -73,6 +73,7 @@ namespace sw
         , _listEmitterMotion{}
         , _listZoneValue{}
         , _listZoneCurrent{}
+        , _zoneHistory{}
         , _listFollowedOneShot{}
         , _manager{ manager }
         , _pAudioSubsystem{ ISubsystemLocator::findSubsystemFrom<AudioSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
@@ -119,6 +120,7 @@ namespace sw
         _listFollowedOneShot.clear();
         _activeListenerMask = 0;
         _listZoneValue.clear();
+        _zoneHistory.reset();
         _listCameraPosition.clear();
     }
 
@@ -392,8 +394,8 @@ namespace sw
         // 리스너처럼 프레임마다 넣는다(바뀐 것만 넣으면 겹쳐 뜬 앞 씬이 내려가며 0 으로 내린 값이 되살아나지 않는다). 이번에 거는 존이 없는 스냅샷은 0 으로 내린다.
         _listZoneCurrent.clear();
         vector<ZoneValue>& listCurrent = _listZoneCurrent;
-        BlendVolumeComponent::blendAt( _manager.getComponentRegistry().getAll<AudioReverbZoneComponent>(), _primaryListenerPosition,
-                                       [&listCurrent]( const AudioReverbZoneComponent& zone, float32 weight )
+        BlendVolumeComponent::blendAt( _manager.getComponentRegistry().getAll<AudioReverbZoneComponent>(), _primaryListenerPosition, _zoneHistory,
+                                       static_cast<const GameObjectManager&>( _manager ).getTimeClocks().getElapsedSeconds( SceneTimeClocks::kWorldClock ), [&listCurrent]( const AudioReverbZoneComponent& zone, float32 weight )
         {
             if ( zone.getSnapshot().empty() )
                 return; // 스냅샷이 없는 존은 아무 칸도 덮지 않는다(후처리 볼륨의 켠 칸 없음과 같다)
