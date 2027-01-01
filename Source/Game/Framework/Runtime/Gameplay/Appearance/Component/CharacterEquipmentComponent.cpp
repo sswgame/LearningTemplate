@@ -56,7 +56,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Equipment item id" )
-        hashed_string _item{};
+        CatalogKey<ItemDef> _item{};
     };
 
     namespace
@@ -68,7 +68,7 @@ namespace sw
             CharacterEquipmentComponent* const pEquipment = pTarget != nullptr ? pTarget->getComponent<CharacterEquipmentComponent>() : nullptr;
             InventoryComponent* const          pBag       = pTarget != nullptr ? InventoryComponent::findForUser( *pTarget ) : nullptr;
             const bool                         bReady     = pEquipment != nullptr && pBag != nullptr && pBag->isOpen();
-            return bReady && pEquipment->wearFrom( pBag->requireInventory(), params._item ) ? ActionResult::Succeeded : ActionResult::Failed;
+            return bReady && pEquipment->wearFrom( pBag->requireInventory(), params._item.key() ) ? ActionResult::Succeeded : ActionResult::Failed;
         }
 
         SW_GAME_ACTION( EquipmentWear, "equipment.wear", EquipmentItemActionParams, &runEquipmentWear );

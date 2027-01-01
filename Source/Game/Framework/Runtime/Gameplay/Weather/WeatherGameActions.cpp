@@ -5,6 +5,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
@@ -21,7 +22,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Weather id in the session's weather catalog" )
-        hashed_string _weather{};
+        CatalogKey<WeatherDef> _weather{};
         PROPERTY( Min = 0.0, Tooltip = "Game time it lasts (0: picked from the weather's own range)", Units = s )
         Duration _duration{};
         PROPERTY( Tooltip = "Skip the transition blend" )
@@ -38,9 +39,9 @@ namespace sw
                 return ActionResult::Failed;
             GameStateComponent* const pState = GameStateComponent::findOpen( pManager );
             if ( pState != nullptr )
-                pState->getWeather().forceWeather( params._weather, params._duration, params._bImmediate );
+                pState->getWeather().forceWeather( params._weather.key(), params._duration, params._bImmediate );
             // 모르는 이름은 날씨 상태가 말없이 지나친다 — 정해졌는지 되읽는다.
-            if ( pState != nullptr && pState->getWeather().getCurrent() == params._weather )
+            if ( pState != nullptr && pState->getWeather().getCurrent() == params._weather.key() )
                 return ActionResult::Succeeded;
             SW_LOG_ERROR_ID( "WeatherActions.UnknownWeather", "weather.force: 씬에 연 판 상태가 없거나 그 날씨 카탈로그에 '%#' 이 없습니다", params._weather.c_str() );
             return ActionResult::Failed;

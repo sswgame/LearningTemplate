@@ -10,11 +10,14 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
@@ -37,6 +40,14 @@ namespace
         {"LootComponent", "_listItem", "ItemDef"}
     };
     constexpr DataCatalogKeyRows kLootRows{ kArrItemTarget, kArrLootField, {}, {}, {} };
+
+    ActionResult runCookKeyTestAction( ActionContext& /*context*/, const ConditionNameParams& /*params*/ )
+    {
+        return ActionResult::Succeeded;
+    }
+
+    // 테스트 형식에 `CatalogKey` 칸을 두면 구운 줄 대조(FieldTableMatchesReflection)가 진다 — 있는 칸 구조체에 이 테스트의 줄을 건다.
+    SW_GAME_ACTION( CookKeyTestAction, "test.cookKey", ConditionNameParams, &runCookKeyTestAction );
 
     constexpr const utf8* kLootScene = R"(<Scene><gameObjects><node id="1"><GameObject><_listComponent>
   <LootComponent _item="helmet_knight"><_listItem><item>cape_rogue</item><item> my_extra </item></_listItem></LootComponent>
@@ -156,6 +167,57 @@ SW_TEST_CASE( DataCatalogKeyTableTest, DerivedRowsFollowTheBaseType )
     addDataText( check, R"(<Scene><ChestComponent _item="gold"/><MimicComponent _item="gone"/></Scene>)", "scene" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" ); // 미믹의 gone 하나
     SW_EXPECT_FALSE( check.validate() );
+}
+
+/** @brief [DataCatalogKeyTableTest] 동작 글(속성 · 원소 글의 호출 목록)이 적은 키도 대조한다 — `character.spawn` 의 캐릭터 id 는 쿠킹이 보지 않았다 */
+SW_TEST_CASE( DataCatalogKeyTableTest, ActionTextKeyValuesAreChecked )
+{
+    static constexpr DataCatalogKeyField kArrActionField[] = {
+        { "ConditionNameParams", "_name", "ItemDef" }
+    };
+    const DataCatalogKeyTable table( DataCatalogKeyRows{ kArrItemTarget, kArrActionField, {}, {}, {} } );
+    const auto                cook = [&table]( string_view document )
+    {
+        DataCatalogKeyCheck check( table );
+        SW_EXPECT_TRUE( check.isMentioned( document ) );
+        addDataText( check, R"(<ItemCatalog><Item id="gold"/></ItemCatalog>)", "items" );
+        addDataText( check, document, "actions" );
+        return check.validate();
+    };
+
+    SW_EXPECT_TRUE( cook( R"(<ActionTestRoot onEnter="test.other(1); test.cookKey(gold)"/>)" ) );
+    SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
+    SW_EXPECT_FALSE( cook( R"(<ActionTestRoot onEnter="test.other(1); test.cookKey(name=gone)"/>)" ) );
+    SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
+    SW_EXPECT_FALSE( cook( R"(<ActionTestRoot><item>test.cookKey(gone)</item></ActionTestRoot>)" ) );
+
+    // 구운 줄에 카탈로그 항목을 받는 동작 칸이 모두 있다 — `hashed_string` 으로 되돌리면 줄이 빠진다
+    static constexpr pair<const utf8*, const utf8*> kActionKeyField[] = {
+        {"AbilityEffectActionParams",  "_effect"   },
+        {"AbilityEffectRemoveParams",  "_effect"   },
+        {"AbilityGrantParams",         "_ability"  },
+        {"AbilityStackRemoveParams",   "_effect"   },
+        {"DispatchReportActionParams", "_service"  },
+        {"GrowthProficiencyParams",    "_ability"  },
+        {"GrowthSkillParams",          "_skill"    },
+        {"ReputationActActionParams",  "_faction"  },
+        {"ReputationAddActionParams",  "_faction"  },
+        {"ArcanaBrewActionParams",     "_first"    },
+        {"ArcanaBrewActionParams",     "_second"   },
+        {"ArcanaEnchantActionParams",  "_gem"      },
+        {"ArcanaEnchantActionParams",  "_item"     },
+        {"ArcanaItemActionParams",     "_item"     },
+        {"CameraPresetActionParams",   "_preset"   },
+        {"CharacterSpawnParams",       "_character"},
+        {"EquipmentItemActionParams",  "_item"     },
+        {"QuestStartActionParams",     "_quest"    },
+        {"WeatherForceActionParams",   "_weather"  },
+    };
+    const DataCatalogKeyRows builtRows = DataCatalogKeyTable::makeBuilt().getRows();
+    for ( const pair<const utf8*, const utf8*>& key : kActionKeyField )
+    {
+        SW_EXPECT_TRUE_MSG( findKeyField( builtRows, key.first, key.second ) != nullptr, key.first );
+    }
 }
 
 /** @brief [DataCatalogKeyTableTest] 루트가 항목 원소 하나인 파일(에디터가 내보낸 프리셋)도 그 항목을 정의한다 — 카탈로그 루트만 보면 런타임이 읽는 항목을 모른다 */
@@ -322,6 +384,12 @@ SW_TEST_CASE( DataCatalogKeyTableTest, FieldTableMatchesReflection )
     unordered_set<string> uniqueKeyHolder;
     unordered_set<string> uniqueComponent;
     unordered_set<string> uniqueSequenceElement;
+    // 동작 칸 구조체는 동작 글이 적는다(`DataCatalogKeyTable::collectActionUses` 가 등록부로 찾는다).
+    unordered_set<string> uniqueActionParams;
+    for ( uint32 index = 0; index < ActionRegistry::getCount(); ++index )
+    {
+        uniqueActionParams.insert( string( ActionRegistry::getAt( index )._pParamsOps->_pfnGetType()->_name.view() ) );
+    }
     for ( const PropertyRecord& record : listRecord )
     {
         if ( isKey( record ) )
@@ -404,7 +472,8 @@ SW_TEST_CASE( DataCatalogKeyTableTest, FieldTableMatchesReflection )
         const bool                   bStructType = ContainerUtil::containsIf( rows._listStruct, [&row]( const DataCatalogKeyStruct& structRow )
         { return structRow._type == row._owner; } );
         const DataCatalogKeyElement* pElement    = findKeyElement( rows, row._owner );
-        const bool                   bKnownOwner = ContainerUtil::contains( uniqueComponent, row._owner ) || ContainerUtil::contains( uniqueSequenceElement, row._owner ) || bStructType || pElement != nullptr;
+        const bool                   bInText     = ContainerUtil::contains( uniqueActionParams, row._owner );
+        const bool                   bKnownOwner = ContainerUtil::contains( uniqueComponent, row._owner ) || ContainerUtil::contains( uniqueSequenceElement, row._owner ) || bStructType || pElement != nullptr || bInText;
         const bool                   bFlattened  = findRecord( pRecord->_outerName, row._field ) != nullptr; // 바깥 형식의 줄이 데이터를 찾는다
         if ( bKnownOwner == false && bFlattened == false )
         {

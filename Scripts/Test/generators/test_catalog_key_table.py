@@ -143,6 +143,13 @@ class CollectRowsTest(unittest.TestCase):
         with self.assertRaisesRegex(GeneratorError, "OrphanDef"):
             collect_rows(MAP_SOURCE | {f"{KIT}/Orphan.h": orphan})
 
+    def test_action_params_key_is_a_field_row(self) -> None:
+        """동작 칸 구조체의 키는 동작 글이 적는다 — 줄이 있어야 쿠커가 그 값을 대조한다."""
+        action = ("REFLECT()\nstruct SpawnParams\n{\n    REFLECT_BODY();\n    PROPERTY()\n    CatalogKey<ItemDef> _item;\n};\n"
+                  "SW_GAME_ACTION( Spawn, \"turret.spawn\", SpawnParams, &runSpawn );\n")
+        rows = collect_rows(MAP_SOURCE | {f"{KIT}/SpawnActions.cpp": action})
+        self.assertIn(("SpawnParams", "_item", "ItemDef"), rows.fields)
+
     def test_kit_field_means_the_catalog_of_its_kit(self) -> None:
         """같은 정의를 두 카탈로그가 읽으면 칸이 있는 키트의 것이고, 그 밖의 칸은 키트 밖의 것이다."""
         kit_catalog = {f"{KIT}/TurretItems.h": ITEM_HEADER[ITEM_HEADER.index("class ItemCatalog"):].replace("ItemCatalog", "TurretItems"),

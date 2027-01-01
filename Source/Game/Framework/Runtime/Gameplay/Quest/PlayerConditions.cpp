@@ -5,6 +5,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -29,7 +30,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Faction or NPC id" )
-        hashed_string _faction{};
+        CatalogKey<FactionDef> _faction{};
         PROPERTY( Required, Tooltip = "Amount to add; negative lowers" )
         int32 _amount{ 0 };
     };
@@ -41,7 +42,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Faction or NPC id" )
-        hashed_string _faction{};
+        CatalogKey<FactionDef> _faction{};
         PROPERTY( Required, Tooltip = "Activity of that faction in the friendship data" )
         hashed_string _activity{};
     };
@@ -108,7 +109,7 @@ namespace sw
                 ReputationState* const pReputation = context._world.find<ReputationWriteContextKey>();
                 if ( pReputation == nullptr )
                     return ActionResult::Failed;
-                (void)pReputation->changeValue( params._faction, params._amount );
+                (void)pReputation->changeValue( params._faction.key(), params._amount );
                 return ActionResult::Succeeded;
             }
 
@@ -120,7 +121,7 @@ namespace sw
                     return ActionResult::Failed;
                 const GameStateComponent* const pWorld = context._world.find<PlayerWorldContextKey>();
                 const int32                     day    = pWorld != nullptr ? pWorld->getClock().getDay() : 0; // 달력이 없는 씬은 날이 넘어가지 않는다
-                return pReputation->perform( params._faction, params._activity, day ) == BondResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
+                return pReputation->perform( params._faction.key(), params._activity, day ) == BondResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
             }
         };
 

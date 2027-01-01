@@ -45,13 +45,13 @@ namespace sw
 
     /**
      * @struct DataCatalogKeyUse
-     * @brief 문서에서 찾은 카탈로그 키 값 하나입니다(`DataCatalogKeyTable::collectKeyUses`). `_id` 는 문서 글을 가리키므로 문서보다 오래 두지 않는다.
+     * @brief 문서에서 찾은 카탈로그 키 값 하나입니다(`DataCatalogKeyTable::collectKeyUses`).
      */
     struct DataCatalogKeyUse
     {
         const DataCatalogKeyField* _pField{ nullptr };        ///< 값을 든 칸 줄
-        size_t                     _ownerOffset{ 0 };         ///< 칸 주인 원소의 원문 위치(`XMLNode::getSourceOffset`, 모르면 `string_view::npos`)
-        string_view                _id;                       ///< 적힌 값(카탈로그 정의 원소의 쉼표 목록은 id 하나씩, 씬 칸은 값 하나)
+        size_t                     _ownerOffset{ 0 };         ///< 칸 주인 원소(동작 글이면 그 글을 든 원소)의 원문 위치(`XMLNode::getSourceOffset`, 모르면 `string_view::npos`)
+        string                     _id;                       ///< 적힌 값(카탈로그 정의 원소의 쉼표 목록은 id 하나씩, 씬 칸은 값 하나)
         bool                       _bCatalogElement{ false }; ///< 카탈로그 정의 원소(`DataCatalogKeyElement`)의 속성이면 true. 적힌 이름은 `DataCatalogKeyTable::findElementAttribute`, 아니면 칸 이름이다
     };
 
@@ -130,11 +130,21 @@ namespace sw
         /**
          * @brief 문서 루트 @p root 아래에서 칸 줄(`DataCatalogKeyField`)이 가리키는 키 값을 모두 @p inoutListUse 뒤에 더합니다.
          * @details 씬 · 프리팹의 칸 주인 원소, 원소 줄이 이은 카탈로그 정의 원소를 보고 물려받음 · 구조체 줄을 따라간다. 빈 키는 적지 않은 것이라 넘기지 않는다.
+         *          속성 값 · 원소 글의 동작 호출(`character.spawn(character=…)`)은 그 동작의 칸 구조체가 키 칸을 가지면 그 값도 모은다.
          *          쿠커의 키 검사(`DataCatalogKeyCheck`)와 쓰는 것만 담는 고르기(`PackDependencySet::Graph`)가 같은 함수로 칸을 찾는다.
          */
         void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const;
+        /** @brief 글 @p text 에 키 칸을 가진 동작의 이름이 적혔으면 true 입니다(대소문자 무시, 쿠커의 앞검사). */
+        [[nodiscard]] bool isKeyActionMentioned( string_view text ) const;
 
     private:
+        /** @brief 형식 @p typeName 이나 그 바탕이 키 칸 · 구조체 칸 줄을 가지면 true 입니다. */
+        [[nodiscard]] bool hasKeyRows( string_view typeName ) const;
+        /**
+         * @brief 원소 @p node 의 글 @p text 가 동작 호출(목록)이면 키 칸을 가진 동작의 값을 모읍니다.
+         * @details 동작 이름 → 칸 형식은 실행 중인 등록부(`ActionRegistry`)로 찾는다. 칸은 씬 원소 꼴(형식 이름 원소 · 칸 속성)로 적어 `collectTypedUses` 로 본다.
+         */
+        void collectActionUses( const XMLNode& node, string_view text, vector<DataCatalogKeyUse>& inoutListUse ) const;
         /** @brief 물려받은 형식 @p type 의 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const DataCatalogKeyDerived* findKeyDerived( string_view type ) const;
         /** @brief @p node 와 그 아래 원소를 모두 훑어 칸 주인 원소의 값을 모읍니다. */
@@ -163,7 +173,7 @@ namespace sw
 
     /**
      * @class DataCatalogKeyCheck
-     * @brief 씬 · 프리팹의 카탈로그 키 칸이 쿠킹하는 팩들의 카탈로그 항목을 가리키는지 봅니다 — 쿠커가 모든 도메인의 데이터 글을 한 번씩 넘깁니다.
+     * @brief 씬 · 프리팹의 카탈로그 키 칸과 동작 글의 키 값이 쿠킹하는 팩들의 카탈로그 항목을 가리키는지 봅니다 — 쿠커가 모든 도메인의 데이터 글을 한 번씩 넘깁니다.
      * @details 문서마다 `addDocument` 로 넘기면 카탈로그 루트면 항목 id 를 모으고, 칸 주인 원소(어느 깊이든)면 칸 값을 모은다. 다 넘긴 뒤 `validate` 가 대조하므로
      *          글의 차례(씬이 카탈로그보다 먼저)와 팩 경계(게임 씬이 `common` 카탈로그를 가리킴)에 기대지 않는다. 카탈로그는 펼친(`_base`) 글을 넘긴다.
      *          대조는 "그 종류의 어느 카탈로그 파일에든 있다" 이다(칸은 id 만 들고 어느 파일인지 모른다). 쓰는 쪽이 고른 한 벌에 없는 것은 시작할 때 런타임

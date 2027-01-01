@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Camera preset id the view switches to (blended by the catalog's blend table)" )
-        hashed_string _preset{};
+        CatalogKey<CameraPresetDef> _preset{};
     };
 
     namespace
@@ -70,7 +70,7 @@ namespace sw
         ActionResult runCameraPreset( ActionContext& context, const CameraPresetActionParams& params )
         {
             return applyToViewDirectors( context, [&params]( CameraDirectorComponent& director )
-            { return director.selectPreset( params._preset ); } );
+            { return director.selectPreset( params._preset.key() ); } );
         }
     } // namespace
 

@@ -12,14 +12,19 @@
 
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
+#include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementPath.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
 
 #include "CatalogKeyTable.gen.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
@@ -155,6 +160,12 @@ namespace sw
     void DataCatalogKeyTable::collectUses( const XMLNode& node, vector<DataCatalogKeyUse>& inoutListUse ) const
     {
         collectTypedUses( node, node.getName(), false, inoutListUse );
+        // 동작 글은 어느 칸에도 적힐 수 있어(트리거 목록 · 퀘스트 보상 · 대화 노드) 원소 글과 속성 값을 모두 본다.
+        collectActionUses( node, node.getText(), inoutListUse );
+        for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        {
+            collectActionUses( node, attribute.getValue(), inoutListUse );
+        }
         for ( const XMLNode child : node.children() )
         {
             if ( child.isElement() )
@@ -173,7 +184,7 @@ namespace sw
             const auto addUse = [&]( string_view id )
             {
                 if ( Internal::isEmptyKeyText( id ) == false )
-                    inoutListUse.push_back( DataCatalogKeyUse{ &field, ownerOffset, id, bCatalogElement } );
+                    inoutListUse.push_back( DataCatalogKeyUse{ &field, ownerOffset, string( id ), bCatalogElement } );
             };
             if ( bCatalogElement )
             {
@@ -200,6 +211,52 @@ namespace sw
             for ( const XMLNode child : node.children( fieldName.c_str() ) )
             {
                 collectTypedUses( child, row._type, false, inoutListUse );
+            }
+        }
+    }
+
+    bool DataCatalogKeyTable::hasKeyRows( string_view typeName ) const
+    {
+        const auto isOwner = [typeName]( const auto& row )
+        { return row._owner == typeName; };
+        if ( ContainerUtil::containsIf( _rows._listField, isOwner ) || ContainerUtil::containsIf( _rows._listStruct, isOwner ) )
+            return true;
+        const DataCatalogKeyDerived* pDerived = findKeyDerived( typeName );
+        return pDerived != nullptr && hasKeyRows( pDerived->_base );
+    }
+
+    bool DataCatalogKeyTable::isKeyActionMentioned( string_view text ) const
+    {
+        for ( uint32 index = 0; index < ActionRegistry::getCount(); ++index )
+        {
+            const ActionEntry& entry = ActionRegistry::getAt( index );
+            if ( hasKeyRows( entry._pParamsOps->_pfnGetType()->_name.c_str() ) && StringUtil::contains( text, entry._pName, TextCase::IgnoreCase ) )
+                return true;
+        }
+        return false;
+    }
+
+    void DataCatalogKeyTable::collectActionUses( const XMLNode& node, string_view text, vector<DataCatalogKeyUse>& inoutListUse ) const
+    {
+        if ( text.find( '(' ) == string_view::npos )
+            return; // 키를 받는 동작은 괄호 안에 칸을 적는다
+        for ( const string_view callText : GameActionCall::splitCallList( text ) )
+        {
+            const ActionEntry* pEntry = ActionRegistry::find( GameActionCall::getCallName( callText ) );
+            if ( pEntry == nullptr || hasKeyRows( pEntry->_pParamsOps->_pfnGetType()->_name.c_str() ) == false )
+                continue;
+            InstancedStruct params;
+            if ( GameActionCall::tryReadProperties( callText, pEntry, params ).has_value() == false )
+                continue; // 틀린 호출은 그 데이터를 읽는 쪽이 오류로 알린다
+            XMLDocument paramsDocument;
+            if ( paramsDocument.parse( XMLSerializer::serialize( params.getInstance(), *params.getType() ), pEntry->_pName ) == false )
+                continue;
+            const size_t  firstAdded = inoutListUse.size();
+            const XMLNode paramsRoot = paramsDocument.getRoot();
+            collectTypedUses( paramsRoot, paramsRoot.getName(), false, inoutListUse );
+            for ( size_t index = firstAdded; index < inoutListUse.size(); ++index )
+            {
+                inoutListUse[index]._ownerOffset = node.getSourceOffset().value_or( string_view::npos );
             }
         }
     }
@@ -242,7 +299,7 @@ namespace sw
             { return DataCatalogKeyTableInternal::isElementMentioned( text, row.*pNameField ); } );
         };
         const DataCatalogKeyRows& rows = _table.getRows();
-        return isMentionedIn( rows._listTarget, &DataCatalogKeyTarget::_catalog ) || isMentionedIn( rows._listField, &DataCatalogKeyField::_owner ) || isMentionedIn( rows._listStruct, &DataCatalogKeyStruct::_owner ) || isMentionedIn( rows._listDerived, &DataCatalogKeyDerived::_type ) || isMentionedIn( rows._listElement, &DataCatalogKeyElement::_catalog );
+        return isMentionedIn( rows._listTarget, &DataCatalogKeyTarget::_catalog ) || isMentionedIn( rows._listField, &DataCatalogKeyField::_owner ) || isMentionedIn( rows._listStruct, &DataCatalogKeyStruct::_owner ) || isMentionedIn( rows._listDerived, &DataCatalogKeyDerived::_type ) || isMentionedIn( rows._listElement, &DataCatalogKeyElement::_catalog ) || _table.isKeyActionMentioned( text );
     }
 
     void DataCatalogKeyCheck::addDocument( const XMLNode& root, string_view sourceName )
