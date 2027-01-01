@@ -21,6 +21,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Network/Request/NetRequestClient.h"
+#include "Foundation/Network/TokenBucket.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -136,8 +137,10 @@ namespace sw
         [[nodiscard]] static bool readRequestHeader( const uint8* pBody, int32 bodySize, RequestHeader& outHeader );
         /** @brief 메서드 · 처리 중 수 · 멱등 키로 요청을 받을지 정하고, 받으면 처리 중 목록에 올립니다(`_mutex` 를 잡는다). */
         RequestAdmission acceptRequest( StreamConnectionHandle handle, const RequestHeader& header );
-        void             sendResponse( StreamConnectionHandle handle, uint64 requestID, NetRequestStatus status, const uint8* pBody, int32 bodySize );
-        void             evictIdempotencyLocked( MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 처리기에 닿지 않은 요청 하나를 그 연결의 몫(`_maxRefusedRequestsPerSecond`)에서 뺍니다. 몫이 다했으면 연결을 닫고 false 이며, 부른 쪽은 답하지 않습니다. */
+        [[nodiscard]] bool consumeRefusal( StreamConnectionHandle handle );
+        void               sendResponse( StreamConnectionHandle handle, uint64 requestID, NetRequestStatus status, const uint8* pBody, int32 bodySize );
+        void               evictIdempotencyLocked( MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 멱등 기억 하나를 지우고 전체 · 주인 몫에서 뺍니다. */
         void removeIdempotencyLocked( unordered_map<ScopeKey, IdempotencyEntry>::iterator found ) SW_REQUIRES_LOCK( _mutex );
         /** @brief `_mapInFlight` 에서 뺀 처리 중 기록의 요청 번호 칸을 지우고 연결의 처리 중 수에서 뺍니다. */
@@ -156,6 +159,7 @@ namespace sw
         unordered_map<RequestKey, uint32> _mapSerialByRequest     SW_GUARDED_BY( _mutex );
         unordered_map<uint64, int32> _mapInFlightCount            SW_GUARDED_BY( _mutex ); ///< 연결에서 처리 중인 요청 수로 가는 맵.
         unordered_map<uint64, uint64> _mapPrincipal               SW_GUARDED_BY( _mutex ); ///< 연결에서 주체로 가는 맵.
+        unordered_map<uint64, TokenBucket> _mapRefusalBucket      SW_GUARDED_BY( _mutex ); ///< 연결에서 처리기에 닿지 않은 요청의 몫으로 가는 맵. 그런 요청을 보낸 연결만 든다.
         unordered_map<ScopeKey, IdempotencyEntry> _mapIdempotency SW_GUARDED_BY( _mutex );
         unordered_map<OwnerKey, OwnerUsage> _mapOwnerUsage        SW_GUARDED_BY( _mutex ); ///< 주인마다 쥔 멱등 기억(`_maxIdempotencyEntriesPerOwner` · `_maxIdempotencyBytesPerOwner` 와 견준다)
         deque<pair<ScopeKey, MonotonicNanoseconds>> _listExpiry   SW_GUARDED_BY( _mutex ); ///< 끝난 기억의 만료 순서.

@@ -7,6 +7,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceOperatorTestUtil.h"
 
 #include <limits>
 
@@ -39,10 +40,9 @@ namespace
     ServiceAuditEntry makeAudit( int64 timeMs )
     {
         ServiceAuditEntry audit;
-        audit._instigator = "gm.0000000000000001";
-        audit._action     = "config.set";
-        audit._subject    = "config";
-        audit._time       = UnixMilliseconds{ timeMs };
+        audit._action  = "config.set";
+        audit._subject = "config";
+        audit._time    = UnixMilliseconds{ timeMs };
         return audit;
     }
 
@@ -83,11 +83,11 @@ SW_TEST_CASE( RemoteConfigTest, ReloadReadsValuesAndTheSnapshotHash )
     MemoryServiceStore    front{ &database };
     RemoteConfig          writer;
     const uint64          emptyHash = writer.getSnapshotHash();
-    writer.submitSet( front, "account.minimum_build.windows", makeInteger( 42, true ), makeAudit( 1 ) );
+    writer.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"account.minimum_build.windows", makeInteger( 42, true ), makeAudit( 1 ) );
     RemoteConfigValue text;
     text._type = RemoteConfigValueType::Text;
     text._text = "maintenance at 10:00";
-    writer.submitSet( front, "notice.banner", text, makeAudit( 2 ) );
+    writer.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"notice.banner", text, makeAudit( 2 ) );
     (void)front.pollCompletions();
     SW_EXPECT_TRUE( RemoteConfigTestAccess::getLastSetResult( writer ) == ServiceStoreResult::Ok );
     SW_EXPECT_NOT_EQUAL( emptyHash, writer.getSnapshotHash() );
@@ -114,9 +114,9 @@ SW_TEST_CASE( RemoteConfigTest, RolloutIsDeterministicPerAccount )
     MemoryServiceDatabase database;
     MemoryServiceStore    front{ &database };
     RemoteConfig          config;
-    config.submitSet( front, "feature.none", makeFlag( 0 ), makeAudit( 1 ) );
-    config.submitSet( front, "feature.all", makeFlag( 10000 ), makeAudit( 2 ) );
-    config.submitSet( front, "feature.half", makeFlag( 5000 ), makeAudit( 3 ) );
+    config.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"feature.none", makeFlag( 0 ), makeAudit( 1 ) );
+    config.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"feature.all", makeFlag( 10000 ), makeAudit( 2 ) );
+    config.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"feature.half", makeFlag( 5000 ), makeAudit( 3 ) );
     (void)front.pollCompletions();
     SW_EXPECT_EQUAL( 0, countEnabled( config, "feature.none" ) );
     SW_EXPECT_EQUAL( 1000, countEnabled( config, "feature.all" ) );
@@ -150,11 +150,11 @@ SW_TEST_CASE( RemoteConfigTest, ExperimentValuesFollowTheVariantRules )
     experiment._type           = RemoteConfigValueType::Experiment;
     experiment._text           = "control:5000;cheap_gems:5000";
     experiment._bClientVisible = SW_TRUE;
-    server.submitSet( front, "exp.gem_price", experiment, makeAudit( 1 ) );
+    server.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"exp.gem_price", experiment, makeAudit( 1 ) );
     RemoteConfigValue broken = experiment;
     broken._text             = "control:9999";
     SW_EXPECT_LOG( "RemoteConfig.ChangeRejected" ); // 틀린 실험 값은 쓰기 전에 거절된다
-    server.submitSet( front, "exp.broken", broken, makeAudit( 2 ) );
+    server.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"exp.broken", broken, makeAudit( 2 ) );
     (void)front.pollCompletions();
     SW_EXPECT_EQUAL( 1, RemoteConfigTestAccess::getValueCount( server ) ); // 맞는 실험만 들어갔다
     SW_EXPECT_EQUAL( 1, database.countRecords( RemoteConfig::getTable() ) );
@@ -167,14 +167,14 @@ SW_TEST_CASE( RemoteConfigTest, SnapshotHashCoversOnlyVisibleKeys )
     MemoryServiceDatabase database;
     MemoryServiceStore    front{ &database };
     RemoteConfig          server;
-    server.submitSet( front, "client.max_party", makeInteger( 4, true ), makeAudit( 1 ) );
+    server.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"client.max_party", makeInteger( 4, true ), makeAudit( 1 ) );
     (void)front.pollCompletions();
     const uint64 visibleHash = server.getSnapshotHash();
-    server.submitSet( front, "server.secret_rate", makeInteger( 99, false ), makeAudit( 2 ) );
+    server.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"server.secret_rate", makeInteger( 99, false ), makeAudit( 2 ) );
     (void)front.pollCompletions();
     SW_REQUIRE_EQUAL( 2, RemoteConfigTestAccess::getValueCount( server ) );
     SW_EXPECT_EQUAL( visibleHash, server.getSnapshotHash() );
-    server.submitSet( front, "client.max_party", makeInteger( 5, true ), makeAudit( 3 ) );
+    server.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"client.max_party", makeInteger( 5, true ), makeAudit( 3 ) );
     (void)front.pollCompletions();
     SW_EXPECT_NOT_EQUAL( visibleHash, server.getSnapshotHash() );
     front.shutdown();
@@ -192,10 +192,10 @@ SW_TEST_CASE( RemoteConfigTest, StaleSetConflictsAndOnlyTheWinnerIsWritten )
     (void)frontA.pollCompletions();
     (void)frontB.pollCompletions();
 
-    configA.submitSet( frontA, "feature.trade_enabled", makeFlag( 10000 ), makeAudit( 1 ) );
+    configA.submitSet( frontA, test::ServiceOperatorTestUtil::makeAllowed(),"feature.trade_enabled", makeFlag( 10000 ), makeAudit( 1 ) );
     (void)frontA.pollCompletions();
     SW_EXPECT_TRUE( RemoteConfigTestAccess::getLastSetResult( configA ) == ServiceStoreResult::Ok );
-    configB.submitSet( frontB, "feature.trade_enabled", makeFlag( 0 ), makeAudit( 2 ) ); // B 는 그새 바뀐 것을 모른다
+    configB.submitSet( frontB, test::ServiceOperatorTestUtil::makeAllowed(),"feature.trade_enabled", makeFlag( 0 ), makeAudit( 2 ) ); // B 는 그새 바뀐 것을 모른다
     (void)frontB.pollCompletions();
     SW_EXPECT_TRUE( RemoteConfigTestAccess::getLastSetResult( configB ) == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( 1, database.countRecords( ServiceAuditLog::getTable() ) ); // 진 쪽은 감사 줄도 없다
@@ -203,12 +203,43 @@ SW_TEST_CASE( RemoteConfigTest, StaleSetConflictsAndOnlyTheWinnerIsWritten )
     configB.requestReload( frontB ); // 다시 읽으면(서버는 주기로 다시 읽는다) 이긴 값이 보이고, 다시 바꿀 수 있다
     (void)frontB.pollCompletions();
     SW_EXPECT_TRUE( configB.isFeatureEnabled( "feature.trade_enabled", 7 ) );
-    configB.submitSet( frontB, "feature.trade_enabled", makeFlag( 0 ), makeAudit( 3 ) );
+    configB.submitSet( frontB, test::ServiceOperatorTestUtil::makeAllowed(),"feature.trade_enabled", makeFlag( 0 ), makeAudit( 3 ) );
     (void)frontB.pollCompletions();
     SW_EXPECT_TRUE( RemoteConfigTestAccess::getLastSetResult( configB ) == ServiceStoreResult::Ok );
     SW_EXPECT_FALSE( configB.isFeatureEnabled( "feature.trade_enabled", 7 ) );
     frontA.shutdown();
     frontB.shutdown();
+}
+
+/** @brief [RemoteConfigTest] 권한 가드가 허락하지 않거나 가드가 없으면 값이 바뀌지 않고 거절 감사 줄만 남는다. 행위자는 부르는 쪽 글이 아니라 운영자 id 다 */
+SW_TEST_CASE( RemoteConfigTest, SetWithoutPermissionIsDeniedAndAudited )
+{
+    constexpr uint64      kStranger = 8;
+    MemoryServiceDatabase database;
+    MemoryServiceStore    front{ &database };
+    RemoteConfig          config;
+    SW_EXPECT_LOG( "RemoteConfig.ChangeForbidden" );
+    SW_EXPECT_LOG( "RemoteConfig.WriteWithoutGuard" );
+
+    ServiceAuditEntry audit = makeAudit( 1 );
+    audit._instigator       = "gm.0000000000000001"; // 남의 이름
+    config.submitSet( front, test::ServiceOperatorTestUtil::makeDenied( kStranger ), "feature.trade_enabled", makeFlag( 0 ), audit );
+    config.submitSet( front, ServiceOperator{ kStranger, nullptr }, "feature.trade_enabled", makeFlag( 0 ), makeAudit( 2 ) );
+    (void)front.pollCompletions();
+    SW_EXPECT_TRUE( RemoteConfigTestAccess::getLastSetResult( config ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_EQUAL( 0, RemoteConfigTestAccess::getValueCount( config ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( RemoteConfig::getTable() ) );
+
+    vector<ServiceAuditEntry> listEntry;
+    string                    nextCursor;
+    SW_EXPECT_TRUE( ServiceAuditLog::listEntries( database, "config/", "", 16, listEntry, nextCursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listEntry.size() );
+    for ( const ServiceAuditEntry& entry : listEntry )
+    {
+        SW_EXPECT_EQUAL( string( "config.set.denied" ), entry._action );
+        SW_EXPECT_EQUAL( ServiceAuditLog::makeOperatorInstigator( kStranger ), entry._instigator );
+    }
+    front.shutdown();
 }
 
 /** @brief [RemoteConfigTest] 앞 다시 읽기의 완료가 오기 전에는 다시 읽기를 맡기지 않는다. 느린 저장소에 표 전체 읽기가 쌓이거나 옛 읽기가 늦게 끝나 새 표를 덮지 않는다 */
@@ -247,13 +278,13 @@ SW_TEST_CASE( RemoteConfigTest, InvalidKeysAndValuesAreRejectedBeforeTheWrite )
     tooLong._type = RemoteConfigValueType::Text;
     tooLong._text.assign( static_cast<size_t>( RemoteConfigValue::kMaxTextSize ) + 1, 'x' );
     SW_EXPECT_LOG( "RemoteConfig.ChangeRejected" );
-    config.submitSet( front, "Bad.Key", makeInteger( 1, true ), makeAudit( 1 ) );
-    config.submitSet( front, "feature.over", makeFlag( RemoteConfigValue::kFullRolloutPoints + 1 ), makeAudit( 2 ) );
-    config.submitSet( front, "notice.long", tooLong, makeAudit( 3 ) );
+    config.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"Bad.Key", makeInteger( 1, true ), makeAudit( 1 ) );
+    config.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"feature.over", makeFlag( RemoteConfigValue::kFullRolloutPoints + 1 ), makeAudit( 2 ) );
+    config.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"notice.long", tooLong, makeAudit( 3 ) );
     RemoteConfigValue notANumber;
     notANumber._type = RemoteConfigValueType::Real;
     notANumber._real = std::numeric_limits<float64>::quiet_NaN();
-    config.submitSet( front, "rate.nan", notANumber, makeAudit( 4 ) );
+    config.submitSet( front, test::ServiceOperatorTestUtil::makeAllowed(),"rate.nan", notANumber, makeAudit( 4 ) );
     (void)front.pollCompletions();
     SW_EXPECT_EQUAL( 0, RemoteConfigTestAccess::getValueCount( config ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( RemoteConfig::getTable() ) );

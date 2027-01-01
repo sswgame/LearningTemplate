@@ -804,7 +804,36 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
     SW_EXPECT_EQUAL( 0, fixture._serviceB._handledCount );
 }
 
-SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
+/** @brief [OnlineServiceHostTest] Hello 뒤에 상한을 넘는 몸을 보낸 연결은 거절 답을 받고 닫힌다. 이 답은 요청 창에 세지 않아 닫지 않으면 끝없이 보낼 수 있다 */
+SW_TEST_CASE( OnlineServiceHostTest, OversizedBodyIsRefusedAndClosesTheConnection )
+{
+    HostFixture   fixture;
+    RawClientSide raw( fixture._network, fixture.getPort() );
+    for ( int32 index = 0; index < 4; ++index )
+    {
+        raw.poll();
+        fixture.step( 1 );
+    }
+    raw.sendHello( OnlineProtocolRegistry::computeSchemaHash() );
+    raw.waitAnswer( fixture );
+    SW_REQUIRE_TRUE( raw._bAnswered );
+    SW_REQUIRE_TRUE( raw._lastResponse._status == NetRequestStatus::Ok );
+
+    const vector<uint8> bytes( static_cast<size_t>( OnlineLimit::kMaxRequestBodySize ) + 1, 7 );
+    raw.sendBytes( kRangeA + kEcho, bytes.data(), static_cast<int32>( bytes.size() ) );
+    raw.waitAnswer( fixture );
+    SW_REQUIRE_TRUE( raw._bAnswered );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, raw.getErrorCode() );
+    SW_EXPECT_EQUAL( 0, fixture._serviceA._handledCount );
+    for ( int32 index = 0; index < 6; ++index )
+    {
+        raw.poll();
+        fixture.step( 1 );
+    }
+    SW_EXPECT_EQUAL( 0, fixture._host.getConnectionCount() );
+}
+
+SW_TEST_CASE( OnlineServiceHostTest, FloodsAreRefused )
 {
     OnlineServiceHost::Desc settings         = HostFixture::makeSettings();
     settings._requestBurstPerRemote          = 6; // 서버 전체 창은 3 개 · 30 초다(`SharedWindowLimit::fromBucket`)
@@ -814,14 +843,6 @@ SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
     fixture._listClient.push_back( &client );
     fixture.step( 10 );
     SW_REQUIRE_TRUE( client._client.isReady() );
-
-    ResponseRecord oversized;
-    BitWriter      bigBody;
-    vector<uint8>  bytes( static_cast<size_t>( OnlineLimit::kMaxRequestBodySize ) + 1, 7 );
-    bigBody.writeBytes( bytes.data(), static_cast<int32>( bytes.size() ) );
-    (void)client._client.sendRequest( kRangeA + kEcho, bigBody, OnlineServiceClient::RequestParams{}, SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &ResponseRecord::onResponse, &oversized ) );
-    fixture.step( 10 );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, oversized._errorCode );
 
     for ( int32 index = 0; index < 3; ++index )
     {

@@ -25,6 +25,7 @@
 #include "Unit/Engine/Data/Serialization/Serializer/Secret32TestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
+#include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceOperatorTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
@@ -625,11 +626,10 @@ SW_TEST_CASE( AccountServiceTest, UpdateRequiredCarriesTheStoreURL )
         value._type = RemoteConfigValueType::Text;
         value._text = string( text );
         ServiceAuditEntry audit;
-        audit._instigator = "gm.0000000000000001";
-        audit._action     = "config.set";
-        audit._subject    = "config";
-        audit._time       = UnixMilliseconds{ static_cast<int64>( version ) };
-        config.submitSet( fixture._pRig->_server._store, key, value, audit );
+        audit._action  = "config.set";
+        audit._subject = "config";
+        audit._time    = UnixMilliseconds{ static_cast<int64>( version ) };
+        config.submitSet( fixture._pRig->_server._store, test::ServiceOperatorTestUtil::makeAllowed(), key, value, audit );
         fixture.poll();
     };
     setText( "account.minimum_build.windows", "2.0.0", 1 );

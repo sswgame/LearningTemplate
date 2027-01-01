@@ -21,6 +21,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakePlatformLoginProvider.h"
+#include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceOperatorTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
@@ -390,11 +391,10 @@ SW_TEST_CASE( LoginLogicTest, ClientBuildIsChecked )
         value._type = RemoteConfigValueType::Text;
         value._text = string( text );
         ServiceAuditEntry audit;
-        audit._instigator = "gm.0000000000000001";
-        audit._action     = "config.set";
-        audit._subject    = "config";
-        audit._time       = UnixMilliseconds{ static_cast<int64>( version ) };
-        config.submitSet( fixture._store, key, value, audit );
+        audit._action  = "config.set";
+        audit._subject = "config";
+        audit._time    = UnixMilliseconds{ static_cast<int64>( version ) };
+        config.submitSet( fixture._store, test::ServiceOperatorTestUtil::makeAllowed(), key, value, audit );
         fixture.poll();
     };
     setText( "account.minimum_build.windows", "1.2.0", 1 );

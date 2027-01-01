@@ -338,6 +338,41 @@ SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
     SW_EXPECT_EQUAL( 0, NetRequestClientTestAccess::getPendingCount( fixture._clientSide._client ) );
 }
 
+/**
+ * @brief [NetRequestTest] 처리기에 닿지 않는 요청도 연결마다 1 초 상한으로 센다 — 상한 안이면 답하고 시간이 지나면 다시 채워지며, 넘으면 답하지 않고 연결을 닫는다
+ */
+SW_TEST_CASE( NetRequestTest, FloodOfRefusedRequestsClosesTheConnection )
+{
+    NetRequestServerDesc settings;
+    settings._maxRefusedRequestsPerSecond = 4;
+    RequestFixture fixture( settings );
+    ResponseLog&   withinLog = fixture.makeLog();
+    ResponseLog&   floodLog  = fixture.makeLog();
+    for ( int32 round = 0; round < 2; ++round )
+    {
+        for ( int32 index = 0; index < 4; ++index )
+        {
+            SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 9, vector<uint8>{}, NetRequestParams{}, withinLog ) != 0 );
+        }
+        fixture._pair.step( 4 );
+        fixture._serverSide._clock.advance( Duration::fromSeconds( 1 ) );
+    }
+    SW_REQUIRE_EQUAL( 8, static_cast<int32>( withinLog._listStatus.size() ) );
+    for ( const NetRequestStatus status : withinLog._listStatus )
+    {
+        SW_EXPECT_TRUE( status == NetRequestStatus::UnknownMethod );
+    }
+
+    for ( int32 index = 0; index < 5; ++index )
+    {
+        SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 9, vector<uint8>{}, NetRequestParams{}, floodLog ) != 0 );
+    }
+    fixture._pair.step( 6 );
+    SW_REQUIRE_EQUAL( 5, static_cast<int32>( floodLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( floodLog._listStatus[3] == NetRequestStatus::UnknownMethod );
+    SW_EXPECT_TRUE( floodLog._listStatus[4] == NetRequestStatus::ConnectionLost ); // 다섯째가 상한을 넘었다
+}
+
 SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
 {
     RequestFixture fixture( NetRequestServerDesc{}, 7 );

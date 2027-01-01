@@ -107,6 +107,9 @@ namespace sw
         int64    _maxIdempotencyBytesPerOwner{ 8 * static_cast<int64>( constant::memory::kBytesPerMegabyte ) };
         Duration _idempotencyTTL{ Duration::fromSeconds( 600 ) };    ///< 응답을 기억하는 시간. 재접속과 재시도 윈도우보다 길게 잡는다.
         Duration _maxRequestTimeout{ Duration::fromSeconds( 300 ) }; ///< 클라이언트가 요청 머리에 적을 수 있는 시한 상한. 넘으면 Malformed 로 답한다(gRPC 서버의 deadline 상한 자리)
+        /// 처리기에 닿지 않고 이 서버가 끝내는 요청(깨진 머리 · 모르는 메서드 · 과부하 · 기억한 응답 · 같은 키 대기)을 연결마다 1 초에 받는 수. 넘으면 연결을 닫는다.
+        /// 위의 요청 창은 처리기 안에서 세어 이런 요청을 보지 못한다. 한꺼번에 몰린 정상 클라이언트가 걸리지 않게 `_maxInFlightPerConnection` 보다 크게 둔다
+        int32 _maxRefusedRequestsPerSecond{ 128 };
     };
 
     /**

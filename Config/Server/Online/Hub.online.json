@@ -27,6 +27,7 @@
     "_maxPingsPerSecond": 4,
     "_maxOutstandingPings": 4,
     "_maxRequestTimeout": 300,
+    "_maxRefusedRequestsPerSecond": 128,
     "_maxReadsPerEvent": 16,
     "_maxReadBytesPerEvent": 262144,
     "_maxHTTP2ControlRepliesPerSecond": 32,

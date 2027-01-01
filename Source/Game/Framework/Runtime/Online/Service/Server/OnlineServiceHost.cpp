@@ -693,6 +693,9 @@ namespace sw
         if ( connection._bHelloDone == SW_FALSE || context._bodySize > OnlineLimit::kMaxRequestBodySize )
         {
             (void)respondError( context._token, OnlineError::kInvalidRequest );
+            // 이 답은 요청 창을 거치지 않는다 — 두 번째 Hello 처럼 닫아 끝없이 보내지 못하게 한다. Hello 전은 전송의 핸드셰이크 기한이 묶는다
+            if ( connection._bHelloDone == SW_TRUE )
+                _endpoint.close( context._token._handle, StreamCloseMode::Graceful );
             return;
         }
         // 도배 제한은 로그인했으면 계정마다, 아니면 주소마다 서버 전체 창으로 센다. 몸은 콜백 동안만 살아 있어 사본을 들고 기다린다.

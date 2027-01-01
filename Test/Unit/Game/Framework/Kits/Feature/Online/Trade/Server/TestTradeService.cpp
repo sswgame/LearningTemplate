@@ -19,6 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Trade/Server/TradeTestPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceOperatorTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -706,11 +707,10 @@ SW_TEST_CASE( TradeServiceTest, FeatureFlagBlocksRequests )
     value._type    = RemoteConfigValueType::Flag;
     value._integer = 0;
     ServiceAuditEntry audit;
-    audit._instigator = "gm.0000000000000001";
-    audit._action     = "config.set";
-    audit._subject    = "config";
-    audit._time       = UnixMilliseconds{ 1 };
-    fixture._remoteConfig.submitSet( fixture._pRig->_server._store, TradeService::kFeatureFlag, value, audit );
+    audit._action  = "config.set";
+    audit._subject = "config";
+    audit._time    = UnixMilliseconds{ 1 };
+    fixture._remoteConfig.submitSet( fixture._pRig->_server._store, test::ServiceOperatorTestUtil::makeAllowed(), TradeService::kFeatureFlag, value, audit );
     fixture.poll();
 
     TradeInviteRequest request;

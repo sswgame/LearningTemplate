@@ -66,17 +66,29 @@ namespace sw
         return read;
     }
 
-    ServiceStoreRead<uint64> RemoteConfig::writeValue( IServiceStoreConnection& connection, const string& key, const RemoteConfigValue& value, const ServiceAuditEntry& audit,
-                                                       uint64 expectedVersion )
+    ServiceStoreRead<uint64> RemoteConfig::writeValue( IServiceStoreConnection& connection, const IServiceWriteGuard* pGuard, const string& key, const RemoteConfigValue& value,
+                                                       const ServiceAuditEntry& audit, uint64 expectedVersion )
     {
-        ServiceTransaction transaction;
-        transaction.put( getTable(), key, value, expectedVersion );
-        // 같은 버전 위의 같은 키 바꾸기는 같은 감사 키 — 재시도가 줄을 둘 만들지 않는다
-        ServiceAuditLog::stageEntry( transaction, audit, expectedVersion, Hash::compute( key.data(), key.size(), TextCase::Exact ) );
-        ServiceCommitResult      info;
         ServiceStoreRead<uint64> write;
-        write._result = ServiceCommitRunner::commitOnce( connection, transaction, &info );
-        write._value  = info._commitVersion;
+        // 기대 버전은 부른 쪽이 본 판이라 충돌이 곧 답이다 — 시도 함수는 빈 값(다시)을 돌려주지 않는다. 실행기는 가드가 읽은 등급을 커밋 조건으로 걸려고 쓴다
+        write._result = ServiceCommitRunner::run<ServiceStoreResult>( connection, "RemoteConfig.Set", [&]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
+        {
+            if ( pGuard == nullptr )
+                SW_LOG_ERROR_ID( "RemoteConfig.WriteWithoutGuard", "원격 설정 '%#' 바꾸기에 권한 가드가 없어 거절한다", key );
+            const ServiceStoreResult allowed = pGuard == nullptr ? ServiceStoreResult::NotFound : pGuard->validateAllowed( attempt );
+            if ( allowed == ServiceStoreResult::NotFound )
+                ServiceAuditLog::commitRejection( attempt, audit );
+            if ( allowed != ServiceStoreResult::Ok )
+                return allowed;
+            ServiceTransaction transaction;
+            transaction.put( getTable(), key, value, expectedVersion );
+            // 같은 버전 위의 같은 키 바꾸기는 같은 감사 키 — 재시도가 줄을 둘 만들지 않는다
+            ServiceAuditLog::stageEntry( transaction, audit, expectedVersion, Hash::compute( key.data(), key.size(), TextCase::Exact ) );
+            ServiceCommitResult      info;
+            const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( attempt, transaction, &info );
+            write._value                       = info._commitVersion;
+            return committed;
+        } );
         return write;
     }
 
@@ -108,8 +120,9 @@ namespace sw
         { onReloadCompleted( read._result, completion.isCancelled(), read._value ); } );
     }
 
-    void RemoteConfig::submitSet( ServiceStore& store, string_view key, const RemoteConfigValue& value, const ServiceAuditEntry& audit )
+    void RemoteConfig::submitSet( ServiceStore& store, const ServiceOperator& instigator, string_view key, const RemoteConfigValue& value, ServiceAuditEntry audit )
     {
+        audit._instigator          = ServiceAuditLog::makeOperatorInstigator( instigator._instigatorID ); // 행위자는 가드를 쥔 운영자다 — 부르는 쪽 글을 믿지 않는다
         const bool bRejectedChange = isValidKey( key ) == false || RemoteConfigInternal::isValidValue( value ) == false || ServiceAuditLog::isValidEntry( audit ) == false;
         if ( bRejectedChange )
         {
@@ -120,8 +133,8 @@ namespace sw
         const auto   entryIt         = _mapEntry.find( key );
         const uint64 expectedVersion = entryIt == _mapEntry.end() ? ServiceRecord::kAbsentVersion : entryIt->second._version;
         _store.linkStore( &store );
-        _store.submit( [name = string{ key }, value, audit, expectedVersion]( IServiceStoreConnection& connection )
-        { return writeValue( connection, name, value, audit, expectedVersion ); },
+        _store.submit( [pGuard = instigator._pGuard, name = string{ key }, value, audit = std::move( audit ), expectedVersion]( IServiceStoreConnection& connection )
+        { return writeValue( connection, pGuard.get(), name, value, audit, expectedVersion ); },
                        [this, name = string{ key }, value]( const ServiceStoreRead<uint64>& write )
         { onSetCompleted( write._result, name, value, write._value ); } );
     }
@@ -261,6 +274,8 @@ namespace sw
     void RemoteConfig::onSetCompleted( ServiceStoreResult result, const string& key, const RemoteConfigValue& value, uint64 version )
     {
         _lastSetResult = result;
+        if ( result == ServiceStoreResult::NotFound )
+            SW_LOG_WARNING_ID( "RemoteConfig.ChangeForbidden", "원격 설정 '%#' 바꾸기를 거절했다 — 권한이 없다", key );
         if ( result != ServiceStoreResult::Ok )
             return;
         Entry& entry   = _mapEntry[key];

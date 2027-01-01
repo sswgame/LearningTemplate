@@ -418,6 +418,7 @@ namespace
             settings._config._maxPingsPerSecond               = 4;
             settings._config._maxOutstandingPings             = 4;
             settings._config._maxRequestTimeout               = Duration::fromSeconds( 300 );
+            settings._config._maxRefusedRequestsPerSecond     = 128;
             settings._config._maxReadsPerEvent                = 16;
             settings._config._maxReadBytesPerEvent            = 256 * 1024;
             settings._config._maxHTTP2ControlRepliesPerSecond = 32;

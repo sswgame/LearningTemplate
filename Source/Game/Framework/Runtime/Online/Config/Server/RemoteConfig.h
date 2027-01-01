@@ -26,7 +26,9 @@
 
 namespace sw
 {
+    class IServiceWriteGuard;
     struct ServiceAuditEntry;
+    struct ServiceOperator;
 
     template <typename TRecord>
     class ServiceRecordTable;
@@ -92,8 +94,12 @@ namespace sw
 
         /** @brief 저장소에서 다시 읽는 작업을 요청합니다. 완료되면 값과 번들 해시가 바뀝니다. 앞 다시 읽기가 아직 끝나지 않았으면 맡기지 않습니다. */
         void requestReload( ServiceStore& store );
-        /** @brief 운영자나 GM 이 값 하나를 바꿉니다. 버전 조건과 감사 줄을 한 트랜잭션에 넣습니다. 다른 서버는 주기적으로 다시 읽어 반영합니다. */
-        void submitSet( ServiceStore& store, string_view key, const RemoteConfigValue& value, const ServiceAuditEntry& audit );
+        /**
+         * @brief 운영자나 GM 이 값 하나를 바꿉니다. 버전 조건과 감사 줄을 한 트랜잭션에 넣습니다. 다른 서버는 주기적으로 다시 읽어 반영합니다.
+         * @param instigator 바꾸는 사람과 그 허락 확인이다. 가드가 허락하지 않거나 없으면 쓰지 않고 감사 줄 `<동작>.denied` 를 남긴다
+         * @param audit 동작 · 대상 · 전후 · 메모 · 시각이다. 행위자 칸은 @p instigator 로 덮는다
+         */
+        void submitSet( ServiceStore& store, const ServiceOperator& instigator, string_view key, const RemoteConfigValue& value, ServiceAuditEntry audit );
 
         [[nodiscard]] bool tryGetInteger( string_view key, int64& outValue ) const;
         [[nodiscard]] bool tryGetText( string_view key, string& outValue ) const;
@@ -129,9 +135,9 @@ namespace sw
         void         onSetCompleted( ServiceStoreResult result, const string& key, const RemoteConfigValue& value, uint64 version );
         /** @brief 테이블 전체를 읽습니다(저장소 스레드). */
         static ServiceStoreRead<map<string, Entry>> readTable( IServiceStoreConnection& connection );
-        /** @brief 값 하나를 버전 조건 + 감사 줄로 씁니다(저장소 스레드). 값은 커밋 버전이다. */
-        static ServiceStoreRead<uint64> writeValue( IServiceStoreConnection& connection, const string& key, const RemoteConfigValue& value, const ServiceAuditEntry& audit,
-                                                    uint64 expectedVersion );
+        /** @brief 가드로 허락을 본 뒤 값 하나를 버전 조건 + 감사 줄로 씁니다(저장소 스레드). 값은 커밋 버전이고, 권한이 없으면 NotFound(가드의 답 그대로)다. */
+        static ServiceStoreRead<uint64> writeValue( IServiceStoreConnection& connection, const IServiceWriteGuard* pGuard, const string& key, const RemoteConfigValue& value,
+                                                    const ServiceAuditEntry& audit, uint64 expectedVersion );
 
         FUNCTION( TestCallable )
         static bool isValidKey( string_view key );
