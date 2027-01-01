@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import re
+import textwrap
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
@@ -37,7 +38,7 @@ from common.run_process import MAX_PROCESS_WORKERS, ExitCode, map_in_threads
 from common.git import list_tree_changes, read_blobs, run_git, run_git_or_raise, search_tracked_files
 from common.project_constants import NEXT_DOCUMENT, PUSHED_BASE
 from common.repo_index import make_file_scope
-from environment_setup.commit_message import find_problems
+from environment_setup.commit_message import LINE_LIMIT, find_problems
 from lint.rules.file_rules import DocsShapeRule
 from verify.verify_record import VERIFY_FOLDER
 
@@ -391,7 +392,11 @@ def _add(root: Path, args: argparse.Namespace) -> int:
         edited = extend_line(original.decode("utf-8"), args.to, args.text.strip())
         action = f"\"{args.to}\" 줄에 덧붙였다."
     subject = f"docs(next): {args.summary}"
-    body = f"원인: {args.reason}\n조치: {action}\n결과: {args.result}\n같은 결함: 해당 없음"
+    body = "\n".join([f"작업자: {args.worker}", "",
+                      "원인:", *(f"- {reason}" for reason in args.reason),
+                      "조치:", textwrap.fill(f"- {action}", width=LINE_LIMIT, subsequent_indent="  "),   # 절 머리 · 앞말이 길어도 막히지 않게 접는다
+                      "결과:", *(f"- {result}" for result in args.result or ["문서만 바뀐다."]),
+                      "같은 결함:", "- 해당 없음"])
     list_paragraph = [subject, body, *(["\n".join(args.trailer)] if args.trailer else [])]
     list_problem = find_problems("\n\n".join(list_paragraph))
     if list_problem:
@@ -431,8 +436,8 @@ class NextDocCommand(Command):
     """
     할 일 문서 docs/NEXT.md 의 줄을 다룬다.
 
-      py -3 -m Scripts next-doc add --section 00 "<글>" --summary "<요약>" --reason "<원인>" [--trailer "Co-Authored-By: …"] [--queue <대기열 파일>]
-      py -3 -m Scripts next-doc add --to "<줄 앞말>" "<덧붙일 글>" --summary … --reason …
+      py -3 -m Scripts next-doc add --section 00 "<글>" --worker "<작업자>" --summary "<요약>" --reason "<원인>" [--trailer "Co-Authored-By: …"] [--queue <대기열 파일>]
+      py -3 -m Scripts next-doc add --to "<줄 앞말>" "<덧붙일 글>" --worker … --summary … --reason …
       py -3 -m Scripts next-doc check-done [--base origin/main] [--fix]   # 남은 줄이 있으면 1
       py -3 -m Scripts next-doc find-stale                               # 알리기만 한다(늘 0)
     """
@@ -446,9 +451,10 @@ class NextDocCommand(Command):
         target.add_argument("--section", help="새 줄을 넣을 절(머리 글 · 번호 `00` · 머리 속 글)")
         target.add_argument("--to", help="덧붙일 줄의 앞말(꼬리말 `NEXT: <앞말> 끝` 과 같은 꼴)")
         add.add_argument("text", help="더할 글 한 줄(목록 머리 `- ` 는 없으면 붙인다)")
+        add.add_argument("--worker", required=True, help="커밋 `작업자:`(담당 종류와 모델, 예: 메인 세션)")
         add.add_argument("--summary", required=True, help="커밋 첫 줄의 `docs(next): ` 뒤")
-        add.add_argument("--reason", required=True, help="커밋 `원인:`")
-        add.add_argument("--result", default="문서만 바뀐다.", help="커밋 `결과:`")
+        add.add_argument("--reason", required=True, action="append", help="커밋 `원인:` 항목(여러 번, 한 항목에 사실 하나)")
+        add.add_argument("--result", action="append", help="커밋 `결과:` 항목(여러 번, 기본: 문서만 바뀐다.)")
         add.add_argument("--trailer", action="append", default=[], help="커밋 꼬리말 줄(여러 번)")
         add.add_argument("--queue", type=Path, help="커밋 뒤 이 병합 대기열 파일에 `- <갈래> <sha> (<요약>)` 한 줄을 더한다")
         done = sub.add_parser("check-done", help="커밋 꼬리말 `NEXT: <줄 앞말> 끝` 이 가리킨 줄이 그대로 남아 있는지 본다")

@@ -492,7 +492,7 @@ BASE = """# 할 일
 - `[코드]` 물리: 캐릭터 쌍 전부 훑기.
 - `[코드]` 물리: 공간 색인.
 """
-MESSAGE = "요약\n\n원인: a\n조치: b\n결과: c\n같은 결함: 해당 없음\n\nNEXT: {} 끝\nCo-Authored-By: x <x@y>\n"
+MESSAGE = "요약\n\n작업자: t\n\n원인:\n- a\n조치:\n- b\n결과:\n- c\n같은 결함:\n- 해당 없음\n\nNEXT: {} 끝\nCo-Authored-By: x <x@y>\n"
 
 
 class NextDoneTest(unittest.TestCase):
@@ -598,7 +598,7 @@ class StaleNextTest(unittest.TestCase):
 NEXT_SECTIONS = "# 할 일\n\n## 000. 차례\n\n- 먼저.\n\n## 00. 진행 중인 물결\n\n- 성능: 줄인다.\n\n## 3. 게임\n\n## 7. Linux\n- 확인.\n"
 DOCS_SHAPE = {"_comment": "테스트 표", "_shapes": {"docs/NEXT.md": {"금지꼴": "옮긴다"}},
               "_links": {"index": {"document": "AGENTS.md", "folder": "docs/agents/"}, "roots": ["Source/"], "skip": []}}
-ADD = ("--summary", "줄을 더한다", "--reason", "할 일이 빠져 있었다.")
+ADD = ("--worker", "메인 세션", "--summary", "줄을 더한다", "--reason", "할 일이 빠져 있었다.")
 
 
 class NextAddTest(unittest.TestCase):
@@ -662,6 +662,13 @@ class NextAddTest(unittest.TestCase):
             code, _ = _run_next_doc(root, "add", "--to", "성능", "덧붙임.", *ADD)
             self.assertEqual(ExitCode.PASSED, code)
             self.assertIn("- 성능: 줄인다. 덧붙임.\r\n".encode("utf-8"), (root / "docs/NEXT.md").read_bytes())
+
+    def test_add_refuses_a_paragraph_as_a_reason(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root, queue = self.make_repository(folder)
+            with self.assertRaisesRegex(CommandError, "100 자"):
+                _run_next_doc(root, "add", "--section", "00", "새 일.", *ADD, "--reason", "가" * 120, "--queue", str(queue))
+            self.assertEqual(run_fixture_git(root, "status", "--porcelain"), "")
 
     def assert_refused(self, root: Path, queue: Path, text: str, reason: str) -> None:
         def read_state() -> tuple[bytes, str, bytes]:
