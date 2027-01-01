@@ -236,6 +236,10 @@
 		<Entry name="Character" key="id">
 			<Field name="Scale"/>
 			<Field name="Equipment" key="slot"/>
+			<Field name="Tame">
+				<Field name="Evolve" key="to"/>
+			</Field>
+			<Field name="Recruit"/>
 		</Entry>
 	</Catalog>
 </DataCatalogInheritanceTable>

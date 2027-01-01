@@ -577,7 +577,7 @@ namespace sw
             (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::attackPower(), *attackPower * levelScale );
         }
 
-        const PartyComponent* const pParty = request._memberID.empty() ? nullptr : findParty();
+        PartyComponent* const pParty = request._memberID.empty() ? nullptr : findOnPlayerState<PartyComponent>();
         if ( pParty != nullptr )
             pParty->restoreBody( request._memberID, *pObject ); // 복원한 유닛이면 뒤에 입히는 짝 열쇠 상태가 덮는다
         pMesh->setZeroOriginPosition( request._position );
@@ -624,7 +624,7 @@ namespace sw
         return pState != nullptr ? pState->getComponent<PartyComponent>() : nullptr;
     }
 
-    const PartyMemberDef* ArenaGameModeComponent::findMemberDef( const hashed_string& memberID ) const
+    const CharacterDef* ArenaGameModeComponent::findMemberDef( const hashed_string& memberID ) const
     {
         const PartyComponent* pParty = findParty();
         return pParty != nullptr ? pParty->findDefinition( memberID ) : nullptr;
@@ -643,8 +643,8 @@ namespace sw
             return _playerPrefab.path();
         if ( ArenaUnitSnapshot::isArenaEnemyType( type ) )
             return ( type == ArenaUnitType::Caster ? _casterPrefab : _gruntPrefab ).path();
-        const PartyMemberDef* pDef = findMemberDef( memberID );
-        return pDef != nullptr ? pDef->_bodyPrefab.path() : s_empty;
+        const CharacterDef* pDef = findMemberDef( memberID );
+        return pDef != nullptr ? pDef->_body.path() : s_empty;
     }
 
     const string& ArenaGameModeComponent::findAIPrefabPath( ArenaUnitType type, const hashed_string& memberID ) const
@@ -652,8 +652,8 @@ namespace sw
         static const string s_empty;
         if ( ArenaUnitSnapshot::isArenaEnemyType( type ) )
             return ( type == ArenaUnitType::Caster ? _casterAIPrefab : _gruntAIPrefab ).path();
-        const PartyMemberDef* pDef = findMemberDef( memberID );
-        return pDef != nullptr ? pDef->_aiPrefab.path() : s_empty;
+        const CharacterDef* pDef = findMemberDef( memberID );
+        return pDef != nullptr ? pDef->_recruit->_aiPrefab.path() : s_empty;
     }
 
     void ArenaGameModeComponent::requestPartyUnits()
@@ -666,15 +666,16 @@ namespace sw
         for ( const PartyMember& member : pParty->getMembers() )
         {
             ++memberIndex;
-            const PartyMemberDef* pDef = member._bActive ? pParty->findDefinition( member._id ) : nullptr;
-            const bool            bOut = VectorUtil::containsBy<&Unit::_memberID>( _listUnit, member._id ) || VectorUtil::containsBy<&SpawnRequest::_memberID>( _listPendingUnit, member._id );
+            const hashed_string& memberID = member.getID();
+            const CharacterDef*  pDef     = member._bActive ? pParty->findDefinition( memberID ) : nullptr;
+            const bool           bOut     = VectorUtil::containsBy<&Unit::_memberID>( _listUnit, memberID ) || VectorUtil::containsBy<&SpawnRequest::_memberID>( _listPendingUnit, memberID );
             if ( pDef == nullptr || bOut )
                 continue;
             SpawnRequest request;
-            request._type        = pDef->_type == PartyMemberType::Pet ? ArenaUnitType::Pet : ArenaUnitType::Companion;
+            request._type        = pDef->_recruit->_type == PartyMemberType::Pet ? ArenaUnitType::Pet : ArenaUnitType::Companion;
             const float32 offset = ArenaGameModeComponentInternal::kMemberSpawnSpacing;
             request._position    = pPlayer->_position._value + float3{ offset * static_cast<float32>( memberIndex ), 0.0f, -offset };
-            request._memberID    = member._id;
+            request._memberID    = memberID;
             _listPendingUnit.push_back( request );
         }
     }

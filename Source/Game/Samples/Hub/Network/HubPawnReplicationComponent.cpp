@@ -151,7 +151,7 @@ namespace sw
             _component.updateRemotePawnList( _manager );
             _component._pickups.applyVisible( _manager, client, _component._listNetObjectScratch ); // 앞 줄이 모은 보이는 것 목록을 같이 쓴다
             _component.collectAvatarBodies();
-            _component._tameables.applyVisible( _manager, client, _component._listWildCreature, _component._listAvatarBody, _component._listNetObjectScratch );
+            _component._tameables.applyVisible( _manager, client, _component._characterCatalog, _component._listWildCreature, _component._listAvatarBody, _component._listNetObjectScratch );
         }
     };
 
@@ -319,7 +319,7 @@ namespace sw
             }
             publishPoses( manager );
             _pickups.publish( manager, _session );
-            _tameables.publish( manager, _session, _listWildCreature, _listAvatarBody );
+            _tameables.publish( *this, manager, _session, _characterCatalog, _listWildCreature, _listAvatarBody );
         } );
     }
 

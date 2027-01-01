@@ -213,10 +213,10 @@ namespace sw
         {
             if ( bPassed && member._bActive )
             {
-                _selectedMember = member._id;
+                _selectedMember = member.getID();
                 return;
             }
-            bPassed = bPassed || member._id == _selectedMember;
+            bPassed = bPassed || member.getID() == _selectedMember;
         }
         _selectedMember = hashed_string{};
     }

@@ -52,9 +52,10 @@ namespace sw
         const GameObject*        pPartyObject = pManager != nullptr && _party.isValid() ? pManager->resolveGameObject( _party ) : nullptr;
         const PartyComponent*    pParty       = pPartyObject != nullptr ? pPartyObject->getComponent<PartyComponent>() : nullptr;
         const PartyMember*       pMember      = pParty != nullptr ? pParty->findMember( _memberID ) : nullptr;
-        const PartyMemberDef*    pDef         = pMember != nullptr ? pParty->findDefinition( _memberID ) : nullptr;
+        const CharacterDef*      pDef         = pMember != nullptr ? pParty->findDefinition( _memberID ) : nullptr;
         if ( pDef == nullptr )
             return;
+        const CharacterRecruitDef& rule = *pDef->_recruit;
         if ( pMember->_order == PartyOrder::Wait )
         {
             blackboard.set( kOrderWaitKey, true );
@@ -64,17 +65,17 @@ namespace sw
             blackboard.set( kOrderAttackKey, true );
             writeMarkedTarget( *pManager, pawn, pMember->_attackTarget );
         }
-        if ( pDef->_type == PartyMemberType::Companion )
+        if ( rule._type == PartyMemberType::Companion )
             writeCoopSense( *pManager, pawn, pMember->_order != PartyOrder::Wait );
 
         GameObject* pOwner = getOwnerObject().isValid() ? pManager->resolveGameObject( getOwnerObject() ) : nullptr;
         // 효과 걸기 · 줍기는 서버의 일이다(넷 클라이언트의 편성은 받은 상태다)
         if ( pOwner == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return;
-        keepEffect( pDef->_buffEffect.key(), *pOwner );
+        keepEffect( rule._buffEffect.key(), *pOwner );
         // 협동 기술은 조건(호감 단계)이 참인 동안만 다시 건다 — 거짓이 되거나 몸이 걷히면 효과의 지속 시간 뒤에 거둬진다.
         if ( pParty->isCoopReady( _memberID ) )
-            keepEffect( pDef->_coopEffect.key(), *pOwner );
+            keepEffect( rule._coopEffect.key(), *pOwner );
         const SceneComponent* pPawnRoot  = pawn.findOwnerScene();
         const SceneComponent* pOwnerRoot = pOwner->getPrimarySceneComponent();
         const bool            bHasRoots  = pPawnRoot != nullptr && pOwnerRoot != nullptr;
@@ -84,7 +85,7 @@ namespace sw
             blackboard.set( kPostPositionKey, post );
             blackboard.set( kPostDistanceKey, float3::getHorizontalDistance( pPawnRoot->getWorldPosition(), post ) );
         }
-        if ( pDef->_type == PartyMemberType::Pet && bHasRoots )
+        if ( rule._type == PartyMemberType::Pet && bHasRoots )
         {
             const PickupComponent::Search search{ pOwnerRoot->getWorldPosition(), pPawnRoot->getWorldPosition(), _fetchRadius, _pickupReach };
             (void)PickupComponent::collectNearest( blackboard, *pManager, *pPartyObject, search, _refusedPickup ); // 받지 않은 것은 `_refusedPickup` 에 남아 건너뛴다

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 어빌리티 아레나에서 영입하는 동료 · 펫(maps/ability_arena/arena.scene.xml 의 PartyComponent). <Recruit> 를 적은 캐릭터는 모두 영입 대상이고, 적은 차례가 영입하는 차례다.
+     id 는 호감도의 세력 id 이기도 하다(companions.friendship.xml). -->
+<CharacterCatalog>
+	<Character id="squire" body="guid:7262203d847d4544a9d60decb5d7dc7d">
+		<Recruit type="Companion" aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345" coopWhen="reputationTier(squire) >= 1" coopEffect="GE_SquireBond"/>
+	</Character>
+	<Character id="pup" body="guid:aa5e1123718e4815981aeed218427b6b">
+		<Recruit type="Pet" aiPrefab="guid:7872c68b509a4256bf2c95c81b81a6bf" buffEffect="GE_PetCheer"/>
+	</Character>
+	<Character id="veteran" body="guid:7262203d847d4544a9d60decb5d7dc7d">
+		<Recruit type="Companion" recruitWhen="reputationTier(squire) >= 1" aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345"/>
+	</Character>
+	<Character id="cub" body="guid:aa5e1123718e4815981aeed218427b6b">
+		<Recruit type="Pet" aiPrefab="guid:7872c68b509a4256bf2c95c81b81a6bf" buffEffect="GE_PetCheer"/>
+	</Character>
+</CharacterCatalog>

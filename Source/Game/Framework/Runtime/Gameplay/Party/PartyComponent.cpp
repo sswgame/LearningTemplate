@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
@@ -14,8 +15,8 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
@@ -30,26 +31,7 @@ namespace sw
     {
         SW_COMPONENT_STATE_CODEC( PartyComponent )
 
-        struct PartyComponentInternal
-        {
-            template <typename TComponent>
-            static void store( const GameObject& body, vector<uint8>& outBytes )
-            {
-                const TComponent* const pPart = body.getComponent<TComponent>();
-                if ( pPart != nullptr && StateIO::writeBytes( *pPart, outBytes ) == false )
-                    SW_LOG_ERROR_ID( "Party.MemberStateNotStored", "'%#' 의 상태를 받아 두지 못했습니다", body.getName().c_str() );
-            }
-
-            template <typename TComponent>
-            static void restore( GameObject& body, const vector<uint8>& bytes )
-            {
-                TComponent* const pPart = body.getComponent<TComponent>();
-                if ( pPart == nullptr || bytes.empty() )
-                    return;
-                // 새 몸은 아직 시작 전일 수 있다. 세이브 복원과 같은 입구라야 늦은 적용(`DeferredStateRestore`)을 탄다
-                ComponentStateCodec::restoreComponent( *pPart, vector<uint8>( bytes ) );
-            }
-        };
+        constexpr uint32 kRecruitSalt = 0x50525459u; ///< "PRTY" — 같은 씨앗을 쓰는 다른 규칙과 수열을 가른다
     } // namespace
 
     PartyComponent::PartyComponent( GameObject& owner )
@@ -60,15 +42,26 @@ namespace sw
     void PartyComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const ConditionNameResolver names = GameFlags::makeSubjectNameResolver();
         _listRule.clear();
-        for ( const PartyMemberDef& def : _listDefinition )
+        _pCatalog = _catalog.load(); // 읽지 못하면 캐시가 오류를 남기고 영입 대상이 없다
+        if ( _pCatalog == nullptr )
+            return;
+        const ConditionNameResolver names = GameFlags::makeSubjectNameResolver();
+        for ( const CharacterDef& def : _pCatalog->getAll() )
         {
-            CompiledRule& rule     = _listRule.emplace_back();
-            const bool    bRecruit = ConditionExpr::compile( def._recruitWhen, def._id.view(), rule._recruitCondition, names );
-            const bool    bLeave   = ConditionExpr::compile( def._leaveWhen, def._id.view(), rule._leaveCondition, names );
-            const bool    bCoop    = ConditionExpr::compile( def._coopWhen, def._id.view(), rule._coopCondition, names );
-            rule._bValid           = bRecruit && bLeave && bCoop;
+            if ( def._recruit.has_value() == false )
+                continue;
+            if ( _listRule.size() >= kMaxMember )
+            {
+                SW_LOG_ERROR_ID( "Party.TooManyRecruits", "'%#': 카탈로그 '%#' 의 영입 대상이 상한 %# 을 넘는다 - '%#' 부터 영입할 수 없다", getOwnerName().c_str(), _catalog.path().c_str(), kMaxMember, def._id.c_str() );
+                break;
+            }
+            CompiledRule& rule  = _listRule.emplace_back();
+            rule._id            = def._id;
+            const bool bRecruit = ConditionExpr::compile( def._recruit->_recruitWhen, def._id.view(), rule._recruitCondition, names );
+            const bool bLeave   = ConditionExpr::compile( def._recruit->_leaveWhen, def._id.view(), rule._leaveCondition, names );
+            const bool bCoop    = ConditionExpr::compile( def._recruit->_coopWhen, def._id.view(), rule._coopCondition, names );
+            rule._bValid        = bRecruit && bLeave && bCoop;
         }
     }
 
@@ -80,8 +73,7 @@ namespace sw
 
     const PartyComponent::CompiledRule* PartyComponent::findRule( const hashed_string& id ) const
     {
-        const PartyMemberDef* const pDef = findDefinition( id );
-        return pDef != nullptr ? VectorUtil::findAt( _listRule, static_cast<int32>( pDef - _listDefinition.data() ) ) : nullptr;
+        return VectorUtil::findBy<&CompiledRule::_id>( _listRule, id );
     }
 
     void PartyComponent::onTick( TickContext& context )
@@ -116,7 +108,7 @@ namespace sw
 
     PartyResult PartyComponent::recruit( const hashed_string& id )
     {
-        const PartyMemberDef* pDef = findDefinition( id );
+        const CharacterDef* const pDef = findDefinition( id );
         if ( pDef == nullptr )
         {
             SW_LOG_WARNING_ID( "Party.UnknownMember", "'%#' has no party member definition '%#'", getOwner().getName().c_str(), id.c_str() );
@@ -128,13 +120,13 @@ namespace sw
         const bool                bAllowed = pRule != nullptr && pRule->_bValid && evaluateRule( pRule->_recruitCondition );
         if ( bAllowed == false )
             return PartyResult::ConditionFailed;
-        if ( pDef->_recruitQuest.empty() == false )
+        if ( pDef->_recruit->_recruitQuest.empty() == false )
         {
             const QuestLogComponent* pQuestLog = getOwner().getComponent<QuestLogComponent>();
             if ( pQuestLog == nullptr || pQuestLog->isOpen() == false )
                 return PartyResult::QuestRequired;
             const QuestLog&     log     = pQuestLog->requireQuestLog();
-            const hashed_string questID = pDef->_recruitQuest.key();
+            const hashed_string questID = pDef->_recruit->_recruitQuest.key();
             if ( log.getStatus( questID ) != QuestStatus::Completed )
             {
                 const bool bLost = log.evaluateStart( questID, 0 ) == QuestStartResult::RetryForbidden;
@@ -145,9 +137,14 @@ namespace sw
         const ConditionExpr& leave = pRule->_leaveCondition;
         if ( leave.isEmpty() == false && evaluateRule( leave ) )
             return PartyResult::ConditionFailed;
-        PartyMember member;
-        member._id      = id;
-        member._bActive = countActiveType( pDef->_type ) < ( pDef->_type == PartyMemberType::Pet ? _maxActivePet : _maxActive );
+        const uint32              worldSeed = DeterministicRandom32::deriveSeed( WorldSeed::makeForWorld( *this, _seed ).getValue(), kRecruitSalt );
+        optional<CharacterRecord> record    = CharacterRecord::tryRoll( _catalog, CatalogKey<CharacterDef>{ id }, DeterministicRandom32::deriveSeed( worldSeed, static_cast<uint32>( id.getHash() ) ) );
+        if ( record.has_value() == false )
+            return PartyResult::Unknown; // 굴림 표가 틀렸다(오류는 굴림이 남겼다)
+        const PartyMemberType type = pDef->_recruit->_type;
+        PartyMember           member;
+        member._record  = std::move( *record );
+        member._bActive = countActiveType( type ) < ( type == PartyMemberType::Pet ? _maxActivePet : _maxActive );
         _listMember.push_back( member );
         SW_LOG_INFO_ID( "Party.Joined", "'%#' joined the party (%#)", id.c_str(), member._bActive ? "active" : "reserve" );
         return member._bActive ? PartyResult::Joined : PartyResult::Reserved;
@@ -161,9 +158,9 @@ namespace sw
 
     bool PartyComponent::recruitNext()
     {
-        for ( const PartyMemberDef& def : _listDefinition )
+        for ( const CompiledRule& rule : _listRule )
         {
-            if ( findMember( def._id ) == nullptr && recruitByName( def._id ) )
+            if ( findMember( rule._id ) == nullptr && recruitByName( rule._id ) )
                 return true;
         }
         return false;
@@ -181,14 +178,14 @@ namespace sw
 
     bool PartyComponent::setMemberActive( const hashed_string& id, bool bActive )
     {
-        PartyMember*          pMember = findMutableMember( id );
-        const PartyMemberDef* pDef    = findDefinition( id );
+        PartyMember*        pMember = findMutableMember( id );
+        const CharacterDef* pDef    = findDefinition( id );
         if ( pMember == nullptr || pDef == nullptr )
             return false;
         const bool  bBringOut   = bActive && pMember->_bActive == false;
-        const bool  bPet        = pDef->_type == PartyMemberType::Pet;
+        const bool  bPet        = pDef->_recruit->_type == PartyMemberType::Pet;
         const int32 limit       = bPet ? _maxActivePet : _maxActive;
-        const bool  bFull       = bBringOut && countActiveType( pDef->_type ) >= limit;
+        const bool  bFull       = bBringOut && countActiveType( pDef->_recruit->_type ) >= limit;
         const bool  bCanReplace = bPet && limit > 0;
         if ( bFull && bCanReplace == false )
             return false;
@@ -199,8 +196,8 @@ namespace sw
             {
                 if ( countActiveType( PartyMemberType::Pet ) < limit )
                     break;
-                const PartyMemberDef* const pOtherDef = findDefinition( other._id );
-                const bool                  bOtherPet = pOtherDef != nullptr && pOtherDef->_type == PartyMemberType::Pet;
+                const CharacterDef* const pOtherDef = findDefinition( other.getID() );
+                const bool                bOtherPet = pOtherDef != nullptr && pOtherDef->_recruit->_type == PartyMemberType::Pet;
                 if ( bOtherPet )
                     other._bActive = false;
             }
@@ -257,7 +254,7 @@ namespace sw
     {
         for ( PartyMember& member : _listMember )
         {
-            if ( id.empty() == false && member._id != id )
+            if ( id.empty() == false && member.getID() != id )
                 continue;
             member._order        = PartyOrder::Wait;
             member._bPosted      = true;
@@ -340,15 +337,17 @@ namespace sw
         _listMember.clear();
         for ( const PartyMember& member : listMember )
         {
-            if ( findDefinition( member._id ) != nullptr )
+            if ( findDefinition( member.getID() ) != nullptr )
                 _listMember.push_back( member );
         }
     }
 
-    const PartyMemberDef* PartyComponent::findDefinitionByName( string_view name ) const
+    const CharacterDef* PartyComponent::findDefinitionByName( string_view name ) const
     {
-        return VectorUtil::findIf( _listDefinition, [name]( const PartyMemberDef& def )
-        { return def._id.view() == name; } );
+        if ( _pCatalog == nullptr )
+            return nullptr;
+        return _pCatalog->findIf( [name]( const CharacterDef& def )
+        { return def._recruit.has_value() && def._id.view() == name; } );
     }
 
     bool PartyComponent::hasAuthority() const
@@ -368,8 +367,10 @@ namespace sw
         PartyMember* const pMember = findMutableMember( id );
         if ( pMember == nullptr )
             return;
-        PartyComponentInternal::store<CharacterGrowthComponent>( body, pMember->_growthState );
-        PartyComponentInternal::store<CharacterEquipmentComponent>( body, pMember->_equipmentState );
+        const CharacterGrowthComponent* const pGrowth = body.getComponent<CharacterGrowthComponent>();
+        if ( pGrowth != nullptr && StateIO::writeBytes( *pGrowth, pMember->_growthState ) == false )
+            SW_LOG_ERROR_ID( "Party.MemberStateNotStored", "'%#' 의 성장을 받아 두지 못했습니다", body.getName().c_str() );
+        pMember->_record.capture( body );
     }
 
     void PartyComponent::restoreBody( const hashed_string& id, GameObject& body ) const
@@ -377,8 +378,10 @@ namespace sw
         const PartyMember* const pMember = findMember( id );
         if ( pMember == nullptr )
             return;
-        PartyComponentInternal::restore<CharacterGrowthComponent>( body, pMember->_growthState );
-        PartyComponentInternal::restore<CharacterEquipmentComponent>( body, pMember->_equipmentState );
+        CharacterGrowthComponent* const pGrowth = body.getComponent<CharacterGrowthComponent>();
+        if ( pGrowth != nullptr && pMember->_growthState.empty() == false )
+            ComponentStateCodec::restoreComponent( *pGrowth, vector<uint8>( pMember->_growthState ) ); // 새 몸은 아직 시작 전일 수 있다. 세이브 복원과 같은 입구라야 늦은 적용(`DeferredStateRestore`)을 탄다
+        (void)pMember->_record.applyTo( body );                                                        // 실패는 기록이 오류로 남긴다. 몸은 프리팹 그대로 선다
     }
 
     int32 PartyComponent::evaluateLeave()
@@ -388,7 +391,7 @@ namespace sw
         {
             if ( isLeaving( _listMember[index - 1] ) == false )
                 continue;
-            const hashed_string id = _listMember[index - 1]._id;
+            const hashed_string id = _listMember[index - 1].getID();
             leftCount += dismiss( id ) ? 1 : 0;
         }
         return leftCount;
@@ -403,13 +406,13 @@ namespace sw
         for ( const PartyMember& member : _listMember )
         {
             if ( member._bActive )
-                (void)pReputation->requireReputation().perform( member._id, s_together, day ); // 활동을 정하지 않은 일원은 쌓이는 것이 없다
+                (void)pReputation->requireReputation().perform( member.getID(), s_together, day ); // 활동을 정하지 않은 일원은 쌓이는 것이 없다
         }
     }
 
     bool PartyComponent::isLeaving( const PartyMember& member ) const
     {
-        const CompiledRule* const pRule = findRule( member._id );
+        const CompiledRule* const pRule = findRule( member.getID() );
         if ( pRule == nullptr )
             return false;
         const ConditionExpr& leave = pRule->_leaveCondition;
@@ -425,14 +428,16 @@ namespace sw
         return expr.evaluate( context );
     }
 
-    const PartyMemberDef* PartyComponent::findDefinition( const hashed_string& id ) const
+    const CharacterDef* PartyComponent::findDefinition( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&PartyMemberDef::_id>( _listDefinition, id );
+        const CharacterDef* const pDef = _pCatalog != nullptr ? _pCatalog->find( id ) : nullptr;
+        return pDef != nullptr && pDef->_recruit.has_value() ? pDef : nullptr;
     }
 
     const PartyMember* PartyComponent::findMember( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&PartyMember::_id>( _listMember, id );
+        return VectorUtil::findIf( _listMember, [&id]( const PartyMember& member )
+        { return member.getID() == id; } );
     }
 
     PartyMember* PartyComponent::findMutableMember( const hashed_string& id )
@@ -445,8 +450,8 @@ namespace sw
         int32 count = 0;
         for ( const PartyMember& member : _listMember )
         {
-            const PartyMemberDef* pDef = findDefinition( member._id );
-            count += member._bActive && pDef != nullptr && pDef->_type == type ? 1 : 0;
+            const CharacterDef* pDef = findDefinition( member.getID() );
+            count += member._bActive && pDef != nullptr && pDef->_recruit->_type == type ? 1 : 0;
         }
         return count;
     }

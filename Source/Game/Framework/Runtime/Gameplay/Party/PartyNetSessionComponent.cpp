@@ -47,7 +47,7 @@ namespace sw
                     for ( const PartyMember& member : pParty->getMembers() )
                     {
                         PartyNetMember wire;
-                        wire._name    = string( member._id.view() );
+                        wire._name    = string( member.getID().view() );
                         wire._order   = member._order;
                         wire._bActive = member._bActive;
                         wire._bPosted = member._bPosted;
@@ -181,9 +181,9 @@ namespace sw
         command._point  = event._command._point;
         if ( event._command._memberName.empty() == false )
         {
-            const PartyMemberDef* const pDef = pParty->findDefinitionByName( event._command._memberName );
+            const CharacterDef* const pDef = pParty->findDefinitionByName( event._command._memberName );
             if ( pDef == nullptr )
-                return; // 정의에 없는 이름
+                return; // 영입 대상이 아닌 이름
             command._memberID = pDef->_id;
         }
         (void)group.executeFrom( event._connectionID, command ); // 거절은 조용히 버린다(클라이언트는 받은 상태로 돌아온다)
@@ -362,15 +362,16 @@ namespace sw
             vector<PartyMember> listMember;
             for ( const PartyNetMember& wire : _listSeat[source]._listMember )
             {
-                const PartyMemberDef* const pDef = pParty->findDefinitionByName( wire._name );
+                const CharacterDef* const pDef = pParty->findDefinitionByName( wire._name );
                 if ( pDef == nullptr )
                     continue;
+                // shortcut: 굴린 크기 · 장비는 보내지 않는다(편성을 복제하는 씬은 일원의 몸을 세우지 않는다), 몸을 세우게 되면 본문에 `CharacterLookState` 를 더한다
                 PartyMember member;
-                member._id      = pDef->_id;
-                member._order   = wire._order;
-                member._bActive = wire._bActive;
-                member._bPosted = wire._bPosted;
-                member._post    = wire._post;
+                member._record._identity._characterID = CatalogKey<CharacterDef>{ pDef->_id };
+                member._order                         = wire._order;
+                member._bActive                       = wire._bActive;
+                member._bPosted                       = wire._bPosted;
+                member._post                          = wire._post;
                 listMember.push_back( member );
             }
             pParty->applyReplicatedMembers( listMember );

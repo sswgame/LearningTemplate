@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 초원 마을에서 합류하는 이웃(maps/meadow_village/meadow.scene.xml 과 협동 자리 coop_player.prefab.xml 의 PartyComponent). id 는 meadow_village.friendship.xml 의 세력 id 와 같다.
+     합류해도 이 씬은 몸을 세우지 않는다(CreatureTownViewComponent 가 마을 모습을 그린다). 윌로는 따로 만든 몸이 없어 협동 자리의 사람 몸을 적었다. -->
+<CharacterCatalog>
+	<Character id="creature.sprout" body="guid:88de8ab1043e8ea2b920f72790cc2906">
+		<Recruit type="Pet" recruitQuest="meadow_request"/>
+	</Character>
+	<Character id="resident.willow" body="guid:efdb5ee28b9648cea43c2218cbfd2ac0">
+		<Recruit type="Companion" recruitWhen="reputation(resident.willow) >= 20"/>
+	</Character>
+</CharacterCatalog>

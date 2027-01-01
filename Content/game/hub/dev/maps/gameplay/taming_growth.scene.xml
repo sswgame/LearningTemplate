@@ -41,7 +41,7 @@
 					<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="MeleeDuel.Dummy" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<InventoryComponent _localID="14102407417471272785" _openSlotCount="8" />
-					<TamingRosterComponent _localID="7315546122093884501" _catalogPath="guid:ba4e73021de596710751d58a453f9413" _capacity="2" />
+					<TamingRosterComponent _localID="7315546122093884501" _capacity="2" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false">
 						<_listButton>
 							<item>Attack</item>
@@ -65,6 +65,11 @@
 				<Override key="#19b3407eb1f9cd74">
 					<CharacterControllerComponent _localPosition="0,0.05,1.4" />
 				</Override>
+				<Add after="#19b3407eb1f9cd74">
+					<CharacterIdentityComponent _localID="7315546122093884405">
+						<_identity _catalog="guid:ba4e73021de596710751d58a453f9413" _characterID="cub" />
+					</CharacterIdentityComponent>
+				</Add>
 			</PrefabOverrides>
 		</node>
 	</gameObjects>

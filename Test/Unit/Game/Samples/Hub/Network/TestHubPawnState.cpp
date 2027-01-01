@@ -233,7 +233,7 @@ SW_TEST_CASE( HubPickupStateTest, OutOfRangePositionClampsAndBrokenStatesAreRefu
     SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( longName, bytes ) );
 }
 
-/** @brief [HubTameableStateTest] 길든 상태 · 주인 · 큰 누적 경험치가 왕복하고 복제 객체 하나에 든다 */
+/** @brief [HubTameableStateTest] 길든 상태 · 주인 · 큰 누적 경험치 · 굴린 크기 · 가장 많이 입은 장비가 왕복하고 복제 객체 하나에 든다 */
 SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
 {
     HubTameableState sent;
@@ -246,6 +246,12 @@ SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
     sent._tamed._order        = PartyOrder::Wait;
     sent._ownerAvatarID        = 99999;
     sent._teleportCount        = 255;
+    sent._look._seed           = 0xFFFFFFFFu;
+    sent._look._scale          = 1.137f;
+    for ( uint32 index = 0; index < 24; ++index ) // `_listWorn` 의 상한
+    {
+        sent._look._listWorn.push_back( CharacterWornItem{ 0xFFFFFF00u + index, 0xFFFF0000u + index } );
+    }
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
     SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
@@ -260,6 +266,12 @@ SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
     SW_EXPECT_TRUE( received._tamed._order == PartyOrder::Wait );
     SW_EXPECT_EQUAL( uint32{ 99999 }, received._ownerAvatarID );
     SW_EXPECT_EQUAL( uint8{ 255 }, received._teleportCount );
+    SW_EXPECT_EQUAL( sent._look._seed, received._look._seed );
+    SW_EXPECT_TRUE( received._look._scale == sent._look._scale ); // 캡슐 크기라 깎지 않는다
+    SW_EXPECT_TRUE( received._look._listWorn == sent._look._listWorn );
+
+    sent._look._listWorn.push_back( CharacterWornItem{} );
+    SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( sent, bytes ) ); // 상한을 넘는 장비는 잘라 보내지 않는다
 }
 
 SW_TEST_FILE_END()

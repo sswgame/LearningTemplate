@@ -106,8 +106,8 @@
 		<Reference owner="Species/Evolve" attribute="to" target="Species"/>
 		<Reference owner="Encounter/Slot" attribute="species" target="Species"/>
 	</Catalog>
-	<Catalog root="Taming">
-		<Reference owner="Species/Evolve" attribute="to" target="Species"/>
+	<Catalog root="CharacterCatalog">
+		<Reference owner="Character/Tame/Evolve" attribute="to" target="Character"/>
 	</Catalog>
 	<Catalog root="CreatureLifeCatalog">
 		<Reference owner="Species" attribute="habitats" target="Habitat"/>

@@ -42,6 +42,7 @@
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Character/ScopedCharacterCatalog.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponentTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
@@ -82,6 +83,8 @@ namespace
 
     struct CoopTestUtil
     {
+        static constexpr const utf8* kCatalogField = "_catalog"; ///< `PartyComponent` 의 영입 카탈로그
+
         struct Seats
         {
             CoopGroupComponent* _pGroup{ nullptr };
@@ -90,8 +93,14 @@ namespace
             PawnComponent*      _arrPawn[2]{};
         };
 
-        /** @brief 플레이어 조종자가 폰을 쥔 자리 둘입니다. 편성에는 동료 "a" 의 정의가 있습니다. */
-        static Seats spawn( GameObjectManager& manager )
+        /** @brief 동료 "a" 하나를 영입할 수 있는 카탈로그입니다. */
+        static AssetRef<CharacterCatalog> writeCatalog( const test::ScopedCharacterCatalog& files )
+        {
+            return files.write( "coop.characters.xml", test::ScopedCharacterCatalog::makeText( files.makeCharacter( "a", R"(<Recruit type="Companion"/>)" ) ) );
+        }
+
+        /** @brief 플레이어 조종자가 폰을 쥔 자리 둘입니다. 두 편성은 @p catalog 에서 영입합니다(비면 영입할 것이 없다). */
+        static Seats spawn( GameObjectManager& manager, const AssetRef<CharacterCatalog>& catalog = AssetRef<CharacterCatalog>{} )
         {
             Seats seats;
             seats._pGroup = manager.createGameObject( hashed_string( "Group" ) )->addComponent<CoopGroupComponent>();
@@ -103,10 +112,8 @@ namespace
                 GameObject* const pBody  = manager.createGameObject( hashed_string( index == 0 ? "Body0" : "Body1" ) );
                 pBody->addComponent<SceneComponent>(); // 표식 요청이 폰 자리에서 거리를 잰다
                 seats._arrPawn[index] = pBody->addComponent<PawnComponent>();
-                PartyMemberDef def;
-                def._id                      = hashed_string( "a" );
-                PartyComponent* const pParty = seats._arrPlayer[index]->addComponent<PartyComponent>();
-                test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, "_listDefinition" ).push_back( def );
+                PartyComponent* const pParty                                                      = seats._arrPlayer[index]->addComponent<PartyComponent>();
+                test::ReflectedFieldRead::edit<AssetRef<CharacterCatalog>>( *pParty, kCatalogField ) = catalog;
                 seats._arrPlayer[index]->addComponent<PlayerControllerComponent>();
                 seats._arrStandIn[index]->addComponent<PlayerControllerComponent>();
                 listSeat[index]._player       = seats._arrPlayer[index]->getHandle();
@@ -138,6 +145,7 @@ namespace
     {
         static constexpr uint8 kGeneration = 1;
 
+        test::ScopedCharacterCatalog _files{};
         GameObjectManager       _serverManager{};
         GameObjectManager       _clientManager{};
         Util::Seats             _serverSeats;
@@ -150,8 +158,8 @@ namespace
         int32                   _clientID{ 0 };
 
         CoopNetFixture()
-            : _serverSeats{ Util::spawn( _serverManager ) }
-            , _clientSeats{ Util::spawn( _clientManager ) }
+            : _serverSeats{ Util::spawn( _serverManager, Util::writeCatalog( _files ) ) }
+            , _clientSeats{ Util::spawn( _clientManager, Util::writeCatalog( _files ) ) }
             , _clientLink{ _clientManager, NetPeerRole::Client }
         {
             _serverPeers.setWorldGeneration( kGeneration );
@@ -546,12 +554,11 @@ SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
 /** @brief [CoopGroupComponentTest] 지목 공격을 받은 동료는 그 대상을 대상 칸으로 감각하고, 따라와를 받으면 비운다 */
 SW_TEST_CASE( CoopGroupComponentTest, CompanionSensesMarkedTarget )
 {
-    GameObjectManager     manager;
-    GameObject* const     pPlayer = manager.createGameObject( hashed_string( "Player" ) );
-    PartyComponent* const pParty  = pPlayer->addComponent<PartyComponent>();
-    PartyMemberDef        def;
-    def._id = hashed_string( "a" );
-    test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, "_listDefinition" ).push_back( def );
+    const test::ScopedCharacterCatalog files;
+    GameObjectManager                  manager;
+    GameObject* const                  pPlayer = manager.createGameObject( hashed_string( "Player" ) );
+    PartyComponent* const              pParty  = pPlayer->addComponent<PartyComponent>();
+    test::ReflectedFieldRead::edit<AssetRef<CharacterCatalog>>( *pParty, Util::kCatalogField ) = Util::writeCatalog( files );
     GameObject* const pBody = manager.createGameObject( hashed_string( "Body" ) );
     pBody->addComponent<SceneComponent>();
     PawnComponent* const pPawn = pBody->addComponent<PawnComponent>();
@@ -593,8 +600,9 @@ SW_TEST_CASE( CoopGroupComponentTest, CompanionSensesMarkedTarget )
 SW_TEST_CASE( CoopGroupComponentTest, SeatsAuthorizeAndRejoin )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    GameObjectManager manager;
-    Util::Seats       seats = Util::spawn( manager );
+    const test::ScopedCharacterCatalog files;
+    GameObjectManager                  manager;
+    Util::Seats                        seats = Util::spawn( manager, Util::writeCatalog( files ) );
     SW_EXPECT_TRUE( seats._pGroup->join( 3, 100 ) == optional<uint32>( 0u ) );
     SW_EXPECT_TRUE( seats._pGroup->join( 4, 200 ) == optional<uint32>( 1u ) );
     SW_EXPECT_FALSE( seats._pGroup->join( 5, 300 ).has_value() );
@@ -618,9 +626,10 @@ SW_TEST_CASE( CoopGroupComponentTest, SeatsAuthorizeAndRejoin )
 SW_TEST_CASE( CoopGroupComponentTest, HostKeepsItsScenePlayerFromTheFirstConnection )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    GameObjectManager             manager;
-    const SceneNetLinkTestBinding serverLink{ manager, NetPeerRole::Server };
-    Util::Seats                   seats = Util::spawn( manager );
+    const test::ScopedCharacterCatalog files;
+    GameObjectManager                  manager;
+    const SceneNetLinkTestBinding      serverLink{ manager, NetPeerRole::Server };
+    Util::Seats                        seats = Util::spawn( manager, Util::writeCatalog( files ) );
     SW_EXPECT_TRUE( seats._pGroup->joinHost() );
     SW_EXPECT_TRUE( seats._pGroup->joinHost() ); // 이미 앉았다
     SW_EXPECT_EQUAL( 1, seats._pGroup->getHumanCount() );

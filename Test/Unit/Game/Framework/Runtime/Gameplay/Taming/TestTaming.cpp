@@ -1,6 +1,8 @@
 // TamingTest — 테이밍의 거절 차례 · 확률 · 카탈로그 읽기, 등록된 자극 원천의 팀 옮기기, 조종자의 주인 바꾸기(nogpu).
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedCharacterCatalog`)가 엔진 서비스를 직접 쓴다
+
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/fixed_string.h"
 
@@ -17,9 +19,10 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
+#include "Game/Framework/Runtime/Gameplay/Character/CharacterCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Character/CharacterIdentityComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingRosterComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
@@ -27,6 +30,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Character/ScopedCharacterCatalog.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -71,9 +75,27 @@ namespace
 
     struct TamingTestUtil
     {
-        static constexpr const utf8* kCatalogText =
-            "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"common/prefabs/taming/tamed_controller.prefab.xml\" "
-            "food=\"taming_meat\" tool=\"taming_rope\" maxHealthRatio=\"0.5\" baseChance=\"0.25\" chancePerAffinity=\"0.01\"/></Taming>";
+        static constexpr const utf8* kBodyFile       = "tameable_body.prefab.xml";
+        static constexpr const utf8* kBodyComponents = R"(<SceneComponent _localID="7301"/><TameableComponent _localID="7302"/>)";
+
+        /** @brief 길들일 수 있는 `<Character>` 하나입니다. @p pAttributes 는 `<Tame>` 의 속성, @p pEvolve 는 그 자식입니다. */
+        static string makeTameable( const test::ScopedCharacterCatalog& files, const utf8* pID, const utf8* pAttributes, const utf8* pEvolve = "" )
+        {
+            fixed_string<1024> children;
+            (void)formatstring( children, "<Tame controllerPrefab=\"common/prefabs/taming/tamed_controller.prefab.xml\" food=\"taming_meat\" %#>%#</Tame>", pAttributes, pEvolve );
+            return files.makeCharacter( pID, children.c_str() );
+        }
+        /** @brief 캐릭터 글 @p characters 를 파일 없이 읽습니다. */
+        [[nodiscard]] static bool read( CharacterCatalog& outCatalog, const string& characters ) { return outCatalog.loadFromDetachedText( test::ScopedCharacterCatalog::makeText( characters ), "test" ); }
+
+        /** @brief 시작 전인 생물 @p creature 에 카탈로그의 누구인지를 붙입니다. */
+        static void addIdentity( GameObject& creature, const AssetRef<CharacterCatalog>& catalog, const utf8* pID )
+        {
+            CharacterIdentity identity;
+            identity._catalog     = catalog;
+            identity._characterID = CatalogKey<CharacterDef>{ hashed_string( pID ) };
+            creature.addComponent<CharacterIdentityComponent>()->initialize( identity, vector<CharacterEquipmentDef>{} );
+        }
 
         static TamedCreatureRecord makeRecord( int32 affinity, int32 loyalty )
         {
@@ -103,43 +125,39 @@ namespace
 /** @brief [TamingTest] 거절은 쓰러짐 · 체력 · 도구 · 먹이 차례이고, 확률은 호감만큼 올라 1 에서 멈춘다 */
 SW_TEST_CASE( TamingTest, RejectionOrderAndChance )
 {
-    TamingCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( Util::kCatalogText, "test" ) );
-    const TamingSpeciesDef* pSpecies = catalog.findSpecies( hashed_string( "wolf" ) );
-    SW_EXPECT_TRUE( pSpecies != nullptr );
-    if ( pSpecies == nullptr )
-        return;
+    const test::ScopedCharacterCatalog files{ Util::kBodyFile, Util::kBodyComponents };
+    CharacterCatalog                   catalog;
+    SW_REQUIRE_TRUE( Util::read( catalog, Util::makeTameable( files, "wolf", "tool=\"taming_rope\" maxHealthRatio=\"0.5\" baseChance=\"0.25\" chancePerAffinity=\"0.01\"" ) ) );
+    const CharacterDef* const pSpecies = catalog.find( hashed_string( "wolf" ) );
+    SW_REQUIRE_TRUE( pSpecies != nullptr && pSpecies->_tame.has_value() );
+    const CharacterTameDef& rule = *pSpecies->_tame;
 
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.0f, 9.0f, false, false ) == TamingResult::Dead );
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.8f, 1.0f, false, false ) == TamingResult::TooHealthy );
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, 1.0f, false, false ) == TamingResult::NoTool );
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, 1.0f, true, false ) == TamingResult::NoFood );
-    SW_EXPECT_FALSE( pSpecies->findRejection( 0.5f, 1.0f, true, true ).has_value() );
-    SW_EXPECT_TRUE( pSpecies->findRejection( 0.5f, 4.5f, true, true ) == TamingResult::TooFar ); // reach 기본 4 m
+    SW_EXPECT_TRUE( rule.findRejection( 0.0f, 9.0f, false, false ) == TamingResult::Dead );
+    SW_EXPECT_TRUE( rule.findRejection( 0.8f, 1.0f, false, false ) == TamingResult::TooHealthy );
+    SW_EXPECT_TRUE( rule.findRejection( 0.5f, 1.0f, false, false ) == TamingResult::NoTool );
+    SW_EXPECT_TRUE( rule.findRejection( 0.5f, 1.0f, true, false ) == TamingResult::NoFood );
+    SW_EXPECT_FALSE( rule.findRejection( 0.5f, 1.0f, true, true ).has_value() );
+    SW_EXPECT_TRUE( rule.findRejection( 0.5f, 4.5f, true, true ) == TamingResult::TooFar ); // reach 기본 4 m
 
-    SW_EXPECT_TRUE( pSpecies->computeChance( 0 ) == 0.25f );
-    SW_EXPECT_TRUE( pSpecies->computeChance( 50 ) == 0.75f );
-    SW_EXPECT_TRUE( pSpecies->computeChance( 100 ) == 1.0f );
+    SW_EXPECT_TRUE( rule.computeChance( 0 ) == 0.25f );
+    SW_EXPECT_TRUE( rule.computeChance( 50 ) == 0.75f );
+    SW_EXPECT_TRUE( rule.computeChance( 100 ) == 1.0f );
 }
 
 /** @brief [TamingTest] 진화 분기를 읽고(재료 분기는 저절로 진화하지 않는다), 길든 생물에게 없는 조건(시간대)은 로드 실패다 */
 SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesTime )
 {
-    TamingCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText(
-        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"common/prefabs/taming/tamed_controller.prefab.xml\" food=\"taming_meat\">"
-        "<Evolve to=\"wolf\" friendship=\"25\" material=\"taming_meat\" revertible=\"true\"/></Species></Taming>",
-        "test" ) );
-    const TamingSpeciesDef* pSpecies = catalog.findSpecies( hashed_string( "wolf" ) );
-    SW_EXPECT_TRUE( pSpecies != nullptr && pSpecies->_listEvolution.size() == 1 );
-    SW_EXPECT_TRUE( pSpecies != nullptr && pSpecies->findEvolution( 1, 100 ) == nullptr );
+    const test::ScopedCharacterCatalog files{ Util::kBodyFile, Util::kBodyComponents };
+    CharacterCatalog                   catalog;
+    SW_REQUIRE_TRUE( Util::read( catalog, Util::makeTameable( files, "wolf", "", "<Evolve to=\"wolf\" friendship=\"25\" material=\"taming_meat\" revertible=\"true\"/>" ) ) );
+    const CharacterDef* const pSpecies = catalog.find( hashed_string( "wolf" ) );
+    SW_REQUIRE_TRUE( pSpecies != nullptr && pSpecies->_tame.has_value() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pSpecies->_tame->_listEvolution.size() );
+    SW_EXPECT_NULL( pSpecies->_tame->findEvolution( 1, 100 ) );
 
-    SW_EXPECT_LOG( "TamingCatalog.EvolutionConditionUnsupported" );
-    TamingCatalog refused;
-    SW_EXPECT_FALSE( refused.loadFromDetachedText(
-        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"common/prefabs/taming/tamed_controller.prefab.xml\" food=\"taming_meat\">"
-        "<Evolve to=\"wolf\" time=\"Night\"/></Species></Taming>",
-        "test" ) );
+    SW_EXPECT_LOG( "CharacterCatalog.EvolutionConditionUnsupported" );
+    CharacterCatalog refused;
+    SW_EXPECT_FALSE( Util::read( refused, Util::makeTameable( files, "wolf", "", "<Evolve to=\"wolf\" time=\"Night\"/>" ) ) );
 }
 
 /** @brief [TamingTest] 등록된 자극 원천의 팀을 바꾸면 색인의 층도 옮겨, 새 팀의 감각에서 빠진다 */
@@ -208,8 +226,9 @@ SW_TEST_CASE( TamingTest, RestoredCreatureKeepsRecordBeforeFirstTick )
 /** @brief [TamingTest] 길든 생물의 피해가 적을 쓰러뜨리면 종의 처치 경험치를 쌓고, 남의 처치와 쓰러뜨리지 못한 피해는 주지 않는다 */
 SW_TEST_CASE( TamingTest, OwnKillGrantsExperience )
 {
-    EventDispatcherSubsystem dispatcher;
-    SubsystemCollection      scope;
+    const test::ScopedCharacterCatalog files{ Util::kBodyFile, Util::kBodyComponents };
+    EventDispatcherSubsystem           dispatcher;
+    SubsystemCollection                scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
@@ -217,8 +236,7 @@ SW_TEST_CASE( TamingTest, OwnKillGrantsExperience )
     GameObject* const        pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
     GameObject* const        pCreature = manager.createGameObject( hashed_string( "Creature" ) );
     TameableComponent* const pTameable = pCreature->addComponent<TameableComponent>();
-    SW_REQUIRE_TRUE( test::ReflectedFieldRead::edit<AssetRef<TamingCatalog>>( *pTameable, "_catalogPath" ).assign( "dev/editor/definitions/gameplay/taming_demo.taming.xml" ) );
-    test::ReflectedFieldRead::edit<hashed_string>( *pTameable, "_speciesID" ) = hashed_string( "cub" );
+    Util::addIdentity( *pCreature, files.write( "tamed_kill.characters.xml", test::ScopedCharacterCatalog::makeText( Util::makeTameable( files, "cub", "experiencePerKill=\"50\"" ) ) ), "cub" );
     TameableComponentTestAccess::restoreTamed( *pTameable, pOwner->getHandle(), Util::makeRecord( 0, 50 ) );
 
     DamageAppliedEvent event;
@@ -324,33 +342,35 @@ SW_TEST_CASE( TamingTest, OnlyOwnerFeedsAndOrders )
     SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
 }
 
-/** @brief [TamingTest] 진화 분기는 레벨 · 친밀도를 모두 채운 첫 줄이고, 모르는 대상 종 · 받지 않는 조건은 카탈로그 읽기가 진다 */
+/** @brief [TamingTest] 진화 분기는 레벨 · 친밀도를 모두 채운 첫 줄이고, 모르는 대상 · 길들일 수 없는 대상 · 받지 않는 조건은 카탈로그 읽기가 진다 */
 SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
 {
-    const auto makeText = []( const utf8* pEvolve )
+    const test::ScopedCharacterCatalog files{ Util::kBodyFile, Util::kBodyComponents };
+    const auto                         readYoung = [&files]( CharacterCatalog& outCatalog, const utf8* pEvolve )
     {
-        static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"common/prefabs/taming/tamed_controller.prefab.xml\" food=\"taming_meat\"";
-        fixed_string<1024> text;
-        (void)formatstring( text, "<Taming><Species id=\"cub\" %#>%#</Species><Species id=\"grown\" %#/></Taming>", kPrefabs, pEvolve, kPrefabs );
-        return text;
+        string characters = Util::makeTameable( files, "cub", "", pEvolve );
+        characters += Util::makeTameable( files, "grown", "" );
+        characters += files.makeCharacter( "statue", "" );
+        return Util::read( outCatalog, characters );
     };
 
-    TamingCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( makeText( "<Evolve to=\"grown\" level=\"2\" friendship=\"60\"/>" ).c_str(), "test" ) );
-    const TamingSpeciesDef* pYoung = catalog.findSpecies( hashed_string( "cub" ) );
-    SW_EXPECT_TRUE( pYoung != nullptr );
-    if ( pYoung == nullptr )
-        return;
-    SW_EXPECT_TRUE( pYoung->findEvolution( 1, 100 ) == nullptr );
-    SW_EXPECT_TRUE( pYoung->findEvolution( 2, 59 ) == nullptr );
-    SW_EXPECT_TRUE( pYoung->findEvolution( 2, 60 ) != nullptr );
+    CharacterCatalog catalog;
+    SW_REQUIRE_TRUE( readYoung( catalog, "<Evolve to=\"grown\" level=\"2\" friendship=\"60\"/>" ) );
+    const CharacterDef* const pYoung = catalog.find( hashed_string( "cub" ) );
+    SW_REQUIRE_TRUE( pYoung != nullptr && pYoung->_tame.has_value() );
+    SW_EXPECT_NULL( pYoung->_tame->findEvolution( 1, 100 ) );
+    SW_EXPECT_NULL( pYoung->_tame->findEvolution( 2, 59 ) );
+    SW_EXPECT_NOT_NULL( pYoung->_tame->findEvolution( 2, 60 ) );
 
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    TamingCatalog unknown;
-    SW_EXPECT_FALSE( unknown.loadFromDetachedText( makeText( "<Evolve to=\"dragon\" level=\"2\"/>" ).c_str(), "test" ) );
-    SW_EXPECT_LOG( "TamingCatalog.EvolutionConditionUnsupported" );
-    TamingCatalog unsupported;
-    SW_EXPECT_FALSE( unsupported.loadFromDetachedText( makeText( "<Evolve to=\"grown\" trade=\"true\"/>" ).c_str(), "test" ) );
+    CharacterCatalog unknown;
+    SW_EXPECT_FALSE( readYoung( unknown, "<Evolve to=\"dragon\" level=\"2\"/>" ) );
+    SW_EXPECT_LOG( "CharacterCatalog.EvolutionTargetNotTameable" );
+    CharacterCatalog badTarget;
+    SW_EXPECT_FALSE( readYoung( badTarget, "<Evolve to=\"statue\" level=\"2\"/>" ) );
+    SW_EXPECT_LOG( "CharacterCatalog.EvolutionConditionUnsupported" );
+    CharacterCatalog unsupported;
+    SW_EXPECT_FALSE( readYoung( unsupported, "<Evolve to=\"grown\" trade=\"true\"/>" ) );
 }
 
 /** @brief [TamingTest] 야생 생물의 좌석에는 아무도 못 앉고, 길든 뒤에는 주인만 앉는다 */
@@ -377,8 +397,8 @@ SW_TEST_CASE( TamingTest, RewoundStoreTakesTheRecordBackOnce )
     GameObjectManager            manager;
     TamingRosterComponent* const pRoster = manager.createGameObject( hashed_string( "Owner" ) )->addComponent<TamingRosterComponent>();
     TamedCreatureRecord          record  = Util::makeRecord( 10, 50 );
-    record._speciesID                    = hashed_string( "wolf" );
-    record._receipt                      = 7;
+    record._character._identity._characterID = CatalogKey<CharacterDef>{ hashed_string( "wolf" ) };
+    record._receipt                          = 7;
     test::ReflectedFieldRead::edit<vector<TamedCreatureRecord>>( *pRoster, "_listRecord" ).push_back( record );
 
     SW_EXPECT_FALSE( TamingRosterComponentTestAccess::takeBackStored( *pRoster, 7, hashed_string( "dire_wolf" ) ) ); // 진화시켰다
@@ -392,7 +412,8 @@ SW_TEST_CASE( TamingTest, RewoundStoreTakesTheRecordBackOnce )
 /** @brief [TamingTest] 보관해 지운 생물을 되감으면 기록이 빠져 생물은 하나뿐이고, 그 기록을 이미 썼으면 되살리지 않는다 */
 SW_TEST_CASE( TamingTest, RewoundStoreRevivesTheCreatureOrStaysGone )
 {
-    static constexpr const utf8* kCatalogID = "dev/editor/definitions/gameplay/taming_demo.taming.xml";
+    const test::ScopedCharacterCatalog files{ Util::kBodyFile, Util::kBodyComponents };
+    const AssetRef<CharacterCatalog>   catalog = files.write( "rewound_wolf.characters.xml", test::ScopedCharacterCatalog::makeText( Util::makeTameable( files, "wolf", "" ) ) );
     for ( const bool bUsedBeforeRewind : { false, true } )
     {
         GameObjectManager            manager;
@@ -403,11 +424,9 @@ SW_TEST_CASE( TamingTest, RewoundStoreRevivesTheCreatureOrStaysGone )
         TimeClockComponent* const pClock    = pCreature->addComponent<TimeClockComponent>();
         TameableComponent* const  pTameable = pCreature->addComponent<TameableComponent>();
         pCreature->addComponent<RewindComponent>()->setUndoLifetime( true, false );
-        SW_REQUIRE_TRUE( test::ReflectedFieldRead::edit<AssetRef<TamingCatalog>>( *pRoster, "_catalogPath" ).assign( kCatalogID ) );
-        SW_REQUIRE_TRUE( test::ReflectedFieldRead::edit<AssetRef<TamingCatalog>>( *pTameable, "_catalogPath" ).assign( kCatalogID ) );
-        test::ReflectedFieldRead::edit<hashed_string>( *pTameable, "_speciesID" ) = hashed_string( "wolf" );
-        TamedCreatureRecord record                                                = Util::makeRecord( 10, 50 );
-        record._healthRatio                                                       = 0.5f;
+        Util::addIdentity( *pCreature, catalog, "wolf" );
+        TamedCreatureRecord record = Util::makeRecord( 10, 50 );
+        record._healthRatio        = 0.5f;
         TameableComponentTestAccess::restoreTamed( *pTameable, pOwner->getHandle(), record );
         const GameObjectHandle creature = pCreature->getHandle();
         manager.beginPlay();

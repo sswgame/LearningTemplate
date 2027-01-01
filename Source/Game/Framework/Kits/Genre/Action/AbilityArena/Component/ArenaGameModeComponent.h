@@ -57,13 +57,13 @@ namespace sw
     struct AbilitySetDef;
     struct DamageAppliedEvent;
     class Archive;
+    struct CharacterDef;
     class GameObject;
     class GameObjectManager;
     class MonsterCatalog;
     struct MonsterDef;
     class PartyComponent;
     class PawnComponent;
-    struct PartyMemberDef;
 
     /**
      * @class ArenaGameModeComponent
@@ -228,7 +228,7 @@ namespace sw
         /** @brief AI 조종자 프리팹 경로입니다. 플레이어는 이 길을 쓰지 않는다(자동 전투 AI 는 따로 든다). */
         const string&         findAIPrefabPath( ArenaUnitType type, const hashed_string& memberID ) const;
         const PartyComponent* findParty() const;
-        const PartyMemberDef* findMemberDef( const hashed_string& memberID ) const;
+        const CharacterDef*   findMemberDef( const hashed_string& memberID ) const;
         /** @brief 편성에 든 일원 @p memberID 가 지금 나와 있어야 하는지 여부입니다. */
         bool isMemberOut( const hashed_string& memberID ) const;
         /** @brief 편성에 들었는데 몸이 없는 일원의 스폰을 요청합니다(틱). 빠진 일원의 몸은 `updateUnits` 가 걷습니다. */

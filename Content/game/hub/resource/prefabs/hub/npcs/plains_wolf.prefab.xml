@@ -17,7 +17,7 @@
 			<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="HubResident" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />
 			<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 			<CharacterGrowthComponent _localID="7315546122093884403" />
-			<TameableComponent _localID="7315546122093884401" _catalogPath="guid:91e79cc089fc466eac58bf5d6f42cc41" _speciesID="plains_wolf" />
+			<TameableComponent _localID="7315546122093884401" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

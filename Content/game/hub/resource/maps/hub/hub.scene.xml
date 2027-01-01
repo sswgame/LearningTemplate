@@ -287,6 +287,7 @@
 					                             _bActive="true"
 					                             _pawnPrefab="guid:827ff06a965e4f129ef50af195085978"
 					                             _localPawn="4"
+					                             _characterCatalog="guid:e54d5106bddd47f9840c0de68bf9da08"
 					                             _spawnSearchRadius="3">
 						<_net _netTickInterval="0.0333333" _smoothingHalfLife="0.05" _smoothingSnapDistance="2" _reconcileTolerance="0.01" _interestCellSize="16" _interestEnterRadius="60" _interestLeaveRadius="70" />
 						<_listMount>
@@ -300,7 +301,7 @@
 						</_listFloor>
 						<!-- 서버가 세우는 야생 생물. 접속한 사람이 다가가 길들인다. -->
 						<_listWildCreature>
-							<HubWildCreatureDef _prefab="guid:021e0ae794fa42edad672d9ce80a943f" _position="-9,0.1,5.5" />
+							<HubWildCreatureDef _character="plains_wolf" _position="-9,0.1,5.5" />
 						</_listWildCreature>
 					</HubPawnReplicationComponent>
 					<!-- 접속한 두 사람의 카드 탁자(턴 중계) — 개발 명령 hub.cards. 손패는 서버가 나눈 것만 HUD 에 보인다. -->
