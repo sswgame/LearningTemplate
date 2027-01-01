@@ -14,14 +14,15 @@
     }
   },
   "_turnEnd": {
-    "_comment": "메인 세션이 턴을 끝낼 때(Stop) 알리는 사실과 사용자 지시 장부(session_state.py). 문구가 아니라 git · 사건에서 읽은 상태만 본다: 미루는 문구(끝나면 · 뒤에 · 겠습니다)는 마지막 답 1,111 개의 49.7 % 에 있고 사용자가 미룬다고 지적하기 직전 답에서도 53.0 % 라 가르지 못한다(2026-12-25 측정). integrationBranches 에 합쳐진 워크트리는 문맥마다 한 번 알린다(keepBranch 는 합쳐져도 남기는 갈래(통합 담당의 w-integ, 미완 작업이 든 w-mainwork)이고 `py -3 -m Scripts clean-workspace` 도 같은 값을 읽는다, shownWorktrees 는 이름을 적는 수). 제 커밋이 없는 갈래(갓 만들었거나 빨리감기로 main 을 받기만 한 것)와 도는 작업자의 폴더(지시문에 적혔거나 실제로 손댄 곳)는 빼고, 손댄 작업자가 끝났다는 기록이 있는 곳만 알린다: 작업자는 단계마다 커밋해 단계 사이에 트리가 깨끗하므로 깨끗하다는 것으로는 쓰는 중인지 가르지 못한다. 누가 썼는지 모르는 곳은 알리지 않는다. 고치는 작업자 수가 지난 턴 끝보다 줄면 알린다(_agentPrompt.workerLimit 과 견주지 않는다: 그 세션에만 쓰는 상한은 NEXT 에 있어 훅이 모른다). 사용자가 한 말은 promptLetters 자까지 적어 두고 자동 요약 뒤 promptContextLetters 자만큼 다시 넣는다(훅이 넣는 글의 상한은 10,000 자). harnessTags 는 Claude Code 가 사용자 글 앞에 붙이는 요소 이름이라 그 요소를 떼고 적는다(작업 알림 · 명령과 그 출력 · IDE 가 연 파일. 세션 기록 6 개의 사용자 메시지 머리를 세어 골랐다, 2026-12-25).",
+    "_comment": "메인 세션이 턴을 끝낼 때(Stop) 알리는 사실과 사용자 지시 장부(session_state.py). 문구가 아니라 git · 사건에서 읽은 상태만 본다: 미루는 문구(끝나면 · 뒤에 · 겠습니다)는 마지막 답 1,111 개의 49.7 % 에 있고 사용자가 미룬다고 지적하기 직전 답에서도 53.0 % 라 가르지 못한다(2026-12-25 측정). integrationBranches 에 합쳐진 워크트리는 문맥마다 한 번 알린다(keepBranch 는 합쳐져도 남기는 갈래(통합 담당의 w-integ, 미완 작업이 든 w-mainwork)이고 `py -3 -m Scripts clean-workspace` 도 같은 값을 읽는다, shownWorktrees 는 이름을 적는 수). 제 커밋이 없는 갈래(갓 만들었거나 빨리감기로 main 을 받기만 한 것)와 도는 작업자의 폴더(지시문에 적혔거나 실제로 손댄 곳)는 빼고, 손댄 작업자가 끝났다는 기록이 있는 곳만 알린다: 작업자는 단계마다 커밋해 단계 사이에 트리가 깨끗하므로 깨끗하다는 것으로는 쓰는 중인지 가르지 못한다. 누가 썼는지 모르는 곳은 알리지 않는다. 고치는 작업자 수가 지난 턴 끝보다 줄면 알린다(_agentPrompt.workerLimit 과 견주지 않는다: 그 세션에만 쓰는 상한은 NEXT 에 있어 훅이 모른다). 사용자가 한 말은 promptLetters 자까지 적어 두고 자동 요약 뒤 promptContextLetters 자만큼 다시 넣는다(훅이 넣는 글의 상한은 10,000 자). 말마다 처리(next · done · none)를 표시하게 하고, 표시 안 된 말은 턴 끝에 promptReminderLetters 자까지 보이며 말마다 한 번 돌려보낸다(사용자 결정 2027-01-02). harnessTags 는 Claude Code 가 사용자 글 앞에 붙이는 요소 이름이라 그 요소를 떼고 적는다(작업 알림 · 하위 에이전트와 다른 세션의 글 · 명령과 그 출력 · IDE 가 연 파일. 세션 기록 6 개의 사용자 메시지 머리를 세어 골랐다, 2026-12-25).",
     "integrationBranches": ["main", "w-integ"],
     "keepBranch": "^w-(integ|mainwork)",
     "shownWorktrees": 12,
     "refillPausedPattern": "(?m)^- .*새 작업자를 띄우지 않는다",
     "promptLetters": 1200,
     "promptContextLetters": 8000,
-    "harnessTags": ["task-notification", "system-reminder", "command-name", "command-message", "command-args", "local-command-caveat", "local-command-stdout", "local-command-stderr", "ide_opened_file", "ide_selection"]
+    "promptReminderLetters": 200,
+    "harnessTags": ["task-notification", "system-reminder", "command-name", "command-message", "command-args", "local-command-caveat", "local-command-stdout", "local-command-stderr", "ide_opened_file", "ide_selection", "agent-message"]
   },
   "_subagentStart": {
     "_comment": "자동 요약은 이 글을 지우므로 요약 뒤에도 같은 글을 다시 넣는다. context 는 모든 하위 에이전트, editors.context 는 코드를 고치는 에이전트(agentTypes)가 더 받는다. editors.workerContext 는 그 가운데 병합 · 검증 담당(integratorTypes, 메인 폴더에서 빌드 · push 한다)이 아닌 갈래 작업자가 더 받는다: 띄우는 쪽이 지시문마다 반복하지 않는다. 지시문에 적힌 경로의 문서 · 스킬은 _advise 에서 골라 뒤에 붙는다. 모두 합쳐 10,000 자를 넘으면 앞머리만 전해진다(test_tool_policy 가 본다). preloadedSkills 는 에이전트 정의의 skills 칸이 시작할 때 본문을 싣는 스킬이라 다시 알리지 않는다(정의와 같은지 테스트가 본다).",

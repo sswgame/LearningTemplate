@@ -3,6 +3,8 @@
 문서에 적어도 지켜지지 않던 일 셋을 기억이 아니라 사실로 알린다(2026-11-23 ~ 12-25 사용자 글 1,109 개에서 센 지적, 2026-12-13 문서 개편 앞 → 뒤):
 합친 워크트리를 안 지움 8 → 8, 빈 작업자 자리를 안 채움 13 → 11, 시킨 일을 잊음 12 → 14. 셋 다 "그 상태가 되면 한다" 꼴이라 상태를 보여 주는 것이 없으면 잊는다.
 도구 호출(PreToolUse)은 작업자가 새 워크트리에 처음 손댈 때만 이 모듈을 들인다(pathlib 을 들이는 값이 든다). 상태 폴더는 `hook_policy.main` 이 만든다.
+
+명령으로 돌리면 사용자가 한 말의 처리를 표시한다: py -3 .claude/hooks/session_state.py <세션 id> 3=next 4=done 5=none
 """
 
 from __future__ import annotations
@@ -15,6 +17,8 @@ import time
 from pathlib import Path
 
 WORKER_LIFETIME_SECONDS = 24 * 3600.0   # 끝 사건 없이 죽은 작업자의 표지를 세지 않는 시간
+NEXT_DOCUMENT = "docs/NEXT.md"
+PROMPT_RESULTS = ("next", "done", "none")   # 사용자가 한 말의 처리
 
 
 def _file_stem(kind: str, session_id: str) -> str:
@@ -33,30 +37,77 @@ def _strip_harness_elements(text: str, tags: list) -> str:
 
 
 class PromptHistory:
-    """사용자가 이 세션에서 한 말을 줄마다 적는다. 자동 요약은 대화에만 있던 지시를 지우므로 요약 뒤 시작 글로 다시 넣는다."""
+    """사용자가 이 세션에서 한 말과 그 처리. 줄마다 JSON 하나를 덧붙이기만 한다: `[적은 시각(초), 글]` 은 말이고 번호는 나온 차례(1 부터), `{"marked": [번호]}` 는 처리를 표시한 말,
+    `{"reminded": [번호]}` 는 턴 끝에 한 번 돌려보낸 말이다. 시각이 글자(`12-25 10:00`)인 말은 표시가 생기기 전 것이라 처리를 묻지 않는다.
+    자동 요약은 대화에만 있던 지시를 지우므로 요약 뒤 시작 글로 말을 다시 넣는다."""
 
     def __init__(self, state_dir: str, session_id: str) -> None:
+        self._session_id = session_id
         self._path = Path(state_dir) / (_file_stem("prompts", session_id) + ".jsonl")
 
-    def add(self, text: str, limit: int, harness_tags: list) -> None:
-        text = _strip_harness_elements(text, harness_tags)
-        if text:
-            with self._path.open("a", encoding="utf-8") as stream:
-                stream.write(json.dumps([time.strftime("%m-%d %H:%M"), text[:limit]], ensure_ascii=False) + "\n")
+    def _append(self, entry: list | dict) -> None:
+        with self._path.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
-    def format_recent(self, budget: int) -> tuple[int, str]:
-        """(적힌 수, 최근 것부터 @p budget 자까지 고른 뒤 오래된 차례로 적은 글)."""
-        entries = []
+    def _read(self) -> tuple[list, set, set]:
+        """(말 [시각, 글] 의 목록, 표시한 번호, 돌려보낸 번호)."""
+        prompts, marked, reminded = [], set(), set()
         try:
             with self._path.open(encoding="utf-8") as stream:
                 for line in stream:   # `splitlines` 는 사용자 글에 그대로 적히는 U+2028 · U+2029 · U+0085 에서도 나눠 그 줄을 읽지 못한다
                     try:
-                        stamp, text = json.loads(line)
-                    except (ValueError, TypeError):
+                        entry = json.loads(line)
+                    except ValueError:
                         continue   # 쓰다가 끊긴 줄이다
-                    entries.append(f"- {stamp} {text}")
+                    if isinstance(entry, dict):
+                        marked.update(entry.get("marked", []))
+                        reminded.update(entry.get("reminded", []))
+                    else:
+                        prompts.append(entry)
         except FileNotFoundError:
-            return 0, ""
+            pass
+        return prompts, marked, reminded
+
+    def add(self, text: str, limit: int, harness_tags: list) -> int | None:
+        """적은 말의 번호. 사람 말이 없으면 None 이다."""
+        text = _strip_harness_elements(text, harness_tags)
+        if not text:
+            return None
+        self._append([time.time(), text[:limit]])
+        return len(self._read()[0])
+
+    def format_mark_command(self, numbers: list) -> str:
+        script = str(Path(__file__).resolve()).replace("\\", "/")
+        return f"`py -3 {script} {self._session_id} " + " ".join(f"{number}=next" for number in numbers) + "` (번호마다 next: docs/NEXT.md 에 적은 뒤 · done: 이 턴에 끝냄 · none: 질문 · 잡담이라 할 일 없음)"
+
+    def describe_unmarked(self, shown_letters: int) -> str | None:
+        """처리를 표시하지 않은 말을 알리는 글. 말마다 한 번만 알린다: 되풀이하면 턴을 끝낼 수 없다."""
+        prompts, marked, reminded = self._read()
+        numbers = [number for number, (stamp, _) in enumerate(prompts, 1) if not isinstance(stamp, str) and number not in marked and number not in reminded]
+        if not numbers:
+            return None
+        self._append({"reminded": numbers})
+        shown = "\n".join(f"{number}. {prompts[number - 1][1][:shown_letters]}" for number in numbers)
+        return f"사용자가 한 말 {len(numbers)} 개의 처리가 표시되지 않았다. 남은 일은 docs/NEXT.md 에 적고 한 번에 표시한다: {self.format_mark_command(numbers)}\n{shown}"
+
+    def mark(self, results: dict, folder: str) -> list[str]:
+        """@p results(번호 → `next` · `done` · `none`)를 적고, 받지 않은 것의 까닭을 돌려준다. `next` 는 그 말 뒤에 저장소 @p folder 의 docs/NEXT.md 에 적은 것이 있어야 받는다."""
+        prompts, _, _ = self._read()
+        known = {number: result for number, result in results.items() if 1 <= number <= len(prompts) and not isinstance(prompts[number - 1][0], str)}
+        problems = [f"{number} 번 말은 장부에 없다" for number in results if number not in known]
+        asked_times = {number: int(prompts[number - 1][0]) for number, result in known.items() if result == "next"}
+        written_time = _find_last_next_write(folder, min(asked_times.values())) if asked_times else 0
+        unwritten = [number for number, asked in asked_times.items() if written_time < asked]
+        problems += [f"{number} 번 말 뒤에 docs/NEXT.md 에 더하거나 고친 줄이 없다(모든 갈래의 커밋과 워크트리를 봤다). 적은 뒤 다시 표시한다" for number in unwritten]
+        accepted = [number for number in known if number not in unwritten]
+        if accepted:
+            self._append({"marked": accepted})
+        return problems
+
+    def format_recent(self, budget: int) -> tuple[int, str]:
+        """(적힌 수, 최근 것부터 @p budget 자까지 고른 뒤 오래된 차례로 적은 글)."""
+        prompts, _, _ = self._read()
+        entries = [f"- {stamp if isinstance(stamp, str) else time.strftime('%m-%d %H:%M', time.localtime(stamp))} {text}" for stamp, text in prompts]
         chosen = []
         for entry in reversed(entries):
             if budget < len(entry):
@@ -64,6 +115,37 @@ class PromptHistory:
             budget -= len(entry) + 1
             chosen.append(entry)
         return len(entries), "\n".join(reversed(chosen))
+
+
+def _add_scripts_to_path() -> None:
+    """훅은 -I 로 떠서 저장소 폴더가 sys.path 에 없다. 물려받은 GIT_DIR 을 떼는 git 입구는 Scripts 의 `common.git` 한 곳이다."""
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "Scripts"))
+
+
+def _has_added_line(numstat: str) -> bool:
+    """`--numstat` 한 줄(`더한 수<TAB>지운 수<TAB>경로`)에 더한 줄이 있는가. 끝난 줄을 지우기만 한 것은 지시를 적은 것이 아니다."""
+    return numstat.partition("\t")[0] not in ("", "0")
+
+
+def _find_last_next_write(folder: str, since: int) -> int:
+    """@p since(초) 뒤에 docs/NEXT.md 의 줄을 더하거나 고친 마지막 시각. 없으면 0. 모든 갈래의 커밋과 모든 워크트리의 커밋 전 내용을 본다.
+    커밋은 작성 시각으로 본다: 옛 커밋을 cherry-pick · rebase 로 옮기면 커밋 시각만 새것이 된다."""
+    _add_scripts_to_path()
+    from common.git import list_worktrees, run_git_or_raise
+    root, times = Path(folder), [0]
+    worktrees = list_worktrees(root)
+    heads = [fields["HEAD"] for fields in worktrees if "detached" in fields]   # `--all` 은 갈래와 이 폴더의 HEAD 만 본다
+    log = run_git_or_raise(["log", "--all", *heads, f"--since=@{since}", "--format=%x00%at", "--numstat", "--", NEXT_DOCUMENT], cwd=root)
+    for block in log.split("\0")[1:]:
+        author_time, _, numstat = block.partition("\n")
+        if _has_added_line(numstat.strip()):
+            times.append(int(author_time))
+    for fields in worktrees:
+        path = Path(fields["worktree"]) / NEXT_DOCUMENT
+        written = int(path.stat().st_mtime) if path.is_file() else 0
+        if written >= since and _has_added_line(run_git_or_raise(["diff", "HEAD", "--numstat", "--", NEXT_DOCUMENT], cwd=Path(fields["worktree"]))):
+            times.append(written)
+    return max(times)
 
 
 def _read_worker_markers(folder: Path, prefix: str) -> list[dict]:
@@ -157,8 +239,8 @@ def has_own_commit(git_folder: Path, branch: str) -> bool:
 
 def list_merged_worktree_roots(folder: str, rules: dict) -> list[list[str]]:
     """통합 갈래에 합쳐졌고 제 커밋이 있는 워크트리의 [갈래, 경로, sha, 합쳐진 통합 갈래]. 문맥 상태(JSON)에 두는 값이라 list 다."""
-    sys.path.append(str(Path(__file__).resolve().parents[2] / "Scripts"))   # 훅은 -I 로 떠서 저장소 폴더가 sys.path 에 없다
-    from common.git import list_worktrees, run_git   # 물려받은 GIT_DIR 을 떼는 입구는 Scripts 의 한 곳
+    _add_scripts_to_path()
+    from common.git import list_worktrees, run_git
     worktrees = [(fields["branch"].removeprefix("refs/heads/"), fields["worktree"])
                  for fields in list_worktrees(Path(folder))[1:] if "branch" in fields]   # 첫 항목이 메인 작업 폴더다
     keep = re.compile(rules["keepBranch"])
@@ -203,7 +285,7 @@ def describe_leftover_worktree_roots(leftover: list, rules: dict, known: set) ->
 def is_refill_paused(root: str, rules: dict) -> bool:
     """docs/NEXT.md 에 새 작업자를 띄우지 않는다는 세션 지시가 있는가."""
     try:
-        with open(f"{root}/docs/NEXT.md", encoding="utf-8") as stream:
+        with open(f"{root}/{NEXT_DOCUMENT}", encoding="utf-8") as stream:
             return re.search(rules["refillPausedPattern"], stream.read()) is not None
     except OSError:
         return False
@@ -221,3 +303,19 @@ def describe_fewer_workers(workers: list, last_running: int | None, worker_limit
     return (f"고치는 작업자가 {last_running} → {len(workers)} 명으로 줄었다(도는 것: {running}. 표 상한 {worker_limit}, 이 세션에만 쓰는 상한은 docs/NEXT.md \"00. 진행 중인 물결\")."
             " 끝난 갈래는 이름을 적어 병합 담당에게 알려 합치게 한다. 병합 담당은 동시에 하나이고, 묶음(병합 · 검증 · push)이 끝나면 인계 파일을 받아 새로 띄운다. 묶음 도중에는 `LT-wt/notes/merge-queue.md` 에 갈래 한 줄을 더하고, `SendMessage` 는 멈춘 담당을 깨울 때만 쓴다."
             " 상한 아래면 docs/NEXT.md 에서 지금 띄울 수 있는 줄을 이 턴에 띄우고(다른 갈래와 파일이 겹치는 것은 미룰 까닭이 아니다), 띄울 것이 없으면 까닭을 한 줄로 적는다")
+
+
+def main(arguments: list) -> int:
+    from hook_policy import PROJECT_ROOT, STATE_DIR
+    pairs = [argument.partition("=")[::2] for argument in arguments[1:]]
+    if not pairs or any(not number.isdecimal() or result not in PROMPT_RESULTS for number, result in pairs):
+        sys.stderr.write(f"쓰는 법: session_state.py <세션 id> <번호>=<{'|'.join(PROMPT_RESULTS)}> ...\n")
+        return 2
+    problems = PromptHistory(STATE_DIR, arguments[0]).mark({int(number): result for number, result in pairs}, PROJECT_ROOT)
+    sys.stderr.write("".join(problem + "\n" for problem in problems))
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.stderr.reconfigure(encoding="utf-8")   # 한국어 Windows 의 파이프 기본은 cp949 다
+    sys.exit(main(sys.argv[1:]))
