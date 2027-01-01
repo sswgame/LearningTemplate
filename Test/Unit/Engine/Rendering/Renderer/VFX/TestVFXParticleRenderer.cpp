@@ -2,7 +2,10 @@
 
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
+#include "Engine/Rendering/Renderer/VFX/VFXParticleRenderer.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
 #include "shared/effects/vfx_simulate.h"
@@ -37,6 +40,24 @@ SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )
     SW_EXPECT_TRUE( Packing::canPackOrderStart( kLastOrderStart ) );
     SW_EXPECT_FALSE( Packing::canPackOrderStart( kLastOrderStart + 1u ) );
     SW_EXPECT_TRUE( particleText.find( "ParticleFlagPacking::unpackOrderStart(" ) != string::npos );
+}
+
+/**
+ * @brief [VFXParticleRendererTest] 입자 PSO 는 반투명 패스의 define 가운데 속도 · 반응 마스크만 물려받는다(없는 패스면 define 이 없다)
+ * @details 변이: 물려받지 않으면 TAA 파이프라인의 입자가 둘째 · 셋째 타깃을 쓰지 않아 뒤 배경의 속도로 재투영돼 잔상이 남는다. 그림은 시나리오 hub.translucent_velocity 가 본다.
+ */
+SW_TEST_CASE( VFXParticleRendererTest, PSOWritesTranslucentHistoryOnlyWithPass )
+{
+    RHIPipelineStateDesc transparentDesc{};
+    transparentDesc._listShaderDefine = { "MATERIAL_TEXTURE_COUNT=0" };
+    SW_EXPECT_TRUE( VFXParticleRenderer::makePSODesc( transparentDesc, "engine/shaders/surface/particle.hlsl" )._listShaderDefine.empty() );
+
+    transparentDesc._listShaderDefine.push_back( kPassVelocityDefine );
+    transparentDesc._listShaderDefine.push_back( kPassReactiveDefine );
+    const vector<string> listDefine = VFXParticleRenderer::makePSODesc( transparentDesc, "engine/shaders/surface/particle.hlsl" )._listShaderDefine;
+    SW_REQUIRE_EQUAL( listDefine.size(), 2u );
+    SW_EXPECT_TRUE( listDefine[0] == kPassVelocityDefine );
+    SW_EXPECT_TRUE( listDefine[1] == kPassReactiveDefine );
 }
 
 /** @brief [VFXParticleRendererTest] GPU 정렬 한도(C++ 로드 검사)와 정렬 셰이더의 워크그룹 크기가 같고, 셰이더의 모드 값이 VFXSortMode 와 같다(정렬 셰이더 계약). */

@@ -75,7 +75,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     bool                 bGTAOFromPipeline     = false;
     bool                 bTableRequest         = false;
     uint32               weightedRequestCount  = 0;
-    bool                 bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
+    bool                 bLayerBakeFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
+    bool                 bParticleHistory       = false; // 입자의 속도 · 반응 마스크 변형(손 목록) — 빠지면 Shipping 의 TAA 파이프라인이 입자를 못 그린다
     const vector<string> listGIPipeline{ "engine/pipelines/deferred/deferred_pipeline_gi.xml" };
     const vector<string> listDefaultAsset{ "engine/definitions/catalogs/engine.defaultassets.xml" };
     const auto           hasOrigin = []( const ShaderCookRequest& request, const vector<string>& listAsset )
@@ -93,8 +94,10 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         }
         if ( request._shaderPath == "engine/shaders/lighting/gtao.hlsl" )
             bGTAOFromPipeline = bGTAOFromPipeline || hasOrigin( request, listGIPipeline );
+        if ( request._shaderPath == "engine/shaders/post/layer_bake.hlsl" )
+            bLayerBakeFromReferrer = bLayerBakeFromReferrer || hasOrigin( request, listDefaultAsset );
         if ( request._shaderPath == "engine/shaders/surface/particle.hlsl" )
-            bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAsset );
+            bParticleHistory = bParticleHistory || VectorUtil::contains( request._listPermutation, string( kPassReactiveDefine ) );
         bTableRequest = bTableRequest || hasOrigin( request, {} );
         // 가중 누적의 무게 값은 패스 XML 에만 있다 - 값 없이 구우면 컴파일이 실패한다.
         if ( VectorUtil::contains( request._listPermutation, RenderPassTypeInfoTestAccess::getPassDefine( RenderPassTypeInfo::find( "WeightedTransparent" ) ) ) )
@@ -107,7 +110,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     SW_EXPECT_TRUE( weightedRequestCount > 0u );
     SW_EXPECT_TRUE( bGTAOFromPipeline );
     SW_EXPECT_TRUE( bTableRequest );
-    SW_EXPECT_TRUE( bParticleFromReferrer );
+    SW_EXPECT_TRUE( bLayerBakeFromReferrer );
+    SW_EXPECT_TRUE( bParticleHistory );
 
     // 3) 그림자 · 깊이 프리패스 변형의 VS 마다, 픽셀에서 버리는 변형(알파 컷오프 · 등장 디더)이면 같은 셰이더 · 퍼뮤테이션의 PS 요청이 짝으로 있다.
     for ( const hashed_string depthType : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass" } )

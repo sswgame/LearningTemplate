@@ -28,7 +28,7 @@ namespace sw
     template <>
     struct PassExecutorBody<NamedFullscreenPassExecutor>
     {
-        /** @brief 이름 바인딩 풀스크린 패스(`Fullscreen`)를 그립니다 — 입력 · 출력 기록 · 값을 PassCB 끝 칸에 이름으로 걸고 첫 컬러 출력에 풀스크린 삼각형 하나를 그린다. */
+        /** @brief 이름 바인딩 풀스크린 패스(`Fullscreen`)를 그립니다 — 입력 · 출력 기록 · 값을 PassCB 끝 칸에 이름으로 걸고 선언한 컬러 출력에 풀스크린 삼각형 하나를 그린다. */
         static void executeFullscreenPass( const ViewPassExecuteContext& input )
         {
             FrameGraphExecutor& executor = input._executor;
@@ -75,7 +75,11 @@ namespace sw
             {
                 context._passValues.setFloat( value._resolvedConstant, value._resolvedValue );
             }
-            executor.executeFullscreenInto( context, pso, target._attachment, arrNamedSRV );
+            // 선언한 컬러 출력 모두에 그린다(첫째가 색, 둘째는 OIT 합성의 반응 마스크).
+            if ( executor.beginDeclaredColorPass( input ) == false )
+                return;
+            executor.drawFullscreen( context, pso, 0, arrNamedSRV );
+            context.endRenderPass();
         }
 
         static inline const ViewPassExecutorRegistration s_namedFullscreenExecutor{ "NamedFullscreen", &PassExecutorBody<NamedFullscreenPassExecutor>::executeFullscreenPass };

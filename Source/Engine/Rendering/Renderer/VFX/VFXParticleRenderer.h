@@ -42,7 +42,7 @@ namespace sw
     class SW_API VFXParticleRenderer
     {
     public:
-        /** @brief 입자 PSO 의 서술입니다 — 투명 패스 PSO 의 렌더 상태(@p transparentDesc)를 물려받고 셰이더만 입자 셰이더 @p shaderPath 로 바꾼다(미리 곱한 알파 · 깊이 쓰기 없음 · 양면). */
+        /** @brief 입자 PSO 의 서술입니다 — 투명 패스 PSO 의 렌더 상태(@p transparentDesc)를 물려받고 셰이더만 입자 셰이더 @p shaderPath 로 바꾼다(미리 곱한 알파 · 깊이 쓰기 없음 · 양면). define 은 속도 · 반응 마스크만 물려받는다. */
         [[nodiscard]] static RHIPipelineStateDesc makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath );
 
         VFXParticleRenderer();

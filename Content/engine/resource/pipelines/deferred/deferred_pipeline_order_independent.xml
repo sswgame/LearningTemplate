@@ -46,6 +46,7 @@
 			</_listInput>
 			<_listOutput>
 				<item>LitColor</item>
+				<item>SceneReactive</item>
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>

@@ -479,7 +479,7 @@ namespace sw
 
             /**
              * @brief 3) 참조 칸이 말하지 못하는 엔진 셰이더 요청입니다 — define 이 붙는 VS · PS 짝, 컴퓨트, 기본이 아닌 컴퓨트 진입점.
-             * @details define 없는 기본 VS · PS 만 쓰는 원본(입자 · 층 굽기)은 여기 적지 않는다. *.defaultassets.xml 의 참조를 6) 이 모은다.
+             * @details define 없는 기본 VS · PS 만 쓰는 원본(층 굽기)은 여기 적지 않는다. *.defaultassets.xml 의 참조를 6) 이 모은다.
              */
             static void collectEngineShaderRequests( const EngineDefaultAssets& engineDefaultAssets, RequestList& outListRequest )
             {
@@ -496,6 +496,9 @@ namespace sw
                 // 가닥 머리카락(`StrandHairRenderer::makePSODesc`)은 불투명 패스가 속도를 쓰는지에 따라 두 변형이다.
                 outListRequest.appendDefaultGraphics( engineDefaultAssets._shaderStrandHair.get(), {}, {} );
                 outListRequest.appendDefaultGraphics( engineDefaultAssets._shaderStrandHair.get(), { string( kPassVelocityDefine ) }, {} );
+                // 입자(`VFXParticleRenderer::makePSODesc`)는 반투명 패스가 속도 · 반응 마스크를 쓰는지에 따라 두 변형이다(define 차례도 같다).
+                outListRequest.appendDefaultGraphics( engineDefaultAssets._shaderParticle.get(), {}, {} );
+                outListRequest.appendDefaultGraphics( engineDefaultAssets._shaderParticle.get(), { string( kPassVelocityDefine ), string( kPassReactiveDefine ) }, {} );
 
                 const vector<string> listEngineComputeShader = {
                     engineDefaultAssets._shaderProbeSampleCompute.get(),

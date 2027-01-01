@@ -106,6 +106,11 @@ namespace sw
         // 붙이면 그림은 같고 G버퍼로 그리는 머티리얼 변형마다 요청 · 바이너리 · PSO 가 한 벌 더 있다(표만으로 만든 G버퍼 PSO 의 변형과 글이 같다).
         if ( info.usesGBufferLayout() == false && RenderPassTypeInfo::writesVelocityTo( type, pPassDesc ) )
             selection._listDefine.push_back( kPassVelocityDefine );
+        // 반응 마스크 — 속도와 같이 출력 선언이 정한다.
+        const bool bReactive = pPassDesc != nullptr && ContainerUtil::containsIf( pPassDesc->_listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+        { return output._role == EngineTextureRole::Reactive; } );
+        if ( bReactive )
+            selection._listDefine.push_back( kPassReactiveDefine );
         // 셰이더 메시지 — 요구되면 모든 패스가 메시지 변형이다(Shipping 은 늘 없다). 메시지를 쓰지 않는 셰이더는 전처리한 글이 같아 산출물도 같다.
         if ( GPUMessageChannel::isRequested() )
             selection._listDefine.push_back( kGPUMessagesDefine );
@@ -332,10 +337,10 @@ namespace sw
             // 웨이브 없는 변형은 엔진 컴퓨트 PSO 만 고른다(`FramePSOManager::createPassPSOs` · 쿠커의 표 단계) — 다른 실행에 붙이면 아무도 변형을 만들지 않는다.
             if ( row.hasFlag( Flag::RequiresGPUCulling | Flag::UsesWaveOperations ) && bEngineCompute == false )
                 addBroken( row, "RequiresGPUCulling · UsesWaveOperations 는 EngineCompute 줄만 적는다" );
-            // 화면 속도는 깊이와 같은 픽셀의 값이다 — 깊이를 쓰는 불투명 패스만 쓴다.
-            const bool bOpaqueDepthOwner = row.hasFlag( Flag::DepthWrite ) && row.hasFlag( Flag::DrawsTransparentBatch ) == false;
-            if ( row.hasFlag( Flag::WritesVelocity ) && bOpaqueDepthOwner == false )
-                addBroken( row, "WritesVelocity 는 깊이를 쓰는 불투명 줄만 적는다" );
+            // 화면 속도는 깊이와 같은 픽셀의 값이다 — 깊이를 쓰는 불투명 패스와, 덮임이 문턱을 넘는 픽셀만 덮어쓰는 반투명 패스가 쓴다.
+            const bool bVelocityOwner = row.hasFlag( Flag::DepthWrite ) || row.hasFlag( Flag::DrawsTransparentBatch );
+            if ( row.hasFlag( Flag::WritesVelocity ) && bVelocityOwner == false )
+                addBroken( row, "WritesVelocity 는 깊이를 쓰는 불투명 줄과 반투명 줄만 적는다" );
             // 컴퓨트 구현은 일반 풀스크린 패스의 다른 실행이다 — 같은 입력 계약 · 같은 셰이더 파일을 쓴다.
             const bool bGraphicsOrCompute  = row._execution == Execution::GraphicsOrCompute;
             const bool bFullscreenByShader = row.hasFlag( Flag::GenericFullscreen ) && row.hasDefaultShader();

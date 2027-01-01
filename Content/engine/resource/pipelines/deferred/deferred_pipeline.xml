@@ -12,6 +12,8 @@
 		<!-- G버퍼 속도 칸 — 이번 UV - 지난 UV(R16G16 실수, 명세 판 2 의 넷째 MRT — binding_output.hlsli SurfaceOutput). 포워드 전용 불투명도 같은 첨부에 쓴다. TAA · 모션 블러가 읽는다.
 		     클리어 0 은 "움직임 없음" 이고 하늘(깊이 1)은 읽는 쪽이 카메라 재투영으로 대신한다. -->
 		<RenderPassAttachment _name="SceneVelocity" _role="Velocity" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
+		<!-- 반응 마스크 — 반투명 · 입자의 덮임(0..1). TAA 가 그 픽셀의 기록을 덜 믿는다(잔상 막기). -->
+		<RenderPassAttachment _name="SceneReactive" _role="Reactive" _format="R8_UNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- G버퍼 사용자 칸 — 셰이딩 모델 번호마다의 값(shading_model_ids.h 표: 피부 감쌈 · 천 시엔 · 코트 · 눈 · 투과 · 비등방). RGBA8 한 장(픽셀당 4 바이트)을 더한 까닭:
 		     머티리얼 칸의 b · a 는 반사율 · 가림이 쓰고, 노멀 칸에 접어 넣으면 snorm16 두 칸을 8 비트로 쪼개는 부호 · 정밀도 문제가 생긴다 — 언리얼 GBufferD(CustomData)와 같은 선택. -->
 		<RenderPassAttachment _name="GBufferCustomData" _role="GBufferCustomData" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
@@ -468,6 +470,8 @@
 			</_listInput>
 			<_listOutput>
 				<item>LitColor</item>
+				<item>SceneVelocity</item>
+				<item>SceneReactive</item>
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
@@ -713,7 +717,7 @@
 			<_listPermutation />
 		</RenderGraphPassDesc>
 		<!-- 시간 누적 — 기록을 화면 속도(3x3 에서 가장 가까운 깊이의 것)로 지난 프레임 자리에서 읽고 이번 원본의 3x3 이웃 범위로 잘라 섞는다(taa.hlsl).
-		     하늘(깊이 1)은 깊이 · 지난 뷰-투영으로 카메라 재투영만 한다. 화면 밖에서 온 픽셀은 이번 원본이다. -->
+		     하늘(깊이 1)은 깊이 · 지난 뷰-투영으로 카메라 재투영만 한다. 화면 밖에서 온 픽셀은 이번 원본이다. 반투명 · 입자의 덮임(SceneReactive)은 기록을 덜 믿게 한다. -->
 		<RenderGraphPassDesc _name="TAA"
 		                     _type="TAA"
 		                     _bTemporalJitter="true"
@@ -726,6 +730,7 @@
 				<item>OutlineColor</item>
 				<item>SceneDepth</item>
 				<item>SceneVelocity</item>
+				<item>SceneReactive</item>
 			</_listInput>
 			<_listOutput>
 				<item>TAAColor</item>

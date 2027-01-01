@@ -413,6 +413,8 @@ SW_TEST_CASE( FrameViewResourcesTest, EmptyOverdrawPassesLeaveTheViewPlan )
         SW_EXPECT_TRUE_MSG( fixture.isDropped( pPassName ), pPassName );
     }
     SW_EXPECT_TRUE( fixture.isRunning( "GBuffer" ) );
+    // 반투명이 빠지면 반응 마스크도 없다 — TAA 가 지난 프레임의 마스크를 읽지 않는다.
+    SW_EXPECT_TRUE( fixture._view._transientPool.isForwarded( hashed_string( "SceneReactive" ) ) );
 
     sceneState._bSky               = SW_TRUE;
     sceneState._bFog               = SW_TRUE;
@@ -426,6 +428,7 @@ SW_TEST_CASE( FrameViewResourcesTest, EmptyOverdrawPassesLeaveTheViewPlan )
     {
         SW_EXPECT_TRUE_MSG( fixture.isRunning( pPassName ), pPassName );
     }
+    SW_EXPECT_FALSE( fixture._view._transientPool.isForwarded( hashed_string( "SceneReactive" ) ) );
 }
 
 /**

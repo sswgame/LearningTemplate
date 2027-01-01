@@ -15,9 +15,10 @@
 //     언리얼이 같은 머티리얼을 패스별 셰이더 **타입**으로 감싸는 것에 해당한다. 여기서는 패스가 define 을
 //     추가하고(SW_PASS_GBUFFER), 출력 서명이 그 define 을 따라간다.
 // ------------------------------------------------------------------------------
-// 화면 속도(이번 UV - 지난 UV) — 깊이를 쓰는 불투명 지오메트리 패스가 함께 쓴다. G버퍼는 명세(C++ GBufferLayout 판 2)의 넷째 MRT, 포워드는 출력을 선언한 패스만
-// SW_PASS_VELOCITY 로 둘째 타깃이다(C++ kPassVelocityDefine). 값은 픽셀 단계가 보간한 이번 · 지난 클립 위치로 구해(MaterialInterpolants::computeSurfaceVelocity)
+// 화면 속도(이번 UV - 지난 UV) — 색을 내는 지오메트리 패스가 함께 쓴다. G버퍼는 명세(C++ GBufferLayout 판 2)의 넷째 MRT, 포워드 불투명 · 반투명은 출력을 선언한 패스만
+// SW_PASS_VELOCITY 로 둘째 타깃이다(C++ kPassVelocityDefine). 값은 픽셀 단계가 보간한 이번 · 지난 클립 위치로 구해(ScreenVelocity::computeFromClip)
 // SurfaceShading::_velocity 로 넘긴다. 언리얼 베이스 패스의 속도 출력(r.VelocityOutputPass=1)과 같은 자리라 속도만 따로 그리는 패스를 두지 않는다.
+// 반투명은 여기에 반응 마스크(셋째 타깃, SW_PASS_REACTIVE — C++ kPassReactiveDefine)를 더한다(TranslucentHistory).
 // 픽셀마다의 값(속도 · 왜곡 · LOD 항목)을 변경 가능한 static 전역으로 나르지 않는다. 숨은 상태를 DX12 컴파일러가 잘못 읽은 일이 있다(ac5604b384).
 #if defined( SW_PASS_GBUFFER ) || defined( SW_PASS_VELOCITY )
     #define SW_WRITES_VELOCITY 1
@@ -30,6 +31,53 @@
 // 셰이더가 통째로 컴파일되지 않아 화면이 빈다(실제로 한 번 그랬다).
 #include "shared/surface/shading_math.hlsli"
 #include "shared/surface/shading_model_ids.h" // 셰이딩 모델 칸 묶기 · 풀기(ShadingModelPacking — C++ GBufferTexelDecoder 와 같은 글)
+
+/** @brief 화면 속도의 식 하나 — 쓰는 쪽(머티리얼 표면 · 입자 · 머리카락)과 읽는 쪽(TAA · 모션 블러)이 함께 쓴다. */
+struct ScreenVelocity
+{
+    static float2 computeFromClip( float4 currentClip, float4 previousClip );
+    static bool   isSky( float depth, float2 velocity ); // 하늘(깊이 1)이고 속도가 0 — 하늘 위에 반투명이 쓴 속도는 그대로 쓴다
+};
+
+/**
+ * @brief 이번 · 지난 클립 위치의 화면 속도(이번 UV - 지난 UV)입니다.
+ * @details 지난 위치가 카메라 뒤(w ≤ 0)면 속도를 0 으로 둔다 — 재투영할 자리가 없다(읽는 쪽은 이번 자리의 기록을 쓴다). UV 의 y 는 NDC 와 반대다(motion_blur.hlsl 과 같은 식).
+ *          이번 위치는 TAA 지터를 실은 래스터 행렬의 것이라 지터(g_TemporalJitter.xy)를 뺀다 — 지난 위치(g_PreviousViewProj)는 지터가 없다. 빼지 않으면 서 있는 화면도 속도가 흔들린다.
+ */
+static float2 ScreenVelocity::computeFromClip( float4 currentClip, float4 previousClip )
+{
+    const float2 currentNdc  = currentClip.xy / currentClip.w - g_TemporalJitter.xy;
+    const float2 previousNdc = previousClip.xy / max( previousClip.w, 1e-5f );
+    return ( previousClip.w > 0.0f ) ? ( currentNdc - previousNdc ) * float2( 0.5f, -0.5f ) : float2( 0.0f, 0.0f );
+}
+
+static bool ScreenVelocity::isSky( float depth, float2 velocity )
+{
+    return depth >= SW_DEPTH_CLEAR_FAR && all( velocity == float2( 0.0f, 0.0f ) );
+}
+
+#if defined( SW_PASS_REACTIVE )
+    #if !defined( SW_TAA_TRANSLUCENT_VELOCITY_OPACITY )
+        #error "SW_TAA_TRANSLUCENT_VELOCITY_OPACITY is not defined - the engine injects it from EngineConfig _render._taa*"
+    #endif
+/** @brief 반투명의 기록 칸(속도 · 반응 마스크)에 낼 값입니다. 두 칸의 블렌드는 패스가 미리 곱한 알파(src + dst × (1 - a))로 고정한다(C++ RenderPipelineAsset). */
+struct TranslucentHistory
+{
+    static float4 packVelocity( float2 velocity, float coverage ); // 덮임이 문턱 이상이면 덮고(a 1), 아니면 뒤 표면의 속도를 남긴다(a 0) — 두 속도의 평균은 어느 쪽도 아니다
+    static float4 packReactive( float coverage );                  // 덮임을 겹쳐 쌓는다 — 1 - Π(1 - a)
+};
+
+static float4 TranslucentHistory::packVelocity( float2 velocity, float coverage )
+{
+    const float weight = coverage >= SW_TAA_TRANSLUCENT_VELOCITY_OPACITY ? 1.0f : 0.0f;
+    return float4( velocity * weight, 0.0f, weight );
+}
+
+static float4 TranslucentHistory::packReactive( float coverage )
+{
+    return float4( coverage, 0.0f, 0.0f, coverage );
+}
+#endif
 
 /**
  * @brief G버퍼 사용자 칸에 실을 엽 값. 겹 셰이딩(appearance_lit) · 머티리얼 그래프 · 환경 표면이 채우고 SurfaceShading::makeLayered 하나가 묶는다.
@@ -118,8 +166,13 @@ struct SurfaceOutput
     float4 _customData : SV_TARGET4; // 번호마다의 사용자 칸
     float4 _sceneColor : SV_TARGET5; // 자체 발광 — 장면 색(LitColor)에 미리 적는다. 디퍼드 조명이 더한다
 #elif defined( SW_PASS_VELOCITY )
-    float4 _color    : SV_TARGET0;
+    float4 _color : SV_TARGET0;
+    #if defined( SW_PASS_REACTIVE )
+    float4 _velocity : SV_TARGET1; // 반투명 — 알파가 덮는지를 정한다(TranslucentHistory::packVelocity)
+    float4 _reactive : SV_TARGET2; // R8 — 반응 마스크(TranslucentHistory::packReactive)
+    #else
     float2 _velocity : SV_TARGET1; // R16G16 실수 — 이번 UV - 지난 UV(SurfaceShading::_velocity)
+    #endif
 #elif defined( SW_PASS_DISTORTION )
     float4 _distortion : SV_TARGET0; // R16G16 실수 — rg 화면 UV 오프셋(SurfaceShading::_distortion), a 1(가산 블렌드의 SrcAlpha)
 #elif defined( SW_PASS_WEIGHTED_TRANSPARENT )
@@ -768,8 +821,14 @@ static SurfaceOutput SurfaceOutput::pack( float4 litColor, float4 albedo, float3
 static SurfaceOutput SurfaceOutput::pack( float4 litColor, float4 albedo, float3 worldNormal, float roughness, float metallic, SurfaceShading shading )
 {
     SurfaceOutput output;
-    output._color    = litColor;
+    output._color = litColor;
+    #if defined( SW_PASS_REACTIVE )
+    const float coverage = saturate( litColor.a );
+    output._velocity     = TranslucentHistory::packVelocity( shading._velocity, coverage );
+    output._reactive     = TranslucentHistory::packReactive( coverage );
+    #else
     output._velocity = shading._velocity;
+    #endif
     return output;
 }
 #elif defined( SW_PASS_DISTORTION )

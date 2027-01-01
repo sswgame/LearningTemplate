@@ -304,6 +304,8 @@
 			</_listInput>
 			<_listOutput>
 				<item>SceneColor</item>
+				<item>SceneVelocity</item>
+				<item>SceneReactive</item>
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
@@ -394,8 +396,8 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
-		<!-- 시간 누적(taa.hlsl) — 디퍼드와 같은 패스다. 화면 속도는 불투명 패스의 둘째 출력(SceneVelocity)이다. 사용자 설정 graphics.antiAliasing 이 taa 가 아니면
-		     기록하지 않고 출력이 원본을 가리키며 지터도 멈춘다. 반투명은 속도를 쓰지 않아 뒤 불투명의 속도로 재투영된다(디퍼드와 같다). -->
+		<!-- 시간 누적(taa.hlsl) — 디퍼드와 같은 패스다. 화면 속도는 불투명 · 반투명 패스의 둘째 출력(SceneVelocity)이다. 사용자 설정 graphics.antiAliasing 이 taa 가 아니면
+		     기록하지 않고 출력이 원본을 가리키며 지터도 멈춘다. 반투명 · 입자의 덮임(SceneReactive)은 기록을 덜 믿게 한다(디퍼드와 같다). -->
 		<RenderGraphPassDesc _name="TAA"
 		                     _type="TAA"
 		                     _bTemporalJitter="true"
@@ -408,6 +410,7 @@
 				<item>SceneColor</item>
 				<item>SceneDepth</item>
 				<item>SceneVelocity</item>
+				<item>SceneReactive</item>
 			</_listInput>
 			<_listOutput>
 				<item>TAAColor</item>

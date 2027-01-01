@@ -265,7 +265,8 @@ struct PassTexture
     static float4 gatherDepthRed( float2 uv );
     static float4 sampleAmbientOcclusionTexel( float2 uv );                                                                                         // r = 가림, gba = 굽은 노멀 0.5 + 0.5 × n. 없으면 (1, 0.5, 0.5, 0.5)
     static void   sampleAmbientOcclusion( float2 uv, float3 normal, out float outOcclusion, out float outBentOcclusion, out float3 outBentNormal ); // 텍셀을 가림 · 굽은 노멀로 푼다(GTAO)
-    static float2 sampleVelocityPoint( float2 uv );                                                                                                 // 화면 속도(이번 UV - 지난 UV) — 불투명 지오메트리 패스의 출력(SceneVelocity)
+    static float2 sampleVelocityPoint( float2 uv );                                                                                                 // 화면 속도(이번 UV - 지난 UV) — 불투명 · 반투명이 쓴 SceneVelocity
+    static float  sampleReactivePoint( float2 uv );                                                                                                 // 반응 마스크(반투명 · 입자의 덮임, SceneReactive) — 없으면 0
     static float2 sampleDistortionPoint( float2 uv );                                                                                               // 화면 왜곡 오프셋(화면 UV) — 왜곡 누적 패스의 출력(SceneDistortion)
     static float4 sampleLightCookieAtlas( float2 uv );
     static float4 sampleSkyClouds( float2 uv );                              // 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a). 패스가 걸지 않았으면 0(구름 없음)

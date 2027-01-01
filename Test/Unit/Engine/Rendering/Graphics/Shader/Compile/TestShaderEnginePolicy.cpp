@@ -106,6 +106,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, RenderPolicyDefinesComeFromEngineConfig )
         {         "SW_TAA_MIN_HISTORY_WEIGHT",         render._taaMinHistoryWeight},
         {        "SW_TAA_VARIANCE_CLIP_GAMMA",        render._taaVarianceClipGamma},
         {     "SW_TAA_VELOCITY_REJECT_PIXELS",     render._taaVelocityRejectPixels},
+        {"SW_TAA_TRANSLUCENT_VELOCITY_OPACITY", render._taaTranslucentVelocityOpacity},
         {      "SW_AUTO_EXPOSURE_LOW_PERCENT",      render._autoExposureLowPercent},
         {     "SW_AUTO_EXPOSURE_HIGH_PERCENT",     render._autoExposureHighPercent},
         {"SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MIN", render._autoExposureHistogramLogMin},

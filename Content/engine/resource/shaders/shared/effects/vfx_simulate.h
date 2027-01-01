@@ -225,6 +225,7 @@ struct ParticleDrawData
     float _velocityStretch;  // 속도 늘임(초): 늘어나는 길이 = 속력 × 이 값
     float _softFadeDistance; // 소프트 파티클 거리(m). 0 이면 끈다
     uint  _subImageBlend;    // 1 이면 다음 프레임과 섞는다
+    float _advancedSeconds;  // 이번 프레임에 시뮬레이션이 나아간 시간(초). 화면 속도의 지난 위치 = 지금 위치 - 속도 × 이 값
 };
 
 SW_SHADER_SHARED_END

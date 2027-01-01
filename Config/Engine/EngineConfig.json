@@ -86,6 +86,7 @@
         "_temporalUpscaleRenderScale": 1.0,
         "_taaVarianceClipGamma": 1.0,
         "_taaVelocityRejectPixels": 8.0,
+        "_taaTranslucentVelocityOpacity": 0.5,
         "_autoExposureLowPercent": 10.0,
         "_autoExposureHighPercent": 90.0,
         "_autoExposureHistogramLogMin": -10.0,

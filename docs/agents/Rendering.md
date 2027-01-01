@@ -53,7 +53,9 @@
 
 ### 화면 속도 · 왜곡
 
-- 속도 첨부는 `SceneVelocity`(`R16G16_FLOAT`, 클리어 0). 쓰는 것은 깊이를 쓰는 불투명 패스(`WritesVelocity`)뿐이고 포워드는 둘째 출력이다(`SW_PASS_VELOCITY` 는 포워드만 받는다. G버퍼는 명세의 칸이라 패스 define 만으로 쓴다 — `RenderPassTypeInfo::selectShader`). TAA · MotionBlur 는 `_listInput` 에 적는다. 반투명 · 외곽선 껍질은 쓰지 않는다. 읽는 패스가 없는 파이프라인(2D)은 첨부도 두지 않는다.
+- 속도 첨부는 `SceneVelocity`(`R16G16_FLOAT`, 클리어 0). 쓰는 것은 `WritesVelocity` 패스이고 둘째 출력이다(`SW_PASS_VELOCITY` 는 포워드 · 반투명이 받는다. G버퍼는 명세의 칸이라 패스 define 만으로 쓴다 — `RenderPassTypeInfo::selectShader`). TAA · MotionBlur 는 `_listInput` 에 적는다. 외곽선 껍질은 쓰지 않는다. 읽는 패스가 없는 파이프라인(2D · 모바일 · MSAA)은 첨부도 두지 않고 Transparent 를 [색] 으로 덮는다.
+- 반투명 · 입자는 [색, 속도, 반응 마스크 `SceneReactive`(`R8_UNORM`, 클리어 0)] 를 낸다(`SW_PASS_REACTIVE`). 속도는 덮임이 `_taaTranslucentVelocityOpacity` 이상인 픽셀만 덮고, 둘째 · 셋째 타깃의 블렌드는 패스가 미리 곱한 알파로 고정한다(`TranslucentHistory`). 순서 무관 반투명 합성은 반응 마스크만 낸다. TAA 는 마스크만큼 기록을 덜 믿는다.
+- 하늘의 카메라 재투영은 `ScreenVelocity::isSky`(깊이 1 이고 속도 0)이다.
 - `Distortion` · `DistortionApply` 는 장면 색 사본 뒤 · 반투명 앞에 둔다(뒤에 두면 앞의 반투명이 끌려 들어온다). 머티리얼은 `_alwaysDefines` 에 `MATERIAL_DISTORTION` · `MATERIAL_BLEND_TRANSLUCENT`(본보기 `engine/materials/effects/distortion.material`).
 
 ### 순서 무관 반투명

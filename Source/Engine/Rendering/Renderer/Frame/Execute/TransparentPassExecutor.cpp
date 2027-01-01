@@ -1,6 +1,6 @@
 /**
  * @file TransparentPassExecutor.cpp
- * @brief 정렬 반투명의 실행 원형입니다 — 메시 투명 배치와 입자를 그 뷰의 한 순서로 섞어 선언한 컬러 출력에 그린다(`FrameGraphExecutor::drawTransparentQueue`).
+ * @brief 정렬 반투명의 실행 원형입니다 — 메시 투명 배치와 입자를 그 뷰의 한 순서로 섞어 선언한 컬러 출력들에 그린다(`FrameGraphExecutor::drawTransparentQueue`).
  * @details 원본 색 입력(SourceColor 역할)을 다른 첨부로 선언했으면 그 위에 섞도록 먼저 복사한다.
  */
 #include "pch.h"
@@ -28,7 +28,7 @@ namespace sw
         static void executeTransparentPass( const ViewPassExecuteContext& input )
         {
             FrameGraphExecutor& executor = input._executor;
-            // 타깃은 선언한 컬러 출력이다. 원본 색 입력(SourceColor 역할)을 다른 첨부로 선언했으면 그 위에 섞도록 먼저 복사한다.
+            // 타깃은 선언한 컬러 출력이다(색, TAA 파이프라인은 속도 · 반응 마스크까지). 원본 색 입력(SourceColor 역할)을 다른 첨부로 선언했으면 그 위에 섞도록 색 타깃에 먼저 복사한다.
             FramePassContext&    context     = input._context;
             const hashed_string& colorTarget = input._listDeclaredColor[0]._attachment;
             for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : input._passDesc._listResolvedInput )
@@ -45,7 +45,7 @@ namespace sw
             executor.registerDeclaredInputs( context, input._passDesc );
 
             // 깊이는 보통 앞 패스가 썼다. 불투명을 멀티샘플 깊이에 그리는 파이프라인의 와이어프레임 보기는 프리패스가 빠져 이 패스가 첫 쓰기다 — 그때는 지우며 연다(`claimLoad`).
-            if ( executor.beginColorPass( context, colorTarget, input._passDepth ) == false )
+            if ( executor.beginDeclaredColorPass( input ) == false )
                 return;
             // 메시 투명 배치와 입자(방출기 하나 = 후보 하나)를 그 뷰의 한 순서로 섞어 그린다(GPUSceneBuilder::populateParticleBatches · computeViewTransparentOrders).
             SW_ASSERT( input._bTransparentBatch );

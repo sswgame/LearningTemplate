@@ -61,29 +61,31 @@ namespace sw
             {
                 using Value                      = ShaderEnginePolicy::Value;
                 static constexpr auto kArrPolicy = EnumArray<Value, PolicyRow>::makeKeyed( {
-                    {           Value::TaaHistoryWeight,                   { "SW_TAA_HISTORY_WEIGHT", []( const RenderSettings& render )
+                    {             Value::TaaHistoryWeight,                   { "SW_TAA_HISTORY_WEIGHT", []( const RenderSettings& render )
                    { return render._taaHistoryWeight; } }},
-                    {            Value::ProbeNormalBias,        { "SW_PROBE_NORMAL_BIAS", []( const RenderSettings& render )
+                    {              Value::ProbeNormalBias,        { "SW_PROBE_NORMAL_BIAS", []( const RenderSettings& render )
         { return render._probeVisibility._normalBias; } }},
-                    {              Value::ProbeViewBias,          { "SW_PROBE_VIEW_BIAS", []( const RenderSettings& render )
+                    {                Value::ProbeViewBias,          { "SW_PROBE_VIEW_BIAS", []( const RenderSettings& render )
           { return render._probeVisibility._viewBias; } }},
-                    {         Value::ProbeBackfaceFloor,     { "SW_PROBE_BACKFACE_FLOOR", []( const RenderSettings& render )
+                    {           Value::ProbeBackfaceFloor,     { "SW_PROBE_BACKFACE_FLOOR", []( const RenderSettings& render )
      { return render._probeVisibility._backfaceFloor; } }},
-                    {     Value::ProbeChebyshevExponent, { "SW_PROBE_CHEBYSHEV_EXPONENT", []( const RenderSettings& render )
+                    {       Value::ProbeChebyshevExponent, { "SW_PROBE_CHEBYSHEV_EXPONENT", []( const RenderSettings& render )
  { return render._probeVisibility._chebyshevExponent; } }},
-                    {        Value::TaaMinHistoryWeight,                { "SW_TAA_MIN_HISTORY_WEIGHT", []( const RenderSettings& render )
+                    {          Value::TaaMinHistoryWeight,                { "SW_TAA_MIN_HISTORY_WEIGHT", []( const RenderSettings& render )
                 { return render._taaMinHistoryWeight; } }},
-                    {       Value::TaaVarianceClipGamma,               { "SW_TAA_VARIANCE_CLIP_GAMMA", []( const RenderSettings& render )
+                    {         Value::TaaVarianceClipGamma,               { "SW_TAA_VARIANCE_CLIP_GAMMA", []( const RenderSettings& render )
                { return render._taaVarianceClipGamma; } }},
-                    {    Value::TaaVelocityRejectPixels,            { "SW_TAA_VELOCITY_REJECT_PIXELS", []( const RenderSettings& render )
+                    {      Value::TaaVelocityRejectPixels,            { "SW_TAA_VELOCITY_REJECT_PIXELS", []( const RenderSettings& render )
             { return render._taaVelocityRejectPixels; } }},
-                    {     Value::AutoExposureLowPercent,             { "SW_AUTO_EXPOSURE_LOW_PERCENT", []( const RenderSettings& render )
+                    {Value::TaaTranslucentVelocityOpacity,      { "SW_TAA_TRANSLUCENT_VELOCITY_OPACITY", []( const RenderSettings& render )
+      { return render._taaTranslucentVelocityOpacity; } }},
+                    {       Value::AutoExposureLowPercent,             { "SW_AUTO_EXPOSURE_LOW_PERCENT", []( const RenderSettings& render )
              { return render._autoExposureLowPercent; } }},
-                    {    Value::AutoExposureHighPercent,            { "SW_AUTO_EXPOSURE_HIGH_PERCENT", []( const RenderSettings& render )
+                    {      Value::AutoExposureHighPercent,            { "SW_AUTO_EXPOSURE_HIGH_PERCENT", []( const RenderSettings& render )
             { return render._autoExposureHighPercent; } }},
-                    {Value::AutoExposureHistogramLogMin,        { "SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MIN", []( const RenderSettings& render )
+                    {  Value::AutoExposureHistogramLogMin,        { "SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MIN", []( const RenderSettings& render )
         { return render._autoExposureHistogramLogMin; } }},
-                    {Value::AutoExposureHistogramLogMax,        { "SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MAX", []( const RenderSettings& render )
+                    {  Value::AutoExposureHistogramLogMax,        { "SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MAX", []( const RenderSettings& render )
         { return render._autoExposureHistogramLogMax; } }},
                 } );
                 return kArrPolicy[value];

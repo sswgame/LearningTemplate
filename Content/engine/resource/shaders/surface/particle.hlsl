@@ -4,6 +4,7 @@
 //         화면에 비친 속도 방향으로 늘이거나, 월드 위쪽을 보는 바닥 평면이다.
 // 띠: 인스턴스 = 이웃 입자 둘(태어난 순서로 놓여 있다 — vfx_simulate.hlsl)을 잇는 마디. 폭은 입자 크기이고, 마디 방향과 시선의 외적으로 편다.
 // 출력은 프리멀티플라이 알파다(PSO _bPremultipliedAlpha — One/InvSourceAlpha). 더하기 블렌드는 알파를 0 으로 내서 같은 PSO 로 그린다.
+// 패스가 속도 · 반응 마스크를 선언하면(SW_PASS_REACTIVE, TAA 파이프라인) 둘째 · 셋째 타깃을 더 낸다(TranslucentHistory).
 // 정렬 모드가 있는 방출기(C++ VFXSortMode)는 순서 목록(g_SwParticleOrder)의 이 뷰 구간으로 입자를 고른다 — 입자 데이터는 옮기지 않는다(언리얼 나이아가라의 정렬 인덱스 버퍼와 같다).
 // 방출기마다의 값(입자 수 · 플립북 · 소프트 파티클 · 속도 늘임)은 그리기 기록(g_SwParticleDraws)에 있고 루트 상수는 그 번호만 싣는다(언리얼 Niagara 스프라이트 정점 팩토리의 유니폼 버퍼 자리).
 
@@ -101,6 +102,19 @@ struct PSInput
     float2                 _uv            : TEXCOORD0; // 플립북 이번 프레임 칸의 UV
     nointerpolation float4 _subImage      : TEXCOORD1; // xy = 다음 프레임 칸의 UV 에서 이번 칸의 UV 를 뺀 값, z = 다음 프레임 섞기 비율(0 = 섞지 않음), w = 소프트 파티클 거리(m)
     float3                 _worldPosition : TEXCOORD2; // 소프트 파티클이 장면 깊이와 견주는 자리
+#if defined( SW_PASS_REACTIVE )
+    float4 _currentClip  : TEXCOORD3; // 화면 속도의 이번 · 지난 클립 위치(SV_POSITION 은 픽셀 단계에서 화면 좌표다)
+    float4 _previousClip : TEXCOORD4;
+#endif
+};
+
+struct PSOutput
+{
+    float4 _color : SV_TARGET0;
+#if defined( SW_PASS_REACTIVE )
+    float4 _velocity : SV_TARGET1; // TranslucentHistory::packVelocity
+    float4 _reactive : SV_TARGET2; // TranslucentHistory::packReactive
+#endif
 };
 
 static const float2 kCornerTable[6] = { float2( -0.5f, 0.5f ), float2( 0.5f, 0.5f ), float2( -0.5f, -0.5f ),
@@ -150,6 +164,17 @@ float2 computeSubImageUV( ParticleDrawData draw, float2 quadUV, float lifeRatio,
     return cellStart + quadUV * cellSize;
 }
 
+// 화면 속도의 두 클립 위치를 채운다(@p output 의 _position · _worldPosition 을 정한 뒤). 지난 자리는 이번 모서리를 이번 프레임에 나아간 만큼(속도 × 시뮬레이션 시간) 되돌린 곳이다.
+// shortcut: 방출기 자체의 이동(로컬 공간) · 크기 · 회전 변화는 속도에 없다(반응 마스크가 잔상을 막는다). 로컬 방출기의 잔상이 보이면 지난 방출기 행렬을 그리기 기록에 싣는다.
+void writeVelocityClip( inout PSInput output, ParticleDrawData draw, GPUParticle particle )
+{
+#if defined( SW_PASS_REACTIVE )
+    const float3 previousWorld = output._worldPosition - toWorldDirection( particle._velocity.xyz ) * draw._advancedSeconds;
+    output._currentClip        = output._position;
+    output._previousClip       = mul( float4( previousWorld, 1.0f ), g_PreviousViewProj );
+#endif
+}
+
 // 띠 마디 하나의 모서리. 모서리 표의 x(-0.5 · 0.5)가 마디의 앞 · 뒤 입자, y 가 폭의 양쪽이다.
 PSInput ribbonVertex( ParticleDrawData draw, uint vertexID, uint instanceID )
 {
@@ -183,6 +208,7 @@ PSInput ribbonVertex( ParticleDrawData draw, uint vertexID, uint instanceID )
         output._worldPosition = world;
         output._position      = mul( float4( world, 1.0f ), g_ViewProj );
     }
+    writeVelocityClip( output, draw, particle );
     return output;
 }
 
@@ -251,6 +277,7 @@ PSInput billboardVertex( ParticleDrawData draw, uint vertexID, uint instanceID )
         output._worldPosition = world;
         output._position      = mul( float4( world, 1.0f ), g_ViewProj );
     }
+    writeVelocityClip( output, draw, particle );
     return output;
 }
 
@@ -278,7 +305,8 @@ float computeSoftFade( float4 pixelPosition, float3 worldPosition, float fadeDis
     return fade;
 }
 
-float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
+// 픽셀의 색(프리멀티플라이)과 덮는 정도 @p outCoverage(속도 · 반응 마스크가 읽는다). 알파 블렌드는 알파, 더하기는 더하는 밝기다 — 검은 바탕 더하기 텍스처는 알파가 1 이어도 보이지 않는다.
+float4 shadeParticle( PSInput input, out float outCoverage )
 {
     const uint textureIndex = SW_ROOT( g_Root )._texture;
     float4     sampled      = MaterialTexture::sampleIndex( textureIndex, input._uv );
@@ -286,7 +314,20 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         sampled = lerp( sampled, MaterialTexture::sampleIndex( textureIndex, input._uv + input._subImage.xy ), input._subImage.z );
     float4 color = input._color * sampled;
     color.a *= computeSoftFade( input._position, input._worldPosition, input._subImage.w );
+    outCoverage = ( ( SW_ROOT( g_Root )._flags & kParticleFlagAdditive ) != 0u ) ? saturate( SurfaceShading::findBrightest( color.rgb * color.a ) ) : saturate( color.a );
     // 더하기 블렌드는 알파를 0 으로 내 색만 더한다 — 페이드는 rgb × a 로 이미 들어 있다.
     const float alpha = ( ( SW_ROOT( g_Root )._flags & kParticleFlagAdditive ) != 0u ) ? 0.0f : color.a;
     return float4( color.rgb * color.a, alpha );
+}
+
+PSOutput PSMain( PSInput input )
+{
+    PSOutput output;
+    float    coverage;
+    output._color = shadeParticle( input, coverage );
+#if defined( SW_PASS_REACTIVE )
+    output._velocity = TranslucentHistory::packVelocity( ScreenVelocity::computeFromClip( input._currentClip, input._previousClip ), coverage );
+    output._reactive = TranslucentHistory::packReactive( coverage );
+#endif
+    return output;
 }

@@ -456,7 +456,9 @@ namespace sw
                     const bool                bUsesNamedParams = bNamed || pass._listValue.empty() == false;
                     const bool                bNamedCompute    = bNamed && bFullscreen == false;
                     const bool                bReadsNamed      = bPipelineCompute || bFullscreen;
-                    const bool                bOneColorOutput  = pass._listOutput.size() == 1 && pass._listResolvedColorOutput.size() == 1;
+                    // 풀스크린의 둘째 컬러 출력은 반응 마스크만이다(OIT 합성).
+                    const bool bMaskSecond     = pass._listResolvedColorOutput.size() == 2 && pass._listResolvedColorOutput[1]._role == EngineTextureRole::Reactive;
+                    const bool bOneColorOutput = pass._listOutput.size() == pass._listResolvedColorOutput.size() && ( pass._listResolvedColorOutput.size() == 1 || bMaskSecond );
                     if ( bUsesNamedParams && bReadsNamed == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassNamedBindingNotCompute", "[%#] pass '%#': _inputBinding Name and _listValue are for a Compute or Fullscreen pass", sourcePath, pass._name );
@@ -477,7 +479,7 @@ namespace sw
                         }
                         if ( bOneColorOutput == false )
                         {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFullscreenOneOutput", "[%#] pass '%#': a Fullscreen pass writes exactly one color attachment (not Swapchain, not depth)", sourcePath, pass._name );
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFullscreenOneOutput", "[%#] pass '%#': Fullscreen 패스는 색 첨부 하나(Swapchain · 깊이 제외)를 쓰고, 둘째는 반응 마스크만 된다", sourcePath, pass._name );
                             ++issueCount;
                         }
                         if ( pass.countNamedParams() > RenderGraphPassDesc::kMaxNamedPassCBParams )
@@ -1205,9 +1207,10 @@ namespace sw
             }
 
             /**
-             * @brief 3-3) 화면 속도 출력(Velocity 역할)은 깊이를 쓰는 불투명 지오메트리 패스(`WritesVelocity`)만 선언하고, 첨부는 명세의 포맷 · 클리어 값(`GBufferLayout::kVelocitySlot`)이다.
-             * @details 포워드 패스의 셰이더는 색을 `SV_TARGET0`, 속도를 `SV_TARGET1` 에 쓴다(binding_output.hlsli) — 컬러 출력이 [색, 속도] 둘이 아니면 PSO 와 타깃이 어긋난다.
-             *          G버퍼는 명세의 슬롯 순서를 `validateGBufferLayout` 이 본다. 클리어 0 은 "그리지 않은 픽셀 = 움직임 없음" 이고 읽는 쪽(TAA · 모션 블러)은 깊이 1 로 그 픽셀을 가린다.
+             * @brief 3-3) 화면 속도 출력(Velocity 역할)은 `WritesVelocity` 패스(깊이를 쓰는 불투명 지오메트리 · 반투명)만 선언하고, 첨부는 명세의 포맷 · 클리어 값(`GBufferLayout::kVelocitySlot`)이다.
+             *        반응 마스크(Reactive 역할)는 반투명과 `Fullscreen` 합성만 선언한다.
+             * @details 셰이더의 타깃 번호가 고정이다(binding_output.hlsli) — 불투명 포워드 [색, 속도], 반투명 [색, 속도, 반응 마스크], 합성 [색, 반응 마스크]. 어긋나면 PSO 와 타깃이 어긋난다.
+             *          G버퍼는 명세의 슬롯 순서를 `validateGBufferLayout` 이 본다. 클리어 0 은 "그리지 않은 픽셀 = 움직임 없음 · 덮임 없음" 이고 읽는 쪽(TAA · 모션 블러)은 깊이 1 로 하늘을 가린다.
              */
             static uint32 validateVelocityOutputs( const RenderPipelineDesc& desc, string_view sourcePath )
             {
@@ -1215,15 +1218,33 @@ namespace sw
                 const GBufferLayout::AttachmentDesc& velocityAttachmentDesc = GBufferLayout::kArrAttachment[GBufferLayout::kVelocitySlot];
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const vector<RenderGraphPassDesc::ResolvedAttachment>& listColor = pass._listResolvedColorOutput;
+                    const vector<RenderGraphPassDesc::ResolvedAttachment>& listColor    = pass._listResolvedColorOutput;
+                    const RenderPassTypeInfo&                              info         = RenderPassTypeInfo::find( pass._type );
+                    const bool                                             bTranslucent = info.usesTransparentBatch();
                     for ( size_t outputIndex = 0; outputIndex < listColor.size(); ++outputIndex )
                     {
+                        const hashed_string& outputName = listColor[outputIndex]._attachment;
+                        if ( listColor[outputIndex]._role == EngineTextureRole::Reactive )
+                        {
+                            const bool                  bTranslucentShape = bTranslucent && listColor.size() == 3 && outputIndex == 2 && listColor[1]._role == EngineTextureRole::Velocity;
+                            const bool                  bResolveShape     = info.usesNamedInputs() && listColor.size() == 2 && outputIndex == 1;
+                            const RenderPassAttachment* pMask             = desc.findAttachment( outputName );
+                            const bool                  bMask             = pMask != nullptr && pMask->_format == RHIFormat::R8_UNORM && pMask->_clearColor._x == 0.0f;
+                            const bool                  bShape            = bTranslucentShape || bResolveShape;
+                            if ( bShape == false || bMask == false )
+                            {
+                                SW_LOG_ERROR_ID( "RenderPipelineAsset.ReactiveOutput",
+                                                 "[%#] pass '%#' (%#): 반응 마스크 '%#' 는 0 으로 지우는 R8_UNORM 이고, 반투명의 [색, 속도, 반응 마스크] 셋째나 Fullscreen 합성의 [색, 반응 마스크] 둘째여야 한다", sourcePath,
+                                                 pass._name, pass._type, outputName.c_str() );
+                                ++issueCount;
+                            }
+                            continue;
+                        }
                         if ( listColor[outputIndex]._role != EngineTextureRole::Velocity )
                             continue;
-                        const hashed_string& outputName = listColor[outputIndex]._attachment;
-                        if ( RenderPassTypeInfo::find( pass._type ).writesVelocity() == false )
+                        if ( info.writesVelocity() == false )
                         {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityWriterType", "[%#] pass '%#' (%#) writes velocity '%#' - only opaque geometry passes that write depth (GBuffer, ForwardOpaque, ForwardOnlyOpaque) do",
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityWriterType", "[%#] pass '%#' (%#) writes velocity '%#' - only passes with WritesVelocity (GBuffer, ForwardOpaque, ForwardOnlyOpaque, Transparent) do",
                                              sourcePath, pass._name, pass._type, outputName.c_str() );
                             ++issueCount;
                         }
@@ -1236,10 +1257,13 @@ namespace sw
                                              outputName.c_str(), EnumNameCache::getEnumName( velocityAttachmentDesc._format ), GBufferLayout::kVersion );
                             ++issueCount;
                         }
-                        const bool bForwardShape = RenderPassTypeInfo::find( pass._type ).usesGBufferLayout() || ( listColor.size() == 2 && outputIndex == 1 );
+                        const bool bHasMask      = listColor.size() == 3 && listColor[2]._role == EngineTextureRole::Reactive;
+                        const bool bForwardCount = bTranslucent ? bHasMask : listColor.size() == 2;
+                        const bool bForwardShape = info.usesGBufferLayout() || ( bForwardCount && outputIndex == 1 );
                         if ( bForwardShape == false )
                         {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityOutputSlot", "[%#] pass '%#' (%#): velocity must be the second of exactly two color outputs (color, velocity) - the shader writes SV_TARGET1",
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityOutputSlot",
+                                             "[%#] pass '%#' (%#): velocity must be the second color output - (color, velocity) for opaque, (color, velocity, reactive) for translucent; the shader writes SV_TARGET1",
                                              sourcePath, pass._name, pass._type );
                             ++issueCount;
                         }

@@ -49,11 +49,16 @@ namespace sw
     inline constexpr const utf8* kAmbientOcclusionNormalFromDepthDefine = "SW_AO_NORMAL_FROM_DEPTH=1";
 
     /**
-     * @brief 화면 속도 출력(Velocity 역할 컬러 출력)을 선언한 불투명 지오메트리 패스가 셰이더에 추가하는 define 입니다. 포워드는 픽셀 출력 서명에 `SV_TARGET1` 속도를 더합니다(binding_output.hlsli).
+     * @brief 화면 속도 출력(Velocity 역할 컬러 출력)을 선언한 지오메트리 패스가 셰이더에 추가하는 define 입니다. 포워드는 픽셀 출력 서명에 `SV_TARGET1` 속도를 더합니다(binding_output.hlsli).
      * @details 출력 선언(데이터)이 정하므로 속도를 읽는 패스(TAA · 모션 블러)가 없는 파이프라인은 첨부도 쓰기도 없다(유니티 URP 가 모션 벡터를 요청한 기능이 있을 때만 그리는 것과 같다).
      *          G버퍼는 명세(`GBufferLayout`)가 속도를 늘 넷째 MRT 로 가지므로 출력 서명이 이 define 과 무관해 붙이지 않는다. 쿠커와 런타임은 같은 함수(`RenderPassTypeInfo::selectShader`)로 붙인다.
      */
     inline constexpr const utf8* kPassVelocityDefine = "SW_PASS_VELOCITY=1";
+
+    /**
+     * @brief 반응 마스크 출력(Reactive 역할 컬러 출력)을 선언한 패스(반투명 · OIT 합성)가 셰이더에 추가하는 define 입니다(binding_output.hlsli TranslucentHistory). 붙이는 곳은 `selectShader` 하나다.
+     */
+    inline constexpr const utf8* kPassReactiveDefine = "SW_PASS_REACTIVE=1";
 
     /** @brief 컴퓨트 구현(`RenderPassExecutionMode::Compute`)이 패스 셰이더에 추가하는 define 입니다. 같은 파일의 `CSMain` 이 이 define 아래에 있다. */
     inline constexpr const utf8* kPassComputeImplementationDefine = "SW_PASS_COMPUTE=1";
@@ -749,6 +754,12 @@ namespace sw
                 mask |= EnumUtil::bit<uint64>( historyRole );
             return mask;
         }
+
+        /**
+         * @brief 반투명 표면이 색(슬롯 0) 뒤에 기록 칸(속도 · 반응 마스크)을 쓰는 종류인지 반환합니다.
+         * @details 기록 칸의 블렌드는 패스의 것(미리 곱한 알파)이다 — 패스의 프리셋 · 머티리얼의 블렌드는 색에만 걸린다(`RenderPipelineAsset` · `MaterialPSOVariantManager`).
+         */
+        bool writesTranslucentHistory() const { return writesVelocity() && usesTransparentBatch(); }
 
         /**
          * @brief 패스가 화면 속도를 쓰는지 반환합니다. 패스 종류가 `WritesVelocity` 이고 @p pPassDesc 의 컬러 출력에 Velocity 역할이 있어야 한다.

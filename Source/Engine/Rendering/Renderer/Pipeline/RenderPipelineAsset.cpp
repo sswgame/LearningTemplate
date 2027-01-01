@@ -258,8 +258,11 @@ namespace sw
                     pass._bSelectable                             = ( bKeptForSideEffects == false && bHasColorOutput && bSoleWriter ) ? SW_TRUE : SW_FALSE;
 
                     // 깊이 첨부는 읽기만 해도 렌더 패스에 걸려 첫 사용이 지운다 — 쓰는 첨부로 센다. 뒤 패스의 근거가 되는 쓰기는 꺼지지 않는 패스의 선언한 출력뿐이다.
+                    // 반응 마스크는 프레임마다의 것이라 앞 쓰기가 필요 없다 — 쓰는 패스가 빠진 프레임은 첨부를 비운다(`FrameViewResources::applyViewPassSelection`).
+                    const auto isKeptWithoutPass = [&desc, &isWrittenByAlwaysPass]( uint32 attachmentIndex )
+                    { return desc._listAttachment[attachmentIndex]._resolvedRole == EngineTextureRole::Reactive || isWrittenByAlwaysPass( attachmentIndex ); };
                     const bool bDepthWritten    = pass._resolvedDepthIndex.has_value() == false || isWrittenByAlwaysPass( *pass._resolvedDepthIndex );
-                    pass._bDrawsOverEarlierPass = ( bDepthWritten && VectorUtil::allOf( pass._listResolvedOutputIndex, isWrittenByAlwaysPass ) ) ? SW_TRUE : SW_FALSE;
+                    pass._bDrawsOverEarlierPass = ( bDepthWritten && VectorUtil::allOf( pass._listResolvedOutputIndex, isKeptWithoutPass ) ) ? SW_TRUE : SW_FALSE;
                     if ( pass._bSelectable == SW_FALSE && info.isEnabledInEveryView() )
                     {
                         for ( const uint32 outputIndex : pass._listResolvedOutputIndex )
@@ -413,6 +416,14 @@ namespace sw
                 }
                 if ( targetCount == 1 )
                     pass._resolvedRenderState.setAllBlendTargets( pass._listBlendTarget[0] );
+                // 반투명의 기록 칸(속도 · 반응 마스크)은 프리셋과 무관하게 미리 곱한 알파다 — 셰이더가 덮을지와 덮임을 알파로 낸다(binding_output.hlsli TranslucentHistory).
+                if ( RenderPassTypeInfo::find( pass._type ).writesTranslucentHistory() )
+                {
+                    for ( uint32 targetIndex = 1; targetIndex < kMaxColorAttachments; ++targetIndex )
+                    {
+                        pass._resolvedRenderState._arrBlendTarget[targetIndex] = BlendTargetState::makePremultipliedAlpha();
+                    }
+                }
             }
 
             /** @brief 패스 하나의 타입 · 뎁스 · 입출력 역할을 해석해 `_resolved*` 에 채웁니다. 역할은 패스의 `_listInputRole`, 없으면 첨부가 선언한 역할(`_resolvedRole`)이다. */

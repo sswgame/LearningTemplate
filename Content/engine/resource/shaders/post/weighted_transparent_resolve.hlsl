@@ -10,12 +10,26 @@
 #include "binding/binding.hlsli"
 #include "common/fullscreen.hlsli"
 
-float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
+struct ResolveOutput
+{
+    float4 _color : SV_TARGET0;
+#if defined( SW_PASS_REACTIVE )
+    float4 _reactive : SV_TARGET1; // 합성한 덮임을 반응 마스크에 쌓는다(TranslucentHistory::packReactive)
+#endif
+};
+
+// shortcut: 순서 무관 반투명은 속도를 쓰지 않고 반응 마스크만 낸다 — 누적 패스에는 앞 층이 없어 덮어쓸 속도를 고를 수 없다. 빠른 OIT 물체의 잔상이 보이면 누적 패스에 속도 가중 합을 더한다.
+ResolveOutput PSMain( PSInput input )
 {
     const float4 accumulation = PassTexture::sampleNamed( g_TransparentAccumulationIndex, input._uv );
     const float  weight       = PassTexture::sampleNamed( g_TransparentWeightIndex, input._uv ).r;
     const float  coverage     = saturate( 1.0f - accumulation.a );
     // 무게가 0 인 색은 겹침 보기 모드(Overdraw)가 알파 0 으로 더한 값이다 — 덮은 비율도 0 이라 장면 색에 그대로 더해진다. 아무것도 없는 픽셀은 0 을 더한다.
-    const float3 color = weight > 1e-5f ? accumulation.rgb / max( weight, 1e-5f ) * coverage : accumulation.rgb;
-    return float4( color, coverage );
+    const float3  color = weight > 1e-5f ? accumulation.rgb / max( weight, 1e-5f ) * coverage : accumulation.rgb;
+    ResolveOutput output;
+    output._color = float4( color, coverage );
+#if defined( SW_PASS_REACTIVE )
+    output._reactive = TranslucentHistory::packReactive( coverage );
+#endif
+    return output;
 }

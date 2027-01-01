@@ -726,6 +726,15 @@ namespace sw
         }
         // 구웠거나 남은 내용을 읽은 패스만 이번 값으로 맞다. 빠진 패스의 첨부는 곧 놓일 수 있어 칸이 내린 채다(다시 켜지는 프레임에 굽는다).
         view._skyCache.rememberInputs( sceneState._skyLUTInputs, viewProj, sceneState._cloudFarInputs );
+        // 반응 마스크는 이번 프레임에 쓰는 패스가 있을 때만 있다 — 반투명이 빠진 프레임에 남은 첨부를 TAA 가 읽으면 지난 마스크가 남는다.
+        for ( size_t attachmentIndex = 0; attachmentIndex < pipelineDesc._listAttachment.size(); ++attachmentIndex )
+        {
+            const RenderPassAttachment& attachment = pipelineDesc._listAttachment[attachmentIndex];
+            if ( attachment._resolvedRole != EngineTextureRole::Reactive )
+                continue;
+            const bool bWritten = _listScratchWrittenAttachment[attachmentIndex] == SW_TRUE;
+            bForwardSet         = ( bWritten ? pool.stopForward( attachment._name ) : pool.markAbsent( attachment._name ) ) || bForwardSet;
+        }
         // 첨부는 도는 패스가 쓸 때만 있다 — 패스의 종류 · 실행 방식을 가리지 않는다. 아무 패스도 쓰지 않은 첨부는 읽는 쪽이 걸지 않는다(`FrameGraphExecutor::registerPassTexture`).
         // 빠진 패스의 출력은 이어서 오래(`TransientAttachmentPool::kIdleFramesBeforeRelease`) 빠져 있으면 놓는다. 놓은 GPU 자원은 백엔드 해제 큐가 앞 프레임들이 끝난 뒤에 지운다.
         const bool bAllocated = makeAttachments( view, aliasPlan, maxNewAttachmentCount );

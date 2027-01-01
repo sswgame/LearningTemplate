@@ -122,6 +122,7 @@ namespace sw
             TaaMinHistoryWeight,
             TaaVarianceClipGamma,
             TaaVelocityRejectPixels,
+            TaaTranslucentVelocityOpacity,
             AutoExposureLowPercent,
             AutoExposureHighPercent,
             AutoExposureHistogramLogMin,

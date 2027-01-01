@@ -120,14 +120,15 @@
 			</_listEngineResource>
 		</RenderPassTypeInfo>
 		<!-- 블렌드를 켜고 깊이 쓰기를 끄는 것까지가 패스의 몫이다. 어떤 퍼뮤테이션으로 그릴지는 머티리얼이 정한다.
-		     투명 배치도 입자도 없는 뷰에서는 빠진다. 첨부의 첫 쓰기인 패스(원본을 다른 첨부로 받거나 깊이를 처음 여는 파이프라인)는 그릴 것이 없어도 돈다(`_viewCondition`). -->
+		     투명 배치도 입자도 없는 뷰에서는 빠진다. 첨부의 첫 쓰기인 패스(원본을 다른 첨부로 받거나 깊이를 처음 여는 파이프라인)는 그릴 것이 없어도 돈다(`_viewCondition`).
+		     출력이 [색, 속도, 반응 마스크] 면 속도와 덮임을 함께 쓴다(TAA 의 잔상 막기, binding_output.hlsli TranslucentHistory). 기록 칸의 블렌드는 미리 곱한 알파다. TAA 가 없는 파이프라인은 [색] 만 낸다. -->
 		<RenderPassTypeInfo _name="Transparent"
 		                    _scope="View"
 		                    _executor="Transparent"
 		                    _viewCondition="TransparentQueue"
 		                    _defaultShader="_shaderForwardLit"
 		                    _blend="Straight"
-		                    _flags="DepthTest | DrawsTransparentBatch | MaterialFixedState | MaterialBlend | DrawsSceneMeshes | UsesMaterialShader | AppliesViewMode | DrawsDeclaredColor">
+		                    _flags="DepthTest | DrawsTransparentBatch | MaterialFixedState | MaterialBlend | DrawsSceneMeshes | UsesMaterialShader | AppliesViewMode | DrawsDeclaredColor | WritesVelocity">
 			<_listRule>
 				<item>SortedTransparency</item>
 			</_listRule>
@@ -230,7 +231,7 @@
 			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 기록은 화면 속도(물체 움직임 포함)로 지난 프레임 자리를 찾고 이번 원본의 이웃 범위로 자른다(taa.hlsl). 속도는 3x3 에서 가장 가까운 깊이의 것을 쓴다.
-		     하늘(깊이 1)은 속도 출력이 없어 깊이 · 지난 뷰-투영으로 카메라 재투영만 한다.
+		     하늘(깊이 1)은 속도 출력이 없어 깊이 · 지난 뷰-투영으로 카메라 재투영만 한다. 반응 마스크(반투명 · 입자의 덮임)가 큰 픽셀은 제 속도를 쓰고 기록을 덜 믿는다.
 		     후처리를 끈 뷰(CCTV)에서는 패스를 기록하지 않고 출력이 원본을 가리킨다(BypassesToSource, 출력은 원본과 같은 형식 — 검증 3-6).
 		     일반 풀스크린 패스가 아니라 실행은 출력 위 그리기 원형(FullscreenOverOutputPassExecutor.cpp)이고, 기록은 셋업이 출력 형식으로 만든다(FrameViewResources::updateOutputHistory).
 		     기록(지난 출력)을 거는 칸. 실행의 공통 단계가 건다(FrameGraphExecutor::bindOutputHistory) -->
@@ -245,6 +246,7 @@
 				<item>SourceColor</item>
 				<item>SceneDepth</item>
 				<item>Velocity</item>
+				<item>Reactive</item>
 			</_listRequiredInput>
 			<_listRule>
 				<item>TemporalJitter</item>

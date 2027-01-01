@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
@@ -102,6 +103,7 @@ namespace sw
             uint32            _particleCount{ 0 };                     ///< 이 방출기의 원소 수(풀 크기) — 셰이더가 그 밖을 읽지 않는다(particle.hlsl loadParticle)
             RHIBufferHandle   _argsBuffer{ 0 };                        ///< 간접 인자 버퍼
             uint32            _argsOffset{ 0 };                        ///< 그 버퍼 안 이 방출기 인자(RHIDrawIndirectCommand)의 바이트 위치
+            Duration          _advancedTime{};                         ///< 이번 프레임에 시뮬레이션이 나아간 시간(입자의 화면 속도). 다시 시작 · 되감은 프레임은 0
         };
 
         /** @brief 이번 프레임 GPU 메시 방출기 하나의 되읽기 출처입니다(`VFXGPUMeshReadback` — 자동화 감시 값). */

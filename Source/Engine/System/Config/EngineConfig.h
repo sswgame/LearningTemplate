@@ -616,6 +616,10 @@ namespace sw
         PROPERTY( Min = 0.01 )
         float32 _taaVelocityRejectPixels{};
 
+        /** @brief 반투명 · 입자의 덮임(알파)이 이 값 이상이면 뒤 표면 대신 그 속도를 화면 속도에 쓴다(`SW_TAA_TRANSLUCENT_VELOCITY_OPACITY`, HDRP 반투명 속도의 알파 문턱과 같은 자리). */
+        PROPERTY( Min = 0.01, Max = 1.0 )
+        float32 _taaTranslucentVelocityOpacity{};
+
         /**
          * @brief 자동 노출 히스토그램에서 버리는 어두운 쪽 몫(%, auto_exposure.hlsl `SW_AUTO_EXPOSURE_LOW_PERCENT`). 남은 구간의 평균 로그 휘도로 노출을 정한다.
          * @details 언리얼 Auto Exposure Histogram 의 Low Percent · High Percent 자리다 — 화면 대부분이 하늘이거나 검은 띠가 있는 장면에서 평균이 끝으로 끌리지 않는다.
