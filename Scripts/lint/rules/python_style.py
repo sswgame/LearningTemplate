@@ -234,7 +234,7 @@ class PythonStyleRule(LintRule):
         if not scope.whole_repo and not scope.touches(_MODULE_ROOTS, suffixes=(".py",)):
             return []
         list_python = [file for file in list_repo_files(self.root) if file.startswith(_MODULE_ROOTS) and file.endswith(".py")]
-        facts = open_facts(self.root, self.id, [__file__], list_python, _extract_module, contribute=fold_facts, in_processes=True)
+        facts = open_facts(self.root, self.id, [__file__], list_python, _extract_module, contribute=fold_facts, in_interpreters=True)
         map_fact = expand_facts(facts.summary)
         list_problem: list[str] = []
         for path in scope.list_file:

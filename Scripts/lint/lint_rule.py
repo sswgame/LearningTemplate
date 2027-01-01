@@ -25,7 +25,7 @@ from common.cpp_text import blank_preprocessor, strip_comments_and_strings
 from common.project_paths import is_test_path
 from common.repo_index import (LintScope, ResultStore, digest_file, get_cache_root, get_module_file, get_repo_file_set, get_working_tree_key, list_imported_module_files,
                                list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text, remember_result)
-from common.run_process import flat_map_in_processes
+from common.run_process import flat_map_in_interpreters
 from common.script_command import CommandError
 
 
@@ -718,7 +718,7 @@ def inspect_files(root: Path, map_scope: Mapping[LintRule, LintScope]) -> tuple[
             elif cached[0]:
                 map_found[rule.id][path] = cached[0]
     seconds: collections.Counter[str] = collections.Counter()
-    for path, found, file_seconds in flat_map_in_processes(functools.partial(_inspect_job, root), [(path, tuple(map_job[path])) for path in sorted(map_job)]):
+    for path, found, file_seconds in flat_map_in_interpreters(functools.partial(_inspect_job, root), [(path, tuple(map_job[path])) for path in sorted(map_job)]):
         for rule_id in map_job[path]:
             if rule_id in found:
                 map_found[rule_id][path] = found[rule_id]

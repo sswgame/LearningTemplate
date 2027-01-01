@@ -21,7 +21,7 @@ from common.config_file import require_table
 from common.include_graph import expand_pch_headers, list_carried_inputs, lower_priority, read_database, require_current_build, rewrite_command
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, RELEASE_PRESET
 from common.project_paths import SOURCE_FOLDER
-from common.run_process import ExitCode, flat_map_in_processes
+from common.run_process import ExitCode, flat_map_in_interpreters
 from common.script_command import Command, CommandError, ScriptContext
 from common.tool_download import load_search_paths
 from common.verify_config import count_memory_jobs
@@ -386,7 +386,7 @@ def _list_parse_jobs(main_root: Path, tree_root: Path, preset: str, library_path
 
 
 def merge_records(list_result: Sequence[ParseResult]) -> list[RecordLayout]:
-    """프로세스마다 본 같은 정의를 하나로 — 템플릿은 정의마다 가장 많이 줄어드는 인스턴스 하나만 남긴다."""
+    """워커마다 본 같은 정의를 하나로 — 템플릿은 정의마다 가장 많이 줄어드는 인스턴스 하나만 남긴다."""
     map_record: dict[tuple[str, int], RecordLayout] = {}
     for record in (record for result in list_result for record in result.records):
         kept = map_record.get((record.path, record.line))
@@ -427,7 +427,7 @@ class StructPaddingCommand(Command):
         if not list_job:
             raise CommandError(f"컴파일 DB 에 {' '.join(args.folders)} 의 TU 가 없다")
         lower_priority(idle=True)
-        list_result = flat_map_in_processes(parse_unit, list_job, worker_count=count_memory_jobs("tidy", (os.cpu_count() or 2) - 2, context.root), items_per_process=1)
+        list_result = flat_map_in_interpreters(parse_unit, list_job, worker_count=count_memory_jobs("tidy", (os.cpu_count() or 2) - 2, context.root), items_per_worker=1)
         list_failed = [result for result in list_result if result.error]
         for result in list_failed:
             print(f"[{self.name}] 파싱 실패 {result.file}: {result.error}")

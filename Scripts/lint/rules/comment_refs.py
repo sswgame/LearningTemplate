@@ -242,7 +242,7 @@ class CommentRefsRule(LintRule):
         list_vocabulary = self.remember(scope, "paths", (get_repo_digest(self.root),), lambda: [path for path in list_repo if _is_vocabulary_path(path)])
 
         def open_vocabulary(want: Iterable[str]) -> Facts:
-            return open_facts(self.root, self.id, [__file__, cpp_text.__file__], list_vocabulary, extract_facts, errors="ignore", want=want, contribute=fold_tokens, in_processes=True)
+            return open_facts(self.root, self.id, [__file__, cpp_text.__file__], list_vocabulary, extract_facts, errors="ignore", want=want, contribute=fold_tokens, in_interpreters=True)
 
         facts = open_vocabulary(())
         # 있는 낱말 · 가리킴과 파일 목록이 그대로면(낱말을 처음 더하거나 마지막 것을 빼지 않은 커밋) 약 30 만 토큰을 다시 훑지 않는다.
