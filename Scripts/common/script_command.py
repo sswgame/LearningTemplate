@@ -162,6 +162,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "squad-guild-session": CommandEntry("network_sessions.game_sessions", "길드 협동 보스의 서버 판정 2 인 — dev/game/maps/gameplay/squad_battle 을 호스트 · 클라이언트 두 프로세스로 띄워 버튼 기록 재실행 · 순위 · 입장 횟수를 본다(run)"),
     "telemetry-session": CommandEntry("network_sessions.game_sessions", "텔레메트리 · 크래시 업로드 로컬 실행 — 루프백 HTTP 수신기와 게임 네 번으로 동의한 스풀 파일 · 일부러 낸 크래시의 묶음이 거절 뒤에도 남아 HTTP 로 오는지 본다(run)"),
     "build-package": CommandEntry("packaging.build_package", "Shipping 빌드 · 쿠킹 · 스테이징으로 배포 패키지 하나를 만든다(--platform Desktop · Web · Android, 웹은 --serve 로 로컬 서버까지)"),
+    "output-compare": CommandEntry("packaging.output_compare", "구운 에셋 · 저장 · 리플레이 · 상태 배치의 바이트를 기준값으로 뜨고(capture) 두 기준값을 견준다(compare) — 대규모 이동 · 개명 · 직렬화 개편의 앞뒤"),
     "pack-file-server": CommandEntry("packaging.server_image", "장치 대상으로 쿠킹한 팩 폴더를 읽기 전용 HTTP 로 내준다(개발 전용 — 장치는 App -fileserve=<주소>, 기본 127.0.0.1:1112 + adb reverse)"),
     "serialization-compat-check": CommandEntry("packaging.serialization_compat_check", "저장 형식(꾸미기 스키마 · 상태 배치 · 레코드 형식)을 출시 스냅숏과 견준다 — 출시 뒤 판을 올리지 않은 바뀜은 실패(쿠킹이 먼저 돈다), --fix 는 추론할 수 있는 제거 단계를 적고, accept 는 스냅숏을 쓴다"),
     "server-image": CommandEntry("packaging.server_image", "리눅스 서버 패키지 + 운영 설정을 배포 tar.gz(systemd 유닛)로 묶는다 — 묶을 서버로 -check-config 를 먼저 돌린다"),
