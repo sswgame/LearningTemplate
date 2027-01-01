@@ -73,6 +73,7 @@
 - 리플렉션을 쓰는 쪽의 결함 다섯을 개편보다 먼저 고친다: 인스펙터 컨테이너 편집 되돌리기, 컨테이너 행 되돌리기 단추, 상태 코덱 `hasTextCodec`, 목록 에셋의 쓰기 실패 알림, 칸의 `Units` 만 바꾸면 옛 쿠킹본 사용(마지막은 아래 쿠킹 지문 변경과 함께)(`LT-wt/notes/reflection-restructure.md` 3-7).
 - 리플렉션 개편에서 값 · 바이트를 바꾸는 여섯을 적용한다(사용자 결정 2027-01-01, `LT-wt/notes/reflection-restructure.md` 5 절): 쿠킹 지문에 단위 · 런타임 메타데이터, 읽은 뒤 처리 일치, `InstancedStructText` 칸 이름 규칙, 소프트 읽기는 그 칸만 버림, `_schemaVersion` 제거(다음 JSON 저장 판에서), 범위 밖 `float32` 거절.
 - 함수 이름 표(`LT-wt/notes/function-naming*.tsv`)를 적용할 때 함께 처리한다: `slot-rename.tsv` 두 줄(`tryGetQueryNanos` · `findOrAssignGamepadIndex`)의 새 이름, `…Internal` 꼬리 15 개, `Autoplay` · `CodePoint` 철자, `linearToDb` 와 겹치는 `toDecibel`.
+- Python 라이브러리 조사에서 나온 Scripts 결함 넷을 고친다: 린트 · 배포 검사의 성능 결함 셋(`lint --all` 읽기 한도 검사 22.6 초), ruff 가 찾은 11 곳, `find_function_spans` 의 `if constexpr` 오인, `Scripts.ItemInputs` 시한 초과(`LT-wt/notes/scripts-libraries.md`).
 - 원본 에셋을 압축해 보관한다(사용자 지시 2027-01-01): 임포트가 메모리에서 풀어 굽고, 팩은 지금 압축 방식을 쓴다. 압축은 있는 코덱(Zstd)을 파일마다 쓴다. 원본에서 다시 만들 수 있는 `.dds`(827 MB)는 커밋하지 않는 쪽을 조사 결과로 정한다(갈래 `w-perf8-rawzip`).
 - 리소스(대용량 파일)의 옛 버전은 지운다(사용자 승인 2027-01-01: 게임이 완성 전이라 과거 리소스는 사라져도 된다). 커밋 메시지 · 소스 이력은 남기고, 커밋 번호가 바뀌는 것은 알렸다. 차례(사용자 지시 2027-01-01 "다하고 해"): 성능 묶음 · 남은 갈래 · 원본 압축 · 리소스 교체를 모두 끝내 push 한 뒤, 열린 갈래 · 워크트리가 없을 때 한 번에 지운다. 지운 결과를 확인할 때까지 로컬 사본을 둔다. GitHub 쪽 용량을 줄이는 저장소 삭제 · 재생성은 승인 밖이라 그때 따로 묻는다.
 - 품질이 낮은 리소스를 `AssetStaging/` 의 고화질 것으로 바꾼다(사용자 지시 2027-01-01): 교체 표(`LT-wt/notes/perf8/assetupgrade.md`)를 만든 뒤, 병합이 끝난 메인 폴더에서 화면에 자주 크게 보이는 것부터 임포트하고 골든을 다시 본다. 부하 측정 · 예산 채우기와 겹치지 않게 그 뒤에 한다.
