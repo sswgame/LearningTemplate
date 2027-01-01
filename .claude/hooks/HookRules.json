@@ -1,12 +1,10 @@
 {
   "_comment": "훅(.claude/hooks/hook_policy.py)의 규칙 표. _refuse: 되돌릴 수 없거나 다른 작업에 해가 되는 호출만 거절한다. _advise: 경로 · 명령에 처음 닿을 때 문맥마다 한 번 알리는 규칙 문서와 스킬(막지 않는다). _subagentStart: 하위 에이전트가 시작할 때 받는 글. _documentNotes: 문서를 알릴 때 이름 뒤에 붙이는 읽을 범위. _agentPrompt: Agent 호출의 작업 종류 표. _reply: 마지막 답 검사. _turnEnd: 턴 끝에 알리는 사실과 사용자 지시 장부.",
   "_reply": {
-    "_comment": "코드 · 경로 · 링크를 뺀 글자(minLetters 이상)에서 한글 비율이 minHangulRatio 보다 낮으면 다시 쓰게 한다. hedgePhrases 는 확인 없이 맺는 말, offerPhrases 는 남은 일을 사용자에게 넘기는 말이고 ExemptMarker 와 이유를 함께 적으면 지나간다(사용자 2026-12-12 \"매번 확인 못하지말고 확인하면되잖아\" · \"매번 이야기하게 하지마\").",
+    "_comment": "코드 · 경로 · 링크를 뺀 글자(minLetters 이상)에서 한글 비율이 minHangulRatio 보다 낮으면 다시 쓰게 한다. offerPhrases 는 남은 일을 사용자에게 넘기는 말이고 ExemptMarker 와 이유를 함께 적으면 지나간다(사용자 2026-12-12 \"매번 이야기하게 하지마\"). 한계를 밝힌 답과 결정을 묻는 답까지 돌려보내던 낱말은 뺐다(사용자 결정 2027-01-02).",
     "minLetters": 40,
     "minHangulRatio": 0.35,
-    "hedgePhrases": ["있을 수 있습니다", "있을 수 있다", "확인하지 못했", "확인 못 했", "확인하지 않았", "확인은 못", "확인하지는 못"],
-    "hedgeExemptMarker": "확인 불가 사유:",
-    "offerPhrases": ["원하시면", "원하신다면", "말씀해 주시면", "막을 수 있습니다", "할까요", "하시겠습니까"],
+    "offerPhrases": ["원하시면", "말씀해 주시면"],
     "offerExemptMarker": "사용자 결정 필요:",
     "bannedTerms": {
       "본 트리": "메인 작업 폴더(d:\\Projects\\Personal\\LearningTemplate, git main worktree)",
@@ -66,8 +64,7 @@
     }
   },
   "_agentPrompt": {
-    "_comment": "지시문의 `작업 종류: <키>` 가 kinds 의 한 줄을 고른다. subagent_type 과 `<model> <effort>` 가 그 줄에 있어야 하고 grades 의 맨 앞이 기본값이다(fork 는 부모를 이어 보지 않는다). evidence 는 그 등급에서 지시문이 담아야 할 문구, required 는 고치는 종류(edits)가 담아야 할 문구다. 등급을 고르는 까닭과 값은 스킬 agent-dispatch 에 있다(계획 · 검토 · 구조 개편은 opus, 구현은 sonnet, 입력이 다 정해진 일은 haiku. 사용자 결정 2026-12-25 · 12-26). workerLimit 은 병합 · 검증 담당을 포함해 동시에 도는 고치는 작업자의 상한이다(사용자 결정 2026-12-12). 바꾸는 법은 스킬 agent-dispatch 에 있다.",
-    "workerLimit": 4,
+    "_comment": "지시문의 `작업 종류: <키>` 가 kinds 의 한 줄을 고른다. subagent_type 과 `<model> <effort>` 가 그 줄에 있어야 하고 grades 의 맨 앞이 기본값이다(fork 는 부모를 이어 보지 않는다). evidence 는 그 등급에서 지시문이 담아야 할 문구, required 는 고치는 종류(edits)가 담아야 할 문구다. 등급을 고르는 까닭과 값은 스킬 agent-dispatch 에 있다(계획 · 검토 · 구조 개편은 opus, 구현은 sonnet, 입력이 다 정해진 일은 haiku. 사용자 결정 2026-12-25 · 12-26).",
     "refusedIsolation": {
       "worktree": "이 기계에서는 Agent 의 isolation: worktree 가 드라이브 글자 대소문자(d: 대 D:) 차이로 거절되고 잠긴 빈 워크트리만 남긴다. `git worktree add -b w-<이름> D:/Projects/Personal/LT-wt/<이름> main` 으로 직접 만들고 isolation 없이 지시문 첫머리에 그 작업 폴더를 적는다."
     },

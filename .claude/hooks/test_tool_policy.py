@@ -423,16 +423,16 @@ class SessionStateTest(PolicyTestCase):
             self.use_worktree("w0", root.parent / "w-merged", "other")
             self.run_worker("SubagentStop", "w0", "other")
             self.run_worker("SubagentStart", "w1")
-            first = self.stop(last_assistant_message="나머지 파일은 확인하지 못했습니다.")
+            first = self.stop(last_assistant_message="나머지 파일은 원하시면 고치겠습니다.")
             self.assertEqual((set(first), first["decision"]), ({"decision", "reason"}, "block"))
-            for word in ("마지막 답을 다시 쓴다", "확인하지 못했", "턴을 끝내기 전에 한다", "w-merged"):
+            for word in ("마지막 답을 다시 쓴다", "원하시면", "턴을 끝내기 전에 한다", "w-merged"):
                 self.assertIn(word, first["reason"])
             self.assertIsNone(self.stop())   # 알린 워크트리는 다시 알리지 않는다
             self.run_worker("SubagentStop", "w1")
             self.assertIsNone(self.stop())   # 작업자가 줄어든 것은 알리지 않는다: 새 작업은 사용자 승인 뒤에 띄운다
             hook_policy.on_pre_compact({"hook_event_name": "PreCompact", "session_id": "t"})
             self.assertIn("w-merged", self.stop()["reason"])   # 요약된 문맥에는 알린 사실이 없다
-            self.assertIsNone(self.stop(stop_hook_active=True, last_assistant_message="확인하지 못했습니다."))
+            self.assertIsNone(self.stop(stop_hook_active=True, last_assistant_message="원하시면 고치겠습니다."))
             self.assertIsNone(self.stop(session_id="w", agent_id="a1"))   # 하위 에이전트에게는 저장소 상태를 묻지 않는다
         finally:
             hook_policy.PROJECT_ROOT = saved
@@ -441,8 +441,8 @@ class SessionStateTest(PolicyTestCase):
         saved, hook_policy.PROJECT_ROOT = hook_policy.PROJECT_ROOT, tempfile.mkdtemp()   # git 저장소가 아니라 턴 끝 점검이 진다
         try:
             with contextlib.redirect_stderr(io.StringIO()) as errors:
-                output = self.stop(last_assistant_message="나머지 파일은 확인하지 못했습니다.")
-            self.assertIn("확인하지 못했", output["reason"])
+                output = self.stop(last_assistant_message="나머지 파일은 원하시면 고치겠습니다.")
+            self.assertIn("원하시면", output["reason"])
             self.assertIn("턴 끝 점검", errors.getvalue())
             self.assertRaises(RuntimeError, self.stop)   # 답에 문제가 없으면 점검 오류가 드러난다(진입점이 종료 코드 1 로 낸다)
         finally:
@@ -660,11 +660,12 @@ class AgentPromptTest(unittest.TestCase):
 
 
 class ReplyTest(unittest.TestCase):
-    def test_last_reply_refuses_unchecked_endings(self) -> None:
-        for text in ("같은 결함이 다른 곳에도 있을 수 있습니다. 나머지 파일은 확인하지 못했습니다.", "정적 검사는 확인하지 못했다.", "나머지 두 곳은 같은 방식으로 규칙을 더하면 막을 수 있습니다.",
-                     "규칙 29 로 합치는 쪽을 원하시면 그렇게 하겠습니다.", "This is an English reply that goes on for a good while to pass the minimum letters rule.", "본 트리에서 돌렸다."):
+    def test_last_reply_refuses_offers(self) -> None:
+        for text in ("규칙 29 로 합치는 쪽을 원하시면 그렇게 하겠습니다.", "나머지 두 곳도 말씀해 주시면 고치겠습니다.",
+                     "This is an English reply that goes on for a good while to pass the minimum letters rule.", "본 트리에서 돌렸다."):
             self.assertTrue(find_reply_problems(text, TABLE["_reply"]), text)
-        for text in ("Scripts 259 개를 전수 검사했고 정의 없는 이름은 0 개입니다.", "확인 불가 사유: 실기기가 필요하다. 다른 곳에도 있을 수 있다.", "사용자 결정 필요: 옛 Derived 백업 폴더를 지울까요, 옮길까요?"):
+        for text in ("Scripts 259 개를 전수 검사했고 정의 없는 이름은 0 개입니다.", "실기기 동작은 확인하지 못했다.", "옛 Derived 백업 폴더를 지울까요, 옮길까요? 권고는 지우기입니다.",
+                     "사용자 결정 필요: 유료 연동을 원하시면 키를 주셔야 합니다."):
             self.assertEqual(find_reply_problems(text, TABLE["_reply"]), [], text)
 
 
@@ -712,10 +713,10 @@ class HookEntryTest(unittest.TestCase):
 
     def test_stop_reads_the_session_log_when_the_reply_is_not_in_the_input(self) -> None:
         transcript = Path(self.environment["TMPDIR"]) / "transcript.jsonl"
-        reply = "나머지 파일은 확인하지 못했습니다.\u2028둘째 줄\u0085셋째 줄"   # 기록에 그대로 적히는 줄 나눔 글자에서 줄을 자르면 이 답을 읽지 못한다
+        reply = "나머지 파일은 원하시면 고치겠습니다.\u2028둘째 줄\u0085셋째 줄"   # 기록에 그대로 적히는 줄 나눔 글자에서 줄을 자르면 이 답을 읽지 못한다
         lines = [{"type": "assistant", "message": {"content": [{"type": "text", "text": reply}]}}, {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Read"}]}}]
         transcript.write_text("\n".join(json.dumps(line, ensure_ascii=False) for line in lines) + "\n깨진 줄\n", encoding="utf-8")
-        self.assertIn("확인하지 못했", self.read_output({"hook_event_name": "Stop", "transcript_path": str(transcript)})["reason"])
+        self.assertIn("원하시면", self.read_output({"hook_event_name": "Stop", "transcript_path": str(transcript)})["reason"])
 
     def test_unknown_event_or_broken_input_is_a_visible_error(self) -> None:
         for payload in ({"hook_event_name": "SessionEnd"}, {}, b"", b"[1, 2]", b"{ broken"):

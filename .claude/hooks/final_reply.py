@@ -29,9 +29,6 @@ def _read_last_reply_text(transcript_path: str) -> str:
 
 def find_reply_problems(text: str, rules: dict) -> list:
     problems = [f"'{term}' 는 지어낸 말이다. '{instead}' 로 쓴다" for term, instead in rules["bannedTerms"].items() if term in text]
-    hedge = next((phrase for phrase in rules["hedgePhrases"] if phrase in text), None)
-    if hedge and rules["hedgeExemptMarker"] not in text:
-        problems.append(f"'{hedge}' 로 끝내지 않는다. 도구로 지금 확인해 수 · 위치를 쓴다. 외부 · 사용자 결정이 필요하면 '{rules['hedgeExemptMarker']} <이유>' 를 적는다")
     offer = next((phrase for phrase in rules["offerPhrases"] if phrase in text), None)
     if offer and rules["offerExemptMarker"] not in text:
         problems.append(f"'{offer}' 로 남은 일을 사용자에게 넘기지 않는다. 범위 안의 일은 이 턴에 한다. CLAUDE.md 원칙 3 이 묻게 한 것만 '{rules['offerExemptMarker']} <무엇>' 을 적고 묻는다")
