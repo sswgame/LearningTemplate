@@ -78,7 +78,7 @@ namespace sw
     class SW_KIT_API PawnNetSession
     {
     public:
-        /** @brief 클라이언트가 스냅샷에서 받을 형식 번호 @p snapshotTypes 와, 기믹 상태 조각의 첫 복제 객체 id · 타입을 받습니다. */
+        /** @brief 클라이언트가 스냅샷에서 받을 형식 번호 @p snapshotTypes 와, 기믹 상태의 첫 복제 객체 id · 타입을 받습니다. */
         PawnNetSession( const NetObjectTypeSet& snapshotTypes, uint32 firstGimmickNetObjectID, NetObjectTypeID gimmickTypeID );
 
         /**
@@ -147,7 +147,7 @@ namespace sw
         void publishOwnerState( int32 connectionID, uint32 inputTick, const TOwnerState& state )
         {
             if ( ReplicatedLayout::writeFullBytes( state, _bytesScratch ) )
-                (void)_server.setOwnerState( connectionID, inputTick, _bytesScratch ); // 상태는 상한(작은 고정 크기) 안이다
+                (void)_server.setOwnerState( connectionID, inputTick, _bytesScratch ); // 상한을 넘으면 서버가 오류를 남긴다
             else
                 reportOwnerStateOutOfRange( connectionID, inputTick );
         }
@@ -186,7 +186,7 @@ namespace sw
         void   finishServerTick( GameObjectManager& manager );
         void   reportOwnerStateOutOfRange( int32 connectionID, uint32 inputTick ) const;
 
-        /** @brief 새 스냅샷이면 기믹 상태 조각을 씬에 한 번 적용합니다. */
+        /** @brief 새 스냅샷이면 기믹 상태를 씬에 한 번 적용합니다. */
         void applyGimmicks( GameObjectManager& manager );
         /** @brief 입력 틱을 하나 올리고, 그 틱을 푸는 바닥의 서버 틱을 씬에 알립니다. 보이는 바닥도 예측과 같은 틱을 따른다. */
         void beginClientTick( const GameObjectManager& manager );

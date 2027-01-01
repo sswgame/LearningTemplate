@@ -58,15 +58,20 @@ NetClientServerInputMessage
   sample={ _firstTick=1 _listInput=[ { _bytes=[ 2 3 ] } { _bytes=[ 4 5 ] } ] }
   bytes=018280c080004101
 
+NetClientServerLargeStateMessage
+  type=sw::NetLargeStateBody
+  sample={ _sequence=1 _listNetObject=[ { _netObjectID=2 _typeID=3 _state=[ 4 5 ] } { _netObjectID=6 _typeID=7 _state=[ 8 9 ] } ] }
+  bytes=0102080c0800080a0c0e04000809
+
 NetClientServerSnapshotAckMessage
   type=sw::NetSnapshotAckBody
-  sample={ _tick=1 }
-  bytes=01
+  sample={ _tick=1 _largeStateSequence=2 }
+  bytes=0102
 
 NetClientServerSnapshotMessage
   type=sw::NetSnapshotBody
-  sample={ _tick=1 _bHasBaseline=true _bComplete=true _baselineTick=2 _firstMissingInputTick=3 _ownerState={ _buffer=[ 4 5 ] _inputTick=6 _bPresent=true } _ownerChangedChunk=00100 _listRemoved=[ 8 9 ] _listFull=[ { _netObjectID=10 _typeID=11 _state=[ 12 13 ] } { _netObjectID=14 _typeID=15 _state=[ 16 17 ] } ] _listChunk=[ { _netObjectID=18 _changedChunk=10000 _bytes=[ 20 21 ] } { _netObjectID=22 _changedChunk=01000 _bytes=[ 24 25 ] } ] }
-  bytes=010b0c081014182c1001101204505810606870781080881040a20005282a2c0a48002303
+  sample={ _tick=1 _bHasBaseline=true _bComplete=true _baselineTick=2 _firstMissingInputTick=3 _ownerState={ _buffer=[ 4 5 ] _inputTick=6 _bPresent=true } _ownerChangedGroup=00100 _listRemoved=[ 8 9 ] _listFull=[ { _netObjectID=10 _typeID=11 _state=[ 12 13 ] } { _netObjectID=14 _typeID=15 _state=[ 16 17 ] } ] _listChunk=[ { _netObjectID=18 _listSplice=[ { _offset=19 _sizeChange=20 } { _offset=21 _sizeChange=22 } ] _changedGroup=01000 _bytes=[ 24 25 ] } { _netObjectID=26 _listSplice=[ { _offset=27 _sizeChange=28 } { _offset=29 _sizeChange=30 } ] _changedGroup=00010 _bytes=[ 32 33 ] } ] _largeStateSequence=34 _listFromLargeState=[ 35 36 ] }
+  bytes=010b0c0820283058001100214100850501004383c3830000224200094da054b01480046064686803a783a7002100244444801112
 
 NetDestructionEventMessage
   type=sw::DestructionEventBody
