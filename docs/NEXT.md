@@ -83,7 +83,7 @@
 - 셰이더(HLSL)도 개편한다(폴더 · 파일 구성, 이름, 중복 합치기, 공유 헤더, 변형 수). 설계를 먼저 보고한다(`LT-wt/notes/shader-restructure.md`, 사용자 지시 2027-01-01).
 - 개편 전에 네트워크 메시지 본문 · 온라인 레코드의 기대 바이트 테스트를 만들고, `output-compare capture` 기준값을 부하 기준선과 함께 두 번 떠 서로 같은지 확인한다(`LT-wt/notes/output-compare.md`).
 - 게임이 머티리얼 파라미터를 바꾸는 창구를 하나로 모으고 파라미터 태그를 둔다: blend time · duration · fade in/out · 지정 가능 여부 · duration 끝에 기본값 복귀, 기본값과 다르면 permutation on · 같으면 off 등. 설계를 먼저 보고한다(`LT-wt/notes/material-parameter-tag.md`, 사용자 지시 2027-01-01). 만료 뒤 유지 · 초기화는 태그가 정하고 요청에서 덮어쓸 수 있으며, 게임이 놓을 때까지 유지하는 hold 는 따로 구분한다(사용자 지시 2027-01-01).
-- 머티리얼 마스크 ID 를 둔다: 패스 · 파이프라인이 아는 ID 만 받고 나머지는 거른다. ID 는 데이터 표 한 곳에 이름으로 등록한다. 셰이더 개편 설계(`LT-wt/notes/shader-restructure.md`)를 보완할 때 함께 넣는다(사용자 지시 2027-01-01).
+- 머티리얼 마스크 ID 를 둔다: 지금 있는 패스 거르기(`_requiredMaterialDefine` · `_excludedMaterialDefine`, `MATERIAL_TAG_*`)를 define 대신 등록한 ID 로 바꿔 패스 · 파이프라인이 아는 ID 만 받게 한다. ID 는 데이터 표 한 곳에 이름으로 등록한다. 셰이더 개편 설계(`LT-wt/notes/shader-restructure.md`)를 보완할 때 함께 넣는다(사용자 지시 2027-01-01).
 - `check-content` 기준선 505 건을 줄인다: 압축 안 한 원본 351, `credits.md` 빠진 칸 136, 출처 줄 없는 에셋 18, `credits.md:11` 의 낡은 파일 이름. 출처 · 라이선스는 추측으로 채우지 않는다(`LT-wt/notes/content-check.md`).
 - 리소스(3D · 2D · 픽셀)를 게임과 부하 측정에 쓸 수 있는 품질로 바꾼다. 후보 · 라이선스 목록을 먼저 보고하고(`LT-wt/notes/asset-upgrade.md`), 교체는 코드 개편과 성능 비교 뒤에 하며 부하 기준선을 새로 잰다(사용자 지시 2027-01-01).
 - 원본 에셋을 압축해 보관한다(사용자 지시 2027-01-01): 임포트가 메모리에서 풀어 굽고, 팩은 지금 압축 방식을 쓴다. 압축은 있는 코덱(Zstd)을 파일마다 쓴다. 원본에서 다시 만들 수 있는 `.dds`(827 MB)는 커밋하지 않는 쪽을 조사 결과로 정한다(갈래 `w-perf8-rawzip`).
