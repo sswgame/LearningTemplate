@@ -10,7 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/CalendarDate.h"
+#include "Core/Time/DateTime.h"
 
 #include "Foundation/Network/NetAddress.h"
 
@@ -161,9 +161,6 @@ namespace sw
         constexpr size_t      kHourOffset    = 17;
         constexpr size_t      kMinuteOffset  = 20;
         constexpr size_t      kSecondOffset  = 23;
-        constexpr int64       kHourCount     = constant::time::kSecondsPerDay / constant::time::kSecondsPerHour;
-        constexpr int64       kMinuteCount   = constant::time::kSecondsPerHour / constant::time::kSecondsPerMinute;
-        constexpr int64       kMaxSecond     = constant::time::kSecondsPerMinute; // 윤초(60)까지 허용한다
         if ( text.size() != kShape.size() )
             return nullopt;
         for ( size_t index = 0; index < kShape.size(); ++index )
@@ -175,21 +172,17 @@ namespace sw
         const size_t month = kMonthNames.find( text.substr( kMonthOffset, kMonthNameSize ) );
         if ( month == string_view::npos || month % kMonthNameSize != 0 )
             return nullopt;
-        const auto readDigits = [text]( size_t start, size_t count ) -> int64
+        const auto readDigits = [text]( size_t start, size_t count ) -> int32
         {
             int64 value = 0;
             (void)StringUtil::parseInt64( text.substr( start, count ), value ); // 위에서 숫자임을 봤다
-            return value;
+            return static_cast<int32>( value );                                 // 많아야 네 자리다
         };
-        const CalendarDate date{ readDigits( kYearOffset, kYearDigit ), static_cast<int32>( month / kMonthNameSize ) + 1, static_cast<int32>( readDigits( kDayOffset, kTwoDigit ) ) };
-        const int64        hour         = readDigits( kHourOffset, kTwoDigit );
-        const int64        minute       = readDigits( kMinuteOffset, kTwoDigit );
-        const int64        second       = readDigits( kSecondOffset, kTwoDigit );
-        const bool         bTimeInRange = hour < kHourCount && minute < kMinuteCount && second <= kMaxSecond;
-        if ( date.isValid() == false || bTimeInRange == false )
+        const CalendarDate date{ readDigits( kYearOffset, kYearDigit ), static_cast<int32>( month / kMonthNameSize ) + 1, readDigits( kDayOffset, kTwoDigit ) };
+        const DateTime     dateTime{ date, readDigits( kHourOffset, kTwoDigit ), readDigits( kMinuteOffset, kTwoDigit ), readDigits( kSecondOffset, kTwoDigit ) };
+        if ( dateTime.isValid() == false )
             return nullopt;
-        const int64 seconds = date.toUnixDays() * constant::time::kSecondsPerDay + hour * constant::time::kSecondsPerHour + minute * constant::time::kSecondsPerMinute + second;
-        return seconds * constant::time::kMillisecondsPerSecond;
+        return dateTime.toUnixSeconds() * constant::time::kMillisecondsPerSecond;
     }
 
     const HTTPHeader* HTTPClientResponse::findHeader( string_view name ) const

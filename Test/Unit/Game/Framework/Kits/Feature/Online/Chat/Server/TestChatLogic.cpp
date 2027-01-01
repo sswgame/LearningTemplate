@@ -7,7 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePointFwd.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"

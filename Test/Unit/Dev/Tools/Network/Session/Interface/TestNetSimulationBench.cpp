@@ -9,7 +9,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Dev/Tools/Network/Session/Interface/NetSimulationHarness.h"
 
@@ -71,9 +71,9 @@ namespace
             if ( NetSimulationHarnessTestAccess::stepUntil( harness, &isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() == false )
                 return false;
 
-            const MonotonicNanoseconds start = ClockReference::realTime().now();
+            const Stopwatch stopwatch;
             harness.stepTicks( kStepCount );
-            const int64 totalMicros = ( ClockReference::realTime().now() - start ).toMicroseconds();
+            const int64 totalMicros = stopwatch.getElapsed().toMicroseconds();
             SW_LOG_INFO_ID( "NetSimulationBenchTest.StepCost", "%# client world(s): %# steps %# us (%# us per step)", clientCount, kStepCount, totalMicros, totalMicros / kStepCount );
             return harness.getClientCount() == static_cast<int32>( clientCount ) && NetSimulationHarnessTestAccess::isEveryClientConnected( harness );
         }

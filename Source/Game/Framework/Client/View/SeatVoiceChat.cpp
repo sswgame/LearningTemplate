@@ -6,7 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/AudioEngine.h"

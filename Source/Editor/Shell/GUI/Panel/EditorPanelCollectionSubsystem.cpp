@@ -10,7 +10,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"

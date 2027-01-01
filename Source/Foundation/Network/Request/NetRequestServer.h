@@ -17,7 +17,7 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Identity/IDAllocator.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Network/Request/NetRequestClient.h"

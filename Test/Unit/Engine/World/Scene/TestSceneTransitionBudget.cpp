@@ -1,7 +1,7 @@
 // SceneTransitionBudgetTest — 씬 활성화를 시간 상한으로 여러 번에 나눠도 시작 차례와 결과가 한 번에 한 것과 같고, 다 끝나야 전환이 끝난다(가짜 시계, nogpu).
 #include "pch.h"
 
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Framework/TestCaseRegistration.h"
 

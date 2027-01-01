@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 namespace sw
 {

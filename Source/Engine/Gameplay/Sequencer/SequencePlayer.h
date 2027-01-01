@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Math/RateAccumulator.h"
 
 #include "Engine/Animation/Core/PlaybackSegment.h"
 #include "Engine/Base/EngineConstants.h"

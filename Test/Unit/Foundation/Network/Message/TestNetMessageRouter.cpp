@@ -2,7 +2,7 @@
 
 #include "Core/Delegate/Subscription.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"

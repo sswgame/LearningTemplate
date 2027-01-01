@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/DeterministicRandom32.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Math/RateAccumulator.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -77,7 +77,7 @@ namespace
         bool readInto( sw::ThemeParkSimulation& inoutPark ) const
         {
             sw::Archive written;
-            // 리플렉션 상태 칸(놀이기구 · 손님 · 경과 · 평가 · 손님 번호 · 방문 수 · 운영비 누적 · 걸음 타이머 · 난수)은 공원 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서 · 열거 폭을 베끼지 않는다).
+            // 리플렉션 상태 칸(놀이기구 · 손님 · 경과 · 평가 · 손님 번호 · 방문 수 · 운영비 누적 · 걸음 누적기 · 난수)은 공원 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서 · 열거 폭을 베끼지 않는다).
             // 그 뒤 손 본문(입장료, 도착 누적)은 리플렉션 밖이라 남긴다
             sw::ThemeParkSimulation   reflected;
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( reflected, "_listRide" )   = _listRide;

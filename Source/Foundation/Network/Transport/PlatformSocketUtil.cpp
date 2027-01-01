@@ -5,8 +5,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/Deadline.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Transport/NativeSocketAddress.h"

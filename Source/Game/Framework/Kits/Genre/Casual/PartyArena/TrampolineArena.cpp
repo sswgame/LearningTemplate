@@ -199,7 +199,7 @@ namespace sw
         if ( pItems != nullptr && pItemCatalog != nullptr )
             _itemSpawner.emplace( *pItems, float3{}, _settings._arenaRadius * TrampolineArenaInternal::kItemSpawnRadiusRatio, seed );
         _eventBuffer.clear();
-        _timer     = FixedStepTimer( _settings._step, constant::time::kDefaultMaxFrameSeconds );
+        _timestep  = FixedTimestep( _settings._step, constant::time::kDefaultMaxFrameSeconds );
         _stepCount = TrampolineStepCount{};
         return true;
     }
@@ -229,7 +229,7 @@ namespace sw
 
     int32 TrampolineArena::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 index = 0; index < stepCount; ++index )
         {
             step();
@@ -332,7 +332,7 @@ namespace sw
 
     void TrampolineArena::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 판 걸음 수 · 고정 걸음 타이머 · 경기(번호 검사는 경기의 `ReadValidate`)
+        io.reflected( *this ); // 판 걸음 수 · 고정 걸음 누적기 · 경기(번호 검사는 경기의 `ReadValidate`)
         io.expect( static_cast<uint32>( _listPlayer.size() ) );
         if ( io.isOk() == false )
             return;

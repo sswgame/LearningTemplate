@@ -18,8 +18,9 @@
 #include "Core/Task/TaskProfileListener.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/Deadline.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"

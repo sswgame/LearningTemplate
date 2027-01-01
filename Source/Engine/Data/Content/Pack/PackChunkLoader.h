@@ -19,7 +19,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

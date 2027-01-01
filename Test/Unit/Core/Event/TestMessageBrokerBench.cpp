@@ -15,7 +15,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Time/CalendarDate.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimePointFwd.h"
 

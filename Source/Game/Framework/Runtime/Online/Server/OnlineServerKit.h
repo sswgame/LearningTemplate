@@ -26,7 +26,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"

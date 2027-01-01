@@ -17,11 +17,12 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/RateAccumulator.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -555,7 +556,7 @@ namespace sw
         uint32  getTotalVisitorCount() const { return _totalVisitorCount; }
         float32 getAverageHappiness() const;
         /** @brief 공원을 연 뒤 지난 게임 시간입니다(걸음 수 × 걸음). */
-        GameSeconds getElapsed() const { return _stepCount.getElapsed( _stepTimer.getStep() ); }
+        GameSeconds getElapsed() const { return _stepCount.getElapsed( _timestep.getStep() ); }
         /** @brief 지금 공원 안 손님 중 그 생각을 하는 수를 반환합니다. */
         uint32                countGuestsThinking( ParkGuestThought thought ) const;
         const ThemeParkRules& getSettings() const { return _settings; }
@@ -665,7 +666,7 @@ namespace sw
         PROPERTY( RuntimeState )
         RateAccumulator _runningCost{}; ///< 운영비(돈). 정수 부분은 걸음마다 빼 가 1 아래이다
         PROPERTY( RuntimeState )
-        FixedStepTimer _stepTimer{}; ///< 걸음 · 상한은 `initialize` 가 설정으로 정하고 쌓인 시간만 싣는다
+        FixedTimestep _timestep{}; ///< 걸음 · 상한은 `initialize` 가 설정으로 정하고 쌓인 시간만 싣는다
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{ 12345u };
     };

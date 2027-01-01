@@ -21,7 +21,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -195,7 +195,7 @@ namespace sw
         PROPERTY( CustomSave )
         optional<MechArenaSimulation> _simulation; ///< 열린 판만 있다. 읽을 때는 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`optionalValue`)
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{}; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다
+        FixedTimestep _timestep{}; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

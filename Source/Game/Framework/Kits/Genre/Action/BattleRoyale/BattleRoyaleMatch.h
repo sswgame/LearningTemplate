@@ -12,7 +12,8 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -168,7 +169,7 @@ namespace sw
         float32 getTime() const { return _stepCount.getElapsed( StepSeconds{ kFixedStep } ).count(); }
 
         /**
-         * @brief 판(`MatchState`), 자기장(`BattleRoyaleZone`), 난수, 고정 걸음 타이머, 걸음 수, 다음 보급 상자 인덱스를 씁니다. 사람마다 체력, 부활 진행(붙은 팀원과 진행량), 가방(`Inventory`),
+         * @brief 판(`MatchState`), 자기장(`BattleRoyaleZone`), 난수, 고정 걸음 누적기, 걸음 수, 다음 보급 상자 인덱스를 씁니다. 사람마다 체력, 부활 진행(붙은 팀원과 진행량), 가방(`Inventory`),
          *        장비, 위치, 팀, 처치, 기절시킨 수, 기절시킨 사람, 살리는 대상도 쓰고, 보급 상자도 씁니다. 카탈로그 세 개와 지형은 `make` 에서 받은 것이라 싣지 않고,
          *        알림은 읽을 때 비웁니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 사람은 카탈로그 설정으로 다시 만든 뒤 값을 읽습니다(`make` 로 만든 판에서 읽어야 합니다).
@@ -205,7 +206,7 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        FixedStepTimer _stepTimer{ kFixedStep, 1.0f };
+        FixedTimestep _timestep{ kFixedStep, 1.0f };
         PROPERTY( RuntimeState )
         vector<BattleRoyaleSupplyDrop> _listSupplyDrop{};
         PROPERTY( NoSave )

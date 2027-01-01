@@ -16,9 +16,10 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Task/TaskNode.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/Deadline.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 namespace sw
 {

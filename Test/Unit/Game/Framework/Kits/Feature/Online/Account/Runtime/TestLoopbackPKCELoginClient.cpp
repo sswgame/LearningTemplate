@@ -6,7 +6,7 @@
 #include "Core/Encoding/Base64Util.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Network/HTTP/HTTPServer.h"
 

@@ -231,7 +231,7 @@ namespace sw
         , _listBuildingCountScratch{}
         , _pCatalog{ &catalog }
         , _settings{ catalog.getRules() }
-        , _stepTimer{ _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds }
+        , _timestep{ _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds }
         , _stepCount{}
         , _land{}
         , _winningTeam{ kNoTeam }
@@ -561,7 +561,7 @@ namespace sw
         {
             stepOnce();
         }
-        return static_cast<float32>( stepCount ) * _stepTimer.getStep().count();
+        return static_cast<float32>( stepCount ) * _timestep.getStep().count();
     }
 
     int32 RTSSimulation::beginFrame( GameSeconds frameTime, float32 timeScale )
@@ -573,12 +573,12 @@ namespace sw
             _landRevision = _land.getRevision();
         }
         constexpr int32 kMaxStepsPerFrame = 256; // 배속 상한 × 한 프레임 상한(0.25 초)이 내는 걸음의 몇 배다. 배속 값이 깨져도 한 프레임이 끝없이 돌지 않게 자른다
-        return _stepTimer.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame ).getCount();
+        return _timestep.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame ).getCount();
     }
 
     void RTSSimulation::stepOnce()
     {
-        stepFixed( _stepTimer.getStep() );
+        stepFixed( _timestep.getStep() );
     }
 
     void RTSSimulation::stepFixed( StepSeconds step )
@@ -1249,11 +1249,11 @@ namespace sw
         // 시야는 사본에 읽는다 — 뒤가 깨졌으면 상태를 그대로 둬야 한다. 쓸 때도 사본을 싣는다(저장 경로라 복사 한 번).
         FogOfWar fog = _vision.getFog();
         io.value( fog );
-        FixedStepTimer stepTimer   = _stepTimer;
-        RTSStepCount   stepCount   = _stepCount;
-        int32          winningTeam = _winningTeam;
-        uint8          bMatchOver  = _bMatchOver;
-        io.value( stepTimer );
+        FixedTimestep timestep    = _timestep;
+        RTSStepCount  stepCount   = _stepCount;
+        int32         winningTeam = _winningTeam;
+        uint8         bMatchOver  = _bMatchOver;
+        io.value( timestep );
         io.value( stepCount );
         io.value( winningTeam );
         io.flag( bMatchOver );
@@ -1277,7 +1277,7 @@ namespace sw
         _vision.setFog( std::move( fog ) );
         _eventBuffer.clear();
         _orderController.clearFlowField();
-        _stepTimer   = stepTimer;
+        _timestep    = timestep;
         _stepCount   = stepCount;
         _winningTeam = winningTeam;
         _bMatchOver  = bMatchOver;
@@ -2481,7 +2481,7 @@ namespace sw
         {
             Player&    owner        = _simulation._listPlayer[static_cast<size_t>( target._owner )];
             const bool bAlertCooled = owner._lastUnderAttackAlert.has_value() == false ||
-                                      _simulation._stepCount.getElapsedSince( *owner._lastUnderAttackAlert, _simulation._stepTimer.getStep() ).count() >= _simulation._settings._underAttackCooldown.toSecondsFloat32();
+                                      _simulation._stepCount.getElapsedSince( *owner._lastUnderAttackAlert, _simulation._timestep.getStep() ).count() >= _simulation._settings._underAttackCooldown.toSecondsFloat32();
             if ( bAlertCooled )
             {
                 owner._lastUnderAttackAlert = _simulation._stepCount;

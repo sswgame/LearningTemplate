@@ -14,7 +14,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"

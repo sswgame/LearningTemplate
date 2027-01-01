@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Foundation/Network/Replication/NetPrioritizer.h"
 #include "Framework/TestCaseRegistration.h"

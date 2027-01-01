@@ -14,7 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Base/Module/IModuleCompiler.h"
 

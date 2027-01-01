@@ -186,7 +186,7 @@ namespace
                 written << walker._bReturning;
                 written << walker._bAlive;
             }
-            // 도시 수 칸은 리플렉션 상태 칸이라 도시 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서를 베끼지 않는다). 걸음 타이머 · 난수도 그 칸에 든다
+            // 도시 수 칸은 리플렉션 상태 칸이라 도시 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서를 베끼지 않는다). 걸음 누적기 · 난수도 그 칸에 든다
             sw::Wallet                       wallet{};
             sw::optional<sw::CitySimulation> made = sw::CitySimulation::make( *_pCatalog, kCitySize, kCitySize, wallet );
             if ( made.has_value() == false )

@@ -13,6 +13,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Hash/ID128.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/DateTime.h"
 #include "Core/Time/TimePoint.h"
 
 /// @brief 수준 번호의 이름입니다. 전처리기 조건(`SW_LOG_LEVEL_COMPILED`)은 열거자를 쓸 수 없어 매크로가 필요하고, `LogLevel` 열거자가 이 값으로 정의돼 둘이 어긋날 수 없다.
@@ -247,12 +248,9 @@ namespace sw
             string _heapText; ///< 칸을 넘는 줄만 — 짧은 줄에서는 비어 있어 할당하지 않는다
         };
 
-        LineText _formatted; ///< 파일 · 콘솔이 쓰는 완성된 줄. 짧은 줄은 레코드 안 칸이라 할당하지 않는다
-        string   _json;      ///< JSON lines 한 줄(끝의 줄바꿈 포함). `ILogOutput::needsStructuredProperties` 장치가 달려 있을 때만 채운다(아니면 빈 글)
-        int32    _year{ 0 };
-        int32    _month{ 0 };
-        int32    _day{ 0 };
-        int32    _hour{ 0 };
+        LineText _formatted;   ///< 파일 · 콘솔이 쓰는 완성된 줄. 짧은 줄은 레코드 안 칸이라 할당하지 않는다
+        string   _json;        ///< JSON lines 한 줄(끝의 줄바꿈 포함). `ILogOutput::needsStructuredProperties` 장치가 달려 있을 때만 채운다(아니면 빈 글)
+        DateTime _localTime{}; ///< 남긴 시각의 지역 달력. 파일 장치가 시간마다 로그 파일을 나누는 이름이다
         LogLevel _level = LogLevel::Info;
     };
 

@@ -14,7 +14,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Foundation/Reflection/DescAutoRegister.h"
 #include "Foundation/Reflection/EnumInfo.h"

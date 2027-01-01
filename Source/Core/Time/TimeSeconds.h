@@ -54,7 +54,7 @@ namespace sw
     /**
      * @brief 시계 꼬리표가 붙은 초 길이입니다. 직접 쓰지 않고 아래 별칭을 씁니다.
      * @details 값은 늘 유한하다. 만들 때와 더하고 뺄 때 NaN · 무한이면 멈춘다 — NaN 하나가 쿨다운 · 누적기 칸에 들어가면 그 칸은 비교가 모두 거짓이라 영영 끝나지 않고,
-     *          락스텝 상태 바이트와 체크섬에 그대로 실린다. 시간을 받는 모든 칸(`Countdown` · `FixedStepTimer`)이 이 형식으로만 받으므로 입구는 여기 한 곳이다.
+     *          락스텝 상태 바이트와 체크섬에 그대로 실린다. 시간을 받는 모든 칸(`Countdown` · `FixedTimestep`)이 이 형식으로만 받으므로 입구는 여기 한 곳이다.
      */
     template <typename TClockTag>
     class TimeSeconds

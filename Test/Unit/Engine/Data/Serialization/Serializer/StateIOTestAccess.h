@@ -6,8 +6,8 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Countdown.h"
-#include "Core/Time/FixedStepTimer.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Math/RateAccumulator.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -35,8 +35,8 @@ namespace sw
         static constexpr const utf8* kUpgradeSectionBody = "upgradeSectionBody";
         static constexpr const utf8* kWriteInt2 = "writeInt2";
         static constexpr const utf8* kWriteRandom = "writeRandom";
-        static constexpr const utf8* kWriteStepTimer = "writeStepTimer";
-        static constexpr const utf8* kReadStepTimer = "readStepTimer";
+        static constexpr const utf8* kWriteFixedTimestep = "writeFixedTimestep";
+        static constexpr const utf8* kReadFixedTimestep = "readFixedTimestep";
         static constexpr const utf8* kWriteCountdown = "writeCountdown";
         static constexpr const utf8* kWriteRateAccumulator = "writeRateAccumulator";
         static constexpr const utf8* kReadRateAccumulator = "readRateAccumulator";
@@ -54,8 +54,8 @@ namespace sw
         static bool   upgradeSectionBody( const StateFormatDesc& format, uint32 fromVersion, Archive& inoutBody ) { return test::ReflectedMethod<bool( const StateFormatDesc&, uint32, Archive& )>::callStatic<StateIO>( kUpgradeSectionBody, format, fromVersion, inoutBody ); }
         static void   writeInt2( Archive& outArchive, const int2& value ) { test::ReflectedMethod<void( Archive&, const int2& )>::callStatic<StateIO>( kWriteInt2, outArchive, value ); }
         static void   writeRandom( Archive& outArchive, const DeterministicRandom32& random ) { test::ReflectedMethod<void( Archive&, const DeterministicRandom32& )>::callStatic<StateIO>( kWriteRandom, outArchive, random ); }
-        static void   writeStepTimer( Archive& outArchive, const FixedStepTimer& timer ) { test::ReflectedMethod<void( Archive&, const FixedStepTimer& )>::callStatic<StateIO>( kWriteStepTimer, outArchive, timer ); }
-        static bool   readStepTimer( Archive& archive, FixedStepTimer& inoutTimer ) { return test::ReflectedMethod<bool( Archive&, FixedStepTimer& )>::callStatic<StateIO>( kReadStepTimer, archive, inoutTimer ); }
+        static void   writeFixedTimestep( Archive& outArchive, const FixedTimestep& timestep ) { test::ReflectedMethod<void( Archive&, const FixedTimestep& )>::callStatic<StateIO>( kWriteFixedTimestep, outArchive, timestep ); }
+        static bool   readFixedTimestep( Archive& archive, FixedTimestep& inoutTimestep ) { return test::ReflectedMethod<bool( Archive&, FixedTimestep& )>::callStatic<StateIO>( kReadFixedTimestep, archive, inoutTimestep ); }
         static void   writeCountdown( Archive& outArchive, const Countdown& countdown ) { test::ReflectedMethod<void( Archive&, const Countdown& )>::callStatic<StateIO>( kWriteCountdown, outArchive, countdown ); }
         static void   writeRateAccumulator( Archive& outArchive, const RateAccumulator& accumulator ) { test::ReflectedMethod<void( Archive&, const RateAccumulator& )>::callStatic<StateIO>( kWriteRateAccumulator, outArchive, accumulator ); }
         static bool   readRateAccumulator( Archive& archive, RateAccumulator& outAccumulator ) { return test::ReflectedMethod<bool( Archive&, RateAccumulator& )>::callStatic<StateIO>( kReadRateAccumulator, archive, outAccumulator ); }

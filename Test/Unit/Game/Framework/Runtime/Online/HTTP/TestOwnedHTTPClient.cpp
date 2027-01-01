@@ -1,7 +1,7 @@
 // OwnedHTTPClientTest — 소유 묶음의 TLS 등록 규칙(`OwnedHTTPClient::registerHostTLS`). 평문은 프로토콜을 협상하는 묶음만 TLS 없이 받고(개발 빌드의 루프백), https 는 프로토콜과 상관없이 신뢰 파일이 있어야 한다.
 #include "pch.h"
 
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 

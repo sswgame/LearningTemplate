@@ -3,7 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Math/RateAccumulator.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -27,7 +27,7 @@ SW_TEST_CASE( RateAccumulatorTest, CarriesTheFractionAcrossSteps )
         }
     }
     SW_EXPECT_EQUAL( 25, arrivalCount );
-    SW_EXPECT_TRUE( 0.0f <= arrival.getFraction() && arrival.getFraction() < 1.0f );
+    SW_EXPECT_TRUE( 0.0f <= arrival._fraction && arrival._fraction < 1.0f );
 
     RateAccumulator cost;
     int32           costTotal = 0;
@@ -38,7 +38,7 @@ SW_TEST_CASE( RateAccumulatorTest, CarriesTheFractionAcrossSteps )
     }
     SW_EXPECT_TRUE( MathUtil::abs( costTotal - 17 ) <= 1 );
     cost.reset();
-    SW_EXPECT_NEAR( 0.0f, cost.getFraction(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, cost._fraction, 1.0e-6f );
 }
 
 /** @brief [RateAccumulatorTest] 자식 역할: 비율 누적기에 2^24 를 넘게 쌓는다. 멈춰야 한다(넘긴 뒤에는 `takeOne` 이 1 을 빼도 값이 그대로라 고리가 끝나지 않는다). */
@@ -67,19 +67,19 @@ SW_TEST_CASE( RateAccumulatorTest, StaysWithinTheExactFloatRange )
     RateAccumulator atLimit;
     atLimit.add( RateAccumulator::kMaxFraction );
     SW_EXPECT_EQUAL( 16777216, atLimit.takeWhole() );
-    SW_EXPECT_EQUAL( 0.0f, atLimit.getFraction() );
+    SW_EXPECT_EQUAL( 0.0f, atLimit._fraction );
 
     RateAccumulator large;
     large.add( 1000000.75f ); // 2 진수로 정확하다
     SW_EXPECT_TRUE( large.takeOne() );
-    SW_EXPECT_EQUAL( 999999.75f, large.getFraction() ); // 상한 안에서는 1 을 빼면 값이 바뀐다
+    SW_EXPECT_EQUAL( 999999.75f, large._fraction ); // 상한 안에서는 1 을 빼면 값이 바뀐다
     SW_EXPECT_EQUAL( 999999, large.takeWhole() );
-    SW_EXPECT_EQUAL( 0.75f, large.getFraction() );
+    SW_EXPECT_EQUAL( 0.75f, large._fraction );
 
     RateAccumulator negative;
     negative.add( -2.5f );
     SW_EXPECT_EQUAL( -2, negative.takeWhole() ); // 0 쪽으로 자른다
-    SW_EXPECT_EQUAL( -0.5f, negative.getFraction() );
+    SW_EXPECT_EQUAL( -0.5f, negative._fraction );
 }
 
 SW_TEST_FILE_END()

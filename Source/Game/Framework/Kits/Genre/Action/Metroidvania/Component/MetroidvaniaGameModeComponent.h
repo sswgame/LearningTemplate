@@ -22,7 +22,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -454,7 +454,7 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{};
+        FixedTimestep _timestep{};
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{};
         PROPERTY( RuntimeState )

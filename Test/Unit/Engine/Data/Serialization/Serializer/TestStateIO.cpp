@@ -3,8 +3,9 @@
 #include "Core/Identity/IDAllocator.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Spatial/GridTopology.h"
-#include "Core/Time/FixedStepTimer.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
+#include "Core/Math/RateAccumulator.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -25,30 +26,30 @@ using namespace sw;
 // 누적기: 음수와 터무니없는 값을 거절한다(1e30 은 빼도 줄지 않아 소비 고리가 끝나지 않는다)(nogpu).
 
 /**
- * @brief [StateIOTest] 결함: 걸음 타이머가 음수만 보아, 터무니없는 누적 하나로 `FixedStepTimer::consume` 이 끝나지 않았다. 한 프레임 상한까지만 받고 값을 둔다
+ * @brief [StateIOTest] 결함: 걸음 누적기가 음수만 보아, 터무니없는 누적 하나로 `FixedTimestep::consume` 이 끝나지 않았다. 한 프레임 상한까지만 받고 값을 둔다
  */
-SW_TEST_CASE( StateIOTest, StepTimerRefusesAccumulatorPastOneFrame )
+SW_TEST_CASE( StateIOTest, FixedTimestepRefusesAccumulatorPastOneFrame )
 {
-    const auto readCrafted = []( float32 accumulator, sw::FixedStepTimer& inoutTimer )
+    const auto readCrafted = []( float32 accumulator, sw::FixedTimestep& inoutTimestep )
     {
         sw::Archive written;
         written << accumulator;
         sw::Archive reading( written.getData(), written.getSize() );
-        return StateIOTestAccess::readStepTimer( reading, inoutTimer );
+        return StateIOTestAccess::readFixedTimestep( reading, inoutTimestep );
     };
-    sw::FixedStepTimer timer( 0.05f, 0.25f );
-    SW_REQUIRE_TRUE( readCrafted( 0.03f, timer ) );
-    SW_EXPECT_NEAR( 0.03f, timer.getAccumulator(), 1.0e-6f );
-    SW_EXPECT_TRUE( readCrafted( 0.2f, timer ) ); // 걸음을 줄인 핫 리로드는 그대로 읽힌다
-    SW_EXPECT_TRUE( readCrafted( 0.03f, timer ) );
+    sw::FixedTimestep timestep( 0.05f, 0.25f );
+    SW_REQUIRE_TRUE( readCrafted( 0.03f, timestep ) );
+    SW_EXPECT_NEAR( 0.03f, timestep.getAccumulator(), 1.0e-6f );
+    SW_EXPECT_TRUE( readCrafted( 0.2f, timestep ) ); // 걸음을 줄인 핫 리로드는 그대로 읽힌다
+    SW_EXPECT_TRUE( readCrafted( 0.03f, timestep ) );
 
-    SW_EXPECT_FALSE( readCrafted( -0.1f, timer ) );
-    SW_EXPECT_FALSE( readCrafted( 0.26f, timer ) );
-    SW_EXPECT_FALSE( readCrafted( 1.0e30f, timer ) );
-    SW_EXPECT_FALSE( readCrafted( std::numeric_limits<float32>::quiet_NaN(), timer ) );
-    SW_EXPECT_NEAR( 0.03f, timer.getAccumulator(), 1.0e-6f );
+    SW_EXPECT_FALSE( readCrafted( -0.1f, timestep ) );
+    SW_EXPECT_FALSE( readCrafted( 0.26f, timestep ) );
+    SW_EXPECT_FALSE( readCrafted( 1.0e30f, timestep ) );
+    SW_EXPECT_FALSE( readCrafted( std::numeric_limits<float32>::quiet_NaN(), timestep ) );
+    SW_EXPECT_NEAR( 0.03f, timestep.getAccumulator(), 1.0e-6f );
 
-    sw::FixedStepTimer longStep( 2.0f, 0.25f ); // 걸음이 한 프레임 상한보다 길면 걸음까지 찬다
+    sw::FixedTimestep longStep( 2.0f, 0.25f ); // 걸음이 한 프레임 상한보다 길면 걸음까지 찬다
     SW_EXPECT_TRUE( readCrafted( 1.5f, longStep ) );
     SW_EXPECT_FALSE( readCrafted( 2.5f, longStep ) );
 }
@@ -67,13 +68,13 @@ SW_TEST_CASE( StateIOTest, RateAccumulatorRefusesWholeAmounts )
     };
     sw::RateAccumulator accumulator;
     SW_REQUIRE_TRUE( readCrafted( 0.5f, accumulator ) );
-    SW_EXPECT_NEAR( 0.5f, accumulator.getFraction(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, accumulator._fraction, 1.0e-6f );
 
     SW_EXPECT_FALSE( readCrafted( -0.1f, accumulator ) );
     SW_EXPECT_FALSE( readCrafted( 1.0f, accumulator ) );
     SW_EXPECT_FALSE( readCrafted( 1.0e30f, accumulator ) );
     SW_EXPECT_FALSE( readCrafted( std::numeric_limits<float32>::quiet_NaN(), accumulator ) ); // 범위 밖 비교(f < 0 || 1 <= f)는 NaN 을 통과시켰다
-    SW_EXPECT_NEAR( 0.5f, accumulator.getFraction(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, accumulator._fraction, 1.0e-6f );
 }
 
 /**

@@ -2,7 +2,7 @@
 
 #include "Core/Log/LogRecord.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"

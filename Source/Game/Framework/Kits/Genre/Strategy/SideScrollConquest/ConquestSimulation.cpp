@@ -82,7 +82,7 @@ namespace sw
         const ConquestRules&   rules   = catalog.getRules();
         _incomeTimer.start( rules._incomeInterval ); // 첫 수입 · 첫 웨이브도 한 간격 뒤다
         _waveTimer.start( rules._waveInterval );
-        _timer = FixedStepTimer( rules._fixedStep, 1.0f );
+        _timestep = FixedTimestep( rules._fixedStep, 1.0f );
         _resource.merge( rules._startResources );
         for ( const ConquestSiteDef& def : catalog.getSites() )
         {
@@ -123,7 +123,7 @@ namespace sw
 
     void ConquestSimulation::update( GameSeconds frameTime )
     {
-        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
+        for ( const StepSeconds stepTime : _timestep.consume( frameTime ) )
         {
             step( stepTime );
         }
@@ -359,7 +359,7 @@ namespace sw
             const bool bPlantedValid = unit._bPlanted == SW_FALSE || unit._pDef->_siegeRole == ConquestSiegeRole::Ladder;
             io.validate( 0 <= unit._team && unit._team < kConquestTeamCount && 0.0f < unit._health && unit._health <= unit._pDef->_health && unit._unitID != Unit::kNoUnit && bSquadValid && bPlantedValid );
         } );
-        io.reflected( *this ); // 판 수 칸(걸음 타이머, 경과, 수입 · 웨이브 타이머, 다음 병사 번호, 승패 깃발, 자원, 지휘관). 거점 · 건물 · 병사는 정의 포인터를 id 로 싣는 손 본문이다
+        io.reflected( *this ); // 판 수 칸(걸음 누적기, 경과, 수입 · 웨이브 타이머, 다음 병사 번호, 승패 깃발, 자원, 지휘관). 거점 · 건물 · 병사는 정의 포인터를 id 로 싣는 손 본문이다
         if ( io.isReading() && io.isOk() )
         {
             io.validate( isStateConsistent() );

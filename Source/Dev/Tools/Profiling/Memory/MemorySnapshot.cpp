@@ -7,6 +7,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/DateTime.h"
 #include "Core/Time/WallClock.h"
 
 #include "Dev/Tools/Profiling/Memory/MemoryDiffStatus.h"
@@ -317,7 +318,7 @@ namespace sw
 
     string MemorySnapshot::makeTimeLabel()
     {
-        utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
+        utf8 arrFileName[DateTime::kFileNameTextLength + 1];
         WallClock::getLocalCalendarNow().writeFileNameText( arrFileName ); // 바꾸지 못하면 0 날짜 이름이다(스크린샷 이름과 같은 규칙)
         return string{ arrFileName };
     }

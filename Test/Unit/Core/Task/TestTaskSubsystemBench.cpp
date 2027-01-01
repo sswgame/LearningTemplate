@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Task/TaskSubsystemTestAccess.h"

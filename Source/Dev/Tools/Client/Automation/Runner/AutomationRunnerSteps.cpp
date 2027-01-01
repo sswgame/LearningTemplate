@@ -823,7 +823,7 @@ namespace sw
          *        TAA 기록 · 노출 적응, 해당 없음은 막지 않는다)이 모두 설 때까지 붙잡습니다.
          * @return 섰으면 Run(이 프레임은 붙잡지 않고 붙잡기를 놓았다 — `waitUntilReady`), 아직이면 Hold, 정지 시한 · 벽시계 상한에 걸려 시나리오를 끝냈으면 Skip
          * @details 정지 시한은 그린 프레임(`RenderPresentCounter`)으로 센다. 장치를 다시 만드는 동안처럼 그리지 않는 프레임에는 조건이 나아갈 기회가 없다. 덮개와 에셋 일은 바깥 일(씬 로드 ·
-         *          워커 로드)이라 진척을 세지 않고 벽시계 상한(`kMaxRenderStableWall`)만 본다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로(`FrameClock::advance` 가
+         *          워커 로드)이라 진척을 세지 않고 벽시계 상한(`kMaxRenderStableWall`)만 본다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로(`FrameTimestep::advance` 가
          *          덮어쓴 시간을 실제 경과에도 쓴다) 덮개를 기다린 프레임 수는 실행마다 같다. 기다리는 동안 게임 시간을 멈추므로(`AutomationRunner::holdGameTimeUntilRenderStable`)
          *          게임이 옮기는 카메라 · 물체는 서 있고, TAA 는 같은 장면을 지터만 바꿔 쌓는다. 게임 시간 밖에서 움직이는 것이 있으면 TAA 조건의 진척(정지 프레임)이 0 에 머물러 정지 시한에 진다.
          *          움직임 자체(모션 벡터 · 잔상)를 찍는 사진은 `stability="Assets"` 로 찍는다. `<Screenshot stability="Render">` 와 `<WaitRenderStable/>` 가 같이 쓴다. 덮인 화면에서 값을 단언하거나

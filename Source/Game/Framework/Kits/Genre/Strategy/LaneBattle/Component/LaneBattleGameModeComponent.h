@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 
@@ -63,7 +63,7 @@ namespace sw
         uint8 _bPlayerBot{ 0 };
 
         PROPERTY( RuntimeState )
-        FixedStepTimer                   _timer{ LaneBattleMatch::kStep, 0.5f };
+        FixedTimestep                    _timestep{ LaneBattleMatch::kStep, 0.5f };
         BoundAssetRef<LaneBattleCatalog> _pCatalog{};
         PROPERTY( NoSave )
         LaneBattleMatch _match{};

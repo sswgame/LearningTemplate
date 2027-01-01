@@ -8,7 +8,7 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 

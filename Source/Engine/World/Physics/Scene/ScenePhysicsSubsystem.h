@@ -32,7 +32,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/World/Object/Component/SceneTransformWrite.h"
@@ -108,12 +108,12 @@ namespace sw
         /** @brief 이번 물리 프레임에 고정 스텝을 함께 도는 묶음 하나입니다(세계 · 빠른 시계마다). */
         struct StepGroup
         {
-            FixedStepTimer* _pTimer{ nullptr };
-            uint64*         _pLastStepSerial{ nullptr }; ///< 이 묶음이 마지막으로 돈 스텝의 번호(누적기와 함께 프레임을 넘긴다)
-            float32         _deltaTime{ 0.0f };          ///< 이 물리 프레임에 이 묶음에 흐른 게임 시간
-            uint32          _stepCount{ 0 };
-            uint16          _clock{ 0 };        ///< 이 묶음의 시계. 0 은 세계 묶음
-            bool            _bRunning{ false }; ///< 이 씬 걸음에 이 묶음의 시계가 드는가
+            FixedTimestep* _pTimestep{ nullptr };
+            uint64*        _pLastStepSerial{ nullptr }; ///< 이 묶음이 마지막으로 돈 스텝의 번호(누적기와 함께 프레임을 넘긴다)
+            float32        _deltaTime{ 0.0f };          ///< 이 물리 프레임에 이 묶음에 흐른 게임 시간
+            uint32         _stepCount{ 0 };
+            uint16         _clock{ 0 };        ///< 이 묶음의 시계. 0 은 세계 묶음
+            bool           _bRunning{ false }; ///< 이 씬 걸음에 이 묶음의 시계가 드는가
         };
         /** @brief 리플레이 키에 싣는 시계의 몫입니다. */
         struct SavedTime
@@ -157,7 +157,7 @@ namespace sw
 
         const vector<StepGroup>& getGroups() const { return _listStepGroup; }
         /** @brief 세계 묶음의 고정 스텝 누적기입니다. 스텝 크기 · 프레임당 상한은 설정 표에서 옵니다. */
-        const FixedStepTimer& getTimer() const { return _timer; }
+        const FixedTimestep& getTimestep() const { return _timestep; }
         /** @brief 지금까지 세계 시계의 바디가 돈 고정 스텝 수입니다(워커에 넘긴 스텝 포함). 빠른 객체 시계만 도는 추가 걸음은 세지 않습니다. */
         uint64 getStepCount() const { return _stepCount; }
         uint64 getStepSerial() const { return _stepSerial; }
@@ -166,21 +166,21 @@ namespace sw
 
     private:
         /** @brief 세계보다 빠른 객체 시계 하나의 고정 스텝 누적기입니다. 시계가 빨라질 때 세계 누적기를 베껴 시작합니다. */
-        struct ClockStepTimer
+        struct ClockTimestep
         {
-            FixedStepTimer _timer{};
-            uint16         _clock{ 0 };
-            uint64         _lastStepSerial{ 0 };
+            FixedTimestep _timestep{};
+            uint16        _clock{ 0 };
+            uint64        _lastStepSerial{ 0 };
         };
 
     private:
-        FixedStepTimer         _timer;
-        uint64                 _stepCount;       ///< 세계 묶음이 돈 고정 스텝 수
-        uint64                 _stepSerial;      ///< 모든 고정 스텝의 일련번호(빠른 시계만 도는 것 포함) — 자세 표시 · 이벤트의 스텝
-        uint64                 _worldStepSerial; ///< 세계 묶음이 마지막으로 돈 스텝의 일련번호
-        vector<ClockStepTimer> _listClockTimer;  ///< 빠른 시계마다의 누적기(`prepareGroups`)
-        vector<StepGroup>      _listStepGroup;   ///< 이번 물리 프레임의 묶음. 첫째가 세계 묶음
-        vector<uint16>         _listFastClock;   ///< 이번 물리 프레임의 빠른 시계(`FixedStepClockGroup` 이 빌려 본다)
+        FixedTimestep         _timestep;
+        uint64                _stepCount;         ///< 세계 묶음이 돈 고정 스텝 수
+        uint64                _stepSerial;        ///< 모든 고정 스텝의 일련번호(빠른 시계만 도는 것 포함) — 자세 표시 · 이벤트의 스텝
+        uint64                _worldStepSerial;   ///< 세계 묶음이 마지막으로 돈 스텝의 일련번호
+        vector<ClockTimestep> _listClockTimestep; ///< 빠른 시계마다의 누적기(`prepareGroups`)
+        vector<StepGroup>     _listStepGroup;     ///< 이번 물리 프레임의 묶음. 첫째가 세계 묶음
+        vector<uint16>        _listFastClock;     ///< 이번 물리 프레임의 빠른 시계(`FixedStepClockGroup` 이 빌려 본다)
     };
 
     /**

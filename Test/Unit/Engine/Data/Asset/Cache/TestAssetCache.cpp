@@ -4,7 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Data/Asset/Cache/AssetCache.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"

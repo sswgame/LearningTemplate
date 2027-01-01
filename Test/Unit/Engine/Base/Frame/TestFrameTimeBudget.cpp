@@ -2,7 +2,7 @@
 // 창 예산은 창마다 첫 일을 늘 하고, 걸린 일의 기다림과 프레임 시간 방식도 같은 정책을 따른다. nogpu.
 #include "pch.h"
 
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"

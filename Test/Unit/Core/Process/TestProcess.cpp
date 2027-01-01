@@ -12,6 +12,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"

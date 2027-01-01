@@ -18,7 +18,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
@@ -122,7 +122,7 @@ namespace sw
         /** @brief true 면 무대 투표 · 밴픽을 `advanceStep` 이 진행합니다(롤백 넷 세션이 입력으로 진행). */
         virtual bool isSetupExternal() const { return false; }
         /** @brief 격투 프레임 하나의 시간입니다. */
-        float32 getStepSeconds() const { return _timer.getStep().count(); }
+        float32 getStepSeconds() const { return _timestep.getStep().count(); }
         /** @brief `settle` 이 처리할 알림을 @p outListEvent 에 담습니다. 기본은 대전이 쌓은 알림을 비웁니다. */
         virtual void pollMatchEvents( vector<FightingEvent>& outListEvent );
 
@@ -170,7 +170,7 @@ namespace sw
         PROPERTY( CustomSave )
         optional<FightingMatch> _match; ///< 비어 있으면 판이 열리지 않았다. 읽을 때 같은 캐릭터로 새로 연다(`optionalValue`)
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{}; ///< 걸음 하나가 격투 프레임 하나(1/60 초)다
+        FixedTimestep _timestep{}; ///< 걸음 하나가 격투 프레임 하나(1/60 초)다
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

@@ -172,7 +172,7 @@ namespace sw
         , _bDesirabilityDirty{ SW_TRUE }
     {
         _listTile.assign( static_cast<size_t>( _topology.getCellCount() ), Tile{} );
-        _stepTimer = FixedStepTimer( _settings._fixedStep, CitySimulationInternal::kMaxFrameCatchUp );
+        _timestep = FixedTimestep( _settings._fixedStep, CitySimulationInternal::kMaxFrameCatchUp );
         _random.setSeed( _settings._randomSeed );
         _disasterRandom.setSeed( _settings._randomSeed + 1u );
     }
@@ -695,13 +695,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     float32 CitySimulation::update( GameSeconds frameTime, float32 timeScale )
     {
-        constexpr int32                 kMaxStepsPerFrame = 1024; // 한 프레임 상한이 5 초라 빨리 감기는 수백 걸음을 낸다. 배속 값이 깨져도 한 프레임이 끝없이 돌지 않게 그보다 넉넉히 자른다
-        const FixedStepTimer::StepRange stepRange         = _stepTimer.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame );
+        constexpr int32                kMaxStepsPerFrame = 1024; // 한 프레임 상한이 5 초라 빨리 감기는 수백 걸음을 낸다. 배속 값이 깨져도 한 프레임이 끝없이 돌지 않게 그보다 넉넉히 자른다
+        const FixedTimestep::StepRange stepRange         = _timestep.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame );
         for ( const StepSeconds stepTime : stepRange )
         {
             stepFixed( stepTime );
         }
-        return static_cast<float32>( stepRange.getCount() ) * _stepTimer.getStep().count();
+        return static_cast<float32>( stepRange.getCount() ) * _timestep.getStep().count();
     }
 
     void CitySimulation::stepFixed( StepSeconds step )
@@ -1107,7 +1107,7 @@ namespace sw
         if ( bKnown == false )
             return false;
         const optional<CityStepCount>& lastServed = house._listLastServed[static_cast<size_t>( serviceIndex )];
-        return lastServed.has_value() && _stepCount.getElapsedSince( *lastServed, _stepTimer.getStep() ).count() <= _settings._serviceDuration.toSecondsFloat32();
+        return lastServed.has_value() && _stepCount.getElapsedSince( *lastServed, _timestep.getStep() ).count() <= _settings._serviceDuration.toSecondsFloat32();
     }
 
     bool CitySimulation::hasReachedHouseLevel( const Building& house, int32 level ) const
@@ -1437,7 +1437,7 @@ namespace sw
             if ( io.validate( bLinksInRange ) && io.isReading() )
                 io.validate( CitySimulationInternal::isWalkerValid( walker, _listBuilding, _topology ) );
         } );
-        io.reflected( *this );           // 도시 수 칸 · 걸음 타이머 · 난수 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. 타일 · 건물 · 일꾼은 크기 맞춤 · 정의 포인터 · 행 번호 옮기기가 든 손 본문이다.
+        io.reflected( *this );           // 도시 수 칸 · 걸음 누적기 · 난수 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. 타일 · 건물 · 일꾼은 크기 맞춤 · 정의 포인터 · 행 번호 옮기기가 든 손 본문이다.
         io.validate( _wageDebt < 1.0f ); // 임금 빚은 정수 부분을 달마다 내어 1 아래이다(열린 상한이라 칸의 Max 로 적지 않는다)
         if ( io.isReading() == false )
             return;

@@ -16,7 +16,8 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -255,7 +256,7 @@ namespace sw
         /** @brief 남은 홀로 뒤집을 수 없게 앞선 쪽입니다. */
         optional<int32> findDecidedWinner() const;
         void            pushEvent( GolfEventType type, int32 value );
-        float32         getPhaseTime() const { return _stepCount.getElapsedSince( _phaseStartStep, _timer.getStep() ).count(); }
+        float32         getPhaseTime() const { return _stepCount.getElapsedSince( _phaseStartStep, _timestep.getStep() ).count(); }
         GolfPlayer&     getCurrentPlayer() { return _listPlayer[_current]; }
 
     private:
@@ -273,7 +274,7 @@ namespace sw
         uint8 _bBotsHeld;
 
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{};
+        FixedTimestep _timestep{};
         PROPERTY( RuntimeState )
         GolfStepCount _stepCount{};
         PROPERTY( RuntimeState )

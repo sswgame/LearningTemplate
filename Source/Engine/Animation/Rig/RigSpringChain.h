@@ -12,7 +12,7 @@
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Time/FixedTimestep.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -144,8 +144,8 @@ namespace sw
         /** @brief 이번 프레임 충돌체를 월드로 옮긴 사본이다(점이 월드, `_bone` 은 쓰지 않는다). 프레임 안에서 본이 움직이지 않으므로 스텝 · 입자마다 다시 옮기지 않는다. */
         vector<RigSpringCollider> _listWorldCollider;
         float3                    _lastRootPosition;
-        RateAccumulator           _stepAccumulator; ///< 쌓인 고정 스텝 수(분수는 다음 프레임으로 넘긴다)
-        float32                   _lastStep;        ///< 지난 시뮬레이션의 스텝 길이(초) — 입자 속도(`computeMaxSpeed`)를 낸다
+        FixedTimestep             _timestep; ///< 프레임 시간을 `RigSpringSettings::_fixedStep` 으로 나눈다(스텝에 못 미친 시간은 다음 프레임으로 넘긴다)
+        float32                   _lastStep; ///< 지난 시뮬레이션의 스텝 길이(초) — 입자 속도(`computeMaxSpeed`)를 낸다
         uint8                     _bInitialized;
     };
 } // namespace sw

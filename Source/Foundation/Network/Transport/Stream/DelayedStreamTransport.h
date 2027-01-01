@@ -19,7 +19,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Network/Transport/Stream/IStreamTransport.h"

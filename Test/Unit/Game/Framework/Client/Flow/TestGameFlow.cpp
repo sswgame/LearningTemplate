@@ -5,7 +5,7 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"

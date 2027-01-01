@@ -2,10 +2,9 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/SteamReceiptValidator.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/CalendarDate.h"
+#include "Core/Time/DateTime.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
@@ -105,12 +104,6 @@ namespace sw
             static constexpr size_t      kArrTimeFieldStart[kTimeFieldCount] = { 0, 5, 8, 11, 14, 17 };
             static constexpr size_t      kArrTimeFieldSize[kTimeFieldCount]  = { 4, 2, 2, 2, 2, 2 };
             static_assert( SW_COUNT_OF( kArrTimeSeparatorIndex ) == kTimeSeparators.size(), "구분 글자마다 자리가 하나다" );
-            // 칸마다의 위 끝입니다(아래 끝은 월 · 일이 1, 나머지가 0). 초는 윤초 60 을 받는다.
-            static constexpr int64 kMaxMonth  = 12;
-            static constexpr int64 kMaxDay    = 31;
-            static constexpr int64 kMaxHour   = 23;
-            static constexpr int64 kMaxMinute = 59;
-            static constexpr int64 kMaxSecond = 60;
 
             /** @brief 조회 · 보고서 주소가 같이 쓰는 인터페이스 이름입니다. */
             static const utf8* getInterfaceName( uint8 bSandbox )
@@ -180,33 +173,30 @@ namespace sw
             if ( text[Internal::kArrTimeSeparatorIndex[index]] != Internal::kTimeSeparators[index] )
                 return false;
         }
-        int64 arrTime[Internal::kTimeFieldCount]{};
+        int32 arrTime[Internal::kTimeFieldCount]{};
         for ( int32 index = 0; index < Internal::kTimeFieldCount; ++index )
         {
             const string_view field = text.substr( Internal::kArrTimeFieldStart[index], Internal::kArrTimeFieldSize[index] );
-            if ( isNumericID( field ) == false || StringUtil::parseInt64( field, arrTime[index] ) == false ) // 부호 · 공백을 받아 주는 `parseInt64` 앞에서 거른다
+            int64             value = 0;
+            if ( isNumericID( field ) == false || StringUtil::parseInt64( field, value ) == false ) // 부호 · 공백을 받아 주는 `parseInt64` 앞에서 거른다
                 return false;
+            arrTime[index] = static_cast<int32>( value ); // 많아야 네 자리다
         }
-        const bool bDateRangeOk = 1 <= arrTime[1] && arrTime[1] <= Internal::kMaxMonth && 1 <= arrTime[2] && arrTime[2] <= Internal::kMaxDay;
-        const bool bTimeRangeOk = arrTime[3] <= Internal::kMaxHour && arrTime[4] <= Internal::kMaxMinute && arrTime[5] <= Internal::kMaxSecond;
-        if ( bDateRangeOk == false || bTimeRangeOk == false )
-            return false;
-        const CalendarDate date{ arrTime[0], static_cast<int32>( arrTime[1] ), static_cast<int32>( arrTime[2] ) };
-        if ( date.isValid() == false )
+        const DateTime dateTime{
+            CalendarDate{ arrTime[0], arrTime[1], arrTime[2] },
+            arrTime[3], arrTime[4], arrTime[5]
+        };
+        if ( dateTime.isValid() == false )
             return false; // 그 달에 없는 날(02-31)이 다음 달로 넘어가 다른 시각이 되지 않게 한다
-        outTime = UnixMilliseconds{ ( date.toUnixDays() * constant::time::kSecondsPerDay + arrTime[3] * constant::time::kSecondsPerHour + arrTime[4] * constant::time::kSecondsPerMinute + arrTime[5] ) * constant::time::kMillisecondsPerSecond };
+        outTime = UnixMilliseconds{ dateTime.toUnixSeconds() * constant::time::kMillisecondsPerSecond };
         return true;
     }
 
     string SteamReceiptValidator::formatTime( UnixMilliseconds time )
     {
-        const int64                             totalSec = time.toSeconds();
-        const int64                             days     = MathUtil::floorDivide( totalSec, constant::time::kSecondsPerDay );
-        const int64                             secOfDay = totalSec - days * constant::time::kSecondsPerDay;
-        const CalendarDate                      date     = CalendarDate::fromUnixDays( days );
+        const DateTime                          dateTime = DateTime::fromUnixSeconds( time.toSeconds() );
         StringBuilder<constant::buffer::kMax64> text;
-        text.appendFormat( "%04d-%02d-%02dT%02d:%02d:%02d", date._year, date._month, date._day, secOfDay / constant::time::kSecondsPerHour, secOfDay % constant::time::kSecondsPerHour / constant::time::kSecondsPerMinute,
-                           secOfDay % constant::time::kSecondsPerMinute );
+        text.appendFormat( "%04d-%02d-%02dT%02d:%02d:%02d", dateTime._date._year, dateTime._date._month, dateTime._date._day, dateTime._hour, dateTime._minute, dateTime._second );
         return text.toString();
     }
 

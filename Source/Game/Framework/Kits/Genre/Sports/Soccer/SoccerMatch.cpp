@@ -35,7 +35,7 @@ namespace sw
     {
         _pCatalog = &catalog;
         _pBot     = &bot;
-        _timer    = FixedStepTimer{ constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultMaxFrameSeconds };
+        _timestep = FixedTimestep{ constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultMaxFrameSeconds };
         _random.setSeed( seed );
         _clock.initialize( catalog.getPeriod() );
 
@@ -57,7 +57,7 @@ namespace sw
             _world.addBox( float3{ -field._goalHalfWidth, field._goalHeight, minZ }, float3{ field._goalHalfWidth, field._roofHeight, maxZ }, field._wallSurface );
         }
 
-        _match.initialize( MatchRules{}, _timer.getStep() );
+        _match.initialize( MatchRules{}, _timestep.getStep() );
         _listSkill.clear();
         for ( const SportsTeamDef* const pTeam : { &home, &away } )
         {
@@ -94,7 +94,7 @@ namespace sw
 
     void SoccerMatch::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 index = 0; index < stepCount; ++index )
         {
             step();
@@ -167,7 +167,7 @@ namespace sw
     {
         if ( _match.getPhase() != MatchPhase::InProgress )
             return;
-        const StepSeconds stepTime = _timer.getStep();
+        const StepSeconds stepTime = _timestep.getStep();
         _stepCount.advance();
         _match.update();
         updateActivePlayers();
@@ -476,7 +476,7 @@ namespace sw
 
     void SoccerMatch::refreshPath()
     {
-        _pCatalog->getBall().predict( _ball, _world, _timer.getStep(), Duration::fromMilliseconds( kPathMilliseconds ), _listPath );
+        _pCatalog->getBall().predict( _ball, _world, _timestep.getStep(), Duration::fromMilliseconds( kPathMilliseconds ), _listPath );
         if ( _listPath.empty() )
             _listPath.push_back( _ball._position ); // 멈춘 공은 선 자리가 길이다
         _pathStartStep = _stepCount;
@@ -487,7 +487,7 @@ namespace sw
         const SoccerHandlingDef& handling  = _pCatalog->getHandling();
         const float3&            position  = _listPlayer[player]._body._position;
         const float32            speed     = computeMaxSpeed( player );
-        const float32            stepTime  = _timer.getStep().count();
+        const float32            stepTime  = _timestep.getStep().count();
         const int32              elapsed   = static_cast<int32>( _stepCount.getStepsSince( _pathStartStep ) );
         const int32              pathCount = static_cast<int32>( _listPath.size() );
         for ( int32 index = kPathStride - 1; index < pathCount; index += kPathStride )
@@ -625,7 +625,7 @@ namespace sw
         if ( input._bCurlHeld == SW_TRUE ) // 겨눈 기둥 밖으로 돌았다 안으로 휜다
             state._spin = float3::Up * ( aimX * getAttackSign( side ) >= 0.0f ? -shot._curlSpin : shot._curlSpin );
         const float32 seconds = float3::getDistance( from, to ) / MathUtil::lerp( shot._minSpeed, shot._maxSpeed, power );
-        state._velocity       = _pCatalog->getBall().computeTimedVelocity( from, to, state._spin, Duration::fromSeconds( seconds ), _timer.getStep() );
+        state._velocity       = _pCatalog->getBall().computeTimedVelocity( from, to, state._spin, Duration::fromSeconds( seconds ), _timestep.getStep() );
         launchBall( player, state );
         _bShotLive = SW_TRUE;
         _listPlayer[getKeeper( other )]._thinkTimer.start( _pBot->_reactionTime );

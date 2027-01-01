@@ -11,7 +11,7 @@
 #include "Core/Math/SecureRandom.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 

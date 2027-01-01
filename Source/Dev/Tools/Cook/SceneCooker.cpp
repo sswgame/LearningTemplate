@@ -11,7 +11,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/CookStage.h"

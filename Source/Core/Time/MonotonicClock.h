@@ -1,6 +1,6 @@
 /**
  * @file MonotonicClock.h
- * @brief 엔진의 단조 시계 하나입니다. 지금 시각(`MonotonicClock`)과 경과 시간(`Stopwatch`).
+ * @brief 엔진의 단조 시계 하나입니다. OS 시계를 읽는 구현은 이것뿐이고 `ClockReference::realTime()` 도 이것을 부릅니다. 경과는 `Stopwatch`(Stopwatch.h)로 잽니다.
  * @details OS 카운터(Windows QPC · Linux `CLOCK_MONOTONIC`)를 읽습니다(언리얼 `FPlatformTime::Seconds` · 유니티 `Time.realtimeSinceStartupAsDouble` 의 자리).
  *          엔진 코드에서 `std::chrono::steady_clock::now()` 를 직접 읽지 말고 이것을 씁니다. 시계가 하나여야 프로파일러 · 로그 ·
  *          기한이 같은 시각을 봅니다. 로거를 include 하지 않는 가벼운 헤더라 동시성 · 컨테이너 헤더에서도 씁니다.
@@ -11,7 +11,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
@@ -51,36 +50,5 @@ namespace sw
                 return counts;
             return ( counts / countsPerSecond ) * constant::time::kNanosecondsPerSecond + ( counts % countsPerSecond ) * constant::time::kNanosecondsPerSecond / countsPerSecond;
         }
-    };
-
-    /**
-     * @class Stopwatch
-     * @brief 만들 때(또는 `restart` · `lap` 때)부터 지난 시간을 잽니다. 구간 하나 · 구간마다의 길이(랩)를 잰다 — 프레임 시간 정책은 `FrameClock` 이다.
-     */
-    class Stopwatch
-    {
-    public:
-        /** @brief 지금부터 측정합니다. */
-        Stopwatch() noexcept
-            : _start{ MonotonicClock::now() }
-        {
-        }
-
-        /** @brief 기준을 지금으로 옮깁니다. */
-        void restart() noexcept { _start = MonotonicClock::now(); }
-
-        /** @brief 지난 시간입니다. 읽기만 하므로 몇 번 불러도 기준은 그대로다. 단위는 부르는 쪽이 `Duration::to…` 로 고른다. */
-        [[nodiscard]] Duration getElapsed() const noexcept { return MonotonicClock::now() - _start; }
-        /** @brief 지난 시간을 돌려주고 기준을 지금으로 옮깁니다. 단계마다 · 프레임마다의 길이(랩)를 잰다. 음수는 없다. */
-        Duration lap() noexcept
-        {
-            const MonotonicNanoseconds now     = MonotonicClock::now();
-            const Duration             elapsed = now - _start;
-            _start                             = now;
-            return elapsed > Duration::zero() ? elapsed : Duration::zero();
-        }
-
-    private:
-        MonotonicNanoseconds _start;
     };
 } // namespace sw

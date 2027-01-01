@@ -136,7 +136,7 @@ namespace sw
             addTriggered( s_reloadButton, SquadButton::Reload );
             const uint32                         heldMask  = pPawn->isNamedButtonDown( s_fireButton ) ? SquadInputRun::makeMask( SquadButton::Fire ) : 0;
             SquadGuildNetSessionComponent* const pGuildNet = _mode == SquadMode::GuildBoss ? findGuildSession() : nullptr;
-            const int32                          stepCount = _stepTimer.consume( frameTime ).getCount();
+            const int32                          stepCount = _timestep.consume( frameTime ).getCount();
             for ( int32 step = 0; step < stepCount && _trial.isRunning(); ++step )
             {
                 const uint32 buttonMask = heldMask | _pendingButtonMask;
@@ -199,7 +199,7 @@ namespace sw
     {
         _bCleared          = false;
         _pendingButtonMask = 0;
-        _stepTimer.reset();
+        _timestep.reset();
         if ( _trial.start( _setup, *_pWeapons, *_pProjectiles, modifiers, _seed, timeLimit ) == false )
         {
             SW_LOG_ERROR_ID( "SquadBattleDemo.StartFailed", "분대전을 열지 못했다. 분대 · 부위 · 무기 표를 확인한다" );

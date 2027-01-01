@@ -46,7 +46,7 @@ namespace sw
             return false;
         if ( _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, getSeed() ) == false )
             return false;
-        _timer.reset();
+        _timestep.reset();
         return applyPlayerBot() && _session.open( _match );
     }
 
@@ -68,7 +68,7 @@ namespace sw
             return;
         _session.applyRequests( _match );
         (void)applyPlayerBot(); // 자동 플레이는 판 도중에도 켜고 끈다. 끝난 판만 거절하고 그때는 이 함수가 오지 않는다
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             _match.step();

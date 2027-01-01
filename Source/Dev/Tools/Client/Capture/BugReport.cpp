@@ -18,6 +18,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Time/Deadline.h"
+#include "Core/Time/WallClock.h"
 
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
@@ -244,9 +245,9 @@ namespace sw
              * @brief `<root>/<yyyyMMdd-HHmmss>` 폴더를 만들고 경로를 돌려줍니다. 같은 이름이 이미 있으면 `-2`, `-3` … 을 붙입니다.
              * @return 만든 폴더 경로. 만들지 못하면 빈 문자열입니다.
              */
-            static AbsolutePath makeUniqueFolder( const AbsolutePath& root, const LocalCalendarTime& localTime )
+            static AbsolutePath makeUniqueFolder( const AbsolutePath& root, const DateTime& localTime )
             {
-                utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
+                utf8 arrFileName[DateTime::kFileNameTextLength + 1];
                 localTime.writeFileNameText( arrFileName );
                 // 같은 초에 다른 프로세스(병렬 실행)가 같은 이름을 고를 수 있다 — 만들기가 곧 자리 잡기다.
                 return FileUtil::reserveUniquePath( root.join( arrFileName ), {}, FileEntryType::Folder, BugReportInternal::kMaxSameSecondSuffix );

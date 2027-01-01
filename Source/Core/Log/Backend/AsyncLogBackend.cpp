@@ -16,6 +16,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/DateTime.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
@@ -51,11 +52,8 @@ namespace sw
         {
             static constexpr int64 kNoDateSecond = -1; ///< 아직 날짜를 푼 적이 없다
             int64                  _unixSeconds{ kNoDateSecond };
-            int32                  _year{ 0 };
-            int32                  _month{ 0 };
-            int32                  _day{ 0 };
-            int32                  _hour{ 0 };
-            utf8                   _arrDate[LocalCalendarTime::kDisplayTextLength + 1]{};
+            DateTime               _localTime{};
+            utf8                   _arrDate[DateTime::kDisplayTextLength + 1]{};
         };
 
         thread_local LogDateCache t_logDateCache{};
@@ -73,10 +71,7 @@ namespace sw
             struct DateText
             {
                 fixed_string<constant::buffer::kMax32> _text{};
-                int32                                  _year{ 0 };
-                int32                                  _month{ 0 };
-                int32                                  _day{ 0 };
-                int32                                  _hour{ 0 };
+                DateTime                               _localTime{};
             };
 
             /** @brief 사건의 시각 @p time 을 지역 달력 글로 바꿉니다. 같은 초 안에서는 스레드의 캐시를 재사용합니다. */
@@ -88,21 +83,13 @@ namespace sw
                 if ( unixSeconds != cache._unixSeconds )
                 {
                     // 로그 줄은 날짜를 못 바꿔도 남긴다 — 바꾸지 못한 시각(플랫폼 범위 밖)은 0 날짜로 찍혀 눈에 띈다.
-                    LocalCalendarTime localTime{};
-                    (void)WallClock::toLocalCalendar( unixSeconds, localTime );
-                    localTime.writeDisplayText( cache._arrDate ); // 칸마다 0 을 채운 고정 폭이라 줄을 글자 차례로 정렬해도 시간 차례다
+                    (void)WallClock::toLocalCalendar( unixSeconds, cache._localTime );
+                    cache._localTime.writeDisplayText( cache._arrDate ); // 칸마다 0 을 채운 고정 폭이라 줄을 글자 차례로 정렬해도 시간 차례다
                     cache._unixSeconds = unixSeconds;
-                    cache._year        = localTime._year;
-                    cache._month       = localTime._month;
-                    cache._day         = localTime._day;
-                    cache._hour        = localTime._hour;
                 }
                 // 밀리초는 줄마다 다르다 — 미룬 줄이 같은 초 안의 다른 줄보다 먼저 남았는지 글에서도 보인다(언리얼 로그 줄의 밀리초와 같다).
                 formatstring( dateText._text, "%#.%03d", cache._arrDate, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
-                dateText._year  = cache._year;
-                dateText._month = cache._month;
-                dateText._day   = cache._day;
-                dateText._hour  = cache._hour;
+                dateText._localTime = cache._localTime;
                 return dateText;
             }
 
@@ -635,10 +622,7 @@ namespace sw
         LogRecord record;
         record._level     = event._level;
         record._formatted = pFormattedBuffer;
-        record._year      = dateText._year;
-        record._month     = dateText._month;
-        record._day       = dateText._day;
-        record._hour      = dateText._hour;
+        record._localTime = dateText._localTime;
         if ( _outputSet.needsStructured() )
         {
             // 메시지만 UTF-8 이 아닐 수 있다(태그 · 파일은 소스의 글자 상수). 잘못된 바이트는 줄 전체와 같은 방식으로 바꾼다.

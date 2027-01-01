@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Editor/Base/EditorRefreshBudget.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"

@@ -3,6 +3,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"

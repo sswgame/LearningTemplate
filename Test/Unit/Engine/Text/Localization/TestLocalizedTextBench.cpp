@@ -7,7 +7,7 @@
 #include "pch.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Text/Localization/CultureInfo.h"
 #include "Engine/Text/Localization/LocalizedText.h"

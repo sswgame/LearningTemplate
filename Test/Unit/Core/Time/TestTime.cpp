@@ -1,8 +1,9 @@
 #include "pch.h"
 
 #include "Core/Diagnostics/ScopedTimer.h"
-#include "Core/Time/CalendarDate.h"
+#include "Core/Time/DateTime.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -166,6 +167,56 @@ SW_TEST_CASE( CalendarDateTest, UnixDaysRoundTrip )
     SW_EXPECT_FALSE( ( sw::CalendarDate{ 1900, 2, 29 }.isValid() ) );
     SW_EXPECT_FALSE( ( sw::CalendarDate{ 2024, 13, 1 }.isValid() ) );
     SW_EXPECT_FALSE( ( sw::CalendarDate{ 2024, 4, 31 }.isValid() ) );
+}
+
+/** @brief [DateTimeTest] 유닉스 초와 날짜 · 시각이 서로 되돌아온다. 1970 앞의 초도 그날의 시각(0 ~ 23 시)으로 나온다 */
+SW_TEST_CASE( DateTimeTest, UnixSecondsRoundTrip )
+{
+    SW_EXPECT_EQUAL( int64( 0 ), sw::DateTime{}.toUnixSeconds() );
+    const sw::DateTime beforeEpoch = sw::DateTime::fromUnixSeconds( -1 );
+    SW_EXPECT_EQUAL( int64( 1969 ), beforeEpoch._date._year );
+    SW_EXPECT_EQUAL( 23, beforeEpoch._hour );
+    SW_EXPECT_EQUAL( 59, beforeEpoch._minute );
+    SW_EXPECT_EQUAL( 59, beforeEpoch._second );
+    for ( int64 seconds = -5000000000; seconds < 5000000000; seconds += 12345677 )
+    {
+        const sw::DateTime dateTime = sw::DateTime::fromUnixSeconds( seconds );
+        SW_REQUIRE_EQUAL( seconds, dateTime.toUnixSeconds() );
+        SW_REQUIRE_TRUE( dateTime.isValid() );
+    }
+}
+
+/** @brief [DateTimeTest] 시 · 분 · 초와 날짜가 모두 범위 안이어야 맞는 값이다. 윤초(60)는 받고 다음 분의 0 초와 같은 유닉스 시각이 된다 */
+SW_TEST_CASE( DateTimeTest, IsValidChecksEveryFieldAndAllowsLeapSecond )
+{
+    const sw::CalendarDate date{ 2016, 12, 31 };
+    const sw::DateTime     secondSixty{ date, 23, 59, 60 };
+    SW_EXPECT_TRUE( secondSixty.isValid() );
+    SW_EXPECT_EQUAL( ( sw::DateTime{ sw::CalendarDate{ 2017, 1, 1 }, 0, 0, 0 }.toUnixSeconds() ), secondSixty.toUnixSeconds() );
+    SW_EXPECT_FALSE( ( sw::DateTime{ date, 24, 0, 0 }.isValid() ) );
+    SW_EXPECT_FALSE( ( sw::DateTime{ date, 0, 60, 0 }.isValid() ) );
+    SW_EXPECT_FALSE( ( sw::DateTime{ date, 0, 0, 61 }.isValid() ) );
+    SW_EXPECT_FALSE( ( sw::DateTime{ date, -1, 0, 0 }.isValid() ) );
+    SW_EXPECT_FALSE( ( sw::DateTime{ sw::CalendarDate{ 2026, 2, 31 }, 0, 0, 0 }.isValid() ) );
+}
+
+/**
+ * @brief [DateTimeTest] 글 두 꼴은 칸마다 0 을 채운 고정 폭이다
+ * @details 로그 줄 날짜가 `2026-1-5 3:4:5` 로 찍히면 글자 차례 정렬이 시간 차례와 어긋난다. 바꾸지 못한 0 날짜 · 음수 칸도 같은 길이다.
+ */
+SW_TEST_CASE( DateTimeTest, TextIsZeroPadded )
+{
+    const sw::DateTime dateTime{ sw::CalendarDate{ 2026, 1, 5 }, 3, 4, 5 };
+    utf8               arrFileName[sw::DateTime::kFileNameTextLength + 1];
+    utf8               arrDisplay[sw::DateTime::kDisplayTextLength + 1];
+    dateTime.writeFileNameText( arrFileName );
+    dateTime.writeDisplayText( arrDisplay );
+    SW_EXPECT_EQUAL( sw::string_view( arrFileName ), sw::string_view( "20260105-030405" ) );
+    SW_EXPECT_EQUAL( sw::string_view( arrDisplay ), sw::string_view( "2026-01-05 03:04:05" ) );
+
+    const sw::DateTime zeroDate{ sw::CalendarDate{ 0, 0, 0 }, -1, 0, 0 };
+    zeroDate.writeFileNameText( arrFileName );
+    SW_EXPECT_EQUAL( sw::string_view( arrFileName ), sw::string_view( "00000000-000000" ) );
 }
 
 SW_TEST_FILE_END()

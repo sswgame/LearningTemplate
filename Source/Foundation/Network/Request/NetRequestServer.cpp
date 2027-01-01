@@ -7,7 +7,7 @@
 #include "Core/Registry/StaticAutoRegister.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Request/NetRequestClient.h"

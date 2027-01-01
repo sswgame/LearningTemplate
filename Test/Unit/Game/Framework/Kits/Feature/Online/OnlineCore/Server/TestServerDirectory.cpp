@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePoint.h"
 #include "Core/Time/TimePointFwd.h"
 

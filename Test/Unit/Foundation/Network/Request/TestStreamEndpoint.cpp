@@ -2,7 +2,7 @@
 
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Foundation/Network/Request/StreamMessageEndpoint.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"

@@ -4,6 +4,7 @@
 
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/DateTime.h"
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -464,12 +465,9 @@ namespace sw::editor
 
     string AdminToolSubsystem::formatClock( UnixMilliseconds time )
     {
-        // 서버가 준 값이다 - 1970 앞의 시각에도 음수 칸이 나오지 않게 하루 안으로 접는다.
-        const int64                             secondOfDay = ( time.count() / constant::time::kMillisecondsPerSecond % constant::time::kSecondsPerDay + constant::time::kSecondsPerDay ) % constant::time::kSecondsPerDay;
+        const DateTime                          dateTime = DateTime::fromUnixSeconds( time.toSeconds() ); // 서버가 준 값이다 - 1970 앞의 시각도 그날의 시각(0 ~ 23 시)으로 나온다
         StringBuilder<constant::buffer::kMax32> text;
-        text.appendFormat( "%02d:%02d:%02d", static_cast<int32>( secondOfDay / constant::time::kSecondsPerHour ),
-                           static_cast<int32>( secondOfDay % constant::time::kSecondsPerHour / constant::time::kSecondsPerMinute ),
-                           static_cast<int32>( secondOfDay % constant::time::kSecondsPerMinute ) );
+        text.appendFormat( "%02d:%02d:%02d", dateTime._hour, dateTime._minute, dateTime._second );
         return text.toString();
     }
 

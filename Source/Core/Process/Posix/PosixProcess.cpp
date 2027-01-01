@@ -10,7 +10,7 @@
 #if defined( SW_PLATFORM_POSIX )
     #include "Core/Process/Posix/ScopedPipeSignalBlock.h"
 #endif
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #if defined( SW_PLATFORM_POSIX )

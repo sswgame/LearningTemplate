@@ -269,7 +269,7 @@ namespace sw
         , _match{}
         , _pCatalog{ &catalog }
         , _bStarted{ SW_FALSE }
-        , _timer{ settings._fixedStep, constant::time::kDefaultMaxFrameSeconds }
+        , _timestep{ settings._fixedStep, constant::time::kDefaultMaxFrameSeconds }
     {
         _match.initialize( MatchRules{}, StepSeconds{ _settings._fixedStep } );
         _killer._pDef = &killer;
@@ -413,7 +413,7 @@ namespace sw
     {
         if ( _bStarted == SW_FALSE )
             return;
-        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
+        for ( const StepSeconds stepTime : _timestep.consume( frameTime ) )
         {
             step( stepTime );
         }

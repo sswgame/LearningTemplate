@@ -1,5 +1,5 @@
 /**
- * @file IClock.h
+ * @file Clock.h
  * @brief 시각을 직접 읽지 않고 받아 쓰는 객체의 시계입니다 — 계약(`IClock`), 손으로 미는 구현(`ManualClock`), 받아 드는 값(`ClockReference`).
  * @details 매 틱 `now` 인자를 받는 서비스는 시계가 필요 없다. 이것은 틱 밖에서도 시각을 읽는 객체(임시 저장소의 만료 · 요청 시한 ·
  *          다시 연결 백오프, I/O 스레드)가 받는다. 그 객체는 `ClockReference` 를 받고, 운영은 `ClockReference::realTime()`, 테스트는 `ManualClock` 을 주고 손으로 민다 — 실제로 잠들지 않는다.

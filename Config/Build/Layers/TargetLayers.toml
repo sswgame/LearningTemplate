@@ -49,7 +49,7 @@ server = ["Host/App", "Game/Framework", "Game/Samples", "Programs"]
 # 연 RHI 헤더는 아래 `[allow]` 의 값 열거 하나다.
 # 디버그 그리기(`Engine/Rendering/Graphics/DebugDraw`)도 보지 않는다 — 모습을 디버그 선으로 내면 그리기가 없는 배포에서 판이 사라진다. 모습은 프리팹(`PrefabViewPool` · `PrefabPool`)으로 보이고,
 # 게임의 개발 전용 `Dev/` 만 아래 `[devAllow]` 가 연다(언리얼 `ENABLE_DRAW_DEBUG` 가 배포에서 그리기를 빼는 자리 — 여기는 include 자체를 막는다).
-# OS 시계(`Core/Time/MonotonicClock.h`, 헤더 한 장)도 보지 않는다. 게임 시한은 `ClockReference`(엔진 시계 `DeterministicRunSubsystem::getClock` · 생성자로 받은 시계)로 읽어
+# OS 시계(`Core/Time/MonotonicClock.h`, 그것을 include 하는 `Stopwatch.h` 도 함께 막힌다)도 보지 않는다. 게임 시한은 `ClockReference`(엔진 시계 `DeterministicRunSubsystem::getClock` · 생성자로 받은 시계)로 읽어
 # 테스트 · 결정적 실행이 시각을 고정하고, 실제 스레드 · 소켓을 기다리는 시한과 측정은 실제 시계(`ClockReference::realTime()`)를 이름으로 고른다(언리얼 `FApp::GetCurrentTime` 자리).
 gameframework = ["Game/Samples", "Programs", "Game/Framework/Kits", "Engine/Rendering/Graphics/RHI", "Engine/Rendering/Graphics/Shader", "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h", "Engine/Rendering/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
 # 키트는 개발 칸(`Dev`) 전체를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`Dev/Features/<키트>`)이다.

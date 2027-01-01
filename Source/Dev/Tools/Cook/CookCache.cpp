@@ -8,7 +8,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Base/PathRemovalType.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

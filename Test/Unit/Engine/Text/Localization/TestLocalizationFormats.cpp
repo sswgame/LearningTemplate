@@ -118,16 +118,9 @@ namespace
         }
 
         /** @brief UTC 날짜 · 시각의 유닉스 시각(초)입니다. */
-        static int64 makeUnixSeconds( int32 year, uint8 month, uint8 day, uint8 hour, uint8 minute, uint8 second )
+        static int64 makeUnixSeconds( int32 year, int32 month, int32 day, int32 hour, int32 minute, int32 second )
         {
-            sw::TextDateTime value;
-            value._year   = year;
-            value._month  = month;
-            value._day    = day;
-            value._hour   = hour;
-            value._minute = minute;
-            value._second = second;
-            return sw::TimeZoneInfo::computeUnixSeconds( value );
+            return sw::DateTime{ sw::CalendarDate{ year, month, day }, hour, minute, second }.toUnixSeconds();
         }
 
         static int32 offsetAt( const utf8* pZone, int64 unixSeconds )
@@ -452,21 +445,21 @@ SW_TEST_CASE( TimeZoneTest, FixedOffsetConversion )
     SW_REQUIRE_NOT_NULL( pUTC );
     const int64            utc   = LocalizationFormatsTestInternal::makeUnixSeconds( 2026, 12, 31, 20, 30, 15 );
     const sw::TextDateTime local = sw::TimeZoneInfo::convertUnixMilliseconds( utc * 1000 + 999, *pSeoul );
-    SW_EXPECT_EQUAL( 2027, local._year ); // 날짜가 넘어간다
-    SW_EXPECT_EQUAL( uint8( 1 ), local._month );
-    SW_EXPECT_EQUAL( uint8( 1 ), local._day );
-    SW_EXPECT_EQUAL( uint8( 5 ), local._hour );
-    SW_EXPECT_EQUAL( uint8( 30 ), local._minute );
-    SW_EXPECT_EQUAL( uint8( 15 ), local._second );
+    SW_EXPECT_EQUAL( int64( 2027 ), local._dateTime._date._year ); // 날짜가 넘어간다
+    SW_EXPECT_EQUAL( 1, local._dateTime._date._month );
+    SW_EXPECT_EQUAL( 1, local._dateTime._date._day );
+    SW_EXPECT_EQUAL( 5, local._dateTime._hour );
+    SW_EXPECT_EQUAL( 30, local._dateTime._minute );
+    SW_EXPECT_EQUAL( 15, local._dateTime._second );
     SW_EXPECT_TRUE( local._bZoned );
     SW_EXPECT_EQUAL( int16( 540 ), local._utcOffsetMinutes );
 
     const sw::TextDateTime kolkata = sw::TimeZoneInfo::convertUnixMilliseconds( utc * 1000, *pKolkata );
-    SW_EXPECT_EQUAL( uint8( 2 ), kolkata._hour ); // 20:30 + 5:30 = 02:00
-    SW_EXPECT_EQUAL( uint8( 0 ), kolkata._minute );
+    SW_EXPECT_EQUAL( 2, kolkata._dateTime._hour ); // 20:30 + 5:30 = 02:00
+    SW_EXPECT_EQUAL( 0, kolkata._dateTime._minute );
 
     SW_EXPECT_NULL( zones.findZone( "Mars/Olympus" ) );
-    SW_EXPECT_EQUAL( utc, sw::TimeZoneInfo::computeUnixSeconds( sw::TimeZoneInfo::convertUnixMilliseconds( utc * 1000, *pUTC ) ) );
+    SW_EXPECT_EQUAL( utc, sw::TimeZoneInfo::convertUnixMilliseconds( utc * 1000, *pUTC )._dateTime.toUnixSeconds() );
 }
 
 /**
@@ -515,11 +508,11 @@ SW_TEST_CASE( TimeZoneTest, NegativeUnixTimeFloors )
     const sw::TimeZoneInfo* pUTC  = zones.findZone( "UTC" );
     SW_REQUIRE_NOT_NULL( pUTC );
     const sw::TextDateTime value = sw::TimeZoneInfo::convertUnixMilliseconds( -1, *pUTC );
-    SW_EXPECT_EQUAL( 1969, value._year );
-    SW_EXPECT_EQUAL( uint8( 12 ), value._month );
-    SW_EXPECT_EQUAL( uint8( 31 ), value._day );
-    SW_EXPECT_EQUAL( uint8( 23 ), value._hour );
-    SW_EXPECT_EQUAL( uint8( 59 ), value._second );
+    SW_EXPECT_EQUAL( int64( 1969 ), value._dateTime._date._year );
+    SW_EXPECT_EQUAL( 12, value._dateTime._date._month );
+    SW_EXPECT_EQUAL( 31, value._dateTime._date._day );
+    SW_EXPECT_EQUAL( 23, value._dateTime._hour );
+    SW_EXPECT_EQUAL( 59, value._dateTime._second );
 }
 
 /**
@@ -539,7 +532,7 @@ SW_TEST_CASE( TimeZoneTest, UnitedStatesDaylightSavingBoundaries )
     const sw::TimeZoneInfo* pNewYork = zones.findZone( "America/New_York" );
     SW_REQUIRE_NOT_NULL( pNewYork );
     const sw::TextDateTime summer = sw::TimeZoneInfo::convertUnixMilliseconds( Internal::makeUnixSeconds( 2026, 7, 4, 16, 0, 0 ) * 1000, *pNewYork );
-    SW_EXPECT_EQUAL( uint8( 12 ), summer._hour );
+    SW_EXPECT_EQUAL( 12, summer._dateTime._hour );
 }
 
 /**
@@ -583,7 +576,7 @@ SW_TEST_CASE( TimeZoneTest, OffsetTextAndFormatterIntegration )
     const sw::CultureInfo* pEnglish = cultures.findCulture( "en" );
     SW_REQUIRE_NOT_NULL( pEnglish );
     sw::TextDateTime wallClock;
-    wallClock._hour = 13;
+    wallClock._dateTime._hour = 13;
     SW_EXPECT_EQUAL( sw::string( "13 " ), pEnglish->formatDateTime( wallClock, "H z" ) ); // 시간대를 모르는 값은 z 가 비어 있다
 }
 
@@ -955,12 +948,7 @@ SW_TEST_CASE( CultureInfoTest, FormatsMatchTheHandParserForEveryShippedCulture )
     SW_REQUIRE_TRUE( listCode.empty() == false );
 
     sw::TextDateTime when;
-    when._year   = 2026;
-    when._month  = 3;
-    when._day    = 7;
-    when._hour   = 14;
-    when._minute = 5;
-    when._second = 9;
+    when._dateTime = sw::DateTime{ sw::CalendarDate{ 2026, 3, 7 }, 14, 5, 9 };
     sw::StringBuilder<sw::constant::buffer::kMax8192> text;
     for ( const sw::string& code : listCode )
     {

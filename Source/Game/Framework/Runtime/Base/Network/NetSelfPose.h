@@ -13,7 +13,7 @@
 #include "Core/Container/RingBuffer.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Network/Replication/ClientPrediction.h"
@@ -206,7 +206,7 @@ namespace sw
                 _bPredicted = SW_FALSE;
             }
             _smoother.update( frameTime.count() );
-            const int32 tickCount = _timer.consume( frameTime ).getCount();
+            const int32 tickCount = _timestep.consume( frameTime ).getCount();
             for ( int32 index = 0; index < tickCount; ++index )
             {
                 ++_tick;
@@ -216,7 +216,7 @@ namespace sw
                 (void)_prediction.record( _tick, move, _position ); // 틱은 하나씩 이어지고 번호가 뛰면 `restart` 가 기록을 비운다
             }
             // 틱이 차지 않은 프레임에도 움직인다
-            _shownPosition = isPredicted() ? simulate( _position, move, _timer.getAccumulator() ) : tracked;
+            _shownPosition = isPredicted() ? simulate( _position, move, _timestep.getAccumulator() ) : tracked;
         }
 
         /** @brief 이번 프레임에 그릴 내 자리입니다. 예측하지 않으면 @p tracked 에 남은 보정만 더합니다. */
@@ -241,7 +241,7 @@ namespace sw
     private:
         ClientPrediction<float2, float2> _prediction{}; ///< 키는 예측 틱, 입력 칸은 그 틱의 이동
         PredictionSmoother               _smoother{};
-        FixedStepTimer                   _timer{};
+        FixedTimestep                    _timestep{};
         float2                           _position;      ///< 마지막 틱의 자리
         float2                           _shownPosition; ///< 이번 프레임의 자리(보정 앞)
         uint32                           _tick;

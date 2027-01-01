@@ -98,22 +98,22 @@
 
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
-| 지역 시각을 글로(파일 이름 · 로그 · 보고) | `LocalCalendarTime::writeFileNameText` · `writeDisplayText` | Core/Time/WallClock.h | 손 서식, 0 을 안 채우는 서식(글자 차례가 시간 차례와 어긋난다) |
+| 지역 시각을 글로(파일 이름 · 로그 · 보고) | `WallClock::getLocalCalendarNow` · `toLocalCalendar` 가 준 `DateTime` 의 `writeFileNameText` · `writeDisplayText` | Core/Time/WallClock.h · DateTime.h | 손 서식, 0 을 안 채우는 서식(글자 차례가 시간 차례와 어긋난다) |
 | 게임 시간 쿨다운 · 지속 · 반복 간격 · 진행률 | `Countdown`(= `CountdownT<GameClockTag>`), 진행률 `getProgress( 전체 길이 )` | Core/Time/Countdown.h | `x -= dt` 손 루프, 전체 길이를 상태에 다시 적기, `getRemaining() / total` |
 | 조건이 맞는 동안 간격마다 한 번(자동 발사 · 회복) | `Countdown::updateRepeat`(늦은 만큼 다음 간격에 잇는다). 간격을 끝난 뒤 뽑거나 성공 때만 다시 걸면 `update` · `restart` | Core/Time/Countdown.h | `update` → `isFinished` → `start`(늦음을 버려 빈도가 프레임률에 매인다) |
-| 고정 스텝 시뮬레이션 돌기 | `for ( const StepSeconds stepTime : _timer.consume( frameTime ) )`(`FixedStepTimer::StepRange`), 수만 쓰면 `getCount()` | Core/Time/FixedStepTimer.h | 스텝 수를 받는 번호 `for` |
+| 고정 스텝 시뮬레이션 돌기 | `for ( const StepSeconds stepTime : _timestep.consume( frameTime ) )`(`FixedTimestep::StepRange`), 수만 쓰면 `getCount()` | Core/Time/FixedTimestep.h | 스텝 수를 받는 번호 `for` |
 | 프레임 시스템의 수명(사용자 수 세기) | `GameObjectManager::acquireFrameSystem<T>()` · `releaseFrameSystem<T>()` | Engine/World/Object/GameObject/GameObjectManager.h | 시스템마다 따로 둔 사용자 수 칸과 붙이기 · 떼기 |
-| 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(`getElapsed` · `getElapsedSince`), "아직 없음" 은 `optional<StepCount<TTag>>` | Core/Time/FixedStepTimer.h | `float32 _time += dt`, `-1e9` 마법값, `rebase` |
+| 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(`getElapsed` · `getElapsedSince`), "아직 없음" 은 `optional<StepCount<TTag>>` | Core/Time/StepCount.h | `float32 _time += dt`, `-1e9` 마법값, `rebase` |
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간 |
 | 프레임 훅이 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/Frame/EngineFrameListener.h | 맨 `float32`, 훅에서 `GameTimeScaleSubsystem` 다시 읽기 |
 | "이번 프레임에 N 까지" 나눠 하는 일의 예산(결정적 실행이면 무제한) | `FrameTimeBudget`(`fromDuration` · `fromMicroseconds`), 개수는 `FrameCountLimit::fromCount`. 나눌 수 없는 일(목록 다시 짓기 · 다시 모으기)을 창마다 예산까지만 하려면 `WindowedTimeBudget::refill`(창의 첫 일은 늘 한다), 에디터의 한 박자 늦어도 되는 갱신은 그 창 · 예산을 전역 변수로 묶은 `EditorRefreshBudget` | Engine/Base/Frame/FrameTimeBudget.h · Editor/Base/EditorRefreshBudget.h | 결정적 실행 깃발을 직접 읽어 예산 끄기, `(창 시작, 예산)` 손 묶음, "N 프레임마다" 손 카운터 |
 | 열쇠마다 벽시계 기한(거래 · 재접속 · 티켓 · 재시도)을 들고 된 것만 처리 | `DeadlineQueue<TKey>`(`set` · `setDeadline` · `takeDue`). 결과가 다른 기한은 큐를 나눈다. 기한을 저장소가 판정하는 줄은 `setDeadline` 으로 적는다(`set` 은 시계가 되돌아가면 다시 센다). 예 `MatchQueueLogic` | Game/Framework/Runtime/Online/Server/DeadlineQueue.h | 맵을 틱마다 훑기, `_nextDeadline` 칸 · 손 `deque`, 되돌아간 시계 손 판정. `UnixMilliseconds` 맵. 기한이 저장소에 있는 줄은 일찍 꺼내도 처리되지 않으므로 `setDeadline` 으로 적어 당기지 않는다 |
-| 읽을 시계를 받아 든다(테스트 `ManualClock`, 운영은 실제 단조 시계) | `ClockReference`(`ClockReference::realTime()`), 시한 `Deadline::after` | Core/Time/IClock.h · Deadline.h | 운영 시계 객체, `const IClock&` 멤버, `const IClock*` + nullptr 갈래, 시계 함수 포인터 |
-| 초당 분수 비율 → 정수 발생, 단위 길이로 센 걸음 | `RateAccumulator`(`add` · `takeWhole`) | Core/Time/RateAccumulator.h | 손 누적기, `while ( x >= 단위 )` |
-| 경과 시간 재기 · 단조 시각 | `Stopwatch`(`getElapsed` · `lap` · `restart`) · `MonotonicClock::now` · 재우기 `MonotonicClock::sleep`(게임 코드는 받은 시계나 `ClockReference::realTime()`). 끝에 로그 한 줄은 `ScopedTimer`, 한 번 도는 단계표는 `PhaseTimings` | Core/Time/MonotonicClock.h · Core/Diagnostics/ScopedTimer.h · PhaseTimings.h | `std::chrono::steady_clock::now()`, 손 시작 시각 빼기 |
+| 읽을 시계를 받아 든다(테스트 `ManualClock`, 운영은 실제 단조 시계) | `ClockReference`(`ClockReference::realTime()`), 시한 `Deadline::after` | Core/Time/Clock.h · Deadline.h | 운영 시계 객체, `const IClock&` 멤버, `const IClock*` + nullptr 갈래, 시계 함수 포인터 |
+| 초당 분수 비율 → 정수 발생, 단위 길이로 센 걸음 | `RateAccumulator`(`add` · `takeWhole`) | Core/Math/RateAccumulator.h | 손 누적기, `while ( x >= 단위 )` |
+| 경과 시간 재기 · 단조 시각 | `Stopwatch`(`getElapsed` · `lap` · `restart`) · `MonotonicClock::now` · 재우기 `MonotonicClock::sleep`(게임 코드는 받은 시계나 `ClockReference::realTime()`). 끝에 로그 한 줄은 `ScopedTimer`, 한 번 도는 단계표는 `PhaseTimings` | Core/Time/Stopwatch.h · MonotonicClock.h · Core/Diagnostics/ScopedTimer.h · PhaseTimings.h | `std::chrono::steady_clock::now()`, 손 시작 시각 빼기 |
 | 종료 단계가 어디서 멈췄는지 남기기 | `ShutdownPhaseLog::write( 주인, 단계 )`(단계가 끝날 때마다 `Shutdown.PhaseEnded` 한 줄). 서브시스템 목록은 `SubsystemTimingReport::enableTiming` 이 건다 | Core/Diagnostics/ShutdownPhaseLog.h | 단계 시간을 모아 끝에 한 줄(강제로 끝난 프로세스에 남지 않는다) |
 | 재시도 · 재접속 간격 | `ExponentialBackoff`(`takeDelay`, 성공하면 `reset`. 지터 포함) | Core/Algorithm/ExponentialBackoff.h | 손 두 배 늘리기(지터가 없어 한꺼번에 몰린다) |
-| 날짜 ↔ 유닉스 일 수 | `CalendarDate::toUnixDays` · `fromUnixDays` | Core/Time/CalendarDate.h | 손 윤년 셈 |
+| 날짜 · 시각 ↔ 유닉스 초, 날짜 ↔ 유닉스 일 수 | `DateTime::toUnixSeconds` · `fromUnixSeconds` · `isValid`, 날짜만이면 `CalendarDate::toUnixDays` · `fromUnixDays` | Core/Time/DateTime.h | 손 윤년 셈, 하루 초를 시 · 분 · 초로 손으로 나누기, 시 · 분 · 초 손 범위 검사 |
 | 재생 커서가 이번 갱신에 문턱을 지났나 | `PlaybackSegment<T>::hasCrossed` | Engine/Animation/Core/PlaybackSegment.h | 손 범위 비교(역재생 · 끝점 열림이 갈린다) |
 | 겹쳐 도는 일이 진행 중이던 벽시계 시간 | `BusyTimeAccumulator` · `ScopedBusyTime` | Core/Diagnostics/BusyTimeAccumulator.h | 일마다 잰 시간의 합(병렬이면 부푼다) |
 

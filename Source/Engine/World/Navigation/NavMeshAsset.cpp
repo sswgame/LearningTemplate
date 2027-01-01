@@ -9,7 +9,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"

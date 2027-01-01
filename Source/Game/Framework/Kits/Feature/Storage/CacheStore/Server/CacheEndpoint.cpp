@@ -6,7 +6,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 

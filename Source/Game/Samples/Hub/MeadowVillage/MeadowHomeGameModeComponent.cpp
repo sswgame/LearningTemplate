@@ -74,7 +74,7 @@ namespace sw
         Duration _stepInterval;
 
         PROPERTY( NoSave )
-        Countdown _stepTimer; ///< 다음 단계까지 남은 시간
+        Countdown _stepCountdown; ///< 다음 단계까지 남은 시간
         PROPERTY( RuntimeState, Min = 0 )
         int32 _nextStep{ 0 };
         PROPERTY( NoSave )
@@ -89,7 +89,7 @@ namespace sw
     MeadowHomeGameModeComponent::MeadowHomeGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _stepInterval{ Duration::fromMilliseconds( 250 ) }
-        , _stepTimer{}
+        , _stepCountdown{}
         , _bClaimSent{ SW_FALSE }
         , _bGaveUp{ SW_FALSE }
         , _bVisitSent{ SW_FALSE }
@@ -117,7 +117,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MeadowHome.PlotMissing", "[Meadow] the home director needs a HousingPlotComponent on the same object - the house cannot be built" );
             return false;
         }
-        _stepTimer.start( _stepInterval ); // 첫 단계도 한 간격 뒤다
+        _stepCountdown.start( _stepInterval ); // 첫 단계도 한 간격 뒤다
         _bClaimSent = SW_FALSE;
         _bGaveUp    = SW_FALSE;
         _bVisitSent = SW_FALSE;
@@ -135,7 +135,7 @@ namespace sw
         {
             const bool bWanted = bGuest == pPlot->isOpenToVisitors(); // 손님은 열린 부지를, 주인은 닫힌 부지를 본다
             const bool bIdle   = bWanted == false || _bVisitSent == SW_TRUE;
-            if ( bIdle || _stepTimer.updateRepeat( frameTime, _stepInterval, true ) == false )
+            if ( bIdle || _stepCountdown.updateRepeat( frameTime, _stepInterval, true ) == false )
                 return;
             _bVisitSent = SW_TRUE;
             (void)( bGuest ? pPlot->visit() : pPlot->setVisitOpen( true ) );
@@ -157,7 +157,7 @@ namespace sw
             SW_LOG_INFO_ID( "MeadowHome.PlotTaken", "[Meadow] the plot belongs to another player (%#) - this player does not build", EnumNameCache::getEnumName( pPlot->getLastResult() ) );
             return;
         }
-        if ( _stepTimer.updateRepeat( frameTime, _stepInterval, true ) == false )
+        if ( _stepCountdown.updateRepeat( frameTime, _stepInterval, true ) == false )
             return;
         const MeadowBuildStep& step = _listStep[static_cast<size_t>( _nextStep )];
         ++_nextStep;

@@ -16,10 +16,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/RateAccumulator.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
-#include "Core/Time/RateAccumulator.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/EngineFwd.h"
@@ -271,13 +271,13 @@ namespace sw
     /**
      * @class KinematicVehicleMotor
      * @brief 관성 이동 탈것의 몸입니다. 고정 걸음(권장 1/60)으로 `update` 를 부르거나 `advance` 에 프레임 시간을 넘깁니다.
-     * @details `advance` 는 안의 `FixedStepTimer` 가 프레임 시간을 고정 걸음으로 나누므로 프레임 속도와 상관없이 같은 결과가 나온다.
+     * @details `advance` 는 안의 `FixedTimestep` 가 프레임 시간을 고정 걸음으로 나누므로 프레임 속도와 상관없이 같은 결과가 나온다.
      *          한 걸음은 다음 순서로 진행한다(레일 모듈이면 `updateRail` 하나).
      *          땅 표면, 앞 속도(구동 · 브레이크 · 후진 · 부스트 · 상한), 바깥 힘(경사 · 구름 · 공기 — `InertiaSettings`), 드리프트, 조향(yaw)을 차례로 처리한다.
      *          그다음 새 방향으로 속도를 나눠 옆 성분을 접지(그립 × 표면 그립 배율)로 줄이고, 점프 · 중력 · 착지(호버면 용수철)를 처리한 뒤 위치를 갱신한다.
      *          드리프트는 버튼을 누른 채 조향하면 그 방향으로 시작한다. 시간이 쌓이면 미니터보 단계가 오르고, 버튼을 떼면 단계만큼 부스트한다.
      *          드리프트하는 동안 니트로 게이지가 차서 1 이 될 때마다 니트로가 하나 생기며(최대 `_maxNitroCount`), `_bBoostPressed` 로 쓴다.
-     *          상태는 리플렉션 상태 칸(`StateIO::reflected`)이다. 걸음 타이머 · 부스트(`FixedStepTimer` · `Countdown`)는 값 형식의 상태 코덱으로 실린다.
+     *          상태는 리플렉션 상태 칸(`StateIO::reflected`)이다. 걸음 누적기 · 부스트(`FixedTimestep` · `Countdown`)는 값 형식의 상태 코덱으로 실린다.
      */
     REFLECT()
     class SW_GAME_API KinematicVehicleMotor
@@ -368,7 +368,7 @@ namespace sw
         PROPERTY( NoSave )
         NotificationBuffer<KinematicVehicleEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{ constant::time::kDefaultFixedStepSeconds, 0.25f };
+        FixedTimestep _timestep{ constant::time::kDefaultFixedStepSeconds, 0.25f };
         PROPERTY( RuntimeState, Min = 0 )
         float32               _glideGravity{ 0.0f }; ///< 활공 중의 낙하 중력(0 이면 활공이 아니다)
         const IVehicleGround* _pGround;

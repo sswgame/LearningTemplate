@@ -22,7 +22,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -407,7 +407,7 @@ namespace sw
         PROPERTY( NoSave )
         BattleRoyaleFlightPath _flightPath; ///< 씨앗과 카탈로그로 정해진다 — 싣지 않는다
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{};
+        FixedTimestep _timestep{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( CustomSave )

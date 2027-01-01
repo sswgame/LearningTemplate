@@ -213,7 +213,7 @@ namespace
             sw::Archive block;
             sw::StateIO io( block );
             io.reflected( reflected );
-            // 첫 칸은 걸음 타이머(`StateIO::writeStepTimer` 와 같은 float 하나)다. 거절할 값(음수)도 쓰려고 타이머를 거치지 않고 머리(판 uint32 + 배치 해시 uint64) 뒤 자리를 덮는다
+            // 첫 칸은 걸음 누적기(`StateIO::writeFixedTimestep` 와 같은 float 하나)다. 거절할 값(음수)도 쓰려고 타이머를 거치지 않고 머리(판 uint32 + 배치 해시 uint64) 뒤 자리를 덮는다
             sw::vector<uint8> bytes;
             block.writeData( bytes );
             sw::Memory::copy( bytes.data() + sizeof( uint32 ) + sizeof( uint64 ), &_accumulator, sizeof( _accumulator ) );

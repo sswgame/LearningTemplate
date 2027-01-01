@@ -274,7 +274,7 @@ namespace sw
     void SequencePlayer::serializeState( StateIO& io )
     {
         int64         position   = _positionTicks;
-        float32       tickCarry  = _tickCarry.getFraction();
+        float32       tickCarry  = _tickCarry._fraction;
         int32         rangeStart = _rangeStart;
         int32         rangeEnd   = _rangeEnd;
         PlayDirection direction  = _direction;

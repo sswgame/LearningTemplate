@@ -17,7 +17,8 @@
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -333,7 +334,7 @@ namespace sw
 
         int32        getFieldingSide() const { return SportsSide::getOther( getBattingSide() ); }
         const Skill& getSkill( int32 side, int32 player ) const { return _listSkill[side * kTeamSize + player]; }
-        float32      getPhaseTime() const { return _stepCount.getElapsedSince( _phaseStartStep, _timer.getStep() ).count(); }
+        float32      getPhaseTime() const { return _stepCount.getElapsedSince( _phaseStartStep, _timestep.getStep() ).count(); }
         float32      computeDefenderSpeed( int32 defender ) const;
         /** @brief 수비가 땅 자리 @p point 에 닿는 가장 짧은 시간(초)입니다. @p excluded 는 뺀다. */
         float32 computeReachTime( const float3& point, int32 excluded ) const;
@@ -359,7 +360,7 @@ namespace sw
         uint8 _bBotsHeld;
 
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{};
+        FixedTimestep _timestep{};
         PROPERTY( RuntimeState )
         BaseballStepCount _stepCount{};
         PROPERTY( RuntimeState )

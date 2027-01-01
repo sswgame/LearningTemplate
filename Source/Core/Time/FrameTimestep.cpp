@@ -1,68 +1,49 @@
 #include "pch.h"
 
-#include "Core/Time/FrameClock.h"
+#include "Core/Time/FrameTimestep.h"
 
 #include "Core/Math/MathUtil.h"
 
 namespace sw
 {
-    FrameClock::FrameClock()
-        : _clock{ ClockReference::realTime() }
-        , _previousTime{ 0 }
-        , _params{}
-        , _stepTimer{}
-        , _gameStepTimer{ 1.0f, 1.0f }
-        , _frameDelta{}
-        , _frameScale{ 1.0f }
-        , _pendingStepCount{ 0 }
-        , _bStepCapped{ SW_FALSE }
-    {
-    }
-
-    FrameClock::FrameClock( const Params& params )
-        : FrameClock{ params, ClockReference::realTime() }
-    {
-    }
-
-    FrameClock::FrameClock( const Params& params, ClockReference clock )
+    FrameTimestep::FrameTimestep( ClockReference clock )
         : _clock{ clock }
         , _previousTime{ 0 }
         , _params{}
-        , _stepTimer{}
-        , _gameStepTimer{ 1.0f, 1.0f }
+        , _fixedTimestep{}
+        , _gameTimestep{ 1.0f, 1.0f }
         , _frameDelta{}
         , _frameScale{ 1.0f }
         , _pendingStepCount{ 0 }
         , _bStepCapped{ SW_FALSE }
     {
-        configure( params );
     }
 
-    void FrameClock::configure( const Params& params )
+    void FrameTimestep::configure( const Params& params )
     {
         // 설정 로드가 범위(Min)를 이미 본다. 틀린 값은 모든 구성에서 멈춘다. 단언만 두면 단언 없는 구성이 앞 정책(처음이면 0)을 남겨 델타 0 으로 시간이 멈춘다.
-        // 시계 층(층 2)은 로그 아래라 아래 층 치명 오류를 쓴다(`FixedStepTimer::requireValidPolicy` 와 같다).
+        // 시계 층(층 2)은 로그 아래라 아래 층 치명 오류를 쓴다(`FixedTimestep::requireValidPolicy` 와 같다).
         const bool bValid = params._maxFrameDeltaTime > 0.0f && params._fixedDeltaTime > 0.0f && params._maxFixedStepPerFrame > 0 && params._maxGameStepPerFrame > 0;
         if ( bValid == false )
         {
-            SW_LOW_LEVEL_FATAL( "FrameClock needs positive time policy values (max delta %f, fixed step %f, max fixed steps %u, max game steps %u) - EngineConfig range checks should have rejected these",
+            SW_LOW_LEVEL_FATAL( "FrameTimestep needs positive time policy values (max delta %f, fixed step %f, max fixed steps %u, max game steps %u) - EngineConfig range checks should have rejected these",
                                 static_cast<float64>( params._maxFrameDeltaTime ), static_cast<float64>( params._fixedDeltaTime ), params._maxFixedStepPerFrame, params._maxGameStepPerFrame );
         }
         _params = params;
         // 한 프레임에 받는 시간을 스텝 상한만큼에서 자른다 — 넘친 시간을 남겨 다음 프레임이 더 많은 스텝을 요구하는 악순환(고정 스텝 스파이럴)을 막는다.
-        _stepTimer = FixedStepTimer( params._fixedDeltaTime, params._fixedDeltaTime * static_cast<float32>( params._maxFixedStepPerFrame ) );
+        _fixedTimestep = FixedTimestep( params._fixedDeltaTime, params._fixedDeltaTime * static_cast<float32>( params._maxFixedStepPerFrame ) );
     }
 
-    void FrameClock::start()
+    void FrameTimestep::start()
     {
-        SW_LOW_LEVEL_ASSERT( isConfigured(), "FrameClock::start before configure - read EngineConfig first" );
-        _stepTimer.reset();
-        _gameStepTimer.reset();
+        SW_LOW_LEVEL_ASSERT( isConfigured(), "FrameTimestep::start before configure - read EngineConfig first" );
+        _fixedTimestep.reset();
+        _gameTimestep.reset();
         _pendingStepCount = 0;
         _previousTime     = _clock.now();
     }
 
-    FrameClock::Time FrameClock::advance( float32 timeScale, RealSeconds overrideFrameTime )
+    FrameTimestep::Time FrameTimestep::advance( float32 timeScale, RealSeconds overrideFrameTime )
     {
         const MonotonicNanoseconds now         = _clock.now();
         const Duration             elapsed     = now - _previousTime;
@@ -79,11 +60,11 @@ namespace sw
         if ( timeScale > 1.0f )
         {
             const int32 maxStepCount = bDeterministic ? std::numeric_limits<int32>::max() : static_cast<int32>( _params._maxGameStepPerFrame );
-            stepCount                = static_cast<uint32>( _gameStepTimer.consumeScaled( GameSeconds{ 1.0f }, timeScale, maxStepCount ).getCount() );
+            stepCount                = static_cast<uint32>( _gameTimestep.consumeScaled( GameSeconds{ 1.0f }, timeScale, maxStepCount ).getCount() );
         }
         else
         {
-            _gameStepTimer.reset();
+            _gameTimestep.reset();
         }
         _pendingStepCount = stepCount - 1;
 
@@ -93,20 +74,20 @@ namespace sw
         return frameTime;
     }
 
-    FrameClock::Time FrameClock::nextStep( float32 timeScale )
+    FrameTimestep::Time FrameTimestep::nextStep( float32 timeScale )
     {
-        SW_LOW_LEVEL_ASSERT( hasPendingStep(), "FrameClock::nextStep without a pending step" );
+        SW_LOW_LEVEL_ASSERT( hasPendingStep(), "FrameTimestep::nextStep without a pending step" );
         _pendingStepCount = timeScale == _frameScale ? _pendingStepCount - 1 : 0;
         return makeStep( GameSeconds{ _frameDelta.count() * MathUtil::clamp( timeScale, 0.0f, 1.0f ) } );
     }
 
-    FrameClock::Time FrameClock::makeStep( GameSeconds deltaTime )
+    FrameTimestep::Time FrameTimestep::makeStep( GameSeconds deltaTime )
     {
         Time frameTime{};
         frameTime._deltaTime      = deltaTime;
         frameTime._fixedDeltaTime = StepSeconds{ _params._fixedDeltaTime };
         // 상한을 넘긴 시간은 누적기가 버린다 — 시뮬레이션이 실시간보다 느려지는 쪽을 택한다.
-        frameTime._fixedStepCount = static_cast<uint32>( _stepTimer.consume( deltaTime ).getCount() );
+        frameTime._fixedStepCount = static_cast<uint32>( _fixedTimestep.consume( deltaTime ).getCount() );
         return frameTime;
     }
 } // namespace sw

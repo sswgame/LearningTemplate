@@ -2,7 +2,7 @@
  * @file MechArenaSimulation.h
  * @brief 기체 대전 한 판(서버 권위)을 진행합니다. 조종사, 기체 덱, 이동(대시, 점프, 부유), 부스트 오버히트, 록온, 사격, 유도탄, 근접 콤보, 특수기, 다운치와 다운, 기상 무적, 경직, 넉백,
  *        변형, 스킬, 팀 전력 게이지, 리스폰, 기체 교체, 승패까지 다룹니다.
- * @details 고정 걸음(`FixedStepTimer`, 기본 60Hz로 근접 기술의 프레임과 같다)으로만 흐르므로 같은 입력이면 같은 결과가 나온다. 기반 클래스는 다음과 같이 쓴다.
+ * @details 고정 걸음(`FixedTimestep`, 기본 60Hz로 근접 기술의 프레임과 같다)으로만 흐르므로 같은 입력이면 같은 결과가 나온다. 기반 클래스는 다음과 같이 쓴다.
  *          - 체력, 다운치, 기상 무적은 `HealthStateMachine` 가 맡는다(poise 가 다운치이며, 0까지 깎이면 다운되고 붕괴 시간이 누운 시간이다).
  *          - 부스트는 과열형 `RegenGauge` 가 맡는다(쓰면 열이 오르고 최대에 닿으면 오버히트가 되며, 식을 때까지 대시, 점프, 부유가 잠긴다).
  *          - 록온은 `LockOnSelector`, 주무기는 `WeaponState`(탄은 `ProjectileCatalog`), 근접은 `MoveTimeline` 이 맡는다(캔슬 창이 다음 콤보 단을 연다).
@@ -22,7 +22,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -399,7 +399,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bEndReported{ SW_FALSE };
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{}; ///< 걸음은 `initialize` 가 설정에서 정하고, 상태는 남은 시간만 싣는다
+        FixedTimestep _timestep{}; ///< 걸음은 `initialize` 가 설정에서 정하고, 상태는 남은 시간만 싣는다
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{}; ///< 조종사 수 · 슬롯과 견주는 탄 검사는 조종사를 읽은 뒤 손 본문이 한다. 반사 본문의 끝 칸이라 테스트가 탄 줄을 본문 끝에서 잰다
     };

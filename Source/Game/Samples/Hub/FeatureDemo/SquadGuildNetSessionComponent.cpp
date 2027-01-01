@@ -3,7 +3,7 @@
 #include "Game/Samples/Hub/FeatureDemo/SquadGuildNetSessionComponent.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"

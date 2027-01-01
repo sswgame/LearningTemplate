@@ -18,7 +18,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -143,7 +143,7 @@ namespace sw
         PROPERTY( NoSave )
         CommandMoveRunner _moveRunner{}; ///< shortcut: 복원(되감기)하면 입력 버퍼 · 진행 기술이 빈다. 리플레이 판이 커맨드를 쓰면 상태 칸으로 올린다
         PROPERTY( NoSave )
-        FixedStepTimer _moveTimer{}; ///< 커맨드 걸음(60 Hz)
+        FixedTimestep _moveTimestep{}; ///< 커맨드 걸음(60 Hz)
         PROPERTY( NoSave )
         uint16 _pendingButtons{ 0 }; ///< 아직 커맨드 걸음에 싣지 않은 누름(비트 0 공격, 1 대시, 2 무기 교체)
         PROPERTY( RuntimeState )

@@ -21,7 +21,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -307,7 +308,7 @@ namespace sw
         PROPERTY( RuntimeState )
         TrampolineStepCount _stepCount{}; ///< 판이 돈 고정 걸음 수
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{};
+        FixedTimestep _timestep{};
         PROPERTY( RuntimeState )
         MatchState _match{}; ///< 사람 목록보다 먼저 읽히고, 손 본문이 읽은 뒤 인원 · 몸 상태와 맞춰 본다
     };

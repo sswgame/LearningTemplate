@@ -6,7 +6,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 
@@ -69,7 +69,7 @@ namespace sw
         uint8 _bPlayerBot{ 0 };
 
         PROPERTY( RuntimeState )
-        FixedStepTimer                     _timer{ AreaSurvivalMatch::kStep, 0.5f };
+        FixedTimestep                      _timestep{ AreaSurvivalMatch::kStep, 0.5f };
         BoundAssetRef<AreaSurvivalCatalog> _pCatalog{};
         BoundAssetRef<RecipeCatalog>       _pRecipes{};
         BoundAssetRef<LootCatalog>         _pLoot{};

@@ -74,19 +74,6 @@ namespace sw
                 const quaternion limited           = quaternion::rotateTowards( quaternion::Identity, swing, maxRadians );
                 return parent + float3::transform( animatedDirection, limited ) * length;
             }
-
-            /** @brief 쌓인 스텝 @p inoutAccumulator 에서 고정 스텝 수를 꺼냅니다. 상한(@p maxSubStep)을 넘는 시간은 버린다. 히치 뒤에 한꺼번에 따라잡느라 튀지 않게 하려는 것이다. */
-            static uint32 consumeSubSteps( RateAccumulator& inoutAccumulator, float32 deltaSeconds, float32 step, uint32 maxSubStep )
-            {
-                // 상한 하나 위에서 자른다 — 넘으면 어차피 버리고, 긴 멈춤 뒤의 큰 몫이 누적기 상한(2^24)에 닿지 않는다.
-                const float32 stepsDue = MathUtil::min( MathUtil::max( deltaSeconds, 0.0f ) / step, static_cast<float32>( maxSubStep ) + 1.0f );
-                inoutAccumulator.add( stepsDue );
-                const uint32 stepCount = static_cast<uint32>( inoutAccumulator.takeWhole() );
-                if ( stepCount <= maxSubStep )
-                    return stepCount;
-                inoutAccumulator.reset();
-                return maxSubStep;
-            }
         };
     } // namespace
 
@@ -97,7 +84,7 @@ namespace sw
         , _listLength{}
         , _listWorldCollider{}
         , _lastRootPosition{}
-        , _stepAccumulator{}
+        , _timestep{}
         , _lastStep{ 0.0f }
         , _bInitialized{ SW_FALSE }
     {
@@ -106,7 +93,7 @@ namespace sw
     void RigSpringChain::reset()
     {
         _bInitialized = SW_FALSE;
-        _stepAccumulator.reset();
+        _timestep.reset();
     }
 
     float32 RigSpringChain::computeMaxSpeed() const
@@ -184,13 +171,15 @@ namespace sw
         {
             _listPosition         = _listAnimated;
             _listPreviousPosition = _listAnimated;
-            _stepAccumulator.reset();
+            _timestep.reset();
             _bInitialized     = SW_TRUE;
             _lastRootPosition = root;
         }
 
-        const float32 step      = MathUtil::max( settings._fixedStep.toSecondsFloat32(), MathUtil::kLooseEpsilon );
-        const uint32  stepCount = RigSpringChainInternal::consumeSubSteps( _stepAccumulator, deltaSeconds, step, settings._maxSubStep );
+        // 스텝 상한을 넘는 시간은 버린다 — 히치 뒤에 한꺼번에 따라잡느라 튀지 않게 하려는 것이다. 한 프레임 시간은 그 상한보다 한 스텝 위에서 자른다(넘침을 `FixedTimestep` 이 알아보게).
+        const float32 step = MathUtil::max( settings._fixedStep.toSecondsFloat32(), MathUtil::kLooseEpsilon );
+        _timestep.configure( step, step * ( static_cast<float32>( settings._maxSubStep ) + 1.0f ) );
+        const uint32 stepCount = static_cast<uint32>( _timestep.consumeScaled( GameSeconds{ deltaSeconds }, 1.0f, static_cast<int32>( settings._maxSubStep ) ).getCount() );
 
         const float3 planeNormal = ( space._bPlanar == SW_TRUE ) ? float3::transformVector( space._planeNormal, worldFromModel ).normalized() : float3::Zero;
         // 입자마다 물성 — "joints" 가 있으면 그 값, 없으면 사슬 값 하나. 길이가 맞지 않는 데이터는 노드가 읽을 때 거른다(RigSpringChainNode::parse).

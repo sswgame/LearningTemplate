@@ -5,7 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"

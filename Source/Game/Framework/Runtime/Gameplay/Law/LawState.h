@@ -9,9 +9,9 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Identity/IDAllocator.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/RateAccumulator.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
-#include "Core/Time/RateAccumulator.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

@@ -5,7 +5,7 @@
 
 #include "Core/Time/Duration.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePointFwd.h"
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"

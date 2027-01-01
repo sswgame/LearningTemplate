@@ -90,7 +90,7 @@ namespace sw
         if ( _setup.initializeMatch( opened ) == false )
             return false;
         _match.emplace( std::move( opened ) );
-        _timer.reset();
+        _timestep.reset();
         _random = DeterministicRandom32( getSeed() );
         for ( FightingAIState& hand : _arrAIState )
         {
@@ -213,7 +213,7 @@ namespace sw
 
     float32 FightingGameModeComponent::computeSecondsRemaining() const
     {
-        return static_cast<float32>( requireMatch().getRoundFramesRemaining() ) * _timer.getStep().count();
+        return static_cast<float32>( requireMatch().getRoundFramesRemaining() ) * _timestep.getStep().count();
     }
 
     InputFrame FightingGameModeComponent::consumePlayerInput()
@@ -324,7 +324,7 @@ namespace sw
             updateDraft( frameTime, bAutoPlay );
             return;
         }
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             advanceStep( bAutoPlay );

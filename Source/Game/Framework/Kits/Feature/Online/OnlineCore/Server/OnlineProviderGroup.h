@@ -16,7 +16,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Network/HTTP/HTTP2Connection.h"
 

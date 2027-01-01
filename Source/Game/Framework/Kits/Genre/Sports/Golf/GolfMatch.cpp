@@ -39,9 +39,9 @@ namespace sw
     {
         _pCatalog = &catalog;
         _pBot     = &bot;
-        _timer    = FixedStepTimer{ constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultMaxFrameSeconds };
+        _timestep = FixedTimestep{ constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultMaxFrameSeconds };
         _random.setSeed( seed );
-        _match.initialize( MatchRules{}, _timer.getStep() );
+        _match.initialize( MatchRules{}, _timestep.getStep() );
         _turnOrder.initialize( TurnOrderMode::Rounds, _random.nextUint() );
         _listPlayer.assign( SportsSide::kCount, GolfPlayer{} );
         _listInput.assign( SportsSide::kCount, GolfInput{} );
@@ -66,7 +66,7 @@ namespace sw
 
     void GolfMatch::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 index = 0; index < stepCount; ++index )
         {
             step();
@@ -218,7 +218,7 @@ namespace sw
             return;
         }
         const GolfSwingDef& swing   = _pCatalog->getSwing();
-        const float32       seconds = _timer.getStep().count();
+        const float32       seconds = _timestep.getStep().count();
         if ( input._bClubPressed == SW_TRUE )
         {
             _shot._club = ( _shot._club + 1 ) % static_cast<int32>( _pCatalog->getClubs().size() );
@@ -303,7 +303,7 @@ namespace sw
     void GolfMatch::updateBall()
     {
         const GolfRules&     rules  = _pCatalog->getRules();
-        const GolfBallResult result = _course.advanceBall( _ball, _timer.getStep() );
+        const GolfBallResult result = _course.advanceBall( _ball, _timestep.getStep() );
         if ( result == GolfBallResult::Moving && getPhaseTime() < rules._ballTimeLimit.toSecondsFloat32() )
             return;
         GolfPlayer& player = getCurrentPlayer();
@@ -366,7 +366,7 @@ namespace sw
 
     void GolfMatch::updatePlan()
     {
-        const StepSeconds stepTime     = _timer.getStep();
+        const StepSeconds stepTime     = _timestep.getStep();
         const float32     limitSeconds = _pCatalog->getRules()._ballTimeLimit.toSecondsFloat32();
         for ( int32 count = 0; count < _pCatalog->getPlan()._ballStepCount && _plan._bDone == SW_FALSE; ++count )
         {

@@ -1144,7 +1144,7 @@ SW_TEST_CASE( KartGhostTest, SerializeRoundTripAndRejection )
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, 0.0f, 0.0f, 0 ) ) );
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, -0.1f, 0.0f, 0 ) ) );
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, std::numeric_limits<float32>::quiet_NaN(), 0.0f, 0 ) ) );
-    // 결함: 0 에 가까운 양수 걸음을 받아, 재생의 고정 걸음 타이머가 한 프레임에 수십억 걸음을 돌며 멈췄다
+    // 결함: 0 에 가까운 양수 걸음을 받아, 재생의 고정 걸음 누적기가 한 프레임에 수십억 걸음을 돌며 멈췄다
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, std::numeric_limits<float32>::denorm_min(), 0.0f, 0 ) ) );
     SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, sw::KartGhost::kMinStep * 0.5f, 0.0f, 0 ) ) );
     SW_EXPECT_TRUE( read( KartTestUtil::writeGhostHead( ghostFormat, sw::KartGhost::kMinStep, 0.0f, 0 ) ) );

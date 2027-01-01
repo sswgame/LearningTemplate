@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/DateTime.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineFwd.h"
@@ -56,20 +57,15 @@ namespace sw
     };
 
     /**
-     * @brief 날짜와 시각 값입니다(달력은 그레고리력입니다).
+     * @brief 글로 쓸 날짜 · 시각과 그 시간대의 오프셋입니다(언리얼 `FDateTime` 과 시간대, .NET `DateTimeOffset`).
      * @details 값은 받은 그대로 쓰고 시간대 변환은 하지 않습니다. 시간대가 필요하면 `TimeZoneInfo::convertUnixMilliseconds` 가 UTC 시각을 그 시간대의 값으로 바꾸고
      *          `_bZoned` 와 `_utcOffsetMinutes` 를 채웁니다(패턴의 `z` 가 그 오프셋을 씁니다).
      */
     struct TextDateTime
     {
-        int32 _year{ 1970 };
-        int16 _utcOffsetMinutes{ 0 }; ///< UTC 와의 차이이며 `_bZoned` 일 때만 뜻이 있습니다.
-        uint8 _month{ 1 };            ///< 1..12
-        uint8 _day{ 1 };              ///< 1..31
-        uint8 _hour{ 0 };             ///< 0..23
-        uint8 _minute{ 0 };
-        uint8 _second{ 0 };
-        bool  _bZoned{ false };
+        DateTime _dateTime{};
+        int16    _utcOffsetMinutes{ 0 }; ///< UTC 와의 차이이며 `_bZoned` 일 때만 뜻이 있습니다.
+        bool     _bZoned{ false };
     };
 
     /** @brief 날짜 패턴 묶음(CLDR dateFormats 의 short · medium · long)입니다. 물려받을 때 적은 스타일만 덮는다(상속 규칙 표의 구조체 칸). */

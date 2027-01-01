@@ -57,7 +57,7 @@ namespace sw
         _bAttackQueued = SW_FALSE;
         _bDashQueued   = SW_FALSE;
         _awakening.reset();
-        _moveTimer.reset();
+        _moveTimestep.reset();
         _pendingButtons = 0;
         _weaponIndex    = 0;
         return bindCommandMoves();
@@ -141,7 +141,7 @@ namespace sw
         else if ( _commandMove._x < -0.5f )
             frame._direction = 4;
         const int32 facing    = _facing == FacingDirection::Left ? -1 : 1;
-        const int32 stepCount = _moveTimer.consume( frameTime ).getCount();
+        const int32 stepCount = _moveTimestep.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             frame._buttons                  = _pendingButtons;

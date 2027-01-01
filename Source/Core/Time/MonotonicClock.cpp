@@ -2,7 +2,7 @@
 
 #include "Core/Time/MonotonicClock.h"
 
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 

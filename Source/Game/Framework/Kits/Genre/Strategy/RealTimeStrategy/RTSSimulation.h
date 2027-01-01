@@ -18,7 +18,8 @@
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -357,7 +358,7 @@ namespace sw
         [[nodiscard]] int32 beginFrame( GameSeconds frameTime, float32 timeScale );
         void                stepOnce();
         /** @brief 고정 걸음 하나의 길이입니다. */
-        StepSeconds getStep() const { return _stepTimer.getStep(); }
+        StepSeconds getStep() const { return _timestep.getStep(); }
         /** @brief 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
         NotificationPoller<RTSEvent> makeEventPoller() { return NotificationPoller<RTSEvent>{ _eventBuffer }; }
 
@@ -419,7 +420,7 @@ namespace sw
         const RTSCatalog& getCatalog() const { return *_pCatalog; }
         const RTSRules&   getSettings() const { return _settings; }
         /** @brief 판을 연 뒤 지난 게임 시간입니다(걸음 수 × 걸음). 로그 · 화면용입니다. */
-        GameSeconds getElapsed() const { return _stepCount.getElapsed( _stepTimer.getStep() ); }
+        GameSeconds getElapsed() const { return _stepCount.getElapsed( _timestep.getStep() ); }
 
         /**
          * @brief 땅, 유닛(위치, 명령, 생산, 채취), 플레이어, 안개, 시간을 씁니다. 핫 리로드와 세이브에 쓰며 설정과 카탈로그는 쓰지 않습니다.
@@ -796,7 +797,7 @@ namespace sw
         vector<int32>                           _listBuildingCountScratch; ///< `updateDefeat` 가 걸음마다 쓰는 플레이어별 건물 수
         const RTSCatalog*                       _pCatalog;
         RTSRules                                _settings;
-        FixedStepTimer                          _stepTimer;
+        FixedTimestep                           _timestep;
         PROPERTY( NoSave )
         RTSStepCount _stepCount;    ///< 판을 연 뒤 돈 고정 걸음 수(테스트가 반사 칸으로 읽는다)
         LandBinding  _land;         ///< 빌린 공유 땅(없으면 단독 동작)

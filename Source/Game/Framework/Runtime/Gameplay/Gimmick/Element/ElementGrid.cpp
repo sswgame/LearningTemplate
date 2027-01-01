@@ -45,7 +45,7 @@ namespace sw
         , _listPending{}
         , _floodSearch{}
         , _pTable{ &table }
-        , _timer{ table.getStepTime(), 1.0f }
+        , _timestep{ table.getStepTime(), 1.0f }
         , _wind{}
         , _topology{ width, height }
         , _stepCount{ 0 }
@@ -399,7 +399,7 @@ namespace sw
 
     int32 ElementGrid::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             step();
@@ -439,7 +439,7 @@ namespace sw
                 return;
         }
         io.value( _wind );
-        io.value( _timer );
+        io.value( _timestep );
         io.value( _stepCount );
         if ( io.isReading() )
         {

@@ -20,7 +20,7 @@
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/LockFreeObjectPool.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 #include "Core/Concurrency/thread.h"
 
 #include "Framework/TestCaseRegistration.h"

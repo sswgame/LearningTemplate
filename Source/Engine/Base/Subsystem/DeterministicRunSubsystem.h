@@ -18,8 +18,8 @@
 #include "Core/Base/expected.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/Duration.h"
-#include "Core/Time/IClock.h"
 
 #include "Engine/Base/Frame/IFrameBarrier.h"
 
@@ -126,7 +126,7 @@ namespace sw
         void startFixedStepClock( UnixMilliseconds unixStart );
         /**
          * @brief 프레임 시작에 한 번 부릅니다(App · 장벽이 있는 서버). 고정 프레임 시간(`getFixedFrameDelta`)이 있으면 엔진 시계를 이 서브시스템의 수동 시계로 두고 그 시간만큼 밉니다.
-         * @details 프레임 시계(`FrameClock::advance`)와 같은 박자라 게임 시한이 벽시계가 아니라 프레임 수로 끝난다. 고정 시간이 0 이 되면 실제 시계로 돌아간다.
+         * @details 게임 시간(`FrameTimestep::advance`)과 같은 박자라 게임 시한이 벽시계가 아니라 프레임 수로 끝난다. 고정 시간이 0 이 되면 실제 시계로 돌아간다.
          *          테스트가 다른 시계를 빌려줬으면 그대로 둔다. 채우는 쪽(자동화 실행기 · 재생기 · 개발 스위치)마다 시계를 두지 않고 고정 시간을 읽는 이 한 곳이 민다.
          *          프레임 장벽이 있으면 끝낸 프레임을 알리고, 다른 참가자가 그 시각을 끝낼 때까지 false 를 반환한다(잠깐 잠든 뒤). false 면 이번에는 프레임을 돌지 않고 다시 부른다.
          */

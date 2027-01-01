@@ -19,7 +19,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Event/MessageBroker.h"
 #include "Core/Identity/IDAllocator.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"

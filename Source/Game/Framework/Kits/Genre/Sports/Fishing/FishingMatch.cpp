@@ -49,7 +49,7 @@ namespace sw
         _pCatalog     = &catalog;
         _pItemCatalog = &items;
         _random       = DeterministicRandom32{ seed };
-        _timer        = FixedStepTimer( constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultMaxFrameSeconds );
+        _timestep     = FixedTimestep( constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultMaxFrameSeconds );
         _eventBuffer.clear();
         MatchRules matchRules;
         matchRules._timeLimit = rules._timeLimit;
@@ -81,7 +81,7 @@ namespace sw
 
     void FishingMatch::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime ).getCount();
+        const int32 stepCount = _timestep.consume( frameTime ).getCount();
         for ( int32 index = 0; index < stepCount; ++index )
         {
             step();

@@ -13,7 +13,7 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/Stopwatch.h"
 
 #include "Dev/Tools/Asset/AssetReferenceFields.h"
 #include "Dev/Tools/Automation/Interface/AutomationScenario.h"

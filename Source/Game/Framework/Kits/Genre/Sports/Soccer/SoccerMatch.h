@@ -17,7 +17,8 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
-#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/FixedTimestep.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -278,7 +279,7 @@ namespace sw
         /** @brief 쪽 @p side 가 노리는 골의 바닥 가운데입니다. */
         float3      getTargetGoal( int32 side ) const { return float3::UnitZ * ( getAttackSign( side ) * _pCatalog->getField()._halfLength ); }
         float3      getOwnGoal( int32 side ) const { return -getTargetGoal( side ); }
-        GameSeconds getChargeTime() const { return _stepCount.getElapsedSince( _chargeStartStep, _timer.getStep() ); }
+        GameSeconds getChargeTime() const { return _stepCount.getElapsedSince( _chargeStartStep, _timestep.getStep() ); }
         /** @brief 가장 가까운 상대 필드 선수까지의 거리입니다. */
         float32 computeOpenness( int32 player ) const;
 
@@ -301,7 +302,7 @@ namespace sw
         uint8 _bBotsHeld;
 
         PROPERTY( RuntimeState )
-        FixedStepTimer _timer{};
+        FixedTimestep _timestep{};
         PROPERTY( RuntimeState )
         SoccerStepCount _stepCount{};
         PROPERTY( RuntimeState )

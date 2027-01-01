@@ -13,7 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/FrameClock.h"
+#include "Core/Time/FrameTimestep.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"

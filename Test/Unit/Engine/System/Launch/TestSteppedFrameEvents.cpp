@@ -5,7 +5,7 @@
 #include "pch.h"
 
 #include "Core/Base/ScopedRollback.h"
-#include "Core/Time/FrameClock.h"
+#include "Core/Time/FrameTimestep.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"

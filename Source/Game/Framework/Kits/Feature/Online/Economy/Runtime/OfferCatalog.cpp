@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/CalendarDate.h"
+#include "Core/Time/DateTime.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
@@ -176,7 +176,7 @@ namespace sw
 
     int64 OfferDef::computeMonthIndex( UnixMilliseconds now )
     {
-        const CalendarDate date = CalendarDate::fromUnixDays( MathUtil::floorDivide( now.count(), kOfferMillisecondsPerDay ) );
+        const CalendarDate date = DateTime::fromUnixSeconds( now.toSeconds() )._date;
         return date._year * kOfferMonthsPerYear + date._month - 1;
     }
 

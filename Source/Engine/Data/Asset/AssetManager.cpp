@@ -10,7 +10,7 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Clock.h"
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineConstants.h"
