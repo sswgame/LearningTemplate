@@ -2041,6 +2041,13 @@ msgstr "切り替え"
 #. Context: Options menu label
 #. Max length: 32
 #: engine/settings/engine.settings.xml
+msgctxt "settings.display.frameRateLimit"
+msgid "Frame Rate Limit"
+msgstr "フレームレート制限"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
 msgctxt "settings.display.hdr"
 msgid "HDR"
 msgstr "HDR"
@@ -2170,6 +2177,13 @@ msgstr "FXAA"
 msgctxt "settings.graphics.antiAliasing.taa"
 msgid "TAA"
 msgstr "TAA"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.autoRenderScale"
+msgid "Dynamic Resolution"
+msgstr "動的解像度"
 
 #. Context: Options menu label
 #. Max length: 32

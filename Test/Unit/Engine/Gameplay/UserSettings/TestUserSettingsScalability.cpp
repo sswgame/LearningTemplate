@@ -240,4 +240,33 @@ SW_TEST_CASE( UserSettingsScalabilityTest, GyroAimDefaultFollowsDeviceType )
     }
 }
 
+/**
+ * @brief [UserSettingsScalabilityTest] 프레임 간격 · 열 설정의 커밋된 기본값 — Android 만 VSync · 30 fps 상한 · 자동 렌더 배율이 켜지고, 데스크톱 · 웹은 상한이 없다
+ * @details 설정의 선택지는 모든 플랫폼에 같다. 플랫폼 차이는 기본값뿐이다.
+ */
+SW_TEST_CASE( UserSettingsScalabilityTest, FramePacingDefaultsFollowPlatform )
+{
+    constexpr const char* kPlatformAndDefault[][4] = {
+        {"platform.windows", "false", "off", "false"},
+        {  "platform.linux", "false", "off", "false"},
+        {"platform.android",  "true",  "30",  "true"},
+        {    "platform.web", "false", "off", "false"}
+    };
+    constexpr const char* kSettingID[] = { "display.vsync", "display.frameRateLimit", "graphics.autoRenderScale" };
+    for ( const auto& arrRow : kPlatformAndDefault )
+    {
+        const char*  pPlatformTag = arrRow[0];
+        const string text         = readEngineSchemaText( pPlatformTag );
+        SW_REQUIRE_TRUE_MSG( text.empty() == false, pPlatformTag );
+        UserSettingsSchema schema;
+        SW_REQUIRE_TRUE_MSG( schema.loadFromDetachedText( text, "engine.settings.xml" ), pPlatformTag );
+        for ( uint32 index = 0; index < 3; ++index )
+        {
+            const UserSettingDef* pSetting = schema.findSetting( hashed_string( kSettingID[index] ) );
+            SW_REQUIRE_NOT_NULL( pSetting );
+            SW_EXPECT_TRUE_MSG( pSetting->_defaultValue == arrRow[index + 1], pPlatformTag );
+        }
+    }
+}
+
 SW_TEST_FILE_END()
