@@ -37,7 +37,7 @@
 - Engine 중복 조사에서 남은 둘은 리팩토링에 넣는다: 직렬화기 본체 안 중복(아직 안 봄), 항목의 같은 모양이 `Rendering` · `Game` 에 있으면 함께 옮기기(`LT-wt/notes/unify-engine.md`).
 - `Core/Time` 재편에서 남은 이름 하나는 리팩토링에 넣는다: `_gpuFrameClock` · `GPUFrameClockTest` 를 형식 `GPUFrameTimer` 에 맞춘다(`LT-wt/notes/time-roles.md`).
 - `Core/Time` 재편(`w-time-roles`)이 늘린 헤더를 되돌린다(리팩토링에서): `Stopwatch.h` 는 `MonotonicClock.h` 로, `StepCount.h` 는 `FixedTimestep.h` 로 합치고 `Deadline.h` 는 `Countdown.h` 에 넣는다. 합친 뒤 게임 층의 `MonotonicClock` include 가드(`layers`)에 걸리는 곳이 있으면 그 결과를 따져 자리를 정한다.
-- 온라인 서버 결함(이번 묶음): 조사 셋째 몫의 5 건(장터 겹친 재전송의 `ListingGone`, RESP GET 오류가 `Conflict`, 티켓 주 키 미삭제, 푸시 저장 일 드레인 누락, `Trade` 만 다른 시계)과 빠진 검사(장터 속도 창 · 거래 제재, 정지 때 게임 접속 유지)와 둘째 몫의 2 건(Hello 뒤 상한 초과 · 자체 거절 응답이 속도 제한 창에 안 잡힘, `RemoteConfig::submitSet` 의 권한 확인 없음 — 버전 충돌 검사를 지킨다)을 넷째 몫 결과와 묶어 고친다. 어느 몫에도 없던 파일이 남았는지 네 보고를 대조한다(`LT-wt/notes/unify-online-server-*.md`).
+- 온라인 서버 조사 네 몫의 결함은 고쳤다. 어느 몫에도 없던 파일이 남았는지 네 보고를 대조한다(`LT-wt/notes/unify-online-server-*.md`).
 - 키트 코드 결함(이번 묶음): `AdminToolSubsystem::resetToFreshEditor` 가 `_rollback` · `_rollbackRequest` 를 비우지 않아 앞 단계의 되돌리기 미리보기를 Apply 로 보낼 수 있다(회귀 테스트와 함께). `RTSMapViewModel::gather` 가 카탈로그가 바뀌어도 옛 `_unitID` 를 남기고, `ParkLayoutPreviewSubsystem::resetToFreshEditor` 는 `_ownerCache` 를 비우지 않는다. 배치 파일 없는 팩에서 Park 미리보기가 프레임마다 파일을 확인하는 비용도 잰다(`LT-wt/notes/unify-kit-editor-3.md`). 판 시작 초기화 조사(`LT-wt/notes/unify-start-game.md`)의 결함과 묶어 고친다.
 - RHI 전송 실패 수정(`w-rhi-fix`)에서 남은 셋(이번 묶음): Vulkan · GL 이 장치 손실 전 펜스를 성공으로 보는지 확인, Dawn 콜백 순서 검증, 드문 사건 경로의 할당(`LT-wt/notes/rhi-fix.md`).
 - 차단 확인 단일화에서 남은 넷(이번 묶음): 매치 안 음성 · 이모트와 매치메이킹 배정의 차단 확인, 자기 표에만 쓰는 새 기능은 형식으로 막지 못하는 틈 등(`LT-wt/notes/block-check.md`).
