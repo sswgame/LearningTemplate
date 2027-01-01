@@ -92,7 +92,7 @@ namespace sw
      *            소켓 위치를 고친다. `tryGetSocketWorldTransform` 은 지난 프레임의 포즈와 월드로 답하며, 틱 안에서는 읽기만 한다.
      *          - 체형 · 피팅: 해석의 모프(체형)와, 몸 부품에 피팅 표(`fitTables`)가 있으면 피팅 데이터(`fit`)를 가진 스킨드 부품의 피팅을 베이크한 메시 사본으로 그린다
      *            (`AppearanceMeshPart` — 덮인 삼각형 · 숨김 영역을 빼고 델타와 모프를 레스트에 베이크한다). 원본 메시 · 데이터는 비동기로 읽고, 다 읽힌 틱 뒤에 유닛의
-     *            스킨 원본을 바꾼다(`SkeletalMeshComponent::setSkinSourceMesh`). 그동안 피팅하는 부품은 숨긴다. 원본 메시 · 표 · 피팅 데이터가 다시 읽히면 다시 조립한다.
+     *            스킨 원본을 바꾼다(`SkeletalMeshComponent::setSkinSourceMesh`). 그동안 새 부품은 숨기고 벗은 스킨드 부품(`_listOutgoingPart`)을 그대로 그려, 거는 프레임에 함께 바꾼다. 원본 메시 · 표 · 피팅 데이터가 다시 읽히면 다시 조립한다.
      *          - 병합(`_bMergeParts`): 켜면 몸을 따르는 스킨드 부품(자기 리그 · 다른 스켈레톤이 아닌 것)은 오브젝트를 따로 두지 않는다. 몸과 그 부품들의 메시(베이크한 사본이거나 원본)를
      *            구간이 있는 메시 하나로 합쳐(`CharacterMeshUtil::mergeMeshes`) 몸 유닛이 한 번에 스키닝하고, 부품마다 몸 오브젝트의 구간 컴포넌트(`MeshSectionComponent`)가 자기 머티리얼로 그린다.
      *            병합한 메시가 처음 걸리기 전에는 몸을 그리지 않는다(`isMergedMeshAwaited`, 몸 유닛의 등장 대기). 합친 메시는 워커가 낮은 상세 단계(LOD)를 만든다(`CharacterLODSettings::populateLODs` — 단계마다 구간 범위가 있고
@@ -471,12 +471,11 @@ namespace sw
         }
 
         /**
-         * @brief 부품을 베이크가 걸릴 때까지 숨길지입니다 — 피팅하는 스킨드 부품이 아직 베이크한 메시를 받지 않았고 조립이 도는 중입니다.
-         * @details 피팅 전의 옷은 몸을 뚫고 나온다. 보임을 정하는 자리(`applyVisibility`)가 함께 묻는다 — 조립을 거는 자리에서만 숨기면 기다리는 동안 보임을
-         *          바꾼 쪽(1인칭 · 슬롯 숨김)이 피팅 전의 옷을 드러낸다.
+         * @brief 부품을 베이크가 걸릴 때까지 숨길지입니다 — 베이크를 기다려야 하는 스킨드 부품(@p bWaitsForMesh)을 아직 그린 적이 없고(@p bWorn 거짓) 조립이 도는 중입니다.
+         * @details 피팅 전의 옷은 몸을 뚫고 나온다. 이미 그리던 부품은 다시 조립하는 동안 지난 메시를 그대로 그린다.
          */
         [[nodiscard]] FUNCTION( TestCallable )
-        static bool isFitAwaited( bool bFittedPart, bool bBaked, bool bAssemblyInFlight ) { return bFittedPart && bBaked == false && bAssemblyInFlight; }
+        static bool isFitAwaited( bool bWaitsForMesh, bool bWorn, bool bAssemblyInFlight ) { return bWaitsForMesh && bWorn == false && bAssemblyInFlight; }
         /** @brief 살을 그리는 머티리얼(산란 엽, 눈 · 그물 아래층 제외)이면 true 입니다. 스타킹은 살 위의 옷이다. */
         [[nodiscard]] FUNCTION( TestCallable )
         static bool isSkinMaterial( const Material& material );
@@ -496,7 +495,7 @@ namespace sw
             ResolvedAppearancePlacement    _placement{};                                ///< 이번 해석의 소켓 · 오프셋(`attachSocketParts` 가 푼다) — 포즈마다 도는 `refreshSocketTransforms` 가 다시 풀지 않는다
             uint8                          _bSocketPart{ SW_TRUE };                     ///< 소켓에 붙는 부품인지 여부(아니면 몸을 따르는 스킨드 부품)
             uint8                          _bPooled{ SW_FALSE };                        ///< 프리팹에서 스폰한 소켓 부품이라 거둘 때 부품 풀에 쉰다(단단한 조각 · 스프라이트는 아니다)
-            uint8                          _bBaked{ SW_FALSE };                         ///< 베이크한 메시(체형 · 피팅)를 그린다 — 다시 조립하는 동안 숨기지 않는다
+            uint8                          _bWorn{ SW_FALSE };                          ///< 메시 기다리기를 마치고 차림에 들었다 — 다시 조립하는 동안 숨기지 않고, 벗으면 새 메시가 걸릴 때까지 그린다
             uint8                          _bMerged{ SW_FALSE };                        ///< 몸 메시에 합쳐 구간으로 그린다(오브젝트가 없다). `_listSection` 은 병합한 메시를 건 뒤에 생긴다
             uint8                          _bShown{ SW_TRUE };                          ///< 지난 `applyVisibility` 가 보이게 했다 — 숨겼다 다시 보이면 리그 시뮬레이션을 다시 시작한다
             /**
@@ -631,7 +630,7 @@ namespace sw
         /** @brief 체형 축을 풀고(`BodyShape::evaluate`) 굽 높이를 캡슐에 걸고, 본 비율이 있을 때만 비율 단계 작업을 등록합니다. 몸의 포즈를 다시 만들게 표시합니다. */
         void applyBodyShapes( SkeletalMeshComponent& body );
         /**
-         * @brief 부품 오브젝트를 해석 결과와 맞춥니다. 같은 것은 그대로 두고, 없어진 것은 지우고, 새로 생긴 것은 스폰합니다.
+         * @brief 부품 오브젝트를 해석 결과와 맞춥니다. 같은 것은 그대로 두고, 없어진 것은 지우고(그리던 스킨드 부품은 `_listOutgoingPart` 로 옮기고), 새로 생긴 것은 스폰합니다.
          * @param listDetachEvent 이번 해석에서 떨어져 나간 부품입니다. 없어진 것 가운데 여기 있는 소켓 부품은 지우지 않고 물리로 뗍니다.
          * @return 스폰하지 못한 부품이 있으면 false 입니다.
          */
@@ -665,8 +664,12 @@ namespace sw
         void recordDerivedOrder( GameObjectManager& manager ) const;
         /** @brief 부품을 모두 거둡니다. @p bPool 이면 소켓 부품을 풀에 넣고, 아니면(끝날 때) 모두 지웁니다. */
         void removeParts( bool bPool );
-        /** @brief 부품 하나를 거둡니다 — @p bPool 이고 소켓 부품이면 풀에 넣고, 풀이 거절하거나 아니면 지웁니다. */
-        void retirePart( GameObjectManager& manager, GameObject& object, const SpawnedPart& spawned, bool bPool ) const;
+        /** @brief 부품 하나를 거둡니다 — 합친 부품은 구간 컴포넌트를 몸 오브젝트에서 떼고, @p bPool 이고 소켓 부품이면 풀에 넣고, 풀이 거절하거나 아니면 지웁니다. */
+        void retirePart( GameObjectManager& manager, const SpawnedPart& spawned, bool bPool ) const;
+        /** @brief 물러나는 부품(`_listOutgoingPart`)을 모두 거둡니다. 새 메시를 걸기 직전이나 기다릴 메시가 없을 때 부릅니다. */
+        void retireOutgoingParts( GameObjectManager& manager );
+        /** @brief 물러나는 부품을 입은 부품 목록으로 되돌립니다. 다시 짝짓거나(`syncParts`) 모두 거두기(`removeParts`) 전에 부릅니다. */
+        void reclaimOutgoingParts();
         /** @brief 소켓 부품을 붙을 위치에 부착합니다. */
         void attachSocketParts( GameObjectManager& manager );
         /**
@@ -745,7 +748,7 @@ namespace sw
         /** @brief 워커가 지은 메시를 몸과 스킨드 부품 유닛의 스킨 원본으로 겁니다(바꿀 것이 없는 부품은 원본). 틱 밖, 게임 스레드입니다. @p bLimited 이면 표면 올리기는 다음 틱에 맡깁니다. */
         void applyMeshAssembly( GameObjectManager& manager, bool bLimited );
         /**
-         * @brief 합치지 않은 부품의 유닛마다 베이크한 사본(없으면 원본)을 스킨 원본으로 걸고 부품의 베이크 여부를 적습니다. `applyMeshAssembly` 의 일부입니다.
+         * @brief 합치지 않은 부품의 유닛마다 베이크한 사본(없으면 원본)을 스킨 원본으로 겁니다. `applyMeshAssembly` 의 일부입니다.
          * @param bMerged 합친 메시를 이미 몸 유닛에 걸었으면 true — 합친 부품은 건너뜁니다.
          * @return 합치지 않은 부품 가운데 베이크한 사본이 있으면 true 입니다.
          */
@@ -769,15 +772,13 @@ namespace sw
         bool isAwaitingMergedMesh() const;
         /** @brief 입은 차림 없이 `AppearanceJobSystem` 의 줄에서 첫 조립을 기다리면 true 입니다. */
         bool isAwaitingFirstOutfit() const;
-        /** @brief 부품 @p spawned 에 지금 상태로 `isFitAwaited` 를 묻습니다. */
+        /** @brief 부품 @p spawned 에 지금 상태로 `isFitAwaited` 를 묻습니다. 물러나는 부품이 있으면 피팅하지 않는 새 스킨드 부품도 기다립니다. */
         bool isAwaitingFit( const SpawnedPart& spawned ) const;
         /**
          * @brief 워커가 합친 메시(@p build 의 `_merged`, 비어 있지 않아야 한다)를 몸 유닛에 걸고 합친 부품의 조각마다 구간 컴포넌트를 둡니다.
          * @return 주인 오브젝트가 없으면 false 입니다(몸 원본만 그려진다).
          */
         [[nodiscard]] bool applyMergedMeshes( GameObjectManager& manager, SkeletalMeshComponent& body, const CharacterAppearanceMeshBuild& build );
-        /** @brief 합친 부품의 구간 컴포넌트를 몸 오브젝트에서 뗍니다. */
-        void retireMergedPart( GameObjectManager& manager, const SpawnedPart& spawned ) const;
         /**
          * @brief 부품 하나가 그리는 메시 컴포넌트마다 `func( MeshComponent&, const hashed_string& source )` 를 부릅니다 — 합친 부품은 조각의 구간 컴포넌트, 아니면 부품 오브젝트의 메시 전부입니다.
          * @details `source` 는 그 메시가 그리는 원본 구간 이름이다(구간을 짚는 머티리얼 값이 견준다). 구간 없이 메시 전체를 그리면 비어 있다.
@@ -832,6 +833,8 @@ namespace sw
         SocketPose _socketPose;
         PROPERTY( NoSave )
         vector<SpawnedPart> _listSpawnedPart;
+        PROPERTY( NoSave )
+        vector<SpawnedPart> _listOutgoingPart; ///< 벗었지만 새 차림의 메시가 걸릴 때까지 그리는 스킨드 부품. 메시를 기다리는 동안에만 있다
         PROPERTY( CustomSave )
         ReleasedPartList _releasedParts;
         PROPERTY( CustomSave )
