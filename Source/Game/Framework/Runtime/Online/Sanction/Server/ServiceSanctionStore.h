@@ -60,6 +60,8 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult readState( IServiceStoreConnection& connection, uint64 accountID, ServiceSanctionState& outState );
         /** @brief 지금(@p now) @p type 가 걸려 있는가입니다. */
         static bool isActive( const ServiceSanctionState& state, ServiceSanctionType type, UnixMilliseconds now );
+        /** @brief 계정에 지금 @p type 가 걸려 있는지 읽어 공통 범주로 답합니다. 없으면 `kOk`, 걸려 있으면 `kForbidden`, 읽지 못하면 `kUnavailable` 입니다(읽지 못한 제재를 없음으로 보지 않는다). */
+        [[nodiscard]] static uint16 validateAllowed( IServiceStoreConnection& connection, uint64 accountID, ServiceSanctionType type, UnixMilliseconds now );
         /** @brief 로그인을 막는 제재(정지 · 영구 정지, @p serverScope 의 입장 금지)가 걸려 있으면 그 끝 시각(가장 늦은 것), 아니면 기준점(0)입니다. @p serverScope 가 비면 범위 제재는 보지 않는다. */
         static UnixMilliseconds getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds now, string_view serverScope = {} );
         /** @brief 지금 @p type 의 범위 제재가 @p scope 나 서버 범위 @p serverScope 에 걸려 있으면 그 끝 시각(늦은 것), 아니면 기준점(0)입니다. 빈 글은 아무것에도 맞지 않는다. */

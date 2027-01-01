@@ -16,6 +16,8 @@
  *          - 청약철회(`WithdrawPurchase`)는 설정의 기한(`_withdrawalSpan`, 기본 7일) 안에 쓰지 않은 만큼 회수한다.
  *          - 원장 보존 검사(`LedgerAuditReport`)는 예약 작업 `ledger.audit`(매일 `_auditMinuteOfDay`)으로 서버 하나가 돌린다. 자산마다 발행, 소각, 보유 총량을
  *            지표 `economy_issued_total{asset}` · `economy_burned_total{asset}` · `economy_held_total{asset}` 로 내고, 맞지 않으면 오류 로그와 `economy_ledger_imbalance{asset}` 이다.
+ *            라벨은 자산의 정의 id 이다 — 장비 개체는 정의마다 합해 시리즈가 개체 수만큼 늘지 않는다.
+ *          - 거래소 쓰기(등록 · 구매 · 거두기)는 계정마다 서버 전체 창(`econ/market/<계정>`, `_market._requestLimit` / `_requestSpan`)으로 센다. 시세를 흔드는 자동 등록 · 취소 연타를 묶는다.
  *          - `shutdown` 은 영수증 레지스트리를 먼저 내려 날아가던 검증을 Retry 로 끝내고, 맡긴 작업이 모두 끝날 때까지 저장소를 회수한다(상한 5초). 저장소를 종료하기 전에 부른다.
  *
  *          PlayFab Economy v2 의 `PurchaseInventoryItems` 와 `Redeem*` 에 해당한다.
@@ -282,8 +284,10 @@ namespace sw
         };
 
         void startCall( const Call& call, uint64 callID );
-        /** @brief 거래소 요청(등록 · 구매 · 거두기 · 목록)을 저장소에 맡깁니다. 구매는 판 사람에게도 잔액 알림을 보냅니다. */
+        /** @brief 거래소 요청을 시작합니다. 쓰기(등록 · 구매 · 거두기)는 계정마다 서버 전체 창으로 세고, 넘으면 `kRateLimited` 입니다. */
         void startMarketCall( const Call& call, uint64 callID );
+        /** @brief 창을 지난 거래소 요청(등록 · 구매 · 거두기 · 목록)을 저장소에 맡깁니다. 구매는 판 사람에게도 잔액 알림을 보냅니다. */
+        void submitMarketCall( const Call& call, uint64 callID );
         /** @brief 창을 지난 영수증 지급 요청을 레지스트리에 맡깁니다. 검증 결과는 `pollReceipts` 가 거둔다. */
         void submitRedeem( uint64 callID, AccountID accountID, UnixMilliseconds now, const EconomyRedeemRequest& redeem );
         /** @brief 창 한도를 넘은 지급 요청의 거절 감사 줄(`economy.redeem.denied`, 대상은 계정)을 맡깁니다. 서버 요청 한도가 이 쓰기의 빈도를 묶는다. */

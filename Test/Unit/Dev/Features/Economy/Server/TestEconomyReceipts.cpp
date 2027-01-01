@@ -83,6 +83,23 @@ namespace
         return policy;
     }
 
+    /** @brief 값 1..100, 계정당 1 건, 1 시간 동안 파는 거래소입니다. */
+    EconomyMarketSettings makeMarketSettings()
+    {
+        EconomyMarketSettings market;
+        market._worldName           = "alpha";
+        market._priceCurrency       = "cur.gold";
+        market._minPrice            = 1;
+        market._maxPrice            = 100;
+        market._maxListingCount     = 1;
+        market._listingDuration     = Duration::fromHours( 1 );
+        market._expirySweepInterval = Duration::fromSeconds( 60 );
+        market._expirySweepMaxCount = 64;
+        market._requestSpan         = Duration::fromSeconds( 60 );
+        market._requestLimit        = 30;
+        return market;
+    }
+
     constexpr AccountID        kBuyer = 42;
     constexpr AccountID        kOther = 43;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
@@ -1928,19 +1945,53 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemWindowIsPerAccount )
     SW_EXPECT_EQUAL( 0, countRedeemDeniedOf( fixture._data._database, kOther ) ); // 세지 못한 거절은 한도 거절이 아니다
 }
 
+/** @brief [EconomyReceiptsTest] 결함: 거래소 쓰기에 계정 창이 없어 한 계정이 등록 · 취소를 연타할 수 있었다. 한도를 넘으면 kRateLimited 이고, 목록은 세지 않으며, 다른 계정은 제 창을 쓴다 */
+SW_TEST_CASE( EconomyReceiptsTest, MarketWriteWindowIsPerAccount )
+{
+    EconomyMarketSettings market = makeMarketSettings();
+    market._requestLimit         = 1;
+    EconomyServiceFixture fixture{ false, makeEconomyPolicy()._receiptRedeemLimit, EconomyStashSettings{}, market };
+    EconomyService::Call  cancel{ kNow };
+    cancel._listing._listingID = "gone";
+    cancel._idempotencyKey     = NetIdempotencyKey{ 1u, 1u };
+    (void)fixture.call( EconomyProtocol::Table::getIDOf<EconomyCancelListingMethod>(), kBuyer, &cancel );
+    SW_EXPECT_TRUE( fixture._lastServiceResult == EconomyResult::ListingGone );
+    cancel._idempotencyKey = NetIdempotencyKey{ 1u, 2u };
+    (void)fixture.call( EconomyProtocol::Table::getIDOf<EconomyCancelListingMethod>(), kBuyer, &cancel );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( fixture._lastRetryAfter == market._requestSpan );
+    (void)fixture.call( EconomyProtocol::Table::getIDOf<EconomyBrowseMarketMethod>(), kBuyer );
+    SW_EXPECT_TRUE( fixture._lastServiceResult == EconomyResult::Ok );
+    (void)fixture.call( EconomyProtocol::Table::getIDOf<EconomyCancelListingMethod>(), kOther, &cancel );
+    SW_EXPECT_TRUE( fixture._lastServiceResult == EconomyResult::ListingGone );
+}
+
+/** @brief [EconomyReceiptsTest] 결함: 원장 지표의 자산 라벨이 장비 개체 id 라 시리즈가 장비 수만큼 늘었다. 같은 정의의 개체는 한 시리즈로 합한다 */
+SW_TEST_CASE( EconomyReceiptsTest, LedgerMetricsLabelDefinitionsNotInstances )
+{
+    EconomyServiceFixture fixture;
+    for ( uint64 instanceID = 1; instanceID <= 3; ++instanceID )
+    {
+        const optional<LedgerAssetID> blade = LedgerAssetID::makeItemInstance( "blade", instanceID );
+        SW_REQUIRE_TRUE( blade.has_value() );
+        StringBuilder<constant::buffer::kMax128> journalKey;
+        journalKey.appendFormat( "test/mint/%#", instanceID );
+        test::LedgerTestUtil::mintItem( fixture._data._database, kBuyer, blade->getText(), LedgerItemState{}, journalKey.view() );
+    }
+    EconomyServiceTestAccess::requestLedgerAudit( fixture._service );
+    fixture.poll();
+    string text;
+    fixture._metricRegistry.writePrometheusText( text );
+    SW_EXPECT_TRUE( text.find( "economy_issued_total{asset=\"item.blade\"} 3" ) != string::npos );
+    SW_EXPECT_TRUE( text.find( "economy_ledger_imbalance{asset=\"item.blade\"} 0" ) != string::npos );
+    SW_EXPECT_TRUE( text.find( "item.blade-" ) == string::npos );
+}
+
 /** @brief [EconomyReceiptsTest] 거래소를 연 서비스는 틱에서 기간이 끝난 등록을 판 사람에게 돌려준다(판 사람이 거두지 않아도 된다) */
 SW_TEST_CASE( EconomyReceiptsTest, ServiceTickReturnsExpiredListings )
 {
-    EconomyMarketSettings market;
-    market._worldName           = "alpha";
-    market._priceCurrency       = "cur.gold";
-    market._minPrice            = 1;
-    market._maxPrice            = 100;
-    market._maxListingCount     = 1;
-    market._listingDuration     = Duration::fromHours( 1 );
-    market._expirySweepInterval = Duration::fromSeconds( 60 );
-    market._expirySweepMaxCount = 64;
-    EconomyServiceFixture fixture{ false, makeEconomyPolicy()._receiptRedeemLimit, EconomyStashSettings{}, market };
+    const EconomyMarketSettings market = makeMarketSettings();
+    EconomyServiceFixture       fixture{ false, makeEconomyPolicy()._receiptRedeemLimit, EconomyStashSettings{}, market };
     test::LedgerTestUtil::grant( fixture._data._database, test::OpenLedgerPolicy::get(), kBuyer, "item.hat", 1, "test/grant/hat" );
     EconomyMarketLogic::Input input;
     input._assetID    = LedgerAssetID::parseOrEmpty( "item.hat" );

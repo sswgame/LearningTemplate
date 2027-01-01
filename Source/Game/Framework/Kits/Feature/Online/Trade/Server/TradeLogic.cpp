@@ -43,21 +43,25 @@ namespace sw
                 completion._requestTag      = input._requestTag;
                 const UnixMilliseconds now  = input._now;
                 TradeStoreLogic        logic{ connection, policy, ledgerPolicy, serverID, settings };
+                bool                   bChanged = false; // 이 호출이 거래를 바꿨는가. 닫힌 스냅숏만 보고 짐작하면 닫힌 거래에 명령을 낼 때마다 상대에게 닫힘 알림이 간다
                 switch ( input._operation )
                 {
                     case TradeOperation::Invite:
                     {
                         completion._result = logic.invite( input._fromID, input._toID, input._seed, now, pBlockList, completion._snapshot );
+                        bChanged           = completion._result == TradeResult::Ok;
                         break;
                     }
                     case TradeOperation::Expire:
                     {
                         completion._result = logic.closeIfIdle( input._tradeID, now, completion._snapshot );
+                        bChanged           = completion._result == TradeResult::Ok;
                         break;
                     }
                     case TradeOperation::Leave:
                     {
                         completion._result = logic.closeForAccount( input._fromID, input._command._reason, now, completion._snapshot );
+                        bChanged           = completion._result == TradeResult::Ok;
                         break;
                     }
                     case TradeOperation::Recover:
@@ -67,12 +71,10 @@ namespace sw
                     }
                     default: // 나머지는 열린 거래에 내는 명령이다
                     {
-                        completion._result = logic.applyCommand( input._tradeID, input._command, now, completion._snapshot, completion._ledger );
+                        completion._result = logic.applyCommand( input._tradeID, input._command, now, completion._snapshot, completion._ledger, bChanged );
                         break;
                     }
                 }
-                const bool bChanged = input._operation != TradeOperation::Recover && completion._snapshot._tradeID != 0 &&
-                                      ( completion._result == TradeResult::Ok || completion._snapshot.isClosed() );
                 if ( bChanged )
                     done._listChanged.push_back( completion._snapshot );
                 return done;

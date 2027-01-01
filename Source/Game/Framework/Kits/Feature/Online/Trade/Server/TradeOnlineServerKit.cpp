@@ -7,7 +7,6 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Network/Server/IServerService.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
@@ -51,6 +50,9 @@ namespace sw
         /** @brief 거래 한 건의 시한입니다. */
         PROPERTY( Required )
         TradeSessionSettings _session{};
+        /** @brief 거래 신청의 계정별 속도 제한입니다. */
+        PROPERTY( Required )
+        TradeInviteSettings _invite{};
     };
 
     namespace
@@ -115,12 +117,15 @@ namespace sw
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
+                if ( context._pRouter == nullptr )
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the trade kit needs a cache (per-account invite windows across servers)" } );
                 _logic.initialize( *context._pStore, _policy, interfaces.get<const ILedgerPolicy>(), context._serverID, _config._session );
                 _logic.setBlockList( interfaces.find<const IAccountBlockList>() ); // 친구 키트(신청의 차단 확인)
                 // 상대 찾기와 원장 정책은 필수 키트라 정렬이 없으면 기동 오류로 막았다.
-                _service.initialize( &_logic, &interfaces.get<IAccountDirectory>(), interfaces.find<AccountPresence>(), context._metricRegistry );
+                _service.initialize( &_logic, &interfaces.get<IAccountDirectory>(), interfaces.find<AccountPresence>(), _config._invite, context._metricRegistry );
+                _service.attachCache( *context._pRouter );                                     // 호스트가 선 뒤에야 라우터가 있다
                 _service.setBalanceNotification( interfaces.find<IBalanceChangedListener>() ); // 경제 키트(정산 잔액 변경 알림)
-                _logic.recoverOwnedTrades( DeterministicRunUtil::nowUnixMilliseconds() );      // 앞 실행이 연 채 멈춘 거래를 닫는다 — 부르는 곳이 없어 당사자가 시한까지 묶여 있었다
+                _logic.recoverOwnedTrades( context._now );                                     // 앞 실행이 연 채 멈춘 거래를 닫는다 — 부르는 곳이 없어 당사자가 시한까지 묶여 있었다. 다른 키트와 같은 서버 시각이다
                 return {};
             }
 

@@ -123,9 +123,13 @@ namespace sw
         Duration _listingDuration{}; ///< 판매 기간. 끝난 등록은 살 수 없고, 다음 정리가 맡긴 자산을 판 사람에게 돌려줍니다
         PROPERTY( Min = 0, Units = ms )
         Duration _expirySweepInterval{}; ///< 끝난 등록을 돌려주는 정리의 간격
+        PROPERTY( Min = 0, Units = ms )
+        Duration _requestSpan{}; ///< 계정 하나의 거래소 쓰기 요청을 세는 서버 전체 창의 길이(`_requestLimit`)
+        PROPERTY( Min = 0, Max = 10000 )
+        int32 _requestLimit{ 0 }; ///< 계정 하나가 `_requestSpan` 안에 낼 수 있는 등록 · 구매 · 거두기 수
 
         bool isEnabled() const { return _priceCurrency.empty() == false; }
-        /** @brief 이 서버의 판매처 키입니다(`g` · `s-<월드>` · `c-<월드>-<채널>`). 설정이 틀리면(이름 · 값 · 기간 · 정리) 비어 있습니다. */
+        /** @brief 이 서버의 판매처 키입니다(`g` · `s-<월드>` · `c-<월드>-<채널>`). 설정이 틀리면(이름 · 값 · 기간 · 정리 · 요청 창) 비어 있습니다. */
         [[nodiscard]] optional<ServiceKeySegment> makeScopeKey() const;
         /** @brief 수수료입니다(내림). */
         int64 computeFee( int64 price ) const { return price * _feePercent / constant::ratio::kPercent<int64>; }

@@ -1,6 +1,6 @@
 /**
  * @file TradeSessionSettings.h
- * @brief 거래 한 건의 시한 설정입니다. 키트 설정(`_mapKit` 의 `trade` 객체, `TradeOnlineServerKit.cpp`)이 담습니다.
+ * @brief 거래 한 건의 시한과 신청 속도 제한의 설정입니다. 키트 설정(`_mapKit` 의 `trade` 객체, `TradeOnlineServerKit.cpp`)이 담습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -12,6 +12,22 @@
 
 namespace sw
 {
+    /**
+     * @brief 거래 신청의 속도 제한입니다. 신청마다 상대에게 푸시가 가므로 보낸 계정과 받는 계정을 따로 센다(서버 전체 창, 파티 초대와 같은 규칙).
+     * @details 받는 쪽 창은 여러 계정이 나눠 보내는 도배를 묶는다. 어느 쪽이든 넘으면 `kRateLimited` 이다.
+     */
+    REFLECT()
+    struct SW_KIT_SERVER_API TradeInviteSettings
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 1000, Max = 3600000, Units = ms )
+        Duration _span{}; ///< 두 창의 길이
+        PROPERTY( Required, Min = 1 )
+        int32 _sentLimit{ 0 }; ///< 계정 하나가 `_span` 안에 보낼 수 있는 신청 수. 상대 이름을 찾기 전에 센다
+        PROPERTY( Required, Min = 1 )
+        int32 _receivedLimit{ 0 }; ///< 계정 하나가 `_span` 안에 받을 수 있는 신청 수
+    };
+
     /** @brief 거래 한 건의 시한입니다. 둘 다 필수이며 코드 기본값이 없다(감사 O-18). 거래 로직(`TradeLogic` · `TradeStoreLogic`)이 이 형식을 그대로 받는다. */
     REFLECT()
     struct SW_KIT_SERVER_API TradeSessionSettings

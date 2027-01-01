@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 
+#include "Core/Container/map.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Registry/DevOnlineExtension.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimePoint.h"
@@ -75,6 +77,9 @@ namespace sw
         /** @brief 계정의 서버 전체 영수증 지급 요청 창 `econ/rcpt/<계정 16진>` 입니다. */
         constexpr utf8 kReceiptRedeemWindowKeyLayout[] = "econ/rcpt/%x";
         using ReceiptRedeemWindowKey                   = ServiceKey<kReceiptRedeemWindowKeyLayout>;
+        /** @brief 거래소 쓰기 요청을 세는 서버 전체 창의 키 `econ/market/<계정 16진>` 입니다. */
+        constexpr utf8 kMarketRequestWindowKeyLayout[] = "econ/market/%x";
+        using MarketRequestWindowKey                   = ServiceKey<kMarketRequestWindowKeyLayout>;
 
         /** @brief 환불 회수 한 번이 완료로 넘기는 값입니다. */
         struct EconomyRefundResult
@@ -704,6 +709,27 @@ namespace sw
 
     void EconomyService::startMarketCall( const Call& call, uint64 callID )
     {
+        // 목록은 읽기 한 번이라 호스트의 계정 창이 묶고, 닫힌 거래소는 저장소 일이 `MarketClosed` 로 답한다
+        const bool bBrowse = call._method == EconomyProtocol::Table::getIDOf<EconomyBrowseMarketMethod>();
+        if ( bBrowse || _settings._market.isEnabled() == false )
+        {
+            submitMarketCall( call, callID );
+            return;
+        }
+        const SharedWindowLimit limit = SharedWindowLimit::fromWindow( _settings._market._requestLimit, _settings._market._requestSpan );
+        recordCallWindow( callID, MarketRequestWindowKey{ call._accountID }.view(), limit, [this, callID, call]( const SharedWindowDecision& windowReply )
+        {
+            if ( windowReply.isAllowed() )
+                submitMarketCall( call, callID );
+            else if ( windowReply._result == SharedWindowResult::OverLimit )
+                failRateLimitedByID( callID, windowReply._retryAfter );
+            else
+                failCallByID( callID, windowReply.getError() );
+        } );
+    }
+
+    void EconomyService::submitMarketCall( const Call& call, uint64 callID )
+    {
         const CurrencyCatalog*    pCurrencies = _settings._pCurrencyCatalog;
         EconomyMarketLogic::Input input;
         input._accountID = call._accountID;
@@ -869,23 +895,38 @@ namespace sw
         }
         if ( bRead )
         {
+            // 장비 개체는 저마다 자산 id 를 가져, id 를 라벨로 쓰면 시리즈가 장비 수만큼 는다. 정의마다 합한다
+            struct DefinitionAudit
+            {
+                LedgerAuditReport::AssetAudit _total{};
+                int64                         _imbalance{ 0 };
+            };
+            map<LedgerAssetID, DefinitionAudit> mapDefinition;
             for ( const LedgerAuditReport::AssetAudit& asset : report._listAsset )
             {
+                DefinitionAudit& definition = mapDefinition[asset._assetID.getDefinitionID()];
+                definition._total._issued += asset._issued;
+                definition._total._burned += asset._burned;
+                definition._total._held += asset._held;
+                definition._imbalance += MathUtil::abs( asset._held - ( asset._issued - asset._burned ) ); // 한 개체의 남음이 다른 개체의 모자람을 가리지 않게 한다
+            }
+            for ( const auto& [assetID, definition] : mapDefinition )
+            {
                 const vector<MetricRegistry::Label> listLabel = {
-                    { "asset", asset._assetID.getText() }
+                    { "asset", assetID.getText() }
                 };
                 MetricGauge* pIssued    = _metricRegistry.registerGauge( "economy_issued_total", "Amount minted per asset (ledger audit)", listLabel );
                 MetricGauge* pBurned    = _metricRegistry.registerGauge( "economy_burned_total", "Amount burned per asset (ledger audit)", listLabel );
                 MetricGauge* pHeld      = _metricRegistry.registerGauge( "economy_held_total", "Amount held by accounts and escrows per asset (ledger audit)", listLabel );
-                MetricGauge* pImbalance = _metricRegistry.registerGauge( "economy_ledger_imbalance", "held - (issued - burned) per asset; must be 0", listLabel );
+                MetricGauge* pImbalance = _metricRegistry.registerGauge( "economy_ledger_imbalance", "|held - (issued - burned)| per asset; must be 0", listLabel );
                 if ( pIssued != nullptr )
-                    pIssued->set( static_cast<float64>( asset._issued ) );
+                    pIssued->set( static_cast<float64>( definition._total._issued ) );
                 if ( pBurned != nullptr )
-                    pBurned->set( static_cast<float64>( asset._burned ) );
+                    pBurned->set( static_cast<float64>( definition._total._burned ) );
                 if ( pHeld != nullptr )
-                    pHeld->set( static_cast<float64>( asset._held ) );
+                    pHeld->set( static_cast<float64>( definition._total._held ) );
                 if ( pImbalance != nullptr )
-                    pImbalance->set( static_cast<float64>( asset._held - ( asset._issued - asset._burned ) ) );
+                    pImbalance->set( static_cast<float64>( definition._imbalance ) );
             }
         }
         ScheduledRun run;
