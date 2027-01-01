@@ -152,7 +152,7 @@ namespace sw
     private:
         PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Post, Stash, Guild, Channel or Lobby" )
         hashed_string _type{};
-        PROPERTY( Category = "Counter", DisplayName = "Guild Name", Tooltip = "Name of the guild the Guild counter creates" )
+        PROPERTY( Category = "Counter", DisplayName = "Guild Name", Meta = "NotLocalizable", Tooltip = "Name of the guild the Guild counter creates" )
         string _guildName{};
         PROPERTY( Category = "Counter", DisplayName = "Amount", Min = 1, Tooltip = "Soft currency moved by one row" )
         int32 _amount{ 10 };

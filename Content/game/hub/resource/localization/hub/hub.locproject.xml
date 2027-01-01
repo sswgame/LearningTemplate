@@ -369,6 +369,12 @@
 				<item>Discount</item>
 			</elements>
 		</rule>
+		<rule files=".sportsteams.xml" attribute="name" type="NotText">
+			<elements>
+				<item>Player</item>
+				<item>Team</item>
+			</elements>
+		</rule>
 		<rule files=".western.xml" attribute="styleCategories" type="NotText">
 			<elements>
 				<item>Store</item>
