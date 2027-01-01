@@ -1113,6 +1113,16 @@ namespace sw
             MaterialPermutation::appendUniqueDefine( outListDefine, kMaterialAlphaCutoffDefine );
         if ( desc._bTwoSidedLighting != SW_FALSE )
             MaterialPermutation::appendUniqueDefine( outListDefine, kMaterialTwoSidedDefine );
+        const BlendTargetState& blend = desc._renderStateOverride._arrBlendTarget[0];
+        if ( desc._renderStateOverride._blendTargetCount > 0 && blend._bEnableBlend != SW_FALSE )
+        {
+            if ( blend._destinationColor == BlendFactor::One )
+                MaterialPermutation::appendUniqueDefine( outListDefine, kMaterialBlendAdditiveDefine );
+            else if ( blend._sourceColor == BlendFactor::DstColor && blend._destinationColor == BlendFactor::Zero )
+                MaterialPermutation::appendUniqueDefine( outListDefine, kMaterialBlendMultiplyDefine );
+            else if ( blend._sourceColor == BlendFactor::One && blend._destinationColor == BlendFactor::InvSourceAlpha )
+                MaterialPermutation::appendUniqueDefine( outListDefine, kMaterialBlendPremultipliedDefine );
+        }
 
         for ( const MaterialStaticSwitch& entry : permutationDesc._listStaticSwitch )
         {

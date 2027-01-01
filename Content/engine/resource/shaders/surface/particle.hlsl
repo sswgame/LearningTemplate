@@ -17,6 +17,7 @@
 #endif
 #include "binding/binding.hlsli"
 #include "shared/effects/vfx_simulate.h" // 입자 원소 GPUParticle · 그리기 기록 ParticleDrawData(C++ 와 함께 컴파일하는 선언)
+#include "sky/scene_fog.hlsli"
 
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_SwParticles, SW_SLOT_PASS_SRV );
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwParticleOrder, SW_SLOT_PARTICLE_ORDER_SRV ); // 입자 번호 순서 목록(vfx_particle_sort.hlsl 이 뷰마다 쓴다)
@@ -288,5 +289,6 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     color.a *= computeSoftFade( input._position, input._worldPosition, input._subImage.w );
     // 더하기 블렌드는 알파를 0 으로 내 색만 더한다 — 페이드는 rgb × a 로 이미 들어 있다.
     const float alpha = ( ( SW_ROOT( g_Root )._flags & kParticleFlagAdditive ) != 0u ) ? 0.0f : color.a;
-    return float4( color.rgb * color.a, alpha );
+    // 안개는 입자 자기 거리로 입는다. 산란은 출력 알파만큼만 — 더하기(알파 0)는 줄기만 한다.
+    return float4( SceneFog::apply( color.rgb * color.a, SceneFog::computeSurface( input._worldPosition ), alpha ), alpha );
 }

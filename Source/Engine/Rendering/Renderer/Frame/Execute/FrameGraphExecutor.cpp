@@ -1799,6 +1799,22 @@ namespace sw
             // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`) — 로드 검증 3-7 이 선택 입력만 그렇게 읽게 한다.
             registerPassTexture( context, resolveInputRole( input._role ), input._attachment );
         }
+        if ( passDesc.findInputByRole( EngineTextureRole::FogVolume ) != nullptr )
+        {
+            float4 volumeParams = _fog.getFrameFog()._volumeParams;
+            volumeParams._x     = isFogVolumeBound( context, passDesc ) ? 1.0f : 0.0f;
+            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeParams ), volumeParams );
+        }
+        if ( RenderPassTypeInfo::find( passDesc._type ).usesTranslucentColor() )
+            setPassFlag( context, shaderslot::PassFlag::SurfaceFog, isPassEnabledInView( *context._pView, _pipelineResource.findUniquePass( "Fog" ) ) );
+    }
+
+    bool FrameGraphExecutor::isFogVolumeBound( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const
+    {
+        // 선언한 FogVolume 입력이 걸렸는지가 판정이다 — 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`).
+        const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = passDesc.findInputByRole( EngineTextureRole::FogVolume );
+        return pVolumeInput != nullptr && isPassEnabledInView( *context._pView, _pipelineResource.findUniquePass( "VolumetricFogIntegrate" ) ) &&
+               context._pView->_transientPool.findTexture( pVolumeInput->_attachment ) != nullptr;
     }
 
     bool FrameGraphExecutor::beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName )

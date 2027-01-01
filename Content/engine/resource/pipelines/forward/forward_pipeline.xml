@@ -215,6 +215,59 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
+		<!-- 볼륨 안개(FogComponent 의 Volumetric) — froxel 주입(그림자 맵 · 라이트 그리드 · 지난 froxel 기록)과 깊이 방향 누적. 주 시점에서 볼륨 안개를 켠 씬만 돈다. 안개 패스가 누적을 읽는다. -->
+		<RenderGraphPassDesc _name="VolumetricFog"
+		                     _type="VolumetricFog"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>ShadowMap</item>
+				<item>ShadowMoment</item>
+			</_listInput>
+			<_listOutput>
+				<item>FogFroxels</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="VolumetricFogIntegrate"
+		                     _type="VolumetricFogIntegrate"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>FogFroxels</item>
+			</_listInput>
+			<_listOutput>
+				<item>FogVolume</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<!-- 높이 · 거리 지수 안개(FogComponent · 물속) — 장면 깊이로 시선 위 광학 두께를 구해 이미 칠한 색 위에 프리멀티플라이로 블렌드한다(색을 읽지 않는다). 씬에 안개가 없으면 돌지 않는다. 하늘 픽셀은 건드리지 않는다.
+		     불투명 · 하늘 뒤, 장면 색 사본 · 반투명 앞이다(언리얼 Fog 패스 자리). 반투명은 깊이를 쓰지 않아 이 패스가 그 거리를 모르므로 표면 셰이더가 제 거리로 안개를 입는다(sky/scene_fog.hlsli) — 반투명 패스는 이 패스의
+		     FogVolume · 공중 원근 입력을 로드가 이어 붙인다. 반투명 뒤에 두면 로드가 거절한다. -->
+		<RenderGraphPassDesc _name="Fog"
+		                     _type="Fog"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false"
+		                     _blendPreset="Premultiplied">
+			<_listInput>
+				<item>SceneDepth</item>
+				<item>SkyAerialPerspectiveLUT</item>
+				<item>FogVolume</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
 		<!-- 장면 색 사본 — 하늘까지 칠한 장면 색을 반투명이 읽을 수 있게 떠 둔다(반투명은 장면 색에 섞으며 써서 그 색을 읽을 수 없다). 셰이더 없는 복사 패스다. -->
 		<RenderGraphPassDesc _name="SceneColorCopy"
 		                     _type="SceneColorCopy"
@@ -322,57 +375,6 @@
 			<_listPermutation>
 				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
 			</_listPermutation>
-		</RenderGraphPassDesc>
-		<!-- 볼륨 안개(FogComponent 의 Volumetric) — froxel 주입(그림자 맵 · 라이트 그리드 · 지난 froxel 기록)과 깊이 방향 누적. 주 시점에서 볼륨 안개를 켠 씬만 돈다. 안개 패스가 누적을 읽는다. -->
-		<RenderGraphPassDesc _name="VolumetricFog"
-		                     _type="VolumetricFog"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false">
-			<_listInput>
-				<item>ShadowMap</item>
-				<item>ShadowMoment</item>
-			</_listInput>
-			<_listOutput>
-				<item>FogFroxels</item>
-			</_listOutput>
-			<_listPermutation />
-		</RenderGraphPassDesc>
-		<RenderGraphPassDesc _name="VolumetricFogIntegrate"
-		                     _type="VolumetricFogIntegrate"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false">
-			<_listInput>
-				<item>FogFroxels</item>
-			</_listInput>
-			<_listOutput>
-				<item>FogVolume</item>
-			</_listOutput>
-			<_listPermutation />
-		</RenderGraphPassDesc>
-		<!-- 높이 · 거리 지수 안개(FogComponent · 물속) — 장면 깊이로 시선 위 광학 두께를 구해 이미 칠한 색 위에 프리멀티플라이로 블렌드한다(색을 읽지 않는다). 씬에 안개가 없으면 돌지 않는다. 하늘 픽셀은 건드리지 않는다. -->
-		<RenderGraphPassDesc _name="Fog"
-		                     _type="Fog"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false"
-		                     _blendPreset="Premultiplied">
-			<_listInput>
-				<item>SceneDepth</item>
-				<item>SkyAerialPerspectiveLUT</item>
-				<item>FogVolume</item>
-			</_listInput>
-			<_listOutput>
-				<item>SceneColor</item>
-			</_listOutput>
-			<_listPermutation />
 		</RenderGraphPassDesc>
 		<!-- 빛마다의 렌즈 플레어(LightComponent::_lensFlarePath · lens_flare.hlsl) — 플레어를 단 빛이 없으면 그리지 않는다. 톤맵 · 블룸 앞의 HDR 색에 더한다. 블룸 고스트와 별개다. -->
 		<RenderGraphPassDesc _name="LensFlare"

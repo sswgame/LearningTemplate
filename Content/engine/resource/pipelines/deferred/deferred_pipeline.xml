@@ -12,6 +12,8 @@
 		<!-- G버퍼 속도 칸 — 이번 UV - 지난 UV(R16G16 실수, 명세 판 2 의 넷째 MRT — binding_output.hlsli SurfaceOutput). 포워드 전용 불투명도 같은 첨부에 쓴다. TAA · 모션 블러가 읽는다.
 		     클리어 0 은 "움직임 없음" 이고 하늘(깊이 1)은 읽는 쪽이 카메라 재투영으로 대신한다. -->
 		<RenderPassAttachment _name="SceneVelocity" _role="Velocity" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
+		<!-- 안개까지 입힌 장면 색 사본(SceneColorCopyFogged) — 형식은 engine/render/features/scene_copy.renderfeature.xml 의 SceneColorCopy 와 같다. -->
+		<RenderPassAttachment _name="SceneColorFogged" _role="SceneColorCopy" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="DontCare" />
 		<!-- G버퍼 사용자 칸 — 셰이딩 모델 번호마다의 값(shading_model_ids.h 표: 피부 감쌈 · 천 시엔 · 코트 · 눈 · 투과 · 비등방). RGBA8 한 장(픽셀당 4 바이트)을 더한 까닭:
 		     머티리얼 칸의 b · a 는 반사율 · 가림이 쓰고, 노멀 칸에 접어 넣으면 snorm16 두 칸을 8 비트로 쪼개는 부호 · 정밀도 문제가 생긴다 — 언리얼 GBufferD(CustomData)와 같은 선택. -->
 		<RenderPassAttachment _name="GBufferCustomData" _role="GBufferCustomData" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,0" _loadOp="Clear" />
@@ -392,42 +394,6 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
-		<!-- 화면 왜곡 — 반투명 앞(장면 색 사본 뒤)에서 누적하고 바로 적용한다. 언리얼은 반투명 뒤에 적용하지만 반투명은 깊이를 쓰지 않아 앞의 반투명이 끌려 들어오므로
-		     반투명 · TAA 앞에 둔다(왜곡 면 뒤의 불투명 · 하늘만 비껴 보인다). 씬에 왜곡 머티리얼(MATERIAL_DISTORTION)이 없으면 두 패스 모두 기록하지 않는다. -->
-		<RenderGraphPassDesc _name="Distortion"
-		                     _type="Distortion"
-		                     _depthAttachment="SceneDepth"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="true"
-		                     _bEnableDepthWrite="false"
-		                     _blendPreset="Additive">
-			<_listInput>
-				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
-				<item>SceneDistortion</item>
-			</_listOutput>
-			<_listPermutation />
-		</RenderGraphPassDesc>
-		<RenderGraphPassDesc _name="DistortionApply"
-		                     _type="DistortionApply"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false">
-			<_listInput>
-				<item>SceneColorCopy</item>
-				<item>SceneDistortion</item>
-				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
-				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation />
-		</RenderGraphPassDesc>
 		<!-- 화면 공간 반사(screen_space_reflection.hlsl) — 하늘까지 칠한 장면 색 사본 · 깊이 · G버퍼 노멀로 반사를 구해 장면 색(LitColor) 위에 프리멀티플라이 블렌드한다.
 		     반투명 앞이라 반투명은 반사 위에 그린다. 뷰의 후처리 값 _screenSpaceReflectionIntensity 가 0(기본)이면 그리지 않는다(장면 색 그대로). -->
 		<RenderGraphPassDesc _name="ScreenSpaceReflection"
@@ -449,45 +415,6 @@
 				<item>LitColor</item>
 			</_listOutput>
 			<_listPermutation />
-		</RenderGraphPassDesc>
-		<RenderGraphPassDesc _name="Transparent"
-		                     _type="Transparent"
-		                     _depthAttachment="SceneDepth"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="Back"
-		                     _bEnableDepthTest="true"
-		                     _bEnableDepthWrite="false"
-		                     _blendPreset="Transparent">
-			<_listInput>
-				<item>LitColor</item>
-				<item>SceneDepth</item>
-				<item>SceneColorCopy</item>
-				<item>SceneDepthCopy</item>
-			</_listInput>
-			<_listOutput>
-				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation />
-		</RenderGraphPassDesc>
-		<!-- 감각 모드 외곽선 — 강조 방식이 Sense 인 인스턴스만 깊이 테스트 없이 그려 벽 너머에서도 보인다. 반투명 뒤. -->
-		<RenderGraphPassDesc _name="HighlightSense"
-		                     _type="HighlightSense"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="Front"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false">
-			<_listInput>
-				<item>LitColor</item>
-				<item>SceneDepth</item>
-			</_listInput>
-			<_listOutput>
-				<item>LitColor</item>
-			</_listOutput>
-			<_listPermutation>
-				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
-			</_listPermutation>
 		</RenderGraphPassDesc>
 		<!-- 볼륨 안개(FogComponent 의 Volumetric) — froxel 주입(그림자 맵 · 라이트 그리드 · 지난 froxel 기록)과 깊이 방향 누적. 주 시점에서 볼륨 안개를 켠 씬만 돈다. 안개 패스가 누적을 읽는다. -->
 		<RenderGraphPassDesc _name="VolumetricFog"
@@ -521,7 +448,9 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
-		<!-- 높이 · 거리 지수 안개(FogComponent · 물속) — 장면 깊이로 시선 위 광학 두께를 구해 이미 칠한 색 위에 프리멀티플라이로 블렌드한다(색을 읽지 않는다). 씬에 안개가 없으면 돌지 않는다. 하늘 픽셀은 건드리지 않는다. -->
+		<!-- 높이 · 거리 지수 안개(FogComponent · 물속) — 장면 깊이로 시선 위 광학 두께를 구해 이미 칠한 색 위에 프리멀티플라이로 블렌드한다(색을 읽지 않는다). 씬에 안개가 없으면 돌지 않는다. 하늘 픽셀은 건드리지 않는다.
+		     불투명 · 하늘 · 반사 뒤, 반투명 앞이다(언리얼 Fog 패스 자리). 반투명은 깊이를 쓰지 않아 이 패스가 그 거리를 모르므로 표면 셰이더가 제 거리로 안개를 입는다(sky/scene_fog.hlsli) — 반투명 패스는 이 패스의
+		     FogVolume · 공중 원근 입력을 로드가 이어 붙인다. 반투명 뒤에 두면 로드가 거절한다. -->
 		<RenderGraphPassDesc _name="Fog"
 		                     _type="Fog"
 		                     _vertexEntryPoint="VSMain"
@@ -539,6 +468,97 @@
 				<item>LitColor</item>
 			</_listOutput>
 			<_listPermutation />
+		</RenderGraphPassDesc>
+		<!-- 안개까지 입힌 장면 색 사본 — 왜곡 적용과 반투명(굴절)이 읽는다. 위의 사본(SceneColorCopy)은 반사 · 화면 공간 GI 가 읽는 안개 앞의 색이라 따로다. 읽는 패스가 없으면 둘 다 빠진다. -->
+		<RenderGraphPassDesc _name="SceneColorCopyFogged"
+		                     _type="SceneColorCopy"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>LitColor</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColorFogged</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<!-- 화면 왜곡 — 반투명 앞(장면 색 사본 뒤)에서 누적하고 바로 적용한다. 언리얼은 반투명 뒤에 적용하지만 반투명은 깊이를 쓰지 않아 앞의 반투명이 끌려 들어오므로
+		     반투명 · TAA 앞에 둔다(왜곡 면 뒤의 불투명 · 하늘만 비껴 보인다). 씬에 왜곡 머티리얼(MATERIAL_DISTORTION)이 없으면 두 패스 모두 기록하지 않는다. -->
+		<RenderGraphPassDesc _name="Distortion"
+		                     _type="Distortion"
+		                     _depthAttachment="SceneDepth"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="true"
+		                     _bEnableDepthWrite="false"
+		                     _blendPreset="Additive">
+			<_listInput>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneDistortion</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="DistortionApply"
+		                     _type="DistortionApply"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>SceneColorFogged</item>
+				<item>SceneDistortion</item>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>LitColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="Transparent"
+		                     _type="Transparent"
+		                     _depthAttachment="SceneDepth"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="Back"
+		                     _bEnableDepthTest="true"
+		                     _bEnableDepthWrite="false"
+		                     _blendPreset="Transparent">
+			<_listInput>
+				<item>LitColor</item>
+				<item>SceneDepth</item>
+				<item>SceneColorFogged</item>
+				<item>SceneDepthCopy</item>
+			</_listInput>
+			<_listOutput>
+				<item>LitColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<!-- 감각 모드 외곽선 — 강조 방식이 Sense 인 인스턴스만 깊이 테스트 없이 그려 벽 너머에서도 보인다. 반투명 뒤. -->
+		<RenderGraphPassDesc _name="HighlightSense"
+		                     _type="HighlightSense"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="Front"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>LitColor</item>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>LitColor</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
+			</_listPermutation>
 		</RenderGraphPassDesc>
 		<!-- 빛마다의 렌즈 플레어(LightComponent::_lensFlarePath · lens_flare.hlsl) — 플레어를 단 빛이 없으면 그리지 않는다. 톤맵 · 블룸 앞의 HDR 색에 더한다. 블룸 고스트와 별개다. -->
 		<RenderGraphPassDesc _name="LensFlare"

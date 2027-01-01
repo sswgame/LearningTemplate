@@ -1,0 +1,14 @@
+<Scene formatVersion="0" _base="guid:ce4d5670aa0364196659fa0c962aba49" name="FogTranslucentClear">
+	<!-- 반투명 안개 시나리오(automation/fog)의 대조 — 같은 무대에서 안개 밀도만 0 이다. -->
+	<gameObjects>
+		<node id="6" name="Fog">
+			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
+				<_listComponent>
+					<FogComponent _localID="10756143758068416081" _color="0.75,0.82,0.9,1" _inscatterColor="1,0.9,0.7,1">
+						<_settings _density="0" _heightFalloff="0.05" _baseHeight="0" _startDistance="0" _maxOpacity="1" _inscatterIntensity="0" _inscatterExponent="8" _bVolumetric="false" _volumeDistance="64" _scattering="1" _anisotropy="0.3" />
+					</FogComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

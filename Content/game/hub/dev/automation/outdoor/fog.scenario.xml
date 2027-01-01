@@ -7,10 +7,22 @@
   실행: ctest -R Scenario.game.testbed.fog
         (ctest 가 <Launch> 를 명령줄로 옮긴다. Shipping 은 개발 명령이 없어 건너뛴다)
 -->
-<Scenario name="game.outdoor.fog" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.outdoor.fog" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
 	<Screenshot file="fog.ppm"/>
 	<ExpectImage file="fog.ppm" golden="fog" region="0.2,0.3,0.8,0.4"/>
 	<ExpectImage file="fog.ppm" golden="fog_2" region="0.2,0.9,0.8,0.98"/>
+	<!-- 반투명은 자기 거리로 안개를 받는다 — 하늘 앞의 어두운 반투명 판이 안개 켬 · 끔에서 달라야 한다(뒤의 불투명 거리로 받으면 두 장이 같다).
+	     판 없는 하늘 띠는 같아야 한다(그림 전체의 밝기가 바뀐 것을 판의 안개로 오인하지 않는다). -->
+	<LoadScene path="guid:ce4d5670aa0364196659fa0c962aba49" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
+	<Screenshot file="fog_translucent.ppm"/>
+	<LoadScene path="guid:2e906aca337f737ef75af8019bce33db" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
+	<Screenshot file="fog_translucent_clear.ppm"/>
+	<ExpectImagesDiffer first="fog_translucent.ppm" second="fog_translucent_clear.ppm" region="0.32,0.09,0.37,0.19" minDiffering="0.5"/>
+	<ExpectImagesDiffer first="fog_translucent.ppm" second="fog_translucent_clear.ppm" region="0.1,0.05,0.2,0.2" minDiffering="0" maxDiffering="0.05"/>
 	<Pass/>
 </Scenario>

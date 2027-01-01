@@ -396,6 +396,7 @@
 #define SW_PASS_FLAG_POINT_UPSCALE   8  // 이 뷰는 정수 업스케일(픽셀 퍼펙트)이다 — Present 블릿이 원본을 점 샘플로 읽어 픽셀을 섞지 않는다
 #define SW_PASS_FLAG_OUTPUT_SPACE    16 // 이 패스는 출력 해상도 공간(시간 업스케일 뒤)에 그린다 — PassTexture::getPassRectSize 가 출력 공간 크기를 고른다(패스마다 C++ 가 타깃의 공간으로 정한다)
 #define SW_PASS_FLAG_FXAA            32 // 이 뷰는 FXAA 를 건다(RenderFrameSettings::resolveAntiAliasing). SW_POST_FXAA 퍼뮤테이션을 켠 Present · 톤맵만 읽는다
+#define SW_PASS_FLAG_SURFACE_FOG     64 // 이 패스의 반투명 표면이 제 거리로 안개를 입는다(sky/scene_fog.hlsli) — 안개 패스가 도는 뷰의 반투명 색 패스에 C++ 가 켠다
 
 // 방향광의 가상 그림자 페이지를 읽는 데 드는 단계 텍스처 한도(없으면 한도 없음). 켜면 캐스케이드가 움직이는 메시만 그리므로 조명을 읽는 셰이더 모두가 풀을 읽어야 한다 —
 // 변형마다 자리를 재어 빼면 그 변형에서 정적 그림자가 사라진다. 셰이더(common.hlsli)와 C++(FrameVirtualShadow::isSupported)가 이 값 하나로 백엔드를 가른다.

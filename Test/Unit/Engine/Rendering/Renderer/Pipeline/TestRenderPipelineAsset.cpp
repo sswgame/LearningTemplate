@@ -127,6 +127,56 @@ SW_TEST_CASE( RenderPipelineAssetTest, TransparentWithoutBlendWarns )
     SW_EXPECT_TRUE( RenderPipelineTestUtil::loadMeshState( asset, "_bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\" _cullMode=\"Back\"", "Transparent" ) );
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 안개 패스는 반투명 앞이고, 반투명 색 패스는 안개가 읽는 볼륨 · 공중 원근을 선언 없이 물려받는다. 반투명이 앞이면 로드 오류다
+ * @details 반투명은 깊이를 쓰지 않아 안개 패스가 뒤의 불투명 거리로 입힌다(하늘 앞이면 안개 없음). 변이: `inheritFogInputs` 를 지우면 입력 단언이,
+ *          `validateTranslucentAfterFog` 를 지우면 마지막 단언이 지고, 배포 파이프라인의 안개를 반투명 뒤로 옮기면 로드 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, TranslucentPassesFollowFogAndInheritItsInputs )
+{
+    const string_view arrPath[] = { "engine/pipelines/deferred/deferred_pipeline.xml", "engine/pipelines/forward/forward_pipeline.xml",
+                                    "engine/pipelines/deferred/deferred_pipeline_order_independent.xml", "engine/pipelines/forward/forward_order_independent_pipeline.xml" };
+    for ( const string_view path : arrPath )
+    {
+        RenderPipelineAsset engine;
+        SW_REQUIRE_TRUE( engine.load( AssetID{ path }, SerializeFormat::XML ) );
+        const RenderGraphPassDesc* pFog             = nullptr;
+        uint32                     translucentCount = 0;
+        for ( const RenderGraphPassDesc& pass : engine.getDesc()._listPass )
+        {
+            if ( pass._type == "Fog" )
+                pFog = &pass;
+            if ( RenderPassTypeInfo::find( pass._type ).usesTranslucentColor() == false )
+                continue;
+            ++translucentCount;
+            SW_REQUIRE_TRUE( pFog != nullptr ); // 목록 순서가 그리는 순서다
+            for ( const EngineTextureRole role : { EngineTextureRole::FogVolume, EngineTextureRole::SkyAerialPerspective } )
+            {
+                SW_EXPECT_TRUE( pFog->findInputByRole( role ) != nullptr );
+                SW_EXPECT_TRUE( pass.findInputByRole( role ) != nullptr );
+            }
+        }
+        SW_EXPECT_TRUE( translucentCount > 0 );
+    }
+
+    constexpr string_view kFogPass = "<RenderGraphPassDesc _name=\"Fog\" _type=\"Fog\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\" _blendPreset=\"Premultiplied\">"
+                                     "<_listInput><item>SceneDepth</item></_listInput><_listOutput><item>SceneColor</item></_listOutput></RenderGraphPassDesc>";
+    const string          xml      = RenderPipelineTestUtil::makeXML( "_type=\"Transparent\" _depthAttachment=\"SceneDepth\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\" _blendPreset=\"Transparent\" _cullMode=\"Back\"" );
+
+    string fogFirst = xml;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::insertBefore( fogFirst, "<RenderGraphPassDesc _name=\"Pass\"", kFogPass ) );
+    RenderPipelineAsset ordered;
+    SW_EXPECT_TRUE( RenderPipelineTestUtil::load( ordered, fogFirst ) );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassTranslucentBeforeFog" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    string fogLast = xml;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::insertBefore( fogLast, "</_listPass>", kFogPass ) );
+    RenderPipelineAsset late;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( late, fogLast ) );
+}
+
 /** @brief [RenderPipelineAssetTest] 렌더 패스의 첨부가 파이프라인 첨부 앞에 합쳐져 패스가 그 첨부를 쓴다 */
 SW_TEST_CASE( RenderPipelineAssetTest, RenderPassAttachmentsAreMerged )
 {
@@ -708,10 +758,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, RenderPassGroupsFollowTheNextOpener )
     SW_EXPECT_FALSE( isSuspendSet( "ForwardOpaque" ) );   // 속도 컬러가 더 있다 — 다음 오프너(외곽선)와 첨부 집합이 다르다
     SW_EXPECT_TRUE( isSuspendSet( "MeshOutline" ) );      // 장면 색 · 깊이 입력은 자기가 여는 첨부라 읽기가 아니다
     SW_EXPECT_TRUE( isSuspendSet( "HighlightOutline" ) ); // 볼륨 구름은 장면 깊이를 읽기만 해 건너뛰고 하늘이 잇는다
-    SW_EXPECT_FALSE( isSuspendSet( "Sky" ) );             // 다음 오프너(왜곡)는 다른 컬러를 연다
+    SW_EXPECT_FALSE( isSuspendSet( "Sky" ) );             // 다음 오프너(안개)는 깊이를 붙이지 않는다
     SW_EXPECT_FALSE( isSuspendSet( "Transparent" ) );     // 다음 오프너(감각 외곽선)는 깊이를 붙이지 않는다
     SW_EXPECT_TRUE( isSuspendSet( "HighlightSense" ) );
-    SW_EXPECT_TRUE( isSuspendSet( "Fog" ) );        // 안개가 읽는 장면 깊이는 이 묶음의 첨부가 아니다
+    SW_EXPECT_FALSE( isSuspendSet( "Fog" ) );       // 다음 오프너(장면 색 사본)는 다른 컬러를 연다
     SW_EXPECT_FALSE( isSuspendSet( "LensFlare" ) ); // 장면 색을 다시 여는 패스가 없다
     SW_EXPECT_TRUE( isSuspendSet( "Present" ) );
     SW_EXPECT_FALSE( isSuspendSet( "Canvas" ) );

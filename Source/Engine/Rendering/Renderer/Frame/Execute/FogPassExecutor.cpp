@@ -44,13 +44,8 @@ namespace sw
             if ( bDraws == false )
                 return;
 
-            // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
-            // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
-            const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = input._passDesc.findInputByRole( EngineTextureRole::FogVolume );
-            const bool                                     bVolume      = pVolumeInput != nullptr && executor.isPassEnabledInView( *context._pView, executor._pipelineResource.findUniquePass( "VolumetricFogIntegrate" ) ) && pool.findTexture( pVolumeInput->_attachment ) != nullptr;
-            float4                                         volumeParams = executor._fog.getFrameFog()._volumeParams;
-            volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
-            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeParams ), volumeParams );
+            // 볼륨 상수는 입력을 거는 `registerDeclaredInputs` 가 싣는다(반투명 패스와 같은 길). 진단 보기만 이 패스의 것이다.
+            const bool bVolume = executor.isFogVolumeBound( context, input._passDesc );
             context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogDebugParams ), FrameFog::makeDebugParams( bVolume, executor._state._settings._diagnostics ) );
             executor.executeFullscreenOverOutput( input, pso );
         }

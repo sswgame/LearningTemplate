@@ -1,0 +1,13 @@
+<Scene formatVersion="0" _base="guid:18182025ed2be61069d33dff8765efc9" name="FogTranslucent">
+	<!-- 반투명 안개 시나리오(automation/fog)의 무대 — fogshowcase 를 물려받아 지평선 위(뒤가 하늘)에 어두운 반투명 판을 세운다.
+	     반투명은 깊이를 쓰지 않아, 자기 안개를 입지 않으면 뒤가 하늘인 이 판은 안개가 있든 없든 같은 그림이다. -->
+	<gameObjects>
+		<node id="7" name="SkyPane">
+			<GameObject _schemaVersion="0" _name="SkyPane" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-12,8,54" _localRotation="0,0,0" _localScale="8,8,0.5" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _boundsRadius="6" _customData0="0.05,0.05,0.05,1" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

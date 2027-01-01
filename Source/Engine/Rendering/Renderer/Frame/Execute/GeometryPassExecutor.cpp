@@ -57,6 +57,8 @@ namespace sw
             FrameGraphExecutor&       executor = input._executor;
             FramePassContext&         context  = input._context;
             const RenderPassTypeInfo& passType = RenderPassTypeInfo::find( input._passType );
+            // 선언한 입력(순서 무관 반투명이 물려받은 안개 LUT · 볼륨)은 렌더 패스를 열기 전에 건다.
+            executor.registerDeclaredInputs( context, input._passDesc );
             if ( passType.isDepthOnly() )
                 executor.beginDepthOnlyPass( context, input._passDepth );
             else if ( executor.beginDeclaredColorPass( input ) == false )
