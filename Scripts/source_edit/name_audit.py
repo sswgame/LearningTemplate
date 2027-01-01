@@ -1,8 +1,9 @@
 """
 Scripts/source_edit/name_audit.py
 
-이름 전수 조사 — 저장소의 C++ 선언 전부를 이름 규칙(docs/agents/NamingCpp.md)과 견줘 개명 표(`rename_table.py`)의 줄로 낸다. `naming-census` 가 부른다.
-기계가 판정하는 것은 `violations-*.tsv`(이름 린트 둘의 판정과 접두어 꼴), 사람이 정할 것은 묶음마다 `candidates-<묶음>-*.tsv` 다.
+이름 전수 조사 — 저장소의 C++ 선언(형식 · 함수 · 변수)과 소스 파일 · 폴더 이름 전부를 이름 규칙(docs/agents/NamingCpp.md)과 견줘 개명 표(`rename_table.py`)의 줄로 낸다. `naming-census` 가 부른다.
+파일 · 폴더 줄의 `old` 는 저장소 기준 경로라 이름 줄과 섞어 그대로 적용한다.
+기계가 판정하는 것은 `violations-*.tsv`(이름 · 폴더 린트의 판정과 접두어 꼴), 사람이 정할 것은 묶음마다 `candidates-<묶음>-*.tsv` 다.
 이름 린트는 기준선에 둔 옛 위반을 통과시키지만 조사는 모두 낸다.
 """
 
@@ -12,13 +13,14 @@ import functools
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Iterable, Mapping, NamedTuple, Sequence
+from typing import Collection, Iterable, Mapping, NamedTuple, Sequence
 
 from common.cpp_text import CPP_IDENTIFIER, is_our_cpp
 from common.repo_index import LintScope, is_under
 from common.run_process import flat_map_in_processes
 from common.script_command import CommandError
 from lint.lint_rule import find_rules, get_banned_new_name, inspect_files
+from lint.rules.file_rules import KEPT
 from lint.source_facts import BYTE_TYPES, CONTAINER_PREFIXES, split_words
 from source_edit.rename_table import NO_PATHS, TABLE_SUFFIX, TableRow, read_rename_rows, write_rename_table
 from source_edit.scoped_names import ScopedName, collect_scoped_names, normalize_type
@@ -157,6 +159,51 @@ def classify_function(item: ScopedName, verbs: VerbTable) -> tuple[str, bool, st
     return None
 
 
+def read_type_suffixes(text: str) -> frozenset[str]:
+    """@p text(NamingCpp)가 백틱 안에 적은 형식 이름 · 끝말의 마지막 낱말(`…Manager` · `I…Listener` · `XxxUtil`) — 문서가 뜻을 정한 끝말로 본다."""
+    list_name = [names[-1] for token in re.findall(r"`([^`\n]+)`", text) if (names := re.findall(r"[A-Z][A-Za-z0-9]*", token))]
+    return frozenset(split_words(name)[-1] for name in list_name)
+
+
+def classify_type(item: ScopedName, set_suffix: Collection[str]) -> tuple[str, bool, str, str] | None:
+    """형식 선언 하나의 (묶음, 위반인가, 제안, 까닭). 꼴 · 금지 낱말은 린트가 보고, 여기서는 문서가 뜻을 정하지 않은 끝말을 끝말마다 모은다."""
+    words = split_words(item.name)
+    if len(words) < 2 or not item.name[:1].isupper() or words[-1] in set_suffix:
+        return None
+    return f"suffix-{words[-1]}", False, "", "NamingCpp 가 적지 않은 형식 끝말이다 — 적힌 끝말 가운데 같은 뜻이 있으면 그것을 쓴다"
+
+
+def make_path_rows(map_layout_row: Mapping[str, Sequence[tuple[str, str]]], list_word_row: Iterable[tuple[str, str, str, str]], map_type: Mapping[str, Sequence[str]]) -> list[tuple[bool, TableRow]]:
+    """
+    파일 · 폴더 이름의 위반 줄. @p map_layout_row 는 `folder-layout` 의 (종류, 안내), @p list_word_row 는 `naming-words` 의 (파일, 걸린 이름, 종류, 안내),
+    @p map_type 은 파일 → 그 파일이 이름공간에서 정의한 형식이다.
+    """
+    map_row: dict[tuple[str, str], TableRow] = {}
+
+    def add(group: str, path: str, suggest: str, hint: str) -> None:
+        map_row.setdefault((group, path), TableRow(path, group=group, suggest=suggest, declared=path, hint=hint))
+
+    for path, list_row in map_layout_row.items():
+        for category, hint in list_row:
+            if category != KEPT:
+                name = path.rpartition("/")[2]
+                suggest = f"{map_type[path][0]}.{name.partition('.')[2]}" if len(map_type.get(path, ())) == 1 else ""   # 형식이 하나뿐이면 그것이 주 형식이다
+                add(f"file-{category.partition(':')[0]}", path, suggest, hint.removeprefix(f"{path}: "))
+    for path, name, category, hint in list_word_row:
+        folders = path.split("/")[:-1]
+        target = "/".join(folders[:folders.index(name) + 1]) if name in folders else path
+        add(f"{'file' if target == path else 'folder'}-{category.partition(':')[0]}", target, "", hint.removeprefix(f"{path}: "))
+    return [(True, map_row[key]) for key in sorted(map_row)]
+
+
+def _find_path_rows(root: Path, list_code: Sequence[str], map_type: Mapping[str, Sequence[str]]) -> list[tuple[bool, TableRow]]:
+    """린트 둘의 판정에서 파일 · 폴더 줄을 짓는다. 기준선에 둔 것도 낸다."""
+    map_rule = find_rules(root)
+    layout, words = map_rule["folder-layout"], map_rule["naming-words"]
+    map_found, _ = inspect_files(root, {layout: LintScope(tuple(list_code), (), True)})
+    return make_path_rows(layout.resolve_rows(map_found["folder-layout"]), [(path, row.name, row.category, row.hint) for path in list_code for row in words.names.classify_path(path)], map_type)
+
+
 def _collect_job(root: Path, relative: str) -> list[tuple[str, ScopedName]]:
     return [(relative, item) for item in collect_scoped_names((root / relative).read_text(encoding="utf-8-sig"))[0]]
 
@@ -219,23 +266,32 @@ def make_rows(list_finding: Iterable[Finding], map_declared: Mapping[str, Mappin
 def audit_names(root: Path, list_file: Sequence[str], list_path: Sequence[str], list_group: Sequence[str], predicate_words: Iterable[str]) -> list[tuple[bool, TableRow]]:
     """@p list_file 의 C++ 선언을 규칙과 견준 (위반인가, 표의 줄). 빈 @p list_path · @p list_group 은 거르지 않는다. 선언은 늘 모두 센다 — 좁혀 세면 다른 파일도 쓰는 이름이 저장소 전체 줄이 된다."""
     verbs = read_verb_table((root / NAMING_DOCUMENT).read_text(encoding="utf-8"), predicate_words)
+    set_suffix = read_type_suffixes((root / NAMING_DOCUMENT).read_text(encoding="utf-8"))
     list_code = [path for path in list_file if is_our_cpp(path)]
     list_finding = _find_lint_findings(root, list_code)
     set_judged = {(finding.path, finding.name) for finding in list_finding}   # 린트가 이미 말한 이름은 꼴 판정을 겹쳐 내지 않는다
     map_declared: dict[str, Counter[str]] = defaultdict(Counter)
+    map_type: dict[str, list[str]] = defaultdict(list)
     for path, item in flat_map_in_processes(functools.partial(_collect_job, root), list_code):
         map_declared[item.name][path] += 1
-        found = classify_variable(item) if item.category in VARIABLE_CATEGORIES else classify_function(item, verbs) if item.category == "function" else None
+        if item.category == "type" and not item.owner:
+            map_type[path].append(item.name)
+        found = (classify_variable(item) if item.category in VARIABLE_CATEGORIES else classify_function(item, verbs) if item.category == "function"
+                 else classify_type(item, set_suffix) if item.category == "type" else None)
         if found is not None and (path, item.name) not in set_judged:
             group, is_violation, suggest, hint = found
             list_finding.append(Finding(group, is_violation, item.name, path, item.line, item.owner, item.category, suggest, hint))
-    list_finding = [item for item in list_finding if (not list_path or is_under(item.path, list_path)) and (not list_group or item.group.startswith(tuple(list_group)))]
-    return make_rows(list_finding, map_declared, set(list_code))
+
+    def is_selected(path: str, group: str) -> bool:
+        return (not list_path or is_under(path, list_path)) and (not list_group or group.startswith(tuple(list_group)))
+
+    return (make_rows([item for item in list_finding if is_selected(item.path, item.group)], map_declared, set(list_code))
+            + [(is_violation, row) for is_violation, row in _find_path_rows(root, list_code, map_type) if is_selected(row.old, row.group)])
 
 
 def write_audit(out_dir: Path, list_row: Sequence[tuple[bool, TableRow]], rows_per_file: int) -> list[tuple[str, int, int]]:
     """
-    위반은 `violations-<부분>.tsv`, 후보는 `candidates-<묶음>-<부분>.tsv`(동사 묶음은 한 벌)로 나눠 쓰고, 묶음마다 수와 예를 `summary.tsv` 에 쓴다.
+    위반은 `violations-<부분>.tsv`, 후보는 `candidates-<묶음>-<부분>.tsv`(동사 · 형식 끝말 묶음은 한 벌)로 나눠 쓰고, 묶음마다 수와 예를 `summary.tsv` 에 쓴다.
     앞 조사의 표는 지운다 — 줄이 준 묶음의 옛 부분이 남으면 이미 고친 이름이 다시 보인다. 사람이 채운 표가 있으면 멈춘다.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -247,7 +303,7 @@ def write_audit(out_dir: Path, list_row: Sequence[tuple[bool, TableRow]], rows_p
     map_file: dict[str, list[TableRow]] = defaultdict(list)
     map_group: dict[tuple[str, str], list[TableRow]] = defaultdict(list)
     for is_violation, row in list_row:
-        map_file["violations" if is_violation else "candidates-" + ("verb" if row.group.startswith("verb-") else row.group)].append(row)
+        map_file["violations" if is_violation else "candidates-" + next((stem for stem in ("verb", "suffix") if row.group.startswith(f"{stem}-")), row.group)].append(row)
         map_group["위반" if is_violation else "후보", row.group].append(row)
     for stem, rows in map_file.items():
         for start in range(0, len(rows), rows_per_file):

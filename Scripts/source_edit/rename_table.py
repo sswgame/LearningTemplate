@@ -4,7 +4,7 @@ Scripts/source_edit/rename_table.py
 개명 표(TSV) — 이름 조사(`naming-census`)가 쓰고, 사람이 새 이름을 채우고, `rename-symbol --pairs <표>.tsv` 가 읽는다.
 
 칸(앞의 셋만 있어도 된다. 머리 줄이 없어도 이 차례로 읽는다):
-- `old`     옛 이름. `형식.칸` · `열거형.값` 이면 그 형식 하나만 바꾼다.
+- `old`     옛 이름. `형식.칸` · `열거형.값` 이면 그 형식 하나만 바꾼다. `/` 가 들면 저장소 기준 파일 · 폴더다.
 - `new`     새 이름. `=` 는 그대로 두기로 정한 줄이다. 비어 있으면 아직 정하지 않은 줄이라 적용이 멈춘다.
 - `paths`   바꿀 파일(`;` 로 잇는다). 비면 저장소 전체, `-` 면 도구가 바꿀 파일이 없고 손으로만 고친다. 그 사이 옮겨진 파일은 파일 이름으로 다시 찾는다.
 - `group`   묶음 열쇠. 금지 이름 표에 적는 까닭에 들어간다.
@@ -25,6 +25,11 @@ COLUMNS = ("old", "new", "paths", "group", "owners", "byHand", "suggest", "decla
 TABLE_SUFFIX = ".tsv"
 KEEP_NAME = "="
 NO_PATHS = "-"
+
+
+def is_path_name(old: str) -> bool:
+    """표의 옛 이름이 식별자가 아니라 파일 · 폴더 경로인가."""
+    return "/" in old
 
 
 class TableRow(NamedTuple):
@@ -93,6 +98,9 @@ def make_table_pairs(table: Path, list_row: Sequence[tuple[int, TableRow]], list
             continue
         if not row.new:
             list_problem.append(f"{table.as_posix()}:{number}: '{row.old}' 의 새 이름이 비었다 — 새 이름을 적거나, 그대로 두기로 했으면 `{KEEP_NAME}` 를 적는다")
+            continue
+        if is_path_name(row.old):
+            list_pair.append({"old": row.old, "new": row.new, "table": f"{table.as_posix()}:{number}"})
             continue
         set_using = map_word_file.get(row.old.rpartition(".")[2], set())
         by_hand, list_reason, list_gone = _find_moved_files([path for path in row.by_hand.split(";") if path], set_file, map_by_name, set_using)

@@ -22,10 +22,11 @@ from common.layer_rules import GRID_FILE, MODULE_ROOT_FOLDER, TARGET_LAYERS_FILE
 from common.run_process import ExitCode  # noqa: E402
 from common.script_command import CommandError, ScriptContext  # noqa: E402
 from source_edit.cpp_rewrites import rewrite_text  # noqa: E402
-from source_edit.move_source import (MoveSourceCommand, SOURCE_PREFIX, expand_moves, find_split_view_folders, make_bare_name_rule, make_file_tag_rules, make_path_rule,
+from source_edit.move_source import (MoveSourceCommand, SOURCE_PREFIX, expand_moves, find_path_leftovers, find_split_view_folders, find_target_problems, order_moves, make_bare_name_rule, make_file_tag_rules, make_path_rule,
                                      map_include_paths, rewrite_bare_includes, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
                                      rewrite_python_folder_tables, to_source_moves)  # noqa: E402
-from source_edit.name_audit import Finding, make_rows, classify_function, classify_variable, read_verb_table, write_audit  # noqa: E402
+from source_edit.name_audit import (Finding, classify_function, classify_type, classify_variable, make_path_rows, make_rows, read_type_suffixes, read_verb_table,
+                                   write_audit)  # noqa: E402
 from source_edit.rename_table import TableRow, read_rename_rows, write_rename_table  # noqa: E402
 from source_edit.scoped_names import ScopedName, collect_scoped_names  # noqa: E402
 from source_edit.name_reports import NewName, make_census, count_concepts, find_overlaps, parse_new_names  # noqa: E402
@@ -115,7 +116,26 @@ class PathRuleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory)
             (source / "toolconfig.json").write_text("{}", encoding="utf-8")
-            assert expand_moves(source, ["toolconfig.json=ToolConfig.json"]) == {"toolconfig.json": "ToolConfig.json"}
+            assert expand_moves(source, ["toolconfig.json=ToolConfig.json"]) == ({"toolconfig.json": "ToolConfig.json"}, [])
+
+    def test_every_move_problem_is_listed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            for relative in ("A/x.h", "A/y.h", "B/x.h"):
+                (source / relative).parent.mkdir(exist_ok=True)
+                (source / relative).write_text("", encoding="utf-8")
+            map_file, list_problem = expand_moves(source, ["A/x.h=B/x.h", "A/y.h=C/z.h", "Gone.h=C/a.h", "B=D"])
+            self.assertEqual((map_file, len(list_problem)), ({"A/x.h": "B/x.h", "A/y.h": "C/z.h", "B/x.h": "D/x.h"}, 1))
+            self.assertEqual(find_target_problems(source, map_file), [], "다른 줄이 비우는 자리는 빈 자리다")
+            self.assertEqual(order_moves(map_file)[-1], ("A/x.h", "B/x.h"))
+            self.assertIsNone(order_moves({"a": "b", "b": "a"}))
+            self.assertEqual([old for old, _ in find_target_problems(source, {"A/x.h": "B/x.h", "A/y.h": "B/x.h"})], ["A/x.h", "A/y.h", "A/y.h"])
+
+    def test_leftovers_follow_what_is_still_there(self) -> None:
+        """거울 테스트 폴더에 같은 조각이 남아도 소스를 가리키던 글은 알리고, 아직 있는 테스트 경로는 알리지 않는다."""
+        text = '# A/Pool\n# Test/Unit/A/Pool/TestX.h\n("A", "Pool")\n# A/Pool keep-old-name\n' + ", ".join(f'"N{index}"' for index in range(3000))   # 긴 이름 표도 바로 끝난다
+        found = find_path_leftovers(["Source/A/Cache/X.h", "Test/Unit/A/Pool/TestX.h"], {"Source/A/Pool/X.h": "Source/A/Cache/X.h"}, {"a.py": text})
+        self.assertEqual([(left.line, left.old, left.targets, left.quoted) for left in found], [(1, "A/Pool", "Source/A/Cache", False), (3, "A/Pool", "Source/A/Cache", True)])
 
 
 class TableRuleTest(unittest.TestCase):
@@ -350,6 +370,18 @@ class NamingCensusTest(unittest.TestCase):
         self.assertEqual(find_row("Source/a.h", {"Source/a.h": 1}), ("", ""))
         self.assertEqual(find_row("Source/a.h", {"Source/a.h": 1, "Source/b.h": 1}), ("Source/a.cpp;Source/a.h", ""))
         self.assertEqual(find_row("Source/a.h", {"Source/a.h": 2, "Source/b.h": 1}), ("-", "Source/a.cpp;Source/a.h"))
+
+    def test_audit_lists_types_files_and_folders(self) -> None:
+        set_suffix = read_type_suffixes("`…Manager` · `I…Listener` · `AbilitySpec` · `getSlot`")
+        self.assertEqual(set_suffix, {"Manager", "Listener", "Spec", "Slot"})
+        found = [classify_type(ScopedName("type", name, "", "", "", 1), set_suffix) for name in ("PoolManager", "Pool", "PoolKeeper")]
+        self.assertEqual([item and item[:2] for item in found], [None, None, ("suffix-Keeper", False)])
+        rows = make_path_rows({"Source/A/Types.h": [("stem:Types", "Source/A/Types.h: 까닭"), ("kept", "_multiTypeHeaders")], "Source/A/Two.h": [("main-type", "까닭")]},
+                              [("Source/Gizmos/A.h", "Gizmos", "term:gizmos", "Source/Gizmos/A.h: 낱말"), ("Source/Gizmos/B.h", "Gizmos", "term:gizmos", "낱말"), ("Source/A/Foo.h", "Foo", "word", "낱말")],
+                              {"Source/A/Types.h": ["PoolKey"], "Source/A/Two.h": ["One", "Two2"]})
+        self.assertEqual([(row.group, row.old, row.suggest, row.hint) for _, row in rows],
+                         [("file-main-type", "Source/A/Two.h", "", "까닭"), ("file-stem", "Source/A/Types.h", "PoolKey.h", "까닭"), ("file-word", "Source/A/Foo.h", "", "낱말"),
+                          ("folder-term", "Source/Gizmos", "", "낱말")])
 
     def test_audit_writes_a_table_the_rename_reads(self) -> None:
         row = TableRow("_open", group="type-prefix", suggest="_bOpen", declared="Source/a.h:3")

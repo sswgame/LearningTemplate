@@ -92,17 +92,18 @@ class NamingCensusCommand(Command):
     - `words.json` : 낱말 → 이름 → [종류, 첫 파일] (판정 · 개명 목록을 만들 때 읽는다)
     - `concepts.tsv`: 개념표(`_concepts`)의 개념 · 고른 낱말 · 동의어 · 동의어가 든 이름 수 · 대표 이름 — 수가 기준선보다 늘면 린트(naming-words 기준선)가 멈춘다
 
-    `--audit` 는 C++ 선언을 이름 규칙과 견줘 개명 표를 낸다(`source_edit/name_audit.py`): `violations-*.tsv`(기계가 판정한 위반) · `candidates-<묶음>-*.tsv`(사람이 정할 것) ·
-    `summary.tsv`(묶음마다 수와 예). 새 이름 칸을 채워 `rename-symbol --pairs <표>.tsv --dry-run` 으로 넘긴다. `--group` · `--paths` 로 거르고 `--rows` 로 표 하나의 줄 수를 정한다.
+    `--audit` 는 C++ 선언(형식 · 함수 · 변수)과 소스 파일 · 폴더 이름을 이름 규칙과 견줘 개명 표를 낸다(`source_edit/name_audit.py`): `violations-*.tsv`(기계가 판정한 위반) · `candidates-<묶음>-*.tsv`(사람이 정할 것) ·
+    `summary.tsv`(묶음마다 수와 예). 새 이름 칸을 채워 `rename-symbol --pairs <표>.tsv --dry-run` 으로 넘긴다(파일 · 폴더 줄의 옛 이름은 경로이고 이름 줄과 한 표에 섞는다).
+    `--group` · `--paths` 로 거르고 `--rows` 로 표 하나의 줄 수를 정한다.
     """
 
     name = "naming-census"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--out", required=True, help="결과 폴더(words.tsv · words.json · concepts.tsv, --audit 면 개명 표)")
-        parser.add_argument("--audit", action="store_true", help="낱말을 세는 대신 이름 규칙을 어긴 선언과 사람이 정할 후보를 개명 표로 낸다")
-        parser.add_argument("--group", action="append", default=[], help="이 말로 시작하는 묶음만(type-prefix · verb · prefix-list …, 되풀이 가능)")
-        parser.add_argument("--paths", action="append", default=[], help="이 폴더 · 파일에서 선언한 이름만(되풀이 가능)")
+        parser.add_argument("--audit", action="store_true", help="낱말을 세는 대신 이름 규칙을 어긴 선언 · 파일 · 폴더와 사람이 정할 후보를 개명 표로 낸다")
+        parser.add_argument("--group", action="append", default=[], help="이 말로 시작하는 묶음만(type-prefix · verb · suffix · file · folder …, 되풀이 가능)")
+        parser.add_argument("--paths", action="append", default=[], help="이 폴더 · 파일에서 선언한 이름과 그 아래 파일 · 폴더 이름만(되풀이 가능)")
         parser.add_argument("--rows", type=int, default=400, help="표 하나의 줄 수(기본 400)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:

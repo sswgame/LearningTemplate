@@ -5,6 +5,7 @@
 
   py -3 -m Scripts rename-symbol isCursorCaptured=shouldShowCursor --why "실제 값은 UI 가 커서를 보이길 바란다" [--dry-run]  # keep-old-name
   py -3 -m Scripts rename-symbol --pairs <scratchpad>/<표>.tsv --why "…" --dry-run   # `naming-census --audit` 가 낸 표에 새 이름을 채운 것(`rename_table.py`). .json 쌍 표도 받는다. 표는 저장소 밖에만 둔다
+  py -3 -m Scripts rename-symbol --pairs <이름 표>.json --pairs <이동 표>.txt --dry-run   # 형식 · 파일 · 폴더를 한 번에. 표 하나에 섞어 적어도 된다
   py -3 -m Scripts rename-symbol --reapply                         # 옛 바탕 갈래를 합친 뒤: 금지 이름 표의 안내로 남은 옛 이름을 바꾼다
   py -3 -m Scripts rename-symbol MonsterStatsDef._radius=_bodyRadius   # 한 형식의 칸(또는 `열거형.값=새값`)만 — 다른 형식의 같은 이름은 둔다
   py -3 -m Scripts rename-symbol --verify                          # 바꾸지 않고 데이터 문서 · 글로 읽는 자리(`text_readers.py`)의 이름만 본다(CTest `Scripts.RenameSymbol`)
@@ -30,6 +31,10 @@
   개명이 저장소에 남기는 것은 이 줄(옛 이름 → 새 이름 안내)뿐이다 — 쌍 표는 끝난 일의 기록이라 저장소 밖에 두고, 기록은 git 이 갖는다.
 - `--reapply`(쌍 없이): 옛 바탕 갈래를 합친 뒤 금지 이름 표의 안내(`새 이름 — 까닭(날짜)`)로 아직 남은 옛 이름을 바꾼다. 안내가 식별자로 시작하지 않거나
   `reapply 하지 않는다` 를 적은 줄은 건너뛴다.
+- 경로 줄: 옛 이름에 `/` 가 들면 저장소 기준 파일 · 폴더다(`Source/A/Old.h=Source/B/New.h`, 뿌리 폴더는 `Tools/=…`). 새 이름에 `/` 가 없으면 같은 폴더에서 이름만 바꾼다.
+  이름 쌍과 한 표에 섞어 적고 `--pairs` 를 여러 번 주어도 된다(.txt 는 `move-source --pairs-file` 꼴의 `옛=새` 줄이다). 파일마다 최종 자리를 먼저 정해 디스크에서는 한 번만 옮기며,
+  결과는 형식 → 파일 → 폴더 차례로 옮긴 것과 같다: 이름은 파일 줄, 없으면 형식 쌍이 정하고, 이름만 바꾼 줄은 바깥 폴더 줄을 따라간다. 다른 폴더를 적은 줄은 그 경로가 최종 자리다.
+  경로를 적은 글(include · CMake · 층 표 · 문서)은 `move-source`, `Content/` 줄은 `move-asset` 의 계획을 쓴다. 옮긴 뒤 없어지는 경로 조각 · 이름이 글에 남으면 자리를 알린다.
 - 형식 이름과 같은 줄기의 소스 파일(`Old.h` · `TestOld.cpp`)과 모듈 매니페스트(`Old.module.json`)는 `git mv` 로 옮긴다 — include 경로는 같은 치환이 따라간다.
 - 표 하나를 한 번에 적용한다: `형식.칸` → 파일을 좁힌 쌍(`paths`) → 저장소 전체 차례로 메모리의 글을 고치고 파일은 맨 끝에 옮긴다. 앞 단계가 옮긴 파일을 뒤 쌍이 놓치지 않고,
   한 파일의 쌍 여럿은 동시에 바뀐다(A → B, B → C 가 A → C 로 이어지지 않는다). 다른 단계의 새 이름을 저장소 전체 쌍이 다시 바꾸면 거절한다.
@@ -57,21 +62,22 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator, Mapping, NamedTuple, Sequence
 
+from assets.move_asset import CONTENT_FOLDER, apply_asset_moves, plan_asset_moves, to_asset_id
 from common.config_file import read_json, require_table
 from common.script_command import Command, CommandError, ScriptContext
 from common.run_process import ExitCode, flat_map_in_processes, map_in_threads
 from common.project_constants import SHADER_SOURCE_EXTENSIONS, is_shader_source
 from common.project_paths import CODE_ROOTS
-from common.git import move_tracked_file
+from common.git import list_tracked_files, move_tracked_file
 from common.module_manifest import MANIFEST_SUFFIX
 from common.repo_index import compute_version, is_under
 from source_edit.move_source import (
-    BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
-    write_naming_table, write_text,
+    BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, find_path_leftovers, find_target_problems, is_rename_table, list_tracked_text,
+    order_moves, plan_moves, read_pairs_file, read_text, remove_empty_folders, rewrite_rename_target, write_naming_table, write_text,
 )
-from source_edit.rename_table import TABLE_SUFFIX, make_table_pairs, read_rename_rows
+from source_edit.rename_table import TABLE_SUFFIX, is_path_name, make_table_pairs, read_rename_rows
 from source_edit.scoped_names import Rename as ScopedRename, collect_scoped_names, find_rename_clashes
-from source_edit.serialized_rename import (DataMigration, MigrationResult, Rename, find_data_name_problems, group_places, is_data_path, make_field_rename,
+from source_edit.serialized_rename import (DATA_ROOTS, DataMigration, MigrationResult, Rename, find_data_name_problems, group_places, is_data_path, make_field_rename,
                                            make_serialized_pattern, migrate_texts, replace_serialized_name)
 from source_edit.text_readers import find_text_reader_problems
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of, is_our_cpp
@@ -93,11 +99,17 @@ SCRATCH_FOLDER = ".scratch"   # git 이 보지 않는 작업자 임시 폴더
 BY_HAND = "손으로 고칠 파일"
 GONE_FILE = "표에 적혔는데 없는 파일(옛 이름이 든 같은 이름의 파일도 없다)"
 OUT_OF_SCOPE = "적힌 파일 밖에서 주인 형식과 함께 쓰는 파일"
+PATH_LEFT = "옮긴 뒤 없는 경로를 적은 글"
+PATH_NAME_LEFT = "옮긴 파일 · 폴더의 옛 이름을 적은 문자열"
+MOVE_WARNING = "옮기기 경고"
+STALE_PATH_NAME = "옛 이름이 남는 파일 · 폴더 이름(글 속 이름은 바뀐다 — 표에 경로 줄을 더한다)"
+NAME_MISMATCH = "파일 이름과 주 형식 이름이 어긋난다"
 SHARED_NAME = "적힌 파일 안에서 다른 형식이 선언한 같은 이름(함께 바뀐다)"
 #: 화면에 찍는 줄 수 — 나머지는 `LEFTOVER_PATH` 에 있다
 LISTED_PROBLEMS = 40
 LISTED_REASONS = 12
 LISTED_PLACES = 5
+MOVES_PATH = "build/rename-symbol/moves.tsv"   # 파일마다 정한 최종 자리(`옛 · 새`)
 WORD_SPLIT = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
 ANGLE_INCLUDE = re.compile(r"#[ \t]*include[ \t]*<[^>\n]*>")   # <…> include 는 서드파티 · 시스템 헤더다(`<Jolt/Jolt.h>`, 쌍 표 이름이 든 예를 적으면 --reapply 가 이 주석을 바꾼다)
 #: 바깥 라이브러리 이름공간 — 이것으로 한정한 이름(`JPH::PhysicsSystem`)은 우리 이름과 철자가 같아도 바깥 이름이다
@@ -435,10 +447,15 @@ class KeptName(NamedTuple):
     old: str
     line: int
     reason: str
+    literal: str = ""   # 문자열 안이면 그 문자열의 글
 
 
 STRING_CALL = "문자열로 부르는 이름"   # 글 전체가 그 이름이다(`ReflectedMethod{ "readRow" }`) — 컴파일은 되고 부르는 때에 진다
 STRING_WORD = "문자열 속 낱말"
+DATA_STRING = "데이터의 같은 글만 바뀌는 문자열(--include-strings 로 함께 바꾼다)"   # 코드는 옛 이름, 데이터는 새 이름을 찾아 실행 중에만 드러난다
+LITERAL_BODY = re.compile(r"\w*(?P<quote>\"{3}|'{3}|[\"'])(?P<body>.*)(?P=quote)", re.S)
+#: 화면에도 자리를 찍는 까닭 — 사람이 정하거나 고쳐야 한다
+LISTED_REASON = frozenset({STRING_CALL, DATA_STRING, BY_HAND, GONE_FILE, OUT_OF_SCOPE, SHARED_NAME, PATH_LEFT, PATH_NAME_LEFT, MOVE_WARNING, STALE_PATH_NAME, NAME_MISMATCH})
 DATA_NAME_ARGUMENT = re.compile(r"\b(?:Name|Alias)\s*=\s*\"$")
 
 
@@ -480,7 +497,8 @@ def rename_words_in_text(path: Path, relative: str, text: str, map_rename: Mappi
         reason = find_keep_reason(match)
         if reason is None:
             return map_rename[match.group()].new
-        list_kept.append(KeptName(match.group(), get_line_of(text, match.start()), reason))
+        body = LITERAL_BODY.fullmatch(text[slice(*_find_span(list_literal, match.start()))]) if reason in (STRING_CALL, STRING_WORD) else None
+        list_kept.append(KeptName(match.group(), get_line_of(text, match.start()), reason, body.group("body") if body else ""))
         return match.group()
 
     return pattern.sub(replace, text), list_kept
@@ -530,6 +548,7 @@ class _Workspace:
         self.map_text = map_text
         self.map_original = dict(map_text)
         self.map_target: dict[str, str] = {}   # 원래 경로 → 옮길 경로
+        self.map_moved_text: dict[str, str] = {}   # 옮긴 경로만 고친 글
         self._set_word = set_word
         self.map_word_file: dict[str, set[str]] = {}
         for relative, text in map_text.items():
@@ -542,6 +561,23 @@ class _Workspace:
     def list_files_with(self, word: str) -> list[str]:
         """@p word 가 낱말로 든 파일. 고친 파일이 이미 잃은 낱말도 남아 있을 수 있다(부르는 쪽이 글에서 다시 찾는다)."""
         return sorted(self.map_word_file.get(word, ()))
+
+    def add(self, relative: str, text: str) -> None:
+        """훑는 뿌리 밖의 글을 더한다(이미 있으면 그대로다)."""
+        self.map_text.setdefault(relative, text)
+        self.map_original.setdefault(relative, text)
+
+    def write_moved(self, map_moved_text: Mapping[str, str]) -> None:
+        for relative, text in map_moved_text.items():
+            self.write(relative, text)
+        self.map_moved_text = dict(map_moved_text)
+
+    def has_declared_word(self, relative: str, word: str) -> bool:
+        """@p word 가 글에 있는가. 옮긴 경로가 넣은 것(`#include "B/New.h"`)은 이름이 이미 쓰인다는 뜻이 아니라서 뺀다."""
+        def count(text: str) -> int:
+            return replace_word(text, word, word)[1]
+
+        return count(self.map_text[relative]) > (count(self.map_moved_text[relative]) - count(self.map_original[relative]) if relative in self.map_moved_text else 0)
 
     def write(self, relative: str, text: str) -> bool:
         if self.map_text[relative] == text:
@@ -637,7 +673,7 @@ def _validate_pairs(root: Path, workspace: _Workspace, list_pair: Sequence[dict]
         if allow_existing or pair.get("scopeClash") or pair.get("scope") == CMAKE_SCOPE or (new in set_old and not pair.get("paths")):   # 비우는 이름을 이어받는 것은 겹침이 아니다
             continue
         list_clash = [relative for relative in workspace.list_files_with(new) if Path(relative).suffix.lower() in CLASH_SUFFIX and _is_in_scope(relative, pair)
-                      and replace_word(workspace.map_text[relative], new, new)[1] > 0]
+                      and workspace.has_declared_word(relative, new)]
         if list_clash:
             refuse(pair, f"'{new}' 이 이미 쓰인다: " + ", ".join(list_clash[:5]) + " — 겹치는 이름이면 다른 이름을, 일부러 합치는 것이면 --force(쌍 표는 \"allowExisting\": true)")
     return list_problem, plans
@@ -706,21 +742,6 @@ def _find_pair_shape_problem(list_pair: object) -> str | None:
     return None
 
 
-def _order_moves(map_target: Mapping[str, str]) -> list[tuple[str, str]] | None:
-    """옮기는 차례 — 다른 파일이 비울 자리로 가는 파일은 그 파일 뒤다. 서로의 자리로 가는 고리면 None 이다."""
-    map_left = dict(map_target)
-    list_move: list[tuple[str, str]] = []
-    while map_left:
-        set_source = {source.lower() for source in map_left}
-        list_free = [(source, target) for source, target in map_left.items() if target.lower() not in set_source - {source.lower()}]
-        if not list_free:
-            return None
-        list_move += list_free
-        for source, _ in list_free:
-            del map_left[source]
-    return list_move
-
-
 def _apply_plan(root: Path, workspace: _Workspace, list_move: Sequence[tuple[str, str]], list_changed: Sequence[str]) -> int:
     """계획을 디스크에 옮긴다(파일 옮기기 → 글 쓰기 → 금지 이름 표). 중간에 실패하면 옮긴 파일을 거꾸로 되돌리고 바꾼 글을 원래대로 쓴다."""
     list_moved: list[tuple[str, str]] = []
@@ -728,6 +749,7 @@ def _apply_plan(root: Path, workspace: _Workspace, list_move: Sequence[tuple[str
         for source, target in list_move:
             move_tracked_file(root, str(root / source), str(root / target))
             list_moved.append((source, target))
+        remove_empty_folders(root, [source for source, _ in list_moved])
         for relative in list_changed:
             if relative == BANNED_NAMES_PATH:
                 write_naming_table(root / relative, json.loads(workspace.map_text[relative]))
@@ -768,6 +790,14 @@ def _apply_owner_pairs(workspace: _Workspace, list_pair: Sequence[dict], plans: 
                 yield relative, _describe_pair(pair), f"{owner} 도 적은 파일의 같은 철자 {remaining} 곳(컴파일이 확인한다)"
 
 
+def _is_changed_in_data(workspace: _Workspace, old: str, literal: str) -> bool:
+    """코드에 남긴 문자열 @p literal 의 @p old 가 든 토막(이스케이프 · 안쪽 따옴표로 나눈 글, 점으로 이은 이름 `Editor.<old>`)이 데이터에서는 바뀌었는가."""
+    list_token = [token for token in re.split(r"\\.|[\"'\n]", literal) if token] + [token for token in re.findall(r"[\w.]+", literal) if "." in token.strip(".")]
+    list_data = [relative for relative in workspace.list_files_with(old) if relative.startswith(DATA_ROOTS) and Path(relative).suffix.lower() not in C_LIKE_SUFFIX]
+    return any(replace_word(workspace.map_original[relative], token, token)[1] > replace_word(workspace.map_text[relative], token, token)[1]
+               for token in list_token if old in WORD.findall(token) for relative in list_data)
+
+
 def _apply_word_pairs(workspace: _Workspace, list_pair: Sequence[dict], plans: dict[int, Rename], options: argparse.Namespace, external: dict[str, str]) -> _PhaseResult:
     """낱말로 바꾸는 쌍들을 파일마다 한 번에 적용한다."""
     result = _PhaseResult([], [])
@@ -784,10 +814,17 @@ def _apply_word_pairs(workspace: _Workspace, list_pair: Sequence[dict], plans: d
             if taken.new != new:
                 result.list_problem.append(f"{_describe_pair(pair)}: 같은 파일의 같은 이름을 {_describe_pair(map_pair[relative, old])} 이 먼저 바꾼다 — {relative}")
             map_pair.setdefault((relative, old), pair)
+    list_file_kept: list[tuple[str, KeptName]] = []
     for relative, map_rename in map_file_rename.items():
         changed, list_kept = rename_words_in_text(Path(relative), relative, workspace.map_text[relative], map_rename, options.include_strings)
         workspace.write(relative, changed)
-        result.list_leftover.extend((f"{relative}:{kept.line}", _describe_pair(map_pair[relative, kept.old]), kept.reason) for kept in list_kept)
+        list_file_kept += [(relative, kept) for kept in list_kept]
+    map_stale: dict[tuple[str, str], bool] = {}
+    for relative, kept in list_file_kept:
+        if kept.literal and (key := (kept.old, kept.literal)) not in map_stale:
+            map_stale[key] = _is_changed_in_data(workspace, *key)
+        reason = DATA_STRING if map_stale.get((kept.old, kept.literal)) else kept.reason
+        result.list_leftover.append((f"{relative}:{kept.line}", _describe_pair(map_pair[relative, kept.old]), reason))
     for index, rename in plans.items():   # 직렬화 이름은 코드 문자열 · 문서에도 산다 — 흔한 이름은 대상 형식을 적은 파일만 바꾼다
         pair = list_pair[index]
         serialized = (make_serialized_name(pair["old"]), make_serialized_name(pair["new"]))
@@ -805,23 +842,131 @@ def _apply_word_pairs(workspace: _Workspace, list_pair: Sequence[dict], plans: d
     return result
 
 
-def _plan_moves(root: Path, workspace: _Workspace, list_pair: Sequence[dict]) -> list[str]:
-    """형식 이름과 같은 줄기의 파일을 옮길 자리. 반환은 옮길 자리에 파일이 이미 있는 것이다."""
-    map_source: dict[str, dict] = {}
-    for pair in list_pair:
-        for relative in _find_files_named(workspace.map_text, pair["old"]) if pair.get("scope") is None else []:
-            folder, _, name = relative.rpartition("/")
-            workspace.map_target[relative] = f"{folder}/{name.replace(pair['old'], pair['new'], 1)}"
-            map_source[relative] = pair
-    set_source = {source.lower() for source in workspace.map_target}
+def _make_path_pairs(list_pair: Sequence[dict]) -> tuple[list[dict], list[tuple[str, str]], list[str]]:
+    """경로 줄을 (저장소 기준 전체 경로 쌍, 에셋 id 쌍, 거절 줄)로. 새 이름에 `/` 가 없으면 같은 폴더에서 이름만 바꾼다."""
+    list_path_pair: list[dict] = []
+    list_asset_pair: list[tuple[str, str]] = []
     list_problem: list[str] = []
-    map_taken: dict[str, str] = {}
-    for source, target in workspace.map_target.items():
-        # Windows 는 대소문자를 가리지 않는다 — 대소문자만 바꾸거나 다른 쌍이 비우는 자리는 빈 자리다
-        if (target.lower() not in set_source and (root / target).exists()) or target.lower() in map_taken:
-            list_problem.append(f"{_describe_pair(map_source[source])}: 옮길 자리 {target} 에 파일이 이미 있다({source})")
-        map_taken[target.lower()] = source
-    return list_problem
+    for pair in list_pair:
+        old, new = (pair[key].replace("\\", "/") for key in ("old", "new"))
+        old = old.strip("/")
+        folder = old.rpartition("/")[0]
+        new = new.strip("/") if "/" in new or not folder else f"{folder}/{new}"
+        is_asset = old.startswith(f"{CONTENT_FOLDER}/")
+        if not new or old == new or any(part in ("", ".", "..") for part in f"{old}/{new}".split("/")) or ":" in new:
+            list_problem.append(f"{_describe_pair(pair)}: 저장소 기준의 서로 다른 두 경로가 아니다")
+        elif is_asset != new.startswith(f"{CONTENT_FOLDER}/"):
+            list_problem.append(f"{_describe_pair(pair)}: 에셋(`{CONTENT_FOLDER}/`)과 소스는 서로의 자리로 옮기지 않는다")
+        elif is_asset:
+            try:
+                list_asset_pair.append((to_asset_id(old), to_asset_id(new)))
+            except ValueError as problem:
+                list_problem.append(f"{_describe_pair(pair)}: {problem}")
+        elif any(taken["old"] == old and taken["new"] != new for taken in list_path_pair):
+            list_problem.append(f"{_describe_pair(pair)}: 같은 경로를 다른 줄이 다른 자리로 옮긴다")
+        else:
+            list_path_pair.append({**pair, "old": old, "new": new})
+    return list_path_pair, list_asset_pair, list_problem
+
+
+class _Moves(NamedTuple):
+    list_problem: list[str]
+    list_leftover: list[tuple[str, str, str]]
+    map_listed: dict[str, str]                     # 경로 줄이 옮기는 파일의 옛 → 최종 자리
+    list_folder_prefix: list[tuple[str, str]]      # 경로 줄이 옮기는 폴더(`옛/`, `새/`) — 긴 것 먼저
+    list_tracked: list[str]
+
+
+def _plan_moves(root: Path, workspace: _Workspace, list_word_pair: Sequence[dict], list_path_pair: Sequence[dict]) -> _Moves:
+    """
+    파일마다 최종 자리를 하나로 정해 `workspace.map_target` 에 적는다. 형식 이름이 바꾸는 파일, 파일 줄, 폴더 줄이 겹쳐도 디스크에서는 한 번만 옮긴다.
+    형식 쌍을 먼저 적용한 뒤 경로를 옮기면 표의 옛 경로가 이미 없고, 거꾸로 하면 새 경로 속 이름이 겹침 검사에 걸린다.
+    """
+    map_row = {pair["old"]: pair for pair in list_path_pair}
+    list_whole_pair = [pair for pair in list_word_pair if pair.get("scope") is None and not pair.get("paths") and not pair.get("handOnly") and not _split_pair(pair)[0]]
+    set_whole_old = {pair["old"] for pair in list_whole_pair}
+    map_type_name: dict[str, str] = {}   # 파일 → 형식 쌍이 정한 이름
+    map_described: dict[str, str] = {}
+    for pair in list_whole_pair:
+        for relative in _find_files_named(workspace.map_text, pair["old"]):
+            map_type_name[relative] = relative.rsplit("/", 1)[-1].replace(pair["old"], pair["new"], 1)
+            map_described[relative] = _describe_pair(pair)
+    moves = _Moves([], [], {}, [], list_tracked_files(root) if map_row or set_whole_old else [])
+    set_folder = {parent for file in moves.list_tracked for parent in _list_parents(file)}
+
+    @functools.lru_cache(maxsize=None)
+    def resolve(path: str) -> str:
+        folder, _, name = path.rpartition("/")
+        new_folder, _, new_name = map_row[path]["new"].rpartition("/") if path in map_row else (folder, "", name)
+        if new_name == name:
+            new_name = map_type_name.get(path, name)
+        if new_folder == folder and folder:   # 이름만 바꾼 줄은 바깥 폴더를 따라간다
+            new_folder = resolve(folder)
+        return f"{new_folder}/{new_name}" if new_folder else new_name
+
+    set_tracked = set(moves.list_tracked)
+    for old, pair in map_row.items():
+        if old in set_folder:
+            moves.list_folder_prefix.append((f"{old}/", f"{resolve(old)}/"))
+        elif old not in set_tracked and (root / pair["new"]).exists():
+            moves.list_leftover.append(("-", _describe_pair(pair), "이미 옮긴 경로다(옛 자리는 없고 새 자리가 있다)"))
+        elif old not in set_tracked:
+            moves.list_problem.append(f"{_describe_pair(pair)}: 옮길 {old} 이 추적 파일 · 폴더에 없다")
+    moves.list_folder_prefix.sort(key=lambda prefix: -len(prefix[0]))
+    for file in moves.list_tracked if map_row else []:
+        row = next((map_row[path] for path in (file, *_list_parents(file)) if path in map_row), None)
+        if row is not None and resolve(file) != file:
+            moves.map_listed[file] = resolve(file)
+            map_described[file] = _describe_pair(row)
+    workspace.map_target.update({file: resolve(file) for file in map_type_name}, **moves.map_listed)
+
+    moves.list_problem.extend(f"{map_described[old]}: {problem}" for old, problem in find_target_problems(root, workspace.map_target))
+    for path, target in {**moves.map_listed, **{old: resolve(old) for old in map_row}}.items():
+        if taken := set_whole_old.intersection(WORD.findall(target.rsplit("/", 1)[-1])):   # 경로를 먼저 고치므로 낱말 치환이 새 경로까지 다시 바꾼다
+            moves.list_problem.append(f"{path} → {target}: 새 이름에 다른 쌍의 옛 이름 {' · '.join(sorted(taken))} 이 든다 — 표를 둘로 나눠 돌린다")
+    for file, name in map_type_name.items():
+        if (new_name := workspace.map_target[file].rsplit("/", 1)[-1]) != name:
+            moves.list_leftover.append((file, f"파일 줄은 {new_name}, 형식 쌍은 {name}", NAME_MISMATCH))
+    set_stale = {(path, name) for file in moves.list_tracked if set_whole_old and not file.startswith(THIRD_PARTY_ROOT) for path in _list_parents(workspace.map_target.get(file, file))
+                 if (name := path.rsplit("/", 1)[-1]) in set_whole_old}
+    set_stale |= {(file, name) for file in moves.list_tracked if file not in workspace.map_target and not file.startswith(THIRD_PARTY_ROOT)
+                  for name in set_whole_old.intersection(WORD.findall(file.rsplit("/", 1)[-1]))}
+    moves.list_leftover.extend((path, name, STALE_PATH_NAME) for path, name in sorted(set_stale))
+    return moves
+
+
+def _list_parents(path: str) -> Iterator[str]:
+    """@p path 를 담은 폴더(안쪽 먼저)."""
+    while path := path.rpartition("/")[0]:
+        yield path
+
+
+def _rewrite_moved_paths(root: Path, workspace: _Workspace, moves: _Moves) -> list[tuple[str, str, str]]:
+    """경로 줄이 옮기는 파일을 적은 글을 고친다(`move-source` 의 계획). 글의 경로는 옛 이름이라 이름 쌍보다 먼저 한다. 반환은 사람이 볼 경고다."""
+    if not moves.map_listed:
+        return []
+    plan = plan_moves(root, "", moves.map_listed, moves.list_folder_prefix, workspace.map_text)
+    for relative in plan.map_text:
+        if relative not in workspace.map_text:
+            workspace.add(relative, read_text(root / relative))
+    workspace.write_moved(plan.map_text)
+    return [(place, warning, MOVE_WARNING) for place, _, warning in (line.partition(": ") for line in plan.list_warning)]
+
+
+def _find_move_leftovers(root: Path, workspace: _Workspace, moves: _Moves) -> list[tuple[str, str, str]]:
+    """경로 줄을 적용한 뒤의 글에서 사람이 볼 자리 — 없어진 경로 조각 · 이름과, 파일 이름만 바뀌어 주 형식과 어긋난 헤더."""
+    list_after = [workspace.map_target.get(file, file) for file in moves.list_tracked]
+    list_leftover = [(f"{left.path}:{left.line}", f"{left.old} → {left.targets}", PATH_NAME_LEFT if left.quoted else PATH_LEFT)
+                     for left in find_path_leftovers(list_after, moves.map_listed, workspace.map_text)] if moves.map_listed else []
+    for old, new in moves.map_listed.items():
+        old_stem, new_stem = (path.rsplit("/", 1)[-1].partition(".")[0] for path in (old, new))
+        if old_stem != new_stem and old.endswith(".h") and _declares(workspace.map_text[old], old_stem) and not _declares(workspace.map_text[old], new_stem):
+            list_leftover.append((old, f"파일은 {new_stem}, 형식은 {old_stem}", NAME_MISMATCH))
+    return list_leftover
+
+
+def _declares(text: str, name: str) -> bool:
+    return re.search(rf"^[ \t]*(?:class|struct|enum|union|namespace)\b[^;{{}}\n]*\b{re.escape(name)}\b", text, re.M) is not None
 
 
 def _update_banned_names(root: Path, workspace: _Workspace, list_pair: Sequence[dict], options: argparse.Namespace, external: dict[str, str]) -> list[str]:
@@ -887,8 +1032,13 @@ def _find_silently_kept(workspace: _Workspace, list_pair: Sequence[dict], list_l
     return list_problem
 
 
-def _report_leftovers(root: Path, list_leftover: Sequence[tuple[str, str, str]]) -> None:
-    """알릴 자리는 까닭마다 수만 찍고, 사람이 볼 까닭은 앞의 몇 줄도 찍는다. 전부는 파일에 쓴다."""
+def _report_leftovers(root: Path, list_leftover: Sequence[tuple[str, str, str]], map_target: Mapping[str, str] = {}) -> None:
+    """알릴 자리는 까닭마다 수만 찍고, 사람이 볼 까닭은 앞의 몇 줄도 찍는다. 전부는 파일에 쓴다. @p map_target 을 주면 옮긴 뒤의 경로로 적는다."""
+    def get_new_place(place: str) -> str:
+        relative, colon, line = place.partition(":")
+        return map_target.get(relative, relative) + colon + line
+
+    list_leftover = [(get_new_place(place), described, reason) for place, described, reason in list_leftover]
     if not list_leftover:
         return
     path = root / LEFTOVER_PATH
@@ -901,7 +1051,7 @@ def _report_leftovers(root: Path, list_leftover: Sequence[tuple[str, str, str]])
         map_reason.setdefault(reason, []).append((place, described))
     for reason, list_place in sorted(map_reason.items(), key=lambda item: -len(item[1]))[:LISTED_REASONS]:
         print(f"  {reason}: {len(list_place)}")
-        for place, described in list_place[:LISTED_PLACES] if reason in (STRING_CALL, BY_HAND, GONE_FILE, OUT_OF_SCOPE, SHARED_NAME) else []:
+        for place, described in list_place[:LISTED_PLACES] if reason in LISTED_REASON else []:
             print(f"    {place}: {described}")
 
 
@@ -919,8 +1069,10 @@ def _rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespa
     계획(메모리에서 글을 바꾸고 옮길 자리 · 금지 이름 표 · 쓰기 권한을 모두 본다)이 하나라도 어긋나면 아무 파일도 건드리지 않는다.
     @p external 은 바깥 헤더 식별자 → 헤더(`_load_external_index`), @p map_text 는 저장소 글이다.
     """
+    list_path_pair, list_asset_pair, list_problem = _make_path_pairs([pair for pair in list_pair if is_path_name(pair["old"])])
+    list_pair = [pair for pair in list_pair if not is_path_name(pair["old"])]
     workspace = _Workspace(map_text, _list_pair_words(list_pair))
-    list_problem = _find_chain_problems(list_pair)
+    list_problem += _find_chain_problems(list_pair)
     if not options.reapply:
         list_missed, list_leftover = _find_missed_pairs(workspace, list_pair)
         list_clash, list_shared = _inspect_declarations(root, list(map_text), list_pair)
@@ -928,9 +1080,19 @@ def _rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespa
         list_leftover += list_shared
     else:
         list_leftover = []
+    moves = _plan_moves(root, workspace, list_pair, list_path_pair)
+    list_problem += moves.list_problem
+    list_leftover += moves.list_leftover
+    asset_plan = None
+    if list_asset_pair and not list_problem:
+        try:
+            asset_plan = plan_asset_moves(root, list_asset_pair)
+        except (ValueError, FileNotFoundError) as problem:
+            list_problem.append(f"에셋 줄: {problem}")
     if list_problem:
         _report_leftovers(root, list_leftover)
         return _refuse(list_problem)
+    list_leftover += _rewrite_moved_paths(root, workspace, moves)
     map_bind = dict(item.partition("=")[::2] for item in options.bind)
     list_phase = _split_phases([pair for pair in list_pair if not pair.get("handOnly")])
     for number, (phase, list_phase_pair) in enumerate(list_phase, 1):
@@ -954,22 +1116,23 @@ def _rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespa
             result = _apply_word_pairs(workspace, list_phase_pair, plans, options, external)
             list_leftover += result.list_leftover
             list_problem += result.list_problem
-        if phase == "저장소 전체":
-            list_problem += _plan_moves(root, workspace, list_phase_pair)
         if phase != "형식.칸":
             list_problem += _update_banned_names(root, workspace, list_phase_pair, options, external)
         if list_problem:
             return _refuse(list_problem)
         print(f"{TAG} {number}/{len(list_phase)} {phase} {len(list_phase_pair)} 쌍 — 바뀐 파일 {len(workspace.list_changed())}, 데이터 이전 {len(migration.changed)} 파일"
               + (" (dry-run)" if options.dry_run else ""))
-    list_move = _order_moves(workspace.map_target)
+    list_move = order_moves(workspace.map_target)
     if list_move is None:
         return _refuse(["파일들이 서로의 자리로 옮겨 간다 — 표를 둘로 나눠 돌린다: " + ", ".join(workspace.map_target)])
     for source, target in list_move[:LISTED_PLACES]:
-        print(f"    파일 {source} → {target.rsplit('/', 1)[-1]}")
+        print(f"    파일 {source} → {target.rsplit('/', 1)[-1] if target.rpartition('/')[0] == source.rpartition('/')[0] else target}")
     if len(list_move) > LISTED_PLACES:
-        print(f"    … 파일 {len(list_move) - LISTED_PLACES} 개 더 옮긴다")
-    _report_leftovers(root, list_leftover)
+        (root / MOVES_PATH).parent.mkdir(parents=True, exist_ok=True)
+        (root / MOVES_PATH).write_text("".join(f"{source}\t{target}\n" for source, target in list_move), encoding="utf-8", newline="\n")
+        print(f"    … 파일 {len(list_move) - LISTED_PLACES} 개 더 옮긴다 — 전부는 {(root / MOVES_PATH).as_posix()}")
+    list_leftover += _find_move_leftovers(root, workspace, moves)
+    _report_leftovers(root, list_leftover, {} if options.dry_run else workspace.map_target)
     if not options.reapply:
         list_problem += _find_silently_kept(workspace, list_pair, list_leftover)
     map_after = {workspace.map_target.get(relative, relative): text for relative, text in workspace.map_text.items()}
@@ -980,10 +1143,13 @@ def _rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespa
     list_problem += [f"{relative} 에 쓸 수 없다" for relative in workspace.list_changed() if (root / relative).exists() and not os.access(root / relative, os.W_OK)]
     if list_problem:
         return _refuse(list_problem)
+    if not options.dry_run and (result_code := _apply_plan(root, workspace, list_move, list_changed)) != ExitCode.PASSED:
+        return result_code
+    if asset_plan is not None:
+        if apply_asset_moves(root, *asset_plan, options.dry_run):
+            return ExitCode.FAILURE
     if options.dry_run:
         return ExitCode.PASSED
-    if (result_code := _apply_plan(root, workspace, list_move, list_changed)) != ExitCode.PASSED:
-        return result_code
     return format_changed(root, [root / workspace.map_target.get(relative, relative) for relative in workspace.list_changed()])
 
 
@@ -991,9 +1157,10 @@ class RenameSymbolCommand(Command):
     name = "rename-symbol"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("pair", nargs="*", help="Old=New, 형식.칸=새칸, 열거형.값=새값")
+        parser.add_argument("pair", nargs="*", help="Old=New, 형식.칸=새칸, 열거형.값=새값, 옛 경로=새 경로(저장소 기준 파일 · 폴더)")
         parser.add_argument("--bind", action="append", default=[], help="데이터 원소의 형식을 알려 준다: 루트/원소=형식(리플렉션 칸이 아니면 -)")
-        parser.add_argument("--pairs", help="개명 표(저장소 밖). .tsv 는 naming-census --audit 가 낸 것, .json 은 쌍 목록(old · new · why[, scope · paths · ban · allowExisting · shaders])")
+        parser.add_argument("--pairs", action="append", default=[], help="개명 표(저장소 밖, 여러 번 줄 수 있다). .tsv 는 naming-census --audit 가 낸 것, "
+                            ".json 은 쌍 목록(old · new · why[, scope · paths · ban · allowExisting · shaders]), 그 밖은 `옛=새` 줄")
         parser.add_argument("--why", default="", help="금지 이름 표에 적을 까닭(Old=New 쌍과 .tsv 표)")
         parser.add_argument("--dry-run", action="store_true")
         parser.add_argument("--reapply", action="store_true", help="병합 뒤 다시 돌린다(새 이름이 이미 있어도 옛 이름을 마저 바꾼다) — 쌍이 없으면 금지 이름 표의 안내로")
@@ -1005,8 +1172,8 @@ class RenameSymbolCommand(Command):
         parser.add_argument("--no-ban", action="store_true", help="옛 이름을 금지 이름 표에 올리지 않는다(지역 변수 — 옛 철자가 다른 뜻으로 다시 쓰일 수 있다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        if args.pairs:
-            _require_outside_repository(Path(args.pairs), [context.root, context.main_root])
+        for table in args.pairs:
+            _require_outside_repository(Path(table), [context.root, context.main_root])
         map_text = {path.relative_to(context.root).as_posix(): text for path, text in _read_texts(list_tracked_text(context.root, RENAME_TEXT_SUFFIX)).items()}
         if args.verify:
             list_problem = _find_new_data_problems({}, map_text)
@@ -1015,15 +1182,22 @@ class RenameSymbolCommand(Command):
             print(f"{TAG} 선언 · 글과 맞지 않는 이름 {len(list_problem)} 곳")
             return ExitCode.FAILURE if list_problem else ExitCode.PASSED
         list_pair: list[dict] = []
-        if args.pairs and args.pairs.lower().endswith(TABLE_SUFFIX):
-            list_pair, list_problem = _read_table_pairs(Path(args.pairs), map_text, args.why)
-            if list_problem:
-                return _refuse(list_problem)
-        elif args.pairs:
-            list_pair = read_json(Path(args.pairs))
-            if (shape_problem := _find_pair_shape_problem(list_pair)) is not None:
-                return _refuse([shape_problem])
-        for text in args.pair:
+        list_problem: list[str] = []
+        list_text_pair: list[str] = list(args.pair)
+        for table in map(Path, args.pairs):
+            if table.suffix.lower() == TABLE_SUFFIX:
+                list_table_pair, list_table_problem = _read_table_pairs(table, map_text, args.why)
+                list_pair += list_table_pair
+                list_problem += list_table_problem
+            elif table.suffix.lower() != ".json":
+                list_text_pair += read_pairs_file(table)
+            elif (shape_problem := _find_pair_shape_problem(list_json_pair := read_json(table))) is not None:
+                list_problem.append(f"{table.as_posix()}: {shape_problem}")
+            else:
+                list_pair += list_json_pair
+        if list_problem:
+            return _refuse(list_problem)
+        for text in list_text_pair:
             old, separator, new = text.partition("=")
             if not separator:
                 self.parser.error(f"'{text}' 은 Old=New 모양이 아니다")
@@ -1035,7 +1209,8 @@ class RenameSymbolCommand(Command):
                 return ExitCode.PASSED
         if not list_pair:
             self.parser.error("Old=New 쌍이나 --pairs 표(저장소 밖)를 주거나, 금지 이름 표로 다시 돌릴 때는 --reapply 만 준다")
-        return _rename_all(context.root, list_pair, args, _load_external_index(context.main_root), map_text)
+        external = {} if all(is_path_name(pair["old"]) for pair in list_pair) else _load_external_index(context.main_root)
+        return _rename_all(context.root, list_pair, args, external, map_text)
 
 
 def _require_outside_repository(path: Path, list_repository: Sequence[Path]) -> None:
