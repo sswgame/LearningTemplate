@@ -53,16 +53,6 @@ namespace sw
         Duration _quietTime{}; ///< 수비가 공을 쥐고 뛰는 주자가 없는 채 이만큼 지나면 플레이가 끝난다
     };
 
-    /** @brief 수비가 투구를 기다리는 자리 하나입니다. */
-    REFLECT()
-    struct BaseballSpotDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        float2 _position{}; ///< 땅(XZ)
-    };
-
     /** @brief `<Field>` — 구장의 도형입니다. 담장은 경계를 따라 서고, `<Spot>` 은 투수 · 포수가 앞의 둘이다. */
     REFLECT()
     struct SW_KIT_API BaseballFieldDef
@@ -82,7 +72,7 @@ namespace sw
         PROPERTY( Name = "FenceSurface" )
         BallSurfaceDef _fenceSurface{};
         PROPERTY( XMLForm = Repeated, Name = "Spot" )
-        vector<BaseballSpotDef> _listSpot{};
+        vector<FieldSpotDef> _listSpot{}; ///< 수비가 투구를 기다리는 자리
 
         /** @brief 홈에서 1 · 2 · 3루를 돌아 홈까지를 0 .. 4 로 잰 곳 @p run 의 땅 자리입니다. */
         float3 computeBasePoint( float32 run ) const;

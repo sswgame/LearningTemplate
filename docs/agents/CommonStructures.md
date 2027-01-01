@@ -325,7 +325,7 @@
 | 몸 크기에 맞춘 카메라 오프셋 · 걸음 속도 · 군중 반지름 | 크기는 `IBodyScaleSource`(주인은 `BodyScaleSourcePort` 로 낸다), 카메라 배율은 `CameraViewDef::computeOffsetScale` 하나(키 배율과 몸 배율을 함께 곱하지 않는다) | Game/Framework/Runtime/Character/Movement/IBodyScaleSource.h · Camera/CameraPresetCatalog.h | 카메라 · 이동마다 크기 다시 계산 |
 | 한 대상을 여럿이 칠 때 공격 차례 나누기와 나머지의 대기 자리 | 대상 `AttackTicketComponent`, 때리는 쪽 `AttackTicketSeekerComponent` | Game/Framework/Runtime/Character/AI/AttackTicketComponent.h | 키트마다 공격 슬롯 · 쿨다운 |
 | 어빌리티 큐가 내는 연출 종류 하나 더하기(이펙트 · 소리 · 흔들림 · 빛 · 히트 스톱 …) | 등록 줄 `AbilityCueItemEntry::AutoRegister` 하나와 `IAbilityCueItem`. 지연 · 수명 · 조건 · 확률 · 표면은 머리 칸(`AbilityCueItemParams`)이 갖는다 | Game/Framework/Runtime/Gameplay/Ability/AbilityCueItemDef.h | 큐 정의에 종류마다 칸, 재생기의 종류 switch |
-| 두 팀 구기 종목의 공 · 경기 시간 · 팀 고르기 · 점수판 | 공 `BallDef`(`step` · `predict` · `computeLaunchVelocity`), 경기장 `IBallWorld` · `BallShapeWorld`, 구간 · 연장 `PeriodClock`, 디렉터 바탕 `SportsGameModeComponent`(`bindTeams` · `computeBoard`) | Game/Framework/Kits/Genre/Sports/SportsBase | 종목마다 공 적분 · 경기 시계 · 팀 칸 |
+| 두 팀 구기 종목의 공 · 경기 시간 · 팀 고르기 · 점수판 | 공 `BallDef`(`step` · `predict` · `computeLaunchVelocity` · `computeTimedVelocity`), 선수 고르기 `FieldPlayerSearch`, 대형 자리 `FieldSpotDef`, 경기장 `IBallWorld` · `BallShapeWorld`, 구간 · 연장 `PeriodClock`, 디렉터 바탕 `SportsGameModeComponent`(`bindTeams` · `computeBoard`) | Game/Framework/Kits/Genre/Sports/SportsBase | 종목마다 공 적분 · 경기 시계 · 팀 칸 |
 
 ## UI · 입력
 
