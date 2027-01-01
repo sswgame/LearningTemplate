@@ -81,6 +81,7 @@ namespace sw
             AbsolutePath   _cookedDir;                        ///< 씬 · 프리팹 · 레지스트리 쿠킹 산출물의 스테이징 루트(`--cooked-dir`)
             AbsolutePath   _packOutputDir;                    ///< 팩을 쓸 폴더(`--pack-dir`)
             string         _shaderFolder;                     ///< 담을 셰이더 바이너리 폴더(`dx12` 등, 쿠킹 표의 `shader_folder`)
+            string         _platformID;                       ///< 팩을 굽는 대상 플랫폼(`--cook-platform`, 주지 않으면 이 빌드의 것) — 담을 텍스처 변형을 고른다
             vector<string> _listStoredExtension;              ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
             vector<string> _listSearchPriority;               ///< 도메인의 검색 차례(`EngineConfig._assetSearch._listAssetSearchPriority`) — 팩의 마운트 우선순위가 된다(`AssetSearchOrder`)
             BuildTarget    _buildTarget{ BuildTarget::Game }; ///< 빌드 타깃 — 그 타깃이 빼는 종류를 팩에 넣지 않는다(Game 은 빼지 않는다). 이름이 작업 키 · 스테이징 폴더에 든다

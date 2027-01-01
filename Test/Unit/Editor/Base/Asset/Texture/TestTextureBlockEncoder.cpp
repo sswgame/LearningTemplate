@@ -56,13 +56,13 @@ namespace
             return listByte;
         }
 
-        /** @brief astcenc 로 ASTC 4x4 블록을 RGBA8 로 풉니다. 실패하면 빈 벡터입니다. */
-        static vector<uint8> decodeASTC( const vector<uint8>& listBlock, uint32 width, uint32 height )
+        /** @brief astcenc 로 한 변 @p blockSize 인 ASTC 블록을 RGBA8 로 풉니다. 실패하면 빈 벡터입니다. */
+        static vector<uint8> decodeASTC( const vector<uint8>& listBlock, uint32 width, uint32 height, uint32 blockSize = 4 )
         {
             vector<uint8>    listPixel( static_cast<size_t>( width ) * height * 4 );
             astcenc_config   config{};
             astcenc_context* pContext = nullptr;
-            if ( astcenc_config_init( ASTCENC_PRF_LDR, 4, 4, 1, ASTCENC_PRE_FASTEST, ASTCENC_FLG_DECOMPRESS_ONLY, &config ) != ASTCENC_SUCCESS ||
+            if ( astcenc_config_init( ASTCENC_PRF_LDR, blockSize, blockSize, 1, ASTCENC_PRE_FASTEST, ASTCENC_FLG_DECOMPRESS_ONLY, &config ) != ASTCENC_SUCCESS ||
                  astcenc_context_alloc( &config, 1, &pContext, nullptr ) != ASTCENC_SUCCESS )
                 return {};
             void*         pSlice = listPixel.data();
@@ -157,6 +157,21 @@ SW_TEST_CASE( TextureBlockEncoderTest, ASTCRoundTripsNearTheSourceDeterministica
 }
 
 /**
+ * @brief [TextureBlockEncoderTest] ASTC 6x6 은 6x6 블록 수만큼 쓰고(8x8 → 2x2 블록) astcenc 의 6x6 디코더로 풀어 원본 근처다
+ */
+SW_TEST_CASE( TextureBlockEncoderTest, ASTC6x6WritesSixBySixBlocks )
+{
+    using Util                     = TextureBlockEncoderTestUtil;
+    const vector<uint8> listSource = Util::makeGradient();
+    vector<uint8>       listBlock;
+    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ASTC_6x6_UNORM, listSource.data(), Util::kSize, Util::kSize, listBlock ) );
+    SW_REQUIRE_EQUAL( size_t( 4 * 16 ), listBlock.size() );
+    const vector<uint8> listDecoded = Util::decodeASTC( listBlock, Util::kSize, Util::kSize, 6 );
+    SW_REQUIRE_EQUAL( listSource.size(), listDecoded.size() );
+    SW_EXPECT_TRUE_MSG( Util::measurePSNR( listSource, listDecoded, 0, 3 ) >= 28.0, "ASTC 6x6 is far from the source" ); // 블록 배치가 틀리면 10 dB 대다
+}
+
+/**
  * @brief [TextureBlockEncoderTest] ETC2 RGBA8(EAC 알파 + 색) · EAC RG11 · R11 은 etcpak 으로 풀어 원본 근처이고, 같은 입력은 같은 바이트다
  */
 SW_TEST_CASE( TextureBlockEncoderTest, ETC2AndEACRoundTripNearTheSourceDeterministically )
@@ -192,19 +207,19 @@ SW_TEST_CASE( TextureBlockEncoderTest, ETC2AndEACRoundTripNearTheSourceDetermini
 SW_TEST_CASE( TextureBlockEncoderTest, BandsDoNotChangeTheBytes )
 {
     constexpr uint32 kWidth  = 8;
-    constexpr uint32 kHeight = 138; // 띠 셋 — 마지막 띠와 마지막 블록 행이 짧다
-    constexpr uint32 kRows   = 4;
+    constexpr uint32 kHeight = 137; // 띠 셋 — 마지막 띠와 마지막 블록 행이 짧다(4x4 · 6x6 모두)
     vector<uint8>    listSource( static_cast<size_t>( kWidth ) * kHeight * 4 );
     for ( size_t index = 0; index < listSource.size(); ++index )
     {
         listSource[index] = static_cast<uint8>( index * 37 + index / 91 );
     }
-    for ( const RHIFormat format : { RHIFormat::ASTC_4x4_UNORM, RHIFormat::ETC2_RGBA8_UNORM, RHIFormat::EAC_RG11_UNORM, RHIFormat::EAC_R11_UNORM } )
+    for ( const RHIFormat format : { RHIFormat::ASTC_4x4_UNORM, RHIFormat::ASTC_6x6_UNORM, RHIFormat::ETC2_RGBA8_UNORM, RHIFormat::EAC_RG11_UNORM, RHIFormat::EAC_R11_UNORM } )
     {
+        const uint32  blockRows = RHIFormatInfo::getBlockInfo( format )._blockHeight;
         vector<uint8> listRow;
-        for ( uint32 firstRow = 0; firstRow < kHeight; firstRow += kRows )
+        for ( uint32 firstRow = 0; firstRow < kHeight; firstRow += blockRows )
         {
-            SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data() + static_cast<size_t>( firstRow ) * kWidth * 4, kWidth, MathUtil::min( kRows, kHeight - firstRow ), listRow ) );
+            SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data() + static_cast<size_t>( firstRow ) * kWidth * 4, kWidth, MathUtil::min( blockRows, kHeight - firstRow ), listRow ) );
         }
         vector<uint8> listSerial;
         vector<uint8> listParallel;
@@ -267,7 +282,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
     SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
     DDSImageData image;
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), image ) );
-    SW_EXPECT_EQUAL( DDSFormat::kDXGIFormatASTC4x4UnormSRGB, image._dxgiFormat );
+    SW_EXPECT_EQUAL( 135u, image._dxgiFormat ); // DXGI ASTC_4X4_UNORM_SRGB
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM_SRGB );
     SW_EXPECT_EQUAL( 8u, image._width );
     SW_EXPECT_EQUAL( 8u, image._height );
@@ -379,7 +394,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
     DDSImageData loaded;
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), loaded ) );
-    SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIFormatETC2RGBA8SRGB, loaded._dxgiFormat ); // 알베도는 BC 본(R8G8B8A8_UNORM_SRGB)처럼 sRGB 다
+    SW_EXPECT_EQUAL( 1004u, loaded._dxgiFormat ); // 엔진 번호 ETC2 RGBA8 sRGB. 알베도는 BC 본(R8G8B8A8_UNORM_SRGB)처럼 sRGB 다
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ETC2_RGBA8_UNORM_SRGB );
     SW_EXPECT_EQUAL( 64u, loaded._width );
     SW_EXPECT_EQUAL( static_cast<uint32>( listMipBytes.size() ), loaded._mipCount );
@@ -430,14 +445,19 @@ SW_TEST_CASE( TextureBlockEncoderTest, SRGBRuleVariantsCarryTheSRGBFormat )
             return 0;
         return loaded._dxgiFormat;
     };
-    SW_EXPECT_EQUAL( DDSFormat::kDXGIFormatASTC4x4UnormSRGB, cook( astc, TextureImportFormat::BC7, true ) );
-    SW_EXPECT_EQUAL( DDSFormat::kDXGIFormatASTC4x4Unorm, cook( astc, TextureImportFormat::BC7, false ) );
-    SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIFormatETC2RGBA8SRGB, cook( etc2, TextureImportFormat::BC1, true ) );
-    SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIFormatETC2RGBA8, cook( etc2, TextureImportFormat::BC1, false ) );
-    SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIFormatR11EAC, cook( etc2, TextureImportFormat::BC4, false ) );
+    // DDS 번호는 쿠킹한 파일에 남는 값이라 글자로 고정한다(DXGI ASTC 4x4 134 · 135, 6x6 150 · 151, 엔진 ETC2 · EAC 1001~1004)
+    SW_EXPECT_EQUAL( 135u, cook( astc, TextureImportFormat::BC7, true ) );
+    SW_EXPECT_EQUAL( 134u, cook( astc, TextureImportFormat::BC7, false ) );
+    TextureFormatFamily astc6 = astc;
+    astc6._color              = RHIFormat::ASTC_6x6_UNORM;
+    SW_EXPECT_EQUAL( 151u, cook( astc6, TextureImportFormat::BC7, true ) );
+    SW_EXPECT_EQUAL( 150u, cook( astc6, TextureImportFormat::BC7, false ) );
+    SW_EXPECT_EQUAL( 1004u, cook( etc2, TextureImportFormat::BC1, true ) );
+    SW_EXPECT_EQUAL( 1001u, cook( etc2, TextureImportFormat::BC1, false ) );
+    SW_EXPECT_EQUAL( 1002u, cook( etc2, TextureImportFormat::BC4, false ) );
     SW_EXPECT_LOG( "TextureImporter.VariantNoSRGBPair" ); // 규칙 읽기도 BC4 의 sRGB 를 막는다(`TextureImportConfig.SRGBWithoutPair`)
     SW_EXPECT_EQUAL( 0u, cook( etc2, TextureImportFormat::BC4, true ) );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kDXGIFormatASTC4x4UnormSRGB ) == RHIFormat::ASTC_4x4_UNORM_SRGB ); // _SRGB 번호는 sRGB 짝으로 읽는다(DDS 표)
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( 135 ) == RHIFormat::ASTC_4x4_UNORM_SRGB ); // _SRGB 번호는 sRGB 짝으로 읽는다(DDS 표)
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 

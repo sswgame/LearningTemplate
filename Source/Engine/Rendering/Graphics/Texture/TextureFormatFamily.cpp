@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Log/Logger.h"
@@ -72,17 +73,25 @@ namespace sw
                        resolveFormat( settings._hdr, outFamily._hdr );
             }
 
+            /** @brief @p assetID 가 쿠킹 변형(`a.astc.dds`)의 이름인지입니다. */
+            [[nodiscard]] static bool isVariantPath( string_view assetID )
+            {
+                const string_view stem = assetID.substr( 0, assetID.size() - MathUtil::min( assetID.size(), kDDSExtension.size() ) );
+                for ( const FamilyVariant& variant : kArrFamilyVariant )
+                {
+                    if ( variant._suffix.empty() == false && StringUtil::endsWith( stem, variant._suffix ) )
+                        return true;
+                }
+                return false;
+            }
+
             /** @brief 형식 변형 `kArrFamilyVariant[VariantIndex]` 의 곁 파일 경로입니다. 변형 자신의 곁 파일은 없습니다(`a.astc.dds` 에서 다시 따라가지 않는다). */
             template <size_t VariantIndex>
             static string makeVariantCompanion( string_view assetID )
             {
                 static_assert( VariantIndex < SW_COUNT_OF( kArrFamilyVariant ) && kArrFamilyVariant[VariantIndex]._suffix.empty() == false, "variant index must name a suffixed family" );
-                const string_view stem = assetID.substr( 0, assetID.size() - MathUtil::min( assetID.size(), kDDSExtension.size() ) );
-                for ( const FamilyVariant& variant : kArrFamilyVariant )
-                {
-                    if ( variant._suffix.empty() == false && StringUtil::endsWith( stem, variant._suffix ) )
-                        return {};
-                }
+                if ( isVariantPath( assetID ) )
+                    return {};
                 return TextureFormatFamily::makeVariantPath( assetID, kArrFamilyVariant[VariantIndex]._suffix );
             }
         };
@@ -140,7 +149,8 @@ namespace sw
         {
             for ( const string& platform : target.second._listPlatform )
             {
-                if ( platform != platformName )
+                // 표는 `Android`, 쿠킹의 `--cook-platform` · 에셋 태그는 `android` 로 적는다.
+                if ( StringUtil::equals( platform, platformName, TextCase::IgnoreCase ) == false )
                     continue;
                 targetName = target.first;
                 ++matchCount;
@@ -184,6 +194,45 @@ namespace sw
             return false;
         }
         return tryResolveCookFamilies( pConfig->_textureFormats, outListFamily );
+    }
+
+    bool TextureFormatFamily::tryPlanPlatformPack( const TextureFormatSettings& settings, string_view platformName, const unordered_set<string>& uniqueAssetID, TexturePackPlan& outPlan )
+    {
+        outPlan                                = TexturePackPlan{};
+        const string                targetName = findPlatformTarget( settings, platformName );
+        vector<TextureFormatFamily> listFamily;
+        if ( targetName.empty() || tryResolveTarget( settings, targetName, listFamily ) == false )
+            return false; // 까닭은 위에서 남겼다
+        // 임포트한 DDS 묶음(접미사 없음)을 쓰는 대상(데스크톱 · 웹)의 팩은 그대로다.
+        const bool bReadsImportedDDS = VectorUtil::findIf( listFamily, []( const TextureFormatFamily& family )
+        { return family._suffix.empty(); } ) != nullptr;
+        if ( bReadsImportedDDS )
+            return true;
+        for ( const string& assetID : uniqueAssetID )
+        {
+            if ( StringUtil::endsWith( assetID, TextureFormatFamilyInternal::kDDSExtension ) == false || TextureFormatFamilyInternal::isVariantPath( assetID ) )
+                continue;
+            // 대상 묶음의 변형이 하나라도 없으면 그 장치는 원본을 읽으므로 원본을 그대로 둔다.
+            const bool bAllTargetVariants = VectorUtil::allOf( listFamily, [&]( const TextureFormatFamily& family )
+            { return ContainerUtil::contains( uniqueAssetID, makeVariantPath( assetID, family._suffix ) ); } );
+            if ( bAllTargetVariants )
+            {
+                outPlan._mapSlotSuffix.emplace( assetID, listFamily.front()._suffix );
+                outPlan._listDropped.push_back( makeVariantPath( assetID, listFamily.front()._suffix ) );
+            }
+            for ( const TextureFormatFamilyInternal::FamilyVariant& variant : TextureFormatFamilyInternal::kArrFamilyVariant )
+            {
+                const bool bInTarget = VectorUtil::findIf( listFamily, [&variant]( const TextureFormatFamily& family )
+                { return string_view{ family._suffix } == variant._suffix; } ) != nullptr;
+                if ( variant._suffix.empty() || bInTarget )
+                    continue;
+                string path = makeVariantPath( assetID, variant._suffix );
+                if ( ContainerUtil::contains( uniqueAssetID, path ) )
+                    outPlan._listDropped.push_back( std::move( path ) ); // 대상 밖 묶음의 변형은 실행이 고르지 않는다
+            }
+        }
+        VectorUtil::sort( outPlan._listDropped );
+        return true;
     }
 
     const TextureFormatFamily* TextureFormatFamily::selectFamily( const vector<TextureFormatFamily>& listFamily, const IRHIDevice& device )

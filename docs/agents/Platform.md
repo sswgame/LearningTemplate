@@ -54,7 +54,7 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 | 웨이브 연산 | 장치 능력(`RHICapabilities::_bWaveOperations`, 컴퓨트 subgroup BASIC + BALLOT)이 없으면 `SW_NO_WAVE_OPS` 변형을 고른다. 쿠킹은 두 변형을 다 굽는다 | 컴파일러가 늘 `SW_NO_WAVE_OPS` 를 넣는다 |
 | `R16G16_SNORM` 첨부 | 없으면 장치를 고르지 않는다 | 기능 없으면 `rg16float`(`WebGPURHIUtil::toTextureFormat`) |
 | `R32G32B32_FLOAT` 텍스처 | 없으면 RGBA32F 로 펴서 올린다(`Texture2D::expandToFourChannels`) | 같음 |
-| 블록 압축 | 쿠킹이 모든 대상 묶음(ASTC · ETC2)을 굽고 실행이 장치가 되는 첫 묶음을 고른다(`selectFamily`) | BC · ASTC · ETC2, 셋 다 없으면 오류 |
+| 블록 압축 | 쿠킹이 모든 대상 묶음(ASTC · ETC2)을 굽고 실행이 장치가 되는 첫 묶음을 고른다(`selectFamily`). Android 팩은 그 대상 것만 담는다(첫 묶음 ASTC 가 원본 이름, BC 원본은 싣지 않는다). ASTC 블록은 쓰임마다 `EngineConfig.json` 이 정하고(색 · 마스크 6x6, 노멀 4x4) WebGPU 는 4 를 넘는 블록을 받지 않아 ETC2 를 고른다 | BC · ASTC · ETC2, 셋 다 없으면 오류 |
 | `R32_FLOAT` 선형 샘플 | 선택 | `float32-filterable` 필수 |
 | 깊이 형식 · 되읽기 · 샘플 | `selectDepthFormat` | `depth32float-stencil8` 없으면 깊이 되읽기 `Rejected`, 깊이 샘플은 `transitionTextureToShaderRead` 가 채운 R32 사본만 |
 | 멀티 드로우 · 와이어프레임 · 지오메트리 · 테셀레이션 | 장치 값 | 능력 깃발 거짓, 그런 PSO 는 오류 |

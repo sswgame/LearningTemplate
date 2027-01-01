@@ -158,6 +158,9 @@ namespace sw
         static constexpr uint32 kCompressedRG11EAC            = 0x9272;
         static constexpr uint32 kCompressedSRGB8Alpha8ASTC4x4 = 0x93D0; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR`(KHR_texture_compression_astc_ldr)
         static constexpr uint32 kCompressedSRGB8Alpha8ETC2EAC = 0x9279; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC`(GL 4.3 · ES 3.0 코어)
+        // ASTC 6x6 — https://registry.khronos.org/OpenGL/extensions/KHR/KHR_texture_compression_astc_hdr.txt
+        static constexpr uint32 kCompressedRGBAASTC6x6        = 0x93B4;
+        static constexpr uint32 kCompressedSRGB8Alpha8ASTC6x6 = 0x93D4;
 
         /**
          * @brief 컨텍스트를 기다리다 포기하는 시간입니다. 교착(놓지 않는 스레드)을 알아보는 시한이지 프레임 예산이 아니다.
@@ -665,7 +668,7 @@ namespace sw
         uint8                  _bInitialized                : 1;
         uint8                  _bNvxMemoryInfo              : 1; ///< GL_NVX_gpu_memory_info 가 있다(총량과 남은 양).
         uint8                  _bAtiMemoryInfo              : 1; ///< GL_ATI_meminfo 가 있다(남은 양).
-        uint8                  _bTextureASTC                : 1; ///< 드라이버가 ASTC 4x4 를 받는다(`supportsTextureFormat`).
+        uint8                  _bTextureASTC                : 1; ///< 드라이버가 ASTC LDR 을 받는다(4x4 로 묻지만 확장은 블록 크기를 가리지 않는다, `supportsTextureFormat`).
         uint8                  _bTextureETC2                : 1; ///< 드라이버가 ETC2 · EAC 를 받는다(GL 4.3 코어지만 소프트웨어 디코드뿐인 드라이버도 있어 묻는다).
         uint8                  _bWaveOperations             : 1; ///< GL_KHR_shader_subgroup 이 컴퓨트 단계에 BASIC + BALLOT 을 준다(`RHICapabilities::_bWaveOperations`).
         uint8                  _bVertexPipelineShaderWrites : 1; ///< 정점 · 헐 · 도메인 · 지오메트리 단계의 SSBO 한도가 모두 넉넉하다(`RHICapabilities::_bVertexPipelineShaderWrites`).
