@@ -120,6 +120,7 @@
 - 사용자가 자는 동안에도 계속 진행한다(사용자 지시 2027-01-02): 병합 → 단일화 → 묶음 검증 → push → Android 에뮬레이터 확인, 끝난 작업자 자리에는 조사 결과의 다음 묶음을 띄운다. 사용자 승인이 필요한 것은 남긴다.
 - 비주얼 노벨 · 2D 애니메이션 설계는 `LT-wt/notes/visual-novel-2d.md`(갈래 10 개와 차례). 사용자 결정 3 건(Live2D · Spine 라이선스와 파일 읽기, 자체 변형 기법의 특허 확인, 성인 타이틀의 법정 나이 확인 수단)은 남긴다.
 - 이번 검증 묶음이 push 되고 대기 갈래를 차례로 합칠 때까지 새 작업자를 띄우지 않는다(2027-01-02, 미병합 완료 갈래 20 개 안팎). 다 합치면 이 줄을 지우고 다시 채운다.
+- 다음 작업자를 채울 때 맡긴다: 시나리오 없는 기능 7(`LT-wt/notes/scenario-coverage-20270102.md` 묶음 A~D — 에디터 패널, PrefabOverrides 자동화 태그, Notify · Character, AudioDump · XTest 단위 테스트), TAA 남긴 것 4(`notes/reports/w-taa-velocity.md`), 진영 남긴 것 3(`notes/reports/w-catalog-factions-fix.md`), 셰이더 남긴 것 2(`notes/reports/w-shader-small.md`), `LayoutSchemaGenerator.cpp` 의 위치식 `LayoutSchema::Dependency` 1 곳
 
 ## 2. 개명 · 구조 정리
 
