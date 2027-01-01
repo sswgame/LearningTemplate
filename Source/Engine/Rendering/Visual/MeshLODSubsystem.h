@@ -15,7 +15,8 @@
  *          (언리얼 `FPrimitiveSceneProxy` 처럼 게임 객체와 따로 둔 사본). `GPUSceneBuilder` 의 후보는 렌더러 층이고 렌더가 없는 실행에는 없어 여기서 따로 든다.
  *          한 프레임 늦어도 새로 생긴 · 다시 쓴 칸 · 메시가 바뀐 · 순간이동한 컴포넌트는 늦추지 않고 `update` 가 그 자리에서 고른다(지난 자리의 거친 단계로 그리지 않게).
  *          GPU 가 고르던 것을 CPU 가 넘겨받는 프레임과 고정 단계가 바뀐 프레임은 모든 칸을 그 자리에서 고른다. 그 밖의 카메라 컷은 프리롤(대기 뷰)이 없으면 첫 프레임을 지난 단계로 그린다.
- *          이 사본은 텍스처 스트리밍도 읽는다(`getSlotCopies`).
+ *          사본은 컴포넌트 · 메시에서 온 값만 들어 렌더 상태가 바뀐 칸만 다시 베낀다. 월드 경계는 사본에 두지 않고 트랜스폼 저장소에서 구한다: 워커 일에는 CPU 가 단계를 고르는 칸의 것만
+ *          싣고(`PickInput::_listBounds`), 텍스처 스트리밍은 이번 몫의 칸만 `getSlotCopies` 와 저장소로 구한다. 움직이기만 한 칸은 컴포넌트를 읽지 않는다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -68,17 +69,28 @@ namespace sw
         /** @brief 고정 단계가 없음(화면 오차로 고른다)을 뜻하는 `setForcedLOD` 값입니다. */
         static constexpr int32 kPickByScreenError = -1;
 
-        /** @brief 메시 칸(`PrimitiveRegistry::getAll`) 하나의 사본입니다. */
+        /** @brief 화면 크기 · 허용 오차를 재는 월드 경계 구와 월드 최대 축 스케일입니다. */
+        struct SW_API WorldBounds
+        {
+            float3  _center{};
+            float32 _radius{ 0.0f };
+            float32 _worldScale{ 1.0f };
+
+            /** @brief 메시 공간 경계 구를 월드 행렬 @p world 로 옮깁니다. */
+            static WorldBounds make( const float3& localCenter, float32 localRadius, const float4x4& world );
+            /** @brief @p component 의 지금 자리의 경계입니다(게임 스레드 — 트랜스폼이 더티면 여기서 펼친다). */
+            static WorldBounds compute( const MeshComponent& component );
+        };
+
+        /** @brief 메시 칸(`PrimitiveRegistry::getAll`) 하나의 사본입니다. 움직여도 바뀌지 않는 값만 둔다 — 월드 값은 트랜스폼 저장소에 있다(`PrimitiveRegistry::getTransformSlots`). */
         struct MeshSlotCopy
         {
             Table         _levels;
-            IdentityToken _meshID;     ///< 베낀 메시의 내용 토큰(`Mesh::getContentID`). 빈 칸 · 메시 없음이면 빈 토큰
-            float3        _center{};   ///< 월드 경계 중심
-            float3        _position{}; ///< 월드 위치(스트리밍 우선순위)
-            float32       _radius{ 0.0f };
-            float32       _worldScale{ 1.0f };
-            float32       _uvDensity{ 0.0f }; ///< 메시 UV 밀도 / 메시 반지름(텍스처 스트리밍)
-            uint32        _serial{ 0 };       ///< 칸에 들어온 차례(`PrimitiveRegistry::getPrimitiveSerials`)
+            IdentityToken _meshID;              ///< 베낀 메시의 내용 토큰(`Mesh::getContentID`). 빈 칸 · 메시 없음이면 빈 토큰
+            float3        _localCenter{};       ///< 메시 공간 경계 구 중심
+            float32       _localRadius{ 0.0f }; ///< 메시 공간 경계 구 반지름
+            float32       _uvDensity{ 0.0f };   ///< 메시 UV 밀도 / 메시 반지름(텍스처 스트리밍)
+            uint32        _serial{ 0 };         ///< 칸에 들어온 차례(`PrimitiveRegistry::getPrimitiveSerials`)
             uint32        _skinSlot{ constant::InvalidIndex::kUint32 };
             uint16        _teleportSerial{ 0 };
             uint8         _lodIndex{ 0 };
@@ -219,6 +231,7 @@ namespace sw
         {
             LODViewSet           _views;
             vector<MeshSlotCopy> _listSlot;                 ///< 메시 칸 순서의 사본
+            vector<WorldBounds>  _listBounds;               ///< 메시 칸 순서의 월드 경계. `isPickedByCPU` 인 칸만 맞다
             uint64               _skinBudget{ 0 };          ///< 변형 풀 예산(정점)
             float32              _errorNDC{ 0.0f };         ///< 허용 화면 오차(`MeshLODSettings::computeErrorNDC`)
             float32              _refineHysteresis{ 0.0f }; ///< 고운 쪽 여유(`MeshLODSettings::_refineHysteresis`)
@@ -228,6 +241,8 @@ namespace sw
 
             /** @brief 고운 쪽 여유의 기준 단계입니다. 뷰 컷이면 0(여유 없이 화면 오차 그대로)입니다. */
             uint32 getHistoryLOD( const MeshSlotCopy& copy ) const { return _bViewCut == SW_TRUE ? 0u : copy._lodIndex; }
+            /** @brief 이 칸의 단계를 여기서 고르면 true 입니다. 단계가 하나인 메시 · 빈 칸 · 구간 컴포넌트 · GPU 가 고르는 칸은 아닙니다. */
+            bool isPickedByCPU( const MeshSlotCopy& copy ) const;
         };
 
         /** @brief 넘긴 고르기의 출력입니다. */
@@ -239,9 +254,11 @@ namespace sw
             vector<uint32>              _listApplySlot;         ///< 게임 스레드가 적용할 칸 — 단계가 바뀌는 칸과 스킨 칸(재사용)
         };
 
-        /** @brief 칸 사본 하나에 줄 단계입니다. */
-        static LODSelection computeLOD( const PickInput& input, const MeshSlotCopy& copy );
-        /** @brief 바뀐 칸의 사본을 맞춥니다. 새 칸 · 다시 쓴 칸 · 메시가 바뀐 칸 · 순간이동한 칸은 `_listFreshSlot` 에 담습니다. */
+        /** @brief 칸 사본 하나에 줄 단계입니다. @p bounds 는 그 칸의 `PickInput::_listBounds` 입니다. */
+        static LODSelection computeLOD( const PickInput& input, const MeshSlotCopy& copy, const WorldBounds& bounds );
+        /** @brief 움직이거나 바뀐 칸 가운데 CPU 가 단계를 고르는 것(`PickInput::isPickedByCPU`)의 월드 경계를 트랜스폼 저장소에서 구합니다. 사본을 맞춘 뒤에 부릅니다. */
+        void refreshSlotBounds( PickInput& inoutInput );
+        /** @brief 렌더 상태가 바뀐 칸의 사본을 맞춥니다. 새 칸 · 다시 쓴 칸 · 메시가 바뀐 칸 · 순간이동한 칸은 `_listFreshSlot` 에 담습니다. */
         void refreshSlotCopies( vector<MeshSlotCopy>& inoutListSlot );
         /** @brief 사본을 비우고 다음에 전부 다시 베끼게 합니다. */
         void releaseSlotCopies();
@@ -253,8 +270,8 @@ namespace sw
         static void fitSelectedSkinLODs( const PickInput& input, PickOutput& inoutOutput );
         /** @brief 넘긴 일의 본문입니다(워커). */
         static void runSelectJob( const PickInput& input, PickOutput& outOutput );
-        /** @brief 뷰 묶음 · 경계 · 월드 최대 축 스케일로 구한 허용 오차입니다. @p errorNDC 는 허용 화면 오차(`MeshLODSettings::computeErrorNDC`)입니다. */
-        static optional<float32> computeViewAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale, float32 errorNDC );
+        /** @brief 뷰 묶음과 월드 경계로 구한 허용 오차입니다. @p errorNDC 는 허용 화면 오차(`MeshLODSettings::computeErrorNDC`)입니다. */
+        static optional<float32> computeViewAllowedError( const LODViewSet& views, const WorldBounds& bounds, float32 errorNDC );
         /** @brief GPU 선택 규칙입니다(`isGPUSelectable`). */
         static bool isGPUSelectable( uint32 skinSlot, bool bHasSections );
 
@@ -265,6 +282,7 @@ namespace sw
         vector<uint8>                           _listChangedFlag;     ///< `_listChangedSlot` 순서의 "새 칸 · 스킨 칸이었음 · 스킨 칸임" 깃발(재사용)
         vector<uint32>                          _listFreshSlot;       ///< 이번에 바로 고를 칸(재사용)
         uint64                                  _copyGeneration;      ///< 사본을 맞춘 때의 메시 변경 세대(0 이면 전부 다시)
+        uint64                                  _boundsGeneration;    ///< 월드 경계를 맞춘 때의 메시 변경 세대(0 이면 전부 다시)
         uint32                                  _copyReloadEpoch;     ///< 사본을 맞춘 때의 에셋 다시 읽기 판
         uint32                                  _skinnedSlotCount;    ///< 스킨 메시를 스킨 칸으로 그리는 사본 수
         uint32                                  _viewCutSerial;       ///< `getViewCutSerial`

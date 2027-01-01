@@ -116,29 +116,22 @@ namespace sw
             }
 
             /**
-             * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다. 고르기가 읽은 칸 사본(`MeshLODSubsystem::getSlotCopies`)의 경계로 잰다.
+             * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다. 고르기와 같은 식(`MeshLODSubsystem::WorldBounds`)으로 지금 자리에서 잰다.
              * @details `LOD <지금>/<단계 수> screen <화면 크기> allowed error <허용 오차> errors [<단계별 오차>] by <고른 쪽>`. 고른 쪽은 forced(고정 단계) · no-views(뷰 없음, 지난 단계) ·
              *          gpu(GPU 컬링이 인스턴스마다 고른다. 컴포넌트 단계는 쓰지 않는다) · cpu(화면 오차 + 고운 쪽 여유) · section(주 메시를 따른다) · single(단계가 하나)다.
-             *          사본이 아직 없으면(뷰 없음 · 이번 프레임에 도착한 메시) 화면 크기는 0, 허용 오차는 무한으로 적는다.
+             *          뷰가 없으면 화면 크기는 0, 허용 오차는 무한으로 적는다.
              */
             static string describePick( const MeshLODSubsystem& system, const MeshComponent& component )
             {
                 const Mesh* const pMesh = component.getRawMesh();
                 if ( pMesh == nullptr )
                     return "no mesh";
-                const MeshLODSettings&                        settings     = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() );
-                const vector<MeshLODSubsystem::MeshSlotCopy>& listSlot     = system.getSlotCopies();
-                const uint32                                  slot         = component.getPrimitiveIndex();
-                float32                                       screenSize   = 0.0f;
-                float32                                       allowedError = MathUtil::kMaxFloat;
-                if ( slot < listSlot.size() && listSlot[slot]._meshID == pMesh->getContentID() )
-                {
-                    const MeshLODSubsystem::MeshSlotCopy& copy = listSlot[slot];
-                    screenSize                                 = system.getViews().computeScreenSize( copy._center, copy._radius );
-                    const float32 worldError                   = system.getViews().computeAllowedError( copy._center, copy._radius, settings.computeErrorNDC() );
-                    const bool    bMeasured                    = worldError != MathUtil::kMaxFloat && copy._worldScale > 0.0f;
-                    allowedError                               = bMeasured ? worldError / copy._worldScale : worldError; // 단계 오차는 메시 공간이다
-                }
+                const MeshLODSettings&                   settings     = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() );
+                const MeshLODSubsystem::WorldBounds      bounds       = MeshLODSubsystem::WorldBounds::compute( component );
+                const float32                            screenSize   = system.getViews().computeScreenSize( bounds._center, bounds._radius );
+                const float32                            worldError   = system.getViews().computeAllowedError( bounds._center, bounds._radius, settings.computeErrorNDC() );
+                const bool                               bMeasured    = worldError != MathUtil::kMaxFloat && bounds._worldScale > 0.0f;
+                const float32                            allowedError = bMeasured ? worldError / bounds._worldScale : worldError; // 단계 오차는 메시 공간이다
                 const MeshLODSubsystem::Table            levels{ *pMesh };
                 StringBuilder<constant::buffer::kMax512> text;
                 text.appendFormat( "LOD %#/%# screen %# allowed error %# errors [", component.getLODIndex(), pMesh->getLODCount(), screenSize, allowedError );
