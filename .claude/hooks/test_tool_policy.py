@@ -262,7 +262,7 @@ class AdviceTest(PolicyTestCase):
     def test_worker_starts_with_the_documents_of_its_prompt(self) -> None:
         """Agent 지시문의 경로로 고른 문서를 그 작업자의 SubagentStart 가 넣는다. 재개하면 같은 글을 내고, 다음 작업자에게 새지 않는다."""
         prompt = f"작업 종류: implement\n작업 폴더 {WORKTREE}. 대상 파일: Source/Editor/Panels/ · `Scripts/lint/a.py`. 완료 조건: 테스트 통과."
-        self.assertEqual(self.run_call("Agent", {"subagent_type": "implementer", "model": "opus", "effort": "medium", "prompt": prompt}), {})
+        self.assertEqual(self.run_call("Agent", {"subagent_type": "implementer", "model": "sonnet", "effort": "high", "prompt": prompt}), {})
 
         def start(agent_id: str) -> str:
             return hook_policy.on_agent_start({"hook_event_name": "SubagentStart", "session_id": "t", "agent_id": agent_id, "agent_type": "implementer"})["hookSpecificOutput"]["additionalContext"]
@@ -367,7 +367,7 @@ class SessionStateTest(PolicyTestCase):
         try:
             for session_id, branch in (("t", "w-merged"), ("other", "w-doc")):
                 prompt = f"작업 종류: implement\n작업 폴더: {(root.parent / branch).as_posix()} (갈래 {branch}). 범위: docs/a.md. 완료 조건: 린트 통과."
-                self.assertEqual(self.run_call("Agent", {"subagent_type": "implementer", "model": "opus", "effort": "medium", "prompt": prompt}, session_id=session_id), {})
+                self.assertEqual(self.run_call("Agent", {"subagent_type": "implementer", "model": "sonnet", "effort": "high", "prompt": prompt}, session_id=session_id), {})
                 self.run_worker("SubagentStart", branch, session_id)
                 self.use_worktree(branch, root.parent / branch, session_id)
             self.assertIsNone(self.stop())
@@ -410,7 +410,7 @@ class SessionStateTest(PolicyTestCase):
             self.use_worktree("late", merged)   # 멈춘 작업자를 깨웠는데 시작 사건이 없다
             self.assertEqual(list_told("s5"), ["w-doc"])
             prompt = f"작업 종류: implement\n{doc.as_posix()}에서 고친다. 범위: docs/a.md. 완료 조건: 린트 통과."   # 조사가 붙은 경로
-            self.assertEqual(self.run_call("Agent", {"subagent_type": "implementer", "model": "opus", "effort": "medium", "prompt": prompt}), {})
+            self.assertEqual(self.run_call("Agent", {"subagent_type": "implementer", "model": "sonnet", "effort": "high", "prompt": prompt}), {})
             self.run_worker("SubagentStart", "next")
             self.assertEqual(list_told("s6"), [])
         finally:
@@ -624,8 +624,8 @@ class AgentPromptTest(unittest.TestCase):
         self.assertIn("model", self.find_refusal("implement", "implementer", "sonnet medium", self.EDIT_TEXT))
 
     def test_editing_kind_needs_scope_and_done_condition(self) -> None:
-        self.assertIn("완료 조건", self.find_refusal("implement", "implementer", "opus medium", "고친다"))
-        self.assertEqual(self.find_refusal("implement", "implementer", "opus medium", self.EDIT_TEXT), "")
+        self.assertIn("완료 조건", self.find_refusal("implement", "implementer", "sonnet high", "고친다"))
+        self.assertEqual(self.find_refusal("implement", "implementer", "sonnet high", self.EDIT_TEXT), "")
 
     def test_editing_kinds_run_only_in_agents_with_the_worker_rules(self) -> None:
         """작업 규칙은 주입 글에만 있다. 그 글을 받지 않는 에이전트로 고치는 일을 띄우면 규칙 없이 돈다."""
@@ -634,11 +634,12 @@ class AgentPromptTest(unittest.TestCase):
             if kind["edits"]:
                 self.assertLessEqual(set(kind["subagentTypes"]), set(editors), name)
         loose = {**TABLE["_agentPrompt"], "kinds": {"implement": {**kinds["implement"], "subagentTypes": ["general-purpose"]}}}
-        self.assertIn("주입받는 에이전트", self.find_refusal("implement", "general-purpose", "opus medium", self.EDIT_TEXT, loose))
+        self.assertIn("주입받는 에이전트", self.find_refusal("implement", "general-purpose", "sonnet high", self.EDIT_TEXT, loose))
 
     def test_lower_and_higher_grade_need_evidence(self) -> None:
         for kind, agent, grade, words, evidence in (("mechanical", "mechanical", "haiku low", "옛 이름", " 옛 이름 → 새 이름 표: A → B."), ("fix", "implementer", "haiku medium", "옛 글", " 옛 글: a 를 새 글: b 로."),
-                                                    ("survey", "surveyor", "haiku medium", "세는 명령", " 세는 명령: rg -c X. 남은 수 / 전체 수."), ("restructure", "integrator", "opus xhigh", "충돌", " 갈래 사이 충돌을 푼다.")):
+                                                    ("survey", "surveyor", "haiku medium", "세는 명령", " 세는 명령: rg -c X. 남은 수 / 전체 수."), ("restructure", "integrator", "opus xhigh", "충돌", " 갈래 사이 충돌을 푼다."),
+                                                    ("implement", "implementer", "opus medium", "opus 까닭", " opus 까닭: 원인 모를 결함.")):
             self.assertIn(words, self.find_refusal(kind, agent, grade, self.EDIT_TEXT), kind)
             self.assertEqual(self.find_refusal(kind, agent, grade, self.EDIT_TEXT + evidence), "", kind)
             self.assertEqual(self.find_refusal(kind, agent, TABLE["_agentPrompt"]["kinds"][kind]["grades"][0], self.EDIT_TEXT), "", kind)
@@ -649,9 +650,9 @@ class AgentPromptTest(unittest.TestCase):
 
     def test_fixed_output_constraint_is_refused(self) -> None:
         frozen = self.EDIT_TEXT + " 출력 형식 · 보고 JSON 칸은 바꾸지 않는다."
-        self.assertIn("넣으면 안 되는 것", self.find_refusal("implement", "implementer", "opus medium", frozen))
-        self.assertEqual(self.find_refusal("implement", "implementer", "opus medium", frozen + " 차이가 결함이면 옳은 쪽으로 맞춰 합친다."), "")
-        self.assertEqual(self.find_refusal("implement", "implementer", "opus medium", self.EDIT_TEXT + " 동작은 바꾸지 않는다."), "")
+        self.assertIn("넣으면 안 되는 것", self.find_refusal("implement", "implementer", "sonnet high", frozen))
+        self.assertEqual(self.find_refusal("implement", "implementer", "sonnet high", frozen + " 차이가 결함이면 옳은 쪽으로 맞춰 합친다."), "")
+        self.assertEqual(self.find_refusal("implement", "implementer", "sonnet high", self.EDIT_TEXT + " 동작은 바꾸지 않는다."), "")
 
     def test_inherited_call_and_refused_isolation(self) -> None:
         self.assertIsNone(find_agent_prompt_refusal({"subagent_type": "fork", "prompt": "이어서"}, TABLE["_agentPrompt"], []))

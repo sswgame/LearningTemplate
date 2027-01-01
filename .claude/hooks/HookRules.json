@@ -14,7 +14,7 @@
     }
   },
   "_turnEnd": {
-    "_comment": "메인 세션이 턴을 끝낼 때(Stop) 알리는 사실과 사용자 지시 장부(session_state.py). 문구가 아니라 git · 사건에서 읽은 상태만 본다: 미루는 문구(끝나면 · 뒤에 · 겠습니다)는 마지막 답 1,111 개의 49.7 % 에 있고 사용자가 미룬다고 지적하기 직전 답에서도 53.0 % 라 가르지 못한다(2026-12-25 측정). integrationBranches 에 합쳐진 워크트리는 문맥마다 한 번 알린다(keepBranch 는 합쳐져도 남기는 갈래(통합 담당의 w-integ, 미완 작업이 든 w-mainwork)이고 `py -3 -m Scripts clean-workspace` 도 같은 값을 읽는다, shownWorktrees 는 이름을 적는 수). 제 커밋이 없는 갈래(갓 만들었거나 빨리감기로 main 을 받기만 한 것)와 도는 작업자의 폴더(지시문에 적혔거나 실제로 손댄 곳)는 빼고, 손댄 작업자가 끝났다는 기록이 있는 곳만 알린다: 작업자는 단계마다 커밋해 단계 사이에 트리가 깨끗하므로 깨끗하다는 것으로는 쓰는 중인지 가르지 못한다. 누가 썼는지 모르는 곳은 알리지 않는다. 사용자가 한 말은 promptLetters 자까지 적어 두고 자동 요약 뒤 promptContextLetters 자만큼 다시 넣는다(훅이 넣는 글의 상한은 10,000 자). 말마다 처리(next · done · none)를 표시하게 하고, 표시 안 된 말은 턴 끝에 promptReminderLetters 자까지 보이며 말마다 한 번 돌려보낸다(사용자 결정 2027-01-02). harnessTags 는 Claude Code 가 사용자 글 앞에 붙이는 요소 이름이라 그 요소를 떼고 적는다(작업 알림 · 하위 에이전트와 다른 세션의 글 · 명령과 그 출력 · IDE 가 연 파일. 세션 기록 6 개의 사용자 메시지 머리를 세어 골랐다, 2026-12-25).",
+    "_comment": "메인 세션이 턴을 끝낼 때(Stop) 알리는 사실과 사용자 지시 장부(session_state.py). 문구가 아니라 git · 사건에서 읽은 상태만 본다: 미루는 문구는 마지막 답의 49.7 %, 사용자가 미룬다고 지적하기 직전 답의 53.0 % 에 있어 가르지 못한다(2026-12-25 측정). integrationBranches 에 합쳐진 워크트리는 문맥마다 한 번 알린다(keepBranch 는 합쳐져도 남기는 갈래(통합 담당의 w-integ, 미완 작업이 든 w-mainwork)이고 `py -3 -m Scripts clean-workspace` 도 같은 값을 읽는다, shownWorktrees 는 이름을 적는 수). 제 커밋이 없는 갈래(갓 만들었거나 빨리감기로 main 을 받기만 한 것)와 도는 작업자의 폴더(지시문에 적혔거나 실제로 손댄 곳)는 빼고, 손댄 작업자가 끝났다는 기록이 있는 곳만 알린다. 사용자가 한 말은 promptLetters 자까지 적어 두고 자동 요약 뒤 promptContextLetters 자만큼 다시 넣는다(훅이 넣는 글의 상한은 10,000 자). 말마다 처리(next · done · none)를 표시하게 하고, 표시 안 된 말은 턴 끝에 promptReminderLetters 자까지 보이며 말마다 한 번 돌려보낸다(사용자 결정 2027-01-02). harnessTags 는 Claude Code 가 사용자 글 앞에 붙이는 요소 이름이라 그 요소를 떼고 적는다(작업 알림 · 하위 에이전트와 다른 세션의 글 · 명령과 그 출력 · IDE 가 연 파일. 세션 기록 6 개의 사용자 메시지 머리를 세어 골랐다, 2026-12-25).",
     "integrationBranches": ["main", "w-integ"],
     "keepBranch": "^w-(integ|mainwork)",
     "shownWorktrees": 12,
@@ -24,7 +24,7 @@
     "harnessTags": ["task-notification", "system-reminder", "command-name", "command-message", "command-args", "local-command-caveat", "local-command-stdout", "local-command-stderr", "ide_opened_file", "ide_selection", "agent-message"]
   },
   "_subagentStart": {
-    "_comment": "자동 요약은 이 글을 지우므로 요약 뒤에도 같은 글을 다시 넣는다. context 는 모든 하위 에이전트, editors.context 는 코드를 고치는 에이전트(agentTypes)가 더 받는다. editors.workerContext 는 그 가운데 병합 · 검증 담당(integratorTypes, 메인 폴더에서 빌드 · push 한다)이 아닌 갈래 작업자가 더 받는다: 띄우는 쪽이 지시문마다 반복하지 않는다. 지시문에 적힌 경로의 문서 · 스킬은 _advise 에서 골라 뒤에 붙는다. 모두 합쳐 10,000 자를 넘으면 앞머리만 전해진다(test_tool_policy 가 본다). preloadedSkills 는 에이전트 정의의 skills 칸이 시작할 때 본문을 싣는 스킬이라 다시 알리지 않는다(정의와 같은지 테스트가 본다).",
+    "_comment": "자동 요약은 이 글을 지우므로 요약 뒤에도 같은 글을 다시 넣는다. context 는 모든 하위 에이전트, editors.context 는 코드를 고치는 에이전트(agentTypes)가 더 받는다. editors.workerContext 는 그 가운데 병합 · 검증 담당(integratorTypes)이 아닌 갈래 작업자가 더 받는다. 지시문에 적힌 경로의 문서 · 스킬은 _advise 에서 골라 뒤에 붙는다. 모두 합쳐 10,000 자를 넘으면 앞머리만 전해진다(test_tool_policy 가 본다). preloadedSkills 는 에이전트 정의의 skills 칸이 시작할 때 본문을 싣는 스킬이라 다시 알리지 않는다(정의와 같은지 테스트가 본다).",
     "context": [
       "[저장소 규칙] 하위 에이전트에게도 적용된다.",
       "1. Source · Test 의 심볼 · 호출처 · 영향은 CodeGraph(`mcp__codegraph__codegraph_explore`, 없으면 `codegraph query` · `callers` · `impact`)로 찾는다. 경로를 아는 파일은 바로 Read 한다. Scripts · Config · docs 는 그래프에 없으니 Grep 한다.",
@@ -32,7 +32,7 @@
       "   기다릴 때 sleep · until 되풀이 · `tail -f` 를 쓰지 않는다(훅이 거절한다). 오래 걸리는 명령은 run_in_background 로 돌리고 다른 일을 하다가, 더 할 일이 없으면 상태 한 줄로 턴을 끝낸다. 완료 알림이 다시 깨운다.",
       "   Grep · Glob 은 전후방 탐색(`(?!…)` · `(?<=…)`)과 중괄호 속 중괄호(`{a,{b,c}}`)를 받지 않고, 줄을 넘는 식은 multiline: true 다. Read 는 한 번에 25,000 토큰(C++ 450 줄쯤)까지다. 폴더 · 파일 경로는 짐작해 열지 말고 Glob · CodeGraph 로 찾은 것을 쓴다.",
       "3. 일에 맞는 스킬을 먼저 부른다: 글 · 코드를 쓸 때 ponytail(implementer · mechanical · integrator 는 시작할 때 본문이 실려 있다), 온라인 · 서버 · 보안 security-and-hardening, 외부 API source-driven-development, 옮기기 · 이름 바꾸기 deprecation-and-migration, 병합 · 점검 code-review-and-quality, 시나리오 실패 · 크래시 덤프 scenario-debug, 검증 · push preflight, Linux linux-verify. Skill 도구가 없으면 `.claude/skills/<이름>/SKILL.md` 를 Read 한다.",
-      "4. 자동 요약 뒤에는 쓰던 스킬 · 규칙 문서를 다시 읽는다.",
+      "4. 자동 요약 뒤에는 쓰던 스킬 · 규칙 문서를 다시 읽는다. 임시 파일(커밋 메시지 · 스크립트)은 스크래치패드가 아니라 자기 워크트리의 `.scratch/`, 워크트리가 없으면 `D:/Projects/Personal/LT-wt/notes/.scratch/<이름>/` 에 둔다.",
       "5. 한계가 있는 지름길은 `shortcut: <한계>, <언제 올릴지>` 주석을 달고, 보고 끝에 건너뛴 것 · 확인하지 못한 것 · 위험을 한두 줄로 적는다.",
       "6. 보고는 한국어로 쓴다(식별자 · 경로 · 명령만 원문). 본문은 지시문이 준 파일(없으면 `D:/Projects/Personal/LT-wt/notes/reports/<갈래>.md`)에 제목 다섯(`## 한 것` · `## 원인` · `## 찾은 방법과 찾지 않은 범위` · `## 버린 가설` · `## 남긴 것`, 없으면 `없음`)으로 쓴다. 다음 작업자는 이 파일만 받는다: `## 한 것` 에는 고칠 때 읽어야 하는 파일:줄 범위와 함정(겉보기와 다른 전제), 확인 명령을 적는다. 지시문이 영역 수첩 파일을 주면 먼저 읽고 끝에 고쳐 쓴다. 돌려주는 것은 5 줄 이내이고 `남긴 것 N 건` 을 넣는다(find · web 은 파일 없이 5 줄). 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 적는다."
     ],
@@ -51,7 +51,7 @@
         "- docs 에는 계획 · 할 일 · 규칙만 둔다(할 일은 docs/NEXT.md, 규칙은 docs/agents). 설명 · 감사 기록 · 설계 문서를 새로 만들지 않는다.",
         "- 헤더 포함 상한 · 기준선 표를 올리지 않는다. 늘려야 하면 표가 아니라 헤더 구조를 고친다.",
         "- NEXT 줄을 끝낸 커밋은 본문에 꼬리말 `NEXT: <줄 앞말> 끝` 을 적는다.",
-        "- 남은 것은 커밋 `결과:` 의 `- 남은 것: …` 항목에 적는다(같은 결함이 있는 다른 위치 · 필요했지만 만들지 않은 공용 형식도 함께).새 결함 후보는 이 갈래에서 바로 검사해 고치거나 근거를 적고, NEXT 줄이나 새 워크트리로 옮기지 않는다.",
+        "- 남은 것은 커밋 `결과:` 의 `- 남은 것: …` 항목에 적는다(같은 결함이 있는 다른 위치 · 필요했지만 만들지 않은 공용 형식도 함께). 새 결함 후보는 이 갈래에서 바로 검사해 고치거나 근거를 적고, NEXT 줄이나 새 워크트리로 옮기지 않는다.",
         "- 같은 일의 정본은 docs/agents/CommonStructures.md 에서 먼저 찾는다. 있으면 쓰거나 넓히고 옆에 새로 만들지 않는다.",
         "- 따로 둘 근거는 둘뿐이다(합치면 성능이 숫자로 떨어짐 · 형식으로 막던 결함을 옮길 수 없음). 고칠 양 · '지금은 둘뿐' · 출력 · 바이트 · 칸이 바뀜은 근거가 아니다.",
         "- 맡은 범위 · 완료 조건은 지시문이 정한다. 도는 동안 띄운 쪽이 요구를 덧붙이지 않으므로, 범위 밖의 일은 고치지 말고 커밋의 `- 남은 것: …` 항목에 적는다."
@@ -60,13 +60,13 @@
         "[갈래 작업]",
         "- 지시문이 준 워크트리에서 일한다. 아직 없으면 `git worktree add -b w-<이름> D:/Projects/Personal/LT-wt/<이름> <기준>` 으로 만든다(기준은 지시문이 준 갈래, 없으면 최신 main).",
         "- 커밋하고 멈춘다. push · 병합은 하지 않는다. 지시문이 맡기지 않았으면 docs/NEXT.md 를 고치지 않는다.",
-        "- 임시 파일(커밋 메시지 · 스크립트)은 자기 워크트리의 `.scratch/` 에 둔다.",
-        "- 커밋이 끝나면 `D:/Projects/Personal/LT-wt/notes/merge-queue.md` 끝에 `- <갈래> <sha>` 한 줄을 `>>` 로 덧붙인다(파일을 다시 쓰면 다른 작업자의 줄이 지워진다)."
+        "- 커밋이 끝나면 `D:/Projects/Personal/LT-wt/notes/merge-queue.md` 끝에 `- <갈래> <sha>` 한 줄을 `>>` 로 덧붙인다(파일을 다시 쓰면 다른 작업자의 줄이 지워진다).",
+        "- 자동 요약이 두 번 나면 한 데까지 커밋하고 남은 몫을 보고해 끝낸다. 크기를 까닭으로 먼저 줄이지는 않는다."
       ]
     }
   },
   "_agentPrompt": {
-    "_comment": "지시문의 `작업 종류: <키>` 가 kinds 의 한 줄을 고른다. subagent_type 과 `<model> <effort>` 가 그 줄에 있어야 하고 grades 의 맨 앞이 기본값이다(fork 는 부모를 이어 보지 않는다). evidence 는 그 등급에서 지시문이 담아야 할 문구, required 는 고치는 종류(edits)가 담아야 할 문구다. 기본값의 근거(사용자 결정 2026-12-25): 100 만 토큰 입력/출력이 Haiku 5.5 0.10/0.50(요청 하나가 10 만 토큰을 넘으면 0.50/2.50), Sonnet 5.6 2/10, Opus 5.6 4/20 달러라 opus 는 sonnet 의 두 배뿐이고, 중간에 더 센 모델에게 묻던 도구가 2027-01-05 에 꺼진다. 설계 · 구현 · 검토는 처음부터 opus, 판단이 적은 일은 sonnet, 입력이 다 정해진 일은 haiku 다. workerLimit 은 병합 · 검증 담당을 포함해 동시에 도는 고치는 작업자의 상한이다(사용자 결정 2026-12-12). 사용자가 세션 중에 상한을 바꾸면 이 값을 고치고, 그 세션 한정이라고 밝힌 값은 넣지 않는다(docs/NEXT.md 00 절에 두고 그 세션이 끝나면 지운다).",
+    "_comment": "지시문의 `작업 종류: <키>` 가 kinds 의 한 줄을 고른다. subagent_type 과 `<model> <effort>` 가 그 줄에 있어야 하고 grades 의 맨 앞이 기본값이다(fork 는 부모를 이어 보지 않는다). evidence 는 그 등급에서 지시문이 담아야 할 문구, required 는 고치는 종류(edits)가 담아야 할 문구다. 등급을 고르는 까닭과 값은 스킬 agent-dispatch 에 있다(계획 · 검토 · 구조 개편은 opus, 구현은 sonnet, 입력이 다 정해진 일은 haiku. 사용자 결정 2026-12-25 · 12-26). workerLimit 은 병합 · 검증 담당을 포함해 동시에 도는 고치는 작업자의 상한이다(사용자 결정 2026-12-12). 사용자가 세션 중에 상한을 바꾸면 이 값을 고치고, 그 세션 한정이라고 밝힌 값은 넣지 않는다(docs/NEXT.md 00 절에 두고 그 세션이 끝나면 지운다).",
     "workerLimit": 4,
     "refusedIsolation": {
       "worktree": "이 기계에서는 Agent 의 isolation: worktree 가 드라이브 글자 대소문자(d: 대 D:) 차이로 거절되고 잠긴 빈 워크트리만 남긴다. `git worktree add -b w-<이름> D:/Projects/Personal/LT-wt/<이름> main` 으로 직접 만들고 isolation 없이 지시문 첫머리에 그 작업 폴더를 적는다."
@@ -98,7 +98,9 @@
         "subagentTypes": ["implementer"], "grades": ["sonnet medium", "haiku medium"], "edits": true,
         "evidence": [{ "grades": ["haiku medium"], "name": "띄운 쪽이 바꿈을 정해 준 고침만(`옛 글` 과 `새 글`)", "anyOf": ["옛 글[\\s\\S]{0,600}새 글"] }]
       },
-      "implement": { "_comment": "기능 · 결함 수정, 테스트 고치기. high 는 여러 층에 걸치거나 되돌리는 값이 큰 일(직렬화 형식 · 온라인 서버)", "subagentTypes": ["implementer"], "grades": ["sonnet high", "opus medium", "opus high"], "edits": true },
+      "implement": { "_comment": "기능 · 결함 수정, 테스트 고치기. high 는 여러 층에 걸치거나 되돌리는 값이 큰 일(직렬화 형식 · 온라인 서버)", "subagentTypes": ["implementer"], "grades": ["sonnet high", "opus medium", "opus high"], "edits": true,
+        "evidence": [{ "grades": ["opus medium", "opus high"], "name": "`opus 까닭: <계획 없음 · 직렬화 형식 · 온라인 서버 · 원인 모를 결함 가운데 무엇인지>`", "anyOf": ["opus 까닭: *\\S"] }]
+      },
       "simplify": { "_comment": "병합 뒤 연관된 것 한 묶음의 단일화 · 공통화", "subagentTypes": ["code-simplifier:code-simplifier"], "grades": ["sonnet high", "opus high"], "edits": true },
       "restructure": {
         "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계",
@@ -222,7 +224,7 @@
       "kind": "write",
       "path": "(?i)/AppData/Local/Temp/claude/",
       "isAgentOnly": true,
-      "hint": "작업자의 Temp 파일은 아무도 지우지 않고, 남길 것은 사라진다. 대신 임시 파일(커밋 메시지 · 스크립트)은 자기 워크트리의 `.scratch/`(git 이 무시하고 `git worktree remove` 가 함께 지운다), 남길 것(보고 · 설계)은 `D:/Projects/Personal/LT-wt/notes/`."
+      "hint": "작업자의 Temp 파일은 아무도 지우지 않고, 남길 것은 사라진다. 대신 임시 파일(커밋 메시지 · 스크립트)은 자기 워크트리의 `.scratch/`(git 이 무시하고 `git worktree remove` 가 함께 지운다. 워크트리가 없으면 `D:/Projects/Personal/LT-wt/notes/.scratch/<이름>/`), 남길 것(보고 · 설계)은 `D:/Projects/Personal/LT-wt/notes/`."
     }
   ],
   "_advise": [
