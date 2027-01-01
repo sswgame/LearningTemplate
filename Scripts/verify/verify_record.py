@@ -1,7 +1,7 @@
 """
 Scripts/verify/verify_record.py
 
-시나리오 · 테스트 실행 이력(sqlite) — 보고 쌓기, 흔들림 · p95 추세 · 단계 시간, 격리 표. 명령은 `verify_history.py` 다.
+시나리오 · 테스트 실행 이력(sqlite) — 보고 쌓기, 흔들림 · p95 추세 · 단계 시간, 격리 표. 명령은 `verify_history.py` 다. 빌드 시간 요약(표 `build`)은 `build_time.py` 가 쌓는다.
 
 묶음 검증(`preflight.sh`)의 통과 기록과 push 게이트. 기록은 메인 작업 폴더의 `build/` 에 둔다(빌드 · 검증은 그 폴더 하나).
 
@@ -85,6 +85,13 @@ CREATE TABLE IF NOT EXISTS stage (
     seconds REAL NOT NULL,
     startedAtUnixMs INTEGER NOT NULL,
     PRIMARY KEY (name, startedAtUnixMs)
+);
+CREATE TABLE IF NOT EXISTS build (
+    preset TEXT NOT NULL,
+    commitSha TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    recordedAtUnixMs INTEGER NOT NULL,
+    PRIMARY KEY (preset, commitSha)
 );
 """
 

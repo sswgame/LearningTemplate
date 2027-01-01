@@ -914,7 +914,7 @@ namespace sw
         mutable StructuralChangeBuffer _structuralChangeBuffer;
         /**
          * @brief 씬 부품(트랜스폼 계층 · 프리미티브 · 카메라 · 컴포넌트 레지스트리 · 태그 색인 · 틱 스케줄러 · 오브젝트 저장소 · 씬 서브시스템 목록 · 화면 뷰 · 미룬 등록 줄)입니다 — .cpp 에만 형식이 보인다(W-S4 허브 해체).
-         * @details 매니저 헤더를 포함하는 TU 400 여 개가 이 부품의 헤더를 다시 컴파일하지 않게 한다(언리얼 `UWorld` 가 서브시스템을 앞 선언 포인터로 드는 자리).
+         * @details 매니저 헤더를 포함하는 많은 TU 가 이 부품의 헤더를 다시 컴파일하지 않게 한다(언리얼 `UWorld` 가 서브시스템을 앞 선언 포인터로 드는 자리).
          *          템플릿이 부품을 보는 곳은 `GameObjectManager.inl` 이고 형식 지운 순회(`visitGameObjects` · `visitComponentsOfType`)와 접근자(`getComponentRegistry` · `getSceneScope`)를 지난다.
          *          프리미티브 · 카메라 레지스트리는 2026-10-21 판정(레지스트리 헤더가 Core 만 포함해 빼도 이득이 없다)과 달리 여기로 옮겼다 — 카메라 쪽이 흔들림 채널 · 구독 ·
          *          등록 목록을 끌어와 포함 TU 마다 다시 읽혔고, 접근은 패스마다 참조 한 번이라 간접 참조 비용이 프레임 경로에 없다. 찾기(`findGameObjectByID` ·

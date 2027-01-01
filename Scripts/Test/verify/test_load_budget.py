@@ -1,6 +1,6 @@
 """
 부하 예산 비교기(`load_budget.py`) — 사양 층의 상한(평균 fps · 끊김 · 프로세스 메모리)과 층 실행의 인자, 규모마다의 예산 판정(시간은 다시 돌리고 수 · 메모리는 바로 진다), 증가율, 창 안의 메모리 기울기,
-온라인 보고, 표 · 보고 결함, fill 의 중앙값, 시나리오 선언과 보고 읽기, 저장소 표의 문턱 칸.
+온라인 보고, 표 · 보고 결함, fill 의 중앙값, 측정 표와 두 측정의 비교(report), 시나리오 선언과 보고 읽기, 저장소 표의 문턱 칸.
 
 실행: python -X utf8 Scripts/Test/verify/test_load_budget.py. 게임 · 빌드를 띄우지 않는다.
 """
@@ -29,8 +29,8 @@ from common.script_command import CommandError  # noqa: E402
 from verify import load_budget  # noqa: E402
 from verify.ctest_items import CtestItem  # noqa: E402
 from verify.load_budget import (  # noqa: E402
-    BUDGETS_PATH, SETTINGS_SCHEMA_PATH, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, find_profile_problems, list_empty_budget_tests, list_profile_items, make_budget_row, make_filled_table,
-    make_preset_user_settings, make_report_lines, read_device_profile,
+    BUDGETS_PATH, SETTINGS_SCHEMA_PATH, Limits, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_measure_changes, find_online_problems, find_profile_problems, list_empty_budget_tests, list_profile_items, make_budget_row, make_filled_table,
+    format_measure_table, make_measure_tables, make_preset_user_settings, make_report_lines, read_device_profile,
 )
 from verify.verify_record import read_marker_time  # noqa: E402
 from verify.load_budget import (  # noqa: E402
@@ -630,6 +630,68 @@ class ReportLinesTest(unittest.TestCase):
         between = _measure(_make_sample(worst=(469.0, 70.0, 12.0), segment=SegmentSample(5.5, (21.1,))))
         for profile, shown in ((None, "469.0 · 70.0 ms("), (read_device_profile(HEADER, "minimum"), "469.0 ms(")):
             self.assertIn(f"  {shown}", make_report_lines(_make_table(rows), [SCENARIO_WITH_SEGMENT], between, profile)[-1], "층 실행(`load-budget profile`)은 그 층의 문턱 80 ms 로 고른다")
+
+
+class MeasureReportTest(unittest.TestCase):
+    """측정 폴더의 표와 두 측정의 비교(`load-budget report`)."""
+
+    def make_tables(self, sample: LoadSample, online: OnlineSample | None = None) -> list[load_budget.MeasureTable]:
+        measured = {SCENARIO.name: {50: [sample]}}
+        return make_measure_tables([SCENARIO_WITH_SEGMENT], measured, {ONLINE: {100: [online]}} if online else {}, _make_table()["_scenarios"])
+
+    def list_changes(self, before: list[load_budget.MeasureTable], after: list[load_budget.MeasureTable]) -> list[tuple[str, bool]]:
+        return [(change.text.removeprefix(f"{SCENARIO.name} 50 "), change.worse) for change in find_measure_changes(Limits(HEADER), after, before)]
+
+    def test_tables_use_medians_and_budget(self) -> None:
+        measured = {SCENARIO.name: {50: [_make_sample(frame=frame, segment=SegmentSample(frame, (20.0,))) for frame in (10.0, 30.0, 12.0)]}}
+        frame, scope, segment, counts, latency = make_measure_tables([SCENARIO_WITH_SEGMENT], measured, {ONLINE: {100: [OnlineSample(2, 1, {"chat_send": 4.0})]}}, _make_table()["_scenarios"])
+        self.assertEqual(frame.rows, {(SCENARIO.name, "50"): (3, 12.0, 10.0, 12.0, 10.0, 14.0, 100.0, 110.0, 500.0, f"{SCOPE} 1.00")}, "보고가 없는 규모 200 은 줄이 없다")
+        self.assertEqual(scope.rows, {(SCENARIO.name, "50", SCOPE): (1.0, 50.0)})
+        self.assertEqual(segment.rows, {(SCENARIO.name, "50", SEGMENT): (12.0, 20.0)})
+        self.assertEqual(counts.rows, {(ONLINE, "100"): (1, 2, 1, 0)})
+        self.assertEqual(latency.rows, {(ONLINE, "100", "chat_send"): (4.0,)})
+
+    def test_changes_use_budget_allowance_both_ways(self) -> None:
+        """허용 폭 안의 흔들림은 차이가 아니고, 넘으면 나빠진 것 · 나아진 것 모두 나온다."""
+        base = self.make_tables(_make_sample())
+        self.assertEqual(self.list_changes(base, self.make_tables(_make_sample(frame=11.4, scope=1.29, mesh=109.0))), [])
+        slower = self.make_tables(_make_sample(frame=20.0))
+        self.assertEqual(self.list_changes(base, slower), [("프레임 p50 10.00 → 20.00 (+100%)", True)])
+        self.assertEqual(self.list_changes(slower, base), [("프레임 p50 20.00 → 10.00 (-50%)", False)])
+
+    def test_any_online_error_is_a_change(self) -> None:
+        before, after = (self.make_tables(_make_sample(), OnlineSample(errors, 0, {"chat_send": 4.0})) for errors in (0, 1))
+        self.assertEqual(self.list_changes(before, after), [(f"{ONLINE} 100 오류 0 → 1 (앞은 0)", True)])
+
+    def test_table_shows_difference_and_rows_of_one_side(self) -> None:
+        before, after = self.make_tables(_make_sample())[1], self.make_tables(_make_sample(scope=1.5))[1]
+        self.assertIn(f"| {SCENARIO.name} | 50 | {SCOPE} | 1.500 (+0.500) | 50.0 |", format_measure_table(after, before))
+        other = dataclasses.replace(before, rows={("gone", "1", SCOPE): (1.0, 1.0)})
+        text = "\n".join(format_measure_table(after, other))
+        self.assertIn(f"새 측정에만 있는 줄 1: {SCENARIO.name} 50 {SCOPE}", text)
+        self.assertIn(f"앞 측정에만 있는 줄 1: gone 1 {SCOPE}", text)
+
+    def test_command_reads_run_folders_and_writes_everything_to_the_file(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            for folder, pacing_micro in (("before", 9000), ("after/run1", 20000), ("after/run2", 30000), ("after/run3", 21000)):
+                report = root / folder / "Automation" / SCENARIO.name / "1" / "profile.report.json"
+                report.parent.mkdir(parents=True)
+                report.write_text(json.dumps(_make_report(50, pacing_micro)), encoding="utf-8")
+            table = _make_table()
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = LoadBudgetCommand._write_report(table, [SCENARIO], root / "after", 0.0, root / "before", root / "out")
+            shown, text = output.getvalue(), (root / "out/load_report.md").read_text(encoding="utf-8")
+            self.assertEqual(code, 0)
+            self.assertIn("나빠진 것 1\n", shown)
+            self.assertIn(f"{SCENARIO.name} 50 프레임 p50 9.00 → 21.00 (+133%)", shown, "실행 셋의 중앙값")
+            self.assertIn("보고가 없는 줄 1 개", shown)
+            self.assertTrue(shown.rstrip().endswith((root / "out/load_report.md").as_posix()))
+            self.assertIn("21.00 (+12.00)", text)
+            self.assertIn(f"보고가 없는 줄 1: {SCENARIO.name} x200", text)
+            with self.assertRaises(CommandError):
+                LoadBudgetCommand._write_report(table, [SCENARIO], root / "out", 0.0, None, root / "out")
 
 
 class RepositoryTableTest(unittest.TestCase):
