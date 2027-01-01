@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  야구 3이닝의 팀 표 — 능력치 다섯(contact · power · speed · arm · control)은 0 .. 1 이고 야구 규칙(BaseballMatch)이 이름을 정한다. 줄 순서가 수비 자리(투수 · 포수 · 1루 · 2루 · 3루 · 유격 · 좌익 · 중견 · 우익)이자 타순이다.
+  팀과 선수는 모두 지어낸 이름이다.
+-->
+<SportsTeamCatalog>
+	<Team id="herons" name="Millpond Herons" color="0.2,0.5,1,1">
+		<Player name="Wes Tallow"><Stats contact="0.6" power="0.62" speed="0.55" arm="0.75" control="0.72"/></Player>
+		<Player name="Oskar Brume"><Stats contact="0.55" power="0.7" speed="0.4" arm="0.72" control="0.4"/></Player>
+		<Player name="Dane Holloway"><Stats contact="0.5" power="0.8" speed="0.42" arm="0.55" control="0.4"/></Player>
+		<Player name="Milo Sarkin"><Stats contact="0.72" power="0.5" speed="0.75" arm="0.6" control="0.4"/></Player>
+		<Player name="Rhett Calloway"><Stats contact="0.6" power="0.68" speed="0.55" arm="0.75" control="0.4"/></Player>
+		<Player name="Juno Pell"><Stats contact="0.7" power="0.48" speed="0.78" arm="0.75" control="0.4"/></Player>
+		<Player name="Ansel Virek"><Stats contact="0.6" power="0.66" speed="0.65" arm="0.62" control="0.4"/></Player>
+		<Player name="Kip Marrow"><Stats contact="0.68" power="0.5" speed="0.85" arm="0.7" control="0.4"/></Player>
+		<Player name="Theo Lindqvar"><Stats contact="0.55" power="0.72" speed="0.55" arm="0.8" control="0.4"/></Player>
+	</Team>
+	<Team id="badgers" name="Quarry Badgers" color="1,0.4,0.2,1">
+		<Player name="Corin Vashti"><Stats contact="0.58" power="0.6" speed="0.55" arm="0.74" control="0.7"/></Player>
+		<Player name="Bo Hammerlin"><Stats contact="0.56" power="0.68" speed="0.42" arm="0.74" control="0.4"/></Player>
+		<Player name="Griff Tarn"><Stats contact="0.52" power="0.78" speed="0.44" arm="0.55" control="0.4"/></Player>
+		<Player name="Lio Westerby"><Stats contact="0.7" power="0.52" speed="0.74" arm="0.6" control="0.4"/></Player>
+		<Player name="Emmett Sloane"><Stats contact="0.62" power="0.66" speed="0.55" arm="0.76" control="0.4"/></Player>
+		<Player name="Nico Farrow"><Stats contact="0.72" power="0.46" speed="0.76" arm="0.74" control="0.4"/></Player>
+		<Player name="Jory Blackmoor"><Stats contact="0.6" power="0.68" speed="0.62" arm="0.62" control="0.4"/></Player>
+		<Player name="Tam Ostrand"><Stats contact="0.66" power="0.5" speed="0.86" arm="0.7" control="0.4"/></Player>
+		<Player name="Ezra Quillon"><Stats contact="0.56" power="0.7" speed="0.56" arm="0.78" control="0.4"/></Player>
+	</Team>
+</SportsTeamCatalog>

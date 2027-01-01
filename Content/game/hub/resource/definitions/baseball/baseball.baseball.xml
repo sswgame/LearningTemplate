@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  야구 3이닝(maps/baseball)의 규칙과 수치 — 구장 · 공 · 구종 · 투구 · 타격 · 수비 · 주루 · 봇 난이도. 거리는 m, 시간은 초, 각은 도, 회전은 라디안/초다. 홈 베이스가 원점이고 2루는 +Z, 1루는 +X 쪽이다.
+  베이스 18.3 m · 투수판 14 m · 담장 62 m 는 유소년 구장의 크기다. 성인 구장은 송구와 주루가 길어 3이닝이 짧은 미니게임이 되지 않는다. 공은 소프트볼 크기라 멀리서도 보인다.
+-->
+<BaseballCatalog>
+	<!-- 말 공격이 5 점 앞서거나, 같은 수의 이닝을 공격한 뒤 5 점 벌어지면 끝난다(콜드). 3이닝 동점이면 한 이닝 더 한다. -->
+	<Rules inningCount="3" overtimeInningCount="1" ballLimit="4" strikeLimit="3" outLimit="3" leadLimit="5" pitchClock="4" deadBallTime="0.6" sideChangeTime="1" quietTime="0.4"/>
+	<Field baseDistance="18.3" fenceHeight="2.4" fenceThickness="0.3">
+		<Bounds min="-44,-9" max="44,62"/>
+		<GroundSurface restitution="0.45" friction="0.5" rollingDrag="2.2"/>
+		<FenceSurface restitution="0.35" friction="0.4" rollingDrag="2.2"/>
+		<!-- 투수 · 포수 · 1루 · 2루 · 3루 · 유격 · 좌익 · 중견 · 우익 -->
+		<Spot position="0,14"/>
+		<Spot position="0,-1.4"/>
+		<Spot position="13.5,17.5"/>
+		<Spot position="7,26"/>
+		<Spot position="-13.5,17.5"/>
+		<Spot position="-7,26"/>
+		<Spot position="-25,42"/>
+		<Spot position="0,48"/>
+		<Spot position="25,42"/>
+	</Field>
+	<Zone halfWidth="0.25" minHeight="0.5" maxHeight="1.1"/>
+	<Ball radius="0.05" gravity="9.81" drag="0.0075" spinLift="0.0015" spinDecay="0.1" bounceSpeed="0.6" restSpeed="0.2"/>
+	<Body acceleration="18" bodyRadius="0.35"/>
+	<!-- 첫 줄이 이닝을 시작할 때 고른 구종이다. 단추를 누를 때마다 다음 줄로 넘어간다. -->
+	<Pitch id="fastball" name="Fastball" apexClearance="0.015" spin="40,0,0"/>
+	<Pitch id="curveball" name="Curveball" apexClearance="0.7" spin="-120,40,0"/>
+	<Pitch id="changeup" name="Changeup" apexClearance="0.2" spin="20,0,0"/>
+	<Pitch id="slider" name="Slider" apexClearance="0.08" spin="0,220,0"/>
+	<Delivery windupTime="0.5" maxHoldTime="1" releasePoint="0,1.8,12.6" aimReach="1.6" scatter="0.28" timingError="1.5" minHeight="0.15">
+		<Release>
+			<Window grade="Perfect" early="0.045" late="0.045" score="100"/>
+			<Window grade="Good" early="0.11" late="0.11" score="40"/>
+		</Release>
+	</Delivery>
+	<Swing swingTime="0.12" contactEase="0.35" yawPerSecond="560" levelAngle="13" aimAngle="20" angleError="32" minSpeed="30" maxSpeed="40" edgeLoss="0.16" reachRatio="1.8" spin="56">
+		<Contact>
+			<Window grade="Perfect" early="0.025" late="0.025" score="100"/>
+			<Window grade="Good" early="0.06" late="0.06" score="88"/>
+			<Window grade="Edge" early="0.1" late="0.1" score="62"/>
+		</Contact>
+	</Swing>
+	<Fielding catchRadius="0.75" reachHeight="2.5" throwHeight="1.5" reactionTime="0.5" throwDelay="0.7" releaseLock="0.4" minThrowSpeed="20" maxThrowSpeed="31" minThrowApex="0.05" baseRadius="0.7" tagRadius="0.7" carryRange="7" relayDistance="33"/>
+	<Running minSpeed="5" maxSpeed="7" safeMargin="0.8" deadBallSpeed="16"/>
+	<Bot id="normal" thinkInterval="0.2" pitchDelay="0.5" releaseError="0.2" zoneChance="0.62" swingError="0.15" swingChance="0.8" chaseChance="0.3" aimSpread="0.8" stealChance="0.05" runMargin="0.35"/>
+</BaseballCatalog>

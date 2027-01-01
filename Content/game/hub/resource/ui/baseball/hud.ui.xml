@@ -1,0 +1,82 @@
+<UIDocument _schemaVersion="0">
+	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
+	<SafeZonePanel _visibility="SelfHitTestInvisible">
+		<CanvasPanel _visibility="SelfHitTestInvisible">
+			<TextWidget _name="HomeName" _text="{bind:_homeName}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,40" _offsetMax="308,76" />
+			</TextWidget>
+			<TextWidget _name="HomeScore" _text="{bind:_homeScore}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,40" _offsetMax="468,76" />
+			</TextWidget>
+			<TextWidget _name="AwayName" _text="{bind:_awayName}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="308,116" />
+			</TextWidget>
+			<TextWidget _name="AwayScore" _text="{bind:_awayScore}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,80" _offsetMax="468,116" />
+			</TextWidget>
+			<TextWidget _name="InningLabel" _text="Inning" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="168,156" />
+			</TextWidget>
+			<TextWidget _name="Inning" _text="{bind:_period}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="168,120" _offsetMax="228,156" />
+			</TextWidget>
+			<TextWidget _name="Top" _text="Top" _styleClass="hud" _visibility="{bind:_topVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="228,120" _offsetMax="308,156" />
+			</TextWidget>
+			<TextWidget _name="Bottom" _text="Bottom" _styleClass="hud" _visibility="{bind:_bottomVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,120" _offsetMax="428,156" />
+			</TextWidget>
+			<TextWidget _name="BallsLabel" _text="Balls" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,160" _offsetMax="168,196" />
+			</TextWidget>
+			<TextWidget _name="BallCount" _text="{bind:_ballCount}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="168,160" _offsetMax="228,196" />
+			</TextWidget>
+			<TextWidget _name="StrikesLabel" _text="Strikes" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,200" _offsetMax="168,236" />
+			</TextWidget>
+			<TextWidget _name="StrikeCount" _text="{bind:_strikeCount}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="168,200" _offsetMax="228,236" />
+			</TextWidget>
+			<TextWidget _name="OutsLabel" _text="Outs" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,240" _offsetMax="168,276" />
+			</TextWidget>
+			<TextWidget _name="OutCount" _text="{bind:_outCount}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="168,240" _offsetMax="228,276" />
+			</TextWidget>
+			<TextWidget _name="FirstBase" _text="1B" _styleClass="hud" _visibility="{bind:_firstVisibility}" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="368,200" _offsetMax="428,236" />
+			</TextWidget>
+			<TextWidget _name="SecondBase" _text="2B" _styleClass="hud" _visibility="{bind:_secondVisibility}" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,160" _offsetMax="368,196" />
+			</TextWidget>
+			<TextWidget _name="ThirdBase" _text="3B" _styleClass="hud" _visibility="{bind:_thirdVisibility}" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="248,200" _offsetMax="308,236" />
+			</TextWidget>
+			<TextWidget _name="BatterName" _text="{bind:_batterName}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,280" _offsetMax="468,316" />
+			</TextWidget>
+			<TextWidget _name="PitchName" _text="{bind:_pitchName}" _styleClass="hud" _visibility="{bind:_pitchVisibility}">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,320" _offsetMax="468,356" />
+			</TextWidget>
+			<TextWidget _name="Steal" _text="The runner will steal" _styleClass="hud" _visibility="{bind:_stealVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,80" _offsetMax="200,116" />
+			</TextWidget>
+			<TextWidget _name="ExtraInning" _text="Extra inning" _styleClass="hud" _visibility="{bind:_overtimeVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,40" _offsetMax="200,76" />
+			</TextWidget>
+			<ProgressBarWidget _name="Timing" _percent="{bind:_timing}" _visibility="{bind:_timingVisibility}" _fillColor="0.95,0.6,0.2,1" _backgroundColor="0,0,0,0.55">
+				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-150,-96" _offsetMax="150,-76" />
+			</ProgressBarWidget>
+			<TextWidget _name="Won" _text="Your team wins the game!" _styleClass="hud" _visibility="{bind:_winVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,120" _offsetMax="200,156" />
+			</TextWidget>
+			<TextWidget _name="Lost" _text="The other team wins the game" _styleClass="hud" _visibility="{bind:_loseVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,160" _offsetMax="200,196" />
+			</TextWidget>
+			<TextWidget _name="Draw" _text="The game is a draw" _styleClass="hud" _visibility="{bind:_drawVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,200" _offsetMax="200,236" />
+			</TextWidget>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>
