@@ -4,6 +4,7 @@
  * @details 클립은 알림의 이름, 시각, 길이만 가진다(임포트 옆 데이터 `<모델>.clips.json`). 그 이름이 무엇을 하는지(발소리, 이펙트, 칼 궤적 판정,
  *          카메라 흔들림, 게임플레이 이벤트, 모션 워핑 창)는 캐릭터마다 이 테이블의 한 항목이 정하고, 코드에는 처리기 종류만 있다(언리얼의 AnimationNotify 클래스,
  *          유니티의 Animation Event 함수 이름에 해당한다). 모르는 처리기나 인자, 숫자가 아닌 값, 겹친 알림 이름은 읽기 오류다.
+ *          `when="tag(State.Wet)"` 는 그 알림을 조건식(`ConditionExpr`)이 참일 때만 처리기에 보낸다(비면 늘).
  *          `<FootContact>` 는 그 알림을 클립 대신 발 닿음 감지(`AnimationFootContactDef`, 3D 만)가 내게 한다. 없는 알림 이름, 겹친 알림, 높이 순서가 틀린 값은 읽기 오류다.
  *          @code
  *          <AnimationNotifies>
@@ -28,7 +29,10 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Character/Hit/MeleeHit.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -36,7 +40,7 @@
 namespace sw
 {
     struct AnimationFiredNotify;
-    struct AnimationNotifyParamDesc;
+    enum class AnimationNotifyPhase : uint8;
 
     /**
      * @struct AnimationFootContactDef
@@ -99,6 +103,22 @@ namespace sw
         Float,    ///< 실수다.
         Vector,   ///< 세 수 "x y z" 다.
         Bool,     ///< 참과 거짓이다.
+        Tags,     ///< 태그 목록이다(구분자는 `XMLReadUtil::kListSeparators`). 선언되지 않은 태그는 읽기 오류다.
+        Action,   ///< 등록된 게임 동작 호출 하나다(`GameActionCall`, 예 `flag.set(a, 1)`).
+    };
+
+    /**
+     * @brief 처리기가 받는 인자 하나의 선언입니다. 선택 인자의 "적지 않음" 값도 여기 한 곳에 둡니다.
+     * @details 테이블을 읽을 때 적지 않은 선택 인자는 이 선언의 값으로 채운다 — 그래서 처리기는 인자를 읽을 때 대신할 값을 넘기지 않는다.
+     *          이름 · 글 · 벡터 · 태그 · 동작의 "적지 않음" 은 빈 이름 · 빈 글 · 영벡터 · 빈 목록 · 빈 호출이다.
+     */
+    struct AnimationNotifyParamDesc
+    {
+        const utf8*              _pName{ nullptr };
+        AnimationNotifyParamType _type{ AnimationNotifyParamType::Name };
+        bool                     _bRequired{ false };
+        bool                     _bAbsentBool{ false }; ///< 적지 않은 선택 참거짓 인자의 값
+        float32                  _absentNumber{ 0.0f }; ///< 적지 않은 선택 실수 인자의 값
     };
 
     /** @brief 테이블 항목 하나입니다. 알림 이름에서 처리기와 인자로 가는 매핑입니다. */
@@ -111,6 +131,8 @@ namespace sw
             hashed_string            _nameValue{};
             string                   _text{};
             float3                   _vector{};
+            TagContainer             _tags{};
+            GameActionCall           _action{};
             float32                  _number{ 0.0f };
             AnimationNotifyParamType _type{ AnimationNotifyParamType::Name };
             bool                     _bValue{ false };
@@ -118,6 +140,7 @@ namespace sw
 
         hashed_string _notify{};
         hashed_string _handlerName{};
+        ConditionExpr _when{}; ///< 거짓이면 처리기를 부르지 않는다(비면 늘 부른다). 구간 알림은 시작에서 한 번 본다
         vector<Param> _listParam{};
 
         /** @brief 이 항목의 처리기를 등록 목록에서 이름으로 찾습니다. 포인터를 들지 않는다 — 처리기를 올린 모듈을 내리면 nullptr 이고(그 항목은 처리하지 않는다), 바꿔 올리면 새 이미지의 것이다. */
@@ -131,6 +154,9 @@ namespace sw
         float32       getFloatParam( const hashed_string& name ) const;
         float3        getVectorParam( const hashed_string& name ) const;
         bool          getBoolParam( const hashed_string& name ) const;
+        /** @brief 태그 · 동작 인자는 이 항목 안을 가리킵니다(항목보다 오래 쥐지 않습니다). */
+        const TagContainer&   getTagsParam( const hashed_string& name ) const;
+        const GameActionCall& getActionParam( const hashed_string& name ) const;
 
     private:
         /** @brief 선언한 인자를 찾습니다. 없으면 단언합니다. */
@@ -197,8 +223,10 @@ namespace sw
      * @details 길이 없는 알림은 `onNotify`, 구간 알림은 `onNotifyBegin` → 프레임마다 `onNotifyTick` → `onNotifyEnd` 입니다. 구간을 받지 않는 처리기
      *          (`supportsState` 거짓)에 구간 알림이 오면 시작에서 `onNotify` 한 번입니다. 구간 처리기도 길이 없는 알림은 `onNotify` 로 받습니다
      *          (칼 궤적은 한 순간의 칼날 판정, 이벤트는 순간 이벤트).
-     *          처리기를 정의한 .cpp 가 클래스 바로 뒤의 한 줄로 올린다(게임 · 키트도 같다). 엔진 처리기는 `AnimationNotifyCatalog.cpp` 에 있다.
+     *          처리기를 정의한 .cpp 가 클래스 바로 뒤의 한 줄로 올린다(게임 · 키트도 같다). 엔진 처리기는 `AnimationNotifyCatalog.cpp` 에 있고,
+     *          게임플레이 큐 · 게임 동작처럼 게임 층이 아는 것은 `CueNotifyHandler.cpp` · `GameActionNotifyHandler.cpp` 에 있다.
      *          `SW_STATIC_REGISTRATION( PlaySoundHandler, PlaySound, );`
+     *          표의 `when` 이 거짓이면 그 알림(구간이면 구간 전체)은 처리기에 오지 않는다.
      */
     class SW_API IAnimationNotifyHandler
     {
@@ -246,6 +274,10 @@ namespace sw
 
         /** @brief 등록 목록입니다. 이름은 대소문자를 보지 않고, 순서는 이름순이다(번역 단위의 초기화 순서와 무관하다). */
         static LockedRegistrationList<const IAnimationNotifyHandler>& getEntries();
+
+    protected:
+        /** @brief 처리기가 한 일 하나를 컴포넌트에 적습니다(`AnimationNotifyComponent::Action`). */
+        static void record( Context& context, const hashed_string& detail, const float3& position, uint64 targetObjectID, AnimationNotifyPhase phase );
     };
 
     /** @brief 이름 → 알림 처리기 표입니다. 표를 읽는 작업자의 찾기와 모듈 로더의 등록이 겹치므로 목록이 잠금을 든다. */

@@ -23,7 +23,6 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCueItemDef.h"
@@ -99,8 +98,8 @@ namespace sw
         /** @brief 항목 하나의 시간을 흘립니다. 목록에서 빠질 때(낼 때가 됐거나 끝났다)면 true 입니다. */
         [[nodiscard]] bool updateEntry( GameObjectManager& manager, Entry& inoutEntry ) const;
 
-        /** @brief 대상에 매인 항목인데 대상이 사라졌으면 true 입니다. 매이지 않은 원샷은 대상이 죽어도 끝까지 난다. */
-        static bool isOwnerLost( const GameObjectManager& manager, const Entry& entry );
+        /** @brief 대상에 매인 항목인데 대상이 사라졌거나, 대상이 끄는 태그(`stopTag`)를 받았으면 true 입니다. 매이지 않은 원샷은 대상이 죽어도 끝까지 난다. */
+        static bool isCancelled( const GameObjectManager& manager, const Entry& entry );
         /** @brief 항목이 나갈 자리입니다. 적은 소켓이 없으면 오류를 한 번 남기고 false 입니다. */
         [[nodiscard]] static bool tryComputePlacement( const GameObjectManager& manager, const Entry& entry, AbilityCuePlacement& outPlacement );
         /** @brief 확률 · 품질 등급 · 조건식을 모두 지나면 true 입니다. */
@@ -190,7 +189,7 @@ namespace sw
         const AbilityCueItemDef&    item = *pEntry->_pItem;
         const AbilityCueItemParams& head = item._head;
         AbilityCuePlacement         placement;
-        const bool                  bPlayable = isOwnerLost( manager, *pEntry ) == false && canPlay( manager, *pEntry ) && tryComputePlacement( manager, *pEntry, placement );
+        const bool                  bPlayable = isCancelled( manager, *pEntry ) == false && canPlay( manager, *pEntry ) && tryComputePlacement( manager, *pEntry, placement );
         if ( bPlayable == false )
             return;
         const float3 position = placement._world.getTranslation();
@@ -222,7 +221,7 @@ namespace sw
             return;
         }
 
-        const bool            bEnds = pEntry->_target._effect.isValid() || head._lifetime.has_value(); // 멈출 때가 정해져 있다
+        const bool            bEnds = pEntry->_target._effect.isValid() || head._lifetime.has_value() || head._stopTag.isValid(); // 멈출 때가 정해져 있다
         AbilityCuePlayContext context{ manager };
         context._placement = placement;
         context._pSurface  = bSamplesSurface ? &sample : nullptr;
@@ -234,7 +233,7 @@ namespace sw
             return;
         if ( bEnds == false && pEntry->_pPlayback->endsByItself() == false )
         {
-            SW_LOG_ERROR_ONCE_ID( "AbilityCue.ItemNeverEnds", "게임플레이 큐 '%#' 의 항목 '%#' 은 스스로 끝나지 않는데 lifetime 도 풀릴 이펙트도 없어 내지 않는다", pEntry->_rootTag.getString(),
+            SW_LOG_ERROR_ONCE_ID( "AbilityCue.ItemNeverEnds", "게임플레이 큐 '%#' 의 항목 '%#' 은 스스로 끝나지 않는데 lifetime · stopTag 도 풀릴 이펙트도 없어 내지 않는다", pEntry->_rootTag.getString(),
                                   head._type.c_str() );
             pEntry->_pPlayback->stop( manager );
             return;
@@ -280,7 +279,7 @@ namespace sw
 
     bool AbilityCuePlayerComponent::updateEntry( GameObjectManager& manager, Entry& inoutEntry ) const
     {
-        if ( isOwnerLost( manager, inoutEntry ) )
+        if ( isCancelled( manager, inoutEntry ) )
             return true;
         const bool bTimeOver = inoutEntry._remaining.update( _deltaTime ); // 기다리는 항목은 낼 때, 나는 항목은 수명이 끝난 때다
         if ( bTimeOver || inoutEntry._pPlayback == nullptr )
@@ -315,10 +314,13 @@ namespace sw
         }
     }
 
-    bool AbilityCuePlayerComponent::isOwnerLost( const GameObjectManager& manager, const Entry& entry )
+    bool AbilityCuePlayerComponent::isCancelled( const GameObjectManager& manager, const Entry& entry )
     {
-        const bool bBound = entry._pItem->_head._bAttach || entry._target._effect.isValid();
-        return bBound && manager.resolveGameObject( entry._target._owner ) == nullptr;
+        const AbilityCueItemParams& head   = entry._pItem->_head;
+        const GameObject* const     pOwner = manager.resolveGameObject( entry._target._owner );
+        if ( pOwner == nullptr )
+            return head._bAttach || entry._target._effect.isValid() || head._stopTag.isValid();
+        return head._stopTag.isValid() && pOwner->getTags().hasTag( head._stopTag );
     }
 
     bool AbilityCuePlayerComponent::tryComputePlacement( const GameObjectManager& manager, const Entry& entry, AbilityCuePlacement& outPlacement )
@@ -365,14 +367,9 @@ namespace sw
         const GameObject* const pOwner = manager.resolveGameObject( entry._target._owner );
         context.setSeed( seed );
         if ( pOwner != nullptr )
-        {
             PlayerConditions::fill( *pOwner, &manager, context );
-            context.set<SubjectTagsSlot>( &pOwner->getTags() );
-        }
         else
-        {
             GameConditions::fillFlags( &manager, nullptr, context ); // 대상이 죽은 원샷도 월드 플래그는 읽는다
-        }
         return entry._pItem->_condition.evaluate( context );
     }
 

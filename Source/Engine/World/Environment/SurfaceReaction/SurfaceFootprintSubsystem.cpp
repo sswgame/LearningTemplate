@@ -66,14 +66,14 @@ namespace sw
         }
     }
 
-    void SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceTypeCatalog& table, float32 yaw, const GameObject* pOwner )
+    void SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceTypeCatalog& table, float32 yaw, const GameObject* pOwner, const TagContainer& tags,
+                                                 float32 footprintScale )
     {
         SW_ASSERT( sample._pType != nullptr ); // 질의가 성공한 표본만 온다(`SurfaceSample::resolveHit`)
         const SurfaceTypeDef&           type = *sample._pType;
         static const SurfaceReactionDef kNoReaction{}; // 맞는 줄이 없는 발걸음 — 세기만 오르고 아무것도 내지 않는다
-        static const TagContainer       kNoTags{};
         const bool                      bGroundWet    = sample._wetness >= table._wetThreshold;
-        const SurfaceReactionDef*       pFound        = type.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags, SurfaceContact{} );
+        const SurfaceReactionDef*       pFound        = type.findReaction( SurfaceEvent::Footstep, bGroundWet, tags, SurfaceContact{} );
         const SurfaceReactionDef&       step          = pFound != nullptr ? *pFound : kNoReaction;
         const bool                      bWet          = step._bWet;
         const uint64                    ownerObjectID = pOwner != nullptr ? pOwner->getObjectID() : 0;
@@ -89,13 +89,15 @@ namespace sw
         desc._effectPoolSize = table._stepEffectPoolSize;
         desc._pClockSource   = pOwner;
         desc._footprintYaw   = yaw;
+        desc._footprintScale = footprintScale;
         desc._bDecal         = false; // 걸음마다 프리팹을 만들지 않는다 — 자국은 도장이 맡는다
         _pManager->getSubsystem<SurfaceReactionSubsystem>().play( step, desc );
         // 찍지 못한 발걸음(전용 서버 · 빈 도장)은 세지 않는다 — 감시 값이 보이는 자국 수와 같다.
         if ( deform.getStampCount() != countBefore )
             ++_placedCount;
-        // 젖은 땅(비)에서는 젖은 자국이 보이지 않는다 — 젖은 발은 마른 땅에서만 자국을 남긴다.
-        updateWetFeet( table, step, bGroundWet, sample._point, yaw, ownerObjectID );
+        // 젖은 땅(비)에서는 젖은 자국이 보이지 않는다 — 젖은 발은 마른 땅에서만 자국을 남긴다. 자국을 남기지 않는 캐릭터는 젖은 발도 세지 않는다.
+        if ( footprintScale > 0.0f )
+            updateWetFeet( table, step, bGroundWet, sample._point, yaw, ownerObjectID );
     }
 
     void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceTypeCatalog& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )

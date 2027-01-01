@@ -70,6 +70,8 @@ namespace sw
 
         /** @brief 알림 테이블 경로를 바꾸고 다시 받습니다. */
         void setNotifyTablePath( string_view path );
+        /** @brief 이 캐릭터의 발자국 깊이 배율입니다. 0 이면 발자국 도장 · 젖은 자국을 남기지 않습니다(소리 · 효과는 난다). */
+        float32 getFootstepDepthScale() const { return _footstepDepthScale; }
 
         /** @brief 한 프레임의 알림을 처리합니다(게임 스레드). 애니메이터가 받는 쪽으로 부르고, 테스트가 직접 부를 수도 있습니다. */
         void processFrame( const AnimationNotifyFrame& frame );
@@ -135,6 +137,8 @@ namespace sw
         optional<size_t> findActiveState( const AnimationFiredNotify& fired ) const;
         /** @brief 처리기 문맥을 만들어 부릅니다. */
         void callHandler( const AnimationNotifyDef& entry, const AnimationFiredNotify& fired, AnimationNotifyStateData* pState, AnimationNotifyPhase phase, bool bTick, float32 deltaSeconds );
+        /** @brief 항목의 `when` 을 이 오브젝트로 평가합니다(칸은 게임 층의 `IGameplayContextSource` 가 채운다). */
+        bool evaluateCondition( const AnimationNotifyDef& entry );
         /** @brief 테이블 항목을 반환합니다(테이블이 없으면 nullptr 입니다). */
         const AnimationNotifyDef* findEntry( const hashed_string& notify ) const;
         /** @brief 테이블의 `<FootContact>` 마다 발 본 높이로 닿음을 감지하고, 닿은 발의 알림을 처리기로 보냅니다(3D 만). */
@@ -148,7 +152,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Notify Table", Tooltip = "Notify name to handler table (*.notifies.xml)" )
-        AssetRef<AnimationNotifyCatalog> _notifyTablePath;
+        AssetRef<AnimationNotifyCatalog> _notifyTablePath{};
+        PROPERTY( Category = "Animation", DisplayName = "Footstep Depth Scale", Tooltip = "Multiplies the footstep stamp depth of this character; 0 leaves no marks", Min = 0 )
+        float32 _footstepDepthScale{ 1.0f };
 
         PROPERTY( NoSave )
         ListenerAdapter                        _binding;
@@ -170,6 +176,8 @@ namespace sw
         SceneTeleportCursor _teleport; ///< 순간이동하면 열린 칼 궤적의 지난 자리를 잊는다
         PROPERTY( NoSave )
         float32 _pendingDeltaSeconds; ///< 2D 에서 복사한 프레임의 이동 구간이다.
+        PROPERTY( NoSave )
+        uint32 _conditionRollCount; ///< `when` 의 `chance` 씨앗을 평가마다 바꾼다
         PROPERTY( NoSave )
         AssetReloadWatch<AnimationNotifyCatalog> _tableReload;
         Subscription                             _boneRequirement; ///< 발 닿음 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`registerFootBones`)

@@ -5,9 +5,11 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
+#include "Engine/Gameplay/Behavior/Interface/IGameplayContextSource.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
@@ -198,9 +200,28 @@ namespace sw
         SW_GAME_ACTION( ReputationAct, "reputation.act", ReputationActActionParams, &PlayerConditionsInternal::runReputationAct );
     } // namespace
 
+    /**
+     * @class PlayerGameplayContextSource
+     * @brief 엔진이 평가하는 조건식(알림 표의 `when`)에 대상의 칸을 채웁니다(`IGameplayContextSource`). 상태가 없다.
+     * @details 이름 해시가 함수 서명 글이라 익명 이름공간이 아닌 `sw` 에 둔다.
+     */
+    class PlayerGameplayContextSource final : public IGameplayContextSource
+    {
+    public:
+        static constexpr const utf8* kModuleProviderName = "PlayerGameplayContextSource";
+
+        void fillSubjectContext( const GameObject& subject, GameplayContext& outContext ) const override { PlayerConditions::fill( subject, subject.getManager(), outContext ); }
+    };
+
+    SW_MODULE_PROVIDER( Engine, PlayerGameplayContextSource, IGameplayContextSource );
+
     void PlayerConditions::fill( const GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext )
     {
         GameConditions::fillFlags( pManager, &player, outContext );
+        outContext.set<SubjectTagsSlot>( &player.getTags() );
+        const GameStateComponent* const pWorld = GameStateComponent::findOpen( pManager );
+        if ( pWorld != nullptr )
+            outContext.set<PlayerWorldContextKey>( pWorld );
         const ReputationComponent* pReputation = PlayerConditionsInternal::findUserComponent<ReputationComponent>( player, pManager );
         if ( pReputation != nullptr && pReputation->isOpen() )
             outContext.set<ReputationContextKey>( &pReputation->requireReputation() );

@@ -410,7 +410,12 @@ namespace sw
         SurfaceDeformSubsystem& deform = _manager.getSubsystem<SurfaceDeformSubsystem>();
         deform.applyRipple( reaction._ripple, desc._point ); // 수면에 닿은 발 · 탄 · 강체는 고리를 낸다(줄에 물결이 없으면 아무것도 하지 않는다)
         if ( desc._footprintYaw.has_value() )
-            deform.stamp( reaction._footprint, desc._point, *desc._footprintYaw );
+        {
+            SurfaceStampDef footprint = reaction._footprint;
+            footprint._depth *= desc._footprintScale;
+            footprint._rimHeight *= desc._footprintScale;
+            deform.stamp( footprint, desc._point, *desc._footprintYaw ); // 배율 0 이면 빈 도장이라 찍지 않는다
+        }
         return pDecal;
     }
 

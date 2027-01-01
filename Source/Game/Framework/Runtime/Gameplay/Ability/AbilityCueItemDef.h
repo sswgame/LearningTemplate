@@ -45,7 +45,9 @@ namespace sw
         PROPERTY( Min = 0, Units = s )
         Duration _delay{}; ///< 큐가 시작한 뒤 나가기까지의 시간
         PROPERTY( Min = 0, Units = s )
-        optional<Duration> _lifetime{}; ///< 나간 뒤 멈추기까지의 시간. 비면 스스로 끝나거나 이펙트가 풀릴 때 멈춘다
+        optional<Duration> _lifetime{}; ///< 나간 뒤 멈추기까지의 시간. 비면 스스로 끝나거나 쥔 것(이펙트 · 구간 알림)이 풀릴 때 멈춘다
+        PROPERTY( Name = "stopTag" )
+        TagID _stopTag{}; ///< 대상이 이 태그를 받으면 멈춘다(다른 동작이 끈다). 이 태그가 이미 있으면 내지 않는다
         PROPERTY( Units = m )
         float3 _offset{}; ///< 자리에 더할 오프셋. 소켓을 적으면 소켓 공간, 아니면 월드 축이다
         PROPERTY()

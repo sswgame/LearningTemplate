@@ -304,6 +304,27 @@ SW_TEST_CASE( AbilityCueSinkTest, OnRemovedItemPlaysWhenTheEffectEnds )
     SW_EXPECT_EQUAL( size_t{ 1 }, scene._soundPlayer.getStopped().size() );
 }
 
+/** @brief [AbilityCueSinkTest] `stopTag` 항목은 이펙트 없이도 나 있다가 대상이 그 태그를 받으면 멈추고, 태그가 있는 동안에는 나지 않는다 */
+SW_TEST_CASE( AbilityCueSinkTest, StopTagEndsAPlayingItem )
+{
+    const TagID  cue     = "AbilityCueSinkTest.Aura"_tag;
+    const TagID  stopped = "AbilityCueSinkTest.Stopped"_tag;
+    CueTestScene scene{ R"(<AbilityCatalog>
+  <AbilityCue tag="AbilityCueSinkTest.Aura"><Item type="Sound" event="Cue.Aura" stopTag="AbilityCueSinkTest.Stopped"/></AbilityCue>
+</AbilityCatalog>)" };
+    scene._manager.beginPlay();
+    scene.present( cue );
+    scene.advance( 3 );
+    SW_EXPECT_EQUAL( 1, scene._soundPlayer.countPosted( "Cue.Aura" ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, scene._soundPlayer.getStopped().size() );
+
+    scene._pOwner->addTag( stopped );
+    scene.advance( 2 );
+    SW_EXPECT_EQUAL( size_t{ 1 }, scene._soundPlayer.getStopped().size() );
+    scene.present( cue );
+    SW_EXPECT_EQUAL( 1, scene._soundPlayer.countPosted( "Cue.Aura" ) );
+}
+
 /** @brief [AbilityCueSinkTest] 조건 · 확률 · 품질 등급 · 표면 종류가 맞는 항목만 난다 */
 SW_TEST_CASE( AbilityCueSinkTest, FiltersPickTheItemsThatPlay )
 {
