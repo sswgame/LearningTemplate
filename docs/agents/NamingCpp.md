@@ -4,6 +4,8 @@
 
 이름 규칙 전부(C++ · 용어 · CMake · Python · HLSL). 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
 
+- 저장 · 네트워크에 이름이 실리는 칸의 이름 바꾸기: 출시 전에는 별칭 없이 바꾸고 옛 개발 데이터를 버린다(기대 바이트 스냅숏은 다시 뜬다). 출시한 뒤부터는 옛 이름을 별칭으로 남긴다(사용자 결정 2027-01-01).
+
 ## Naming
 
 ### C++
@@ -34,6 +36,7 @@
 | 종류 | 접두어 | 예 |
 | --- | --- | --- |
 | 원시 포인터 | `p` | `pObject`, `_pObject` |
+| 스마트 포인터(`unique_ptr` · `shared_ptr` · `weak_ptr`) | 접두어 없음(`p` 를 붙이지 않는다, 사용자 결정 2027-01-01) | `material`, `_device` |
 | C 문자열 포인터(`const char*`) | `p`(`sz` · `psz` · `str` 없음). 바깥 API 경계 밖의 글 인자는 `string_view` | `pText`, `_pTypeToken` |
 | 이중 포인터 | `pp` | `ppMember` |
 | 삼중 이상 포인터 | 금지 | |
@@ -41,7 +44,7 @@
 | 고정 배열 | `arr` | `_arrBuffer` |
 | 가변 배열 · 목록 | `list`(`List` 꼬리 금지) | `_listItem` |
 | 집합 | `unique` | `_uniqueOutputID` |
-| `byte` / `bytes` 라는 바이트 벡터 | 접두어 없음 | `_bytes`, `outBytes` |
+| 바이트 버퍼(이름이 `bytes` · `buffer` · `payload` 등) | 접두어 없음 | `_bytes`, `outBytes` |
 
 컨테이너 · 매개변수 이름은 모두 **단수**다(`_listActors` 금지). 복수는 `unique` 접두어와 바이트 버퍼뿐이다.
 
@@ -85,6 +88,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 - 끝말의 짝(`…Subsystem` · `…System` · `…Codec` · `…Def` · `TUtil`)은 `NamingWords.json` `_suffixRules` 가 판정한다.
 - `Anim` 은 `Animation` 으로 풀어 쓴다(바깥 용어 `AnimInstance` 는 예외).
+- bool 이 아닌 변수 · 멤버 · 매개변수 이름은 명사로 끝낸다(`writtenArchive` · `foundIndex`, 과거분사 `written` · `found` 만 쓰지 않는다). 실패를 담은 결과는 동사 + `Result`(`writeResult`)다(사용자 결정 2027-01-01).
 - bool 변수 · 멤버는 `b` 접두어(`_bOpen`). bool 을 돌려주는 함수는 [Predicates](#predicates-callbacks-results) 를 따른다.
 - 그래픽스 형식은 언리얼 · 유니티의 게임 프로그래머가 부를 이름으로 짓는다. 엔진 쪽 이름에는 `Slot` · "슬롯" 을 쓰지 않는다(사용자 결정 2027-01-01): 셰이더 바인딩은 `Register` · `Binding`, 핸들 표는 `Index` · `Entry`, 링의 위치는 `Index` · `Block`. 상용 엔진 · API 가 `Slot` 이라 부르는 것(`MaterialSlot` · UMG 배치 슬롯 · D3D `InputSlot`)과 게임 용어(인벤토리 · 장비 · 세이브 슬롯)는 그대로다. 버퍼를 소유하는 형식은 버퍼 이름을 딴다. 장부 은유(`Ledger`) 대신 `…Tracker` · `…Registry` · `…Allocator`.
 - `Scene` 은 한 씬의 데이터를 소유하고, `GameObjectManager` 는 그 오브젝트의 수명을 관리하며 오브젝트를 만들고 · 이름 붙이고 · 찾고 · 파괴한다.
@@ -125,6 +129,9 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 얻기, 없으면 메모리에서 만들기(지연 캐시 조회 포함) | `getOrCreate` | `findOrAdd`, 값을 돌려주는 `ensure` |
 | 있게 만들되 돌려주는 것 없음 | `ensure*` | |
 | 값 계산 | `compute`(다시 셀 때도) | `calculate`, `calc`, `recompute` |
+| 이름 · id · 경로 · 참조를 실제 대상으로 바꾸기, 게임의 타격 판정 확정(`resolveHit`) | `resolve` | 아래 네 뜻에 `resolve` |
+| 승패 · 결과 정하기 | `determine` | `decide`, `judge` |
+| 설정 · 기본값 · 후보 가운데 쓸 것 고르기 | `select` | `choose`, 규칙으로 고르는 `pick` |
 | 프레임마다 진행 | `update` | |
 | 고정 스텝 하나 진행 | `step` | |
 | 쌓인 입력 · 끝난 일 꺼내 처리 | `poll` | |
@@ -134,6 +141,21 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 스택 · 큐에 넣기 / 꺼내기(차례대로 꺼내거나 오래된 것부터 버리는 기록 포함) | `push` / `pop` | |
 | 나중에 불릴 것을 넘기기(짝으로 끝낸다) | `register` / `unregister` | `add*Handler`, `add*Observer`, `add*Listener` |
 | 순서 있는 열 끝에 잇기 | `append` | 글에 `add` |
+| 깃발 · 누적값을 읽고 내리기, 자원을 쓰기 | `consume` | 깃발에 `take` |
+| 큐 · 상자 · 표에서 꺼내 소유를 넘기기(비었으면 빈 값) | `take` | |
+| 나중에 다른 쪽이 처리할 일 맡기기(거절할 수 있으면 `tryEnqueue`) | `enqueue` | 동사 `queue` |
+| 광선 · 커서로 집기, 무작위 추첨, 장르 말(영웅 픽) | `pick` | |
+| 상태를 바꾸지 않고 판정하기 | `evaluate` | `decide`, `judge` |
+| 받은 요청에 프로토콜 답 보내기 | `respond` | `reply`, `answer` |
+| 기다리던 비동기 요청을 끝내고 완료 함수 부르기 | `complete` | `answer` |
+| 나중에 읽으려고 적어 두기 | `record` | `remember`, `note` |
+| 조건에 맞는 것을 목록에 모으기 | `collect` | 목록을 채우는 `find` · `gather` |
+| 에디터 패널 뷰 상태 한 벌, 현지화 글 수집, 채집 | `gather` | 목록 모으기 |
+| 적용하지 않은 보류분 버리기 | `discard` | `drop` |
+| 진행 중인 요청을 그만두고 알리기 | `cancel` | `drop` |
+| 바깥 API 가 만든 객체 없애기 | `destroy` | `drop` |
+| 상태를 쥔 채 내리기 / 되살리기 | `suspend` / `restore` | `stash` |
+| GPU · 다른 스레드가 다 쓴 뒤에 놓기 | `retire` | |
 
 - 개수 변수는 `xCount`, `countX()` 는 훑어서 세는 함수다.
 - 꼬리 `…Locked` 는 호출자가 잠금을 쥔 채 부르는 함수이고 선언에 `SW_REQUIRES_LOCK` 를 단다. 같은 계약에 `…Unlocked` 는 쓰지 않는다.

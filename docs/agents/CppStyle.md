@@ -45,14 +45,14 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ### Constructors and fields
 
-- 초기값은 한 곳에. 생성자가 있으면 모든 필드를 거기서 선언 순서대로, 중괄호로, 한 줄에 하나, 앞 쉼표로 초기화한다(반복자 쌍은 소괄호). 선언 기본값이 있는 필드는 초기화된 것으로 본다.
+- 초기값은 한 곳에. 생성자가 있으면 모든 필드를 거기서 선언 순서대로, 중괄호로, 한 줄에 하나, 앞 쉼표로 초기화한다(반복자 쌍은 소괄호). 컨테이너 · 뮤텍스처럼 기본 생성되는 클래스 형 필드도 `{}` 로 적는다. 선언 기본값이 있는 필드는 초기화된 것으로 본다.
 - 헤더 기본값은 `PROPERTY` 상수, `= default` · inline 기본 생성자, 위임 생성자, 생성자 없는 형식에만(`cpp-style` 강제). 비트 필드 깃발 · 생성자 인자로 계산한 값 · 여러 생성자 중 하나에서 선언 기본값과 다른 상수는 생성자 목록에 둔다. 값을 정하지 않는 필드는 모든 생성자(복사 · 이동 포함)에서 값을 주거나 헤더 기본값을 준다(바이트 버퍼 제외).
 - **Bit packing**: 패딩이 최소가 되게 놓고(`py -3 -m Scripts struct-padding --folders <폴더>` 가 잰다) 깃발은 `uint8 _bX : 1` 로 접근 구역마다 모은다(규칙 2 · 6). 집합체는 `bool _bX{ false }`, 주소를 쓰거나 atomic 인 칸은 `NOLINT(sw-bool-flag): <이유>`.
 - 선언 순서: public 필드, 생성자, `initialize`/`shutdown`, `process`, getter/setter, private 함수, private 필드(규칙 1).
 
 ### Types, strings, functions
 
-- `auto` 는 반복자 · 구조적 바인딩 · 비슷하게 복잡한 형식에만. 람다는 성능 이득이 있을 때만(`optional::transform` 에 넘기는 짧은 람다와 `ScopeExit` 의 되돌림 람다는 예외, [CommonStructures](CommonStructures.md) 감시 값 줄). `const` 는 공짜인 곳 어디든.
+- `auto` 는 반복자 · 구조적 바인딩 · 비슷하게 복잡한 형식에만. 람다는 성능 이득이 있거나 한 함수 안의 되풀이를 줄일 때만(`optional::transform` 에 넘기는 짧은 람다와 `ScopeExit` 의 되돌림 람다는 예외, [CommonStructures](CommonStructures.md) 감시 값 줄). `const` 는 공짜인 곳 어디든.
 - **Strings**: 서식은 `%#`(`operator+` 는 컴파일 강제로 막힘). 길이를 아는 글 · 잘려도 되는 표시 글 · 잘리면 안 되는 키 글에 쓸 함수와 나누기 · 잇기는 [CommonStructures](CommonStructures.md) "글" 절이 정본이다. 서식 글을 `string` 으로 돌려주는 도우미 금지. 글 안의 bool 은 `StringUtil::tryParseBool`.
 - **상속은 하나만**("설계", `cpp-style` 강제). 인터페이스는 구현을 멤버로 들고 등록해 내놓는다(`SubsystemCollection::exposeMember`, `SW_MODULE_PROVIDER`). 능력은 참조를 든 별도 객체로, 빌드별 선택은 CMake 파일 선택으로.
 - 클래스는 제 상태 · 규칙이 있는 묶음으로만 나눈다. 같은 일을 한 주인으로 모으는 것이 먼저이고, 모은 주인이 비대해 관리가 어려우면 주인은 하나로 둔 채 내부 클래스로 다시 나눈다. 나누느라 다시 흩지 않는다(사용자 설명 2026-12-29). 크기만으로 파일을 나누지 않는다. 형식마다 파일을 만들지 않고, 함께 바뀌는 것은 한 파일 묶음(.h · .cpp · .inl)에 둔다(사용자 지시 2026-12-29).
@@ -105,9 +105,9 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 이유가 여럿이고 값이 없다 | `sw::expected<void>` |
 | 이유가 데이터를 싣는다 | `sw::expected<T, DomainError>` |
 
-- 분기는 `type()` 로 하고 글로 하지 않는다. `message()` 는 고정된 영어 리터럴. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고 맥락은 `prependDetail`.
+- 분기는 `type()` 로 하고 글로 하지 않는다. `message()` 는 고정 리터럴이고 새로 쓰는 것은 한국어다. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고 맥락은 `prependDetail`.
 - 오류를 글로 쓰기 · 감싸기는 [CommonStructures](CommonStructures.md) "글" 절의 `Error` 줄을 따른다(`code-patterns` `_errorText` 강제).
-- 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>`(`DevConsole::Reply` · `DebugChannelReply`). 시나리오가 성공 여부로 판정하는 개발 명령은 성공을 `DevCommandReply::ok` 로만 만든다(`DevCommandResult`). 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과와 `outReply` 를 받는 포인터 찾기는 이름과 무관하게 금지(`code-patterns` out-text-on-failure). 성공 때만 쓰는 값 출력(`readTextFile( …, string& outText )`)은 둔다.
+- 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>`(`DevConsole::Reply` · `DebugChannelReply`). 시나리오가 성공 여부로 판정하는 개발 명령은 성공을 `DevCommandReply::ok` 로만 만든다(`DevCommandResult`). 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과와 `outReply` 를 받는 포인터 찾기는 이름과 무관하게 금지(`code-patterns` out-text-on-failure). 값 하나를 돌려주면 `optional<T>` 이고, 호출자의 그릇(목록 · 버퍼 · 글)을 채우는 것만 출력 인자로 둔다(`readTextFile( …, string& outText )`).
 - "없음" 센티널 금지. 조회는 `sw::optional<uint32>`, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or`. 센티널에 이름을 붙여도 저장 · 복제 바이트는 바뀌지 않는다.
 - 열거의 끝 표식(`Count`)은 칸 수라 "적지 않음" 값으로 쓰지 않는다. 글 · 바이너리 읽기가 거절해 그 칸은 쓴 값을 되읽지 못한다. "적지 않음" 이 뜻인 `PROPERTY` 는 `optional<E>` 이고 그 밖의 칸은 실제 열거자를 초기값으로 둔다(초기값이 끝 표식이면 파서 오류 `ERRORPROPERTYEndMarkerDefault`). 리플렉션 칸이 아닌 멤버 · 조회 반환값도 같다: "없음" 은 `optional<E>`, 값 복사 · 상수식이어야 하는 자리(잠금 없는 큐의 원소)는 `None` 열거자다([CommonStructures](CommonStructures.md) "기본 · 컨테이너 · 수학").
 - `std::optional` 금지. 필수 값에 `value_or` 폴백 금지([Constants](#constants)).
@@ -241,7 +241,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - `PROPERTY( NoSave )` 는 다음 틱이 다시 쓰기 전에 읽지 않는 값(캐시 · 이번 프레임 그릇 · 핸들)이거나 지운 뒤 상태에서 다시 세우는 곳(`onViewsDespawned` · 읽기 본문)이 있는 값에만. 규칙이 틱 뒤에 적고 다음 틱이 읽는 값(보기 · 걸음 · 번호표)은 되감기 복원 때 복원 전 값이 남아 재생이 갈리므로 싣는다. 값 코덱이 있는 형식(`Countdown` · `FixedTimestep` · `DeterministicRandom32` · `IDAllocator` 등)과 반사 구조체 목록은 `PROPERTY( RuntimeState )` 로 `io.reflected` 가 싣는다. 반사로 실을 수 있으면 RuntimeState 가 먼저다.
 - `PROPERTY( CustomSave )` 는 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣겠다는 선언이다(사용자 결정). 칸이 없으니 그 값이 실리는지는 손 본문을 쓴 사람이 책임진다. 값의 형식(컨테이너 · `optional` · `unique_ptr` 면 담은 형식)은 `REFLECT( DevReflect )` 를, 열거는 `ENUM()` 을 달아 개발 화면이 읽게 한다(강제: 파서 오류 `CustomSaveTypeNotReflected`. 표지를 쓸 수 없는 Core 형식은 `ParserConfig.json` 의 `dev_state_exempt_paths` 로 뺀다). 반사로 못 싣는 값에만 쓴다: 정의 포인터 ↔ id, 주인이 다시 초기화한 뒤 읽는 칸(`initialize…` · `valueInitialized` 가 지우는 지갑 · 깃발), 격자 크기 맞춤(`GridTopologyIO`), 월드 원점 변환, 사본에 받아 검사한 뒤 옮기는 컴포넌트, 열기 전에 받은 바이트(`DeferredStateRestore`), `resetRuntimeState` 가 되돌리면 안 되는 칸, 뒤 바이트의 유무를 가르는 깃발. 칸 하나를 RuntimeState 로 옮기면 손 본문에서 그 줄을 지운다(두 길이 같은 값을 실으면 읽는 순서에 따라 덮인다). 손 직렬화는 "코덱" 이라 이르지 않는다(그 말은 값 형식 코덱 `StateIO::findStateValue` 만 가리킨다).
 - FUNCTION: 주인 밖을 바꾸는 함수는 대상을 인자(핸들)로 드러내 편집 명령을 탄다. `callWithText` · `registerEventFunction` 배선은 허용 목록 · 수명 · 핫 리로드 검증과 함께만.
-- 복제: `Quantize` 키 · 양자화 형식을 두지 않는다. 넷 메시지 본문은 `REFLECT` 구조체 하나(`NetMessageBodyDesc`)로 선언하고 `BitWriter` 로 손으로 쓰지 않는다(판이 스키마 해시라 배치를 바꾸면 저절로 갈린다). 개수 · 글 · 바이트 칸은 `MaxCount` 가 없으면 등록되지 않고, 테스트는 `test::NetBodyTestUtil` 로 왕복 · 잘림 · 남는 바이트 · 상한 초과를 본다.
+- 복제: `Quantize` 키 · 양자화 형식을 두지 않는다. 넷 메시지 본문은 `REFLECT` 구조체 하나(`NetMessageBodyDesc`)로 선언하고 `BitWriter` 로 손으로 쓰지 않는다(판이 스키마 해시라 배치를 바꾸면 저절로 갈린다). 개수 · 글 · 바이트 칸은 `MaxCount` 가 없으면 등록되지 않고, 테스트는 `test::NetBodyTestUtil` 로 왕복 · 잘림 · 남는 바이트 · 상한 초과를 본다. 예외: 매 틱 보내는 입력 의도 코덱(`ReplicationIntentCodec`)은 손 `BitWriter` 와 양자화를 쓴다.
 - 열거자 이름과 철자가 다른 고정 글(와이어 · 데이터 · 표준 철자)은 손 이름 표 대신 `ENUMERATOR( Text = "…" )` 에 적고 `getEnumText` · `tryParseEnumText` 로 읽는다(배포에도 실린다, 쓰지 못하는 자리는 [CommonStructures](CommonStructures.md) "기본 · 컨테이너 · 수학").
 - 열거자마다 드는 값(깃발 · 수 · 구조체)은 손 표 대신 `ENUM( Data = "형식" )` 과 `ENUMERATOR( Data = { … } )` 에 C++ 초기값 그대로 적고 `EnumNameCache::getEnumData<형식>` 으로 읽는다(배포에도 실린다, 조건과 쓰지 못하는 자리는 같은 절).
 - 열거값의 보일 글 · 툴팁 · 색 · 단위는 switch 로 고르지 않고 `ENUMERATOR( DisplayName · Tooltip · Color · Unit )` 에 적는다. 글은 `LocalizedText::findEnum` · `makeEnumKey`(키 `Enum.<열거형>.<열거자>`), 색은 `EditorThemeUtil::findEnumColor`, 단위는 `EnumNameCache::getEnumeratorEditorMetadata`. 한 열거자라도 DisplayName 을 적었으면 숨기지 않은 열거자 모두(`App --gather-text` 오류).
