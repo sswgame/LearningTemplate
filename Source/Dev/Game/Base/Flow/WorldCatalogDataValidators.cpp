@@ -34,5 +34,5 @@ namespace sw
         }
     } // namespace
 
-    SW_STATIC_REGISTRATION( CookDataValidator, Worlds, "Worlds", WorldCatalog::kAssetType._pathRule._suffix, &validateWorlds );
+    SW_STATIC_REGISTRATION( CookDataValidator, Worlds, "Worlds", ".worlds.xml", &validateWorlds ); // 팩이 선언하는 종류라 `kAssetType` 에는 접미사가 없다
 } // namespace sw
