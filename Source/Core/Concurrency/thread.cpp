@@ -30,6 +30,15 @@
     #error "Unsupported platform"
 #endif
 
+#if defined( SW_PLATFORM_WEB )
+// 본문은 Core/Concurrency/Web/WebThreadPool.js(Emscripten JS 라이브러리)다.
+extern "C"
+{
+    int  swWebThreadPoolHasIdleWorker();
+    void swWebThreadPoolAddWorker();
+}
+#endif
+
 namespace sw
 {
     namespace
@@ -82,6 +91,20 @@ namespace sw
             };
 #elif defined( SW_PLATFORM_WEB )
             // 웹은 크래시 스택을 깔 것이 없다(`ThreadUtil::initializeCurrentThreadCrashStack`)
+
+            /**
+             * @brief 만들 스레드를 돌릴 브라우저 워커가 풀에 있게 합니다(까닭은 WebThreadPool.js). 다른 플랫폼처럼 만든 스레드가 메인의 대기와 상관없이 돈다.
+             * @details 워커가 만드는 스레드는 메인이 대신 띄우므로 메인이 다음에 이벤트 루프로 돌아갈 때 돈다. 기다리는 동안 그 워커들이 풀을 먼저 쓸 수 있어 다시 묻는다.
+             */
+            static void prepareBrowserWorker()
+            {
+                if ( emscripten_is_main_browser_thread() == false )
+                    return;
+                while ( swWebThreadPoolHasIdleWorker() == 0 )
+                {
+                    swWebThreadPoolAddWorker();
+                }
+            }
 #else
     #error "Unsupported platform"
 #endif
@@ -318,6 +341,9 @@ namespace sw
         StartContext context;
         threadInternal::copyTruncatedAtCharacter( pName, context._arrName, ThreadUtil::kMaxNameLength );
         context._memoryTag = Memory::getCurrentMemoryTag();
+#if defined( SW_PLATFORM_WEB )
+        threadInternal::prepareBrowserWorker();
+#endif
         return context;
     }
 

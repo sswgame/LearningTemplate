@@ -20,8 +20,9 @@ target_link_options(sw_platform_web INTERFACE
 	-sMAXIMUM_MEMORY=4GB
 	# shortcut: 메모리가 늘 때마다 JS 쪽 힙 뷰를 다시 만든다(링커의 권고 pthreads-mem-growth). 브라우저 하한이 Firefox 154 로 오르면 이 줄을 `-sGROWABLE_ARRAYBUFFERS=2` 로 바꾼다.
 	-Wno-pthreads-mem-growth
+	# 시작할 때 미리 띄우는 워커 수다. 모자라면 `sw::thread` 가 하나씩 더 싣는다(Core/Concurrency/Web/WebThreadPool.js) — 스레드 수에 맞춰 올리지 않아도 된다.
 	-sPTHREAD_POOL_SIZE=navigator.hardwareConcurrency
-	# 어댑터 · 장치 요청 · 프레임 펜스(`wgpuInstanceWaitAny` — WebGPURHIDevice::waitForFuture)와 다음 프레임(`WebFrame.js`)을 기다린다. JSPI 가 없는 브라우저면 -sASYNCIFY=1 로 바꾼다.
+	# 어댑터 · 장치 요청 · 프레임 펜스(`wgpuInstanceWaitAny` — WebGPURHIDevice::waitForFuture) · 메인 스레드의 잠(`MonotonicClock::sleep`) · 다음 프레임(`WebFrame.js`)을 기다린다. JSPI 가 없는 브라우저면 -sASYNCIFY=1 로 바꾼다.
 	-sJSPI=1
 	# 콘텐츠: 쿠킹한 팩을 가상 파일 시스템에 얹는다(--preload-file 은 패키징 스크립트가 붙인다 — Scripts/packaging).
 	-sFORCE_FILESYSTEM=1

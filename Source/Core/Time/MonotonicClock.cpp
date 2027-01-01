@@ -13,6 +13,11 @@
     #error "Unsupported platform"
 #endif
 
+#if defined( SW_PLATFORM_WEB )
+    #include <emscripten/emscripten.h>
+    #include <emscripten/threading.h>
+#endif
+
 namespace sw
 {
     namespace
@@ -92,6 +97,16 @@ namespace sw
             }
             Sleep( static_cast<DWORD>( ( remaining + constant::time::kNanosecondsPerMillisecond - 1 ) / constant::time::kNanosecondsPerMillisecond ) );
 #elif defined( SW_PLATFORM_POSIX )
+    #if defined( SW_PLATFORM_WEB )
+            // 브라우저 메인 스레드의 `clock_nanosleep` 은 바쁜 반복이라 이벤트 루프가 돌지 않는다 — WebGPU 완료 · fetch 콜백을 묻고 자는 되풀이가 시한까지 끝나지 않았다.
+            // JSPI 로 멈춰 콜백을 돌린다(`main` 의 스택에서만 된다 — DOM 콜백 안에서는 자지 않는다, docs/agents/Platform.md).
+            // https://emscripten.org/docs/api_reference/emscripten.h.html#c.emscripten_sleep
+            if ( emscripten_is_main_browser_thread() )
+            {
+                emscripten_sleep( static_cast<uint32>( ( remaining + constant::time::kNanosecondsPerMillisecond - 1 ) / constant::time::kNanosecondsPerMillisecond ) );
+                continue;
+            }
+    #endif
             timespec request{};
             request.tv_sec  = static_cast<time_t>( remaining / constant::time::kNanosecondsPerSecond );
             request.tv_nsec = static_cast<decltype( request.tv_nsec )>( remaining % constant::time::kNanosecondsPerSecond );
