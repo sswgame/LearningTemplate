@@ -11,9 +11,12 @@
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
+#include "Foundation/Reflection/TypeLookupCache.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Layout/LayoutSerializerTestAccess.h"
+#include "Unit/Engine/Data/Serialization/WireBytesTestUtil.h"
 
 namespace sw::test
 {
@@ -57,6 +60,11 @@ namespace sw::test
             typename TMessage::Body received{};
             SW_EXPECT_TRUE( read<TMessage>( bytes, bytes.size(), received ) );
             SW_EXPECT_TRUE( sw::LayoutSerializerTestAccess::equals( body, received ) );
+            // 바이트 고정 테스트(`WireBytesTest`)가 형식 없이 쓰는 길이 이 메시지의 실제 쓰기와 같은 바이트를 낸다
+            const TypeInfo* pBodyType = TypeLookupCache{}.find( ReflectTypeName::typeFullyQualifiedName<typename TMessage::Body>() );
+            vector<uint8>   reflectedBytes;
+            SW_EXPECT_TRUE( pBodyType != nullptr && WireBytesTestUtil::writeBody( *pBodyType, &body, reflectedBytes ) );
+            SW_EXPECT_TRUE( reflectedBytes == bytes );
             size_t acceptedShortCount = 0;
             for ( size_t byteCount = 0; byteCount < bytes.size(); ++byteCount )
             {
