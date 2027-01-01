@@ -7,7 +7,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
+#include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"

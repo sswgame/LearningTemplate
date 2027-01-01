@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -29,7 +30,6 @@ namespace sw
     };
 
     class Subsystem;
-    struct SubsystemSimulationRestoreContext;
 
     /** @brief 서브시스템 하나의 초기화 결과입니다. */
     enum class SubsystemInitResult : uint8
@@ -48,6 +48,18 @@ namespace sw
     {
         Ended,    ///< 인스턴스가 끝났다(게임 다시 시작 · 타이틀 복귀 · PIE 멈춤) — 떠 있는 것을 비운다
         Starting, ///< 다음 인스턴스가 시작한다(게임 다시 시작 · PIE 시작) — 끝난 뒤에도 읽는 기록(비주얼 로그 · 추적)은 여기서 비운다(언리얼 Visual Logger 와 같다)
+    };
+
+    /**
+     * @struct SubsystemSimulationRestoreContext
+     * @brief 리플레이 · 되감기 키 복원이 서브시스템에 넘기는 문맥입니다. 씬 · 엔진 · 게임 인스턴스 서브시스템이 함께 쓴다.
+     * @details 키 = 씬 스냅숏 + 서브시스템마다 이름 · 판 번호를 붙인 덩이(코덱은 Engine `SubsystemSimulationChunks`). 씬 스냅숏은 오브젝트 · 컴포넌트만 싣고,
+     *          서브시스템이 따로 든 상태 가운데 다음 틱을 바꾸는 것(물리 접촉 캐시 · 내비 군중 통로 · 애니메이션 갱신 프레임)은 서브시스템이 직접 싣는다.
+     *          Unity Netcode 는 스냅숏에 들 상태를 `[GhostField]` 로 선언받고, 언리얼 리플레이 체크포인트는 월드 서브시스템 상태를 손으로 붙여 빠뜨림을 막지 못한다. 앞쪽을 따랐다.
+     */
+    struct SubsystemSimulationRestoreContext
+    {
+        const unordered_map<uint64, uint64>& _mapObjectID; ///< 키를 찍을 때의 오브젝트 id → 지금 id(씬 스냅숏 복원이 낸 표). 다른 실행에서 되돌리면 id 가 새로 매겨진다
     };
 
     /** @brief 서브시스템이 키에 상태를 싣는지와 그 까닭입니다(`SubsystemSimulationState`). */

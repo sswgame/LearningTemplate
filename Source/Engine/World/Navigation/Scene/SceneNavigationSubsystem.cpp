@@ -10,7 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
+#include "Core/Subsystem/Subsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineThreadAccess.h"

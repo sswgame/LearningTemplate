@@ -6,7 +6,6 @@
 #include "Core/Container/string.h"
 #include "Core/Log/Logger.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
