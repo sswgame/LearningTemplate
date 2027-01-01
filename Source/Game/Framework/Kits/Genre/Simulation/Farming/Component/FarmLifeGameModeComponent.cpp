@@ -63,7 +63,6 @@ namespace sw
                     return false;
             }
         }
-        _state = FarmLifeState{};
         return true;
     }
 

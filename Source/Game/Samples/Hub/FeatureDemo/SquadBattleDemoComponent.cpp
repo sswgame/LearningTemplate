@@ -55,6 +55,7 @@ namespace sw
 
     bool SquadBattleDemoComponent::startGame()
     {
+        _gearDamagePercent = 0; // 앞 판의 라운드가 낸 감시 값
         if ( loadRequired( _weaponPath, _pWeapons ) == false || loadRequired( _projectilePath, _pProjectiles ) == false )
             return false;
         if ( loadRequired( _elementPath, _pElements ) == false || loadRequired( _boonPath, _pBoons ) == false )

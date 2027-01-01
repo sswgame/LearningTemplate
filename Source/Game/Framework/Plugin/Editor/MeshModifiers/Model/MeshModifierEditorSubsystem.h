@@ -75,7 +75,7 @@ namespace sw::editor
         /** @brief 대상 메시 컴포넌트에 걸어 둔 미리보기 메시를 원래 메시로 되돌립니다(모듈이 내려가도 씬에 미리보기가 남지 않게). */
         void shutdownSubsystem() override;
 
-        /** @brief 새 에디터 프로세스처럼 비웁니다 — 대상 · 저장하지 않은 스택 · 되돌리기 이력. 앞 단계가 남긴 저장하지 않은 스택은 `Use Selection` 을 막는다. */
+        /** @brief 새 에디터 프로세스처럼 비웁니다 — 대상 · 저장하지 않은 스택 · 되돌리기 이력 · 미리보기 재생. 앞 단계가 남긴 저장하지 않은 스택은 `Use Selection` 을 막는다. */
         void resetToFreshEditor() override;
         /** @brief 대상 오브젝트입니다. 지워졌으면 nullptr 입니다. */
         GameObject* findTarget() const;

@@ -389,7 +389,6 @@ namespace sw
         _dayStarted     = pState->getClock().getDay();
         _hourOfDay      = pState->getClock().getHour();
         _playerPosition = _playerStart;
-        _facing         = float3{ 0.0f, 0.0f, 1.0f };
         NeedDef stamina{};
         stamina._id  = FarmGameModeComponentInternal::getStaminaName();
         stamina._max = static_cast<float32>( _maxStamina );
@@ -397,7 +396,6 @@ namespace sw
         if ( _staminaCatalog.addNeed( stamina ) == false )
             return false; // 까닭은 표가 남겼다
         _needs.reset( _staminaCatalog );
-        _tool = FarmTool::Hoe;
         return true;
     }
 

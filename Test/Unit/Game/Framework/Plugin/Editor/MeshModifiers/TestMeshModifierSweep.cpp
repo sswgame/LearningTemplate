@@ -587,6 +587,19 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, SetTargetRefusesWhenUnsaved )
     SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
 }
 
+/** @brief [MeshModifierEditorSubsystemTest] 새 편집기 상태는 미리보기 재생을 끄고 시간을 0 으로 둔다 — 남으면 다음 시나리오의 미리보기가 앞 단계의 시간에서 움직인다 */
+SW_TEST_CASE( MeshModifierEditorSubsystemTest, ResetToFreshEditorStopsThePreview )
+{
+    MeshModifierEditorSubsystem session;
+    session.setPreviewPlaying( true );
+    session.setPreviewTime( 1.5f );
+
+    session.resetToFreshEditor();
+
+    SW_EXPECT_FALSE( session.isPreviewPlaying() );
+    SW_EXPECT_EQUAL( 0.0f, session.getPreviewTime() );
+}
+
 /** @brief [MeshModifierEditorSubsystemTest] 곁의 사이드카를 읽지 못하면 대상을 잡지 않는다 — 빈 스택을 저장된 상태로 두면 다음 저장이 그 문서를 덮는다 */
 SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnreadableSidecarRefusesTheTarget )
 {

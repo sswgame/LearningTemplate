@@ -62,6 +62,8 @@ namespace sw
 
     bool HousingPlotComponent::startGame()
     {
+        _ownerID                = HousingOwnerID::kNone; // 배치 · 지갑이 새 판이면 주인도 새 판이다(이어 하는 판의 주인은 뒤에 읽는 상태가 넣는다)
+        _bGhostShown            = SW_FALSE;              // 앞 판 배치에서 판정한 미리보기다
         const GameObject& owner = getOwner();
         if ( owner.getPrimarySceneComponent() == nullptr )
         {
@@ -123,10 +125,8 @@ namespace sw
             if ( _layout.claimLand( land, land.computeCell( AbsolutePosition{ getOwner().getManager()->getWorldOrigin().toAbsolute( getPlotOrigin() ) } ) ) == false )
                 return false;
         }
-        _wallet.clear();
         _wallet.setBalance( _pCatalog->getRoot()._currency, _startingFunds );
-        _idleProgress = PeriodicProgress{};
-        _lastResult   = HousingPlaceResult::Ok;
+        _lastResult = HousingPlaceResult::Ok;
         return true;
     }
 

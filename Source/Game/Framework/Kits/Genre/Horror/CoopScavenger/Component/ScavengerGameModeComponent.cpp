@@ -122,10 +122,6 @@ namespace sw
         updateClock();
         _listCommand.assign( static_cast<size_t>( _crewCount ), ScavengerCommand{} );
         _listStep.assign( static_cast<size_t>( _crewCount ), Countdown{} );
-        _listThreat.clear();
-        _listNoise.clear();
-        _fine            = 0;
-        _threatKillCount = 0;
         return true;
     }
 

@@ -49,17 +49,12 @@ namespace sw
             _room.startEntrance();
             _phase = ActionCombatPhase::Entrance;
         }
-        _facing         = FacingDirection::Right;
-        _playerHP       = _playerMaxHP;
-        _playerHitCount = 0;
-        _bossDelay.clear();
+        _playerHP      = _playerMaxHP;
         _commandMove   = float2{ 0.0f, 0.0f };
         _bAttackQueued = SW_FALSE;
         _bDashQueued   = SW_FALSE;
-        _awakening.reset();
         _moveTimestep.reset();
         _pendingButtons = 0;
-        _weaponIndex    = 0;
         return bindCommandMoves();
     }
 

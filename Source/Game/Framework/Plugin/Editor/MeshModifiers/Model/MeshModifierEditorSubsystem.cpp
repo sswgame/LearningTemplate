@@ -792,6 +792,8 @@ namespace sw::editor
     void MeshModifierEditorSubsystem::resetToFreshEditor()
     {
         clearTarget();
+        _bPreviewPlaying = SW_FALSE;
+        _previewTime     = 0.0f;
     }
 
     void MeshModifierEditorSubsystem::clearTarget()

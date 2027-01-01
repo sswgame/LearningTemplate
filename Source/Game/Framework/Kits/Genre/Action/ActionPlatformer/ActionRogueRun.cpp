@@ -154,10 +154,7 @@ namespace sw
         const bool                 bLoadout   = pStartMask != nullptr || bPools;
         if ( bLoadout == false || openChapter( def, 0 ) == false )
             return; // 준비 단계에 남는다. 까닭은 지도 · 카탈로그 읽기가 남긴다
-        _build.clear();
-        _listFood.clear();
-        _listMask.clear();
-        _satiety = 0;
+        dropRunGains();
         if ( pStartMask != nullptr )
         {
             _listMask.push_back( SkillRank{ pStartMask->_id, 1 } );
@@ -321,13 +318,18 @@ namespace sw
         return true;
     }
 
-    void ActionRogueRun::fail( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    void ActionRogueRun::dropRunGains()
     {
         _build.clear();
         _listFood.clear();
         _listMask.clear();
         _satiety = 0;
-        _gold    = def.capReturnGold( _gold );
+    }
+
+    void ActionRogueRun::fail( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    {
+        dropRunGains();
+        _gold = def.capReturnGold( _gold );
         openPreparePhase( def, upgrades );
     }
 

@@ -69,6 +69,20 @@ SW_TEST_CASE( EditorNetPlaySessionStartTest, FailedStartReleasesTheDebugChannel 
 }
 
 /**
+ * @brief [EditorNetPlaySessionStartTest] 새 편집기 상태는 로그 창 줄을 비우고 번호를 올린다 — 번호가 같으면 패널이 앞 단계의 줄을 계속 보인다
+ */
+SW_TEST_CASE( EditorNetPlaySessionStartTest, ResetToFreshEditorDropsTheLogView )
+{
+    EditorNetPlaySessionSubsystem session;
+    const uint64                  serial = session.getLogSerial();
+
+    session.resetToFreshEditor();
+
+    SW_EXPECT_TRUE( session.getLogSerial() != serial );
+    SW_EXPECT_TRUE( session.getLogLines().empty() );
+}
+
+/**
  * @brief [EditorNetPlaySessionReadyTest] 결함: `netplay.wait` 가 접속만 기다려, 서버가 첫 씬을 읽기 전에 시나리오가 서버에 물었다(`editor.net_inspector` · `net_conditions`).
  *        접속한 클라이언트는 서버의 월드에 들어온 줄까지 남겨야 준비된 것이고, 두 줄은 어느 쪽이 먼저여도 된다. 서버를 잃으면 둘 다 풀린다.
  */

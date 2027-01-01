@@ -275,8 +275,7 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::startGame()
     {
-        _run.reset();                  // 열지 못하면 열리지 않은 판으로 남는다
-        _bonusLevel               = 0; // 변이원 슬롯이 사냥꾼 레벨로 열리므로 `makeRun` 앞에서 비운다
+        _run.reset(); // 열지 못하면 열리지 않은 판으로 남는다
         const bool bCatalogsBound = followBoundCatalog( _pCatalog ) && followBoundCatalog( _pRecipes ) && followBoundCatalog( _pItemCatalog );
         const bool bQuestStarted  = bCatalogsBound && loadRequired( _elementChart.path(), _pChart ) && validateSetup() && startQuest();
         if ( bQuestStarted == false )
@@ -290,13 +289,6 @@ namespace sw
         _run.emplace( std::move( *run ) );
         refreshSignIntensity();
         refreshWeaknessKnown();
-        _attackCooldown.clear();
-        _dodge.clear();
-        _monsterAttack.clear();
-        _enrage.reset();
-        _statusRemaining.clear();
-        _statusTick.clear();
-        _monsterStatus = hashed_string{};
         placePlayer( getStartPosition() );
         _monsterPosition = _spawnPosition;
         _playerHP        = _playerMaxHP;

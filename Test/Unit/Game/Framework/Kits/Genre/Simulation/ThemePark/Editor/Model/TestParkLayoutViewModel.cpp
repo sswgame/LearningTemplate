@@ -3,7 +3,10 @@
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
+#include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/Model/ParkLayoutPreviewSubsystem.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/Model/ParkLayoutViewModel.h"
+
+#include "Foundation/Reflection/ReflectedFieldRead.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
@@ -309,6 +312,20 @@ SW_TEST_CASE( ParkLayoutViewModelTest, FootprintOverlapMatchesTheLandClaimRectan
     SW_EXPECT_TRUE( roundRide.overlapsFootprint( otherRide ) );
     otherRide._position = float3{ 10.5f, 0.0f, 0.0f };
     SW_EXPECT_FALSE( roundRide.overlapsFootprint( otherRide ) );
+}
+
+/** @brief [ParkLayoutPreviewSubsystemTest] 새 편집기로 되돌리면 씬의 소유 미니게임과 경로 확인 결과도 버린다 — 남으면 같은 팩 · 씬에서 앞 단계의 미니게임 정의를 다시 쓴다. */
+SW_TEST_CASE( ParkLayoutPreviewSubsystemTest, ResetToFreshEditorForgetsWhatWasRead )
+{
+    ParkLayoutPreviewSubsystem           preview;
+    ParkLayoutPreviewSubsystem::Session& session = ReflectedFieldRead::edit<ParkLayoutPreviewSubsystem::Session>( preview, "_session" );
+    session._ownerCache._bValid                  = true;
+    session._bPathsFresh                         = true;
+
+    preview.resetToFreshEditor();
+
+    SW_EXPECT_FALSE( session._ownerCache._bValid );
+    SW_EXPECT_FALSE( session._bPathsFresh );
 }
 
 SW_TEST_FILE_END()

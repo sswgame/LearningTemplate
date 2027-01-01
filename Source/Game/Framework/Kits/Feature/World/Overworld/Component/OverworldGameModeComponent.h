@@ -74,7 +74,7 @@ namespace sw
         int32 getHeroTileY() const { return _mover.getTileY(); }
         /** @brief 대화가 열려 있으면 true 입니다(줄을 보이는 중이거나 선택을 기다리는 중). */
         FUNCTION( Watch = "Overworld.Talking", Tooltip = "1 while a talk with a villager is open" )
-        bool isTalking() const { return _talkTarget.isValid(); }
+        bool isTalking() const { return _interaction._talkTarget.isValid(); }
         /**
          * @brief 다른 맵에서 워프해 온 주인공을 칸 @p tile 에 세웁니다. 월드 이동의 끝(`WorldSubsystem::requestTravelToMap`)이 부릅니다.
          * @details 이 판의 땅 맵이 @p mapPath 가 아니거나, 판이 열리지 않았거나, 칸이 걸을 수 없으면 데이터 오류로 알리고 false 입니다(주인공은 스폰 칸에 남는다).
@@ -88,7 +88,7 @@ namespace sw
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
-        bool               hasPendingSpawn() const override { return _pendingTalk != TalkRequest::None || _pendingTravel != TravelRequest::None; }
+        bool               hasPendingSpawn() const override { return _interaction._pendingTalk != TalkRequest::None || _interaction._pendingTravel != TravelRequest::None; }
         /** @brief 걸음 상태(키트 이동기의 바이트)를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         void serializeGameState( StateIO& io ) override;
 
@@ -109,6 +109,16 @@ namespace sw
             None = 0,
             Warp,      ///< 다른 맵의 씬으로 간다(`_pendingWarpMap` · `_pendingWarpTile`)
             Encounter, ///< 전투 미니게임으로 들어간다
+        };
+        /** @brief 지금 열린 대화와 플러시에 쌓인 요청입니다. 싣지 않으며 `startGame` · `onStateRestored` 가 통째로 새로 둔다 — 칸을 더해도 초기화가 빠지지 않는다. */
+        struct Interaction
+        {
+            GameObjectHandle _talkTarget{};    ///< 열린 대화의 주민(없으면 무효)
+            GameObjectHandle _pendingTarget{}; ///< `TalkRequest::Start` 의 주민
+            TalkRequest      _pendingTalk{ TalkRequest::None };
+            TravelRequest    _pendingTravel{ TravelRequest::None };
+            int2             _pendingWarpTile{}; ///< `TravelRequest::Warp` 의 도착 칸
+            string           _pendingWarpMap{};  ///< `TravelRequest::Warp` 의 맵(에셋 id)
         };
         /** @brief 말 상대 한 명 — 선 칸과 대화 러너를 단 오브젝트입니다. */
         struct Villager
@@ -180,18 +190,8 @@ namespace sw
         PROPERTY( NoSave )
         float3 _heroPosition; ///< 뷰가 읽는 주인공 발 자리(걸음 상태로 매 걸음 다시 계산한다)
         PROPERTY( NoSave )
-        GameObjectHandle _talkTarget; ///< 열린 대화의 주민(없으면 무효)
-        PROPERTY( NoSave )
-        GameObjectHandle _pendingTarget; ///< `TalkRequest::Start` 의 주민
-        PROPERTY( NoSave )
-        TalkRequest _pendingTalk;
-        PROPERTY( NoSave )
-        TravelRequest _pendingTravel;
+        Interaction _interaction{};
         PROPERTY( NoSave )
         float32 _tileSize; ///< 땅 타일셋의 한 칸 크기
-        PROPERTY( NoSave )
-        int2 _pendingWarpTile; ///< `TravelRequest::Warp` 의 도착 칸
-        PROPERTY( NoSave )
-        string _pendingWarpMap; ///< `TravelRequest::Warp` 의 맵(에셋 id)
     };
 } // namespace sw

@@ -38,9 +38,7 @@ namespace sw
         RhythmPlaySession session;
         if ( initializeSession( session ) == false )
             return false;
-        _session        = std::move( session );
-        _lastGrade      = hashed_string{};
-        _holdBreakCount = 0;
+        _session = std::move( session );
         return true;
     }
 

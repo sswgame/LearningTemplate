@@ -288,7 +288,6 @@ namespace sw
         _settings._entryFee      = layout.getEntryFee();
         if ( placeLayout( layout ) == false || rebuildWalkGrid() == false )
             return false;
-        _wallet.clear();
         _startingCash = layout.getStartingCash();
         _wallet.add( _settings._currency, _startingCash );
         if ( _simulation.initialize( _settings, _wallet, _walkGrid ) == false )

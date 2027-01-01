@@ -169,7 +169,6 @@ namespace sw
             _worker  = _world->spawnUnit( _workerUnit.key(), 0, _workerStart );
             _soldier = _world->spawnUnit( _soldierUnit.key(), 0, _patrolA );
         }
-        _tickCount = 0;
         return true;
     }
 

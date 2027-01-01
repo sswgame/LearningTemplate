@@ -140,6 +140,15 @@ SW_TEST_CASE( RTSMapViewModelTest, PaintCellIsOneUndoStep )
     SW_EXPECT_EQUAL( countPlacements(), size_t{ 0 } );
     stack.redo();
     SW_EXPECT_EQUAL( countPlacements(), size_t{ 1 } );
+
+    // 고른 유닛이 카탈로그에 없으면(다른 씬 · 빠진 유닛) 콤보가 보이는 첫 유닛을 놓고, 적은 지도의 플레이어 번호는 끝으로 맞춘다
+    stack.undo();
+    model.setUnitID( sw::hashed_string( "no_such_unit" ) );
+    model.setOwner( 5 );
+    model.gather( state );
+    SW_EXPECT_EQUAL( state._owner, 1 );
+    model.paintCell( sw::int2{ 32, 32 } );
+    SW_EXPECT_EQUAL( countPlacements(), size_t{ 1 } );
 }
 
 SW_TEST_FILE_END()

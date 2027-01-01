@@ -4,6 +4,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingPartCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Housing/NetHousingMessage.h"
@@ -235,6 +239,19 @@ SW_TEST_CASE( HousingReplicationTest, ClientKnowsItsServerIsLost )
     SW_EXPECT_TRUE( client.isServerLost() );
     peers.setWorldGeneration( 1 );
     SW_EXPECT_FALSE( client.isServerLost() );
+}
+
+/** @brief [HousingPlotTest] 부지를 다시 열면 주인을 버린다 — 배치 · 지갑이 새 판인데 주인이 남으면 값 있는 부지를 사지 않고 쓴다 */
+SW_TEST_CASE( HousingPlotTest, RestartDropsTheOwner )
+{
+    SW_EXPECT_LOG( "HousingPlot.PlotNeedsSceneComponent" ); // 씬 컴포넌트가 없어 판은 열리지 않는다 — 초기화는 그 앞이다
+    GameObjectManager     manager;
+    HousingPlotComponent* pPlot = manager.createGameObject( hashed_string( "Plot" ) )->addComponent<HousingPlotComponent>();
+    SW_REQUIRE_NOT_NULL( pPlot );
+    test::ReflectedFieldRead::edit<uint64>( *pPlot, "_ownerID" ) = 42;
+    manager.beginPlay();
+    SW_EXPECT_EQUAL( HousingOwnerID::kNone, pPlot->getOwnerID() );
+    manager.endPlay();
 }
 
 /**

@@ -173,7 +173,6 @@ namespace sw
         _match.emplace( std::move( *opened ) );
         if ( prepareDrop() == false )
             return false;
-        _timestep.reset();
         _command     = Command{};
         _bFireQueued = SW_FALSE;
         resetField();
@@ -895,21 +894,17 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::resetField()
     {
-        _listHazard.clear();
-        _listVehicle.clear();
         for ( const float2& position : _listVehiclePosition )
         {
             _listVehicle.push_back( BattleRoyaleVehicle::makeAt( _pCatalog->getVehicleSettings(), position ) );
         }
-        _fieldRandom  = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, kFieldSalt ) );
-        _bombingIndex = 0;
+        _fieldRandom = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, kFieldSalt ) );
         applyViewPolicy();
-        _killer     = constant::InvalidIndex::kInt32;
-        _deathcam   = Countdown{};
-        _heardHold  = Countdown{};
-        _shotsHeard = 0;
-        _stepsHeard = 0;
-        _seasonXP   = 0;
+        _spectatorTarget = constant::InvalidIndex::kInt32;
+        _heardHold       = Countdown{};
+        _shotsHeard      = 0;
+        _stepsHeard      = 0;
+        _seasonXP        = 0;
         syncSeasonTier();
     }
 

@@ -227,7 +227,7 @@ namespace sw
         /** @brief 매치가 한 사람의 판을 끝내는 쓰러짐 횟수입니다. 그 전에는 자리에서 다시 태어난다. */
         int32 getMatchDownLimit() const { return _matchDownLimit; }
         /** @brief 다음에 모을 결과(`collectExtraResult`)의 처치 수를 정합니다 — 매치 서버는 사람마다 결과를 낸다. */
-        void setResultKillCount( uint32 killCount ) { _resultKillCount = killCount; }
+        void setResultKillCount( uint32 killCount ) { _round._resultKillCount = killCount; }
         /** @brief 스폰한 적 수입니다(쓰러져 정리를 기다리는 것 포함 — 진단 · 개발 기록이 읽는다). */
         FUNCTION( Watch = "Shooter.EnemyCount", Tooltip = "Enemies the shooter game mode has standing, corpses waiting to be removed included" )
         uint32 getEnemyCount() const { return static_cast<uint32>( _listEnemy.size() ); }
@@ -296,6 +296,14 @@ namespace sw
         {
             EnemyRecord         _record{}; ///< `_object` 는 쓰지 않는다
             optional<EnemyView> _view{};   ///< 저장할 때 판 보기(`_listEnemyView`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
+        };
+
+        /** @brief 라운드와 함께 버리는 비저장 상태입니다. 판을 열 때(`startGame`)와 라운드를 다시 열 때(`restartRound`) 통째로 비운다. */
+        struct RoundState
+        {
+            optional<uint32> _resultKillCount{};     ///< 결과로 낼 처치 수(비었으면 이 판의 처치 수)
+            float32          _pendingHeal{ 0.0f };   ///< 감독의 수리 보상. 틱이 끝난 뒤 플레이어 체력에 반영한다
+            bool             _bAmmoPending{ false }; ///< 감독의 탄 보상. 틱이 끝난 뒤 플레이어 탄을 채운다
         };
 
     private:
@@ -402,8 +410,6 @@ namespace sw
         float32 _bossHealth{ 1000.0f };
         PROPERTY( Required, Category = "Enemies", DisplayName = "Enemy Growth", Tooltip = "How enemy health and speed grow each wave (rule data)" )
         ShooterEnemyWaveRules _enemyGrowth{};
-        PROPERTY( NoSave )
-        float32 _pendingHeal; ///< 감독의 수리 보상. 틱이 끝난 뒤 플레이어 체력에 반영한다.
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Object with the ShooterPlayerComponent" )
         GameObjectHandle _player{};
         PROPERTY( Category = "Scene", DisplayName = "Spawn Points", Tooltip = "Enemies rise at these objects, in order" )
@@ -474,7 +480,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<GameObjectHandle> _listPlayerScratch;
         PROPERTY( NoSave )
-        optional<uint32> _resultKillCount; ///< 결과로 낼 처치 수(비었으면 이 판의 처치 수)
+        RoundState _round;
         PROPERTY( RuntimeState )
         uint32 _spawnCursor{ 0 }; ///< 다음 적의 스폰 위치 순번(종류 · 자리 · 얼굴이 이것으로 정해져 상태로 싣는다)
         PROPERTY( RuntimeState )
@@ -485,12 +491,10 @@ namespace sw
         IDAllocator<uint32> _enemyNetIDAllocator; ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터). 짝 열쇠라 판을 다시 열어도(`resetRuntimeState`) 되돌리지 않는다
         PROPERTY( Category = "Match", DisplayName = "Spawn Enemies", Tooltip = "Enemies come (off: players only fight each other)" )
         uint8 _bSpawnEnemies : 1;
-        PROPERTY( NoSave )
-        uint8 _bAmmoPending : 1; ///< 탄 보상. 틱이 끝난 뒤 플레이어 탄을 채운다.
         PROPERTY( CustomSave )
         uint8 _bPacingReady : 1; ///< 프로필과 스폰 테이블을 읽었다.
         PROPERTY( NoSave )
         uint8                  _bReplica : 1; ///< 네트 클라이언트의 월드다(판을 돌리지 않고 스냅샷의 적을 그린다)
-        [[maybe_unused]] uint8 _reserved : 4;
+        [[maybe_unused]] uint8 _reserved : 5;
     };
 } // namespace sw

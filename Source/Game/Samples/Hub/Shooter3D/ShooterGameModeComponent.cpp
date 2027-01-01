@@ -151,7 +151,6 @@ namespace sw
 
     ShooterGameModeComponent::ShooterGameModeComponent( GameObject& owner )
         : MatchGameModeComponent( owner, Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다 — 매치 결과는 돌아간 맵이 보인다
-        , _pendingHeal{ 0.0f }
         , _listBox{}
         , _listFloor{}
         , _floorStepStartSeconds{ 0.0 }
@@ -171,11 +170,10 @@ namespace sw
         , _autoPlay{}
         , _listPlayerView{}
         , _listPlayerScratch{}
-        , _resultKillCount{}
+        , _round{}
         , _profileReload{}
         , _enemyNetIDAllocator{}
         , _bSpawnEnemies{ SW_TRUE }
-        , _bAmmoPending{ SW_FALSE }
         , _bPacingReady{ SW_FALSE }
         , _bReplica{ SW_FALSE }
         , _reserved{ 0 }
@@ -187,6 +185,7 @@ namespace sw
 
     bool ShooterGameModeComponent::startGame()
     {
+        _round = RoundState{};
         collectBoxes();
         collectFloors();
         _listRestoredEnemy.clear(); // 앞 판에서 읽고 세우기 전에 끝난 기록이다
@@ -198,7 +197,6 @@ namespace sw
             if ( getDeferredStateRestore().hasHeldBytes() == false )
                 requestBoss(); // 이어 할 상태를 들고 있으면 보스가 섰는지 · 쓰러졌는지는 그 상태가 정한다
         }
-        _killCount = 0;
         _listPlayerView.clear(); // 앞 판의 보기다 — 복원한 상태가 채우거나 `onGameStarted` 가 지금 자리로 채운다
         // 자동 플레이로 시작하면 플레이어 조종자가 폰을 먼저 조종하지 않게 한다(마우스를 잠갔다 풀지 않게 하려는 것이다). 첫 플러시가 자동 조준 AI 에게 넘긴다.
         PawnComponent* pPawn = findOn<PawnComponent>( _player );
@@ -340,7 +338,7 @@ namespace sw
     {
         const GameObjectManager* const pManager       = findManager();
         const bool                     bAutoPlayStale = pManager != nullptr && _autoPlay.isStale( *pManager, findAutoPlayPawn(), isAutoPlayOn() );
-        return _listPendingEnemy.empty() == false || _listPendingReplica.empty() == false || _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f || bAutoPlayStale;
+        return _listPendingEnemy.empty() == false || _listPendingReplica.empty() == false || _round._bAmmoPending || _round._pendingHeal > 0.0f || bAutoPlayStale;
     }
 
     void ShooterGameModeComponent::onViewsDespawned()
@@ -368,9 +366,8 @@ namespace sw
                 pBarrel->restore(); // 터진 드럼통 · 가스통도 새 판에는 다시 서 있다
             }
         }
-        _killCount   = 0;
-        _pendingHeal = 0.0f;
-        _resultKillCount.reset();
+        _killCount = 0;
+        _round     = RoundState{};
         if ( _bPacingReady == SW_TRUE )
             _director.restart();
         _listDirectorEvent.clear();
@@ -395,7 +392,7 @@ namespace sw
 
     void ShooterGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        outListValue.push_back( MinigameResultValue{ hashed_string( ShooterGameModeComponentInternal::kValueKills ), static_cast<int64>( _resultKillCount.has_value() ? *_resultKillCount : _killCount ) } );
+        outListValue.push_back( MinigameResultValue{ hashed_string( ShooterGameModeComponentInternal::kValueKills ), static_cast<int64>( _round._resultKillCount.has_value() ? *_round._resultKillCount : _killCount ) } );
     }
 
     void ShooterGameModeComponent::clearEnemies()
@@ -763,9 +760,9 @@ namespace sw
                 case AIDirectorEventType::Reward:
                 {
                     if ( event._effect == hashed_string( ShooterGameModeComponentInternal::kEffectAmmo ) )
-                        _bAmmoPending = SW_TRUE;
+                        _round._bAmmoPending = true;
                     else if ( event._effect == hashed_string( ShooterGameModeComponentInternal::kEffectRepair ) )
-                        _pendingHeal += event._scale * _repairHealthPerScale;
+                        _round._pendingHeal += event._scale * _repairHealthPerScale;
                     break;
                 }
                 case AIDirectorEventType::Despawned:
@@ -804,19 +801,19 @@ namespace sw
             (void)_autoPlay.sync( manager, *pAutoPlayPawn, isAutoPlayOn(), [this, &manager]()
             { return spawnPrefab( manager, _autoPlayPrefab.path(), SpawnedChildKey::make( kAutoPlaySpawnType, 0 ), "ShooterAutoPlay" ); } );
         }
-        const bool bPlayerPending = _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f;
+        const bool bPlayerPending = _round._bAmmoPending || _round._pendingHeal > 0.0f;
         if ( bPlayerPending )
         {
             for ( const ShooterPlayerView& view : _listPlayerView )
             {
                 ShooterPlayerComponent* pPlayer = findOn<ShooterPlayerComponent>( view._object );
-                if ( pPlayer != nullptr && _bAmmoPending == SW_TRUE )
+                if ( pPlayer != nullptr && _round._bAmmoPending )
                     pPlayer->addWaveAmmo();
-                if ( pPlayer != nullptr && _pendingHeal > 0.0f )
-                    pPlayer->restoreHealth( _pendingHeal );
+                if ( pPlayer != nullptr && _round._pendingHeal > 0.0f )
+                    pPlayer->restoreHealth( _round._pendingHeal );
             }
-            _bAmmoPending = SW_FALSE;
-            _pendingHeal  = 0.0f;
+            _round._bAmmoPending = false;
+            _round._pendingHeal  = 0.0f;
         }
     }
 

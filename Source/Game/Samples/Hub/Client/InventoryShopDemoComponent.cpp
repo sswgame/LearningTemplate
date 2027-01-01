@@ -70,7 +70,6 @@ namespace sw
         }
         _shop.emplace( *_pShops, *_pItemCatalog );
         _currency = _shop->getCurrency( _shopID );
-        _wallet.clear();
         if ( _startingGold > 0 )
             _wallet.add( _currency, _startingGold ); // 새 판의 돈 — 세이브를 불러오면 복원이 덮는다
         return true;

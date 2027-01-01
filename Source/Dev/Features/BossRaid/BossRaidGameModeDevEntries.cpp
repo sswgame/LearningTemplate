@@ -30,7 +30,7 @@ namespace sw
         template <>
         constexpr PrivateField<&BossRaidGameModeComponent::_encounter> kBossRaidField<struct Encounter>{};
         template <>
-        constexpr PrivateField<&BossRaidGameModeComponent::_seenTick> kBossRaidField<struct SeenTick>{};
+        constexpr PrivateField<&BossRaidGameModeComponent::_net> kBossRaidField<struct Net>{};
         template <>
         constexpr PrivateField<&BossRaidEncounter::_elapsed> kBossRaidField<struct Elapsed>{};
         template <>
@@ -132,14 +132,14 @@ namespace sw
         FUNCTION( Watch = "BossRaidNet.SnapshotTick", Tooltip = "Tick of the last raid state received from the host (no value on the host or in a solo raid)" )
         optional<int32> findNetSnapshotTick() const
         {
-            const uint32 seenTick = kBossRaidField<SeenTick>.read( getTarget() );
+            const uint32 seenTick = kBossRaidField<Net>.read( getTarget() )._seenTick;
             return seenTick != 0 ? optional<int32>{ static_cast<int32>( seenTick ) } : nullopt;
         }
         /** @brief 호스트가 준 내 공격대원 번호입니다. 호스트의 판을 받은 적이 없으면 값이 없습니다. */
         FUNCTION( Watch = "BossRaidNet.LocalMember", Tooltip = "Party member the host gave this client (no value on the host or in a solo raid)" )
         optional<int32> findNetLocalMember() const
         {
-            return kBossRaidField<SeenTick>.read( getTarget() ) != 0 ? optional<int32>{ getTarget().getLocalMember() } : nullopt;
+            return kBossRaidField<Net>.read( getTarget() )._seenTick != 0 ? optional<int32>{ getTarget().getLocalMember() } : nullopt;
         }
         FUNCTION( DevCommand = "bossraid.time", Tooltip = "Set the seconds since the raid began" )
         [[nodiscard]] bool setRaidTime( float32 seconds )
