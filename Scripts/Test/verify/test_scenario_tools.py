@@ -717,9 +717,9 @@ class RenderDocInspectTest(unittest.TestCase):
 
     def test_missing_capture_file_stops(self) -> None:
         with mock.patch.object(inspect_module, "find_replay_program", return_value=self._root / "qrenderdoc.exe"):
-            code, _, err = self._run_command([str(self._root / "none.rdc")])
+            code, out, _ = self._run_command([str(self._root / "none.rdc")])
         self.assertEqual(code, ExitCode.FAILURE)
-        self.assertIn("캡처 파일이 없다", err)
+        self.assertIn("캡처 파일이 없다", out)
 
     def _replay_with(self, process: ProcessResult, result: dict | None) -> dict:
         def fake_run(command: list, **kwargs: object) -> ProcessResult:

@@ -19,6 +19,7 @@ from common.key_tables import ReportKey, ReportType, read_script_time_limit, rea
 from common.script_command import COMMANDS, run_command
 from common.run_process import CancellationToken, ExitCode, run_process, spawn_process
 from common.git import get_main_working_tree
+from common.command_output import format_remaining
 from common.include_graph import list_compile_inputs
 from common.host_platform import create_named_semaphore, is_windows_host
 from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
@@ -30,7 +31,7 @@ from verify.pinned_tree import find_head_drift, prepare_pinned_tree
 from verify.separate_compile import SEPARATE_BUILD_FILE, write_separate_build
 from verify.stage_scope import GpuPlan, read_failed_chain_stages, read_gpu_plan
 from verify.verify_record import make_ctest_name_regex
-from verify.verify_record import (VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, format_remaining, list_resume_records, make_one_line,
+from verify.verify_record import (VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, list_resume_records, make_one_line,
                                             read_stages)
 
 

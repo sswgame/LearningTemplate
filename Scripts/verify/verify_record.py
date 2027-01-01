@@ -532,18 +532,6 @@ def run_failures(project_root: Path, new_only: bool) -> int:
     return ExitCode.PASSED
 
 
-def format_duration(seconds: float) -> str:
-    whole = int(round(seconds))
-    hours, rest = divmod(whole, 3600)
-    minutes, secs = divmod(rest, 60)
-    return f"{hours}시간 {minutes:02d}분" if hours else f"{minutes}분 {secs:02d}초" if minutes else f"{secs}초"
-
-
-def format_remaining(done: int, total: int, elapsed_seconds: float) -> str:
-    """남은 시간 어림 — 끝난 것의 평균 × 남은 수. 끝난 것이 없거나 다 끝났으면 빈 글."""
-    return format_duration(elapsed_seconds / done * (total - done)) if 0 < done < total else ""
-
-
 def format_progress_line(label: str, text: str) -> str:
     """`[HH:MM:SS] [이름 n/전체] 글` — 머리가 비면 시각만."""
     return f"[{time.strftime('%H:%M:%S')}] [{label}] {text}" if label else f"[{time.strftime('%H:%M:%S')}] {text}"

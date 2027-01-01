@@ -57,6 +57,7 @@ from common.run_process import ExitCode, ProcessResult, run_process
 from common.key_tables import ReportKey, ReportType, read_script_time_limit, read_test_report
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
 from common.project_paths import CODE_ROOTS, EDITOR_FOLDER, TEST_FOLDER, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
+from common.command_output import format_duration, format_remaining
 from common.script_command import CommandError, require_preset_build
 from common.verify_config import count_memory_jobs, read_verify_number
 from verify.verify_record import DEFAULT_DATABASE, BackendRun, QuarantineEntry, ingest, open_database, read_parent_report, read_quarantine, read_reports
@@ -64,7 +65,7 @@ from verify.affected_tests import read_reach, select_reached
 from verify.affected_tests import DEPENDENT_TEST_LIMIT, DependentSelection, UnitReach, find_dependent_tests, find_include_index_cache, select_nearest
 from common.include_graph import make_include_index
 from assets.asset_guid import CONTENT_FOLDER, LAYOUT, find_asset_id, make_source_disk_path
-from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_resume_point, format_duration, format_progress_line, format_remaining, make_one_line,
+from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_resume_point, format_progress_line, make_one_line,
                                   write_failed_tests)
 from common.cpp_text import is_reflection_input
 from common.file_store import replace_text_atomically

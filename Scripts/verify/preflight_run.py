@@ -21,10 +21,11 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable, Sequence
 
+from common.command_output import format_duration
 from common.run_process import ExitCode, wait_until
 from verify.verify_record import DEFAULT_DATABASE, compute_stage_p50, open_database
 from verify.stage_context import StageContext, StageFailedError, TimeLimit, make_windows_failure, read_lines
-from verify.verify_record import FAILURES_TABLE, format_duration, read_failures, reset_failures
+from verify.verify_record import FAILURES_TABLE, read_failures, reset_failures
 
 STOP_POLL_SECONDS = 1.0   # 물러나라는 표지와 그 뒤 잠금이 풀렸는지를 다시 보는 간격
 STALE_RESULT = "stale"    # 떼어 낸 단계가 도는 동안 읽는 것이 바뀌어 버린 결과(결과 줄에는 대문자로)

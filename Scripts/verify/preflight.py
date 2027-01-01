@@ -156,7 +156,6 @@ class PreflightCommand(Command):
             detached.add_argument("--sha", required=True, help="검증하는 커밋 — 통과 기록 · 단계 시간을 이 sha 로 적는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        sys.stdout.reconfigure(newline="\n")   # 끝 줄을 읽는 쪽(셸 · 감시)이 CR 을 떼지 않아도 되게
         root = context.root
         if args.mode is not None and (args.dry_run or args.no_linux or args.record or args.show or args.full or args.until
                                       or args.start != self.parser.get_default("start")):

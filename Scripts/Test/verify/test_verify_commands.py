@@ -27,6 +27,7 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from common.git import list_tracked_files, run_git_or_raise  # noqa: E402
 from common.include_graph import make_include_index  # noqa: E402
 from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
+from common.command_output import format_duration, format_remaining  # noqa: E402
 from common.project_paths import SCRIPT_TEST_ROOT, get_project_root  # noqa: E402
 from common.run_process import ExitCode, ProcessResult, run_process  # noqa: E402
 from common.script_command import COMMANDS, CommandError, ScriptContext  # noqa: E402
@@ -41,7 +42,7 @@ from verify.merge_branch import evaluate_run, select_suite_list  # noqa: E402
 from verify.shipping_check import AbsentNames, collect_absent_names, find_names_left, find_root_paths, find_unlisted_libraries  # noqa: E402
 from verify.shipping_check import SmokeResult, evaluate_result  # noqa: E402
 from verify.verify_record import (FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures,
-                                  clear_stage, decide_scope_base, decide_skip, find_resume_point, find_unverified_pushes, format_duration, format_remaining, is_non_input,
+                                  clear_stage, decide_scope_base, decide_skip, find_resume_point, find_unverified_pushes, is_non_input,
                                   list_resume_records, read_failed_tests, read_passed_stages, read_stages, reset_failures, run_failures,
                                   write_failed_tests, write_ok, write_stage)  # noqa: E402
 

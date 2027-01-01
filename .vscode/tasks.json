@@ -3,6 +3,48 @@
     "options": {
         "cwd": "${workspaceFolder}"
     },
+    // 문제 찾기 둘. 작업은 이름(`$sw` · `$sw-paren`)으로 쓴다. 확장이 내는 것(`$gcc`)은 그 확장이 없으면 말없이 빠지고 clang-cl 의 줄도 읽지 못해 저장소 안에 둔다.
+    // `declares` 는 문서에 없지만 VS Code 가 읽는 칸이다(taskConfiguration.ts 의 `ProblemMatcherConverter.namedFrom`). 정규식의 짝은 Scripts/common/command_output.py 다.
+    "declares": [
+        {
+            "name": "sw",
+            "label": "경로:줄: 심각도: 글 (우리 도구 · clang)",
+            "owner": "sw",
+            "source": "sw",
+            "fileLocation": [
+                "autoDetect",
+                "${workspaceFolder}"
+            ],
+            "pattern": {
+                "regexp": "^((?:[A-Za-z]:)?[^\\s\\[\\]:*?\"<>|][^\\[\\]:*?\"<>|]*):(\\d+)(?::(\\d+))?: (?:fatal )?(error|warning|note): (.*?)(?: \\[([^\\]]+)\\])?$",
+                "file": 1,
+                "line": 2,
+                "column": 3,
+                "severity": 4,
+                "message": 5,
+                "code": 6
+            }
+        },
+        {
+            "name": "sw-paren",
+            "label": "경로(줄,칸): 심각도: 글 (clang-cl · FXC)",
+            "owner": "sw",
+            "source": "sw",
+            "fileLocation": [
+                "autoDetect",
+                "${workspaceFolder}"
+            ],
+            "pattern": {
+                "regexp": "^((?:[A-Za-z]:)?[^\\s\\[\\]:*?\"<>|][^\\[\\]:*?\"<>|]*)\\((\\d+)(?:,(\\d+))?[^)]*\\): (?:fatal )?(error|warning|note)[^:]*: (.*?)(?: \\[([^\\]]+)\\])?$",
+                "file": 1,
+                "line": 2,
+                "column": 3,
+                "severity": 4,
+                "message": 5,
+                "code": 6
+            }
+        }
+    ],
     "tasks": [
         // ==========================================
         // 1. Build & Configure Tasks
@@ -12,7 +54,8 @@
             "type": "shell",
             "command": "cmake --build --preset Ninja-Debug --target App EditorModule SWGame",
             "problemMatcher": [
-                "$gcc"
+                "$sw",
+                "$sw-paren"
             ],
             "group": {
                 "kind": "build",
@@ -29,7 +72,8 @@
             "type": "shell",
             "command": "cmake --build --preset Ninja-Debug",
             "problemMatcher": [
-                "$gcc"
+                "$sw",
+                "$sw-paren"
             ],
             "group": "build"
         },
@@ -38,7 +82,8 @@
             "type": "shell",
             "command": "cmake --build --preset Ninja-Debug --clean-first",
             "problemMatcher": [
-                "$gcc"
+                "$sw",
+                "$sw-paren"
             ],
             "group": "build"
         },
@@ -46,6 +91,10 @@
             "label": "CMake: Configure Ninja-Debug",
             "type": "shell",
             "command": "cmake --preset Ninja-Debug",
+            "problemMatcher": [
+                "$sw",
+                "$sw-paren"
+            ],
             "group": "build"
         },
         // 고른 프리셋의 DB 에서 유니티 묶음을 펼쳐 build/compile_commands.json(.clangd 가 읽는다)을 쓴다. settings.json 의 cmake.postConfigureTask 가 구성마다 부른다
@@ -53,7 +102,10 @@
             "label": "clangd: Update Compile DB",
             "type": "shell",
             "command": "py -3 -m Scripts clangd-db --preset \"${command:cmake.activeConfigurePresetName}\"",
-            "problemMatcher": [],
+            "problemMatcher": [
+                "$sw",
+                "$sw-paren"
+            ],
             "presentation": {
                 "reveal": "silent",
                 "panel": "shared",
@@ -67,7 +119,11 @@
         {
             "label": "Lint: Staged",
             "type": "shell",
-            "command": "py -3 -m Scripts lint"
+            "command": "py -3 -m Scripts lint",
+            "problemMatcher": [
+                "$sw",
+                "$sw-paren"
+            ]
         },
 
         // ==========================================
@@ -76,7 +132,11 @@
         {
             "label": "Setup: Environment",
             "type": "shell",
-            "command": "py -3 -m Scripts setup"
+            "command": "py -3 -m Scripts setup",
+            "problemMatcher": [
+                "$sw",
+                "$sw-paren"
+            ]
         }
     ]
 }

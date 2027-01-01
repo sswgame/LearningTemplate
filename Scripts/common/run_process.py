@@ -184,18 +184,21 @@ def run_process(command: Sequence[str | Path],
 
     - `bCapture` : 출력을 잡는다(UTF-8, 깨진 바이트는 대체 글자). 거짓이면 부모 콘솔로 흘린다.
     - `log` : 출력과 오류를 함께 이 파일에 쓴다(폴더는 만든다 — 잡지 않는다).
-    - `on_line` : `log` 와 함께만 — 로그에 쓰는 줄마다 부른다(긴 ctest 의 실패를 끝나기 전에 알린다). 제한 시간과 함께 쓸 수 없다.
-    - `cancellation` : `log` 와 함께, 제한 시간 없이만. 끊기면 자식 트리를 끝내고 `cancelled` 를 참으로 돌려준다.
+    - `on_line` : 출력과 오류를 합친 줄마다 부른다(긴 ctest 의 실패를 끝나기 전에 알린다). `log` 를 함께 주면 그 줄을 파일에도 쓴다.
+    - `cancellation` : `log` 나 `on_line` 과 함께, 제한 시간 없이만. 끊기면 자식 트리를 끝내고 `cancelled` 를 참으로 돌려준다.
     - `environment` : 자식의 환경(없으면 이 프로세스의 것) — git 은 `git.run_git` 이 저장소 환경 변수를 뺀 것을 넘긴다.
     - `input_text` : 표준 입력에 UTF-8 로 넘길 글(`log` 없이만).
     """
     list_argument = [str(part) for part in command]
-    if (on_line is not None or cancellation is not None) and (log is None or timeout_seconds is not None):
-        raise ValueError("on_line · cancellation 은 log 와 함께, 제한 시간 없이만 쓴다")
-    if input_text is not None and log is not None:
-        raise ValueError("input_text 는 log 없이만 쓴다")
+    if cancellation is not None and ((log is None and on_line is None) or timeout_seconds is not None):
+        raise ValueError("cancellation 은 log 나 on_line 과 함께, 제한 시간 없이만 쓴다")
+    if input_text is not None and (log is not None or on_line is not None):
+        raise ValueError("input_text 는 log · on_line 없이만 쓴다")
     if log is not None:
         log.parent.mkdir(parents=True, exist_ok=True)
+    if on_line is not None:
+        return _run_line_by_line(list_argument, cwd, environment, on_line, log, timeout_seconds, cancellation)
+    if log is not None:
         with open(log, "wb") as stream:
             try:
                 if timeout_seconds is not None:
@@ -205,21 +208,16 @@ def run_process(command: Sequence[str | Path],
                         if _wait_or_kill_tree(process, timeout_seconds):
                             return ProcessResult(return_code=-1, timed_out=True)
                     return ProcessResult(return_code=process.returncode)
-                if on_line is not None or cancellation is not None:
+                if cancellation is not None:
                     # POSIX 는 새 세션의 그룹 머리로 띄워 끊을 때 손자(clang-tidy 등)까지 그룹으로 끝낸다
-                    with spawn_process(list_argument, cwd=cwd, environment=environment, stdout=subprocess.PIPE if on_line is not None else stream, stderr=subprocess.STDOUT,
-                                       start_new_session=cancellation is not None and not is_windows_host()) as process, \
-                            (cancellation.track(process) if cancellation is not None else contextlib.nullcontext()):
+                    with spawn_process(list_argument, cwd=cwd, environment=environment, stdout=stream, stderr=subprocess.STDOUT,
+                                       start_new_session=not is_windows_host()) as process, cancellation.track(process):
                         try:
-                            for raw in process.stdout if on_line is not None else ():
-                                stream.write(raw)
-                                stream.flush()
-                                on_line(raw.decode("utf-8", "replace").rstrip("\r\n"))
                             process.wait()
                         except BaseException:
-                            kill_process_tree(process)   # on_line 의 예외 · Ctrl+C 로 나가면 Popen.__exit__ 가 살아 있는 자식을 끝없이 기다린다
+                            kill_process_tree(process)   # Ctrl+C 로 나가면 Popen.__exit__ 가 살아 있는 자식을 끝없이 기다린다
                             raise
-                    return ProcessResult(return_code=process.returncode, cancelled=cancellation is not None and cancellation.is_cancelled)
+                    return ProcessResult(return_code=process.returncode, cancelled=cancellation.is_cancelled)
                 completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, stdout=stream, stderr=subprocess.STDOUT, check=False,
                                            env=dict(environment) if environment is not None else None)
                 return ProcessResult(return_code=completed.returncode)
@@ -234,6 +232,41 @@ def run_process(command: Sequence[str | Path],
         return ProcessResult(return_code=completed.returncode, stdout=completed.stdout or "", stderr=completed.stderr or "")
     except (FileNotFoundError, PermissionError) as error:
         return ProcessResult(return_code=-1, stderr=f"실행 파일을 띄우지 못했다: {list_argument[0]} ({error})", launched=False)
+
+
+def _run_line_by_line(list_argument: list[str], cwd: Path | None, environment: Mapping[str, str] | None, on_line: Callable[[str], None], log: Path | None,
+                      timeout_seconds: float | None, cancellation: CancellationToken | None) -> ProcessResult:
+    """출력을 줄마다 @p on_line 에 넘기는 `run_process`. 시한을 넘기면 자식 트리를 끝낸다."""
+    has_timed_out = threading.Event()
+    with (open(log, "wb") if log is not None else contextlib.nullcontext()) as stream:
+        try:
+            process = spawn_process(list_argument, cwd=cwd, environment=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    start_new_session=(cancellation is not None or timeout_seconds is not None) and not is_windows_host())
+        except (FileNotFoundError, PermissionError) as error:
+            reason = f"실행 파일을 띄우지 못했다: {list_argument[0]} ({error})"
+            if stream is not None:
+                stream.write(f"{reason}\n".encode("utf-8"))
+            return ProcessResult(return_code=-1, stderr=reason, launched=False)
+        timer = threading.Timer(timeout_seconds or 0.0, lambda: (has_timed_out.set(), kill_process_tree(process)))
+        timer.daemon = True
+        with process, (cancellation.track(process) if cancellation is not None else contextlib.nullcontext()):
+            if timeout_seconds is not None:
+                timer.start()
+            try:
+                for raw in process.stdout:
+                    if stream is not None:
+                        stream.write(raw)
+                        stream.flush()
+                    on_line(raw.decode("utf-8", "replace").rstrip("\r\n"))
+                process.wait()
+            except BaseException:
+                kill_process_tree(process)   # on_line 의 예외 · Ctrl+C 로 나가면 Popen.__exit__ 가 살아 있는 자식을 끝없이 기다린다
+                raise
+            finally:
+                timer.cancel()
+    if has_timed_out.is_set():
+        return ProcessResult(return_code=-1, stderr=f"{timeout_seconds} 초를 넘겼다", timed_out=True)
+    return ProcessResult(return_code=process.returncode, cancelled=cancellation is not None and cancellation.is_cancelled)
 
 
 KILL_GRACE_SECONDS = 10.0

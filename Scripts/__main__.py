@@ -17,6 +17,7 @@ from typing import Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # Scripts — import 루트는 하나다
 
+from common.command_output import output  # noqa: E402
 from common.script_command import COMMANDS, run_command  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 
@@ -44,7 +45,8 @@ def _make_command_listing(show_all: bool) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     # 출력은 늘 UTF-8 — Windows 콘솔 기본(cp949)으로는 `—` · 일부 글자에서 UnicodeEncodeError 로 명령이 죽는다. 읽는 쪽(run_process · 로그)도 UTF-8 이다.
     for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8", errors="replace")
+        stream.reconfigure(encoding="utf-8", errors="replace", newline="\n")   # 줄 끝은 늘 LF — 끝 줄을 읽는 쪽(셸 · 감시)이 CR 을 떼지 않아도 된다
+    output.enable()
     list_argument = list(sys.argv[1:] if argv is None else argv)
     if list_argument and list_argument[0] in COMMANDS:
         return run_command(list_argument[0], list_argument[1:])
