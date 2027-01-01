@@ -17,6 +17,7 @@
 		<Reference owner="Ability" attribute="cost" target="AbilityEffect"/>
 		<Reference owner="Ability" attribute="cooldown" target="AbilityEffect"/>
 		<Reference owner="AbilityEffect/GrantAbility" attribute="id" target="Ability"/>
+		<Reference owner="AbilityEffect/OnEnd" attribute="id" target="AbilityEffect"/>
 		<Reference owner="AbilitySet/Ability" attribute="id" target="Ability"/>
 		<Reference owner="AbilitySet/Effect" attribute="id" target="AbilityEffect"/>
 	</Catalog>

@@ -2,6 +2,9 @@
 
 #include "Core/Time/Duration.h"
 
+#include "Engine/Animation/AnimationClip.h"
+#include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -16,6 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Engine/Animation/Component/PlanarSkinComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityTestAccess.h"
 
@@ -1036,6 +1040,118 @@ SW_TEST_CASE( AbilityTest, TaskFinishedWhileStartingReturnsNull )
     SW_EXPECT_EQUAL( 1u, ability._finishedCount );
     SW_EXPECT_TRUE( ability._pReturned == nullptr );
     SW_EXPECT_EQUAL( 0u, AbilityTestAccess::getActiveTaskCount( ability ) );
+}
+
+// ---------------------------------------------------------------------- 발동 조건 · 끝 효과 · 몽타주
+
+/** @brief [AbilityActivationTest] 발동 조건(`when`)이 거짓이면 발동하지 않고 비용 · 쿨다운이 들지 않으며, 참이 되면 발동한다 */
+SW_TEST_CASE( AbilityActivationTest, FalseConditionCostsNothing )
+{
+    const TagID enraged = "Test.State.Enraged"_tag;
+    const TagID cooling = "Test.Cooldown.Rage"_tag;
+
+    AbilityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"XML(<AbilityCatalog>
+  <AbilityEffect id="GE_RageCost" durationPolicy="Instant"><Modifier attribute="Mana" op="Add" magnitude="-20"/></AbilityEffect>
+  <AbilityEffect id="GE_RageCooldown" durationPolicy="HasDuration" duration="5"><GrantedTag tag="Test.Cooldown.Rage"/></AbilityEffect>
+  <Ability id="GA_Rage" class="ApplyEffects" cost="GE_RageCost" cooldown="GE_RageCooldown" when="tag(Test.State.Enraged)"/>
+  <AbilitySet id="AS_Rage"><Ability id="GA_Rage"/></AbilitySet>
+</AbilityCatalog>)XML",
+                                                   "AbilityActivationTest" ) );
+    const AbilityClassRegistry classes;
+    const AbilityFixture       fixture;
+    fixture._pAbilities->setCatalog( &catalog );
+    fixture._pAbilities->setClassRegistry( &classes );
+    SW_REQUIRE_TRUE( fixture._pAbilities->giveAbilitySet( hashed_string( "AS_Rage" ), AbilitySetAttributeSetEntry{} ) );
+    const AbilitySpecHandle handle = fixture._pAbilities->abilities().findHandle( hashed_string( "GA_Rage" ) );
+
+    SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::ConditionNotMet );
+    SW_EXPECT_EQUAL( 50.0f, fixture.current( AbilityFixture::kMana ) );
+    SW_EXPECT_EQUAL( 0, fixture._pAbilities->getOwnedTagCounts().getCount( cooling ) );
+
+    fixture._pAbilities->getOwnedTagCounts().updateCount( enraged, 1 );
+    SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
+    SW_EXPECT_EQUAL( 30.0f, fixture.current( AbilityFixture::kMana ) );
+    SW_EXPECT_EQUAL( 1, fixture._pAbilities->getOwnedTagCounts().getCount( cooling ) );
+}
+
+/** @brief [AbilityEffectTest] 끝 효과(`<OnEnd>`)는 만료와 제거에서 다른 줄을 걸고, 조건이 거짓인 줄은 건너뛰며, 리셋으로 걷을 때는 걸지 않는다 */
+SW_TEST_CASE( AbilityEffectTest, EndEffectsDifferForExpiryAndRemoval )
+{
+    const TagID expired = "Test.State.AfterExpiry"_tag;
+    const TagID removed = "Test.State.AfterRemoval"_tag;
+    const TagID never  = "Test.State.Never"_tag;
+    (void)"Test.State.Primed"_tag;
+
+    AbilityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"XML(<AbilityCatalog>
+  <AbilityEffect id="GE_Fuse" durationPolicy="HasDuration" duration="1">
+    <OnEnd id="GE_AfterExpiry" reason="Expired"/>
+    <OnEnd id="GE_Never" reason="Expired" when="tag(Test.State.Primed)"/>
+    <OnEnd id="GE_AfterRemoval" reason="Removed"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_AfterExpiry" durationPolicy="Infinite"><GrantedTag tag="Test.State.AfterExpiry"/></AbilityEffect>
+  <AbilityEffect id="GE_AfterRemoval" durationPolicy="Infinite"><GrantedTag tag="Test.State.AfterRemoval"/></AbilityEffect>
+  <AbilityEffect id="GE_Never" durationPolicy="Infinite"><GrantedTag tag="Test.State.Never"/></AbilityEffect>
+</AbilityCatalog>)XML",
+                                                   "AbilityEffectTest" ) );
+
+    const AbilityFixture expiry;
+    expiry._pAbilities->setCatalog( &catalog );
+    SW_REQUIRE_TRUE( expiry._pAbilities->applyEffectToSelf( hashed_string( "GE_Fuse" ) ).isValid() );
+    AbilitySystemComponentTestAccess::advanceTime( *expiry._pAbilities, GameSeconds{ 1.5f } );
+    SW_EXPECT_EQUAL( 1, expiry._pAbilities->getOwnedTagCounts().getCount( expired ) );
+    SW_EXPECT_EQUAL( 0, expiry._pAbilities->getOwnedTagCounts().getCount( removed ) );
+    SW_EXPECT_EQUAL( 0, expiry._pAbilities->getOwnedTagCounts().getCount( never ) );
+
+    const AbilityFixture removal;
+    removal._pAbilities->setCatalog( &catalog );
+    const ActiveEffectHandle fuse = removal._pAbilities->applyEffectToSelf( hashed_string( "GE_Fuse" ) );
+    SW_REQUIRE_TRUE( removal._pAbilities->removeActiveEffect( fuse ) );
+    SW_EXPECT_EQUAL( 0, removal._pAbilities->getOwnedTagCounts().getCount( expired ) );
+    SW_EXPECT_EQUAL( 1, removal._pAbilities->getOwnedTagCounts().getCount( removed ) );
+
+    const AbilityFixture reset;
+    reset._pAbilities->setCatalog( &catalog );
+    SW_REQUIRE_TRUE( reset._pAbilities->applyEffectToSelf( hashed_string( "GE_Fuse" ) ).isValid() );
+    SW_EXPECT_TRUE( reset._pAbilities->resetToSpawnState() == SpawnStateReset::Reset );
+    SW_EXPECT_EQUAL( 0u, reset._pAbilities->effects().getCount() );
+}
+
+/** @brief [AbilityActivationTest] `ApplyEffects` 어빌리티는 발동하며 `montage` 의 상태를 주인의 애니메이터에 튼다 */
+SW_TEST_CASE( AbilityActivationTest, ApplyEffectsPlaysItsMontage )
+{
+    const shared_ptr<Skeleton> skeleton = PlanarSkinComponentTestAccess::makeSkeleton( 2.0f, 4u );
+    SW_REQUIRE_TRUE( skeleton != nullptr );
+    const vector<PlanarSkinKey> listKey = {
+        {0.0f,  0.0f},
+        {2.0f, 20.0f}
+    };
+    const shared_ptr<AnimationClip> clip = PlanarSkinComponentTestAccess::makeClip( *skeleton, listKey, Duration::zero() );
+    SW_REQUIRE_TRUE( clip != nullptr );
+
+    AbilityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <Ability id="GA_Cast" class="ApplyEffects" montage="Cast"/>
+  <AbilitySet id="AS_Cast"><Ability id="GA_Cast"/></AbilitySet>
+</AbilityCatalog>)",
+                                                   "AbilityActivationTest" ) );
+    const AbilityClassRegistry classes;
+    AbilityFixture             fixture;
+    fixture._pAbilities->setCatalog( &catalog );
+    fixture._pAbilities->setClassRegistry( &classes );
+    SkeletalAnimatorComponent* const pAnimator = fixture._pAbilities->getOwner().addComponent<SkeletalAnimatorComponent>();
+    SW_REQUIRE_NOT_NULL( pAnimator );
+    pAnimator->setClip( hashed_string( "Idle" ), clip );
+    pAnimator->setClip( hashed_string( "Cast" ), clip );
+    pAnimator->setInitialState( "Idle" );
+    fixture._manager.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pAbilities->giveAbilitySet( hashed_string( "AS_Cast" ), AbilitySetAttributeSetEntry{} ) );
+    SW_REQUIRE_TRUE( pAnimator->getCurrentStateName() == hashed_string( "Idle" ) );
+
+    SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( fixture._pAbilities->abilities().findHandle( hashed_string( "GA_Cast" ) ) ) == AbilityActivationResult::Activated );
+    SW_EXPECT_TRUE( pAnimator->getCurrentStateName() == hashed_string( "Cast" ) );
+    fixture._manager.endPlay();
 }
 
 SW_TEST_FILE_END()

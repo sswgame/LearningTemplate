@@ -15,8 +15,10 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Gameplay/Behavior/AttributeName.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -71,6 +73,20 @@ namespace sw
         ExtraAttributeList<NamedText> _listArgument{};
     };
 
+    /** @brief 끝 효과 줄(`<OnEnd id reason when/>`)의 칸입니다. `reason` 은 적어야 한다 — 만료와 제거를 조용히 고르지 않는다. */
+    REFLECT()
+    struct AbilityEndEffectParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        EffectEndReason _reason{ EffectEndReason::Expired };
+        PROPERTY()
+        string _when{};
+    };
+
     /** @brief `<AbilityEffect>` 의 칸입니다. 머리 속성에 자식 원소 줄을 더합니다. */
     REFLECT()
     struct AbilityEffectFileParams : public AbilityEffectParams
@@ -97,6 +113,8 @@ namespace sw
         vector<AbilityTagParams> _listOngoingRequiredTag{};
         PROPERTY( XMLForm = Repeated, Name = "GrantAbility" )
         vector<AbilityIDParams> _listGrant{};
+        PROPERTY( XMLForm = Repeated, Name = "OnEnd" )
+        vector<AbilityEndEffectParams> _listEndEffect{};
     };
 
     /** @brief `<Ability>` 의 칸입니다. 머리 속성에 태그 줄과 `<Param>` 줄을 더합니다. */
@@ -189,7 +207,17 @@ namespace sw
                 }
             }
 
-            /** @brief 이펙트의 태그 줄과 `<GrantAbility>` 줄을 옮기고 즉시 이펙트에 줄 동안 항목이 없는지 확인합니다. 어긋나면 오류를 남기고 false 입니다. */
+            /** @brief 조건식 @p text 를 @p outCondition 에 컴파일합니다(빈 글은 늘 참). 플래그는 모든 범위를 읽는다 — 평가가 주인을 넣는다. 틀리면 오류를 남기고 false 입니다. */
+            [[nodiscard]] static bool tryCompileWhen( const string& text, const utf8* pOwnerID, ValidationContext& context, ConditionExpr& outCondition )
+            {
+                const expected<void> compiled = ConditionExpr::tryCompile( text, outCondition, GameFlags::makeSubjectNameResolver() );
+                if ( compiled.has_value() )
+                    return true;
+                context.addError( "AbilityCatalog.InvalidCondition", "'%#' 의 when=\"%#\" 를 읽지 못했다: %#", pOwnerID, text.c_str(), compiled.error().detail() );
+                return false;
+            }
+
+            /** @brief 이펙트의 태그 줄 · `<GrantAbility>` · `<OnEnd>` 줄을 옮기고 즉시 이펙트에 줄 동안 항목이 없는지 확인합니다. 어긋나면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool addEffectTagsAndGrants( const AbilityEffectFileParams& file, ValidationContext& context, AbilityEffectDef& outDef )
             {
                 addTags( file, &AbilityEffectFileParams::_listAssetTag, outDef._assetTags, context );
@@ -203,12 +231,21 @@ namespace sw
                 {
                     outDef._listGrantedAbility.push_back( grant._id );
                 }
-                // 즉시 이펙트는 걸려 있지 않으므로 줄 동안이 없다 — 적은 것을 조용히 버리지 않고 오류로 둔다.
+                for ( const AbilityEndEffectParams& params : file._listEndEffect )
+                {
+                    AbilityEndEffect endEffect;
+                    endEffect._effectID = params._id;
+                    endEffect._reason   = params._reason;
+                    if ( tryCompileWhen( params._when, file._id.c_str(), context, endEffect._when ) == false )
+                        return false;
+                    outDef._listEndEffect.push_back( std::move( endEffect ) );
+                }
+                // 즉시 이펙트는 걸려 있지 않으므로 줄 동안도 끝도 없다 — 적은 것을 조용히 버리지 않고 오류로 둔다.
                 const bool bInstantWithLasting = outDef._durationPolicy == EffectDurationPolicy::Instant &&
-                                                 ( outDef._listGrantedAbility.empty() == false || outDef._ongoingRequiredTags.getTagCount() > 0 );
+                                                 ( outDef._listGrantedAbility.empty() == false || outDef._ongoingRequiredTags.getTagCount() > 0 || outDef._listEndEffect.empty() == false );
                 if ( bInstantWithLasting )
                 {
-                    context.addError( "AbilityCatalog.EffectInstantButGrantAbility", "effect '%#' is Instant but has <GrantAbility> or <OngoingRequiredTag> - skipped", file._id.c_str() );
+                    context.addError( "AbilityCatalog.EffectInstantButGrantAbility", "effect '%#' is Instant but has <GrantAbility>, <OngoingRequiredTag> or <OnEnd> - skipped", file._id.c_str() );
                     return false;
                 }
                 return true;
@@ -431,6 +468,13 @@ namespace sw
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
         if ( result.isClean() == false )
             return result;
+        // 끝 효과는 id 로 잇는다(뒤에 적힌 것도 된다). 돌아오면 만료와 제거가 끝없이 이어진다.
+        for ( const EffectEntry& effect : _effects.getAll() )
+        {
+            vector<hashed_string> listPath;
+            if ( validateEndEffectCycle( effect._id, listPath, context ) == false )
+                return XMLElementReadResult::makeFailed();
+        }
         // 큐가 부르는 큐는 뒤에 적혔을 수 있어 모두 읽은 뒤 잇는다. 쿠커도 이 읽기를 돌아 없는 큐와 순환을 거절한다.
         for ( size_t index = 0; index < _cues.getCount(); ++index )
         {
@@ -606,6 +650,26 @@ namespace sw
         return _cues.replace( linked );
     }
 
+    bool AbilityCatalog::validateEndEffectCycle( const hashed_string& effectID, vector<hashed_string>& inoutPath, ValidationContext& context ) const
+    {
+        const shared_ptr<const AbilityEffectDef> pDef = findEffect( effectID );
+        if ( pDef == nullptr )
+            return true;
+        inoutPath.push_back( effectID );
+        for ( const AbilityEndEffect& endEffect : pDef->_listEndEffect )
+        {
+            if ( VectorUtil::contains( inoutPath, endEffect._effectID ) )
+            {
+                context.addError( "AbilityCatalog.EffectEndCycle", "이펙트 '%#' 의 끝 효과 '%#' 가 다시 자기로 돌아온다(순환)", effectID.c_str(), endEffect._effectID.c_str() );
+                return false;
+            }
+            if ( validateEndEffectCycle( endEffect._effectID, inoutPath, context ) == false )
+                return false;
+        }
+        inoutPath.pop_back();
+        return true;
+    }
+
     bool AbilityCatalog::readAbility( const XMLNode& node, ValidationContext& context, AbilityDef& outDef ) const
     {
         auto [params, bParamsRead] = XMLFields::readProperties<AbilityFileParams>( node, context ); // id · 클래스 필수
@@ -624,7 +688,8 @@ namespace sw
         outDef._pCooldownEffect            = params._cooldown.empty() ? nullptr : findEffect( params._cooldown );
         outDef._bRetriggerInstancedAbility = params._bRetrigger ? SW_TRUE : SW_FALSE;
         outDef._bActivateOnGranted         = params._bActivateOnGranted ? SW_TRUE : SW_FALSE;
-        bool bValid                        = true;
+        outDef._montage                    = params._montage;
+        bool bValid                        = AbilityCatalogInternal::tryCompileWhen( params._when, pID, context, outDef._when );
 
         // 쿨다운은 이펙트의 부여 태그로 "쿨다운 중" 을 본다(`Ability::isOnCooldown`) — 태그가 없거나 즉시 이펙트면 늘 거짓이라 조용히 연타가 된다(감사 G-8).
         // 언리얼 GAS 도 쿨다운 이펙트의 GrantedTags 로 본다(`UGameplayAbility::GetCooldownTags`). 쿠커도 이 읽기를 돌아 같은 데이터를 거절한다.

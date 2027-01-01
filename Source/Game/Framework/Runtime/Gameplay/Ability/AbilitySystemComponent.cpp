@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/Time/Duration.h"
@@ -11,6 +12,8 @@
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -22,6 +25,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/Interface/IDamageNumberSink.h"
 #include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
@@ -31,6 +35,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySaveState.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Interface/IAbilityCueSink.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -78,6 +83,8 @@ namespace sw
         , _bHasPendingRemoval{ SW_FALSE }
         , _bRefreshingOngoingTags{ SW_FALSE }
         , _bRestoringState{ SW_FALSE }
+        , _bDiscardingState{ SW_FALSE }
+        , _activationAttemptCount{ 0 }
         , _bWantsTick{ SW_FALSE }
         , _restore{}
         , _healthAttribute{ CombatAttributes::health() } // 프레임워크 공용 어트리뷰트 세트의 이름(엔진 상수) — 다른 세트를 쓰는 데이터가 덮는다
@@ -97,8 +104,9 @@ namespace sw
         // 순서는 다음과 같다. 먼저 순회가 더 일어나지 않게 하고, 바깥 구독을 해제한다(지우는 중에 게임 코드를 부르지 않기 위해서다). 그다음 어빌리티를 지우고(작업이 이 컴포넌트에서 구독을 해제한다), 마지막에 나머지를 지운다.
         _events.removeOutsideSubscribers();
         _ownedTagCounts.unregisterAllChanged();
-        _bManualTime = SW_TRUE; // 지우는 동안 틱 설정을 건드리지 않는다(`refreshTickEnabled` 가 아무것도 하지 않는다) — 소유 오브젝트가 해체 중일 수 있다
-        _bWantsTick  = SW_FALSE;
+        _bManualTime      = SW_TRUE; // 지우는 동안 틱 설정을 건드리지 않는다(`refreshTickEnabled` 가 아무것도 하지 않는다) — 소유 오브젝트가 해체 중일 수 있다
+        _bWantsTick       = SW_FALSE;
+        _bDiscardingState = SW_TRUE; // 어빌리티를 거두며 떼는 패시브의 끝 효과를 걸지 않는다
         clearAllAbilities();
         _effects.clear();
         _attributes.clear();
@@ -134,9 +142,11 @@ namespace sw
     {
         {
             const ScopedListLock lock{ *this };
+            _bDiscardingState = SW_TRUE;
             clearAllAbilities();
             (void)removeActiveEffectsIf( AbilityEffectLogType::RemovedExplicitly, []( const ActiveEffect& )
             { return true; } );
+            _bDiscardingState = SW_FALSE;
         }
         // 이펙트 · 어빌리티가 준 몫을 걷은 뒤 남은 태그는 코드가 붙인 것(쓰러짐 표시)이다 — 개수째 거둔다(사라짐 알림은 보낸다).
         _ownedTagCounts.removeAll();
@@ -636,7 +646,8 @@ namespace sw
 
     AbilityActivationResult AbilitySystemComponent::tryActivateAbility( AbilitySpecHandle handle, const AbilityEventData* pTriggerEvent )
     {
-        const ScopedListLock          lock{ *this };
+        const ScopedListLock lock{ *this };
+        ++_activationAttemptCount;
         const AbilityActivationResult result = canActivateAbility( handle, pTriggerEvent );
         if ( result != AbilityActivationResult::Activated )
             return result;
@@ -672,6 +683,8 @@ namespace sw
             return AbilityActivationResult::OnCooldown;
         if ( ability.canAffordCost() == false )
             return AbilityActivationResult::CannotAffordCost;
+        if ( isConditionMet( config._when, _activationAttemptCount ) == false )
+            return AbilityActivationResult::ConditionNotMet;
         if ( ability.canActivateAbility( pTriggerEvent ) == false )
             return AbilityActivationResult::RejectedByAbility;
         return AbilityActivationResult::Activated;
@@ -1505,6 +1518,45 @@ namespace sw
         dispatchCues( activeEffect._spec, activeEffect._handle, AbilityCuePhase::Removed, 0.0f );
         refreshTickEnabled();
         _events.broadcastEffectRemoved( activeEffect );
+        applyEndEffects( activeEffect, cause );
+    }
+
+    void AbilitySystemComponent::applyEndEffects( const ActiveEffect& activeEffect, AbilityEffectLogType cause )
+    {
+        const vector<AbilityEndEffect>& listEndEffect = activeEffect._spec._pDef->_listEndEffect;
+        const bool                      bStateDropped = _bRestoringState == SW_TRUE || _bDiscardingState == SW_TRUE || cause == AbilityEffectLogType::RemovedUnloaded;
+        if ( listEndEffect.empty() || bStateDropped )
+            return;
+
+        const EffectEndReason reason = cause == AbilityEffectLogType::RemovedExpired ? EffectEndReason::Expired : EffectEndReason::Removed;
+        for ( size_t index = 0; index < listEndEffect.size(); ++index )
+        {
+            const AbilityEndEffect& endEffect = listEndEffect[index];
+            // 같은 끝의 줄끼리 `chance` 가 따로 굴러야 해서 줄 번호를 섞는다.
+            const uint32 rollKey = static_cast<uint32>( activeEffect._handle._id ) ^ RandomMix::mix32( static_cast<uint32>( index ) );
+            if ( endEffect._reason != reason || isConditionMet( endEffect._when, rollKey ) == false )
+                continue;
+
+            // 원래 스펙의 컨텍스트 · 레벨 · SetByCaller · 쏜 쪽 스냅샷을 이어받고, 그 적용에만 뜻이 있던 덧칸은 비운다.
+            AbilityEffectSpec spec = makeOutgoingSpecByID( endEffect._effectID, activeEffect._spec._level );
+            if ( spec.isValid() == false )
+                continue;
+            spec._context            = activeEffect._spec._context;
+            spec._mapSetByCaller     = activeEffect._spec._mapSetByCaller;
+            spec._mapSourceAttribute = activeEffect._spec._mapSourceAttribute;
+            (void)applyEffectSpecToSelf( spec ); // 대상 태그에 막히는 것은 정상이다(기록에 남는다)
+        }
+    }
+
+    bool AbilitySystemComponent::isConditionMet( const ConditionExpr& condition, uint32 rollKey ) const
+    {
+        if ( condition.isEmpty() )
+            return true;
+        GameplayContext context;
+        context.setSeed( GameConditions::makeSeed( static_cast<int32>( getOwner().getHandle().objectID() ), static_cast<int32>( rollKey ) ) );
+        PlayerConditions::fill( getOwner(), findManager(), context );
+        context.set<SubjectTagsSlot>( &_ownedTagCounts.getTags() );
+        return condition.evaluate( context );
     }
 
     void AbilitySystemComponent::addActiveEffectGrants( ActiveEffect& activeEffect )

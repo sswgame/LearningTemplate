@@ -13,6 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
@@ -59,6 +60,8 @@ namespace sw
         shared_ptr<const AbilityEffectDef>          _pCooldownEffect{};                      ///< 쿨다운(부여 태그가 쿨다운 태그). `commitAbility` 가 적용한다
         unordered_map<hashed_string, float32>       _mapParameter{};                         ///< 데이터 매개변수(피해, 사거리, 속도)
         unordered_map<hashed_string, hashed_string> _mapNameParameter{};                     ///< 데이터 이름 매개변수(걸 이펙트 id, 프리팹)
+        ConditionExpr                               _when{};                                 ///< 발동 조건. 거짓이면 발동하지 않아 비용 · 쿨다운이 들지 않는다. `tag()` 는 주인의 어빌리티 태그를 본다
+        hashed_string                               _montage{};                              ///< `ApplyEffects` 가 발동하며 한 번 트는 애니메이터 상태 · 클립 이름(그래프에 끝나면 나가는 전환이 있어야 한다)
         uint8                                       _bRetriggerInstancedAbility{ SW_FALSE }; ///< 실행 중에 다시 발동하면 끝내고 새로 시작할지 여부(아니면 실패)
         uint8                                       _bActivateOnGranted{ SW_FALSE };         ///< 부여되는 순간 발동할지 여부(패시브)
     };
