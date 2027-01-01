@@ -37,7 +37,7 @@ namespace sw
 
     bool CharacterCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rootDef, bRootDefRead] = root.readProperties<CharacterCatalogRootDef>( context );
+        auto [rootDef, bRootDefRead] = root.readProperties<CharacterCatalogRootDef>( context, &XMLFields::isChildReadByCaller );
         if ( bRootDefRead == false )
             return false;
         if ( rootDef._loot.empty() == false )
