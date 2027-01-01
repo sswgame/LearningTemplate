@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -84,6 +85,7 @@ namespace sw
             world.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
         }
         log.setActionContext( world );
+        log.setDecidesRewards( pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) );
     }
 
     void QuestLogComponent::relinkCatalog()

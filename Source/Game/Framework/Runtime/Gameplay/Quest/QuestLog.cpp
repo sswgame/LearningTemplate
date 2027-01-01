@@ -25,6 +25,7 @@ namespace sw
         : _eventBuffer{}
         , _pCatalog{ &catalog }
         , _actionWorld{}
+        , _bDecidesRewards{ SW_TRUE }
     {
     }
 
@@ -191,7 +192,7 @@ namespace sw
         {
             ActionContext context;
             context._world = _actionWorld;
-            if ( call.invoke( context ) == ActionResult::Failed )
+            if ( call.invoke( context ) == ActionResult::Failed && _bDecidesRewards != SW_FALSE )
                 SW_LOG_WARNING_ID( "QuestLog.RewardActionFailed", "Quest '%#' stage '%#': reward action '%#' failed", questID.c_str(), stageID.c_str(), call.getName() );
         }
     }

@@ -22,6 +22,9 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
@@ -223,6 +226,30 @@ SW_TEST_CASE( GameStateFlagScopeTest, ClientWorldCannotWriteFlags )
     SW_EXPECT_TRUE( pTrigger->activate( &player ) );
     SW_EXPECT_EQUAL( 1, fixture._pState->getFlags().getFlag( fixture._world ) );
     SW_EXPECT_TRUE( fixture.invoke( player, "flag.set(flagScopeTest.player, 1)" ) == ActionResult::Succeeded );
+}
+
+/** @brief [GameStateFlagScopeTest] 결함: 넷 클라이언트의 일지도 실패한 퀘스트의 `flag.set` 을 불러 경고를 냈다. 플래그는 서버의 일지만 쓰고, 클라이언트는 경고 없이 지나간다 */
+SW_TEST_CASE( GameStateFlagScopeTest, ClientQuestLogLeavesFlagRewardsToTheServer )
+{
+    FlagScopeFixture fixture;
+    QuestCatalog     catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"xml(<QuestCatalog><Quest id="picnic"><Stage id="invite" next="done"><Objective type="Talk" target="a"/></Stage><Stage id="done" complete="true"/>
+        <Failure><Action call="flag.set(flagScopeTest.world)"/></Failure></Quest></QuestCatalog>)xml",
+                                                   "GameStateFlagScopeTest" ) );
+    const auto failQuest = [&fixture, &catalog]
+    {
+        QuestLog log{ catalog };
+        QuestLogComponent::bindActionContext( log, &fixture._manager, fixture._arrPlayer[0] );
+        return log.start( "picnic", 1 ) == QuestStartResult::Ok && log.fail( "picnic" );
+    };
+    {
+        const SceneNetLinkTestBinding client( fixture._manager, NetPeerRole::Client );
+        SW_EXPECT_TRUE( failQuest() ); // 경고가 나면 선언하지 않은 로그라 이 테스트가 진다
+        SW_EXPECT_EQUAL( size_t{ 0 }, fixture._pState->getFlags().getCount() );
+    }
+    const SceneNetLinkTestBinding server( fixture._manager, NetPeerRole::Server );
+    SW_EXPECT_TRUE( failQuest() );
+    SW_EXPECT_EQUAL( 1, fixture._pState->getFlags().getFlag( fixture._world ) );
 }
 
 /** @brief [GameStateFlagScopeTest] 결함: 콘텐츠 규칙과 논리 회로가 넷 클라이언트의 월드 플래그를 썼다. 둘 다 서버의 월드에서만 쓴다 */
