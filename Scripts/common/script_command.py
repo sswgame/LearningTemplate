@@ -131,6 +131,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "serialization-compat-check": CommandEntry("packaging.serialization_compat_check", "저장 형식(꾸미기 스키마 · 상태 배치 · 레코드 형식)을 출시 스냅숏과 견준다 — 출시 뒤 판을 올리지 않은 바뀜은 실패(쿠킹이 먼저 돈다), --fix 는 추론할 수 있는 제거 단계를 적고, accept 는 스냅숏을 쓴다"),
     "server-image": CommandEntry("packaging.server_image", "리눅스 서버 패키지 + 운영 설정을 배포 tar.gz(systemd 유닛)로 묶는다 — 묶을 서버로 -check-config 를 먼저 돌린다"),
     "vscode-extension": CommandEntry("packaging.vscode_extension", "Tools/ 의 VS Code 확장을 테스트 · 패키징(VSIX) · 설치한다 — Node.js · npm 없이 VS Code 안의 Node 로 돈다"),
+    "comment-edit": CommandEntry("source_edit.comment_edit", "주석을 의심 신호(길이 · 날짜 · 이력 · 없는 이름 · 낡음)와 함께 JSON 으로 모으고(collect), 고친 JSON 을 코드 토큰이 그대로일 때만 소스에 쓴다(apply)"),
     "create-kit": CommandEntry("source_edit.create_kit", "키트 뼈대를 만들고 중앙 표에 줄을 더한다(--group <묶음 폴더>). Feature/Online 은 Runtime · Server 로 나뉜 온라인 키트다"),
     "error-text": CommandEntry("source_edit.cpp_rewrites", "Error 를 문장 · 대상으로 펼친 서식(`\"%# (%#)\", e.message(), e.detail()`)을 `\"%#\", e` 로 바꾼다([--dry-run] [경로 …]) — 못 바꾼 자리는 줄과 까닭을 찍는다"),
     "merge-namespaces": CommandEntry("source_edit.cpp_rewrites", "한 파일의 여러 `namespace sw` 블록을 하나로 합친다([--dry-run] [--list] [경로 …]) — 뜻이 바뀌는 틈은 두고 까닭별로 센다"),

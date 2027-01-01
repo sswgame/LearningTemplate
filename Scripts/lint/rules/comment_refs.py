@@ -18,15 +18,13 @@ Scripts/lint/rules/comment_refs.py
 from __future__ import annotations
 
 import bisect
-import io
 import re
-import tokenize
 from pathlib import Path
 from typing import AbstractSet, Callable, Collection, Iterable, Mapping
 
-from common import cpp_text
+from common import comment_text, cpp_text
+from common.comment_text import C_SUFFIXES, CMAKE_SUFFIXES, HASH_LINE_SUFFIXES, PYTHON_SUFFIX, find_comment_spans
 from common.content_layout import LAYOUT, SOURCE
-from common.cpp_text import CPP_TOKEN
 from common.git import run_git_bytes
 from common.project_constants import CONTENT_FOLDERS_FILE
 from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_ROOT
@@ -34,8 +32,7 @@ from common.repo_index import Facts, LintScope, get_repo_digest, list_repo_files
 from lint.lint_rule import LintRule
 
 CLAIM_ROOTS = (SOURCE_ROOT, TEST_ROOT, "Scripts/", "cmake/", "CMakeLists.txt")   # 주석을 판정하는 곳
-CPP_SUFFIXES = (".h", ".cpp", ".inl", ".xxx", ".hlsl", ".hlsli", ".js", ".in")
-HASH_SUFFIXES = (".cmake", ".sh", ".toml", "CMakeLists.txt")
+COMMENT_SUFFIXES = (*C_SUFFIXES, *CMAKE_SUFFIXES, *HASH_LINE_SUFFIXES, PYTHON_SUFFIX)
 DATA_SUFFIXES = (".json",)
 VOCABULARY_SKIP = ("Scripts/lint/rules/comment_refs.py", "Scripts/Test/lint/test_comment_refs.py")
 VOCABULARY_SKIP_NAMES = ("BannedNames.json", "Baseline.json")   # 옛 이름 · 지운 파일을 일부러 적는 표
@@ -51,54 +48,27 @@ OURS_PATTERN = re.compile(r"SW_[A-Z0-9_]*[A-Z0-9]|sw_[a-z0-9_]*[a-z0-9]|gv_\w+|k
 MEMBER_PATTERN = re.compile(r"_?[a-z][A-Za-z0-9]*|k[A-Z][A-Za-z0-9]*")
 TYPE_PATTERN = re.compile(r"\b(enum(?:\s+class|\s+struct)?|class|struct|namespace)\s+(?:SW_\w+\s+)?([A-Z]\w*)\s*(?:final\s*)?(?:\{|:(?!:))")
 WORD_PATTERN = re.compile(r"[A-Za-z_]\w*")
-CMAKE_LINE_PATTERN = re.compile(r'((?:[^#"\\]|\\.|"(?:\\.|[^"\\])*")*)(#.*)?')
 
 
 def _split_comments(path: str, text: str) -> tuple[str, list[tuple[int, str]]]:
     """(주석을 뺀 글, [(줄, 주석 한 줄)]). Python 은 docstring 도 주석이다."""
     list_comment: list[tuple[int, str]] = []
-    if path.endswith(CPP_SUFFIXES):
-        list_code: list[str] = []
-        copied, line, counted = 0, 1, 0
-        for match in CPP_TOKEN.finditer(text):
-            if not match.group(0).startswith(("//", "/*")):
-                continue
-            line += text.count("\n", counted, match.start())
-            counted = match.start()
-            list_comment += [(line + offset, part) for offset, part in enumerate(match.group(0).split("\n"))]
-            list_code.append(text[copied:match.start()])
-            copied = match.end()
-        list_code.append(text[copied:])
-        return " ".join(list_code), list_comment
-    if path.endswith(".py"):
-        list_code = []
-        previous = tokenize.NEWLINE
-        try:
-            for token in tokenize.generate_tokens(io.StringIO(text).readline):
-                if token.type == tokenize.COMMENT or (token.type == tokenize.STRING and previous in (tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT)):
-                    list_comment += [(token.start[0] + offset, part) for offset, part in enumerate(token.string.split("\n"))]
-                else:
-                    list_code.append(token.string)
-                if token.type not in (tokenize.COMMENT, tokenize.NL):
-                    previous = token.type
-        except (tokenize.TokenError, SyntaxError):
-            return text, []   # 문법 오류는 파이썬 자신이 말한다
-        return " ".join(list_code), list_comment
-    if path.endswith(HASH_SUFFIXES):
-        list_code = []
-        for number, row in enumerate(text.split("\n"), 1):
-            match = CMAKE_LINE_PATTERN.fullmatch(row)
-            if match and match.group(2):
-                list_comment.append((number, match.group(2)))
-                list_code.append(match.group(1))
-            else:
-                list_code.append(row)
-        return "\n".join(list_code), list_comment
-    return text, []
+    list_code: list[str] = []
+    copied, line = 0, 1
+    for start, end in find_comment_spans(path, text):
+        code = text[copied:start]
+        line += code.count("\n")
+        list_code.append(code)
+        list_part = text[start:end].split("\n")
+        list_comment += [(line + offset, part) for offset, part in enumerate(list_part)]
+        line += len(list_part) - 1
+        copied = end
+    list_code.append(text[copied:])
+    return " ".join(list_code), list_comment
 
 
-def _is_vocabulary_path(path: str) -> bool:
-    return (path.endswith((*CPP_SUFFIXES, ".py", *HASH_SUFFIXES, *DATA_SUFFIXES)) and not path.startswith(VOCABULARY_SKIP)
+def is_vocabulary_path(path: str) -> bool:
+    return (path.endswith((*COMMENT_SUFFIXES, *DATA_SUFFIXES)) and not path.startswith(VOCABULARY_SKIP)
             and not path.endswith(VOCABULARY_SKIP_NAMES) and LAYOUT.find_path_type(path) != SOURCE)   # 임포트 원본의 JSON 은 받은 데이터라 이름의 출처가 아니다
 
 
@@ -141,7 +111,7 @@ def _find_claims(comments: Iterable[tuple[int, str]]) -> list[list]:
 def extract_facts(path: str, text: str) -> dict:
     code, comments = _split_comments(path, text)
     facts: dict = {"word": sorted(set(WORD_PATTERN.findall(code)))}
-    if path.endswith(CPP_SUFFIXES):
+    if path.endswith(C_SUFFIXES):
         list_type = TYPE_PATTERN.findall(code)
         facts["type"] = sorted({name for _, name in list_type})
         facts["enum"] = sorted({name for category, name in list_type if category.startswith("enum")})
@@ -226,6 +196,12 @@ def _list_ignored(root: Path, list_path: list[str]) -> set[str]:
     return set(output.decode("utf-8").split("\0"))
 
 
+def open_vocabulary(root: Path, list_vocabulary: Iterable[str], want: Iterable[str] = ()) -> Facts:
+    """어휘 파일(`is_vocabulary_path`)의 낱말 · 형식 · 가리킴(`extract_facts`). `comment-edit` 의 없는 이름 신호도 이것을 읽는다."""
+    return open_facts(root, CommentRefsRule.id, [__file__, comment_text.__file__, cpp_text.__file__], list_vocabulary, extract_facts, errors="ignore", want=want,
+                      contribute=fold_tokens, in_processes=True)
+
+
 class CommentRefsRule(LintRule):
     id = "comment-refs"
     group = "참조"
@@ -235,16 +211,12 @@ class CommentRefsRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """커밋 훅은 어휘 파일이 바뀌었을 때만 돈다. 지운 심볼은 바뀌지 않은 파일의 주석을 낡게 하므로 판정은 늘 저장소 전체다."""
-        if not scope.whole_repo and not any(_is_vocabulary_path(path) for path in (*scope.list_file, *scope.list_removed)):
+        if not scope.whole_repo and not any(is_vocabulary_path(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
         list_repo = list_repo_files(self.root)
         # 어휘 파일은 경로만으로 정해져 파일 목록이 그대로인 커밋은 지난번 목록을 꺼낸다(저장소 2 만 2 천 경로를 커밋마다 가리는 데 10 ~ 20 ms 였다, 2026-12-28).
-        list_vocabulary = self.remember(scope, "paths", (get_repo_digest(self.root),), lambda: [path for path in list_repo if _is_vocabulary_path(path)])
-
-        def open_vocabulary(want: Iterable[str]) -> Facts:
-            return open_facts(self.root, self.id, [__file__, cpp_text.__file__], list_vocabulary, extract_facts, errors="ignore", want=want, contribute=fold_tokens, in_processes=True)
-
-        facts = open_vocabulary(())
+        list_vocabulary = self.remember(scope, "paths", (get_repo_digest(self.root),), lambda: [path for path in list_repo if is_vocabulary_path(path)])
+        facts = open_vocabulary(self.root, list_vocabulary)
         # 있는 낱말 · 가리킴과 파일 목록이 그대로면(낱말을 처음 더하거나 마지막 것을 빼지 않은 커밋) 약 30 만 토큰을 다시 훑지 않는다.
         list_missing = [tuple(row) for row in self.remember(scope, "", (facts.digest, get_repo_digest(self.root)), lambda: find_missing(facts.summary, list_repo))]
         # git 의 무시 목록(`.gitignore` 여럿 · `info/exclude` · 전역 설정)은 지문으로 다 담을 수 없어 기억 밖에서 늘 묻는다. 없는 경로가 없으면 git 을 띄우지 않는다.
@@ -252,7 +224,7 @@ class CommentRefsRule(LintRule):
         list_missing = [row for row in list_missing if not (row[1] == "path" and row[3] in set_ignored)]
         if not list_missing:
             return []
-        map_fact = open_vocabulary({row[0] for row in list_missing}).map_fact   # 걸린 때만 — 줄 번호를 낸다
+        map_fact = open_vocabulary(self.root, list_vocabulary, {row[0] for row in list_missing}).map_fact   # 걸린 때만 — 줄 번호를 낸다
         return [f"{path}:{line}: 주석이 가리키는 `{f'{owner}::{name}' if owner else name}` 가 저장소에 없다 — 지금 이름 · 경로로 고치거나 문장을 지운다"
                 f"(예시는 `<이름>`, 일부러 적는 옛 이름은 {KEEP_MARKER})"
                 for path, line, _, owner, name in find_claim_lines(list_missing, map_fact)]

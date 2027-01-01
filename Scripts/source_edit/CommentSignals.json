@@ -1,0 +1,22 @@
+{
+    "_comment": "comment-edit collect 가 주석에 붙이는 의심 신호와 comment-edit apply 가 지키는 표지. _longCharacters: 주석 종류(file 파일 머리말 · doc 문서 주석 · plain 일반)마다 이 글자 수를 넘으면 long. 값은 2027-01-01 트리에서 종류마다 가장 긴 5~15% 가 걸리는 자리다. _outdated: 설명하는 코드 줄 가운데 주석보다 나중에 고친 몫이 lineRatio 를 넘고 days 일 이상 벌어지면 outdated. 파일을 bulkCommitFiles 개 넘게 바꾼 커밋(일괄 개명 · 옮기기)은 세지 않는다. _patterns: 신호 이름 → 정규식(걸린 글을 JSON 에 적는다). date 날짜, decision 사용자 결정 · 커밋 sha 인용, audit 감사 번호, history 예전 모습 · 바꾼 이야기, story 지난 일을 푸는 서술, measure 잰 값. _keepMarkers: 도구가 읽는 표지의 정규식. 고친 글에 같은 표지가 남아 있지 않으면 적용하지 않는다.",
+    "_longCharacters": {"file": 600, "doc": 300, "plain": 200},
+    "_outdated": {"lineRatio": 0.5, "days": 14, "bulkCommitFiles": 200},
+    "_patterns": {
+        "date": "(?<![\\w-])20\\d\\d-(?:0\\d|1[0-2])(?:-[0-3]\\d)?(?![\\w-])",
+        "decision": "사용자(?: (?:결정|지적|지시|요청|승인)| 20\\d\\d-)|\\b(?=[0-9]*[a-f])(?=[a-f]*[0-9])[0-9a-f]{9,40}\\b",
+        "audit": "감사 [A-Z]+\\d*-\\d+",
+        "history": "(?<![가-힣])(?:예전|종전|더는 |더 이상 |옛날|이전 (?:구현|코드|방식|버전)|옛 (?:구현|코드|방식|길|꼴))|(?:바꾸기|고치기|옮기기) 전(?!에)|[가-힣]던 (?:것을|것이|때는|시절)|used to |no longer|previously|formerly",
+        "story": "[가-힣]*(?:이었|있었|없었|걸렸|드러났|깨졌|놓쳤|샜|느렸)다(?=[\\s.,)·」—:]|$)|결함(?:: |\\()",
+        "measure": "\\d[\\d.,]* ?(?:ms|us|µs|ns|초|분|배|%|MB|GB|KB) ?(?:에서|→|이던|였다|이었다|걸렸|들었|줄)|약 \\d[\\d.,]* ?(?:ms|us|µs|ns|배|%|MB)"
+    },
+    "_keepMarkers": [
+        "NOLINT\\w*(?:\\([^)\\n]*\\))?",
+        "clang-format (?:on|off)",
+        "shader-syntax-check: [\\w-]+",
+        "EXPECT-[A-Z-]+: [^\\n]*",
+        "keep-old-name",
+        "\\bnoqa\\b(?:: ?[A-Z]+[0-9]+(?:, ?[A-Z]+[0-9]+)*)?",
+        "\\btype: ignore\\S*"
+    ]
+}
