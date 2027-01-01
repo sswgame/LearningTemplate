@@ -40,6 +40,7 @@ from common.run_process import ProcessResult, run_process
 
 OUTPUT_VARIABLE = "SW_SCRIPT_OUTPUT"   # 이 값이 `full` 이면 로그 파일 없이 모두 표준 출력에 쓴다
 OUTPUT_FULL = "full"
+FIX_HEAD = "  고치기: "
 DIR_LOGS = f"{DIR_BUILD}/Logs"
 MAX_SHOWN_PROBLEMS = 30
 MAX_SHOWN_LENGTH = 1000   # VS Code 터미널은 2,000 자를 넘는 줄에서 링크를 찾지 않는다(terminalLinkParsing.ts)
@@ -127,6 +128,14 @@ def _clip_to_width(text: str, width: int) -> str:
     return text
 
 
+def read_log_problems(path: Path) -> list[Problem]:
+    """명령이 쓴 로그 파일의 문제 줄 — 같은 줄은 한 번만(헤더의 경고는 TU 마다 나온다). 다음 줄이 `고치기:` 면 그 문제에 붙인다."""
+    list_line = path.read_bytes().decode("utf-8", "replace").splitlines() if path.is_file() else []
+    list_problem = (problem._replace(fix=following.removeprefix(FIX_HEAD) if following.startswith(FIX_HEAD) else "")
+                    for line, following in zip(list_line, [*list_line[1:], ""]) if (problem := Problem.parse(line)) is not None)
+    return list(dict.fromkeys(list_problem))
+
+
 class CommandOutput:
     """프로세스의 출력 창구 하나(`output`). 갈래 스레드와 안에서 부른 명령도 바깥 명령의 것을 함께 쓴다."""
 
@@ -146,6 +155,7 @@ class CommandOutput:
         self._log_line_count = 0
         self._lock_file: IO[bytes] | None = None
         self._progress_width = 0
+        self._progress_logged_at = 0.0
         self._path_prefix = ""
         self._has_detail = False
         self._error_count = 0
@@ -217,7 +227,7 @@ class CommandOutput:
             problem = problem._replace(path=self._normalize_path(problem.path))
             has_new_fix = bool(problem.fix) and problem.fix not in self._set_fix
             self._set_fix.add(problem.fix)
-            fix_line = f"\n  고치기: {problem.fix}" if has_new_fix else ""
+            fix_line = f"\n{FIX_HEAD}{problem.fix}" if has_new_fix else ""
             self._error_count += problem.severity == Severity.ERROR
             self._warning_count += problem.severity == Severity.WARNING
             self._write_log(problem.format() + fix_line)
@@ -230,7 +240,10 @@ class CommandOutput:
     def progress(self, done: int, total: int, what: str) -> None:
         with self._lock:
             line = f"[{done}/{total}] {what}"
-            self._write_log(f"[{time.strftime('%H:%M:%S')}] {line}")
+            now = time.monotonic()
+            if done == total or now - self._progress_logged_at >= 1.0:   # 빌드는 줄이 수천 개다 — 로그에는 도는 중인 것만 알게 1 초에 한 줄
+                self._progress_logged_at = now
+                self._write_log(f"[{time.strftime('%H:%M:%S')}] {line}")
             if not self._is_quiet:
                 self._write_screen(line)
             elif self._screen.isatty():

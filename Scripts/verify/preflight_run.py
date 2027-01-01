@@ -21,7 +21,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable, Sequence
 
-from common.command_output import format_duration
+from common.command_output import Problem, Severity, format_duration
 from common.run_process import ExitCode, wait_until
 from verify.verify_record import DEFAULT_DATABASE, compute_stage_p50, open_database
 from verify.stage_context import StageContext, StageFailedError, TimeLimit, make_windows_failure, read_lines
@@ -304,9 +304,10 @@ class PreflightRun:
         """단계 하나. 입력이 마련되지 못했으면 돌지 않고, 지면 끝 줄을 모아 두고 돌아간다(뒤 단계는 제 입력으로 돌지 정한다)."""
         self._enter(stage)
         self._start_limit(stage)
+        started = time.monotonic()
         is_selected = stage in self._selected
         if is_selected and (missing := self._describe_missing(stage)):
-            self.shell.write_line(f"{stage.name} 단계를 돌지 않는다 - 입력 {missing} 이 마련되지 못했다")
+            self.shell.write_step(f"{self._format_position(stage)} {stage.name} 돌지 않음 - 입력 {missing} 이 마련되지 못했다")
             self._blocked.append(stage.name)
             return
         if self._is_in_range(stage):
@@ -329,6 +330,8 @@ class PreflightRun:
                 self._current = None
         elif self._current is not None:
             self._pass(self._current[0], "passed", self._current[1])
+        if is_selected:
+            self._write_stage_end(stage, not list_reason, started)
 
     def _describe_missing(self, user: Stage | Prerequisite | Job) -> str:
         """@p user 의 입력 가운데 마련되지 못한 것의 이름, 없으면 빈 글."""
@@ -366,6 +369,18 @@ class PreflightRun:
             self._prepare(step)
             self._pass_step(record)
 
+    def _format_position(self, stage: Stage) -> str:
+        return f"[{self._selected.index(stage) + 1}/{len(self._selected)}]"
+
+    def _write_stage_end(self, stage: Stage, is_passed: bool, started: float) -> None:
+        """단계 하나가 끝난 줄 — `[3/6] cpu 통과 2분 10초 (지난 p50 2분 02초)`."""
+        if self._dry:
+            return
+        note, time_record = self.shell.stage_notes.get(stage.record or "", ("", stage.record or ""))
+        expected = self._expected.get(time_record)
+        self.shell.write_step(f"{self._format_position(stage)} {stage.name} {'통과' if is_passed else '실패'} {format_duration(time.monotonic() - started)}"
+                              f"{f' (지난 p50 {format_duration(expected)})' if expected else ''}{f' · {note}' if note else ''}")
+
     def _enter(self, stage: Stage) -> None:
         """이 스레드의 줄 머리를 `단계 n/전체 이름` 으로(돌지 않고 입력만 마련하는 단계는 `-`) 하고, 도는 단계면 시작 줄에 지난 p50 을 적는다."""
         index = next((position for position, other in enumerate(self._selected, 1) if other is stage), None)
@@ -379,8 +394,8 @@ class PreflightRun:
         if not self._dry and all(failure.stage != stage.name for failure in read_failures(self.shell.root)):
             self.shell.record_failure(stage.name, "Stage", reason, log=stage.log)
 
-    def _write_final(self, line: str) -> None:
-        """끝 줄 — 앞에 단계 시간 표, 뒤에 실패가 있으면 실패 요약 경로."""
+    def _write_final(self, line: str = "") -> None:
+        """끝 줄 — 로그에 단계 시간 표, 줄 뒤에 실패가 있으면 실패 요약 경로."""
         if not self._dry and self._times:
             self.shell.write_line("단계 시간:")
             for record, result, seconds in self._times:
@@ -388,7 +403,8 @@ class PreflightRun:
                 expected = self._expected.get(time_record)
                 self.shell.write_line(f"  {record:<12} {result:<8} {format_duration(seconds):>10}{f'  (지난 p50 {format_duration(expected)})' if expected else ''}{f'  {note}' if note else ''}")
         count = 0 if self._dry else len(read_failures(self.shell.root))
-        self.shell.write_line(f"{line} · 실패 {count} 건 {FAILURES_TABLE.as_posix()}" if count else line)
+        if line:
+            self.shell.write_result(f"{line} · 실패 {count} 건 {FAILURES_TABLE.as_posix()}" if count else line)
 
     def _stop(self, reason: str) -> RunStop:
         return RunStop(make_windows_failure(reason, self.shell.sha))
@@ -409,7 +425,11 @@ class PreflightRun:
             return
         if not self.shell.run_record_command("verify-history", "ok", self.shell.sha):
             raise self._stop("build/Verify/ok 쓰기")
-        self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{notes})")
+        line = f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{notes})"
+        if any(stage in self._list_after_push for stage in self._selected):   # 뒤에 도는 단계(linux)를 기다리지 않고 push 할 수 있게 지금 낸다
+            self.shell.write_step(line)
+        else:
+            self.shell.write_result(line)
 
     def _run_after_push(self) -> int:
         """WINDOWS_OK 뒤 단계. 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다. 통과한 단계는 그 자리에서 기록을 옮긴다(뒤 단계가 져도 남는다). 떼어 띄운 단계는 기다리지 않는다."""
@@ -430,13 +450,11 @@ class PreflightRun:
             except StageFailedError as failed:
                 self._record_stage_failure(stage, str(failed))
                 list_failure.append(stage.make_failure(str(failed), sha))
-                if not self._dry:
-                    self.shell.write_line(f"== {stage.name} failed - 걸린 {format_duration(time.monotonic() - started)}")
+                self._write_stage_end(stage, False, started)
                 continue
             if stage.record is not None and stage.is_pass_recorded(self.shell):
                 self._pass(stage.record, "passed", started)
-            elif not self._dry:
-                self.shell.write_line(f"== {stage.name} passed - 걸린 {format_duration(time.monotonic() - started)}")
+            self._write_stage_end(stage, True, started)
         if list_stage:
             self.shell.announce("done")
         self._start_background(interruptible=False)
@@ -445,7 +463,7 @@ class PreflightRun:
             self._write_final("\n".join(list_failure))
             return ExitCode.FAILURE
         if options.no_linux:
-            self._write_final("Linux 를 돌리지 않았다(--no-linux)")
+            self._write_final()
             return ExitCode.PASSED
         if not self._dry:
             skipped = "" if any(stage.needs_linux for stage in list_stage) else ", linux 는 단계 기록으로 건너뜀"
@@ -569,11 +587,9 @@ class PreflightRun:
         if self._dry:
             return
         self._times.append((record, result, seconds))
-        note, time_record = self.shell.stage_notes.get(record, ("", record))
-        if result != "skipped":
-            self.shell.write_line(f"== {record} {result} - 걸린 {format_duration(seconds)}{f' ({note})' if note else ''}")
+        _, time_record = self.shell.stage_notes.get(record, ("", record))
         if not self.shell.run_record_command("verify-history", "stage", time_record, "--commit", self.shell.sha, "--result", result, "--seconds", str(int(seconds))):
-            self.shell.write_line(f"단계 시간을 쌓지 못했다({record})")
+            self.shell.write_problems([Problem(f"단계 시간을 쌓지 못했다({record})", severity=Severity.WARNING)])
 
 
 def list_start_names(stages: Sequence[Stage]) -> list[str]:

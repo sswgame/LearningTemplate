@@ -48,10 +48,10 @@ import argparse
 import datetime
 import inspect
 import os
-import sys
 from pathlib import Path
 from typing import IO
 
+from common.command_output import Problem, Severity, output
 from common.script_command import Command, ScriptContext
 from common.run_process import ExitCode, wait_until
 from common.git import list_tree_changes, read_head_commit
@@ -61,7 +61,7 @@ from verify.verify_record import make_ctest_exclude, read_quarantine
 from verify.preflight_run import STOP_POLL_SECONDS, BackgroundStage, PreflightRun, list_start_names
 from verify.stage_context import SHOW_WINDOWS_VARIABLE, PreflightParams, StageContext, make_windows_failure
 from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SERVER, list_stages
-from verify.verify_record import VERIFY_FOLDER, VerifyFailure, reset_failures
+from verify.verify_record import QUARANTINE_TABLE, VERIFY_FOLDER, VerifyFailure, reset_failures
 from common.verify_config import count_memory_jobs, read_verify_number
 from environment_setup.setup import install_pre_commit_hook
 
@@ -122,7 +122,9 @@ def report_last_background(shell: StageContext) -> None:
             shell.write_line(f"[{stage.name}] 앞 실행의 것이 아직 돈다({stage.lock}) - 기다리지 않는다. 이번 것은 잠금을 못 잡고 물러난다")
             continue
         last = stage.read_last_result(shell.root)
-        shell.write_line(f"[{stage.name}] 지난 결과: {last or f'없음({stage.log})'}")
+        # 진 결과는 화면에도 낸다 — 기다리는 사람이 없어 여기서 놓치면 다음 실행까지 모른다
+        write = shell.write_step if last.startswith(f"{stage.result_prefix}FAILED ") else shell.write_line
+        write(f"[{stage.name}] 지난 결과: {last or f'없음({stage.log})'}")
         # 버린 결과(STALE)의 진 줄은 두 커밋이 섞인 트리의 것이라 찍지 않는다 — 이번 실행이 그 단계를 다시 띄운다.
         for line in () if stage.is_stale(last) else stage.list_failed_lines(shell.root):
             shell.write_line(f"[{stage.name}] {line}")
@@ -171,7 +173,7 @@ class PreflightCommand(Command):
                 continue
             lock = hold_verify_lock(root / stage.lock)
             if lock is False:
-                print(f"앞 {stage.name} 이 아직 돈다({stage.lock}) - 물러난다")
+                output.problem(Problem(f"앞 {stage.name} 이 아직 돈다({stage.lock}) - 물러난다"))
                 return ExitCode.USAGE_ERROR
             # 떼어 낸 단계가 ctest 를 돌면 묶음 검증과 같은 슬롯 수 · 격리 표를 쓴다. 표의 문제(지난 만료)는 다음 묶음 검증이 시작에서 알린다.
             options = PreflightParams(stage.last_start, int(read_verify_number("_ctestJobs", root)))
@@ -181,16 +183,16 @@ class PreflightCommand(Command):
             for preset in (RELEASE, SERVER):   # 메모리 추정치가 빠졌으면 갈래 안이 아니라 시작에서 멈춘다
                 count_memory_jobs(preset.preset, ctest_jobs, root)
         except SystemExit as error:
-            print(error)
+            output.problem(Problem(str(error)))
             return ExitCode.USAGE_ERROR
         # 빌드 · 구성 · ctest 는 메인 작업 폴더 하나에서만(공용 vcpkg · 디스크, 사용자 지시 2026-11-12) — 연결된 워크트리는 .git 이 파일이다.
         if (root / ".git").is_file() and not args.dry_run:
-            print(f"워크트리({root})에서 묶음 검증을 시작하지 않는다 — 메인 작업 폴더에서 돌린다(--dry-run 은 된다)")
+            output.problem(Problem(f"워크트리({root})에서 묶음 검증을 시작하지 않는다", fix="메인 작업 폴더에서 돌린다(--dry-run 은 된다)"))
             return ExitCode.USAGE_ERROR
         # 같은 작업 폴더에서 두 검증이 겹치면 구성 · ctest · Changed 결과 폴더를 서로 덮어 가짜 실패가 난다(2026-11-26). OS 파일 잠금이라 프로세스가 죽으면 풀린다.
         lock_file = None if args.dry_run else hold_verify_lock(root / VERIFY_FOLDER / "lock")
         if lock_file is False:
-            print(f"다른 묶음 검증이 이 작업 폴더에서 돌고 있다({VERIFY_FOLDER.as_posix()}/lock) — 그것이 끝난 뒤 돌린다")
+            output.problem(Problem(f"다른 묶음 검증이 이 작업 폴더에서 돌고 있다({VERIFY_FOLDER.as_posix()}/lock)", fix="그것이 끝난 뒤 돌린다"))
             return ExitCode.USAGE_ERROR
         if args.show or read_verify_number("_showWindows", root) != 0:
             os.environ[SHOW_WINDOWS_VARIABLE] = "1"   # 무인 실행의 창 숨김만 끈다(App 의 `MainWindowSubsystem::shouldRenderOffScreen`)
@@ -199,15 +201,15 @@ class PreflightCommand(Command):
         sha = read_head_commit(root)
         list_change = list_tree_changes(root)
         if list_change and not args.dry_run:
-            print("작업 트리가 깨끗하지 않다 — 커밋한 뒤 돌린다(검증한 SHA 와 트리가 달라진다):", *list_change[:MAX_TREE_LINES], sep="\n")
+            output.problem(Problem("\n".join(["작업 트리가 깨끗하지 않다(검증한 SHA 와 트리가 달라진다)", *list_change[:MAX_TREE_LINES]]), fix="커밋한 뒤 돌린다"))
             return ExitCode.USAGE_ERROR
         if list_change:
-            print("[dry] 작업 트리가 깨끗하지 않다 — 실제 실행은 여기서 멈춘다", flush=True)
+            output.data("[dry] 작업 트리가 깨끗하지 않다 — 실제 실행은 여기서 멈춘다")
         if not args.dry_run:
             install_pre_commit_hook(root)
             list_stuck = stop_interruptible_stages(root)
             if list_stuck:
-                print(f"앞 실행이 떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")
+                output.problem(Problem(f"앞 실행이 떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다(build/Verify/*.lock)", fix="그 프로세스를 확인한 뒤 돌린다"))
                 return ExitCode.USAGE_ERROR
 
         shell = StageContext(root, sha, PreflightParams(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record, args.full, args.until), "")
@@ -217,16 +219,16 @@ class PreflightCommand(Command):
             return ExitCode.USAGE_ERROR
         # 강제로 끝난 git 의 찌꺼기 잠금을 먼저 알린다 — 검증이 끝난 뒤의 커밋 · 병합이 거기서 멈춘다. 검증 자체는 막지 않는다.
         if not shell.run_record_command("find-git-locks"):
-            shell.write_line("git 잠금 파일이 남아 있다(위 줄) - 도는 git 이 없으면 py -3 -m Scripts find-git-locks --remove")
+            shell.write_problems([Problem("git 잠금 파일이 남아 있다", severity=Severity.WARNING, fix="도는 git 이 없으면 py -3 -m Scripts find-git-locks --remove")])
         # 격리 표의 테스트를 ctest -E 로 뺀다. 만료가 지났거나 칸이 빠진 표는 검증 실패다(격리가 말없이 늘어지지 않게).
         list_quarantine, list_problem = read_quarantine(root, datetime.date.today())
         if list_problem:
-            for problem in list_problem:
-                shell.write_line(f"  - {problem}")
-            if not args.dry_run:   # 실행기(PreflightRun)가 요약을 비우기 전에 멈추므로 여기서 비우고 적는다
+            if args.dry_run:
+                shell.write_problems(Problem(problem, QUARANTINE_TABLE) for problem in list_problem)
+            else:   # 실행기(PreflightRun)가 요약을 비우기 전에 멈추므로 여기서 비우고 적는다
                 reset_failures(root)
                 shell.record_failures(VerifyFailure.from_quarantine_problems("quarantine", list_problem))
-            shell.write_line(make_windows_failure("quarantine table", sha))
+            shell.write_result(make_windows_failure("quarantine table", sha))
             return ExitCode.FAILURE
         shell.quarantine_exclude = make_ctest_exclude(list_quarantine)
         if shell.quarantine_exclude:
