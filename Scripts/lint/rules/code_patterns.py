@@ -1535,8 +1535,8 @@ class PlatformChainsPart(RulePart):
 # ------------------------------------------------------------------------------
 PATH_ONLY_ROLES = frozenset({AUTOMATION, AUTOSAVE})   # 다른 뜻으로 흔한 낱말 — 경로 꼴만 본다
 PYTHON_STRING_HEAD = re.compile(r"^[rRbBuUfF]*('''|\"\"\"|'|\")")
-FORMAT_TEXT_START = getattr(tokenize, "FSTRING_START", -1)   # 3.12 미만에는 없다(f 글이 STRING 하나다)
-FORMAT_TEXT_PIECE = getattr(tokenize, "FSTRING_MIDDLE", -1)
+FORMAT_TEXT_START = tokenize.FSTRING_START
+FORMAT_TEXT_PIECE = tokenize.FSTRING_MIDDLE
 
 
 def _make_name_patterns(map_name: Mapping[str, str]) -> tuple[frozenset[str], tuple[str, ...]]:
@@ -1574,7 +1574,7 @@ def _find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str,
             if token.type == tokenize.STRING and (head := PYTHON_STRING_HEAD.match(token.string)) is not None:
                 hit = _match_literal(token.string[head.end():len(token.string) - len(head.group(1))], exact, prefixes)
             elif token.type == FORMAT_TEXT_PIECE and previous_type == FORMAT_TEXT_START:
-                # 3.12 부터 f 글은 토막 토큰이다 — 첫 토막의 앞머리만 본다(`{…}` 가 뒤에 오면 이름 그대로인지 모른다)
+                # f 글은 토막 토큰이다 — 첫 토막의 앞머리만 본다(`{…}` 가 뒤에 오면 이름 그대로인지 모른다)
                 hit = next((prefix for prefix in prefixes if token.string.startswith(prefix)), "")
             if hit:
                 list_hit.append((token.start[0], hit))
