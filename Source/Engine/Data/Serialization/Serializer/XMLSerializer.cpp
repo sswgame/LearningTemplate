@@ -883,7 +883,7 @@ namespace sw
             }
         };
 
-        /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 XML 원문입니다. 스칼라는 속성, 구조체 · 목록은 칸 이름의 자식 원소다. */
+        /** @brief 필수 칸 걷기(`PropertyConstraints::collectSourceErrorsIn`)가 읽는 XML 원문입니다. 스칼라는 속성, 구조체 · 목록은 칸 이름의 자식 원소다. */
         struct XMLRequiredSource
         {
             static bool tryGetField( const XMLNode& element, const PropertyInfo& prop, XMLNode& outChild, string& outText, bool& outbText )
@@ -964,11 +964,11 @@ namespace sw
 
         vector<SchemaOrphanValue> listOrphan;
         const SerializeReadResult result = XMLSerializerInternal::readElementSoft( element, pInstance, typeInfo, &listOrphan, nullptr, context );
-        // 필수 칸은 초기값으로 대신하지 않는다(구조체 칸 · 목록 원소 안까지).
-        vector<string> listMissing;
+        // 필수 칸은 초기값으로 대신하지 않고, 겹친 열쇠는 받지 않는다(구조체 칸 · 목록 원소 안까지).
+        SourceContractErrors sourceErrors;
         if ( result != SerializeReadResult::NotParsed )
-            collectMissingRequired( element, typeInfo, listMissing );
-        return { StrictReadResult( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) ).reportResult( params.getSourceName() ), 0 };
+            collectSourceErrors( element, typeInfo, sourceErrors );
+        return { StrictReadResult( typeInfo, result, std::move( listOrphan ), std::move( sourceErrors ) ).reportResult( params.getSourceName() ), 0 };
     }
 
     XMLNode XMLSerializer::findDocumentRoot( const XMLDocument& document, const TypeInfo& typeInfo )
@@ -976,9 +976,9 @@ namespace sw
         return XMLSerializerInternal::findNamedRoot( document, typeInfo._name.c_str() );
     }
 
-    void XMLSerializer::collectMissingRequired( const XMLNode& element, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
+    void XMLSerializer::collectSourceErrors( const XMLNode& element, const TypeInfo& typeInfo, SourceContractErrors& outErrors, const string& prefix )
     {
-        PropertyConstraints::collectMissingRequiredIn<XMLRequiredSource>( element, typeInfo, outListPath, prefix );
+        PropertyConstraints::collectSourceErrorsIn<XMLRequiredSource>( element, typeInfo, outErrors, prefix );
     }
 
     bool XMLSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,

@@ -38,10 +38,10 @@ namespace sw
                     return StrictReadResult( typeInfo, SerializeReadResult::NotParsed, {}, {} );
                 vector<SchemaOrphanValue> listOrphan;
                 const SerializeReadResult result = JSONSerializer::readObject( root, pInstance, typeInfo, &listOrphan, nullptr, context ) == FieldReadResult::Read ? SerializeReadResult::Read : SerializeReadResult::Rejected;
-                // 필수 칸은 초기값으로 대신하지 않는다.
-                vector<string> listMissing;
-                JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                return StrictReadResult( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) );
+                // 필수 칸은 초기값으로 대신하지 않고, 겹친 열쇠는 받지 않는다.
+                SourceContractErrors sourceErrors;
+                JSONSerializer::collectSourceErrors( root, typeInfo, sourceErrors );
+                return StrictReadResult( typeInfo, result, std::move( listOrphan ), std::move( sourceErrors ) );
             }
 
             /**
@@ -580,14 +580,15 @@ namespace sw
             }
         };
 
-        /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 JSON 원문입니다. 칸은 멤버 하나이고 글 값만 빈 이름 판정을 받는다. */
+        /** @brief 원문 걷기(`PropertyConstraints::collectSourceErrorsIn`)가 읽는 JSON 원문입니다. 칸은 멤버 하나이고, 글 값과 수 · 불리언(열쇠)만 글로 준다. */
         struct JSONRequiredSource
         {
             static bool tryGetField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& outbText )
             {
                 outValue = object.get( prop._name.c_str() );
-                outbText = outValue.isValid() && outValue.isString();
-                outText  = outbText ? outValue.asString() : string();
+                outbText = outValue.isValid() && outValue.isObject() == false && outValue.isArray() == false && outValue.isNull() == false;
+                outText  = outbText == false ? string() : outValue.isString() ? outValue.asString()
+                                                                              : outValue.describe();
                 return outValue.isValid();
             }
             static bool hasBody( const JSONValue& value ) { return value.isValid(); }
@@ -655,9 +656,9 @@ namespace sw
         return { read.reportResult( params.getSourceName() ), 0 };
     }
 
-    void JSONSerializer::collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
+    void JSONSerializer::collectSourceErrors( const JSONValue& object, const TypeInfo& typeInfo, SourceContractErrors& outErrors, const string& prefix )
     {
-        PropertyConstraints::collectMissingRequiredIn<JSONRequiredSource>( object, typeInfo, outListPath, prefix );
+        PropertyConstraints::collectSourceErrorsIn<JSONRequiredSource>( object, typeInfo, outErrors, prefix );
     }
 
     bool JSONSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,

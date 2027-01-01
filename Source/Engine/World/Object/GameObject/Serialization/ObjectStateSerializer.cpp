@@ -77,21 +77,21 @@ namespace sw
             };
 
             /**
-             * @brief 상태 글에서 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)의 경로를 모읍니다. 읽지 못하는 글은 빈 목록이다(역직렬화가 알린다).
-             * @details 컴포넌트 목록 원소는 런타임 타입의 칸으로 본다(`XMLSerializer` · `JSONSerializer::collectMissingRequired`).
+             * @brief 상태 글에서 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)과 겹친 열쇠의 경로를 모읍니다. 읽지 못하는 글은 빈 목록이다(역직렬화가 알린다).
+             * @details 컴포넌트 목록 원소는 런타임 타입의 칸으로 본다(`XMLSerializer` · `JSONSerializer::collectSourceErrors`).
              *          형식은 문서를 여는 법만 가른다 — 빠짐 · 빈 이름 판정은 `PropertyConstraints::isRequiredValueMissing` 하나다.
              */
             template <typename TSerializer>
-            static vector<string> collectMissingRequired( const TypeInfo& typeInfo, string_view stateText, string& outObjectName )
+            static SourceContractErrors collectSourceErrors( const TypeInfo& typeInfo, string_view stateText, string& outObjectName )
             {
-                vector<string> listMissing;
+                SourceContractErrors sourceErrors;
                 if constexpr ( std::is_same_v<TSerializer, JSONSerializer> )
                 {
                     JSONDocument document;
                     if ( document.tryParse( stateText ) == false || document.getRoot().isObject() == false )
-                        return listMissing;
+                        return sourceErrors;
                     const JSONValue root = document.getRoot();
-                    JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
+                    JSONSerializer::collectSourceErrors( root, typeInfo, sourceErrors );
                     const JSONValue name = root.get( GameObject::kNameKey );
                     outObjectName        = name.isValid() && name.isString() ? name.asString() : string{};
                 }
@@ -99,26 +99,26 @@ namespace sw
                 {
                     XMLDocument document;
                     if ( document.parse( stateText ) == false )
-                        return listMissing;
+                        return sourceErrors;
                     const XMLNode root = document.getRoot();
-                    XMLSerializer::collectMissingRequired( root, typeInfo, listMissing );
+                    XMLSerializer::collectSourceErrors( root, typeInfo, sourceErrors );
                     const utf8* const pName = root.findAttribute( GameObject::kNameKey );
                     outObjectName           = pName != nullptr ? string( pName ) : string{};
                 }
-                return listMissing;
+                return sourceErrors;
             }
 
             /**
-             * @brief 합친 상태 글(프리팹 기반 + override · 변형)에서 빠졌거나 빈 필수 칸을 오류로 알립니다. 하나라도 있으면 false 입니다.
+             * @brief 합친 상태 글(프리팹 기반 + override · 변형)에서 빠졌거나 빈 필수 칸과 겹친 열쇠를 오류로 알립니다. 하나라도 있으면 false 입니다.
              * @details 씬 · 프리팹 · 되돌리기의 텍스트 로드(XML · JSON)가 모두 이 자리를 지난다. override 는 일부 칸만 적으므로 원소마다 보지 않고 합친 뒤에 본다.
              */
             template <typename TSerializer>
-            static bool reportMissingRequiredOnLoad( const TypeInfo& typeInfo, string_view stateText )
+            static bool reportSourceErrorsOnLoad( const TypeInfo& typeInfo, string_view stateText )
             {
-                string         objectName;
-                vector<string> listMissing = collectMissingRequired<TSerializer>( typeInfo, stateText, objectName );
-                // 모르는 칸 · 읽지 못한 값은 상태 읽기가 따로 다룬다 — 여기서는 빠진 필수 칸만 엄격한 읽기와 같은 로그로 알린다.
-                return StrictReadResult( typeInfo, SerializeReadResult::Read, {}, std::move( listMissing ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
+                string               objectName;
+                SourceContractErrors sourceErrors = collectSourceErrors<TSerializer>( typeInfo, stateText, objectName );
+                // 모르는 칸 · 읽지 못한 값은 상태 읽기가 따로 다룬다 — 여기서는 원문 오류(필수 칸 · 겹친 열쇠)만 엄격한 읽기와 같은 로그로 알린다.
+                return StrictReadResult( typeInfo, SerializeReadResult::Read, {}, std::move( sourceErrors ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
             }
 
             /**
@@ -815,7 +815,7 @@ namespace sw
 
         // 필수 칸은 합친 상태 글(프리팹 기반 + override · 변형)에서 읽기 전에 본다 — 빠지거나 빈 이름이면 오브젝트를 건드리지 않고 실패다.
         // XML · JSON 이 이 한 자리를 지난다(형식은 문서를 여는 법만 가른다). 떠 둔 상태의 복원(`restore`)은 보지 않는다.
-        if ( bRequireComplete && ObjectStateSerializerInternal::reportMissingRequiredOnLoad<TSerializer>( *pTypeInfo, text ) == false )
+        if ( bRequireComplete && ObjectStateSerializerInternal::reportSourceErrorsOnLoad<TSerializer>( *pTypeInfo, text ) == false )
             return ObjectStateSerializerInternal::reportSourceOnFailure( false, *pGameObject, context );
 
         // 저작 로드(씬 · 프리팹 파일)는 모르는 속성 · 자식을 거절한다. 칸 이름을 바꾼 뒤 옛 이름이 남은 파일이 기본값으로 조용히 읽히면 안 된다(JSON 읽기와 같은 판정).

@@ -152,13 +152,13 @@ namespace sw
             {
                 const TypeInfo& type = *CultureInfo::StaticType();
                 CultureInfo     info;
-                // 엄격한 `deserialize` 는 로그로 알린다. 여기는 소프트로 모으고 필수 칸을 따로 본 뒤 한 글로 옮긴다(엄격 읽기와 같은 판정).
+                // 엄격한 `deserialize` 는 로그로 알린다. 여기는 소프트로 모으고 원문 오류(필수 칸 · 겹친 열쇠)를 따로 본 뒤 한 글로 옮긴다(엄격 읽기와 같은 판정).
                 vector<SchemaOrphanValue> listOrphan;
                 const SerializeReadResult softResult = XMLSerializer::deserialize( &info, type, element, SerializeReadParams::soft( listOrphan ) )._result;
-                vector<string>            listMissing;
+                SourceContractErrors      sourceErrors;
                 if ( softResult != SerializeReadResult::NotParsed )
-                    XMLSerializer::collectMissingRequired( element, type, listMissing );
-                const StrictReadResult read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
+                    XMLSerializer::collectSourceErrors( element, type, sourceErrors );
+                const StrictReadResult read( type, softResult, std::move( listOrphan ), std::move( sourceErrors ) );
                 if ( read.isRead() == false )
                 {
                     return unexpected( Error{ Error::Type::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", info._code }

@@ -17,6 +17,13 @@ namespace sw
 {
     struct TypeInfo;
 
+    /** @brief 원문 걷기(`PropertyConstraints::collectSourceErrorsIn`)가 찾는, 읽은 값만 보고는 알 수 없는 오류입니다. */
+    struct SourceContractErrors
+    {
+        vector<string> _listMissing{};     ///< 빠졌거나 빈 필수 칸의 경로(`_listBone[2]._parentIndex`)
+        vector<string> _listRepeatedKey{}; ///< 앞 원소 · 항목과 열쇠가 같은 자리의 경로와 열쇠(`_listBone[2]._name="spine"`)
+    };
+
     /**
      * @class StrictReadResult
      * @brief 엄격한 읽기 하나의 결과입니다. 문제가 하나도 없을 때만 읽은 것입니다.
@@ -25,13 +32,14 @@ namespace sw
     class [[nodiscard]] SW_API StrictReadResult
     {
     public:
-        StrictReadResult( const TypeInfo& typeInfo, SerializeReadResult result, vector<SchemaOrphanValue> listOrphan, vector<string> listMissing );
+        StrictReadResult( const TypeInfo& typeInfo, SerializeReadResult result, vector<SchemaOrphanValue> listOrphan, SourceContractErrors sourceErrors );
 
-        /** @brief 본문을 읽었고, 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸이 없으면 true 입니다. */
+        /** @brief 본문을 읽었고, 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸 · 겹친 열쇠가 없으면 true 입니다. */
         [[nodiscard]] bool isRead() const noexcept;
         /**
          * @brief 문제를 모두 오류 로그로 알리고 `isRead()` 를 돌려줍니다. @p sourceName 은 어느 파일 · 오브젝트인지입니다.
-         * @details 로그 id: 본문을 못 읽음 `Serialization.NotRead`, 모르는 칸 · 읽지 못한 값 `Serialization.OrphanValue`, 빠졌거나 빈 필수 칸 `Serialization.RequiredMissing`.
+         * @details 로그 id: 본문을 못 읽음 `Serialization.NotRead`, 모르는 칸 · 읽지 못한 값 `Serialization.OrphanValue`, 빠졌거나 빈 필수 칸 `Serialization.RequiredMissing`,
+         *          겹친 열쇠 `Serialization.RepeatedKey`.
          *          범위 밖 값 하나가 다른 문제를 삼키지 않게 끝까지 알린다.
          */
         [[nodiscard]] bool report( string_view sourceName ) const;
@@ -46,7 +54,7 @@ namespace sw
     private:
         const TypeInfo*           _pTypeInfo;
         vector<SchemaOrphanValue> _listOrphan;
-        vector<string>            _listMissing; ///< 빠졌거나 빈 필수 칸의 경로(`_listBone[2]._parentIndex`)
+        SourceContractErrors      _sourceErrors;
         SerializeReadResult       _result;
     };
 } // namespace sw
