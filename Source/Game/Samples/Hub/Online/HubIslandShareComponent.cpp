@@ -292,7 +292,7 @@ namespace sw
                 UserContentUploadRequest request;
                 request._type = _contentType;
                 director.captureIsland( request._bytes );
-                if ( request._bytes.size() > static_cast<size_t>( pClient->getServiceClient()->getLimits()._maxUserContentBytes ) )
+                if ( request._bytes.size() > static_cast<size_t>( GameInstanceSubsystem::getSubsystem<OnlineSessionSubsystem>().getServiceClient().getLimits()._maxUserContentBytes ) )
                 {
                     // shortcut: 요청 하나 · 레코드 하나(서버 설정 `_maxUserContentBytes`)에 드는 섬만 올린다, 바꾼 청크가 많은 섬을 올려야 하면 조각 올리기(요청 · 레코드 여럿)로 올린다
                     _replyState->refuse( EnumNameCache::getEnumName( UserContentResult::TooLarge ) );

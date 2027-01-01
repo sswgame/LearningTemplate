@@ -116,8 +116,9 @@ SW_TEST_CASE( OnlineServerConfigTest, LimitsAreReadAndRefusedOutOfRange )
 {
     const auto loads = []( const utf8* pLimit, sw::OnlineServerConfig& outConfig )
     {
-        const sw::string text = sw::test::OnlineRuntimeFixture::withBaseSettings( sw::string( R"({ "_mapKit": {}, "_limit": )" ) + pLimit + " }" );
-        return sw::ConfigReader::readConfigJSON( outConfig, text, "online config" );
+        sw::string settings( R"({ "_mapKit": {}, "_limit": )" );
+        settings.append( pLimit ).append( " }" );
+        return sw::ConfigReader::readConfigJSON( outConfig, sw::test::OnlineRuntimeFixture::withBaseSettings( settings ), "online config" );
     };
     sw::OnlineServerConfig config;
     SW_REQUIRE_TRUE( loads( R"({ "_maxRequestBytes": 131072, "_maxUserContentBytes": 98304 })", config ) );

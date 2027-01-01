@@ -260,7 +260,7 @@ namespace sw
         if ( result.isOk() || isCollectingWallet() == false )
             return;
         // 모으는 중으로 남으면 모르는 장비가 들어와도 지갑을 다시 청하지 않는다. 캐시는 그동안의 변경까지 이미 들어 있다
-        SW_LOG_WARNING( "[Economy] 지갑의 다음 쪽을 받지 못해 모으던 지갑을 버립니다(오류 %#)", result._errorCode );
+        SW_LOG_WARNING_ID( "EconomyClient.WalletPageFailed", "지갑의 다음 쪽을 받지 못해 모으던 지갑을 버립니다(오류 %#)", result._errorCode );
         _walletPages = EconomyWalletReply{};
     }
 

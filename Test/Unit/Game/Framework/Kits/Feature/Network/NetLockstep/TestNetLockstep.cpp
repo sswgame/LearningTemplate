@@ -1045,6 +1045,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackInputWithAForeignShapeIsMalformed )
     {
         SW_EXPECT_TRUE( session.advanceFrame( 0 ) );
     }
-    SW_EXPECT_EQUAL( RollbackDesc{}._inputDelay - 1, session.getConfirmedFrame() ); // 지연 프레임까지만 안다}
+    SW_EXPECT_EQUAL( RollbackDesc{}._inputDelay - 1, session.getConfirmedFrame() ); // 지연 프레임까지만 안다
+}
 
 SW_TEST_FILE_END()

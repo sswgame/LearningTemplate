@@ -160,7 +160,7 @@ SW_TEST_CASE( UserContentServiceTest, EntryRules )
         SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, anonymous.upload( anonymous._authorClient )._errorCode );
     }
     UserContentFixture fixture( makeConfig() );
-    SW_EXPECT_EQUAL( kMaxBytes, fixture._authorClient.getServiceClient()->getLimits()._maxUserContentBytes ); // 접속 때 서버가 알린 값이다
+    SW_EXPECT_EQUAL( kMaxBytes, fixture._rig._clients.getClient( 0 ).getLimits()._maxUserContentBytes ); // 접속 때 서버가 알린 값이다(먼저 붙은 올린 계정)
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.upload( fixture._authorClient, 0 )._errorCode );
     const OnlineResult<UserContentUploadReply> unknownType = fixture.upload( fixture._authorClient, 64, "hide_seek_map" );
     SW_EXPECT_EQUAL( OnlineError::kOk, unknownType._errorCode );

@@ -11,6 +11,7 @@
 #include "Core/Math/SecureRandom.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Time/Clock.h"
 
 #include "Engine/Network/Session/NetSessionSubsystem.h"
@@ -757,8 +758,9 @@ namespace sw
             return NetHandleResult::Handled; // 뒤 조각이 남았다
         if ( view.size() < sizeof( uint32 ) )
             return NetHandleResult::Malformed;
-        const size_t viewBytes   = view.size() - sizeof( uint32 );
-        const uint32 actionCount = ByteOrderCodec::readUint32( view.data() + viewBytes );
+        const size_t viewBytes = view.size() - sizeof( uint32 );
+        ByteReader   reader( view.data() + viewBytes, sizeof( uint32 ) );
+        const uint32 actionCount = reader.readUint32();
         if ( actionCount > static_cast<uint32>( std::numeric_limits<int32>::max() ) )
             return NetHandleResult::Malformed;
         view.resize( viewBytes );

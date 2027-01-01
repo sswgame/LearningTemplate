@@ -76,7 +76,7 @@ namespace sw
     {
         if ( result.isOk() || _statePages._nextEventID.empty() )
             return;
-        SW_LOG_WARNING( "[LiveOps] 열린 이벤트의 다음 쪽을 받지 못해 이전 목록을 둡니다(오류 %#)", result._errorCode );
+        SW_LOG_WARNING_ID( "LiveOpsClient.StatePageFailed", "열린 이벤트의 다음 쪽을 받지 못해 이전 목록을 둡니다(오류 %#)", result._errorCode );
         _statePages = LiveOpsStateReply{};
     }
 
