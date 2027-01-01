@@ -34,6 +34,7 @@ FILE_RUNTIME_RENDER_QUALITY = "Config/Engine/RenderQuality.json"
 DIR_AUTOMATION = "Automation"                                    # 자동화 실행 산출물(`<Bin>/Automation`)
 DIR_BUILD = "build"
 DIR_BUILD_ENV = DIR_BUILD + "/Environment"                     # configure 가 만드는 기계별 환경 파일
+PINNED_TREE_FOLDER_NAME = "sw-pinned-tree"                     # 사용자 임시 폴더 아래 검증이 고정한 트리(`verify/pinned_tree.py`). `clean-workspace` 는 지우지 않는다
 DIR_CACHE_NAME = "Cache"                                       # 폴더 이름
 DIR_CACHE = DIR_BUILD + "/" + DIR_CACHE_NAME                   # 소스 트리(프로젝트 루트 기준)
 # 프로젝트 상태: 지우면 잃는다(에디터 상태 · 파일 세션 복구 기록 · 받은 원본 저장소 · 검증 이력). 에디터 상태는 도킹 · 레이아웃 · 캔버스 · 테마 · gv 프리셋이고 사람이 쓰는 설정(Config/)과 나눈다.

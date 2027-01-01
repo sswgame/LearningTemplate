@@ -130,6 +130,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "sort-pack-manifest": CommandEntry("assets.pack_files", "팩 매니페스트(*.pack.xml)의 <Data> 줄을 owner(없으면 앞) · GUID 순으로 다시 놓는다"),
     "clangd-db": CommandEntry("environment_setup.workspace_care", "clangd 컴파일 DB(build/compile_commands.json)를 프리셋 DB 에서 유니티 묶음을 펼쳐 만든다"),
     "clean-dev-caches": CommandEntry("environment_setup.workspace_care", "개발 캐시(DDC 버킷 · TidyCache · ShaderSyntaxCache · IncludeIndexCache)를 DevConfig._cacheEviction 의 나이 · 상한으로 정리한다(LRU, 연 파일은 건너뜀) — --dry-run 은 셈만"),
+    "clean-workspace": CommandEntry("environment_setup.clean_workspace", "합쳐진 워크트리 · 로컬 갈래와 이 저장소의 도구가 남긴 임시 폴더의 목록 · 크기를 낸다 — --remove 를 주면 지운다"),
     "commit-message": CommandEntry("environment_setup.commit_message", "커밋 메시지 양식(첫 줄 요약 + 원인: → 조치: → 결과: → 같은 결함:)을 본다 — git commit-msg 훅이 부른다"),
     "find-git-locks": CommandEntry("environment_setup.workspace_care", "강제로 끝난 git 이 남긴 빈 잠금 파일(index.lock 등)을 찾는다 — --remove 는 연 프로세스가 없는 빈 것만 지운다"),
     "setup": CommandEntry("environment_setup.setup", "개발 PC 설치 입구 — 도구체인 탐색 · 캐시, git 훅, 프리셋 대조(--install: LLVM · vcpkg · RenderDoc · numpy 받기, --platform web|android|all: 플랫폼 SDK 받기)"),

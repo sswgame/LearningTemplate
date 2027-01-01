@@ -25,6 +25,8 @@ from common.config_file import require_table  # noqa: E402  표 머리 확인은
 from common.project_paths import get_project_root  # noqa: E402
 from common.verify_config import read_verify_number  # noqa: E402  Verify.json 읽기는 Scripts 의 한 곳
 
+SCRATCH = tempfile.TemporaryDirectory(prefix="swhooktest-", ignore_cleanup_errors=True)
+tempfile.tempdir = SCRATCH.name   # 사례의 `mkdtemp` 는 모두 이 아래에 생기고 끝날 때 함께 지워진다. 전에는 실행마다 이름 없는 tmp 폴더가 수십 개 남았다
 TABLE = json.loads((HOOK_FOLDER / "HookRules.json").read_text(encoding="utf-8"))
 MAIN_TREE = hook_policy.PROJECT_ROOT
 WORKTREE = "D:/Projects/Personal/LT-wt/x"

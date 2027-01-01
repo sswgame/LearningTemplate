@@ -19,9 +19,10 @@ from pathlib import Path
 from typing import Sequence
 
 from common.git import read_head_commit, run_git, run_git_or_raise
+from common.project_constants import PINNED_TREE_FOLDER_NAME
 from verify.verify_record import list_stage_input_changes
 
-PINNED_TREE_FOLDER = Path(tempfile.gettempdir()) / "sw-pinned-tree"   # 그 아래 메인 작업 폴더마다 하나(경로 해시). 메인 작업 폴더 안에 두면 build · Tools 경로 규칙(`rewrite_command` · `ResultCache`)과 코드 색인에 섞인다
+PINNED_TREE_FOLDER = Path(tempfile.gettempdir()) / PINNED_TREE_FOLDER_NAME   # 그 아래 메인 작업 폴더마다 하나(경로 해시). 메인 작업 폴더 안에 두면 build · Tools 경로 규칙(`rewrite_command` · `ResultCache`)과 코드 색인에 섞인다
 
 
 def find_pinned_tree(main_root: Path) -> Path:

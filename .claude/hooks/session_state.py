@@ -123,7 +123,7 @@ def _list_finished_worktree_roots(state_dir: str) -> set[str]:
     return roots
 
 
-def _list_worker_paths(state_dir: str) -> list[str]:
+def list_worker_paths(state_dir: str) -> list[str]:
     """도는 작업자들이 지시문으로 받았거나 손댄 경로(소문자). 다른 세션의 작업자가 쓰는 워크트리도 지우라고 알리면 안 되므로 모든 세션의 표지를 본다."""
     return sorted({path.lower() for marker in _read_worker_markers(Path(state_dir), "worker-") for path in marker.get("paths", [])})
 
@@ -144,7 +144,7 @@ def read_branch_stat(folder: str, rules: dict) -> list[int]:
     return [path.stat().st_size if path.is_file() else -1 for path in paths] + [(git_folder / "worktrees").stat().st_mtime_ns if (git_folder / "worktrees").is_dir() else 0]
 
 
-def _has_own_commit(git_folder: Path, branch: str) -> bool:
+def has_own_commit(git_folder: Path, branch: str) -> bool:
     """이 갈래에서 커밋을 만든 적이 있는가. 갓 만든 갈래와 빨리감기로 main 을 받기만 한 갈래도 통합 갈래의 조상이라 "합쳐진" 것으로 보인다.
     커밋 그래프로는 가르지 못해(빨리감기로 합쳐진 갈래의 제 커밋도 통합 갈래의 첫 부모 줄에 있다) reflog 에서 커밋을 만든 줄을 찾는다. reflog 가 없으면 모르는 것이라 거짓이다."""
     try:
@@ -179,7 +179,7 @@ def list_merged_worktree_roots(folder: str, rules: dict) -> list[list[str]]:
                 branch, sha = line.split(" ", 1)
                 merged.setdefault(branch, (sha, target))
     git_folder = _find_git_folder(folder)
-    return [[branch, path, *merged[branch]] for branch, path in candidates if branch in merged and _has_own_commit(git_folder, branch)]
+    return [[branch, path, *merged[branch]] for branch, path in candidates if branch in merged and has_own_commit(git_folder, branch)]
 
 
 def _name_worktree(entry: list) -> str:
@@ -190,7 +190,7 @@ def pick_leftover_worktree_roots(merged: list, state_dir: str, known: set) -> li
     """@p merged(`list_merged_worktree_roots`) 가운데 이 문맥에 아직 알리지 않았고, 손댄 작업자가 끝났다는 기록이 있고, 도는 작업자의 경로에 없는 것.
     작업자는 단계마다 커밋해 단계 사이에 트리가 깨끗하므로 깨끗하다는 것으로는 쓰는 중인지 가르지 못한다. 누가 썼는지 모르는 워크트리는 알리지 않는다: 도는 작업자의 것을
     지우게 하는 쪽이 남은 것을 놓치는 쪽보다 해롭다. 경로는 앞머리로 견준다(지시문의 `…/fix에서` 처럼 조사가 붙은 경로도 그 폴더로 본다)."""
-    finished, busy_paths = _list_finished_worktree_roots(state_dir), _list_worker_paths(state_dir)
+    finished, busy_paths = _list_finished_worktree_roots(state_dir), list_worker_paths(state_dir)
     folders = [(entry, entry[1].replace("\\", "/").lower()) for entry in merged if _name_worktree(entry) not in known]
     return [entry for entry, folder in folders if folder in finished and not any(busy.startswith(folder) for busy in busy_paths)]
 
