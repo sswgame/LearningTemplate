@@ -14,7 +14,7 @@ Scripts/assets/asset_guid.py
   표와 산출물의 어긋남은 `import-outputs` 가 찾는다.
 - `--fix` 는 조용히 새 GUID 를 만들지 않는다: `.meta` 를 잃은 파일은 HEAD 의 같은 `.meta` 에 있던 GUID 를 되살리고, 짝 잃은 `.meta` 는 원본을 내용(HEAD 의 블롭 해시)
   · 이름으로 찾아 다시 붙인다. 붙일 곳이 하나로 정해지지 않으면 오류다. 새 GUID 는 정체성이 처음 생기는 파일과 복사본에만 준다.
-- 커밋 훅(린트 규칙 `assets` 의 identity 갈래, `lint/rules/reference_rules.py`): 바뀐 파일과 그 짝의 짝 없음, 새 GUID 와 인덱스의 겹침(정체성 색인 `repo_index`), 그리고 HEAD 에 있던
+- 커밋 훅(`check-content` 의 identity 갈래, `verify/check_content.py`): 바뀐 파일과 그 짝의 짝 없음, 새 GUID 와 인덱스의 겹침(정체성 색인 `repo_index`), 그리고 HEAD 에 있던
   경로의 GUID 가 바뀐 것(한 커밋에서 같은 경로를 지우고 다시 만들었다 — 내용 바꾸기는 GUID 를 지킨다)을 막는다. 저장소 전체는 `asset-ids` 가 본다.
 """
 
@@ -197,10 +197,15 @@ def find_import_source_content_id(source_id: str) -> str:
     return _find_under_domain(source_id, IMPORT_SOURCE_DOMAIN)
 
 
+def is_compressed_source(head: bytes) -> bool:
+    """임포트 원본의 앞부분 @p head 가 압축해 둔 것의 머리인가."""
+    return head.startswith(_COMPRESSED_MAGIC)
+
+
 def read_source_bytes(path: Path) -> bytes:
     """임포트 원본의 바이트. 압축해 둔 원본(`App --compress-sources`)은 풀어서 준다 — C++ `AssetSourceLocator::readBytes`. 스크립트는 원본을 이것으로만 연다."""
     data = path.read_bytes()
-    if not data.startswith(_COMPRESSED_MAGIC):
+    if not is_compressed_source(data):
         return data
     try:
         from compression import zstd
@@ -232,7 +237,7 @@ def restore_source(path: Path) -> bool:
     """압축해 둔 원본을 제자리에서 날 파일로 되돌린다. 이미 날 파일이면 False. 깨졌으면 ValueError 이고 파일은 그대로다."""
     with path.open("rb") as file:
         head = file.read(_COMPRESSED_HEADER.size)
-    if not head.startswith(_COMPRESSED_MAGIC):
+    if not is_compressed_source(head):
         return False
     content = read_source_bytes(path)
     if _fnv1a32(content) != _COMPRESSED_HEADER.unpack(head)[-1]:

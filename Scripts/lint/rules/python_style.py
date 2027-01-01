@@ -11,13 +11,10 @@ Scripts/lint/rules/python_style.py
 from __future__ import annotations
 
 import ast
-import io
 import re
-import tokenize
 from typing import Any, Iterable, Iterator, Mapping, Sequence
 
 from common.command_output import Problem
-from common.project_constants import MINIMUM_PYTHON_VERSION
 from common.project_paths import SCRIPT_TEST_ROOT
 from common.repo_index import LintScope, expand_facts, fold_facts, list_repo_files, open_facts
 from lint.lint_rule import LintRule
@@ -115,21 +112,6 @@ def _find_node_problems(node: ast.AST) -> Iterator[tuple[int, str]]:
             yield node.lineno, "환경 변수에 기본값을 주지 않는다 — 없으면 `None` 으로 가르거나 멈춘다"
 
 
-def _find_new_string_syntax(text: str) -> Iterator[tuple[int, str]]:
-    """3.12 부터 읽는 f-string — 바꿈 칸 안의 바깥 따옴표 · 역슬래시 · 주석, 한 겹 따옴표 안의 줄 바꿈. `ast.parse` 는 `feature_version` 을 주어도 받는다(3.11 에서 돌면 파싱이 먼저 진다)."""
-    list_quote: list[str] = []   # 열린 f-string 의 따옴표(바깥부터)
-    for token in tokenize.generate_tokens(io.StringIO(text).readline):
-        type_name = tokenize.tok_name[token.type]
-        if type_name == "FSTRING_END":
-            list_quote.pop()
-            continue
-        list_outer = list_quote[:-1] if type_name == "FSTRING_MIDDLE" else list_quote   # 가장 안쪽의 글 토막은 바꿈 칸 밖이다
-        if list_outer and (type_name == "COMMENT" or "\\" in token.string or any(quote in token.string or len(quote) == 1 and "\n" in token.string for quote in list_outer)):
-            yield token.start[0], f"Python {'.'.join(map(str, MINIMUM_PYTHON_VERSION))} 이 읽지 못하는 f-string 이다 — 바꿈 칸의 식을 변수로 뺀다"
-        if type_name == "FSTRING_START":
-            list_quote.append(token.string.lstrip("fFrR"))
-
-
 def _find_form_problems(tree: ast.Module, list_node: list[ast.AST], text: str) -> list[tuple[int, str]]:
     """파일 하나의 (줄, 까닭) 목록."""
     if not tree.body:
@@ -140,7 +122,6 @@ def _find_form_problems(tree: ast.Module, list_node: list[ast.AST], text: str) -
     if not any(isinstance(node, ast.ImportFrom) and node.module == "__future__" and node.names[0].name == "annotations" for node in tree.body):
         list_problem.append((1, "`from __future__ import annotations` 가 없다"))
     list_problem += _find_annotation_problems(list_node)
-    list_problem += _find_new_string_syntax(text)
     list_path_import: list[int] = []
     list_path_call: list[int] = []
     for node in list_node:
@@ -275,15 +256,14 @@ class PythonStyleRule(LintRule):
         for clean in ("", head, head + "class A:\n    def run(self, path: str, *rest: int) -> None: ...\n    @staticmethod\n    def make(name: str) -> str: ...\n",
                       head + 'import os, tarfile\nos.path.normpath("a")\ntarfile.open(path)\npath.open("rb")\nstatus.dwLength = 1\nMatrix3 = list\npath.read_text(encoding="utf-8")\nos.environ.get("X")\n',
                       head + "import os\n# pathlib 은 호출마다 5 ms 더 든다\nos.path.join(a, b)\n", head + "class ConfigError(SystemExit): ...\nraise ConfigError(1)\n",
-                      head + 'f"{a[\'b\']:#x} {{\\n}} #\\n {b:{c}} {\'#\' * 3}"\nf"""{a["b"]}\n{c}"""\nio.TextIOWrapper(raw, "utf-8")\n'):
+                      head + 'io.TextIOWrapper(raw, "utf-8")\n'):
             assert find_form(clean) == [], (clean, find_form(clean))
         for bad, word in (("def run(path): ...\n", "path, 반환"), ("class A:\n    def run(self): ...\n", "반환"), ("def run(*rest) -> None: ...\n", "rest"),
                           ("from typing import Iterator, Optional\n", "Optional"), ("import os\nos.path.join(a, b)\n", "pathlib"), ("from os.path import join\n", "pathlib"),
                           ("raise SystemExit(1)\n", "CommandError"), ("path.read_text()\n", "encoding"), ('path.write_text("a")\n', "encoding"), ("open(path)\n", "encoding"),
                           ('path.open("w")\n', "encoding"), ('os.environ.get("X", "1")\n', "기본값"), ("def (\n", "읽지 못한다"),
                           ("binDir = 1\n", "snake_case"), ("def run(appPath: str) -> None: ...\n", "snake_case"), ("self.bClean = True\n", "snake_case"),
-                          ("io.TextIOWrapper(raw)\n", "encoding"), ('f"{a["b"]}"\n', "읽지 못"), ('f"{f"a"}"\n', "읽지 못"), ("f\"{'\\n'.join(a)}\"\n", "읽지 못"),
-                          ('f"""{a  # c\n}"""\n', "읽지 못"), ('f"{a\n}"\n', "읽지 못")):
+                          ("io.TextIOWrapper(raw)\n", "encoding")):
             list_problem = find_form(head + bad)
             assert len(list_problem) == 1 and word in list_problem[0][1], (bad, list_problem)
         assert len(find_form("import json\n")) == 2

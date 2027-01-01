@@ -1,5 +1,5 @@
 <LocalizationProject name="hub_dev" sourceCulture="en">
-	<!-- 허브 개발 무대(`dev/game`)의 화면 글. 배포 프로젝트(game 의 hub)는 개발 전용을 가리키지 않아(lint assets) 표를 따로 둔다. Hub 모듈의 Client/Dev 가 올린다.
+	<!-- 허브 개발 무대(`dev/game`)의 화면 글. 배포 프로젝트(game 의 hub)는 개발 전용을 가리키지 않아(check-content) 표를 따로 둔다. Hub 모듈의 Client/Dev 가 올린다.
 	     기대는 hub 프로젝트의 수집 규칙(`assetRules`)을 함께 쓰고, 그 표에 있는 키는 다시 모으지 않는다. -->
 	<cultures>
 		<item>ko</item>

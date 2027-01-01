@@ -129,7 +129,7 @@ namespace sw
          * @details 공용 도메인(`common` · `engine`)의 에셋을 게임마다 다르게 쓰면서 파일을 베끼지 않는 자리다(언리얼 팩 우선순위 · Composite Data Table). 비면 층이 없다.
          */
         PROPERTY()
-        vector<DataPath> _listAssetLayer{}; ///< 경로 형식이라 참조 검사(`lint assets`)가 옛 위치를 잡는다
+        vector<DataPath> _listAssetLayer{}; ///< 경로 형식이라 참조 검사(`check-content`)가 옛 위치를 잡는다
 
         PROPERTY()
         DataPath _assetRemap; ///< 조건에 따라 다른 파일을 읽는 경로 교체 표(`AssetRemap`)입니다. 없으면 바꾸지 않습니다

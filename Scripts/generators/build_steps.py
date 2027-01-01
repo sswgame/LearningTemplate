@@ -113,7 +113,7 @@ class AssetReferenceFieldListCommand(Command):
     """
     리플렉션 파서가 대상마다 쓴 칸 목록(`AssetReferenceFields.list`, `<이름>\t<대상>\t<쓰임>` 줄)을 경로 칸 표(`common.project_constants.FILE_ASSET_REFERENCE_FIELD_TABLE`, `build/` 아래)로 모은다.
 
-    - 표는 빌드 생성물이라 커밋하지 않는다. 커밋 전 린트(`Scripts/assets/asset_reference_scan.py`)와 `move-asset` 은 마지막 빌드의 표를 읽고, 워크트리는 메인 작업 폴더의 것을 읽는다.
+    - 표는 빌드 생성물이라 커밋하지 않는다. 커밋 전 검사(`Scripts/assets/asset_reference_scan.py`)와 `move-asset` 은 마지막 빌드의 표를 읽고, 워크트리는 메인 작업 폴더의 것을 읽는다.
     - 표는 주인(`CONTENT_OWNER` — 엔진은 빈 글, 게임은 `game:<폴더>`)별이다. 한 구성은 게임 하나만 지으므로 이 구성이 짓는 주인의 줄만 갈아 끼우고 나머지는 그대로 둔다.
       저장소에서 지운 게임(`Source/Game/Samples/<폴더>` 없음)의 줄은 아무 구성도 다시 짓지 않으므로 여기서 뺀다.
     - 낡음은 `App --check-asset-refs` 가 리플렉션과 표를 대조해 잡는다. 내용이 같으면 쓰지 않는다.

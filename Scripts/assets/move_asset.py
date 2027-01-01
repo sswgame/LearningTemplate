@@ -102,7 +102,7 @@ LEFTOVER_SUFFIX = (".xml", ".json", ".material", ".md", ".txt", ".cpp", ".h", ".
 # 시나리오 이름을 고치는 글 파일 — 문서(.md)는 사람이 읽고 고친다(남은 목록에 찍힌다). `Tools/` 의 우리 확장(launch-args)은 자바스크립트다.
 SCENARIO_NAME_SUFFIX = (".cpp", ".h", ".inl", ".py", ".cmake", ".json", ".xml", ".sh", ".js")
 SCENARIO_NAME_FILE = ("CMakeLists.txt",)
-# 옮기기가 문자열 리터럴을 고치는 코드 폴더. 고치기 전용이라 없는 참조 검사(lint assets · ToolCheckAssetRefs)는 이 목록을 보지 않는다(테스트의 가짜 경로가 걸린다).
+# 옮기기가 문자열 리터럴을 고치는 코드 폴더. 고치기 전용이라 없는 참조 검사(check-content · ToolCheckAssetRefs)는 이 목록을 보지 않는다(테스트의 가짜 경로가 걸린다).
 # 공유 규칙 파일(AssetReferenceFields.json)에 두지 않는다: C++ 짝(에디터 옮기기)은 소스를 고치지 않아 이 칸을 읽을 일이 없는데, 설정 읽기가 엄격해 칸을 더하면 C++ 형식에도 칸이 생긴다.
 REWRITE_ONLY_CODE_FOLDERS = (SOURCE_ROOT, TEST_ROOT, "Scripts/")
 # C++ 은 `cpp_text.CPP_TOKEN` 으로 리터럴을 고른다. 파이썬 삼중 따옴표(독스트링)는 설명 글이라 고치지 않는다.

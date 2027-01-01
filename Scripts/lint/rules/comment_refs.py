@@ -208,7 +208,7 @@ class CommentRefsRule(LintRule):
     group = "참조"
     blocks = "주석의 백틱이 가리키는데 저장소에 없는 이름 · 경로"
     why_not_type = "주석 글이 가리키는 것은 컴파일러가 보지 않는다"
-    result_inputs = (CONTENT_FOLDERS_FILE,)   # `LAYOUT` 이 에셋 id 를 이 표로 낸다. 표의 주인은 assets 규칙이라 `inputs` 가 아니라 판에만 넣는다
+    result_inputs = (CONTENT_FOLDERS_FILE,)   # `LAYOUT` 이 에셋 id 를 이 표로 낸다. 표의 주인은 check-content 라 `inputs` 가 아니라 판에만 넣는다
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         """커밋 훅은 어휘 파일이 바뀌었을 때만 돈다. 지운 심볼은 바뀌지 않은 파일의 주석을 낡게 하므로 판정은 늘 저장소 전체다."""

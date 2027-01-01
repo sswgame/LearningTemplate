@@ -775,16 +775,20 @@ class VerifyRecordTest(unittest.TestCase):
         self.assertEqual(list_rerun("Scripts/Test/packaging/test_build_package.py", None), ["changed", "gpu-release", "linux"], "다른 폴더의 자체 테스트도 빌드를 다시 돌리지 않는다")
         self.assertIn("linux", list_rerun("Scripts/verify/linux_verify.py", None))
         self.assertIn("build", list_rerun("Scripts/verify/shipping_check.py", None), "`preflight shipping-check` 가 부른다")
+        rerun = list_rerun("Scripts/verify/check_content.py", None)
+        self.assertIn("build", rerun, "린트와 단계의 갈래가 부른다")
+        self.assertFalse({"changed", "gpu-release", "load", "linux", "periodic"} & set(rerun), rerun)
         self.assertEqual(list_rerun("Scripts/verify/__init__.py", None), list_record, "패키지 표지는 가리지 않는다")
 
-    def test_only_verify_folder_runs_verify_commands(self) -> None:
-        """`_read_stage_scripts` 는 Scripts/verify 의 코드만 따라간다. 그 폴더의 명령을 다른 폴더의 스크립트나 CMake(빌드 · ctest 항목)가 부르게 되면 그 단계의 입력을 놓치므로 여기서 진다
+    def test_only_known_callers_run_verify_commands(self) -> None:
+        """`_read_stage_scripts` 는 `COMMAND_CALLERS` 의 코드만 따라간다. Scripts/verify 의 명령을 다른 스크립트나 CMake(빌드 · ctest 항목)가 부르게 되면 그 단계의 입력을 놓치므로 여기서 진다
         (그때는 부르는 쪽을 뿌리에 더한다)."""
         root = get_project_root()
         names = "|".join(re.escape(name) for name, entry in COMMANDS.items() if entry.module.startswith("verify."))
         literal, cmake_call = re.compile(rf"""["'](?:{names})["']"""), re.compile(rf"""(?:Scripts"?[\s;]+|sw_run_scripts_command\(\s*)(?:{names})\b""")
-        list_script = [path for path in list_tracked_files(root, "Scripts/*.py") if not path.startswith((verify_record.VERIFY_SCRIPT_FOLDER, SCRIPT_TEST_ROOT))]
-        list_found = [path for path in list_script if path != "Scripts/common/script_command.py" and literal.search((root / path).read_text(encoding="utf-8"))]
+        list_script = [path for path in list_tracked_files(root, "Scripts/*.py") if not path.startswith((*verify_record.COMMAND_CALLERS, SCRIPT_TEST_ROOT))]
+        set_name_table = {"Scripts/common/script_command.py", "Scripts/lint/lint_rule.py"}   # 이름만 적고 띄우지 않는다(명령 표 · 제 명령으로 도는 규칙의 표)
+        list_found = [path for path in list_script if path not in set_name_table and literal.search((root / path).read_text(encoding="utf-8"))]
         for path in list_tracked_files(root, "*.cmake", "*CMakeLists.txt"):
             list_code = [line.split("#")[0] for line in (root / path).read_bytes().decode("utf-8", "replace").splitlines()]
             list_found += [path] if any(cmake_call.search(line) for line in list_code) else []

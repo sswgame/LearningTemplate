@@ -105,7 +105,7 @@ class Reference:
 def find_field_table(project_root: Path) -> Path | None:
     """
     빌드가 만든 경로 칸 표 — 이 체크아웃의 `build/` 에 없으면 메인 작업 폴더의 것(워크트리는 빌드하지 않는다). 둘 다 없으면 None.
-    생성기의 키를 바꾸기 전 빌드가 남긴 표는 없는 것이다. 묶음 검증의 `lint --all` 은 첫 빌드 전에 돌아, 옛 표에서 멈추면 키를 바꾼 묶음의 첫 실행이 늘 진다.
+    생성기의 키를 바꾸기 전 빌드가 남긴 표는 없는 것이다. 묶음 검증의 `check-content` 는 첫 빌드 전에도 돌아, 옛 표에서 멈추면 키를 바꾼 묶음의 첫 실행이 늘 진다.
     """
     def is_current(table_path: Path) -> bool:
         return table_path.is_file() and read_table_owners(table_path.read_text(encoding="utf-8")) is not None
@@ -714,12 +714,12 @@ def find_working_tree_reference_problems(project_root: Path) -> list[Problem]:
 # ------------------------------------------------------------------------------
 class AssetIdsCommand(Command):
     """
-    에셋 정체성(GUID) 명령 — 판정 · 고치기는 `asset_guid.py`, 린트 갈래는 `lint/rules/reference_rules.py` 의 `identity` 다.
+    에셋 정체성(GUID) 명령 — 판정 · 고치기는 `asset_guid.py`, 검사는 `verify/check_content.py` 의 `identity` 갈래다.
 
       py -3 -m Scripts asset-ids              # 작업 트리 검사(결함을 찍는다)
       py -3 -m Scripts asset-ids --fix        # 없는 GUID 를 만들고, 짝 잃은 .meta 를 다시 붙이고, 복사본에 새 GUID 를 준다
       py -3 -m Scripts asset-ids --redirect <지울 id> <남길 id>  # 두 에셋을 합친다 — 지울 쪽 참조가 남길 쪽으로 풀리는 줄을 리다이렉트 표에 적는다
-      py -3 -m Scripts asset-ids --rewrite-references  # 곁 .meta 가 있는 에셋을 경로로 적은 참조(린트 assets 가 알리는 자리)를 guid: 로 고쳐 쓴다
+      py -3 -m Scripts asset-ids --rewrite-references  # 곁 .meta 가 있는 에셋을 경로로 적은 참조(`check-content` 가 알리는 자리)를 guid: 로 고쳐 쓴다
     """
 
     name = "asset-ids"

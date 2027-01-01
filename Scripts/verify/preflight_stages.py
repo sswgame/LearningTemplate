@@ -146,20 +146,25 @@ class AppStartup(Prerequisite):
 APP_STARTUP = AppStartup()
 
 
+def _run_content_check(shell: StageContext, log: str) -> bool:
+    """콘텐츠 폴더 규칙(`check_content.py`)을 저장소 전체로 본다."""
+    return shell.run_logged("check-content", [*SCRIPTS, "check-content"], f"{LOG_FOLDER}/{log}", 20, exit_name="check-content") == 0
+
+
 @dataclass(frozen=True)
-class AssetReferenceLint(Prerequisite):
-    """빌드가 만든 경로 칸 표로 에셋 참조를 다시 본다. 함께 도는 `lint --all` 은 첫 빌드 전이라 표가 없거나 옛 꼴이면 참조 검사를 건너뛰므로, 빌드 뒤에는 표가 있어야 한다."""
+class CheckedContent(Prerequisite):
+    """빌드가 만든 경로 칸 표로 콘텐츠를 다시 본다. 단계와 함께 뜨는 `ContentCheckJob` 은 첫 빌드 전이라 표가 없거나 옛 꼴이면 참조 검사를 건너뛰므로, 빌드 뒤에는 표가 있어야 한다."""
 
     inputs = (RELEASE,)
 
     def prepare(self, shell: StageContext) -> None:
         if not shell.options.dry_run and find_field_table(shell.root) is None:
             raise StageFailedError(f"{RELEASE_PRESET} 빌드 뒤에도 {FILE_ASSET_REFERENCE_FIELD_TABLE} 가 없거나 옛 꼴이다")
-        if shell.run_logged("lint assets", [*SCRIPTS, "lint", "assets", "--all"], f"{LOG_FOLDER}/assets.log", 20, exit_name="lint") != 0:
-            raise StageFailedError("lint assets")
+        if not _run_content_check(shell, "content.log"):
+            raise StageFailedError("check-content")
 
 
-ASSET_REFERENCES = AssetReferenceLint()
+CHECKED_CONTENT = CheckedContent()
 
 
 # ------------------------------------------------------------------------------
@@ -172,6 +177,15 @@ class LintJob(Job):
 
     def run(self, shell: StageContext) -> bool:
         return shell.run_logged("lint --all", [*SCRIPTS, "lint", "--all"], f"{LOG_FOLDER}/lint.log", 20, exit_name="lint") == 0
+
+
+class ContentCheckJob(Job):
+    """콘텐츠만 바꾼 묶음은 build 를 건너뛰므로 린트처럼 늘 돈다. 표를 빌드한 뒤의 검사는 `CheckedContent` 가 한다."""
+
+    name = "check-content"
+
+    def run(self, shell: StageContext) -> bool:
+        return _run_content_check(shell, "content-standing.log")
 
 
 class CacheEvictJob(Job):
@@ -346,7 +360,7 @@ class ExtensionTestsJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 바뀐 소스의 묶음 밖 컴파일(뒤에서) · 에셋 참조 린트 → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ Debug 빌드(테스트 없음) ‖ 셰이더 굽기 → App 기동 확인(임포트 · 굽기 · 기동이 지면 Release App 으로 도는 것을 돌리지 않는다) → changed 의 팩 굽기 ‖ WGSL 표본 쿠킹.
+    """lint --all · check-content · clean-dev-caches(뒤에서) ‖ Release 빌드 → 바뀐 소스의 묶음 밖 컴파일(뒤에서) · 콘텐츠 검사 → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ Debug 빌드(테스트 없음) ‖ 셰이더 굽기 → App 기동 확인(임포트 · 굽기 · 기동이 지면 Release App 으로 도는 것을 돌리지 않는다) → changed 의 팩 굽기 ‖ WGSL 표본 쿠킹.
     컴파일만 하는 갈래(배포 · Debug)는 굽기 앞에서 띄워 굽는 동안 겹친다(셰이더를 넓게 바꾼 묶음의 굽기는 10 분을 넘는다). 겹친 빌드는 코어 토큰 하나를 나눠 쓴다(`StageContext._share_build_tokens`). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
     --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.separate` · `build.startup` · `build.import` · `build.shaderwarm` · `build.shipping` · `build.packs` · `build.wgslsample` · `build.debug`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `verify_record.read_skip_decision`). lint 는 빠르니 늘 다시 돈다."""
@@ -355,8 +369,8 @@ class BuildStage(Stage):
     time_limit = "_preflightBuildSeconds"
     last_start = "build"
     record = BUILD_RECORD
-    standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, SeparateCompileJob(), ASSET_REFERENCES, IMPORTED, ShippingBuildJob(), DebugBuildJob(), WARMED_SHADERS, APP_STARTUP, PackCookJob(), WgslSampleCookJob())
+    standing_jobs = (LintJob(), ContentCheckJob(), CacheEvictJob())   # lint 와 콘텐츠 검사는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
+    steps = (RELEASE, SeparateCompileJob(), CHECKED_CONTENT, IMPORTED, ShippingBuildJob(), DebugBuildJob(), WARMED_SHADERS, APP_STARTUP, PackCookJob(), WgslSampleCookJob())
 
 
 class WebStage(Stage):

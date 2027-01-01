@@ -1775,8 +1775,8 @@ class CodePatternsRule(LintRule):
                     "어느 리터럴이 도메인 이름인지 · 문서를 읽는 파일이 로더인지 가공 코드인지는 형식이 말하지 못한다")
     tables = ("",)
     # 플랫폼 폴더 목록은 빌드 규칙에서 읽는다. domainNames 갈래도 ContentFolders.json 을 읽지만 입력으로 선언하지 않는다(lint-shape: 표 하나는 규칙 하나의 입력,
-    # 주인은 assets). 그래서 표만 바꾼 커밋의 바뀐 범위 실행은 이 갈래를 다시 돌리지 않는다
-    # shortcut: 선언 없는 입력, assets 규칙이 예외 표를 갖게 되면 이 갈래를 그쪽으로 옮긴다
+    # 주인은 check-content). 그래서 표만 바꾼 커밋의 바뀐 범위 실행은 이 갈래를 다시 돌리지 않는다
+    # shortcut: 선언 없는 입력, check-content 가 참조의 예외 표를 갖게 되면 이 갈래를 그쪽으로 옮긴다
     inputs = (PLATFORM_FOLDER_RULE.as_posix(),)
     caches_inspect = True
     result_inputs = (CONTENT_FOLDERS_FILE,)   # domainNames 갈래가 읽는다(위 shortcut). 결과 캐시의 판에는 넣는다

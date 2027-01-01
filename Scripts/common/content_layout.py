@@ -31,7 +31,7 @@ from common.key_tables import GoldenMetaKey
 #   Content/game/<게임>/dlc/<이름>/resource/x   dlc/<이름>/x
 #
 # 배치는 게임마다 하나다(`get_content_layout( root, game )`) — `game/…` · `dlc/…` id 는 그 게임 안에서만 뜻이 있다. 게임 목록은 `list_game_names` 이고,
-# 게임을 주지 않으면 빌드가 고른 게임(`GAME_NAME`)이다. 경로만 보는 검사(린트 assets 의 자리 · 모양)는 모든 게임의 배치(`list_content_layouts`)로 본다.
+# 게임을 주지 않으면 빌드가 고른 게임(`GAME_NAME`)이다. 경로만 보는 검사(check-content 의 자리 · 모양)는 모든 게임의 배치(`list_content_layouts`)로 본다.
 # C++ `AssetPaths`(생성 헤더 `ContentRoots.gen.h`, `generators/config_headers.py`)와 같은 표 · 같은 규칙이다.
 # ------------------------------------------------------------------------------
 AUTHORED, SOURCE, DEVELOPMENT = "authored", "source", "development"
@@ -192,7 +192,7 @@ class ContentLayout:
 
 
 def list_game_names(root: Path) -> tuple[str, ...]:
-    """게임 이름(이름 차례) — 게임 프리셋 `Config/Game/<게임>.json` 의 파일 줄기다. 게임을 더하는 곳은 프리셋과 콘텐츠 폴더뿐이고(짝은 린트 assets 가 본다) 이름 목록을 따로 적지 않는다."""
+    """게임 이름(이름 차례) — 게임 프리셋 `Config/Game/<게임>.json` 의 파일 줄기다. 게임을 더하는 곳은 프리셋과 콘텐츠 폴더뿐이고(짝은 check-content 가 본다) 이름 목록을 따로 적지 않는다."""
     return tuple(sorted(path.stem for path in (root / DIR_RUNTIME_GAME_PRESET).glob("*.json")))
 
 

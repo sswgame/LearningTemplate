@@ -161,7 +161,7 @@ class LintRuleTest(unittest.TestCase):
         with mock.patch.object(LintRule, "__subclasses__", return_value=[type(rule) for rule in map_rule.values()]):
             counter = lint_rule.count_definition_users.__wrapped__()
         for path, name, list_expected in (("Scripts/common/cpp_text.py", "find_function_spans", []), ("Scripts/common/cpp_text.py", "find_gap_list", ["cpp-style"]),
-                                          ("Scripts/common/content_layout.py", "find_scenario_uses", ["feature-refs"]), ("Scripts/common/config_file.py", "wrap_long_line", ["assets"]),
+                                          ("Scripts/common/content_layout.py", "find_scenario_uses", ["feature-refs"]), ("Scripts/common/config_file.py", "wrap_long_line", ["check-content"]),
                                           ("Scripts/common/cpp_text.py", "strip_comments_and_strings", [])):
             with self.subTest(path=path, name=name), mock.patch.object(lint_rule, "find_changed_definitions", return_value=frozenset({name})), \
                     mock.patch.object(lint_rule, "count_definition_users", return_value=counter):
@@ -283,7 +283,7 @@ class CachedReadRule(LintRule):
 
 
 class ReadBoundRepeatTest(unittest.TestCase):
-    def find_problems(self, rule_class: type[LintRule]) -> tuple[LintRule, list[str]]:
+    def find_problems(self, rule_class: type[LintRule]) -> tuple[LintRule, list[Problem]]:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             run_fixture_git(root, "init", "-q")
@@ -302,7 +302,7 @@ class ReadBoundRepeatTest(unittest.TestCase):
     def test_reading_evaluation_is_counted_for_every_probe(self) -> None:
         """첫 견본에서는 캐시에서 받아 열지 않아도, 다른 견본에서는 스테이지 밖 파일을 읽는 것이다."""
         _, list_problem = self.find_problems(CachedReadRule)
-        self.assertEqual([line.split("'")[1] for line in list_problem], ["Source/b.h", "Source/c.h"], list_problem)
+        self.assertEqual([problem.message.split("'")[1] for problem in list_problem], ["Source/b.h", "Source/c.h"], list_problem)
 
 
 class BlobReadsTest(unittest.TestCase):
