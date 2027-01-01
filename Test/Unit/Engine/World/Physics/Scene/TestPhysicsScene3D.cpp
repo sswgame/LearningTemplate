@@ -1044,10 +1044,10 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
 }
 
 /**
- * @brief [PhysicsCharacterTest] 캡슐 키 줄이기는 다음 물리 프레임에 캐릭터를 다시 짓지 않고 판정 캡슐만 낮추고, 지은 반 높이 칸은 그대로 둔다
+ * @brief [PhysicsCharacterTest] 캡슐 높이 조정은 까닭마다 더해지고, 다음 물리 프레임에 캐릭터를 다시 짓지 않고 판정 캡슐만 바꾸고, 지은 반 높이 칸은 그대로 둔다
  * @details 예전에는 늪에 빠진 캐릭터의 캡슐이 지면에 남아 빠진 몸 위 허공도 맞았다(키를 바꾸려면 반 높이 칸을 고쳐 캐릭터를 다시 지어야 했다). 변이: `bResize` 를 빼면 반 높이가 그대로라 첫 단언이 진다.
  */
-SW_TEST_CASE( PhysicsCharacterTest, HeightReductionShortensTheCapsuleInPlace )
+SW_TEST_CASE( PhysicsCharacterTest, HeightOffsetResizesTheCapsuleInPlace )
 {
     using Internal = PhysicsScene3DTestInternal;
     GameObjectManager manager;
@@ -1059,12 +1059,20 @@ SW_TEST_CASE( PhysicsCharacterTest, HeightReductionShortensTheCapsuleInPlace )
     const float32 authored = pWalker->getHalfHeight();
     const float32 before   = pWalker->getScaledCapsule()._halfHeight;
 
-    pWalker->setHeightReduction( 0.4f );
+    pWalker->setHeightOffset( CharacterHeightSource::Sink, -0.4f );
     manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_NEAR( before - 0.2f, pWalker->getScaledCapsule()._halfHeight, 1.0e-4f );
     SW_EXPECT_EQUAL( authored, pWalker->getHalfHeight() ); // 지은 칸은 그대로
 
-    pWalker->setHeightReduction( 0.0f );
+    // 굽을 신은 채 늪에서 나오면 굽의 높이만 남는다 — 까닭 하나의 0 이 다른 까닭의 값을 지우지 않는다.
+    pWalker->setHeightOffset( CharacterHeightSource::FootLift, 0.1f );
+    manager.update( GameSeconds{ Internal::kFrame } );
+    SW_EXPECT_NEAR( before - 0.15f, pWalker->getScaledCapsule()._halfHeight, 1.0e-4f );
+    pWalker->setHeightOffset( CharacterHeightSource::Sink, 0.0f );
+    manager.update( GameSeconds{ Internal::kFrame } );
+    SW_EXPECT_NEAR( before + 0.05f, pWalker->getScaledCapsule()._halfHeight, 1.0e-4f );
+
+    pWalker->setHeightOffset( CharacterHeightSource::FootLift, 0.0f );
     manager.update( GameSeconds{ Internal::kFrame } );
     SW_EXPECT_NEAR( before, pWalker->getScaledCapsule()._halfHeight, 1.0e-4f );
 }

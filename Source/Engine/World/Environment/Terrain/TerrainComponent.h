@@ -17,6 +17,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
+#include "Engine/Rendering/Graphics/View/PrimitiveRenderFlags.h"
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/World/Environment/Terrain/TerrainLayerRule.h"
 #include "Engine/World/Environment/Terrain/TerrainMeshBuilder.h"

@@ -346,6 +346,27 @@ namespace sw
         return pItem != nullptr ? _content._visuals.findVisual( pItem->_visualID ) : nullptr;
     }
 
+    bool AppearanceDatabase::canBodyWear( const hashed_string& itemID, const hashed_string& bodyVisual ) const
+    {
+        const ItemDef* const       pItem   = requireItemCatalog().find( itemID );
+        const ItemVisualDef* const pVisual = pItem != nullptr ? _content._visuals.findVisualForBody( pItem->_visualID, bodyVisual ) : nullptr;
+        const ItemVisualDef* const pBody   = _content._visuals.findVisual( bodyVisual );
+        if ( pVisual == nullptr || pBody == nullptr )
+            return true;
+        for ( const BodyChannelLayerDef& layer : pVisual->_listBodyChannel )
+        {
+            if ( layer._bRequired == false )
+                continue;
+            for ( const AppearancePartDef& part : pBody->_listPart )
+            {
+                const SharedAssetRef<BodyShapeSet> shapes = part._bodyShapes.load();
+                if ( shapes != nullptr && shapes->isUnsupported( layer._name ) )
+                    return false;
+            }
+        }
+        return true;
+    }
+
     void AppearanceDatabase::collectSocketPrefabs( vector<hashed_string>& outListPrefab ) const
     {
         outListPrefab.clear();
@@ -713,7 +734,7 @@ namespace sw
         const hashed_string*           pBody    = VectorUtil::findIf( merged._listBody, [this]( const hashed_string& body )
         {
             const ItemVisualDef* pVisual = _content._visuals.findVisual( body );
-            return pVisual != nullptr && pVisual->_bAdultOnly;
+            return pVisual != nullptr && pVisual->_bAdultOnly != SW_FALSE;
         } );
         if ( bProfile == false && pBody == nullptr )
             return;

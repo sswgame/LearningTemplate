@@ -330,6 +330,20 @@ namespace sw
                 }
             }
 
+            /** @brief 보이는 장비가 몸의 움직임에 하는 일(덮는 셋 · 끼는 몽타주)을 슬롯 표 순서로 모읍니다. 숨겨진 장비는 몸 채널처럼 빠진다. */
+            static void collectMotions( const vector<Entry>& listEntry, ResolvedAppearance& outValue )
+            {
+                for ( const Entry& entry : listEntry )
+                {
+                    if ( entry._bHidden == SW_TRUE || entry._pVisual == nullptr )
+                        continue;
+                    const ItemVisualDef& visual = *entry._pVisual;
+                    if ( visual._motionSet.empty() && visual._equipMontage.empty() )
+                        continue;
+                    outValue._listMotion.push_back( ResolvedAppearance::EquipmentMotion{ entry._owner, entry._itemID, visual._motionSet.getKey(), visual._equipMontage } );
+                }
+            }
+
             /**
              * @brief 꾸미기 값을 적용합니다. 슬라이더와 색은 모프, 본 비율, 머티리얼에 적용하고, 고르기는 변형과 외형에, 부착은 소켓 부착물에 적용합니다. @p ownerIndex 는 그 주인의 항목입니다.
              * @details 몸(주인이 빔)의 고르기 외형은 매개변수 이름을 주인으로 하는 새 항목이 된다. 아이템의 고르기 외형은 같은 주인으로 @p outListExtraVisual 에 담겨 나온다.
@@ -538,9 +552,10 @@ namespace sw
                 const bool            bHitOff    = entry._pRequest != nullptr && VectorUtil::contains( entry._pRequest->_listDetachedPart, part._name );
                 const optional<int32> breakIndex = part._breakStage.empty() ? optional<int32>{} : visual.findDamageStageIndex( part._breakStage );
                 const bool            bStageOff  = breakIndex.has_value() && stageIndex >= *breakIndex;
-                if ( bHitOff && part.isBreakable() == false )
+                const bool            bBreakable = part.getBreakMode() != AppearanceBreakMode::None;
+                if ( bHitOff && bBreakable == false )
                     addTrace( outValue, AppearanceTraceStep::Damage, entry._owner, "part '%#' is not breakable - detach request ignored", part._name.c_str() );
-                const bool bDetached = part.isBreakable() && ( bHitOff || bStageOff );
+                const bool bDetached = bBreakable && ( bHitOff || bStageOff );
                 if ( bDetached == false )
                     return false;
                 ResolvedDetachedPart detached;
@@ -550,6 +565,9 @@ namespace sw
                 detached._asset            = part._asset;
                 detached._impulse          = part._breakImpulse;
                 detached._placement        = placement;
+                detached._breakMode        = part.getBreakMode();
+                detached._severRegion      = part._severRegion;
+                detached._breakStrain      = part._breakStrain;
                 detached._bFromDamageStage = bHitOff ? SW_FALSE : SW_TRUE;
                 outValue._listDetachedPart.push_back( detached );
                 addTrace( outValue, AppearanceTraceStep::Damage, entry._owner, "part '%#' broke off (%#)", part._name.c_str(), bHitOff ? "hit" : "damage stage" );
@@ -600,6 +618,7 @@ namespace sw
                 resolved._layer        = part._layer;
                 resolved._lodDetail    = part._lodDetail;
                 resolved._lodDropLevel = part._lodDropLevel;
+                resolved._renderFlags  = part._renderFlags;
                 resolved._bDeforms     = part.canDeform() ? SW_TRUE : SW_FALSE;
                 resolved._state        = entry._state;
                 resolved._placement    = placement;
@@ -1110,6 +1129,7 @@ namespace sw
         Internal::emitDecisions( spec, listDecision, outResolved );
         Internal::applyBodyChannels( database, spec, listEntry, outResolved );
         Internal::applyChannelMaterials( listEntry, outResolved );
+        Internal::collectMotions( listEntry, outResolved );
         Internal::emitSkinLayers( database, spec, outResolved );
         (void)VectorUtil::removeRepeated<unordered_set<hashed_string>>( outResolved._listHiddenRegion );
         outResolved._meshHash = computeMeshHash( outResolved );
@@ -1170,7 +1190,9 @@ namespace sw
         {
             hasher.add( part._owner ).add( part._itemID ).add( part._visualID ).add( part._partName ).add( part._variant ).add( part._materialVariant ).add( part._asset );
             hasher.add( part._material ).add( part._skeleton ).add( part._socketSet ).add( part._rig ).add( part._state ).add( part._damageStage );
-            hasher.add( part._layer ).add( part._type ).add( part._bDeforms );
+            hasher.add( part._layer ).add( part._type ).add( part._bDeforms ).add( part._renderFlags.has_value() );
+            const PrimitiveRenderFlags flags = part._renderFlags.value_or( PrimitiveRenderFlags{} );
+            hasher.add( flags._bCastShadow ).add( flags._bRenderInMainPass ).add( flags._bRenderInCapture ).add( flags._renderLayerMask ).add( flags._lightingChannels );
             Internal::addPlacement( hasher, part._placement );
             Internal::addSections( hasher, part ); // 휘지 않는 부품의 구간 머티리얼은 메시 해시에 없다
         }
@@ -1192,7 +1214,11 @@ namespace sw
         {
             hasher.add( detached._owner ).add( detached._itemID ).add( detached._partName ).add( detached._asset );
             Internal::addPlacement( hasher, detached._placement );
-            hasher.add( detached._impulse ).add( detached._bFromDamageStage );
+            hasher.add( detached._impulse ).add( detached._bFromDamageStage ).add( detached._breakMode ).add( detached._severRegion ).add( detached._breakStrain );
+        }
+        for ( const EquipmentMotion& motion : resolved._listMotion )
+        {
+            hasher.add( motion._slot ).add( motion._itemID ).add( motion._motionSet ).add( motion._equipMontage );
         }
         return hasher.finish();
     }

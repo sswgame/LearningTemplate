@@ -141,6 +141,7 @@ namespace sw
         : Component{ owner }
         , _character{}
         , _specTags{}
+        , _bodyVisual{}
         , _tagSubscription{}
         , _equipment{}
         , _bag{}
@@ -151,6 +152,7 @@ namespace sw
         , _remoteSender{}
     {
         setCanEverTick( false ); // 장비 효과를 뒤로 미룬 동안만 켠다
+        _character._canBodyWear = SW_DELEGATE_METHOD( Delegate<bool( const hashed_string& )>, &CharacterEquipmentComponent::canBodyWear, this );
     }
 
     CharacterEquipmentComponent::~CharacterEquipmentComponent() = default;
@@ -273,11 +275,18 @@ namespace sw
         _character._bodyType  = spec._bodyType;
         _character._bodyShape = spec._bodyShape;
         _specTags             = spec._tags;
+        _bodyVisual           = spec._bodyVisual;
         if ( _bStarted == SW_FALSE )
             return;
         rebuildCharacter( getOwner().getTags() );
         _equipment->settleCharacterChange( *_bag );
         setCanEverTick( true ); // 몸 종류가 바뀌면 장비 개정 없이도 세트 효과가 달라진다. 상태를 되돌리는 중에도 올 수 있어 다음 틱에 맞춘다
+    }
+
+    bool CharacterEquipmentComponent::canBodyWear( const hashed_string& itemID ) const
+    {
+        const AppearanceDatabase* const pDatabase = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
+        return pDatabase == nullptr || pDatabase->canBodyWear( itemID, _bodyVisual );
     }
 
     void CharacterEquipmentComponent::handleTagsChanged( const TagContainer& tags )

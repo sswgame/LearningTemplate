@@ -11,6 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
@@ -40,6 +41,7 @@
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Character/Socket/SocketPartPoolSubsystem.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
+#include "Engine/World/Destruction/FractureBaseComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -50,6 +52,7 @@
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -59,6 +62,9 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterBodyDynamicsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
 namespace sw
 {
@@ -268,19 +274,32 @@ namespace sw
                 return binding.getState() == SocketBindingState::Attached && binding.getHolder() == holder && binding.getSocketName() == socketName;
             }
 
-            static bool isSamePart( const ResolvedPart& part, const hashed_string& owner, const hashed_string& partName, const hashed_string& asset, const hashed_string& material )
+            /** @brief 쉬는 소켓 부품 풀의 열쇠입니다. 머티리얼 · 렌더 깃발을 입힌 부품은 그 값마다 따로 쉰다 - 프리팹 그대로인 부품을 꺼낸 쪽이 남의 값을 받지 않게 한다. */
+            static hashed_string makePoolKey( const hashed_string& asset, const hashed_string& material, const optional<PrimitiveRenderFlags>& renderFlags )
             {
-                return part._owner == owner && part._partName == partName && part._asset == asset && part._material == material;
-            }
-
-            /** @brief 쉬는 소켓 부품 풀의 열쇠입니다. 머티리얼을 입힌 부품은 머티리얼마다 따로 쉰다 - 프리팹 그대로인 부품을 꺼낸 쪽이 남의 머티리얼을 받지 않게 한다. */
-            static hashed_string makePoolKey( const hashed_string& asset, const hashed_string& material )
-            {
-                if ( material.empty() )
+                if ( material.empty() && renderFlags.has_value() == false )
                     return asset;
                 StringBuilder<constant::buffer::kMax512> key;
                 key.append( asset.view() ).append( '#' ).append( material.view() );
+                if ( renderFlags.has_value() )
+                {
+                    key.appendFormat( "#%#,%#,%#,%#,%#", renderFlags->_bCastShadow, renderFlags->_bRenderInMainPass, renderFlags->_bRenderInCapture, renderFlags->_renderLayerMask,
+                                      renderFlags->_lightingChannels );
+                }
                 return hashed_string( key.view() );
+            }
+
+            /** @brief 물리로 놓은 부품 @p object 를 그 자리에서 조각냅니다(`AppearanceBreakMode::Debris`). 파괴 컴포넌트가 없으면 오류를 남기고 통째로 둡니다. */
+            static void breakReleasedPart( GameObject& object, const hashed_string& partName, float32 strain, float32 impulse, const CatalogKey<CharacterAppearanceDef>& presetID )
+            {
+                FractureBaseComponent* const pFracture = object.getComponent<FractureBaseComponent>();
+                const SceneComponent* const  pScene    = object.getPrimarySceneComponent();
+                if ( pFracture == nullptr || pScene == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "CharacterAppearance.DebrisWithoutFracture", "외형 '%#' 의 부품 '%#' 은 breakMode=Debris 인데 프리팹에 파괴 컴포넌트가 없다 - 통째로 떨어진다", presetID.c_str(), partName.c_str() );
+                    return;
+                }
+                GimmickUtil::breakAtCenter( *pFracture, pScene->getWorldPosition(), strain, impulse );
             }
 
             /** @brief 부품 @p partName 의 구간 컴포넌트 하나를 @p owner 에서 지웁니다. 이미 사라진 핸들은 건너뛰고, 못 지우면 경고한다. */
@@ -918,11 +937,17 @@ namespace sw
     {
     }
 
-    void CharacterAppearanceComponent::ReleasedPartList::add( const GameObjectManager& manager, const SpawnedPart& spawned )
+    bool CharacterAppearanceComponent::SpawnedPart::matches( const ResolvedPart& part ) const
+    {
+        const bool bSameLook = part._asset == _asset && part._material == _material && part._renderFlags == _renderFlags;
+        return bSameLook && part._owner == _owner && part._partName == _partName;
+    }
+
+    void CharacterAppearanceComponent::ReleasedPartList::add( const GameObjectManager& manager, const SpawnedPart& spawned, float32 breakStrain )
     {
         VectorUtil::removeIf( _listEntry, [&manager]( const Entry& released )
         { return manager.resolveGameObject( released._object ) == nullptr; } );
-        _listEntry.push_back( Entry{ spawned._object, spawned._partName, spawned._asset, spawned._material, float4x4::Identity } );
+        _listEntry.push_back( Entry{ spawned._object, spawned._partName, spawned._asset, spawned._material, float4x4::Identity, breakStrain, spawned._renderFlags } );
     }
 
     void CharacterAppearanceComponent::ReleasedPartList::collectLive( const GameObjectManager& manager, vector<Entry>& outListEntry ) const
@@ -958,6 +983,14 @@ namespace sw
             if ( pBinding != nullptr && pBinding->resumeReleasedPhysics( released._world ) )
             {
                 released._object = pObject->getHandle();
+                if ( released._renderFlags.has_value() )
+                {
+                    CharacterAppearanceComponentInternal::forEachMesh( *pObject, [&released]( MeshComponent& mesh )
+                    { mesh.setRenderFlags( *released._renderFlags ); } );
+                }
+                // shortcut: 조각의 자리는 싣지 않아 부품이 있던 자리에서 다시 조각난다, 조각 자리를 되돌려야 하면 파괴 컴포넌트의 스냅숏을 여기 싣는다.
+                if ( released._breakStrain > 0.0f )
+                    CharacterAppearanceComponentInternal::breakReleasedPart( *pObject, released._partName, released._breakStrain, 0.0f, presetID );
                 continue;
             }
             SW_LOG_WARNING_ID( "CharacterAppearance.ReleasedPartNoBody", "Appearance '%#' fallen part '%#' has no physics body to resume - removed", presetID.c_str(), released._partName.c_str() );
@@ -1094,6 +1127,9 @@ namespace sw
         , _listSlotOverride{}
         , _listHiddenSlot{}
         , _listRigUnit{}
+        , _listDressedItem{}
+        , _equipMontage{}
+        , _equipResumeState{}
         , _listAppliedMaterialName{}
         , _taskUnit{}
         , _selection{}
@@ -1143,6 +1179,7 @@ namespace sw
         Component::onTick( context );
         if ( _bPartsStripped == SW_TRUE )
             requestAssemble( context ); // 풀에서 다시 켜졌는데 꺼낸 쪽이 입히지 않았다 — 지금 프리셋으로 입힌다(갓 스폰한 것의 `onBeginPlay` 와 같다)
+        updateEquipMontage();
         // 풀에서 꺼내 다시 입는 것은 해석만 새것이고 부품이 아직 없을 수 있다(`AppearanceAssembleSplit::BodyAssembled`). 표면 · 피부 층은 부품까지 입은 뒤에 본다.
         if ( _assembleCount > 0 && _assembleSplit != AppearanceAssembleSplit::BodyAssembled )
         {
@@ -1166,7 +1203,9 @@ namespace sw
 
     bool CharacterAppearanceComponent::isTickNeeded() const
     {
-        if ( _bPartsStripped == SW_TRUE || _meshAssembly.isAwaiting() )
+        const bool bMontagePlaying = _equipMontage.empty() == false;
+        const bool bPartsPending   = _bPartsStripped == SW_TRUE || _meshAssembly.isAwaiting();
+        if ( bPartsPending || bMontagePlaying )
             return true;
         if ( _assembleCount == 0 )
             return false;
@@ -1421,14 +1460,29 @@ namespace sw
         vector<ReleasedPartList::Entry> listReleased;
         if ( io.isWriting() && pManager != nullptr )
             _releasedParts.collectLive( *pManager, listReleased );
-        constexpr uint32 kReleasedBytes = sizeof( uint32 ) * 3 + sizeof( float4x4 );
-        io.list( listReleased, kReleasedBytes, [&io]( ReleasedPartList::Entry& released )
+        io.list( listReleased, []( StateIO& entryIO, ReleasedPartList::Entry& released )
         {
-            io.value( released._partName );
-            io.value( released._asset );
-            io.value( released._material );
-            io.value( released._world );
+            entryIO.value( released._partName );
+            entryIO.value( released._asset );
+            entryIO.value( released._material );
+            entryIO.value( released._world );
+            entryIO.value( released._breakStrain );
+            uint8                bHasFlags = released._renderFlags.has_value() ? SW_TRUE : SW_FALSE;
+            PrimitiveRenderFlags flags     = released._renderFlags.value_or( PrimitiveRenderFlags{} );
+            entryIO.flag( bHasFlags );
+            entryIO.flag( flags._bCastShadow );
+            entryIO.flag( flags._bRenderInMainPass );
+            entryIO.flag( flags._bRenderInCapture );
+            entryIO.value( flags._renderLayerMask );
+            entryIO.value( flags._lightingChannels );
+            if ( bHasFlags == SW_TRUE )
+                released._renderFlags = flags;
         } );
+        // 되살린 애니메이터는 끼는 몽타주를 이어 튼다 — 돌아갈 상태를 함께 실어야 끝난 자세에 멈추지 않는다.
+        hashed_string equipMontage     = _equipMontage;
+        hashed_string equipResumeState = _equipResumeState;
+        io.value( equipMontage );
+        io.value( equipResumeState );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 읽기 — 지역 값이 끝까지 맞은 뒤에만 바꾼다
@@ -1453,6 +1507,8 @@ namespace sw
         _selection        = std::move( selection );
         _bSelectionSet    = bSelection;
         _pPreviewDatabase = nullptr;
+        _equipMontage     = equipMontage;
+        _equipResumeState = equipResumeState;
         // 놓은 부품은 이 자리에서 같은 차례로 다시 세운다. 다음 프레임에 세우면 리플레이 키의 물리 상태가 그 바디를 짝짓지 못한다.
         _releasedParts.destroyAll( pManager );
         _releasedParts.restore( pManager, std::move( listReleased ), _presetID );
@@ -1653,6 +1709,13 @@ namespace sw
             }
         }
         _listSpawnedPart.clear();
+        // 차림이 몸에 건 것도 함께 거둔다. 다시 입으면 조립이 다시 건다.
+        _equipMontage     = hashed_string{};
+        _equipResumeState = hashed_string{};
+        if ( SkeletalAnimatorComponent* const pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>() )
+            pAnimator->setAnimationSetOverrides( vector<hashed_string>{} );
+        if ( CharacterControllerComponent* const pController = getOwner().getComponent<CharacterControllerComponent>() )
+            pController->setHeightOffset( CharacterHeightSource::FootLift, 0.0f );
         _assembledKey.reset(); // 같은 차림을 다시 조립해도 부품을 다시 세운다
     }
 
@@ -1667,7 +1730,7 @@ namespace sw
             // 염색은 이 외형이 만든 런타임 인스턴스다(`applyParameter`) — 버려서 프리팹 그대로 쉬게 한다. 꺼낸 쪽의 외형이 자기 값을 다시 입힌다.
             Internal::forEachMesh( object, []( MeshComponent& mesh )
             { mesh.setMaterialInstance( nullptr ); } );
-            if ( manager.getSubsystem<SocketPartPoolSubsystem>().storePart( object, Internal::makePoolKey( spawned._asset, spawned._material ) ) )
+            if ( manager.getSubsystem<SocketPartPoolSubsystem>().storePart( object, Internal::makePoolKey( spawned._asset, spawned._material, spawned._renderFlags ) ) )
                 return;
         }
         manager.destroyGameObject( &object );
@@ -2141,10 +2204,10 @@ namespace sw
             if ( part._type != AppearancePartType::SocketPrefab || part._asset.empty() )
                 continue;
             const bool bWorn = ContainerUtil::containsIf( _listSpawnedPart, [&manager, &part]( const SpawnedPart& spawned )
-            { return Internal::isSamePart( part, spawned._owner, spawned._partName, spawned._asset, spawned._material ) && manager.resolveGameObject( spawned._object ) != nullptr; } );
+            { return spawned.matches( part ) && manager.resolveGameObject( spawned._object ) != nullptr; } );
             if ( bWorn )
                 continue;
-            const hashed_string poolKey = Internal::makePoolKey( part._asset, part._material );
+            const hashed_string poolKey = Internal::makePoolKey( part._asset, part._material, part._renderFlags );
             listNeededKey.push_back( poolKey );
             const int32 neededCount = ContainerUtil::countIf( listNeededKey, [&poolKey]( const hashed_string& key )
             { return key == poolKey; } );
@@ -2186,6 +2249,8 @@ namespace sw
         registerSocketTask( body );
         ++_assembleCount;
         requestMeshAssembly( manager );
+        applyEquipmentMotions();
+        severDetachedRegions( listDetachEvent );
         // 조립이 몸에 건 값까지 담아야 다음 요청과 맞는다. 스폰하지 못한 부품이 있으면 남기지 않는다 — 다음 조립이 다시 스폰한다.
         if ( bAllSpawned )
             _assembledKey = computeAssemblyKey( body );
@@ -2286,6 +2351,9 @@ namespace sw
                 body.setSkeletonPath( skeletonPath );
             if ( part._material.empty() == false && body.getMaterialPath() != part._material )
                 body.setMaterialPath( part._material.view() );
+            // 몸은 프리팹이 놓은 유닛이라 다음 차림이 저작한 깃발로 되돌릴 수 없다 — 몸의 깃발은 프리팹이 정한다.
+            if ( part._renderFlags.has_value() )
+                SW_LOG_ERROR_ID( "CharacterAppearance.BodyRenderFlags", "외형 '%#' 의 몸 부품 '%#' 에 <Render> 를 적을 수 없다 - 몸 프리팹의 메시 컴포넌트에 적는다", _presetID.c_str(), part._partName.c_str() );
             CharacterAppearanceComponentInternal::applyPartSections( manager, getOwner(), body, part, _listBodySection, _presetID ); // 메시 id 도 건다(몸은 이 오브젝트의 형제 컴포넌트다)
             return static_cast<int32>( partIndex );
         }
@@ -2301,6 +2369,9 @@ namespace sw
     void CharacterAppearanceComponent::applyBodyShapes( SkeletalMeshComponent& body )
     {
         _bodyShape.evaluate( _state.getResolved(), _bodyPart, body, _presetID );
+        // 발 디딤 IK 가 몸을 굽만큼 올리므로(`RigCharacterInput::setFootLift`) 캡슐도 같은 만큼 크다 — 발은 그대로이고 머리가 오른다.
+        if ( CharacterControllerComponent* const pController = getOwner().getComponent<CharacterControllerComponent>() )
+            pController->setHeightOffset( CharacterHeightSource::FootLift, _bodyShape.getFootLift() );
         // 본 비율이 있을 때만 단계 작업을 등록한다 — 포즈를 쓰는 작업이 둘이면 몸의 군중 공유가 꺼지므로, 비율이 없는 몸은 공유를 지킨다.
         const bool                               bWantsTask = _bodyShape.getProportion().getEntries().empty() == false;
         static constexpr AnimationPhaseTaskTable kProportionTask =
@@ -2320,7 +2391,7 @@ namespace sw
         body.markPoseDirty(); // 비율이 바뀌면 쉬는 몸도 포즈를 다시 만든다
     }
 
-    bool CharacterAppearanceComponent::releaseDetachedPart( GameObject& object, const SpawnedPart& spawned, const vector<AppearanceDetachEvent>& listDetachEvent ) const
+    bool CharacterAppearanceComponent::releaseDetachedPart( GameObjectManager& manager, GameObject& object, const SpawnedPart& spawned, const vector<AppearanceDetachEvent>& listDetachEvent )
     {
         if ( spawned._bSocketPart == SW_FALSE )
             return false;
@@ -2332,11 +2403,78 @@ namespace sw
                 continue;
             SocketAttachmentComponent* pBinding = object.getComponent<SocketAttachmentComponent>();
             if ( pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics, detached._impulse ) )
+            {
+                const bool bDebris = detached._breakMode == AppearanceBreakMode::Debris;
+                if ( bDebris )
+                    CharacterAppearanceComponentInternal::breakReleasedPart( object, spawned._partName, detached._breakStrain, detached._impulse.getLength(), _presetID );
+                _releasedParts.add( manager, spawned, bDebris ? detached._breakStrain : 0.0f );
                 return true;
+            }
             SW_LOG_WARNING_ID( "CharacterAppearance.AppearancePartFellOff", "Appearance '%#' part '%#' fell off but has no physics body to release onto - removed", _presetID.c_str(), spawned._partName.c_str() );
             return false;
         }
         return false;
+    }
+
+    void CharacterAppearanceComponent::severDetachedRegions( const vector<AppearanceDetachEvent>& listDetachEvent ) const
+    {
+        for ( const AppearanceDetachEvent& detachEvent : listDetachEvent )
+        {
+            const ResolvedDetachedPart& detached = detachEvent._part;
+            if ( detached._breakMode != AppearanceBreakMode::Sever )
+                continue;
+            SkeletalDismembermentComponent* const pBody = getOwner().getComponent<SkeletalDismembermentComponent>();
+            if ( pBody == nullptr )
+            {
+                SW_LOG_ERROR_ID( "CharacterAppearance.SeverWithoutDismemberment", "외형 '%#' 의 부품 '%#' 은 breakMode=Sever 인데 같은 오브젝트에 SkeletalDismembermentComponent 가 없다 - 영역 '%#' 을 자르지 못한다",
+                                 _presetID.c_str(), detached._partName.c_str(), detached._severRegion.c_str() );
+                continue;
+            }
+            (void)pBody->severRegion( detached._severRegion, detached._impulse ); // false 는 연령 설정 · 이미 잘림이다. 없는 영역은 절단 컴포넌트가 알린다
+        }
+    }
+
+    void CharacterAppearanceComponent::applyEquipmentMotions()
+    {
+        const ResolvedAppearance& resolved = _state.getResolved();
+        vector<hashed_string>     listMotionSet;
+        hashed_string             newMontage{}; // 한꺼번에 여럿을 끼면 칸 차례의 마지막 하나다
+        for ( const ResolvedAppearance::EquipmentMotion& motion : resolved._listMotion )
+        {
+            if ( motion._motionSet.empty() == false )
+                listMotionSet.push_back( motion._motionSet );
+            const AppearanceSlotItem* const pBefore    = VectorUtil::findBy<&AppearanceSlotItem::_slot>( _listDressedItem, motion._slot );
+            const bool                      bNewlyWorn = pBefore == nullptr || pBefore->_itemID != motion._itemID;
+            if ( bNewlyWorn && motion._equipMontage.empty() == false )
+                newMontage = motion._equipMontage;
+        }
+        _listDressedItem                           = resolved._listSlotItem;
+        SkeletalAnimatorComponent* const pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
+        if ( pAnimator == nullptr )
+            return;
+        pAnimator->setAnimationSetOverrides( std::move( listMotionSet ) );
+        // 처음 입거나 상태를 되돌린 조립(`_assembledKey` 가 비었다)은 끼는 동작이 아니다.
+        if ( newMontage.empty() || _assembledKey.has_value() == false )
+            return;
+        InteractorComponent::playMontage( getOwner(), newMontage, LoopMode::Once, _equipResumeState );
+        _equipMontage = newMontage;
+        setCanEverTick( true );
+    }
+
+    void CharacterAppearanceComponent::updateEquipMontage()
+    {
+        if ( _equipMontage.empty() )
+            return;
+        const SkeletalAnimatorComponent* const pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
+        if ( pAnimator != nullptr && pAnimator->isWaitingForAnimationAssets() )
+            return; // 미룬 재생이 아직 시작하지 않았다
+        const bool bPlaying = pAnimator != nullptr && pAnimator->getCurrentStateName() == _equipMontage;
+        if ( bPlaying && pAnimator->getGraphPlayer().getPlayer().hasFinished() == false )
+            return;
+        if ( bPlaying )
+            InteractorComponent::restoreMontage( getOwner(), _equipResumeState );
+        _equipMontage     = hashed_string{};
+        _equipResumeState = hashed_string{};
     }
 
     GameObject* CharacterAppearanceComponent::spawnSkinnedPart( GameObjectManager& manager, SkeletalMeshComponent& body, SceneComponent* pBodyScene, const ResolvedPart& part,
@@ -2455,7 +2593,7 @@ namespace sw
             for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
             {
                 const bool bCandidate = listPartCovered[partIndex] == SW_FALSE && static_cast<int32>( partIndex ) != bodyPart;
-                if ( bCandidate == false || Internal::isSamePart( listPart[partIndex], spawned._owner, spawned._partName, spawned._asset, spawned._material ) == false )
+                if ( bCandidate == false || spawned.matches( listPart[partIndex] ) == false )
                     continue;
                 // 합친 부품이었는지도 같아야 같은 부품이다 — 병합을 켜거나 끄면 오브젝트로 두던 부품과 구간으로 두던 부품이 바뀐다.
                 if ( ( spawned._bMerged == SW_TRUE ) == isMergedPart( listPart[partIndex], static_cast<int32>( partIndex ) ) )
@@ -2470,9 +2608,7 @@ namespace sw
             {
                 if ( spawned._bMerged == SW_TRUE )
                     retireMergedPart( manager, spawned );
-                else if ( pObject != nullptr && releaseDetachedPart( *pObject, spawned, listDetachEvent ) )
-                    _releasedParts.add( manager, spawned );
-                else if ( pObject != nullptr )
+                else if ( pObject != nullptr && releaseDetachedPart( manager, *pObject, spawned, listDetachEvent ) == false )
                     retirePart( manager, *pObject, spawned, true ); // 바꾼 무기는 쉬게 해 두고 다른 캐릭터가 꺼내 쓴다
                 continue;
             }
@@ -2492,11 +2628,12 @@ namespace sw
                 continue;
             GameObject* pObject = nullptr;
             SpawnedPart spawned;
-            spawned._owner     = part._owner;
-            spawned._partName  = part._partName;
-            spawned._asset     = part._asset;
-            spawned._material  = part._material;
-            spawned._partIndex = static_cast<uint32>( partIndex );
+            spawned._owner       = part._owner;
+            spawned._partName    = part._partName;
+            spawned._asset       = part._asset;
+            spawned._material    = part._material;
+            spawned._renderFlags = part._renderFlags;
+            spawned._partIndex   = static_cast<uint32>( partIndex );
             if ( isMergedPart( part, static_cast<int32>( partIndex ) ) )
             {
                 // 몸 메시에 합칠 부품은 오브젝트를 만들지 않는다 — 구간 컴포넌트는 합친 메시를 건 뒤에 생긴다(`applyMergedMeshes`).
@@ -2508,7 +2645,7 @@ namespace sw
             if ( part._type == AppearancePartType::SocketPrefab )
             {
                 // 풀에서 꺼낸 부품은 열쇠가 머티리얼을 담아 이미 입었다.
-                pObject = manager.getSubsystem<SocketPartPoolSubsystem>().takePart( Internal::makePoolKey( part._asset, part._material ) );
+                pObject = manager.getSubsystem<SocketPartPoolSubsystem>().takePart( Internal::makePoolKey( part._asset, part._material, part._renderFlags ) );
                 if ( pObject == nullptr )
                     pObject = Internal::spawnSocketPrefab( manager, part._asset, part._material, part._partName );
                 spawned._bPooled = SW_TRUE;
@@ -2691,8 +2828,10 @@ namespace sw
             const bool           bDrawn       = bVisible && isAwaitingFit( spawned ) == false;
             const bool           bOwnerHidden = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listFirstPersonHiddenSlot, owner );
             const bool           bReplaced    = bFirstPerson && owner.empty() == false && VectorUtil::contains( _listViewModelSlot, owner );
-            forEachPartMesh( manager, spawned, [bDrawn, bFirstPerson, bOwnerHidden, bReplaced]( MeshComponent& mesh, const hashed_string& /*source*/ )
+            forEachPartMesh( manager, spawned, [&spawned, bDrawn, bFirstPerson, bOwnerHidden, bReplaced]( MeshComponent& mesh, const hashed_string& /*source*/ )
             {
+                if ( spawned._renderFlags.has_value() )
+                    mesh.setRenderFlags( *spawned._renderFlags );
                 mesh.setVisible( bDrawn );
                 mesh.setFirstPersonView( bFirstPerson );
                 mesh.setHiddenFromMainView( bOwnerHidden || bReplaced, bReplaced == false );

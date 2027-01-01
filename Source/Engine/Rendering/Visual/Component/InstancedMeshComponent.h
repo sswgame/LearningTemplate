@@ -22,6 +22,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
+#include "Engine/Rendering/Graphics/View/PrimitiveRenderFlags.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

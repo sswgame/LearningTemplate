@@ -60,6 +60,11 @@ namespace sw
         return true;
     }
 
+    bool Equipment::canBodyWear( const hashed_string& itemID ) const
+    {
+        return _pCharacter == nullptr || _pCharacter->_canBodyWear.isBound() == false || _pCharacter->_canBodyWear( itemID );
+    }
+
     bool Equipment::isExcludedByWorn( const hashed_string& itemID, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex ) const
     {
         const ItemDef* pDef = _pCatalog->find( itemID );
@@ -92,10 +97,12 @@ namespace sw
                     slot._bSuppressed = SW_FALSE;
                     continue;
                 }
-                const ItemDef* pDef = _pCatalog->find( slot._item._itemID );
-                if ( pDef == nullptr || pDef->hasEquipConditions() == false )
+                const ItemDef* pDef      = _pCatalog->find( slot._item._itemID );
+                const bool     bBodyFits = canBodyWear( slot._item._itemID ); // 몸이 바뀌어 못 입게 된 것도 깨진 조건과 같이 정리한다
+                const bool     bNoRule   = pDef != nullptr && pDef->hasEquipConditions() == false && bBodyFits && slot._bSuppressed == SW_FALSE;
+                if ( pDef == nullptr || bNoRule )
                     continue;
-                const bool bMet = isEveryConditionMet( *pDef, inoutListSlot, static_cast<int32>( slotIndex ) );
+                const bool bMet = bBodyFits && isEveryConditionMet( *pDef, inoutListSlot, static_cast<int32>( slotIndex ) );
                 if ( bMet )
                 {
                     if ( slot._bSuppressed == SW_TRUE )
@@ -146,6 +153,8 @@ namespace sw
         target._bSuppressed = SW_FALSE;
         if ( isExcludedByWorn( item._itemID, outListSlot, slotIndex ) )
             return EquipResult::Excluded;
+        if ( canBodyWear( item._itemID ) == false )
+            return EquipResult::BodyUnsupported;
         if ( isEveryConditionMet( *pDef, outListSlot, slotIndex ) == false )
             return EquipResult::ConditionNotMet;
         return settleConditions( outListSlot, true, outListRemoved );

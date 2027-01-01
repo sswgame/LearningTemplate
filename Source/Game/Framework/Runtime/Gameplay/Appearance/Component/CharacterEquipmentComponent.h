@@ -299,6 +299,8 @@ namespace sw
         void handleTagsChanged( const TagContainer& tags );
         /** @brief 조건이 볼 캐릭터 정보를 오브젝트 태그와 외형 전개에서 다시 모읍니다. */
         void rebuildCharacter( const TagContainer& ownerTags );
+        /** @brief 지금 몸 외형(`_bodyVisual`)이 아이템을 입을 수 있는지입니다(`AppearanceDatabase::canBodyWear`). 장비가 `_character` 로 묻는다. */
+        bool canBodyWear( const hashed_string& itemID ) const;
         /** @brief 시작한 동안의 가방입니다. 시작 전이면 nullptr 입니다(포트 · `getMutableBag` 가 함께 쓴다). */
         Inventory* findStartedBag() { return _bStarted == SW_TRUE ? &*_bag : nullptr; }
         /** @brief 외형에 장비를 다시 빌려 줍니다 — 장비의 판이 바뀌었으면 다시 해석한다. */
@@ -326,7 +328,9 @@ namespace sw
         EquipmentCharacterContext _character; ///< 장착 조건이 보는 캐릭터 정보(장비가 빌린다 — 장비보다 먼저 선언)
         PROPERTY( NoSave )
         TagContainer _specTags; ///< 외형 전개(프리셋)가 준 태그. 오브젝트 태그와 합쳐 `_character` 가 된다
-        Subscription _tagSubscription;
+        PROPERTY( NoSave )
+        hashed_string _bodyVisual; ///< 외형 전개가 고른 몸 외형 id(`canBodyWear`)
+        Subscription  _tagSubscription;
         PROPERTY( CustomSave )
         optional<Equipment> _equipment; ///< 시작에서 카탈로그와 함께 만든다(외형이 주소를 빌리므로 다시 만들어도 자리는 그대로다). 비어 있으면 한 번도 시작하지 않은 것이다
         PROPERTY( CustomSave )

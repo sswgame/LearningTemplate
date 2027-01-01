@@ -15,6 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Rendering/Graphics/View/PrimitiveRenderFlags.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceCustomData.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceSpriteFrame.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"

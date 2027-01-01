@@ -170,8 +170,11 @@ namespace sw
 
         AnimationClipTable();
 
-        /** @brief 셋 @p setPath 를 다시 읽습니다. 비었으면 놓습니다. 이미 읽은 클립은 그대로입니다. */
+        /** @brief 셋 @p setPath 와 덮는 셋(`setOverrides`)을 다시 읽습니다. 비었으면 놓습니다. 이미 읽은 클립은 그대로입니다. */
         void loadSet( const AssetRef<AnimationSet>& setPath );
+        /** @brief 셋 위에 덮을 셋들을 정합니다(뒤가 이긴다). 다음 `loadSet` 이 읽습니다. 지금과 같으면 false 입니다. */
+        // shortcut: 덮는 셋 파일을 고치면 이미 읽은 클립은 다시 낄 때까지 옛 파일이다(개발 중에만), 핫 리로드로 장비 셋을 맞춰 보게 되면 에셋 칸 알림(`onPropertyChanged`)에 잇는다.
+        [[nodiscard]] bool setOverrides( vector<hashed_string>&& listSetPath );
         /** @brief 셋에서 읽은 클립을 모두 버립니다. 코드가 건 클립(`assignRuntimeClip`)은 다음 `load` 가 다시 낸다. */
         void clearClips();
         /** @brief 클립 @p clipName 을 표에서 찾고, 없으면 셋(@p setPath, 아직 안 읽었으면 먼저 읽는다)이 정한 파일을 그 자리에서 읽습니다. 못 찾으면 nullptr 입니다. */
@@ -194,13 +197,16 @@ namespace sw
         /** @brief @p pClip 의 표 이름입니다(진단 표시). @p preferredName 이 그 클립이면 그 이름이고(같은 파일을 여러 이름이 쓸 수 있다), 표에 없으면 클립 파일의 이름입니다. */
         hashed_string findClipName( const AnimationClip& clip, const hashed_string& preferredName ) const;
         /**
-         * @brief 클립 이름에서 파일 경로를 찾습니다(셋의 표). 셋에 없으면 빈 글입니다 — 노드 이름이 클립이 아닌 상태가 있다.
+         * @brief 클립 이름에서 파일 경로를 찾습니다(덮는 셋의 표, 없으면 셋의 표). 어느 셋에도 없으면 빈 글입니다 — 노드 이름이 클립이 아닌 상태가 있다.
          * @details 시퀀서 애니메이션 구간도 이 규칙으로 클립을 푼다 — 가져온 클립 파일은 내용 해시 이름이라 손으로 적는 시퀀스는 셋의 클립 이름을 쓴다.
          */
         string makeClipPath( const hashed_string& clipName ) const;
 
     private:
-        SharedAssetRef<AnimationSet> _set;
+        SharedAssetRef<AnimationSet>         _set;
+        vector<SharedAssetRef<AnimationSet>> _listOverrideSet; ///< 읽은 덮는 셋(`_listOverridePath` 의 차례, 못 읽은 것은 빠진다)
+        PROPERTY( NoSave )
+        vector<hashed_string> _listOverridePath;
         PROPERTY( NoSave )
         unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapClip;
         PROPERTY( NoSave )
@@ -300,6 +306,12 @@ namespace sw
         /** @brief 애니메이션 셋(교체표)을 바꿉니다. 재생 중이던 상태 · 위상과 코드 레이어는 새 셋의 같은 이름 클립으로 잇습니다. 새 셋에 그 이름이 없으면 오류를 남깁니다. */
         void          setAnimationSetPath( string_view path );
         const string& getAnimationSetPath() const { return _animationSetPath.path(); }
+        /**
+         * @brief 애니메이션 셋 위에 @p listSetPath 를 덮습니다(뒤가 이긴다). 덮는 셋에 있는 이름만 그 클립으로 바뀌고 나머지는 셋의 것이다. 비우면 셋 그대로입니다.
+         * @details 유니티 AnimatorOverrideController 처럼 상태 기계는 그대로 두고 클립만 바꾼다 — 든 무기의 걷기 · 공격 자세. 재생 중이던 상태는 `setAnimationSetPath` 와 같이 잇는다.
+         *          시작 전에 부르면 시작이 함께 읽는다. 저장하지 않는다(거는 쪽이 다시 건다).
+         */
+        void setAnimationSetOverrides( vector<hashed_string>&& listSetPath );
         /** @brief 시작 상태를 바꿉니다(다음 시작부터). */
         void setInitialState( string_view stateName ) { _initialState = string{ stateName }; }
         /** @brief 시작 상태를 이 시각(초)부터 재생합니다(다음 시작부터 적용하며, 군중이 모두 같은 프레임으로 시작하지 않게 합니다). */

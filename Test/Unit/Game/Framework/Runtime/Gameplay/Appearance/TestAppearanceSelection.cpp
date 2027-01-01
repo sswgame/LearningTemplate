@@ -66,7 +66,7 @@ namespace
             loadSection( database, R"(<ItemVisualCatalog>
                 <ItemVisual id="body_visual"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
                 <ItemVisual id="helm_visual" customization="Metal"><Part name="Shell" type="SocketPrefab" prefab="helm.prefab" socket="Head"/><State name="Up"/><State name="Down"/></ItemVisual>
-                <ItemVisual id="gold_visual" customization="Metal"><Part name="Shell" type="SocketPrefab" prefab="gold.prefab" socket="Head" breakable="true"/></ItemVisual>
+                <ItemVisual id="gold_visual" customization="Metal"><Part name="Shell" type="SocketPrefab" prefab="gold.prefab" socket="Head" breakMode="Detach"/></ItemVisual>
             </ItemVisualCatalog>)" );
             StringBuilder<constant::buffer::kMax1024> schemaXML;
             schemaXML.appendFormat( R"(<CustomizationSchemaCatalog>
