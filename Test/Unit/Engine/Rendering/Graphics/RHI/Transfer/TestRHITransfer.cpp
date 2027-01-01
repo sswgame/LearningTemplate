@@ -372,10 +372,11 @@ SW_TEST_CASE( RHITransferTest, WaitForTransferStopsOnReadyAndFailed )
 SW_TEST_CASE( RHITransferTest, SubmitWhileBusyRetriesBusyButNotRejected )
 {
     SW_EXPECT_LOG( "RHI.TransferTimedOut" );
+    constexpr Duration kTimeout = Duration::fromSeconds( 10 );
     int32             submitCount{ 0 };
     RHITransferSubmit accepted{};
     SW_EXPECT_TRUE( RHITransferUtil::submitWhileBusy( [&submitCount]()
-    { return ++submitCount >= 3 ? RHITransferSubmit::makeAccepted( 9, 1 ) : RHITransferSubmit::makeBusy(); }, accepted ) );
+    { return ++submitCount >= 3 ? RHITransferSubmit::makeAccepted( 9, 1 ) : RHITransferSubmit::makeBusy(); }, accepted, kTimeout ) );
     SW_EXPECT_TRUE( accepted.isAccepted() );
     SW_EXPECT_EQUAL( 3, submitCount );
 
@@ -385,7 +386,7 @@ SW_TEST_CASE( RHITransferTest, SubmitWhileBusyRetriesBusyButNotRejected )
     {
         ++submitCount;
         return RHITransferSubmit::makeRejected();
-    }, rejected ) );
+    }, rejected, kTimeout ) );
     SW_EXPECT_FALSE( rejected.isAccepted() );
     SW_EXPECT_EQUAL( 1, submitCount );
 

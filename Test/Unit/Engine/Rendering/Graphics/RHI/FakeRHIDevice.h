@@ -336,6 +336,7 @@ namespace sw::test
             , _bFailBufferUAV{ SW_FALSE }
             , _bFailPipelineState{ SW_FALSE }
         {
+            _gpuWaitTimeout = Duration::fromSeconds( 10 ); // 초기화하지 않고 쓰는 가짜도 전송을 기다린다
         }
 
         [[nodiscard]] bool initializeInternal( const RHIDeviceDesc& ) override { return true; }

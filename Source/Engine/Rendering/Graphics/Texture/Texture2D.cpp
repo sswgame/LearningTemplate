@@ -337,7 +337,7 @@ namespace sw
         if ( asyncWait == AsyncWait::Block )
         {
             const bool bCompleted = RHITransferUtil::submitWhileBusy( [&]
-            { return device.submitTextureUpload( handle, upload ); }, submit );
+            { return device.submitTextureUpload( handle, upload ); }, submit, device.getGPUWaitTimeout() );
             if ( bCompleted == false )
             {
                 device.releaseHandle( handle );

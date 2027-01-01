@@ -1119,6 +1119,8 @@ namespace sw
         const RHIDrawDiagnostics& getDrawDiagnostics() const { return _drawDiagnostics; }
         /** @brief 공통 입구의 개발 구성 계약 검사입니다(업로드 · 되읽기 차례, 상수 버퍼 이중 쓰기). 입구는 사실 하나를 한 줄로 넘긴다. 아무 스레드에서 불러도 된다. */
         RHIContractValidator& getContractValidator() { return *_pContractValidator; }
+        /** @brief GPU 대기 하나의 제한 시간입니다(`EngineConfig::_rhi._gpuWaitTimeout`). 펜스 대기(`waitForGPU`)와 동기 전송(`RHITransferUtil`)이 함께 쓴다. */
+        Duration getGPUWaitTimeout() const { return _gpuWaitTimeout; }
 
         // ------------------------------------------------------------------------------
         // 3) 네이티브 핸들: 디바이스, 컨텍스트, 스왑체인, 큐

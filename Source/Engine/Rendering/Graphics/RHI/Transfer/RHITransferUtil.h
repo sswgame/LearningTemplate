@@ -4,7 +4,7 @@
  * @details 백엔드가 아니라 Engine 코드라 vtable 에 없다. 백엔드에 "기다리는 두 번째 경로"가 생기지 않는 것이 핵심이다.
  *          사용처는 테스트, 도구, 스크린샷, 에디터 캡처, 동기 텍스처 `acquire` 이다. RT 프레임 셋업 구간에서는 쓰지 않는다(그 자리는 제출 → 다음 프레임 폴링).
  *          셋업 구간은 `ScopedForbidBlockingTransfer` 로 표시하고, 그 안에서 `...AndWait` 를 부르면 Debug 에서 단언이 걸린다.
- *          기다리는 상한은 DX11 `waitIdle` 의 상한과 같은 10 초이고, 넘으면 오류를 남기고 실패를 돌려준다(시간 초과는 `RHIWaitResult::TimedOut` 이라 어떤
+ *          기다리는 상한은 장치의 `IRHIDevice::getGPUWaitTimeout`(펜스 대기와 같은 설정 값)이고, 넘으면 오류를 남기고 실패를 돌려준다(시간 초과는 `RHIWaitResult::TimedOut` 이라 어떤
  *          `AsyncLoadState` 와도 섞이지 않는다). 기다리는 동안은 몇 번 `yield` 한 뒤 짧게 잔다.
  */
 #pragma once
@@ -32,8 +32,6 @@ namespace sw
     class SW_API RHITransferUtil
     {
     public:
-        /** @brief 기다리는 상한입니다. DX11 `waitIdle` 의 상한(10 초)과 같습니다. */
-        static constexpr Duration kWaitTimeout = Duration::fromSeconds( 10 );
         /** @brief 이 횟수까지는 `yield` 만 하고, 그 뒤로는 짧게 잡니다. 끝나기 직전이면 곧바로 보고, 오래 걸리면 코어를 놓아 줍니다. */
         static constexpr uint32 kYieldCountBeforeSleep = 32;
         /** @brief 양보를 마친 뒤 한 번에 자는 시간입니다. */
@@ -43,10 +41,11 @@ namespace sw
          * @brief 제출 함수 `submit()`(`RHITransferSubmit` 을 돌려주는 호출 가능한 것)을 `Busy` 가 아닐 때까지 되풀이합니다.
          * @details 스테이징이 모자라 `Busy` 이면 GPU 가 진행해 구간을 회수하기를 기다린다. `Busy` 는 다시 시도하면 될 수 있을 때만 쓰는 값이라 이 되풀이가 끝난다.
          * @param outSubmit 마지막 제출의 결과입니다(`Accepted`, `Rejected`, 시간 초과면 마지막 `Busy`).
+         * @param timeout 기다리는 상한입니다. 부르는 쪽은 장치의 `getGPUWaitTimeout` 을 넘깁니다.
          * @return 시간 안에 `Busy` 를 벗어났으면 true 입니다. 시간이 다 되면 오류를 남기고 false 입니다(`Rejected` 로 바꿔 돌려주지 않는다).
          */
         template <typename SubmitFn>
-        [[nodiscard]] static bool submitWhileBusy( SubmitFn&& submit, RHITransferSubmit& outSubmit, Duration timeout = kWaitTimeout )
+        [[nodiscard]] static bool submitWhileBusy( SubmitFn&& submit, RHITransferSubmit& outSubmit, Duration timeout )
         {
             const RHIWaitResult waited = waitWhilePending(
                 [&]
@@ -90,7 +89,7 @@ namespace sw
          * @brief 읽기 티켓의 소유자입니다. 가져가지 않은 채 사라지면 소멸자가 `discardTextureReadback` 으로 결과를 버립니다.
          * @details 읽기 티켓은 백엔드가 결과(또는 스테이징)를 들고 있어 짝이 되는 `take` 나 `discard` 가 없으면 새어 나간다. 손으로 짝을 맞추지 않게 이동만 되는 RAII 로 둔다.
          *          쥔 동안은 이 스레드가 제출하는 `...AndWait`(업로드 · 읽기)를 부르면 Debug 에서 단언이 걸린다. 쥔 티켓들이 스테이징의 남은 자리를 다 차지하면 그 제출이
-         *          `Busy` 로 10 초를 기다리다 시간 초과가 되기 때문이다. 한 스레드에서 만들고 그 스레드에서 놓는다.
+         *          `Busy` 로 상한까지 기다리다 시간 초과가 되기 때문이다. 한 스레드에서 만들고 그 스레드에서 놓는다.
          *          한계: 다른 스레드가 쥔 티켓과 `PendingReadback` 에 넣지 않은 날 티켓은 세지 못한다(그 수는 백엔드의 표에 있어 이 헬퍼가 볼 수 없다).
          *          장치보다 오래 살면 안 된다. 백엔드를 바꾸기 전에 비운다(옛 티켓은 장치 세대 때문에 새 장치에서 `Failed` 이지만, 장치 포인터는 지켜 주지 못한다).
          */
@@ -210,7 +209,7 @@ namespace sw
          * @return `Ready`, `Failed`, 또는 시간이 다 되면 오류를 남기고 `TimedOut` 입니다.
          */
         template <typename PollFunction>
-        [[nodiscard]] static RHIWaitResult waitWhilePending( PollFunction&& poll, Duration timeout = kWaitTimeout )
+        [[nodiscard]] static RHIWaitResult waitWhilePending( PollFunction&& poll, Duration timeout )
         {
             const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
             for ( uint32 iteration = 0;; ++iteration )

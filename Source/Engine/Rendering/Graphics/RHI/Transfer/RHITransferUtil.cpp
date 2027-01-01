@@ -76,7 +76,7 @@ namespace sw
             return false;
         }
         const RHIWaitResult result = waitWhilePending( [&device, ticket]
-        { return device.pollTransfer( ticket ); } );
+        { return device.pollTransfer( ticket ); }, device.getGPUWaitTimeout() );
         return result == RHIWaitResult::Completed;
     }
 
@@ -85,7 +85,7 @@ namespace sw
     {
         assertNoHeldReadbackBeforeSubmit();
         RHITransferSubmit result{};
-        const bool        bCompleted = submitWhileBusy( submit, result );
+        const bool        bCompleted = submitWhileBusy( submit, result, device.getGPUWaitTimeout() );
         return bCompleted && result.isAccepted() && waitForTransfer( device, result._ticket );
     }
 
@@ -101,7 +101,7 @@ namespace sw
         assertNoHeldReadbackBeforeSubmit();
         RHITransferSubmit submit{};
         const bool        bCompleted = submitWhileBusy( [&]
-        { return device.submitTextureReadback( texture, mip, arraySlice, outLayout ); }, submit );
+        { return device.submitTextureReadback( texture, mip, arraySlice, outLayout ); }, submit, device.getGPUWaitTimeout() );
         if ( bCompleted == false || submit.isAccepted() == false )
             return false;
 

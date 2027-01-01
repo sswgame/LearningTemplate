@@ -121,7 +121,7 @@ namespace sw
                                                                 AsyncWait asyncWait );
         /**
          * @brief 제출한 업로드(`beginUploadFromImage` · `beginUploadFromCPUBytes`)가 끝났는지 보고, 끝났으면 bindless 에 등록합니다.
-         * @param asyncWait `Block` 이면 끝날 때까지 기다립니다(10 초 상한 — 넘으면 오류와 `Failed`). `Poll` 이면 `Pending` 을 그대로 돌려줍니다.
+         * @param asyncWait `Block` 이면 끝날 때까지 기다립니다(상한 `IRHIDevice::getGPUWaitTimeout` — 넘으면 오류와 `Failed`). `Poll` 이면 `Pending` 을 그대로 돌려줍니다.
          * @details 제출한 업로드가 없거나(장치 교체로 `clearRHI` · `releaseRHI` 가 지움) 다른 디바이스면 `Failed` 입니다. 실패하면 만든 GPU 텍스처를 지운다.
          */
         [[nodiscard]] AsyncLoadState finishUpload( IRHIDevice* pDevice, AsyncWait asyncWait );
