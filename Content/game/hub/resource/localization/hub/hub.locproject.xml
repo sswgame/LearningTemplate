@@ -220,6 +220,16 @@
 				<item>Readable</item>
 			</elements>
 		</rule>
+		<rule files=".baseball.xml" attribute="name" type="Text" context="Pitch name">
+			<elements>
+				<item>Pitch</item>
+			</elements>
+		</rule>
+		<rule files=".golf.xml" attribute="name" type="Text" context="Golf club name">
+			<elements>
+				<item>Club</item>
+			</elements>
+		</rule>
 		<rule files=".karttracks.xml" attribute="name" type="Text" context="Kart track name">
 			<elements>
 				<item>Track</item>

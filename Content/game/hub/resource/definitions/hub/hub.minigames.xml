@@ -15,6 +15,10 @@
        한 화면 협동 둘이다(localPlayers) — 사용자 0 은 키보드, 사용자 1 은 짝지은 패드. 사용자 1 이 입력을 내기 전에는 봇이 그 생존자를 맡는다. 짧은 대전이라 안에서 저장하지 않는다.
        입력은 걷기 공통 레이어와 AsymmetricHorror 레이어(input/asymmetric_horror/asymmetric_horror.input.xml)만 켠다. 시나리오 automation/asymmetric_horror/asymmetric_horror_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="asymmetrichorror" map="guid:655c9ec32f75401d8fc36ebf413cb32a" entry="SceneSwitch" portalSlot="20" localPlayers="2" saveAllowed="false" features="AsymmetricHorror" inputMap="guid:8b1179647f9f4f86b7276529aee4c9a5" inputContexts="Movement,AsymmetricHorror"/>
+  <!-- 야구 3이닝(maps/baseball) — 규칙 · 구장 · 봇은 definitions/baseball/baseball.baseball.xml, 팀은 baseball.sportsteams.xml.
+       판은 맵의 BaseballGameModeComponent 가 돌리고 입력 · 모습 · HUD 는 같은 오브젝트의 BaseballViewComponent(Game_Client_Baseball)다. 짧은 대전이라 안에서 저장하지 않는다.
+       시나리오 automation/baseball 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="baseball" map="guid:16797e21fb134dd4bfbecd76477161f6" entry="SceneSwitch" portalSlot="69" saveAllowed="false" features="Baseball" inputMap="guid:16ef71398cbd4ec486d33fd214dd27b6" inputContexts="Movement,Baseball"/>
   <!-- 농구 3대3 하프코트(maps/basketball) — 규칙 · 코트 · 봇은 definitions/basketball/basketball.basketball.xml, 팀은 basketball.sportsteams.xml.
        판은 맵의 BasketballGameModeComponent 가 돌리고 입력 · 모습 · HUD 는 같은 오브젝트의 BasketballViewComponent(Game_Client_Basketball)다. 짧은 대전이라 안에서 저장하지 않는다.
        시나리오 automation/basketball 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
@@ -71,8 +75,8 @@
        시나리오 automation/fighting_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="fighting" map="guid:24f6c7c80c9e4535a5c65c5a86276e71" entry="SceneSwitch" portalSlot="11" saveAllowed="false" features="Fighting" inputMap="guid:a532fcce7ad94928aa79c69800493497" inputContexts="Movement,Fighting"/>
   <!-- 낚시 3 분 무게 대회(maps/fishing_match) — 규칙 · 상대는 definitions/fishing_match/shore.fishing.xml(게임 기능 Fishing), 물고기는 shore.items.xml(맵의 디렉터가 씬 참조로 받는다).
-       허브 입구는 아직 없다(땅을 넓힐 때 portalSlot 을 적는다). 시나리오 automation/fishing_match 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="fishingmatch" map="guid:372d0314b50b447eaab0552eb3f4fabe" entry="SceneSwitch" saveAllowed="false" features="Fishing" inputMap="guid:a4f54ced6520493397c08d8cec045227" inputContexts="Fishing"/>
+       허브 입구는 자리 72 다. 시나리오 automation/fishing_match 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="fishingmatch" map="guid:372d0314b50b447eaab0552eb3f4fabe" entry="SceneSwitch" portalSlot="72" saveAllowed="false" features="Fishing" inputMap="guid:a4f54ced6520493397c08d8cec045227" inputContexts="Fishing"/>
   <!-- 도시 건설 미니게임(개척 마을) — CityBuilder · RealTimeStrategy 키트를 한 씬 · 한 공유 상태(땅 · 지갑 · 시계)에 섞는다. 옛 게임 FrontierTown 을 미니게임으로 흡수했다.
        키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(*.city.xml · *.rtsunits.xml)는 맵의 디렉터가 씬 참조로 받는다.
        맵의 TownState 오브젝트에 GameStateComponent → SharedCityGameModeComponent → CityViewComponent · CityFastForwardInputComponent(Game_Client_CityBuilder) → FrontierSkirmishGameModeComponent → RTSBattlefieldViewComponent(Game_Client_RealTimeStrategy) 가 그 순서로 붙어 시계 → 도시 → RTS 로 돈다.
@@ -83,6 +87,10 @@
        맵의 Mansion 오브젝트에 GhostHuntGameModeComponent → GhostHuntViewComponent(Game_Client_GhostHunt) → HUDControllerComponent 가 그 순서로 붙는다.
        여러 방을 잇는 탐험이라 안에서 저장한다. 입력은 걷기 공통 레이어와 GhostHunt 레이어(input/ghost_hunt/ghost_hunt.input.xml)만 켠다. 시나리오 automation/ghost_hunt/ghost_hunt_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="ghosthunt" map="guid:7ac46e6a34064c9480b66e88ea711ee1" entry="SceneSwitch" portalSlot="22" saveAllowed="true" features="GhostHunt" inputMap="guid:4c6a99ae12634acab278511a6f4b1ced" inputContexts="Movement,GhostHunt"/>
+  <!-- 골프 세 홀 스트로크(maps/golf) — 규칙 · 클럽 · 홀 · 봇은 definitions/golf/golf.golf.xml, 팀은 golf.sportsteams.xml.
+       판은 맵의 GolfGameModeComponent 가 돌리고 입력 · 모습 · HUD 는 같은 오브젝트의 GolfViewComponent(Game_Client_Golf)다. 짧은 대전이라 안에서 저장하지 않는다.
+       시나리오 automation/golf 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="golf" map="guid:9559e2bdc8bc419da04828999562650c" entry="SceneSwitch" portalSlot="71" saveAllowed="false" features="Golf" inputMap="guid:7d735f0d39724419acaac930322a847b" inputContexts="Movement,Golf"/>
   <!-- 항구 심부름꾼 미니게임(잿돛 부두 — 표식에서 고르는 심부름, 보행자와 통행 차, 차 빼앗기와 수배, 도보 총격, 돈) — 키트 없이 GameFramework 런타임(Quest · Vehicle · Law · Respawn)과 허브의 디렉터 HarborRunnerGameModeComponent 로 선다.
        심부름은 퀘스트(definitions/harbor_runner/harbor.quests.xml)이고 단계마다 제한 시간이 있다. 본 심부름 harbor_errands 를 끝까지 하면 이기고(결과 값 money), 제한 시간을 넘기거나 다시 하기 한도(들킴 · 놓침 · 붙잡힘)를 넘으면 진다.
        퀘스트 · 법(harbor.law.xml) 카탈로그는 맵의 디렉터가 씬 참조로 받는다(게임 기능으로 걸 것이 없다). 맵의 HarborErrands 오브젝트에 디렉터 → HUDControllerComponent 가 그 순서로 붙는다.
@@ -276,6 +284,10 @@
        판은 맵의 ConquestGameModeComponent 가 돌리고 입력 · 모습 · HUD 는 같은 오브젝트의 ConquestViewComponent(Game_Client_SideScrollConquest)다. 혼자 하는 긴 판이라 안에서 저장하고 이어 한다.
        시나리오 automation/side_scroll_conquest 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="sidescrollconquest" map="guid:f4ba8188db426dad1d7196a62ffb231d" entry="SceneSwitch" portalSlot="19" saveAllowed="true" features="SideScrollConquest" inputMap="guid:ba9e21a841a2866ff3441acabb29b13e" inputContexts="Movement,SideScrollConquest"/>
+  <!-- 축구 5대5 벽 있는 풋살(maps/soccer) — 규칙 · 경기장 · 봇은 definitions/soccer/soccer.soccer.xml, 팀은 soccer.sportsteams.xml.
+       판은 맵의 SoccerGameModeComponent 가 돌리고 입력 · 모습 · HUD 는 같은 오브젝트의 SoccerViewComponent(Game_Client_Soccer)다. 짧은 대전이라 안에서 저장하지 않는다.
+       시나리오 automation/soccer 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="soccer" map="guid:910df064007f3b3467ecfce86819d101" entry="SceneSwitch" portalSlot="70" saveAllowed="false" features="Soccer" inputMap="guid:fc9fe0feea5c002a606ff5fa9506a08f" inputContexts="Movement,Soccer"/>
   <!-- 별길 순례 미니게임(3D 맵의 턴제 JRPG) — ClassicJRPG 키트. 새벽 쉼터 마을의 문에서 세계 지도를 열어 빈 천문대로 가고, 걸은 거리로 만나는 적을 넘어 끝 방의 식의 문지기를 이기면 이긴다. 파티가 모두 쓰러지면 진다(마을의 기사에게 덤벼도 진다).
        장소 · 조우 · 보스는 맵 디렉터(JRPGGameModeComponent)의 _listPlace 와 definitions/star_road/star_road.jrpg.xml 이고 이 미니게임 범위에서만 등불 길의 카탈로그를 대신한다(game.pack.xml 의 owner). 몸은 카메라 각도로 구간을 고르는 방향 스프라이트(prefabs/star_road/sprite_body)다.
        입력은 걷기 공통 레이어와 JRPG 레이어(input/classic_jrpg/jrpg.input.xml — 지도 열기 JRPG.WorldMap 포함)를 등불 길과 같이 쓴다. 안에서 저장한다(장소 · 조우 거리까지 실린다).

@@ -280,6 +280,7 @@
 		</entry>
 		<entry key="Balls" source="Balls" context="TextWidget._text">
 			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -527,6 +528,11 @@
 				<item>game/ui/mech_arena/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Bottom" source="Bottom" context="TextWidget._text">
+			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bounty Hunters" source="Bounty Hunters" context="Western name">
 			<origins>
 				<item>game/definitions/wild_west/wild_west.western.xml</item>
@@ -734,6 +740,11 @@
 		<entry key="Chair" source="Chair" context="Housing name">
 			<origins>
 				<item>game/definitions/meadow_village/meadow_village.housingparts.xml</item>
+			</origins>
+		</entry>
+		<entry key="Changeup" source="Changeup" context="Pitch name">
+			<origins>
+				<item>game/definitions/baseball/baseball.baseball.xml</item>
 			</origins>
 		</entry>
 		<entry key="Charging Thrust" source="Charging Thrust" context="Raid name">
@@ -1220,6 +1231,11 @@
 		<entry key="Cursed Blade" source="Cursed Blade" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Curveball" source="Curveball" context="Pitch name">
+			<origins>
+				<item>game/definitions/baseball/baseball.baseball.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dark rooms" source="Dark rooms" context="TextWidget._text">
@@ -1833,6 +1849,11 @@
 				<item>game/definitions/sea_voyage/sea_voyage.seavoyage.xml</item>
 			</origins>
 		</entry>
+		<entry key="Extra inning" source="Extra inning" context="TextWidget._text">
+			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Factory" source="Factory" context="RTS unit name">
 			<origins>
 				<item>game/definitions/star_skirmish/star_skirmish.rtsunits.xml</item>
@@ -1853,6 +1874,11 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Fairway wood" source="Fairway wood" context="Golf club name">
+			<origins>
+				<item>game/definitions/golf/golf.golf.xml</item>
+			</origins>
+		</entry>
 		<entry key="Fallen Star Knight" source="Fallen Star Knight" context="JRPG name">
 			<origins>
 				<item>game/definitions/star_road/star_road.jrpg.xml</item>
@@ -1868,6 +1894,11 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fastball" source="Fastball" context="Pitch name">
+			<origins>
+				<item>game/definitions/baseball/baseball.baseball.xml</item>
 			</origins>
 		</entry>
 		<entry key="Fen Fang" source="Fen Fang" context="Item name">
@@ -2558,6 +2589,11 @@
 		<entry key="Holding the Line" source="Holding the Line" context="Stat or achievement name">
 			<origins>
 				<item>game/definitions/hub/hub.stats.xml</item>
+			</origins>
+		</entry>
+		<entry key="Hole" source="Hole" context="TextWidget._text">
+			<origins>
+				<item>game/ui/golf/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hollow Observatory" source="Hollow Observatory" context="JRPGPlaceDef._name">
@@ -3323,9 +3359,19 @@
 				<item>game/definitions/sunken_shrine/shrine.regions.xml</item>
 			</origins>
 		</entry>
+		<entry key="Inning" source="Inning" context="TextWidget._text">
+			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Intruder" source="Intruder" context="Ruin trial name">
 			<origins>
 				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
+		<entry key="Iron" source="Iron" context="Golf club name">
+			<origins>
+				<item>game/definitions/golf/golf.golf.xml</item>
 			</origins>
 		</entry>
 		<entry key="Iron Bar" source="Iron Bar" context="Item name">
@@ -4314,6 +4360,11 @@
 				<item>game/definitions/wild_west/wild_west.western.xml</item>
 			</origins>
 		</entry>
+		<entry key="Outs" source="Outs" context="TextWidget._text">
+			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Over here!" source="Over here!" context="Bark line">
 			<origins>
 				<item>game/definitions/velmora/velmora.barks.xml</item>
@@ -4329,6 +4380,11 @@
 				<item>game/ui/basketball/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Overtime - next goal wins" source="Overtime - next goal wins" context="TextWidget._text">
+			<origins>
+				<item>game/ui/soccer/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Padded Vest" source="Padded Vest" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -4342,6 +4398,11 @@
 		<entry key="Paper Dart" source="Paper Dart" context="Action platformer name">
 			<origins>
 				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
+			</origins>
+		</entry>
+		<entry key="Par" source="Par" context="TextWidget._text">
+			<origins>
+				<item>game/ui/golf/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Patch Vest" source="Patch Vest" context="Item name">
@@ -4557,6 +4618,11 @@
 		<entry key="Pumpkin" source="Pumpkin" context="Crop name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.crops.xml</item>
+			</origins>
+		</entry>
+		<entry key="Putter" source="Putter" context="Golf club name">
+			<origins>
+				<item>game/definitions/golf/golf.golf.xml</item>
 			</origins>
 		</entry>
 		<entry key="Quarry Form" source="Quarry Form" context="Style name">
@@ -5265,6 +5331,11 @@
 				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
 			</origins>
 		</entry>
+		<entry key="Side wind (m/s)" source="Side wind (m/s)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/golf/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Siege Maul" source="Siege Maul" context="SRPG name">
 			<origins>
 				<item>game/definitions/iron_front/iron_front.srpg.xml</item>
@@ -5324,6 +5395,11 @@
 		<entry key="Slick Back" source="Slick Back" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Slider" source="Slider" context="Pitch name">
+			<origins>
+				<item>game/definitions/baseball/baseball.baseball.xml</item>
 			</origins>
 		</entry>
 		<entry key="Slime" source="Slime" context="Card battle name">
@@ -5708,6 +5784,16 @@
 				<item>game/definitions/card_game/card_run.deckbattle.xml</item>
 			</origins>
 		</entry>
+		<entry key="Strikes" source="Strikes" context="TextWidget._text">
+			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Strokes" source="Strokes" context="TextWidget._text">
+			<origins>
+				<item>game/ui/golf/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Strong Arm" source="Strong Arm" context="Upgrade name">
 			<origins>
 				<item>game/definitions/belfry_run/belfry_run.runupgrades.xml</item>
@@ -5864,6 +5950,11 @@
 		       context="Quest objective">
 			<origins>
 				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
+			</origins>
+		</entry>
+		<entry key="Tail wind (m/s)" source="Tail wind (m/s)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/golf/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Take the offer (J)   Ask for more (K)"
@@ -6064,6 +6155,11 @@
 				<item>game/ui/iron_front/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="The game is a draw" source="The game is a draw" context="TextWidget._text">
+			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The ghosts won" source="The ghosts won" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
@@ -6144,9 +6240,16 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The other player wins the round" source="The other player wins the round" context="TextWidget._text">
+			<origins>
+				<item>game/ui/golf/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The other team wins the game" source="The other team wins the game" context="TextWidget._text">
 			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
 				<item>game/ui/basketball/hud.ui.xml</item>
+				<item>game/ui/soccer/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="The party has fainted" source="The party has fainted" context="TextWidget._text">
@@ -6197,6 +6300,16 @@
 		       context="Dialogue line">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="The round is drawn" source="The round is drawn" context="TextWidget._text">
+			<origins>
+				<item>game/ui/golf/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The runner will steal" source="The runner will steal" context="TextWidget._text">
+			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="The shop window was still lit when I passed at eleven."
@@ -6313,8 +6426,15 @@
 			<origins>
 				<item>game/ui/basketball/hud.ui.xml</item>
 				<item>game/ui/fishing_match/hud.ui.xml</item>
+				<item>game/ui/golf/hud.ui.xml</item>
 				<item>game/ui/harbor_runner/hud.ui.xml</item>
 				<item>game/ui/party_arena/hud.ui.xml</item>
+				<item>game/ui/soccer/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="To the pin (m)" source="To the pin (m)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/golf/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Toll Box" source="Toll Box" context="Upgrade name">
@@ -6335,6 +6455,11 @@
 		<entry key="Too far - you are losing him" source="Too far - you are losing him" context="TextWidget._text">
 			<origins>
 				<item>game/ui/harbor_runner/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Top" source="Top" context="TextWidget._text">
+			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Torch" source="Torch" context="Item name">
@@ -6710,6 +6835,11 @@
 				<item>game/definitions/valley_restore/valley_restore.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Wedge" source="Wedge" context="Golf club name">
+			<origins>
+				<item>game/definitions/golf/golf.golf.xml</item>
+			</origins>
+		</entry>
 		<entry key="Weighty Strike" source="Weighty Strike" context="Skill name">
 			<origins>
 				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
@@ -6967,6 +7097,11 @@
 				<item>game/ui/party_arena/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="You win the round!" source="You win the round!" context="TextWidget._text">
+			<origins>
+				<item>game/ui/golf/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Your block" source="Your block" context="TextWidget._text">
 			<origins>
 				<item>game/ui/card_game/hud.ui.xml</item>
@@ -6996,7 +7131,9 @@
 		</entry>
 		<entry key="Your team wins the game!" source="Your team wins the game!" context="TextWidget._text">
 			<origins>
+				<item>game/ui/baseball/hud.ui.xml</item>
 				<item>game/ui/basketball/hud.ui.xml</item>
+				<item>game/ui/soccer/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Zone" source="Zone" context="TextWidget._text">

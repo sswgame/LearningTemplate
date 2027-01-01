@@ -1807,6 +1807,142 @@
 				<AudioClipEntry _path="guid:4dc7e83727de42aebf20e87aa63c8865" />
 			</_listClip>
 		</AudioEventDef>
+		<!-- Baseball* 는 야구(baseball)의 디렉터가 낸다 — 사건 소리는 공의 자리에서 3D(SportsField 감쇠), 결과는 2D 다. -->
+		<AudioEventDef _name="BaseballPitch" _bus="sfx" _attenuation="SportsField" _priority="50" _cooldown="0.05" _maxInstances="2" _steal="Farthest">
+			<_listClip>
+				<AudioClipEntry _path="guid:f1b6a9d266bfe21ae752fd4fb361ce16" _volumeDb="-6" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="BaseballCatch" _bus="sfx" _attenuation="SportsField" _priority="40" _cooldown="0.05" _maxInstances="2" _steal="Farthest">
+			<_listClip>
+				<AudioClipEntry _path="guid:6595936b55ab040b806bb332f379e9c5" _volumeDb="-6" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="BaseballHit" _bus="sfx" _attenuation="SportsField" _priority="70" _maxInstances="2" _steal="Farthest">
+			<_listClip>
+				<AudioClipEntry _path="guid:edb4e6cbc31b332cb0c5e63257c967eb" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="BaseballCall" _bus="sfx" _attenuation="SportsField" _priority="55" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:efceabe6833f469f58e19860d3b1ab48" _volumeDb="-6" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="BaseballHomeRun" _bus="sfx" _attenuation="SportsField" _container="Random" _priority="80" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:a8860db4f1860b193211c567b17e16ef" />
+				<AudioClipEntry _path="guid:43c78dc88b368be53b4916e46803a9df" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="BaseballRun" _bus="sfx" _attenuation="SportsField" _priority="50" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:87a062d19074b2170c2635eacb2593de" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="BaseballOut" _bus="sfx" _attenuation="SportsField" _priority="60" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:005814084044eff16ab0881016d9096e" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="BaseballScored" _bus="sfx" _attenuation="SportsField" _container="Random" _priority="75" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:a8860db4f1860b193211c567b17e16ef" />
+				<AudioClipEntry _path="guid:43c78dc88b368be53b4916e46803a9df" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="BaseballWon" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:76e0a8d707bf9d2e78635ab8274c89a8" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="BaseballLost" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:4dc7e83727de42aebf20e87aa63c8865" />
+			</_listClip>
+		</AudioEventDef>
+		<!-- Golf* 는 골프(golf)의 디렉터가 낸다 — 사건 소리는 공의 자리에서 3D(SportsField 감쇠), 결과는 2D 다. -->
+		<AudioEventDef _name="GolfShot" _bus="sfx" _attenuation="SportsField" _priority="55" _maxInstances="2" _steal="Farthest">
+			<_listClip>
+				<AudioClipEntry _path="guid:edb4e6cbc31b332cb0c5e63257c967eb" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfMiss" _bus="sfx" _attenuation="SportsField" _priority="50" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:87a062d19074b2170c2635eacb2593de" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfPenalty" _bus="sfx" _attenuation="SportsField" _priority="70" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:79911f1a8a0e5d306713576d43045b27" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfHoleCompleted" _bus="sfx" _attenuation="SportsField" _priority="75" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:a8860db4f1860b193211c567b17e16ef" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfHoleAbandoned" _bus="sfx" _attenuation="SportsField" _priority="70" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:efceabe6833f469f58e19860d3b1ab48" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfWon" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:76e0a8d707bf9d2e78635ab8274c89a8" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfLost" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:4dc7e83727de42aebf20e87aa63c8865" />
+			</_listClip>
+		</AudioEventDef>
+		<!-- Soccer* 는 축구(soccer)의 디렉터가 낸다 — 사건 소리는 공의 자리에서 3D(SportsField 감쇠), 결과는 2D 다. -->
+		<AudioEventDef _name="SoccerShot" _bus="sfx" _attenuation="SportsField" _priority="50" _cooldown="0.05" _maxInstances="2" _steal="Farthest">
+			<_listClip>
+				<AudioClipEntry _path="guid:f1b6a9d266bfe21ae752fd4fb361ce16" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="SoccerScored" _bus="sfx" _attenuation="SportsField" _container="Random" _priority="75" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:a8860db4f1860b193211c567b17e16ef" />
+				<AudioClipEntry _path="guid:43c78dc88b368be53b4916e46803a9df" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="SoccerPass" _bus="sfx" _attenuation="SportsField" _priority="35" _cooldown="0.05" _maxInstances="2" _steal="Farthest">
+			<_listClip>
+				<AudioClipEntry _path="guid:005814084044eff16ab0881016d9096e" _volumeDb="-6" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="SoccerSteal" _bus="sfx" _attenuation="SportsField" _priority="55" _maxInstances="2" _steal="Farthest">
+			<_listClip>
+				<AudioClipEntry _path="guid:87a062d19074b2170c2635eacb2593de" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="SoccerSave" _bus="sfx" _attenuation="SportsField" _priority="65" _maxInstances="2" _steal="Farthest">
+			<_listClip>
+				<AudioClipEntry _path="guid:6595936b55ab040b806bb332f379e9c5" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="SoccerBlock" _bus="sfx" _attenuation="SportsField" _priority="60" _maxInstances="2" _steal="Farthest">
+			<_listClip>
+				<AudioClipEntry _path="guid:edb4e6cbc31b332cb0c5e63257c967eb" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="SoccerWhistle" _bus="sfx" _attenuation="SportsField" _priority="80" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:efceabe6833f469f58e19860d3b1ab48" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="SoccerWon" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:76e0a8d707bf9d2e78635ab8274c89a8" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="SoccerLost" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:4dc7e83727de42aebf20e87aa63c8865" />
+			</_listClip>
+		</AudioEventDef>
 		<!-- PartyArena* 는 파티 아레나(partyarena)의 디렉터가 낸다 — 무대의 소리는 그 사람의 자리에서 3D(PartyArenaStage 감쇠 — 카메라가 무대 전체를 본다), 라운드 · 결과는 2D 다. -->
 		<AudioEventDef _name="PartyArenaBounce" _bus="sfx" _attenuation="PartyArenaStage" _container="Random" _priority="30" _cooldown="0.05" _maxInstances="3" _steal="Farthest" _pitchMin="-1" _pitchMax="1">
 			<_listClip>
