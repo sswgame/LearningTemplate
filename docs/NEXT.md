@@ -112,6 +112,7 @@
 - Android 모바일 최적화(사용자 지시 2027-01-02): 상용 엔진의 모바일 경로(타일 GPU 의 load/store · transient 첨부, 대역폭, ASTC, 셰이더 정밀도, big.LITTLE 스레드 배치, 메모리 · 발열 예산, 품질 등급)와 지금 코드를 대조해 `LT-wt/notes/mobile-optimization.md`(저장소 밖) 를 만들고 실장치 없이 판단되는 항목부터 구현한다. 수치 측정은 에뮬레이터 값을 성능 근거로 쓰지 않는다
 - 수신 데이터 검사(사용자 지시 2027-01-02, 전송 크기 상한은 사용자가 정한 적 없다): 객체당 255바이트 상한을 없애고, 네트워크 파서 전부가 받은 길이 · 개수 · 범위를 믿지 않고 검사해 거절하며 거절 테스트를 둔다
 - 플랫폼별 리소스 설정(사용자 2027-01-02): 팩에는 대상 플랫폼이 읽는 텍스처만 담고, 최대 해상도 · 압축 형식 · 블록 크기를 플랫폼 기본값과 에셋별 재정의 데이터로 정한다(Unity 플랫폼 override · Unreal 장치 프로필)
+- `Content/<도메인>/platform/<플랫폼>/` 추가(사용자 지시 2027-01-02, 규칙은 FolderLayout "5 콘텐츠"): `ContentFolders.json` · `AssetPaths` · `content_layout.py` · `ContentLayout.cmake` · `check-content` · 팩 쿠커의 덮어쓰기. 팩 쿠커를 고치는 w-mobile-texpack 이 끝난 뒤에 시작한다
 
 ## 2. 개명 · 구조 정리
 
