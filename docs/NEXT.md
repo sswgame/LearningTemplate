@@ -42,6 +42,7 @@
 
 ## 2. 개명 · 구조 정리
 
+- `Source/Core/Time` 의 잘게 나뉜 파일을 같은 일끼리 합친다(사용자 지적 2027-01-01, 16 파일 · 1,810 줄): `CalendarDate.h` → `WallClock.h`, `IClock.h` + `MonotonicClock.{h,cpp}` → 시계 한 쌍, `Countdown.h` · `Deadline.h` · `RateAccumulator.h` → 타이머 한 헤더, `FixedStepTimer.h` → `FrameClock.h`. 값 형식(`Duration` · `TimePoint` · `TimeSeconds` · `TimePointFwd.h`)은 include 수가 많아 그대로 둔다. 옮길 때 include 하는 파일이 많으니(`MonotonicClock` 199 · `IClock` 146 · `Countdown` 128) `move-source` 를 쓴다.
 - 에디터 편의 기능을 보강한다(사용자 지시 2026-12-31): 상용 엔진(언리얼 · 유니티 · Godot)의 편집 흐름과 견줘 빠진 것 · 불편한 것을 가운데 자주 하는 일부터 고친다(표: `reports/editor-usability.md`). 패널마다 따로 짜지 않고 공용 위젯 · 공용 동작 한 곳에 넣어 모든 패널에 함께 붙는다(EditorUI). 범위 · 모양 · 색 · 방향 · 곡선 같은 값은 화면에서 보고 끌어 고친다(사용자 지시 2026-12-31, 데칼은 예 — 조명 · 트리거 · 소리 거리 · AI 시야 · 폭발 반경 · 스폰 영역 등 전부): 속성 선언에 종류를 한 번 적으면 뷰포트 손잡이 · 미리보기 선 · 색 고르기 · 곡선 편집이 자동으로 붙게 하고(기존 `EditorViewportGizmo` · `EditorViewportVisualizer` 를 넓힌다, 컴포넌트마다 따로 그리지 않는다), 단위와 범위를 함께 보인다. 종류를 안 적은 공간 · 색 속성은 테스트가 지게 한다.
   - 모드 · 단축키 · 툴팁(사용자 지시 2026-12-31): 에디터 모드마다 그에 맞는 단축키를 두고, 지금 모드 · 패널에서 쓰는 단축키 표를 화면에서 바로 본다. 메뉴 · 버튼 · 속성 칸 · 도구에 마우스를 올리면 설명과 단축키가 뜬다. 설명 · 단축키는 명령(속성) 선언 한 곳에서 나오고, 설명이 없는 명령 · 속성은 테스트가 지게 한다. 지금 있는 것: 패널별 단축키 층(`EditorShortcutMap`)과 단축키 바꾸기 창(`ShortcutsPanel`, 입력 액션이 있는 명령만 나온다).
   - 기능 보강과 에디터 구조 개편을 함께 한다(사용자 지시 2026-12-31: 항목이 늘어 구조 개편이 필요하다). 먼저 조사(`reports/editor-restructure-plan.md`)에서 모드 · 도구 · 패널 · 명령의 소유와 폴더 구성을 정하고, 기능 갈래는 그 새 자리에 넣는다.
