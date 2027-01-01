@@ -573,7 +573,7 @@ namespace sw
         const MinigameSubsystem* const pFlow     = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         const MinigameDef* const       pMinigame = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
         const GameObject* const        pTarget   = findTarget();
-        const PawnComponent* const     pPawn     = pTarget != nullptr ? pTarget->getComponent<PawnComponent>() : nullptr;
+        const PawnComponent* const     pPawn     = pTarget != nullptr ? pTarget->getTickSafeComponent<PawnComponent>() : nullptr; // 카메라 틱(병렬)에서도 부른다
         // 바탕 씬의 카메라도 하위 레벨 미니게임 동안 돈다 — 목록의 프리셋을 하나도 모르는 카탈로그는 그 경기의 카메라가 아니다.
         const bool bMinigame = pMinigame != nullptr && ContainerUtil::containsIf( pMinigame->_listCameraView, [this]( const CatalogKey<CameraPresetDef>& allowed )
         { return _pCatalog->find( allowed.key() ) != nullptr; } );

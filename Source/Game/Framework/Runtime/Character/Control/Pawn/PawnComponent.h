@@ -91,6 +91,8 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( PawnComponent );
+        /** @brief 병렬 틱 중 남이 읽어도 됩니다. 이 컴포넌트는 틱이 없고, 의도는 조종 시스템이 틱 전에 쓰며, 틱이 쓰는 회전 요청은 원자이고 읽는 함수가 없습니다. */
+        static constexpr bool kTickReadSafe = true;
 
         /** @brief 자동 빙의가 이 폰을 위해 세운 AI 조종자의 파생 차례 열쇠입니다(`Component::recordSpawnedChild`). 폰 하나가 조종자 하나만 세운다. */
         static constexpr SpawnedChildKey kSpawnedControllerKey = SpawnedChildKey::make( 0, 0 );
