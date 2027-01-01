@@ -60,7 +60,7 @@ namespace sw::editor
                          &tryGetHierarchyRowIndex, Simulation );
     SW_AUTOMATION_WATCH( editorHierarchyRowRebuildCount, "Editor.HierarchyRowRebuildCount",
                          "Times the Hierarchy row model was rebuilt (roots and filter matches); rises only when the scene structure, tags or filter text change",
-                         &tryGetHierarchyRowRebuildCount, Simulation );
+                         &tryGetHierarchyRowRebuildCount, Simulation, AutomationWatchTrait::Measured ); // 부하 창에서는 벽시계 예산(`EditorRefreshBudget`)이 다시 짓기를 미뤄 횟수가 실행마다 다르다
     SW_AUTOMATION_WATCH( editorHierarchyRowIcon, "Editor.HierarchyRowIcon", "Icon code point of the Hierarchy row of the object named by gv_editorWatchObject",
                          &tryGetHierarchyRowIcon, Simulation );
 } // namespace sw::editor

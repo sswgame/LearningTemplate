@@ -35,7 +35,7 @@ namespace sw
     {
     }
 
-    void InputSubsystem::recenterLockedCursorPlatform()
+    void InputSubsystem::holdMouseLockPlatform()
     {
     }
 

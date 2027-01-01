@@ -220,6 +220,7 @@ namespace sw
         , _bNativeWindowFocused{ SW_FALSE }
         , _bAccessibilityShortcutsDisabled{ SW_FALSE }
         , _bBackgroundGamepadInput{ SW_TRUE }
+        , _bOSPointerLocked{ SW_FALSE }
         , _reservedFlags{ 0 }
         , _pointerLock{ SW_DELEGATE_METHOD( Delegate<void()>, &InputSubsystem::syncMouseLockClaims, this ) }
         , _users{ *this }
@@ -486,11 +487,10 @@ namespace sw
                 pDev->onEventsDispatched( unscaledDeltaSeconds );
         }
 
-        // 가운데 고정 잠금: 이번 프레임의 델타를 측정한 뒤에 커서를 되돌린다. 잠금이 쉬는 동안(포커스 밖, Alt, 콘솔)은 되돌리지 않는다.
+        // 이번 프레임의 델타를 측정한 뒤에 커서를 되돌린다. 잠금이 쉬는 동안(포커스 밖, Alt, 콘솔)은 되돌리지 않는다.
         // 되돌리면 잠금이 풀린 커서도 프레임마다 가운데로 끌려와서 제목 표시줄이나 X 에 닿지 못한다.
-        const bool bRecenterLockedCursor = _pMouse != nullptr && _pMouse->getLockMode() == WindowPointerLock::Locked && isMouseLockActive();
-        if ( bRecenterLockedCursor )
-            recenterLockedCursorPlatform();
+        if ( isMouseLockActive() )
+            holdMouseLockPlatform();
 
         // 4) 활성 장치 자동 감지(O(1) 플래그 조회)
         if ( _pGamepad != nullptr && _pGamepad->isConnected() )

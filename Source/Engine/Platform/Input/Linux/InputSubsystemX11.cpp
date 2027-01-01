@@ -271,31 +271,39 @@ namespace sw
         {
             XUngrabPointer( pDisplay, CurrentTime );
             XFlush( pDisplay );
+            _bOSPointerLocked = SW_FALSE;
             return;
         }
 
-        // X11 XGrabPointer 는 창 전체에만 가둘 수 있다. 임의의 서브 사각형에 가두는 기능은 네이티브로
-        // 없어서, 포인터를 MotionNotify 마다 되돌리는 소프트웨어 클리핑이 필요하다(여기서는 구현하지 않는다).
-        const uint32 mask = ButtonPressMask | ButtonReleaseMask | PointerMotionMask;
-        // owner_events=1(True), confine_to/cursor 뒤 두 인자는 각각 x11Window/None(0). X11MacroUndef.h 가
-        // True/None 매크로를 지우므로 리터럴 값을 쓴다.
-        XGrabPointer( pDisplay, x11Window, 1, mask, GrabModeAsync, GrabModeAsync, x11Window, 0, CurrentTime );
-        XFlush( pDisplay );
-
-        if ( _pMouse->getLockMode() == WindowPointerLock::Locked )
-            recenterLockedCursorPlatform();
+        _bOSPointerLocked = SW_FALSE;
+        holdMouseLockPlatform();
     }
 
-    void InputSubsystem::recenterLockedCursorPlatform()
+    void InputSubsystem::holdMouseLockPlatform()
     {
-        const bool bCannotRecenter = _pMouse == nullptr || _pMouse->getLockMode() != WindowPointerLock::Locked || _bNativeWindowFocused == SW_FALSE;
-        if ( bCannotRecenter )
+        const bool bCannotHold = _pMouse == nullptr || _pMouse->getLockMode() == WindowPointerLock::Released || _bNativeWindowFocused == SW_FALSE;
+        if ( bCannotHold )
             return;
 
         Display* pDisplay  = nullptr;
         Window   x11Window = 0;
         if ( InputSubsystemX11Internal::tryGetX11( MainWindowSubsystem::findMainWindow(), pDisplay, x11Window ) == false )
             return; // X11 창이 아니면 해당 없음 — Wayland 는 포인터를 옮길 수 없고 잠긴 포인터는 되돌릴 필요가 없다(`applyMouseLockMode`)
+
+        if ( _bOSPointerLocked == SW_FALSE )
+        {
+            // X11 XGrabPointer 는 창 전체에만 가둘 수 있다. 임의의 서브 사각형에 가두는 기능은 네이티브로
+            // 없어서, 포인터를 MotionNotify 마다 되돌리는 소프트웨어 클리핑이 필요하다(여기서는 구현하지 않는다).
+            const uint32 mask = ButtonPressMask | ButtonReleaseMask | PointerMotionMask;
+            // owner_events=1(True), confine_to/cursor 뒤 두 인자는 각각 x11Window/None(0). X11MacroUndef.h 가
+            // True/None 매크로를 지우므로 리터럴 값을 쓴다.
+            // 창 관리자가 포인터를 쥔 동안(포커스 클릭)에는 AlreadyGrabbed 로 실패한다 — 걸릴 때까지 프레임마다 다시 청한다. 근거: https://xorg.freedesktop.org/archive/current/doc/man/man3/XGrabPointer.3.xhtml
+            const int grabResult = XGrabPointer( pDisplay, x11Window, 1, mask, GrabModeAsync, GrabModeAsync, x11Window, 0, CurrentTime );
+            _bOSPointerLocked    = grabResult == GrabSuccess ? SW_TRUE : SW_FALSE;
+            XFlush( pDisplay );
+        }
+        if ( _pMouse->getLockMode() != WindowPointerLock::Locked )
+            return;
 
         XWindowAttributes attrs{};
         if ( XGetWindowAttributes( pDisplay, x11Window, &attrs ) == 0 )
@@ -325,6 +333,7 @@ namespace sw
 
         XUngrabPointer( pDisplay, CurrentTime );
         XFlush( pDisplay );
+        _bOSPointerLocked = SW_FALSE;
     }
 
     bool InputSubsystem::isWindowFocusedPlatform() const

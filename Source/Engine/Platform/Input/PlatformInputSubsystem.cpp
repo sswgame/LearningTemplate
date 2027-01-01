@@ -134,7 +134,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PlatformInput.WindowCannotLockPointer", "This window cannot lock the pointer this way (the browser has no confine, Android has no pointer lock) - the pointer stays free" );
     }
 
-    void InputSubsystem::recenterLockedCursorPlatform()
+    void InputSubsystem::holdMouseLockPlatform()
     {
         // 잠긴 포인터는 서 있고 상대 이동만 온다 — 되돌릴 것이 없다(Wayland 잠금과 같다).
     }

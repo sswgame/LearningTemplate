@@ -53,6 +53,7 @@ namespace sw
         Close,
         LeftButtonDownClient,
         LeftButtonUpClient,
+        ReleaseCursorClip, ///< 창 메시지가 아니라 다른 프로세스가 커서 클립을 푼 것을 흉내 낸다(창에는 알림이 오지 않는다)
     };
 
     /** @brief `PostWindowMessage` 의 인자입니다. */
@@ -285,6 +286,9 @@ namespace sw
                     case AutomationWindowMessage::LeftButtonUpClient:
                         SendMessageW( hwnd, WM_LBUTTONUP, 0, center );
                         break;
+                    case AutomationWindowMessage::ReleaseCursorClip:
+                        ClipCursor( nullptr );
+                        break;
                     case AutomationWindowMessage::Close:
                         PostMessageW( hwnd, WM_CLOSE, 0, 0 );
                         break;
@@ -349,7 +353,7 @@ namespace sw
                 const bool bWantLocked  = step.readValidatedProperties<AutomationCursorClipParams>()._bLocked;
                 if ( bWantLocked ? bInsideClient : bWholeScreen )
                     return true;
-                // 커서는 전경 창만 가둔다(`InputSubsystem::applyMouseLockMode`). 도는 사이 다른 창이 전경을 가져갔으면 잠금은 볼 수 없는 것이지 틀린 것이 아니다 —
+                // 커서는 전경 창만 가둔다(`InputSubsystem::holdMouseLockPlatform`). 도는 사이 다른 창이 전경을 가져갔으면 잠금은 볼 수 없는 것이지 틀린 것이 아니다 —
                 // 시작할 때 전경을 못 얻을 때(`requireForeground`)와 같이 건너뜀(13)으로 끝낸다.
                 const bool bLostForeground = bWantLocked && GetForegroundWindow() != hwnd;
                 if ( bLostForeground )

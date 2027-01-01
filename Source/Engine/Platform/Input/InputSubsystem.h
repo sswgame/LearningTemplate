@@ -517,10 +517,10 @@ namespace sw
         /** @brief @p feature 를 알린 것으로 표시합니다. 처음이면 true — 검사와 표시를 `fetch_or` 한 번으로 해 두 스레드가 동시에 와도 알림은 한 번이다. */
         bool markUnsupportedReported( UnsupportedWindowFeature feature );
         /**
-         * @brief 가운데 고정 잠금이면, 창이 포커스를 가지고 있을 때 커서를 잠금 영역 가운데로 되돌립니다(beginFrame 끝의 플랫폼 훅).
-         * @details 프레임마다 되돌린다. 포커스를 얻을 때나 창이 움직일 때만 옮기면 커서가 잠금 영역 가장자리에 닿아 더 돌지 않는다.
+         * @brief 잠금이 켜진 동안 OS 잠금을 지킵니다 — 풀렸으면 다시 걸고, 가운데 고정이면 커서를 잠금 영역 가운데로 되돌립니다(beginFrame 끝의 플랫폼 훅).
+         * @details 프레임마다 부른다. OS 잠금은 다른 프로세스가 알림 없이 풀 수 있고, 커서를 포커스를 얻을 때나 창이 움직일 때만 되돌리면 잠금 영역 가장자리에 닿아 더 돌지 않는다.
          */
-        void recenterLockedCursorPlatform();
+        void holdMouseLockPlatform();
         /** @brief 창이 배경일 때도 패드를 폴링할지 정합니다(`EngineConfig::_bBackgroundGamepadInput`). 끄면 포커스가 없는 동안 패드 장치를 폴링하지 않는다. */
         void setBackgroundGamepadInput( bool bAllowed ) { _bBackgroundGamepadInput = bAllowed ? SW_TRUE : SW_FALSE; }
         /** @brief 창이 포커스를 잃으면 모든 장치 입력 상태를 초기화하고 마우스 클리핑을 풉니다. */
@@ -598,7 +598,8 @@ namespace sw
         uint8                             _bNativeWindowFocused            : 1; /**< OS 창 자체가 포커스를 가졌는지입니다(X11 FocusIn/FocusOut) — 가운데 되돌리기를 건너뛸지 정한다. */
         uint8                             _bAccessibilityShortcutsDisabled : 1; /**< 접근성 단축키를 꺼 두었는지입니다(`_arrSavedAccessibilityFlagMask` 가 유효하다). */
         uint8                             _bBackgroundGamepadInput         : 1; /**< 배경에서도 패드를 폴링하는지입니다 — 엔진은 설정이 정한다(`initializeSubsystem`), 설정 없이 만든 단위 테스트는 켠 채로 시작한다. */
-        [[maybe_unused]] uint8            _reservedFlags                   : 3;
+        [[maybe_unused]] uint8            _bOSPointerLocked                : 1; /**< 이 프로세스가 OS 포인터를 가둬 두었는지입니다(Win32 `ClipCursor` · X11 `XGrabPointer` 가 성공했다). */
+        [[maybe_unused]] uint8            _reservedFlags                   : 2;
         SW_DEV_MEMBER( DevCounter )
         _rawMouseEventCount; /**< OS 에서 받은 원시 마우스 이동 보고 수입니다(Win32 WM_INPUT, 이동 0 인 보고는 세지 않는다). 감시 값 `Input.RawMouseEvents` 가 읽는다. */
         // 아래는 구독을 내준다. 다른 멤버보다 먼저 닫히게 맨 끝에 둔다.
