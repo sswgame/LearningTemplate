@@ -753,7 +753,7 @@ def _make_target(tracer: ReadTracer, schema: Schema, tag: str, owner: str) -> tu
 # ------------------------------------------------------------------------------
 # 표가 볼 글의 표지 — 헤더는 모두 본다(칸 · 상속의 형식이 어느 헤더에나 있다). 표지가 없는 .cpp 는 카탈로그를 읽지도 리플렉션 형식을 적지도 않는다.
 SOURCE_MARKER = re.compile(r"^#pragma once\b|\bREFLECT\s*\(|\bXML(?:Node|CatalogRoot|Document)\b|\bloadFromAsset\b|\bItemFragmentRegistration\b", re.M)
-SKIP_SOURCE = re.compile(rf"^{SOURCE_ROOT}(?:{EDITOR_FOLDER}|{DEV_FOLDER})/|/{EDITOR_FOLDER}/")   # 에디터 · 개발 도구의 형식은 배포 데이터에 적히지 않는다(이름이 겹치는 형식을 부른다)
+SKIP_SOURCE = re.compile(rf"^{SOURCE_ROOT}(?:{EDITOR_FOLDER}/|{DEV_FOLDER}/(?!Game/))|/{EDITOR_FOLDER}/")   # 에디터 · 개발 도구의 형식은 데이터에 적히지 않는다(이름이 겹치는 형식을 부른다). `Dev/Game` 의 카탈로그는 개발 도메인(`Content/game/*/dev`)에 적혀 함께 쿠킹된다
 ARRAYS = (("targets", "DataCatalogKeyTarget", "kArrCatalogKeyTarget"), ("fields", "DataCatalogKeyField", "kArrCatalogKeyField"),
           ("structs", "DataCatalogKeyStruct", "kArrCatalogKeyStruct"), ("elements", "DataCatalogKeyElement", "kArrCatalogKeyElement"),
           ("derived", "DataCatalogKeyDerived", "kArrCatalogKeyDerived"), ("actions", "DataCatalogKeyAction", "kArrCatalogKeyAction"))   # `CatalogKeyRows` 의 목록 → 줄 구조체 · 배열 이름. 차례는 `DataCatalogKeyRows` 의 칸 차례다

@@ -16,6 +16,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
+#include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -393,6 +394,12 @@ SW_TEST_CASE( DataCatalogKeyTableTest, FieldTableMatchesReflection )
             record._tag             = prop._metadata->_catalogKeyTag;
             record._attribute       = XMLFields::getAttributeName( prop );
             record._bContainer      = prop._bIsContainer != SW_FALSE;
+            const ISequenceContainerWrapper* const pSequence = prop.findFlatSequence();
+            if ( pSequence != nullptr && pSequence->isOptional() ) // 선택 칸은 값 하나라 칸 이름의 원소로 적힌다
+            {
+                record._typeName   = record._elementTypeName;
+                record._bContainer = false;
+            }
             record._bComponentOwner = type._addComponent != nullptr;
             listRecord.push_back( std::move( record ) );
         }

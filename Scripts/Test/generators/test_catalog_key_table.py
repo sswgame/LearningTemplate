@@ -184,9 +184,10 @@ class CatalogKeyTableCommandTest(unittest.TestCase):
             make_header_text(CatalogKeyRows())   # 빈 표로 대신하지 않는다
 
     def test_editor_and_tests_are_not_read(self) -> None:
-        for path in ("Source/Editor/A.h", "Source/Dev/A.h", f"{KIT}/Editor/A.h", "Source/ThirdParty/A.h", "Test/Unit/A.cpp", f"{KIT}/A.md"):
+        for path in ("Source/Editor/A.h", "Source/Dev/Tools/A.h", f"{KIT}/Editor/A.h", "Source/ThirdParty/A.h", "Test/Unit/A.cpp", f"{KIT}/A.md"):
             self.assertFalse(is_table_source(path), path)
-        self.assertTrue(is_table_source(f"{KIT}/A.h"))
+        for path in (f"{KIT}/A.h", "Source/Dev/Game/A.h"):   # 개발 도메인의 카탈로그도 데이터에 키를 적는다
+            self.assertTrue(is_table_source(path), path)
 
     def test_unrelated_edits_are_skipped(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
