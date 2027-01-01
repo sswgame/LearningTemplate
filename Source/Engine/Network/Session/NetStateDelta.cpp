@@ -5,6 +5,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/System/Config/EngineConfig.h"
+
 #include <algorithm>
 
 namespace sw
@@ -92,8 +95,8 @@ namespace sw
              */
             [[nodiscard]] static bool applySplices( const vector<NetStateSplice>& listSplice, size_t receivedByteCount, vector<uint8>& inoutBuffer )
             {
-                constexpr size_t kMaxSize = static_cast<size_t>( NetStateDelta::kMaxStateBytes );
-                const size_t     maxGrown = inoutBuffer.size() + receivedByteCount;
+                const size_t maxSize  = static_cast<size_t>( NetStateDelta::getMaxStateBytes() );
+                const size_t maxGrown = inoutBuffer.size() + receivedByteCount;
                 for ( const NetStateSplice& splice : listSplice )
                 {
                     const size_t byteCount = inoutBuffer.size();
@@ -104,7 +107,7 @@ namespace sw
                     if ( splice._sizeChange > 0 )
                     {
                         const size_t insertCount = static_cast<size_t>( splice._sizeChange );
-                        if ( insertCount > kMaxSize || byteCount > kMaxSize - insertCount )
+                        if ( insertCount > maxSize || byteCount > maxSize - insertCount )
                             return false;
                         inoutBuffer.insert( position, insertCount, uint8{ 0 } );
                     }
@@ -120,6 +123,11 @@ namespace sw
             }
         };
     } // namespace
+
+    int32 NetStateDelta::getMaxStateBytes()
+    {
+        return engine::EngineScopeUtil::getSubsystem<EngineConfig>()._netSendThrottle._maxObjectStateBytes;
+    }
 
     bool NetStateDelta::tryApply( vector<uint8>& inoutState ) const
     {
@@ -233,6 +241,8 @@ namespace sw
         const auto isChanged = [this, baselineRevision]( size_t chunkIndex )
         { return _listChunkRevision[chunkIndex] > baselineRevision; };
         const bool bSmaller = NetStateDeltaInternal::collectChangedChunks( state, isChanged, outDelta._changedGroup, outDelta._bytes );
-        return bSmaller && outDelta._bytes.size() <= static_cast<size_t>( NetStateDelta::kMaxInlineBytes );
+        // 묶음 마스크도 메시지를 쓴다 — 상한까지 큰 상태는 마스크만 240 바이트라, 빼고 세면 메시지 하나에 들지 못해 영영 밀린다.
+        const size_t maskBytes = ( outDelta._changedGroup.size() + NetStateDeltaInternal::kBitsPerByte - 1 ) / NetStateDeltaInternal::kBitsPerByte;
+        return bSmaller && maskBytes + outDelta._bytes.size() <= static_cast<size_t>( NetStateDelta::kMaxInlineBytes );
     }
 } // namespace sw

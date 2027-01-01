@@ -5,9 +5,11 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/DynamicBitset.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetStateDelta.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "Game/Framework/Runtime/Base/Network/NetMatchLink.h"
@@ -101,19 +103,26 @@ namespace sw
         vector<uint8> _listInput{}; ///< 첫 프레임부터 하나씩
     };
 
-    /** @brief 서버의 확정 프레임 상태(서버 → 모두) 본문입니다. */
+    /**
+     * @brief 서버의 확정 프레임 상태(서버 → 모두)의 조각 하나입니다. 조각은 `NetStateDelta::getMaxStateBytes` 바이트씩(마지막은 남은 만큼) 앞에서부터 차례로 간다.
+     * @details 신뢰 순서 채널이라 받는 쪽은 이어 붙이기만 한다. 지난번에 다 보낸 상태와 전체 크기가 같으면 그 상태의 같은 자리에서 바뀐 것만 싣는다.
+     */
     REFLECT()
     struct RollbackStateBody
     {
         REFLECT_BODY();
 
-        static constexpr int32 kMaxStateBytes = 16 * 1024; ///< 서버가 보내는 확정 상태의 크기
-
         PROPERTY()
         uint32 _matchID{ 0 };
         PROPERTY( Min = 0 )
         int32 _frame{ 0 };
-        PROPERTY( MaxCount = RollbackStateBody::kMaxStateBytes, Min = 0, Max = 255 )
+        PROPERTY()
+        uint32 _stateBytes{ 0 }; ///< 상태 전체의 크기
+        PROPERTY()
+        uint32 _offset{ 0 }; ///< 이 조각이 시작하는 자리. 0 이면 새 상태의 시작이다
+        PROPERTY( MaxCount = NetStateDelta::kMaxGroupCount )
+        DynamicBitset _changedGroup{}; ///< 비었으면 `_state` 가 조각 전체다. 아니면 지난 상태의 같은 자리에서 바뀐 묶음이고 `_state` 는 `NetStateDelta::_bytes` 와 같은 꼴이다
+        PROPERTY( MaxCount = NetStateDelta::kMaxWireStateBytes, Min = 0, Max = 255 )
         vector<uint8> _state{};
     };
 
@@ -135,6 +144,8 @@ namespace sw
         static constexpr bool isValidPlayerSetup( int32 playerCount, int32 localPlayer ) { return playerCount >= 1 && 0 <= localPlayer && localPlayer < playerCount; }
         /** @brief 연결 @p connectionID 가 맡은 플레이어 번호입니다. */
         static constexpr int32 getConnectionPlayer( int32 connectionID ) { return connectionID + 1; }
+        /** @brief 플레이어 @p player(서버 0 번이 아닌 것)의 연결입니다(`getConnectionPlayer` 의 반대). */
+        static constexpr int32 getPlayerConnection( int32 player ) { return player - 1; }
         /** @brief 서버(@p bServer)가 받은 메시지의 플레이어 번호가 보낸 연결의 번호가 아니면 true 입니다(남의 입력 위조). 클라이언트는 서버가 나눈 메시지를 받으므로 보지 않습니다. */
         static constexpr bool isSpoofedPlayer( bool bServer, int32 connectionID, int32 player ) { return bServer && player != getConnectionPlayer( connectionID ); }
     };

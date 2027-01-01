@@ -100,13 +100,13 @@ namespace sw
 
     void ReplicationServer::setNetObject( uint32 netObjectID, NetObjectTypeID typeID, const vector<uint8>& buffer )
     {
-        if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxNetObjectBytes )
+        if ( NetStateDelta::isOverStateLimit( buffer.size() ) )
         {
             // 월드에는 넣는다. 빼면 클라이언트에서 복제 객체가 사라지기 때문이다. 델타가 싣지 않으므로 클라이언트는 마지막으로 받은 상태를 유지한다.
             if ( _oversizedNetObjectCount == 0 )
             {
                 SW_LOG_ERROR_ID( "ReplicationServer.ReplicationServerNetObjectStateBytes", "ReplicationServer: entity %# has %# state bytes, more than the snapshot limit %# - it is not replicated (a state schema defect: shrink or quantize the state; further ones are only counted)",
-                                 netObjectID, static_cast<int32>( buffer.size() ), NetSnapshot::kMaxNetObjectBytes );
+                                 netObjectID, static_cast<int32>( buffer.size() ), NetStateDelta::getMaxStateBytes() );
             }
             ++_oversizedNetObjectCount;
         }
@@ -333,7 +333,7 @@ namespace sw
         body._sequence          = largeState._sequence + 1u;
         body._listNetObject.clear();
         // 묶음 하나는 상태 상한만큼이다. 첫 항목은 예산을 넘어도 신뢰 메시지의 상한까지 들므로 상한까지 찬 상태도 반드시 간다.
-        NetBodyBudget budget{ NetSnapshot::kMaxNetObjectBytes, NetConnection::kMaxReliableMessageSize };
+        NetBodyBudget budget{ NetStateDelta::getMaxStateBytes(), NetConnection::kMaxReliableMessageSize };
         budget.reserve( body );
         for ( const int32 orderIndex : scratch._listOrder )
         {

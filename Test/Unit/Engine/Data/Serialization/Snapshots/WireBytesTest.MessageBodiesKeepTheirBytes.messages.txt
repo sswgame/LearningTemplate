@@ -61,7 +61,7 @@ NetClientServerInputMessage
 NetClientServerLargeStateMessage
   type=sw::NetLargeStateBody
   sample={ _sequence=1 _listNetObject=[ { _netObjectID=2 _typeID=3 _state=[ 4 5 ] } { _netObjectID=6 _typeID=7 _state=[ 8 9 ] } ] }
-  bytes=0102080c0800080a0c0e04000809
+  bytes=0102080c08001014181c0800202400
 
 NetClientServerSnapshotAckMessage
   type=sw::NetSnapshotAckBody
@@ -71,7 +71,7 @@ NetClientServerSnapshotAckMessage
 NetClientServerSnapshotMessage
   type=sw::NetSnapshotBody
   sample={ _tick=1 _bHasBaseline=true _bComplete=true _baselineTick=2 _firstMissingInputTick=3 _ownerState={ _buffer=[ 4 5 ] _inputTick=6 _bPresent=true } _ownerChangedGroup=00100 _listRemoved=[ 8 9 ] _listFull=[ { _netObjectID=10 _typeID=11 _state=[ 12 13 ] } { _netObjectID=14 _typeID=15 _state=[ 16 17 ] } ] _listChunk=[ { _netObjectID=18 _delta={ _listSplice=[ { _offset=19 _sizeChange=20 } { _offset=21 _sizeChange=22 } ] _changedGroup=01000 _bytes=[ 24 25 ] } } { _netObjectID=26 _delta={ _listSplice=[ { _offset=27 _sizeChange=28 } { _offset=29 _sizeChange=30 } ] _changedGroup=00010 _bytes=[ 32 33 ] } } ] _largeStateSequence=34 _listFromLargeState=[ 35 36 ] }
-  bytes=010b0c0820283058001100214100850501004383c3830000224200094da054b01480046064686803a783a7002100244444801112
+  bytes=010b0c08202830580022004282000a0b02000c0d0e0f0200101102486802a582a500480046868636703a780a200480848808304202
 
 NetDestructionEventMessage
   type=sw::DestructionEventBody
@@ -145,18 +145,18 @@ NetLockstepRollbackInputMessage
 
 NetLockstepRollbackStateMessage
   type=sw::RollbackStateBody
-  sample={ _matchID=1 _frame=2 _state=[ 3 4 ] }
-  bytes=010402800102
+  sample={ _matchID=1 _frame=2 _stateBytes=3 _offset=4 _changedGroup=00001 _state=[ 6 7 ] }
+  bytes=01040304050802000607
 
 NetMMOEnterMessage
   type=sw::MMOEnterBody
   sample={ _tick=1 _listNetObject=[ { _update={ _placement={ _netObjectID=2 _position=3, 4, 5 } _listState=[ 6 7 ] } _typeID=8 _staticID=9 } { _update={ _placement={ _netObjectID=10 _position=11, 12, 13 } _listState=[ 14 15 ] } _typeID=16 _staticID=17 } ] }
-  bytes=010240000000080800001008000014480060708090a000000013040000140400001524007078808800
+  bytes=0102400000000808000010080000144800c0e000214101000026080000280800002a4800c0e1012202
 
 NetMMOLargeStateMessage
   type=sw::MMOLargeStateBody
   sample={ _tick=1 _listFull=[ { _netObjectID=2 _listState=[ 3 4 ] } { _netObjectID=5 _listState=[ 6 7 ] } ] _listDelta=[ { _netObjectID=8 _delta={ _listSplice=[ { _offset=9 _sizeChange=10 } { _offset=11 _sizeChange=12 } ] _changedGroup=01000 _bytes=[ 14 15 ] } } { _netObjectID=16 _delta={ _listSplice=[ { _offset=17 _sizeChange=18 } { _offset=19 _sizeChange=20 } ] _changedGroup=00010 _bytes=[ 22 23 ] } } ] }
-  bytes=01020202800182020180c1810082122816300a40021c1e2014413281528010607101
+  bytes=01020202000304050200060702084aa058c0280012e0f000a1089209940208011617
 
 NetMMOLeaveMessage
   type=sw::MMOLeaveBody
@@ -166,7 +166,7 @@ NetMMOLeaveMessage
 NetMMOUpdateMessage
   type=sw::MMOUpdateBody
   sample={ _tick=1 _listNetObject=[ { _placement={ _netObjectID=2 _position=3, 4, 5 } _listState=[ 6 7 ] } { _placement={ _netObjectID=8 _position=9, 10, 11 } _listState=[ 12 13 ] } ] _listPosition=[ { _netObjectID=14 _position=15, 16, 17 } { _netObjectID=18 _position=19, 20, 21 } ] }
-  bytes=01020200004040000080400000a040020083030400008820000090200000982001004383800300005c10000060100000629004000066100000681000006a10
+  bytes=01020200004040000080400000a040020006070800001041000020410000304102000c0d020e00007041000080410000884112000098410000a0410000a841
 
 NetPairedAnimationSessionEndMessage
   type=sw::PairedAnimationSessionEndBody

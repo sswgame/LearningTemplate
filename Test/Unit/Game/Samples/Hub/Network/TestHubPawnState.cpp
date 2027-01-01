@@ -206,7 +206,7 @@ SW_TEST_CASE( HubPickupStateTest, LargestStateFitsOneNetObject )
     sent._teleportCount = 255;
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
-    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
+    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetStateDelta::getMaxStateBytes() );
     HubPickupState received;
     SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
     SW_EXPECT_TRUE( float3::getDistance( received._position, sent._position ) < 0.02f );
@@ -255,7 +255,7 @@ SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
     SW_EXPECT_TRUE( bytes.size() > size_t{ 255 } ); // 예전 상한을 넘는 상태다 — 그때는 이 객체가 통째로 전송에서 빠졌다
-    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
+    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetStateDelta::getMaxStateBytes() );
     HubTameableState received;
     SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
     SW_EXPECT_TRUE( float3::getDistance( received._position, sent._position ) < 0.02f );

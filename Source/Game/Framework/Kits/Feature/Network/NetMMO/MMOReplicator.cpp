@@ -146,12 +146,12 @@ namespace sw
 
     void MMOReplicator::setNetObject( const MMONetObject& netObject )
     {
-        if ( netObject._listState.size() > static_cast<size_t>( NetStateDelta::kMaxStateBytes ) )
+        if ( NetStateDelta::isOverStateLimit( netObject._listState.size() ) )
         {
             if ( _oversizedNetObjectCount == 0 )
             {
                 SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorNetObjectStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", netObject._netObjectID,
-                                 static_cast<int32>( netObject._listState.size() ), NetStateDelta::kMaxStateBytes );
+                                 static_cast<int32>( netObject._listState.size() ), NetStateDelta::getMaxStateBytes() );
             }
             ++_oversizedNetObjectCount;
             return;
@@ -785,6 +785,9 @@ namespace sw
         listEntered.reserve( body._listNetObject.size() );
         for ( const MMONetObjectEnterEntry& received : body._listNetObject )
         {
+            // 상한은 신뢰 메시지(새로 보임 · 큰 상태)에서만 본다 — 비신뢰 갱신은 메시지 하나 안이라 늘 상한 안이다(`NetSendThrottleSettings::kMinObjectStateLimit`).
+            if ( NetStateDelta::isOverStateLimit( received._update._listState.size() ) )
+                return NetHandleResult::Malformed;
             optional<MMONetObject> netObject = MMOReplicatorInternal::toNetObject( received, _acceptedTypes );
             if ( netObject.has_value() == false )
                 return NetHandleResult::Malformed;
@@ -882,6 +885,8 @@ namespace sw
         }
         for ( const MMOLargeStateEntry& full : body._listFull )
         {
+            if ( NetStateDelta::isOverStateLimit( full._listState.size() ) )
+                return NetHandleResult::Malformed;
             ClientNetObject* const pEntry = findEntryForTick( full._netObjectID );
             if ( pEntry != nullptr )
                 listPatched.emplace_back( pEntry, full._listState );
