@@ -278,7 +278,7 @@ namespace sw::editor
         static void setScopeEnabled( const EditorKeyScope& scope, bool bEnabled );
         /** @brief 씬 뷰의 활성 모드를 키 범위에 알립니다(`EditorShortcutMap::setToolMode`). 모드의 주인은 `EditorViewportToolSubsystem` 이고 씬 뷰가 프레임마다 넘긴다(이 층은 Viewport 를 모른다). */
         static void setToolMode( string_view modeID );
-        /** @brief 액션의 지금 키를 단추 · 메뉴 · 툴팁에 붙일 글(`Ctrl+C`)로 만듭니다. 키가 없으면 빈 글입니다. 사용자가 키를 바꾸면 글도 바뀌게 손으로 적지 않는다. */
-        [[nodiscard]] static string makeShortcutLabel( EditorInputAction action );
+        /** @brief 포커스를 가진 위젯의 범위를 "방금 쓰던 범위" 로 적습니다(`EditorShortcutMap::recordRecentScope`) — 단축키 창이 그 키를 맨 위에 보인다. */
+        static void recordRecentScope( const EditorKeyScope& scope );
     };
 } // namespace sw::editor

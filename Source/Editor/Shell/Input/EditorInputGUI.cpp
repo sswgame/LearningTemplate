@@ -140,6 +140,7 @@ namespace sw::editor
                     // 하위 메뉴는 열린 동안 그 명령의 함수가 안을 그린다(대상에 따라 항목이 바뀌는 메뉴 — Add Component · Select All With).
                     const EditorWidgets::ScopedMenu subMenu = EditorWidgets::beginMenu( menuLabel.c_str(), bEnabled ? nullptr : "" );
                     EditorAutomationTags::recordFormat( "menu.%#", desc._id.c_str() );
+                    EditorWidgets::drawTooltip( desc._tooltip.c_str() ); // ImGui 는 열린 하위 메뉴의 머리 항목을 직전 항목으로 남긴다 — 안을 그리기 전에 묻는다
                     if ( subMenu.isOpen() )
                         desc._submenu( state.getTarget() );
                     continue;
@@ -389,15 +390,13 @@ namespace sw::editor
         editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().setScopeEnabled( scope, bEnabled );
     }
 
+    void EditorInputGUI::recordRecentScope( const EditorKeyScope& scope )
+    {
+        editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().recordRecentScope( scope );
+    }
+
     void EditorInputGUI::setToolMode( string_view modeID )
     {
         editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().setToolMode( modeID );
-    }
-
-    string EditorInputGUI::makeShortcutLabel( EditorInputAction action )
-    {
-        string label;
-        editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().formatShortcutLabel( EditorShortcutMap::getActionName( action ), label );
-        return label;
     }
 } // namespace sw::editor

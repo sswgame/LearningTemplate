@@ -143,7 +143,16 @@ namespace sw::editor
                 pDrawList->AddText( ImVec2( cursor.x + layout._detailX, textY ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), item._detail.c_str() );
                 pDrawList->PopClipRect();
 
-                return ImGui::InvisibleButton( "##itemBtn", ImVec2( availW, itemH ) );
+                const bool bPressed = ImGui::InvisibleButton( "##itemBtn", ImVec2( availW, itemH ) );
+                drawResultTooltip( item );
+                return bPressed;
+            }
+
+            /** @brief 방금 그린 결과 줄의 툴팁입니다 — 잘린 설명 전체와, 명령이면 지금 단축키를 보인다. */
+            static void drawResultTooltip( const EditorSearchItem& item )
+            {
+                const bool bCommand = item._source == EditorSearchSource::Command;
+                EditorWidgets::drawTooltip( item._detail.c_str(), bCommand ? EditorButtonShortcut::ofCommand( item._key.c_str() ) : EditorButtonShortcut{} );
             }
 
             /**
@@ -346,6 +355,7 @@ namespace sw::editor
             formatstring( labelBuffer, "[%#] %#", item._category.c_str(), item._title.c_str() );
             const bool bEnterOnSelected = bSelected && bEnterPressed;
             const bool bChosen          = EditorWidgets::drawSelectable( { labelBuffer.c_str(), bSelected } ) || bEnterOnSelected;
+            QuickSearchPopupInternal::drawResultTooltip( item );
             if ( item._detail.empty() == false )
             {
                 ImGui::SameLine();

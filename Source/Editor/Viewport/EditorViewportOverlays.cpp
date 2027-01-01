@@ -16,6 +16,7 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorCommandGUI.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Input/Model/EditorShortcutMap.h"
 #include "Editor/Shell/Widget/EditorDebugHUDControls.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Viewport/EditorViewportClient.h"
@@ -293,6 +294,26 @@ namespace sw::editor
                     overlayBars._bSurfaceSnap = ( overlayBars._bSurfaceSnap == false );
             }
 
+            /** @brief 북마크 칸 @p slot 의 툴팁입니다. 저장한 자리와 지금 시점을 저장하는 키를 줄로 적는다(가는 키는 메뉴 오른쪽 칸에 보인다). */
+            static string makeBookmarkTooltip( const EditorViewportOverlayViewState::BookmarkRow& bookmark, uint32 slot )
+            {
+                string tooltip;
+                if ( bookmark._bValid )
+                {
+                    fixed_string<constant::buffer::kMax128> positionText;
+                    formatstring( positionText, "(%.1f, %.1f, %.1f)", static_cast<float64>( bookmark._position._x ),
+                                  static_cast<float64>( bookmark._position._y ), static_cast<float64>( bookmark._position._z ) );
+                    tooltip = SW_LOCKEYFORMAT( "EdCommon", "CameraBookmarkPosition", TextArgumentList().addText( "position", positionText.c_str() ) );
+                }
+                const string storeKey = EditorButtonShortcut::ofAction( EditorShortcutMap::getViewportSetBookmarkAction( slot ) ).makeLabel();
+                if ( storeKey.empty() )
+                    return tooltip;
+                if ( tooltip.empty() == false )
+                    tooltip += "\n";
+                tooltip += SW_LOCKEYFORMAT( "EdCommon", "CameraBookmarkStoreKey", TextArgumentList().addText( "keys", storeKey.c_str() ) );
+                return tooltip;
+            }
+
             static void drawToolsBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
             {
                 // 도구 모드 — 하나만 켜진다. 단추는 등록 줄(`SW_EDITOR_TOOL_MODE`)에서 나오므로 모드를 더해도 여기는 그대로다.
@@ -309,23 +330,17 @@ namespace sw::editor
 
                 if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##ViewportBookmarksPopup" ) )
                 {
-                    ImGui::TextUnformatted( SW_LOCKEY( "EdText", "CameraBookmarksCtrl19" ) );
+                    ImGui::TextUnformatted( SW_LOCKEY( "EdText", "CameraBookmarks" ) );
                     ImGui::Separator();
                     for ( uint32 slot = 0; slot < EditorViewportOverlayViewState::kBookmarkSlotCount; ++slot )
                     {
                         const EditorViewportOverlayViewState::BookmarkRow& bookmark = state._arrBookmark[slot];
                         fixed_string<constant::buffer::kMax64>             arrLabel;
                         formatstring( arrLabel, "Slot %#: %#", slot + 1, bookmark._bValid ? bookmark._name.c_str() : "<Empty>" );
-                        if ( EditorWidgets::drawSelectable( { arrLabel.c_str() } ) && bookmark._bValid )
+                        if ( EditorWidgets::drawMenuItem( { arrLabel.c_str(), false, bookmark._bValid ? nullptr : "", EditorButtonShortcut::ofAction( EditorShortcutMap::getViewportBookmarkAction( slot ) ) } ) )
                             overlayBars._requestedBookmarkSlot = slot;
-                        if ( ImGui::IsItemHovered() && bookmark._bValid )
-                        {
-                            fixed_string<constant::buffer::kMax128> positionText;
-                            formatstring( positionText, "(%.1f, %.1f, %.1f)", static_cast<float64>( bookmark._position._x ),
-                                          static_cast<float64>( bookmark._position._y ), static_cast<float64>( bookmark._position._z ) );
-                            const string tooltipText = SW_LOCKEYFORMAT( "EdCommon", "CameraBookmarkPosition", TextArgumentList().addText( "position", positionText.c_str() ) );
-                            EditorWidgets::drawTooltip( tooltipText.c_str() );
-                        }
+                        if ( EditorWidgets::isTooltipHovered() )
+                            EditorWidgets::showTooltip( makeBookmarkTooltip( bookmark, slot ) );
                     }
                 }
 

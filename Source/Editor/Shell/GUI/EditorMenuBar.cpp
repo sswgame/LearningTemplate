@@ -65,8 +65,14 @@ namespace sw::editor
             {
                 const EditorPanel* const pPanel = panels.findDocumentPanel( type );
                 if ( pPanel == nullptr )
-                    return; // 종류는 도구 패널이 있다고 적었는데 그 모듈이 내려갔다
-                if ( EditorWidgets::drawMenuItem( { EditorPanelTitles::makeWindowName( pPanel->getPanelTitle() ).c_str() } ) )
+                    return;                          // 종류는 도구 패널이 있다고 적었는데 그 모듈이 내려갔다
+                EditorButtonShortcut openShortcut{}; // 창 열기 명령의 id 가 패널 id 다
+                for ( const EditorPanelCollectionSubsystem::Entry& entry : panels.getPanels() )
+                {
+                    if ( entry._pInstance.get() == pPanel )
+                        openShortcut = EditorButtonShortcut::ofCommand( entry._id.c_str() );
+                }
+                if ( EditorWidgets::drawMenuItem( { EditorPanelTitles::makeWindowName( pPanel->getPanelTitle() ).c_str(), false, nullptr, openShortcut } ) )
                     EditorMenuBarViewModel::requestOpenDocumentPanel( type );
                 EditorWidgets::drawTooltip( EditorPanelTitles::getTooltip( pPanel->getPanelTitle() ) );
             } );
@@ -87,7 +93,7 @@ namespace sw::editor
                     if ( entry._pInstance == nullptr || entry._category != category )
                         continue;
                     const bool bOpen = entry._pInstance->isOpen();
-                    if ( EditorWidgets::drawMenuItem( { EditorPanelTitles::makeWindowName( entry._title.c_str() ).c_str(), bOpen } ) )
+                    if ( EditorWidgets::drawMenuItem( { EditorPanelTitles::makeWindowName( entry._title.c_str() ).c_str(), bOpen, nullptr, EditorButtonShortcut::ofCommand( entry._id.c_str() ) } ) )
                         entry._pInstance->setOpen( bOpen == false );
                     EditorWidgets::drawTooltip( EditorPanelTitles::getTooltip( entry._title.c_str() ) );
                 }
@@ -198,10 +204,10 @@ namespace sw::editor
             }
             else
             {
-                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) } ) )
+                EditorWidgets::ButtonDesc compileButton = EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ), SW_LOCKEY( "EdCommon", "CompileGame" ) );
+                compileButton._shortcut                 = EditorButtonShortcut::ofCommand( EditorCommandIDs::kBuildCompileGame );
+                if ( EditorWidgets::drawButton( compileButton ) )
                     EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().queueCommand( EditorCommandIDs::kBuildCompileGame, EditorCommandTarget::none() );
-
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CompileGame" ) );
             }
 
             ImGui::SameLine();

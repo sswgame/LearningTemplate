@@ -262,9 +262,10 @@
 		       text="마지막 빌드가 성공적으로 완료되었습니다"
 		       sourceHash="a6b009fd88d499e7" />
 		<entry key="EdCommon.CameraBookmarkPosition" text="위치: {position}" sourceHash="1a01a56e079520f1" />
+		<entry key="EdCommon.CameraBookmarkStoreKey" text="지금 시점 저장: {keys}" sourceHash="78f584d456df6b9b" />
 		<entry key="EdCommon.CameraBookmarks"
-		       text="카메라 북마크: 저장한 카메라 위치로 뷰를 옮깁니다 (Ctrl+1~9)"
-		       sourceHash="e045d92bb5f37a9e" />
+		       text="카메라 북마크: 저장한 카메라 위치로 뷰를 옮깁니다"
+		       sourceHash="ca4e8fe553ee23fb" />
 		<entry key="EdCommon.CameraSpeed"
 		       text="카메라 비행 속도(0.5 ~ 20)입니다. 오른쪽 마우스 단추를 누른 채 휠을 돌려도 바뀝니다."
 		       sourceHash="e50c929d3ef59d92" />
@@ -279,8 +280,8 @@
 		       text="오른쪽에 다른 보기 모드를 나란히 보여 비교합니다"
 		       sourceHash="b6326693f4088464" />
 		<entry key="EdCommon.CompileGame"
-		       text="라이브 코딩: SWGame 모듈을 즉시 컴파일하고 핫리로드합니다 (Ctrl+Alt+F11)"
-		       sourceHash="3991b864eabd1355" />
+		       text="라이브 코딩: SWGame 모듈을 즉시 컴파일하고 핫리로드합니다"
+		       sourceHash="a31eabf7ceb6c74c" />
 		<entry key="EdCommon.ComponentCardActive" text="컴포넌트 활성화/비활성화" sourceHash="96e1e92b2a70ba04" />
 		<entry key="EdCommon.ComponentCardOptions"
 		       text="컴포넌트 추가 옵션 및 삭제"
@@ -311,6 +312,9 @@
 		<entry key="EdCommon.DebugHUDShow"
 		       text="게임 뷰에 디버그 HUD 를 아래에서 고른 섹션과 함께 보입니다 (Ctrl+F3)"
 		       sourceHash="04c524ce71da88e4" />
+		<entry key="EdCommon.DebugHUDToggleTip"
+		       text="게임 뷰의 디버그 HUD (Ctrl+F3) - 오른쪽 클릭하면 섹션을 고릅니다. 플레이하는 동안 보입니다"
+		       sourceHash="614d97bf938e8928" />
 		<entry key="EdCommon.DeleteLayout" text="저장된 레이아웃을 지웁니다." sourceHash="782a22c6dee51d55" />
 		<entry key="EdCommon.DeleteRefusedTitle" text="삭제 거절" sourceHash="02909c606780ea46" />
 		<entry key="EdCommon.DocumentOpen"
@@ -320,14 +324,14 @@
 		       text="로컬 공간: 기즈모가 오브젝트의 회전을 따릅니다. 클릭하면 월드 공간으로 바뀝니다."
 		       sourceHash="539686bcd0122dbd" />
 		<entry key="EdCommon.GizmoRotate"
-		       text="회전: 선택한 오브젝트를 축을 중심으로 돌립니다 (E)"
-		       sourceHash="bc300d11bcfb8c71" />
+		       text="회전: 선택한 오브젝트를 축을 중심으로 돌립니다"
+		       sourceHash="066c36d130905db3" />
 		<entry key="EdCommon.GizmoScale"
-		       text="크기: 선택한 오브젝트의 크기를 축 방향이나 중심에서 고르게 바꿉니다 (R)"
-		       sourceHash="afc771a31c404714" />
+		       text="크기: 선택한 오브젝트의 크기를 축 방향이나 중심에서 고르게 바꿉니다"
+		       sourceHash="1755616828e08d75" />
 		<entry key="EdCommon.GizmoTranslate"
-		       text="이동: 선택한 오브젝트를 축이나 평면을 따라 옮깁니다 (W)"
-		       sourceHash="c375f9d0cb1beb7d" />
+		       text="이동: 선택한 오브젝트를 축이나 평면을 따라 옮깁니다"
+		       sourceHash="8f8a94b18dfa5c65" />
 		<entry key="EdCommon.GizmoWorldSpace"
 		       text="월드 공간: 기즈모가 월드 축을 따릅니다. 클릭하면 로컬 공간으로 바뀝니다."
 		       sourceHash="031bf3180a4fbfe5" />
@@ -353,8 +357,8 @@
 		<entry key="EdCommon.GraphDistributeY" text="세로 간격 고르게" sourceHash="753ec76bd7e866e7" />
 		<entry key="EdCommon.GraphFit" text="맞춤" sourceHash="f2a69a199c808e4c" />
 		<entry key="EdCommon.GraphFitTip"
-		       text="모든 노드가 보이게 맞춥니다. 고른 노드가 있으면 그 노드로 갑니다(F)"
-		       sourceHash="68dbf70ee7bed75e" />
+		       text="모든 노드가 보이게 맞춥니다. 고른 노드가 있으면 그 노드로 갑니다"
+		       sourceHash="49bf5801a9de8907" />
 		<entry key="EdCommon.GraphLinkBothInputs" text="두 핀이 모두 입력입니다" sourceHash="335b172f9039a20d" />
 		<entry key="EdCommon.GraphLinkBothOutputs" text="두 핀이 모두 출력입니다" sourceHash="033ce38f0b0cc3b2" />
 		<entry key="EdCommon.GraphLinkSelf"
@@ -522,8 +526,8 @@
 		<entry key="EdCommon.PreviewFloorTip" text="바닥을 보이거나 감춥니다" sourceHash="e9336cb9ef998796" />
 		<entry key="EdCommon.PreviewFrame" text="맞춤" sourceHash="ef191ab7b2c9f986" />
 		<entry key="EdCommon.PreviewFrameTip"
-		       text="카메라를 미리보기 대상으로 되돌립니다(F)"
-		       sourceHash="93396a11c48c8d2d" />
+		       text="카메라를 미리보기 대상으로 되돌립니다"
+		       sourceHash="3d32729dd97ec9fc" />
 		<entry key="EdCommon.PreviewModelTip" text="머티리얼을 입혀 보일 도형" sourceHash="786c8515e73362d8" />
 		<entry key="EdCommon.PreviewPause" text="멈춤" sourceHash="061cc20e3432dead" />
 		<entry key="EdCommon.PreviewPauseTip"
@@ -556,8 +560,8 @@
 		<entry key="EdCommon.ReadingDocument" text="문서를 읽는 중..." sourceHash="12ca38eac256ec5e" />
 		<entry key="EdCommon.RecentDocuments" text="최근에 연 문서" sourceHash="0bcb69880f1d1e0d" />
 		<entry key="EdCommon.RenderDocCapture"
-		       text="다음 프레임을 RenderDoc 으로 캡처합니다 (RenderDoc/, Ctrl+F12)"
-		       sourceHash="697a30e67a917fdf" />
+		       text="다음 프레임을 RenderDoc 으로 캡처합니다 (RenderDoc/)"
+		       sourceHash="552d577e29b233de" />
 		<entry key="EdCommon.RenderDocUnavailable"
 		       text="RenderDoc 이 이 프로세스에 붙어 있지 않습니다. -renderdoc 으로 시작하거나 RenderDoc 에서 실행하십시오."
 		       sourceHash="979d523dfdc7f061" />
@@ -1449,7 +1453,7 @@
 		<entry key="EdText.Broadcast" text="방송" sourceHash="7e0a0ba5f894e9b4" />
 		<entry key="EdText.Build" text="빌드" sourceHash="3fe3ff490adaaa63" />
 		<entry key="EdText.Buttons" text="단추:" sourceHash="340c12fdc345c834" />
-		<entry key="EdText.CameraBookmarksCtrl19" text="카메라 책갈피(Ctrl+1~9)" sourceHash="8ead3b82c32f4a7e" />
+		<entry key="EdText.CameraBookmarks" text="카메라 북마크" sourceHash="2fe324fba0c7059b" />
 		<entry key="EdText.CinematicNote" text="시네마틱 메모" sourceHash="e8a6302e6e1b8956" />
 		<entry key="EdText.ClearAll" text="모두 지우기" sourceHash="76d1628d0e8b9245" />
 		<entry key="EdText.Clip" text="클립" sourceHash="3e092e9d1ee2c5bb" />
@@ -1798,8 +1802,8 @@
 		       text="효과 원문을 편집용으로 열지 못했습니다. 로그를 보세요."
 		       sourceHash="1726e45c8cd75b1a" />
 		<entry key="EdVFX.SelectEmitter"
-		       text="위에서 방출기를 고르면 고칠 수 있습니다. 저장(Ctrl+S)하면 미리보기가 바뀐 효과를 재생합니다."
-		       sourceHash="16941ed94d0aecce" />
+		       text="위에서 방출기를 고르면 고칠 수 있습니다. 저장하면 미리보기가 바뀐 효과를 재생합니다."
+		       sourceHash="d10736dbb9974911" />
 		<entry key="EdVFX.Solo" text="솔로" sourceHash="8ac6d324f22e6d8a" />
 		<entry key="EdVFX.SoloTip"
 		       text="미리보기에서 이 방출기만 재생합니다. 효과 파일은 바뀌지 않습니다. 다시 누르면 모든 방출기를 재생합니다."
@@ -2361,11 +2365,11 @@
 		       text="에셋을 이름, 종류, 경로 세부 리스트 목록으로 표시합니다"
 		       sourceHash="7558892ac41ad710" />
 		<entry key="EditorContentBrowser.NavigateBack"
-		       text="이전 폴더로 이동 (마우스 뒤로가기 버튼 / Alt+Left / Backspace)"
-		       sourceHash="daba69ce49a03411" />
+		       text="이전 폴더로 이동 (마우스 뒤로가기 버튼)"
+		       sourceHash="fa67b1483bde2111" />
 		<entry key="EditorContentBrowser.NavigateForward"
-		       text="다음 폴더로 이동 (마우스 앞으로가기 버튼 / Alt+Right)"
-		       sourceHash="e3fb58ac278840e8" />
+		       text="다음 폴더로 이동 (마우스 앞으로가기 버튼)"
+		       sourceHash="0d8b83ae760f5e89" />
 		<entry key="EditorContentBrowser.NewCollectionTooltip"
 		       text="컬렉션을 만들고 선택한 에셋을 넣습니다. 에셋을 컬렉션 위에 놓으면 더해집니다"
 		       sourceHash="05ca12df71a90792" />
@@ -3644,11 +3648,9 @@
 		       text="실행 취소할 것이 없습니다"
 		       sourceHash="2a772c54b5f4c613" />
 		<entry key="EditorScene.HistoryRedo"
-		       text="되돌린 편집을 다시 실행합니다. Ctrl+Y"
-		       sourceHash="bbfb90496776f3a6" />
-		<entry key="EditorScene.HistoryUndo"
-		       text="마지막 편집을 되돌립니다. Ctrl+Z"
-		       sourceHash="304e62ff1bd7efea" />
+		       text="되돌린 편집을 다시 실행합니다"
+		       sourceHash="bb39a70c0b9ecae5" />
+		<entry key="EditorScene.HistoryUndo" text="마지막 편집을 되돌립니다" sourceHash="08f4815bc31fa1e0" />
 		<entry key="EditorScene.LockedInViewport"
 		       text="잠겨 있습니다 - 뷰포트에서 고를 수 없습니다. 클릭하면 잠금을 풉니다"
 		       sourceHash="1eb7264b9984daab" />
@@ -4178,9 +4180,7 @@
 		<entry key="EditorTileMap.AtlasIDTip"
 		       text="칠할 아틀라스 칸 인덱스(0~255)입니다."
 		       sourceHash="20f38f16bde4653e" />
-		<entry key="EditorTileMap.BrushTip"
-		       text="누르고 끄는 칸마다 칠합니다 (B)"
-		       sourceHash="6d08017bc405180c" />
+		<entry key="EditorTileMap.BrushTip" text="누르고 끄는 칸마다 칠합니다" sourceHash="b0272f45a7d1463d" />
 		<entry key="EditorTileMap.DataLayerDefaultTip"
 		       text="새 레이어의 모든 칸 값이자 지우기가 칠하는 값입니다."
 		       sourceHash="dbbb4286560e7857" />
@@ -4206,8 +4206,8 @@
 		       text="칠하기 도구가 칸을 칠하는 대신 지우게 합니다."
 		       sourceHash="1dc7da8e6cbec3b6" />
 		<entry key="EditorTileMap.FillTip"
-		       text="누른 칸과 같은 값으로 이어진 칸을 모두 칠합니다 (G)"
-		       sourceHash="f4ee464a922ce74b" />
+		       text="누른 칸과 같은 값으로 이어진 칸을 모두 칠합니다"
+		       sourceHash="4a62641c384216b7" />
 		<entry key="EditorTileMap.HeightTip"
 		       text="맵 높이(칸)입니다. Apply Size 를 눌러야 적용됩니다."
 		       sourceHash="43776bbff91771ae" />
@@ -4215,8 +4215,8 @@
 		       text="캔버스가 보여 주고 도구가 칠할 레이어입니다. Visual(높이와 틴트), Warp(다른 맵으로 가는 출구), Tile(타일셋 브러시), 또는 게임플레이 플래그 레이어 중 하나입니다."
 		       sourceHash="d77820b5f905f0d8" />
 		<entry key="EditorTileMap.LineTip"
-		       text="끌어서 그린 선을 마우스를 놓을 때 칠합니다 (L)"
-		       sourceHash="d0677c8a018e3f8e" />
+		       text="끌어서 그린 선을 마우스를 놓을 때 칠합니다"
+		       sourceHash="d9a8a14d9978a80d" />
 		<entry key="EditorTileMap.LoadTip"
 		       text="저장하지 않은 편집을 버리고 Path 의 맵을 읽습니다. 그 자리에 파일이 없으면 아무것도 바뀌지 않습니다."
 		       sourceHash="879b228ec8fefc0f" />
@@ -4231,11 +4231,11 @@
 		       text="Load 와 Save 가 쓰는 타일맵 파일의 에셋 경로입니다."
 		       sourceHash="da65ae42aeb2658e" />
 		<entry key="EditorTileMap.PickerTip"
-		       text="누른 칸의 값을 칠할 값으로 가져옵니다 (I)"
-		       sourceHash="85a6b059b79b0b63" />
+		       text="누른 칸의 값을 칠할 값으로 가져옵니다"
+		       sourceHash="2330690cf4ecc4e1" />
 		<entry key="EditorTileMap.RectTip"
-		       text="눌러 끈 사각형을 놓을 때 칠합니다 (U)"
-		       sourceHash="17e84e28741baf14" />
+		       text="눌러 끈 사각형을 놓을 때 칠합니다"
+		       sourceHash="5e9ae5897d543a2a" />
 		<entry key="EditorTileMap.RemoveDataLayerTip"
 		       text="고른 데이터 레이어와 그 값을 지웁니다."
 		       sourceHash="8973dda7754ca460" />
@@ -4570,6 +4570,26 @@
 		<entry key="Enum.EditorInputAction.ContentBrowserNavigateForward.Tooltip"
 		       text="이 폴더 다음에 보던 폴더로 갑니다"
 		       sourceHash="5ca4fcd8baed2199" />
+		<entry key="Enum.EditorInputAction.GraphCopy" text="노드 복사" sourceHash="c9e1d1b2aba6c881" />
+		<entry key="Enum.EditorInputAction.GraphCopy.Tooltip"
+		       text="고른 노드를 복사합니다"
+		       sourceHash="5cc0afc719a0616d" />
+		<entry key="Enum.EditorInputAction.GraphCut" text="노드 잘라내기" sourceHash="1650b48446a5aa16" />
+		<entry key="Enum.EditorInputAction.GraphCut.Tooltip"
+		       text="고른 노드를 복사하고 그래프에서 지웁니다"
+		       sourceHash="6e15d24a2ad63b70" />
+		<entry key="Enum.EditorInputAction.GraphDelete" text="노드 · 링크 지우기" sourceHash="77a60b1a427110bf" />
+		<entry key="Enum.EditorInputAction.GraphDelete.Tooltip"
+		       text="고른 노드 · 링크 · 주석 상자를 그래프에서 지웁니다"
+		       sourceHash="f50425a2f5c32438" />
+		<entry key="Enum.EditorInputAction.GraphDuplicate" text="노드 복제" sourceHash="194f13f7afb9df17" />
+		<entry key="Enum.EditorInputAction.GraphDuplicate.Tooltip"
+		       text="고른 노드의 사본을 옆에 더합니다"
+		       sourceHash="db914a567f350daf" />
+		<entry key="Enum.EditorInputAction.GraphPaste" text="노드 붙여 넣기" sourceHash="ec8a9b24aa590ef5" />
+		<entry key="Enum.EditorInputAction.GraphPaste.Tooltip"
+		       text="복사한 노드를 마우스 자리에 붙여 넣습니다"
+		       sourceHash="513955b7cfec5848" />
 		<entry key="Enum.EditorInputAction.HierarchySelectAll" text="모두 선택" sourceHash="baace8219b5f4612" />
 		<entry key="Enum.EditorInputAction.HierarchySelectAll.Tooltip"
 		       text="계층 창에 보이는 오브젝트를 모두 선택합니다"
@@ -4614,8 +4634,8 @@
 		       text="마우스 아래 뷰 맞추기"
 		       sourceHash="51fe23470e3d6746" />
 		<entry key="Enum.EditorInputAction.ViewFrameHovered.Tooltip"
-		       text="마우스 아래의 커브나 미리보기 뷰를 내용에 맞춥니다"
-		       sourceHash="c8f217e82381bf7d" />
+		       text="마우스 아래의 커브 · 그래프 · 미리보기 뷰를 내용에 맞춥니다"
+		       sourceHash="80c4ee4d55b6d6fb" />
 		<entry key="Enum.EditorInputAction.ViewportBookmark1"
 		       text="카메라 책갈피 1 로 가기"
 		       sourceHash="8f1c1c3b1cc98076" />
@@ -4806,6 +4826,7 @@
 		       sourceHash="54096a9ce506cd6c" />
 		<entry key="Enum.EditorKeyScopeType.Global" text="모든 창" sourceHash="918a1b4dcb9b7467" />
 		<entry key="Enum.EditorKeyScopeType.Mode" text="씬 뷰 모드" sourceHash="86c57895cc840aff" />
+		<entry key="Enum.EditorKeyScopeType.NodeGraph" text="노드 그래프" sourceHash="993f9f7ea56ffc45" />
 		<entry key="Enum.EditorKeyScopeType.Panel" text="창" sourceHash="5c49cfa8045bc89d" />
 		<entry key="Enum.EditorKeyScopeType.ViewportFlight"
 		       text="씬 뷰(오른쪽 단추를 누른 동안)"

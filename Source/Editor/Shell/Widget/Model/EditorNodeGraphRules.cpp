@@ -293,6 +293,31 @@ namespace sw::editor
         return ( mapPoint - transform._mapOffset ) * ( 1.0f / transform._scale ) + transform._canvasOrigin;
     }
 
+    vector<uint32> EditorNodeGraphRules::collectEditTargets( const vector<EditorGraphNodeRect>& listRect, const unordered_set<uint32>& uniqueSelected, uint32 commentNodeIDBase )
+    {
+        vector<EditorGraphNodeRect> listSelectedComment;
+        for ( const EditorGraphNodeRect& rect : listRect )
+        {
+            if ( rect._nodeID > commentNodeIDBase && ContainerUtil::contains( uniqueSelected, rect._nodeID ) )
+                listSelectedComment.push_back( rect );
+        }
+        vector<uint32> listTarget;
+        for ( const EditorGraphNodeRect& rect : listRect )
+        {
+            if ( rect._nodeID > commentNodeIDBase )
+                continue;
+            const bool bInsideComment = ContainerUtil::containsIf( listSelectedComment, [&rect]( const EditorGraphNodeRect& comment )
+            {
+                const bool bInsideX = rect._position._x >= comment._position._x && rect._position._x + rect._size._x <= comment._position._x + comment._size._x;
+                const bool bInsideY = rect._position._y >= comment._position._y && rect._position._y + rect._size._y <= comment._position._y + comment._size._y;
+                return bInsideX && bInsideY;
+            } );
+            if ( bInsideComment || ContainerUtil::contains( uniqueSelected, rect._nodeID ) )
+                listTarget.push_back( rect._nodeID );
+        }
+        return listTarget;
+    }
+
     optional<uint32> EditorNodeGraphRules::findAssetNodeType( const vector<EditorGraphAssetNodeRule>& listRule, string_view assetPath )
     {
         if ( assetPath.empty() )

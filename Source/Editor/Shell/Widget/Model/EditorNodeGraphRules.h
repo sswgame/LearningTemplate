@@ -81,10 +81,10 @@ namespace sw::editor
     enum class EditorGraphEditCommand : uint8
     {
         None = 0,
-        Copy,      ///< Ctrl+C
-        Cut,       ///< Ctrl+X
-        Paste,     ///< Ctrl+V
-        Duplicate, ///< Ctrl+D
+        Copy,
+        Cut,
+        Paste,
+        Duplicate,
     };
 
     /** @brief 캔버스 좌표의 노드 사각형 하나입니다(정렬 · 미니맵 입력). */
@@ -183,7 +183,7 @@ namespace sw::editor
             policy.insertFragment( std::move( *fragment ), EditorGraphEditCommand::Paste, offset );
             return true;
         }
-        /** @brief 노드 @p listNodeID 를 원본에서 `kDuplicateOffset` 만큼 비켜 복제합니다(Ctrl+D, 노드 메뉴의 Duplicate). 복사 버퍼는 건드리지 않습니다. */
+        /** @brief 노드 @p listNodeID 를 원본에서 `kDuplicateOffset` 만큼 비켜 복제합니다(복제 단축키, 노드 메뉴의 Duplicate). 복사 버퍼는 건드리지 않습니다. */
         template <typename Policy>
         static void duplicateNodes( Policy& policy, const vector<uint32>& listNodeID )
         {
@@ -230,6 +230,11 @@ namespace sw::editor
         static float2 minimapToCanvas( const GraphMinimapTransform& transform, const float2& mapPoint );
         /** @brief 캔버스 점 @p canvasPoint 에 가운데가 가장 가까운 노드의 id 입니다. 노드가 없으면 비어 있습니다. */
         static optional<uint32> findNearestNode( const vector<EditorGraphNodeRect>& listRect, const float2& canvasPoint );
+        /**
+         * @brief 복사 · 잘라내기 · 복제의 대상 노드입니다. 고른 노드 @p uniqueSelected 와, 고른 주석 상자 안에 온전히 든 노드를 @p listRect 차례로 담습니다.
+         * @details 주석 상자(id 가 @p commentNodeIDBase 보다 크다)는 조각에 담기지 않으므로 대상에서 뺀다 — 넣으면 잘라내기가 복사하지 않은 상자를 지운다.
+         */
+        [[nodiscard]] static vector<uint32> collectEditTargets( const vector<EditorGraphNodeRect>& listRect, const unordered_set<uint32>& uniqueSelected, uint32 commentNodeIDBase );
         /** @brief 에셋 @p assetPath 를 놓으면 만들 노드 종류이며 확장자가 맞는 첫 줄. 맞는 줄이 없으면 비어 있습니다(그 캔버스는 놓을 자리를 열지 않는다, EditorUI R11). */
         static optional<uint32> findAssetNodeType( const vector<EditorGraphAssetNodeRule>& listRule, string_view assetPath );
         /** @brief 캔버스가 낸 id 목록 @p listID 의 집합입니다. 전체 선택(노드 수천)에서 노드마다 목록을 훑지 않게 한다. */

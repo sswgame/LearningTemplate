@@ -45,6 +45,7 @@ namespace sw::editor
 {
     class EditorTextFieldDraft;
     class ListSelection;
+    enum class EditorInputAction : uint8;
 
     /** @brief `##` 로 시작하는 리터럴에서 위젯 id 를 만듭니다. 아니면 컴파일 오류입니다. */
 #define SW_WIDGET_ID( literalID ) ::sw::editor::EditorWidgets::WidgetID::fromLiteral( ::sw::editor::EditorWidgets::WidgetID::LiteralCheck<( sizeof( literalID ) >= 3 && ( literalID )[0] == '#' && ( literalID )[1] == '#' )>{}, literalID )
@@ -70,25 +71,20 @@ namespace sw::editor
     };
 
     /**
-     * @brief 단추 툴팁에 붙일 단축키 글을 만드는 함수와 그 문맥입니다(`EditorWidgets::ButtonDesc::_shortcut`).
-     * @details 단축키 글은 툴팁을 띄우는 프레임에만 만든다. 도구줄 명령 단추마다 매 프레임 글을 짓지 않으려는 것이다.
+     * @brief 단추 · 메뉴 항목 · 토글에 붙일 단축키입니다(`EditorWidgets::ButtonDesc::_shortcut`). 키 글이 아니라 에디터 입력 맵의 액션 이름을 든다.
+     * @details 글은 지금 맵에서 짓는다. 키를 글로 적으면 사용자가 키를 바꾼 뒤 틀린 키를 보인다. 툴팁을 띄우거나 메뉴를 그리는 프레임에만 짓는다.
      */
     struct SW_EDITOR_API EditorButtonShortcut
     {
-        using FormatFunction     = void ( * )( const void* pContext, string& outLabel );
-        FormatFunction _pFormat  = nullptr; ///< nullptr 면 단축키 줄이 없다
-        const void*    _pContext = nullptr; ///< `_pFormat` 이 받는 문맥(명령 설명 등). 단추를 그리는 동안 살아 있어야 한다
+        const utf8* _pActionName = nullptr; ///< 명령 id 나 코드 액션 이름. nullptr 면 단축키 줄이 없다. 그리는 동안 살아 있어야 한다
 
-        /** @brief 이미 있는 글(리터럴이나 부르는 쪽이 지은 단축키 글)을 단축키로 씁니다. nullptr 이나 빈 글이면 단축키가 없습니다. 글은 그리는 동안 살아 있어야 합니다. */
-        static EditorButtonShortcut ofText( const utf8* pText )
-        {
-            if ( pText == nullptr || pText[0] == '\0' )
-                return {};
-            return { &formatText, pText };
-        }
+        /** @brief 코드 액션 @p action 의 단축키입니다. */
+        static EditorButtonShortcut ofAction( EditorInputAction action );
+        /** @brief 명령 @p pCommandID(`EditorCommandIDs`)의 단축키입니다. */
+        static constexpr EditorButtonShortcut ofCommand( const utf8* pCommandID ) { return { pCommandID }; }
 
-    private:
-        static void formatText( const void* pContext, string& outLabel ) { outLabel = static_cast<const utf8*>( pContext ); }
+        /** @brief 지금 키의 글(`Ctrl+C`)입니다. 이름이 없거나 키가 없으면 빈 글입니다. */
+        [[nodiscard]] string makeLabel() const;
     };
 
     /** @brief 선택 행의 동작 플래그입니다(`EditorWidgets::SelectableDesc::_flags`). ImGui `ImGuiSelectableFlags_` 가운데 에디터가 쓰는 것만 둔다. */
@@ -406,12 +402,13 @@ namespace sw::editor
         /** @brief `EditorWidgets::drawToggle` 이 그릴 토글입니다. 툴팁 · 막힘 까닭 규칙은 `ButtonDesc` 와 같다. */
         struct ToggleDesc
         {
-            const utf8*      _pLabel;                    ///< 보이는 이름표이자 id. ImGui 에 그대로 넘겨 시나리오가 누르는 id 가 옛 호출과 같다
-            bool*            _pValue;                    ///< `Checkbox` 가 뒤집는 값. `Radio` 는 쓰지 않는다
-            const utf8*      _pTooltip        = nullptr; ///< 툴팁. 띄우는 프레임에만 그린다
-            const utf8*      _pDisabledReason = nullptr; ///< nullptr 가 아니면 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
-            EditorToggleType _shape;
-            uint8            _bOn : 1; ///< `Radio` 가 골라졌는지
+            const utf8*          _pLabel;                    ///< 보이는 이름표이자 id. ImGui 에 그대로 넘겨 시나리오가 누르는 id 가 옛 호출과 같다
+            bool*                _pValue;                    ///< `Checkbox` 가 뒤집는 값. `Radio` 는 쓰지 않는다
+            const utf8*          _pTooltip        = nullptr; ///< 툴팁. 띄우는 프레임에만 그린다
+            const utf8*          _pDisabledReason = nullptr; ///< nullptr 가 아니면 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
+            EditorButtonShortcut _shortcut{};                ///< 툴팁 아래에 흐리게 붙일 단축키
+            EditorToggleType     _shape;
+            uint8                _bOn : 1; ///< `Radio` 가 골라졌는지
 
             /** @brief 자주 쓰는 순서로 받는 토글입니다. 툴팁 · 막힘 까닭은 만든 뒤에 정한다. */
             ToggleDesc( EditorToggleType shape, const utf8* pLabel, bool* pValue = nullptr, bool bOn = false )
@@ -937,8 +934,9 @@ namespace sw::editor
         /**
          * @brief 직전에 그린 UI 항목 위에 포인터가 머물면(짧은 지연) 툴팁을 그립니다. 막힌 항목에도 뜹니다.
          * @details 단추 · 토글 툴팁과 같은 판정 · 줄바꿈 폭이다. 여러 줄 · 꾸민 툴팁은 `EditorInputGUI::beginItemTooltip` 범위 안에 그린다.
+         * @param shortcut 아래에 흐리게 붙일 단축키. 명령 팔레트의 결과 줄처럼 desc 로 그리지 않는 항목이 쓴다(단추 · 토글은 desc 의 `_shortcut`)
          */
-        static void drawTooltip( const utf8* pText );
+        static void drawTooltip( const utf8* pText, const EditorButtonShortcut& shortcut = EditorButtonShortcut{} );
         /** @brief 직전 항목 위에 포인터가 머물러 툴팁을 띄울 때(`drawTooltip` 과 같은 판정)면 true 입니다. 글이 비싼 항목은 `if ( isTooltipHovered() ) showTooltip( 글 )` 로 호버 때만 글을 짓는다. */
         [[nodiscard]] static bool isTooltipHovered();
         /** @brief 호버 판정 없이 이번 프레임에 글 툴팁을 띄웁니다. 캔버스처럼 부르는 쪽이 자리를 직접 판정할 때 씁니다(`ImGui::SetTooltip` 자리). */

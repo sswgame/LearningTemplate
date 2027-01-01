@@ -5,6 +5,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
@@ -16,6 +17,7 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Shell/Widget/EditorNodeGraphID.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Shell/Widget/Model/EditorGraphEditModel.h"
@@ -175,6 +177,10 @@ namespace sw::editor
         ed::SetCurrentEditor( _pEditor );
         _bindModuleCopy( _pEditor ); // 패널 모듈의 사본에도 같은 편집기를 건다(클래스 머리말)
         applyThemeStyle();
+        // 라이브러리의 고정 키(Ctrl+X · C · V · D, Delete, F, Space)를 끈다 — 사용자가 바꾼 키와 단축키 창을 모른다. 그 일은 `EditorInputAction` 의 Graph* · ViewFrameHovered 가 한다.
+        // 링크를 Alt+클릭해 끊는 몸짓도 같은 스위치를 보므로 Alt 를 누른 동안만 켠다(그때 Ctrl 조합 키는 라이브러리가 받지 않는다).
+        // 출처: https://github.com/thedmd/imgui-node-editor/blob/v0.9.4/imgui_node_editor.cpp (`ShortcutAction::Accept` · `DeleteItemsAction::Accept` · `NavigateAction::HandleZoom`)
+        ed::EnableShortcuts( EnumUtil::hasAnyFlag( EditorInputGUI::getModifierMask(), ModifierKey::Alt ) );
 
         // 캔버스가 창의 첫 그리기면 노드 편집기가 자기 클립 사각형을 창의 빈 첫 그리기 명령에 덮어쓰고, 그 명령은 화면 좌표로 되돌리지 않는다
         // (imgui_canvas 의 EnterLocalSpace 는 마지막 명령이 비어 있지 않을 때만 따로 명령을 연다). 확대 · 축소가 1 이 아니면 배경과 노드가
@@ -193,28 +199,47 @@ namespace sw::editor
     EditorGraphEditCommand EditorNodeGraph::queryEditCommand( vector<uint32>& outListNodeID, float2& outPastePosition )
     {
         outListNodeID.clear();
-        EditorGraphEditCommand command = EditorGraphEditCommand::None;
-        if ( ed::BeginShortcut() )
-        {
-            if ( ed::AcceptCut() )
-                command = EditorGraphEditCommand::Cut;
-            else if ( ed::AcceptCopy() )
-                command = EditorGraphEditCommand::Copy;
-            else if ( ed::AcceptPaste() )
-                command = EditorGraphEditCommand::Paste;
-            else if ( ed::AcceptDuplicate() )
-                command = EditorGraphEditCommand::Duplicate;
-            const int32        contextCount = command == EditorGraphEditCommand::None ? 0 : ed::GetActionContextSize();
-            vector<ed::NodeId> listNode( static_cast<size_t>( contextCount > 0 ? contextCount : 0 ) );
-            const int32        nodeCount = listNode.empty() ? 0 : ed::GetActionContextNodes( listNode.data(), contextCount );
-            for ( int32 index = 0; index < nodeCount; ++index )
-            {
-                outListNodeID.push_back( static_cast<uint32>( listNode[static_cast<size_t>( index )].Get() ) );
-            }
-        }
-        ed::EndShortcut();
         outPastePosition = EditorNodeGraphInternal::toNodePosition( ImGui::GetMousePos() ); // 캔버스 안이라 캔버스 좌표다
-        return command;
+        if ( ed::IsActive() == false )
+            return EditorGraphEditCommand::None; // 포커스를 가진 캔버스만 듣는다
+
+        EditorInputGUI::recordRecentScope( EditorKeyScope::nodeGraph() );
+        EditorGraphEditCommand command = EditorGraphEditCommand::None;
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::GraphPaste ) )
+            return EditorGraphEditCommand::Paste;
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::GraphCut ) )
+            command = EditorGraphEditCommand::Cut;
+        else if ( EditorInputGUI::wasActionTriggered( EditorInputAction::GraphCopy ) )
+            command = EditorGraphEditCommand::Copy;
+        else if ( EditorInputGUI::wasActionTriggered( EditorInputAction::GraphDuplicate ) )
+            command = EditorGraphEditCommand::Duplicate;
+        if ( command == EditorGraphEditCommand::None )
+            return command;
+
+        collectMinimap(); // 앞 프레임의 고름 · 자리는 그 뒤의 클릭을 모른다
+        outListNodeID = EditorNodeGraphRules::collectEditTargets( _listMinimapRect, _uniqueSelectedNode, kCommentNodeIDBase );
+        if ( outListNodeID.empty() && _uniqueSelectedNode.empty() )
+        {
+            const uint32 hoveredNodeID = static_cast<uint32>( ed::GetHoveredNode().Get() ); // 고른 것이 없으면 마우스 아래 노드다
+            if ( hoveredNodeID != 0 && isCommentNode( hoveredNodeID ) == false )
+                outListNodeID.push_back( hoveredNodeID );
+        }
+        return outListNodeID.empty() ? EditorGraphEditCommand::None : command;
+    }
+
+    void EditorNodeGraph::requestSelectionDeletion()
+    {
+        collectMinimap(); // 앞 프레임의 고름은 그 뒤의 클릭을 모른다
+        for ( const uint32 nodeID : _uniqueSelectedNode )
+        {
+            requestNodeDeletion( nodeID ); // 주석 상자는 상자만 지운다(안의 노드는 남는다)
+        }
+        vector<ed::LinkId> listLink( static_cast<size_t>( MathUtil::max( ed::GetSelectedObjectCount(), 0 ) ) );
+        const int32        linkCount = listLink.empty() ? 0 : ed::GetSelectedLinks( listLink.data(), static_cast<int32>( listLink.size() ) );
+        for ( int32 index = 0; index < linkCount; ++index )
+        {
+            ed::DeleteLink( listLink[static_cast<size_t>( index )] );
+        }
     }
 
     void EditorNodeGraph::reportUnreadableClipboard( string_view type )
@@ -303,6 +328,8 @@ namespace sw::editor
 
     void EditorNodeGraph::applyViewRequests()
     {
+        if ( ImGui::IsWindowHovered() && EditorInputGUI::wasActionTriggered( EditorInputAction::ViewFrameHovered ) )
+            _bPendingNavigate = SW_TRUE; // Fit 단추와 같은 일
         if ( _bPendingNavigate )
         {
             // 언리얼 그래프의 Zoom to Fit(Home) 과 고른 노드로 가기(F)를 한 단추로 둔다 — 고른 노드가 있으면 그 노드로.
@@ -483,6 +510,8 @@ namespace sw::editor
         outDeletion._listNodeID.clear();
         outDeletion._listCommentID.clear();
         outDeletion._rejectedLinkCount = 0;
+        if ( ed::IsActive() && EditorInputGUI::wasActionTriggered( EditorInputAction::GraphDelete ) )
+            requestSelectionDeletion(); // 다음 프레임의 BeginDelete 가 받는다
         if ( ed::BeginDelete() )
         {
             ed::LinkId linkID;
@@ -640,10 +669,11 @@ namespace sw::editor
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##graphViewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphFit" ), "Fit" ) } ) )
+            EditorWidgets::ButtonDesc fitButton = EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphFit" ), "Fit" ), SW_LOCKEY( "EdCommon", "GraphFitTip" ) );
+            fitButton._shortcut                 = EditorButtonShortcut::ofAction( EditorInputAction::ViewFrameHovered );
+            if ( EditorWidgets::drawButton( fitButton ) )
                 _bPendingNavigate = SW_TRUE;
             EditorAutomationTags::recordFormat( "%#.view.fit", _markScope );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphFitTip" ) );
             if ( _bAutoLayout == false )
             {
                 ImGui::SameLine();

@@ -548,15 +548,13 @@ namespace sw::editor
             _pendingEdit      = PendingRowEdit::ResetToDefault;
             _pendingEditRowID = row._rowID;
         }
-        const string copyShortcut = EditorInputGUI::makeShortcutLabel( kActionCopyValue );
-        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyValue" ), false, nullptr, EditorButtonShortcut::ofText( copyShortcut.c_str() ) } ) )
+        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyValue" ), false, nullptr, EditorButtonShortcut::ofAction( kActionCopyValue ) } ) )
             copyRowValue( row );
         EditorAutomationTags::record( "inspector.menu.copyValue" );
         // 타입 핸들은 선택기만이 입력 길이다. 그 밖은 클립보드 글이 그 칸 타입으로 읽힐 때만 켠다(R13 — 눌러도 아무 일 없는 항목을 켜 두지 않는다).
-        const utf8*  pClipboard    = ImGui::GetClipboardText();
-        const bool   bPasteAllowed = isPasteAllowed( row, pClipboard );
-        const string pasteShortcut = EditorInputGUI::makeShortcutLabel( kActionPasteValue );
-        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "PasteValue" ), false, bPasteAllowed ? nullptr : "", EditorButtonShortcut::ofText( pasteShortcut.c_str() ) } ) )
+        const utf8* pClipboard    = ImGui::GetClipboardText();
+        const bool  bPasteAllowed = isPasteAllowed( row, pClipboard );
+        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "PasteValue" ), false, bPasteAllowed ? nullptr : "", EditorButtonShortcut::ofAction( kActionPasteValue ) } ) )
             requestPaste( row, pClipboard );
         EditorAutomationTags::record( "inspector.menu.pasteValue" );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyPropertyName" ) } ) )

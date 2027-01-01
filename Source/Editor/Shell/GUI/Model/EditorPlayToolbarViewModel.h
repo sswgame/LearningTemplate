@@ -85,6 +85,8 @@ namespace sw::editor
 
         /** @brief 다음 멀티 프로세스 재생의 구성을 바꿉니다(Net Mode 고르기). */
         void setNetPlayParams( const EditorNetPlayParams& playParams );
+        /** @brief 에디터 안 재생이 멈췄고, 멀티 프로세스 재생이 돌거나 Net Mode 가 Standalone 이 아니면 true 입니다. 툴바의 단추와 재생 명령(메뉴 · 단축키)이 이 답 하나로 길을 고릅니다. */
+        static bool usesNetPlay();
         /** @brief 지금 구성으로 멀티 프로세스 재생을 띄웁니다(실패 이유는 세션이 로그에 남긴다). */
         void startNetPlay();
         void stopNetPlay();

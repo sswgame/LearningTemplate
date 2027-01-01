@@ -97,6 +97,13 @@ namespace sw::editor
         editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().getPlayParams() = playParams;
     }
 
+    bool EditorPlayToolbarViewModel::usesNetPlay()
+    {
+        EditorNetPlaySessionSubsystem& session     = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>();
+        const bool                     bNetSession = session.isRunning() || session.getPlayParams()._mode != EditorNetMode::Standalone;
+        return bNetSession && EditorPlaySessionSubsystem::getLiveState().isStopped();
+    }
+
     void EditorPlayToolbarViewModel::startNetPlay()
     {
         EditorNetPlaySessionSubsystem& session = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>();
@@ -115,10 +122,23 @@ namespace sw::editor
         {
             static EditorPlayToolbarViewModel& getModel() { return editor::EditorSubsystem::getSubsystem<EditorMainFrameSubsystem>().getPlayToolbar(); }
 
-            template <EditorPlaySessionMode TMode>
-            static void runSession()
+            static void runSimulate() { getModel().requestSession( EditorPlaySessionMode::Simulate ); }
+
+            /** @brief Net Mode 가 Standalone 이 아니면 툴바의 Play 처럼 서버 · 클라이언트 프로세스를 띄웁니다(언리얼 Alt+P 도 고른 Net Mode 로 시작한다). */
+            static void runPlay()
             {
-                getModel().requestSession( TMode );
+                if ( EditorPlayToolbarViewModel::usesNetPlay() )
+                    getModel().startNetPlay();
+                else
+                    getModel().requestSession( EditorPlaySessionMode::Play );
+            }
+
+            static bool canRunPlay()
+            {
+                if ( EditorPlayToolbarViewModel::usesNetPlay() == false )
+                    return canRunSession<EditorPlaySessionMode::Play>();
+                const EditorNetPlaySessionSubsystem& session = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>();
+                return session.isRunning() == false && session.isStopping() == false; // 앞 세션을 거두는 동안은 `start` 가 거절한다
             }
 
             /** @brief 그 종류로 이미 돌고 있지 않으면 true 입니다(멈춤이면 시작, 일시 정지면 잇기, 다른 종류면 바꾸기). */
@@ -135,10 +155,19 @@ namespace sw::editor
 
             static void runStep() { getModel().stepOnce(); }
 
-            static void runStop() { getModel().stop(); }
+            /** @brief 에디터 안 재생이 있으면 그것을, 없으면 멀티 프로세스 재생을 멈춥니다. */
+            static void runStop()
+            {
+                if ( isEditorPlayActive() )
+                    getModel().stop();
+                else
+                    getModel().stopNetPlay();
+            }
 
-            /** @brief 돌고 있거나 씬 로드를 기다려 시작할 참이면 true 입니다. */
-            static bool canStop()
+            static bool canStop() { return isEditorPlayActive() || editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().isRunning(); }
+
+            /** @brief 에디터 안 재생이 돌고 있거나 씬 로드를 기다려 시작할 참이면 true 입니다. */
+            static bool isEditorPlayActive()
             {
                 const EditorPlaySessionSubsystem::StateSnapshot play = EditorPlaySessionSubsystem::getLiveState();
                 return play.isStopped() == false || play.isPlayQueued();
@@ -149,10 +178,10 @@ namespace sw::editor
     // 전역 키라 게임 뷰에서도 돈다. 언리얼의 Simulate 키 Alt+S 는 게임에서 Alt 를 누른 채 뒤로 걷는 조합과 겹쳐 두지 않고, Escape(언리얼의 정지)는 게임의 메뉴 키라 Alt+Shift+P 를 쓴다.
     SW_EDITOR_COMMAND( PlayStart, EditorCommandIDs::kPlayStart, "Play", "Starts play mode with player control, or resumes the paused game",
                        EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Play" ) ).inMenu( EditorMenuType::Play, 4010 ).withKey( Key::P, ModifierKey::Alt ),
-                       &EditorPlayToolbarViewModelInternal::runSession<EditorPlaySessionMode::Play>, &EditorPlayToolbarViewModelInternal::canRunSession<EditorPlaySessionMode::Play>, NoScene, nullptr );
+                       &EditorPlayToolbarViewModelInternal::runPlay, &EditorPlayToolbarViewModelInternal::canRunPlay, NoScene, nullptr );
     SW_EDITOR_COMMAND( PlaySimulate, EditorCommandIDs::kPlaySimulate, "Simulate", "Runs the scene without a player or game input, so it can be watched from the scene view",
                        EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Globe" ) ).inMenu( EditorMenuType::Play, 4020 ),
-                       &EditorPlayToolbarViewModelInternal::runSession<EditorPlaySessionMode::Simulate>, &EditorPlayToolbarViewModelInternal::canRunSession<EditorPlaySessionMode::Simulate>, NoScene, nullptr );
+                       &EditorPlayToolbarViewModelInternal::runSimulate, &EditorPlayToolbarViewModelInternal::canRunSession<EditorPlaySessionMode::Simulate>, NoScene, nullptr );
     SW_EDITOR_COMMAND( PlayPause, EditorCommandIDs::kPlayPause, "Pause", "Freezes the running game on this frame",
                        EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Pause" ) ).inMenu( EditorMenuType::Play, 4030 ).withKey( Key::Pause ),
                        &EditorPlayToolbarViewModelInternal::runPause, &EditorPlayToolbarViewModelInternal::canPause, NoScene, nullptr );

@@ -140,6 +140,13 @@ namespace sw::editor
         syncToolModeLayer();
     }
 
+    void EditorShortcutMap::recordRecentScope( const EditorKeyScope& scope )
+    {
+        const string layerName = scope.getLayerName();
+        if ( hashed_string::isSameNameText( _recentPanelLayer.view(), string_view{ layerName } ) == false ) // 프레임마다 불린다 — 바뀔 때만 intern 한다
+            _recentPanelLayer = hashed_string( layerName.c_str() );
+    }
+
     void EditorShortcutMap::setToolMode( string_view modeID )
     {
         // 프레임마다 불린다 — 같은 모드면 레이어 이름을 짓고 intern 하지 않는다.

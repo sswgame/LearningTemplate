@@ -426,7 +426,7 @@ namespace sw::editor
     SW_EDITOR_COMMAND( DefaultScreenshot, "viewport.screenshot", "Screenshot", "Saves the focused view (game view or scene view) as PNG",
                        EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Camera" ) ).withKey( Key::F9 ),
                        &EditorScreenshotCommands::captureFocusedView, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultRenderDocCapture, "viewport.renderDocCapture", "RenderDoc Capture", "Captures the next frame with RenderDoc (RenderDoc/)",
+    SW_EDITOR_COMMAND( DefaultRenderDocCapture, EditorCommandIDs::kRenderDocCapture, "RenderDoc Capture", "Captures the next frame with RenderDoc (RenderDoc/)",
                        EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Bug" ) ).withKey( Key::F12, ModifierKey::Ctrl ),
                        &EditorDefaultCommandsInternal::runRenderDocCapture, &EditorDefaultCommandsInternal::isRenderDocAvailable, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultLoadComponentPreset, "preset.loadComponent", "Load Component Preset", "Applies a .preset.xml file to the selected component",

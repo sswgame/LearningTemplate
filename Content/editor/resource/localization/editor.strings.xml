@@ -869,7 +869,12 @@
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.CameraBookmarks" source="Camera bookmarks: move the view to a saved camera position (Ctrl+1~9)">
+		<entry key="EdCommon.CameraBookmarkStoreKey" source="Store the current view here: {keys}">
+			<origins>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.CameraBookmarks" source="Camera bookmarks: move the view to a saved camera position">
 			<origins>
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
@@ -900,8 +905,7 @@
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.CompileGame"
-		       source="Live Coding: compile the SWGame module now and hot-reload it (Ctrl+Alt+F11)">
+		<entry key="EdCommon.CompileGame" source="Live Coding: compile the SWGame module now and hot-reload it">
 			<origins>
 				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
@@ -969,6 +973,12 @@
 				<item>Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.DebugHUDToggleTip"
+		       source="Debug HUD in the game view (Ctrl+F3) - right click for sections. It shows while playing">
+			<origins>
+				<item>Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.DeleteLayout" source="Delete this saved layout.">
 			<origins>
 				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
@@ -991,17 +1001,17 @@
 				<item>Source/Editor/Shell/Widget/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.GizmoRotate" source="Rotate: turn the selection around an axis (E)">
+		<entry key="EdCommon.GizmoRotate" source="Rotate: turn the selection around an axis">
 			<origins>
 				<item>Source/Editor/Shell/Widget/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.GizmoScale" source="Scale: resize the selection along an axis, or uniformly from the center (R)">
+		<entry key="EdCommon.GizmoScale" source="Scale: resize the selection along an axis, or uniformly from the center">
 			<origins>
 				<item>Source/Editor/Shell/Widget/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.GizmoTranslate" source="Translate: move the selection along an axis or plane (W)">
+		<entry key="EdCommon.GizmoTranslate" source="Translate: move the selection along an axis or plane">
 			<origins>
 				<item>Source/Editor/Shell/Widget/EditorWidgets.cpp</item>
 			</origins>
@@ -1090,7 +1100,7 @@
 				<item>Source/Editor/Shell/Widget/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.GraphFitTip" source="Fit every node in view; with nodes selected, go to them (F)">
+		<entry key="EdCommon.GraphFitTip" source="Fit every node in view; with nodes selected, go to them">
 			<origins>
 				<item>Source/Editor/Shell/Widget/EditorNodeGraph.cpp</item>
 			</origins>
@@ -1529,7 +1539,7 @@
 				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.PreviewFrameTip" source="Bring the camera back to the preview subject (F)">
+		<entry key="EdCommon.PreviewFrameTip" source="Bring the camera back to the preview subject">
 			<origins>
 				<item>Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp</item>
 			</origins>
@@ -1626,7 +1636,7 @@
 				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.RenderDocCapture" source="Capture the next frame with RenderDoc (RenderDoc/, Ctrl+F12)">
+		<entry key="EdCommon.RenderDocCapture" source="Capture the next frame with RenderDoc (RenderDoc/)">
 			<origins>
 				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
@@ -4261,7 +4271,7 @@
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdText.CameraBookmarksCtrl19" source="Camera Bookmarks (Ctrl+1~9)">
+		<entry key="EdText.CameraBookmarks" source="Camera Bookmarks">
 			<origins>
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
@@ -5393,8 +5403,7 @@
 				<item>Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdVFX.SelectEmitter"
-		       source="Select an emitter above to edit it. Save (Ctrl+S) plays the change in the preview.">
+		<entry key="EdVFX.SelectEmitter" source="Select an emitter above to edit it. Saving plays the change in the preview.">
 			<origins>
 				<item>Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp</item>
 			</origins>
@@ -7064,13 +7073,12 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorContentBrowser.NavigateBack"
-		       source="Go to the previous folder (Mouse Back button / Alt+Left / Backspace)">
+		<entry key="EditorContentBrowser.NavigateBack" source="Go to the previous folder (Mouse Back button)">
 			<origins>
 				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorContentBrowser.NavigateForward" source="Go to the next folder (Mouse Forward button / Alt+Right)">
+		<entry key="EditorContentBrowser.NavigateForward" source="Go to the next folder (Mouse Forward button)">
 			<origins>
 				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
@@ -9946,12 +9954,12 @@
 				<item>Source/Editor/Panels/Level/Scene/HistoryPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorScene.HistoryRedo" source="Redo the edit that was undone. Ctrl+Y">
+		<entry key="EditorScene.HistoryRedo" source="Redo the edit that was undone">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/HistoryPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorScene.HistoryUndo" source="Undo the last edit. Ctrl+Z">
+		<entry key="EditorScene.HistoryUndo" source="Undo the last edit">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/HistoryPanel.cpp</item>
 			</origins>
@@ -11183,7 +11191,7 @@
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileMap.BrushTip" source="Paint every cell you press and drag over (B)">
+		<entry key="EditorTileMap.BrushTip" source="Paint every cell you press and drag over">
 			<origins>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
@@ -11231,8 +11239,7 @@
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileMap.FillTip"
-		       source="Paint every connected cell that has the same value as the pressed cell (G)">
+		<entry key="EditorTileMap.FillTip" source="Paint every connected cell that has the same value as the pressed cell">
 			<origins>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
@@ -11248,7 +11255,7 @@
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileMap.LineTip" source="Paint the line you drag out when you release the mouse (L)">
+		<entry key="EditorTileMap.LineTip" source="Paint the line you drag out when you release the mouse">
 			<origins>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
@@ -11279,12 +11286,12 @@
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileMap.PickerTip" source="Take the pressed cell's value as the value to paint (I)">
+		<entry key="EditorTileMap.PickerTip" source="Take the pressed cell's value as the value to paint">
 			<origins>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileMap.RectTip" source="Paint the rectangle you drag out when you release the mouse (U)">
+		<entry key="EditorTileMap.RectTip" source="Paint the rectangle you drag out when you release the mouse">
 			<origins>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 			</origins>
@@ -12133,6 +12140,58 @@
 				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.EditorInputAction.GraphCopy" source="Copy Nodes">
+			<origins>
+				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorInputAction.GraphCopy.Tooltip" source="Copies the selected nodes">
+			<origins>
+				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorInputAction.GraphCut" source="Cut Nodes">
+			<origins>
+				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorInputAction.GraphCut.Tooltip"
+		       source="Copies the selected nodes and removes them from the graph">
+			<origins>
+				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorInputAction.GraphDelete" source="Delete Nodes and Links">
+			<origins>
+				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorInputAction.GraphDelete.Tooltip"
+		       source="Removes the selected nodes, links and comments from the graph">
+			<origins>
+				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorInputAction.GraphDuplicate" source="Duplicate Nodes">
+			<origins>
+				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorInputAction.GraphDuplicate.Tooltip" source="Adds a copy of the selected nodes next to them">
+			<origins>
+				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorInputAction.GraphPaste" source="Paste Nodes">
+			<origins>
+				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorInputAction.GraphPaste.Tooltip" source="Pastes the copied nodes at the mouse">
+			<origins>
+				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.EditorInputAction.HierarchySelectAll" source="Select All">
 			<origins>
 				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
@@ -12242,7 +12301,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.EditorInputAction.ViewFrameHovered.Tooltip"
-		       source="Fits the curve or preview view under the mouse to its content">
+		       source="Fits the curve, graph or preview view under the mouse to its content">
 			<origins>
 				<item>Source/Editor/Shell/Input/Model/EditorInputAction.h</item>
 			</origins>
@@ -12630,6 +12689,11 @@
 			</origins>
 		</entry>
 		<entry key="Enum.EditorKeyScopeType.Mode" source="Scene View Mode">
+			<origins>
+				<item>Source/Editor/Base/Commands/EditorKeyBinding.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EditorKeyScopeType.NodeGraph" source="Node Graph">
 			<origins>
 				<item>Source/Editor/Base/Commands/EditorKeyBinding.h</item>
 			</origins>

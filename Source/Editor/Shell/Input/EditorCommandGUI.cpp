@@ -29,13 +29,6 @@ namespace sw::editor
     {
         struct EditorCommandGUIInternal
         {
-            /** @brief 명령(@p pContext 는 `EditorCommandDesc`)의 단축키 글을 만듭니다. 단추가 툴팁을 띄울 때만 부른다. */
-            static void formatShortcut( const void* pContext, string& outLabel )
-            {
-                const EditorCommandDesc& desc = *static_cast<const EditorCommandDesc*>( pContext );
-                EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getShortcuts().formatShortcutLabel( desc._id, outLabel );
-            }
-
             // ------------------------------------------------------------------------------
             // 4) ImGui 연결 — 메뉴 항목. 단축키 글자는 에디터 입력 맵에서 만든다
             // ------------------------------------------------------------------------------
@@ -63,7 +56,7 @@ namespace sw::editor
                 const bool                    bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( &desc - registry.getCommands().data() ) );
                 // 툴팁은 이름 줄, 설명 줄, 흐린 단축키 순이다. 단추가 툴팁을 띄우는 프레임에만 그린다.
                 button._pDisabledReason = bEnabled ? nullptr : ""; // 꺼진 명령은 까닭 글이 없어 툴팁을 그대로 보인다
-                button._shortcut        = { &formatShortcut, &desc };
+                button._shortcut        = EditorButtonShortcut::ofCommand( desc._id.c_str() );
                 button._pTooltipDetail  = desc._tooltip.c_str();
                 const ScopedEditorID idScope( desc._id.c_str() ); // 글 단추의 id 는 이름표라 명령 id 아래에 둔다(옛 id 그대로)
                 const bool           bPressed = EditorWidgets::drawButton( button );
@@ -114,12 +107,7 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax128> menuLabel;
         EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
-        const bool bPressed = EditorWidgets::drawMenuItem( {
-            menuLabel.c_str(),
-            false,
-            bEnabled ? nullptr : "",
-            { &EditorCommandGUIInternal::formatShortcut, &desc }
-        } );
+        const bool bPressed = EditorWidgets::drawMenuItem( { menuLabel.c_str(), false, bEnabled ? nullptr : "", EditorButtonShortcut::ofCommand( desc._id.c_str() ) } );
         EditorWidgets::drawTooltip( desc._tooltip.c_str() );
         return bPressed;
     }

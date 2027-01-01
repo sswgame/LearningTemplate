@@ -97,6 +97,30 @@ namespace
 } // namespace
 
 /**
+ * @brief [EditorNodeGraphRulesTest] 편집 대상은 고른 노드와 고른 주석 상자 안에 온전히 든 노드이며, 상자 자신과 걸친 노드는 빠지고 겹친 노드는 한 번만 담긴다
+ */
+SW_TEST_CASE( EditorNodeGraphRulesTest, EditTargetsIncludeNodesInsideSelectedComment )
+{
+    constexpr uint32            kCommentID = EditorNodeGraph::kCommentNodeIDBase + 1;
+    vector<EditorGraphNodeRect> listRect   = makeThreeNodes();
+    listRect.push_back( EditorGraphNodeRect{
+        kCommentID, float2{ 0.0f, 0.0f },
+         float2{ 320.0f, 290.0f }
+    } ); // 1 · 3 번은 안에 들고 2 번은 오른쪽으로 걸친다
+
+    const vector<uint32> listPlain = EditorNodeGraphRules::collectEditTargets( listRect, unordered_set<uint32>{ 2 }, EditorNodeGraph::kCommentNodeIDBase );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPlain.size() );
+    SW_EXPECT_EQUAL( uint32{ 2 }, listPlain[0] );
+
+    const vector<uint32> listInComment = EditorNodeGraphRules::collectEditTargets( listRect, unordered_set<uint32>{ 1, kCommentID }, EditorNodeGraph::kCommentNodeIDBase );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listInComment.size() );
+    SW_EXPECT_EQUAL( uint32{ 1 }, listInComment[0] );
+    SW_EXPECT_EQUAL( uint32{ 3 }, listInComment[1] );
+
+    SW_EXPECT_TRUE( EditorNodeGraphRules::collectEditTargets( listRect, {}, EditorNodeGraph::kCommentNodeIDBase ).empty() );
+}
+
+/**
  * @brief [EditorNodeGraphRulesTest] 왼쪽 · 위 맞추기는 가장 바깥 노드의 끝으로 모으고, 노드 하나는 맞출 것이 없다
  */
 SW_TEST_CASE( EditorNodeGraphRulesTest, AlignLeftAndTopUseOuterEdge )

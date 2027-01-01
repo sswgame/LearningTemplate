@@ -7,6 +7,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Base/Commands/EditorCommandIDs.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
@@ -47,12 +48,14 @@ namespace sw::editor
                 {
                     EditorWidgets::ButtonDesc undoButton{ EditorButtonType::Icon, "##historyUndo", false, SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EditorScene", "HistoryUndo" ) };
                     undoButton._pDisabledReason = bCanUndo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
+                    undoButton._shortcut        = EditorButtonShortcut::ofCommand( EditorCommandIDs::kEditUndo );
                     if ( EditorWidgets::drawButton( undoButton ) )
                         viewModel.undo();
                     EditorAutomationTags::record( "history.undo" );
                     ImGui::SameLine();
                     EditorWidgets::ButtonDesc redoButton{ EditorButtonType::Icon, "##historyRedo", false, SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EditorScene", "HistoryRedo" ) };
                     redoButton._pDisabledReason = bCanRedo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToRedo" );
+                    redoButton._shortcut        = EditorButtonShortcut::ofCommand( EditorCommandIDs::kEditRedo );
                     if ( EditorWidgets::drawButton( redoButton ) )
                         viewModel.redo();
                     EditorAutomationTags::record( "history.redo" );
