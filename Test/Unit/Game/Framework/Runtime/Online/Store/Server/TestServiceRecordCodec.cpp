@@ -5,8 +5,10 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceRecordUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/WireBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/ServiceRecordTestRecord.h"
 
@@ -53,6 +55,18 @@ SW_TEST_CASE( ServiceRecordCodecTest, RecordRoundTripsAndCorruptIsNotAbsent )
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     SW_EXPECT_TRUE( kRangedTable.read( database, "broken", untouched ) == ServiceStoreResult::Corrupt );
     SW_EXPECT_EQUAL( 3, untouched._count );
+}
+
+/** @brief [ServiceRecordCodecTest] 바이트 고정 테스트(`WireBytesTest`)가 형식 없이 쓰는 레코드 바이트는 코덱이 저장소에 쓰는 바이트와 같다 */
+SW_TEST_CASE( ServiceRecordCodecTest, ReflectedRecordBytesMatchTheCodec )
+{
+    ServiceRecordTestRanged record;
+    record._count = 7;
+    SecretBytes encoded;
+    SW_REQUIRE_TRUE( ServiceRecordUtil::encode( record, encoded ) );
+    vector<uint8> reflectedBytes;
+    SW_REQUIRE_TRUE( test::WireBytesTestUtil::writeRecord( *ServiceRecordTestRanged::StaticType(), &record, reflectedBytes ) );
+    SW_EXPECT_TRUE( reflectedBytes == encoded.reveal() );
 }
 
 /** @brief [ServiceRecordCodecTest] 선언 범위 밖 값은 쓰지 않는다 — 그 트랜잭션은 Invalid 이고 같은 트랜잭션의 다른 쓰기도 남지 않는다 */
