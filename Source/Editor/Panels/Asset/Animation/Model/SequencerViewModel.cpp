@@ -13,6 +13,7 @@
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayer.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
@@ -75,8 +76,8 @@ namespace sw::editor
     bool SequencerViewModel::applyText( string_view text )
     {
         SequenceAsset restored;
-        // 읽지 못한 스냅숏으로 문서를 비우면 다음 저장이 내용을 잃는다 — 지금 문서를 그대로 둔다.
-        if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
+        // 읽지 못한 스냅숏으로 문서를 비우면 다음 저장이 내용을 잃는다 — 지금 문서를 그대로 둔다. 저장 검사는 편집 중 상태라 돌리지 않는다.
+        if ( text.empty() == false && ReflectedXMLFile::restoreAssetFromSnapshotText( text, "<sequence undo>", restored ) == false )
         {
             SW_LOG_WARNING_ID( "SequencerPanel.SequenceUndoSnapshotCould", "Sequence undo snapshot could not be read - keeping the current sequence" );
             return false;

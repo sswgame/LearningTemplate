@@ -41,7 +41,8 @@ namespace sw
     {
         RHIConstantBuffer _instanceAnimationCb{}; ///< 인스턴스 애니메이션(instance_animation.hlsl) 상수 버퍼다.
         RHIConstantBuffer _meshMorphCb{};         ///< 모프 디스패치 상수 버퍼다.
-        RHIConstantBuffer _meshSkinCb{};          ///< 스킨 디스패치 상수 버퍼다.
+        RHIConstantBuffer _skinPaletteCb{};       ///< 스킨 팔레트 디스패치(skin_palette.hlsl) 상수 버퍼다.
+        RHIConstantBuffer _meshSkinCb{};          ///< 스키닝 디스패치(mesh_skin.hlsl) 상수 버퍼다.
         /// @brief GPU 가 변형한 정점 풀입니다. RT 가 소유합니다(GPUDeformPool 참고).
         GPUDeformPool _meshMorphPool{};
         /// @brief 정점 애니메이션(VAT) 테이블 풀입니다. RT 가 소유합니다(GPUVertexAnimationPool 참고).
@@ -74,8 +75,8 @@ namespace sw
         [[nodiscard]] static bool canRunGPUDeform( const IRHIDevice& device, MeshMorphDiagMode morphDiag );
         /**
          * @brief 변형 풀을 이번 프레임의 배치 메시에 맞추고 배치에 풀 오프셋을 기록합니다. GPUScene 을 올리기 전에 부릅니다.
-         * @details 오프셋은 배치 테이블(g_SwBatches)에 실려 upload() 가 올리므로 테이블은 업로드 시점에 완성되어 있어야 한다. 디스패치는 프레임 그래프의 MeshMorph · MeshSkin 패스다.
-         *          파이프라인이 두 패스 중 하나도 선언하지 않으면 백엔드가 못 하는 때와 같이 풀을 만들지 않는다(결과 버퍼를 채울 쪽이 없다).
+         * @details 오프셋은 배치 테이블(g_SwBatches)에 실려 upload() 가 올리므로 테이블은 업로드 시점에 완성되어 있어야 한다. 디스패치는 프레임 그래프의 MeshMorph · SkinPalette · MeshSkin 패스다.
+         *          파이프라인이 모프 · 스키닝 패스 중 하나도 선언하지 않으면 백엔드가 못 하는 때와 같이 풀을 만들지 않는다(결과 버퍼를 채울 쪽이 없다).
          */
         void prepareMorphPool( const RHIUploadPhase& phase, GPUScene& gpuScene, const FramePSOManager& psoManager, MeshMorphDiagMode morphDiag );
 

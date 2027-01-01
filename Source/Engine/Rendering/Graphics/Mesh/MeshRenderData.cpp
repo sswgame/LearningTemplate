@@ -3,6 +3,8 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Diagnostics/NanDiagnostic.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -12,6 +14,8 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
+
+#include <meshoptimizer.h>
 
 namespace sw
 {
@@ -26,8 +30,100 @@ namespace sw
         };
         static_assert( sizeof( GPUSkinWeight ) == SW_SKIN_FLOAT4_PER_VERTEX * sizeof( float4 ), "가중치는 정점마다 float4 SW_SKIN_FLOAT4_PER_VERTEX 개다(mesh_skin.hlsl)" );
 
+        /** @brief 깊이 패스의 정점 위치를 정하는 값 전부입니다. 바이트가 같은 정점은 정점 셰이더가 비트까지 같은 위치를 낸다. */
+        struct DepthVertexKey
+        {
+            float32        _arrPosition[3]{};
+            MeshSkinVertex _skin{};
+            uint32         _morphVertex{ 0 }; ///< 모프 차이가 닿는 정점이면 정점 번호 + 1(남과 합치지 않는다), 아니면 0
+        };
+        static_assert( sizeof( DepthVertexKey ) == 3 * sizeof( float32 ) + sizeof( MeshSkinVertex ) + sizeof( uint32 ), "바이트로 비교하므로 채움 칸이 없어야 한다" );
+
         struct MeshRenderDataInternal
         {
+            /** @brief 그릴 정점 흐름(LOD 0 뒤에 낮은 단계)의 정점마다 위치를 정하는 값을 모읍니다. */
+            static vector<DepthVertexKey> makeDepthVertexKeys( const Mesh& mesh, const vector<MeshVertex>& listVertex, const vector<MeshVertex>& listLODVertex )
+            {
+                vector<DepthVertexKey> listKey( listVertex.size() + listLODVertex.size() );
+                const auto             writeKeys = [&listKey]( const vector<MeshVertex>& listSource, const vector<MeshSkinVertex>& listSkin, size_t firstVertex )
+                {
+                    for ( size_t index = 0; index < listSource.size(); ++index )
+                    {
+                        DepthVertexKey& key = listKey[firstVertex + index];
+                        Memory::copy( key._arrPosition, listSource[index]._arrPosition, sizeof( key._arrPosition ) );
+                        if ( listSkin.empty() == false )
+                            key._skin = listSkin[index];
+                    }
+                };
+                writeKeys( listVertex, mesh.getSkinVertices(), 0 );
+                writeKeys( listLODVertex, mesh.getLODSkinVertices(), listVertex.size() );
+                for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
+                {
+                    for ( const MeshMorphTarget::Delta& delta : target._listDelta )
+                    {
+                        listKey[delta._vertexIndex]._morphVertex = delta._vertexIndex + 1u;
+                    }
+                }
+                return listKey;
+            }
+
+            /** @brief 그릴 인덱스 흐름(LOD 0 뒤에 낮은 단계)을 32 비트 그대로 이어 붙인 사본입니다. */
+            static vector<uint32> makeDrawIndices( const Mesh& mesh )
+            {
+                vector<uint32> listDraw;
+                listDraw.reserve( mesh.getDrawIndexCount() );
+                listDraw.insert( listDraw.end(), mesh.getIndices().begin(), mesh.getIndices().end() );
+                listDraw.insert( listDraw.end(), mesh.getLODIndices().begin(), mesh.getLODIndices().end() );
+                return listDraw;
+            }
+
+            /**
+             * @brief 깊이 전용 인덱스 흐름(`MeshRenderData::getDepthIndexOffset`)을 @p pDestination(`Mesh::getDrawIndexCount` 칸)에 씁니다.
+             * @details 따로 그리는 범위(구간 · LOD · LOD 구간)마다 그 범위 안에서만 합치고 순서를 바꾼다. 다른 LOD 의 정점을 가리키지 않고, 어느 범위를 그려도 삼각형 집합이 같다.
+             *          GPU 가 정점을 따로 정하는 메시(동적 · VAT · GPU 모프)는 위치 · 스킨만으로 같다고 할 수 없어 그릴 인덱스를 그대로 쓴다.
+             *          합치기만 하면 정점 캐시 순서가 갈린 정점에 맞춰져 있어 이득이 작다. 라이브러리도 합친 뒤 `meshopt_optimizeVertexCache` 를 권한다
+             *          (https://github.com/zeux/meshoptimizer/blob/v1.3/README.md "Shadow indexing").
+             */
+            static void writeDepthIndices( const Mesh& mesh, const vector<MeshVertex>& listVertex, const vector<MeshVertex>& listLODVertex, uint16* pDestination )
+            {
+                const bool bMovedPerVertex = mesh.findVertexAnimation() != nullptr || mesh.isGPUMorphEnabled();
+                if ( mesh.isDynamic() || bMovedPerVertex )
+                {
+                    MeshRenderData::writeShortIndices( mesh, pDestination );
+                    return;
+                }
+                SW_PROFILE_SCOPE( "Asset.Mesh.buildDepthIndices" );
+                const uint32         lod0IndexCount = mesh.getIndexCount();
+                const uint32         drawIndexCount = mesh.getDrawIndexCount();
+                const vector<uint32> listSource     = makeDrawIndices( mesh );
+
+                vector<uint32> listBoundary;
+                MeshletSet::collectBoundaries( mesh, listBoundary );
+                for ( const uint32 boundary : { 0u, lod0IndexCount, drawIndexCount } )
+                {
+                    listBoundary.push_back( boundary );
+                }
+                VectorUtil::sortUnique( listBoundary );
+
+                const vector<DepthVertexKey> listKey = makeDepthVertexKeys( mesh, listVertex, listLODVertex );
+                // 메시렛은 인덱스 흐름의 연속 범위다. 순서를 바꾸면 메시렛 인자가 다른 삼각형을 그린다.
+                const bool     bReorder = MeshletSet::isEligible( mesh ) == false;
+                vector<uint32> listDepth( drawIndexCount );
+                for ( size_t range = 0; range + 1 < listBoundary.size(); ++range )
+                {
+                    const uint32  first  = listBoundary[range];
+                    const uint32  count  = listBoundary[range + 1] - first;
+                    uint32* const pDepth = listDepth.data() + first;
+                    meshopt_generateShadowIndexBuffer( pDepth, listSource.data() + first, count, listKey.data(), listKey.size(), sizeof( DepthVertexKey ), sizeof( DepthVertexKey ) );
+                    if ( bReorder )
+                        meshopt_optimizeVertexCache( pDepth, pDepth, count, listKey.size() );
+                }
+                for ( uint32 index = 0; index < drawIndexCount; ++index )
+                {
+                    pDestination[index] = static_cast<uint16>( listDepth[index] );
+                }
+            }
+
             /** @brief 정점 흐름의 한 부분(LOD 0 또는 낮은 단계)의 레스트와 가중치를 @p firstVertex 칸부터 씁니다. */
             static void writeSkinVertices( const vector<MeshVertex>& listVertex, const vector<MeshSkinVertex>& listSkin, uint32 firstVertex, vector<GPUMorphVertex>& inoutListRest,
                                            vector<GPUSkinWeight>& inoutListWeight )
@@ -141,24 +237,30 @@ namespace sw
         const uint32   indexCount  = _owner.getDrawIndexCount();
         vector<uint16> listShortIndex;
         vector<uint32> listDrawIndex;
-        const void*    pIndexBytes = listIndex.data();
+        const void*    pIndexBytes      = listIndex.data();
+        uint32         indexBytes       = indexCount * indexStride;
+        uint32         depthIndexOffset = 0;
         if ( indexStride == sizeof( uint16 ) )
         {
+            // [그릴 인덱스][깊이 전용 인덱스]. 정점 풀이 둘을 따로 복사하므로 시작이 4 바이트 배수가 되게 짝수 칸으로 맞춘다.
             // 칸 수를 알아 한 번에 잡고 곧바로 쓴다(push_back 은 칸마다 용량 검사 · 경합 표시를 치른다).
-            VectorUtil::resizeForOverwrite( listShortIndex, indexCount );
+            const uint32 spanCount = MathUtil::align( indexCount, 2u );
+            VectorUtil::resizeForOverwrite( listShortIndex, static_cast<size_t>( spanCount ) * 2u );
+            listShortIndex[spanCount - 1u]      = 0; // 홀수면 맞춤 칸이다. 짝수면 아래에서 덮는다
+            listShortIndex[spanCount * 2u - 1u] = 0;
             writeShortIndices( _owner, listShortIndex.data() );
-            pIndexBytes = listShortIndex.data();
+            MeshRenderDataInternal::writeDepthIndices( _owner, listVertex, listLODVertex, listShortIndex.data() + spanCount );
+            pIndexBytes      = listShortIndex.data();
+            depthIndexOffset = spanCount * indexStride;
+            indexBytes       = depthIndexOffset * 2u;
         }
         else if ( listLODIndex.empty() == false )
         {
-            listDrawIndex.reserve( indexCount );
-            listDrawIndex.insert( listDrawIndex.end(), listIndex.begin(), listIndex.end() );
-            listDrawIndex.insert( listDrawIndex.end(), listLODIndex.begin(), listLODIndex.end() );
-            pIndexBytes = listDrawIndex.data();
+            listDrawIndex = MeshRenderDataInternal::makeDrawIndices( _owner );
+            pIndexBytes   = listDrawIndex.data();
         }
         if ( _owner.hasSkin() && createSkinBuffers( pDevice ) == false )
             return false;
-        const uint32  indexBytes = indexCount * indexStride;
         RHIBufferDesc vertexDesc{};
         vertexDesc._type         = RHIBufferType::Vertex;
         vertexDesc._sizeBytes    = static_cast<uint32>( listStreamByte.size() );
@@ -190,7 +292,8 @@ namespace sw
         }
         _vertex.attach( pDevice, vertexBuffer );
         _index.attach( pDevice, indexBuffer );
-        _indexStride = indexStride;
+        _indexStride      = indexStride;
+        _depthIndexOffset = depthIndexOffset;
         _owner._cpuVertices.release(); // 팩토리가 초기 내용을 이미 옮겼다(스테이징 · 업로드 큐)
         return true;
     }
@@ -205,13 +308,27 @@ namespace sw
         {
             deltaCount += target._listDelta.size();
         }
-        const uint32           vertexCount = _owner.getVertexCount();
-        vector<GPUMorphVertex> listRest( drawVertexCount + deltaCount );
+        const uint32            vertexCount     = _owner.getVertexCount();
+        const vector<float4x4>& listInverseBind = _owner.getSkinBinding()._listInverseBind;
+        const size_t            boneCount       = listInverseBind.size();
+        // [그릴 정점의 레스트][역 바인드][모프 차이]. 역 바인드 하나는 행렬의 0 · 1 · 2 열이고(아핀이라 넷째 열은 싣지 않는다) 원소 하나와 크기가 같다. 팔레트 컴퓨트(skin_palette.hlsl)가 읽는다.
+        vector<GPUMorphVertex> listRest( drawVertexCount + boneCount + deltaCount );
         vector<GPUSkinWeight>  listWeight( drawVertexCount );
+        for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
+        {
+            const float4x4& inverseBind           = listInverseBind[boneIndex];
+            listRest[drawVertexCount + boneIndex] = GPUMorphVertex{ inverseBind.getColumn( 0 ), inverseBind.getColumn( 1 ), inverseBind.getColumn( 2 ) };
+        }
+#if defined( SW_DO_CHECKS )
+        // 곱은 GPU 가 하므로 깨진 역 바인드는 여기서 알린다. 셰이더는 NaN 정점을 조용히 버린다.
+        const size_t nonFiniteBone = NanDiagnostic::findFirstNonFinite( listInverseBind.data(), boneCount );
+        if ( nonFiniteBone < boneCount )
+            SW_LOG_ERROR_ID( "Mesh.NonFiniteInverseBind", "메시 '%#' 의 역 바인드 행렬 %# 번이 유한하지 않습니다 - 그 본을 따르는 정점이 사라집니다", _owner.getSourceAsset().str(), nonFiniteBone );
+#endif
         MeshRenderDataInternal::writeSkinVertices( _owner._cpuVertices.getVertices(), _owner.getSkinVertices(), 0, listRest, listWeight );
         MeshRenderDataInternal::writeSkinVertices( _owner._cpuVertices.getLODVertices(), _owner.getLODSkinVertices(), vertexCount, listRest, listWeight );
         if ( deltaCount > 0 )
-            MeshRenderDataInternal::writeSkinDeltas( _owner, listRest.data() + drawVertexCount, listWeight );
+            MeshRenderDataInternal::writeSkinDeltas( _owner, listRest.data() + drawVertexCount + boneCount, listWeight );
 
         // 정점 버퍼 종류로 만든다. 첫 내용이 제출 맨 앞에서 올라가 같은 프레임의 복사가 읽고, 다섯 백엔드가 복사 원본으로 받는다(정점 풀이 정점 버퍼를 복사하는 길과 같다).
         RHIBufferDesc restDesc{};

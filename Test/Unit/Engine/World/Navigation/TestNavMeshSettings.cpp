@@ -19,7 +19,7 @@ namespace
 {
     struct NavMeshSettingsTestUtil
     {
-        /** @brief 검사를 통과하는 가장 작은 표입니다(영역 하나 · 종류 하나 · 갱신당 경로 요청 하나). */
+        /** @brief 검사를 통과하는 가장 작은 표입니다(영역 하나 · 종류 하나 · 갱신당 경로 요청과 타일 하나). */
         static NavMeshSettings makeValid()
         {
             NavAgentTypeDef agentType;
@@ -30,6 +30,7 @@ namespace
             settings._listAgentType.push_back( agentType );
             settings._listArea.push_back( area );
             settings._maxPathRequestsPerUpdate = 1;
+            settings._maxTileInstallsPerUpdate = 1;
             return settings;
         }
 
@@ -86,7 +87,8 @@ SW_TEST_CASE( NavMeshSettingsTest, NaNAndUnboundedValuesAreRejected )
     NavMeshSettings crowd                         = Util::makeValid();
     crowd._listAgentType[0]._maxCrowdAgentCount   = 0xFFFFFFFFu;
     crowd._maxPathRequestsPerUpdate               = 0xFFFFFFFFu;
-    SW_EXPECT_EQUAL( 2u, Util::countRangeErrors( crowd ) );
+    crowd._maxTileInstallsPerUpdate               = 0xFFFFFFFFu;
+    SW_EXPECT_EQUAL( 3u, Util::countRangeErrors( crowd ) );
 }
 
 SW_TEST_FILE_END()

@@ -2,10 +2,13 @@
 
 #include "Editor/Shell/GUI/EditorMenuBar.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Base/Commands/EditorCommandIDs.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
@@ -20,6 +23,7 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorCommandGUI.h"
+#include "Editor/Shell/Input/EditorInputActionSubsystem.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
@@ -28,6 +32,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <imgui.h>
@@ -54,11 +59,16 @@ namespace sw::editor
     {
         if ( const EditorWidgets::ScopedMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Assets" ), "Assets" ) ) )
         {
-            // 항목은 그 도구 패널의 탭과 같은 글이다("아이콘  이름###제목" — 패널 표의 줄 하나가 정한다).
-            EditorAssetTypeRegistry::forEachToolPanel( []( EditorAssetType type, const utf8* pTitle )
+            // 항목은 그 도구 패널의 탭과 같은 글이다(패널의 등록 줄 하나가 정한다).
+            const EditorPanelCollectionSubsystem& panels = EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>();
+            EditorAssetTypeRegistry::forEachToolPanel( [&panels]( EditorAssetType type )
             {
-                if ( EditorWidgets::drawMenuItem( { EditorPanelTitles::makeWindowName( pTitle ).c_str() } ) )
+                const EditorPanel* const pPanel = panels.findDocumentPanel( type );
+                if ( pPanel == nullptr )
+                    return; // 종류는 도구 패널이 있다고 적었는데 그 모듈이 내려갔다
+                if ( EditorWidgets::drawMenuItem( { EditorPanelTitles::makeWindowName( pPanel->getPanelTitle() ).c_str() } ) )
                     EditorMenuBarViewModel::requestOpenDocumentPanel( type );
+                EditorWidgets::drawTooltip( EditorPanelTitles::getTooltip( pPanel->getPanelTitle() ) );
             } );
         }
     }
@@ -67,22 +77,33 @@ namespace sw::editor
     {
         if ( const EditorWidgets::ScopedMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
         {
-            // 핵심 패널과 도구 패널은 같은 토글 항목이고 범주로만 나뉜다. 항목은 그 패널의 탭과 같은 글이다("아이콘  이름###제목").
-            const auto drawPanelToggles = []( bool bCore )
+            // 핵심 패널은 바로 놓고 나머지는 묶음마다 하위 메뉴다. 항목은 그 패널의 탭과 같은 글이다("아이콘  이름###등록 이름").
+            const vector<EditorPanelCollectionSubsystem::Entry>& listPanel = EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getPanels();
+
+            const auto drawPanelToggles = [&listPanel]( EditorPanelCategory category )
             {
-                for ( const EditorPanelCollectionSubsystem::Entry& entry : EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
+                for ( const EditorPanelCollectionSubsystem::Entry& entry : listPanel )
                 {
-                    if ( entry._pInstance == nullptr || ( entry._category == EditorPanelCategory::Core ) != bCore )
+                    if ( entry._pInstance == nullptr || entry._category != category )
                         continue;
                     const bool bOpen = entry._pInstance->isOpen();
                     if ( EditorWidgets::drawMenuItem( { EditorPanelTitles::makeWindowName( entry._title.c_str() ).c_str(), bOpen } ) )
                         entry._pInstance->setOpen( bOpen == false );
+                    EditorWidgets::drawTooltip( EditorPanelTitles::getTooltip( entry._title.c_str() ) );
                 }
             };
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Panels" ) );
-            drawPanelToggles( true );
+            drawPanelToggles( EditorPanelCategory::Core );
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Tools" ) );
-            drawPanelToggles( false );
+            for ( const EditorPanelCategory category : EnumRange<EditorPanelCategory>{} )
+            {
+                const bool bHasPanel = category != EditorPanelCategory::Core && ContainerUtil::containsIf( listPanel, [category]( const EditorPanelCollectionSubsystem::Entry& entry )
+                { return entry._category == category; } );
+                if ( bHasPanel == false )
+                    continue; // 패널이 없는 묶음(키트 모듈이 내려간 Online)은 빈 메뉴를 두지 않는다
+                if ( const EditorWidgets::ScopedMenu subMenu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( category ), EnumNameCache::getEnumName( category ) ) ) )
+                    drawPanelToggles( category );
+            }
 
             ImGui::Separator();
             if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "ResetDefaultLayout" ), "Reset Default Layout" ) } ) )
@@ -171,14 +192,14 @@ namespace sw::editor
                     {ImGuiCol_ButtonHovered, SW_THEME_COLOR( "Signal",   "Error" )}
                 };
                 fixed_string<constant::buffer::kMax64> label;
-                formatstring( label, "%# Compiling (%.1fs)", SW_EDITOR_ICON( "Spinner" ), static_cast<float64>( elapsed ) );
+                formatstring( label, "%# Compiling (%.1fs)###statusCompiling", SW_EDITOR_ICON( "Spinner" ), static_cast<float64>( elapsed ) ); // id 를 고정한다 — 글의 시간이 바뀌면 누른 채로 놓칠 때 클릭이 사라진다
                 if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, label.c_str() } ) )
-                    pCompiler->cancel();
+                    EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().queueCommand( EditorCommandIDs::kBuildCancel, EditorCommandTarget::none() );
             }
             else
             {
                 if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) } ) )
-                    pCompiler->compileModule( IModuleCompiler::kGameModuleName );
+                    EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().queueCommand( EditorCommandIDs::kBuildCompileGame, EditorCommandTarget::none() );
 
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CompileGame" ) );
             }

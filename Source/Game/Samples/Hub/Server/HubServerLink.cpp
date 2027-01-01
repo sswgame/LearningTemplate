@@ -16,11 +16,14 @@
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
@@ -222,10 +225,15 @@ namespace sw
         const string& prefabPath = _world.getRules()._lootPrefab.path();
         for ( const HubHarvest& harvest : _world.takeHarvests() )
         {
+            // 전리품 줄의 조건은 서버가 가진 거둔 사람의 상태로 본다. 그 사람이 나갔으면 빈 문맥이라 조건 줄은 모두 닫힌다.
+            CharacterEquipmentComponent* const pHarvester = findBag( harvest._avatarID );
+            GameplayContext                    context;
+            if ( pHarvester != nullptr )
+                PlayerConditions::fill( pHarvester->getOwner(), pHarvester->getOwner().getManager(), context );
             ItemStackList items;
-            if ( harvest._def._lootTable.empty() || _pLoot->roll( harvest._def._lootTable, _lootRandom, items ) == false )
+            if ( harvest._def._lootTable.empty() || _pLoot->roll( harvest._def._lootTable, &context, _lootRandom, items ) == false )
                 continue;
-            CharacterEquipmentComponent* const pBag = harvest._def._type == HubPlacementType::Herb ? findBag( harvest._avatarID ) : nullptr;
+            CharacterEquipmentComponent* const pBag = harvest._def._type == HubPlacementType::Herb ? pHarvester : nullptr;
             for ( const ItemStack& stack : items.getItems() )
             {
                 if ( pBag == nullptr || pBag->receiveItem( stack._item.key(), stack._count ) != ItemGrantResult::Granted )
@@ -401,8 +409,11 @@ namespace sw
         }
         if ( _bGroundReady == SW_FALSE )
             return; // 읽는 사이 놓인 것은 바닥이 선 뒤 첫 맞춤이 싣는다
-        const bool                 bGroundChanged = _groundItems.collectChanges( DeterministicRunUtil::nowUnixMilliseconds() );
+        const UnixMilliseconds     now            = DeterministicRunUtil::nowUnixMilliseconds();
+        const bool                 bGroundChanged = _groundItems.collectChanges( now );
         vector<HubExchangeProfile> listProfile;
+        // 이번에 놓인 것까지 수를 맞춘 뒤 적는다. 넘겨 적은 바닥 레코드(`MaxCount`)는 다시 읽을 때 통째로 거절된다
+        _groundItems.removeExpired( now, _world.getRules()._groundItemLifetime, _world.getRules()._groundItemCapacity );
         for ( auto& entry : _mapAgent )
         {
             const HubSimulation::Avatar* const pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );

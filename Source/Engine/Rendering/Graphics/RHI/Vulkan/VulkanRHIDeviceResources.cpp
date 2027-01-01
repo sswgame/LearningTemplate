@@ -906,7 +906,7 @@ namespace sw
         {
             if ( layoutAfter != VK_IMAGE_LAYOUT_UNDEFINED )
                 pRecord->_layout.storeWhole( static_cast<uint32>( layoutAfter ) );
-            pRecord->_transferSerials._lastReadbackSerial.store( serial );
+            pRecord->_transferSerials.recordReadback( serial );
 
             VulkanRHIDevice::VulkanPendingReadback pending{};
             pending._span              = std::move( span );
@@ -952,9 +952,7 @@ namespace sw
         } );
 
         // 전송 중인 텍스처의 해제는 전송이 끝난 뒤로 미룬다(전송 계약 6 — 장치가 본다).
-        const uint64 lastWriteSerial = owned._transferSerials._lastSerial.load();
-        const uint64 lastReadSerial  = owned._transferSerials._lastReadbackSerial.load();
-        outReleased._transferSerial  = lastWriteSerial > lastReadSerial ? lastWriteSerial : lastReadSerial;
+        outReleased._transferSerial = owned._transferSerials.getLastSerial();
         return true;
     }
 

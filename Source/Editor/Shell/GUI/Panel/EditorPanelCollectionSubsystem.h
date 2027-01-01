@@ -9,9 +9,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Editor/Base/Commands/EditorCommandInfo.h"
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/EditorExtensionRegistration.h"
+#include "Editor/Base/EditorRefreshBudget.h"
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPanelIdleCounter.h"
 
 #include "Engine/Diagnostics/Profiling/ProfileScopeID.h"
 
@@ -22,98 +26,48 @@ namespace sw::editor
     class EditorDocumentAutosaveScheduler;
     class EditorPanelTitleCache;
 
-    /** @brief 에디터 패널의 카테고리입니다. */
+    /** @brief 패널의 묶음입니다. `Core` 는 Panel 메뉴에 바로 놓이고 나머지는 열거자마다 하위 메뉴 하나다(차례는 선언 순서 — 언리얼 Window 메뉴의 작업 공간 묶음). */
     ENUM()
     enum class EditorPanelCategory : uint8
     {
-        Core = 0, // Hierarchy, Inspector, Scene, Game, Console, Profiler, ContentBrowser
-        Tool,     // Sequencer, AnimationGraph, DialogueGraph, Prefab, TileMap, SpriteClip
-        Custom,   // 게임/플러그인 커스텀 패널
+        Core        ENUMERATOR( Hidden ) = 0, ///< 늘 쓰는 패널(계층 · 인스펙터 · 씬 · 게임 · 로그 · 프로파일러 · 콘텐츠). 배치를 되돌리면 다시 열린다
+        Level       ENUMERATOR( DisplayName = "Level" ),
+        Animation   ENUMERATOR( DisplayName = "Animation" ),
+        Rendering   ENUMERATOR( DisplayName = "Rendering" ),
+        Physics     ENUMERATOR( DisplayName = "Physics" ),
+        Audio       ENUMERATOR( DisplayName = "Audio and Haptics" ),
+        SpriteUI    ENUMERATOR( DisplayName = "2D and UI" ),
+        Gameplay    ENUMERATOR( DisplayName = "Gameplay" ),
+        Data        ENUMERATOR( DisplayName = "Data" ),
+        Online      ENUMERATOR( DisplayName = "Online" ),
+        Diagnostics ENUMERATOR( DisplayName = "Diagnostics" ),
+        Session     ENUMERATOR( DisplayName = "Session" ),
+        Config      ENUMERATOR( DisplayName = "Settings" ),
+        Count,
     };
-
-    /**
-     * @brief Panel 메뉴와 그리기 차례입니다. 에디터 패널마다 열거자 하나이고, 위에서부터 앞이다. 값을 적지 않아 두 패널이 한 자리를 손 번호로 겹칠 수 없다.
-     * @details 확장 모듈의 패널은 `Extension`(맨 뒤)이나 이웃 에디터 패널의 열거자를 쓴다. 값이 같은 패널끼리는 id 사전순이다(`EditorExtensionRegistration::_order`).
-     *          언리얼 탭 스포너는 메뉴 그룹 안 등록 차례, 유니티 `MenuItem` 은 손 번호(priority)다. 여기는 에디터 패널 차례를 한 표로 둔다.
-     */
-    ENUM()
-    enum class EditorPanelOrder : int32
-    {
-        Hierarchy,
-        Inspector,
-        SceneView,
-        GameView,
-        OutputLog,
-        Profiler,
-        ContentBrowser,
-        History,
-        GlobalVariables,
-        RenderTarget,
-        RenderDebugger,
-        VolumetricFog,
-        UIPreview,
-        Sequencer,
-        SequenceDebugger,
-        AnimationGraph,
-        DialogueGraph,
-        Material,
-        MaterialGraph,
-        VFXPreview,
-        LensFlare,
-        MeshPreview,
-        TexturePreview,
-        AnimationClipPreview,
-        Facial,
-        RagdollPreview,
-        DestructionPreview,
-        CollisionResponse,
-        PrefabOverrides,
-        PrefabEditor,
-        TileMap,
-        TileSet,
-        SpriteClip,
-        SpriteLibrary,
-        AnimationRewind,
-        RigDebug,
-        DataTable,
-        Catalog,
-        InputMap,
-        UserSettings,
-        Preferences,
-        ProjectSettings,
-        Shortcuts,
-        Modules,
-        TestRunner,
-        Multiplayer,
-        MapCheck,
-        StreamingCells,
-        DataLayers,
-        BugReport,
-        RecoveredScene,
-        Memory,
-        SourceControlChanges,
-        Packaging,
-        AudioMixer,
-        AudioEventBrowser,
-        AudioGraph,
-        HapticEffect,
-        Extension, ///< 확장 모듈 패널(같은 값끼리 id 사전순)
-    };
-
-    struct EditorPanelRegistration;
 
     /**
      * @struct EditorPanelRegistration
-     * @brief 패널 한 종류의 등록 항목입니다. 패널의 .cpp 가 `SW_EDITOR_PANEL` 로 둡니다.
-     * @details `_pID` 는 `windows.json` 의 가시성 키이자 `-gv_editorOpenPanel` 의 값이다. `_order` 는 Panel 메뉴와 그리기 순서이고,
-     *          카테고리는 Panel 메뉴의 Panels 와 Tools 그룹을 정한다.
+     * @brief 패널 한 종류의 등록 항목입니다. 패널의 .cpp 가 `SW_EDITOR_PANEL` 로 둡니다. 이름 · 툴팁 · 아이콘 · 묶음 · 차례의 정본이다.
+     * @details `_pID` 는 `windows.json` 의 가시성 키이자 `-gv_editorOpenPanel` 의 값이고 창 열기 명령의 id 다. `_order` 는 Panel 메뉴와 그리기 순서다 —
+     *          사이에 끼우려고 10 씩 띄우고, 확장 모듈의 패널은 1000 을 쓴다. 값이 같으면 id 사전순이라 겹쳐도 차례가 정해진다(유니티 `MenuItem` 의 priority 와 같다).
      */
     struct EditorPanelRegistration : EditorExtensionRegistration
     {
         SW_EDITOR_EXTENSION_TYPE( "panel" );
 
+        const utf8*         _pTitle;   ///< 이름의 영어 원문 — 탭 · 메뉴의 이름이자 현지화 키이고, ImGui 창 ID("###이름")다
+        const utf8*         _pTooltip; ///< 무엇을 하는 창인지 한 문장(영어 원문, 현지화 키)
+        EditorCommandInfo   _info;     ///< 아이콘과 창 열기 명령의 배치
         EditorPanelCategory _category;
         unique_ptr<EditorPanel> ( *_pCreate )();
+
+        /** @brief 패널을 만들고 등록 이름을 겁니다. 패널은 이 함수로만 만든다 — 이름 없는 창이 생기지 않는다. */
+        [[nodiscard]] SW_EDITOR_API unique_ptr<EditorPanel> createPanel() const;
+
+        // 등록 줄의 마지막 칸은 아이콘 하나거나, 창 열기 명령을 메뉴 · 키에도 놓는 패널이면 명령 배치 전체다.
+        static constexpr EditorCommandInfo toCommandInfo( EditorIconName icon ) { return EditorCommandInfo( "Panel", icon ); }
+        static constexpr EditorCommandInfo toCommandInfo( const EditorCommandInfo& info ) { return info; }
     };
 
     /**
@@ -140,6 +94,7 @@ namespace sw::editor
             uint64                         _lastDrawNanos{ 0 };      ///< 마지막으로 잰 프레임의 그리기 시간(ns, 모으기 포함 — 감시 값 `Editor.PanelDrawUs`)
             uint64                         _lastGatherNanos{ 0 };    ///< 마지막으로 잰 프레임의 모으기 시간(ns — 감시 값 `Editor.PanelGatherUs`)
             ProfileScopeID                 _profileScopeID{};        ///< 프로파일러 구간 `GT.Editor.panel.<id>`(처음 그릴 때 등록한다)
+            EditorRefreshBudget            _refreshBudget{};         ///< 조용한 동안 내용을 다시 그리는 창 예산(`EditorPanel::draw`)
         };
 
         /** @brief 가장 최근에 그린 미리보기 창의 재생 막대 상태입니다 — 감시 값이 읽는다(창은 RTTI 없이 찾을 수 없다). */
@@ -169,7 +124,7 @@ namespace sw::editor
         const vector<Entry>& getPanels() const { return _listPanel; }
         /**
          * @brief 패널 클래스로 찾습니다. 없으면 nullptr 입니다.
-         * @details id 는 그 클래스의 `kPanelID` 하나에서 온다 — 등록(`SW_EDITOR_PANEL( T, T::kPanelID, … )`)도 같은 상수라, 이름을 바꿔도 조회가 조용히 nullptr 이 되지 않는다.
+         * @details id 는 그 클래스의 `kPanelID` 하나에서 온다 — 등록(`SW_EDITOR_PANEL( T, … )`)도 같은 상수를 읽어, 이름을 바꿔도 조회가 조용히 nullptr 이 되지 않는다.
          *          코드가 아는 패널은 이것으로만 찾는다. 문자열 id 조회는 실행 중에 들어온 글(콘솔 인자 · `-gv_` · 창 배치 파일)용 `findPanelByID` 다.
          */
         template <typename TPanel>
@@ -196,7 +151,6 @@ namespace sw::editor
         void registerDefaultPanels();
         /**
          * @brief 등록 목록과 맞춥니다. 새 항목은 인스턴스를 만들고(지난번에 열려 있던 id 이면 열린 채로), 사라진 항목의 인스턴스는 종료합니다.
-         *        새 항목의 제목이 비었거나 패널 이름 표(`EditorPanelTitles`)에 줄이 없으면 치명 오류로 멈춥니다.
          * @details 세대(`EditorExtensionRegistrationList::getGeneration`)가 같으면 바로 반환한다. 에디터 프레임 앞과 등록이 빠진 그 자리에서 호출한다
          *          (`EditorModuleUnloadSubsystem::syncExtensionRegistrations` — 모듈을 내리기 전, 그 코드가 살아 있을 때다). 사라진 항목이 열려 있었으면 id 로 기억해 두었다가
          *          같은 id 가 다시 등록되면 연 채로 만든다. 저장하지 않은 문서는 경고하고 버린다.
@@ -246,16 +200,22 @@ namespace sw::editor
         void collectOpenDocuments( vector<EditorOpenDocument>& outList ) const override;
         void collectPanelCommandStacks( uint32& outFocusedWindowID, vector<EditorPanelCommandStack>& outList ) const override;
 
-        /** @brief 창 열기 명령의 동작입니다(`EditorCommandRegistration::makeWindowCommand`). 모델을 바꾸지 않고 창만 연다. */
+        /** @brief 등록 줄(`SW_EDITOR_PANEL`)이 함께 올리는 창 열기 명령입니다 — 팔레트 · 단축키 창 · 콘솔(`editor <패널 id>`)에 나온다. id 는 패널 id, 이름 · 툴팁은 패널의 것이다. */
         template <typename TPanel>
-        static void runOpenCommand()
+        [[nodiscard]] static constexpr EditorCommandRegistration makeOpenCommand( const utf8* pTitle, const utf8* pTooltip, const EditorCommandInfo& info )
         {
-            EditorPanelCollectionSubsystem* pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
-            if ( pPanels != nullptr )
-                (void)pPanels->setPanelOpen<TPanel>( true );
+            return EditorCommandRegistration::makeViewCommand( TPanel::kPanelID, pTitle, pTooltip, info, EditorCommandSubsystem::toAction<&EditorPanelCollectionSubsystem::runOpenCommand<TPanel>>() );
         }
 
     private:
+        /** @brief 창 열기 명령의 동작입니다. 이미 열려 가려진 창이면 앞으로 가져온다(언리얼 `TryInvokeTab`). */
+        template <typename TPanel>
+        static void runOpenCommand()
+        {
+            openAndFocusPanel( TPanel::kPanelID );
+        }
+        static void openAndFocusPanel( const utf8* pPanelID );
+
         /**
          * @brief @p listPanel 가운데 @p assetPath 를 열 패널을 고릅니다. 포커스된 창이 받으면 그 창, 아니면 전용 창, 이미 열린 창, 받는 넓이가 좁은 창(`EditorDocumentScope`) 차례입니다.
          * @details Data 종류 하나를 여러 패널이 나눠 받아(전용 카탈로그 창 · 카탈로그 편집기 · 데이터 테이블) 종류만으로는 고를 수 없다. 언리얼은 에셋 클래스마다 편집기가 하나라 이 차례가 없다.
@@ -284,6 +244,7 @@ namespace sw::editor
         unique_ptr<EditorPanelTitleCache>           _pTitleCache;
         unique_ptr<EditorDocumentAutosaveScheduler> _pDocumentAutosave;
         PreviewBarRecord                            _previewBarRecord{};
+        EditorPanelIdleCounter                      _idleCounter{};             ///< 화면이 조용한지 — 급하지 않은 패널이 지난 그림을 내도 되는 프레임을 정한다
         uint32                                      _syncedGeneration;          ///< 마지막으로 맞춘 등록 세대. 맞춘 적이 없으면 kNotSynced 이다
         uint32                                      _panelTimeFrameCount;       ///< 패널 시간을 모은 프레임 수
         uint64                                      _lastPanelsDrawNanos{ 0 };  ///< 마지막으로 잰 프레임의 열린 패널 전체 그리기 시간(ns)
@@ -292,13 +253,21 @@ namespace sw::editor
     };
 
     /**
-     * @brief 패널 종류를 그 패널의 .cpp 에서 등록합니다. 예: `SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, Hierarchy );`
-     * @param TPanel   기본 생성자가 있는 `EditorPanel` 구현입니다.
-     * @param pID      가시성을 저장하는 키입니다. 패널 클래스의 `kPanelID` 를 넘긴다 — 조회(`findPanel<T>()`)가 같은 상수를 쓴다. 종류 안에서 유일해야 합니다.
-     * @param category Panel 메뉴의 그룹입니다.
-     * @param order    Panel 메뉴와 그리기 순서 `EditorPanelOrder` 의 열거자 이름입니다(앞 이름공간 없이). 수는 받지 않는다.
+     * @brief 패널 종류를 그 패널의 .cpp 에서 등록합니다. 탭 · Panel 메뉴 · 창 열기 명령(팔레트 · 단축키 창)이 모두 이 줄에서 나온다. 패널을 더할 때 고치는 곳은 이 줄 하나다.
+     * @param TPanel   기본 생성자와 `kPanelID`(가시성 키 · 조회 · 명령 id)가 있는 `EditorPanel` 구현입니다.
+     * @param pTitle   이름의 영어 원문입니다(문자열 리터럴 — 비면 컴파일되지 않는다). 현지화 키이고 수집기(`TextGatherer`)가 이 자리에서 모은다.
+     * @param pTooltip 무엇을 하는 창인지 한 문장으로 적은 영어 원문입니다(문자열 리터럴 — 비면 컴파일되지 않는다).
+     * @param category Panel 메뉴의 묶음입니다.
+     * @param order    그리기 · 메뉴 차례입니다(`EditorPanelRegistration`).
+     * @param info     아이콘(`SW_EDITOR_ICON_NAME`)이거나, 창 열기 명령을 메인 메뉴 · 기본 키에도 놓으면 `EditorCommandInfo` 전체입니다.
+     * @code
+     * SW_EDITOR_PANEL( AudioMixerPanel, "Audio Mixer", "Shows the bus meters and edits mute, solo and volume", EditorPanelCategory::Audio, 540, SW_EDITOR_ICON_NAME( "Faders" ) );
+     * @endcode
      */
-#define SW_EDITOR_PANEL( TPanel, pID, category, order )                                                                                    \
-    SW_EDITOR_REGISTER( EditorPanelRegistration, TPanel, { pID, static_cast<::int32>( ::sw::editor::EditorPanelOrder::order ) }, category, \
-                        &::sw::editor::EditorExtensionRegistration::makeExtension<TPanel> )
+#define SW_EDITOR_PANEL( TPanel, pTitle, pTooltip, category, order, info )                                                                                                \
+    static_assert( sizeof( "" pTitle "" ) > 1 && sizeof( "" pTooltip "" ) > 1, "editor panel " #TPanel ": the title and the tooltip must be non-empty string literals" ); \
+    SW_EDITOR_REGISTER( EditorPanelRegistration, TPanel, { TPanel::kPanelID, order }, pTitle, pTooltip, ::sw::editor::EditorPanelRegistration::toCommandInfo( info ),     \
+                        category, &::sw::editor::EditorExtensionRegistration::makeExtension<TPanel> );                                                                    \
+    SW_EDITOR_REGISTER( EditorCommandRegistration, TPanel,                                                                                                                \
+                        ::sw::editor::EditorPanelCollectionSubsystem::makeOpenCommand<TPanel>( pTitle, pTooltip, ::sw::editor::EditorPanelRegistration::toCommandInfo( info ) ) )
 } // namespace sw::editor

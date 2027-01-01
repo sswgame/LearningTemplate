@@ -9,12 +9,16 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 대상마다 마지막으로 연 사람을 쥡니다. */
+    REFLECT( DevReflect )
     class LinkAttackTracker
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kMaxOpen = 64; ///< 동시에 열어 두는 대상의 상한(넘으면 가장 오래된 것을 버린다)
 
         /** @brief @p deltaTime 초를 흘려 @p window 초가 지난 것을 닫습니다. */
@@ -69,8 +73,10 @@ namespace sw
     private:
         static constexpr uint32 kOpenBytes = 4 + 4 + 4; ///< 대상 · 일원 · 지난 시간
 
+        REFLECT( DevReflect )
         struct Open
         {
+            REFLECT_BODY( DevReflect );
             uint32  _target{ 0 };
             uint32  _attacker{ 0 };
             float32 _age{ 0.0f };

@@ -18,7 +18,7 @@ namespace sw::editor
 
     void ShortcutCaptureViewModel::beginCapture( IShortcutBindings& bindings, const string& action )
     {
-        SW_ASSERT( action.empty() == false && "only a command with an input action has a shortcut row" );
+        SW_ASSERT( action.empty() == false && "단축키 줄에는 입력 맵의 액션 이름이 있다" );
         _captureAction   = action;
         _conflictAction  = {};
         _pendingKey      = Key::Unknown;

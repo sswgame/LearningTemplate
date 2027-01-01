@@ -93,7 +93,7 @@ namespace sw
              */
             static bool compileExpr( string_view text, const string& sourceName, ConditionExpr& outExpr )
             {
-                return ConditionExpr::compile( text, sourceName, outExpr, ConditionNameResolver::none() );
+                return ConditionExpr::compile( text, sourceName, outExpr, ConditionNameResolver::none( ConditionFlagAccess::EveryScope ) ); // 주체는 대상이다(`ZoneTracker`)
             }
 
             /** @brief `;` 로 나눈 동작 목록을 읽고 카탈로그 참조를 봅니다. 하나라도 틀리면 false 입니다. */
@@ -331,7 +331,7 @@ namespace sw
             ActionContext actionContext;
             actionContext._world  = _world;
             actionContext._pOwner = _pTarget;
-            (void)call.invoke( actionContext ); // 실패(대상에 컴포넌트가 없다 · 무적)는 동작 추적(`action.trace`)이 남긴다 — 다음 할 일은 그대로 한다
+            (void)call.invoke( actionContext ); // 실패(대상에 컴포넌트가 없다 · 무적)는 상태 변경 이력(`state.changes on Action`)이 남긴다 — 다음 할 일은 그대로 한다
         }
     }
 

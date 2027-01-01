@@ -5,6 +5,7 @@
   Lit · Unlit 과 다른 그림이어야 한다(셰이더 define SW_VIEW_MODE_SHADING_PATH 이 이름이 어긋나면 컴파일은 되고 그림만 Lit 으로 남는다).
   기본 파이프라인(포워드)에서는 대부분 초록이다 — 디퍼드에서의 색은 -gv_renderPipeline=engine/pipelines/deferred/deferred_pipeline.xml 로 띄워 눈으로 본다(그림 shadingpath.ppm).
   G버퍼 칸의 값은 Render Targets 창의 픽셀 툴팁이 명세(GBufferLayout v1)의 뜻으로 풀어 보인다.
+  끝에서 표시 플래그(RenderShowFlags) 하나를 툴바 팝업으로 끄고 Lit 과 다른 그림인지 본 뒤, 변수로 되돌린다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/shading_path_view.scenario.xml -unattended
 -->
 <Scenario name="editor.shading_path_view" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
@@ -34,6 +35,15 @@
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.lit"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Lit" timeoutFrames="90"/>
+	<EditorClick mark="viewport.showFlags"/>
+	<EditorWaitStable/>
+	<EditorClick mark="viewport.showFlag.skyambient"/>
+	<EditorWaitStable/>
+	<EditorKey key="Escape"/>
+	<Screenshot file="showflag_no_sky_ambient.ppm"/>
+	<EditorWaitStable/>
+	<ExpectImagesDiffer first="shadingpath_lit.ppm" second="showflag_no_sky_ambient.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.01"/>
+	<Variable name="gv_hiddenShowFlags" value=""/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>

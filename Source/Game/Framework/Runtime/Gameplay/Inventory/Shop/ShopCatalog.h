@@ -44,7 +44,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "item", Required )
+        PROPERTY( Name = "item", Required, InheritKey )
         CatalogKey<ItemDef> _itemID{};
         PROPERTY( Name = "requires" )
         string        _requirement{}; ///< 잠금 조건 식입니다(공통 조건 · 동작, `ConditionExpr`). 비어 있으면 항상 열려 있습니다

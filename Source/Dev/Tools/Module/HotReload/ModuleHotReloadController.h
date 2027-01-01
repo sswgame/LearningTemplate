@@ -11,6 +11,8 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
+#include "Dev/Tools/Module/HotReload/IModuleImageSource.h"
+
 #include "Engine/Base/Module/IDevToolsModule.h"
 
 namespace sw
@@ -24,6 +26,16 @@ namespace sw
     class ModuleCatalog;
     class ModuleLoaderSubsystem;
     class SubsystemCollection;
+
+    /** @class BuiltModuleImageSource @brief `DynamicLibrary` 의 모듈 폴더, `ModuleShadowCopy`, `ModuleLibrary::open` 으로 잇습니다. */
+    class BuiltModuleImageSource final : public IModuleImageSource
+    {
+    public:
+        [[nodiscard]] AbsolutePath  getModuleFolder() const override;
+        [[nodiscard]] AbsolutePath  findModulePath( string_view moduleName ) const override;
+        [[nodiscard]] bool          writeShadowCopy( const ShadowCopyParams& params, ShadowCopySerials& inoutSerials, ShadowLibraryNameState& inoutLibraryName, AbsolutePath& outShadowPath ) override;
+        [[nodiscard]] ModuleLibrary openLibrary( string_view moduleName, const AbsolutePath& libraryPath ) override;
+    };
 
     /**
      * @class ModuleHotReloadController

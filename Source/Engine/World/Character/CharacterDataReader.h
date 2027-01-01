@@ -126,15 +126,15 @@ namespace sw
             _issues.addError( pID, format, std::forward<First>( first ), std::forward<Rest>( rest )... );
         }
         /**
-         * @brief 원소 @p node 의 속성을 새 리플렉션 스키마 `TDef{}` 로 읽어 돌려줍니다(`XMLFields::readProperties<TDef>` — 모르는 이름 · 빠진 필수 · 범위 밖 값). 오류는 이 읽개의 목록에 쌓인다(`finish` 가 한꺼번에 낸다).
+         * @brief 원소 @p node 의 속성을 새 리플렉션 스키마 `TDef{}` 로 읽어 돌려줍니다(`XMLFields::readProperties<TDef>` — 모르는 이름 · 빠진 필수 · 범위 밖 값, @p pfnOtherChild 도 같다). 오류는 이 읽개의 목록에 쌓인다(`finish` 가 한꺼번에 낸다).
          * @details 칸 · 필수 · 범위 · 기본값은 스키마의 `PROPERTY` 가 정본이다 — 칸마다 `readAttribute` 를 부르고 속성 이름표를 따로 들지 않는다.
          */
         template <typename TDef>
-        [[nodiscard]] PropertyReadResult<TDef> readProperties( const XMLNode& node )
+        [[nodiscard]] PropertyReadResult<TDef> readProperties( const XMLNode& node, XMLFields::AcceptAttributeFunction pfnOtherChild = nullptr )
         {
             PropertyReadResult<TDef> result{};
             const TDef               defaults{};
-            result._bValid = readProperties( node, &result._value, &defaults, *TDef::StaticType() );
+            result._bValid = readProperties( node, &result._value, &defaults, *TDef::StaticType(), pfnOtherChild );
             return result;
         }
         /** @brief `readProperties<TDef>` 와 같되 파일에 적힌 칸을 @p outWritten 에 적습니다(`PropertyWrittenSet` — 적었는지가 뜻인 칸의 판정이 원소를 다시 보지 않는다). */
@@ -145,10 +145,10 @@ namespace sw
         }
         /** @brief `readProperties` 와 같되 적지 않은 칸은 @p inoutDef 의 지금 값을 둡니다(`XMLFields::overlayProperties`, 부르는 쪽이 정한 기본값 위에 읽기). */
         template <typename TDef>
-        bool overlayProperties( const XMLNode& node, TDef& inoutDef )
+        bool overlayProperties( const XMLNode& node, TDef& inoutDef, XMLFields::AcceptAttributeFunction pfnOtherChild = nullptr )
         {
             const TDef current = inoutDef; // 지금 값을 기본값으로 넘기면 적지 않은 칸이 그대로 남는다
-            return readProperties( node, &inoutDef, &current, *TDef::StaticType() );
+            return readProperties( node, &inoutDef, &current, *TDef::StaticType(), pfnOtherChild );
         }
         /** @brief 속성이 하나라도 있으면 오류를 남깁니다(속성이 없어야 하는 원소, 예를 들어 루트). */
         void reportUnexpectedAttributes( const XMLNode& node );
@@ -185,7 +185,7 @@ namespace sw
         [[nodiscard]] bool openRoot( XMLDocument& outDocument, const CharacterDataSource& source, const utf8* pRootName, XMLNode& outRoot );
         /** @brief 루트 찾기 결과가 실패면 이유를 오류로 남깁니다. 찾았으면 true 입니다. */
         bool reportRootStatus( const XMLDocument& document, XMLRootStatus status, const utf8* pRootName );
-        bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
+        bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, XMLFields::AcceptAttributeFunction pfnOtherChild );
         /**
          * @brief 문서를 텍스트에서 파싱하고 루트 원소를 찾습니다. 실패하면 오류를 남기고 false 입니다.
          * @param pRootName 루트 원소 이름입니다(대소문자 무시).

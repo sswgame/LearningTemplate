@@ -146,11 +146,12 @@ namespace sw::editor
                 }
                 if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )
                     return nullptr;
-                const vector<float4x4>       listNoPalette{}; // 단단한 부품 — 스키닝하지 않는다
-                const vector<float32>        listNoWeight{};  // 유닛이 없으면 모프 가중치가 없다
+                vector<float4x4>             listPalette{};  // 단단한 부품은 비어 있어 스키닝하지 않는다
+                const vector<float32>        listNoWeight{}; // 유닛이 없으면 모프 가중치가 없다
                 const SkeletalMeshComponent* pUnit = object.getComponent<SkeletalMeshComponent>();
-                surface.refresh( *pMesh, pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, pUnit != nullptr ? pUnit->getSkinPalette() : listNoPalette, pScene->getWorldMatrix(),
-                                 listVertexMask );
+                if ( pUnit != nullptr )
+                    pUnit->computeSkinPalette( listPalette );
+                surface.refresh( *pMesh, pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, listPalette, pScene->getWorldMatrix(), listVertexMask );
                 ++inoutUsedCount;
                 return &surface;
             }

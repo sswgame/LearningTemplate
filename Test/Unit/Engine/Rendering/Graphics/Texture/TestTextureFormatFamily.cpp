@@ -245,7 +245,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookedVariantDDSRoundTrips )
     const vector<uint8> payload( size_t{ 4 + 1 + 1 + 1 } * 16, 0x5A ); // 8x8 · 4x4 · 2x2 · 1x1 = 블록 4 + 1 + 1 + 1
     const AbsolutePath  root = test::TestRunner::makeScratchPath( "TextureVariantDDS" );
     const AbsolutePath  path = root.join( "a.astc.dds" );
-    SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( path, payload, kWidth, kHeight, 4, DDSFormat::kDXGIASTC4x4Unorm ) );
+    SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( path, payload, kWidth, kHeight, 4, DDSFormat::kDXGIFormatASTC4x4Unorm ) );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
 
@@ -254,9 +254,9 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookedVariantDDSRoundTrips )
     SW_EXPECT_EQUAL( 4u, image._mipCount );
     SW_EXPECT_TRUE( image._bCompressed != SW_FALSE );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIETC2RGBA8 ) == RHIFormat::ETC2_RGBA8_UNORM );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIEACR11 ) == RHIFormat::EAC_R11_UNORM );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIEACRG11 ) == RHIFormat::EAC_RG11_UNORM );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIFormatETC2RGBA8 ) == RHIFormat::ETC2_RGBA8_UNORM );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIFormatR11EAC ) == RHIFormat::EAC_R11_UNORM );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIFormatRG11EAC ) == RHIFormat::EAC_RG11_UNORM );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 

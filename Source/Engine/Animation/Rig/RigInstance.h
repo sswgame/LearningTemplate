@@ -155,8 +155,6 @@ namespace sw
          *          다시 켜지면 0 부터 오르므로 스프링 · IK 가 애니메이션 포즈에서 튀지 않고 섞여 들어온다.
          */
         void prepare( const RigPrepareContext& context );
-        /** @brief 노드의 LOD 가중치(마지막 `prepare` 기준, 0 이면 LOD 로 꺼짐)입니다. `computeNodeWeight` 가 이미 곱한다. */
-        float32 getNodeLODWeight( uint32 nodeIndex ) const { return _listNodeLODFade[nodeIndex]._weight; }
         /** @brief 노드를 순서대로 평가해 @p inoutLocalPose 를 고칩니다(워커). */
         void evaluate( Pose& inoutLocalPose, const vector<int32>& listParent, const float4x4& worldFromModel );
         /** @brief 노드 상태를 모두 버립니다(순간이동이나 다시 켤 때). */

@@ -29,7 +29,7 @@ namespace sw::editor
         constexpr EditorTextExtent kUserSettingsPanelInitialSize = EditorTextExtent::ofText( 125.0f, 28.0f );
     } // namespace
 
-    SW_EDITOR_PANEL( UserSettingsPanel, UserSettingsPanel::kPanelID, EditorPanelCategory::Tool, UserSettings );
+    SW_EDITOR_PANEL( UserSettingsPanel, "User Settings", "Edits the options a player changes in the game (video, audio, input)", EditorPanelCategory::Config, 390, SW_EDITOR_ICON_NAME( "User" ) );
 
     UserSettingsPanel::UserSettingsPanel()
         : EditorPanel( EditorPanelOpenState::Closed, kUserSettingsPanelInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다

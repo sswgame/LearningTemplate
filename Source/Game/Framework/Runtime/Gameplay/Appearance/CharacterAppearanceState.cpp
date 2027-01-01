@@ -10,6 +10,7 @@ namespace sw
     CharacterAppearanceState::CharacterAppearanceState()
         : _spec{}
         , _resolved{}
+        , _next{}
         , _listPendingEvent{}
         , _databaseID{}
         , _pLastEquipment{ nullptr }
@@ -33,6 +34,7 @@ namespace sw
         _spec         = spec;
         _resolved     = ResolvedAppearance{};
         _resolveCount = 0;
+        _next.reset();
         ++_resolvedSerial;
         _listPendingEvent.clear();
         ++_specRevision;
@@ -55,7 +57,7 @@ namespace sw
         ++_specRevision;
     }
 
-    bool CharacterAppearanceState::update( const AppearanceDatabase& database, const Equipment* pEquipment )
+    bool CharacterAppearanceState::prepare( const AppearanceDatabase& database, const Equipment* pEquipment )
     {
         if ( usesDatabase( database ) == false )
         {
@@ -63,7 +65,8 @@ namespace sw
             return false;
         }
         const uint32 equipmentRevision = pEquipment != nullptr ? pEquipment->getRevision() : 0;
-        const bool   bUnchanged        = _resolveCount > 0 && _resolvedSpecRevision == _specRevision && _resolvedDatabaseRevision == database.getRevision() && _pLastEquipment == pEquipment && _resolvedEquipmentRevision == equipmentRevision;
+        const bool   bResolved         = _resolveCount > 0 || _next.has_value();
+        const bool   bUnchanged        = bResolved && _resolvedSpecRevision == _specRevision && _resolvedDatabaseRevision == database.getRevision() && _pLastEquipment == pEquipment && _resolvedEquipmentRevision == equipmentRevision;
         if ( bUnchanged )
             return false;
         ExpandedAppearance input = _spec;
@@ -71,13 +74,23 @@ namespace sw
             input.applyEquipment( *pEquipment );
         ResolvedAppearance resolved;
         ResolvedAppearance::resolve( database, input, resolved );
-        if ( _resolveCount > 0 )
-            collectDetachEvents( _resolved, resolved );
-        _resolved                  = std::move( resolved );
+        _next                      = std::move( resolved );
         _resolvedSpecRevision      = _specRevision;
         _resolvedDatabaseRevision  = database.getRevision();
         _resolvedEquipmentRevision = equipmentRevision;
         _pLastEquipment            = pEquipment;
+        return true;
+    }
+
+    bool CharacterAppearanceState::update( const AppearanceDatabase& database, const Equipment* pEquipment )
+    {
+        const bool bPrepared = prepare( database, pEquipment ) || ( _next.has_value() && usesDatabase( database ) );
+        if ( bPrepared == false )
+            return false;
+        if ( _resolveCount > 0 )
+            collectDetachEvents( _resolved, *_next );
+        _resolved = std::move( *_next );
+        _next.reset();
         ++_resolveCount;
         ++_resolvedSerial;
         return true;

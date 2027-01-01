@@ -48,6 +48,8 @@ namespace sw
         bool isWalkable( const int2& cell ) const { return isWalkable( cell._x, cell._y ); }
         /** @brief @p from 에서 `GridTopology::getNeighbor` 의 @p direction(0..3 직교, 4..7 대각선)으로 한 칸 갈 수 있으면 true 입니다. 대각선은 두 직교 이웃이 다 열려 있어야 한다(모서리 깎기 금지). */
         bool canStep( const int2& from, int32 direction ) const;
+        /** @brief 셀마다 `canStep` 이 참인 방향을 비트(방향 0 이 맨 아래)로 적습니다. 격자 전체를 펼치는 쪽(흐름장)이 걸음마다 묻지 않고 이것을 읽습니다. */
+        void buildStepMask( vector<uint8>& outListStepMask ) const;
         /** @brief 셀 값입니다. 밖은 막힘입니다. */
         uint8 getCost( int32 x, int32 y ) const
         {

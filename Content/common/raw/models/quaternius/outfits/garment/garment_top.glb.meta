@@ -1,0 +1,6 @@
+<AssetMeta _guid="7eb1abe8f5a4c59c7ba901803753dbaa" _source="garment_top.glb">
+	<_listOutput>
+		<AssetImportOutput _name=".mesh" _guid="772840a08fc27e1b6dbc3fa1933118e5" />
+		<AssetImportOutput _name="/rigs/garment_top.skeleton.xml" _guid="632827c0cb4aa3a99a43163fb2327e89" />
+	</_listOutput>
+</AssetMeta>

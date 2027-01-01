@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/TagRegistry.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -12,6 +13,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCueItemDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
@@ -84,20 +86,20 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, DuplicateIDIsRejectedInTextAndCode )
 }
 
 /**
- * @brief [AbilityCatalogTest] 큐의 프리팹은 함께 읽을 에셋으로 나오고(연출이라 서버는 비운다), 접미사 없이 매니페스트로만 선언된 카탈로그 파일도 제 캐시가 받는다.
+ * @brief [AbilityCatalogTest] 큐 항목이 읽는 에셋은 모두 함께 읽을 에셋으로 나오고(연출이라 서버는 비운다), 접미사 없이 매니페스트로만 선언된 카탈로그 파일도 제 캐시가 받는다.
  *        받지 않으면 미리 읽기가 바이트만 읽고 버려 큐가 처음 난 프레임이 프리팹을 동기로 읽었다
  */
-SW_TEST_CASE( AbilityCatalogTest, PreloadFollowsCuePrefabs )
+SW_TEST_CASE( AbilityCatalogTest, PreloadFollowsCueItems )
 {
     AbilityCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
-  <AbilityCue tag="AbilityCue.Hit" prefab="engine/prefabs/cue_spark.prefab.xml"/>
-  <AbilityCue tag="AbilityCue.Hit.Fire" sound="GimmickBreak"/>
+  <AbilityCue tag="AbilityCue.Hit"><Item type="Sound" event="GimmickBreak"/><Item type="Prefab" prefab="engine/prefabs/cue_spark.prefab.xml"/></AbilityCue>
+  <AbilityCue tag="AbilityCue.Hit.Fire"><Item type="VFX" effect="engine/vfx/footstep/dust.vfx.xml"/></AbilityCue>
 </AbilityCatalog>)",
                                                    "AbilityCatalogTest" ) );
     vector<string> listPath;
     catalog.collectReferencedAssetPaths( listPath );
-    const vector<string> listExpected = build::kWithClientCode ? vector<string>{ "engine/prefabs/cue_spark.prefab.xml" } : vector<string>{};
+    const vector<string> listExpected = build::kWithClientCode ? vector<string>{ "engine/prefabs/cue_spark.prefab.xml", "engine/vfx/footstep/dust.vfx.xml" } : vector<string>{};
     SW_EXPECT_TRUE( listPath == listExpected );
 
     string path;
@@ -105,6 +107,89 @@ SW_TEST_CASE( AbilityCatalogTest, PreloadFollowsCuePrefabs )
     SW_EXPECT_TRUE( SharedAssetCacheLookup::isPathOfType( path, AbilityCatalog::kAssetType ) );
     SW_REQUIRE_TRUE( GamePackDataUtil::tryMakeTypePath( "common", "items", path ).has_value() );
     SW_EXPECT_FALSE( SharedAssetCacheLookup::isPathOfType( path, AbilityCatalog::kAssetType ) );
+}
+
+/** @brief [AbilityCatalogTest] 큐의 항목은 적은 차례대로 읽히고, 다른 큐를 부르는 항목은 파일 뒤쪽의 큐에도 이어진다 */
+SW_TEST_CASE( AbilityCatalogTest, CueItemsKeepTheirOrderAndLink )
+{
+    AbilityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilityCue tag="AbilityCue.Hit">
+    <Item type="CameraShake" amplitude="0.2" duration="0.5" radius="20" delay="0.25" onRemoved="true"/>
+    <Item type="Cue" tag="AbilityCue.Hit.Fire"/>
+  </AbilityCue>
+  <AbilityCue tag="AbilityCue.Hit.Fire"><Item type="Sound" event="GimmickBreak"/></AbilityCue>
+</AbilityCatalog>)",
+                                                   "AbilityCatalogTest" ) );
+    const optional<TagID> hitTag = TagRegistry::find( "AbilityCue.Hit" );
+    SW_REQUIRE_TRUE( hitTag.has_value() );
+    const AbilityCueDef* const pHit = catalog.findCue( *hitTag );
+    SW_REQUIRE_NOT_NULL( pHit );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pHit->_listItem.size() );
+    SW_EXPECT_TRUE( pHit->_listItem[0]->_head._type == hashed_string( "CameraShake" ) );
+    SW_EXPECT_TRUE( pHit->_listItem[0]->_head._delay == Duration::fromSeconds( 0.25 ) );
+    SW_EXPECT_TRUE( pHit->_listItem[0]->_head._bOnRemoved );
+    SW_EXPECT_NULL( pHit->_listItem[0]->_pLinkedCue );
+    SW_REQUIRE_NOT_NULL( pHit->_listItem[1]->_pLinkedCue );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pHit->_listItem[1]->_pLinkedCue->_listItem.size() );
+}
+
+/** @brief [AbilityCatalogTest] 큐끼리 돌아오는 순환은 읽기 오류다 — 자기를 부르는 것, 둘이 맞부르는 것, 조상 태그의 정의로 이어져 돌아오는 것 모두 카탈로그를 파일째 거절한다 */
+SW_TEST_CASE( AbilityCatalogTest, CueCycleIsRejected )
+{
+    SW_EXPECT_LOG( "AbilityCatalog.GameplayCueCycle" ); // 셋 — 같은 id 의 선언 하나가 모두 센다
+    for ( const utf8* pXML : { R"(<AbilityCatalog><AbilityCue tag="AbilityCue.Hit"><Item type="Cue" tag="AbilityCue.Hit"/></AbilityCue></AbilityCatalog>)",
+                               R"(<AbilityCatalog><AbilityCue tag="AbilityCue.Hit"><Item type="Cue" tag="Explosion"/></AbilityCue><AbilityCue tag="Explosion"><Item type="Cue" tag="AbilityCue.Hit"/></AbilityCue></AbilityCatalog>)",
+                               R"(<AbilityCatalog><AbilityCue tag="AbilityCue.Hit"><Item type="Cue" tag="AbilityCue.Hit.Fire"/></AbilityCue></AbilityCatalog>)" } )
+    {
+        AbilityCatalog catalog;
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( pXML, "AbilityCatalogTest" ) );
+    }
+}
+
+/** @brief [AbilityCatalogTest] 정의가 없는 큐를 부르는 항목은 읽기 오류다 */
+SW_TEST_CASE( AbilityCatalogTest, CueLinkWithoutADefinitionIsRejected )
+{
+    SW_EXPECT_LOG( "AbilityCatalog.GameplayCueLinkMissing" );
+    AbilityCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityCue tag="AbilityCue.Hit"><Item type="Cue" tag="Explosion"/></AbilityCue></AbilityCatalog>)", "AbilityCatalogTest" ) );
+}
+
+/** @brief [AbilityCatalogTest] 틀린 큐 항목은 하나마다 알리고 큐를 넣지 않는다 — 없는 종류 · 빠진 인자 · 듣지 않을 칸 · 틀린 조건식 · 항목 없는 큐 */
+SW_TEST_CASE( AbilityCatalogTest, BrokenCueItemsAreRejected )
+{
+    struct BrokenItem
+    {
+        const utf8* _pLogID;
+        const utf8* _pItemXML;
+    };
+    static constexpr BrokenItem kArrItem[] = {
+        {           "AbilityCueItem.UnknownType",                                                       R"(<Item type="Fireworks"/>)"},
+        {      "AbilityCueItem.InvalidArguments",                                        R"(<Item type="CameraShake" amplitude="0.2"/>)"},
+        {      "AbilityCueItem.LinkIgnoresField",              R"(<Item type="Cue" tag="AbilityCue.Hit.Fire" lifetime="1"/>)"},
+        {   "AbilityCueItem.SurfaceItemAttached", R"(<Item type="Decal" prefab="engine/prefabs/cue_spark.prefab.xml" size="1" depth="1" attach="true"/>)"},
+        {   "AbilityCueItem.LifetimeNotPositive",                                R"(<Item type="Light" intensity="1" lifetime="0"/>)"},
+        {"AbilityCueItem.PostProcessWithoutValue",                                              R"(<Item type="PostProcess" weight="1"/>)"},
+        {   "AbilityCueItem.InvalidCondition",                                  R"(<Item type="Light" intensity="1" when="tag("/>)"},
+        { "AbilityCatalog.GameplayCueWithoutItem",                                                                                      ""},
+    };
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" ); // 흔들림의 길이
+    SW_EXPECT_LOG( "AbilityCatalog.GameplayCueInvalidItem" );
+    for ( const BrokenItem& item : kArrItem )
+    {
+        SW_EXPECT_LOG( item._pLogID );
+        StringBuilder<constant::buffer::kMax512> text;
+        text.appendFormat( R"(<AbilityCatalog><AbilityCue tag="AbilityCue.Hit">%#</AbilityCue></AbilityCatalog>)", item._pItemXML );
+        AbilityCatalog catalog;
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( text.view(), "AbilityCatalogTest" ) );
+        SW_EXPECT_EQUAL( 0u, catalog.getCueCount() );
+    }
+}
+
+/** @brief [AbilityCatalogTest] 데이터가 적는 큐 항목 종류의 이름이다 — 이름이 바뀌거나 등록 줄이 빠지면 그 카탈로그가 읽히지 않는다 */
+SW_TEST_CASE( AbilityCatalogTest, CueItemNamesStayTheSame )
+{
+    SW_EXPECT_EQUAL( string( "CameraShake, Cue, Decal, Haptic, HitStop, Light, PostProcess, Prefab, Sound, VFX" ), AbilityCueItemRegistry::joinNames() );
 }
 
 /** @brief [AbilityCatalogTest] 부여 태그가 없거나 즉시인 쿨다운 이펙트를 쓰는 어빌리티는 카탈로그를 파일째 거절한다 — 받으면 `isOnCooldown` 이 늘 거짓이라 연타가 된다(감사 G-8) */
@@ -341,7 +426,7 @@ SW_TEST_CASE( AbilityCatalogTest, UnknownChildRowIsRejected )
 /** @brief [AbilityClassRegistryTest] 이미 있는 어빌리티 · 어트리뷰트 세트 클래스 이름은 거절하고(앞의 것이 남는다), 내린 이름은 다시 올릴 수 있다 — 게임 기능이 켜고 끌 때의 길 */
 SW_TEST_CASE( AbilityCatalogTest, RepeatedParamNameIsRejected )
 {
-    SW_EXPECT_LOG( "AbilityCatalog.AbilityParamDuplicate" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     SW_EXPECT_LOG( "AbilityCatalog.AbilityInvalidFieldsSkipped" );
     AbilityCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText(

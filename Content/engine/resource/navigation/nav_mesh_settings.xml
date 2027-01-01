@@ -6,7 +6,7 @@
 	군중 상한(_maxCrowdAgentCount)은 폭주한 스폰을 막는 값이다. 칸은 든 에이전트만큼만 잡고, 베이크 값이 아니라 쿠킹본을 낡게 하지 않는다. Humanoid 는 부하 시나리오 load/nav_crowd 의 가장 큰 규모(1 천)보다 넉넉히 둔다.
 	Lava 의 비용 · 통행은 지역 프로필의 내비 비용 모듈(NavArea)이 에이전트 종류마다 정한다 — Humanoid 는 막고 Spirit(화염 정령, 몸 크기는 Humanoid 와 같다)은 지난다.
 -->
-<NavMeshSettings _defaultAgentType="Humanoid" _maxConcurrentTileBakeCount="4" _obstacleMoveThreshold="0.25" _maxPathRequestsPerUpdate="256">
+<NavMeshSettings _defaultAgentType="Humanoid" _maxConcurrentTileBakeCount="4" _obstacleMoveThreshold="0.25" _maxPathRequestsPerUpdate="256" _maxTileInstallsPerUpdate="8">
 	<_listAgentType>
 		<NavAgentTypeDef _name="Humanoid"
 		                 _radius="0.4"

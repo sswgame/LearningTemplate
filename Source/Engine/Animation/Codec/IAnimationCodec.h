@@ -87,6 +87,17 @@ namespace sw
     };
 
     /**
+     * @struct AnimationCodecStats
+     * @brief 압축 한 번의 결과 요약입니다. 임포트가 클립마다 보고합니다.
+     */
+    struct AnimationCodecStats
+    {
+        uint32  _rawByteCount{ 0 };        ///< 압축 전 크기(트랙 × 표본 × 10 float)입니다.
+        uint32  _compressedByteCount{ 0 }; ///< 블롭 크기입니다.
+        float32 _maxError{ 0.0f };         ///< 가상 정점의 최대 거리 오차(미터)입니다.
+    };
+
+    /**
      * @class IAnimationCodec
      * @brief 코덱 하나입니다. 블롭은 그 코덱만 읽을 수 있는 불투명 바이트이고, 런타임 샘플링은 트랙 순서의 포즈를 냅니다.
      * @details 구현은 상태가 없습니다(여러 스레드가 함께 부릅니다).
@@ -126,31 +137,19 @@ namespace sw
          * @param pTrackMask 트랙마다 0 이면 그 트랙을 디코드하지 않습니다(본 LOD, 값은 단위 변환으로 남습니다). nullptr 이면 모든 트랙을 디코드합니다.
          */
         [[nodiscard]] virtual bool decompressPose( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask ) const = 0;
-    };
 
-    /**
-     * @struct AnimationCodecStats
-     * @brief 압축 한 번의 결과 요약입니다. 임포트가 클립마다 보고합니다.
-     */
-    struct AnimationCodecStats
-    {
-        uint32  _rawByteCount{ 0 };        ///< 압축 전 크기(트랙 × 표본 × 10 float)입니다.
-        uint32  _compressedByteCount{ 0 }; ///< 블롭 크기입니다.
-        float32 _maxError{ 0.0f };         ///< 가상 정점의 최대 거리 오차(미터)입니다.
+        /** @brief 압축하고 오차를 측정합니다(`AnimationClip::compressFrom` 이 쓴다). */
+        [[nodiscard]] SW_API bool compressAndMeasure( const AnimationRawClip& rawClip, const AnimationCodecSettings& settings, vector<uint8>& outBytes, AnimationCodecStats& outStats ) const;
     };
 
     /**
      * @struct AnimationCodecRegistry
-     * @brief 코덱 레지스트리입니다. 코드는 이름 붙은 코덱만 가지고 있고, 어느 것을 쓸지는 데이터(이름)가 고릅니다. 모르는 이름이나 번호는 nullptr 를 반환합니다.
+     * @brief 코덱 레지스트리입니다. 코드는 이름 붙은 코덱만 가지고 있고, 어느 것을 쓸지는 데이터(이름)가 고릅니다. 모르는 번호는 nullptr 를 반환합니다.
+     * @details 이름으로는 `IAnimationCodec::getEntries().findByName`(대소문자 무시) 으로 찾는다.
      */
     struct SW_API AnimationCodecRegistry
     {
         /** @brief 번호로 찾습니다. */
         static const IAnimationCodec* findCodec( AnimationCodecID id );
-        /** @brief 이름으로 찾습니다(대소문자 무시). */
-        static const IAnimationCodec* findCodecByName( string_view name );
-        /** @brief 압축하고 오차를 측정합니다(임포트와 테스트용). */
-        [[nodiscard]] static bool compressAndMeasure( const IAnimationCodec& codec, const AnimationRawClip& rawClip, const AnimationCodecSettings& settings,
-                                                      vector<uint8>& outBytes, AnimationCodecStats& outStats );
     };
 } // namespace sw

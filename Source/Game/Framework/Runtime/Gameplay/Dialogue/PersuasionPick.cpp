@@ -20,9 +20,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Tooltip = "Flag that holds the listener's disposition" )
+        PROPERTY( Required, FlagUse = "Set", Tooltip = "Flag that holds the listener's disposition" )
         FlagName _disposition{};
-        PROPERTY( Required, Tooltip = "Flag that holds the persuasion round" )
+        PROPERTY( Required, FlagUse = "ReadSet", Tooltip = "Flag that holds the persuasion round" )
         FlagName _round{};
         PROPERTY( Required, Tooltip = "Approach the player takes" )
         PersuasionApproach _approach{ PersuasionApproach::Admire };
@@ -36,15 +36,16 @@ namespace sw
 
         ActionResult runPersuadePick( ActionContext& context, const PersuadePickParams& params )
         {
-            GameFlags* pFlags = context._world.find<GameFlagsWriteContextKey>();
-            if ( pFlags == nullptr )
+            GameFlags* const pRoundFlags       = GameConditions::findWritableFlags( context._world, params._round );
+            GameFlags* const pDispositionFlags = GameConditions::findWritableFlags( context._world, params._disposition );
+            if ( pRoundFlags == nullptr || pDispositionFlags == nullptr )
                 return ActionResult::Failed;
-            const optional<PersuasionPick> picked = PersuasionPick::make( pFlags->getFlag( params._round ), params._approach );
+            const optional<PersuasionPick> picked = PersuasionPick::make( pRoundFlags->getFlag( params._round ), params._approach );
             if ( picked.has_value() == false )
                 return ActionResult::Failed; // 이번 판에 이미 쓴 접근은 호감을 바꾸지 않는다
-            pFlags->setFlag( params._round, picked->_round );
-            const int32 disposition = pFlags->addFlag( params._disposition, params._reaction * picked->_share );
-            pFlags->setFlag( params._disposition, MathUtil::clamp( disposition, -PersuasionPick::kDispositionSpan, PersuasionPick::kDispositionSpan ) );
+            pRoundFlags->setFlag( params._round, picked->_round );
+            const int32 disposition = pDispositionFlags->addFlag( params._disposition, params._reaction * picked->_share );
+            pDispositionFlags->setFlag( params._disposition, MathUtil::clamp( disposition, -PersuasionPick::kDispositionSpan, PersuasionPick::kDispositionSpan ) );
             return ActionResult::Succeeded;
         }
     } // namespace

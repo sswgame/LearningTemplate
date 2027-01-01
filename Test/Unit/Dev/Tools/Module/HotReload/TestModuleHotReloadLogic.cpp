@@ -12,11 +12,11 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
-#include "Dev/Tools/Module/HotReload/BuiltModuleImageSource.h"
 #include "Dev/Tools/Module/HotReload/DeferredLibraryUnloadQueue.h"
 #include "Dev/Tools/Module/HotReload/ModuleBuildWatch.h"
 #include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleDependencyOrder.h"
+#include "Dev/Tools/Module/HotReload/ModuleHotReloadController.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
 #include "Dev/Tools/Module/HotReload/ModuleShadowCopy.h"
 
@@ -50,7 +50,7 @@ namespace
     /** @struct DeferredLibraryUnloadQueueTestAccess @brief `DeferredLibraryUnloadQueue` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DeferredLibraryUnloadQueueTestAccess
     {
-        static constexpr const utf8* kListLibraryField = "_listLibrary";
+        static constexpr const utf8* kListLibraryField  = "_listLibrary";
         static constexpr const utf8* kUnloadOldestBatch = "unloadOldestBatch";
 
         static uint32 getLibraryCount( const DeferredLibraryUnloadQueue& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<DeferredLibraryUnloadQueue::DeferredLibrary>>( self, kListLibraryField ).size() ); }
@@ -352,7 +352,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, TerminateReachesAWaitingBuild )
     slot.publish( BuildProcessSlotTestUtil::launchLongChild(), StopToken{} );
     expected<int32> waited = sw::unexpected( Error{ Error::Type::NotFound, "not waited" } );
     sw::thread      waiter( ThreadTestAccess::getKey(), "TestWorker", [&slot, &waited]()
-         { waited = slot.waitAndRelease(); } );
+    { waited = slot.waitAndRelease(); } );
     slot.terminate();
     waiter.join();
     SW_REQUIRE_TRUE( waited.has_value() );
@@ -410,7 +410,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, FinishedBuildReportsRebuiltModulesOnce )
     SW_EXPECT_EQUAL( string( "EditorAll" ), buildPoll._finishedModuleName );
     SW_EXPECT_TRUE( buildPoll._bRebuiltModulesReady );
     SW_EXPECT_TRUE( buildWatch.takeBuildFinishedTime() != MonotonicNanoseconds::min() ); // 대기 구간의 시작도 함께 남는다
-    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady );                           // 빌드 하나에 한 번이다
+    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady );                          // 빌드 하나에 한 번이다
 
     // 진 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있다 — 신호를 내지 않는다.
     buildWatch.notifyBuildStarted();
@@ -458,7 +458,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, FailedBuildDropsThePendingRebuiltSignal 
     SW_EXPECT_TRUE( failedPoll._bFinished );
     SW_EXPECT_FALSE( failedPoll._bSucceeded );
     SW_EXPECT_FALSE( failedPoll._bRebuiltModulesReady );
-    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady );                           // 다음 틱으로 미뤄지지도 않는다
+    SW_EXPECT_FALSE( buildWatch.poll()._bRebuiltModulesReady );                          // 다음 틱으로 미뤄지지도 않는다
     SW_EXPECT_TRUE( buildWatch.takeBuildFinishedTime() == MonotonicNanoseconds::min() ); // 버린 신호의 시각은 다음 연쇄의 대기에 들지 않는다
 
     buildWatch.notifyBuildStarted();

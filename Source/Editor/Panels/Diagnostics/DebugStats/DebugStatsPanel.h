@@ -22,9 +22,6 @@ namespace sw::editor
         /** @brief 닫힌 채 시작합니다. */
         DebugStatsPanel();
 
-        /** @brief 창 제목입니다. */
-        const utf8* getPanelTitle() const override { return "Debug Stats"; }
-
         /** @brief 마지막으로 낸 표 줄 수입니다(감시 값 `Editor.DebugStatsRows`). */
         uint32 getRowCount() const { return static_cast<uint32>( _viewState._listRow.size() ); }
         /** @brief 그 가운데 예산을 넘은 줄 수입니다(감시 값 `Editor.DebugStatsWarningRows`). */

@@ -204,4 +204,12 @@
       <Option name="Rough" voiceSound="Voice.Rough"/>
     </Choice>
   </Schema>
+  <!-- 의상 · 체형 쇼케이스(시나리오 avatar/garment_showcase) — 가슴 크기는 몸과 상의가 함께 가진 모프 Bust 다. 스타킹 · 치마는 따로 벗는다. -->
+  <Schema id="GarmentShowcase">
+    <Choice name="Hair" category="Head" default="Long"><Option name="Long" visual="hair_long_spring_no_brows"/></Choice>
+    <Choice name="Top" category="Outfit" default="Plain"><Option name="Plain" visual="garment_top"/></Choice>
+    <Choice name="Stockings" category="Outfit" default="On"><Option name="Off"/><Option name="On" visual="garment_stockings"/></Choice>
+    <Choice name="Skirt" category="Outfit" default="On"><Option name="Off"/><Option name="On" visual="garment_skirt"/></Choice>
+    <Slider name="BustSize" category="Body" min="0" max="1" default="0"><Drive type="Morph" target="Bust"/></Slider>
+  </Schema>
 </CustomizationSchemaCatalog>

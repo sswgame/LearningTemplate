@@ -339,6 +339,8 @@ namespace sw
 
         /** @brief `addReferenceTarget` 와 `addLoadedState` 의 본체입니다. */
         void addEntry( const Entry& entry );
+        /** @brief 항목 @p entryIndex 를 id · 이름 색인에 넣습니다. */
+        void indexEntry( uint32 entryIndex );
         /** @brief 지금 바퀴(`_finishPass`)의 일을 항목 하나에 합니다. */
         void finishEntry( const Entry& entry );
         /** @brief 이름 바퀴: 저장된 이름이 비었으면 되찾습니다. */
@@ -371,9 +373,9 @@ namespace sw
         GameObject* findBySavedName( const hashed_string& savedName ) const;
 
     private:
-        vector<Entry>                        _listEntry;
-        unordered_map<uint64, GameObject*>   _mapSavedIDToObject;
-        unordered_map<hashed_string, uint32> _mapSavedNameToEntry;
+        small_vector<Entry, 1>               _listEntry;           ///< 스폰 · 되돌리기는 하나짜리 배치다
+        unordered_map<uint64, GameObject*>   _mapSavedIDToObject;  ///< 항목이 둘 이상일 때만 채운다(하나면 바로 견준다)
+        unordered_map<hashed_string, uint32> _mapSavedNameToEntry; ///< 항목이 둘 이상일 때만 채운다
         ComponentKeyTextMap                  _mapComponentKeyText; ///< 읽은 핸들의 키 글이다(`addComponentKeyTexts`)
         SavedObjectResolver                  _externalResolver;    ///< 이 배치에 없는 오브젝트를 묻는다(비었으면 배치 안에서만 찾는다)
         size_t                               _finishCursor;        ///< `_finishPass` 바퀴에서 다음에 할 항목

@@ -593,9 +593,9 @@ namespace sw
             }
 
         protected:
-            DenseHashIndex<Node>    _index;         ///< 해시 태그 → 밀집 배열 번호
-            vector<Node>            _listDenseData; ///< 연속 메모리에 놓인 밀집 데이터 배열
-            pair<hasher, key_equal> _traits;        ///< 해시 · 키 비교 함수 객체(비어 있으면 0 바이트)
+            DenseHashIndex<Node> _index;                          ///< 해시 태그 → 밀집 배열 번호
+            vector<Node>         _listDenseData;                  ///< 연속 메모리에 놓인 밀집 데이터 배열
+            SW_NO_UNIQUE_ADDRESS pair<hasher, key_equal> _traits; ///< 해시 · 키 비교 함수 객체(비어 있으면 0 바이트)
 #if defined( SW_DO_CHECKS )
             uint32 _iteratorGeneration{ 0 }; ///< 원소 자리를 옮기는 변경마다 오르는 세대(검사 구성만 — 배포 sizeof 는 그대로)
 #endif

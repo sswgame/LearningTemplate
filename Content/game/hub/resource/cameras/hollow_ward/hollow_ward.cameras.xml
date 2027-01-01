@@ -7,7 +7,10 @@
 	<Preset id="rail">
 		<View mode="Dolly" />
 		<Lens fieldOfViewY="40" nearPlane="0.1" farPlane="200" />
-		<Damping positionTime="0.2" orientationTime="0.15" />
+		<Damping>
+			<position stiffness="10875" dampingRatio="10"/>
+			<orientation stiffness="19887" dampingRatio="10"/>
+		</Damping>
 		<Dolly type="CatmullRom" closed="false" pathOffset="0">
 			<Point position="-6 3 -10" />
 			<Point position="20 2.2 -9" />

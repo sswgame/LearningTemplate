@@ -4,25 +4,45 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
+
 namespace sw
 {
-    GameFlags* IGameFlagsOwner::findOpen( const GameObjectManager* pManager )
+    GameFlags* IGameFlagsOwner::findScopedFlags( const FlagName& flag, const GameObject* pSubject )
+    {
+        const optional<FlagScope> scope = FlagRegistry::findScope( flag );
+        return scope.has_value() ? findOpenFlags( *scope, pSubject ) : nullptr;
+    }
+
+    IGameFlagsOwner* IGameFlagsOwner::findWritableOwner( const GameObjectManager* pManager )
+    {
+        const bool bWritable = pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
+        return bWritable ? findOpenOwner( pManager ) : nullptr;
+    }
+
+    GameFlags* IGameFlagsOwner::findWritableWorldFlags( const GameObjectManager* pManager )
+    {
+        IGameFlagsOwner* const pOwner = findWritableOwner( pManager );
+        return pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr;
+    }
+
+    IGameFlagsOwner* IGameFlagsOwner::findOpenOwner( const GameObjectManager* pManager )
     {
         if ( pManager == nullptr )
             return nullptr;
-        GameFlags*                                              pFound      = nullptr;
+        IGameFlagsOwner*                                        pFound      = nullptr;
         const Component*                                        pFoundOwner = nullptr;
         const ComponentRegistry::InterfaceView<IGameFlagsOwner> view        = pManager->getComponentRegistry().getAllInterfaces<IGameFlagsOwner>();
         for ( size_t index = 0; index < view.size(); ++index )
         {
             IGameFlagsOwner* pOwner = view[index];
-            GameFlags*       pFlags = pOwner != nullptr ? pOwner->findOpenFlags() : nullptr;
-            if ( pFlags == nullptr )
+            if ( pOwner == nullptr || pOwner->findOpenFlags( FlagScope::World, nullptr ) == nullptr )
                 continue;
             const Component* pComponent = view.getComponent( index );
             if ( pFound != nullptr )
@@ -31,7 +51,7 @@ namespace sw
                                  pFoundOwner->getOwnerName().c_str(), pComponent->getOwnerName().c_str() );
                 return nullptr;
             }
-            pFound      = pFlags;
+            pFound      = pOwner;
             pFoundOwner = pComponent;
         }
         return pFound;

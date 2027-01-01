@@ -12,7 +12,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -37,9 +37,11 @@ namespace sw
      *          컴포넌트는 `SW_DEFERRED_STATE_RESTORE( 멤버 )` 로 코덱에 알린다.
      *          언리얼은 `PostLoad` 가 BeginPlay 전에 끝나 보관이 없다. 여기는 카탈로그가 `onBeginPlay` 뒤에 서서 유니티 `OnAfterDeserialize` 를 열 때까지 늦춘다.
      */
+    REFLECT( DevReflect )
     class DeferredStateRestore
     {
     public:
+        REFLECT_BODY( DevReflect );
         DeferredStateRestore()
             : _heldBytes{}
             , _pHeldRemap{}

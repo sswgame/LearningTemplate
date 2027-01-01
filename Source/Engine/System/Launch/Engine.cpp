@@ -668,7 +668,11 @@ namespace sw
             return GameStepFlow::EndFrame;
         Scene* const pScene = _borrowed._pSceneManager != nullptr ? _borrowed._pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
+        {
+            if ( _borrowed._pEngineRenderer != nullptr )
+                _borrowed._pEngineRenderer->onGameStepEnded( *pScene );
             pScene->getObjectManager()->continueFrame(); // 다음 걸음은 같은 호스트 프레임이다(카메라 컷)
+        }
         return GameStepFlow::Continue;
     }
 
@@ -824,6 +828,7 @@ namespace sw
         SW_PROFILE_COUNT( "Task.Join.waitMicros", taskWait._joinWaitNanos / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
         SW_PROFILE_COUNT( "Task.Join.parks", taskWait._joinParkCount );
         SW_PROFILE_COUNT( "Task.Idle.parks", taskWait._idleParkCount );
+        profiler.addParallelForCounts( taskWait._listParallelForSite );
         profiler.endFrame();
         // 외부 프로파일러(Tracy)의 주 프레임 경계 — 게임 스레드 프레임이다.
         IProfilerBackend* pProfilerBackend = ProfilerBackend::getActiveBackend();
@@ -875,4 +880,29 @@ namespace sw
     // 개발 도구가 구현을 거는 엔진 창구 칸 — 정의는 엔진에 있어 개발 도구를 짓지 않는 구성(배포)에서도 읽는 쪽이 링크되고 칸은 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( IDebugDrawQueue );
     SW_ENGINE_SUBSYSTEM_SLOT( IVisualLogger );
+
+    SteppedFrameEvents::SteppedFrameEvents()
+        : _bConsumed{ SW_FALSE }
+    {
+    }
+
+    void SteppedFrameEvents::consume( InputSubsystem* pInput, GameTimeScaleSubsystem& timeScale )
+    {
+        if ( _bConsumed != SW_FALSE )
+            return;
+        _bConsumed = SW_TRUE;
+        timeScale.setUnscaledDeltaTime( RealSeconds{} );
+        if ( pInput != nullptr )
+            pInput->hideFrameEdges();
+    }
+
+    void SteppedFrameEvents::restore( InputSubsystem* pInput, GameTimeScaleSubsystem& timeScale, RealSeconds unscaledDelta )
+    {
+        if ( _bConsumed == SW_FALSE )
+            return;
+        _bConsumed = SW_FALSE;
+        timeScale.setUnscaledDeltaTime( unscaledDelta );
+        if ( pInput != nullptr )
+            pInput->restoreFrameEdges();
+    }
 } // namespace sw

@@ -7,7 +7,8 @@
 	선언하지 않은 종류는 PSO 도 없고 돌지 않는다. 셰이더는 패스 종류의 표가 정한다(셰이더 칸은 비워 둔다 — 검증).
 	`_queue="AsyncCompute"` 는 비동기 컴퓨트 큐 후보다(입자 · 라이트 그리드 · 프로브). DX12 · 큐가 둘인 Vulkan 장치는 후보 가운데 이 그래프의 뒤 그래픽스 패스와 자원을 나누지 않는 것만
 	컴퓨트 큐 리스트 하나에 모아 그래프 끝에서 한 번 포크한다(뷰 그래프의 그림자 · 깊이 프리패스 드로우와 겹친다). 자원을 나누는 후보(메시 입자가 있는 프레임의 입자 패스),
-	그래프 직후의 그리기가 읽는 버퍼를 후보가 쓰는 프레임(입자 라이트의 라이트 버퍼)의 모든 후보와
+	그래프 직후의 그리기가 읽는 버퍼를 후보가 쓰는 프레임(입자 라이트의 라이트 버퍼)의 모든 후보,
+	지난 프레임에 디스패치한 스레드 수의 합이 `-gv_asyncComputeMinThreads` 보다 적은 프레임의 모든 후보와
 	DX11 · GL · WebGPU 는 그래픽스 큐에서 같은 순서로 돈다(능력 `_bAsyncCompute`). 끄고 켠 비교는 `-gv_asyncCompute=0`. 켜서 느려지면 속성을 지우지 않고 원인을 고친다.
 -->
 <RenderFeatureDesc _name="FrameComputePass">
@@ -32,6 +33,7 @@
 		<RenderGraphResourceDesc _name="InstanceBuffer" _type="External" />
 		<RenderGraphResourceDesc _name="LightBuffer" _type="External" />
 		<RenderGraphResourceDesc _name="DeformVertices" _type="External" />
+		<RenderGraphResourceDesc _name="SkinPalette" _type="External" />
 		<!-- 컬링 슬롯마다의 산출물 — 이름은 코드가 안다(FrameGPUCulling::registerCullResources). 등록 접근(프레임 시작이자 끝)이 달라 나눈다:
 		     인자는 간접 그리기, 가시 목록은 정점 셰이더 읽기, 전환 상태 · 2 단계 가림 차례 표시는 컬링만 읽고 쓴다. -->
 		<RenderGraphResourceDesc _name="CullArgs" _type="Persistent" />
@@ -114,7 +116,16 @@
 				<item>DeformVertices</item>
 			</_listOutput>
 		</RenderGraphPassDesc>
+		<!-- 포즈(모델 공간 행렬)와 역 바인드로 본 팔레트를 짓는다(skin_palette.hlsl). 스키닝이 이어서 읽는다. -->
+		<RenderGraphPassDesc _name="SkinPalette" _type="SkinPalette" _cullMode="None">
+			<_listOutput>
+				<item>SkinPalette</item>
+			</_listOutput>
+		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="MeshSkin" _type="MeshSkin" _cullMode="None">
+			<_listInput>
+				<item>SkinPalette</item>
+			</_listInput>
 			<_listOutput>
 				<item>DeformVertices</item>
 			</_listOutput>

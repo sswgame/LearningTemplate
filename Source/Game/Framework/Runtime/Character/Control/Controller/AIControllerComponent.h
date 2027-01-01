@@ -159,6 +159,7 @@ namespace sw
         PROPERTY( Category = "AI", DisplayName = "Blackboard Keys", Tooltip = "Blackboard keys this controller declares besides the ones its code declares; zone modules and behavior trees write only declared keys" )
         vector<BlackboardKeyDeclaration> _listBlackboardKey;
 
+        PROPERTY( NoSave )
         SharedAssetRef<BehaviorTreeAsset> _pBehaviorTree; ///< 읽은 트리(공유 캐시의 한 벌). 실행기가 그 트리를 가리킨다
         PROPERTY( CustomSave )
         BehaviorTreeRunner _runner;

@@ -106,6 +106,11 @@ class FindNamesLeftTest(unittest.TestCase):
     def test_partial_match_finds_names_inside_other_text(self) -> None:
         self.assertEqual(find_names_left(self.DATA, ["gv_testValue", "gv_testValue_long", "dev.clearScene"], False), ["dev.clearScene", "gv_testValue_long"])
 
+    def test_partial_match_ignores_a_longer_shipping_name(self) -> None:
+        """결함: 배포에 남는 변수가 테스트 변수의 이름으로 시작하면 테스트 변수가 남은 것으로 졌다."""
+        self.assertEqual(find_names_left(b"\x00gv_testValueLimit\x00", ["gv_testValue"], False), [])
+        self.assertEqual(find_names_left(b"\x00compare with -gv_testValue=0\x00", ["gv_testValue"], False), ["gv_testValue"])
+
     def test_no_names_is_nothing_left(self) -> None:
         self.assertEqual(find_names_left(self.DATA, [], True), [])
 

@@ -471,12 +471,12 @@ namespace sw
         private:
             TextureStreamingPool                                     _pool;
             mutable mutex                                            _mutex;
+            bool _bSuspended                                         SW_GUARDED_BY( _mutex ) = false; ///< 지난 `updateStreaming` 이 풀 예산에 막혔다 — 줄은 예산이 날 때까지 쉰다
             unordered_map<string, TextureStreamingDemand> _mapDemand SW_GUARDED_BY( _mutex );         ///< 이번 프레임에 알린 요구(`recordDemand`)
             vector<TextureMipRequest> _listWaiting                   SW_GUARDED_BY( _mutex );         ///< 위쪽 밉을 기다리는 밉 요청(먼저 들어온 것부터) — 바이트를 쥐지 않는다
             vector<Read> _listReading                                SW_GUARDED_BY( _mutex );         ///< 범위를 읽는 중이거나 읽어 제출을 기다리는 요청
             vector<string> _listUploading                            SW_GUARDED_BY( _mutex );         ///< 위쪽 밉 업로드를 제출했고 끝남 확인을 기다리는 텍스처의 키
             uint64 _bytesInFlight                                    SW_GUARDED_BY( _mutex ) = 0;     ///< `_listReading` 이 쥔(쥘) 바이트 합 — `StreamingBudget::_maxBytesInFlight` 아래로 묶는다
-            bool _bSuspended                                         SW_GUARDED_BY( _mutex ) = false; ///< 지난 `updateStreaming` 이 풀 예산에 막혔다 — 줄은 예산이 날 때까지 쉰다
             // 아래는 렌더 스레드만 쓴다(잠금 없음).
             unordered_map<string, TextureStreamingDemand> _mapFrameDemand;   ///< `_mapDemand` 와 맞바꿔 꺼낸 요구(버킷 배열을 프레임을 넘어 재사용)
             unordered_map<string, uint8>                  _mapFrameDemotion; ///< 이번에 내리기로 한 키 — 줄에서 먼저 낸다(풀을 비워 올리기가 들어온다)
@@ -596,12 +596,12 @@ namespace sw
         atomic<IRHIDevice*>                                          _pBoundDevice{ nullptr };        ///< 엔진이 붙인 디바이스(`linkDevice`) — 게임 스레드 요청 · 해제가 쓴다
         string _formatVariantSuffix                                  SW_GUARDED_BY( _mutex );         ///< 붙은 장치가 고른 형식 변형 접미사(`getFormatVariantSuffix` — 비면 임포트한 DDS 그대로)
         mutex                                                        _awaitingMutex;
+        atomic<int32>                                                _qualityMipDrop{ 0 };            ///< 텍스처 품질이 버리는 위쪽 밉 수 — 게임 스레드가 뜬 사본(`refreshQualitySettings`)이라 워커 · 렌더 스레드는 이것만 읽는다
         vector<shared_ptr<TextureLoadOperation>> _listAwaitingUpload SW_GUARDED_BY( _awaitingMutex ); ///< 워커가 읽기를 마치고 업로드를 기다리는 로드(`completePendingLoads` 가 비운다, `_awaitingMutex`)
         vector<shared_ptr<TextureLoadOperation>> _listUploading      SW_GUARDED_BY( _awaitingMutex ); ///< 업로드를 제출했고 끝남 확인을 기다리는 로드(`completePendingLoads` 가 폴링한다, `_awaitingMutex`)
         atomic<uint64>                                               _arrivalCount{ 0 };              ///< 도착한 텍스처 수(`getLoadedCount`)
         atomic<uint64>                                               _generation{ 0 };                ///< 키가 가리키는 텍스처나 그 GPU 자원이 바뀔 때 오른다(`getGeneration`)
         TextureStreamingRetireList                                   _retired;                        ///< 바꿔 끼운 옛 GPU 자원(`releaseRetiredTextures` 가 해제한다)
-        atomic<int32>                                                _qualityMipDrop{ 0 };            ///< 텍스처 품질이 버리는 위쪽 밉 수 — 게임 스레드가 뜬 사본(`refreshQualitySettings`)이라 워커 · 렌더 스레드는 이것만 읽는다
 
         /** @brief 구간 갱신 하나를 CPU 원본 또는 GPU 텍스처에 냅니다(`flushRegionUpdates` 의 요청 하나 내기). `Busy` · `Rejected` 규칙은 그 함수 머리 주석에 있다. */
         RegionUpdateQueue::FlushResult submitRegionUpdate( RegionUpdate& update, IRHIDevice* pDevice )

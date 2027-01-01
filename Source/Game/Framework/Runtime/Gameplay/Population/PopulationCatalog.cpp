@@ -75,7 +75,7 @@ namespace sw
 
     XMLElementReadResult PopulationCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rootParams, bRootParamsRead] = root.readProperties<PopulationCatalogRootParams>( context );
+        auto [rootParams, bRootParamsRead] = root.readProperties<PopulationCatalogRootParams>( context, &XMLFields::isChildReadByCaller );
         if ( bRootParamsRead == false )
             return XMLElementReadResult::makeFailed();
         _params                                = rootParams;

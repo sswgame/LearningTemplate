@@ -50,7 +50,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Pattern id in the catalog" )
         hashed_string _patternID{};
-        PROPERTY( Required, Units = m )
+        PROPERTY( Required, Units = m, Meta = "Shape=None" )
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( Min = 1, Tooltip = "Hits that fell the enemy" )
         int32 _health{ 2 };
@@ -131,8 +131,10 @@ namespace sw
     {
     public:
         /** @brief 씬에 놓인 적 하나입니다. 두뇌는 카탈로그의 패턴을 빌려 돈다. */
+        REFLECT( DevReflect )
         struct Enemy
         {
+            REFLECT_BODY( DevReflect );
             AIPatternBrain _brain;
             hashed_string  _patternID{}; ///< 뷰가 패턴마다의 모습을 고른다
             float2         _position{ 0.0f, 0.0f };
@@ -176,7 +178,7 @@ namespace sw
         int32                      getRespawnCount() const { return _respawnCount; }
         const ActionGrapplingHook& getHook() const { return _hook; }
         /** @brief 방 갈림길을 도는 판(`Rogue` 를 적은 판)이면 true 입니다. */
-        bool                  isRogue() const { return _rogueID.empty() == false; }
+        bool                  isRogue() const { return _rogueSetup._rogueID.empty() == false; }
         const ActionRogueRun& getRogue() const { return _rogue.getRun(); }
         /** @brief 보고 있는 컷신입니다. 없으면 nullptr 입니다. */
         const ActionCutsceneDef* findCutscene() const;
@@ -221,14 +223,29 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 씬이 적는 갈림길 판의 설정입니다. 씬의 칸 이름은 이 컴포넌트에 바로 적은 것과 같다(`PROPERTY( Flatten )`). */
+        REFLECT()
+        struct SW_KIT_API RogueSetup
+        {
+            REFLECT_BODY();
+            PROPERTY( Category = "Rogue", DisplayName = "Rogue", Tooltip = "<Rogue> id in the catalog; empty = a single fixed stage" )
+            hashed_string _rogueID{};
+            PROPERTY( Category = "Rogue", DisplayName = "Upgrade Data", Tooltip = "Boons and permanent upgrades of the rogue run (required with Rogue)" )
+            AssetRef<RunUpgradeCatalog> _upgradeDataPath;
+            PROPERTY( Category = "Rogue", DisplayName = "Rogue Seed", Tooltip = "Seed of the branching map, the boons and the loadout (not 0)", Min = 1 )
+            uint32 _rogueSeed{ 1 };
+        };
+
         /**
          * @class RogueSession
          * @brief 갈림길 판의 진행(`ActionRogueRun`)과 그 판이 쓰는 강화 표입니다. 진행의 규칙은 늘 이 판의 강화 표와 함께만 부르고, 판을 넘는 계정 진행의 읽기 · 쓰기도 여기서만 한다.
          * @details 상태 바이트는 진행만 싣는다(강화 표는 씬 데이터에서 다시 받는다).
          */
+        REFLECT( DevReflect )
         class SW_KIT_API RogueSession final
         {
         public:
+            REFLECT_BODY( DevReflect );
             RogueSession();
 
             /** @brief 강화 표를 받을 자리입니다(`loadRequired` 가 채운다). */
@@ -344,13 +361,13 @@ namespace sw
         vector<float32> _listCheckpointX{};
         PROPERTY( Category = "Stage", DisplayName = "Secret Positions", Tooltip = "World position of each stage secret, in the stage's secret order", Units = m )
         vector<float2> _listSecretPosition{};
-        PROPERTY( Category = "Stage", DisplayName = "Start", Units = m )
+        PROPERTY( Category = "Stage", DisplayName = "Start", Units = m, Meta = "Shape=None" )
         float2 _startPosition{ 1.5f, 1.6f };
         PROPERTY( Category = "Stage", DisplayName = "Goal X", Units = m )
         float32 _goalX{ 0.0f };
         PROPERTY( Category = "Stage", DisplayName = "Fall Y", Tooltip = "Below this world Y the player dies", Units = m )
         float32 _fallY{ -3.0f };
-        PROPERTY( Category = "Stage", DisplayName = "Pickup Radius", Min = 0.1, Units = m )
+        PROPERTY( Category = "Stage", DisplayName = "Pickup Radius", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _pickupRadius{ 0.6f };
         PROPERTY( Category = "Combat", DisplayName = "Combo", Tooltip = "Combo id in the catalog; empty = the stage has no fighting (no enemies, melee, gun or parry)" )
         hashed_string _comboID{};
@@ -368,13 +385,13 @@ namespace sw
         uint32 _gunSeed{ 1 };
         PROPERTY( Category = "Combat", DisplayName = "Enemies", Tooltip = "Pattern, position and health of each enemy" )
         vector<ActionPlatformerEnemyPlacement> _listEnemyPlacement{};
-        PROPERTY( Category = "Combat", DisplayName = "Melee Reach", Tooltip = "Distance in front of the player that the active frames of a move reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Combat", DisplayName = "Melee Reach", Tooltip = "Distance in front of the player that the active frames of a move reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _meleeReach{ 1.6f };
-        PROPERTY( Category = "Combat", DisplayName = "Enemy Reach", Tooltip = "Distance inside which an attacking enemy hits the player", Min = 0.1, Units = m )
+        PROPERTY( Category = "Combat", DisplayName = "Enemy Reach", Tooltip = "Distance inside which an attacking enemy hits the player", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _enemyReach{ 1.2f };
-        PROPERTY( Category = "Combat", DisplayName = "Enemy Radius", Tooltip = "Hit radius of an enemy body for shots", Min = 0.1, Units = m )
+        PROPERTY( Category = "Combat", DisplayName = "Enemy Radius", Tooltip = "Hit radius of an enemy body for shots", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _enemyRadius{ 0.5f };
-        PROPERTY( Category = "Combat", DisplayName = "Player Radius", Tooltip = "Hit radius of the player body for enemy shots", Min = 0.1, Units = m )
+        PROPERTY( Category = "Combat", DisplayName = "Player Radius", Tooltip = "Hit radius of the player body for enemy shots", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _playerRadius{ 0.5f };
         PROPERTY( Category = "Combat", DisplayName = "Enemy Speed", Tooltip = "Walk speed at moveX 1 of a pattern state", Min = 0.0, Units = m )
         float32 _enemySpeed{ 2.0f };
@@ -383,12 +400,8 @@ namespace sw
         PROPERTY( Category = "Combat", DisplayName = "Enemy Shot Lifetime", Min = 0.1, Units = s )
         Duration _enemyShotLifetime{ Duration::fromSeconds( 3 ) };
 
-        PROPERTY( Category = "Rogue", DisplayName = "Rogue", Tooltip = "<Rogue> id in the catalog; empty = a single fixed stage" )
-        hashed_string _rogueID{};
-        PROPERTY( Category = "Rogue", DisplayName = "Upgrade Data", Tooltip = "Boons and permanent upgrades of the rogue run (required with Rogue)" )
-        AssetRef<RunUpgradeCatalog> _upgradeDataPath;
-        PROPERTY( Category = "Rogue", DisplayName = "Rogue Seed", Tooltip = "Seed of the branching map, the boons and the loadout (not 0)", Min = 1 )
-        uint32 _rogueSeed{ 1 };
+        PROPERTY( Flatten )
+        RogueSetup _rogueSetup{};
 
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.Respawns", Tooltip = "Times the player stood up again" )
         int32                                  _respawnCount{ 0 };

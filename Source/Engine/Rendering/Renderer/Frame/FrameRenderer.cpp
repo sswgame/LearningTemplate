@@ -87,6 +87,7 @@ namespace sw
         , _frameGraphExecutor{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode, _gpuCulling }
         , _statusMessage{}
         , _publishedDisplaySceneTarget{ 0 }
+        , _publishedPassDisabled{}
         , _status{ FrameRendererStatus::Uninitialized }
         , _bCallbacksBound{ SW_FALSE }
         , _bPassResourcesReady{ SW_FALSE }
@@ -283,7 +284,8 @@ namespace sw
         // 그래프를 묶어 앨리어싱 계획을 먼저 짓는다 — 풀은 그 세대로 맞춘다.
         _bCallbacksBound = _frameGraphExecutor.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
         updateOutputSize( 0, 0 );
-        if ( _pDevice != nullptr )
+        // 화면 밖 렌더러의 풀 크기는 첫 패킷이 정한다. 화면 크기로 먼저 잡으면 풀을 따르는 자원(노출 기록)을 만들었다가 그 패킷이 놓고 다시 만든다.
+        if ( _pDevice != nullptr && _bOffscreenRenderer == SW_FALSE )
         {
             // 셋업도 그래프 앞이다. 후처리 머티리얼의 원소 버퍼를 여기서 올린다.
             const RHIUploadPhase phase{ *_pDevice, RHIUploadPhaseKey{} };
@@ -350,11 +352,8 @@ namespace sw
         {
             _state._frameLight = FrameRenderState::LightState{};
         }
-        // 하늘도 패킷으로만 온다.
-        _state._sky.applyFrameSky( packet._bHasSky != SW_FALSE, packet._sky, packet._skyLight );
-        if ( _state._sky.hasVolumetricClouds() )
-            _viewResources.setSkyCloudResolutionDivisor( packet._sky._clouds._resolutionDivisor ); // 바뀌면 다음 트랜지언트 맞추기가 풀을 다시 만든다
-        _fog.applyFrameFog( packet._bHasFog != SW_FALSE, packet._fog );
+        // 하늘 · 안개도 패킷으로만 온다.
+        applyFrameAtmosphere( packet );
         // 표면 변형 층도 패킷으로만 온다(층 + 프레임 번호). 맞바꾸기라 지난 프레임의 참조가 패킷으로 돌아가 다음 리셋이 놓는다.
         std::swap( _state._surfaceDeform, packet._surfaceDeform );
         _state._previousEnvironmentTime = MaterialGlobals::selectPreviousEnvironmentTime( _state._materialGlobals, packet._materialGlobals );
@@ -484,6 +483,37 @@ namespace sw
             pView->markFrameSkipped();
             pView->_depthHistory._bLastFrameDepthValid = SW_FALSE;
         }
+    }
+
+    void FrameRenderer::applyFrameAtmosphere( const RenderFramePacket& packet )
+    {
+        _state._sky.applyFrameSky( packet._bHasSky != SW_FALSE, packet._sky, packet._skyLight );
+        if ( _state._sky.hasVolumetricClouds() )
+            _viewResources.setSkyCloudResolutionDivisor( packet._sky._clouds._resolutionDivisor ); // 바뀌면 다음 트랜지언트 맞추기가 풀을 다시 만든다
+        _fog.applyFrameFog( packet._bHasFog != SW_FALSE, packet._fog );
+    }
+
+    bool FrameRenderer::prepareNextAttachment( IRHIDevice* pDevice, RenderFramePacket& packet )
+    {
+        const bool bNoDevice    = isReady() == false || pDevice == nullptr;
+        const bool bNotDrawable = packet._bValid == SW_FALSE || packet._bHasViewProj == SW_FALSE || _bCallbacksBound == SW_FALSE;
+        if ( bNoDevice || bNotDrawable )
+            return true; // 그리는 길이 이유를 알린다
+        SW_PROFILE_SCOPE( "RT.PrepareAttachment" );
+        // 패스 고르기가 읽는 값만 `executePacket` 과 같은 차례로 받는다. 그림자는 있는지만 본다 — 타일 캐시(`applyFrameShadow`)는 그리는 프레임만 나아간다.
+        FrameViewTarget& mainView  = _state.getMainView();
+        _state._outputRenderTarget = packet._outputRenderTarget;
+        mainView._settings         = packet._mainView;
+        std::swap( _state._frameShadow, packet._shadow );
+        applyFrameAtmosphere( packet );
+        updateOutputSize( packet._viewportWidth, packet._viewportHeight );
+
+        const RHIUploadPhase phase{ *pDevice, RHIUploadPhaseKey{} };
+        ensureTransientResources( phase );
+        const FrameViewResources::ViewPassSceneState sceneState     = prepareViewPassSceneState( phase, packet );
+        FrameViewResources::ViewPassSceneState       mainSceneState = narrowSceneStateToView( sceneState, Frustum::fromViewProjection( packet._viewProj ), mainView._settings._renderLayerMask );
+        mainSceneState._bMainView                                   = SW_TRUE;
+        return _viewResources.prepareNextAttachment( mainView, packet._viewProj, mainSceneState, _state._transientAliasPlan );
     }
 
     void FrameRenderer::uploadGPUScene( const RHIUploadPhase& phase )
@@ -798,8 +828,14 @@ namespace sw
         _watchValues._unreadCulledPasses.store( selection._unreadCulledCount );
         _watchValues._skyLUTBakedPasses.store( selection._skyLUTBakedCount );
         _watchValues._cloudFarBakes.fetch_add( selection._cloudFarBakedCount );
-        if ( selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE )
+        // 출력을 나눠 쓰는 패스(톤맵을 대신하는 후처리 머티리얼)는 첨부를 바꾸지 않고 켜지고 꺼진다 — 목록의 "마지막에 쓴 패스" 가 따라가게 비활성 목록도 견준다.
+        const bool bPassesChanged      = _publishedPassDisabled != _state.getMainView()._listPassDisabled;
+        const bool bAttachmentsChanged = selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE;
+        if ( bAttachmentsChanged || bPassesChanged )
+        {
+            _publishedPassDisabled = _state.getMainView()._listPassDisabled;
             publishRenderTargets();
+        }
         if ( selection._bTargetsChanged == SW_TRUE )
             reportRenderTargetMemory();
         _frameGraphExecutor.applyViewProjection( context, _state.getMainView(), mainViewProj );
@@ -1242,7 +1278,7 @@ namespace sw
         // UI RT 는 장치가 고른 포맷으로 선다(`FrameDisplayEncode::prepare`) — RT 가 있으면 장치도 있다.
         if ( _pDevice != nullptr )
             appendDisplayTarget( "DisplayUITarget", _displayEncode.getUITarget(), _pDevice->getUITargetFormat() );
-        pChecks->publishRenderTargets( _state.getMainView()._transientPool, _pipelineResource.getDesc()._listPass, presented, std::move( listExtraTarget ) );
+        pChecks->publishRenderTargets( _state.getMainView()._transientPool, _pipelineResource.getDesc()._listPass, _state.getMainView()._listPassDisabled, presented, std::move( listExtraTarget ) );
     }
 
     string_view FrameRenderer::getPresentedAttachmentName() const

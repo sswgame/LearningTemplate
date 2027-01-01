@@ -110,10 +110,10 @@ namespace sw
 
     private:
         mutable mutex                                _mutex;
+        uint32 _serial                               SW_GUARDED_BY( _mutex ); ///< 그린 굽기마다 오르는 번호
         vector<TextureLayerBakeRequest> _listPending SW_GUARDED_BY( _mutex ); ///< 게임 스레드가 쌓고 렌더 스레드가 가져간다 — 결과 타깃마다 하나
         vector<TextureLayerBakeRequest> _listReady   SW_GUARDED_BY( _mutex ); ///< 이번 프레임에 그릴 굽기(`selectReady`)
         vector<pair<string, uint32>> _listBaked      SW_GUARDED_BY( _mutex ); ///< 최근에 그린 굽기(결과 타깃, 그린 번호) — 앞이 오래된 것이고 `kHistoryCount` 를 넘으면 앞을 버린다
-        uint32 _serial                               SW_GUARDED_BY( _mutex ); ///< 그린 굽기마다 오르는 번호
     };
 
     /**

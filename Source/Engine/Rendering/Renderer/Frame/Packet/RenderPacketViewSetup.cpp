@@ -10,6 +10,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/PlatformThermal.h"
+#include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Rendering/Renderer/Frame/View/DynamicResolutionController.h"
@@ -47,6 +48,8 @@ namespace sw
         , _thermalQueryCountdown{ 0 }
         , _lastMainCameraID{ 0 }
         , _lastWorldOrigin{}
+        , _lastGameOutputWidth{ 0 }
+        , _lastGameOutputHeight{ 0 }
     {
     }
 
@@ -176,6 +179,8 @@ namespace sw
         // 주 출력의 크기 — 게임 뷰 RT 면 그 크기, 백버퍼 경로면 스왑체인 크기다(`RenderPacketBuilder::populateScene` 이 풀어 두었다). 화면 사각형 뷰 · 주 시점 사각형의 비율이 이것을 본다.
         const uint32 outputWidth  = packet._viewportWidth;
         const uint32 outputHeight = packet._viewportHeight;
+        _lastGameOutputWidth      = bSceneMain ? 0u : outputWidth;
+        _lastGameOutputHeight     = bSceneMain ? 0u : outputHeight;
         // 화면에 나가는 뷰(주 시점 · 화면 사각형)가 같은 값을 쓴다. 주 시점이 없는 프레임에도 화면 사각형 뷰는 실리므로 카메라와 상관없이 프레임마다 한 번 갱신한다.
         const float32 autoRenderScale = updateDynamicResolution( pFrameRenderer );
         packet._bWantsGPUFrameTime    = _bAutoRenderScaleActive;
@@ -189,7 +194,7 @@ namespace sw
             _bOriginShifted          = _lastMainCameraID == pCam->getComponentID() && _lastWorldOrigin != activeScene.getWorldOrigin() ? SW_TRUE : SW_FALSE;
             _lastMainCameraID        = pCam->getComponentID();
             _lastWorldOrigin         = activeScene.getWorldOrigin();
-            const float32 mainAspect = RenderViewCollector::computeAspect( packet._mainView, outputWidth, outputHeight );
+            const float32 mainAspect = RenderViewCollector::computeAspect( *pCam, outputWidth, outputHeight );
             packet.setMainView( pCam->getViewProjectionMatrix( mainAspect ), pCam->getCameraPosition() );
             pCam->setDrawnAspect( mainAspect ); // 게임 쪽이 같은 비로 투영하게 적는다(대기 뷰 LOD)
             _bMissingCameraReported = SW_FALSE;
@@ -213,6 +218,22 @@ namespace sw
         return mainView;
     }
 
+    bool RenderPacketViewSetup::updateSteppedLODViews( Scene& activeScene, vector<LODView>& inoutListView ) const
+    {
+        const GameObjectManager* const pObjects    = activeScene.getObjectManager();
+        const bool                     bGameOutput = _lastGameOutputWidth > 0 && _lastGameOutputHeight > 0;
+        if ( pObjects == nullptr || bGameOutput == false )
+            return false;
+        activeScene.resolveActiveGameCamera();
+        CameraComponent* const pCamera = activeScene.getActiveGameCamera();
+        if ( pCamera == nullptr )
+            return false;
+        VectorUtil::removeIf( inoutListView, []( const LODView& view )
+        { return view._bHostDriven == SW_FALSE; } );
+        RenderViewCollector::appendSteppedLODViews( *pObjects, *pCamera, _lastGameOutputWidth, _lastGameOutputHeight, inoutListView );
+        return true;
+    }
+
     void RenderPacketViewSetup::restartViewSchedule()
     {
         if ( _renderViewScheduler != nullptr )
@@ -226,6 +247,34 @@ namespace sw
             return false;
         const uint32 mipCount = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount;
         return _reflectionCapture->update( *activeScene.getObjectManager(), *pFrameRenderer->getViewCaptureMailbox(), mipCount, outRequest );
+    }
+
+    void RenderPacketViewSetup::appendSceneComparisonViews( RenderFramePacket& packet, const FrameViewports& views, const MainView& mainView, uint32 maxCameraViewCount )
+    {
+        const bool bSceneMain = views.isSceneViewMain();
+        if ( mainView._pSceneViewCamera == nullptr || views._scene.isValid() == false )
+            return;
+        // 씬 뷰가 카메라의 컷 표시를 이미 읽어 지웠다 — 같은 눈의 비교 뷰도 같은 프레임에 시간 누적을 버린다.
+        const uint8  bSceneCut    = bSceneMain || packet._listView.empty() ? packet._mainView._bCut : packet._listView.back()._settings._bCut;
+        const uint32 requestCount = MathUtil::min( views._previewViewCount, kMaxPreviewSceneView );
+        for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
+        {
+            const PreviewSceneView& request = views._arrPreviewView[requestIndex];
+            if ( request._sceneKey.isActive() == false )
+                continue;
+            const size_t viewCount = packet._listView.size();
+            if ( viewCount >= maxCameraViewCount )
+            {
+                SW_LOG_WARNING_ONCE_ID( "RenderPacketViewSetup.SceneComparisonNoSlot", "추가 뷰 자리(카메라 뷰 %#)를 다른 뷰가 다 쓰고 있어 씬 뷰의 두 모드 비교를 그리지 못합니다", maxCameraViewCount );
+                return;
+            }
+            RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, request._target, request._settings._viewMode, maxCameraViewCount, packet._listView );
+            if ( packet._listView.size() == viewCount )
+                continue; // 타깃이 아직 없거나 카메라 배율이 맞지 않는다(그 자리가 오류를 남겼다)
+            RenderViewRequest& view = packet._listView.back();
+            view._viewID            = kSceneComparisonViewID - requestIndex;
+            view._settings._bCut    = bSceneCut;
+        }
     }
 
     bool RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const MainView& mainView,
@@ -256,6 +305,7 @@ namespace sw
             VectorUtil::removeIf( packet._listView, isScreenRectView );
         else if ( mainView._pSceneViewCamera != nullptr && mainView._pSceneViewCamera != mainView._pCamera )
             RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, views._scene, mainView._sceneViewMode, maxCameraViewCount, packet._listView );
+        appendSceneComparisonViews( packet, views, mainView, maxCameraViewCount );
         bool bExtraCameraCut = false;
         for ( const RenderViewRequest& request : packet._listView )
         {

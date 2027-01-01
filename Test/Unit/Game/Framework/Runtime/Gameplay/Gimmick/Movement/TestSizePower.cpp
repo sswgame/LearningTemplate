@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
+#include "Game/Framework/Runtime/Character/Movement/IBodyScaleSource.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/SizePowerUpComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -42,12 +43,14 @@ SW_TEST_CASE( SizePowerTest, GrowThenHitShrinksOnce )
     SW_EXPECT_TRUE( pPower->grow() );
     SW_EXPECT_FALSE( pPower->grow() );
     SW_EXPECT_NEAR( 1.4f, pRoot->getLocalScale()._y, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.4f, IBodyScaleSource::read( *pObject ), 1.0e-4f ); // 걷기 애니메이션 · 카메라가 커진 몸을 안다
 
     HitInfo hit;
     hit._damage = 1.0f;
     CharacterHitResult::deliverHit( *pObject, hit );
     SW_EXPECT_FALSE( SizePowerUpComponentTestAccess::isGrown( *pPower ) );
     SW_EXPECT_NEAR( 1.0f, pRoot->getLocalScale()._y, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, IBodyScaleSource::read( *pObject ), 1.0e-4f );
 
     SW_EXPECT_TRUE( pPower->grow() );
     CharacterHitResult::deliverHit( *pObject, hit ); // 막 작아진 뒤라 잠시 맞지 않는다

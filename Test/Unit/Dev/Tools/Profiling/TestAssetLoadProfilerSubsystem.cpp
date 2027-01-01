@@ -92,6 +92,38 @@ SW_TEST_CASE( AssetLoadProfilerTest, GameplayReadIsReported )
     SW_EXPECT_EQUAL( before + 1, GameplayReadTestUtil::getCount() );
 }
 
+/**
+ * @brief [AssetLoadProfilerTest] 에셋 계층을 지나지 않고 디스크를 바로 읽어도 플레이 프레임이면 한 번 세고, 허용 구간과 워커의 읽기는 세지 않는다
+ * @details 변이: `FileReadDiagnostics` 가 기록부에 알리지 않으면 수와 로그 기대가 진다(셰이더 캐시 · 설정 파일의 동기 읽기가 보이지 않던 상태).
+ */
+SW_TEST_CASE( AssetLoadProfilerTest, DirectFileReadIsReported )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy liveRun{ false };
+    SW_REQUIRE_TRUE( GameplayReadTestUtil::writeFile( domain, "direct_read.xml" ) );
+    const auto readDirect = [&domain]()
+    {
+        string text;
+        return FileUtil::readTextFile( domain.makeDiskPath( "direct_read.xml" ), text ).has_value();
+    };
+    const uint32 before = GameplayReadTestUtil::getCount();
+    SW_EXPECT_TRUE( readDirect() ); // 플레이 프레임 밖
+    SW_EXPECT_LOG( "AssetLoad.SyncReadInGameplay" );
+    const ScopedGameplayFrame gameplayFrame{ true };
+    {
+        const ScopedSyncReadAllowance loadingScreen;
+        SW_EXPECT_TRUE( readDirect() );
+    }
+    bool   bWorkerRead = false;
+    thread worker{ ThreadTestAccess::getKey(), "TestWorker", [&bWorkerRead, &readDirect]()
+    { bWorkerRead = readDirect(); } };
+    worker.join();
+    SW_EXPECT_TRUE( bWorkerRead );
+    SW_EXPECT_EQUAL( before, GameplayReadTestUtil::getCount() );
+    SW_EXPECT_TRUE( readDirect() );
+    SW_EXPECT_EQUAL( before + 1, GameplayReadTestUtil::getCount() );
+}
+
 /** @brief [AssetLoadProfilerTest] 플레이 프레임 밖 · 허용 구간(로딩 화면) · 워커의 읽기는 세지 않는다. 경고가 나면 케이스가 진다 */
 SW_TEST_CASE( AssetLoadProfilerTest, ReadsOutsideGameplayAreNotReported )
 {

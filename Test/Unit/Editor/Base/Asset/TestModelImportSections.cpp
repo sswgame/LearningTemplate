@@ -13,6 +13,8 @@
 
 #include "Engine/Data/Content/AssetPaths.h"
 
+#include "Foundation/Compression/CompressionStream.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 #include "Unit/Editor/Base/Asset/ModelImport/ModelImporterTestAccess.h"
@@ -100,6 +102,33 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
     SW_EXPECT_TRUE( result._mesh._listSection[1]._sourceMaterial == hashed_string( "Stone" ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+}
+
+/** @brief [ModelImportSectionsTest] 바깥 버퍼(`.bin`)와 glTF 를 압축해 두어도 같은 메시를 읽는다 — 버퍼는 cgltf 가 여는 파일이라 원본 읽기 창구를 비켜 가던 자리다 */
+SW_TEST_CASE( ModelImportSectionsTest, CompressedGltfAndBufferReadTheSameMesh )
+{
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "ModelImportCompressed" );
+    AbsolutePath       sourcePath;
+    SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( "Content/engine/raw" ), true, sourcePath ) );
+    ModelImportResult plain;
+    SW_REQUIRE_TRUE( ModelImporterTestAccess::readModelAsset( sourcePath, ModelImportRule{}, plain ) );
+    for ( const AbsolutePath& path : { sourcePath, sourcePath.getParent().join( "pair.bin" ) } )
+    {
+        vector<uint8> bytes;
+        vector<uint8> compressed;
+        SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
+        SW_REQUIRE_TRUE( CompressionStream::compressBuffer( bytes.data(), bytes.size(), compressed, CompressionCodecType::Zstd ) );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( path, compressed ).has_value() );
+    }
+
+    ModelImportResult result;
+    SW_REQUIRE_TRUE( ModelImporterTestAccess::readModelAsset( sourcePath, ModelImportRule{}, result ) );
+    SW_REQUIRE_EQUAL( plain._mesh._listVertex.size(), result._mesh._listVertex.size() );
+    for ( size_t index = 0; index < plain._mesh._listVertex.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( 0, Memory::compare( plain._mesh._listVertex[index]._arrPosition, result._mesh._listVertex[index]._arrPosition, sizeof( result._mesh._listVertex[index]._arrPosition ) ) );
+    }
+    SW_EXPECT_EQUAL( size_t{ 2 }, result._listSection.size() );
 }
 
 /**

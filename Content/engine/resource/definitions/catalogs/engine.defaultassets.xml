@@ -70,6 +70,7 @@
                      _shaderMeshletCull="guid:85d88b64f768494b8465507ccc5c0617"
                      _shaderInstanceAnimation="guid:f36091c0756cdf6dc1857dad62daa73b"
                      _shaderMeshMorph="guid:d57c984cc67b23a7ac87864fd5e74214"
+                     _shaderSkinPalette="guid:c35decd3f3e24507b22dc600ce74f99f"
                      _shaderMeshSkin="guid:c1678a177a2d8855c8cf7766c31aa3a9"
                      _shaderStrandHairSimulate="guid:e232d74b1296c932dc231116d08d74b5"
                      _shaderWaterRippleSimulate="guid:9017d1e3495e4399be469fd7aa9a7692"

@@ -22,7 +22,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0, Required )
+        PROPERTY( Min = 0, Required, InheritKey )
         int32 _belowAge{ 0 };
         PROPERTY()
         int32 _maxValue{ 0 };
@@ -48,7 +48,7 @@ namespace sw
         int32 _defaultValue{ 0 };
         PROPERTY( Meta = "Localizable" )
         vector<string> _listChoice{}; ///< 값 `_minValue + i` 의 화면 글(비면 수를 그대로)
-        PROPERTY()
+        PROPERTY( FlagUse = "Set" )
         FlagName _flag{}; ///< 적으면 적용 값을 이 월드 플래그에도 적어 조건식 `flag(...)` 이 읽는다
         PROPERTY( XMLForm = Repeated, Name = "AgeLimit" )
         vector<ContentAgeLimit> _listAgeLimit{};

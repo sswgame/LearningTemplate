@@ -15,6 +15,7 @@
 namespace sw
 {
     class GPUScene;
+    class FramePSOManager;
     class IRHICommandList;
     class IRHIDevice;
     class RenderGraphImportedResourceTable;
@@ -52,11 +53,20 @@ namespace sw
         /** @brief 도착한 NaN 카운터 사본을 읽어 늘어난 출력을 로그로 냅니다(프레임 그래프 앞). */
         virtual void pollNanCheck() = 0;
         /**
+         * @brief 주 시점을 기록하기 바로 앞(렌더 스레드)입니다. @p pPass 의 컬러 출력(@p pool 의 첨부)과 스텐실을 담을 사본을 갖춥니다. 스텐실을 옮기는 PSO 는 @p psoManager 에 청한다. nullptr 이면(고른 패스가 없거나 이번 프레임에 돌지 않는다) 앞 사본을 놓습니다.
+         * @details 프레임 끝의 첨부는 뒤 패스가 덧그렸거나 나눠 쓰는 다른 첨부가 덮었다. 패스가 낸 그대로를 보려면 패스 직후에 떠야 한다(RenderDoc 의 패스별 출력, 언리얼 VisualizeTexture 의 `이름@번호`).
+         */
+        virtual void preparePassCapture( IRHIDevice& device, FramePSOManager& psoManager, const RenderGraphPassDesc* pPass, const TransientAttachmentPool& pool ) = 0;
+        /** @brief 그 패스를 기록한 바로 뒤입니다. 렌더 패스를 닫고 부른다. 기록 워커가 부르므로 갖춘 사본을 읽기만 한다. */
+        virtual void recordPassCapture( IRHICommandList& cmd ) const = 0;
+        /**
          * @brief 주 시점 첨부 목록을 렌더 타깃 창 우편함에 싣습니다 — 패스의 생산자 · 소비자 · 수명을 붙이고 이름순으로 정렬한다. 주 렌더러가 첨부를 만들거나 다시 가리킬 때만 부른다.
+         * @param listPassDisabled @p listPass 순서로 이번 프레임에 비활성이면 1(`FrameViewTarget::_listPassDisabled`)
          * @param presented 화면에 나가는 첨부(꺼진 효과의 출력이면 그 원본으로 푼 이름)
          * @param listExtraTarget 패스가 아닌 그래프 밖 출력(HDR 표시 인코딩의 장면 · UI RT) — 그대로 싣는다
          */
-        virtual void publishRenderTargets( const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const hashed_string& presented, vector<RenderTargetInfo> listExtraTarget ) = 0;
+        virtual void publishRenderTargets( const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const vector<uint8>& listPassDisabled, const hashed_string& presented,
+                                           vector<RenderTargetInfo> listExtraTarget ) = 0;
         /** @brief 실은 목록을 비웁니다. 주 렌더러가 첨부를 놓기 바로 앞에 부른다 — 놓는 도중에 UI 가 죽은 핸들을 집어 가면 안 된다. */
         virtual void clearRenderTargets() = 0;
         /**

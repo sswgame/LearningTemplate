@@ -199,7 +199,11 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<NeedStationComponent _localID="8802144070180019001" _action="bitten" />
+					<NeedStationComponent _localID="8802144070180019001">
+						<_listOffer>
+							<NeedStationOffer _action="bitten" />
+						</_listOffer>
+					</NeedStationComponent>
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -209,7 +213,11 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,-25" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,1.2,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<NeedStationComponent _localID="8802144070180019002" _action="antibiotic" />
+					<NeedStationComponent _localID="8802144070180019002">
+						<_listOffer>
+							<NeedStationOffer _action="antibiotic" />
+						</_listOffer>
+					</NeedStationComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

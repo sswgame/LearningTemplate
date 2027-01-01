@@ -37,6 +37,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerBakeBinding.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -63,6 +64,16 @@ namespace sw
     class MeshSectionComponent;
     class SceneComponent;
     class SkeletalMeshComponent;
+
+    /** @brief 예약된 조립을 걸음으로 나눠 하는 자리입니다(`CharacterAppearanceComponent::assemble`). */
+    ENUM()
+    enum class AppearanceAssembleSplit : uint8
+    {
+        None = 0,      ///< 나누고 있지 않다
+        Preparing,     ///< 새 소켓 부품을 하나씩 세우는 중이다
+        BodyAssembled, ///< 첫 차림의 앞 절반(`assembleBody`)을 마쳤고 부품이 남았다
+        Interrupted    ///< 나눈 사이에 입력이 바뀌었다 — 다음 조립은 나누지 않는다
+    };
 
     /**
      * @class CharacterAppearanceComponent
@@ -498,12 +509,17 @@ namespace sw
          * @brief 물리로 떨어져 놓은 소켓 부품의 목록입니다. 해석에서 빠져도 바디가 살아 있어 상태에 싣고 읽을 때 다시 세운다.
          * @details 놓은 차례가 정체다(`recordDerivedOrder` 의 열쇠). 주인보다 오래 살면 그 정체가 끊겨, 끝날 때 · 풀 반환 · 상태를 다시 읽을 때 모두 지운다.
          */
+        REFLECT( DevReflect )
         class ReleasedPartList
         {
         public:
+            REFLECT_BODY( DevReflect );
+
             /** @brief 놓은 부품 하나입니다. */
+            REFLECT( DevReflect )
             struct Entry
             {
+                REFLECT_BODY( DevReflect );
                 GameObjectHandle _object{};
                 hashed_string    _partName{};
                 hashed_string    _asset{};
@@ -566,8 +582,8 @@ namespace sw
         void requestAssemble( TickContext& context );
         /** @brief 예약된 조립을 `AppearanceJobSystem` 에 넘깁니다(틱 뒤 작업 몸체). @p bCanWait 이고 이번 프레임의 시간이 없으면 줄을 서고(처음 입는 것은 몸을 숨긴다), 아니면 여기서 조립합니다. */
         void startScheduledAssemble( GameObjectManager& manager, bool bCanWait );
-        /** @brief 예약된 조립을 돕니다. */
-        void runScheduledAssemble();
+        /** @brief 예약된 조립을 돕니다. @p bLimited 면 한 걸음만 하고 돌아올 수 있습니다(`assemble`). */
+        void runScheduledAssemble( bool bLimited );
         /** @brief 예약된 조립이 앞 조립의 메시가 걸리기를 기다려야 하면 true 입니다. 프레임당 시간 상한이 있을 때만 따릅니다. */
         bool isAssembleHeldByMesh() const;
         /**
@@ -575,8 +591,27 @@ namespace sw
          * @param bLimited 프레임당 시간 상한이 있으면 true 입니다. 그때는 짓던 메시를 건 뒤에 조립하고, 그 전이면 예약(`_bAssembleScheduled`)을 남긴 채 돌아갑니다.
          */
         [[nodiscard]] bool runQueuedJob( GameObjectManager& manager, bool bLimited );
-        /** @brief 펼치고, 해석하고, 조립합니다. 게임 스레드의 틱 밖에서 실행합니다. 지난 조립과 입력이 같고 산출물이 그대로면 해석 뒤에 돌아갑니다. */
-        void assemble();
+        /**
+         * @brief 펼치고, 해석하고, 조립합니다. 게임 스레드의 틱 밖에서 실행합니다. 지난 조립과 입력이 같고 산출물이 그대로면 해석 뒤에 돌아갑니다.
+         * @details 하나가 프레임의 시간보다 길다(첫 차림 약 1.3 ms, 갈아입기 약 1.1 ms). @p bLimited 면 한 걸음만 하고 예약과 나눈 자리(`_assembleSplit`)를 남긴 채 돌아가고, 다음 호출이 잇는다.
+         *          걸음은 새 소켓 부품을 하나씩 세워 풀에 쉬게 하기(`prepareSocketPart`) → 몸(`assembleBody`)과 부품(`assembleParts`)이다. 준비하는 동안은 지난 차림 그대로다.
+         *          첫 차림은 숨어 있으므로(`isOutfitReady`) 몸과 부품도 나누고, 갈아입기는 반만 바뀐 차림이 보이지 않게 함께 바꾼다(언리얼 Mutable 의 준비 뒤 교체).
+         *          나눈 사이에 입력이 바뀌면(`requestAssemble`) 다음 조립은 나누지 않는다. 프레임마다 바뀌는 입력에도 입기를 끝낸다.
+         */
+        void assemble( bool bLimited );
+        /** @brief 조립의 앞 절반입니다 — 해석하고, 몸 · 체형 · 소켓 표를 맞춥니다. 이번에 더 할 것이 없으면(펼치지 못함 · 같은 차림 · @p bCanSplit 이라 부품 하나만 준비함) false 입니다. */
+        [[nodiscard]] bool assembleBody( GameObjectManager& manager, SkeletalMeshComponent& body, const AppearanceDatabase& database, bool bCanSplit,
+                                         vector<AppearanceDetachEvent>& outListDetachEvent );
+        /** @brief 다음 해석(`getNextResolved`)이 새로 드는 소켓 부품 하나를 세워 풀에 쉬게 합니다. 모자란 것이 없거나 세우지 못했으면 false 입니다(`syncParts` 가 마저 세우고 알린다). */
+        [[nodiscard]] bool prepareSocketPart( GameObjectManager& manager ) const;
+        /** @brief 예약한 조립과 나눈 진행을 함께 거둡니다. */
+        void cancelScheduledAssemble();
+        /** @brief 나눈 조립에 남은 걸음이 있으면 true 입니다. */
+        bool hasAssembleStepLeft() const { return _assembleSplit == AppearanceAssembleSplit::Preparing || _assembleSplit == AppearanceAssembleSplit::BodyAssembled; }
+        /** @brief 입력이 바뀌었다고 적습니다 — 나눈 조립은 처음부터, 나누지 않고 다시 합니다. */
+        void restartAssembleSplit();
+        /** @brief 조립의 뒤 절반입니다 — 부품을 맞추고 붙이고, 머티리얼 · 표면을 올리고, 메시를 요청합니다. */
+        void assembleParts( GameObjectManager& manager, SkeletalMeshComponent& body, const vector<AppearanceDetachEvent>& listDetachEvent );
         /**
          * @brief 조립 결과를 정하는 입력의 키입니다. 지난 조립의 키(`_assembledKey`)와 같으면 같은 차림입니다.
          * @details 여기 빠진 입력은 바뀌어도 낡은 차림이 남는다 — `assemble` 이 읽는 것을 더하면 여기에도 더한다.
@@ -830,6 +865,8 @@ namespace sw
         uint8 _bSeenInFirstPerson : 1; ///< `handleFirstPersonViewChanged`
         PROPERTY( NoSave )
         uint8 _bJobQueued : 1; ///< `AppearanceJobSystem` 의 줄에 서 있다(하나만 선다)
+        PROPERTY( NoSave )
+        AppearanceAssembleSplit _assembleSplit; ///< 예약된 조립을 나눠 하는 자리(`assemble`)
         PROPERTY( NoSave )
         vector<TComponentHandle<MeshSectionComponent>> _listBodySection; ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
         PROPERTY( NoSave )

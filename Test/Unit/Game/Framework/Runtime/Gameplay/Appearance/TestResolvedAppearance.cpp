@@ -222,6 +222,33 @@ SW_TEST_CASE_F( AppearanceResolverTest, StateKeepsTheResolveForTheSameSpec )
     SW_EXPECT_TRUE( state.update( _database, nullptr ) );
 }
 
+// 미리 해석해도 지금 해석은 그대로이고, 입력이 그대로면 이어지는 `update` 가 그것을 건다. 그 사이 입력이 바뀌면 새 입력으로 다시 해석한다.
+SW_TEST_CASE_F( AppearanceResolverTest, StatePreparesTheNextResolveWithoutApplyingIt )
+{
+    CharacterAppearanceState state;
+    state.initialize( _database, _spec );
+    SW_EXPECT_TRUE( state.update( _database, nullptr ) );
+    SW_EXPECT_FALSE( state.prepare( _database, nullptr ) ); // 바뀐 것이 없다
+    SW_EXPECT_TRUE( &state.getNextResolved() == &state.getResolved() );
+    const uint32 resolvedSerial = state.getResolvedSerial();
+    const size_t partCount      = state.getResolved()._listPart.size();
+
+    equip( "Head", "helmet" );
+    state.setSpec( _spec );
+    SW_EXPECT_TRUE( state.prepare( _database, nullptr ) );
+    SW_EXPECT_FALSE( state.prepare( _database, nullptr ) );
+    SW_EXPECT_EQUAL( partCount, state.getResolved()._listPart.size() );
+    SW_EXPECT_TRUE( state.getNextResolved()._listPart.size() > partCount );
+    SW_EXPECT_EQUAL( resolvedSerial, state.getResolvedSerial() );
+
+    state.markEquipmentChanged();
+    SW_EXPECT_TRUE( state.prepare( _database, nullptr ) );
+    SW_EXPECT_TRUE( state.update( _database, nullptr ) );
+    SW_EXPECT_TRUE( state.getResolved()._listPart.size() > partCount );
+    SW_EXPECT_EQUAL( resolvedSerial + 1u, state.getResolvedSerial() );
+    SW_EXPECT_FALSE( state.update( _database, nullptr ) );
+}
+
 // 아이템 표를 거쳐 외형을 고르고, 표에 없으면 "외형 없음" 을 설명에 남긴다.
 SW_TEST_CASE_F( AppearanceResolverTest, ItemCatalogPicksTheVisual )
 {

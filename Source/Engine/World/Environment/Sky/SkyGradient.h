@@ -91,7 +91,7 @@ namespace sw
         PROPERTY( Category = "Atmosphere", DisplayName = "Observer Altitude", Min = 0.0, Units = km, Tooltip = "Eye altitude above the planet surface in kilometres (0.1 = 100 m)" )
         float32 _observerAltitudeKm{ 0.0f };
         // 셰이더만 해 원반을 그린다. 프로브 베이크는 원반을 넣지 않는다(방향광이 따로 비춘다).
-        PROPERTY( Category = "Atmosphere", DisplayName = "Sun Disc Angle", Min = 0.0, Max = 11.45, Tooltip = "Angular radius of the sun disc; 0 hides the disc" )
+        PROPERTY( Category = "Atmosphere", DisplayName = "Sun Disc Angle", Min = 0.0, Max = 11.45, Tooltip = "Angular radius of the sun disc; 0 hides the disc", Meta = "Shape=None" )
         Radians _sunDiscAngle{ Radians::fromRadians( 0.03f ) };
 
         /** @brief 레일리 산란 계수(1/km)입니다 — 기본 계수 × `_rayleighScale`. */
@@ -166,7 +166,7 @@ namespace sw
         float32 _scale{ 0.4f };
         PROPERTY( Category = "Clouds", DisplayName = "Opacity", Min = 0.0, Max = 1.0, EditCondition = "_mode != None", Tooltip = "Maximum cloud opacity" )
         float32 _opacity{ 0.9f };
-        PROPERTY( Category = "Clouds", DisplayName = "Wind Direction", EditCondition = "_mode != None", Tooltip = "Wind direction (from +x toward +z)" )
+        PROPERTY( Category = "Clouds", DisplayName = "Wind Direction", EditCondition = "_mode != None", Tooltip = "Wind direction (from +x toward +z)", Meta = "Shape=Heading, ShapeAxes=World" )
         Radians _windDirection{};
         PROPERTY( Category = "Clouds", DisplayName = "Wind Speed", Min = 0.0, EditCondition = "_mode != None", Tooltip = "Cloud drift speed in kilometres per second" )
         float32 _windSpeedKmPerSecond{ 0.01f };

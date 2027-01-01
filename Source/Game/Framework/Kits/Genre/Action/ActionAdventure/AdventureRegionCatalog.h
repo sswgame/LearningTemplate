@@ -57,9 +57,9 @@ namespace sw
         float2 _min{ 0.0f, 0.0f };
         PROPERTY( Required )
         float2 _max{ 0.0f, 0.0f };
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "ReadSet" )
         FlagName _flag{}; ///< 열리면 켠다
-        PROPERTY( Required, Name = "needs" )
+        PROPERTY( Required, Name = "needs", FlagUse = "Read" )
         FlagName _toolFlag{};
 
         bool contains( const float2& position ) const { return AABB2D{ _min, _max }.contains( position ); }
@@ -86,11 +86,11 @@ namespace sw
         float2 _respawn{ 0.0f, 0.0f };
         PROPERTY( Name = "startQuest" )
         vector<hashed_string> _listStartQuest{}; ///< 들어설 때마다 받기를 시도하는 퀘스트(`a, b`, 조건이 맞을 때 받는다)
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "ReadSet" )
         FlagName _visitedFlag{}; ///< 처음 들어서면 켠다
-        PROPERTY()
+        PROPERTY( FlagUse = "ReadSet" )
         FlagName _beaconFlag{}; ///< 봉화를 켜면 켠다(봉화가 있는 지역만)
-        PROPERTY()
+        PROPERTY( FlagUse = "ReadSet" )
         FlagName _clearedFlag{}; ///< 전투를 깨면 켠다(전투가 있는 지역만)
 
         AdventureSiteDef            _camp{};   ///< 쉬면 체력을 채우고 체크포인트로 저장한다

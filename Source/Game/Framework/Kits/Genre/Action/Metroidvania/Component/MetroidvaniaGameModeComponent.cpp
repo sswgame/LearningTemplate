@@ -13,6 +13,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -531,8 +532,9 @@ namespace sw
             const optional<int32> part  = enemy._strike.findCarvePart( rules, bDead );
             if ( part.has_value() == false || _pLootCatalog.get() == nullptr )
                 continue;
-            ItemStackList drops;
-            if ( _pLootCatalog->roll( rules._listPart[static_cast<size_t>( *part )]._carveTable, _random, drops, _wallet ) == false ) // 표 이름이 틀리면 false 다
+            ItemStackList         drops;
+            const GameplayContext context = _flags.makeContext();                                                                               // 줄 조건은 판의 플래그로 본다
+            if ( _pLootCatalog->roll( rules._listPart[static_cast<size_t>( *part )]._carveTable, &context, _random, drops, _wallet ) == false ) // 표 이름이 틀리면 false 다
                 continue;
             enemy._strike.consumeCarve( *part );
             for ( const ItemStack& stack : drops.getItems() )

@@ -24,7 +24,7 @@ namespace sw
         {
             static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [fluid, bFluidRead] = GameDataXML::readLeafDef<BodyFluidDef>( node, source, context );
+                auto [fluid, bFluidRead] = GameDataXML::readDef<BodyFluidDef>( node, source, context );
                 if ( bFluidRead == false )
                     return;
                 if ( fluid._effect.empty() == false && fluid._socket.empty() )
@@ -43,7 +43,7 @@ namespace sw
 
             static void readWrinkle( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [region, bRegionRead] = GameDataXML::readDef<WrinkleRegionDef>( node, source, context );
+                auto [region, bRegionRead] = GameDataXML::readDef<WrinkleRegionDef>( node, source, context, &XMLFields::isChildReadByCaller );
                 if ( bRegionRead == false )
                     return;
                 using Element                          = XMLCatalogElement<WrinkleReader>;
@@ -138,7 +138,7 @@ namespace sw
             /** @brief `<BodyProfile>` 하나를 읽어 카탈로그에 더합니다. 줄은 늘 true 다(위와 같은 까닭). */
             static bool readEntry( XMLCatalogEntryReader<CharacterBodyProfileDef>& reader, const XMLNode& node, ValidationContext& context )
             {
-                CharacterBodyProfileDef profile = GameDataXML::readDef<CharacterBodyProfileDef>( node, reader._source, context )._value; // 오류는 보고서에 쌓인다
+                CharacterBodyProfileDef profile = GameDataXML::readDef<CharacterBodyProfileDef>( node, reader._source, context, &XMLFields::isChildReadByCaller )._value; // 오류는 보고서에 쌓인다
                 if ( profile._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 readProfileChildren( node, profile, context, reader._source );
@@ -158,10 +158,8 @@ namespace sw
 
     float32 BodyPupilDef::advance( float32 current, float32 target, float32 deltaSeconds ) const
     {
-        // 좁힘(목표가 더 작음)은 빠르게, 넓힘은 느리게 — 시간 상수 τ 의 지수 접근: 1 − e^(−Δt/τ).
-        const float32 timeConstant = target < current ? _constrict.toSecondsFloat32() : _dilate.toSecondsFloat32();
-        const float32 follow       = 1.0f - MathUtil::exp( -MathUtil::max( deltaSeconds, 0.0f ) / timeConstant );
-        return current + ( target - current ) * follow;
+        // 좁힘(목표가 더 작음)은 빠르게, 넓힘은 느리게
+        return current + ( target - current ) * MathUtil::computeDampingAlpha( target < current ? _constrict : _dilate, deltaSeconds );
     }
 
     BodyFluidDef::BodyFluidDef()

@@ -60,7 +60,7 @@ namespace sw
     void PartyComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const ConditionNameResolver names = GameFlags::makeNameResolver();
+        const ConditionNameResolver names = GameFlags::makeSubjectNameResolver();
         _listRule.clear();
         for ( const PartyMemberDef& def : _listDefinition )
         {

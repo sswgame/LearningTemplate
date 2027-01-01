@@ -7,6 +7,19 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 걸음 규칙 하나입니다(`NavGrid::canStep` · `NavGrid::buildStepMask`). @p isWalkable( x, y ) 는 격자 밖에서 거짓이어야 합니다. */
+        template <typename TIsWalkable>
+        bool isStepOpen( const int2& from, int32 direction, TIsWalkable&& isWalkable )
+        {
+            const int2 next = GridTopology::getNeighbor( from, direction );
+            if ( isWalkable( next._x, next._y ) == false )
+                return false;
+            return direction < GridTopology::kOrthogonalCount || ( isWalkable( next._x, from._y ) && isWalkable( from._x, next._y ) );
+        }
+    } // namespace
+
     NavGrid::NavGrid()
         : _listCost{}
         , _origin{ 0.0f, 0.0f, 0.0f }
@@ -77,10 +90,29 @@ namespace sw
 
     bool NavGrid::canStep( const int2& from, int32 direction ) const
     {
-        const int2 next = GridTopology::getNeighbor( from, direction );
-        if ( isWalkable( next ) == false )
-            return false;
-        return direction < 4 || ( isWalkable( next._x, from._y ) && isWalkable( from._x, next._y ) );
+        return isStepOpen( from, direction, [this]( int32 x, int32 y )
+        { return isWalkable( x, y ); } );
+    }
+
+    void NavGrid::buildStepMask( vector<uint8>& outListStepMask ) const
+    {
+        outListStepMask.assign( _listCost.size(), uint8{ 0 } );
+        // 셀 × 방향만큼 돌아, 검사 구성에서 비싼 벡터 읽기는 포인터를 받을 때 한 번만 한다
+        const uint8* const pCost     = _listCost.data();
+        uint8*             pStepMask = outListStepMask.data();
+        const auto         isOpen    = [this, pCost]( int32 x, int32 y )
+        { return _topology.isInside( x, y ) && pCost[_topology.toOffset( x, y )] != kNavBlockedCost; };
+        for ( int32 y = 0; y < _topology._height; ++y )
+        {
+            for ( int32 x = 0; x < _topology._width; ++x, ++pStepMask )
+            {
+                for ( int32 direction = 0; direction < GridTopology::kNeighborCount; ++direction )
+                {
+                    if ( isStepOpen( int2{ x, y }, direction, isOpen ) )
+                        *pStepMask = static_cast<uint8>( *pStepMask | ( 1u << direction ) );
+                }
+            }
+        }
     }
 
     bool NavGrid::hasLineOfSight( const int2& from, const int2& to ) const

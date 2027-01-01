@@ -691,8 +691,8 @@ namespace sw
         , _cvProduce{}
         , _cvConsume{}
         , _cvIdle{}
-        , _pPendingCommand{ nullptr }
         , _bCommandSucceeded{ SW_FALSE }
+        , _pPendingCommand{ nullptr }
     {
     }
 

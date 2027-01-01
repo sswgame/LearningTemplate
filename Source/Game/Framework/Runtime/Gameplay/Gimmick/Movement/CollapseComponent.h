@@ -66,9 +66,9 @@ namespace sw
         TagContainer _supportTags;
         PROPERTY( Category = "Collapse", DisplayName = "Runner Tags" )
         TagContainer _runnerTags;
-        PROPERTY( Category = "Collapse", DisplayName = "Direction", Tooltip = "World direction the front advances in" )
+        PROPERTY( Category = "Collapse", DisplayName = "Direction", Tooltip = "World direction the front advances in", Meta = "Shape=Arrow, ShapeAxes=World" )
         float3 _direction{ 0.0f, 0.0f, 1.0f };
-        PROPERTY( Category = "Collapse", DisplayName = "Radius", Min = 0.0, Units = m, Tooltip = "Horizontal search radius for pieces, supports and runners" )
+        PROPERTY( Category = "Collapse", DisplayName = "Radius", Min = 0.0, Units = m, Tooltip = "Horizontal search radius for pieces, supports and runners", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _radius{ 30.0f };
         PROPERTY( Category = "Collapse", DisplayName = "Speed", Min = 0.0, Units = "m/s", Tooltip = "0 drops everything at once" )
         float32 _speed{ 0.0f };

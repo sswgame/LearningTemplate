@@ -52,24 +52,31 @@ namespace sw
     {
     }
 
-    void CameraImpulseListener::addImpulse( const CameraImpulseDef& def, const float3& origin )
+    void CameraImpulseListener::addImpulse( const CameraImpulseDef& def, const float3& origin, uint32 playID )
     {
         if ( def._duration <= Duration::zero() || def._amplitude <= 0.0f )
             return;
         Impulse impulse;
         impulse._def    = def;
         impulse._origin = origin;
+        impulse._playID = playID;
         _listImpulse.push_back( impulse );
     }
 
     void CameraImpulseListener::addRequest( const CameraShakeRequest& request )
     {
+        if ( request._bStop )
+        {
+            VectorUtil::removeIf( _listImpulse, [&request]( const Impulse& impulse )
+            { return impulse._playID == request._playID; } );
+            return;
+        }
         CameraImpulseDef def;
         def._amplitude     = request._amplitude;
         def._duration      = request._duration;
         def._frequency     = request._frequency;
         def._falloffRadius = request._falloffRadius;
-        addImpulse( def, request._origin );
+        addImpulse( def, request._origin, request._playID );
     }
 
     void CameraImpulseListener::applyWorldOffset( const float3& delta )

@@ -52,6 +52,8 @@ REGISTER_TYPE_IDENTITY( Subscription, sw::Subscription )
 REGISTER_TYPE_IDENTITY_NESTED( SubscriptionTarget, sw::Subscription::Target )
 
 // ── 공유 에셋 · 연결 · 잠금(싣고 되살릴 값이 없다) ───────────────────
+// 주인이 하나인 값. 개발 화면은 가리키는 값을 그 칸의 값으로 보인다
+REGISTER_TYPE_IDENTITY( UniquePointer, sw::unique_ptr )
 REGISTER_TYPE_IDENTITY( SharedPointer, sw::shared_ptr )
 REGISTER_TYPE_IDENTITY( WeakPointer, sw::weak_ptr )
 REGISTER_TYPE_IDENTITY( SharedAssetRef, sw::SharedAssetRef )

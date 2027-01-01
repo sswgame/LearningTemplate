@@ -4,13 +4,13 @@
 /**
  * mesh_skin.hlsl — GPU 스키닝 (컴퓨트). 언리얼 GPU Skin Cache 의 자리다.
  *
- * 모프 풀(GPUDeformPool)의 **스킨 구간**을 맡는다. 스킨 데이터는 원본(스킨 데이터 번호가 같은 메시들)마다 한 벌(레스트 구간 · 가중치 구간 · 모프 차이 구간 — 풀의 SpanAllocator 가 따로 내준다)이고,
+ * 모프 풀(GPUDeformPool)의 **스킨 구간**을 맡는다. 스킨 데이터는 원본(스킨 데이터 번호가 같은 메시들)마다 한 벌(레스트 구간 · 가중치 구간 · 역 바인드와 모프 차이 구간 — 풀의 SpanAllocator 가 따로 내준다)이고,
  * 그리는 메시마다의 인스턴스 표(결과 시작 · 가중치 구간 시작 · 정점 수 · 팔레트 시작 · 모프 가중치 시작 · 타깃 수 · 레스트 구간 시작 · 차이 구간 시작)이 둘을 잇는다.
  * 가중치 안의 차이 시작 번호는 그 원본의 차이 구간 기준 상대 번호다. 스레드 하나 = 스킨 구간의
  * 결과 정점 하나 — 인스턴스를 묶음 → 인스턴스 표로 찾아 원본 레스트 정점에 모프 차이를 가중치만큼 더하고(블렌드 셰이프 — 언리얼 모프 타깃과 같은 순서:
  * 모프 다음 스키닝), 본 넷으로 섞어 결과 버퍼에 쓴다. 정점 셰이더는 모프와 같은 길(MorphPool::loadVertex)로 결과를 읽는다.
  * 섞는 방식은 인스턴스마다 프레임 값 머리가 고른다(SkinningMethod) — 선형(팔레트 행렬 가중 합)과 듀얼 쿼터니언(회전 · 이동을 DQ 로 섞고 스케일은 따로 선형,
- * Kavan 2007 DLB). 본 행의 뜻도 그 방식을 따른다(binding_slots.hlsli 10 절).
+ * Kavan 2007 DLB). 본 행의 뜻도 그 방식을 따른다(binding_slots.hlsli 10 절). 본 행은 이 디스패치 바로 앞에 skin_palette.hlsl 이 포즈에서 짓는다.
  *
  * 바인딩 계약(binding_slots.hlsli): 컴퓨트 CB 는 b0, 읽기 t0..t3, 쓰기 u0.
  * C++: bindComputeConstantBuffer( cb, 0 ) / bindComputeStructuredBuffer( rest, 0 ) / ( arrWeight, 1 ) / ( palette, 2 ) / ( instances, 3 ) / bindComputeUAV( morph, 0 ).

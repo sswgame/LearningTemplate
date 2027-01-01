@@ -8,7 +8,7 @@
  *          동적이다. 포즈는 후처리 단계(PostProcess)에서 애니메이션 포즈와 지난 물리 프레임의 바디 자세를 뼈 가중치(바디 없는 뼈는 가장 가까운 조상
  *          바디의 가중치)로 섞어서 만든다. 그래서 물리 자세는 한 프레임 늦다.
  *
- *          한 프레임은 다음 순서로 진행한다. 틱(게임이 맞음이나 죽음을 호출한다), 애니메이션 평가(후처리에서 섞고, 마무리에서 가중치와 타이머를 갱신한다),
+ *          한 프레임은 다음 순서로 진행한다. 틱(게임이 맞음이나 죽음을 호출한다), 애니메이션 평가(후처리에서 섞고, 캡처에서 가중치를 갱신하고, 마무리에서 애니메이터를 바꾼다),
  *          물리 프레임이다. 물리 프레임의 시작에서는 바디 종류와 충격량을 적용하고, 스텝마다 키네마틱 바디를 이번 포즈까지 나눠 움직이며,
  *          끝에서는 바디 자세를 모델 공간으로 읽어 두고 가라앉음을 판정한다.
  */
@@ -89,7 +89,6 @@ namespace sw
         /** @brief 만든 바디들을 반환합니다(시작 전이거나 에셋이 없으면 비어 있습니다). */
         const PhysicsRagdoll& getRagdoll() const { return _ragdoll; }
         /** @brief 지금 상태입니다. */
-        FUNCTION( Watch = "Ragdoll.State", Tooltip = "Ragdoll state of the object on target (Animated, Ragdoll, Partial, BlendingBack)" )
         RagdollState getState() const { return _state; }
         /** @brief 기상 클립(누움, 엎드림)과 끝난 뒤 상태를 정합니다(코드와 테스트용이며, 보통은 PROPERTY 데이터입니다). */
         void setGetUpClips( const hashed_string& faceUpClip, const hashed_string& faceDownClip, const hashed_string& exitState );
@@ -168,14 +167,22 @@ namespace sw
         void handleFatalHit( const HitInfo& hit );
 
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다).
+        /** @brief 바디 · 뼈 가중치를 이 유닛의 단계가 끝난 워커에서 다시 정합니다. 애니메이터를 바꾸는 일만 마무리(`finishAnimationFrame`)에 남는다. */
+        void captureAnimationResult( const SkeletalMeshComponent& unit );
         bool isAnimationActive() const;
         /// @brief 래그돌이 깨어 있을 때(죽음 · 부분 · 일어서기 · 맞음 반응 · 움찔)만 포즈를 쓴다. 평소의 키네마틱 히트박스는 포즈를 읽기만 하므로 군중 묶음을 나눌 수 있다.
         AnimationPoseAccess getPoseAccess() const { return isAnimationActive() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly; }
         void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context );
         void                finishAnimationFrame( SkeletalMeshComponent& unit );
-        void                onAnimationMeshDetached( SkeletalMeshComponent& unit );
-        void                linkToUnit();
-        void                unlinkFromUnit();
+        /**
+         * @brief 마무리가 애니메이터를 바꿀 일(움찔 레이어 · 기상)이 있으면 true 입니다(워커 — `AnimationPhaseTaskTable::_finishNeeded`). 나머지 몸은 직렬 마무리 순회에서 빠집니다.
+         * @details 가중치와 반응 타이머는 캡처(`captureAnimationResult`)가 정하므로 보지 않는다. `finishAnimationFrame` 도 첫 줄에서 이것을 묻는다.
+         */
+        FUNCTION( TestCallable )
+        bool isFinishNeeded( const SkeletalMeshComponent& unit ) const;
+        void onAnimationMeshDetached( SkeletalMeshComponent& unit );
+        void linkToUnit();
+        void unlinkFromUnit();
         /** @brief 물리 에셋의 바디 본(과 부분 래그돌 뿌리)을 유닛 본 LOD 의 핵심 본으로 알립니다 — 빠지면 히트박스가 레퍼런스 포즈로 굳는다. */
         void requirePhysicsBones();
         /** @brief 에셋을 (다시) 받습니다. 바뀌면 바디를 다시 세웁니다. */
@@ -188,8 +195,10 @@ namespace sw
         PhysicsSkeletonView makeSkeletonView( const SkeletalMeshComponent& unit, const vector<float4x4>& listModel ) const;
         /** @brief 바디 @p bodyIndex 와 그 아래 바디들에 @p value 를 표시합니다(@p inoutListMask). */
         void markSubtree( uint32 bodyIndex, vector<uint8>& inoutListMask ) const;
-        /** @brief 게임 스레드에서 타이머를 흘리고, 바디 가중치, 동적 여부, 뼈 가중치를 다시 정합니다. */
-        void updateWeights( SkeletalMeshComponent& unit, float32 deltaSeconds );
+        /** @brief 상태가 바뀌었음을 표시합니다. 다음 캡처나 물리 프레임 시작 가운데 먼저 오는 쪽이 가중치를 다시 정하고, 유닛은 포즈를 다시 만듭니다. */
+        void markWeightsDirty();
+        /** @brief 타이머를 흘리고, 바디 가중치, 동적 여부, 뼈 가중치를 다시 정합니다. 자기 멤버와 스켈레톤만 만진다(캡처의 워커 · 물리 프레임 시작의 게임 스레드). */
+        void updateWeights( const SkeletalMeshComponent& unit, float32 deltaSeconds );
         /** @brief 후처리 단계에서 애니메이션 포즈와 물리 자세를 뼈 가중치로 섞습니다(워커). */
         void blendPhysicsPose( SkeletalMeshComponent& unit );
         /** @brief 이 오브젝트의 캐릭터 컨트롤러를 시뮬레이션에서 뺍니다(래그돌 동안 캡슐이 막지 않게). 놓기는 `_controllerSuspension` 을 비우는 것이다 — 남이 세운 것은 그대로다. */
@@ -314,5 +323,7 @@ namespace sw
         uint8 _bAutoGetUp : 1;
         PROPERTY( NoSave )
         uint8 _bMotorsDriven : 1; ///< 파워드 래그돌 모터를 켜 두었다. 래그돌을 벗어날 때 한 번 끈다.
+        PROPERTY( NoSave )
+        uint8 _bWeightsDirty : 1; ///< 상태가 바뀌었는데 가중치를 아직 다시 정하지 않았다(`markWeightsDirty`).
     };
 } // namespace sw

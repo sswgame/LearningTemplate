@@ -5,6 +5,7 @@
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Foundation/Reflection/ReflectedMethod.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -25,6 +26,10 @@ namespace sw
         constexpr PrivateField<&ScavengerGameModeComponent::_threatKillCount> kScavengerField<struct ThreatKillCount>{};
         template <>
         constexpr PrivateField<&ScavengerGameModeComponent::_pCatalog> kScavengerField<struct Catalog>{};
+        template <>
+        constexpr PrivateField<&ScavengerExpedition::_hoursOnMoon> kScavengerField<struct HoursOnMoon>{};
+        template <>
+        constexpr PrivateField<&ScavengerExpedition::_pClock> kScavengerField<struct Clock>{};
     } // namespace
 
     /**
@@ -126,7 +131,19 @@ namespace sw
             return getTarget().isAcceptingInput() && kScavengerField<Expedition>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).applyDamage( player, damage ) > 0.0f;
         }
         [[nodiscard]] FUNCTION( DevCommand = "scavenger.skiptohour", Tooltip = "Move the day on the moon forward to an hour before the automatic departure" )
-        bool skipToHour( float32 hour ) { return getTarget().isAcceptingInput() && kScavengerField<Expedition>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE ).skipToHour( hour ); }
+        bool skipToHour( float32 hour )
+        {
+            if ( getTarget().isAcceptingInput() == false )
+                return false;
+            ScavengerExpedition&   expedition = kScavengerField<Expedition>.edit( getTarget() ).value( SW_FUNCTION_SIGNATURE );
+            const ScavengerDayDef& day        = kScavengerField<Catalog>.read( getTarget() )->getDaySettings();
+            const bool             bForward   = day._arrivalHour + expedition.getHoursOnMoon() < hour && hour < day._departHour;
+            if ( expedition.getPhase() != ScavengerPhase::Landed || bForward == false )
+                return false;
+            kScavengerField<HoursOnMoon>.edit( expedition ) = hour - day._arrivalHour;
+            kScavengerField<Clock>.read( expedition )->advanceToHour( hour );
+            return true;
+        }
 
     private:
         const optional<ScavengerExpedition>& getExpedition() const { return kScavengerField<Expedition>.read( getTarget() ); }

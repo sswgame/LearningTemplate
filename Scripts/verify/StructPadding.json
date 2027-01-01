@@ -1,4 +1,8 @@
 {
   "_comment": "struct-padding 명령(Scripts/verify/struct_padding.py)이 줄어든다고 재도 그대로 두는 형식 → 까닭. 이름은 명령이 찍는 정규 이름이다. 줄이면 그 줄을 지운다(남은 줄은 명령이 오류로 찍는다).",
-  "_kept": {}
+  "_kept": {
+    "sw::AsymmetricHorrorGameModeComponent": "저장 PROPERTY(_humanMask)의 순서를 바꿔야 8 B 가 준다 — 저장 형식이 바뀐다",
+    "sw::CommandletRegistration": "SW_STATIC_REGISTRATION 이 칸 순서대로 위치 집합 초기화한다(Source 15 · Test 6 곳). 얻는 것은 정적 객체마다 8 B 다",
+    "sw::DamageNumberComponent": "저장 PROPERTY(_lifeTime · _currentLife)의 순서를 바꿔야 8 B 가 준다 — 저장 형식이 바뀐다"
+  }
 }

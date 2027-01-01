@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  의상 손상 · 가슴 모프와 흔들림 · 프릴 치마 — 무대 maps/avatar/garment_showcase(성인 캐릭터 Model). 캐릭터가 34.4 도 돌아 서 있어 맞음 방향도 34.4 도다.
+  ① 차려입은 모습(프릴 치마가 걸려 멎었다). ② 가슴 크기 슬라이더가 몸과 상의를 함께 바꾼다. ③ 충격에 흔들렸다가 멎고, 규칙 content.bodyMotion 0 이면 흔들리지 않는다.
+  ④ 규칙 content.clothingDamage 0 이면 스타킹이 찢기지 않고, 켜면 맞은 정강이가 찢긴다.
+  골든은 통합 담당이 뜬다(-scenario-record-missing-golden). 실행: App -scenario=dev/game/automation/avatar/garment_showcase.scenario.xml -unattended
+-->
+<Scenario name="game.avatar.garment_showcase" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:7161f3d462e929f4075b043db577470c"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Preset" target="Model" is="GarmentShowcase" timeoutFrames="600"/>
+	<WaitUntil watch="Appearance.Idle" target="Model" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Cloth.IterationCount" atLeast="1" timeoutFrames="60"/> <!-- 치마가 시뮬레이션된다 -->
+
+	<!-- ① 차려입은 모습 -->
+	<AdvanceSimulation frames="60"/> <!-- 치마가 처져 멎는 1 초(시간이 내용) -->
+	<Screenshot file="dressed.ppm"/>
+	<ExpectImage file="dressed.ppm" golden="dressed"/>
+
+	<!-- ② 가슴 모프 -->
+	<DevCommand line="exec Model applySliderValue BustSize 1"/>
+	<WaitUntil watch="Appearance.Value" target="Model" key="BustSize" near="1" timeoutFrames="10"/>
+	<WaitUntil watch="Appearance.Idle" target="Model" equals="1" timeoutFrames="120"/>
+	<Screenshot file="morphed.ppm"/>
+	<ExpectImagesDiffer first="dressed.ppm" second="morphed.ppm" region="0.42,0.3,0.58,0.46" minDiffering="0.003"/>
+	<ExpectImage file="morphed.ppm" golden="morphed"/>
+
+	<!-- ③ 흔들림 — 끄면 그대로, 켜면 흔들렸다가 멎는다 -->
+	<DevCommand line="exec Rules setRule content.bodyMotion 0"/>
+	<AdvanceSimulation frames="2"/> <!-- 규칙이 몸 입력에 닿는 프레임 -->
+	<DevCommand line='exec Model addImpulse "0 3 0"'/>
+	<AdvanceSimulation frames="5"/> <!-- 일어나지 않음 — 시간이 내용 -->
+	<Expect watch="Body.JiggleDisplacement" target="Model" atMost="0.0005"/>
+	<DevCommand line="exec Rules setRule content.bodyMotion 100"/>
+	<AdvanceSimulation frames="2"/> <!-- 규칙이 몸 입력에 닿는 프레임 -->
+	<DevCommand line='exec Model addImpulse "0 3 0"'/>
+	<WaitUntil watch="Body.JiggleDisplacement" target="Model" atLeast="0.003" timeout="1"/>
+	<WaitUntil watch="Body.JiggleDisplacement" target="Model" atMost="0.001" timeout="5"/>
+
+	<!-- ④ 스타킹 찢김 — 정강이(높이 0.35 m) -->
+	<DevCommand line="exec Rules setRule content.clothingDamage 0"/>
+	<DevCommand line="surface.hit Model 0.35 34.4 0.111"/>
+	<AdvanceSimulation frames="5"/> <!-- 일어나지 않음 — 시간이 내용 -->
+	<Expect watch="Appearance.SurfaceChannel" target="Model" key="Tear" atMost="0.01"/>
+	<DevCommand line="exec Rules setRule content.clothingDamage 1"/>
+	<DevCommand line="surface.hit Model 0.35 34.4 0.111"/>
+	<WaitUntil watch="Appearance.SurfaceChannel" target="Model" key="Tear" atLeast="0.9" timeoutFrames="30"/>
+	<Screenshot file="torn.ppm"/>
+	<ExpectImagesDiffer first="morphed.ppm" second="torn.ppm" region="0.4,0.68,0.6,0.9" minDiffering="0.002"/>
+	<ExpectImage file="torn.ppm" golden="torn"/>
+	<Pass/>
+</Scenario>

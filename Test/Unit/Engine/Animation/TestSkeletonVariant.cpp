@@ -25,6 +25,7 @@
 #include "Unit/Engine/Animation/Skeletal/SkeletonTestAccess.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 namespace sw
 {
@@ -72,7 +73,7 @@ namespace
         /** @brief @p skeleton 의 뼈대로 1 초짜리 원본 클립을 raw 코덱으로 압축합니다. */
         static void makeClip( const Skeleton& skeleton, AnimationClip& outClip )
         {
-            const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "raw" );
+            const IAnimationCodec* pCodec = IAnimationCodec::getEntries().findByName( "raw" );
             SW_REQUIRE_TRUE( pCodec != nullptr );
             SW_REQUIRE_TRUE( outClip.compressFrom( test::PlayableTestUtil::makeChainRawClip( skeleton, 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );
         }
@@ -109,8 +110,9 @@ SW_TEST_CASE( SkeletonVariantTest, AddedBonesKeepBaseNumbersAndLayout )
     SW_EXPECT_EQUAL( base.getHierarchyHash( 3u ), merged.getHierarchyHash( 3u ) );
     SW_EXPECT_NOT_EQUAL( base.getHierarchyHash( 3u ), merged.getHierarchyHash( 5u ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, merged.getHierarchyHash( 6u ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, merged.getBasePaths().size() );
-    SW_EXPECT_TRUE( merged.getBasePaths()[0] == "base.skeleton.xml" );
+    const vector<string>& listBasePath = test::ReflectedFieldRead::readReference<vector<string>>( merged, "_listBasePath" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listBasePath.size() );
+    SW_EXPECT_TRUE( listBasePath[0] == "base.skeleton.xml" );
 }
 
 /**
@@ -351,7 +353,7 @@ SW_TEST_CASE( SkeletonVariantTest, ChainStacksThroughCommonBase )
     const Skeleton& leaf = *pLeaf;
     SW_EXPECT_EQUAL( base.getBoneCount(), leaf.getBoneCount() );
     SW_EXPECT_EQUAL( base.getHierarchyHash( base.getBoneCount() ), leaf.getHierarchyHash( base.getBoneCount() ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), leaf.getBasePaths().size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), test::ReflectedFieldRead::readReference<vector<string>>( leaf, "_listBasePath" ).size() );
     const float3 expected = base.getBone( 1 )._referencePose._translation * 4.0f;
     SW_EXPECT_NEAR( expected._x, leaf.getBone( 1 )._referencePose._translation._x, 0.0001f );
     SW_EXPECT_NEAR( expected._y, leaf.getBone( 1 )._referencePose._translation._y, 0.0001f );
@@ -436,8 +438,9 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
     SW_EXPECT_TRUE( fromCooked.isAddedBone( fromCooked.getBoneCount() - 1 ) );
     SW_EXPECT_FALSE( fromCooked.isAddedBone( 0 ) );
     SW_EXPECT_TRUE( fromCooked.hasClipRules() );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), fromCooked.getBasePaths().size() );
-    SW_EXPECT_TRUE( fromCooked.getBasePaths()[0] == idBase );
+    const vector<string>& listCookedBasePath = test::ReflectedFieldRead::readReference<vector<string>>( fromCooked, "_listBasePath" );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listCookedBasePath.size() );
+    SW_EXPECT_TRUE( listCookedBasePath[0] == idBase );
     const BoneTransform sampled = fromSource.getBone( 1 )._referencePose;
     SW_EXPECT_NEAR( fromSource.applyClipRule( 1, sampled )._translation._x, fromCooked.applyClipRule( 1, sampled )._translation._x, 0.0001f );
 

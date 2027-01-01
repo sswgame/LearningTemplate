@@ -3,6 +3,7 @@
 
 #include "Core/Delegate/Subscription.h"
 
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -12,6 +13,7 @@
 #include "Engine/World/Significance/SignificanceSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRagdollHitZone )
@@ -25,7 +27,14 @@ namespace
     {
         static constexpr const utf8* kIsHitZoneActive = "isHitZoneActive";
 
-        static bool isHitZoneActive( const RagdollComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsHitZoneActive ); }
+        static constexpr const utf8* kIsFinishNeeded  = "isFinishNeeded";
+        static constexpr const utf8* kFlinchLayer     = "_flinchLayer";
+        static constexpr const utf8* kGettingUp       = "_bGettingUp";
+
+        static bool              isHitZoneActive( const RagdollComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsHitZoneActive ); }
+        static bool              isFinishNeeded( const RagdollComponent& self, const SkeletalMeshComponent& unit ) { return test::ReflectedMethod<bool( const SkeletalMeshComponent& )>::call( self, kIsFinishNeeded, unit ); }
+        static optional<uint32>& editFlinchLayer( RagdollComponent& self ) { return test::ReflectedFieldRead::edit<optional<uint32>>( self, kFlinchLayer ); }
+        static void              setGettingUp( RagdollComponent& self ) { test::ReflectedFieldRead::write( self, kGettingUp, true ); }
     };
 
     struct RagdollHitZoneTestUtil
@@ -110,6 +119,30 @@ SW_TEST_CASE( RagdollHitZoneTest, RestingRagdollInSimplifiedTierDropsItsHitZone 
     pFar->getOwner().getPrimarySceneComponent()->setLocalPosition( float3{ Util::kNearX, 0.0f, 0.0f } );
     Util::step( manager );
     SW_EXPECT_TRUE( RagdollComponentTestAccess::isHitZoneActive( *pFar ) );
+}
+
+/**
+ * @brief [RagdollHitZoneTest] 게임 스레드 마무리는 애니메이터를 바꿀 일(움찔 레이어 · 기상)이 있을 때만 부른다. 서 있거나 쓰러진 것만으로는 부르지 않는다
+ * @details 변이: 깨어 있음으로 물으면 캡처가 이미 가중치를 정한 쓰러진 몸이 빈 마무리를 매 프레임 지난다.
+ */
+SW_TEST_CASE( RagdollHitZoneTest, RestingRagdollSkipsTheAnimationFinish )
+{
+    GameObjectManager       manager;
+    RagdollComponent* const pRagdoll = Util::createRagdollAt( manager, "Resting", Util::kNearX );
+    const auto* const       pUnit    = pRagdoll->getOwner().addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pUnit );
+    SW_EXPECT_FALSE( RagdollComponentTestAccess::isFinishNeeded( *pRagdoll, *pUnit ) );
+
+    pRagdoll->startRagdoll( float3{}, nullopt );
+    SW_EXPECT_FALSE( RagdollComponentTestAccess::isFinishNeeded( *pRagdoll, *pUnit ) ); // 가중치는 캡처의 몫이다
+
+    RagdollComponentTestAccess::editFlinchLayer( *pRagdoll ) = 0u;
+    SW_EXPECT_TRUE( RagdollComponentTestAccess::isFinishNeeded( *pRagdoll, *pUnit ) );
+    SW_EXPECT_TRUE( pRagdoll->resetToSpawnState() == SpawnStateReset::Reset );
+    SW_EXPECT_FALSE( RagdollComponentTestAccess::isFinishNeeded( *pRagdoll, *pUnit ) );
+
+    RagdollComponentTestAccess::setGettingUp( *pRagdoll );
+    SW_EXPECT_TRUE( RagdollComponentTestAccess::isFinishNeeded( *pRagdoll, *pUnit ) );
 }
 
 SW_TEST_FILE_END()

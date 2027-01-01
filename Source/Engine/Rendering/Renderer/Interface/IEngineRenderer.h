@@ -23,6 +23,7 @@ namespace sw
     class IRHIDevice;
     class RHI;
     class RenderThread;
+    class Scene;
     enum class RHIDeviceLostPolicy : uint8;
     enum class RHIInitResult : uint8;
     enum class RHIWaitIdleReason : uint8;
@@ -79,6 +80,8 @@ namespace sw
          * @param renderDeltaTime 실제 경과입니다(게임 시간 정지 · 배율과 무관). 추가 뷰 갱신 주기(`RenderViewScheduler`)가 이 시계로 돈다. 갱신 주기는 GPU 예산이라 실제 시간으로 센다.
          */
         virtual void submitFrame( RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) = 0;
+        /** @brief 패킷을 내지 않고 끝난 게임 걸음(배속 프레임의 앞 걸음) 뒤에 부릅니다. LOD 가 볼 게임 화면의 뷰를 그 걸음의 카메라로 바꿉니다(`RenderPacketBuilder::advanceLODViews`). */
+        virtual void onGameStepEnded( Scene& activeScene ) = 0;
 
         /** @brief 장치 교체 · 다시 만들기가 예약돼 있으면 true 입니다(`gv_rhiBackend` 변경 · 장치 분실의 `Recreate`). 프레임 경계에서 묻는다. */
         [[nodiscard]] virtual bool hasPendingBackendChange() const = 0;

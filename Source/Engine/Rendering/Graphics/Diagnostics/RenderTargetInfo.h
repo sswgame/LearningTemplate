@@ -20,6 +20,9 @@ namespace sw
      */
     struct RenderTargetInfo
     {
+        /** @brief 깊이로 붙인 패스의 이름 뒤에 다는 글입니다(`_listProducer`). */
+        static constexpr const utf8* kDepthProducerSuffix = " (depth)";
+
         string           _name;         ///< 파이프라인 XML 의 첨부 이름(검색 키이기도 합니다)
         RHITextureHandle _texture{ 0 }; ///< RHI 텍스처 핸들(generation 이 들어 있어 죽은 핸들은 걸러집니다)
         uint32           _width{ 0 };
@@ -30,6 +33,7 @@ namespace sw
         vector<string> _listProducer;
         /** @brief 이 첨부를 읽는 패스(파이프라인 순서)입니다. */
         vector<string>  _listConsumer;
+        string          _lastWriterPass;         ///< 마지막으로 싣는 프레임에 이 첨부의 색을 마지막으로 쓴 도는 패스입니다. 비활성인 패스는 `_listProducer` 에만 있다. 쓴 패스가 없으면 빈다
         optional<int32> _firstPass;              ///< 이 첨부가 처음 쓰이는 패스 번호(파이프라인 순서 — 수명의 시작, 쓰이지 않으면 비어 있다)
         optional<int32> _lastPass;               ///< 마지막으로 쓰이는 패스 번호(수명의 끝)
         uint8           _bDepth{ SW_FALSE };     ///< 깊이 첨부면 1입니다. 미리보기가 색으로 나오지 않습니다

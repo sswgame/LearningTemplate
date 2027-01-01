@@ -220,9 +220,7 @@ namespace sw
                 const float32 sourceDb = AudioMath::linearToDb( _listBusState[duck._sourceIndex]._peak );
                 const float32 targetDb = duck._thresholdDb <= sourceDb ? duck._depthDb : 0.0f;
                 // 더 깊어지는 방향이 공격, 되돌아오는 방향이 릴리스이다. 시간 0 은 한 블록에 끝까지 간다.
-                const float32 seconds     = ( targetDb < duck._currentDb ? duck._attack : duck._release ).toSecondsFloat32(); // 블록 길이가 float 초다
-                const float32 coefficient = seconds <= 0.0f ? 1.0f : 1.0f - MathUtil::exp( -blockSeconds / seconds );
-                duck._currentDb += ( targetDb - duck._currentDb ) * coefficient;
+                duck._currentDb += ( targetDb - duck._currentDb ) * MathUtil::computeDampingAlpha( targetDb < duck._currentDb ? duck._attack : duck._release, blockSeconds );
                 deepestDb = MathUtil::min( deepestDb, duck._currentDb );
             }
             bus._duckDb = deepestDb;

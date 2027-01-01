@@ -53,8 +53,6 @@ namespace sw::editor
 
         LootTablePanel();
 
-        const utf8* getPanelTitle() const override { return "Loot Table Editor"; }
-
         /** @brief 연 파일의 테이블 수입니다(감시 값 `Editor.LootTableCount`). */
         uint32 getTableCount() const { return static_cast<uint32>( _model.getTableRows().size() ); }
         /** @brief 고른 테이블 첫 줄의 한 번 뽑을 때 몫입니다(감시 값 `Editor.LootTableFirstShare`). 줄이 없으면 false 입니다. */
@@ -81,7 +79,7 @@ namespace sw::editor
         uint32             _selectedTable; ///< 고른 테이블의 번호
     };
 
-    SW_EDITOR_PANEL( LootTablePanel, LootTablePanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( LootTablePanel, "Loot Table Editor", "Edits what drops from chests and enemies and simulates the odds", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Table" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorLootTableCount, "Editor.LootTableCount", "Tables of the file open in the Loot Table Editor window", LootTablePanel, &LootTablePanel::getTableCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorLootTableFirstShare, "Editor.LootTableFirstShare", "Share of one pick (0-1) of the first entry of the table selected in the Loot Table Editor window", LootTablePanel,
                                    &LootTablePanel::tryGetFirstShare, Simulation );

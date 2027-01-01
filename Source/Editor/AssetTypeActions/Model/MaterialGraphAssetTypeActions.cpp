@@ -37,6 +37,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_ASSET_TYPE( MaterialGraph, MaterialGraphDef::kAssetType.getNameText(), 505, "Material Graph", "Material Graphs", "Material Graph", SW_EDITOR_ICON_NAME( "Material" ), SW_THEME_COLOR_KEY( "Asset", "Material" ), true, false,
+    SW_EDITOR_ASSET_TYPE( MaterialGraph, MaterialGraphDef::kAssetType.getNameText(), 505, "Material Graph", "Material Graphs", true, SW_EDITOR_ICON_NAME( "Material" ), SW_THEME_COLOR_KEY( "Asset", "Material" ), true, false,
                           kArrMaterialGraphRule, &kMaterialGraphTemplate, nullptr );
 } // namespace sw::editor

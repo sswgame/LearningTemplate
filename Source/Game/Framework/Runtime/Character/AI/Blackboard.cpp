@@ -8,6 +8,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Diagnostics/Observability/IStateChangeListener.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 namespace sw
 {
@@ -110,6 +112,13 @@ namespace sw
 
     Blackboard::Blackboard()
         : _listEntry{}
+        , _pOwner{ nullptr }
+    {
+    }
+
+    Blackboard::Blackboard( const GameObject& owner )
+        : _listEntry{}
+        , _pOwner{ &owner }
     {
     }
 
@@ -161,24 +170,29 @@ namespace sw
         return index.has_value() ? &_listEntry[*index]._value : nullptr;
     }
 
-    Blackboard::Value* Blackboard::prepareValueForWrite( NameHash hash, const utf8* pName )
+    void Blackboard::writeDeclared( NameHash hash, const utf8* pName, const Value& value )
     {
         const optional<uint32> index = requireIndex( hash, pName );
         if ( index.has_value() == false )
-            return nullptr;
-        Entry& entry       = _listEntry[*index];
-        entry._value._type = entry._type;
-        return &entry._value;
+            return;
+        Entry& entry = _listEntry[*index];
+        Value  typed = value;
+        typed._type  = entry._type;
+        assignValue( entry, typed );
+    }
+
+    void Blackboard::assignValue( Entry& entry, const Value& value )
+    {
+        const string_view       ownerName = _pOwner != nullptr ? _pOwner->getName().view() : string_view{};
+        const ScopedStateChange change( StateChangeType::Blackboard, this, ownerName, entry._name, [&entry]
+        { return string( entry._value.formatText().view() ); } );
+        entry._value = value;
     }
 
     void Blackboard::clearAt( const optional<uint32> index )
     {
-        if ( index.has_value() == false )
-            return;
-        Value& value = _listEntry[*index]._value;
-        if ( value._type == BlackboardValueType::None )
-            return;
-        value = Value{};
+        if ( index.has_value() )
+            assignValue( _listEntry[*index], Value{} );
     }
 
     bool Blackboard::Value::isSet() const
@@ -190,7 +204,7 @@ namespace sw
     {
         for ( Entry& entry : _listEntry )
         {
-            entry._value = Value{};
+            assignValue( entry, Value{} );
         }
     }
 
@@ -286,13 +300,15 @@ namespace sw
             return false;
         }
         // NaN 은 모든 비교를 거짓으로 만든다. 칸 형식을 넘는 수는 줄의 수 쓰기가 거절한다.
-        const bool bAssigned = MathUtil::isFinite( value ) && kArrBlackboardValueRow[pEntry->_type]._pTryAssignNumber( pEntry->_value, value );
+        Value      written{};
+        const bool bAssigned = MathUtil::isFinite( value ) && kArrBlackboardValueRow[pEntry->_type]._pTryAssignNumber( written, value );
         if ( bAssigned == false )
         {
             SW_LOG_ERROR_ID( "Blackboard.NumberOutOfRange", "blackboard key '%#' refused %# - the value must be finite and fit the key type", name.c_str(), value );
             return false;
         }
-        pEntry->_value._type = pEntry->_type;
+        written._type = pEntry->_type;
+        assignValue( *pEntry, written );
         return true;
     }
 
@@ -309,7 +325,7 @@ namespace sw
         const Value& source = _listEntry[*fromIndex]._value;
         if ( source._type == BlackboardValueType::None )
             return false;
-        _listEntry[*toIndex]._value = source;
+        assignValue( _listEntry[*toIndex], source );
         return true;
     }
 

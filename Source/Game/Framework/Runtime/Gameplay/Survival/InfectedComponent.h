@@ -143,13 +143,13 @@ namespace sw
         uint8 _bResetsOnCatch{ SW_FALSE };
         PROPERTY( Category = "Move", DisplayName = "Move Speed", Min = 0.0 )
         float32 _moveSpeed{ 1.5f };
-        PROPERTY( Category = "Rule", DisplayName = "Watch Half Angle", Min = 0.0, Max = 180.0 )
+        PROPERTY( Category = "Rule", DisplayName = "Watch Half Angle", Min = 0.0, Max = 180.0, Meta = "Shape=None" )
         Radians _watchHalfAngle{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Rule", DisplayName = "Freeze Above Light", Min = 0.0, Tooltip = "Light exposure at or above which it cannot move or bite; 0 ignores light" )
         float32 _freezeLight{ 0.0f };
-        PROPERTY( Category = "Senses", DisplayName = "Light Range", Min = 0.0, Units = m, Tooltip = "With nothing else to chase it walks to a lit lamp this close; 0 ignores lamps" )
+        PROPERTY( Category = "Senses", DisplayName = "Light Range", Min = 0.0, Units = m, Tooltip = "With nothing else to chase it walks to a lit lamp this close; 0 ignores lamps", Meta = "Shape=Sphere" )
         float32 _lightRange{ 0.0f };
-        PROPERTY( Category = "Attack", DisplayName = "Attack Range", Min = 0.0, Units = m )
+        PROPERTY( Category = "Attack", DisplayName = "Attack Range", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _attackRange{ 1.2f };
         PROPERTY( Category = "Attack", DisplayName = "Attack Cooldown", Min = 0.1, Units = s )
         Duration _attackCooldownDuration{ Duration::fromSeconds( 2 ) };
@@ -157,7 +157,7 @@ namespace sw
         hashed_string _biteAction{};
         PROPERTY( Category = "Attack", DisplayName = "Barrier Damage", Min = 0.0 )
         float32 _barrierDamage{ 10.0f };
-        PROPERTY( Category = "Attack", DisplayName = "Reset Position", Units = m, Tooltip = "Scene position it returns to after a catch when Resets On Catch is on" )
+        PROPERTY( Category = "Attack", DisplayName = "Reset Position", Units = m, Tooltip = "Scene position it returns to after a catch when Resets On Catch is on", Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _resetPosition{};
         PROPERTY( Category = "Body", DisplayName = "Max Health", Min = 1.0 )
         float32 _maxHealth{ 100.0f };
@@ -169,21 +169,21 @@ namespace sw
         hashed_string _legRegion{};
         PROPERTY( Category = "Body", DisplayName = "Death Region", Tooltip = "Body region severed when it dies (needs a Skeletal Dismemberment); empty for none" )
         hashed_string _deathRegion{};
-        PROPERTY( Category = "Move", DisplayName = "Charge Range", Min = 0.0, Units = m, Tooltip = "Runs faster while the goal is this close; 0 never charges" )
+        PROPERTY( Category = "Move", DisplayName = "Charge Range", Min = 0.0, Units = m, Tooltip = "Runs faster while the goal is this close; 0 never charges", Meta = "Shape=Sphere" )
         float32 _chargeRange{ 0.0f };
         PROPERTY( Category = "Move", DisplayName = "Charge Speed Scale", Min = 1.0 )
         float32 _chargeSpeedScale{ 1.0f };
-        PROPERTY( Category = "Attack", DisplayName = "Blast Radius", Min = 0.0, Units = m, Tooltip = "Explodes when it dies; 0 does not explode" )
+        PROPERTY( Category = "Attack", DisplayName = "Blast Radius", Min = 0.0, Units = m, Tooltip = "Explodes when it dies; 0 does not explode", Meta = "Shape=Sphere" )
         float32 _blastRadius{ 0.0f };
         PROPERTY( Category = "Attack", DisplayName = "Blast Action", Tooltip = "Needs action applied to everyone in the blast radius" )
         hashed_string _blastAction{};
         PROPERTY( Category = "Senses", DisplayName = "Smell Need", Tooltip = "Follows anyone whose need of this name is not full (bleeding); empty for no sense of smell" )
         hashed_string _smellNeed{};
-        PROPERTY( Category = "Senses", DisplayName = "Smell Range", Min = 0.0, Units = m )
+        PROPERTY( Category = "Senses", DisplayName = "Smell Range", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _smellRange{ 0.0f };
         PROPERTY( Category = "Move", DisplayName = "Spacing", Min = 0.0, Units = m, Tooltip = "Keeps this far from other threats; 0 lets bodies overlap" )
         float32 _spacing{ 0.0f };
-        PROPERTY( Category = "Move", DisplayName = "Climb Reach", Min = 0.0, Units = m, Tooltip = "Climbs walls up to this height plus the pile; 0 cannot climb" )
+        PROPERTY( Category = "Move", DisplayName = "Climb Reach", Min = 0.0, Units = m, Tooltip = "Climbs walls up to this height plus the pile; 0 cannot climb", Meta = "Shape=None" )
         float32 _climbReach{ 0.0f };
         PROPERTY( Category = "Move", DisplayName = "Pile Step", Min = 0.0, Units = m, Tooltip = "Height this body adds to the pile at a wall it cannot climb yet" )
         float32 _pileStep{ 0.0f };
@@ -191,9 +191,9 @@ namespace sw
         Duration _climbDuration{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Rule", DisplayName = "Turn Need", Tooltip = "A person who rises as this threat once the need of this name runs out (infection); empty for a born threat" )
         hashed_string _turnNeed{};
-        PROPERTY( Category = "Spit", DisplayName = "Spit Range", Min = 0.0, Units = m, Tooltip = "Spits an acid pool at a seen target this close; 0 does not spit" )
+        PROPERTY( Category = "Spit", DisplayName = "Spit Range", Min = 0.0, Units = m, Tooltip = "Spits an acid pool at a seen target this close; 0 does not spit", Meta = "Shape=Sphere" )
         float32 _spitRange{ 0.0f };
-        PROPERTY( Category = "Spit", DisplayName = "Pool Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Spit", DisplayName = "Pool Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _poolRadius{ 2.0f };
         PROPERTY( Category = "Spit", DisplayName = "Pool Time", Min = 0.1, Units = s )
         Duration _poolDuration{ Duration::fromSeconds( 4 ) };

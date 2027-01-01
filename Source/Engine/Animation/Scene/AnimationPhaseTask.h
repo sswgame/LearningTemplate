@@ -30,11 +30,11 @@ namespace sw
     ENUM()
     enum class AnimationPhase : uint8
     {
-        Time = 0,    ///< 시간, 상태 기계, 알림, 루트 모션, 커브를 처리한다. 포즈는 만들지 않으며, LOD 로 건너뛴 유닛도 처리한다
-        BasePose,    ///< 기본 포즈 단계다. 클립 샘플, 블렌드, 레이어, 리더 포즈 따르기를 처리하고, 끝나면 모델 공간을 구한다
-        Attachment,  ///< 부착 단계다. 소켓을 붙이며, 위 유닛의 본을 읽는다
-        PostProcess, ///< 후처리 단계다. IK, 제약, 스프링 본(PoseModifierComponent)을 처리하고, 끝나면 모델 공간을 다시 구한다
-        SkinPalette, ///< 스킨 팔레트(역 바인드 × 모델 공간)
+        Time = 0,      ///< 시간, 상태 기계, 알림, 루트 모션, 커브를 처리한다. 포즈는 만들지 않으며, LOD 로 건너뛴 유닛도 처리한다
+        BasePose,      ///< 기본 포즈 단계다. 클립 샘플, 블렌드, 레이어, 리더 포즈 따르기를 처리하고, 끝나면 모델 공간을 구한다
+        Attachment,    ///< 부착 단계다. 소켓을 붙이며, 위 유닛의 본을 읽는다
+        PostProcess,   ///< 후처리 단계다. IK, 제약, 스프링 본(PoseModifierComponent)을 처리하고, 끝나면 모델 공간을 다시 구한다
+        Interpolation, ///< LOD 로 평가를 건너뛴 프레임의 모델 공간을 두 평가 사이에서 섞는다
         Count,
     };
 

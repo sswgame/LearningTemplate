@@ -10,8 +10,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/IWantedLevelSource.h"
@@ -138,17 +136,10 @@ namespace sw
 
     void PlayerConditions::fill( const GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext )
     {
+        GameConditions::fillFlags( pManager, &player, outContext );
         const GameStateComponent* const pWorld = GameStateComponent::findOpen( pManager );
-        const PlayerStateComponent*     pState = player.getComponent<PlayerStateComponent>();
         if ( pWorld != nullptr )
-        {
-            outContext.set<GameFlagsContextKey>( &pWorld->getFlags() );
             outContext.set<PlayerWorldContextKey>( pWorld );
-        }
-        else if ( pState != nullptr )
-        {
-            outContext.set<GameFlagsContextKey>( &pState->getProgressFlags() );
-        }
         const ReputationComponent* pReputation = player.getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
             outContext.set<ReputationContextKey>( &pReputation->requireReputation() );
@@ -166,22 +157,24 @@ namespace sw
     void PlayerConditions::fillForActions( GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext )
     {
         fill( player, pManager, outContext );
-        GameStateComponent* const pWorld = GameStateComponent::findOpen( pManager );
-        if ( pWorld != nullptr )
-            outContext.set<GameFlagsWriteContextKey>( &pWorld->getFlags() );
+        GameConditions::fillWritableFlags( pManager, &player, outContext );
         ReputationComponent* const pReputation = player.getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
             outContext.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
     }
 
-    void PlayerConditions::compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall )
+    bool PlayerConditions::compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall )
     {
+        bool bValid = true;
         for ( const string_view token : GameActionCall::splitCallList( text ) )
         {
             GameActionCall call;
             if ( GameActionCall::compileText( token, sourceName, call ) )
                 outListCall.push_back( std::move( call ) );
+            else
+                bValid = false;
         }
+        return bValid;
     }
 
     void PlayerConditions::invokeForPlayer( GameObject& player, const GameObjectManager* pManager, const vector<GameActionCall>& listCall )
@@ -194,7 +187,7 @@ namespace sw
         actionContext._pOwner = &player;
         for ( const GameActionCall& call : listCall )
         {
-            (void)call.invoke( actionContext ); // 실패는 동작 추적(`action.trace`)이 남긴다
+            (void)call.invoke( actionContext ); // 실패는 상태 변경 이력(`state.changes on Action`)이 남긴다
         }
     }
 } // namespace sw

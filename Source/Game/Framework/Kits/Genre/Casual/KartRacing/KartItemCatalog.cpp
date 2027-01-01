@@ -104,7 +104,7 @@ namespace sw
         if ( pRank == nullptr )
             return {};
         ItemStackList items;
-        if ( _lootCatalog.roll( pRank->_tableID, random, items ) == false || items.isEmpty() )
+        if ( _lootCatalog.roll( pRank->_tableID, nullptr, random, items ) == false || items.isEmpty() )
             return {};
         vector<hashed_string> listItem;
         items.getItemIDs( listItem );
@@ -119,13 +119,13 @@ namespace sw
 
     float32 KartItemCatalog::computeTableChance( const KartRankTable& rank, const hashed_string& itemID ) const
     {
-        return _lootCatalog.computeDropChance( rank._tableID, itemID );
+        return _lootCatalog.computeDropChance( rank._tableID, itemID, nullptr );
     }
 
     XMLElementReadResult KartItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        auto [rootDef, bRootDefRead] = root.readProperties<KartItemsRootDef>( context );
+        auto [rootDef, bRootDefRead] = root.readProperties<KartItemsRootDef>( context, &XMLFields::isChildReadByCaller );
         if ( bRootDefRead )
             _referencePlaceCount = rootDef._referencePlaceCount;
         using Element                          = XMLCatalogElement<KartItemCatalog>;

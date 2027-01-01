@@ -4,6 +4,7 @@
  * @details 서버는 월드에 들어온 연결을 자리에 앉히고(인증 주체로 앞 자리를 되찾는다) 나간 연결의 자리를 AI 에게 넘긴다. 요청은 보낸 연결의 자리에만 적용한다.
  *          메시지에는 누구의 편성인지 싣지 않는다. 일원 id 는 받은 글을 정의와 견줘 쓰고 `hashed_string` 으로 새로 만들지 않는다.
  *          상태는 자리마다 일원 목록이고, 바뀌면 모두에게, 새로 들어온 연결에는 늘 보냅니다. 육성 상태는 그 자리의 연결에만 보냅니다(남의 것을 보이는 화면이 없다).
+ *          게임 플래그(월드 · 파티 · 개인)도 이 표의 줄로 갑니다 — 한 영역은 표 하나이고 빈 영역이 없다. 보내고 받는 것은 판 상태가 듭니다(`GameFlagsReplication`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -28,7 +29,10 @@
 
 namespace sw
 {
+    class GameFlagsReplicationClient;
     class INetPeers;
+    class PartyReplicationClient;
+    class PartyReplicationServer;
 
     /** @brief 편성 요청 본문입니다. 일원 id 는 아직 글이다. */
     REFLECT()
@@ -79,9 +83,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr uint32 kMaxMember = 32; ///< 자리 하나의 일원 수
-
-        PROPERTY( MaxCount = PartyNetSeat::kMaxMember )
+        PROPERTY( MaxCount = PartyComponent::kMaxMember )
         vector<PartyNetMember> _listMember{};
 
         bool operator==( const PartyNetSeat& other ) const { return _listMember == other._listMember; }
@@ -119,26 +121,57 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr uint32 kMaxMark = 64; ///< 상태 하나에 싣는 표식 수
+        /** @brief 협동 자리마다의 표식판과 호스트 표식판 하나가 모두 차도 들어가는 수라, 잘라 보낼 것이 없습니다. */
+        static constexpr uint32 kMaxMark = ( CoopGroupComponent::kMaxSeat + 1 ) * static_cast<uint32>( MarkRules::kMaxBoardMark );
 
         PROPERTY( MaxCount = PartyMarkStateBody::kMaxMark )
         vector<PartyNetMark> _listMark{};
     };
 
-    /** @brief 편성 복제의 메시지 표입니다. */
+    /** @brief 게임 플래그 하나(선 위의 꼴)입니다. */
+    REFLECT()
+    struct GameFlagNetEntry
+    {
+        REFLECT_BODY();
+
+        static constexpr uint32 kMaxNameLength = 64; ///< 플래그 이름의 바이트
+
+        PROPERTY( MaxCount = GameFlagNetEntry::kMaxNameLength )
+        string _name{}; ///< 표 철자. 받는 쪽은 선언 표에서 찾고 새로 만들지 않는다
+        PROPERTY()
+        int32 _value{ 0 }; ///< 0 이면 지운다
+    };
+
+    /** @brief 받는 연결의 플레이어가 보는 게임 플래그 가운데 바뀐 것입니다. 어느 범위인지는 싣지 않는다 — 선언(`FlagRegistry`)이 정한다. */
+    REFLECT()
+    struct GameFlagsStateBody
+    {
+        REFLECT_BODY();
+
+        static constexpr uint32 kMaxFlag = 256; ///< 본문 하나의 플래그 수. 넘으면 다음 본문으로 잇는다
+
+        PROPERTY( MaxCount = GameFlagsStateBody::kMaxFlag )
+        vector<GameFlagNetEntry> _listFlag{};
+        PROPERTY()
+        bool _bFirst{ false }; ///< 월드에 들어온 뒤 첫 본문 — 앞서 받은 것을 모두 버리고 시작한다
+    };
+
+    /** @brief 협동 파티와 게임 플래그 복제의 메시지 표입니다. 처리기가 둘이라 줄마다 받는 처리기를 적는다. */
     struct PartyNetMessage
     {
         static constexpr uint8 kRangeBase = NetMessageRange::kParty;
 
         using Table = NetWorldMessageTable<kRangeBase,
-                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct PartyNetCommandMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetCommand>, NetRequestLimit::kCommand>,
-                                           NetMessageBodyDesc<struct PartyNetStateMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyStateBody>,
-                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct PartyNetMarkRequestMessage, 2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetMark>, NetRequestLimit::kCommand>,
+                                           NetHandledMessageDesc<NetLimitedMessageDesc<NetMessageBodyDesc<struct PartyNetCommandMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetCommand>, NetRequestLimit::kCommand>, PartyReplicationServer>,
+                                           NetHandledMessageDesc<NetMessageBodyDesc<struct PartyNetStateMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyStateBody>, PartyReplicationClient>,
+                                           NetHandledMessageDesc<NetLimitedMessageDesc<NetMessageBodyDesc<struct PartyNetMarkRequestMessage, 2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetMark>, NetRequestLimit::kCommand>, PartyReplicationServer>,
                                            // 자리에 앉은 연결에만 보낸다(팀만 본다)
-                                           NetMessageBodyDesc<struct PartyNetMarkStateMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyMarkStateBody>,
-                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct PartyNetRaisingRequestMessage, 4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, RaisingNetRequest>, NetRequestLimit::kCommand>,
+                                           NetHandledMessageDesc<NetMessageBodyDesc<struct PartyNetMarkStateMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyMarkStateBody>, PartyReplicationClient>,
+                                           NetHandledMessageDesc<NetLimitedMessageDesc<NetMessageBodyDesc<struct PartyNetRaisingRequestMessage, 4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, RaisingNetRequest>, NetRequestLimit::kCommand>, PartyReplicationServer>,
                                            // 그 자리의 연결에만 보낸다
-                                           NetMessageBodyDesc<struct PartyNetRaisingStateMessage, 5, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, RaisingNetState>>;
+                                           NetHandledMessageDesc<NetMessageBodyDesc<struct PartyNetRaisingStateMessage, 5, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, RaisingNetState>, PartyReplicationClient>,
+                                           // 연결마다 그 플레이어가 보는 몫만 보낸다(월드 · 그 파티 · 그 개인)
+                                           NetHandledMessageDesc<NetMessageBodyDesc<struct GameFlagsStateMessage, 6, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, GameFlagsStateBody>, GameFlagsReplicationClient>>;
     };
 
     /** @brief 서버 쪽 — 들어오고 나간 연결과 요청을 쌓고, `update` 가 협동 파티에 적용하고 상태를 보냅니다. */

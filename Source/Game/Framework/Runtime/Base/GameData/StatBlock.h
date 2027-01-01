@@ -19,7 +19,6 @@ namespace sw
 {
     class Archive;
     class ValidationContext;
-    class XMLNode;
 
     /** @brief 이름 붙은 수치 하나입니다. */
     REFLECT()
@@ -62,12 +61,6 @@ namespace sw
         /** @brief @p cost 를 모두 낼 수 있으면 빼고 true, 하나라도 모자라면 아무것도 빼지 않고 false 입니다. */
         [[nodiscard]] bool trySpend( const StatBlock& cost );
 
-        /**
-         * @brief 노드의 속성을 능력치로 읽어 더합니다. 모두 유한한 숫자여야 합니다.
-         * @details 숫자가 아니거나 NaN · 무한이면 @p context 에 오류(`XMLFields.ValueUnreadable`)를 적고 그 속성은 더하지 않는다. 하나라도 틀리면 false 다.
-         *          `gold="1O"` 같은 오타를 건너뛰면 그 비용 · 보상이 말없이 0 이 된다(유니티 `ScriptableObject` 검증 · 언리얼 `UDataTable` 가져오기처럼 틀린 칸은 오류다).
-         */
-        [[nodiscard]] bool readAttributes( const XMLNode& node, ValidationContext& context );
         /**
          * @brief 이름이 모두 읽는 쪽이 아는 @p listName 안인지 봅니다. 모르는 이름마다 @p context 에 오류(`StatBlock.UnknownName`)를 적고 false 입니다. @p pOwnerName 은 이 블록을 적은 줄의 id 입니다.
          * @details 없는 이름은 0 이나 1 로 읽히므로 `might` 를 `migth` 로 적은 데이터는 말없이 아무 일도 하지 않는다. 한 읽는 쪽만 쓰는 표는 읽거나 시작할 때 이것으로 본다.

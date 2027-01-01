@@ -42,7 +42,7 @@ namespace sw
         float3 _position{};
         PROPERTY( Required )
         float3 _extent{};
-        PROPERTY( Required )
+        PROPERTY( Color, Required )
         float4 _color{};
 
         /** @brief 기록 @p entry 의 저장 꼴입니다(`makeEntry` 의 짝). */

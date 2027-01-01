@@ -106,19 +106,18 @@ namespace sw
      *          부모와의 길이를 맞추고, 충돌체 밖으로 밀어내고, 다시 길이를 맞춘다. 입자가 월드 공간이라 캐릭터가 움직이면 끝이 뒤처진다(관성).
      *          평면(2D)이면 입자를 루트를 지나는 평면에 둔다. 마지막으로 본을 루트부터 차례로 입자 쪽으로 돌린다.
      */
+    REFLECT( DevReflect )
     class SW_API RigSpringChain
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         RigSpringChain();
 
         /** @brief 상태를 버립니다(다음 시뮬레이션이 애니메이션 자세에서 시작). */
         void reset();
         /** @brief 입자 · 지난 루트의 월드 자리를 @p delta 만큼 옮깁니다(월드 원점 이동). 흔들림은 그대로 잇는다 — 옮기지 않으면 순간이동으로 읽어 자세로 되돌린다. */
         void applyWorldOffset( const float3& delta );
-        /** @brief 입자의 월드 위치입니다. */
-        const vector<float3>& getParticles() const { return _listPosition; }
-        /** @brief 지난 시뮬레이션의 애니메이션 자세(월드)입니다. 입자와의 차이가 흔들림이다(지글 감시 값 · 진단). */
-        const vector<float3>& getAnimatedPositions() const { return _listAnimated; }
         /** @brief 지난 스텝에서 가장 빨리 움직인 입자의 속도(m/s, 루트 제외)입니다. 시뮬레이션 상태가 없으면 0 입니다. */
         float32 computeMaxSpeed() const;
         /** @brief 입자가 애니메이션 자세에서 가장 멀리 벗어난 거리(m)입니다. 시뮬레이션 상태가 없으면 0 입니다. */
@@ -137,7 +136,8 @@ namespace sw
         void simulate( span<const uint32> listBone, const RigSpringSettings& settings, span<const RigSpringCollider> listCollider, const RigEvaluateContext& context );
 
     private:
-        vector<float3>  _listPosition;
+        PROPERTY( NoSave )
+        vector<float3>  _listPosition; ///< 입자의 월드 위치다. `_listAnimated` 와의 차이가 흔들림이다.
         vector<float3>  _listPreviousPosition;
         vector<float3>  _listAnimated; ///< 이번 프레임 애니메이션 자세다(월드).
         vector<float32> _listLength;   ///< 부모 입자까지의 길이다(애니메이션 자세에서 측정한다).

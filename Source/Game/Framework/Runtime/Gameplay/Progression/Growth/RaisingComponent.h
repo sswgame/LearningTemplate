@@ -23,6 +23,7 @@
 namespace sw
 {
     struct ItemDef;
+    class ValidationContext;
 
     /** @brief 활동 한 번의 결과입니다. */
     ENUM()
@@ -87,7 +88,7 @@ namespace sw
         hashed_string _fromForm{};
         PROPERTY( Required, Tooltip = "Condition (raisingStat(x) >= n, reputation(x), flags)", Meta = "NotLocalizable" )
         string _when{};
-        PROPERTY( Tooltip = "Progress flag set when reached (opens events and endings); empty is none" )
+        PROPERTY( FlagUse = "Set", Tooltip = "Progress flag set when reached (opens events and endings); empty is none" )
         FlagName _flag{};
     };
 
@@ -137,6 +138,7 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /** @brief 대상 하나의 능력치 가짓수 상한. `RaisingComponent` 가 지녀 넘는 것을 만들지 않으므로 복제는 전부를 싣습니다. */
         static constexpr uint32 kMaxStat = 32;
 
         PROPERTY( MaxCount = RaisingNetState::kMaxStat )
@@ -168,7 +170,7 @@ namespace sw
      *          주사위는 씨앗과 굴린 횟수로 정해 세이브를 다시 읽어도 같은 결과입니다(세이브 스컴 방지).
      *          넷 월드에서는 서버만 판정한다. 클라이언트의 `submitActivity` · `submitInherit` 는 요청을 쌓고, 협동 자리의 복제(`PartyNetSessionComponent`)가 서버에 보내고 상태를 돌려준다.
      */
-    REFLECT( Category = "Gameplay", DisplayName = "Raising", Tooltip = "Raise one character, companion, pet or creature over game days" )
+    REFLECT( Category = "Gameplay", DisplayName = "Raising", Tooltip = "Raise one character, companion, pet or creature over game days", ReadValidate = validateRead )
     class SW_GAME_API RaisingComponent : public Component
     {
     public:
@@ -211,7 +213,7 @@ namespace sw
         void takeOutgoing( vector<RaisingNetRequest>& outListRequest );
         /** @brief 서버: 클라이언트에 보낼 지금 상태입니다. */
         RaisingNetState makeNetState() const;
-        /** @brief 클라이언트: 서버의 상태로 바꿉니다. 어트리뷰트 · 형태 깃발 · 유대도 맞춥니다. */
+        /** @brief 클라이언트: 서버의 상태로 바꿉니다. 어트리뷰트 · 유대도 맞춥니다(형태 플래그는 서버만 쓴다). */
         void applyNetState( const RaisingNetState& state );
         /** @brief @p leader 와 같은 정의(활동 · 형태 · 규칙 값)로 엽니다. 기른 상태는 옮기지 않습니다. 접속이 세운 플레이어의 것을 열 때 씁니다. */
         void initializeLike( const RaisingComponent& leader );
@@ -236,6 +238,9 @@ namespace sw
         /** @brief `ComponentStateCodec` 계약입니다. */
         SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
+        /** @brief 읽기 검사 — 활동이 올리는 능력치 가짓수가 `RaisingNetState::kMaxStat` 을 넘는 데이터를 거절합니다. */
+        void validateRead( ValidationContext& context ) const;
+
     private:
         bool hasAuthority() const;
         /** @brief 활동 · 형태의 조건 글을 컴파일합니다. */
@@ -257,9 +262,10 @@ namespace sw
         /**
          * @brief 이 대상과 @p partner 의 능력치를 물려받은 다음 세대로 바꿉니다(몬스터 랜처 · 우마무스메의 계승).
          * @details 능력치는 두 부모 평균의 `_inheritPercent` % 에 0 ~ `_inheritSpread` 를 더한 값이고, 형태 · 피로 · 일정은 처음으로 돌아갑니다.
+         * @return 두 부모의 능력치를 합친 가짓수가 `RaisingNetState::kMaxStat` 을 넘으면 아무것도 바꾸지 않고 false 입니다.
          */
-        FUNCTION( TestCallable )
-        void inheritFrom( const RaisingComponent& partner );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool inheritFrom( const RaisingComponent& partner );
 
     private:
         PROPERTY( Category = "Raising", DisplayName = "Activities" )
@@ -283,7 +289,7 @@ namespace sw
 
         PROPERTY( RuntimeState, Min = 0, Max = 100 )
         int32 _fatigue{ 0 };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, MaxCount = RaisingNetState::kMaxStat )
         vector<RaisingStatValue> _listStat{};
         PROPERTY( RuntimeState )
         hashed_string _form{};

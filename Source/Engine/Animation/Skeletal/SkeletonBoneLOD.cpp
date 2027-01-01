@@ -9,7 +9,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
@@ -326,22 +325,6 @@ namespace sw
     string SkeletonBoneLOD::makePathForSkeleton( string_view skeletonPath )
     {
         return Skeleton::makeSidePath( skeletonPath, kExtension );
-    }
-
-    void SkeletonBoneLOD::makeSkeletonCandidatePaths( string_view boneLODPath, string& outImportedPath, string& outSiblingPath )
-    {
-        outImportedPath.clear();
-        outSiblingPath.clear();
-        if ( StringUtil::endsWith( boneLODPath, kExtension ) == false )
-            return;
-        const string_view                        stemPath = boneLODPath.substr( 0, boneLODPath.size() - kExtension.size() );
-        const string_view                        stem     = PathUtil::getFileNamePart( stemPath );
-        StringBuilder<constant::buffer::kMax256> importedPath;
-        importedPath.appendFormat( "%#/%#%#", stemPath, stem, Skeleton::kExtension );
-        outImportedPath.assign( importedPath.view() ); // 임포트한 스켈레톤은 옆 폴더에 있다(`Skeleton::makeSidePath` 의 거꾸로)
-        StringBuilder<constant::buffer::kMax256> siblingPath;
-        siblingPath.appendFormat( "%#%#", stemPath, Skeleton::kExtension );
-        outSiblingPath.assign( siblingPath.view() );
     }
 
     SW_DATA_INHERITANCE_SCHEMA( SkeletonBoneLOD, &SkeletonBoneLODInternal::makeInheritanceSchema );

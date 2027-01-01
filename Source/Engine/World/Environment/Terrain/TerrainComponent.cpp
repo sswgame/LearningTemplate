@@ -14,8 +14,10 @@
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
@@ -133,14 +135,30 @@ namespace sw
              */
             static void contributeNavGeometry( const Component& component, uint8 area, NavMeshGeometry& outGeometry )
             {
+                /** @brief 높이장 모양의 사본입니다. 높이 편집이 샘플을 제자리에서 바꾸므로 워커가 컴포넌트의 것을 읽을 수 없다. */
+                struct HeightfieldInput final : NavGeometryInput
+                {
+                    TerrainHeightfield _heightfield;
+                    hashed_string      _ownerName;
+                    uint8              _area{ 0 };
+
+                    void addTo( NavMeshGeometry& inoutGeometry ) const override
+                    {
+                        const vector<uint8>& listHoleCell = _heightfield.getHoleCells();
+                        const bool           bAdded       = inoutGeometry.addHeightfield( _heightfield.getHeightSamples().data(), _heightfield.getResolution(), _heightfield.getOrigin(),
+                                                                                          _heightfield.getCellSize(), listHoleCell.empty() ? nullptr : listHoleCell.data(), _area );
+                        if ( bAdded == false )
+                            NavMeshGeometry::reportLeftOut( _ownerName.view(), "terrain heightfield" );
+                    }
+                };
                 const TerrainHeightfield& heightfield = static_cast<const TerrainComponent&>( component ).getHeightfield();
                 if ( heightfield.isValid() == false )
                     return;
-                const vector<uint8>& listHoleCell = heightfield.getHoleCells();
-                const bool           bAdded       = outGeometry.addHeightfield( heightfield.getHeightSamples().data(), heightfield.getResolution(), heightfield.getOrigin(), heightfield.getCellSize(),
-                                                                                listHoleCell.empty() ? nullptr : listHoleCell.data(), area );
-                if ( bAdded == false )
-                    NavMeshGeometry::reportLeftOut( component.getOwnerName().view(), "terrain heightfield" );
+                const shared_ptr<HeightfieldInput> input = make_shared<HeightfieldInput>();
+                input->_heightfield.copyShape( heightfield );
+                input->_ownerName = component.getOwnerName();
+                input->_area      = area;
+                outGeometry.queueInput( input );
             }
         };
     } // namespace
@@ -327,6 +345,8 @@ namespace sw
             (void)reloadTerrain(); // 실패는 안에서 알린다. 그리지 않을 뿐이다.
             return;
         }
+        if ( CookJob::needsCallingThreadRead() )
+            return; // 쿠킹은 읽은 파일을 이 스레드의 작업에 입력으로 적는다 — 워커에 넘기지 않고 `onPostLoad` 가 그 자리에서 읽는다
         // 로드한 지형은 `onPostLoad` 가 한 번 짓는다. 같은 씬의 나머지를 등록하는 동안 워커가 파일을 읽어 둔다.
         _pAssetRead = make_unique<AssetRead>();
         _pAssetRead->_job.launch( [this]( AssetRead::Input& outInput, AssetRead::Output& )
@@ -470,7 +490,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "Terrain.NoRebuildBudget", "Terrain: the scene has no EngineConfig (_terrain._maxChunkMeshRebuildsPerFrame) - the written chunks keep their old mesh" );
             return;
         }
-        (void)rebuildStaleChunkMeshes( pConfig->_terrain._maxChunkMeshRebuildsPerFrame );
+        (void)rebuildStaleChunkMeshes( FrameCountLimit::fromCount( pConfig->_terrain._maxChunkMeshRebuildsPerFrame ).getMaxCount() );
     }
 
     uint32 TerrainComponent::rebuildStaleChunkMeshes( uint32 maxCount )

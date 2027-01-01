@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  낚시 대회(Game_Fishing)의 지는 판 — 사람이 아무것도 누르지 않는 동안 상대 셋이 낚고, 3 분이 다하면 진다.
+  감시 값: Fishing.Phase(FishingPhase 이름) · .Weight(키는 참가자 번호) · .Placement.
+  실행: App -scenario=dev/game/automation/fishing_match/fishing_match_lose.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.fishing_match.fishing_match_lose" fixedDelta="0.0166667" timeoutFrames="13000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="fishingmatch"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Fishing.Phase" is="Idle" timeoutFrames="120"/>
+	<WaitUntil watch="Fishing.Weight" key="1" atLeast="1" timeoutFrames="7200"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="11400"/>
+	<Expect watch="Fishing.Weight" key="0" equals="0"/>
+	<Expect watch="Fishing.Placement" equals="4"/>
+	<Pass/>
+</Scenario>

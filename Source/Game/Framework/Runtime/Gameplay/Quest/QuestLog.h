@@ -122,6 +122,11 @@ namespace sw
         explicit QuestLog( const QuestCatalog& catalog );
         /** @brief 보상 동작(`<Reward><Action>`)이 쓸 문맥입니다. 값을 복사합니다. 주지 않으면 세계 칸이 없어 동작이 실패합니다. */
         void setActionContext( const GameplayContext& context ) { _actionWorld = context; }
+        /**
+         * @brief 이 일지가 보상을 정하는 월드의 것인지입니다(`GameplayAuthority::Server`, 기본은 참). 거짓이면 동작의 실패를 경고하지 않습니다.
+         * @details 넷 클라이언트의 일지도 같은 진행을 함께 센다. 서버만 하는 동작(`flag.set` · 저장 · 연출)은 거기서 실패를 돌려주는 것이 정해진 답이고, 데이터의 잘못은 서버의 일지가 알린다.
+         */
+        void setDecidesRewards( bool bDecides ) { _bDecidesRewards = bDecides ? SW_TRUE : SW_FALSE; }
 
         QuestStartResult evaluateStart( const hashed_string& questID, int32 level ) const;
         QuestStartResult start( const hashed_string& questID, int32 level );
@@ -215,5 +220,7 @@ namespace sw
         const QuestCatalog*            _pCatalog; ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         PROPERTY( NoSave )
         GameplayContext _actionWorld;
+        PROPERTY( NoSave )
+        uint8 _bDecidesRewards;
     };
 } // namespace sw

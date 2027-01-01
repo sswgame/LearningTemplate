@@ -116,6 +116,9 @@ namespace sw::editor
             static void gather( ViewState& outState );
         };
 
+        /** @brief 메시 변형 모드의 id 입니다(모드 등록 줄 · 명령 · 키 범위가 함께 쓴다). 패널이 대상을 고르면 이 모드가 켜진다. */
+        static constexpr const utf8* kModeID = "viewport.mode.mesh_modifiers";
+
         MeshModifierHandle    _handle{};
         Ray                   _ray{};
         int32                 _modifierIndex{ constant::InvalidIndex::kInt32 };

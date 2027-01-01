@@ -268,17 +268,17 @@ namespace sw
         float32 _sprintSpeedScale{ 1.5f };
         PROPERTY( RuntimeState )
         float32 _moveSpeedScale{ 1.0f };
-        PROPERTY( Category = "Player", DisplayName = "Use Radius", Tooltip = "How near a beacon or camp the use command reaches", Min = 0.1, Units = m )
+        PROPERTY( Category = "Player", DisplayName = "Use Radius", Tooltip = "How near a beacon or camp the use command reaches", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _useRadius{ 1.5f };
         PROPERTY( Category = "Player", DisplayName = "Vitals" )
         AdventureVitalsRules _vitalsSettings{};
-        PROPERTY( Category = "Player", DisplayName = "Fall Flag", Tooltip = "Flag that goes up by one each time the player falls; empty counts nothing (a Match Goal Game Mode can lose on it)" )
+        PROPERTY( FlagUse = "Set", Category = "Player", DisplayName = "Fall Flag", Tooltip = "Flag that goes up by one each time the player falls; empty counts nothing (a Match Goal Game Mode can lose on it)" )
         FlagName _fallFlag{};
         PROPERTY( Required, Category = "Cooking", DisplayName = "Guard Effect", Tooltip = "Dish effect id (*.cooking.xml) that lowers the damage the player takes by its tier, down to one quarter heart" )
         hashed_string _guardEffect{};
-        PROPERTY( Required, Category = "Elements", DisplayName = "Grass Min", Tooltip = "Plane corner (x, z) of the grass patch a spark sets on fire", Units = m )
+        PROPERTY( Required, Category = "Elements", DisplayName = "Grass Min", Tooltip = "Plane corner (x, z) of the grass patch a spark sets on fire", Units = m, Meta = "Shape=None" )
         float2 _grassMin{};
-        PROPERTY( Required, Category = "Elements", DisplayName = "Grass Max", Tooltip = "Opposite plane corner of the grass patch; its size is a whole number of cells", Units = m )
+        PROPERTY( Required, Category = "Elements", DisplayName = "Grass Max", Tooltip = "Opposite plane corner of the grass patch; its size is a whole number of cells", Units = m, Meta = "Shape=None" )
         float2 _grassMax{};
         PROPERTY( Category = "Elements", DisplayName = "Cell Size", Min = 0.1, Units = m )
         float32 _elementCellSize{ 1.0f };
@@ -292,9 +292,9 @@ namespace sw
         int32 _burnQuarters{ 1 };
         PROPERTY( Category = "Relics", DisplayName = "Relic Rules" )
         AdventureRelicRules _relicRules{};
-        PROPERTY( Category = "Relics", DisplayName = "Water Min", Tooltip = "Plane corner (x, z) of the pond ice pillars rise from; equal corners mean no water", Units = m )
+        PROPERTY( Category = "Relics", DisplayName = "Water Min", Tooltip = "Plane corner (x, z) of the pond ice pillars rise from; equal corners mean no water", Units = m, Meta = "Shape=None" )
         float2 _waterMin{ 0.0f, 0.0f };
-        PROPERTY( Category = "Relics", DisplayName = "Water Max", Tooltip = "Opposite corner of the pond", Units = m )
+        PROPERTY( Category = "Relics", DisplayName = "Water Max", Tooltip = "Opposite corner of the pond", Units = m, Meta = "Shape=None" )
         float2 _waterMax{ 0.0f, 0.0f };
         PROPERTY( Category = "Shadow World", DisplayName = "Shadow World Rules", Tooltip = "Portals, lamps and one-layer walls of the light and shadow worlds; no portals means the mirror does nothing" )
         AdventureShadowWorldRules _shadowRules{};

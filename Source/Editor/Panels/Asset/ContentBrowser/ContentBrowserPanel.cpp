@@ -196,7 +196,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( ContentBrowserPanel, ContentBrowserPanel::kPanelID, EditorPanelCategory::Core, ContentBrowser );
+    SW_EDITOR_PANEL( ContentBrowserPanel, "Content Browser", "Browses, imports and organizes the content files", EditorPanelCategory::Core, 60, SW_EDITOR_ICON_NAME( "Folder" ) );
     // 콘텐츠 브라우저 감시 값은 닫힌 창도 읽는다 — 목록 · 색인 · 컬렉션은 창을 닫아도 남는다.
     SW_AUTOMATION_ANY_PANEL_WATCH( editorContentGameRootCount, "Editor.ContentGameRootCount", "Game pack roots the Content Browser lists (the active game's packs, shared packs not counted)",
                                    ContentBrowserPanel, &ContentBrowserPanel::getGameRootCount, Simulation );
@@ -903,6 +903,14 @@ namespace sw::editor
         // 이번 그리기에서 처음 보인 카드도 센다 — 렌더는 다음 프레임의 `update` 가 시작하므로 그 프레임이 와야 한다.
         if ( _renderedThumbnailCache.hasPendingJobs() )
             requestAnimationFrame();
+    }
+
+    bool ContentBrowserPanel::canDeferRefresh() const
+    {
+        float2     position{};
+        const bool bLoading  = _thumbnailCache.hasPendingLoads() || _renderedThumbnailCache.hasPendingJobs();
+        const bool bFileDrop = EditorFileDrop::tryGetHover( position ) || EditorFileDrop::peekDrop( position );
+        return bLoading == false && bFileDrop == false;
     }
 
     void ContentBrowserPanel::drawToolbar()

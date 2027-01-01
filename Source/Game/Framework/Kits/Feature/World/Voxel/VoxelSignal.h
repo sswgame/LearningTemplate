@@ -13,6 +13,8 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class VoxelWorld;
@@ -22,9 +24,11 @@ namespace sw
      * @brief 놓인 회로 블록의 좌표를 들고, 걸음마다 이웃 관계에서 `Gimmick` 회로(스위치 · 감지기 = Trigger, 전선 묶음 = Or)를 만들어 값을 정합니다.
      * @details 끈끈이 피스톤은 켜지면 위의 블록을 한 칸 밀어 올리고 꺼지면 당깁니다. 언리얼 · 마인크래프트처럼 신호에 감쇠나 지연은 두지 않습니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API VoxelSignal
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kStateFormat{ "VXSG" };
 
         VoxelSignal();

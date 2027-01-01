@@ -1,5 +1,6 @@
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="Conquest Map Editor" text="征服マップエディター" sourceHash="0f6d6961f3e0475a" />
 		<entry key="EdConquestMap.NoFileHint"
 		       text="Open... で征服データファイル(*.conquest.xml)を開くと、拠点を編集できます。"
 		       sourceHash="c4a15cc03688fa7d" />
@@ -9,5 +10,8 @@
 		<entry key="EdConquestMap.OwnerEnemy" text="敵の拠点" sourceHash="ccdb5016dda076e4" />
 		<entry key="EdConquestMap.OwnerNeutral" text="中立の拠点" sourceHash="c3e93c5b2fd1e0d8" />
 		<entry key="EdConquestMap.OwnerPlayer" text="プレイヤーの拠点" sourceHash="2141f526a5c2ae7d" />
+		<entry key="Edits the bases and routes of a conquest map"
+		       text="征服マップの拠点とルートを編集します"
+		       sourceHash="3660cd8264a38eae" />
 	</entries>
 </TranslationTable>

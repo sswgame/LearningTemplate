@@ -45,12 +45,12 @@ namespace sw::editor
         /** @brief 월드 셀 창을 만듭니다(닫힌 채 시작한다). */
         StreamingCellsPanel();
 
-        const utf8* getPanelTitle() const override { return "Streaming Cells"; }
         /** @brief 마지막으로 그린 셀 줄 수입니다(나눠 보기 전에는 0). */
         size_t getCellRowCount() const { return _viewState._listCell.size(); }
 
     protected:
         void drawContent() override;
+        bool canDeferRefresh() const override { return true; }
 
     private:
         /** @brief 셀을 넘는 참조 표 — 줄을 누르면 가리키는 쪽 오브젝트를 고른다. */
@@ -63,7 +63,7 @@ namespace sw::editor
         StreamingCellsViewModel::State _viewState; ///< 프레임마다 `gather` 가 채운다
     };
 
-    SW_EDITOR_PANEL( StreamingCellsPanel, StreamingCellsPanel::kPanelID, EditorPanelCategory::Tool, StreamingCells );
+    SW_EDITOR_PANEL( StreamingCellsPanel, "Streaming Cells", "Shows how the scene splits into streaming cells and which references cross them", EditorPanelCategory::Level, 470, SW_EDITOR_ICON_NAME( "Grid" ) );
     SW_AUTOMATION_PANEL_WATCH( editorWorldCellRows, "Editor.WorldCellRows", "Cell rows the Streaming Cells panel lists (0 before Preview Split; fails while the panel is closed)", StreamingCellsPanel, &StreamingCellsPanel::getCellRowCount,
                                Simulation );
 

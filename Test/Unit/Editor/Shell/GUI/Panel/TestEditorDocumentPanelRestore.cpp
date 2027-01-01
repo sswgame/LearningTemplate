@@ -104,9 +104,9 @@ namespace
             , _text{ "live" }
             , _bRejectApply{ SW_FALSE }
         {
+            setPanelTitle( "State Restore Probe" );
         }
 
-        const utf8*   getPanelTitle() const override { return "State Restore Probe"; }
         void          setRejectApply( bool bReject ) { _bRejectApply = bReject ? SW_TRUE : SW_FALSE; }
         const string& getText() const { return _text; }
         void          collectFilesToSave( vector<DiskPath>& outListPath ) const override { outListPath.push_back( _file ); }

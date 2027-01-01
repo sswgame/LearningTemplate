@@ -816,9 +816,9 @@ namespace sw
         Internal::SeverPieces pieces;
         Internal::appendSide( *mesh, cut, true, pieces._listVertex, pieces._listSkin );
         SeveredPiece piece;
-        piece._region      = request._region;
-        piece._listPalette = pUnit->getSkinPalette();
-        piece._unitWorld   = pUnit->getWorldMatrix();
+        piece._region = request._region;
+        pUnit->computeSkinPalette( piece._listPalette );
+        piece._unitWorld = pUnit->getWorldMatrix();
         PhysicsShapeDesc3D hull;
         piece._center        = Internal::poseAndCenterPiece( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), pieces._listVertex, pieces._listSkin, piece._listPalette, piece._unitWorld, hull );
         piece._listHullPoint = std::move( hull._listPoint );

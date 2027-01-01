@@ -163,8 +163,8 @@ namespace sw
         [[nodiscard]] bool cookBinaryTable( string_view languageCode, vector<uint8>& outBytes ) const;
 
         /**
-         * @brief 게임 프로젝트를 로드하고(앞의 게임 프로젝트는 언로드합니다) 활성 언어와 폴백 언어를 정합니다. 순서는 명령줄 `-lang`, @p defaultLanguage, 폴백, 아무 언어입니다.
-         *        그 프로젝트가 이미 올라 있고 파일이 그대로면 다시 읽지 않습니다(게임 다시 시작).
+         * @brief 게임 프로젝트를 로드하고(앞의 게임 프로젝트는 언로드합니다) 기본 언어 · 활성 언어 · 폴백 언어를 정합니다. 기본 언어의 순서는 명령줄 `-lang`, @p defaultLanguage, 폴백, 아무 언어입니다.
+         *        활성 언어는 사용자가 고른 언어(`setUserLanguage`)가 있으면 그것이고 없으면 기본 언어입니다. 그 프로젝트가 이미 올라 있고 파일이 그대로면 다시 읽지 않습니다(게임 다시 시작).
          * @return 프로젝트가 올라 있으면 true 입니다.
          * @details 언어 기본값은 코드에 두지 않는다 — 게임은 `GameSettings` 의 기본 · 폴백 언어를 넘긴다.
          */
@@ -183,6 +183,11 @@ namespace sw
          *          사용자가 고른 언어(`setCurrentLanguage`)는 이 값을 바꾸지 않는다 — 고른 언어가 기본으로 굳으면 "게임 기본" 이 그 언어로 남는다.
          */
         string getStartupLanguage() const;
+        /**
+         * @brief 사용자 설정이 고른 언어를 적습니다(빈 값은 "게임 기본"). 지금 언어는 바꾸지 않고, 다음 `initialize` 가 처음부터 이 언어로 섭니다.
+         * @details 프로젝트가 올라 있지 않아 그 언어가 아직 없을 때(기동 적용)에도 적는다.
+         */
+        void setUserLanguage( string_view languageCode );
         /** @brief 그 언어의 텍스트(원문, 번역, 낱개 테이블, 의사 문화권)가 있는지 확인합니다. */
         bool hasLanguage( string_view languageCode ) const;
         /** @brief 고를 수 있는 언어 코드입니다(사전 순). 의사 문화권은 Dev 빌드에서만 들어 있습니다. */
@@ -271,22 +276,24 @@ namespace sw
     private:
         PROPERTY( NoSave ) ///< 테스트가 잠금을 쥐고 올린 프로젝트를 읽는다(개발 구성 칸)
         mutable spin_lock _mutex;
+        /// @brief 엔진 서비스로 선 관리자입니다. 따로 지은 관리자(에디터 UI 미리보기 · 도구 · 테스트)가 언어를 바꿔도 엔진 전체의 에셋 조건은 바뀌지 않는다.
+        uint8                  _bEngineInstance         : 1;
+        uint8                  _bModuleProjectsSynced   : 1; ///< `syncModuleProjects` 가 한 번이라도 맞췄다
+        uint8                  _bModuleProjectsComplete : 1; ///< 그 맞추기에서 올리지 못한 등록이 없었다(같은 번호로 다시 부르면 이 결과를 돌려준다 — 오류 로그가 프레임마다 나지 않게)
+        [[maybe_unused]] uint8 _reserved                : 5;
         PROPERTY( NoSave )
         LocalizationProjectSet _projects SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
-        LocalizationLookup _lookup   SW_GUARDED_BY( _mutex );
-        string _startupLanguage      SW_GUARDED_BY( _mutex ); ///< `initialize` 가 고른 게임 기본 언어(`getStartupLanguage`)
+        LocalizationLookup _lookup SW_GUARDED_BY( _mutex );
+        string _startupLanguage    SW_GUARDED_BY( _mutex ); ///< `initialize` 가 고른 게임 기본 언어(`getStartupLanguage`)
+        PROPERTY( NoSave )
+        string _userLanguage         SW_GUARDED_BY( _mutex ); ///< 사용자가 고른 언어(`setUserLanguage`). 비면 게임 기본이다
         TimeZoneTable _timeZoneTable SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
         mutable MissingKeyTracker _missingKeys; ///< 지금까지 빠진 키(시나리오 로그 판정과 테스트가 읽는다). 자기 잠금을 가진다 — 조회(const)가 적는다. 게임을 시작할 때 비운다(`resetGameInstanceState`)
 
         atomic<uint32> _textRevision;
         uint32         _syncedModuleProjectGeneration; ///< 마지막 `syncModuleProjects` 가 본 등록 목록의 번호입니다(맞추는 스레드 하나만 읽고 쓴다)
-        /// @brief 엔진 서비스로 선 관리자입니다. 따로 지은 관리자(에디터 UI 미리보기 · 도구 · 테스트)가 언어를 바꿔도 엔진 전체의 에셋 조건은 바뀌지 않는다.
-        uint8                  _bEngineInstance         : 1;
-        uint8                  _bModuleProjectsSynced   : 1; ///< `syncModuleProjects` 가 한 번이라도 맞췄다
-        uint8                  _bModuleProjectsComplete : 1; ///< 그 맞추기에서 올리지 못한 등록이 없었다(같은 번호로 다시 부르면 이 결과를 돌려준다 — 오류 로그가 프레임마다 나지 않게)
-        [[maybe_unused]] uint8 _reserved                : 5;
         /** @brief 텍스트 바뀜 콜백입니다(`registerLanguageChangedCallback`). 자기 잠금을 가진 스레드 안전 멀티캐스트라 `_mutex` 밖에서 부른다. */
         MulticastDelegate<void( string_view, string_view ), mutex> _onLanguageChanged;
 

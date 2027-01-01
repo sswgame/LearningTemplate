@@ -12,6 +12,8 @@
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
+#include "Engine/Diagnostics/Observability/IStateChangeListener.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -51,6 +53,7 @@ namespace sw
 
     MaterialParameterCollection::MaterialParameterCollection( const MaterialParameterCollectionDef& desc )
         : _listEntry{}
+        , _assetName{}
         , _generation{ 1u }
     {
         assignEntries( desc );
@@ -71,7 +74,9 @@ namespace sw
         MaterialParameterCollectionDef desc;
         if ( ReflectedXMLFile::loadAsset( assetID, desc ) == false )
             return nullptr;
-        return sw::make_shared<MaterialParameterCollection>( std::move( desc ) );
+        shared_ptr<MaterialParameterCollection> collection = sw::make_shared<MaterialParameterCollection>( std::move( desc ) );
+        collection->_assetName                             = string( assetID.view() );
+        return collection;
     }
 
     bool MaterialParameterCollection::reloadFromAsset( const AssetID& assetID )
@@ -118,11 +123,13 @@ namespace sw
         Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _listEntry, name );
         if ( pEntry == nullptr )
         {
-            SW_LOG_ERROR_ID( "MaterialParameterCollection.UnknownParameter", "Material parameter collection has no parameter '%#'", name.c_str() );
+            SW_LOG_ERROR_ID( "MaterialParameterCollection.UnknownParameter", "Material parameter collection '%#' has no parameter '%#'", _assetName, name.c_str() );
             return false;
         }
         if ( MaterialParameterCollectionInternal::isSameValue( pEntry->_value, value ) == false )
         {
+            const ScopedStateChange change( StateChangeType::Parameter, this, _assetName, name, [pEntry]
+            { return MaterialPacking::formatFloats( pEntry->_value.data(), 4 ); } );
             pEntry->_value = value;
             if ( pEntry->_global != MaterialGlobalSlot::None )
                 return true;             // 전역 값은 프레임 상수로 간다 — 다시 볼 머티리얼이 없다

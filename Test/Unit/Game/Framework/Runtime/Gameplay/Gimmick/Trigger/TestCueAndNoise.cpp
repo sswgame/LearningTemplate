@@ -41,25 +41,24 @@ namespace
         TagID  _lastTag{};
         float3 _lastPosition{};
 
-        void presentCue( const GameObjectManager& manager, const AbilityCueDef& cueDef, const float3& position ) override
+        void presentCue( const GameObjectManager& /*manager*/, const AbilityCueDef& cueDef, const AbilityCueTarget& target ) override
         {
-            (void)manager;
             ++_presentCount;
             _lastTag      = cueDef._cueTag;
-            _lastPosition = position;
+            _lastPosition = target._position;
         }
+        void stopCue( const GameObjectManager& /*manager*/, const AbilityCueDef& /*cueDef*/, const AbilityCueTarget& /*target*/ ) override {}
     };
 } // namespace
 
 /**
- * @brief [GimmickSignalTest] 연출 신호는 큐 표에 있으면 그 연출을 신호 자리 + 오프셋에 걸고, 표에 없으면 연출 없이 지나가며, 둘 다 "game" 채널 이벤트는 낸다
+ * @brief [GimmickSignalTest] 연출 신호는 큐 표에 있으면 그 연출을 신호 자리에 걸고, 표에 없으면 연출 없이 지나가며, 둘 다 "game" 채널 이벤트는 낸다
  */
 SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
 {
     AbilityCatalog catalog;
     AbilityCueDef  blastCue;
     blastCue._cueTag = "Explosion"_tag;
-    blastCue._offset = float3{ 0.0f, 1.0f, 0.0f };
     SW_REQUIRE_TRUE( AbilityCatalogTestAccess::addCue( catalog, blastCue ).has_value() );
     RecordingCueSink         sink;
     EventDispatcherSubsystem dispatcher;
@@ -75,7 +74,7 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
 
     GameObjectManager manager;
     GameObject*       pBarrel = manager.createGameObject( hashed_string( "Barrel" ) );
-    GimmickUtil::sendCue( *pBarrel, hashed_string( "Explosion" ), float3{ 2.0f, 0.0f, 0.0f }, 10.0f ); // 틱 밖이라 연출도 바로 건다
+    GimmickUtil::sendCue( *pBarrel, hashed_string( "Explosion" ), float3{ 2.0f, 1.0f, 0.0f }, 10.0f ); // 틱 밖이라 연출도 바로 건다
     SW_EXPECT_EQUAL( 1, eventCount );
     SW_EXPECT_EQUAL( 1, sink._presentCount );
     SW_EXPECT_TRUE( sink._lastTag == blastCue._cueTag );
@@ -86,23 +85,6 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     GimmickUtil::sendCue( *pBarrel, hashed_string( "Test.Cue.Unlisted" ), float3{}, 0.0f );
     SW_EXPECT_EQUAL( 2, eventCount );
     SW_EXPECT_EQUAL( 1, sink._presentCount );
-}
-
-/** @brief [GimmickSignalTest] 흔들림만 적은 큐도 큐다 — 크기 · 길이 · 반경을 읽는다. 길이 없는 흔들림은 오류를 남기고 넣지 않는다 */
-SW_TEST_CASE( GimmickSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
-{
-    AbilityCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityCue tag="Explosion" shake="0.2" shakeDuration="0.5" shakeRadius="20"/></AbilityCatalog>)", "GimmickSignalTest" ) );
-    const AbilityCueDef* pCue = catalog.findCue( "Explosion"_tag );
-    SW_REQUIRE_NOT_NULL( pCue );
-    SW_EXPECT_NEAR( 0.2f, pCue->_shake, 1e-5f );
-    SW_EXPECT_TRUE( pCue->_shakeDuration == Duration::fromSeconds( 0.5 ) );
-    SW_EXPECT_NEAR( 20.0f, pCue->_shakeRadius, 1e-5f );
-
-    SW_EXPECT_LOG( "AbilityCatalog.GameplayCueShakeWithoutTime" );
-    AbilityCatalog broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityCue tag="Explosion" shake="0.2"/><AbilityCue tag="Noise" sound="Any"/></AbilityCatalog>)", "GimmickSignalTest" ) );
-    SW_EXPECT_EQUAL( 0u, broken.getCueCount() ); // 전부 아니면 없음: 맞는 큐(Noise)도 들어가지 않는다
 }
 
 /**

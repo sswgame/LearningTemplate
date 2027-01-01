@@ -289,18 +289,17 @@ SW_TEST_CASE_F( RigIKTest, NodeFadesOutAboveMaxLODAndBackIn )
     farState._lodGrade         = 1;
     setBone( kGoal, float3{ -0.2f, 0.3f, 0.3f } );
     run( nullptr, 0.05f, nearState );
-    SW_EXPECT_NEAR( _instance.getNodeLODWeight( 0 ), 1.0f, 0.0f );
+    SW_EXPECT_NEAR( _instance.computeNodeWeight( 0 ), 1.0f, 0.0f ); // 노드 가중치 1 · 커브 · 슬롯 없음이라 이 값이 LOD 가중치다
     SW_EXPECT_NEAR( ( position( kFootL ) - position( kGoal ) ).getLength(), 0.0f, 1.0e-3f );
 
     run( nullptr, 0.05f, farState );
     run( nullptr, 0.05f, farState );
-    SW_EXPECT_NEAR( _instance.getNodeLODWeight( 0 ), 0.5f, 1.0e-5f );
     SW_EXPECT_NEAR( _instance.computeNodeWeight( 0 ), 0.5f, 1.0e-5f );
     run( nullptr, 0.05f, nearState ); // 도중에 다시 켠다 — 0.5 에서 이어 오른다
-    SW_EXPECT_NEAR( _instance.getNodeLODWeight( 0 ), 0.75f, 1.0e-5f );
+    SW_EXPECT_NEAR( _instance.computeNodeWeight( 0 ), 0.75f, 1.0e-5f );
 
     run( nullptr, 1.0f, farState );
-    SW_EXPECT_NEAR( _instance.getNodeLODWeight( 0 ), 0.0f, 0.0f );
+    SW_EXPECT_NEAR( _instance.computeNodeWeight( 0 ), 0.0f, 0.0f );
     SW_EXPECT_FALSE( _instance.canWritePose() );
     const uint64 evaluationCount = RigInstanceTestAccess::getEvaluationCount( _instance );
     _pose.setToReference( _skeleton );
@@ -310,7 +309,7 @@ SW_TEST_CASE_F( RigIKTest, NodeFadesOutAboveMaxLODAndBackIn )
     SW_EXPECT_NEAR( position( kFootL )._y, 0.1f, 1.0e-4f );                                     // 포즈를 건드리지 않았다
 
     run( nullptr, 0.05f, nearState );
-    SW_EXPECT_NEAR( _instance.getNodeLODWeight( 0 ), 0.25f, 1.0e-5f );
+    SW_EXPECT_NEAR( _instance.computeNodeWeight( 0 ), 0.25f, 1.0e-5f );
     SW_EXPECT_TRUE( _instance.canWritePose() );
 }
 

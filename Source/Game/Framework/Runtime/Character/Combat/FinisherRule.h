@@ -18,7 +18,7 @@ namespace sw
 
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "An enemy at or below this health ratio can be finished" )
         float32 _healthRatio{ 0.25f };
-        PROPERTY( Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _range{ 2.0f };
         PROPERTY( Min = 0.0, Tooltip = "Health restored by a finisher performed while enraged" )
         float32 _enragedHeal{ 25.0f };

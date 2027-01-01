@@ -137,12 +137,20 @@ namespace sw
             fresh._content = pRead->_database._content; // 베낀다 — 쥐어 둔 것은 읽은 그대로 남아 다음 인스턴스가 다시 받는다
         else
             fresh._content._loadIssues.addError( "Appearance.FolderNotRetained", "%#: 외형 폴더를 읽은 결과를 공유 캐시에서 받지 못했습니다", folder );
+        // 피팅 표는 검사(`collectBodyRegions`)가 읽으므로 검사 앞에서 쥔다 — `load` 만 하면 바로 놓여 게임을 시작할 때마다 게임 스레드에서 다시 읽는다.
+        vector<shared_ptr<const void>> listHeldAsset;
+        for ( const ItemVisualDef& visual : fresh._content._visuals.getVisuals() )
+        {
+            for ( const AppearancePartDef& part : visual._listPart )
+            {
+                AppearanceDatabaseInternal::holdAsset( part._fitTables, listHeldAsset );
+            }
+        }
         if ( applyLoaded( fresh, pRead != nullptr && pRead->_bRead, itemCatalog ) == false )
             return false;
         // 조립은 소켓 · 체형 축 표와 스켈레톤 · 리그 · 스프라이트 클립을 처음 쓰는 자리에서 읽는다(`AppearanceSocketSetCache` · `BodyShape::evaluate` · 컴포넌트의 경로 칸).
         // 게임이 시작할 때 읽어 이 데이터가 쥔다 — 플레이 중 첫 차림이 게임 스레드에서 읽지 않는다. 읽지 못한 것은 로더가 알린다.
         // 공유 캐시의 쥐기에만 맡기지 않는다 — 태그 · 층 바뀜과 도메인 떼기가 그것을 통째로 놓고(`dropRetention`), 남이 먼저 쥔 값은 처음부터 쥐지 않는다.
-        vector<shared_ptr<const void>> listHeldAsset;
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
         {
             for ( const AppearancePartDef& part : visual._listPart )
@@ -698,6 +706,25 @@ namespace sw
         }
     }
 
+    void AppearanceDatabase::validateAdultContent( const CharacterAppearanceDef& merged, string_view where )
+    {
+        const CharacterBodyProfileDef* pProfile = merged._bodyProfile.empty() ? nullptr : _content._bodyProfiles.findProfile( merged._bodyProfile );
+        const bool                     bProfile = pProfile != nullptr && pProfile->isAdultOnly();
+        const hashed_string*           pBody    = VectorUtil::findIf( merged._listBody, [this]( const hashed_string& body )
+        {
+            const ItemVisualDef* pVisual = _content._visuals.findVisual( body );
+            return pVisual != nullptr && pVisual->_bAdultOnly;
+        } );
+        if ( bProfile == false && pBody == nullptr )
+            return;
+        // 빠진 값은 성인으로도 아닌 것으로도 채우지 않는다. 데이터를 적은 사람이 정한다.
+        const hashed_string& content = bProfile ? merged._bodyProfile : *pBody;
+        if ( merged._bAdult.has_value() == false )
+            _content._loadIssues.addError( "Appearance.AdultMissing", "%#: 성인 전용 내용 '%#' 을 쓰는데 프리셋과 그 부모에 'adult' 값이 없다", where, content.c_str() );
+        else if ( *merged._bAdult == false )
+            _content._loadIssues.addError( "Appearance.AdultRequired", "%#: 성인이 아닌 캐릭터가 성인 전용 내용 '%#' 을 쓴다", where, content.c_str() );
+    }
+
     void AppearanceDatabase::validatePresets()
     {
         for ( const CharacterAppearanceDef& preset : _content._presets.getPresets() )
@@ -725,6 +752,7 @@ namespace sw
                 if ( _content._skinLayers.findLayer( layer._layer ) == nullptr )
                     _content._loadIssues.addError( "Appearance.SkinLayerUnknown", "%# names unknown skin layer '%#'", where, layer._layer.c_str() );
             }
+            validateAdultContent( merged, where );
             const CustomizationSchemaDef* pSchema = _content._schemas.findSchema( merged._schema );
             // 몸 외형의 구간 별칭도 캐릭터 스키마의 머티리얼 드라이브(피부 화장 · 홍채 · 머리 색)가 고른다.
             for ( const hashed_string& bodyVisual : merged._listBody )

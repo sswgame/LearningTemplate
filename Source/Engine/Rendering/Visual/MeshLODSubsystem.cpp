@@ -97,7 +97,7 @@ namespace sw
         : _manager{ manager }
         , _views{}
         , _listChangedSlot{}
-        , _listChangedFresh{}
+        , _listChangedFlag{}
         , _listFreshSlot{}
         , _copyGeneration{ 0 }
         , _copyReloadEpoch{ 0 }
@@ -298,20 +298,19 @@ namespace sw
         inoutListSlot.resize( slotCount ); // 칸 영역은 줄지 않는다
 
         const uint32 changedCount = static_cast<uint32>( _listChangedSlot.size() );
-        _listChangedFresh.resize( changedCount );
+        _listChangedFlag.resize( changedCount );
         // 목록 주소를 한 번만 뜬다 — 검사 빌드의 `vector` 접근은 목록마다의 레이스 검사 원자 값을 고쳐, 원소마다 부르면 워커들이 그 캐시 라인을 다툰다.
-        const uint32* const         pChangedSlot  = _listChangedSlot.data();
-        uint8* const                pChangedFresh = _listChangedFresh.data();
-        MeshSlotCopy* const         pSlotCopy     = inoutListSlot.data();
-        MeshComponent* const* const ppPrimitive   = listPrimitive.data();
-        const uint32* const         pSerial       = registry.getPrimitiveSerials().data();
-        uint32                      oldSkinned    = 0;
-        for ( uint32 changedIndex = 0; changedIndex < changedCount; ++changedIndex )
-        {
-            oldSkinned += MeshLODSubsystemInternal::usesSkinBudget( pSlotCopy[pChangedSlot[changedIndex]] ) ? 1u : 0u;
-        }
+        const uint32* const         pChangedSlot = _listChangedSlot.data();
+        uint8* const                pChangedFlag = _listChangedFlag.data();
+        MeshSlotCopy* const         pSlotCopy    = inoutListSlot.data();
+        MeshComponent* const* const ppPrimitive  = listPrimitive.data();
+        const uint32* const         pSerial      = registry.getPrimitiveSerials().data();
         // 바뀐 칸만 베낀다. 스레드 안전: 본문은 컴포넌트 · 메시 · 펼친 월드 캐시를 읽고 자기 칸의 사본과 깃발에만 쓴다(칸 번호는 겹치지 않는다).
-        EngineThreadAccess::parallelFor( changedCount, ParallelSchedule::byCost(), [bIncremental, pChangedSlot, pChangedFresh, pSlotCopy, ppPrimitive, pSerial]( uint32 start, uint32 end )
+        // 이 스레드는 사본(칸마다 200 바이트쯤)을 앞뒤로 다시 훑지 않는다 — 스킨 칸 수의 증감도 워커가 깃발로 남기고 깃발(칸마다 1 바이트)만 접는다.
+        constexpr uint8 kFresh      = 1u << 0;
+        constexpr uint8 kWasSkinned = 1u << 1;
+        constexpr uint8 kIsSkinned  = 1u << 2;
+        EngineThreadAccess::parallelFor( changedCount, ParallelSchedule::byCost(), [bIncremental, pChangedSlot, pChangedFlag, pSlotCopy, ppPrimitive, pSerial]( uint32 start, uint32 end )
         {
             for ( uint32 changedIndex = start; changedIndex < end; ++changedIndex )
             {
@@ -319,17 +318,17 @@ namespace sw
                 MeshSlotCopy&              copy       = pSlotCopy[slot];
                 const MeshComponent* const pComponent = ppPrimitive[slot];
                 const Mesh* const          pMesh      = pComponent != nullptr ? pComponent->getRawMesh() : nullptr;
+                const uint8                oldFlag    = MeshLODSubsystemInternal::usesSkinBudget( copy ) ? kWasSkinned : uint8{ 0 };
                 if ( pMesh == nullptr )
                 {
-                    copy                        = MeshSlotCopy{};
-                    pChangedFresh[changedIndex] = SW_FALSE;
+                    copy                       = MeshSlotCopy{};
+                    pChangedFlag[changedIndex] = oldFlag;
                     continue;
                 }
                 const uint32 serial         = pSerial[slot];
                 const uint16 teleportSerial = pComponent->getTeleportSerial();
                 const bool   bMeshChanged   = copy._meshID != pMesh->getContentID();
                 const bool   bFresh         = bMeshChanged || copy._serial != serial || copy._teleportSerial != teleportSerial;
-                pChangedFresh[changedIndex] = bFresh ? SW_TRUE : SW_FALSE;
                 MeshLODSubsystemInternal::computeMeshBounds( *pComponent, copy._center, copy._radius, copy._worldScale );
                 // 메시 · 컴포넌트에서만 나오는 값은 칸의 주인이나 내용이 바뀔 때만 쓴다(`setVertices` · `setLODs` 는 내용 토큰을 새로 받는다). 움직이기만 한 칸이
                 // 프레임마다 칸마다의 표를 다시 쓰면 그만큼 캐시를 놓친다. 전부 다시 베끼는 프레임(에셋 다시 읽기)은 모두 쓴다.
@@ -350,16 +349,23 @@ namespace sw
                 copy._skinSlot       = pComponent->getSkinSlot();
                 copy._teleportSerial = teleportSerial;
                 copy._lodIndex       = static_cast<uint8>( pComponent->getLODIndex() );
+                const uint8 newFlag  = MeshLODSubsystemInternal::usesSkinBudget( copy ) ? kIsSkinned : uint8{ 0 };
+
+                pChangedFlag[changedIndex] = static_cast<uint8>( oldFlag | newFlag | ( bFresh ? kFresh : uint8{ 0 } ) );
             }
         } );
         _listFreshSlot.clear();
+        uint32 oldSkinned = 0;
         uint32 newSkinned = 0;
         for ( uint32 changedIndex = 0; changedIndex < changedCount; ++changedIndex )
         {
-            const uint32 slot = pChangedSlot[changedIndex];
-            newSkinned += MeshLODSubsystemInternal::usesSkinBudget( pSlotCopy[slot] ) ? 1u : 0u;
-            if ( pChangedFresh[changedIndex] == SW_TRUE )
-                _listFreshSlot.push_back( slot );
+            const uint8 flag = pChangedFlag[changedIndex];
+            if ( flag == 0u )
+                continue; // 움직이기만 한 칸은 거의 모두 여기서 끝난다
+            oldSkinned += ( flag & kWasSkinned ) != 0u ? 1u : 0u;
+            newSkinned += ( flag & kIsSkinned ) != 0u ? 1u : 0u;
+            if ( ( flag & kFresh ) != 0u )
+                _listFreshSlot.push_back( pChangedSlot[changedIndex] );
         }
         _skinnedSlotCount = _skinnedSlotCount + newSkinned - oldSkinned;
     }

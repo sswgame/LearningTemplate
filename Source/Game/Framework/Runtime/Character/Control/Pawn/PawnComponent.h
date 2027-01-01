@@ -19,6 +19,7 @@
 #include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 
+#include "Game/Framework/Runtime/Character/Camera/CameraViewRules.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "sw/config/CommonInputActions.gen.h"
@@ -90,6 +91,8 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( PawnComponent );
+        /** @brief 병렬 틱 중 남이 읽어도 됩니다. 이 컴포넌트는 틱이 없고, 의도는 조종 시스템이 틱 전에 쓰며, 틱이 쓰는 회전 요청은 원자이고 읽는 함수가 없습니다. */
+        static constexpr bool kTickReadSafe = true;
 
         /** @brief 자동 빙의가 이 폰을 위해 세운 AI 조종자의 파생 차례 열쇠입니다(`Component::recordSpawnedChild`). 폰 하나가 조종자 하나만 세운다. */
         static constexpr SpawnedChildKey kSpawnedControllerKey = SpawnedChildKey::make( 0, 0 );
@@ -191,6 +194,8 @@ namespace sw
         /** @brief 플레이어가 쥔 동안 커서를 창 가운데에 잠그고 숨기기를 바라는지 나타냅니다(1인칭). 플레이어 조종자가 걸고, 잠금 토글 액션(Esc)이 풀고 다시 겁니다. */
         bool          needsMouseLock() const { return _bLockMouse; }
         const string& getAIControllerPrefab() const { return _aiControllerPrefab.path(); }
+        /** @brief 이 폰을 따라가는 화면 카메라의 시점 규칙입니다(`CameraDirectorComponent` 가 읽는다). 비면 규칙이 없습니다. */
+        const CameraViewRules& getCameraView() const { return _cameraView; }
         /** @brief 이 폰의 의도를 내는 네트워크 연결입니다. 0 이면 로컬이며, 빙의를 따라갑니다. 탈것은 운전석 조종자의 연결입니다. */
         uint32 getInputPeer() const { return _inputPeer; }
         /**
@@ -246,10 +251,12 @@ namespace sw
         hashed_string _triggerLookButton{};
         PROPERTY( Category = "Control", DisplayName = "AI Controller Prefab", Tooltip = "Spawned to possess this pawn when Auto Possess is AI (empty: a plain AI controller)" )
         AssetRef<PrefabAsset> _aiControllerPrefab;
-        PROPERTY( Category = "Control", DisplayName = "Max Pitch", Min = 0.0, Max = 90.0, Tooltip = "Largest look up or down angle of the control rotation" )
+        PROPERTY( Category = "Control", DisplayName = "Max Pitch", Min = 0.0, Max = 90.0, Tooltip = "Largest look up or down angle of the control rotation", Meta = "Shape=None" )
         Radians _maxPitch{ Radians::fromRadians( 1.4f ) };
         PROPERTY( Category = "Control", DisplayName = "Auto Possess", Tooltip = "Who takes this pawn when play starts without a controller" )
         PawnAutoPossess _autoPossess{ PawnAutoPossess::None };
+        PROPERTY( Category = "Control", DisplayName = "Camera View", Tooltip = "Camera preset shown, or the presets the player may choose from, while the view camera follows this pawn" )
+        CameraViewRules _cameraView{};
 
         PROPERTY( NoSave )
         uint8 _bAutoPossessDone : 1; ///< 자동 빙의를 한 번 시도했다(실패해도 다시 하지 않는다 — 풀 반환만 되돌린다)

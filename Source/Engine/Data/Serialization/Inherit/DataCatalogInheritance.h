@@ -2,6 +2,7 @@
  * @file DataCatalogInheritance.h
  * @brief 한 파일에 항목이 여럿인 카탈로그(아이템 · 외형 · 어빌리티)의 항목 단위 상속입니다. 합치기는 `DataInheritance` 하나이고 여기는 카탈로그 모양을 그 입력으로 옮깁니다.
  * @details 항목에 `_base="<id>"`(같은 파일) · `_base="<에셋 id>#<id>"`(다른 파일)를 적고 다른 칸만 씁니다. 루트의 `_base="<에셋 id>"` 는 파일 전체를 물려받습니다.
+ *          항목에 `_abstract="true"` 를 적으면 틀이다 — 부모로만 쓰고 결과에는 없다(언리얼 클래스의 Abstract 지정과 같은 자리).
  *          카탈로그의 자식은 래퍼 없이 같은 이름이 되풀이되고 종류도 섞인다(`<Part>` 여럿 · `<Requires>` 여럿). `DataInheritance` 는 칸마다 원소 하나를 보므로,
  *          같은 이름의 형제를 그 이름의 래퍼 하나로 묶어 넘기고 결과를 다시 풉니다. 항목 하나는 가상의 문서이고 부모는 `DataInheritanceSource` 가 돌려주는 글이므로
  *          순환 · 없는 부모 · 깊이 초과 · 목록 합치기 규칙이 파일 상속과 같습니다.
@@ -28,9 +29,13 @@ namespace sw
      */
     struct SW_API DataCatalogInheritance
     {
-        static constexpr const utf8* kTableAssetID  = "engine/settings/data_catalog_inheritance.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
-        static constexpr utf8        kFileSeparator = '#';                                            ///< `_base` 에서 파일과 항목 id 를 가른다
-        static constexpr const utf8* kOpClear       = "Clear";                                        ///< 열쇠 없는 되풀이 원소: `<Requires _op="Clear" />` 는 물려받은 목록을 비운다
+        static constexpr const utf8* kTableAssetID      = "engine/settings/data_catalog_inheritance.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
+        static constexpr utf8        kFileSeparator     = '#';                                            ///< `_base` 에서 파일과 항목 id 를 가른다
+        static constexpr const utf8* kOpClear           = "Clear";                                        ///< 열쇠 없는 되풀이 원소: `<Requires _op="Clear" />` 는 물려받은 목록을 비운다
+        static constexpr const utf8* kAbstractAttribute = "_abstract";                                    ///< 틀 항목(`_abstract="true"`): 부모로만 쓰고 펼친 결과에는 없다. 자식은 물려받지 않는다
+
+        /** @brief 글에 펼칠 거리(`_base` · `_abstract`)가 적혔을 수 있으면 true 입니다. 글자 찾기라 주석에만 있어도 true 입니다. */
+        [[nodiscard]] static bool isInheritanceMentioned( string_view text );
 
         /**
          * @brief 규칙 표(`kTableAssetID`)에서 루트 @p rootName 의 카탈로그 줄(`<Catalog root>`)을 찾아 규칙으로 읽습니다. 쿠킹 작업 안이면 표도 그 작업의 입력이 됩니다.
@@ -42,14 +47,17 @@ namespace sw
         [[nodiscard]] static bool loadRule( string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed );
 
         /**
-         * @brief 파일 상속과 항목 상속을 차례로 펼쳐 `_base` 가 없는 문서를 만듭니다.
+         * @brief 파일 상속과 항목 상속을 차례로 펼쳐 `_base` 도 틀(`_abstract`)도 없는 문서를 만듭니다.
          * @details 항목의 부모 id 는 파일 상속을 합친 결과에서 찾습니다. 다른 파일의 항목은 그 파일의 파일 상속까지 펼쳐 찾고, 그 항목의 `_base` 는 그 파일 기준입니다.
-         * @return 순환 · 없는 부모 · 다른 종류의 부모 · 규칙에 없는 종류의 `_base` · 깊이 초과면 오류를 남기고 false 입니다.
+         * @return 순환 · 없는 부모 · 다른 종류의 부모 · 규칙에 없는 종류의 `_base` · `_abstract` · 깊이 초과 · `true` 가 아닌 `_abstract` 면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText );
 
+        /** @brief `flatten` 과 같지만 틀 항목도 펼쳐 남깁니다(`_abstract` 칸은 뺀다). 틀의 값과 물려받은 값을 함께 보이는 편집기만 쓴다. */
+        [[nodiscard]] static bool flattenForEditing( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText );
+
         /**
-         * @brief 표에 있는 카탈로그이고 루트나 항목이 `_base` 를 적었으면 펼칩니다. 아니면 @p outbFlattened 가 false 입니다(`_base` 없는 글은 글 검색 한 번으로 끝난다).
+         * @brief 표에 있는 카탈로그이고 루트나 항목이 `_base` · `_abstract` 를 적었으면 펼칩니다. 아니면 @p outbFlattened 가 false 입니다(둘 다 없는 글은 글 검색으로 끝난다).
          * @return 펼치다 실패하면 false 입니다.
          */
         [[nodiscard]] static bool flattenIfListed( string_view text, string_view sourceName, DataInheritanceSource& source, bool& outbFlattened, string& outText );

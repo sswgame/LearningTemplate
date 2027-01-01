@@ -15,6 +15,14 @@ namespace sw
         constexpr UnboundPrivateField kLaneBattleField{};
         template <>
         constexpr PrivateField<&LaneBattleGameModeComponent::_match> kLaneBattleField<struct Match>{};
+        template <>
+        constexpr PrivateField<&LaneBattleMatch::_listUnit> kLaneBattleField<struct Units>{};
+        template <>
+        constexpr PrivateField<&LaneBattleMatch::_listChampion> kLaneBattleField<struct Champions>{};
+        template <>
+        constexpr PrivateField<&LaneBattleMatch::_waveTimer> kLaneBattleField<struct WaveTimer>{};
+        template <>
+        constexpr PrivateField<&LaneBattleMatch::_bWaveHeld> kLaneBattleField<struct WaveHeld>{};
     } // namespace
 
     /**
@@ -26,6 +34,9 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /** @brief 넷 판에서 원격 플레이어의 명령이 판에 들어간 수입니다(서버 · 클라이언트 같다). */
+        FUNCTION( Watch = "LaneBattleNet.RemoteCommands", Tooltip = "Commands of the remote player the match accepted" )
+        int32 countRemoteCommands() const { return LaneBattleNetSession::countRemoteCommands( getTarget().getMatch() ); }
         FUNCTION( Watch = "LaneBattle.Phase", Tooltip = "LanePhase of the lane battle" )
         int32 getPhaseIndex() const { return static_cast<int32>( getTarget().getMatch().getPhase() ); }
         FUNCTION( Watch = "LaneBattle.Units", Tooltip = "Living units on the field" )
@@ -151,16 +162,49 @@ namespace sw
                 return nullopt;
             return getTarget().getMatch().getUnits()[static_cast<size_t>( unit )]._target;
         }
+        // `lanebattle.*` 개발 명령은 명령 기록에 남지 않는다 — 쓴 판은 리플레이 · 저장 복원과 맞지 않는다.
+        /** @brief 모든 봇을 세우고(걷기 · 공격 대상도 비운다) 다음 미니언 웨이브를 막습니다. 전투 중이 아니면 false 입니다. */
         FUNCTION( DevCommand = "lanebattle.hold", Tooltip = "Stop every bot and hold the minion waves" )
-        [[nodiscard]] bool holdBots() { return kLaneBattleField<Match>.edit( getTarget() ).holdBots(); }
+        [[nodiscard]] bool holdBots()
+        {
+            if ( getTarget().getMatch().getPhase() != LanePhase::Battle )
+                return false;
+            LaneBattleMatch&  match    = kLaneBattleField<Match>.edit( getTarget() );
+            vector<LaneUnit>& listUnit = kLaneBattleField<Units>.edit( match );
+            for ( LaneChampion& champion : kLaneBattleField<Champions>.edit( match ) )
+            {
+                champion._bBot                                          = false;
+                champion._bMoving                                       = false;
+                champion._recall                                        = 0.0f;
+                listUnit[static_cast<size_t>( champion._unit )]._target = kNoLaneIndex;
+            }
+            kLaneBattleField<WaveHeld>.edit( match ) = true;
+            return true;
+        }
+        /** @brief 다음 걸음에 양 팀의 미니언 웨이브를 하나 냅니다. 그 뒤 웨이브는 다시 막힙니다. */
         FUNCTION( DevCommand = "lanebattle.wave", Tooltip = "Send one minion wave for both teams on the next step" )
-        [[nodiscard]] bool spawnWave() { return kLaneBattleField<Match>.edit( getTarget() ).spawnWave(); }
+        [[nodiscard]] bool spawnWave()
+        {
+            if ( getTarget().getMatch().getPhase() != LanePhase::Battle )
+                return false;
+            kLaneBattleField<WaveTimer>.edit( kLaneBattleField<Match>.edit( getTarget() ) ) = 0.0f;
+            return true;
+        }
         FUNCTION( DevCommand = "lanebattle.place", Tooltip = "Move the unit index (champions come first, team 0 before team 1) to a board point" )
         [[nodiscard]] bool placeUnit( int32 unit, float32 x, float32 z ) { return kLaneBattleField<Match>.edit( getTarget() ).placeUnit( unit, float2{ x, z } ); }
         FUNCTION( DevCommand = "lanebattle.damage", Tooltip = "Damage the unit as a hit by the attacker unit; refused when the attacker's team cannot hit it" )
         [[nodiscard]] bool applyDamage( int32 unit, float32 amount, int32 attacker ) { return kLaneBattleField<Match>.edit( getTarget() ).applyDamage( unit, amount, attacker ); }
         FUNCTION( DevCommand = "lanebattle.gold", Tooltip = "Set the player champion's gold" )
-        [[nodiscard]] bool setPlayerGold( int32 gold ) { return kLaneBattleField<Match>.edit( getTarget() ).setGold( getTarget().getLocalPlayer(), gold ); }
+        [[nodiscard]] bool setPlayerGold( int32 gold )
+        {
+            vector<LaneChampion>& listChampion = kLaneBattleField<Champions>.edit( kLaneBattleField<Match>.edit( getTarget() ) );
+            const int32           player       = getTarget().getLocalPlayer();
+            const bool            bHasPlayer   = 0 <= player && player < static_cast<int32>( listChampion.size() );
+            if ( bHasPlayer == false || gold < 0 )
+                return false;
+            listChampion[static_cast<size_t>( player )]._gold = static_cast<float32>( gold );
+            return true;
+        }
         FUNCTION( DevCommand = "lanebattle.buy", Tooltip = "Submit a buy command of the player champion" )
         [[nodiscard]] bool buyItem( const hashed_string& item )
         {

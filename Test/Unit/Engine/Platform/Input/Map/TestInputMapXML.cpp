@@ -334,6 +334,27 @@ SW_TEST_CASE( InputMapXMLTest, RejectsUnknownNamesAndProperties )
 }
 
 /**
+ * @brief [InputMapXMLTest] 한 파일이 같은 액션을 두 번 적으면 읽기 오류다
+ * @details 변이: 겹침 검사를 앞 파일과의 비교에만 두면 두 원소의 바인딩이 한 액션에 섞인 채 읽기가 성공한다.
+ */
+SW_TEST_CASE( InputMapXMLTest, RejectsTheSameActionTwice )
+{
+    SW_EXPECT_LOG( "InputMap.InputMapDefinesActionMap" );
+    SW_EXPECT_LOG( "InputRemapSerializer.UserBindingsInvalidAttribute" );
+    const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( "repeatedaction.xml" );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "<UserBindings>"
+                                                    "<action name=\"Jump\"><bind source=\"Keyboard\" code=\"A\" layer=\"Gameplay\"/></action>"
+                                                    "<action name=\"Jump\"><bind source=\"Keyboard\" code=\"B\" layer=\"Gameplay\"/></action>"
+                                                    "</UserBindings>" )
+                         .has_value() );
+    const sw::hashed_string jump( "Jump" );
+    sw::InputMap            map;
+    map.editDef()->bind( jump, sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
+    SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, path ) );
+    SW_EXPECT_FALSE( map.getDef().isActionRemapped( jump ) );
+}
+
+/**
  * @brief [InputMapXMLTest] 읽기가 실패하면 앞에서 읽은 성한 액션도 맵에 입히지 않는다
  * @details 변이: 액션마다 바로 대상 맵에 입히면 `Jump` 단언이 진다(읽기는 실패했는데 키 하나만 바뀐 맵).
  */

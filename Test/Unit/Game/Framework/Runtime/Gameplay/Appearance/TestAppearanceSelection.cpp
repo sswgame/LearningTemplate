@@ -14,6 +14,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
+#include "Engine/World/Character/Fit/FitTables.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -244,6 +245,38 @@ SW_TEST_CASE( AppearanceSelectionTest, RetainedFolderLoadHoldsPartTables )
     SW_EXPECT_EQUAL( shapeMissCount, pShapeStats->getMissCount() );
     SW_EXPECT_EQUAL( socketMissCount, pSocketStats->getMissCount() );
     SW_EXPECT_EQUAL( skeletonMissCount, pSkeletonStats->getMissCount() );
+}
+
+/**
+ * @brief [AppearanceSelectionTest] 게임 인스턴스가 다시 서도 몸 부품의 피팅 표를 다시 읽지 않는다
+ * @details 피팅 표는 폴더 읽기의 검사(`collectBodyRegions`)가 읽는다. 음성 대조: 검사 앞에서 쥐지 않으면 읽은 값이 바로 놓여 둘째 읽기에서 실패(miss) 수가 오른다.
+ */
+SW_TEST_CASE( AppearanceSelectionTest, RetainedFolderLoadKeepsFitTablesForTheNextInstance )
+{
+    const test::ScopedScratchDomain domain;
+    (void)domain.makeDiskFolder( "appearance" );
+    const string folder   = test::ScopedScratchDomain::makeID( "appearance" ).str();
+    const string tablesID = test::ScopedScratchDomain::makeID( "appearance/body.fit.xml" ).str();
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/body.fit.xml" ), string_view( R"(<FitTables><Region name="arm" bones="root" minWeight="0.5"/></FitTables>)" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/appearance.slots.xml" ), string_view( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" ) ).has_value() );
+    StringBuilder<constant::buffer::kMax1024> visualsXML;
+    visualsXML.appendFormat( R"(<ItemVisualCatalog><ItemVisual id="body_visual"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material" fitTables="%#" fit="body.partfit.xml"/></ItemVisual></ItemVisualCatalog>)",
+                             tablesID );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/appearance.itemvisuals.xml" ), string_view( visualsXML.toString() ) ).has_value() );
+
+    ItemCatalog catalog;
+    {
+        AppearanceDatabase first; // 블록을 벗어나며 지워진다 — 앞 인스턴스의 끝
+        SW_REQUIRE_TRUE( first.loadFromRetainedFolder( folder, catalog ) );
+    }
+    const CacheStatsCounters* const pStats = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( SharedAssetCache<FitTables>::kAssetTypeName ) );
+    SW_REQUIRE_TRUE( pStats != nullptr );
+    const uint64 missCount = pStats->getMissCount();
+
+    AppearanceDatabase second;
+    SW_REQUIRE_TRUE( second.loadFromRetainedFolder( folder, catalog ) );
+    SW_EXPECT_EQUAL( missCount, pStats->getMissCount() );
 }
 
 /** @brief [AppearanceSelectionTest] 담기는 모습을 그대로 옮기고, 그것을 펼치면 보고할 것이 없다 */

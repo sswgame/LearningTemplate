@@ -42,13 +42,11 @@ namespace sw::editor
 
         PROPERTY( Required, WriteTarget )
         DataPath _inputReplayFile; ///< 입력 맵 패널의 리플레이 탭이 처음 가리키는 .swreplay 파일(에셋 경로). 녹화가 이 파일을 쓰므로 아직 없을 수 있다
-        PROPERTY( Required )
-        DataPath _editorInputMap; ///< 에디터 단축키 · 몸짓의 입력 맵(에셋 경로, `EditorInputActionSubsystem` — 패널마다 레이어)
 
         PROPERTY( Required )
         vector<DataPath> _listPreviewSky{}; ///< 미리보기 창의 하늘 고르기에 뜨는 하늘 프리팹(뿌리에 `SkyComponent`). 기본 그러데이션 하늘은 늘 첫 칸이라 적지 않는다
 
-        PROPERTY( Required )
+        PROPERTY( Color, Required )
         float4 _clearColor{}; ///< 씬 뷰 · 게임 뷰 렌더 타깃 클리어 색
 
         PROPERTY( Required )

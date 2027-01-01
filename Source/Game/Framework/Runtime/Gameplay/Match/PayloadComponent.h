@@ -49,11 +49,11 @@ namespace sw
         static float32 computePathLength( const vector<float3>& listPoint );
 
     private:
-        PROPERTY( Category = "Payload", DisplayName = "Path Points", Tooltip = "Offsets from the start position the cart passes in order", Units = m )
+        PROPERTY( Category = "Payload", DisplayName = "Path Points", Tooltip = "Offsets from the start position the cart passes in order", Units = m, Meta = "Shape=Points, ShapeAxes=World" )
         vector<float3> _listPathPoint{};
         PROPERTY( Category = "Payload", DisplayName = "Checkpoints", Tooltip = "Distances along the path the cart never rolls back past", Units = m )
         vector<float32> _listCheckpoint{};
-        PROPERTY( Category = "Payload", DisplayName = "Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Payload", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ 4.0f };
         PROPERTY( Category = "Payload", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _speed{ 1.0f };

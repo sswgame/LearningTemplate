@@ -22,6 +22,8 @@ namespace sw
         REFLECT_BODY( DevReflect );
         static constexpr int32 kSeekerTeam = 0;
         static constexpr int32 kHiderTeam  = 1;
+        /** @brief 참가자 하나가 세워 둘 수 있는 복제의 상한입니다. 여러 사람 플레이의 붓칠 레코드 키와 상태 상한이 이 수로 잡혀 있어, 넘으면 도색이 접속한 사람에게 가지 않습니다. */
+        static constexpr int32 kMaxClonePerPlayer = 3;
 
         float32 _elapsed{ 0.0f };
         int32   _wrongPickCount{ 0 };

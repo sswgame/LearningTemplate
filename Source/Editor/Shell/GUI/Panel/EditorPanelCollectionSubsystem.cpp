@@ -9,9 +9,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Log/FatalFormat.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
@@ -153,6 +151,13 @@ namespace sw::editor
 
     // `-gv_editorPanelTimes=N` — N 프레임 동안 패널마다 그리기 시간을 모아 한 번 찍는다(평균 · 최대 us, 큰 순). 프로파일러 구간 `GT.Editor.panel.<id>` 와 달리 gather 몫과 최대를 함께 찍는다.
     SW_TEST_GLOBAL_VARIABLE( int32, gv_editorPanelTimes, 0, "N 프레임 동안 에디터 패널마다 그리기 시간을 모아 한 번 로그로 찍는다 (0=끄기)" );
+
+    unique_ptr<EditorPanel> EditorPanelRegistration::createPanel() const
+    {
+        unique_ptr<EditorPanel> pPanel = _pCreate();
+        pPanel->setPanelTitle( _pTitle );
+        return pPanel;
+    }
 
     EditorPanelCollectionSubsystem::EditorPanelCollectionSubsystem()
         : _listPanel{}
@@ -302,21 +307,12 @@ namespace sw::editor
                 continue;
             }
             const Stopwatch         createStopwatch; // 패널 지연 생성의 판정 근거 — 닫힌 패널까지 모두 만드는 비용(감시 값 `Editor.PanelCreateMs`)
-            unique_ptr<EditorPanel> pPanel = registration._pCreate();
+            unique_ptr<EditorPanel> pPanel = registration.createPanel();
             createNanos += static_cast<uint64>( createStopwatch.getElapsed().toNanoseconds() );
-            if ( pPanel == nullptr )
-                continue;
             ++createdCount;
-            // 제목은 창 ID 이자 이름 표의 열쇠다. 빈 제목(문서 패널의 애셋 종류 등록에 패널 제목이 없다)과 표에 줄이 없는 제목은 등록 때 멈춘다 —
-            // 그리기 전에는 드러나지 않아 그 창을 여는 시나리오만 졌다. 표는 데이터라 컴파일로 막지 못한다(언리얼도 탭 스포너를 등록할 때 이름을 단언한다).
-            const utf8* const pTitle = pPanel->getPanelTitle();
-            if ( StringUtil::isNullOrEmpty( pTitle ) )
-                FatalFormat::reportFatalError( "에디터 패널 '%#' 의 제목이 비었습니다 - 문서 패널이면 그 애셋 종류 등록(SW_EDITOR_ASSET_TYPE)에 패널 제목을 적습니다", registration._pID );
-            if ( _pTitleCache->loadRow( pTitle ) == nullptr )
-                FatalFormat::reportFatalError( "에디터 패널 '%#' 의 제목 '%#' 이 패널 이름 표에 없습니다 - 표(editor.panels.xml)에 줄을 더합니다", registration._pID, pTitle );
             Entry entry{};
             entry._id             = registration._pID;
-            entry._title          = pTitle;
+            entry._title          = registration._pTitle;
             entry._category       = registration._category;
             entry._pRegistration  = &registration;
             entry._bOpenByDefault = pPanel->isOpen();
@@ -355,9 +351,8 @@ namespace sw::editor
             // 전부 되돌릴 때(단계 초기화)는 새 프로세스처럼 열린 채 시작하는 도구 패널(Prefab Overrides)도 연다. 도구만 되돌릴 때는 모두 닫는다.
             const bool bOpenAfterReset = bIncludeCore && entry._bOpenByDefault;
             entry._pInstance->shutdown();
-            entry._pInstance = entry._pRegistration->_pCreate();
-            if ( entry._pInstance != nullptr )
-                entry._pInstance->setOpen( bOpenAfterReset );
+            entry._pInstance = entry._pRegistration->createPanel();
+            entry._pInstance->setOpen( bOpenAfterReset );
             ++resetCount;
         }
         return resetCount;
@@ -378,6 +373,8 @@ namespace sw::editor
         const bool bWatchTimed  = gv_editorWatchPanel.get().empty() == false;
         const bool bTimed       = bReportTimed || bWatchTimed;
         uint64     panelsDrawNanos{ 0 };
+        _idleCounter.beginFrame( EditorChrome::readPanelRefreshInputs() );
+        const bool bCanKeepContent = _idleCounter.canKeepContent();
         for ( Entry& entry : _listPanel )
         {
             if ( entry._pInstance == nullptr || entry._pInstance->isOpen() == false )
@@ -386,14 +383,15 @@ namespace sw::editor
             if ( entry._profileScopeID._slot == FrameProfilerSubsystem::kInvalidSlot )
                 entry._profileScopeID = ScopedEditorProfile::registerNamedScope( "GT.Editor.panel.", entry._id.c_str() );
             const ScopedFrameProfile panelProfile{ entry._profileScopeID };
+            FrameTimeBudget* const   pRefreshBudget = bCanKeepContent ? &entry._refreshBudget.refillOnce() : nullptr;
             if ( bTimed == false )
             {
-                entry._pInstance->draw();
+                entry._pInstance->draw( pRefreshBudget );
                 continue;
             }
             entry._pInstance->setGatherTimed( true );
             const Stopwatch stopwatch;
-            entry._pInstance->draw();
+            entry._pInstance->draw( pRefreshBudget );
             const uint64 elapsedNanos = static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() );
             entry._pInstance->setGatherTimed( false );
             entry._lastDrawNanos   = elapsedNanos;
@@ -526,6 +524,12 @@ namespace sw::editor
             return false;
         editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelByID( panelID.getView() );
         return true;
+    }
+
+    void EditorPanelCollectionSubsystem::openAndFocusPanel( const utf8* pPanelID )
+    {
+        editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelByID( pPanelID );
+        SW_LOG_INFO_ID( "EditorPanel.OpenRequested", "명령이 '%#' 패널을 엽니다", pPanelID );
     }
 
     bool EditorPanelCollectionSubsystem::maximizePanel( EditorPanelID keepPanelID )

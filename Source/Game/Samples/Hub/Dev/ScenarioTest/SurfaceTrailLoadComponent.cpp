@@ -44,9 +44,9 @@ namespace sw
         void markWalkerTrail( GameObjectManager& manager );
 
     private:
-        PROPERTY( Category = "Load", Min = 0.0, Units = m, Tooltip = "Half size of the square the walkers are laid out in, centred on this object" )
+        PROPERTY( Category = "Load", Min = 0.0, Units = m, Tooltip = "Half size of the square the walkers are laid out in, centred on this object", Meta = "Shape=None" )
         float32 _fieldHalfExtent{ 8.0f };
-        PROPERTY( Category = "Load", Min = 0.0, Units = m, Tooltip = "Radius of the circle each walker walks" )
+        PROPERTY( Category = "Load", Min = 0.0, Units = m, Tooltip = "Radius of the circle each walker walks", Meta = "Shape=None" )
         float32 _walkRadius{ 0.3f };
         PROPERTY( Category = "Load", Min = 0.0, Units = "m/s", Tooltip = "Walking speed along the circle" )
         float32 _walkSpeed{ 1.5f };

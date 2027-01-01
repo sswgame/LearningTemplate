@@ -4,7 +4,7 @@
   설정 `controls.gyroAim` 기본값(조준하는 동안)이라 `GyroHold` 액션(왼쪽 범퍼, 패드 없는 폰은 화면에 댄 첫 손가락)을 누른 동안만 돈다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_device_gyro.scenario.xml -unattended
 -->
-<Scenario name="game.shooter_3d.shooter_3d_device_gyro" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_device_gyro" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>

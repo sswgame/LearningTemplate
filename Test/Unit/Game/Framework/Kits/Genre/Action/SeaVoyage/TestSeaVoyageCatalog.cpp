@@ -96,6 +96,23 @@ SW_TEST_CASE( SeaVoyageCatalogTest, ReadsShipsAndSitesAndRejectsDuplicates )
 }
 
 /**
+ * @brief [SeaVoyageCatalogTest] 선원이나 떠 있는 포탄이 상태 본문의 칸을 넘을 수 있는 배는 읽기에서 거절한다 — 복제가 잘라 보낼 것이 없다
+ */
+SW_TEST_CASE( SeaVoyageCatalogTest, RejectsShipsThatDoNotFitTheSnapshot )
+{
+    SW_EXPECT_LOG( "SeaVoyage.TooMuchCrew" );
+    sw::SeaVoyageCatalog crowded;
+    SW_EXPECT_FALSE( crowded.loadFromDetachedText( R"(<SeaVoyageCatalog currency="Doubloon"><Ship id="ark" name="Ark" crewCount="60"/><Upgrade id="hands" name="Hands" crew="5"/></SeaVoyageCatalog>)",
+                                                   "SeaVoyageCatalogTest" ) );
+
+    SW_EXPECT_LOG( "SeaVoyage.TooManyBalls" );
+    sw::SeaVoyageCatalog broadside;
+    SW_EXPECT_FALSE( broadside.loadFromDetachedText( R"(<SeaVoyageCatalog currency="Doubloon"><Ship id="fort" name="Fort" cannonsPerSide="17"/></SeaVoyageCatalog>)", "SeaVoyageCatalogTest" ) );
+    sw::SeaVoyageCatalog fitting;
+    SW_EXPECT_TRUE( fitting.loadFromDetachedText( R"(<SeaVoyageCatalog currency="Doubloon"><Ship id="frigate" name="Frigate" cannonsPerSide="16" crewCount="64"/></SeaVoyageCatalog>)", "SeaVoyageCatalogTest" ) );
+}
+
+/**
  * @brief [SeaVoyageSimulationTest] 현측이 겨눠야 포가 나가고, 맞은 칸이 새어 침수가 쌓이며 선원은 구멍부터 막는다
  */
 SW_TEST_CASE( SeaVoyageSimulationTest, BroadsideBreachesAndCrewRepairs )

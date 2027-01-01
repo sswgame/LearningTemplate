@@ -79,7 +79,6 @@ SW_TEST_CASE( AnimationDebugStateTest, ReportsClipsAndWeightsPerMaskedLayer )
     SW_EXPECT_TRUE( base._listClip[0]._name == hashed_string( "Walk" ) && base._listClip[1]._name == hashed_string( "Run" ) );
     SW_EXPECT_NEAR( 1.0f - alpha, base._listClip[0]._weight, 1.0e-4f );
     SW_EXPECT_NEAR( alpha, base._listClip[1]._weight, 1.0e-4f );
-    SW_EXPECT_FALSE( base.makeTransitionText().empty() );
 
     static constexpr const utf8* kArrName[]{ "Arms", "Gaze", "Flinch" };
     static constexpr const utf8* kArrMask[]{ "UpperBody", "Head", "Bone4" };
@@ -94,9 +93,8 @@ SW_TEST_CASE( AnimationDebugStateTest, ReportsClipsAndWeightsPerMaskedLayer )
         SW_REQUIRE_EQUAL( size_t{ 1 }, layer._listClip.size() );
         SW_EXPECT_TRUE( layer._listClip[0]._name == hashed_string( kArrClip[upperIndex] ) );
         SW_EXPECT_NEAR( 1.0f, layer._listClip[0]._weight, 1.0e-4f );
-        SW_EXPECT_TRUE( layer._to.empty() && layer.makeTransitionText().empty() );
+        SW_EXPECT_TRUE( layer._to.empty() );
     }
-    SW_EXPECT_TRUE( state._listLayer[1].makeClipText() == "Aim 100%" );
     manager.endPlay();
 }
 

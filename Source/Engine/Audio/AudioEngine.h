@@ -117,9 +117,10 @@ namespace sw
         [[nodiscard]] bool loadMixer( const AudioMixerDef& mixerDesc );
         /**
          * @brief 이벤트 라이브러리를 이름(보통 에셋 경로)으로 로드합니다. 같은 이름이 있으면 교체합니다(핫 리로드). 클립은 읽지 않습니다(처음 낼 때 `postEvent` 가 요청한다).
+         * @details 정의를 베끼지 않고 함께 쥡니다 — 넘긴 뒤에는 고치지 않습니다(`pLibrary` 는 nullptr 가 아니어야 합니다).
          * @return 이벤트의 버스나 감쇠가 현재 그래프와 라이브러리에 없거나, 다른 라이브러리와 이벤트나 파라미터 이름이 겹치면 오류를 남기고 false 를 반환합니다.
          */
-        [[nodiscard]] bool loadEventLibrary( const hashed_string& libraryName, const AudioEventLibrary& library );
+        [[nodiscard]] bool loadEventLibrary( const hashed_string& libraryName, shared_ptr<const AudioEventLibrary> pLibrary );
         /** @brief 라이브러리를 언로드합니다. 재생 중인 인스턴스는 끝까지 재생합니다. */
         void unloadEventLibrary( const hashed_string& libraryName );
         /**
@@ -380,11 +381,10 @@ namespace sw
          */
         SoundPlayingID pushCommand( Command&& command );
         /**
-         * @brief 이벤트 라이브러리를 검사하고 맞으면 표에 넣습니다(`loadEventLibrary` 의 잠금 안 부분). 오류는 @p outListError 에 모으고, 넣었으면 @p outLibrary 가 그 라이브러리입니다.
-         * @details 로그 · 클립 요청 · 명령은 부르는 쪽이 잠금을 놓은 뒤에 한다(잠금은 잎 잠금, 결정 5-3).
+         * @brief 이벤트 라이브러리를 검사하고 맞으면 표에 넣습니다(`loadEventLibrary` 의 잠금 안 부분). 오류는 @p outListError 에 모으고, 넣었으면 true 입니다.
+         * @details 로그 · 명령은 부르는 쪽이 잠금을 놓은 뒤에 한다(잠금은 잎 잠금, 결정 5-3).
          */
-        void loadEventLibraryLocked( const hashed_string& libraryName, const AudioEventLibrary& library, vector<string>& outListError,
-                                     shared_ptr<const AudioEventLibrary>& outLibrary ) SW_REQUIRES_LOCK( _libraryMutex );
+        [[nodiscard]] bool loadEventLibraryLocked( const hashed_string& libraryName, const shared_ptr<const AudioEventLibrary>& pLibrary, vector<string>& outListError ) SW_REQUIRES_LOCK( _libraryMutex );
 
         /** @brief 이벤트를 재생합니다. 받을지와 낼 클립은 `AudioEventState::postEvent` 가 정합니다. */
         void applyPostEvent( const Command& command );

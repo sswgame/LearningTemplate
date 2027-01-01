@@ -500,7 +500,7 @@ SW_TEST_CASE( AIDirectorProfileTest, RefusesBrokenData )
     SW_EXPECT_LOG( "AIDirectorProfile.PoolNoEncounter" );
     SW_EXPECT_LOG( "AIDirectorProfile.PoolTriggeredPhaseEnter" );
     SW_EXPECT_LOG( "AIDirectorProfile.PoolWaitsUnknownPhase" );
-    SW_EXPECT_LOG( "AIDirectorProfile.PoolListsTwice" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     {
         AIDirectorProfile profile;
         SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<AIDirector startPhase="A"><Phase id="A"/><Phase id="A"/></AIDirector>)", "DirectorTest" ) );

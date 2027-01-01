@@ -288,7 +288,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( ProfilerPanel, ProfilerPanel::kPanelID, EditorPanelCategory::Core, Profiler );
+    SW_EDITOR_PANEL( ProfilerPanel, "Profiler", "Records CPU and GPU frame times and shows where they go", EditorPanelCategory::Core, 50, SW_EDITOR_ICON_NAME( "Gauge" ) );
     // 패널보다 앞 — 이번 프레임에 연 창이 그대로 그려진다(`EditorFrameStepOrder::kCommands` 와 같은 위치).
     SW_EDITOR_REGISTER( EditorFrameStepRegistration, ProfilerOpenMergedNetPlayTrace, { "profiler.openMergedNetPlayTrace", EditorFrameStepOrder::kCommands + 10 },
                         &ProfilerPanelInternal::openMergedNetPlayTrace );

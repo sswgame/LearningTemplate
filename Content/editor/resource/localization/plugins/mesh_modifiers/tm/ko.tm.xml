@@ -19,14 +19,18 @@
 		<entry source="Empty - add modifiers to group them." text="비어 있음 - 모디파이어를 더해 묶습니다." />
 		<entry source="Export as World Warp" text="월드 워프로 내보내기" />
 		<entry source="Fit to Bounds" text="경계 상자에 맞추기" />
+		<entry source="Mesh Modifiers" text="메시 모디파이어" />
 		<entry source="Mirror" text="대칭" />
 		<entry source="Modifiers" text="모디파이어" />
 		<entry source="Move row down" text="행을 아래로" />
 		<entry source="Move row up" text="행을 위로" />
+		<entry source="Moves and turns the gizmo and the control points of the selected mesh modifier"
+		       text="고른 메시 모디파이어의 기즈모와 조절점을 옮기고 돌립니다" />
 		<entry source="Name" text="이름" />
 		<entry source="Nested Stack" text="하위 스택" />
 		<entry source="No object has component:" text="이 컴포넌트를 가진 오브젝트가 없습니다:" />
 		<entry source="No target" text="대상 없음" />
+		<entry source="Opens the mesh modifier stack panel" text="메시 모디파이어 스택 패널을 엽니다" />
 		<entry source="Overlays, in another color, the result with only the modifiers up to the selected one applied (deformation influence preview)"
 		       text="고른 모디파이어까지만 건 결과를 다른 색 선으로 겹쳐 그립니다(변형 영향 미리보기)" />
 		<entry source="Play" text="재생" />

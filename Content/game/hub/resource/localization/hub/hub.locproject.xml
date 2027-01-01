@@ -53,6 +53,16 @@
 				<item>Line</item>
 			</elements>
 		</rule>
+		<rule files=".barks.xml" attribute="lineID" type="Text" context="Bark line">
+			<elements>
+				<item>Line</item>
+			</elements>
+		</rule>
+		<rule files=".barks.xml" attribute="speaker" type="Text" context="Bark speaker">
+			<elements>
+				<item>Line</item>
+			</elements>
+		</rule>
 		<!-- 카탈로그 정의는 원소 이름으로 적혀 리플렉션 수집이 닿지 않는다 — 화면 글 속성마다 줄을 둔다. 글로 보이는 속성에 줄이 없으면 수집이 경고하고 확인 모드가 진다. -->
 		<rule files=".actionplatformer.xml" attribute="name" type="Text" context="Action platformer name">
 			<elements>
@@ -352,6 +362,17 @@
 		<rule files=".weapons.xml" attribute="fits" type="NotText">
 			<elements>
 				<item>Attachment</item>
+			</elements>
+		</rule>
+		<rule files=".shops.xml" attribute="requires" type="NotText">
+			<elements>
+				<item>Discount</item>
+			</elements>
+		</rule>
+		<rule files=".sportsteams.xml" attribute="name" type="NotText">
+			<elements>
+				<item>Player</item>
+				<item>Team</item>
 			</elements>
 		</rule>
 		<rule files=".western.xml" attribute="styleCategories" type="NotText">

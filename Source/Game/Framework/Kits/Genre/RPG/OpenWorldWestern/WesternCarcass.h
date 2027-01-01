@@ -12,6 +12,7 @@
 namespace sw
 {
     struct DeterministicRandom32;
+    class GameplayContext;
     class ItemCatalog;
     class ItemStackList;
     class LootCatalog;
@@ -48,8 +49,9 @@ namespace sw
         static bool isRotten( const WesternCatalog& catalog, const WesternCarcass& carcass );
         /**
          * @brief 가죽을 벗깁니다(지금 등급 그대로). 이미 벗겼거나 썩었으면 false 를 반환합니다. 동물이 전리품 테이블을 적었으면 @p pLoot 로 굴려서 @p outItems 에 더하고, 적었는데 @p pLoot 가 없으면 오류를 남기고 false 이며 사체는 그대로입니다.
+         *          전리품 줄의 조건은 @p pContext 로 봅니다(`LootCatalog::roll`).
          */
-        [[nodiscard]] static bool skin( const WesternCatalog& catalog, WesternCarcass& inoutCarcass, const LootCatalog* pLoot, DeterministicRandom32& random,
+        [[nodiscard]] static bool skin( const WesternCatalog& catalog, WesternCarcass& inoutCarcass, const LootCatalog* pLoot, const GameplayContext* pContext, DeterministicRandom32& random,
                                         WesternPelt& outPelt, ItemStackList& outItems );
         /** @brief 상인이 가죽에 주는 값을 반환합니다(가죽 값 × 등급 배율, 센트 단위로 달러의 소수점을 정수로 바꾼 값). */
         static int32 computePeltPrice( const WesternCatalog& catalog, const WesternPelt& pelt );

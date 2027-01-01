@@ -39,6 +39,7 @@ namespace sw
 
     KillcamComponent::KillcamComponent( GameObject& owner )
         : GameComponent{ owner }
+        , _brokenCount{ 0 }
         , _bPlaying{ SW_FALSE }
         , _reserved{ 0 }
         , _listShot{}
@@ -47,7 +48,6 @@ namespace sw
         , _elapsed{ 0.0f }
         , _wantedHit{ kNoHit }
         , _boneCount{ 0 }
-        , _brokenCount{ 0 }
         , _hiddenBody{}
         , _cameraCut{}
     {

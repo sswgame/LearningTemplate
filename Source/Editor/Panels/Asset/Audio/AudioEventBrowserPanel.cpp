@@ -10,7 +10,6 @@
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
-#include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Panels/Asset/Audio/Model/AudioEventEditModel.h"
@@ -103,8 +102,6 @@ namespace sw::editor
         static constexpr const utf8* kPanelID = "audioevents";
 
         AudioEventBrowserPanel();
-
-        const utf8* getPanelTitle() const override { return "Audio Events"; }
 
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Floating; } // 도구 창 — 문서 기반의 기본(가운데 탭)이 아니라 옮기기 전처럼 떠 있는 창
         /** @brief 엔진에서 모은 이벤트 이름 수입니다(감시 값 `Editor.AudioEventCount`). */
@@ -554,7 +551,7 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( AudioEventBrowserPanel, AudioEventBrowserPanel::kPanelID, EditorPanelCategory::Tool, AudioEventBrowser );
+    SW_EDITOR_PANEL( AudioEventBrowserPanel, "Audio Events", "Opens the audio events window (event properties, playing instances, voice profiler)", EditorPanelCategory::Audio, 550, SW_EDITOR_ICON_NAME( "Audio" ) );
     SW_AUTOMATION_PANEL_WATCH( editorAudioEventCount, "Editor.AudioEventCount", "Audio events the Audio Events window lists (fails while it is closed)",
                                AudioEventBrowserPanel, &AudioEventBrowserPanel::getEventCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorAudioEventSelected, "Editor.AudioEventSelected", "1 while the Audio Events window has an event picked",
@@ -563,6 +560,4 @@ namespace sw::editor
                                AudioEventBrowserPanel, &AudioEventBrowserPanel::getEditEventCount, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorAudioEventsPlayed, "Editor.AudioEventsPlayed", "Audio events the audio thread admitted, as it last published (follows the audio thread)",
                               &AudioEventBrowserPanel::tryGetPlayedCount, &AudioEventBrowserPanel::getAudioActivity, Simulation );
-    SW_EDITOR_REGISTER( EditorCommandRegistration, AudioEventBrowserOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioEventBrowserPanel>>( "window.audioEvents" ) );
 } // namespace sw::editor

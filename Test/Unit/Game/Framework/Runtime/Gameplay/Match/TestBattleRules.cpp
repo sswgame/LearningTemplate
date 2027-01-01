@@ -6,7 +6,6 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/BattleSoldierComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/KillStreak.h"
-#include "Game/Framework/Runtime/Gameplay/Match/SquadSpawnMember.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -33,8 +32,8 @@ struct BattleRulesTestUtil
         test::ReflectedFieldRead::write<hashed_string>( *pSoldier, "_classID", preset._id );
         test::ReflectedFieldRead::write( *pSoldier, "_team", team );
         HealthRules rules;
-        rules._bDownedEnabled = SW_TRUE;
-        rules._reviveTime     = Duration::fromMilliseconds( 500 );
+        rules._bDownedEnabled                                                    = SW_TRUE;
+        rules._reviveTime                                                        = Duration::fromMilliseconds( 500 );
         test::ReflectedFieldRead::edit<HealthRules>( *pSoldier, "_healthRules" ) = rules; // `write` 는 `==` 를 요구한다
         pSoldier->onBeginPlay();
         return pSoldier;
@@ -63,12 +62,30 @@ SW_TEST_CASE( BattleRulesTest, StreakCountsUntilDeathAndBountyIsCapped )
 SW_TEST_CASE( BattleRulesTest, SpawnOnlyOnLivingUnengagedSquadMembers )
 {
     vector<SquadSpawnMember> listSoldier;
-    listSoldier.push_back( SquadSpawnMember{ float3{ 0.0f, 0.0f, 0.0f }, 0, 0, false } );  // 죽은 자신
-    listSoldier.push_back( SquadSpawnMember{ float3{ 10.0f, 0.0f, 0.0f }, 0, 0, true } );  // 안전한 분대원
-    listSoldier.push_back( SquadSpawnMember{ float3{ 40.0f, 0.0f, 0.0f }, 0, 0, true } );  // 교전 중
-    listSoldier.push_back( SquadSpawnMember{ float3{ 42.0f, 0.0f, 0.0f }, 1, 0, true } );  // 적
-    listSoldier.push_back( SquadSpawnMember{ float3{ 12.0f, 0.0f, 0.0f }, 0, 1, true } );  // 다른 분대
-    listSoldier.push_back( SquadSpawnMember{ float3{ 14.0f, 0.0f, 0.0f }, 0, 0, false } ); // 죽은 분대원
+    listSoldier.push_back( SquadSpawnMember{
+        float3{ 0.0f, 0.0f, 0.0f },
+        0, 0, false
+    } ); // 죽은 자신
+    listSoldier.push_back( SquadSpawnMember{
+        float3{ 10.0f, 0.0f, 0.0f },
+        0, 0, true
+    } ); // 안전한 분대원
+    listSoldier.push_back( SquadSpawnMember{
+        float3{ 40.0f, 0.0f, 0.0f },
+        0, 0, true
+    } ); // 교전 중
+    listSoldier.push_back( SquadSpawnMember{
+        float3{ 42.0f, 0.0f, 0.0f },
+        1, 0, true
+    } ); // 적
+    listSoldier.push_back( SquadSpawnMember{
+        float3{ 12.0f, 0.0f, 0.0f },
+        0, 1, true
+    } ); // 다른 분대
+    listSoldier.push_back( SquadSpawnMember{
+        float3{ 14.0f, 0.0f, 0.0f },
+        0, 0, false
+    } ); // 죽은 분대원
 
     vector<int32> listCandidate;
     SquadSpawnMember::collectSpawnCandidates( listSoldier, 0, 8.0f, listCandidate );

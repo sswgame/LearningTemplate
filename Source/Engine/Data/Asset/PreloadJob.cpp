@@ -80,7 +80,7 @@ namespace sw
     void PreloadJob::finishPin( const string& path, AssetPin pin, bool bLoaded )
     {
         State& state = *_state;
-        // 크기는 읽기와 같은 순서로 찾는다(파일을 열기만 한다) — 없으면 예전 큐 읽기도 실패했던 경로다.
+        // 크기는 읽기와 같은 순서로 찾는다(파일을 열지 않는다) — 없으면 예전 큐 읽기도 실패했던 경로다.
         const optional<uint64> byteCount = bLoaded ? AssetIO::findAssetSize( AssetID{ path } ) : nullopt;
         if ( byteCount.has_value() == false )
         {

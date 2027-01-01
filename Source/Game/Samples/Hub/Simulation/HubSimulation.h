@@ -94,9 +94,9 @@ namespace sw
 
         static constexpr int32 kMaxGroundItem = static_cast<int32>( kHubNetIDRanges._pickups.getCount() ); ///< 바닥에 함께 놓일 수 있는 수. 복제 칸 수와 같다
 
-        PROPERTY( Min = 0.1, Units = m, Tooltip = "Greatest distance at which a strike lands" )
+        PROPERTY( Min = 0.1, Units = m, Tooltip = "Greatest distance at which a strike lands", Meta = "Shape=None" )
         float32 _attackRange{ 3.0f };
-        PROPERTY( Min = 1.0, Units = m, Tooltip = "The hub spans -extent..extent on X and Z - pawns and horses are kept inside" )
+        PROPERTY( Min = 1.0, Units = m, Tooltip = "The hub spans -extent..extent on X and Z - pawns and horses are kept inside", Meta = "Shape=None" )
         float32 _worldHalfExtent{ 64.0f };
         PROPERTY( Min = 0.0, Tooltip = "Time between two strikes of one avatar", Units = s )
         Duration _attackCooldown{ Duration::fromMilliseconds( 500 ) };
@@ -110,7 +110,7 @@ namespace sw
         int32 _creatureCoins{ 5 };
         PROPERTY( Min = 0.0, Units = s )
         Duration _creatureRespawn{ Duration::fromSeconds( 3 ) };
-        PROPERTY( Min = 0.1, Units = m, Tooltip = "Greatest distance at which a herb can be gathered" )
+        PROPERTY( Min = 0.1, Units = m, Tooltip = "Greatest distance at which a herb can be gathered", Meta = "Shape=None" )
         float32 _gatherRange{ 2.0f };
         PROPERTY( Min = 0, Tooltip = "Experience a gathered herb gives" )
         int32 _herbExperience{ 15 };
@@ -131,7 +131,7 @@ namespace sw
         vector<RemoteCallFunctionRate> _listRemoteCallRate{};
         PROPERTY( Min = 2, Max = 8 )
         int32 _partyMaxSize{ 4 };
-        PROPERTY( Min = 0.0, Units = m, Tooltip = "Party members within this distance of a felled creature share its experience" )
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Party members within this distance of a felled creature share its experience", Meta = "Shape=None" )
         float32 _partyShareRange{ 30.0f };
         PROPERTY( Min = 1.0, Tooltip = "How often the server writes the profiles of everyone online", Units = s )
         Duration _autosave{ Duration::fromSeconds( 30 ) };

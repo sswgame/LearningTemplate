@@ -521,9 +521,23 @@ SW_TEST_CASE( AdminServiceTest, LiveEventCommandsForward )
     AdminFixture fixture;
     fixture._liveControl._listEventJSON.push_back( "{\"id\":\"a\"}" );
     fixture._liveControl._listEventJSON.push_back( string( static_cast<size_t>( AdminProtocol::kMaxEventJSONSize ) + 1, 'x' ) );
+    SW_EXPECT_LOG( "Admin.LiveEventTooLarge" );
     const AdminTestReply listed = fixture.call( kViewer, AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>(), makeRequest() );
     SW_EXPECT_TRUE( listed._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), listed._listLiveEvent.size() );
+    SW_EXPECT_TRUE( listed._nextCursor.empty() );
+
+    // 응답 상한을 넘는 정의는 잘라 버리지 않고 다음 쪽이 싣는다
+    fixture._liveControl._listEventJSON.assign( static_cast<size_t>( AdminProtocol::kMaxLiveEventCount ) + 1, "{\"id\":\"a\"}" );
+    const AdminTestReply firstPage = fixture.call( kViewer, AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>(), makeRequest() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( AdminProtocol::kMaxLiveEventCount ), firstPage._listLiveEvent.size() );
+    AdminRequest nextRequest = makeRequest();
+    nextRequest._cursor      = firstPage._nextCursor;
+    const AdminTestReply lastPage = fixture.call( kViewer, AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>(), nextRequest );
+    SW_EXPECT_EQUAL( size_t( 1 ), lastPage._listLiveEvent.size() );
+    SW_EXPECT_TRUE( lastPage._nextCursor.empty() );
+    nextRequest._cursor = "-1";
+    SW_EXPECT_TRUE( fixture.call( kViewer, AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>(), nextRequest )._serviceResult.hasError( OnlineError::kInvalidRequest ) );
 
     AdminRequest setRequest = makeRequest();
     setRequest._eventJSON   = "{\"id\":\"b\"}";

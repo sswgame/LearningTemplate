@@ -616,7 +616,7 @@ def _run_admin_live(argument: argparse.Namespace) -> int:
         server.send_if_running("liveops.openevent channel_bonus 30")
         editor = group.start_scenario("editor", list_exe[1], _ADMIN_SCENARIO, arguments=(app_run.flag("EnableEditor"),))
         list_client.append(editor)
-        if editor.wait_for_log("Admin.PanelOpened", SESSION_SCENARIO_SECONDS):
+        if editor.wait_for_log("EditorPanel.OpenRequested", SESSION_SCENARIO_SECONDS):
             editor.send_if_running(f"admin.connect 127.0.0.1:{admin_port} {_ADMIN_ACCOUNT} {password}")
         else:
             problems.append("the editor never opened the GM tool")

@@ -55,7 +55,7 @@ namespace sw
                 const hashed_string&  table = listSeason[static_cast<size_t>( findSeasonIndex( catalog ) )]._gatherTable;
                 DeterministicRandom32 random{ seed + static_cast<uint32>( _huntCount ) };
                 ItemStackList         drops;
-                if ( table.empty() == false && loot.roll( table, random, drops ) )
+                if ( table.empty() == false && loot.roll( table, nullptr, random, drops ) )
                 {
                     for ( const ItemStack& stack : drops.getItems() )
                     {

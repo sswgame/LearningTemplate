@@ -9,6 +9,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/ClosestName.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -66,12 +67,15 @@ namespace sw
             static constexpr const utf8* kUniqueElement    = "Unique";    ///< 표: 한 파일 안에서 겹치면 안 되는 값 한 줄
             static constexpr const utf8* kCookedElement    = "Cooked";    ///< 표: 팩에 이진 쿠킹본으로 담는 루트 한 줄(`XMLCatalog` 프레임 밖의 것만 — 프레임 루트는 생성 표가 든다)
 
-            /** @brief 표 줄 하나를 `TRow` 로 읽습니다. 칸 · 필수는 `TRow` 의 PROPERTY 이고 오류 id 는 모두 `DataCatalogReferences.RuleInvalid` 입니다. 필수 칸은 빈 글도 거절합니다. */
+            /**
+             * @brief 표 줄 하나를 `TRow` 로 읽습니다. 칸 · 필수는 `TRow` 의 PROPERTY 이고 오류 id 는 모두 `DataCatalogReferences.RuleInvalid` 입니다. 필수 칸은 빈 글도 거절합니다.
+             * @param pfnOtherChild 줄의 자식 원소를 이어 읽는 곳만 밝힌다(`XMLFields::readProperties` 와 같다).
+             */
             template <typename TRow>
-            [[nodiscard]] static bool readRow( const XMLNode& row, ValidationContext& issues, TRow& outRow )
+            [[nodiscard]] static bool readRow( const XMLNode& row, ValidationContext& issues, TRow& outRow, XMLFields::AcceptAttributeFunction pfnOtherChild = nullptr )
             {
                 ValidationContext rowIssues;
-                auto [made, bRead] = XMLFields::readProperties<TRow>( row, rowIssues );
+                auto [made, bRead] = XMLFields::readProperties<TRow>( row, rowIssues, nullptr, pfnOtherChild );
                 for ( const ValidationIssue& issue : rowIssues.getIssues() )
                 {
                     issues.addError( "DataCatalogReferences.RuleInvalid", "%#", issue._message );
@@ -233,7 +237,7 @@ namespace sw
         [[nodiscard]] bool readCatalog( const XMLNode& catalog, ValidationContext& issues )
         {
             DataCatalogRootRow rootRow;
-            if ( Internal::readRow( catalog, issues, rootRow ) == false )
+            if ( Internal::readRow( catalog, issues, rootRow, &XMLFields::isChildReadByCaller ) == false )
                 return false;
             // `_rootName` 은 원문 글을 가리키는 보기라 읽은 사본이 아니라 원소의 글을 잡는다
             _rootName                      = catalog.getAttributeText( XMLFields::getFieldAttributeName( rootRow, rootRow._root ).c_str() );
@@ -327,14 +331,15 @@ namespace sw
                         }
                         if ( bFound )
                             return;
+                        const string hint = ClosestName::makeHintFrom( id, listTargetID );
                         if ( rule._bOptional )
                         {
-                            issues.addWarning( "XMLCatalog.UnknownOptionalReference", "<%#> '%#' %#=\"%#\" names no <%#> in this file - the optional link is left out", owner.getName(),
-                                               ownerName, rule._attribute.c_str(), id, rule._target.c_str() );
+                            issues.addWarning( "XMLCatalog.UnknownOptionalReference", "<%#> '%#' %#=\"%#\" names no <%#> in this file - the optional link is left out%#",
+                                               owner.getName(), ownerName, rule._attribute.c_str(), id, rule._target.c_str(), hint );
                             return;
                         }
-                        issues.addError( "XMLCatalog.UnknownReference", "<%#> '%#' %#=\"%#\" names an unknown <%#> - the catalog does not load", owner.getName(), ownerName,
-                                         rule._attribute.c_str(), id, rule._target.c_str() );
+                        issues.addError( "XMLCatalog.UnknownReference", "<%#> '%#' %#=\"%#\" names an unknown <%#> - the catalog does not load%#", owner.getName(), ownerName,
+                                         rule._attribute.c_str(), id, rule._target.c_str(), hint );
                         bValid = false;
                     } );
                 };

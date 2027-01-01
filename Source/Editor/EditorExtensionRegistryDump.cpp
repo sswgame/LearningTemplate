@@ -15,6 +15,7 @@
 #include "Editor/Shell/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Shell/Input/EditorInputActionSubsystem.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -52,6 +53,7 @@ namespace sw::editor
         dumpIDs<EditorPopupRegistration>();
         dumpIDs<EditorInspectorRegistration>();
         dumpIDs<EditorVisualizerRegistration>();
+        dumpIDs<EditorToolModeRegistration>();
         dumpIDs<EditorStatusBarItemRegistration>();
         dumpIDs<EditorMultiplayerTabRegistration>();
         dumpIDs<EditorFrameStepRegistration>();
@@ -69,7 +71,7 @@ namespace sw::editor
                     itemText += "-,";
                 itemText += registry.getCommands()[item._commandIndex]._id;
             }
-            SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistryMenu", "EditorExtensionRegistry|menu|%#|%#", menu._path.c_str(), itemText.c_str() );
+            SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistryMenu", "EditorExtensionRegistry|menu|%#|%#", EnumNameCache::getEnumName( menu._menu ), itemText.c_str() );
         }
     }
 } // namespace sw::editor

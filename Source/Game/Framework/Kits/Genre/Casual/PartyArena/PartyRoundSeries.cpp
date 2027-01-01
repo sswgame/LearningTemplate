@@ -51,7 +51,7 @@ namespace sw
         // 루트 속성의 판정은 문맥에 적고 파일을 버리는 자리에서 낸다.
         PartyRoundSeriesRootParams params;
         params._winScore = _seriesSettings._winScore;
-        if ( root.overlayProperties( params, context ) == false )
+        if ( root.overlayProperties( params, context, &XMLFields::isChildReadByCaller ) == false )
             return XMLElementReadResult::makeFailed();
         for ( const int32 point : params._listPlacementPoint )
         {

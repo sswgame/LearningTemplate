@@ -8,6 +8,9 @@
 #include "Core/Hash/Hash.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerEnableRequest.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -749,6 +752,64 @@ SW_TEST_CASE( TickModesTest, DeferredQueueMergesThreadBuffersByKey )
     queue.flush();
     SW_EXPECT_TRUE( ( listRun == vector<uint32>{ 1, 2, 3, 4, 5 } ) );
     SW_EXPECT_TRUE( queue.isEmpty() );
+}
+
+/**
+ * @brief [TickModesTest] 프로파일을 켠 큐는 콜백마다 구간을 연다 — 컴포넌트 콜백은 대상 형식 이름, 나머지는 콜백 종류. 켜지 않은 큐(구조 변경)는 열지 않는다
+ * @details 틱 뒤 큐 한 구간만 있으면 어느 형식의 콜백이 한 프레임을 썼는지 알 수 없다.
+ */
+SW_TEST_CASE( TickModesTest, DeferredQueueProfilesCallbacksByTargetType )
+{
+    FrameProfilerSubsystem&    profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
+    FrameProfilerEnableRequest request;
+    request.set( profiler, true );
+    GameObjectManager     manager;
+    GameObject* const     pObject    = manager.createGameObject( hashed_string( "Target" ) );
+    const SceneComponent* pComponent = pObject->addComponent<SceneComponent>();
+    SW_REQUIRE_TRUE( pComponent != nullptr );
+    string typeScopeName = "GT.Scene.tick.postTick.type.";
+    typeScopeName += pComponent->getTypeName().c_str();
+
+    DeferredDelegateQueue scopedQueue;
+    scopedQueue.enableCallbackProfile();
+    DeferredDelegateQueue plainQueue;
+    uint32                runCount = 0;
+    const auto            pushAll  = [&manager, &runCount, pObject, pComponent]( DeferredDelegateQueue& queue )
+    {
+        queue.push( manager, pComponent->getHandle(), SW_DELEGATE_LAMBDA( DeferredDelegateQueue::ComponentCallback, [&runCount]( Component& )
+        { ++runCount; } ) );
+        queue.push( manager, pObject->getObjectID(), SW_DELEGATE_LAMBDA( DeferredDelegateQueue::ObjectCallback, [&runCount]( GameObject& )
+        { ++runCount; } ) );
+        queue.push( manager, SW_DELEGATE_LAMBDA( DeferredDelegateQueue::SceneCallback, [&runCount]( GameObjectManager& )
+        { ++runCount; } ) );
+    };
+    const auto countLastFrame = [&profiler]( const string& name )
+    {
+        uint64 calls = 0;
+        for ( uint32 slot = 0; slot < profiler.getScopeCount(); ++slot )
+        {
+            const utf8* const pName = profiler.findScopeName( slot );
+            if ( pName != nullptr && name == pName )
+                calls += profiler.getLastFrameCount( slot );
+        }
+        return calls;
+    };
+
+    profiler.endFrame(); // 앞서 쌓인 것을 접어 비운다
+    pushAll( plainQueue );
+    plainQueue.flush();
+    profiler.endFrame();
+    SW_EXPECT_EQUAL( uint32{ 3 }, runCount );
+    SW_EXPECT_EQUAL( uint64{ 0 }, countLastFrame( typeScopeName ) );
+
+    pushAll( scopedQueue );
+    scopedQueue.flush();
+    profiler.endFrame();
+    SW_EXPECT_EQUAL( uint32{ 6 }, runCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, countLastFrame( typeScopeName ) );
+    SW_EXPECT_EQUAL( uint64{ 1 }, countLastFrame( "GT.Scene.tick.postTick.object" ) );
+    SW_EXPECT_EQUAL( uint64{ 1 }, countLastFrame( "GT.Scene.tick.postTick.scene" ) );
+    request.set( profiler, false );
 }
 
 /**

@@ -432,6 +432,11 @@ SW_TEST_CASE( RHITransferTest, SerialsClassifyTicketsByWatermarkAndGeneration )
     firstPending.recordWrite( first ); // 늦게 적은 작은 시리얼은 마지막을 덮지 않는다
     SW_EXPECT_EQUAL( second, firstPending._lastSerial.load() );
     SW_EXPECT_FALSE( serials.isFirstUploadComplete( firstPending ) );
+    // 결함: DX12 가 되읽기를 쓰기로 적어, CPU 로 읽는 중인 렌더 타깃이 등록할 수 없는 텍스처가 됐다(렌더 타깃 창의 나눠 보기가 빈 그림이었다).
+    RHITextureTransferSerials readbackPending;
+    readbackPending.recordReadback( second );
+    SW_EXPECT_TRUE( serials.isFirstUploadComplete( readbackPending ) );
+    SW_EXPECT_EQUAL( second, readbackPending.getLastSerial() ); // 파괴는 되읽기도 기다린다
 
     serials.markLost();
     SW_EXPECT_TRUE( serials.classify( firstTicket ) == AsyncLoadState::Ready ); // 이미 끝난 일은 그대로다

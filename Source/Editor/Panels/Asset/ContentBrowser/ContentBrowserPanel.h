@@ -35,17 +35,13 @@ namespace sw::editor
         REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = editorpanel::kContentBrowser.c_str();
-        /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
-        static constexpr const utf8* kPanelTitle = "Content Browser";
 
         /** @brief 콘텐츠 브라우저 창을 만듭니다. */
         ContentBrowserPanel() noexcept;
 
         // ------------------------------------------------------------------------------
-        // 1) EditorPanel: 제목과 그리기
+        // 1) EditorPanel: 도크 자리와 그리기
         // ------------------------------------------------------------------------------
-        /** @brief 창 제목을 반환합니다. */
-        const utf8*    getPanelTitle() const override { return kPanelTitle; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Bottom; }
         /** @brief 썸네일 캐시가 가진 텍스처와 ImGui 등록을 해제합니다. */
         void shutdown() override;
@@ -99,6 +95,8 @@ namespace sw::editor
     protected:
         /** @brief 소스 트리, 브레드크럼, 애셋 타일/리스트를 그립니다. */
         void drawContent() override;
+        /** @brief 썸네일을 읽거나 그리는 중이 아니고 끌어온 OS 파일도 없을 때만 미룬다 — 놓은 파일은 두 프레임 안에 받지 않으면 버려진다(`EditorFileDrop::endFrame`). */
+        bool canDeferRefresh() const override;
 
         /** @brief 탭이 가려지거나 창이 접혀 내용을 그리지 않는 프레임입니다. 색인을 기다리지 않게 표시합니다. */
         void onPanelCollapsed() override;

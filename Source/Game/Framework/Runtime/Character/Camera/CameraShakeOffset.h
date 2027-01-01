@@ -63,9 +63,9 @@ namespace sw
     public:
         CameraImpulseListener();
 
-        /** @brief 충격을 더합니다. 원점과 모양을 받으며, 진행 중인 것과 겹쳐 더해집니다. */
-        void addImpulse( const CameraImpulseDef& def, const float3& origin );
-        /** @brief 씬의 흔들림 채널(`CameraRegistry::getShakeChannel`)이 낸 요청을 충격으로 더합니다. */
+        /** @brief 충격을 더합니다. 원점과 모양을 받으며, 진행 중인 것과 겹쳐 더해집니다. @p playID 는 멈춤 요청이 찾는 번호이고 0 은 도중에 멈추지 않는 충격입니다. */
+        void addImpulse( const CameraImpulseDef& def, const float3& origin, uint32 playID = 0 );
+        /** @brief 씬의 흔들림 채널(`CameraRegistry::getShakeChannel`)이 낸 요청을 충격으로 더합니다. 멈춤 요청이면 같은 번호의 충격을 뺍니다. */
         void addRequest( const CameraShakeRequest& request );
         /** @brief 시간을 흘리고 끝난 것을 뺍니다. */
         void step( float32 deltaTime );
@@ -83,6 +83,7 @@ namespace sw
             CameraImpulseDef _def{};
             float3           _origin{};
             float32          _elapsed{ 0.0f };
+            uint32           _playID{ 0 }; ///< 멈춤 요청이 찾는 번호(`CameraShakeRequest::_playID`)
 
             bool isFinished() const { return _elapsed >= _def._duration.toSecondsFloat32(); }
             /** @brief 지금 시간에 충격을 받는 위치(@p listenerPosition)에서의 흔들림입니다. 다 끝났으면 0 입니다. */
@@ -93,6 +94,7 @@ namespace sw
             float32 computeEnvelope() const;
         };
 
+    private:
         vector<Impulse> _listImpulse;
     };
 

@@ -29,7 +29,7 @@ namespace sw
      * @brief `-gv_asyncCompute=0` 이면 `_queue="AsyncCompute"` 프레임 패스도 그래픽스 큐에서 돕니다(시작 인자 — 파이프라인을 묶을 때 계획한다).
      * @details 비동기 큐가 이득인지는 측정으로 정한다(같은 장면에서 켜고 끈 GPU 프레임 시간). 능력이 없는 백엔드는 이 값과 상관없이 그래픽스 큐다.
      */
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_asyncCompute, RenderFrameSettings{}._bAsyncCompute != SW_FALSE, "프레임 패스의 비동기 컴퓨트 큐 (false=모두 그래픽스 큐, 측정용)" );
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_asyncCompute, RenderFrameSettings{}._bAsyncCompute != SW_FALSE, "프레임 패스의 비동기 컴퓨트 큐 (false=모두 그래픽스 큐, true=일이 gv_asyncComputeMinThreads 이상인 프레임만 컴퓨트 큐, 측정용)" );
     /**
      * @brief `-gv_transientAliasing=0` 이면 뷰 그래프의 트랜지언트 첨부가 텍스처를 나누지 않습니다(시작 인자 — 콜백을 묶을 때 계획한다).
      * @details 나눈 그림과 나누지 않은 그림이 같아야 한다 — 다르면 계획이 겹치는 수명을 놓쳤다. 메모리는 `RT.Frame.transientAliases` 가 센다.

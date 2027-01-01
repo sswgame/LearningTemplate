@@ -32,7 +32,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( InheritKey )
         hashed_string _skillID{};
         PROPERTY( Min = 1 )
         int32 _rank{ 1 };
@@ -44,7 +44,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( InheritKey )
         hashed_string _id{};
         PROPERTY( Min = 1 )
         int32 _rank{ 1 };
@@ -56,7 +56,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY()
         hashed_string _group{}; ///< 같은 그룹에서는 하나만 배운다(갈림길, 전문화)

@@ -10,6 +10,7 @@
 #include "Core/Math/SecureRandom.h"
 #include "Core/Math/Noise.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
@@ -1093,6 +1094,18 @@ SW_TEST_CASE( MathTest, RemapMapsRanges )
     SW_EXPECT_NEAR( 50.0f, MathUtil::remap( 5.0f, 0.0f, 10.0f, 0.0f, 100.0f ), 1e-4 );
     SW_EXPECT_NEAR( 150.0f, MathUtil::remap( 15.0f, 0.0f, 10.0f, 0.0f, 100.0f ), 1e-4 );
     SW_EXPECT_EQUAL( 7.0f, MathUtil::remap( 3.0f, 2.0f, 2.0f, 7.0f, 9.0f ) );
+}
+
+/** @brief [MathTest] 감쇠 비율은 시간 상수만큼 흐르면 1 - 1/e 이고, 나눠 걸어도 같은 값에 닿으며, 0 상수는 바로 따라붙고 흐르지 않은 시간은 제자리다 */
+SW_TEST_CASE( MathTest, DampingAlphaIsFrameRateIndependent )
+{
+    const Duration timeConstant = Duration::fromMilliseconds( 200 );
+    const float32  whole        = MathUtil::computeDampingAlpha( timeConstant, 0.2f );
+    SW_EXPECT_NEAR( 0.632121f, whole, 1e-5 );
+    const float32 half = MathUtil::computeDampingAlpha( timeConstant, 0.1f );
+    SW_EXPECT_NEAR( whole, half + ( 1.0f - half ) * half, 1e-5 );
+    SW_EXPECT_EQUAL( 1.0f, MathUtil::computeDampingAlpha( Duration::zero(), 0.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, MathUtil::computeDampingAlpha( timeConstant, 0.0f ) );
 }
 
 /** @brief [MathTest] sign 은 −1 · 0 · 1, divideAndRoundUp 은 올림 나눗셈이다 */

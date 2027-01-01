@@ -70,7 +70,7 @@ namespace sw
     bool TelemetrySchema::loadRoot( const XMLNode& root, ValidationContext& context )
     {
         // 파일 하나는 통째로 받거나 통째로 버린다 — 반쯤 읽힌 스키마는 어느 사건이 빠졌는지 보이지 않는다.
-        auto [rootParams, bValid]           = XMLFields::readProperties<TelemetrySchemaRootParams>( root, context );
+        auto [rootParams, bValid]           = XMLFields::readProperties<TelemetrySchemaRootParams>( root, context, nullptr, &XMLFields::isChildReadByCaller );
         vector<TelemetryEventDef> listEvent = _listEvent;
         TelemetryPipelineSettings settings  = _settings;
         bValid                              = root.reportUnknownChildren( kArrTelemetrySchemaRootChild, context ) && bValid;
@@ -78,11 +78,11 @@ namespace sw
         for ( const XMLNode node : root.children( "Pipeline" ) )
         {
             // 앞 파일 · 앞 `<Pipeline>` 이 정한 칸을 잇는다(덮어쓰기 읽기).
-            bValid = XMLFields::overlayProperties( node, settings, context ) && node.reportUnknownChildren( {}, context ) && bValid;
+            bValid = XMLFields::overlayProperties( node, settings, context ) && bValid;
         }
         for ( const XMLNode node : root.children( "Event" ) )
         {
-            auto [event, bEventRead] = XMLFields::readProperties<TelemetryEventDef>( node, context );
+            auto [event, bEventRead] = XMLFields::readProperties<TelemetryEventDef>( node, context, nullptr, &XMLFields::isChildReadByCaller );
             bValid                   = bEventRead && bValid;
             bValid                   = node.reportUnknownChildren( kArrEventChild, context ) && bValid;
             if ( event._id.empty() )

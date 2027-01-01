@@ -77,7 +77,7 @@ namespace sw
         AssetRef<CropCatalog> _cropDataPath;
         PROPERTY( Required, Category = "Data", DisplayName = "Crop", Tooltip = "Crop id planted on every field tile" )
         CatalogKey<CropDef> _crop{};
-        PROPERTY( Required, Category = "Data", DisplayName = "Harvested Flag", Tooltip = "Shared flag that counts what the field harvested" )
+        PROPERTY( Required, FlagUse = "Set", Category = "Data", DisplayName = "Harvested Flag", Tooltip = "Shared flag that counts what the field harvested" )
         FlagName _harvestedFlag{};
         PROPERTY( Category = "World", DisplayName = "State Settings", Tooltip = "Settings the shared state opens with (clock, seasons, land); the land cell size must match the cell size of the housing part catalog" )
         GameStateDesc _stateSettings{};

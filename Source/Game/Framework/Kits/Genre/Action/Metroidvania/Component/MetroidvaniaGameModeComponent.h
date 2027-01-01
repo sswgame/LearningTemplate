@@ -59,7 +59,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Enemy id in the catalog" )
         CatalogKey<MetroidvaniaEnemyDef> _enemyID{};
-        PROPERTY( Required, Units = m )
+        PROPERTY( Required, Units = m, Meta = "Shape=None" )
         float2 _position{ 0.0f, 0.0f };
     };
 
@@ -70,7 +70,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Pickup id in the catalog" )
         CatalogKey<MetroidvaniaPickupDef> _pickupID{};
-        PROPERTY( Required, Units = m )
+        PROPERTY( Required, Units = m, Meta = "Shape=None" )
         float2 _position{ 0.0f, 0.0f };
     };
 
@@ -81,7 +81,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Site id in the catalog" )
         CatalogKey<MetroidvaniaSiteDef> _siteID{};
-        PROPERTY( Required, Units = m )
+        PROPERTY( Required, Units = m, Meta = "Shape=None" )
         float2 _position{ 0.0f, 0.0f };
     };
 
@@ -173,8 +173,10 @@ namespace sw
     {
     public:
         /** @brief 씬에 놓인 적 하나입니다. 전투원(`MetroidvaniaCombatant::make`)을 받아 세운다. */
+        REFLECT( DevReflect )
         struct Enemy
         {
+            REFLECT_BODY( DevReflect );
             MetroidvaniaCombatant _duelist;
             hashed_string         _spawnID{}; ///< 처치 기록의 위치 id(놓인 순서로 정해진다)
             hashed_string         _enemyID{};
@@ -200,8 +202,10 @@ namespace sw
          * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 다섯 상태는 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
          *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getPlayer` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
          */
+        REFLECT( DevReflect )
         struct SW_KIT_API State
         {
+            REFLECT_BODY( DevReflect );
             MetroidvaniaAbilitySet   _abilities;
             MetroidvaniaMapState     _mapState;  ///< 방 그래프를 빌린다
             MetroidvaniaRespawnState _deathRest; ///< 지갑을 빌린다
@@ -374,11 +378,11 @@ namespace sw
         AssetRef<LootCatalog> _lootDataPath;
         PROPERTY( Category = "Map", DisplayName = "Terrain Rows", Tooltip = "Terrain text rows, top first ('#' wall, '-' one-way, 'H' ladder, '^' hazard, anything else empty)" )
         vector<string> _listTerrainRow{};
-        PROPERTY( Category = "Map", DisplayName = "Start", Units = m )
+        PROPERTY( Category = "Map", DisplayName = "Start", Units = m, Meta = "Shape=None" )
         float2 _startPosition{ 2.5f, 1.5f };
         PROPERTY( Category = "Map", DisplayName = "Fall Y", Tooltip = "Below this Y the player dies", Units = m )
         float32 _fallY{ -3.0f };
-        PROPERTY( Category = "Map", DisplayName = "Reach", Tooltip = "Distance inside which pickups are taken and sites used", Min = 0.1, Units = m )
+        PROPERTY( Category = "Map", DisplayName = "Reach", Tooltip = "Distance inside which pickups are taken and sites used", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _markerReach{ 1.0f };
         PROPERTY( Category = "Map", DisplayName = "Enemies", Tooltip = "Enemy id and position of each enemy" )
         vector<MetroidvaniaEnemyPlacement> _listEnemyPlacement{};
@@ -386,13 +390,13 @@ namespace sw
         vector<MetroidvaniaPickupPlacement> _listPickupPlacement{};
         PROPERTY( Category = "Map", DisplayName = "Sites", Tooltip = "Site id and position of each site" )
         vector<MetroidvaniaSitePlacement> _listSitePlacement{};
-        PROPERTY( Category = "Map", DisplayName = "Goal Flag", Tooltip = "Boss flag that wins the game (required)" )
+        PROPERTY( FlagUse = "Read", Category = "Map", DisplayName = "Goal Flag", Tooltip = "Boss flag that wins the game (required)" )
         FlagName _goalFlag{};
         PROPERTY( Category = "Player", DisplayName = "Damage", Min = 0.0 )
         float32 _playerDamage{ 50.0f };
         PROPERTY( Category = "Player", DisplayName = "Poise Damage", Min = 0.0 )
         float32 _playerPoiseDamage{ 10.0f };
-        PROPERTY( Category = "Player", DisplayName = "Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Player", DisplayName = "Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _playerReach{ 2.0f };
         PROPERTY( Category = "Player", DisplayName = "Full Charge Scale", Tooltip = "Damage and poise multiplier of a heavy attack held for the whole charge time", Min = 1.0 )
         float32 _fullChargeScale{ 1.5f };
@@ -410,7 +414,7 @@ namespace sw
         float32 _bossDamage{ 15.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage Taken Scale", Min = 0.01, Max = 1.0 )
         float32 _bossDamageTakenScale{ 0.4f };
-        PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _enemyReach{ 1.8f };
         PROPERTY( Category = "Enemy", DisplayName = "Difficulty Scale", Tooltip = "Player damage taken per value of the content rule difficulty (empty: difficulty has no effect)" )
         vector<float32> _listDifficultyScale{};

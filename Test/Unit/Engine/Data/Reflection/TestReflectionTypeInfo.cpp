@@ -1730,55 +1730,46 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoAddressIsStableAcrossRegistrat
 }
 
 /**
- * @brief [ReflectionTypeInfoTest] 등록된 모든 비트필드는 이 빌드 구성의 실제 레이아웃에서 앞뒤의 보통 프로퍼티 사이에 있다
- * @details 보통 프로퍼티의 오프셋은 생성 코드가 `offsetof` 로 적어 그 구성의 레이아웃을 따른다. 비트필드는 `offsetof` 를 쓸 수 없어
- *          파서가 libclang 으로 측정한 숫자를 박는데, 파서는 Debug 정의(`SW_DEBUG` · `_DEBUG`)를 모른 채 측정한다 — Debug 에서 커지는 멤버
- *          (`sw::string` 의 경쟁 검사 자리 · 반복자 디버그) 뒤의 비트필드가 엉뚱한 바이트를 가리킬 수 있다 — 씬 로드 · 인스펙터가
- *          그 비트를 쓰면 옆 문자열의 용량 비트를 뒤집는다.
+ * @brief [ReflectionTypeInfoTest] 등록된 모든 비트필드의 비트는 이 빌드 구성의 실제 레이아웃에서 객체 안에 있고, 보통 프로퍼티의 바이트나 다른 비트필드의 비트와 겹치지 않는다
+ * @details 보통 프로퍼티의 오프셋은 생성 코드가 `offsetof` 로 적고, 비트필드는 `offsetof` 를 쓸 수 없어 등록 때 비트를 세워 자리를 찾는다(`resolveBitField`).
+ *          그 자리가 틀리면 씬 로드 · 인스펙터가 비트를 쓸 때 옆 문자열의 용량 비트를 뒤집는다. 등록 차례로 견주지 않는다 — 펼친 칸은 `FlattenAfter` 로 차례만 옮긴다.
  */
-SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldLiesBetweenItsNeighbours )
+SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldHasItsOwnBits )
 {
-    uint32                 bitFieldCount = 0;
-    sw::vector<sw::string> listViolation;
-    sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().forEachType( [&bitFieldCount, &listViolation]( const sw::TypeInfo& typeInfo )
+    uint32                  bitFieldCount = 0;
+    sw::vector<sw::string>  listViolation;
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
+    registry.forEachType( [&bitFieldCount, &listViolation, &registry]( const sw::TypeInfo& typeInfo )
     {
-        const sw::vector<sw::PropertyInfo>& listProperty    = typeInfo._listProperty;
-        const auto                          isPlainProperty = []( const sw::PropertyInfo& property )
+        for ( const sw::PropertyInfo& bitField : typeInfo._listProperty )
         {
-            return property._bIsBitField != SW_TRUE && property._pValueAccessor == nullptr;
-        };
-        for ( size_t index = 0; index < listProperty.size(); ++index )
-        {
-            const sw::PropertyInfo& bitField = listProperty[index];
             if ( bitField._bIsBitField != SW_TRUE )
                 continue;
             ++bitFieldCount;
 
+            const size_t                                      byte = bitField.getOffset();
             sw::StringBuilder<sw::constant::buffer::kMax256> where;
-            where.appendFormat( "%#::%# @%#", typeInfo._fullyQualifiedName.c_str(), bitField._name.c_str(), static_cast<uint64>( bitField.getOffset() ) );
-            for ( size_t previous = index; previous-- > 0; )
+            where.appendFormat( "%#::%# @%#", typeInfo._fullyQualifiedName.c_str(), bitField._name.c_str(), static_cast<uint64>( byte ) );
+            if ( byte >= typeInfo._size )
             {
-                if ( isPlainProperty( listProperty[previous] ) == false )
-                    continue;
-                if ( bitField.getOffset() <= listProperty[previous].getOffset() )
-                {
-                    sw::StringBuilder<sw::constant::buffer::kMax256> violation;
-                    violation.appendFormat( "%# is not after %# @%#", where.view(), listProperty[previous]._name.c_str(), static_cast<uint64>( listProperty[previous].getOffset() ) );
-                    listViolation.push_back( violation.toString() );
-                }
-                break;
+                sw::StringBuilder<sw::constant::buffer::kMax256> violation;
+                violation.appendFormat( "%# is outside the object (%# bytes)", where.view(), static_cast<uint64>( typeInfo._size ) );
+                listViolation.push_back( violation.toString() );
             }
-            for ( size_t next = index + 1; next < listProperty.size(); ++next )
+            for ( const sw::PropertyInfo& other : typeInfo._listProperty )
             {
-                if ( isPlainProperty( listProperty[next] ) == false )
+                if ( &other == &bitField || other._pValueAccessor != nullptr )
                     continue;
-                if ( bitField.getOffset() >= listProperty[next].getOffset() )
+                const sw::TypeInfo* const pValueType = other._bIsContainer == SW_TRUE ? nullptr : registry.findType( other._typeName );
+                const size_t              valueSize  = pValueType != nullptr && pValueType->_size > 0 ? pValueType->_size : 1; // 크기를 모르는 값(컨테이너 · 열거형)은 첫 바이트만 본다
+                const bool                bSameBit   = other.getOffset() == byte && ( other.getBitMask() & bitField.getBitMask() ) != 0;
+                const bool                bInValue   = other.getOffset() <= byte && byte < other.getOffset() + valueSize;
+                if ( other._bIsBitField == SW_TRUE ? bSameBit : bInValue )
                 {
                     sw::StringBuilder<sw::constant::buffer::kMax256> violation;
-                    violation.appendFormat( "%# is not before %# @%#", where.view(), listProperty[next]._name.c_str(), static_cast<uint64>( listProperty[next].getOffset() ) );
+                    violation.appendFormat( "%# overlaps %# @%#", where.view(), other._name.c_str(), static_cast<uint64>( other.getOffset() ) );
                     listViolation.push_back( violation.toString() );
                 }
-                break;
             }
         }
     } );

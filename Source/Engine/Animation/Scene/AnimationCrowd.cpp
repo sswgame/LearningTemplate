@@ -101,7 +101,6 @@ namespace sw
         , _nextPose{}
         , _scratchTrackPose{}
         , _listModelSpace{}
-        , _listSkinPalette{}
         , _idleStartTime{ clock }
         , _variationSpan{ static_cast<float64>( _clip->getPlayLength() ) / static_cast<float64>( MathUtil::max( variationCount, 1u ) ) }
         , _blendStartClock{ 0.0 }
@@ -118,13 +117,6 @@ namespace sw
             (void)_nextClip->tryMakeTrackToBoneMap( *_skeleton, _listNextTrackToBone );
         _localPose.setToReference( *_skeleton );
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
-        refreshSkinPalette();
-    }
-
-    void AnimationCrowdBucket::refreshSkinPalette()
-    {
-        if ( _mesh != nullptr )
-            Pose::computeSkinPalette( _mesh->getSkinBinding()._listInverseBind, _listModelSpace, _listSkinPalette );
     }
 
     float32 AnimationCrowdBucket::computeTime( float64 clock ) const
@@ -158,7 +150,6 @@ namespace sw
         }
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
         ++_poseRevision;
-        refreshSkinPalette();
     }
 
     void AnimationCrowdBucket::beginFrame()

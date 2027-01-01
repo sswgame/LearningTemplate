@@ -217,22 +217,6 @@ namespace sw
         return bTaken;
     }
 
-    bool SurvivorsRun::skipSegment( const SurvivorsRules& rules )
-    {
-        if ( _phase != SurvivorsPhase::Playing )
-            return false;
-        _segmentElapsed = rules._segmentTime;
-        return true;
-    }
-
-    bool SurvivorsRun::hurtPlayer( float32 damage )
-    {
-        if ( _phase != SurvivorsPhase::Playing )
-            return false;
-        (void)DepletionUtil::take( _playerHP, damage ); // 다음 걸음이 0 을 보고 판을 끝낸다
-        return true;
-    }
-
     void SurvivorsRun::makePrepareChoices( const RunUpgradeCatalog& catalog )
     {
         _listChoice.clear();

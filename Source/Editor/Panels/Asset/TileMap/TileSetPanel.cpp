@@ -57,8 +57,7 @@ namespace sw::editor
 
         TileSetPanel();
 
-        const utf8* getPanelTitle() const override { return "Tile Set Editor"; }
-        void        shutdown() override;
+        void shutdown() override;
 
         // 감시 값 읽기: 문서를 읽지 않았거나 대상(고른 브러시 · 모습 · 첫 프레임)이 없으면 false 입니다.
         /** @brief 브러시 수입니다(감시 값 `Editor.TileSetBrushCount`). */
@@ -102,7 +101,7 @@ namespace sw::editor
         int32                _nameBrush;  ///< `_nameBuffer` 를 채운 브러시 번호 — 고른 것이 바뀌면 다시 채운다
     };
 
-    SW_EDITOR_PANEL( TileSetPanel, TileSetPanel::kPanelID, EditorPanelCategory::Tool, TileSet );
+    SW_EDITOR_PANEL( TileSetPanel, "Tile Set Editor", "Edits the tiles of a tile set, their collision and auto tiling rules", EditorPanelCategory::SpriteUI, 310, SW_EDITOR_ICON_NAME( "TileMap" ) );
     SW_AUTOMATION_PANEL_WATCH( editorTileSetBrushCount, "Editor.TileSetBrushCount", "Brushes of the tile set the Tile Set Editor holds", TileSetPanel, &TileSetPanel::tryGetBrushCount,
                                Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorTileSetRuleCount, "Editor.TileSetRuleCount", "Rules of the brush selected in the Tile Set Editor", TileSetPanel, &TileSetPanel::tryGetRuleCount, Simulation );

@@ -39,7 +39,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "faction", Required )
+        PROPERTY( Name = "faction", Required, InheritKey )
         hashed_string _factionID{};
         PROPERTY( Required )
         float32 _ratio{ 0.0f }; ///< 이 세력의 변화에 ratio 를 곱한 값이 그 세력에 적용된다. 적대 관계이면 음수이다. 빠진 비율을 0 으로 두지 않는다

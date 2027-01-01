@@ -119,9 +119,9 @@ namespace sw
         template <typename TKey>
         struct PendingCall
         {
-            OnlineReplyDelegate<typename MethodOf<TKey>::Reply> _onReply{};
-            typename MethodOf<TKey>::Request                    _request{};
-            NetIdempotencyKey                                   _key{};
+            OnlineReplyDelegate<typename MethodOf<TKey>::Reply>   _onReply{};
+            SW_NO_UNIQUE_ADDRESS typename MethodOf<TKey>::Request _request{};
+            NetIdempotencyKey                                     _key{};
         };
 
         /** @brief 호출 번호 → 기다리는 호출입니다. 서비스 클라이언트는 요청마다 콜백을 정확히 한 번 부르므로(끊김 · 시한도 실패 응답이다) 응답으로만 빈다. */

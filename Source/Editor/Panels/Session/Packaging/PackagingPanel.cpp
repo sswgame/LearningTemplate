@@ -57,8 +57,6 @@ namespace sw::editor
         /** @brief 패키징 창을 만듭니다(닫힌 채 시작한다). */
         PackagingPanel();
 
-        /** @brief 창 제목입니다. */
-        const utf8* getPanelTitle() const override { return "Packaging"; }
         /** @brief 도는 패키징을 끝냅니다(모듈이 언로드되기 전). */
         void shutdown() override;
 
@@ -87,7 +85,7 @@ namespace sw::editor
         PackagingViewModel _model; ///< 소멸자가 도는 패키징을 끝내고 기다린다
     };
 
-    SW_EDITOR_PANEL( PackagingPanel, PackagingPanel::kPanelID, EditorPanelCategory::Tool, Packaging );
+    SW_EDITOR_PANEL( PackagingPanel, "Packaging", "Builds the shipping package of the game and shows its progress", EditorPanelCategory::Session, 530, SW_EDITOR_ICON_NAME( "Package" ) );
     // 패키징은 창을 닫아도 자식 프로세스가 돈다 — 닫힌 창도 읽는다(`readGetter` 의 bOpenOnly = false).
     SW_AUTOMATION_WALL_WATCH( editorPackagingState, "Editor.PackagingState", "RunState name of the Packaging window",
                               (&EditorPanelWatch::readGetter<PackagingPanel, &PackagingPanel::getState, false>), &PackagingPanel::getPackagingActivity, Simulation );

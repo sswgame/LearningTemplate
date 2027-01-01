@@ -34,5 +34,13 @@
 		<entry key="EdKartTrack.VisualizerTip"
 		       text="Kart Track Editor 에서 고른 트랙을 씬 위에 겹쳐 그립니다(중심선 · 문 · 조절점)"
 		       sourceHash="f3566e000916caf4" />
+		<entry key="Edits the road, checkpoints and item boxes of a kart track"
+		       text="카트 트랙의 도로 · 체크포인트 · 아이템 상자를 편집합니다"
+		       sourceHash="214917acb3a0d922" />
+		<entry key="Edits which items a kart draws at each rank"
+		       text="순위마다 카트가 어떤 아이템을 뽑는지 편집합니다"
+		       sourceHash="59595c3db84e227f" />
+		<entry key="Kart Item Table Editor" text="카트 아이템 표 편집기" sourceHash="f8dc2fd7a1f846b3" />
+		<entry key="Kart Track Editor" text="카트 트랙 편집기" sourceHash="2198bcd57d6d97fd" />
 	</entries>
 </TranslationTable>

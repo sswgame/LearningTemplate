@@ -166,9 +166,9 @@ namespace sw
         vector<GameObjectHandle> _listHazardBody{};
         PROPERTY( Category = "Scene", DisplayName = "Eye Camera", Tooltip = "Camera of the first person view" )
         GameObjectHandle _eyeCamera{};
-        PROPERTY( Category = "Look", DisplayName = "Eye Field Of View", Tooltip = "Vertical field of view of the first person camera (written over the eye camera every frame)", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
+        PROPERTY( Category = "Look", DisplayName = "Eye Field Of View", Tooltip = "Vertical field of view of the first person camera (written over the eye camera every frame)", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees, Meta = "Shape=None" )
         Radians _eyeFieldOfView{ Radians::fromDegrees( 70.0f ) };
-        PROPERTY( Category = "Look", DisplayName = "Aim Field Of View", Tooltip = "Vertical field of view of the first person camera when fully aimed down the sights", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
+        PROPERTY( Category = "Look", DisplayName = "Aim Field Of View", Tooltip = "Vertical field of view of the first person camera when fully aimed down the sights", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees, Meta = "Shape=None" )
         Radians _aimFieldOfView{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Scene", DisplayName = "People", Tooltip = "Objects shown as the people, in person order" )
         vector<GameObjectHandle> _listPersonBody{};

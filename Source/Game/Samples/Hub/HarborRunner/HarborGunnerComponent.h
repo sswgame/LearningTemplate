@@ -75,7 +75,7 @@ namespace sw
         TagContainer _targetTags{};
         PROPERTY( Category = "Gun", DisplayName = "Fire Button", Tooltip = "Pawn button that fires; empty = fires on its own while a target is visible" )
         hashed_string _fireButton{};
-        PROPERTY( Category = "Gun", DisplayName = "Aim Range", Min = 0.0, Units = m, Tooltip = "Targets farther than this are not picked" )
+        PROPERTY( Category = "Gun", DisplayName = "Aim Range", Min = 0.0, Units = m, Tooltip = "Targets farther than this are not picked", Meta = "Shape=None" )
         float32 _aimRange{ 18.0f };
         PROPERTY( Category = "Gun", DisplayName = "Eye Height", Min = 0.0, Units = m, Tooltip = "Height of the eye and the aimed chest above the feet" )
         float32 _eyeHeight{ 1.4f };

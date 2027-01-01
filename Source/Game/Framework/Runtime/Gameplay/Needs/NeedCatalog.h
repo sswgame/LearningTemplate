@@ -29,7 +29,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
         PROPERTY( Required, Min = 0.0 )
         float32 _value{ 1.0f };
@@ -41,7 +41,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _need{};
         PROPERTY( Required )
         float32 _rate{ 0.0f }; ///< 시간 단위당. 음수면 줄인다
@@ -53,7 +53,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _input{}; ///< `NeedSet::Environment` 의 이름(cold · heat · darkness …)
         PROPERTY( Required )
         float32 _rate{ 0.0f }; ///< 환경 값 1 당 시간 단위당 깎는 양
@@ -67,7 +67,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
         float32 _from{ 0.0f };
@@ -118,7 +118,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _need{};
         PROPERTY()
         float32 _amount{ 0.0f }; ///< 양수면 채우고 음수면 깎는다(비용)
@@ -140,6 +140,10 @@ namespace sw
         hashed_string _spoiled{};
         PROPERTY( Min = 0.0, Tooltip = "Time units an autonomous character spends on the action before it takes effect (0 = at once)" )
         float32 _timeUnits{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Autonomy divides the score of a station by (1 + this x distance in m); 0 keeps distance as the tie break only" )
+        float32 _distanceFalloff{ 0.0f };
+        PROPERTY( Tooltip = "Autonomy does the action at a Need Station only, never on the spot" )
+        bool _bStationRequired{ false };
 
         PROPERTY( XMLForm = Repeated, Name = "Change" )
         vector<NeedChangeDef> _listChange;
@@ -154,7 +158,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _need{};
         PROPERTY( Required )
         hashed_string _channel{};

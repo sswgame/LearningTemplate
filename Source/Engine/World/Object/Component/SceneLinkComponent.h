@@ -108,7 +108,6 @@ namespace sw
         SceneLinkState getState() const { return _state; }
 
         /** @brief 게임 신호(스킬 장착 · 퀘스트 단계)로 거리와 상관없이 건너편을 미리 읽습니다. 짓고 여는 것은 여전히 거리가 정한다. 끄면 거리 판정만 남는다. */
-        FUNCTION( DevCommand = "link.preload", Tooltip = "on(bool): read the other side ahead of time, regardless of distance" )
         void setPreloadSignal( bool bOn ) { _bPreloadSignal = bOn ? SW_TRUE : SW_FALSE; }
 
         /** @brief 지금 이 링크의 변환입니다. 출구가 없거나 사라졌으면 nullopt 입니다. */
@@ -147,7 +146,7 @@ namespace sw
 
         PROPERTY( Category = "Link", DisplayName = "Destination", Tooltip = "Exit object; its Scene Link pose (or its transform) is the exit" )
         GameObjectHandle _destination{};
-        PROPERTY( Category = "Link", DisplayName = "Half Extents", Tooltip = "Half size in link space (a rectangle uses X and Y)", Units = m )
+        PROPERTY( Category = "Link", DisplayName = "Half Extents", Tooltip = "Half size in link space (a rectangle uses X and Y)", Units = m, Meta = "Shape=Box" )
         float3 _halfExtents{ 1.0f, 1.5f, 1.0f };
         PROPERTY( Category = "Link", DisplayName = "Boundary", Tooltip = "Rectangle door (cross front to back) or closed box (cross in or out)" )
         SceneLinkBoundary _boundary{ SceneLinkBoundary::Rectangle };
@@ -158,26 +157,26 @@ namespace sw
         string _worldName{};
         PROPERTY( Category = "World", DisplayName = "World Scene", Tooltip = "Scene loaded as that sub-level (empty = the exit is already in the scene)" )
         DataPath _worldScene;
-        PROPERTY( Category = "World", DisplayName = "World Position", Tooltip = "Where the sub-level is placed (absolute, meters)", Units = m )
+        PROPERTY( Category = "World", DisplayName = "World Position", Tooltip = "Where the sub-level is placed (absolute, meters)", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _worldPosition{};
-        PROPERTY( Category = "World", DisplayName = "World Rotation", Tooltip = "Rotation of the placed sub-level (radians)", Units = rad )
+        PROPERTY( Category = "World", DisplayName = "World Rotation", Tooltip = "Rotation of the placed sub-level (radians)", Units = rad, Meta = "Shape=None" )
         float3 _worldRotation{};
         PROPERTY( Category = "World", DisplayName = "Exit Name", Tooltip = "Exit object name inside that world; used instead of Destination" )
         string _exitName{};
         PROPERTY( Category = "World", DisplayName = "World Time Scale", Tooltip = "Clock speed of the world behind the link, relative to the world this link is in (0 = frozen)", Min = 0.0 )
         float32 _worldTimeScale{ 1.0f };
 
-        PROPERTY( Category = "Preload", DisplayName = "Preload Distance", Tooltip = "The other side is read when a significance source comes this close", Min = 0.0, Units = m )
+        PROPERTY( Category = "Preload", DisplayName = "Preload Distance", Tooltip = "The other side is read when a significance source comes this close", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _preloadDistance{ 30.0f };
-        PROPERTY( Category = "Preload", DisplayName = "Open Distance", Tooltip = "The other side is built when a source comes this close", Min = 0.0, Units = m )
+        PROPERTY( Category = "Preload", DisplayName = "Open Distance", Tooltip = "The other side is built when a source comes this close", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _openDistance{ 20.0f };
-        PROPERTY( Category = "Preload", DisplayName = "Release Distance", Tooltip = "The other side is unloaded when every source is farther than this", Min = 0.0, Units = m )
+        PROPERTY( Category = "Preload", DisplayName = "Release Distance", Tooltip = "The other side is unloaded when every source is farther than this", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _releaseDistance{ 45.0f };
-        PROPERTY( Category = "Preload", DisplayName = "Streaming Radius", Tooltip = "Cells around the exit that must be loaded (0 = the exit needs no cell streaming)", Min = 0.0, Units = m )
+        PROPERTY( Category = "Preload", DisplayName = "Streaming Radius", Tooltip = "Cells around the exit that must be loaded (0 = the exit needs no cell streaming)", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _streamingRadius{ 0.0f };
         PROPERTY( Category = "Preload", DisplayName = "Streaming Priority", Tooltip = "Load order of the exit cells (0 lowest .. 4 highest)", Min = 0, Max = 4 )
         int32 _streamingPriority{ 3 };
-        PROPERTY( Category = "Preload", DisplayName = "Exit Position", Tooltip = "Where to stream before the exit object is loaded (absolute, meters)", Units = m )
+        PROPERTY( Category = "Preload", DisplayName = "Exit Position", Tooltip = "Where to stream before the exit object is loaded (absolute, meters)", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _exitPosition{};
 
         PROPERTY( RuntimeState, Category = "Preload", DisplayName = "Preload Signal", Tooltip = "Runtime: the game asked to read the other side" )

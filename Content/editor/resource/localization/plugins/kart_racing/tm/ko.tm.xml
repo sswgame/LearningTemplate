@@ -10,7 +10,13 @@
 		<entry source="Control points" text="조절점" />
 		<entry source="Draw the track selected in the Kart Track Editor over the scene (centre line, gates and control points)"
 		       text="Kart Track Editor 에서 고른 트랙을 씬 위에 겹쳐 그립니다(중심선 · 문 · 조절점)" />
+		<entry source="Edits the road, checkpoints and item boxes of a kart track"
+		       text="카트 트랙의 도로 · 체크포인트 · 아이템 상자를 편집합니다" />
+		<entry source="Edits which items a kart draws at each rank"
+		       text="순위마다 카트가 어떤 아이템을 뽑는지 편집합니다" />
 		<entry source="Items of one box" text="상자 하나에서 나오는 아이템" />
+		<entry source="Kart Item Table Editor" text="카트 아이템 표 편집기" />
+		<entry source="Kart Track Editor" text="카트 트랙 편집기" />
 		<entry source="Kart track" text="카트 코스" />
 		<entry source="Length" text="길이" />
 		<entry source="One lap" text="한 바퀴" />

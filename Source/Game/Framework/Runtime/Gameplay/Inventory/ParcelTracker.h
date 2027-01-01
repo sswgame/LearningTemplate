@@ -129,12 +129,17 @@ namespace sw
      * @class DeliveryContract
      * @brief 맡은 배달 의뢰 하나의 진행입니다. 화물 상태는 1 에서 시작해 충격으로 깎이고, 보수는 상태에 비례합니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API DeliveryContract
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 배달 의뢰 하나의 조건입니다. */
+        REFLECT( DevReflect )
         struct JobDef
         {
+            REFLECT_BODY( DevReflect );
             hashed_string _destination{};
             hashed_string _currency{};
             int64         _reward{ 0 };

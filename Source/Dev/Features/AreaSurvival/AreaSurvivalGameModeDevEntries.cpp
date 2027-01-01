@@ -26,6 +26,9 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /** @brief 넷 판에서 원격 플레이어의 명령이 판에 들어간 수입니다(서버 · 클라이언트 같다). */
+        FUNCTION( Watch = "AreaSurvivalNet.RemoteCommands", Tooltip = "Commands of the remote players the match accepted" )
+        int32 countRemoteCommands() const { return AreaSurvivalNetSession::countRemoteCommands( getTarget().getMatch() ); }
         FUNCTION( Watch = "AreaSurvival.Alive", Tooltip = "Living survivors" )
         int32 getAliveCount() const { return getTarget().getMatch().countLiving(); }
         FUNCTION( Watch = "AreaSurvival.Restricted", Tooltip = "Areas that are restricted now" )

@@ -123,6 +123,7 @@ namespace sw
     private:
         mutable mutex                        _mutex;
         condition_variable                   _progress;               ///< 일 하나를 마치거나 올리기 하나가 끝날 때 깨운다(`wait`)
+        uint8 _bUploadConsent                SW_GUARDED_BY( _mutex ); ///< 게임 쪽 동의의 사본. 워커가 보내기 직전에 본다
         AbsolutePath _folder                 SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
         TelemetryContext _context            SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
         TelemetrySpoolStats _stats           SW_GUARDED_BY( _mutex );
@@ -137,7 +138,6 @@ namespace sw
         uint64 _completedJob                 SW_GUARDED_BY( _mutex ); ///< 워커가 마친 마지막 일의 id
         uint32 _fileIndex                    SW_GUARDED_BY( _mutex );
         uint32 _currentFileEvents            SW_GUARDED_BY( _mutex );
-        uint8 _bUploadConsent                SW_GUARDED_BY( _mutex ); ///< 게임 쪽 동의의 사본. 워커가 보내기 직전에 본다
         string _buildID                      SW_GUARDED_BY( _mutex ); ///< 문맥 줄의 빌드 id(`setBuildID`)
         DedicatedWorker<Job>                 _worker;                 ///< 맨 뒤 — 생성자가 띄우고 소멸자가 멈춘다(처리 함수가 위 멤버를 쓴다)
     };

@@ -696,11 +696,21 @@ namespace sw::editor
         return pFound != nullptr ? pFound->getObjectID() : 0;
     }
 
-    SW_EDITOR_COMMAND( SceneMoveSiblingUp, "scene.moveSiblingUp", &HierarchyViewModelInternal::runMoveUp, nullptr, Scene, nullptr );
-    SW_EDITOR_COMMAND( SceneMoveSiblingDown, "scene.moveSiblingDown", &HierarchyViewModelInternal::runMoveDown, nullptr, Scene, nullptr );
-    SW_EDITOR_COMMAND( SceneCreateFolder, "scene.createFolder", &HierarchyViewModelInternal::runCreateFolder, nullptr, Scene, nullptr );
-    SW_EDITOR_COMMAND( SceneViewIsolateSelection, "scene.view.isolateSelection", &HierarchyViewModelInternal::runToggleIsolateSelection, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( ObjectRename, "scene.object.rename", &HierarchyViewModelInternal::runRename, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, nullptr ); // 이름 칸을 열고 확정할 때 기록한다
+    SW_EDITOR_COMMAND( SceneMoveSiblingUp, "scene.moveSiblingUp", "Move Up in Hierarchy", "Moves the selected object up one place among its siblings",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inMenu( EditorMenuType::Edit, 2420 ),
+                       &HierarchyViewModelInternal::runMoveUp, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( SceneMoveSiblingDown, "scene.moveSiblingDown", "Move Down in Hierarchy", "Moves the selected object down one place among its siblings",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inMenu( EditorMenuType::Edit, 2421 ),
+                       &HierarchyViewModelInternal::runMoveDown, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( SceneCreateFolder, "scene.createFolder", "Create Folder", "Creates an organizing folder under the selected object (or the root)",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Folder" ) ).inMenu( EditorMenuType::Edit, 2422 ),
+                       &HierarchyViewModelInternal::runCreateFolder, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( SceneViewIsolateSelection, "scene.view.isolateSelection", "Show Only Selected", "Hides everything but the selection; run again to restore",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Eye" ) ).inMenu( EditorMenuType::Edit, 2423 ).inContextMenu( EditorCommandTargetType::GameObject, 420 ).alsoInPalette(),
+                       &HierarchyViewModelInternal::runToggleIsolateSelection, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ObjectRename, "scene.object.rename", "Rename", "Edits the name of this object in the hierarchy",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inContextMenu( EditorCommandTargetType::GameObject, 330 ).inScope( EditorKeyScope::panel( editorpanel::kHierarchy ) ).withKey( Key::F2 ),
+                       &HierarchyViewModelInternal::runRename, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, nullptr ); // 이름 칸을 열고 확정할 때 기록한다
 
     SW_EDITOR_SUBSYSTEM( HierarchyRequestSubsystem );
 } // namespace sw::editor

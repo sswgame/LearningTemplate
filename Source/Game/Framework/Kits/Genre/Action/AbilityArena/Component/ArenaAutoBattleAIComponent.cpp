@@ -56,7 +56,7 @@ namespace sw
         /** @brief 살아 있는 적(자동 사냥이 켜져 있으면 그 범위 안)에서 공용 대상 고르기(`LockOnSelector::findBest`)로 하나를 골라 대상 칸에 적습니다. */
         static void writeHuntTarget( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, const AutoHuntComponent* pHunt, const ArenaUnitSnapshot* pSelfView, const float3& selfPosition );
 
-        PROPERTY( Category = "Auto Play", DisplayName = "Crowd Radius", Tooltip = "Enemies inside this distance count into NearbyEnemyCount", Min = 0.0, Units = m )
+        PROPERTY( Category = "Auto Play", DisplayName = "Crowd Radius", Tooltip = "Enemies inside this distance count into NearbyEnemyCount", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _crowdRadius{ 2.5f };
         PROPERTY( Category = "Auto Play", DisplayName = "Skill Macro", Tooltip = "Macro of the pawn (Priority mode) that decides which skill to cast while this controller drives; empty casts none" )
         hashed_string _skillMacro{};

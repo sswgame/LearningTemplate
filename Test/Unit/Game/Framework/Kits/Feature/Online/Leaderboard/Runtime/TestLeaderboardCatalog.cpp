@@ -83,13 +83,16 @@ SW_TEST_CASE( LeaderboardCatalogTest, RejectsBrokenRulesAndRepeatedIDs )
         SW_EXPECT_TRUE( isRefused( R"(<Board id="casual" reset="Season" clientSubmit="true"><Season id="1" startMs="1" endMs="2"><Reward asset="cur.gem" mailTitle="t" amount="1" from="1" to="1"/></Season></Board>)" ) );
         SW_EXPECT_TRUE( isRefused( R"(<Board id="daily" reset="Daily"><Season id="1" startMs="1" endMs="2"/></Board>)" ) );
         SW_EXPECT_TRUE( isRefused( R"(<Board id="season" reset="Season"><Season id="1" startMs="2" endMs="2"/></Board>)" ) );
-        SW_EXPECT_TRUE( isRefused( R"(<Board id="season" reset="Season"><Season id="1" startMs="1" endMs="2"/><Season id="1" startMs="3" endMs="4"/></Board>)" ) );
         SW_EXPECT_TRUE( isRefused( R"(<Board id="linked" sourceStat="kills" update="Sum"/>)" ) );
         SW_EXPECT_TRUE( isRefused( R"(<Board id="Bad Id"/>)" ) );
     }
     {
         SW_EXPECT_LOG( "LeaderboardCatalog.AchievementBreaksRule" );
         SW_EXPECT_TRUE( isRefused( R"(<Achievement id="first" stat="kills" rewardAsset="cur.gem"/>)" ) );
+    }
+    {
+        SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
+        SW_EXPECT_TRUE( isRefused( R"(<Board id="season" reset="Season"><Season id="1" startMs="1" endMs="2"/><Season id="1" startMs="3" endMs="4"/></Board>)" ) );
     }
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SW_EXPECT_TRUE( isRefused( R"(<Board id="kills"/><Board id="kills"/>)" ) );

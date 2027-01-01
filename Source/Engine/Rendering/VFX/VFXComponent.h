@@ -85,6 +85,8 @@ namespace sw
         bool               writeAnimatedValue( string_view path, const AnimatedValue& value ) override;
         /** @brief 재생 중이면 true 입니다. */
         bool isPlaying() const { return _bPlaying; }
+        /** @brief 되풀이하는 방출기가 하나라도 있으면 true 입니다 — 저절로 끝나지 않는 효과다. */
+        [[nodiscard]] bool isLooping() const;
         /**
          * @brief 방출기 @p emitterIndex 를 켜고 끕니다(언리얼 Niagara `SetEmitterEnable`). 꺼진 방출기는 시간이 흐르지 않고 입자를 내지 않는다 — 다시 켜면 렌더 스레드가 버퍼를 놓았으므로 새로 낸다.
          * @details 효과를 다시 읽으면(`setEffectPath` · 핫 리로드) 모두 켜진다. 에디터 미리보기의 방출기 격리(solo)도 이 길이다. 범위 밖이면 false 입니다.
@@ -192,16 +194,15 @@ namespace sw
          * @brief 메시 방출기마다 인스턴스 배치를 만들어 레지스트리에 올립니다. 등록 전(레지스트리 없음)이면 아무것도 하지 않습니다.
          * @details 방출기 메시를 워커가 아직 읽는 중이면 배치 없이 메시 도착을 기다리고(`PrimitiveRegistry::addAssetWaiter`), 다 오면 씬 프레임의 도착 단계가 다시 만든다.
          *          새 메시 핸들을 다 받은 뒤 옛 핸들을 놓는다 — 먼저 놓으면 약한 참조 캐시의 메시가 사라져 다시 읽는다.
+         * @return 메시 도착을 기다리면 true 입니다.
          */
-        void rebuildMeshEmitters();
+        bool rebuildMeshEmitters();
         /** @brief 아직 읽는 중인 방출기 메시가 있으면 true 입니다. */
         bool isAnyMeshLoading() const;
         /** @brief 메시 도착을 기다리는 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 다 왔으면 배치를 만들고, 아직 기다리면 true 입니다. */
         static bool updateMeshLoadCompletion( Component& component, GameSeconds deltaTime );
         /** @brief 메시 방출기의 배치를 레지스트리에서 내리고 머티리얼을 놓습니다. */
         void releaseMeshEmitters();
-        /** @brief 되풀이하는 방출기가 하나라도 있으면 true 입니다 — 저절로 끝나지 않는 효과다. */
-        [[nodiscard]] bool isLooping() const;
         /** @brief 패스 · 레이어 값을 바꿉니다. 메시 입자 배치에는 바로 싣고, 빌보드 · 띠는 다음 수집(`SceneVFXProviderSubsystem::contributeParticles`)이 읽는다. */
         FUNCTION( TestCallable )
         void setRenderFlags( const PrimitiveRenderFlags& renderFlags );

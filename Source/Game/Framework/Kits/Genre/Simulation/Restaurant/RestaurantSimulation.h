@@ -185,8 +185,10 @@ namespace sw
     };
 
     /** @brief 메뉴의 한 줄입니다. 가격은 바꿀 수 있습니다. */
+    REFLECT( DevReflect )
     struct MenuEntry
     {
+        REFLECT_BODY( DevReflect );
         hashed_string _dishID{};
         int64         _price{ 0 };
         uint8         _bOnMenu{ SW_TRUE };

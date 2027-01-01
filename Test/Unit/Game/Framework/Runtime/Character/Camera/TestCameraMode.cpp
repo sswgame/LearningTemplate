@@ -5,6 +5,7 @@
 #include "Core/Math/Ray.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/World/Object/GameObject/Registry/CameraShakeChannel.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPoseBlender.h"
@@ -62,6 +63,47 @@ namespace
         }
 
         [[nodiscard]] static float3 computeForward( const CameraPose& pose ) { return float3::transform( float3{ 0.0f, 0.0f, 1.0f }, pose._rotation ); }
+
+        static constexpr Duration kRunDuration = Duration::fromMilliseconds( 500 ); ///< `runSpring` · `runDamping` 이 흘리는 시간
+        static constexpr float32  kRunYawSpeed = 2.0f;                              ///< `runDamping` 의 목표가 도는 빠르기(rad/s)
+
+        [[nodiscard]] static CameraSpringDef makeSpring( float32 stiffness, float32 dampingRatio )
+        {
+            CameraSpringDef spring;
+            spring._stiffness    = stiffness;
+            spring._dampingRatio = dampingRatio;
+            return spring;
+        }
+
+        /** @brief 어긋남 2 · 속도 -1 에서 시작해 `kRunDuration` 을 @p frameCount 번에 나누어 간 뒤의 어긋남(x)과 속도(y)입니다. 목표는 @p targetSpeed 로 갑니다. */
+        [[nodiscard]] static float2 runSpring( const CameraSpringDef& spring, float32 targetSpeed, uint32 frameCount )
+        {
+            const float32 deltaTime = kRunDuration.toSecondsFloat32() /static_cast<float32>( frameCount );
+            float2        state{ 2.0f, -1.0f };
+            for ( uint32 frame = 0; frame < frameCount; ++frame )
+            {
+                spring.step( state._x, state._y, targetSpeed * deltaTime, deltaTime );
+            }
+            return state;
+        }
+
+        /** @brief 초속 6 m 로 가며 도는 목표를 `kRunDuration` 동안 @p frameCount 번에 나누어 따라간 포즈입니다. */
+        [[nodiscard]] static CameraPose runDamping( const CameraDampingDef& damping, uint32 frameCount )
+        {
+            const float32   deltaTime = kRunDuration.toSecondsFloat32() /static_cast<float32>( frameCount );
+            CameraPose      target;
+            CameraPose      pose;
+            CameraModeState state;
+            state.restartDamping( target );
+            for ( uint32 frame = 1; frame <= frameCount; ++frame )
+            {
+                const float32 time = deltaTime * static_cast<float32>( frame );
+                target._position   = float3{ 6.0f * time, 0.0f, 0.0f };
+                target._rotation   = quaternion::makeFromYawPitchRoll( kRunYawSpeed * time, 0.0f, 0.0f );
+                pose               = CameraPose::damp( pose, target, damping, deltaTime, state );
+            }
+            return pose;
+        }
 
         static void expectPoint( const float3& actual, const float3& expected )
         {
@@ -240,13 +282,140 @@ SW_TEST_CASE( CameraModeTest, RotateStepIsShownOverTime )
     SW_EXPECT_NEAR( state._rotateYawShown, 1.0f, CameraModeTestUtil::kNear );
 }
 
-// 막히면 바로 당기고, 풀리면 회복 시간으로 돌아간다. 최소 거리 안으로는 당기지 않는다.
+/** @brief [CameraModeTest] 스프링은 0.5 초를 30 · 60 · 144 fps 로 나누어도, 한 번에 가도 같은 자리와 속도다. 덜 감쇠 · 임계 · 과감쇠와 선 목표 · 등속 목표에서 모두 같다 */
+SW_TEST_CASE( CameraModeTest, SpringFollowsTheSamePathAtEveryFrameRate )
+{
+    for ( const float32 dampingRatio : { 0.4f, 0.999f, 1.0f, 1.001f, 2.5f, 10.0f } )
+    {
+        for ( const float32 targetSpeed : { 0.0f, 6.0f } )
+        {
+            const CameraSpringDef spring    = CameraModeTestUtil::makeSpring( 100.0f, dampingRatio );
+            const float2          reference = CameraModeTestUtil::runSpring( spring, targetSpeed, 1 );
+            for ( const uint32 frameCount : { 15u, 30u, 72u } )
+            {
+                const float2 result = CameraModeTestUtil::runSpring( spring, targetSpeed, frameCount );
+                SW_EXPECT_NEAR( reference._x, result._x, CameraModeTestUtil::kNear );
+                SW_EXPECT_NEAR( reference._y, result._y, 1.0e-2f );
+            }
+        }
+    }
+}
+
+/** @brief [CameraModeTest] 스프링이 운동 방정식의 해와 같다. 임계 감쇠는 (1 + ωt)e^(-ωt) 이고 넘치지 않으며, 감쇠비가 1 보다 작으면 목표를 지나친다. 강성 0 은 바로 붙는다 */
+SW_TEST_CASE( CameraModeTest, SpringMatchesTheClosedFormAndOvershootsOnlyBelowCritical )
+{
+    float32 offset   = 1.0f;
+    float32 velocity = 0.0f;
+    CameraModeTestUtil::makeSpring( 100.0f, 1.0f ).step( offset, velocity, 0.0f, 0.1f );
+    SW_EXPECT_NEAR( 2.0f * MathUtil::exp( -1.0f ), offset, CameraModeTestUtil::kNear );
+
+    for ( const float32 dampingRatio : { 0.3f, 1.0f } )
+    {
+        const CameraSpringDef spring = CameraModeTestUtil::makeSpring( 100.0f, dampingRatio );
+        float32               lowest = 1.0f;
+        offset                       = 1.0f;
+        velocity                     = 0.0f;
+        for ( uint32 frame = 0; frame < 120; ++frame )
+        {
+            spring.step( offset, velocity, 0.0f, 1.0f / 60.0f );
+            lowest = MathUtil::min( lowest, offset );
+        }
+        SW_EXPECT_EQUAL( dampingRatio < 1.0f, lowest < -0.1f );
+        SW_EXPECT_NEAR( 0.0f, offset, 1.0e-2f );
+    }
+
+    offset = 1.0f;
+    CameraSpringDef{}.step( offset, velocity, 3.0f, 1.0f / 60.0f );
+    SW_EXPECT_EQUAL( 0.0f, offset );
+}
+
+/** @brief [CameraModeTest] `makeCriticalDamping` 는 등속 목표에 준 시간만큼 뒤처지고, 시간이 흐르지 않은 스텝은 값을 제자리에 둔다 */
+SW_TEST_CASE( CameraModeTest, SpringLagsAMovingTargetByItsTime )
+{
+    const CameraSpringDef spring   = CameraSpringDef::makeCriticalDamping( Duration::fromSeconds( 0.25 ) );
+    float32               offset   = 0.0f;
+    float32               velocity = 0.0f;
+    for ( uint32 frame = 0; frame < 300; ++frame )
+    {
+        spring.step( offset, velocity, 4.0f / 60.0f, 1.0f / 60.0f );
+    }
+    SW_EXPECT_NEAR( -1.0f, offset, 1.0e-2f ); // 초속 4 m × 0.25 초
+    SW_EXPECT_NEAR( 4.0f, velocity, 1.0e-2f );
+
+    spring.step( offset, velocity, 0.5f, 0.0f );
+    SW_EXPECT_NEAR( -1.5f, offset, 1.0e-2f );
+    SW_EXPECT_NEAR( 4.0f, velocity, 1.0e-2f );
+}
+
+/** @brief [CameraModeTest] 감쇠한 포즈(위치 스프링 · 회전 스프링)도 프레임을 어떻게 나누든 같은 궤적이고, 두 스프링은 서로 섞이지 않는다 */
+SW_TEST_CASE( CameraModeTest, DampedPoseIsTheSameAtEveryFrameRate )
+{
+    CameraDampingDef damping;
+    damping._position    = CameraModeTestUtil::makeSpring( 60.0f, 0.5f );
+    damping._orientation = CameraModeTestUtil::makeSpring( 200.0f, 1.0f );
+    const CameraPose reference = CameraModeTestUtil::runDamping( damping, 15 );
+    for ( const uint32 frameCount : { 30u, 72u } )
+    {
+        const CameraPose pose = CameraModeTestUtil::runDamping( damping, frameCount );
+        CameraModeTestUtil::expectPoint( pose._position, reference._position );
+        CameraModeTestUtil::expectPoint( CameraModeTestUtil::computeForward( pose ), CameraModeTestUtil::computeForward( reference ) );
+    }
+
+    damping._orientation        = CameraSpringDef{}; // 회전만 바로 붙는다
+    const CameraPose    snapped = CameraModeTestUtil::runDamping( damping, 30 );
+    const float32       yaw     = CameraModeTestUtil::kRunYawSpeed * CameraModeTestUtil::kRunDuration.toSecondsFloat32();
+    CameraModeTestUtil::expectPoint( snapped._position, reference._position );
+    CameraModeTestUtil::expectPoint( CameraModeTestUtil::computeForward( snapped ), float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) } );
+}
+
+/** @brief [CameraModeTest] 당김과 복귀는 저마다의 스프링이다. 당김에 강성을 적으면 바로 붙지 않고, 복귀가 바로여도 당김은 그대로다 */
+SW_TEST_CASE( CameraModeTest, SpringArmPullAndRecoverAreSeparate )
+{
+    CameraPresetDef def       = CameraModeTestUtil::makePreset( CameraPresetMode::Orbit );
+    def._collision._bEnabled  = true;
+    def._collision._pull      = CameraSpringDef::makeCriticalDamping( Duration::fromSeconds( 0.2 ) );
+    def._collision._recover   = CameraSpringDef{};
+    const CameraTarget target = CameraModeTestUtil::makeTarget( float3{} );
+    CameraModeState    state;
+    FakeCameraProbe    clear( -1.0f );
+    FakeCameraProbe    wall( 3.0f );
+    (void)CameraModeState::evaluate( def, target, 0.016f, state, &clear );
+
+    const float32 armLength = CameraModeState::evaluate( def, target, 0.1f, state, &wall )._position.getLength();
+    SW_EXPECT_TRUE( 3.0f < armLength && armLength < 10.0f );
+    SW_EXPECT_NEAR( 10.0f, CameraModeState::evaluate( def, target, 0.016f, state, &clear )._position.getLength(), CameraModeTestUtil::kNear );
+}
+
+/** @brief [CameraModeTest] 기준 키를 적은 시점은 대상의 키 비율만큼 피벗 오프셋과 거리가 커지고, 적지 않거나 키를 모르거나 월드 자리(고정 시점)면 그대로다 */
+SW_TEST_CASE( CameraModeTest, ViewScalesWithTheTargetHeight )
+{
+    CameraPresetDef def        = CameraModeTestUtil::makePreset( CameraPresetMode::ThirdPerson );
+    def._view._offset          = float3{ 0.5f, 1.6f, 0.0f };
+    def._view._distance        = 4.0f;
+    def._view._referenceHeight = 1.8f;
+    CameraTarget target        = CameraModeTestUtil::makeTarget( float3{} );
+    CameraModeTestUtil::expectPoint( CameraModeState::evaluatePreset( def, target )._position, float3{ 0.5f, 1.6f, -4.0f } ); // 키를 모른다
+    target._height = 3.6f;
+    target._scale  = 2.0f; // 키에 이미 든 몸 배율을 다시 곱하지 않는다
+    CameraModeTestUtil::expectPoint( CameraModeState::evaluatePreset( def, target )._position, float3{ 1.0f, 3.2f, -8.0f } );
+    target._scale  = 1.0f;
+    target._height = 0.9f;
+    CameraModeTestUtil::expectPoint( CameraModeState::evaluatePreset( def, target )._position, float3{ 0.25f, 0.8f, -2.0f } );
+
+    def._view._mode = CameraPresetMode::Fixed;
+    CameraModeTestUtil::expectPoint( CameraModeState::evaluatePreset( def, target )._position, def._view._offset );
+    def._view._mode            = CameraPresetMode::ThirdPerson;
+    def._view._referenceHeight = 0.0f;
+    CameraModeTestUtil::expectPoint( CameraModeState::evaluatePreset( def, target )._position, float3{ 0.5f, 1.6f, -4.0f } );
+}
+
+// 막히면 바로 당기고, 풀리면 복귀 스프링으로 돌아간다. 최소 거리 안으로는 당기지 않는다.
 SW_TEST_CASE( CameraModeTest, SpringArmPullsInAtOnceAndEasesBack )
 {
     CameraPresetDef def         = CameraModeTestUtil::makePreset( CameraPresetMode::Orbit );
     def._collision._bEnabled    = true;
     def._collision._minDistance = 1.0f;
-    def._collision._recoverTime = Duration::fromSeconds( 0.2 );
+    def._collision._recover     = CameraSpringDef::makeCriticalDamping( Duration::fromSeconds( 0.2 ) );
     const CameraTarget target   = CameraModeTestUtil::makeTarget( float3{} );
     CameraModeState    state;
 
@@ -379,6 +548,10 @@ SW_TEST_CASE( CameraModeTest, ThirdPersonStandsBehindTheTargetShoulder )
     def._view._distance   = 4.0f;
     const CameraPose pose = CameraModeState::evaluatePreset( def, CameraModeTestUtil::makeTarget( float3{} ) );
     CameraModeTestUtil::expectPoint( pose._position, float3{ 1.0f, 2.0f, -4.0f } );
+
+    CameraTarget large = CameraModeTestUtil::makeTarget( float3{} );
+    large._scale       = 2.0f; // 어깨 · 눈높이는 몸을 따라 커지고 카메라 거리는 그대로다
+    CameraModeTestUtil::expectPoint( CameraModeState::evaluatePreset( def, large )._position, float3{ 2.0f, 4.0f, -4.0f } );
 }
 
 // 팬은 상자 끝에서 멈춘다. 넘친 만큼 남겨 두면 되돌아올 때 그만큼 키를 눌러도 화면이 움직이지 않는다.
@@ -599,6 +772,26 @@ SW_TEST_CASE( CameraModeTest, ResetForgetsEverything )
     SW_EXPECT_EQUAL( state._yawOffset, 0.0f );
     SW_EXPECT_EQUAL( state._armLength, -1.0f );
     SW_EXPECT_TRUE( state._bAimValid == SW_FALSE );
+}
+
+/** @brief [CameraImpulseTest] 멈춤 요청은 같은 번호의 충격만 빼고 다른 충격은 남긴다 */
+SW_TEST_CASE( CameraImpulseTest, StopRequestRemovesOnlyItsOwnImpulse )
+{
+    CameraShakeRequest first;
+    first._playID             = 1;
+    CameraShakeRequest second = first;
+    second._playID            = 2;
+    CameraImpulseListener listener;
+    listener.addRequest( first );
+    listener.addRequest( second );
+
+    CameraShakeRequest stop = first;
+    stop._bStop             = true;
+    listener.addRequest( stop );
+    SW_EXPECT_TRUE( listener.isActive() );
+    stop._playID = 2;
+    listener.addRequest( stop );
+    SW_EXPECT_FALSE( listener.isActive() );
 }
 
 SW_TEST_FILE_END()

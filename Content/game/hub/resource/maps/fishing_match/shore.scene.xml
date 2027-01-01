@@ -1,0 +1,81 @@
+<Scene formatVersion="0" name="FishingShore">
+	<!-- 낚시 대회 한 판. 규칙 · 상대는 definitions/fishing_match/shore.fishing.xml(게임 기능 Fishing), 물고기는 shore.items.xml 이다. 물 · 사람 · 찌는 뷰가 상자 프리팹으로 세운다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="5163835412800122435" _componentName="CameraComponent"
+					                 _bActive="true"
+					                 _localPosition="0,17,-13"
+					                 _localRotation="0.7227342,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachOwnerID="0"
+					                 _attachComponent="None"
+					                 _fovY="40.107045"
+					                 _nearZ="0.1"
+					                 _farZ="120"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="2272615837570481221" _componentName="DirectionalLightComponent"
+					                           _bActive="true"
+					                           _localPosition="0,0,0"
+					                           _localRotation="0.448254,-2.121679,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachOwnerID="0"
+					                           _attachComponent="None"
+					                           _color="1,0.95,0.88,1"
+					                           _intensity="1.3"
+					                           _ambient="0.35"
+					                           _shadowExtent="36"
+					                           _shadowDistance="60"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 디렉터(규칙) → 클라이언트 뷰(입력 · 모습 · HUD 값) → HUD 문서. 뷰는 같은 오브젝트에 앞서 붙은 디렉터를 찾는다. -->
+		<node id="3" name="Director">
+			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
+				<_listComponent>
+					<FishingGameModeComponent _localID="4076142663773935162" _componentName="FishingGameModeComponent" _bActive="true"
+					                          _itemDataPath="guid:5ff59a1c54e147ca916eeea357220044"
+					                          _resultHold="3"
+					                          _seed="11"
+					                          _winReward="60" _wonSound="PartyArenaWon" _lostSound="PartyArenaLost">
+						<_arrEventSound>
+							<entry key="Cast">FarmPlant</entry>
+							<entry key="Bite">FarmToolSelect</entry>
+							<entry key="Missed"></entry>
+							<entry key="Hooked">FarmToolSelect</entry>
+							<entry key="Landed">FarmHarvest</entry>
+							<entry key="Snapped"></entry>
+							<entry key="Escaped"></entry>
+						</_arrEventSound>
+					</FishingGameModeComponent>
+					<FishingViewComponent _localID="8027334024457042847" _componentName="FishingViewComponent" _bActive="true"
+					                      _fishAction="Fishing.Line"
+					                      _boxPrefab="guid:17f143aaafa52a5087125a89f2ac27c8"
+					                      _waterColor="0.15,0.4,0.6,1"
+					                      _playerColor="0.25,1,0.45,1"
+					                      _rivalColor="1,0.4,0.3,1"
+					                      _floatColor="0.95,0.95,0.9,1"
+					                      _biteColor="1,0.85,0.2,1" />
+					<HUDControllerComponent _localID="3456708066422655426" _componentName="HUDControllerComponent" _bActive="true"
+					                        _documentPath="guid:a2dc2b86bc9e44a1b8a0da92ab69989d" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

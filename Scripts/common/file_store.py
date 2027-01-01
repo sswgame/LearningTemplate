@@ -93,15 +93,20 @@ def unlock_file(lock_file: IO[bytes]) -> None:
 
 
 def replace_text_atomically(path: Path, text: str, newline: str | None = "\n") -> None:
+    """@p text 를 UTF-8 로 원자 교체한다(`replace_bytes_atomically`). 줄 끝은 @p newline(기본 LF, None 은 플랫폼 줄 끝)이다."""
+    replace_bytes_atomically(path, (text if newline in ("", "\n") else text.replace("\n", newline or os.linesep)).encode("utf-8"))
+
+
+def replace_bytes_atomically(path: Path, data: bytes) -> None:
     """
-    @p text 를 같은 폴더의 임시 파일에 다 쓰고 @p path 로 바꾼다(반쯤 쓴 파일이 보이지 않는다). 줄 끝은 @p newline(기본 LF, None 은 플랫폼 줄 끝)이다.
+    @p data 를 같은 폴더의 임시 파일에 다 쓰고 @p path 로 바꾼다(반쯤 쓴 파일이 보이지 않는다).
     mkstemp 의 임시 파일은 0600 이라 이름만 바꾸면 원본의 권한(실행 비트 · 남이 읽기)을 잃는다. 원본이 있으면 그 권한을, 없으면 0644 를 준다.
     """
     path = Path(path)
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     try:
-        with os.fdopen(descriptor, "w", encoding="utf-8", newline=newline) as file:
-            file.write(text)
+        with os.fdopen(descriptor, "wb") as file:
+            file.write(data)
         try:
             mode = stat.S_IMODE(path.stat().st_mode)
         except FileNotFoundError:

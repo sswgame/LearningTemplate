@@ -38,8 +38,6 @@ namespace sw::editor
 
         PairedAnimationPanel();
 
-        const utf8* getPanelTitle() const override { return "Paired Animation"; }
-
         const PairedAnimationEditModel& getModel() const { return _model; }
 
     protected:

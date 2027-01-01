@@ -67,6 +67,27 @@ SW_TEST_CASE( SequencerViewModelTest, UnreadableUndoTextKeepsTheSequence )
     SW_EXPECT_EQUAL( before, model.captureText() );
 }
 
+/** @brief [SequencerViewModelTest] 저장 검사가 거절할 편집 중 상태(범위 밖 화각 키 · 거꾸로 된 프레임 구간)도 되돌리기가 돌려준다 */
+SW_TEST_CASE( SequencerViewModelTest, UndoTextRestoresAnUnfinishedSequence )
+{
+    const test::EditorScratchDomain domain;
+    SequencerViewModel              model;
+    SW_REQUIRE_TRUE( SequencerViewModelTestUtil::open( domain, model ) == ReadResult::Read );
+    SequenceEditModel& document = model.editDocument();
+    (void)document.addBinding( "Camera" );
+    SW_REQUIRE_TRUE( document.addTrack( SequenceTrackType::CameraLens ) );
+    SW_REQUIRE_TRUE( document.setChannelValue( document._asset._listTrack[0], 0, 10.0f, 500.0f ) ); // 화각 500 도
+    document._asset._frameMax = 2;                                                                  // 시작(5)보다 앞이다
+    const string unfinished   = model.captureText();
+
+    document._asset._listTrack.clear();
+    document._asset._frameMax = 30;
+    SW_REQUIRE_TRUE( model.applyText( unfinished ) );
+    SW_EXPECT_EQUAL( 2, model.getDocument()._asset._frameMax );
+    SW_EXPECT_EQUAL( size_t{ 1 }, model.getDocument()._asset._listTrack.size() );
+    SW_EXPECT_EQUAL( unfinished, model.captureText() );
+}
+
 /** @brief [SequencerViewModelTest] 일시정지한 재생 중에 옮긴 프레임이 다음 갱신에도 남는다(결함: 쇼트 줄 · 이전 · 다음 키는 재생기를 두고 가 다음 그리기에 옛 프레임으로 돌아왔다) */
 SW_TEST_CASE( SequencerViewModelTest, SeekMovesThePausedPlayerToo )
 {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 나일론 스타킹 — 외형 라이브러리의 스타킹 갈래에 촘촘한 올과 비치는 어두운 바탕만 바꾼다. 찢김(표면 채널 Tear)은 바탕 머티리얼이 그린다. -->
+<MaterialDef formatVersion="0" name="NylonStocking" _base="guid:33bdb52762ea3eab8775e4f07d8ce75b">
+	<_properties>
+		<item name="_color" defaultValue="0.03 0.025 0.03 1" />
+		<item name="_layerColor" defaultValue="0.16 0.1 0.09 1" />
+		<item name="_patternScale" defaultValue="90" />
+		<item name="_patternWidth" defaultValue="0.12" />
+	</_properties>
+</MaterialDef>

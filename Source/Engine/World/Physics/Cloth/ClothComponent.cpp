@@ -72,7 +72,19 @@ namespace sw
     {
         const float32 stepX = _width / static_cast<float32>( _columnCount - 1 );
         const float32 stepY = _height / static_cast<float32>( _rowCount - 1 );
-        return float3{ static_cast<float32>( column ) * stepX - _width * 0.5f, -static_cast<float32>( row ) * stepY, 0.0f };
+        // 밑으로 갈수록 밑단 폭 배율까지 넓어지고, 프릴은 깊이가 아래로 제곱으로 커진다(윗변은 허리 · 봉에 고르게 걸린다).
+        const float32 down       = static_cast<float32>( row ) / static_cast<float32>( _rowCount - 1 );
+        const float32 across     = static_cast<float32>( column ) / static_cast<float32>( _columnCount - 1 );
+        const float32 widthScale = MathUtil::lerp( 1.0f, _bottomWidthScale, down );
+        const float32 wave       = _waveDepth * down * down * MathUtil::sin( MathUtil::kTwoPi * static_cast<float32>( _waveCount ) * across );
+        const float32 y          = -static_cast<float32>( row ) * stepY;
+        if ( _wrapDegree <= 0.0f )
+            return float3{ ( static_cast<float32>( column ) * stepX - _width * 0.5f ) * widthScale, y, wave };
+        // 폭이 호의 길이다 — 가운데 열이 +Z(앞면이 보는 쪽)에 서고 양 끝이 뒤에서 만난다.
+        const float32 wrap   = MathUtil::toRadian( _wrapDegree );
+        const float32 angle  = ( across - 0.5f ) * wrap;
+        const float32 radius = _width * widthScale / wrap + wave;
+        return float3{ MathUtil::sin( angle ) * radius, y, MathUtil::cos( angle ) * radius * _wrapDepthScale };
     }
 
     template <typename TFunction>
@@ -413,18 +425,20 @@ namespace sw
         const float32 uStep     = 1.0f / static_cast<float32>( _columnCount - 1 );
         const float32 vStep     = 1.0f / static_cast<float32>( _rowCount - 1 );
         const uint32  gridCount = static_cast<uint32>( _listVertex.size() );
-        // 노멀 · 탄젠트는 모프 컴퓨트가 삼각형 감김에서 구한다. 여기의 노멀은 첫 기하의 자리 값일 뿐이다.
+        // 노멀 · 탄젠트 방향은 모프 컴퓨트가 삼각형 감김에서 구한다. 여기의 값은 쉬는 격자의 것이고 첫 기하의 자리 값일 뿐이다.
+        // 컴퓨트가 구하지 않는 탄젠트 w 는 감김과 UV 만으로 정해진다: u 는 오른쪽 · v 는 아래로 늘어 앞면은 +, 뒷면은 − 이고, 앞 · 뒷면이 한 자리에 있어 모든 정점이 이음매다.
+        // 적어 두면 메시가 `computeTangents`(정렬 · 면마다 acos)를 돌리지 않는다.
         vector<MeshVertex> listVertex;
         listVertex.reserve( static_cast<size_t>( gridCount ) * kClothSideCount );
-        for ( const float3& normal : {
-                  float3{0.0f, 0.0f,  1.0f},
-                  float3{0.0f, 0.0f, -1.0f}
-        } )
+        for ( const float32 side : { 1.0f, -1.0f } )
         {
             for ( uint32 index = 0; index < gridCount; ++index )
             {
                 const float2 uv{ static_cast<float32>( index % _columnCount ) * uStep, static_cast<float32>( index / _columnCount ) * vStep };
-                listVertex.push_back( MeshVertex::make( float3::transform( _listVertex[index], worldToLocal ), normal, uv ) );
+                MeshVertex   vertex = MeshVertex::make( float3::transform( _listVertex[index], worldToLocal ), float3{ 0.0f, 0.0f, side }, uv );
+                vertex.setTangent( float3{ 1.0f, 0.0f, 0.0f } );
+                vertex._arrTangent[3] = MeshVertex::makeSeamTangentW( side, MeshVertex::kSeamEdgeMaskAll );
+                listVertex.push_back( vertex );
             }
         }
         return listVertex;
@@ -529,7 +543,7 @@ namespace sw
         if ( inoutUpdate._newMesh != nullptr )
             bAccepted = inoutUpdate._newMesh->setDynamicVertices( makeFirstVertices( worldToLocal ), makeRenderIndices() );
         else if ( isRenderPositionCurrent( worldToLocal ) == false )
-            bAccepted = _renderMesh->setDynamicPositions( vector<float3>( _listVertex ), worldToLocal );
+            bAccepted = _renderMesh->setDynamicPositions( _listVertex, worldToLocal );
         inoutUpdate._bBuilt = bAccepted ? SW_TRUE : SW_FALSE;
     }
 

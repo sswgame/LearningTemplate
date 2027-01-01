@@ -3,6 +3,8 @@
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadController.h"
 
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Module/DynamicLibrary.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/FormatString.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -11,10 +13,11 @@
 #include "Dev/Tools/Console/DebugKeyActionsSubsystem.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
-#include "Dev/Tools/Module/HotReload/BuiltModuleImageSource.h"
 #include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
+#include "Dev/Tools/Module/HotReload/ModuleShadowCopy.h"
 #include "Dev/Tools/Module/ModuleCatalogLoader.h"
+#include "Dev/Tools/Module/ModuleLibrary.h"
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/Module/IModuleCompiler.h"
@@ -267,6 +270,26 @@ namespace sw
                 return false; // 다시 짓기가 실패했다(또는 취소) — 교체는 없고 옛 이미지로 돈다
         }
         return pManager->getFinishedReloadCount() < _pState->_reloadTargetCount && pManager->isGraphBroken() == false;
+    }
+
+    AbsolutePath BuiltModuleImageSource::getModuleFolder() const
+    {
+        return DynamicLibrary::getModuleFolder();
+    }
+
+    AbsolutePath BuiltModuleImageSource::findModulePath( string_view moduleName ) const
+    {
+        return DynamicLibrary::findModuleLibraryPath( moduleName );
+    }
+
+    bool BuiltModuleImageSource::writeShadowCopy( const ShadowCopyParams& params, ShadowCopySerials& inoutSerials, ShadowLibraryNameState& inoutLibraryName, AbsolutePath& outShadowPath )
+    {
+        return ModuleShadowCopy::writeShadowCopy( params, inoutSerials, inoutLibraryName, outShadowPath );
+    }
+
+    ModuleLibrary BuiltModuleImageSource::openLibrary( string_view moduleName, const AbsolutePath& libraryPath )
+    {
+        return ModuleLibrary::open( moduleName, libraryPath );
     }
 } // namespace sw
 

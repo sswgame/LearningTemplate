@@ -258,9 +258,9 @@ namespace sw
     SW_AUTOMATION_STEP( replayStartPlayback, "ReplayStartPlayback", &ReplayAutomationStepsInternal::runStartPlayback, AutomationStepSchema::of<ReplayStartPlaybackStepParams>(),
                         AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( replayExpectFinished, "ExpectReplayFinished", &ReplayAutomationStepsInternal::runNothing, AutomationStepSchema::of<ReplayFinishedStepParams>(),
-                        AutomationStepDesc{}.withStepReadiness( &ReplayAutomationStepsInternal::waitUntilPlaybackEnds ).withDeclaredWait( &AutomationDeclaredWait::readFrameWait<ReplayFinishedStepParams> ), Simulation );
+                        AutomationStepDesc{}.withReadOnly().withStepReadiness( &ReplayAutomationStepsInternal::waitUntilPlaybackEnds ).withDeclaredWait( &AutomationDeclaredWait::readFrameWait<ReplayFinishedStepParams> ), Simulation );
     SW_AUTOMATION_STEP( replayExpectHashes, "ExpectReplayHashes", &ReplayAutomationStepsInternal::runExpectHashes, AutomationStepSchema::of<ReplayHashesStepParams>(),
-                        AutomationStepDesc{}, Simulation );
+                        AutomationStepDesc{}.withReadOnly(), Simulation );
 } // namespace sw
 
 #include "ReplayAutomationSteps.cpp.gen.inl"

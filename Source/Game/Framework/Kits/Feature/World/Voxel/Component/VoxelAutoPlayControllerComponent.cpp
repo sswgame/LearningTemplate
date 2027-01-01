@@ -53,7 +53,7 @@ namespace sw
         float32 _turnRightRate{ 0.25f };
         PROPERTY( Category = "Auto Play", DisplayName = "Turn Left Rate", Tooltip = "Yaw speed in the second half of the cycle", Units = "rad/s" )
         float32 _turnLeftRate{ -0.15f };
-        PROPERTY( Category = "Auto Play", DisplayName = "Look Down Pitch", Tooltip = "Pitch held while walking (negative looks down)" )
+        PROPERTY( Category = "Auto Play", DisplayName = "Look Down Pitch", Tooltip = "Pitch held while walking (negative looks down)", Meta = "Shape=None" )
         Radians _lookDownPitch{ Radians::fromRadians( -0.35f ) };
         PROPERTY( Category = "Auto Play", DisplayName = "Break Start", Tooltip = "Time in the cycle at which Break is held", Min = 0.0, Units = s )
         float32 _breakStart{ 3.0f };

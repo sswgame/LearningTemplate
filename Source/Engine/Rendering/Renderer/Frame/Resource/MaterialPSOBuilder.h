@@ -173,11 +173,11 @@ namespace sw
     private:
         ShaderBindingLayoutCache&                _layoutCache;
         mutable mutex                            _mutex;
-        PriorityQueue<Job> _jobs                 SW_GUARDED_BY( _mutex ); ///< 앞단 앞의 작업
-        PriorityQueue<PreparedJob> _preparedJobs SW_GUARDED_BY( _mutex ); ///< 앞단이 서 `createOnCaller` 를 기다리는 작업
+        uint32 _inFlight                         SW_GUARDED_BY( _mutex ){ 0 }; ///< 줄에서 꺼내 다음 줄이나 완료 목록에 아직 넣지 않은 작업 수
+        PriorityQueue<Job> _jobs                 SW_GUARDED_BY( _mutex );      ///< 앞단 앞의 작업
+        PriorityQueue<PreparedJob> _preparedJobs SW_GUARDED_BY( _mutex );      ///< 앞단이 서 `createOnCaller` 를 기다리는 작업
         vector<Result> _listResult               SW_GUARDED_BY( _mutex );
         IRHIDevice* _pDevice                     SW_GUARDED_BY( _mutex ){ nullptr };
-        uint32 _inFlight                         SW_GUARDED_BY( _mutex ){ 0 }; ///< 줄에서 꺼내 다음 줄이나 완료 목록에 아직 넣지 않은 작업 수
         uint64 _generation                       SW_GUARDED_BY( _mutex ){ 0 }; ///< `discardPending` 이 올린다. 앞 세대의 결과는 버린다
         /** @brief 빌더 스레드입니다. 일은 신호(값은 쓰지 않는다)이고 작업 자체는 위 줄에서 급한 것부터 꺼낸다. 처음 넣을 때 띄운다. */
         DedicatedWorker<uint8> _worker;

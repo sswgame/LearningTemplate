@@ -174,6 +174,30 @@ SW_TEST_CASE( DataCatalogKeyTableTest, SingleEntryFileDefinesItsEntry )
     SW_EXPECT_EQUAL( size_t( 1 ), listID.size() );
 }
 
+/** @brief [DataCatalogKeyTableTest] 틀 항목(`_abstract`)을 가리키는 키는 오류다 — 실행 중에 없는 항목이다. 틀에서 물려받은 항목은 된다. 펼치지 않은 원문을 넘겨도 틀의 id 는 모이지 않는다 */
+SW_TEST_CASE( DataCatalogKeyTableTest, AbstractEntryIsNotAKeyTarget )
+{
+    constexpr const utf8*     kItems = R"(<ItemCatalog><Item id="template" _abstract="true"/><Item id="real" _base="template"/></ItemCatalog>)";
+    const DataCatalogKeyTable table( kLootRows );
+    DataCatalogKeyCheck       realCheck( table );
+    addDataText( realCheck, kItems, "game/data/test/items.xml" );
+    addDataText( realCheck, R"(<Scene><LootComponent _item="real"/></Scene>)", "game/maps/test/loot.scene.xml" );
+    SW_EXPECT_TRUE( realCheck.validate() );
+
+    DataCatalogKeyCheck templateCheck( table );
+    addDataText( templateCheck, kItems, "game/data/test/items.xml" );
+    addDataText( templateCheck, R"(<Scene><LootComponent _item="template"/></Scene>)", "game/maps/test/loot.scene.xml" );
+    SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
+    SW_EXPECT_FALSE( templateCheck.validate() );
+
+    XMLDocument rawDoc;
+    SW_REQUIRE_TRUE( rawDoc.parse( kItems, "test" ) );
+    vector<string_view> listID;
+    DataCatalogKeyTable::collectEntryIDs( rawDoc.getRoot(), *table.findKeyTarget( "ItemDef" ), listID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listID.size() );
+    SW_EXPECT_EQUAL( string( "real" ), string( listID[0] ) );
+}
+
 /**
  * @brief [DataCatalogKeyTableTest] 구조체 칸 하나(`DataCatalogKeyStruct`)는 칸 이름의 원소로 적혀도 그 형식의 키 칸으로 본다 — 예전에는 원소 이름이 형식 이름이 아니라 놓쳤다
  */
@@ -230,7 +254,7 @@ SW_TEST_CASE( DataCatalogKeyTableTest, ElementRowFindsCatalogDefinitionKeys )
  *          쿠킹이 그 칸을 보지 않는다. 올라오지 않은 모듈의 줄은 보지 않는다.
  *          - `CatalogKey<Tag>` 칸마다 칸 줄이 있고 종류 이름이 같다. 줄마다 그 칸이 있다.
  *          - 키를 든 구조체가 칸 하나로 들면(원소 이름이 칸 이름) 구조체 줄이 있다.
- *          - 칸 줄의 주인은 쿠커가 원소 이름으로 찾을 수 있다 — 컴포넌트, 목록 원소 구조체, 구조체 줄의 형식, 또는 원소 줄이 이은 카탈로그 정의다.
+ *          - 칸 줄의 주인은 쿠커가 원소 이름으로 찾을 수 있다 — 컴포넌트, 목록 원소 구조체, 구조체 줄의 형식, 또는 원소 줄이 이은 카탈로그 정의다. 펼친 구조체(`PROPERTY( Flatten )`)는 바깥 형식에 같은 칸이 있다.
  *          - 키를 든 형식을 물려받은 형식마다 물려받음 줄이 있다(쿠커는 가장 아래 형식인 원소 이름에서 이 줄로 바탕의 칸 줄을 따라간다).
  *          - 카탈로그 정의의 칸 줄 속성 이름은 `XMLFields::getAttributeName` 과 같다.
  *          타입 표는 잠근 채 다시 물을 수 없어(공유 잠금은 재귀가 아니다) 먼저 칸을 모으고 잠금 밖에서 본다.
@@ -240,6 +264,7 @@ SW_TEST_CASE( DataCatalogKeyTableTest, FieldTableMatchesReflection )
     struct PropertyRecord
     {
         string _owner;
+        string _outerName; ///< 주인을 안에 선언한 형식(없으면 이름공간)의 이름
         string _field;
         string _typeName;
         string _elementTypeName;
@@ -253,17 +278,24 @@ SW_TEST_CASE( DataCatalogKeyTableTest, FieldTableMatchesReflection )
     vector<PropertyRecord>       listRecord;
     vector<pair<string, string>> listParent; // (형식, 부모 형식 이름 — 이름공간 뺌)
     TypeRegistry&                registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
+    const auto                   findLeafName = []( string_view name ) -> string_view
+    {
+        const size_t colon = name.rfind( ':' );
+        return colon == string_view::npos ? name : name.substr( colon + 1 );
+    };
     registry.forEachType( [&]( const TypeInfo& type )
     {
-        const string_view parent   = type._parentFullyQualifiedName.view();
-        const size_t      colon    = parent.rfind( ':' );
-        const string_view leafName = colon == string_view::npos ? parent : parent.substr( colon + 1 );
+        const string_view leafName  = findLeafName( type._parentFullyQualifiedName.view() );
+        const string_view fullName  = type._fullyQualifiedName.view();
+        const size_t      scopeEnd  = fullName.rfind( "::" );
+        const string_view outerName = scopeEnd == string_view::npos ? string_view{} : findLeafName( fullName.substr( 0, scopeEnd ) );
         if ( leafName.empty() == false )
             listParent.emplace_back( string( type._name.view() ), string( leafName ) );
         for ( const PropertyInfo& prop : type._listProperty )
         {
             PropertyRecord record;
             record._owner           = string( type._name.view() );
+            record._outerName       = string( outerName );
             record._field           = string( prop._name.view() );
             record._typeName        = string( prop._typeName.view() );
             record._elementTypeName = string( prop._container._elementTypeName.view() );
@@ -373,7 +405,8 @@ SW_TEST_CASE( DataCatalogKeyTableTest, FieldTableMatchesReflection )
         { return structRow._type == row._owner; } );
         const DataCatalogKeyElement* pElement    = findKeyElement( rows, row._owner );
         const bool                   bKnownOwner = ContainerUtil::contains( uniqueComponent, row._owner ) || ContainerUtil::contains( uniqueSequenceElement, row._owner ) || bStructType || pElement != nullptr;
-        if ( bKnownOwner == false )
+        const bool                   bFlattened  = findRecord( pRecord->_outerName, row._field ) != nullptr; // 바깥 형식의 줄이 데이터를 찾는다
+        if ( bKnownOwner == false && bFlattened == false )
         {
             problem.clear();
             problem.appendFormat( "%# (field %#) is not a component, a list element, a struct row type or an element row type - the cook cannot find it", row._owner, row._field );

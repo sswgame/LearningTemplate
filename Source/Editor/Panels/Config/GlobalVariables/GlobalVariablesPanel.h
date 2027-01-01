@@ -33,10 +33,8 @@ namespace sw::editor
         ~GlobalVariablesPanel() override = default;
 
         // ------------------------------------------------------------------------------
-        // 1) EditorPanel — 제목/그리기
+        // 1) EditorPanel — 문서/그리기
         // ------------------------------------------------------------------------------
-        /** @brief 창 제목을 반환합니다. */
-        const utf8* getPanelTitle() const override { return "Global Variables"; }
         /** @brief 세션 프리셋 문서 하나입니다(`GlobalVariablesViewModel::collectFilesToSave`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
         /** @brief 보일 변수 목록을 다시 지은 횟수입니다. 감시 값 `Editor.GlobalVariablesRebuildCount` 가 읽습니다(등록 · 검색 글이 그대로면 늘지 않는다). */

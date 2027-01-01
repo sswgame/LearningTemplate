@@ -2,6 +2,7 @@
 
 #include "Core/Task/TaskNode.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -49,6 +50,54 @@ namespace sw
             return;
         if ( _pPool != nullptr )
             _pPool->freeTaskGroup( this );
+    }
+
+    void TaskGroup::addReady( TaskGroupReadyItem& item )
+    {
+        const scoped_lock<spin_lock> lock{ _readyLock };
+        item._listIndex = static_cast<uint32>( _listReady.size() );
+        _listReady.push_back( &item );
+    }
+
+    void TaskGroup::removeReady( TaskGroupReadyItem& item )
+    {
+        const scoped_lock<spin_lock> lock{ _readyLock };
+        if ( item._listIndex != constant::InvalidIndex::kUint32 )
+            VectorUtil::removeAtSwapTracked( _listReady, item, &TaskGroupReadyItem::_listIndex, constant::InvalidIndex::kUint32 );
+    }
+
+    TaskGroupReadyItem* TaskGroup::tryTakeReady()
+    {
+        const scoped_lock<spin_lock> lock{ _readyLock };
+        for ( size_t index = _listReady.size(); index > 0; --index )
+        {
+            TaskGroupReadyItem* const pItem = _listReady[index - 1];
+            // 목록에 있는 동안은 큐의 참조가 살아 있다 — 큐에서 꺼낸 쪽도 이 잠금으로 목록에서 뺀 뒤에야 놓는다.
+            if ( pItem->_pParallelGroup != nullptr )
+            {
+                pItem->_pParallelGroup->_refCount.fetch_add( 1, std::memory_order_relaxed );
+            }
+            else
+            {
+                // 실행할 권리보다 참조를 먼저 잡는다. 권리를 먼저 가져가면 큐에서 꺼낸 쪽이 곧바로 진 것을 보고 큐의 참조(마지막일 수 있다)를 놓아, 풀로 돌아간 노드를 여기서 되살린다.
+                TaskNode* const pNode = pItem->_pNode;
+                pNode->retain();
+                if ( pNode->_bClaimed.exchange( true, std::memory_order_acq_rel ) )
+                {
+                    pNode->release(); // 큐에서 꺼낸 쪽이 이겼고 곧 목록에서 뺀다(그쪽 참조가 남아 있어 마지막이 아니다)
+                    continue;
+                }
+            }
+            VectorUtil::removeAtSwapTracked( _listReady, *pItem, &TaskGroupReadyItem::_listIndex, constant::InvalidIndex::kUint32 );
+            return pItem;
+        }
+        return nullptr;
+    }
+
+    void TaskGroup::clearReady()
+    {
+        const scoped_lock<spin_lock> lock{ _readyLock };
+        _listReady.clear();
     }
 
     TaskNodePool::TaskNodePool( TaskSubsystem* pOwner )
@@ -122,6 +171,8 @@ namespace sw
         pMemory->_unresolvedDependencies.store( 1, std::memory_order_relaxed );
         pMemory->_pendingChildren.store( 1, std::memory_order_relaxed );
         pMemory->_bScheduled.store( false, std::memory_order_relaxed );
+        pMemory->_bClaimed.store( false, std::memory_order_relaxed );
+        pMemory->_readyItem._listIndex = constant::InvalidIndex::kUint32; // `clear` 가 버린 노드는 옛 번호를 들고 돌아온다
         pMemory->_bSubmitted.store( false, std::memory_order_relaxed );
         pMemory->_bCancelled.store( false, std::memory_order_relaxed );
         pMemory->_bParallelGroupParent.store( false, std::memory_order_relaxed );
@@ -257,6 +308,7 @@ namespace sw
         for ( TaskGroup* pTaskGroup : listPending )
         {
             pTaskGroup->_join.reset();
+            pTaskGroup->clearReady();
             pTaskGroup->release();
         }
     }

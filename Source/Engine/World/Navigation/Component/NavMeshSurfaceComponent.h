@@ -68,7 +68,7 @@ namespace sw
         vector<TagID> _listExcludeTag{};
         PROPERTY( Category = "Surface", DisplayName = "Geometry", Tooltip = "Collect render meshes, static physics colliders or both" )
         NavGeometrySource _geometrySource{ NavGeometrySource::RenderMeshes };
-        PROPERTY( Category = "Surface", DisplayName = "Bounds Half Extents", Tooltip = "Bake only inside this box around the object (0 = everything)", Units = m )
+        PROPERTY( Category = "Surface", DisplayName = "Bounds Half Extents", Tooltip = "Bake only inside this box around the object (0 = everything)", Units = m, Meta = "Shape=Box, ShapeAxes=World" )
         float3 _boundsHalfExtents{ 0.0f, 0.0f, 0.0f };
     };
 } // namespace sw

@@ -159,6 +159,8 @@ namespace sw
         void validateSchemas();
         void validateRules( const vector<hashed_string>* pListKnownBodyRegion );
         void validatePresets();
+        /** @brief 부모와 합친 프리셋 @p merged 가 성인 전용 내용(의상 손상 · 지글이 있는 몸 프로필, `adultOnly` 몸)을 쓰면 `adult="true"` 여야 합니다. 값이 없거나 false 면 오류로 남깁니다. */
+        void validateAdultContent( const CharacterAppearanceDef& merged, string_view where );
         /** @brief 머티리얼 드라이브의 `include` · `exclude` 가 외형 @p visual 의 구간 이름 · 별칭 · 묶음인지 봅니다(없는 별칭은 오류 — 조용히 아무 구간도 칠하지 않게). */
         void validateSectionTags( const CustomizationSchemaDef& schema, const ItemVisualDef& visual, string_view where );
         /** @brief 주인(@p drive 의 `owner`)이 고르기 매개변수면 그 선택지 외형 중 하나가 `include` · `exclude` 태그를 가져야 합니다. */

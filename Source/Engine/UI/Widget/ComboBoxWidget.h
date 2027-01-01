@@ -53,7 +53,7 @@ namespace sw
         UIScreenHandle _popupScreen; ///< 마지막으로 연 팝업입니다(화면 핸들은 다시 쓰이지 않는다). 열려 있는지는 `getPopupScreen` 이 본다.
         PROPERTY( DisplayName = "Popup" )
         ComboBoxPopupStyle _popup;
-        PROPERTY( DisplayName = "Arrow Color" )
+        PROPERTY( Color, DisplayName = "Arrow Color" )
         float4 _arrowColor;
     };
 } // namespace sw

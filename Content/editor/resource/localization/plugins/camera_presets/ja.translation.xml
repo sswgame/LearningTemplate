@@ -1,5 +1,6 @@
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="Camera Presets" text="カメラプリセット" sourceHash="e21f42ee72477c76" />
 		<entry key="EdPlugin.CameraPresetLoaded" text="読み込みました" sourceHash="9388a164976d0160" />
 		<entry key="EdPlugin.CameraPresetNoFileHint"
 		       text=".cameras.xml プリセットファイルを開くとカメラをプレビューし、プリセットの視点を編集できます。"
@@ -21,5 +22,8 @@
 		<entry key="EdPluginTip.DirectionTheTargetFacesFollowFirstPersonAnd"
 		       text="ターゲットの向き — Follow・FirstPerson・ThirdPerson プリセットが追従して回ります"
 		       sourceHash="1dad881dfe0f6d30" />
+		<entry key="Edits camera presets and tries them in the scene view"
+		       text="カメラプリセットを編集し、シーンビューで試します"
+		       sourceHash="f78ae7823aaab694" />
 	</entries>
 </TranslationTable>

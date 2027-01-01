@@ -81,9 +81,6 @@ namespace sw
         /** @brief 프레임 번호를 올리고 보관 밖의 기록을 버립니다(`HitRecord` 쓰기). 씬 데이터는 읽지 않습니다. 스윕 기록(`record`)은 틱에서 부르므로 이 선언 밖입니다. */
         SceneFrameAccess getFrameAccess() const override;
 
-        /** @brief 지금 보관한 스윕 기록 수입니다(테스트 · 진단). */
-        size_t getRecordCount() const { return _listRecord.size(); }
-
         /** @brief 권위 있는 스윕 하나를 때린 쪽의 걸음(`MeleeHitParams::_step`)으로 적습니다. `MeleeHit::sweep` 이 부릅니다. */
         void record( uint64 attackerID, const MeleeHitParams& params, vector_reference<const float3> listPrevious, vector_reference<const float3> listCurrent );
 

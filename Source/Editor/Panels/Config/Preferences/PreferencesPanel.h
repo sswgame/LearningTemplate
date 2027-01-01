@@ -30,7 +30,6 @@ namespace sw::editor
 
         PreferencesPanel();
 
-        const utf8*   getPanelTitle() const override { return "Preferences"; }
         void          shutdown() override;
         CommandStack* findPanelCommandStack() override { return &_model.getCommandStack(); }
 

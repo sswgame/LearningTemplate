@@ -76,6 +76,12 @@ namespace sw
         void populateScene( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, Scene* pActiveScene,
                             RealSeconds renderDeltaTime, const RHI& rhi, const FrameRenderer* pFrameRenderer );
         /**
+         * @brief 패킷 없이 끝난 게임 걸음(배속 프레임의 앞 걸음) 뒤에 LOD 가 볼 게임 화면의 뷰를 지금 카메라로 바꿉니다(게임 스레드, 틱 밖).
+         * @details LOD 는 지난 패킷의 뷰로 갱신 주기를 고르고, 주기는 포즈를 지나 히트박스 · 래그돌에 닿는다. 걸음마다 바꾸지 않으면 같은 게임 시간이 한 프레임에 묶인 걸음 수에 따라 다른 결과를 낸다.
+         *          호스트가 정하는 뷰(CCTV · 거울, `LODView::_bHostDriven`)는 지난 패킷의 것을 둔다.
+         */
+        void advanceLODViews( Scene& activeScene );
+        /**
          * @brief 화면 2D(런타임 UI 의 캔버스, 월드 UI 캔버스, 개발 테스트 이미지), 글리프 아틀라스 구간, 색각 보정을 싣습니다(게임 스레드 — 언리얼 `FSlateApplication` 이 그린 요소 목록을 `FSlateRHIRenderer` 로 넘기는 자리).
          * @param bSceneMain 씬 뷰가 주 출력인 프레임이면 화면 UI 를 싣지 않습니다. UI 는 게임 화면(게임 뷰, 백버퍼)에만 있습니다.
          */
@@ -155,8 +161,9 @@ namespace sw
         unique_ptr<RenderFramePacket> _packetScratch;
         /** @brief 주 씬과 미리보기 씬의 GPU 업로드 요청을 받는 큐입니다(스냅샷을 내보내기 전에 비운다). */
         unique_ptr<GPUUploadQueue> _gpuUploadQueue;
-        RenderPacketSceneCollector _scene;    ///< 활성 씬의 스냅샷 빌더와 라이트 · 그림자 · LOD 뷰 채우기
-        RenderPacketViewSetup      _views;    ///< 주 시점 카메라 · 자동 렌더 배율 · 추가 뷰 일정
-        ScenePreviews              _previews; ///< 미리보기 씬마다의 스냅샷 빌더
+        RenderPacketSceneCollector _scene;              ///< 활성 씬의 스냅샷 빌더와 라이트 · 그림자 · LOD 뷰 채우기
+        RenderPacketViewSetup      _views;              ///< 주 시점 카메라 · 자동 렌더 배율 · 추가 뷰 일정
+        ScenePreviews              _previews;           ///< 미리보기 씬마다의 스냅샷 빌더
+        vector<LODView>            _listSteppedLODView; ///< `advanceLODViews` 가 짓는 뷰 목록(재사용)
     };
 } // namespace sw

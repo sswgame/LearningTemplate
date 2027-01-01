@@ -456,12 +456,6 @@ namespace sw
         _inputPacer.markSent();
     }
 
-    optional<int32> SeaVoyageGameModeComponent::findNetSnapshotTick() const
-    {
-        const SeaVoyageSnapshot* const pSnapshot = _session.findRemote();
-        return pSnapshot != nullptr ? optional<int32>( static_cast<int32>( pSnapshot->_tick ) ) : nullopt;
-    }
-
     void SeaVoyageGameModeComponent::stepVoyage( GameSeconds frameTime )
     {
         _crewRoster.advance( frameTime );                             // 잠수 중에도 센다 — 클라이언트의 예측 틱도 쉬지 않는다

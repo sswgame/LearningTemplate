@@ -62,7 +62,7 @@ namespace sw
 
     XMLElementReadResult BeastHuntCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rules, bRulesRead] = root.readProperties<BeastHuntRules>( context );
+        auto [rules, bRulesRead] = root.readProperties<BeastHuntRules>( context, &XMLFields::isChildReadByCaller );
         if ( bRulesRead == false )
             return XMLElementReadResult::makeFailed();
         _rules = rules;

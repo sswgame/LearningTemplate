@@ -3,6 +3,7 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Math/MathUtil.h"
@@ -182,6 +183,8 @@ namespace sw
             PrefabPathStack::List _spawnStack;
             /** @brief 이 스레드가 중첩 인스턴스를 검증하며 로드 중인 프리팹 경로입니다(`PrefabCache::validateNestedInstances`). 스폰 스택과 따로 둔다 — 런타임 스폰이 로드를 실패시키지 않게. */
             PrefabPathStack::List _loadStack;
+            /** @brief 이 스레드가 변형을 읽으며 따라가는 부모 경로입니다(순환 · 깊이 검사, `PrefabCache::loadVariantBase`). 중첩 원본을 읽는 동안은 비운다 — 다른 사슬이다. */
+            PrefabPathStack::List _variantStack;
             /** @brief 로드 스택에서 찾은 순환의 시작 깊이입니다. 순환에 든 프리팹(그 깊이 이상)은 로드에 실패하고, 시작 깊이의 프리팹이 끝날 때 지운다. */
             size_t _cycleFloor{ PrefabCacheInternal::kNoCycle };
         };
@@ -320,6 +323,9 @@ namespace sw
     shared_ptr<const PrefabAsset> PrefabCache::loadPrefab( string_view assetRelativePath )
     {
         // 기다림이 계약이다 — 씬 · 중첩 프리팹 · 에디터 명령은 받은 자산으로 그 자리에서 객체를 짓는다. 기다리지 않을 곳은 `request` 핸들을 든다.
+        shared_ptr<const PrefabAsset> live = _pTable->findRequested( assetRelativePath, getCacheStats(), this );
+        if ( live != nullptr )
+            return live;
         return requestWith( assetRelativePath, TaskExecutionThread::CallingThread ).wait();
     }
 
@@ -357,7 +363,7 @@ namespace sw
             {
                 // 소스를 읽는 구성은 소스(XML)만 본다. 소스가 없을 때 옆에 남은 쿠킹본(.bin)을 대신 읽으면 옮기거나 지운 프리팹이
                 // 낡은 내용으로 살아나 실패가 가려진다(언리얼 · 유니티의 에디터도 쿠킹 데이터를 보지 않는다).
-                const bool bSourceLoaded = asset->loadFromSourceFile( AssetID{ resolvedPath } );
+                const bool bSourceLoaded = asset->loadFromSourceFile( AssetID{ resolvedPath }, this );
                 if ( bSourceLoaded == false )
                 {
                     SW_LOG_ERROR_ID( "PrefabAsset.PrefabSourceCouldNot", "Prefab source could not be loaded: %#", resolvedPath );
@@ -378,11 +384,62 @@ namespace sw
         return _pTable->finishLoad( resolvedPath, std::move( asset ), loadedBytes, generation );
     }
 
+    shared_ptr<const PrefabAsset> PrefabCache::loadVariantBase( PrefabCache* pCache, const string& basePath, const string_view sourceName )
+    {
+        PrefabPathStack::List& stack   = t_prefabChain._variantStack;
+        const hashed_string    baseKey = PrefabPathStack::makeKey( PrefabCache::makeCacheKey( basePath ) );
+        if ( VectorUtil::contains( stack, baseKey ) )
+        {
+            DataInheritance::reportCycle( basePath, sourceName );
+            return nullptr;
+        }
+        // 깊이 상한은 엔진의 사본이다(로드 워커가 `EngineConfig` 를 직접 읽으면 설정 제자리 덮기와 겹친다). 없으면 대신 읽지 않고 진다.
+        const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth();
+        if ( maxDepth.has_value() == false )
+        {
+            DataInheritance::reportNoDepthLimit( sourceName );
+            return nullptr;
+        }
+        if ( stack.size() >= *maxDepth )
+        {
+            DataInheritance::reportTooDeep( basePath, sourceName, *maxDepth );
+            return nullptr;
+        }
+        const PrefabPathStack::ScopedPush scope{ stack, baseKey };
+
+        shared_ptr<const PrefabAsset> pBase;
+        // 중첩 검증이 읽는 중인 프리팹은 캐시 로드로 다시 들어가지 않는다(그 부모가 자기 변형을 놓은 경우) — 디스크에서 바로 읽는다.
+        if ( pCache != nullptr && VectorUtil::contains( t_prefabChain._loadStack, baseKey ) == false )
+        {
+            pBase = pCache->loadOnCallingThread( basePath );
+        }
+        else
+        {
+            shared_ptr<PrefabAsset> pRead = sw::make_shared<PrefabAsset>();
+            if ( pRead->loadFromSourceFile( AssetID{ basePath } ) )
+                pBase = std::move( pRead );
+        }
+        if ( pBase == nullptr )
+        {
+            DataInheritance::reportBaseNotFound( basePath, sourceName );
+            return nullptr;
+        }
+        // 캐시에 든 부모는 사슬을 다시 걷지 않는다. 읽는 차례와 무관하게 같은 상한이 서게 부모의 깊이를 본다.
+        if ( pBase->_variantDepth >= *maxDepth )
+        {
+            DataInheritance::reportTooDeep( basePath, sourceName, *maxDepth );
+            return nullptr;
+        }
+        return pBase;
+    }
+
     bool PrefabCache::validateNestedInstances( const PrefabAsset& asset, const string& cacheKey )
     {
         if ( asset.hasSourceNestedInstances() == false )
             return true;
 
+        // 중첩 원본의 변형 사슬은 바깥 프리팹의 변형 사슬과 이어지지 않는다(이 프리팹이 누군가의 부모로 읽히는 중일 수 있다).
+        const ScopedRollback   variantScope{ t_prefabChain._variantStack, PrefabPathStack::List{} };
         PrefabPathStack::List& stack      = t_prefabChain._loadStack;
         size_t&                cycleFloor = t_prefabChain._cycleFloor;
         const size_t           depth      = stack.size();
@@ -613,7 +670,8 @@ namespace sw
             const string partKey  = node.makePartKey();
             const string partPath = PrefabPartOverride::joinPath( rootPath, partKey );
             // 덮어쓴 것이 없는 펼친 노드는 로드 때 지은 원형으로 읽는다(스폰마다 글을 파싱하지 않는다). 덮어쓴 것이 있거나 저작본 노드면 글을 합쳐 읽는다.
-            const bool                    bUseTemplate = node.isResolved() && PrefabCacheInternal::hasPartOverride( listPartOverride, partPath ) == false;
+            const bool                    bOverridden  = PrefabCacheInternal::hasPartOverride( listPartOverride, partPath );
+            const bool                    bUseTemplate = node.isResolved() && bOverridden == false;
             string                        state;
             shared_ptr<const PrefabAsset> pSource;
             if ( bUseTemplate == false )
@@ -659,7 +717,8 @@ namespace sw
             }
             PrefabCacheInternal::attachNestedInstance( pPart, pParent, node._attachKey );
             registry.registerNestedPart( pPart->getObjectID(), pRoot->getObjectID(), node._prefabPath, partKey, pSource != nullptr ? pSource->getSourceHash() : 0 );
-            inoutListSpawnedPath.push_back( partPath );
+            if ( bOverridden )
+                inoutListSpawnedPath.push_back( partPath );
             listCreated[index] = pPart;
             --result._skippedCount;
             ++result._createdCount;

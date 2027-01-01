@@ -24,9 +24,6 @@ namespace sw::editor
         /** @brief Memory 창을 만듭니다(닫힌 채 시작한다). */
         MemoryPanel();
 
-        /** @brief 창 제목입니다. */
-        const utf8* getPanelTitle() const override { return "Memory"; }
-
         /** @brief 들고 있는 스냅숏 수입니다(감시 값 `Editor.MemorySnapshotCount`). */
         uint32 getSnapshotCount() const { return _viewModel.getSnapshotCount(); }
         uint32 getFinishedExportCount() const { return _viewModel.getFinishedExportCount(); }

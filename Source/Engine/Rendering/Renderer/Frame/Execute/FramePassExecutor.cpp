@@ -97,6 +97,8 @@ namespace sw
         const bool           bDeformDispatchable = morphPool.isDispatchable() || morphPool.isSkinDispatchable();
         if ( morphPool.getMorphBuffer().isValid() && bDeformDispatchable )
             table.registerBuffer( FrameGraphResource::deformVertices(), 0, morphPool.getMorphBuffer(), RenderGraphAccess::ShaderRead );
+        if ( morphPool.isSkinDispatchable() )
+            table.registerBuffer( FrameGraphResource::skinPalette(), 0, morphPool.getSkinPaletteBuffer(), RenderGraphAccess::ShaderRead );
         if ( _state._lightBuffer.getGPUGridViewCount() > 0 )
             table.registerBuffer( FrameGraphResource::lightGrid(), 0, _state._lightBuffer.getGPUGridBuffer(), RenderGraphAccess::ShaderRead );
         _gpuCulling.registerCullResources( table );

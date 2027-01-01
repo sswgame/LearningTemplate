@@ -6,13 +6,18 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/CharacterController2DComponent.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
+#include "Engine/World/Significance/Component/SignificanceSourceComponent.h"
+#include "Engine/World/Significance/SignificanceSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterCommandStore )
@@ -513,6 +518,102 @@ SW_TEST_CASE( CharacterCommandStoreTest, ParallelFrameBeginMatchesSerial )
         }
     }
     SW_EXPECT_TRUE( listFew[1]->getSimulatedPosition()._y > 53.0f ); // 순간이동이 들었다(번호 10)
+}
+
+/**
+ * @brief [CharacterCommandStoreTest] 중요도 주기가 4 인 캐릭터는 네 스텝에 한 번 네 스텝치를 가고, 걷기 · 루트 모션으로 간 거리는 매 스텝 걷는 것과 같으며 그림은 프레임마다 고르게 간다. 켜지 않은 캐릭터는 단계가 낮아도 매 스텝 간다
+ * @details 변이: 이동 시간을 한 스텝으로 두면 거리가 넷에 하나로 줄고, 쉬는 스텝에 그림의 두 자리를 밀면 한 번에 뛰었다가 선다. 루트 모션을 프레임 첫 스텝에만 꺼내거나 두 번 쓰면 x 가 어긋난다.
+ */
+SW_TEST_CASE( CharacterCommandStoreTest, SignificanceMoveCoversSkippedSteps )
+{
+    constexpr float32             kWalkSpeed  = 2.0f;
+    constexpr uint32              kFrameCount = 40;
+    GameObjectManager             manager;
+    SignificanceSubsystem::Policy policy;
+    policy._tag = hashed_string( "crowd" );
+    policy._table._listTier.push_back( SignificanceTier{} );
+    policy._table._listTier.push_back( SignificanceTier{} );
+    policy._table._listTier[0]._maxDistance = 10.0f;
+    policy._table._listTier[1]._framePeriod = 4;
+    const Subscription subscription         = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
+    GameObject* const  pSource              = manager.createGameObject( hashed_string( "Source" ) );
+    SW_REQUIRE_NOT_NULL( pSource->addComponent<SceneComponent>() );
+    SW_REQUIRE_NOT_NULL( pSource->addComponent<SignificanceSourceComponent>() );
+    CharacterControllerComponent* const pEveryStep = addCommandStoreCharacter( manager, "EveryStep", float3{ 50.0f, 50.0f, 0.0f } );
+    CharacterControllerComponent* const pSparse    = addCommandStoreCharacter( manager, "Sparse", float3{ 80.0f, 50.0f, 0.0f } );
+    test::ReflectedFieldRead::write( *pSparse, "_bSignificanceMove", true );
+    for ( CharacterControllerComponent* const pCharacter : { pEveryStep, pSparse } )
+    {
+        pCharacter->getOwner().addComponent<SignificanceComponent>()->setTag( policy._tag );
+        pCharacter->setMoveVelocity( float3{ 0.0f, 0.0f, kWalkSpeed } );
+    }
+    manager.beginPlay();
+    for ( uint32 frame = 0; frame < 12; ++frame )
+    {
+        manager.update( GameSeconds{ kCommandStoreFrame } ); // 캐릭터를 짓고 주기 4 의 첫 구간을 지난다
+    }
+    SW_REQUIRE_EQUAL( 4u, SignificanceComponent::findFramePeriod( pSparse->getOwner() ) );
+
+    uint32       arrMoveCount[2]{};
+    const float3 arrStart[2] = { pEveryStep->getSimulatedPosition(), pSparse->getSimulatedPosition() };
+    for ( uint32 frame = 0; frame < kFrameCount; ++frame )
+    {
+        const float3 arrBefore[2] = { pEveryStep->getSimulatedPosition(), pSparse->getSimulatedPosition() };
+        const float3 drawnBefore  = pSparse->getWorldPosition();
+        pEveryStep->addRootMotionDisplacement( float3{ 0.05f, 0.0f, 0.0f } );
+        pSparse->addRootMotionDisplacement( float3{ 0.05f, 0.0f, 0.0f } );
+        manager.update( GameSeconds{ kCommandStoreFrame } );
+        arrMoveCount[0] += pEveryStep->getSimulatedPosition() == arrBefore[0] ? 0u : 1u;
+        arrMoveCount[1] += pSparse->getSimulatedPosition() == arrBefore[1] ? 0u : 1u;
+        SW_EXPECT_NEAR( kWalkSpeed * kCommandStoreFrame, pSparse->getWorldPosition()._z - drawnBefore._z, 2.0e-3f );
+    }
+    SW_EXPECT_TRUE( arrMoveCount[0] >= kFrameCount - 1 );
+    SW_EXPECT_TRUE( kFrameCount / 4 - 1 <= arrMoveCount[1] && arrMoveCount[1] <= kFrameCount / 4 + 1 );
+
+    for ( uint32 frame = 0; frame < 8; ++frame )
+    {
+        manager.update( GameSeconds{ kCommandStoreFrame } ); // 쌓인 루트 모션을 다 쓴다
+    }
+    const float3 everyStep = pEveryStep->getSimulatedPosition() - arrStart[0];
+    const float3 sparse    = pSparse->getSimulatedPosition() - arrStart[1];
+    SW_EXPECT_NEAR( 0.05f * static_cast<float32>( kFrameCount ), everyStep._x, 1.0e-2f );
+    SW_EXPECT_NEAR( everyStep._x, sparse._x, 1.0e-2f );
+    SW_EXPECT_NEAR( everyStep._z, sparse._z, 4.0f * kWalkSpeed * kCommandStoreFrame + 1.0e-2f ); // 구간 하나 안에서만 다르다
+    SW_EXPECT_NEAR( kWalkSpeed, pSparse->getVelocity()._z, 1.0e-2f );                            // 속도는 간 거리 ÷ 간 시간이다
+}
+
+/**
+ * @brief [CharacterCommandStoreTest] 이동 구간이 한 스텝이면 그림의 비는 스텝 비 그대로이고, 여러 스텝이면 구간 끝과 다음 구간 처음이 이어진다. 주기가 바뀐 첫 구간은 위상만큼 갈린다
+ */
+SW_TEST_CASE( CharacterCommandStoreTest, MoveSpanDrawsContinuously )
+{
+    CharacterMoveSpan everyStep;
+    for ( uint32 step = 0; step < 3; ++step )
+    {
+        SW_EXPECT_FALSE( everyStep.advance() );
+        everyStep.begin( 1, 7 );
+        SW_EXPECT_EQUAL( 0.3f, everyStep.computeDrawnAlpha( false, 0.3f ) );
+        SW_EXPECT_EQUAL( 0.3f, everyStep.computeDrawnAlpha( true, 0.3f ) );
+        SW_EXPECT_TRUE( everyStep.isDrawnInOlderSpan( true ) );
+    }
+
+    CharacterMoveSpan sparse;
+    SW_EXPECT_FALSE( sparse.advance() );
+    sparse.begin( 4, 6 ); // 1 + 6 % 4
+    SW_EXPECT_EQUAL( 3u, sparse._stepCount );
+    SW_EXPECT_TRUE( sparse.advance() );
+    SW_EXPECT_TRUE( sparse.advance() );
+    SW_EXPECT_NEAR( 1.0f, sparse.computeDrawnAlpha( false, 1.0f ), 1.0e-6f );
+    SW_EXPECT_FALSE( sparse.advance() );
+    sparse.begin( 4, 6 );
+    SW_EXPECT_EQUAL( 4u, sparse._stepCount );
+    SW_EXPECT_EQUAL( 0.0f, sparse.computeDrawnAlpha( false, 0.0f ) );
+    // 한 스텝 늦은 그림은 앞 구간(세 스텝)의 마지막 스텝을 지나 새 구간의 처음으로 간다.
+    SW_EXPECT_TRUE( sparse.isDrawnInOlderSpan( true ) );
+    SW_EXPECT_NEAR( 1.0f, sparse.computeDrawnAlpha( true, 1.0f ), 1.0e-6f );
+    SW_EXPECT_TRUE( sparse.advance() );
+    SW_EXPECT_FALSE( sparse.isDrawnInOlderSpan( true ) );
+    SW_EXPECT_EQUAL( 0.0f, sparse.computeDrawnAlpha( true, 0.0f ) );
 }
 
 SW_TEST_FILE_END()

@@ -49,7 +49,7 @@ namespace sw
         REFLECT_BODY( DevReflect );
 
         /**
-         * @brief 애니메이션 유닛의 스킨 팔레트를 스냅샷으로 옮깁니다. 프리미티브 더티와 무관하게 매 프레임 실행합니다.
+         * @brief 애니메이션 유닛의 포즈(모델 공간 본 행렬)를 스냅샷의 팔레트 항목으로 옮깁니다. 프리미티브 더티와 무관하게 매 프레임 실행합니다.
          * @details 팔레트는 포즈가 바뀔 때마다 바뀌므로 수집 건너뛰기(아무것도 바뀌지 않음) 판단보다 앞에서 따로 돈다. 배열은 아무도 쥐지 않은 것을 재사용해
          *          공유한다(`SharedVectorPool`). RT 가 지난 프레임 배열을 읽는 동안 덮어쓰지 않기 위해서다. 유닛도 지난 팔레트도 없으면 아무것도 하지 않는다.
          *          행 채우기는 워커에 넘기고 돌아온다 — 행 · 가중치를 읽거나 원본을 고치기 전에 `finishPublish` 를 부른다(`populateFromScene` 이 끝에서 부른다).
@@ -63,7 +63,7 @@ namespace sw
         struct PaletteSource
         {
             shared_ptr<Mesh>           _mesh{};
-            const vector<float4x4>*    _pListPalette{ nullptr };
+            const vector<float4x4>*    _pListModel{ nullptr }; ///< 본마다의 모델 공간 행렬 — 역 바인드는 컴퓨트가 곱한다(skin_palette.hlsl)
             const vector<float32>*     _pListMorphWeight{ nullptr };
             const Component*           _pOwner{ nullptr }; ///< 팔레트의 유닛(군중 묶음이면 nullptr) — NaN 을 알릴 때 이름만 읽는다
             AnimationSkinAllocationKey _skinSlot{};
@@ -356,6 +356,8 @@ namespace sw
             }
             /** @brief operator== 의 부정입니다. */
             bool operator!=( const DrawCandidate& other ) const { return ( *this == other ) == false; }
+            /** @brief 깊이 순 투명 꼬리에 서는 후보면 true 입니다. */
+            bool isTransparent() const { return static_cast<BlendMode>( _blendMode ) == BlendMode::Transparent; }
 
             /**
              * @brief 배치가 묶이는 기준(메시, 머티리얼, 인스턴스, 블렌드, 퍼뮤테이션 해시, 컬 반전)이 같은지 확인합니다. 트랜스폼은 보지 않습니다.
@@ -389,7 +391,7 @@ namespace sw
          *          해시 기록과 배치 키 비교를 하려고 같은 슬롯들을 다시 지나가지 않는다.
          *          해시는 (머티리얼, 인스턴스, 퍼뮤테이션 세대)의 함수라 셋이 같으면 지난 값이 그대로 맞다.
          *          Release 에서 큐브 8000개가 모두 이동하는 300프레임을 2회 측정한 결과, 빌드 p50 이 786/851 → 720/720µs, 배치 키 비교가
-         *          65~81 → 0 이 되었고 수집은 늘지 않았다(245/262 → 229/245). raw 채우기는 여기 넣지 않는다(`populateFromScene` 본문 주석).
+         *          65~81 → 0 이 되었고 수집은 늘지 않았다(245/262 → 229/245). raw 채우기는 여기 넣지 않는다(`collectAllCandidates` 본문 주석).
          */
         ENUM( Flags )
         enum class CollectFlag : uint8
@@ -425,6 +427,7 @@ namespace sw
             uint32            _sectionIndexCount{ 0 };
             Material*         _pMaterial{ nullptr };
             MaterialInstance* _pInstance{ nullptr };
+            uint64            _lodContentKey{ 0 }; ///< LOD 그룹이면 메시 내용 토큰의 숫자 키(`DrawCandidate::_lodContentID` 가 들고 있다). 같은 메시가 제자리에서 다시 읽히면 옛 단계 구간의 배치에 섞이지 않는다
             /**
              * @brief (셰이더 경로 + define) 해시입니다. 배치가 쓸 PSO 를 정합니다.
              * @details 대표 머티리얼 포인터로는 대신할 수 없다. 합치기가 켜지면 대표는 "이 퍼뮤테이션을
@@ -447,10 +450,10 @@ namespace sw
             uint64 _meshOrder{ 0 };
             /** @brief 키의 메시를 바꾸고 메시 순서(`_meshOrder`)를 함께 맞춥니다. 메시 바꾸기가 키를 고치는 길은 이것뿐입니다. */
             void setMesh( Mesh* pMesh );
-            /** @brief 메시, 머티리얼, 인스턴스, 퍼뮤테이션, 컬 반전이 같은지 비교합니다. */
+            /** @brief 메시(구간 · LOD 내용), 머티리얼, 인스턴스, 퍼뮤테이션, 컬 반전이 같은지 비교합니다. */
             bool operator==( const SortKey& other ) const
             {
-                return _pMesh == other._pMesh && _sectionFirstIndex == other._sectionFirstIndex && _sectionIndexCount == other._sectionIndexCount &&
+                return _pMesh == other._pMesh && _lodContentKey == other._lodContentKey && _sectionFirstIndex == other._sectionFirstIndex && _sectionIndexCount == other._sectionIndexCount &&
                        _pMaterial == other._pMaterial && _pInstance == other._pInstance && _permutationHash == other._permutationHash &&
                        _bReverseCulling == other._bReverseCulling && _bStaticShadowCaster == other._bStaticShadowCaster;
             }
@@ -459,12 +462,12 @@ namespace sw
             {
                 const uint64 sectionKey = ( static_cast<uint64>( _sectionFirstIndex ) << 32 ) | _sectionIndexCount;
                 const uint64 flagKey    = ( static_cast<uint64>( _bReverseCulling ) << 8 ) | _bStaticShadowCaster;
-                return Hash::compute<HashAlgorithm::Local>( _pMesh, sectionKey, _pMaterial, _pInstance, _permutationHash, flagKey );
+                return Hash::compute<HashAlgorithm::Local>( _pMesh, _lodContentKey, sectionKey, _pMaterial, _pInstance, _permutationHash, flagKey );
             }
             /**
              * @brief 실행과 무관한 값(띠 → 차례 → 퍼뮤테이션 → 컬 반전 → 정적 그림자 → 머티리얼 에셋 → 메시 에셋 → 구간)으로 @p other 와 견줍니다. 앞이면 음수, 뒤면 양수입니다.
              * @details 0 이면 값으로는 가를 수 없다 — 같은 키이거나, 에셋 해시가 같은 다른 머티리얼 · 메시(절차 생성은 0), 인스턴스만 다른 키다. 그 차례는 순위(그 주소를 처음 쓴 칸)가
-             *          정하고(`SortEntry::isDrawnBefore`), 순위는 구성원이 드나들면 바뀌므로 구성원 고치기는 그 주소를 건드리면 다시 나눈다(`_uniqueRankTieAddress`).
+             *          정하고(`SortEntry::isDrawnBefore`), 순위는 구성원이 드나들면 바뀌므로 구성원 고치기는 그 주소를 건드리면 배치를 다시 줄 세운다(`_uniqueRankTieAddress`).
              *          언리얼 FMeshDrawCommand 정렬 키의 상태 순서 · 유니티 SRP Batcher 의 셰이더 → 머티리얼 순서와 같은 자리이고, 주소 대신 에셋 id 를 써 실행마다 같다.
              */
             int32 compareDrawOrder( const SortKey& other ) const
@@ -534,15 +537,14 @@ namespace sw
                 if ( pMesh != nullptr )
                     _mapKeyToBatch.emplace( key, batchIndex );
             }
-            /** @brief 마지막 머리 배치(빈 키가 아닌)의 키입니다. 없으면 nullptr 입니다. 새 배치를 끝에 붙여도 그리기 순서가 맞는지 본다. */
-            const SortKey* findLastHeadKey() const
+            /** @brief 머리 배치의 키를 붙이고, 뒤따른 LOD 단계 배치 몫의 빈 키로 길이를 @p batchCount(지금까지 붙인 배치 수)에 맞춥니다. */
+            void appendHead( const SortKey& key, size_t batchCount )
             {
-                for ( size_t index = _listKey.size(); index > 0; --index )
+                append( key );
+                while ( _listKey.size() < batchCount )
                 {
-                    if ( _listKey[index - 1]._pMesh != nullptr )
-                        return &_listKey[index - 1];
+                    append( SortKey{} );
                 }
-                return nullptr;
             }
             size_t         size() const { return _listKey.size(); }
             const SortKey& operator[]( size_t index ) const { return _listKey[index]; }
@@ -774,14 +776,27 @@ namespace sw
         FUNCTION( TestCallable )
         void rebuildBatches( const float3& cameraPosition, bool bBatchKeysSame, bool bPartialCollect, bool bTryMembershipPatch );
         /**
-         * @brief 부분 수집에서 불투명 후보가 기존 배치에 드나들기만 했으면 다시 나누지 않고 그 배치의 구성원만 고칩니다(언리얼 FScene 의 프리미티브 더하기 · 빼기, 유니티 GPU Resident Drawer 의 배치 인스턴스 목록).
-         * @details 들어온 칸 · 빠진 칸만 인스턴스 배열에 쓰고 바뀐 칸 구간으로 싣는다. 배치 순서 · 번호는 그대로라 다른 칸의 내용(배치 번호)이 바뀌지 않는다.
-         *          처음 보는 키는 불투명 배치 끝(투명 꼬리 앞)에 새 배치로 붙인다 — 그 키의 그리기 순서(띠 → 차례)가 마지막 배치보다 앞서지 않고 LOD 그룹이 아닐 때만이다.
-         *          그 밖(순서가 앞서는 새 키 · LOD 그룹 새 키), 배치가 비거나, 투명이 드나들면 false — 아무것도 고치지 않았고 부르는 쪽이 다시 나눈다.
+         * @brief 부분 수집에서 후보가 배치에 드나들기만 했으면 다시 나누지 않고 그 배치의 구성원만 고칩니다(언리얼 FScene 의 프리미티브 더하기 · 빼기, 유니티 GPU Resident Drawer 의 배치 인스턴스 목록).
+         * @details 투명 칸은 꼬리(이미 `updateTransparentMembers` 가 고친 차례)만 다시 방출한다. 불투명 배치는 투명이 드나들어도 그대로다.
+         *          들어온 칸 · 빠진 칸만 인스턴스 배열에 쓰고 바뀐 칸 구간으로 싣는다. 키가 바뀐 칸은 옛 배치에서 빠지고 새 배치에 들어온다.
+         *          처음 보는 키의 새 배치가 생기거나, 배치가 비거나, 순위로 갈린 주소를 쓰는 칸이 드나들면 배치만 다시 줄 세운다(`reorderOpaqueBatches`) — 인스턴스는 정렬하지 않는다.
+         *          그 밖에는 배치 순서 · 번호가 그대로라 다른 칸의 내용(배치 번호)이 바뀌지 않는다. 표가 어긋났으면 false 이고 부르는 쪽이 처음부터 다시 나눈다.
          *          배치 사이에 여유 칸이 없어 드나든 배치 뒤의 차례가 밀린다 — 차례 목록(uint32)을 O(N) 다시 쓰고 GPU 에는 바뀐 구간만 올린다.
          *          차례 복사가 측정에 드러나면 배치마다 여유 칸(유니티 GRD 의 배치 용량)을 둔다.
          */
         [[nodiscard]] bool patchBatchMembership();
+        /** @brief 드나든 칸(`_listMembershipLeave` · `_listMembershipEnter`)만큼 투명 인덱스를 고칩니다. 들어온 칸은 끝에 붙고 뒤따르는 `sortTransparent` 가 제자리에 놓습니다. */
+        void updateTransparentMembers();
+        /**
+         * @brief 구성원을 고친 불투명 배치를 처음부터 나눈 차례로 다시 줄 세웁니다. 빈 배치를 버리고 새 배치를 제자리에 끼우고 LOD 단계 배치를 다시 붙입니다.
+         * @details 배치마다 키 하나와 첫 칸만 본다. 순위는 그 주소를 처음 쓴 칸이고 배치 안은 칸 순이라, 배치의 첫 칸만으로 `rebuildPartitionTables` 와 같은 순위 · 같은 차례가 나온다.
+         *          번호가 바뀐 배치는 `_listScratchRenumberedBatch` 에 남긴다 — 구성원 칸은 제자리 갱신 뒤에 `writeRenumberedBatchMembers` 가 고친다. 투명 꼬리는 버린다(부르는 쪽이 다시 붙인다).
+         */
+        void reorderOpaqueBatches();
+        /** @brief 번호가 바뀐 배치(`_listScratchRenumberedBatch`)의 구성원 칸에 새 배치 번호를 쓰고 바뀐 칸으로 싣습니다. 제자리 갱신이 발행본의 옛 번호를 베끼므로 그 뒤에 부른다. */
+        void writeRenumberedBatchMembers( bool& inoutbTooManyRuns );
+        /** @brief 이웃한 두 키가 값으로 갈리지 않으면 순위가 가른 주소 둘을 `_uniqueRankTieAddress` 에 더합니다. 같은 값의 다른 주소는 정렬 뒤 이웃하므로 이웃만 보면 모두 잡힌다. */
+        void appendRankTieAddress( const SortKey& keyA, const SortKey& keyB );
         /** @brief 불투명 후보의 나누기 키입니다(`rebuildPartitionTables` · `patchBatchMembership` 이 같은 규칙을 쓴다). 합치기 대표 맵을 채울 수 있어 게임 스레드 전용이다. */
         SortKey makeOpaqueSortKey( const DrawCandidate& candidate );
         /** @brief 후보 하나만 읽어 구한 나누기 키입니다. 키의 머티리얼은 아직 후보의 것이다(대표는 `applyBatchKeyMaterial`). 후보마다 독립이라 워커에서 부른다. */
@@ -856,8 +871,15 @@ namespace sw
          * @return 갱신했으면 true 입니다. 조건이 맞지 않아 전체 재구축이 필요하면 false 입니다.
          */
         bool refreshInstancesInPlace( bool bPartialCollect );
-        /** @brief 전체 제자리 갱신입니다. 접두부를 청크로 나눠 병렬로 고치고(바뀐 투명 순서면 블록 0 이 꼬리) 청크의 더티 구간을 잇습니다. 청크가 실패하면 false 입니다. */
-        [[nodiscard]] bool refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bTransparentOrderChanged, bool& inoutbTooManyRuns );
+        /** @brief 바뀐 칸이 후보 수의 4분의 1 이상이면 true 입니다. 그때는 바뀐 칸만 고치는 것보다 모든 칸을 새로 쓰는 것(`refreshAllInstancesParallel`)이 싸다. */
+        bool shouldRefreshAllInstances() const { return _listDirtyPrimitive.size() * 4 >= _listScratchCandidate.size(); }
+        /**
+         * @brief 전체 제자리 갱신입니다. 접두부를 청크로 나눠 병렬로 고치고(@p bRebuildTail 이면 블록 0 이 투명 꼬리) 청크의 더티 구간을 잇습니다. 청크가 실패하면 false 입니다.
+         * @param publishedOpaqueBatchCount 발행본의 불투명 배치 수입니다. 꼬리를 다시 만들 때 배치 번호가 이 이상인 칸은 꼬리 재방출이 쓴다.
+         * @param pSkipFlag                 구성원 고치기가 이미 쓴 칸의 표시입니다(칸 순). 표시된 칸은 건드리지 않습니다.
+         */
+        [[nodiscard]] bool refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bRebuildTail, uint32 publishedOpaqueBatchCount,
+                                                        bool& inoutbTooManyRuns, const GPUBatchMemberFlag* pSkipFlag = nullptr );
         /** @brief 다시 방출한 투명 칸 중 발행본과 다른 칸을 더티 구간에 더합니다(구간 상한을 넘으면 @p inoutbTooManyRuns). */
         void appendTransparentTailRun( const vector<GPUInstance>& listPublishedInstance, bool& inoutbTooManyRuns );
         /**
@@ -867,8 +889,8 @@ namespace sw
         [[nodiscard]] bool refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& inoutbTooManyRuns, const GPUBatchMemberFlag* pSkipFlag = nullptr );
         /** @brief 마지막 발행본에서 칸 @p candidateIndex 가 불투명 배치에 실렸으면 true 입니다. */
         bool isInOpaqueBatch( uint32 candidateIndex ) const;
-        /** @brief 칸 @p slot 을 바뀐 칸 구간에 더합니다(직전 구간에 이어지면 늘리고, 구간 상한을 넘으면 @p inoutbTooManyRuns). */
-        void appendDirtySlot( uint32 slot, bool& inoutbTooManyRuns );
+        /** @brief 칸 목록 @p listSlot 을 목록 순서로 바뀐 칸 구간에 더합니다(직전 구간에 이어지면 늘리고, 구간 상한을 넘으면 @p inoutbTooManyRuns). */
+        void appendDirtySlots( span<const uint32> listSlot, bool& inoutbTooManyRuns );
         /**
          * @brief 부분 수집에서 메시만 바뀐 불투명 후보(`_listMeshSwapCandidate`)의 배치를 다시 나누지 않고 그 배치의 메시만 바꿉니다.
          * @details 후보마다 그 배치가 인스턴스 하나뿐이어야 한다(지형 청크는 청크마다 인스턴스 배치 하나다). 같은 메시를 여럿이 쓰는 배치는
@@ -921,14 +943,15 @@ namespace sw
         /** @brief 후보에서 GPU 인스턴스 페이로드(월드, 바운드, 블렌드, 시드, 스프라이트 프레임과 색)를 채웁니다. 배치와 머티리얼 인덱스는 건드리지 않습니다. */
         FUNCTION( TestCallable )
         static void fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance );
-        /** @brief 후보 @p candidateIndex 의 raw 를 채웁니다(`fillPayload` + 칸에 들어온 차례). 전체 · 더티 칸 갈래가 같이 쓴다. */
-        void fillScratchRaw( uint32 candidateIndex );
+        /** @brief 페이로드에서 월드 행렬이 정하는 칸(월드 · 바운드)만 채웁니다. 트랜스폼만 바뀐 칸은 이것만 바뀝니다(`copyCandidateTransforms`). */
+        static void fillPayloadTransform( const DrawCandidate& candidate, GPUInstance& outInstance );
         /**
-         * @brief 월드 행렬만 바뀐 프리미티브(`_listTransformDirtyPrimitive`)의 후보에 트랜스폼 저장소의 행렬과 바운드 중심을 옮깁니다.
+         * @brief 월드 행렬만 바뀐 프리미티브(`_listTransformDirtyPrimitive`)의 후보와 raw 에 트랜스폼 저장소의 행렬과 바운드 중심을 옮깁니다.
          * @details 컴포넌트, 메시, 머티리얼은 읽지 않는다. 부분 수집 안에서만 부르고, 후보 슬롯은 지난 프레임 것 그대로다
          *          (후보에 실리지 않았던 것은 부르기 전에 렌더 상태 목록으로 넘긴다). 행렬식의 부호(컬 반전)도 다시 구한다.
          * @return 컬 반전이 바뀐 후보가 있으면 true 입니다. 배치 키가 바뀐 것이므로 호출하는 쪽이 배치를 다시 나눕니다.
          */
+        FUNCTION( TestCallable )
         [[nodiscard]] bool copyCandidateTransforms( const PrimitiveRegistry& primitives );
         /**
          * @brief 월드 행렬만 바뀐 항목 가운데 지난 프레임 후보에 없는 것(메시가 아직 없었거나 인스턴스 항목)을 렌더 상태 목록으로 넘깁니다.
@@ -938,30 +961,31 @@ namespace sw
         /**
          * @brief 후보 [begin,end) 를 배치 하나로 방출하고 인스턴스를 작업 배열에 붙입니다(populateBatches 안에서 부릅니다).
          * @details 불투명과 투명이 같은 함수를 쓴다. 따로 두면 한쪽에 넣은 수정(역매핑, 회전 수, 머티리얼 원소)이
-         *          다른 쪽에 반영되지 않는다. 다른 점은 인자로 받는다.
-         *          머티리얼 그룹을 정할 머티리얼(불투명은 합치기 대표, 투명은 머리 후보의 것)과 블렌드 모드가 그것이다.
+         *          다른 쪽에 반영되지 않는다. 다른 점은 블렌드 모드 하나이고 인자로 받는다.
          */
-        void emitBatch( const uint32* pSourceIndex, uint32 begin, uint32 end, BlendMode blendMode, const Material* pGroupMaterial );
+        void emitBatch( const uint32* pSourceIndex, uint32 begin, uint32 end, BlendMode blendMode );
         /**
-         * @brief 머리 후보 @p headCandidate 로 배치의 머리 값(메시 · 구간 · 블렌드 · 컬 반전 · 머티리얼 그룹 · 퍼뮤테이션)을 채웁니다. 인스턴스 · 가시 구간과 머리 원소는 부르는 쪽이 정한다.
+         * @brief 머리 후보 @p headCandidate 로 배치의 머리 값(메시 · 구간 · 블렌드 · 컬 반전 · LOD 단계 수 · 머티리얼 그룹 · 퍼뮤테이션)을 채웁니다. 인스턴스 · 가시 구간과 머리 원소는 부르는 쪽이 정한다.
          * @details 전체 방출(`emitBatch`)과 구성원 고치기의 새 배치(`patchBatchMembership`)가 같은 규칙을 쓴다 — 한쪽에만 필드를 더하면 다른 쪽 배치가 그 값을 잃는다.
+         *          그룹은 셰이더 경로와 원소 stride 가 정하고 둘 다 퍼뮤테이션에 든다 — 합치기로 묶인 배치도 구성원 아무나의 머티리얼이 같은 그룹이다.
          */
-        GPUMeshBatch makeBatchHead( const DrawCandidate& headCandidate, BlendMode blendMode, const Material* pGroupMaterial );
+        GPUMeshBatch makeBatchHead( const DrawCandidate& headCandidate, BlendMode blendMode );
         /**
-         * @brief LOD 그룹의 낮은 단계 배치를 머리 배치(@p head) 바로 뒤에 붙입니다(`emitBatch` 가 머리를 붙인 직후에 부른다).
-         * @details 단계 배치는 머리와 같은 머티리얼 · 메시이고 정점 구간만 단계의 것이다. 인스턴스 구간은 비고(`_instanceCount` 0, 시작은 지금의 인스턴스 끝) 가시 구간은
+         * @brief 배치 @p head 를 스냅샷 끝에 붙이고, LOD 그룹이면 낮은 단계 배치를 바로 뒤에 붙입니다(`emitBatch` · `reorderOpaqueBatches`). 머리의 원소 구간을 닫은 뒤에 부른다.
+         * @details 단계 배치는 머리와 같은 머티리얼 · 메시이고 정점 구간만 단계의 것이다. 인스턴스 구간은 비고(`_instanceCount` 0, 시작은 머리 구간의 끝) 가시 구간은
          *          그룹의 인스턴스 수만큼이다 — 컬링이 단계를 고른 인스턴스를 그 구간에 쓴다. 원소 표에는 빈 구간을 넣어 배치 번호와 나란히 둔다.
          */
-        void emitLODLevelBatches( const GPUMeshBatch& head );
+        void appendBatchGroup( GPUMeshBatch&& head );
 
         /**
          * @brief 청크 하나의 칸 구간을 갱신합니다(워커에서 돌며 포인터만 만집니다).
          * @details 이전 값은 `pPrevious`(마지막 발행본)에서 읽고 결과는 `pInstances`(이번 쓰기 슬롯)에 쓴다. 두 배열은 다른 메모리다(`GPUInstanceRing`).
          *          칸 순이라 원소 번호가 후보 번호다(raw 도 같은 번호). 배치 번호가 @p skipBatchFrom 이상인 칸(투명 배치 — 불투명 배치 수부터)은 건드리지 않는다
-         *          (꼬리 재방출이 같은 병렬 구간에서 쓴다). 건너뛸 것이 없으면 `kHoleBatchIndex` 다. 배치 구성이 같을 때만 불리므로 지난 발행의 배치 번호가 이번 배치 표와 같다.
+         *          (꼬리 재방출이 같은 병렬 구간에서 쓴다). 건너뛸 것이 없으면 `kHoleBatchIndex` 다. @p pSkipFlag 로 표시된 칸(구성원 고치기가 쓴 칸)도 건드리지 않는다. 지난 발행의 배치 번호를 그대로 옮긴다 —
+         *          배치 번호가 바뀐 배치의 구성원은 구성원 고치기가 뒤에 다시 쓴다(`writeRenumberedBatchMembers`).
          */
         static void refreshInstanceChunk( GPUInstance* pInstances, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
-                                          InstanceRefreshChunk& chunk );
+                                          const GPUBatchMemberFlag* pSkipFlag, InstanceRefreshChunk& chunk );
 
         /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다(`GPUInstanceRing::allocateWriteSlot`). */
         vector<GPUInstance>& allocateInstanceWriteSlot() { return _instanceRing.allocateWriteSlot(); }
@@ -1014,7 +1038,7 @@ namespace sw
         unordered_map<const void*, uint32> _mapScratchFirstSlot;
         /**
          * @brief 지난 나누기에서 순위가 차례를 가른 머티리얼 · 메시 · 인스턴스 주소입니다(에셋 해시가 같은 다른 주소 — `SortKey::compareDrawOrder` 가 0).
-         * @details 순위는 그 주소를 처음 쓴 칸이라 구성원이 드나들면 바뀐다. 구성원 고치기는 배치 차례를 그대로 두므로 이 주소를 쓰는 칸이 드나들면 다시 나눈다.
+         * @details 순위는 그 주소를 처음 쓴 칸이라 구성원이 드나들면 바뀐다. 구성원 고치기는 이 주소를 쓰는 칸이 드나들 때 배치를 다시 줄 세운다.
          *          찾기만 하고 돌지 않는다(주소 순회가 차례에 닿지 않는다).
          */
         unordered_set<const void*> _uniqueRankTieAddress;
@@ -1027,8 +1051,8 @@ namespace sw
         vector<uint32> _listCandidateMaterialElement;
         /**
          * @brief 이번 프레임에 "바뀌었다" 고 표시된 프리미티브의 레지스트리 인덱스입니다.
-         * @details 레지스트리에서 받을 때는 렌더 상태가 바뀐 것만 들어 있고(다시 모은다), 부분 수집이 끝나면 `_listTransformDirtyPrimitive` 를
-         *          뒤에 이어 붙인다. 채우기와 제자리 갱신은 둘을 구분하지 않는다.
+         * @details 레지스트리에서 받을 때는 렌더 상태가 바뀐 것만 들어 있고(다시 모은다), raw 채우기가 끝나면 `_listTransformDirtyPrimitive` 를
+         *          뒤에 이어 붙인다. 제자리 갱신은 둘을 구분하지 않는다.
          */
         PROPERTY( NoSave )
         vector<uint32> _listDirtyPrimitive;
@@ -1037,6 +1061,7 @@ namespace sw
          * @details 이 프리미티브들은 후보를 다시 채우지 않고 트랜스폼 저장소의 행렬만 옮긴다(`copyCandidateTransforms`). 부분 수집의 임계값(더티가
          *          번호 공간의 4분의 1 미만)에도 이들은 세지 않는다. 큐브 8000개가 모두 움직이는 프레임도 부분 수집이다.
          */
+        PROPERTY( NoSave )
         vector<uint32> _listTransformDirtyPrimitive;
         /** @brief 이번 부분 수집에서 메시만 바뀐 불투명 후보의 인덱스입니다(`swapSingleInstanceBatchMeshes`). 수집마다 비웁니다. */
         vector<uint32> _listMeshSwapCandidate;
@@ -1045,7 +1070,7 @@ namespace sw
         vector<uint32> _listMembershipEnter;
         PROPERTY( NoSave )
         vector<uint32> _listMembershipLeave;
-        /** @brief 배치마다의 나누기 키와 키 → 배치 맵입니다(불투명 배치 번호와 나란하다 — LOD 단계 배치는 메시가 널인 키). 전체 방출이 채우고 구성원 고치기가 배치를 찾고 새 배치를 붙인다. */
+        /** @brief 배치마다의 나누기 키와 키 → 배치 맵입니다(불투명 배치 번호와 나란하다 — LOD 단계 배치는 메시가 널인 키). 전체 방출이 채우고 구성원 고치기가 배치를 찾고 새 배치를 붙이고 다시 줄 세운다. */
         OpaqueBatchKeyIndex _opaqueBatchKey;
         /** @brief 구성원 고치기가 이번에 끝에 붙일 새 불투명 배치의 머리 후보입니다(키를 처음 본 후보). */
         vector<uint32> _listScratchFreshBatchHead;
@@ -1057,6 +1082,13 @@ namespace sw
         vector<uint32> _listScratchBatchCount;
         vector<uint32> _listScratchDirtySlot;
         vector<uint8>  _listScratchElementStale; ///< 배치마다 원소 구성이 바뀔 수 있으면 SW_TRUE(원소 표를 다시 쓸 배치)
+        /** @brief 배치 다시 줄 세우기(`reorderOpaqueBatches`)의 작업 배열입니다. */
+        vector<SortEntry>             _listScratchBatchEntry;      ///< 옛 배치 번호마다의 정렬 항목(칸 = 배치의 첫 칸, 구성원 없는 배치는 비어 있다)
+        vector<uint32>                _listScratchBatchOrder;      ///< 새 차례의 머리 배치마다 옛 배치 번호
+        vector<GPUMeshBatch>          _listScratchMovedBatch;      ///< `_listScratchBatchOrder` 와 나란한 배치(메시 소유를 붙들지 않게 쓴 뒤 비운다)
+        vector<uint32>                _listScratchOrderSlot;       ///< 새 차례 → 칸 목록(`GPUInstanceOrder::replace` 와 맞바꾼다)
+        vector<GPUInstanceDirtyRange> _listScratchOrderChanged;    ///< 자리가 밀린 배치의 차례 구간
+        vector<uint32>                _listScratchRenumberedBatch; ///< 번호가 바뀐 배치의 새 번호
         /**
          * @brief 레지스트리 칸에서 후보 번호를 찾는 배열입니다. 실린 칸은 자기 칸 번호, 실리지 않은 칸은 `kInvalidCandidateIndex` 입니다.
          * @details 후보 배열은 칸 번호로 줄 세운다(구멍 있음). 레지스트리 칸이 고정(프리리스트)이라 하나를 더하거나 지워도 다른 후보의 번호가 그대로이고,
@@ -1091,7 +1123,9 @@ namespace sw
         vector<DrawCandidate> _listScratchCandidate;
         /** @brief 마지막으로 반영한 후보 집합입니다. 다음 프레임의 변경 판단 기준이며 scratch 버퍼를 재활용하는 곳이기도 합니다. */
         vector<DrawCandidate> _listBuiltCandidate;
-        vector<GPUInstance>   _listScratchRaw;
+        /** @brief 후보마다의 페이로드입니다(칸 순, 배치 · 원소 번호는 비어 있다). 빌드 사이에 남아, 부분 수집은 바뀐 칸만 다시 씁니다. */
+        PROPERTY( NoSave )
+        vector<GPUInstance> _listScratchRaw;
 
         vector<SortEntry> _listScratchOpaqueEntry;
         vector<SortEntry> _listScratchMergeEntry; ///< 정렬의 합치기가 번갈아 쓰는 작업 배열(`TaskSubsystem::parallelSort`)
@@ -1139,7 +1173,7 @@ namespace sw
         uint8 _bGPULODActive{ SW_FALSE };
         /// @brief 꼬리를 재방출하는 중이면 true 입니다. `emitBatch` 가 원소를 테이블에서 다시 조회하지 않고 `_listCandidateMaterialElement` 를 읽습니다.
         uint8 _bReuseMaterialElement{ SW_FALSE };
-        /// @brief 이번 부분 수집의 배치 변화가 불투명 구성원 드나듦뿐이면 1 입니다(투명이 드나들거나 컬 반전이 바뀌면 0). `patchBatchMembership` 을 해 볼지 가른다.
+        /// @brief 이번 부분 수집의 배치 변화가 구성원 드나듦뿐이면 1 입니다(트랜스폼으로 컬 반전이 바뀌면 0). `patchBatchMembership` 을 해 볼지 가른다.
         uint8 _bMembershipOnly{ SW_FALSE };
         /// @brief 분할 테이블(`_listScratchOpaqueEntry` · `_listScratchOpaqueIndex`)이 배치와 어긋났으면 1 입니다(구성원 고치기 뒤). 다시 나누기 · 메시 바꾸기 앞에 본다.
         uint8 _bPartitionStale{ SW_FALSE };

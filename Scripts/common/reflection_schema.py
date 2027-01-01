@@ -25,6 +25,7 @@ NOT_DATA_TYPE = re.compile(r"(?:^|,)\s*(?:DevReflect|Value)\s*(?:[,=]|$)")   # �
 TYPE_HEAD = re.compile(r"\s*(?:template\s*<[^>]*>\s*)?(struct|class|enum(?:\s+class|\s+struct)?)\s+"
                        r"(?:(?:SW_\w+|alignas\s*\([^()]*\)|\[\[[^\]]*\]\])\s+)*(\w+)\s*(?:final\s*)?(?::(?!:)\s*([^{;]+?))?\s*\{")
 PROPERTY_OPEN = re.compile(r"\bPROPERTY\s*\(")
+FLATTEN_PROPERTY = re.compile(r"\bPROPERTY\s*\(\s*Flatten\s*\)\s*(?:\w+::)*(\w+)\s+\w+")   # 안에 선언한 구조체의 칸을 이 형식의 칸으로 펼치는 멤버
 FIELD_DECL = re.compile(r"\s*([\w:<>,\s*&()]+?[\s*&>])\s*([A-Za-z_]\w*)\s*(?=[{=;\[:]|SW_)")   # `타입 이름` 뒤에 초기값 · 배열 · 비트필드 · 스레드 주석 · 끝
 ACCESSOR_DECL = re.compile(r"\s*([\w:<>,\s*&]+?[\s*&>])\s*([A-Za-z_]\w*)\s*\(")   # `Name = "x"` 를 적은 접근자 함수 칸
 EXPLICIT_NAME = re.compile(r'\bName\s*=\s*"([^"]+)"')
@@ -32,6 +33,7 @@ ALIAS_NAME = re.compile(r'\bAlias\s*=\s*"([^"]+)"')
 REPEATED_FORM = re.compile(r"\bXMLForm\s*=\s*Repeated\b")
 ITEM_ELEMENT = re.compile(r'\bItemElement\s*=\s*"([^"]+)"')
 INHERIT_KEY = re.compile(r"\bInheritKey\b")
+FLAG_USE = re.compile(r'\bFlagUse\s*=\s*"([^"]*)"')
 PAREN_GROUP = re.compile(r"\([^()]*\)")
 CONTAINER_TYPE = re.compile(r"\b(?:vector|array|deque|list|set|map|unordered_set|unordered_map|\w+Vector|\w+Map)\s*<")
 
@@ -59,6 +61,7 @@ class Field:
     item_element: str = "item"   # 감싼 목록의 줄 이름(`ItemElement`). 부모 아래 바로 되풀이하는 목록(`XMLForm = Repeated`)은 빈 글이다
     inherit_key: bool = False   # `PROPERTY( InheritKey )` — 파일 상속이 목록 원소를 짝짓는 열쇠
     is_array: bool = False   # C 배열 칸(`T _arr[N]`) — `cpp_type` 은 원소 형식이다
+    flag_use: str = ""   # `PROPERTY( FlagUse = "Read" )` — `FlagName` 칸이 코드에서 하는 일(플래그 짝 검사)
 
     @property
     def data_names(self) -> tuple[str, ...]:
@@ -88,6 +91,7 @@ class ReflectedType:
     bases: list[str]
     fields: list[Field] = field(default_factory=list)
     body: tuple[int, int] = (0, 0)   # 선언 글에서 `{` 와 `}` 의 자리(형식 안만 고치는 개명용)
+    flattened: list[str] = field(default_factory=list)   # `PROPERTY( Flatten )` 멤버의 형식 — 그 칸은 `fields` 에 이 형식의 칸으로도 들어 있다(리플렉션과 같다)
 
 
 @dataclass
@@ -173,8 +177,9 @@ def read_schema(map_source: Mapping[str, str], map_shared_list: Mapping[str, str
                 schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(expanded), body, tuple(list_use)))
                 continue
             list_base = [re.sub(r"<.*", "", part.split()[-1]).split("::")[-1] for part in bases.split(",") if part.strip()]
-            list_nested = [other for _, _, other in list_marked if body[0] < other[0] and other[1] < body[1]]   # 안에 선언한 형식의 칸은 그 형식의 것이다
-            schema.types.setdefault(name, ReflectedType(name, path, list_base, _read_members(raw, code, body, list_nested), body))
+            map_nested = {nested.group(2): other for _, nested, other in list_marked if body[0] < other[0] and other[1] < body[1]}   # 안에 선언한 형식의 칸은 그 형식의 것이다
+            list_flattened = [match.group(1) for match in FLATTEN_PROPERTY.finditer(code, *body) if not _is_nested(match.start(), map_nested)]
+            schema.types.setdefault(name, ReflectedType(name, path, list_base, _read_members(raw, code, body, map_nested), body, list_flattened))
     return schema
 
 
@@ -252,8 +257,12 @@ def _read_values(body: str) -> list[str]:
     return [match.group(1) for part in body.split(",") if (match := re.match(r"\s*([A-Za-z_]\w*)", part))]
 
 
-def _read_members(raw: str, code: str, body: tuple[int, int], list_nested: Sequence[tuple[int, int]]) -> list[Field]:
-    list_field = _read_declared_members(raw, code, body, list_nested)
+def _is_nested(position: int, map_nested: Mapping[str, tuple[int, int]]) -> bool:
+    return any(start < position < end for start, end in map_nested.values())
+
+
+def _read_members(raw: str, code: str, body: tuple[int, int], map_nested: Mapping[str, tuple[int, int]]) -> list[Field]:
+    list_field = _read_declared_members(raw, code, body, map_nested)
     # 열거자와 그 값을 든 칸을 한 목록에서 내는 형식(`AutomationExpectParams` 의 비교 칸)은 펴야 데이터가 적은 그 칸이 선언에 있다.
     expanded = "\n".join(rows for _, _, rows in iter_property_list_macros(raw, code, *body))
     if expanded:
@@ -261,10 +270,16 @@ def _read_members(raw: str, code: str, body: tuple[int, int], list_nested: Seque
     return list_field
 
 
-def _read_declared_members(raw: str, code: str, body: tuple[int, int], list_nested: Sequence[tuple[int, int]] = ()) -> list[Field]:
+def _read_declared_members(raw: str, code: str, body: tuple[int, int], map_nested: Mapping[str, tuple[int, int]] = {}) -> list[Field]:
+    """몸통 @p body 의 칸. @p map_nested 는 그 안에 선언한 형식의 이름 → 몸통이다. 펼친 구조체(`PROPERTY( Flatten )`)의 칸은 그 멤버 자리에 들어간다."""
     list_field = []
     for match in PROPERTY_OPEN.finditer(code, body[0], body[1]):
-        if STATE_ONLY_PROPERTY.match(code, match.start()) or any(start < match.start() < end for start, end in list_nested):
+        if STATE_ONLY_PROPERTY.match(code, match.start()) or _is_nested(match.start(), map_nested):
+            continue
+        if flattened := FLATTEN_PROPERTY.match(code, match.start()):   # 안에 선언하지 않은 형식은 ReflectionParser 가 거절한다(ERRORFlattenNotOwnStruct)
+            inner = map_nested.get(flattened.group(1))
+            if inner is not None:
+                list_field += _read_members(raw, code, inner, {name: other for name, other in map_nested.items() if inner[0] < other[0] and other[1] < inner[1]})
             continue
         close = match_paren(code, match.end() - 1)
         arguments = raw[match.end():close]
@@ -274,8 +289,10 @@ def _read_declared_members(raw: str, code: str, body: tuple[int, int], list_nest
         if declaration is None:
             continue
         member = declaration.group(2)
+        flag_use = FLAG_USE.search(arguments)
         list_field.append(Field(member, named.group(1) if named else member, " ".join(declaration.group(1).split()),
                                 tuple(ALIAS_NAME.findall(arguments)), named is not None,
                                 "" if REPEATED_FORM.search(arguments) else item_element.group(1) if item_element else Field.item_element,
-                                INHERIT_KEY.search(code, match.end(), close) is not None, code.startswith("[", declaration.end())))
+                                INHERIT_KEY.search(code, match.end(), close) is not None, code.startswith("[", declaration.end()),
+                                flag_use.group(1) if flag_use else ""))
     return list_field

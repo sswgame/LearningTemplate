@@ -18,6 +18,8 @@ namespace sw
         constexpr PrivateField<&HiddenRoleGameModeComponent::_rules> kHiddenRoleField<struct Rules>{};
         template <>
         constexpr PrivateField<&HiddenRoleGameModeComponent::_round> kHiddenRoleField<struct Round>{};
+        template <>
+        constexpr PrivateField<&HiddenRoleRound::_listPlayer> kHiddenRoleField<struct Players>{};
     } // namespace
 
     /**
@@ -149,13 +151,20 @@ namespace sw
             kHiddenRoleField<Round>.edit( getTarget() ).placePlayer( HiddenRoleRound::kLocalPlayer, float2{ x, y } );
             return true;
         }
+        /** @brief 플레이어 0 을 뺀 산 사람이 모두 그 역할의 첫 사람을 범인으로 알게 합니다 — 회의의 봇 표가 그 사람에게 간다. */
         [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.suspect", Tooltip = "Make every living bot suspect the first other living player of a role" )
         bool suspectRole( HiddenRoleRole role )
         {
             const optional<int32> suspect = getTarget().getRound().findLivingOther( role );
             if ( suspect.has_value() == false )
                 return false;
-            kHiddenRoleField<Round>.edit( getTarget() ).setSuspect( *suspect );
+            vector<HiddenRolePlayer>& listPlayer = kHiddenRoleField<Players>.edit( kHiddenRoleField<Round>.edit( getTarget() ) );
+            for ( int32 index = HiddenRoleRound::kLocalPlayer + 1; index < static_cast<int32>( listPlayer.size() ); ++index )
+            {
+                HiddenRolePlayer& player = listPlayer[static_cast<size_t>( index )];
+                if ( player._bAlive && index != *suspect )
+                    player._suspect = *suspect;
+            }
             return true;
         }
         FUNCTION( DevCommand = "hiddenrole.speak", Tooltip = "Say one thing without a microphone" )

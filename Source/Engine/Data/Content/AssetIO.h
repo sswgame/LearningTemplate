@@ -1,10 +1,9 @@
 /**
  * @file AssetIO.h
  * @brief 에셋 id 를 해석해 낱개 파일 또는 마운트된 VFS .pack 에서 읽습니다. 경로 해석은 AssetPaths 가 맡습니다.
- * @details 입구는 둘로 나뉩니다. 에셋 입구(`read*Resource` · `hasAsset` · `collectAssets`)는 에셋 id 만 받고, 디스크 입구(`readTextFile` ·
- *          `readBinaryFile`)는 디스크 경로만 받습니다. 에셋 입구에 OS 경로를 넣으면 구성과 무관하게 오류로 멈춥니다 — 예전에는 Dev 가 받고 배포본만
- *          거절해 잘못 넣은 호출이 배포 테스트에서야 드러났습니다. 에셋 입구의 인자는 `AssetID` 라 일반 문자열 · 디스크 경로를
- *          그대로 넘기면 컴파일되지 않는다.
+ * @details 입구는 둘로 나뉩니다. 에셋 입구(`read*Asset*` · `find*` · `hasAsset` · `collectAssets`)는 에셋 id 만 받고, 디스크 입구(`readTextFile` ·
+ *          `readBinaryFile`)는 디스크 경로만 받습니다. 에셋 입구에 OS 경로를 넣으면 구성과 무관하게 오류로 멈춥니다. 에셋 입구의 인자는 `AssetID` 라
+ *          일반 문자열 · 디스크 경로를 그대로 넘기면 컴파일되지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -37,7 +36,7 @@ namespace sw
 
     /**
      * @class AssetIO
-     * @brief 에셋을 읽는 창구입니다(동기 · 비동기 · 존재 확인 · 팩 매니저).
+     * @brief 에셋을 읽는 창구입니다(동기 · 비동기 · 존재 확인 · 나열).
      * @note 찾는 순서는 하나입니다 — 낱개 파일(허용될 때, 붙인 디스크 도메인은 늘) · 마운트된 팩. 에셋 소유권은 AssetManager 에 있습니다.
      */
     class SW_API AssetIO
@@ -144,11 +143,8 @@ namespace sw
          * @return 폴더가 없으면 `Missing`, 인자가 잘못됐거나 디스크 폴더를 읽지 못하면 `Invalid` 입니다. 그 둘이면 @p outListID 는 비어 있습니다.
          */
         [[nodiscard]] static ReadResult collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outListID );
-        // VFS 팩 매니저는 `AssetManager` 가 소유하고 엔진 범위에 건다 — 이 입구는 `engine::EngineScopeUtil::findSubsystem<PackManager>()`(서비스 표의 칸)로 읽는다. 정적 칸을 두지 않는다.
 
     private:
-        /** @brief `collectAssets` 의 몸통입니다(읽기 기록 앞). */
-        [[nodiscard]] static ReadResult collectAssetsUnrecorded( const AssetID& folderID, string_view extension, vector<AssetID>& outListID );
         /** @brief 통째로 읽습니다. 못 읽었고 @p pWhat 이 있으면 오류 로그(`AssetIO.BinaryAssetUnreadable`)를 남긴다(`readWholeBinaryAsset` 몸통). */
         [[nodiscard]] static bool readBinaryAssetBytes( const AssetID& id, const utf8* pWhat, vector<uint8>& outBytes );
         /** @brief 못 읽은 바이너리 에셋의 NotFound 오류입니다(`readWholeBinaryAsset` 의 `expected` 갈래). */

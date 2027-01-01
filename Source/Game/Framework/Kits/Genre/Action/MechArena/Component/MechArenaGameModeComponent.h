@@ -51,7 +51,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Mech id in the mech catalog" )
         CatalogKey<MechDef> _mechID{};
-        PROPERTY( Required, Units = m )
+        PROPERTY( Required, Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _position{ 0.0f, 0.0f, 0.0f };
     };
 
@@ -116,9 +116,6 @@ namespace sw
         int32                    getPlayerGauge() const { return requireSimulation().getTeamGauge( kPlayerTeam ); }
         /** @brief 플레이어가 지금 탄 기체에 입힌 도색입니다. 판이 없거나 고르지 않았거나 도색 표에 없는 id 면 nullptr 입니다. */
         const LiveryDef* findPlayerLivery() const;
-        /** @brief 서버가 보낸 마지막 스냅샷의 틱입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
-        FUNCTION( Watch = "MechArenaNet.SnapshotTick", Tooltip = "Tick of the last match snapshot received from the host (no value on the host or in a solo match)" )
-        optional<int32> findNetSnapshotTick() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -171,9 +168,9 @@ namespace sw
         Duration _botThink{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Category = "Computer", DisplayName = "Keep Distance", Tooltip = "A computer pilot walks in until this close, then circles", Min = 0.1, Units = m )
         float32 _botKeepDistance{ 12.0f };
-        PROPERTY( Category = "Computer", DisplayName = "Fire Range", Min = 0.1, Units = m )
+        PROPERTY( Category = "Computer", DisplayName = "Fire Range", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _botFireRange{ 30.0f };
-        PROPERTY( Category = "Computer", DisplayName = "Melee Range", Min = 0.1, Units = m )
+        PROPERTY( Category = "Computer", DisplayName = "Melee Range", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _botMeleeRange{ 4.0f };
         PROPERTY( Category = "Computer", DisplayName = "Dash Chance", Tooltip = "Chance to dash at a decision", Min = 0.0, Max = 1.0 )
         float32 _botDashChance{ 0.25f };
@@ -181,7 +178,7 @@ namespace sw
         float32 _botSpecialChance{ 0.3f };
         PROPERTY( Required, Category = "Sound", DisplayName = "MechArenaEventType Sounds", Tooltip = "Sound event per MechArenaEventType; an empty value is silent (every key must be written)" )
         EnumArray<MechArenaEventType, hashed_string> _arrEventSound;
-        PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m )
+        PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _playerSpawn{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two snapshots the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 200 ) };

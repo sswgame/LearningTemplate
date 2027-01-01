@@ -56,12 +56,14 @@ namespace sw
             static constexpr const utf8* kEntryElement   = "Entry";   ///< 규칙 표: 카탈로그의 항목 종류(`key` 필수)
             static constexpr const utf8* kFieldElement   = "Field";   ///< 규칙 표: 칸(`key` 가 있으면 목록 원소의 열쇠). 카탈로그 줄 바로 아래면 항목이 아닌 칸이다(`_base` 를 받지 않는다)
 
-            /** @brief 속성과 글을 옮깁니다. @p pRenameFrom 이름의 속성은 @p pRenameTo 로 적습니다(둘 다 nullptr 이면 그대로). */
+            /** @brief 속성과 글을 옮깁니다. @p pRenameFrom 이름의 속성은 @p pRenameTo 로 적고, @p pRenameTo 가 nullptr 이면 뺍니다(@p pRenameFrom 이 nullptr 이면 그대로). */
             static void copyOwnValues( const XMLNode& sourceNode, const XMLNode& outValue, const utf8* pRenameFrom, const utf8* pRenameTo )
             {
                 for ( XMLNode::Attribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     const bool bRename = pRenameFrom != nullptr && attribute.isNamed( pRenameFrom );
+                    if ( bRename && pRenameTo == nullptr )
+                        continue;
                     outValue.setAttribute( bRename ? pRenameTo : attribute.getName(), attribute.getValue() );
                 }
                 if ( StringUtil::isNullOrEmpty( sourceNode.getText() ) == false )
@@ -117,6 +119,11 @@ namespace sw
             static void unwrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& outValue )
             {
                 copyOwnValues( sourceNode, outValue, kEntryBaseTransit, AssetXMLFormat::kBaseAttribute );
+                unwrapChildren( sourceNode, schema, outValue );
+            }
+
+            static void unwrapChildren( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& outValue )
+            {
                 for ( const XMLNode child : sourceNode.children() )
                 {
                     if ( child.isElement() == false )
@@ -307,8 +314,8 @@ namespace sw
                 const DataInheritanceSchema* pType = schema.findField( entry.getName() );
                 if ( pType == nullptr || pType->_keyAttribute.empty() )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogInheritance.TypeNotListed", "'%#': <%#> has %# but it is not an entry type of <%#> in %#", sourceName, entry.getName(), AssetXMLFormat::kBaseAttribute, fileRoot.getName(),
-                                     DataCatalogInheritance::kTableAssetID );
+                    SW_LOG_ERROR_ID( "DataCatalogInheritance.TypeNotListed", "'%#': <%#> has %# or %# but it is not an entry type of <%#> in %#", sourceName, entry.getName(), AssetXMLFormat::kBaseAttribute,
+                                     DataCatalogInheritance::kAbstractAttribute, fileRoot.getName(), DataCatalogInheritance::kTableAssetID );
                     return false;
                 }
                 DataInheritanceSchema entrySchema = *pType; // 항목 문서의 맨 위는 목록이 아니라 칸이다
@@ -327,9 +334,48 @@ namespace sw
                 XMLDocument mergedDoc;
                 if ( mergedDoc.parse( mergedText, entryName ) == false )
                     return false;
-                unwrapElement( mergedDoc.getRoot(), entrySchema, outRoot.appendChild( entry.getName() ) );
+                // 틀 표시는 부모에게서 온 것도 자기 것도 여기서 빠진다 — 자식은 틀이 되지 않는다.
+                const XMLNode outEntry = outRoot.appendChild( entry.getName() );
+                copyOwnValues( mergedDoc.getRoot(), outEntry, DataCatalogInheritance::kAbstractAttribute, nullptr );
+                unwrapChildren( mergedDoc.getRoot(), entrySchema, outEntry );
                 return true;
             }
+
+            /** @brief `flatten` · `flattenForEditing` 의 몸통입니다. @p bKeepAbstract 이면 틀 항목도 남깁니다. */
+            [[nodiscard]] static bool flattenDocument( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, bool bKeepAbstract, string& outText )
+            {
+                XMLDocument fileDoc;
+                if ( flattenFile( text, sourceName, schema, source, fileDoc ) == false )
+                    return false;
+                const XMLNode fileRoot = fileDoc.getRoot();
+                XMLDocument   outDoc;
+                const XMLNode outRoot = outDoc.appendRoot( fileRoot.getName() );
+                copyOwnValues( fileRoot, outRoot, AssetXMLFormat::kBaseAttribute, nullptr );
+                XMLDocument   droppedDoc; // 틀도 펼쳐 본다 — 깨진 부모 · 규칙에 없는 종류가 자식이 생길 때까지 숨지 않는다
+                const XMLNode droppedRoot = droppedDoc.appendRoot( fileRoot.getName() );
+                ParentFiles   parentFiles{ schema, source };
+                for ( const XMLNode entry : fileRoot.children() )
+                {
+                    if ( entry.isElement() == false )
+                        continue;
+                    const bool bAbstract = entry.hasAttribute( DataCatalogInheritance::kAbstractAttribute );
+                    if ( bAbstract && entry.getAttributeText( DataCatalogInheritance::kAbstractAttribute ) != "true" )
+                    {
+                        SW_LOG_ERROR_ID( "DataCatalogInheritance.AbstractInvalid", "'%#': <%#> 의 %#=\"%#\" 는 받지 않는다 - 틀이면 \"true\", 아니면 칸을 지운다", sourceName, entry.getName(),
+                                         DataCatalogInheritance::kAbstractAttribute, entry.getAttributeText( DataCatalogInheritance::kAbstractAttribute ) );
+                        return false;
+                    }
+                    if ( bAbstract == false && entry.hasAttribute( AssetXMLFormat::kBaseAttribute ) == false )
+                        (void)outRoot.appendClone( entry );
+                    else if ( flattenEntry( entry, fileRoot, schema, parentFiles, sourceName, bAbstract && bKeepAbstract == false ? droppedRoot : outRoot ) == false )
+                        return false;
+                }
+                outText = outDoc.saveToString();
+                return true;
+            }
+
+            /** @brief `<Entry>` · `<Field>` 가 받는 자식 원소 이름이면 true 입니다(안의 칸은 `readSchemaProperties` 가 이어 읽는다). */
+            static bool isRuleChildName( const utf8* pName ) { return XMLNode::isSameName( pName, kFieldElement ); }
 
             /** @brief 규칙 표의 줄 하나(@p node)의 @p pChildName 자식을 @p outValue 의 칸으로 읽습니다. */
             [[nodiscard]] static bool readSchemaProperties( const XMLNode& node, const utf8* pChildName, DataInheritanceSchema& outValue, bool bKeyRequired )
@@ -337,7 +383,7 @@ namespace sw
                 bool bValid = true;
                 for ( const XMLNode element : node.children( pChildName ) )
                 {
-                    auto [def, bRead]      = XMLFields::readPropertiesAndReport<DataInheritanceRuleFieldDef>( element, DataCatalogInheritance::kTableAssetID );
+                    auto [def, bRead]      = XMLFields::readPropertiesAndReport<DataInheritanceRuleFieldDef>( element, DataCatalogInheritance::kTableAssetID, nullptr, &isRuleChildName );
                     const bool bKeyMissing = bKeyRequired && def._key.empty();
                     const bool bNameless   = bRead == false || def._name.empty();
                     if ( bNameless || bKeyMissing )
@@ -385,6 +431,11 @@ namespace sw
         };
     } // namespace
 
+    bool DataCatalogInheritance::isInheritanceMentioned( string_view text )
+    {
+        return text.find( AssetXMLFormat::kBaseAttribute ) != string_view::npos || text.find( kAbstractAttribute ) != string_view::npos;
+    }
+
     bool DataCatalogInheritance::loadRule( string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
     {
         outbListed = false;
@@ -396,29 +447,12 @@ namespace sw
 
     bool DataCatalogInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
     {
-        XMLDocument fileDoc;
-        if ( DataCatalogInheritanceInternal::flattenFile( text, sourceName, schema, source, fileDoc ) == false )
-            return false;
-        const XMLNode fileRoot = fileDoc.getRoot();
-        XMLDocument   outDoc;
-        const XMLNode outRoot = outDoc.appendRoot( fileRoot.getName() );
-        for ( XMLNode::Attribute attribute = fileRoot.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            if ( attribute.isNamed( AssetXMLFormat::kBaseAttribute ) == false )
-                outRoot.setAttribute( attribute.getName(), attribute.getValue() );
-        }
-        DataCatalogInheritanceInternal::ParentFiles parentFiles{ schema, source };
-        for ( const XMLNode entry : fileRoot.children() )
-        {
-            if ( entry.isElement() == false )
-                continue;
-            if ( entry.hasAttribute( AssetXMLFormat::kBaseAttribute ) == false )
-                (void)outRoot.appendClone( entry );
-            else if ( DataCatalogInheritanceInternal::flattenEntry( entry, fileRoot, schema, parentFiles, sourceName, outRoot ) == false )
-                return false;
-        }
-        outText = outDoc.saveToString();
-        return true;
+        return DataCatalogInheritanceInternal::flattenDocument( text, sourceName, schema, source, false, outText );
+    }
+
+    bool DataCatalogInheritance::flattenForEditing( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
+    {
+        return DataCatalogInheritanceInternal::flattenDocument( text, sourceName, schema, source, true, outText );
     }
 
     bool DataCatalogInheritance::tryMakeFileDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText )
@@ -448,20 +482,20 @@ namespace sw
     bool DataCatalogInheritance::flattenIfListed( string_view text, string_view sourceName, DataInheritanceSource& source, bool& outbFlattened, string& outText )
     {
         outbFlattened = false;
-        if ( text.find( AssetXMLFormat::kBaseAttribute ) == string_view::npos )
+        if ( isInheritanceMentioned( text ) == false )
             return true; // 거의 모든 파일이 여기서 끝난다 — 런타임 읽기 · 팩 쿠커가 모든 파일을 지나 보내는 자리다
         if ( DataInheritance::isLikelyXMLText( text ) == false )
             return true;
         XMLDocument doc;
         if ( doc.parse( text, sourceName ) == false )
             return true; // 깨진 글은 읽는 쪽이 자기 오류로 알린다
-        const XMLNode root      = doc.getRoot();
-        bool          bHasBases = root.hasAttribute( AssetXMLFormat::kBaseAttribute );
+        const XMLNode root     = doc.getRoot();
+        bool          bInherit = root.hasAttribute( AssetXMLFormat::kBaseAttribute );
         for ( const XMLNode child : root.children() )
         {
-            bHasBases = bHasBases || child.hasAttribute( AssetXMLFormat::kBaseAttribute );
+            bInherit = bInherit || child.hasAttribute( AssetXMLFormat::kBaseAttribute ) || child.hasAttribute( kAbstractAttribute );
         }
-        if ( bHasBases == false )
+        if ( bInherit == false )
             return true;
         DataInheritanceSchema schema{ root.getName() };
         bool                  bListed = false;

@@ -55,8 +55,8 @@ namespace sw
         struct AssetRemapState
         {
             mutex                   _mutex{};
-            vector<AssetRemapEntry> _listEntry{};
             atomic<uint32>          _entryCount{ 0 }; ///< 표가 비었는지 잠금 없이 묻는다 — 모든 에셋 읽기가 지나는 자리다
+            vector<AssetRemapEntry> _listEntry{};
         };
     } // namespace
 

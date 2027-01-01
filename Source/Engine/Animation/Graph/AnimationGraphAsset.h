@@ -324,8 +324,6 @@ namespace sw
         const AnimationGraphLayerDef* findLayer( const hashed_string& name ) const;
         /** @brief 이름으로 파라미터 선언을 찾습니다. 없으면 nullptr 입니다. */
         const AnimationParameterEntry* findParameter( const hashed_string& name ) const;
-        /** @brief 파라미터 @p name 이 선언에 없으면 @p type 로 더합니다(기본값 0). 에디터가 이름을 쓰는 노드를 더할 때 부른다. 비었거나 이미 있으면 그대로입니다. */
-        void declareParameter( const hashed_string& name, AnimationParameterType type );
         /**
          * @brief 그래프 안에서 이름으로 파라미터를 부르는 칸마다 @p fn 을 부릅니다(빈 칸도 부른다).
          * @details `fn( name, type, otherType, pUse, ownerName, ownerID )`. 칸은 @p type 나 @p otherType 를 받는다(전이 비교만 실수 · 불 둘 다 받는다).

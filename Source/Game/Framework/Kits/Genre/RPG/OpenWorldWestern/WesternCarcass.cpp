@@ -67,8 +67,8 @@ namespace sw
         return pAnimal == nullptr || carcass._ageHours >= pAnimal->_decayHours;
     }
 
-    bool WesternCarcass::skin( const WesternCatalog& catalog, WesternCarcass& inoutCarcass, const LootCatalog* pLoot, DeterministicRandom32& random, WesternPelt& outPelt,
-                               ItemStackList& outItems )
+    bool WesternCarcass::skin( const WesternCatalog& catalog, WesternCarcass& inoutCarcass, const LootCatalog* pLoot, const GameplayContext* pContext, DeterministicRandom32& random,
+                               WesternPelt& outPelt, ItemStackList& outItems )
     {
         if ( inoutCarcass._bSkinned != SW_FALSE || isRotten( catalog, inoutCarcass ) )
             return false;
@@ -83,7 +83,7 @@ namespace sw
         outPelt._stars         = computeCarcassStars( catalog, inoutCarcass );
         inoutCarcass._bSkinned = SW_TRUE;
         if ( bHasLootTable )
-            (void)pLoot->roll( pAnimal->_lootTable, random, outItems );
+            (void)pLoot->roll( pAnimal->_lootTable, pContext, random, outItems );
         return true;
     }
 

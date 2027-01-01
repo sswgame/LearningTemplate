@@ -306,6 +306,9 @@ MIN_GROWTH_COUNT = 1.0                  # 증가율에서 작은 규모의 수�
 # 카운터 이름 끝의 단위. 합이 호출 수가 아니므로 수의 증가율로 보지 않는다 — 시간 합은 스레드가 겹칠수록 부풀어 벽시계 스코프가 대신 보고, 바이트는 제 하한(`_minLargeBytes`)으로 본다.
 TIME_COUNTER_SUFFIXES = ("Nanos", "Micros")
 BYTE_COUNTER_SUFFIX = "Bytes"
+# `parallelFor` 한 번의 청크를 부른 스레드와 워커가 나눠 가진 수(C++ `FrameProfilerSubsystem::addParallelForCounts`). 병렬 문턱을 넘는 순간 1 에서 수십으로 뛰고
+# 둘의 몫은 어느 스레드가 먼저 깼는지로 갈린다 — 일의 양이 아니라 나뉜 모양이라 증가율로 보지 않는다. 일의 양은 그 자리의 시간 스코프와 바깥 카운터가 본다.
+SPLIT_COUNTER_PREFIXES = ("Task.CallerChunks.", "Task.WorkerChunks.")
 MAX_SHOWN_ROWS = 10
 MILLISECONDS_PER_SECOND = 1000.0
 Sample = TypeVar("Sample")
@@ -492,7 +495,7 @@ def _find_growth_problems(scenario: LoadScenario, medians: Mapping[int, LoadSamp
                 continue
             if name.endswith(BYTE_COUNTER_SUFFIX):
                 list_count.append((f"{name} 바이트", before.calls_per_frame, scope.calls_per_frame, limits.get_growth("_minLargeBytes")))
-            elif not name.endswith(TIME_COUNTER_SUFFIXES):
+            elif not name.endswith(TIME_COUNTER_SUFFIXES) and not name.startswith(SPLIT_COUNTER_PREFIXES):
                 list_count.append((f"{name} 호출", before.calls_per_frame, scope.calls_per_frame, min_count))
             if name in limits.table["_growth"]["_listWaitScope"] or scope.p50_ms < limits.get_growth("_minLargeMilliseconds") or before.p50_ms < limits.get_growth("_minSmallMilliseconds"):
                 continue

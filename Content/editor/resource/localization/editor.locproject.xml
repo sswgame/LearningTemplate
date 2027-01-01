@@ -12,7 +12,6 @@
 		<item>Source/Editor</item>
 	</codeRoots>
 	<assetRoots>
-		<item>editor/commands</item> <!-- 명령 표시 파일 — 라벨 · 툴팁 · 설명의 영어 원문이 키다(EditorCommandInfo.cpp 가 그릴 글로 푼다) -->
-		<item>editor/panels</item> <!-- 패널 이름 표 — 탭에 보일 영어 원문이 키다(EditorPanelTitles.cpp) -->
+		<item>editor/panels</item> <!-- 콘텐츠 브라우저 즐겨찾기 표 — 폴더의 영어 이름이 키다(`content_browser.favorites.xml`). 패널 이름 · 툴팁은 등록 줄(`SW_EDITOR_PANEL`)에서 모은다 -->
 	</assetRoots>
 </LocalizationProject>

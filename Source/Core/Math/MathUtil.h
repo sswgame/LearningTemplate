@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/CoreFwd.h"
 
 namespace sw
 {
@@ -333,6 +334,9 @@ namespace sw
         /** @brief 지수 e^x 를 계산합니다. */
         [[nodiscard]] static SW_INLINE float32 exp( const float32 x ) noexcept { return ::expf( x ); }
         [[nodiscard]] static SW_INLINE float64 exp( const float64 x ) noexcept { return ::exp( x ); }
+
+        /** @brief 지수 감쇠의 이번 스텝 비율(1 - e^(-dt/τ))입니다. 시간 상수가 0 이하면 1(바로 따라붙음)이고, 시간이 0 이하면 0 입니다. 나눠 걸어도 결과가 같아 프레임률에 닿지 않는다. */
+        [[nodiscard]] SW_API static float32 computeDampingAlpha( Duration timeConstant, float32 deltaSeconds ) noexcept;
 
         /** @brief 자연로그 ln(x)를 계산합니다. */
         [[nodiscard]] static SW_INLINE float32 log( const float32 x ) noexcept { return ::logf( x ); }

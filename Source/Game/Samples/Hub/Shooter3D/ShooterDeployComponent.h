@@ -87,11 +87,11 @@ namespace sw
         int32 _tripwireCapacity{ 2 };
         PROPERTY( Category = "Deploy", DisplayName = "Tripwire Ahead", Min = 0.0, Units = m, Tooltip = "A tripwire is strung this far ahead of the player, across the view" )
         float32 _tripwireAhead{ 2.5f };
-        PROPERTY( Category = "Deploy", DisplayName = "Corpse Reach", Min = 0.0, Units = m, Tooltip = "A dead enemy within this distance can be carried or takes the placed trap" )
+        PROPERTY( Category = "Deploy", DisplayName = "Corpse Reach", Min = 0.0, Units = m, Tooltip = "A dead enemy within this distance can be carried or takes the placed trap", Meta = "Shape=None" )
         float32 _corpseReach{ 2.0f };
         PROPERTY( Category = "Deploy", DisplayName = "Carry Speed Scale", Min = 0.0, Max = 1.0, Tooltip = "Walk speed multiplier while carrying a body" )
         float32 _carrySpeedScale{ 0.5f };
-        PROPERTY( Category = "Deploy", DisplayName = "Corpse Find Radius", Min = 0.0, Units = m, Tooltip = "A living enemy this close with a clear line finds a lying corpse and calls the sniper (0 = never)" )
+        PROPERTY( Category = "Deploy", DisplayName = "Corpse Find Radius", Min = 0.0, Units = m, Tooltip = "A living enemy this close with a clear line finds a lying corpse and calls the sniper (0 = never)", Meta = "Shape=None" )
         float32 _corpseFindRadius{ 0.0f };
         PROPERTY( Category = "Deploy", DisplayName = "Corpse Find Delay", Min = 0.0, Units = s, Tooltip = "Time the player has to hide a fresh corpse before it can be found" )
         Duration _corpseFindDelay{ Duration::fromMilliseconds( 1500 ) };

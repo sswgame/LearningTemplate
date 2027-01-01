@@ -134,6 +134,27 @@ SW_TEST_CASE( HapticEffectTest, OverlappingEffectsCombineByMaximumPerMotor )
     SW_EXPECT_EQUAL( output._stopCount, 1u );
 }
 
+/** @brief [HapticEffectTest] 효과 하나를 멈추면 겹친 다른 효과는 남고, 마지막 효과를 멈추면 출력도 멈춘다 */
+SW_TEST_CASE( HapticEffectTest, StoppingOneEffectKeepsTheOthers )
+{
+    const shared_ptr<const HapticEffectDef> pStrong = HapticEffectDef::createConstant( 0.8f, 0.2f, Duration::fromSeconds( 1 ) );
+    const shared_ptr<const HapticEffectDef> pWeak   = HapticEffectDef::createConstant( 0.3f, 0.1f, Duration::fromSeconds( 1 ) );
+    RecordingFeedbackDevice                 output;
+    HapticPlayback                          playback;
+    SW_EXPECT_TRUE( playback.start( pStrong, 1.0f, output ) );
+    SW_EXPECT_TRUE( playback.start( pWeak, 1.0f, output ) );
+
+    playback.stop( *pStrong, output );
+    SW_EXPECT_EQUAL( playback.getActiveCount(), 1u );
+    SW_EXPECT_NEAR( output._low, 0.3f, 1.0e-6f );
+    playback.stop( *pStrong, output ); // 이미 멈춘 효과는 아무것도 바꾸지 않는다
+    SW_EXPECT_EQUAL( output._stopCount, 0u );
+
+    playback.stop( *pWeak, output );
+    SW_EXPECT_FALSE( playback.isPlaying() );
+    SW_EXPECT_EQUAL( output._stopCount, 1u );
+}
+
 SW_TEST_CASE( HapticEffectTest, ActiveEffectsAreCappedByDroppingTheOldest )
 {
     RecordingFeedbackDevice output;

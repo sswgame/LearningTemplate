@@ -105,6 +105,7 @@
 		<entry key="Best Wave" text="최고 웨이브" sourceHash="d3df33665be70b14" />
 		<entry key="Better than the helmet did." text="투구 쓸 때보다는 낫네." sourceHash="e8f09400401eb96f" />
 		<entry key="Beware the" text="조심하라" sourceHash="e96fa306ce45f662" />
+		<entry key="Bite!" text="입질!" sourceHash="2ed2592a34d5e4aa" />
 		<entry key="Black Bread" text="검은 빵" sourceHash="3b929a4f999804f2" />
 		<entry key="Blade" text="칼날" sourceHash="5e32be0d439af5f1" />
 		<entry key="Blade Wind" text="칼바람" sourceHash="907e6ce73258a5b5" />
@@ -114,6 +115,7 @@
 		<entry key="Blitz" text="속전" sourceHash="191d7f0d1c899404" />
 		<entry key="Blood" text="유혈" sourceHash="2b01e50d26d48ac7" />
 		<entry key="Boast about your cases." text="맡았던 사건을 자랑한다." sourceHash="2d8396f6a20cb2c7" />
+		<entry key="Body motion strength (%)" text="몸 흔들림 세기(%)" sourceHash="4f8cb2826a6856d4" />
 		<entry key="Bog Hide Armor" text="늪가죽 갑옷" sourceHash="dee9953e72564d4a" />
 		<entry key="Bog Hide Boots" text="늪가죽 장화" sourceHash="b6343c93671a565c" />
 		<entry key="Bog Hide Helm" text="늪가죽 투구" sourceHash="e795f03b3a1ddacf" />
@@ -169,6 +171,8 @@
 		<entry key="Carry the star lamp to the Hollow Observatory"
 		       text="별 등불을 빈 천문대까지 나르세요"
 		       sourceHash="a9fcfe86b040a494" />
+		<entry key="Cast power (%)" text="던지는 힘 (%)" sourceHash="c220bc646609a1f9" />
+		<entry key="Catch (g)" text="잡은 무게 (g)" sourceHash="fd5db4463f1f1870" />
 		<entry key="Catfish" text="메기" sourceHash="d5d8d497f6a6e4fd" />
 		<entry key="Caught" text="포획" sourceHash="124f7a6bf27434e5" />
 		<entry key="Censer Smoke" text="향로 연기" sourceHash="2a344a9638bda3b4" />
@@ -197,6 +201,7 @@
 		<entry key="Cleave" text="가르기" sourceHash="35551fb78576e109" />
 		<entry key="Clockmaker" text="시계공" sourceHash="6149415f205f158f" />
 		<entry key="Clockmaker's workshop" text="시계공의 공방" sourceHash="60ca2ca73bdd7222" />
+		<entry key="Clothing damage" text="의상 손상" sourceHash="b383674e537cdf96" />
 		<entry key="Clues" text="단서" sourceHash="289958fb66c0ec21" />
 		<entry key="Coal" text="석탄" sourceHash="364d139d1ac403fa" />
 		<entry key="Coal Ore" text="석탄 광석" sourceHash="4a3d6e52ab15b242" />
@@ -365,6 +370,7 @@
 		<entry key="Dubious Food" text="수상한 음식" sourceHash="e42b8223b773fa8c" />
 		<entry key="Duelist" text="듀얼리스트" sourceHash="3743957c10da8991" />
 		<entry key="Dusk Moth" text="땅거미 나방" sourceHash="6a5fe98cf648b21c" />
+		<entry key="Duskeel" text="황혼장어" sourceHash="3af913c859a04cae" />
 		<entry key="Duskhollow" text="더스크할로" sourceHash="b01cb1e44f8da233" />
 		<entry key="Dust Wisp" text="먼지 도깨비불" sourceHash="de666225209c2da0" />
 		<entry key="Dust the rope for prints" text="밧줄에서 지문 채취" sourceHash="fa382d57840e97c7" />
@@ -530,6 +536,7 @@
 		<entry key="Gilt Edge" text="금박 테두리" sourceHash="d3c04650ac1b4a8a" />
 		<entry key="Glass Beetle" text="유리 딱정벌레" sourceHash="fbf469494cf2c1ea" />
 		<entry key="Glass Edge" text="유리 날" sourceHash="379437a3ee12f348" />
+		<entry key="Glasscarp" text="유리잉어" sourceHash="9c7dea4b12492521" />
 		<entry key="Glintbug" text="반짝벌레" sourceHash="e0094e14afa8ed53" />
 		<entry key="Gloom" text="어스름" sourceHash="38abc03c467d546b" />
 		<entry key="Go easy." text="살살 해." sourceHash="27c54ef1c82f7183" />
@@ -889,6 +896,7 @@
 		<entry key="Lantern Guard" text="등불지기" sourceHash="3a83771027d72ef6" />
 		<entry key="Lantern Moth" text="등불 나방" sourceHash="272be51b5786b9a9" />
 		<entry key="Lantern Overcharge" text="등불 과충전" sourceHash="d96041afd47160c7" />
+		<entry key="Lanternbass" text="등불농어" sourceHash="1182e9ea1ea26f10" />
 		<entry key="Lap" text="바퀴" sourceHash="2507a819b896044a" />
 		<entry key="Laps to race" text="모두 몇 바퀴" sourceHash="afba7a5bea202185" />
 		<entry key="Large Caliber" text="대구경" sourceHash="515791ef98728130" />
@@ -920,6 +928,8 @@
 		<entry key="Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or search"
 		       text="손전등: 공격하는 유령을 기절 - 청소기: 빨아들이기 - 쓰기: 서지 · 뒤지기"
 		       sourceHash="97bb2ad103e4ee65" />
+		<entry key="Line out (m)" text="풀린 줄 (m)" sourceHash="c07d43c82df3054d" />
+		<entry key="Line tension (%)" text="줄 장력 (%)" sourceHash="ea14930a8d3d1583" />
 		<entry key="Little Dipper" text="작은 국자" sourceHash="c67099d2bab78c63" />
 		<entry key="Lockpick" text="자물쇠 따개" sourceHash="a2b41c2d0a1ff1d3" />
 		<entry key="Lodestone" text="자철석" sourceHash="b78bbb0976280f6c" />
@@ -976,6 +986,7 @@
 		<entry key="Motley Mask" text="어릿광대 가면" sourceHash="d3ee02ce1707e7c5" />
 		<entry key="Move" text="기술" sourceHash="379c18aec5654894" />
 		<entry key="Mud Crab" text="개흙게" sourceHash="42239d429e84d85d" />
+		<entry key="Mudpike" text="진흙강꼬치" sourceHash="31c5290ca1452226" />
 		<entry key="Mushroom" text="버섯" sourceHash="83dccf77353fa617" />
 		<entry key="Neutral" text="중립" sourceHash="c3e93c5b2fd1e0d8" />
 		<entry key="Next day (Enter)" text="다음 날 (Enter)" sourceHash="7aa8dc32ae4a024f" />
@@ -1028,6 +1039,9 @@
 		<entry key="Outlaw" text="무법자" sourceHash="213ace0c53e7ec5d" />
 		<entry key="Over here!" text="이쪽이다!" sourceHash="0ce05b4c9e022076" />
 		<entry key="Overloaded" text="과적" sourceHash="201cf543c83ba166" />
+		<entry key="Overtime - next basket wins"
+		       text="연장전 - 다음 골을 넣는 팀이 이깁니다"
+		       sourceHash="3a6c998e212ad137" />
 		<entry key="Padded Vest" text="누비 조끼" sourceHash="6bcb2011655d30b7" />
 		<entry key="Paid purchases" text="유료 구매" sourceHash="ecd7877e81a2bc03" />
 		<entry key="Paper Dart" text="종이 다트" sourceHash="ea9c0b22d86565e2" />
@@ -1221,6 +1235,7 @@
 		<entry key="Shipyard" text="조선소" sourceHash="43a089d4f31af1df" />
 		<entry key="Shop lantern" text="가게 랜턴" sourceHash="821baaa0da12d67d" />
 		<entry key="Shop.GiftMailTitle" text="선물이 도착했습니다" sourceHash="cd33df5eafdbd90e" />
+		<entry key="Shot clock" text="공격 제한 시간" sourceHash="cb1b03269c30674b" />
 		<entry key="Shotgun Shells" text="산탄" sourceHash="c27d7c643a7aea30" />
 		<entry key="Shovel" text="삽" sourceHash="83c79d107db0ccf6" />
 		<entry key="Shrine to Osiris" text="오시리스 사당" sourceHash="5bf7a1ddf9fca2bc" />
@@ -1303,6 +1318,7 @@
 		<entry key="Stonefruit" text="돌열매" sourceHash="246a0393c4d34ad0" />
 		<entry key="Stonefruit Sapling" text="돌열매 묘목" sourceHash="d149896aab74788c" />
 		<entry key="Storage Yard" text="야적장" sourceHash="70672ee0fa8041a6" />
+		<entry key="Stormgar" text="폭풍가아" sourceHash="6298fff5b047addc" />
 		<entry key="Strange Weather" text="이상 기후" sourceHash="e10e95709ca69a0b" />
 		<entry key="Stranger" text="낯선 사이" sourceHash="e3b49ebf61862247" />
 		<entry key="StrangerRoad.Paired"
@@ -1444,6 +1460,7 @@
 		<entry key="The oil on the cloth and the print on the rope belong to the same hand."
 		       text="천의 기름과 밧줄의 지문은 같은 손의 것이다."
 		       sourceHash="10e23986edc54765" />
+		<entry key="The other team wins the game" text="상대 팀이 이겼습니다" sourceHash="87fa24a877b0d93d" />
 		<entry key="The party has fainted" text="파티가 모두 쓰러졌습니다" sourceHash="6f1d260f83a6a84b" />
 		<entry key="The party has fallen" text="일행이 쓰러졌습니다" sourceHash="b9e9faeca81d229e" />
 		<entry key="The print on the rope is the clockmaker's right thumb."
@@ -1658,6 +1675,7 @@
 		       sourceHash="678e1dd0f4929672" />
 		<entry key="You were defeated" text="쓰러졌다" sourceHash="f5c64297b464777d" />
 		<entry key="You win the battle!" text="전투에서 이겼다!" sourceHash="f2e59839f909bdf4" />
+		<entry key="You win the contest!" text="대회에서 우승했습니다!" sourceHash="3a18828895db5164" />
 		<entry key="You win the party!" text="우승했다!" sourceHash="7eae36bd9a6c9f20" />
 		<entry key="Your block" text="내 방어" sourceHash="9221517fcf7ae61b" />
 		<entry key="Your health" text="내 체력" sourceHash="8ea172c6c43fca5c" />
@@ -1666,6 +1684,7 @@
 		       text="등불이 꺼졌습니다 - 불씨는 쓰러진 자리에 남았습니다"
 		       sourceHash="87e711e1bfae3457" />
 		<entry key="Your squad is out" text="분대가 탈락했습니다" sourceHash="d6fb3828410be124" />
+		<entry key="Your team wins the game!" text="우리 팀이 이겼습니다!" sourceHash="dabde9f3bade9fb8" />
 		<entry key="Zone" text="구역" sourceHash="1667f96d19635ec7" />
 		<entry key="[action=Stranger.Ping] Signal" text="[action=Stranger.Ping] 신호" sourceHash="9c916bdcaad557cc" />
 		<entry key="ambush" text="매복" sourceHash="140c9624e2268c91" />

@@ -21,6 +21,7 @@ namespace sw
 {
     struct RenderViewSettings;
     struct FrameViewports;
+    struct LODView;
     struct RenderFramePacket;
     struct RenderViewRequest;
 
@@ -73,6 +74,12 @@ namespace sw
          */
         MainView populateMainView( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, Scene& activeScene,
                                    const FrameRenderer* pFrameRenderer );
+        /**
+         * @brief 지난 패킷의 LOD 뷰 @p inoutListView 를 게임 걸음 하나를 마친 활성 씬이 1 배속에서 냈을 뷰로 바꿉니다. 호스트가 정하는 뷰(`LODView::_bHostDriven`)만 남기고 나머지를 지금 카메라로 다시 짓습니다.
+         * @details 카메라 고르기는 `populateMainView` 와 같다(`RenderViewCollector::appendSteppedLODViews`).
+         * @return 바꿨으면 true 입니다. 지난 패킷의 주 출력이 씬 뷰였거나 아직 패킷이 없거나 쓸 게임 카메라가 없으면 그대로 두고 false 입니다.
+         */
+        [[nodiscard]] bool updateSteppedLODViews( Scene& activeScene, vector<LODView>& inoutListView ) const;
         /**
          * @brief 추가 뷰(캡처 카메라 · 화면 사각형) 중 이번 프레임에 그릴 것을 갱신 주기 · 보이는가 · 예산으로 고르고(쉬는 뷰도 실린다), 씬 뷰를 주 출력 여부에 맞춰 넣거나 뺍니다.
          * @details 주 시점 그림자가 정해진 뒤에 부릅니다(추가 뷰의 그림자는 그 뒤 `RenderPacketSceneCollector::populateViewShadows`).
@@ -139,6 +146,11 @@ namespace sw
         /** @brief 켠 실시간 반사 프로브가 있으면 이번 프레임에 찍을 면을 @p outRequest 에 채우고 true 입니다. */
         bool updateReflectionCapture( Scene& activeScene, const FrameRenderer* pFrameRenderer, RenderViewRequest& outRequest );
         /**
+         * @brief 호스트가 활성 씬 키로 요청한 뷰(`PreviewSceneView`)를 씬 뷰와 같은 눈 · 요청한 보기 모드의 추가 뷰로 싣습니다(에디터 씬 뷰의 두 모드 비교).
+         * @details 씬 뷰를 실은 바로 뒤에 부릅니다. 자리가 없으면 카메라 뷰를 밀어내지 않고 경고를 한 번 남깁니다.
+         */
+        static void appendSceneComparisonViews( RenderFramePacket& packet, const FrameViewports& views, const MainView& mainView, uint32 maxCameraViewCount );
+        /**
          * @brief 주 시점과 추가 뷰의 후처리 블렌더블을 머티리얼로 풀어 뷰 설정에 싣고(`PostProcessMaterialManager`), 이번 프레임에 쓰이지 않은 머티리얼 참조를 놓습니다.
          * @details 뷰 고르기(`populateMainView` · `collectExtraViews`)가 끝난 뒤에 부릅니다 — 블렌더블은 뷰 설정을 만들 때 볼륨을 섞은 값이다.
          */
@@ -161,6 +173,8 @@ namespace sw
     private:
         /** @brief 열 상태를 묻는 프레임 간격입니다. 질의가 바인더 IPC(Android)이고 피부 온도 센서는 초 단위로 바뀌어 60 Hz 에서 1 초쯤이면 된다. */
         static constexpr uint32 kThermalQueryFrameInterval = 60;
+        /** @brief 비교 뷰의 번호(요청 순서만큼 뺀다)입니다. 씬 뷰와 같은 카메라라 카메라 id 를 쓰면 두 뷰의 시간 누적 기록이 섞인다. 맨 끝 값은 `RealtimeReflectionCapture::kViewID` 다. */
+        static constexpr uint64 kSceneComparisonViewID = ~uint64{ 1 };
 
     private:
         /** @brief 추가 뷰(CCTV, 백미러, PiP) 중 이번 프레임에 그릴 것을 고르는 스케줄러(갱신 주기, 예산)입니다. */
@@ -195,5 +209,10 @@ namespace sw
         uint64 _lastMainCameraID;
         /** @brief 지난 프레임 활성 씬의 월드 원점입니다. */
         double3 _lastWorldOrigin;
+        /** @brief 지난 패킷에서 게임 카메라가 그린 주 출력의 픽셀 크기입니다. 씬 뷰가 주 출력이었거나 패킷이 없었으면 0 입니다(`updateSteppedLODViews`). */
+        PROPERTY( NoSave )
+        uint32 _lastGameOutputWidth;
+        PROPERTY( NoSave )
+        uint32 _lastGameOutputHeight;
     };
 } // namespace sw

@@ -15,7 +15,7 @@
  *              <Pupil parameter="_pupilDilation" minSize="0.2" maxSize="0.8" constrict="0.3" dilate="4" darkLuminance="0.02" brightLuminance="20" emotionCurve="Pupil.Emotion"/>
  *              <Fluid name="TearL" channel="Tear" residueChannel="TearResidue" trigger="Cry" path="0.42 0.40; 0.41 0.47; 0.40 0.55" ratePerSecond="0.5" speed="0.08" radius="0.006"/>
  *            </BodyProfile>
- *            <BodyProfile id="Heroine" _base="HumanFemaleBase"><Jiggle group="Bust" stiffness="0.35"/></BodyProfile>
+ *            <BodyProfile id="Heroine" _base="HumanFemaleBase" clothingDamage="0.25"><Jiggle group="Bust" stiffness="0.35"/></BodyProfile>
  *          </BodyProfileCatalog>
  *          @endcode
  */
@@ -162,7 +162,14 @@ namespace sw
         uint8         _bHasPupil{ SW_FALSE };
         PROPERTY( Min = 0.0, Max = 2.0, Tooltip = "Multiplier on every wrinkle weight" )
         float32 _wrinkleIntensity{ 1.0f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Hits tear a garment part until this share of it is torn; 0 = clothing does not tear" )
+        float32 _clothingDamage{ 0.0f };
 
+        /**
+         * @brief 성인 캐릭터만 쓰는 프로필인지입니다. 의상 손상이나 흔들리는 몸(지글)이 있으면 true 입니다.
+         * @details 표시를 따로 적지 않고 내용에서 구해 새 프로필이 표시를 빠뜨릴 수 없다. 이 프로필을 고른 프리셋은 `adult="true"` 여야 읽힌다(`AppearanceDatabase::validateAdultContent`).
+         */
+        bool isAdultOnly() const { return _clothingDamage > 0.0f || _listJiggle.empty() == false; }
         /** @brief 상태 태그 @p tags 의 동작 배율입니다. 맞는 것 중 가장 큰 배율, 없으면 1 입니다. */
         float32 computeActionScale( const TagContainer& tags ) const;
     };

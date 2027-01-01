@@ -50,9 +50,9 @@ namespace sw
     private:
         PROPERTY( Category = "Joint", Tooltip = "Slider axis in this component's space (XY)" )
         float2 _axis{ 1.0f, 0.0f };
-        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load A, in this component's space (scale ignored)" )
+        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load A, in this component's space (scale ignored)", Meta = "Shape=Point" )
         float2 _pulleyPointA{ -1.0f, 0.0f };
-        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load B, in this component's space (scale ignored)" )
+        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load B, in this component's space (scale ignored)", Meta = "Shape=Point" )
         float2 _pulleyPointB{ 1.0f, 0.0f };
     };
 

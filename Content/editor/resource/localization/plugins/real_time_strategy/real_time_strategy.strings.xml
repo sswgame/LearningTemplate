@@ -40,5 +40,17 @@
 				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Paints the terrain, resources and start points of a strategy map"
+		       source="Paints the terrain, resources and start points of a strategy map"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="RTS Map" source="RTS Map" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
+			</origins>
+		</entry>
 	</entries>
 </SourceStringTable>

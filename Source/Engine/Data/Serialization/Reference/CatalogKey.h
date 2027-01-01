@@ -56,6 +56,13 @@ namespace sw
         /** @brief @p other 와 저장 글(철자)이 같은지입니다. */
         [[nodiscard]] bool hasSameText( const CatalogKeyBase& other ) const { return _key.isEqual( other._key, TextCase::Exact ); }
 
+        /** @brief 상태 코덱입니다(`StateIO::findStateValue` — 상태 칸 · 상태 구조체 안의 키). 글 처리기와 같은 저장 글을 싣는다(`StateIO::textValue`). */
+        template <typename TStateIO>
+        void serializeState( TStateIO& io )
+        {
+            io.textValue( *this );
+        }
+
     protected:
         CatalogKeyBase()
             : _key{}

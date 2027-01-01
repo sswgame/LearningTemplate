@@ -596,6 +596,10 @@ class ScenarioBisectCommand(Command):
         # 단계 이름은 시나리오 파일의 name 속성이 정본이다(로그 문구를 읽지 않는다 — 체인을 먼저 돌려 둘 필요도 없다).
         target_index, target_name = resolve_target({index: read_scenario_name(path) for index, path in enumerate(paths)}, args.stage)
         if args.determinism:
+            # 주기 검증이 대상을 고르는 판정과 같다(`changed_tests.py`) — 견줄 사진이 없는 단계는 띄워도 견줄 것이 없어 "사진이 없다" 로 진다.
+            if not takes_compared_photo((REPO / make_scenario_path(paths[target_index])).read_text(encoding='utf-8')):
+                print(f'{target_name}: 견줄 사진 단계({" · ".join(sorted(COMPARED_PHOTO_STEPS))})가 없어 결정성 비교 대상이 아니다. 앱을 띄우지 않았다')
+                return 0
             runner = make_runner(command, target_name, args.backend, make_run_report_folder(build_dir, 1), build_dir / 'Bin')
             verdict = find_determinism_problems(paths, target_index, runner)
             for problem in verdict.problems:

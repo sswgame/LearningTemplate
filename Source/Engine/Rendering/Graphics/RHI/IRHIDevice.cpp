@@ -423,6 +423,7 @@ namespace sw
         activateReservedBindlessTextures(); // 예약한 번호를 그려지기 전에 살린다
         reportResourceCounts();
         beginFrameInternal();
+        refillSpareCommandLists(); // 끝난 프레임의 리스트가 풀로 돌아온 뒤에 센다
         _pContractValidator->beginFrame( isFrameStarted() );
         // 렌더 스레드 밖에서 낸 버퍼 갱신을 이 프레임의 어떤 기록(텍스처 전송 · 준비 · 그래프 · 포크)보다 먼저 기록한다. 비우는 곳은 여기 하나다.
         flushQueuedBufferUploads();
@@ -828,6 +829,7 @@ namespace sw
         : _frameFenceRing{}
         , _transferSerials{ deviceGeneration }
         , _pSurface{ nullptr }
+        , _gpuMessageUAV{}
         , _renderThreadLink{}
         , _backBufferExtent{}
         , _bVSync{ SW_FALSE }
@@ -843,12 +845,12 @@ namespace sw
         , _releaseQueue{ *_memoryTracker }
         , _transferReleaseQueue{}
         , _pConstantBufferPagePool{ make_unique<ConstantBufferPagePool>( _frameFenceRing ) }
-        , _gpuMessageUAV{}
         , _pContractValidator{ make_unique<RHIContractValidator>() }
         , _initPhaseTimings{}
         , _drawDiagnostics{ *this }
         , _pDeferredHandleQueue{ make_unique<DeferredHandleQueue>() }
         , _pBindlessReservationQueue{ make_unique<BindlessReservationQueue>() }
+        , _spareListTaskGroup{}
     {
     }
 
@@ -1145,8 +1147,29 @@ namespace sw
         SW_DEV_CALL( _rhiUsage, onFrameBindlessOccupancy( collectOccupancy() ) ); // 등록표를 잠그고 세므로 받는 구현이 있을 때만 모은다
     }
 
+    void IRHIDevice::refillSpareCommandLists()
+    {
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false || isDeviceLost() )
+            return;
+        TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
+        if ( taskManager.isTaskGroupComplete( _spareListTaskGroup ) == false )
+            return; // 앞서 맡긴 몫을 아직 만든다 — 끝난 뒤의 프레임이 다시 센다
+        const uint32 threadCount  = 1u + taskManager.getWorkerCount();
+        const uint32 missingCount = countMissingSpareCommandListsInternal( threadCount * constant::render::kMaxFrameCountInFlight );
+        if ( missingCount == 0 )
+            return;
+        (void)taskManager.launchBackground( _spareListTaskGroup, "RHISpareCommandLists", SW_DELEGATE_LAMBDA( TaskDelegate, [this, missingCount]()
+        {
+            const ScopedRHIDeviceMemoryTag memoryScope{};
+            createSpareCommandListsInternal( missingCount );
+        } ) );
+    }
+
     void IRHIDevice::shutdown()
     {
+        // 여유 리스트를 만드는 워커는 장치와 풀을 쓴다 — 어느 단계보다 먼저 끝낸다.
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _spareListTaskGroup, "IRHIDevice::shutdown" );
         // 순서가 계약이다(헤더 참고). 백엔드는 이 순서를 다시 적지 않고 단계 훅만 채운다.
         // 끝난 종료 뒤(백엔드 소멸자가 다시 부른다)에 쌓인 해제는 이번 2 단계가 불러 주지만, 네이티브 자원은 이미 4 단계에서 사라졌다.
         if ( _bShutDown )

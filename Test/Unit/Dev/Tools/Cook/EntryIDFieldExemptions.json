@@ -2,7 +2,9 @@
   "_listExempt": [
     { "_field": "_id", "_reason": "카탈로그 · 배치의 자기 식별자" },
     { "_field": "_listDescription", "_reason": "대사 화면 표시 글 - 낱말이 항목 id 와 겹칠 뿐이다" },
+    { "_field": "_listLine", "_reason": "음성 기록의 대사 글 - 낱말이 항목 id 와 겹칠 뿐이다" },
     { "_field": "_sectionName", "_reason": "메시 섹션 이름" },
+    { "_field": "_speaker", "_reason": "음성 기록의 화자 이름(화면 글) - 낱말이 항목 id 와 겹칠 뿐이다" },
     { "_field": "_spotID", "_reason": "농장 자리 식별자" },
     { "_field": "_text", "_reason": "화면 표시 글 - 낱말이 항목 id 와 겹칠 뿐이다" },
     { "_field": "carveTable", "_reason": "갈무리 드롭 표(LootTable) id" },

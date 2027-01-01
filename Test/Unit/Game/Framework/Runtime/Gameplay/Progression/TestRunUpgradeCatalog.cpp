@@ -266,7 +266,7 @@ SW_TEST_CASE( RunUpgradeCatalogTest, BrokenTagSetsAreRejected )
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagSetShape" );  // 같은 태그의 <TagSet> 둘
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagBonusEmpty" );
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagAcrossRuns" );
-    SW_EXPECT_LOG( "RunUpgradeCatalog.TagBonusRepeated" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     for ( const utf8* pText : { R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a"><TagBonus id="iron"/></Upgrade></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a"><TagBonus id="iron"/><TagBonus id="iron" rank="2"/></Upgrade><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",

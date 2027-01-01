@@ -4,11 +4,15 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Editor/Base/Commands/EditorCommandIDs.h"
+#include "Editor/Base/Commands/EditorCommandInfo.h"
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
+#include "Editor/Shell/GUI/Model/EditorMainFrameSubsystem.h"
 
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 
@@ -103,4 +107,59 @@ namespace sw::editor
     {
         editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().requestStop(); // 합친 트레이스는 Profiler 창의 프레임 단계가 Timeline 탭에 연다
     }
+
+    namespace
+    {
+        /** @brief 재생 명령의 동작과 켜짐입니다. 툴바의 단추 · Play 메뉴 · 단축키 · 콘솔(`editor play.start`)이 모두 이 길로 온다 — 저장하지 않은 씬을 묻는 창도 같다. */
+        struct EditorPlayToolbarViewModelInternal
+        {
+            static EditorPlayToolbarViewModel& getModel() { return editor::EditorSubsystem::getSubsystem<EditorMainFrameSubsystem>().getPlayToolbar(); }
+
+            template <EditorPlaySessionMode TMode>
+            static void runSession()
+            {
+                getModel().requestSession( TMode );
+            }
+
+            /** @brief 그 종류로 이미 돌고 있지 않으면 true 입니다(멈춤이면 시작, 일시 정지면 잇기, 다른 종류면 바꾸기). */
+            template <EditorPlaySessionMode TMode>
+            static bool canRunSession()
+            {
+                const EditorPlaySessionSubsystem::StateSnapshot play = EditorPlaySessionSubsystem::getLiveState();
+                return play._state != PlaySessionState::Playing || play.isSimulating() != ( TMode == EditorPlaySessionMode::Simulate );
+            }
+
+            static void runPause() { getModel().pause(); }
+
+            static bool canPause() { return EditorPlaySessionSubsystem::getLiveState()._state == PlaySessionState::Playing; }
+
+            static void runStep() { getModel().stepOnce(); }
+
+            static void runStop() { getModel().stop(); }
+
+            /** @brief 돌고 있거나 씬 로드를 기다려 시작할 참이면 true 입니다. */
+            static bool canStop()
+            {
+                const EditorPlaySessionSubsystem::StateSnapshot play = EditorPlaySessionSubsystem::getLiveState();
+                return play.isStopped() == false || play.isPlayQueued();
+            }
+        };
+    } // namespace
+
+    // 전역 키라 게임 뷰에서도 돈다. 언리얼의 Simulate 키 Alt+S 는 게임에서 Alt 를 누른 채 뒤로 걷는 조합과 겹쳐 두지 않고, Escape(언리얼의 정지)는 게임의 메뉴 키라 Alt+Shift+P 를 쓴다.
+    SW_EDITOR_COMMAND( PlayStart, EditorCommandIDs::kPlayStart, "Play", "Starts play mode with player control, or resumes the paused game",
+                       EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Play" ) ).inMenu( EditorMenuType::Play, 4010 ).withKey( Key::P, ModifierKey::Alt ),
+                       &EditorPlayToolbarViewModelInternal::runSession<EditorPlaySessionMode::Play>, &EditorPlayToolbarViewModelInternal::canRunSession<EditorPlaySessionMode::Play>, NoScene, nullptr );
+    SW_EDITOR_COMMAND( PlaySimulate, EditorCommandIDs::kPlaySimulate, "Simulate", "Runs the scene without a player or game input, so it can be watched from the scene view",
+                       EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Globe" ) ).inMenu( EditorMenuType::Play, 4020 ),
+                       &EditorPlayToolbarViewModelInternal::runSession<EditorPlaySessionMode::Simulate>, &EditorPlayToolbarViewModelInternal::canRunSession<EditorPlaySessionMode::Simulate>, NoScene, nullptr );
+    SW_EDITOR_COMMAND( PlayPause, EditorCommandIDs::kPlayPause, "Pause", "Freezes the running game on this frame",
+                       EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Pause" ) ).inMenu( EditorMenuType::Play, 4030 ).withKey( Key::Pause ),
+                       &EditorPlayToolbarViewModelInternal::runPause, &EditorPlayToolbarViewModelInternal::canPause, NoScene, nullptr );
+    SW_EDITOR_COMMAND( PlayStep, EditorCommandIDs::kPlayStep, "Step", "Advances the game by exactly one frame and pauses it",
+                       EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "StepForward" ) ).inMenu( EditorMenuType::Play, 4040 ),
+                       &EditorPlayToolbarViewModelInternal::runStep, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( PlayStop, EditorCommandIDs::kPlayStop, "Stop", "Ends play mode and restores the scene to its state before Play",
+                       EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Stop" ) ).inMenu( EditorMenuType::Play, 4050 ).withKey( Key::P, ModifierKey::Alt | ModifierKey::Shift ),
+                       &EditorPlayToolbarViewModelInternal::runStop, &EditorPlayToolbarViewModelInternal::canStop, NoScene, nullptr );
 } // namespace sw::editor

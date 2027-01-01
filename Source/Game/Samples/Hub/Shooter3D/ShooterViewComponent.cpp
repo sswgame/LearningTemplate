@@ -203,7 +203,7 @@ namespace sw
         const bool bNoBody = pAppearance == nullptr || pUnit == nullptr;
         if ( bNoBody || pAppearance->getAssembleCount() == 0 )
             return nullopt;
-        const Pose& pose = pUnit->getLocalPose();
+        const Pose& pose = pUnit->getEvaluatedPose();
         // 체형이 있는데 아직 포즈에 실리기 전(비율 작업이 돌기 전 프레임)이다.
         if ( pAppearance->bodyShape().getProportion().getEntries().empty() == false && pose.getSegmentScales().empty() )
             return nullopt;
@@ -213,7 +213,7 @@ namespace sw
         for ( const hashed_string& handName : arrHand )
         {
             const optional<uint32>  hand  = skeleton.findBoneIndex( handName );
-            const optional<float32> ratio = hand.has_value() ? pose.findLimbLengthRatio( skeleton.getParentIndices(), pUnit->getModelSpaceTransforms(), *hand ) : nullopt;
+            const optional<float32> ratio = hand.has_value() ? pose.findLimbLengthRatio( skeleton.getParentIndices(), pUnit->getEvaluatedModelSpace(), *hand ) : nullopt;
             if ( ratio.has_value() )
                 smallest = smallest.has_value() ? MathUtil::min( *smallest, *ratio ) : *ratio;
         }
@@ -258,7 +258,7 @@ namespace sw
         if ( found->second < _minLocomotionFootSpeed )
             return 0.0f;
         // 캐시는 본 비율 없는 몸(클립의 뼈 길이)의 발 속도다 — 체형(LegLength)이 다리를 늘이면 같은 클립의 보폭도 그만큼 길다. 지금 포즈의 다리 길이 비를 곱한다(클립을 다시 재지 않는다).
-        return found->second * LocomotionSpeedUtil::computeLegLengthRatio( pUnit->getSkeleton(), pUnit->getLocalPose(), pUnit->getModelSpaceTransforms(), _leftFootBone, _rightFootBone );
+        return found->second * LocomotionSpeedUtil::computeLegLengthRatio( pUnit->getSkeleton(), pUnit->getEvaluatedPose(), pUnit->getEvaluatedModelSpace(), _leftFootBone, _rightFootBone );
     }
 
     void ShooterViewComponent::applyStrideWarping( float32 strideScale, const float2& localVelocity )

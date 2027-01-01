@@ -50,7 +50,7 @@ namespace sw
     private:
         PROPERTY( Category = "Minigame", DisplayName = "Minigame", Tooltip = "Minigame to enter (a name in *.minigames.xml)" )
         hashed_string _minigame{};
-        PROPERTY( Category = "Minigame", DisplayName = "Sub-Level Offset", Tooltip = "Where a sub-level minigame's map origin goes, from this volume (world axes)", Units = m )
+        PROPERTY( Category = "Minigame", DisplayName = "Sub-Level Offset", Tooltip = "Where a sub-level minigame's map origin goes, from this volume (world axes)", Units = m, Meta = "Shape=Point, ShapeAxes=World" )
         float3 _subLevelOffset{};
     };
 } // namespace sw

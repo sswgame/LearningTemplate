@@ -177,7 +177,7 @@ namespace sw
         float32 _jumpSpeed{ 6.0f };
         PROPERTY( Category = "Movement", DisplayName = "Gravity", Min = 0.0, Units = "m/s2" )
         float32 _gravity{ 18.0f };
-        PROPERTY( Category = "Movement", DisplayName = "Radius", Tooltip = "Body radius against the blockers", Min = 0.0, Units = m )
+        PROPERTY( Category = "Movement", DisplayName = "Radius", Tooltip = "Body radius against the blockers", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _radius{ 0.35f };
 
         // 몸의 자리 · 속도는 스냅숏 · 세이브 · 리플레이 키가 되살려야 하는 상태다(빠지면 되살린 플레이어가 원점에 선다).

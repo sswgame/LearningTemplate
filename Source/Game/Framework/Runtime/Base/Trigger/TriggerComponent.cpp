@@ -7,6 +7,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -187,12 +188,11 @@ namespace sw
         actionContext._world.set<ActionTargetContextKey>( pTarget );
         actionContext._world.set<ActionSourceContextKey>( &source );
         actionContext._pOwner = pTarget;
-        if ( GameFlags* const pFlags = IGameFlagsOwner::findOpen( findManager() ) ) // `flag.set` 이 적는 판 상태(감시 값 `Session.Flag` 와 같은 것)
-            actionContext._world.set<GameFlagsWriteContextKey>( pFlags );
+        GameConditions::fillWritableFlags( findManager(), pTarget, actionContext._world );
         bool bDone = false;
         for ( const GameActionCall& call : _listEnterCall )
         {
-            // 실패(받는 쪽 계약 없음 · 이 월드의 판정 자리 아님)는 동작 추적(`action.trace`)이 남긴다 — 다음 동작은 그대로 부른다(지역 모듈과 같다).
+            // 실패(받는 쪽 계약 없음 · 이 월드의 판정 자리 아님)는 상태 변경 이력(`state.changes on Action`)이 남긴다 — 다음 동작은 그대로 부른다(지역 모듈과 같다).
             const ActionResult result = call.invoke( actionContext );
             bDone                     = bDone || result != ActionResult::Failed;
         }
@@ -287,13 +287,17 @@ namespace sw
     {
         if ( _fireCount > 0 )
             return true;
-        const GameFlags* pFlags = _progressFlag.isValid() ? findProgressFlags( nullptr ) : nullptr;
+        if ( _progressFlag.isValid() == false )
+            return false;
+        // 활성자 없이 묻는 자리다. 파티 · 플레이어 플래그는 누구의 몫인지 정해지지 않아 발동 수만 본다.
+        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findOpenOwner( findManager() );
+        const GameFlags* const pFlags = pOwner != nullptr ? pOwner->findScopedFlags( _progressFlag, nullptr ) : nullptr;
         return pFlags != nullptr && pFlags->hasFlag( _progressFlag );
     }
 
     bool TriggerComponent::activate( const GameObject* pActivator )
     {
-        // 진행 플래그가 없으면 한 번은 이 볼륨의 발동 수로, 있으면 그 플래그로 정한다(플레이어별 기록이면 활성자마다 따로).
+        // 진행 플래그가 없으면 한 번은 이 볼륨의 발동 수로, 있으면 그 플래그로 정한다(파티 · 플레이어 범위면 활성자마다 따로).
         const bool bOnceSpent  = _bOnce && _progressFlag.isValid() == false && _fireCount > 0;
         const bool bCannotFire = pActivator == nullptr || bOnceSpent;
         if ( bCannotFire || hasActivationAuthority() == false )
@@ -302,7 +306,7 @@ namespace sw
             return false;
         if ( hasActivatorTag( *pActivator ) == false )
             return false;
-        GameFlags* pFlags = _progressFlag.isValid() ? findProgressFlags( pActivator ) : nullptr;
+        GameFlags* pFlags = _progressFlag.isValid() ? findProgressFlags( *pActivator ) : nullptr;
         if ( _progressFlag.isValid() && pFlags == nullptr )
             return false; // 오류는 찾기가 남겼다 — 진행을 적을 곳이 없으면 일하지 않는다(볼륨의 발동 수로 대신하지 않는다)
         const bool bAlreadyPassed = pFlags != nullptr && pFlags->hasFlag( _progressFlag );
@@ -336,18 +340,20 @@ namespace sw
 
     bool TriggerComponent::hasActivationAuthority() const
     {
-        const GameObjectManager* pManager = findManager();
-        return pManager == nullptr || GameplayAuthorityInfo::hasAuthority( _authority, *pManager ); // 월드 밖(등록 전)은 넷 링크가 없는 것과 같다
+        const GameObjectManager* pManager  = findManager();
+        const GameplayAuthority  authority = _progressFlag.isValid() ? GameplayAuthority::Server : _authority; // 플래그는 서버만 쓴다
+        return pManager == nullptr || GameplayAuthorityInfo::hasAuthority( authority, *pManager );             // 월드 밖(등록 전)은 넷 링크가 없는 것과 같다
     }
 
-    GameFlags* TriggerComponent::findProgressFlags( const GameObject* /*pActivator*/ ) const
+    GameFlags* TriggerComponent::findProgressFlags( const GameObject& activator ) const
     {
-        // 바탕은 세션 기록이다 — 플레이어별 기록은 파생이 고른다(`SequenceTriggerComponent::_audience`)
-        GameFlags* pFlags = IGameFlagsOwner::findOpen( findManager() ); // 감시 값 `Session.Flag` 와 같은 월드 상태(씬에 하나)
+        GameplayContext context;
+        GameConditions::fillWritableFlags( findManager(), &activator, context );
+        GameFlags* const pFlags = GameConditions::findWritableFlags( context, _progressFlag );
         if ( pFlags == nullptr )
         {
-            SW_LOG_ERROR_ID( "Trigger.ProgressFlagNoSession", "Trigger '%#' records progress flag '%#' but the scene has no open GameStateComponent - it does nothing",
-                             getOwnerName().c_str(), _progressFlag.getString() );
+            SW_LOG_ERROR_ID( "Trigger.ProgressFlagNoSession", "Trigger '%#' records progress flag '%#' but the scene has no open GameStateComponent, or the flag is per party or player and '%#' has no controller with a PlayerStateComponent - it does nothing",
+                             getOwnerName().c_str(), _progressFlag.getString(), activator.getName().c_str() );
         }
         return pFlags;
     }

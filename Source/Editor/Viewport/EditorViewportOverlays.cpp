@@ -20,9 +20,11 @@
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Viewport/EditorViewportClient.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
 #include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/EditorViewportOverlaysViewModel.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -134,6 +136,47 @@ namespace sw::editor
                     ImGui::SameLine();
             }
 
+            /** @brief 보기 모드 항목을 열거(RenderViewMode) 순서로 그리고 이번 프레임에 고른 모드를 돌려줍니다. 자동화 태그는 `<pTagPrefix>.<이름>` 입니다. */
+            static optional<RenderViewMode> drawViewModeItems( const EditorViewportOverlayViewState& state, const optional<RenderViewMode>& currentMode, const utf8* pTagPrefix )
+            {
+                optional<RenderViewMode> pickedMode;
+                for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
+                {
+                    const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
+                    const utf8*          pName = EnumNameCache::getEnumName( mode );
+                    // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
+                    const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
+                    {
+                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSupported == false );
+                        if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), currentMode == mode } ) )
+                            pickedMode = mode;
+                    }
+                    EditorAutomationTags::recordFormat( "%#.%#", pTagPrefix, StringUtil::toLower( pName ) );
+                }
+                return pickedMode;
+            }
+
+            /** @brief 두 보기 모드 비교의 단추와 팝업(모드 고르기 · 나눔 자리)을 그립니다. */
+            static void drawComparisonControls( EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& state )
+            {
+                const bool bComparisonOn = overlayBars._comparisonViewMode.has_value();
+                if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##compare", bComparisonOn, SW_EDITOR_ICON( "Layers" ), SW_LOCKEY( "EdCommon", "CompareViewModes" ) } ) )
+                    EditorInputGUI::openPopup( "##ViewportComparePopup" );
+                EditorAutomationTags::record( "viewport.compare" );
+                const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##ViewportComparePopup" );
+                if ( popupScope.isOpen() == false )
+                    return;
+                EditorChrome::setNextItemWidthColumns( kViewModeComboColumns );
+                EditorWidgets::sliderFloat( SW_WIDGET_ID( "##CompareSplit" ), &overlayBars._comparisonSplit, 0.0f, 1.0f, "%.2f" );
+                EditorAutomationTags::record( "viewport.compareSplit" );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CompareSplit" ) );
+                if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "CompareOff" ), bComparisonOn == false } ) )
+                    overlayBars._comparisonViewMode.reset();
+                EditorAutomationTags::record( "viewport.compareOff" );
+                if ( const optional<RenderViewMode> pickedMode = drawViewModeItems( state, overlayBars._comparisonViewMode, "viewport.compare" ) )
+                    overlayBars._comparisonViewMode = pickedMode;
+            }
+
             static void drawViewBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
             {
                 {
@@ -150,19 +193,9 @@ namespace sw::editor
                         EditorAutomationTags::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
                         if ( combo.isOpen() )
                         {
-                            for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
-                            {
-                                const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
-                                const utf8*          pName = EnumNameCache::getEnumName( mode );
-                                // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
-                                const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
-                                {
-                                    const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bSupported == false );
-                                    if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), mode == currentMode } ) && bHasRenderer )
-                                        overlayBars._requestedViewMode = mode;
-                                }
-                                EditorAutomationTags::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
-                            }
+                            const optional<RenderViewMode> pickedMode = drawViewModeItems( state, currentMode, "viewport.viewMode" );
+                            if ( pickedMode.has_value() && bHasRenderer )
+                                overlayBars._requestedViewMode = pickedMode;
                         }
                     }
                     const utf8* pViewModeTooltip = SW_LOCKEY( "EdCommon", "ViewModeNoRenderer" );
@@ -170,6 +203,9 @@ namespace sw::editor
                         pViewModeTooltip = SW_LOCKEY( "EdCommon", "ViewMode" );
                     EditorWidgets::drawTooltip( pViewModeTooltip );
                 }
+
+                nextItem( bVertical );
+                drawComparisonControls( overlayBars, state );
 
                 nextItem( bVertical );
                 {
@@ -186,13 +222,39 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CameraSpeed" ) );
             }
 
-            static void drawDisplayBar( EditorViewportOverlayBars& overlayBars, bool bVertical )
+            /** @brief 렌더 표시 플래그 단추와 목록 팝업입니다. 하나라도 껐으면 단추가 켜진 모양이다(그림이 평소와 다른 까닭이 보이게). 이름은 `-gv_hiddenShowFlags` 에 적는 그대로다. */
+            static void drawShowFlagsButton( const EditorViewportOverlayViewState& state )
+            {
+                bool bAnyHidden = false;
+                for ( const EditorViewportOverlayViewState::ShowFlagRow& flag : state._listShowFlag )
+                {
+                    bAnyHidden = bAnyHidden || flag._bShown == false;
+                }
+                if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##showFlags", bAnyHidden, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EdCommon", "ViewportShowFlags" ) } ) )
+                    EditorInputGUI::openPopup( "##ViewportShowFlagsPopup" );
+                EditorAutomationTags::record( "viewport.showFlags" );
+                if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##ViewportShowFlagsPopup" ) )
+                {
+                    for ( uint32 flagIndex = 0; flagIndex < static_cast<uint32>( state._listShowFlag.size() ); ++flagIndex )
+                    {
+                        const EditorViewportOverlayViewState::ShowFlagRow& flag   = state._listShowFlag[flagIndex];
+                        bool                                               bShown = flag._bShown;
+                        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, flag._pName, &bShown } ) )
+                            EditorViewportOverlaysViewModel::setRenderFlagShown( flagIndex, bShown );
+                        EditorAutomationTags::recordFormat( "viewport.showFlag.%#", StringUtil::toLower( flag._pName ) );
+                    }
+                }
+            }
+
+            static void drawDisplayBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
             {
                 // 씬 뷰 HUD — 게임 HUD 와 같은 섹션(언리얼 뷰포트 stat 에 해당). 켜고 끄기는 뷰마다, 섹션은 오른쪽 클릭 팝업(게임 HUD 와 같은 설정).
                 if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##hud", overlayBars._bShowHUD, SW_EDITOR_ICON( "Chart" ), SW_LOCKEY( "EdCommon", "ViewportHUD" ) } ) )
                     overlayBars._bShowHUD = ( overlayBars._bShowHUD == false );
                 EditorAutomationTags::record( "viewport.hud" );
                 EditorDebugHUDControls::drawSectionPopupOnRightClick( "##sceneHUDSections" );
+                nextItem( bVertical );
+                drawShowFlagsButton( state );
                 nextItem( bVertical );
                 if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##grid", overlayBars._bShowGrid, SW_EDITOR_ICON( "Grid" ), SW_LOCKEY( "EdCommon", "ViewportGrid" ) } ) )
                     overlayBars._bShowGrid = ( overlayBars._bShowGrid == false );
@@ -233,6 +295,15 @@ namespace sw::editor
 
             static void drawToolsBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
             {
+                // 도구 모드 — 하나만 켜진다. 단추는 등록 줄(`SW_EDITOR_TOOL_MODE`)에서 나오므로 모드를 더해도 여기는 그대로다.
+                const EditorViewportToolSubsystem& tools = EditorSubsystem::getInEditorScope<EditorViewportToolSubsystem>();
+                for ( uint32 index = 0; index < NamedEntryRegistry<EditorToolModeRegistration>::getCount(); ++index )
+                {
+                    const utf8* const pModeID = NamedEntryRegistry<EditorToolModeRegistration>::getAt( index )._pID;
+                    EditorCommandGUI::drawCommandIcon( pModeID, tools.isModeActive( pModeID ) );
+                    nextItem( bVertical );
+                }
+
                 if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##bookmarks", false, SW_EDITOR_ICON( "Bookmark" ), SW_LOCKEY( "EdCommon", "CameraBookmarks" ) } ) )
                     EditorInputGUI::openPopup( "##ViewportBookmarksPopup" );
 
@@ -269,8 +340,7 @@ namespace sw::editor
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "MultiObjectAlignment" ) );
                     ImGui::Separator();
-                    // 항목 · 구분선은 커맨드 테이블의 메뉴 경로 필드(`commandmenu::kViewportAlign`)에서 나온다.
-                    EditorCommandGUI::drawMenuItems( commandmenu::kViewportAlign );
+                    EditorCommandGUI::drawMenuItems( EditorMenuType::ViewportAlign ); // 항목 · 구분선은 명령의 등록 줄에서 나온다
                 }
             }
 
@@ -478,7 +548,7 @@ namespace sw::editor
                         EditorViewportOverlaysInternal::drawTransformBar( overlayBars, bVertical, toolbarState );
                         break;
                     case SceneViewOverlayBar::Display:
-                        EditorViewportOverlaysInternal::drawDisplayBar( overlayBars, bVertical );
+                        EditorViewportOverlaysInternal::drawDisplayBar( overlayBars, bVertical, toolbarState );
                         break;
                     case SceneViewOverlayBar::Tools:
                         EditorViewportOverlaysInternal::drawToolsBar( overlayBars, bVertical, toolbarState );

@@ -137,6 +137,7 @@
 		</entry>
 		<entry key="Another player wins" source="Another player wins" context="TextWidget._text">
 			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 				<item>game/ui/party_arena/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -397,6 +398,11 @@
 				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
 			</origins>
 		</entry>
+		<entry key="Bite!" source="Bite!" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Black Bread" source="Black Bread" context="Action platformer name">
 			<origins>
 				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
@@ -440,6 +446,11 @@
 		<entry key="Boast about your cases." source="Boast about your cases." context="Dialogue choice">
 			<origins>
 				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Body motion strength (%)" source="Body motion strength (%)" context="Content rule name">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
 		<entry key="Bog Hide Armor" source="Bog Hide Armor" context="Beast hunt name">
@@ -689,6 +700,16 @@
 				<item>game/ui/star_road/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Cast power (%)" source="Cast power (%)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Catch (g)" source="Catch (g)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Catfish" source="Catfish" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -814,6 +835,11 @@
 		<entry key="Clockmaker's workshop" source="Clockmaker's workshop" context="InvestigationLocation._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Clothing damage" source="Clothing damage" context="Content rule name">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
 		<entry key="Clues" source="Clues" context="TextWidget._text">
@@ -1061,9 +1087,9 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
-		<entry key="Companion" source="Companion" context="BarkLineDef._speaker">
+		<entry key="Companion" source="Companion" context="Bark speaker">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Companions" source="Companions" context="TextWidget._text">
@@ -1467,6 +1493,11 @@
 		<entry key="Dusk Moth" source="Dusk Moth" context="JRPG name">
 			<origins>
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Duskeel" source="Duskeel" context="Item name">
+			<origins>
+				<item>game/definitions/fishing_match/shore.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Duskhollow" source="Duskhollow" context="Region name">
@@ -2034,9 +2065,9 @@
 				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
 			</origins>
 		</entry>
-		<entry key="Found something shiny." source="Found something shiny." context="BarkLineDef._lineID">
+		<entry key="Found something shiny." source="Found something shiny." context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Foyer" source="Foyer" context="Room type">
@@ -2212,6 +2243,11 @@
 				<item>game/definitions/kit_demos/kit_demos.runupgrades.xml</item>
 			</origins>
 		</entry>
+		<entry key="Glasscarp" source="Glasscarp" context="Item name">
+			<origins>
+				<item>game/definitions/fishing_match/shore.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Glintbug" source="Glintbug" context="Monster name">
 			<origins>
 				<item>game/definitions/monster_collector/glade.monstercollector.xml</item>
@@ -2222,9 +2258,9 @@
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
-		<entry key="Go easy." source="Go easy." context="BarkLineDef._lineID">
+		<entry key="Go easy." source="Go easy." context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gold" source="Gold" context="TextWidget._text">
@@ -3154,8 +3190,8 @@
 		</entry>
 		<entry key="Husk Soldier" source="Husk Soldier" context="Monster name">
 			<origins>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 				<item>game/definitions/velmora/velmora.monsters.xml</item>
-				<item>game/maps/velmora/vale.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hut" source="Hut" context="City name">
@@ -3224,9 +3260,9 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
-		<entry key="I'll hold them!" source="I'll hold them!" context="BarkLineDef._lineID">
+		<entry key="I'll hold them!" source="I'll hold them!" context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Imp" source="Imp" context="Card battle name">
@@ -3350,9 +3386,9 @@
 				<item>game/ui/survival_horror/hud.ui.xml</item>
 			</origins>
 		</entry>
-		<entry key="It's open!" source="It's open!" context="BarkLineDef._lineID">
+		<entry key="It's open!" source="It's open!" context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Item ready" source="Item ready" context="TextWidget._text">
@@ -3642,6 +3678,11 @@
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Lanternbass" source="Lanternbass" context="Item name">
+			<origins>
+				<item>game/definitions/fishing_match/shore.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Lap" source="Lap" context="TextWidget._text">
 			<origins>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
@@ -3782,6 +3823,16 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Line out (m)" source="Line out (m)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Line tension (%)" source="Line tension (%)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Little Dipper" source="Little Dipper" context="Coaster name">
@@ -4044,6 +4095,11 @@
 				<item>game/definitions/sunken_shrine/shrine.monsters.xml</item>
 			</origins>
 		</entry>
+		<entry key="Mudpike" source="Mudpike" context="Item name">
+			<origins>
+				<item>game/definitions/fishing_match/shore.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Mushroom" source="Mushroom" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -4061,14 +4117,15 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
-		<entry key="Nice catch." source="Nice catch." context="BarkLineDef._lineID">
+		<entry key="Nice catch." source="Nice catch." context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="No one wins" source="No one wins" context="TextWidget._text">
 			<origins>
 				<item>game/ui/asymmetric_horror/hud.ui.xml</item>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Nobody reads the gate ledger. What do you want?"
@@ -4257,14 +4314,19 @@
 				<item>game/definitions/wild_west/wild_west.western.xml</item>
 			</origins>
 		</entry>
-		<entry key="Over here!" source="Over here!" context="BarkLineDef._lineID">
+		<entry key="Over here!" source="Over here!" context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Overloaded" source="Overloaded" context="Ruin trial name">
 			<origins>
 				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
+		<entry key="Overtime - next basket wins" source="Overtime - next basket wins" context="TextWidget._text">
+			<origins>
+				<item>game/ui/basketball/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Padded Vest" source="Padded Vest" context="Item name">
@@ -4315,6 +4377,7 @@
 		</entry>
 		<entry key="Place" source="Place" context="TextWidget._text">
 			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -5177,6 +5240,11 @@
 			</origins>
 		</entry>
 		<entry key="Shop.GiftMailTitle" source="A gift for you" context="Mail title" />
+		<entry key="Shot clock" source="Shot clock" context="TextWidget._text">
+			<origins>
+				<item>game/ui/basketball/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Shotgun Shells" source="Shotgun Shells" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -5320,9 +5388,9 @@
 				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
-		<entry key="Someone got hit." source="Someone got hit." context="BarkLineDef._lineID">
+		<entry key="Someone got hit." source="Someone got hit." context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Something fights back" source="Something fights back" context="TextWidget._text">
@@ -5593,6 +5661,11 @@
 		<entry key="Storage Yard" source="Storage Yard" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
+			</origins>
+		</entry>
+		<entry key="Stormgar" source="Stormgar" context="Item name">
+			<origins>
+				<item>game/definitions/fishing_match/shore.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Strange Weather" source="Strange Weather" context="Beast hunt name">
@@ -5872,9 +5945,9 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
-		<entry key="That was a bit much." source="That was a bit much." context="BarkLineDef._lineID">
+		<entry key="That was a bit much." source="That was a bit much." context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="The Ember Oath" source="The Ember Oath" context="Quest name">
@@ -6071,6 +6144,11 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The other team wins the game" source="The other team wins the game" context="TextWidget._text">
+			<origins>
+				<item>game/ui/basketball/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The party has fainted" source="The party has fainted" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
@@ -6164,9 +6242,9 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
-		<entry key="There they are!" source="There they are!" context="BarkLineDef._lineID">
+		<entry key="There they are!" source="There they are!" context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="There!" source="There!" context="Dialogue shout">
@@ -6233,6 +6311,8 @@
 		</entry>
 		<entry key="Time left" source="Time left" context="TextWidget._text">
 			<origins>
+				<item>game/ui/basketball/hud.ui.xml</item>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 				<item>game/ui/harbor_runner/hud.ui.xml</item>
 				<item>game/ui/party_arena/hud.ui.xml</item>
 			</origins>
@@ -6877,6 +6957,11 @@
 				<item>game/ui/card_game/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="You win the contest!" source="You win the contest!" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="You win the party!" source="You win the party!" context="TextWidget._text">
 			<origins>
 				<item>game/ui/party_arena/hud.ui.xml</item>
@@ -6907,6 +6992,11 @@
 		<entry key="Your squad is out" source="Your squad is out" context="TextWidget._text">
 			<origins>
 				<item>game/ui/battle_royale/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Your team wins the game!" source="Your team wins the game!" context="TextWidget._text">
+			<origins>
+				<item>game/ui/basketball/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Zone" source="Zone" context="TextWidget._text">

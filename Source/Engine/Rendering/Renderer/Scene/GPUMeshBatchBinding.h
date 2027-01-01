@@ -91,6 +91,8 @@ namespace sw
         RHIBufferHandle _vertexBuffer{ 0 };    ///< [위치 구간][속성 구간] 정점 버퍼(RHIMeshVertexStreams) — 형식은 배치 메시의 `getVertexFormat()`
         uint32          _attributeOffset{ 0 }; ///< `_vertexBuffer` 에서 속성 구간이 시작하는 바이트(슬롯 2 를 여기서 건다)
         RHIBufferHandle _indexBuffer{ 0 };
+        /// @brief 위치만 쓰는 깊이 패스가 `_indexBuffer` 대신 거는 인덱스 버퍼입니다(폭 · 자리가 같아 간접 인자를 함께 쓴다). 풀 밖 메시는 `_indexBuffer` 와 같은 버퍼다.
+        RHIBufferHandle _depthIndexBuffer{ 0 };
         uint32          _indexStride{ sizeof( uint32 ) }; ///< 인덱스 한 칸의 바이트(풀은 2, 풀 밖 메시는 `MeshRenderData::getIndexStride`)
         /**
          * @brief 정점 풀 안에서 이 메시의 시작 위치(정점 단위)입니다. 간접 인자의 baseVertex 가 됩니다. 풀 밖의 메시는 0 이며 자기 정점 · 인덱스 버퍼를 씁니다.
@@ -122,6 +124,15 @@ namespace sw
 
         /** @brief 정점 · 인덱스 버퍼가 있어 그릴 수 있으면 true 입니다(둘은 짝이다 — 풀의 둘, 아니면 메시의 둘). */
         bool hasGeometry() const { return _vertexBuffer != nullptr && _indexBuffer != nullptr; }
+        /** @brief 건 정점 · 인덱스 버퍼와 그 안의 시작 위치를 비웁니다. 다음 upload 가 다시 정합니다. */
+        void clearGeometry()
+        {
+            _vertexBuffer     = nullptr;
+            _indexBuffer      = nullptr;
+            _depthIndexBuffer = nullptr;
+            _baseVertex       = 0;
+            _firstIndex       = 0;
+        }
 
         /**
          * @brief 머티리얼 원소 버퍼(g_SwMaterials)를 선언한 셰이더(@p bShaderReadsMaterials)로 이 배치를 그릴 수 있으면 true 입니다. 그 셰이더는 그룹 버퍼가 있어야 그린다.

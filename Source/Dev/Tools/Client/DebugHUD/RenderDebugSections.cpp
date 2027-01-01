@@ -1,8 +1,8 @@
 /**
  * @file RenderDebugSections.cpp
  * @brief 렌더링 런타임 디버그의 HUD 범주입니다. `occlusion`(가림 타일 · 가려진 프리미티브), `streaming`(텍스처 스트리밍: 요청 밉 대 올라온 밉 · 대기 · 메모리),
- *        `framedebug`(프레임 디버거 멈춤 지점), `cullviews`(컬링 시점마다 그린 수 · 빠진 수), `gpumemory`(GPU 자원이 차지한 메모리와 예산), `rendertargets`(렌더 타깃 목록),
- *        `materialchanges`(머티리얼을 바꾼 코드와 앞뒤 값). 게임 중에 에디터 렌더 디버거 창과 같은 값을 본다(유니티 Rendering Debugger 의 런타임 화면 자리).
+ *        `framedebug`(프레임 디버거 멈춤 지점), `cullviews`(컬링 시점마다 그린 수 · 빠진 수), `gpumemory`(GPU 자원이 차지한 메모리와 예산), `rendertargets`(렌더 타깃 목록).
+ *        게임 중에 에디터 렌더 디버거 창과 같은 값을 본다(유니티 Rendering Debugger 의 런타임 화면 자리).
  * @details 이미 있는 값에서 읽기만 한다: 가림 타일 CPU 사본(`HZBOcclusion::getSnapshot`), 프로파일러 카운터(`RT.TextureStreaming.*` · `RT.TextureUpload.waiting`),
  *          `RenderDebugRegistrySubsystem`. 꺼진 섹션은 아무것도 읽지 않는다(HUD 계약).
  */
@@ -14,7 +14,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 #include "Dev/Tools/Client/Render/RenderTargetRegistrySubsystem.h"
@@ -46,18 +45,16 @@ namespace sw
         struct RenderDebugSectionsInternal
         {
             /** @brief 섹션 순서 값입니다 — 엔진 `draw`(20) 와 `memory`(30) 사이. */
-            static constexpr int32 kCullViewsOrder       = 21;
-            static constexpr int32 kOcclusionOrder       = 22;
-            static constexpr int32 kGPUMemoryOrder       = 23;
-            static constexpr int32 kStreamingOrder       = 24;
-            static constexpr int32 kRenderTargetsOrder   = 25;
-            static constexpr int32 kFrameDebuggerOrder   = 26;
-            static constexpr int32 kMaterialChangesOrder = 27;
+            static constexpr int32 kCullViewsOrder     = 21;
+            static constexpr int32 kOcclusionOrder     = 22;
+            static constexpr int32 kGPUMemoryOrder     = 23;
+            static constexpr int32 kStreamingOrder     = 24;
+            static constexpr int32 kRenderTargetsOrder = 25;
+            static constexpr int32 kFrameDebuggerOrder = 26;
             /** @brief HUD 에 적는 항목 수입니다(Debug Stats 창 · `hud.print` 는 전부 적는다). */
-            static constexpr size_t kMaxCullViews       = 12;
-            static constexpr size_t kMaxGPUAllocations  = 6;
-            static constexpr size_t kMaxRenderTargets   = 12;
-            static constexpr size_t kMaxMaterialChanges = 8;
+            static constexpr size_t kMaxCullViews      = 12;
+            static constexpr size_t kMaxGPUAllocations = 6;
+            static constexpr size_t kMaxRenderTargets  = 12;
 
             static void writeOcclusion( DebugHUDSectionWriter& writer )
             {
@@ -196,32 +193,12 @@ namespace sw
                     writer.addLineFormat( target._name, "%# x %# %# by %#", target._width, target._height, EnumNameCache::getEnumName( target._format ), target._listProducer.empty() ? "-" : target._listProducer.back().c_str() );
                 }
             }
-
-            /** @brief 최근 머티리얼 변경입니다: 무엇을, 앞 값 -> 새 값, 바꾼 코드. */
-            static void writeMaterialChanges( DebugHUDSectionWriter& writer )
-            {
-                const MaterialChangeHistorySubsystem* const pHistory = engine::EngineScopeUtil::findSubsystem<MaterialChangeHistorySubsystem>();
-                if ( pHistory == nullptr )
-                    return;
-                writer.addLine( "recording", pHistory->isRecording() ? "on" : "off (material.changes on)" );
-                vector<MaterialChangeHistorySubsystem::Record> listRecord;
-                pHistory->copyRecords( listRecord );
-                for ( size_t index = 0; index < writer.getShownCount( listRecord.size(), kMaxMaterialChanges ); ++index )
-                {
-                    const MaterialChangeHistorySubsystem::Record& record = listRecord[index];
-                    fixed_string<constant::buffer::kMax128>       label;
-                    formatstring( label, "%# %# %#", EnumNameCache::getEnumName( record._type ), record._ownerName.c_str(), record._name.c_str() );
-                    writer.addLineFormat( label.view(), "%# -> %# x%#", record._previous.c_str(), record._current.c_str(), record._count );
-                    writer.addLine( "  by", pHistory->findCaller( record._stack ) );
-                }
-            }
         };
     } // namespace
 
     SW_DEBUG_HUD_SECTION( cullviews, "cullviews", "Culling by view", RenderDebugSectionsInternal::kCullViewsOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeCullViews );
     SW_DEBUG_HUD_SECTION( gpumemory, "gpumemory", "GPU memory", RenderDebugSectionsInternal::kGPUMemoryOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeGPUMemory );
     SW_DEBUG_HUD_SECTION( rendertargets, "rendertargets", "Render targets", RenderDebugSectionsInternal::kRenderTargetsOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeRenderTargets );
-    SW_DEBUG_HUD_SECTION( materialchanges, "materialchanges", "Material changes", RenderDebugSectionsInternal::kMaterialChangesOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeMaterialChanges );
     SW_DEBUG_HUD_SECTION( occlusion, "occlusion", "Occlusion", RenderDebugSectionsInternal::kOcclusionOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeOcclusion );
     SW_DEBUG_HUD_SECTION( streaming, "streaming", "Texture streaming", RenderDebugSectionsInternal::kStreamingOrder, DebugHUDSectionFlag::UsesFrameProfiler, &RenderDebugSectionsInternal::writeStreaming );
     SW_DEBUG_HUD_SECTION( framedebug, "framedebug", "Frame debugger", RenderDebugSectionsInternal::kFrameDebuggerOrder, DebugHUDSectionFlag::None, &RenderDebugSectionsInternal::writeFrameDebugger );

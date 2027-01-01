@@ -181,9 +181,17 @@ namespace sw
             return;
         const CameraPresetDef& def       = inoutLayer._def;
         const CameraPose       evaluated = _userSettings.applyFieldOfView( def._view._mode, CameraModeState::evaluate( def, target, deltaTime, inoutLayer._state, _pProbe ) );
-        inoutLayer._dampedPose           = inoutLayer._bFresh == SW_TRUE ? evaluated : CameraPose::damp( inoutLayer._dampedPose, evaluated, def._damping, deltaTime );
-        inoutLayer._bFresh               = SW_FALSE;
-        CameraShakeOffset shake          = def._noise.computeOffset( inoutLayer._state._time ) * _userSettings._shakeScale;
+        if ( inoutLayer._bFresh == SW_TRUE )
+        {
+            inoutLayer._dampedPose = evaluated;
+            inoutLayer._state.restartDamping( evaluated );
+        }
+        else
+        {
+            inoutLayer._dampedPose = CameraPose::damp( inoutLayer._dampedPose, evaluated, def._damping, deltaTime, inoutLayer._state );
+        }
+        inoutLayer._bFresh      = SW_FALSE;
+        CameraShakeOffset shake = def._noise.computeOffset( inoutLayer._state._time ) * _userSettings._shakeScale;
         if ( _userSettings._bHeadBob )
             shake += CameraModeState::computeHeadBob( def._headBob, target._focus, deltaTime, inoutLayer._state );
         inoutLayer._pose = CameraPose::applyShake( inoutLayer._dampedPose, shake );
@@ -270,6 +278,7 @@ namespace sw
         {
             layer._state._previousFocus += delta;
             layer._state._bobPreviousFocus += delta;
+            layer._state._springTargetPosition += delta;
             layer._dampedPose._position += delta;
             layer._pose._position += delta;
         }
@@ -329,7 +338,12 @@ namespace sw
                 state._aimYaw = MathUtil::wrapAngle( state._aimYaw + turnedYaw );
                 mapPose( layer._dampedPose );
                 mapPose( layer._pose );
-                bMoveOutput = true;
+                // 뒤처진 어긋남과 속도도 함께 돌린다 — 목표만 건너뛰면 스프링이 두 자리 사이를 날아간다.
+                state._springTargetPosition  = link.transformPoint( state._springTargetPosition );
+                state._springTargetRotation  = link.transformRotation( state._springTargetRotation );
+                state._springVelocity        = link.transformDirection( state._springVelocity );
+                state._springAngularVelocity = link.transformDirection( state._springAngularVelocity );
+                bMoveOutput                  = true;
             }
             if ( mode._bCutsOnLink )
             {

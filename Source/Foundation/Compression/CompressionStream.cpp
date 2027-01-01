@@ -177,6 +177,15 @@ namespace sw
         return true;
     }
 
+    bool CompressionStream::isStream( span<const uint8> bytes )
+    {
+        uint32 magic = 0;
+        if ( bytes.size() < sizeof( magic ) )
+            return false;
+        Memory::copy( &magic, bytes.data(), sizeof( magic ) );
+        return magic == CompressionHeader::kMagic;
+    }
+
     bool CompressionStream::decompressBuffer( const void*                              pSource,
                                               size_t                                   sourceSize,
                                               vector<uint8>&                           outBytes,

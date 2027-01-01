@@ -7,6 +7,7 @@
 		<entry source="(bound)" text="(바인딩됨)" />
 		<entry source="(game language)" text="(게임 언어)" />
 		<entry source="(game theme)" text="(게임 테마)" />
+		<entry source="(immediate)" text="(즉시)" />
 		<entry source="(no animations)" text="(애니메이션 없음)" />
 		<entry source="(no catalog row for this key in {table})"
 		       text="({table} 에 이 키의 카탈로그 행이 없습니다)" />
@@ -16,6 +17,8 @@
 		<entry source="(no keys)" text="(키 없음)" />
 		<entry source="(no project)" text="(프로젝트 없음)" />
 		<entry source="(none)" text="(없음)" />
+		<entry source="(on finish)" text="(클립이 끝나면)" />
+		<entry source="(player default)" text="(플레이어 기본값)" />
 		<entry source="(unbound)" text="바인딩 안 됨" />
 		<entry source="(unnamed)" text="(이름 없음)" />
 		<entry source="(unsaved scene: save it to reference its objects)"
@@ -30,6 +33,7 @@
 		<entry source="16:9" text="16:9" />
 		<entry source="236P = down, down-right, right + punch (the map's command history, 0.8 s window)"
 		       text="236P = 아래, 오른쪽 아래, 오른쪽 + 펀치(맵의 커맨드 기록, 0.8초 창)" />
+		<entry source="2D and UI" text="2D 와 UI" />
 		<entry source="2D view (XY plane grid). Click to switch to 3D."
 		       text="2D 뷰(XY 평면 그리드)입니다. 클릭하면 3D 로 바뀝니다." />
 		<entry source="3D view (XZ plane grid). Click to switch to 2D."
@@ -160,7 +164,14 @@
 		<entry source="Add to Favorites" text="즐겨찾기에 추가" />
 		<entry source="Add up the message types every process received instead of only the selected one"
 		       text="고른 프로세스 대신 모든 프로세스가 받은 메시지 종류를 합쳐 봅니다" />
+		<entry source="Add {type}" text="{type} 추가" />
 		<entry source="Added" text="더함" />
+		<entry source="Adds a component picked from the list to this object"
+		       text="목록에서 고른 컴포넌트를 이 오브젝트에 더합니다" />
+		<entry source="Adds the copied component to the object that owns this component"
+		       text="이 컴포넌트를 가진 오브젝트에 복사한 컴포넌트를 더합니다" />
+		<entry source="Adds the copied component to the selected object"
+		       text="복사한 컴포넌트를 선택한 오브젝트에 더합니다" />
 		<entry source="Adjust the tile thumbnail size (64px to 160px)"
 		       text="타일 썸네일의 크기를 조절합니다 (64px ~ 160px)" />
 		<entry source="Advance" text="진행" />
@@ -169,6 +180,8 @@
 		       text="왼쪽 칸의 프레임 수만큼 진행한 뒤 일시 정지합니다" />
 		<entry source="Advance the game by exactly one frame." text="게임을 정확히 1프레임 전진시킵니다" />
 		<entry source="Advanced" text="고급" />
+		<entry source="Advances the game by exactly one frame and pauses it"
+		       text="게임을 정확히 한 프레임 진행하고 멈춥니다" />
 		<entry source="Align" text="정렬" />
 		<entry source="Align Centers in a Column" text="가운데 맞춤(세로 줄)" />
 		<entry source="Align Centers in a Row" text="가운데 맞춤(가로 줄)" />
@@ -182,6 +195,12 @@
 		<entry source="Align selected objects on X" text="선택한 오브젝트를 X 로 정렬합니다" />
 		<entry source="Align selected objects on Y" text="선택한 오브젝트를 Y 로 정렬합니다" />
 		<entry source="Align selected objects on Z" text="선택한 오브젝트를 Z 로 정렬합니다" />
+		<entry source="Aligns the centers of the selected objects on the X axis"
+		       text="선택한 오브젝트의 중심을 X 축에 맞춥니다" />
+		<entry source="Aligns the centers of the selected objects on the Y axis"
+		       text="선택한 오브젝트의 중심을 Y 축에 맞춥니다" />
+		<entry source="Aligns the centers of the selected objects on the Z axis"
+		       text="선택한 오브젝트의 중심을 Z 축에 맞춥니다" />
 		<entry source="All" text="전부" />
 		<entry source="All Modules" text="모든 모듈" />
 		<entry source="All categories" text="모든 종류" />
@@ -199,6 +218,7 @@
 		<entry source="Anchor Min" text="앵커 최소" />
 		<entry source="Anchor bottom" text="바닥 고정" />
 		<entry source="Anchors" text="앵커" />
+		<entry source="Animation" text="애니메이션" />
 		<entry source="Animation Graph" text="애니메이션 그래프" />
 		<entry source="Animation Rewind" text="애니메이션 되감기" />
 		<entry source="Animation clip blended over the bound object's animation during the span. Type a resource id or drop one from the Content Browser."
@@ -211,8 +231,11 @@
 		       text="애니메이션(이름 · 첫 프레임 · 프레임 수 · 반복) — 없으면 클립 전체가 한 반복이다" />
 		<entry source="Animator parameter that drives the weight every frame (clamped to 0..1). Leave empty to use Weight."
 		       text="매 프레임 가중치를 정하는 애니메이터 파라미터입니다(0..1 로 자릅니다). 비우면 Weight 를 씁니다." />
+		<entry source="Any Window" text="모든 창" />
 		<entry source="Append a node of the picked type to the rig file (one undo step). Chain and IK types take the bone's parents as the rest of the chain; types that follow a target need one picked"
 		       text="고른 종류의 노드를 리그 파일 끝에 더합니다(되돌리기 한 단계). 체인 · IK 종류는 본의 부모들을 나머지 체인으로 쓰고, 대상을 따라가는 종류는 대상을 골라야 합니다" />
+		<entry source="Applies a .preset.xml file to the selected component"
+		       text="선택한 컴포넌트에 .preset.xml 파일을 적용합니다" />
 		<entry source="Apply" text="적용" />
 		<entry source="Apply All Overrides to Template" text="덮어쓴 값을 모두 원본에 적용" />
 		<entry source="Apply Overrides" text="덮어쓴 값 적용" />
@@ -265,6 +288,7 @@
 		<entry source="Audio Events" text="오디오 이벤트" />
 		<entry source="Audio Graph" text="오디오 그래프" />
 		<entry source="Audio Mixer" text="오디오 믹서" />
+		<entry source="Audio and Haptics" text="오디오와 진동" />
 		<entry source="Audio event posted when the start frame is crossed and stopped when the span ends."
 		       text="시작 프레임을 지날 때 보내고 구간이 끝나면 멈추는 오디오 이벤트입니다." />
 		<entry source="Audio graph resource id" text="오디오 그래프 리소스 id" />
@@ -340,6 +364,9 @@
 		       text="카메라를 미리보기 대상으로 되돌립니다(F)" />
 		<entry source="Broadcast" text="방송" />
 		<entry source="Browse to Asset" text="에셋 위치로 이동" />
+		<entry source="Browses, imports and organizes the content files"
+		       text="콘텐츠 파일을 찾아보고 가져오고 정리합니다" />
+		<entry source="Brush Tool" text="브러시 도구" />
 		<entry source="Brush name ''{name}'' is empty or already used - the name stays ''{current}''"
 		       text="브러시 이름 ''{name}'' 이 비었거나 이미 쓰였습니다 — 이름은 ''{current}'' 그대로입니다" />
 		<entry source="Brush name '{name}' is empty or already used - the name stays '{current}'"
@@ -355,6 +382,8 @@
 		<entry source="Build the engine and every module" text="엔진과 모든 모듈을 빌드합니다" />
 		<entry source="Builds the engine and every game and editor module"
 		       text="엔진 및 모든 게임/에디터 모듈을 전체 빌드합니다" />
+		<entry source="Builds the shipping package of the game and shows its progress"
+		       text="게임의 배포 패키지를 만들고 진행을 보여 줍니다" />
 		<entry source="Bus" text="버스" />
 		<entry source="Buttons:" text="단추:" />
 		<entry source="CPU Scopes" text="CPU 구간" />
@@ -480,6 +509,7 @@
 		<entry source="Close" text="닫기" />
 		<entry source="Close the editor after unsaved-change confirmation"
 		       text="저장하지 않은 변경을 확인한 뒤 에디터를 닫습니다" />
+		<entry source="Closes the holes under the brush" text="붓 아래의 구멍을 메웁니다" />
 		<entry source="Closest distance the camera draws. Geometry nearer than this is clipped; keep it as large as the scene allows to avoid depth fighting."
 		       text="카메라가 그리는 가장 가까운 거리입니다. 이보다 가까운 지오메트리는 잘려 나갑니다. 깊이 충돌(z-fighting)을 피하려면 장면이 허용하는 만큼 크게 두세요." />
 		<entry source="Col" text="충돌" />
@@ -515,6 +545,10 @@
 		<entry source="Compare draws the left half with the volume and the right half as plain fog. The slice views show the froxel volume up to one distance slice."
 		       text="비교는 왼쪽 반을 볼륨으로, 오른쪽 반을 평범한 안개로 그립니다. 단면 보기는 거리 조각 하나까지의 froxel 볼륨을 보입니다." />
 		<entry source="Compare with Previous" text="이전과 비교" />
+		<entry source="Compare with another view mode on the right side"
+		       text="오른쪽에 다른 보기 모드를 나란히 보여 비교합니다" />
+		<entry source="Compares a prefab instance with its prefab and applies or reverts the differences"
+		       text="프리팹 인스턴스를 원본 프리팹과 견주어 다른 점을 적용하거나 되돌립니다" />
 		<entry source="Compile" text="컴파일" />
 		<entry source="Compile All Modules" text="모든 모듈 컴파일" />
 		<entry source="Compile Editor (EditorModule)" text="에디터 컴파일(EditorModule)" />
@@ -547,13 +581,29 @@
 		<entry source="Convert stored depth back to view distance using Near/Far. Perspective depth crowds near 1, so the raw image looks almost white."
 		       text="Near/Far 로 저장된 깊이를 뷰 거리로 되돌립니다. 원근 깊이는 1 근처에 몰려 있어 그대로 보면 거의 흰색입니다." />
 		<entry source="Cooldown" text="쿨다운" />
+		<entry source="Copies the asset path below the content folder to the clipboard"
+		       text="콘텐츠 폴더 아래의 에셋 경로를 클립보드에 복사합니다" />
+		<entry source="Copies the full disk path of this asset to the clipboard"
+		       text="이 에셋의 전체 디스크 경로를 클립보드에 복사합니다" />
+		<entry source="Copies the selected log lines to the clipboard"
+		       text="선택한 로그 줄을 클립보드에 복사합니다" />
+		<entry source="Copies the selected objects to the clipboard"
+		       text="선택한 오브젝트를 클립보드에 복사합니다" />
+		<entry source="Copies the selected objects with their children and selects the copies"
+		       text="선택한 오브젝트를 자식까지 복제하고 사본을 선택합니다" />
+		<entry source="Copies the value of the property under the mouse"
+		       text="마우스 아래 속성의 값을 복사합니다" />
+		<entry source="Copies this component and its values to the clipboard"
+		       text="이 컴포넌트를 값까지 클립보드에 복사합니다" />
 		<entry source="Copy" text="복사" />
 		<entry source="Copy Absolute Path" text="절대 경로 복사" />
 		<entry source="Copy Component" text="컴포넌트 복사" />
 		<entry source="Copy Full Log Line" text="로그 줄 전체 복사" />
 		<entry source="Copy Message" text="메시지 복사" />
 		<entry source="Copy Property Name" text="프로퍼티 이름 복사" />
+		<entry source="Copy Property Value" text="속성 값 복사" />
 		<entry source="Copy Relative Path" text="상대 경로 복사" />
+		<entry source="Copy Selected Log Lines" text="선택한 로그 줄 복사" />
 		<entry source="Copy Value" text="값 복사" />
 		<entry source="Copy Visible Lines" text="보이는 줄 복사" />
 		<entry source="Copy each slot that is not remapped to an editable material in the owner's materials folder and remap the slot to it"
@@ -611,8 +661,17 @@
 		       text="선택 아래에 정리용 폴더를 만듭니다" />
 		<entry source="Create item" text="항목 만들기" />
 		<entry source="Creates a new empty scene" text="새로운 빈 씬을 생성합니다" />
+		<entry source="Creates an empty object at the point that was clicked"
+		       text="클릭한 자리에 빈 오브젝트를 만듭니다" />
+		<entry source="Creates an empty object at the scene root" text="씬 최상위에 빈 오브젝트를 만듭니다" />
+		<entry source="Creates an empty object under this object"
+		       text="이 오브젝트 아래에 빈 오브젝트를 만듭니다" />
+		<entry source="Creates an organizing folder at the scene root"
+		       text="씬 최상위에 정리용 폴더를 만듭니다" />
 		<entry source="Creates an organizing folder under the selected object (or the root)"
 		       text="고른 오브젝트 아래(없으면 루트)에 정리용 폴더를 만듭니다" />
+		<entry source="Creates an organizing folder under this object"
+		       text="이 오브젝트 아래에 정리용 폴더를 만듭니다" />
 		<entry source="Cross-cell references that fail the cook:" text="쿠킹을 실패시키는 셀을 넘는 참조:" />
 		<entry source="Crossfade seconds; below zero uses the player default"
 		       text="크로스페이드 시간(초)입니다. 0보다 작으면 플레이어 기본값을 씁니다." />
@@ -621,6 +680,9 @@
 		       text="현재 그래픽스 RHI 백엔드: {backend} ({fps} FPS)" />
 		<entry source="Curve" text="커브" />
 		<entry source="Curves" text="커브" />
+		<entry source="Cut Hole" text="구멍 내기" />
+		<entry source="Cuts a hole in the terrain, for caves and tunnels"
+		       text="동굴이나 터널을 위해 지형에 구멍을 냅니다" />
 		<entry source="Cutscene Debugger" text="컷씬 디버거" />
 		<entry source="Data" text="데이터" />
 		<entry source="Data Layers" text="데이터 레이어" />
@@ -671,6 +733,10 @@
 		<entry source="Delete this saved layout." text="저장된 레이아웃을 지웁니다." />
 		<entry source="Delete..." text="삭제..." />
 		<entry source="Deleted" text="지움" />
+		<entry source="Deletes the selected objects and their children"
+		       text="선택한 오브젝트를 자식까지 지웁니다" />
+		<entry source="Deletes this asset after asking for confirmation"
+		       text="확인을 받은 뒤 이 에셋을 지웁니다" />
 		<entry source="Delta: ({dx}, {dy})" text="변화량: ({dx}, {dy})" />
 		<entry source="Depends on" text="의존 모듈" />
 		<entry source="Depth" text="깊이" />
@@ -688,6 +754,7 @@
 		<entry source="Diagnostic" text="진단" />
 		<entry source="Diagnostic view: also list FUNCTIONs without CallInEditor. They declare no editor safety, so the default list hides them"
 		       text="진단 보기: CallInEditor 가 없는 FUNCTION 도 보입니다. 에디터 안전을 선언하지 않았으므로 기본 목록에서는 숨깁니다" />
+		<entry source="Diagnostics" text="진단" />
 		<entry source="Dialogue Graph" text="대화 그래프" />
 		<entry source="Diff" text="차이" />
 		<entry source="Disabled" text="꺼짐" />
@@ -749,6 +816,7 @@
 		       text="드로우 {event} / {eventCount}: {pass} #{draw}" />
 		<entry source="Drawing LOD {lod} of {count}" text="LOD {count} 개 중 {lod} 번을 그립니다" />
 		<entry source="Drawn" text="그림" />
+		<entry source="Draws a straight line of tiles" text="타일을 직선으로 칠합니다" />
 		<entry source="Driver" text="드라이버" />
 		<entry source="Drop a .bonemask.xml preset to use it; its bones are then read-only here. Clear it to keep the bones in this graph."
 		       text=".bonemask.xml 프리셋을 놓으면 그것을 쓰고, 그 본은 여기서 읽기만 합니다. 비우면 본을 이 그래프에 바로 적습니다." />
@@ -789,8 +857,46 @@
 		       text="에디터 · 게임 모듈은 여기서 끌 수 없습니다" />
 		<entry source="Edits a copy of this event's library file; Save writes it only when it passes validation, and hot reload applies it"
 		       text="이 이벤트의 라이브러리 파일 사본을 고칩니다. 저장은 검사를 통과할 때만 파일에 쓰고, 핫 리로드가 적용합니다" />
+		<entry source="Edits a data file as a table of rows and columns"
+		       text="데이터 파일을 행과 열의 표로 편집합니다" />
+		<entry source="Edits a prefab on its own without placing it in the scene"
+		       text="프리팹을 씬에 놓지 않고 따로 편집합니다" />
+		<entry source="Edits animation states, transitions and blend trees on a node canvas"
+		       text="애니메이션 상태 · 전이 · 블렌드 트리를 노드 캔버스에서 편집합니다" />
+		<entry source="Edits cutscene tracks and keys on a timeline"
+		       text="컷씬의 트랙과 키를 타임라인에서 편집합니다" />
+		<entry source="Edits dialogue lines, choices and branches on a node canvas"
+		       text="대사 · 선택지 · 분기를 노드 캔버스에서 편집합니다" />
+		<entry source="Edits facial expressions and the controls that drive them"
+		       text="얼굴 표정과 그것을 움직이는 컨트롤을 편집합니다" />
+		<entry source="Edits input actions and the keys, buttons and gestures bound to them"
+		       text="입력 액션과 거기에 건 키 · 버튼 · 제스처를 편집합니다" />
+		<entry source="Edits ragdoll bodies and joints and simulates them"
+		       text="래그돌의 바디와 조인트를 편집하고 시뮬레이션합니다" />
 		<entry source="Edits revert on Stop (Play > Keep Simulation Changes keeps the selection)."
 		       text="정지하면 고친 것이 되돌아갑니다(Play > Keep Simulation Changes 는 선택을 남깁니다)." />
+		<entry source="Edits the components and properties of the selection"
+		       text="선택한 것의 컴포넌트와 속성을 편집합니다" />
+		<entry source="Edits the elements of a lens flare and previews them"
+		       text="렌즈 플레어의 요소를 편집하고 미리 봅니다" />
+		<entry source="Edits the emitters of an effect and plays it"
+		       text="이펙트의 이미터를 편집하고 재생합니다" />
+		<entry source="Edits the entries of a data catalog as a list and a property grid"
+		       text="데이터 카탈로그의 항목을 목록과 속성 표로 편집합니다" />
+		<entry source="Edits the frames and timing of a sprite animation"
+		       text="스프라이트 애니메이션의 프레임과 시간을 편집합니다" />
+		<entry source="Edits the name of this object in the hierarchy"
+		       text="계층 창에서 이 오브젝트의 이름을 고칩니다" />
+		<entry source="Edits the options a player changes in the game (video, audio, input)"
+		       text="플레이어가 게임에서 바꾸는 옵션(화면 · 소리 · 입력)을 편집합니다" />
+		<entry source="Edits the parameters of a material and previews them"
+		       text="머티리얼의 파라미터를 편집하고 미리 봅니다" />
+		<entry source="Edits the tiles of a tile set, their collision and auto tiling rules"
+		       text="타일셋의 타일과 충돌 · 자동 타일 규칙을 편집합니다" />
+		<entry source="Edits vibration curves and plays them on the controller"
+		       text="진동 곡선을 편집하고 컨트롤러로 재생합니다" />
+		<entry source="Edits which collision channels block, overlap or ignore each other"
+		       text="충돌 채널끼리 막을지 · 겹칠지 · 무시할지 편집합니다" />
 		<entry source="Eject / Possess" text="빠져나오기 / 조종" />
 		<entry source="Elapsed" text="지난 시간" />
 		<entry source="Enable Detailed CallStack Tracking (High Overhead)"
@@ -802,6 +908,8 @@
 		<entry source="End the partial ragdoll and blend back to the animation pose"
 		       text="부분 래그돌을 끝내고 애니메이션 자세로 섞어 돌아갑니다" />
 		<entry source="End the preview." text="미리보기를 끝냅니다." />
+		<entry source="Ends play mode and restores the scene to its state before Play"
+		       text="플레이를 끝내고 씬을 플레이 전 상태로 되돌립니다" />
 		<entry source="Enter a UI document path (*.ui.xml)." text="UI 문서 경로(*.ui.xml)를 입력합니다." />
 		<entry source="Enter a skeleton to see the weight of every bone and paint it."
 		       text="스켈레톤을 적으면 본마다 가중치를 보고 칠할 수 있습니다." />
@@ -809,9 +917,11 @@
 		       text="셀을 고를 아틀라스 텍스처를 적으세요." />
 		<entry source="Entry State" text="진입 상태" />
 		<entry source="Erase" text="지우개" />
+		<entry source="Erase Layer" text="레이어 지우기" />
 		<entry source="Evenly space selected objects on X" text="선택한 오브젝트를 X 로 고르게 띄웁니다" />
 		<entry source="Evenly space selected objects on Y" text="선택한 오브젝트를 Y 로 고르게 띄웁니다" />
 		<entry source="Evenly space selected objects on Z" text="선택한 오브젝트를 Z 로 고르게 띄웁니다" />
+		<entry source="Evens out bumps under the brush" text="붓 아래의 울퉁불퉁한 곳을 고르게 합니다" />
 		<entry source="Event" text="이벤트" />
 		<entry source="Event data is edited in its .audioevents.xml file; saving reloads it. Copies the path when no tool opens it"
 		       text="이벤트 데이터는 .audioevents.xml 파일에서 고칩니다. 저장하면 다시 읽습니다. 여는 도구가 없으면 경로를 복사합니다" />
@@ -873,9 +983,15 @@
 		<entry source="File" text="파일" />
 		<entry source="File: {file}" text="파일: {file}" />
 		<entry source="Files in this bundle" text="이 묶음의 파일" />
+		<entry source="Fill Hole" text="구멍 메우기" />
+		<entry source="Fill Tool" text="채우기 도구" />
 		<entry source="Fill Weight" text="채우기 비율" />
 		<entry source="Fill in the required fields to create the item."
 		       text="필수 칸을 채우면 항목을 만들 수 있습니다." />
+		<entry source="Fills a dragged rectangle with tiles" text="끌어서 정한 사각형을 타일로 채웁니다" />
+		<entry source="Fills the connected area with tiles" text="이어진 영역을 타일로 채웁니다" />
+		<entry source="Fills the window with the view, or puts the layout back"
+		       text="뷰로 창을 채우거나 배치를 되돌립니다" />
 		<entry source="Filter (tag / message / file)" text="필터 (태그 / 메시지 / 파일)" />
 		<entry source="Filter actions..." text="액션 필터..." />
 		<entry source="Filter assets by name or extension"
@@ -904,6 +1020,8 @@
 		<entry source="Fit View" text="화면에 맞추기" />
 		<entry source="Fit every node in view; with nodes selected, go to them (F)"
 		       text="모든 노드가 보이게 맞춥니다. 고른 노드가 있으면 그 노드로 갑니다(F)" />
+		<entry source="Fits the curve or preview view under the mouse to its content"
+		       text="마우스 아래의 커브나 미리보기 뷰를 내용에 맞춥니다" />
 		<entry source="Fix" text="고치기" />
 		<entry source="Fix All" text="모두 고치기" />
 		<entry source="Fix applies the safe change of one row and Fix All applies every one as a single undo step. Double-click a row to frame its object."
@@ -912,9 +1030,22 @@
 		<entry source="Fix the red line and press Package again. Skip Build and Skip Cook keep the steps that already passed."
 		       text="빨간 줄을 고치고 Package 를 다시 누르세요. Skip Build 와 Skip Cook 은 이미 통과한 단계를 건너뜁니다." />
 		<entry source="Fixed range" text="범위 고정" />
+		<entry source="Flatten" text="평평하게" />
+		<entry source="Flies the camera backward" text="카메라를 뒤로 옮깁니다" />
+		<entry source="Flies the camera down" text="카메라를 아래로 옮깁니다" />
+		<entry source="Flies the camera forward" text="카메라를 앞으로 옮깁니다" />
+		<entry source="Flies the camera to the left" text="카메라를 왼쪽으로 옮깁니다" />
+		<entry source="Flies the camera to the right" text="카메라를 오른쪽으로 옮깁니다" />
+		<entry source="Flies the camera up" text="카메라를 위로 옮깁니다" />
 		<entry source="Float parameter that blends the inputs (0 = first, 1 = second)."
 		       text="입력을 섞는 실수 파라미터입니다(0 = 첫째, 1 = 둘째)." />
 		<entry source="Floor" text="바닥" />
+		<entry source="Fly Back" text="뒤로 날기" />
+		<entry source="Fly Down" text="아래로 날기" />
+		<entry source="Fly Forward" text="앞으로 날기" />
+		<entry source="Fly Left" text="왼쪽으로 날기" />
+		<entry source="Fly Right" text="오른쪽으로 날기" />
+		<entry source="Fly Up" text="위로 날기" />
 		<entry source="Focused: {path}" text="선택한 것: {path}" />
 		<entry source="Fog settings" text="안개 설정" />
 		<entry source="Fold identical log lines into one and show the count in front"
@@ -935,11 +1066,15 @@
 		<entry source="Fraction of the screen trimmed from each edge, 0 to 0.1, as on TVs that cut off the border. The red frame shows the safe area."
 		       text="가장자리를 잘라 내는 TV 처럼 각 변에서 잘라 낼 화면 비율(0~0.1)입니다. 빨간 테두리가 안전 영역입니다." />
 		<entry source="Fracture again" text="다시 쪼개기" />
+		<entry source="Fractures a mesh and shows its pieces, levels and connections"
+		       text="메시를 부수고 조각 · 단계 · 연결을 보여 줍니다" />
 		<entry source="Fracturing again - the subject takes the new pieces when the import finishes"
 		       text="다시 쪼개는 중입니다 — 임포트가 끝나면 대상이 새 조각을 받습니다" />
 		<entry source="Frame" text="맞춤" />
 		<entry source="Frame Debugger" text="프레임 디버거" />
 		<entry source="Frame Rounding" text="칸 둥글기" />
+		<entry source="Frame Selected" text="선택 맞추기" />
+		<entry source="Frame View Under Mouse" text="마우스 아래 뷰 맞추기" />
 		<entry source="Frame debugger" text="프레임 디버거" />
 		<entry source="Frame height as a fraction of the atlas height (0-1)."
 		       text="아틀라스 높이에 대한 프레임 높이의 비율(0~1)입니다." />
@@ -962,7 +1097,9 @@
 		<entry source="Freeze" text="멈추기" />
 		<entry source="Freeze the graphs so you can read a past spike."
 		       text="그래프를 멈춰 지나간 튐을 읽을 수 있게 합니다." />
+		<entry source="Freezes the running game on this frame" text="도는 게임을 이 프레임에서 멈춥니다" />
 		<entry source="From the model" text="모델이 만든 것" />
+		<entry source="Front View" text="앞쪽 뷰" />
 		<entry source="FullStacks records the call stack of every allocation born after this point (slows allocation). The report lists blocks born in the window that are still alive."
 		       text="FullStacks 는 이 뒤에 생긴 모든 할당의 호출 스택을 기록합니다(할당이 느려집니다). 보고는 창 안에서 생겨 아직 살아 있는 블록을 보입니다." />
 		<entry source="Fuzzy-search assets, scenes and scripts"
@@ -986,6 +1123,7 @@
 		<entry source="GameObject  ID: {objectID}" text="GameObject  ID: {objectID}" />
 		<entry source="Gamepad 0 Status" text="게임패드 0 상태" />
 		<entry source="Gamepad Left Stick (X/Y):" text="게임패드 왼쪽 스틱(X/Y):" />
+		<entry source="Gameplay" text="게임플레이" />
 		<entry source="Gather Text" text="원문 수집" />
 		<entry source="Geometry &amp; Rounding" text="모양 · 둥글기" />
 		<entry source="Gimmick Graph" text="기믹 그래프" />
@@ -1005,6 +1143,15 @@
 		<entry source="Go back one recorded frame." text="기록된 프레임 하나만큼 뒤로 갑니다." />
 		<entry source="Go ragdoll and push the picked body (the table row; the first body when none) with the impulse below"
 		       text="래그돌이 되어 고른 바디(표의 줄, 없으면 첫 바디)를 아래 충격으로 밉니다" />
+		<entry source="Go to Camera Bookmark 1" text="카메라 책갈피 1 로 가기" />
+		<entry source="Go to Camera Bookmark 2" text="카메라 책갈피 2 로 가기" />
+		<entry source="Go to Camera Bookmark 3" text="카메라 책갈피 3 로 가기" />
+		<entry source="Go to Camera Bookmark 4" text="카메라 책갈피 4 로 가기" />
+		<entry source="Go to Camera Bookmark 5" text="카메라 책갈피 5 로 가기" />
+		<entry source="Go to Camera Bookmark 6" text="카메라 책갈피 6 로 가기" />
+		<entry source="Go to Camera Bookmark 7" text="카메라 책갈피 7 로 가기" />
+		<entry source="Go to Camera Bookmark 8" text="카메라 책갈피 8 로 가기" />
+		<entry source="Go to Camera Bookmark 9" text="카메라 책갈피 9 로 가기" />
 		<entry source="Go to the asset of the object selected in the main scene and select it here. Selections in preview windows are not followed."
 		       text="메인 씬에서 고른 오브젝트의 에셋으로 가서 여기서 고릅니다. 미리보기 창의 선택은 따라가지 않습니다." />
 		<entry source="Go to the next folder (Mouse Forward button / Alt+Right)"
@@ -1013,6 +1160,9 @@
 		<entry source="Go to the previous folder (Mouse Back button / Alt+Left / Backspace)"
 		       text="이전 폴더로 이동 (마우스 뒤로가기 버튼 / Alt+Left / Backspace)" />
 		<entry source="Go to the previous key" text="앞 키로" />
+		<entry source="Goes back to the folder shown before" text="앞서 보던 폴더로 돌아갑니다" />
+		<entry source="Goes forward to the folder shown after this one"
+		       text="이 폴더 다음에 보던 폴더로 갑니다" />
 		<entry source="Graph" text="그래프" />
 		<entry source="Graph parameter the condition reads (set by game code through the player)"
 		       text="조건이 읽는 그래프 파라미터입니다(게임 코드가 플레이어를 통해 설정합니다)." />
@@ -1041,8 +1191,11 @@
 		<entry source="Height Override" text="높이 덮어쓰기" />
 		<entry source="Height level to paint, 0 to 255." text="칠할 높이 단계(0~255)입니다." />
 		<entry source="Held Keys:" text="누른 키:" />
+		<entry source="Help" text="도움말" />
 		<entry source="Hidden in the editor - click to show"
 		       text="에디터에서 숨겨져 있습니다 - 클릭하면 보입니다" />
+		<entry source="Hide the shapes of this category behind the scene. Works in the main view while gv_occlusionCulling is on."
+		       text="이 분류의 도형 가운데 장면에 가려진 부분을 숨깁니다. 주 시점에서 gv_occlusionCulling 이 켜져 있을 때 듣습니다." />
 		<entry source="Hides everything but the selection; run again to restore"
 		       text="선택한 것만 남기고 모두 숨깁니다. 다시 실행하면 되돌립니다" />
 		<entry source="Hierarchy" text="계층" />
@@ -1067,7 +1220,7 @@
 		<entry source="How the curve moves from this key to the next: Constant holds the value, Linear is a straight line, Cubic is a smooth spline."
 		       text="이 키에서 다음 키까지 곡선이 움직이는 방식입니다. Constant 는 값을 유지하고, Linear 는 직선, Cubic 은 부드러운 스플라인입니다." />
 		<entry source="How the parameter is compared with Value. (on finish) moves on when the clip ends; Trigger fires once when the parameter is set."
-		       text="파라미터를 Value 와 비교하는 방식입니다. (on finish) 는 클립이 끝나면 넘어가고, Trigger 는 파라미터가 설정될 때 한 번 발동합니다." />
+		       text="파라미터를 Value 와 비교하는 방식입니다. (클립이 끝나면) 은 끝까지 재생한 뒤 넘어가고, Trigger 는 파라미터가 설정될 때 한 번 발동합니다." />
 		<entry source="ID: {componentID}" text="ID: {componentID}" />
 		<entry source="Icons" text="아이콘" />
 		<entry source="Id of the appearance preset the target object wears."
@@ -1189,10 +1342,12 @@
 		<entry source="Lens Flare" text="렌즈 플레어" />
 		<entry source="Let the head speak this voice the way the game does"
 		       text="게임과 같은 방식으로 머리가 이 음성을 말하게 합니다" />
+		<entry source="Level" text="레벨" />
 		<entry source="Library Parameters and Attenuation" text="라이브러리 파라미터와 감쇠" />
 		<entry source="Light Complexity" text="조명 복잡도" />
 		<entry source="Lighting Only" text="조명만" />
 		<entry source="Line" text="줄" />
+		<entry source="Line Tool" text="선 도구" />
 		<entry source="Line speed in KB/s (0 = unlimited)" text="회선 속도(KB/s, 0 = 제한 없음)" />
 		<entry source="Line up or evenly space the selected nodes"
 		       text="고른 노드를 한 줄로 맞추거나 간격을 고르게 합니다" />
@@ -1206,6 +1361,25 @@
 		<entry source="Listing changed files..." text="바뀐 파일을 나열하는 중..." />
 		<entry source="Lists changed files, shows a file's diff against HEAD and its last 20 commits, and reverts tracked files. Commit, push and branches stay in your git tool"
 		       text="바뀐 파일을 나열하고, 파일의 HEAD 대비 차이와 최근 커밋 20개를 보이며, 추적하는 파일을 되돌립니다. 커밋 · 푸시 · 브랜치는 git 도구에서 합니다" />
+		<entry source="Lists every editor command with its keys and changes the keys"
+		       text="모든 에디터 명령을 키와 함께 보여 주고 키를 바꿉니다" />
+		<entry source="Lists every shortcut by the window it works in, and lets you change it"
+		       text="모든 단축키를 쓰는 창별로 보여 주고, 바꿀 수 있게 합니다" />
+		<entry source="Lists the assets and scenes that use this asset"
+		       text="이 에셋을 쓰는 에셋과 씬을 보여 줍니다" />
+		<entry source="Lists the assets that this asset uses" text="이 에셋이 쓰는 에셋을 보여 줍니다" />
+		<entry source="Lists the autosaved scenes and documents of a session that did not exit cleanly"
+		       text="비정상 종료한 세션의 자동 저장 씬과 문서를 보여 줍니다" />
+		<entry source="Lists the content files changed since the last commit and commits them"
+		       text="마지막 커밋 뒤 바뀐 콘텐츠 파일을 보여 주고 커밋합니다" />
+		<entry source="Lists the objects of the open scenes as a tree"
+		       text="연 씬의 오브젝트를 트리로 보여 줍니다" />
+		<entry source="Lists the playing cutscenes with their bindings and event log"
+		       text="재생 중인 컷씬과 바인딩 · 이벤트 기록을 보여 줍니다" />
+		<entry source="Lists the problems found in the scene and selects the object of each"
+		       text="씬에서 찾은 문제를 보여 주고 그 오브젝트를 선택합니다" />
+		<entry source="Lists the undo steps of the focused window and jumps to any of them"
+		       text="포커스된 창의 되돌리기 단계를 보여 주고 고른 단계로 갑니다" />
 		<entry source="Lit" text="조명" />
 		<entry source="Live Coding Failed" text="라이브 코딩 실패" />
 		<entry source="Live Coding Succeeded" text="라이브 코딩 성공" />
@@ -1245,10 +1419,15 @@
 		<entry source="Locked by {owner} ({provider})" text="{owner} 가 잠갔습니다({provider})" />
 		<entry source="Locked to this object - click to follow the selection"
 		       text="이 오브젝트에 고정되어 있습니다 - 클릭하면 선택을 따라갑니다" />
+		<entry source="Locks this file in source control so that others cannot change it"
+		       text="다른 사람이 고치지 못하도록 소스 관리에서 이 파일을 잠급니다" />
 		<entry source="Log options: auto-scroll, clear on Play, pause on error, copy and open the log file"
 		       text="로그 옵션: 자동 스크롤, Play 때 지우기, 오류에서 멈추기, 복사, 로그 파일 열기" />
 		<entry source="Look" text="모습" />
 		<entry source="Looking for the source model of this clip..." text="이 클립의 원본 모델을 찾는 중..." />
+		<entry source="Looks at the scene from above" text="씬을 위에서 봅니다" />
+		<entry source="Looks at the scene from the front" text="씬을 앞에서 봅니다" />
+		<entry source="Looks at the scene from the right" text="씬을 오른쪽에서 봅니다" />
 		<entry source="Loop" text="반복" />
 		<entry source="Loop mode the import writes into the clip instead of the source default"
 		       text="임포트가 원본의 기본값 대신 클립에 적을 반복 방식입니다" />
@@ -1256,6 +1435,8 @@
 		<entry source="Loot Table Editor" text="전리품 테이블 편집기" />
 		<entry source="Loss (%)" text="손실(%)" />
 		<entry source="Low-frequency motor" text="저주파 모터" />
+		<entry source="Lower" text="내리기" />
+		<entry source="Lowers the terrain under the brush" text="붓 아래의 지형을 내립니다" />
 		<entry source="Make a collection - the selected asset goes in. Drop assets on a collection to add them"
 		       text="컬렉션을 만들고 선택한 에셋을 넣습니다. 에셋을 컬렉션 위에 놓으면 더해집니다" />
 		<entry source="Make the paint tools clear cells instead of painting them."
@@ -1264,6 +1445,8 @@
 		       text="고른 카메라 컷이 고른 바인딩을 통해 보게 합니다." />
 		<entry source="Make this map use the tile set on the left and load its brushes."
 		       text="이 맵이 왼쪽의 타일셋을 쓰게 하고 그 브러시를 읽습니다." />
+		<entry source="Makes a copy of this asset in the same folder"
+		       text="같은 폴더에 이 에셋의 사본을 만듭니다" />
 		<entry source="Map Check" text="맵 검사" />
 		<entry source="Map Check: {errorCount} error(s), {warningCount} warning(s)"
 		       text="Map Check: 오류 {errorCount}개, 경고 {warningCount}개" />
@@ -1278,6 +1461,8 @@
 		<entry source="Mappings" text="매핑" />
 		<entry source="Maps paint brushes by this name. It must be unique."
 		       text="맵은 이 이름으로 브러시를 칠합니다. 겹치면 안 됩니다." />
+		<entry source="Maps sprite names to atlas regions and swaps sprite sets"
+		       text="스프라이트 이름을 아틀라스 영역에 잇고 스프라이트 세트를 바꿉니다" />
 		<entry source="Marker Slots" text="표지 칸" />
 		<entry source="Mask" text="마스크" />
 		<entry source="Match Rule Editor" text="매칭 규칙 편집기" />
@@ -1291,6 +1476,8 @@
 		<entry source="Max instances" text="최대 인스턴스" />
 		<entry source="Maximize On Play - keep only the game view while playing and restore the layout on Stop"
 		       text="Maximize On Play - 플레이하는 동안 게임 뷰만 남기고, Stop 하면 배치를 되돌립니다" />
+		<entry source="Maximize View" text="뷰 최대화" />
+		<entry source="Measures the distance dragged while held" text="누르고 있는 동안 끈 거리를 잽니다" />
 		<entry source="Memory" text="메모리" />
 		<entry source="MemoryProfiler is not active." text="MemoryProfiler 가 동작하지 않습니다." />
 		<entry source="Mesh Modifiers" text="메시 모디파이어" />
@@ -1331,6 +1518,7 @@
 		<entry source="Move Down" text="아래로 옮기기" />
 		<entry source="Move Down in Hierarchy" text="계층에서 아래로" />
 		<entry source="Move Frame Data" text="기술 프레임 데이터" />
+		<entry source="Move Tool" text="이동 도구" />
 		<entry source="Move Up" text="위로 옮기기" />
 		<entry source="Move Up in Hierarchy" text="계층에서 위로" />
 		<entry source="Move cost" text="이동 비용" />
@@ -1360,10 +1548,35 @@
 		<entry source="Move up" text="위로 옮기기" />
 		<entry source="Move {assetCount} file(s) to {destination}"
 		       text="파일 {assetCount}개를 {destination}(으)로 옮기기" />
+		<entry source="Moves the camera so the selection fills the view"
+		       text="선택한 것이 뷰를 채우도록 카메라를 옮깁니다" />
+		<entry source="Moves the camera to bookmark 1" text="카메라를 책갈피 1 로 옮깁니다" />
+		<entry source="Moves the camera to bookmark 2" text="카메라를 책갈피 2 로 옮깁니다" />
+		<entry source="Moves the camera to bookmark 3" text="카메라를 책갈피 3 로 옮깁니다" />
+		<entry source="Moves the camera to bookmark 4" text="카메라를 책갈피 4 로 옮깁니다" />
+		<entry source="Moves the camera to bookmark 5" text="카메라를 책갈피 5 로 옮깁니다" />
+		<entry source="Moves the camera to bookmark 6" text="카메라를 책갈피 6 로 옮깁니다" />
+		<entry source="Moves the camera to bookmark 7" text="카메라를 책갈피 7 로 옮깁니다" />
+		<entry source="Moves the camera to bookmark 8" text="카메라를 책갈피 8 로 옮깁니다" />
+		<entry source="Moves the camera to bookmark 9" text="카메라를 책갈피 9 로 옮깁니다" />
+		<entry source="Moves the rig target picked in the Rig Debug window and saves its offset to the rig file"
+		       text="리그 디버그 창에서 고른 리그 대상을 옮기고 그 오프셋을 리그 파일에 저장합니다" />
 		<entry source="Moves the selected object down one place among its siblings"
 		       text="고른 오브젝트를 형제 사이에서 한 칸 아래로 옮깁니다" />
 		<entry source="Moves the selected object up one place among its siblings"
 		       text="고른 오브젝트를 형제 사이에서 한 칸 위로 옮깁니다" />
+		<entry source="Moves the selected objects onto the ground plane (Y = 0)"
+		       text="선택한 오브젝트를 바닥 평면(Y = 0)으로 옮깁니다" />
+		<entry source="Moves the selected objects out of their parent to the scene root"
+		       text="선택한 오브젝트를 부모에서 빼내 씬 최상위로 옮깁니다" />
+		<entry source="Moves this component down in the component list"
+		       text="이 컴포넌트를 목록에서 아래로 옮깁니다" />
+		<entry source="Moves this component up in the component list"
+		       text="이 컴포넌트를 목록에서 위로 옮깁니다" />
+		<entry source="Moves this object down one place among its siblings"
+		       text="이 오브젝트를 형제 가운데 한 칸 아래로 옮깁니다" />
+		<entry source="Moves this object up one place among its siblings"
+		       text="이 오브젝트를 형제 가운데 한 칸 위로 옮깁니다" />
 		<entry source="Multi-Object Alignment" text="여러 오브젝트 정렬" />
 		<entry source="Multiplayer" text="멀티플레이어" />
 		<entry source="Multiple values" text="값이 여러 개입니다" />
@@ -1418,6 +1631,8 @@
 		<entry source="New scene" text="새 씬" />
 		<entry source="New string key..." text="새 문자열 키..." />
 		<entry source="Next" text="다음" />
+		<entry source="Next Folder" text="다음 폴더" />
+		<entry source="Next Transform Tool" text="다음 변환 도구" />
 		<entry source="Nine-slice border of this frame in atlas pixels: left, bottom, right, top."
 		       text="이 프레임의 9-슬라이스 테두리입니다(아틀라스 픽셀): 왼쪽, 아래, 오른쪽, 위." />
 		<entry source="No *Test.exe next to this build (build the AllTests target)"
@@ -1524,6 +1739,10 @@
 		<entry source="No occlusion tiles. Occlusion culling is off (-gv_occlusionCulling) or this backend has no GPU culling."
 		       text="가림 타일이 없습니다. 가림 컬링이 꺼져 있거나(-gv_occlusionCulling) 이 백엔드에 GPU 컬링이 없습니다." />
 		<entry source="No other modules change." text="다른 모듈은 바뀌지 않습니다." />
+		<entry source="No output of this pass yet. It appears once the main view draws the pass."
+		       text="이 패스의 출력이 아직 없습니다. 주 시점이 이 패스를 그리면 나타납니다." />
+		<entry source="No parameters yet. Transition conditions, layer weights and montage branches pick their parameter from this list."
+		       text="파라미터가 없습니다. 전이 조건, 레이어 가중치, 몽타주 분기가 이 목록에서 파라미터를 고릅니다." />
 		<entry source="No path from a start node reaches this node - it never runs"
 		       text="시작 노드에서 이 노드로 가는 길이 없어 실행되지 않습니다" />
 		<entry source="No physics settings file yet" text="아직 물리 설정 파일이 없습니다" />
@@ -1570,6 +1789,8 @@
 		       text="{path} 의 비즘 트랙을 읽지 못했습니다 — 음성은 voice 폴더에서 임포트해야 합니다" />
 		<entry source="No {type} file yet" text="아직 {type} 파일이 없습니다" />
 		<entry source="No {type} in this scene" text="이 씬에 {type} 이 없습니다" />
+		<entry source="No {type} parameter. Add one in the Parameters tab."
+		       text="{type} 파라미터가 없습니다. 파라미터 탭에서 더하세요." />
 		<entry source="Node #{id} ({type})" text="노드 #{id}({type})" />
 		<entry source="Node type" text="노드 종류" />
 		<entry source="Nodes: {nodeCount}  Links: {linkCount}  ({animationGraphDocumentFileName})"
@@ -1620,9 +1841,11 @@
 		<entry source="OK" text="확인" />
 		<entry source="Object not found in the active scene."
 		       text="활성 씬에서 오브젝트를 찾지 못했습니다." />
+		<entry source="Occlude" text="가림" />
 		<entry source="Occluded" text="가려짐" />
 		<entry source="Occlusion and Streaming" text="가림 · 스트리밍" />
 		<entry source="Occlusion tiles" text="가림 타일" />
+		<entry source="Off" text="끔" />
 		<entry source="Off - {reason}" text="꺼짐 — {reason}" />
 		<entry source="Off only" text="꺼진 것만" />
 		<entry source="Off shows only the active game pack; on shows every pack under game/ (default: Preferences > Content Browser)"
@@ -1633,6 +1856,7 @@
 		<entry source="On and off" text="켜짐과 꺼짐" />
 		<entry source="On only" text="켜진 것만" />
 		<entry source="Once" text="한 번" />
+		<entry source="Online" text="온라인" />
 		<entry source="Only fields written in the rig file are listed - add optional fields in the file"
 		       text="리그 파일에 적힌 칸만 보입니다 — 선택 칸은 파일에서 더하세요" />
 		<entry source="Only the bodies under the ragdoll's Partial Root Bone go limp (the prefab's RagdollComponent names that bone)"
@@ -1642,6 +1866,7 @@
 		       text="부모와 다른 값만 이 파일에 씁니다. 부모 값으로 되돌리면 파일에서 빠집니다." />
 		<entry source="Only the world is ticking: no game module update and no game input."
 		       text="월드만 도는 중 — 게임 모듈 업데이트 · 게임 입력 없음" />
+		<entry source="Op" text="비교" />
 		<entry source="Opacity" text="불투명도" />
 		<entry source="Open" text="열기" />
 		<entry source="Open Data File" text="데이터 파일 열기" />
@@ -1732,11 +1957,15 @@
 		<entry source="Opens the debug statistics window (per system counters, search, map)"
 		       text="디버그 통계 창을 엽니다(시스템별 카운터 · 검색 · 지도)" />
 		<entry source="Opens the editor preferences window" text="에디터 환경설정 창을 엽니다" />
+		<entry source="Opens the folder of this asset in the file explorer"
+		       text="이 에셋의 폴더를 파일 탐색기로 엽니다" />
 		<entry source="Opens the gimmick graph window" text="기믹 그래프 창을 엽니다" />
 		<entry source="Opens the material graph window (node canvas, live preview, save)"
 		       text="머티리얼 그래프 창을 엽니다(노드 캔버스, 실시간 미리 보기, 저장)" />
 		<entry source="Opens the mesh modifier stack panel" text="메시 모디파이어 스택 패널을 엽니다" />
 		<entry source="Opens the paired animation editor" text="페어드 애니메이션 편집 창을 엽니다" />
+		<entry source="Opens the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
+		       text="페어드 애니메이션 에디터를 엽니다(한 시계의 역할 · 정렬 오프셋 · 함께 쓰는 알림)" />
 		<entry source="Opens the project settings window" text="프로젝트 설정 창을 엽니다" />
 		<entry source="Opens the ride layout panel" text="놀이기구 배치 패널을 엽니다" />
 		<entry source="Opens the sound graph window (node and link canvas, value editing, save, preview)"
@@ -1765,6 +1994,10 @@
 		       text="Override 는 마스크의 본을 바꾸고, Additive 는 클립의 첫 프레임과의 차이를 더합니다." />
 		<entry source="Overwrite the selected component from the clipboard"
 		       text="클립보드의 값으로 선택한 컴포넌트를 덮어씁니다" />
+		<entry source="Overwrites the selected component with the copied values"
+		       text="복사한 값으로 선택한 컴포넌트를 덮어씁니다" />
+		<entry source="Overwrites this component with the copied values"
+		       text="복사한 값으로 이 컴포넌트를 덮어씁니다" />
 		<entry source="PSO {pso}  {indexCount} indices  {groupCount} batches  up to {triangleCount} triangles"
 		       text="PSO {pso}  인덱스 {indexCount}  배치 {groupCount}  삼각형 최대 {triangleCount}" />
 		<entry source="Package" text="패키지" />
@@ -1776,6 +2009,7 @@
 		<entry source="Packets this process sends (client to server for a client)"
 		       text="이 프로세스가 보내는 패킷입니다(클라이언트면 클라이언트 → 서버)" />
 		<entry source="Padding" text="여백" />
+		<entry source="Paint Layer" text="레이어 칠하기" />
 		<entry source="Paint bone" text="본만 칠하기" />
 		<entry source="Paint every cell you press and drag over (B)" text="누르고 끄는 칸마다 칠합니다 (B)" />
 		<entry source="Paint every connected cell that has the same value as the pressed cell (G)"
@@ -1785,18 +2019,26 @@
 		       text="끌어서 그린 선을 마우스를 놓을 때 칠합니다 (L)" />
 		<entry source="Paint the rectangle you drag out when you release the mouse (U)"
 		       text="눌러 끈 사각형을 놓을 때 칠합니다 (U)" />
+		<entry source="Paints the picked surface layer and plants the foliage that follows it"
+		       text="고른 표면 레이어를 칠하고 그 레이어를 따르는 풀을 심습니다" />
+		<entry source="Paints tiles one cell at a time" text="타일을 한 칸씩 칠합니다" />
+		<entry source="Paints tiles, layers and objects on a tile map"
+		       text="타일 맵에 타일 · 레이어 · 오브젝트를 칠합니다" />
 		<entry source="Paired Animation" text="페어드 애니메이션" />
 		<entry source="Panel" text="패널" />
 		<entry source="Panels" text="패널" />
 		<entry source="Param" text="인자" />
 		<entry source="Parameter curves" text="파라미터 곡선 수" />
+		<entry source="Parameters" text="파라미터" />
 		<entry source="Parent: (root)" text="부모: (뿌리)" />
 		<entry source="Parent: {parent}" text="부모: {parent}" />
 		<entry source="Park Layout" text="놀이공원 배치" />
 		<entry source="Partial" text="일부" />
+		<entry source="Pass" text="패스" />
 		<entry source="Paste" text="붙여넣기" />
 		<entry source="Paste Component As New" text="컴포넌트를 새로 붙여넣기" />
 		<entry source="Paste Component Values" text="컴포넌트 값 붙여넣기" />
+		<entry source="Paste Property Value" text="속성 값 붙여넣기" />
 		<entry source="Paste Value" text="값 붙여넣기" />
 		<entry source="Paste as New Component" text="새 컴포넌트로 붙여넣기" />
 		<entry source="Paste item" text="항목 붙여 넣기" />
@@ -1805,6 +2047,10 @@
 		       text="복사한 항목을 현재 프레임에서 시작하게 붙여 넣습니다. 생성 항목은 붙여 넣을 수 없습니다 — 생성한 오브젝트마다 바인딩이 따로 있어야 합니다." />
 		<entry source="Paste the copied keys at the current frame, starting at the selected track. Tracks with a different channel count are skipped."
 		       text="복사한 키를 고른 트랙부터 현재 프레임에 붙여 넣습니다. 채널 수가 다른 트랙은 건너뜁니다." />
+		<entry source="Pastes the copied objects into the scene"
+		       text="복사한 오브젝트를 씬에 붙여 넣습니다" />
+		<entry source="Pastes the copied value into the property under the mouse"
+		       text="복사한 값을 마우스 아래 속성에 붙여 넣습니다" />
 		<entry source="Path" text="경로" />
 		<entry source="Path finding cost from 1 to 255. 255 blocks the cell."
 		       text="길 찾기 비용입니다(1 ~ 255). 255 는 막힘입니다." />
@@ -1826,7 +2072,9 @@
 		<entry source="Paused" text="일시 정지됨" />
 		<entry source="Peak real voices" text="최대 실제 보이스" />
 		<entry source="Performance &amp; Scene" text="성능과 씬" />
+		<entry source="Perspective / Orthographic" text="원근 / 직교" />
 		<entry source="Phys" text="물리" />
+		<entry source="Physics" text="물리" />
 		<entry source="Pick a bone above to paint its weight."
 		       text="위에서 본을 고르면 가중치를 칠할 수 있습니다." />
 		<entry source="Pick a catalog file on the left" text="왼쪽에서 카탈로그 파일을 고릅니다" />
@@ -1846,6 +2094,8 @@
 		<entry source="Pick this choice and follow its link." text="이 선택지를 골라 그 링크를 따라갑니다." />
 		<entry source="Pickable in the viewport - click to lock"
 		       text="뷰포트에서 고를 수 있습니다 - 클릭하면 잠급니다" />
+		<entry source="Picker Tool" text="스포이트 도구" />
+		<entry source="Picks the tile under the mouse" text="마우스 아래의 타일을 고릅니다" />
 		<entry source="Piece boxes" text="조각 상자" />
 		<entry source="Pieces" text="조각 수" />
 		<entry source="Pieces touching the lowest face hold the rest up (walls, pillars). Off: the whole object is loose (crates)"
@@ -1860,6 +2110,8 @@
 		       text="픽셀 ({probedTexelX}, {probedTexelY}): 깊이 {probedPixelX}" />
 		<entry source="Pixel ({probedTexelX}, {probedTexelY}): {probedPixelX} {probedPixelY} {probedPixelZ} {probedPixelW}"
 		       text="픽셀 ({probedTexelX}, {probedTexelY}): {probedPixelX} {probedPixelY} {probedPixelZ} {probedPixelW}" />
+		<entry source="Pixel values come from the main view. Hide the Game view to read them here."
+		       text="픽셀 값은 주 시점에서만 읽습니다. 여기서 읽으려면 게임 뷰를 가리세요." />
 		<entry source="Place the body again in its start pose" text="몸을 처음 자세로 다시 놓습니다" />
 		<entry source="Place the body in the preview scene and hang the physics asset on it as a hitbox ragdoll"
 		       text="미리보기 씬에 몸을 놓고 물리 에셋을 히트박스 래그돌로 겁니다" />
@@ -1912,6 +2164,9 @@
 		<entry source="Player text size setting to simulate, 0.75 to 2. Use it to find labels that overflow."
 		       text="흉내 낼 플레이어 글자 크기 설정(0.75~2)입니다. 넘치는 라벨을 찾을 때 씁니다." />
 		<entry source="Playing" text="재생 중" />
+		<entry source="Plays an animation clip on a model and edits its notifies"
+		       text="애니메이션 클립을 모델에 재생하고 알림을 편집합니다" />
+		<entry source="Plays the scene in the editor" text="에디터에서 씬을 플레이합니다" />
 		<entry source="Pose node" text="포즈 노드" />
 		<entry source="Pose nodes" text="포즈 노드" />
 		<entry source="Position: ({mx}, {my})" text="위치: ({mx}, {my})" />
@@ -1967,6 +2222,7 @@
 		<entry source="Preview: {currentStateName}  Nodes: {nodeCount}  Links: {linkCount}"
 		       text="미리보기: {currentStateName}  노드: {nodeCount}  링크: {linkCount}" />
 		<entry source="Previous" text="이전" />
+		<entry source="Previous Folder" text="이전 폴더" />
 		<entry source="Primary: {name}" text="주 선택: {name}" />
 		<entry source="Priority" text="우선순위" />
 		<entry source="Process the tabs act on: the server or one client"
@@ -1981,6 +2237,8 @@
 		<entry source="Properties" text="속성" />
 		<entry source="Property" text="프로퍼티" />
 		<entry source="Publish cost (avg / peak)" text="게시 비용 (평균 / 최대)" />
+		<entry source="Pulls the terrain to the height where the drag started"
+		       text="끌기를 시작한 자리의 높이로 지형을 맞춥니다" />
 		<entry source="Put every action back to the bindings it was loaded with."
 		       text="모든 액션을 읽어 들였을 때의 바인딩으로 되돌립니다." />
 		<entry source="Put this action's bindings back to the ones it was loaded with."
@@ -2001,6 +2259,8 @@
 		<entry source="Radius (m)" text="반경(m)" />
 		<entry source="Ragdoll" text="래그돌" />
 		<entry source="Ragdoll Preview" text="래그돌 미리보기" />
+		<entry source="Raise" text="올리기" />
+		<entry source="Raises the terrain under the brush" text="붓 아래의 지형을 올립니다" />
 		<entry source="Raw XML" text="원본 XML" />
 		<entry source="Raw text" text="원본 글" />
 		<entry source="Read" text="읽기" />
@@ -2048,6 +2308,8 @@
 		<entry source="Reading modules..." text="모듈을 읽는 중..." />
 		<entry source="Reading the buffer..." text="버퍼를 읽는 중..." />
 		<entry source="Reading the target..." text="타깃을 읽는 중..." />
+		<entry source="Reads the source control state of the files again"
+		       text="파일의 소스 관리 상태를 다시 읽습니다" />
 		<entry source="Ready to restore" text="되살릴 수 있음" />
 		<entry source="Real voices" text="실제 보이스" />
 		<entry source="Real-Time Input Graphs (Last 120 Frames)" text="실시간 입력 그래프(최근 120 프레임)" />
@@ -2090,11 +2352,16 @@
 		<entry source="Record while hidden" text="숨겨져도 기록" />
 		<entry source="Recording the whole frame ({eventCount} draws)"
 		       text="프레임 전체를 기록하는 중(드로우 {eventCount})" />
+		<entry source="Records CPU and GPU frame times and shows where they go"
+		       text="CPU · GPU 프레임 시간을 기록하고 어디에 쓰였는지 보여 줍니다" />
 		<entry source="Records every runtime change of a material parameter, texture, permutation switch or mesh material with the old value, the new value and the calling code. Slows down code that sets materials."
 		       text="실행 중 머티리얼 파라미터 · 텍스처 · 퍼뮤테이션 스위치 · 메시의 머티리얼이 바뀔 때마다 이전 값, 새 값, 바꾼 코드를 기록합니다. 머티리얼을 바꾸는 코드가 느려집니다." />
 		<entry source="Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
 		       text="실행 중 입력을 Automation/Recorded/recorded.scenario.xml 로 녹화합니다. 한 번 더 누르면 멈추고 씁니다" />
+		<entry source="Records the playing animation graph and steps back through its past frames"
+		       text="재생 중인 애니메이션 그래프를 기록하고 지난 프레임으로 되감아 봅니다" />
 		<entry source="Recovered Work" text="복구한 작업" />
+		<entry source="Rectangle Tool" text="사각형 도구" />
 		<entry source="Redo" text="다시 실행" />
 		<entry source="Redo (Ctrl+Y)" text="다시 실행(Ctrl+Y)" />
 		<entry source="Redo the edit that was undone. Ctrl+Y" text="되돌린 편집을 다시 실행합니다. Ctrl+Y" />
@@ -2115,6 +2382,8 @@
 		<entry source="Release Lock" text="잠금 풀기" />
 		<entry source="Releases player control while playing and steps out to the scene view editor camera (press again to take control back)"
 		       text="플레이 중 플레이어 조종을 놓고 씬 뷰 에디터 카메라로 빠져나옵니다(다시 누르면 조종으로 돌아갑니다)" />
+		<entry source="Releases your source control lock on this file"
+		       text="이 파일에 걸어 둔 소스 관리 잠금을 풉니다" />
 		<entry source="Reliable messages resent per second" text="다시 보낸 신뢰 메시지 / 초" />
 		<entry source="Reload" text="다시 읽기" />
 		<entry source="Reload list" text="목록 다시 읽기" />
@@ -2168,6 +2437,7 @@
 		       text="저장할 때 이 키를 원문 테이블과 모든 번역 테이블에서 지웁니다." />
 		<entry source="Remove this module's line from the project manifest (previews the change first)"
 		       text="프로젝트 매니페스트에서 이 모듈 줄을 지웁니다(먼저 변경을 미리 보여 줍니다)" />
+		<entry source="Remove this parameter" text="이 파라미터를 지웁니다" />
 		<entry source="Remove this speaker. Lines that used it are left without a speaker."
 		       text="이 화자를 지웁니다. 이 화자를 쓰던 대사는 화자 없음이 됩니다." />
 		<entry source="Remove this track's keys at the current frame on every channel."
@@ -2175,8 +2445,13 @@
 		<entry source="Removed" text="뺌" />
 		<entry source="Removes the event from the edited copy; saving writes the library file"
 		       text="고치는 사본에서 이벤트를 지웁니다. 저장하면 라이브러리 파일에 씁니다" />
+		<entry source="Removes the picked surface layer and the foliage that follows it"
+		       text="고른 표면 레이어와 그 레이어를 따르는 풀을 지웁니다" />
+		<entry source="Removes this component from its object" text="이 컴포넌트를 오브젝트에서 뺍니다" />
 		<entry source="Rename" text="이름 바꾸기" />
 		<entry source="Renamed" text="이름 바꿈" />
+		<entry source="Renames this asset and updates the references to it"
+		       text="이 에셋의 이름을 바꾸고 참조도 함께 고칩니다" />
 		<entry source="Render Debugger" text="렌더 디버거" />
 		<entry source="Render Graph" text="렌더 그래프" />
 		<entry source="Render Targets" text="렌더 타깃" />
@@ -2188,6 +2463,7 @@
 		       text="RenderDoc 이 이 프로세스에 붙어 있지 않습니다. -renderdoc 으로 시작하거나 RenderDoc 에서 실행하십시오." />
 		<entry source="Renderer has not published any targets yet."
 		       text="렌더러가 아직 타깃을 공개하지 않았습니다." />
+		<entry source="Rendering" text="렌더링" />
 		<entry source="Repeat from the first frame after the last one; off stops on the last frame."
 		       text="마지막 프레임 다음에 첫 프레임부터 반복합니다. 끄면 마지막 프레임에서 멈춥니다." />
 		<entry source="Replace" text="바꾸기" />
@@ -2294,12 +2570,16 @@
 		<entry source="Right Motor" text="오른쪽 모터" />
 		<entry source="Right Stick" text="오른쪽 스틱" />
 		<entry source="Right Trigger: {rightTrigger}" text="오른쪽 트리거: {rightTrigger}" />
+		<entry source="Right View" text="오른쪽 뷰" />
 		<entry source="Root motion: ({rootMotionTranslationX}, {rootMotionTranslationY}, {rootMotionTranslationZ})"
 		       text="루트 모션: ({rootMotionTranslationX}, {rootMotionTranslationY}, {rootMotionTranslationZ})" />
 		<entry source="Root width of the previewed strands. Preview only - a scene's Strand Hair component keeps its own width"
 		       text="미리 보는 가닥의 뿌리 굵기입니다. 미리 보기에만 쓰며 씬의 Strand Hair 컴포넌트는 자기 굵기를 유지합니다" />
 		<entry source="Rot Snap" text="회전 스냅" />
 		<entry source="Rotate" text="돌리기" />
+		<entry source="Rotate Dragged Asset" text="끌고 있는 에셋 회전" />
+		<entry source="Rotate Dragged Asset Back" text="끌고 있는 에셋 반대로 회전" />
+		<entry source="Rotate Tool" text="회전 도구" />
 		<entry source="Rotate: turn the selection around an axis (E)"
 		       text="회전: 선택한 오브젝트를 축을 중심으로 돌립니다 (E)" />
 		<entry source="Rotation of the sprite at this key, in degrees."
@@ -2313,6 +2593,7 @@
 		<entry source="Row Span" text="행 넓이" />
 		<entry source="Rows" text="행" />
 		<entry source="Rule {index}" text="규칙 {index}" />
+		<entry source="Ruler (Hold)" text="자(누르고 있기)" />
 		<entry source="Run All" text="모두 실행" />
 		<entry source="Run Scenario" text="시나리오 실행" />
 		<entry source="Run Selected" text="고른 것 실행" />
@@ -2325,6 +2606,10 @@
 		       text="서버 게임 틱을 왼쪽 칸의 수만큼 돌리고 다시 멈춥니다 (전용 서버 Dev 명령 step N)" />
 		<entry source="Run {method}" text="{method} 실행" />
 		<entry source="Running..." text="실행 중..." />
+		<entry source="Runs the registered tests and lists what passed and failed"
+		       text="등록된 테스트를 돌리고 통과와 실패를 보여 줍니다" />
+		<entry source="Runs the scene without a player or game input, so it can be watched from the scene view"
+		       text="플레이어와 게임 입력 없이 씬을 돌려 씬 뷰에서 지켜봅니다" />
 		<entry source="Runtime UI is not running." text="런타임 UI 가 돌고 있지 않습니다." />
 		<entry source="Safe zone" text="안전 영역" />
 		<entry source="Save" text="저장" />
@@ -2410,7 +2695,10 @@
 		       text="현재 포커스된 에셋 또는 활성 씬을 저장합니다" />
 		<entry source="Saves the focused view (game view or scene view) as PNG"
 		       text="포커스가 있는 뷰(게임 뷰 · 씬 뷰)를 PNG 로 저장합니다" />
+		<entry source="Saves this component as a preset or applies a saved one"
+		       text="이 컴포넌트를 프리셋으로 저장하거나 저장한 프리셋을 적용합니다" />
 		<entry source="Scale Snap" text="크기 스냅" />
+		<entry source="Scale Tool" text="크기 도구" />
 		<entry source="Scale snap step, as a scale factor." text="크기 스냅 간격(배율)입니다." />
 		<entry source="Scale snap: scaling jumps in steps of the value on the right."
 		       text="크기 스냅: 크기가 오른쪽 값 단위로 바뀝니다." />
@@ -2432,6 +2720,8 @@
 		<entry source="Scenarios" text="시나리오" />
 		<entry source="Scene" text="씬" />
 		<entry source="Scene Instance" text="씬 인스턴스" />
+		<entry source="Scene View (Right Mouse Held)" text="씬 뷰(오른쪽 단추를 누른 동안)" />
+		<entry source="Scene View Mode" text="씬 뷰 모드" />
 		<entry source="Scene edits locked until Stop." text="Stop 할 때까지 씬 편집이 잠깁니다." />
 		<entry source="Scene has unsaved changes. Create a new scene anyway?"
 		       text="씬에 저장하지 않은 변경이 있습니다. 그래도 새 씬을 만들까요?" />
@@ -2451,6 +2741,8 @@
 		<entry source="Screenshot saved" text="스크린샷을 저장했습니다" />
 		<entry source="Scroll the zoomed view. Shift+wheel over the key strips scrolls too."
 		       text="확대한 보기를 굴립니다. 키 띠 위에서 Shift+휠로도 굴립니다." />
+		<entry source="Sculpts the terrain height, paints its layers and cuts holes by dragging over it"
+		       text="지형 위를 끌어 높이를 깎고 레이어를 칠하고 구멍을 냅니다" />
 		<entry source="Search" text="검색" />
 		<entry source="Search (t:Mesh, tag:Player)..." text="검색 (t:Mesh, tag:Player)..." />
 		<entry source="Search Content" text="콘텐츠 검색" />
@@ -2466,6 +2758,8 @@
 		<entry source="Search properties..." text="프로퍼티 검색..." />
 		<entry source="Search render targets..." text="렌더 타깃 검색..." />
 		<entry source="Search..." text="검색..." />
+		<entry source="Searches and edits the engine global variables and their presets"
+		       text="엔진 전역 변수와 프리셋을 찾아 편집합니다" />
 		<entry source="Searches for and runs editor commands and actions"
 		       text="에디터 명령 및 액션을 검색하여 실행합니다" />
 		<entry source="Section to play at the end; empty stops here."
@@ -2475,9 +2769,12 @@
 		       text="이 타깃을 쓰는 패스 하나의 끝 시점으로 봅니다. 뒤의 씬 드로우는 건너뜁니다(프레임 디버거). 전체 화면 · 컴퓨트 패스는 그대로 돕니다. 렌더 디버거 창에서 고른 드로우도 여기 보입니다." />
 		<entry source="Seed" text="시드" />
 		<entry source="Sel" text="선택" />
-		<entry source="Select All" text="모두 고르기" />
+		<entry source="Select" text="선택" />
+		<entry source="Select All" text="모두 선택" />
 		<entry source="Select All With" text="같은 것 모두 선택" />
+		<entry source="Select Next Row" text="다음 줄 선택" />
 		<entry source="Select Owner GameObject" text="소유 GameObject 선택" />
+		<entry source="Select Previous Row" text="이전 줄 선택" />
 		<entry source="Select a body in the table to edit it. With a body placed, drag the square handles to resize its shapes."
 		       text="표에서 바디를 고르면 고칠 수 있습니다. 몸을 놓으면 네모 손잡이로 셰이프 크기를 끌 수 있습니다." />
 		<entry source="Select a character (Hierarchy or Scene view) to see its recorded state."
@@ -2523,6 +2820,18 @@
 		<entry source="Selection" text="선택" />
 		<entry source="Selects both objects. Mark the target always loaded or move it into the same cell."
 		       text="두 오브젝트를 고릅니다. 대상을 늘 올라 있게 표시하거나 같은 셀로 옮깁니다." />
+		<entry source="Selects every object shown in the hierarchy"
+		       text="계층 창에 보이는 오브젝트를 모두 선택합니다" />
+		<entry source="Selects every object that shares a component type or tag with this object"
+		       text="이 오브젝트와 컴포넌트 종류나 태그가 같은 오브젝트를 모두 선택합니다" />
+		<entry source="Selects objects and moves, rotates and scales them with the gizmo"
+		       text="오브젝트를 고르고 기즈모로 옮기고 돌리고 크기를 바꿉니다" />
+		<entry source="Selects the object above in the hierarchy"
+		       text="계층 창에서 위쪽 오브젝트를 선택합니다" />
+		<entry source="Selects the object below in the hierarchy"
+		       text="계층 창에서 아래쪽 오브젝트를 선택합니다" />
+		<entry source="Selects the object that owns this component"
+		       text="이 컴포넌트를 가진 오브젝트를 선택합니다" />
 		<entry source="Self Test Ping" text="자체 테스트 핑" />
 		<entry source="Send a key-press event for the chosen key, as if it were pressed and held. Send KeyUp to release it."
 		       text="고른 키를 눌러서 누르고 있는 것처럼 키 누름 이벤트를 보냅니다. 떼려면 KeyUp 을 보냅니다." />
@@ -2537,10 +2846,20 @@
 		       text="보낸 바이트 / 초 (최근 1 초, 모든 연결)" />
 		<entry source="Sent packets per second" text="보낸 패킷 / 초" />
 		<entry source="Sequencer" text="시퀀서" />
+		<entry source="Session" text="세션" />
 		<entry source="Session server" text="세션 서버" />
 		<entry source="Session server debug channel 127.0.0.1:{debugChannelPort}"
 		       text="세션 서버 디버그 채널 127.0.0.1:{debugChannelPort}" />
 		<entry source="Set" text="정하기" />
+		<entry source="Set Camera Bookmark 1" text="카메라 책갈피 1 저장" />
+		<entry source="Set Camera Bookmark 2" text="카메라 책갈피 2 저장" />
+		<entry source="Set Camera Bookmark 3" text="카메라 책갈피 3 저장" />
+		<entry source="Set Camera Bookmark 4" text="카메라 책갈피 4 저장" />
+		<entry source="Set Camera Bookmark 5" text="카메라 책갈피 5 저장" />
+		<entry source="Set Camera Bookmark 6" text="카메라 책갈피 6 저장" />
+		<entry source="Set Camera Bookmark 7" text="카메라 책갈피 7 저장" />
+		<entry source="Set Camera Bookmark 8" text="카메라 책갈피 8 저장" />
+		<entry source="Set Camera Bookmark 9" text="카메라 책갈피 9 저장" />
 		<entry source="Set as Entry State" text="진입 상태로 정하기" />
 		<entry source="Set as output" text="출력으로 지정" />
 		<entry source="Set both directions of the selected process to a line preset"
@@ -2558,6 +2877,7 @@
 		       text="앵커를 바꾸고 위젯이 제자리에 머물도록 오프셋을 다시 계산합니다." />
 		<entry source="Sets the editor theme preset, accent color and corner rounding"
 		       text="에디터 테마 프리셋, 액센트 색상 및 모서리 라운딩을 설정합니다" />
+		<entry source="Settings" text="설정" />
 		<entry source="Shaded Wireframe" text="셰이드 와이어프레임" />
 		<entry source="Shader" text="셰이더" />
 		<entry source="Shaders" text="셰이더" />
@@ -2586,6 +2906,8 @@
 		<entry source="Show assets as square thumbnail cards (tiles)"
 		       text="에셋을 사각형 썸네일 카드(타일) 형태로 표시합니다" />
 		<entry source="Show error rows" text="오류 줄을 보입니다" />
+		<entry source="Show every output of one pass side by side (the G-buffer by default)"
+		       text="한 패스의 출력을 모두 나눠 보입니다. 기본은 G버퍼입니다." />
 		<entry source="Show fewer frames around the current frame. Ctrl+wheel over the key strips zooms at the pointer."
 		       text="현재 프레임 둘레의 프레임을 더 적게 봅니다. 키 띠 위에서 Ctrl+휠은 포인터 자리에서 확대합니다." />
 		<entry source="Show in Content Browser" text="콘텐츠 브라우저에서 보기" />
@@ -2630,6 +2952,8 @@
 		       text="한 프로세스 또는 모든 프로세스의 로그를 보입니다" />
 		<entry source="Show the message types the process queued to send instead of the ones it received (one process shows both directions)"
 		       text="받은 메시지 종류 대신 프로세스가 보내려고 쌓은 종류를 보입니다(한 프로세스가 두 방향을 모두 보입니다)" />
+		<entry source="Show the values under the cursor from the pass picked in the Render Targets window (the G-buffer by default)"
+		       text="커서 아래 픽셀의 값을 보입니다. 렌더 타깃 창에서 고른 패스의 출력을 읽으며, 기본은 G버퍼입니다." />
 		<entry source="Show the whole timeline." text="타임라인 전체를 봅니다." />
 		<entry source="Show this value range as black to white instead of 0..1 (for depth, instead of the auto range). Values outside it are clipped and counted at the histogram ends."
 		       text="0..1 대신 이 값 범위를 검정에서 흰색으로 보입니다(깊이는 자동 범위 대신). 범위 밖 값은 잘리고 히스토그램 양 끝 칸에 셉니다." />
@@ -2640,18 +2964,44 @@
 		       text="BoxCollider2D 사각형을 와이어프레임으로 표시합니다" />
 		<entry source="Shows RigidBody and RigidBody2D collision shapes as wireframe (static grey, kinematic blue, dynamic green, trigger yellow)"
 		       text="RigidBody · RigidBody2D 의 충돌 셰이프를 와이어프레임으로 표시합니다(정적 회색 · 키네마틱 파랑 · 동적 초록 · 트리거 노랑)" />
+		<entry source="Shows a UI document at the screen sizes you pick and edits its widgets"
+		       text="고른 화면 크기로 UI 문서를 보여 주고 위젯을 편집합니다" />
+		<entry source="Shows a mesh with its levels of detail and materials"
+		       text="메시를 LOD 와 머티리얼까지 보여 줍니다" />
+		<entry source="Shows and hides the data layers of the scene"
+		       text="씬의 데이터 레이어를 보이거나 숨깁니다" />
 		<entry source="Shows components without a mesh (lights, cameras, audio) as icons you can click to select"
 		       text="빛 · 카메라 · 오디오처럼 메시가 없는 컴포넌트를 아이콘으로 표시하고 눌러 고르게 합니다" />
+		<entry source="Shows how the scene splits into streaming cells and which references cross them"
+		       text="씬이 스트리밍 셀로 어떻게 나뉘고 어떤 참조가 셀을 넘는지 보여 줍니다" />
+		<entry source="Shows memory use by category and compares snapshots"
+		       text="메모리 사용량을 분류별로 보여 주고 스냅숏을 비교합니다" />
+		<entry source="Shows one mip and channel of a texture"
+		       text="텍스처의 밉 하나와 채널 하나를 보여 줍니다" />
 		<entry source="Shows the bones and sockets of skeletal units in their current pose"
 		       text="스켈레탈 유닛의 본과 소켓을 지금 포즈로 표시합니다" />
 		<entry source="Shows the bounding box of the selected objects in accent-colored lines"
 		       text="고른 오브젝트의 경계 상자를 강조색 선으로 표시합니다" />
+		<entry source="Shows the control rig of the selected character while it runs"
+		       text="선택한 캐릭터의 컨트롤 리그가 도는 모습을 보여 줍니다" />
+		<entry source="Shows the engine log with level and text filters and a console input line"
+		       text="엔진 로그를 수준 · 글 필터와 콘솔 입력 줄과 함께 보여 줍니다" />
+		<entry source="Shows the fog volume as slices and picks the fog objects of the scene"
+		       text="안개 볼륨을 단면으로 보여 주고 씬의 안개 오브젝트를 고릅니다" />
 		<entry source="Shows the frustum of every camera except the active one"
 		       text="활성 카메라를 제외한 카메라의 프러스텀을 표시합니다" />
+		<entry source="Shows the game through its own camera"
+		       text="게임 카메라로 본 게임 화면을 보여 줍니다" />
 		<entry source="Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueueSubsystem"
 		       text="게임 코드가 DebugDrawQueueSubsystem 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다" />
+		<entry source="Shows the passes and draws of a frame and steps through them"
+		       text="한 프레임의 패스와 드로우를 보여 주고 하나씩 넘겨 봅니다" />
 		<entry source="Shows the polygon edges of the baked navmesh (bake with Build > Bake Navigation)"
 		       text="베이크한 내비메시의 폴리곤 테두리를 표시합니다(빌드 > 내비게이션 굽기로 굽는다)" />
+		<entry source="Shows the render targets of the current frame"
+		       text="지금 프레임의 렌더 타깃을 보여 줍니다" />
+		<entry source="Shows the scene through the editor camera and moves objects with gizmos"
+		       text="에디터 카메라로 씬을 보여 주고 기즈모로 오브젝트를 옮깁니다" />
 		<entry source="Shows the shapes that component properties declare (light radius and cone, volumes, directions) on the selected objects, with handles that edit the values"
 		       text="선택한 오브젝트의 컴포넌트 프로퍼티가 선언한 모양(빛 반경 · 원뿔, 볼륨, 방향)을 표시하고 손잡이로 값을 고칩니다" />
 		<entry source="Shut down every process cleanly and, if tracing is on, merge the traces into one file."
@@ -2681,6 +3031,7 @@
 		       text="리소스 팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)" />
 		<entry source="Sky that lights the preview" text="미리보기를 비추는 하늘" />
 		<entry source="Slot" text="슬롯" />
+		<entry source="Smooth" text="부드럽게" />
 		<entry source="Smooth Delta: ({smoothDx}, {smoothDy})" text="부드러운 변화량: ({smoothDx}, {smoothDy})" />
 		<entry source="Snap selected objects onto the ground plane"
 		       text="선택한 오브젝트를 바닥 평면에 붙입니다" />
@@ -2695,6 +3046,12 @@
 		       text="타임라인 밖의 키가 있어 재생되지 않습니다. 안으로 옮기거나 타임라인을 넓히세요." />
 		<entry source="Sound" text="소리" />
 		<entry source="Sources" text="소스" />
+		<entry source="Spaces the selected objects evenly along the X axis"
+		       text="선택한 오브젝트를 X 축을 따라 고르게 벌려 놓습니다" />
+		<entry source="Spaces the selected objects evenly along the Y axis"
+		       text="선택한 오브젝트를 Y 축을 따라 고르게 벌려 놓습니다" />
+		<entry source="Spaces the selected objects evenly along the Z axis"
+		       text="선택한 오브젝트를 Z 축을 따라 고르게 벌려 놓습니다" />
 		<entry source="Spawn" text="만들기" />
 		<entry source="Spawn Table Editor" text="스폰 테이블 편집기" />
 		<entry source="Spawn X" text="스폰 X" />
@@ -2741,6 +3098,10 @@
 		<entry source="Start the server and clients for the selected Net Mode"
 		       text="고른 Net Mode 로 서버와 클라이언트를 시작합니다" />
 		<entry source="Starting" text="시작 중" />
+		<entry source="Starts a server and extra clients to test play over the network"
+		       text="서버와 추가 클라이언트를 띄워 네트워크 플레이를 테스트합니다" />
+		<entry source="Starts play mode with player control, or resumes the paused game"
+		       text="플레이어가 조종하는 플레이를 시작하거나 멈춰 둔 게임을 잇습니다" />
 		<entry source="State" text="상태" />
 		<entry source="State {state}  Built bodies {bodyCount}  Settled {settled, select, yes {yes} other {no}}"
 		       text="상태 {state}  만든 바디 {bodyCount}  안정 {settled, select, yes {예} other {아니오}}" />
@@ -2751,11 +3112,11 @@
 		       text="상태: {phase, select, triggered {발동} down {누름} ongoing {진행 중} other {대기}}  누름 {holdSeconds}초" />
 		<entry source="State: {stateName}  ({stateTime} s)" text="상태: {stateName}  ({stateTime}초)" />
 		<entry source="Steal policy" text="뺏기 규칙" />
-		<entry source="Step" text="한 걸음" />
+		<entry source="Step" text="한 프레임" />
 		<entry source="Step N" text="N 프레임" />
 		<entry source="Step the preview to the next state by one transition."
 		       text="미리보기를 전이 하나만큼 다음 상태로 넘깁니다." />
-		<entry source="Stop" text="정지" />
+		<entry source="Stop" text="중지" />
 		<entry source="Stop Editing" text="편집 끝내기" />
 		<entry source="Stop Preview" text="미리보기 정지" />
 		<entry source="Stop and clear the particles" text="멈추고 입자를 지웁니다" />
@@ -2778,6 +3139,24 @@
 		<entry source="Stop the game and restore the scene to its state before Play."
 		       text="게임을 중지하고 초기 씬 상태로 복원합니다" />
 		<entry source="Stop the preview." text="미리보기를 멈춥니다." />
+		<entry source="Stores the camera spot as bookmark 1"
+		       text="지금 카메라 자리를 책갈피 1 로 저장합니다" />
+		<entry source="Stores the camera spot as bookmark 2"
+		       text="지금 카메라 자리를 책갈피 2 로 저장합니다" />
+		<entry source="Stores the camera spot as bookmark 3"
+		       text="지금 카메라 자리를 책갈피 3 로 저장합니다" />
+		<entry source="Stores the camera spot as bookmark 4"
+		       text="지금 카메라 자리를 책갈피 4 로 저장합니다" />
+		<entry source="Stores the camera spot as bookmark 5"
+		       text="지금 카메라 자리를 책갈피 5 로 저장합니다" />
+		<entry source="Stores the camera spot as bookmark 6"
+		       text="지금 카메라 자리를 책갈피 6 로 저장합니다" />
+		<entry source="Stores the camera spot as bookmark 7"
+		       text="지금 카메라 자리를 책갈피 7 로 저장합니다" />
+		<entry source="Stores the camera spot as bookmark 8"
+		       text="지금 카메라 자리를 책갈피 8 로 저장합니다" />
+		<entry source="Stores the camera spot as bookmark 9"
+		       text="지금 카메라 자리를 책갈피 9 로 저장합니다" />
 		<entry source="Strain" text="변형" />
 		<entry source="Strain at which a cluster of this depth splits (depth 0 is the whole object). Deeper clusters use the last value"
 		       text="이 깊이의 묶음이 갈라지는 변형입니다(깊이 0 은 전체). 더 깊은 묶음은 마지막 값을 씁니다" />
@@ -2801,6 +3180,13 @@
 		       text="표면 스냅: 끄는 오브젝트가 커서 아래 표면에 놓입니다." />
 		<entry source="Switch the RHI with a command-line argument: -dx11 / -dx12 / -vk / -gl"
 		       text="실행 인수로 RHI 전환: -dx11 / -dx12 / -vk / -gl" />
+		<entry source="Switches the gizmo to moving the selection" text="기즈모를 이동으로 바꿉니다" />
+		<entry source="Switches the gizmo to rotating the selection" text="기즈모를 회전으로 바꿉니다" />
+		<entry source="Switches the gizmo to scaling the selection" text="기즈모를 크기 조절로 바꿉니다" />
+		<entry source="Switches the gizmo to the next of move, rotate and scale"
+		       text="기즈모를 이동 · 회전 · 크기 차례로 바꿉니다" />
+		<entry source="Switches the view between perspective and orthographic"
+		       text="뷰를 원근과 직교 사이에서 바꿉니다" />
 		<entry source="Tab Rounding" text="탭 둥글기" />
 		<entry source="Table edits keep comments and indentation. Nested elements are edited in the raw text view."
 		       text="표 편집은 주석과 들여쓰기를 지킵니다. 중첩 원소는 원본 글 보기에서 고칩니다." />
@@ -2937,6 +3323,8 @@
 		<entry source="The network role is a declaration only: calling it here runs it in this process, not over the network"
 		       text="네트워크 역할은 선언일 뿐입니다. 여기서 부르면 네트워크가 아니라 이 프로세스에서 실행됩니다" />
 		<entry source="The node canvas could not be drawn" text="노드 캔버스를 그리지 못했습니다" />
+		<entry source="The pass whose outputs are copied right after it runs. Only one pass is copied at a time, in the main view."
+		       text="이 패스가 끝난 직후의 출력을 복사합니다. 주 시점에서 한 번에 한 패스만 복사합니다." />
 		<entry source="The physics asset could not be read - see the log"
 		       text="피직스 에셋을 읽지 못했습니다 — 로그를 보세요" />
 		<entry source="The physics asset could not be saved - see the log"
@@ -2989,6 +3377,8 @@
 		<entry source="Theme" text="테마" />
 		<entry source="Theme &amp; Look and Feel" text="테마 · 모양" />
 		<entry source="Theme &amp; Look and Feel..." text="테마 · 모양..." />
+		<entry source="This action has no shortcut to give in exchange - change the other one first"
+		       text="이 동작에는 맞바꿀 단축키가 없습니다. 상대 단축키를 먼저 바꾸세요" />
 		<entry source="This asset names no other asset." text="이 에셋은 다른 에셋을 참조하지 않습니다." />
 		<entry source="This binding type (axis, stick, mouse delta ...) is not one key - edit the XML"
 		       text="이 바인딩 종류(축, 스틱, 마우스 델타 ...)는 키 하나가 아닙니다. XML 을 직접 편집합니다." />
@@ -3060,6 +3450,7 @@
 		<entry source="Top Left" text="왼쪽 위" />
 		<entry source="Top Memory Allocations By Call Stack" text="호출 스택별 상위 메모리 할당" />
 		<entry source="Top Right" text="오른쪽 위" />
+		<entry source="Top View" text="위쪽 뷰" />
 		<entry source="Top edge of the frame in the atlas, as a fraction of its height (0-1)."
 		       text="아틀라스에서 프레임의 위쪽 끝 위치로, 높이에 대한 비율(0~1)입니다." />
 		<entry source="Total Attached Components: {componentCount}" text="붙은 컴포넌트 전체: {componentCount}" />
@@ -3108,6 +3499,8 @@
 		       text="이 가장자리의 모든 칸을 대상 맵으로 가는, 걸을 수 있는 워프로 바꿉니다." />
 		<entry source="Turn on the frame debugger to list this frame's scene draws."
 		       text="프레임 디버거를 켜면 이 프레임의 씬 드로우가 나열됩니다." />
+		<entry source="Turn rendering features on or off to debug the image. Applies to every view and is not saved."
+		       text="그림을 디버깅할 때 렌더 기능을 켜고 끕니다. 모든 뷰에 걸리고 저장하지 않습니다." />
 		<entry source="Turn the device 90 degrees: width and height swap and the safe area insets follow the notch."
 		       text="기기를 90 도 돌립니다. 너비와 높이가 바뀌고 안전 여백이 노치를 따라 돕니다." />
 		<entry source="Turn this layer on when the scene opens. Saved with the scene."
@@ -3115,6 +3508,12 @@
 		<entry source="Turn this module on or off (the affected modules are shown before it applies)"
 		       text="이 모듈을 켜거나 끕니다(적용하기 전에 영향받는 모듈을 보여 줍니다)" />
 		<entry source="Turned {degrees}°" text="{degrees}° 돌림" />
+		<entry source="Turns game and editor modules on and off and shows what depends on them"
+		       text="게임 · 에디터 모듈을 켜고 끄며 무엇이 그 모듈에 기대는지 보여 줍니다" />
+		<entry source="Turns the asset being dragged into the scene view one step"
+		       text="씬 뷰로 끌고 있는 에셋을 한 단계 돌립니다" />
+		<entry source="Turns the asset being dragged into the scene view one step the other way"
+		       text="씬 뷰로 끌고 있는 에셋을 반대쪽으로 한 단계 돌립니다" />
 		<entry source="Type" text="종류" />
 		<entry source="Type a command or search objects... (Esc to close)"
 		       text="명령을 입력하거나 오브젝트를 검색합니다... (Esc 로 닫기)" />
@@ -3163,6 +3562,8 @@
 		<entry source="Use inherited" text="물려받기" />
 		<entry source="Use selected camera" text="고른 카메라 쓰기" />
 		<entry source="Used by layer ''{layer}''" text="레이어 ''{layer}'' 가 씁니다" />
+		<entry source="Used by {count, plural, one {# field} other {# fields}}. Pick another parameter there before removing this one."
+		       text="{count}개 칸이 씁니다. 그 칸에서 다른 파라미터를 고른 뒤 지우세요." />
 		<entry source="Used from pass {firstPass} to pass {lastPass} (pipeline order)"
 		       text="패스 {firstPass} 부터 {lastPass} 까지 쓰입니다(파이프라인 순서)" />
 		<entry source="Used outside the moved files by:" text="옮기는 파일 밖에서 쓰는 곳:" />
@@ -3170,6 +3571,7 @@
 		<entry source="User settings are not loaded." text="사용자 설정을 불러오지 않았습니다." />
 		<entry source="User volume (the options-menu value) - Ctrl+click types a number"
 		       text="사용자 음량(옵션 메뉴 값) — Ctrl+누르면 숫자를 칩니다" />
+		<entry source="Uses" text="쓰임 수" />
 		<entry source="VFX Preview" text="VFX 미리보기" />
 		<entry source="Validate" text="검사" />
 		<entry source="Validate every object of the active scene again"
@@ -3245,6 +3647,8 @@
 		       text="이 키가 적용되는 시각으로, 클립 시작부터의 초입니다." />
 		<entry source="Where the package runs. Desktop is this computer; Web makes a browser folder and Android a signed debug APK - both are client only and their preset decides the backend"
 		       text="패키지를 돌릴 곳. Desktop 은 이 컴퓨터, Web 은 브라우저 폴더, Android 는 서명한 디버그 APK 를 만든다. 둘은 클라이언트뿐이고 백엔드는 그 프리셋이 정한다" />
+		<entry source="Where the two view modes meet (0 is the left edge)"
+		       text="두 보기 모드가 나뉘는 자리입니다(0 이 왼쪽 끝)." />
 		<entry source="Whether this layer starts enabled. The enabled layer with the highest priority receives input first."
 		       text="이 레이어가 켜진 채 시작할지 정합니다. 켜진 레이어 중 우선순위가 가장 높은 레이어가 입력을 먼저 받습니다." />
 		<entry source="Whether this state's clip repeats. Default keeps the clip's own loop setting."
@@ -3325,8 +3729,14 @@
 		       text="지난 1 분의 값을 표본마다 한 줄로 DebugStats/ 에 씁니다" />
 		<entry source="Write the weights and on/off of this instance's nodes into the rig asset (*.rig.xml); other keys stay as they are"
 		       text="이 인스턴스 노드의 가중치 · 켜짐을 리그 에셋(*.rig.xml)에 씁니다. 다른 키는 그대로입니다" />
+		<entry source="Writes a bug report with a screenshot, the log and the engine state"
+		       text="스크린샷 · 로그 · 엔진 상태를 담은 버그 보고를 씁니다" />
+		<entry source="Writes the changes of the selected instance back to its prefab"
+		       text="선택한 인스턴스에서 바꾼 값을 원본 프리팹에 저장합니다" />
 		<entry source="Writes the library file; an invalid library is not written and the error is logged"
 		       text="라이브러리 파일에 씁니다. 검사에 실패한 라이브러리는 쓰지 않고 오류를 로그에 남깁니다" />
+		<entry source="Writes the selected component to a preset file"
+		       text="선택한 컴포넌트를 프리셋 파일로 저장합니다" />
 		<entry source="Written by: {passes}" text="쓰는 패스: {passes}" />
 		<entry source="Wrong channel count for the type. The file will not load; delete and add the track again."
 		       text="종류에 맞지 않는 채널 수입니다. 파일이 읽히지 않습니다 — 트랙을 지우고 다시 더하세요." />
@@ -3342,6 +3752,7 @@
 		<entry source="Zoom out" text="축소" />
 		<entry source="[Nested] {prefabIndex}" text="[중첩] {prefabIndex}" />
 		<entry source="[Unknown {type}]" text="[알 수 없음 {type}]" />
+		<entry source="all bones" text="모든 본" />
 		<entry source="an argument cannot be converted to its parameter type"
 		       text="인자를 그 인자 형식으로 바꿀 수 없습니다" />
 		<entry source="an argument without a default value is missing" text="기본값이 없는 인자가 빠졌습니다" />
@@ -3377,6 +3788,7 @@
 		<entry source="new key (Enter)" text="새 키 (Enter)" />
 		<entry source="none" text="없음" />
 		<entry source="object bounds" text="오브젝트 경계" />
+		<entry source="off" text="꺼짐" />
 		<entry source="preset name" text="프리셋 이름" />
 		<entry source="range {snapshotDepthRangeX} .. {snapshotDepthRangeY}"
 		       text="범위 {snapshotDepthRangeX} .. {snapshotDepthRangeY}" />
@@ -3453,10 +3865,14 @@
 		<entry source="{low} to {high}" text="{low} ~ {high}" />
 		<entry source="{method} failed on {failureCount} of {targetCount}: {reason}"
 		       text="{method} 호출이 {targetCount} 개 중 {failureCount} 개에서 실패했습니다: {reason}" />
+		<entry source="{name}  ({count, plural, one {# bone} other {# bones}})" text="{name}  (본 {count}개)" />
+		<entry source="{name}  ({count, plural, one {# bone} other {# bones}}, preset)"
+		       text="{name}  (본 {count}개, 프리셋)" />
 		<entry source="{name}  {additive}{looping}  max {maxParticles}  {texturePath}"
 		       text="{name}  {additive}{looping}  최대 {maxParticles}  {texturePath}" />
 		<entry source="{name}  {blend, select, additive {Additive} other {Alpha}}{looping, select, yes {  looping} other {}}  max {maxParticles}  {texturePath}"
 		       text="{name}  {blend, select, additive {가산} other {알파}}{looping, select, yes {  반복} other {}}  최대 {maxParticles}  {texturePath}" />
+		<entry source="{name} (undeclared)" text="{name} (선언 없음)" />
 		<entry source="{name} / {curveChannel} (frames)" text="{name} / {curveChannel}(프레임)" />
 		<entry source="{objectCount, plural, one {# object} other {# objects}} selected"
 		       text="오브젝트 {objectCount}개 선택됨" />

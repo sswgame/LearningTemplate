@@ -56,7 +56,7 @@ namespace sw
     void FitPartDef::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
         // 새 값에만 부른다(`CharacterDataReader::loadStaged`). 칸을 비우지 않고 더한다.
-        FitPartRootParams rootParams = reader.readProperties<FitPartRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
+        FitPartRootParams rootParams = reader.readProperties<FitPartRootParams>( root, &XMLFields::isChildReadByCaller )._value; // 오류는 읽개의 목록에 쌓인다
         _layer                       = rootParams._layer;
         _profile                     = rootParams._profile;
         for ( const XMLNode child : root.children() )
@@ -79,19 +79,7 @@ namespace sw
             }
             else if ( XMLNode::isSameName( pName, "Corrective" ) )
             {
-                FitCorrectiveDef corrective = reader.readProperties<FitCorrectiveDef>( child )._value;
-                for ( const XMLNode deltaNode : child.children() )
-                {
-                    if ( deltaNode.isNamed( "Delta" ) == false )
-                    {
-                        reader.reportUnknownElement( deltaNode );
-                        continue;
-                    }
-                    auto [delta, bDeltaRead] = reader.readProperties<FitCorrectiveDelta>( deltaNode );
-                    if ( bDeltaRead ) // 정점 번호는 부호 없는 수라 음수는 읽기 오류다
-                        corrective._listDelta.push_back( delta );
-                }
-                _listCorrective.push_back( std::move( corrective ) );
+                _listCorrective.push_back( reader.readProperties<FitCorrectiveDef>( child )._value ); // 정점 번호는 부호 없는 수라 음수는 읽기 오류다
             }
             else
             {

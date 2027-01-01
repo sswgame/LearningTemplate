@@ -193,7 +193,7 @@ SW_TEST_CASE( WaterSurfaceCookTest, IndexedSurfaceMatchesWeldedTriangleList )
 
 /**
  * @brief [WaterSurfaceCookTest] 워커에 넘긴 물 · 지형 사본으로 지은 수면은 원본으로 지은 수면과 바이트까지 같다(지형 위 호수 · 둑에 닿은 장애물이 있는 강 · 바다)
- * @details 변이: 사본에 지형이 빠지면 호수 깊이가, 원점이 빠지면 둑에 닿은 벽 둘레의 강 흐름이, 저작 칸이 빠지면 모양이 갈린다.
+ * @details 변이: 사본에 지형이 빠지면 호수 깊이가, 원점이 빠지면 둑에 닿은 벽 둘레의 강 흐름이, 저작 칸이 빠지면 모양이 갈린다. 깊이를 굽지 않는 바다에도 높이장을 넘기면 지형 단언이 진다.
  */
 SW_TEST_CASE( WaterSurfaceCookTest, CopiedInputBuildsTheSameSurface )
 {
@@ -221,6 +221,7 @@ SW_TEST_CASE( WaterSurfaceCookTest, CopiedInputBuildsTheSameSurface )
     {
         pWater->setShape( shape );
         WaterBodyComponentTestAccess::rebuildSurface( *pWater ); // 원점을 지금 자리로 맞춘다
+        SW_EXPECT_EQUAL( shape != WaterBodyShape::Ocean, WaterBodyComponentTestAccess::isBuiltOnTerrain( *pWater ) );
         WaterBodyComponentTestAccess::launchPreviewBuild( *pWater );
         WaterBodyComponentTestAccess::finishSurfaceBuild( *pWater );
         const shared_ptr<Mesh> mesh = WaterBodyComponentTestAccess::findSurfaceMesh( *pWater );

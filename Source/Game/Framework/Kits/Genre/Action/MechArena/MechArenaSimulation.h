@@ -214,8 +214,10 @@ namespace sw
 
     public:
         /** @brief 조종사 하나의 상태입니다. 월드가 가지고 있고, 읽기 전용으로 내줍니다. */
+        REFLECT( DevReflect )
         struct SW_KIT_API Pilot
         {
+            REFLECT_BODY( DevReflect );
             HealthStateMachine          _healthStateMachine{};
             RegenGauge                  _boost{};
             LockOnSelector              _lockOn{};

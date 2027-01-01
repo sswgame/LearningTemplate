@@ -9,6 +9,8 @@
 
 namespace sw
 {
+    static_assert( TextureMipLayout::kMaxHeaderBytes == sizeof( uint32 ) + sizeof( DDSFileHeader ) + sizeof( DDSHeaderDxt10 ), "kMaxHeaderBytes 는 매직 + DDS_HEADER + DX10 머리다" );
+
     expected<TextureMipLayout> TextureMipLayout::parse( const uint8* pHeader, size_t headerSize, uint64 fileSize )
     {
         const expected<DDSHeaderInfo> header = DDSLoader::parseHeader( pHeader, headerSize );

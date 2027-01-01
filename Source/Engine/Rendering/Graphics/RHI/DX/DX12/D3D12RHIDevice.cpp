@@ -543,7 +543,10 @@ namespace sw
     bool D3D12RHIDevice::createAllocator( IDXGIAdapter* pAdapter )
     {
         D3D12MA::ALLOCATOR_DESC allocatorDesc{};
-        allocatorDesc.Flags    = static_cast<D3D12MA::ALLOCATOR_FLAGS>( D3D12MA_RECOMMENDED_ALLOCATOR_FLAGS ); // 새 블록을 0 으로 채우지 않는다 — 나눠 준 구간은 어차피 앞 자원의 바이트다(만든 쪽이 첫 쓰기를 한다, Vulkan 과 같다)
+        // 32 KB 이하 버퍼도 블록에 놓는다. 기본값은 작은 버퍼를 커밋 자원으로 만들어 버퍼마다 새 힙을 할당한다 — 버퍼 하나에 0.2~0.3 ms 라 렌더러 하나를 세우는 프레임(힙 45~50 개)이 길게 섰다.
+        // 맞바꿈: 버퍼 하나가 블록에서 64 KB 자리를 쓴다(Tight Alignment 가 없는 장치). 큰 버퍼 · Vulkan 과 같은 길이다.
+        // 출처: https://gpuopen-librariesandsdks.github.io/D3D12MemoryAllocator/html/optimal_allocation.html (committed vs placed · small buffers)
+        allocatorDesc.Flags    = static_cast<D3D12MA::ALLOCATOR_FLAGS>( D3D12MA_RECOMMENDED_ALLOCATOR_FLAGS | D3D12MA::ALLOCATOR_FLAG_DONT_PREFER_SMALL_BUFFERS_COMMITTED ); // 새 블록을 0 으로 채우지 않는다 — 나눠 준 구간은 어차피 앞 자원의 바이트다(만든 쪽이 첫 쓰기를 한다, Vulkan 과 같다)
         allocatorDesc.pDevice  = _device.Get();
         allocatorDesc.pAdapter = pAdapter;
         // 출처: https://gpuopen-librariesandsdks.github.io/D3D12MemoryAllocator/html/struct_d3_d12_m_a_1_1_a_l_l_o_c_a_t_i_o_n___c_a_l_l_b_a_c_k_s.html
@@ -1960,7 +1963,39 @@ namespace sw
             }
         }
 
-        // 풀이 비었으면 새로 만든다. 생성 직후의 리스트는 열린 상태라 바로 Close 해 둔다
+        SW_PROFILE_SCOPE( "RT.CommandList.create" ); // 여유분(`refillSpareCommandLists`)이 모자라 기록 · 제출하는 스레드가 만드는 시간
+        entry = createCommandListEntry( type );
+        return entry;
+    }
+
+    uint32 D3D12RHIDevice::countMissingSpareCommandListsInternal( uint32 recordedListCount ) const
+    {
+        // 리스트 하나를 낼 때마다 그 앞의 프레임 스트림을 닫고 새 조각을 열어 쌍이 하나 더 든다(`executeCommandListInternal`).
+        constexpr uint32   kEntriesPerList = 2;
+        const uint32       spareCount      = recordedListCount * kEntriesPerList;
+        scoped_lock<mutex> lock{ _commandListPoolMutex };
+        const uint32       freeCount = static_cast<uint32>( _listFreeCmdListEntry.size() );
+        return freeCount < spareCount ? spareCount - freeCount : 0u;
+    }
+
+    void D3D12RHIDevice::createSpareCommandListsInternal( uint32 listCount )
+    {
+        for ( uint32 index = 0; index < listCount; ++index )
+        {
+            CommandListEntry entry = createCommandListEntry( D3D12_COMMAND_LIST_TYPE_DIRECT );
+            if ( entry._list == nullptr )
+                return; // 장치를 잃었거나 만들지 못했다(까닭은 `createCommandListEntry` 가 남겼다)
+            scoped_lock<mutex> lock{ _commandListPoolMutex };
+            _listFreeCmdListEntry.push_back( std::move( entry ) );
+        }
+    }
+
+    D3D12RHIDevice::CommandListEntry D3D12RHIDevice::createCommandListEntry( D3D12_COMMAND_LIST_TYPE type )
+    {
+        CommandListEntry entry; // 반환 대상은 이 하나다(`acquireCommandListEntry` 와 같은 이유)
+        entry._type = type;
+
+        // 생성 직후의 리스트는 열린 상태라 바로 Close 해 둔다
         // (beginCommandList 가 Reset 으로 다시 연다).
         // 잃은 장치로는 만들지 않는다. 다시 만들기가 프레임 끝에 장치를 바꾸고, 그때까지 빈 쌍을 받은 기록은 버려진다(언리얼 GIsGPUCrashed 뒤의 RHI 와 같다).
         if ( _device == nullptr || pollDeviceLost() )
@@ -2866,7 +2901,7 @@ namespace sw
             return false;
         // 복사 큐는 COMMON 상태의 리소스만 받는다(배리어 없이 암시적 승격 · 감쇠). 만든 텍스처는 모두 추적 상태가 있고 전체 COMMON 에서 출발한다(createTextureResource).
         const TextureRecord* const pRecord = _gpuTextures.find( texture );
-        if ( pRecord == nullptr || pRecord->_transferSerials._lastSerial.load() != 0 )
+        if ( pRecord == nullptr || pRecord->_transferSerials.getLastSerial() != 0 )
             return false;
         D3D12_RESOURCE_STATES state{ D3D12_RESOURCE_STATE_COMMON };
         return pRecord->_state.tryLoadWhole( state ) && state == D3D12_RESOURCE_STATE_COMMON;
@@ -2886,11 +2921,17 @@ namespace sw
         destroyIdleDedicatedBuffer( _readbackRing );
     }
 
-    void D3D12RHIDevice::recordTextureTransfer( RHITextureHandle texture, uint64 serial )
+    void D3D12RHIDevice::recordTextureUpload( RHITextureHandle texture, uint64 serial )
     {
         // 그 사이 놓인 핸들이면 적을 곳이 없다.
         if ( TextureRecord* const pRecord = _gpuTextures.find( texture ) )
             pRecord->_transferSerials.recordWrite( serial );
+    }
+
+    void D3D12RHIDevice::recordTextureReadback( RHITextureHandle texture, uint64 serial )
+    {
+        if ( TextureRecord* const pRecord = _gpuTextures.find( texture ) )
+            pRecord->_transferSerials.recordReadback( serial );
     }
 } // namespace sw
 #endif

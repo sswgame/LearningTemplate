@@ -32,7 +32,7 @@ namespace sw
 
         PROPERTY( Name = "option" )
         vector<hashed_string> _listChoice{}; ///< 후보(`option="a,b"`)
-        PROPERTY( Name = "color" )
+        PROPERTY( Color, Name = "color" )
         vector<float4> _listColor{}; ///< 후보(`color="r g b a; r g b a"`)
         PROPERTY( Required )
         hashed_string _name{};
@@ -54,7 +54,7 @@ namespace sw
         hashed_string _name{};
         PROPERTY()
         optional<float32> _value{};
-        PROPERTY()
+        PROPERTY( Color )
         optional<float4> _color{};
         PROPERTY()
         optional<hashed_string> _option{};
@@ -100,7 +100,7 @@ namespace sw
 
             static void readValue( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [params, bRead] = GameDataXML::readLeafDef<CharacterAppearanceValueParams>( node, source, context );
+                auto [params, bRead] = GameDataXML::readDef<CharacterAppearanceValueParams>( node, source, context );
                 if ( bRead == false )
                     return; // 빠진 이름 · 깨진 값은 위 읽기가 보고서에 남겼다
                 CharacterAppearanceValueDef value;
@@ -125,7 +125,7 @@ namespace sw
 
             static void readItemValue( const XMLNode& node, CharacterAppearanceDef::SlotDef& inoutSlot, ValidationContext& context, const XMLSourceText& source, const hashed_string& presetID )
             {
-                auto [params, bRead] = GameDataXML::readLeafDef<CharacterAppearanceItemValueParams>( node, source, context );
+                auto [params, bRead] = GameDataXML::readDef<CharacterAppearanceItemValueParams>( node, source, context );
                 if ( bRead == false )
                     return; // 빠진 이름 · 깨진 값은 위 읽기가 보고서에 남겼다
                 const int32 shapeCount   = ( params._value.has_value() ? 1 : 0 ) + ( params._color.has_value() ? 1 : 0 ) + ( params._option.has_value() ? 1 : 0 );
@@ -188,7 +188,7 @@ namespace sw
                 }
                 bool readSocketOverride( const XMLNode& node, ValidationContext& context )
                 {
-                    const AppearanceSocketOverrideParams params = GameDataXML::readLeafDef<AppearanceSocketOverrideParams>( node, _source, context )._value;
+                    const AppearanceSocketOverrideParams params = GameDataXML::readDef<AppearanceSocketOverrideParams>( node, _source, context )._value;
                     const AppearanceSocketOverride       socketOverride{ params.makePlacement(), params._name };
                     if ( socketOverride._name.empty() || socketOverride._placement.isEmpty() )
                         context.addError( "Appearance.SocketOverrideInvalid", "%#: preset '%#' <SocketOverride> needs a name and a parent", _source._path, _def._id.c_str() );
@@ -200,9 +200,10 @@ namespace sw
 
             static void readEquip( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, const XMLSourceText& source )
             {
-                const CharacterAppearanceEquipParams params = GameDataXML::readDef<CharacterAppearanceEquipParams>( node, source, context )._value; // 오류는 보고서에 쌓인다
+                const CharacterAppearanceEquipParams params = GameDataXML::readDef<CharacterAppearanceEquipParams>( node, source, context, &XMLFields::isChildReadByCaller )._value; // 오류는 보고서에 쌓인다
                 if ( params._set.empty() == false )
                 {
+                    (void)node.reportUnknownChildren( {}, context ); // 세트에는 슬롯의 `<Value>` 가 없다
                     if ( params._slot.has_value() )
                         context.addError( "Appearance.EquipmentSetAndSlot", "%#: preset '%#' <Equip> names both a set and a slot", source._path, inoutDef._id.c_str() );
                     inoutDef._listSet.push_back( params._set );
@@ -234,7 +235,7 @@ namespace sw
             /** @brief 프리셋 하나를 읽습니다. 오류는 보고서에 쌓이고, id 가 빠졌으면 결과의 `_id` 가 비어 있습니다. */
             static CharacterAppearanceDef readPreset( const XMLNode& node, ValidationContext& context, const XMLSourceText& source )
             {
-                CharacterAppearanceDef def = GameDataXML::readDef<CharacterAppearanceDef>( node, source, context )._value;
+                CharacterAppearanceDef def = GameDataXML::readDef<CharacterAppearanceDef>( node, source, context, &XMLFields::isChildReadByCaller )._value;
                 if ( def._id.empty() )
                     return def;
                 def._source                            = string( source._path );
@@ -508,6 +509,8 @@ namespace sw
         Internal::appendName( outNode, "parent", def._parent );
         Internal::appendName( outNode, "schema", def._schema );
         Internal::appendName( outNode, "bodyProfile", def._bodyProfile );
+        if ( def._bAdult.has_value() )
+            outNode.setAttribute( "adult", *def._bAdult ? "true" : "false" );
         Internal::appendNameList( outNode, "bodyType", def._listBodyType );
         Internal::appendNameList( outNode, "bodyShape", def._listBodyShape );
         Internal::appendNameList( outNode, "face", def._listFace );
@@ -572,6 +575,8 @@ namespace sw
                 outMerged._schema = level._schema;
             if ( level._bodyProfile.empty() == false )
                 outMerged._bodyProfile = level._bodyProfile;
+            if ( level._bAdult.has_value() )
+                outMerged._bAdult = level._bAdult;
             CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listSkinLayer, level._listSkinLayer );
             CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listBodyType, level._listBodyType );
             CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listBodyShape, level._listBodyShape );

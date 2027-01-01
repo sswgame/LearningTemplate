@@ -220,6 +220,11 @@ namespace sw
          */
         void executePacketWithoutDrawing( IRHIDevice* pDevice, RenderFramePacket& packet );
         /**
+         * @brief 아직 그린 적 없는 렌더러가 @p packet 을 그릴 때 쓸 첨부를 하나 미리 만듭니다. 다 갖췄으면(또는 미리 만들 수 없으면) true 입니다.
+         * @details `executePacketWithoutDrawing` 뒤에 부른다(배치 종류를 그 스냅샷에서 읽는다). 기록 · 제출하지 않고, 그렸다고 적는 상태(그림자 타일 캐시 · 하늘 LUT · 시간 누적)는 건드리지 않는다.
+         */
+        [[nodiscard]] bool prepareNextAttachment( IRHIDevice* pDevice, RenderFramePacket& packet );
+        /**
          * @brief 텍스처 구간 업로드 · 비동기 로드 마무리 · 밉 스트리밍입니다. 프레임을 연 쪽(`RenderThread` · `SceneCapture`)이 `beginFrame` 바로 뒤, 아무것도 기록하기 전에 한 번 부릅니다.
          * @param viewHeightPixels 밉 스트리밍이 화면 크기를 재는 출력 높이입니다. 이번 프레임 값(패킷의 `_viewportHeight`)을 넘긴다. 0 이면 밉을 올리고 내리지 않는다.
          */
@@ -441,6 +446,8 @@ namespace sw
          * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록 · 지역 안개 볼륨)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
          */
         [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase, RenderFramePacket& packet );
+        /** @brief 패킷의 하늘 · 구름 해상도 · 안개를 받습니다 — 그리는 길(`executePacket`)과 첨부를 미리 만드는 길(`prepareNextAttachment`)이 같이 씁니다. */
+        void applyFrameAtmosphere( const RenderFramePacket& packet );
         /**
          * @brief 프레임 공통 씬 상태(@p sceneState)를 뷰 하나의 절두체(@p frustum) · 렌더 레이어(@p viewLayerMask)로 좁힙니다 — CPU 가 그 프레임에 아는 것만 쓴다.
          * @details 데칼은 뷰 레이어에 들고 닿는 것이 없으면(`FrameDecals::overlapsView`), 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
@@ -554,6 +561,7 @@ namespace sw
         FrameGraphExecutor _frameGraphExecutor;
         string             _statusMessage;
         RHITextureHandle   _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
+        vector<uint8>      _publishedPassDisabled;       ///< 목록을 마지막으로 실을 때의 주 시점 비활성 패스(`FrameViewTarget::_listPassDisabled`)
 
         // 아래는 8바이트보다 작은 필드다. 사이에 끼면 패딩이 생기므로 큰 것부터 두고 작은 것을 끝에 모은다.
         PROPERTY( NoSave )

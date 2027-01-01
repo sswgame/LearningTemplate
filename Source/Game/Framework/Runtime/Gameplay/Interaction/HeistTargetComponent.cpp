@@ -15,7 +15,7 @@
 namespace sw
 {
     HeistTargetComponent::HeistTargetComponent( GameObject& owner )
-        : TriggerComponent( owner, GameplayAuthority::Local )
+        : TriggerComponent( owner, GameplayAuthority::Server ) // 접근 방식 · 고용은 월드 플래그다
     {
     }
 
@@ -108,7 +108,7 @@ namespace sw
             const bool             bSuccess = score >= approach._difficulty;
             const utf8*            pSource  = getOwnerName().c_str();
             vector<GameActionCall> listCall;
-            PlayerConditions::compileCalls( bSuccess ? approach._successActions : approach._failActions, pSource, listCall );
+            (void)PlayerConditions::compileCalls( bSuccess ? approach._successActions : approach._failActions, pSource, listCall ); // 틀린 호출은 오류 로그가 알린다
             if ( bSuccess == false )
                 flags.setFlag( approach._flag, 0 ); // 다시 계획해야 한다
             else if ( pWallet != nullptr )

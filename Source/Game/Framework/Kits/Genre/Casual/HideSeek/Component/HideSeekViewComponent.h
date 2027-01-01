@@ -36,7 +36,7 @@ namespace sw
         friend class HideSeekComponent;
         friend class HideSeekNetSessionComponent;
 
-        PROPERTY( Category = "Hide And Seek", DisplayName = "Pose Scales", Tooltip = "Body scale multiplier of each locked pose; empty means no pose" )
+        PROPERTY( Category = "Hide And Seek", DisplayName = "Pose Scales", Tooltip = "Body scale multiplier of each locked pose; empty means no pose", Meta = "Shape=None" )
         vector<float3> _listPoseScale{};
 
         PROPERTY( RuntimeState )

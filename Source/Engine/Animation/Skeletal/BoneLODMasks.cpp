@@ -40,9 +40,11 @@ namespace sw
 
     void BoneLODMasks::refresh( const Skeleton& skeleton, bool bDataSkeleton, const Mesh* pMesh, SkeletonBoneLODMaskCache* pCache, string_view sourceLabel )
     {
-        const IdentityToken tableRevision = _table != nullptr ? _table->getRevision() : IdentityToken{};
-        const IdentityToken meshContentID = pMesh != nullptr ? pMesh->getContentID() : IdentityToken{};
-        const bool          bSameAssets   = _tableRevision == tableRevision && _skeletonID == skeleton.getContentID() && _meshContentID == meshContentID;
+        // 유닛마다 프레임마다 묻는다. 토큰을 복사하면 유닛들이 함께 쓰는 메시 · 표의 참조 수를 워커들이 다투므로 키로 견준다(지난 토큰은 이 객체가 쥐고 있어 주소가 다시 쓰이지 않는다).
+        const SkeletonBoneLOD* const pTable      = _table.get();
+        const uint64                 tableKey    = pTable != nullptr ? pTable->getRevision().getKey() : 0u;
+        const uint64                 meshKey     = pMesh != nullptr ? pMesh->getContentID().getKey() : 0u;
+        const bool                   bSameAssets = _tableRevision.getKey() == tableKey && _skeletonID == skeleton.getContentID() && _meshContentID.getKey() == meshKey;
         if ( _bRequirementDirty == SW_FALSE && bSameAssets )
             return;
         // 구독이 바뀐 프레임에만 본을 다시 모은다. 같은 본을 다시 낸 구독(외형 조립은 조립마다 소켓 본을 새로 낸다)은 마스크가 같아 짓지 않는다 —
@@ -60,9 +62,9 @@ namespace sw
             _listUserBone = std::move( listUserBone );
         }
         SW_PROFILE_SCOPE( "Task.Animation.boneLODMasks" ); // 메시 · 스켈레톤 · 표 · 핵심 본이 바뀐 때만 온다(외형 교체)
-        _tableRevision = tableRevision;
+        _tableRevision = pTable != nullptr ? pTable->getRevision() : IdentityToken{};
         _skeletonID    = skeleton.getContentID();
-        _meshContentID = meshContentID;
+        _meshContentID = pMesh != nullptr ? pMesh->getContentID() : IdentityToken{};
         _maskSet       = nullptr;
         if ( bDataSkeleton == false )
             return;

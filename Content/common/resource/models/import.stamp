@@ -251,6 +251,8 @@ d578a6115f4e576f f47637b6a5c5960f props/arrow.glb
 @ raw/common/models/quaternius/animations/ual2_standard.clips.json
 46d2f8873eb981f9 93398a4af8c26329 quaternius/animations/ubc_two_hand_rifle.glb
 @ raw/common/models/quaternius/animations/ubc_two_hand_rifle.clips.json
+0d99f73542fdc80e 2e722f72c27177ba quaternius/bodies/superhero_female_bust.glb
+@ raw/common/models/quaternius/bodies/superhero_female_bust.clips.json
 8d2e2461718c93c3 e97a4c7549932e3b quaternius/bodies/superhero_female_full_body.gltf
 @ raw/common/models/quaternius/bodies/superhero_female_full_body.bin
 @ raw/common/models/quaternius/bodies/superhero_female_full_body.clips.json
@@ -364,6 +366,10 @@ b24a6320dcaeb5a8 1f518d83f31e2123 quaternius/outfits/female/female_ranger_head_h
 6121007556746a72 4ef40bd09841e4b1 quaternius/outfits/female/female_ranger_legs.gltf
 @ raw/common/models/quaternius/outfits/female/female_ranger_legs.bin
 @ raw/common/models/quaternius/outfits/female/female_ranger_legs.clips.json
+fd682e69b0482376 b0beafe4792be9ea quaternius/outfits/garment/garment_stockings.glb
+@ raw/common/models/quaternius/outfits/garment/garment_stockings.clips.json
+bf4f77936f41ee86 45385c461fd5d6be quaternius/outfits/garment/garment_top.glb
+@ raw/common/models/quaternius/outfits/garment/garment_top.clips.json
 7a7b2ca3edb8091b 70f8f410a742e2bd quaternius/outfits/male/male_peasant_arms.gltf
 @ raw/common/models/quaternius/outfits/male/male_peasant_arms.bin
 @ raw/common/models/quaternius/outfits/male/male_peasant_arms.clips.json

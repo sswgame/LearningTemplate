@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="ActionAdventureDemo">
-	<!-- 시네마틱 액션 시나리오(automation/gameplay/action_adventure)의 무대. 적 넷은 처음에 +Z 를 보아 뒤의 Hero 를 보지 못한다. Barrel 둘레의 Scrap 24 개는 폭풍에 흩어진다. -->
+	<!-- 시네마틱 액션 시나리오(automation/gameplay/action_adventure)의 무대. 적 넷은 처음에 +Z 를 보아 뒤의 Hero 를 보지 못한다. Barrel 둘레의 Scrap 24 개는 폭풍에 흩어진다. 남동쪽(25,0,-25) 둘레의 결투자 셋은 Hero 의 공격 차례표를 보는 무대다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -22,22 +22,12 @@
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
-					<CinematicActionDemoComponent _localID="8802144070180012001" _recipePath="guid:b1f1faca8fba4819a9a785236365cd03" _playerName="Hero" _companionName="Pal" _weaponName="Hatchet" _leverName="Lever" _workbenchName="Bench" _workbenchStation="Workbench" _barrelName="Barrel" _cameraName="GameCamera" _upgradeTime="1">
+					<CinematicActionDemoComponent _localID="8802144070180012001" _recipePath="guid:b1f1faca8fba4819a9a785236365cd03" _barkLines="guid:2c967a2f4adb46b5d9fe57247afb7dd9" _playerName="Hero" _companionName="Pal" _weaponName="Hatchet" _leverName="Lever" _workbenchName="Bench" _workbenchStation="Workbench" _barrelName="Barrel" _cameraName="GameCamera" _upgradeTime="1">
 						<_listSurfaceHaptic>
 							<CinematicSurfaceHaptic _surface="flesh" _effect="guid:cef00114765742e28d1503fcbdaf8e5a" />
 							<CinematicSurfaceHaptic _surface="metal" _effect="guid:ed02818e27644e26ac204462a6403172" />
 							<CinematicSurfaceHaptic _surface="wood" _effect="guid:147b415288bc4bfeb1dc93198579f059" />
 						</_listSurfaceHaptic>
-						<_listBarkLine>
-							<BarkLineDef _event="enemy_alert" _speaker="Enemy" _lineID="enemy_spotted" _priority="3" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="enemy_body" _speaker="Enemy" _lineID="enemy_found_body" _priority="3" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="finisher" _speaker="Companion" _lineID="companion_brutal" _priority="4" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="assist" _speaker="Companion" _lineID="companion_got_one" _priority="3" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="enraged" _speaker="Companion" _lineID="companion_easy" _priority="2" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="perfect_catch" _speaker="Companion" _lineID="companion_nice_catch" _priority="1" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="collectible" _speaker="Companion" _lineID="companion_shiny" _priority="1" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="puzzle_solved" _speaker="Companion" _lineID="companion_open" _priority="2" _cooldown="0.5" _length="0.2" />
-						</_listBarkLine>
 						<_listEnemyName>
 							<item>EnemyA</item>
 							<item>EnemyB</item>
@@ -64,6 +54,13 @@
 									<ContentAgeLimit _belowAge="14" _maxValue="0" />
 								</AgeLimit>
 							</ContentRuleDef>
+							<ContentRuleDef _id="difficulty" _name="Difficulty" _category="Game" _minValue="0" _maxValue="2" _defaultValue="1">
+								<_listChoice>
+									<item>Easy</item>
+									<item>Normal</item>
+									<item>Hard</item>
+								</_listChoice>
+							</ContentRuleDef>
 						</_listRule>
 					</ContentRulesComponent>
 				</_listComponent>
@@ -76,6 +73,14 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,1.6,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<InventoryComponent _localID="8802144070180012002" _openSlotCount="8" />
+					<!-- 동시에 치는 수: 쉬움 1 · 보통 2 · 어려움 3 -->
+					<AttackTicketComponent _localID="8802144070180012201" _limit="2" _holdTime="2" _ringRadius="5">
+						<_listDifficultyScale>
+							<item>0.5</item>
+							<item>1</item>
+							<item>1.5</item>
+						</_listDifficultyScale>
+					</AttackTicketComponent>
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -502,6 +507,75 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="10,0.1,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.05,0.05,0.05" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="43" name="Duelist1">
+			<GameObject _schemaVersion="0" _name="Duelist1" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="25,0.05,-19" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="1.2" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false">
+						<_listButton />
+						<_listAnalog />
+					</PawnComponent>
+					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="None" _jumpButton="None" _walkSpeed="3" _sprintSpeed="3" _facingMode="MoveDirection" />
+					<AttackTicketSeekerComponent _localID="8802144070180012202" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="44" name="DuelistBrain1">
+			<GameObject _schemaVersion="0" _name="DuelistBrain1" _bActive="true">
+				<_listComponent>
+					<PerceptionAIControllerComponent _localID="11632633599632007340" _possessAtStart="43" _turnRate="8" _arriveDistance="1.5" _behaviorTree="guid:c28b53317bb14b43af7a9abbd3d7fa63" _thinkInterval="1" _team="1" _eyeHeight="1.6">
+						<_perceptionSettings _sightRange="12" _loseSightRange="14" _sightHalfAngle="180" _peripheralRange="2" _hearingScale="1" _memoryDuration="3" />
+					</PerceptionAIControllerComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="45" name="Duelist2">
+			<GameObject _schemaVersion="0" _name="Duelist2" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="20,0.05,-27" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="1.2" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false">
+						<_listButton />
+						<_listAnalog />
+					</PawnComponent>
+					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="None" _jumpButton="None" _walkSpeed="3" _sprintSpeed="3" _facingMode="MoveDirection" />
+					<AttackTicketSeekerComponent _localID="8802144070180012202" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="46" name="DuelistBrain2">
+			<GameObject _schemaVersion="0" _name="DuelistBrain2" _bActive="true">
+				<_listComponent>
+					<PerceptionAIControllerComponent _localID="11632633599632007340" _possessAtStart="45" _turnRate="8" _arriveDistance="1.5" _behaviorTree="guid:c28b53317bb14b43af7a9abbd3d7fa63" _thinkInterval="1" _team="1" _eyeHeight="1.6">
+						<_perceptionSettings _sightRange="12" _loseSightRange="14" _sightHalfAngle="180" _peripheralRange="2" _hearingScale="1" _memoryDuration="3" />
+					</PerceptionAIControllerComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="47" name="Duelist3">
+			<GameObject _schemaVersion="0" _name="Duelist3" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="30,0.05,-27" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="1.2" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false">
+						<_listButton />
+						<_listAnalog />
+					</PawnComponent>
+					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="None" _jumpButton="None" _walkSpeed="3" _sprintSpeed="3" _facingMode="MoveDirection" />
+					<AttackTicketSeekerComponent _localID="8802144070180012202" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="48" name="DuelistBrain3">
+			<GameObject _schemaVersion="0" _name="DuelistBrain3" _bActive="true">
+				<_listComponent>
+					<PerceptionAIControllerComponent _localID="11632633599632007340" _possessAtStart="47" _turnRate="8" _arriveDistance="1.5" _behaviorTree="guid:c28b53317bb14b43af7a9abbd3d7fa63" _thinkInterval="1" _team="1" _eyeHeight="1.6">
+						<_perceptionSettings _sightRange="12" _loseSightRange="14" _sightHalfAngle="180" _peripheralRange="2" _hearingScale="1" _memoryDuration="3" />
+					</PerceptionAIControllerComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

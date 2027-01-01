@@ -110,4 +110,15 @@ SW_TEST_CASE( AreaGraphTest, UndeclaredFlagNameFailsToLoad )
     SW_EXPECT_TRUE( explicitCall.canTraverse( hashed_string( "hall" ), hashed_string( "vault" ), flags ) );
 }
 
+/** @brief [AreaGraphTest] 결함: 플레이어 플래그를 적은 연결은 지역 그래프가 누구의 몫인지 몰라 늘 잠겨 있었다. 읽기 오류다 */
+SW_TEST_CASE( AreaGraphTest, LinkOnAPlayerFlagFailsToLoad )
+{
+    (void)test::TestRunner::declareTestFlag( "areaGraphTest.seen", FlagLifetime::Permanent, FlagScope::Player );
+    SW_EXPECT_LOG( "AreaGraph.LinkConditionInvalid" );
+    AreaGraph graph;
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( R"(<AreaGraph><Area id="hall" x="0" y="0" w="4" h="4"/><Area id="vault" x="4" y="0" w="4" h="4"/>
+  <Link from="hall" to="vault" requires="areaGraphTest.seen"/></AreaGraph>)",
+                                                 "AreaGraphTest" ) );
+}
+
 SW_TEST_FILE_END()

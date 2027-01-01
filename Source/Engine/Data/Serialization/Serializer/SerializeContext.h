@@ -57,7 +57,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 목적 @p purpose 의 빈 문맥(핸들러 없음)을 만듭니다. 내장 핸들러가 필요하면 `getDefault` · `deriveFromDefault` 를 씁니다. */
         explicit SerializeContext( SerializePurpose purpose ) noexcept
-            : _mapHandler{}
+            : _listNamedHandler{}
             , _pBuiltinHandlers{}
             , _pOuterInstance{ nullptr }
             , _pOwnedPointerCreateFn{ nullptr }
@@ -249,8 +249,8 @@ namespace sw
         /**
          * @brief 목적 @p purpose 의 기본 컨텍스트의 핸들러를 빌려 쓰는 빈 컨텍스트를 만듭니다.
          *
-         * `SerializeContext context = getDefault( purpose );` 는 등록된 핸들러 이름 표(`unordered_map`)를 통째로
-         * 복사합니다. 객체 하나당 659 ns 였고, 씬 로드는 그것을 씬 오브젝트마다 합니다(4000 개면 2.6 ms).
+         * 등록된 핸들러 이름 표를 문맥마다 통째로 복사하면 객체 하나당 659 ns 였고, 씬 로드는 그것을 씬 오브젝트마다
+         * 했습니다(4000 개면 2.6 ms).
          * 표는 만들어진 뒤 바뀌지 않으므로 복사할 이유가 없습니다. 이쪽은 표를 가리키기만 하고,
          * 필요하면 자기 표에 더 등록합니다(조회는 자기 것 먼저, 없으면 빌려 온 쪽).
          */
@@ -295,17 +295,25 @@ namespace sw
             TextWriter          _textWriter;
             TextReadFunction    _textReader;
         };
+        /** @brief 내장형이 아닌 이름 하나와 그 처리기입니다. */
+        struct NamedHandler
+        {
+            hashed_string _typeName;
+            HandlerSlot   _slot;
+        };
+        /** @brief 문맥 안에 바로 두는 이름 수입니다. 오브젝트 문맥은 핸들 형식 하나둘만 두고 오브젝트마다 서므로, 이만큼은 힙을 쓰지 않는다. */
+        static constexpr size_t kInlineNamedHandlerCount = 2;
         /**
          * @brief 내장형 처리기의 색인 표입니다. 내장형 처리기를 등록한 문맥만 갖고, 등록한 내장형만 칸을 둔다(빌려 쓰는 문맥은 비어 있다). 사본끼리 나누고 등록할 때 떼어 낸다.
-         * @details 처리기는 한 곳에만 둔다 — 내장형 이름은 이 표, 그 밖의 이름은 이름 맵(`_mapHandler`). 이름 조회는 내장형 이름을 색인으로 바꿔 표를 본다.
+         * @details 처리기는 한 곳에만 둔다 — 내장형 이름은 이 표, 그 밖의 이름은 이름 목록(`_listNamedHandler`). 이름 조회는 내장형 이름을 색인으로 바꿔 표를 본다.
          */
         struct BuiltinHandlerTable;
-        /** @brief @p typeName 의 처리기 칸입니다. 내장형이면 색인 표(없으면 만들고, 사본과 나누고 있으면 떼어 낸다), 그 밖은 이름 맵의 칸(없으면 더한다)입니다. */
+        /** @brief @p typeName 의 처리기 칸입니다. 내장형이면 색인 표(없으면 만들고, 사본과 나누고 있으면 떼어 낸다), 그 밖은 이름 목록의 칸(없으면 더한다)입니다. 다음 등록까지만 유효하다. */
         HandlerSlot& editHandlerSlot( const hashed_string& typeName );
 
     private:
-        unordered_map<hashed_string, HandlerSlot> _mapHandler; ///< 내장형이 아닌 이름의 처리기
-        shared_ptr<BuiltinHandlerTable>           _pBuiltinHandlers;
+        small_vector<NamedHandler, kInlineNamedHandlerCount> _listNamedHandler; ///< 내장형이 아닌 이름의 처리기(기본 문맥도 열몇이라 훑는다)
+        shared_ptr<BuiltinHandlerTable>                      _pBuiltinHandlers;
         /** @brief 자기 표에 없을 때 물어볼 곳입니다. 전역 내장 처리기 표(`getBuiltinContext`)라 수명은 프로그램 전체입니다. */
         const SerializeContext*     _pHandlerFallback{ nullptr };
         void*                       _pOuterInstance;

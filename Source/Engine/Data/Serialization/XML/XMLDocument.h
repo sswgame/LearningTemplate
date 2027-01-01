@@ -142,6 +142,11 @@ namespace sw
         [[nodiscard]] bool reportUnknownAttributes( span<const utf8* const> listKnown, ValidationContext& context, AcceptNameFunction pfnAlsoKnown = nullptr ) const;
         /** @brief 표에 없는 자식 원소마다 `<원소> has unknown element <이름>` 을 @p context 에 오류로 적습니다(id `Xml.UnknownElement`). 모두 알면 true 입니다. */
         [[nodiscard]] bool reportUnknownChildren( span<const utf8* const> listKnown, ValidationContext& context ) const;
+        /**
+         * @brief 이름이 @p pName 인 자식이 둘 이상이면 @p context 에 오류로 적습니다(id `Xml.RepeatedElement`). 하나 이하면 true 입니다.
+         * @details `findChild` 로 하나만 집어 읽는 자리가 함께 부른다 — 둘째 원소는 아무도 읽지 않아 조용히 버려진다.
+         */
+        [[nodiscard]] bool reportRepeatedChild( const utf8* pName, ValidationContext& context ) const;
 
         /** @brief @p pName 이 표 @p listKnown 에 있는지입니다. */
         [[nodiscard]] static bool isKnownName( const utf8* pName, span<const utf8* const> listKnown );

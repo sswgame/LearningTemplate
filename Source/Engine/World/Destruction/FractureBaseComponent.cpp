@@ -51,7 +51,7 @@ namespace sw
     static_assert( FractureBaseComponent::NetworkSync::kMaxDriveTargets == FractureSettings::kMaxPieceCount, "a fracture has at most one group per piece" );
 
     /** @brief 성능 예산이라 배포본도 바꾼다 — 언리얼 Chaos 의 파괴 예산(`p.Chaos.*` 콘솔 변수)과 같은 자리다. */
-    SW_GLOBAL_VARIABLE( int32, gv_fractureShapeWarmMicroseconds, 500, "파괴 잎 셰이프를 온전한 동안 미리 짓는 시간(us, 스레드마다 4 ms 창마다). 0 이하=처음 깨질 때 모두" );
+    SW_GLOBAL_VARIABLE( int32, gv_fractureShapeWarmMicroseconds, 500, "파괴물이 잎 셰이프를 미리 올리고 쌓인 피해를 적용하는 시간(us, 스레드마다 4 ms 창마다). 0 이하=나누지 않고 그 자리에서 모두" );
 
     /**
      * @class IFracturePhysics
@@ -100,13 +100,13 @@ namespace sw
 
     namespace
     {
-        /** @brief 온전한 파괴물의 준비(상태 세우기 · 잎 셰이프 미리 짓기)가 이 스레드에서 쓰는 창 예산이다. 파괴물이 모두 나눠 써, 파괴물이 많아도 한 창에 예산만큼만 쓴다. */
+        /** @brief 파괴물의 준비(상태 세우기 · 잎 셰이프 미리 짓기)와 쌓인 피해 적용이 이 스레드에서 쓰는 창 예산이다. 파괴물이 모두 나눠 써, 파괴물이 많아도 한 창에 예산만큼만 쓴다. */
         thread_local WindowedTimeBudget t_leafWarmBudget;
 
         struct FractureBaseComponentInternal
         {
             static constexpr float32 kAxisCount3D           = 3.0f;  ///< 세 축 배율의 평균
-            static constexpr float32 kLeafHullInset         = 0.01f; ///< 잎 셰이프를 안으로 들여 이웃 조각과 겹치지 않게 한다
+            static constexpr float32 kAnchorQueryMargin     = 0.01f; ///< 앵커 World 판정 껍질을 키우는 길이(m)다(`makeQueryShape` 가 음수 축소로 넘긴다)
             static constexpr float32 kMinPushSquared        = 1.0e-8f;
             static constexpr float32 kPushJitter            = 0.25f; ///< 흩는 방향을 조금 비튼다
             static constexpr float32 kRotationChangeEpsilon = 1.0e-7f;
@@ -200,12 +200,12 @@ namespace sw
             static float3     fromAngular( const float3& value ) { return value; }
             static float32    computeVolumeScale( float32 scale ) { return scale * scale * scale; }
 
-            /** @brief 앵커 World 판정에 쓸 잎 껍질입니다(조금 줄여 맞닿은 면은 닿지 않게). */
+            /** @brief 앵커 World 판정에 쓸 잎 껍질입니다(`kAnchorQueryMargin` 만큼 키워 바닥에 맞닿기만 한 면도 닿은 것으로 본다). */
             static PhysicsShapeDesc3D makeQueryShape( const FractureAsset& asset, uint32 leaf, float32 scale )
             {
                 PhysicsShapeDesc3D shape;
                 shape._type = PhysicsShapeType3D::ConvexHull;
-                FractureLeafShapeCacheSubsystem::Manager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, shape._listPoint );
+                FractureLeafShapeCacheSubsystem::Manager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kAnchorQueryMargin, shape._listPoint );
                 return shape;
             }
         };
@@ -223,12 +223,7 @@ namespace sw
 
             static PhysicsShapeDesc2D makeQueryShape( const FractureAsset& asset, uint32 leaf, float32 scale )
             {
-                vector<float3> listPoint;
-                FractureLeafShapeCacheSubsystem::Manager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, listPoint );
-                PhysicsShapeDesc2D shape;
-                shape._type = PhysicsShapeType2D::Polygon;
-                FractureLeafShapeCacheSubsystem::Manager::makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
-                return shape;
+                return FractureLeafShapeCacheSubsystem::Manager::makeLeafPolygon( asset, leaf, scale, -FractureBaseComponentInternal::kAnchorQueryMargin );
             }
         };
 
@@ -476,7 +471,7 @@ namespace sw
     void FractureBaseComponent::GroupBodies::warmLeafShapes()
     {
         FractureLeafShapeCacheSubsystem::Manager* pLeafShapes    = _physics != nullptr ? _physics->findLeafShapes() : nullptr;
-        const bool                                bNothingToWarm = pLeafShapes == nullptr || gv_fractureShapeWarmMicroseconds <= 0 || pLeafShapes->getPendingCount() == 0;
+        const bool                                bNothingToWarm = pLeafShapes == nullptr || gv_fractureShapeWarmMicroseconds <= 0 || pLeafShapes->isWarmFinished();
         if ( bNothingToWarm )
             return;
         FrameTimeBudget& budget = FractureBaseComponentInternal::refillWarmBudget();
@@ -487,6 +482,12 @@ namespace sw
         const uint32 createdCount = pLeafShapes->warm( budget );
         budget.stop();
         SW_PROFILE_COUNT( "GT.Scene.tick.physics.fractureWarmShapes", createdCount );
+    }
+
+    bool FractureBaseComponent::GroupBodies::isLeafShapesReady() const
+    {
+        const FractureLeafShapeCacheSubsystem::Manager* pLeafShapes = _physics != nullptr ? _physics->findLeafShapes() : nullptr;
+        return pLeafShapes == nullptr || pLeafShapes->isWarmFinished();
     }
 
     void FractureBaseComponent::GroupBodies::activate( const ObjectPose& pose, const float3& linearVelocity, const float3& angularVelocity )
@@ -1155,6 +1156,8 @@ namespace sw
 
         /** @brief 워커를 기다린 뒤 지은 것을 돌려줍니다(게임 스레드). */
         const Output& join();
+        /** @brief 워커가 끝나 `join` 이 기다리지 않으면 true 입니다. */
+        bool isReady() const { return _job.isDone(); }
         /** @brief @p asset 의 한 벌을 나눠 받습니다. 쥔 쪽이 없으면 짓기 시작합니다. */
         static shared_ptr<PieceMeshes> getOrLaunch( const shared_ptr<const FractureAsset>& asset );
 
@@ -1175,11 +1178,13 @@ namespace sw
         : _pOutput{ nullptr }
         , _job{ "FracturePieceMeshes", &PieceMeshes::build }
     {
-        _job.launch( [&asset]( shared_ptr<const FractureAsset>& outInput, Output& )
+        const auto fillInput = [&asset]( shared_ptr<const FractureAsset>& outInput, Output& )
         {
             outInput = asset;
             return true;
-        } );
+        };
+        // Low 줄이다 — Normal 줄에 넘기면 같은 프레임의 다른 합류를 돕던 게임 스레드가 이 긴 일을 집어 짓는다(`FrameJob::launchBackground`).
+        _job.launchBackgroundIfAvailable( fillInput );
     }
 
     const FractureBaseComponent::RenderUnits::PieceMeshes::Output& FractureBaseComponent::RenderUnits::PieceMeshes::join()
@@ -1260,7 +1265,8 @@ namespace sw
     /**
      * @struct FractureBaseComponent::RenderUnits::BakeJob
      * @brief 쉬는 자세의 정적 메시(슬롯마다)를 워커가 굽습니다.
-     * @details 멈춘 지 `kBakeLaunchStillFrames` 프레임에 넘기고 `kBakeAfterStillFrames` 프레임에 합류한다. 그 사이 움직이면 버린다. 바꿔 끼우는 프레임과 구운 자세는 워커가 언제 끝나든 같다.
+     * @details 멈춘 지 `kBakeLaunchStillFrames` 프레임에 넘기고 `kBakeAfterStillFrames` 프레임에 합류한다. 그때도 굽는 중이면 기다리지 않고 끝난 뒤의 프레임에 바꿔 끼운다. 그 사이 움직이면 버린다.
+     *          구운 자세는 워커가 언제 끝나든 같고, 결정적 실행은 바꿔 끼우는 프레임도 같다.
      */
     struct FractureBaseComponent::RenderUnits::BakeJob
     {
@@ -1314,6 +1320,11 @@ namespace sw
         _pieceMeshes = PieceMeshes::getOrLaunch( asset );
     }
 
+    bool FractureBaseComponent::RenderUnits::isPieceMeshesReady() const
+    {
+        return _pieceMeshes == nullptr || _pieceMeshes->isReady();
+    }
+
     void FractureBaseComponent::RenderUnits::update( GameObject& owner, const shared_ptr<const FractureAsset>& asset, GroupBodies& bodies, bool bMoved )
     {
         const bool bBaked = _bBaked == SW_TRUE;
@@ -1333,16 +1344,18 @@ namespace sw
         {
             if ( _bakeJob == nullptr )
                 _bakeJob = make_unique<BakeJob>();
-            _bakeJob->_job.launch( [&]( BakeJob::Input& outInput, BakeJob::Output& )
+            const auto fillInput = [&]( BakeJob::Input& outInput, BakeJob::Output& )
             {
                 outInput._asset    = asset;
                 outInput._listPose = _listPiecePose;
                 return true;
-            } );
+            };
+            _bakeJob->_job.launchBackgroundIfAvailable( fillInput );
         }
-        else if ( _stillFrameCount == FractureBaseComponentInternal::kBakeAfterStillFrames )
+        else if ( _stillFrameCount >= FractureBaseComponentInternal::kBakeAfterStillFrames )
         {
-            setBaked( owner, true );
+            if ( _bakeJob->_job.isDone() || FrameJob::isBackgroundAvailable() == false )
+                setBaked( owner, true );
         }
     }
 
@@ -1624,6 +1637,7 @@ namespace sw
         , _networkSync{}
         , _restoredSnapshotBytes{}
         , _pendingDamage{}
+        , _listDeferredDamage{}
         , _intactMesh{}
         , _profileReload{}
         , _dataLoads{}
@@ -1678,7 +1692,7 @@ namespace sw
     {
         PendingDamage pending;
         pending._type           = PendingDamage::Type::WorldRadial;
-        pending._worldPoint     = worldCenter;
+        pending._absolutePoint  = getManagerWorldOrigin().toAbsolute( worldCenter );
         pending._event._radius  = radius;
         pending._event._strain  = strain;
         pending._event._impulse = impulse;
@@ -1700,7 +1714,7 @@ namespace sw
         }
         PendingDamage pending;
         pending._type           = PendingDamage::Type::WorldPoint;
-        pending._worldPoint     = collision._point;
+        pending._absolutePoint  = getManagerWorldOrigin().toAbsolute( collision._point );
         pending._worldDirection = -collision._normal;
         pending._hitBody        = collision._selfBody;
         pending._event          = DestructionDamageEvent::makeImpactEvent( getProfile(), float3{}, float3{}, collision._impulse );
@@ -1743,9 +1757,13 @@ namespace sw
                 return;
         }
         processPendingEvents( physics );
-        vector<FractureGroupPose> listDrive;
-        _networkSync.takeDriveTargets( listDrive );
-        _groupBodies.applyDriveTargets( _state, listDrive, getManagerWorldOrigin() );
+        // 넘긴 사건이 있으면 자세 목표도 쌓아 둔다 — 목표의 그룹이 그 사건에서 생길 수 있고, 멈춘 덩어리의 자세는 다시 오지 않는다.
+        if ( hasPendingDamage() == false )
+        {
+            vector<FractureGroupPose> listDrive;
+            _networkSync.takeDriveTargets( listDrive );
+            _groupBodies.applyDriveTargets( _state, listDrive, getManagerWorldOrigin() );
+        }
         if ( _bFractured == SW_FALSE )
             _groupBodies.warmLeafShapes();
     }
@@ -1856,34 +1874,67 @@ namespace sw
 
     void FractureBaseComponent::processPendingEvents( ScenePhysicsSubsystem& physics )
     {
-        vector<PendingDamage> listPending;
-        if ( _pendingDamage.takeAll( listPending ) == false )
+        if ( hasPendingDamage() == false )
             return;
-        SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply" );
-        vector<DestructionDamageEvent> listEvent;
-        for ( const PendingDamage& pending : listPending )
+        // 백그라운드 워커가 없으면 미리 짓기가 끝나기를 기다려도 돌려 줄 스레드가 없다. 그 자리에서 모두 한다.
+        FrameTimeBudget& budget     = FractureBaseComponentInternal::refillWarmBudget();
+        const bool       bNoWorker  = FrameJob::isBackgroundAvailable() == false;
+        const bool       bFinishNow = budget.isUnlimited() || physics.isSyncStepRequired() || bNoWorker;
+        if ( bFinishNow == false )
         {
-            listEvent.clear();
-            if ( pending._type == PendingDamage::Type::Snapshot )
-            {
-                applySnapshotNow( physics, pending._snapshotBytes );
-                continue;
-            }
-            if ( pending._type == PendingDamage::Type::Mesh )
-            {
-                applyMeshEvent( physics, pending._event, pending._bHasGroupPose == SW_TRUE ? &pending._groupPose : nullptr );
-                continue;
-            }
-            convertWorldDamage( pending, listEvent );
-            for ( const DestructionDamageEvent& event : listEvent )
-            {
-                applyMeshEvent( physics, event );
-            }
+            if ( budget.isExhausted() || isReadyToFracture() == false )
+                return;
         }
+        SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply" );
+        budget.start();
+        // 넘긴 것이 남은 동안은 큐에서 꺼내지 않는다 — 꺼내면 큐의 상한(`kMaxPendingDamage`)이 쌓인 수를 막지 못한다.
+        if ( _listDeferredDamage.empty() || bFinishNow )
+        {
+            vector<PendingDamage> listNew;
+            (void)_pendingDamage.takeAll( listNew ); // 비었으면 넘긴 것만 적용한다
+            _listDeferredDamage.insert( _listDeferredDamage.end(), std::make_move_iterator( listNew.begin() ), std::make_move_iterator( listNew.end() ) );
+        }
+        // shortcut: 넘긴 월드 피해는 적용하는 프레임의 자세로 옮긴다. 빨리 나는 파편의 맞은 자리가 그만큼 어긋나 보이면 쌓을 때의 그룹 자세를 함께 담는다.
+        size_t appliedCount = 0;
+        while ( appliedCount < _listDeferredDamage.size() )
+        {
+            applyPending( physics, _listDeferredDamage[appliedCount++] );
+            if ( bFinishNow == false && budget.isExhausted() )
+                break;
+        }
+        _listDeferredDamage.erase( _listDeferredDamage.begin(), _listDeferredDamage.begin() + static_cast<ptrdiff_t>( appliedCount ) );
+        budget.stop();
+    }
+
+    void FractureBaseComponent::applyPending( ScenePhysicsSubsystem& physics, const PendingDamage& pending )
+    {
+        if ( pending._type == PendingDamage::Type::Snapshot )
+        {
+            applySnapshotNow( physics, pending._snapshotBytes );
+            return;
+        }
+        if ( pending._type == PendingDamage::Type::Mesh )
+        {
+            applyMeshEvent( physics, pending._event, pending._bHasGroupPose == SW_TRUE ? &pending._groupPose : nullptr );
+            return;
+        }
+        vector<DestructionDamageEvent> listEvent;
+        convertWorldDamage( pending, listEvent );
+        for ( const DestructionDamageEvent& event : listEvent )
+        {
+            applyMeshEvent( physics, event );
+        }
+    }
+
+    bool FractureBaseComponent::isReadyToFracture() const
+    {
+        // 상태가 선 뒤 바뀐 배율은 보지 않는다 — 배율이 프레임마다 바뀌는 것은 새 껍질을 기다리다 영영 깨지지 않는다. 그런 것은 깨질 때 짓는다.
+        return _bFractured == SW_TRUE || ( _groupBodies.isLeafShapesReady() && _renderUnits.isPieceMeshesReady() );
     }
 
     void FractureBaseComponent::convertWorldDamage( const PendingDamage& pending, vector<DestructionDamageEvent>& outListEvent ) const
     {
+        const float3 worldPoint = getManagerWorldOrigin().toLocal( pending._absolutePoint );
         if ( _bFractured == SW_FALSE )
         {
             // 온전하다. 오브젝트의 현재 자세(움직이는 상자일 수 있다)로 옮긴다.
@@ -1892,7 +1943,7 @@ namespace sw
                 return; // 배율 0 — 메시 공간으로 옮길 수 없다(`readWorldPose` 가 알렸다)
             const quaternion       inverseRotation = pose->_rotation.inverse();
             DestructionDamageEvent event           = pending._event;
-            event._position                        = float3::transform( pending._worldPoint - pose->_position, inverseRotation ) / pose->_scale;
+            event._position                        = float3::transform( worldPoint - pose->_position, inverseRotation ) / pose->_scale;
             event._direction                       = float3::transform( pending._worldDirection, inverseRotation );
             event._radius                          = pending._event._radius / pose->_scale;
             if ( pending._type == PendingDamage::Type::WorldPoint && pending._event._type == DestructionDamageType::Impact )
@@ -1902,10 +1953,10 @@ namespace sw
         }
         if ( pending._type == PendingDamage::Type::WorldRadial )
         {
-            _groupBodies.collectRadialEvents( _state, pending._event, pending._worldPoint, outListEvent );
+            _groupBodies.collectRadialEvents( _state, pending._event, worldPoint, outListEvent );
             return;
         }
-        const optional<DestructionDamageEvent> event = _groupBodies.makePointEvent( _state, pending._event, pending._worldPoint, pending._worldDirection, pending._hitBody );
+        const optional<DestructionDamageEvent> event = _groupBodies.makePointEvent( _state, pending._event, worldPoint, pending._worldDirection, pending._hitBody );
         if ( event.has_value() )
             outListEvent.push_back( *event );
     }
@@ -1990,7 +2041,7 @@ namespace sw
         // 배율이 상태를 시작할 때와 같으면 미리 지은 잎 셰이프를 그대로 쓴다. 남은 잎은 바디를 만들며 짓는다.
         _groupBodies.prepareLeafShapes( _pLeafShapeTable, _asset, getProfile(), pose->_scale );
         {
-            SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply.renderUnits" ); // 처음 깨질 때 한 번 — 조각 렌더 단위 만들기(미리 짓던 메시가 덜 끝났으면 기다림도 든다)
+            SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply.renderUnits" ); // 처음 깨질 때 한 번 — 조각 렌더 단위 만들기(미루지 않는 실행은 미리 짓던 메시가 덜 끝났으면 기다림도 든다)
             _renderUnits.create( owner, resolveIntactMesh(), _interiorMaterialPath.empty() ? hashed_string{} : hashed_string( _interiorMaterialPath.c_str() ) );
         }
         _bFractured = SW_TRUE;
@@ -2053,7 +2104,7 @@ namespace sw
 
     bool FractureBaseComponent::hasPendingDamage() const
     {
-        return _pendingDamage.isEmpty() == false;
+        return _listDeferredDamage.empty() == false || _pendingDamage.isEmpty() == false;
     }
 
     WorldOrigin FractureBaseComponent::getManagerWorldOrigin() const

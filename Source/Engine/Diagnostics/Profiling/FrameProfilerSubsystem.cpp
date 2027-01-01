@@ -250,6 +250,33 @@ namespace sw
         pScope->_frameCalls.fetch_add( count, std::memory_order_relaxed );
     }
 
+    void FrameProfilerSubsystem::addParallelForCounts( span<const ParallelForSiteStats> listSite )
+    {
+        if ( isEnabled() == false )
+            return;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        for ( const ParallelForSiteStats& site : listSite )
+        {
+            if ( site._siteIndex >= _listParallelForSlots.size() )
+                _listParallelForSlots.resize( static_cast<size_t>( site._siteIndex ) + 1 );
+            ParallelForSlots& slots = _listParallelForSlots[site._siteIndex];
+            if ( StringUtil::equals( slots._siteName.c_str(), site._pName ) == false )
+            {
+                StringBuilder<constant::buffer::kMax128> counterName;
+                counterName.appendFormat( "Task.CallerChunks.%#", site._pName );
+                slots._callerSlot = registerScope( counterName.c_str() );
+                counterName.clear();
+                counterName.appendFormat( "Task.WorkerChunks.%#", site._pName );
+                slots._workerSlot = registerScope( counterName.c_str() );
+                slots._siteName   = site._pName;
+            }
+            if ( site._callerChunkCount > 0 )
+                addCount( slots._callerSlot, site._callerChunkCount );
+            if ( site._workerChunkCount > 0 )
+                addCount( slots._workerSlot, site._workerChunkCount );
+        }
+    }
+
     void FrameProfilerEnableRequest::set( FrameProfilerSubsystem& profiler, bool bHeld )
     {
         profiler.getEnableCount().set( *this, bHeld );
@@ -403,6 +430,37 @@ namespace sw
             summary._idleWorkersX10   = computeIdleWorkersX10( scope._totalIdleWorkerNanos, scope._totalNanos );
             outListSummary.push_back( std::move( summary ) );
         }
+    }
+
+    void FrameProfilerSubsystem::collectLastFrameScopes( vector<FrameStatsScopeSample>& outListScope ) const
+    {
+        outListScope.clear();
+        if ( isEnabled() == false )
+            return;
+        const uint32 scopeCount = getScopeCount();
+        outListScope.reserve( scopeCount );
+        for ( uint32 slot = 0; slot < scopeCount; ++slot )
+        {
+            const utf8* const pName = findScopeName( slot );
+            const uint64      calls = getLastFrameCount( slot );
+            if ( pName == nullptr || calls == 0 )
+                continue;
+            outListScope.push_back( FrameStatsScopeSample{ pName, getLastFrameNanos( slot ), calls, getLastFrameIdleWorkerNanos( slot ) } );
+        }
+    }
+
+    void FrameProfilerSubsystem::fillFrameScopeSummary( const FrameStatsScopeSample& sample, FrameProfileScopeSummary& outRow )
+    {
+        const int64 micro        = static_cast<int64>( sample._nanos / constant::time::kNanosecondsPerMicrosecond );
+        outRow._name             = sample._pName;
+        outRow._sampledFrames    = 1;
+        outRow._avgMicro         = micro;
+        outRow._p50Micro         = micro;
+        outRow._p99Micro         = micro;
+        outRow._minMicro         = micro;
+        outRow._maxMicro         = micro;
+        outRow._callsPerFrameX10 = static_cast<int64>( sample._calls * kProfileTenthScale );
+        outRow._idleWorkersX10   = computeIdleWorkersX10( sample._idleWorkerNanos, sample._nanos );
     }
 
     void FrameProfilerSubsystem::reset()

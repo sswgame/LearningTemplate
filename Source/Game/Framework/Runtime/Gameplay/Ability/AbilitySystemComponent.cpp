@@ -72,19 +72,19 @@ namespace sw
         , _effectLog{}
         , _listLockDepth{ 0 }
         , _blockedHealthDecreaseCount{ 0 }
+        , _time{ 0.0f }
         , _pExecutingContext{ nullptr }
         , _listModifierScratch{}
         , _bHasPendingRemoval{ SW_FALSE }
         , _bRefreshingOngoingTags{ SW_FALSE }
         , _bRestoringState{ SW_FALSE }
         , _bWantsTick{ SW_FALSE }
-        , _bManualTime{ SW_FALSE }
         , _restore{}
         , _healthAttribute{ CombatAttributes::health() } // 프레임워크 공용 어트리뷰트 세트의 이름(엔진 상수) — 다른 세트를 쓰는 데이터가 덮는다
         , _maxHealthAttribute{ CombatAttributes::maxHealth() }
         , _bShowDamageNumbers{ SW_FALSE }
         , _bTimeCatchUp{ SW_TRUE }
-        , _time{ 0.0f }
+        , _bManualTime{ SW_FALSE }
     {
         // 결정: 태그가 바뀌는 길(이펙트 · 어빌리티 · 이펙트 없이 붙인 태그)은 여럿이지만 알림은 집합 하나에서 나온다 — 걸린 동안의 조건과
         // 태그로 발동하는 어빌리티는 그 알림 하나에 건다. 소멸자의 `unregisterAllChanged` 가 함께 푼다.
@@ -102,6 +102,14 @@ namespace sw
         clearAllAbilities();
         _effects.clear();
         _attributes.clear();
+    }
+
+    bool AbilitySystemComponent::setInitialAbilitySet( const CatalogKey<AbilitySetDef>& setID )
+    {
+        if ( hasBegunPlay() )
+            return false;
+        _abilitySetID = setID;
+        return true;
     }
 
     void AbilitySystemComponent::onBeginPlay()
@@ -1385,7 +1393,7 @@ namespace sw
         // 결정: 무적이 체력 내림을 막은 피격은 맞은 것이 아니므로 즉시 큐(피격 섬광 · 소리)를 내지 않는다 — 언리얼 Lyra 의 `Gameplay.DamageImmunity` 가 이펙트를 막아 큐도 안 나가는 것과 같은 결과다.
         if ( _blockedHealthDecreaseCount != blockedBefore )
             return;
-        dispatchCues( spec, AbilityCuePhase::Executed, totalMagnitude );
+        dispatchCues( spec, ActiveEffectHandle{}, AbilityCuePhase::Executed, totalMagnitude );
     }
 
     void AbilitySystemComponent::applyModifierToBase( const EvaluatedModifier& modifier, float32 stackScale, const AbilityEffectSpec& spec )
@@ -1445,7 +1453,7 @@ namespace sw
                     pExisting->_duration = spec.computeDuration();
                     pExisting->_remaining.start( pExisting->_duration );
                 }
-                dispatchCues( pExisting->_spec, AbilityCuePhase::Added, static_cast<float32>( pExisting->_stackCount ) );
+                dispatchCues( pExisting->_spec, pExisting->_handle, AbilityCuePhase::Added, static_cast<float32>( pExisting->_stackCount ) );
                 return pExisting->_handle;
             }
         }
@@ -1474,7 +1482,7 @@ namespace sw
 
         if ( activeEffect._bInhibited == SW_FALSE )
             addActiveEffectGrants( activeEffect );
-        dispatchCues( activeEffect._spec, AbilityCuePhase::Added, 1.0f );
+        dispatchCues( activeEffect._spec, activeEffect._handle, AbilityCuePhase::Added, 1.0f );
 
         const bool bExecuteNow = def.isPeriodic() && def._bExecutePeriodicOnApplication == SW_TRUE && activeEffect._bPendingRemove == SW_FALSE &&
                                  activeEffect._bInhibited == SW_FALSE;
@@ -1494,7 +1502,7 @@ namespace sw
         // 멈춘 이펙트는 이미 뗐다.
         if ( activeEffect._bInhibited == SW_FALSE )
             removeActiveEffectGrants( activeEffect );
-        dispatchCues( activeEffect._spec, AbilityCuePhase::Removed, 0.0f );
+        dispatchCues( activeEffect._spec, activeEffect._handle, AbilityCuePhase::Removed, 0.0f );
         refreshTickEnabled();
         _events.broadcastEffectRemoved( activeEffect );
     }
@@ -1586,7 +1594,7 @@ namespace sw
         } );
     }
 
-    void AbilitySystemComponent::dispatchCues( const AbilityEffectSpec& spec, AbilityCuePhase phase, float32 magnitude )
+    void AbilitySystemComponent::dispatchCues( const AbilityEffectSpec& spec, ActiveEffectHandle effect, AbilityCuePhase phase, float32 magnitude )
     {
         const TagContainer& cueTags = spec._pDef->_cueTags;
         if ( cueTags.getTagCount() == 0 )
@@ -1602,11 +1610,11 @@ namespace sw
             cueEvent._magnitude  = magnitude;
             cueEvent._phase      = phase;
             _events.broadcastCue( cueEvent );
-            playCueDef( cueTag, phase );
+            playCueDef( cueTag, effect, phase );
         }
     }
 
-    void AbilitySystemComponent::playCueDef( TagID cueTag, AbilityCuePhase phase ) const
+    void AbilitySystemComponent::playCueDef( TagID cueTag, ActiveEffectHandle effect, AbilityCuePhase phase ) const
     {
         // 연출은 클라이언트 전용 창구가 낸다 — 전용 서버는 창구가 없어 큐를 내기만 하고 그리지 · 소리 내지 않는다.
         IAbilityCueSink* const pCueSink = GameInstanceSubsystem::findSubsystem<IAbilityCueSink>();
@@ -1615,17 +1623,18 @@ namespace sw
         // 결정: 큐 태그 → 연출은 데이터(카탈로그의 `<AbilityCue>`)가 정한다. 큐를 내는 길은 이 함수 하나라 즉시 · 주기 · 걸림 · 해제가 모두 같은 표를 본다.
         const AbilityCatalog* pCatalog = findCatalog();
         const AbilityCueDef*  pCueDef  = pCatalog != nullptr ? pCatalog->findCue( cueTag ) : nullptr;
-        const bool            bShows   = pCueDef != nullptr && ( phase != AbilityCuePhase::Removed || pCueDef->_bOnRemoved == SW_TRUE );
-        if ( bShows == false )
+        if ( pCueDef == nullptr )
             return;
         const GameObject&        owner    = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
         // 자리는 지금 읽는다(자기 오브젝트라 이 워커가 읽어도 된다). 스폰 · 소리는 창구가 게임 스레드의 틱 뒤에 한다.
-        const SceneComponent* pRoot    = owner.getPrimarySceneComponent();
-        const float3          position = ( pRoot != nullptr ? pRoot->getWorldPosition() : float3{} ) + pCueDef->_offset;
-        pCueSink->presentCue( *pManager, *pCueDef, position );
+        const AbilityCueTarget target{ owner.getHandle(), owner.findWorldPosition().value_or( float3{} ), effect };
+        if ( phase == AbilityCuePhase::Removed )
+            pCueSink->stopCue( *pManager, *pCueDef, target );
+        else
+            pCueSink->presentCue( *pManager, *pCueDef, target );
     }
 
     void AbilitySystemComponent::serializeState( StateIO& io )
@@ -1894,7 +1903,7 @@ namespace sw
                 refreshTickEnabled();
                 if ( activeEffect._bInhibited == SW_FALSE )
                     addActiveEffectGrants( activeEffect );
-                dispatchCues( activeEffect._spec, AbilityCuePhase::Added, static_cast<float32>( activeEffect._stackCount ) );
+                dispatchCues( activeEffect._spec, activeEffect._handle, AbilityCuePhase::Added, static_cast<float32>( activeEffect._stackCount ) );
             }
             refreshOngoingTagRequirements();
 

@@ -18,22 +18,40 @@
 
 namespace sw
 {
+    class FlagName;
     class GameFlags;
     class GameObject;
+    class GameObjectManager;
+    class GameplayContext;
     class TagContainer;
+    struct IGameFlagsOwner;
 
-    /** @brief 조건이 읽는 월드 플래그입니다. */
+    /** @brief 조건이 읽는 월드 플래그입니다. 자기 표를 든 실행기는 그 표를 넣고(`GameFlags::makeContext`, 채울 문맥이 따로 있으면 칸에 바로), 씬의 플래그는 `GameConditions::fillFlags` 가 채운다. */
     struct GameFlagsContextKey
     {
         using Type                      = const GameFlags;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "FLAG" );
     };
 
-    /** @brief 동작이 쓰는 월드 플래그입니다. 읽기 칸과 나눈 것은 스케줄처럼 읽기만 빌린 실행기가 있어서입니다. */
+    /** @brief 동작이 쓰는 월드 플래그입니다. 이 칸이 없으면 어느 범위의 플래그도 쓰지 못한다(읽기만 빌린 스케줄 · 넷 클라이언트의 월드). */
     struct GameFlagsWriteContextKey
     {
         using Type                      = GameFlags;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "FLGW" );
+    };
+
+    /** @brief 파티 · 플레이어 몫의 플래그를 찾을 소유자입니다. 없으면 플래그를 `GameFlagsContextKey` 의 표에서 바로 읽는다. */
+    struct FlagOwnerContextKey
+    {
+        using Type                      = IGameFlagsOwner;
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "FLOW" );
+    };
+
+    /** @brief 파티 · 플레이어 몫의 플래그가 누구의 것인지입니다(폰이나 조종자 오브젝트). 없으면 월드 플래그만 읽고 쓴다. */
+    struct FlagSubjectContextKey
+    {
+        using Type                      = const GameObject;
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "FLSB" );
     };
 
     /** @brief 조건을 묻는 주체의 태그입니다(NPC · 캐릭터). */
@@ -134,5 +152,14 @@ namespace sw
     {
         /** @brief 확률 조건의 씨앗을 만듭니다. 같은 두 값이면 같은 씨앗입니다. 스케줄은 (날, 키), 행동 트리 · 대화는 (진행 번호, 노드)를 넘깁니다. */
         [[nodiscard]] static uint32 makeSeed( int32 first, int32 second );
+
+        /** @brief 씬 @p pManager 의 플래그를 읽는 칸을 채웁니다. 파티 · 플레이어 플래그는 @p pSubject(없으면 월드 플래그만)의 몫이고, 문맥보다 오래 살아야 합니다. */
+        static void fillFlags( const GameObjectManager* pManager, const GameObject* pSubject, GameplayContext& outContext );
+        /** @brief `fillFlags` 에 쓰는 칸을 더합니다. 넷 클라이언트의 월드면 쓰는 칸을 비워 `flag.set` · `flag.add` 가 실패합니다(플래그는 서버가 정한다). */
+        static void fillWritableFlags( const GameObjectManager* pManager, const GameObject* pSubject, GameplayContext& outContext );
+        /** @brief @p flag 를 읽을 표입니다. 문맥에 플래그가 없거나 주체의 몫이 없으면(플레이어가 아니다) nullptr 이고, 주체 없이 파티 · 플레이어 플래그를 물으면 오류(`GameConditions.FlagWithoutSubject`)도 남깁니다. */
+        [[nodiscard]] static const GameFlags* findFlags( const GameplayContext& context, const FlagName& flag );
+        /** @brief @p flag 를 쓸 표입니다. 쓸 수 없는 문맥이거나 주체의 몫이 없으면 nullptr 입니다. 주체가 없을 때의 오류는 `findFlags` 와 같습니다. */
+        [[nodiscard]] static GameFlags* findWritableFlags( const GameplayContext& context, const FlagName& flag );
     };
 } // namespace sw

@@ -53,8 +53,6 @@ namespace sw::editor
 
         MeshPreviewPanel();
 
-        const utf8* getPanelTitle() const override { return "Mesh Preview"; }
-
         /** @brief 미리보기 메시의 LOD 0 정점 수입니다. 아직 읽는 중이거나 읽지 못했거나 씬이 없으면 false 입니다(감시 값 `Editor.MeshPreviewVertexCount`). */
         [[nodiscard]] bool tryGetPreviewVertexCount( uint32& outCount ) const;
         /** @brief 미리보기 메시가 지금 그리는 LOD 단계입니다. 없으면 false 입니다(감시 값 `Editor.MeshPreviewDrawnLOD`). */
@@ -93,7 +91,7 @@ namespace sw::editor
         MeshPreviewViewModel::GroomState _groomState; ///< 프레임마다 다시 채운다(그룸 문서일 때 그린다)
     };
 
-    SW_EDITOR_PANEL( MeshPreviewPanel, MeshPreviewPanel::kPanelID, EditorPanelCategory::Tool, MeshPreview );
+    SW_EDITOR_PANEL( MeshPreviewPanel, "Mesh Preview", "Shows a mesh with its levels of detail and materials", EditorPanelCategory::Rendering, 210, SW_EDITOR_ICON_NAME( "Cube" ) );
     SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewVertexCount, "Editor.MeshPreviewVertexCount",
                                "LOD 0 vertices of the mesh in the Mesh Preview panel (fails while the panel is closed, has no preview scene or the mesh is not read yet)",
                                MeshPreviewPanel, &MeshPreviewPanel::tryGetPreviewVertexCount, Simulation );

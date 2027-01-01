@@ -170,6 +170,21 @@ SW_TEST_CASE( CameraPresetViewModelTest, ViewIsAddedToAPresetWithoutOne )
     SW_EXPECT_NEAR( 2.0f, model.getCatalog().getAt( Util::kBare )._view._offset._y, Util::kTolerance );
 }
 
+/** @brief [CameraPresetViewModelTest] 기준 키를 미리보기 대상(1.8 m)의 절반으로 적으면 피벗 높이와 거리가 두 배가 된다 */
+SW_TEST_CASE( CameraPresetViewModelTest, ReferenceHeightScalesThePreview )
+{
+    using Util = CameraPresetViewModelTestUtil;
+    const float2 imageSize{ 1280.0f, 720.0f };
+    CommandStack          modelStack{ Util::kStackLimit };
+    CameraPresetViewModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( Util::kPresetXML ) );
+    SW_REQUIRE_TRUE( model.setViewNumber( XMLFields::getFieldAttributeName( &CameraViewDef::_referenceHeight ), 0.9f ) );
+    CameraPresetViewModel::ViewportPose pose;
+    SW_REQUIRE_TRUE( model.takeViewportPose( imageSize, pose ) );
+    SW_EXPECT_NEAR( Util::kFocusHeight + 3.0f, pose._position._y, 1.0e-2f );
+    SW_EXPECT_NEAR( 400.0f, Util::computeRangeSquared( pose ), 1.0e-1f );
+}
+
 /** @brief [CameraPresetViewModelTest] 고치지 않고 Enter 만 친 칸(보인 자리로 잘린 값)은 편집이 아니고, 다른 값은 편집이다 */
 SW_TEST_CASE( CameraPresetViewModelTest, EnterWithoutTypingIsNotAnEdit )
 {

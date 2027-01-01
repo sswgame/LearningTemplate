@@ -120,11 +120,11 @@ namespace sw
         int32 _hitCount{ 1 };
         PROPERTY( Category = "Hunt", DisplayName = "Carcass Body", Tooltip = "Hunt: object with a Western Carcass component that turns on where this animal stands when it is hunted; needed only when the western catalog hauls carcasses (<Haul>)" )
         GameObjectHandle _carcassBody{};
-        PROPERTY( Category = "Deed", DisplayName = "Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Deed", DisplayName = "Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _reach{ 2.5f };
         PROPERTY( Category = "Fright", DisplayName = "Fright", Min = 0, Max = 1, Tooltip = "How hard doing this deed frightens horses within the fright range (gunshots, crimes); 0 frightens none" )
         float32 _fright{ 0.0f };
-        PROPERTY( Category = "Fright", DisplayName = "Fright Range", Min = 0, Units = m )
+        PROPERTY( Category = "Fright", DisplayName = "Fright Range", Min = 0, Units = m, Meta = "Shape=None" )
         float32 _frightRange{ 0.0f };
         PROPERTY( RuntimeState, Category = "Deed", DisplayName = "Use Count", Tooltip = "Runtime" )
         int32 _useCount{ 0 };

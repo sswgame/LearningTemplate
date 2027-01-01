@@ -210,7 +210,7 @@ namespace sw
         void applyPendingActuators( GameObjectManager& manager );
         void applyActuator( GameObjectManager& manager, int32 node );
         /**
-         * @brief `Flag` 노드의 플래그를 씬의 열린 월드 플래그(`IGameFlagsOwner::findOpen`)에 맞춥니다. 틱 밖 · 틱 뒤(게임 스레드)에서 부른다.
+         * @brief `Flag` 노드의 플래그를 씬의 월드 플래그에 맞춥니다(`IGameFlagsOwner::findWritableOwner` — 넷 클라이언트는 쓰지 않는다). 틱 밖 · 틱 뒤(게임 스레드)에서 부른다.
          * @details 플래그 주인이 없으면 쓰지 않는다. @p bReportMissingOwner 이면 그때 오류를 한 번(다시 지을 때까지) 남긴다 — 시작 · 복원은 판 상태가 아직 열리기 전일 수 있어 틱에서만 알린다.
          */
         void applyFlags( const GameObjectManager& manager, bool bReportMissingOwner );

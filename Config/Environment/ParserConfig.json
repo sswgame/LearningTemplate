@@ -41,6 +41,9 @@
         "check_skip_paths": [
             "/Test/Unit/",
             "/Test/Framework/"
+        ],
+        "dev_state_exempt_paths": [
+            "/Source/Core/"
         ]
     },
     "tuning": {

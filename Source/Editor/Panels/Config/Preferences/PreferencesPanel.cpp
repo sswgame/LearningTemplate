@@ -4,7 +4,7 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Base/Commands/EditorCommandInfo.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
@@ -118,7 +118,6 @@ namespace sw::editor
         _model.recordEdited( label.view() );
     }
 
-    SW_EDITOR_PANEL( PreferencesPanel, PreferencesPanel::kPanelID, EditorPanelCategory::Tool, Preferences );
-    SW_EDITOR_REGISTER( EditorCommandRegistration, EditorPreferences,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<PreferencesPanel>>( "editor.preferences" ) );
+    SW_EDITOR_PANEL( PreferencesPanel, "Preferences", "Opens the editor preferences window", EditorPanelCategory::Config, 400,
+                     EditorCommandInfo( "Panel", SW_EDITOR_ICON_NAME( "Settings" ) ).inMenu( EditorMenuType::Edit, 2210 ) );
 } // namespace sw::editor

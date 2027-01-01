@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Diagnostics/NanDiagnostic.h"
-#include "Core/Math/DualQuaternion.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -72,9 +71,8 @@ namespace sw
         struct GPUSceneBuilderInternal
         {
             /**
-             * @brief 팔레트 한 벌(과 모프 가중치)을 @p entry 가 정한 자리에 씁니다. 병렬 본문입니다 — 원본은 읽기만 하고 제 항목의 행 · 가중치 · 원본 칸에만 씁니다.
-             * @details 선형이면 행 벡터 4x4 의 0, 1, 2번 열이다. 셰이더는 dot( float4( p, 1 ), 열 ) 로 옮긴다(mesh_skin.hlsl). 듀얼 쿼터니언이면 본 하나가
-             *          실수부 · 허수부 · 스케일(xyz) 세 행이다 — 행렬을 `스케일 * 회전 * 이동` 으로 나눠 싣고, 셰이더가 스케일을 따로 섞어 회전 앞에 곱한다.
+             * @brief 포즈 한 벌(과 모프 가중치)을 @p entry 가 정한 자리에 씁니다. 병렬 본문입니다 — 원본은 읽기만 하고 제 항목의 행 · 가중치 · 원본 칸에만 씁니다.
+             * @details 본 하나가 모델 공간 행렬(행 벡터 4x4)의 0, 1, 2번 열이다. 역 바인드 곱과 듀얼 쿼터니언 분해는 컴퓨트(skin_palette.hlsl)가 한다.
              *          모프 가중치는 [0, 1] 로 제한해 싣는다.
              */
             static void fillPalette( const GPUSkinPalette& entry, GPUSkinPaletteCollector::PaletteSource& source, float4* pRow, float32* pWeight )
@@ -88,28 +86,14 @@ namespace sw
                     }
                 }
                 float4* pTarget = pRow + entry._firstRow;
-                if ( entry._bDualQuaternion == SW_TRUE )
+                for ( const float4x4& matrix : *source._pListModel )
                 {
-                    for ( const float4x4& matrix : *source._pListPalette )
-                    {
-                        float3               scale{};
-                        const DualQuaternion bone = DualQuaternion::fromMatrix( matrix, scale );
-                        *pTarget++                = float4{ bone._real._x, bone._real._y, bone._real._z, bone._real._w };
-                        *pTarget++                = float4{ bone._dual._x, bone._dual._y, bone._dual._z, bone._dual._w };
-                        *pTarget++                = float4{ scale._x, scale._y, scale._z, 0.0f };
-                    }
-                }
-                else
-                {
-                    for ( const float4x4& matrix : *source._pListPalette )
-                    {
-                        *pTarget++ = matrix.getColumn( 0 );
-                        *pTarget++ = matrix.getColumn( 1 );
-                        *pTarget++ = matrix.getColumn( 2 );
-                    }
+                    *pTarget++ = matrix.getColumn( 0 );
+                    *pTarget++ = matrix.getColumn( 1 );
+                    *pTarget++ = matrix.getColumn( 2 );
                 }
 #if defined( SW_DO_CHECKS )
-                // GPU 로 가기 전 마지막 자리 — 실은 행을 한 번에 훑는다(듀얼 쿼터니언 변환이 낸 NaN 도 여기서 걸린다). 로그는 부른 스레드가 항목 차례로 남긴다.
+                // GPU 로 가기 전 마지막 자리 — 실은 행을 한 번에 훑는다(곱하는 역 바인드는 `MeshRenderData` 가 올릴 때 본다). 로그는 부른 스레드가 항목 차례로 남긴다.
                 source._nonFiniteRow = NanDiagnostic::findFirstNonFinite( pRow + entry._firstRow, static_cast<size_t>( entry._boneCount ) * 3 );
 #endif
             }
@@ -234,7 +218,7 @@ namespace sw
             entry._lodIndex        = source._lodIndex;
             entry._bOptional       = source._bOptional;
             entry._firstRow        = rowCount;
-            entry._boneCount       = static_cast<uint32>( source._pListPalette->size() );
+            entry._boneCount       = static_cast<uint32>( source._pListModel->size() );
             if ( source._pListMorphWeight != nullptr && source._pListMorphWeight->empty() == false )
             {
                 entry._firstMorphWeight = weightCount;
@@ -286,8 +270,8 @@ namespace sw
                 continue;
             // 셰이더는 NaN 정점을 조용히 버린다.
             const hashed_string owner = source._pOwner != nullptr ? source._pOwner->getOwnerName() : hashed_string{};
-            SW_LOG_ERROR_ONCE_FOR_ID( "GPUSkinPalette.NonFiniteUpload", owner.view(), "Skin palette of '%#' uploads a non-finite row for bone %# (%#) - the skinned mesh disappears or explodes",
-                                      source._pOwner != nullptr ? owner.c_str() : "crowd bucket", source._nonFiniteRow / 3, _pJobEntry[index]._bDualQuaternion == SW_TRUE ? "dual quaternion" : "linear" );
+            SW_LOG_ERROR_ONCE_FOR_ID( "GPUSkinPalette.NonFiniteUpload", owner.view(), "Skin palette of '%#' uploads a non-finite row for bone %# - the skinned mesh disappears or explodes",
+                                      source._pOwner != nullptr ? owner.c_str() : "crowd bucket", source._nonFiniteRow / 3 );
         }
 #endif
         _listFillSource.clear(); // 메시 소유권을 프레임 너머로 잡지 않는다
@@ -306,14 +290,14 @@ namespace sw
         // 원본 모으기는 직렬(등록 차례가 항목 차례다), 행 채우기는 `publish` 가 워커에 넘긴다.
         _listSource.clear();
         // 레벨(평가 순서)이 아니라 등록된 유닛 전부를 본다. 유닛 하나가 빠지면(시체를 정리함) 레벨은 다음 평가까지 비어 있어, 레벨로 모으면
-        // 그 프레임의 모든 스킨드 메시가 팔레트 없이(단위 행렬이며 바인드 포즈) 한 번 그려진다.
+        // 그 프레임의 모든 스킨드 메시가 포즈 없이(바인드 포즈) 한 번 그려진다.
         for ( const SkeletalMeshComponent* pSkeletalMesh : animation.getSkeletalMeshes() )
         {
             // 자기 칸을 그리는 유닛만 자기 팔레트를 싣는다 — 군중 묶음과 나누는 유닛은 묶음의 칸을, VAT 유닛 · 스킨 없는 유닛은 칸 없이 그린다(`getSkinSlot` 과 같은 규칙).
             const uint32 skinSlot = pSkeletalMesh->getSkinSlot();
             if ( skinSlot == AnimationSkinAllocation::kNone || skinSlot != pSkeletalMesh->getOwnSkinSlot() )
                 continue;
-            _listSource.push_back( PaletteSource{ pSkeletalMesh->getMesh(), &pSkeletalMesh->getSkinPalette(), &pSkeletalMesh->getMorphWeights(), pSkeletalMesh,
+            _listSource.push_back( PaletteSource{ pSkeletalMesh->getMesh(), &pSkeletalMesh->getModelSpaceTransforms(), &pSkeletalMesh->getMorphWeights(), pSkeletalMesh,
                                                   pSkeletalMesh->getOwnSkinSlotKey(), pSkeletalMesh->getLODIndex(), pSkeletalMesh->getSkinningMethod(),
                                                   pSkeletalMesh->isSkinResultOptional() ? SW_TRUE : SW_FALSE } );
         }
@@ -323,7 +307,7 @@ namespace sw
             if ( bucket->getReferenceCount() > 0 && bucket->getMesh() != nullptr )
             {
                 // 멤버마다 단계가 다르다 — 모든 단계. 방식은 열쇠라 멤버가 같다
-                _listSource.push_back( PaletteSource{ bucket->getMesh(), &bucket->getSkinPalette(), nullptr, nullptr, bucket->getSkinSlotKey(), constant::InvalidIndex::kUint32,
+                _listSource.push_back( PaletteSource{ bucket->getMesh(), &bucket->getModelSpaceTransforms(), nullptr, nullptr, bucket->getSkinSlotKey(), constant::InvalidIndex::kUint32,
                                                       bucket->getSkinningMethod() } );
             }
         }
@@ -406,8 +390,7 @@ namespace sw
             // 후보 번호는 레지스트리 칸 번호다 — 실리지 않은 칸(빈 칸 · 숨김 · 준비 안 된 머티리얼)은 구멍이라 건너뛴다.
             if ( isCandidateIncluded( instanceIndex ) == false )
                 continue;
-            const bool bTransparent = static_cast<BlendMode>( _listScratchCandidate[instanceIndex]._blendMode ) == BlendMode::Transparent;
-            ( bTransparent ? _listScratchTransparentIndex : _listScratchOpaqueIndex ).push_back( instanceIndex );
+            ( _listScratchCandidate[instanceIndex].isTransparent() ? _listScratchTransparentIndex : _listScratchOpaqueIndex ).push_back( instanceIndex );
         }
 
         // 키는 후보마다 독립이고 후보 · 머티리얼 · 메시를 저마다 역참조해(캐시 미스) 나누기에서 가장 크다. 워커가 나눠 채운다.
@@ -451,32 +434,10 @@ namespace sw
             TaskSubsystem::parallelSort( EngineThreadAccess::findTaskPool(), _listScratchOpaqueEntry, _listScratchMergeEntry, kSortRunLength, []( const SortEntry& entryA, const SortEntry& entryB )
             { return SortEntry::isDrawnBefore( entryA, entryB ); } );
         }
-        // 값으로 갈리지 않아 순위가 가른 이웃의 주소를 적는다. 같은 값의 다른 주소는 정렬 뒤 이웃해 있으므로 이웃만 보면 모두 잡힌다.
         _uniqueRankTieAddress.clear();
         for ( size_t entryIndex = 1; entryIndex < _listScratchOpaqueEntry.size(); ++entryIndex )
         {
-            const SortKey& keyA = _listScratchOpaqueEntry[entryIndex - 1]._key;
-            const SortKey& keyB = _listScratchOpaqueEntry[entryIndex]._key;
-            if ( keyA.compareDrawOrder( keyB ) != 0 )
-                continue;
-            const void* pAddressA = keyA._pInstance;
-            const void* pAddressB = keyB._pInstance;
-            if ( keyA._pMaterial != keyB._pMaterial )
-            {
-                pAddressA = keyA._pMaterial;
-                pAddressB = keyB._pMaterial;
-            }
-            else if ( keyA._pMesh != keyB._pMesh )
-            {
-                pAddressA = keyA._pMesh;
-                pAddressB = keyB._pMesh;
-            }
-            else if ( keyA._pInstance == keyB._pInstance )
-            {
-                continue; // 같은 키(한 배치)
-            }
-            _uniqueRankTieAddress.insert( pAddressA );
-            _uniqueRankTieAddress.insert( pAddressB );
+            appendRankTieAddress( _listScratchOpaqueEntry[entryIndex - 1]._key, _listScratchOpaqueEntry[entryIndex]._key );
         }
         // 배치 방출은 불투명과 투명이 같은 함수를 쓰고, 그 함수는 후보 인덱스 배열을 받는다. 그래서 정렬된 항목에서 인덱스만 뽑아 둔다.
         _bPartitionStale = SW_FALSE;
@@ -485,6 +446,30 @@ namespace sw
         {
             _listScratchOpaqueIndex[entryIndex] = _listScratchOpaqueEntry[entryIndex]._sourceIndex;
         }
+    }
+
+    void GPUSceneBuilder::appendRankTieAddress( const SortKey& keyA, const SortKey& keyB )
+    {
+        if ( keyA.compareDrawOrder( keyB ) != 0 )
+            return;
+        const void* pAddressA = keyA._pInstance;
+        const void* pAddressB = keyB._pInstance;
+        if ( keyA._pMaterial != keyB._pMaterial )
+        {
+            pAddressA = keyA._pMaterial;
+            pAddressB = keyB._pMaterial;
+        }
+        else if ( keyA._pMesh != keyB._pMesh )
+        {
+            pAddressA = keyA._pMesh;
+            pAddressB = keyB._pMesh;
+        }
+        else if ( keyA._pInstance == keyB._pInstance )
+        {
+            return; // 같은 키(한 배치)
+        }
+        _uniqueRankTieAddress.insert( pAddressA );
+        _uniqueRankTieAddress.insert( pAddressB );
     }
 
     bool GPUSceneBuilder::swapSingleInstanceBatchMeshes()
@@ -576,35 +561,35 @@ namespace sw
     void GPUSceneBuilder::applyBatchKeyMaterial( SortKey& inoutKey )
     {
         // 합치기가 켜져 있으면 같은 퍼뮤테이션은 머티리얼과 인스턴스가 달라도 한 키다. 파라미터는 원소 인덱스로 읽는다.
-        Material* const pKeyMaterial = batchKeyMaterial( inoutKey._pMaterial, inoutKey._permutationHash );
-        if ( pKeyMaterial == inoutKey._pMaterial )
-            return;
-        inoutKey._pMaterial     = pKeyMaterial;
-        inoutKey._materialOrder = pKeyMaterial != nullptr ? pKeyMaterial->getAssetIDHash() : 0u;
+        // 대표는 주소로만 견준다. 구성원 고치기만 이어지면 대표를 정한 머티리얼이 이미 해제됐을 수 있어 역참조하지 않는다.
+        inoutKey._pMaterial = batchKeyMaterial( inoutKey._pMaterial, inoutKey._permutationHash );
     }
 
     GPUSceneBuilder::SortKey GPUSceneBuilder::makeCandidateSortKey( const DrawCandidate& candidate, bool bMergeAcrossMaterials )
     {
         Material* const pMaterial = candidate._material.get();
+        // 합치기가 켜져 있으면 머티리얼은 차례를 가르지 않는다 — 차례는 퍼뮤테이션을 먼저 견주고 같은 퍼뮤테이션은 대표가 하나다.
+        const bool bOrderByMaterial = bMergeAcrossMaterials == false && pMaterial != nullptr;
         return SortKey{ candidate._mesh.get(),
                         candidate._sectionFirstIndex,
                         candidate._sectionIndexCount,
                         pMaterial,
                         bMergeAcrossMaterials ? nullptr : candidate._instance.get(),
+                        candidate._lodContentID.getKey(),
                         candidate._permutationHash,
                         candidate._bReverseCulling,
                         candidate._bStaticShadowCaster,
                         pMaterial != nullptr ? pMaterial->getOpaqueDrawOrder() : OpaqueDrawOrder::Ordinary,
                         getCandidateRenderQueue( candidate ),
-                        pMaterial != nullptr ? pMaterial->getAssetIDHash() : 0u,
+                        bOrderByMaterial ? pMaterial->getAssetIDHash() : 0u,
                         candidate._mesh != nullptr ? candidate._mesh->getSourceAssetHash() : 0u };
     }
 
-    void GPUSceneBuilder::appendDirtySlot( uint32 slot, bool& inoutbTooManyRuns )
+    void GPUSceneBuilder::appendDirtySlots( span<const uint32> listSlot, bool& inoutbTooManyRuns )
     {
         if ( inoutbTooManyRuns )
             return;
-        if ( GPUInstanceDirtyRange::appendSlot( _snapshot._listDirtyInstanceRange, slot, GPUInstanceDirtyRange::kMaxRunCount ) == false )
+        if ( GPUInstanceDirtyRange::appendSlots( _snapshot._listDirtyInstanceRange, listSlot, GPUInstanceDirtyRange::kMaxRunCount ) == false )
             inoutbTooManyRuns = true;
     }
 
@@ -623,7 +608,10 @@ namespace sw
             return false;
         const vector<GPUInstance>& listPrevious = *pListPrevious;
 
-        // 1) 확인 — 여기서는 아무것도 고치지 않는다(실패하면 부르는 쪽이 다시 나눈다). 빠지는 후보는 지난 불투명 차례에 있어야 하고, 들어가는 후보는 같은 키의 배치가 있어야 한다.
+        // 1) 확인 — 여기서는 아무것도 고치지 않는다(실패하면 부르는 쪽이 다시 나눈다). 빠지는 후보는 지난 배치에 있어야 하고, 들어가는 후보는 실린 칸이어야 한다.
+        // 투명 칸은 표시만 한다. 꼬리의 차례는 깊이 순이라 4 가 통째로 다시 방출한다.
+        // 배치 차례가 달라질 수 있는 변화(순위로 갈린 주소가 드나듦 · 배치가 빔 · 새 배치)는 표시해 두고 3 에서 배치만 다시 줄 세운다.
+        bool bReorder = false;
         _membershipPatch.reset( candidateCount );
         _listScratchBatchCount.resize( opaqueBatchCount );
         const vector<GPUMeshBatch>& listBatchBefore = _snapshot.getAllBatches();
@@ -633,9 +621,15 @@ namespace sw
         }
         for ( const uint32 candidateIndex : _listMembershipLeave )
         {
-            const uint32 batchIndex   = candidateIndex < listPrevious.size() ? listPrevious[candidateIndex]._meshBatchIndex : GPUSceneSlotBuffer::kHoleBatchIndex;
-            const bool   bNoBatchLeft = batchIndex >= opaqueBatchCount || _listScratchBatchCount[batchIndex] == 0u;
-            if ( bNoBatchLeft || isRankTieKey( _opaqueBatchKey[batchIndex] ) )
+            const uint32 batchIndex = candidateIndex < listPrevious.size() ? listPrevious[candidateIndex]._meshBatchIndex : GPUSceneSlotBuffer::kHoleBatchIndex;
+            if ( batchIndex >= listBatchBefore.size() )
+                return false;
+            if ( batchIndex >= opaqueBatchCount )
+            {
+                _membershipPatch.markTransparent( candidateIndex, GPUBatchMemberFlag::Leave );
+                continue;
+            }
+            if ( _listScratchBatchCount[batchIndex] == 0u )
                 return false;
             // 배치 안 차례는 칸 순이다 — 그 배치의 구간에 실려 있어야 뺄 수 있다.
             const GPUMeshBatch& batch      = listBatchBefore[batchIndex];
@@ -643,26 +637,27 @@ namespace sw
             if ( std::binary_search( pBatchSlot, pBatchSlot + batch._instanceCount, candidateIndex ) == false )
                 return false;
             --_listScratchBatchCount[batchIndex];
+            const bool bBatchEmptied = _listScratchBatchCount[batchIndex] == 0u;
+            bReorder                 = bReorder || bBatchEmptied || isRankTieKey( _opaqueBatchKey[batchIndex] );
             _membershipPatch.markLeave( batchIndex, candidateIndex );
         }
-        // 처음 보는 키는 불투명 배치 끝(투명 꼬리 앞)에 새 배치로 붙인다 — 배치 번호가 밀리지 않아 다른 칸이 그대로다(언리얼 GPUScene 은 바뀐 프리미티브의 드로우 명령만
-        // 다시 캐시하고, 유니티 GPU Resident Drawer 는 키가 바뀐 인스턴스만 옮긴다). 끝에 붙이는 것은 다시 나누기도 끝에 놓을 키뿐이다(값으로 끝 배치보다 뒤, `compareDrawOrder`).
-        // 값이 같으면 순위가 정해 끝이 아닐 수 있으므로 다시 나눈다. 붙이면 머티리얼이 준비된(비동기 도착) 차례가 배치 차례로 남아 실행마다 그리기 차례가 갈린다. LOD 그룹(단계 배치가 따라붙는다)도 다시 나눈다.
-        // 순위가 가른 주소(`_uniqueRankTieAddress`)를 쓰는 칸이 드나들면 그 순위가 바뀔 수 있어 다시 나눈다(빠지는 칸은 위에서 본다).
-        const SortKey* pLastHeadKey = _opaqueBatchKey.findLastHeadKey();
-        SortKey        tailKey      = pLastHeadKey != nullptr ? *pLastHeadKey : SortKey{};
-        bool           bHasTail     = pLastHeadKey != nullptr;
+        // 처음 보는 키는 불투명 배치 끝(투명 꼬리 앞)에 새 배치로 붙였다가 3 이 제자리로 옮긴다(언리얼 GPUScene 은 바뀐 프리미티브의 드로우 명령만
+        // 다시 캐시하고, 유니티 GPU Resident Drawer 는 키가 바뀐 인스턴스만 옮긴다). 끝에 그대로 두면 머티리얼이 준비된(비동기 도착) 차례가 배치 차례로 남아 실행마다 그리기 차례가 갈린다.
         _listScratchFreshBatchHead.clear();
         _listScratchFreshBatchKey.clear();
         for ( const uint32 candidateIndex : _listMembershipEnter )
         {
             if ( candidateIndex >= candidateCount || isCandidateIncluded( candidateIndex ) == false )
                 return false;
-            const DrawCandidate& candidate  = _listScratchCandidate[candidateIndex];
-            const SortKey        key        = makeOpaqueSortKey( candidate );
-            uint32               batchIndex = _opaqueBatchKey.find( key );
-            if ( isRankTieKey( key ) )
-                return false;
+            const DrawCandidate& candidate = _listScratchCandidate[candidateIndex];
+            if ( candidate.isTransparent() )
+            {
+                _membershipPatch.markTransparent( candidateIndex, GPUBatchMemberFlag::Enter );
+                continue;
+            }
+            const SortKey key        = makeOpaqueSortKey( candidate );
+            uint32        batchIndex = _opaqueBatchKey.find( key );
+            bReorder                 = bReorder || isRankTieKey( key );
             // shortcut: 이번 고치기에서 새로 붙일 배치는 하나씩 훑는다 — 한 빌드에 처음 보는 키는 몇 개뿐이다(퍼뮤테이션 하나를 켜면 키 하나). 수백이 되면 맵에 함께 넣는다.
             for ( uint32 fresh = 0; fresh < _listScratchFreshBatchHead.size() && batchIndex == kInvalidCandidateIndex; ++fresh )
             {
@@ -671,24 +666,14 @@ namespace sw
             }
             if ( batchIndex == kInvalidCandidateIndex )
             {
-                const bool bCanAppend = candidate._lodContentID.isValid() == false && ( bHasTail == false || key.compareDrawOrder( tailKey ) > 0 );
-                if ( bCanAppend == false )
-                    return false; // 끝에 붙이면 그리기 순서가 틀리거나 LOD 단계 배치가 필요하다 — 다시 나눈다
+                bReorder   = true;
                 batchIndex = opaqueBatchCount + static_cast<uint32>( _listScratchFreshBatchHead.size() );
                 _listScratchFreshBatchHead.push_back( candidateIndex );
                 _listScratchFreshBatchKey.push_back( key );
                 _listScratchBatchCount.push_back( 0u );
-                tailKey  = key;
-                bHasTail = true;
             }
             ++_listScratchBatchCount[batchIndex];
             _membershipPatch.addEnter( batchIndex, candidateIndex );
-        }
-        // 빈 배치는 남기지 않는다 — 메시 · 머티리얼 소유를 붙든다. 그때는 다시 나눈다. LOD 단계 배치는 원래 비어 있다(메시가 널인 키).
-        for ( uint32 batchIndex = 0; batchIndex < opaqueBatchCount; ++batchIndex )
-        {
-            if ( _opaqueBatchKey[batchIndex]._pMesh != nullptr && _listScratchBatchCount[batchIndex] == 0u )
-                return false;
         }
         const uint32 freshBatchCount = static_cast<uint32>( _listScratchFreshBatchHead.size() );
 
@@ -697,8 +682,15 @@ namespace sw
         _snapshot._bAllInstancesDirty = SW_FALSE;
         bool bTooManyRuns             = false;
         _listCandidateMaterialElement.resize( candidateCount, 0u );
-        syncWriteSlotFromPublished();
+        // 더티가 많으면 4 가 드나들지 않은 칸을 모두 새로 쓴다. 쓰기 슬롯을 발행본에 맞추는 복사와 더티 항목마다의 직렬 접기가 필요 없다. 회전 수도 0 부터 다시 센다.
+        const bool bSweepAll = shouldRefreshAllInstances();
+        if ( bSweepAll )
+            _snapshot._spinInstanceCount = 0;
+        else
+            syncWriteSlotFromPublished();
         vector<GPUInstance>& listPendingJob = allocateInstanceWriteSlot();
+        if ( bSweepAll )
+            listPendingJob.resize( listPrevious.size() );                        // 낡은 슬롯이 더 길면 아래에서 는 칸이 구멍이 되도록 먼저 자른다
         listPendingJob.resize( candidateCount, GPUSceneSlotBuffer::makeHole() ); // 끝에 붙은 칸은 구멍으로 시작한다(받는 쪽은 늘어난 칸을 통째로 받는다)
         if ( freshBatchCount > 0 )
         {
@@ -707,7 +699,7 @@ namespace sw
             for ( uint32 fresh = 0; fresh < freshBatchCount; ++fresh )
             {
                 const SortKey& key   = _listScratchFreshBatchKey[fresh];
-                GPUMeshBatch   batch = makeBatchHead( _listScratchCandidate[_listScratchFreshBatchHead[fresh]], BlendMode::Opaque, key._pMaterial );
+                GPUMeshBatch   batch = makeBatchHead( _listScratchCandidate[_listScratchFreshBatchHead[fresh]], BlendMode::Opaque );
                 batch._instanceBase  = _snapshot.getOpaqueInstanceCount();
                 batch._visibleBase   = _snapshot.getNextVisibleBase();
                 _snapshot.appendBatch( std::move( batch ) );
@@ -717,7 +709,7 @@ namespace sw
         const uint32                   patchedBatchCount = opaqueBatchCount + freshBatchCount;
         vector_reference<GPUMeshBatch> listBatch         = _snapshot.getMutableBatches();
         _listScratchDirtySlot.clear();
-        // 원소 표: 배치의 지난 구간이 원소 하나이고 들어오는 칸도 그 원소면 드나든 뒤에도 같다(배치는 비지 않는다). 그 밖의 드나든 배치만 구성원을 훑어 다시 쓴다.
+        // 원소 표: 배치의 지난 구간이 원소 하나이고 들어오는 칸도 그 원소면 드나든 뒤에도 같다(빈 배치는 3 이 버린다). 그 밖의 드나든 배치만 구성원을 훑어 다시 쓴다.
         // 새 배치는 늘 다시 쓴다(그 번호의 지난 구간은 투명 꼬리의 것이다). 원소 실패는 배치의 머티리얼 그룹에 달려 구성원 모두가 함께 받거나 함께 못 받는다
         // (머티리얼 없는 후보는 실리지 않는다). 그래서 남은 구성원이 모두 원소 없이 지난 원소만 남는 배치는 생기지 않는다.
         _listScratchElementStale.assign( patchedBatchCount, SW_FALSE );
@@ -730,10 +722,11 @@ namespace sw
         for ( const uint32 candidateIndex : _listMembershipLeave )
         {
             const uint32 batchIndex = listPrevious[candidateIndex]._meshBatchIndex;
+            const bool   bOpaque    = batchIndex < opaqueBatchCount; // 강조 비트와 여기서 고치는 원소 표는 불투명 배치의 것이다
             // 배치 강조 비트는 구성원 강조의 합이라, 강조 있는 칸이 드나들 때만 다시 센다(다른 칸에 강조가 있어도 전 인스턴스를 훑지 않는다).
-            if ( listPrevious[candidateIndex]._highlight != 0u )
+            if ( bOpaque && listPrevious[candidateIndex]._highlight != 0u )
                 _bBatchHighlightStale = SW_TRUE;
-            if ( findSoleElement( batchIndex ) == kInvalidMaterialElement )
+            if ( bOpaque && findSoleElement( batchIndex ) == kInvalidMaterialElement )
                 _listScratchElementStale[batchIndex] = SW_TRUE;
             if ( listPrevious[candidateIndex]._spinSeed != 0u && _snapshot._spinInstanceCount > 0u )
                 --_snapshot._spinInstanceCount;
@@ -761,19 +754,30 @@ namespace sw
             if ( instance._spinSeed != 0u )
                 ++_snapshot._spinInstanceCount;
         }
-        VectorUtil::sortUnique( _listScratchDirtySlot ); // 키가 바뀐 후보는 빠짐 · 들어옴 둘 다다
-        for ( const uint32 slot : _listScratchDirtySlot )
+        // 꼬리 재방출은 원소를 다시 묻지 않고 이 배열에서 읽는다. 들어온 투명 칸의 원소를 미리 정해 둔다(칸 내용은 꼬리가 쓴다).
+        for ( const uint32 candidateIndex : _listMembershipEnter )
         {
-            appendDirtySlot( slot, bTooManyRuns );
+            const DrawCandidate& candidate = _listScratchCandidate[candidateIndex];
+            if ( candidate.isTransparent() == false )
+                continue;
+            const uint32 groupIndex                       = _materialRegistry.getOrCreateMaterialGroup( candidate._material.get(), _snapshot );
+            _listCandidateMaterialElement[candidateIndex] = _materialRegistry.assignMaterialElement( candidate._material, candidate._instance, groupIndex, _snapshot );
         }
+        VectorUtil::sortUnique( _listScratchDirtySlot ); // 키가 바뀐 후보는 빠짐 · 들어옴 둘 다다
+        appendDirtySlots( _listScratchDirtySlot, bTooManyRuns );
 
         // 3) 차례 다시 쓰기 — 배치 순서는 그대로 두고 배치마다 남은 구성원과 들어온 구성원을 칸 순으로 섞는다. 배치 표의 차례 · 가시 구간과 원소 표를 함께 다시 쓴다.
         _membershipPatch.rewriteOrder( listBatch.data(), patchedBatchCount, opaqueBatchCount, _instanceOrder );
         const vector<uint32>& listOrderSlot = _instanceOrder.getSlots();
-        // 새 배치의 머리 원소는 첫 구성원의 것이다(`emitBatch` 와 같다 — 렌더 스레드가 상수 버퍼 · 텍스처 슬롯을 그 원소의 사본으로 채운다).
-        for ( uint32 batchIndex = opaqueBatchCount; batchIndex < patchedBatchCount; ++batchIndex )
+        // 머리 원소는 첫 구성원의 것이다(`emitBatch` 와 같다 — 렌더 스레드가 상수 버퍼 · 텍스처 슬롯을 그 원소의 사본으로 채운다). 첫 구성원이 빠진 배치에 옛 원소를 두면
+        // 그 원소가 회수된 뒤 빈 원소를 가리킨다. LOD 단계 배치는 앞선 머리의 값을 받는다.
+        uint32 headElement = 0;
+        for ( uint32 batchIndex = 0; batchIndex < patchedBatchCount; ++batchIndex )
         {
-            listBatch[batchIndex]._materialIndex = listPendingJob[listOrderSlot[listBatch[batchIndex]._instanceBase]]._materialIndex;
+            GPUMeshBatch& batch = listBatch[batchIndex];
+            if ( batch._instanceCount > 0u )
+                headElement = _listCandidateMaterialElement[listOrderSlot[batch._instanceBase]];
+            batch._materialIndex = headElement;
         }
         // 원소 표는 배치 구간과 나란하다 — 회수 스탬프가 지금 구성원의 원소를 보도록 새 구간으로 다시 쓴다(투명 꼬리는 재방출이 붙인다).
         // 원소 구성이 그대로인 배치는 지난 구간을 베낀다(구성원을 읽지 않는다).
@@ -797,17 +801,33 @@ namespace sw
             }
         }
 
+        _listScratchRenumberedBatch.clear();
+        if ( bReorder )
+            reorderOpaqueBatches(); // `listBatch` · `listOrderSlot` 은 여기서 무효다
+
         // 4) 움직인 칸(들고 나지 않은 더티)은 제자리 갱신, 투명 꼬리는 새 차례 뒤에 다시 방출한다(불투명 차례 수가 바뀌었을 수 있다).
-        if ( refreshDirtyInstances( listPrevious, listPendingJob.size(), bTooManyRuns, _membershipPatch.getFlags().data() ) == false )
-            return false; // 표가 어긋났다 — 다시 나누기가 처음부터 쓴다(위에서 쓴 칸 · 차례는 전체 방출이 덮는다)
-        // 꼬리 재방출이 투명 칸의 회전 수를 다시 센다 — 지금 든 몫을 먼저 뺀다.
-        for ( const uint32 candidateIndex : _listBuiltTransparentIndex )
+        //    false 면 표가 어긋났다 — 다시 나누기가 처음부터 쓴다(위에서 쓴 칸 · 차례는 전체 방출이 덮는다).
+        const GPUBatchMemberFlag* const pMemberFlag = _membershipPatch.getFlags().data();
+        if ( bSweepAll )
         {
-            const bool bHasSpinSeed = candidateIndex < listPendingJob.size() && listPendingJob[candidateIndex]._spinSeed != 0u;
-            if ( bHasSpinSeed && _snapshot._spinInstanceCount > 0u )
-                --_snapshot._spinInstanceCount;
+            // 꼬리도 같은 병렬 구간에서 다시 방출한다. 발행본보다 뒤에 붙은 칸은 모두 드나든 칸이거나 구멍이라 발행본 길이만 돈다. 발행본의 배치 번호로 투명 칸을 가르므로 새 배치를 붙이기 전의 불투명 배치 수를 넘긴다.
+            if ( refreshAllInstancesParallel( listPrevious, listPrevious.size(), true, opaqueBatchCount, bTooManyRuns, pMemberFlag ) == false )
+                return false;
         }
-        rebuildTransparentTail();
+        else
+        {
+            if ( refreshDirtyInstances( listPrevious, listPendingJob.size(), bTooManyRuns, pMemberFlag ) == false )
+                return false;
+            // 꼬리 재방출이 투명 칸의 회전 수를 다시 센다 — 지금 든 몫을 먼저 뺀다. 드나든 칸은 2 가 이미 셌다.
+            for ( const uint32 candidateIndex : _listBuiltTransparentIndex )
+            {
+                const bool bHasSpinSeed = candidateIndex < listPendingJob.size() && pMemberFlag[candidateIndex] == GPUBatchMemberFlag::None && listPendingJob[candidateIndex]._spinSeed != 0u;
+                if ( bHasSpinSeed && _snapshot._spinInstanceCount > 0u )
+                    --_snapshot._spinInstanceCount;
+            }
+            rebuildTransparentTail();
+        }
+        writeRenumberedBatchMembers( bTooManyRuns ); // 위 갱신이 발행본의 옛 배치 번호를 베끼므로 그 뒤에 쓴다. 꼬리는 투명 칸만 써서 겹치지 않는다
         appendTransparentTailRun( listPrevious, bTooManyRuns );
         if ( bTooManyRuns )
         {
@@ -821,6 +841,135 @@ namespace sw
         SW_PROFILE_COUNT( "GT.GPUScene.build.patchLeave", _listMembershipLeave.size() );
         SW_PROFILE_COUNT( "GT.GPUScene.build.patchNewBatch", freshBatchCount );
         return true;
+    }
+
+    void GPUSceneBuilder::updateTransparentMembers()
+    {
+        if ( _listScratchTransparentIndex.empty() == false && _listMembershipLeave.empty() == false )
+        {
+            _listScratchDirtySlot = _listMembershipLeave;
+            VectorUtil::sort( _listScratchDirtySlot );
+            VectorUtil::removeIf( _listScratchTransparentIndex, [this]( uint32 slot )
+            { return std::binary_search( _listScratchDirtySlot.begin(), _listScratchDirtySlot.end(), slot ); } );
+        }
+        for ( const uint32 slot : _listMembershipEnter )
+        {
+            if ( isCandidateIncluded( slot ) && _listScratchCandidate[slot].isTransparent() )
+                _listScratchTransparentIndex.push_back( slot );
+        }
+    }
+
+    void GPUSceneBuilder::reorderOpaqueBatches()
+    {
+        SW_PROFILE_SCOPE( "GT.GPUScene.build.reorderBatches" );
+        // shortcut: 배치 전부를 정렬한다(배치 수 B 의 B log B, 인스턴스 수와 무관하다). 배치가 수천이고 매 프레임 드나드는 장면이 생기면 옮긴 배치만 이진 탐색으로 끼운다.
+        const uint32                               batchCount    = _snapshot.getOpaqueBatchCount();
+        const vector<uint32>&                      listOrderSlot = _instanceOrder.getSlots();
+        const vector_reference<const GPUMeshBatch> listOldBatch  = _snapshot.getOpaqueBatches();
+        bool                                       bRebuildList  = false; // 빈 배치를 버리거나 새 LOD 그룹에 단계 배치를 붙여야 한다
+        _mapScratchFirstSlot.clear();
+        _listScratchBatchOrder.clear();
+        _listScratchBatchEntry.clear();
+        _listScratchBatchEntry.resize( batchCount );
+        for ( uint32 batchIndex = 0; batchIndex < batchCount; ++batchIndex )
+        {
+            const GPUMeshBatch& batch = listOldBatch[batchIndex];
+            const SortKey&      key   = _opaqueBatchKey[batchIndex];
+            if ( batch._instanceCount == 0u )
+            {
+                bRebuildList = bRebuildList || key._pMesh != nullptr; // 메시가 널인 키는 LOD 단계 배치라 원래 비어 있다
+                continue;
+            }
+            const bool bLevelsFollow = batchIndex + 1u < batchCount && _opaqueBatchKey[batchIndex + 1u]._pMesh == nullptr;
+            bRebuildList             = bRebuildList || ( batch._lodLevelCount > 1u && bLevelsFollow == false );
+            // 배치 안은 칸 순이라 첫 구성원이 그 키를 쓴 가장 작은 칸이다.
+            const uint32 firstSlot = listOrderSlot[batch._instanceBase];
+            for ( const void* pAddress : { static_cast<const void*>( key._pMaterial ), static_cast<const void*>( key._pMesh ), static_cast<const void*>( key._pInstance ) } )
+            {
+                uint32& addressFirstSlot = _mapScratchFirstSlot.try_emplace( pAddress, firstSlot ).first->second;
+                addressFirstSlot         = MathUtil::min( addressFirstSlot, firstSlot );
+            }
+            _listScratchBatchEntry[batchIndex]._key         = key;
+            _listScratchBatchEntry[batchIndex]._sourceIndex = firstSlot;
+            _listScratchBatchOrder.push_back( batchIndex );
+        }
+        for ( const uint32 batchIndex : _listScratchBatchOrder )
+        {
+            SortEntry& entry    = _listScratchBatchEntry[batchIndex];
+            entry._materialRank = _mapScratchFirstSlot.find( entry._key._pMaterial )->second;
+            entry._meshRank     = _mapScratchFirstSlot.find( entry._key._pMesh )->second;
+            entry._instanceRank = _mapScratchFirstSlot.find( entry._key._pInstance )->second;
+        }
+        const SortEntry* const pEntry = _listScratchBatchEntry.data();
+        VectorUtil::sort( _listScratchBatchOrder, [pEntry]( uint32 batchA, uint32 batchB )
+        { return SortEntry::isDrawnBefore( pEntry[batchA], pEntry[batchB] ); } );
+        _uniqueRankTieAddress.clear();
+        for ( size_t orderIndex = 1; orderIndex < _listScratchBatchOrder.size(); ++orderIndex )
+        {
+            appendRankTieAddress( pEntry[_listScratchBatchOrder[orderIndex - 1]]._key, pEntry[_listScratchBatchOrder[orderIndex]]._key );
+        }
+        if ( bRebuildList == false && std::is_sorted( _listScratchBatchOrder.begin(), _listScratchBatchOrder.end() ) )
+            return; // 차례가 그대로다
+
+        // 배치 · 키 · 원소 구간 · 차례 목록을 새 차례로 함께 옮긴다.
+        vector_reference<GPUMeshBatch> listMutableBatch = _snapshot.getMutableBatches();
+        _listScratchMovedBatch.clear();
+        for ( const uint32 batchIndex : _listScratchBatchOrder )
+        {
+            _listScratchMovedBatch.push_back( std::move( listMutableBatch[batchIndex] ) );
+        }
+        _snapshot.clearBatches();
+        _opaqueBatchKey.clear();
+        std::swap( _batchElementTable, _scratchElementTable );
+        _batchElementTable.clear();
+        _listScratchOrderChanged.clear();
+        _listScratchOrderSlot.clear();
+        _listScratchOrderSlot.reserve( listOrderSlot.size() );
+        for ( size_t orderIndex = 0; orderIndex < _listScratchBatchOrder.size(); ++orderIndex )
+        {
+            const uint32  oldBatchIndex = _listScratchBatchOrder[orderIndex];
+            const uint32  newBatchIndex = static_cast<uint32>( _snapshot.getAllBatches().size() );
+            GPUMeshBatch& batch         = _listScratchMovedBatch[orderIndex];
+            const uint32  instanceBase  = static_cast<uint32>( _listScratchOrderSlot.size() );
+            const auto    itOldBegin    = listOrderSlot.begin() + batch._instanceBase;
+            _listScratchOrderSlot.insert( _listScratchOrderSlot.end(), itOldBegin, itOldBegin + batch._instanceCount );
+            if ( instanceBase != batch._instanceBase )
+                GPUInstanceDirtyRange::appendMerged( _listScratchOrderChanged, instanceBase, batch._instanceCount );
+            if ( newBatchIndex != oldBatchIndex )
+                _listScratchRenumberedBatch.push_back( newBatchIndex );
+            batch._instanceBase    = instanceBase;
+            batch._visibleBase     = _snapshot.getNextVisibleBase();
+            batch._visibleCapacity = batch._instanceCount;
+            _batchElementTable.appendBatchFrom( _scratchElementTable, oldBatchIndex );
+            appendBatchGroup( std::move( batch ) );
+            _opaqueBatchKey.appendHead( pEntry[oldBatchIndex]._key, _snapshot.getAllBatches().size() );
+        }
+        _listScratchMovedBatch.clear();
+        _instanceOrder.replace( _listScratchOrderSlot, _listScratchOrderChanged );
+        SW_PROFILE_COUNT( "GT.GPUScene.build.renumberedBatches", _listScratchRenumberedBatch.size() );
+    }
+
+    void GPUSceneBuilder::writeRenumberedBatchMembers( bool& inoutbTooManyRuns )
+    {
+        if ( _listScratchRenumberedBatch.empty() )
+            return;
+        vector<GPUInstance>&        listPendingJob = allocateInstanceWriteSlot();
+        const vector<uint32>&       listOrderSlot  = _instanceOrder.getSlots();
+        const vector<GPUMeshBatch>& listBatch      = _snapshot.getAllBatches();
+        for ( const uint32 batchIndex : _listScratchRenumberedBatch )
+        {
+            const GPUMeshBatch& batch = listBatch[batchIndex];
+            for ( uint32 order = batch._instanceBase; order < batch._instanceBase + batch._instanceCount; ++order )
+            {
+                const uint32 slot     = listOrderSlot[order];
+                GPUInstance& instance = listPendingJob[slot];
+                if ( instance._meshBatchIndex == GPUSceneSlotBuffer::kHoleBatchIndex )
+                    continue; // 원소를 못 받은 칸은 구멍으로 둔다
+                instance._meshBatchIndex = batchIndex;
+            }
+            // 구멍인 칸이 섞여도 된다. 받는 쪽은 같은 내용을 다시 올릴 뿐이다.
+            appendDirtySlots( span<const uint32>( listOrderSlot.data() + batch._instanceBase, batch._instanceCount ), inoutbTooManyRuns );
+        }
     }
 
     uint32 GPUSceneBuilder::makeInstanceFlags( const PrimitiveRenderFlags& renderFlags )
@@ -1012,7 +1161,7 @@ namespace sw
         // 스킨 칸 · 구간 메시는 컴포넌트가 고른 단계를 그린다(`MeshLODSubsystem::isGPUSelectable` — CPU 선택과 같은 규칙). LOD 를 가진 메시에 VAT 는 없다(`Mesh::setLODs` 가 거절한다).
         const uint32 levelCount     = pMesh->getLODCount();
         const bool   bGroupableMesh = 1 < levelCount && levelCount <= kGPULODMaxLevels && MeshLODSubsystem::isGPUSelectable( *pMesh, candidate._skinSlot );
-        const bool   bOpaque        = static_cast<BlendMode>( candidate._blendMode ) != BlendMode::Transparent;
+        const bool   bOpaque        = candidate.isTransparent() == false;
         if ( bGroupableMesh == false || bOpaque == false )
             return;
         candidate._lodContentID      = pMesh->getContentID();
@@ -1100,21 +1249,19 @@ namespace sw
         candidate._permutationHash = GPUMaterialRegistry::computePermutationHashFor( candidate._material.get(), candidate._instance.get(), candidate.usesFadeDither() );
     }
 
-    void GPUSceneBuilder::fillScratchRaw( uint32 candidateIndex )
-    {
-        GPUInstance& raw = _listScratchRaw[candidateIndex];
-        fillPayload( _listScratchCandidate[candidateIndex], raw );
-        raw._slotSerial = candidateIndex < _listSlotSerial.size() ? _listSlotSerial[candidateIndex] : 0u;
-    }
-
-    void GPUSceneBuilder::fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance )
+    void GPUSceneBuilder::fillPayloadTransform( const DrawCandidate& candidate, GPUInstance& outInstance )
     {
         outInstance._world        = candidate._world;
         outInstance._boundsCenter = candidate._boundsCenter;
         outInstance._boundsRadius = candidate._boundsRadius;
-        outInstance._cameraFade   = candidate._cameraFade;
-        outInstance._spinSeed     = candidate._spinSeed;
-        outInstance._sprite       = candidate._sprite; // 물려받은 칸만 옮긴다(GPUSpriteInstanceData 는 칸을 더하지 않는다)
+    }
+
+    void GPUSceneBuilder::fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance )
+    {
+        fillPayloadTransform( candidate, outInstance );
+        outInstance._cameraFade = candidate._cameraFade;
+        outInstance._spinSeed   = candidate._spinSeed;
+        outInstance._sprite     = candidate._sprite; // 물려받은 칸만 옮긴다(GPUSpriteInstanceData 는 칸을 더하지 않는다)
         outInstance.setCustomData( candidate._customData );
         outInstance._highlight = candidate._highlight;
         outInstance._skinSlot  = candidate._skinSlot;
@@ -1130,12 +1277,14 @@ namespace sw
         // 바뀌지는 않으므로 후보를 다시 채우지 않는다.
         //
         // 워커는 컨테이너를 만지지 않는다. 포인터만 넘긴다. 번호 하나가 후보 하나라(레지스트리에서 후보 테이블로 가는 대응은 단사다) 워커끼리 겹치지 않는다.
+        // 읽기: 더티 목록 · 칸 표 · 트랜스폼 저장소. 쓰기: 제 후보와 제 raw 칸. 공유 쓰기: 컬 반전 표시(원자 값).
         struct TransformCopyJob
         {
             const uint32*                         _pPrimitive{ nullptr };
             const uint32*                         _pTransformSlot{ nullptr };
             const uint32*                         _pMap{ nullptr };
             DrawCandidate*                        _pCandidate{ nullptr };
+            GPUInstance*                          _pRaw{ nullptr }; ///< 채운 적 없으면 nullptr(뒤에서 모두 채운다)
             const SceneTransformStorageSubsystem* _pStorage{ nullptr };
             /// @brief 컬 반전(행렬식 부호)이 바뀐 후보가 하나라도 있었는지 나타냅니다. 바뀐 워커만 한 번 씁니다. 거울 뒤집기는 드뭅니다.
             atomic<bool> _bReverseCullingChanged{ false };
@@ -1149,10 +1298,12 @@ namespace sw
                     const SceneTransformPage* pPage          = _pStorage->findPage( transformSlot );
                     if ( pPage == nullptr )
                         continue;
-                    DrawCandidate& candidate    = _pCandidate[_pMap[primitiveIndex]];
-                    candidate._world            = pPage->_arrWorldMatrix[transformSlot & SceneTransformPage::kSlotMask];
-                    candidate._boundsCenter     = float3::transform( candidate._localBoundsCenter, candidate._world );
-                    candidate._boundsRadius     = candidate._localBoundsRadius * candidate._world.getMaximumAxisLength();
+                    DrawCandidate& candidate = _pCandidate[_pMap[primitiveIndex]];
+                    candidate._world         = pPage->_arrWorldMatrix[transformSlot & SceneTransformPage::kSlotMask];
+                    candidate._boundsCenter  = float3::transform( candidate._localBoundsCenter, candidate._world );
+                    candidate._boundsRadius  = candidate._localBoundsRadius * candidate._world.getMaximumAxisLength();
+                    if ( _pRaw != nullptr )
+                        fillPayloadTransform( candidate, _pRaw[_pMap[primitiveIndex]] );
                     const uint8 bReverseCulling = GPUSceneBuilderInternal::computeReverseCulling( candidate._world );
                     if ( bReverseCulling != candidate._bReverseCulling )
                     {
@@ -1167,6 +1318,7 @@ namespace sw
         job._pTransformSlot = std::as_const( primitives.getTransformSlots() ).data();
         job._pMap           = std::as_const( _listPrimitiveToCandidate ).data();
         job._pCandidate     = _listScratchCandidate.data();
+        job._pRaw           = _listScratchRaw.empty() ? nullptr : _listScratchRaw.data();
         job._pStorage       = &engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>();
         EngineThreadAccess::parallelFor( static_cast<uint32>( _listTransformDirtyPrimitive.size() ), ParallelSchedule::serialBelow( kParallelTransformCopyCount ),
                                          SW_DELEGATE_METHOD( ParallelBlockDelegate, &TransformCopyJob::copyRange, &job ) );
@@ -1176,9 +1328,10 @@ namespace sw
     void GPUSceneBuilder::moveTransformSlotsWithoutCandidate( uint32 meshCount )
     {
         // 후보가 없는 칸은 트랜스폼 목록에서 빼고 더티 목록으로 옮긴다(remove_if 는 원소마다 서술을 한 번 부른다).
-        VectorUtil::removeIf( _listTransformDirtyPrimitive, [this, meshCount]( const uint32 slot )
+        const uint32* const pCandidateOfSlot = std::as_const( _listPrimitiveToCandidate ).data();
+        VectorUtil::removeIf( _listTransformDirtyPrimitive, [this, meshCount, pCandidateOfSlot]( const uint32 slot )
         {
-            const uint32 candidateIndex = ( slot < meshCount ) ? _listPrimitiveToCandidate[slot] : kInvalidCandidateIndex;
+            const uint32 candidateIndex = ( slot < meshCount ) ? pCandidateOfSlot[slot] : kInvalidCandidateIndex;
             if ( candidateIndex < _lastCandidateCount )
                 return false;
             _listDirtyPrimitive.push_back( slot );
@@ -1339,8 +1492,6 @@ namespace sw
         _listMeshSwapCandidate.clear();
         if ( bCanPartial )
             collect = collectDirtyCandidatesInPlace( input );
-        // 채우기와 제자리 갱신은 렌더 상태와 트랜스폼을 가리지 않고 "바뀐 슬롯" 목록 하나를 본다.
-        _listDirtyPrimitive.insert( _listDirtyPrimitive.end(), _listTransformDirtyPrimitive.begin(), _listTransformDirtyPrimitive.end() );
         if ( collect._bPartialDone == false )
             collect = collectAllCandidates( input );
         _lastCandidateCount = collect._candidateCount;
@@ -1385,13 +1536,15 @@ namespace sw
         const uint32 count = static_cast<uint32>( _listScratchCandidate.size() );
         // 크기가 그대로거나 끝에 칸이 붙기만 했으면 raw 의 지난 프레임 값이 살아 있다(붙은 칸은 모두 더티라 채운다). 부분 채우기의 전제다(전체 수집은 raw 를 통째로 새로 썼다).
         const bool bRawKept = _listScratchRaw.empty() == false && _listScratchRaw.size() <= count;
-        // 불투명이 기존 배치에 드나들기만 했으면 나누기(정렬)를 건너뛰고 그 배치의 구성원만 고쳐 본다. 못 고치면 `rebuildBatches` 가 나누기부터 한다.
+        // 후보가 배치에 드나들기만 했으면 나누기(정렬)를 건너뛰고 그 배치의 구성원만 고쳐 본다. 못 고치면 `rebuildBatches` 가 나누기부터 한다.
         const bool bTryMembershipPatch = collect._bPartialDone && bBatchKeysSame == false && _bMembershipOnly != SW_FALSE &&
                                          ( _listMembershipEnter.empty() == false || _listMembershipLeave.empty() == false );
         if ( bContentSame == false )
             fillPayloadsAndPartition( collect._bPartialDone && bRawKept, bBatchKeysSame || bTryMembershipPatch );
         else
             _listScratchRaw.resize( count ); // 실리지 않는 칸만 끝에 붙은 프레임도 raw 는 칸 수만큼이다
+        // 제자리 갱신은 렌더 상태와 트랜스폼을 가리지 않고 "바뀐 슬롯" 목록 하나를 본다. 채우기 뒤에 잇는다 — 트랜스폼만 바뀐 칸의 raw 는 `copyCandidateTransforms` 가 이미 썼다.
+        _listDirtyPrimitive.insert( _listDirtyPrimitive.end(), _listTransformDirtyPrimitive.begin(), _listTransformDirtyPrimitive.end() );
         rebuildBatches( cameraPosition, bBatchKeysSame, collect._bPartialDone, bTryMembershipPatch );
 
         // scratch 를 기준 집합으로 넘기고 낡은 기준을 scratch 로 돌려받는다. 복사 없이 두 버퍼를
@@ -1440,6 +1593,9 @@ namespace sw
                 _listPrimitiveToCandidate.resize( input._slotCount, kInvalidCandidateIndex );
             if ( _listSlotSerial.size() < input._slotCount )
                 _listSlotSerial.resize( input._slotCount, 0u );
+            // 트랜스폼 복사가 후보와 함께 raw 를 쓴다. 한 번도 채우지 않은 raw 는 빈 채로 두어 `fillPayloadsAndPartition` 이 모두 채우게 한다.
+            if ( _listScratchRaw.empty() == false && _listScratchRaw.size() < input._slotCount )
+                _listScratchRaw.resize( input._slotCount );
         }
 
         // 채우기는 칸마다 독립이고 컴포넌트 · 메시 · 머티리얼을 저마다 역참조해 이 함수에서 가장 크다. 새 후보를 칸마다의 임시 후보에 나눠 채운다(전체 수집과 같은 함수다).
@@ -1492,10 +1648,6 @@ namespace sw
             {
                 bKeysSame  = false;
                 bAnyChange = true;
-                // 투명은 깊이 순서 꼬리라 드나들면 다시 나눈다. 불투명은 그 배치의 구성원만 고칠 수 있다(`patchBatchMembership`).
-                const uint32 blendMode = bIncluded ? probe._blendMode : candidate._blendMode;
-                if ( static_cast<BlendMode>( blendMode ) == BlendMode::Transparent )
-                    _bMembershipOnly = SW_FALSE;
                 if ( bIncluded )
                     _listMembershipEnter.push_back( slot );
                 else
@@ -1520,20 +1672,11 @@ namespace sw
             const uint32 candidateIndex = slot;
             if ( candidate.hasSameBatchKey( probe ) == false )
             {
-                // 키가 바뀐 불투명 후보는 옛 배치에서 빠지고 새 키의 배치에 들어간다(구성원 고치기). 투명이 끼면 다시 나눈다.
-                const bool bOpaqueBoth = static_cast<BlendMode>( candidate._blendMode ) != BlendMode::Transparent &&
-                                         static_cast<BlendMode>( probe._blendMode ) != BlendMode::Transparent;
-                if ( bOpaqueBoth )
-                {
-                    _listMembershipLeave.push_back( slot );
-                    _listMembershipEnter.push_back( slot );
-                }
-                else
-                {
-                    _bMembershipOnly = SW_FALSE;
-                }
-                // 메시만 바뀐 불투명 후보는 배치의 메시만 바꿔 볼 수 있다(`swapSingleInstanceBatchMeshes`). 그 밖의 키 변경은 다시 나눈다.
-                const bool bMeshOnlyOpaque = candidate.hasSameBatchKeyExceptMesh( probe ) && static_cast<BlendMode>( probe._blendMode ) != BlendMode::Transparent;
+                // 키가 바뀐 후보는 옛 배치에서 빠지고 새 키의 배치에 들어간다(구성원 고치기). 투명 꼬리로 옮기거나 꼬리에서 나오는 것도 같다.
+                _listMembershipLeave.push_back( slot );
+                _listMembershipEnter.push_back( slot );
+                // 메시만 바뀐 불투명 후보는 배치의 메시만 바꿔 볼 수 있다(`swapSingleInstanceBatchMeshes`). 그 밖의 키 변경은 구성원을 고친다.
+                const bool bMeshOnlyOpaque = candidate.hasSameBatchKeyExceptMesh( probe ) && probe.isTransparent() == false;
                 if ( bMeshOnlyOpaque )
                     _listMeshSwapCandidate.push_back( candidateIndex );
                 else
@@ -1590,9 +1733,8 @@ namespace sw
         // 해시 재사용이 그것이다. 직렬 패스로 같은 슬롯들을 다시 지나가지 않는다. 직렬에 남는 것은 칸 표 쓰기와,
         // 머티리얼, 인스턴스, 세대 중 하나가 달라진 슬롯의 해시 기록(지연 캐시라 직렬)뿐이다.
         //
-        // raw 페이로드는 여기서 쓰지 않는다. 워커가 자기 슬롯의 raw 까지 쓰면 채우기 패스가 사라진 만큼이 수집과 배치에
-        // 도로 붙는다(실측). 정렬과 제자리 갱신이 다른 코어가 쓴 raw 를 원격 캐시에서 끌어온다. 이 스레드가 이어서 쓰고
-        // 이어서 읽는 편이 싸다.
+        // raw 페이로드는 여기서 쓰지 않는다. 뒤의 채우기 패스(`fillPayloadsAndPartition`)가 바뀐 칸만 골라 `byCost` 로 나눠 쓴다.
+        // 수집에 합쳤을 때는 채우기가 사라진 만큼이 수집과 배치에 도로 붙었다(실측).
         SW_PROFILE_SCOPE( "GT.GPUScene.build.collect" );
         const uint32 primitiveCount = input._slotCount;
         _listCollectFlag.resize( primitiveCount );
@@ -1741,34 +1883,49 @@ namespace sw
     {
         const uint32 count = static_cast<uint32>( _listScratchCandidate.size() );
         SW_PROFILE_SCOPE( "GT.GPUScene.build.fill" );
-        // 이 스레드에서 그대로 채운다. 워커로 나누면 모든 크기에서 느려진다. 원소당 일이
-        // 필드 몇 개 복사뿐이라 디스패치와 대기가 일보다 비싸다(GPUSceneBuilder.h populateFromScene 주석의 측정값).
-        //
-        // 부분 수집을 했으면 바뀐 후보만 옮긴다. raw 는 후보에서 1:1 로 나오는 값이라, 손대지
+        // 부분 수집을 했으면 렌더 상태가 바뀐 후보만 옮긴다. raw 는 후보에서 1:1 로 나오는 값이라, 손대지
         // 않은 후보의 raw 는 지난 프레임 것이 그대로 맞다(전체 수집 프레임에는 raw 자체가
-        // 새로 만들어지므로 모두 채워야 한다).
-        // raw 는 이 스레드가 쓴다. 워커가 자기 슬롯의 raw 까지 쓰면 정렬과 제자리 갱신이 그 raw 를 원격 캐시에서
-        // 끌어와 배치 단계가 그만큼 느려진다(실측).
+        // 새로 만들어지므로 모두 채워야 한다). 트랜스폼만 바뀐 후보는 움직이는 물체 수만큼 많다 — 행렬을 옮기는 워커가
+        // 같은 자리에서 raw 까지 쓴다(`copyCandidateTransforms`).
+        // 뒤따르는 제자리 갱신이 raw 를 워커에서 나눠 읽으므로 raw 도 워커가 나눠 쓴다. 칸마다 모아 둔 비용이 작으면 `byCost` 가 이 스레드에 둔다.
+        // 읽기: 더티 목록 · 칸 표 · 후보 · 들어온 차례. 쓰기: 제 raw 칸(더티 목록에 같은 칸이 두 번 없고 칸과 후보는 하나씩 짝이다). 공유 쓰기 없음.
         _listScratchRaw.resize( count );
-        if ( bOnlyDirtySlots )
+        struct FillJob
         {
-            for ( uint32 slot : _listDirtyPrimitive )
+            const uint32*        _pDirtySlot{ nullptr }; ///< 없으면 항목 번호가 곧 후보 번호다(전체 채우기)
+            const uint32*        _pCandidateOfSlot{ nullptr };
+            const DrawCandidate* _pCandidate{ nullptr };
+            const uint32*        _pSerial{ nullptr };
+            GPUInstance*         _pRaw{ nullptr };
+            size_t               _primitiveCount{ 0 };
+            size_t               _serialCount{ 0 };
+            uint32               _candidateCount{ 0 };
+
+            void operator()( uint32 start, uint32 end ) const
             {
-                if ( slot >= _listPrimitiveToCandidate.size() )
-                    continue;
-                const uint32 candidateIndex = _listPrimitiveToCandidate[slot];
-                if ( candidateIndex >= count )
-                    continue;
-                fillScratchRaw( candidateIndex );
+                for ( uint32 index = start; index < end; ++index )
+                {
+                    uint32 candidateIndex = index;
+                    if ( _pDirtySlot != nullptr )
+                        candidateIndex = _pDirtySlot[index] < _primitiveCount ? _pCandidateOfSlot[_pDirtySlot[index]] : kInvalidCandidateIndex;
+                    if ( candidateIndex >= _candidateCount )
+                        continue;
+                    GPUInstance& raw = _pRaw[candidateIndex];
+                    fillPayload( _pCandidate[candidateIndex], raw );
+                    raw._slotSerial = candidateIndex < _serialCount ? _pSerial[candidateIndex] : 0u;
+                }
             }
-        }
-        else
-        {
-            for ( uint32 candidateIndex = 0; candidateIndex < count; ++candidateIndex )
-            {
-                fillScratchRaw( candidateIndex );
-            }
-        }
+        };
+        FillJob job{};
+        job._pDirtySlot       = bOnlyDirtySlots ? std::as_const( _listDirtyPrimitive ).data() : nullptr;
+        job._pCandidateOfSlot = std::as_const( _listPrimitiveToCandidate ).data();
+        job._pCandidate       = std::as_const( _listScratchCandidate ).data();
+        job._pSerial          = std::as_const( _listSlotSerial ).data();
+        job._pRaw             = _listScratchRaw.data();
+        job._primitiveCount   = _listPrimitiveToCandidate.size();
+        job._serialCount      = _listSlotSerial.size();
+        job._candidateCount   = count;
+        EngineThreadAccess::parallelFor( bOnlyDirtySlots ? static_cast<uint32>( _listDirtyPrimitive.size() ) : count, ParallelSchedule::byCost(), job );
 
         if ( bSkipPartition == false )
         {
@@ -1780,11 +1937,13 @@ namespace sw
     void GPUSceneBuilder::rebuildBatches( const float3& cameraPosition, bool bBatchKeysSame, bool bPartialCollect, bool bTryMembershipPatch )
     {
         SW_PROFILE_SCOPE( "GT.GPUScene.build.batches" );
+        if ( bTryMembershipPatch )
+            updateTransparentMembers();
         sortTransparent( cameraPosition );
 
         // 배치 구성이 그대로면 다시 나누지 않는다. 인스턴스 값만 제자리에서 갱신한다.
         // 물체가 움직였다고 인스턴스와 배치 목록을 통째로 다시 만들면 GPUScene 빌드의 절반이 넘는다. 언리얼 GPUScene 도
-        // 프리미티브가 움직였다고 자료구조를 다시 만들지는 않는다. 불투명이 기존 배치에 드나들기만 했으면 그 배치의 구성원만 고친다.
+        // 프리미티브가 움직였다고 자료구조를 다시 만들지는 않는다. 후보가 배치에 드나들기만 했으면 그 배치의 구성원만 고친다.
         bool bRefreshed = bBatchKeysSame && refreshInstancesInPlace( bPartialCollect );
         // 배치마다의 강조 비트는 다시 나누면 늘 다시 센다. 제자리 갱신 · 구성원 고치기는 비트가 바뀔 수 있을 때만 세운다(`refreshDirtyInstances` · `patchBatchMembership`).
         if ( bRefreshed == false && bTryMembershipPatch )
@@ -1932,15 +2091,23 @@ namespace sw
         }
         // 정적이 들어왔거나 · 바뀌었거나 · 빠진 칸이 하나라도 있으면 올린다(움직이는 투사체가 생기고 사라져도 캐시를 버리지 않는다).
         // 인스턴스 항목 칸(메시 칸 영역 밖)은 정적 그림자에 들지 않는다.
-        for ( const vector<uint32>* pListSlot : { &listDirtySlot, &listTransformDirtySlot } )
+        for ( const uint32 slot : listDirtySlot )
         {
-            for ( const uint32 slot : *pListSlot )
+            if ( slot >= listPrimitive.size() )
+                continue;
+            const MeshComponent* pStatic = readStatic( slot );
+            bStaticDirty                 = bStaticDirty || pStatic != nullptr || _listStaticPrimitive[slot] != nullptr;
+            _listStaticPrimitive[slot]   = pStatic;
+        }
+        // 월드 행렬만 바뀐 칸의 정적 여부는 지난 기록 그대로다(등록 · 해제 · `setStatic` 은 상태 더티). 움직이는 물체는 만 단위라 컴포넌트를 역참조하지 않고 기록만 본다.
+        const MeshComponent* const* const ppStatic    = _listStaticPrimitive.data();
+        const size_t                      staticCount = _listStaticPrimitive.size();
+        for ( const uint32 slot : span<const uint32>( listTransformDirtySlot ) )
+        {
+            if ( slot < staticCount && ppStatic[slot] != nullptr )
             {
-                if ( slot >= listPrimitive.size() )
-                    continue;
-                const MeshComponent* pStatic = readStatic( slot );
-                bStaticDirty                 = bStaticDirty || pStatic != nullptr || _listStaticPrimitive[slot] != nullptr;
-                _listStaticPrimitive[slot]   = pStatic;
+                bStaticDirty = true;
+                break;
             }
         }
         if ( bStaticDirty )
@@ -2245,8 +2412,7 @@ namespace sw
         // 투명 꼬리를 다시 만드는 프레임은 접두부를 통째로 훑는다. 더티 목록에는 위치가 바뀔 투명 후보도 섞여 있다.
         // 더티가 많으면 통째로 훑는다. 부분 훑기는 낡은 쓰기 슬롯을 먼저 발행본에 맞추는 복사(`syncWriteSlotFromPublished`)가 더 든다. 트랜스폼만 바뀐
         // 프리미티브는 몇 개든 부분 수집으로 오므로(큐브 8000개가 모두 움직여도) 여기서 가른다. 수집의 임계값과 같은 4분의 1이다.
-        const bool bFewDirty       = _listDirtyPrimitive.size() * 4 < _listScratchCandidate.size();
-        const bool bPartialRefresh = bPartialCollect && bFewDirty && bTransparentOrderChanged == false;
+        const bool bPartialRefresh = bPartialCollect && shouldRefreshAllInstances() == false && bTransparentOrderChanged == false;
 
         SW_PROFILE_SCOPE( "GT.GPUScene.build.refresh.loop" );
         // 쓰기 슬롯을 잡는다. 전체 훑기는 슬롯 전부를 새로 쓰므로 낡은 내용이 상관없고, 부분 훑기는 건드리지 않을 위치가
@@ -2267,7 +2433,7 @@ namespace sw
         {
             _snapshot._spinInstanceCount = 0;
             listPendingJob.resize( pListPrevious->size() );
-            if ( refreshAllInstancesParallel( *pListPrevious, slotCount, bTransparentOrderChanged, bTooManyRuns ) == false )
+            if ( refreshAllInstancesParallel( *pListPrevious, slotCount, bTransparentOrderChanged, _snapshot.getOpaqueBatchCount(), bTooManyRuns ) == false )
                 return false;
             if ( bTransparentOrderChanged )
                 appendTransparentTailRun( *pListPrevious, bTooManyRuns );
@@ -2292,7 +2458,8 @@ namespace sw
         return true;
     }
 
-    bool GPUSceneBuilder::refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bTransparentOrderChanged, bool& inoutbTooManyRuns )
+    bool GPUSceneBuilder::refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bRebuildTail, uint32 publishedOpaqueBatchCount,
+                                                       bool& inoutbTooManyRuns, const GPUBatchMemberFlag* pSkipFlag )
     {
         // 전체 훑기는 청크로 나눠 병렬로 돈다. 슬롯 구간이 연속이라 더티 구간도 청크 안에서 만들고
         // 끝난 뒤 경계만 이어 붙인다.
@@ -2320,18 +2487,20 @@ namespace sw
         }
 
         // 꼬리의 차례는 병렬 구간 안에서 붙으므로 붙일 공간을 먼저 확보한다. 꼬리는 투명 원소마다 차례 하나다.
-        if ( bTransparentOrderChanged )
+        if ( bRebuildTail )
             _instanceOrder.reserve( static_cast<size_t>( _snapshot.getOpaqueInstanceCount() ) + _listScratchTransparentIndex.size() );
 
         struct RefreshJob
         {
-            GPUSceneBuilder*      _pBuilder{ nullptr };
-            GPUInstance*          _pInstance{ nullptr };
-            const GPUInstance*    _pPrevious{ nullptr };
-            const GPUInstance*    _pRaw{ nullptr };
-            uint32                _rawCount{ 0 };
-            uint32                _skipBatchFrom{ GPUSceneSlotBuffer::kHoleBatchIndex };
-            InstanceRefreshChunk* _pChunk{ nullptr };
+            GPUSceneBuilder*   _pBuilder{ nullptr };
+            GPUInstance*       _pInstance{ nullptr };
+            const GPUInstance* _pPrevious{ nullptr };
+            const GPUInstance* _pRaw{ nullptr };
+            /// @brief 구성원 고치기의 드나든 칸 표시입니다. nullptr 이면 건너뛸 칸이 없습니다.
+            const GPUBatchMemberFlag* _pSkipFlag{ nullptr };
+            uint32                    _rawCount{ 0 };
+            uint32                    _skipBatchFrom{ GPUSceneSlotBuffer::kHoleBatchIndex };
+            InstanceRefreshChunk*     _pChunk{ nullptr };
             /// @brief 청크가 시작하는 블록 번호입니다. 1이면 블록 0이 투명 꼬리입니다.
             uint32 _firstChunkBlock{ 0 };
 
@@ -2344,7 +2513,7 @@ namespace sw
                         _pBuilder->rebuildTransparentTail();
                         continue;
                     }
-                    refreshInstanceChunk( _pInstance, _pPrevious, _pRaw, _rawCount, _skipBatchFrom, _pChunk[blockIndex - _firstChunkBlock] );
+                    refreshInstanceChunk( _pInstance, _pPrevious, _pRaw, _rawCount, _skipBatchFrom, _pSkipFlag, _pChunk[blockIndex - _firstChunkBlock] );
                 }
             }
         };
@@ -2353,16 +2522,17 @@ namespace sw
         job._pInstance       = listPendingJob.data();
         job._pPrevious       = listPublishedInstance.data();
         job._pRaw            = _listScratchRaw.data();
+        job._pSkipFlag       = pSkipFlag;
         job._rawCount        = static_cast<uint32>( _listScratchRaw.size() );
-        job._skipBatchFrom   = bTransparentOrderChanged ? _snapshot.getOpaqueBatchCount() : GPUSceneSlotBuffer::kHoleBatchIndex; // 투명 배치는 불투명 배치 뒤다
+        job._skipBatchFrom   = bRebuildTail ? publishedOpaqueBatchCount : GPUSceneSlotBuffer::kHoleBatchIndex; // 투명 배치는 불투명 배치 뒤다
         job._pChunk          = _listRefreshChunk.data();
-        job._firstChunkBlock = bTransparentOrderChanged ? 1u : 0u;
+        job._firstChunkBlock = bRebuildTail ? 1u : 0u;
 
         // 블록 하나면 나눌 것이 없다. 그래서 임계값은 2다.
         EngineThreadAccess::parallelFor( chunkCount + job._firstChunkBlock, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &RefreshJob::refreshRange, &job ) );
 
         // 합친다. 실패가 하나면 전체 실패이고, 구간은 경계가 맞닿으면 잇고 상한을 넘으면 전체 더티다.
-        size_t totalRunCount = 0;
+        size_t totalRunCount = _snapshot._listDirtyInstanceRange.size(); // 구성원 고치기가 드나든 칸을 미리 실었을 수 있다
         for ( const InstanceRefreshChunk& chunk : _listRefreshChunk )
         {
             if ( chunk._bFailed != SW_FALSE )
@@ -2398,16 +2568,18 @@ namespace sw
         // 꼬리는 병렬 구간에서 이미 다시 방출했다 — 투명 칸을 제자리에 새로 썼다. 칸 순이라 투명 칸은 흩어져 있으므로, 발행본과 다른 칸만 구간으로 모은다
         // (정렬 순서만 바뀌고 배치 번호가 그대로인 칸은 올리지 않는다).
         const vector<GPUInstance>& listPendingJob = allocateInstanceWriteSlot();
+        _listScratchDirtySlot.clear();
         for ( const uint32 slot : _listScratchTransparentIndex )
         {
-            if ( inoutbTooManyRuns )
-                return;
-            if ( slot >= listPendingJob.size() || slot >= listPublishedInstance.size() )
+            if ( slot >= listPendingJob.size() )
                 continue;
-            if ( Memory::compare( &listPendingJob[slot], &listPublishedInstance[slot], sizeof( GPUInstance ) ) == 0 )
+            // 발행본보다 뒤에 붙은 칸은 견줄 값이 없다. 링의 다른 슬롯도 이 구간으로 따라잡으므로 바뀐 것으로 싣는다.
+            const bool bUnchanged = slot < listPublishedInstance.size() && Memory::compare( &listPendingJob[slot], &listPublishedInstance[slot], sizeof( GPUInstance ) ) == 0;
+            if ( bUnchanged )
                 continue;
-            appendDirtySlot( slot, inoutbTooManyRuns );
+            _listScratchDirtySlot.push_back( slot );
         }
+        appendDirtySlots( _listScratchDirtySlot, inoutbTooManyRuns );
     }
 
     bool GPUSceneBuilder::refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& inoutbTooManyRuns, const GPUBatchMemberFlag* pSkipFlag )
@@ -2473,9 +2645,14 @@ namespace sw
         EngineThreadAccess::parallelFor( span<DirtyRefreshResult>( _listRefreshResult ), ParallelSchedule::byCost(), job );
 
         // 접기는 직렬이다. 더티 구간은 앞 칸에 이어지는지로 늘어나고 상한에서 멈추므로 목록 순서가 곧 결과다. 결과 칸(5 바이트)만 읽는다.
-        for ( size_t dirtyIndex = 0; dirtyIndex < _listRefreshResult.size(); ++dirtyIndex )
+        // 더티는 만 단위라 칸마다 `vector` 를 거치지 않는다. 바뀐 칸을 모아 구간으로 한 번에 묶는다.
+        const span<const DirtyRefreshResult> listResult = _listRefreshResult;
+        VectorUtil::resizeForOverwrite( _listScratchDirtySlot, listResult.size() );
+        uint32* const pChangedSlot = _listScratchDirtySlot.data();
+        size_t        changedCount = 0;
+        for ( size_t dirtyIndex = 0; dirtyIndex < listResult.size(); ++dirtyIndex )
         {
-            const DirtyRefreshResult& result = _listRefreshResult[dirtyIndex];
+            const DirtyRefreshResult& result = listResult[dirtyIndex];
             if ( result._bFailed != SW_FALSE )
                 return false;
             if ( result._bHighlightChanged != SW_FALSE )
@@ -2485,18 +2662,22 @@ namespace sw
                 --_snapshot._spinInstanceCount;
             else if ( result._bSpinAdded != SW_FALSE )
                 ++_snapshot._spinInstanceCount;
-            // 목록은 구성원 고치기가 미리 채웠을 수 있다. 이어짐은 `appendDirtySlot` 이 끝 구간으로만 본다.
             if ( result._bChanged != SW_FALSE )
-                appendDirtySlot( _listPrimitiveToCandidate[_listDirtyPrimitive[dirtyIndex]], inoutbTooManyRuns );
+                pChangedSlot[changedCount++] = job._pCandidateOfSlot[job._pDirtySlot[dirtyIndex]];
         }
+        // 구간 목록은 구성원 고치기가 미리 채웠을 수 있다. 이어짐은 `GPUInstanceDirtyRange::appendSlots` 가 끝 구간으로만 본다.
+        appendDirtySlots( span<const uint32>( pChangedSlot, changedCount ), inoutbTooManyRuns );
         return true;
     }
 
     void GPUSceneBuilder::refreshInstanceChunk( GPUInstance* pInstances, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
-                                                InstanceRefreshChunk& chunk )
+                                                const GPUBatchMemberFlag* pSkipFlag, InstanceRefreshChunk& chunk )
     {
         for ( uint32 slot = chunk._start; slot < chunk._end; ++slot )
         {
+            // 구성원 고치기가 이미 쓴 칸(들어옴 · 빠짐)이다.
+            if ( pSkipFlag != nullptr && pSkipFlag[slot] != GPUBatchMemberFlag::None )
+                continue;
             // 칸 순이다. 구멍(실리지 않은 칸)은 그대로 두고, 꼬리를 다시 만드는 프레임의 투명 칸은 꼬리 재방출이 쓴다(배치 키가 같아 두 집합이 지난 발행과 같다).
             const GPUInstance& previous = pPrevious[slot];
             GPUInstance&       instance = pInstances[slot];
@@ -2585,15 +2766,9 @@ namespace sw
             {
                 if ( entryIndex == _listScratchOpaqueEntry.size() || ( _listScratchOpaqueEntry[entryIndex]._key == _listScratchOpaqueEntry[batchStart]._key ) == false )
                 {
-                    // 키의 머티리얼(합치기 대표)이 그룹을 정한다. 상수 버퍼와 텍스처 슬롯은 배치 머리 원소의 것이다(원소 테이블이 인스턴스마다 소유를 가진다).
-                    const SortKey& key = _listScratchOpaqueEntry[batchStart]._key;
-                    emitBatch( _listScratchOpaqueIndex.data(), batchStart, entryIndex, BlendMode::Opaque, key._pMaterial );
+                    emitBatch( _listScratchOpaqueIndex.data(), batchStart, entryIndex, BlendMode::Opaque );
                     // 구성원 고치기가 키로 배치를 찾는다. LOD 단계 배치(머리 뒤에 붙었다)는 메시가 널인 키라 어떤 후보와도 같지 않다.
-                    _opaqueBatchKey.append( key );
-                    while ( _opaqueBatchKey.size() < _snapshot.getAllBatches().size() )
-                    {
-                        _opaqueBatchKey.append( SortKey{} );
-                    }
+                    _opaqueBatchKey.appendHead( _listScratchOpaqueEntry[batchStart]._key, _snapshot.getAllBatches().size() );
                     batchStart = entryIndex;
                 }
             }
@@ -2636,8 +2811,7 @@ namespace sw
                 }
                 if ( bEnd || bKeyChange )
                 {
-                    // 투명은 머리 후보의 머티리얼과 인스턴스를 그대로 싣는다. 정렬이 깊이순이라 합치기 대표를 쓰지 않는다.
-                    emitBatch( _listScratchTransparentIndex.data(), batchStart, entryIndex, BlendMode::Transparent, pBatchHead->_material.get() );
+                    emitBatch( _listScratchTransparentIndex.data(), batchStart, entryIndex, BlendMode::Transparent );
                     batchStart = entryIndex;
                     if ( bEnd == false )
                         pBatchHead = &_listScratchCandidate[_listScratchTransparentIndex[batchStart]];
@@ -2656,14 +2830,14 @@ namespace sw
         _instanceOrder.truncate( opaqueInstanceCount );
         _batchElementTable.truncateToBatches( _snapshot.getOpaqueBatchCount() );
         _snapshot.truncateToOpaqueBatches();
-        // 배치 키가 그대로인 프레임에만 오는 경로다. 원소 인덱스는 지난 방출의 것을 그대로 쓴다(영속 ID).
+        // 원소 인덱스는 지난 방출의 것을 그대로 쓴다(영속 ID). 새로 들어온 투명 칸의 것은 구성원 고치기가 먼저 정해 둔다.
         _bReuseMaterialElement = ( _listCandidateMaterialElement.size() == _listScratchCandidate.size() ) ? SW_TRUE : SW_FALSE;
         emitTransparentBatches();
         _bReuseMaterialElement     = SW_FALSE;
         _listBuiltTransparentIndex = _listScratchTransparentIndex;
     }
 
-    GPUMeshBatch GPUSceneBuilder::makeBatchHead( const DrawCandidate& headCandidate, BlendMode blendMode, const Material* pGroupMaterial )
+    GPUMeshBatch GPUSceneBuilder::makeBatchHead( const DrawCandidate& headCandidate, BlendMode blendMode )
     {
         GPUMeshBatch batch{};
         batch._mesh = headCandidate._mesh; // 소유권은 배치 머리 후보의 것이다.
@@ -2673,8 +2847,11 @@ namespace sw
         batch._blendMode           = blendMode;
         batch._bReverseCulling     = headCandidate._bReverseCulling;
         batch._bStaticShadowCaster = headCandidate._bStaticShadowCaster;
+        // LOD 그룹은 불투명 배치뿐이다(`applyGPULODGroup`). 머리 배치가 단계 수를 들고, 낮은 단계 배치가 바로 뒤에 붙는다(`appendBatchGroup`).
+        if ( headCandidate._lodContentID.isValid() && blendMode != BlendMode::Transparent )
+            batch._lodLevelCount = batch._mesh->getLODCount();
         // 상수 버퍼(`_materialCb`)와 텍스처 슬롯은 렌더 스레드가 머리 원소(`_materialIndex`)의 프록시 · 사본으로 채운다(`GPUScene::upload`).
-        batch._materialGroup = _materialRegistry.getOrCreateMaterialGroup( pGroupMaterial, _snapshot );
+        batch._materialGroup = _materialRegistry.getOrCreateMaterialGroup( headCandidate._material.get(), _snapshot );
         // 퍼뮤테이션은 배치에 실제로 들어 있는 후보에서 뽑는다. 합치기가 켜지면 키의 인스턴스는 nullptr 이라,
         // 키로 물으면 대표 머티리얼의 define 만 나오고 인스턴스가 켠 키워드가 통째로 빠진다. 그 배치는
         // 잘못된 셰이더로 그려진다. 한 배치의 구성원은 모두 같은 퍼뮤테이션 해시를 가지므로 아무 구성원이나 맞다.
@@ -2683,11 +2860,11 @@ namespace sw
         return batch;
     }
 
-    void GPUSceneBuilder::emitBatch( const uint32* pSourceIndex, uint32 begin, uint32 end, BlendMode blendMode, const Material* pGroupMaterial )
+    void GPUSceneBuilder::emitBatch( const uint32* pSourceIndex, uint32 begin, uint32 end, BlendMode blendMode )
     {
         const DrawCandidate& headCandidate = _listScratchCandidate[pSourceIndex[begin]];
 
-        GPUMeshBatch         batch          = makeBatchHead( headCandidate, blendMode, pGroupMaterial );
+        GPUMeshBatch         batch          = makeBatchHead( headCandidate, blendMode );
         vector<GPUInstance>& listPendingJob = allocateInstanceWriteSlot();
         batch._instanceBase                 = _instanceOrder.getCount(); // 차례 — 인스턴스 배열은 칸 순이다
         batch._instanceCount                = end - begin;
@@ -2727,31 +2904,27 @@ namespace sw
                 ++_snapshot._spinInstanceCount;
         }
 
-        // LOD 그룹은 불투명 배치뿐이다(`applyGPULODGroup`). 머리 배치가 단계 수를 들고, 낮은 단계 배치가 바로 뒤에 붙는다.
-        const bool bLODGroup = headCandidate._lodContentID.isValid() && blendMode != BlendMode::Transparent;
-        if ( bLODGroup )
-            batch._lodLevelCount = batch._mesh->getLODCount();
         // 배치 목록은 한 벌이다. 불투명 · 투명은 스냅샷이 내주는 구간 뷰다.
-        if ( bLODGroup )
-        {
-            const GPUMeshBatch head = batch;
-            _snapshot.appendBatch( std::move( batch ) );
-            emitLODLevelBatches( head );
-            return;
-        }
-        _snapshot.appendBatch( std::move( batch ) );
+        appendBatchGroup( std::move( batch ) );
     }
 
-    void GPUSceneBuilder::emitLODLevelBatches( const GPUMeshBatch& head )
+    void GPUSceneBuilder::appendBatchGroup( GPUMeshBatch&& head )
     {
-        const vector<MeshLOD>& listLOD = head._mesh->getLODs();
+        if ( head._lodLevelCount == 0u )
+        {
+            _snapshot.appendBatch( std::move( head ) );
+            return;
+        }
+        const GPUMeshBatch     levelSource = head; // 붙이면 `head` 는 옮겨져 빈다
+        const vector<MeshLOD>& listLOD     = levelSource._mesh->getLODs();
+        _snapshot.appendBatch( std::move( head ) );
         for ( const MeshLOD& lod : listLOD )
         {
-            GPUMeshBatch level       = head;
-            level._instanceBase      = _instanceOrder.getCount(); // 인스턴스는 머리 배치가 가졌다 — 구간은 비고 시작만 이어 간다
+            GPUMeshBatch level       = levelSource;
+            level._instanceBase      = levelSource._instanceBase + levelSource._instanceCount; // 인스턴스는 머리 배치가 가졌다 — 구간은 비고 시작만 이어 간다
             level._instanceCount     = 0;
             level._visibleBase       = _snapshot.getNextVisibleBase();
-            level._visibleCapacity   = head._visibleCapacity;
+            level._visibleCapacity   = levelSource._visibleCapacity;
             level._lodLevelCount     = 0;
             level._lodError          = lod._error;
             level._sectionFirstIndex = lod._firstIndex;

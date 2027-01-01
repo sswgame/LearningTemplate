@@ -74,7 +74,7 @@ namespace sw
         uint8 _bBuilt{ SW_FALSE };
         PROPERTY( Category = "Barricade", DisplayName = "Max Health", Min = 1.0 )
         float32 _maxHealth{ 100.0f };
-        PROPERTY( Category = "Barricade", DisplayName = "Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Barricade", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _radius{ 1.0f };
         PROPERTY( Category = "Barricade", DisplayName = "Height", Min = 0.0, Units = m )
         float32 _height{ 2.5f };

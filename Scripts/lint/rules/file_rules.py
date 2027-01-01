@@ -362,12 +362,17 @@ class FolderLayoutRule(LintRule):
                 if category == KEPT:
                     exceptions.mark_used(section, path)
         # 폴더 모양 · 테스트 자리는 저장소 전체를 봐야 판정한다(소스만 옮긴 커밋도 테스트 자리를 어긋나게 한다)
-        list_repo = list_repo_files(self.root)
+        def find_tree_problems() -> list[list[Any]]:
+            list_repo = list_repo_files(self.root)
+            return [[section, list_found, sorted(set_used)] for section, (list_found, set_used) in (
+                ("_singleFolderExceptions", _find_single_folder_problems(list_repo, table, list_platform_folders(self.root))),
+                ("_testPlacementExceptions", _find_test_place_problems(list_repo, table)))]
+
+        # 파일 목록과 표만 보므로 내용만 고친 커밋은 지난 판정을 쓴다
         list_folder_problem: list[str] = []
-        for section, (list_found, set_used) in (("_singleFolderExceptions", _find_single_folder_problems(list_repo, table, list_platform_folders(self.root))),
-                                                ("_testPlacementExceptions", _find_test_place_problems(list_repo, table))):
+        for section, list_found, list_used in self.remember(scope, "", (get_repo_digest(self.root),), find_tree_problems):
             list_folder_problem += list_found
-            for row in set_used:
+            for row in list_used:
                 exceptions.mark_used(section, row)
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
@@ -830,34 +835,44 @@ class DocsShapeRule(LintRule):
             return []   # 볼 문서 · 지운 파일이 없으면 저장소 목록(git ls-files)을 만들지 않는다(layers 와 같은 길)
         table = self.table
         list_repo = list_repo_files(self.root)   # git ls-files 한 번(캐시), 정렬된 목록
+        map_document = self.read_documents(scope, found, list_repo)
 
         def get_heading_list(target: str) -> list[str]:
-            if target in found:
-                return found[target]["heading"]
-            text = read_text(self.root / target)   # 커밋 훅: 스테이지 밖 문서는 절을 가리킬 때만 읽는다
-            return scan_document(target, text, ())[1] if text is not None else []
+            return map_document[target]["heading"] if target in map_document else []
 
         list_problem: list[str] = []
         for path, value in found.items():
             list_problem += value["shapes"]
             list_problem += find_reference_problems(path, value["references"], list_repo, get_heading_list, table["_links"]["skip"])
         if not scope.whole_repo:
-            list_problem += self.find_unchanged_document_problems(scope, found, list_repo, get_heading_list)
+            list_problem += self.find_unchanged_document_problems(scope, found, map_document, list_repo, get_heading_list)
         index = table["_links"]["index"]
         if scope.whole_repo or any(path == index["document"] or path.startswith(index["folder"]) for path in found):
-            if index["document"] in found:
-                index_references = found[index["document"]]["references"]
-            else:
-                text = read_text(self.root / index["document"])
-                index_references = scan_document(index["document"], text, ())[0] if text is not None else []
-            list_problem += find_index_problems(index["document"], index_references, list_repo, index["folder"])
+            index_references = map_document[index["document"]]["references"] if index["document"] in map_document else []
+            list_problem += find_index_problems(index["document"], index_references, list(map_document), index["folder"])
         return list_problem
 
-    def find_unchanged_document_problems(self, scope: LintScope, found: Mapping[str, object], list_repo: Sequence[str],
+    def read_documents(self, scope: LintScope, found: Mapping[str, Any], list_repo: Sequence[str]) -> Mapping[str, Any]:
+        """문서 전부의 가리킴 · 절 머리. 커밋 훅은 스테이지 밖 문서를 색인(`repo_index`)에서 읽는다 — 문서를 모두 열어 훑으면 `docs/NEXT.md` 한 줄에 100 ms 를 넘었다."""
+        if scope.whole_repo:
+            return found
+        roots = self.table["_links"]["roots"]
+
+        def extract(path: str, text: str) -> dict[str, Any]:
+            if path in found:   # 스테이지 문서는 `inspect` 가 이미 훑었다
+                return {"references": found[path]["references"], "heading": found[path]["heading"]}
+            list_reference, list_heading = scan_document(path, text, roots)
+            return {"references": list_reference, "heading": list_heading}
+
+        list_document = [path for path in list_repo if path.endswith(self.suffixes) and self.selects(path)]
+        facts = open_facts(self.root, "docs-shape", [__file__, str(self.root / self.get_table())], list_document, extract, contribute=fold_facts)
+        return expand_facts(facts.summary)
+
+    def find_unchanged_document_problems(self, scope: LintScope, found: Mapping[str, object], map_document: Mapping[str, Any], list_repo: Sequence[str],
                                          get_heading_list: Callable[[str], list[str]]) -> list[str]:
         """
         커밋 훅: 이 커밋이 지운 파일 · 고친 문서(절 머리)를 가리키는 스테이지 밖 문서의 낡은 가리킴. 바뀌지 않은 문서는 범위에 없어, 파일을 지우거나
-        절 이름을 바꾼 커밋이 다른 문서의 가리킴을 낡게 만들어도 묶음 검증(`--all`)까지 지나갔다. 가리키는 쪽 문서는 대상 줄기 낱말이 든 것만 연다.
+        절 이름을 바꾼 커밋이 다른 문서의 가리킴을 낡게 만들어도 묶음 검증(`--all`)까지 지나갔다. 대상 줄기 낱말이 없는 문서는 넘긴다(폴더만 가리킨 줄은 `--all` 이 본다).
         """
         set_target = {*scope.list_removed, *found}
         if not set_target:
@@ -869,14 +884,13 @@ class DocsShapeRule(LintRule):
             return target in set_target or any(removed.startswith(folder) for removed in scope.list_removed)
 
         list_problem: list[str] = []
-        for path in list_repo:
-            if path in found or not self.selects(path):
+        for path, document in map_document.items():
+            if path in found:
                 continue
-            text = read_text(self.root / path)
-            if text is None or not any(stem in text for stem in list_stem):
-                continue
-            list_reference = [reference for reference in scan_document(path, text, self.table["_links"]["roots"])[0] if is_affected(reference[2])]
-            list_problem += find_reference_problems(path, list_reference, list_repo, get_heading_list, self.table["_links"]["skip"])
+            list_reference = [reference for reference in document["references"] if is_affected(reference[2])]
+            list_found = find_reference_problems(path, list_reference, list_repo, get_heading_list, self.table["_links"]["skip"])
+            if list_found and any(stem in (read_text(self.root / path) or "") for stem in list_stem):
+                list_problem += list_found
         return list_problem
 
     def self_check(self) -> None:

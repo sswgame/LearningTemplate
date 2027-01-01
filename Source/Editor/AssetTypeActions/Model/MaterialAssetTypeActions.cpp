@@ -29,6 +29,6 @@ namespace sw::editor
         const EditorAssetTypeRegistration::MatchRule kArrMaterialRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( Material::kAssetType, { "Material", nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ) };
     } // namespace
 
-    SW_EDITOR_ASSET_TYPE( Material, Material::kAssetType.getNameText(), 500, "Material", "Materials", "Material", SW_EDITOR_ICON_NAME( "Material" ), SW_THEME_COLOR_KEY( "Asset", "Material" ), true, true,
+    SW_EDITOR_ASSET_TYPE( Material, Material::kAssetType.getNameText(), 500, "Material", "Materials", true, SW_EDITOR_ICON_NAME( "Material" ), SW_THEME_COLOR_KEY( "Asset", "Material" ), true, true,
                           kArrMaterialRule, &kMaterialTemplate, &s_materialActions );
 } // namespace sw::editor

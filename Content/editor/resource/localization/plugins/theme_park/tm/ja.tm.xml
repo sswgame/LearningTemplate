@@ -5,10 +5,17 @@
 		<entry source="Cost" text="費用" />
 		<entry source="Entrance is inside the footprint" text="入口が敷地の内側にある" />
 		<entry source="Focus gate" text="正門を表示" />
+		<entry source="Logs the park ride closest to the point that was clicked and its distance"
+		       text="クリックした位置に最も近いアトラクションと距離をログに出力します" />
+		<entry source="Logs the park ride closest to this object and its distance"
+		       text="このオブジェクトに最も近いアトラクションと距離をログに出力します" />
 		<entry source="Move the scene view camera to the park gate"
 		       text="シーンビューのカメラを公園の正門へ移動します" />
+		<entry source="Nearest Park Ride" text="最も近いアトラクション" />
+		<entry source="Opens the ride layout panel" text="アトラクション配置パネルを開きます" />
 		<entry source="Overlaps {name}" text="{name}と重なっている" />
 		<entry source="Park" text="パーク" />
+		<entry source="Park Layout" text="パークレイアウト" />
 		<entry source="Reload" text="再読み込み" />
 		<entry source="Ride" text="アトラクション" />
 		<entry source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (*.parklayout.xml)"

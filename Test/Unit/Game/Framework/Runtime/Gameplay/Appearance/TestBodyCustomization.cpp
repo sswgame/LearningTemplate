@@ -6,10 +6,15 @@
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/BodyChannelLayerDef.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterBodyProfileCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterBodyDynamicsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
@@ -17,6 +22,8 @@
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
 
@@ -309,6 +316,7 @@ SW_TEST_CASE( BodyProfileTest, ValuesOutsideTheirRangeAreErrors )
     const pair<const utf8*, uint32> arrCase[] = {
         {                                                                                                        "<BodyProfile id=\"A\" wrinkleIntensity=\"2\"/>", 0u},
         {                                                                                                      "<BodyProfile id=\"A\" wrinkleIntensity=\"2.5\"/>", 1u},
+        {                                                                                                        "<BodyProfile id=\"A\" clothingDamage=\"1.5\"/>", 1u},
         {                         "<BodyProfile id=\"A\"><Wrinkle region=\"Brow\" mask=\"1\"><Source expression=\"Angry\" weight=\"3\"/></Wrinkle></BodyProfile>", 1u},
         {"<BodyProfile id=\"A\"><Fluid name=\"T\" channel=\"C\" trigger=\"Cry\" path=\"0 0; 1 1\" ratePerSecond=\"10\" speed=\"10\" radius=\"1\"/></BodyProfile>", 0u},
         {"<BodyProfile id=\"A\"><Fluid name=\"T\" channel=\"C\" trigger=\"Cry\" path=\"0 0; 1 1\" ratePerSecond=\"11\" speed=\"-1\" radius=\"2\"/></BodyProfile>", 3u}
@@ -324,6 +332,99 @@ SW_TEST_CASE( BodyProfileTest, ValuesOutsideTheirRangeAreErrors )
         SW_EXPECT_EQUAL( row.second == 0u, catalog.load( document.getRoot( "BodyProfileCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } ) );
         SW_EXPECT_EQUAL( row.second, ValidationContextTestAccess::countWithLogID( context, "XMLFields.ValueOutOfRange" ) );
     }
+}
+
+/**
+ * @brief [BodyCustomizationTest] 의상 손상 · 지글이 있는 프로필과 `adultOnly` 몸은 프리셋(또는 부모)의 `adult="true"` 가 있어야 읽힌다. 없으면 AdultMissing, false 면 AdultRequired 다
+ * @details 변이: 빠진 값을 false 나 true 로 채우면 첫 줄들이 지고, 부모 값을 합치기 전에 보면 상속 줄이 진다.
+ */
+SW_TEST_CASE( BodyCustomizationLoadTest, AdultContentNeedsAnAdultPreset )
+{
+    struct Case
+    {
+        const utf8* _pPresets;
+        uint32      _missingCount;
+        uint32      _requiredCount;
+    };
+    static constexpr Case kArrCase[] = {
+        {                                                                                             R"(<CharacterAppearance id="A" body="body" bodyProfile="Torn"/>)", 1u, 0u},
+        {                                                                                           R"(<CharacterAppearance id="A" body="body" bodyProfile="Jiggly"/>)", 1u, 0u},
+        {                                                                                                             R"(<CharacterAppearance id="A" body="body_adult"/>)", 1u, 0u},
+        {                                                                               R"(<CharacterAppearance id="A" body="body" bodyProfile="Torn" adult="false"/>)", 0u, 1u},
+        {                                                                                               R"(<CharacterAppearance id="A" body="body_adult" adult="false"/>)", 0u, 1u},
+        {                                                                                R"(<CharacterAppearance id="A" body="body" bodyProfile="Torn" adult="true"/>)", 0u, 0u},
+        {                R"(<CharacterAppearance id="A" body="body" adult="true"/><CharacterAppearance id="B" parent="A" body="body_adult" bodyProfile="Jiggly"/>)", 0u, 0u},
+        {R"(<CharacterAppearance id="A" body="body" bodyProfile="Torn" adult="true"/><CharacterAppearance id="B" parent="A" adult="false"/>)", 0u, 1u},
+        {                                                                                            R"(<CharacterAppearance id="A" body="body" bodyProfile="Plain"/>)", 0u, 0u}
+    };
+    const ItemCatalog noItems;
+    for ( const Case& row : kArrCase )
+    {
+        AppearanceDatabase database;
+        SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( kSlotsXML, "test" ) );
+        SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<ItemVisualCatalog>
+            <ItemVisual id="body"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+            <ItemVisual id="body_adult" adultOnly="true"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+        </ItemVisualCatalog>)",
+                                                               "test" ) );
+        SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<BodyProfileCatalog>
+            <BodyProfile id="Plain" wrinkleIntensity="1"/>
+            <BodyProfile id="Torn" clothingDamage="0.25"/>
+            <BodyProfile id="Jiggly"><Jiggle group="Bust" stiffness="0.4"/></BodyProfile>
+        </BodyProfileCatalog>)",
+                                                               "test" ) );
+        StringBuilder<constant::buffer::kMax512> text;
+        text.appendFormat( "<CharacterAppearanceCatalog>%#</CharacterAppearanceCatalog>", row._pPresets );
+        SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( text.c_str(), "test" ) );
+        const bool bReadable = row._missingCount + row._requiredCount == 0u;
+        SW_EXPECT_TRUE_MSG( AppearanceDatabaseTestAccess::finishLoad( database, noItems ) == bReadable, row._pPresets );
+        SW_EXPECT_TRUE_MSG( ValidationContextTestAccess::countWithLogID( database.getLoadIssues(), "Appearance.AdultMissing" ) == row._missingCount, row._pPresets );
+        SW_EXPECT_TRUE_MSG( ValidationContextTestAccess::countWithLogID( database.getLoadIssues(), "Appearance.AdultRequired" ) == row._requiredCount, row._pPresets );
+    }
+}
+
+/**
+ * @brief [BodyCustomizationTest] 프리셋을 노드로 쓰면(캐릭터 에디터 저장) 성인 값은 적은 그대로 나가고, 적지 않은 값은 칸 없이 남는다
+ */
+SW_TEST_CASE( BodyCustomizationLoadTest, WrittenPresetKeepsTheAdultValue )
+{
+    CharacterAppearanceDef preset;
+    preset._id = hashed_string( "Dancer" );
+    XMLDocument   unset;
+    const XMLNode unsetNode = unset.appendRoot( "CharacterAppearance" );
+    SW_REQUIRE_TRUE( CharacterAppearanceCatalog::writePresetToNode( preset, unsetNode ).has_value() );
+    SW_EXPECT_FALSE( unsetNode.hasAttribute( "adult" ) );
+
+    preset._bAdult = true;
+    XMLDocument   adult;
+    const XMLNode adultNode = adult.appendRoot( "CharacterAppearance" );
+    SW_REQUIRE_TRUE( CharacterAppearanceCatalog::writePresetToNode( preset, adultNode ).has_value() );
+    SW_EXPECT_TRUE( adultNode.getAttributeText( "adult" ) == "true" );
+}
+
+/**
+ * @brief [BodyCustomizationTest] 규칙 `content.bodyMotion` 의 퍼센트가 흔들림 배율이다. 0 이면 꺼지고, 규칙을 선언하지 않은 게임은 그대로(1)다
+ */
+SW_TEST_CASE( BodyProfileTest, BodyMotionRuleScalesTheMotion )
+{
+    using Read = test::ReflectedMethod<float32( const GameObjectManager& )>;
+    GameObjectManager     undeclared;
+    constexpr const utf8* kReadMotionStrength = "readMotionStrength";
+    SW_EXPECT_NEAR( 1.0f, Read::callStatic<CharacterBodyDynamicsComponent>( kReadMotionStrength, undeclared ), 1e-6f );
+
+    GameObjectManager            manager;
+    ContentRulesComponent* const pRules = manager.createGameObject( hashed_string( "Rules" ) )->addComponent<ContentRulesComponent>();
+    SW_REQUIRE_NOT_NULL( pRules );
+    ContentRuleDef rule;
+    rule._id           = hashed_string( "content.bodyMotion" );
+    rule._maxValue     = 100;
+    rule._defaultValue = 100;
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+    SW_EXPECT_NEAR( 1.0f, Read::callStatic<CharacterBodyDynamicsComponent>( kReadMotionStrength, manager ), 1e-6f );
+    SW_REQUIRE_TRUE( pRules->setRule( rule._id, 50 ) );
+    SW_EXPECT_NEAR( 0.5f, Read::callStatic<CharacterBodyDynamicsComponent>( kReadMotionStrength, manager ), 1e-6f );
+    SW_REQUIRE_TRUE( pRules->setRule( rule._id, 0 ) );
+    SW_EXPECT_NEAR( 0.0f, Read::callStatic<CharacterBodyDynamicsComponent>( kReadMotionStrength, manager ), 1e-6f );
 }
 
 /**

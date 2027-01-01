@@ -589,12 +589,23 @@
   <!-- ===================================================================== -->
   <!-- 큐 — 큐 태그(또는 가장 가까운 조상)가 낼 연출. 아레나의 소리는 모두 2D 다    -->
   <!-- ===================================================================== -->
-  <AbilityCue tag="AbilityCue.Hit" sound="ArenaProjectileHit" positional="false"/>
+  <AbilityCue tag="AbilityCue.Hit">
+    <Item type="Sound" event="ArenaProjectileHit" positional="false"/>
+  </AbilityCue>
 
   <!-- 장치의 연출 신호(GimmickUtil::sendCue) — 어빌리티 큐와 같은 표다. 폭발은 자리에서 거리로 약해지는 카메라 흔들림을 낸다. -->
-  <AbilityCue tag="Explosion" sound="GimmickExplosion" shake="0.2" shakeDuration="0.5" shakeRadius="20"/>
-  <AbilityCue tag="Destroyed" sound="GimmickBreak"/>
-  <AbilityCue tag="Stage" sound="GimmickBreak"/>
-  <AbilityCue tag="Noise" sound="GimmickNoise"/>
+  <AbilityCue tag="Explosion">
+    <Item type="Sound" event="GimmickExplosion"/>
+    <Item type="CameraShake" amplitude="0.2" duration="0.5" radius="20"/>
+  </AbilityCue>
+  <AbilityCue tag="Destroyed">
+    <Item type="Sound" event="GimmickBreak"/>
+  </AbilityCue>
+  <AbilityCue tag="Stage">
+    <Item type="Sound" event="GimmickBreak"/>
+  </AbilityCue>
+  <AbilityCue tag="Noise">
+    <Item type="Sound" event="GimmickNoise"/>
+  </AbilityCue>
 
 </AbilityCatalog>

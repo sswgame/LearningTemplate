@@ -1163,8 +1163,8 @@ SW_TEST_CASE( ReflectionContainersTest, FieldNameWinsOverOtherReaderPredicate )
 }
 
 /**
- * @brief [ReflectionContainersTest] 자식 원소는 자식 원소 칸(`ChildElement` · `XMLForm = Repeated`)의 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
- * @details 결함이면 철자가 틀린 자식 원소나 자식으로 적은 속성 칸이 읽히지 않은 채 지나가 그 내용이 조용히 빠진다.
+ * @brief [ReflectionContainersTest] 자식 원소는 자식 원소 칸(`ChildElement` · `XMLForm = Repeated`)의 이름만 받는다. 자식 원소 칸이 없는 형식도 같다
+ * @details 결함이면 철자가 틀린 자식 원소나 자식으로 적은 속성 칸이 읽히지 않은 채 지나가 그 내용이 조용히 빠진다. 자식을 이어 읽는 호출만 `pfnOtherChild` 로 밝힌다.
  */
 SW_TEST_CASE( ReflectionContainersTest, FieldChildrenAcceptOnlyDeclaredNames )
 {
@@ -1176,22 +1176,51 @@ SW_TEST_CASE( ReflectionContainersTest, FieldChildrenAcceptOnlyDeclaredNames )
     const sw::XMLNode source = sw::XMLFields::appendFieldChild( root, subject, subject._source );
     SW_EXPECT_TRUE( source.isNamed( "source" ) );
     SW_EXPECT_TRUE( sw::XMLFields::findFieldChild( root, subject, subject._source ).isValid() );
-    sw::ValidationContext context( "Row" );
-    SW_EXPECT_TRUE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( root, context ) );
     SW_EXPECT_TRUE( sw::XMLFields::isFieldName<sw::ElementFieldSubject>( "source" ) );
     SW_EXPECT_FALSE( sw::XMLFields::isFieldName<sw::ElementFieldSubject>( "suorce" ) );
 
+    const auto readsWithoutUnknownChild = []( const utf8* pText, sw::XMLFields::AcceptAttributeFunction pfnOtherChild )
+    {
+        sw::XMLDocument parsed;
+        SW_EXPECT_TRUE( parsed.parse( pText ) );
+        sw::ValidationContext context( "Row" );
+        const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( parsed.getRoot(), context, nullptr, pfnOtherChild );
+        return bRead && context.report();
+    };
     // `limit` 은 속성 칸이라 자식 원소로 적으면 아무도 읽지 않는다.
-    const sw::XMLNode attributeAsChild = root.appendChild( "clip" );
-    (void)attributeAsChild.appendChild( "limit" );
-    sw::ValidationContext attributeContext( "Row" );
-    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( attributeAsChild, attributeContext ) );
-    (void)attributeContext.report();
+    SW_EXPECT_FALSE( readsWithoutUnknownChild( R"(<Row><limit/></Row>)", nullptr ) );
+    SW_EXPECT_FALSE( readsWithoutUnknownChild( R"(<Row><suorce/></Row>)", nullptr ) );
+    SW_EXPECT_TRUE( readsWithoutUnknownChild( R"(<Row><suorce/></Row>)", &sw::XMLFields::isChildReadByCaller ) );
 
-    (void)root.appendChild( "suorce" );
-    sw::ValidationContext typoContext( "Row" );
-    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( root, typoContext ) );
-    (void)typoContext.report();
+    // 자식 원소 칸이 하나도 없는 형식(잎 원소) 아래의 원소도 같다.
+    sw::XMLDocument leaf;
+    SW_REQUIRE_TRUE( leaf.parse( R"(<Row count="5"><Note/></Row>)" ) );
+    sw::ValidationContext leafContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::readProperties<sw::SingleCountSubject>( leaf.getRoot(), leafContext )._bValid );
+    (void)leafContext.report();
+    sw::ValidationContext callerContext( "Row" );
+    SW_EXPECT_TRUE( sw::XMLFields::readProperties<sw::SingleCountSubject>( leaf.getRoot(), callerContext, nullptr, &sw::XMLFields::isChildReadByCaller )._bValid );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 되풀이 목록에서 원소 형식의 열쇠(`InheritKey`)가 겹치면 읽기 오류다
+ * @details 결함이면 두 줄이 다 실려 id 조회가 첫 줄만 본다 — 복사해 고친 둘째 줄이 말없이 죽는다. 이름은 대소문자를 가리지 않고, 비운 열쇠는 겹침이 아니다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, RepeatedRowsRejectTheSameKey )
+{
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
+    const auto countErrors = []( const utf8* pText )
+    {
+        sw::XMLDocument document;
+        SW_EXPECT_TRUE( document.parse( pText ) );
+        sw::ValidationContext context( "Row" );
+        const auto [read, bRead] = sw::XMLFields::readProperties<sw::KeyedRowsSubject>( document.getRoot(), context );
+        SW_EXPECT_EQUAL( context.getErrorCount() == 0, bRead );
+        (void)context.report();
+        return context.getErrorCount();
+    };
+    SW_EXPECT_EQUAL( 0, countErrors( R"(<Row><Step id="a"/><Step id="b"/><Step/><Step/></Row>)" ) );
+    SW_EXPECT_EQUAL( 1, countErrors( R"(<Row><Step id="a"/><Step id="b"/><Step id="A"/></Row>)" ) );
 }
 
 /**

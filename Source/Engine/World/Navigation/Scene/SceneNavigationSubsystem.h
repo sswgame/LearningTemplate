@@ -9,7 +9,7 @@
  *          `NavMeshWriteAccess` 를 낸다) ① 플레이 중이면 표면 · 에이전트가 쓰는 에이전트 종류의 내비메시를 마련한다(표면이 맡는 종류만 — 소스 · 쿠킹 실행이 같다.
  *          쿠킹본이 맞으면 읽고, 아니면 앞선 실행이 같은 입력으로 구워 DDC 에 남긴 타일을 끼우거나 모든 타일을 베이크하고 못 구운 타일은 비운다. 게임 스레드는 무엇을 넣을지만 모으고
  *          나머지는 워커가 해 끝난 뒤의 갱신이 올린다 — 그동안 질의는 실패하고 에이전트는 기다린다) ② 장애물이 움직였으면 옛 · 새 자리를, 파괴 · 수정자가 알린 자리를(`invalidateArea`) 타일로 바꿔 재베이크 줄에 넣는다 ③ 끝난 재베이크
- *          결과를 끼우고(증표가 있어야 한다), 줄의 타일을 워커에 넘긴다(동시에 `_maxConcurrentTileBakeCount` 개까지, 같은 타일은 하나씩) ④ 에이전트 요청(목적지 · 멈춤 ·
+ *          결과를 끼우고(증표가 있어야 한다. 한 갱신에 `_maxTileInstallsPerUpdate` 개까지), 줄의 타일을 워커에 넘긴다(동시에 `_maxConcurrentTileBakeCount` 개까지, 같은 타일은 하나씩) ④ 에이전트 요청(목적지 · 멈춤 ·
  *          순간이동)과 자리(컨트롤러가 옮긴 자리)를 군중에 넣고, 이번 프레임까지 쌓인 경로 요청을 워커에 넘긴다 ⑤ 군중 진행을 종류마다 워커 일로 넘긴다.
  *          ⑥ 결과를 오브젝트 · 컨트롤러에 쓰는 것은 `FlushPostAnimation` 단계 본문 앞의 `completeFrameJob` 이다(⑤ 를 기다린 뒤) — 그 사이 `Animation` 단계가
  *          군중과 겹쳐 돈다. 군중 일이 읽고 쓰는 것은 군중 자신과 내비메시(읽기)뿐이다(등록 줄의 접근 `Navigation` 쓰기). 군중 결과는 일 하나가 종류 하나를
@@ -295,9 +295,13 @@ namespace sw
         void updateObstacles();
         /**
          * @brief 알린 영역을 각 종류의 타일로 바꿔 재베이크 줄에 넣습니다. 장애물이 바뀌었으면 부피 목록을, 정적 기하가 바뀌었으면 기하를 새 사본으로 바꿉니다.
-         * @details 기하를 다시 모을 때 메시를 아직 읽는 중이면 옛 기하를 그대로 두고 알린 것을 다음 갱신으로 넘긴다. 갱신은 `Defer`, 그 자리에서 끝내는 `flushTileBakes` 는 `Wait` 다.
+         * @details 기하를 다시 모을 때 메시를 아직 읽는 중이거나 앞서 넘긴 기하를 워커가 아직 풀고 있으면(`shouldDeferGeometry`) 옛 기하를 그대로 두고 알린 것을 다음 갱신으로 넘긴다. 갱신은 `Defer`, 그 자리에서 끝내는 `flushTileBakes` 는 `Wait` 다.
          */
         void processDirtyAreas( NavPendingMeshPolicy arrival );
+        /** @brief 이번 갱신 안에 결과가 나야 하면 true 입니다 — @p arrival 이 `Wait` · 리플레이 키 뒤(`_bFinishTileJobs`) · 결정적 실행(끼우는 갱신이 워커 속도에 달리지 않게). */
+        bool shouldFinishNow( NavPendingMeshPolicy arrival ) const;
+        /** @brief 앞서 넘긴 기하를 워커가 아직 풀고 있어 새 기하를 다음 갱신으로 미루면 true 입니다. 새로 넘기면 게임 스레드가 앞 일의 끝을 기다린다. 이번 갱신에 끝내야 하면(`shouldFinishNow`) 늘 false 입니다. */
+        bool shouldDeferGeometry( NavPendingMeshPolicy arrival ) const;
         /** @brief 재베이크 줄의 타일을 모두 지금 베이크해 끼우고 장애물 캐시 줄도 비웁니다. @p arrival 이 `Defer` 면 메시를 읽는 중인 영역은 남는다(`flushTileBakes` 는 `Wait`). */
         void finishTileJobs( const NavMeshWriteAccess& access, NavPendingMeshPolicy arrival );
         /** @brief 모든 종류의 재베이크 줄에 섰거나 굽는 중인 타일 수입니다(아직 타일로 바꾸지 않은 영역은 세지 않는다). */
@@ -305,13 +309,14 @@ namespace sw
         /**
          * @brief 스트리밍 씬의 쿠킹본 타일을 씬 셀과 같은 원점 · 반경(`SceneStreamingSubsystem`)으로 올리고 내립니다(`NavMeshState::StreamTileSet::update`).
          * @details 셀이나 하위 레벨이 오르내렸으면 그 종류의 기하를 먼저 다시 모은다. 메시를 아직 읽는 중이면 번호를 따라가지 않고 다음 갱신이 다시 모은다.
+         *          넘긴 기하를 워커가 푸는 동안 그 종류의 타일은 그대로 두고 끝난 뒤의 갱신이 올리고 내린다. 끼우기는 @p inoutInstallBudget 까지다.
          */
-        void updateTileStreaming( const NavMeshWriteAccess& access );
+        void updateTileStreaming( const NavMeshWriteAccess& access, uint32& inoutInstallBudget );
         /**
          * @brief 씬에 놓인 것이 오르내렸으면(데이터 레이어 묶음 `SceneDataLayerSubsystem::getGroupSerial` · 하위 레벨 `SceneSubLevelSubsystem::getContentSerial` · 셀
          *        `SceneStreamingSubsystem::getChangeSerial`) 기하를 다시 모으고, 입력이 바뀐 타일만 재베이크 줄에 넣습니다.
          * @details 끈 레이어에 든 벽 · 다리는 표면이 늘 켜져 있어도 내비메시에 없다. 레이어를 켜면 그 자리가 막히거나 이어져야 한다(언리얼의 동적 내비 생성이 레벨 · 데이터 레이어가 오른 자리를 다시 짓는 것과 같다).
-         *          타일마다 옛 · 새 기하의 영역 해시(`NavMeshGeometry::computeRegionHash`)를 견줘 다른 타일만 굽는다. 오른 것의 메시를 아직 읽는 중이면 번호를 따라가지 않고 다음 갱신이 다시 모은다.
+         *          워커가 타일마다 옛 · 새 기하의 영역 해시(`NavMeshGeometry::computeRegionHash`)를 견주고, 끝난 뒤의 갱신이 다른 타일만 굽는다(결정적 실행은 이번 갱신). 오른 것의 메시를 아직 읽는 중이면 번호를 따라가지 않고 다음 갱신이 다시 모은다.
          *          쿠킹본 타일을 원점 둘레로 올리는 종류(`NavMeshState::StreamTileSet`)는 `updateTileStreaming` 이 맡는다.
          */
         void refreshSceneContentGeometry();
@@ -335,7 +340,7 @@ namespace sw
         /** @brief 쿠킹본에서 읽었으면 true 입니다. */
         FUNCTION( TestCallable )
         bool isLoadedFromCooked( const hashed_string& agentType ) const;
-        /** @brief 베이크하는 중이거나 줄에 선 타일 수입니다. */
+        /** @brief 베이크하는 중이거나 줄에 선 타일 수입니다. 아직 타일로 바꾸지 않은 영역과 새 기하와 견주기를 기다리는 종류도 하나씩 셉니다. */
         FUNCTION( TestCallable )
         uint32 getPendingTileCount() const;
         /** @brief 씬 소스 경로 — 쿠킹본(`<씬>.navmesh`)을 찾는 데 씁니다(`Scene::instantiate`). */

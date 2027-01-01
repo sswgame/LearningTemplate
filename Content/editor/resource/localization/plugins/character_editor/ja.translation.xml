@@ -1,5 +1,6 @@
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="Character Editor" text="キャラクターエディター" sourceHash="3db3ea4ef1e64749" />
 		<entry key="EdPlugin.ASceneSCharacterAppearanceComponentNamesThis"
 		       text="シーンのキャラクター外見コンポーネントがこの id を指します。"
 		       sourceHash="5163a04480efea53" />
@@ -390,5 +391,16 @@
 		<entry key="EditorCharacterEditor.SocketNoSelection"
 		       text="一覧からソケットを選んで編集します。"
 		       sourceHash="b4fb8b5bd632d035" />
+		<entry key="Maps the bones of one skeleton to another to reuse its animations"
+		       text="スケルトンのボーンを別のスケルトンに対応づけ、アニメーションを使い回します"
+		       sourceHash="1bf46606dc92f596" />
+		<entry key="Opens the character editor panel"
+		       text="キャラクターエディターを開きます"
+		       sourceHash="23d9369fc76eeefd" />
+		<entry key="Opens the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
+		       text="ペアアニメーションエディターを開きます(同じ時計で動く役割・位置合わせオフセット・共有する通知)"
+		       sourceHash="d66f508cfaffeb6f" />
+		<entry key="Paired Animation" text="ペアアニメーション" sourceHash="12a4dc57d6e30b96" />
+		<entry key="Retarget Profile" text="リターゲットプロファイル" sourceHash="3c0135c4a9a5e804" />
 	</entries>
 </TranslationTable>

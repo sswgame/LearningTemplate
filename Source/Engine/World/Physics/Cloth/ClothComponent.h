@@ -44,6 +44,9 @@ namespace sw
      * @details 시작한 뒤 첫 물리 프레임에 소프트 바디를 만들고, 값이 바뀌거나 순간이동하면 다시 만듭니다. 정점 위치(`getVertices`)는 물리 프레임 끝의
      *          월드 위치이고 격자 순서(행 우선, 윗줄부터)입니다. 오브젝트 배율은 쓰지 않습니다(크기는 `_width` · `_height`). 2D 물리에는 없습니다.
      *
+     *          모양: `_wrapDegree` 로 Y 축을 두르면 치마가 되고, `_bottomWidthScale` 이 밑단을 넓히고, `_waveCount` · `_waveDepth` 가 밑단에 물결(프릴)을 넣는다. 쉬는 격자의 변 길이 · 꺾임이 곧 구속의 목표라 프릴은 움직이는 동안에도 남는다.
+     *          두른 천의 양 끝 열은 잇지 않는다(뒤트임).
+     *
      *          그리기: 같은 오브젝트에 `MeshComponent` 가 있으면 동적 메시 하나를 만들어 걸고 물리 프레임마다 격자 위치만 갱신한다(`Mesh::setDynamicPositions` — 정점으로 펴기 · 노멀은 모프 컴퓨트가 한다).
      *          정점은 격자마다 앞 · 뒷면 하나씩이고 인덱스는 만들 때 한 번 준다(`makeFirstVertices` · `makeRenderIndices` — 노멀은 격자 이웃 면의 합, UV 는 격자 0..1, 정점 색 1). 머티리얼은 그 메시 컴포넌트가 정한다.
      *          격자 크기가 바뀌거나 다른 쪽이 메시를 갈아 끼우면 새로 만든다. 메시 컴포넌트가 없으면 그리지 않는다(물리만 — 물리 디버그 그리기로 보인다).
@@ -136,6 +139,7 @@ namespace sw
         PhysicsSoftBodyDesc makeSoftBodyDesc( const float3& position, const quaternion& rotation, uint8 layer ) const;
         /**
          * @brief 새 메시의 첫 기하입니다 — 격자 정점(`_listVertex`)을 메시 공간으로 옮긴 앞면 격자 뒤에 노멀이 반대인 뒷면 격자가 이어진다. UV 는 격자 0..1 이다.
+         *        탄젠트(손잡이 · 이음매 표시)도 채운다 — 비워 두면 `Mesh::setDynamicVertices` 가 정렬부터 구한다.
          */
         vector<MeshVertex> makeFirstVertices( const float4x4& worldToLocal ) const;
         /**
@@ -143,7 +147,7 @@ namespace sw
          * @details 앞면은 격자 삼각형의 감김(윗줄이 위인 정면에서 +Z), 뒷면은 감김을 뒤집는다 — 이 엔진의 앞면 규약(바깥을 향한 감김)이다.
          */
         vector<uint32> makeRenderIndices() const;
-        /** @brief 격자 정점 (@p row, @p column) 의 쉬는 자리입니다(서술자 로컬 — 윗변 가운데가 원점, 아래로 −Y). 정점 순서는 행 우선이다. */
+        /** @brief 격자 정점 (@p row, @p column) 의 쉬는 자리입니다(서술자 로컬 — 평면은 윗변 가운데, 두른 천은 축의 위 끝이 원점, 아래로 −Y). 두름 · 밑단 폭 · 프릴이 여기서만 들어간다. 정점 순서는 행 우선이다. */
         float3 computeGridVertex( uint32 row, uint32 column ) const;
 
         /** @brief 격자 칸마다 @p function( topLeft, bottomLeft, topRight, bottomRight ) 를 정점 번호로 부릅니다. 칸의 두 삼각형은 (tl, bl, tr) · (tr, bl, br) 이다. */
@@ -174,6 +178,16 @@ namespace sw
         float32 _width{ 1.0f };
         PROPERTY( Category = "Cloth", Min = 0.01, Tooltip = "Height hanging down the local -Y axis", Units = m )
         float32 _height{ 1.0f };
+        PROPERTY( Category = "Shape", Min = 0.0, Max = 360.0, Tooltip = "Degrees the width wraps around the local Y axis: 0 is a flat sheet, 360 a skirt (the width is the waist length, the open seam is at the back)" )
+        float32 _wrapDegree{ 0.0f };
+        PROPERTY( Category = "Shape", Min = 0.01, Tooltip = "Front to back radius of a wrapped cloth as a multiple of its side radius (a waist is flatter than a circle)" )
+        float32 _wrapDepthScale{ 1.0f };
+        PROPERTY( Category = "Shape", Min = 0.01, Tooltip = "Hem width as a multiple of the top width (above 1 flares)" )
+        float32 _bottomWidthScale{ 1.0f };
+        PROPERTY( Category = "Shape", Min = 0, Max = 32, Tooltip = "Frill waves along the hem; use at least four columns per wave" )
+        uint32 _waveCount{ 0 };
+        PROPERTY( Category = "Shape", Min = 0.0, Tooltip = "How far the frills swing out at the hem (none at the top edge)", Units = m )
+        float32 _waveDepth{ 0.0f };
         PROPERTY( Category = "Cloth", Min = 2, Max = 64, Tooltip = "Vertices along the width" )
         uint32 _columnCount{ 11 };
         PROPERTY( Category = "Cloth", Min = 2, Max = 64, Tooltip = "Vertices along the height" )
@@ -196,7 +210,7 @@ namespace sw
         float32 _friction{ 0.2f };
         PROPERTY( Category = "Simulation", Tooltip = "Multiplier on scene gravity" )
         float32 _gravityFactor{ 1.0f };
-        PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Collision radius of each vertex", Units = m )
+        PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Collision radius of each vertex", Units = m, Meta = "Shape=None" )
         float32 _vertexRadius{ 0.01f };
         PROPERTY( Category = "Simulation", Min = 1, Max = 32, Tooltip = "Constraint solver iterations per step" )
         uint32 _iterationCount{ 5 };

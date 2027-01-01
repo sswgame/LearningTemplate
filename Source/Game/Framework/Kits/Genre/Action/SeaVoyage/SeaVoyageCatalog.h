@@ -148,6 +148,8 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "SeaVoyageCatalog"; ///< 루트 요소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        /** @brief 배마다 선원(강화로 고용하는 수까지)과 떠 있는 포탄이 상태 본문(`SeaVoyageSnapshot`)의 칸에 들어가는지 봅니다. 넘으면 오류를 적고 false 입니다. */
+        [[nodiscard]] bool isWithinSnapshotLimits( ValidationContext& context ) const;
 
     private:
         XMLCatalogFieldList<SeaVoyageCatalog> _elementRows{};

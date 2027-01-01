@@ -1,6 +1,6 @@
 /**
  * @file PrefabPathStack.h
- * @brief 지금 펼치는 중인 프리팹 경로의 스택(순환 검사)입니다. 에셋의 변형 읽기와 캐시의 로드 · 스폰 · 펼치기가 함께 씁니다.
+ * @brief 지금 펼치는 중인 프리팹 경로의 스택(순환 검사)입니다. 캐시의 변형 부모 읽기 · 로드 · 스폰 · 펼치기가 함께 씁니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

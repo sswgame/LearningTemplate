@@ -141,7 +141,7 @@ namespace sw
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( Min = 0.1, Units = m )
         float32 _radius{ 1.0f };
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "ReadSet" )
         FlagName _flag{};
         PROPERTY( Min = 0 )
         int32 _gold{ 0 };
@@ -149,7 +149,7 @@ namespace sw
         bool _bHigh{ false }; ///< 천장 위의 발판 — 오른 플레이어만 누른다
         PROPERTY()
         AdventurePuzzleType _type{ AdventurePuzzleType::Weight };
-        PROPERTY( Name = "tool" )
+        PROPERTY( Name = "tool", FlagUse = "Set" )
         FlagName _toolFlag{}; ///< 풀면 얻는 도구의 플래그(`<Barrier needs>` 가 본다). 비면 도구가 없다
         PROPERTY( Name = "end" )
         float2 _end{ 0.0f, 0.0f }; ///< 달리기의 끝 자리
@@ -163,7 +163,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.1, Units = m )
+        PROPERTY( Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _reach{ 4.0f };
         PROPERTY( Min = 0.1, Units = m )
         float32 _holdDistance{ 1.5f };
@@ -173,7 +173,7 @@ namespace sw
         float32 _strikeSpeed{ 4.0f }; ///< 멈춘 물체를 한 번 때릴 때 모이는 속도
         PROPERTY( Min = 0.1 )
         float32 _drag{ 2.0f }; ///< 날아간 물체가 초당 잃는 속도 비율
-        PROPERTY( Min = 0.1, Units = m )
+        PROPERTY( Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _bombRadius{ 2.5f };
         PROPERTY( Min = 0 )
         int32 _bombDamageQuarters{ 2 };

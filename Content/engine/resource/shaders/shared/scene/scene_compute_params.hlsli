@@ -122,13 +122,14 @@ struct GPUMeshletCullParams
     uint     _argsBase;     // 이 컬링 슬롯의 인자 시작 원소
 };
 
-/** 메시 스킨 디스패치 상수(mesh_skin.hlsl `SkinParams`, b0). */
+/** 스킨 팔레트 · 메시 스킨 디스패치 상수(skin_palette.hlsl · mesh_skin.hlsl `SkinParams`, b0). */
 struct GPUSkinParams
 {
-    uint _skinVertexBase;    // 풀 안에서 스킨 구간이 시작하는 정점
-    uint _skinVertexCount;   // 스킨 구간의 정점 수(모든 인스턴스의 합)
-    uint _skinBoneCount;     // 팔레트의 본 수. 범위 밖 번호를 막는다
-    uint _skinInstanceCount; // 인스턴스 표의 줄 수
+    uint  _skinVertexBase;        // 풀 안에서 스킨 구간이 시작하는 정점
+    uint  _skinVertexCount;       // 스킨 구간의 정점 수(모든 인스턴스의 합)
+    uint  _skinBoneCount;         // 팔레트의 본 수. 범위 밖 번호를 막는다
+    uint  _skinInstanceCount;     // 인스턴스 표의 줄 수
+    uint4 _skinFrameElementCount; // x 팔레트 버퍼의 본 행 뒤 프레임 값 원소(float4) 수
 };
 
 /**

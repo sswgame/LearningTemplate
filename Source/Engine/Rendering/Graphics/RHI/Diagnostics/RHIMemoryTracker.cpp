@@ -104,10 +104,10 @@ namespace sw
 
     RHIMemoryTracker::RHIMemoryTracker()
         : _mutex{}
+        , _sizeBasis{ RHIMemorySizeBasis::Allocation }
         , _arrMapIDToEntry{}
         , _arrStat{}
         , _driverBudget{}
-        , _sizeBasis{ RHIMemorySizeBasis::Allocation }
     {
     }
 

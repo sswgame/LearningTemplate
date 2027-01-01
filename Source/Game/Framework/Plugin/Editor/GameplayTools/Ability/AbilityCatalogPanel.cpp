@@ -114,13 +114,13 @@ namespace sw::editor
 
         AbilityCatalogPanel();
 
-        const utf8* getPanelTitle() const override { return "Ability Catalog"; }
-
         const AbilityCatalogEditModel& getModel() const { return _model; }
 
     protected:
         /** @brief 어빌리티 카탈로그 문서만 받습니다(`AbilityCatalogEditModel::isDocumentPath`). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
+        /** @brief 읽기를 마친 문서만 미룬다 — 준비 단계는 프레임마다 한 걸음이다. */
+        bool canDeferRefresh() const override { return isDocumentLoaded() && isPreparingContent() == false; }
 
         const CatalogFileSession& getDocumentModel() const override { return _model.getSession(); }
         CatalogFileSession&       editDocumentModel() override { return _model.editSession(); }
@@ -160,7 +160,7 @@ namespace sw::editor
         vector<string>                         _listScratchID;
     };
 
-    SW_EDITOR_PANEL( AbilityCatalogPanel, AbilityCatalogPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( AbilityCatalogPanel, "Ability Catalog", "Edits abilities with their costs, cooldowns and effects", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Ability" ) );
     SW_AUTOMATION_WATCH( editorAbilityCatalogEntryCount, "Editor.AbilityCatalogEntryCount", "Entries (effects, abilities, sets, presentations) of the file open in the Ability Catalog window",
                          &AbilityCatalogPanel::readEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityCatalogIssueCount, "Editor.AbilityCatalogIssueCount", "Unresolved references and repeated ids the Ability Catalog window shows",

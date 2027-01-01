@@ -4,7 +4,7 @@
  * @details 열린 파일의 상태(원문 · 상태 줄 · 검증 결과)는 카탈로그 창과 같은 `CatalogFileSession`(`CatalogDocument`)이 든다 — 주석 · 들여쓰기 · `_base` 상속을 지키는 원문 편집이 한 벌이다. 형식은 런타임 로더(`AbilityCatalog`)가 읽는 그대로이고
  *          새 형식 · 사본을 두지 않는다. 참조의 뜻은 로더의 것이다: 어빌리티 `cost` · `cooldown` 은 이펙트, 세트의 `<Ability id>` 는 어빌리티 · `<Effect id>` 는 이펙트, `_base` 는 같은 종류.
  *          `<Param text>` 는 클래스가 이름으로 읽는 값이라(예: `damageEffect`) 이펙트 id 와 같을 때만 연결로 보이고 문제로 세지 않는다. 큐 태그(`<Cue tag>`)는 가장 가까운 조상 태그의
- *          `<AbilityCue>` 으로 이어지며 없어도 이벤트만 나가므로 문제가 아니다. 언리얼 GAS 의 GameplayEffect · Ability 에셋 편집기와 Reference Viewer 를 한 화면에 둔 것과 같다.
+ *          `<AbilityCue>` 로 이어지며 없어도 이벤트만 나가므로 문제가 아니다. 큐가 다른 큐를 부르는 항목(`<Item type="Cue" tag>`)은 같은 길로 이어지되 없으면 로더가 거절하므로 문제다. 언리얼 GAS 의 GameplayEffect · Ability 에셋 편집기와 Reference Viewer 를 한 화면에 둔 것과 같다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -137,6 +137,11 @@ namespace sw::editor
         /** @brief 항목의 속성 값입니다. 적지 않았으면 물려받은 값입니다. 둘 다 없으면 false 입니다. */
         [[nodiscard]] bool tryGetValue( int32 element, string_view attribute, string& outValue, bool& outbInherited ) const;
         void               addReference( int32 from, int32 element, string_view attribute, string_view label, AbilityEntryType targetType, bool bRequired );
+        /**
+         * @brief 원소 @p element 의 `tag` 를 큐 참조로 더합니다. 가장 가까운 조상 태그의 연출을 가리킨다(런타임 `AbilityCatalog::findCue` 와 같다).
+         * @details 선언되지 않은 태그는 런타임 로더가 거절하니 가리킬 연출이 없다.
+         */
+        void addCueReference( int32 from, int32 element, bool bRequired );
         /** @brief 종류와 id 의 항목 번호입니다. 없으면 비어 있습니다. */
         FUNCTION( TestCallable )
         optional<int32> findEntry( AbilityEntryType type, string_view id ) const;

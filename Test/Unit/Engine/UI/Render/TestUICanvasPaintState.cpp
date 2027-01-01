@@ -55,21 +55,32 @@ namespace
         static bool            canReuseLastCanvas( const UICanvasPaintState& self, bool bReusableFrame, UILayerMask hiddenLayers, size_t screenCount, const float2& targetSize ) { return test::ReflectedMethod<bool( bool, UILayerMask, size_t, const float2& )>::call( self, kCanReuseLastCanvas, bReusableFrame, hiddenLayers, screenCount, targetSize ); }
         static bool            isPaintedTree( const UICanvasPaintState& self, size_t index, const WidgetTree& tree ) { return test::ReflectedMethod<bool( size_t, const WidgetTree& )>::call( self, kIsPaintedTree, index, tree ); }
         static void            markLastCanvasReused( UICanvasPaintState& self ) { test::ReflectedMethod<void()>::call( self, kMarkLastCanvasReused ); }
-        static CanvasDrawList& beginPaint( UICanvasPaintState& self, bool bReusableFrame, UILayerMask hiddenLayers, const float2& targetSize ) { return test::ReflectedMethod<CanvasDrawList&( bool, UILayerMask, const float2& )>::call( self, kBeginPaint, bReusableFrame, hiddenLayers, targetSize ); }
+        static void            beginPaint( UICanvasPaintState& self, bool bReusableFrame, UILayerMask hiddenLayers ) { test::ReflectedMethod<void( bool, UILayerMask )>::call( self, kBeginPaint, bReusableFrame, hiddenLayers ); }
         static void            addPaintedTree( UICanvasPaintState& self, const WidgetTree& tree ) { test::ReflectedMethod<void( const WidgetTree& )>::call( self, kAddPaintedTree, tree ); }
-        static void            endPaint( UICanvasPaintState& self, uint32 deferredGlyphCount ) { test::ReflectedMethod<void( uint32 )>::call( self, kEndPaint, deferredGlyphCount ); }
+        static void            endPaint( UICanvasPaintState& self, UIPaintScratch& scratch, const float2& targetSize, uint32 deferredGlyphCount ) { test::ReflectedMethod<void( UIPaintScratch&, const float2&, uint32 )>::call( self, kEndPaint, scratch, targetSize, deferredGlyphCount ); }
     };
 
     struct UICanvasPaintStateTestUtil
     {
         static constexpr float2 kSize{ 1280.0f, 720.0f };
 
-        /** @brief 빨강 값이 @p red 인 사각형 하나를 칠합니다. */
-        static void paintQuad( CanvasDrawList& canvas, float32 red )
+        /** @brief 빨강 값이 @p red 인 사각형 하나짜리 목록입니다. */
+        static CanvasDrawList makeQuadList( float32 red )
         {
-            CanvasQuad quad{};
-            quad._color._x = red;
-            canvas._listQuad.push_back( quad );
+            CanvasDrawList list{};
+            CanvasPainter  painter( list, 1.0f );
+            CanvasBrush    brush{};
+            brush._color._x = red;
+            painter.fillRect( float2{}, float2{ 4.0f, 4.0f }, brush );
+            return list;
+        }
+
+        /** @brief 빨강 값이 @p red 인 사각형 하나를 @p targetSize 목록으로 냅니다. */
+        static void publishQuad( UICanvasOutput& output, UIPaintScratch& scratch, const float2& targetSize, float32 red )
+        {
+            const CanvasDrawList list = makeQuadList( red );
+            scratch._listSource.push_back( CanvasDrawList::Source{ &list, 1.0f } );
+            output.publish( scratch, targetSize );
         }
     };
     using Util = UICanvasPaintStateTestUtil;
@@ -93,25 +104,23 @@ namespace
 SW_TEST_CASE( UICanvasPaintStateTest, OutputChangesOnlyWithContentOrSize )
 {
     UICanvasOutput output;
-    Util::paintQuad( output.beginPaint( Util::kSize ), 0.25f );
-    output.endPaint();
+    UIPaintScratch scratch{};
+    Util::publishQuad( output, scratch, Util::kSize, 0.25f );
+    SW_EXPECT_TRUE( scratch._listSource.empty() ); // 위젯 캐시를 가리키는 줄을 남기지 않는다
     const uint64                           firstRevision = output.getRevision();
     const shared_ptr<const CanvasDrawList> first         = output.getSharedCanvas();
 
-    Util::paintQuad( output.beginPaint( Util::kSize ), 0.25f );
-    output.endPaint();
+    Util::publishQuad( output, scratch, Util::kSize, 0.25f );
     SW_EXPECT_EQUAL( firstRevision, output.getRevision() );
     SW_EXPECT_TRUE( output.getSharedCanvas() == first );
 
-    Util::paintQuad( output.beginPaint( Util::kSize ), 0.5f );
-    output.endPaint();
+    Util::publishQuad( output, scratch, Util::kSize, 0.5f );
     SW_EXPECT_EQUAL( firstRevision + 1, output.getRevision() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, first->_listQuad.size() );
     SW_EXPECT_NEAR( 0.25f, first->_listQuad[0]._color._x, 1.0e-6f ); // 렌더 스레드가 쥔 목록에 제자리로 쓰지 않는다
 
     const float2 resized{ 1920.0f, 1080.0f };
-    Util::paintQuad( output.beginPaint( resized ), 0.5f );
-    output.endPaint();
+    Util::publishQuad( output, scratch, resized, 0.5f );
     SW_EXPECT_EQUAL( firstRevision + 2, output.getRevision() );
     SW_EXPECT_TRUE( output.getCanvas()._targetSize == resized );
 }
@@ -177,11 +186,14 @@ SW_TEST_CASE( UICanvasPaintStateTest, ReuseNeedsTheSameFrame )
     UICanvasPaintState state;
     WidgetTree         tree;
     SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::None, 0, float2{} ) ); // 칠한 적이 없다
-    const auto paintFrame = [&state, &tree]( const float2& size, UILayerMask hiddenLayers )
+    UIPaintScratch       scratch{};
+    const CanvasDrawList quad       = Util::makeQuadList( 0.25f );
+    const auto           paintFrame = [&state, &tree, &scratch, &quad]( const float2& size, UILayerMask hiddenLayers )
     {
-        Util::paintQuad( UICanvasPaintStateTestAccess::beginPaint( state, true, hiddenLayers, size ), 0.25f );
+        UICanvasPaintStateTestAccess::beginPaint( state, true, hiddenLayers );
         UICanvasPaintStateTestAccess::addPaintedTree( state, tree );
-        UICanvasPaintStateTestAccess::endPaint( state, 0 );
+        scratch._listSource.push_back( CanvasDrawList::Source{ &quad, 1.0f } );
+        UICanvasPaintStateTestAccess::endPaint( state, scratch, size, 0 );
     };
     paintFrame( Util::kSize, UILayerMask::None );
     SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::None, 1, Util::kSize ) );
@@ -197,7 +209,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, ReuseNeedsTheSameFrame )
     SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::HUD, 1, resized ) );
     paintFrame( resized, UILayerMask::HUD );
     SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, UILayerMask::HUD, 1, resized ) );
-    UICanvasPaintStateTestAccess::endPaint( state, 3 );
+    UICanvasPaintStateTestAccess::endPaint( state, scratch, resized, 3 );
     SW_EXPECT_EQUAL( 3u, state.getDeferredGlyphCount() );
     UICanvasPaintStateTestAccess::markLastCanvasReused( state );
     SW_EXPECT_EQUAL( 0u, state.getDeferredGlyphCount() );
@@ -387,6 +399,125 @@ SW_TEST_CASE( UICanvasPaintStateTest, ParallelRepaintMatchesSerialPaint )
     SW_EXPECT_EQUAL( serialCount, parallelCount );
     SW_EXPECT_FALSE( serialList.isEmpty() );
     SW_EXPECT_TRUE( parallelList.isSameContent( serialList ) );
+}
+
+/** @brief [UICanvasPaintStateTest] 자식이 많은 z 순서 패널을 묶어 나눠 순회해도 그리기 순서는 직렬 순회와 같다 — 안쪽 z 순서 패널, 불투명도 곱, 자르기 밖 자식이 섞여 있고, 다시 보인 자식은 그때 칠한다 */
+SW_TEST_CASE( UICanvasPaintStateTest, SplitCollectKeepsPaintOrder )
+{
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 둘 다 직렬이라 늘 같다
+    static constexpr uint32 kChildCount = 200;
+    const float2            viewport{ 100.0f, 100.0f };
+
+    struct Scene
+    {
+        WidgetTree     _tree;
+        CanvasPanel*   _pRoot{ nullptr };
+        UIPaintScratch _scratch;
+    };
+    const auto buildScene = []( Scene& scene, const IClock& clock )
+    {
+        unique_ptr<CanvasPanel> root = make_unique<CanvasPanel>();
+        PanelWidgetTestAccess::setClipChildren( *root, true );
+        for ( uint32 index = 0; index < kChildCount; ++index )
+        {
+            unique_ptr<CanvasPanel> cell = make_unique<CanvasPanel>();
+            cell->setOpacity( index % 2 == 0 ? 1.0f : 0.5f );
+            for ( uint32 leafIndex = 0; leafIndex < 2; ++leafIndex )
+            {
+                unique_ptr<ImageWidget> leaf = make_unique<ImageWidget>();
+                leaf->setBrush( UIBrush::makeSolid( float4{ static_cast<float32>( index ) / static_cast<float32>( kChildCount ), static_cast<float32>( leafIndex ), 0.0f, 1.0f }, 0.0f ) );
+                WidgetLayoutSlot leafSlot{};
+                leafSlot._offsetMax = float2{ 8.0f, 8.0f };
+                leafSlot._zOrder    = static_cast<int16>( 1 - static_cast<int32>( leafIndex ) ); // 뒤에 넣은 잎이 아래다
+                leaf->setLayoutSlot( leafSlot );
+                (void)cell->addChild( std::move( leaf ) );
+            }
+            WidgetLayoutSlot slot{};
+            slot._offsetMin = float2{ static_cast<float32>( index % 3 ) * 60.0f, 0.0f }; // 셋 가운데 하나는 자르기 밖이다
+            slot._offsetMax = float2{ slot._offsetMin._x + 10.0f, 10.0f };
+            slot._zOrder    = static_cast<int16>( index * 7 % 5 );
+            cell->setLayoutSlot( slot );
+            (void)root->addChild( std::move( cell ) );
+        }
+        scene._pRoot                  = root.get();
+        scene._scratch._scheduleClock = clock;
+        scene._tree.setRoot( std::move( root ) );
+    };
+    const auto paintScene = [&viewport]( Scene& scene, CanvasDrawList& outList )
+    {
+        UILayoutContext layout{};
+        layout._viewportSize = viewport;
+        (void)UILayoutPass::update( scene._tree, layout );
+        UIPaintContext context{};
+        context._pScratch = &scene._scratch;
+        outList.clear();
+        outList._targetSize = viewport;
+        CanvasPainter painter( outList, 1.0f );
+        return UIPaintPass::paint( scene._tree, context, painter, outList );
+    };
+
+    const ManualClock      stopped{ MonotonicMilliseconds{ 0 } };
+    const UIPaintSlowClock slow;
+    Scene                  serial;
+    Scene                  split;
+    buildScene( serial, stopped );
+    buildScene( split, slow );
+    CanvasDrawList serialList{};
+    CanvasDrawList splitList{};
+    const uint32   serialCount = paintScene( serial, serialList );
+    SW_EXPECT_EQUAL( serialCount, paintScene( split, splitList ) );
+    SW_EXPECT_EQUAL( size_t{ 134 * 2 }, serialList._listQuad.size() ); // 200 개 가운데 보이는 칸 134 개, 칸마다 잎 둘
+    SW_EXPECT_TRUE( splitList.isSameContent( serialList ) );
+
+    // 가운데 자식을 떼고 자르기 밖 자식을 들인다 — 지난 출력을 다시 쓰지 않고, 들인 자식만 새로 칠한다.
+    for ( Scene* const pScene : { &serial, &split } )
+    {
+        (void)pScene->_pRoot->removeChild( pScene->_pRoot->getChild( 100 ) );
+        Widget&          moved = *pScene->_pRoot->getChild( 2 );
+        WidgetLayoutSlot slot  = moved.getLayoutSlot();
+        slot._offsetMin        = float2{ 30.0f, 0.0f };
+        slot._offsetMax        = float2{ 40.0f, 10.0f };
+        moved.setLayoutSlot( slot );
+    }
+    SW_EXPECT_EQUAL( paintScene( serial, serialList ), paintScene( split, splitList ) );
+    SW_EXPECT_EQUAL( size_t{ 134 * 2 }, serialList._listQuad.size() );
+    SW_EXPECT_TRUE( splitList.isSameContent( serialList ) );
+}
+
+/** @brief [UICanvasPaintStateTest] 바뀐 것 없는 트리는 순회 없이 지난 그림을 그대로 내고, 루트를 비우면 지운 위젯을 가리키던 지난 그림을 내지 않는다 */
+SW_TEST_CASE( UICanvasPaintStateTest, UnchangedTreeRepeatsItsOutput )
+{
+    const float2            viewport{ 64.0f, 64.0f };
+    WidgetTree              tree;
+    unique_ptr<BorderPanel> root = make_unique<BorderPanel>();
+    root->setBackground( UIBrush::makeSolid( float4{ 1.0f, 0.5f, 0.0f, 1.0f }, 0.0f ) );
+    tree.setRoot( std::move( root ) );
+    UILayoutContext layout{};
+    layout._viewportSize = viewport;
+    (void)UILayoutPass::update( tree, layout );
+
+    UIPaintScratch scratch{};
+    UIPaintContext context{};
+    context._pScratch = &scratch;
+    const auto paint  = [&tree, &context, &viewport]( CanvasDrawList& outList )
+    {
+        outList._targetSize = viewport;
+        CanvasPainter painter( outList, 1.0f );
+        return UIPaintPass::paint( tree, context, painter, outList );
+    };
+    CanvasDrawList first{};
+    CanvasDrawList second{};
+    SW_EXPECT_EQUAL( 1u, paint( first ) );
+    SW_EXPECT_TRUE( UIPaintPass::canReuseOutput( tree, context, viewport ) );
+    SW_EXPECT_EQUAL( 0u, paint( second ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, first._listQuad.size() );
+    SW_EXPECT_TRUE( second.isSameContent( first ) );
+
+    tree.setRoot( nullptr );
+    SW_EXPECT_FALSE( UIPaintPass::canReuseOutput( tree, context, viewport ) );
+    CanvasDrawList emptied{};
+    SW_EXPECT_EQUAL( 0u, paint( emptied ) );
+    SW_EXPECT_TRUE( emptied.isEmpty() );
 }
 
 SW_TEST_FILE_END()

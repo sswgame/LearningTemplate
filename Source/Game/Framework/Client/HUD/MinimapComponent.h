@@ -78,7 +78,7 @@ namespace sw
     private:
         PROPERTY( DefaultName, Category = "Minimap", DisplayName = "Panel", Tooltip = "Name of the canvas panel in the HUD document" )
         hashed_string _panelName{ "Minimap" };
-        PROPERTY( Category = "Minimap", DisplayName = "Range", Min = 1.0, Tooltip = "World radius shown", Units = m )
+        PROPERTY( Category = "Minimap", DisplayName = "Range", Min = 1.0, Tooltip = "World radius shown", Units = m, Meta = "Shape=None" )
         float32 _range{ 30.0f };
         PROPERTY( Category = "Minimap", DisplayName = "Rotate With View", Tooltip = "Up is the pawn's control yaw; off: up is world +Z" )
         uint8 _bRotateWithView : 1;

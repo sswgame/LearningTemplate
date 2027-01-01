@@ -96,16 +96,17 @@ namespace sw::editor
         _bViewportDirty = SW_FALSE;
 
         CameraTarget target{};
-        target._focus = float3{ 0.0f, kCameraPresetViewModelFloorHeight + kCameraPresetViewModelFocusHeight, 0.0f };
-        target._yaw   = _targetYawDegrees * MathUtil::kDegreeToRadian;
+        target._focus  = float3{ 0.0f, kCameraPresetViewModelFloorHeight + kCameraPresetViewModelFocusHeight, 0.0f };
+        target._yaw    = _targetYawDegrees * MathUtil::kDegreeToRadian;
+        target._height = kSubjectHeight;
         if ( imageSize._y > 1.0f )
             target._aspectRatio = imageSize._x / imageSize._y;
 
         const CameraPose pose = CameraModeState::evaluatePreset( *pPreset, target );
         // 포즈의 시선(+Z 를 회전으로 돌린 방향)을 뷰포트 요 · 피치 규약(시선 = (-sin 요 cos 피치, -sin 피치, -cos 요 cos 피치))으로 바꾼다.
-        const float3 forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pose._rotation.toMatrix() ).normalized();
+        const float3 forward  = pose._rotation.getForwardVector();
         outPose._position     = pose._position;
-        outPose._pitch        = MathUtil::asin( MathUtil::clamp( -forward._y, -1.0f, 1.0f ) );
+        outPose._pitch        = -OrientationUtil::computePitch( forward );
         outPose._yaw          = OrientationUtil::computeYaw( forward * -1.0f );
         outPose._fieldOfViewY = pose._fieldOfViewY;
         return true;

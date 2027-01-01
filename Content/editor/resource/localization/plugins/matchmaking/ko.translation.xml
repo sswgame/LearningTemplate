@@ -14,5 +14,9 @@
 		       sourceHash="b8cba8c64cee51cf" />
 		<entry key="EdMatchRule.RegionRelax" text="지역을 따지지 않는 때" sourceHash="6a1e48367a7948f6" />
 		<entry key="EdMatchRule.Summary" text="경기 요약" sourceHash="51d681affcbb5a0e" />
+		<entry key="Edits the team sizes and rating rules of matchmaking queues"
+		       text="매칭 대기열의 팀 크기와 레이팅 규칙을 편집합니다"
+		       sourceHash="30d1ca6806dd7a72" />
+		<entry key="Match Rule Editor" text="매칭 규칙 편집기" sourceHash="727147f4c74e8ae5" />
 	</entries>
 </TranslationTable>

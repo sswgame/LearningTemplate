@@ -42,8 +42,10 @@ namespace sw
     };
 
     /** @brief 싸움 중인 유령 하나입니다. */
+    REFLECT( DevReflect )
     struct GhostInstance
     {
+        REFLECT_BODY( DevReflect );
         const GhostDef* _pDef{ nullptr };
         float3          _position{};
         float3          _fleeDirection{}; ///< 흡입 중 도망치는 쪽이다(XZ 단위 벡터)

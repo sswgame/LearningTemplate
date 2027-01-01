@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Gameplay/Fishing/FishFragment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
@@ -71,23 +72,14 @@ namespace sw
         ++_foragedCount;
     }
 
-    bool FarmLifeState::castLine( const FarmLifeCatalog& catalog, const hashed_string& season, int32 hour, bool bRain, uint32 seed )
+    bool FarmLifeState::castLine( const ItemCatalog& items, const hashed_string& season, int32 hour, bool bRain, uint32 seed )
     {
-        vector<const FarmFishDef*> listCandidate;
-        for ( const FarmFishDef& fish : catalog.getFishes() )
-        {
-            const bool bHour    = fish._fromHour <= hour && hour < fish._toHour;
-            const bool bWeather = fish._bRainOnly == false || bRain;
-            const bool bNow     = bHour && bWeather;
-            if ( bNow && FarmLifeStateInternal::matchesSeason( fish._season, season ) )
-                listCandidate.push_back( &fish );
-        }
         ++_castCount;
-        DeterministicRandom32         random = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kFishSalt, static_cast<uint32>( _castCount ), static_cast<uint32>( hour ) );
-        const optional<hashed_string> fish   = FarmLifeStateInternal::pickItem( listCandidate, random );
-        if ( fish.has_value() == false )
+        DeterministicRandom32 random = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kFishSalt, static_cast<uint32>( _castCount ), static_cast<uint32>( hour ) );
+        const ItemDef* const  pFish  = FishFragment::pickItem( items, season, hour, bRain, random );
+        if ( pFish == nullptr )
             return false;
-        _fish = *fish;
+        _fish = pFish->_id;
         _fishLine.start( Duration::fromSeconds( random.nextRange( FarmLifeStateInternal::kMinBiteDelay.toSecondsFloat32(), FarmLifeStateInternal::kMaxBiteDelay.toSecondsFloat32() ) ) );
         return true;
     }

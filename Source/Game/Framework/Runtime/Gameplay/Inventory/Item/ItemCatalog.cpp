@@ -16,7 +16,6 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -73,7 +72,7 @@ namespace sw
                     { return name.c_str(); } );
                     text.append( ')' );
                 }
-                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, GameFlags::makeNameResolver() );
+                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, ConditionNameResolver::none( ConditionFlagAccess::None ) );
             }
 
             /**
@@ -85,6 +84,7 @@ namespace sw
                 "ArmorLayer",           // GameFramework(ArmorLayerFragment)
                 "HandCraft",            // GameFramework(HandCraftFragment)
                 "Readable",             // GameFramework(ReadableFragment)
+                "Fish",                 // GameFramework(FishFragment)
                 "AdventureIngredient",  // Game_ActionAdventure
                 "BattleRoyaleArmor",    // Game_BattleRoyale
                 "BattleRoyaleBackpack", // Game_BattleRoyale
@@ -101,6 +101,7 @@ namespace sw
                 "ExtractionRaidArmor",  // Game_ExtractionRaid
                 "ExtractionRaidWeapon", // Game_ExtractionRaid
                 "ExtractionRaidHeal",   // Game_ExtractionRaid
+                "FishFight",            // Game_Fishing
             };
 
             /** @brief 칸 · 강화 · 착용 효과 칸이 장비가 아닌 아이템에 적혔는지 봅니다. */

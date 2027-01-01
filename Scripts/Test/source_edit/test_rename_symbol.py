@@ -145,6 +145,16 @@ class RenameRuleTest(unittest.TestCase):
         # `Name =` 을 적은 칸 · 리플렉션이 아닌 멤버의 개명은 데이터에 할 일이 없다
         assert make_field_rename(schema, "_listClipName", "_listClipTitle") is None and make_field_rename(schema, "_plainField", "_simpleField") is None
 
+    def test_schema_flattens_nested_struct_members(self) -> None:
+        """`PROPERTY( Flatten )` 구조체의 칸은 그 자리의 바깥 칸이다. 데이터가 바깥 원소에 적으므로 안쪽 형식으로 고른 개명도 바깥 이름을 바꾼다."""
+        schema = read_schema({"Source/Player.h": (
+            "REFLECT()\nclass Player\n{\n"
+            "    REFLECT()\n    struct Setup\n    {\n        PROPERTY( Min = 0 )\n        float32 _reach;\n        PROPERTY( NoSave )\n        float32 _cache;\n    };\n"
+            "    PROPERTY()\n    float32 _speed;\n    PROPERTY( Flatten )\n    Setup _setup{};\n    PROPERTY()\n    float32 _arc;\n};\n")})
+        assert [item.member for item in schema.types["Player"].fields] == ["_speed", "_reach", "_arc"], schema.types["Player"].fields
+        assert [item.member for item in schema.types["Setup"].fields] == ["_reach"] and schema.types["Player"].flattened == ["Setup"]
+        assert make_field_rename(schema, "_reach", "_range").targets == {"Player", "Setup"}
+
     def test_schema_reads_list_macro_enumerators(self) -> None:
         """실제 사례(w-enumtables · w-expansion 병합): 열거자를 목록 매크로로 내자 `ArenaUnitType` · `WesternInteractionType` 의 데이터 값 39 곳이 "값이 아니다" 로 걸렸다."""
         schema = read_schema({"Source/Type.h": (

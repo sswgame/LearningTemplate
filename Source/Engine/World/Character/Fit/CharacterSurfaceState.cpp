@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringUtil.h"
 
@@ -73,18 +74,24 @@ namespace sw
         , _paintedMax{}
         , _revision{ 0 }
         , _peakValue{ 0.0f }
+        , _decayed{ 0.0f }
+        , _revisionDecayed{ 0.0f }
+        , _visibleStep{ 0.0f }
         , _resolution{ 0 }
     {
     }
 
-    void SurfaceMask::initialize( uint16 resolution )
+    void SurfaceMask::initialize( uint16 resolution, float32 maxValue )
     {
         ++_revision;
-        _resolution = resolution;
-        _peakValue  = 0.0f;
-        _paintedMin = int2{};
-        _paintedMax = int2{};
-        _listTexel  = vector<float32>{}; // 셀은 처음 칠할 때 잡는다
+        _resolution      = resolution;
+        _peakValue       = 0.0f;
+        _decayed         = 0.0f;
+        _revisionDecayed = 0.0f;
+        _visibleStep     = maxValue / static_cast<float32>( unorm8::kMaxRaw );
+        _paintedMin      = int2{};
+        _paintedMax      = int2{};
+        _listTexel       = vector<float32>{}; // 셀은 처음 칠할 때 잡는다
     }
 
     uint32 SurfaceMask::paintCircle( const float2& uvCenter, float32 uvRadius, float32 value )
@@ -118,9 +125,9 @@ namespace sw
                 if ( _listTexel.empty() )
                     _listTexel.assign( static_cast<size_t>( _resolution ) * _resolution, 0.0f );
                 float32& texel = _listTexel[grid.toOffset( texelX, texelY )];
-                if ( weighted <= texel )
+                if ( weighted <= texel - _decayed )
                     continue;
-                texel      = weighted;
+                texel      = weighted + _decayed;
                 changedMin = int2{ MathUtil::min( changedMin._x, texelX ), MathUtil::min( changedMin._y, texelY ) };
                 changedMax = int2{ MathUtil::max( changedMax._x, texelX + 1 ), MathUtil::max( changedMax._y, texelY + 1 ) };
                 ++changedCount;
@@ -144,7 +151,7 @@ namespace sw
         const int32 maxTexel = static_cast<int32>( _resolution ) - 1;
         const int32 texelX   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._x ) * static_cast<float32>( _resolution ), 0, maxTexel );
         const int32 texelY   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._y ) * static_cast<float32>( _resolution ), 0, maxTexel );
-        return _listTexel[GridTopology( maxTexel + 1, maxTexel + 1 ).toOffset( texelX, texelY )];
+        return getTexel( GridTopology( maxTexel + 1, maxTexel + 1 ).toOffset( texelX, texelY ) );
     }
 
     float32 SurfaceMask::computeCoverage( float32 threshold ) const
@@ -154,27 +161,32 @@ namespace sw
         size_t count = 0;
         for ( const float32 texel : _listTexel )
         {
-            count += texel >= threshold ? 1u : 0u;
+            count += MathUtil::max( 0.0f, texel - _decayed ) >= threshold ? 1u : 0u;
         }
         return static_cast<float32>( count ) / static_cast<float32>( _listTexel.size() );
     }
 
     void SurfaceMask::decay( float32 amount )
     {
-        // 칠한 적 없거나 다 마른 마스크는 셀을 훑지 않는다(부품 × 채널마다 매 프레임 감쇠가 온다)
+        // 부품 × 채널마다 매 프레임 온다. 셀은 훑지 않고 누적 감쇠만 올린다.
         const bool bNothingToDecay = amount <= 0.0f || _peakValue <= 0.0f;
         if ( bNothingToDecay )
             return;
-        // 칠한 사각형 밖은 늘 0 이다
-        for ( int32 texelY = _paintedMin._y; texelY < _paintedMax._y; ++texelY )
-        {
-            float32* const pRow = _listTexel.data() + static_cast<size_t>( texelY ) * _resolution;
-            for ( int32 texelX = _paintedMin._x; texelX < _paintedMax._x; ++texelX )
-            {
-                pRow[texelX] = MathUtil::max( 0.0f, pRow[texelX] - amount );
-            }
-        }
         _peakValue = MathUtil::max( 0.0f, _peakValue - amount );
+        if ( _peakValue <= 0.0f )
+        {
+            // 다 말랐다 — 셀을 비워 누적을 0 에서 다시 센다(칠한 자리를 0 으로 다시 올리게 번호가 오른다)
+            _listTexel.clear();
+            _decayed         = 0.0f;
+            _revisionDecayed = 0.0f;
+            ++_revision;
+            return;
+        }
+        _decayed += amount;
+        // 8 비트 텍스처에 드러나지 않는 감쇠로 번호를 올리면 같은 픽셀을 매 프레임 묶어 올린다
+        if ( _decayed - _revisionDecayed < _visibleStep )
+            return;
+        _revisionDecayed = _decayed;
         ++_revision;
     }
 
@@ -191,7 +203,7 @@ namespace sw
         {
             for ( size_t channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
             {
-                _listMask[part * _listChannel.size() + channelIndex].initialize( _listChannel[channelIndex]._maskResolution );
+                _listMask[part * _listChannel.size() + channelIndex].initialize( _listChannel[channelIndex]._maskResolution, _listChannel[channelIndex]._maxValue );
             }
         }
     }

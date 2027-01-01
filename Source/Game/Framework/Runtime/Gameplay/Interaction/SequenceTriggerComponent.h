@@ -25,15 +25,15 @@ namespace sw
     };
 
     /**
-     * @brief 누구에게 컷씬을 틀고 진행 플래그를 어디에 적는지입니다(멀티플레이). 혼자 하는 게임에서는 둘이 같다(플레이어 하나).
-     * @details 언리얼은 트리거 블루프린트가 서버에서 `Multicast`(전원) 또는 그 플레이어의 `Client` RPC 로 시퀀스를 틀고, 진행은 `GameState` 또는 `PlayerState` 에 둔다.
+     * @brief 누구에게 컷씬을 트는지입니다(멀티플레이). 혼자 하는 게임에서는 둘이 같다(플레이어 하나). 본 기록이 누구의 것인지는 여기가 아니라 진행 플래그 선언의 범위(`FlagScope`)가 정한다.
+     * @details 언리얼은 트리거 블루프린트가 서버에서 `Multicast`(전원) 또는 그 플레이어의 `Client` RPC 로 시퀀스를 튼다.
      *          유니티 Netcode 는 `ClientRpc` 의 `ClientRpcParams` 로 대상을 고른다. 여기는 그 고르기를 데이터 칸 하나로 둔다.
      */
     ENUM()
     enum class SequenceTriggerAudience : uint8
     {
-        Everyone = 0, ///< 모든 플레이어에게 튼다 — 진행 플래그는 판 상태(세션 하나)
-        Activator,    ///< 들어온 플레이어에게만 튼다 — 진행 플래그는 그 플레이어의 상태(`PlayerStateComponent`)
+        Everyone = 0, ///< 모든 플레이어에게 튼다
+        Activator,    ///< 들어온 플레이어에게만 튼다
     };
 
     /**
@@ -63,7 +63,7 @@ namespace sw
 
         /** @brief 틀 시퀀스 플레이어의 오브젝트를 정합니다. 코드로 만든 볼륨 · 테스트가 씁니다. 씬에 놓은 볼륨은 PROPERTY 가 채웁니다. */
         void setSequence( GameObjectHandle sequence ) { _sequence = sequence; }
-        /** @brief 누구에게 틀고 진행을 어디에 적는지 정합니다. 코드로 만든 볼륨 · 테스트가 씁니다. */
+        /** @brief 누구에게 트는지 정합니다. 코드로 만든 볼륨 · 테스트가 씁니다. */
         void setAudience( SequenceTriggerAudience audience ) { _audience = audience; }
 
         /** @brief 플레이어만의 디렉터들을 거둡니다. */
@@ -80,8 +80,6 @@ namespace sw
 
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
-        /** @brief `Activator` 면 활성자의 플레이어 상태, `Everyone` 이면 판 상태(바탕)입니다. */
-        [[nodiscard]] GameFlags* findProgressFlags( const GameObject* pActivator ) const override;
 
     private:
         /** @brief @p activator 의 재생을 이 월드가 보지 않으면 true 입니다 — 연결을 맡은 월드의 `Activator` 이고 원격 연결이 가진 폰일 때입니다. */
@@ -97,7 +95,7 @@ namespace sw
     private:
         PROPERTY( Category = "Sequence", DisplayName = "Sequence", Tooltip = "Object with the SequencePlayerComponent to play" )
         GameObjectHandle _sequence{};
-        PROPERTY( Category = "Sequence", DisplayName = "Audience", Tooltip = "Everyone: play for all players, progress flag in the session state; Activator: play only for the player who entered, progress flag in that player's state" )
+        PROPERTY( Category = "Sequence", DisplayName = "Audience", Tooltip = "Everyone: play for all players; Activator: play only for the player who entered. Who shares the progress flag is the scope of its declaration" )
         SequenceTriggerAudience _audience{ SequenceTriggerAudience::Everyone };
         PROPERTY( NoSave )
         uint32 _activationCount; ///< 이번 실행에서 튼 횟수(넷 키트가 오른 것을 본다)

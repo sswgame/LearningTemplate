@@ -169,17 +169,29 @@ SW_TEST_CASE( RemoteControllerTest, CountsGapsAndDropsOldTicks )
     SW_EXPECT_FALSE( fixture._pPawn->wasButtonTriggered( 0 ) );
 }
 
-/** @brief [RemoteControllerTest] 잊으면 되풀이도 멈춘다 — 새 연결이 앞 연결의 눌림을 물려받지 않는다. */
-SW_TEST_CASE( RemoteControllerTest, ClearReceivedStopsTheRepeat )
+/** @brief [RemoteControllerTest] 연결을 놓으면 되풀이도 멈추고 번호도 놓는다 — 같은 번호의 새 연결이 앞 연결의 눌림도 소유도 물려받지 않는다. 폰은 다음 연결이 맡을 때까지 쥔다. */
+SW_TEST_CASE( RemoteControllerTest, ReleasedConnectionLeavesNoIntentAndNoOwner )
 {
     RemoteControllerTestFixture fixture;
     fixture._pRemote->receiveIntent( 0, RemoteControllerTestFixture::makeIntent( 1.0f, 0, false ) );
     fixture.update();
     SW_EXPECT_TRUE( fixture._pPawn->isButtonDown( 0 ) );
-    fixture._pRemote->clearReceived();
+    SW_EXPECT_TRUE( fixture._pRemote->findInputConnection() == 0 );
+    fixture._pRemote->releaseConnection();
+    SW_EXPECT_FALSE( fixture._pRemote->findInputConnection().has_value() );
+    SW_EXPECT_FALSE( fixture._pPawn->findInputConnection().has_value() );
+    SW_EXPECT_TRUE( fixture._pRemote->findPawn() == fixture._pPawn );
     fixture.update();
     SW_EXPECT_FALSE( fixture._pPawn->isButtonDown( 0 ) );
     SW_EXPECT_NEAR( 0.0f, fixture._pPawn->getIntent()._move._y, 1e-5f );
+    fixture._pRemote->transferToConnection( 3 );
+    SW_EXPECT_TRUE( fixture._pPawn->findInputConnection() == 3 );
+
+    // 시작하기 전에 나간 연결은 `RemoteController.NoConnection` 오류가 아니다
+    RemoteControllerComponent* const pGone = RemoteControllerComponent::attachForConnection( *fixture._manager.createGameObject( hashed_string( "Gone" ) ), 4 );
+    SW_REQUIRE_NOT_NULL( pGone );
+    pGone->releaseConnection();
+    fixture.update();
 }
 
 /**

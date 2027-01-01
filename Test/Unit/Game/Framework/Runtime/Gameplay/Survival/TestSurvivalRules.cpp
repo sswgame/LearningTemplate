@@ -108,8 +108,16 @@ namespace
     struct NeedStationComponentTestAccess
     {
         static constexpr const utf8* kApplyTo = "applyTo";
+        static constexpr const utf8* kOfferField = "_listOffer";
 
         static bool applyTo( NeedStationComponent& self, GameObject& target ) { return test::ReflectedMethod<bool( GameObject& )>::call( self, kApplyTo, target ); }
+        /** @brief 조건 없는 줄 하나를 더합니다. */
+        static NeedStationOffer& addOffer( NeedStationComponent& self, const utf8* pAction )
+        {
+            NeedStationOffer& offer = test::ReflectedFieldRead::edit<vector<NeedStationOffer>>( self, kOfferField ).emplace_back();
+            offer._action           = hashed_string( pAction );
+            return offer;
+        }
     };
 } // namespace
 
@@ -698,12 +706,10 @@ SW_TEST_CASE( SurvivalRulesTest, AutonomyWalksToTheStationFirst )
     {
         GameObject* pObject = manager.createGameObject( hashed_string( pName ) );
         pObject->addComponent<SceneComponent>()->setWorldPosition( position );
-        NeedStationComponent* pStation = pObject->addComponent<NeedStationComponent>();
-        test::ReflectedFieldRead::write( *pStation, "_action", hashed_string( "cook" ) );
-        return pStation;
+        return &NeedStationComponentTestAccess::addOffer( *pObject->addComponent<NeedStationComponent>(), "cook" );
     };
     (void)addStation( "Stove", float3{ 0.0f, 0.5f, 3.0f } );
-    test::ReflectedFieldRead::write( *addStation( "CookPot", float3{ -3.0f, 0.5f, -5.0f } ), "_materialCount", 1 );
+    addStation( "CookPot", float3{ -3.0f, 0.5f, -5.0f } )->_materialCount = 1;
 
     GameObject*     pObject = manager.createGameObject( hashed_string( "Villager" ) );
     SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
@@ -750,9 +756,9 @@ SW_TEST_CASE( SurvivalRulesTest, CookingStationSpendsItsMaterial )
     pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &catalog ) );
 
     NeedStationComponent* pPot = manager.createGameObject( hashed_string( "CookPot" ) )->addComponent<NeedStationComponent>();
-    test::ReflectedFieldRead::write( *pPot, "_action", hashed_string( "eatStew" ) );
-    test::ReflectedFieldRead::write( *pPot, "_material", material );
-    test::ReflectedFieldRead::write( *pPot, "_materialCount", 1 );
+    NeedStationOffer& offer = NeedStationComponentTestAccess::addOffer( *pPot, "eatStew" );
+    offer._material         = material;
+    offer._materialCount    = 1;
     const hashed_string hunger( "hunger" );
     SW_EXPECT_TRUE( NeedStationComponentTestAccess::applyTo( *pPot, *pCook ) );
     SW_EXPECT_NEAR( 0.7f, pNeeds->getRatio( hunger ), kSurvivalTolerance );
@@ -782,10 +788,10 @@ SW_TEST_CASE( SurvivalRulesTest, FootstepsAreLoudOnlyWhenFast )
     stride();
     pScene->setLocalPosition( float3{ 0.2f, 0.0f, 0.0f } );
     stride();
-    SW_EXPECT_EQUAL( 0, pNoise->getEmitCount() );
+    SW_EXPECT_EQUAL( 0, test::ReflectedFieldRead::read<int32>( *pNoise, "_emitCount" ) );
     pScene->setLocalPosition( float3{ 3.2f, 0.0f, 0.0f } );
     stride();
-    SW_EXPECT_EQUAL( 1, pNoise->getEmitCount() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *pNoise, "_emitCount" ) );
 }
 
 /** @brief [SurvivalRulesTest] 구급함은 쓴 몸에 행동을 걸고, 수치가 다 떨어진 감염자만 감염체로 일어나 팀을 옮긴다 */
@@ -805,7 +811,7 @@ SW_TEST_CASE( SurvivalRulesTest, UntreatedBodyTurnsAndTreatedStaysHuman )
 
     GameObject*           pShelf   = manager.createGameObject( hashed_string( "Shelf" ) );
     NeedStationComponent* pStation = pShelf->addComponent<NeedStationComponent>();
-    test::ReflectedFieldRead::write( *pStation, "_action", hashed_string( "bandage" ) );
+    (void)NeedStationComponentTestAccess::addOffer( *pStation, "bandage" );
 
     for ( int32 bite = 0; bite < 3; ++bite )
     {

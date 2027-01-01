@@ -17,7 +17,7 @@
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/Graphics/HeldWorkers.h"
+#include "Unit/Engine/Base/Subsystem/HeldWorkers.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Renderer/Graph/RenderGraphTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -776,6 +776,93 @@ SW_TEST_CASE( RenderGraphTest, ReadsAfterGraphKeepThePlanOnGraphics )
 }
 
 /**
+ * @brief [RenderGraphTest] 비동기 묶음이 지난 프레임에 디스패치한 스레드 수가 문턱보다 적으면 그래픽스 큐에서 돌고, 닿으면 컴퓨트 큐로 가며, 줄면 돌아온다. 도는 계획이 바뀌어도 잰 값은 패스에 남는다
+ * @details 변이: 묶음이 없는 프레임을 재지 않으면 셋째 줄이 그래픽스에 머물고, 패스마다 문턱을 보면(합이 아니라) 셋째 줄에서 묶음이 없다. 후보가 아닌 Cull 의 일을 세면 첫 줄 뒤가 컴퓨트 큐다.
+ */
+SW_TEST_CASE( RenderGraphTest, SmallAsyncBatchStaysOnGraphics )
+{
+    const hashed_string arrName[] = { hashed_string( "LightGrid" ), hashed_string( "ProbeIrradiance" ), hashed_string( "CullResults" ) };
+    uint32              arrThreadCount[] = { 256u, 256u, 100000u }; // 패스 번호마다 이번 프레임의 디스패치 스레드 수
+    RenderGraph         graph;
+    for ( uint32 passIndex = 0; passIndex < 3u; ++passIndex )
+    {
+        graph.declareResource( arrName[passIndex], RenderGraphResourceType::Persistent );
+        const RenderGraphPassExecuteFunction record = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&arrThreadCount]( const RenderGraphPassContext& context )
+        { context.getCommandList()->dispatchThreads( arrThreadCount[context._payload], 1, 1 ); } );
+        SW_REQUIRE_TRUE( graph.addPass( arrName[passIndex], { RenderGraphBufferUAV{ arrName[passIndex] } }, record, passIndex < 2u ? RHIQueueType::AsyncCompute : RHIQueueType::Graphics, passIndex ) );
+    }
+    graph.setAsyncComputeSupported( true );
+    graph.setMinAsyncThreadCount( 4096 );
+    SW_REQUIRE_TRUE( graph.compile() );
+
+    test::FakeRHIDevice device;
+    device._bAsyncCompute                 = SW_TRUE;
+    unique_ptr<IRHICommandList> pGraphics = device.createCommandList();
+    unique_ptr<IRHICommandList> pAsync    = device.createAsyncComputeCommandList();
+    pGraphics->beginCommandList();
+    RHIStructuredBuffer buffer{};
+    buffer._buffer           = RHIBufferHandle{ 1 };
+    buffer._elementSize      = 8;
+    buffer._capacityElements = 16;
+    RenderGraphExecutionContext context;
+    const auto                  runFrame = [&]( uint32 lightThreads, uint32 probeThreads, size_t registeredCount )
+    {
+        arrThreadCount[0] = lightThreads;
+        arrThreadCount[1] = probeThreads;
+        RenderGraphImportedResourceTable table;
+        for ( size_t nameIndex = 0; nameIndex < registeredCount; ++nameIndex )
+        {
+            table.registerBuffer( arrName[nameIndex], 0, buffer, RenderGraphAccess::ShaderRead );
+        }
+        graph.selectPlanForRegistered( table );
+        device._listQueueEvent.clear();
+        SW_EXPECT_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get() ) );
+        return joinQueueTypes( device );
+    };
+    SW_EXPECT_EQUAL( string(), runFrame( 256, 256, 3 ) );        // 아직 재지 않았다
+    SW_EXPECT_EQUAL( string(), runFrame( 2048, 2048, 3 ) );      // 지난 프레임은 512
+    SW_EXPECT_EQUAL( string( "GFGJ" ), runFrame( 256, 256, 3 ) ); // 지난 프레임의 합이 문턱이다 — 하나만으로는 모자란다
+    SW_EXPECT_EQUAL( string(), runFrame( 4096, 256, 3 ) );       // 컴퓨트 큐에서 잰 값도 이어진다
+    SW_EXPECT_EQUAL( string( "GFGJ" ), runFrame( 256, 256, 2 ) ); // Cull 이 빠진 새 계획도 패스에 적힌 값으로 고른다
+    SW_EXPECT_EQUAL( string(), runFrame( 256, 256, 2 ) );
+}
+
+/**
+ * @brief [RenderGraphTest] 켜짐 조합이 계획 상한을 넘게 지나가도 계속 고르는 조합의 계획은 남는다(가장 오래 고르지 않은 것부터 버린다)
+ * @details 변이: 상한에서 전체 계획만 남기고 비우면 자주 쓰는 조합도 `selectPlan` 이 false 라 다시 짓고, 고른 계획을 뒤로 옮기지 않으면 먼저 지은 순서로 버려진다.
+ */
+SW_TEST_CASE( RenderGraphTest, FrequentPlanSurvivesThePlanCacheLimit )
+{
+    constexpr uint32 kPassCount = 7; // 조합 2^7 = 128 — 계획 상한(64)을 넘는다
+    const utf8*      arrPass[]  = { "P0", "P1", "P2", "P3", "P4", "P5", "P6" };
+    atomic<int32>    callCount{ 0 };
+    RenderGraph      graph;
+    for ( uint32 passIndex = 0; passIndex < kPassCount; ++passIndex )
+    {
+        SW_REQUIRE_TRUE( graph.addPass( hashed_string( arrPass[passIndex] ), { RenderGraphRenderTarget{ hashed_string( "Color" ) } }, makeCountingPass( callCount ), RHIQueueType::Graphics, passIndex ) );
+    }
+    SW_REQUIRE_TRUE( graph.compile() );
+    const auto makeState = []( uint32 mask )
+    {
+        vector<uint8> listState( kPassCount, uint8{ 0 } );
+        for ( uint32 passIndex = 0; passIndex < kPassCount; ++passIndex )
+        {
+            listState[passIndex] = static_cast<uint8>( ( mask >> passIndex ) & 1u );
+        }
+        return listState;
+    };
+    graph.addPlan( makeState( 1u ), {} ); // 0 번 패스만 빠진 계획 — 프레임마다 고르는 조합이다
+    for ( uint32 mask = 2; mask < ( 1u << kPassCount ); ++mask )
+    {
+        SW_REQUIRE_FALSE( graph.selectPlan( makeState( mask ) ) );
+        graph.addPlan( makeState( mask ), {} );
+        SW_REQUIRE_TRUE( graph.selectPlan( makeState( 1u ) ) );
+        SW_REQUIRE_EQUAL( size_t{ kPassCount - 1u }, collectPlannedQueues( graph ).size() ); // 고른 것이 그 계획이다
+    }
+    SW_EXPECT_FALSE( graph.selectPlan( makeState( 2u ) ) ); // 다시 고르지 않은 조합은 버렸다
+}
+
+/**
  * @brief [RenderGraphTest] 큐 계획대로 기록하면 비동기 패스를 리스트 하나에 모아 마지막 패스 뒤에 한 번 포크하고, 조인 앞에서 그래픽스를 넘긴 뒤 기다린다 — 큐 사건 순서와 기록한 리스트를 본다
  * @details 변이: 비동기 패스마다 포크하면 F 가 둘이다. 마지막 비동기 패스(Probe) 바로 뒤에 내면 사건 순서는 같지만, 맨 뒤 그래픽스 패스(Last)가 기록될 때 이미 사건이 있다.
  */
@@ -1275,7 +1362,7 @@ SW_TEST_CASE( RenderGraphTest, ExecuteParallelWithoutParallelRecordingChainsOneL
 /**
  * @brief [RenderGraphTest] 일이 작으면 한 리스트에 이어 기록하고, 크면 레벨을 넘는 조각으로 나눠 병렬로 기록한다 — 어느 쪽이든 제출한 패스 차례와, 패스마다 앞서 나간 배리어 · 자원 상태가 같다
  * @details 조각 수는 지난 실행이 잰 기록 시간이 정한다. 시간은 패스 콜백이 손시계를 밀어 정하고, 견주는 기준은 첫 실행(이어 기록)이다. 들인 버퍼의 UAV 사슬(A → B → E)과 끝의 되돌림, 한 레벨이 조각 사이에서 갈리는 자리(B | C)가 함께 든다.
- *          변이: 둘째 조각부터 앞 조각의 끝 상태로 심지 않은 채 "이미 그 상태" 로 보면(첫 사용의 전이를 빼면) 배리어 단언이, 끝난 차례대로 제출하면 패스 차례 단언이 진다.
+ *          변이: 마지막에 잰 값만 보면 한 번 튄 뒤의 조각 수 단언이, 둘째 조각부터 앞 조각의 끝 상태로 심지 않은 채 "이미 그 상태" 로 보면(첫 사용의 전이를 빼면) 배리어 단언이, 끝난 차례대로 제출하면 패스 차례 단언이 진다.
  */
 SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmitOrder )
 {
@@ -1336,6 +1423,11 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmi
     runAndCheck( 1 ); // 1 us 패스 다섯은 고정 비용보다 적게 줄인다
     passCost = kLongPassCost;
     runAndCheck( 1 ); // 판정은 지난 값(1 us)이고 이번에 1 ms 를 잰다
+    passCost = Duration::fromNanoseconds( 1000 );
+    runAndCheck( 1 ); // 한 번만 튄 값(첫 생성 · 스레드 멈춤)으로는 나누지 않는다
+    passCost = kLongPassCost;
+    runAndCheck( 1 );
+    runAndCheck( 1 ); // 판정은 1 us · 1 ms 가운데 작은 쪽이고 이번에 1 ms 가 두 번 이어진다
     passCost = Duration::fromNanoseconds( 1000 );
     runAndCheck( 6 ); // 1 ms 패스 다섯 — 패스마다 조각이고 되돌림 하나
     runAndCheck( 1 ); // 다시 1 us(겹친 워커의 몫이 섞여도 고정 비용 아래다)
@@ -1828,8 +1920,97 @@ SW_TEST_CASE( RenderGraphTest, ViewsAndMainChunksRecordedTogetherSubmitInViewOrd
 }
 
 /**
+ * @brief [RenderGraphTest] 미룬 포크는 다음 그래프를 기록하는 동안 부른 스레드가 내고, 큐 차례는 바로 낼 때와 같다 — 워커가 모두 바빠도, 병렬 기록을 못 하는 디바이스여도
+ * @details 변이: 부른 스레드의 일을 기록 뒤로 미루면 워커가 없는 실행의 "기록할 때 이미 냈다" 단언이, 조각을 낸 뒤로 미루면 큐 차례가, 내지 않은 포크를 남은 묶음으로 치지 않으면 조인 J 가 빠져 진다.
+ */
+SW_TEST_CASE( RenderGraphTest, HeldAsyncBatchSubmitsWhileTheNextGraphRecords )
+{
+    const hashed_string lightGrid( "LightGrid" );
+    atomic<int32>       callCount{ 0 };
+    RenderGraph         frame;
+    frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
+    frame.setAsyncComputeSupported( true );
+    SW_REQUIRE_TRUE( frame.compile() );
+
+    test::FakeRHIDevice device;
+    device._bAsyncCompute    = SW_TRUE;
+    size_t      eventCount   = 0;
+    RenderGraph view;
+    // 첫 패스는 부른 스레드가 혼자 기록하는 실행에서만 사건 수를 읽는다(워커와 겹치면 제출이 쓰는 목록을 함께 만지게 된다).
+    bool bReadEvents = false;
+    view.addPass( hashed_string( "Shadow" ), { RenderGraphRenderTarget{ hashed_string( "ShadowMap" ) } },
+                  SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&device, &eventCount, &bReadEvents]( const RenderGraphPassContext& )
+    {
+        if ( bReadEvents )
+            eventCount = device._listQueueEvent.size();
+    } ) );
+    view.addPass( hashed_string( "Reader" ), { RenderGraphTextureSRV{ hashed_string( "ShadowMap" ) }, RenderGraphBufferSRV{ lightGrid }, RenderGraphRenderTarget{ hashed_string( "SceneColor" ) } }, makeCountingPass( callCount ) );
+    view.allowAsyncOverlap( hashed_string( "Shadow" ) );
+    view.setAsyncProducer( &frame );
+    view.declareResource( lightGrid, RenderGraphResourceType::External );
+    SW_REQUIRE_TRUE( view.compile() );
+
+    unique_ptr<IRHICommandList> pGraphics = device.createCommandList();
+    unique_ptr<IRHICommandList> pResume   = device.createCommandList();
+    unique_ptr<IRHICommandList> pAsync    = device.createAsyncComputeCommandList();
+    const auto                  runFrame  = [&]( TaskSubsystem& taskManager, const utf8* pExpectedQueue )
+    {
+        const ManualClock clock{ MonotonicMilliseconds{ 0 } };
+        device._listQueueEvent.clear();
+        device._listExecuted.clear();
+        RenderGraphExecutionContext frameContext;
+        pGraphics->beginCommandList();
+        SW_REQUIRE_TRUE( frame.executeOnQueues( frameContext, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred, pResume.get() ) );
+        SW_EXPECT_TRUE( frame.hasHeldAsyncBatch() );
+        SW_EXPECT_TRUE( device._listQueueEvent.empty() );
+        SW_EXPECT_TRUE( RenderGraphTestAccess::hasPendingAsync( frame ) );
+        SW_EXPECT_TRUE( static_cast<test::FakeRHICommandList*>( pGraphics.get() )->_bOpen == SW_FALSE );
+        SW_EXPECT_TRUE( static_cast<test::FakeRHICommandList*>( pResume.get() )->_bOpen == SW_TRUE );
+
+        const thread::id       callerThreadID  = ThreadUtil::getCurrentThreadID();
+        uint32                 callerJobCount = 0;
+        const Delegate<void()> callerJob      = SW_DELEGATE_LAMBDA( Delegate<void()>, [&callerThreadID, &callerJobCount, &frame, &device, &pResume]()
+        {
+            SW_EXPECT_TRUE( ThreadUtil::getCurrentThreadID() == callerThreadID );
+            ++callerJobCount;
+            frame.submitHeldAsyncBatch();
+            device.executeCommandList( pResume->closeCommandList() );
+        } );
+        RenderGraphExecutionContext viewContext;
+        SW_REQUIRE_TRUE( view.executeParallel( viewContext, taskManager, device, clock, callerJob ) );
+        SW_EXPECT_EQUAL( uint32( 1 ), callerJobCount );
+        SW_EXPECT_FALSE( frame.hasHeldAsyncBatch() );
+        SW_EXPECT_FALSE( RenderGraphTestAccess::hasPendingAsync( frame ) );
+        SW_EXPECT_EQUAL( string( pExpectedQueue ), joinQueueTypes( device ) );
+        SW_REQUIRE_TRUE( device._listExecuted.size() >= 2 );
+        SW_EXPECT_TRUE( device._listExecuted[0] == pGraphics.get() ); // 포크 앞 조각
+        SW_EXPECT_TRUE( device._listExecuted[1] == pResume.get() );   // 포크 뒤 조각
+        frame.submitHeldAsyncBatch();                                       // 이미 냈으면 아무것도 하지 않는다
+        SW_EXPECT_EQUAL( string( pExpectedQueue ), joinQueueTypes( device ) );
+    };
+
+    // 포크 앞 G, 묶음 F, 포크 뒤 G, 그림자 조각 G, 조인 G J G, 읽는 조각 G
+    {
+        TaskSubsystem taskManager;
+        SW_REQUIRE_TRUE( taskManager.initialize( 2 ) );
+        runFrame( taskManager, "GFGGGJGG" );
+    }
+    bReadEvents = true;
+    {
+        const test::HeldWorkers heldWorkers;
+        runFrame( heldWorkers._taskSubsystem, "GFGGGJGG" );
+        SW_EXPECT_EQUAL( size_t{ 3 }, eventCount ); // 기록을 시작할 때 이미 G F G 를 냈다
+    }
+    // 병렬 기록을 못 하면 먼저 내고 리스트 하나에 이어 기록한다 — 포크 앞 G, F, 포크 뒤 G, 그림자까지 G, J, 읽는 패스 G
+    device._bParallelRecording = SW_FALSE;
+    eventCount                 = 0;
+    runFrame( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), "GFGGJG" );
+    SW_EXPECT_EQUAL( size_t{ 3 }, eventCount );
+}
+
+/**
  * @brief [RenderGraphTest] 굳힌 실행의 계획은 그래프가 그 뒤 계획을 상한 넘게 더해 옛 것을 비워도 산다
- * @details 뷰를 여럿 준비하는 동안 새 조합이 상한을 넘기면 `addPlan` 이 전체 계획만 남긴다. 변이: 굳힌 실행이 계획을 공유로 쥐지 않으면(번호 · 참조) 다른 계획이나 놓은 메모리를 돈다.
+ * @details 뷰를 여럿 준비하는 동안 새 조합이 상한을 넘기면 `addPlan` 이 오래 고르지 않은 계획을 버린다. 변이: 굳힌 실행이 계획을 공유로 쥐지 않으면(번호 · 참조) 다른 계획이나 놓은 메모리를 돈다.
  */
 SW_TEST_CASE( RenderGraphTest, PreparedRunKeepsItsPlanAfterThePlanCacheIsCleared )
 {

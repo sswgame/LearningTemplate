@@ -184,9 +184,6 @@ namespace sw
         BattleRoyalePhase getPhase() const { return _phase; }
         FUNCTION( Watch = "BattleRoyale.PlayerDropStage", Tooltip = "BattleRoyaleDropPhase name of the player" )
         BattleRoyaleDropPhase getPlayerDropPhase() const;
-        /** @brief 서버가 보낸 마지막 자기장의 반지름(m)입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
-        FUNCTION( Watch = "BattleRoyaleNet.ZoneRadius", Tooltip = "Radius of the zone last received from the host (m; no value on the host or in a solo match)" )
-        optional<float32> findNetZoneRadius() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -198,8 +195,10 @@ namespace sw
 
     public:
         /** @brief 사람 하나의 몸입니다(체력 · 장비 · 판 자리는 키트 판이 가진다). 번호는 `BattleRoyaleMatch` 의 사람 번호다. */
+        REFLECT( DevReflect )
         struct Person
         {
+            REFLECT_BODY( DevReflect );
             SkydiveBody    _skydiver{};
             WeaponState    _weapon{};
             vector<float2> _listRoute{}; ///< 컴퓨터가 지날 길의 점 — 다음 생각에 다시 구하므로 싣지 않는다(아래도)
@@ -331,7 +330,7 @@ namespace sw
         float32 _playerSpeed{ 5.0f };
         PROPERTY( Category = "People", DisplayName = "Bot Speed", Min = 0.1, Units = "m/s" )
         float32 _botSpeed{ 4.0f };
-        PROPERTY( Category = "People", DisplayName = "Body Radius", Tooltip = "Radius of the walking body that buildings stop", Min = 0.05, Units = m )
+        PROPERTY( Category = "People", DisplayName = "Body Radius", Tooltip = "Radius of the walking body that buildings stop", Min = 0.05, Units = m, Meta = "Shape=None" )
         float32 _bodyRadius{ 0.35f };
         PROPERTY( Category = "People", DisplayName = "Eye Height", Tooltip = "Height of sight and fire lines - lower cover does not block them", Min = 0.1, Units = m )
         float32 _eyeHeight{ 1.2f };
@@ -349,13 +348,13 @@ namespace sw
         float32 _headChance{ 0.2f };
         PROPERTY( Category = "Weapon", DisplayName = "Limb Chance", Tooltip = "Chance that a hit that missed the head lands on a limb (armor does not absorb it) instead of the body; 0 = never, and the random sequence is not drawn", Min = 0.0, Max = 1.0 )
         float32 _limbChance{ 0.0f };
-        PROPERTY( Category = "Use", DisplayName = "Pickup Radius", Min = 0.1, Units = m )
+        PROPERTY( Category = "Use", DisplayName = "Pickup Radius", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _pickupRadius{ 1.5f };
-        PROPERTY( Category = "Use", DisplayName = "Revive Range", Min = 0.1, Units = m )
+        PROPERTY( Category = "Use", DisplayName = "Revive Range", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _reviveRange{ 1.5f };
-        PROPERTY( Category = "Use", DisplayName = "Bot Rescue Range", Tooltip = "A computer person walks to a downed squad mate inside this range", Min = 0.1, Units = m )
+        PROPERTY( Category = "Use", DisplayName = "Bot Rescue Range", Tooltip = "A computer person walks to a downed squad mate inside this range", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _botRescueRange{ 20.0f };
-        PROPERTY( Category = "Use", DisplayName = "Bot Loot Range", Tooltip = "A computer person walks to a better weapon or missing ammo inside this range", Min = 0.1, Units = m )
+        PROPERTY( Category = "Use", DisplayName = "Bot Loot Range", Tooltip = "A computer person walks to a better weapon or missing ammo inside this range", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _botLootRange{ 40.0f };
         PROPERTY( Category = "View", DisplayName = "View Policy", Tooltip = "First or third person the server allows" )
         BattleRoyaleViewPolicy _viewPolicy{ BattleRoyaleViewPolicy::Any };

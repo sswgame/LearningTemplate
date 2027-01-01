@@ -47,7 +47,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY()
         float32 _scale{ 1.0f };
@@ -141,7 +141,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( Tooltip = "What the game does with this pick (a word of the game's own vocabulary - elite, ammo ...). Empty is the pool's plain pick" )
         hashed_string     _effect{};

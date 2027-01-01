@@ -13,6 +13,7 @@ namespace sw
     SW_COMPUTE_SHADER( InstanceSortShader );
     SW_COMPUTE_SHADER( InstanceAnimationShader );
     SW_COMPUTE_SHADER( MeshMorphShader );
+    SW_COMPUTE_SHADER( SkinPaletteShader );
     SW_COMPUTE_SHADER( MeshSkinShader );
     SW_COMPUTE_SHADER( StrandHairSimulateShader );
     SW_COMPUTE_SHADER( WaterRippleSimulateShader );

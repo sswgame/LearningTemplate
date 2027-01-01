@@ -578,8 +578,8 @@ namespace sw
                         const uint32  index    = static_cast<uint32>( source );
                         const uint32  next     = MathUtil::min( index + 1, clip._frameCount - 1 );
                         const float32 fraction = static_cast<float32>( source - static_cast<float64>( index ) );
-                        const float32 sampleA  = clip._listSample[static_cast<size_t>( index ) * channelCount + impulseChannel];
-                        const float32 sampleB  = clip._listSample[static_cast<size_t>( next ) * channelCount + impulseChannel];
+                        const float32 sampleA  = AudioPCM::toFloatSample( clip._listSample[static_cast<size_t>( index ) * channelCount + impulseChannel] );
+                        const float32 sampleB  = AudioPCM::toFloatSample( clip._listSample[static_cast<size_t>( next ) * channelCount + impulseChannel] );
                         const uint32  part     = frameIndex / kPartitionFrames;
                         // 조각마다 앞 절반에 응답, 뒤 절반은 0(overlap-save 의 영 채우기)이다.
                         listSpectrum[static_cast<size_t>( part ) * kFFTSize + frameIndex % kPartitionFrames]._real = sampleA + ( sampleB - sampleA ) * fraction;

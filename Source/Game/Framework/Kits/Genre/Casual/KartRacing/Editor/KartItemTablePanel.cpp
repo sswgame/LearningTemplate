@@ -42,8 +42,6 @@ namespace sw::editor
 
         KartItemTablePanel();
 
-        const utf8* getPanelTitle() const override { return "Kart Item Table Editor"; }
-
     protected:
         CatalogDomainEditModel&       editDomainModel() override { return _model; }
         const CatalogDomainEditModel& getDomainModel() const override { return _model; }
@@ -65,7 +63,7 @@ namespace sw::editor
         uint32                 _selectedEntry; ///< 고른 줄의 번호(고른 구간 안)
     };
 
-    SW_EDITOR_PANEL( KartItemTablePanel, KartItemTablePanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( KartItemTablePanel, "Kart Item Table Editor", "Edits which items a kart draws at each rank", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Table" ) );
 
     KartItemTablePanel::KartItemTablePanel()
         : CatalogDomainPanel( CatalogPanelDesc{ kInitialSize, "kartItems", EditorWidth::columns( kListColumns ) } )

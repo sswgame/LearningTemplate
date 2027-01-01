@@ -4,14 +4,17 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
-#include "Engine/Gameplay/Behavior/FlagName.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 
 namespace sw
 {
@@ -34,7 +37,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "Read" )
         FlagName _flag{};
     };
 
@@ -44,7 +47,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Tooltip = "Flag name" )
+        PROPERTY( Required, FlagUse = "Set", Tooltip = "Flag name" )
         FlagName _flag{};
         PROPERTY( Tooltip = "Value; 0 clears the flag" )
         int32 _value{ 1 };
@@ -56,7 +59,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Tooltip = "Flag name" )
+        PROPERTY( Required, FlagUse = "Set", Tooltip = "Flag name" )
         FlagName _flag{};
         PROPERTY( Tooltip = "Amount to add" )
         int32 _delta{ 1 };
@@ -78,9 +81,22 @@ namespace sw
         {
             static constexpr uint32 kChanceSalt = 0x5c4ed01eu; ///< 스케줄의 저장 · 재생 결과를 지키려면 바꾸지 않는다
 
+            /** @brief 소유자 @p owner 에서 @p flag 의 표를 문맥의 주체로 찾습니다. 파티 · 플레이어 플래그인데 주체가 없으면 누구의 몫인지 정할 수 없어 오류입니다. */
+            static GameFlags* findScoped( IGameFlagsOwner& owner, const GameplayContext& context, const FlagName& flag )
+            {
+                const GameObject* const pSubject = context.find<FlagSubjectContextKey>();
+                GameFlags* const        pFlags   = owner.findScopedFlags( flag, pSubject );
+                if ( pFlags != nullptr || pSubject != nullptr )
+                    return pFlags;
+                const optional<FlagScope> scope = FlagRegistry::findScope( flag );
+                if ( scope.has_value() && *scope != FlagScope::World )
+                    SW_LOG_ERROR_ID( "GameConditions.FlagWithoutSubject", "플래그 '%#' 는 파티 · 플레이어의 몫인데 주체 없이 물었다 - 읽지도 쓰지도 않는다. 선언의 scope 를 World 로 하거나 주체를 넣는다", flag.getString() );
+                return nullptr;
+            }
+
             static float64 readFlag( const GameplayContext& context, const ConditionFlagParams& args )
             {
-                const GameFlags* pFlags = context.find<GameFlagsContextKey>();
+                const GameFlags* pFlags = GameConditions::findFlags( context, args._flag );
                 return pFlags != nullptr ? static_cast<float64>( pFlags->getFlag( args._flag ) ) : 0.0;
             }
 
@@ -112,7 +128,7 @@ namespace sw
 
             static ActionResult runSetFlag( ActionContext& context, const GameFlagSetParams& params )
             {
-                GameFlags* pFlags = context._world.find<GameFlagsWriteContextKey>();
+                GameFlags* pFlags = GameConditions::findWritableFlags( context._world, params._flag );
                 if ( pFlags == nullptr )
                     return ActionResult::Failed;
                 pFlags->setFlag( params._flag, params._value );
@@ -121,7 +137,7 @@ namespace sw
 
             static ActionResult runAddFlag( ActionContext& context, const GameFlagAddParams& params )
             {
-                GameFlags* pFlags = context._world.find<GameFlagsWriteContextKey>();
+                GameFlags* pFlags = GameConditions::findWritableFlags( context._world, params._flag );
                 if ( pFlags == nullptr )
                     return ActionResult::Failed;
                 (void)pFlags->addFlag( params._flag, params._delta ); // 새 값은 쓰지 않는다
@@ -166,6 +182,34 @@ namespace sw
     uint32 GameConditions::makeSeed( int32 first, int32 second )
     {
         return RandomMix::hashCoord( first, second, GameConditionsInternal::kChanceSalt );
+    }
+
+    void GameConditions::fillFlags( const GameObjectManager* pManager, const GameObject* pSubject, GameplayContext& outContext )
+    {
+        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findOpenOwner( pManager );
+        outContext.set<GameFlagsContextKey>( pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr );
+        outContext.set<FlagOwnerContextKey>( pOwner );
+        outContext.set<FlagSubjectContextKey>( pSubject );
+    }
+
+    void GameConditions::fillWritableFlags( const GameObjectManager* pManager, const GameObject* pSubject, GameplayContext& outContext )
+    {
+        fillFlags( pManager, pSubject, outContext );
+        outContext.set<GameFlagsWriteContextKey>( IGameFlagsOwner::findWritableWorldFlags( pManager ) );
+    }
+
+    const GameFlags* GameConditions::findFlags( const GameplayContext& context, const FlagName& flag )
+    {
+        IGameFlagsOwner* const pOwner = context.find<FlagOwnerContextKey>();
+        return pOwner != nullptr ? GameConditionsInternal::findScoped( *pOwner, context, flag ) : context.find<GameFlagsContextKey>();
+    }
+
+    GameFlags* GameConditions::findWritableFlags( const GameplayContext& context, const FlagName& flag )
+    {
+        GameFlags* const       pWorldFlags = context.find<GameFlagsWriteContextKey>();
+        IGameFlagsOwner* const pOwner      = context.find<FlagOwnerContextKey>();
+        const bool             bScoped     = pWorldFlags != nullptr && pOwner != nullptr;
+        return bScoped ? GameConditionsInternal::findScoped( *pOwner, context, flag ) : pWorldFlags;
     }
 
     SW_CONDITION( flag, ConditionFlagParams, &GameConditionsInternal::readFlag );

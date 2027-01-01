@@ -34,10 +34,10 @@ namespace sw
             /** @brief 능력치 속성 이름이면 true 입니다(`JRPGStat` 의 글). */
             [[nodiscard]] static bool isStatName( const utf8* pName ) { return EnumNameCache::tryParseEnumText<JRPGStat>( pName ).has_value(); }
 
-            /** @brief @p node 의 능력치 속성을 읽습니다. 적지 않은 칸은 0 이고, 깨진 값 · 음수 · 모르는 이름은 오류다. @p pfnOtherSchema 는 같은 원소를 읽는 Def 의 칸이다. */
-            [[nodiscard]] static bool readStats( const XMLNode& node, JRPGStats& outStats, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr )
+            /** @brief @p node 의 능력치 속성을 읽습니다. 적지 않은 칸은 0 이고, 깨진 값 · 음수 · 모르는 이름은 오류다. @p pfnOtherSchema 는 같은 원소를 읽는 Def 의 칸이다(자식 원소는 그 Def 읽기가 본다). */
+            [[nodiscard]] static bool readStats( const XMLNode& node, JRPGStats& outStats, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherSchema )
             {
-                const auto [attributes, bRead] = XMLFields::readProperties<JRPGStatAttributes>( node, context, pfnOtherSchema );
+                const auto [attributes, bRead] = XMLFields::readProperties<JRPGStatAttributes>( node, context, pfnOtherSchema, &XMLFields::isChildReadByCaller );
                 return convertStats( attributes, node.getName(), outStats, context ) && bRead;
             }
 
@@ -84,7 +84,7 @@ namespace sw
 
     XMLElementReadResult JRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rootDef, bRootRead] = root.readProperties<JRPGCatalogRootDef>( context );
+        auto [rootDef, bRootRead] = root.readProperties<JRPGCatalogRootDef>( context, &XMLFields::isChildReadByCaller );
         if ( bRootRead == false )
             return XMLElementReadResult::makeFailed();
         _currency = rootDef._currency;

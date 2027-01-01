@@ -101,8 +101,8 @@ namespace sw
          *          `Binary` 는 쿠킹본(PFB2)이고 다른 버전의 쿠킹본은 거절한다(다시 쿠킹한다).
          */
         [[nodiscard]] bool load( const AssetID& assetID, SerializeFormat format );
-        /** @brief 저작 원본(XML, GUID 참조 포함)을 읽습니다. */
-        [[nodiscard]] bool loadFromSourceFile( const AssetID& assetID );
+        /** @brief 저작 원본(XML, GUID 참조 포함)을 읽습니다. 변형의 부모는 @p pBaseCache 가 있으면 그 캐시로, 없으면 디스크에서 바로 읽습니다. */
+        [[nodiscard]] bool loadFromSourceFile( const AssetID& assetID, PrefabCache* pBaseCache = nullptr );
         /**
          * @brief 디스크 파일에서 프리팹 원본을 로드합니다(`.prefab.xml`). 에셋 id 로 풀지 않고 팩을 보지 않습니다.
          * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — 콘텐츠 루트 안 절대 경로를 `load` 에 넣으면 팩 전용 구성이 거절합니다.
@@ -218,9 +218,9 @@ namespace sw
         /**
          * @brief XML 원본 읽기 입구 둘(`load` · `loadFromFile`)이 읽은 문서를 풉니다.
          * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 `string_view` 가 어느 쪽으로도 흘러간다.
-         * @param bRead 입구의 읽기 결과입니다. @param origin 읽은 자리입니다(로그 이름 · 프리팹 이름).
+         * @param bRead 입구의 읽기 결과입니다. @param origin 읽은 자리입니다(로그 이름 · 프리팹 이름). @param pBaseCache 변형의 부모를 읽을 캐시입니다(없으면 nullptr).
          */
-        [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, ScopedAssetLoad& loadScope );
+        [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, ScopedAssetLoad& loadScope, PrefabCache* pBaseCache );
         /** @brief 쿠킹본(PFB2)을 읽습니다(`load` 의 `Binary`). */
         [[nodiscard]] bool readCookedBinary( const AssetID& assetID );
         /** @brief XML 원본을 씁니다(`save` 의 `XML`). */
@@ -231,7 +231,7 @@ namespace sw
         /**
          * @brief 변형을 읽습니다 — 부모를 읽어 @p overrideXML 을 얹은 상태와 부모 노드 + @p listOwnNode 를 이 자산에 채웁니다. 순환 · 없는 부모 · 없는 대상 · 깊이 초과는 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool resolveVariant( string_view basePath, string_view overrideXML, vector<PrefabInstanceNode> listOwnNode, string_view sourceName );
+        [[nodiscard]] bool resolveVariant( string_view basePath, string_view overrideXML, vector<PrefabInstanceNode> listOwnNode, string_view sourceName, PrefabCache* pBaseCache );
         /** @brief 변형을 파일에 쓸 값을 만듭니다 — 부모와 다른 점과 물려받지 않은 노드입니다. 부모를 읽지 못하거나 물려받은 노드를 지웠거나 옮겼으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool tryMakeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outListOwnNode ) const;
         /** @brief 펼친(쿠킹본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 저작 파일로 쓸 수 없습니다. */
@@ -251,6 +251,7 @@ namespace sw
         vector<vector<uint8>>      _listNestedSpawnTemplate; ///< 중첩 노드마다의 스폰 원형(`_listNestedInstance` 와 같은 순서). 펼친 노드만 찬다
         vector<string>             _listSpawnAssetPath;      ///< `getSpawnAssetPaths`(원형과 함께 짓고 버린다)
         uint64                     _sourceHash;              ///< `getSourceHash`
+        uint32                     _variantDepth;            ///< 위로 쌓인 변형 부모 수(변형이 아니면 0). 캐시에 든 부모는 사슬을 다시 걷지 않아 깊이 상한을 이 값으로 본다
         // `_bValid` 라는 이름은 이 저장소에서 두 가지다. 여기와 `RenderFramePacket` 은
         // `uint8 : 1` 비트필드이고, `SceneDocument` 는 진짜 `bool` 이다.
         // `Style/BitfieldBoolean` 린트는 이름으로만 판정하므로 그런 이름은 일부러 건너뛴다

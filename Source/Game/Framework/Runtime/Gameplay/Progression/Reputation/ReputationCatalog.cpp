@@ -68,7 +68,7 @@ namespace sw
         }
         VectorUtil::sort<SortStability::Stable>( faction._listTier, []( const ReputationTier& lhs, const ReputationTier& rhs )
         { return *lhs._minValue < *rhs._minValue; } );
-        bool bDuplicate = VectorUtil::findDuplicateBy<&BondActivityDef::_id>( faction._listActivity ) != nullptr;
+        bool bDuplicate = false;
         for ( size_t index = 0; index < faction._listTaste.size(); ++index )
         {
             const BondTasteDef& taste = faction._listTaste[index];
@@ -88,7 +88,7 @@ namespace sw
         }
         if ( bDuplicate )
         {
-            context.addError( "Reputation.FactionDuplicateRow", "faction '%#' has duplicate <Activity> or <Taste>", pID );
+            context.addError( "Reputation.FactionDuplicateRow", "faction '%#' has duplicate <Taste>", pID );
             bValid = false;
         }
         if ( bValid == false )

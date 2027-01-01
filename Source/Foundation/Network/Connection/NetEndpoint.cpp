@@ -165,6 +165,7 @@ namespace sw
 
     NetEndpoint::NetEndpoint()
         : _mutex{}
+        , _updateDepth{ 0 }
         , _slotTable{}
         , _challenge{}
         , _sealer{}
@@ -172,7 +173,6 @@ namespace sw
         , _outgoing{}
         , _client{}
         , _schedule{}
-        , _updateDepth{ 0 }
         , _listReceived{}
         , _flushBatch{}
         , _listDeliver{}

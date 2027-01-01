@@ -74,8 +74,16 @@ namespace sw
              * @details 테스트가 `getValuePointer<T>` 로 읽는다. 참조는 `offsetof` 가 없고, const · C 배열은 형식 이름이 C++ 철자로 남지 않아 뺀다.
              */
             static bool isOpaqueDevPropertyValue( CXType type );
+            /**
+             * @brief 칸 형식 @p writtenType 의 값을 개발 화면(`object.dump` · 인스펙터)이 읽을 수 있는지 봅니다. 컨테이너 · optional · unique_ptr 는 원소까지 벗긴다. 오류를 내지 않는다.
+             * @details 읽히는 것: 수 · bool · 글 · 내장 표 형식 · `ENUM()` 열거 · `REFLECT()`(`DevReflect` 포함) 형식. 포인터 · shared_ptr 는 따라가지 않는다(남의 값이고 고리가 될 수 있다).
+             * @param outMissingMarkerType 표지를 달면 읽히는 형식의 정규 이름입니다. 표지를 달 수 없는 형식(표준 라이브러리 · `ParserConfig::isDevStateExempt`)이면 비어 있다
+             */
+            static bool isDevStateReadable( CXType writtenType, const ParserSession& session, string& outMissingMarkerType );
 
         private:
+            /** @brief 표지가 없는 형식의 선언 @p declaration 이 표지를 달 수 있는 층의 것이면 그 정규 이름을 @p outMissingMarkerType 에 적습니다. */
+            static void                 recordMissingMarkerType( CXCursor declaration, const ParserSession& session, string& outMissingMarkerType );
             static constexpr ReadLimits kLayoutTypeLimits = ReadLimits::depthOnly( 4 ); ///< 컨테이너 원소로 내려가는 중첩 상한
             static bool                 isLayoutIntegerType( CXTypeKind typeKind ) noexcept;
             static bool                 isLayoutPointerType( CXTypeKind typeKind ) noexcept;
@@ -329,6 +337,66 @@ namespace sw
             if ( typeKind == CXType_Invalid || clang_isConstQualifiedType( canonical ) != 0 )
                 return false;
             return bArray == false && bRef == false;
+        }
+
+        void LayoutTypeAnalyzer::recordMissingMarkerType( const CXCursor declaration, const ParserSession& session, string& outMissingMarkerType )
+        {
+            const CXSourceLocation location = clang_getCursorLocation( declaration );
+            if ( clang_Location_isInSystemHeader( location ) != 0 )
+                return;
+            CXFile file = nullptr;
+            clang_getExpansionLocation( location, &file, nullptr, nullptr, nullptr );
+            const string headerPath = file != nullptr ? CursorReader::takeString( clang_getFileName( file ) ) : string{};
+            if ( session._config.isDevStateExempt( headerPath ) == false )
+                outMissingMarkerType = CursorReader::makeFullyQualifiedName( declaration );
+        }
+
+        bool LayoutTypeAnalyzer::isDevStateReadable( const CXType writtenType, const ParserSession& session, string& outMissingMarkerType )
+        {
+            const CXType     type      = PropertyResolver::resolvePropertyAlias( writtenType, session );
+            const CXType     canonical = clang_getCanonicalType( type );
+            const CXTypeKind typeKind  = canonical.kind;
+            const bool       bNumber   = typeKind == CXType_Bool || typeKind == CXType_Float || typeKind == CXType_Double || isLayoutIntegerType( typeKind );
+            if ( bNumber )
+                return true;
+            if ( typeKind != CXType_Enum && typeKind != CXType_Record )
+                return false;
+            const CXCursor declaration = CursorReader::getTypeDefinition( canonical );
+            if ( typeKind == CXType_Enum )
+            {
+                const bool bReflectedEnum = CursorReader::findPreviousSiblingMarker( declaration, annotation::kEnum ).empty() == false;
+                if ( bReflectedEnum == false )
+                    recordMissingMarkerType( declaration, session, outMissingMarkerType );
+                return bReflectedEnum;
+            }
+
+            const string spelling = CursorReader::takeString( clang_getTypeSpelling( type ) );
+            if ( CursorReader::isTextStringType( canonical ) || session._typeNameMap.findTraits( session._typeNameMap.normalize( spelling ) ) != nullptr )
+                return true;
+
+            // 값을 담기만 하는 형식은 담은 값으로 본다.
+            const string                  identity      = CursorReader::getTypeIdentity( canonical );
+            const ContainerTypeMap::Rule* pContainer    = session._containerTypeMap.match( spelling, session._typeNameMap );
+            uint32                        argumentCount = 0;
+            if ( pContainer != nullptr )
+                argumentCount = pContainer->_category == ContainerCategory::Map ? 2u : 1u;
+            else if ( TypeSpelling::getScopeLeaf( identity ) == TypeSpelling::getScopeLeaf( typeidentity::kUniquePointer ) ) // std 구성에서는 `std::unique_ptr` 의 별칭이다
+                argumentCount = 1u;
+            else if ( identity == typeidentity::kExpected && CursorReader::getTypeIdentity( clang_Type_getTemplateArgumentAsType( canonical, 1 ) ) == typeidentity::kAbsent )
+                argumentCount = 1u; // `optional<T>` 의 별칭이 벗겨진 꼴(컨테이너의 원소)
+            for ( uint32 index = 0; index < argumentCount; ++index )
+            {
+                // 적힌 인자를 먼저 본다 — 정규 인자는 별칭이 벗겨져 표 이름으로 풀리지 않는다(`isDevPropertyValue` 와 같다).
+                CXType argument = clang_Type_getTemplateArgumentAsType( type, index );
+                if ( argument.kind == CXType_Invalid )
+                    argument = clang_Type_getTemplateArgumentAsType( canonical, index );
+                if ( isDevStateReadable( argument, session, outMissingMarkerType ) == false )
+                    return false;
+            }
+            if ( argumentCount > 0 || CursorReader::isReflectedRecord( declaration ) )
+                return true;
+            recordMissingMarkerType( declaration, session, outMissingMarkerType );
+            return false;
         }
 
         struct MemberCollectorInternal
@@ -604,6 +672,7 @@ namespace sw
         if ( bMadeByOwner )
             _bSkipConstructors = SW_TRUE;
         clang_visitChildren( recordCursor, memberCollectVisitor, this );
+        orderFlattened( recordCursor );
     }
 
     MemberCollector::StateDeclaration MemberCollector::recordField( const CXCursor cursor, string& outSpelling )
@@ -623,6 +692,8 @@ namespace sw
                 field._declaration = StateDeclaration::NoSave;
             else if ( arguments == annotation::kCustomSaveKey )
                 field._declaration = StateDeclaration::Custom;
+            else if ( arguments == annotation::kFlattenKey )
+                field._declaration = StateDeclaration::Flatten;
             const vector<string> listToken = AnnotationLookup::splitAnnotationArgs( arguments );
             for ( const string& token : listToken )
             {
@@ -665,9 +736,12 @@ namespace sw
         }
         else if ( cursorKind == CXCursor_FieldDecl )
         {
-            string propertySpelling; // `recordField` 가 찾은 PROPERTY 철자를 `collectField` 가 다시 찾지 않게 넘긴다(필드마다 자식 순회 한 번)
-            if ( collector.recordField( cursor, propertySpelling ) == StateDeclaration::Property )
+            string                 propertySpelling; // `recordField` 가 찾은 PROPERTY 철자를 `collectField` 가 다시 찾지 않게 넘긴다(필드마다 자식 순회 한 번)
+            const StateDeclaration declaration = collector.recordField( cursor, propertySpelling );
+            if ( declaration == StateDeclaration::Property )
                 collector.collectField( cursor, propertySpelling );
+            else if ( declaration == StateDeclaration::Flatten )
+                collector.collectFlattened( cursor );
         }
         else if ( bFunction )
         {
@@ -852,6 +926,129 @@ namespace sw
             }
         }
         _pType->_listProperty.push_back( std::move( prop ) );
+    }
+
+    void MemberCollector::collectFlattened( const CXCursor cursor )
+    {
+        const string   memberName = CursorReader::getCursorSpelling( cursor );
+        const string   owner      = TypeSpelling::joinScope( _pType->_fullyQualifiedName, memberName );
+        const CXCursor structDecl = CursorReader::getTypeDefinition( clang_getCursorType( cursor ) );
+        const bool     bOwnStruct = clang_equalCursors( clang_getCursorSemanticParent( structDecl ), clang_getCursorSemanticParent( cursor ) ) != 0 && CursorReader::isReflectedRecord( structDecl );
+        if ( bOwnStruct == false )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFlattenNotOwnStruct", CursorReader::makeSourceSite( cursor ),
+                                    "PROPERTY( Flatten ) on '%#' - the member must be a value of a REFLECT() struct declared inside '%#'.", owner, _pType->_fullyQualifiedName );
+            _bHasError = SW_TRUE;
+            return;
+        }
+
+        ParsedTypeInfo structType;
+        structType._name               = CursorReader::getCursorSpelling( structDecl );
+        structType._fullyQualifiedName = CursorReader::makeFullyQualifiedName( structDecl );
+        structType._site               = CursorReader::makeSourceSite( structDecl );
+        MemberCollector structCollector( structType, *_pSession, *_pTokenReader, *_pPCHDeclarations );
+        structCollector._bSkipConstructors = SW_TRUE;
+        clang_visitChildren( structDecl, memberCollectVisitor, &structCollector );
+        if ( structCollector.hasError() )
+        {
+            _bHasError = SW_TRUE;
+            return;
+        }
+
+        // 생성 코드는 바깥 형식의 자리에서 `바깥._멤버._칸` 으로 읽는다 — 공개가 아닌 칸은 닿지 못하고, 기반의 칸 · 이벤트 · 포트 · 접근자는 펼칠 자리가 없다.
+        const bool bHiddenMember = ContainerUtil::containsIf( structCollector._listMember, []( const CollectedField& field )
+        { return field._bUnusedBits == false && clang_getCXXAccessSpecifier( field._cursor ) != CX_CXXPublic; } );
+        const bool bAccessor     = ContainerUtil::containsIf( structType._listProperty, []( const ParsedPropertyInfo& prop )
+        { return prop._bIsAccessor == SW_TRUE; } );
+        const bool bDispatch     = structType._listEvent.empty() == false || structType._listInterfaceExport.empty() == false;
+        const bool bPlainStruct  = structType._baseCount == 0 && bDispatch == false;
+        const bool bPlainMembers = bHiddenMember == false && bAccessor == false;
+        if ( bPlainStruct == false || bPlainMembers == false )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFlattenStructShape", CursorReader::makeSourceSite( cursor ),
+                                    "PROPERTY( Flatten ) on '%#' - struct '%#' has a base, an event, an interface port, an accessor property or a non-public member. A flattened struct holds public value members only.",
+                                    owner, structType._fullyQualifiedName );
+            _bHasError = SW_TRUE;
+            return;
+        }
+
+        string pathPrefix = memberName;
+        pathPrefix += ".";
+        const bool bPublicMember = clang_getCXXAccessSpecifier( cursor ) == CX_CXXPublic;
+        for ( ParsedPropertyInfo& prop : structType._listProperty )
+        {
+            prop._ownerPath.insert( 0, pathPrefix );
+            if ( bPublicMember == false )
+                prop._bPublic = SW_FALSE;
+            _pType->_listProperty.push_back( std::move( prop ) );
+        }
+        for ( CollectedField& field : structCollector._listMember )
+        {
+            field._ownerPath.insert( 0, pathPrefix );
+            _listMember.push_back( std::move( field ) );
+        }
+    }
+
+    void MemberCollector::orderFlattened( const CXCursor recordCursor )
+    {
+        const CXCursorKind         cursorKind = clang_getCursorKind( clang_getCursorSemanticParent( recordCursor ) );
+        const bool                 bNested    = cursorKind == CXCursor_ClassDecl || cursorKind == CXCursor_StructDecl;
+        vector<ParsedPropertyInfo> listOrdered;
+        vector<ParsedPropertyInfo> listMoved;
+        for ( ParsedPropertyInfo& prop : _pType->_listProperty )
+        {
+            const bool bAnchored = prop._flattenAfter.empty() == false;
+            const bool bMoved    = bAnchored && prop._ownerPath.empty() == false;
+            // 바깥 형식이 펼치는 구조체 자신의 등록에서는 제 선언 순서다. 중첩이 아닌 형식의 칸은 펼쳐질 일이 없어 뜻이 없는 키다.
+            const bool bUnused = bAnchored && bMoved == false;
+            if ( bUnused && bNested == false )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFlattenAfterUnused", _pType->_site, "PROPERTY( FlattenAfter = \"%#\" ) on '%#::%#' - only a member of a struct that another type flattens takes it.",
+                                        prop._flattenAfter, _pType->_fullyQualifiedName, prop._memberName );
+                _bHasError = SW_TRUE;
+            }
+            ( bMoved ? listMoved : listOrdered ).push_back( std::move( prop ) );
+        }
+
+        // 한 칸 뒤에는 하나만 선다(이어 세우려면 앞의 펼친 칸을 가리킨다) — 옮긴 순서와 무관하게 결과가 하나다. 옮긴 칸을 가리키는 칸이 있어 더 옮길 것이 없을 때까지 돈다.
+        const ParsedPropertyInfo* const pSameAnchor = VectorUtil::findDuplicateBy<&ParsedPropertyInfo::_flattenAfter>( listMoved );
+        bool                            bPlaced     = pSameAnchor == nullptr;
+        while ( bPlaced )
+        {
+            bPlaced = false;
+            for ( size_t movedIndex = 0; movedIndex < listMoved.size(); ++movedIndex )
+            {
+                const optional<size_t> anchorIndex = VectorUtil::findIndexBy<&ParsedPropertyInfo::_memberName>( listOrdered, listMoved[movedIndex]._flattenAfter );
+                if ( anchorIndex.has_value() == false )
+                    continue;
+                listOrdered.insert( listOrdered.begin() + static_cast<ptrdiff_t>( *anchorIndex + 1 ), std::move( listMoved[movedIndex] ) );
+                VectorUtil::removeAt( listMoved, movedIndex );
+                bPlaced = true;
+                break;
+            }
+        }
+        if ( listMoved.empty() == false )
+        {
+            const ParsedPropertyInfo& prop = pSameAnchor != nullptr ? *pSameAnchor : listMoved.front();
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFlattenAfterPlace", _pType->_site,
+                                    "PROPERTY( FlattenAfter = \"%#\" ) on '%#::%#' - '%#' has no such property, the names form a cycle, or two properties name the same one.",
+                                    prop._flattenAfter, _pType->_fullyQualifiedName, prop.getMemberPath(), _pType->_fullyQualifiedName );
+            _bHasError = SW_TRUE;
+        }
+        _pType->_listProperty = std::move( listOrdered );
+
+        // 바깥에 바로 선언한 멤버끼리는 C++ 이 막던 이름 겹침이다. 개발 구성 칸 · 검사는 멤버를 이름 하나로 찾는다.
+        for ( const CollectedField& field : _listMember )
+        {
+            const bool bFlattened = field._ownerPath.empty() == false && field._bUnusedBits == false; // 남는 비트(`_reserved`)는 찾을 값이 없어 겹쳐도 된다
+            const bool bNameTaken = bFlattened && ContainerUtil::containsIf( _listMember, [&field]( const CollectedField& other )
+            { return &other != &field && other._name == field._name; } );
+            if ( bNameTaken == false )
+                continue;
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFlattenNameTaken", _pType->_site, "'%#' has two members named '%#' after PROPERTY( Flatten ) - rename '%#%#'.",
+                                    _pType->_fullyQualifiedName, field._name, field._ownerPath, field._name );
+            _bHasError = SW_TRUE;
+        }
     }
 
     void MemberCollector::collectAccessorProperty( const CXCursor cursor, const string& spelling )
@@ -1154,16 +1351,20 @@ namespace sw
 
     void MemberCollector::collectDevProperties( const CXCursor recordCursor )
     {
-        const auto isStateDeclaration = []( const CollectedField& field )
-        { return field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::NoSave; };
-        if ( ContainerUtil::containsIf( _listMember, isStateDeclaration ) == false )
+        // 개발 전용 형식은 값을 보이려고 단 표지라 선언 없는 멤버도 칸이 된다 — 멤버마다 `PROPERTY( NoSave )` 를 적지 않는다.
+        const auto isDevProperty = [bDevReflect = _pType->_bDevReflect]( const CollectedField& field )
+        {
+            const bool bUndeclaredValue = bDevReflect && field._declaration == StateDeclaration::None && field._bUnusedBits == false && field._name.empty() == false;
+            return bUndeclaredValue || field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::NoSave;
+        };
+        if ( ContainerUtil::containsIf( _listMember, isDevProperty ) == false )
             return;
         vector<string> listBaseFieldName;
         MemberCollectorInternal::collectBaseFieldNames( recordCursor, listBaseFieldName );
         const ParserSession& session = *_pSession;
         for ( const CollectedField& field : _listMember )
         {
-            if ( isStateDeclaration( field ) == false )
+            if ( isDevProperty( field ) == false )
                 continue;
             const DevPropertyCategory category = classifyDevProperty( field, listBaseFieldName );
             if ( category == DevPropertyCategory::None )
@@ -1172,6 +1373,7 @@ namespace sw
             const CXType       fieldType = PropertyResolver::resolvePropertyAlias( field._type, session );
             ParsedPropertyInfo prop;
             prop._memberName = field._name;
+            prop._ownerPath  = field._ownerPath;
             prop._name       = field._name;
             string resolvedSpelling;
             (void)PropertyResolver::tryResolveAliasSpelling( field._type, session, resolvedSpelling ); // 벗겼든 아니든 표기를 쓴다
@@ -1181,6 +1383,10 @@ namespace sw
             // 자리만 든 칸은 컨테이너 정보를 읽지 않는다 — 원소가 반사 형식이 아니어도(반사 안 된 구조체의 vector) 칸이 된다.
             if ( category == DevPropertyCategory::Value && PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
                 continue;
+            // 개발 화면은 값 형식 묶음(`DevValueTypeOf`)으로 읽는다 — 원소까지 읽히는 형식에만 낸다. 비트 필드는 주소가 없어 값으로 읽는다.
+            string     missingMarkerType;
+            const bool bValueType = prop._bIsBitField == SW_FALSE && LayoutTypeAnalyzer::isDevStateReadable( field._type, session, missingMarkerType );
+            prop._bDevValueType   = bValueType ? SW_TRUE : SW_FALSE;
             LayoutTypeAnalyzer::fillLayoutSchemaFacts( field._cursor, fieldType, prop, session );
             _pType->_listDevProperty.push_back( std::move( prop ) );
         }
@@ -1246,7 +1452,20 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            const bool bValueDeclared = field._declaration == StateDeclaration::Property || field._declaration == StateDeclaration::Interface;
+            // 손으로 싣는 값은 배포에 칸이 없어 개발 화면 말고는 볼 길이 없다 — 형식에 표지가 없으면 그 화면에서도 조용히 빠진다.
+            string     missingMarkerType;
+            const bool bHiddenType = field._declaration == StateDeclaration::Custom && bUndeclaredAllowed == false &&
+                                     LayoutTypeAnalyzer::isDevStateReadable( field._type, *_pSession, missingMarkerType ) == false && missingMarkerType.empty() == false;
+            if ( bHiddenType )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORCustomSaveTypeNotReflected", _pType->_site,
+                                        "PROPERTY( CustomSave ) on '%#' holds '%#', which development tools cannot read. Write REFLECT( DevReflect ) before the type and REFLECT_BODY( DevReflect ) in it "
+                                        "(ENUM() for an enum), and include the header that defines it.",
+                                        owner, missingMarkerType );
+                bValid = false;
+                continue;
+            }
+            const bool bValueDeclared = field._declaration == StateDeclaration::Property || field._declaration == StateDeclaration::Interface || field._declaration == StateDeclaration::Flatten;
             const bool bDeclared      = bUndeclaredAllowed || bMarked || bValueDeclared;
             // 남는 비트(`[[maybe_unused]]` 비트 필드)는 값이 아니다.
             const bool bWithoutValue = field._bUnusedBits || MemberCollectorInternal::hasStateValue( field._type ) == false;

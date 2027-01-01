@@ -222,7 +222,7 @@ namespace sw
         PROPERTY( Name = "assetRules", ItemElement = "rule" )
         vector<LocalizationAssetRule> _listAssetRule;
         /**
-         * @brief 이 프로젝트가 키를 빌려 쓰는 다른 프로젝트입니다(키트 프로젝트 → 엔진 프로젝트). 수집이 그 원문 표를 참조로만 본다 — 키를 옮겨 오지 않는다.
+         * @brief 이 프로젝트가 키를 빌려 쓰는 다른 프로젝트입니다(키트 프로젝트 → 엔진 프로젝트). 수집이 그 원문 표를 참조로만 보고(키를 옮겨 오지 않는다) 그 수집 규칙(`assetRules`)도 함께 쓴다.
          * @details 언리얼 현지화 타깃의 Dependencies(플러그인 타깃이 Engine 타깃에 기대어 같은 글을 다시 모으지 않는다)와 같은 자리다. 실행 중에는 올린 프로젝트를 모두 찾으므로 쓰지 않는다.
          */
         PROPERTY( ChildElement, Name = "dependencies" )

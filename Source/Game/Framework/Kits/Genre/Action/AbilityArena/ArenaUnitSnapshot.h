@@ -30,8 +30,10 @@ namespace sw
     };
 
     /** @brief 이번 프레임의 유닛 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 다른 그룹이 읽습니다. */
+    REFLECT( DevReflect )
     struct ArenaUnitSnapshot
     {
+        REFLECT_BODY( DevReflect );
         GameObjectHandle _object{};
         AbsolutePosition _position{};      ///< 틱 전의 자리 — 탄 시뮬레이션 · 아레나 경계와 같은 공간이다. 월드 원점이 옮겨져도 그대로다
         uint32           _unitID{ 0 };     ///< 판 안에서 겹치지 않는 유닛 번호(`ArenaGameModeComponent::Unit::_unitID`, 0 은 없음). 탄의 맞은 대상 번호이고 다른 유닛이 빠져도 밀리지 않는다

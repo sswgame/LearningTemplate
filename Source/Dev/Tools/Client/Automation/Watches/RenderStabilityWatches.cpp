@@ -53,14 +53,20 @@ namespace sw
         /** @brief 감시 값 `Render.StillFrames` 입니다. 주 시점에서 TAA 기록을 버리지 않고 카메라 · 물체가 서 있던 이어진 프레임 수입니다. */
         [[nodiscard]] bool tryGetStillFrames( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( RenderConvergenceSample::readPublished()._stillFrameCount );
+            const optional<RenderConvergenceSample> sample = RenderConvergenceSample::readPublished();
+            if ( sample.has_value() == false )
+                return false;
+            outValue = static_cast<float64>( sample->_stillFrameCount );
             return true;
         }
 
-        /** @brief 감시 값 `Render.ExposureErrorEv` 입니다. 주 시점의 노출 적응 남은 오차 상한(EV)입니다. 자동 노출을 쓰지 않으면 0 입니다. */
+        /** @brief 감시 값 `Render.ExposureErrorEv` 입니다. 주 시점의 노출 적응 남은 오차 상한(EV)입니다. 자동 노출을 쓰지 않으면 0 이고, 올린 표본이 없으면 값이 없습니다. */
         [[nodiscard]] bool tryGetExposureErrorEv( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( RenderConvergenceSample::readPublished()._exposureErrorEv );
+            const optional<RenderConvergenceSample> sample = RenderConvergenceSample::readPublished();
+            if ( sample.has_value() == false )
+                return false;
+            outValue = static_cast<float64>( sample->_exposureErrorEv );
             return true;
         }
 
@@ -77,21 +83,28 @@ namespace sw
          */
         [[nodiscard]] bool tryGetExposureAdaptation( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const RenderConvergenceSample sample = RenderConvergenceSample::readPublished();
-            outValue                             = static_cast<float64>( sample._exposureAdaptationEv );
-            return sample._bExposureAdaptation != SW_FALSE;
+            const optional<RenderConvergenceSample> sample = RenderConvergenceSample::readPublished();
+            if ( sample.has_value() == false || sample->_bExposureAdaptation == SW_FALSE )
+                return false;
+            outValue = static_cast<float64>( sample->_exposureAdaptationEv );
+            return true;
         }
 
         /** @brief 감시 값 `Render.GIError` 입니다. 실시간 프로브 GI 기록에 남은 옛 값의 몫입니다(1 이면 막 시작했다). 실시간 볼륨을 갱신하지 않는 프레임은 값이 없습니다. */
         [[nodiscard]] bool tryGetGIError( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const RenderConvergenceSample sample = RenderConvergenceSample::readPublished();
-            outValue                             = static_cast<float64>( sample._giError );
-            return sample._bRealtimeGI != SW_FALSE;
+            const optional<RenderConvergenceSample> sample = RenderConvergenceSample::readPublished();
+            if ( sample.has_value() == false || sample->_bRealtimeGI == SW_FALSE )
+                return false;
+            outValue = static_cast<float64>( sample->_giError );
+            return true;
         }
 
         /** @brief 문턱이 없을 때의 진행 중입니다 — 기본값으로 지나가지 않고 정지 시한에 이 까닭으로 진다. */
         constexpr const utf8* kNoThresholdWhat = "no threshold - Config/Dev/DevConfig.json:_scenarioRun _mapConditionThreshold was not loaded";
+
+        /** @brief 올린 표본이 없을 때의 진행 중입니다 — 그린 프레임이 없으니 정착도 "해당 없음" 도 아니다. */
+        constexpr const utf8* kNoSampleWhat = "no convergence sample - the main renderer has not drawn a frame yet";
 
         /** @brief 정착 조건의 문턱입니다. */
         [[nodiscard]] RenderStabilityThresholdSubsystem& getThresholds()
@@ -103,7 +116,8 @@ namespace sw
         {
             if ( threshold.has_value() == false )
                 return AutomationReadiness::waiting( 0, kNoThresholdWhat );
-            return pEvaluate( RenderConvergenceSample::readPublished(), *threshold );
+            const optional<RenderConvergenceSample> sample = RenderConvergenceSample::readPublished();
+            return sample.has_value() ? pEvaluate( *sample, *threshold ) : AutomationReadiness::waiting( 0, kNoSampleWhat );
         }
 
         /** @brief 조건 `RenderTemporalAccumulation` 입니다(`RenderStabilityConditions::evaluateTemporalAccumulation`). */
@@ -134,7 +148,8 @@ namespace sw
         /** @brief 조건 `RenderExtraViewDraw` 입니다(`RenderStabilityConditions::evaluateExtraViewDraw` — 문턱이 없다). */
         AutomationReadiness getExtraViewDrawReadiness()
         {
-            return RenderStabilityConditions::evaluateExtraViewDraw( RenderConvergenceSample::readPublished() );
+            const optional<RenderConvergenceSample> sample = RenderConvergenceSample::readPublished();
+            return sample.has_value() ? RenderStabilityConditions::evaluateExtraViewDraw( *sample ) : AutomationReadiness::waiting( 0, kNoSampleWhat );
         }
 
         /** @brief `RenderHistoryConvergence` 의 문턱 — 첫 표본의 남은 몫(0 보다 크고 1 보다 작다). */
@@ -183,7 +198,7 @@ namespace sw
                               "Frames the render thread recorded and handed to the device's end of frame (the Present path; frames advanced without drawing do not count)",
                               &tryGetPresentedFrames, &AutomationWatchUtil::readCounterActivity<RenderPresentCounter>, Render );
     SW_AUTOMATION_WATCH( renderExposureAdaptation, "Render.ExposureAdaptation",
-                         "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure, no value until measured after a history reset)", &tryGetExposureAdaptation, Render );
+                         "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure, no value until measured after a history reset)", &tryGetExposureAdaptation, Render, AutomationWatchTrait::GameClock );
     SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &tryGetGIError, Render );
 
     SW_ENGINE_SUBSYSTEM( RenderStabilityThresholdSubsystem, Shared, engine::kDefaultSubsystemFactory );

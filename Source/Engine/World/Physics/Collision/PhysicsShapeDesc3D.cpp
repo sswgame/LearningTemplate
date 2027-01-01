@@ -242,7 +242,10 @@ namespace sw
         }
         shared_ptr<const MeshCollisionAsset> asset     = _pBuiltMesh != nullptr ? _pBuiltMesh : _meshCollision.load().snapshot();
         const span<const uint32>             listIndex = asset != nullptr ? asset->findIndices( _meshSection ) : span<const uint32>{};
-        if ( listIndex.empty() )
+        // 실행 중에 구운 껍질(`makeConvexHull`)은 삼각형이 없다. 삼각형이 있어야 하는 것은 면 셰이프와 구간을 고른 셰이프다.
+        const bool bNeedsTriangles   = isTriangleSurface() || _meshSection.empty() == false;
+        const bool bMissingTriangles = bNeedsTriangles && listIndex.empty();
+        if ( asset == nullptr || bMissingTriangles )
         {
             SW_LOG_ERROR_ID( "PhysicsShapeDesc3D.MeshCollisionUnusable", "충돌 에셋 '%#'(구간 '%#')을 읽지 못했거나 삼각형이 없다 - 셰이프를 만들지 않는다", _meshCollision.c_str(), _meshSection.c_str() );
             return geometry;

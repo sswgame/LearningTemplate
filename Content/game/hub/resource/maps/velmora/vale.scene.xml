@@ -171,13 +171,14 @@
 						<_targetingRules _deadZone="0.3" _backflipDuration="0.5" _sideHopDuration="0.4" _evadeInvulnerable="0.45" _evadeSpeed="4" />
 					</VelmoraEncounterGameModeComponent>
 					<!-- 영웅 규칙(회수 무기 · 분노와 처형 · 듣기 · 동행 · 장치 · 수집품 · 제작). 무대는 북쪽 어스름 골짜기(duskhollow, x -10..10, z 8..28)다.
-					     대사의 화자 · 줄 id 는 번역표에 없는 글을 그대로 자막에 낸다. -->
+					     대사는 `velmora.barks.xml` 이고, 화자 · 줄 id 는 번역표에 없는 글을 그대로 자막에 낸다. -->
 					<VelmoraHeroGameModeComponent _localID="6103948571029384711" _componentName="VelmoraHeroGameModeComponent"
 					                             _bActive="true"
 					                             _playerState="11"
 					                             _hitHaptic="guid:7b1f0c2a9d3e4f5a8c6b1e2d3f4a5b60"
 					                             _metalHaptic="guid:7b1f0c2a9d3e4f5a8c6b1e2d3f4a5b61"
 					                             _woodHaptic="guid:7b1f0c2a9d3e4f5a8c6b1e2d3f4a5b62"
+					                             _barkLines="guid:eb31f1e9e4f5051c24da4e151a7e67ed"
 					                             _workbenchPosition="-6,11" _workbenchStation="Workbench"
 					                             _leverPosition="8,10"
 					                             _leverFlag="velmora.hero.lever"
@@ -186,17 +187,6 @@
 					                             _corpseRadius="9"
 					                             _fieldRecipe="field_tonic"
 					                             _modRecipe="keen_edge">
-						<_listBarkLine>
-							<BarkLineDef _event="enemy_alert" _speaker="Husk Soldier" _lineID="There they are!" _priority="3" _cooldown="4" _length="1.2" />
-							<BarkLineDef _event="enemy_body" _speaker="Husk Soldier" _lineID="Someone got hit." _priority="3" _cooldown="4" _length="1.2" />
-							<BarkLineDef _event="enemy_call" _speaker="Husk Soldier" _lineID="Over here!" _priority="2" _cooldown="4" _length="1.2" />
-							<BarkLineDef _event="finisher" _speaker="Companion" _lineID="That was a bit much." _priority="4" _cooldown="4" _length="1.5" />
-							<BarkLineDef _event="assist" _speaker="Companion" _lineID="I'll hold them!" _priority="3" _cooldown="2" _length="1.2" />
-							<BarkLineDef _event="enraged" _speaker="Companion" _lineID="Go easy." _priority="2" _cooldown="4" _length="1.2" />
-							<BarkLineDef _event="perfect_catch" _speaker="Companion" _lineID="Nice catch." _priority="1" _cooldown="4" _length="1" />
-							<BarkLineDef _event="collectible" _speaker="Companion" _lineID="Found something shiny." _priority="1" _cooldown="2" _length="1.5" />
-							<BarkLineDef _event="puzzle_solved" _speaker="Companion" _lineID="It's open!" _priority="2" _cooldown="2" _length="1.2" />
-						</_listBarkLine>
 						<_listCollectible>
 							<VelmoraCollectibleDef _id="relic_hearth_token" _position="-6,6" />
 							<VelmoraCollectibleDef _id="relic_dusk_token" _position="-8,26" />

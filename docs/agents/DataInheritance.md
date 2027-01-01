@@ -60,10 +60,13 @@
 |---|---|
 | 항목 `_base="<id>"` | 같은 파일 · 같은 종류 항목(뒤에 있어도 된다) |
 | 항목 `_base="<에셋 id>#<id>"` | 다른 파일 항목(게임 팩이 `common` 을 부모로) |
+| 항목 `_abstract="true"` | 틀 — 부모로만 쓰고 읽은 결과(`getAll` · 에디터 콤보)에는 없다. `_base` 와 함께 적어도 된다 |
 | 루트 `_base="<에셋 id>"` | 파일 전체를 물려받고 항목을 더하거나 `_op="Remove"` |
 | 규칙에 없는 자식 | 통째로 바뀐다. `<X _op="Clear"/>` 는 비운다 |
 
-- 규칙에 없는 종류의 `_base` 는 오류(`TypeNotListed`). 두 파일이 서로의 항목을 부모로 삼으면 핫 리로드 순환 오류.
+- 틀(`_abstract`)은 실제 항목을 공통 값의 부모로 쓰지 않으려고 둔다. 값은 `true` 하나이고(그 밖은 `AbstractInvalid`) 자식은 물려받지 않으며, 다른 파일의 틀도 부모가 된다. 틀을 가리키는 `CatalogKey` 는 쿠킹 오류다. 카탈로그 편집기 표에는 틀 행도 보인다.
+- 덮어쓰기 층은 원본 · 다른 파일의 틀을 부모로 쓰거나 고치지 못한다(배포본은 펼친 글이라 틀이 없다). 층이 쓸 값은 실제 항목에서 물려받는다.
+- 규칙에 없는 종류의 `_base` · `_abstract` 는 오류(`TypeNotListed`). 두 파일이 서로의 항목을 부모로 삼으면 핫 리로드 순환 오류.
 - 온라인 서버 설정 `LoadBot.online.json` 은 `Hub.online.json` 을 `_base` 로 물려받지 않는다. `_base` 병합은 키를 지울 수 없어 Hub 의 시드 테스트 계정 · `_bLightPasswordHash` · 신뢰 프록시 목록이 봇 설정으로 따라 들어온다. 중복은 보안보다 싸다(사용자 결정 2026-12-20).
 - 외형 항목의 머티리얼은 메시 구간 **이름**으로 적는다(번호는 다시 임포트하면 어긋난다).
 - 외형 프리셋(`CharacterAppearance` 의 `parent`)은 이 구조에 올리지 않는다(씨앗 · 쌓이는 규칙).
@@ -104,7 +107,7 @@
 - `<override>` 는 `layer` 를 적지 않으면 덮는 액션의 레이어에 남는다. 한 액션은 묶음에서 한 번만 덮거나 지운다.
 - 같은 레이어 · 발화 규칙 · 입력의 두 액션, 없는 액션을 가리킨 차이, 깨진 묶음은 오류로 게임을 띄우지 않는다(`InputMap::loadSources` — 게임 시작 · 쿠킹 · `InputMapSourceListTest` · 패널 다시 읽기 강제).
 - **액션 이름**: 두 미니게임 이상이 같은 뜻이면 접두어 없는 공용 이름(`Move`, `Interact`; 정의는 공통 맵), 한 미니게임만 쓰면 그 접두어(`Farm.Use`, 다른 미니게임에 같은 뜻이 생기면 공용으로 옮긴다). 기준은 묶인 키가 아니라 뜻이다. 장치 이름공간(`Camera.Pan`)과 별도 맵 이름(`Photo.Move`, `UI.Pause`)은 접두어를 유지한다.
-- **코드가 적는 이름은 맵에서 만든 상수다**(강제: 컴파일): 엔진 맵(`ui` · `default` · `photo_mode` · `cutscene`)과 공통 맵의 액션 · 레이어 이름은 configure 가 맵 파일에서 `sw/config/<구조체>.gen.h` 로 만든다(`UIActionName` · `DefaultInputActions` · `PhotoModeInputActions` · `CutsceneInputActions` · `CommonInputActions`, 레이어는 `<구조체>::Layer`. 에디터 맵은 코드 액션 열거 `EditorInputAction`). 액션을 더하거나 이름을 바꾸는 곳은 맵 파일 하나이고, 이름 글자를 코드에 다시 적지 않는다. 맵을 더하려면 `Scripts/generators/config_headers.py` 의 `INPUT_ACTION_TABLES` 에 한 줄을 적는다. 미니게임 차이 맵의 액션은 뷰 · 폰의 PROPERTY 칸이 데이터로 받아 코드에 이름이 없다. 키트 코드가 폰 버튼 이름을 적어야 하는 맵만 그 표에 올린다(`FarmInputActions` · `ArenaInputActions`).
+- **코드가 적는 이름은 맵에서 만든 상수다**(강제: 컴파일): 엔진 맵(`ui` · `default` · `photo_mode` · `cutscene`)과 공통 맵의 액션 · 레이어 이름은 configure 가 맵 파일에서 `sw/config/<구조체>.gen.h` 로 만든다(`UIActionName` · `DefaultInputActions` · `PhotoModeInputActions` · `CutsceneInputActions` · `CommonInputActions`, 레이어는 `<구조체>::Layer`. 에디터 입력은 맵 파일이 없고 코드의 등록 줄이 원본이다: [EditorUI](EditorUI.md) "입력과 맥락 메뉴"). 액션을 더하거나 이름을 바꾸는 곳은 맵 파일 하나이고, 이름 글자를 코드에 다시 적지 않는다. 맵을 더하려면 `Scripts/generators/config_headers.py` 의 `INPUT_ACTION_TABLES` 에 한 줄을 적는다. 미니게임 차이 맵의 액션은 뷰 · 폰의 PROPERTY 칸이 데이터로 받아 코드에 이름이 없다. 키트 코드가 폰 버튼 이름을 적어야 하는 맵만 그 표에 올린다(`FarmInputActions` · `ArenaInputActions`).
 - 게임 코드는 키를 묻지 않는다. 한 공용 액션을 읽는 쪽은 하나로 정한다(디렉터 둘이 읽으면 둘 다 발화).
 - 우선순위: 공통 < 미니게임 차이 < 플레이어 재배치(`UserSettingsSubsystem::reapplyAll`). 재배치 겹침은 함께 켜진 레이어까지 본다(`canLayersFireTogether`).
 - 한 미니게임의 키를 바꿀 때는 공통 맵을 고치지 않고(모든 미니게임이 바뀐다) 꺼진 자기 레이어에 액션을 둔다. `<override>` 도 묶음 전체의 액션을 덮으므로 Hub 전체에서 바뀌어도 되는 키에만 쓴다.

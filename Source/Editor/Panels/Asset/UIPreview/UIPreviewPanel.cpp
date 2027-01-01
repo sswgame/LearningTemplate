@@ -214,7 +214,7 @@ namespace sw::editor
         uint8                                  _bLayoutDragging : 1; ///< 상자 · 격자 옮기기 손잡이를 끄는 중인지
     };
 
-    SW_EDITOR_PANEL( UIPreviewPanel, UIPreviewPanel::kPanelID, EditorPanelCategory::Tool, UIPreview );
+    SW_EDITOR_PANEL( UIPreviewPanel, "UI Preview", "Shows a UI document at the screen sizes you pick and edits its widgets", EditorPanelCategory::SpriteUI, 120, SW_EDITOR_ICON_NAME( "Widget" ) );
 
     // 열린 패널이 문서를 그린 프레임의 값이다(`findWatchValues`). 고른 위젯의 칸은 고른 것이 없으면 값이 없다(`findSelectedWatchValues`).
     SW_AUTOMATION_WATCH( editorUIPreviewWidgetCount, "Editor.UIPreviewWidgetCount", "Widgets in the UI Preview tree (no value while the panel is closed or has no document)",

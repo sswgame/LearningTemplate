@@ -48,9 +48,9 @@ namespace sw
         static optional<GroupFraming> computeFraming( const vector<float3>& listPosition, float32 freeExtent, float32 zoomPerMeter, float32 maxZoom );
 
     private:
-        PROPERTY( Category = "Camera", DisplayName = "Offset", Tooltip = "Camera position relative to the focus at zoom 1", Units = m )
+        PROPERTY( Category = "Camera", DisplayName = "Offset", Tooltip = "Camera position relative to the focus at zoom 1", Units = m, Meta = "Shape=None" )
         float3 _offset{ 0.0f, 14.0f, -19.6f };
-        PROPERTY( Category = "Camera", DisplayName = "Free Extent", Tooltip = "Half spread the players may have before the camera backs off", Min = 0.0, Units = m )
+        PROPERTY( Category = "Camera", DisplayName = "Free Extent", Tooltip = "Half spread the players may have before the camera backs off", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _freeExtent{ 3.0f };
         PROPERTY( Category = "Camera", DisplayName = "Zoom Per Meter", Tooltip = "Distance scale added per meter beyond the free extent", Min = 0.0 )
         float32 _zoomPerMeter{ 0.15f };

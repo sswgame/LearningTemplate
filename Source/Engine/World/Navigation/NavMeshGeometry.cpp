@@ -144,7 +144,7 @@ namespace sw
             };
 
             /** @brief 셰이프 점들의 로컬 경계 상자의 반 크기와 중심을 구합니다. 점이 없으면 false 를 반환합니다. */
-            static bool tryComputePointBox( const vector<float3>& listPoint, float3& outCenter, float3& outHalfExtents )
+            static bool tryComputePointBox( span<const float3> listPoint, float3& outCenter, float3& outHalfExtents )
             {
                 if ( listPoint.empty() )
                     return false;
@@ -192,6 +192,7 @@ namespace sw
         , _listIndex{}
         , _listTriangleArea{}
         , _listLink{}
+        , _listQueuedInput{}
         , _listQueuedMesh{}
         , _worldOrigin{}
         , _listCellStart{}
@@ -209,6 +210,7 @@ namespace sw
         _listIndex.clear();
         _listTriangleArea.clear();
         _listLink.clear();
+        _listQueuedInput.clear();
         _listQueuedMesh.clear();
         _listCellStart.clear();
         _listCellTriangle.clear();
@@ -285,7 +287,7 @@ namespace sw
         queued._area       = area;
     }
 
-    void NavMeshGeometry::resolveQueuedMeshes()
+    void NavMeshGeometry::resolveQueuedInputs()
     {
         /** @brief 메시 하나가 채울 자리와 결과입니다. 병렬 본문은 제 칸과 제 구간에만 쓴다. */
         struct MeshSlot
@@ -297,15 +299,21 @@ namespace sw
             bool   _bRejected{ false };
         };
         using Internal = NavMeshGeometryInternal;
+        SW_PROFILE_SCOPE( "Nav.resolveInputs" );
+        const vector<shared_ptr<const NavGeometryInput>> listInput = std::move( _listQueuedInput );
+        _listQueuedInput                                           = vector<shared_ptr<const NavGeometryInput>>{};
+        for ( const shared_ptr<const NavGeometryInput>& input : listInput )
+        {
+            input->addTo( *this );
+        }
         if ( _listQueuedMesh.empty() )
             return;
         const vector<QueuedMesh> listQueued = std::move( _listQueuedMesh );
         _listQueuedMesh                     = vector<QueuedMesh>{};
-        SW_PROFILE_SCOPE( "Nav.resolveMeshes" );
-        const size_t     baseVertex  = _listVertex.size();
-        const size_t     baseIndex   = _listIndex.size();
-        size_t           vertexCount = baseVertex;
-        size_t           indexCount  = baseIndex;
+        const size_t     baseVertex         = _listVertex.size();
+        const size_t     baseIndex          = _listIndex.size();
+        size_t           vertexCount        = baseVertex;
+        size_t           indexCount         = baseIndex;
         vector<MeshSlot> listSlot( listQueued.size() );
         for ( size_t meshIndex = 0; meshIndex < listQueued.size(); ++meshIndex )
         {
@@ -429,15 +437,16 @@ namespace sw
         const optional<float3> primitiveHalfExtents = shape.findPrimitiveHalfExtents();
         if ( primitiveHalfExtents.has_value() )
             return addBox( *primitiveHalfExtents, world, area );
+        const PhysicsShapeDesc3D::Geometry geometry = shape.loadGeometry();
         if ( shape.isTriangleSurface() )
         {
-            return addTrianglePoints( shape._listPoint.data(), static_cast<uint32>( shape._listPoint.size() ), sizeof( float3 ), shape._listIndex.data(), static_cast<uint32>( shape._listIndex.size() ),
-                                      world, area );
+            return addTrianglePoints( geometry._listPoint.data(), static_cast<uint32>( geometry._listPoint.size() ), sizeof( float3 ), geometry._listIndex.data(),
+                                      static_cast<uint32>( geometry._listIndex.size() ), world, area );
         }
         // 볼록 껍질은 점들의 경계 상자로 넣는다.
         float3 center{};
         float3 halfExtents{};
-        if ( Internal::tryComputePointBox( shape._listPoint, center, halfExtents ) == false )
+        if ( Internal::tryComputePointBox( geometry._listPoint, center, halfExtents ) == false )
             return false;
         return addBox( halfExtents, float4x4::makeTrs( center, float3{}, float3{ 1.0f, 1.0f, 1.0f } ) * world, area );
     }
@@ -533,7 +542,7 @@ namespace sw
     void NavMeshGeometry::rebuildSpatialIndex( float32 cellSize )
     {
         using Internal = NavMeshGeometryInternal;
-        SW_ASSERT( _listQueuedMesh.empty() );
+        SW_ASSERT( hasQueuedInputs() == false );
         _listCellStart.clear();
         _listCellTriangle.clear();
         _indexGrid                = GridTopology{};
@@ -711,7 +720,7 @@ namespace sw
     uint64 NavMeshGeometry::computeHash() const
     {
         using Internal = NavMeshGeometryInternal;
-        SW_ASSERT( _listQueuedMesh.empty() );
+        SW_ASSERT( hasQueuedInputs() == false );
         Hasher hasher;
         Internal::addInBlocks( hasher, _listVertex.size(), [this]( Hasher& blockHasher, size_t begin, size_t count )
         { Internal::addPoints( blockHasher, _listVertex.data() + begin, count ); } );

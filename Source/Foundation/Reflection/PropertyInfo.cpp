@@ -121,6 +121,7 @@ namespace sw
         : _container{}
         , _pValueAccessor{ nullptr }
         , _pRepNotify{ nullptr }
+        , _pDevValueType{ nullptr }
         , _name{}
         , _typeName{}
         , _listAlias{}
@@ -426,6 +427,7 @@ namespace sw
         const PropertyDesc::BindingDesc& binding = *desc._pBinding;
         _pValueAccessor                          = binding._pValueAccessor;
         _pRepNotify                              = binding._pRepNotify;
+        _pDevValueType                           = binding._pDevValueType;
         ( _bIsContainer == SW_TRUE ? _pValueBindings->_element : _pValueBindings->_value ).bindStateValue( binding._pStateValue ); // 생성기는 시퀀스면 원소 형식의 코덱을 낸다
         if ( binding._pHandleTargetTypeName != nullptr )
             _handleTargetTypeName = hashed_string( binding._pHandleTargetTypeName );

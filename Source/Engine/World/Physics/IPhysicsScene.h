@@ -302,7 +302,7 @@ namespace sw
          */
         virtual CharacterState moveCharacter( PhysicsCharacterHandle character, const Vector& velocity, float32 deltaTime, CharacterMotionPass pass ) = 0;
         /**
-         * @brief 캐릭터 여럿을 한 번에 @p deltaTime 만큼 움직입니다. 밀기 · 상태 확정은 목록 차례입니다. 결과는 `tryGetCharacterState` 로 읽습니다. 없는 캐릭터의 칸은 건너뜁니다.
+         * @brief 캐릭터 여럿을 한 번에 @p deltaTime × `PhysicsCharacterMove::_stepCount` 만큼 움직입니다. 밀기 · 상태 확정은 목록 차례입니다. 결과는 `tryGetCharacterState` 로 읽습니다. 없는 캐릭터의 칸은 건너뜁니다.
          * @details 씬이 스텝마다 캐릭터 이동을 모아 한 번 부른다(`ScenePhysicsSubsystem::queueCharacterMove`, 감사 S-8). 유니티 DOTS 캐릭터 컨트롤러 잡 · 언리얼 Mover 의
          *          일괄 갱신 자리다. Jolt 는 청크로 나눠 병렬로 옮기므로 캐릭터끼리는 부르기 전 자리를 본다(`moveCharacter` 를 차례로 부른 것과 다르다). Box2D 는 차례로 돈다.
          */
@@ -432,6 +432,13 @@ namespace sw
          *          false 면 씬의 자세 · 속도 · 접촉 쌍 · 캐릭터는 부르기 전 그대로다(다시 지은 바디의 Jolt 번호만 바뀌어 있을 수 있다).
          */
         [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
+
+        /**
+         * @brief `setBodyShape` 와 같되 미리 만든 셰이프 @p shape(`createShape`)로 바꿉니다. 서술자의 `_sharedShape` 처럼 부른 뒤 핸들을 지워도 바디의 셰이프는 삽니다.
+         * @details 셰이프 여럿을 프레임에 나눠 만들어 두고 한 프레임에 모두 갈 때 쓴다(지형 청크). 짓는 값은 `createShape` 가 이미 치렀다. 2D 는 셰이프를 바디에 붙일 때 지어 미리 만들 것이 없다.
+         *          낡은 핸들이거나 동적 바디에 삼각 메시면 오류를 남기고 false 이며, 그 바디는 옛 셰이프 그대로다.
+         */
+        [[nodiscard]] virtual bool setBodySharedShape( PhysicsBodyHandle body, PhysicsShapeHandle shape, const hashed_string& material, float32 mass ) = 0;
 
         /**
          * @brief 캐릭터의 위 방향(단위 벡터)을 바꿉니다. 캡슐 · 바닥 판정 · 계단 · 경사 한계가 이 축을 따릅니다. 없는 캐릭터는 아무 일도 하지 않습니다.

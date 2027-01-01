@@ -17,7 +17,7 @@
 namespace sw
 {
     class Texture2D;
-    enum class MaterialChangeType : uint8;
+    enum class StateChangeType : uint8;
     template <typename TOwner>
     class RHIRenderResourceListener;
 
@@ -222,8 +222,8 @@ namespace sw
         /** @brief 로그에 적을 부모 이름입니다(부모가 없으면 `<none>`). */
         FUNCTION( TestCallable )
         string_view getParentName() const;
-        /** @brief 변경 기록에 적을 지금 값의 글입니다(덮어쓴 값, 없으면 부모 값). `ScopedMaterialChange` 가 기록 중일 때만 부른다. */
-        [[nodiscard]] string describeValue( MaterialChangeType type, const hashed_string& name ) const;
+        /** @brief 변경 기록에 적을 지금 값의 글입니다(덮어쓴 값, 없으면 부모 값). `ScopedStateChange` 가 기록 중일 때만 부른다. */
+        [[nodiscard]] string describeValue( StateChangeType type, const hashed_string& name ) const;
         /** @brief 정의 캐시가 더러우면 다시 만듭니다(`getCachedShaderDefines` · `getPermutationHash`). */
         void refreshCachedDefines() const;
         /**

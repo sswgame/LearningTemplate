@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/PaintColorComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekState.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekUserMap.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
@@ -56,7 +57,7 @@ namespace sw
 
         static constexpr StateFormatDesc kFormat{ "HSNT" };
         static constexpr uint32          kMaxPlayers    = 16;
-        static constexpr uint32          kMaxCloneTotal = 48;
+        static constexpr uint32          kMaxCloneTotal = kMaxPlayers * static_cast<uint32>( HideSeekState::kMaxClonePerPlayer );
 
         vector<Body> _listPlayer{};
         vector<Body> _listClone{};

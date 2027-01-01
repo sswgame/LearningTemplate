@@ -1,5 +1,6 @@
 <TranslationTable culture="ko">
 	<entries>
+		<entry key="Conquest Map Editor" text="정복 맵 편집기" sourceHash="0f6d6961f3e0475a" />
 		<entry key="EdConquestMap.NoFileHint"
 		       text="Open... 으로 정복 데이터 파일(*.conquest.xml)을 열면 거점을 고칠 수 있습니다."
 		       sourceHash="c4a15cc03688fa7d" />
@@ -7,5 +8,8 @@
 		<entry key="EdConquestMap.OwnerEnemy" text="적이 가진 거점" sourceHash="ccdb5016dda076e4" />
 		<entry key="EdConquestMap.OwnerNeutral" text="중립 거점" sourceHash="c3e93c5b2fd1e0d8" />
 		<entry key="EdConquestMap.OwnerPlayer" text="플레이어가 가진 거점" sourceHash="2141f526a5c2ae7d" />
+		<entry key="Edits the bases and routes of a conquest map"
+		       text="정복 맵의 거점과 경로를 편집합니다"
+		       sourceHash="3660cd8264a38eae" />
 	</entries>
 </TranslationTable>

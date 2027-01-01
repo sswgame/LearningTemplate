@@ -25,10 +25,10 @@ from common.git import run_git  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 from assets.asset_guid import (RULES_PATH, evaluate_identities, find_staged_asset_guid_problems, load_rules, make_extracted_source_guid, make_meta_text,
-                               make_redirect_table_id, parse_meta)  # noqa: E402
+                               make_redirect_table_id, parse_meta, read_source_bytes)  # noqa: E402
 from assets.asset_reference_scan import (GENERATED_PATH, AssetSet, FieldConfig, extract_references, find_field_table, find_undeclared_path_values, find_unmatched_patterns, is_referrer, load_config,
                                          rewrite_config_patterns)  # noqa: E402
-from assets.import_assets import find_mismatches, import_with_question, make_meta_without_rows, read_overwrite_targets  # noqa: E402
+from assets.import_assets import find_mismatches, import_with_question, make_meta_without_rows, read_overwrite_targets, restore_sources  # noqa: E402
 from assets.move_asset import (ScenarioRename, apply_file_moves, find_files_leaving_lfs, find_gltf_problems, find_leftover, get_scenario_rename,
                                is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_scenario_golden_renames, make_plan,
                                make_scenario_name_rewrite, rewrite_code_literals, rewrite_gltf_sources, rewrite_golden_meta_scenario, rewrite_tracked_files, to_asset_id)  # noqa: E402
@@ -394,6 +394,66 @@ class MoveAssetGltfTest(unittest.TestCase):
             self.assertEqual(find_gltf_problems(root), [])
             (root / "Content/game/hub/raw/models/rock.bin").unlink()
             self.assertEqual(find_gltf_problems(root), [f"Content/game/hub/raw/models/{path}: glTF uri 가 가리키는 'Content/game/hub/raw/models/rock.bin' 가 없다" for path in ("kit/rock.gltf", "pack.glb")])
+
+
+class CompressedSourceTest(unittest.TestCase):
+    """`App --compress-sources` 가 압축해 둔 원본을 스크립트도 푼 바이트로 읽는다(머리는 C++ `CompressionHeader`)."""
+
+    def test_a_compressed_source_reads_as_the_original_bytes(self) -> None:
+        content = b"glTF" * 64
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "rock.glb"
+            path.write_bytes(content)
+            self.assertEqual(read_source_bytes(path), content)
+            try:
+                from compression import zstd
+            except ImportError:
+                path.write_bytes(b"SWCS" + bytes(24))
+                self.assertRaisesRegex(ValueError, "3.14", read_source_bytes, path)
+                return
+            packed = zstd.compress(content)
+            stored = struct.pack("<4sBBHQQI", b"SWCS", 0, 3, 1, len(content), len(packed), 0) + packed
+            path.write_bytes(stored)
+            self.assertEqual(read_source_bytes(path), content)
+            for broken in (stored[:10], stored[:-4], stored[:5] + b"\x02" + stored[6:]):   # 잘린 머리 · 잘린 본문 · 모르는 코덱
+                path.write_bytes(broken)
+                self.assertRaises(ValueError, read_source_bytes, path)
+
+    def test_restoring_gives_back_the_original_files(self) -> None:
+        """`decompress-sources` — 압축한 원본과 glTF 의 곁 파일이 원래 바이트로 돌아온다. 깨진 파일과 원본 폴더 밖의 파일은 그대로 둔다."""
+        try:
+            from compression import zstd
+        except ImportError:
+            self.skipTest("Python 3.14 미만에는 compression.zstd 가 없다")
+
+        def compress(content: bytes, checksum: int) -> bytes:
+            packed = zstd.compress(content)
+            return struct.pack("<4sBBHQQI", b"SWCS", 0, 3, 1, len(content), len(packed), checksum) + packed
+
+        document, binary, folder_path = b'{ "buffers": [ { "uri": "parts/rock%20a.bin" } ] }', b"a", "Content/game/hub/raw/models"
+        stored = compress(binary, 0xE40C292C)   # FNV-1a 32 의 알려진 값("a")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            map_file = {f"{folder_path}/rock.gltf": document, f"{folder_path}/parts/rock a.bin": stored, f"{folder_path}/other.bin": stored,
+                        f"{folder_path}/broken.bin": compress(binary, 1), "Content/game/hub/resource/models/packed.bin": stored}
+            for path, data in map_file.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_bytes(data)
+
+            self.assertEqual(restore_sources(root, [Path(folder_path) / "rock.gltf"]), ([f"{folder_path}/parts/rock a.bin"], []))
+            map_file[f"{folder_path}/parts/rock a.bin"] = binary
+            self.assertEqual({path: (root / path).read_bytes() for path in map_file}, map_file)
+
+            list_restored, list_problem = restore_sources(root, [root / "Content"])
+            self.assertEqual(list_restored, [f"{folder_path}/other.bin"])
+            self.assertEqual(len(list_problem), 1)
+            self.assertIn("broken.bin", list_problem[0])
+            map_file[f"{folder_path}/other.bin"] = binary
+            self.assertEqual({path: (root / path).read_bytes() for path in map_file}, map_file)
+
+            for argument in ("Content/game/hub/resource/models/packed.bin", f"{folder_path}/none.glb", "../outside.bin"):
+                list_restored, list_problem = restore_sources(root, [Path(argument)])
+                self.assertEqual((list_restored, len(list_problem)), ([], 1), argument)
 
 
 class MoveAssetTableTest(unittest.TestCase):

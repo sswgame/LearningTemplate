@@ -118,10 +118,10 @@ namespace sw
         /** @brief 켜진 단계들의 @p name 배율을 모두 곱합니다. 없으면 1 입니다. */
         float32 computeModifier( const NeedCatalog& catalog, const hashed_string& name ) const;
         /**
-         * @brief 지금 가장 도움이 되는 행동입니다(심즈의 자율 행동). 채우는 몫은 부족한 수치일수록 크게, 깎는 몫은 비용으로 셉니다.
-         *        상한 음식으로만 나오는 행동은 고르지 않습니다. 도움이 되는 것이 없으면 nullptr 입니다.
+         * @brief 지금 @p action 이 도움이 되는 정도입니다(심즈의 자율 행동). 채우는 몫은 부족한 수치일수록 크게, 깎는 몫은 비용으로 셉니다.
+         *        상한 음식으로만 나오는 행동은 0 입니다. 0 이하면 하지 않을 행동입니다.
          */
-        const NeedActionDef* findBestAction( const NeedCatalog& catalog ) const;
+        float32 computeActionScore( const NeedCatalog& catalog, const NeedActionDef& action ) const;
 
     private:
         NeedValue* findMutable( const hashed_string& needID );

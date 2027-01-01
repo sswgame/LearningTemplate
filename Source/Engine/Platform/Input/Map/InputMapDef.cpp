@@ -330,7 +330,7 @@ namespace sw
         _currentSourceIndex = static_cast<uint32>( _listSource.size() - 1 );
 
         bool bValid = true;
-        readLayerDefinitions( root, context, bAppend, bValid );
+        readLayerDefinitions( root, context, bValid );
         readActionDefinitions( root, context, bAppend, bValid );
         (void)context.report();
         if ( bValid == false )
@@ -926,7 +926,7 @@ namespace sw
     {
         static constexpr const utf8* kArrRootChild[] = { "layers", "layer", "action", "override", "remove" };
         PropertyWrittenSet           written;
-        auto [params, bProperties] = XMLFields::readProperties<InputMapRootParams>( root, context, written );
+        auto [params, bProperties] = XMLFields::readProperties<InputMapRootParams>( root, context, written, nullptr, &XMLFields::isChildReadByCaller );
         const bool bChildren       = root.reportUnknownChildren( kArrRootChild, context );
         if ( bProperties == false || bChildren == false )
             return false;
@@ -943,15 +943,15 @@ namespace sw
         return true;
     }
 
-    bool InputMapDef::readLayer( const XMLNode& layerNode, ValidationContext& context, bool bAppend, const utf8* pChildName, hashed_string& outName )
+    bool InputMapDef::readLayer( const XMLNode& layerNode, ValidationContext& context, const utf8* pChildName, hashed_string& outName )
     {
-        auto [params, bProperties] = XMLFields::readProperties<InputMapLayerParams>( layerNode, context );
+        auto [params, bProperties] = XMLFields::readProperties<InputMapLayerParams>( layerNode, context, nullptr, &XMLFields::isChildReadByCaller );
         const bool bChildren       = layerNode.reportUnknownChildren( { &pChildName, pChildName != nullptr ? size_t{ 1 } : size_t{ 0 } }, context );
         if ( bProperties == false || bChildren == false )
             return false;
-        outName                   = params._name;
-        const bool bLayerRepeated = bAppend && hasLayer( params._name );
-        if ( bLayerRepeated && pChildName == nullptr )
+        outName = params._name;
+        // 앞 파일의 레이어든 같은 `<layers>` 의 앞줄이든 다시 정의하면 뒤의 값이 앞의 값을 말없이 덮는다.
+        if ( pChildName == nullptr && hasLayer( params._name ) )
         {
             context.addError( "InputMap.InputMapRedefinesLayerMap", "redefines layer '%#' that the map already has - put actions in it with <layer name=...> instead", params._name.c_str() );
             return false;
@@ -965,54 +965,41 @@ namespace sw
         return true;
     }
 
-    void InputMapDef::readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid )
+    void InputMapDef::readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool& inoutbValid )
     {
         static constexpr const utf8* kArrLayersChild[] = { "layer" };
-        const XMLNode                layersNode        = root.findChild( "layers" );
-        inoutbValid                                    = layersNode.reportUnknownChildren( kArrLayersChild, context ) && inoutbValid;
-        for ( const XMLNode layerNode : layersNode.children( "layer" ) )
+        for ( const XMLNode layersNode : root.children( "layers" ) )
         {
-            hashed_string name;
-            inoutbValid = readLayer( layerNode, context, bAppend, nullptr, name ) && inoutbValid;
+            inoutbValid = layersNode.reportUnknownChildren( kArrLayersChild, context ) && inoutbValid;
+            for ( const XMLNode layerNode : layersNode.children( "layer" ) )
+            {
+                hashed_string name;
+                inoutbValid = readLayer( layerNode, context, nullptr, name ) && inoutbValid;
+            }
         }
     }
 
     void InputMapDef::readActionDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid )
     {
-        // 더할 때는 이미 있는 액션을 다시 정의하지 못한다(두 파일이 같은 이름을 쓰면 바인딩이 섞인다). 더한 액션의 같은 레이어 충돌은 다 읽은 뒤에 본다(`countLastSourceInputConflicts`).
-        const auto loadAction = [&]( const XMLNode& actionNode, const hashed_string& inheritedLayer )
-        {
-            // 머리 칸을 먼저 읽어 이름으로 판정한다 — 바인딩은 그 뒤에 더한다.
-            InputMapActionParams params;
-            if ( InputMapXML::tryReadActionParams( actionNode, context, params, inoutbValid ) == false )
-                return;
-            if ( bAppend && hasAction( params._name ) )
-            {
-                context.addError( "InputMap.InputMapDefinesActionMap", "defines action '%#' that the map already has", params._name.c_str() );
-                inoutbValid = false;
-                return;
-            }
-            InputMapXML::readActionBindings( *this, actionNode, params, inheritedLayer, context, inoutbValid );
-        };
-
+        // 더한 액션의 같은 레이어 충돌은 다 읽은 뒤에 본다(`countLastSourceInputConflicts`).
         for ( const XMLNode layerNode : root.children( "layer" ) )
         {
             hashed_string layerName;
-            if ( readLayer( layerNode, context, bAppend, "action", layerName ) == false )
+            if ( readLayer( layerNode, context, "action", layerName ) == false )
             {
                 inoutbValid = false;
                 continue;
             }
             for ( const XMLNode actionNode : layerNode.children( "action" ) )
             {
-                loadAction( actionNode, layerName );
+                InputMapXML::readAction( *this, actionNode, layerName, context, inoutbValid );
             }
         }
 
         // 묶음 밖의 액션은 물려받을 레이어가 없다 — 액션이나 바인딩이 `layer` 를 적는다(`InputMapXML::readAction`).
         for ( const XMLNode actionNode : root.children( "action" ) )
         {
-            loadAction( actionNode, hashed_string{} );
+            InputMapXML::readAction( *this, actionNode, hashed_string{}, context, inoutbValid );
         }
 
         // 차이는 앞 파일이 있어야 뜻이 있다. 묶음의 첫 파일(또는 홀로 읽는 맵)에 적은 것은 틀린 파일이다.
@@ -1089,8 +1076,7 @@ namespace sw
     void InputMapDef::readRemove( const XMLNode& node, ValidationContext& context, bool& inoutbValid )
     {
         auto [params, bProperties] = XMLFields::readProperties<InputMapRemoveParams>( node, context );
-        const bool bChildren       = node.reportUnknownChildren( {}, context );
-        if ( bProperties == false || bChildren == false )
+        if ( bProperties == false )
         {
             inoutbValid = false;
             return;
@@ -1220,8 +1206,9 @@ namespace sw
         const ActionBinding* pBinding = getBinding( action, bindIndex );
         if ( pBinding == nullptr )
             return false;
-        const uint32 slotCount = BindingTypes::getConflictSlotCount( pBinding->_type );
-        if ( slotCount == 0 )
+        const uint32 slotCount  = BindingTypes::getConflictSlotCount( pBinding->_type );
+        const bool   bEmptySlot = pBinding->_type == BindingType::SingleSlot && pBinding->_arrSlot[0] == InputKey::fromKey( Key::Unknown ); // 재배치로 채울 빈 키 자리 — 아무 입력도 받지 않는다
+        if ( slotCount == 0 || bEmptySlot )
             return false;
         for ( const ActionDef& otherAction : _listAction )
         {

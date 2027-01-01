@@ -70,7 +70,7 @@ namespace sw
     void ContentRulesComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        // 플래그 쓰기는 병렬 틱 밖에서 한다. 클라이언트도 복제로 받은 값을 같은 길로 플래그에 옮긴다(값이 같으면 플래그는 바뀌지 않는다).
+        // 플래그 쓰기는 병렬 틱 밖에서 한다(값이 같으면 플래그는 바뀌지 않는다).
         context.deferPostTickOnComponent( *this, []( ContentRulesComponent& component )
         { component.mirrorFlags(); } );
     }
@@ -188,8 +188,8 @@ namespace sw
 
     void ContentRulesComponent::mirrorFlags()
     {
-        GameFlags* const pFlags = IGameFlagsOwner::findOpen( getOwner().getManager() );
-        if ( pFlags == nullptr || _bRoomDraft )
+        GameFlags* const pFlags = _bRoomDraft ? nullptr : IGameFlagsOwner::findWritableWorldFlags( getOwner().getManager() );
+        if ( pFlags == nullptr )
             return;
         for ( const ContentRuleDef& rule : getRules() )
         {

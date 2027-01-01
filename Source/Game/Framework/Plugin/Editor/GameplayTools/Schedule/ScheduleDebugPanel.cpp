@@ -44,8 +44,6 @@ namespace sw::editor
 
         ScheduleDebugPanel();
 
-        const utf8* getPanelTitle() const override { return "NPC Schedule"; }
-
         /** @brief 자동화 감시 값이 읽는 값입니다(모델이 그리기마다 게시한다). */
         const ScheduleDebugViewModel::WatchValues& getPublished() const { return _model.getPublished(); }
 
@@ -245,7 +243,7 @@ namespace sw::editor
         _model.setTextShown( bExplanationShown, bRawTimelineShown );
     }
 
-    SW_EDITOR_PANEL( ScheduleDebugPanel, ScheduleDebugPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( ScheduleDebugPanel, "NPC Schedule", "Shows what each scheduled character is doing while playing", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Calendar" ) );
 
     SW_AUTOMATION_WATCH( editorNPCScheduleCount, "Editor.NPCScheduleCount", "NPCs of the schedule system the NPC Schedule window shows",
                          (&EditorPanelWatch::readAnyField<&ScheduleDebugPanel::getPublished, &ScheduleDebugViewModel::WatchValues::_npcCount>), Simulation );

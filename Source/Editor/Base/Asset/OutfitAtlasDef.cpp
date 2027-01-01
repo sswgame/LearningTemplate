@@ -13,6 +13,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Base/Asset/AssetSourceLocator.h"
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Asset/EditorFileTransaction.h"
@@ -49,44 +50,6 @@ namespace sw::editor
     {
         struct OutfitAtlasDefInternal
         {
-            static OutfitAtlasMapDef readMap( const XMLNode& node, CharacterDataReader& reader )
-            {
-                OutfitAtlasMapDef outMap = reader.readProperties<OutfitAtlasMapDef>( node )._value; // 칸은 OutfitAtlasMapDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
-                for ( const XMLNode child : node.children() )
-                {
-                    if ( child.isNamed( "Source" ) == false )
-                    {
-                        reader.reportUnknownElement( child );
-                        continue;
-                    }
-                    OutfitAtlasSourceDef source = reader.readProperties<OutfitAtlasSourceDef>( child )._value;
-                    outMap._listSource.push_back( std::move( source ) );
-                }
-                return outMap;
-            }
-
-            static OutfitAtlasDef readRoot( const XMLNode& root, CharacterDataReader& reader )
-            {
-                OutfitAtlasDef outDef = reader.readProperties<OutfitAtlasDef>( root )._value;
-                for ( const XMLNode child : root.children() )
-                {
-                    if ( child.isNamed( "Part" ) )
-                    {
-                        OutfitAtlasPartDef part = reader.readProperties<OutfitAtlasPartDef>( child )._value;
-                        outDef._listPart.push_back( std::move( part ) );
-                    }
-                    else if ( child.isNamed( "Map" ) )
-                    {
-                        outDef._listMap.push_back( readMap( child, reader ) );
-                    }
-                    else
-                    {
-                        reader.reportUnknownElement( child );
-                    }
-                }
-                return outDef;
-            }
-
             /** @brief 맵 이름이 옆 폴더의 파일 이름 하나로 쓸 수 있는 글이면 true 입니다(영숫자 · `_` · `-`). 구분자 · `.` 이 들면 파일이 옆 폴더 밖이나 하위 폴더로 간다. */
             static bool isValidMapName( string_view name )
             {
@@ -461,13 +424,13 @@ namespace sw::editor
                             if ( inputFile.has_value() == false )
                                 return 0; // 경로 풀기가 까닭을 남겼다
                             // 읽지 못한 입력을 0(없음)으로 섞으면 없던 입력과 같은 해시가 된다 — 원본을 읽지 못한 것(0)으로 돌린다.
-                            const expected<uint64> inputHash = AssetImportPipeline::computeFileHash( *inputFile );
-                            if ( inputHash.has_value() == false )
+                            const uint64 inputHash = AssetSourceLocator::computeHash( *inputFile );
+                            if ( inputHash == 0 )
                             {
-                                SW_LOG_ERROR_ID( "OutfitAtlasBaker.MapSourceUnreadable", "옷 아틀라스 '%#': 맵 원본 '%#' 을 읽지 못해 임포트 스탬프를 구하지 못했습니다: %#", assetPath, inputFile->str(), inputHash.error() );
+                                SW_LOG_ERROR_ID( "OutfitAtlasBaker.MapSourceUnreadable", "옷 아틀라스 '%#': 맵 원본 '%#' 을 읽지 못해 임포트 스탬프를 구하지 못했습니다", assetPath, inputFile->str() );
                                 return 0;
                             }
-                            hasher.add( *inputHash );
+                            hasher.add( inputHash );
                             outInput._listFile.push_back( *inputFile );
                         }
                     }
@@ -506,7 +469,7 @@ namespace sw::editor
             /** @brief 글 입구와 에셋 입구가 찾은 루트를 읽고 검사합니다(`CharacterDataReader::loadStaged` 의 읽기 함수). */
             static void readLoaded( OutfitAtlasDef& staged, const XMLNode& root, CharacterDataReader& reader )
             {
-                staged = readRoot( root, reader );
+                staged = reader.readProperties<OutfitAtlasDef>( root )._value; // 칸은 OutfitAtlasDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
                 validateDef( staged, reader );
             }
 

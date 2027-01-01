@@ -580,6 +580,7 @@ namespace sw
         {
             const RenderPassTypeInfo&         passInfo         = RenderPassTypeInfo::find( passType );
             const bool                        bTransparentPass = passInfo.usesTransparentBatch();
+            const bool                        bPassDepthShader = passInfo.isDepthOnly() && passInfo.usesMaterialShader() == false;
             const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? _listTransparentPSORequestScratch : _listOpaquePSORequestScratch;
             forEachViewMode( getPassViewModeMask( passInfo, viewModeMask ), [&]( RenderViewMode viewMode )
             {
@@ -592,7 +593,10 @@ namespace sw
                 _listBatchPSORow.push_back( row );
                 for ( const MaterialPSORequest& request : listRequest )
                 {
-                    _listBatchPSO.push_back( resolveBatchPSO( passPSO, request, viewMode ) );
+                    GPUMeshBatchPSO batchPSO = resolveBatchPSO( passPSO, request, viewMode );
+                    // 대신 그리는 변형(직전 · 기본)은 요청과 셰이더가 다를 수 있어 요청의 define 이 아니라 실제로 걸 PSO 로 정한다.
+                    batchPSO._bPositionOnly = bPassDepthShader && batchPSO._pso != nullptr && _pCache->hasSameVertexShader( batchPSO._pso, passPSO ) ? SW_TRUE : SW_FALSE;
+                    _listBatchPSO.push_back( batchPSO );
                 }
             } );
         } );

@@ -57,7 +57,17 @@ namespace sw
                     outText = _baseText;
                     return true;
                 }
-                return XMLReadUtil::readText( AssetID{ assetID }, outText );
+                string text;
+                if ( XMLReadUtil::readText( AssetID{ assetID }, text ) == false )
+                    return false;
+                // 배포본의 부모 파일은 펼친 글이라 틀(`_abstract`)이 없다. 개발 실행도 펼친 글로 답해야 틀을 부모로 쓴 층이 배포본에서야 깨지지 않는다.
+                DataInheritanceAssetSource parentSource;
+                bool                       bFlattened = false;
+                if ( DataCatalogInheritance::flattenIfListed( text, assetID, parentSource, bFlattened, outText ) == false )
+                    return false;
+                if ( bFlattened == false )
+                    outText = std::move( text );
+                return true;
             }
 
         private:
@@ -253,7 +263,7 @@ namespace sw
             [[nodiscard]] static bool composeByCatalogTable( string_view text, string_view id, const AssetComposer& /*context*/, string& outText, bool& outbComposed )
             {
                 // 쿠킹본만 읽는 구성은 펼친 결과만 있으므로 보지 않는다(남은 `_base` 는 읽기의 모르는 칸 오류다).
-                if ( text.find( AssetXMLFormat::kBaseAttribute ) == string_view::npos || AssetIO::usesSource() == false )
+                if ( DataCatalogInheritance::isInheritanceMentioned( text ) == false || AssetIO::usesSource() == false )
                     return true;
                 DataInheritanceAssetSource source;
                 return DataCatalogInheritance::flattenIfListed( text, id, source, outbComposed, outText );

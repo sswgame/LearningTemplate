@@ -162,6 +162,21 @@ namespace sw
         return VectorUtil::findIndex<int32>( _listClaimant, claimant.getHandle() );
     }
 
+    bool SmartObjectComponent::isClaimableBy( const GameObject& claimant ) const
+    {
+        scoped_lock<mutex>       lock{ _mutex };
+        const GameObjectManager* pManager = findManager();
+        const GameObjectHandle   handle   = claimant.getHandle();
+        for ( const GameObjectHandle& holder : _listClaimant )
+        {
+            const bool bGone = pManager != nullptr && holder.isValid() && pManager->resolveGameObject( holder ) == nullptr;
+            const bool bFree = holder.isValid() == false || holder == handle || bGone;
+            if ( bFree )
+                return true;
+        }
+        return false;
+    }
+
     hashed_string SmartObjectComponent::getDefinitionID() const
     {
         scoped_lock<mutex> lock{ _mutex };

@@ -97,11 +97,11 @@ namespace sw
         const utf8* const pID = def._id.c_str();
         for ( ShopStockDef& stock : def._listStock )
         {
-            bValid = ConditionExpr::compile( stock._requirement, context.getSourceLabel(), stock._condition, GameFlags::makeNameResolver() ) && bValid;
+            bValid = ConditionExpr::compile( stock._requirement, context.getSourceLabel(), stock._condition, GameFlags::makeSubjectNameResolver() ) && bValid;
         }
         for ( ShopDiscountDef& discount : def._listDiscount )
         {
-            bValid = ConditionExpr::compile( discount._requirement, context.getSourceLabel(), discount._condition, GameFlags::makeNameResolver() ) && bValid;
+            bValid = ConditionExpr::compile( discount._requirement, context.getSourceLabel(), discount._condition, GameFlags::makeSubjectNameResolver() ) && bValid;
         }
         // 손님이 판 값이 산 값보다 크면 사고 되파는 것만으로 돈이 무한히 는다(감사 G-8). 읽기 끝에서 거절하고 쿠커도 같은 읽기를 돈다.
         if ( def._sellMultiplier > def._buyMultiplier )

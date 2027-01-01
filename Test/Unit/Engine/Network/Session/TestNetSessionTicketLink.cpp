@@ -248,6 +248,41 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
     server.shutdown();
 }
 
+/** @brief [NetSessionTicketLinkTest] 접속한 클라이언트는 서버가 씬을 올리기 전에는 서버의 월드에 없고, 올린 뒤에 들어와 `Net.SessionWorldEntered` 줄을 남긴다(`netplay.wait` 가 기다리는 줄) */
+SW_TEST_CASE( NetSessionTicketLinkTest, ClientLogsEnteringTheServerWorldAfterTheServerOpensIt, ._timeout = Duration::fromSeconds( 60 ) )
+{
+    SW_EXPECT_LOG( SW_LOG_ID_NET_SESSION_WORLD_ENTERED );
+    NetSessionSubsystem server{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
+    server.setRunWireContent( NetSessionWireContent{} );
+    NetSessionSubsystem client{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
+    client.setRunWireContent( NetSessionWireContent{} );
+    ServerConfig               config       = test::LoopbackServerConfig::make();
+    optional<NetSessionParams> serverParams = NetSessionParams::tryMakeServer( config, server.getConnectSecurity() );
+    SW_REQUIRE_TRUE( serverParams.has_value() );
+    SW_REQUIRE_TRUE( server.initialize( *serverParams ) );
+    SW_REQUIRE_TRUE( server.startListening() );
+    NetSessionParams clientParams;
+    clientParams._role          = NetSessionRole::Client;
+    clientParams._serverAddress = NetAddress::makeLoopback( server.getListenPort() );
+    SW_REQUIRE_TRUE( client.initialize( clientParams ) );
+
+    GameObjectManager serverWorld;
+    GameObjectManager clientWorld;
+    SW_REQUIRE_TRUE( clientWorld.getSubsystem<SceneNetContextSubsystem>().link( client.makeNetLink(), 1 ) );
+    SW_REQUIRE_TRUE( pollUntil( server, client, [&server, &client]()
+    { return server.getConnectedCount() == 1 && client.getConnectedCount() == 1; } ) );
+    SW_EXPECT_FALSE( client.makeNetLink()._pPeers->isInWorld( 0 ) );
+
+    SW_REQUIRE_TRUE( serverWorld.getSubsystem<SceneNetContextSubsystem>().link( server.makeNetLink(), 1 ) );
+    SW_EXPECT_TRUE( pollUntil( server, client, [&client]()
+    { return client.makeNetLink()._pPeers->isInWorld( 0 ); } ) );
+
+    clientWorld.getSubsystem<SceneNetContextSubsystem>().unlink();
+    serverWorld.getSubsystem<SceneNetContextSubsystem>().unlink();
+    client.shutdown();
+    server.shutdown();
+}
+
 /** @brief [NetSessionTicketLinkTest] 결함: 세션이 닫힌 클라이언트 월드가 권한 쪽(`hasAuthority` 참)이 되어 서버 판정을 스스로 냈다. 서버의 월드는 링크가 비어도 권한이 없다 */
 SW_TEST_CASE( NetSessionTicketLinkTest, ClosedClientWorldHasNoAuthority )
 {

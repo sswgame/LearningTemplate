@@ -69,9 +69,9 @@ namespace sw
     LocalDeviceKeyProvider::LocalDeviceKeyProvider( AbsolutePath keyFilePath, INetSecurityProvider* pSecurityProvider )
         : _keyFilePath{ std::move( keyFilePath ) }
         , _mutex{}
+        , _bLoaded{ SW_FALSE }
         , _pSecurityProvider{ pSecurityProvider }
         , _arrKey{}
-        , _bLoaded{ SW_FALSE }
     {
     }
 

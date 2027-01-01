@@ -96,25 +96,12 @@ namespace sw
                 (void)dungeon._circuit.addNode( device._id, DungeonNames::get()._deviceType );
             }
             bValid = bCircuitRead && Gimmick::validate( dungeon._circuit, GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
-            if ( circuitNode.findNextSibling( kCircuitElement ) )
-            {
-                context.addError( "AdventureDungeon.SecondCircuit", "<Dungeon id=\"%#\"> has a second <Gimmick> - put every device in one circuit", dungeon._id.c_str() );
-                bValid = false;
-            }
+            bValid = dungeonNode.reportRepeatedChild( kCircuitElement, context ) && bValid;
         }
         else if ( dungeon._listDevice.empty() == false )
         {
             // 배선이 없는 장치는 써도 아무 일이 없다.
             context.addError( "AdventureDungeon.DeviceWithoutCircuit", "<Dungeon id=\"%#\"> 에 <Device> 가 있는데 <Gimmick> 이 없습니다 - 장치는 회로의 <Wire from=\"장치 id.OnUsed\"> 로 잇습니다", dungeon._id.c_str() );
-            bValid = false;
-        }
-        // 같은 id 의 문 · 상자는 뒤의 것에 영영 닿지 못한다.
-        const LockDef*              pDuplicateDoor     = VectorUtil::findDuplicateBy<&LockDef::_id>( dungeon._listDoor );
-        const AdventureTreasureDef* pDuplicateTreasure = VectorUtil::findDuplicateBy<&AdventureTreasureDef::_id>( dungeon._listTreasure );
-        const hashed_string         duplicate          = pDuplicateDoor != nullptr ? pDuplicateDoor->_id : ( pDuplicateTreasure != nullptr ? pDuplicateTreasure->_id : hashed_string{} );
-        if ( duplicate.empty() == false )
-        {
-            context.addError( "AdventureDungeon.DuplicateId", "<Dungeon id=\"%#\"> uses id '%#' twice", dungeon._id.c_str(), duplicate.c_str() );
             bValid = false;
         }
         if ( bValid == false )

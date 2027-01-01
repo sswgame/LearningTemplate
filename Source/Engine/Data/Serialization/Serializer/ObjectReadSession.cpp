@@ -15,6 +15,12 @@ namespace sw
 
     namespace
     {
+        /// @brief 담는 버퍼의 첫 용량(바이트)입니다. 컴포넌트 칸 대부분이 이 안이라 버퍼가 자라지 않습니다.
+        constexpr size_t kInitialByteCapacity = 256;
+
+        /// @brief 이 스레드에서 지금 열린 이어 읽는 세션들이 함께 쓰는 버퍼입니다. 주인은 가장 바깥 세션이라 스레드에 힙이 남지 않습니다.
+        thread_local vector<uint8>* t_pSharedBytes = nullptr;
+
         uint64 getOrphanByteCount( const SchemaOrphanValue& orphan )
         {
             return orphan._binary.size() + orphan._text.size() + orphan._writtenName.size();
@@ -57,6 +63,23 @@ namespace sw
         , _bForbiddenField{ SW_FALSE }
         , _bRejected{ SW_FALSE }
     {
+        if ( bContinuesAfterUnreadable == false )
+            return;
+        if ( t_pSharedBytes == nullptr )
+            t_pSharedBytes = &_ownedBytes;
+        _pBytesBeforeRead = t_pSharedBytes;
+        _bytesStart       = _pBytesBeforeRead->size();
+    }
+
+    ObjectReadSession::~ObjectReadSession()
+    {
+        if ( _pBytesBeforeRead == nullptr )
+            return;
+        // 세션은 스택 객체라 안쪽이 먼저 닫힌다. 바깥이 담은 앞부분은 그대로 남긴다.
+        if ( _pBytesBeforeRead == &_ownedBytes )
+            t_pSharedBytes = nullptr;
+        else
+            _pBytesBeforeRead->resize( _bytesStart );
     }
 
     bool ObjectReadSession::beginField( const PropertyInfo& prop )
@@ -65,11 +88,13 @@ namespace sw
             return true;
         _pKeptProperty         = &prop;
         _bKeptOwnedPointerList = prop._bIsContainer == SW_TRUE && ValueSerializer::isOwnedPointerElementType( prop._container._elementTypeName );
-        _bytesBeforeRead.clear();
+        _pBytesBeforeRead->resize( _bytesStart );
         // 소유 포인터 목록은 담지 않는다 — 되돌리면 컴포넌트를 새로 만든다. 읽다 말면 `restoreValueBeforeRead` 가 실패다.
         if ( _bKeptOwnedPointerList == SW_TRUE )
             return true;
-        if ( PropertySerializer::writePropertyBinary( prop, ObjectAddress{ _instance.get() }, _bytesBeforeRead, _context ) )
+        if ( _pBytesBeforeRead->capacity() == 0 )
+            _pBytesBeforeRead->reserve( kInitialByteCapacity );
+        if ( PropertySerializer::writePropertyBinary( prop, ObjectAddress{ _instance.get() }, *_pBytesBeforeRead, _context ) )
             return true;
         SW_LOG_ERROR_ID( "ObjectReadSession.ValueBeforeReadCannot", "%#::%# (%#): the value before the read cannot be kept, so a failed read could not be undone - the object is not read", _typeInfo._name.c_str(),
                          prop._name.c_str(), prop._typeName.c_str() );
@@ -90,7 +115,10 @@ namespace sw
         // 이 빌드가 방금 쓴 바이트라 되읽지 못하면 코덱의 결함이다 — 읽다 만 값을 받지 않고 멈춘다. 읽기 전 값은 검사한 적이 없어 범위를 보지 않는다.
         SerializeContext restoreContext = _context;
         restoreContext.setRestoringValueBeforeRead();
-        if ( PropertySerializer::applyPropertyBinary( *_pKeptProperty, _instance, _bytesBeforeRead.data(), _bytesBeforeRead.size(), restoreContext ) == FieldReadResult::Read )
+        // 되읽는 동안 안쪽 세션이 함께 쓰는 버퍼를 키울 수 있어 사본을 읽는다(실패한 칸만 지난다).
+        const uint8* const  pShared = _pBytesBeforeRead->data();
+        const vector<uint8> bytes( pShared + _bytesStart, pShared + _pBytesBeforeRead->size() );
+        if ( PropertySerializer::applyPropertyBinary( *_pKeptProperty, _instance, bytes.data(), bytes.size(), restoreContext ) == FieldReadResult::Read )
         {
             if ( _pKeptProperty->_bIsBitField == SW_FALSE ) // 비트필드는 범위가 없다(주소도 없다)
                 _listRestored.push_back( RestoredPropertyValue{ _pKeptProperty->getRawPointer( _instance.get() ), _pKeptProperty } );

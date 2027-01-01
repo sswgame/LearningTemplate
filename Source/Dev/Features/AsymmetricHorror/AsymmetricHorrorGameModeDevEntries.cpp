@@ -22,6 +22,8 @@ namespace sw
         constexpr PrivateField<&AsymmetricHorrorGameModeComponent::_killerRelease> kAsymmetricHorrorField<struct KillerRelease>{};
         template <>
         constexpr PrivateField<&AsymmetricHorrorGameModeComponent::_bKillerFrozen> kAsymmetricHorrorField<struct KillerFrozen>{};
+        template <>
+        constexpr PrivateField<&AsymmetricHorrorGameModeComponent::_session> kAsymmetricHorrorField<struct Session>{};
 
         constexpr int32 kCompanion = 1;  ///< 감시 값이 동료로 읽는 생존자
         constexpr int32 kKiller    = -1; ///< 개발 명령이 살인마를 가리키는 번호(판의 이벤트와 같다)
@@ -37,6 +39,13 @@ namespace sw
         REFLECT_BODY();
 
         // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
+        /** @brief 서버가 보낸 마지막 스냅샷의 틱입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "AsymmetricHorrorNet.SnapshotTick", Tooltip = "Tick of the last match snapshot received from the host (no value on the host or in a solo match)" )
+        optional<int32> findNetSnapshotTick() const
+        {
+            const AsymmetricHorrorSnapshot* const pSnapshot = kAsymmetricHorrorField<Session>.read( getTarget() ).findRemote();
+            return pSnapshot != nullptr ? optional<int32>{ static_cast<int32>( pSnapshot->_tick ) } : nullopt;
+        }
         FUNCTION( Watch = "AsymmetricHorror.Generators", Tooltip = "Generators repaired" )
         optional<int32> findCompletedGenerators() const { return getMatch().has_value() ? optional<int32>{ ReflectedMethod<int32()>::call( getTarget(), "getCompletedGenerators" ) } : nullopt; }
         FUNCTION( Watch = "AsymmetricHorror.OpenGates", Tooltip = "Exit gates that stand open" )

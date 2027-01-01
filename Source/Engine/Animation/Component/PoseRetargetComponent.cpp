@@ -122,6 +122,7 @@ namespace sw
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&PoseRetargetComponent::isAnimationActive, &PoseRetargetComponent::getPoseAccess, &PoseRetargetComponent::runAnimationPhase>()
                 .with<&AnimationPhaseTaskTable::_finish, &PoseRetargetComponent::finishAnimationFrame>()
+                .with<&AnimationPhaseTaskTable::_finishNeeded, &PoseRetargetComponent::isFinishNeeded>()
                 .with<&AnimationPhaseTaskTable::_meshDetached, &PoseRetargetComponent::onAnimationMeshDetached>();
         _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this );
     }

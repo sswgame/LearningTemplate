@@ -65,13 +65,13 @@ namespace sw
         int32 _barracksX{ 20 };
         PROPERTY( Category = "Layout", DisplayName = "Barracks Y", Min = 0 )
         int32 _barracksY{ 20 };
-        PROPERTY( Category = "Layout", DisplayName = "Player Start", Tooltip = "Start position of the player on the shared land; required (the skirmish does not open off the land)", Units = m )
+        PROPERTY( Category = "Layout", DisplayName = "Player Start", Tooltip = "Start position of the player on the shared land; required (the skirmish does not open off the land)", Units = m, Meta = "Shape=None" )
         float3 _playerStart{ -1.0f, 0.0f, -1.0f };
-        PROPERTY( Category = "Layout", DisplayName = "Worker Start", Units = m )
+        PROPERTY( Category = "Layout", DisplayName = "Worker Start", Units = m, Meta = "Shape=None" )
         float3 _workerStart{ 2.5f, 0.0f, 2.5f };
-        PROPERTY( Category = "Layout", DisplayName = "Patrol A", Tooltip = "First patrol end (also the soldier's start)", Units = m )
+        PROPERTY( Category = "Layout", DisplayName = "Patrol A", Tooltip = "First patrol end (also the soldier's start)", Units = m, Meta = "Shape=None" )
         float3 _patrolA{ 2.5f, 0.0f, 6.5f };
-        PROPERTY( Category = "Layout", DisplayName = "Patrol B", Units = m )
+        PROPERTY( Category = "Layout", DisplayName = "Patrol B", Units = m, Meta = "Shape=None" )
         float3 _patrolB{ 10.5f, 0.0f, 6.5f };
 
         PROPERTY( CustomSave )

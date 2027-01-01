@@ -39,7 +39,7 @@ namespace sw::editor
     bool RetargetProfileEditModel::applyText( string_view text )
     {
         RetargetProfile restored;
-        if ( restored.loadFromDetachedText( text, "retarget undo" ) == false )
+        if ( restored.restoreFromSnapshotText( text, "retarget undo" ) == false )
         {
             _status = SW_LOCKEY( "EdPlugin", "RetargetUndoStepUnreadable" );
             return false;

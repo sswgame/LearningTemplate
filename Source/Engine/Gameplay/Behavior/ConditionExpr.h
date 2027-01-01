@@ -62,6 +62,15 @@ namespace sw
         vector<hashed_string> _listName{};
     };
 
+    /** @brief 식을 평가하는 쪽이 답할 수 있는 플래그의 범위(`FlagScope`)입니다. 답할 수 없는 플래그를 묻는 식은 컴파일 오류다 — 평가하면 늘 0 이다. */
+    ENUM()
+    enum class ConditionFlagAccess : uint8
+    {
+        None = 0,   ///< 문맥에 플래그를 넣지 않는다
+        World,      ///< 누구의 몫인지 모른다(잠금 · 지역 그래프 · 스케줄)
+        EveryScope, ///< 주체(플레이어 · 폰)를 함께 넣는다
+    };
+
     /**
      * @brief 식의 그냥 이름(호출도 인자 없는 등록 조건도 아닌 이름)을 어느 조건이 읽는지 정하는 이름 표입니다. 컴파일하는 쪽이 자기 실행기가 아는 이름으로 넘깁니다.
      * @details 표에 없는 이름은 컴파일 오류다. 언리얼 GameplayTag 가 등록 표에 없는 이름을 거절하는 것과 같다.
@@ -71,14 +80,15 @@ namespace sw
     {
         using IsDeclaredFunction = bool ( * )( string_view name );
 
-        const utf8*        _pCondition{ nullptr };    ///< 그냥 이름을 인자로 받는 등록 조건. nullptr 이면 그냥 이름은 모두 오류다
-        IsDeclaredFunction _pfnIsDeclared{ nullptr }; ///< 받는 그냥 이름인가. nullptr 이면 모든 그냥 이름을 넘기고 조건의 칸 형식이 대조한다. 명시 호출(`flag(x)`)의 인자도 칸 형식이 대조한다
-        bool               _bOnlyCondition{ false };  ///< 식이 `_pCondition` 하나만 부르는가(`only`). 다른 호출과 인자 없는 등록 이름은 오류다
+        const utf8*         _pCondition{ nullptr };                    ///< 그냥 이름을 인자로 받는 등록 조건. nullptr 이면 그냥 이름은 모두 오류다
+        IsDeclaredFunction  _pfnIsDeclared{ nullptr };                 ///< 받는 그냥 이름인가. nullptr 이면 모든 그냥 이름을 넘기고 조건의 칸 형식이 대조한다. 명시 호출(`flag(x)`)의 인자도 칸 형식이 대조한다
+        bool                _bOnlyCondition{ false };                  ///< 식이 `_pCondition` 하나만 부르는가(`only`). 다른 호출과 인자 없는 등록 이름은 오류다
+        ConditionFlagAccess _flagAccess{ ConditionFlagAccess::World }; ///< 그냥 이름이든 명시 호출이든 물을 수 있는 플래그. 주체를 넣는 쪽만 넓힌다
 
         /** @brief 그냥 이름을 받지 않습니다. 식은 호출과 인자 없는 등록 이름만 씁니다. */
-        static ConditionNameResolver none() { return {}; }
+        static ConditionNameResolver none( ConditionFlagAccess flagAccess = ConditionFlagAccess::World ) { return ConditionNameResolver{ nullptr, nullptr, false, flagAccess }; }
         /** @brief @p pfnIsDeclared 가 받는 이름만 조건 @p pCondition 이 읽습니다. 게임 플래그는 `GameFlags::makeNameResolver`(팩의 플래그 표)다. */
-        static ConditionNameResolver declared( const utf8* pCondition, IsDeclaredFunction pfnIsDeclared ) { return ConditionNameResolver{ pCondition, pfnIsDeclared }; }
+        static ConditionNameResolver declared( const utf8* pCondition, IsDeclaredFunction pfnIsDeclared, ConditionFlagAccess flagAccess = ConditionFlagAccess::World ) { return ConditionNameResolver{ pCondition, pfnIsDeclared, false, flagAccess }; }
         /**
          * @brief 식이 조건 @p pCondition 하나만 부릅니다. 그냥 이름은 모두 그 조건의 인자이고, 이름 대조는 그 조건의 칸 형식이 합니다(에셋 조건 `_when` 의 `AssetTagName`).
          * @details 다른 조건(게임 상태를 묻는 조건)을 막는다. 쿠킹 때 평가하는 식이 게임 조건을 부르면 쿠커에 없는 문맥을 읽는다.

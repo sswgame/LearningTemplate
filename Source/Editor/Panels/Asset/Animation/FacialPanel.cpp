@@ -58,8 +58,6 @@ namespace sw::editor
 
         FacialPanel();
 
-        const utf8* getPanelTitle() const override { return "Facial Rig"; }
-
         /** @brief 연 리그의 포즈 수(표정 + 비즘)입니다. 리그를 열지 못했으면 false 입니다(감시 값 `Editor.FacialPoseCount`). */
         [[nodiscard]] bool tryGetPoseCount( uint32& outCount ) const;
         /** @brief 미리보기 머리에서 지금 보이는 포즈의 첫 타깃의 모프 가중치입니다. 머리나 보이는 포즈가 없으면 false 입니다(감시 값 `Editor.FacialPreviewMorphWeight`). */
@@ -103,7 +101,7 @@ namespace sw::editor
         EditorPropertyGrid _grid;
     };
 
-    SW_EDITOR_PANEL( FacialPanel, FacialPanel::kPanelID, EditorPanelCategory::Tool, Facial );
+    SW_EDITOR_PANEL( FacialPanel, "Facial Rig", "Edits facial expressions and the controls that drive them", EditorPanelCategory::Animation, 240, SW_EDITOR_ICON_NAME( "Character" ) );
     SW_AUTOMATION_PANEL_WATCH( editorFacialPoseCount, "Editor.FacialPoseCount", "Poses (expressions and visemes) of the facial rig open in the Facial Rig panel (fails while the panel is closed or the rig was not read)",
                                FacialPanel, &FacialPanel::tryGetPoseCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorFacialPreviewMorphWeight, "Editor.FacialPreviewMorphWeight",

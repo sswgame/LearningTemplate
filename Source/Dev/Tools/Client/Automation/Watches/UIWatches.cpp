@@ -140,13 +140,21 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `UI.MenuStackDepth` 입니다. 포커스를 받는 열린 화면 수(`UIScreenStack::getMenuStackDepth` — HUD · Overlay · 닫는 중 제외)입니다. */
+            /**
+             * @brief 감시 값 `UI.MenuStackDepth` 입니다. 닫는 중이 아니고 포커스를 받을 수 있는 화면(`UIScreen::canTakeFocus`, HUD · Overlay 제외) 수입니다.
+             * @details HUD · 알림 · 로딩 뒤 검은 페이드(Overlay)와 닫기 애니메이션 중인 화면을 세면 값이 게임 · 프레임 타이밍에 달린다(일시정지 → 옵션이 2 가 아니라 3 이었다).
+             */
             [[nodiscard]] static bool tryGetMenuStackDepth( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
-                outValue.setNumber( pUISystem->getScreenStack().getMenuStackDepth() );
+                uint32 depth = 0;
+                for ( const unique_ptr<UIScreen>& screen : pUISystem->getScreenStack().getScreens() )
+                {
+                    depth += screen->isClosing() == false && screen->canTakeFocus() ? 1u : 0u;
+                }
+                outValue.setNumber( depth );
                 return true;
             }
 
@@ -695,7 +703,7 @@ namespace sw
                                &UIWatchesInternal::tryGetGameScreenCount<&UIWatchesInternal::countTextWidgets>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::tryGetTimePaused, false, false, Simulation );
     SW_STATIC_REGISTRATION( AutomationBlocker, uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::getLoadingScreenReadiness, AutomationBlockScope::Start );
-    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, AutomationStepSchema::of<AutomationFileStepParams>(), AutomationStepDesc{}, Render );
+    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, AutomationStepSchema::of<AutomationFileStepParams>(), AutomationStepDesc{}.withReadOnly(), Render );
     SW_AUTOMATION_WATCH( uiHUDHidden, "UI.HUDHidden", "1 while a layer hide request covers the HUD layer (cutscene Hide HUD, photo mode)", &UIWatchesInternal::tryGetHUDHidden, HostFrame );
     SW_AUTOMATION_WATCH( uiSafeInsetTop, "UI.SafeInsetTop", "Top safe-area inset of the UI viewport in UI units (notch or status bar, or the debug safe zone)",
                          (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_y>), HostFrame );

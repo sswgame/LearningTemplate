@@ -19,6 +19,7 @@ namespace sw
         , _lastIntent{}
         , _nextInputTick{ 0 }
         , _bHasLastIntent{ SW_FALSE }
+        , _bReleased{ SW_FALSE }
     {
         _received.initialize( kReceiveCapacity );
     }
@@ -63,7 +64,8 @@ namespace sw
     void RemoteControllerComponent::onBeginPlay()
     {
         ControllerComponent::onBeginPlay();
-        if ( getInputPeer() == 0 )
+        // 들어온 프레임에 바로 나간 연결은 시작 전에 번호를 놓았다
+        if ( getInputPeer() == 0 && _bReleased == SW_FALSE )
             SW_LOG_ERROR_ID( "RemoteController.NoConnection", "Remote controller on '%#' has no connection - spawn it with RemoteControllerComponent::spawnForConnection", getOwnerName().c_str() );
     }
 
@@ -74,11 +76,13 @@ namespace sw
         _received.claim( tick ) = intent;
     }
 
-    void RemoteControllerComponent::clearReceived()
+    void RemoteControllerComponent::releaseConnection()
     {
+        clearInputConnection();
         _received.reset();
         _lastIntent     = ControlIntent{};
         _bHasLastIntent = false;
+        _bReleased      = SW_TRUE;
     }
 
     void RemoteControllerComponent::produceIntent( const ControlFrameContext& /*context*/, const PawnComponent& /*pawn*/, ControlIntent& outIntent )

@@ -18,9 +18,24 @@ namespace sw
 {
     namespace
     {
-        /** @brief 디버그 드로우 · 비주얼 로그의 개발 명령(`debugdraw.*` · `visuallog.*`)입니다. */
+        /** @brief 디버그 드로우 · 비주얼 로그의 개발 명령(`debugdraw.*` · `screen.message` · `visuallog.*`)입니다. */
         struct DebugDrawDevCommandsInternal
         {
+            /** @brief `screen.message` 가 시간을 받지 않았을 때 글을 두는 시간입니다. */
+            static constexpr Duration kDefaultScreenMessageDuration = Duration::fromSeconds( 5 );
+            /** @brief `screen.message` 의 글 색(노랑)입니다. */
+            static constexpr float4 kScreenMessageColor{ 1.0f, 0.9f, 0.2f, 1.0f };
+
+            /** @brief `screen.message <text> [seconds]` — 게임 화면에 글 한 줄을 띄웁니다. 빈칸이 든 글은 따옴표로 묶는다. 원격 조종이 화면을 보는 사람에게 알린다. */
+            static DevCommandResult runScreenMessage( const vector<string>& listArgument )
+            {
+                float32 seconds = kDefaultScreenMessageDuration.toSecondsFloat32();
+                if ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[1], seconds ) == false )
+                    return DevCommandFailure::invalidArguments();
+                engine::EngineScopeUtil::getSubsystem<DebugDrawQueueSubsystem>().showScreenMessage( {}, listArgument[0], kScreenMessageColor, Duration::fromSeconds( seconds ) );
+                return DevCommandReply::okFormat( "showing for %# s", seconds );
+            }
+
             static DevCommandResult runDebugDrawCategory( const vector<string>& listArgument )
             {
                 DebugDrawQueueSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<DebugDrawQueueSubsystem>();
@@ -44,6 +59,18 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 queue.setCategoryEnabled( hashed_string( listArgument[0] ), bOn );
                 return DevCommandReply::okFormat( "%# %#", listArgument[0], bOn ? "on" : "off" );
+            }
+
+            static DevCommandResult runDebugDrawOcclusion( const vector<string>& listArgument )
+            {
+                DebugDrawQueueSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<DebugDrawQueueSubsystem>();
+                if ( pQueue == nullptr )
+                    return DevCommandFailure::make( "debugdraw.occlusion: no debug draw queue" );
+                bool bOn{ false };
+                if ( StringUtil::tryParseBool( listArgument[1], bOn ) == false )
+                    return DevCommandFailure::invalidArguments();
+                pQueue->setCategoryOccluded( hashed_string( listArgument[0] ), bOn );
+                return DevCommandReply::okFormat( "%# %#", listArgument[0], bOn ? "occluded" : "always visible" );
             }
 
             /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 nullptr 입니다(감시 값은 읽지 못함으로, 명령은 `findLoggerOrFailure` 로 실패). */
@@ -148,6 +175,9 @@ namespace sw
 
     SW_DEV_COMMAND( DebugDrawCategory, "debugdraw.category", "debugdraw.category [<name> <on|off>]", "List or toggle DebugDrawQueueSubsystem categories",
                     &DebugDrawDevCommandsInternal::runDebugDrawCategory );
+    SW_DEV_COMMAND( ScreenMessage, "screen.message", "screen.message <text> [seconds]", "Show a line of text on the game screen (quote text with spaces)", &DebugDrawDevCommandsInternal::runScreenMessage );
+    SW_DEV_COMMAND( DebugDrawOcclusion, "debugdraw.occlusion", "debugdraw.occlusion <name> <on|off>", "Hide the shapes of a DebugDrawQueueSubsystem category behind the scene (main view, needs gv_occlusionCulling)",
+                    &DebugDrawDevCommandsInternal::runDebugDrawOcclusion );
     SW_DEV_COMMAND( VisualLogOn, "visuallog.on", "visuallog.on", "Start recording visual log entries", &DebugDrawDevCommandsInternal::runOn );
     SW_DEV_COMMAND( VisualLogOff, "visuallog.off", "visuallog.off", "Stop recording visual log entries (kept)", &DebugDrawDevCommandsInternal::runOff );
     SW_DEV_COMMAND( VisualLogClear, "visuallog.clear", "visuallog.clear", "Drop every recorded visual log entry", &DebugDrawDevCommandsInternal::runClear );

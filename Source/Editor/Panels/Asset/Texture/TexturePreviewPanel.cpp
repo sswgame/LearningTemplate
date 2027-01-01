@@ -40,8 +40,7 @@ namespace sw::editor
 
         TexturePreviewPanel();
 
-        const utf8* getPanelTitle() const override { return "Texture Preview"; }
-        void        shutdown() override;
+        void shutdown() override;
 
         /** @brief 마지막으로 그린 값입니다(감시 값 `Editor.TexturePreview…`). */
         const TexturePreviewViewModel::State& getViewState() const { return _viewState; }
@@ -71,7 +70,7 @@ namespace sw::editor
         TexturePreviewViewModel::State _viewState;
     };
 
-    SW_EDITOR_PANEL( TexturePreviewPanel, TexturePreviewPanel::kPanelID, EditorPanelCategory::Tool, TexturePreview );
+    SW_EDITOR_PANEL( TexturePreviewPanel, "Texture Preview", "Shows one mip and channel of a texture", EditorPanelCategory::Rendering, 220, SW_EDITOR_ICON_NAME( "Texture" ) );
     SW_AUTOMATION_WATCH( editorTexturePreviewChannel, "Editor.TexturePreviewChannel", "RenderTargetChannel name of the channel the Texture Preview panel shows",
                          (&EditorPanelWatch::readField<&TexturePreviewPanel::getViewState, &TexturePreviewViewModel::State::_channel>), Simulation );
     SW_AUTOMATION_WATCH( editorTexturePreviewMip, "Editor.TexturePreviewMip", "Mip level shown in the Texture Preview panel",

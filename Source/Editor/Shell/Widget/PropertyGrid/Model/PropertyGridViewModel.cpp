@@ -15,6 +15,7 @@
 
 #include "Dev/Tools/Cook/DataCatalogKeyTable.h"
 #include "Dev/Tools/Validation/PropertyNameSource.h"
+#include "Dev/Tools/World/Interface/DevStateText.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetClassifier.h"
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
@@ -66,6 +67,8 @@ namespace sw::editor
         {
             /** @brief 화면 밖 판정에 더하는 여유(보이는 높이에 대한 비) — 스크롤이 한 프레임에 움직이는 만큼은 미리 채워 빈 줄이 비치지 않게 한다. */
             static constexpr float32 kOffscreenMarginRatio = 0.5f;
+            /** @brief 개발 구성 칸을 모으는 카테고리 머리입니다(카테고리 이름은 `PROPERTY( Category )` 처럼 번역하지 않는다). */
+            static constexpr const utf8* kDevStateCategory = "Dev State";
 
             /** @brief 형식 이름이 `AssetRef<T>` 이면 true 입니다. 이름은 함수 안 정적 값이다 — 행마다(에셋 선택 팝업은 에셋마다) intern 표를 찾지 않는다. */
             static bool isAssetRefType( const hashed_string& typeName )
@@ -444,6 +447,7 @@ namespace sw::editor
         , _layoutCache{}
         , _scratchUnitFormat{}
         , _listFilteredGroup{}
+        , _listDevStateProperty{}
         , _listBinding{}
         , _rowDisplay{}
         , _uniqueReportedHandle{}
@@ -589,7 +593,16 @@ namespace sw::editor
             if ( _listFilteredGroup.empty() )
                 return;
         }
-        if ( pListGroup->empty() )
+        // 손으로 싣는 값 · 저장하지 않는 값(개발 구성 칸)은 묶음에 없다. 즐겨찾기 · 바뀐 것만 보기는 고칠 수 있는 칸만 다루므로 내지 않는다.
+        _listDevStateProperty.clear();
+        const bool bEditableOnly = bFavoritesOnly || params._bModifiedOnly == SW_TRUE;
+        if ( _target._pComponent != nullptr && bEditableOnly == false )
+        {
+            DevStateText::collectProperties( type, _listDevStateProperty );
+            VectorUtil::removeIf( _listDevStateProperty, [&filter]( const PropertyInfo* pProp )
+            { return filter.matches( pProp->_name.view() ) == false; } );
+        }
+        if ( pListGroup->empty() && _listDevStateProperty.empty() )
         {
             outState._bNoMatch = filter.isActive() ? SW_TRUE : SW_FALSE;
             return;
@@ -675,6 +688,42 @@ namespace sw::editor
                 // 타입 핸들은 선택기만이 입력 길이다. 글로 붙이면 대상 타입을 확인하지 않은 값이 들어간다.
                 row._bPasteAllowed = prop._handleTargetTypeName.empty() ? SW_TRUE : SW_FALSE;
             }
+        }
+        if ( _listDevStateProperty.empty() )
+            return;
+
+        // 개발 구성 칸 — 읽기 전용 글(`object.dump` 와 같은 글)이다. 접어 두고 펼친 때만 값을 걷는다.
+        const uint64 devStateKey = Hash::compute<HashAlgorithm::Local>( salt, Hash::compute( string_view{ PropertyGridViewModelInternal::kDevStateCategory }, TextCase::Exact ) );
+        if ( params._openAllRequest != OpenAllRequest::None )
+            _rowDisplay.storeExpanded( devStateKey, false, params._openAllRequest == OpenAllRequest::ExpandAll );
+        const bool        bDevStateOpen = _rowDisplay.isExpanded( devStateKey, false );
+        PropertyValueRow& devState      = appendRow( outState, PropertyRowType::Category, 0, devStateKey );
+        devState._label                 = PropertyGridViewModelInternal::kDevStateCategory;
+        devState._bExpanded             = bDevStateOpen ? SW_TRUE : SW_FALSE;
+        rowY += _rowDisplay.findHeight( devStateKey, window._headerHeight );
+        if ( bDevStateOpen == false )
+            return;
+        for ( const PropertyInfo* pProp : _listDevStateProperty )
+        {
+            const uint64      rowKey    = Hash::compute<HashAlgorithm::Local>( devStateKey, static_cast<uint64>( pProp->_name.getHash() ) );
+            const float32     rowHeight = _rowDisplay.findHeight( rowKey, window._rowHeight );
+            const bool        bOnScreen = isOnScreen( rowY, rowHeight );
+            PropertyValueRow& row       = appendRow( outState, bOnScreen ? PropertyRowType::Unreadable : PropertyRowType::Skipped, 0, rowKey );
+            rowY += rowHeight;
+            row._height   = rowHeight;
+            row._propName = pProp->_name;
+            if ( bOnScreen || window._bNameSkippedRows )
+            {
+                row._markName = type._name.c_str();
+                row._markName += ".";
+                row._markName += pProp->_name.c_str();
+            }
+            if ( bOnScreen == false )
+                continue;
+            row._label     = pProp->_name.c_str();
+            row._tooltip   = pProp->_typeName.c_str(); // 형식은 툴팁에만 둔다 — `_typeName` 을 채우면 그리기 확장이 값 자리 없는 행을 받는다
+            row._valueText = DevStateText::formatProperty( *pProp, _target._desc._pInstance );
+            row._bReadOnly = SW_TRUE;
         }
     }
 

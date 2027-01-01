@@ -27,6 +27,7 @@ namespace sw::editor
     {
         hashed_string _name;
         bool          _bEnabled{ false };
+        bool          _bOccluded{ false }; ///< 장면에 가려진 부분을 그리지 않는다
     };
 
     /** @brief 개발 명령이 씬 뷰 창에 넣는 요청의 종류입니다. 카메라는 뷰포트 클라이언트(View)가 들어 창이 그릴 때 꺼내 적용한다(오버레이 배치는 `SceneViewOverlayLayoutSubsystem` 를 바로 고친다). */
@@ -54,6 +55,8 @@ namespace sw::editor
         static void gatherDebugCategories( vector<SceneViewDebugCategoryRow>& outListRow );
         /** @brief 디버그 그리기 범주 @p category 를 켜거나 끕니다. */
         static void setDebugCategoryEnabled( const hashed_string& category, bool bEnabled );
+        /** @brief 디버그 그리기 범주 @p category 를 장면에 가려지게 할지 정합니다. */
+        static void setDebugCategoryOccluded( const hashed_string& category, bool bOccluded );
         /** @brief 씬 뷰 카메라(에디터 카메라 — 플레이 중에도)의 월드 위치를 @p outPosition 에 담습니다. 활성 씬에 에디터 카메라가 없으면 false 입니다(감시 값이 읽는다). */
         [[nodiscard]] static bool tryGetCameraPosition( float3& outPosition );
         /** @brief 뷰 @p type 의 보기 모드(씬 뷰는 툴바 값, 게임 뷰는 주 출력 값)를 @p outMode 에 담습니다. 렌더러가 없으면(필수 서비스 — 버그) 오류를 남기고 false 입니다. */

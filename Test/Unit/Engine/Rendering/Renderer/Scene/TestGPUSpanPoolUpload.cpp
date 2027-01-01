@@ -90,10 +90,10 @@ namespace
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             mesh->enableGPUNormalRebuild();
-            SW_EXPECT_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
+            SW_EXPECT_TRUE( mesh->setDynamicVertices( listVertex ) );
             // 축마다 배율이 다르고 돌고 옮긴 행렬이라 열 하나가 바뀌어도 드러난다.
             const float4x4 sourceToMesh = float4x4::makeTrs( float3{ 5.0f, -3.0f, static_cast<float32>( sourceCount ) }, quaternion{ 0.0f, 0.6f, 0.0f, 0.8f }, float3{ 1.0f, 2.0f, 0.5f } );
-            SW_EXPECT_TRUE( mesh->setDynamicPositions( std::move( listPosition ), sourceToMesh ) );
+            SW_EXPECT_TRUE( mesh->setDynamicPositions( listPosition, sourceToMesh ) );
             return mesh;
         }
 
@@ -170,7 +170,13 @@ namespace
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             SW_EXPECT_TRUE( mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ) );
-            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
+            MeshSkinBinding binding = MeshSkinBinding::makeIdentity( 2u );
+            for ( uint32 bone = 0; bone < 2u; ++bone )
+            {
+                binding._listInverseBind[bone]._41 = getRestX( tag, bone ); // 원본 · 본마다 다른 이동
+                binding._listInverseBind[bone]._42 = -1.0f;
+            }
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), std::move( binding ) ) );
             if ( lodVertexCount > 0 )
             {
                 MeshLODLevel level{};
@@ -212,7 +218,7 @@ namespace
             return mesh;
         }
 
-        /** @brief 메시마다 올라간 레스트 · 가중치 · 차이가 메시에서 직접 센 값(정점별로 모은 차이, 정점 안은 타깃 · 차이 차례)과 같은지 봅니다. */
+        /** @brief 메시마다 올라간 레스트 · 역 바인드 · 가중치 · 차이가 메시에서 직접 센 값(정점별로 모은 차이, 정점 안은 타깃 · 차이 차례)과 같은지 봅니다. */
         static void expectSource( const ContentRecordingRHIDevice& device, RHIBufferHandle restBuffer, RHIBufferHandle weightBuffer, const GPUSkinInstanceRow& row, const Mesh& mesh )
         {
             constexpr size_t kWeightStride = shaderslot::kSkinFloat4PerVertex * sizeof( float4 );
@@ -237,8 +243,15 @@ namespace
                     ++deltaTotal;
                 }
             }
-            if ( deltaTotal > 0 )
-                SW_REQUIRE_TRUE( device.getContentBytes( restBuffer ) >= static_cast<size_t>( row._deltaBase + deltaTotal ) * sizeof( GPUMorphVertex ) );
+            SW_REQUIRE_TRUE( device.getContentBytes( restBuffer ) >= static_cast<size_t>( row._deltaBase + deltaTotal ) * sizeof( GPUMorphVertex ) );
+            const vector<float4x4>& listInverseBind = mesh.getSkinBinding()._listInverseBind;
+            SW_EXPECT_EQUAL( row._inverseBindBase + static_cast<uint32>( listInverseBind.size() ), row._deltaBase ); // 역 바인드 바로 뒤가 차이다
+            for ( size_t bone = 0; bone < listInverseBind.size(); ++bone )
+            {
+                const GPUMorphVertex expected{ listInverseBind[bone].getColumn( 0 ), listInverseBind[bone].getColumn( 1 ), listInverseBind[bone].getColumn( 2 ) };
+                const GPUMorphVertex stored = device.read<GPUMorphVertex>( restBuffer, ( row._inverseBindBase + bone ) * sizeof( GPUMorphVertex ) );
+                SW_EXPECT_EQUAL( 0, Memory::compare( &expected, &stored, sizeof( GPUMorphVertex ) ) );
+            }
 
             const Mesh::CPUView cpuView = mesh.getCPUView();
             uint32            start   = 0;
@@ -336,7 +349,7 @@ namespace
             SW_EXPECT_TRUE( std::equal( pFirst, pFirst + sizeBytes, second._device._mapContent.find( secondBuffer )->second.data() + secondStart ) );
         }
 
-        /** @brief 원본마다의 레스트 · 차이 · 가중치 바이트가 새 풀에 한 번에 올린 것과 같은지 봅니다. 프록시는 한 장치의 것이라 새 장치로 옮긴다(다음 `update` 가 다시 만든다). */
+        /** @brief 원본마다의 레스트 · 역 바인드 · 차이 · 가중치 바이트가 새 풀에 한 번에 올린 것과 같은지 봅니다. 프록시는 한 장치의 것이라 새 장치로 옮긴다(다음 `update` 가 다시 만든다). */
         void expectSameAsFreshPool( const vector<shared_ptr<Mesh>>& listOwned )
         {
             for ( const shared_ptr<Mesh>& mesh : listOwned )
@@ -351,17 +364,17 @@ namespace
                 const Mesh&              mesh     = *listOwned[index];
                 const GPUSkinInstanceRow row      = _device.read<GPUSkinInstanceRow>( _pool.getSkinInstanceBuffer()._buffer, index * sizeof( GPUSkinInstanceRow ) );
                 const GPUSkinInstanceRow freshRow = fresh._device.read<GPUSkinInstanceRow>( fresh._pool.getSkinInstanceBuffer()._buffer, index * sizeof( GPUSkinInstanceRow ) );
-                uint32                   deltaCount = 0;
+                uint32                   bindDeltaCount = mesh.getSkinBoneCount();
                 for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
                 {
-                    deltaCount += static_cast<uint32>( target._listDelta.size() );
+                    bindDeltaCount += static_cast<uint32>( target._listDelta.size() );
                 }
                 const RHIBufferHandle rest        = _pool.getSkinRestBuffer()._buffer;
                 const RHIBufferHandle weight      = _pool.getSkinWeightBuffer()._buffer;
                 const RHIBufferHandle freshRest   = fresh._pool.getSkinRestBuffer()._buffer;
                 const RHIBufferHandle freshWeight = fresh._pool.getSkinWeightBuffer()._buffer;
                 expectSameBytes( *this, rest, row._restBase, fresh, freshRest, freshRow._restBase, mesh.getDrawVertexCount() );
-                expectSameBytes( *this, rest, row._deltaBase, fresh, freshRest, freshRow._deltaBase, deltaCount );
+                expectSameBytes( *this, rest, row._inverseBindBase, fresh, freshRest, freshRow._inverseBindBase, bindDeltaCount );
                 expectSameBytes( *this, weight, row._sourceBase, fresh, freshWeight, freshRow._sourceBase, mesh.getDrawVertexCount() );
                 SkinFillTestUtil::expectSource( _device, rest, weight, row, mesh );
             }
@@ -412,7 +425,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
 {
     test::FakeRHIDevice device;
     const uint64        vertexBytes = static_cast<uint64>( Util::kVertexCount ) * ( constant::render::kMeshPositionStride + constant::render::MeshVertexTable::getMeshAttributeStride( MeshVertexFormat::Packed ) );
-    const uint64        indexBytes  = 4u * uint64{ sizeof( uint16 ) }; // 인덱스 셋을 복사 정렬(4 바이트)로 올린 구간
+    const uint64        indexBytes  = 2u * 4u * uint64{ sizeof( uint16 ) }; // 인덱스 셋을 복사 정렬(4 바이트)로 올린 구간 — 그릴 인덱스 · 깊이 전용 인덱스 버퍼에 하나씩
     const uint64        meshBytes   = vertexBytes + indexBytes;
 
     vector<shared_ptr<Mesh>> listOwned = Util::makeMeshes( 2000 );
@@ -874,9 +887,9 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolRetriesBusyUpload )
 
 /**
  * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 스킨드 메시 0 → 150(한 프레임에 하나씩, 칸마다 하나)에서 올린 바이트와 다시 꾸린 횟수
- * @details 메시 하나는 정점 64(LOD · 모프 없음)이다. 레스트 · 가중치 할당기는 최소 4096 에서 1.5 배씩 자라
- *          메시 1(버퍼 없음) · 65 · 98 · 148 번째에 다시 꾸린다(넷). 원본은 프록시나 옛 버퍼에서 GPU 복사라 풀이 올리는 바이트가 없다. 변이: 원본을 CPU 에서 채우면 바이트가 는다.
- *          프레임마다 인스턴스 표(인스턴스당 32 B)와 칸 표(칸당 16 B)를 통째로 올린다. 같은 목록의 다음 프레임은 아무것도 올리지 않는다.
+ * @details 메시 하나는 정점 64 · 본 2(LOD · 모프 없음)라 레스트 할당기에서 66, 가중치 할당기에서 64 를 받는다. 최소 4096 에서 1.5 배씩 자라
+ *          메시 1(버퍼 없음) · 63 · 95 · 143 번째에 다시 꾸린다(넷, 레스트가 먼저 찬다). 원본은 프록시나 옛 버퍼에서 GPU 복사라 풀이 올리는 바이트가 없다. 변이: 원본을 CPU 에서 채우면 바이트가 는다.
+ *          프레임마다 인스턴스 표(인스턴스당 48 B)와 칸 표(칸당 16 B)를 통째로 올린다. 같은 목록의 다음 프레임은 아무것도 올리지 않는다.
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
 {
@@ -941,7 +954,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceRepackCopiesMatchFreshUpload )
     GrowingSkinPool          growing;
     vector<shared_ptr<Mesh>> listOwned{ SkinFillTestUtil::makeSkinMesh( 1u, 3000u, 0u, 3u ) };
     growing.update( listOwned );
-    SW_EXPECT_EQUAL( size_t{ 3 }, growing.recordCopies() ); // 프록시의 레스트 · 차이 · 가중치
+    SW_EXPECT_EQUAL( size_t{ 3 }, growing.recordCopies() ); // 프록시의 레스트 · 역 바인드와 차이 · 가중치
     const RHIBufferHandle firstRest = growing._pool.getSkinRestBuffer()._buffer;
 
     listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 2u, 2000u, 500u, 0u ) );
@@ -951,7 +964,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceRepackCopiesMatchFreshUpload )
     SW_EXPECT_EQUAL( uint64{ 0 }, growing._device.getUploadedBytes( secondRest ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, growing._device.getUploadedBytes( growing._pool.getSkinWeightBuffer()._buffer ) );
     SW_EXPECT_TRUE( growing._device._uniqueLiveBuffer.count( firstRest ) != 0 ); // 아직 기록하지 않은 복사가 읽는다
-    SW_EXPECT_EQUAL( size_t{ 3 + 2 }, growing.recordCopies() );                  // 옛 버퍼에서 첫 원본 셋, 프록시에서 새 원본 둘(차이 없음)
+    SW_EXPECT_EQUAL( size_t{ 3 + 3 }, growing.recordCopies() );                  // 옛 버퍼에서 첫 원본 셋, 프록시에서 새 원본 셋
     SW_EXPECT_TRUE( growing._device._uniqueLiveBuffer.count( firstRest ) == 0 );
     growing.expectSameAsFreshPool( listOwned );
 
@@ -962,16 +975,14 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceRepackCopiesMatchFreshUpload )
     listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 4u, 12000u, 0u, 0u ) );
     growing.update( listOwned );
     SW_REQUIRE_TRUE( growing._pool.getSkinRestBuffer()._buffer != thirdRest );
-    SW_EXPECT_EQUAL( size_t{ ( 5 + 3 ) + ( 8 + 2 ) }, growing.recordCopies() ); // (옛 버퍼 + 새 원본): 원본 둘(3 + 2) + 셋째 3, 이어서 셋(3 + 2 + 3) + 넷째 2
+    SW_EXPECT_EQUAL( size_t{ ( 6 + 3 ) + ( 9 + 3 ) }, growing.recordCopies() ); // (옛 버퍼 + 새 원본): 원본 둘 + 셋째, 이어서 셋 + 넷째. 원본마다 셋이다
     growing.expectSameAsFreshPool( listOwned );
     growing._pool.release( &growing._device );
 }
 
 /**
  * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 복사를 기록하기 전에 나간 원본의 복사만 버리고, 남은 원본의 복사는 모두 남는다
- * @details 나가는 원본은 차이가 없어 차이 구간의 시작이 0 이고, 그 자리는 첫 원본의 레스트 구간이다.
- *          남는 것은 첫 원본 셋(옛 버퍼에서)과 셋째 원본 둘(프록시에서)이다.
- *          변이: 나간 원본의 복사를 남기면 수가 7 이 되고, 크기 0 인 구간을 거르지 않고 버리면 첫 원본의 레스트 복사까지 사라져 4 가 된다.
+ * @details 남는 것은 첫 원본 셋(옛 버퍼에서)과 셋째 원본 셋(프록시에서)이다. 변이: 나간 원본의 복사를 남기면 수가 9 가 된다.
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, RemovedSkinSourceDropsOnlyItsCopies )
 {
@@ -986,7 +997,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, RemovedSkinSourceDropsOnlyItsCopies )
     growing.update( listOwned ); // 다시 꾸린다. 기록하지 않는 프레임이다
     listOwned.erase( listOwned.begin() + 1 );
     growing.update( listOwned ); // 둘째 원본이 나간다
-    SW_EXPECT_EQUAL( size_t{ 3 + 2 }, growing.recordCopies() );
+    SW_EXPECT_EQUAL( size_t{ 3 + 3 }, growing.recordCopies() );
     growing.expectSameAsFreshPool( listOwned );
     growing._pool.release( &growing._device );
 }
@@ -1208,15 +1219,20 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinInstanceTableFindsTheRowOfEveryVertex )
 }
 
 /**
- * @brief [GPUSpanPoolUploadTest] 인스턴스의 팔레트 쓰기는 지난 값 위에서도 제 본 행 · 프레임 값을 모두 쓰고(없는 본은 단위 변환, 없는 모프 가중치는 0) 이웃 인스턴스의 자리는 건드리지 않는다
+ * @brief [GPUSpanPoolUploadTest] 인스턴스의 포즈 쓰기는 지난 값 위에서도 제 본 행 · 프레임 값을 모두 쓰고(없는 본은 바인드 자세, 없는 모프 가중치는 0) 이웃 인스턴스의 자리는 건드리지 않는다
  */
-SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPoseWriteLeavesNoStaleValue )
 {
+    // 역 바인드의 이동 x 가 본마다 다르다. 없는 본의 행은 그 역(이동 부호가 뒤집힌다)이라, 역을 빼먹거나 다른 본의 것을 쓰면 진다.
+    vector<float4x4> listInverseBind( 2u, float4x4::Identity );
+    listInverseBind[0]._41 = -4.0f;
+    listInverseBind[1]._41 = -5.0f;
+    const vector<float4x4> listSingleInverseBind{ listInverseBind[0] };
     constexpr float32    kStale = 7.0f;
     const vector<float4> listBoneRow{ float4{ 9.0f, 9.0f, 9.0f, 9.0f }, float4{ 2.0f, 0.0f, 0.0f, 1.0f }, float4{ 0.0f, 2.0f, 0.0f, 2.0f }, float4{ 0.0f, 0.0f, 2.0f, 3.0f } };
     const vector<float32> listMorphWeight{ 0.25f, 0.5f };
     // 본 float4 아홉(A 본 둘 + B 본 하나) 뒤에 프레임 값: A = float 36 ~ 38(방식 + 타깃 둘), B = 39 ~ 40(방식 + 타깃 하나). 한 float4 를 둘이 나눠 쓴다.
-    vector<float4> listPalette( 11u, float4{ kStale, kStale, kStale, kStale } );
+    vector<float4> listPose( 11u, float4{ kStale, kStale, kStale, kStale } );
     GPUSkinInstanceRow rowA{};
     rowA._paletteBase      = 0u;
     rowA._frameValueBase   = 36u;
@@ -1230,19 +1246,22 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
     entry._boneCount        = 1u; // 메시의 본 둘 가운데 하나만 있다
     entry._firstMorphWeight = 1u;
     entry._morphWeightCount = 2u; // 목록이 한 개뿐이다
-    rowA.writePalette( listPalette.data(), 2u, &entry, &listBoneRow, &listMorphWeight );
-    rowB.writePalette( listPalette.data(), 1u, nullptr, &listBoneRow, &listMorphWeight );
-
-    SW_EXPECT_EQUAL( 2.0f, listPalette[0]._x );
-    SW_EXPECT_EQUAL( 3.0f, listPalette[2]._w );
-    for ( const uint32 boneRow : { 3u, 6u } ) // A 의 둘째 본과 B 의 본 — 선형 단위 행렬
+    const auto expectBindRow = [&]( uint32 boneRow, float32 expectedX )
     {
-        SW_EXPECT_EQUAL( 1.0f, listPalette[boneRow]._x );
-        SW_EXPECT_EQUAL( 0.0f, listPalette[boneRow]._y );
-        SW_EXPECT_EQUAL( 1.0f, listPalette[boneRow + 1u]._y );
-        SW_EXPECT_EQUAL( 1.0f, listPalette[boneRow + 2u]._z );
-    }
-    const float32* pFrameValue = reinterpret_cast<const float32*>( listPalette.data() ) + 36;
+        SW_EXPECT_NEAR( 1.0f, listPose[boneRow]._x, 1.0e-5f );
+        SW_EXPECT_NEAR( 0.0f, listPose[boneRow]._y, 1.0e-5f );
+        SW_EXPECT_NEAR( expectedX, listPose[boneRow]._w, 1.0e-5f );
+        SW_EXPECT_NEAR( 1.0f, listPose[boneRow + 1u]._y, 1.0e-5f );
+        SW_EXPECT_NEAR( 1.0f, listPose[boneRow + 2u]._z, 1.0e-5f );
+    };
+    rowA.writePose( listPose.data(), listInverseBind, &entry, &listBoneRow, &listMorphWeight );
+    rowB.writePose( listPose.data(), listSingleInverseBind, nullptr, &listBoneRow, &listMorphWeight );
+
+    SW_EXPECT_EQUAL( 2.0f, listPose[0]._x );
+    SW_EXPECT_EQUAL( 3.0f, listPose[2]._w );
+    expectBindRow( 3u, 5.0f ); // A 의 둘째 본
+    expectBindRow( 6u, 4.0f ); // B 의 본
+    const float32* pFrameValue = reinterpret_cast<const float32*>( listPose.data() ) + 36;
     SW_EXPECT_EQUAL( shaderslot::kSkinMethodLinear, pFrameValue[0] );
     SW_EXPECT_EQUAL( 0.5f, pFrameValue[1] );
     SW_EXPECT_EQUAL( 0.0f, pFrameValue[2] );
@@ -1250,13 +1269,12 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinPaletteWriteLeavesNoStaleValue )
     SW_EXPECT_EQUAL( 0.0f, pFrameValue[4] );
     SW_EXPECT_EQUAL( kStale, pFrameValue[5] ); // 마지막 float4 의 남는 칸은 풀이 채운다
 
-    // 듀얼 쿼터니언인데 행 목록이 모자라면 그 방식의 단위 변환이다.
+    // 행 목록이 모자라면 두 본 모두 바인드 자세다. 듀얼 쿼터니언은 방식 값만 바꾼다(분해는 컴퓨트가 한다).
     entry._bDualQuaternion = SW_TRUE;
     entry._firstRow        = 100u;
-    rowA.writePalette( listPalette.data(), 2u, &entry, &listBoneRow, nullptr );
-    SW_EXPECT_EQUAL( 1.0f, listPalette[0]._w );
-    SW_EXPECT_EQUAL( 0.0f, listPalette[1]._x );
-    SW_EXPECT_EQUAL( 1.0f, listPalette[2]._x );
+    rowA.writePose( listPose.data(), listInverseBind, &entry, &listBoneRow, nullptr );
+    expectBindRow( 0u, 4.0f );
+    expectBindRow( 3u, 5.0f );
     SW_EXPECT_EQUAL( shaderslot::kSkinMethodDualQuaternion, pFrameValue[0] );
     SW_EXPECT_EQUAL( 0.0f, pFrameValue[1] );
     SW_EXPECT_EQUAL( shaderslot::kSkinMethodLinear, pFrameValue[3] );

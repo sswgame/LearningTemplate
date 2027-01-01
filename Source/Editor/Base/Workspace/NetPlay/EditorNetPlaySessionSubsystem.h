@@ -75,7 +75,16 @@ namespace sw::editor
         int32                   _processID{ 0 };
         optional<int32>         _exitCode{}; ///< 거둔 프로세스의 종료 코드 — 돌고 있거나 기다리지 못했으면 없다(까닭은 `_lastLine`)
         bool                    _bRunning{ SW_FALSE };
-        bool                    _bConnected{ false }; ///< 클라이언트가 서버에 연결되었다는 줄(`Net session connected to`)을 남겼고 그 뒤 서버를 잃지 않았다
+        bool                    _bConnected{ false };     ///< 클라이언트가 서버에 연결되었다는 줄(`Net session connected to`)을 남겼고 그 뒤 서버를 잃지 않았다
+        bool                    _bInServerWorld{ false }; ///< 클라이언트가 서버의 월드에 들어왔다는 줄(`Net.SessionWorldEntered`)을 남겼고 그 뒤 서버를 잃지 않았다
+
+        /** @brief 클라이언트 프로세스의 로그 줄 id 로 접속 · 월드 칸을 옮깁니다. 다른 id 는 아무것도 바꾸지 않습니다. */
+        SW_EDITOR_API void applyClientLogID( string_view logID );
+        /**
+         * @brief 접속했고 서버의 월드에 들어온 클라이언트이면 true 입니다(`netplay.wait`).
+         * @details 접속만으로는 서버가 첫 씬을 아직 읽는 중일 수 있어, 바로 서버에 묻는 명령(`state.objects` · `scene.tree`)이 졌다.
+         */
+        bool isReady() const { return _bConnected && _bInServerWorld; }
     };
 
     /** @brief Sync 탭이 프로세스에 묻고 답을 읽는 창구입니다(세션이 구현한다 — 프로세스 없이 기다림 상태를 시험하려는 자리). */
@@ -257,6 +266,8 @@ namespace sw::editor
         bool isStopping() const { return _stopPhase != StopPhase::Idle; }
         /** @brief 지금 서버에 붙어 있다고 마지막으로 알린 클라이언트 수입니다. `Net session connected to` 줄이 켜고 서버를 잃은 줄(`NetSessionSubsystem.NetSessionLostServer`)이 끕니다. 프로브와 테스트가 접속 여부를 이 값으로 확인합니다. */
         int32 getConnectedClientCount() const;
+        /** @brief 접속해 서버의 월드에 들어온 클라이언트 수입니다(`EditorNetPlayProcessStatus::isReady`). `netplay.wait` 가 기다립니다. */
+        int32 getReadyClientCount() const;
         /** @brief 패널과 툴바가 편집하는 다음 세션의 구성입니다. `start` 는 받은 구성을 따로 복사해서 씁니다. */
         EditorNetPlayParams& getPlayParams() { return _pendingPlayParams; }
         uint16               getPort() const { return _port; }

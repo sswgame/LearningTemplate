@@ -222,7 +222,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         string _key{}; ///< `<Row>` 에 쓰는 한 글자
         PROPERTY( Required )
         SRGBColor _color{};
@@ -332,7 +332,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};

@@ -183,6 +183,11 @@ namespace sw
         return _hapticPlayback.start( std::move( pEffect ), scale, _feedbackOutput );
     }
 
+    void GamepadDevice::stopHaptic( const HapticEffectDef& effect )
+    {
+        _hapticPlayback.stop( effect, _feedbackOutput );
+    }
+
     void GamepadDevice::onPolled()
     {
         // 리셋(포커스 잃음, 리플레이 재동기화)은 눌림 상태를 0 으로 만든다. 그 뒤 첫 폴링이 계속 누르고 있던 버튼을 읽으면

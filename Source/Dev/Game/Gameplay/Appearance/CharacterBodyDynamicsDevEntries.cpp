@@ -35,6 +35,10 @@ namespace sw
         constexpr UnboundPrivateField kCharacterBodyDynamicsField{};
         template <>
         constexpr PrivateField<&CharacterBodyDynamicsComponent::_listFluid> kCharacterBodyDynamicsField<struct Fluid>{};
+        template <>
+        constexpr PrivateField<&RigSpringChain::_listPosition> kCharacterBodyDynamicsField<struct JiggleParticle>{};
+        template <>
+        constexpr PrivateField<&RigSpringChain::_listAnimated> kCharacterBodyDynamicsField<struct JiggleAnimated>{};
 
         constexpr float32 kTestHitDamage = 10.0f;
     } // namespace
@@ -82,8 +86,8 @@ namespace sw
                 if ( node.getTypeName().view() != RigJiggleNode::kTypeName )
                     continue;
                 const RigSpringChain& chain        = static_cast<const RigJiggleNode&>( node ).getChain();
-                const vector<float3>& listParticle = chain.getParticles();
-                const vector<float3>& listAnimated = chain.getAnimatedPositions();
+                const vector<float3>& listParticle = kCharacterBodyDynamicsField<JiggleParticle>.read( chain );
+                const vector<float3>& listAnimated = kCharacterBodyDynamicsField<JiggleAnimated>.read( chain );
                 if ( listParticle.empty() || listParticle.size() != listAnimated.size() )
                     continue;
                 largest = MathUtil::max( largest, ( listParticle.back() - listAnimated.back() ).getLength() );
@@ -110,9 +114,9 @@ namespace sw
                     const SurfaceMask* pMask = surface.findMask( part, fluid._channel );
                     if ( pMask == nullptr )
                         continue;
-                    for ( const float32 texel : pMask->getTexels() )
+                    for ( size_t index = 0; index < pMask->getTexelCount(); ++index )
                     {
-                        largest = MathUtil::max( largest, texel );
+                        largest = MathUtil::max( largest, pMask->getTexel( index ) );
                     }
                 }
             }

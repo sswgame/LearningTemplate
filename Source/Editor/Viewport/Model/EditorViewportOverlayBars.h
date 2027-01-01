@@ -3,6 +3,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Base/Workspace/View/GizmoOperation.h"
@@ -29,6 +30,13 @@ namespace sw::editor
             bool   _bValid{ false };
         };
 
+        /** @brief 렌더 표시 플래그 하나입니다(`RenderShowFlags`). */
+        struct ShowFlagRow
+        {
+            const utf8* _pName{ nullptr };
+            bool        _bShown{ true };
+        };
+
         /** @brief 북마크 칸 수(Ctrl+1 … 9)입니다. */
         static constexpr uint32 kBookmarkSlotCount = 9;
 
@@ -37,8 +45,9 @@ namespace sw::editor
         uint32                   _supportedViewModeMask{ 0 }; ///< 렌더러가 그릴 수 있는 보기 모드 비트(`FrameRenderer::supportsViewMode`). 콤보가 나머지 항목을 끈다
         uint32                   _selectedObjectCount{ 0 };   ///< 메인 씬 선택의 오브젝트 수(트랜스폼 바 · 정렬 단추)
         GizmoToolState           _gizmoTool{};                ///< 씬 뷰의 기즈모 조작 · 로컬 스페이스(트랜스폼 바)
+        vector<ShowFlagRow>      _listShowFlag;               ///< 렌더 표시 플래그(표시 바의 팝업). 번호가 `RenderShowFlags` 의 항목 번호다
 
-        /** @brief 카메라 북마크 · 기즈모 도구 · 렌더러의 보기 모드 · 메인 선택 수를 @p outState 에 채웁니다. */
+        /** @brief 카메라 북마크 · 기즈모 도구 · 렌더러의 보기 모드 · 메인 선택 수 · 표시 플래그를 @p outState 에 채웁니다. */
         static void gather( EditorViewportOverlayViewState& outState );
     };
 
@@ -51,9 +60,12 @@ namespace sw::editor
         float32 _cameraSpeed{ 5.0f };
         /** @brief 컴포넌트 시각화의 켬/끔입니다. 등록 줄의 기본값 위에 바꾼 것만 id 로 보관합니다. */
         EditorVisualizerToggles  _visualizerToggles;
-        optional<uint32>         _requestedBookmarkSlot; ///< 툴바가 부른 북마크(카메라가 불러오면 비운다)
-        optional<RenderViewMode> _requestedViewMode;     ///< 툴바가 고른 씬 뷰 보기 모드(`applyViewModeRequest` 가 렌더러에 쓰고 비운다)
-        optional<GizmoToolState> _requestedGizmoTool;    ///< 트랜스폼 바가 고른 기즈모 도구(`applyGizmoToolRequest` 가 뷰 상태에 쓰고 비운다)
+        optional<uint32>         _requestedBookmarkSlot;   ///< 툴바가 부른 북마크(카메라가 불러오면 비운다)
+        optional<RenderViewMode> _requestedViewMode;       ///< 툴바가 고른 씬 뷰 보기 모드(`applyViewModeRequest` 가 렌더러에 쓰고 비운다)
+        optional<RenderViewMode> _comparisonViewMode;      ///< 씬 뷰 오른쪽에 나란히 볼 보기 모드. 비면 비교하지 않는다
+        optional<GizmoToolState> _requestedGizmoTool;      ///< 트랜스폼 바가 고른 기즈모 도구(`applyGizmoToolRequest` 가 뷰 상태에 쓰고 비운다)
+        float32                  _comparisonSplit{ 0.5f }; ///< 비교 그림이 시작하는 가로 자리([0, 1])
+        uint32                   _comparisonTargetID{ 0 }; ///< 비교 그림의 미리보기 타깃. 비교하지 않으면 0
         // 뷰 모드(Lit/Unlit/Wireframe)는 여기 없다. 원본은 `FrameRenderer` 다. 같은 값을 두 곳에
         // 두면 반드시 어긋난다(커맨드라인 `-gv_viewMode` 나 코드가 바꾸면 툴바가 틀린 값을 보인다).
         // 툴바는 프레임마다 렌더러에서 읽어 표시하고, 고르면 렌더러에 쓴다.
@@ -71,6 +83,11 @@ namespace sw::editor
         // 바 그리기(View)는 `EditorViewportOverlays.cpp` 에 있고 이 값을 고친다.
         /** @brief 툴바가 고른 보기 모드(`_requestedViewMode`)를 렌더러에 쓰고 비웁니다(Model — 렌더러가 없으면 버린다). */
         void applyViewModeRequest();
+        /**
+         * @brief 비교할 보기 모드(`_comparisonViewMode`)가 있으면 씬 뷰와 같은 눈을 그 모드로 한 번 더 그려 달라고 알리고 그 그림의 텍스처 id 를 돌려줍니다. 끄면 타깃을 놓고 nullptr 입니다.
+         * @details 씬 뷰를 그리는 UI 프레임마다 한 번 부른다. 유니티 Look Dev 의 나눠 보기 자리다. 모드가 늘어도 여기는 고치지 않는다(보기 모드 열거를 그대로 쓴다).
+         */
+        [[nodiscard]] void* updateComparison( const float2& canvasSize );
         /** @brief 트랜스폼 바가 고른 기즈모 도구(`_requestedGizmoTool`)를 뷰 상태에 쓰고 비웁니다(Model). */
         void applyGizmoToolRequest();
     };

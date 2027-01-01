@@ -78,7 +78,7 @@ namespace sw::editor
             bool                     _bCanRemove{ false }; ///< 원소를 뺄 수 있다(마지막 하나는 빼지 않는다)
         };
 
-        /** @brief 칸 위 Ctrl+C 의 입력 맵 액션입니다(`editor.input.xml` 의 `Editor.Global` — 행 메뉴의 Copy Value 와 같다. 그리드 창이 포커스일 때만 읽는다). */
+        /** @brief 칸 위 Ctrl+C 의 입력 맵 액션입니다(전역 범위 — 행 메뉴의 Copy Value 와 같다. 그리드 창이 포커스일 때만 읽는다). */
         static constexpr EditorInputAction kActionCopyValue = EditorInputAction::PropertyCopyValue;
         /** @brief 칸 위 Ctrl+V 의 입력 맵 액션입니다(행 메뉴의 Paste Value 와 같다 — 형식 검사를 지난 글만 붙인다). */
         static constexpr EditorInputAction kActionPasteValue = EditorInputAction::PropertyPasteValue;
@@ -197,8 +197,6 @@ namespace sw::editor
          *        @p bHovered(그 위에 포인터가 있다)이고 Ctrl+C · Ctrl+V 액션이 발화했으면 복사 · 붙여넣기입니다(R13).
          */
         void handleRowPointer( const PropertyValueRow& row, bool bResetRequested, bool bHovered );
-        /** @brief 입력 맵 액션 @p action 의 단축키 글(메뉴 오른쪽)입니다. 묶인 키가 없으면 빈 글입니다. */
-        static string findShortcutLabel( EditorInputAction action );
         /**
          * @brief 행 하나의 범위를 열고(ImGui id · 막기) 자식 행 앞머리와 값 위젯을 그립니다. 노드가 펴져 있으면 범위가 자식 행까지 이어진다.
          */

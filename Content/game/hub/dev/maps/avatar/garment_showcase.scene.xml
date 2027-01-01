@@ -1,0 +1,53 @@
+<Scene formatVersion="0" name="GarmentShowcase">
+	<!-- 의상 · 체형 무대(automation/avatar/garment_showcase.scenario.xml) — 성인 캐릭터 Model(외형 프리셋 GarmentShowcase)이 스타킹 · 프릴 치마 · 상의를 입고 비스듬히(약 34 도) 선다.
+	     그림을 견주려고 애니메이션을 틀지 않는다(바인드 T 자세). Rules 가 의상 손상 · 흔들림 규칙을 선언해 시나리오가 끄고 켠다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="Rules">
+			<GameObject _schemaVersion="0" _name="Rules" _bActive="true">
+				<_listComponent>
+					<ContentRulesComponent _localID="7310147000000000003">
+						<_listRule>
+							<ContentRuleDef _id="content.clothingDamage" _name="Clothing damage" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1" />
+							<ContentRuleDef _id="content.bodyMotion" _name="Body motion strength (%)" _category="Content" _minValue="0" _maxValue="100" _defaultValue="100" />
+						</_listRule>
+					</ContentRulesComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,1,-2.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.7,-0.5,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.4" _ambient="0.3" _shadowExtent="5" _shadowDistance="20" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="8,1,8" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="6" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="Model">
+			<GameObject _schemaVersion="0" _name="Model" _bActive="true">
+				<_listComponent>
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,3.74159265,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="idle_loop" _bPlayOnBegin="false" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="GarmentShowcase" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<PoseModifierComponent _localID="8397761042515027675" _rigPath="guid:2fb939db442a372c9d32fd95af10d012" _bRigEnabled="true" />
+					<CharacterBodyDynamicsComponent _localID="101379428086715354" _eyeSocket="Eyes" _hitImpulseScale="0.02" _sunTraceDistance="50" _wipeEvent="WipeFace" _fluidSmearStrength="0.6" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

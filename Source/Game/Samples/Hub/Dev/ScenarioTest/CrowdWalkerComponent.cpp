@@ -49,7 +49,7 @@ namespace sw
         void onBeginPlay() override;
 
     private:
-        PROPERTY( Category = "Crowd", Tooltip = "Point the character walks toward", Units = m )
+        PROPERTY( Category = "Crowd", Tooltip = "Point the character walks toward", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _goal{};
         PROPERTY( Category = "Crowd", Min = 0.0, Tooltip = "Walking speed toward the goal", Units = "m/s" )
         float32 _walkSpeed{ 1.5f };

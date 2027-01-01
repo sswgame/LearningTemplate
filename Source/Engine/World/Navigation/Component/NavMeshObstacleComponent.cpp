@@ -10,6 +10,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Component/PhysicsComponent.h"
 
 namespace sw
 {
@@ -32,16 +33,16 @@ namespace sw
                 return scale;
             }
 
-            /** @brief 저작한 반 크기 @p halfExtents 에 월드 배율 @p scale 을 곱한 반 크기입니다. 원기둥은 X 반지름을 XZ 배율 중 큰 쪽으로 늘려 X · Z 에 같이 둔다. */
+            /** @brief 저작한 반 크기 @p halfExtents 에 월드 배율 @p scale 을 곱한 반 크기입니다(물리 셰이프 규칙). 원기둥은 X 반지름을 X · Z 에 같이 둔다. */
             static float3 computeScaledHalfExtents( NavObstacleShape shape, const float3& halfExtents, const float3& scale )
             {
-                const float32 halfHeight = halfExtents._y * MathUtil::abs( scale._y );
+                const PhysicsShapeScale shapeScale = PhysicsComponent::computeShapeScale3D( scale );
                 if ( shape == NavObstacleShape::Cylinder )
                 {
-                    const float32 radius = halfExtents._x * MathUtil::max( MathUtil::abs( scale._x ), MathUtil::abs( scale._z ) );
-                    return float3{ radius, halfHeight, radius };
+                    const float32 radius = halfExtents._x * shapeScale._radius;
+                    return float3{ radius, halfExtents._y * shapeScale._halfHeight, radius };
                 }
-                return float3{ halfExtents._x * MathUtil::abs( scale._x ), halfHeight, halfExtents._z * MathUtil::abs( scale._z ) };
+                return float3::multiply( halfExtents, shapeScale._halfExtents );
             }
 
             /**

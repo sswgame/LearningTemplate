@@ -80,8 +80,6 @@ namespace sw::editor
         RigDebugPanel();
         ~RigDebugPanel() override = default;
 
-        const utf8* getPanelTitle() const override { return "Rig Debug"; }
-
         /** @brief 지난 그리기가 보인 노드 줄 수입니다(감시 값 `Editor.RigDebugRowCount` — 플레이 밖에서 창이 묶어 본 리그도 센다). */
         uint32 getShownNodeCount() const { return static_cast<uint32>( _viewState._listNode.size() ); }
         /** @brief 고른 노드가 쓰는 첫 본의 번호입니다(감시 값 `Editor.RigDebugSelectedNodeBone`). 고른 노드가 없거나 그 노드가 본을 쓰지 않으면 false 입니다. */
@@ -111,7 +109,7 @@ namespace sw::editor
         [[maybe_unused]] uint8   _reserved     : 7;
     };
 
-    SW_EDITOR_PANEL( RigDebugPanel, RigDebugPanel::kPanelID, EditorPanelCategory::Tool, RigDebug );
+    SW_EDITOR_PANEL( RigDebugPanel, "Rig Debug", "Shows the control rig of the selected character while it runs", EditorPanelCategory::Animation, 350, SW_EDITOR_ICON_NAME( "Rig" ) );
     SW_AUTOMATION_PANEL_WATCH( editorRigDebugRowCount, "Editor.RigDebugRowCount", "Node rows the Rig Debug panel showed last (also outside play, where the panel binds the rig file itself)", RigDebugPanel,
                                &RigDebugPanel::getShownNodeCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorRigDebugSelectedNodeBone, "Editor.RigDebugSelectedNodeBone", "First bone index written by the node picked in the Rig Debug panel (fails while no node is picked)",

@@ -27,5 +27,9 @@
 		       text="놓고 끄는 노트가 맞춰지는 박의 분수입니다(1/3 · 1/6 은 셋잇단)"
 		       sourceHash="2a902d9a9ba6bb50" />
 		<entry key="EdRhythmChart.StopListening" text="멈춤" sourceHash="d9ad53251f2330a5" />
+		<entry key="Places the notes of a song on a beat grid and plays them"
+		       text="곡의 노트를 박자 격자에 놓고 재생합니다"
+		       sourceHash="5e1920f8af9cf47a" />
+		<entry key="Rhythm Chart Editor" text="리듬 채보 편집기" sourceHash="62449699c967510a" />
 	</entries>
 </TranslationTable>

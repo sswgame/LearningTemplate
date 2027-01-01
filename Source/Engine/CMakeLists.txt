@@ -268,8 +268,8 @@ target_link_libraries(Engine PRIVATE acl)
 # 그 파일은 유니티 묶음에서 뺀다 — stb_vorbis 의 짧은 매크로(`L` · `C` · `R` · `CHECK` …)와 전역 정적 함수가 뒤에 묶인 TU 로 샌다.
 target_link_libraries(Engine PRIVATE stb)
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Audio/Asset/AudioVorbisDecoder.cpp" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-# 메시 단순화 · 메시렛 경계(meshoptimizer). include 는 조립 캐릭터 LOD(`World/Character/Fit/CharacterLODSettings.cpp`)와 메시렛 경계
-# (`Rendering/Graphics/Mesh/MeshletSet.cpp`) 두 곳뿐이다(에디터 임포터도 같은 라이브러리).
+# 메시 단순화 · 메시렛 경계 · 깊이 전용 인덱스(meshoptimizer). include 는 조립 캐릭터 LOD(`World/Character/Fit/CharacterLODSettings.cpp`), 메시렛 경계
+# (`Rendering/Graphics/Mesh/MeshletSet.cpp`), 깊이 전용 인덱스(`Rendering/Graphics/Mesh/MeshRenderData.cpp`) 세 곳뿐이다(에디터 임포터도 같은 라이브러리).
 target_link_libraries(Engine PRIVATE meshoptimizer)
 
 if(TARGET sw_third_party_includes)

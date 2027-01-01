@@ -9,7 +9,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
+#include "Engine/Diagnostics/Observability/IStateChangeListener.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
@@ -272,9 +272,9 @@ namespace sw
     {
         if ( rejectStaticValue( name ) )
             return;
-        const ScopedMaterialChange change( MaterialChangeType::Parameter, this, getParentName(), name, [this, name]
-        { return describeValue( MaterialChangeType::Parameter, name ); } );
-        ValueOverride*             pOverride = findValueOverride( name );
+        const ScopedStateChange change( StateChangeType::Parameter, this, getParentName(), name, [this, name]
+        { return describeValue( StateChangeType::Parameter, name ); } );
+        ValueOverride*          pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
         {
             pOverride        = &_listValueOverride.emplace_back();
@@ -392,9 +392,9 @@ namespace sw
             return false;
         }
         // 덮어쓰기는 스위치 이름으로 든다 — 키워드로 켜도 이름으로 켜도 한 칸이다.
-        const hashed_string        name( pSwitch->_name.c_str() );
-        const ScopedMaterialChange change( MaterialChangeType::Permutation, this, getParentName(), name, [this, name]
-        { return describeValue( MaterialChangeType::Permutation, name ); } );
+        const hashed_string     name( pSwitch->_name.c_str() );
+        const ScopedStateChange change( StateChangeType::Permutation, this, getParentName(), name, [this, name]
+        { return describeValue( StateChangeType::Permutation, name ); } );
         if ( MaterialInstanceInternal::insertOrAssign( _listKeywordOverride, name, bEnabled ) == false )
             return true; // 이미 그 상태다 — 퍼뮤테이션이 그대로다
         _defineCache.markChanged( this );
@@ -417,9 +417,9 @@ namespace sw
     {
         if ( rejectStaticValue( name ) )
             return false;
-        const ScopedMaterialChange change( MaterialChangeType::Parameter, this, getParentName(), name, [this, name]
-        { return describeValue( MaterialChangeType::Parameter, name ); } );
-        ValueOverride*             pOverride = findValueOverride( name );
+        const ScopedStateChange change( StateChangeType::Parameter, this, getParentName(), name, [this, name]
+        { return describeValue( StateChangeType::Parameter, name ); } );
+        ValueOverride*          pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
         {
             pOverride        = &_listValueOverride.emplace_back();
@@ -455,8 +455,8 @@ namespace sw
 
     void MaterialInstance::setTextureParameter( const hashed_string& name, string_view textureAssetPath )
     {
-        const ScopedMaterialChange change( MaterialChangeType::Texture, this, getParentName(), name, [this, name]
-        { return describeValue( MaterialChangeType::Texture, name ); } );
+        const ScopedStateChange change( StateChangeType::Texture, this, getParentName(), name, [this, name]
+        { return describeValue( StateChangeType::Texture, name ); } );
         // 원하는 경로만 적는다. 빌리고 돌려주는 것은 다음 updateRenderBinding 이다(syncTextureOverrides).
         _bRebuildAll = SW_TRUE;
         markRenderDirty();
@@ -549,8 +549,8 @@ namespace sw
         ValueOverride* pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
             return;
-        const ScopedMaterialChange change( MaterialChangeType::Parameter, this, getParentName(), name, [this, name]
-        { return describeValue( MaterialChangeType::Parameter, name ); } );
+        const ScopedStateChange change( StateChangeType::Parameter, this, getParentName(), name, [this, name]
+        { return describeValue( StateChangeType::Parameter, name ); } );
         VectorUtil::removeIf( _listValueOverride, [name]( const ValueOverride& valueOverride )
         { return valueOverride._name == name; } );
         _bRebuildAll = SW_TRUE; // 지운 칸의 바이트는 통째로 다시 지어야 부모 값이 된다
@@ -577,10 +577,10 @@ namespace sw
         return false;
     }
 
-    string MaterialInstance::describeValue( MaterialChangeType type, const hashed_string& name ) const
+    string MaterialInstance::describeValue( StateChangeType type, const hashed_string& name ) const
     {
         string text;
-        if ( type == MaterialChangeType::Permutation )
+        if ( type == StateChangeType::Permutation )
         {
             const pair<hashed_string, bool>* const pOverride = VectorUtil::findIf( _listKeywordOverride, [name]( const pair<hashed_string, bool>& entry )
             { return entry.first == name; } );
@@ -589,7 +589,7 @@ namespace sw
             text                                             = ( pOverride != nullptr ? pOverride->second : bParent ) ? "on" : "off";
             return text;
         }
-        if ( type == MaterialChangeType::Texture )
+        if ( type == StateChangeType::Texture )
         {
             const TextureOverride* const pTexture = VectorUtil::findBy<&TextureOverride::_name>( _listTextureOverride, name );
             if ( pTexture != nullptr && pTexture->_assetPath.empty() == false )

@@ -178,7 +178,7 @@ namespace sw
         AnimationCrowdBucket( const AnimationCrowdBucket& )            = delete;
         AnimationCrowdBucket& operator=( const AnimationCrowdBucket& ) = delete;
 
-        /** @brief 군중 시계로 이번 프레임 시간을 정하고 포즈, 모델 공간, 팔레트를 만듭니다(워커). */
+        /** @brief 군중 시계로 이번 프레임 시간을 정하고 포즈와 모델 공간을 만듭니다(워커). */
         void evaluate( float64 clock );
         /** @brief 이번 프레임 멤버 수를 비웁니다. */
         void beginFrame();
@@ -209,7 +209,6 @@ namespace sw
         AnimationSkinAllocationKey getSkinSlotKey() const { return _skinSlot.getKey(); }
         const Pose&                getLocalPose() const { return _localPose; }
         const vector<float4x4>&    getModelSpaceTransforms() const { return _listModelSpace; }
-        const vector<float4x4>&    getSkinPalette() const { return _listSkinPalette; }
         /** @brief 섞기 묶음이면 true 입니다. */
         bool isBlend() const { return _nextClip != nullptr; }
         /** @brief 이번 프레임 멤버 중 보이는 수입니다(나눔, VAT 아님). */
@@ -220,8 +219,6 @@ namespace sw
         uint32 getPoseRevision() const { return _poseRevision; }
 
     private:
-        /** @brief 묶음이 그리는 메시의 역 바인드로 팔레트를 구합니다. */
-        void refreshSkinPalette();
         /** @brief 군중 시계 @p clock 에서 이 묶음의 클립 시간을 반환합니다(섞기 묶음이면 나가는 클립). */
         float32 computeTime( float64 clock ) const;
         /** @brief 섞기 묶음의 들어가는 클립 시간입니다(시작한 시각부터 같은 속도로 흐른다). 섞기 묶음이 아니면 0 입니다. */
@@ -241,7 +238,6 @@ namespace sw
         Pose                            _nextPose;
         Pose                            _scratchTrackPose;
         vector<float4x4>                _listModelSpace;
-        vector<float4x4>                _listSkinPalette;
         float64                         _idleStartTime;
         float64                         _variationSpan;   ///< 변형 한 구간의 시간 폭이다(클립 길이 / 구간 수)
         float64                         _blendStartClock; ///< 섞기 묶음이 생긴 군중 시계

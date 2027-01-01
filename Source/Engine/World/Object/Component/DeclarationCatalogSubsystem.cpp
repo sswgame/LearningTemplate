@@ -8,6 +8,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
@@ -15,11 +16,17 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/World/Object/Component/FlagCatalog.h"
-#include "Engine/World/Object/Component/TagCatalog.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -160,4 +167,158 @@ namespace sw
     {
         (void)scope.emplaceSubsystem<DeclarationCatalogSubsystem>();
     } );
+
+    /** @brief `<Tag name>` 입니다. */
+    REFLECT()
+    struct TagCatalogEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+    };
+
+    TagCatalog::TagCatalog()
+        : _listRow{}
+    {
+    }
+
+    bool TagCatalog::loadFromAsset( const AssetID& assetID )
+    {
+        _listRow.clear();
+        return DataDocumentUtil::loadAssetDocument( assetID, "Tags", *this, &TagCatalog::readRoot );
+    }
+
+    bool TagCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
+    {
+        _listRow.clear();
+        return DataDocumentUtil::loadDetachedDocument( xmlText, sourceName, "Tags", *this, &TagCatalog::readRoot );
+    }
+
+    bool TagCatalog::readRoot( const XMLNode& root, ValidationContext& context )
+    {
+        readChildren( root, kNoParent, context );
+        if ( context.hasError() )
+            _listRow.clear();
+        return context.hasError() == false;
+    }
+
+    void TagCatalog::readChildren( const XMLNode& node, uint32 parentIndex, ValidationContext& context )
+    {
+        const size_t firstSibling = _listRow.size();
+        for ( const XMLNode child : node.children() )
+        {
+            if ( child.isNamed( "Tag" ) == false )
+            {
+                context.addError( "TagCatalog.UnknownElement", "unknown element <%#> (only <Tag name=\"...\">)", child.getName() );
+                continue;
+            }
+            auto [params, bParamsRead] = XMLFields::readProperties<TagCatalogEntryParams>( child, context, nullptr, &XMLFields::isChildReadByCaller );
+            if ( bParamsRead == false )
+                continue;
+            if ( params._name.empty() || string_view( params._name ).find( '.' ) != string_view::npos )
+            {
+                context.addError( "TagCatalog.NameInvalid", "<Tag name=\"%#\"> needs a name without '.' - nest <Tag> elements for the hierarchy", params._name.c_str() );
+                continue;
+            }
+            bool bDuplicate = false;
+            for ( size_t index = firstSibling; index < _listRow.size(); ++index )
+            {
+                bDuplicate = bDuplicate || ( _listRow[index]._parentIndex == parentIndex && StringUtil::equals( string_view( _listRow[index]._name ), string_view( params._name ), TextCase::IgnoreCase ) );
+            }
+            if ( bDuplicate )
+            {
+                context.addError( "TagCatalog.NameDuplicate", "<Tag name=\"%#\"> is listed twice under the same parent", params._name.c_str() );
+                continue;
+            }
+            const uint32 rowIndex = static_cast<uint32>( _listRow.size() );
+            _listRow.push_back( Row{ parentIndex, std::move( params._name ) } );
+            readChildren( child, rowIndex, context );
+        }
+    }
+
+    bool TagCatalog::declareAll( string_view sourceName, vector<TagID>* pOutListAdded ) const
+    {
+        vector<TagID> listDeclared;
+        listDeclared.reserve( _listRow.size() );
+        for ( const Row& row : _listRow )
+        {
+            const TagID                          parent   = row._parentIndex == kNoParent ? TagID{} : listDeclared[row._parentIndex];
+            const expected<TagID::DeclareResult> declared = TagRegistry::declare( parent, row._name );
+            if ( declared.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "TagCatalog.DeclareFailed", "%#: tag '%#' could not be declared: %#", sourceName, row._name, declared.error() );
+                return false;
+            }
+            if ( pOutListAdded != nullptr && declared->_bAdded )
+                pOutListAdded->push_back( declared->_name );
+            listDeclared.push_back( declared->_name );
+        }
+        return true;
+    }
+
+    /** @brief 태그 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
+    SW_ASSET_TYPE( TagCatalog, AssetTypeDesc::makePackData( DeclarationCatalogSubsystem::kTagTableFile._pType, AssetTypeLoader::of<TagCatalog>() ) );
+
+    FlagCatalog::FlagCatalog()
+        : _listEntry{}
+    {
+    }
+
+    bool FlagCatalog::loadFromAsset( const AssetID& assetID )
+    {
+        _listEntry.clear();
+        return DataDocumentUtil::loadAssetDocument( assetID, "Flags", *this, &FlagCatalog::readRoot );
+    }
+
+    bool FlagCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
+    {
+        _listEntry.clear();
+        return DataDocumentUtil::loadDetachedDocument( xmlText, sourceName, "Flags", *this, &FlagCatalog::readRoot );
+    }
+
+    bool FlagCatalog::readRoot( const XMLNode& root, ValidationContext& context )
+    {
+        for ( const XMLNode child : root.children() )
+        {
+            if ( child.isNamed( "Flag" ) == false )
+            {
+                context.addError( "FlagCatalog.UnknownElement", "unknown element <%#> (only <Flag name=\"...\">)", child.getName() );
+                continue;
+            }
+            auto [params, bParamsRead] = XMLFields::readProperties<FlagCatalogEntryParams>( child, context );
+            if ( bParamsRead == false )
+                continue;
+            const hashed_string name = params._name;
+            if ( name.empty() || VectorUtil::addUniqueBy<&FlagCatalogEntryParams::_name>( _listEntry, FlagCatalogEntryParams{ params } ) == false )
+            {
+                context.addError( "FlagCatalog.NameInvalid", "<Flag name=\"%#\"> is empty or listed twice", name.c_str() );
+                continue;
+            }
+        }
+        if ( context.hasError() )
+            _listEntry.clear();
+        return context.hasError() == false;
+    }
+
+    bool FlagCatalog::declareAll( string_view sourceName, vector<FlagName>* pOutListAdded ) const
+    {
+        for ( const FlagCatalogEntryParams& entry : _listEntry )
+        {
+            const expected<FlagName::DeclareResult> declared = FlagRegistry::declare( entry._name, entry._lifetime, entry._scope );
+            if ( declared.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "FlagCatalog.DeclareFailed", "%#: flag '%#' could not be declared: %#", sourceName, entry._name.c_str(), declared.error() );
+                return false;
+            }
+            if ( pOutListAdded != nullptr && declared->_bAdded )
+                pOutListAdded->push_back( declared->_name );
+        }
+        return true;
+    }
+
+    /** @brief 플래그 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
+    SW_ASSET_TYPE( FlagCatalog, AssetTypeDesc::makePackData( DeclarationCatalogSubsystem::kFlagTableFile._pType, AssetTypeLoader::of<FlagCatalog>() ) );
 } // namespace sw
+
+#include "DeclarationCatalogSubsystem.cpp.gen.inl"

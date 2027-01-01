@@ -73,7 +73,6 @@ namespace sw::editor
 
         RagdollPreviewPanel();
 
-        const utf8* getPanelTitle() const override { return "Ragdoll Preview"; }
         /** @brief 지난 그리기에 세운 셰이프 크기 손잡이 수입니다(감시 값 `Editor.RagdollShapeHandleCount`). */
         uint32 getShapeHandleCount() const { return static_cast<uint32>( _listShapeHandle.size() ); }
 
@@ -122,7 +121,7 @@ namespace sw::editor
         uint8                                                _bHandleCapturing;  ///< 손잡이가 마우스를 가져갔다 — 다음 그리기의 궤도 카메라를 막는다
     };
 
-    SW_EDITOR_PANEL( RagdollPreviewPanel, RagdollPreviewPanel::kPanelID, EditorPanelCategory::Tool, RagdollPreview );
+    SW_EDITOR_PANEL( RagdollPreviewPanel, "Ragdoll Preview", "Edits ragdoll bodies and joints and simulates them", EditorPanelCategory::Physics, 250, SW_EDITOR_ICON_NAME( "Rig" ) );
     SW_AUTOMATION_PANEL_WATCH( editorRagdollPreviewDocumentBodies, "Editor.RagdollPreviewDocumentBodies",
                                "Bodies of the physics asset open in the Ragdoll Preview panel (fails while the panel is closed or the asset was not read)",
                                RagdollPreviewPanel, &RagdollPreviewPanel::tryGetDocumentBodyCount, Simulation );

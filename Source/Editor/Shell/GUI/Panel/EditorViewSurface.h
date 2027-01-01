@@ -31,12 +31,19 @@ namespace sw::editor
         static void* getTextureID( EditorViewType type );
         /** @brief 뷰 @p type 의 렌더 타깃을 @p width x @p height 로 맞추라고 보냅니다 — 이 UI 프레임 뒤 게임 틱 시작에 적용된다(`EditorUICommandQueueSubsystem`). 1 픽셀 차이는 무시한다(`EditorViewRect::needsResize`). */
         static void fitTargetSize( EditorViewType type, uint32 width, uint32 height );
+        /**
+         * @brief 미리보기 타깃 @p targetID(`EditorRenderViewSubsystem::allocatePreviewTarget`)를 그 크기로 맞추라고 보내고, 지금 그릴 텍스처 id 를 돌려줍니다. 아직 없으면 nullptr 입니다.
+         * @details 타깃은 게임 스레드가 만든다. 크기가 다르거나 없으면 명령을 보내고 다음 UI 프레임부터 받은 값을 읽는다(같은 크기를 두 번 보내도 적용 쪽이 견준다).
+         */
+        [[nodiscard]] static void* fitPreviewTarget( uint32 targetID, uint32 width, uint32 height );
         /** @brief 이번 프레임에 뷰 @p type 를 그렸고 이미지 왼쪽 위가 주 창 클라이언트 픽셀 @p imageClientPosition 에 놓였다고 알립니다(호스트가 포인터를 뷰 픽셀로 옮긴다). */
         static void markDrawn( EditorViewType type, const float2& imageClientPosition );
         /** @brief 이번 UI 프레임에 뷰 @p type 를 그렸으면 true 입니다(그 패널 탭이 앞에 있다). */
         static bool wasViewDrawn( EditorViewType type );
         /** @brief 마지막으로 넘긴 UI 프레임에서 셸이 호스트에 뷰 @p type 의 렌더 타깃을 알렸으면 true 입니다(`ImGuiEditor::getSceneViewport` · `getGameViewport` 와 같은 판정, 타깃이 있어야 한다). */
         static bool isViewRequested( EditorViewType type );
+        /** @brief 씬 뷰가 주 시점이면(게임 뷰의 렌더 타깃을 알리지 않았으면) true 입니다. `FrameViewports::isSceneViewMain` 의 UI 쪽 판정이다 — 가림 타일 · 패스 사본은 주 시점 것이다. */
+        static bool isSceneViewMain() { return isViewRequested( EditorViewType::Game ) == false; }
         /** @brief 게임 뷰 패널의 초점 · 마우스 올림을 알립니다(게임 입력이 이 값을 본다). */
         static void setGameViewInput( bool bFocused, bool bHovered );
         /** @brief 게임 뷰 패널에 초점이 있으면 true 입니다. */

@@ -390,12 +390,6 @@ namespace sw
         _session.send( snapshot, isMatchEnded() );
     }
 
-    optional<int32> MechArenaGameModeComponent::findNetSnapshotTick() const
-    {
-        const MechArenaSnapshot* const pSnapshot = _session.findRemote();
-        return pSnapshot != nullptr ? optional<int32>( static_cast<int32>( pSnapshot->_tick ) ) : nullopt;
-    }
-
     void MechArenaGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( kMechArenaGameModeStateFormat );

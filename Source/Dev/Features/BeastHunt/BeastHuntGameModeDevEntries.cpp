@@ -20,6 +20,8 @@ namespace sw
         constexpr PrivateField<&BeastHuntGameModeComponent::_encounter> kBeastHuntField<struct Encounter>{};
         template <>
         constexpr PrivateField<&BeastHuntGameModeComponent::_camp> kBeastHuntField<struct Camp>{};
+        template <>
+        constexpr PrivateField<&BeastHuntCamp::_huntCount> kBeastHuntField<struct HuntCount>{};
     } // namespace
 
     /**
@@ -166,7 +168,7 @@ namespace sw
                 return false;
             const bool bInRange = 0 <= season && season < static_cast<int32>( getCatalog()->getSeasons().size() );
             if ( bInRange )
-                kBeastHuntField<Camp>.edit( getTarget() ).setHuntCount( season );
+                kBeastHuntField<HuntCount>.edit( kBeastHuntField<Camp>.edit( getTarget() ) ) = season;
             return bInRange;
         }
         FUNCTION( Watch = "BeastHunt.Potions", Tooltip = "Potions left" )

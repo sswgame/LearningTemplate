@@ -27,7 +27,10 @@ namespace sw
         };
 
         mutex                  _mutex;
-        IRHIDevice* _pDevice   SW_GUARDED_BY( _mutex ); ///< `shutdown` 이 null 로 만든다 — 그 뒤의 콜백은 읽지 않는다
+        uint8 _bHasLatest      SW_GUARDED_BY( _mutex ){ SW_FALSE };
+        uint8 _bFresh          SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `_latest` 를 아직 아무도 가져가지 않았다
+        uint8 _bSignalPending  SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 칸이 모두 `Blocked` 라 복사 없는 완료 통지를 걸어 두었다
+        IRHIDevice* _pDevice   SW_GUARDED_BY( _mutex );             ///< `shutdown` 이 null 로 만든다 — 그 뒤의 콜백은 읽지 않는다
         RHIBufferHandle        _arrBuffer[kSlotCount] SW_GUARDED_BY( _mutex ){};
         uint64                 _arrTag[kSlotCount] SW_GUARDED_BY( _mutex ){};
         const uint32           _sizeBytes;
@@ -35,9 +38,6 @@ namespace sw
         vector<uint8> _latest  SW_GUARDED_BY( _mutex ){};                           ///< 가장 최근에 도착한 내용
         vector<uint8> _scratch SW_GUARDED_BY( _mutex ){};                           ///< 읽는 그릇 — 성공하면 `_latest` 와 맞바꾼다
         uint64 _latestTag      SW_GUARDED_BY( _mutex ){ 0 };
-        uint8 _bHasLatest      SW_GUARDED_BY( _mutex ){ SW_FALSE };
-        uint8 _bFresh          SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `_latest` 를 아직 아무도 가져가지 않았다
-        uint8 _bSignalPending  SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 칸이 모두 `Blocked` 라 복사 없는 완료 통지를 걸어 두었다
         /** @brief 만든 버퍼로 상태를 세웁니다 — 크기는 이 뒤로 바뀌지 않고(const), 장치 · 버퍼는 `shutdown` 이 잠금 아래에서 비운다. */
         State( IRHIDevice* pDevice, uint32 sizeBytes, const RHIBufferHandle ( &arrBuffer )[kSlotCount] )
             : _mutex{}

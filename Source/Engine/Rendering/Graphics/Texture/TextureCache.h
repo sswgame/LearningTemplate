@@ -16,7 +16,6 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/IRenderTargetDeclarationSink.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Data/Asset/Image/TextureMipLayout.h"
 #include "Engine/Rendering/Graphics/Texture/TextureLoadOperation.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -31,6 +30,16 @@ namespace sw
     class IRHIDevice;
     class Texture2D;
     class TextureLayerBakeQueue; // TextureLayerBakeRequest.h — 굽기를 맡기거나 그리는 쪽만 include 한다
+
+    /** @brief 밉 올리기 대기 줄의 원소입니다 — 바이트를 쥘 칸이 없다(읽는 쪽이 꺼낼 때 범위로 읽는다). */
+    struct TextureMipRequest
+    {
+        string _key;
+        uint32 _firstMip{ 0 };
+        uint32 _mipCount{ 0 };
+        /// 읽기 차례 · IO 우선순위(`TextureCache::updateStreaming` 이 줄을 정렬할 때 그 프레임의 알림으로 적는다 — 알림이 없으면 `Lowest`). 셀 로드와 같은 값이다
+        Priority _priority{ Priority::Lowest };
+    };
 
     /**
      * @class TextureCache

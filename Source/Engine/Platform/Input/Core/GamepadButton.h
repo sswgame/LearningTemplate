@@ -100,7 +100,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Tooltip = "Trigger the effect goes to" )
+        PROPERTY( Required, InheritKey, Tooltip = "Trigger the effect goes to" )
         GamepadTrigger _trigger{ GamepadTrigger::Right }; ///< 줄마다 적는다 — 카탈로그 상속이 이 값으로 줄을 맞춘다
     };
 } // namespace sw

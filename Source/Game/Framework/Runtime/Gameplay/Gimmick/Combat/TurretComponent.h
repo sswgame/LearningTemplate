@@ -152,11 +152,11 @@ namespace sw
         TagContainer _targetTags{};
         PROPERTY( Category = "Turret", DisplayName = "Range", Min = 0.0, Units = m )
         float32 _range{ 15.0f };
-        PROPERTY( Category = "Turret", DisplayName = "View Angle", Min = 0.0, Tooltip = "Half angle it can see, 0 sees all around" )
+        PROPERTY( Category = "Turret", DisplayName = "View Angle", Min = 0.0, Tooltip = "Half angle it can see, 0 sees all around", Meta = "Shape=Sector, ShapeRange=_range" )
         Radians _viewAngle{};
         PROPERTY( Category = "Turret", DisplayName = "Turn Speed", Min = 0.0, Units = "rad/s" )
         float32 _turnSpeed{ MathUtil::kPi };
-        PROPERTY( Category = "Turret", DisplayName = "Aim Tolerance", Min = 0.0 )
+        PROPERTY( Category = "Turret", DisplayName = "Aim Tolerance", Min = 0.0, Meta = "Shape=None" )
         Radians _aimTolerance{ Radians::fromDegrees( 5.0f ) };
         PROPERTY( Category = "Turret", DisplayName = "Fire Interval", Min = 0.01, Units = s )
         Duration _fireInterval{ Duration::fromMilliseconds( 500 ) };
@@ -166,18 +166,18 @@ namespace sw
         float32 _projectileSpeed{ 0.0f };
         PROPERTY( Category = "Turret", DisplayName = "Projectile Gravity Scale", Min = 0.0, Tooltip = "Scene gravity multiplier on the flying shot; above 0 the turret aims along an arc" )
         float32 _projectileGravityScale{ 0.0f };
-        PROPERTY( Category = "Turret", DisplayName = "Hit Radius", Min = 0.01, Tooltip = "A flying shot hits a target within this distance of its origin", Units = m )
+        PROPERTY( Category = "Turret", DisplayName = "Hit Radius", Min = 0.01, Tooltip = "A flying shot hits a target within this distance of its origin", Units = m, Meta = "Shape=None" )
         float32 _hitRadius{ 0.6f };
         PROPERTY( Category = "Turret", DisplayName = "Shot Tags", Tooltip = "Tags of the flying shot; surface reaction rows select by them" )
         TagContainer _shotTags{};
         PROPERTY( Category = "Turret", DisplayName = "Projectile Density", Min = 0.01, Tooltip = "Density of the flying shot (water = 1); decides whether it floats" )
         float32 _projectileDensity{ 7.8f };
-        PROPERTY( Category = "Turret", DisplayName = "Blast Radius", Min = 0.0, Tooltip = "A flying shot that ends on a hit damages targets within this radius and clears smoke there", Units = m )
+        PROPERTY( Category = "Turret", DisplayName = "Blast Radius", Min = 0.0, Tooltip = "A flying shot that ends on a hit damages targets within this radius and clears smoke there", Units = m, Meta = "Shape=None" )
         float32 _projectileBlastRadius{ 0.0f };
         PROPERTY( Category = "Turret", DisplayName = "Blast Wind Speed", Min = 0.0, Units = "m/s",
                   Tooltip = "Outward speed the shot's blast gives effects, cloth, rigid bodies and characters within the radius (0 = none)" )
         float32 _projectileBlastWindSpeed{ 0.0f };
-        PROPERTY( Category = "Turret", DisplayName = "Recover Radius", Min = 0.0, Tooltip = "recoverStuck picks up stuck shots within this radius", Units = m )
+        PROPERTY( Category = "Turret", DisplayName = "Recover Radius", Min = 0.0, Tooltip = "recoverStuck picks up stuck shots within this radius", Units = m, Meta = "Shape=Sphere" )
         float32 _recoverRadius{ 3.0f };
         PROPERTY( Category = "Turret", DisplayName = "Fire Forward", Tooltip = "Fire along the forward axis every interval instead of at tagged targets" )
         uint8 _bFireForward : 1;

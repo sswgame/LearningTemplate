@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 자동화가 부르지 않던 에디터 개발 명령을 한 번씩 부른다. 디버그 그리기 시연, 없는 태그 고르기(0 개), 입력 녹화 시작 · 멈춤(파일을 쓴다).
+  에디터 시나리오 — 자동화가 부르지 않던 에디터 개발 명령을 한 번씩 부른다. 디버그 그리기 시연과 그 분류를 장면에 가려지게 하기, 없는 태그 고르기(0 개), 입력 녹화 시작 · 멈춤(파일을 쓴다).
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/dev_commands.scenario.xml -unattended
 -->
 <Scenario name="editor.dev_commands" fixedDelta="0.0166667" timeoutFrames="200" startAfter="Immediately" input="exclusive">
@@ -8,7 +8,9 @@
 	<!-- 쉬는 에디터에는 임포트가 없다 -->
 	<WaitUntil watch="Editor.AssetImportBusy" equals="0" timeoutWall="30"/>
 	<DevCommand line="debugdraw.demo 1"/>
+	<DevCommand line="debugdraw.occlusion Demo on"/>
 	<EditorWaitStable/>
+	<DevCommand line="debugdraw.occlusion Demo off"/>
 	<DevCommand line="select.tag Automation.NoSuchTag"/>
 	<WaitUntil watch="Editor.SelectionCount" equals="0" timeoutFrames="10"/>
 	<EditorWaitStable/>

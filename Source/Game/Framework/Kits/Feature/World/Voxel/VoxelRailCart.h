@@ -40,9 +40,11 @@ namespace sw
      * @brief 월드의 수레 하나입니다. 위치는 레일 칸의 바닥 가운데 사이를 잇는 선분 위입니다.
      * @details shortcut: 수레는 월드에 하나이고 서로 부딪치지 않는다, 여럿이 필요해지면 목록으로 바꾼다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API VoxelRailCart
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr StateFormatDesc kStateFormat{ "VXRC" };
         static constexpr float32         kHalfWidth = 0.45f;
         static constexpr float32         kHeight    = 0.7f;

@@ -37,7 +37,8 @@ SW_TEST_CASE( RetargetProfileEditModelTest, SetterNotifiesOnceAndUndoTextDoesNot
 /** @brief [RetargetProfileEditModelTest] 되돌리기 글은 프로필을 되돌리고 바뀐 횟수를 올린다(창이 그것으로 칸을 다시 맞춘다). 읽지 못한 글은 프로필 · 횟수를 그대로 두고 상태 줄에 알린다 */
 SW_TEST_CASE( RetargetProfileEditModelTest, UndoTextRestoresTheProfileOrKeepsIt )
 {
-    SW_EXPECT_LOG( "XMLFields.EmptyList" );
+    SW_EXPECT_LOG( "Xml.ParseError" );
+    SW_EXPECT_LOG( "Xml.ParseFailed" );
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     RetargetProfileEditModel   model;
     model.setDocumentEditRecorder( recorder );
@@ -49,13 +50,31 @@ SW_TEST_CASE( RetargetProfileEditModelTest, UndoTextRestoresTheProfileOrKeepsIt 
     SW_EXPECT_FALSE( model.getProfile().shouldMapSameNames() == bMapSameNames );
     SW_EXPECT_EQUAL( loadCount + 1, model.getLoadCount() );
 
-    RetargetProfile unreadable; // 본 목록이 빈 사슬은 다시 읽을 때 오류다
-    unreadable.addChain( RetargetChain{ hashed_string( "Empty" ), {}, {}, false } );
     SW_EXPECT_TRUE( model.getStatus().empty() );
-    SW_EXPECT_FALSE( model.applyText( unreadable.toXML() ) );
+    SW_EXPECT_FALSE( model.applyText( "<RetargetProfile" ) );
     SW_EXPECT_FALSE( model.getStatus().empty() );
     SW_EXPECT_EQUAL( loadCount + 1, model.getLoadCount() );
     SW_EXPECT_EQUAL( before, model.captureText() );
+}
+
+/** @brief [RetargetProfileEditModelTest] 파일 읽기가 거절할 편집 중 상태(본 없는 사슬 · 반만 고른 루트 짝)도 되돌리기가 돌려준다 */
+SW_TEST_CASE( RetargetProfileEditModelTest, UndoTextRestoresAnUnfinishedProfile )
+{
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
+    RetargetProfileEditModel   model;
+    model.setDocumentEditRecorder( recorder );
+    vector<RetargetChain> listChain;
+    listChain.push_back( RetargetChain{ hashed_string( "Spine" ), {}, {}, false } );
+    model.setChains( std::move( listChain ) );
+    model.setRootAndPelvis( hashed_string( "root" ), hashed_string{}, hashed_string{}, hashed_string{} );
+    const string unfinished = model.captureText();
+
+    model.setChains( {} );
+    model.setRootAndPelvis( hashed_string{}, hashed_string{}, hashed_string{}, hashed_string{} );
+    SW_REQUIRE_TRUE( model.applyText( unfinished ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, model.getProfile().getChains().size() );
+    SW_EXPECT_TRUE( model.getProfile().getSourceRoot() == hashed_string( "root" ) );
+    SW_EXPECT_EQUAL( unfinished, model.captureText() );
 }
 
 /** @brief [RetargetProfileEditModelTest] 목표 자세 끌기는 끄는 동안 알림이 여러 번 와도 놓을 때 되돌리기 한 단계다(상호작용 구간 — `EditSnapshotHistory::bindBaseline`) */

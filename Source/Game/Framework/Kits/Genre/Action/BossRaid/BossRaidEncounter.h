@@ -242,9 +242,6 @@ namespace sw
         float32 computePartDamage() const;
 
         // ---- 시나리오 · 확인용 ----
-        /** @brief 판이 열린 뒤 흐른 시간을 바꿉니다(광폭화 앞으로 옮긴다). */
-        void setElapsed( float32 seconds ) { _elapsed = seconds; }
-        void fillSummonGauge();
         /** @brief 공격대원 @p index 를 다치게 합니다. 전투 중이 아니거나 이미 쓰러졌으면 false 입니다. */
         [[nodiscard]] bool hurtMember( int32 index, float32 damage );
         /** @brief 보스 체력을 기믹 @p gimmickID 의 선으로 깎아 다음 걸음에 열리게 합니다(사이의 기믹은 건너뛴다). 이미 지난 기믹이면 false 입니다. */

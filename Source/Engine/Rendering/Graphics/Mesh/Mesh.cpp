@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/scoped_lock.h"
 #include "Core/Hash/Hash.h"
@@ -185,24 +186,56 @@ namespace sw
         {
             table._listVertexToWelded.push_back( welder.weld( vertex.getPosition() ) );
         }
+        table.collectMorphFirstDeltas( welder.getPointCount(), listMorphTarget );
+        return table;
+    }
+
+    void MeshWeldTable::collectMorphFirstDeltas( uint32 weldedCount, const vector<MeshMorphTarget>& listMorphTarget )
+    {
         vector<uint8> listReached; // 형상 정점마다 이 타깃의 차이가 이미 닿았는가
-        table._listMorphFirstDelta.resize( listMorphTarget.size() );
+        _listMorphFirstDelta.assign( listMorphTarget.size(), vector<uint32>{} );
         for ( size_t targetIndex = 0; targetIndex < listMorphTarget.size(); ++targetIndex )
         {
             const vector<MeshMorphTarget::Delta>& listDelta = listMorphTarget[targetIndex]._listDelta;
-            listReached.assign( welder.getPointCount(), SW_FALSE );
+            listReached.assign( weldedCount, SW_FALSE );
             for ( size_t deltaIndex = 0; deltaIndex < listDelta.size(); ++deltaIndex )
             {
-                if ( listDelta[deltaIndex]._vertexIndex >= listVertex.size() )
+                if ( listDelta[deltaIndex]._vertexIndex >= _listVertexToWelded.size() )
                     continue; // 쓰는 파일의 틀린 번호는 읽기가 거절한다
-                uint8& reached = listReached[table._listVertexToWelded[listDelta[deltaIndex]._vertexIndex]];
+                uint8& reached = listReached[_listVertexToWelded[listDelta[deltaIndex]._vertexIndex]];
                 if ( reached == SW_TRUE )
                     continue;
                 reached = SW_TRUE;
-                table._listMorphFirstDelta[targetIndex].push_back( static_cast<uint32>( deltaIndex ) );
+                _listMorphFirstDelta[targetIndex].push_back( static_cast<uint32>( deltaIndex ) );
             }
         }
-        return table;
+    }
+
+    void Mesh::inheritWeldTable( const Mesh& source, const vector<uint32>& listNewIndex )
+    {
+        _weldTable                             = MeshWeldTable{};
+        const vector<uint32>& listSourceWelded = source._weldTable._listVertexToWelded;
+        if ( listSourceWelded.empty() )
+            return;
+        SW_ASSERT( listNewIndex.size() == listSourceWelded.size() );
+        vector<uint32> listVertexToWelded( getVertexCount(), constant::InvalidIndex::kUint32 );
+        for ( size_t sourceVertex = 0; sourceVertex < listNewIndex.size(); ++sourceVertex )
+        {
+            if ( listNewIndex[sourceVertex] != constant::InvalidIndex::kUint32 )
+                listVertexToWelded[listNewIndex[sourceVertex]] = listSourceWelded[sourceVertex];
+        }
+        // 번호를 이 메시의 정점 순서로 처음 나온 차례로 다시 매긴다(`weldMesh` 가 그 순서에 기댄다). 원본 형상 번호는 원본 정점 수보다 작다.
+        vector<uint32> listRenumber( listSourceWelded.size(), constant::InvalidIndex::kUint32 );
+        uint32         weldedCount = 0;
+        for ( uint32& welded : listVertexToWelded )
+        {
+            SW_ASSERT( welded != constant::InvalidIndex::kUint32 ); // 이 메시의 정점은 모두 원본에서 왔다
+            if ( listRenumber[welded] == constant::InvalidIndex::kUint32 )
+                listRenumber[welded] = weldedCount++;
+            welded = listRenumber[welded];
+        }
+        _weldTable._listVertexToWelded = std::move( listVertexToWelded );
+        _weldTable.collectMorphFirstDeltas( weldedCount, _listMorphTarget );
     }
 
     Mesh::CPUVertices::CPUVertices( MeshCPUAccess access, AssetID sourceAsset ) noexcept
@@ -370,9 +403,12 @@ namespace sw
     {
         static constexpr const utf8* kName = "Mesh.updateDynamicVertices";
 
-        TaskGroupHandle _taskGroup{};
-        UpdateInput     _input{};
-        atomic<uint8>   _bRunning{ SW_FALSE }; ///< 넘긴 갱신이 아직 벌을 바꾸지 않았다. 워커가 맨 끝에 내린다
+        TaskGroupHandle                 _taskGroup{};
+        shared_ptr<MeshDynamicVertices> _pTarget{};             ///< 정점을 채워 넘긴 벌. 워커가 탄젠트 · 경계를 구해 지금 벌로 끼운다
+        const vector<uint32>*           _pListIndex{ nullptr }; ///< 첫 기하의 인덱스. 동적이 된 뒤 바뀌지 않으므로 빌려 읽는다
+        MeshTangentBuilder::Scratch     _tangentScratch{};
+        uint8                           _bComputeTangents{ SW_FALSE };
+        atomic<uint8>                   _bRunning{ SW_FALSE }; ///< 넘긴 갱신이 아직 벌을 바꾸지 않았다. 워커가 맨 끝에 내린다
     };
 
     Mesh::DynamicGeometry::DynamicGeometry() = default;
@@ -399,10 +435,13 @@ namespace sw
         _bActive   = SW_TRUE;
     }
 
-    void Mesh::DynamicGeometry::launchUpdate( UpdateInput&& input )
+    void Mesh::DynamicGeometry::launchUpdate( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex, const bool bComputeTangents )
     {
-        wait(); // 앞 갱신이 벌과 정점 순서를 쓴다
-        _job->_input = std::move( input );
+        wait(); // 앞 갱신이 벌과 작업 목록을 쓴다
+        _job->_pTarget              = _verticesPool.allocate();
+        _job->_pTarget->_listVertex = listVertex;
+        _job->_pListIndex           = &listIndex;
+        _job->_bComputeTangents     = bComputeTangents ? SW_TRUE : SW_FALSE;
         _job->_bRunning.store( SW_TRUE, std::memory_order_relaxed ); // 제출이 앞 쓰기를 워커에 보인다
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
@@ -418,22 +457,24 @@ namespace sw
         runUpdate(); // 작업 풀이 없거나(도구 · 테스트) 내려가는 중이다
     }
 
-    void Mesh::DynamicGeometry::applyUpdate( UpdateInput&& input )
+    void Mesh::DynamicGeometry::updatePositions( const vector<float3>& listPosition, const float4x4& sourceToMesh )
     {
-        wait(); // 앞 갱신이 벌과 정점 순서를 쓴다
-        _job->_input = std::move( input );
-        runUpdate();
+        wait(); // 앞 갱신이 벌을 쓴다
+        const shared_ptr<MeshDynamicVertices> pVertices = _verticesPool.allocate();
+        // 경계만은 CPU 가 구한다 — 게임 스레드의 컬링 · LOD · 레이 피킹이 같은 프레임에 읽는다(`Mesh::setDynamicPositions`).
+        pVertices->_bounds             = MeshBounds::compute( listPosition, sourceToMesh );
+        pVertices->_listSourcePosition = listPosition;
+        pVertices->_sourceToMesh       = sourceToMesh;
+        _pVertices                     = pVertices;
     }
 
     void Mesh::DynamicGeometry::runUpdate()
     {
-        UpdateInput input = std::move( _job->_input );
-        if ( input._bComputeTangents == SW_TRUE )
-            MeshTangentBuilder::computeTangentsAndReuseOrder( input._listVertex, *input._pListIndex, _listVertexOrder );
-        // 경계만은 CPU 가 구한다 — 게임 스레드의 컬링 · LOD · 레이 피킹이 같은 프레임에 읽는다(`Mesh::setDynamicPositions`).
-        const bool       bSource = input._listSourcePosition.empty() == false;
-        const MeshBounds bounds  = bSource ? MeshBounds::compute( input._listSourcePosition, input._sourceToMesh ) : MeshBounds::compute( input._listVertex );
-        _pVertices               = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ std::move( input._listVertex ), bounds, std::move( input._listSourcePosition ), input._sourceToMesh } );
+        MeshDynamicVertices& vertices = *_job->_pTarget;
+        if ( _job->_bComputeTangents == SW_TRUE )
+            MeshTangentBuilder::computeTangentsAndReuseOrder( vertices._listVertex, *_job->_pListIndex, _job->_tangentScratch );
+        vertices._bounds = MeshBounds::compute( vertices._listVertex );
+        _pVertices       = std::move( _job->_pTarget );
         _job->_bRunning.store( SW_FALSE, std::memory_order_release ); // 맨 끝이다. 이 뒤로 메시를 만지지 않는다
     }
 
@@ -599,7 +640,7 @@ namespace sw
         return setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
     }
 
-    bool Mesh::setDynamicVertices( vector<MeshVertex>&& listVertex, vector<uint32>&& listFirstIndex )
+    bool Mesh::setDynamicVertices( const vector<MeshVertex>& listVertex, vector<uint32>&& listFirstIndex )
     {
         const bool bFirst = isDynamic() == false;
         // 위상은 첫 호출이 정한다 — 인덱스를 주지 않으면 삼각형 목록이다. 뒤 갱신은 정점 수만 본다.
@@ -615,25 +656,29 @@ namespace sw
         if ( bFirst )
         {
             // LOD 0 정점 · 인덱스는 여기서 한 번 만들고 다시 바꾸지 않는다 — 렌더 스레드가 읽는 값이다.
-            if ( bIndexed )
-                (void)setGeometry( std::move( listVertex ), std::move( listFirstIndex ) ); // 위에서 검사한 인덱스라 지지 않는다
+            // 탄젠트 방향은 모프 컴퓨트가 다시 구하므로, 손잡이 · 이음매 표시(w, 채우지 않은 정점은 0)를 받은 메시는 구하지 않는다.
+            const bool bTangentGiven = bIndexed && _bGPUNormalRebuild != SW_FALSE && VectorUtil::allOf( listVertex, []( const MeshVertex& vertex )
+            { return vertex._arrTangent[3] != 0.0f; } );
+            if ( bTangentGiven )
+                (void)setGeometryWithTangents( vector<MeshVertex>( listVertex ), std::move( listFirstIndex ) ); // 위에서 검사한 인덱스라 지지 않는다
+            else if ( bIndexed )
+                (void)setGeometry( vector<MeshVertex>( listVertex ), std::move( listFirstIndex ) ); // 위에서 검사한 인덱스라 지지 않는다
             else
-                setVertices( std::move( listVertex ) );
+                setVertices( vector<MeshVertex>( listVertex ) );
             _dynamic.start( _cpuVertices.getVertices(), _bounds );
             return true;
         }
-        const uint8 bComputeTangents = _bGPUNormalRebuild == SW_FALSE ? SW_TRUE : SW_FALSE;
-        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ std::move( listVertex ), {}, {}, &_listIndex, bComputeTangents } );
+        _dynamic.launchUpdate( listVertex, _listIndex, _bGPUNormalRebuild == SW_FALSE );
         return true;
     }
 
-    bool Mesh::setDynamicPositions( vector<float3>&& listPosition, const float4x4& positionToMesh )
+    bool Mesh::setDynamicPositions( const vector<float3>& listPosition, const float4x4& positionToMesh )
     {
         // 노멀을 GPU 가 구하지 않는 동적 메시는 정점 풀의 정점을 그대로 그린다 — 위치만 받으면 옛 모양이 그려진다.
         const bool bRefused = isGPUNormalRebuild() == false || listPosition.empty() || getVertexCount() % listPosition.size() != 0;
         if ( bRefused )
             return false;
-        _dynamic.applyUpdate( DynamicGeometry::UpdateInput{ {}, std::move( listPosition ), positionToMesh, &_listIndex, SW_FALSE } );
+        _dynamic.updatePositions( listPosition, positionToMesh );
         return true;
     }
 
@@ -912,6 +957,8 @@ namespace sw
                 return false;
             }
         }
+        if ( listSection.empty() == false )
+            discardUpload(); // 깊이 전용 인덱스는 구간 안에서만 순서를 바꾼 것이다 — 새 경계로 다시 짓는다
         _listSection = std::move( listSection );
         return true;
     }
@@ -953,6 +1000,7 @@ namespace sw
 
     void Mesh::setVertexAnimation( shared_ptr<const MeshVertexAnimation> animation )
     {
+        _renderData->releaseBuffers(); // 깊이 전용 인덱스가 정점 애니메이션이 있는지에 달린다
         _vertexAnimation = std::move( animation );
         _contentID       = IdentityToken::make();
     }
@@ -960,7 +1008,19 @@ namespace sw
     void Mesh::setGPUMorphEnabled( bool bEnabled )
     {
         // CPU 정점을 놓은 메시는 모프 풀에 휴지 자세를 올릴 수 없다 — 오류를 남기고 꺼 둔다.
-        _bGPUMorph = bEnabled && _cpuVertices.tryRetainFor( "GPU morphing" ) ? SW_TRUE : SW_FALSE;
+        const uint8 value = bEnabled && _cpuVertices.tryRetainFor( "GPU morphing" ) ? SW_TRUE : SW_FALSE;
+        if ( value == _bGPUMorph )
+            return;
+        discardUpload(); // GPU 가 옮기는 정점은 깊이 전용 인덱스에서 합치지 않는다 — 다시 짓는다
+        _bGPUMorph = value;
+    }
+
+    void Mesh::discardUpload()
+    {
+        if ( _renderData->isRHIValid() == false )
+            return;
+        _renderData->releaseBuffers();
+        _contentID = IdentityToken::make();
     }
 
     void Mesh::enableGPUNormalRebuild()

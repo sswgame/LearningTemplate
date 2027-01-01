@@ -17,6 +17,12 @@ namespace sw
         return FileUtil::isRegularFile( path );
     }
 
+    optional<uint64> DiskContentFileSource::findFileSize( const DiskPath& path ) const
+    {
+        FileStat stat{};
+        return FileUtil::tryGetFileStat( path, stat ) ? optional<uint64>{ stat._sizeBytes } : nullopt;
+    }
+
     bool DiskContentFileSource::isFolder( const DiskPath& path ) const
     {
         return FileUtil::isFolder( path );

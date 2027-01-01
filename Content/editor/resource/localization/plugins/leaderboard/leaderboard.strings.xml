@@ -61,5 +61,17 @@
 				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Edits the leaderboards, their score rules and seasons"
+		       source="Edits the leaderboards, their score rules and seasons"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Leaderboard Editor" source="Leaderboard Editor" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Leaderboard/Editor/LeaderboardPanel.cpp</item>
+			</origins>
+		</entry>
 	</entries>
 </SourceStringTable>

@@ -76,6 +76,23 @@ SW_TEST_CASE( InputMapRebindTest, SwapChangesNothingWhenOneSideCannotChange )
     SW_EXPECT_TRUE( pPad->_arrSlot[0]._deviceType == InputDeviceType::Gamepad );
 }
 
+// 키가 없는 자리(Key::Unknown)는 누를 수 없으므로 서로 겹치지 않는다. 키를 주면 그때부터 겹침을 본다.
+SW_TEST_CASE( InputMapRebindTest, EmptyKeySlotsDoNotConflict )
+{
+    InputMap            map;
+    const InputKey      empty = InputKey::fromKey( Key::Unknown );
+    const hashed_string layer( "Gameplay" );
+    map.editDef()->bind( hashed_string( "A" ), empty, ActionTrigger::Pressed, layer );
+    map.editDef()->bind( hashed_string( "B" ), empty, ActionTrigger::Pressed, layer );
+    map.editDef()->bind( hashed_string( "C" ), Key::C, ActionTrigger::Pressed, layer );
+
+    hashed_string conflict;
+    SW_EXPECT_FALSE( map.getDef().tryGetSameLayerInputConflict( hashed_string( "A" ), 0, conflict ) );
+    SW_REQUIRE_TRUE( map.editDef()->rebindKeyShortcut( hashed_string( "A" ), 0, Key::C, ModifierKey::None ) );
+    SW_EXPECT_TRUE( map.getDef().tryGetSameLayerInputConflict( hashed_string( "A" ), 0, conflict ) );
+    SW_EXPECT_TRUE( conflict == hashed_string( "C" ) );
+}
+
 // 지우기는 세 목록(현재 · 기본 · 상태)에서 함께 지운다. 기본 목록이 어긋나면 되돌리기가 다른 바인딩을 살린다.
 SW_TEST_CASE( InputMapRebindTest, RemoveBindingKeepsTheListsAligned )
 {

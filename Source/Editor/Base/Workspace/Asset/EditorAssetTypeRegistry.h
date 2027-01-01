@@ -10,7 +10,6 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Config/EditorIconName.h"
 #include "Editor/Base/Config/EditorThemeColorKey.h"
@@ -165,7 +164,7 @@ namespace sw::editor
 
         const utf8*                       _pDisplayName{};      ///< 단수 이름. 퀵 런처 분류와 배지에 쓴다
         const utf8*                       _pBrowserLabel{};     ///< 콘텐츠 브라우저 필터와 에셋 종류별 개수의 라벨
-        const utf8*                       _pPanelTitle{};       ///< 전용 도구 패널 제목. nullptr 이면 패널이 없다
+        bool                              _bHasToolPanel{};     ///< 이 종류를 여는 전용 도구 패널(`EditorPanel::getDocumentType`)이 있다
         EditorIconName                    _pIconName;           ///< 에디터 아이콘 이름(`SW_EDITOR_ICON_NAME`) — 그릴 때 아이콘 표에서 찾는다
         EditorThemeColorKey               _colorKey;            ///< 목록과 배지의 테마 색 키(`SW_THEME_COLOR_KEY( "Asset", … )`, 액센트 종류는 `Base.Accent`)
         uint8                             _bOtherExcluded : 1;  ///< 브라우저 "Other" 필터에서 뺄지 정한다
@@ -182,7 +181,7 @@ namespace sw::editor
      * @brief 애셋 종류 하나를 등록합니다. 종류의 파일(보통 `Editor/AssetTypeActions/Model/<종류>AssetTypeActions.cpp` — 썸네일 그리기는 View `EditorAssetThumbnailRenderer`, 플러그인은 그 모듈 파일)에 한 줄 둡니다.
      * @param name 파일 안에서 유일한 식별자 조각
      * @param pID 종류의 id. 엔진 포맷이 있으면 `X::kAssetType.getNameText()`, 없으면 `EditorAssetTypeIDs::k…`
-     * @details 나머지 인자는 `EditorAssetTypeRegistration` 의 필드 순서다(표시 이름 · 브라우저 라벨 · 패널 제목 · 아이콘 이름 · 색 키 · Other 제외 · 임포트 · 규칙 표 · 새 에셋 틀 · 동작).
+     * @details 나머지 인자는 `EditorAssetTypeRegistration` 의 필드 순서다(표시 이름 · 브라우저 라벨 · 도구 패널 있음 · 아이콘 이름 · 색 키 · Other 제외 · 임포트 · 규칙 표 · 새 에셋 틀 · 동작).
      */
 #define SW_EDITOR_ASSET_TYPE( name, pID, order, ... ) SW_EDITOR_REGISTER( EditorAssetTypeRegistration, name, { pID, order }, __VA_ARGS__ )
 
@@ -201,7 +200,7 @@ namespace sw::editor
 
     /**
      * @class EditorAssetTypeRegistry
-     * @brief 등록된 애셋 종류로 경로를 판정하고, 패널 제목과 브라우저 필터를 냅니다. 종류별 분기는 없습니다.
+     * @brief 등록된 애셋 종류로 경로를 판정하고, 브라우저 필터를 냅니다. 종류별 분기는 없습니다.
      * @details 종류는 모듈이 올라오고 내려갈 때 바뀐다(`getGeneration`). 목록을 만들어 두는 쪽은 세대가 바뀌면 다시 만든다.
      *          판정은 등록만 읽으므로 워커(퀵 런처 색인)에서도 부른다 — 등록은 모듈 적재 · 해제 때만 바뀌고, 그때는 비동기 작업을 먼저 멈춘다.
      */
@@ -234,15 +233,10 @@ namespace sw::editor
         /** @brief 종류 등록이 바뀔 때마다(모듈 적재 · 해제) 올라가는 세대입니다. 필터 목록처럼 만들어 두는 쪽이 비교합니다. */
         static uint32 getGeneration();
 
-        /** @brief 도구 패널 제목입니다. 전용 패널이 없으면 빈 문자열입니다. */
-        static const utf8* getPanelTitle( const EditorAssetType& type );
         /** @brief 경로를 여는 도구 패널의 종류입니다(가장 긴 접미사가 이긴다). 전용 패널이 없으면 알 수 없음입니다. 여는 요청은 `EditorPanelRequestSubsystem::requestOpenDocumentPanel` 입니다. */
         static EditorAssetType findPanelTypeForPath( string_view assetPath );
 
-        /**
-         * @brief 도구 패널이 있는 종류와 그 제목을 표시 순서대로 하나씩 콜백(`func( type, pTitle )`)에 넘깁니다. 제목이 비어 있는 종류는 건너뜁니다.
-         * @details 순회는 레지스트리가 맡고, 쓰는 쪽(메뉴바)은 유효한 제목만 받는다. 여는 요청은 제목이 아니라 종류로 한다(`requestOpenDocumentPanel`).
-         */
+        /** @brief 도구 패널이 있는 종류를 표시 순서대로 하나씩 콜백(`func( type )`)에 넘깁니다. 여는 요청도 종류로 한다(`requestOpenDocumentPanel`). */
         template <typename Func>
         static void forEachToolPanel( Func&& func )
         {
@@ -250,9 +244,8 @@ namespace sw::editor
             for ( uint32 index = 0; index < typeCount; ++index )
             {
                 const EditorAssetTypeRegistration& registration = getTypeAt( index );
-                if ( StringUtil::isNullOrEmpty( registration._pPanelTitle ) )
-                    continue;
-                func( registration.getType(), registration._pPanelTitle );
+                if ( registration._bHasToolPanel )
+                    func( registration.getType() );
             }
         }
         /** @brief 콘텐츠 브라우저 타입 필터 목록(All · 종류마다 하나 · Other)을 @p outListFilter 에 씁니다. 등록이 바뀌면(`getGeneration`) 다시 부릅니다. */

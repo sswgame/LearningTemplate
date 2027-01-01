@@ -24,6 +24,7 @@ namespace sw
         static constexpr uint32 kLateDispatchArgsSlot = 1;
 
         static const hashed_string& deformVertices() { return names()._deformVertices; }
+        static const hashed_string& skinPalette() { return names()._skinPalette; }
         static const hashed_string& lightGrid() { return names()._lightGrid; }
         static const hashed_string& sceneVoxelBuffer() { return names()._sceneVoxelBuffer; }
         static const hashed_string& probeIrradiance() { return names()._probeIrradiance; }
@@ -43,6 +44,7 @@ namespace sw
         struct Names
         {
             hashed_string         _deformVertices{ "DeformVertices" };
+            hashed_string         _skinPalette{ "SkinPalette" };
             hashed_string         _lightGrid{ "LightGrid" };
             hashed_string         _sceneVoxelBuffer{ "SceneVoxels" };
             hashed_string         _probeIrradiance{ "ProbeIrradiance" };

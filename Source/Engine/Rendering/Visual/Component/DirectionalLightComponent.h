@@ -163,7 +163,7 @@ namespace sw
     private:
         PROPERTY( Category = "Light", DisplayName = "Ambient", Min = 0.0, Tooltip = "Ambient term" )
         float32 _ambient{ 0.28f };
-        PROPERTY( Category = "Shadow", DisplayName = "Shadow Extent", Min = 0.0, Tooltip = "Half size of the shadow ortho volume", Units = m )
+        PROPERTY( Category = "Shadow", DisplayName = "Shadow Extent", Min = 0.0, Tooltip = "Half size of the shadow ortho volume", Units = m, Meta = "Shape=None" )
         float32 _shadowExtent{ 2.0f / 0.9f };
         PROPERTY( Category = "Shadow", DisplayName = "Shadow Distance", Min = 0.0, Tooltip = "Pullback toward the light: fixed volume camera distance, or how far casters beyond the fitted view are kept", Units = m )
         float32 _shadowDistance{ 2.0f };

@@ -45,6 +45,7 @@ namespace sw
     TelemetrySpool::TelemetrySpool()
         : _mutex{}
         , _progress{}
+        , _bUploadConsent{ SW_FALSE }
         , _folder{}
         , _context{}
         , _stats{}
@@ -59,7 +60,6 @@ namespace sw
         , _completedJob{ 0 }
         , _fileIndex{ 0 }
         , _currentFileEvents{ 0 }
-        , _bUploadConsent{ SW_FALSE }
         , _buildID{}
         , _worker{}
     {

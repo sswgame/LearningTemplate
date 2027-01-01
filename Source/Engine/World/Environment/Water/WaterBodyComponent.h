@@ -57,11 +57,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "One end of the obstacle's center line (x, z), relative to the owner", Units = m )
+        PROPERTY( Tooltip = "One end of the obstacle's center line (x, z), relative to the owner", Units = m, Meta = "Shape=Point, ShapeAxes=Ground" )
         float2 _start{};
-        PROPERTY( Tooltip = "Other end (x, z); same as the start for a round pillar", Units = m )
+        PROPERTY( Tooltip = "Other end (x, z); same as the start for a round pillar", Units = m, Meta = "Shape=Point, ShapeAxes=Ground" )
         float2 _end{};
-        PROPERTY( Min = 0.01, Tooltip = "Half thickness around the center line", Units = m )
+        PROPERTY( Min = 0.01, Tooltip = "Half thickness around the center line", Units = m, Meta = "Shape=None" )
         float32 _radius{ 0.5f };
     };
 
@@ -179,8 +179,6 @@ namespace sw
          * @details 저장하지 않는 런타임 값이다. 화면(머티리얼)과 질의(부력)가 같은 `getWaveVectors` 를 지나 같은 수면을 본다. 바운드는 다음 틱에 고친다.
          */
         void setWaveAmplitudeScale( float32 scale );
-        FUNCTION( Watch = "Water.WaveScale", Tooltip = "Runtime multiplier on the wave amplitude of the target's water body" )
-        float32 getWaveAmplitudeScale() const { return _waveAmplitudeScale; }
 
         /**
          * @brief @p manager 의 물 가운데 @p viewPosition 을 물속에 둔 첫 물의 안개를 @p outSettings 에 채웁니다. 물속 안개를 켠 물만 봅니다. 없으면 false 이고 @p outSettings 는 그대로입니다.
@@ -252,7 +250,7 @@ namespace sw
         /** @brief 지금 모양과 그 아래 지형의 사본으로 미리보기 짓기를 워커에 넘깁니다. 작업 풀이 없으면 그 자리에서 짓습니다. */
         FUNCTION( TestCallable )
         void launchPreviewBuild();
-        /** @brief 수면 원점 아래 지형의 높이장입니다. 없으면 nullptr 입니다. 빌린 포인터다. */
+        /** @brief 수면 원점 아래 지형의 높이장입니다. 없거나 깊이를 굽지 않는 바다면 nullptr 입니다. 빌린 포인터다. */
         const TerrainHeightfield* findTerrainUnderSurface() const;
         /** @brief 지금 모양의 수면 메시를 넘깁니다. 이미 끝났으면(캐시에 있음 · 그 자리에서 지음) 바로 걸고, 아니면 도착을 기다립니다. 아직 기다리면 true 입니다. */
         bool requestSurfaceMesh();
@@ -318,7 +316,7 @@ namespace sw
         PROPERTY( Category = "Water", DisplayName = "Surface Type",
                   Tooltip = "Surface type a foot or body in this liquid reports (empty: the table's water type); a lava lake names Lava and its zone profile does the rest" )
         hashed_string _surfaceType{};
-        PROPERTY( Category = "Water", DisplayName = "Size", Units = m, Tooltip = "Lake extent along x and z, centered on the owner" )
+        PROPERTY( Category = "Water", DisplayName = "Size", Units = m, Tooltip = "Lake extent along x and z, centered on the owner", Meta = "Shape=Box, ShapeAxes=Ground, ShapeScale=Half" )
         float2 _size{ 64.0f, 64.0f };
         PROPERTY( Category = "Water", DisplayName = "Cell Size", Min = 0.1, Units = m, Tooltip = "Surface grid spacing (waves need vertices)" )
         float32 _cellSize{ 1.0f };
@@ -335,7 +333,7 @@ namespace sw
         float32 _flowSpeed{ 0.0f };
         PROPERTY( Category = "Flow", DisplayName = "Rapid Speed Scale", Min = 1.0, Tooltip = "Flow speed multiplier where the river path drops at 45 degrees or more (rapids and waterfalls)" )
         float32 _rapidSpeedScale{ 3.0f };
-        PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)" )
+        PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)", Meta = "Shape=Heading, ShapeAxes=World" )
         Radians _flowDirection{};
         PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Tooltip = "Alpha = opacity at the shore" )
         SRGBColor _shallowColor{ 0.349f, 0.701f, 0.701f, 0.35f };

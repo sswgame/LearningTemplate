@@ -278,8 +278,6 @@ namespace sw
         bool        isEntryValid() const { return _create != nullptr; }
         /** @brief 정의 @p def 가 이 종류의 계약(입력 수 · 빈 입력 이름 없음 · 종류의 검사 `_validate`)을 지키면 true 입니다. 어기면 그 까닭을 노드 이름 @p nodeName 과 함께 오류로 남깁니다. */
         [[nodiscard]] SW_API bool isSatisfiedBy( const AnimationGraphPoseNodeDef& def, string_view nodeName ) const;
-        /** @brief 이 종류의 새 노드 정의를 만듭니다. 입력은 `Input1` … 의 자리 이름(클립 이름으로 바꿔 쓴다), 나머지 칸은 `_fillDefault` 가 채운다. 만든 정의는 계약을 지킨다. */
-        [[nodiscard]] SW_API AnimationGraphPoseNodeDef makeDefaultNodeDef() const;
         /** @brief 등록 목록입니다. 이름은 대소문자를 보지 않고, 순서는 이름순이다(번역 단위의 초기화 순서와 무관하게 "노드 더하기" 메뉴가 같다). */
         SW_API static LockedRegistrationList<const AnimationPoseNodeType>& getEntries();
     };

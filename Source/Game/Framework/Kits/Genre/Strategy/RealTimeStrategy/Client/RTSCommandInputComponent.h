@@ -165,13 +165,13 @@ namespace sw
     private:
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the mouse is picked through" )
         GameObjectHandle _cameraRig{};
-        PROPERTY( Category = "Scene", DisplayName = "Watch Focus", Tooltip = "Camera focus when both players are AI (the whole map); the height is the Watch Camera Preset", Units = m )
+        PROPERTY( Category = "Scene", DisplayName = "Watch Focus", Tooltip = "Camera focus when both players are AI (the whole map); the height is the Watch Camera Preset", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _watchFocus{ 32.0f, 0.0f, 30.0f };
         PROPERTY( Category = "Scene", DisplayName = "Watch Camera Preset", Tooltip = "Camera preset id (camera rig catalog) the match starts with when both players are AI; required" )
         CatalogKey<CameraPresetDef> _watchCameraPreset{};
         PROPERTY( Category = "Input", DisplayName = "Click Slop", Tooltip = "A drag shorter than this counts as a click", Min = 0.0, Units = m )
         float32 _clickDragThreshold{ 0.6f };
-        PROPERTY( Category = "Input", DisplayName = "Same Type Range", Tooltip = "Group Modifier + click on an own unit selects the same type within this distance of it (about one screen)", Min = 1.0, Units = m )
+        PROPERTY( Category = "Input", DisplayName = "Same Type Range", Tooltip = "Group Modifier + click on an own unit selects the same type within this distance of it (about one screen)", Min = 1.0, Units = m, Meta = "Shape=None" )
         float32 _sameTypeRange{ 16.0f };
         PROPERTY( Category = "Input", DisplayName = "Max Selection", Tooltip = "Most units one selection holds", Min = 1 )
         int32 _maxSelectionCount{ 12 };

@@ -15,6 +15,10 @@
        한 화면 협동 둘이다(localPlayers) — 사용자 0 은 키보드, 사용자 1 은 짝지은 패드. 사용자 1 이 입력을 내기 전에는 봇이 그 생존자를 맡는다. 짧은 대전이라 안에서 저장하지 않는다.
        입력은 걷기 공통 레이어와 AsymmetricHorror 레이어(input/asymmetric_horror/asymmetric_horror.input.xml)만 켠다. 시나리오 automation/asymmetric_horror/asymmetric_horror_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="asymmetrichorror" map="guid:655c9ec32f75401d8fc36ebf413cb32a" entry="SceneSwitch" portalSlot="20" localPlayers="2" saveAllowed="false" features="AsymmetricHorror" inputMap="guid:8b1179647f9f4f86b7276529aee4c9a5" inputContexts="Movement,AsymmetricHorror"/>
+  <!-- 농구 3대3 하프코트(maps/basketball) — 규칙 · 코트 · 봇은 definitions/basketball/basketball.basketball.xml, 팀은 basketball.sportsteams.xml.
+       판은 맵의 BasketballGameModeComponent 가 돌리고 입력 · 모습 · HUD 는 같은 오브젝트의 BasketballViewComponent(Game_Client_Basketball)다. 짧은 대전이라 안에서 저장하지 않는다.
+       시나리오 automation/basketball 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="basketball" map="guid:ea15242833cc079c453ce0c977fd7bde" entry="SceneSwitch" portalSlot="68" saveAllowed="false" features="Basketball" inputMap="guid:ce0754e8124ce11bc76e8461e3a04036" inputContexts="Movement,Basketball"/>
   <!-- 전장 — 거점 · 티켓 · 화물 위에 분대 부활 · 병과 · 지휘관 · 연속 처치 보상을 얹은 판이다.
        허브 입구는 자리 56 이다. 시나리오 automation/hub/battlefield.scenario.xml 이 판정한다. -->
   <Minigame name="battlefield" map="guid:e93a6c1d8f274b05a2d47c9e10b36f58" entry="SceneSwitch" portalSlot="56" inputMap="guid:b8d24e07a9c346f1bd52e6a0c19f7d43" inputContexts="Movement,Battlefield"/>
@@ -66,6 +70,9 @@
        입력은 걷기 공통 레이어와 Fighting 레이어(input/fighting/fighting.input.xml)만 켠다. 짧은 대전이라 안에서 저장하지 않는다.
        시나리오 automation/fighting_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="fighting" map="guid:24f6c7c80c9e4535a5c65c5a86276e71" entry="SceneSwitch" portalSlot="11" saveAllowed="false" features="Fighting" inputMap="guid:a532fcce7ad94928aa79c69800493497" inputContexts="Movement,Fighting"/>
+  <!-- 낚시 3 분 무게 대회(maps/fishing_match) — 규칙 · 상대는 definitions/fishing_match/shore.fishing.xml(게임 기능 Fishing), 물고기는 shore.items.xml(맵의 디렉터가 씬 참조로 받는다).
+       허브 입구는 아직 없다(땅을 넓힐 때 portalSlot 을 적는다). 시나리오 automation/fishing_match 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="fishingmatch" map="guid:372d0314b50b447eaab0552eb3f4fabe" entry="SceneSwitch" saveAllowed="false" features="Fishing" inputMap="guid:a4f54ced6520493397c08d8cec045227" inputContexts="Fishing"/>
   <!-- 도시 건설 미니게임(개척 마을) — CityBuilder · RealTimeStrategy 키트를 한 씬 · 한 공유 상태(땅 · 지갑 · 시계)에 섞는다. 옛 게임 FrontierTown 을 미니게임으로 흡수했다.
        키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(*.city.xml · *.rtsunits.xml)는 맵의 디렉터가 씬 참조로 받는다.
        맵의 TownState 오브젝트에 GameStateComponent → SharedCityGameModeComponent → CityViewComponent · CityFastForwardInputComponent(Game_Client_CityBuilder) → FrontierSkirmishGameModeComponent → RTSBattlefieldViewComponent(Game_Client_RealTimeStrategy) 가 그 순서로 붙어 시계 → 도시 → RTS 로 돈다.

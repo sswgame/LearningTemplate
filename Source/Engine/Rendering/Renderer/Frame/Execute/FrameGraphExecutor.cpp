@@ -334,7 +334,9 @@ namespace sw
         , _pCommandOwnerDevice{ nullptr }
         , _frameCommand{}
         , _asyncComputeCommand{}
+        , _frameResumeCommand{}
         , _pCmd{ nullptr }
+        , _pHeldPrepass{ nullptr }
         , _pMainRecord{ make_unique<ViewRecord>() }
         , _serialViewCommandList{}
         , _frameEndCommandList{}
@@ -379,6 +381,8 @@ namespace sw
         _frameGraphContext.reset();
         _frameCommand.reset();
         _asyncComputeCommand.reset();
+        _pHeldPrepass = nullptr;
+        _frameResumeCommand.reset();
         _serialViewCommandList.reset();
         _frameEndCommandList.reset();
         _pCommandOwnerDevice = nullptr;
@@ -392,6 +396,8 @@ namespace sw
             // 리스트는 만든 디바이스의 것이다.
             _frameCommand.reset();
             _asyncComputeCommand.reset();
+            _pHeldPrepass = nullptr;
+            _frameResumeCommand.reset();
             _listExtraRecord.clear();
             _serialViewCommandList.reset();
         }
@@ -486,7 +492,10 @@ namespace sw
         // (같은 큐의 ExecuteCommandLists 호출 순서가 곧 실행 순서다).
         {
             SW_PROFILE_SCOPE( "RT.Submit.closePrepass" );
-            pDevice->executeCommandList( _pCmd->closeCommandList() );
+            _pHeldPrepass = _pCmd;
+            // 포크를 미룬 프레임은 큐 제출이 비싸다(드라이버 안에서 수십 ~ 수백 us) — 뷰를 워커가 기록하는 동안 낸다(`makePrepassJob`). 나머지 프레임은 줄에 넣기만 해 여기서 낸다.
+            if ( _state._frameGraph.hasHeldAsyncBatch() == false )
+                submitPrepass();
         }
         _pCmd = nullptr;
 
@@ -510,6 +519,7 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.Submit.mainGraph" );
             bOk = bViewsPrepared ? executeMainGraphWithViews( *pDevice ) : executeMainGraph( pDevice );
         }
+        submitPrepass(); // 주 시점이 낸 것 없이 돌아온 프레임(빈 계획 · 실패)에 남은 프리패스다
         // 그래프가 끝난 주 시점의 패스 출력을 NaN · Inf 감시 컴퓨트로 훑는다(진단 정책이 NaN 감시를 켰을 때만).
         scanPassOutputsForNan( pDevice );
 
@@ -524,6 +534,22 @@ namespace sw
         // 그래프가 낸 전이 수 — 손 전이를 그래프로 옮기는 단계(렌더 그래프 접근 핸들 ②)마다 이 수가 늘지 않아야 한다.
         SW_PROFILE_COUNT( ProfileKey::kGraphTransitions.c_str(), _graphBarriers.getTransitionCount() );
         return bOk;
+    }
+
+    void FrameGraphExecutor::submitPrepass()
+    {
+        if ( _pHeldPrepass == nullptr )
+            return;
+        _state._frameGraph.submitHeldAsyncBatch(); // 포크 앞 조각 → 비동기 묶음 → 포크 뒤 조각
+        _pCommandOwnerDevice->executeCommandList( _pHeldPrepass->closeCommandList() );
+        _pHeldPrepass = nullptr;
+    }
+
+    Delegate<void()> FrameGraphExecutor::makePrepassJob()
+    {
+        if ( _pHeldPrepass == nullptr )
+            return {};
+        return SW_DELEGATE_METHOD( Delegate<void()>, &FrameGraphExecutor::submitPrepass, this );
     }
 
     void FrameGraphExecutor::recordFrameTail( IRHIDevice* pDevice )
@@ -667,7 +693,7 @@ namespace sw
         const uint32 firstSlot = ring.getAllocatedSlotCount();
         {
             const IRHIDevice::ScopedPassRecording recordingScope{ device };
-            RenderGraph::recordOnWorkers( *_state._pTaskManager, device, _listScratchRecordTask );
+            RenderGraph::recordOnWorkers( *_state._pTaskManager, device, _listScratchRecordTask, makePrepassJob() );
         }
         // 커서는 뷰를 가르지 않는다 — 함께 기록한 뷰들이 잰 수보다 많이 받았으면 늘어난 비율을 뷰마다 똑같이 올린다.
         const uint32 usedSlotCount = ring.getAllocatedSlotCount() - firstSlot;
@@ -691,6 +717,7 @@ namespace sw
 
     void FrameGraphExecutor::recordViewsInOrder( IRHIDevice& device )
     {
+        submitPrepass();
         // 이어지는 뷰들은 리스트 하나에 차례로 기록하고 한 번 낸다 — 리스트를 뷰마다 두면 열기 · 닫기 · 제출이 뷰 수만큼 든다.
         IRHICommandList* const pCmd = beginSerialViewList( device );
         if ( pCmd == nullptr )
@@ -767,10 +794,11 @@ namespace sw
         bool       bOk             = false;
         if ( bCanRunParallel )
         {
-            bOk = _state._graph.executeParallel( record._graphContext, *_state._pTaskManager, *pDevice );
+            bOk = _state._graph.executeParallel( record._graphContext, *_state._pTaskManager, *pDevice, ClockReference::realTime(), makePrepassJob() );
         }
         else
         {
+            submitPrepass();
             // 직렬 경로도 그래프가 추론한 배리어를 쓰고, 그래프가 패스 문맥에 이 리스트를 싣는다(`RenderGraph::execute` — 병렬과 같은 `recordPassBody`).
             IRHICommandList* const pMainCommand = beginSerialViewList( *pDevice );
             if ( pMainCommand == nullptr )
@@ -833,6 +861,7 @@ namespace sw
         record._passContextSlots.ensureCount( _pipelineResource.getDesc()._listPass.size() + _extensionHost.getPasses().size() );
         record._pView->_transientPool.resetCleared();
         registerViewResources( record );
+        preparePassCapture( *record._pView );
     }
 
     bool FrameGraphExecutor::shouldDrawBatchInPass( const MaterialPassFilter& filter, const GPUMeshBatch& batch, const GPUMeshBatchBinding& binding ) const
@@ -1119,7 +1148,9 @@ namespace sw
     {
         const RenderGraphPassDesc* const pPass       = context._pPassDesc;
         const bool                       bKeptByPass = pPass == nullptr || pPass->canDiscardAttachment( name ) == false;
-        if ( bKeptByPass || isAttachmentExtracted( *context._pView, name ) )
+        if ( bKeptByPass || isPassCaptured( *context._pView, *pPass ) )
+            return declared;
+        if ( isAttachmentExtracted( *context._pView, name ) )
             return declared;
         SW_PROFILE_COUNT( "RT.Frame.discardedAttachments", 1 ); // 버리기로 연 첨부 수 — 앞 패스가 저장하기로 연 렌더 패스를 이으면 실제 끝 동작은 저장이다
         return RHIRenderPassStoreOp::DontCare;
@@ -1184,6 +1215,24 @@ namespace sw
             return;
         }
         registerPassTexture( context, EngineTextureRole::SourceColor, name );
+    }
+
+    bool FrameGraphExecutor::isPassCaptured( const FrameViewTarget& view, const RenderGraphPassDesc& pass ) const
+    {
+        const hashed_string& captured = _state._devSettings._capturedPass;
+        if ( captured.empty() || _pDebugChecks == nullptr )
+            return false;
+        return isExtraView( view ) == false && pass._name == captured;
+    }
+
+    void FrameGraphExecutor::preparePassCapture( const FrameViewTarget& view )
+    {
+        const bool bNoChecks = _pDebugChecks == nullptr || _pDevice == nullptr;
+        if ( bNoChecks || isExtraView( view ) )
+            return;
+        const RenderGraphPassDesc* const pCaptured = VectorUtil::findIf( _pipelineResource.getDesc()._listPass, [&]( const RenderGraphPassDesc& pass )
+        { return isPassCaptured( view, pass ); } );
+        _pDebugChecks->preparePassCapture( *_pDevice, _psoManager, isPassEnabledInView( view, pCaptured ) ? pCaptured : nullptr, view._transientPool );
     }
 
     void FrameGraphExecutor::scanPassOutputsForNan( IRHIDevice* pDevice )
@@ -1491,21 +1540,25 @@ namespace sw
         // 이번 프레임에 일이 없는 패스(입자 · 스킨 · 프로브 …)는 계획에서 뺀다 — 표시 · 타임스탬프 · 전이와 빈 비동기 묶음의 큐 왕복이 없어진다.
         // 여기 뒤의 그래프 밖 그리기 · 뷰의 메시 패스가 선언 없이 읽는 것을 컴퓨트 큐가 쓰면 포크하자마자 조인해야 한다 — 그런 프레임은 계획이 모두 그래픽스 큐로 돌린다.
         frameGraph.setReadsAfterGraph( _framePassExecutor.getReadsAfterFrameGraph() );
+        // 일이 작은 프레임은 포크 · 조인 값이 겹쳐서 얻는 시간보다 커 그래픽스 큐에서 이어 돈다.
+        frameGraph.setMinAsyncThreadCount( _state._settings._asyncComputeMinThreads );
         frameGraph.selectPlanForRegistered( _importedResourceTable );
         bool bOk = true;
-        if ( frameGraph.getNodeCount() > 0 && frameGraph.hasAsyncBatch() )
+        if ( frameGraph.getNodeCount() > 0 )
         {
-            // 비동기 묶음이 있다 — 그래프가 컴퓨트 큐 리스트 하나에 이어 기록하고 마지막 패스 뒤에 한 번 포크한다. 프리패스 리스트는 그 포크와 조인에서 잘려 큐에 나가고 다시 열린다.
-            if ( _asyncComputeCommand == nullptr )
+            // 비동기 묶음이 있으면 그래프가 컴퓨트 큐 리스트 하나에 이어 기록하고 마지막 패스 뒤에 한 번 포크한다. 프리패스 리스트는 그 포크와 조인에서 잘려 큐에 나가고 다시 열린다.
+            // 묶음이 없으면 프리패스 리스트에 차례로 기록할 뿐이다 — 그때도 같은 길로 돌려 패스마다의 일의 양을 잰다(`RenderGraph::setMinAsyncThreadCount`).
+            if ( frameGraph.hasAsyncBatch() && _asyncComputeCommand == nullptr )
                 _asyncComputeCommand = pDevice->createAsyncComputeCommandList();
+            // 뷰를 워커와 나눠 기록할 수 있으면 포크를 미뤄 그 기록과 겹쳐 낸다. 리스트 하나는 내기 전에 다시 열 수 없어 포크 뒤는 다른 리스트에 이어 기록한다.
+            const bool bCanOverlapBatch = frameGraph.hasAsyncBatch() && _state._pTaskManager != nullptr && pDevice->getCapabilities()._bParallelCommandRecording != SW_FALSE;
+            if ( bCanOverlapBatch && _frameResumeCommand == nullptr )
+                _frameResumeCommand = pDevice->createCommandList();
             const IRHIDevice::ScopedPassRecording recordingScope{ *pDevice };
-            bOk = _asyncComputeCommand != nullptr &&
-                  frameGraph.executeOnQueues( _frameGraphContext, *pDevice, *_pCmd, _asyncComputeCommand.get(), RenderGraphFinalJoin::Deferred );
-        }
-        else if ( frameGraph.getNodeCount() > 0 )
-        {
-            const IRHIDevice::ScopedPassRecording recordingScope{ *pDevice };
-            bOk = frameGraph.execute( _frameGraphContext, _pCmd );
+            bOk = frameGraph.executeOnQueues( _frameGraphContext, *pDevice, *_pCmd, _asyncComputeCommand.get(), RenderGraphFinalJoin::Deferred,
+                                              bCanOverlapBatch ? _frameResumeCommand.get() : nullptr );
+            if ( frameGraph.hasHeldAsyncBatch() )
+                _pCmd = _frameResumeCommand.get();
         }
         if ( bOk == false )
             SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.FrameGraphExecuteFailed", "Frame graph could not run - culling, light grid and skinning results are stale this frame" );
@@ -1630,6 +1683,12 @@ namespace sw
         // 앞 패스가 열어 둔 렌더 패스를 이 패스가 잇지 않았으면(그리지 않고 끝난 패스) 여기서 닫는다 — 열어 둔 패스는 다음 패스 하나까지만 산다.
         if ( passDesc._bSuspendRenderPass == SW_FALSE )
             passContext._pCmd->endRenderPass();
+        // 패스 직후 사본(개발 전용)은 전체 리스트로 뜬다. 다음 패스와 잇는 렌더 패스도 여기서 닫고, 다음 패스는 저장된 내용을 불러 다시 연다.
+        if ( isPassCaptured( *record._pView, passDesc ) && graphContext._pCommandList != nullptr )
+        {
+            passContext._pCmd->endRenderPass();
+            _pDebugChecks->recordPassCapture( *graphContext._pCommandList );
+        }
         passContext._pGraphPass = nullptr; // 문맥은 이 함수의 지역 값이다 — 몸통 밖에서 가리키지 않는다
     }
 
@@ -1722,7 +1781,6 @@ namespace sw
                     mapForward[output._attachment] = pool.resolveName( output._attachment );
             }
         }
-        SW_PROFILE_COUNT( "RT.Graph.planBuilds", 1 ); // 계획을 새로 지은 수 — 켜짐 조합이 프레임마다 바뀌면 는다
         _state._graph.addPlan( _listScratchPassState, mapForward );
     }
 
@@ -2800,7 +2858,8 @@ namespace sw
         if ( headBinding._vertexBuffer != inoutState._boundVertexBuffer )
         {
             RHIMeshVertexStreams::bind( *context._pCmd, headBinding._vertexBuffer, headBinding._attributeOffset, head._mesh->getVertexFormat() );
-            context._pCmd->setIndexBuffer( headBinding._indexBuffer, headBinding._indexStride, 0 );
+            // 위치만 쓰는 깊이 PSO 는 같은 자리의 깊이 전용 인덱스를 건다. PSO 가 바뀌면 위에서 정점 버퍼를 잊으므로 인덱스 버퍼도 늘 다시 건다.
+            context._pCmd->setIndexBuffer( headPSO._bPositionOnly != SW_FALSE ? headBinding._depthIndexBuffer : headBinding._indexBuffer, headBinding._indexStride, 0 );
             inoutState._boundVertexBuffer = headBinding._vertexBuffer;
         }
 
@@ -3365,7 +3424,8 @@ namespace sw
         if ( bNeedsPresent || bNeedsSource )
             return false;
         // 그래프 밖에서 첨부를 읽는 쪽(캡처 · NaN 검사)은 첨부를 써야 하고, gpu.show 는 Present 의 원본을 바꾼다.
-        if ( isAttachmentExtracted( view, output._attachment ) || findVisualizedTarget( view ) != nullptr )
+        const bool bReadOutsideGraph = isPassCaptured( view, *pTonemap ) || isAttachmentExtracted( view, output._attachment );
+        if ( bReadOutsideGraph || findVisualizedTarget( view ) != nullptr )
             return false;
         // 톤맵 출력을 따로 읽거나 그 위에 그리는 패스(파생 파이프라인 · 모듈 확장)가 있으면 첨부가 있어야 한다.
         for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )

@@ -109,7 +109,11 @@
 			<GameObject _schemaVersion="0" _name="Stove" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="18,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<NeedStationComponent _localID="8802144070180019001" _action="cook.stew" />
+					<NeedStationComponent _localID="8802144070180019001">
+						<_listOffer>
+							<NeedStationOffer _action="cook.stew" />
+						</_listOffer>
+					</NeedStationComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

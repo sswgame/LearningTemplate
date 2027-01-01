@@ -79,8 +79,6 @@ namespace sw
          * @return 표에 그 이름의 항목이 있어 처리기를 불렀으면 true, 표가 없거나 항목이 없으면 false 입니다(부르는 쪽이 시작 때 미리 검사한다).
          */
         bool processExternalNotify( const AnimationFiredNotify& fired );
-        /** @brief 마지막 처리에서 처리기가 한 일을 반환합니다(진단과 테스트용). */
-        const vector<Action>& getActions() const { return _listAction; }
 
         // --- 처리기가 쓰는 함수 ---
         /** @brief 2D 물리 씬에 묻는지 반환합니다(같은 오브젝트에 스켈레탈 유닛이 없는 경우). */

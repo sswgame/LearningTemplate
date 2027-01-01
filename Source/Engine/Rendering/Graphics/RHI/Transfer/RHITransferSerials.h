@@ -22,7 +22,7 @@ namespace sw
     /**
      * @struct RHITextureTransferSerials
      * @brief 텍스처 하나에 낸 전송의 시리얼입니다 — 쓰기 전송(업로드)의 첫 · 마지막 시리얼과 마지막 되읽기 시리얼. 다섯 백엔드의 텍스처 기록이 하나씩 든다.
-     * @details 첫 시리얼은 bindless 등록 관문(`RHITransferSerials::isFirstUploadComplete`)이, 마지막 시리얼은 전송 중 파괴 미루기(전송 계약 6)가 본다.
+     * @details 첫 시리얼은 bindless 등록 관문(`RHITransferSerials::isFirstUploadComplete`)이, 마지막 시리얼(`getLastSerial`)은 전송 중 파괴 미루기(전송 계약 6)가 본다.
      *          등록은 첫 업로드가 끝나야 받는다 — 주인이 업로드 결과(성공 · 실패)를 확인하기 전에 텍스처를 내보내지 않게 하는 관문이다. 그 뒤의 구간 갱신
      *          (글리프 아틀라스, CPU 텍스처의 구간 쓰기)은 뒤에 낸 프레임보다 먼저 실행되므로(전송 계약 3(b)) 이미 내보낸 텍스처를 다른 쪽(에디터 UI)이 등록하는 것을
      *          막지 않는다. 마지막 전송으로 막으면 구간을 다시 쓰는 텍스처는 등록 시점에 따라 거절됐다(백엔드마다 규칙도 달랐다 — Vulkan 만 "이미 등록됨" 으로 풀었다).
@@ -31,7 +31,7 @@ namespace sw
     {
         atomic<uint64> _firstSerial{ 0 };
         atomic<uint64> _lastSerial{ 0 };
-        atomic<uint64> _lastReadbackSerial{ 0 }; ///< 마지막으로 읽은 전송(되읽기)의 시리얼 — bindless 등록은 보지 않고, 파괴가 그 복사가 끝날 때까지 자원을 남길 때 쓴다(전송 계약 6, 지금은 Vulkan)
+        atomic<uint64> _lastReadbackSerial{ 0 }; ///< 마지막으로 읽은 전송(되읽기)의 시리얼 — bindless 등록은 보지 않고, 파괴가 그 복사가 끝날 때까지 자원을 남길 때 쓴다(전송 계약 6, DX12 · Vulkan)
 
         RHITextureTransferSerials() = default;
         /** @brief 값 사본입니다 — 텍스처 기록이 표에서 빠져 해제 큐로 넘어갈 때 그 순간의 두 시리얼을 담는다(사본은 더 이상 `recordWrite` 를 받지 않는다). */
@@ -54,8 +54,23 @@ namespace sw
         {
             uint64 expectedFirst = 0;
             (void)_firstSerial.compare_exchange_strong( expectedFirst, serial );
-            uint64 last = _lastSerial.load();
-            while ( serial > last && _lastSerial.compare_exchange_weak( last, serial ) == false )
+            storeLarger( _lastSerial, serial );
+        }
+        /** @brief 이 텍스처를 읽는 전송(되읽기) 하나를 적습니다. 쓰기로 적으면 올린 적 없는 렌더 타깃이 되읽는 동안 "첫 업로드 전" 으로 보인다. */
+        void recordReadback( uint64 serial ) { storeLarger( _lastReadbackSerial, serial ); }
+        /** @brief 쓰기 · 되읽기를 통틀어 마지막 전송의 시리얼입니다. 전송한 적이 없으면 0 입니다. */
+        [[nodiscard]] uint64 getLastSerial() const
+        {
+            const uint64 write    = _lastSerial.load();
+            const uint64 readback = _lastReadbackSerial.load();
+            return write > readback ? write : readback;
+        }
+
+    private:
+        static void storeLarger( atomic<uint64>& inoutSerial, uint64 serial )
+        {
+            uint64 last = inoutSerial.load();
+            while ( serial > last && inoutSerial.compare_exchange_weak( last, serial ) == false )
             {
             }
         }

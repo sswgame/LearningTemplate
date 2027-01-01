@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -27,6 +28,12 @@ namespace sw
         [[nodiscard]] virtual AsyncFileHandle open( const DiskPath& path ) const = 0;
         /** @brief 파일이 있으면 true 입니다(폴더는 아니다). */
         [[nodiscard]] virtual bool isFile( const DiskPath& path ) const = 0;
+        /** @brief 파일의 바이트 수입니다. 없으면 비어 있습니다. 게임 스레드도 부르므로(미리 읽기의 예산) 열지 않고 아는 소스는 덮어씁니다. */
+        [[nodiscard]] virtual optional<uint64> findFileSize( const DiskPath& path ) const
+        {
+            const AsyncFileHandle file = open( path );
+            return file.isValid() ? optional<uint64>{ file.getSize() } : nullopt;
+        }
         /** @brief 폴더가 있으면 true 입니다. */
         [[nodiscard]] virtual bool isFolder( const DiskPath& path ) const = 0;
         /** @brief 폴더 바로 아래 파일의 경로를 모읍니다(뒤에 덧붙인다). 읽지 못하면 false 입니다. */
@@ -48,11 +55,12 @@ namespace sw
     class SW_API DiskContentFileSource final : public IContentFileSource
     {
     public:
-        AsyncFileHandle open( const DiskPath& path ) const override;
-        bool            isFile( const DiskPath& path ) const override;
-        bool            isFolder( const DiskPath& path ) const override;
-        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
-        bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
-        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
+        AsyncFileHandle  open( const DiskPath& path ) const override;
+        bool             isFile( const DiskPath& path ) const override;
+        optional<uint64> findFileSize( const DiskPath& path ) const override;
+        bool             isFolder( const DiskPath& path ) const override;
+        bool             collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
+        bool             readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
+        AsyncReadHandle  readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
     };
 } // namespace sw

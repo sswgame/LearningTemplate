@@ -17,6 +17,27 @@ namespace sw
      */
     struct SW_API MeshTangentBuilder
     {
+        /** @brief 묶는 키(위치 · 노멀 · UV)의 바이트 수입니다. 세 멤버가 정점 앞쪽에 붙어 있어 키는 정점의 앞 바이트 그대로다. */
+        static constexpr size_t kWeldKeyBytes = sizeof( float32 ) * 8;
+
+        /** @brief 정렬 한 칸 — 묶는 키 사본과 정점 번호입니다. 키를 옆에 두어 비교가 정점 배열을 다시 읽지 않는다(캐시 미스가 정렬 비용의 대부분이다). */
+        struct WeldItem
+        {
+            uint8  _arrKey[kWeldKeyBytes];
+            uint32 _vertexIndex;
+        };
+
+        /** @brief 탄젠트 계산이 쓰는 목록들입니다. 되풀이해 고치는 메시는 하나를 들고 그대로 다시 넘겨, 갱신마다 할당하지 않는다. 한 번에 한 계산만 쓴다. */
+        struct Scratch
+        {
+            vector<uint32>   _listVertexOrder{}; ///< 앞 `computeTangentsAndReuseOrder` 가 정렬해 세운 정점 순서. 이것만 다음 호출이 읽는다
+            vector<WeldItem> _listWeldItem{};    ///< 이번 정점을 묶는 키 순서로 세운 것
+            vector<uint64>   _listRunHash{};
+            vector<float3>   _listTangent{};
+            vector<float3>   _listBitangent{};
+            vector<uint8>    _listSide{}; ///< 정렬 순서 칸마다 손잡이
+        };
+
         /**
          * @brief 인덱스 삼각형의 탄젠트를 위치 · 노멀 · UV 로 구합니다.
          * @details MikkTSpace 와 같은 규약이다 — 면마다 UV 기울기에서 탄젠트 · 바이탄젠트를 구해 모서리 각도로 가중하고, 위치 · 노멀 · UV 가 비트까지 같은 정점끼리
@@ -28,9 +49,9 @@ namespace sw
         static void computeTangents( vector<MeshVertex>& inoutListVertex );
         /**
          * @brief 되풀이해 고치는 메시(동적 메시)의 탄젠트를 구합니다. 값은 `computeTangents` 와 비트까지 같고, 어느 정점끼리 묶이는지가 앞 호출과 같으면 정렬하지 않습니다.
-         * @param inoutListVertexOrder 앞 호출이 정렬해 세운 정점 순서입니다. 부르는 쪽이 메시마다 들고 있다가 그대로 다시 넘긴다(처음은 빈 목록).
+         * @param inoutScratch 앞 호출의 정점 순서와 작업 목록입니다. 부르는 쪽이 메시마다 들고 있다가 그대로 다시 넘긴다(처음은 빈 것). 정점 수가 그대로면 다음 호출부터 할당이 없다.
          */
-        static void computeTangentsAndReuseOrder( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, vector<uint32>& inoutListVertexOrder );
+        static void computeTangentsAndReuseOrder( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, Scratch& inoutScratch );
         /**
          * @brief `computeTangents` 가 표시한 이음매 정점에 변 묶음을 적어 이음매 변과 안쪽 변을 두 끝점만으로 가르게 합니다(`MeshVertex::getSeamEdgeMask`).
          * @details 헐 셰이더는 이웃 삼각형을 모른다 — 변을 가르려면 두 끝점의 값뿐이다. 이음매 변마다 두 끝이 비트 하나를 나눠 갖고, 이음매가 아닌 변으로 이어진 정점과는 비트를 나누지 않는다

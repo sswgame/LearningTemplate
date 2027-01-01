@@ -68,7 +68,7 @@ namespace sw
         AIPerceptionSettings _perceptionSettings;
         PROPERTY( Category = "Perception", DisplayName = "Wall Name", Tooltip = "Objects with this base name block sight on their grid cell" )
         hashed_string _wallName{};
-        PROPERTY( Category = "Perception", DisplayName = "Grid Origin", Units = m )
+        PROPERTY( Category = "Perception", DisplayName = "Grid Origin", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _gridOrigin{ -16.0f, 0.0f, -16.0f };
         PROPERTY( Category = "Perception", DisplayName = "Grid Cell Size", Min = 0.01, Units = m )
         float32 _gridCellSize{ 1.0f };

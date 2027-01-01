@@ -466,40 +466,6 @@ namespace sw::editor
                 editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().markSceneUnsaved();
                 return DevCommandReply::okFormat( "created prefab %# from %#", absolutePath.str(), pObject->getName().c_str() );
             }
-
-            /**
-             * @brief 프리팹 인스턴스 하나를 활성 씬 루트에 스폰하고 고릅니다. 콘텐츠 브라우저에서 끌어 놓기와 같은 경로이고 되돌리기를 하나 남깁니다.
-             * @details `Automation/` 으로 시작하는 경로는 `prefab.create` 가 만든 임시 프리팹(작업 폴더 기준)이라 시나리오가 붙인 `automation` 도메인의 id 로 바꿔 스폰하고, 나머지는 에셋 id 다.
-             */
-            static DevCommandResult runSpawnPrefab( const vector<string>& listArgument )
-            {
-                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-                if ( pManager == nullptr )
-                    return DevCommandFailure::invalidArguments();
-                string path = listArgument[0];
-                // 인자는 에셋(`guid:` 참조나 에셋 경로)이거나 절대 디스크 경로다 — 글자(앞머리 폴더 이름)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
-                if ( PathUtil::isAbsolutePath( path ) )
-                {
-                    const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
-                    if ( target.has_value() == false )
-                        return DevCommandFailure::make( target.error() );
-                    const AbsolutePath& absolutePath = target->getPath();
-                    path                             = editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `automation` 도메인의 id
-                    if ( path.empty() )
-                        return DevCommandFailure::makeFormat( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
-                }
-                else
-                {
-                    expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
-                    if ( assetID.has_value() == false )
-                        return DevCommandFailure::make( assetID.error() );
-                    path = std::move( *assetID );
-                }
-                const GameObject* pSpawned = EditorAssetCommands::spawnPrefab( pManager, path.c_str(), EditorAssetCommands::PrefabSpawnDesc{} );
-                if ( pSpawned == nullptr )
-                    return DevCommandFailure::makeFormat( "could not spawn '%#'", path );
-                return DevCommandReply::okFormat( "spawned %#", pSpawned->getName().c_str() );
-            }
         };
     } // namespace
 
@@ -550,6 +516,4 @@ namespace sw::editor
                          &EditorAutomationAssetDevCommandsInternal::tryGetTempAssetExists, Simulation );
     SW_DEV_COMMAND( CreatePrefab, "prefab.create", "prefab.create <Automation/...prefab.xml>",
                     "Save the selected object as a temp prefab under Automation/ and link the object to it as an instance", &EditorAutomationAssetDevCommandsInternal::runCreatePrefab );
-    SW_DEV_COMMAND( SpawnPrefab, "prefab.spawn", "prefab.spawn <path.prefab.xml>", "Spawn a prefab instance at the scene root and select it (one undo step)",
-                    &EditorAutomationAssetDevCommandsInternal::runSpawnPrefab );
 } // namespace sw::editor

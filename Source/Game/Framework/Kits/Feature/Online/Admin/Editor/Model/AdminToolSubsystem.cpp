@@ -260,6 +260,15 @@ namespace sw::editor
         send( { AdminRequest{}, AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>() } );
     }
 
+    void AdminToolSubsystem::requestLiveEventsNextPage()
+    {
+        if ( _liveEvents._nextCursor.empty() )
+            return;
+        AdminRequest request;
+        request._cursor = _liveEvents._nextCursor;
+        send( { std::move( request ), AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>() } );
+    }
+
     void AdminToolSubsystem::requestSetLiveEvent( string_view definitionJSON, string_view memo )
     {
         AdminRequest request;

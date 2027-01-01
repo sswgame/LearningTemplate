@@ -16,7 +16,7 @@ namespace sw
 
     XMLElementReadResult EstateCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rootDef, bRootRead] = root.readProperties<EstateRootDef>( context );
+        auto [rootDef, bRootRead] = root.readProperties<EstateRootDef>( context, &XMLFields::isChildReadByCaller );
         if ( bRootRead == false )
             return XMLElementReadResult::makeFailed();
         _rootDef                          = rootDef;

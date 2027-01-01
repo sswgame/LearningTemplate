@@ -31,12 +31,12 @@ namespace sw
         PROPERTY( DisplayName = "Sight Range", Min = 0.0, Units = m )
         float32 _sightRange{ 12.0f };
         /** @brief 이미 보고 있는 대상은 이 거리까지 놓치지 않는다. 경계에서 감지가 깜빡이지 않게 한다. */
-        PROPERTY( DisplayName = "Lose Sight Range", Min = 0.0, Units = m, Tooltip = "A target already seen stays seen up to here" )
+        PROPERTY( DisplayName = "Lose Sight Range", Min = 0.0, Units = m, Tooltip = "A target already seen stays seen up to here", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _loseSightRange{ 14.0f };
         /** @brief 시야각의 절반. 기본 60° 는 120° 시야다. */
-        PROPERTY( DisplayName = "Sight Half Angle", Min = 0.0, Max = 180.0 )
+        PROPERTY( DisplayName = "Sight Half Angle", Min = 0.0, Max = 180.0, Meta = "Shape=Sector, ShapeRange=_sightRange, ShapeAxes=Yaw" )
         Radians _sightHalfAngle{ Radians::fromDegrees( 60.0f ) };
-        PROPERTY( DisplayName = "Peripheral Range", Min = 0.0, Units = m, Tooltip = "Sensed even behind the back inside this distance" )
+        PROPERTY( DisplayName = "Peripheral Range", Min = 0.0, Units = m, Tooltip = "Sensed even behind the back inside this distance", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _peripheralRange{ 2.0f };
         PROPERTY( DisplayName = "Hearing Scale", Min = 0.0, Tooltip = "Multiplier on noise radii" )
         float32 _hearingScale{ 1.0f };
@@ -102,8 +102,11 @@ namespace sw
     };
 
     /** @brief 기억하는 대상입니다. */
+    REFLECT( DevReflect )
     struct AIPerceivedTarget
     {
+        REFLECT_BODY( DevReflect );
+
         float3  _lastKnownPosition{};
         uint64  _id{ 0 };
         float32 _age{ 0.0f };          ///< 마지막으로 감지한 뒤 지난 시간
@@ -119,9 +122,12 @@ namespace sw
      *          자극 원천 등록). 씬이 없는 규칙 키트(순수 시뮬레이션)는 후보 목록 판 `sense` 에 자기 자극을 넘긴다.
      *          격자가 있으면 가림을 셀 시선(`NavGrid::hasLineOfSight`)으로 봅니다. 벽 뒤는 보이지 않고, 소리는 벽을 넘습니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API AIPerception
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         AIPerception();
 
         void                        setSettings( const AIPerceptionSettings& settings ) { _settings = settings; }

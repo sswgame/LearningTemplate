@@ -47,7 +47,8 @@ namespace sw::editor
     SubsystemInitResult EditorInputActionSubsystem::initializeSubsystem()
     {
         // 엔진 입력 매니저는 클라이언트 호스트에 늘 있다(필수) — 에디터 키도 같은 장치 · 같은 맵 규칙으로 판정한다.
-        return _shortcuts.connect( editor::EditorSubsystem::getSubsystem<InputSubsystem>() ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+        _shortcuts.connect( editor::EditorSubsystem::getSubsystem<InputSubsystem>() );
+        return SubsystemInitResult::Succeeded;
     }
 
     void EditorInputActionSubsystem::shutdownSubsystem()

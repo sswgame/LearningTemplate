@@ -7,6 +7,7 @@
 #include "Core/String/FormatString.h"
 
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
@@ -45,6 +46,12 @@ namespace sw::editor
         GameObject* pObject = ( pManager != nullptr ) ? pManager->findGameObjectByID( objectID ) : nullptr;
         if ( pObject != nullptr )
             pManager->destroyGameObject( pObject );
+    }
+
+    EditorWindowName EditorSelfTestUtil::makePanelWindowID( const utf8* pPanelID )
+    {
+        const EditorPanel* pPanel = EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanelByID( pPanelID );
+        return EditorPanelTitles::makeWindowID( pPanel != nullptr ? pPanel->getPanelTitle() : "" );
     }
 
     ImGuiTable* EditorSelfTestUtil::findActiveTable( const utf8* pFirstColumn, const utf8* pLastColumn, int32 columnCount )

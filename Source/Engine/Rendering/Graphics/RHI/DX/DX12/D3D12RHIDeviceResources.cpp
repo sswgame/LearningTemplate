@@ -544,7 +544,7 @@ namespace sw
         }, [this]( D3D12TransferQueue::Job& job )
         { return submitTransferJob( std::move( job ), "submitTextureUpload" ); }, [&]( uint64 serial )
         {
-            recordTextureTransfer( texture, serial );
+            recordTextureUpload( texture, serial );
         } );
     }
 
@@ -599,7 +599,7 @@ namespace sw
         }, [this]( D3D12TransferQueue::Job& job )
         { return submitTransferJob( std::move( job ), "submitTextureRegionUpload" ); }, [&]( uint64 serial )
         {
-            recordTextureTransfer( texture, serial );
+            recordTextureUpload( texture, serial );
         } );
     }
 
@@ -707,7 +707,7 @@ namespace sw
         { return submitTransferJob( std::move( job ), "submitTextureReadback" ); }, [&]( uint64 serial )
         {
             // 원본 텍스처도 복사가 끝나기 전에는 해제되지 않게 전송 시리얼에 매단다(destroyTexture 가 해제를 미룬다).
-            recordTextureTransfer( texture, serial );
+            recordTextureReadback( texture, serial );
 
             D3D12RHIDevice::TextureReadbackRecord record;
             record._span      = std::move( span );
@@ -1048,7 +1048,7 @@ namespace sw
         _bindless.releaseOwnedBy( texture, deferFree, deferFree );
 
         // 전송 중인 텍스처의 해제는 전송이 끝난 뒤로 미룬다(전송 계약 6).
-        outReleased._transferSerial = taken._transferSerials._lastSerial.load();
+        outReleased._transferSerial = taken._transferSerials.getLastSerial();
         outReleased._release        = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         // 델리게이트 이동은 관리 함수(`Delegate::lambdaManager` Move)가 대상 칸을 새로 가리키게 한다. 분석기는 함수 포인터 너머를 따라가지 않아 임시 칸을 가리킨다고 본다.
         // NOLINTNEXTLINE(clang-analyzer-core.StackAddressEscape)

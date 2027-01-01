@@ -89,9 +89,9 @@ namespace sw
     private:
         unique_ptr<ShaderCompileClaims>                    _pClaims; ///< 글이 같은 요청이 동시에 오면 한 스레드만 컴파일한다(여러 로드 워커가 부른다)
         mutable mutex                                      _sessionMutex;
+        mutable mutex                                      _reflectionMutex;
         mutable shared_ptr<ShaderCompileSession> _pSession SW_GUARDED_BY( _sessionMutex );
         mutable uint64 _sessionWriteSerial                 SW_GUARDED_BY( _sessionMutex ); ///< 세션을 지을 때의 셰이더 소스 쓰기 횟수(`ContentHash::getWriteSerial`)
-        mutable mutex                                      _reflectionMutex;
         /**
          * @brief 바이트코드 해시(`CookRecord::_outputHash`) → 그 바이트코드의 리플렉션입니다. 머티리얼마다 같은 셰이더를 다시 리플렉션하지 않는다.
          * @details 바이트 내용으로 찾으므로 소스를 고쳐 다시 컴파일하면 다른 칸을 본다(낡은 값을 줄 길이 없다). 백엔드마다 바이트코드가 달라 형식은 키에 넣지 않는다.

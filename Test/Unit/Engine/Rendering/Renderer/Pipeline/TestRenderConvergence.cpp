@@ -94,15 +94,19 @@ SW_TEST_CASE( RenderConvergenceTest, PublishedSampleIsReadAsOneFrame )
     uint32 mixedCount = 0;
     while ( bDone.load( std::memory_order_acquire ) == false )
     {
-        const RenderConvergenceSample read = RenderConvergenceSample::readPublished();
-        const bool bMixed = read._stillFrameCount != read._cameraStillFrameCount || read._stillFrameCount != read._historyFrames || read._stillFrameCount != read._pendingExtraViewCount;
+        const optional<RenderConvergenceSample> read = RenderConvergenceSample::readPublished();
+        if ( read.has_value() == false )
+            continue; // 첫 표본을 올리기 전이다
+        const bool bMixed = read->_stillFrameCount != read->_cameraStillFrameCount || read->_stillFrameCount != read->_historyFrames || read->_stillFrameCount != read->_pendingExtraViewCount;
         if ( bMixed )
             ++mixedCount;
     }
     writer.join();
     SW_EXPECT_EQUAL( 0u, mixedCount );
-    SW_EXPECT_EQUAL( kPublishCount, RenderConvergenceSample::readPublished()._stillFrameCount );
-    RenderConvergenceSample::publish( RenderConvergenceSample{} ); // 뒤 테스트가 보는 엔진 값을 되돌린다
+    const optional<RenderConvergenceSample> last = RenderConvergenceSample::readPublished();
+    SW_REQUIRE_TRUE( last.has_value() );
+    SW_EXPECT_EQUAL( kPublishCount, last->_stillFrameCount );
+    RenderConvergenceSample::publish( nullopt ); // 뒤 테스트가 보는 엔진 값을 되돌린다
 }
 
 SW_TEST_FILE_END()

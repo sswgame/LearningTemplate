@@ -4,11 +4,10 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Diagnostics/Observability/IStateChangeListener.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -130,12 +129,17 @@ namespace sw
             SW_LOG_ERROR_ID( "GameAction.Stale", "An action call compiled before its module was unloaded was invoked - compile it again after a hot reload" );
             return ActionResult::Failed;
         }
-        const ActionResult         result    = _pEntry->_function( context, _params.get() );
-        IActionCallListener* const pListener = engine::EngineScopeUtil::findSubsystem<IActionCallListener>();
+        const ActionResult          result    = _pEntry->_function( context, _params.get() );
+        IStateChangeListener* const pListener = IStateChangeListener::findRecording( StateChangeType::Action );
         if ( pListener != nullptr )
-            pListener->onActionCalled( *_pEntry, context, result );
+        {
+            string_view phase;
+            if ( context._bAborted != SW_FALSE )
+                phase = "aborted";
+            else if ( context._bJustStarted != SW_FALSE )
+                phase = "started";
+            pListener->recordStateChange( StateChange{ StateChangeType::Action, context._pOwner, {}, hashed_string( _pEntry->_pName ), phase, EnumNameCache::getEnumName( result ) } );
+        }
         return result;
     }
-
-    SW_ENGINE_SUBSYSTEM_SLOT( IActionCallListener );
 } // namespace sw

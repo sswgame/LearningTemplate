@@ -3,7 +3,7 @@
   사격장의 무기 교체 캔슬 — 소총 재장전 중에 권총으로 바꾸면 바로 쏘고(연사 · 장전 대기가 따라오지 않는다), 넣은 소총의 재장전은 끊긴다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_swap_cancel.scenario.xml -unattended
 -->
-<Scenario name="game.shooter_3d.shooter_3d_swap_cancel" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_swap_cancel" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>

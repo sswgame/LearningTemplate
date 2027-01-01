@@ -34,9 +34,9 @@ namespace sw
 
         PROPERTY( Tooltip = "Hit zone of the physics asset" )
         hashed_string _zone{};
-        PROPERTY( Min = 0.01, Units = m, Tooltip = "Radius of the organ drawn at the hit" )
+        PROPERTY( Min = 0.01, Units = m, Tooltip = "Radius of the organ drawn at the hit", Meta = "Shape=None" )
         float32 _radius{ 0.1f };
-        PROPERTY( Tooltip = "Colour of the organ (linear HDR)" )
+        PROPERTY( ColorHDR, Tooltip = "Colour of the organ (linear HDR)" )
         float4 _color{ 6.0f, 0.4f, 0.4f, 1.0f };
     };
 
@@ -102,15 +102,17 @@ namespace sw
         KillcamSettings _settings{};
         PROPERTY( Category = "Killcam", DisplayName = "Shot Capacity", Min = 1, Max = 64, Tooltip = "Recent shots kept; older shots are overwritten" )
         uint32 _shotCapacity{ 8 };
+        PROPERTY( NoSave )
+        int32 _brokenCount; ///< 그 가운데 부서진 색인 뼈 수
         PROPERTY( Category = "X-Ray", DisplayName = "Organs", Tooltip = "Organ drawn at a hit in a zone (zones without one show bones only)" )
         vector<KillcamOrgan> _listOrgan{};
-        PROPERTY( Category = "X-Ray", DisplayName = "Bone Colour", Tooltip = "Linear HDR colour of the bones" )
+        PROPERTY( ColorHDR, Category = "X-Ray", DisplayName = "Bone Colour", Tooltip = "Linear HDR colour of the bones" )
         float4 _boneColor{ 2.5f, 2.8f, 3.0f, 1.0f };
-        PROPERTY( Category = "X-Ray", DisplayName = "Broken Colour", Tooltip = "Linear HDR colour of the bones the bullet broke" )
+        PROPERTY( ColorHDR, Category = "X-Ray", DisplayName = "Broken Colour", Tooltip = "Linear HDR colour of the bones the bullet broke" )
         float4 _brokenColor{ 8.0f, 1.0f, 0.2f, 1.0f };
         PROPERTY( Category = "X-Ray", DisplayName = "Bone Width", Min = 0.001, Units = m, Tooltip = "Thickness of a drawn bone" )
         float32 _boneWidth{ 0.03f };
-        PROPERTY( Category = "X-Ray", DisplayName = "Break Radius", Min = 0.0, Units = m, Tooltip = "Bones this close to the bullet path are shown broken" )
+        PROPERTY( Category = "X-Ray", DisplayName = "Break Radius", Min = 0.0, Units = m, Tooltip = "Bones this close to the bullet path are shown broken", Meta = "Shape=None" )
         float32 _breakRadius{ 0.25f };
         PROPERTY( Category = "X-Ray", DisplayName = "Break Depth", Min = 0.0, Units = m, Tooltip = "How far past the entry point the bullet path breaks bones" )
         float32 _breakDepth{ 1.5f }; ///< 맞은 자리는 히트박스 겉면이다. 큰 몸(QuadShell 몸 상자 0.9 ~ 1.3 m)의 뼈는 안쪽에 있다
@@ -134,8 +136,6 @@ namespace sw
         int32 _wantedHit; ///< X선으로 보여야 하는 명중 번호
         PROPERTY( NoSave )
         int32 _boneCount; ///< 지금 보이는 뼈 수
-        PROPERTY( NoSave )
-        int32 _brokenCount; ///< 그 가운데 부서진 색인 뼈 수
         PROPERTY( NoSave )
         GameObjectHandle _hiddenBody; ///< X선 동안 메시를 숨긴 몸
         Subscription     _cameraCut;  ///< 재생 동안 쥔 컷 자리(`CameraRegistry::setCutCamera`)
