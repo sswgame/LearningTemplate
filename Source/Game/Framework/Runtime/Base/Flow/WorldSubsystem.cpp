@@ -306,6 +306,15 @@ namespace sw
         return WorldCatalog::loadCatalogs( _gamePack._packRoot.get() );
     }
 
+    optional<WorldSubsystem::CatalogList> WorldSubsystem::loadCatalogsOrLog() const
+    {
+        expected<CatalogList> listCatalog = loadCatalogs();
+        if ( listCatalog.has_value() )
+            return std::move( *listCatalog );
+        SW_LOG_ERROR_ID( "WorldSubsystem.WorldsNotListed", "팩 '%#' 의 월드 목록을 읽지 못했습니다: %#", _gamePack._packRoot.c_str(), listCatalog.error() );
+        return nullopt;
+    }
+
     bool WorldSubsystem::requestTravel( const hashed_string& worldID, const hashed_string& entrance, const GameObject* pTraveler, const ArrivedFunction& onArrived )
     {
         expected<WorldDef> target = findTravelTarget( worldID, entrance, pTraveler );
@@ -329,12 +338,9 @@ namespace sw
 
     bool WorldSubsystem::requestTravelToMap( string_view scenePath, const ArrivedFunction& onArrived )
     {
-        const expected<CatalogList> listCatalog = loadCatalogs();
+        const optional<CatalogList> listCatalog = loadCatalogsOrLog();
         if ( listCatalog.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "WorldSubsystem.WorldsNotListed", "팩 '%#' 의 월드 목록을 읽지 못했습니다: %#", _gamePack._packRoot.c_str(), listCatalog.error() );
             return false;
-        }
         const WorldDef* const pWorld = WorldCatalog::findWorldOfScene( *listCatalog, scenePath );
         if ( pWorld == nullptr )
         {
@@ -700,10 +706,9 @@ namespace sw
             endTravel( false );
             return true;
         }
-        const expected<CatalogList> listCatalog = loadCatalogs();
+        const optional<CatalogList> listCatalog = loadCatalogsOrLog();
         if ( listCatalog.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "WorldSubsystem.WorldsNotListed", "팩 '%#' 의 월드 목록을 읽지 못했습니다: %#", _gamePack._packRoot.c_str(), listCatalog.error() );
             endTravel( false );
             return true;
         }
@@ -1085,12 +1090,9 @@ namespace sw
             _neighborSceneSerial = scene.getHandleSerial();
             _neighborAdded       = _state._added._world;
             _listNeighborScene.clear();
-            const expected<CatalogList> listCatalog = loadCatalogs();
+            const optional<CatalogList> listCatalog = loadCatalogsOrLog();
             if ( listCatalog.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "WorldSubsystem.WorldsNotListed", "팩 '%#' 의 월드 목록을 읽지 못했습니다: %#", _gamePack._packRoot.c_str(), listCatalog.error() );
                 return;
-            }
             const WorldDef* const pWorld = findCurrentWorld( *listCatalog, scene );
             if ( pWorld == nullptr )
                 return;
@@ -1116,12 +1118,9 @@ namespace sw
         const bool bNoWorld = _state._added._world.empty() && _state._listRecord.empty();
         if ( bNoRun && bNoWorld )
             return true;
-        const expected<CatalogList> listCatalog = loadCatalogs();
+        const optional<CatalogList> listCatalog = loadCatalogsOrLog();
         if ( listCatalog.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "WorldSubsystem.WorldsNotListed", "팩 '%#' 의 월드 목록을 읽지 못했습니다: %#", _gamePack._packRoot.c_str(), listCatalog.error() );
             return false;
-        }
         SavedState saved;
         saved._runSerial = _state._runSerial;
         saved._sceneRun  = _state._sceneRun;

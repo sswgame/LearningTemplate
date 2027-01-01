@@ -429,6 +429,10 @@ namespace sw
         if ( GameInstanceSubsystem::getSubsystem<ModuleRegistrationHostSubsystem>().mountGameInstance( _gameScope ) == false )
             return false;
         timings.mark( "moduleSubsystems" );
+        // 월드 목록은 첫 씬 전에 읽어 둔다 — 첫 플레이 프레임이 이웃 월드를 찾는다. 모드(`onPrepareContent`)와 게임 기능이 선 뒤라 팩과 조건 플래그가 다 있다.
+        if ( getSubsystem<WorldSubsystem>().preloadCatalogs() == false )
+            return false;
+        timings.mark( "worldCatalogs" );
         bool bOwnFirstScene = false;
         _gameScope.visitMounted<IGameClientSubsystem>( [&bOwnFirstScene]( const IGameClientSubsystem& subsystem )
         { bOwnFirstScene = bOwnFirstScene || subsystem.hasOwnFirstScene(); } );

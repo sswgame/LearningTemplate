@@ -101,8 +101,9 @@ namespace sw
         shared_ptr<const AssetType> pAsset = loadRecorded( path, readDigest );
         if ( pAsset != nullptr && readDigest.empty() == false )
         {
-            // 이 자리에서 읽었다 — 읽은 파일은 바깥 기록에도 이미 적혔다.
-            table.hold( path, typename Table::HeldValue{ pAsset, std::move( readDigest ) } );
+            // 이 자리에서 읽었다 — 읽은 파일은 바깥 기록에도 이미 적혔다. 읽은 자리에서 한 번 대조해 해시 캐시를 채운다: 미루면 다음 요청(플레이 중일 수 있다)의 첫 대조가 파일을 다시 읽는다.
+            if ( readDigest.isCurrent() )
+                table.hold( path, typename Table::HeldValue{ pAsset, std::move( readDigest ) } );
         }
         else if ( pAsset != nullptr && pAsset == kept._pValue )
         {

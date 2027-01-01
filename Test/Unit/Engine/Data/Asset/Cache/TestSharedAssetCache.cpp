@@ -12,12 +12,14 @@
 #include "Engine/Data/Asset/PreloadJob.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/ContentHash.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Data/Asset/AssetStreamingQueueSubsystemTestAccess.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
+#include "Unit/Engine/Data/Content/ContentHashCacheSubsystemTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestSharedAssetCache )
@@ -363,6 +365,27 @@ SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChan
     // 낡았을 수 있다는 알림(다시 읽기 · 도메인 떼기 · 합성 문맥 바뀜)은 쥐어 둔 값을 놓는다.
     pCache->dropRetention();
     SW_EXPECT_FALSE( pCache->isCached( id ) );
+}
+
+/**
+ * @brief [SharedAssetCacheTest] 쥐어 두는 입구로 미리 읽은 값은 다음 요청의 대조가 파일을 다시 열지 않는다
+ * @details 해시 캐시는 쓴 지 얼마 안 된 파일을 담지 않으므로 쓰기 시각을 한 시간 전으로 돌린다. 변이: 새로 읽은 자리에서 대조하지 않으면 두 번째 요청이 파일을 해시한다(플레이 프레임의 동기 읽기였다).
+ */
+SW_TEST_CASE( SharedAssetCacheTest, RetainedValueIsCheckedWhenItIsRead )
+{
+    using Util = SharedAssetCacheTestUtil;
+    const test::ScopedScratchDomain domain;
+    const string                    id   = test::ScopedScratchDomain::makeID( "retained_old.txt" ).str();
+    const AbsolutePath              path = domain.makeDiskPath( "retained_old.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "first" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond ).has_value() );
+
+    const Util::ScopedModuleCache    scope;
+    const ContentHashCacheSubsystem& hashCache = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>();
+    SW_REQUIRE_TRUE( Util::Cache::loadRetained( id ) != nullptr );
+    const uint64 hashedByteCount = ContentHashCacheSubsystemTestAccess::getHashedByteCount( hashCache );
+    SW_EXPECT_TRUE( Util::Cache::loadRetained( id ) != nullptr );
+    SW_EXPECT_EQUAL( hashedByteCount, ContentHashCacheSubsystemTestAccess::getHashedByteCount( hashCache ) );
 }
 
 /**

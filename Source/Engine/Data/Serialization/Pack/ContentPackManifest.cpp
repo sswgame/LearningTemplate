@@ -178,16 +178,27 @@ namespace sw
             void invalidate() override
             {
                 vector<string> listPackRoot;
+                vector<string> listGamePackRoot;
                 {
                     scoped_lock<mutex> lock{ _mutex };
                     _bDirty      = SW_TRUE;
                     listPackRoot = _listAddedPackRoot;
+                    for ( const auto& [key, pList] : _mapPackList )
+                    {
+                        listGamePackRoot.emplace_back( pList->getPacks().front()._packRoot );
+                    }
                     clearPackListsLocked( _packListDiskDomainGeneration );
                 }
-                // 플레이 중 첫 판정이 읽지 않게 여기서 짓는다. 엔진 기동의 첫 호출은 `AssetPaths` 가 스코프에 오르기 전이라 색인을 짓는 호출이 맡는다.
+                // 플레이 중 첫 판정이 읽지 않게 표와, 들고 있던 팩 목록을 여기서 다시 읽는다. 엔진 기동의 첫 호출은 `AssetPaths` 가 스코프에 오르기 전이라 색인을 짓는 호출이 맡는다.
                 const AssetPaths* const pAssetPaths = engine::EngineScopeUtil::findSubsystem<AssetPaths>();
                 if ( pAssetPaths != nullptr )
+                {
                     rebuildIfStale( pAssetPaths->getDiskDomainGeneration() );
+                    for ( const string& gamePackRoot : listGamePackRoot )
+                    {
+                        (void)findPackList( gamePackRoot ); // 못 읽은 목록은 담기지 않아 다음에 묻는 쪽이 오류를 받는다
+                    }
+                }
                 // 매니페스트를 고치면 다시 짓는다(개발 구성 — 감시 창구가 없으면 걸지 않는다). 팩 목록이 바뀌었을 수 있어 감시를 모두 다시 건다.
                 _listWatch.clear();
                 IDirectoryWatcher* const pWatch = engine::EngineScopeUtil::findSubsystem<IDirectoryWatcher>();

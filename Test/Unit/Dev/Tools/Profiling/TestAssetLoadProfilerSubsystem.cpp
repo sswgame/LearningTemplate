@@ -10,7 +10,9 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Content/ScopedGameplayFrame.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
@@ -160,6 +162,23 @@ SW_TEST_CASE( AssetLoadProfilerTest, PreloadedAssetIsNotReported )
         SW_EXPECT_TRUE( SharedAssetCache<LipSyncSettings>::load( kPath ).snapshot() == pHeld );
     }
     SW_EXPECT_NOT_NULL( pHeld.get() );
+    SW_EXPECT_EQUAL( before, GameplayReadTestUtil::getCount() );
+}
+
+/**
+ * @brief [AssetLoadProfilerTest] 들고 있던 팩 목록은 종류 표를 무효로 한 뒤에도 플레이 프레임에서 매니페스트를 읽지 않는다
+ * @details 콘텐츠 감시의 첫 틱이 표를 무효로 한다. 변이: `invalidate` 가 목록을 비우기만 하면 첫 플레이 프레임이 팩마다 매니페스트를 읽는다.
+ */
+SW_TEST_CASE( AssetLoadProfilerTest, InvalidatedPackListIsNotReadInGameplay )
+{
+    const test::ScopedDeterministicRunPolicy liveRun{ false };
+    SW_REQUIRE_TRUE( ContentPackList::loadCached( "game" ).has_value() );
+    engine::EngineScopeUtil::getSubsystem<IAssetTypeSource>().invalidate();
+    const uint32 before = GameplayReadTestUtil::getCount();
+    {
+        const ScopedGameplayFrame gameplayFrame{ true };
+        SW_EXPECT_TRUE( ContentPackList::loadCached( "game" ).has_value() );
+    }
     SW_EXPECT_EQUAL( before, GameplayReadTestUtil::getCount() );
 }
 

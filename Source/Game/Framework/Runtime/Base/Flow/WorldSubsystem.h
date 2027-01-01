@@ -110,6 +110,11 @@ namespace sw
         /** @brief 씬 @p scenePath 를 여는 월드로 이동을 겁니다(자리는 @p onArrived 가 정한다 — 타일 맵의 워프). 그 씬을 여는 월드 줄이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool requestTravelToMap( string_view scenePath, const ArrivedFunction& onArrived );
         /**
+         * @brief 월드 목록을 읽어 공유 캐시가 쥐게 합니다 — `GameInstance` 가 첫 씬 앞에 부른다. 읽지 못하면 오류를 남기고 false 입니다.
+         * @details 목록은 도는 씬의 첫 프레임(`preloadNeighbors`)부터 쓰인다. 미리 읽지 않으면 그 프레임의 게임 스레드가 팩 매니페스트와 월드 파일을 읽는다.
+         */
+        [[nodiscard]] bool preloadCatalogs() const { return loadCatalogsOrLog().has_value(); }
+        /**
          * @brief 전환 @p transitionID(`<Transition>`)로 이동을 겁니다. 틱 도중에 불러도 됩니다 — 다음 `update` 부터 연출하고 옮긴다.
          * @details 도착 월드에서 부른 양방향 전환은 떠나온 월드로 되돌아간다. 다른 기계의 플레이어(@p pTraveler)면 이 기계의 화면을 덮지 않고 옮기기만 한다.
          *          shortcut: 그 플레이어의 화면에는 연출이 나오지 않는다 — 클라이언트에 전환을 알리는 복제가 생기면 그쪽에서 튼다.
@@ -261,6 +266,8 @@ namespace sw
 
         /** @brief 게임이 싣는 월드 목록입니다. 팩 없이 선 인스턴스(도구 · 테스트)는 월드가 없다. */
         [[nodiscard]] expected<CatalogList> loadCatalogs() const;
+        /** @brief `loadCatalogs` 이고, 읽지 못하면 그 까닭을 오류로 남기고 비웁니다. */
+        [[nodiscard]] optional<CatalogList> loadCatalogsOrLog() const;
         /** @brief 활성 씬 @p scene 에 더해 연 월드입니다. 열려 있지 않으면 nullptr 입니다(기록만 남고 씬이 다시 열린 경우 포함). */
         const WorldDef* findAddedWorld( const CatalogList& listCatalog, const Scene& scene ) const;
         /** @brief 활성 씬 @p scene 에서 지금 있는 월드입니다(더해 연 월드가 먼저다). 없으면 nullptr 입니다. */
