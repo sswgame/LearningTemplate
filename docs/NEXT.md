@@ -119,6 +119,7 @@
 - 훅 · 에이전트 정의 · 스킬을 다듬는다(사용자 지시 2027-01-02): 최적화, 서로 충돌하는 규칙, 빈틈, 특히 토큰 절약. 전수 점검 보고(LT-wt/notes/harness-audit.md) 뒤에 w-next-hook · w-commit-report 를 합치고 고친다
 - 네트워크 상한 설정화(w-net-settings)의 남은 몫: 리슨 호스트 · 부하 봇이 기본값을 쓴다, 길드 활동 응답이 1 MB 프레임에 묶인다, 점검 창 · 공지 · 서버 목록 수가 코드 상수다(LT-wt/notes/net-settings.md)
 - 웹 배포본 확인의 남은 몫: 파이프라인 생성이 첫 프레임을 막지 않게 고친 뒤 소프트웨어 WebGPU 로 다시 돌린다. 이어서 preflight 웹 단계(패치로 둠) · dom_input 과 Dawn 시나리오 · 남은 Edge GPU 프로세스의 까닭 · 실제 GPU 확인(사용자 승인 필요). 커밋 전 변경이 03:26 Release 빌드에 섞여 그 뒤 주기 검증 실패는 다시 돌려 확인한다(LT-wt/notes/verify-web-report.md)
+- 훅 · 스킬 정리(w-harness)를 합친 뒤: opus 비율 · 구현 담당 첫 문맥 · 스킬 목록 길이 · 표시 안 된 말로 돌려보낸 비율을 재고, 지운 규칙 no-shell-code-exploration 을 가리키는 거절 수 비교 줄을 고친다. 단일화 담당 교체와 context7 · 답 글 검사 · 작업자 상한은 사용자 결정 뒤(LT-wt/notes/harness-apply.md)
 
 ## 2. 개명 · 구조 정리
 
