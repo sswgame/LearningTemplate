@@ -3788,6 +3788,13 @@ msgctxt "EdStatus.CollisionResponseNotWritten"
 msgid "The response could not be written"
 msgstr "응답을 쓰지 못했습니다"
 
+#: Source/Editor/Panels/Asset/Animation/Model/FacialEditModel.cpp
+#: Source/Editor/Panels/Asset/Physics/Model/RagdollPreviewViewModel.cpp
+#: Source/Editor/Panels/Asset/VFX/Model/VFXPreviewViewModel.cpp
+msgctxt "EdStatus.EditNotWritten"
+msgid "The edit could not be written to the document - see the log"
+msgstr "편집을 문서에 쓰지 못했습니다 — 로그를 보세요"
+
 #: Source/Editor/Panels/Asset/Physics/Model/CollisionResponseEditModel.cpp
 #: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EdStatus.FileNotWellFormedXML"

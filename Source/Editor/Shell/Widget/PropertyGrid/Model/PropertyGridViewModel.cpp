@@ -198,7 +198,7 @@ namespace sw::editor
 
             /**
              * @brief 씬 대상 편집 하나를 적용합니다(게임 단계) — 대상을 id 로 다시 찾고, 경로를 풀어 쓰고, 모델의 쓰기 길대로 알린다(깊이 0 프로퍼티로).
-             * @details 다중 선택은 같은 요청(경로)을 대상마다 적용한다 — 고른 값 자리만 바뀐다(`PropertyEditRequest`). 되돌리기 구간은 대상마다의 깊이 0 값 글이라 한 단계다.
+             * @details 다중 선택은 같은 요청(경로)을 대상마다 적용한다 — 고른 값 자리만 바뀐다(`PropertyEditRequest`). 되돌리기 구간은 대상마다의 깊이 0 값이라 한 단계다.
              *          그 사이 사라진 대상은 조용히 건너뛰고, 주 대상에서 풀리지 않는 경로는 오류, 나머지 대상에 적용하지 못한 것(짧은 배열 · 없는 키)은 요청마다 경고 한 번으로 남긴다.
              *          길은 `routeSceneEdit` 가 고른다. 기록은 편집 구간(`PropertyEditTransactionSet::Transaction::commit`)이 `Record` 일 때만 남기므로, 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
              */
@@ -683,7 +683,7 @@ namespace sw::editor
                 row._bFavorite         = ( bFavoriteTarget && isFavorite( row._favoriteKey ) ) ? SW_TRUE : SW_FALSE;
                 row._bModified         = EditorDefaultObjectSubsystem::isDefaultValue( prop, instance, defaultInstance ) ? SW_FALSE : SW_TRUE;
                 const bool bHasDefault = defaultInstance.get() != nullptr;
-                row._bCanReset         = ( bHasDefault && prop._bIsContainer == SW_FALSE ) ? SW_TRUE : SW_FALSE; // 되돌리기는 값 글을 넣는 편집이라 컨테이너에는 길이 없다(`PropertyEditType::SetText`)
+                row._bCanReset         = ( bHasDefault && PropertySerializer::isOwnedPointerContainer( prop ) == false ) ? SW_TRUE : SW_FALSE;
                 row._bTransient        = prop._metadata->hasFlag( PropertyMetadataFlag::NoSave ) ? SW_TRUE : SW_FALSE;
                 // 타입 핸들은 선택기만이 입력 길이다. 글로 붙이면 대상 타입을 확인하지 않은 값이 들어간다.
                 row._bPasteAllowed = prop._handleTargetTypeName.empty() ? SW_TRUE : SW_FALSE;
@@ -1443,7 +1443,7 @@ namespace sw::editor
     {
         if ( _target.isSceneTarget() == false || EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
             return;
-        // 구간 단위는 깊이 0 프로퍼티다 — 중첩 필드 · 원소 편집도 대상마다 그 프로퍼티의 값 글을 찍고 되돌릴 때 대상마다 제 값 글을 쓴다.
+        // 구간 단위는 깊이 0 프로퍼티다 — 중첩 필드 · 원소 편집도 대상마다 그 프로퍼티의 값을 통째로(컨테이너면 원소까지) 찍고 되돌릴 때 대상마다 제 값을 쓴다.
         const RowBinding* pRoot = findValueBinding( binding._rootRowID );
         if ( pRoot == nullptr )
             return;

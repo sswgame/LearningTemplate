@@ -50,10 +50,9 @@ namespace sw
                 vector<uint8>                bytes;
                 (void)propertyVisitor.visitProperties( type, pInstance, [&]( const ReflectVisitConstField& field )
                 {
-                    const PropertyInfo& prop                   = field._property;
-                    const bool          bContainer             = prop._bIsContainer == SW_TRUE;
-                    const bool          bOwnedPointerContainer = bContainer && ValueSerializer::isOwnedPointerElementType( prop._container._elementTypeName );
-                    if ( prop._metadata->isAuthored() == false || bOwnedPointerContainer )
+                    const PropertyInfo& prop       = field._property;
+                    const bool          bContainer = prop._bIsContainer == SW_TRUE;
+                    if ( prop._metadata->isAuthored() == false || PropertySerializer::isOwnedPointerContainer( prop ) )
                         return ReflectVisitFlow::SkipChildren;
                     const uint64 path = Hasher{}.add( field._depth ).add( field._owner._fullyQualifiedName.getHash() ).add( prop.getNameHash() ).finish();
                     // 처리기가 없는 구조체 값은 안쪽 칸이 값이다. 구조체 원소의 시퀀스는 개수를 접고 안쪽 칸으로 내려간다.

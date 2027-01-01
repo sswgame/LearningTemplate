@@ -510,7 +510,7 @@ namespace sw::editor
         drawPropertyRowMenu( row );
 
         // 기본값과 다르면 이름 영역 끝에 되돌리기 버튼(언리얼의 노란 화살표)을 둔다. 기본값은 모델이 고른다(`PropertyGridViewModel::BoundTarget::findDefaultInstance` — 프리팹 원형, CDO, 메타 텍스트 차례).
-        if ( row._bModified != SW_FALSE )
+        if ( canResetRow( row ) )
         {
             if ( EditorWidgets::drawButton( { EditorButtonType::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } ) )
             {
@@ -576,7 +576,7 @@ namespace sw::editor
 
     bool EditorPropertyGrid::canResetRow( const PropertyValueRow& row )
     {
-        // 기본값과 다른 칸만 — 되돌리기 단추가 보이는 칸과 같은 조건(R10).
+        // 기본값과 다르고 옮길 수 있는 칸만 — 되돌리기 단추 · 휠클릭(R10)이 함께 본다.
         return row._bModified != SW_FALSE && row._bCanReset != SW_FALSE;
     }
 

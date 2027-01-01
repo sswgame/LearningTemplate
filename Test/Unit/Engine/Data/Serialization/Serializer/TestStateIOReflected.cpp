@@ -4,6 +4,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
@@ -442,6 +443,34 @@ SW_TEST_CASE( StateIOReflectedTest, SnapshotValueCodecBytesArePinned )
     SW_EXPECT_TRUE( ticketBytes == expectedTicket );
     SW_EXPECT_EQUAL( sw::string( "0000a03f" ), sw::ValueSerializer::formatValueText( sw::ValueAddress{ &cooldown }, pCooldown->_typeName, context, pCooldown->findValueBinding() ) );
     SW_EXPECT_EQUAL( sw::string( "08000000" ), sw::ValueSerializer::formatValueText( sw::ValueAddress{ &ticket }, pTicket->_typeName, context, pTicket->findValueBinding() ) );
+}
+
+/**
+ * @brief [StateIOReflectedTest] 상태 코덱만 가진 값도 글로 실을 수 있다고 답하고, 그 답을 보는 글 인자 쓰기가 칸을 빠뜨리지 않아 왕복한다 — 결함이면 읽고 쓸 수 있는 칸을 실을 수 없다고 답해 말없이 사라진다
+ */
+SW_TEST_CASE( StateIOReflectedTest, StateCodecValuesAreCarriedAsText )
+{
+    const sw::SerializeContext& context   = sw::SerializeContext::getDefault( sw::SerializePurpose::Authoring );
+    const sw::TypeInfo*         pType     = sw::StateIOReflectedTestValues::StaticType();
+    const sw::PropertyInfo&     cooldown  = pType->requireCodeProperty( sw::hashed_string( "_cooldown" ) );
+    const sw::PropertyInfo&     listProp  = pType->requireCodeProperty( sw::hashed_string( "_listCooldown" ) );
+    SW_EXPECT_TRUE( sw::ValueSerializer::canCarryValueType( cooldown._typeName, cooldown.findValueBinding(), context ) );
+    SW_EXPECT_FALSE( sw::ValueSerializer::canCarryValueType( cooldown._typeName, nullptr, context ) ); // 코덱은 묶음에만 있다
+    SW_EXPECT_TRUE( sw::PropertySerializer::canCarryProperty( cooldown, context ) );
+    SW_EXPECT_TRUE( sw::PropertySerializer::canCarryProperty( listProp, context ) );
+    SW_EXPECT_TRUE( sw::PropertySerializer::findTextList( listProp, context ) != nullptr );
+
+    sw::StateIOReflectedTestValues       state;
+    const sw::StateIOReflectedTestValues defaults{};
+    state._cooldown     = sw::Countdown{ sw::Duration::fromMilliseconds( 1250 ) };
+    state._listCooldown = { sw::Countdown{ sw::Duration::fromMilliseconds( 500 ) }, sw::Countdown{ sw::Duration::fromMilliseconds( 3000 ) } };
+    const sw::string               text = sw::InstancedStructText::write( &state, &defaults, *pType );
+    sw::StateIOReflectedTestValues restored;
+    SW_REQUIRE_TRUE_MSG( sw::InstancedStructText::read( &restored, *pType, sw::InstancedStructText::splitList( text, ',' ) ).has_value(), text.c_str() );
+    SW_EXPECT_EQUAL( 1.25f, restored._cooldown._remaining );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restored._listCooldown.size() );
+    SW_EXPECT_EQUAL( 0.5f, restored._listCooldown[0]._remaining );
+    SW_EXPECT_EQUAL( 3.0f, restored._listCooldown[1]._remaining );
 }
 
 /**

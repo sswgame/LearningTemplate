@@ -12,6 +12,7 @@
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Base/Workspace/Undo/UndoStep.h"
 
+#include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
@@ -21,6 +22,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
@@ -70,38 +72,58 @@ namespace sw::editor
     {
         struct PropertyEditTargetInternal
         {
-            /** @brief 컴포넌트 @p pComponent(nullptr 이면 @p owner 자신)의 @p prop 을 구간 대상으로 더합니다. */
-            static void appendTarget( PropertyEditTransactionSet::Transaction& span, const GameObject& owner, const Component* pComponent, const PropertyInfo& prop )
+            /**
+             * @brief 인스턴스 @p pInstance 의 프로퍼티 @p prop 값을 바이트로 담습니다. 담을 수 없는 값이면 비어 있습니다.
+             * @details 값 글로 담지 않는다 — 컨테이너의 글은 원소 수(`[n]`)뿐이라 원소 편집이 같은 값으로 보이고 되읽지도 못한다. 소유 포인터 목록은 되돌리면 컴포넌트를 새로 만들어 뺀다.
+             */
+            static optional<vector<uint8>> captureValue( const PropertyInfo& prop, const void* pInstance )
             {
-                const void* pInstance = pComponent != nullptr ? static_cast<const void*>( pComponent ) : static_cast<const void*>( &owner );
-                span._listTarget.push_back( PropertyEditTarget::make( owner, pComponent ) );
-                span._listPath.push_back( string{ prop._name.c_str() } );
-                span._listBefore.push_back( PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstance }, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
+                const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+                if ( PropertySerializer::isOwnedPointerContainer( prop ) || PropertySerializer::canCarryProperty( prop, context ) == false )
+                    return nullopt;
+                vector<uint8> bytes;
+                if ( PropertySerializer::writePropertyBinary( prop, ObjectAddress{ pInstance }, bytes, context ) == false )
+                    return nullopt;
+                return bytes;
             }
 
-            /** @brief 단계 하나의 값 글 표 — 같은 글은 한 벌만 든다(다중 선택은 대개 값이 하나다). */
-            struct TextTable
+            /** @brief 컴포넌트 @p pComponent(nullptr 이면 @p owner 자신)의 @p prop 을 구간 대상으로 더합니다. 값을 담을 수 없으면 더하지 않고 false 입니다. */
+            static bool appendTarget( PropertyEditTransactionSet::Transaction& span, const GameObject& owner, const Component* pComponent, const PropertyInfo& prop )
             {
-                vector<string>                _listText;
-                vector<uint32>                _listIndex;
-                unordered_map<string, uint32> _mapIndex;
+                const void*             pInstance = pComponent != nullptr ? static_cast<const void*>( pComponent ) : static_cast<const void*>( &owner );
+                optional<vector<uint8>> before    = captureValue( prop, pInstance );
+                if ( before.has_value() == false )
+                    return false;
+                span._listTarget.push_back( PropertyEditTarget::make( owner, pComponent ) );
+                span._listPath.push_back( string{ prop._name.c_str() } );
+                span._listBefore.push_back( std::move( *before ) );
+                return true;
+            }
 
-                void add( const string& text )
+            /** @brief 단계 하나의 값 표 — 같은 값은 한 벌만 든다(다중 선택은 대개 값이 하나다). */
+            struct ValueTable
+            {
+                vector<vector<uint8>>         _listValue;
+                vector<uint32>                _listIndex;
+                unordered_map<string, uint32> _mapIndex; ///< 값 바이트 그대로가 열쇠다
+
+                void add( const vector<uint8>& value )
                 {
-                    const auto [iter, bInserted] = _mapIndex.try_emplace( text, static_cast<uint32>( _listText.size() ) );
+                    const string key( reinterpret_cast<const utf8*>( value.data() ), value.size() );
+                    const auto [iter, bInserted] = _mapIndex.try_emplace( key, static_cast<uint32>( _listValue.size() ) );
                     if ( bInserted )
-                        _listText.push_back( text );
+                        _listValue.push_back( value );
                     _listIndex.push_back( iter->second );
                 }
             };
 
             /** @brief 구간 @p span 의 바뀐 대상 가운데 경로가 @p path 인 것을 한 명령으로 거래 @p transaction 에 남깁니다. */
-            static void recordPath( EditorTransaction& transaction, const PropertyEditTransactionSet::Transaction& span, const vector<size_t>& listChanged, const vector<string>& listAfter,
-                                    const string& path )
+            static void recordPath( EditorTransaction& transaction, const PropertyEditTransactionSet::Transaction& span, const vector<size_t>& listChanged,
+                                    const vector<vector<uint8>>& listAfter, const string& path )
             {
                 vector<PropertyEditTarget> listTarget;
-                TextTable                  before;
-                TextTable                  after;
+                ValueTable                 before;
+                ValueTable                 after;
                 GameObject*                pRecordOwner = nullptr;
                 for ( size_t changed = 0; changed < listChanged.size(); ++changed )
                 {
@@ -119,8 +141,8 @@ namespace sw::editor
                 const SceneKey        sceneKey = *span._sceneKey;
                 CommandStack::Command command{};
                 command._label = span._label;
-                command._undo  = SW_UNDO_STEP( PropertyEditTargetInternal::applyPropertyText, sceneKey, path, listTarget, before._listText, before._listIndex );
-                command._redo  = SW_UNDO_STEP( PropertyEditTargetInternal::applyPropertyText, sceneKey, path, listTarget, after._listText, after._listIndex );
+                command._undo  = SW_UNDO_STEP( PropertyEditTargetInternal::applyPropertyValue, sceneKey, path, listTarget, before._listValue, before._listIndex );
+                command._redo  = SW_UNDO_STEP( PropertyEditTargetInternal::applyPropertyValue, sceneKey, path, listTarget, after._listValue, after._listIndex );
                 transaction.recordObjectCommand( *pRecordOwner, std::move( command ) );
             }
 
@@ -143,23 +165,23 @@ namespace sw::editor
             }
 
             /**
-             * @brief 되돌리기 · 다시 하기가 함께 쓰는 데이터 단계입니다 — 씬 @p sceneKey 의 대상마다 프로퍼티 @p propertyPath 에 값 글(@p listText 의 `listTextIndex[i]` 번째)을 쓰고
+             * @brief 되돌리기 · 다시 하기가 함께 쓰는 데이터 단계입니다 — 씬 @p sceneKey 의 대상마다 프로퍼티 @p propertyPath 에 값(@p listValue 의 `listValueIndex[i]` 번째)을 쓰고
              *        모델의 쓰기 길대로 알립니다(`onPropertyChanged` · 맵 검사).
              * @details 대상을 못 찾으면 그 대상만 건너뛴다(언리얼 트랜잭션 · `ObjectSnapshot::restore` 와 같다). 단계를 실행하는 스택에 오브젝트 편집을 알린다(선택 · dirty).
              */
-            static void applyPropertyText( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText, vector<uint32> listTextIndex )
+            static void applyPropertyValue( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<vector<uint8>> listValue, vector<uint32> listValueIndex )
             {
-                if ( listTarget.size() != listTextIndex.size() )
+                if ( listTarget.size() != listValueIndex.size() )
                 {
-                    SW_LOG_WARNING_ID( "PropertyEditStep.CountMismatch", "Undo/redo property step has %# targets and %# values - skipped", listTarget.size(), listTextIndex.size() );
+                    SW_LOG_WARNING_ID( "PropertyEditStep.CountMismatch", "Undo/redo property step has %# targets and %# values - skipped", listTarget.size(), listValueIndex.size() );
                     return;
                 }
                 const Scene* pScene = EditorSceneUtil::findSceneByKey( sceneKey );
                 for ( size_t index = 0; index < listTarget.size(); ++index )
                 {
-                    const uint32 textIndex = listTextIndex[index];
-                    GameObject*  pObject   = EditorSceneUtil::findObjectInScene( pScene, listTarget[index]._objectID );
-                    const bool   bApplied  = pObject != nullptr && textIndex < listText.size() && listTarget[index].applyTo( *pObject, propertyPath, listText[textIndex] );
+                    const uint32 valueIndex = listValueIndex[index];
+                    GameObject*  pObject    = EditorSceneUtil::findObjectInScene( pScene, listTarget[index]._objectID );
+                    const bool   bApplied   = pObject != nullptr && valueIndex < listValue.size() && listTarget[index].applyTo( *pObject, propertyPath, listValue[valueIndex] );
                     if ( bApplied == false )
                         continue;
                     context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ pObject->getObjectID(), ObjectEditType::Modified } );
@@ -177,19 +199,19 @@ namespace sw::editor
         vector<Component*> listComponent;
         if ( collectEditTargets.isBound() )
             collectEditTargets( listComponent );
+        bool bCaptured = true;
         if ( listComponent.empty() )
-        {
-            PropertyEditTargetInternal::appendTarget( span, owner, pComponent, prop );
-            return span;
-        }
+            bCaptured = PropertyEditTargetInternal::appendTarget( span, owner, pComponent, prop );
         span._listTarget.reserve( listComponent.size() );
         span._listPath.reserve( listComponent.size() );
         span._listBefore.reserve( listComponent.size() );
         for ( const Component* pEdited : listComponent )
         {
             if ( pEdited != nullptr )
-                PropertyEditTargetInternal::appendTarget( span, pEdited->getOwner(), pEdited, prop );
+                bCaptured = PropertyEditTargetInternal::appendTarget( span, pEdited->getOwner(), pEdited, prop ) && bCaptured;
         }
+        if ( bCaptured == false )
+            SW_LOG_WARNING_ID( "PropertyEditStep.CouldNotCapture", "'%#' 은 되돌릴 수 없습니다 - %# 의 값을 담지 못합니다", span._label, prop._name.c_str() );
         return span;
     }
 
@@ -204,7 +226,10 @@ namespace sw::editor
         span._sceneKey = PropertyEditTarget::findSceneKey( owner );
         for ( const PropertyInfo& prop : pType->getProperties() )
         {
-            PropertyEditTargetInternal::appendTarget( span, owner, &component, prop );
+            // 확장이 고치는 것은 저작 값이다. 실행 중 버퍼(저장하지 않는 컨테이너)까지 담으면 틱이 바꾼 내용이 이 편집의 되돌리기에 섞인다.
+            const bool bRuntimeBuffer = prop._bIsContainer == SW_TRUE && prop._metadata->isAuthored() == false;
+            if ( bRuntimeBuffer == false )
+                (void)PropertyEditTargetInternal::appendTarget( span, owner, &component, prop ); // 담을 수 없는 칸은 구간에서 빠진다
         }
         return span;
     }
@@ -218,20 +243,20 @@ namespace sw::editor
         optional<EditorSceneEditRoute> route;
         for ( const Transaction& span : inoutListSpan )
         {
-            vector<size_t> listChanged;
-            vector<string> listAfter;
-            vector<string> listPath; // 바뀐 대상의 경로(겹치지 않게) — 확장 영역만 여럿이다
-            string         afterText;
+            vector<size_t>        listChanged;
+            vector<vector<uint8>> listAfter;
+            vector<string>        listPath; // 바뀐 대상의 경로(겹치지 않게) — 확장 영역만 여럿이다
             for ( size_t index = 0; index < span._listTarget.size(); ++index )
             {
                 // 그 사이 사라진 대상(지웠거나 미리보기 창을 닫았다)은 빠진다 — 되돌릴 곳이 없다.
-                GameObject* pObject    = span._listTarget[index].findObject( span._sceneKey );
-                const bool  bValueRead = pObject != nullptr && span._listTarget[index].tryGetValueText( *pObject, span._listPath[index], afterText );
-                if ( bValueRead == false || afterText == span._listBefore[index] )
+                GameObject* pObject = span._listTarget[index].findObject( span._sceneKey );
+                if ( pObject == nullptr )
+                    continue;
+                optional<vector<uint8>> after = span._listTarget[index].captureValue( *pObject, span._listPath[index] );
+                if ( after.has_value() == false || *after == span._listBefore[index] )
                     continue;
                 listChanged.push_back( index );
-                listAfter.push_back( std::move( afterText ) );
-                afterText = string{};
+                listAfter.push_back( std::move( *after ) );
                 VectorUtil::addUnique( listPath, span._listPath[index] );
             }
             if ( listChanged.empty() )
@@ -281,15 +306,15 @@ namespace sw::editor
         return target;
     }
 
-    bool PropertyEditTarget::applyTo( GameObject& object, string_view propertyPath, string_view valueText ) const
+    bool PropertyEditTarget::applyTo( GameObject& object, string_view propertyPath, const vector<uint8>& value ) const
     {
         const PropertyEditTargetInternal::Slot slot = PropertyEditTargetInternal::findSlot( object, *this, propertyPath );
         if ( slot._pProp == nullptr )
             return false;
-        if ( PropertySerializer::applyPropertyText( *slot._pProp, MutableObjectAddress{ slot._pInstance }, valueText, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
+        if ( PropertySerializer::applyPropertyBinary( *slot._pProp, MutableObjectAddress{ slot._pInstance }, value.data(), value.size(), SerializeContext::getDefault( SerializePurpose::Authoring ) ) !=
+             FieldReadResult::Read )
         {
-            SW_LOG_WARNING_ID( "PropertyEditStep.CouldNotApply", "Undo/redo could not apply '%#' to %# of '%#'", string{ valueText }.c_str(), string{ propertyPath }.c_str(),
-                               object.getName().c_str() );
+            SW_LOG_WARNING_ID( "PropertyEditStep.CouldNotApply", "Undo/redo could not apply the recorded value to %# of '%#'", propertyPath, object.getName().c_str() );
             return false;
         }
         notifyEdited( object, slot._pComponent, slot._pProp->getPropertyName() );
@@ -305,13 +330,12 @@ namespace sw::editor
         (void)ObjectValidation::reportGameObject( object, false );
     }
 
-    bool PropertyEditTarget::tryGetValueText( GameObject& object, string_view propertyPath, string& outText ) const
+    optional<vector<uint8>> PropertyEditTarget::captureValue( GameObject& object, string_view propertyPath ) const
     {
         const PropertyEditTargetInternal::Slot slot = PropertyEditTargetInternal::findSlot( object, *this, propertyPath );
         if ( slot._pProp == nullptr )
-            return false;
-        outText = PropertySerializer::formatPropertyText( *slot._pProp, ObjectAddress{ slot._pInstance }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
-        return true;
+            return nullopt;
+        return PropertyEditTargetInternal::captureValue( *slot._pProp, slot._pInstance );
     }
 
     optional<SceneKey> PropertyEditTarget::findSceneKey( const GameObject& object )

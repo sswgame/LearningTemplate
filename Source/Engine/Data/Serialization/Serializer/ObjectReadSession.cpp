@@ -7,7 +7,6 @@
 
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
-#include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
 namespace sw
 {
@@ -87,7 +86,7 @@ namespace sw
         if ( _bContinuesAfterUnreadable == SW_FALSE )
             return true;
         _pKeptProperty         = &prop;
-        _bKeptOwnedPointerList = prop._bIsContainer == SW_TRUE && ValueSerializer::isOwnedPointerElementType( prop._container._elementTypeName );
+        _bKeptOwnedPointerList = PropertySerializer::isOwnedPointerContainer( prop ) ? SW_TRUE : SW_FALSE;
         _pBytesBeforeRead->resize( _bytesStart );
         // 소유 포인터 목록은 담지 않는다 — 되돌리면 컴포넌트를 새로 만든다. 읽다 말면 `restoreValueBeforeRead` 가 실패다.
         if ( _bKeptOwnedPointerList == SW_TRUE )

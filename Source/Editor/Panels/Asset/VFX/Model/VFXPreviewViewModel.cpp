@@ -130,7 +130,10 @@ namespace sw::editor
         const void* pEmitter = editSelectedEmitter();
         if ( pEmitter == nullptr )
             return;
-        if ( _editCopy.commitItemProperty( VFXPreviewViewModelInternal::kEmitterList, *getSelectedEmitter(), pEmitter, *getEmitterType(), property ) ) // 같은 글이면 바뀐 것이 없다
+        const expected<bool> written = _editCopy.commitItemProperty( VFXPreviewViewModelInternal::kEmitterList, *getSelectedEmitter(), pEmitter, *getEmitterType(), property );
+        if ( written.has_value() == false )
+            _status = SW_LOCKEY( "EdStatus", "EditNotWritten" );
+        else if ( *written )
             _bPreviewStale = SW_TRUE;
         refreshEmitterRows();
     }

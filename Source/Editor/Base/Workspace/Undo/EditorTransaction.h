@@ -80,7 +80,7 @@ namespace sw::editor
 
         /**
          * @brief 오브젝트 @p owner 를 고친 데이터 명령 @p command 를 그 오브젝트가 사는 씬의 스택에 올립니다(미리보기 씬이면 그 창의 스택 — 메인 씬은 dirty 가 아니다).
-         * @details 스냅샷이 아닌 단위로 기록하는 편집(형제 순서 키 · 인스펙터 프로퍼티 값 글 — `PropertyEditStep`)이 쓰는 길이다. 스택은 `recordModify` 와 같은 규칙으로 고른다.
+         * @details 스냅샷이 아닌 단위로 기록하는 편집(형제 순서 키 · 인스펙터 프로퍼티 값 — `PropertyEditStep`)이 쓰는 길이다. 스택은 `recordModify` 와 같은 규칙으로 고른다.
          */
         void recordObjectCommand( const GameObject& owner, CommandStack::Command command );
 
