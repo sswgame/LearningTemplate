@@ -227,6 +227,7 @@
 - 본 LOD 를 실제로 듣게 한다(사용자 2027-01-02): LOD 굽기 두 곳(`ModelImportGeometry::tryMakeLODLevels` · `CharacterLODSettings`)이 거친 단계에서 뺄 본의 가중치를 남는 조상으로 옮긴다. 뺄 본은 LOD 규칙 데이터(`character_lod.xml`)에 적고 핵심 본(소켓 · 판정)은 남긴다(언리얼 LOD 의 Bones to Remove). 전후를 감시 값 `Animation.EvaluatedBones` 로 잰다
 - 애니메이션 LOD 판정(유닛 1000 에서 360 us, 모든 유닛을 잰다)과 게임 스레드 직렬인 준비 훅을 줄인다(`LT-wt/notes/perf-animcollect.md`)
 - 포워드+(기본) · 깊이 선행 · 디퍼드를 같은 장면 · 해상도에서 라이트 수 16 / 128 / 1024 로 재어 표로 보고하고 기본값을 정한다(기준은 `docs/agents/Rendering.md` 의 G버퍼 줄, DX12 먼저)
+- 디퍼드 기본 전환과 같은 묶음에서(사용자 2027-01-02): TAA 에 반투명 · 입자의 속도 출력과 반응 마스크를 더해 잔상을 막는다(`LT-wt/notes/gap-rendering.md`). TAA 는 이미 `graphics.antiAliasing` 의 기본값이고 모바일은 FXAA 다
 
 ## 1. 통합 빌드에서 할 일(메인 폴더, 시나리오는 `dev/automation` 아래)
 
