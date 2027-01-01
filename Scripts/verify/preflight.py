@@ -216,7 +216,7 @@ class PreflightCommand(Command):
         shell = StageContext(root, sha, PreflightParams(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record, args.full, args.until), "")
         report_last_background(shell)
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
-        if not shell.run_record_command("check-next-done") and not args.dry_run:
+        if not shell.run_record_command("next-doc", "check-done") and not args.dry_run:
             return ExitCode.USAGE_ERROR
         # 강제로 끝난 git 의 찌꺼기 잠금을 먼저 알린다 — 검증이 끝난 뒤의 커밋 · 병합이 거기서 멈춘다. 검증 자체는 막지 않는다.
         if not shell.run_record_command("find-git-locks"):

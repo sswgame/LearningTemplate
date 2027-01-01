@@ -1,7 +1,7 @@
 """
 Scripts/Test/verify/test_verify_commands.py
 
-검증 명령 검사 — 배포 확인, 웹 오디오 링 버퍼, 핫 리로드 디버그 확인, 갈래 병합, 끝난 NEXT 줄, 검증 기록.
+검증 명령 검사 — 배포 확인, 웹 오디오 링 버퍼, 핫 리로드 디버그 확인, 갈래 병합, NEXT 줄(더하기 · 끝난 줄 · 낡은 줄), 검증 기록.
 
 실행: python -X utf8 Scripts/Test/verify/test_verify_commands.py (CTest `Scripts.VerifyCommands`).
 """
@@ -36,9 +36,9 @@ from environment_setup.commit_message import find_problems  # noqa: E402
 from environment_setup.setup import install_pre_commit_hook  # noqa: E402
 from verify import shipping_check, verify_record  # noqa: E402
 from verify.affected_tests import DependentSelection  # noqa: E402
-from verify.merge_branch import NextDoneCommand, find_remaining, keep_written_lines, remove_lines  # noqa: E402
 from verify.hot_reload_debug_check import PATCHES, PROBE, make_patched_probe  # noqa: E402
 from verify.merge_branch import evaluate_run, select_suite_list  # noqa: E402
+from verify.next_doc import NextDocCommand, extend_line, find_remaining, insert_line, keep_written_lines, remove_lines  # noqa: E402
 from verify.shipping_check import AbsentNames, collect_absent_names, find_names_left, find_root_paths, find_unlisted_libraries  # noqa: E402
 from verify.shipping_check import SmokeResult, evaluate_result  # noqa: E402
 from verify.verify_record import (FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures,
@@ -475,8 +475,19 @@ class SelectSuiteListTest(unittest.TestCase):
         self.assertEqual(([], [], False), (selection.changed, selection.dependent, editor))
 
 
+def _run_next_doc(root: Path, *list_argument: str) -> tuple[int, str]:
+    """`next-doc` 을 명령줄 그대로 @p root 저장소에서 돈다 — (종료 코드, 찍은 글)."""
+    command = NextDocCommand()
+    parser = argparse.ArgumentParser()
+    command.add_arguments(parser)
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        code = command.run(ScriptContext(root), parser.parse_args(list_argument))
+    return code, output.getvalue()
+
+
 # ------------------------------------------------------------------------------
-# check-next-done 회귀 검사 — 꼬리말이 가리킨 줄이 그대로면 남은 것이고, 지웠거나 고쳐 쓴 줄은 지나간다. 맞는 줄이 하나가 아니면 알리기만 한다.
+# next-doc check-done 회귀 검사 — 꼬리말이 가리킨 줄이 그대로면 남은 것이고, 지웠거나 고쳐 쓴 줄은 지나간다. 맞는 줄이 하나가 아니면 알리기만 한다.
 # ------------------------------------------------------------------------------
 BASE = """# 할 일
 렌더러 규격 설명 글은 목록이 아니다
@@ -534,10 +545,144 @@ class NextDoneTest(unittest.TestCase):
             for arguments in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "a"]):
                 run_fixture_git(root, *arguments)
             with self.assertRaises(CommandError):
-                NextDoneCommand().run(ScriptContext(root), argparse.Namespace(base="HEAD", fix=False))
+                _run_next_doc(root, "check-done", "--base", "HEAD")
 
     def test_the_trailer_is_accepted_by_the_commit_message_hook(self) -> None:
         self.assertEqual(find_problems(MESSAGE.format("렌더러 규격")), [])
+
+
+# ------------------------------------------------------------------------------
+# next-doc find-stale — 꼬리말 · 병합된 대기 갈래 · 사라진 이름 · 커밋이 적은 이름을 줄 번호로 내고 늘 통과한다. 다른 줄을 끝낸 꼬리말과 줄이 인용한 커밋은 내지 않는다.
+# ------------------------------------------------------------------------------
+class StaleNextTest(unittest.TestCase):
+    def test_lines_with_a_signal_are_listed_with_the_evidence_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def commit(message: str, **files: str) -> str:
+                for name, text in files.items():
+                    write_fixture_file(root / name.replace("__", "/"), text)
+                run_fixture_git(root, "add", "-A")
+                run_fixture_git(root, "commit", "-q", "-m", message)
+                return run_fixture_git(root, "rev-parse", "HEAD").strip()
+
+            run_fixture_git(root, "init", "-q", "-b", "main")
+            commit("첫 커밋", rows="parseRows packRows")
+            run_fixture_git(root, "checkout", "-q", "-b", "w-fix")
+            cited = commit("parseRows · packRows 를 고친다", rows="parseRows packRows fixed")   # NEXT 줄이 인용하고, 줄을 적은 뒤에 병합된다
+            run_fixture_git(root, "checkout", "-q", "main")
+            write_fixture_file(root / "docs/NEXT.md", "# 할 일\n"
+                               "- 손잡이: 회전을 넣는다.\n"
+                               "- `OldGizmo` 를 옮긴다.\n"
+                               "- 갈래 `w-side` 는 병합 대기다.\n"
+                               "- `loadTables` · `makeIndex` 를 줄인다.\n"
+                               f"- `parseRows` · `packRows` 를 확인한다(`{cited[:11]}`).\n"
+                               "- 게임: 첫 일.\n"
+                               "- 게임: 둘째 일.\n")
+            commit("base", gizmo="struct OldGizmo {}; loadTables makeIndex")
+            run_fixture_git(root, "checkout", "-q", "-b", "w-side")
+            commit("곁 작업", side="side")
+            run_fixture_git(root, "checkout", "-q", "main")
+            run_fixture_git(root, "merge", "-q", "--no-ff", "-m", "Merge branch 'w-side'", "w-side")
+            run_fixture_git(root, "merge", "-q", "--no-ff", "-m", "Merge branch 'w-fix'", "w-fix")
+            commit("정리\n\nNEXT: 손잡이 끝\nNEXT: 게임 끝", gizmo="loadTables makeIndex")
+            commit("loadTables와 makeIndex 를 합친다", gizmo="loadTables makeIndex tables")
+
+            code, output = _run_next_doc(root, "find-stale")
+        self.assertEqual(ExitCode.PASSED, code)
+        list_found = re.findall(r"^docs/NEXT\.md:(\d+)  (.+?)  <- [0-9a-f]{11} (.+)$", output, re.M)
+        self.assertEqual([("2", "꼬리말 `NEXT: … 끝`", "정리"), ("3", "사라짐: OldGizmo", "정리"), ("4", "병합됨: w-side", "Merge branch 'w-side'"),
+                          ("5", "커밋이 적음: loadTables · makeIndex", "loadTables와 makeIndex 를 합친다")], list_found)
+
+
+# ------------------------------------------------------------------------------
+# next-doc add — 절 끝에 넣거나 있는 줄에 덧붙여 NEXT 하나만 커밋하고 대기열에 한 줄을 더한다. 린트 · 커밋이 지면 파일이 그대로다.
+# ------------------------------------------------------------------------------
+NEXT_SECTIONS = "# 할 일\n\n## 000. 차례\n\n- 먼저.\n\n## 00. 진행 중인 물결\n\n- 성능: 줄인다.\n\n## 3. 게임\n\n## 7. Linux\n- 확인.\n"
+DOCS_SHAPE = {"_comment": "테스트 표", "_shapes": {"docs/NEXT.md": {"금지꼴": "옮긴다"}},
+              "_links": {"index": {"document": "AGENTS.md", "folder": "docs/agents/"}, "roots": ["Source/"], "skip": []}}
+ADD = ("--summary", "줄을 더한다", "--reason", "할 일이 빠져 있었다.")
+
+
+class NextAddTest(unittest.TestCase):
+    def test_lines_go_to_the_named_place_with_the_same_newline(self) -> None:
+        text = NEXT_SECTIONS.replace("\n", "\r\n")
+        edited, heading = insert_line(text, "00", "새 일.")   # `000.` 이 아니라 `00.` 절
+        self.assertEqual((heading, edited), ("00. 진행 중인 물결", text.replace("줄인다.\r\n", "줄인다.\r\n- 새 일.\r\n")))
+        self.assertEqual(insert_line(NEXT_SECTIONS, "게임", "- 새 일.")[0], NEXT_SECTIONS.replace("## 3. 게임\n", "## 3. 게임\n\n- 새 일.\n"))
+        self.assertEqual(insert_line("## 1. 끝\n- a", "1", "b")[0], "## 1. 끝\n- a\n- b\n")
+        self.assertEqual(extend_line(text, "성능", "덧붙임."), text.replace("줄인다.\r\n", "줄인다. 덧붙임.\r\n"))
+        for section in ("진행 중인 물결 밖", "."):   # 없는 절 · 여럿에 맞는 글
+            with self.assertRaises(CommandError):
+                insert_line(NEXT_SECTIONS, section, "x")
+        with self.assertRaises(CommandError):
+            extend_line(NEXT_SECTIONS, "없는 줄", "x")
+
+    def make_repository(self, folder: str) -> tuple[Path, Path]:
+        root = Path(folder) / "repository"
+        (root / "docs").mkdir(parents=True)
+        (root / "docs/NEXT.md").write_bytes(NEXT_SECTIONS.replace("\n", "\r\n").encode("utf-8"))
+        write_fixture_file(root / "Scripts/lint/tables/DocsShape.json", json.dumps(DOCS_SHAPE))
+        write_fixture_file(root / ".gitignore", "build/\n")   # 린트 색인 자리 — 이 저장소처럼 무시한다
+        write_fixture_file(root / "staged.txt", "a")
+        write_fixture_file(root / "dirty.txt", "a")
+        run_fixture_git(root, "init", "-q", "-b", "w-docs")
+        # 명령은 사람의 git 설정으로 커밋한다 — 임시 저장소의 신원 · 줄 끝 · 훅 자리 · 서명을 저장소 설정으로 고정한다.
+        for key, value in (("user.name", "t"), ("user.email", "t@localhost"), ("core.autocrlf", "false"), ("core.hooksPath", ".git/hooks"), ("commit.gpgsign", "false")):
+            run_fixture_git(root, "config", key, value)
+        run_fixture_git(root, "add", "-A")
+        run_fixture_git(root, "commit", "-q", "-m", "base")
+        queue = write_fixture_file(Path(folder) / "merge-queue.md", "- w-old 1234567")
+        return root, queue
+
+    def test_add_commits_only_the_next_document_and_queues_it(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root, queue = self.make_repository(folder)
+            write_fixture_file(root / "staged.txt", "b")
+            run_fixture_git(root, "add", "staged.txt")
+            write_fixture_file(root / "dirty.txt", "b")
+            code, _ = _run_next_doc(root, "add", "--section", "00", "새 일.", *ADD, "--trailer", "Co-Authored-By: x <x@y>", "--queue", str(queue))
+            self.assertEqual(ExitCode.PASSED, code)
+            self.assertEqual(run_fixture_git(root, "show", "--name-only", "--format=", "HEAD").split(), ["docs/NEXT.md"])
+            self.assertEqual(run_fixture_git(root, "status", "--porcelain").splitlines(), [" M dirty.txt", "M  staged.txt"])
+            message = run_fixture_git(root, "log", "-1", "--format=%B")
+            self.assertEqual(find_problems(message), [])
+            self.assertEqual(message.splitlines()[0], "docs(next): 줄을 더한다")
+            self.assertIn("Co-Authored-By: x <x@y>", message)
+            self.assertIn("- 성능: 줄인다.\r\n- 새 일.\r\n".encode("utf-8"), (root / "docs/NEXT.md").read_bytes())
+            sha = run_fixture_git(root, "rev-parse", "--short=11", "HEAD").strip()
+            self.assertEqual(queue.read_text(encoding="utf-8"), f"- w-old 1234567\n- w-docs {sha} (줄을 더한다)\n")
+            code, _ = _run_next_doc(root, "add", "--to", "성능", "덧붙임.", *ADD)
+            self.assertEqual(ExitCode.PASSED, code)
+            self.assertIn("- 성능: 줄인다. 덧붙임.\r\n".encode("utf-8"), (root / "docs/NEXT.md").read_bytes())
+
+    def assert_refused(self, root: Path, queue: Path, text: str, reason: str) -> None:
+        def read_state() -> tuple[bytes, str, bytes]:
+            return (root / "docs/NEXT.md").read_bytes(), run_fixture_git(root, "rev-parse", "HEAD"), queue.read_bytes()
+
+        before = read_state()
+        with self.assertRaisesRegex(CommandError, reason):
+            _run_next_doc(root, "add", "--section", "00", text, *ADD, "--queue", str(queue))
+        self.assertEqual(read_state(), before)
+        self.assertEqual(run_fixture_git(root, "status", "--porcelain"), "")
+
+    def test_a_failed_lint_leaves_the_file_as_it_was(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root, queue = self.make_repository(folder)
+            self.assert_refused(root, queue, "금지꼴 줄.", "docs-shape")
+
+    def test_a_failed_commit_leaves_the_file_as_it_was(self) -> None:
+        # 린트 사실은 프로세스 안에 남는다(명령은 프로세스 하나) — 린트 실패 테스트와 저장소를 나눈다.
+        with tempfile.TemporaryDirectory() as folder:
+            root, queue = self.make_repository(folder)
+            hook = write_fixture_file(root / ".git/hooks/commit-msg", "#!/bin/sh\necho refused >&2\nexit 1\n")
+            hook.chmod(0o755)
+            self.assert_refused(root, queue, "새 일.", "refused")
+            # 커밋하지 않은 NEXT 변경은 커밋에 섞이므로 손대지 않고 멈춘다
+            write_fixture_file(root / "docs/NEXT.md", "# 할 일\n## 00. 물결\n- 손으로.\n")
+            with self.assertRaisesRegex(CommandError, "커밋하지 않은"):
+                _run_next_doc(root, "add", "--section", "00", "새 일.", *ADD)
+            self.assertEqual((root / "docs/NEXT.md").read_bytes(), "# 할 일\n## 00. 물결\n- 손으로.\n".encode("utf-8"))
 
 
 # ------------------------------------------------------------------------------
