@@ -959,7 +959,7 @@ namespace sw
                 continue;
             }
             const bool bNotAttribute = prop._bIsContainer == SW_TRUE && bOptional == false; // 맵 · 중첩 컨테이너
-            if ( bNotAttribute || ValueSerializer::canCarryValueType( bOptional ? prop._container._elementTypeName : prop._typeName, context ) == false )
+            if ( bNotAttribute || PropertySerializer::canCarryProperty( prop, context ) == false )
                 continue;
             if ( PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pInstance } ) )
                 continue;

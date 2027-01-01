@@ -258,7 +258,7 @@ namespace sw::editor
         const SerializeContext& context   = SerializeContext::getDefault( SerializePurpose::Authoring );
         for ( const PropertyInfo& prop : pType->getProperties() )
         {
-            if ( PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, PropertySerializer::formatPropertyText( prop, ObjectAddress{ pDefault }, context ), context ) == false )
+            if ( PropertySerializer::copyPropertyValue( prop, ObjectAddress{ pDefault }, MutableObjectAddress{ pInstance }, context ) == false )
                 SW_LOG_WARNING_ID( "EditorPreferences.ResetSectionCouldNot", "Reset Section could not restore %#.%#", pType->_name.c_str(), prop._name.c_str() );
         }
         if ( registration._pfnOnChanged != nullptr )

@@ -117,6 +117,11 @@ namespace sw
          */
         SW_API static bool canCarryProperty( const PropertyInfo& prop, const SerializeContext& context );
         /**
+         * @brief 원소가 소유 포인터인 컨테이너(컴포넌트 목록)이면 true 입니다.
+         * @details 값을 옮기면 원소 객체를 새로 만든다 — 값을 담아 두었다 되돌리는 쪽(읽기 실패 되돌리기 · 인스펙터 되돌리기)은 이 칸을 뺀다.
+         */
+        SW_API static bool isOwnedPointerContainer( const PropertyInfo& prop );
+        /**
          * @brief 원소가 값 글 하나로 읽히는 시퀀스 칸(이름 · 태그 · 수 · 열거의 목록)이면 그 시퀀스입니다. 아니면 nullptr 입니다.
          * @details XML 속성의 한 줄 목록(`XMLFields`)과 `InstancedStruct` 의 글 형식이 같은 기준으로 목록 칸을 고릅니다.
          */

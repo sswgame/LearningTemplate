@@ -435,7 +435,7 @@ namespace sw
     {
         const ISequenceContainerWrapper* const pSequence = prop.findFlatSequence();
         const bool                             bNotList  = pSequence == nullptr || pSequence->isOptional();
-        if ( bNotList || ValueSerializer::canCarryValueType( prop._container._elementTypeName, context ) == false )
+        if ( bNotList || ValueSerializer::canCarryValueType( prop._container._elementTypeName, prop.findElementBinding(), context ) == false )
             return nullptr; // optional 은 목록이 아니라 값 하나다(`applyPropertyText`)
         return pSequence;
     }
@@ -455,22 +455,27 @@ namespace sw
 
     bool PropertySerializer::canCarryProperty( const PropertyInfo& prop, const SerializeContext& context )
     {
-        if ( prop._bIsBitField == SW_TRUE || prop.findStateValue() != nullptr ) // 값 형식 코덱은 세 형식 모두 싣는다(`ValueSerializer` 의 코덱 갈래)
+        if ( prop._bIsBitField == SW_TRUE )
             return true;
         if ( prop._bIsContainer == SW_FALSE )
-            return ValueSerializer::canCarryValueType( prop._typeName, context );
+            return ValueSerializer::canCarryValueType( prop._typeName, prop.findValueBinding(), context );
         if ( prop.hasContainerWrapper() == false )
             return false;
 
         // 원소가 다시 컨테이너면 안으로 내려간다. 소유 포인터 원소는 런타임 팩토리가 타입을 정한다(이름에 `*`).
         for ( const NestedContainerInfo& level : prop._container.getLevels() )
         {
-            if ( level._keyTypeName.empty() == false && ValueSerializer::canCarryValueType( level._keyTypeName, context ) == false )
+            if ( level._keyTypeName.empty() == false && ValueSerializer::canCarryValueType( level._keyTypeName, level.findBinding( level._keyTypeName ), context ) == false )
                 return false;
             if ( level._pElementNested == nullptr )
-                return ValueSerializer::isOwnedPointerElementType( level._elementTypeName ) || ValueSerializer::canCarryValueType( level._elementTypeName, context );
+                return ValueSerializer::isOwnedPointerElementType( level._elementTypeName ) || ValueSerializer::canCarryValueType( level._elementTypeName, level.findBinding( level._elementTypeName ), context );
         }
         return false; // 닿지 않는다: 마지막 단계는 `_pElementNested` 가 비어 위에서 돌아간다
+    }
+
+    bool PropertySerializer::isOwnedPointerContainer( const PropertyInfo& prop )
+    {
+        return prop._bIsContainer == SW_TRUE && ValueSerializer::isOwnedPointerElementType( prop._container._elementTypeName );
     }
 
     string PropertySerializer::formatPropertyText( const PropertyInfo& prop, ObjectAddress instance, const SerializeContext& context )

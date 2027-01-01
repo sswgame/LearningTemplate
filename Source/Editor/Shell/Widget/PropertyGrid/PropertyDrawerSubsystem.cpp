@@ -817,7 +817,7 @@ namespace sw::editor
                 if ( bUnknownSource )
                     bChanged = drawNameInput( kValueWidgetID, edited, _textScratch );
                 showTooltipIfHovered( row );
-                // 되돌리기는 프로퍼티 값 글(이름 글)로 남는다 — 인턴된 문자열은 해제되지 않으므로 되돌린 이름도 언제나 다시 인턴된다.
+                // 되돌리기는 프로퍼티 값(이름의 글자)으로 남는다 — 인턴된 문자열은 해제되지 않으므로 되돌린 이름도 언제나 다시 인턴된다.
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );
             }

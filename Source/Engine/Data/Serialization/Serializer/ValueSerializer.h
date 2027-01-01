@@ -41,7 +41,7 @@ namespace sw
             const hashed_string& getHandlerName() const;
             /** @brief 형식의 사실입니다. 싣는 갈래는 그 `classify` 로 읽습니다. 이름으로 찾는 길이면 지금 레지스트리에서 찾습니다. */
             ReflectValueTypeInfo resolveTypes( const SerializeContext& context ) const;
-            /** @brief 글로 쓰고 읽을 갈래(텍스트 처리기 짝 · 열거형 · 구조체 · 값 형식)가 있으면 true 입니다. `hasBinaryValueCodec` · `canCarryValueType` 이 함께 본다. */
+            /** @brief 글로 쓰고 읽을 갈래(텍스트 처리기 짝 · 열거형 · 구조체 · 값 형식 · 상태 코덱)가 있으면 true 입니다. `hasBinaryValueCodec` · `canCarryValueType` 이 함께 본다. */
             bool hasTextCodec( const SerializeContext& context ) const;
         };
         /** @brief @p typeName 값의 처리기 · 형식을 고릅니다. @p pBinding 은 그 이름에 묶은 사실이고 없으면(nullptr) 이름으로 찾습니다. */
@@ -60,7 +60,10 @@ namespace sw
          */
         [[nodiscard]] SW_API static bool serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& listBuffer, const SerializeContext& context,
                                                                const ReflectValueBinding* pBinding = nullptr );
-        /** @brief 값 하나를 바이너리로 쓰고 읽을 수 있는 타입인가입니다. `serializeValueBinary` · `deserializeValueBinary` 가 고르는 순서와 같습니다. */
+        /**
+         * @brief 이름만 아는 값을 바이너리로 쓰고 읽을 수 있는 타입인가입니다. 묶음 없이 부른 `serializeValueBinary` · `deserializeValueBinary` 가 고르는 순서와 같습니다.
+         * @details 상태 코덱은 묶음에만 있어 여기서는 늘 없다. 적힌 타입이 다른 바이트를 옮기는 orphan 복구(`SchemaOrphanValue`)가 쓴다 — 거기서 상태 코덱으로 읽으면 같은 크기의 남의 바이트를 값으로 받는다.
+         */
         [[nodiscard]] SW_API static bool hasBinaryValueCodec( const hashed_string& typeName, const SerializeContext& context );
         /**
          * @brief 바이너리에서 값을 역직렬화합니다.
@@ -117,8 +120,11 @@ namespace sw
          */
         [[nodiscard]] SW_API static bool allowsTextField( string_view text );
 
-        /** @brief 값 타입 하나를 세 형식이 모두 실어 나를 수 있으면 true 입니다(텍스트 핸들러, enum, 리플렉션 구조체, 값 형식). */
-        SW_API static bool canCarryValueType( const hashed_string& typeName, const SerializeContext& context );
+        /**
+         * @brief 값 타입 하나를 세 형식이 모두 실어 나를 수 있으면 true 입니다(텍스트 핸들러, enum, 리플렉션 구조체, 값 형식, 상태 코덱).
+         * @param pBinding 그 값을 쓰고 읽을 때 넘기는 묶음입니다. 상태 코덱은 묶음에만 있으므로 빠뜨리면 실을 수 있는 칸을 없다고 답한다 — 그래서 기본값이 없다.
+         */
+        SW_API static bool canCarryValueType( const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context );
 
         /**
          * @brief 값 하나 자체를 텍스트로 씁니다. `formatPropertyText` 의 값 부분과 같은 형태이고, 짝은 `parseTextValue` 입니다.

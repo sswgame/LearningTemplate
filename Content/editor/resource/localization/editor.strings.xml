@@ -3845,6 +3845,13 @@
 				<item>Source/Editor/Panels/Asset/Physics/Model/CollisionResponseEditModel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdStatus.EditNotWritten" source="The edit could not be written to the document - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/Model/FacialEditModel.cpp</item>
+				<item>Source/Editor/Panels/Asset/Physics/Model/RagdollPreviewViewModel.cpp</item>
+				<item>Source/Editor/Panels/Asset/VFX/Model/VFXPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdStatus.FileNotWellFormedXML" source="The file is not well-formed XML">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Physics/Model/CollisionResponseEditModel.cpp</item>

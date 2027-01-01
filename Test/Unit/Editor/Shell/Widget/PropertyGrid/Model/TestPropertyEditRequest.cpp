@@ -213,6 +213,40 @@ SW_TEST_CASE( PropertyEditRequestTest, RequestKeepsOtherTargetsOwnParts )
 }
 
 /**
+ * @brief [PropertyEditRequestTest] 컨테이너의 기본값 되돌리기는 기본 인스턴스의 원소를 그대로 옮긴다(빈 기본값이면 비운다) —
+ *        결함이면 기본값을 원소 수 글(`[n]`)로 옮겨 되읽지 못하고 단추가 늘 실패했다
+ */
+SW_TEST_CASE( PropertyEditRequestTest, ContainerResetsToTheDefaultElements )
+{
+    using Internal                   = PropertyEditRequestTestInternal;
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    const sw::TypeInfo*     pType    = sw::ComplexData::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    sw::ComplexData defaults;
+    defaults._listScore = { 4, 5 };
+    defaults._mapStat.clear();
+    defaults._mapStat["hp"] = 10;
+    sw::ComplexData edited;
+    edited._listScore       = { 1, 2, 3 };
+    edited._mapStat["hp"]   = 99;
+    edited._mapStat["mana"] = 7;
+
+    for ( const utf8* pRoot : { "_listScore", "_mapStat" } )
+    {
+        const sw::editor::PropertyEditRequest reset = Internal::makeRequest( pRoot, sw::editor::PropertyEditType::ResetToDefault );
+        SW_EXPECT_TRUE( reset.applyTo( sw::MutableObjectAddress{ &edited }, *pType, registry, sw::ObjectAddress{ &defaults } ) == sw::editor::PropertyEditResult::Applied );
+    }
+    SW_EXPECT_TRUE( edited._listScore == defaults._listScore );
+    SW_EXPECT_EQUAL( size_t{ 1 }, edited._mapStat.size() );
+    SW_EXPECT_EQUAL( 10, edited._mapStat["hp"] );
+
+    defaults._listScore.clear();
+    const sw::editor::PropertyEditRequest resetToEmpty = Internal::makeRequest( "_listScore", sw::editor::PropertyEditType::ResetToDefault );
+    SW_EXPECT_TRUE( resetToEmpty.applyTo( sw::MutableObjectAddress{ &edited }, *pType, registry, sw::ObjectAddress{ &defaults } ) == sw::editor::PropertyEditResult::Applied );
+    SW_EXPECT_TRUE( edited._listScore.empty() );
+}
+
+/**
  * @brief [PropertyEditRequestTest] 활성 씬도 미리보기 씬도 아닌 매니저의 오브젝트는 씬 키가 없다(nullopt) — 키로 대상을 찾지 않는다.
  *        결함이면 "없음" 이 0 으로 와 활성 씬 키와 같아, 되돌리기가 활성 씬에서 같은 id 의 다른 오브젝트를 찾았다
  */
@@ -229,7 +263,7 @@ SW_TEST_CASE( PropertyEditRequestTest, ObjectOutsideKnownScenesHasNoSceneKey )
 
 /**
  * @brief [PropertyEditRequestTest] 끌기는 프레임마다 요청이고 되돌리기는 한 단계다 — 구간은 첫 요청 전에 한 번 찍고, 놓은 프레임에 닫혀 처음 값 → 마지막 값 하나를 남긴다.
- *        그 단계의 되돌리기 · 다시 하기는 값 글을 모델의 쓰기 길로 쓴다
+ *        그 단계의 되돌리기 · 다시 하기는 담아 둔 값을 모델의 쓰기 길로 쓴다
  */
 SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
 {
@@ -268,13 +302,13 @@ SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
     SW_REQUIRE_EQUAL( span._listTarget.size(), size_t{ 1 } );
 
     const sw::editor::PropertyEditTarget& target = span._listTarget[0];
-    sw::string                            afterText;
-    SW_REQUIRE_TRUE( target.tryGetValueText( *pObject, kPath, afterText ) );
-    SW_EXPECT_FALSE( afterText == span._listBefore[0] ); // 처음 값 → 마지막 값 한 쌍
+    const sw::optional<sw::vector<uint8>> after  = target.captureValue( *pObject, kPath );
+    SW_REQUIRE_TRUE( after.has_value() );
+    SW_EXPECT_FALSE( *after == span._listBefore[0] ); // 처음 값 → 마지막 값 한 쌍
 
     SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, span._listBefore[0] ) ); // 되돌리기
     SW_EXPECT_NEAR( 0.0f, pScene->getLocalPosition()._x, 1.0e-5f );
-    SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, afterText ) ); // 다시 하기
+    SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, *after ) ); // 다시 하기
     SW_EXPECT_NEAR( 3.0f, pScene->getLocalPosition()._x, 1.0e-5f );
 }
 

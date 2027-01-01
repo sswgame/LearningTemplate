@@ -228,12 +228,19 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 깊이 0 프로퍼티를 기본 인스턴스 @p defaultRoot 의 값 글로 씁니다. 기본 인스턴스가 없거나 경로에 마디가 있으면 false 입니다. */
+            /**
+             * @brief 깊이 0 프로퍼티에 기본 인스턴스 @p defaultRoot 의 값을 옮깁니다. 기본 인스턴스가 없거나 경로에 마디가 있으면 false 입니다.
+             * @details 값 글로 옮기지 않는다 — 컨테이너의 글은 원소 수(`[n]`)뿐이고 빈 optional 은 글이 없어 되읽지 못한다.
+             */
             static bool resetToDefault( const Slot& slot, const PropertyEditPath& path, ObjectAddress defaultRoot )
             {
-                if ( path._listNode.empty() == false || defaultRoot.get() == nullptr )
+                const bool bHasDefault = path._listNode.empty() && defaultRoot.get() != nullptr;
+                if ( bHasDefault == false || PropertySerializer::isOwnedPointerContainer( *slot._pProp ) )
                     return false;
-                return setText( slot, PropertySerializer::formatPropertyText( *slot._pProp, defaultRoot, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
+                if ( PropertySerializer::copyPropertyValue( *slot._pProp, defaultRoot, slot._instance, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
+                    return true;
+                SW_LOG_WARNING_ID( "EditorPropertyGrid.CouldNotReset", "%# 을 기본값으로 되돌리지 못했습니다", slot._pProp->_name.c_str() );
+                return false;
             }
 
             static bool addMapEntry( const PropertyInfo& prop, void* pContainer, string_view keyText )

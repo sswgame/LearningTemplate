@@ -68,8 +68,8 @@ namespace sw::editor
                 return inoutSource.accept( CatalogXMLText::appendChildElement( inoutSource.getText(), parsed.getElement( parsed.getRootIndex() ), parsed.getElements(), listName, {} ) ).has_value();
             }
 
-            /** @brief 원소 @p target 의 프로퍼티 @p pName 을 @p sourceRoot 의 속성 · 자식으로 쓴 원문입니다. @p sourceRoot 에 없으면 적힌 것을 뺍니다. 자리가 없거나 실패하면 @p source 의 글 그대로입니다. */
-            static string writeProperty( const CatalogXMLSource& source, const CatalogXMLElement& target, const XMLNode& sourceRoot, const utf8* pName )
+            /** @brief 원소 @p target 의 프로퍼티 @p pName 을 @p sourceRoot 의 속성 · 자식으로 쓴 원문입니다. @p sourceRoot 에 없으면 적힌 것을 뺍니다. 뺄 것도 없으면 @p source 의 글 그대로입니다. */
+            static expected<string> writeProperty( const CatalogXMLSource& source, const CatalogXMLElement& target, const XMLNode& sourceRoot, const utf8* pName )
             {
                 const string_view        text          = source.getText();
                 const CatalogXMLText&    parsed        = source.getParsed();
@@ -100,7 +100,7 @@ namespace sw::editor
                 {
                     edited = CatalogXMLText::removeElement( text, *pWrittenChild );
                 }
-                return edited.has_value() ? *edited : string( text );
+                return edited;
             }
 
             /** @brief 목록의 어느 원소와도 겹치지 않는 열쇠(`<열쇠>_copy` …)입니다. */
@@ -250,17 +250,22 @@ namespace sw::editor
         return true;
     }
 
-    bool ReflectedXMLDocument::acceptText( string text, bool bReload )
+    expected<bool> ReflectedXMLDocument::acceptText( expected<string> text, bool bReload )
     {
-        CatalogXMLSource source;
-        if ( text == _source.getText() || source.assign( std::move( text ) ).has_value() == false )
+        if ( text.has_value() == false )
+            return unexpected( text.error() );
+        if ( *text == _source.getText() )
             return false;
+        CatalogXMLSource     source;
+        const expected<void> parsed = source.assign( std::move( *text ) );
+        if ( parsed.has_value() == false )
+            return unexpected( parsed.error() );
         if ( bReload || isInherited() ) // 물려받은 문서는 새 원문이 부모 위에 펼쳐지는지까지 본다
         {
             CatalogXMLSource  flat;
             ReflectedInstance fresh = readInstance( *_pType, isInherited(), source.getText(), _sourceID, flat );
             if ( fresh.isValid() == false )
-                return false;
+                return unexpected( Error{ Error::Type::InvalidArgument, "the edited text cannot be read as its type - see the log", _pType->_name.view() } );
             if ( bReload )
                 _instance = std::move( fresh );
             _flat = std::move( flat );
@@ -311,18 +316,21 @@ namespace sw::editor
         return selected.has_value() && isInheritedItem( listName, *selected ) ? hashed_string( findKeyAttribute( listName ) ) : hashed_string{};
     }
 
-    bool ReflectedXMLDocument::commitInheritedProperty( string_view listName, string_view key, const CatalogXMLElement& parentItem, string_view itemText, const TypeInfo& itemType,
-                                                        const PropertyInfo& property )
+    expected<bool> ReflectedXMLDocument::writeInheritedProperty( string_view listName, string_view key, const CatalogXMLElement& parentItem, string_view itemText, const TypeInfo& itemType,
+                                                                 const PropertyInfo& property )
     {
         using Internal                 = ReflectedXMLDocumentInternal;
         const string_view keyAttribute = findKeyAttribute( listName );
         const utf8*       pName        = property._name.c_str();
-        if ( keyAttribute == string_view{ pName } )
-            return false; // 열쇠를 바꾸면 다른 원소다(그리드가 감춘다 — `isInheritedItem`)
-        string      deltaText;
+        if ( keyAttribute == string_view{ pName } ) // 열쇠를 바꾸면 다른 원소다(그리드가 감춘다 — `isInheritedItem`)
+            return unexpected( Error{ Error::Type::Unsupported, "the key of an inherited item cannot be changed", key } );
+        string               deltaText;
+        const expected<void> made = AssetSaveUtil::makeCheckedDelta( itemText, _parent.getElementText( parentItem ), DataInheritanceSchema::makeFromType( itemType ), {}, nullptr, deltaText );
+        if ( made.has_value() == false )
+            return unexpected( made.error() );
         XMLDocument delta;
-        if ( AssetSaveUtil::makeCheckedDelta( itemText, _parent.getElementText( parentItem ), DataInheritanceSchema::makeFromType( itemType ), {}, nullptr, deltaText ).has_value() == false || delta.parse( deltaText ) == false )
-            return false;
+        if ( delta.parse( deltaText ) == false )
+            return unexpected( Error{ Error::Type::InvalidArgument, "the difference from the parent cannot be parsed", key } );
         const XMLNode deltaRoot = delta.getRoot();
 
         CatalogXMLSource         edited  = _source;
@@ -332,24 +340,26 @@ namespace sw::editor
             if ( deltaRoot.findAttribute( pName ) == nullptr && deltaRoot.findChild( pName ).isValid() == false )
                 return false; // 부모와 같고 적혀 있지도 않다
             if ( Internal::ensureList( edited, listName ) == false )
-                return false;
+                return unexpected( Error{ Error::Type::NotFound, "the list cannot be added to the document", listName } );
             const CatalogXMLElement& list  = *Internal::findList( edited.getParsed(), listName );
             const expected<void>     added = edited.accept( CatalogXMLText::appendChildElement( edited.getText(), list, edited.getParsed().getElements(), parentItem._name,
                                                                                                 {
                                                                                                     CatalogXMLNewAttribute{ string( keyAttribute ), string( key ) }
             } ) );
             if ( added.has_value() == false )
-                return false;
+                return unexpected( added.error() );
             pTarget = Internal::findByKey( edited.getParsed(), listName, keyAttribute, key );
+            if ( pTarget == nullptr )
+                return unexpected( Error{ Error::Type::NotFound, "the added item is not in the document", key } );
         }
-        return pTarget != nullptr && acceptText( Internal::writeProperty( edited, *pTarget, deltaRoot, pName ), false );
+        return acceptText( Internal::writeProperty( edited, *pTarget, deltaRoot, pName ), false );
     }
 
-    bool ReflectedXMLDocument::commitItemProperty( string_view listName, uint32 index, const void* pItem, const TypeInfo& itemType, const PropertyInfo& property )
+    expected<bool> ReflectedXMLDocument::writeItemProperty( string_view listName, uint32 index, const void* pItem, const TypeInfo& itemType, const PropertyInfo& property )
     {
         using Internal = ReflectedXMLDocumentInternal;
         if ( isEditable() == false || pItem == nullptr )
-            return false;
+            return unexpected( Error{ Error::Type::InvalidArgument, "no open document or no item to write" } );
         const utf8*              pName       = property._name.c_str();
         const string             itemText    = XMLSerializer::serialize( pItem, itemType );
         const string             key         = isInherited() ? string( findItemKey( listName, index ) ) : string{};
@@ -357,29 +367,39 @@ namespace sw::editor
         const CatalogXMLElement* pTarget     = findItem( listName, index );
         const bool               bReplaces   = pTarget != nullptr && pTarget->getAttributeValue( DataInheritance::kOpAttribute ) == string_view{ DataInheritance::kOpReplace };
         if ( pParentItem != nullptr && bReplaces == false )
+            return writeInheritedProperty( listName, key, *pParentItem, itemText, itemType, property );
+        if ( pTarget == nullptr )
+            return unexpected( Error{ Error::Type::NotFound, "the item is not in the document", listName } );
+        const ReflectedInstance defaults = ReflectedInstance::create( itemType );
+        XMLDocument             itemDocument;
+        XMLDocument             defaultDocument;
+        const bool              bBothParsed = defaults.isValid() && itemDocument.parse( itemText ) && defaultDocument.parse( XMLSerializer::serialize( defaults.get(), itemType ) );
+        if ( bBothParsed == false )
+            return unexpected( Error{ Error::Type::InvalidArgument, "the item cannot be written as its type", itemType._name.view() } );
+        // 적혀 있지 않고 기본값이면 적을 것이 없다.
+        const bool bWritten = _source.getParsed().findChild( *pTarget, pName ) != nullptr || pTarget->findAttribute( pName ).has_value();
+        if ( bWritten == false && Internal::isSameProperty( itemDocument.getRoot(), defaultDocument.getRoot(), pName ) )
+            return false;
+        return acceptText( Internal::writeProperty( _source, *pTarget, itemDocument.getRoot(), pName ), false ); // 인스턴스는 그리드가 이미 고쳤다
+    }
+
+    expected<bool> ReflectedXMLDocument::commitItemProperty( string_view listName, uint32 index, const void* pItem, const TypeInfo& itemType, const PropertyInfo& property )
+    {
+        const expected<bool> written = writeItemProperty( listName, index, pItem, itemType, property );
+        const utf8*          pName   = property._name.c_str();
+        if ( written.has_value() == false )
         {
-            if ( commitInheritedProperty( listName, key, *pParentItem, itemText, itemType, property ) == false )
-                return false;
+            // 화면의 인스턴스는 이미 고쳐졌다. 알리지 않으면 저장한 파일에 그 값이 없다는 것을 아무도 모른다.
+            SW_LOG_ERROR_ID( "ReflectedXMLDocument.EditNotWritten", "'%#' 의 %# 편집을 원문에 쓰지 못했습니다 - 저장해도 남지 않습니다: %#", _sourceID.c_str(), pName, written.error() );
+            return written;
         }
-        else
+        if ( *written )
         {
-            const ReflectedInstance defaults = ReflectedInstance::create( itemType );
-            XMLDocument             itemDocument;
-            XMLDocument             defaultDocument;
-            const bool              bBothParsed = pTarget != nullptr && defaults.isValid() && itemDocument.parse( itemText ) && defaultDocument.parse( XMLSerializer::serialize( defaults.get(), itemType ) );
-            if ( bBothParsed == false )
-                return false;
-            // 적혀 있지 않고 기본값이면 적을 것이 없다.
-            const bool bWritten = _source.getParsed().findChild( *pTarget, pName ) != nullptr || pTarget->findAttribute( pName ).has_value();
-            if ( bWritten == false && Internal::isSameProperty( itemDocument.getRoot(), defaultDocument.getRoot(), pName ) )
-                return false;
-            if ( acceptText( Internal::writeProperty( _source, *pTarget, itemDocument.getRoot(), pName ), false ) == false ) // 인스턴스는 그리드가 이미 고쳤다
-                return false;
+            StringBuilder<constant::buffer::kMax256> label;
+            label.appendFormat( "Edit %#", pName );
+            notifyEdited( label.view() );
         }
-        StringBuilder<constant::buffer::kMax256> label;
-        label.appendFormat( "Edit %#", pName );
-        notifyEdited( label.view() );
-        return true;
+        return written;
     }
 
     bool ReflectedXMLDocument::duplicateItem( string_view listName, uint32 index )
@@ -421,9 +441,8 @@ namespace sw::editor
         const bool               bCopied = pList != nullptr && copyIndex < pList->_listChild.size();
         if ( key.empty() || bCopied == false )
             return false;
-        const string           newKey  = Internal::makeUniqueKey( isInherited() ? _flat.getParsed() : edited.getParsed(), listName, keyAttribute, key );
-        const expected<string> renamed = CatalogXMLText::setAttributeValue( edited.getText(), edited.getParsed().getElement( pList->_listChild[copyIndex] ), keyAttribute, newKey );
-        if ( renamed.has_value() == false || acceptText( *renamed, true ) == false )
+        const string newKey = Internal::makeUniqueKey( isInherited() ? _flat.getParsed() : edited.getParsed(), listName, keyAttribute, key );
+        if ( acceptText( CatalogXMLText::setAttributeValue( edited.getText(), edited.getParsed().getElement( pList->_listChild[copyIndex] ), keyAttribute, newKey ), true ).value_or( false ) == false )
             return false;
         notifyEdited( "Duplicate Item" );
         return true;
@@ -455,7 +474,7 @@ namespace sw::editor
             if ( added.has_value() == false )
                 return false;
         }
-        if ( acceptText( edited.getText(), true ) == false )
+        if ( acceptText( edited.getText(), true ).value_or( false ) == false )
             return false;
         notifyEdited( "Remove Item" );
         return true;

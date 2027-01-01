@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyEditTarget.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -8,10 +10,11 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/Component/StateHashTestComponent.h"
 
 SW_TEST_FILE_BEGIN( TestPropertyGridEditRecorder )
 
-// PropertyGridEditRecorderTest — 인스펙터 프로퍼티 편집 구간(감사 E-7): 찍는 때는 모델의 첫 쓰기 직전이고, 단위는 (오브젝트 id, 컴포넌트 키, 프로퍼티 경로, 값 글)이다.
+// PropertyGridEditRecorderTest — 인스펙터 프로퍼티 편집 구간(감사 E-7): 찍는 때는 모델의 첫 쓰기 직전이고, 단위는 (오브젝트 id, 컴포넌트 키, 프로퍼티 경로, 값 바이트)이다.
 // 구간 표(`PropertyEditTransactionSet`)는 서비스를 모르므로 위젯 상태 · 쓰기 · 마감 차례를 그대로 몬다. 씬 밖 지역 매니저로 본다(되돌리기 스택 기록은 시나리오 `editor/undo_coverage` 의 길이다).
 
 namespace
@@ -24,7 +27,7 @@ namespace
             sw::editor::PropertyEditTransactionSet::Transaction span;
             span._listTarget.push_back( sw::editor::PropertyEditTarget{ 1, 0 } );
             span._listPath.push_back( sw::string{ pPath } );
-            span._listBefore.push_back( sw::string{ "0" } );
+            span._listBefore.push_back( sw::vector<uint8>{ 0 } );
             span._label = "Edit Test";
             return span;
         }
@@ -110,7 +113,7 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, EditRecordsOnePropertyPerTarget )
 }
 
 /**
- * @brief [PropertyGridEditRecorderTest] 되돌리기는 값 글을 모델의 쓰기 길로 쓴다 — 결함이면 `onPropertyChanged` 가 빠져 트랜스폼 캐시가 옛 월드 위치를 낸다
+ * @brief [PropertyGridEditRecorderTest] 되돌리기는 담아 둔 값을 모델의 쓰기 길로 쓴다 — 결함이면 `onPropertyChanged` 가 빠져 트랜스폼 캐시가 옛 월드 위치를 낸다
  */
 SW_TEST_CASE( PropertyGridEditRecorderTest, UndoRestoresValueThroughModelPath )
 {
@@ -123,25 +126,72 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, UndoRestoresValueThroughModelPath )
     SW_REQUIRE_NOT_NULL( Internal::findPositionProperty( *pScene ) );
     static constexpr sw::string_view kPath = "_localPosition";
 
-    const sw::editor::PropertyEditTarget target = sw::editor::PropertyEditTarget::make( *pObject, pScene );
-    sw::string                           beforeText;
-    SW_REQUIRE_TRUE( target.tryGetValueText( *pObject, kPath, beforeText ) );
+    const sw::editor::PropertyEditTarget  target = sw::editor::PropertyEditTarget::make( *pObject, pScene );
+    const sw::optional<sw::vector<uint8>> before = target.captureValue( *pObject, kPath );
+    SW_REQUIRE_TRUE( before.has_value() );
 
     pScene->setLocalPosition( sw::float3{ 1.0f, 2.0f, 3.0f } );
     SW_EXPECT_NEAR( 2.0f, pScene->getWorldPosition()._y, 1.0e-5f ); // 월드 캐시를 채운다
-    sw::string afterText;
-    SW_REQUIRE_TRUE( target.tryGetValueText( *pObject, kPath, afterText ) );
-    SW_EXPECT_FALSE( afterText == beforeText );
+    const sw::optional<sw::vector<uint8>> after = target.captureValue( *pObject, kPath );
+    SW_REQUIRE_TRUE( after.has_value() );
+    SW_EXPECT_FALSE( *after == *before );
 
-    SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, beforeText ) );
+    SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, *before ) );
     SW_EXPECT_NEAR( 0.0f, pScene->getWorldPosition()._y, 1.0e-5f );
-    SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, afterText ) );
+    SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, *after ) );
     SW_EXPECT_NEAR( 2.0f, pScene->getWorldPosition()._y, 1.0e-5f );
 
     // 없는 컴포넌트 지역 id 는 건너뛴다(그 사이 지운 컴포넌트).
     sw::editor::PropertyEditTarget gone = target;
     gone._componentLocalID              = 0xdeadbeefull;
-    SW_EXPECT_FALSE( gone.applyTo( *pObject, kPath, beforeText ) );
+    SW_EXPECT_FALSE( gone.applyTo( *pObject, kPath, *before ) );
+}
+
+/**
+ * @brief [PropertyGridEditRecorderTest] 컨테이너는 원소째 담겨, 개수가 같은 원소 편집도 바뀐 값이고 되돌리기 · 다시 하기가 원소를 쓴다 —
+ *        결함이면 값이 원소 수 글(`[n]`)이라 원소 편집은 단계가 남지 않고 개수를 바꾼 편집은 되돌리기가 실패했다
+ */
+SW_TEST_CASE( PropertyGridEditRecorderTest, ContainerEditIsUndoable )
+{
+    sw::GameObjectManager manager;
+    sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "List" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    sw::StateHashTestComponent* pComponent = pObject->addComponent<sw::StateHashTestComponent>();
+    SW_REQUIRE_NOT_NULL( pComponent );
+    const sw::PropertyInfo&        prop  = sw::StateHashTestComponent::StaticType()->requireCodeProperty( sw::hashed_string( "_listVisited" ) );
+    static constexpr sw::string_view kPath = "_listVisited";
+
+    const sw::vector<int32> original{ 1, 2, 3 };
+    for ( const sw::vector<int32>& edited : { sw::vector<int32>{ 1, 9, 3 }, sw::vector<int32>{ 1, 2, 3, 4 }, sw::vector<int32>{} } )
+    {
+        pComponent->_listVisited = original;
+        const sw::editor::PropertyEditTransactionSet::Transaction span = sw::editor::PropertyEditTransactionSet::Transaction::captureProperty( *pObject, pComponent, prop, {}, "Edit List" );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, span._listTarget.size() );
+
+        pComponent->_listVisited                          = edited;
+        const sw::editor::PropertyEditTarget& target      = span._listTarget[0];
+        const sw::optional<sw::vector<uint8>> after       = target.captureValue( *pObject, kPath );
+        SW_REQUIRE_TRUE( after.has_value() );
+        SW_EXPECT_FALSE( *after == span._listBefore[0] ); // 같으면 마감이 단계를 남기지 않는다
+
+        SW_EXPECT_TRUE( target.applyTo( *pObject, kPath, span._listBefore[0] ) ); // 되돌리기
+        SW_EXPECT_TRUE( pComponent->_listVisited == original );
+        SW_EXPECT_TRUE( target.applyTo( *pObject, kPath, *after ) ); // 다시 하기
+        SW_EXPECT_TRUE( pComponent->_listVisited == edited );
+    }
+}
+
+/** @brief [PropertyGridEditRecorderTest] 확장 영역의 구간은 저작 칸을 담고 실행 중 컨테이너는 뺀다 — 담으면 틱이 바꾼 내용이 그 편집의 되돌리기에 섞인다 */
+SW_TEST_CASE( PropertyGridEditRecorderTest, ComponentCaptureSkipsRuntimeContainers )
+{
+    sw::GameObjectManager manager;
+    sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "Extension" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    const sw::StateHashTestComponent* pComponent = pObject->addComponent<sw::StateHashTestComponent>();
+    SW_REQUIRE_NOT_NULL( pComponent );
+    const sw::editor::PropertyEditTransactionSet::Transaction span = sw::editor::PropertyEditTransactionSet::Transaction::captureComponent( *pComponent, "Edit Extension" );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( span._listPath, sw::string{ "_tuning" } ) );
+    SW_EXPECT_FALSE( sw::VectorUtil::contains( span._listPath, sw::string{ "_listVisited" } ) );
 }
 
 /**

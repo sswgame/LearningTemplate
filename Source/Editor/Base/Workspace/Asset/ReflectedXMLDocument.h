@@ -67,9 +67,9 @@ namespace sw::editor
         [[nodiscard]] bool applyText( string_view text );
         /**
          * @brief 목록 @p listName 의 @p index 번째 원소 @p pItem(형식 @p itemType)의 프로퍼티 @p property 를 원문에 씁니다. 그리드가 인스턴스를 고친 직후 부른다.
-         * @return 원문이 바뀌었으면 true 이고 알립니다. 자리를 찾지 못했거나 같은 글이면 false 입니다.
+         * @return 원문이 바뀌었으면 true 이고 알립니다. 적을 것이 없으면(같은 글 · 적지 않은 기본값 · 부모와 같은 값) false 입니다. 쓰지 못했으면 그 이유이고 오류 로그를 남깁니다 — 인스턴스에만 남은 값이라 저장되지 않는다.
          */
-        bool commitItemProperty( string_view listName, uint32 index, const void* pItem, const TypeInfo& itemType, const PropertyInfo& property );
+        [[nodiscard]] expected<bool> commitItemProperty( string_view listName, uint32 index, const void* pItem, const TypeInfo& itemType, const PropertyInfo& property );
         /** @brief 목록 @p listName 의 @p index 번째 원소를 복사해 바로 뒤에 놓고 열쇠 속성(`PROPERTY( InheritKey )`)을 겹치지 않는 이름(`<이름>_copy`)으로 바꿉니다. 열쇠 없는 목록은 복사하지 않습니다. 바꿨으면 true 입니다. */
         bool duplicateItem( string_view listName, uint32 index );
         /** @brief 목록 @p listName 의 @p index 번째 원소를 뺍니다. 바꿨으면 true 입니다. */
@@ -85,10 +85,16 @@ namespace sw::editor
         string_view findItemKey( string_view listName, uint32 index ) const;
         /** @brief 부모 문서의 열쇠 @p key 원소입니다. 없으면 nullptr 입니다. */
         const CatalogXMLElement* findParentItem( string_view listName, string_view key ) const;
-        /** @brief 부모에 있는 원소의 프로퍼티를 부모와의 차이로 씁니다(`commitItemProperty` 의 물려받은 쪽). */
-        bool commitInheritedProperty( string_view listName, string_view key, const CatalogXMLElement& parentItem, string_view itemText, const TypeInfo& itemType, const PropertyInfo& property );
-        /** @brief 새 원문이 훑어지면 원문을 바꾸고 true 입니다. @p bReload 이면 인스턴스도 다시 읽는다 — 읽지 못하는 글은 받지 않는다. */
-        [[nodiscard]] bool acceptText( string text, bool bReload );
+        /** @brief `commitItemProperty` 의 쓰기입니다(알림 · 로그 없이). 결과의 뜻은 같습니다. */
+        [[nodiscard]] expected<bool> writeItemProperty( string_view listName, uint32 index, const void* pItem, const TypeInfo& itemType, const PropertyInfo& property );
+        /** @brief 부모에 있는 원소의 프로퍼티를 부모와의 차이로 씁니다(`writeItemProperty` 의 물려받은 쪽). */
+        [[nodiscard]] expected<bool> writeInheritedProperty( string_view listName, string_view key, const CatalogXMLElement& parentItem, string_view itemText, const TypeInfo& itemType,
+                                                             const PropertyInfo& property );
+        /**
+         * @brief 새 원문 @p text(원문 고치기의 결과)로 바꿨으면 true, 지금 글과 같으면 false 입니다. 고치기가 실패했거나 훑지 · 읽지 못하는 글이면 앞 글을 그대로 두고 그 이유입니다.
+         * @param bReload true 면 인스턴스도 다시 읽는다.
+         */
+        [[nodiscard]] expected<bool> acceptText( expected<string> text, bool bReload );
         /**
          * @brief 원문을 형식 @p type 의 새 인스턴스로 읽습니다(@p bInherited 이면 펼쳐서). 펼친 글을 @p outFlat 에 둡니다(부모가 없으면 건드리지 않는다).
          * @details 인스턴스를 읽지 못하거나 펼친 글을 훑지 못하면 무효 인스턴스다. 문서 칸을 보지 않는다 — `load` · `applyText` · `acceptText` 가 칸을 바꾸기 전에 새 값으로 부른다.

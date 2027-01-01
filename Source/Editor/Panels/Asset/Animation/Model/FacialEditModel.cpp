@@ -221,9 +221,12 @@ namespace sw::editor
         const void* const pPose = editSelectedPose();
         if ( pPose == nullptr )
             return;
-        const PoseRow row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )]; // 값으로 든다 — 아래에서 표를 다시 채운다
-        if ( _editCopy.commitItemProperty( FacialEditModelInternal::getListName( row._type ), row._listIndex, pPose, *getPoseType(), property ) )
-            refreshAfterTextChange(); // 같은 글이면 바뀐 것이 없다
+        const PoseRow        row     = _listPoseRow[static_cast<size_t>( _selectedPose.get() )]; // 값으로 든다 — 아래에서 표를 다시 채운다
+        const expected<bool> written = _editCopy.commitItemProperty( FacialEditModelInternal::getListName( row._type ), row._listIndex, pPose, *getPoseType(), property );
+        if ( written.has_value() == false )
+            _status = SW_LOCKEY( "EdStatus", "EditNotWritten" );
+        else if ( *written )
+            refreshAfterTextChange();
     }
 
     void FacialEditModel::duplicateSelectedPose()

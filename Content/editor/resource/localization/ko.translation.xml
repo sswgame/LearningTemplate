@@ -1286,6 +1286,9 @@
 		<entry key="EdStatus.CollisionResponseNotWritten"
 		       text="응답을 쓰지 못했습니다"
 		       sourceHash="de9c22e878d8225b" />
+		<entry key="EdStatus.EditNotWritten"
+		       text="편집을 문서에 쓰지 못했습니다 — 로그를 보세요"
+		       sourceHash="761573dd76153a1c" />
 		<entry key="EdStatus.FileNotWellFormedXML"
 		       text="파일이 올바른 XML 이 아닙니다"
 		       sourceHash="3f84a9a10b4196be" />

@@ -3316,6 +3316,8 @@
 		<entry source="The destruction profile could not be read" text="파괴 프로필을 읽지 못했습니다" />
 		<entry source="The destruction profile does not read - see the log"
 		       text="파괴 프로필이 읽히지 않습니다 — 로그를 보세요" />
+		<entry source="The edit could not be written to the document - see the log"
+		       text="편집을 문서에 쓰지 못했습니다 — 로그를 보세요" />
 		<entry source="The edited effect has an invalid value - the preview keeps the last valid one (see the log)"
 		       text="고친 효과에 잘못된 값이 있습니다 — 미리보기는 마지막으로 올바른 값을 둡니다(로그를 확인하십시오)" />
 		<entry source="The edited rig cannot be read (see the log) - the preview keeps the last rig that could"

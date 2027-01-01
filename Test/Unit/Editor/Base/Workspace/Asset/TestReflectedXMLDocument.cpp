@@ -38,10 +38,10 @@ namespace
 
         static VFXEffectDef& getEffect( ReflectedXMLDocument& document ) { return *static_cast<VFXEffectDef*>( document.getInstance() ); }
 
-        static bool commit( ReflectedXMLDocument& document, uint32 index, const utf8* pProperty )
+        static expected<bool> commit( ReflectedXMLDocument& document, uint32 index, const utf8* pProperty )
         {
-            const PropertyInfo* pProp = VFXEmitterDef::StaticType()->findProperty( hashed_string( pProperty ) );
-            return pProp != nullptr && document.commitItemProperty( kList, index, &getEffect( document )._listEmitter[index], *VFXEmitterDef::StaticType(), *pProp );
+            return document.commitItemProperty( kList, index, &getEffect( document )._listEmitter[index], *VFXEmitterDef::StaticType(),
+                                                VFXEmitterDef::StaticType()->requireCodeProperty( hashed_string( pProperty ) ) );
         }
 
         static VFXEffectDef read( const ReflectedXMLDocument& document )
@@ -84,18 +84,18 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, CommitsOnlyTheEditedProperty )
     SW_REQUIRE_TRUE( document.isEditable() );
 
     Internal::getEffect( document )._listEmitter[0]._maxParticles = 32;
-    SW_EXPECT_TRUE( Internal::commit( document, 0, "_maxParticles" ) );
+    SW_EXPECT_TRUE( Internal::commit( document, 0, "_maxParticles" ) == true );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_maxParticles=\"32\"", TextCase::IgnoreCase ) );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "<!-- 불꽃 -->", TextCase::IgnoreCase ) );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_velocityMin=\"0, -0.04, 0.01\"", TextCase::IgnoreCase ) ); // 고치지 않은 칸은 손 배치 그대로
-    SW_EXPECT_FALSE( Internal::commit( document, 0, "_maxParticles" ) );                                                   // 같은 글이면 쓰지 않는다
+    SW_EXPECT_TRUE( Internal::commit( document, 0, "_maxParticles" ) == false );                                           // 같은 글이면 쓰지 않는다(실패가 아니다)
 
     Internal::getEffect( document )._listEmitter[0]._light._radius = 5.0f;
-    SW_EXPECT_TRUE( Internal::commit( document, 0, "_light" ) );
+    SW_EXPECT_TRUE( Internal::commit( document, 0, "_light" ) == true );
     // 적혀 있지 않고 기본값이면 적지 않는다
-    SW_EXPECT_FALSE( Internal::commit( document, 1, "_spawnRate" ) );
+    SW_EXPECT_TRUE( Internal::commit( document, 1, "_spawnRate" ) == false );
     Internal::getEffect( document )._listEmitter[1]._spawnRate = 12.0f;
-    SW_EXPECT_TRUE( Internal::commit( document, 1, "_spawnRate" ) );
+    SW_EXPECT_TRUE( Internal::commit( document, 1, "_spawnRate" ) == true );
 
     const VFXEffectDef read = Internal::read( document );
     SW_REQUIRE_EQUAL( size_t{ 2 }, read._listEmitter.size() );
@@ -176,9 +176,9 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedDocumentWritesOnlyTheDifference
     SW_EXPECT_TRUE( document.findHiddenProperty( Internal::kList, nullopt ).empty() );
     const uint32 parentCount = Internal::getEffect( document )._listEmitter[*emitterIndex]._maxParticles;
 
-    SW_EXPECT_FALSE( Internal::commit( document, *emitterIndex, "_maxParticles" ) ); // 부모와 같으면 적지 않는다
+    SW_EXPECT_TRUE( Internal::commit( document, *emitterIndex, "_maxParticles" ) == false ); // 부모와 같으면 적지 않는다
     Internal::getEffect( document )._listEmitter[*emitterIndex]._maxParticles = parentCount + 8;
-    SW_EXPECT_TRUE( Internal::commit( document, *emitterIndex, "_maxParticles" ) );
+    SW_EXPECT_TRUE( Internal::commit( document, *emitterIndex, "_maxParticles" ) == true );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_name=\"Sparks\"", TextCase::IgnoreCase ) );
     SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "_duration", TextCase::IgnoreCase ) ); // 고치지 않은 칸은 물려받는다
     const VFXEffectDef     read      = Internal::readInherited( document );
@@ -188,8 +188,32 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedDocumentWritesOnlyTheDifference
     SW_EXPECT_EQUAL( Internal::getEffect( document )._listEmitter.size(), read._listEmitter.size() );
 
     Internal::getEffect( document )._listEmitter[*emitterIndex]._maxParticles = parentCount;
-    SW_EXPECT_TRUE( Internal::commit( document, *emitterIndex, "_maxParticles" ) );
+    SW_EXPECT_TRUE( Internal::commit( document, *emitterIndex, "_maxParticles" ) == true );
     SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "_maxParticles", TextCase::IgnoreCase ) );
+
+    // 물려받은 원소의 열쇠는 이 파일에 적을 수 없다 — 바뀐 것이 없는 것(false)이 아니라 오류다.
+    const string beforeRename = document.getText();
+    SW_EXPECT_LOG( "ReflectedXMLDocument.EditNotWritten" );
+    Internal::getEffect( document )._listEmitter[*emitterIndex]._name = "Renamed";
+    SW_EXPECT_FALSE( Internal::commit( document, *emitterIndex, "_name" ).has_value() );
+    SW_EXPECT_TRUE( document.getText() == beforeRename );
+}
+
+/** @brief [ReflectedXMLDocumentTest] 원문에 쓰지 못한 편집은 "바뀐 것 없음"(false)이 아니라 오류이고 로그가 남는다 — 결함이면 화면에는 고친 값이 보이는데 저장한 파일에는 없다 */
+SW_TEST_CASE( ReflectedXMLDocumentTest, FailedCommitIsAnErrorNotUnchanged )
+{
+    using Internal = ReflectedXMLDocumentTestInternal;
+    ReflectedXMLDocument document;
+    document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
+    SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
+    VFXEmitterDef edited;
+    edited._maxParticles           = 77;
+    const PropertyInfo& prop       = VFXEmitterDef::StaticType()->requireCodeProperty( hashed_string( "_maxParticles" ) );
+
+    SW_EXPECT_LOG( "ReflectedXMLDocument.EditNotWritten" );
+    SW_EXPECT_FALSE( document.commitItemProperty( Internal::kList, 9, &edited, *VFXEmitterDef::StaticType(), prop ).has_value() );       // 원문에 없는 원소
+    SW_EXPECT_FALSE( document.commitItemProperty( "_listNowhere", 0, &edited, *VFXEmitterDef::StaticType(), prop ).has_value() );        // 원문에 없는 목록
+    SW_EXPECT_TRUE( string_view{ document.getText() } == string_view{ Internal::kEffect } );
 }
 
 /** @brief [ReflectedXMLDocumentTest] 물려받은 원소의 복사는 이 파일의 새 원소로 원본 뒤에 서고, 빼면 부모의 원소는 `_op="Remove"` · 이 파일의 원소는 글에서 사라진다 */

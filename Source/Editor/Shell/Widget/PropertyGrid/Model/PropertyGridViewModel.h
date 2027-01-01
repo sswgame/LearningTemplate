@@ -206,7 +206,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 명령: 값을 바꾸는 한 길. 행 번호로 받아 편집 요청(`PropertyEditRequest`: 경로 · 종류 · 새 값)으로 바꾼다. 씬 대상은 요청을 게임 단계에 넘기고
         // (UI 프레임은 씬 메모리에 쓰지 않는다 — 적용 · 알림은 `EditorCommandSubsystem::requestSceneEdit` 의 실행이 한다), 넘기기 전에 편집 구간을 연다
-        // (`PropertyEditTransactionSet::Transaction` — 대상마다 그 프로퍼티의 값 글만 찍는다). 구간은 위젯이 풀리면 한 단계로 오른다. 씬 밖 대상은 바로(주인이 `_applyEdit` 를 걸었으면 그 안에서) 적용하고 `_onEdited` 로 알린다
+        // (`PropertyEditTransactionSet::Transaction` — 대상마다 그 프로퍼티의 값만 찍는다). 구간은 위젯이 풀리면 한 단계로 오른다. 씬 밖 대상은 바로(주인이 `_applyEdit` 를 걸었으면 그 안에서) 적용하고 `_onEdited` 로 알린다
         // ------------------------------------------------------------------------------
         /**
          * @brief 내장 값 행 @p rowID 에 위젯이 고친 사본 @p value 를 씁니다(`Builtin` 은 그 C++ 타입, `BitField` 는 bool). 끄는 동안 프레임마다 불린다.
@@ -221,7 +221,7 @@ namespace sw::editor
         /**
          * @brief 행 @p rowID 에 텍스트 값(`PropertySerializer::formatPropertyText` 형식)을 적용하고 편집으로 기록합니다.
          * @details Reset, Paste Value, 그리기 확장(`IPropertyDrawer`)의 팝업 편집기 · 선택기가 함께 쓴다.
-         *          다중 선택은 편집이 닿는 컴포넌트 전부의 값 글을 찍고(`_collectEditTargets`), 게임 단계의 적용이 대상마다 같은 경로에 값 글을 쓴다.
+         *          다중 선택은 편집이 닿는 컴포넌트 전부의 값을 찍고(`_collectEditTargets`), 게임 단계의 적용이 대상마다 같은 경로에 값 글을 쓴다.
          */
         void setPropertyText( uint32 rowID, string_view text, const utf8* pUndoLabel );
         /** @brief 에셋 경로 행 @p rowID 에 끌어 놓거나 고른 경로 @p path 를 씁니다. 그 칸이 받는 종류(`FileFilter` · `AssetRef<T>` 의 대상 종류)가 아니면 쓰지 않고 false 입니다. */

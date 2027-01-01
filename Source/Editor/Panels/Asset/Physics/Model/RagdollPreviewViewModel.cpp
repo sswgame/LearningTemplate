@@ -126,7 +126,8 @@ namespace sw::editor
         const void* pBody = editSelectedBody();
         if ( pBody == nullptr )
             return;
-        (void)_editCopy.commitItemProperty( kBodyList, static_cast<uint32>( _selectedBody.get() ), pBody, *getBodyType(), property ); // 같은 글이면 바뀐 것이 없다
+        if ( _editCopy.commitItemProperty( kBodyList, static_cast<uint32>( _selectedBody.get() ), pBody, *getBodyType(), property ).has_value() == false )
+            _status = SW_LOCKEY( "EdStatus", "EditNotWritten" );
         refreshBodyRows();
     }
 

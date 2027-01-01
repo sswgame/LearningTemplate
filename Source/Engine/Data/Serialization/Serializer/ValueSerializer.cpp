@@ -489,7 +489,22 @@ namespace sw
         if ( findTextWriter( context ) != nullptr && findTextReader( context ) != nullptr )
             return true;
         const ReflectValueType valueType = resolveTypes( context ).classify();
-        return valueType == ReflectValueType::Enum || valueType == ReflectValueType::Struct || valueType == ReflectValueType::ValueOps;
+        switch ( valueType )
+        {
+            case ReflectValueType::Enum:
+            case ReflectValueType::Struct:
+            case ReflectValueType::ValueOps:
+            case ReflectValueType::StateCodec:
+            {
+                return true;
+            }
+            case ReflectValueType::None:
+            case ReflectValueType::Builtin:
+            {
+                break;
+            }
+        }
+        return false;
     }
 
     const SerializeContext::BinaryWriteFunction* ValueSerializer::ValueCodecs::findBinaryWriter( const SerializeContext& context ) const
@@ -819,13 +834,13 @@ namespace sw
         return false;
     }
 
-    bool ValueSerializer::canCarryValueType( const hashed_string& typeName, const SerializeContext& context )
+    bool ValueSerializer::canCarryValueType( const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
     {
         if ( typeName.empty() )
             return false;
         // 바이너리는 텍스트 처리기로 물러나므로(`serializeValueBinary` 의 마지막 분기) 글 갈래가 있으면 세 형식 모두 된다. 바이너리 처리기만 있는
         // 타입은 XML, JSON 에 "null" 로 나간다. 실어 나르지 못한다.
-        return findValueCodecs( typeName, nullptr, context ).hasTextCodec( context );
+        return findValueCodecs( typeName, pBinding, context ).hasTextCodec( context );
     }
 
     string ValueSerializer::formatValueText( ValueAddress value, const hashed_string& typeName, const SerializeContext& context, const ReflectValueBinding* pBinding )
