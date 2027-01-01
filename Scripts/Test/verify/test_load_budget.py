@@ -369,6 +369,8 @@ class SampleProblemTest(unittest.TestCase):
         self.assertEqual(self.find(make("GT.phaseNanos", 100), make("GT.phaseNanos", 900000)), [])
         self.assertEqual(self.find(make("RT.uploadedBytes", 7), make("RT.uploadedBytes", 892)), [], "업로드 할당 단위 아래")
         self.assertEqual(self.find(make("RT.uploadedBytes", 1000), make("RT.uploadedBytes", 70000)), [("x50→x200", "RT.uploadedBytes", ())])
+        for prefix in ("Task.CallerChunks.", "Task.WorkerChunks."):
+            self.assertEqual(self.find(make(f"{prefix}A.cpp:1", 1), make(f"{prefix}A.cpp:1", 49)), [], "병렬 문턱을 넘으면 청크 수는 뛴다")
 
 
 class OnlineTest(unittest.TestCase):
