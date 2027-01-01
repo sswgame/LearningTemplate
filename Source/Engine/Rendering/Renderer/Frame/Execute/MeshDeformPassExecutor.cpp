@@ -133,20 +133,18 @@ namespace sw
             if ( bSkipMorphSkinning || executor._state._deform._meshMorphPool.isSkinDispatchable() == false )
                 return false;
             const bool bHasPipelines = executor._psoManager.getComputePSO( "SkinPalette" ).isValid() && executor._psoManager.getComputePSO( "MeshSkin" ).isValid();
-            return bHasPipelines && executor._state._deform._meshSkinCb.isValid();
+            return bHasPipelines && executor._state._deform._skinPaletteCb.isValid() && executor._state._deform._meshSkinCb.isValid();
         }
 
-        /** @brief 두 스킨 디스패치가 함께 읽는 상수를 올립니다. */
-        static shadermath::GPUSkinParams updateSkinParams( IRHIPassCommandList& cmd, FrameMeshDeformState& deform )
+        /** @brief 두 스킨 디스패치의 상수입니다. 값은 같아도 올리는 버퍼는 패스마다 따로다 — 상수 버퍼는 한 프레임에 한 번만 쓰고, 쓴 값은 그 명령 목록에서만 보인다(`IRHICommandList::updateConstantBuffer`). */
+        static shadermath::GPUSkinParams makeSkinParams( const GPUDeformPool& pool )
         {
-            const GPUDeformPool&      pool = deform._meshMorphPool;
             shadermath::GPUSkinParams skinParams{};
             skinParams._skinVertexBase           = pool.getSkinVertexBase() + pool.getSkinCurrentShift(); // 이번 벌
             skinParams._skinVertexCount          = pool.getSkinVertexCount();
             skinParams._skinBoneCount            = pool.getSkinBoneCount();
             skinParams._skinInstanceCount        = pool.getSkinInstanceCount();
             skinParams._skinFrameElementCount[0] = pool.getSkinFrameElementCount();
-            deform._meshSkinCb.update( cmd, &skinParams, sizeof( skinParams ) );
             return skinParams;
         }
 
@@ -157,11 +155,12 @@ namespace sw
             IRHIPassCommandList& cmd      = *pass._graph.getCommandList();
             if ( canSkin( executor ) == false || pass._graph.getBuffer( RenderGraphBufferUAV{ FrameGraphResource::skinPalette() } ) == nullptr )
                 return;
-            FrameMeshDeformState&                      deform     = executor._state._deform;
-            const GPUDeformPool&                       pool       = deform._meshMorphPool;
-            const shadermath::GPUSkinParams            skinParams = updateSkinParams( cmd, deform );
+            FrameMeshDeformState&           deform     = executor._state._deform;
+            const GPUDeformPool&            pool       = deform._meshMorphPool;
+            const shadermath::GPUSkinParams skinParams = makeSkinParams( pool );
+            deform._skinPaletteCb.update( cmd, &skinParams, sizeof( skinParams ) );
             ComputeShaderParameters<SkinPaletteShader> parameters;
-            parameters._skinParams    = deform._meshSkinCb._index;
+            parameters._skinParams    = deform._skinPaletteCb._index;
             parameters._skinPose      = pool.getSkinPoseBuffer()._srv;
             parameters._skinInstances = pool.getSkinInstanceBuffer()._srv;
             parameters._restVertices  = pool.getSkinRestBuffer()._srv; // 원본마다의 역 바인드
@@ -181,7 +180,8 @@ namespace sw
                 return;
             FrameMeshDeformState&           deform     = executor._state._deform;
             GPUDeformPool&                  pool       = deform._meshMorphPool;
-            const shadermath::GPUSkinParams skinParams = updateSkinParams( cmd, deform );
+            const shadermath::GPUSkinParams skinParams = makeSkinParams( pool );
+            deform._meshSkinCb.update( cmd, &skinParams, sizeof( skinParams ) );
 
             ComputeShaderParameters<MeshSkinShader> parameters;
             parameters._skinParams    = deform._meshSkinCb._index;

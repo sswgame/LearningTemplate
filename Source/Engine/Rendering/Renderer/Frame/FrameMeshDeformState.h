@@ -41,7 +41,8 @@ namespace sw
     {
         RHIConstantBuffer _instanceAnimationCb{}; ///< 인스턴스 애니메이션(instance_animation.hlsl) 상수 버퍼다.
         RHIConstantBuffer _meshMorphCb{};         ///< 모프 디스패치 상수 버퍼다.
-        RHIConstantBuffer _meshSkinCb{};          ///< 스킨 디스패치(팔레트 · 스키닝) 상수 버퍼다.
+        RHIConstantBuffer _skinPaletteCb{};       ///< 스킨 팔레트 디스패치(skin_palette.hlsl) 상수 버퍼다.
+        RHIConstantBuffer _meshSkinCb{};          ///< 스키닝 디스패치(mesh_skin.hlsl) 상수 버퍼다.
         /// @brief GPU 가 변형한 정점 풀입니다. RT 가 소유합니다(GPUDeformPool 참고).
         GPUDeformPool _meshMorphPool{};
         /// @brief 정점 애니메이션(VAT) 테이블 풀입니다. RT 가 소유합니다(GPUVertexAnimationPool 참고).

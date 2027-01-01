@@ -35,6 +35,7 @@ namespace sw
     {
         createDispatchBuffer( _instanceAnimationCb, pDevice, static_cast<uint32>( sizeof( shadermath::GPUAnimationParams ) ), "instance animation" );
         createDispatchBuffer( _meshMorphCb, pDevice, static_cast<uint32>( sizeof( shadermath::GPUMorphParams ) ), "mesh morph" );
+        createDispatchBuffer( _skinPaletteCb, pDevice, static_cast<uint32>( sizeof( shadermath::GPUSkinParams ) ), "skin palette" );
         createDispatchBuffer( _meshSkinCb, pDevice, static_cast<uint32>( sizeof( shadermath::GPUSkinParams ) ), "mesh skin" );
     }
 
@@ -42,6 +43,7 @@ namespace sw
     {
         _instanceAnimationCb.release( pDevice );
         _meshMorphCb.release( pDevice );
+        _skinPaletteCb.release( pDevice );
         _meshSkinCb.release( pDevice );
     }
 
