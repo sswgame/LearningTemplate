@@ -1,4 +1,4 @@
-// InventoryGameActionsTest — 지급 동작(`item.give` · `money.add` · `loot.grant`)의 서버 권한 · 모두 아니면 아무것도 · 퀘스트 보상 한 번, 조건 `questActive` · `hasItem`(nogpu).
+// InventoryGameActionsTest — 지급 동작(`item.give` · `money.add` · `loot.grant`)의 서버 권한 · 가득 찬 가방의 보관 · 퀘스트 보상 한 번, 조건 `questActive` · `hasItem`(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -13,11 +13,12 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
@@ -74,7 +75,7 @@ namespace
             if ( GameActionCall::compileText( text, "InventoryGameActionsTest", call ) == false )
                 return ActionResult::Failed;
             ActionContext context;
-            context._world.set<ActionTargetContextKey>( &target );
+            GameplayAuthorityInfo::setActionTarget( context._world, &target );
             return call.invoke( context );
         }
 
@@ -141,7 +142,7 @@ SW_TEST_CASE( InventoryGameActionsTest, GrantsGoToThePlayerOfThePawn )
     manager.endPlay();
 }
 
-/** @brief [InventoryGameActionsTest] 전리품의 아이템이 가방에 다 들어가지 않으면 통화도 주지 않는다 */
+/** @brief [InventoryGameActionsTest] 보관할 일지가 없으면, 가방에 다 들어가지 않는 전리품은 통화도 주지 않는다 */
 SW_TEST_CASE( InventoryGameActionsTest, LootThatDoesNotFitGivesNothing )
 {
     const test::ScopedScratchDomain domain;
@@ -158,7 +159,60 @@ SW_TEST_CASE( InventoryGameActionsTest, LootThatDoesNotFitGivesNothing )
     SW_EXPECT_EQUAL( static_cast<int64>( 0 ), InventoryGameActionsTestUtil::getGold( *pPlayer ) );
 }
 
-/** @brief [InventoryGameActionsTest] 넷 클라이언트의 월드에서 부른 지급 · 차감 · 평판 동작은 거절하고 아무것도 바꾸지 않는다. 조건은 읽는다 */
+/** @brief [InventoryGameActionsTest] 가방이 차면 아이템은 일지에 보관하고 통화는 준다. 자리가 나면 일지 컴포넌트가 넣는다 */
+SW_TEST_CASE( InventoryGameActionsTest, FullBagKeepsTheGrantInTheQuestLog )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    grantChest = InventoryGameActionsTestUtil::writeChestLoot( domain );
+    ItemCatalog                     items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "InventoryGameActionsTest" ) );
+    QuestCatalog quests;
+    SW_REQUIRE_TRUE( quests.loadFromDetachedText( kQuestXML, "InventoryGameActionsTest" ) );
+    GameObjectManager  manager;
+    GameObject*        pPlayer = manager.createGameObject( hashed_string( "Player" ) );
+    QuestLogComponent* pQuests = pPlayer->addComponent<QuestLogComponent>();
+    InventoryGameActionsTestUtil::addBagAndWallet( *pPlayer, items, 1 );
+    SW_REQUIRE_TRUE( pQuests->initialize( quests ) == GameStateInitResult::Fresh );
+    manager.beginPlay();
+
+    SW_EXPECT_TRUE( InventoryGameActionsTestUtil::invoke( "item.give(potion)", *pPlayer ) == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( InventoryGameActionsTestUtil::invoke( grantChest, *pPlayer ) == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( InventoryGameActionsTestUtil::invoke( "item.give(gem)", *pPlayer ) == ActionResult::Succeeded );
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 자리가 없는 동안은 그대로 보관한다
+    const hashed_string gem( "gem" );
+    SW_EXPECT_EQUAL( 3, pQuests->requireQuestLog().getHeldItems().getItemCount( gem ) );
+    SW_EXPECT_EQUAL( 0, InventoryGameActionsTestUtil::countItem( *pPlayer, "gem" ) );
+    SW_EXPECT_EQUAL( static_cast<int64>( 7 ), InventoryGameActionsTestUtil::getGold( *pPlayer ) );
+
+    IItemCollector* const pBag = IItemCollector::findForTarget( *pPlayer );
+    SW_REQUIRE_TRUE( pBag != nullptr && pBag->consumeItem( hashed_string( "potion" ), 1 ) );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( 3, InventoryGameActionsTestUtil::countItem( *pPlayer, "gem" ) );
+    SW_EXPECT_TRUE( pQuests->requireQuestLog().getHeldItems().isEmpty() );
+    manager.endPlay();
+}
+
+/** @brief [InventoryGameActionsTest] 조종자(일지 주인)에게 준 것은 가방이 폰에 있으면 폰의 가방에 들어간다 */
+SW_TEST_CASE( InventoryGameActionsTest, GrantToTheControllerReachesThePawnBag )
+{
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "InventoryGameActionsTest" ) );
+    GameObjectManager          manager;
+    GameObject*                pController = manager.createGameObject( hashed_string( "Controller" ) );
+    PlayerControllerComponent* pPlayer     = pController->addComponent<PlayerControllerComponent>();
+    GameObject*                pPawnObject = manager.createGameObject( hashed_string( "Pawn" ) );
+    PawnComponent*             pPawn       = pPawnObject->addComponent<PawnComponent>();
+    InventoryGameActionsTestUtil::addBagAndWallet( *pPawnObject, items, 4 );
+    manager.beginPlay();
+    pPlayer->possess( *pPawn );
+
+    SW_EXPECT_TRUE( InventoryGameActionsTestUtil::invoke( "item.give(potion)", *pController ) == ActionResult::Succeeded );
+    SW_EXPECT_EQUAL( 1, InventoryGameActionsTestUtil::countItem( *pPawnObject, "potion" ) );
+    manager.endPlay();
+}
+
+/** @brief [InventoryGameActionsTest] 넷 클라이언트의 월드에서 부른 지급 · 차감 · 평판 · 오브젝트 파괴 동작은 거절하고 아무것도 바꾸지 않는다. 조건은 읽고, 대상 칸은 `Local` 일에만 열린다 */
 SW_TEST_CASE( InventoryGameActionsTest, ClientWorldIsRefused )
 {
     const test::ScopedScratchDomain domain;
@@ -187,6 +241,12 @@ SW_TEST_CASE( InventoryGameActionsTest, ClientWorldIsRefused )
     SW_EXPECT_TRUE( InventoryGameActionsTestUtil::invoke( "money.add(100)", *pPlayer ) == ActionResult::Failed );
     SW_EXPECT_TRUE( InventoryGameActionsTestUtil::invoke( "money.add(-5)", *pPlayer ) == ActionResult::Failed );
     SW_EXPECT_TRUE( InventoryGameActionsTestUtil::invoke( grantChest, *pPlayer ) == ActionResult::Failed );
+    SW_EXPECT_TRUE( InventoryGameActionsTestUtil::invoke( "object.destroy", *pPlayer ) == ActionResult::Failed );
+    SW_EXPECT_FALSE( pPlayer->isDestroyed() );
+    ActionContext targetOnly;
+    GameplayAuthorityInfo::setActionTarget( targetOnly._world, pPlayer );
+    SW_EXPECT_TRUE( GameplayAuthorityInfo::findActionTarget( targetOnly, GameplayAuthority::Local ) == pPlayer );
+    SW_EXPECT_TRUE( GameplayAuthorityInfo::findActionTarget( targetOnly, GameplayAuthority::Server ) == nullptr );
     vector<GameActionCall> listReputation;
     SW_REQUIRE_TRUE( PlayerConditions::compileCalls( "reputation.add(elder, 5)", "InventoryGameActionsTest", listReputation ) );
     PlayerConditions::invokeForPlayer( *pPlayer, &manager, listReputation );

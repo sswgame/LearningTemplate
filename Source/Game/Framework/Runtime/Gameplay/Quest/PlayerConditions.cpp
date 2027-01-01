@@ -155,10 +155,17 @@ namespace sw
                 return level.has_value() ? static_cast<float64>( *level ) : kUnknown;
             }
 
+            /** @brief 동작이 바꿀 평판입니다(대상이나 그 조종자의 것). 평판도 플래그처럼 서버(와 혼자 하는 게임)가 정한다. */
+            static ReputationState* findServerReputation( const GameObject* pTarget )
+            {
+                ReputationComponent* const pReputation = pTarget != nullptr ? findUserComponent<ReputationComponent>( *pTarget, pTarget->getManager() ) : nullptr;
+                return pReputation != nullptr && pReputation->isOpen() ? &pReputation->requireReputation() : nullptr;
+            }
+
             /** @brief 퀘스트 결과처럼 횟수 제한 없이 그대로 더하고 뺍니다. */
             static ActionResult runReputationAdd( ActionContext& context, const ReputationAddActionParams& params )
             {
-                ReputationState* const pReputation = context._world.find<ReputationWriteContextKey>();
+                ReputationState* const pReputation = findServerReputation( GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server ) );
                 if ( pReputation == nullptr )
                     return ActionResult::Failed;
                 (void)pReputation->changeValue( params._faction, params._amount );
@@ -168,10 +175,11 @@ namespace sw
             /** @brief 데이터의 활동 한 번입니다(하루 · 주 횟수와 하루 상한을 지난다). 대화 선택처럼 반복할 수 있는 행동이 씁니다. */
             static ActionResult runReputationAct( ActionContext& context, const ReputationActActionParams& params )
             {
-                ReputationState* const pReputation = context._world.find<ReputationWriteContextKey>();
+                const GameObject* const pTarget     = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
+                ReputationState* const  pReputation = findServerReputation( pTarget );
                 if ( pReputation == nullptr )
                     return ActionResult::Failed;
-                const GameStateComponent* const pWorld = context._world.find<PlayerWorldContextKey>();
+                const GameStateComponent* const pWorld = GameStateComponent::findOpen( pTarget->getManager() );
                 const int32                     day    = pWorld != nullptr ? pWorld->getClock().getDay() : 0; // 달력이 없는 씬은 날이 넘어가지 않는다
                 return pReputation->perform( params._faction, params._activity, day ) == BondResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
             }
@@ -192,13 +200,10 @@ namespace sw
     void PlayerConditions::fill( const GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext )
     {
         GameConditions::fillFlags( pManager, &player, outContext );
-        const GameStateComponent* const pWorld = GameStateComponent::findOpen( pManager );
-        if ( pWorld != nullptr )
-            outContext.set<PlayerWorldContextKey>( pWorld );
         const ReputationComponent* pReputation = PlayerConditionsInternal::findUserComponent<ReputationComponent>( player, pManager );
         if ( pReputation != nullptr && pReputation->isOpen() )
             outContext.set<ReputationContextKey>( &pReputation->requireReputation() );
-        const QuestLogComponent* pQuestLog = PlayerConditionsInternal::findUserComponent<QuestLogComponent>( player, pManager );
+        const QuestLogComponent* pQuestLog = findQuestLog( player, pManager );
         if ( pQuestLog != nullptr && pQuestLog->isOpen() )
             outContext.set<PlayerQuestContextKey>( &pQuestLog->requireQuestLog() );
         const WalletComponent* pWallet = WalletComponent::findForObject( pManager, player );
@@ -216,11 +221,11 @@ namespace sw
     {
         fill( player, pManager, outContext );
         GameConditions::fillWritableFlags( pManager, &player, outContext );
-        // 평판도 플래그처럼 서버가 정한다 — 넷 클라이언트의 월드는 쓰는 칸을 두지 않는다
-        const bool                 bServer     = pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
-        ReputationComponent* const pReputation = bServer ? PlayerConditionsInternal::findUserComponent<ReputationComponent>( player, pManager ) : nullptr;
-        if ( pReputation != nullptr && pReputation->isOpen() )
-            outContext.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
+    }
+
+    QuestLogComponent* PlayerConditions::findQuestLog( const GameObject& user, const GameObjectManager* pManager )
+    {
+        return PlayerConditionsInternal::findUserComponent<QuestLogComponent>( user, pManager );
     }
 
     bool PlayerConditions::compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall )
@@ -242,7 +247,7 @@ namespace sw
         const ActionSource source{ hashed_string( player.getName().c_str() ), player.getHandle() };
         ActionContext      actionContext;
         fillForActions( player, pManager, actionContext._world );
-        actionContext._world.set<ActionTargetContextKey>( &player );
+        GameplayAuthorityInfo::setActionTarget( actionContext._world, &player );
         actionContext._world.set<ActionSourceContextKey>( &source );
         actionContext._pOwner = &player;
         for ( const GameActionCall& call : listCall )

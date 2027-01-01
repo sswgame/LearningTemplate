@@ -9,9 +9,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
-#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -41,13 +40,8 @@ namespace sw
             const GameObjectManager* const pManager = GameplayAuthorityInfo::findServerWorld( context );
             if ( pManager == nullptr )
                 return ActionResult::Failed;
-            const GameObject* const pTarget = context._world.find<ActionTargetContextKey>(); // 월드를 찾았으니 대상이 있다
-            QuestLogComponent*      pQuests = pTarget->getComponent<QuestLogComponent>();
-            if ( pQuests == nullptr )
-            {
-                const GameObject* const pController = PawnComponent::findControllerObject( *pManager, *pTarget );
-                pQuests                             = pController != nullptr ? pController->getComponent<QuestLogComponent>() : nullptr;
-            }
+            const GameObject* const  pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server ); // 월드를 찾았으니 대상이 있다
+            QuestLogComponent* const pQuests = PlayerConditions::findQuestLog( *pTarget, pManager );
             if ( pQuests == nullptr || pQuests->isOpen() == false )
                 return ActionResult::Failed; // 일지가 없는 몸(짐승 · 상자)이 들어왔다
             const QuestStartResult result = pQuests->requireQuestLog().start( params._quest, params._level );

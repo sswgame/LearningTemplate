@@ -23,11 +23,11 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -64,7 +64,7 @@ namespace sw
         /** @brief 행동 대상의 가방(`InventoryComponent`)에서 아이템을 꺼내 대상의 장비에 낍니다. */
         ActionResult runEquipmentWear( ActionContext& context, const EquipmentItemActionParams& params )
         {
-            GameObject* const                  pTarget    = context._world.find<ActionTargetContextKey>();
+            GameObject* const                  pTarget    = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
             CharacterEquipmentComponent* const pEquipment = pTarget != nullptr ? pTarget->getComponent<CharacterEquipmentComponent>() : nullptr;
             InventoryComponent* const          pBag       = pTarget != nullptr ? InventoryComponent::findForUser( *pTarget ) : nullptr;
             const bool                         bReady     = pEquipment != nullptr && pBag != nullptr && pBag->isOpen();

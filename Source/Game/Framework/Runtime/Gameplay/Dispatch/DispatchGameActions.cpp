@@ -10,7 +10,6 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchComponent.h"
 
@@ -38,7 +37,7 @@ namespace sw
             const GameObjectManager* const pManager = GameplayAuthorityInfo::findServerWorld( context );
             if ( pManager == nullptr )
                 return ActionResult::Failed;
-            const GameObject* const pTarget   = context._world.find<ActionTargetContextKey>();
+            const GameObject* const pTarget   = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
             const SceneComponent*   pRoot     = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
             DispatchComponent*      pDispatch = pManager->getComponentRegistry().findUniqueActive<DispatchComponent>();
             if ( pDispatch == nullptr || pRoot == nullptr )

@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
@@ -1104,7 +1104,7 @@ SW_TEST_CASE( GimmickTest, CircuitActionsPickTheGimmickByName )
     GimmickCheckpointFixture fixture( true );
     const uint64             initialHash = fixture._pGimmick->getCircuit().computeStateHash();
     ActionContext            context;
-    context._world.set<ActionTargetContextKey>( fixture._manager.createGameObject( hashed_string( "Visitor" ) ) );
+    GameplayAuthorityInfo::setActionTarget( context._world, fixture._manager.createGameObject( hashed_string( "Visitor" ) ) );
     const auto run = [&context]( string_view text )
     {
         GameActionCall call;

@@ -64,7 +64,7 @@ namespace sw
 
         /** @brief `_bOpenAtBeginPlay` 면 카탈로그 없이 엽니다. */
         void onBeginPlay() override;
-        /** @brief 열렸으면 시간 제한 · 재도전 대기를 세고(제한을 넘긴 실패는 틱 뒤), 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다. */
+        /** @brief 열렸으면 시간 제한 · 재도전 대기를 세고(제한을 넘긴 실패는 틱 뒤), 보관한 아이템(`QuestLog::getHeldItems`)을 틱 뒤에 가방에 넣어 보고, 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다. */
         void onTick( TickContext& context ) override;
 
         /** @brief 일지를 씁니다. 열리기 전이면 들고 있던 바이트를 그대로 씁니다. 읽기가 거절되면 읽기 전으로 되돌린다. `ComponentStateCodec::captureObject` 가 부릅니다. */
@@ -97,6 +97,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        /** @brief 보관한 아이템을 일지 주인의 가방에 들어가는 만큼 넣습니다(서버). 못 넣은 것은 다음 틱에 다시 봅니다. */
+        void deliverHeldItems();
         /** @brief 일지를 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkCatalog();
         /** @brief 열린 카탈로그(없이 열었으면 빈 카탈로그)로 새 일지를 만듭니다. 상태를 읽을 때 쓴다. */

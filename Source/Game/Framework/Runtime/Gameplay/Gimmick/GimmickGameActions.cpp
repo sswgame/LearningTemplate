@@ -20,6 +20,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Movement/IBoostable.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
@@ -85,7 +86,7 @@ namespace sw
             /** @brief 칸의 이름을 가진 오브젝트의 회로입니다. 없거나 회로를 만들지 못했으면 오류를 남기고 nullptr 입니다. */
             static GimmickComponent* findGimmick( const ActionContext& context, const GimmickNameParams& params )
             {
-                GameObject* const        pTarget  = context._world.find<ActionTargetContextKey>();
+                GameObject* const        pTarget  = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Local );
                 GameObjectManager* const pManager = pTarget != nullptr ? pTarget->getMutableManager() : nullptr;
                 GameObject* const        pOwner   = pManager != nullptr ? pManager->findGameObjectByName( params._gimmick ) : nullptr;
                 GimmickComponent* const  pGimmick = pOwner != nullptr ? pOwner->getComponent<GimmickComponent>() : nullptr;
@@ -126,7 +127,7 @@ namespace sw
             static ActionResult runBoost( ActionContext& context, const MovementBoostParams& params )
             {
                 // 받는 쪽은 밟은 몸의 이동 컴포넌트 하나라 이벤트 없이 계약(`IBoostable`)으로 직접 부른다. 세기는 받는 쪽 튜닝이 정한다(마리오 카트 대시 판).
-                GameObject* const pTarget   = context._world.find<ActionTargetContextKey>();
+                GameObject* const pTarget   = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Local );
                 IBoostable* const pReceiver = pTarget != nullptr ? pTarget->findInterface<IBoostable>() : nullptr;
                 if ( pReceiver == nullptr )
                     return ActionResult::Failed; // 부스트를 받지 않는 몸(걷는 캐릭터 · 상자)은 지나간다. 태그로 거르지 않은 패드에서는 흔한 일이라 경고하지 않는다
@@ -140,7 +141,7 @@ namespace sw
             {
                 // 받는 쪽은 쏜 대상 하나라 이벤트를 거치지 않고 그 몸을 직접 부른다(언리얼 LaunchCharacter · AddImpulse(bVelChange) 자리).
                 // 캐릭터 컨트롤러는 쏜 속도를 그대로 받는다. 수직 속도는 덮어쓰고, 수평 속도는 다시 디딜 때까지 유지한다.
-                GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
+                GameObject* const pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Local );
                 if ( pTarget == nullptr )
                     return ActionResult::Failed;
                 const float3 velocity{ params._x, params._y, params._z };
@@ -175,7 +176,7 @@ namespace sw
             static ActionResult runCueSend( ActionContext& context, const CueSendParams& params )
             {
                 // 신호는 출처(볼륨) 자리에서 나고 받는 쪽은 대상(들어온 활성자)이다. 출처 칸이 없는 실행기는 대상 자리에서 낸다.
-                const GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
+                const GameObject* const pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Local );
                 if ( pTarget == nullptr || pTarget->getManager() == nullptr )
                     return ActionResult::Failed;
                 const ActionSource* const pSource = context._world.find<ActionSourceContextKey>();

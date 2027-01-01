@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/GameFrameworkOverlapAccess.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 namespace sw
 {
@@ -185,7 +186,7 @@ namespace sw
             return false;
         const ActionSource source{ hashed_string( owner.getName().c_str() ), owner.getHandle() };
         ActionContext      actionContext;
-        actionContext._world.set<ActionTargetContextKey>( pTarget );
+        GameplayAuthorityInfo::setActionTarget( actionContext._world, pTarget );
         actionContext._world.set<ActionSourceContextKey>( &source );
         actionContext._pOwner = pTarget;
         GameConditions::fillWritableFlags( findManager(), pTarget, actionContext._world );

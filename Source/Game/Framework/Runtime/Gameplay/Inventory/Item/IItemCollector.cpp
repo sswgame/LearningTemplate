@@ -5,6 +5,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
@@ -14,9 +15,18 @@ namespace sw
     {
         if ( target.findInterface<IItemCollector>() != nullptr )
             return &target;
-        const GameObjectManager* pManager          = target.getManager();
-        const GameObject*        pControllerObject = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, target ) : nullptr;
-        return pControllerObject != nullptr && pControllerObject->findInterface<IItemCollector>() != nullptr ? pControllerObject : nullptr;
+        const GameObjectManager* pManager = target.getManager();
+        if ( pManager == nullptr )
+            return nullptr;
+        // 폰이면 쥔 조종자, 조종자(퀘스트 보상 · 보관함의 주인)면 쥔 폰을 본다
+        const GameObject* pOther = PawnComponent::findControllerObject( *pManager, target );
+        if ( pOther == nullptr )
+        {
+            const ControllerComponent* const pController = target.getComponent<ControllerComponent>();
+            const PawnComponent* const       pPawn       = pController != nullptr ? pController->findPawn() : nullptr;
+            pOther                                       = pPawn != nullptr ? &pPawn->getOwner() : nullptr;
+        }
+        return pOther != nullptr && pOther->findInterface<IItemCollector>() != nullptr ? pOther : nullptr;
     }
 
     IItemCollector* IItemCollector::findForTarget( const GameObject& target )

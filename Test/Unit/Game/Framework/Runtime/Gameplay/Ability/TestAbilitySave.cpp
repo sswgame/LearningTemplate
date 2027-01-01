@@ -10,6 +10,7 @@
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
@@ -345,7 +346,7 @@ SW_TEST_CASE( AbilitySystemTest, ApplyEffectActionHoldsOneInfiniteEffectPerSourc
     {
         const ActionSource source{ hashed_string( pSourceName ), GameObjectHandle{} };
         ActionContext      context;
-        context._world.set<ActionTargetContextKey>( &fixture._pTarget->getOwner() );
+        GameplayAuthorityInfo::setActionTarget( context._world, &fixture._pTarget->getOwner() );
         context._world.set<ActionSourceContextKey>( &source );
         (void)call.invoke( context );
     };

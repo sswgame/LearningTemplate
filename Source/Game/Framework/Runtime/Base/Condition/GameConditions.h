@@ -82,16 +82,6 @@ namespace sw
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "BTYP" );
     };
 
-    /**
-     * @brief 동작이 손댈 오브젝트입니다(이펙트를 걸 대상 · 파괴할 물체 · 옮길 개체). 지역 효과가 대상 역할(들어온 개체 · 탈것 · 탑승자 · 근처)마다 채운다.
-     * @details 실행기가 채우지 않으면 오브젝트를 다루는 동작(`ability.*` · `health.kill` · `object.*`)은 실패다 — 대화 · 행동 트리도 대상을 채우면 같은 이름을 쓴다.
-     */
-    struct ActionTargetContextKey
-    {
-        using Type                      = GameObject;
-        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "ATGT" );
-    };
-
     /** @brief 동작을 부른 길(출처)입니다. 동작이 건 이펙트에 실려(`volume:<이름>` · `surface:<종류>`) Ability 디버거가 보이고, 이탈이 그 길의 것만 지운다. */
     struct ActionSource
     {

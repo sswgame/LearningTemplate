@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -60,7 +60,7 @@ namespace sw
 
             static SpellbookComponent* findTargetSpellbook( const ActionContext& context )
             {
-                GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
+                GameObject* const pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
                 return pTarget != nullptr ? pTarget->getComponent<SpellbookComponent>() : nullptr;
             }
 

@@ -12,7 +12,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
@@ -22,6 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -35,7 +35,7 @@ namespace sw
 
         PROPERTY( Required, Tooltip = "Item id in the bag's item catalog" )
         hashed_string _item{};
-        PROPERTY( Min = 1, Tooltip = "Count; all of it goes into the bag or none" )
+        PROPERTY( Min = 1, Tooltip = "Count; all of it goes into the bag, or is kept in the quest log until there is room" )
         int32 _count{ 1 };
     };
 
@@ -71,14 +71,31 @@ namespace sw
          * @brief 대상 플레이어의 가방 · 지갑에 주는 동작입니다. 서버(와 혼자 하는 게임)만 하고, 주는 것과 양은 데이터가 정한다(클라이언트가 보낸 값이 없다).
          * @details 가방 · 지갑은 대상 자신이나 그 폰을 조종하는 오브젝트의 것이다(`IItemCollector::findForTarget` · `WalletComponent::findForObject`).
          *          "한 번만" 은 부르는 쪽(퀘스트 단계 · 한 번짜리 볼륨)이 지킨다.
+         *          가방에 자리가 없는 아이템은 대상의 일지에 보관해(`QuestLog::getHeldItems`) 잃지 않는다. 일지가 없으면 아무것도 주지 않고 실패다.
          */
         struct InventoryGameActionsInternal
         {
+            /** @brief @p items 를 @p user 의 일지에 모두 보관합니다. 일지가 없거나 하나라도 담지 못하면 아무것도 보관하지 않고 false 입니다. */
+            static bool holdUntilRoom( const GameObject& user, const GameObjectManager& manager, const ItemStackList& items )
+            {
+                QuestLogComponent* const pQuests = PlayerConditions::findQuestLog( user, &manager );
+                if ( pQuests == nullptr || pQuests->isOpen() == false )
+                    return false;
+                ItemStackList held = pQuests->requireQuestLog().getHeldItems(); // 모두 아니면 아무것도
+                for ( const ItemStack& item : items.getItems() )
+                {
+                    if ( held.addItem( item._item.key(), item._count ) == false )
+                        return false;
+                }
+                pQuests->requireQuestLog().getHeldItems() = std::move( held );
+                return true;
+            }
+
             static ActionResult runGiveItem( ActionContext& context, const ItemGiveActionParams& params )
             {
-                if ( GameplayAuthorityInfo::findServerWorld( context ) == nullptr )
+                const GameObject* const pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
+                if ( pTarget == nullptr )
                     return ActionResult::Failed;
-                const GameObject* const  pTarget  = context._world.find<ActionTargetContextKey>(); // 월드를 찾았으니 대상이 있다
                 IItemCollector* const    pBag     = IItemCollector::findForTarget( *pTarget );
                 const ItemCatalog* const pCatalog = pBag != nullptr ? pBag->findItemCatalog() : nullptr;
                 if ( pCatalog == nullptr )
@@ -89,7 +106,11 @@ namespace sw
                     SW_LOG_ERROR_ID( "InventoryActions.UnknownItem", "item.give: 아이템 카탈로그에 '%#' 이 없습니다", params._item.c_str() );
                     return ActionResult::Failed;
                 }
-                return pBag->receiveItem( params._item, params._count ) == ItemGrantResult::Granted ? ActionResult::Succeeded : ActionResult::Failed;
+                if ( pBag->receiveItem( params._item, params._count ) == ItemGrantResult::Granted )
+                    return ActionResult::Succeeded;
+                ItemStackList item;
+                const bool    bHeld = item.addItem( params._item, params._count ) && holdUntilRoom( *pTarget, *pTarget->getManager(), item );
+                return bHeld ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             /** @brief 지갑에 더하거나(양수) 지갑에서 씁니다(음수). 모자라면 빚을 내지 않고 실패입니다. */
@@ -98,7 +119,7 @@ namespace sw
                 const GameObjectManager* const pManager = GameplayAuthorityInfo::findServerWorld( context );
                 if ( pManager == nullptr )
                     return ActionResult::Failed;
-                const GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
+                const GameObject* const pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
                 WalletComponent* const  pWallet = WalletComponent::findForObject( pManager, *pTarget );
                 if ( pWallet == nullptr )
                     return ActionResult::Failed;
@@ -108,13 +129,13 @@ namespace sw
                 return bDone ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
-            /** @brief 전리품 표를 한 번 굴려 아이템은 가방에, 통화는 지갑에 줍니다. 하나라도 들어갈 수 없으면 아무것도 주지 않습니다. */
+            /** @brief 전리품 표를 한 번 굴려 아이템은 가방(자리가 없으면 보관함)에, 통화는 지갑에 줍니다. 통화를 받을 수 없거나 아이템을 둘 곳이 없으면 아무것도 주지 않습니다. */
             static ActionResult runGrantLoot( ActionContext& context, const LootGrantActionParams& params )
             {
                 GameObjectManager* const pManager = GameplayAuthorityInfo::findServerWorld( context );
                 if ( pManager == nullptr )
                     return ActionResult::Failed;
-                const GameObject* const pTarget  = context._world.find<ActionTargetContextKey>();
+                const GameObject* const pTarget  = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
                 const auto              pCatalog = params._catalog.load();
                 if ( pCatalog == nullptr )
                     return ActionResult::Failed;
@@ -151,7 +172,10 @@ namespace sw
                         listStack.push_back( std::move( stack ) );
                     }
                     IItemCollector* const pBag = IItemCollector::findForTarget( *pTarget );
-                    if ( pBag == nullptr || pBag->receiveStacks( listStack ) != ItemGrantResult::Granted )
+                    if ( pBag == nullptr )
+                        return ActionResult::Failed;
+                    const bool bReceived = pBag->receiveStacks( listStack ) == ItemGrantResult::Granted;
+                    if ( bReceived == false && holdUntilRoom( *pTarget, *pManager, items ) == false )
                         return ActionResult::Failed;
                 }
                 for ( const WalletBalance& balance : money.getBalances() )

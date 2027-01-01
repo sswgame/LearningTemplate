@@ -13,6 +13,7 @@
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -274,7 +275,7 @@ namespace sw
         context._pSample   = &sample;
         context._world.set<ZoneSampleContextKey>( &sample );
         context._world.set<SubjectTagsSlot>( &tags );
-        context._world.set<ActionTargetContextKey>( &target );
+        GameplayAuthorityInfo::setActionTarget( context._world, &target );
         context._world.set<ActionSourceContextKey>( &source );
         GameConditions::fillWritableFlags( &manager, &target, context._world ); // 파티 · 플레이어 플래그는 대상의 몫이다
         if ( pAI != nullptr )

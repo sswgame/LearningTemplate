@@ -7,7 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -22,7 +22,7 @@ namespace
     ActionResult invokeGameActionOn( const GameActionCall& call, GameObject& target )
     {
         ActionContext context;
-        context._world.set<ActionTargetContextKey>( &target );
+        GameplayAuthorityInfo::setActionTarget( context._world, &target );
         return call.invoke( context );
     }
 } // namespace

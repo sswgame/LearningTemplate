@@ -13,8 +13,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Character/CharacterCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Character/CharacterIdentityComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Character/CharacterSpawner.h"
@@ -42,7 +42,7 @@ namespace sw
         /** @brief 대상 자리에 캐릭터를 세웁니다. 대상 · 카탈로그 · 항목이 없으면 실패입니다. */
         ActionResult runCharacterSpawn( ActionContext& context, const CharacterSpawnParams& params )
         {
-            GameObject* const        pTarget  = context._world.find<ActionTargetContextKey>();
+            GameObject* const        pTarget  = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
             GameObjectManager* const pManager = pTarget != nullptr ? pTarget->getMutableManager() : nullptr;
             SceneComponent* const    pScene   = pManager != nullptr && pTarget->isDestroyed() == false ? pTarget->getPrimarySceneComponent() : nullptr;
             const auto               pCatalog = params._catalog.load();

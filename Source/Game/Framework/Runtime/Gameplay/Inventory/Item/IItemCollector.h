@@ -59,6 +59,7 @@ namespace sw
 
         /**
          * @brief @p target 이 받을 가방의 주인 오브젝트입니다. @p target 자신이 계약을 내보내면 그것, 아니면 @p target 의 폰을 쥔 조종자 오브젝트입니다(가방은 조종자 쪽 — 언리얼 PlayerState 자리).
+         *        @p target 이 조종자면 쥔 폰의 가방입니다(조종자에 둔 퀘스트 일지의 보상 · 보관함).
          * @return 없으면 nullptr 입니다. 다른 오브젝트를 읽으므로 게임 스레드(틱 밖)에서 부릅니다.
          */
         [[nodiscard]] static const GameObject* findBagObject( const GameObject& target );

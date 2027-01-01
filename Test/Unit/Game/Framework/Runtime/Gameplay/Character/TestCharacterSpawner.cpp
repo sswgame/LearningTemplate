@@ -22,7 +22,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Character/CharacterCatalog.h"
@@ -252,7 +252,7 @@ SW_TEST_CASE( CharacterSpawnerTest, ActionSpawnsAtTheTarget )
     GameActionCall call;
     SW_REQUIRE_TRUE( GameActionCall::compileText( text.view(), "test", call ) );
     ActionContext context;
-    context._world.set<ActionTargetContextKey>( pMarker );
+    GameplayAuthorityInfo::setActionTarget( context._world, pMarker );
     SW_REQUIRE_TRUE( call.invoke( context ) == ActionResult::Succeeded );
     const auto& listIdentity = world.manager().getComponentRegistry().getAll<CharacterIdentityComponent>();
     SW_REQUIRE_TRUE( listIdentity.size() == 1 );

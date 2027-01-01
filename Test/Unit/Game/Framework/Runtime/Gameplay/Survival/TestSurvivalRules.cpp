@@ -16,7 +16,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
@@ -237,7 +237,7 @@ SW_TEST_CASE( SurvivalRulesTest, CheckpointAndStagedDeathActions )
     manager.beginPlay();
 
     ActionContext context;
-    context._world.set<ActionTargetContextKey>( pObject );
+    GameplayAuthorityInfo::setActionTarget( context._world, pObject );
     GameActionCall checkpoint;
     GameActionCall die;
     SW_REQUIRE_TRUE( GameActionCall::compileText( "survival.checkpoint", "test", checkpoint ) );

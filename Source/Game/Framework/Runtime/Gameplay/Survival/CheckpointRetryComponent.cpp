@@ -15,7 +15,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 
 namespace sw
@@ -30,7 +30,7 @@ namespace sw
 
             static CheckpointRetryComponent* findOnActivator( const ActionContext& context )
             {
-                GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
+                GameObject* const pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
                 return pTarget != nullptr ? pTarget->getComponent<CheckpointRetryComponent>() : nullptr;
             }
 

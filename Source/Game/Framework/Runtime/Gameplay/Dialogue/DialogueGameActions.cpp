@@ -9,7 +9,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
@@ -44,7 +43,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "DialogueActions.NoRunner", "dialogue.start: 오브젝트 '%#' 이 없거나 대화 러너가 없습니다", params._speaker.c_str() );
                 return ActionResult::Failed;
             }
-            const GameObjectHandle listener = context._world.find<ActionTargetContextKey>()->getHandle(); // 월드를 찾았으니 대상이 있다
+            const GameObjectHandle listener = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server )->getHandle(); // 월드를 찾았으니 대상이 있다
             return pRunner->startDialogueWith( listener, params._node ) ? ActionResult::Succeeded : ActionResult::Failed;
         }
     } // namespace

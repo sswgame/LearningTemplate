@@ -15,9 +15,9 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class GameplayContext;
-    class GameStateComponent;
     struct IItemCollector;
     class QuestLog;
+    class QuestLogComponent;
     class ReputationState;
     class WalletComponent;
     struct IWantedLevelSource;
@@ -27,20 +27,6 @@ namespace sw
     {
         using Type                      = const ReputationState;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "REPR" );
-    };
-
-    /** @brief 동작(`reputation.add` · `reputation.act`)이 쓰는 그 플레이어의 평판입니다. */
-    struct ReputationWriteContextKey
-    {
-        using Type                      = ReputationState;
-        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "REPW" );
-    };
-
-    /** @brief 동작이 날짜(하루 · 주 횟수)를 읽는 월드 상태입니다. */
-    struct PlayerWorldContextKey
-    {
-        using Type                      = const GameStateComponent;
-        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "PWLD" );
     };
 
     /** @brief 조건 `hasItem` 이 읽는 그 플레이어의 가방입니다. */
@@ -65,8 +51,10 @@ namespace sw
     {
         /** @brief 읽기 칸을 채웁니다. 플래그는 선언한 범위(판 · @p player 의 파티 · @p player)의 것입니다. */
         static void fill( const GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext );
-        /** @brief 읽기 칸에 쓰기 칸(플래그 · 평판)을 더합니다. 넷 클라이언트의 월드에서는 둘 다 쓰지 못합니다. 게임 스레드에서 부릅니다. */
+        /** @brief 읽기 칸에 플래그 쓰기 칸을 더합니다. 넷 클라이언트의 월드에서는 쓰지 못합니다. 게임 스레드에서 부릅니다. */
         static void fillForActions( GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext );
+        /** @brief @p user 의 일지입니다. 없으면 그 폰을 쥔 조종자의 것이고, 둘 다 없으면 nullptr 입니다. */
+        [[nodiscard]] static QuestLogComponent* findQuestLog( const GameObject& user, const GameObjectManager* pManager );
         /** @brief `;` 로 나눈 동작 글을 @p outListCall 에 읽습니다. 틀린 글은 오류를 남기고 건너뛰며, 하나라도 있으면 false 입니다. */
         [[nodiscard]] static bool compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall );
         /** @brief @p player 를 대상 · 출처로 동작을 차례대로 부릅니다. 게임 스레드, 틱 밖. */

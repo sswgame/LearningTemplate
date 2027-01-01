@@ -16,9 +16,9 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
@@ -43,7 +43,7 @@ namespace sw
 
         ActionResult runTrainingStart( ActionContext& context, const TrainingStartParams& params )
         {
-            GameObject* const        pTarget   = context._world.find<ActionTargetContextKey>();
+            GameObject* const        pTarget   = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
             TrainingComponent* const pTraining = pTarget != nullptr ? pTarget->getComponent<TrainingComponent>() : nullptr;
             return pTraining != nullptr && pTraining->start( params._drill ) == TrainingResult::Started ? ActionResult::Succeeded : ActionResult::Failed;
         }
