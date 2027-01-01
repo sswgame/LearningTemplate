@@ -80,7 +80,7 @@ class RefusalTest(PolicyTestCase):
     def assert_shell(self, rule: str, refused: Sequence[str | tuple[str, str]], allowed: Sequence[str | tuple[str, str]]) -> None:
         for command in refused:
             tool, command = command if isinstance(command, tuple) else ("Bash", command)
-            self.assertIn(f"[도구 정책 {rule}]", self.find_shell_refusal(command, tool, session_id=f"t-{command}"), command)   # 한 번만 거절하는 규칙이 있어 명령마다 새 문맥
+            self.assertIn(f"[도구 정책 {rule}]", self.find_shell_refusal(command, tool, session_id=f"t-{command}"), command)
         for command in allowed:
             tool, command = command if isinstance(command, tuple) else ("Bash", command)
             self.assertEqual(self.find_shell_refusal(command, tool), "", command)
@@ -145,32 +145,6 @@ class RefusalTest(PolicyTestCase):
         self.assert_shell("no-unverified-push", ["git push --no-verify origin abc:main", "git -c core.hooksPath=/dev/null push origin abc:main", "timeout 300 git push --no-verify origin abc:main"],
                           ["git push origin abc:main", "git log --grep=push"])
 
-    def test_shell_reading_code(self) -> None:
-        self.assert_shell("no-shell-code-exploration",
-                          ["grep -rn foo Source", "timeout --signal=KILL 60 grep -rn foo Source", "cd Source/Engine && cat A.h", "git grep -n foo -- Test", "sed -i 's/a/b/' Source/A.h", "ls; find Source -name '*.h'", "git ls-files | xargs grep foo Source/A.cpp",
-                           f"cd {WORKTREE}/Source && git grep foo", "S=Source/Core; sed -n 1,5p $S/A.h", "c\"\"at Source/A.h", "codegraph query Foo && grep -rn Foo Source",
-                           "grep -rn foo Source --include=*.h --include=*.xml", "grep -rn foo --include=* Test", "find Source ! -name '*.json'", "find Test -name 'Test*Map*' -o -name '*.xml'", "cd \"$(git rev-parse --show-toplevel)\" && cat Source/A.h",
-                           "git grep -n foo -- Scripts Test",
-                           ("PowerShell", "Get-Content Source/A.h | Select-String x"), ("PowerShell", "Select-String -Path Test/a.cpp -Pattern x"), ("PowerShell", "$t = Get-Content Source\\A.h; $t")],
-                          ["ctest -R foo | grep Passed", "cmake --build --preset Ninja-Release 2>&1 | tail -3 | sed -n 1p", "git log --grep Source", "grep -n x build/p.log", "cat C:/Users/u/scratchpad/a.txt",
-                           "grep -rn foo Scripts docs", "grep -n name Source/Game/Hub.online.json", "cat > msg.txt <<'EOF'\ngrep foo Source\nEOF", "git diff -- Source | grep '^+'",
-                           "sed -n 1,80p Scripts/Test/lint/test_tool_checks.py", "find Scripts/Test -name 'test_*'", "cat build/Ninja-Debug/Source/Dev/Tools/CMakeFiles/DevTools.dir/cmake_pch.hxx",
-                           "cd C:/Users/u/scratchpad/w-a; grep -rn Probe probe/Source/Engine; sed -n 1,9p dry/Source/A.h", "grep -n Tracked Source/sw.natvis Config/a.toml",
-                           "grep -rn _listTarget Source --include=*.module.json", "grep -rn sw_add --include=CMakeLists.txt Source", "find Source/Game -name '*.module.json'",
-                           "codegraph query \"find grep callers\" | head -20", ("PowerShell", "git ls-files Source | Select-String -Pattern 'Foo'"), ("PowerShell", "Get-Content build/p.log -Tail 20")])
-
-    def test_shell_reading_code_is_refused_once_per_context(self) -> None:
-        self.assertIn("no-shell-code-exploration", self.find_shell_refusal("cat Source/A.h", session_id="once"))
-        self.assertEqual(self.find_shell_refusal("cat Source/B.h", session_id="once"), "")
-
-    def test_refill_is_paused_while_new_workers_are_banned(self) -> None:
-        import session_state
-        root = tempfile.mkdtemp()
-        (Path(root) / "docs").mkdir()
-        for text, expected in (("- 새 작업자를 띄우지 않는다.\n", True), ("- 다른 줄\n", False)):
-            (Path(root) / "docs" / "NEXT.md").write_text(text, encoding="utf-8")
-            self.assertEqual(session_state.is_refill_paused(root, TABLE["_turnEnd"]), expected)
-
     def test_reading_a_named_file_is_never_refused(self) -> None:
         for path in ("D:/P/Source/Engine/A.h", "D:/P/Test/Unit/Core/TestA.cpp"):
             self.assertEqual(self.find_refusal("Read", {"file_path": path}), "", path)
@@ -219,14 +193,15 @@ class RefusalTest(PolicyTestCase):
 class AdviceTest(PolicyTestCase):
     """규칙 문서 · 스킬은 호출을 막지 않고 문맥마다 한 번 알린다."""
 
-    def test_first_read_names_the_documents_once(self) -> None:
-        call = ("Read", {"file_path": "D:/P/Source/Editor/Panels/X.cpp"})
+    def test_first_edit_names_the_documents_once(self) -> None:
+        call = ("Edit", {"file_path": "D:/P/Source/Editor/Panels/X.cpp"})
+        self.assertEqual(self.run_call("Read", call[1]), {})   # 읽기만 할 때 권하면 고치지 않을 문서를 읽는다
         output = self.run_call(*call)
         self.assertEqual(set(output), {"hookEventName", "additionalContext"})   # permissionDecision 을 내면 권한 확인을 건너뛴다
         for word in ("CppStyle.md", "EditorUI.md", "ponytail"):
             self.assertIn(word, output["additionalContext"])
         self.assertEqual(self.run_call(*call), {})
-        self.assertIn("Rendering.md", self.find_advice("Read", {"file_path": "D:/P/Source/Engine/Rendering/Renderer/A.cpp"}))   # 처음 닿은 영역만 더 알린다
+        self.assertIn("Rendering.md", self.find_advice("Edit", {"file_path": "D:/P/Source/Engine/Rendering/Renderer/A.cpp"}))   # 처음 닿은 영역만 더 알린다
         hook_policy.on_pre_compact({"hook_event_name": "PreCompact", "session_id": "t"})
         self.assertIn("CppStyle.md", self.find_advice(*call))   # 요약된 문맥에는 문서가 없다
 
@@ -243,16 +218,37 @@ class AdviceTest(PolicyTestCase):
                             ("D:/P/Source/Engine/Rendering/Graphics/RHI/Vulkan/V.cpp", ["source-driven-development"]), ("D:/P/docs/a.md", ["ponytail"]),
                             ("D:/P/Source/Engine/Network/Session/NetConnection.cpp", ["security-and-hardening"]), ("D:/P/Scripts/online/receipt_check.py", ["security-and-hardening"]),
                             ("D:/P/Source/Engine/System/Config/NetSendThrottleSettings.h", ["security-and-hardening"]), ("D:/P/Test/Unit/Engine/Network/Server/TestOpsHTTPEndpoint.cpp", ["security-and-hardening"])):
-            advice = self.find_advice("Read", {"file_path": path}, agent_id=path, agent_type="implementer")
+            advice = self.find_advice("Edit", {"file_path": path}, agent_id=path, agent_type="implementer")
             for name in names:
                 self.assertIn(name, advice, path)
         for path in ("D:/P/Source/Editor/Panels/Catalog/Model/CatalogInheritanceView.cpp", "D:/P/Test/Unit/Engine/World/Fog/TestAuthoredColorBoundary.cpp", "D:/P/Source/Game/Framework/Runtime/Base/GameplayAuthority.h"):
-            self.assertNotIn("security", self.find_advice("Read", {"file_path": path}, agent_id=path, agent_type="implementer"), path)   # 낱말 머리가 아닌 login · auth
+            self.assertNotIn("security", self.find_advice("Edit", {"file_path": path}, agent_id=path, agent_type="implementer"), path)   # 낱말 머리가 아닌 login · auth
         self.assertIn("FolderLayout.md", self.find_advice("Write", {"file_path": "D:/P/Config/New.json"}))
-        self.assertEqual(self.run_call("Read", {"file_path": "C:/Users/u/scratchpad/a.md"}), {})
+        self.assertEqual(self.run_call("Edit", {"file_path": "C:/Users/u/scratchpad/a.md"}), {})
 
     def test_reading_agents_get_no_editing_documents(self) -> None:
-        self.assertEqual(self.run_call("Read", {"file_path": "D:/P/Source/Core/A.h"}, agent_id="s", agent_type="scout"), {})
+        self.assertEqual(self.run_call("Edit", {"file_path": "D:/P/Source/Core/A.h"}, agent_id="s", agent_type="scout"), {})
+
+    def test_shell_reading_code_is_told_once(self) -> None:
+        """막지 않고 문맥마다 한 번 알린다. 2027-01-02 실측으로 거절 189 번마다 명령 전체를 다시 보내는 왕복이 들었다."""
+        told, silent = (["grep -rn foo Source", "timeout --signal=KILL 60 grep -rn foo Source", "cd Source/Engine && cat A.h", "git grep -n foo -- Test", "sed -i 's/a/b/' Source/A.h", "ls; find Source -name '*.h'", "git ls-files | xargs grep foo Source/A.cpp",
+                           f"cd {WORKTREE}/Source && git grep foo", "S=Source/Core; sed -n 1,5p $S/A.h", "c\"\"at Source/A.h", "codegraph query Foo && grep -rn Foo Source",
+                           "grep -rn foo Source --include=*.h --include=*.xml", "grep -rn foo --include=* Test", "find Source ! -name '*.json'", "find Test -name 'Test*Map*' -o -name '*.xml'", "cd \"$(git rev-parse --show-toplevel)\" && cat Source/A.h",
+                           "git grep -n foo -- Scripts Test",
+                           ("PowerShell", "Get-Content Source/A.h | Select-String x"), ("PowerShell", "Select-String -Path Test/a.cpp -Pattern x"), ("PowerShell", "$t = Get-Content Source\\A.h; $t")],
+                          ["ctest -R foo | grep Passed", "cmake --build --preset Ninja-Release 2>&1 | tail -3 | sed -n 1p", "git log --grep Source", "grep -n x build/p.log", "cat C:/Users/u/scratchpad/a.txt",
+                           "grep -rn foo Scripts docs", "grep -n name Source/Game/Hub.online.json", "cat > msg.txt <<'EOF'\ngrep foo Source\nEOF", "git diff -- Source | grep '^+'",
+                           "sed -n 1,80p Scripts/Test/lint/test_tool_checks.py", "find Scripts/Test -name 'test_*'", "cat build/Ninja-Debug/Source/Dev/Tools/CMakeFiles/DevTools.dir/cmake_pch.hxx",
+                           "cd C:/Users/u/scratchpad/w-a; grep -rn Probe probe/Source/Engine; sed -n 1,9p dry/Source/A.h", "grep -n Tracked Source/sw.natvis Config/a.toml",
+                           "grep -rn _listTarget Source --include=*.module.json", "grep -rn sw_add --include=CMakeLists.txt Source", "find Source/Game -name '*.module.json'", "sed -n 1,9p Test/tools/a.py",
+                           "codegraph query \"find grep callers\" | head -20", ("PowerShell", "git ls-files Source | Select-String -Pattern 'Foo'"), ("PowerShell", "Get-Content build/p.log -Tail 20")])
+        for command in told + silent:
+            tool, text = command if isinstance(command, tuple) else ("Bash", command)
+            output = self.run_call(tool, {"command": text}, session_id=f"t-{text}")
+            self.assertNotIn("permissionDecision", output, text)
+            self.assertEqual("셸로 읽지 않는다" in output.get("additionalContext", ""), command in told, text)
+        self.assertIn("codegraph_explore", self.find_advice("Bash", {"command": "cat Source/A.h"}))
+        self.assertEqual(self.find_advice("Bash", {"command": "cat Source/B.h"}), "")
 
     def test_commands_pick_their_skills(self) -> None:
         for index, (command, name) in enumerate((("git merge --no-ff w-x", "code-review-and-quality"), ("git push origin a:main", "preflight"), ("bash Scripts/verify/preflight.sh > p.log 2>&1", "preflight"),
@@ -279,7 +275,7 @@ class AdviceTest(PolicyTestCase):
         compact = {"hook_event_name": "SessionStart", "source": "compact", "session_id": "t", "agent_id": "w1", "agent_type": "implementer"}
         self.assertEqual(hook_policy.on_session_start(compact), {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": first}})   # 요약은 시작 글을 지우고 SubagentStart 는 다시 오지 않는다
         self.assertNotIn("[맡은 경로의 기준]", start("w2"))
-        self.assertEqual(self.run_call("Read", {"file_path": f"{WORKTREE}/Scripts/lint/a.py"}, agent_id="w3", agent_type="scout"), {})
+        self.assertEqual(self.run_call("Edit", {"file_path": f"{WORKTREE}/Scripts/lint/a.py"}, agent_id="w3", agent_type="scout"), {})
 
     def test_only_branch_workers_get_the_branch_steps(self) -> None:
         """병합 · 검증 담당은 메인 폴더에서 빌드 · push 하므로 "push 하지 않는다" 를 받으면 안 된다."""
@@ -381,8 +377,7 @@ class SessionStateTest(PolicyTestCase):
             self.run_worker("SubagentStart", "w-merged")   # 재개해도 같은 폴더를 쓴다
             self.assertIsNone(self.stop())
             self.run_worker("SubagentStop", "w-merged")
-            reason = self.stop()["reason"]
-            self.assertEqual(("w-merged(" in reason, "1 → 0" in reason), (True, True))
+            self.assertIn("w-merged(", self.stop()["reason"])
         finally:
             hook_policy.PROJECT_ROOT = saved
 
@@ -421,46 +416,6 @@ class SessionStateTest(PolicyTestCase):
         finally:
             hook_policy.PROJECT_ROOT = saved
 
-    def test_fewer_workers_are_told_without_the_limit(self) -> None:
-        """표의 상한과 견주지 않는다. 사용자가 그 세션에만 올린 상한(30)은 표에 없어, 표 값 아래일 때만 알리면 그 세션에서는 알림이 나오지 않는다."""
-        for running, last, expected in ((2, 3, True), (3, 3, False), (4, 3, False), (2, None, False), (29, 30, True), (4, 5, True), (0, 1, True)):
-            told = session_state.describe_fewer_workers([{"type": "implementer"}] * running, last, 4)
-            self.assertEqual(told is not None, expected, (running, last))
-        told = session_state.describe_fewer_workers([{"type": "implementer"}, {"type": "integrator"}, {}], 4, 4)
-        for word in ("4 → 3", "implementer 1 · integrator 1", "표 상한 4", "00. 진행 중인 물결", "동시에 하나"):
-            self.assertIn(word, told)
-
-    def test_editing_workers_are_counted_from_start_to_stop(self) -> None:
-        tracker = session_state.WorkerTracker(hook_policy.STATE_DIR, "t")
-        for agent_id, agent_type in (("w1", "implementer"), ("w2", "integrator"), ("s1", "scout")):
-            self.run_worker("SubagentStart", agent_id, agent_type=agent_type)
-        self.run_worker("SubagentStart", "w9", "other")
-        self.assertEqual(sorted(worker["type"] for worker in tracker.list_running()), ["implementer", "integrator"])
-        self.run_worker("SubagentStop", "w1")
-        self.run_worker("SubagentStop", "s1", agent_type="scout")
-        self.assertEqual(len(tracker.list_running()), 1)
-
-    def test_refilled_slot_is_told_again_when_the_count_drops(self) -> None:
-        """알림을 받아 다시 하는 턴 끝(stop_hook_active)에도 그 사이 채운 수는 적는다. 그 사이 더 준 것은 내려 적지 않아 다음 턴 끝이 알린다."""
-        root = Path(tempfile.mkdtemp())
-        self.run_git(root, "init", "-b", "main")
-        saved, hook_policy.PROJECT_ROOT = hook_policy.PROJECT_ROOT, str(root)
-        try:
-            for agent_id in "abcd":
-                self.run_worker("SubagentStart", agent_id)
-            self.assertIsNone(self.stop())
-            self.run_worker("SubagentStop", "a")
-            self.assertIn("4 → 3", self.stop()["reason"])
-            self.run_worker("SubagentStart", "e")
-            self.assertIsNone(self.stop(stop_hook_active=True))
-            self.run_worker("SubagentStop", "b")
-            self.assertIn("4 → 3", self.stop()["reason"])
-            self.run_worker("SubagentStop", "c")
-            self.assertIsNone(self.stop(stop_hook_active=True))
-            self.assertIn("3 → 2", self.stop()["reason"])
-        finally:
-            hook_policy.PROJECT_ROOT = saved
-
     def test_stop_reports_reply_and_turn_end_problems_together(self) -> None:
         root = self.make_repository()
         saved, hook_policy.PROJECT_ROOT = hook_policy.PROJECT_ROOT, str(root)
@@ -474,8 +429,7 @@ class SessionStateTest(PolicyTestCase):
                 self.assertIn(word, first["reason"])
             self.assertIsNone(self.stop())   # 알린 워크트리는 다시 알리지 않는다
             self.run_worker("SubagentStop", "w1")
-            self.assertIn("1 → 0", self.stop()["reason"])
-            self.assertIsNone(self.stop())
+            self.assertIsNone(self.stop())   # 작업자가 줄어든 것은 알리지 않는다: 새 작업은 사용자 승인 뒤에 띄운다
             hook_policy.on_pre_compact({"hook_event_name": "PreCompact", "session_id": "t"})
             self.assertIn("w-merged", self.stop()["reason"])   # 요약된 문맥에는 알린 사실이 없다
             self.assertIsNone(self.stop(stop_hook_active=True, last_assistant_message="확인하지 못했습니다."))
@@ -787,17 +741,17 @@ class RuleTableTest(PolicyTestCase):
 
     def test_every_rule_field_is_read(self) -> None:
         """코드가 모르는 칸은 조용히 무시돼 그 조건이 꺼진 채 돈다."""
-        common = {"_comment", "name", "kind", "hint", "isOncePerContext"}
-        fields = {"shell": {"shell", "directory"}, "shellRead": {"path", "exceptPath"}, "write": {"path", "exceptPath", "jsonKey", "isMainTreeOnly", "isAgentOnly", "exceptAgentTypes"},
+        common = {"_comment", "name", "kind", "hint"}
+        fields = {"shell": {"shell", "directory"}, "write": {"path", "exceptPath", "jsonKey", "isMainTreeOnly", "isAgentOnly", "exceptAgentTypes"},
                   "debugger": {"debugger"}}
         for rule in TABLE["_refuse"]:
             self.assertLessEqual(set(rule), common | fields[rule["kind"]], rule["name"])
         for entry in TABLE["_advise"]:
-            self.assertLessEqual(set(entry), {"_comment", "name", "path", "exceptPath", "isNewFileOnly", "shell", "names"}, entry["name"])
+            self.assertLessEqual(set(entry), {"_comment", "name", "path", "exceptPath", "isNewFileOnly", "shell", "shellRead", "names"}, entry["name"])
         for section in ("_refuse", "_advise"):
             names = [rule["name"] for rule in TABLE[section]]
             self.assertEqual(len(names), len(set(names)), section)
-        self.assertEqual(set(TABLE["_turnEnd"]), {"_comment", "integrationBranches", "keepBranch", "shownWorktrees", "promptLetters", "promptContextLetters", "promptReminderLetters", "harnessTags", "refillPausedPattern"})
+        self.assertEqual(set(TABLE["_turnEnd"]), {"_comment", "integrationBranches", "keepBranch", "shownWorktrees", "promptLetters", "promptContextLetters", "promptReminderLetters", "harnessTags"})
 
     def test_skills_loaded_at_start_match_the_agent_definitions(self) -> None:
         """표가 "이미 실려 있다" 고 본 스킬은 에이전트 정의의 `skills` 칸이 실제로 싣는 것이어야 한다. 실린 스킬은 처음 닿은 경로에서 다시 알리지 않는다.
@@ -814,7 +768,7 @@ class RuleTableTest(PolicyTestCase):
             try:
                 for agent_type, is_told in (("implementer", False), ("code-simplifier:code-simplifier", True)):
                     hook_policy.on_agent_start({"hook_event_name": "SubagentStart", "session_id": "p", "agent_id": agent_type, "agent_type": agent_type})
-                    call = {"hook_event_name": "PreToolUse", "session_id": "p", "agent_id": agent_type, "agent_type": agent_type, "tool_name": "Read", "tool_input": {"file_path": "D:/P/Source/Core/A.h"}}
+                    call = {"hook_event_name": "PreToolUse", "session_id": "p", "agent_id": agent_type, "agent_type": agent_type, "tool_name": "Edit", "tool_input": {"file_path": "D:/P/Source/Core/A.h"}}
                     advice = hook_policy.on_pre_tool_use(call)["hookSpecificOutput"]["additionalContext"]
                     self.assertEqual(("CppStyle.md" in advice, "ponytail" in advice), (True, is_told), agent_type)
             finally:
@@ -825,6 +779,8 @@ class RuleTableTest(PolicyTestCase):
         index = (root / "AGENTS.md").read_text(encoding="utf-8")
         for name in {name for entry in TABLE["_advise"] for name in entry["names"]}:
             kind, _, stem = name.partition(":")
+            if kind == "hint":
+                continue
             if kind == "skill":
                 self.assertTrue((root / ".claude" / "skills" / stem / "SKILL.md").is_file(), name)
             else:

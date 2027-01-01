@@ -1,7 +1,7 @@
 """세션 상태: 사용자가 한 말, 도는 작업자, 턴 끝의 저장소 상태. 표는 `HookRules.json` 의 `_turnEnd` 다.
 
-문서에 적어도 지켜지지 않던 일 셋을 기억이 아니라 사실로 알린다(2026-11-23 ~ 12-25 사용자 글 1,109 개에서 센 지적, 2026-12-13 문서 개편 앞 → 뒤):
-합친 워크트리를 안 지움 8 → 8, 빈 작업자 자리를 안 채움 13 → 11, 시킨 일을 잊음 12 → 14. 셋 다 "그 상태가 되면 한다" 꼴이라 상태를 보여 주는 것이 없으면 잊는다.
+문서에 적어도 지켜지지 않던 일 둘을 기억이 아니라 사실로 알린다(2026-11-23 ~ 12-25 사용자 글 1,109 개에서 센 지적, 2026-12-13 문서 개편 앞 → 뒤):
+합친 워크트리를 안 지움 8 → 8, 시킨 일을 잊음 12 → 14. 둘 다 "그 상태가 되면 한다" 꼴이라 상태를 보여 주는 것이 없으면 잊는다.
 도구 호출(PreToolUse)은 작업자가 새 워크트리에 처음 손댈 때만 이 모듈을 들인다(pathlib 을 들이는 값이 든다). 상태 폴더는 `hook_policy.main` 이 만든다.
 
 명령으로 돌리면 사용자가 한 말의 처리를 표시한다: py -3 .claude/hooks/session_state.py <세션 id> 3=next 4=done 5=none
@@ -160,12 +160,12 @@ def _read_worker_markers(folder: Path, prefix: str) -> list[dict]:
         try:
             markers.append(json.loads(text))
         except ValueError:
-            markers.append({})   # 쓰는 중인 표지다. 수에는 넣는다
+            continue   # 쓰는 중인 표지다
     return markers
 
 
 class WorkerTracker:
-    """도는 고치는 작업자마다 표지 파일 하나(에이전트 종류, 지시문에 적힌 경로와 실제로 손댄 워크트리). 시작 · 끝 사건이 따로 와도 서로의 값을 덮지 않는다.
+    """도는 고치는 작업자마다 표지 파일 하나(지시문에 적힌 경로와 실제로 손댄 워크트리). 시작 · 끝 사건이 따로 와도 서로의 값을 덮지 않는다.
     끝나면 손댄 워크트리마다 끝남 기록을 남기고, 누가 다시 쓰면 지운다."""
 
     def __init__(self, state_dir: str, session_id: str) -> None:
@@ -175,9 +175,9 @@ class WorkerTracker:
     def _path(self, agent_id: str) -> Path:
         return self._folder / (self._prefix + "".join(char if char.isalnum() else "_" for char in agent_id))
 
-    def start(self, agent_id: str, agent_type: str, paths: list) -> None:
+    def start(self, agent_id: str, paths: list) -> None:
         """시작했거나 새 워크트리에 손댔다. @p paths 는 지금까지의 모든 경로다."""
-        self._path(agent_id).write_text(json.dumps({"type": agent_type, "paths": paths}, ensure_ascii=False), encoding="utf-8")
+        self._path(agent_id).write_text(json.dumps({"paths": paths}, ensure_ascii=False), encoding="utf-8")
         for path in paths:
             self._finished_path(path).unlink(missing_ok=True)
 
@@ -188,10 +188,6 @@ class WorkerTracker:
 
     def _finished_path(self, path: str) -> Path:
         return self._folder / ("finished-" + hashlib.sha1(path.rstrip("/").lower().encode("utf-8")).hexdigest())
-
-    def list_running(self) -> list[dict]:
-        """이 세션에서 도는 작업자의 표지."""
-        return _read_worker_markers(self._folder, self._prefix)
 
 
 def _list_finished_worktree_roots(state_dir: str) -> set[str]:
@@ -280,29 +276,6 @@ def describe_leftover_worktree_roots(leftover: list, rules: dict, known: set) ->
     shown = ", ".join(f"{branch}({path}, {target} 에 합쳐짐)" for branch, path, _, target in leftover[:limit]) + (f" 외 {len(leftover) - limit} 개" if len(leftover) > limit else "")
     return (f"통합 갈래에 합쳐졌고 쓰던 작업자가 멈춘 워크트리 {len(leftover)} 개가 남아 있다: {shown}. 작업자가 끝났다고 보고한 갈래만 `git worktree remove <경로>` 와 `git branch -d <갈래>` 로 지운다"
             "(멈춘 작업자를 다시 깨워 이을 일이 남았으면 둔다. `branch -d` 는 그 갈래가 합쳐진 통합 갈래의 워크트리에서 돌려야 받는다). 끝났는지 모르는 곳은 두고 까닭을 적는다")
-
-
-def is_refill_paused(root: str, rules: dict) -> bool:
-    """docs/NEXT.md 에 새 작업자를 띄우지 않는다는 세션 지시가 있는가."""
-    try:
-        with open(f"{root}/{NEXT_DOCUMENT}", encoding="utf-8") as stream:
-            return re.search(rules["refillPausedPattern"], stream.read()) is not None
-    except OSError:
-        return False
-
-
-def describe_fewer_workers(workers: list, last_running: int | None, worker_limit: int) -> str | None:
-    """고치는 작업자(@p workers, `WorkerTracker.list_running`)가 지난 턴 끝보다 줄었을 때 알리는 글. 상한과 견주지 않는다: 사용자가 그 세션에만 올린 상한은 표가 아니라
-    NEXT 에 있어, 표 값 아래일 때만 알리면 그 세션에서는 알림이 나오지 않는다."""
-    if last_running is None or len(workers) >= last_running:
-        return None
-    counts: dict[str, int] = {}
-    for worker in workers:
-        counts[worker.get("type", "?")] = counts.get(worker.get("type", "?"), 0) + 1
-    running = " · ".join(f"{name} {count}" for name, count in sorted(counts.items())) or "없음"
-    return (f"고치는 작업자가 {last_running} → {len(workers)} 명으로 줄었다(도는 것: {running}. 표 상한 {worker_limit}, 이 세션에만 쓰는 상한은 docs/NEXT.md \"00. 진행 중인 물결\")."
-            " 끝난 갈래는 이름을 적어 병합 담당에게 알려 합치게 한다. 병합 담당은 동시에 하나이고, 묶음(병합 · 검증 · push)이 끝나면 인계 파일을 받아 새로 띄운다. 묶음 도중에는 `LT-wt/notes/merge-queue.md` 에 갈래 한 줄을 더하고, `SendMessage` 는 멈춘 담당을 깨울 때만 쓴다."
-            " 상한 아래면 docs/NEXT.md 에서 지금 띄울 수 있는 줄을 이 턴에 띄우고(다른 갈래와 파일이 겹치는 것은 미룰 까닭이 아니다), 띄울 것이 없으면 까닭을 한 줄로 적는다")
 
 
 def main(arguments: list) -> int:

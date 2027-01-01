@@ -2,10 +2,10 @@
 
 - PreToolUse: 안전 규칙(`_refuse`)에 걸린 호출을 거절하고, 처음 닿은 경로 · 명령의 규칙 문서와 스킬(`_advise`)을 결과 옆에 알린다. 알림은 호출을 막지 않는다.
   Agent 호출은 작업 종류 표(`_agentPrompt`)로 보고, 지시문에 적힌 경로의 문서를 골라 그 작업자가 시작할 때 넣을 쪽지로 둔다.
-- SubagentStart: 공통 글(`_subagentStart`)과 그 쪽지를 넣는다. 입력에 지시문이 없어 쪽지로 잇는다. 고치는 작업자는 SubagentStop 까지 도는 수에 든다.
+- SubagentStart: 공통 글(`_subagentStart`)과 그 쪽지를 넣는다. 입력에 지시문이 없어 쪽지로 잇는다. 고치는 작업자의 워크트리는 SubagentStop 까지 쓰는 곳으로 본다.
 - PreCompact: 알린 기록을 지운다. 요약된 문맥에는 문서 본문이 없다.
 - UserPromptSubmit: 사용자가 한 말을 장부에 적고 그 번호와 처리를 표시할 명령을 알린다. SessionStart(compact): 요약이 지운 것을 다시 넣는다. 메인 세션에는 그 말, 하위 에이전트에는 시작 글이다.
-- Stop: 마지막 답(`_reply`)과 턴 끝의 사실(`_turnEnd`: 합쳐졌는데 남은 워크트리 · 줄어든 작업자 수), 처리를 표시하지 않은 사용자 말을 본다. 장부는 `session_state.py` 다.
+- Stop: 마지막 답(`_reply`)과 턴 끝의 사실(`_turnEnd`: 합쳐졌는데 남은 워크트리), 처리를 표시하지 않은 사용자 말을 본다. 장부는 `session_state.py` 다.
 
 막는 것은 되돌릴 수 없거나 다른 작업에 해가 되는 일뿐이다. 품질 규칙은 pre-commit 린트 · commit-msg · pre-push 가 본다. 2026-12-25 까지 "먼저 읽어라" 를 거절로
 강제했더니 호출 643,083 건 가운데 14,631 건이 거절됐고 그 대부분이 다시 부르는 왕복이었다.
@@ -51,7 +51,7 @@ LOCAL_RULES_PATH = os.path.join(HOOK_DIR, "HookRules.local.json")
 PROJECT_ROOT = os.path.dirname(os.path.dirname(HOOK_DIR))
 SHELL_TOOLS = ("Bash", "PowerShell", "Monitor")
 WRITE_TOOLS = ("Edit", "Write", "NotebookEdit")
-REGEX_KEYS = ("shell", "directory", "path", "exceptPath", "pattern", "debugger")
+REGEX_KEYS = ("shell", "shellRead", "directory", "path", "exceptPath", "pattern", "debugger")
 PATH_IN_PROMPT = r"[\w.:\\/*-]*[\w*][\\/][\w.\\/*-]*"
 DOCUMENT_PATH = r"/docs/agents/(\w+)\.md$"
 SKILL_PATH = r"/skills/([\w-]+)/SKILL\.md$"
@@ -207,8 +207,8 @@ class RuleTable:
 
 
 class ContextState:
-    """한 문맥(세션이나 하위 에이전트)에 이미 있는 문서 · 스킬 · 도구 이름 · 알린 사실과, 시작할 때 받은 쪽지(문서 · 스킬 이름과 지시문의 경로), 이 작업자가 손댄 워크트리, 지난 턴 끝에 돌던 작업자 수와
-    그때 git 에서 읽은 합쳐진 워크트리. 임시 폴더의 JSON 파일 하나다."""
+    """한 문맥(세션이나 하위 에이전트)에 이미 있는 문서 · 스킬 · 도구 이름 · 알린 사실과, 시작할 때 받은 쪽지(문서 · 스킬 이름과 지시문의 경로), 이 작업자가 손댄 워크트리, 지난 턴 끝에
+    git 에서 읽은 합쳐진 워크트리. 임시 폴더의 JSON 파일 하나다."""
 
     def __init__(self, key: str) -> None:
         self._path = os.path.join(STATE_DIR, "".join(char if char.isalnum() or char in "_.-" else "_" for char in key) + ".json")
@@ -221,13 +221,12 @@ class ContextState:
         self.start_names = state.get("startNames")
         self.start_paths = state.get("startPaths", [])
         self.worktree_roots = state.get("worktreeRoots", [])
-        self.worker_count = state.get("workerCount")
         self.turn_end_stat = state.get("turnEndStat")
         self.merged_worktree_roots = state.get("mergedWorktreeRoots", [])
 
     def save(self) -> None:
         with open(self._path, "w", encoding="utf-8") as stream:
-            stream.write(dump_json({"known": sorted(self.known), "startNames": self.start_names, "startPaths": self.start_paths, "worktreeRoots": self.worktree_roots, "workerCount": self.worker_count,
+            stream.write(dump_json({"known": sorted(self.known), "startNames": self.start_names, "startPaths": self.start_paths, "worktreeRoots": self.worktree_roots,
                                     "turnEndStat": self.turn_end_stat, "mergedWorktreeRoots": self.merged_worktree_roots}))
 
 
@@ -302,20 +301,14 @@ class ToolCall:
 class RefusalRules:
     """`_refuse` 의 판정. 규칙마다 `kind` 하나이고 종류마다 함수 하나다."""
 
-    def __init__(self, table: RuleTable, call: ToolCall, state: ContextState) -> None:
+    def __init__(self, table: RuleTable, call: ToolCall) -> None:
         self._table = table
         self._call = call
-        self._state = state
-        self._matchers = {"shell": self._match_shell, "shellRead": self._match_shell_read, "write": self._match_write,
-                          "debugger": self._match_debugger}
+        self._matchers = {"shell": self._match_shell, "write": self._match_write, "debugger": self._match_debugger}
 
     def find(self) -> str | None:
         for rule in self._table.table["_refuse"]:
-            if rule.get("isOncePerContext") and rule["name"] in self._state.known:   # 되풀이 거절은 왕복만 늘린다
-                continue
             if self._matchers[rule["kind"]](rule):
-                if rule.get("isOncePerContext"):
-                    self._state.known.add(rule["name"])
                 return f"[도구 정책 {rule['name']}] {rule['hint']}"
         return None
 
@@ -330,9 +323,6 @@ class RefusalRules:
         if "directory" not in rule:
             return self._search(rule["shell"], self._call.lines)
         return any(self._search(rule["shell"], command.line()) and self._search(rule["directory"], f"{command.directory}/ {command.text}") for command in self._call.commands)
-
-    def _match_shell_read(self, rule: dict) -> bool:
-        return any(self._match_path(rule, path) for command in self._call.commands for path in command.list_reads())
 
     def _match_write(self, rule: dict) -> bool:
         if rule.get("isAgentOnly") and not self._call.agent_id:
@@ -360,14 +350,14 @@ class RefusalRules:
 
 
 class Advice:
-    """`_advise` 의 판정. 경로 · 명령에 맞는 문서(`doc:<이름>`)와 스킬(`skill:<이름>`)을 고른다."""
+    """`_advise` 의 판정. 경로 · 명령에 맞는 문서(`doc:<이름>`)와 스킬(`skill:<이름>`), 그대로 알릴 글(`hint:<글>`)을 고른다."""
 
     def __init__(self, table: RuleTable) -> None:
         self._table = table
         self._entries = table.table["_advise"]
 
-    def _match_path(self, entry: dict, path: str) -> bool:
-        return self._table.regex(entry["path"]).search(path) is not None and not ("exceptPath" in entry and self._table.regex(entry["exceptPath"]).search(path))
+    def _match_path(self, entry: dict, path: str, key: str = "path") -> bool:
+        return key in entry and self._table.regex(entry[key]).search(path) is not None and not ("exceptPath" in entry and self._table.regex(entry["exceptPath"]).search(path))
 
     @staticmethod
     def _merge(entries: list) -> list:
@@ -375,16 +365,18 @@ class Advice:
 
     def list_for_call(self, call: ToolCall, is_editor: bool) -> list:
         if call.is_shell:
-            return self._merge([entry for entry in self._entries if "shell" in entry and self._table.regex(entry["shell"]).search(call.lines)])
-        if not is_editor or not call.path or call.tool not in ("Read",) + WRITE_TOOLS:
+            reads = [path for command in call.commands for path in command.list_reads()]
+            return self._merge([entry for entry in self._entries if ("shell" in entry and self._table.regex(entry["shell"]).search(call.lines))
+                                or any(self._match_path(entry, path, "shellRead") for path in reads)])
+        if not is_editor or not call.path or call.tool not in WRITE_TOOLS:
             return []
         path = resolve_path(PROJECT_ROOT, call.path)
         is_new = call.tool == "Write" and not os.path.exists(call.path)
-        return self._merge([entry for entry in self._entries if "path" in entry and self._match_path(entry, path) and (is_new or not entry.get("isNewFileOnly"))])
+        return self._merge([entry for entry in self._entries if self._match_path(entry, path) and (is_new or not entry.get("isNewFileOnly"))])
 
     def list_for_paths(self, paths: list) -> list:
         """@p paths(`_list_prompt_paths`)를 고칠 때의 문서 · 스킬."""
-        return self._merge([entry for path in paths for entry in self._entries if "path" in entry and self._match_path(entry, path)])
+        return self._merge([entry for path in paths for entry in self._entries if self._match_path(entry, path)])
 
     @staticmethod
     def format(names: list) -> str:
@@ -441,7 +433,7 @@ def _record_used_worktree_roots(call: ToolCall, state: ContextState) -> bool:
         return False
     from session_state import WorkerTracker
     state.worktree_roots = state.worktree_roots + sorted(roots)
-    WorkerTracker(STATE_DIR, call.session_id).start(str(call.agent_id), str(call.agent_type), state.start_paths + state.worktree_roots)
+    WorkerTracker(STATE_DIR, call.session_id).start(str(call.agent_id), state.start_paths + state.worktree_roots)
     return True
 
 
@@ -450,7 +442,7 @@ def on_pre_tool_use(payload: dict) -> dict | None:
     state = ContextState(str(call.agent_id or call.session_id))
     before = set(state.known)
     editor_types = table.table["_subagentStart"]["editors"]["agentTypes"]
-    reason = RefusalRules(table, call, state).find()
+    reason = RefusalRules(table, call).find()
     if reason is None and call.tool == "Agent":
         from agent_prompt import find_agent_prompt_refusal
         reason = find_agent_prompt_refusal(call.input, table.table["_agentPrompt"], editor_types)
@@ -470,8 +462,10 @@ def on_pre_tool_use(payload: dict) -> dict | None:
         return _refuse(reason)
     if not names:
         return None
-    text = f"[저장소 규칙] 이 문맥에서 처음 닿은 곳이다. 여기를 고치거나 돌리는 일의 기준: {Advice.format(names)}. 큰 문서는 `## ` 제목으로 맡은 절만 찾아 읽어도 된다."
-    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": text}}
+    parts, hints = [], [name[5:] for name in names if name.startswith("hint:")]
+    if len(hints) < len(names):
+        parts.append(f"이 문맥에서 처음 닿은 곳이다. 여기를 고치거나 돌리는 일의 기준: {Advice.format(names)}. 큰 문서는 `## ` 제목으로 맡은 절만 찾아 읽어도 된다.")
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "[저장소 규칙] " + " ".join(parts + [hint + "." for hint in hints])}}
 
 
 def on_agent_start(payload: dict) -> dict:
@@ -491,7 +485,7 @@ def on_agent_start(payload: dict) -> dict:
             state.start_names, state.start_paths = note["names"], note["paths"]
             state.known |= set(state.start_names) | {f"skill:{name}" for name in start["editors"]["preloadedSkills"].get(agent_type, [])}
             state.save()
-        WorkerTracker(STATE_DIR, session_id).start(agent_id, agent_type, state.start_paths + state.worktree_roots)
+        WorkerTracker(STATE_DIR, session_id).start(agent_id, state.start_paths + state.worktree_roots)
         if state.start_names:
             lines.append(f"[맡은 경로의 기준] 첫 고침 전에 읽는다: {Advice.format(state.start_names)}.")
     if "_localDisabledRule" in table:
@@ -533,7 +527,7 @@ def _on_prompt_submit(payload: dict) -> dict | None:
 
 def on_session_start(payload: dict) -> dict | None:
     """자동 요약 뒤의 새 문맥에 사용자가 이 세션에서 한 말을 넣는다. 요약은 대화에만 있던 지시 · 결정을 지운다(code.claude.com/docs/en/memory "Instructions seem lost after /compact").
-    하위 에이전트의 요약은 시작 글을 지우고 SubagentStart 는 다시 오지 않는다. 다시 넣지 않던 동안 `no-shell-code-exploration` 거절 137 건 가운데 79 건이 요약 뒤에 났다(2026-12-30)."""
+    하위 에이전트의 요약은 시작 글을 지우고 SubagentStart 는 다시 오지 않는다. 다시 넣지 않던 동안 셸로 코드를 읽은 137 건 가운데 79 건이 요약 뒤에 났다(2026-12-30)."""
     if payload.get("source") != "compact":
         return None
     if payload.get("agent_id"):
@@ -546,30 +540,17 @@ def on_session_start(payload: dict) -> dict | None:
     return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": f"{head}\n{text}"}}
 
 
-def _find_turn_end_problems(payload: dict, table: dict) -> list:
-    """메인 세션이 턴을 끝낼 때의 사실: 합쳐졌는데 남은 워크트리와 줄어든 작업자 수."""
-    from session_state import WorkerTracker, describe_fewer_workers, describe_leftover_worktree_roots, is_refill_paused, list_merged_worktree_roots, pick_leftover_worktree_roots, read_branch_stat
-    session_id, rules = _find_session_id(payload), table["_turnEnd"]
-    state, workers, stat = ContextState(session_id), WorkerTracker(STATE_DIR, session_id).list_running(), read_branch_stat(PROJECT_ROOT, rules)
+def _find_turn_end_problem(payload: dict, rules: dict) -> str | None:
+    """메인 세션이 턴을 끝낼 때의 사실: 합쳐졌는데 남은 워크트리."""
+    from session_state import describe_leftover_worktree_roots, list_merged_worktree_roots, pick_leftover_worktree_roots, read_branch_stat
+    state, stat = ContextState(_find_session_id(payload)), read_branch_stat(PROJECT_ROOT, rules)
     # git 은 통합 갈래가 움직였거나 지난 결과에 이제 알릴 것(작업자가 끝나 풀린 곳)이 있을 때만 띄운다. 알림은 늘 지금의 git 상태로 낸다: 그 사이 작업자가 더 커밋했을 수 있다.
     if stat != state.turn_end_stat or pick_leftover_worktree_roots(state.merged_worktree_roots, STATE_DIR, state.known):
         state.merged_worktree_roots = list_merged_worktree_roots(PROJECT_ROOT, rules)
-    problems = [describe_leftover_worktree_roots(pick_leftover_worktree_roots(state.merged_worktree_roots, STATE_DIR, state.known), rules, state.known),
-                None if is_refill_paused(PROJECT_ROOT, rules) else describe_fewer_workers(workers, state.worker_count, table["_agentPrompt"]["workerLimit"])]
-    state.worker_count, state.turn_end_stat = len(workers), stat
+    problem = describe_leftover_worktree_roots(pick_leftover_worktree_roots(state.merged_worktree_roots, STATE_DIR, state.known), rules, state.known)
+    state.turn_end_stat = stat
     state.save()
-    return [problem for problem in problems if problem]
-
-
-def _record_refilled_workers(payload: dict) -> None:
-    """알림을 받아 다시 하는 턴 끝에는 그 사이 채운 작업자 수만 올려 적는다. 적지 않으면 채운 자리가 다시 비어도 지난 값과 같아 알리지 못한다.
-    그 사이 더 준 것은 내려 적지 않아 다음 턴 끝이 알린다."""
-    from session_state import WorkerTracker
-    session_id = _find_session_id(payload)
-    state, running = ContextState(session_id), len(WorkerTracker(STATE_DIR, session_id).list_running())
-    if state.worker_count is not None and running > state.worker_count:
-        state.worker_count = running
-        state.save()
+    return problem
 
 
 def _describe_unmarked_prompts(payload: dict, table: dict) -> list:
@@ -582,8 +563,6 @@ def on_stop(payload: dict) -> dict | None:
     is_main_session, table = not payload.get("agent_id"), RuleTable().table
     parts = _describe_unmarked_prompts(payload, table) if is_main_session else []   # 말마다 한 번만 나오므로 다시 하는 턴 끝에도 본다. 그 사이 사용자가 덧보낸 말이 있다
     if payload.get("stop_hook_active"):   # 한 번 막아 다시 하는 중이다. 나머지 점검으로 두 번 막으면 끝없이 되풀이한다
-        if is_main_session:
-            _record_refilled_workers(payload)
         return {"decision": "block", "reason": parts[0]} if parts else None
     from final_reply import find_stop_problems
     problems = find_stop_problems(payload, table["_reply"])
@@ -591,15 +570,15 @@ def on_stop(payload: dict) -> dict | None:
         parts.insert(0, "마지막 답을 다시 쓴다: " + " / ".join(problems))
     if is_main_session:
         try:
-            turn_problems = _find_turn_end_problems(payload, table)
+            turn_problem = _find_turn_end_problem(payload, table["_turnEnd"])
         except Exception as error:
             if not parts:
                 raise
             # 턴 끝 점검이 져도 마지막 답의 문제와 표시 안 된 말은 돌려준다. 점검 오류는 돌려줄 것이 없는 다음 턴 끝에 종료 코드 1 로 드러난다.
             sys.stderr.write(f"hook_policy: 턴 끝 점검을 하지 못했다({error!r})\n")
-            turn_problems = []
-        if turn_problems:
-            parts.append("턴을 끝내기 전에 한다: " + " / ".join(turn_problems))
+            turn_problem = None
+        if turn_problem:
+            parts.append("턴을 끝내기 전에 한다: " + turn_problem)
     return {"decision": "block", "reason": "\n".join(parts)} if parts else None
 
 

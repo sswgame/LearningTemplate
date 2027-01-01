@@ -14,11 +14,10 @@
     }
   },
   "_turnEnd": {
-    "_comment": "메인 세션이 턴을 끝낼 때(Stop) 알리는 사실과 사용자 지시 장부(session_state.py). 문구가 아니라 git · 사건에서 읽은 상태만 본다: 미루는 문구(끝나면 · 뒤에 · 겠습니다)는 마지막 답 1,111 개의 49.7 % 에 있고 사용자가 미룬다고 지적하기 직전 답에서도 53.0 % 라 가르지 못한다(2026-12-25 측정). integrationBranches 에 합쳐진 워크트리는 문맥마다 한 번 알린다(keepBranch 는 합쳐져도 남기는 갈래(통합 담당의 w-integ, 미완 작업이 든 w-mainwork)이고 `py -3 -m Scripts clean-workspace` 도 같은 값을 읽는다, shownWorktrees 는 이름을 적는 수). 제 커밋이 없는 갈래(갓 만들었거나 빨리감기로 main 을 받기만 한 것)와 도는 작업자의 폴더(지시문에 적혔거나 실제로 손댄 곳)는 빼고, 손댄 작업자가 끝났다는 기록이 있는 곳만 알린다: 작업자는 단계마다 커밋해 단계 사이에 트리가 깨끗하므로 깨끗하다는 것으로는 쓰는 중인지 가르지 못한다. 누가 썼는지 모르는 곳은 알리지 않는다. 고치는 작업자 수가 지난 턴 끝보다 줄면 알린다(_agentPrompt.workerLimit 과 견주지 않는다: 그 세션에만 쓰는 상한은 NEXT 에 있어 훅이 모른다). 사용자가 한 말은 promptLetters 자까지 적어 두고 자동 요약 뒤 promptContextLetters 자만큼 다시 넣는다(훅이 넣는 글의 상한은 10,000 자). 말마다 처리(next · done · none)를 표시하게 하고, 표시 안 된 말은 턴 끝에 promptReminderLetters 자까지 보이며 말마다 한 번 돌려보낸다(사용자 결정 2027-01-02). harnessTags 는 Claude Code 가 사용자 글 앞에 붙이는 요소 이름이라 그 요소를 떼고 적는다(작업 알림 · 하위 에이전트와 다른 세션의 글 · 명령과 그 출력 · IDE 가 연 파일. 세션 기록 6 개의 사용자 메시지 머리를 세어 골랐다, 2026-12-25).",
+    "_comment": "메인 세션이 턴을 끝낼 때(Stop) 알리는 사실과 사용자 지시 장부(session_state.py). 문구가 아니라 git · 사건에서 읽은 상태만 본다: 미루는 문구(끝나면 · 뒤에 · 겠습니다)는 마지막 답 1,111 개의 49.7 % 에 있고 사용자가 미룬다고 지적하기 직전 답에서도 53.0 % 라 가르지 못한다(2026-12-25 측정). integrationBranches 에 합쳐진 워크트리는 문맥마다 한 번 알린다(keepBranch 는 합쳐져도 남기는 갈래(통합 담당의 w-integ, 미완 작업이 든 w-mainwork)이고 `py -3 -m Scripts clean-workspace` 도 같은 값을 읽는다, shownWorktrees 는 이름을 적는 수). 제 커밋이 없는 갈래(갓 만들었거나 빨리감기로 main 을 받기만 한 것)와 도는 작업자의 폴더(지시문에 적혔거나 실제로 손댄 곳)는 빼고, 손댄 작업자가 끝났다는 기록이 있는 곳만 알린다: 작업자는 단계마다 커밋해 단계 사이에 트리가 깨끗하므로 깨끗하다는 것으로는 쓰는 중인지 가르지 못한다. 누가 썼는지 모르는 곳은 알리지 않는다. 사용자가 한 말은 promptLetters 자까지 적어 두고 자동 요약 뒤 promptContextLetters 자만큼 다시 넣는다(훅이 넣는 글의 상한은 10,000 자). 말마다 처리(next · done · none)를 표시하게 하고, 표시 안 된 말은 턴 끝에 promptReminderLetters 자까지 보이며 말마다 한 번 돌려보낸다(사용자 결정 2027-01-02). harnessTags 는 Claude Code 가 사용자 글 앞에 붙이는 요소 이름이라 그 요소를 떼고 적는다(작업 알림 · 하위 에이전트와 다른 세션의 글 · 명령과 그 출력 · IDE 가 연 파일. 세션 기록 6 개의 사용자 메시지 머리를 세어 골랐다, 2026-12-25).",
     "integrationBranches": ["main", "w-integ"],
     "keepBranch": "^w-(integ|mainwork)",
     "shownWorktrees": 12,
-    "refillPausedPattern": "(?m)^- .*새 작업자를 띄우지 않는다",
     "promptLetters": 1200,
     "promptContextLetters": 8000,
     "promptReminderLetters": 200,
@@ -29,7 +28,7 @@
     "context": [
       "[저장소 규칙] 하위 에이전트에게도 적용된다.",
       "1. Source · Test 의 심볼 · 호출처 · 영향은 CodeGraph(`mcp__codegraph__codegraph_explore`, 없으면 `codegraph query` · `callers` · `impact`)로 찾는다. 경로를 아는 파일은 바로 Read 한다. Scripts · Config · docs 는 그래프에 없으니 Grep 한다.",
-      "2. Source · Test 코드를 셸의 `git grep` · grep · sed · cat · find · awk 로 읽거나 고치지 않는다. 여러 명령을 이은 것 가운데 하나만 그래도 훅이 전체를 거절한다. 글자 찾기 · 수 세기 · 이름 바꾼 뒤 확인은 Grep 도구(path 에 워크트리, output_mode count), 파일 목록은 Glob, 여러 파일은 한 메시지에 Read 여럿, 고치기는 Edit 다. 실행 결과 · 로그 · 스크래치패드 · build/ · Scripts · Config · docs 를 셸로 읽는 것은 된다.",
+      "2. Source · Test 코드를 셸의 `git grep` · grep · sed · cat · find · awk 로 읽거나 고치지 않는다. 글자 찾기 · 수 세기 · 이름 바꾼 뒤 확인은 Grep 도구(path 에 워크트리, output_mode count), 파일 목록은 Glob, 여러 파일은 한 메시지에 Read 여럿, 고치기는 Edit 다. 실행 결과 · 로그 · 스크래치패드 · build/ · Scripts · Config · docs 를 셸로 읽는 것은 된다.",
       "   기다릴 때 sleep · until 되풀이 · `tail -f` 를 쓰지 않는다(훅이 거절한다). 오래 걸리는 명령은 run_in_background 로 돌리고 다른 일을 하다가, 더 할 일이 없으면 상태 한 줄로 턴을 끝낸다. 완료 알림이 다시 깨운다.",
       "   Grep · Glob 은 전후방 탐색(`(?!…)` · `(?<=…)`)과 중괄호 속 중괄호(`{a,{b,c}}`)를 받지 않고, 줄을 넘는 식은 multiline: true 다. Read 는 한 번에 25,000 토큰(C++ 450 줄쯤)까지다. 폴더 · 파일 경로는 짐작해 열지 말고 Glob · CodeGraph 로 찾은 것을 쓴다.",
       "3. 일에 맞는 스킬을 먼저 부른다: 글 · 코드를 쓸 때 ponytail(implementer · mechanical · integrator 는 시작할 때 본문이 실려 있다), 온라인 · 서버 · 보안 security-and-hardening, 외부 API source-driven-development, 옮기기 · 이름 바꾸기 deprecation-and-migration, 병합 · 점검 code-review-and-quality, 시나리오 실패 · 크래시 덤프 scenario-debug, 검증 · push preflight, Linux linux-verify. Skill 도구가 없으면 `.claude/skills/<이름>/SKILL.md` 를 Read 한다.",
@@ -73,7 +72,7 @@
       "worktree": "이 기계에서는 Agent 의 isolation: worktree 가 드라이브 글자 대소문자(d: 대 D:) 차이로 거절되고 잠긴 빈 워크트리만 남긴다. `git worktree add -b w-<이름> D:/Projects/Personal/LT-wt/<이름> main` 으로 직접 만들고 isolation 없이 지시문 첫머리에 그 작업 폴더를 적는다."
     },
     "kinds": {
-      "find": { "_comment": "파일 · 심볼 위치, 짧은 사실 질문, 한 흐름의 실행 경로. 결론만 5 줄", "subagentTypes": ["scout", "feature-dev:code-explorer"], "grades": ["haiku low", "haiku medium", "sonnet low", "sonnet medium"], "edits": false },
+      "find": { "_comment": "파일 · 심볼 위치, 짧은 사실 질문, 한 흐름의 실행 경로. 결론만 5 줄", "subagentTypes": ["scout"], "grades": ["haiku low", "haiku medium", "sonnet low", "sonnet medium"], "edits": false },
       "web": { "_comment": "공식 문서 · 웹 페이지 읽기", "subagentTypes": ["web-fetch"], "grades": ["haiku low", "sonnet low"], "edits": false },
       "survey": {
         "_comment": "전수조사 · 후보 목록 · 크래시 덤프 읽기를 보고서 파일로(코드를 고치지 않는다)",
@@ -106,8 +105,8 @@
         "subagentTypes": ["implementer", "integrator"], "grades": ["opus high", "opus xhigh"], "edits": true,
         "evidence": [{ "grades": ["opus xhigh"], "name": "갈래 병합 · 충돌 풀기만(`충돌`)", "anyOf": ["충돌"] }]
       },
-      "review": { "_comment": "통합 전 독립 검토", "subagentTypes": ["code-reviewer", "feature-dev:code-reviewer"], "grades": ["opus high"], "edits": false },
-      "plan": { "_comment": "구현 계획 · 설계 대안", "subagentTypes": ["Plan", "feature-dev:code-architect"], "grades": ["opus high"], "edits": false }
+      "review": { "_comment": "통합 전 독립 검토", "subagentTypes": ["code-reviewer"], "grades": ["opus high"], "edits": false },
+      "plan": { "_comment": "구현 계획 · 설계 대안", "subagentTypes": ["Plan"], "grades": ["opus high"], "edits": false }
     },
     "required": [
       { "name": "맡을 범위(대상 파일 · 폴더 · 갈래)", "anyOf": ["대상 파일", "범위"] },
@@ -123,7 +122,7 @@
   },
   "_refuse": [
     {
-      "_comment": "kind 마다 보는 것이 다르다. shell: 단순 명령마다 한 줄로 다시 적은 글(파이프를 받으면 `| ` 로 시작, 백그라운드는 ` &` 로 끝, 입력을 받으면 ` <<`, `timeout N` 으로 감싼 것은 벗기고 ` @timeout`, 리다이렉트는 뺀다. bash 예약어는 제 줄). directory 가 있으면 그 명령의 실행 폴더나 인자가 거기 있어야 한다. write: Edit · Write 와 셸(리다이렉트 · sed -i · cp · rm …)이 쓰는 경로. shellRead: 셸이 여는 경로. debugger: 디버거 MCP 의 명령.",
+      "_comment": "kind 마다 보는 것이 다르다. shell: 단순 명령마다 한 줄로 다시 적은 글(파이프를 받으면 `| ` 로 시작, 백그라운드는 ` &` 로 끝, 입력을 받으면 ` <<`, `timeout N` 으로 감싼 것은 벗기고 ` @timeout`, 리다이렉트는 뺀다. bash 예약어는 제 줄). directory 가 있으면 그 명령의 실행 폴더나 인자가 거기 있어야 한다. write: Edit · Write 와 셸(리다이렉트 · sed -i · cp · rm …)이 쓰는 경로. debugger: 디버거 MCP 의 명령.",
       "name": "no-git-stash",
       "kind": "shell",
       "shell": "(?m)^(?:\\| )?git(?: -[Cc] \\S+| --\\S+)* stash\\b(?! (?:list|show)\\b)",
@@ -224,19 +223,11 @@
       "path": "(?i)/AppData/Local/Temp/claude/",
       "isAgentOnly": true,
       "hint": "작업자의 Temp 파일은 아무도 지우지 않고, 남길 것은 사라진다. 대신 임시 파일(커밋 메시지 · 스크립트)은 자기 워크트리의 `.scratch/`(git 이 무시하고 `git worktree remove` 가 함께 지운다), 남길 것(보고 · 설계)은 `D:/Projects/Personal/LT-wt/notes/`."
-    },
-    {
-      "name": "no-shell-code-exploration",
-      "kind": "shellRead",
-      "isOncePerContext": true,
-      "path": "/(?:Source|Test|Mods)(?:/|$)",
-      "exceptPath": "\\.(?:json|xml|natvis|md|txt|toml|ya?ml|ini|cmake|csv|meta)$|/Scripts/Test(?:/|$)|/(?:build|Saved|scratchpad)/",
-      "hint": "명령 전체가 돌지 않았다. 대신 `codegraph_explore {\"query\": \"<심볼 · 파일 이름>\"}`, 아는 줄은 Read(offset · limit), 글자 찾기는 Grep 도구, 고치기는 Edit · `py -3 -m Scripts rename-symbol`."
     }
   ],
   "_advise": [
     {
-      "_comment": "names 는 doc:<docs/agents 의 문서> 와 skill:<스킬>. path 는 Read · Edit · Write 의 경로와 Agent 지시문에 적힌 경로, shell 은 _refuse 의 shell 과 같은 명령 줄에 건다. path 줄은 AGENTS.md 표에서 경로로 정해지는 것이다.",
+      "_comment": "names 는 doc:<docs/agents 의 문서> · skill:<스킬> · hint:<그대로 알릴 글>. path 는 Edit · Write 의 경로와 Agent 지시문에 적힌 경로(Read 에는 알리지 않는다: 알림 1,103 건 가운데 934 건이 읽기에서 나 고치지 않을 문서를 읽혔다, 2027-01-02), shell 은 _refuse 의 shell 과 같은 명령 줄, shellRead 는 셸이 여는 경로에 건다. path 줄은 AGENTS.md 표에서 경로로 정해지는 것이다.",
       "name": "cpp",
       "path": "/(?:Source|Test|Mods)/",
       "exceptPath": "\\.(?:json|xml|md|txt|toml|ya?ml|ini|cmake|csv|meta|hlsli?)$",
@@ -319,6 +310,12 @@
       "name": "migration",
       "shell": "(?m)-m Scripts (?:move-source|move-asset|rename-symbol|migrate-[a-z-]+)\\b",
       "names": ["skill:deprecation-and-migration"]
+    },
+    {
+      "name": "shell-code-reading",
+      "shellRead": "/(?:Source|Test|Mods)(?:/|$)",
+      "exceptPath": "\\.(?:json|xml|natvis|md|txt|toml|ya?ml|ini|cmake|csv|meta|py|[jt]s|ppm|material|scene)$|/Scripts/Test(?:/|$)|/(?:build|Saved|scratchpad)/",
+      "names": ["hint:Source · Test 코드는 셸로 읽지 않는다. 다음부터 심볼 · 호출처는 `codegraph_explore`, 아는 줄은 Read(offset · limit), 글자 찾기는 Grep, 고치기는 Edit · `py -3 -m Scripts rename-symbol`"]
     }
   ]
 }
