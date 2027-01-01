@@ -89,6 +89,8 @@ namespace sw
         [[nodiscard]] bool setLayerActive( string_view name, bool bActive );
         /** @brief 레이어 @p name 이 켜져 있으면 true 입니다. */
         [[nodiscard]] bool isLayerActive( string_view name ) const;
+        /** @brief 켜고 끈 것을 아직 처리하지 않았으면 true 입니다 — 켠 레이어의 오브젝트가 다음 `DestroyPost` 까지 씬에 없다. */
+        [[nodiscard]] bool isApplyPending() const { return _bDirty == SW_TRUE; }
         /** @brief @p listLayer 가 모두 켜져 있으면 true 입니다. 빈 목록은 true 입니다. */
         [[nodiscard]] bool isEveryLayerActive( const vector<string>& listLayer ) const;
         /** @brief 켜진 레이어 집합이 바뀔 때마다 오르는 번호입니다. 레이어에 기댄 판정을 들고 있는 쪽이 다시 볼 때를 안다. */

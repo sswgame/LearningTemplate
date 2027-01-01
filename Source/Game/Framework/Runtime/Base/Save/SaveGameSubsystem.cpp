@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/WorldSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
@@ -61,6 +62,7 @@ namespace sw
         vector<uint8>                 _bytes;         ///< 이 판으로 올린 봉투 바이트
         GameStateSnapshot::SaveHeader _header;        ///< `_bytes` 의 머리
         MinigameStack::SavedState     _minigameState; ///< `_header._minigameBytes` 를 푼 것 — 적용 · 이동이 칸 스택과 결과를 꺼내 간다
+        WorldSubsystem::SavedState    _worldState;    ///< `_header._worldBytes` 를 푼 것 — 적용이 꺼내 간다
     };
 
     SaveGameSubsystem::SaveGameSubsystem( IGameStateHost& owner, SubsystemCollection& gameScope, const GameSettings& settings, SaveBlockList& saveBlockList )
@@ -242,9 +244,10 @@ namespace sw
         // 머리만 읽어 찍은 씬과 미니게임을 본다. 같은 씬 · 같은 미니게임(또는 씬 없이 찍은 세이브)이면 바로 적용하고, 아니면 그 미니게임을 켜고 그 씬을 연 뒤 적용한다 —
         // 언리얼 게임이 세이브의 맵 이름으로 `OpenLevel` 한 뒤 적용하는 것과 같다(유니티는 `LoadSceneAsync` 의 완료에서 적용). 미니게임은 URL 로 경험 · 게임 모드를 함께 싣는 자리다.
         // 여기서 한 번만 푼다. 씬이 활성이 된 자리의 함수(`restoreScene`)와 `restoreSlot` 이 푼 것을 그대로 받는다.
-        const shared_ptr<SlotContent>           pContent = make_shared<SlotContent>();
-        optional<GameStateSnapshot::SaveHeader> info     = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
-        if ( info.has_value() == false || MinigameStack::readSaveState( info->_minigameBytes, pContent->_minigameState ) == false )
+        const shared_ptr<SlotContent>           pContent    = make_shared<SlotContent>();
+        optional<GameStateSnapshot::SaveHeader> info        = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
+        const bool                              bHeaderRead = info.has_value() && MinigameStack::readSaveState( info->_minigameBytes, pContent->_minigameState ) && WorldSubsystem::readSaveState( info->_worldBytes, pContent->_worldState );
+        if ( bHeaderRead == false )
         {
             publishSlotLoaded( slot, false, onApplied, sessionTravel ); // 머리가 틀린 까닭은 읽기가 남겼다
             return;
@@ -351,6 +354,8 @@ namespace sw
         _awayTime = content._header.computeAwayTime( DeterministicRunUtil::nowUnixMilliseconds() );
         // 넘기지 못한 결과도 이 세이브의 것이 된다 — 앞 진행이 번 것은 버린다.
         _gameScope.get<MinigameSubsystem>().setPendingResults( std::move( content._minigameState._listResult ) );
+        if ( WorldSubsystem* const pWorlds = _gameScope.find<WorldSubsystem>() ) // 월드 흐름을 걸지 않은 범위(테스트)는 받을 곳이 없다
+            pWorlds->applySavedState( std::move( content._worldState ) );
     }
 
     void SaveGameSubsystem::publishSlotLoaded( const string& slot, bool bLoaded, const AppliedFunction& onApplied, uint32 sessionTravel )

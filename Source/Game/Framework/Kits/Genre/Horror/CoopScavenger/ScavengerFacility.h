@@ -76,8 +76,8 @@ namespace sw
         /** @brief 지도를 만들고 고철을 놓습니다. 회사 위성이면 바깥과 우주선만 있습니다. 지도를 읽다 실패하면 false 를 반환합니다. */
         [[nodiscard]] bool createLayout( const ScavengerMoonDef& moon, uint32 seed, float32 valueScale );
         /**
-         * @brief 하루를 끝냅니다. 바닥 고철을 비우고 빌린 플래그에서 판 수명(`<Flag lifetime="Run">`) 플래그를 지웁니다 — 문 잠금 해제가 다음 날의 시설로 넘어가지 않는다.
-         * @details 지울 플래그를 목록으로 들지 않고 선언의 수명으로 가린다(`GameFlags::clearLifetime`). 잠금 해제 플래그가 `Run` 인지는 카탈로그가 읽을 때 본다.
+         * @brief 하루를 끝냅니다. 바닥 고철을 비우고 빌린 플래그에서 문 잠금 해제(카탈로그 `<Facility unlockFlags>`)를 지웁니다 — 다음 날의 시설로 넘어가지 않는다.
+         * @details 플래그를 빌려준 쪽의 다른 판 수명 플래그는 건드리지 않는다. 판의 끝(`WorldSubsystem::endRun`)은 하루의 끝과 다르고, 시설은 미니게임 안에서 여러 번 비워진다.
          */
         void clear();
 

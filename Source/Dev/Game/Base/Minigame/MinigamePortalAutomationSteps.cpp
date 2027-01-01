@@ -174,7 +174,7 @@ namespace sw
                 }
                 for ( const MinigameDef& definition : listPortal )
                 {
-                    if ( definition._entry == MinigameEntry::SubLevel )
+                    if ( definition._entry == SceneEntryMode::SubLevel )
                         return unexpected( Error{ Error::Type::InvalidArgument, "a sub-level portal needs its own steps in the scenario (add it to except)", definition._name.view() } );
                 }
                 if ( listPortal.empty() )

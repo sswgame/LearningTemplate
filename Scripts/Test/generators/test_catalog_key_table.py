@@ -1,7 +1,7 @@
 """
 Scripts/Test/generators/test_catalog_key_table.py
 
-카탈로그 키 표 생성기(`catalog_key_table.py`) 검사 — 다섯 목록이 선언과 읽기 코드에서 나오는지, 모르는 읽기 꼴에서 멈추는지.
+카탈로그 키 표 생성기(`catalog_key_table.py`) 검사 — 여섯 목록이 선언과 읽기 코드에서 나오는지, 모르는 읽기 꼴에서 멈추는지.
 
 실행: python -X utf8 Scripts/Test/generators/test_catalog_key_table.py (CTest `Scripts.CatalogKeyTable`).
 """
@@ -100,17 +100,32 @@ bool TurretCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& con
     return true;
 }
 """
-MAP_SOURCE = {f"{RUNTIME}/ItemCatalog.h": ITEM_HEADER, f"{RUNTIME}/ItemCatalog.cpp": ITEM_SOURCE, f"{KIT}/TurretCatalog.h": TURRET_HEADER, f"{KIT}/TurretCatalog.cpp": TURRET_SOURCE}
+ACTION_SOURCE = """
+REFLECT()
+struct TurretLoadParams
+{
+    REFLECT_BODY();
+    PROPERTY()
+    int32 _count;
+    PROPERTY()
+    CatalogKey<ItemDef> _shell;
+};
+SW_GAME_ACTION( TurretFire, "turret.fire", EmptyParams, &runFire );
+SW_GAME_ACTION( TurretLoad, "turret.load", TurretLoadParams, &runLoad );
+"""
+MAP_SOURCE = {f"{RUNTIME}/ItemCatalog.h": ITEM_HEADER, f"{RUNTIME}/ItemCatalog.cpp": ITEM_SOURCE, f"{KIT}/TurretCatalog.h": TURRET_HEADER, f"{KIT}/TurretCatalog.cpp": TURRET_SOURCE,
+              f"{KIT}/TurretActions.cpp": ACTION_SOURCE}
 
 
 class CollectRowsTest(unittest.TestCase):
-    def test_five_lists_come_from_the_code(self) -> None:
+    def test_six_lists_come_from_the_code(self) -> None:
         self.assertEqual(collect_rows(MAP_SOURCE), CatalogKeyRows(
             targets=[("ItemDef", "ItemCatalog", "Item", "id"), ("TurretDef", "Turrets", "Group/Turret", "id")],
-            fields=[("LootDrop", "_item", "ItemDef"), ("TurretComponent", "_turret", "TurretDef"), ("TurretDef", "loot", "ItemDef")],
+            fields=[("LootDrop", "_item", "ItemDef"), ("TurretComponent", "_turret", "TurretDef"), ("TurretDef", "loot", "ItemDef"), ("TurretLoadParams", "_shell", "ItemDef")],
             structs=[("TurretComponent", "_drop", "LootDrop")],
             elements=[("TurretDef", "Turrets", "Group/Turret")],
-            derived=[("NetTurretComponent", "TurretComponent")]))
+            derived=[("NetTurretComponent", "TurretComponent")],
+            actions=[("turret.load", "TurretLoadParams", "count,shell")]))
 
     def test_row_list_struct_reads_the_outer_element(self) -> None:
         """이름 없는 되풀이 목록 하나뿐인 구조체 칸의 줄은 바깥 칸 이름의 원소다. 목록이 이름을 적었으면 감싼 원소 아래의 그 이름이다."""
@@ -158,7 +173,7 @@ class CatalogKeyTableCommandTest(unittest.TestCase):
     def test_header_has_one_line_per_row(self) -> None:
         text = make_header_text(collect_rows(MAP_SOURCE))
         self.assertIn('        { "TurretDef", "Turrets", "Group/Turret", "id" },\n', text)
-        self.assertIn("inline constexpr DataCatalogKeyRows kCatalogKeyRows{ kArrCatalogKeyTarget, kArrCatalogKeyField, kArrCatalogKeyStruct, kArrCatalogKeyElement, kArrCatalogKeyDerived };", text)
+        self.assertIn("inline constexpr DataCatalogKeyRows kCatalogKeyRows{ kArrCatalogKeyTarget, kArrCatalogKeyField, kArrCatalogKeyStruct, kArrCatalogKeyElement, kArrCatalogKeyDerived, kArrCatalogKeyAction };", text)
         with self.assertRaises(GeneratorError):
             make_header_text(CatalogKeyRows())   # 빈 표로 대신하지 않는다
 

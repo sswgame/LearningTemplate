@@ -105,7 +105,7 @@ namespace
     }
 
     /** @brief 이름 · 들어가는 방식만 있는 정의입니다(스택은 맵 · 기능을 보지 않는다). */
-    MinigameDef makeMinigame( string_view name, MinigameEntry entry )
+    MinigameDef makeMinigame( string_view name, SceneEntryMode entry )
     {
         MinigameDef definition;
         definition._name  = hashed_string( name );
@@ -116,7 +116,7 @@ namespace
     /** @brief 찍은 씬을 쥔 씬 전환 칸의 돌아올 자리입니다. @p bSaveSnapshot 이면 세이브에 실을 봉투도 찍었다. */
     MinigameReturnPoint makeSuspendedScene( string_view scenePath, bool bSaveSnapshot )
     {
-        MinigameSuspendedScene suspended;
+        SuspendedScene suspended;
         suspended._scenePath = string( scenePath );
         suspended._snapshot  = { 1, 2, 3 };
         if ( bSaveSnapshot )
@@ -127,7 +127,7 @@ namespace
     /** @brief 저장을 막는 정의의 씬 전환 칸을 쌓습니다(`MinigameSubsystem::enter` 의 쌓기). */
     void pushBlockingFrame( MinigameStack& stack, SaveBlockList& saveBlockList, string_view name, string_view scenePath )
     {
-        MinigameDef definition   = makeMinigame( name, MinigameEntry::SceneSwitch );
+        MinigameDef definition   = makeMinigame( name, SceneEntryMode::SceneSwitch );
         definition._bSaveAllowed = false;
         stack.push( MinigameFrame{ std::move( definition ), makeSuspendedScene( scenePath, false ) }, saveBlockList );
     }
@@ -140,7 +140,7 @@ SW_TEST_CASE( MinigameTest, ReadsDefinition )
     SW_REQUIRE_TRUE( loadMinigame( kValidXML, definition ) );
     SW_EXPECT_EQUAL( string( "arcade" ), string( definition._name.view() ) );
     SW_EXPECT_EQUAL( string( "testproject/minigame/arcade.scene.xml" ), definition._map.get() );
-    SW_EXPECT_TRUE( definition._entry == MinigameEntry::SceneSwitch );
+    SW_EXPECT_TRUE( definition._entry == SceneEntryMode::SceneSwitch );
     SW_REQUIRE_TRUE( definition._listFeature.size() == 1 );
     SW_EXPECT_TRUE( definition._listFeature[0] == hashed_string( "TestFeature" ) );
     SW_EXPECT_EQUAL( string( "testproject/input/arcade.input.xml" ), definition._inputMap.get() );
@@ -148,6 +148,18 @@ SW_TEST_CASE( MinigameTest, ReadsDefinition )
     SW_EXPECT_TRUE( definition._listInputContext[1] == hashed_string( "menu" ) );
     SW_REQUIRE_TRUE( definition._listUI.size() == 1 );
     SW_EXPECT_TRUE( definition._uiTheme == hashed_string( "pixel" ) );
+}
+
+/** @brief [MinigameTest] 미니게임은 씬 하나를 켜고 끈다 — 월드 표(`*.worlds.xml`)만 여는 방식(스트리밍 씬 · 데이터 레이어)을 적으면 읽기 오류다 */
+SW_TEST_CASE( MinigameTest, WorldOnlyEntryModesAreReadErrors )
+{
+    for ( const utf8* const pEntry : { "Streaming", "DataLayer" } )
+    {
+        SW_EXPECT_LOG( "MinigameCatalog.EntryNotAllowed" );
+        const string line = StringBuilder<constant::buffer::kMax256>{}.appendFormat( R"(<Minigame name="arcade" map="testproject/minigame/arcade.scene.xml" entry="%#"/>)", pEntry ).toString();
+        MinigameDef  definition;
+        SW_EXPECT_FALSE( loadMinigame( line, definition ) );
+    }
 }
 
 /**
@@ -314,7 +326,7 @@ SW_TEST_CASE( MinigameTest, ValidatesFeaturesAndMap )
 
     SW_EXPECT_LOG( "MinigameDef.UnknownFeature" );
     SW_EXPECT_LOG( "MinigameDef.DuplicateName" );
-    SW_EXPECT_LOG( "MinigameDef.MapMissing" );
+    SW_EXPECT_LOG( "SceneEntryDef.MapMissing" );
     MinigameDef broken;
     SW_REQUIRE_TRUE( loadMinigame( R"(<Minigame name="x" map="testproject/minigame/none.scene.xml" entry="SceneSwitch" features="TestFeature,testfeature,NoSuchFeature"/>)", broken ) );
     SW_EXPECT_FALSE( broken.validate( features, "x.minigames.xml" ) );
@@ -349,8 +361,8 @@ SW_TEST_CASE( MinigameTest, StackPushesAndPopsFromTheTop )
     SW_EXPECT_FALSE( stack.pop( popped ) ); // 빈 스택 나가기 — 나갈 칸이 없다
     SW_EXPECT_NULL( stack.findTop() );
 
-    stack.push( MinigameFrame{ makeMinigame( "board", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
-    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/board.scene.xml", hashed_string( "cardtable" ) } } }, saveBlockList );
+    stack.push( MinigameFrame{ makeMinigame( "board", SceneEntryMode::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
+    stack.push( MinigameFrame{ makeMinigame( "cardtable", SceneEntryMode::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/board.scene.xml", hashed_string( "cardtable" ) } } }, saveBlockList );
     SW_EXPECT_EQUAL( 2u, stack.getDepth() );
     SW_REQUIRE_NOT_NULL( stack.findTop() );
     SW_EXPECT_TRUE( stack.findTop()->_definition._name == hashed_string( "cardtable" ) );
@@ -389,7 +401,7 @@ SW_TEST_CASE( MinigameTest, MatchSettingsComeTogether )
 /** @brief [MinigameTest] 매치 칸의 점수 값은 바탕 판 보상 목록에서 빠진다(점수는 매치 서버가 낸다) — 배정 없이 선 칸은 값 목록을 그대로 둔다 */
 SW_TEST_CASE( MinigameTest, MatchScoreLeavesTheRewardValues )
 {
-    MinigameFrame frame{ makeMinigame( "match", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } };
+    MinigameFrame frame{ makeMinigame( "match", SceneEntryMode::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } };
     frame._definition._matchMode  = "solo";
     frame._definition._matchBoard = "kills";
     frame._definition._matchScore = hashed_string( "kills" );
@@ -420,9 +432,9 @@ SW_TEST_CASE( MinigameTest, StackDepthLimitIsEnforced )
     MinigameStack stack;
     SW_EXPECT_FALSE( stack.canPush( 0 ) );
     SW_EXPECT_TRUE( stack.canPush( 2 ) );
-    stack.push( MinigameFrame{ makeMinigame( "a", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
+    stack.push( MinigameFrame{ makeMinigame( "a", SceneEntryMode::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
     SW_EXPECT_TRUE( stack.canPush( 2 ) );
-    stack.push( MinigameFrame{ makeMinigame( "b", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
+    stack.push( MinigameFrame{ makeMinigame( "b", SceneEntryMode::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
     SW_EXPECT_FALSE( stack.canPush( 2 ) );
 }
 
@@ -434,11 +446,11 @@ SW_TEST_CASE( MinigameTest, SwitchKeepsTheReturnPoint )
     pushBlockingFrame( stack, saveBlockList, "round1", "game/maps/test/board.scene.xml" );
     MinigameFrame* const pTop = stack.findTop();
     SW_REQUIRE_NOT_NULL( pTop );
-    pTop->_definition = makeMinigame( "round2", MinigameEntry::SceneSwitch ); // MinigameSubsystem::switchTo 가 하는 바꿈
+    pTop->_definition = makeMinigame( "round2", SceneEntryMode::SceneSwitch ); // MinigameSubsystem::switchTo 가 하는 바꿈
     pTop->updateSaveBlock( saveBlockList );
     SW_EXPECT_EQUAL( 1u, stack.getDepth() );
     SW_EXPECT_TRUE( saveBlockList.isBlocked() ); // 새 정의는 저장을 허락하지만 들어올 때 세이브에 실을 봉투를 찍지 않았다
-    const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &stack.findTop()->_returnPoint );
+    const SuspendedScene* const pSuspended = std::get_if<SuspendedScene>( &stack.findTop()->_returnPoint );
     SW_REQUIRE_NOT_NULL( pSuspended );
     SW_EXPECT_EQUAL( string( "game/maps/test/board.scene.xml" ), pSuspended->_scenePath );
     SW_EXPECT_TRUE( stack.findTop()->_definition._name == hashed_string( "round2" ) );
@@ -449,9 +461,9 @@ SW_TEST_CASE( MinigameTest, SaveLockIsHeldWhileABlockingFrameExists )
 {
     SaveBlockList saveBlockList;
     MinigameStack stack;
-    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/town.scene.xml", hashed_string( "cardtable" ) } } }, saveBlockList );
+    stack.push( MinigameFrame{ makeMinigame( "cardtable", SceneEntryMode::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/town.scene.xml", hashed_string( "cardtable" ) } } }, saveBlockList );
     SW_EXPECT_FALSE( saveBlockList.isBlocked() );
-    stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/maps/test/town.scene.xml", true ) }, saveBlockList );
+    stack.push( MinigameFrame{ makeMinigame( "farm", SceneEntryMode::SceneSwitch ), makeSuspendedScene( "game/maps/test/town.scene.xml", true ) }, saveBlockList );
     SW_EXPECT_FALSE( saveBlockList.isBlocked() );
     pushBlockingFrame( stack, saveBlockList, "arcade", "game/maps/test/farm.scene.xml" );
     SW_EXPECT_TRUE( saveBlockList.isBlocked() );
@@ -486,9 +498,9 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( stack.writeSaveState( bytes ) );
     SW_EXPECT_TRUE( bytes.empty() ); // 미니게임 밖의 세이브
-    stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/maps/test/town.scene.xml", true ) }, saveBlockList );
-    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/farm.scene.xml", hashed_string( "cardtable" ) } } }, saveBlockList );
-    stack.push( MinigameFrame{ makeMinigame( "pond", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
+    stack.push( MinigameFrame{ makeMinigame( "farm", SceneEntryMode::SceneSwitch ), makeSuspendedScene( "game/maps/test/town.scene.xml", true ) }, saveBlockList );
+    stack.push( MinigameFrame{ makeMinigame( "cardtable", SceneEntryMode::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/farm.scene.xml", hashed_string( "cardtable" ) } } }, saveBlockList );
+    stack.push( MinigameFrame{ makeMinigame( "pond", SceneEntryMode::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
     stack.pushResult( "game/maps/test/town.scene.xml", MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), { MinigameResultValue{ hashed_string( MinigameResultValue::kMoneyName ), 30, hashed_string( "season" ) } } } );
     SW_REQUIRE_TRUE( stack.writeSaveState( bytes ) );
 
@@ -507,7 +519,7 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     SW_REQUIRE_TRUE( stack.writeSaveState( noResult ) ); // 칸 셋 + 결과 수 0
     SW_REQUIRE_TRUE( listFrame.size() == 3 );
     SW_EXPECT_TRUE( listFrame[0]._minigame == hashed_string( "farm" ) );
-    const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &listFrame[0]._returnPoint );
+    const SuspendedScene* const pSuspended = std::get_if<SuspendedScene>( &listFrame[0]._returnPoint );
     SW_REQUIRE_NOT_NULL( pSuspended );
     SW_EXPECT_EQUAL( string( "game/maps/test/town.scene.xml" ), pSuspended->_scenePath );
     SW_EXPECT_TRUE( pSuspended->_snapshot.empty() ); // 스냅숏 목적의 봉투는 다른 실행에서 쓰지 않는다
@@ -520,7 +532,7 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     // 같은 미니게임 안이면 씬을 다시 열지 않고 돌아올 자리만 바꾼다. 칸이 다르면 같은 미니게임이 아니다.
     SW_EXPECT_TRUE( stack.matches( listFrame ) );
     stack.applyReturnPoints( listFrame, saveBlockList );
-    const MinigameSuspendedScene* const pApplied = std::get_if<MinigameSuspendedScene>( &stack.findCovered()->_returnPoint );
+    const SuspendedScene* const pApplied = std::get_if<SuspendedScene>( &stack.findCovered()->_returnPoint );
     SW_EXPECT_NULL( pApplied ); // 맨 위 바로 아래는 하위 레벨 칸이다
     SW_EXPECT_FALSE( saveBlockList.isBlocked() );
     MinigameFrame popped;
@@ -549,7 +561,7 @@ SW_TEST_CASE( MinigameTest, ResultReachesSubscribers )
     { listReceived.push_back( result ); } ) );
     SaveBlockList                       saveBlockList;
     MinigameStack                       stack;
-    stack.push( MinigameFrame{ makeMinigame( "fishing", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
+    stack.push( MinigameFrame{ makeMinigame( "fishing", SceneEntryMode::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
     MinigameFrame popped;
     SW_REQUIRE_TRUE( stack.pop( popped ) );
     finished.broadcast( MinigameResult{ popped._definition._name, hashed_string( "win" ), {} } );
@@ -640,9 +652,9 @@ SW_TEST_CASE( MinigameTest, BaseGameObjectIsOutsideTheSubLevelMinigame )
 SW_TEST_CASE( MinigameTest, SceneSwitchIsRefusedInANetSession )
 {
     SW_EXPECT_LOG( "MinigameSubsystem.SceneSwitchInNetSession" );
-    SW_EXPECT_FALSE( MinigameSubsystemTestAccess::validateEntry( makeMinigame( "arcade", MinigameEntry::SceneSwitch ), true ) );
-    SW_EXPECT_TRUE( MinigameSubsystemTestAccess::validateEntry( makeMinigame( "cardtable", MinigameEntry::SubLevel ), true ) );
-    SW_EXPECT_TRUE( MinigameSubsystemTestAccess::validateEntry( makeMinigame( "arcade", MinigameEntry::SceneSwitch ), false ) );
+    SW_EXPECT_FALSE( MinigameSubsystemTestAccess::validateEntry( makeMinigame( "arcade", SceneEntryMode::SceneSwitch ), true ) );
+    SW_EXPECT_TRUE( MinigameSubsystemTestAccess::validateEntry( makeMinigame( "cardtable", SceneEntryMode::SubLevel ), true ) );
+    SW_EXPECT_TRUE( MinigameSubsystemTestAccess::validateEntry( makeMinigame( "arcade", SceneEntryMode::SceneSwitch ), false ) );
 }
 
 /** @brief [MinigameTest] 하위 레벨을 얹는 자리는 절대 자리다 — 원점을 옮긴 월드에서도 입구 사물의 절대 자리에 선다(하위 레벨 서비스가 지금 원점을 뺀다) */

@@ -14,6 +14,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -25,30 +26,16 @@ namespace sw
 {
     namespace
     {
-        struct GameFlagsReplicationInternal
+        /** @brief 서버에서 연결 @p connectionID 가 조종하는 플레이어 오브젝트입니다. 아직 조종자를 세우지 않은 연결이면 nullptr 입니다. */
+        const GameObject* findPlayerOfConnection( const GameObjectManager& manager, int32 connectionID )
         {
-            /** @brief 서버에서 연결 @p connectionID 가 조종하는 플레이어 오브젝트입니다. 아직 조종자를 세우지 않은 연결이면 nullptr 입니다. */
-            static const GameObject* findPlayerOf( const GameObjectManager& manager, int32 connectionID )
+            for ( const ControllerComponent* pController : manager.getComponentRegistry().getAll<ControllerComponent>() )
             {
-                for ( const ControllerComponent* pController : manager.getComponentRegistry().getAll<ControllerComponent>() )
-                {
-                    if ( pController->findInputConnection() == connectionID )
-                        return &pController->getOwner();
-                }
-                return nullptr;
+                if ( pController->findInputConnection() == connectionID )
+                    return &pController->getOwner();
             }
-
-            /** @brief 클라이언트에서 이 기계의 플레이어(첫 로컬 플레이어) 오브젝트입니다. 연결 하나에 플레이어가 하나다. */
-            static const GameObject* findLocalPlayer( const GameObjectManager& manager )
-            {
-                for ( const PlayerControllerComponent* pController : manager.getComponentRegistry().getAll<PlayerControllerComponent>() )
-                {
-                    if ( pController->getPlayerIndex() == 0 )
-                        return &pController->getOwner();
-                }
-                return nullptr;
-            }
-        };
+            return nullptr;
+        }
     } // namespace
 
     GameFlagsRevision GameFlagsRevision::make( GameStateComponent& state, const GameObject* pPlayer )
@@ -102,7 +89,7 @@ namespace sw
                 peer._bJustEntered = false;
                 continue;
             }
-            send( peer, state, GameFlagsReplicationInternal::findPlayerOf( manager, peer._connectionID ) );
+            send( peer, state, findPlayerOfConnection( manager, peer._connectionID ) );
         }
     }
 
@@ -211,7 +198,8 @@ namespace sw
     {
         if ( _bStarted == SW_FALSE )
             return;
-        const GameObject* const pPlayer = GameFlagsReplicationInternal::findLocalPlayer( manager );
+        const PlayerControllerComponent* const pController = ControlSystem::findPlayerController( manager, 0 ); // 연결 하나에 플레이어가 하나다
+        const GameObject* const                pPlayer     = pController != nullptr ? &pController->getOwner() : nullptr;
         if ( _bFresh == SW_FALSE && _applied == GameFlagsRevision::make( state, pPlayer ) )
             return;
         vector<GameFlagEntry> listEntry;

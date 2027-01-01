@@ -16,6 +16,8 @@
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 
+#include "Game/Framework/Runtime/Base/Flow/SceneEntryDef.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -25,20 +27,12 @@ namespace sw
 
     struct CameraPresetDef;
 
-    /** @brief 미니게임에 들어가는 방식입니다. */
-    ENUM()
-    enum class MinigameEntry : uint8
-    {
-        SubLevel,    ///< 들어갈 때의 활성 씬에, 진입을 건 사물의 변환으로 하위 레벨을 더한다(바탕 씬이 보이고 그대로 돈다 — 언리얼 레벨 인스턴스 액터 · 유니티 Additive 씬, `MinigameSubsystem`)
-        SceneSwitch, ///< 맵 씬으로 바꾼다(들어갈 때의 활성 씬을 `GameStateSnapshot` 으로 찍어 두고 나올 때 복원 — `MinigameSubsystem`)
-    };
-
     /**
      * @brief 미니게임 정의 하나입니다. `MinigameCatalog` 가 읽고(모르는 속성 · 원소 · 깨진 값은 오류), `validate` 가 참조를 봅니다.
-     * @details 읽기는 글만 보고, 참조(게임 기능 이름 · 맵 · UI 문서)는 `validate` 가 등록부 · 에셋으로 본다 — 쿠킹 · 테스트가 엔진 없이도 형식을 읽게 둘로 나눈다.
+     * @details 맵과 들어가는 방식은 `SceneEntryDef` 가 든다(하위 레벨 · 씬 전환만 받는다). 읽기는 글만 보고, 참조(게임 기능 이름 · 맵 · UI 문서)는 `validate` 가 등록부 · 에셋으로 본다 — 쿠킹 · 테스트가 엔진 없이도 형식을 읽게 둘로 나눈다.
      */
     REFLECT()
-    struct SW_GAME_API MinigameDef
+    struct SW_GAME_API MinigameDef : public SceneEntryDef
     {
         REFLECT_BODY();
 
@@ -47,8 +41,6 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _name{}; ///< 게임이 싣는 팩 전체에서 하나뿐인 이름 — `minigame.enter <이름>` 과 매니페스트의 `owner` 가 이 이름을 쓴다
-        PROPERTY( Required )
-        DataPath _map; ///< 들어갈 맵 씬(에셋 id)
         PROPERTY()
         string _matchMode{}; ///< 매치형이면 매칭 모드(서버 매칭 키트 `MatchModeCatalog` 의 id) — 적으면 배정받은 매치로만 들어간다(`MinigameSubsystem::enterMatch`). 아래 둘과 함께 적는다
         PROPERTY()
@@ -72,8 +64,6 @@ namespace sw
         // 언리얼 · 유니티에는 이 자리의 엔진 기능이 없고 게임마다 "세이브 가능?" 깃발을 둔다(RDR2 · 용과 같이는 미니게임 동안 막고, 농장 · 도시 건설처럼 긴 판은 안에서 저장한다).
         PROPERTY( Name = "saveAllowed" )
         bool _bSaveAllowed{ true }; ///< 참이면 안에서 저장한다(세이브가 이 미니게임과 덮인 바탕 씬을 함께 담고, 불러오면 이 미니게임 안으로 들어간다 — `MinigameSubsystem::travelToSavedMinigame`). 거짓이면 판이 끝날 때까지 저장을 막는다(`SaveBlockList`, 대전 · 오락기처럼 되돌려 다시 하면 안 되는 짧은 판)
-        PROPERTY( Required )
-        MinigameEntry _entry{ MinigameEntry::SceneSwitch }; ///< 들어가는 방식
         PROPERTY( Name = "localPlayers", Min = 1, Max = 4 )
         int32 _localPlayerCount{ 1 }; ///< 한 화면에서 함께 하는 사람 수. 2 이상이면 켜는 동안 입력 사용자를 연다(`InputUsers::open`)
         PROPERTY( Min = -1 )

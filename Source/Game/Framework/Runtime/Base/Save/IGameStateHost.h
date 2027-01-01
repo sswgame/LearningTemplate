@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
@@ -15,6 +16,7 @@ namespace sw
 {
     struct SaveBody;
     class FrameTimeBudget;
+    class GameObject;
     class SaveBlockList;
 
     /** @brief 여러 프레임에 나눠 하는 복원(`IGameStateHost::advanceRestore`)이 어디까지 왔는지입니다. */
@@ -58,5 +60,19 @@ namespace sw
         [[nodiscard]] virtual bool isInServerWorld() const = 0;
         /** @brief 세이브 막기 문입니다. */
         virtual SaveBlockList& getSaveBlockList() = 0;
+
+        // ---- 월드 이동(`WorldSubsystem`)이 쓴다 — 시계 · 조종자 · 폰은 위 층의 형식이다 ----
+
+        /** @brief 활성 씬의 게임 날짜입니다. 시계를 연 판 상태가 없으면 nullopt 입니다. */
+        [[nodiscard]] virtual optional<int32> findGameDay() const = 0;
+        /** @brief 떠나는 활성 씬에서 도착할 씬으로 데려갈 상태를 뜹니다(`CarriedState::capture`). 앞의 것은 버린다. 쓰지 못하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool captureCarried( bool bProgress, bool bPlayer ) = 0;
+        /** @brief 뜬 상태를 활성 씬에 얹고 버립니다(`CarriedState::apply`). 얹지 못한 것이 있으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool applyCarried() = 0;
+        /**
+         * @brief 활성 씬의 플레이어 폰을 @p entrance 에 세웁니다(`CarriedState::placePlayersAt`). 자리가 없는 오브젝트거나 @p pTraveler 가 플레이어가 아니면 오류를 남기고 false 입니다.
+         * @param pTraveler 이동한 플레이어의 폰이나 조종자 오브젝트입니다. nullptr 이면 모두 세웁니다.
+         */
+        [[nodiscard]] virtual bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler ) = 0;
     };
 } // namespace sw

@@ -116,6 +116,11 @@ namespace sw
         return bHad;
     }
 
+    void GameFlags::endRun( const OwnerKey<WorldSubsystem>& /*key*/ )
+    {
+        (void)clearLifetime( FlagLifetime::Run ); // 지운 수는 테스트만 본다
+    }
+
     int32 GameFlags::clearLifetime( FlagLifetime lifetime )
     {
         vector<FlagName> listEnded;

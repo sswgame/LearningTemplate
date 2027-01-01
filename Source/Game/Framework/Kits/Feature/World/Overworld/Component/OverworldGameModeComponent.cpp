@@ -21,6 +21,7 @@
 #include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/WorldSubsystem.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -284,7 +285,9 @@ namespace sw
         if ( pHero == nullptr )
             return;
         const GameSceneSubsystem* const pSceneFlow = GameInstanceSubsystem::findSubsystem<GameSceneSubsystem>();
-        if ( pSceneFlow != nullptr && pSceneFlow->hasPendingSceneLoad() )
+        const WorldSubsystem* const     pWorlds    = GameInstanceSubsystem::findSubsystem<WorldSubsystem>();
+        const bool                      bLeaving   = ( pSceneFlow != nullptr && pSceneFlow->hasPendingSceneLoad() ) || ( pWorlds != nullptr && pWorlds->isTraveling() );
+        if ( bLeaving )
             return; // 맵 · 전투 씬으로 옮겨 가는 중이다 — 내려갈 씬에서 걷거나 다른 이동을 겹쳐 걸지 않는다
         if ( _pendingTalk == TalkRequest::Relink )
             relinkOpenTalk();
@@ -422,20 +425,19 @@ namespace sw
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpMapNoScene", "[Overworld] the warp target map '%#' %# - the hero stays", mapPath, pTarget != nullptr ? "names no scene" : "cannot be read" );
             return;
         }
-        GameSceneSubsystem* const pSceneFlow = GameInstanceSubsystem::findSubsystem<GameSceneSubsystem>();
-        if ( pSceneFlow == nullptr )
+        WorldSubsystem* const pWorlds = GameInstanceSubsystem::findSubsystem<WorldSubsystem>();
+        if ( pWorlds == nullptr )
         {
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpNoSceneFlow", "[Overworld] the warp to map '%#' has no game to travel in - the hero stays", mapPath );
             return;
         }
-        // 이 판은 씬과 함께 내려간다. 도착은 맵과 칸만 들고 새 씬의 오버월드가 한다(언리얼 OpenLevel 의 ?Portal= 옵션 자리).
+        // 떠나는 판의 상태를 남길지는 월드 줄이 정한다. 도착은 맵과 칸만 들고 새 씬의 오버월드가 한다(언리얼 OpenLevel 의 ?Portal= 옵션 자리).
         // 맵 경로(글)를 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
-        const shared_ptr<const string>                pMapPath = sw::make_shared<const string>( mapPath );
-        const int2                                    tile     = _pendingWarpTile;
-        const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [pMapPath, tile]( Scene* pScene )
+        const shared_ptr<const string>        pMapPath  = sw::make_shared<const string>( mapPath );
+        const int2                            tile      = _pendingWarpTile;
+        const WorldSubsystem::ArrivedFunction onArrived = SW_DELEGATE_LAMBDA( WorldSubsystem::ArrivedFunction, [pMapPath, tile]( Scene* pScene )
         { arriveInScene( pScene, *pMapPath, tile ); } );
-        if ( pSceneFlow->requestSceneLoad( pTarget->_scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
-            SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneRefused", "[Overworld] the scene '%#' of warp target map '%#' could not be requested - the hero stays", pTarget->_scenePath, mapPath );
+        (void)pWorlds->requestTravelToMap( pTarget->_scenePath, onArrived ); // 거절의 까닭은 월드 흐름이 남긴다 — 잠긴 문 · 겹친 요청은 오류가 아니라 영웅이 그대로 선다
     }
 
     void OverworldGameModeComponent::enterEncounter( const GameObjectManager& manager ) const

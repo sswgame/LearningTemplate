@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/unordered_map.h"
@@ -25,6 +26,7 @@ namespace sw
     class Archive;
     class ConditionExpr;
     class GameplayContext;
+    class WorldSubsystem;
     struct ConditionNameResolver;
 
     /** @brief 세이브용 플래그 하나입니다. 세이브 타입이 `vector<GameFlagEntry>` PROPERTY 로 싣고, `GameFlags::fillEntries` 가 이름 순으로 채웁니다. */
@@ -84,12 +86,9 @@ namespace sw
         bool hasFlag( const FlagName& flag ) const;
         /** @brief 지웁니다. 있었으면 true 입니다. */
         bool clearFlag( const FlagName& flag );
-        /**
-         * @brief 선언한 수명(`<Flag lifetime>`)이 @p lifetime 이거나 그보다 짧은 플래그를 지우고 지운 수를 돌려줍니다 — 판이 끝나면(`Run`) 방 플래그도 지워진다.
-         * @details 선언이 빠진 플래그(내린 모드의 것)는 수명을 몰라 남긴다.
-         */
-        int32 clearLifetime( FlagLifetime lifetime );
-        void  clear();
+        /** @brief 판이 끝나 판 수명(`FlagLifetime::Run`)과 그보다 짧은 플래그를 지웁니다. 판의 끝은 `WorldSubsystem::endRun` 하나다 — 월드의 상태만 남거나 플래그만 지워지지 않게 그것만 부른다. */
+        void endRun( const OwnerKey<WorldSubsystem>& key );
+        void clear();
 
         /** @brief 컴파일된 조건식을 이 플래그로 평가합니다. 빈 식은 참입니다. */
         bool evaluate( const ConditionExpr& expression ) const;
@@ -108,6 +107,12 @@ namespace sw
         size_t getCount() const { return _mapFlag.size(); }
 
     private:
+        /**
+         * @brief 선언한 수명(`<Flag lifetime>`)이 @p lifetime 이거나 그보다 짧은 플래그를 지우고 지운 수를 돌려줍니다 — 판이 끝나면(`Run`) 방 플래그도 지워진다.
+         * @details 선언이 빠진 플래그(내린 모드의 것)는 수명을 몰라 남긴다.
+         */
+        FUNCTION( TestCallable )
+        int32 clearLifetime( FlagLifetime lifetime );
         /** @brief 세이브에서 복원합니다. 지금 값은 모두 지웁니다. */
         FUNCTION( TestCallable )
         void restoreEntries( const vector<GameFlagEntry>& listEntry );

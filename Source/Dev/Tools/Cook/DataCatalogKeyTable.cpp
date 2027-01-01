@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/ClosestName.h"
 #include "Core/String/StringBuilder.h"
@@ -12,12 +13,14 @@
 
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
+#include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementPath.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 
 #include "CatalogKeyTable.gen.h"
 
@@ -155,6 +158,11 @@ namespace sw
     void DataCatalogKeyTable::collectUses( const XMLNode& node, vector<DataCatalogKeyUse>& inoutListUse ) const
     {
         collectTypedUses( node, node.getName(), false, inoutListUse );
+        for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        {
+            collectActionUses( node, attribute.getValue(), inoutListUse );
+        }
+        collectActionUses( node, node.getText(), inoutListUse );
         for ( const XMLNode child : node.children() )
         {
             if ( child.isElement() )
@@ -204,6 +212,52 @@ namespace sw
         }
     }
 
+    void DataCatalogKeyTable::collectActionUses( const XMLNode& node, string_view text, vector<DataCatalogKeyUse>& inoutListUse ) const
+    {
+        for ( const DataCatalogKeyAction& row : _rows._listAction )
+        {
+            if ( StringUtil::contains( text, row._action, TextCase::IgnoreCase ) == false )
+                continue; // 거의 모든 글은 행동이 아니다 — 나누기 전에 거른다
+            const auto addUse = [&]( string_view param, string_view value )
+            {
+                const DataCatalogKeyField* const pField = VectorUtil::findIf( _rows._listField, [&row, param]( const DataCatalogKeyField& field )
+                { return field._owner == row._type && findElementAttribute( field ) == param; } );
+                const string_view                id     = StringUtil::trimQuotes( StringUtil::trim( value ) );
+                if ( pField != nullptr && DataCatalogKeyTableInternal::isEmptyKeyText( id ) == false )
+                    inoutListUse.push_back( DataCatalogKeyUse{ pField, node.getSourceOffset().value_or( string_view::npos ), id, true } );
+            };
+            const vector<string_view> listParam = StringUtil::split( row._paramText, "," );
+            for ( const string_view callText : GameActionCall::splitCallList( text ) )
+            {
+                if ( StringUtil::equals( GameActionCall::getCallName( callText ), row._action, TextCase::IgnoreCase ) == false )
+                    continue;
+                const size_t open = callText.find( '(' );
+                if ( open == string_view::npos )
+                {
+                    for ( const string_view param : listParam )
+                    {
+                        addUse( param, node.getAttributeText( string( param ).c_str() ) );
+                    }
+                    continue;
+                }
+                const size_t close = callText.rfind( ')' );
+                if ( close == string_view::npos || close < open )
+                    continue; // 깨진 글은 그 칸을 읽는 런타임이 오류를 낸다
+                // 인자를 칸에 잇는 규칙은 `InstancedStructText::read` 와 같다: 이름을 적었으면 그 칸, 아니면 차례의 칸이고 남은 글은 끝의 목록 칸 몫이다.
+                size_t position = 0;
+                for ( const string_view token : InstancedStructText::splitList( callText.substr( open + 1, close - open - 1 ), ',' ) )
+                {
+                    const size_t equalPosition = token.find( '=' );
+                    const bool   bNamed        = equalPosition != string_view::npos && equalPosition < token.find( InstancedStructText::kQuote );
+                    if ( bNamed )
+                        addUse( StringUtil::trim( token.substr( 0, equalPosition ) ), token.substr( equalPosition + 1 ) );
+                    else
+                        addUse( listParam[MathUtil::min( position++, listParam.size() - 1 )], token );
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------------------
     // DataCatalogTextFilter
     // ------------------------------------------------------------------------------
@@ -241,8 +295,10 @@ namespace sw
             return ContainerUtil::containsIf( listRow, [text, pNameField]( const auto& row )
             { return DataCatalogKeyTableInternal::isElementMentioned( text, row.*pNameField ); } );
         };
-        const DataCatalogKeyRows& rows = _table.getRows();
-        return isMentionedIn( rows._listTarget, &DataCatalogKeyTarget::_catalog ) || isMentionedIn( rows._listField, &DataCatalogKeyField::_owner ) || isMentionedIn( rows._listStruct, &DataCatalogKeyStruct::_owner ) || isMentionedIn( rows._listDerived, &DataCatalogKeyDerived::_type ) || isMentionedIn( rows._listElement, &DataCatalogKeyElement::_catalog );
+        const DataCatalogKeyRows& rows             = _table.getRows();
+        const bool                bActionMentioned = ContainerUtil::containsIf( rows._listAction, [text]( const DataCatalogKeyAction& row )
+        { return StringUtil::contains( text, row._action, TextCase::IgnoreCase ); } );
+        return bActionMentioned || isMentionedIn( rows._listTarget, &DataCatalogKeyTarget::_catalog ) || isMentionedIn( rows._listField, &DataCatalogKeyField::_owner ) || isMentionedIn( rows._listStruct, &DataCatalogKeyStruct::_owner ) || isMentionedIn( rows._listDerived, &DataCatalogKeyDerived::_type ) || isMentionedIn( rows._listElement, &DataCatalogKeyElement::_catalog );
     }
 
     void DataCatalogKeyCheck::addDocument( const XMLNode& root, string_view sourceName )

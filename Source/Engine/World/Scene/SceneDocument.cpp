@@ -1069,6 +1069,15 @@ namespace sw
         return count;
     }
 
+    bool SceneDocument::usesDataLayers() const
+    {
+        const bool bNoObjectInLayer = VectorUtil::allOf( _listGameObjectNode, []( const GameObjectNode& node )
+        { return node._listDataLayer.empty(); } );
+        const bool bNoCellInLayer   = VectorUtil::allOf( _listStreamingCell, []( const StreamingCell& cell )
+        { return cell._listDataLayer.empty(); } );
+        return _sceneSettings._listDataLayer.empty() == false || bNoObjectInLayer == false || bNoCellInLayer == false;
+    }
+
     bool SceneDocument::load( const AssetID& assetID )
     {
         const string_view path = assetID.view();

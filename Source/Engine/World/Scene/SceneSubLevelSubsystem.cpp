@@ -135,7 +135,18 @@ namespace sw
         return true;
     }
 
-    bool SceneSubLevelSubsystem::stashSubLevel( string_view name, const float32 timeScale )
+    void SceneSubLevelSubsystem::discardHeldState( string_view name )
+    {
+        for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
+        {
+            if ( pSubLevel->_name == name && pSubLevel->_state == SubLevelState::Removing )
+                pSubLevel->_bHold = false; // 내리기 전이다 — 다음 갱신이 상태를 뜨지 않는다
+        }
+        (void)VectorUtil::removeIf( _listHeldSubLevel, [name]( const HeldSubLevel& held )
+        { return held._name == name; } );
+    }
+
+    bool SceneSubLevelSubsystem::stashSubLevel( string_view name, const float32 timeScale, const bool bSaveHeld )
     {
         SubLevel* const pSubLevel = findSubLevel( name );
         const bool      bFailed   = pSubLevel != nullptr && pSubLevel->_state == SubLevelState::Failed;
@@ -143,6 +154,7 @@ namespace sw
             return false;
         pSubLevel->_bHold     = bFailed == false;
         pSubLevel->_timeScale = timeScale;
+        pSubLevel->_bSaveHeld = bSaveHeld;
         return true;
     }
 
@@ -195,6 +207,7 @@ namespace sw
         held._scenePath = subLevel._scenePath;
         held._placement = subLevel._placement;
         held._timeScale = subLevel._timeScale;
+        held._bSaveHeld = subLevel._bSaveHeld;
         held._bHasCells = subLevel._listCell.empty() == false || subLevel._cellState._listCell.empty() == false || subLevel._bKeepNodes;
         if ( held._bHasCells && captureCells( subLevel, held._cells ) == false )
             held._cells = {}; // 까닭은 뜨는 쪽이 남겼다 — 셀은 문서 상태로 다시 선다
@@ -314,16 +327,7 @@ namespace sw
         if ( bUsable == false )
             SW_LOG_ERROR_ID( "SceneSubLevels.SceneNotLoaded", "Sub-level '%#' could not load scene '%#' - it is not added", name, scenePath );
         // 데이터 레이어를 쓰는 씬은 받지 않는다(레이어 상태를 들 곳이 없다). 셀은 하위 레벨마다의 격자가 든다(`addCellGrid`).
-        bool bSplit = doc._sceneSettings._listDataLayer.empty() == false;
-        for ( const SceneDocument::GameObjectNode& node : doc._listGameObjectNode )
-        {
-            bSplit = bSplit || node._listDataLayer.empty() == false;
-        }
-        for ( const SceneDocument::StreamingCell& cell : doc._listStreamingCell )
-        {
-            bSplit = bSplit || cell._listDataLayer.empty() == false;
-        }
-        if ( bUsable && bSplit )
+        if ( bUsable && doc.usesDataLayers() )
         {
             SW_LOG_ERROR_ID( "SceneSubLevels.SceneNotAddable", "Sub-level '%#': scene '%#' uses data layers - add it as a scene of its own instead", name, scenePath );
             bUsable = false;
@@ -629,6 +633,7 @@ namespace sw
         io.value( _awayTime );
         io.value( _timeScale );
         io.flag( _bHasCells );
+        io.flag( _bSaveHeld );
         _cells.serializeCells( io );
         if ( io.isWriting() || io.isOk() == false )
             return;
@@ -650,15 +655,16 @@ namespace sw
         io.end();
     }
 
-    bool SceneSubLevelSubsystem::captureSaveState( SaveState& outState ) const
+    bool SceneSubLevelSubsystem::captureSaveState( SaveState& outState, const SerializePurpose purpose ) const
     {
-        SaveState& state = outState;
-        state            = SaveState{};
+        SaveState& state    = outState;
+        state               = SaveState{};
+        const bool bAllHeld = purpose != SerializePurpose::SaveGame; // 세이브에 싣지 않기로 떠 둔 것도 같은 실행의 스냅숏에는 싣는다
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
             // 빼는 중이라도 상태를 떠 둘 것(다 지었거나 떠 둔 상태로 짓던 것)은 싣는다
             const bool bStanding = pSubLevel->_pBuild == nullptr && pSubLevel->_listObjectID.empty() == false;
-            const bool bHolding  = pSubLevel->_state == SubLevelState::Removing && pSubLevel->_bHold && ( bStanding || pSubLevel->_heldSince.has_value() );
+            const bool bHolding  = pSubLevel->_state == SubLevelState::Removing && pSubLevel->_bHold && ( bAllHeld || pSubLevel->_bSaveHeld ) && ( bStanding || pSubLevel->_heldSince.has_value() );
             const bool bSaved    = pSubLevel->_state != SubLevelState::Failed && ( pSubLevel->_state != SubLevelState::Removing || bHolding );
             if ( bSaved == false )
                 continue;
@@ -674,6 +680,7 @@ namespace sw
                 return false;
             }
             saved._bHeld     = bHolding;
+            saved._bSaveHeld = pSubLevel->_bSaveHeld;
             saved._timeScale = pSubLevel->_timeScale;
             if ( pSubLevel->_heldSince.has_value() && _pScene != nullptr )
                 saved._awayTime = _pScene->getWorldTime() - *pSubLevel->_heldSince;
@@ -694,6 +701,8 @@ namespace sw
         }
         for ( const HeldSubLevel& held : _listHeldSubLevel )
         {
+            if ( bAllHeld == false && held._bSaveHeld == false )
+                continue;
             SavedSubLevel& saved                   = state._listSubLevel.emplace_back();
             static_cast<SubLevelContent&>( saved ) = static_cast<const SubLevelContent&>( held ); // 공용 칸만 옮긴다(`_heldSince` 는 `_awayTime` 이 된다)
             saved._bRead                           = true;

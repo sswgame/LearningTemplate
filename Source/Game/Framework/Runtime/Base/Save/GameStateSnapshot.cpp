@@ -133,6 +133,7 @@ namespace sw
                 string        _sceneID;           ///< 찍을 때 활성 씬의 지금 에셋 id(읽을 때 GUID 를 푼다 — 씬이 없었으면 빈 글)
                 string        _contentText;       ///< 찍을 때 콘텐츠 구성(켠 모드) 글
                 vector<uint8> _minigameBytes;     ///< 찍을 때의 미니게임 칸 스택(`MinigameStack::writeSaveState`, 밖이면 빈 바이트)
+                vector<uint8> _worldBytes;        ///< 찍을 때의 월드 이동 상태(`WorldSubsystem::writeSaveState`, 없으면 빈 바이트)
                 float64       _playTime{ 0.0 };   ///< 찍을 때까지의 플레이 시간(초)
                 uint64        _savedTime{ 0 };    ///< 찍은 벽시계 시각(UTC 유닉스 밀리초)
             };
@@ -150,7 +151,9 @@ namespace sw
                 const string  sceneReference = arch.readString();
                 string        contentText    = arch.readString();
                 vector<uint8> minigameBytes;
-                if ( arch.isError() || arch.readSection( minigameBytes ) == false )
+                vector<uint8> worldBytes;
+                const bool    bSections = arch.isError() == false && arch.readSection( minigameBytes ) && arch.readSection( worldBytes );
+                if ( bSections == false )
                     return false;
                 arch >> outHeader._playTime >> outHeader._savedTime;
                 if ( arch.isError() || MathUtil::isFinite( outHeader._playTime ) == false )
@@ -164,18 +167,19 @@ namespace sw
                 outHeader._sceneID       = std::move( scene->_path );
                 outHeader._contentText   = std::move( contentText );
                 outHeader._minigameBytes = std::move( minigameBytes );
+                outHeader._worldBytes    = std::move( worldBytes );
                 return true;
             }
 
             /** @brief `readHeader` 가 읽은 @p header 를 밖에 내주는 꼴로 옮깁니다. */
             static GameStateSnapshot::SaveHeader makeSaveHeader( Header&& header )
             {
-                return GameStateSnapshot::SaveHeader{ std::move( header._sceneID ), std::move( header._minigameBytes ), header._playTime,
+                return GameStateSnapshot::SaveHeader{ std::move( header._sceneID ), std::move( header._minigameBytes ), std::move( header._worldBytes ), header._playTime,
                                                       UnixMilliseconds{ static_cast<int64>( header._savedTime ) }, header._processToken == ObjectStateSerializer::getProcessToken() };
             }
 
             /** @brief 지금 활성 씬 · 콘텐츠 구성으로 @p purpose 목적의 머리를 만듭니다. 벽시계(`_savedTime`)는 세이브만 채운다 — 리플레이 키 · 미니게임 스냅숏은 같은 상태면 같은 바이트여야 키끼리 견줄 수 있다. */
-            static Header makeHeader( SerializePurpose purpose, float64 playTime, const vector<uint8>& minigameBytes )
+            static Header makeHeader( SerializePurpose purpose, float64 playTime, const vector<uint8>& minigameBytes, const vector<uint8>& worldBytes )
             {
                 Header header;
                 header._processToken                        = ObjectStateSerializer::getProcessToken();
@@ -183,7 +187,8 @@ namespace sw
                 const IContentConfiguration* const pContent = findContent();
                 header._contentText                         = pContent != nullptr ? pContent->makeContentConfigText() : string{}; // 켠 모드 — 읽는 쪽이 같은 구성인지 풀기 전에 본다
                 header._minigameBytes                       = minigameBytes;                                                      // 읽는 쪽이 씬을 열기 전에 켠다(미니게임 밖이면 빈 섹션)
-                header._playTime                            = playTime;                                                           // 불러오기 목록이 머리만 읽고, 불러오면 그 시간부터 이어 센다
+                header._worldBytes                          = worldBytes;
+                header._playTime                            = playTime; // 불러오기 목록이 머리만 읽고, 불러오면 그 시간부터 이어 센다
                 header._savedTime                           = purpose == SerializePurpose::SaveGame ? static_cast<uint64>( DeterministicRunUtil::nowUnixMilliseconds().count() ) : 0;
                 return header;
             }
@@ -199,6 +204,7 @@ namespace sw
                 arch.writeString( AssetIndex::makeIndexedReferenceText( header._sceneID ) );
                 arch.writeString( header._contentText );
                 arch.writeSection( header._minigameBytes.data(), header._minigameBytes.size() );
+                arch.writeSection( header._worldBytes.data(), header._worldBytes.size() );
                 arch << header._playTime << header._savedTime;
             }
 
@@ -270,7 +276,7 @@ namespace sw
              * @details 파일 id 표는 셀 · 레이어 상태를 뜬 뒤에 모은다. 뜨기(`Scene::captureCellNodes`)가 id 없는 셀 오브젝트에 파일 id 를 주므로 먼저 모으면 그 오브젝트가 빠진다.
              *          씬 섹션 밖 오브젝트(셀 · 레이어)도 실어 두면, 되돌릴 때 다시 지은 셀 오브젝트의 새 id 를 파일 id 로 찾아 리플레이 키의 물리 상태를 짝짓는다.
              */
-            [[nodiscard]] static bool write( SceneIterationKey key, const Scene* pScene, Archive& arch )
+            [[nodiscard]] static bool write( SceneIterationKey key, SerializePurpose purpose, const Scene* pScene, Archive& arch )
             {
                 GameObjectManager* const pManager = Scene::findObjectManager( pScene );
                 if ( pManager == nullptr )
@@ -278,7 +284,7 @@ namespace sw
                 ScenePart part;
                 // 한 몫이라도 컴포넌트 상태를 못 떴으면 몫을 비워 두지 않고 실패로 돌려준다(이유는 코덱이 알렸다) — 일부만 뜬 셀 · 레이어 · 하위 레벨이 세이브 · 리플레이 키로 나가지 않게.
                 const bool bPartCaptured = pManager->getSubsystem<SceneStreamingSubsystem>().getHostGrid().captureSaveState( part._streaming ) && pManager->getSubsystem<SceneDataLayerSubsystem>().captureSaveState( part._dataLayers ) &&
-                                           pManager->getSubsystem<SceneSubLevelSubsystem>().captureSaveState( part._subLevels );
+                                           pManager->getSubsystem<SceneSubLevelSubsystem>().captureSaveState( part._subLevels, purpose );
                 if ( bPartCaptured == false )
                     return false;
 
@@ -1047,7 +1053,7 @@ namespace sw
                                            vector<uint8>& outBytes, vector<ObjectWrite>* pInOutListObject )
     {
         Archive arch;
-        GameStateSnapshotInternal::writeHeader( arch, GameStateSnapshotInternal::makeHeader( purpose, playTime, minigameBytes ) );
+        GameStateSnapshotInternal::writeHeader( arch, GameStateSnapshotInternal::makeHeader( purpose, playTime, minigameBytes, vector<uint8>{} ) ); // 월드 이동 상태는 세이브(`wrapSaveEnvelope`)만 싣는다 — 같은 실행의 스냅숏은 흐름이 살아 있다
         if ( writeBody( purpose, pStateType, pStateInstance, pInOutListObject, arch ) == false )
             return false;
         outBytes = arch.releaseBytes(); // 봉투는 한 번 써서 그대로 넘긴다
@@ -1063,10 +1069,10 @@ namespace sw
         return true;
     }
 
-    SaveEnvelope GameStateSnapshot::wrapSaveEnvelope( float64 playTime, const vector<uint8>& minigameBytes, const SaveBody& body )
+    SaveEnvelope GameStateSnapshot::wrapSaveEnvelope( float64 playTime, const vector<uint8>& minigameBytes, const vector<uint8>& worldBytes, const SaveBody& body )
     {
         Archive arch;
-        GameStateSnapshotInternal::writeHeader( arch, GameStateSnapshotInternal::makeHeader( SerializePurpose::SaveGame, playTime, minigameBytes ) );
+        GameStateSnapshotInternal::writeHeader( arch, GameStateSnapshotInternal::makeHeader( SerializePurpose::SaveGame, playTime, minigameBytes, worldBytes ) );
         arch.writeBytes( body._bytes.data(), body._bytes.size() );
         SaveEnvelope envelope;
         envelope._bytes    = arch.releaseBytes();
@@ -1114,7 +1120,7 @@ namespace sw
         if ( bHasSceneObjects )
         {
             SW_PROFILE_SCOPE( "GT.StateCapture.scenePart" );
-            if ( GameStateSnapshotInternal::write( GameFrameworkSceneIterationAccess::getKey(), game::ActiveSceneUtil::findActiveScene(), arch ) == false )
+            if ( GameStateSnapshotInternal::write( GameFrameworkSceneIterationAccess::getKey(), purpose, game::ActiveSceneUtil::findActiveScene(), arch ) == false )
             {
                 SW_LOG_ERROR_ID( "GameStateSnapshot.ScenePartWriteFailed", "The scene part (file ids, streaming cells, data layers, sub-levels) could not be written - the snapshot is not made" );
                 return false;

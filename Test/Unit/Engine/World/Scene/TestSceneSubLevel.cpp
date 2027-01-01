@@ -699,7 +699,66 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
     SW_EXPECT_EQUAL( 0.0f, Util::worldPosition( objects, "Shop/Box" )._x );
 }
 
-/** @brief [SceneSubLevelTest] 갱신 접근 선언에 Transform 쓰기가 있다 — 앵커의 자리 · 회전을 놓으므로 Transform 을 읽는 시스템과 같이 돌지 않는다 */
+/**
+ * @brief [SceneSubLevelTest] 세이브에 싣지 않기로 떠 둔 상태는 세이브 목적으로 뜨면 빠지고 같은 실행의 스냅숏에는 실린다. 떠 둔 상태를 버리면 다음에는 문서로 선다
+ * @details 내리기 앞(떠 두기 요청)과 뒤(내려간 상태)를 다 본다 — 둘은 다른 목록이다.
+ */
+SW_TEST_CASE( SceneSubLevelTest, HeldStateCanStayOutOfTheSaveAndBeDiscarded )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    const string                             shopPath = Util::writeShop( domain );
+    Scene                                    scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    const auto              stand     = [&]()
+    {
+        SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{} ) );
+        subLevels.update( GameSeconds{ 0.0f } );
+        objects.mergePendingAdds();
+    };
+    stand();
+    GameObject* const pBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
+    SW_REQUIRE_NOT_NULL( pBox );
+    pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 1.0f, 0.0f } );
+    SW_REQUIRE_TRUE( subLevels.stashSubLevel( "Shop", 1.0f, false ) );
+
+    SceneSubLevelSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( state, SerializePurpose::SaveGame ) );
+    SW_EXPECT_TRUE( state._listSubLevel.empty() );
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( state ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
+    subLevels.update( GameSeconds{ 0.0f } );
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( state, SerializePurpose::SaveGame ) );
+    SW_EXPECT_TRUE( state._listSubLevel.empty() );
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( state ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
+
+    stand();
+    SW_EXPECT_EQUAL( 5.0f, Util::worldPosition( objects, "Shop/Box" )._x );
+    SW_REQUIRE_TRUE( subLevels.stashSubLevel( "Shop", 1.0f ) );
+    subLevels.discardHeldState( "Shop" ); // 내리기 앞이다 — 내릴 때도 상태를 뜨지 않는다
+    subLevels.update( GameSeconds{ 0.0f } );
+    stand();
+    SW_EXPECT_EQUAL( 0.0f, Util::worldPosition( objects, "Shop/Box" )._x );
+}
+
+/** @brief [SceneSubLevelTest] 문서가 레이어를 선언했거나 레이어에 붙은 씬 오브젝트가 있으면 데이터 레이어를 쓰는 씬이다 — 하위 레벨과 월드 표의 쿠킹 검사가 같은 판정을 쓴다 */
+SW_TEST_CASE( SceneSubLevelTest, DocumentKnowsWhetherItUsesDataLayers )
+{
+    SceneDocument plain = Util::makeHostDocument();
+    SW_EXPECT_FALSE( plain.usesDataLayers() );
+    SceneDocument     declared = Util::makeHostDocument();
+    SceneDataLayerDef winter;
+    winter._name = "Winter";
+    declared._sceneSettings._listDataLayer.push_back( winter );
+    SW_EXPECT_TRUE( declared.usesDataLayers() );
+    plain._listGameObjectNode[0]._listDataLayer.push_back( "Winter" );
+    SW_EXPECT_TRUE( plain.usesDataLayers() );
+}
+
+/** @brief [SceneSubLevelTest] 갱신 접근 선언에 Transform 쓰기가 있다— 앵커의 자리 · 회전을 놓으므로 Transform 을 읽는 시스템과 같이 돌지 않는다 */
 SW_TEST_CASE( SceneSubLevelTest, UpdateAccessDeclaresTransformWrite )
 {
     const SceneFrameAccess& access = SceneSubLevelSubsystem::getSceneSubsystemRegistration()._updateAccess;

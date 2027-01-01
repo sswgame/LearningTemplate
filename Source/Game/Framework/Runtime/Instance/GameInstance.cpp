@@ -31,6 +31,7 @@
 #include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientExtension.h"
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/WorldSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/IGameSettingsOverride.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
@@ -48,8 +49,10 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDataWatcher.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
+#include "Game/Framework/Runtime/Instance/CarriedState.h"
 #include "Game/Framework/Runtime/Online/HTTP/TelemetryUploadSubsystem.h"
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
@@ -95,9 +98,11 @@ namespace sw
     struct GameInstance::StateHostPort final : IGameStateHost
     {
         GameInstance& _owner;
+        CarriedState  _carried; ///< 월드 이동이 데려가는 중인 상태
 
         explicit StateHostPort( GameInstance& owner )
             : _owner{ owner }
+            , _carried{}
         {
         }
 
@@ -111,6 +116,22 @@ namespace sw
         StateRestoreProgress advanceRestore( const FrameTimeBudget& budget ) override { return _owner.advanceRestore( budget ); }
         bool                 isInServerWorld() const override { return _owner.isInServerWorld(); }
         SaveBlockList&       getSaveBlockList() override { return _owner.getSaveBlockList(); }
+        optional<int32>      findGameDay() const override
+        {
+            const GameStateComponent* const pState = GameStateComponent::findOpen( game::ActiveSceneUtil::findActiveObjectManager() );
+            if ( pState == nullptr )
+                return nullopt;
+            return pState->getClock().getDay();
+        }
+        // 월드 흐름은 활성 씬이 있을 때만 부른다.
+        bool captureCarried( bool bProgress, bool bPlayer ) override { return _carried.capture( *game::ActiveSceneUtil::findActiveObjectManager(), bProgress, bPlayer ); }
+        bool applyCarried() override
+        {
+            const CarriedState carried = std::move( _carried );
+            _carried                   = CarriedState{};
+            return carried.apply( *game::ActiveSceneUtil::findActiveObjectManager() );
+        }
+        bool placePlayersAt( const GameObject& entrance, const GameObject* pTraveler ) override { return CarriedState::placePlayersAt( *game::ActiveSceneUtil::findActiveObjectManager(), entrance, pTraveler ); }
     };
 
     GameInstance::GameInstance()
@@ -165,6 +186,8 @@ namespace sw
         _gameScope.emplaceSubsystem<GameFeatureComponentSubsystem>();
         // 미니게임 흐름은 늘 선다(미니게임을 쓰지 않는 게임에서는 아무 일도 안 한다) — 들어갈 때 게임 기능을 이 게임 범위에 걸고 나올 때 거두며, 종료가 `onShutdown` 뒤에 켜진 것을 끈다.
         _gameScope.emplaceSubsystem<MinigameSubsystem>( _gameScope, _gamePack, *_pStateHost );
+        // 월드 이동도 늘 선다(월드 파일이 없는 게임에서는 아무 일도 안 한다) — 떠난 곳의 상태를 인스턴스가 사는 동안 들고, 세이브 봉투의 머리에 실린다.
+        _gameScope.emplaceSubsystem<WorldSubsystem>( _gameScope, _gamePack, *_pStateHost );
         // 리플레이 기록 세션(언리얼 `UReplaySubsystem`) — 기록하지 않으면 프레임마다 포인터 하나만 본다.
         ReplaySubsystem& replay = _gameScope.emplaceSubsystem<ReplaySubsystem>( *_pStateHost, sceneFlow );
         // 서버 씨앗은 바닥(`WorldSeed::makeForWorld`)이 이 칸으로 알린다. 바닥은 리플레이 형식을 모른다.
@@ -599,7 +622,7 @@ namespace sw
 
     void GameInstance::update( GameSeconds deltaTime )
     {
-        // 프레임 순서의 정본은 이 몸통이다(계약 테스트 `GameInstanceTest.UpdateOrder`): 다시 읽힌 카탈로그 칸(게임 범위 기능 포함) → 맡긴 미니게임 진입 → 씬 흐름(페이드 · 로딩 화면 ·
+        // 프레임 순서의 정본은 이 몸통이다(계약 테스트 `GameInstanceTest.UpdateOrder`): 다시 읽힌 카탈로그 칸(게임 범위 기능 포함) → 맡긴 미니게임 진입 → 맡긴 월드 이동 → 씬 흐름(페이드 · 로딩 화면 ·
         // 끝난 로드 알림) → 세이브 완료 → 넷 세션 → 온라인 세션 · 통계 · 외형 감시 → 파생 프레임 훅 → 클라이언트 부분 → 개발 부분 → 자동 저장 → 리플레이 키.
         const SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         const ScopedGameplayFrame   gameplayFrame{ pSceneManager != nullptr && pSceneManager->isGameplayRunning() };
@@ -613,6 +636,10 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "GT.Game.update.minigame" );
             getSubsystem<MinigameSubsystem>().update(); // 트리거가 틱 뒤에 맡긴 진입 — 돌아올 씬의 스냅숏은 틱 밖에서 찍는다
+        }
+        {
+            SW_PROFILE_SCOPE( "GT.Game.update.worlds" );
+            getSubsystem<WorldSubsystem>().update(); // 떠나는 씬도 틱 밖에서 찍는다. 미니게임이 먼저라 같은 프레임의 진입이 이동을 버린다
         }
         {
             SW_PROFILE_SCOPE( "GT.Game.update.sceneFlow" );
@@ -784,7 +811,13 @@ namespace sw
             SW_LOG_ERROR_ID( "GameInstance.SaveMinigameStackWriteFailed", "The minigame stack could not be written - nothing is saved (a save without it would reopen the wrong map)" );
             return false;
         }
-        outEnvelope = GameStateSnapshot::wrapSaveEnvelope( getSubsystem<SaveGameSubsystem>().getPlayTime(), minigameBytes, body );
+        vector<uint8> worldBytes;
+        if ( getSubsystem<WorldSubsystem>().writeSaveState( worldBytes ) == false )
+        {
+            SW_LOG_ERROR_ID( "GameInstance.SaveWorldsWriteFailed", "떠난 월드의 상태를 쓰지 못해 저장하지 않습니다(그 상태 없는 세이브는 들른 곳을 처음으로 되돌린다)" );
+            return false;
+        }
+        outEnvelope = GameStateSnapshot::wrapSaveEnvelope( getSubsystem<SaveGameSubsystem>().getPlayTime(), minigameBytes, worldBytes, body );
         return true;
     }
 

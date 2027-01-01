@@ -615,15 +615,18 @@ SW_TEST_CASE_F( ScavengerFacilityTest, GroundScrapRules )
 }
 
 /**
- * @brief [ScavengerFacilityTest] 잠긴 문은 플래그로 연다. 안 잠긴 문 · 이미 연 문은 열리지 않는다. 하루가 끝나면 판 수명(`Run`) 플래그만 지우고 영구 플래그는 남긴다
+ * @brief [ScavengerFacilityTest] 잠긴 문은 플래그로 연다. 안 잠긴 문 · 이미 연 문은 열리지 않는다. 하루가 끝나면 이 시설의 문만 다시 잠그고, 빌려준 쪽의 다른 플래그는 판 수명이어도 남긴다
+ * @details 결함: 하루의 끝이 판의 끝으로 다뤄져, 시설을 비울 때마다 판 수명 플래그가 모두 지워지고 바깥 게임의 판 수명 월드가 만료됐다.
  */
 SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
 {
     sw::test::TestRunner::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2" }, sw::FlagLifetime::Run );
     sw::ScavengerCatalog locked;
     SW_REQUIRE_TRUE( locked.loadFromDetachedText( kScavengerLockedXML, "ScavengerTest" ) );
-    sw::GameFlags flags;
+    const sw::FlagName ofTheRun = sw::test::TestRunner::declareTestFlag( "scavengerTest.ofTheRun", sw::FlagLifetime::Run );
+    sw::GameFlags      flags;
     flags.setFlag( sw::test::TestRunner::declareTestFlag( "story.beat" ) );
+    flags.setFlag( ofTheRun );
     sw::ScavengerFacility facility{ locked, flags };
     SW_REQUIRE_TRUE( facility.createLayout( *locked.findMoon( "rust" ), 7u, 1.0f ) );
     SW_EXPECT_EQUAL( 2, sw::test::ReflectedFieldRead::read<int32>( facility, kLockedDoorCountField ) );
@@ -644,6 +647,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
     SW_EXPECT_FALSE( flags.hasFlag( room1 ) );
     SW_EXPECT_EQUAL( 0, facility.getOpenDoorCount() );
     SW_EXPECT_TRUE( flags.hasFlag( sw::test::TestRunner::declareTestFlag( "story.beat" ) ) );
+    SW_EXPECT_TRUE( flags.hasFlag( ofTheRun ) );
 }
 
 /**
@@ -676,7 +680,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, ReadStateKeepsUnlockedDoors )
 /**
  * @brief [ScavengerCatalogUnlockFlagsTest] 결함: 잠긴 문의 플래그를 코드가 방 id 에 접두를 이어 지어(`unlocked.<방>`) 선언 표와 대조하지 않았다.
  *        잠길 수 있는 방마다 선언된 플래그를 데이터가 적어야 하고, 모자라거나 선언되지 않은 이름은 로드 오류다.
- *        판 수명(`Run`)이 아닌 플래그도 로드 오류다 — 하루가 끝날 때 시설이 수명으로 지우므로 영구 플래그로 연 문은 다음 날에도 열려 있다
+ *        판 수명(`Run`)이 아닌 플래그도 로드 오류다 — 하루가 끝날 때 시설이 지우므로 영구 플래그라는 선언은 거짓이 된다
  */
 SW_TEST_CASE( ScavengerCatalogUnlockFlagsTest, LockedFacilityNeedsDeclaredFlagForEveryRoom )
 {

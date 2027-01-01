@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/WorldSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
@@ -144,6 +145,8 @@ namespace sw
             pAutosave->beginNewGame();
         if ( SaveGameSubsystem* const pSaveSlots = GameInstanceSubsystem::findSubsystem<SaveGameSubsystem>() )
             pSaveSlots->setPlayTime( 0.0 );
+        if ( WorldSubsystem* const pWorlds = GameInstanceSubsystem::findSubsystem<WorldSubsystem>() )
+            pWorlds->clear();
     }
 
     uint32 GameSceneSubsystem::beginSessionTravel()

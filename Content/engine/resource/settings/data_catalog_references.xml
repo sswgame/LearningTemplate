@@ -184,6 +184,10 @@
 		<Reference owner="Unit" attribute="weapons" target="Weapon"/>
 		<Reference owner="Unit/Develop" attribute="unitID" target="Unit"/>
 	</Catalog>
+	<!-- 재접속했을 때 설 입구는 같은 월드의 입구다. -->
+	<Catalog root="Worlds">
+		<Reference owner="World" attribute="fallback" target="Entrance" targetKey="name" inEntry="true"/>
+	</Catalog>
 	<!-- 팩에 이진 쿠킹본(XMLBinary)으로 담는 루트 가운데 카탈로그 프레임(XMLCatalog) 밖의 것입니다(GameDataXML 로 읽는 문서). 프레임의 루트는 적지 않습니다 — 선언(kXMLRootName)을
 	     configure 가 엔진에 굽습니다(sw/config/XMLCatalogRoots.gen.h). 프레임 루트를 여기 다시 적으면 겹친 줄이라 표가 읽히지 않습니다. -->
 	<Cooked root="Chart"/>

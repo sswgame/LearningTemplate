@@ -163,7 +163,7 @@ namespace sw
         void onSceneActivated( Scene& scene, const FrameTimeBudget& budget, bool& outPending );
         /** @brief 활성 씬 @p scenePath 가 타이틀 씬이면 세이브를 막고, 아니면 풉니다 — 타이틀은 게임 진행이 아니라 저장하면 이어 하기가 타이틀을 연다. */
         void updateTitleSaveBlock( const string& scenePath );
-        /** @brief 하던 진행을 잊게 합니다 — 타이틀로 · 시작이 부른다(`AutosaveController::beginNewGame`). */
+        /** @brief 하던 진행을 잊게 합니다 — 타이틀로 · 시작이 부른다(`AutosaveController::beginNewGame` · `WorldSubsystem::clear`). */
         static void resetRunningProgress();
         /** @brief 끝난 씬 로드마다 `SceneLoadCompletedEvent` 를 내고 묶인 함수를 부릅니다(요청 순서). 받는 쪽이 새 로드를 요청해도 된다 — 끝난 것을 먼저 목록에서 뺀 뒤 알린다. */
         void publishFinishedSceneLoads();

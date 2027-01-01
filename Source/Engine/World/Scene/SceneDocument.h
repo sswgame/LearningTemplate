@@ -303,6 +303,8 @@ namespace sw
         [[nodiscard]] SW_API static uint64 computeMaxFileID( const vector<GameObjectNode>& listNode );
         /** @brief 셀까지 메모리에 든 씬 오브젝트 수입니다(색인만 읽은 셀의 씬 오브젝트는 세지 않는다). */
         SW_API size_t computeTotalGameObjectCount() const;
+        /** @brief 데이터 레이어를 선언했거나 레이어에 붙은 씬 오브젝트 · 셀이 있으면 true 입니다. 그런 씬은 하위 레벨로 더하지 못합니다(레이어 상태를 들 곳이 없다 — `SceneSubLevelSubsystem`). */
+        [[nodiscard]] SW_API bool usesDataLayers() const;
 
     private:
         struct FileFormat; ///< `load` · `save` 가 받는 형식마다 읽기 · 쓰기 줄(.cpp). 받는 형식을 더하면 그 표에 한 줄을 더한다

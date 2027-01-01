@@ -231,7 +231,7 @@ SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
 }
 
 /**
- * @brief [GameStateSnapshotTest] 세이브 본문 하나를 칸 스택만 달리 감싼 봉투 둘은 머리의 칸 스택만 다르고 본문 바이트가 같으며, 둘 다 머리 읽기가 읽는다
+ * @brief [GameStateSnapshotTest] 세이브 본문 하나를 칸 스택 · 월드 상태만 달리 감싼 봉투 둘은 머리의 그 칸들만 다르고 본문 바이트가 같으며, 둘 다 머리 읽기가 읽는다
  * @details 미니게임 앞의 자동 저장 · 넷 세션 앞 저장이 씬을 다시 직렬화하지 않고 본문을 다시 감싼다(`GameStateSnapshot::writeSaveBody` · `wrapSaveEnvelope`).
  *          머리 쓰기와 읽기가 같은 한 쌍(`GameStateSnapshotInternal`)이라 칸 하나를 더해도 이 테스트가 같이 본다.
  */
@@ -243,8 +243,9 @@ SW_TEST_CASE( GameStateSnapshotTest, WrappedSaveBodiesDifferOnlyInMinigameSectio
     SW_REQUIRE_TRUE( snapshot.writeSaveBody( nullptr, nullptr, body ) );
     SW_REQUIRE_FALSE( body._bytes.empty() );
 
-    const SaveEnvelope emptyStack = GameStateSnapshot::wrapSaveEnvelope( 12.5, vector<uint8>{}, body );
-    const SaveEnvelope withStack  = GameStateSnapshot::wrapSaveEnvelope( 12.5, makeMinigameBytes(), body );
+    const vector<uint8> worldBytes{ uint8{ 1 }, uint8{ 2 } };
+    const SaveEnvelope  emptyStack = GameStateSnapshot::wrapSaveEnvelope( 12.5, vector<uint8>{}, vector<uint8>{}, body );
+    const SaveEnvelope  withStack  = GameStateSnapshot::wrapSaveEnvelope( 12.5, makeMinigameBytes(), worldBytes, body );
     SW_EXPECT_NEAR( 12.5, withStack._playTime, 1.0e-9 );
     SW_REQUIRE_TRUE( emptyStack._bytes.size() < withStack._bytes.size() );
     SW_EXPECT_TRUE( std::equal( body._bytes.begin(), body._bytes.end(), emptyStack._bytes.end() - static_cast<ptrdiff_t>( body._bytes.size() ) ) );
@@ -255,6 +256,8 @@ SW_TEST_CASE( GameStateSnapshotTest, WrappedSaveBodiesDifferOnlyInMinigameSectio
     SW_REQUIRE_TRUE( before.has_value() && after.has_value() );
     SW_EXPECT_TRUE( before->_minigameBytes.empty() );
     SW_EXPECT_TRUE( after->_minigameBytes == makeMinigameBytes() );
+    SW_EXPECT_TRUE( before->_worldBytes.empty() );
+    SW_EXPECT_TRUE( after->_worldBytes == worldBytes );
     SW_EXPECT_TRUE( after->_savedTime > UnixMilliseconds{ 0 } );
     SW_EXPECT_NEAR( before->_playTime, after->_playTime, 1.0e-9 );
     SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, withStack._bytes.data(), static_cast<uint32>( withStack._bytes.size() ) ) );
