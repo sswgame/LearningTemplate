@@ -121,6 +121,7 @@
 - 비주얼 노벨 · 2D 애니메이션 설계는 `LT-wt/notes/visual-novel-2d.md`(갈래 10 개와 차례). 사용자 결정 3 건(Live2D · Spine 라이선스와 파일 읽기, 자체 변형 기법의 특허 확인, 성인 타이틀의 법정 나이 확인 수단)은 남긴다.
 - 이번 검증 묶음이 push 되고 대기 갈래를 차례로 합칠 때까지 새 작업자를 띄우지 않는다(2027-01-02, 미병합 완료 갈래 20 개 안팎). 다 합치면 이 줄을 지우고 다시 채운다.
 - 다음 작업자를 채울 때 맡긴다: 시나리오 없는 기능 7(`LT-wt/notes/scenario-coverage-20270102.md` 묶음 A~D — 에디터 패널, PrefabOverrides 자동화 태그, Notify · Character, AudioDump · XTest 단위 테스트), TAA 남긴 것 4(`notes/reports/w-taa-velocity.md`), 진영 남긴 것 3(`notes/reports/w-catalog-factions-fix.md`), 셰이더 남긴 것 2(`notes/reports/w-shader-small.md`), `LayoutSchemaGenerator.cpp` 의 위치식 `LayoutSchema::Dependency` 1 곳
+- 다음 작업자를 채울 때 맡긴다: 파라미터 체계의 남은 직접 쓰기 87/129 곳 · 색 캐시 7 곳 · 콘텐츠 연결(`LT-wt/notes/reports/w-parameter-system-2.md`, P2 25 곳을 바닥 값으로 둘지는 옮기기 전에 정한다), 스포츠 키트 둘째 사람 참가 · 쪽 고르기 화면 · HUD 분리 · 카메라 값 화면 확인(`notes/reports/w-sports-camera.md`)
 
 ## 2. 개명 · 구조 정리
 
