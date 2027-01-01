@@ -8,6 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -143,6 +144,34 @@ SW_TEST_CASE( CarriedStateTest, MissingReceiverIsAnError )
 
     SW_REQUIRE_TRUE( carried.capture( empty, true, true ) );
     SW_EXPECT_TRUE( carried.apply( empty, TeleportType::ResetPhysics ) );
+}
+
+/** @brief [CarriedStateTest] 씬에 놓인 폰이 첫 틱에 조종자를 세우는 씬도 첫 틱 앞에서 받는다 — 조종자가 먼저 서서 그 폰을 쥔다 */
+SW_TEST_CASE( CarriedStateTest, PlacedPawnIsPossessedBeforeTheStateArrives )
+{
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    GameObjectManager    left;
+    GameObjectManager    arrived;
+    const PawnComponent* pArrivedPawn = nullptr;
+    for ( GameObjectManager* const pManager : { &left, &arrived } )
+    {
+        GameObject* const pPawnObject = pManager->createGameObject( hashed_string( "Hero" ) );
+        SW_REQUIRE_NOT_NULL( pPawnObject->addComponent<SceneComponent>() );
+        PawnComponent* const pPawn = pPawnObject->addComponent<PawnComponent>();
+        SW_REQUIRE_NOT_NULL( pPawn );
+        pPawn->setAutoPossess( PawnAutoPossess::Player0 );
+        pManager->beginPlay();
+        pArrivedPawn = pPawn;
+    }
+    ControlSystem::getOrCreate( left ).autoPossess( left ); // 떠나는 씬은 이미 돌던 씬이다
+
+    CarriedState carried;
+    SW_REQUIRE_TRUE( carried.capture( left, false, true ) );
+    SW_EXPECT_TRUE( ControlSystem::findPlayerController( arrived, 0 ) == nullptr );
+    SW_EXPECT_TRUE( carried.apply( arrived, TeleportType::ResetPhysics ) );
+    const PlayerControllerComponent* const pPlayer = ControlSystem::findPlayerController( arrived, 0 );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    SW_EXPECT_TRUE( pPlayer->findPawn() == pArrivedPawn );
 }
 
 /** @brief [CarriedStateTest] 입구에 서면 폰이 그 자리에 놓인다. 자리(씬 컴포넌트)가 없는 입구는 오류이고 폰은 제자리다 */

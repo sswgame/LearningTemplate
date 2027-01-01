@@ -82,6 +82,11 @@ namespace sw
          *          그래서 조종자 상태는 폰 오브젝트 상태에 실리고, 되살린 폰이 다시 세운 조종자에 다음 시작 단계에서 입혀진다. 게임 스레드의 틱 밖에서 부른다.
          */
         static void autoPossessPawn( GameObjectManager& manager, PawnComponent& pawn );
+        /**
+         * @brief 자동 빙의가 설정됐지만 아직 하지 않은 폰을 모두 빙의시킵니다(`autoPossessPawn`). 플레이를 시작하기 전에는 아무것도 하지 않습니다.
+         * @details 도는 틱 첫머리마다 이 시스템이 부른다. 그 틱보다 먼저 조종자를 쓰는 쪽(월드 이동이 데려온 상태를 얹는 `CarriedState::apply`)은 틱 밖에서 먼저 부른다.
+         */
+        void autoPossess( GameObjectManager& manager );
         /** @brief @p pawn 을 지금 @p controllerObject 위의 조종자가 쥐고 있으면 true 입니다. 디렉터가 자동 플레이 AI 가 폰을 가졌는지 묻는다. */
         static bool isPawnControlledBy( const GameObjectManager& manager, const PawnComponent& pawn, GameObjectHandle controllerObject );
         /** @brief @p pawn 을 지금 쥔 조종자의 종류입니다. */
@@ -230,8 +235,6 @@ namespace sw
             TComponentHandle<ControllerComponent> _controller{};
             TComponentHandle<PawnComponent>       _pawn{}; ///< 무효면 놓는다
         };
-        /** @brief 자동 빙의가 설정됐지만 빙의한 조종자가 없는 폰을 플레이어 0 이나 AI 조종자에게 빙의시킵니다. */
-        void autoPossess( GameObjectManager& manager );
         /** @brief `queuePossess` 로 미룬 빙의를 넣은 순서대로 처리합니다. */
         void applyQueuedPossess( GameObjectManager& manager );
         /** @brief 빠른 시계만 도는 추가 걸음이면 그 걸음에 드는 폰의 발동 사건을 지웁니다(첫 걸음이 이미 봤다). */

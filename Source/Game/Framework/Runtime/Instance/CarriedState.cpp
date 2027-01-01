@@ -99,6 +99,10 @@ namespace sw
 
     bool CarriedState::apply( GameObjectManager& manager, TeleportType teleport ) const
     {
+        // 씬에 놓인 폰(`autoPossess`)의 조종자는 첫 틱에 선다 — 막 시작한 씬이라 그 틱이 아직 없었다.
+        ControlSystem* const pControlSystem = ControlSystem::find( manager );
+        if ( pControlSystem != nullptr )
+            pControlSystem->autoPossess( manager );
         bool bOk = applyProgress( manager );
         for ( const CarriedPlayer& player : _listPlayer )
         {
@@ -113,8 +117,9 @@ namespace sw
 
     bool CarriedState::applyPartyFlags( const GameObjectManager& manager, const CarriedPartyFlags& party ) const
     {
-        GameFlags  carried{ FlagScope::Party };
-        const bool bRead = StateIO::readBytes( party._flagBytes.data(), party._flagBytes.size(), carried );
+        GameFlags  carried{ FlagScope::Party }; // 범위는 바이트에 없어 가진 쪽이 정한다 — 빈 값으로 바꿔 놓고 읽는 `StateIO::readBytes` 는 쓰지 않는다
+        Archive    flagArchive( party._flagBytes.data(), party._flagBytes.size() );
+        const bool bRead = carried.readState( flagArchive );
         // 받을 판 상태가 없는 것은 `applyProgress` 가 알렸다. 플레이어나 그 상태가 없으면 데려온 것이 있을 때만 잃는 것이다.
         GameStateComponent* const              pState  = GameStateComponent::findOpen( &manager );
         const PlayerControllerComponent* const pPlayer = ControlSystem::findPlayerController( manager, party._playerIndex );
