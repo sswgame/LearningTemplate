@@ -20,11 +20,14 @@ from common.cpp_text import find_gap_list, merge_text  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from common.layer_rules import GRID_FILE, MODULE_ROOT_FOLDER, TARGET_LAYERS_FILE, get_layer_table_path  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
-from common.script_command import ScriptContext  # noqa: E402
+from common.script_command import CommandError, ScriptContext  # noqa: E402
 from source_edit.cpp_rewrites import rewrite_text  # noqa: E402
 from source_edit.move_source import (MoveSourceCommand, SOURCE_PREFIX, expand_moves, find_split_view_folders, make_bare_name_rule, make_file_tag_rules, make_path_rule,
                                      map_include_paths, rewrite_bare_includes, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
                                      rewrite_python_folder_tables, to_source_moves)  # noqa: E402
+from source_edit.name_audit import Finding, make_rows, classify_function, classify_variable, read_verb_table, write_audit  # noqa: E402
+from source_edit.rename_table import TableRow, read_rename_rows, write_rename_table  # noqa: E402
+from source_edit.scoped_names import ScopedName, collect_scoped_names  # noqa: E402
 from source_edit.name_reports import NewName, make_census, count_concepts, find_overlaps, parse_new_names  # noqa: E402
 
 
@@ -294,6 +297,71 @@ class NamingCensusTest(unittest.TestCase):
         census = make_census([("function", "liveReload", "a.h"), ("member", "_reloadLive", "a.h"), ("type", "SceneFingerprint", "a.h"), ("type", "SceneDigest", "a.h")])
         rows = count_concepts(census, {"해시": {"word": "Digest", "synonyms": ["Fingerprint"]}, "바꿔 끼우기": {"word": "HotReload", "synonyms": ["LiveReload"]}})  # keep-old-name
         self.assertEqual(rows, [("해시", "Digest", "Fingerprint", ["SceneFingerprint"]), ("바꿔 끼우기", "HotReload", "LiveReload", ["liveReload"])])   # 음성: 차례가 다른 _reloadLive keep-old-name
+
+    def test_declarations_have_their_scope(self) -> None:
+        """조사와 겹침 판정의 바탕. 선언 매크로 · `alignas` · 함수 형식 인자가 붙은 칸을 함수의 매개변수로 읽으면 두 판정이 함께 틀린다."""
+        list_name, list_type = collect_scoped_names(
+            "struct Base { int _base; };\nstruct Pool : public Base\n{\n    PROPERTY( Editor( Min = 0 ) )\n    int32 _count{ 0 };\n    alignas( 64 ) atomic<bool> _bOpen;\n"
+            "    Delegate<void( int32 value )> _onChanged;\n    void lock( int32 wait ) SW_ACQUIRE_LOCK()\n    {\n        int32 left = wait;\n    }\n"
+            "    Pool& operator=( const Pool& other );\n};\n")
+        found = {(item.category, item.name, item.owner, item.line) for item in list_name if item.category in ("member", "parameter", "local")}
+        self.assertEqual(found, {("member", "_base", "Base", 1), ("member", "_count", "Pool", 5), ("member", "_bOpen", "Pool", 6), ("member", "_onChanged", "Pool", 7),
+                                 ("parameter", "wait", "Pool", 8), ("local", "left", "Pool", 10), ("parameter", "other", "Pool", 12)})
+        self.assertIn(("Pool", ["Base"]), list_type)
+
+    def test_audit_classifies_names(self) -> None:
+        def classify(category: str, name: str, cpp_type: str) -> tuple[str, bool, str] | None:
+            found = classify_variable(ScopedName(category, name, "", "", cpp_type, 1))
+            return found and found[:3]
+
+        self.assertEqual(classify("member", "_open", "atomic<bool>"), ("type-prefix", True, "_bOpen"))
+        self.assertEqual(classify("local", "object", "const GameObject*"), ("type-prefix", True, "pObject"))
+        self.assertEqual(classify("local", "count", "static uint32"), ("scope-prefix", True, "s_count"))
+        self.assertEqual(classify("member", "count", "uint32"), ("scope-prefix", True, "_count"))
+        self.assertEqual(classify("local", "tileCount", "constexpr uint32"), ("constant-prefix", True, "kTileCount"))
+        self.assertEqual(classify("parameter", "inoutPath", "vector<TagID>&"), ("container-prefix", False, "inoutListPath"))
+        self.assertEqual(classify("parameter", "text", "string&"), ("out-parameter", False, "outText"))
+        for category, name, cpp_type in (("member", "_bOpen", "bool"), ("local", "s_bReady", "static bool"), ("parameter", "pOutBuffer", "uint8*"), ("member", "kCount", "static constexpr uint32"),
+                                         ("parameter", "text", "const string&"), ("member", "_bytes", "vector<uint8>"), ("member", "_arrSlot", "Object*")):
+            self.assertIsNone(classify(category, name, cpp_type), name)
+        document = "#### One verb per concept\n\n| 개념 | 동사 | 쓰지 않는 것 |\n| --- | --- | --- |\n| 내주기 | `allocate` | `alloc` |\n| 조회 | `get` · `find` | `fetch`, 값을 돌려주는 `ensure` |\n\n#### 다음\n`record` 는 기록이다.\n"
+        verbs = read_verb_table(document, ["is"])
+
+        def classify_name(name: str, cpp_type: str = "void") -> tuple[str, bool, str] | None:
+            found = classify_function(ScopedName("function", name, "", "", cpp_type, 1), verbs)
+            return found and found[:3]
+
+        self.assertEqual(classify_name("allocSlot"), ("verb-table", True, "allocateSlot"))
+        self.assertEqual(classify_name("fetchSlot"), ("verb-table", True, ""), "고른 동사가 둘이면 사람이 정한다")
+        self.assertEqual(classify_name("wobbleSlot"), ("verb-wobble", False, ""))
+        self.assertEqual(classify_name("findKeyOf"), ("trailing-preposition", False, ""))
+        for name in ("getSlot", "recordSlot", "isOpen", "ownsSlot", "allocation_count"):
+            self.assertIsNone(classify_name(name), name)
+        with self.assertRaises(CommandError):
+            read_verb_table("표가 없다", [])
+
+    def test_audit_narrows_a_row_to_its_files(self) -> None:
+        """개명은 파일의 그 낱말을 모두 바꾼다. 걸리지 않은 선언이 함께 있는 파일과 그 짝은 손으로 고칠 칸으로 간다."""
+        def find_row(path: str, map_declared: dict[str, int]) -> tuple[str, str]:
+            finding = Finding("type-prefix", True, "_open", path, 3, "Pool", "member", "_bOpen", "")
+            (_, row), = make_rows([finding], {"_open": map_declared}, {"Source/a.h", "Source/a.cpp", "Source/b.h"})
+            return row.paths, row.by_hand
+
+        self.assertEqual(find_row("Source/a.h", {"Source/a.h": 1}), ("", ""))
+        self.assertEqual(find_row("Source/a.h", {"Source/a.h": 1, "Source/b.h": 1}), ("Source/a.cpp;Source/a.h", ""))
+        self.assertEqual(find_row("Source/a.h", {"Source/a.h": 2, "Source/b.h": 1}), ("-", "Source/a.cpp;Source/a.h"))
+
+    def test_audit_writes_a_table_the_rename_reads(self) -> None:
+        row = TableRow("_open", group="type-prefix", suggest="_bOpen", declared="Source/a.h:3")
+        with tempfile.TemporaryDirectory() as folder:
+            out_dir = Path(folder)
+            self.assertEqual(write_audit(out_dir, [(True, row)] * 3 + [(False, row._replace(group="verb-run"))], 2), [("violations", 3, 2), ("candidates-verb", 1, 1)])
+            self.assertEqual([found for _, found in read_rename_rows(out_dir / "violations-01.tsv")], [row, row])
+            write_audit(out_dir, [(True, row)], 2)
+            self.assertFalse((out_dir / "violations-02.tsv").exists(), "앞 조사의 표는 남지 않는다")
+            write_rename_table(out_dir / "violations-01.tsv", [row._replace(new="_bOpen")])
+            with self.assertRaises(CommandError, msg="사람이 채운 표는 지우지 않는다"):
+                write_audit(out_dir, [(True, row)], 2)
 
 
 # ------------------------------------------------------------------------------

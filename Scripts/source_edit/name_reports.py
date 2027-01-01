@@ -1,7 +1,7 @@
 """
 Scripts/source_edit/name_reports.py
 
-이름 검토용 보고 — 저장소의 모든 이름을 낱말로 세기(`naming-census`), 묶음이 새로 들인 API 이름 모으기(`new-api-names`).
+이름 검토용 보고 — 저장소의 모든 이름을 낱말로 세거나 규칙과 견줘 개명 표로 내기(`naming-census`), 묶음이 새로 들인 API 이름 모으기(`new-api-names`).
 """
 
 from __future__ import annotations
@@ -16,11 +16,12 @@ from typing import Iterable
 
 from common.git import run_git_or_raise, search_tracked_files
 from common.project_paths import SOURCE_FOLDER
-from common.repo_index import make_whole_scope
+from common.repo_index import list_repo_files, make_whole_scope
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from lint.source_facts import DECLARATION_TYPES, is_external_name, iterate_names, split_lower_words, split_words
 from lint.lint_rule import read_rule_table
+from source_edit.name_audit import audit_names, write_audit
 
 
 # ------------------------------------------------------------------------------
@@ -90,18 +91,37 @@ class NamingCensusCommand(Command):
     - `words.tsv`  : 낱말 · 표 분류(a 업계 · b 게임 · scoped 경로 한정 · c 표에 없음) · 이름 수 · 종류별 수 · 바깥 이름 수 · 대표 이름 · 대표 파일
     - `words.json` : 낱말 → 이름 → [종류, 첫 파일] (판정 · 개명 목록을 만들 때 읽는다)
     - `concepts.tsv`: 개념표(`_concepts`)의 개념 · 고른 낱말 · 동의어 · 동의어가 든 이름 수 · 대표 이름 — 수가 기준선보다 늘면 린트(naming-words 기준선)가 멈춘다
+
+    `--audit` 는 C++ 선언을 이름 규칙과 견줘 개명 표를 낸다(`source_edit/name_audit.py`): `violations-*.tsv`(기계가 판정한 위반) · `candidates-<묶음>-*.tsv`(사람이 정할 것) ·
+    `summary.tsv`(묶음마다 수와 예). 새 이름 칸을 채워 `rename-symbol --pairs <표>.tsv --dry-run` 으로 넘긴다. `--group` · `--paths` 로 거르고 `--rows` 로 표 하나의 줄 수를 정한다.
     """
 
     name = "naming-census"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--out", required=True, help="결과 폴더(words.tsv · words.json · concepts.tsv)")
+        parser.add_argument("--out", required=True, help="결과 폴더(words.tsv · words.json · concepts.tsv, --audit 면 개명 표)")
+        parser.add_argument("--audit", action="store_true", help="낱말을 세는 대신 이름 규칙을 어긴 선언과 사람이 정할 후보를 개명 표로 낸다")
+        parser.add_argument("--group", action="append", default=[], help="이 말로 시작하는 묶음만(type-prefix · verb · prefix-list …, 되풀이 가능)")
+        parser.add_argument("--paths", action="append", default=[], help="이 폴더 · 파일에서 선언한 이름만(되풀이 가능)")
+        parser.add_argument("--rows", type=int, default=400, help="표 하나의 줄 수(기본 400)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         project_root = context.root
+        if args.audit:
+            return self._audit(project_root, args)
         census = make_census(iterate_names(project_root, make_whole_scope(project_root)))
         count = _write_census(Path(args.out), census, read_rule_table(project_root, "naming-words"))
         print(f"[NamingCensus] 낱말 {count}개 → {args.out}")
+        return ExitCode.PASSED
+
+    def _audit(self, project_root: Path, args: argparse.Namespace) -> int:
+        if args.rows < 1:
+            self.parser.error("--rows 는 1 이상이다")
+        list_row = audit_names(project_root, list_repo_files(project_root), args.paths, args.group, read_rule_table(project_root, "naming-words")["_predicateWords"])
+        out_dir = Path(args.out)
+        for stem, count, file_count in write_audit(out_dir, list_row, args.rows):
+            print(f"[NamingCensus] {stem}: {count} 줄, 표 {file_count} 개")
+        print(f"[NamingCensus] 묶음마다 수와 예: {(out_dir / 'summary.tsv').as_posix()}")
         return ExitCode.PASSED
 
 
