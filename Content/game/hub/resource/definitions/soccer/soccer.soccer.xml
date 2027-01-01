@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  축구 5대5(maps/soccer)의 규칙과 수치 — 벽으로 둘러싼 경기장 · 공 · 슛 · 몸놀림 · 골키퍼 · 봇 난이도. 거리는 m, 시간은 초, 경기장 가운데가 원점이고 안방 팀은 +Z 의 골을 노린다.
+  공은 벽과 지붕에 튕기므로 스로인 · 코너가 없다. 공의 저항 · 회전은 실제 축구공(0.43 kg)에서 셈했고, 봇 수치는 두 팀의 승률이 비슷하고 손을 놓은 사람은 지도록 맞췄다.
+-->
+<SoccerCatalog>
+	<Rules deadBallTime="1.5" freeKickGap="3"/>
+	<!-- 전후반 90 초. 동점이면 60 초 안에 먼저 넣은 쪽이 이기고, 아무도 못 넣으면 비긴다. -->
+	<Period periodCount="2" periodLength="90" overtimeLength="60"/>
+	<!-- 자리(KickOff · Spot)는 공격하는 쪽이 +Z 인 좌표다. 원정 팀은 부호를 뒤집어 쓴다. -->
+	<Field halfWidth="10" halfLength="16" roofHeight="6" goalHalfWidth="2" goalHeight="2" goalDepth="1.2">
+		<FloorSurface restitution="0.6" friction="0.6" rollingDrag="1.3"/>
+		<WallSurface restitution="0.65" friction="0.3" rollingDrag="1.3"/>
+		<NetSurface restitution="0.1" friction="0.6" rollingDrag="3"/>
+		<KickOff position="-2.5,-3.5"/>
+		<KickOff position="2.5,-3.5"/>
+		<KickOff position="-5,-9"/>
+		<KickOff position="5,-9"/>
+		<Spot position="-3.5,8"/>
+		<Spot position="4,6"/>
+		<Spot position="-6,0"/>
+		<Spot position="3,-4"/>
+	</Field>
+	<Ball radius="0.105" gravity="9.81" drag="0.0116" spinLift="0.004" spinDecay="0.1" bounceSpeed="0.5" restSpeed="0.15"/>
+	<Body acceleration="20" bodyRadius="0.35"/>
+	<Shot chargeTime="0.6" maxHoldTime="1" minSpeed="12" maxSpeed="23" minHeight="0.25" maxHeight="1.5" postInset="0.3" distanceError="0.055" powerError="0.5" pressureError="0.5" pressureRadius="1.6" curlSpin="45"/>
+	<Handling minSpeed="4" maxSpeed="6.4" carrySpeedRatio="0.8" carryOffset="0.45" controlRadius="0.8" interceptRadius="0.4" controlHeight="1" controlSpeed="14" bodyHeight="1.8" bodyRestitution="0.35" kickDelay="0.35"
+	          passArriveSpeed="5" passError="0.16" tackleRadius="1.25" tackleChance="0.35" tackleCooldown="1.1" recoverTime="0.6" foulChance="0.4" behindDot="0.5" switchTime="0.25"/>
+	<Keeper standDistance="1.1" minReach="0.7" maxReach="1.1" handHeight="2.3" minCatchSpeed="11" maxCatchSpeed="22" parrySpeedRatio="0.7" parryRise="0.3" parryForward="0.6" holdTime="1" claimRadius="4.5"/>
+	<Bot id="normal" thinkInterval="0.2" reactionTime="0.2" shotRange="10.5" shotOpenness="1.3" closeRange="6" curlChance="0.3" passChance="0.3" tackleTryChance="0.3" dodgeRadius="2.2" markDistance="1.6" pressDistance="0.7" followRatio="0.6"
+	     driveDistance="4" dodgeOffset="3" passOpenness="0.5" forwardBonus="0.25" minShotPower="0.25" powerSpread="0.6" minAim="0.3" shotAngleSlope="1.6" shotAngleWidth="1"/>
+</SoccerCatalog>

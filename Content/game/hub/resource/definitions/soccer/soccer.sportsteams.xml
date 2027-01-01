@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  축구 5대5 의 팀 표 — 능력치 다섯(speed · shooting · passing · tackling · keeping)은 0 .. 1 이고 축구 규칙(SoccerMatch)이 이름을 정한다. 첫 줄이 골키퍼다. 팀과 선수는 모두 지어낸 이름이다.
+-->
+<SportsTeamCatalog>
+	<Team id="foxes" name="Meadow Foxes" color="0.2,0.5,1,1">
+		<Player name="Edda Brook"><Stats speed="0.5" shooting="0.3" passing="0.6" tackling="0.4" keeping="0.7"/></Player>
+		<Player name="Corvin Hale"><Stats speed="0.7" shooting="0.72" passing="0.55" tackling="0.4" keeping="0.1"/></Player>
+		<Player name="Mira Solden"><Stats speed="0.6" shooting="0.62" passing="0.66" tackling="0.5" keeping="0.1"/></Player>
+		<Player name="Joss Tarrow"><Stats speed="0.55" shooting="0.45" passing="0.7" tackling="0.62" keeping="0.1"/></Player>
+		<Player name="Petra Vane"><Stats speed="0.5" shooting="0.4" passing="0.55" tackling="0.75" keeping="0.1"/></Player>
+	</Team>
+	<Team id="herons" name="Delta Herons" color="1,0.4,0.2,1">
+		<Player name="Osric Penn"><Stats speed="0.5" shooting="0.3" passing="0.55" tackling="0.4" keeping="0.68"/></Player>
+		<Player name="Talia Roun"><Stats speed="0.66" shooting="0.7" passing="0.58" tackling="0.42" keeping="0.1"/></Player>
+		<Player name="Emeric Dast"><Stats speed="0.64" shooting="0.6" passing="0.64" tackling="0.48" keeping="0.1"/></Player>
+		<Player name="Lune Harrow"><Stats speed="0.52" shooting="0.48" passing="0.68" tackling="0.64" keeping="0.1"/></Player>
+		<Player name="Gant Widmer"><Stats speed="0.52" shooting="0.38" passing="0.56" tackling="0.74" keeping="0.1"/></Player>
+	</Team>
+</SportsTeamCatalog>
