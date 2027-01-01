@@ -15,7 +15,6 @@
 
 - 다음 세션 인계(2027-01-02, 처리한 항목은 지운다). 새 작업은 사용자 승인 뒤에 시작한다.
   - Linux 검증: 갈래 `w-linux-verify`(`a95a3767eee`, `w-gl-stall` 포함). 보고 `LT-wt/notes/verify-linux-report.md` 가 없으면 작업자가 세션과 함께 끊긴 것이다: 그 워크트리에서 `py -3 -m Scripts linux-verify stop` 뒤 커밋과 `.scratch` 출력으로 이어 본다. 실제 GPU 는 Vulkan 만 쓴다(GL 전환 단계는 소프트웨어). 2027-01-02 에 호스트 GPU 리셋이 다섯 번 났다(02:50 · 02:51 · 03:42 · 04:10 · 04:13).
-  - 병합 묶음 1: `w-harness`(`662e9eab774`, 커밋 보고서 형식 · 지시 기록 훅 · 훅과 스킬 정리 · 사용자 결정 셋 포함). 합친 뒤 옛 갈래는 main 을 받아야 `next-doc add` 가 된다.
   - 병합 묶음 2(성능 · 화면): `perf-lodcopy` · `perf-animcollect` · `perf-appearance` · `mobile-pacing` · `deferred-default`(골든 약 85 장과 문턱 시나리오 64 개를 다시 본다. `editor.buffer_view_modes` 를 먼저 돌리고 부하 예산을 다시 잰다) · `mobile-lifecycle` · `mobile-bandwidth` · `mobile-texpack`(ASTC 다시 굽기, 첫 임포트가 고쳐 쓰는 파일도 같은 커밋) → `content-platform`(`FolderLayout.md` 의 구현 전 표시를 뗀다).
   - 병합 묶음 3(네트워크, 이 차례로): `net-validate` · `worn-cap` → `mmo-cap` → `net-limit` → `net-limit-all` → `net-settings`. 장비칸 상한이 main 의 20 과 부딪치면 갈래의 `ReadLimits::kMaxContentCount` 를 고른다. `WireBytesTest` 바이트는 손으로 셈한 값이다.
   - 병합 검증에서 함께 볼 것: main 의 push 안 한 커밋(Linux 1 · 웹 5), 주기 검증의 `editor/play_reload` DirectX12 `WaitTimeout`, 성능 전후 표와 포워드 · 디퍼드 비교표.
@@ -113,7 +112,7 @@
 - 성능 3 차(사용자 결정 2026-12-31: 상용 엔진 방식으로): 갈래 `w-perf3-scene`(장면 전환의 객체 생성을 프레임 상한으로 나눔) · `w-perf3-weld`(용접 번호 표를 임포트 때 부품마다 굽기, 메시 형식 판 올림) · `w-perf3-bloom`(추가 화면의 블룸을 화면별 설정으로). 남은 렌더 · 게임 스레드 몫은 비동기와 워커를 최대로 써서 줄인다(사용자 지시 2026-12-31): 갈래 `w-perf5-renderpar`(상태를 기록 전에 확정하고 패스 병렬 기록, `LT-wt/notes/perf-par3/viewrec.md`) · `w-perf5-tickpar`(객체 틱 병렬).
 - 테스트 틀 개편 뒤 `Scripts/verify/Verify.json` 의 `_jobMegabytes`(컴파일 작업 하나의 메모리)를 다시 잰다. 개편 1 ~ 7 단계의 첫 실행 · 시간 측정 · push 는 끝났다(dcd9dc9226c).
 - 커밋 남긴 일 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
-- 훅 오탐을 고친 뒤(w-toolfail) 하루 기록으로 도구 거절 수(특히 `no-shell-code-exploration` · `no-polling-wait`)를 2026-12-30 값(137 · 40)과 견준다.
+- 훅 오탐을 고친 뒤(w-toolfail) 하루 기록으로 거절 수 `no-polling-wait` 를 2026-12-30 값(40)과 견준다. 셸로 소스 읽기는 거절이 아니라 알림(`shell-code-reading`)이 되었다.
 - 도구 갈래 push 뒤 이어서(사용자 지시 2027-01-02): Linux(WSL Ubuntu-26.04)는 스킬 `linux-verify`, Android 는 에뮬레이터(AVD `sw_api36`, WHPX)에 개발 APK 를 깔아 기동 · 회전 · 터치를 본다(8 절 Android 두 줄의 차례, NDK · platforms/android-37.2 는 `py -3 -m Scripts setup --platform android` 로 받는다)
 - Android 모바일 최적화(사용자 지시 2027-01-02): 상용 엔진의 모바일 경로(타일 GPU 의 load/store · transient 첨부, 대역폭, ASTC, 셰이더 정밀도, big.LITTLE 스레드 배치, 메모리 · 발열 예산, 품질 등급)와 지금 코드를 대조해 `LT-wt/notes/mobile-optimization.md`(저장소 밖) 를 만들고 실장치 없이 판단되는 항목부터 구현한다. 수치 측정은 에뮬레이터 값을 성능 근거로 쓰지 않는다
 - 수신 데이터 검사(사용자 지시 2027-01-02, 전송 크기 상한은 사용자가 정한 적 없다): 객체당 255바이트 상한을 없애고, 네트워크 파서 전부가 받은 길이 · 개수 · 범위를 믿지 않고 검사해 거절하며 거절 테스트를 둔다
@@ -122,7 +121,7 @@
 - 플랫폼 전용 에셋의 에디터 쪽(w-content-platform b155e4d408a 뒤에 남은 것): 핫 리로드가 고친 전용 파일을 다시 읽게 하고(`AssetHotReloadSubsystem`), 에디터의 에셋 색인 · 옮기기 · 지우기가 전용 파일을 함께 다루게 한다. 병합 때 FolderLayout 의 구현 전 표시를 뗀다
 - 네트워크 상한 설정화(w-net-settings)의 남은 몫: 리슨 호스트 · 부하 봇이 기본값을 쓴다, 길드 활동 응답이 1 MB 프레임에 묶인다, 점검 창 · 공지 · 서버 목록 수가 코드 상수다(LT-wt/notes/net-settings.md)
 - 웹 배포본 확인의 남은 몫: 파이프라인 생성이 첫 프레임을 막지 않게 고친 뒤 소프트웨어 WebGPU 로 다시 돌린다. 이어서 preflight 웹 단계(패치로 둠) · dom_input 과 Dawn 시나리오 · 남은 Edge GPU 프로세스의 까닭 · 실제 GPU 확인(사용자 승인 필요). 커밋 전 변경이 03:26 Release 빌드에 섞여 그 뒤 주기 검증 실패는 다시 돌려 확인한다(LT-wt/notes/verify-web-report.md)
-- 훅 · 스킬 정리(w-harness)를 합친 뒤: opus 비율 · 구현 담당 첫 문맥 · 스킬 목록 길이 · 표시 안 된 말로 돌려보낸 비율을 재고, 지운 규칙 no-shell-code-exploration 을 가리키는 거절 수 비교 줄을 고친다. 단일화 담당 교체와 context7 · 답 글 검사 · 작업자 상한은 사용자 결정 뒤(LT-wt/notes/harness-apply.md)
+- 훅 · 스킬 정리(w-harness)를 합친 뒤 첫 세션 기록에서 잰다: 구현의 opus 비율(기준 69 %) · 구현 담당 첫 요청의 문맥(38,100 토큰, 목표 30,000 아래) · 스킬 목록 길이 · 표시 안 된 말로 돌려보낸 비율(1/3 을 넘으면 알림으로). 단일화 담당을 플러그인 `code-simplifier` 에서 implementer 로 바꿀지는 사용자 결정 뒤(LT-wt/notes/harness-apply.md)
 
 ## 2. 개명 · 구조 정리
 
