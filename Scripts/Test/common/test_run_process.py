@@ -37,7 +37,7 @@ from common.git import (checkout_pin_commit, list_changed_files, list_tracked_fi
 from common.host_platform import is_windows_host  # noqa: E402
 from common.key_tables import CookContractConfig  # noqa: E402
 from common.project_constants import KEY_NUMPY_WHEEL_SHA256, MINIMUM_PYTHON_VERSION  # noqa: E402
-from common.run_process import flat_map_in_processes, map_in_threads, run_until_non_zero, spawn_process  # noqa: E402
+from common.run_process import flat_map_in_interpreters, map_in_threads, run_until_non_zero, spawn_process  # noqa: E402
 from common.tool_download import (archive_member_target, download_url, ensure_cached_download, extract_archive_safe, find_pinned_wheel, load_search_paths, require_sha256)  # noqa: E402
 
 
@@ -117,26 +117,14 @@ class ParallelTest(unittest.TestCase):
         self.assertEqual(run_until_non_zero(lambda item: item, [0, 0]), 0)
 
     def test_small_flat_map_runs_in_process(self) -> None:
-        self.assertEqual(flat_map_in_processes(lambda item: [item, item], [1, 2]), [1, 1, 2, 2])
+        self.assertEqual(flat_map_in_interpreters(lambda item: [item, item], [1, 2]), [1, 1, 2, 2])
 
 
-# flat_map_in_processes 의 회귀 검사 — 부모가 강제로 끝나면 풀의 자식도 끝난다.
-SLEEP_SECONDS = 600
-
-
-def _sleep_item(item: int) -> list[int]:
-    print("started", flush=True)
-    time.sleep(SLEEP_SECONDS)
-    return [item]
-
-
-class ParallelParentDeathTest(unittest.TestCase):
-    def test_children_exit_with_killed_parent(self) -> None:
-        process = spawn_process([sys.executable, "-X", "utf8", __file__, "--run"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        self.assertEqual(process.stdout.readline().strip(), b"started")
-        process.kill()
-        # 자식이 하나라도 남으면 물려받은 표준 출력을 쥐고 있어 끝(EOF)이 오지 않는다.
-        process.communicate(timeout=60)
+# flat_map_in_interpreters 의 회귀 검사 — 풀을 띄울 만큼 많으면 하위 인터프리터에서 돌고 결과 차례를 지킨다.
+class InterpreterPoolTest(unittest.TestCase):
+    def test_results_keep_item_order(self) -> None:
+        result = flat_map_in_interpreters(str.split, [f"{index} x" for index in range(8)], worker_count=2, items_per_worker=1)
+        self.assertEqual(result, [part for index in range(8) for part in (str(index), "x")])
 
 
 # ------------------------------------------------------------------------------
@@ -519,7 +507,4 @@ class NumpyWheelTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    if "--run" in sys.argv:   # `test_children_exit_with_killed_parent` 가 띄우는 자식 — 풀 작업자를 둔 채 죽는 부모 역
-        flat_map_in_processes(_sleep_item, range(1000), worker_count=2)
-    else:
-        unittest.main()
+    unittest.main()

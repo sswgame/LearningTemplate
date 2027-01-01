@@ -270,7 +270,7 @@ def extract_archive_safe(archive_path: Path, dest_path: Path, select: Callable[[
     zip · tar(.gz · .xz · .bz2)를 @p dest_path 에 푼다. @p select 가 있으면 이름이 참인 항목만 푼다. 푼 항목 수를 돌려준다.
     고른 항목을 모두 먼저 검사해, 하나라도 위험하면(절대 경로 · 드라이브 · `..` · 밖을 가리키거나 다른 링크를 지나는 링크 · 장치)
     아무것도 풀지 않고 RuntimeError 로 멈춘다. 건너뛰고 나머지를 풀면 반쯤 풀린 도구가 남기 때문이다.
-    zipfile 은 심볼릭 링크를 만들지 않는다(링크 글을 보통 파일로 쓴다). tar 는 표준 `data` 필터(3.11.4 · 3.12 부터)가 있으면 겹쳐 건다.
+    zipfile 은 심볼릭 링크를 만들지 않는다(링크 글을 보통 파일로 쓴다). tar 는 표준 `data` 필터를 겹쳐 건다.
     """
     import tarfile  # 풀 때만
     import zipfile
@@ -285,7 +285,7 @@ def extract_archive_safe(archive_path: Path, dest_path: Path, select: Callable[[
                 zip_handle.extract(info, dest_root)
         return len(list_info)
     with tarfile.open(archive_path, "r:*") as tar_handle:
-        tar_handle.extraction_filter = getattr(tarfile, "data_filter", None)
+        tar_handle.extraction_filter = tarfile.data_filter
         list_member = [member for member in tar_handle if select is None or select(member.name)]
         _require_safe_tar_members(list_member, dest_root)
         for member in list_member:   # 압축본 순서대로라 압축 스트림은 처음으로 한 번만 되감는다

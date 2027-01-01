@@ -32,7 +32,7 @@ from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 from common.command_output import Problem, Severity, output
 from common.config_file import read_json
 from common.git import get_main_working_tree, list_hook_repository_paths, read_blobs, run_git_bytes, run_git_in_hook_repository
-from common.run_process import flat_map_in_processes
+from common.run_process import flat_map_in_interpreters
 from common.project_constants import DIR_CACHE
 from common.project_paths import collect_folders
 
@@ -1064,7 +1064,7 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
               read_texts: Callable[[list[str]], dict[str, str | None]] | None = None,
               want: Iterable[str] = (),
               contribute: Callable[[str, Any], Iterable[str]] | None = None,
-              in_processes: bool = False) -> Facts:
+              in_interpreters: bool = False) -> Facts:
     """
     `listRelative` 의 파일마다 `extract(경로, 글)` 의 결과(JSON 으로 쓸 수 있는 값)를 색인하고, `want` 의 사실과 요약을 돌려준다. 못 읽은 파일은 빠진다.
 
@@ -1072,7 +1072,7 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
     - 기본은 작업 트리 내용이고, 인덱스 내용을 보려면 `mapKey` · `read_texts` 를 함께 넘긴다.
     - `want`: 사실을 돌려받을 경로(그 줄만 읽는다). 저장소 전체가 필요한 판정은 요약(`contribute`)으로 낸다.
     - `contribute(경로, 사실)`: 요약에 더할 토큰 — 판정이 이것만으로 나면 사실을 읽지 않는다.
-    - `in_processes`: 저장소 전체를 뽑을 때(판이 바뀐 첫 실행) 프로세스로 나눈다. @p extract 가 모듈 최상위 함수일 때만 준다(피클한다). 바뀐 파일 500 개는 이 프로세스에서
+    - `in_interpreters`: 저장소 전체를 뽑을 때(판이 바뀐 첫 실행) 하위 인터프리터로 나눈다. @p extract 가 모듈 최상위 함수일 때만 준다(피클한다). 바뀐 파일 500 개는 이 프로세스에서
       뽑는 1 초보다 풀을 띄우고 기다리는 3 초가 길어 나누지 않는다.
     """
     list_relative = list(list_relative)
@@ -1095,12 +1095,12 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
         map_fact = store.read_wanted([(path, map_current[path]) for path in list_needed if path in set_want])
         map_fact.update(store.read([(path, map_current[path]) for path in list_needed if path not in set_want]))
         map_old_fact = store.read(list(map_old.items()))
-    map_extracted = _extract_missing(map_current, list_needed, map_fact, extract, read_texts, in_processes and is_new_version)
+    map_extracted = _extract_missing(map_current, list_needed, map_fact, extract, read_texts, in_interpreters and is_new_version)
 
     def fold_all() -> collections.Counter[str]:
         """요약을 처음부터 접는다 — 저장의 요약을 이번 차이에 쓸 수 없을 때."""
         map_fact.update(store.read([(path, map_current[path]) for path in map_current if path not in map_fact]))
-        map_extracted.update(_extract_missing(map_current, list(map_current), map_fact, extract, read_texts, in_processes))
+        map_extracted.update(_extract_missing(map_current, list(map_current), map_fact, extract, read_texts, in_interpreters))
         return collections.Counter(token for path in map_current for token in contribute(path, map_fact[path]))
 
     summary: collections.Counter[str] | None = None   # 처음부터 접은 요약(그때만 통째로 안다)
@@ -1194,14 +1194,14 @@ def _list_current_keys(project_root: Path, list_relative: list[str]) -> dict[str
 
 
 def _extract_missing(map_current: dict[str, str], list_path: list[str], map_fact: dict[str, Any], extract: Callable[[str, str], Any],
-                     read_texts: Callable[[list[str]], dict[str, str | None]], in_processes: bool) -> dict[str, Any]:
+                     read_texts: Callable[[list[str]], dict[str, str | None]], in_interpreters: bool) -> dict[str, Any]:
     """@p list_path 가운데 @p map_fact 에 없는 것을 소스에서 뽑아 @p map_fact 에 더한다 — 새로 뽑은 것을 돌려준다. 못 읽은 파일은 @p map_current 에서 뺀다."""
     list_missing = [path for path in list_path if path not in map_fact]
     if not list_missing:
         return {}
     map_text = read_texts(list_missing)
     list_item = [(path, text) for path in list_missing if (text := map_text.get(path)) is not None]
-    map_extracted = dict(flat_map_in_processes(functools.partial(_extract_job, extract), list_item, worker_count=None if in_processes else 1))
+    map_extracted = dict(flat_map_in_interpreters(functools.partial(_extract_job, extract), list_item, worker_count=None if in_interpreters else 1))
     for path in list_missing:
         if path not in map_extracted:
             del map_current[path]

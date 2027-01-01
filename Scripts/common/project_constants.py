@@ -165,9 +165,9 @@ def is_shader_source(path: str) -> bool:
 # =============================================================================
 
 #: 이 저장소의 파이썬 스크립트가 돌아야 하는 가장 낮은 버전입니다. 정본은 여기 한 곳입니다.
-#: 층 표 · 가드 생성기가 TOML 을 표준 `tomllib`(3.11)로 읽어 이 값이 됩니다(3.10 에서는 import 에서 죽었다). `common` 을 import 하는 순간 검사해 낮으면 멈추고,
-#: 이 값보다 새 구문 · 표준 라이브러리 API(예: 3.13 의 `read_text(newline=)`)는 쓰지 않는다. 우분투 22.04 의 기본 `python3`(3.10)로는 돌지 않는다.
-MINIMUM_PYTHON_VERSION: tuple[int, int] = (3, 11)
+#: `compression.zstd` · `InterpreterPoolExecutor`(3.14)를 조건 없이 쓰려고 이 값이고, 검증 기계 가운데 가장 낮은 WSL 우분투 26.04 의 `python3` 가 3.14 입니다. `common` 을 import 하는 순간 검사해 낮으면 멈추고,
+#: 이 값보다 새 구문 · 표준 라이브러리 API(예: 3.15 에서 생긴 것)는 쓰지 않는다. 우분투 24.04 · Debian 13 의 기본 `python3`(3.12 · 3.13)로는 돌지 않는다.
+MINIMUM_PYTHON_VERSION: tuple[int, int] = (3, 14)
 
 DIR_TOOLS_CACHE = "Tools/_cache"
 DIR_PYTHON_PACKAGES = "Tools/Python"   # `setup --install` 이 고정 휠을 인터프리터 판마다 푸는 자리(common/tool_download.py)

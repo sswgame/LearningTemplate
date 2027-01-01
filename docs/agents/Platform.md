@@ -39,7 +39,7 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 
 | 대상 | 요구 |
 |---|---|
-| Linux ARM64 서버 | armv8.0 이상, Ubuntu 24.04 · Debian 13 이상, CMake 3.28 이상(`CMakePresets.json` 판 8. Debian 12 의 3.25 로는 안 된다), Python 3.11 이상, git · git-lfs · curl · zip · unzip · tar · build-essential(g++ · make · 커널 헤더) · perl · bison · flex(openssl · libpq 포트) · pkg-config |
+| Linux ARM64 서버 | armv8.0 이상, Ubuntu 24.04 · Debian 13 이상, CMake 3.28 이상(`CMakePresets.json` 판 8. Debian 12 의 3.25 로는 안 된다), Python 3.14 이상(두 배포판의 기본 `python3` 는 낮아 따로 설치한다), git · git-lfs · curl · zip · unzip · tar · build-essential(g++ · make · 커널 헤더) · perl · bison · flex(openssl · libpq 포트) · pkg-config |
 | Android | Vulkan 1.2(`constant::render::kVulkanRequiredMinor`), API 29 이상, NDK `libvulkan.so` 링크 |
 | 웹 | WebGPU(`navigator.gpu`)와 JSPI(`-sJSPI`): Chrome · Edge 137+, Firefox 153+, Safari 27+(emsdk 7.0.5 의 `-sJSPI` 기본 하한, emscripten ChangeLog #28334). 데스크톱에서 Dawn(vcpkg `dawn`)으로 같은 API 를 돌려 본다 |
 

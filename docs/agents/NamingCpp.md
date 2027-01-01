@@ -288,7 +288,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 | Python 이 주인인 계약의 JSON 키(`CookContract.json` · 손으로 읽는 임포트 설정) | `snake_case`. 리플렉션으로 읽는 키는 C++ 멤버 이름을 지킨다(`_width`) |
 | 셸 스크립트 · 함수 | `snake_case` |
 
-꼴(Python 3.11). docstring · 형식 주석 · encoding · `os.path` · `raise SystemExit` · 뒤 폴더를 쓰는 import 는 린트 `python-style` 강제:
+꼴(Python 3.14). docstring · 형식 주석 · encoding · `os.path` · `raise SystemExit` · 뒤 폴더를 쓰는 import 는 린트 `python-style` 강제:
 
 - 모듈 docstring, 그다음 `from __future__ import annotations`.
 - 모든 함수에 주석을 단다(`__init__` 은 `-> None`). `X | None` 과 내장 제네릭을 쓰고 `typing.Optional` / `List` / `Dict` 는 쓰지 않는다.
