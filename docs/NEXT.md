@@ -282,7 +282,7 @@
 
 ## 8. 플랫폼 · 실기기
 
-- AMD 내장 GPU 드라이버 리셋(2027-01-02 02:50 · 02:51, LiveKernelEvent 141, 덤프의 책임 모듈 amdkmdag): 시각이 WSL OpenGL 단계(Mesa d3d12 가 내장 GPU 를 고름)와 맞고 Edge 기동보다 앞선다. Linux 검증은 NVIDIA 어댑터를 지정하고, 내장 GPU 에서 GL 프레임이 수 초 멈추는 원인을 찾는다(모바일 · 저사양 GPU 결함일 수 있다)
+- AMD 내장 GPU 드라이버 리셋(2027-01-02 02:50 · 02:51, LiveKernelEvent 141, 덤프의 책임 모듈 amdkmdag): 시각이 WSL OpenGL 단계(Mesa d3d12 가 내장 GPU 를 고름)와 맞고 Edge 기동보다 앞선다. Linux 검증은 NVIDIA 어댑터를 지정하고, 내장 GPU 에서 GL 프레임이 수 초 멈추는 원인을 찾는다(모바일 · 저사양 GPU 결함일 수 있다). 사용자 결정 2027-01-02: Linux 의 GL 은 지원과 검증을 유지한다(검증은 NVIDIA 지정)
 - Web-Shipping 의 `web-package-check` · `testbed/web/dom_input.scenario.xml` 시나리오 · Dawn 시나리오 체인을 돌린다.
 - 웹에서 물 픽셀 단계의 텍스처 칸 수를 재고 물결을 읽게 한다(지금 웹은 물결을 읽지 않는다).
 - `wss://` 세션을 실제 브라우저 · 서버로 돌린다.
