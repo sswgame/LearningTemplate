@@ -131,6 +131,7 @@ namespace sw
 
     bool KartGameModeComponent::startGame()
     {
+        _arrPlayerEventCount = EnumArray<KartRaceEventType, int32>{};
         if ( followBoundCatalog( _pTrackCatalog ) == false || loadRequired( _vehicleSettings, _pVehicle ) == false )
             return false;
         const bool bItemDataBound =

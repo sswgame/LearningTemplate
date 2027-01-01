@@ -115,13 +115,8 @@ namespace sw
         _command    = Command{};
         _listEnemy.clear();
         _listHeardPosition.clear();
-        _listNewlyAwake.clear();
-        _finisherShot  = Countdown{};
-        _upgrading     = Countdown{};
-        _lineID        = hashed_string{};
-        _awakeCount    = 0;
-        _bFightSeen    = SW_FALSE;
-        _bLeverOrdered = SW_FALSE;
+        _lineID     = hashed_string{};
+        _awakeCount = 0;
         return true;
     }
 

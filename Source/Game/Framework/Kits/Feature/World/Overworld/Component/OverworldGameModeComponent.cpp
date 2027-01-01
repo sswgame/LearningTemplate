@@ -57,13 +57,7 @@ namespace sw
         , _listVillager{}
         , _mapOrigin{ 0.0f, 0.0f, 0.0f }
         , _heroPosition{ 0.0f, 0.0f, 0.0f }
-        , _talkTarget{}
-        , _pendingTarget{}
-        , _pendingTalk{ TalkRequest::None }
-        , _pendingTravel{ TravelRequest::None }
         , _tileSize{ 1.0f }
-        , _pendingWarpTile{ 0, 0 }
-        , _pendingWarpMap{}
     {
     }
 
@@ -119,19 +113,12 @@ namespace sw
             return false;
         }
 
-        _mover = OverworldTileMover{};
         _mover.setSettings( _moverSettings );
         _mover.setTileMap( &_tileMap );
         _mover.setPosition( _tileMap.getSpawnX(), _tileMap.getSpawnY() );
-        _stepFromTile  = int2{ _tileMap.getSpawnX(), _tileMap.getSpawnY() };
-        _stepElapsed   = _moverSettings._step.toSecondsFloat32();
-        _talkTarget    = GameObjectHandle{};
-        _pendingTarget = GameObjectHandle{};
-        _pendingTalk   = TalkRequest::None;
-        _pendingTravel = TravelRequest::None;
-        _pendingWarpMap.clear();
-        _shownLineCount    = 0;
-        _finishedTalkCount = 0;
+        _stepFromTile = int2{ _tileMap.getSpawnX(), _tileMap.getSpawnY() };
+        _stepElapsed  = _moverSettings._step.toSecondsFloat32();
+        _interaction  = Interaction{};
         updateHeroPosition();
         return true;
     }
@@ -236,10 +223,8 @@ namespace sw
     void OverworldGameModeComponent::onStateRestored( bool /*bRestored*/ )
     {
         // 대화 진행은 러너가 싣는다. 앞 판의 대화 상대는 버리고 러너가 다 들어온 뒤(첫 규칙 걸음) 다시 잇는다.
-        _talkTarget    = GameObjectHandle{};
-        _pendingTarget = GameObjectHandle{};
-        _pendingTalk   = TalkRequest::Relink;
-        _pendingTravel = TravelRequest::None; // 앞 판에서 받은 이동이다 — 되살린 판은 그 걸음 뒤의 자리에 있다
+        _interaction              = Interaction{}; // 앞 판에서 받은 대화 상대 · 이동이다 — 되살린 판은 그 걸음 뒤의 자리에 있다
+        _interaction._pendingTalk = TalkRequest::Relink;
         updateHeroPosition();
     }
 
@@ -289,7 +274,7 @@ namespace sw
         const bool                      bLeaving   = ( pSceneFlow != nullptr && pSceneFlow->hasPendingSceneLoad() ) || ( pWorlds != nullptr && pWorlds->isTraveling() );
         if ( bLeaving )
             return; // 맵 · 전투 씬으로 옮겨 가는 중이다 — 내려갈 씬에서 걷거나 다른 이동을 겹쳐 걸지 않는다
-        if ( _pendingTalk == TalkRequest::Relink )
+        if ( _interaction._pendingTalk == TalkRequest::Relink )
             relinkOpenTalk();
         const ControlIntent&  intent         = pHero->getIntent();
         const optional<int32> interactButton = pHero->findButton( _interactButton );
@@ -299,15 +284,15 @@ namespace sw
             // 말을 건 상호작용 잠금은 대화 중에 풀어야 대화를 닫은 직후의 다음 누름이 버려지지 않는다.
             _mover.advanceTime( frameTime );
             // 선택 화면이나 선택 제한 시간이 대화를 끝낼 수 있다 — 러너는 플러시(게임 스레드)에서만 바뀌어 여기서 읽어도 된다.
-            const DialogueRunnerComponent* const pRunner = findOn<DialogueRunnerComponent>( _talkTarget );
+            const DialogueRunnerComponent* const pRunner = findOn<DialogueRunnerComponent>( _interaction._talkTarget );
             if ( pRunner == nullptr || pRunner->isWaiting() == false )
             {
-                _talkTarget = GameObjectHandle{};
+                _interaction._talkTarget = GameObjectHandle{};
                 ++_finishedTalkCount;
                 return;
             }
             if ( intent.wasTriggered( interactButton ) )
-                _pendingTalk = TalkRequest::Advance;
+                _interaction._pendingTalk = TalkRequest::Advance;
             return;
         }
 
@@ -329,8 +314,8 @@ namespace sw
             const Villager* pVillager = findVillager( facingTile );
             if ( pVillager != nullptr )
             {
-                _pendingTalk   = TalkRequest::Start;
-                _pendingTarget = pVillager->_object;
+                _interaction._pendingTalk   = TalkRequest::Start;
+                _interaction._pendingTarget = pVillager->_object;
             }
         }
         consumeTravelRequests();
@@ -349,25 +334,25 @@ namespace sw
                 (void)placeHero( tile ); // 걸을 수 없는 도착 칸은 `placeHero` 가 알리고 주인공은 워프 칸에 남는다
                 return;
             }
-            _pendingTravel   = TravelRequest::Warp;
-            _pendingWarpMap  = std::move( mapPath );
-            _pendingWarpTile = tile;
+            _interaction._pendingTravel   = TravelRequest::Warp;
+            _interaction._pendingWarpMap  = std::move( mapPath );
+            _interaction._pendingWarpTile = tile;
             return;
         }
         if ( _mover.consumeEncounterRequest() )
-            _pendingTravel = TravelRequest::Encounter;
+            _interaction._pendingTravel = TravelRequest::Encounter;
     }
 
     void OverworldGameModeComponent::relinkOpenTalk()
     {
-        _pendingTalk = TalkRequest::None;
+        _interaction._pendingTalk = TalkRequest::None;
         for ( const Villager& villager : _listVillager )
         {
             // 러너는 플러시(게임 스레드)에서만 바뀐다 — 규칙 걸음이 읽어도 쓰는 쪽과 겹치지 않는다(주인공 의도를 읽는 것과 같다).
             const DialogueRunnerComponent* pRunner = findOn<DialogueRunnerComponent>( villager._object );
             if ( pRunner != nullptr && pRunner->isWaiting() )
             {
-                _talkTarget = villager._object;
+                _interaction._talkTarget = villager._object;
                 return;
             }
         }
@@ -394,8 +379,8 @@ namespace sw
 
     void OverworldGameModeComponent::processTravel( GameObjectManager& manager )
     {
-        const TravelRequest request = _pendingTravel;
-        _pendingTravel              = TravelRequest::None;
+        const TravelRequest request = _interaction._pendingTravel;
+        _interaction._pendingTravel = TravelRequest::None;
         switch ( request )
         {
             case TravelRequest::None:
@@ -417,8 +402,8 @@ namespace sw
 
     void OverworldGameModeComponent::travelToWarpMap()
     {
-        const string mapPath = std::move( _pendingWarpMap );
-        _pendingWarpMap.clear();
+        const string mapPath = std::move( _interaction._pendingWarpMap );
+        _interaction._pendingWarpMap.clear();
         const shared_ptr<const TileMapData> pTarget = SharedAssetCache<TileMapData>::load( mapPath ).snapshot();
         if ( pTarget == nullptr || pTarget->_scenePath.empty() )
         {
@@ -434,7 +419,7 @@ namespace sw
         // 떠나는 판의 상태를 남길지는 월드 줄이 정한다. 도착은 맵과 칸만 들고 새 씬의 오버월드가 한다(언리얼 OpenLevel 의 ?Portal= 옵션 자리).
         // 맵 경로(글)를 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
         const shared_ptr<const string>        pMapPath  = sw::make_shared<const string>( mapPath );
-        const int2                            tile      = _pendingWarpTile;
+        const int2                            tile      = _interaction._pendingWarpTile;
         const WorldSubsystem::ArrivedFunction onArrived = SW_DELEGATE_LAMBDA( WorldSubsystem::ArrivedFunction, [pMapPath, tile]( Scene* pScene )
         { arriveInScene( pScene, *pMapPath, tile ); } );
         (void)pWorlds->requestTravelToMap( pTarget->_scenePath, onArrived ); // 거절의 까닭은 월드 흐름이 남긴다 — 잠긴 문 · 겹친 요청은 오류가 아니라 영웅이 그대로 선다
@@ -457,14 +442,14 @@ namespace sw
 
     void OverworldGameModeComponent::processTalk( GameObjectManager& manager )
     {
-        const TalkRequest request = _pendingTalk;
+        const TalkRequest request = _interaction._pendingTalk;
         if ( request == TalkRequest::None || request == TalkRequest::Relink )
             return; // 다시 잇기는 규칙 걸음이 한다 — 복원 직후 플러시에서는 러너가 아직 상태를 받지 않았을 수 있다
-        _pendingTalk                       = TalkRequest::None;
-        const GameObjectHandle   target    = request == TalkRequest::Start ? _pendingTarget : _talkTarget;
+        _interaction._pendingTalk          = TalkRequest::None;
+        const GameObjectHandle   target    = request == TalkRequest::Start ? _interaction._pendingTarget : _interaction._talkTarget;
         GameObject*              pObject   = manager.resolveGameObject( target );
         DialogueRunnerComponent* pRunner   = pObject != nullptr ? pObject->getComponent<DialogueRunnerComponent>() : nullptr;
-        _pendingTarget                     = GameObjectHandle{};
+        _interaction._pendingTarget        = GameObjectHandle{};
         SpriteFlashComponent* const pFlash = pRunner == nullptr && pObject != nullptr ? pObject->getComponent<SpriteFlashComponent>() : nullptr;
         if ( pFlash != nullptr )
         {
@@ -474,7 +459,7 @@ namespace sw
         if ( pRunner == nullptr )
         {
             SW_LOG_ERROR_ID( "OverworldGameMode.VillagerTalkGoneTalk", "[Overworld] the villager to talk to is gone - the talk is closed" );
-            _talkTarget = GameObjectHandle{};
+            _interaction._talkTarget = GameObjectHandle{};
             return;
         }
         pRunner->setListener( _hero ); // 대화의 호감 조건 · 동작은 말을 거는 주인공의 것이다
@@ -488,7 +473,7 @@ namespace sw
         {
             case DialogueRunnerState::ShowingDialogue:
             {
-                _talkTarget = target;
+                _interaction._talkTarget = target;
                 ++_shownLineCount;
                 break;
             }
@@ -496,7 +481,7 @@ namespace sw
             {
                 if ( pRunner->hasChoiceView() )
                 {
-                    _talkTarget = target; // 고르기는 선택 화면이 러너에 넘기고, 끝난 대화는 규칙 걸음이 닫는다
+                    _interaction._talkTarget = target; // 고르기는 선택 화면이 러너에 넘기고, 끝난 대화는 규칙 걸음이 닫는다
                     if ( bStepped )
                         ++_shownLineCount; // 고르는 중의 상호작용 누름은 러너가 거절한다 — 새로 보인 줄이 아니다
                     break;
@@ -504,13 +489,13 @@ namespace sw
                 // 고를 수 없는 대화를 열어 두면 주인공이 멈춘다. 데이터 오류로 알리고 닫는다.
                 SW_LOG_ERROR_ID( "OverworldGameMode.VillagerAsksChoiceBut", "[Overworld] villager '%#' asks a choice, but has no Dialogue Choice Panel - the talk is closed", pObject->getName().c_str() );
                 pRunner->stopDialogue();
-                _talkTarget = GameObjectHandle{};
+                _interaction._talkTarget = GameObjectHandle{};
                 break;
             }
             case DialogueRunnerState::Idle:
             case DialogueRunnerState::Finished:
             {
-                _talkTarget = GameObjectHandle{};
+                _interaction._talkTarget = GameObjectHandle{};
                 ++_finishedTalkCount;
                 break;
             }

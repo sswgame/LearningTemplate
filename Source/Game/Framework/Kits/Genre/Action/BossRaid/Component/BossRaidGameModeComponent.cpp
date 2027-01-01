@@ -160,11 +160,6 @@ namespace sw
         , _row{ 0 }
         , _gateIndex{ 0 }
         , _command{}
-        , _localMember{ 0 }
-        , _bFollowingHost{ SW_FALSE }
-        , _bSpectator{ SW_FALSE }
-        , _bInputServed{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
@@ -199,23 +194,12 @@ namespace sw
             return false;
         _encounter = BossRaidEncounter{};
         _build.reset( *_pCatalog );
-        _row       = 0;
-        _gateIndex = 0;
-        _command   = BossRaidCommand{};
-        _hostTrack.clear();
-        _selfPose.reset();
-        _arrInputAck.fill( NetInputAck{} );
-        _localMember    = 0;
-        _bFollowingHost = SW_FALSE;
-        _bSpectator     = SW_FALSE;
-        _bInputServed   = SW_FALSE;
-
-        _sentInput        = BossRaidMemberInput{};
-        _sendTick         = 0;
-        _seenTick         = 0;
+        _row              = 0;
+        _gateIndex        = 0;
+        _command          = BossRaidCommand{};
+        _net              = NetState{};
         _remoteInputCount = 0;
         _seatTable.initialize( 1, BossRaidEncounter::kPartySize );
-        _inputPacer.reset();
         return _session.open();
     }
 
@@ -262,7 +246,7 @@ namespace sw
 
     void BossRaidGameModeComponent::moveRow( int32 step )
     {
-        const bool bOwnScreen = isPreparing() && _bFollowingHost == SW_FALSE;
+        const bool bOwnScreen = isPreparing() && _net._bFollowingHost == SW_FALSE;
         if ( bOwnScreen == false || step == 0 )
             return;
         _row = BossRaidGameModeComponentInternal::wrap( _row + step, static_cast<int32>( collectRows().size() ) );
@@ -271,7 +255,7 @@ namespace sw
     void BossRaidGameModeComponent::changeRow( int32 step )
     {
         const vector<Row> listRow    = collectRows();
-        const bool        bOwnScreen = isPreparing() && _bFollowingHost == SW_FALSE; // 호스트를 따르는 판의 준비 화면은 호스트가 고른다
+        const bool        bOwnScreen = isPreparing() && _net._bFollowingHost == SW_FALSE; // 호스트를 따르는 판의 준비 화면은 호스트가 고른다
         const bool        bEditable  = bOwnScreen && step != 0;
         const bool        bRowValid  = 0 <= _row && _row < static_cast<int32>( listRow.size() );
         if ( bEditable == false || bRowValid == false )
@@ -285,7 +269,7 @@ namespace sw
     {
         const vector<Row> listRow    = collectRows();
         const bool        bRowValid  = 0 <= _row && _row < static_cast<int32>( listRow.size() );
-        const bool        bOwnScreen = isPreparing() && _bFollowingHost == SW_FALSE;
+        const bool        bOwnScreen = isPreparing() && _net._bFollowingHost == SW_FALSE;
         if ( bOwnScreen == false || bRowValid == false )
             return;
         if ( listRow[static_cast<size_t>( _row )]._pOps->_bStartsRaid )
@@ -356,7 +340,7 @@ namespace sw
             return;
         }
         applyRemoteInputs();
-        for ( NetInputAck& ack : _arrInputAck )
+        for ( NetInputAck& ack : _net._arrInputAck )
         {
             ack.advance( frameTime ); // 준비 화면 · 쓰러진 동안에도 센다 — 클라이언트의 예측 틱도 쉬지 않는다
         }
@@ -364,7 +348,7 @@ namespace sw
         if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) == false )
             return;
         BossRaidSnapshot snapshot;
-        snapshot._tick = ++_sendTick;
+        snapshot._tick = ++_net._sendTick;
         if ( tryMakeHostSnapshot( snapshot ) )
             sendToMembers( snapshot );
     }
@@ -410,28 +394,28 @@ namespace sw
     void BossRaidGameModeComponent::followHost( const BossRaidSnapshot& snapshot, GameSeconds frameTime )
     {
         // 같은 차례는 한 번만 덮는다. 거절된 판(`applyHostSnapshot` 이 경고를 남긴다)도 그 차례는 다시 읽지 않는다. 형식이 다른 빌드의 판은 세션이 읽지 않아 여기 오지 않는다
-        if ( snapshot._tick != _seenTick )
+        if ( snapshot._tick != _net._seenTick )
         {
-            _seenTick = snapshot._tick;
+            _net._seenTick = snapshot._tick;
             (void)applyHostSnapshot( snapshot, _netSendInterval );
         }
         followServerClock();
-        _inputPacer.advance( frameTime );
+        _net._inputPacer.advance( frameTime );
         sendChangedInput();
-        predictLocalMember( frameTime, _sentInput ); // 보낸 값으로 걷는다 — 아직 보내지 않은 조작으로 앞서 가면 호스트와 어긋난다
+        predictLocalMember( frameTime, _net._sentInput ); // 보낸 값으로 걷는다 — 아직 보내지 않은 조작으로 앞서 가면 호스트와 어긋난다
     }
 
     void BossRaidGameModeComponent::sendChangedInput()
     {
         // 쉬다가 처음 누른 조작은 그 걸음에 바로 나간다
         const BossRaidMemberInput input = makeMemberInput();
-        if ( _inputPacer.isDue( input.hasPress() || input.isSameAs( _sentInput ) == false ) == false )
+        if ( _net._inputPacer.isDue( input.hasPress() || input.isSameAs( _net._sentInput ) == false ) == false )
             return;
         if ( _session.sendInput( input ) == false )
             return; // 신뢰 창이 찼다 — 누름을 든 채 다음 걸음에 다시 올린다
         clearMemberPresses();
-        _sentInput = input;
-        _inputPacer.markSent();
+        _net._sentInput = input;
+        _net._inputPacer.markSent();
     }
 
     void BossRaidGameModeComponent::updateEncounter( GameSeconds frameTime )
@@ -458,7 +442,7 @@ namespace sw
         {
             SW_LOG_INFO_ID( "BossRaid.Result", "[BossRaid] %#", LocalizedText::resolveNow( findResultLine() ).c_str() );
             // 호스트가 연 관문에 따라 들어온 사람도 제 입장 조건이 되어야 이번 주 보상을 받는다(혼자 하는 판은 출정에서 이미 봤다)
-            const bool bFoughtClear = stage == BossRaidPhase::Cleared && _bSpectator == SW_FALSE;
+            const bool bFoughtClear = stage == BossRaidPhase::Cleared && _net._bSpectator == SW_FALSE;
             const bool bRewarded    = bFoughtClear && _progress.getEntry( *_pCatalog, _gateIndex ) == BossRaidEntryResult::Open;
             if ( bRewarded && _progress.settleClear( *_pCatalog, _gateIndex ) )
                 saveProgress();
@@ -499,7 +483,7 @@ namespace sw
     vector<uint32> BossRaidGameModeComponent::makeInputAcks() const
     {
         vector<uint32> listAck;
-        for ( const NetInputAck& ack : _arrInputAck )
+        for ( const NetInputAck& ack : _net._arrInputAck )
         {
             listAck.push_back( ack.computeTick() );
         }
@@ -511,7 +495,7 @@ namespace sw
         if ( isStarted() == false )
             return false;
         // 끝나는 걸음을 함께 본 판만 치른다 — 준비 화면이나 처음 받은 판은 견줄 앞 걸음이 없다
-        const bool          bFought      = _bFollowingHost == SW_TRUE && isEncounterOpen();
+        const bool          bFought      = _net._bFollowingHost == SW_TRUE && isEncounterOpen();
         const BossRaidPhase before       = _encounter.getPhase();
         const int32         counterCount = _encounter.getCounterCount();
         const int32         staggerCount = _encounter.getStaggerCount();
@@ -527,33 +511,33 @@ namespace sw
             return false;
         }
         setPreparing( snapshot._bPreparing == SW_TRUE );
-        const bool bSeated = 0 <= snapshot._localMember && snapshot._localMember < BossRaidEncounter::kPartySize;
-        _localMember       = bSeated ? snapshot._localMember : 0; // 자리가 없으면 호스트의 자리를 구경한다
-        _bSpectator        = bSeated ? SW_FALSE : SW_TRUE;
-        _bFollowingHost    = SW_TRUE;
+        const bool bSeated   = 0 <= snapshot._localMember && snapshot._localMember < BossRaidEncounter::kPartySize;
+        _net._localMember    = bSeated ? snapshot._localMember : 0; // 자리가 없으면 호스트의 자리를 구경한다
+        _net._bSpectator     = bSeated ? SW_FALSE : SW_TRUE;
+        _net._bFollowingHost = SW_TRUE;
         if ( isPreparing() )
         {
-            _hostTrack.clear(); // 다음 관문의 자리를 지난 판에서 이어 그리지 않는다
+            _net._hostTrack.clear(); // 다음 관문의 자리를 지난 판에서 이어 그리지 않는다
         }
-        else if ( _hostTrack.beginSample( snapshot._serverTick, sendInterval ) )
+        else if ( _net._hostTrack.beginSample( snapshot._serverTick, sendInterval ) )
         {
             const vector<BossRaidMember>& listMember = _encounter.getMembers();
             for ( size_t index = 0; index < listMember.size(); ++index )
             {
                 const BossRaidMember&   member   = listMember[index];
                 const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )];
-                _hostTrack.observe( index, float3{ member._position._x, 0.0f, member._position._y }, 0.0f, classDef._speed );
+                _net._hostTrack.observe( index, float3{ member._position._x, 0.0f, member._position._y }, 0.0f, classDef._speed );
             }
             const float2& boss   = _encounter.getBossPosition();
             const float2& facing = _encounter.getBossFacing();
-            _hostTrack.observe( BossRaidGameModeComponentInternal::kBossSlot, float3::fromHorizontal( boss ), OrientationUtil::computeYaw( float3::fromHorizontal( facing ) ), BossRaidEncounter::kBossSpeed );
-            const size_t local    = static_cast<size_t>( _localMember );
+            _net._hostTrack.observe( BossRaidGameModeComponentInternal::kBossSlot, float3::fromHorizontal( boss ), OrientationUtil::computeYaw( float3::fromHorizontal( facing ) ), BossRaidEncounter::kBossSpeed );
+            const size_t local    = static_cast<size_t>( _net._localMember );
             const uint32 inputAck = bSeated ? snapshot._inputAck : 0u;
-            _bInputServed         = inputAck != 0 ? SW_TRUE : SW_FALSE;
+            _net._bInputServed    = inputAck != 0 ? SW_TRUE : SW_FALSE;
             const auto walk       = [this]( const float2& position, const float2& move, float32 seconds )
-            { return _encounter.computeMove( _localMember, position, move, seconds ); };
+            { return _encounter.computeMove( _net._localMember, position, move, seconds ); };
             if ( inputAck != 0 )
-                (void)_selfPose.reconcile( inputAck, listMember[local]._position, walk );
+                (void)_net._selfPose.reconcile( inputAck, listMember[local]._position, walk );
         }
         const bool bFighting = isEncounterOpen() && isMatchEnded() == false;
         if ( bFought && bFighting )
@@ -565,46 +549,46 @@ namespace sw
     {
         SceneNetContextSubsystem& link = getOwner().getMutableManager()->getSubsystem<SceneNetContextSubsystem>();
         if ( link.isBound() )
-            _hostTrack.follow( link.getServerClock() );
+            _net._hostTrack.follow( link.getServerClock() );
     }
 
     void BossRaidGameModeComponent::predictLocalMember( GameSeconds frameTime, const BossRaidMemberInput& sent )
     {
         if ( isMatchEnded() )
-            _selfPose.clearPrediction(); // 이 프레임이 마지막이다 — 녹이다 만 보정이 결과 화면에 굳지 않는다
+            _net._selfPose.clearPrediction(); // 이 프레임이 마지막이다 — 녹이다 만 보정이 결과 화면에 굳지 않는다
         // 호스트가 내 입력을 받기 전과 자동 플레이 중에는 동료 판단이 그 자리를 몬다
         const bool   bOpen    = isEncounterOpen();
-        const bool   bDriving = _bInputServed == SW_TRUE && sent._bAutoPlay == SW_FALSE && _bSpectator == SW_FALSE;
-        const bool   bPredict = bOpen && bDriving && isMatchEnded() == false && _encounter.canMove( _localMember );
-        const float2 served   = bOpen ? _encounter.getMembers()[static_cast<size_t>( _localMember )]._position : float2{ 0.0f, 0.0f };
-        const float2 tracked  = bOpen ? computeTrackedMemberPosition( _localMember ) : served;
+        const bool   bDriving = _net._bInputServed == SW_TRUE && sent._bAutoPlay == SW_FALSE && _net._bSpectator == SW_FALSE;
+        const bool   bPredict = bOpen && bDriving && isMatchEnded() == false && _encounter.canMove( _net._localMember );
+        const float2 served   = bOpen ? _encounter.getMembers()[static_cast<size_t>( _net._localMember )]._position : float2{ 0.0f, 0.0f };
+        const float2 tracked  = bOpen ? computeTrackedMemberPosition( _net._localMember ) : served;
         const auto   walk     = [this]( const float2& position, const float2& move, float32 seconds )
-        { return _encounter.computeMove( _localMember, position, move, seconds ); };
-        _selfPose.update( frameTime, bPredict, tracked, served, sent.computeMove(), walk );
+        { return _encounter.computeMove( _net._localMember, position, move, seconds ); };
+        _net._selfPose.update( frameTime, bPredict, tracked, served, sent.computeMove(), walk );
     }
 
     float2 BossRaidGameModeComponent::computeShownMemberPosition( int32 index ) const
     {
         const float2 tracked = computeTrackedMemberPosition( index );
-        const bool   bSelf   = _bFollowingHost == SW_TRUE && index == _localMember;
-        return bSelf ? _selfPose.computeShown( tracked ) : tracked;
+        const bool   bSelf   = _net._bFollowingHost == SW_TRUE && index == _net._localMember;
+        return bSelf ? _net._selfPose.computeShown( tracked ) : tracked;
     }
 
     float2 BossRaidGameModeComponent::computeTrackedMemberPosition( int32 index ) const
     {
-        const optional<NetPoseTrack::TrackPose> pose = _hostTrack.findPose( static_cast<size_t>( index ) );
+        const optional<NetPoseTrack::TrackPose> pose = _net._hostTrack.findPose( static_cast<size_t>( index ) );
         return pose.has_value() ? float2{ pose->_position._x, pose->_position._z } : _encounter.getMembers()[static_cast<size_t>( index )]._position;
     }
 
     float2 BossRaidGameModeComponent::computeShownBossPosition() const
     {
-        const optional<NetPoseTrack::TrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
+        const optional<NetPoseTrack::TrackPose> pose = _net._hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
         return pose.has_value() ? float2{ pose->_position._x, pose->_position._z } : _encounter.getBossPosition();
     }
 
     float2 BossRaidGameModeComponent::computeShownBossFacing() const
     {
-        const optional<NetPoseTrack::TrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
+        const optional<NetPoseTrack::TrackPose> pose = _net._hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
         return pose.has_value() ? OrientationUtil::computeForwardXZ( pose->_yaw ) : _encounter.getBossFacing();
     }
 
@@ -623,14 +607,14 @@ namespace sw
         command._bIdentity = input._bIdentity == SW_TRUE;
         command._bSummon   = input._bSummon == SW_TRUE;
         if ( _encounter.commandMember( memberIndex, command ) ) // 0 번 · 범위 밖은 받지 않는다
-            _arrInputAck[static_cast<size_t>( memberIndex )].receive( input._tick );
+            _net._arrInputAck[static_cast<size_t>( memberIndex )].receive( input._tick );
     }
 
     void BossRaidGameModeComponent::releaseMember( int32 memberIndex )
     {
         _encounter.releaseMember( memberIndex );
         if ( 0 <= memberIndex && memberIndex < BossRaidEncounter::kPartySize )
-            _arrInputAck[static_cast<size_t>( memberIndex )].reset();
+            _net._arrInputAck[static_cast<size_t>( memberIndex )].reset();
     }
 
     BossRaidMemberInput BossRaidGameModeComponent::makeMemberInput() const
@@ -639,7 +623,7 @@ namespace sw
         const bool          bSkill = 0 <= _command._skillSlot && _command._skillSlot < BossRaidMemberInput::kMaxSkill;
         const bool          bItem  = 0 <= _command._itemSlot && _command._itemSlot < BossRaidMemberInput::kMaxItem;
         BossRaidMemberInput input;
-        input._tick      = _selfPose.getTick();
+        input._tick      = _net._selfPose.getTick();
         input._moveX     = move._x;
         input._moveY     = move._y;
         input._skill     = bSkill ? static_cast<uint8>( _command._skillSlot + 1 ) : uint8{ 0 };

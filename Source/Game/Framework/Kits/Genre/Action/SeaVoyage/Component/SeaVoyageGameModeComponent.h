@@ -64,17 +64,17 @@ namespace sw
         /** @brief 걷기 · 조타 입력(길이 1 이하)입니다. 다음 갱신까지 유지합니다. @p helm 은 x 키, y 추력입니다. */
         void setMoveInput( const float2& walk, const float2& helm )
         {
-            _walk = walk;
-            _helm = helm;
+            _local._walk = walk;
+            _local._helm = helm;
         }
         /** @brief 이번 걸음에 할 일을 겁니다. 다음 갱신이 쓰고 지웁니다. */
-        void requestAttack() { _orders._bAttack = SW_TRUE; }
-        void requestFire() { _orders._bFire = SW_TRUE; }
-        void requestDock() { _orders._bDock = SW_TRUE; }
-        void requestDive() { _orders._bDive = SW_TRUE; }
-        void requestFish() { _orders._bFish = SW_TRUE; }
-        void requestUpgrade() { _orders._bUpgrade = SW_TRUE; }
-        void toggleAnchor() { _bAnchorToggled = SW_TRUE; }
+        void requestAttack() { _local._orders._bAttack = SW_TRUE; }
+        void requestFire() { _local._orders._bFire = SW_TRUE; }
+        void requestDock() { _local._orders._bDock = SW_TRUE; }
+        void requestDive() { _local._orders._bDive = SW_TRUE; }
+        void requestFish() { _local._orders._bFish = SW_TRUE; }
+        void requestUpgrade() { _local._orders._bUpgrade = SW_TRUE; }
+        void toggleAnchor() { _local._bAnchorToggled = SW_TRUE; }
         /** @brief 돛 활대를 @p delta 만큼 더 풉니다(0..1 안). */
         void adjustSailTrim( float32 delta );
 
@@ -90,7 +90,7 @@ namespace sw
         SeaFighter makeShownBoarder( size_t index ) const;
         float32    computeShownDiveDepth() const;
         /** @brief 포탄 @p ball 이 난 시간(초)입니다. 궤적이 정해져 있어 받은 시각에서 서버 시계만큼 이어 갑니다. 나는 시간을 넘을 수 있습니다. */
-        float32 computeShownBallTime( const SeaBall& ball ) const { return ball._time + _hostTrack.getSecondsSinceSample(); }
+        float32 computeShownBallTime( const SeaBall& ball ) const { return ball._time + _local._hostTrack.getSecondsSinceSample(); }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -149,27 +149,31 @@ namespace sw
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two ship states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
 
+        /** @brief 이 프로세스만 드는 판 값(모은 입력 · 넷 예측)입니다. 싣지 않으며 `startGame` 이 통째로 새로 둔다 — 칸을 더해도 초기화가 빠지지 않는다. */
+        struct LocalState
+        {
+            NetPoseTrack     _hostTrack{}; ///< 클라이언트: 호스트가 보낸 배 · 사람 자세
+            float2           _walk{};
+            float2           _helm{};
+            SeaVoyageCommand _orders{};                                          ///< 입력이 건 요청. 다음 갱신이 쓰고 비운다
+            int32            _predictedDeck{ SeaVoyageSimulation::kPlayerShip }; ///< 클라이언트: `_selfPose` 의 좌표가 놓인 갑판
+            SeaCrewRoster    _crewRoster{};                                      ///< 호스트: 조작을 보낸 원격 선원
+            NetSelfPose      _selfPose{};                                        ///< 클라이언트: 내가 걷는 플레이어의 예측 자리(갑판 로컬)
+            SeaFighter       _predictedPlayer{};                                 ///< 클라이언트: 예측하는 동안의 속도 · 방향. 자리는 `_selfPose` 가 든다
+            float32          _trimDelta{ 0.0f };                                 ///< 지난 `clearCrewRequests` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
+            SeaCrewInput     _sentInput{};                                       ///< 클라이언트: 마지막으로 올린 조작
+            MatchInputPacer  _inputPacer{};                                      ///< 클라이언트: 조작을 올릴 때
+            uint32           _sendTick{ 0 };                                     ///< 보낸 스냅샷의 걸음 번호
+            uint8            _bAnchorToggled{ SW_FALSE };
+            uint8            _bInputServed{ SW_FALSE };  ///< 클라이언트: 호스트가 내 조작을 받았다(마지막 표본)
+            uint8            _bOtherWalking{ SW_FALSE }; ///< 클라이언트: 남의 걷기가 플레이어를 움직인다(마지막 표본). 예측할 수 없어 표본을 따른다
+        };
+
         BoundAssetRef<SeaVoyageCatalog> _pCatalog;
         PROPERTY( RuntimeState )
         SeaVoyageSimulation _simulation{}; ///< 판 상태. 카탈로그에서 묶은 것은 싣지 않아 읽은 뒤 `acceptReadState` 로 맞춘다(`serializeGameState`)
         PROPERTY( NoSave )
-        NetPoseTrack _hostTrack{}; ///< 클라이언트: 호스트가 보낸 배 · 사람 자세
-        PROPERTY( NoSave )
-        float2 _walk{};
-        PROPERTY( NoSave )
-        float2 _helm{};
-        PROPERTY( NoSave )
-        SeaVoyageCommand _orders{}; ///< 입력이 건 요청. 다음 갱신이 쓰고 비운다
-        PROPERTY( NoSave )
-        int32 _predictedDeck{ SeaVoyageSimulation::kPlayerShip }; ///< 클라이언트: `_selfPose` 의 좌표가 놓인 갑판
-        PROPERTY( NoSave )
-        SeaCrewRoster _crewRoster{}; ///< 호스트: 조작을 보낸 원격 선원
-        PROPERTY( NoSave )
-        NetSelfPose _selfPose{}; ///< 클라이언트: 내가 걷는 플레이어의 예측 자리(갑판 로컬)
-        PROPERTY( NoSave )
-        SeaFighter _predictedPlayer{}; ///< 클라이언트: 예측하는 동안의 속도 · 방향. 자리는 `_selfPose` 가 든다
-        PROPERTY( NoSave )
-        float32 _trimDelta{ 0.0f }; ///< 지난 `clearCrewRequests` 뒤 이쪽이 돌린 돛(클라이언트가 올린다)
+        LocalState _local{};
         PROPERTY( RuntimeState )
         float32 _sailTrim{ 0.5f };
         PROPERTY( NoSave )
@@ -178,19 +182,7 @@ namespace sw
         vector<MatchReceivedInput<SeaCrewInput>> _listCrewInput{}; ///< 서버: 이번 걸음에 꺼낸 선원 조작
         PROPERTY( NoSave )
         vector<int32> _listConnection{}; ///< 서버: 이번 상태를 받을 연결
-        PROPERTY( NoSave )
-        SeaCrewInput _sentInput{}; ///< 클라이언트: 마지막으로 올린 조작
-        PROPERTY( NoSave )
-        MatchInputPacer _inputPacer{}; ///< 클라이언트: 조작을 올릴 때
-        PROPERTY( NoSave )
-        uint32 _sendTick{ 0 }; ///< 보낸 스냅샷의 걸음 번호. 세션과 함께 `startGame` 이 다시 센다
-        PROPERTY( NoSave )
-        uint8 _bAnchorToggled : 1;
         PROPERTY( RuntimeState )
         uint8 _bAnchored : 1; ///< 닻을 내렸다. 걸음마다 규칙에 넘기므로 싣는다
-        PROPERTY( NoSave )
-        uint8 _bInputServed : 1; ///< 클라이언트: 호스트가 내 조작을 받았다(마지막 표본)
-        PROPERTY( NoSave )
-        uint8 _bOtherWalking : 1; ///< 클라이언트: 남의 걷기가 플레이어를 움직인다(마지막 표본). 예측할 수 없어 표본을 따른다
     };
 } // namespace sw

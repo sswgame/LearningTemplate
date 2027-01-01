@@ -121,7 +121,6 @@ namespace sw
         _timestep = FixedTimestep{ _rules._fixedStep, constant::time::kDefaultMaxFrameSeconds };
         _random   = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, kBotSalt ) );
         _listAIState.assign( static_cast<size_t>( requireSimulation().getPilotCount() ), MechArenaAIState{} );
-        _command = MechInput{};
         return _session.open();
     }
 

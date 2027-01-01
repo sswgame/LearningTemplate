@@ -561,6 +561,7 @@ namespace sw
     bool JRPGGameModeComponent::startGame()
     {
         _run.reset(); // 열지 못하면 열리지 않은 판으로 남는다
+        _message.clear();
         const bool bCatalogsBound = followBoundCatalog( _pCatalog ) && followBoundCatalog( _pItemCatalog );
         // 상성표보다 씬 데이터를 먼저 본다 — 영웅 · 보스 · 지역이 빈 판은 그 까닭으로 알린다
         const bool bSetupValid = bCatalogsBound && validateSetup();
@@ -584,8 +585,6 @@ namespace sw
         if ( openProgress() == false )
             return false;
         _judge.setWindows( _listTimingWindow );
-        _wallet.clear();
-        _runFieldGold = 0;
         if ( _startGold > 0 )
             _wallet.add( _pCatalog->getCurrency(), _startGold );
         _run.emplace( std::move( *party ), JRPGRandomEncounter{ *_pCatalog, getSeed() }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, getSeed() } );

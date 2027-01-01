@@ -90,12 +90,7 @@ namespace sw
         if ( _setup.initializeMatch( opened ) == false )
             return false;
         _match.emplace( std::move( opened ) );
-        _timestep.reset();
-        _random = DeterministicRandom32( getSeed() );
-        for ( FightingAIState& hand : _arrAIState )
-        {
-            hand = FightingAIState{};
-        }
+        _random           = DeterministicRandom32( getSeed() );
         _queuedButtons    = 0;
         _commandDirection = FightingGameModeComponentInternal::kNeutral;
         return true;

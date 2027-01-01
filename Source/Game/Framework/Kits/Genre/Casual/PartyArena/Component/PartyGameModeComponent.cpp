@@ -71,7 +71,6 @@ namespace sw
         _series.emplace( std::move( *series ) );
         _arena = std::move( arena );
         _arena.start();
-        _phaseTimer.clear();
         _playerHitCount      = 0;
         _arrPlayerEventCount = EnumArray<TrampolineEventType, int32>{};
         return true;

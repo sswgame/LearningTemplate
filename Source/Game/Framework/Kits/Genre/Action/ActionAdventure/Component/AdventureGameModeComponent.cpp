@@ -113,27 +113,6 @@ namespace sw
         if ( _campaign.initialize( _vitalsSettings, _startRegion.key() ) == false )
             return false;
         placePlayer( pStart->_respawn );
-        _orbReward           = AdventureOrbReward::HeartContainer;
-        _commandMove         = float2{ 0.0f, 0.0f };
-        _facing              = FacingDirection::Right;
-        _currentRegion       = hashed_string{};
-        _pendingEncounter    = hashed_string{};
-        _encounterRegion     = hashed_string{};
-        _fallCount           = 0;
-        _openedTreasureCount = 0;
-        _dishEffect          = hashed_string{};
-        _dishTier            = 0;
-        _dishRemaining.clear();
-        _bUseQueued           = SW_FALSE;
-        _bCookQueued          = SW_FALSE;
-        _bTorchQueued         = SW_FALSE;
-        _bPowerNextQueued     = SW_FALSE;
-        _bPowerUseQueued      = SW_FALSE;
-        _bStowQueued          = SW_FALSE;
-        _bSwapOrbRewardQueued = SW_FALSE;
-        _bSprintHeld          = SW_FALSE;
-        _bSenseHeld           = SW_FALSE;
-        _shadowWorld          = AdventureShadowWorld{};
         _relicState.reset( *_pRegions, _relicRules );
         return restartVillagers();
     }

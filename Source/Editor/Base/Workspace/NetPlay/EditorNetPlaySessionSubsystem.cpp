@@ -303,9 +303,11 @@ namespace sw::editor
         _pendingPlayParams    = EditorNetPlayParams{};
         _bMergedTraceUnopened = SW_FALSE;
         _mergedTracePath      = {};
-        _pRemoteInspector     = make_unique<EditorRemoteInspector>();
-        _pProfilerHistory     = make_unique<EditorNetProfilerHistory>();
-        _pStateHashCompare    = make_unique<EditorStateHashComparer>();
+        _listLogLine.clear(); // 앞 단계 세션의 로그 창 줄
+        ++_logSerial;
+        _pRemoteInspector  = make_unique<EditorRemoteInspector>();
+        _pProfilerHistory  = make_unique<EditorNetProfilerHistory>();
+        _pStateHashCompare = make_unique<EditorStateHashComparer>();
     }
 
     AbsolutePath EditorNetPlaySessionSubsystem::takeUnopenedMergedTrace()

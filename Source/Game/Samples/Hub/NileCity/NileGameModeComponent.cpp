@@ -190,7 +190,6 @@ namespace sw
         }
         if ( _clock.initialize( makeClockSettings() ) == false )
             return false; // 범위 밖(달 길이 `_monthLength` 등)은 시계가 오류를 남겼다
-        _wallet.clear();
         _wallet.add( findCatalog()->getRules()._currency, getStartingMoney() );
         const shared_ptr<const TileMapData> pTileMap = _tileMapPath.load().snapshot();
         if ( pTileMap == nullptr )

@@ -130,27 +130,9 @@ namespace sw
 
     void AdventureRelicState::reset( const AdventureRegionCatalog& regions, const AdventureRelicRules& rules )
     {
+        *this = AdventureRelicState{}; // 칸을 하나씩 적으면 새 칸이 빠진다
         placeProps( regions );
-        _stasisRemaining.clear();
-        _surfRemaining.clear();
-        _clock         = 0.0f;
-        _trailElapsed  = 0.0f;
-        _rewindElapsed = 0.0f;
-        _strikeElapsed = 0.0f;
-        _day           = 0;
-        _loopCount     = 0;
-        _pillarSerial  = 0;
-        _surfCharges   = rules._surfCharges;
-        _power         = AdventurePower::Magnet;
-        _song          = AdventureSong::Dusk;
-        _mask          = AdventureMask::None;
-        _bCopied       = SW_FALSE;
-        _bFused        = SW_FALSE;
-        _bStorm        = SW_FALSE;
-        _bStowed       = SW_FALSE;
-        _bSparking     = SW_FALSE;
-        _racePlate     = hashed_string{};
-        _raceRemaining.clear();
+        _surfCharges = rules._surfCharges;
     }
 
     void AdventureRelicState::cyclePower()

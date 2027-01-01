@@ -42,6 +42,24 @@ namespace sw::editor
         /** @brief 계정 id 칸의 진법입니다(64 비트 id 의 16 진 글, 자릿수는 `ServiceKeyUtil::kHexWidth`). */
         static constexpr int32 kHexBase = 16;
 
+        /** @brief 제공자에게서 받아 보관하는 상태입니다. 새 편집기로 되돌릴 때 통째로 비운다 — 칸을 더해도 비우기가 빠지지 않는다. */
+        struct Session
+        {
+            AdminReply         _lookup{};
+            AdminReply         _lookupAudit{};
+            AdminReply         _reports{};
+            AdminReply         _liveEvents{};
+            AdminReply         _rollback{};
+            AdminRequest       _rollbackRequest{}; ///< 마지막으로 미리 본 조건. 적용은 같은 조건과 요약을 보낸다
+            string             _statusLine{};
+            AdminServiceResult _lastResult{ AdminResult::Ok };
+            AccountID          _lookupAccountID{ kInvalidAccountID };
+            int32              _completedCount{ 0 };
+            int32              _pendingCount{ 0 };
+            uint16             _lastMethod{ 0 };
+            bool               _bHasLookup{ false };
+        };
+
         void resetToFreshEditor() override;
 
         AdminToolSubsystem();
@@ -99,7 +117,7 @@ namespace sw::editor
         /** @brief 라이브 이벤트 목록의 다음 쪽을 읽습니다. 다음 쪽이 없으면 보내지 않습니다. */
         void requestLiveEventsNextPage();
         /** @brief 라이브 이벤트 목록에 다음 쪽이 있는지입니다. */
-        bool hasMoreLiveEvents() const { return _liveEvents._nextCursor.empty() == false; }
+        bool hasMoreLiveEvents() const { return _session._liveEvents._nextCursor.empty() == false; }
         /** @brief 라이브 이벤트 정의(JSON) 하나를 올리거나 덮어씁니다. 성공하면 목록을 다시 읽습니다. */
         void requestSetLiveEvent( string_view definitionJSON, string_view memo );
         void requestRemoveLiveEvent( string_view eventID, string_view memo );
@@ -113,14 +131,14 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 결과
         // ------------------------------------------------------------------------------
-        bool                              hasLookup() const { return _bHasLookup; }
-        const AdminReply&                 getLookup() const { return _lookup; }
-        const vector<ServiceAuditEntry>&  getAuditRows() const { return _lookupAudit._listAudit; }
-        const vector<ServiceReport>&      getReports() const { return _reports._listReport; }
-        const vector<AdminLiveEventView>& getLiveEvents() const { return _liveEvents._listLiveEvent; }
-        const AdminReply&                 getRollback() const { return _rollback; }
-        const AdminServiceResult&         getLastResult() const { return _lastResult; }
-        const string&                     getStatusLine() const { return _statusLine; }
+        bool                              hasLookup() const { return _session._bHasLookup; }
+        const AdminReply&                 getLookup() const { return _session._lookup; }
+        const vector<ServiceAuditEntry>&  getAuditRows() const { return _session._lookupAudit._listAudit; }
+        const vector<ServiceReport>&      getReports() const { return _session._reports._listReport; }
+        const vector<AdminLiveEventView>& getLiveEvents() const { return _session._liveEvents._listLiveEvent; }
+        const AdminReply&                 getRollback() const { return _session._rollback; }
+        const AdminServiceResult&         getLastResult() const { return _session._lastResult; }
+        const string&                     getStatusLine() const { return _session._statusLine; }
 
         // ------------------------------------------------------------------------------
         // 4) 입력 칸 해석 · 표시 글 · 기간 계산(화면 없이 테스트하는 규칙)
@@ -186,22 +204,7 @@ namespace sw::editor
         AdminClientProvider    _live;
         IAdminCommandProvider* _pActive;
         AdminToolConnection    _connection;
-        AdminReply             _lookup;
-        AdminReply             _lookupAudit;
-        AdminReply             _reports;
-        AdminReply             _liveEvents;
-        AdminReply             _rollback;
-        AdminRequest           _rollbackRequest; ///< 마지막으로 미리 본 조건. 적용은 같은 조건과 요약을 보낸다
-        string                 _statusLine;
         PROPERTY( NoSave )
-        int32 _completedCount;
-        PROPERTY( NoSave )
-        int32 _pendingCount;
-        PROPERTY( NoSave )
-        AccountID          _lookupAccountID;
-        AdminServiceResult _lastResult;
-        PROPERTY( NoSave )
-        uint16 _lastMethod;
-        uint8  _bHasLookup : 1;
+        Session _session;
     };
 } // namespace sw::editor

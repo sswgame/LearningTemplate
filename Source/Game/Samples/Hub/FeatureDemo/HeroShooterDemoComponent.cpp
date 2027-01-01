@@ -44,7 +44,6 @@ namespace sw
             SW_LOG_ERROR_ID( "FeatureDemo.HeroShooterNoHeroes", "Hero shooter demo needs at least one hero in the roster rules" );
             return false;
         }
-        _roster.clear();
         for ( int32 seatIndex = 0; seatIndex < _seatCount; ++seatIndex )
         {
             _roster.addSeat( 0 );
@@ -68,8 +67,6 @@ namespace sw
         if ( _bossHealth.initialize( _bossHealthRules ) == false )
             return false; // 까닭은 `HealthStateMachine` 이 남긴다
         _bossStrike.reset( _bossStrikeRules );
-        _executionCount = 0;
-        _listSeatLife.clear();
         for ( int32 seatIndex = 0; seatIndex < _roster.getSeatCount(); ++seatIndex )
         {
             HeroSeatLife life;

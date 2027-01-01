@@ -359,6 +359,12 @@ namespace sw
     bool CommerceDemoComponent::startGame()
     {
         _shop.reset(); // 시작이 실패하면 가게가 없는 채로 둔다
+        // 앞 판의 배달 · 결과 글 · 창구. 이어 하는 판은 뒤에 읽는 상태가 넣는다.
+        _contract     = DeliveryContract{};
+        _lastResult   = hashed_string{};
+        _counterType  = hashed_string{};
+        _counterPlace = hashed_string{};
+        _listCounterRow.clear();
         const bool bCatalogsBound = loadRequired( _shopsPath, _pShops ) && followBoundCatalog( _pItemCatalog ) && loadRequired( _boxLootPath, _pBoxLoot );
         if ( bCatalogsBound == false )
             return false;
@@ -386,10 +392,8 @@ namespace sw
         _auction     = makeAuction();
         _guild       = makeGuild();
         _basket.emplace( _shopID );
-        _wallet.clear();
         if ( _startingGold > 0 )
             _wallet.add( _currency, _startingGold );
-        _npcWallet.clear();
         if ( _npcStartingGold > 0 )
             _npcWallet.add( _currency, _npcStartingGold );
         _bShelvesDirty = SW_TRUE;

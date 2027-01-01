@@ -142,6 +142,8 @@ namespace sw
         int32 getChapterIndex() const { return _chapterIndex; }
 
     private:
+        /** @brief 이번 판에서만 드는 것(축복 · 음식 · 가면 · 배부름)을 버립니다. 판을 여는 곳과 쓰러지는 곳이 함께 씁니다. */
+        void dropRunGains();
         void startRun( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
         /** @brief 준비 단계를 폅니다. 아직 구하지 못한 NPC 의 시설이 파는 강화는 선택지에 없습니다. */
         void openPreparePhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );

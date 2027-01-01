@@ -5,6 +5,7 @@
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBlockerComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
@@ -54,6 +55,26 @@ SW_TEST_CASE( ShooterGameModeStateTest, RestoredPlayerViewIsTheWrittenOne )
     SW_EXPECT_TRUE( restored._feet._value == writtenFeet );
     SW_EXPECT_TRUE( restored._bAlive == SW_TRUE );
     SW_EXPECT_TRUE( restored._object == world._pPlayer->getHandle() );
+}
+
+/** @brief [ShooterGameModeStateTest] 판을 다시 열면 지난 판이 결과로 정해 둔 처치 수를 버린다 — 남으면 다시 연 판의 결과가 지난 처치 수를 낸다 */
+SW_TEST_CASE( ShooterGameModeStateTest, RestartForgetsTheResultKillCount )
+{
+    SW_EXPECT_LOG( "ShooterPlayer.NoWeaponCatalogGameService" ); // 무기 표 · 효과 프리팹이 없다(에셋 없는 테스트)
+    SW_EXPECT_LOG( "PrefabPool.PrefabPoolCannotSpawn" );
+    ShooterServerTestWorld world{ ShooterServerTestWorld::WeaponTable::Absent };
+    game::ScopedGameScope  scopedScope( world._scope );
+    world._manager.beginPlay();
+    GameObject* const               pGameModeObject = world._manager.findGameObjectByName( hashed_string( "GameMode" ) );
+    ShooterGameModeComponent* const pGameMode       = pGameModeObject != nullptr ? pGameModeObject->getComponent<ShooterGameModeComponent>() : nullptr;
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    pGameMode->setResultKillCount( 7 );
+    world._manager.endPlay();
+    world._manager.beginPlay();
+    vector<MinigameResultValue> listValue;
+    pGameMode->collectExtraResult( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );
+    SW_EXPECT_EQUAL( int64{ 0 }, listValue[0]._amount );
 }
 
 /** @brief [ShooterGameModeStateTest] 한 프레임에 막는 소품 하나가 꺼지고 하나가 켜져 수가 같아도 감독은 상자를 다시 모은다 */

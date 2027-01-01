@@ -49,7 +49,6 @@ namespace sw
             SW_LOG_ERROR_ID( "LaneBattle.BadDraft", "[LaneBattle] the draft rules or champion pool of '%#' cannot open a match", _dataPath.path() );
             return false;
         }
-        _timestep.reset();
         return applyPlayerBot() && _session.open( _match );
     }
 

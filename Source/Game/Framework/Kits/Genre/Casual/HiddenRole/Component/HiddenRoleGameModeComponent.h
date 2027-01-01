@@ -60,7 +60,7 @@ namespace sw
         /** @brief 대기 화면에서 @p preferred 역할로 판을 엽니다. */
         [[nodiscard]] bool choose( HiddenRoleRole preferred );
         /** @brief 걸음 방향입니다(길이 1 이하). 다음 갱신까지 유지합니다. */
-        void               setMoveInput( const float2& direction ) { _move = direction; }
+        void               setMoveInput( const float2& direction ) { _local._move = direction; }
         [[nodiscard]] bool interact();
         [[nodiscard]] bool attack();
         [[nodiscard]] bool sabotage();
@@ -86,9 +86,9 @@ namespace sw
          */
         void applyReplica( const HiddenRoleRound& round, uint32 serverTick, Duration sendInterval, uint32 inputSequence, uint32 servedTicks );
         /** @brief 클라이언트: 그리는 시각을 월드 서버 시계 @p clock 에 맞춥니다. 프레임에 한 번입니다. */
-        void followServerClock( NetClock& clock ) { _hostTrack.follow( clock ); }
+        void followServerClock( NetClock& clock ) { _local._hostTrack.follow( clock ); }
         /** @brief 클라이언트: 이번 걸음의 예측에 쓴 이동입니다. 서버에 보낼 값입니다. */
-        const float2& getPredictedMove() const { return _predictedMove; }
+        const float2& getPredictedMove() const { return _local._predictedMove; }
         /** @brief 클라이언트: `getPredictedMove` 를 차례 @p sequence 로 보냈습니다. 서버가 그 차례를 돌려주면 어느 예측 틱인지 찾습니다. */
         void                 recordSentInput( uint32 sequence );
         vector<CommandEntry> takeCommands();
@@ -133,30 +133,26 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
         hashed_string _refusedSound;
 
+        /** @brief 이 프로세스만 드는 판 값(걸음 입력 · 넷 예측)입니다. 싣지 않으며 `startGame` 이 통째로 새로 둔다 — 칸을 더해도 초기화가 빠지지 않는다. */
+        struct LocalState
+        {
+            float2               _move{};
+            vector<float2>       _listRemoteMove{};     ///< 자리마다 접속한 사람의 걸음
+            vector<CommandEntry> _listPendingCommand{}; ///< 클라이언트: 서버에 보낼 명령
+            NetPoseTrack         _hostTrack{};          ///< 클라이언트: 서버가 보낸 사람 자리(칸 = 플레이어 번호)
+            vector<NetInputAck>  _listInputAck{};       ///< 서버: 자리마다 접속한 사람의 입력을 어디까지 치렀는가
+            NetSelfPose          _selfPose{};           ///< 클라이언트: 내 예측 자리
+            NetInputTickLog      _sentInputTicks{};     ///< 클라이언트: 보낸 입력의 차례를 쓰기 앞의 예측 틱
+            float2               _predictedMove{};
+            uint32               _predictedFromTick{ 0 };   ///< 클라이언트: `_predictedMove` 를 쓰기 앞의 예측 틱
+            uint8                _bInputServed{ SW_FALSE }; ///< 클라이언트: 서버가 내 입력으로 내 자리를 몰고, 그 입력의 예측 틱을 안다. 아니면 견줄 것이 없어 표본을 따른다
+        };
+
         PROPERTY( CustomSave )
         HiddenRoleRound _round;
         PROPERTY( NoSave )
-        float2 _move;
-
-        PROPERTY( NoSave )
-        vector<float2> _listRemoteMove{}; ///< 자리마다 접속한 사람의 걸음
-        PROPERTY( NoSave )
-        vector<CommandEntry> _listPendingCommand{};
+        LocalState _local{};
         PROPERTY( NoSave )
         uint32 _remoteMask{ 0 };
-        PROPERTY( NoSave )
-        NetPoseTrack _hostTrack{}; ///< 클라이언트: 서버가 보낸 사람 자리(칸 = 플레이어 번호)
-        PROPERTY( NoSave )
-        vector<NetInputAck> _listInputAck{}; ///< 서버: 자리마다 접속한 사람의 입력을 어디까지 치렀는가
-        PROPERTY( NoSave )
-        NetSelfPose _selfPose{}; ///< 클라이언트: 내 예측 자리
-        PROPERTY( NoSave )
-        NetInputTickLog _sentInputTicks{}; ///< 클라이언트: 보낸 입력의 차례를 쓰기 앞의 예측 틱
-        PROPERTY( NoSave )
-        float2 _predictedMove;
-        PROPERTY( NoSave )
-        uint32 _predictedFromTick; ///< 클라이언트: `_predictedMove` 를 쓰기 앞의 예측 틱
-        PROPERTY( NoSave )
-        uint8 _bInputServed; ///< 클라이언트: 서버가 내 입력으로 내 자리를 몰고, 그 입력의 예측 틱을 안다. 아니면 견줄 것이 없어 표본을 따른다
     };
 } // namespace sw

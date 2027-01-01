@@ -135,8 +135,6 @@ namespace sw
         if ( loadCombatData() == false )
             return false;
         _rogue.clear();
-        _cutsceneID   = hashed_string{};
-        _cutsceneTime = 0.0f;
         if ( isRogue() && openRogue() == false )
             return false;
         if ( _comboID.empty() == false )

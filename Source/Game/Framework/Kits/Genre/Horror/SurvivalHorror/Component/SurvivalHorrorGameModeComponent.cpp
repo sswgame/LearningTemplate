@@ -146,10 +146,8 @@ namespace sw
         { return SpotOps::get( spot._type )._pHasID( catalog, items, spot ); } ) == false ||
              initializeSession() == false )
             return false;
-        _command = SurvivalHorrorCommand{};
         _listUsedSpot.assign( _stage._listSpot.size(), SW_FALSE );
         _playerPosition = _graph.findArea( _stage._startArea )->getCenter(); // 있는 방인지는 `validate` 가 보았다
-        _turn.clear();
         witnessMonsters();
         return true;
     }

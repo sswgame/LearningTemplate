@@ -428,6 +428,18 @@ SW_TEST_CASE_F( KartGameModeTest, FirstPlayerWinsWhenTheOthersSkipACheckpoint )
     _manager.endPlay();
 }
 
+/** @brief [KartGameModeTest] 다시 연 경기는 지난 경기의 사람 차 알림 수를 버린다 — 남으면 감시 값이 두 경기를 합해 센다 */
+SW_TEST_CASE_F( KartGameModeTest, RestartForgetsThePlayerEventCounts )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    test::ReflectedFieldRead::edit<EnumArray<KartRaceEventType, int32>>( *_pGameMode, KartGameModeComponentTestAccess::kPlayerEventCountField )[KartRaceEventType::CheckpointMissed] = 3;
+    _manager.endPlay();
+    _manager.beginPlay();
+    SW_EXPECT_EQUAL( 0, KartGameModeComponentTestAccess::findPlayerEventCount( *_pGameMode, hashed_string( "CheckpointMissed" ) ).value_or( -1 ) );
+    _manager.endPlay();
+}
+
 /** @brief [KartGameModeTest] 녹아웃 투어 코스는 고르지 않아도 체크포인트마다 둘씩 떨어뜨려 둘만 남기고, 서 있던 사람 차는 첫 탈락의 꼴찌다 */
 SW_TEST_CASE_F( KartGameModeTest, GrandTourDropsTwoKartsAtEveryCheckpoint )
 {

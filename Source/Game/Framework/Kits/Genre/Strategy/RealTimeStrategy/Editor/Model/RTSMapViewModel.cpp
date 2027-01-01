@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
@@ -245,7 +246,14 @@ namespace sw::editor
             return;
 
         const RTSCatalog& catalog = *_catalog;
-        outState._unitIndex       = 0;
+        // 고른 값은 원본이 바뀌면 낡는다(다른 카탈로그를 쓰는 씬, 빠진 유닛, 적은 지도). 콤보가 보이는 것과 붓이 놓는 것이 갈리지 않게 여기서 맞춘다
+        const RTSUnitDef* const pPicked = catalog.find( _unitID );
+        if ( pPicked == nullptr || pPicked->_type == RTSUnitType::Research )
+            _unitID = hashed_string{};
+        const int32 lastOwner = MathUtil::max( 0, static_cast<int32>( pDirector->getMutableMap()._listPlayerStart.size() ) - 1 );
+        _owner                = MathUtil::clamp( _owner, 0, lastOwner );
+        outState._owner       = _owner;
+        outState._unitIndex   = 0;
         for ( const RTSUnitDef& def : catalog.getAll() )
         {
             if ( def._type == RTSUnitType::Research )

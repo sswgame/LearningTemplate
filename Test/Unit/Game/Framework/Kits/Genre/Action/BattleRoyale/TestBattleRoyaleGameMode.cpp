@@ -344,6 +344,21 @@ namespace
     }
 } // namespace
 
+/** @brief [BattleRoyaleGameModeTest] 다시 연 판은 지난 판의 관전 대상을 버린다 — 남으면 죽은 뒤 지난 판 대상부터 고른다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, RestartForgetsTheSpectatorTarget )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open() );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test::ReflectedFieldRead::edit<int32>( *test._pGameMode, "_spectatorTarget" ) = 1;
+    test._manager.endPlay();
+    test._manager.beginPlay();
+    SW_EXPECT_EQUAL( constant::InvalidIndex::kInt32, test::ReflectedFieldRead::readReference<int32>( *test._pGameMode, "_spectatorTarget" ) );
+    test._manager.endPlay();
+}
+
 /** @brief [BattleRoyaleGameModeTest] 엎드리기 · 시점 전환 · 부착물이 상태로 왕복한다 */
 SW_TEST_CASE( BattleRoyaleGameModeTest, ProneViewAndAttachmentSurviveTheState )
 {

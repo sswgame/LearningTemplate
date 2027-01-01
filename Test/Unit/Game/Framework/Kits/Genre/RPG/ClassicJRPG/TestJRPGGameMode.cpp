@@ -354,6 +354,22 @@ SW_TEST_CASE( JRPGGameModeTest, StepEncounterRunsOneRoundPerPartyAndPaysRewards 
     fixture._manager.endPlay();
 }
 
+/** @brief [JRPGGameModeTest] 다시 연 판은 지난 판의 필드 글을 지운다 — 남으면 화면에 지난 판 대사가 보인다 */
+SW_TEST_CASE( JRPGGameModeTest, RestartClearsTheLastMessage )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    test::ReflectedFieldRead::edit<string>( *fixture._pGameMode, "_message" ) = "last run";
+    fixture._manager.endPlay();
+    fixture.beginPlay();
+    SW_EXPECT_TRUE( fixture._pGameMode->getMessage().empty() );
+    fixture._manager.endPlay();
+}
+
 /** @brief [JRPGGameModeTest] 길 끝에 닿으면 보스전이 열리고 도망칠 수 없으며, 이기면 승리로 끝난다 */
 SW_TEST_CASE( JRPGGameModeTest, ReachingTheGoalOpensTheBossBattleToVictory )
 {

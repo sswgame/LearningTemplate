@@ -81,7 +81,7 @@ namespace sw
         const BossRaidCatalog*   findCatalog() const { return _pCatalog.get(); }
         int32                    getRow() const { return _row; }
         /** @brief 이 기계의 사람이 맡은 공격대원입니다. 혼자 하는 판과 호스트는 0 이고, 호스트를 따르는 판은 호스트가 준 자리입니다(자리를 못 받았으면 0 번을 본다). */
-        int32 getLocalMember() const { return _localMember; }
+        int32 getLocalMember() const { return _net._localMember; }
         /** @brief 공격대원 @p index 를 그릴 자리입니다. 호스트를 따르는 판은 받은 표본 사이를 이은 자리이고(내 공격대원은 예측한 자리), 스스로 돌리는 판은 규칙의 자리입니다. 아래 둘도 같습니다. */
         float2 computeShownMemberPosition( int32 index ) const;
         float2 computeShownBossPosition() const;
@@ -107,6 +107,22 @@ namespace sw
 
     private:
         struct RowOps; ///< 칸 종류마다의 글 · 넘기기 줄(.cpp)
+
+        /** @brief 넷 연결 하나 동안의 저장하지 않는 값입니다. `startGame` 이 통째로 새로 둔다 — 칸을 더해도 초기화가 빠지지 않는다. */
+        struct NetState
+        {
+            NetPoseTrack                                      _hostTrack{};                ///< 클라이언트: 호스트가 보낸 공격대 · 보스 자세
+            NetSelfPose                                       _selfPose{};                 ///< 클라이언트: 내 공격대원의 예측 자리
+            array<NetInputAck, BossRaidEncounter::kPartySize> _arrInputAck{};              ///< 호스트: 원격 공격대원의 입력을 어디까지 치렀는가
+            BossRaidMemberInput                               _sentInput{};                ///< 클라이언트: 마지막으로 올린 조작
+            MatchInputPacer                                   _inputPacer{};               ///< 클라이언트: 조작을 올릴 때
+            uint32                                            _sendTick{ 0 };              ///< 서버: 보낸 판의 차례
+            uint32                                            _seenTick{ 0 };              ///< 클라이언트: 마지막으로 받아 본 판의 차례(0 은 아직 없음)
+            int32                                             _localMember{ 0 };           ///< `getLocalMember`
+            uint8                                             _bFollowingHost{ SW_FALSE }; ///< 호스트의 판을 받았다(`applyHostSnapshot`) — 준비 화면 조작을 받지 않는다
+            uint8                                             _bSpectator{ SW_FALSE };     ///< 호스트가 자리를 주지 않아 구경만 한다 — 보상을 받지 않는다
+            uint8                                             _bInputServed{ SW_FALSE };   ///< 클라이언트: 마지막 표본에서 호스트가 내 입력으로 내 공격대원을 몰았다. 아니면 동료 판단이 몬다
+        };
 
         /** @brief 클라이언트: 새로 온 판을 덮고, 조작을 올리고, 내 공격대원을 그 조작으로 바로 움직여 보입니다. */
         void followHost( const BossRaidSnapshot& snapshot, GameSeconds frameTime );
@@ -181,20 +197,7 @@ namespace sw
         PROPERTY( NoSave )
         BossRaidCommand _command;
         PROPERTY( NoSave )
-        NetPoseTrack _hostTrack{}; ///< 클라이언트: 호스트가 보낸 공격대 · 보스 자세
-        PROPERTY( NoSave )
-        NetSelfPose _selfPose{}; ///< 클라이언트: 내 공격대원의 예측 자리
-        PROPERTY( NoSave )
-        array<NetInputAck, BossRaidEncounter::kPartySize> _arrInputAck{}; ///< 호스트: 원격 공격대원의 입력을 어디까지 치렀는가
-        PROPERTY( NoSave )
-        int32 _localMember; ///< `getLocalMember`
-        PROPERTY( NoSave )
-        uint8 _bFollowingHost : 1; ///< 호스트의 판을 받았다(`applyHostSnapshot`) — 준비 화면 조작을 받지 않는다
-        PROPERTY( NoSave )
-        uint8 _bSpectator : 1; ///< 호스트가 자리를 주지 않아 구경만 한다 — 보상을 받지 않는다
-        PROPERTY( NoSave )
-        uint8                  _bInputServed : 1; ///< 클라이언트: 마지막 표본에서 호스트가 내 입력으로 내 공격대원을 몰았다. 아니면 동료 판단이 몬다
-        [[maybe_unused]] uint8 _reserved     : 5;
+        NetState _net{};
         PROPERTY( NoSave )
         MatchNetSession<BossRaidSnapshot, BossRaidMemberInput> _session{}; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
         PROPERTY( NoSave )
@@ -203,14 +206,6 @@ namespace sw
         vector<MatchReceivedInput<BossRaidMemberInput>> _listRemoteInput{}; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
         PROPERTY( NoSave )
         vector<int32> _listConnection{}; ///< 서버: 이번 판을 받을 연결
-        PROPERTY( NoSave )
-        BossRaidMemberInput _sentInput{}; ///< 클라이언트: 마지막으로 올린 조작
-        PROPERTY( NoSave )
-        MatchInputPacer _inputPacer{}; ///< 클라이언트: 조작을 올릴 때
-        PROPERTY( NoSave )
-        uint32 _sendTick{ 0 }; ///< 서버: 보낸 판의 차례. 세션과 함께 `startGame` 이 다시 센다
-        PROPERTY( NoSave )
-        uint32 _seenTick{ 0 }; ///< 클라이언트: 마지막으로 받아 본 판의 차례(0 은 아직 없음)
         PROPERTY( NoSave, ReadOnly, Watch = "BossRaidNet.RemoteInputs", Tooltip = "Inputs of remote people the host applied to their party members (auto play notices are not counted)" )
         int32 _remoteInputCount{ 0 };
     };

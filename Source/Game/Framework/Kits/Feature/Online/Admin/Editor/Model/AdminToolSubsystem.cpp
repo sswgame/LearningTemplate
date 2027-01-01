@@ -34,19 +34,7 @@ namespace sw::editor
         , _live{}
         , _pActive{ &_fake }
         , _connection{}
-        , _lookup{}
-        , _lookupAudit{}
-        , _reports{}
-        , _liveEvents{}
-        , _rollback{}
-        , _rollbackRequest{}
-        , _statusLine{}
-        , _completedCount{ 0 }
-        , _pendingCount{ 0 }
-        , _lookupAccountID{ kInvalidAccountID }
-        , _lastResult{ AdminResult::Ok }
-        , _lastMethod{ 0 }
-        , _bHasLookup{ SW_FALSE }
+        , _session{}
     {
     }
 
@@ -73,12 +61,12 @@ namespace sw::editor
         if ( opened.has_value() == false )
         {
             useFake();
-            const string reason = StringUtil::toString( opened.error() );
-            _statusLine         = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", reason ) );
+            const string reason  = StringUtil::toString( opened.error() );
+            _session._statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", reason ) );
             return opened;
         }
         useServerClient( _connection.findAdminClient() );
-        _statusLine = SW_LOCKEY( "EdPlugin", "AdminConnecting" );
+        _session._statusLine = SW_LOCKEY( "EdPlugin", "AdminConnecting" );
         return {};
     }
 
@@ -88,7 +76,7 @@ namespace sw::editor
         const bool bHasCredentials = loginName.empty() == false && password.empty() == false;
         if ( bHasCredentials == false || _connection.getLogin().setCredentials( loginName, password ) == false )
         {
-            _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" ) ) );
+            _session._statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" ) ) );
             return unexpected( Error{ Error::Type::InvalidArgument, "the account name and the password are required" } );
         }
         return connectServer( address, gameBuild );
@@ -99,24 +87,14 @@ namespace sw::editor
         useFake(); // 클라이언트를 가리키는 제공자를 먼저 떼고 닫는다
         _live.link( nullptr );
         _connection.close();
-        _statusLine = SW_LOCKEY( "EdPlugin", "AdminBackToMemoryProvider" );
+        _session._statusLine = SW_LOCKEY( "EdPlugin", "AdminBackToMemoryProvider" );
     }
 
     void AdminToolSubsystem::resetToFreshEditor()
     {
-        disconnectServer(); // 날아가던 요청의 답(Cancelled)이 여기서 온다 — 결과 칸은 그 뒤에 비운다
-        _fake            = FakeAdminProvider{ getNow() };
-        _lookup          = AdminReply{};
-        _lookupAudit     = AdminReply{};
-        _reports         = AdminReply{};
-        _liveEvents      = AdminReply{};
-        _completedCount  = 0;
-        _pendingCount    = 0;
-        _lookupAccountID = kInvalidAccountID;
-        _lastResult      = AdminResult::Ok;
-        _lastMethod      = 0;
-        _bHasLookup      = SW_FALSE;
-        _statusLine.clear();
+        disconnectServer(); // 날아가던 요청의 답(Cancelled)이 여기서 온다 — 단계 상태는 그 뒤에 비운다
+        _fake    = FakeAdminProvider{ getNow() };
+        _session = Session{};
     }
 
     void AdminToolSubsystem::updateConnection()
@@ -263,10 +241,10 @@ namespace sw::editor
 
     void AdminToolSubsystem::requestLiveEventsNextPage()
     {
-        if ( _liveEvents._nextCursor.empty() )
+        if ( _session._liveEvents._nextCursor.empty() )
             return;
         AdminRequest request;
-        request._cursor = _liveEvents._nextCursor;
+        request._cursor = _session._liveEvents._nextCursor;
         send( { std::move( request ), AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>() } );
     }
 
@@ -295,35 +273,36 @@ namespace sw::editor
             rejectLocally( AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>() );
             return;
         }
-        _rollbackRequest            = AdminRequest{};
-        _rollbackRequest._accountID = accountID;
-        _rollbackRequest._assetID   = LedgerAssetID::parseOrEmpty( assetID );
-        _rollbackRequest._start     = now - Duration::fromSeconds( spanSeconds );
-        _rollbackRequest._end       = now;
-        send( { _rollbackRequest, AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>() } );
+        AdminRequest& rollbackRequest = _session._rollbackRequest;
+        rollbackRequest               = AdminRequest{};
+        rollbackRequest._accountID    = accountID;
+        rollbackRequest._assetID      = LedgerAssetID::parseOrEmpty( assetID );
+        rollbackRequest._start        = now - Duration::fromSeconds( spanSeconds );
+        rollbackRequest._end          = now;
+        send( { rollbackRequest, AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>() } );
     }
 
     void AdminToolSubsystem::requestRollbackNextPage()
     {
-        if ( _rollback._nextCursor.empty() )
+        if ( _session._rollback._nextCursor.empty() )
             return;
-        _rollbackRequest._cursor = _rollback._nextCursor;
-        send( { _rollbackRequest, AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>() } );
+        _session._rollbackRequest._cursor = _session._rollback._nextCursor;
+        send( { _session._rollbackRequest, AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>() } );
     }
 
     void AdminToolSubsystem::requestRollbackApply( string_view memo )
     {
-        if ( _rollback._listRollback.empty() )
+        if ( _session._rollback._listRollback.empty() )
             return;
-        AdminRequest request   = _rollbackRequest;
+        AdminRequest request   = _session._rollbackRequest;
         request._memo          = string( memo );
-        request._previewDigest = _rollback._previewDigest;
+        request._previewDigest = _session._rollback._previewDigest;
         send( { std::move( request ), AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>() } );
     }
 
     void AdminToolSubsystem::send( const AdminSendDesc& desc )
     {
-        ++_pendingCount;
+        ++_session._pendingCount;
         _fake.setNow( getNow() ); // 메모리 제공자는 시계를 읽지 않는다 — 도구의 뿌리인 세션이 명령마다 넣는다
         AdminClient::ReplyDelegate onReplyDelegate = desc._route == ReplyRoute::Refresh
                                                        ? SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onRefreshReply, this )
@@ -353,28 +332,28 @@ namespace sw::editor
 
     void AdminToolSubsystem::rejectLocally( uint16 method )
     {
-        _lastResult = AdminServiceResult::fail( OnlineError::kInvalidRequest );
-        _lastMethod = method;
-        _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminDurationRejected", TextArgumentList().addText( "method", AdminToolSubsystem::getMethodName( method ) ) );
+        _session._lastResult = AdminServiceResult::fail( OnlineError::kInvalidRequest );
+        _session._lastMethod = method;
+        _session._statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminDurationRejected", TextArgumentList().addText( "method", AdminToolSubsystem::getMethodName( method ) ) );
         // 시나리오가 로그에서 세는 "메서드: 결과" 꼴은 번역하지 않는다
         SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#: InvalidRequest (duration out of range)", AdminToolSubsystem::getMethodName( method ) );
     }
 
     void AdminToolSubsystem::onReply( const AdminClient::Reply& reply )
     {
-        if ( _pendingCount > 0 )
-            --_pendingCount;
-        ++_completedCount;
-        _lastResult = AdminServiceResult::fromReply( reply._errorCode, reply._reply._result );
-        _lastMethod = reply._method;
+        if ( _session._pendingCount > 0 )
+            --_session._pendingCount;
+        ++_session._completedCount;
+        _session._lastResult = AdminServiceResult::fromReply( reply._errorCode, reply._reply._result );
+        _session._lastMethod = reply._method;
         // 대상 계정의 잔액 · 제재를 바꾸는 명령
         const bool bGrantOrSanction = reply._method == AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>() || reply._method == AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>();
         const bool bAccountChanged  = bGrantOrSanction || reply._method == AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>();
 
-        _statusLine = makeReplyLine( reply );
-        SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#", _statusLine.c_str() );
+        _session._statusLine = makeReplyLine( reply );
+        SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#", _session._statusLine.c_str() );
 
-        if ( _lastResult != AdminResult::Ok )
+        if ( _session._lastResult != AdminResult::Ok )
             return;
         storeResult( reply );
         // 새로 고침은 결과 칸을 덮지 않는 길로 보낸다. 예전에는 같은 길이라 지급 뒤의 상태 줄 · 결과 · 재전송 표시가 조회의 것이 되어 GM 이 명령의 답을 보지 못했다.
@@ -395,9 +374,9 @@ namespace sw::editor
 
     void AdminToolSubsystem::onRefreshReply( const AdminClient::Reply& reply )
     {
-        if ( _pendingCount > 0 )
-            --_pendingCount;
-        ++_completedCount;
+        if ( _session._pendingCount > 0 )
+            --_session._pendingCount;
+        ++_session._completedCount;
         const string line = makeReplyLine( reply );
         SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#", line.c_str() );
         if ( reply.isOk() )
@@ -407,7 +386,7 @@ namespace sw::editor
         else
         {
             // 명령은 끝났고 화면이 낡았다는 뜻이다
-            _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminRefreshFailed", TextArgumentList().addText( "status", _statusLine ).addText( "reply", line ) );
+            _session._statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminRefreshFailed", TextArgumentList().addText( "status", _session._statusLine ).addText( "reply", line ) );
         }
     }
 
@@ -415,25 +394,25 @@ namespace sw::editor
     {
         if ( reply._method == AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>() )
         {
-            _lookup          = reply._reply;
-            _lookupAccountID = reply._reply._identity._accountID; // 실패한 조회는 보이는 계정을 바꾸지 않는다
-            _bHasLookup      = SW_TRUE;
+            _session._lookup          = reply._reply;
+            _session._lookupAccountID = reply._reply._identity._accountID; // 실패한 조회는 보이는 계정을 바꾸지 않는다
+            _session._bHasLookup      = true;
         }
         else if ( reply._method == AdminProtocol::Table::getIDOf<AdminListAuditMethod>() )
         {
-            _lookupAudit = reply._reply;
+            _session._lookupAudit = reply._reply;
         }
         else if ( reply._method == AdminProtocol::Table::getIDOf<AdminListReportsMethod>() )
         {
-            _reports = reply._reply;
+            _session._reports = reply._reply;
         }
         else if ( reply._method == AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>() )
         {
-            _liveEvents = reply._reply;
+            _session._liveEvents = reply._reply;
         }
         else if ( reply._method == AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>() || reply._method == AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>() )
         {
-            _rollback = reply._reply;
+            _session._rollback = reply._reply;
         }
     }
 

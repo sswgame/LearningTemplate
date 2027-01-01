@@ -100,6 +100,8 @@ namespace sw
         _outlaw.reset();
         _store.reset();
         _encounter.reset();
+        _bAutoMountRequested = SW_FALSE;
+        _bPossessDirty       = SW_FALSE; // 앞 판에서 읽은 상태가 남긴 다시 빙의 요청
         if ( loadRequired( _westernDataPath, _pWesternCatalog ) == false || followBoundCatalog( _pItemCatalog ) == false )
             return false;
         if ( validateCarcassBodies() == false )

@@ -46,7 +46,6 @@ namespace sw
             return false;
         if ( _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, getSeed() ) == false )
             return false;
-        _timestep.reset();
         return applyPlayerBot() && _session.open( _match );
     }
 

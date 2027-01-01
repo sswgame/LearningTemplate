@@ -43,20 +43,20 @@ namespace
         static constexpr AccountID kPlayer = FakeAdminProvider::kSeedPlayerID;
         static constexpr AccountID kOther  = FakeAdminProvider::kSeedOtherID;
 
-        static constexpr const utf8* kLookupAccountIDField = "_lookupAccountID"; ///< `AdminToolSubsystem` 의 `PROPERTY( NoSave )` 칸
-        static constexpr const utf8* kLastMethodField      = "_lastMethod";      ///< 같은 형식의 `PROPERTY( NoSave )` 칸
-        static constexpr const utf8* kCompletedCountField  = "_completedCount";
-        static constexpr const utf8* kPendingCountField    = "_pendingCount";
+        static constexpr const utf8* kSessionField = "_session"; ///< `AdminToolSubsystem` 의 `PROPERTY( NoSave )` 칸
+
+        static const AdminToolSubsystem::Session& getSession( const AdminToolSubsystem& session ) { return test::ReflectedFieldRead::readReference<AdminToolSubsystem::Session>( session, kSessionField ); }
+        static AdminToolSubsystem::Session&       editSession( AdminToolSubsystem& session ) { return test::ReflectedFieldRead::edit<AdminToolSubsystem::Session>( session, kSessionField ); }
 
         /** @brief 응답을 받은 명령의 수입니다. */
-        static int32 getCompletedCount( const AdminToolSubsystem& session ) { return test::ReflectedFieldRead::readReference<int32>( session, kCompletedCountField ); }
+        static int32 getCompletedCount( const AdminToolSubsystem& session ) { return getSession( session )._completedCount; }
         /** @brief 보냈는데 아직 응답이 없는 명령의 수입니다. */
-        static int32 getPendingCount( const AdminToolSubsystem& session ) { return test::ReflectedFieldRead::readReference<int32>( session, kPendingCountField ); }
+        static int32 getPendingCount( const AdminToolSubsystem& session ) { return getSession( session )._pendingCount; }
 
         /** @brief 지금 보이는 계정입니다. */
-        static AccountID getLookupAccountID( const AdminToolSubsystem& session ) { return test::ReflectedFieldRead::readReference<AccountID>( session, kLookupAccountIDField ); }
+        static AccountID getLookupAccountID( const AdminToolSubsystem& session ) { return getSession( session )._lookupAccountID; }
         /** @brief 마지막으로 답을 받은(또는 보내지 않고 거절한) 명령의 번호입니다. */
-        static uint16 getLastMethod( const AdminToolSubsystem& session ) { return test::ReflectedFieldRead::readReference<uint16>( session, kLastMethodField ); }
+        static uint16 getLastMethod( const AdminToolSubsystem& session ) { return getSession( session )._lastMethod; }
 
         static int64 findLookupGold( const AdminToolSubsystem& session )
         {
@@ -79,6 +79,19 @@ SW_TEST_CASE( AdminToolSubsystemTest, StartsOnTheInMemoryProviderWithNoResults )
     SW_EXPECT_EQUAL( 0, AdminToolSubsystemTestUtil::getCompletedCount( session ) );
     SW_EXPECT_TRUE( session.getConnection().canOpen() );
     SW_EXPECT_TRUE( session.getAuditRows().empty() );
+}
+
+/** @brief 새 편집기로 되돌리면 되돌리기 미리 보기와 그 조건도 버린다 — 남으면 다음 단계의 적용이 앞 단계의 분개를 되돌린다. */
+SW_TEST_CASE( AdminToolSubsystemTest, ResetToFreshEditorDropsTheRollbackPreview )
+{
+    AdminToolSubsystem session;
+    session.requestRollbackPreview( AdminToolSubsystemTestUtil::kPlayer, "cur.gold", 60 ); // 메모리 제공자는 답을 주지 않아도 조건은 남는다
+    AdminToolSubsystemTestUtil::editSession( session )._rollback._listRollback.push_back( AdminRollbackLine{} );
+
+    session.resetToFreshEditor();
+
+    SW_EXPECT_TRUE( session.getRollback()._listRollback.empty() );
+    SW_EXPECT_EQUAL( AccountID( kInvalidAccountID ), AdminToolSubsystemTestUtil::getSession( session )._rollbackRequest._accountID );
 }
 
 SW_TEST_CASE( AdminToolSubsystemTest, FailedLookupKeepsTheShownAccount )

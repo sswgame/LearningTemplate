@@ -86,7 +86,6 @@ namespace sw
             SW_LOG_ERROR_ID( "GhostHunt.NoRoom", "Ghost hunt game mode: no area of the graph is a room of the catalog - the mansion does not open" );
             return false;
         }
-        _command        = GhostHuntCommand{};
         _health         = _maxHealth;
         _playerPosition = pStart->getCenter();
         enterRoom( _startRoom );
