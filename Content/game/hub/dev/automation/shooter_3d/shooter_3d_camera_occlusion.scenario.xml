@@ -13,7 +13,7 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Variable name="gv_cameraFieldOfView" value="70"/> <!-- 프리셋 시야각 그대로 -->
 	<WaitUntil watch="Shooter.PlayerControllerType" is="Player" timeoutFrames="30"/>
-	<DevCommand line="cheat.shooter.god"/>
+	<DevCommand line="cheat.god on"/>
 	<DevCommand line="camera.preset thirdperson_fade"/>
 	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeout="2"/>
 	<Expect watch="CameraDirector.OccluderCount" target="ViewCamera" equals="0"/>

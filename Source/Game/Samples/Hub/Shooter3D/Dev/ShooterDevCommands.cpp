@@ -126,24 +126,6 @@ namespace sw
                 return DevCommandReply::okFormat( "cheat.shooter.heal healed %# of %# player(s)", healedCount, listPlayer.size() );
             }
 
-            /**
-             * @brief `cheat.shooter.god` — 슈터 플레이어의 피해 면역을 뒤집습니다. 첫 플레이어의 지금 값을 기준으로 모두 같은 값이 됩니다.
-             * @details `cheat.god`(어빌리티 시스템 태그)은 `HealthStateMachine` 를 쓰는 슈터 플레이어에 닿지 않아 따로 둔다.
-             */
-            static DevCommandResult runGod( const vector<string>& /*listArgument*/ )
-            {
-                expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
-                if ( collected.has_value() == false )
-                    return DevCommandFailure::make( collected.error() );
-                const vector<ShooterPlayerComponent*> listPlayer = std::move( *collected );
-                const bool                            bImmune    = listPlayer.front()->isDamageImmune() == false;
-                for ( ShooterPlayerComponent* pPlayer : listPlayer )
-                {
-                    pPlayer->setDamageImmune( bImmune );
-                }
-                return DevCommandReply::okFormat( "%#%# player(s)", string( bImmune ? "cheat.shooter.god on for " : "cheat.shooter.god off for " ), listPlayer.size() );
-            }
-
             /** @brief `cheat.shooter.invade` — 처치 수를 기다리지 않고 난입 저격수를 부릅니다. */
             static DevCommandResult runInvade( const vector<string>& /*listArgument*/ )
             {
@@ -373,7 +355,6 @@ namespace sw
     // 여기 남은 감시 값은 씬 전체를 돌거나(`EffectsShowing`) 감시 값만 쓰는 계산(적 가슴 거리 · 손 IK 오차)이다. 치트는 씬의 슈터 플레이어를 모두 돌고 인자를 손으로 읽는다.
     SW_DEV_COMMAND( CheatAmmo, "cheat.ammo", "cheat.ammo", "Add two magazines of reserve ammo to every weapon of every shooter player", &ShooterDevCommandsInternal::runAmmo );
     SW_DEV_COMMAND( CheatShooterHeal, "cheat.shooter.heal", "cheat.shooter.heal", "Fill the health of every living shooter player", &ShooterDevCommandsInternal::runHeal );
-    SW_DEV_COMMAND( CheatShooterGod, "cheat.shooter.god", "cheat.shooter.god", "Toggle damage immunity of every shooter player", &ShooterDevCommandsInternal::runGod );
     SW_DEV_COMMAND( CheatShooterInvade, "cheat.shooter.invade", "cheat.shooter.invade", "Call the invading sniper into the round now", &ShooterDevCommandsInternal::runInvade );
     SW_DEV_COMMAND( CheatShooterDown, "cheat.shooter.down", "cheat.shooter.down", "Down every living shooter player at once (clears damage immunity)", &ShooterDevCommandsInternal::runDown );
     SW_DEV_COMMAND( CheatShooterFace, "cheat.shooter.face", "cheat.shooter.face", "Turn the connected player toward the nearest other player", &ShooterDevCommandsInternal::runFace );

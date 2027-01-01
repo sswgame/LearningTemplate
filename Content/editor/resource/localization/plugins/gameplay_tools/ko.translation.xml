@@ -4,6 +4,7 @@
 		<entry key="Ability Debugger" text="어빌리티 디버거" sourceHash="68caba63f72aba0c" />
 		<entry key="Area Graph Editor" text="지역 그래프 편집기" sourceHash="1875794763a935b9" />
 		<entry key="Behavior Tree" text="비헤이비어 트리" sourceHash="3f6463bb30f6ab55" />
+		<entry key="Character Catalog" text="캐릭터 카탈로그" sourceHash="3141571216fb20cf" />
 		<entry key="EdAbilityCatalog.AddAbility" text="어빌리티 더하기" sourceHash="a69e936d44d68d4a" />
 		<entry key="EdAbilityCatalog.AddAbilitySet" text="세트 더하기" sourceHash="1f92efc5fb99ba74" />
 		<entry key="EdAbilityCatalog.AddAbilityToSet" text="어빌리티 더하기" sourceHash="a69e936d44d68d4a" />
@@ -89,6 +90,25 @@
 		       text="지도에서 방을 누르면 고칠 수 있습니다."
 		       sourceHash="c9c15bb1333ffb8f" />
 		<entry key="EdButton.ZoneRevert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
+		<entry key="EdCharacterCatalog.Duplicate" text="복제" sourceHash="fac15b89e0668996" />
+		<entry key="EdCharacterCatalog.Invulnerable" text="무적" sourceHash="c4a6cf0100915d62" />
+		<entry key="EdCharacterCatalog.InvulnerableHint"
+		       text="게임이 도는 동안 이 캐릭터의 몸은 피해를 받지 않습니다. 저장하는 기본값은 *.characterdebug.xml 에 둡니다."
+		       sourceHash="dcb0689f662a3e78" />
+		<entry key="EdCharacterCatalog.NoDebugRules"
+		       text="Dev 게임이 도는 동안에만 쓸 수 있습니다."
+		       sourceHash="7d42b52986ecbff8" />
+		<entry key="EdCharacterCatalog.NoFileHint"
+		       text="Open... 으로 캐릭터 카탈로그(*.characters.xml)를 열면 캐릭터를 편집할 수 있습니다."
+		       sourceHash="a5851e11723503a9" />
+		<entry key="EdCharacterCatalog.Override" text="덮어쓰기" sourceHash="749e8ca6ae962ffd" />
+		<entry key="EdCharacterCatalog.PickHint"
+		       text="왼쪽에서 캐릭터를 고르세요."
+		       sourceHash="353970e6ba74029f" />
+		<entry key="EdCharacterCatalog.Preview" text="미리 보기" sourceHash="417b90913e05bc17" />
+		<entry key="EdCharacterCatalog.RemoveCharacter" text="빼기" sourceHash="ea4f08110bb8f15d" />
+		<entry key="EdCharacterCatalog.RemoveOverride" text="이 항목에서 빼기" sourceHash="566bc3bacb02c179" />
+		<entry key="EdCharacterCatalog.Reroll" text="다시 굴리기" sourceHash="f2c0fc2ec4a87c2b" />
 		<entry key="EdLabel.ZoneCondition" text="조건" sourceHash="c683c10250a1b719" />
 		<entry key="EdLootTable.Always" text="늘 따로 굴림" sourceHash="314a4f7685c8e824" />
 		<entry key="EdLootTable.ColumnHint"
@@ -322,6 +342,9 @@
 		<entry key="Edits an AI behavior tree and shows which nodes run while playing"
 		       text="AI 비헤이비어 트리를 편집하고 플레이 중 도는 노드를 보여 줍니다"
 		       sourceHash="453bb9a8319291a6" />
+		<entry key="Edits characters: body, appearance, abilities, scale and equipment"
+		       text="캐릭터의 몸 · 모습 · 능력 · 크기 · 장비를 편집합니다"
+		       sourceHash="c4e8d74f8a94f2b3" />
 		<entry key="Edits how the areas of the world connect to each other"
 		       text="월드의 지역이 서로 어떻게 이어지는지 편집합니다"
 		       sourceHash="7a7e331afd5acb9f" />

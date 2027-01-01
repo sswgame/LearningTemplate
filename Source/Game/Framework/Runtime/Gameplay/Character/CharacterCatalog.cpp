@@ -51,7 +51,7 @@ namespace sw
         }
         using Element                          = XMLCatalogElement<CharacterCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&CharacterCatalog::loadCharacter>( "Character" ),
+            Element::of<&CharacterCatalog::loadCharacter>( kCharacterElement ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
     }

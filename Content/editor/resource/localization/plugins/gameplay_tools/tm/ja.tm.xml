@@ -31,6 +31,7 @@
 		<entry source="Area Graph Editor" text="エリアグラフエディター" />
 		<entry source="Attributes" text="アトリビュート" />
 		<entry source="Auto layout" text="自動レイアウト" />
+		<entry source="Available only while a Dev game is running." text="Dev ゲームの実行中だけ使えます。" />
 		<entry source="Base" text="基本値" />
 		<entry source="Behavior Tree" text="ビヘイビアツリー" />
 		<entry source="Bounds of zones, post-process volumes and reverb zones (blend radius included)"
@@ -38,6 +39,7 @@
 		<entry source="Budget / min" text="毎分の予算" />
 		<entry source="Budget per minute at the playhead:" text="再生ヘッド位置の毎分予算:" />
 		<entry source="Cancel" text="キャンセル" />
+		<entry source="Character Catalog" text="キャラクターカタログ" />
 		<entry source="Choices" text="選択肢" />
 		<entry source="Clear target" text="ターゲットを解除" />
 		<entry source="Click a block on the timeline to edit it."
@@ -78,6 +80,8 @@
 		       text="アビリティのコスト・クールダウン・効果を編集します" />
 		<entry source="Edits an AI behavior tree and shows which nodes run while playing"
 		       text="AI のビヘイビアツリーを編集し、プレイ中に動いているノードを表示します" />
+		<entry source="Edits characters: body, appearance, abilities, scale and equipment"
+		       text="キャラクターの体・外見・アビリティ・大きさ・装備を編集します" />
 		<entry source="Edits how the areas of the world connect to each other"
 		       text="ワールドのエリア同士のつながりを編集します" />
 		<entry source="Edits quest steps, their order and their conditions"
@@ -109,11 +113,14 @@
 		<entry source="Inherited from the base entry. Picking a value writes it on this entry."
 		       text="親項目から継承した値です。選ぶとこの項目に書き込みます。" />
 		<entry source="Invert" text="反転" />
+		<entry source="Invulnerable" text="無敵" />
 		<entry source="Link to..." text="つなぐ..." />
 		<entry source="Links" text="つながり" />
 		<entry source="Links cannot be deleted - delete the node or link it to another parent"
 		       text="リンクは削除できません — ノードを削除するか、別の親につないでください" />
 		<entry source="Live: {liveRunnerName}" text="実行中: {liveRunnerName}" />
+		<entry source="Living bodies of this character take no damage while the game runs. Saved defaults live in *.characterdebug.xml."
+		       text="ゲームの実行中、このキャラクターの体はダメージを受けません。保存する既定値は *.characterdebug.xml に置きます。" />
 		<entry source="Loaded" text="読み込み済み" />
 		<entry source="Loot Table Editor" text="ルートテーブルエディター" />
 		<entry source="Move Frame Data" text="技フレームデータ" />
@@ -138,6 +145,8 @@
 		<entry source="On hit" text="ヒット時" />
 		<entry source="Open a behavior tree file (*.bt.xml) with Open..."
 		       text="Open... でビヘイビアツリーファイル(*.bt.xml)を開きます" />
+		<entry source="Open a character catalog (*.characters.xml) with Open... to edit its characters."
+		       text="Open... でキャラクターカタログ(*.characters.xml)を開くと編集できます。" />
 		<entry source="Open a loot table file (*.loot.xml) with Open... to see and edit its drop chances."
 		       text="Open... で戦利品テーブルファイル(*.loot.xml)を開くと、出る確率を見て編集できます。" />
 		<entry source="Open a move catalog (*.moves.xml) or a fighter catalog (*.fighters.xml) with Open... to edit its frame data."
@@ -156,9 +165,11 @@
 		       text="Open... でエリアグラフ(*.areas.xml)を開くと部屋とドアを配置できます。" />
 		<entry source="Opened {path}" text="{path} を開きました" />
 		<entry source="Opens the gimmick graph window" text="ギミックグラフのウィンドウを開きます" />
+		<entry source="Override" text="上書き" />
 		<entry source="Override zone parameter" text="ゾーンパラメーターを上書き" />
 		<entry source="Owned Tags" text="所有タグ" />
 		<entry source="Phases" text="フェーズ" />
+		<entry source="Pick a character on the left." text="左でキャラクターを選んでください。" />
 		<entry source="Pick a move on the left." text="左で技を選んでください。" />
 		<entry source="Pick a table on the left." text="左でテーブルを選んでください。" />
 		<entry source="Pick a zone profile (*.zone.xml) to see its modules."
@@ -171,6 +182,7 @@
 		<entry source="Place" text="場所" />
 		<entry source="Places" text="場所" />
 		<entry source="Prerequisites" text="前提スキル" />
+		<entry source="Preview" text="プレビュー" />
 		<entry source="Problems" text="問題" />
 		<entry source="Quest Flow Editor" text="クエストフローエディター" />
 		<entry source="Raw timeline" text="生のタイムライン" />
@@ -181,7 +193,9 @@
 		<entry source="Remove" text="削除" />
 		<entry source="Remove block" text="ブロックを削除" />
 		<entry source="Remove broken wires" text="切れた配線を削除" />
+		<entry source="Remove from this entry" text="この項目から外す" />
 		<entry source="Remove hitbox" text="ヒットボックスを削除" />
+		<entry source="Reroll" text="振り直す" />
 		<entry source="Revert" text="元に戻す" />
 		<entry source="Revert zone module" text="ゾーンモジュールを元に戻す" />
 		<entry source="Revert zone parameter" text="ゾーンパラメーターを元に戻す" />

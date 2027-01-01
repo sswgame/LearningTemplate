@@ -4,6 +4,7 @@
 		<entry key="Ability Debugger" text="アビリティデバッガー" sourceHash="68caba63f72aba0c" />
 		<entry key="Area Graph Editor" text="エリアグラフエディター" sourceHash="1875794763a935b9" />
 		<entry key="Behavior Tree" text="ビヘイビアツリー" sourceHash="3f6463bb30f6ab55" />
+		<entry key="Character Catalog" text="キャラクターカタログ" sourceHash="3141571216fb20cf" />
 		<entry key="EdAbilityCatalog.AddAbility" text="アビリティを追加" sourceHash="a69e936d44d68d4a" />
 		<entry key="EdAbilityCatalog.AddAbilitySet" text="セットを追加" sourceHash="1f92efc5fb99ba74" />
 		<entry key="EdAbilityCatalog.AddAbilityToSet" text="アビリティを追加" sourceHash="a69e936d44d68d4a" />
@@ -89,6 +90,25 @@
 		       text="マップの部屋をクリックすると編集できます。"
 		       sourceHash="c9c15bb1333ffb8f" />
 		<entry key="EdButton.ZoneRevert" text="元に戻す" sourceHash="d89a2e529b31ef43" />
+		<entry key="EdCharacterCatalog.Duplicate" text="複製" sourceHash="fac15b89e0668996" />
+		<entry key="EdCharacterCatalog.Invulnerable" text="無敵" sourceHash="c4a6cf0100915d62" />
+		<entry key="EdCharacterCatalog.InvulnerableHint"
+		       text="ゲームの実行中、このキャラクターの体はダメージを受けません。保存する既定値は *.characterdebug.xml に置きます。"
+		       sourceHash="dcb0689f662a3e78" />
+		<entry key="EdCharacterCatalog.NoDebugRules"
+		       text="Dev ゲームの実行中だけ使えます。"
+		       sourceHash="7d42b52986ecbff8" />
+		<entry key="EdCharacterCatalog.NoFileHint"
+		       text="Open... でキャラクターカタログ(*.characters.xml)を開くと編集できます。"
+		       sourceHash="a5851e11723503a9" />
+		<entry key="EdCharacterCatalog.Override" text="上書き" sourceHash="749e8ca6ae962ffd" />
+		<entry key="EdCharacterCatalog.PickHint"
+		       text="左でキャラクターを選んでください。"
+		       sourceHash="353970e6ba74029f" />
+		<entry key="EdCharacterCatalog.Preview" text="プレビュー" sourceHash="417b90913e05bc17" />
+		<entry key="EdCharacterCatalog.RemoveCharacter" text="削除" sourceHash="ea4f08110bb8f15d" />
+		<entry key="EdCharacterCatalog.RemoveOverride" text="この項目から外す" sourceHash="566bc3bacb02c179" />
+		<entry key="EdCharacterCatalog.Reroll" text="振り直す" sourceHash="f2c0fc2ec4a87c2b" />
 		<entry key="EdLabel.ZoneCondition" text="条件" sourceHash="c683c10250a1b719" />
 		<entry key="EdLootTable.Always" text="常に個別判定" sourceHash="314a4f7685c8e824" />
 		<entry key="EdLootTable.ColumnHint"
@@ -332,6 +352,9 @@
 		<entry key="Edits an AI behavior tree and shows which nodes run while playing"
 		       text="AI のビヘイビアツリーを編集し、プレイ中に動いているノードを表示します"
 		       sourceHash="453bb9a8319291a6" />
+		<entry key="Edits characters: body, appearance, abilities, scale and equipment"
+		       text="キャラクターの体・外見・アビリティ・大きさ・装備を編集します"
+		       sourceHash="c4e8d74f8a94f2b3" />
 		<entry key="Edits how the areas of the world connect to each other"
 		       text="ワールドのエリア同士のつながりを編集します"
 		       sourceHash="7a7e331afd5acb9f" />

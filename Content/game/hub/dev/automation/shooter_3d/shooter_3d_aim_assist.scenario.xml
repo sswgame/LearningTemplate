@@ -9,7 +9,7 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
-	<DevCommand line="cheat.shooter.god"/>
+	<DevCommand line="cheat.god on"/>
 	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="4" timeoutFrames="1800"/>
 	<Expect watch="AimAssist.HasTarget" equals="0"/>
 	<DevCommand line="cheat.shooter.aim enemy"/>

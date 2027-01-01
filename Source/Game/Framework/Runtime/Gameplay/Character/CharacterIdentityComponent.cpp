@@ -6,6 +6,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Character/ICharacterDebugSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
@@ -33,6 +34,10 @@ namespace sw
     void CharacterIdentityComponent::onBeginPlay()
     {
         Component::onBeginPlay();
+        // 개발 설정(무적)은 배포에는 구현이 없다. 앞선 컴포넌트가 시작한 뒤(마지막에 붙는다)에 건다.
+        ICharacterDebugSubsystem* const pDebug = GameInstanceSubsystem::findSubsystem<ICharacterDebugSubsystem>();
+        if ( pDebug != nullptr )
+            pDebug->applyTo( getOwner(), _identity._characterID.key() );
         if ( _listPendingEquipment.empty() )
             return;
         CharacterEquipmentComponent* const pEquipment = getOwner().getComponent<CharacterEquipmentComponent>();

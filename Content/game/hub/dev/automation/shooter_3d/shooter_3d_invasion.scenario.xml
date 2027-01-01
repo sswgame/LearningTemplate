@@ -9,7 +9,7 @@
 	<Launch variable="gv_shooterNoEnemies" value="1"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
-	<DevCommand line="cheat.shooter.god"/>
+	<DevCommand line="cheat.god on"/>
 	<Expect watch="Shooter.InvasionState" equals="0"/>
 	<DevCommand line="cheat.shooter.invade"/>
 	<WaitUntil watch="Shooter.InvasionState" equals="1" timeoutFrames="10"/>

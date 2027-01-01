@@ -111,6 +111,8 @@ namespace sw
     public:
         /** @brief 이 데이터 종류입니다(등록은 `CharacterCatalog.cpp` 의 줄이 로더를 더한다). */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "characters", AssetTypeDesc::PathRule{ {}, {}, ".characters.xml" }, {} );
+        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
+        static constexpr const utf8* kCharacterElement = "Character";
 
         /** @brief `loot` 를 적은 장비가 굴리는 전리품 카탈로그입니다. 루트가 적지 않았으면 nullptr 입니다. */
         const LootCatalog* findLoot() const { return _pLoot.get(); }

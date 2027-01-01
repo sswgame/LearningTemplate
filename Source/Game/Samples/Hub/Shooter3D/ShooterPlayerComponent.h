@@ -164,9 +164,8 @@ namespace sw
         void addWaveAmmo();
         /** @brief 수리 보상입니다. 체력을 채웁니다(틱이 끝난 뒤 게임 스레드에서 부릅니다). */
         void restoreHealth( float32 amount );
-        /** @brief 치트 `cheat.shooter.god` 입니다. 켜면 피해를 받지 않습니다(`HealthStateMachine::setDamageImmune`, 판을 다시 시작해도 남는다). */
+        /** @brief 치트 `cheat.shooter.down` 이 `cheat.god` 의 피해 면역을 끄고 쓰러뜨립니다(`HealthStateMachine::setDamageImmune`, 면역은 판을 다시 시작해도 남는다). */
         void setDamageImmune( bool bImmune ) { _healthStateMachine.setDamageImmune( bImmune ); }
-        bool isDamageImmune() const { return _healthStateMachine.isDamageImmune(); }
         /**
          * @brief 지금 무기에 탄 @p projectileID 를 장전합니다(치트 `cheat.shooter.projectile`, 시나리오). 빈 id 는 그 무기의 기본 탄입니다.
          * @return 탄 카탈로그에 없거나 무기가 받지 않는 탄이면 오류를 남기고 false 이며 장전은 그대로입니다.

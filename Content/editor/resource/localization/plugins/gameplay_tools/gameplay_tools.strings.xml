@@ -20,6 +20,11 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Character Catalog" source="Character Catalog" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdAbilityCatalog.AddAbility" source="Add ability">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
@@ -290,6 +295,63 @@
 		<entry key="EdButton.ZoneRevert" source="Revert">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.Duplicate" source="Duplicate">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.Invulnerable" source="Invulnerable">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.InvulnerableHint"
+		       source="Living bodies of this character take no damage while the game runs. Saved defaults live in *.characterdebug.xml.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.NoDebugRules" source="Available only while a Dev game is running.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.NoFileHint"
+		       source="Open a character catalog (*.characters.xml) with Open... to edit its characters.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.Override" source="Override">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.PickHint" source="Pick a character on the left.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.Preview" source="Preview">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.RemoveCharacter" source="Remove">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.RemoveOverride" source="Remove from this entry">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCharacterCatalog.Reroll" source="Reroll">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.ZoneCondition" source="When">
@@ -979,6 +1041,13 @@
 		       context="Editor panel tooltip">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits characters: body, appearance, abilities, scale and equipment"
+		       source="Edits characters: body, appearance, abilities, scale and equipment"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Character/CharacterCatalogPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Edits how the areas of the world connect to each other"

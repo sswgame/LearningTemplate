@@ -99,7 +99,7 @@ namespace sw::editor
         [[nodiscard]] static bool isNewEntry( float32 entered, float32 current, int32 decimalCount );
 
         /**
-         * @brief 원소 @p element 를 읽은 런타임 값 @p pValue(형식 @p type)의 칸을 선언 순서로 @p outListRow 에 모읍니다(먼저 비운다). 컨테이너 칸은 뺀다(자식 원소는 창이 목록으로 그린다).
+         * @brief 원소 @p element 를 읽은 런타임 값 @p pValue(형식 @p type)의 칸을 선언 순서로 @p outListRow 에 모읍니다(먼저 비운다). 컨테이너 칸과 칸이 둘 이상인 구조체 칸은 뺀다(자식 원소는 창이 목록 · 묶음으로 그린다).
          * @details 칸의 이름 · 종류 · 기본값은 반사 정의가 정본이라 창마다 속성 이름을 다시 적지 않는다. 정의에 칸을 더하면 창에 줄이 생긴다.
          */
         void collectFieldRows( int32 element, const TypeInfo& type, const void* pValue, vector<CatalogFieldRow>& outListRow ) const;

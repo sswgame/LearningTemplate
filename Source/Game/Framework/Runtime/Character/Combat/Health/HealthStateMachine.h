@@ -191,7 +191,7 @@ namespace sw
         /** @brief @p duration 동안 피해를 받지 않습니다. 이미 남은 시간보다 길 때만 늘립니다. */
         void setInvulnerable( Duration duration );
         /**
-         * @brief 시간 없이 피해를 받지 않게 켜거나 끕니다(치트 `cheat.shooter.god`). `kill` 은 막지 않습니다(낙사 · 존 밖).
+         * @brief 시간 없이 피해를 받지 않게 켜거나 끕니다(치트 `cheat.god` · `*.characterdebug.xml`). `kill` 은 막지 않습니다(낙사 · 존 밖).
          * @details 개발 도구의 스위치라 상태 바이트(`writeState`)에 싣지 않고, 리스폰 · 상태 복원 뒤에도 그대로입니다.
          */
         void setDamageImmune( bool bImmune ) { _bDamageImmune = bImmune ? SW_TRUE : SW_FALSE; }

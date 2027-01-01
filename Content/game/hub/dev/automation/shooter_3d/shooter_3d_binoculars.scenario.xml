@@ -5,7 +5,7 @@
 -->
 <Scenario name="game.shooter_3d.shooter_3d_binoculars" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<DevCommand line="cheat.shooter.god"/>
+	<DevCommand line="cheat.god on"/>
 	<Expect watch="Mark.Count" target="Player" equals="0"/>
 	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="8" timeoutFrames="1800"/> <!-- 입구에서 나온 적이 상자 뒤를 벗어난다 -->
 	<DevCommand line="cheat.shooter.aim enemy"/>
