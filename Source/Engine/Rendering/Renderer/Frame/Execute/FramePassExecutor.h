@@ -115,7 +115,7 @@ namespace sw
         bool shouldAnimateInstances() const;
         /** @brief 이번 프레임에 실시간 프로브를 갱신하는가 — 버퍼 등록(`beginFrame`)의 판정이고, 패스 몸통은 등록만 본다(`RenderGraphPassContext::isRegistered`). */
         [[nodiscard]] bool shouldUpdateRealtimeProbes() const;
-        /** @brief 뷰 @p view 의 지난 깊이를 이번 프레임에 히스토리로 옮길 수 있으면 true 입니다(지난 깊이 · 히스토리 · PSO 가 모두 있다). */
+        /** @brief 뷰 @p view 의 지난 깊이를 이번 프레임에 히스토리로 옮기면 true 입니다(지난 깊이 · 히스토리 · PSO 가 모두 있고 읽는 쪽 — 프레임 HZB · 깊이 충돌 GPU 입자 — 이 있다). */
         bool canCopyDepthHistory( const FrameViewTarget& view ) const;
         /** @brief 뷰 @p view 의 장면 깊이 첨부를 깊이 히스토리 텍스처에 옮길 수 있으면 true 입니다(히스토리 · 복사 PSO · 장면 깊이가 있다 — 지난 깊이인지는 묻지 않는다). */
         bool canCopySceneDepth( const FrameViewTarget& view ) const;

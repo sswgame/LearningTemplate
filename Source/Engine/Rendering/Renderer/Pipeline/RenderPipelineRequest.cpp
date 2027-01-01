@@ -14,6 +14,21 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 좁은 색 버퍼를 골랐고 읽은 파이프라인에 그 판이 있으면 그 판으로 바꿉니다. */
+        RenderPipelineRequest chooseColorFormats( RenderPipelineRequest request, bool bCompactColor )
+        {
+            const bool bHasVariant = request._asset != nullptr && request._asset->getCompactColorVariant() != nullptr;
+            if ( bCompactColor && bHasVariant )
+            {
+                shared_ptr<const RenderPipelineAsset> pVariant = request._asset->getCompactColorVariant();
+                request._asset                                 = std::move( pVariant );
+            }
+            return request;
+        }
+    } // namespace
+
     RenderPipelineRequest RenderPipelineRequest::load( string_view path )
     {
         // 공유 캐시가 경로마다 한 벌을 나눈다 — 받은 판을 그대로 쥔다(다시 읽힌 판은 `FrameRendererSubsystem` 이 다시 골라 넘긴다). 읽지 못하면 빈 판이고 이유는 로그에 있다.
@@ -26,7 +41,7 @@ namespace sw
     RenderPipelineRequest RenderPipelineRequest::choose( const Choice& choice )
     {
         if ( choice._commandLinePath.empty() == false )
-            return load( choice._commandLinePath );
+            return chooseColorFormats( load( choice._commandLinePath ), choice._bCompactColor );
 
         for ( const string_view path : choice._listFamilyPath )
         {
@@ -39,7 +54,7 @@ namespace sw
                 bSupportsAll = bSupportsAll && request._asset->supportsFeature( feature );
             }
             if ( bSupportsAll )
-                return request;
+                return chooseColorFormats( std::move( request ), choice._bCompactColor );
         }
 
         StringBuilder<constant::buffer::kMax512> familyBuilder;

@@ -14,6 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferTicket.h"
 
 namespace sw
@@ -91,6 +92,7 @@ namespace sw
         const RenderPipelineAsset&          _pipeline;
         shared_ptr<FrameViewCaptureMailbox> _pMailbox;
         FrameViewCaptureResult              _pending;             ///< 되읽는 중인 그림의 번호 · 배치(바이트는 끝난 뒤 채운다)
+        RHIFormat                           _pendingFormat;       ///< 되읽는 첨부의 형식 — 올릴 때는 늘 RGBA16F 로 편다
         RHITransferTicket                   _ticket;              ///< 되읽는 중인 티켓. 무효면 읽는 중이 아니다
         uint64                              _drawnSerial;         ///< 그렸고 아직 되읽기를 내지 않은 번호(0 = 없음)
         uint64                              _publishedSerial;     ///< 마지막으로 올린 번호

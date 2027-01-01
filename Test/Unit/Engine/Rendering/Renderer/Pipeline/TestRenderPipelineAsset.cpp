@@ -2141,6 +2141,38 @@ SW_TEST_CASE( RenderPipelineAssetTest, MultisampleAttachmentsFollowTheRules )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( 4, kColorFormat, "ColorMultisample" ) ) );
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 좁은 색 판은 `_compactFormat` 을 적은 첨부만 바꾸고 복사 출력은 원본의 형식을 따른다. 원래 판은 그대로다.
+ * @details 변이: 복사 출력이 원본을 따르지 않으면 포워드의 좁은 판이 복사 형식 검사(PassResolveTarget)에 져 읽히지 않는다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, CompactVariantNarrowsTheDeclaredAttachments )
+{
+    const auto getFormat = []( const RenderPipelineAsset& asset, string_view name )
+    {
+        const RenderPassAttachment* pAttachment = asset.getDesc().findAttachment( hashed_string( name ) );
+        return pAttachment != nullptr ? pAttachment->_format : RHIFormat::Unknown;
+    };
+
+    RenderPipelineAsset forward;
+    SW_REQUIRE_TRUE( forward.load( AssetID{ "engine/pipelines/forward/forward_pipeline.xml" }, SerializeFormat::XML ) );
+    SW_REQUIRE_TRUE( forward.getCompactColorVariant() != nullptr );
+    const RenderPipelineAsset& forwardCompact = *forward.getCompactColorVariant();
+    SW_EXPECT_TRUE( getFormat( forwardCompact, "SceneColor" ) == RHIFormat::R11G11B10_FLOAT );
+    SW_EXPECT_TRUE( getFormat( forwardCompact, "SceneColorCopy" ) == RHIFormat::R11G11B10_FLOAT );
+    SW_EXPECT_TRUE( getFormat( forwardCompact, "PostMaterialHDRColor" ) == RHIFormat::R11G11B10_FLOAT );
+    SW_EXPECT_TRUE( getFormat( forwardCompact, "TonemapColor" ) == RHIFormat::R10G10B10A2_UNORM );
+    SW_EXPECT_TRUE( getFormat( forward, "SceneColor" ) == RHIFormat::R16G16B16A16_FLOAT );
+
+    // 디퍼드의 조명 색은 16F 라 그 사본도 16F 로 남는다.
+    RenderPipelineAsset deferred;
+    SW_REQUIRE_TRUE( deferred.load( AssetID{ "engine/pipelines/deferred/deferred_pipeline.xml" }, SerializeFormat::XML ) );
+    SW_REQUIRE_TRUE( deferred.getCompactColorVariant() != nullptr );
+    const RenderPipelineAsset& deferredCompact = *deferred.getCompactColorVariant();
+    SW_EXPECT_TRUE( getFormat( deferredCompact, "LitColor" ) == RHIFormat::R16G16B16A16_FLOAT );
+    SW_EXPECT_TRUE( getFormat( deferredCompact, "SceneColorCopy" ) == RHIFormat::R16G16B16A16_FLOAT );
+    SW_EXPECT_TRUE( getFormat( deferredCompact, "BloomBright" ) == RHIFormat::R11G11B10_FLOAT );
+}
+
 /** @brief [RenderPipelineAssetTest] 왜곡 적용이 왜곡 입력을 적지 않으면 읽기 오류다(입력 계약) */
 SW_TEST_CASE( RenderPipelineAssetTest, DistortionApplyNeedsItsInputs )
 {

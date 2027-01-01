@@ -2055,6 +2055,14 @@
 				<item>engine/settings/engine.settings.xml</item>
 			</origins>
 		</entry>
+		<entry key="settings.graphics.compactColorBuffers"
+		       source="Compact Color Buffers"
+		       context="Options menu label"
+		       maxLength="32">
+			<origins>
+				<item>engine/settings/engine.settings.xml</item>
+			</origins>
+		</entry>
 		<entry key="settings.graphics.effectsQuality" source="Effects Quality" context="Options menu label" maxLength="32">
 			<origins>
 				<item>engine/settings/engine.settings.xml</item>

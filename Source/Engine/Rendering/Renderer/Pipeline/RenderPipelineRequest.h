@@ -29,10 +29,11 @@ namespace sw
         /** @brief 그릴 파이프라인을 고르는 입력입니다(게임 스레드가 변수 · 설정에서 뜬다). */
         struct Choice
         {
-            string_view                       _commandLinePath{};     ///< `-gv_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
-            vector<string_view>               _listFamilyPath{};      ///< 엔진 렌더 설정의 계열을 보는 차례(`RenderSettings::makePipelineOrder`, 플랫폼 · 품질 단계)
-            span<const RenderPipelineFeature> _listRequiredFeature{}; ///< 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)
-            bool                              _bForward{ false };     ///< `-gv_forwardShading` — 계열에서 포워드 파일(`RenderPipelineShadingModel::Forward`)만 본다
+            string_view                       _commandLinePath{};      ///< `-gv_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
+            vector<string_view>               _listFamilyPath{};       ///< 엔진 렌더 설정의 계열을 보는 차례(`RenderSettings::makePipelineOrder`, 플랫폼 · 품질 단계)
+            span<const RenderPipelineFeature> _listRequiredFeature{};  ///< 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)
+            bool                              _bForward{ false };      ///< `-gv_forwardShading` — 계열에서 포워드 파일(`RenderPipelineShadingModel::Forward`)만 본다
+            bool                              _bCompactColor{ false }; ///< `-gv_compactColorBuffers`(사용자 설정) — 고른 파일의 좁은 색 형식 판을 그린다
         };
         /**
          * @brief 계열에서 요구 기능을 모두 받는 첫 파일을 찾아 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 명령줄 파일이 있으면 그것을 그대로 읽습니다.

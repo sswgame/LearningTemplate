@@ -60,6 +60,7 @@ SW_TEST_CASE( RHIFormatInfoTest, ListKeepsTheFormatNumbers )
     SW_EXPECT_EQUAL( 16u, static_cast<uint32>( RHIFormat::R16G16_SNORM ) );
     SW_EXPECT_EQUAL( 23u, static_cast<uint32>( RHIFormat::R10G10B10A2_UNORM ) );
     SW_EXPECT_EQUAL( 31u, static_cast<uint32>( RHIFormat::ETC2_RGBA8_UNORM_SRGB ) );
+    SW_EXPECT_EQUAL( 32u, static_cast<uint32>( RHIFormat::R11G11B10_FLOAT ) );
 }
 
 namespace

@@ -233,6 +233,12 @@ namespace sw
          */
         uint8 _bBlitChannelSwizzle{ SW_FALSE };
         /**
+         * @brief `R11G11B10_FLOAT` 를 블렌드까지 되는 색 첨부로 쓸 수 있는지입니다. 거짓이면 좁은 색 버퍼 설정(`graphics.compactColorBuffers`)을 켜도 넓은 형식으로 그립니다.
+         * @details D3D11 · D3D12 · OpenGL 은 코어라 참이다. Vulkan 은 필수 기능이 아니라 형식 기능을 묻고(VP_ANDROID_baseline_2022 도 COLOR_ATTACHMENT 를 요구하지 않는다), WebGPU 는 선택 기능
+         *          `rg11b10ufloat-renderable` 이 있을 때 참이다. https://docs.vulkan.org/spec/latest/chapters/formats.html · https://www.w3.org/TR/webgpu/#rg11b10ufloat-renderable
+         */
+        uint8 _bR11G11B10Attachment{ SW_FALSE };
+        /**
          * @brief 장치가 켠 기능의 비트입니다(`RHIDeviceFeatureTable`, `RHIDeviceFeatureTable::makeBit` 의 합). PSO 공용 입구가 셰이더가 요구하는 기능(`RHICompiledShaderStage::_requiredFeatures`)과 대조한다.
          * @details Vulkan 은 표로 켠 것이다. 셰이더 요구를 SPIR-V(Vulkan 대상)에서만 읽으므로 다른 백엔드의 능력 표는 모두 켠다(D3D · GL 은 이 기능들이 코어이고, WebGPU 셰이더 꾸러미는 읽지 않는다).
          */

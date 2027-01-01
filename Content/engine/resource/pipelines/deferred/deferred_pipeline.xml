@@ -30,14 +30,15 @@
 		<!-- 블룸 피라미드(forward_pipeline.xml 과 같은 여섯 단계, post_bloom.hlsli 머리말) — BloomBright 가 첫 단계(1/2)이자 마지막 업 단계의 출력이고 PostBloom 이 업샘플해 더한다. -->
 		<RenderPassAttachment _name="BloomBright" _role="BloomBright"
 		                      _format="R16G16B16A16_FLOAT"
+		                      _compactFormat="R11G11B10_FLOAT"
 		                      _clearColor="0,0,0,1"
 		                      _loadOp="Clear"
 		                      _resolutionDivisor="2" />
-		<RenderPassAttachment _name="BloomMip2" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" />
-		<RenderPassAttachment _name="BloomMip3" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="8" />
-		<RenderPassAttachment _name="BloomMip4" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="16" />
-		<RenderPassAttachment _name="BloomMip5" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" />
-		<RenderPassAttachment _name="BloomMip6" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="64" />
+		<RenderPassAttachment _name="BloomMip2" _role="SourceColor" _format="R16G16B16A16_FLOAT" _compactFormat="R11G11B10_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" />
+		<RenderPassAttachment _name="BloomMip3" _role="SourceColor" _format="R16G16B16A16_FLOAT" _compactFormat="R11G11B10_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="8" />
+		<RenderPassAttachment _name="BloomMip4" _role="SourceColor" _format="R16G16B16A16_FLOAT" _compactFormat="R11G11B10_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="16" />
+		<RenderPassAttachment _name="BloomMip5" _role="SourceColor" _format="R16G16B16A16_FLOAT" _compactFormat="R11G11B10_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" />
+		<RenderPassAttachment _name="BloomMip6" _role="SourceColor" _format="R16G16B16A16_FLOAT" _compactFormat="R11G11B10_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="64" />
 		<RenderPassAttachment _name="BloomColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" />
 		<!-- 해상도 공간 — TAA 출력과 그 뒤 후처리 색은 출력 해상도(_resolutionSpace="Output")다. 시간 업스케일(EngineConfig _render._temporalUpscaleRenderScale < 1)이 켜지면 장면은 렌더 해상도로
 		     그리고 TAA 가 출력 해상도로 키운다(언리얼 1 차 · 2 차 화면 배율). 모션 블러 타일은 속도에서 나와 렌더 공간에 둔다. 배율 1 이면 두 공간이 같은 크기다. -->

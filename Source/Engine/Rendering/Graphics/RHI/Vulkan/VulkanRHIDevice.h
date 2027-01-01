@@ -240,6 +240,7 @@ namespace sw
             caps._bPlacedTextures              = SW_TRUE; // 메모리 하나에 이미지를 겹쳐 묶고 해제 큐가 힙 참조를 펜스까지 든다(`VulkanHeapMemory`)
             caps._deviceFeatures               = _deviceFeatures;
             caps._bBlitChannelSwizzle          = _bBlitChannelSwizzle;
+            caps._bR11G11B10Attachment         = _bR11G11B10Attachment;
             caps._limits                       = _deviceLimits;
             return caps;
         }
@@ -1042,14 +1043,15 @@ namespace sw
 
         void*                _pHWnd;
         void*                _pDisplayHandle;
-        NativeSurfaceType    _surfaceType;                     ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
-        VulkanWsiType        _wsiType;                         ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
-        RHILogicalExtent     _requestedExtent;                 ///< 주 스왑체인에 요청할 창 크기(논리). 이미지 크기는 서피스 회전으로 스왑체인이 정한다
-        uint32               _depthFormat;                     ///< VkFormat. createTexture 와 렌더 패스가 함께 쓰는 깊이 포맷
-        uint32               _surfaceLostCount;                ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
-        RHIDeviceLimits      _deviceLimits{};                  ///< 물리 장치 한도(`VulkanPhysicalDeviceCapabilities::_limits` → `RHICapabilities::_limits`). 장치를 만들기 전에는 하한이다
-        RHIDeviceFeatureMask _deviceFeatures{ 0 };             ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
-        uint8                _bBlitChannelSwizzle{ SW_FALSE }; ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
+        NativeSurfaceType    _surfaceType;                      ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
+        VulkanWsiType        _wsiType;                          ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
+        RHILogicalExtent     _requestedExtent;                  ///< 주 스왑체인에 요청할 창 크기(논리). 이미지 크기는 서피스 회전으로 스왑체인이 정한다
+        uint32               _depthFormat;                      ///< VkFormat. createTexture 와 렌더 패스가 함께 쓰는 깊이 포맷
+        uint32               _surfaceLostCount;                 ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
+        RHIDeviceLimits      _deviceLimits{};                   ///< 물리 장치 한도(`VulkanPhysicalDeviceCapabilities::_limits` → `RHICapabilities::_limits`). 장치를 만들기 전에는 하한이다
+        RHIDeviceFeatureMask _deviceFeatures{ 0 };              ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
+        uint8                _bBlitChannelSwizzle{ SW_FALSE };  ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
+        uint8                _bR11G11B10Attachment{ SW_FALSE }; ///< B10G11R11 이 블렌드까지 되는 색 첨부다(`RHICapabilities::_bR11G11B10Attachment`)
 
         /// @brief 제출 순서에 마지막으로 들어간 패스 이름입니다(디바이스 손실 로그용). `_submittedMarkerMutex` 가 지킵니다.
         fixed_string<constant::buffer::kMax64> _lastSubmittedEventMarker SW_GUARDED_BY( _submittedMarkerMutex );

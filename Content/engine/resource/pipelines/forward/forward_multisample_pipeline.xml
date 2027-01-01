@@ -16,7 +16,7 @@
 	</_listUnsupportedFeature>
 	<_listAttachment>
 		<!-- 푸는 대상(SceneColor)과 형식이 같아야 한다(리졸브는 형식을 바꾸지 못한다). 지우는 색도 같다. -->
-		<RenderPassAttachment _name="SceneColorMultisample" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _sampleCount="4" />
+		<RenderPassAttachment _name="SceneColorMultisample" _role="SourceColor" _format="R16G16B16A16_FLOAT" _compactFormat="R11G11B10_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _sampleCount="4" />
 		<RenderPassAttachment _name="SceneDepthMultisample" _role="SceneDepth" _format="D24_UNORM_S8_UINT" _clearDepth="1" _loadOp="Clear" _sampleCount="4" />
 		<RenderPassAttachment _name="TAAColor" _op="Remove" />
 		<!-- 렌더 → 출력 공간을 넘기는 TAA 가 없어 뒤 후처리도 모두 렌더 공간이다(화면 크기로 키우는 것은 Present). -->
