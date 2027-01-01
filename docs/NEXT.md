@@ -224,6 +224,7 @@
 - `FileWriteTarget::open` 과 `allowWrite` 의 비용을 잰다.
 - `load/characters` 로 RHI 검증 겹 비용을 잰다.
 - 리소스 부분 로딩(사용자 2027-01-02): 팩 블록 범위 읽기 · 텍스처 밉 · 오디오 · 씬 셀 · 내비 타일은 있다. 없는 메시 LOD 스트리밍(거친 LOD 먼저, 가까워지면 세밀한 LOD 를 범위 읽기, 예산 밖은 내림 — `MeshAssetFormat` 판을 올리며 원본 용접과 한 번에)과 긴 애니메이션 클립의 구간 읽기를 더한다. 예산 · 통계는 텍스처 스트리밍과 한 곳에 둔다 애니메이션은 ACL 의 database(중요도 낮은 키프레임을 따로 읽는 기능)를 먼저 검토한다. 스켈레톤은 작아 나눠 읽지 않는다 애니메이션 구간 읽기는 클립이 커질 때(긴 컷씬 · 모션 캡처) 한다(2027-01-02 실측: 클립 합 3.9 MB · 최대 30 KB). 메시 LOD 스트리밍을 먼저 한다 위의 우선순위 내림은 거둔다: 애니메이션 구간 읽기를 메시 LOD 스트리밍과 같은 묶음에서 만든다(사용자 2027-01-02, 앞으로의 필요 기준). 짧은 클립은 통째로 둔다
+- 본 LOD 를 실제로 듣게 한다(사용자 2027-01-02): LOD 굽기 두 곳(`ModelImportGeometry::tryMakeLODLevels` · `CharacterLODSettings`)이 거친 단계에서 뺄 본의 가중치를 남는 조상으로 옮긴다. 뺄 본은 LOD 규칙 데이터(`character_lod.xml`)에 적고 핵심 본(소켓 · 판정)은 남긴다(언리얼 LOD 의 Bones to Remove). 전후를 감시 값 `Animation.EvaluatedBones` 로 잰다
 
 ## 1. 통합 빌드에서 할 일(메인 폴더, 시나리오는 `dev/automation` 아래)
 
