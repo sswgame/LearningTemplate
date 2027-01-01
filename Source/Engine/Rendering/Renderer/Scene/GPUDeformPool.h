@@ -90,7 +90,7 @@ namespace sw
 
     /**
      * @struct GPUDeformResult
-     * @brief 변형 결과 정점 하나입니다(`g_SwMorphVertices` — uint 다섯, binding_slots.hlsli `SW_MORPH_RESULT_WORDS_PER_VERTEX`). 컴퓨트가 쓰고 정점 셰이더가 읽는다.
+     * @brief 변형 결과 정점 하나입니다(`g_SwMorphVertices` — uint 다섯, binding_slots.h `SW_MORPH_RESULT_WORDS_PER_VERTEX`). 컴퓨트가 쓰고 정점 셰이더가 읽는다.
      * @details 노멀 · 탄젠트는 옥타헤드럴 snorm16 둘(셰이더 `Octahedral::pack` 과 같은 바이트), 탄젠트 부호는 레스트(입력 스트림) 값이라 싣지 않는다.
      *          float4 셋(48 B)에서 20 B 다 — 캐릭터 200 명의 결과 풀이 그만큼 준다. CPU 는 진단(`SkipDispatch`)에서만 채운다.
      */
@@ -594,7 +594,7 @@ namespace sw
         const RHIStructuredBuffer& getRestBuffer() const { return _morphRests.getRestBuffer(); }
         /** @brief 변형 프로그램 버퍼입니다(`updateDeformPrograms`). 모프 컴퓨트가 t1 로 읽습니다. 모프 메시가 없으면 비어 있습니다. */
         const RHIStructuredBuffer& getDeformProgramBuffer() const { return _morphRests.getProgramBuffer(); }
-        /** @brief 동적 메시의 원천 위치 버퍼입니다(float4, 배치는 binding_slots.hlsli `SW_DYNAMIC_POSITION_HEADER_FLOAT4`). 모프 컴퓨트가 t2 로 읽습니다. 동적 메시가 없어도 모프 메시가 있으면 만들어 둔다. */
+        /** @brief 동적 메시의 원천 위치 버퍼입니다(float4, 배치는 binding_slots.h `SW_DYNAMIC_POSITION_HEADER_FLOAT4`). 모프 컴퓨트가 t2 로 읽습니다. 동적 메시가 없어도 모프 메시가 있으면 만들어 둔다. */
         const RHIStructuredBuffer& getDynamicPositionBuffer() const { return _morphRests.getDynamicPositionBuffer(); }
         /** @brief 결과 버퍼의 정점 용량(모프 + 스킨 두 벌)입니다. 정점 셰이더의 범위 검사 값입니다(g_SwMorphVertexCount). */
         uint32 getResultVertexCapacity() const { return _skinVertexBase + _skinInstances.getHalfCapacity() * 2u; }

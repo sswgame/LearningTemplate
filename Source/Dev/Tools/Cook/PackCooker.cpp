@@ -2081,7 +2081,6 @@ namespace sw
 
         const string              normalized = PathUtil::normalizePath( relativePath ).str();
         const vector<string_view> listFolder = StringUtil::split( PathUtil::getFolderPart( normalized ), "/", StringUtil::kSplitDropEmpty );
-        const string_view         fileName   = PathUtil::getFileNamePart( normalized );
         if ( source != PackItemSource::Source )
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
@@ -2112,7 +2111,7 @@ namespace sw
                 return false;
         }
 
-        if ( config._bExcludeRawShaderSource && ShaderSourceAsset::isRawSource( fileName ) )
+        if ( config._bExcludeRawShaderSource && ShaderSourceAsset::isRawSource( normalized ) )
             return false;
 
         return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;

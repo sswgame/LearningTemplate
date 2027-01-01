@@ -39,7 +39,7 @@ static const float kDisplayPQMaxNits = SW_DISPLAY_PQ_MAX_NITS;
 /// scRGB 의 1.0 이 뜻하는 휘도(nits) — C++ `DisplayEncoding::kScRGBReferenceNits`.
 static const float kDisplayScRGBReferenceNits = SW_DISPLAY_SCRGB_REFERENCE_NITS;
 
-/// 톤 곡선 번호(PassCB `g_DisplayOutput.y`). 값은 binding_slots.hlsli `SW_TONE_CURVE_*`(C++ `ToneCurve`).
+/// 톤 곡선 번호(PassCB `g_DisplayOutput.y`). 값은 binding_slots.h `SW_TONE_CURVE_*`(C++ `ToneCurve`).
 static const uint kToneCurveReinhard = SW_TONE_CURVE_REINHARD;
 static const uint kToneCurveACES     = SW_TONE_CURVE_ACES;
 static const uint kToneCurveAgx      = SW_TONE_CURVE_AGX;

@@ -26,6 +26,8 @@
 #include "Engine/Rendering/Renderer/Scene/GPUMeshletCulling.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
 
+#include "shared/scene/scene_compute_params.h"
+
 namespace sw
 {
     namespace
@@ -601,7 +603,7 @@ namespace sw
             cmd.dispatchCompute( batchCount, viewCount, 1 );
         barrierCullBuffers( graphContext );
         if ( parameters.apply( cmd, _psoManager.getComputePSO( "VisibleInstanceCompact" ) ) )
-            cmd.dispatchCompute( GPUCullLayout::computeBlockWords( scene.getVisibleSlotCount(), batchCount ), viewCount, 1 );
+            cmd.dispatchCompute( shadermath::GPUCullBlockLayout::computeWordCount( scene.getVisibleSlotCount(), batchCount ), viewCount, 1 );
         graphContext.uavBarrier( ViewGraphResource::getCullVisibleInstances(), 0 );
     }
 

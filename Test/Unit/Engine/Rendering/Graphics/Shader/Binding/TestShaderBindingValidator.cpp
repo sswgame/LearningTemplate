@@ -318,7 +318,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineFieldInWrongBufferIsReported )
 }
 
 /**
- * @brief [ShaderBindingValidatorTest] binding.hlsli 의 엔진 상수 버퍼 몸통은 그 버퍼의 목록(engine_constants.hlsli)을 편 것으로 시작한다. 표(kArrEngineConstant)가 같은 목록에서 나오므로
+ * @brief [ShaderBindingValidatorTest] binding.hlsli 의 엔진 상수 버퍼 몸통은 그 버퍼의 목록(engine_constants.h)을 편 것으로 시작한다. 표(kArrEngineConstant)가 같은 목록에서 나오므로
  *        이 줄이 있으면 필드 이름 · 드는 버퍼가 표와 어긋나지 않는다
  * @details 몸통을 손으로 적은 필드로 되돌리면 굽기의 계약 검사(validateEngineConstants)가 잡지만 셰이더를 모두 구운 뒤 바이너리마다 낸다. 셰이더 글을 여기서 보아 굽기 전에 멈춘다.
  */
@@ -337,7 +337,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantBuffersExpandTheirList )
     SW_EXPECT_TRUE( bindingText.find( "    SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )\n    SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )\n" ) != string::npos );
     SW_EXPECT_EQUAL( string( "g_MaterialGlobalWind" ), string( shaderslot::kArrEngineConstant[EngineConstant::MaterialGlobalWind]._pName ) );
     static_assert( EngineConstantInfo::getBuffer( EngineConstant::MaterialGlobalWeather ) == EngineConstantBuffer::Frame, "전역 머티리얼 값은 프레임마다 한 번 올린다" );
-    // 구조 버퍼의 번호 칸도 버퍼 목록(engine_structured_buffers.hlsli)을 편 것이고, 필드 이름은 선언 이름(`g_Sw<열거자>`)에 뒷말을 붙인 것이다.
+    // 구조 버퍼의 번호 칸도 버퍼 목록(engine_structured_buffers.h)을 편 것이고, 필드 이름은 선언 이름(`g_Sw<열거자>`)에 뒷말을 붙인 것이다.
     SW_EXPECT_TRUE( bindingText.find( "#define SW_ENGINE_BUFFER_INDEX_FIELD( name, slot, elementBytes ) uint g_Sw##name##Index;\n    SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_BUFFER_INDEX_FIELD )\n" ) != string::npos );
     SW_EXPECT_EQUAL( string( "g_SwPreviousInstanceWorlds" ), string( shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::PreviousInstanceWorlds] ) );
     SW_EXPECT_EQUAL( shaderslot::kPassBuffer, shaderslot::kArrEngineStructuredBufferSlot[EngineStructuredBuffer::Decals] );

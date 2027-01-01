@@ -7,14 +7,13 @@
 
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 
+#include "shared/lighting/light_data.h"
 #include "shared/lighting/light_grid_common.hlsli" // 칸 · 조각 식은 셰이더와 같은 글 한 벌(sw::shadermath::LightGrid)
 
 namespace sw
 {
     namespace
     {
-        constexpr uint32 kLightTypeMaskBits = 32u;
-
         /** @brief 행벡터 규약으로 점을 클립 공간으로 옮깁니다(셰이더 `mul( float4( p, 1 ), m )`). */
         float4 computeClip( const float3& position, const float4x4& matrix )
         {
@@ -134,8 +133,8 @@ namespace sw
                 _listGlobalScratch.push_back( lightIndex );
                 continue;
             }
-            // 경계 구로 넣는 타입은 binding_slots.hlsli 의 비트 하나가 정한다(GPU 생산자 light_grid.hlsl 과 같은 값).
-            const bool   bLocal = lightType < kLightTypeMaskBits && ( ( shaderslot::kLightGridLocalTypeMask >> lightType ) & 1u ) != 0u;
+            // 경계 구로 넣는 타입은 binding_slots.h 의 비트 하나가 정한다(GPU 생산자 light_grid.hlsl 과 같은 값).
+            const bool   bLocal = shadermath::LightTypeMask::has( shaderslot::kLightGridLocalTypeMask, lightType );
             ClusterRange range{};
             if ( bLocal == false || tryComputeLightRange( viewProj, light, range ) == false )
                 continue;

@@ -9,7 +9,7 @@
 
 #include "Dev/Tools/Client/Render/RenderTargetReadback.h"
 
-#include "shared/surface/shading_math.hlsli"
+#include "shared/surface/shading_model_ids.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -17,7 +17,7 @@ namespace sw::editor
 {
     optional<ShadingModelID> GBufferTexelDecoder::decodeShadingModel( float32 encoded )
     {
-        const uint32 id = shadermath::ShadingMath::decodeShadingModel( encoded );
+        const uint32 id = shadermath::ShadingModelPacking::decodeShadingModel( encoded );
         if ( id < static_cast<uint32>( ShadingModelID::Count ) )
             return static_cast<ShadingModelID>( id );
         return nullopt;
@@ -73,7 +73,7 @@ namespace sw::editor
                 case GBufferChannelType::ShadingModel:
                 {
                     // 셰이더 읽기와 같은 반올림(번호 / 255). 이름 줄이 모델을 말하고 값 칸은 읽은 번호 그대로다(표 밖 번호도).
-                    const uint32 number = shadermath::ShadingMath::decodeShadingModel( arrRaw[channel] );
+                    const uint32 number = shadermath::ShadingModelPacking::decodeShadingModel( arrRaw[channel] );
                     outListValue.push_back( GBufferDecodedValue{
                         getShadingModelName( decodeShadingModel( arrRaw[channel] ) ), float3{ static_cast<float32>( number ), 0.0f, 0.0f },
                         1
@@ -162,7 +162,7 @@ namespace sw::editor
             }
             case GBufferChannelType::ShadingModel:
             {
-                const uint32 number = shadermath::ShadingMath::decodeShadingModel( value._x );
+                const uint32 number = shadermath::ShadingModelPacking::decodeShadingModel( value._x );
                 if ( number == 0 )
                     return float4{ 0.0f, 0.0f, 0.0f, 1.0f }; // 그리지 않은 픽셀
                 const Color color = Color::fromHueSaturationValue( static_cast<float32>( number ) / static_cast<float32>( ShadingModelID::Count ), 1.0f, 1.0f );

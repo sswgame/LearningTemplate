@@ -14,7 +14,7 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
-#include "shared/surface/decal_data.hlsli"
+#include "shared/surface/decal_data.h"
 
 namespace sw
 {
@@ -28,7 +28,7 @@ namespace sw
     {
     public:
         /**
-         * @brief 데칼 구조 버퍼(decal.hlsl `g_SwDecals`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 `DecalData`(decal_data.hlsli) 하나에 적고 여기서는 물려받는다.
+         * @brief 데칼 구조 버퍼(decal.hlsl `g_SwDecals`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 `DecalData`(decal_data.h) 하나에 적고 여기서는 물려받는다.
          * @details 텍스처 번호는 네이티브 bindless 면 SRV 번호, 에뮬(DX11 · GL · WebGPU)이면 머티리얼 텍스처 칸 순번(0 · 1 — 그리기의 `_arrTextureSRV` 를 그 칸에 건다)이다(MaterialTexture::sampleIndex 와 같은 뜻).
          *          별칭이 아니라 물려받는 까닭은 C++ 만 쓰는 판정(`overlaps`)이 붙어서다.
          */
@@ -54,7 +54,7 @@ namespace sw
                 return false;
             }
         };
-        static_assert( sizeof( GPUDecal ) == sizeof( shadermath::DecalData ), "GPUDecal 은 칸을 더하지 않는다 — 칸은 decal_data.hlsli 에 적는다" );
+        static_assert( sizeof( GPUDecal ) == sizeof( shadermath::DecalData ), "GPUDecal 은 칸을 더하지 않는다 — 칸은 decal_data.h 에 적는다" );
         /**
          * @brief 이번 프레임에 그릴 데칼 하나입니다. 값은 데칼 구조 버퍼(`getBuffer`)의 같은 번호 원소이고, Decal 패스가 텍스처가 같은 이웃끼리 인스턴스 그리기 하나로 그린다
          *        (`executeDecalPass`(DecalPassExecutor.cpp) — 네이티브 bindless 는 모두 하나).

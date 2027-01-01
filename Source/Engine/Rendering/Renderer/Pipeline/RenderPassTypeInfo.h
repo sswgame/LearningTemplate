@@ -30,7 +30,7 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassEngineResource.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 
-#include "shared/lighting/deferred_tile_class.hlsli"
+#include "shared/lighting/deferred_tile_class.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -76,7 +76,7 @@ namespace sw
     /** @brief 톤맵 없는 후처리 체인(2D · 툰)이 선형 장면 색을 표시 신호로 부호화만 하게 하는 퍼뮤테이션 이름입니다. 이 체인도 보기 모드의 화면 버퍼를 합성한다(`RenderGraphPassDesc::supportsScreenBufferView`). */
     inline constexpr const utf8* kPostDisplayEncodeDefine = "SW_POST_DISPLAY_ENCODE";
 
-    /** @brief 디퍼드 조명 타일 분류의 종류 수 · 타일 한 변(px)입니다 — 셰이더와 같은 표(deferred_tile_class.hlsli)의 값입니다. */
+    /** @brief 디퍼드 조명 타일 분류의 종류 수 · 타일 한 변(px)입니다 — 셰이더와 같은 표(deferred_tile_class.h)의 값입니다. */
     inline constexpr uint32 kDeferredTileClassCount = SW_DEFERRED_TILE_CLASS_COUNT;
     inline constexpr uint32 kDeferredTileSize       = SW_DEFERRED_TILE_SIZE;
     /** @brief 디퍼드 조명 타일 변형의 정점 진입점입니다(deferred_lighting.hlsl `VSTile` — 타일 목록의 사각형). 픽셀 진입점은 조명 패스의 것 그대로입니다. */
@@ -332,7 +332,7 @@ namespace sw
         WeightedTransparency,         ///< 가중 누적(순서 무관) 반투명이다 — 정렬 반투명 패스가 이 패스의 배치를 빼는지 본다
         SwapchainLast,                ///< 주 출력(Swapchain)에 그리고, 그 뒤에 Swapchain 을 쓰는 패스가 없어야 한다(화면 UI 가 덮인다)
         DepthAttachment,              ///< 깊이 첨부를 적어야 한다(하늘은 깊이 테스트로 빈 곳만 칠한다)
-        FogVolumeOutput,              ///< 출력이 froxel 격자 크기(binding_slots.hlsli `SW_FOG_VOLUME_DIM_*`)의 첨부다
+        FogVolumeOutput,              ///< 출력이 froxel 격자 크기(binding_slots.h `SW_FOG_VOLUME_DIM_*`)의 첨부다
         FixedSizeLoadOutput,          ///< 출력이 고정 크기이고 `_loadOp="Load"` 다(먼 구름 맵 — 열 묶음으로 나눠 굽고 앞 프레임의 열이 남아야 한다)
         DBufferOutputs,               ///< 컬러 출력이 DBufferA · B · C 이 차례다(decal.hlsl 의 SV_TARGET0..2)
         AmbientOcclusionNormalSource, ///< 노멀을 G버퍼 입력(역할 GBufferNormal)이나 깊이 복원 퍼뮤테이션(`kAmbientOcclusionNormalFromDepthDefine`) 가운데 하나로만 얻는다

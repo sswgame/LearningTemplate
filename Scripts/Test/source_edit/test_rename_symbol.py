@@ -517,7 +517,7 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Source/Engine/Probe.cpp", "void readOldWidget();\n")
         self.write("Content/shaders/probe.hlsli", "// C++ readOldWidget 과 짝\nfloat4 readOldWidget( uint index );\n")
         self.write("Content/shaders/note.hlsl", "// readOldWidget 을 C++ 가 부른다\nfloat4 main() : SV_Target { return 0; }\n")
-        self.write("Content/shaders/shared.hlsli", '#include "shader_shared.hlsli"\nSW_SHADER_SHARED_DEFINITION void readOldWidget();\n')
+        self.write("Content/shaders/shared.hlsli", '#include "shader_shared.h"\nSW_SHADER_SHARED_DEFINITION void readOldWidget();\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
         before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
@@ -533,7 +533,7 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertEqual(_run_rename(self.root, ["readOldWidget=readNewWidget", "--no-ban"]), 0)
         self.assertEqual(self.read("Content/shaders/probe.hlsli"), "// C++ readNewWidget 과 짝\nfloat4 readElement( uint index );\n")
         self.assertEqual(self.read("Content/shaders/note.hlsl"), "// readNewWidget 을 C++ 가 부른다\nfloat4 main() : SV_Target { return 0; }\n")
-        self.assertEqual(self.read("Content/shaders/shared.hlsli"), '#include "shader_shared.hlsli"\nSW_SHADER_SHARED_DEFINITION void readNewWidget();\n')
+        self.assertEqual(self.read("Content/shaders/shared.hlsli"), '#include "shader_shared.h"\nSW_SHADER_SHARED_DEFINITION void readNewWidget();\n')
 
     def test_shader_code_renames_when_asked(self) -> None:
         self.write("Content/shaders/probe.hlsli", "float4 readOldWidget( uint index );\n")

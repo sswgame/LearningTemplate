@@ -152,6 +152,13 @@ ENGINE_CPP_TABLE_SUFFIXES: tuple[str, ...] = (*ENGINE_CPP_SUFFIXES, ".xxx")   # 
 #: 셰이더 소스 확장자 — 셰이더를 고르는 스크립트는 모두 이것을 쓴다(파일마다 튜플을 따로 두면 갈라진다).
 #: clang-format 은 C++ 와 함께 이것도 건다(설정은 루트 `.clang-format` 하나, 셰이더 구문은 그 안의 매크로 이름).
 SHADER_SOURCE_EXTENSIONS: set[str] = {".hlsl", ".hlsli"}
+#: C++ 도 여는 셰이더 선언 헤더(`.h`)의 폴더(C++ `ShaderIncludeAsset::isSharedHeader` 와 같은 규칙).
+SHARED_SHADER_FOLDER = "/shaders/shared/"
+
+
+def is_shader_source(path: str) -> bool:
+    """셰이더 소스 파일인가 — 셰이더를 고르는 스크립트는 모두 이 판정을 쓴다. 선언 헤더는 확장자가 C++ 헤더와 같아 폴더로 가린다."""
+    return path.endswith(tuple(SHADER_SOURCE_EXTENSIONS)) or (path.endswith(".h") and SHARED_SHADER_FOLDER in path.replace("\\", "/"))
 
 # =============================================================================
 # --- 3. Tool Directories & Defaults (내부 도구 디렉터리 및 캐시 경로) ----------

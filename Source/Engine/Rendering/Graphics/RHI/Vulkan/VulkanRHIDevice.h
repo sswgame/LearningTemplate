@@ -958,7 +958,7 @@ namespace sw
         {
             VulkanOwned<VkPipelineCache>       _pipelineCache;
             VulkanOwned<VkRenderPass>          _offscreenRenderPass;                               ///< 게임 뷰와 RT 드로우용 R8G8B8A8_UNORM 컬러 전용 패스
-            VulkanOwned<VkSampler>             _arrStaticSampler[shaderslot::kStaticSamplerCount]; ///< binding_slots.hlsli 4 의 정적 샘플러 세트(set 1 immutable)
+            VulkanOwned<VkSampler>             _arrStaticSampler[shaderslot::kStaticSamplerCount]; ///< binding_slots.h 4 의 정적 샘플러 세트(set 1 immutable)
             VulkanOwned<VkDescriptorPool>      _descriptorPool;
             VulkanOwned<VkPipelineLayout>      _pipelineLayout;
             VulkanOwned<VkSampler>             _defaultSampler;

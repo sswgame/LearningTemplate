@@ -167,7 +167,7 @@ namespace sw
         }
     };
 
-    // PassCB g_DisplayOutput 의 y(톤 곡선) · w(화면 버퍼)는 열거 값 그대로 간다 — 셰이더 번호(binding_slots.hlsli)와 어긋나면 여기서 컴파일이 멈춘다.
+    // PassCB g_DisplayOutput 의 y(톤 곡선) · w(화면 버퍼)는 열거 값 그대로 간다 — 셰이더 번호(binding_slots.h)와 어긋나면 여기서 컴파일이 멈춘다.
     static_assert( static_cast<uint32>( RenderViewScreenBuffer::None ) == SW_SCREEN_BUFFER_NONE && static_cast<uint32>( RenderViewScreenBuffer::AmbientOcclusion ) == SW_SCREEN_BUFFER_AMBIENT_OCCLUSION );
     static_assert( static_cast<uint32>( RenderViewScreenBuffer::Velocity ) == SW_SCREEN_BUFFER_VELOCITY && static_cast<uint32>( RenderViewScreenBuffer::PreTonemapHDRColor ) == SW_SCREEN_BUFFER_PRE_TONEMAP_HDR_COLOR );
     static_assert( static_cast<uint32>( RenderViewScreenBuffer::ExposureFalseColor ) == SW_SCREEN_BUFFER_EXPOSURE_FALSE_COLOR );
@@ -1051,7 +1051,7 @@ namespace sw
         }
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraLens ),
                                        float4{ lens._focusDistance, cocScale, kMaxDepthOfFieldRadiusPixels, bDepthOfField ? 1.0f : 0.0f } );
-        // 패스 플래그: 비트는 binding_slots.hlsli 의 SW_PASS_FLAG_*(C++ 는 shaderslot::PassFlag)가 기준이다. 후처리는 뷰마다 끌 수 있다(CCTV).
+        // 패스 플래그: 비트는 binding_slots.h 의 SW_PASS_FLAG_*(C++ 는 shaderslot::PassFlag)가 기준이다. 후처리는 뷰마다 끌 수 있다(CCTV).
         const bool           bNativeBindless = _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling();
         shaderslot::PassFlag flags           = bNativeBindless ? shaderslot::PassFlag::NativeBindless : shaderslot::PassFlag::None;
         if ( view._settings.usesPostProcess() == false )

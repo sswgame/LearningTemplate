@@ -11,7 +11,7 @@
  */
 #define SW_RW_SLOT0_GL_FORMAT "rgba8" // 슬롯 0 은 RGBA8 출력이다 — GL 은 묶은 포맷과 선언 포맷이 같아야 한다
 #include "binding/binding.hlsli"
-#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.h"
 #include "shared/surface/surface_deform_math.hlsli"
 
 SW_ROOT_CONSTANTS_BEGIN
@@ -152,8 +152,8 @@ void simulateTile( uint2 local, uint tileIndex )
             ripple = g_SurfaceDeformStateRW[getRippleIndex( uint2( cell ), SW_ROOT( g_Root )._rippleHalf )];
         const float depthRange = SW_ROOT( g_Root )._depthRange;
         Bindless::storeRwTexture2D( SW_ROOT( g_Root )._outputIndex, uint2( cell ),
-                                    float4( SurfaceDeformMath::encodeSink( texel.x, depthRange ), SurfaceDeformMath::encodeRise( texel.x, depthRange ), SurfaceDeformMath::encodeWetness( texel.z ),
-                                            SurfaceDeformMath::encodeRipple( ripple, depthRange ) ) );
+                                    float4( SurfaceDeformPacking::encodeSink( texel.x, depthRange ), SurfaceDeformPacking::encodeRise( texel.x, depthRange ), SurfaceDeformPacking::encodeWetness( texel.z ),
+                                            SurfaceDeformPacking::encodeRipple( ripple, depthRange ) ) );
     }
 }
 

@@ -4,7 +4,7 @@
  * @details FrameRenderer 가 `g_ViewProj`, `g_KeyLightColor`, `g_ShadowMapIndex`(=bindless idx) 등을
  *          이름으로 채우면, 이 클래스가 ShaderBindingLayout 을 읽어 CB 바이트를 조립하고 슬롯별로 바인딩합니다.
  *          C++ 미러 struct 를 두지 않습니다. 셰이더만 고치면 자동으로 따라옵니다.
- *          엔진 상수 버퍼는 셋이다(binding_slots.hlsli 1 절). PassCB 는 패스마다 `bindGraphics` 가 올리고, ViewCB · FrameCB 는
+ *          엔진 상수 버퍼는 셋이다(binding_slots.h 1 절). PassCB 는 패스마다 `bindGraphics` 가 올리고, ViewCB · FrameCB 는
  *          `resolveSharedConstantBuffer` 가 뷰 · 프레임마다 한 번 올려 그 뷰 · 프레임의 패스가 같은 슬롯을 건다.
  */
 #pragma once

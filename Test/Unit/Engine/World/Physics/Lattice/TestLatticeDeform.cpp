@@ -16,8 +16,8 @@
 #include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Physics/Lattice/LatticeDeformComponent.h"
 
-#include "shared/binding/binding_slots.hlsli"
-#include "shared/mesh/mesh_modifier_math.hlsli"
+#include "shared/binding/binding_slots.h"
+#include "shared/mesh/mesh_modifier_ids.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"

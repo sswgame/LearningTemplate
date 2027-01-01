@@ -11,7 +11,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/System/Config/MaterialQualityLevel.h"
 
-#include "shared/surface/shading_model_ids.hlsli"
+#include "shared/surface/shading_model_ids.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -47,7 +47,7 @@ namespace sw
     };
 
     /**
-     * @brief G버퍼 알베도 알파에 실리는 셰이딩 모델 번호입니다. 값은 셰이더와 같은 표(shading_model_ids.hlsli)에서 온다.
+     * @brief G버퍼 알베도 알파에 실리는 셰이딩 모델 번호입니다. 값은 셰이더와 같은 표(shading_model_ids.h)에서 온다.
      * @details 머티리얼이 고르는 값이라 머티리얼 쪽에 둔다(언리얼 `EMaterialShadingModel` 자리) — 렌더러를 짓지 않는 전용 서버 구성의 머티리얼 그래프 컴파일도 읽는다.
      *          머티리얼 그래프 Output 의 설정 ShadingModel 도 이 형식이다(MaterialGraphCompileResult::_shadingModel). 번호 표를 두 벌 두지 않는다.
      *          열거자 옆 글(`Text`)은 G버퍼 디버그 표시의 값 줄 이름이다(에디터 `GBufferTexelDecoder::getShadingModelName`).

@@ -41,7 +41,7 @@ namespace sw
         /**
          * @brief 이 타일 빛의 조명 채널 비트입니다(빛 컴포넌트의 `_lightingChannels`). 그림자 컬링 슬롯이 이 비트와 조명 채널이 겹치는 인스턴스만 그림자를 드리우게 한다.
          * @details 그림자는 빛의 것이라 뷰 카메라의 렌더 레이어로 거르지 않는다(언리얼 조명 채널 · Godot `shadow_caster_mask` · URP 그림자 레이어). 그래서 모든 뷰가 같은 타일 슬롯을 나눠 쓸 수 있다.
-         *          인스턴스 쪽 비트는 `PrimitiveRenderFlags::_lightingChannels` 이고 렌더 레이어와 다른 칸이다(binding_slots.hlsli 12 절).
+         *          인스턴스 쪽 비트는 `PrimitiveRenderFlags::_lightingChannels` 이고 렌더 레이어와 다른 칸이다(binding_slots.h 12 절).
          */
         uint32 _lightingChannels{ shaderslot::kLightingChannelDefaultMask };
         uint64 _key{ 0 }; ///< 타일의 정체 — 점광 · 스폿은 (컴포넌트 id, 면)(`LocalShadowAtlas::makeTileKey`). 그림자 캐시가 순번이 아니라 이 값으로 지난 프레임 타일을 찾는다. 캐스케이드는 0

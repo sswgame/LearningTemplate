@@ -1,6 +1,6 @@
 /**
  * @file RHIStaticSamplerDesc.h
- * @brief 정적 샘플러 세트(binding_slots.hlsli 4 의 SW_SAMPLER_*)를 백엔드와 무관하게 서술한 표입니다.
+ * @brief 정적 샘플러 세트(binding_slots.h 4 의 SW_SAMPLER_*)를 백엔드와 무관하게 서술한 표입니다.
  * @details 표가 백엔드 넷(D3D11 · D3D12 · Vulkan · WebGPU)에 SW_SAMPLER_* 순서로 따로 있으면 한 곳만 줄 순서 · 값이 어긋나도 컴파일된다.
  *          표는 `StaticSampler` 열거자를 키로 여기 하나만 두고, 백엔드는 서술을 자기 API 값으로 바꾸기만 한다
  *          (언리얼 `FSamplerStateInitializerRHI` 를 백엔드가 네이티브 서술로 바꾸는 자리).

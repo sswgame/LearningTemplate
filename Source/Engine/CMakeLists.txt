@@ -227,7 +227,7 @@ add_dependencies(Engine ${list_engine_header_step}) # 세 헤더를 읽는 층 �
 
 # `Source/Engine` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 진입 헤더로 푼다(소비하는 타깃 모두가 받는다).
 sw_add_pch_entry_folder(Engine PUBLIC engine "Engine/pch.h")
-# 셰이더 바인딩 계약(binding_slots.hlsli)은 HLSL 과 C++ 가 같은 파일을 읽는다. ShaderBindingSlots.h 가 include 한다.
+# 셰이더 바인딩 계약(binding_slots.h)은 HLSL 과 C++ 가 같은 파일을 읽는다. ShaderBindingSlots.h 가 include 한다.
 target_include_directories(Engine PUBLIC "${CMAKE_SOURCE_DIR}/Content/engine/resource/shaders")
 
 target_sources(Engine PRIVATE

@@ -13,14 +13,13 @@
 #endif
 #include "binding/binding.hlsli"
 #include "common/fullscreen.hlsli"
+#include "shared/common/root_constant_blocks.h"
 #include "surface/skin_layer_composite.hlsli"
 
 static const float kLayerBakeSmearRange = SW_LAYER_BAKE_SMEAR_RANGE; // C++ TextureLayerBakeConstants::kSmearOffsetRange
 static const float kLayerBakeMinScale   = SW_LAYER_BAKE_MIN_SCALE;
 static const float kLayerBakeMaxScale   = SW_LAYER_BAKE_MAX_SCALE;
 static const float kLayerBakeMaxAngle   = SW_LAYER_BAKE_MAX_ROTATION;
-static const uint  kLayerBakeFlagPlaced = SW_LAYER_BAKE_FLAG_PLACED;
-static const uint  kLayerBakeFlagMirror = SW_LAYER_BAKE_FLAG_MIRROR;
 
 SW_ROOT_CONSTANTS_BEGIN
 {
@@ -49,19 +48,9 @@ struct LayerBakeOutput
     float4 _surface : SV_TARGET1;
 };
 
-float decodeUnorm16( uint packed, uint shift, float minValue, float maxValue )
-{
-    return minValue + float( ( packed >> shift ) & 0xFFFFu ) / 65535.0f * ( maxValue - minValue );
-}
-
-float decodeUnorm8( uint packed, uint shift )
-{
-    return float( ( packed >> shift ) & 0xFFu ) / 255.0f;
-}
-
 float2 decodePair( uint packed, float minValue, float maxValue )
 {
-    return float2( decodeUnorm16( packed, 0u, minValue, maxValue ), decodeUnorm16( packed, 16u, minValue, maxValue ) );
+    return minValue + PackUtil::unpackUnorm16x2( packed ) * ( maxValue - minValue );
 }
 
 // 층이 피부 UV skinUV 를 덮는 정도(마스크 R) — 배치 층은 층 UV 로, 대칭이면 짝도 보고 큰 쪽.
@@ -70,7 +59,7 @@ float sampleLayerMask( float2 skinUV, uint flags )
     const float2 regionMin = decodePair( SW_ROOT( g_SwBakeRegionMin ), 0.0f, 1.0f );
     const float2 regionMax = decodePair( SW_ROOT( g_SwBakeRegionMax ), 0.0f, 1.0f );
     float        coverage  = 0.0f; // 출구가 하나다 — 이른 반환이면 FXC 가 초기화되지 않은 값으로 본다(X4000)
-    if ( ( flags & kLayerBakeFlagPlaced ) == 0u )
+    if ( LayerBakePacking::isPlaced( flags ) == false )
     {
         coverage = SkinLayerComposite::computeInside( float2( 0.5f, 0.5f ), skinUV, regionMin, regionMax ) * MaterialTexture::sampleIndex( SW_ROOT( g_SwBakeMask ), skinUV ).r;
     }
@@ -78,10 +67,10 @@ float sampleLayerMask( float2 skinUV, uint flags )
     {
         const float2 offset   = decodePair( SW_ROOT( g_SwBakeOffset ), 0.0f, 1.0f );
         const float2 scale    = decodePair( SW_ROOT( g_SwBakeScale ), kLayerBakeMinScale, kLayerBakeMaxScale );
-        const float  rotation = decodeUnorm16( flags, 0u, -kLayerBakeMaxAngle, kLayerBakeMaxAngle );
+        const float  rotation = decodePair( flags, -kLayerBakeMaxAngle, kLayerBakeMaxAngle ).x; // 회전은 아래 16 비트다(위는 깃발)
         const float2 layerUV  = SkinLayerComposite::toLayerUV( skinUV, offset, scale, rotation, false );
         coverage              = SkinLayerComposite::computeInside( layerUV, skinUV, regionMin, regionMax ) * MaterialTexture::sampleIndex( SW_ROOT( g_SwBakeMask ), saturate( layerUV ) ).r;
-        SW_BRANCH if ( ( flags & kLayerBakeFlagMirror ) != 0u )
+        SW_BRANCH if ( LayerBakePacking::isMirrored( flags ) )
         {
             const float2 mirrorUV = SkinLayerComposite::toLayerUV( skinUV, offset, scale, rotation, true );
             coverage              = max( coverage, SkinLayerComposite::computeInside( mirrorUV, skinUV, regionMin, regionMax ) * MaterialTexture::sampleIndex( SW_ROOT( g_SwBakeMask ), saturate( mirrorUV ) ).r );
@@ -115,20 +104,19 @@ LayerBakeOutput PSMain( PSInput input )
     }
 
     const uint   flags    = SW_ROOT( g_SwBakeRotationFlags );
-    const uint   color    = SW_ROOT( g_SwBakeColor );
-    const float3 tint     = float3( decodeUnorm8( color, 0u ), decodeUnorm8( color, 8u ), decodeUnorm8( color, 16u ) );
-    const float  coverage = saturate( sampleLayerMask( layerSourceUV, flags ) * decodeUnorm8( color, 24u ) * ( 1.0f - dilution ) );
-    const uint   blend    = ( flags >> 16u ) & 0x3u;
-    output._albedo        = float4( SkinLayerComposite::blend( below, tint, coverage, blend ), 1.0f );
+    const float4 color    = PackUtil::unpackUnorm8x4( SW_ROOT( g_SwBakeColor ) );
+    const float  coverage = saturate( sampleLayerMask( layerSourceUV, flags ) * color.a * ( 1.0f - dilution ) );
+    const uint   blend    = LayerBakePacking::unpackBlend( flags );
+    output._albedo        = float4( SkinLayerComposite::blend( below, color.rgb, coverage, blend ), 1.0f );
 
     // 표면 덮어쓰기는 프리멀티플라이로 쌓는다 — 값 V' = lerp( V, 층 값, a ), 무게 W' = lerp( W, 1, a ) (a = 덮임 × 층 무게). 머티리얼은 원래 × (1 − W) + V 로 읽는다 —
     // 층마다 lerp( 아래, 층 값, a ) 를 차례로 건 것(C++ SkinSurfaceSample::composite)과 같은 값이다.
-    const uint  packedSurface   = SW_ROOT( g_SwBakeSurface );
-    const float roughnessAmount = coverage * decodeUnorm8( packedSurface, 8u );
-    const float metallicAmount  = coverage * decodeUnorm8( packedSurface, 24u );
-    output._surface.r           = lerp( surface.r, decodeUnorm8( packedSurface, 0u ), roughnessAmount );
-    output._surface.g           = lerp( surface.g, 1.0f, roughnessAmount );
-    output._surface.b           = lerp( surface.b, decodeUnorm8( packedSurface, 16u ), metallicAmount );
-    output._surface.a           = lerp( surface.a, 1.0f, metallicAmount );
+    const float4 layerSurface    = PackUtil::unpackUnorm8x4( SW_ROOT( g_SwBakeSurface ) );
+    const float  roughnessAmount = coverage * layerSurface.g;
+    const float  metallicAmount  = coverage * layerSurface.a;
+    output._surface.r            = lerp( surface.r, layerSurface.r, roughnessAmount );
+    output._surface.g            = lerp( surface.g, 1.0f, roughnessAmount );
+    output._surface.b            = lerp( surface.b, layerSurface.b, metallicAmount );
+    output._surface.a            = lerp( surface.a, 1.0f, metallicAmount );
     return output;
 }

@@ -117,8 +117,10 @@ SW_TEST_CASE( ShaderIncludeRecordTest, ShadowedHeaderIsAProblem )
     SW_EXPECT_TRUE( fixture.makeResolver().validateNoShadowedHeaders( fixture._ownShaders, listProblem ) );
     SW_EXPECT_TRUE( listProblem.empty() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._ownShaders.join( "x.hlsli" ), "float4 x() { return 4; }\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._commonShaders.join( "y.h" ), "#define Y 1\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._ownShaders.join( "y.h" ), "#define Y 2\n" ).has_value() );
     SW_EXPECT_FALSE( fixture.makeResolver().validateNoShadowedHeaders( fixture._ownShaders, listProblem ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), listProblem.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), listProblem.size() ); // 조각(`.hlsli`) · 선언 헤더(`.h`) 하나씩
 }
 
 /**

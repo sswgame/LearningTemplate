@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshImpostor.h"
 
 #include "shared/surface/impostor_math.hlsli"
+#include "shared/surface/impostor_packing.h"
 
 namespace sw::editor
 {
@@ -63,7 +64,7 @@ namespace sw::editor
             static float3 computeFrameDirection( const MeshImpostor& impostor, uint32 frameX, uint32 frameY )
             {
                 const float32                       last      = static_cast<float32>( impostor._framesPerAxis - 1u );
-                const shadermath::ImpostorDirection direction = shadermath::ImpostorMath::decodeHemisphereOctahedral( static_cast<float32>( frameX ) / last, static_cast<float32>( frameY ) / last );
+                const shadermath::ImpostorDirection direction = shadermath::ImpostorPacking::decodeHemisphereOctahedral( static_cast<float32>( frameX ) / last, static_cast<float32>( frameY ) / last );
                 return float3{ direction._x, direction._y, direction._z };
             }
 
@@ -202,7 +203,7 @@ namespace sw::editor
                         pNormal[0]           = unorm8::fromFloat( texel._normal._x * 0.5f + 0.5f ).getRaw();
                         pNormal[1]           = unorm8::fromFloat( texel._normal._y * 0.5f + 0.5f ).getRaw();
                         pNormal[2]           = unorm8::fromFloat( texel._normal._z * 0.5f + 0.5f ).getRaw();
-                        pNormal[3]           = unorm8::fromFloat( shadermath::ImpostorMath::encodeDepth( texel._depth ) ).getRaw(); // 카메라 쪽 구 끝 0 · 먼 끝 1
+                        pNormal[3]           = unorm8::fromFloat( shadermath::ImpostorPacking::encodeDepth( texel._depth ) ).getRaw(); // 카메라 쪽 구 끝 0 · 먼 끝 1
                     }
                 }
             }

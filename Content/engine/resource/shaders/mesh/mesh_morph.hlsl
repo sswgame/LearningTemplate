@@ -14,15 +14,15 @@
  * 정점을 CPU 에서 매 프레임 다시 올리면 `Mesh::setVertices` 가 정점 버퍼를 파괴하고 다시 만든다 —
  * 메시마다, 프레임마다. 게다가 그 호출은 게임 스레드라 OpenGL 에서는 컨텍스트가 없다. 그래서 GPU 다.
  *
- * 바인딩 계약(binding_slots.hlsli): 컴퓨트 CB 는 b0, 레스트 읽기는 t0, 프로그램은 t1, 동적 메시의 원천 위치는 t2, 결과 쓰기는 u0.
+ * 바인딩 계약(binding_slots.h): 컴퓨트 CB 는 b0, 레스트 읽기는 t0, 프로그램은 t1, 동적 메시의 원천 위치는 t2, 결과 쓰기는 u0.
  * C++: bindComputeConstantBuffer( cb, 0 ) / bindComputeStructuredBuffer( restSRV, 0 ) / bindComputeUAV( morphUAV, 0 ).
  */
 
-// 결과 배치는 binding.hlsli 의 g_SwMorphVertices 와 같다 — 정점 하나 = SW_MORPH_RESULT_WORDS_PER_VERTEX 개의 uint(binding_slots.hlsli 10 절). 레스트는 float4 셋 그대로다.
+// 결과 배치는 binding.hlsli 의 g_SwMorphVertices 와 같다 — 정점 하나 = SW_MORPH_RESULT_WORDS_PER_VERTEX 개의 uint(binding_slots.h 10 절). 레스트는 float4 셋 그대로다.
 // 구조체가 아니라 평면 배열인 이유는 그쪽 주석에 있다(OpenGL 이 구조체 멤버를 옆 원소에서 읽는다).
 
 // 디스패치 상수(GPUMorphParams)는 C++ 가 함께 컴파일하는 선언 하나다.
-#include "shared/scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.h"
 // 동적 메시의 원천 위치 → 메시 공간. C++ 테스트가 같은 식을 돌린다.
 #include "shared/mesh/dynamic_position_math.hlsli"
 

@@ -2445,13 +2445,13 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 루트 시그니처 · 힙 · 전역 리소스 생성의 순서가 곧 의미라 나누지 않는다.
     bool D3D12RHIDevice::createGlobalResources()
     {
-        // 루트 시그니처(binding_slots.hlsli). 언리얼 FD3D12RootSignature 와 같은 배치: CB 는 루트 CBV, t/u 슬롯은 테이블, 텍스처는 배열 테이블.
+        // 루트 시그니처(binding_slots.h). 언리얼 FD3D12RootSignature 와 같은 배치: CB 는 루트 CBV, t/u 슬롯은 테이블, 텍스처는 배열 테이블.
         //  [0..2]  루트 CBV  b0..b2 (PassCB / MaterialCB · 컴퓨트 CB / 예비)
         //  [3]     테이블: t0..t11 space0 (컴퓨트 읽기 t0..t3, 인스턴스 t4, 머티리얼 데이터 t5. 오프라인 뷰를 드로우 직전 온라인 블록에 복사)
         //  [4]     테이블: u0..u7 space0 (컴퓨트 쓰기 — u4..u6 은 빈 자리, u7 은 셰이더 메시지 링)
         //  [5]     테이블: t0 space1 무제한 텍스처 배열 + u0 space1 무제한 RW 텍스처 배열 (둘 다 힙 시작). SM6.6 ResourceDescriptorHeap 은 쓰지 않는다.
         //  [6]     32비트 루트 상수 b0 space2 (set*RootConstants)
-        //  정적 샘플러 s0..s7 (binding_slots.hlsli 4 의 세트), space0.
+        //  정적 샘플러 s0..s7 (binding_slots.h 4 의 세트), space0.
         // 비용: shaderslot::dx12::kRootSignatureDwords = 3*2 + 3*1 + 16 = 25 dword (한계 64). t/u 를 루트 디스크립터로 두면 51 이 된다.
         // [5] 의 무제한 배열이 요구하는 Resource Binding Tier 2 는 장치를 만들 때 이미 봤다(못 미치면 DriverUnsupported).
 
@@ -2515,7 +2515,7 @@ namespace sw
         arrParam[kRootConstantsParam].Constants.Num32BitValues = shaderslot::kRootConstantDwords;
         arrParam[kRootConstantsParam].ShaderVisibility         = D3D12_SHADER_VISIBILITY_ALL;
 
-        // 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4, 언리얼의 정적 샘플러와 같은 자리). 셰이더는 g_SwSamplers[SW_SAMPLER_*].
+        // 정적 샘플러 세트 s0..s7 (binding_slots.h 4, 언리얼의 정적 샘플러와 같은 자리). 셰이더는 g_SwSamplers[SW_SAMPLER_*].
         // 서술은 RHIStaticSamplerDesc.h 의 표다. 비교 샘플러는 그림자 맵이 밉 하나라 밉 필터를 최근접으로 둔다.
         D3D12_STATIC_SAMPLER_DESC arrStaticSampler[shaderslot::kStaticSamplerCount]{};
         constexpr auto            kArrFilter  = EnumArray<RHISamplerFilter, D3D12_FILTER>::makeKeyed( {

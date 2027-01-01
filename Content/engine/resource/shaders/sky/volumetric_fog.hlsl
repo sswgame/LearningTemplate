@@ -1,7 +1,7 @@
 #include "binding/binding.hlsli"
 #include "common/fullscreen.hlsli"
 #include "lighting/lighting.hlsli"
-#include "shared/sky/local_fog_volume_data.hlsli"
+#include "shared/sky/local_fog_volume_data.h"
 #include "sky/fog_common.hlsli"
 
 /**

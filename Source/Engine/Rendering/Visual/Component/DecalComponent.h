@@ -14,7 +14,7 @@
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -25,7 +25,7 @@ namespace sw
 
     /**
      * @enum DecalChannels
-     * @brief 데칼이 덮는 G버퍼 칸입니다(비트). 언리얼 DBuffer 의 Color · Normal · Roughness 마스크와 같은 뜻이다. 값은 decal.hlsl 의 `kDecalChannel*` 와 같은 정의(binding_slots.hlsli)다.
+     * @brief 데칼이 덮는 G버퍼 칸입니다(비트). 언리얼 DBuffer 의 Color · Normal · Roughness 마스크와 같은 뜻이다. 값은 decal.hlsl 의 `kDecalChannel*` 와 같은 정의(binding_slots.h)다.
      */
     ENUM( Flags )
     enum class DecalChannels : uint8

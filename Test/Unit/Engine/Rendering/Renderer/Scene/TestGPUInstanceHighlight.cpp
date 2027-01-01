@@ -6,16 +6,16 @@
 
 SW_TEST_FILE_BEGIN( TestGPUInstanceHighlight )
 
-// GPUInstanceHighlightTest — 강조 칸(색 RGB8 · 방식 3 비트 · 불투명도 5 비트)이 셰이더 instance_data.hlsli 의 읽기(`getHighlightStyle` · `getHighlightOpacity`)와 같은 자리에 담긴다. nogpu.
+// GPUInstanceHighlightTest — 강조 칸(색 RGB8 · 방식 3 비트 · 불투명도 5 비트)이 셰이더와 함께 부르는 풀기(instance_data.h `InstancePacking`)로 그대로 돌아온다. nogpu.
 
 using namespace sw;
 
 namespace
 {
-    /** @brief 담긴 불투명도(0~1)입니다(셰이더 `getHighlightOpacity` 와 같은 식). */
+    /** @brief 담긴 불투명도(0~1)입니다(셰이더 `getHighlightOpacity` 가 부르는 함수). */
     float32 readHighlightOpacity( uint32 packed )
     {
-        return static_cast<float32>( packed >> GPUInstanceHighlight::kOpacityShift ) / static_cast<float32>( GPUInstanceHighlight::kOpacityMax );
+        return shadermath::InstancePacking::unpackHighlightOpacity( packed );
     }
 } // namespace
 

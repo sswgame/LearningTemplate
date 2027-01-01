@@ -129,7 +129,7 @@ namespace sw
         struct RealtimeSlot
         {
             uint32 _probeBase{ 0 };      ///< 첫 프로브 번호(프로브 단위 — 볼륨 원소의 `_params.w`)
-            uint32 _visibilityBase{ 0 }; ///< 가시성 모먼트 묶음의 첫 원소(float4 단위 — 볼륨 원소의 `_extra.x`, binding_slots.hlsli 8 절)
+            uint32 _visibilityBase{ 0 }; ///< 가시성 모먼트 묶음의 첫 원소(float4 단위 — 볼륨 원소의 `_extra.x`, binding_slots.h 8 절)
         };
 
         REFLECT_BODY( DevReflect );
@@ -171,7 +171,7 @@ namespace sw
         /** @brief 마지막 `finish` 의 원소 묶음입니다(자리가 없었으면 nullptr). 같은 내용이면 같은 포인터다. */
         const shared_ptr<const LightProbeElements>& getElements() const { return _pListElement; }
         /**
-         * @brief 이번 수집의 스카이 라이트 상수입니다(FrameCB, binding_slots.hlsli 8 절). 스카이 라이트가 없으면 모두 0 이다(단계 수 0 — 셰이더가 읽지 않는다).
+         * @brief 이번 수집의 스카이 라이트 상수입니다(FrameCB, binding_slots.h 8 절). 스카이 라이트가 없으면 모두 0 이다(단계 수 0 — 셰이더가 읽지 않는다).
          */
         const SkyLightConstants& getSkyLight() const { return _skyLight; }
         /** @brief 실시간 볼륨의 복셀 장면을 고칠 때 바뀐 메시 칸을 모으는 임시 목록입니다(`GPULightBuffer::collectSceneLights`). 수집기가 프레임을 넘어 쥐어 용량을 다시 쓴다. */
@@ -270,7 +270,7 @@ namespace sw
          *          @p listShadowTileElement(점광과 스폿 그림자 타일)는 라이트 뒤에 붙고 `getCount` 에 들지 않습니다.
          *          @p pListProbeElement(라이트 프로브 SH9 · 반사 프로브 텍셀, `LightProbeElementBuilder`)는 따로 프로브 버퍼(t13)로 올라갑니다. 불변 공유 값이라 베끼지 않고,
          *          지난번에 올린 묶음과 같은 포인터면 다시 올리지 않는다(실시간 볼륨이 있어 컴퓨트가 버퍼를 쓰는 프레임은 예전처럼 올린다 — 0 자리를 다시 깐다).
-         * @param listMaskVolumeElement 마스크 볼륨 원소(`MaskVolumeComponent::collectGPUElements`, binding_slots.hlsli 10 절 SW_MASK_*). 그림자 타일 뒤에 붙고 `getCount` 에 들지 않는다.
+         * @param listMaskVolumeElement 마스크 볼륨 원소(`MaskVolumeComponent::collectGPUElements`, binding_slots.h 10 절 SW_MASK_*). 그림자 타일 뒤에 붙고 `getCount` 에 들지 않는다.
          * @param bProbeWritable 실시간 프로브 볼륨이 있어 컴퓨트(`probe_update.hlsl`)가 프로브 버퍼를 쓴다 — 프로브 버퍼가 UAV 가 있는 기본 힙 버퍼가 된다.
          */
         void populate( const vector<GPULight>& listLight, const vector<GPULight>& listShadowTileElement, const vector<GPULight>& listMaskVolumeElement,

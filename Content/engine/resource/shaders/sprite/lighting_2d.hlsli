@@ -22,7 +22,7 @@
 
 #include "lighting/lighting.hlsli"
 
-/** @brief 2D 빛 · 그림자 식. 빛 원소 하나의 감쇠 · 쿠키는 LightData(light_data.hlsli) 멤버다. */
+/** @brief 2D 빛 · 그림자 식. 빛 원소 하나의 감쇠 · 쿠키는 LightData(light_data.h) 멤버다. */
 struct Lighting2d
 {
     static float  cross2D( float2 lhs, float2 rhs );

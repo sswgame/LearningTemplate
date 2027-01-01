@@ -27,7 +27,7 @@ namespace sw
         /// SDR 화면이 신호를 보이는 감마의 역 — display_encode.hlsli `kDisplaySignalGamma` 와 같은 정의다.
         constexpr float32 kInverseSignalGamma = 1.0f / SW_DISPLAY_SIGNAL_GAMMA;
 
-        /// display_encode.hlsli 가 쓰는 Rec.709 → BT.2020 행렬(binding_slots.hlsli, 행 우선)입니다.
+        /// display_encode.hlsli 가 쓰는 Rec.709 → BT.2020 행렬(binding_slots.h, 행 우선)입니다.
         constexpr float32 kArrShaderRec709ToRec2020[3][3] = {
             {SW_DISPLAY_REC709_TO_REC2020_00, SW_DISPLAY_REC709_TO_REC2020_01, SW_DISPLAY_REC709_TO_REC2020_02},
             {SW_DISPLAY_REC709_TO_REC2020_10, SW_DISPLAY_REC709_TO_REC2020_11, SW_DISPLAY_REC709_TO_REC2020_12},
@@ -48,7 +48,7 @@ namespace sw
             return true;
         }
 
-        // 셰이더 인코딩(display_encode.hlsli, 값은 binding_slots.hlsli)과 CPU 거울 DisplayEncoding(Core 라 셰이더 헤더를 보지 못한다)이 같은 상수를 쓰는지 여기서 견준다.
+        // 셰이더 인코딩(display_encode.hlsli, 값은 binding_slots.h)과 CPU 거울 DisplayEncoding(Core 라 셰이더 헤더를 보지 못한다)이 같은 상수를 쓰는지 여기서 견준다.
         // PQ 상수는 분모가 2 의 거듭제곱인 분수라 float 리터럴과 float64 정의가 정확히 같다.
         static_assert( DisplayEncoding::kPQMaxNits == SW_DISPLAY_PQ_MAX_NITS && DisplayEncoding::kScRGBReferenceNits == SW_DISPLAY_SCRGB_REFERENCE_NITS,
                        "display_encode.hlsli 의 휘도 상수가 DisplayEncoding 과 다르다" );

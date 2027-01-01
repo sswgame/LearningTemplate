@@ -2,7 +2,7 @@
  * @file MaskVolumeComponent.h
  * @brief 마스크 볼륨입니다. 붙은 오브젝트를 따라 움직이는 상자 · 구 안에서 고른 효과(채널)를 끕니다(배 선체 안의 물 표면 · 물속 판정).
  * @details 언리얼 Water Body Exclusion Volume · 유니티 HDRP Water Excluder 자리이고, 채널을 둔 것은 유니티 렌더링 레이어 마스크 · Godot 가시성 레이어처럼
- *          한 장치를 여러 효과가 함께 읽게 하려는 것이다. 렌더러는 볼륨 목록을 라이트 버퍼 꼬리에 실어 픽셀이 제 월드 위치로 묻는다(binding_slots.hlsli 10 절 SW_MASK_*).
+ *          한 장치를 여러 효과가 함께 읽게 하려는 것이다. 렌더러는 볼륨 목록을 라이트 버퍼 꼬리에 실어 픽셀이 제 월드 위치로 묻는다(binding_slots.h 10 절 SW_MASK_*).
  *          스텐실 · 마스크 텍스처는 패스 하나 · 첨부 하나를 더 들고 반투명마다 순서를 맞춰야 해서, 볼륨 몇 개를 도는 쪽이 모바일 하한에서도 싸다.
  *          게임 질의(`findChannelsAt`) · 식생 · 소품 배치(`collectPlacedShapes`) · 셰이더는 같은 단위 모양 행(`PlacedVolumeShape`)을 읽는다.
  */
@@ -16,7 +16,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/VolumeShape.h"
 
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -26,7 +26,7 @@ namespace sw
     struct GPULight;
 
     /**
-     * @brief 마스크 볼륨이 끄는 효과의 집합입니다. 값은 셰이더와 같은 정의(binding_slots.hlsli SW_MASK_CHANNEL_*)다.
+     * @brief 마스크 볼륨이 끄는 효과의 집합입니다. 값은 셰이더와 같은 정의(binding_slots.h SW_MASK_CHANNEL_*)다.
      * @details 물 표면 · 물속만 읽는 쪽이 있고, 나머지는 같은 볼륨을 읽을 효과의 자리다(강수 · 식생 · 볼륨 안개 · 데칼).
      */
     ENUM( Flags )
@@ -81,7 +81,7 @@ namespace sw
          * @return 크기가 0 인 모양(반 크기 · 반지름 0, 배율 0)이면 false 다. 아무것도 가리지 않는다
          */
         [[nodiscard]] bool tryComputePlacedShape( PlacedVolumeShape& outShape ) const;
-        /** @brief 라이트 버퍼 꼬리 원소로 씁니다(배치는 binding_slots.hlsli 10 절). 모양이 비면 false 이고 @p outElement 는 그대로입니다. */
+        /** @brief 라이트 버퍼 꼬리 원소로 씁니다(배치는 binding_slots.h 10 절). 모양이 비면 false 이고 @p outElement 는 그대로입니다. */
         [[nodiscard]] bool writeGPUElement( GPULight& outElement ) const;
         /** @brief 월드 점 @p worldPosition 이 모양 안(경계 포함)이면 true 입니다. */
         [[nodiscard]] FUNCTION( TestCallable )

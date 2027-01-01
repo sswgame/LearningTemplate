@@ -29,7 +29,7 @@ namespace sw::test
     /** @brief 점유 복셀 격자 하나의 CPU 기준 구현입니다. */
     struct SceneVoxelReference
     {
-        // 값은 두 셰이더와 같은 binding_slots.hlsli 12 절에서 읽는다(scene_voxelize.hlsl · probe_update.hlsl 의 같은 이름 상수).
+        // 값은 두 셰이더와 같은 binding_slots.h 12 절에서 읽는다(scene_voxelize.hlsl · probe_update.hlsl 의 같은 이름 상수).
         /// @brief 방향 성분이 이보다 작으면 그 축은 평행으로 본다(0 으로 나누지 않게).
         static constexpr float32 kParallelEpsilon = SW_VOXEL_PARALLEL_EPSILON;
         /// @brief 삼각형-상자 판정에서 상자를 살짝 키우는 비율 — 면에 정확히 닿는 삼각형이 이웃 칸에서 빠지지 않게 한다.

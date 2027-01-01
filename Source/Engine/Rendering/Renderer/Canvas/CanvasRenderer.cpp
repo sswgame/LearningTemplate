@@ -110,7 +110,7 @@ namespace sw
                 root._textures[slot] = cmd.bindTextureParameter( RHITextureParameter::makeMaterialSlot( slot ), srv );
                 // 글리프 아틀라스 페이지는 신호 값 그대로라 텍스처 객체 · 경로 이미지만 본다(sRGB 형식 · 선형 렌더 텍스처는 미니맵 같은 카메라 출력).
                 if ( pImage != nullptr && pImage->isSampledLinear() )
-                    root._linearMask |= 1u << slot;
+                    root._linearMask |= shadermath::CanvasLinearMask::pack( slot );
             }
             cmd.setGraphicsRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             // 시작 인스턴스는 0 — D3D 는 SV_InstanceID 에 시작 인스턴스를 더하지 않는다. 시작 사각형은 루트 상수로 간다.

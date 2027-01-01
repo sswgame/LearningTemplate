@@ -1,5 +1,5 @@
 #include "common/common.hlsli"
-#include "shared/common/batch_data.hlsli"
+#include "shared/common/batch_data.h"
 
 /**
  * instance_sort.hlsl — 배치 안의 **가시 인스턴스를 CPU 정렬 순서로 되돌린다** (컴퓨트).
@@ -19,7 +19,7 @@
  * 합친다(뒤집기 합치기 → 펼치기, 거리 256 이하는 블록 안 펼치기 하나). 비교가 모두 오름차순이라 개수 뒤의 빈 칸은 무한대로 보고 건너뛰기만 하면 된다(2 의 거듭제곱 채움이 없다).
  * 디스패치 차례는 C++ 이 배치 크기로 정한다(`GPUScene::collectSortStages`) — GPU 가 줄인 개수를 CPU 가 모르므로 배치 크기까지 잡고, 개수 밖의 쌍은 셰이더가 건너뛴다.
  *
- * 바인딩 계약(binding_slots.hlsli): CB b0, 인스턴스 t0, 배치 구간 t1, 뷰 순번 t2(추가 뷰 — 다른 뷰는 자리표), 차례 → 칸 t3, 간접 인자 u0, 가시 ID u1.
+ * 바인딩 계약(binding_slots.h): CB b0, 인스턴스 t0, 배치 구간 t1, 뷰 순번 t2(추가 뷰 — 다른 뷰는 자리표), 차례 → 칸 t3, 간접 인자 u0, 가시 ID u1.
  * 정렬하는 배치는 컬링이 **차례**를 적어 두었다(인스턴스 버퍼가 칸 순이라 칸 번호는 그리는 순서가 아니다). 차례로 정렬한 뒤 t3 으로 칸을 찾아 되쓴다.
  * (컬링과 같은 자리라 바인딩을 갈아 끼우지 않고 PSO 만 바꿔 디스패치한다. 다단 커널은 배치 · 단계를 루트 상수로 더 받는다.)
  */
@@ -36,10 +36,10 @@
 // 간접 인자 원소(SceneDrawArgs)의 바이트 배치도 같은 정의 하나다 — C++ RHIDrawIndexedIndirectCommand 와 같다. 버퍼는 원시 버퍼다(그 파일 머리말).
 #include "scene/scene_draw_args.hlsli"
 
-// 배치 표 원소는 binding.hlsli 와 같은 BatchData(batch_data.hlsli) 다.
+// 배치 표 원소는 binding.hlsli 와 같은 BatchData(batch_data.h) 다.
 
 // 디스패치 상수(GPUSortParams)는 C++ 가 함께 컴파일하는 선언 하나다.
-#include "shared/scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.h"
 
 SW_DECLARE_CBUFFER( SortParams, SW_SLOT_COMPUTE_CB )
 {
@@ -60,14 +60,14 @@ uint loadVisibleCount( uint batchIndex )
 }
 
 #if defined( SW_SORT_MULTI_PASS )
-    #include "shared/common/root_constant_blocks.hlsli"
+    #include "shared/common/root_constant_blocks.h"
 SW_ROOT_CONSTANTS_BEGIN
 {
     InstanceSortRootConstants g_Root;
 };
 SW_ROOT_CONSTANTS_END
 
-/// 단계(값은 binding_slots.hlsli 12 절, C++ `GPUSortStepType` 도 같은 정의를 받는다).
+/// 단계(값은 binding_slots.h 12 절, C++ `GPUSortStepType` 도 같은 정의를 받는다).
 static const uint kSortStageBlock    = SW_SORT_STAGE_BLOCK;    // 512 칸 블록을 그룹공유로 정렬한다(그룹 하나가 블록 하나)
 static const uint kSortStageFlip     = SW_SORT_STAGE_FLIP;     // 블록 `_span` 의 앞 절반과 뒤집은 뒤 절반을 견준다(스레드 하나가 쌍 하나)
 static const uint kSortStageDistance = SW_SORT_STAGE_DISTANCE; // 거리 `_span` 의 쌍을 견준다(스레드 하나가 쌍 하나, 거리 512 이상)

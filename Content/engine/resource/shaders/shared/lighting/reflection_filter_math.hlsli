@@ -8,8 +8,8 @@
 #ifndef SW_ENGINE_REFLECTIONFILTERMATH_HLSLI
 #define SW_ENGINE_REFLECTIONFILTERMATH_HLSLI
 
-#include "shared/binding/binding_slots.hlsli"
-#include "shared/common/shader_shared.hlsli"
+#include "shared/binding/binding_slots.h"
+#include "shared/common/shader_shared.h"
 
 SW_SHADER_SHARED_BEGIN
 

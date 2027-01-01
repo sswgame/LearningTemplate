@@ -31,7 +31,7 @@ struct CameraGrade
     static float3 applyScreenBuffer( float2 uv, float3 hdrColor, float3 viewOutput );
 };
 
-/// 보기 모드가 고른 화면 버퍼(PassCB `g_DisplayOutput.w`). 값은 binding_slots.hlsli `SW_SCREEN_BUFFER_*`(C++ `RenderViewScreenBuffer`).
+/// 보기 모드가 고른 화면 버퍼(PassCB `g_DisplayOutput.w`). 값은 binding_slots.h `SW_SCREEN_BUFFER_*`(C++ `RenderViewScreenBuffer`).
 static const uint kScreenBufferNone               = SW_SCREEN_BUFFER_NONE;
 static const uint kScreenBufferAmbientOcclusion   = SW_SCREEN_BUFFER_AMBIENT_OCCLUSION;
 static const uint kScreenBufferVelocity           = SW_SCREEN_BUFFER_VELOCITY;

@@ -1,7 +1,7 @@
 // CanvasMarkerMathTest — 화면 마커 투영 식. CPU 투영(WidgetComponent)과 GPU 투영(canvas_marker.hlsl)이 같은 파일(canvas_quad.hlsli)을 컴파일한다.
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
+#include "shared/sprite/canvas_quad.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
 

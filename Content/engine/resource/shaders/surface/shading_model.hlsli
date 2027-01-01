@@ -17,7 +17,7 @@
  * | 머리결 MATERIAL_LOBE_STRAND     | Marschner R · TT · TRT(hair_shading.hlsli — 머리카락과 한 식) — 털   | Hair(Marschner)                         |
  *
  * 엽을 더하면 칸 · 설정 함수 · 엽 함수 하나를 더하고 evaluateLight 에서 부른다. 머리결 엽(털)은 머리카락 셰이딩 모델의 Marschner 식(hair_shading.hlsli)을 부른다 — 같은 식을 두 벌 두지 않는다.
- * 디퍼드는 셰이딩 모델 번호 하나와 사용자 칸 네 채널로 엽 하나를 싣는다(shading_model_ids.hlsli 표, deferred_lighting.hlsl). 엽이 둘 이상 겹치거나 칸이 넷을 넘는
+ * 디퍼드는 셰이딩 모델 번호 하나와 사용자 칸 네 채널로 엽 하나를 싣는다(shading_model_ids.h 표, deferred_lighting.hlsl). 엽이 둘 이상 겹치거나 칸이 넷을 넘는
  * 머티리얼만 포워드 전용이다(MATERIAL_FORWARD_ONLY — 어느 것이 왜인지는 appearance_lit.hlsl 머리말).
  *
  * 언리얼이 셰이딩 모델마다 BxDF 를 고르고 빛 고리는 하나인 것과 같은 자리다(기억에 의존한 비교).

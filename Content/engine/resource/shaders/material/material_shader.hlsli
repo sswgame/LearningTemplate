@@ -22,7 +22,7 @@
  *             SW_MATERIAL_EMISSIVE 는 기본 PBR 에 `float3 computeMaterialEmissive( PixelContext context )` 훅의 빛을 더한다(덧붙임 — G버퍼 패스는 장면 색에 미리 적어 디퍼드로도 그린다).
  *             조명 훅을 정의한 셰이더는 훅 안에서 `PixelContext::addEmissive` 로 더한다(툰). 보기 모드 Emissive 는 이 훅과 셰이딩 값의 발광만 본다.
  *   셰이딩 값 `SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface surface )`  G버퍼 패스와 색을 덮는 보기 모드에서만 부른다(덧붙임 — SW_MATERIAL_CUSTOM_SHADING).
- *             셰이딩 모델 번호 · 번호마다의 사용자 칸 · 반사율 · 발광을 낸다(shading_model_ids.hlsli 표). 정의하지 않은 셰이더는 조명 훅이 정한 번호(Unlit · 기본 PBR)다.
+ *             셰이딩 모델 번호 · 번호마다의 사용자 칸 · 반사율 · 발광을 낸다(shading_model_ids.h 표). 정의하지 않은 셰이더는 조명 훅이 정한 번호(Unlit · 기본 PBR)다.
  *             언리얼 머티리얼의 Shading Model 과 CustomData 핀 자리다 — 겹 셰이딩(appearance_lit.hlsl)이 엽 하나를 디퍼드로 싣는다.
  *   월드 위치 오프셋 `float3 computeWorldPositionOffset( VertexContext context )`        MATERIAL_VERTEX_DEFORM 퍼뮤테이션에서만 부른다
  *   사용자 보간 칸  `MaterialVaryings computeMaterialVaryings( VertexContext context )`

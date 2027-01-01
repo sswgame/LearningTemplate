@@ -35,6 +35,7 @@
         ".matparams.xml": "materials",
         ".hlsl": "shaders",
         ".hlsli": "shaders",
+        ".h": "shaders",
         ".rig.xml": "rigs",
         ".skeleton.xml": "rigs",
         ".retarget.xml": "rigs",

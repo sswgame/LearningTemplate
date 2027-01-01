@@ -11,7 +11,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -46,7 +46,7 @@ namespace sw
     struct SW_API WaterWaveMath
     {
         REFLECT_BODY( DevReflect );
-        /** @brief 파도 칸 수입니다. 정본은 binding_slots.hlsli 의 SW_GERSTNER_WAVE_COUNT(셰이더 머티리얼 칸 `_wave0..3` 과 gerstner.hlsli 가 같은 값을 본다). */
+        /** @brief 파도 칸 수입니다. 정본은 binding_slots.h 의 SW_GERSTNER_WAVE_COUNT(셰이더 머티리얼 칸 `_wave0..3` 과 gerstner.hlsli 가 같은 값을 본다). */
         static constexpr uint32 kMaxWaveCount = SW_GERSTNER_WAVE_COUNT;
 
         /** @brief 수평 원점 (x, z) 의 옮겨 간 점에서의 수면 노멀입니다. */

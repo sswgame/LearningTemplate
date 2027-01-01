@@ -3,7 +3,7 @@
  * @brief 인스턴스마다 다른 사용자 값 float4 둘입니다(언리얼 Custom Primitive Data · 유니티 MaterialPropertyBlock 의 값 칸). 파일도 머티리얼 인스턴스도 없이 배치를 깨지 않습니다.
  * @details 컴포넌트 · 인스턴스 배치 · 게임 코드가 GPU 칸 헤더(`Engine/Rendering/Graphics/Shader`)를 모르고 값을 든다. 값이 담는 법 없는 실수 그대로라 GPU 인스턴스는 칸을 그대로 옮겨 싣는다
  *          (`GPUInstance::setCustomData`). 칸 수 · 크기가 셰이더와 맞는지는 렌더러 쪽(`GPUSceneSnapshot.h` 의 static_assert)이 본다.
- *          HLSL 쪽은 `instance_data.hlsli` 의 `_customData0` · `_customData1` 이고, 머티리얼 셰이더가 `context._instance.getCustomData( i )` 로 읽는다(정점 단계 — 픽셀로는 보간 칸으로 넘긴다).
+ *          HLSL 쪽은 `instance_data.h` 의 `_customData0` · `_customData1` 이고, 머티리얼 셰이더가 `context._instance.getCustomData( i )` 로 읽는다(정점 단계 — 픽셀로는 보간 칸으로 넘긴다).
  *
  *          겹치는 일과 나눈 자리:
  *          - `MaterialInstance` 는 값 · 텍스처 · 키워드를 덮는 드로우 단위 객체다. 인스턴스마다 하나면 머티리얼 원소가 늘고 슬롯 바인딩 백엔드(DX11 · GL)에서 배치가 갈린다. 프레임마다 다른 값을 수천 개에 줄 길이 아니다.
@@ -21,7 +21,7 @@ namespace sw
     /** @struct InstanceCustomData @brief 인스턴스 하나의 사용자 값입니다. 기본은 모두 0 입니다(기본값을 쓰는 셰이더가 0 의 뜻을 정한다). */
     struct InstanceCustomData
     {
-        /** @brief 칸 수입니다. `instance_data.hlsli` 의 `_customData#` 수와 같습니다. */
+        /** @brief 칸 수입니다. `instance_data.h` 의 `_customData#` 수와 같습니다. */
         static constexpr uint32 kCount = 2;
 
         float4 _arrValue[kCount]{};

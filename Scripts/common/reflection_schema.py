@@ -146,7 +146,7 @@ def read_schema(map_source: Mapping[str, str], map_shared_list: Mapping[str, str
     개발 전용 반사(`REFLECT( DevReflect )`)와 값 하나로 싣는 형식(`REFLECT( Value )`)은 칸을 가진 데이터 형식이 아니라 넣지 않는다. 앞의 것은 런타임도 이름으로 찾지 않고(`TypeDescFlag::DevReflect`),
     뒤의 것은 내장 형식처럼 글 하나로 적힌다(`TypeInfo::isStruct`).
 
-    `map_shared_list` 는 C++ 와 셰이더가 함께 읽는 목록 파일(.hlsli)의 글이다. 열거자를 그 목록으로 내는 열거형(엔진 상수 · 텍스처 역할)을 편다.
+    `map_shared_list` 는 C++ 와 셰이더가 함께 읽는 목록 파일의 글이다. 열거자를 그 목록으로 내는 열거형(엔진 상수 · 텍스처 역할)을 편다.
     """
     schema = Schema()
     list_shared_code: list[str] | None = None

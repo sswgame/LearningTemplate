@@ -17,8 +17,8 @@
 
 #include "binding/binding.hlsli"
 
-// 씬 라이트 한 개(LightData)의 정의는 light_data.hlsli 하나다 — 컴퓨트(light_grid.hlsl)도 같은 파일을 쓴다. float4 로만 채운 이유는 그 파일 머리 주석.
-#include "shared/lighting/light_data.hlsli"
+// 씬 라이트 한 개(LightData)의 정의는 light_data.h 하나다 — 컴퓨트(light_grid.hlsl)도 같은 파일을 쓴다. float4 로만 채운 이유는 그 파일 머리 주석.
+#include "shared/lighting/light_data.h"
 // 셰이딩 모델의 스칼라 식(GGX · 프레넬 · 시엔 …) 한 벌 — C++ 단위 테스트도 같은 파일을 읽는다(shared/surface/shading_math.hlsli).
 #include "shared/surface/shading_math.hlsli"
 
@@ -50,7 +50,7 @@ static LightData LightBuffer::loadElement( uint element )
 }
 
 /**
- * @brief 3D 빛 하나의 확장 원소(빛별 옵션, binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_EXTENSION 배치)를 읽은 값입니다. C++ 은 GPULightExtension::makeElement 한 곳이 쓴다.
+ * @brief 3D 빛 하나의 확장 원소(빛별 옵션, binding_slots.h 8 절의 SW_LIGHT_TYPE_EXTENSION 배치)를 읽은 값입니다. C++ 은 GPULightExtension::makeElement 한 곳이 쓴다.
  * @details 빛 원소의 extra.w 가 원소 번호다(0 이면 확장 없음). 확장이 없는 빛은 기본값(채널 0, 쿠키 · 프로필 없음)이라 버퍼를 더 읽지 않는다.
  */
 struct LightExtension
@@ -178,7 +178,7 @@ float3 LightExtension::samplePointCookie( float3 lightPosition, float3 worldPosi
 // 라이트 프로브의 SH9(프로브 하나가 float4 일곱 개). 볼륨 원소(SW_LIGHT_TYPE_PROBE_VOLUME)가 첫 프로브 번호를 싣는다 — 읽는 함수는 LightProbe::load 하나다.
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_SwLightProbes, SW_SLOT_LIGHT_PROBE_SRV );
 
-// 이 헤더가 내놓는 함수의 묶음 — 선언만 둔다(정의는 아래, binding.hlsli 0-1 절과 같은 방식). 빛 원소 하나의 함수는 LightData(light_data.hlsli) 멤버다.
+// 이 헤더가 내놓는 함수의 묶음 — 선언만 둔다(정의는 아래, binding.hlsli 0-1 절과 같은 방식). 빛 원소 하나의 함수는 LightData(light_data.h) 멤버다.
 /** @brief 그림자 아틀라스 읽기 — 방향광 캐스케이드와 필터(필터는 아틀라스 둘이 같이 쓴다). 점광 · 스폿은 LightData::sampleLocalShadow 다. */
 struct Shadow
 {
@@ -223,7 +223,7 @@ struct ReflectionProbe
 };
 
 /**
- * @brief 스카이 라이트 — 씬의 하늘을 거칠기 단계마다 거른 환경광(FrameCB g_SkyLight,배치는 binding_slots.hlsli 8 절). 반사 프로브 · 프로브 볼륨이 덮지 않는 곳의 환경광이다.
+ * @brief 스카이 라이트 — 씬의 하늘을 거칠기 단계마다 거른 환경광(FrameCB g_SkyLight,배치는 binding_slots.h 8 절). 반사 프로브 · 프로브 볼륨이 덮지 않는 곳의 환경광이다.
  * @details 언리얼 Sky Light · 유니티 Environment Reflections / Lighting(Skybox) · Godot Sky 자리. 라이트 원소가 아니라 엔진 상수라 라이트 루프 밖(물의 하늘 반사)에서도 읽는다.
  */
 struct SkyLight
@@ -398,7 +398,7 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
     const float3 ndc            = lightClip.xyz / lightClip.w;
     const float2 tileUV         = ( ndc.xy * scale + cascade.yz ) * float2( 0.5f, -0.5f ) + 0.5f;
     const float  tileScale      = g_ShadowCascadeLayout.y;
-    const float2 tileOrigin     = float2( cascadeIndex & 1u, cascadeIndex >> 1u ) * tileScale;
+    const float2 tileOrigin     = float2( ShadowCascadeTile::getColumn( cascadeIndex ), ShadowCascadeTile::getRow( cascadeIndex ) ) * tileScale;
     const float2 uv             = tileOrigin + tileUV * tileScale;
     outInside                   = lightClip.w > 0.0f && tileUV.x >= 0.0f && tileUV.x <= 1.0f && tileUV.y >= 0.0f && tileUV.y <= 1.0f && ndc.z >= 0.0f && ndc.z <= 1.0f;
 
@@ -706,7 +706,7 @@ bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, o
     return bLight3d;
 }
 
-/** @brief IES 광도 표(binding_slots.hlsli 8 절의 SW_LIGHT_PROFILE_* 배치, C++ IESProfile::bakeTable) 읽기입니다. */
+/** @brief IES 광도 표(binding_slots.h 8 절의 SW_LIGHT_PROFILE_* 배치, C++ IESProfile::bakeTable) 읽기입니다. */
 struct LightProfile
 {
     static float read( uint base, uint horizontal, uint vertical );
@@ -820,7 +820,7 @@ static float3 LightProbe::evaluateElements( float4 arrElement[SW_LIGHT_PROBE_FLO
     return max( linearTerm + quadraticTerm + arrElement[6].rgb * squareInput, 0.0f );
 }
 
-/** @brief 프로브 가시성 모먼트 묶음(@p firstElement 부터, binding_slots.hlsli 8 절)의 텍셀 하나 — (평균 거리, 거리²의 평균)입니다. float4 하나에 텍셀 둘이다. */
+/** @brief 프로브 가시성 모먼트 묶음(@p firstElement 부터, binding_slots.h 8 절)의 텍셀 하나 — (평균 거리, 거리²의 평균)입니다. float4 하나에 텍셀 둘이다. */
 static float2 LightProbe::loadVisibilityTexel( uint firstElement, uint texel )
 {
     const float4 pair = LightProbe::readElement( firstElement + ( texel >> 1u ) );
@@ -855,7 +855,7 @@ static float2 LightProbe::sampleVisibilityMoments( uint firstElement, float3 dir
 }
 
 /**
- * @brief 프로브 볼륨 원소 하나(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_PROBE_VOLUME 배치)에서 이 위치의 간접광을 구합니다.
+ * @brief 프로브 볼륨 원소 하나(binding_slots.h 8 절의 SW_LIGHT_TYPE_PROBE_VOLUME 배치)에서 이 위치의 간접광을 구합니다.
  * @return rgb = 조도 / π(이웃 프로브 여덟의 가중 보간), a = 가중치 — 상자 안이면 1, 밖이면 0 이다. 상자 밖을 가장 가까운 프로브로 자르지 않는다
  *         (라이트 프로브 계약 — 볼륨이 없는 곳은 볼륨의 빛을 받지 않는다). 프로브 버퍼가 안 걸렸으면 0 이다.
  * @param normal 표면 노멀 — 띄우기 · 뒷면 가중에 쓴다
@@ -1000,7 +1000,7 @@ static float3 SkyLight::sampleDiffuse( float3 normal )
 }
 
 /**
- * @brief 반사 프로브 원소 하나(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_REFLECTION_PROBE 배치)에서 이 위치 · 반사 방향의 빛을 구합니다.
+ * @brief 반사 프로브 원소 하나(binding_slots.h 8 절의 SW_LIGHT_TYPE_REFLECTION_PROBE 배치)에서 이 위치 · 반사 방향의 빛을 구합니다.
  * @return rgb = 거칠기에 맞게 거른 빛(두 단계 사이를 섞는다), a = 가중치 — 상자 안 깊이 들어가면 1, 경계 안쪽 섞는 폭에서 0 으로 떨어지고 상자 밖은 0.
  *         프로브 버퍼가 안 걸렸으면 0 이다. 텍셀은 단계마다 같은 크기라 거칠기 단계를 고르는 것은 번호 식 하나다.
  */
@@ -1063,7 +1063,7 @@ static float3 RectLight::applyInverseMatrix( float4 inverseMatrix, float3 vec )
 }
 
 /**
- * @brief LTC 표를 (거칠기, sqrt(1 - N·V)) 에서 쌍선형으로 읽습니다. 칸 배치는 binding_slots.hlsli 8 절 · C++ LTCTable.h 다.
+ * @brief LTC 표를 (거칠기, sqrt(1 - N·V)) 에서 쌍선형으로 읽습니다. 칸 배치는 binding_slots.h 8 절 · C++ LTCTable.h 다.
  * @details 텍스처가 아니라 프로브 버퍼의 float4 라 쌍선형을 여기서 한다(반사 프로브 sampleLevel 과 같다). 표 끝 칸은 자른다.
  */
 static void RectLight::loadTable( uint firstElement, float roughness, float normalDotView, out float4 outInverseMatrix, out float4 outAmplitude )
@@ -1089,7 +1089,7 @@ static void RectLight::loadTable( uint firstElement, float roughness, float norm
 }
 
 /**
- * @brief 면광원 원소 하나(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_RECT 배치)가 이 점에 주는 확산 + 반사(빛 색 · 세기 · 창 곱함)입니다.
+ * @brief 면광원 원소 하나(binding_slots.h 8 절의 SW_LIGHT_TYPE_RECT 배치)가 이 점에 주는 확산 + 반사(빛 색 · 세기 · 창 곱함)입니다.
  * @param diffuseColor · specularColor · roughness 표면의 바탕 PBR 층(SurfacePBR). 셰이딩 모델의 다른 엽(코트 · 시엔 …)은 면광원에서 빠진다
  * @details 세기는 복사 휘도 π · I / 면적이다 — 사각형이 아주 작으면 I · cos θ빛 · cos θ면 / d² 라 같은 세기의 역제곱 점광(빛 정면)과 같다.
  *          한 면 빛은 뒤에서 0, 양면 빛은 감은 차례를 뒤집어 같은 식이다. 표가 붙지 않은 원소(_params.w < 0 — 프로브 원소를 모으지 않은 경로)는 0 이다.
@@ -1098,7 +1098,7 @@ static void RectLight::loadTable( uint firstElement, float roughness, float norm
 float3 LightData::evaluateRectLight( float3 worldPosition, float3 normal, float3 toView, float3 diffuseColor, float3 specularColor, float roughness )
 {
     const float3 lightNormal = _directionType.xyz;
-    // 반 너비는 축의 길이다(extra.w 는 확장 원소 번호, binding_slots.hlsli 8 절). C++ 이 반 너비에 하한을 두어 0 이 아니다.
+    // 반 너비는 축의 길이다(extra.w 는 확장 원소 번호, binding_slots.h 8 절). C++ 이 반 너비에 하한을 두어 0 이 아니다.
     const float  halfWidth  = max( length( _extra.xyz ), 1e-6f );
     const float3 widthAxis  = _extra.xyz / halfWidth;
     const float3 heightAxis = cross( lightNormal, widthAxis );

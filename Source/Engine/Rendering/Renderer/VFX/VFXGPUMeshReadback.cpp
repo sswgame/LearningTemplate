@@ -10,7 +10,7 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "shared/effects/vfx_simulate.hlsli"
+#include "shared/effects/vfx_simulate.h"
 
 #include <cstddef>
 

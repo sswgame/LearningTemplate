@@ -135,7 +135,7 @@ namespace sw
         vector<StrandHairDrawData> _listStrandHair{};
         /** @brief 물 수면 가까이에 있는 항적 원천(`WaterWakeComponent`)입니다. 렌더러가 잔물결 층을 컴퓨트로 풀어 물 셰이더가 읽는다(`WaterRippleRenderer`). */
         vector<WaterWakeDrawData> _listWaterWake{};
-        /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.hlsli 10 절 SW_MASK_*). */
+        /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.h 10 절 SW_MASK_*). */
         vector<GPULight> _listMaskVolume{};
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)과 그 층의 프레임 번호입니다. 렌더러가 그 번호까지의 자국을 컴퓨트로 푼다(`SurfaceDeformLayer`). 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
         SurfaceDeformBinding _surfaceDeform{};

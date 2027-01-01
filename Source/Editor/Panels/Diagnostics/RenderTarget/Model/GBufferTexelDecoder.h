@@ -59,7 +59,7 @@ namespace sw::editor
         [[nodiscard]] static bool tryMakeTileImage( const RenderTargetReadback& readback, RHIFormat format, const GBufferTile& tile, uint32 width, RenderTargetViewParams::PreviewImage& outImage );
         /** @brief 번호의 이름입니다. 빈 값 · 표 밖 번호는 표 밖이라고 적은 글입니다. */
         [[nodiscard]] static const utf8* getShadingModelName( optional<ShadingModelID> id );
-        /** @brief 칸 값을 번호로(셰이더와 같은 글 `ShadingMath::decodeShadingModel` — 위 채널 비트는 버린다). 표 밖 값이면 비어 있습니다. */
+        /** @brief 칸 값을 번호로(셰이더와 같은 글 `ShadingModelPacking::decodeShadingModel` — 위 채널 비트는 버린다). 표 밖 값이면 비어 있습니다. */
         [[nodiscard]] static optional<ShadingModelID> decodeShadingModel( float32 encoded );
 
     private:

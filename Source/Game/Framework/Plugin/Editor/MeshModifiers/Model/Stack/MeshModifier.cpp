@@ -24,7 +24,7 @@
 namespace sw::editor
 {
     // 공유 식의 켜짐 문턱이 CPU 의 문턱(MathUtil::kEpsilon)과 같아야 GPU 미리보기와 굽기가 같은 점에서 꺼진다.
-    static_assert( shadermath::kModifierEpsilon == MathUtil::kEpsilon, "mesh_modifier_math.hlsli 의 kModifierEpsilon 이 MathUtil::kEpsilon 과 다르다" );
+    static_assert( shadermath::kModifierEpsilon == MathUtil::kEpsilon, "mesh_modifier_ids.h 의 kModifierEpsilon 이 MathUtil::kEpsilon 과 다르다" );
 
     namespace
     {

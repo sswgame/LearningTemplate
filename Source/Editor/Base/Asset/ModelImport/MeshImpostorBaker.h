@@ -2,7 +2,7 @@
  * @file MeshImpostorBaker.h
  * @brief 메시를 위쪽 반구의 여러 방향에서 찍어 팔면체 임포스터의 아틀라스 두 장(알베도, 노멀 · 깊이)과 그 밉을 굽습니다. 서술과 그리기는 런타임 `MeshImpostor` 다.
  * @details 에디터의 모델 임포트(`ModelImporter`)만 부르는 굽기 단계라 에디터에 둔다. CPU 래스터라 GPU 없이 어느 기계에서나 같은 바이트가 나온다.
- *          방향 사상 · 프레임 축 · 깊이 칸의 식은 셰이더(`impostor.hlsl`)와 같은 파일 `impostor_math.hlsli` 를 컴파일한다.
+ *          방향 사상 · 깊이 칸(`impostor_packing.h`)과 프레임 축(`impostor_math.hlsli`)은 셰이더(`impostor.hlsl`)와 같은 파일을 컴파일한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

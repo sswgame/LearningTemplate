@@ -1,6 +1,6 @@
 #include "common/common.hlsli"
 #include "common/octahedral.hlsli"
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 #include "shared/lighting/reflection_filter_math.hlsli"
 
 /**

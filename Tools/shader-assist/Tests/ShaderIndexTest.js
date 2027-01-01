@@ -56,8 +56,8 @@ test('every include and every Struct::function call of this repository resolves'
     for (const filePath of index.getFiles()) {
         for (const { spec } of index.getFile(filePath).listInclude) {
             includeCount += 1;
-            // shader_shared.hlsli 의 C++ 갈래만 `.h` 를 include 한다(린트 shaders). 셰이더 include 뿌리의 파일이 아니다.
-            if (!spec.endsWith('.h') && index.resolveInclude(filePath, spec) === null)
+            // shader_shared.h 의 C++ 갈래만 shared 밖의 `.h` 를 include 한다(린트 shaders). 셰이더 include 뿌리의 파일이 아니다.
+            if ((spec.startsWith('shared/') || !spec.endsWith('.h')) && index.resolveInclude(filePath, spec) === null)
                 listMissing.push(`${filePath}: ${spec}`);
         }
         for (const [call, qualifier, name] of maskComments(readRepositoryFile(filePath)).matchAll(/\b([A-Za-z_]\w*)::([A-Za-z_]\w*)\s*\(/g)) {

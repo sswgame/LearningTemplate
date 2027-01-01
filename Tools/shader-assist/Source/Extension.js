@@ -24,7 +24,8 @@ const { readCompilePlan, ShaderChecker } = require('./ShaderChecker');
 const { kEngineConstantsPath, ShaderIndex } = require('./ShaderIndex');
 const { findNameAt } = require('./ShaderText');
 
-const kDocumentSelector = Object.freeze({ scheme: 'file', pattern: '**/*.{hlsl,hlsli}' });
+const kShaderGlob = '**/{*.hlsl,*.hlsli,shaders/shared/**/*.h}';
+const kDocumentSelector = Object.freeze({ scheme: 'file', pattern: kShaderGlob });
 /** @brief 호버 하나에 보이는 선언 수입니다. include 로 닿지 않는 이름은 셰이더마다 정의가 있어 수십 개가 나오기도 합니다. */
 const kMaxHoverSymbols = 5;
 const kShowMaterialsCommand = 'shaderAssist.showMaterials';
@@ -82,7 +83,7 @@ class ShaderProject {
         };
         const listWatcher = [
             watch(`{${kLayoutTablePath},${kEngineConstantsPath}}`, [this._index, this._materialReport]),
-            watch('**/*.{hlsl,hlsli}', [this._index]),
+            watch(kShaderGlob, [this._index]),
             ...[kIdentityTablePath, '**/*.{material,meta,xml}', ...kArrScriptPath, ...kArrSourceFolder.map((sourceFolder) => `${sourceFolder}/**/*.{h,cpp,inl}`)].map((glob) => watch(glob, [this._materialReport])),
         ];
         // 저장하지 않고 닫으면 덮은 글을 버리고 디스크의 글로 돌아간다.

@@ -2,7 +2,7 @@
  * binding.hlsli — 셰이더가 엔진 리소스(상수 · 버퍼 · 텍스처 · 샘플러)를 읽는 경로를 한곳에 모은 헤더.
  *
  * 셰이더는 `#include "binding/binding.hlsli"` 하나만 한다. 처음 읽는 사람은 아래 0 절(bindless 입문)만 읽어도 셰이더를 쓸 수 있다.
- * 슬롯 번호(t# · s# · space)의 원본은 binding_slots.hlsli 다 — 이 파일은 그 번호로 리소스를 선언하고 읽는 함수를 준다.
+ * 슬롯 번호(t# · s# · space)의 원본은 binding_slots.h 다 — 이 파일은 그 번호로 리소스를 선언하고 읽는 함수를 준다.
  *
  * ==============================================================================
  * 0) bindless 입문
@@ -43,7 +43,7 @@
  *   │ OpenGL │ 슬롯 에뮬        │ 텍스처 유닛 = 레지스터 번호(결합)       │ 머티리얼: 서수 0..15 (DX11 과 같다)      │
  *   └────────┴──────────────────┴─────────────────────────────────────────┴──────────────────────────────────────────┘
  *   네이티브인지는 common.hlsli 의 `SW_NATIVE_BINDLESS` 가 정한다(ShaderCompiler 가 DX12 · Vulkan 에만 SW_BINDLESS=1 을 준다).
- *   에뮬 백엔드는 엔진 텍스처를 역할의 칸(SW_EMULATION_SLOT_<역할> — engine_texture_roles.hlsli)으로 읽는다. 칸은 컴파일 때 정해진 값이라 그 칸 하나만 셰이더에 남는다 —
+ *   에뮬 백엔드는 엔진 텍스처를 역할의 칸(SW_EMULATION_SLOT_<역할> — engine_texture_roles.h)으로 읽는다. 칸은 컴파일 때 정해진 값이라 그 칸 하나만 셰이더에 남는다 —
  *   인덱스 값으로 칸을 되짚으면 엔진 칸이 모두 남아 GL 프래그먼트 텍스처 유닛 한도(32)를 머티리얼 16 칸과 함께 넘었다(Mesa 링크 실패). 칸 밖 번호는 자홍(kUnmappedEngineTextureColor)이다.
  *
  * 자주 하는 실수
@@ -79,8 +79,8 @@
 
 #include "common/common.hlsli"
 #include "common/octahedral.hlsli"
-#include "shared/binding/engine_constants.hlsli"
-#include "shared/binding/engine_structured_buffers.hlsli"
+#include "shared/binding/engine_constants.h"
+#include "shared/binding/engine_structured_buffers.h"
 #include "shared/instance/instance_data.hlsli"
 #include "shared/lighting/light_grid_common.hlsli"
 
@@ -90,18 +90,18 @@
 #endif
 
 // ------------------------------------------------------------------------------
-// 0-0) InstanceData 의 칸 풀기(선언은 shared/instance/instance_data.hlsli). PackUtil 을 쓰므로 C++ 가 함께 읽는 선언 파일에 두지 않는다.
+// 0-0) InstanceData 의 칸 풀기(선언과 비트 담기 · 풀기는 shared/instance/instance_data.h). PackUtil · 버퍼를 쓰는 몸통이라 C++ 가 함께 읽는 선언 파일에 두지 않는다.
 // ------------------------------------------------------------------------------
 /** @brief 받는 쪽 조명 채널입니다(C++ PrimitiveRenderFlags::_lightingChannels, 채널 0 이 비트 0). 카메라가 거르는 렌더 레이어와 다른 비트다. */
 uint InstanceData::getLightingChannels()
 {
-    return ( _instanceFlags >> SW_INSTANCE_CHANNEL_SHIFT ) & SW_LIGHTING_CHANNEL_ALL_MASK;
+    return InstancePacking::unpackLightingChannels( _instanceFlags );
 }
 
 /** @brief 인스턴스 강조의 방식입니다(`SW_HIGHLIGHT_STYLE_*`). */
 uint InstanceData::getHighlightStyle()
 {
-    return ( _highlight >> SW_HIGHLIGHT_STYLE_SHIFT ) & SW_HIGHLIGHT_STYLE_MASK;
+    return InstancePacking::unpackHighlightStyle( _highlight );
 }
 
 /** @brief 인스턴스 강조의 색(RGB, 0..1)입니다. */
@@ -110,10 +110,10 @@ float3 InstanceData::getHighlightColor()
     return PackUtil::unpackUnorm8x4( _highlight ).rgb;
 }
 
-/** @brief 인스턴스 강조의 불투명도(0..1)입니다. 5 비트라 `SW_HIGHLIGHT_OPACITY_MAX` 로 나눈다. */
+/** @brief 인스턴스 강조의 불투명도(0..1)입니다. */
 float InstanceData::getHighlightOpacity()
 {
-    return float( _highlight >> SW_HIGHLIGHT_OPACITY_SHIFT ) / float( SW_HIGHLIGHT_OPACITY_MAX );
+    return InstancePacking::unpackHighlightOpacity( _highlight );
 }
 
 /**
@@ -254,7 +254,7 @@ struct PassTexture
     static float3 sampleNormal( float2 uv ); // G버퍼 노멀 칸(옥타헤드럴 좌표)을 푼 단위 노멀
     static float4 sampleGbufferMaterial( float2 uv );
     static void   loadGbufferMaterial( float2 uv, out float outRoughness, out float outMetallic, out float outSpecular, out float outOcclusion );
-    static float4 sampleGbufferCustomData( float2 uv ); // 셰이딩 모델 번호마다의 사용자 칸(shading_model_ids.hlsli 표)
+    static float4 sampleGbufferCustomData( float2 uv ); // 셰이딩 모델 번호마다의 사용자 칸(shading_model_ids.h 표)
     static float4 sampleDepth( float2 uv );
     static float4 sampleSource( float2 uv );
     static float4 sampleDepthPoint( float2 uv );
@@ -316,8 +316,8 @@ struct ShadowCascade
 };
 
 // ------------------------------------------------------------------------------
-// 1) 엔진 상수 버퍼 — 갱신 빈도로 셋이다(binding_slots.hlsli 1 절). 엔진이 리플렉션 이름으로 채운다.
-//    칸(형식 · 이름 · 드는 버퍼 · 뜻)은 목록 shared/binding/engine_constants.hlsli 하나가 정하고, C++ 열거 EngineConstant 와 표 shaderslot::kArrEngineConstant 도 거기서 나온다.
+// 1) 엔진 상수 버퍼 — 갱신 빈도로 셋이다(binding_slots.h 1 절). 엔진이 리플렉션 이름으로 채운다.
+//    칸(형식 · 이름 · 드는 버퍼 · 뜻)은 목록 shared/binding/engine_constants.h 하나가 정하고, C++ 열거 EngineConstant 와 표 shaderslot::kArrEngineConstant 도 거기서 나온다.
 //    칸을 더할 때는 그 목록에 한 줄을 더한다. 아래 버퍼 몸통에 필드를 손으로 적지 않는다 — 목록에 없는 필드는 채우는 쪽이 없어 굽기 검사가 멈춘다.
 // ------------------------------------------------------------------------------
 #define SW_ENGINE_CONSTANT_FIELD( type, name ) type g_##name;
@@ -347,7 +347,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
 {
     SW_ENGINE_PASS_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )
     // bindless 번호 칸(C++ shaderslot::BindlessIndexField) — C++ 가 패스 레지스트리의 번호로 채우는 칸은 목록에서 나온 이름으로만 선언한다.
-    // 엔진 텍스처 `g_<역할>Index` 는 역할 목록(engine_texture_roles.hlsli)이, 엔진 구조 버퍼 `g_Sw<이름>Index` 는 버퍼 목록(engine_structured_buffers.hlsli 의 번호 칸이 있는 목록)이 편다.
+    // 엔진 텍스처 `g_<역할>Index` 는 역할 목록(engine_texture_roles.h)이, 엔진 구조 버퍼 `g_Sw<이름>Index` 는 버퍼 목록(engine_structured_buffers.h 의 번호 칸이 있는 목록)이 편다.
     // 바인더는 목록에 있는 칸만 채운다. 목록 밖 이름으로 번호 칸을 두면 채우는 쪽이 없어 굽기 검사가 멈춘다. 걸려 있지 않은 칸은 kInvalidIndex 다. 버퍼의 원소 수는 위 목록의 g_Sw*Count 다.
 #define SW_ENGINE_TEXTURE_INDEX_FIELD( role, slot, attachment ) uint g_##role##Index;
     SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_INDEX_FIELD )
@@ -485,17 +485,17 @@ static float View::computeViewDepth( float3 worldPosition )
 }
 
 // ------------------------------------------------------------------------------
-// 3) GPUScene 인스턴스 버퍼 (per-instance world/material/스프라이트 프레임 · 색). 원소 정의는 instance_data.hlsli 하나다(컴퓨트도 그것을 쓴다).
+// 3) GPUScene 인스턴스 버퍼 (per-instance world/material/스프라이트 프레임 · 색). 원소 정의는 instance_data.h 하나다(컴퓨트도 그것을 쓴다).
 //    네 백엔드 공통 — 엔진이 리플렉션 슬롯 t4 에 인스턴스 버퍼를 바인딩한다 (레지스트리 이름 "SwInstances"). 읽는 함수는 8 절.
 // ------------------------------------------------------------------------------
 SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_SwInstances, SW_SLOT_INSTANCE_SRV );
 
 // ------------------------------------------------------------------------------
-// 4) 씬 배치 테이블 — C++ GPUBatchInfo 와 레이아웃 일치(4바이트 스무 칸, 80바이트, batch_data.hlsli).
+// 4) 씬 배치 테이블 — C++ GPUBatchInfo 와 레이아웃 일치(4바이트 스무 칸, 80바이트, batch_data.h).
 //    배치마다 다른 값은 전부 여기 있다. 정점은 인스턴스(InstanceData::load)의 meshBatchIndex 로 자기 배치를 찾는다.
 // ------------------------------------------------------------------------------
-// 원소 정의는 batch_data.hlsli 하나다(컬링 컴퓨트도 같은 파일을 쓴다).
-#include "shared/common/batch_data.hlsli"
+// 원소 정의는 batch_data.h 하나다(컬링 컴퓨트도 같은 파일을 쓴다).
+#include "shared/common/batch_data.h"
 
 SW_DECLARE_STRUCTURED_BUFFER( BatchData, g_SwBatches, SW_SLOT_BATCH_SRV );
 
@@ -537,7 +537,7 @@ static BatchData BatchData::load( uint batchIndex )
 // 구조체 멤버 로드를 다루는 방식). 평면 배열은 멤버가 없으니 그 자리가 아예 없다.
 // 색은 담지 않는다 — 정점 셰이더가 색·UV 는 **입력 스트림에서** 읽고 풀에서는 위치와 노멀만 가져간다.
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwMorphVertices, SW_SLOT_MORPH_VERTEX_SRV );
-// 스킨 칸 → (결과 시작, 변형한 LOD 단계의 첫 정점, 지난 프레임의 결과 시작, 0) 표(binding_slots.hlsli SW_SLOT_SKIN_RESULT_OFFSET_SRV, C++ GPUSkinResultOffset). 스킨 결과는 메시가 아니라 칸(유닛 · 군중 묶음)마다 하나라
+// 스킨 칸 → (결과 시작, 변형한 LOD 단계의 첫 정점, 지난 프레임의 결과 시작, 0) 표(binding_slots.h SW_SLOT_SKIN_RESULT_OFFSET_SRV, C++ GPUSkinResultOffset). 스킨 결과는 메시가 아니라 칸(유닛 · 군중 묶음)마다 하나라
 // 같은 메시의 캐릭터들이 한 배치로 그려지고, 칸마다 그리는 단계 하나만 변형된다.
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_SwSkinResultOffsets, SW_SLOT_SKIN_RESULT_OFFSET_SRV );
 
@@ -649,7 +649,7 @@ static float4 MorphPool::loadTangent( uint batchIndex, uint skinSlot, uint verte
 //    텍스처가 아니라 구조버퍼인 것은 모프 풀과 같은 이유다(정점 셰이더가 SV_VertexID 로 읽는다 — 네 백엔드가 같은 경로).
 // ------------------------------------------------------------------------------
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwVertexAnimation, SW_SLOT_VERTEX_ANIMATION_SRV );
-// 헤더 · 원소 단어 수는 SW_VERTEX_ANIMATION_HEADER_WORDS · SW_VERTEX_ANIMATION_WORDS_PER_ELEMENT(binding_slots.hlsli — C++ MeshVertexAnimationElement 와 같은 배치).
+// 헤더 · 원소 단어 수는 SW_VERTEX_ANIMATION_HEADER_WORDS · SW_VERTEX_ANIMATION_WORDS_PER_ELEMENT(binding_slots.h — C++ MeshVertexAnimationElement 와 같은 배치).
 
 /** @brief 원소의 법선(snorm8 옥타헤드럴 둘, 단어1 의 위쪽 16 비트)을 단위 노멀로 푼다. C++ `MeshVertexAnimation::unpackNormal` 과 같은 식이다. */
 static float3 VertexAnimation::loadNormal( uint element )
@@ -965,11 +965,11 @@ static void Appearance::clipDither( float2 fade, float2 pixelPosition )
     clip( kept );
 }
 
-/** @brief 정점 단계가 넘길 (등장 비율, 카메라 가림)입니다. 가림의 y 는 버리는 비율이고 구멍 방식이면 음수다(SW_INSTANCE_CAMERA_FADE_HOLE). */
+/** @brief 정점 단계가 넘길 (등장 비율, 카메라 가림)입니다. 가림의 y 는 버리는 비율이고 구멍 방식이면 음수다. */
 static float2 Appearance::makeVarying( float appearance, uint cameraFade )
 {
-    const float removed = float( cameraFade & SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK ) / float( SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK );
-    return float2( appearance, ( cameraFade & SW_INSTANCE_CAMERA_FADE_HOLE ) != 0u ? -removed : removed );
+    const float removed = InstancePacking::unpackCameraFadeAmount( cameraFade );
+    return float2( appearance, InstancePacking::isCameraFadeHole( cameraFade ) ? -removed : removed );
 }
 
 /**

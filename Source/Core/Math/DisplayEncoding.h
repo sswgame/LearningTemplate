@@ -19,7 +19,7 @@ namespace sw
         static constexpr float32 kScRGBReferenceNits = 80.0f;
         /**
          * @brief SMPTE ST 2084 상수입니다(정의 그대로의 분수). 차례로 표준의 m1 · m2 · c1 · c2 · c3 이다.
-         * @details 셰이더 짝은 binding_slots.hlsli `SW_DISPLAY_PQ_*` 이고 FrameDisplayEncode.cpp 의 static_assert 가 견준다.
+         * @details 셰이더 짝은 binding_slots.h `SW_DISPLAY_PQ_*` 이고 FrameDisplayEncode.cpp 의 static_assert 가 견준다.
          */
         static constexpr float64 kPQInputExponent    = 2610.0 / 16384.0;
         static constexpr float64 kPQOutputExponent   = 2523.0 / 4096.0 * 128.0;

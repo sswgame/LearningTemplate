@@ -1,7 +1,7 @@
 /**
  * mask_volume.hlsli — 마스크 볼륨 읽기(C++ MaskVolumeComponent). 효과의 픽셀이 제 월드 위치가 그 효과의 채널을 끈 볼륨 안인지 묻는다.
  *
- * 원소 배치는 binding_slots.hlsli 10 절 SW_MASK_* 다(라이트 버퍼 g_SwLights 의 그림자 타일 뒤, PassCB g_SwMaskVolumeFirst · g_SwMaskVolumeCount).
+ * 원소 배치는 binding_slots.h 10 절 SW_MASK_* 다(라이트 버퍼 g_SwLights 의 그림자 타일 뒤, PassCB g_SwMaskVolumeFirst · g_SwMaskVolumeCount).
  * C++ 게임 질의(MaskVolumeComponent::findChannelsAt)가 같은 행 · 같은 판정을 쓴다. 픽셀 단계에서만 부른다(GL 은 구조 버퍼를 두 단계에서 읽으면 링크를 거절한다).
  */
 

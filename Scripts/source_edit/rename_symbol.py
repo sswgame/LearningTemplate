@@ -14,7 +14,7 @@
 - 뒤에 `/` 가 오는 낱말은 경로의 폴더 이름이라 바꾸지 않는다(`FooPanel/FooPanel.h` 의 폴더 — 이 도구는 폴더를 옮기지 않는다).
 - C 계열(C++ · HLSL) · 파이썬 소스의 문자열 리터럴 안은 건너뛰고 그 파일을 알린다 — 파일 매직("OggS") · JSON 키 · 내보내기 기호처럼 바깥이 정한 철자다(`--include-strings`).
 - 셰이더(.hlsl · .hlsli)의 주석 밖 코드에 옛 이름이 있으면 셰이더가 따로 가진 이름이라 파일 · 줄을 알리고 멈춘다. 셰이더 주석 속 이름과
-  공유 선언(`shader_shared.hlsli` 를 include 해 C++ 와 함께 컴파일하는 헤더)은 바꾼다(`--include-shader-code`, 쌍 표는 `"shaders": true`).
+  공유 선언(`shader_shared.h` 를 include 해 C++ 와 함께 컴파일하는 헤더)은 바꾼다(`--include-shader-code`, 쌍 표는 `"shaders": true`).
 - 옛 이름이 바깥 헤더(ThirdParty/ · vcpkg 설치 include · Windows SDK)의 식별자와 같은 철자면 저장소 전체 개명은 그 헤더를 적고 거절한다. `paths` 범위와
   `--reapply` 는 멤버 접근(`.x` · `->x`) 자리를 두고 바꾼다(쌍 표 `"externalName": true` 면 우리 이름으로 보고 다 바꾼다). 그런 옛 이름은 금지 이름 표에 올리지 않는다.
   색인은 `build/rename-symbol/` 에 캐시하고 헤더 내용 해시가 바뀌면 다시 만든다.
@@ -54,7 +54,7 @@ from typing import Sequence
 from common.config_file import read_json, require_table
 from common.script_command import Command, CommandError, ScriptContext
 from common.run_process import ExitCode, map_in_threads
-from common.project_constants import SHADER_SOURCE_EXTENSIONS
+from common.project_constants import SHADER_SOURCE_EXTENSIONS, is_shader_source
 from common.project_paths import CODE_ROOTS
 from common.git import move_tracked_file
 from common.module_manifest import MANIFEST_SUFFIX
@@ -98,8 +98,7 @@ ATTRIBUTE_CALLS = {"alignas", "__declspec", "__attribute__", "DECLSPEC_ALIGN", "
 MACRO_CASE = re.compile(r"[A-Z][A-Z0-9_]*")   # `f() ABSL_ATTRIBUTE_LIFETIME_BOUND {` 의 한정어 매크로
 TYPE_KEYWORDS = {"struct", "class", "union", "enum", "typename"}
 MEMBER_ACCESS = re.compile(r"(?:\.|->)$")   # 띄어 쓰지 않는다(clang-format) — 띄우면 주석 속 문장 끝 `. ` 까지 멤버 접근으로 읽는다
-SHADER_SHARED_HEADER = "shader_shared.hlsli"   # 이것을 include 하는 헤더는 셰이더와 C++ 가 같은 글을 컴파일한다
-SHADER_SHARED_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"(?:[^"\n]*/)?shader_shared\.hlsli"', re.M)
+SHADER_SHARED_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"(?:[^"\n]*/)?shader_shared\.h"', re.M)   # 이것을 include 하는 헤더는 셰이더와 C++ 가 같은 글을 컴파일한다
 URL = re.compile(r"https?://[^\s\"'<>()\[\]`]+")   # 주석 · 문서의 주소는 바깥 철자다(`docs.vulkan.org/spec/…` 의 spec 은 지역 변수 spec 이 아니다)
 
 # C 계열 소스의 문자열 · 문자 리터럴과 주석. 문자열 안은 기본으로 건너뛴다 — 약어 일괄 변경(1dafbae0c9)이 그 안까지 바꿔 .ogg 디코드 · 구매 응답 ·
@@ -431,10 +430,10 @@ def rename_in_text(path: Path, relative: str, text: str, old: str, new: str, inc
 
 def _find_shader_code_lines(path: Path, text: str, old: str) -> list[int]:
     """
-    셰이더(.hlsl · .hlsli)의 주석 · 문자열 · 표지 줄 밖에서 @p old 가 나오는 줄 번호입니다. C++ 와 함께 컴파일하는 공유 선언(shader_shared.hlsli 를 include 하는 헤더)은
+    셰이더(.hlsl · .hlsli)의 주석 · 문자열 · 표지 줄 밖에서 @p old 가 나오는 줄 번호입니다. C++ 와 함께 컴파일하는 글(shared 의 `.h` 와 shader_shared.h 를 include 하는 `.hlsli`)은
     C++ 와 같은 이름 공간이라 빈 목록입니다. 1c98cada06 의 일괄 개명이 GPU 버퍼 원소를 읽는 셰이더 함수까지 C++ 의 XML 읽기 이름으로 바꿨다.
     """
-    if path.suffix.lower() not in SHADER_SOURCE_EXTENSIONS or old not in text or path.name == SHADER_SHARED_HEADER or SHADER_SHARED_INCLUDE.search(text):
+    if path.suffix.lower() not in SHADER_SOURCE_EXTENSIONS or old not in text or SHADER_SHARED_INCLUDE.search(text):
         return []
     list_skip = sorted([match.span() for match in C_LITERAL_OR_COMMENT.finditer(text)] + _find_marked_spans(text))
     return sorted({get_line_of(text, match.start()) for match in re.finditer(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])", text)
@@ -527,9 +526,9 @@ def _migrate_data(root: Path, map_text: dict[Path, str], schema: Schema, plans: 
 
 
 def _read_code_schema(map_relative: dict[str, str]) -> Schema:
-    """코드 뿌리의 선언에서 스키마를 읽는다. 셰이더와 함께 읽는 목록 파일(.hlsli)은 목록 매크로로 낸 열거자를 펴는 데만 쓴다."""
+    """코드 뿌리의 선언에서 스키마를 읽는다. 셰이더와 함께 읽는 목록 파일은 목록 매크로로 낸 열거자를 펴는 데만 쓴다."""
     return read_schema({relative: text for relative, text in map_relative.items() if relative.startswith(CODE_ROOTS)},
-                       {relative: text for relative, text in map_relative.items() if relative.endswith(".hlsli")})
+                       {relative: text for relative, text in map_relative.items() if is_shader_source(relative)})
 
 
 def _find_new_data_problems(root: Path, map_before: dict[Path, str], map_after: dict[Path, str]) -> list[str]:

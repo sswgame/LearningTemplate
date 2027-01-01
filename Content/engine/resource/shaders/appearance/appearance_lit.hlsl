@@ -8,7 +8,7 @@
  *          MATERIAL_LOBE_STRAND. 코트(MATERIAL_LOBE_COAT)는 이 셰이더가 늘 켠다 — 젖음 · 기름막(피지 · 눈물 · 침 · 니스)이 어느 면에나 얹히는 한 벌이라서다.
  *          기능 define: MATERIAL_PATTERN_*(appearance_pattern.hlsli) · MATERIAL_NET_UNDERLAYER · MATERIAL_REFRACTION(유리) · MATERIAL_EYE(appearance_eye.hlsli) ·
  *          MATERIAL_FUR_SHELL(appearance_fur.hlsli, MATERIAL_VERTEX_DEFORM 과 함께).
- *          디퍼드: 엽 하나는 셰이딩 모델 번호 + 사용자 칸 네 채널로 G버퍼에 싣는다(SW_MATERIAL_CUSTOM_SHADING — computeMaterialShading, 표는 shading_model_ids.hlsli).
+ *          디퍼드: 엽 하나는 셰이딩 모델 번호 + 사용자 칸 네 채널로 G버퍼에 싣는다(SW_MATERIAL_CUSTOM_SHADING — computeMaterialShading, 표는 shading_model_ids.h).
  *            눈 → EYE(코트 · 공막 감쌈), 피부 → SUBSURFACE, 천 · 레이스 → CLOTH, 솔질 금속 → ANISOTROPIC, 얇은 면 → THIN_TRANSLUCENT, 엽 없는 갈래(나무 · 돌 · 가죽 · 금속 · 녹 · 코트) → CLEAR_COAT.
  *            젖음 · 기름막이 있는 픽셀은 그 번호의 코트판(_COAT)에 싣는다(SurfaceShading::makeLayered — 마른 픽셀은 코트 없는 번호 그대로다).
  *          포워드 전용(MATERIAL_FORWARD_ONLY)은 엽이 겹쳐 칸 넷에 들지 않는 갈래뿐이다 — 아래 검사가 G버퍼 변형을 쿠킹에서 멈춘다.

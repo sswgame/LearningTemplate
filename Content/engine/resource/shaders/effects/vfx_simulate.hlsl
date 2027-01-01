@@ -4,8 +4,8 @@
 #include "effects/vfx_args.hlsli"
 #include "shared/common/curve_math.hlsli"
 #include "shared/effects/vfx_module_math.hlsli"
-#include "shared/effects/vfx_simulate.hlsli"
-#include "shared/lighting/light_data.hlsli"
+#include "shared/effects/vfx_simulate.h"
+#include "shared/lighting/light_data.h"
 
 /**
  * vfx_simulate.hlsl — 입자 시뮬레이션(컴퓨트)이다. 방출기 정의(VFXEmitterDef)의 모듈을 돌린다(언리얼 Niagara GPU Compute Sim).
@@ -32,7 +32,7 @@
  * 반경 0 의 죽은 점광을 쓴다(그리드에 들지 않는다 — 지난 프레임의 빛이 남지 않는다). 색은 입자 색(rgb), 세기는 방출기 세기 × 입자 알파, 반경은 C++ 가 방출기 배율을 곱해 올린다.
  *
  * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), 쓰기 u0 입자 상태(방출기마다 풀 크기 × 2 — 두 반쪽), u1 렌더 입력(풀 크기), u2 간접 인자(셋 다 방출기 여럿이 나눠 쓴다, 시작은 SW_VFX_PARAM_ROW_BUFFER), u3 라이트 버퍼(라이트를 쓰는 방출기만 건다),
- * 깊이 히스토리는 RW 텍스처 슬롯 0(SW_SLOT_COMPUTE_TEXTURE_UAV0, 네이티브는 bindless 번호). 루트 상수 `VFXSimulateRootConstants`(root_constant_blocks.hlsli). C++: VFXGPUSimulation::recordEmitterPasses — 방출기마다 풀이 작으면 dispatchCompute( 1, 1, 1 ) 하나, 크면 패스마다 하나.
+ * 깊이 히스토리는 RW 텍스처 슬롯 0(SW_SLOT_COMPUTE_TEXTURE_UAV0, 네이티브는 bindless 번호). 루트 상수 `VFXSimulateRootConstants`(root_constant_blocks.h). C++: VFXGPUSimulation::recordEmitterPasses — 방출기마다 풀이 작으면 dispatchCompute( 1, 1, 1 ) 하나, 크면 패스마다 하나.
  *
  * 두 경로(같은 PSO - 루트 상수 `_pass` 가 고른다. 결과는 같다): 풀이 SW_VFX_MULTI_GROUP_MIN_POOL 보다 작으면 위 그대로 그룹 하나가 한 디스패치로 모든 단계를 돈다(SW_VFX_PASS_SINGLE).
  * 크면 단계마다 디스패치 셋 + 앞뒤 하나다(언리얼 Niagara GPU 의 입자 압축 · 유니티 VFX Graph 의 dead list 와 같은 선 - 그룹마다 생존 수를 세고 접두사 합으로 시작 위치를 받아 쓴다):
@@ -60,7 +60,7 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( VFXParticleState, g_VFXStateRW, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( GPUParticle, g_VFXParticlesRW, 1 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( LightData, g_VFXLightsRW, 3 );
 
-#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.h"
 SW_ROOT_CONSTANTS_BEGIN
 {
     VFXSimulateRootConstants g_Root;
@@ -837,8 +837,8 @@ void passOutput( uint thread, uint group )
 SW_NUMTHREADS( SW_VFX_SIMULATE_THREAD_COUNT, 1, 1 )
 void CSMain( uint3 groupThreadID : SV_GroupThreadID, uint3 groupID : SV_GroupID )
 {
-    const uint passType  = SW_ROOT( g_Root )._pass & ( ( 1u << SW_VFX_PASS_STEP_SHIFT ) - 1u );
-    const uint stepIndex = SW_ROOT( g_Root )._pass >> SW_VFX_PASS_STEP_SHIFT;
+    const uint passType  = VFXPassPacking::unpackPassType( SW_ROOT( g_Root )._pass );
+    const uint stepIndex = VFXPassPacking::unpackStepIndex( SW_ROOT( g_Root )._pass );
     if ( passType == SW_VFX_PASS_BEGIN )
         passBegin( groupThreadID.x );
     else if ( passType == SW_VFX_PASS_INTEGRATE )

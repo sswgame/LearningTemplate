@@ -15,7 +15,7 @@ namespace sw
 {
     namespace
     {
-        /// 역할마다 파이프라인 첨부가 맡을 수 있는지입니다. 값은 역할 목록(engine_texture_roles.hlsli)의 셋째 칸이다.
+        /// 역할마다 파이프라인 첨부가 맡을 수 있는지입니다. 값은 역할 목록(engine_texture_roles.h)의 셋째 칸이다.
 #define SW_ENGINE_TEXTURE_ATTACHMENT_ROW( role, slot, attachment ) { EngineTextureRole::role, attachment != 0 },
         constexpr auto s_arrAttachmentRole = EnumArray<EngineTextureRole, bool>::makeKeyed( { SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_ATTACHMENT_ROW ) } );
 #undef SW_ENGINE_TEXTURE_ATTACHMENT_ROW

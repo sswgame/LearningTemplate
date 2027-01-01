@@ -5,14 +5,14 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
     /**
-     * @brief 빛 종류입니다(게임 코드가 GPU 칸 상수 `shaderslot::kLightType*` 를 모르고 빛을 종류별로 찾는다). 값은 셰이더의 종류 값(binding_slots.hlsli `SW_LIGHT_TYPE_*`)이다.
+     * @brief 빛 종류입니다(게임 코드가 GPU 칸 상수 `shaderslot::kLightType*` 를 모르고 빛을 종류별로 찾는다). 값은 셰이더의 종류 값(binding_slots.h `SW_LIGHT_TYPE_*`)이다.
      * @details 컴포넌트 레지스트리의 칸 번호가 이 값이다(`LightComponent::getRegistryIndex`). 종류를 더하면 능력 표(`LightTypeTable`)의 줄 수가 모자라 컴파일이 멈춘다.
      */
     ENUM()

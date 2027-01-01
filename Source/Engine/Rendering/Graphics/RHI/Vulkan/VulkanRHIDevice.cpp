@@ -3272,7 +3272,7 @@ namespace sw
         namespace bindless                 = shaderslot::bindless;
         const VkShaderStageFlags allStages = getAllShaderStages();
 
-        // 1) 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4). set 1 binding SW_VK_SAMPLER_BINDING 의 immutable sampler 배열(0..6)
+        // 1) 정적 샘플러 세트 s0..s7 (binding_slots.h 4). set 1 binding SW_VK_SAMPLER_BINDING 의 immutable sampler 배열(0..6)
         //    + binding SW_VK_SHADOW_SAMPLER_BINDING 의 비교 샘플러(7). 서술은 RHIStaticSamplerDesc.h 의 표다.
         {
             constexpr auto kArrAddress = EnumArray<RHISamplerAddress, VkSamplerAddressMode>::makeKeyed( {

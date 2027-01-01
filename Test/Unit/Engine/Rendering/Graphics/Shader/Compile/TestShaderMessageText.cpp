@@ -7,7 +7,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include "shared/gpu/gpu_message_ids.hlsli"
+#include "shared/gpu/gpu_message_ids.h"
 
 SW_TEST_FILE_BEGIN( TestShaderMessageText )
 

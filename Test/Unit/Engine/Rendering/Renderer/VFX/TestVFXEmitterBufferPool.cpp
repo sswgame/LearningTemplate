@@ -4,7 +4,7 @@
 
 #include "Engine/Rendering/Renderer/VFX/VFXEmitterBufferPool.h"
 
-#include "shared/effects/vfx_simulate.hlsli"
+#include "shared/effects/vfx_simulate.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"

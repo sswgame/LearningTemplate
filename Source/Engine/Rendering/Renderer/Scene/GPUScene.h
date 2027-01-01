@@ -24,8 +24,9 @@
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSlotState.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "shared/binding/binding_slots.hlsli"
-#include "shared/common/batch_data.hlsli"
+#include "shared/binding/binding_slots.h"
+#include "shared/common/batch_data.h"
+#include "shared/scene/scene_compute_params.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -53,14 +54,12 @@ namespace sw
         uint32 _lodStatePerSlot{ 0 }; ///< 슬롯당 LOD 전환 상태 칸(GPUScene 칸 수, LOD 그룹이 없으면 0)
 
         /**
-         * @brief 차례 보존 압축(gpu_cull.hlsl 머리말)의 블록 칸 수입니다. 배치 b 의 블록은 `computeBlockStart` 부터 가시 구간 칸 수 / 64(올림) 개다.
+         * @brief 슬롯 하나의 가시 목록 칸 수입니다 — 그리는 칸 V, 성긴 칸 V, 블록 개수 W, 블록 시작 W(언리얼 FInstanceCullingContext 의 압축 전 목록 · 블록 표 자리). W 는 셰이더와 함께 부르는 `GPUCullBlockLayout` 이 낸다.
          * @param visibleCount 가시 구간의 합(`GPUSceneSnapshot::getVisibleSlotCount`)
          */
-        static constexpr uint32 computeBlockWords( uint32 visibleCount, uint32 batchCount ) { return ( visibleCount >> SW_CULL_COMPACT_BLOCK_SHIFT ) + batchCount; }
-        /** @brief 슬롯 하나의 가시 목록 칸 수입니다 — 그리는 칸 V, 성긴 칸 V, 블록 개수 W, 블록 시작 W(언리얼 FInstanceCullingContext 의 압축 전 목록 · 블록 표 자리). */
-        static constexpr uint32 computeVisiblePerSlot( uint32 visibleCount, uint32 batchCount ) { return 2u * visibleCount + 2u * computeBlockWords( visibleCount, batchCount ); }
+        static uint32 computeVisiblePerSlot( uint32 visibleCount, uint32 batchCount ) { return 2u * visibleCount + 2u * shadermath::GPUCullBlockLayout::computeWordCount( visibleCount, batchCount ); }
         /** @brief 되돌리기 커널(gpu_cull.hlsl `SW_CULL_RESET_ARGS`)의 행마다 스레드 수입니다 — 성긴 칸 · 블록 개수 칸마다 하나. W 가 배치 수를 품어 배치마다의 개수 칸도 덮는다. */
-        static constexpr uint32 computeResetThreadCount( uint32 visibleCount, uint32 batchCount ) { return visibleCount + computeBlockWords( visibleCount, batchCount ); }
+        static uint32 computeResetThreadCount( uint32 visibleCount, uint32 batchCount ) { return visibleCount + shadermath::GPUCullBlockLayout::computeWordCount( visibleCount, batchCount ); }
 
         uint32 getArgsBase( uint32 slot ) const { return slot * _argsPerSlot; }
         uint32 getVisibleBase( uint32 slot ) const { return slot * _visiblePerSlot; }
@@ -72,7 +71,7 @@ namespace sw
 
     /**
      * @brief 컬링 슬롯 하나가 그리는 패스와 거르는 비트입니다. 슬롯을 나누는 쪽(`FrameRenderer::assignCullSlots`)이 프레임마다 정한다.
-     * @details GPU 컬링(`GPUCullView::_visibility`, scene_compute_params.hlsli)과 컬링이 없는 길(`GPUScene::CPUFilteredSlots`)이 이 값 하나를 같은 판정(`GPUInstance::isVisibleInView`)으로 읽어
+     * @details GPU 컬링(`GPUCullView::_visibility`, scene_compute_params.h)과 컬링이 없는 길(`GPUScene::CPUFilteredSlots`)이 이 값 하나를 같은 판정(`GPUInstance::isVisibleInView`)으로 읽어
      *          두 길이 같은 인스턴스를 그린다. 카메라 행은 렌더 레이어, 그림자 행은 빛의 조명 채널로 거른다. 두 마스크는 인스턴스 플래그의 다른 비트라
      *          만드는 함수를 둘로 나눠 마스크를 다른 칸으로 잘못 밀 수 없게 한다.
      */
@@ -128,7 +127,7 @@ namespace sw
     inline constexpr uint32 kMaxCompactSegment = 64;
     inline constexpr uint32 kMinCompactSegment = 4;
 
-    /** @brief 다단 정렬(instance_sort.hlsl 의 `SW_SORT_MULTI_PASS`)의 단계 종류입니다. 값은 셰이더의 kSortStage* 와 같은 정의(binding_slots.hlsli)다. */
+    /** @brief 다단 정렬(instance_sort.hlsl 의 `SW_SORT_MULTI_PASS`)의 단계 종류입니다. 값은 셰이더의 kSortStage* 와 같은 정의(binding_slots.h)다. */
     ENUM()
     enum class GPUSortStepType : uint32
     {
@@ -150,7 +149,7 @@ namespace sw
     /**
      * @brief 배치 테이블의 원소 하나입니다. 컬링 컴퓨트(t1)와 정점 셰이더(`g_SwBatches`, t9)가 같은 테이블을 읽습니다.
      * @details 컬링은 배치의 인스턴스 구간으로 "이 배치의 가시 목록은 어디서 시작하나" 를 알고, 정점 셰이더는 모프와 정점 풀 오프셋을 읽는다.
-     *          칸은 셰이더와 함께 컴파일하는 `BatchData`(batch_data.hlsli) 하나에 적는다.
+     *          칸은 셰이더와 함께 컴파일하는 `BatchData`(batch_data.h) 하나에 적는다.
      */
     using GPUBatchInfo = shadermath::BatchData;
 

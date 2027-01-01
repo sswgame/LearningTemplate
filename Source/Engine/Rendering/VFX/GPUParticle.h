@@ -1,7 +1,7 @@
 /**
  * @file GPUParticle.h
  * @brief 입자 하나의 렌더 입력 형식 `GPUParticle` 과, 방출기가 렌더 스레드에 넘기는 요청(`VFXGPUEmitterRequest`)입니다.
- * @details 선언은 셰이더와 C++ 가 함께 컴파일하는 vfx_simulate.hlsli 하나다(float4 넷, 구조 버퍼의 한 원소). 좌표는 시뮬레이션 공간입니다(월드 변환은 그리는 쪽이 방출기 행렬로 합니다).
+ * @details 선언은 셰이더와 C++ 가 함께 컴파일하는 vfx_simulate.h 하나다(float4 넷, 구조 버퍼의 한 원소). 좌표는 시뮬레이션 공간입니다(월드 변환은 그리는 쪽이 방출기 행렬로 합니다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -10,9 +10,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "shared/binding/binding_slots.hlsli"
-#include "shared/effects/vfx_module_math.hlsli"
-#include "shared/effects/vfx_simulate.hlsli"
+#include "shared/binding/binding_slots.h"
+#include "shared/effects/vfx_simulate.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -37,7 +36,7 @@ namespace sw
     /**
      * @brief 빌보드 사각형이 향하는 쪽입니다(`VFXSpriteDef::_alignment`). 띠 · 메시는 쓰지 않는다.
      * @details 언리얼 Niagara 스프라이트 렌더러의 Alignment(Unaligned · VelocityAligned)와 FacingMode(CustomFacingVector), 유니티 Render Alignment(View · Stretched Billboard · Horizontal Billboard) 자리다.
-     *          값은 particle.hlsl 플래그의 비트 2 · 3 으로 간다(`VFXParticleRenderer::kRootFlagAlignmentShift`). 셰이더 `kParticleAlignment*` 와 같은 정의(binding_slots.hlsli)다.
+     *          값은 particle.hlsl 플래그의 비트 2 · 3 으로 간다(`ParticleFlagPacking`). 셰이더 `kParticleAlignment*` 와 같은 정의(binding_slots.h)다.
      */
     ENUM()
     enum class VFXSpriteAlignment : uint8
@@ -75,7 +74,7 @@ namespace sw
         [[nodiscard]] bool isDefault() const;
     };
 
-    /// @brief 입자 하나의 렌더 입력입니다. 선언은 vfx_simulate.hlsli 의 `GPUParticle` 하나다(셰이더와 같은 글).
+    /// @brief 입자 하나의 렌더 입력입니다. 선언은 vfx_simulate.h 의 `GPUParticle` 하나다(셰이더와 같은 글).
     using GPUParticle = shadermath::GPUParticle; // NOLINT(readability-redundant-qualified-alias) — 이 헤더의 주 형식 선언이다(린트 folder-layout 이 파일 이름과 같은 형식 선언을 찾는다. using 선언은 선언으로 세지 않는다)
 
     /**

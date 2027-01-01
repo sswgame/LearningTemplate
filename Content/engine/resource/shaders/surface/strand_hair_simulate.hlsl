@@ -5,10 +5,10 @@
  *          부모 점을 기준으로 길이를 맞추고(follow-the-leader, Müller 2012 "Fast Simulation of Inextensible Hair and Fur"), 머리 구와 몸 캡슐 밖으로 밀어낸다.
  *          길이 제약은 한 번에 정확해 반복이 없다. 밀도 격자는 가닥 사이 마찰 · 부피를 근사한다(Petrovic 2005, 언리얼 Groom 의 volume).
  *          shortcut: 점을 가장 가까운 칸에 세고 속도 마찰이 없다. 뭉침이 눈에 띄면 삼선형 뿌리기와 격자 속도 평균을 더한다.
- *          원소 배치는 GPUStrandHairParams(scene_compute_params.hlsli)에 있다.
+ *          원소 배치는 GPUStrandHairParams(scene_compute_params.h)에 있다.
  */
 #include "common/common.hlsli"
-#include "shared/scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.h"
 
 SW_DECLARE_CBUFFER( StrandHairParams, SW_SLOT_COMPUTE_CB )
 {

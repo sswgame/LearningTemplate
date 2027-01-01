@@ -1,6 +1,6 @@
 #include "common/common.hlsli"
 #include "gpu/gpu_message.hlsli"
-#include "shared/common/batch_data.hlsli"
+#include "shared/common/batch_data.h"
 
 /**
  * gpu_cull.hlsl — GPU 컬링 + **드로우 커맨드 생성** (언리얼 FInstanceCullingContext 와 같은 자리).
@@ -23,9 +23,9 @@
  *
  * 가시 목록의 슬롯 구간(C++ GPUCullLayout::computeVisiblePerSlot — 가시 칸 수 V, 블록 칸 수 W = V / 64 + 배치 수):
  *   [0, V) 그리는 칸(정점 셰이더가 읽는다), [V, 2V) 성긴 칸(빈 칸은 kInvalidIndex), [2V, 2V + W) 블록 개수, [2V + W, 2V + 2W) 블록 시작 자리.
- *   배치 b 의 블록 k 는 블록 칸 (b 의 가시 구간 시작 / 64) + b + k 다. 배치를 64 칸에 맞춰 늘이지 않고도 겹치지 않는다(C++ GPUCullLayout::computeBlockStart · 단위 테스트).
+ *   배치 b 의 블록 k 는 블록 칸 (b 의 가시 구간 시작 / 64) + b + k 다. 배치를 64 칸에 맞춰 늘이지 않고도 겹치지 않는다(GPUCullBlockLayout::computeStart · 단위 테스트).
  *
- * 바인딩 계약(binding_slots.hlsli): CB b0, 인스턴스 읽기 t0, 배치 구간 읽기 t1, HZB 피라미드 읽기 t2, 차례 → 칸 읽기 t3, 간접 인자 쓰기 u0,
+ * 바인딩 계약(binding_slots.h): CB b0, 인스턴스 읽기 t0, 배치 구간 읽기 t1, HZB 피라미드 읽기 t2, 차례 → 칸 읽기 t3, 간접 인자 쓰기 u0,
  * 가시 ID 쓰기 u1, LOD 전환 상태 u2, 가려진 차례 표시 u3(2 단계 가림).
  *
  * 인스턴스 버퍼는 **칸 순**이다(원소 번호 = GPUScene 칸, 구멍은 배치 번호가 무효 — C++ GPUSceneSlotBuffer). 스레드 하나가 **그리는 차례** 하나를 맡아
@@ -38,7 +38,7 @@
  * 상자 → 사각형 · 밉 고르기는 C++ HZBScreenRect::projectBox · HZBLayout::selectMip 과 같은 식이다(단위 테스트 HZBPyramidTest).
  *
  * 2 단계 가림(행의 _cullPhase, C++ FrameGPUCulling::recordLateOcclusion — Adria · VQEngine · Niagara 의 two-phase occlusion):
- *   1 앞 단계 — 프레임 그래프에서 지난 프레임 HZB 로 판정하고, 가려져 빠진 불투명(sortMode 0) 차례를 u3 의 목록에 모은다. 머리(binding_slots.hlsli SW_OCCLUDED_ORDERS_*)는
+ *   1 앞 단계 — 프레임 그래프에서 지난 프레임 HZB 로 판정하고, 가려져 빠진 불투명(sortMode 0) 차례를 u3 의 목록에 모은다. 머리(binding_slots.h SW_OCCLUDED_ORDERS_*)는
  *     목록 길이와 뒤 단계 그룹 수다(되돌리기 커널이 앞 단계 행이면 비운다).
  *   2 뒤 단계 — 깊이 프리패스 뒤 그 깊이로 다시 지은 HZB 로 목록의 차례만 다시 판정해 이제 보이는 것을 앞 단계가 남긴 성긴 칸 · 블록 개수에 더한다(되돌리지 않는다).
  *     압축 커널 둘이 합집합을 다시 차례대로 모아 같은 간접 인자가 둘을 함께 그린다. 목록 길이만큼만 돌도록 머리의 그룹 수로 간접 디스패치한다
@@ -61,11 +61,11 @@
  * 인스턴스 슬롯 스트림이 그 값으로 칸을 찾는다(장치 기능 `RHIDeviceFeature::IndirectFirstInstance` 가 필수인 까닭, GPUScene.cpp).
  * 언리얼이 드로우 커맨드마다 인스턴스 구간을 들고 있는 것과 같다.
  */
-// 배치 표 원소는 binding.hlsli 와 같은 BatchData(batch_data.hlsli) 다.
+// 배치 표 원소는 binding.hlsli 와 같은 BatchData(batch_data.h) 다.
 
 // 디스패치 상수와 뷰 표의 행(GPUCullView)은 C++ 가 함께 컴파일하는 선언 하나다. 디스패치 한 번이 여러 컬링 슬롯을 거른다(스레드 그룹의 y 가 행,
 // 언리얼 FInstanceCullingManager 가 뷰들을 한 번에 거르는 자리). 슬롯의 산출물은 모든 슬롯이 나눠 쓰는 버퍼의 구간이고(C++ GPUCullLayout) `_argsBase` · `_visibleBase` · `_lodStateBase` 가 그 시작이다.
-#include "shared/scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.h"
 
 SW_DECLARE_CBUFFER( CullParams, SW_SLOT_COMPUTE_CB )
 {
@@ -120,7 +120,7 @@ static const uint kLODStateSerialMask  = 0xFFu;
 /** @brief 블록 칸 수 W 입니다(머리말의 슬롯 구간). */
 uint computeBlockWords()
 {
-    return ( g_Cull._visibleSlotCount >> kCompactBlockShift ) + g_Cull._batchCount;
+    return GPUCullBlockLayout::computeWordCount( g_Cull._visibleSlotCount, g_Cull._batchCount );
 }
 
 /** @brief 행 @p viewIndex 의 성긴 칸 @p cell(가시 구간 번호)의 원소 번호입니다. @p cell 이 V 이상이면 바로 뒤의 블록 개수 칸이다(되돌리기 커널이 둘을 한 번에 비운다). */
@@ -141,10 +141,10 @@ uint blockOffsetIndex( uint viewIndex, uint block )
     return blockCountIndex( viewIndex, block ) + computeBlockWords();
 }
 
-/** @brief 배치 @p batchIndex 의 첫 블록 칸입니다(C++ GPUCullLayout::computeBlockStart 와 같은 식). 배치 번호에 따라 늘어난다. */
+/** @brief 배치 @p batchIndex 의 첫 블록 칸입니다. 배치 번호에 따라 늘어난다. */
 uint computeBlockStart( uint batchIndex )
 {
-    return ( g_BatchInfo[batchIndex]._visibleBase >> kCompactBlockShift ) + batchIndex;
+    return GPUCullBlockLayout::computeStart( g_BatchInfo[batchIndex]._visibleBase, batchIndex );
 }
 
 /** @brief 배치 @p batchIndex 의 가시 구간 칸 수입니다. 가시 구간은 빈틈없이 이어지고 마지막 배치가 V 에서 끝난다(C++ GPUSceneSnapshot::appendBatch). */

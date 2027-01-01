@@ -6,7 +6,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 
 SW_TEST_FILE_BEGIN( TestHairShading )
 

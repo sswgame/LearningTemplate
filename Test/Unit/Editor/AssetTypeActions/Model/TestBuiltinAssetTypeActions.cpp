@@ -44,6 +44,8 @@ SW_TEST_CASE( BuiltinAssetTypesTest, PathsResolveToOneType )
     SW_EXPECT_EQUAL( string( "Scene" ), Util::findID( "game/maps/hub/hub.scene.xml" ) );
     SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/surface/pbr_lit.hlsl" ) );
     SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/common/common.hlsli" ) );
+    SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/shared/binding/binding_slots.h" ) );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findType( "common/docs/notes.h" ).isUnknown() ); // 폴더가 셰이더를 가린다
     SW_EXPECT_EQUAL( string( "Audio" ), Util::findID( "common/sounds/hit.ogg" ) );
     SW_EXPECT_EQUAL( Util::findID( "common/models/rock.mesh" ), Util::findID( "raw/common/models/rock.glb" ) );
     SW_EXPECT_EQUAL( Util::findID( "common/textures/rock.dds" ), Util::findID( "raw/common/textures/rock.png" ) );

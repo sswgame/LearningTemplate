@@ -16,7 +16,7 @@
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
 #include "binding/binding.hlsli"
-#include "shared/effects/vfx_simulate.hlsli" // 입자 원소 GPUParticle · 그리기 기록 ParticleDrawData(C++ 와 함께 컴파일하는 선언)
+#include "shared/effects/vfx_simulate.h" // 입자 원소 GPUParticle · 그리기 기록 ParticleDrawData(C++ 와 함께 컴파일하는 선언)
 
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_SwParticles, SW_SLOT_PASS_SRV );
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwParticleOrder, SW_SLOT_PARTICLE_ORDER_SRV ); // 입자 번호 순서 목록(vfx_particle_sort.hlsl 이 뷰마다 쓴다)
@@ -24,7 +24,7 @@ SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwParticleOrder, SW_SLOT_PARTICLE_ORDER_SR
 SW_DECLARE_STRUCTURED_BUFFER( ParticleDrawData, g_SwParticleDraws, SW_SLOT_MATERIAL_BUFFER );
 
 // 선언은 C++ VFXParticleRenderer 와 함께 쓴다. 벡터 칸(열 셋)은 16 바이트 경계에서 시작해 DX12 루트 상수 · Vulkan 푸시 상수 · UBO 에뮬의 채움 규칙이 같다.
-#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.h"
 SW_ROOT_CONSTANTS_BEGIN
 {
     ParticleRootConstants g_Root;
@@ -37,11 +37,8 @@ float4 loadWorldColumn( uint index )
     return asfloat( SW_ROOT( g_Root )._worldColumn[index] );
 }
 
-static const uint kParticleFlagAdditive   = SW_PARTICLE_FLAG_ADDITIVE;   // 더하기 — 알파를 0 으로 낸다
-static const uint kParticleFlagRibbon     = SW_PARTICLE_FLAG_RIBBON;     // 띠 — 인스턴스가 이웃 입자 둘을 잇는 마디다
-static const uint kParticleAlignmentShift = SW_PARTICLE_ALIGNMENT_SHIFT; // 정렬이 시작하는 비트(C++ VFXParticleRenderer::kRootFlagAlignmentShift)
-static const uint kParticleAlignmentMask  = SW_PARTICLE_ALIGNMENT_MASK;
-static const uint kParticleOrderShift     = SW_PARTICLE_ORDER_SHIFT; // 순서 구간이 시작하는 비트(C++ VFXParticleRenderer::kRootFlagOrderShift) — 루트 상수 16 칸이 다 차서 플래그와 함께 싣는다
+static const uint kParticleFlagAdditive = SW_PARTICLE_FLAG_ADDITIVE; // 더하기 — 알파를 0 으로 낸다
+static const uint kParticleFlagRibbon   = SW_PARTICLE_FLAG_RIBBON;   // 띠 — 인스턴스가 이웃 입자 둘을 잇는 마디다
 // 정렬 값(C++ VFXSpriteAlignment 와 같은 정의).
 static const uint kParticleAlignmentFaceCamera      = SW_PARTICLE_ALIGNMENT_FACE_CAMERA;
 static const uint kParticleAlignmentVelocityStretch = SW_PARTICLE_ALIGNMENT_VELOCITY_STRETCH;
@@ -56,14 +53,14 @@ ParticleDrawData loadDraw()
 
 uint getAlignment()
 {
-    return ( SW_ROOT( g_Root )._flags >> kParticleAlignmentShift ) & kParticleAlignmentMask;
+    return ParticleFlagPacking::unpackAlignment( SW_ROOT( g_Root )._flags );
 }
 
 // 인스턴스 번호 → 이 방출기의 입자 번호. 순서 구간이 있으면 그 구간의 칸을, 없으면 인스턴스 번호를 그대로 쓴다.
 // 순서 구간은 방출기 입자 수만큼이라 인스턴스 번호가 입자 수 안일 때만 읽는다 — 밖이면 그 번호를 그대로 돌려 loadParticle 이 거른다.
 uint resolveParticleIndex( ParticleDrawData draw, uint instanceID )
 {
-    const uint orderStart = SW_ROOT( g_Root )._flags >> kParticleOrderShift;
+    const uint orderStart = ParticleFlagPacking::unpackOrderStart( SW_ROOT( g_Root )._flags ); // 첫 칸 + 1, 0 이면 순서 없음
     uint       particle   = instanceID;
     if ( orderStart != 0u && instanceID < draw._particleCount )
         particle = g_SwParticleOrder[orderStart - 1u + instanceID];

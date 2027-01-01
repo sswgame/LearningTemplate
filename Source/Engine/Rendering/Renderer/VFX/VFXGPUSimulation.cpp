@@ -23,7 +23,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUTransparentSorter.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
-#include "shared/effects/vfx_simulate.hlsli"
+#include "shared/effects/vfx_simulate.h"
 
 namespace sw
 {
@@ -76,7 +76,7 @@ namespace sw
             static uint32 highWord( uint64 value ) { return static_cast<uint32>( value >> 32 ); }
 
             /**
-             * @brief 구간 @p pSection 의 행 @p row 에 단어 넷을 씁니다. 행 번호는 vfx_simulate.hlsli 의 SW_VFX_PARAM_ROW_* · SW_VFX_SORT_ROW_* · SW_VFX_MESH_ROW_* 다.
+             * @brief 구간 @p pSection 의 행 @p row 에 단어 넷을 씁니다. 행 번호는 vfx_simulate.h 의 SW_VFX_PARAM_ROW_* · SW_VFX_SORT_ROW_* · SW_VFX_MESH_ROW_* 다.
              * @details 행을 붙이는 순서가 아니라 셰이더가 읽는 번호로 쓴다. 행을 더하거나 옮겨도 C++ 쪽 순서를 따로 맞출 일이 없다.
              */
             static void setRow( uint32* pSection, uint32 row, uint32 x, uint32 y, uint32 z, uint32 w )
@@ -664,7 +664,7 @@ namespace sw
         Internal::setFloatRow( pOutSection, SW_VFX_PARAM_ROW_BOIDS + 2u, boids._avoidCenter._x, boids._avoidCenter._y, boids._avoidCenter._z, 0.0f );
         static_assert( static_cast<uint32>( VFXSpawnShape::Box ) == SW_VFX_SPAWN_SHAPE_BOX && static_cast<uint32>( VFXSpawnShape::Sphere ) == SW_VFX_SPAWN_SHAPE_SPHERE &&
                            static_cast<uint32>( VFXSpawnShape::Cone ) == SW_VFX_SPAWN_SHAPE_CONE && static_cast<uint32>( VFXSpawnShape::Circle ) == SW_VFX_SPAWN_SHAPE_CIRCLE,
-                       "VFXSpawnShape values must match SW_VFX_SPAWN_SHAPE_* in vfx_simulate.hlsli" );
+                       "VFXSpawnShape values must match SW_VFX_SPAWN_SHAPE_* in vfx_simulate.h" );
 
         uint32       curveRow = SW_VFX_PARAM_ROW_FIRST_STEP + dispatch._stepCount;
         const uint32 sizeRow  = Internal::appendCurve( pOutSection, curveRow, def._sizeOverLife );
@@ -799,7 +799,7 @@ namespace sw
         const uint32         slot       = state._span._pPage->_frameSlot;
         const auto           recordPass = [&]( uint32 pass, uint32 stepIndex, uint32 groupCount )
         {
-            const shadermath::VFXSimulateRootConstants root{ dispatch._paramRow, pass | ( stepIndex << SW_VFX_PASS_STEP_SHIFT ) };
+            const shadermath::VFXSimulateRootConstants root{ dispatch._paramRow, shadermath::VFXPassPacking::pack( pass, stepIndex ) };
             cmd.setComputeRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             cmd.dispatchCompute( groupCount, 1, 1 );
         };

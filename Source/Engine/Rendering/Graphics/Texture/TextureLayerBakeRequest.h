@@ -14,7 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -136,7 +136,7 @@ namespace sw
             Color,  ///< RGBA8(r 가 낮은 바이트)
             Offset, ///< u · v 16 비트(u 가 낮은 쪽)
             Scale,
-            RotationFlags, ///< 낮은 16 비트 회전, 16..17 섞기, 18 배치, 19 대칭
+            RotationFlags, ///< 회전 16 비트와 섞기 · 배치 · 대칭(`LayerBakePacking`)
             RegionMin,
             RegionMax,
             Surface, ///< 거칠기 · 거칠기 무게 · 금속 · 금속 무게 8 비트씩
@@ -150,11 +150,7 @@ namespace sw
         static constexpr float32 kMaxRotation = SW_LAYER_BAKE_MAX_ROTATION; ///< 회전 격자의 끝(도 — 셰이더가 도로 푼다)
         /** @brief 번짐 텍스처의 이동 범위(UV)입니다 — RG 0..1 이 [−범위, +범위] 다. 셰이더 `kLayerBakeSmearRange` 와 같은 정의다. */
         static constexpr float32 kSmearOffsetRange = SW_LAYER_BAKE_SMEAR_RANGE;
-        static constexpr uint32  kFlagPlaced       = SW_LAYER_BAKE_FLAG_PLACED;
-        static constexpr uint32  kFlagMirror       = SW_LAYER_BAKE_FLAG_MIRROR;
-        static constexpr uint32  kBlendShift       = 16;
         static constexpr uint32  kUnorm16Max       = 0xFFFFu; ///< 16 비트 격자의 끝 칸
-        static constexpr uint32  kBlendMask        = 0x3u;    ///< 섞기 두 비트
         static constexpr uint32  kBlendNormal      = SW_LAYER_BAKE_BLEND_NORMAL;
         static constexpr uint32  kBlendMultiply    = SW_LAYER_BAKE_BLEND_MULTIPLY;
         static constexpr uint32  kBlendOverlay     = SW_LAYER_BAKE_BLEND_OVERLAY;

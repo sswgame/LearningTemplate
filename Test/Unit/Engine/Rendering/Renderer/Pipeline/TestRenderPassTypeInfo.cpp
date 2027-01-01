@@ -9,6 +9,7 @@
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
@@ -59,7 +60,7 @@ namespace
         /**
          * @brief @p assetPath 와 그 파일이 include 하는 셰이더의 전처리 줄(`#` 줄과 `\` 로 이은 줄)을 @p inoutPreprocessorText 에 모읍니다. 주석 속 이름은 세지 않는다.
          * @details 패스 define 은 include 한 헤더(binding.hlsli · material_shader_main.hlsli)에서 갈리기도 한다. include 글은 컴파일러(`ShaderIncludeResolver`)처럼 `shaders` 루트 기준이고,
-         *          `.hlsl` · `.hlsli` 만 따라간다(`Core/...h` 는 C++ 공유 헤더다).
+         *          셰이더 소스(`.hlsl` · `.hlsli` · `shared/` 의 `.h`)만 따라간다(`Engine/….h` 는 C++ 갈래의 헤더다).
          */
         static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutListVisited, string& inoutPreprocessorText )
         {
@@ -96,14 +97,11 @@ namespace
                     const size_t quote = trimmed.find( '"' );
                     if ( trimmed.find( "include" ) != string_view::npos && quote != string_view::npos )
                     {
-                        const string_view name    = trimmed.substr( quote + 1, trimmed.find( '"', quote + 1 ) - quote - 1 );
-                        const bool        bShader = name.find( ".hlsl" ) != string_view::npos; // .hlsl · .hlsli
-                        if ( bShader )
-                        {
-                            string includePath( root.data(), root.size() );
-                            includePath.append( name.data(), name.size() );
+                        const string_view name = trimmed.substr( quote + 1, trimmed.find( '"', quote + 1 ) - quote - 1 );
+                        string            includePath( root.data(), root.size() );
+                        includePath.append( name.data(), name.size() );
+                        if ( ShaderSourceAsset::isRawSource( includePath ) )
                             bReadAll = collectPreprocessorText( includePath, inoutListVisited, inoutPreprocessorText ) && bReadAll;
-                        }
                     }
                 }
                 bContinued = line.empty() == false && line.back() == '\\';
@@ -461,7 +459,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PipelinePassDefinesAreReadBySomeShader )
     using Internal                  = RenderPassTypeInfoTestInternal;
     const AbsolutePath& contentRoot = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
     vector<string>      listShaderText;
-    for ( const utf8* pExtension : { ".hlsl", ".hlsli" } )
+    for ( const utf8* pExtension : { ".hlsl", ".hlsli", ".h" } )
     {
         vector<AbsolutePath> listShaderFile;
         SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, pExtension, listShaderFile ) );
@@ -634,7 +632,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, MaterialTagsNeverReachTheShader )
 
     const AbsolutePath& contentRoot     = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
     uint32              shaderFileCount = 0;
-    for ( const utf8* pExtension : { ".hlsl", ".hlsli" } )
+    for ( const utf8* pExtension : { ".hlsl", ".hlsli", ".h" } )
     {
         vector<AbsolutePath> listShaderFile;
         SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, pExtension, listShaderFile ) );

@@ -5,7 +5,7 @@
  * 씬 지오메트리 패스마다 한 번 건다(C++ FrameGraphExecutor::registerSurfaceDeformLayer · FrameRenderer::updateEngineConstants). 그래서 정점 셰이더와 그림자 패스가
  * 같은 오프셋을 읽는다(언리얼 런타임 가상 텍스처 변위 · 유니티 Shader.SetGlobalTexture 와 같은 자리).
  *
- * 텍스처 인코딩(SurfaceDeformMath::encode* 로 surface_deform_simulate.hlsl 이 쓴다): R = 1 - 꺼짐 / 범위, G = 1 - 솟음 / 범위 — 높이 = (R - G) × 범위, B = 1 - 젖음(젖은 발자국). RGB 는 흰색이 평평 · 마름이다.
+ * 텍스처 인코딩(SurfaceDeformPacking::encode* 로 surface_deform_simulate.hlsl 이 쓴다): R = 1 - 꺼짐 / 범위, G = 1 - 솟음 / 범위 — 높이 = (R - G) × 범위, B = 1 - 젖음(젖은 발자국). RGB 는 흰색이 평평 · 마름이다.
  * A 는 수면의 물결(발 · 탄 · 강체가 물을 누른 자리가 고리로 퍼진다 — surface_deform_simulate.hlsl 의 물결)이다: v = 2A - 1 이 부호 있는 제곱근 눈금이라 물결 높이 = v × |v| × 범위. 물(water.hlsl)이 기울기만 읽는다.
  * 비가 오면 꺼진 자리(발자국 · 바퀴 자국)에 물이 고인다 — `computePuddleFill` 이 깊이 × 젖음으로 웅덩이 양을 낸다(높이장을 고치지 않고 그림으로만).
  * 창 = (최소 x, 최소 z, 1 / 너비, 깊이 범위)이고 창 밖은 0, 가장자리는 서서히 0 으로 줄인다(창이 옮겨 갈 때 자국이 끊겨 보이지 않게).

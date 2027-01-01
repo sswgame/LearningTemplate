@@ -10,12 +10,7 @@
 #ifndef SW_ENGINE_WATERRIPPLEMATH_HLSLI
 #define SW_ENGINE_WATERRIPPLEMATH_HLSLI
 
-#include "shared/common/shader_shared.hlsli"
-
-// 격자 한 변의 텍셀 수(상태 버퍼 · 출력 텍스처). 컴퓨트의 스레드 그룹(8 x 8)의 배수다.
-#define SW_WATER_RIPPLE_SIZE 256u
-// 한 걸음에 받는 원천의 상한(원천 버퍼는 원천마다 원소 둘).
-#define SW_WATER_RIPPLE_SOURCE_CAPACITY 16u
+#include "shared/common/shader_shared.h"
 
 SW_SHADER_SHARED_BEGIN
 

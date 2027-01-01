@@ -10,7 +10,7 @@
 #define SW_ENGINE_GERSTNER_HLSLI
 
 #include "common/common.hlsli"
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 #include "shared/surface/gerstner_math.hlsli"
 #include "shared/surface/shading_math.hlsli"
 

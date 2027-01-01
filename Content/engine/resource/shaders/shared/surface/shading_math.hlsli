@@ -5,7 +5,7 @@
  * (두 벌로 두면 테스트가 셰이더가 아닌 사본을 잰다). 그래서 이 파일은 두 언어가 함께 받는 모양만 쓴다:
  *   - 인자와 반환은 스칼라(`float` · `uint`)와 스칼라 칸만 든 구조체뿐(벡터 · `out` 이 없다 — 벡터 식은 부르는 쪽이 채널마다 부른다).
  *   - 내장 함수는 ShaderInterop.h 가 같은 이름으로 둔 것만 쓴다(빠뜨리면 C++ 컴파일이 멈춘다).
- *   - 공유 헤더 함수는 구조체 멤버다(NamingCpp.md HLSL). 두 언어 갈래(`SW_SHADER_SHARED_DEFINITION` · 네임스페이스)는 shader_shared.hlsli 가 고른다.
+ *   - 공유 헤더 함수는 구조체 멤버다(NamingCpp.md HLSL). 두 언어 갈래(`SW_SHADER_SHARED_DEFINITION` · 네임스페이스)는 shader_shared.h 가 고른다.
  * 단위: 엔진의 확산 항은 π 로 나누지 않는다(lighting.hlsli) — 분포 함수는 `…TimesPi`(D·π)로 낸다.
  * 비교(기억에 의존): 언리얼 BRDF.ush 의 D_GGX · Vis_SmithJointApprox · D_Charlie · Vis_Ashikhmin(우리는 Neubelt) · F_Schlick, 박막은 Belcour · Barla 2017 의
  * 에어리 식을 파장 셋(R 650 · G 532 · B 450 nm)에서 잰 값싼 판이다.
@@ -14,8 +14,7 @@
 #ifndef SW_ENGINE_SHADINGMATH_HLSLI
 #define SW_ENGINE_SHADINGMATH_HLSLI
 
-#include "shared/common/shader_shared.hlsli"
-#include "shared/surface/shading_model_ids.hlsli" // G버퍼 셰이딩 모델 칸의 비트 수 · 배율(숫자 #define 만이라 두 언어가 읽는다)
+#include "shared/common/shader_shared.h"
 
 SW_SHADER_SHARED_BEGIN
 
@@ -103,10 +102,6 @@ struct ShadingMath
     static float computeExponentialShadowVisibility( float storedDepth, float receiverDepth, float exponent ); ///< 지수 그림자 — 로그 공간 평균 깊이에서 빛 받는 몫
     static float computeVarianceShadowVisibility( float mean, float meanSquared, float receiverDepth, float minVariance,
                                                   float bleedReduction ); ///< 분산 그림자 — 체비쇼프 상한에서 번짐을 뺀 빛 받는 몫
-    // --- G버퍼 셰이딩 모델 칸(binding_output.hlsli SurfaceOutput · C++ GBufferLayout) ---
-    static float encodeShadingModel( uint shadingModel, uint lightingChannels ); ///< 번호(아래 비트)와 받는 쪽 조명 채널(위 비트)을 8 비트 UNORM 칸 값으로
-    static uint  decodeShadingModel( float encoded );                            ///< 칸 값의 번호(위 채널 비트는 버린다)
-    static uint  decodeLightingChannels( float encoded );                        ///< 칸 값의 받는 쪽 조명 채널 비트
     // --- 머리카락(hair_shading.hlsli HairShading — 언리얼 HairBxDF 근사, Karis 2016) ---
     static float     computeHairLongitudinal( float width, float offset );                                                         ///< 세로 갈래(넓이 1 인 가우스)
     static float     computeHairCosPhi( float perpendicularDot, float lightPerpendicularSquared, float viewPerpendicularSquared ); ///< 가닥에 수직인 평면에서 빛 · 시선 사이 각의 cos
@@ -502,23 +497,6 @@ SW_SHADER_SHARED_DEFINITION float ShadingMath::computeVarianceShadowVisibility( 
     const float distance = receiverDepth - mean;
     const float bound    = variance / ( variance + distance * distance );
     return distance <= 0.0f ? 1.0f : saturate( ( bound - bleedReduction ) / ( 1.0f - bleedReduction ) );
-}
-
-SW_SHADER_SHARED_DEFINITION float ShadingMath::encodeShadingModel( uint shadingModel, uint lightingChannels )
-{
-    // 채널 수 밖의 비트는 버린다 — 인스턴스 · 빛의 채널도 같은 수라 버린 비트가 판정을 바꾸지 않는다.
-    const uint channelBits = lightingChannels & ( ( 1u << SW_LIGHTING_CHANNEL_COUNT ) - 1u );
-    return (float)( shadingModel | ( channelBits << SW_SHADING_MODEL_ID_BITS ) ) / SW_SHADING_MODEL_ID_SCALE;
-}
-
-SW_SHADER_SHARED_DEFINITION uint ShadingMath::decodeShadingModel( float encoded )
-{
-    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f ) & ( ( 1u << SW_SHADING_MODEL_ID_BITS ) - 1u );
-}
-
-SW_SHADER_SHARED_DEFINITION uint ShadingMath::decodeLightingChannels( float encoded )
-{
-    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f ) >> SW_SHADING_MODEL_ID_BITS;
 }
 
 SW_SHADER_SHARED_DEFINITION float ShadingMath::computeHairLongitudinal( float width, float offset )

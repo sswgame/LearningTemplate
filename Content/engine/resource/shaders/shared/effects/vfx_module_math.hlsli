@@ -1,33 +1,23 @@
 /**
  * vfx_module_math.hlsli: 입자 방출기 모듈(생성 모양 · 회전 · 항력 · 컬 노이즈 난류 · 튀기)의 식 한 벌. GPU 시뮬레이션(vfx_simulate.hlsl)과 C++ 테스트가 **같은 파일**을 컴파일한다.
  *
- * 셰이더는 vfx_simulate.hlsl 이, C++ 는 테스트와 천 힘장(식이 같다)이 include 한다. 모양 번호와 매개변수 행 번호는 vfx_simulate.hlsli 에 있고 이 파일이 함께 읽는다.
+ * 셰이더는 vfx_simulate.hlsl 이, C++ 는 테스트와 천 힘장(식이 같다)이 include 한다. 모양 번호와 매개변수 행 번호는 vfx_simulate.h 에 있고 이 파일이 함께 읽는다.
  * 두 언어가 함께 받는 모양만 쓴다(shading_math.hlsli 와 같은 길):
- *   - 벡터는 `VFXModuleVector`(칸 `_x` · `_y` · `_z`)다. C++ 에서는 `sw::float3` 의 별칭이라 변환이 없고, 셰이더에서는 같은 칸을 가진 구조체라 float3 로 옮겨 쓴다.
+ *   - 벡터는 vfx_simulate.h 의 `VFXModuleVector`(칸 `_x` · `_y` · `_z`)다. C++ 에서는 `sw::float3` 의 별칭이라 변환이 없고, 셰이더에서는 같은 칸을 가진 구조체라 float3 로 옮겨 쓴다.
  *     스위즐 · 벡터 연산자 · `out` 을 쓰지 않는다. 결과가 둘이면 구조체(`VFXSpawnSample`)로 돌려준다.
  *   - 내장 함수는 C++ 쪽 `sw::shadermath`(ShaderInterop.h)가 같은 이름을 둔 것만 쓴다(`sqrt` · `pow` · `cos` · `sin` · `floor` · `max`).
- *   - 두 언어 갈래(`SW_SHADER_SHARED_DEFINITION` · 네임스페이스)는 shader_shared.hlsli 가 고른다.
- *   - C++ 는 이 파일을 바로 include 한다. float3 · 내장 함수의 C++ 판은 shader_shared.hlsli 가 읽는다.
+ *   - 두 언어 갈래(`SW_SHADER_SHARED_DEFINITION` · 네임스페이스)는 shader_shared.h 가 고른다.
+ *   - C++ 는 이 파일을 바로 include 한다. float3 · 내장 함수의 C++ 판은 shader_shared.h 가 읽는다.
  */
 
 #ifndef SW_ENGINE_VFXMODULEMATH_HLSLI
 #define SW_ENGINE_VFXMODULEMATH_HLSLI
 
 #include "shared/common/hash.hlsli"
-#include "shared/common/shader_shared.hlsli"
-#include "shared/effects/vfx_simulate.hlsli"
+#include "shared/common/shader_shared.h"
+#include "shared/effects/vfx_simulate.h"
 
 SW_SHADER_SHARED_BEGIN
-#if defined( __cplusplus )
-using VFXModuleVector = ::sw::float3;
-#else
-struct VFXModuleVector
-{
-    float _x;
-    float _y;
-    float _z;
-};
-#endif
 
 // 부피가 고르게 차는 거리 비율의 차원. 원판은 넓이(2), 구 · 원뿔은 부피(3).
 static const float kVFXCircleDimension = 2.0f;
@@ -43,25 +33,6 @@ struct VFXSpawnSample
 {
     VFXModuleVector _offset;
     VFXModuleVector _direction;
-};
-
-/**
- * @brief 힘장 원천 하나입니다(월드 공간). 지역 물리 필드 · 방사형 충격이 게시하고(`ForceFieldSubsystem`) 입자 · 천이 읽는다.
- * @details 세기 · 흐름은 깊이(0 = 가장자리, 1 = 중심) 0 · 0.5 · 1 의 값(x · y · z)이고 그 사이는 직선이다 — 데이터의 식(`6 * zoneDepth01`)은 GPU 가 풀 수 없어 게시할 때 찍는다.
- *        shortcut: 상자는 월드 축에 맞춘다(볼륨 회전을 보지 않는다). 회전한 상자 지역이 입자를 밀어야 하면 축 둘을 더한다.
- */
-struct VFXForceField
-{
-    VFXModuleVector _center;
-    uint            _direction;   // SW_VFX_FIELD_DIRECTION_*
-    VFXModuleVector _halfExtents; // 구 · 원기둥의 반지름은 x, 원기둥의 반 높이는 y
-    uint            _shape;       // SW_VFX_FIELD_SHAPE_*
-    VFXModuleVector _axis;        // Uniform 의 방향(단위)
-    float           _drag;        // 흐름과의 속도 차를 줄이는 비율(1/s)
-    VFXModuleVector _strength;    // 가속(m/s2)
-    float           _gravityScale;
-    VFXModuleVector _flow; // 흐름 속도(m/s)
-    float           _padding;
 };
 
 /** @brief 군집 입자 하나가 이웃에게서 모은 합입니다(`addBoidNeighbor`). */

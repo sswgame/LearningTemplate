@@ -11,7 +11,7 @@
 #define SW_ENGINE_HZB_OCCLUSION_HLSLI
 
 #include "post/hzb.hlsli"
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 
 /**
  * @brief 월드 상자(중심 @p center, 반 크기 @p extent)가 HZB 깊이 뒤에 숨었으면 true 입니다.

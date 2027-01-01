@@ -33,7 +33,7 @@ namespace sw
 
     namespace shadermath
     {
-        struct GPUCullView; // `shared/scene/scene_compute_params.hlsli`(`ShaderBindingSlots.h`)
+        struct GPUCullView; // `shared/scene/scene_compute_params.h`(`ShaderBindingSlots.h`)
     } // namespace shadermath
 
     /**

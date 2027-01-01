@@ -8,10 +8,10 @@
 
 namespace sw
 {
-    static_assert( static_cast<uint32>( ShadowFilterMode::Pcf3x3 ) == SW_SHADOW_FILTER_PCF, "ShadowFilterMode 와 binding_slots.hlsli SW_SHADOW_FILTER_PCF 가 다르다" );
-    static_assert( static_cast<uint32>( ShadowFilterMode::Pcss ) == SW_SHADOW_FILTER_PCSS, "ShadowFilterMode 와 binding_slots.hlsli SW_SHADOW_FILTER_PCSS 가 다르다" );
-    static_assert( static_cast<uint32>( ShadowFilterMode::Exponential ) == SW_SHADOW_FILTER_EXPONENTIAL, "ShadowFilterMode 와 binding_slots.hlsli SW_SHADOW_FILTER_EXPONENTIAL 이 다르다" );
-    static_assert( static_cast<uint32>( ShadowFilterMode::Variance ) == SW_SHADOW_FILTER_VARIANCE, "ShadowFilterMode 와 binding_slots.hlsli SW_SHADOW_FILTER_VARIANCE 가 다르다" );
+    static_assert( static_cast<uint32>( ShadowFilterMode::Pcf3x3 ) == SW_SHADOW_FILTER_PCF, "ShadowFilterMode 와 binding_slots.h SW_SHADOW_FILTER_PCF 가 다르다" );
+    static_assert( static_cast<uint32>( ShadowFilterMode::Pcss ) == SW_SHADOW_FILTER_PCSS, "ShadowFilterMode 와 binding_slots.h SW_SHADOW_FILTER_PCSS 가 다르다" );
+    static_assert( static_cast<uint32>( ShadowFilterMode::Exponential ) == SW_SHADOW_FILTER_EXPONENTIAL, "ShadowFilterMode 와 binding_slots.h SW_SHADOW_FILTER_EXPONENTIAL 이 다르다" );
+    static_assert( static_cast<uint32>( ShadowFilterMode::Variance ) == SW_SHADOW_FILTER_VARIANCE, "ShadowFilterMode 와 binding_slots.h SW_SHADOW_FILTER_VARIANCE 가 다르다" );
 
     float32 ShadowFilter::computeDirectionalPenumbraScale( float32 depthRange, float32 sourceAngle, float32 texelWorldSize )
     {

@@ -1,7 +1,7 @@
 /**
  * @file TestImGuiRendererShader.cpp
  * @brief ImGui 렌더러와 셰이더(imgui.hlsl)가 같은 정점 칸 수를 쓰는지 봅니다.
- * @details 에디터 셰이더 상수는 엔진의 셰이더 ↔ C++ 계약(binding_slots.hlsli)에 두지 않는다(엔진이 에디터 값을 품게 된다). 그래서 셰이더 글을 읽어 대조한다.
+ * @details 에디터 셰이더 상수는 엔진의 셰이더 ↔ C++ 계약(binding_slots.h)에 두지 않는다(엔진이 에디터 값을 품게 된다). 그래서 셰이더 글을 읽어 대조한다.
  */
 #include "pch.h"
 

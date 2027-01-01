@@ -24,7 +24,7 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
-#include "shared/surface/surface_deform_math.hlsli"
+#include "shared/surface/surface_deform_params.h"
 
 #include "Foundation/Reflection/ReflectedFieldRead.h"
 

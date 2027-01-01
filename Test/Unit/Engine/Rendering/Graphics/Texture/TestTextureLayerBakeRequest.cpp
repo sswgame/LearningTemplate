@@ -3,6 +3,8 @@
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Graphics/Texture/TextureLayerBakeRequest.h"
 
+#include "shared/common/root_constant_blocks.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -59,9 +61,9 @@ SW_TEST_CASE( TextureLayerBakeTest, PacksLayerIntoShaderLayout )
     SW_EXPECT_NEAR( Constants::kMinScale, TextureLayerBakeConstantsTestAccess::decodeUnorm16( TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Scale ) >> 16, Constants::kMinScale, Constants::kMaxScale ), 1e-4f );
     const uint32 rotationFlags = TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::RotationFlags );
     SW_EXPECT_NEAR( 90.0f, TextureLayerBakeConstantsTestAccess::decodeUnorm16( rotationFlags, -Constants::kMaxRotation, Constants::kMaxRotation ), 0.01f );
-    SW_EXPECT_EQUAL( 2u, ( rotationFlags >> Constants::kBlendShift ) & 0x3u );
-    SW_EXPECT_TRUE( ( rotationFlags & Constants::kFlagPlaced ) != 0u );
-    SW_EXPECT_TRUE( ( rotationFlags & Constants::kFlagMirror ) != 0u );
+    SW_EXPECT_EQUAL( 2u, shadermath::LayerBakePacking::unpackBlend( rotationFlags ) );
+    SW_EXPECT_TRUE( shadermath::LayerBakePacking::isPlaced( rotationFlags ) );
+    SW_EXPECT_TRUE( shadermath::LayerBakePacking::isMirrored( rotationFlags ) );
     SW_EXPECT_NEAR( 0.5f, TextureLayerBakeConstantsTestAccess::decodeUnorm16( TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::RegionMin ), 0.0f, 1.0f ), 1e-4f );
     SW_EXPECT_NEAR( 0.5f, TextureLayerBakeConstantsTestAccess::decodeUnorm16( TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::RegionMax ) >> 16, 0.0f, 1.0f ), 1e-4f );
     SW_EXPECT_EQUAL( 51u, TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Surface ) & 0xFFu );
@@ -84,7 +86,8 @@ SW_TEST_CASE( TextureLayerBakeTest, ClampsOutOfRangeValues )
     Constants constants{};
     constants.packLayer( plain );
     SW_EXPECT_EQUAL( 255u, TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Surface ) & 0xFFu );
-    SW_EXPECT_EQUAL( 0u, TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::RotationFlags ) & ( Constants::kFlagPlaced | Constants::kFlagMirror ) );
+    const uint32 rotationFlags = TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::RotationFlags );
+    SW_EXPECT_FALSE( shadermath::LayerBakePacking::isPlaced( rotationFlags ) || shadermath::LayerBakePacking::isMirrored( rotationFlags ) );
 }
 
 /**

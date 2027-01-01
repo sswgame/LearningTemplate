@@ -15,7 +15,7 @@
  *            define 없음                → Default Lit(기본 PBR, 기본 조명 훅).
  *            MATERIAL_LOBE_COAT         → Clear Coat — 둘째 반사층(코트 무게 `_clearCoat` × (1 - 모서리 마모), 코트 거칠기 `_clearCoatRoughness`). 유약 · 니스 · 칠.
  *            MATERIAL_LOBE_ANISOTROPY   → Anisotropic — 탄젠트(메시 UV u) 방향 비등방 GGX(`_anisotropy`). 헤어라인 금속.
- *          둘 다 켠 머티리얼은 G버퍼 사용자 칸(번호 하나에 엽 하나 — shading_model_ids.hlsli)에 들지 않아 MATERIAL_FORWARD_ONLY 가 아니면 쿠킹이 멈춘다.
+ *          둘 다 켠 머티리얼은 G버퍼 사용자 칸(번호 하나에 엽 하나 — shading_model_ids.h)에 들지 않아 MATERIAL_FORWARD_ONLY 가 아니면 쿠킹이 멈춘다.
  *          값과 define 의 짝(코트 · 비등방 값이 0 이 아니면 그 define)은 MaterialLibraryTest 가 데이터로 본다 — 셰이더는 값을 보지 못한다.
  */
 #if defined( MATERIAL_LOBE_COAT ) || defined( MATERIAL_LOBE_ANISOTROPY )

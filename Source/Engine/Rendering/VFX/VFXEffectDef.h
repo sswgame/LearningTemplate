@@ -25,7 +25,7 @@
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"
 
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -79,7 +79,7 @@ namespace sw
         RainOcclusion, ///< 위에서 내려다본 비 가림 맵(`RainOcclusionSettings`)과 비교한다 — 없애기(Kill)만. 맵이 덮는 범위의 지붕 아래면 화면 밖이어도 사라진다
     };
 
-    /** @brief 입자가 태어나는 모양입니다(언리얼 Niagara Shape Location, 유니티 Shape 모듈, Godot emission shape). 값은 vfx_simulate.hlsli 의 SW_VFX_SPAWN_SHAPE_* 와 같다. */
+    /** @brief 입자가 태어나는 모양입니다(언리얼 Niagara Shape Location, 유니티 Shape 모듈, Godot emission shape). 값은 vfx_simulate.h 의 SW_VFX_SPAWN_SHAPE_* 와 같다. */
     ENUM()
     enum class VFXSpawnShape : uint8
     {

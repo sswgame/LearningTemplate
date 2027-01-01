@@ -20,7 +20,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Physics/Field/WindComponent.h"
 
-#include "shared/effects/vfx_module_math.hlsli"
+#include "shared/effects/vfx_simulate.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

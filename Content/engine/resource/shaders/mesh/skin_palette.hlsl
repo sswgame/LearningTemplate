@@ -4,14 +4,14 @@
  * skin_palette.hlsl — 스킨 팔레트(역 바인드 × 모델 공간)를 짓는 컴퓨트. 스키닝(mesh_skin.hlsl) 바로 앞에 돈다.
  *
  * CPU 는 포즈의 모델 공간 행렬만 올리고, 본마다의 곱과 듀얼 쿼터니언 분해는 여기서 한다. 역 바인드는 스킨 원본마다 한 벌이라 레스트 버퍼(원본의 차이 구간 앞)에 있다.
- * 스레드 하나 = 포즈 버퍼의 본 하나다. 본 행 뒤의 프레임 값(스키닝 방식 · 모프 가중치)은 같은 자리로 옮기므로 결과 버퍼의 배치는 포즈 버퍼와 같다(binding_slots.hlsli 10 절).
+ * 스레드 하나 = 포즈 버퍼의 본 하나다. 본 행 뒤의 프레임 값(스키닝 방식 · 모프 가중치)은 같은 자리로 옮기므로 결과 버퍼의 배치는 포즈 버퍼와 같다(binding_slots.h 10 절).
  * 언리얼은 이 곱을 CPU 로 한다(`UpdateRefToLocalMatrices`). 여기서는 본 수에 비례하는 일을 컴퓨트로 하는 규칙(docs/agents/Rendering.md "컴퓨트 패스")을 따른다.
  *
- * 바인딩 계약(binding_slots.hlsli): 컴퓨트 CB 는 b0, 읽기 t0..t2, 쓰기 u0.
+ * 바인딩 계약(binding_slots.h): 컴퓨트 CB 는 b0, 읽기 t0..t2, 쓰기 u0.
  */
 
 // 디스패치 상수(GPUSkinParams)는 C++ 가 함께 컴파일하는 선언 하나다.
-#include "shared/scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.h"
 // 역 바인드 곱과 듀얼 쿼터니언 분해. C++ 테스트가 같은 식을 돌린다.
 #include "shared/mesh/skin_palette_math.hlsli"
 

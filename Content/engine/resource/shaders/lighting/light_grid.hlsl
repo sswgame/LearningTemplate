@@ -1,5 +1,5 @@
 #include "common/common.hlsli"
-#include "shared/lighting/light_data.hlsli"
+#include "shared/lighting/light_data.h"
 #include "shared/lighting/light_grid_common.hlsli"
 
 /**
@@ -18,13 +18,13 @@
  * 목록은 뷰마다 SW_LIGHT_GRID_GPU_MAX_ENTRY_COUNT 항목까지다. 넘친 항목은 쓰지 않고 그 클러스터의 개수를 자른다(읽는 쪽은 버퍼 밖을 읽지 않는다).
  * 헤더의 SW_LIGHT_GRID_WORD_ENTRY_COUNT 가 담아야 했던 수다.
  *
- * 바인딩 계약(binding_slots.hlsli): 읽기 t0 라이트(g_SwLights 와 같은 버퍼) · t1 뷰 정보, 쓰기 u0 그리드. 상수 버퍼는 없다(뷰마다의 값은 t1 에 있다).
+ * 바인딩 계약(binding_slots.h): 읽기 t0 라이트(g_SwLights 와 같은 버퍼) · t1 뷰 정보, 쓰기 u0 그리드. 상수 버퍼는 없다(뷰마다의 값은 t1 에 있다).
  * C++: bindComputeStructuredBuffer( lights, 0 ) / ( views, 1 ) / bindComputeUAV( grid, 0 ) / dispatchCompute( 뷰 수, 1, 1 ) — `dispatchLightGrid`(LightGridPassExecutor.cpp).
  */
 
-// 씬 라이트 한 개는 lighting.hlsli 와 같은 LightData(light_data.hlsli) 다 — 원소 간격이 같아야 번호가 맞는다.
+// 씬 라이트 한 개는 lighting.hlsli 와 같은 LightData(light_data.h) 다 — 원소 간격이 같아야 번호가 맞는다.
 
-/** @brief 뷰 하나의 생산 입력입니다(g_LightGridViews 의 float4 여섯 개, 배치는 binding_slots.hlsli 10 절). */
+/** @brief 뷰 하나의 생산 입력입니다(g_LightGridViews 의 float4 여섯 개, 배치는 binding_slots.h 10 절). */
 struct GridView
 {
     float4x4 _viewProj;
@@ -124,7 +124,7 @@ bool computeLightRange( GridView view, LightData light, out uint3 outMinimum, ou
 uint classifyLight( GridView view, LightData light, out uint3 outMinimum, out uint3 outMaximum )
 {
     const uint lightType = (uint)( light._directionType.w + 0.5f );
-    const bool bLocal    = lightType < 32u && ( ( SW_LIGHT_GRID_LOCAL_TYPE_MASK >> lightType ) & 1u ) != 0u;
+    const bool bLocal    = LightTypeMask::has( SW_LIGHT_GRID_LOCAL_TYPE_MASK, lightType );
     const bool bInRange  = computeLightRange( view, light, outMinimum, outMaximum );
     return ( lightType == SW_LIGHT_TYPE_DIRECTIONAL ) ? 1u : ( ( bLocal && bInRange ) ? 2u : 0u );
 }

@@ -18,14 +18,14 @@
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
 
-    /** @brief 플레어 원소의 모양입니다. 값은 셰이더(lens_flare.hlsl)의 `kLensFlareShape*` 와 같은 정의(binding_slots.hlsli)다. */
+    /** @brief 플레어 원소의 모양입니다. 값은 셰이더(lens_flare.hlsl)의 `kLensFlareShape*` 와 같은 정의(binding_slots.h)다. */
     ENUM()
     enum class LensFlareShape : uint8
     {

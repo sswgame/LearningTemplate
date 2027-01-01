@@ -16,7 +16,7 @@ from typing import Iterator, NamedTuple, Sequence
 from common.content_layout import LAYOUT
 from common.cpp_text import CPP_IDENTIFIER, find_param_list_end, get_line_of, match_brace, strip_comments_and_strings
 from common.include_graph import QUOTED_INCLUDE
-from common.project_constants import CPP_TEXT_SUFFIXES, ENGINE_CPP_SUFFIXES, SHADER_SOURCE_EXTENSIONS
+from common.project_constants import CPP_TEXT_SUFFIXES, ENGINE_CPP_SUFFIXES, is_shader_source
 from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, THIRD_PARTY_FOLDER
 from common.repo_index import Facts, LintScope, list_folder_files, open_facts, read_texts
 
@@ -657,7 +657,7 @@ def _is_tool_script(path: str) -> bool:
 
 
 def is_shader_path(path: str) -> bool:
-    return path.startswith(("Content/", SOURCE_ROOT)) and path.endswith(tuple(SHADER_SOURCE_EXTENSIONS))
+    return path.startswith(("Content/", SOURCE_ROOT)) and is_shader_source(path)
 
 
 def list_path_names(path: str) -> list[tuple[str, str]]:

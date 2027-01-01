@@ -1,9 +1,11 @@
 /**
  * @file ShaderSourceAsset.h
- * @brief 셰이더 원본(`*.hlsl`)을 가리키는 참조(`AssetRef<ShaderSourceAsset>`)의 대상 종류와, 원본이 include 로만 읽는 조각(`*.hlsli`)의 종류입니다.
+ * @brief 셰이더 원본(`*.hlsl`)을 가리키는 참조(`AssetRef<ShaderSourceAsset>`)의 대상 종류와, 원본이 include 로만 읽는 조각(`*.hlsli` 와 `shaders/shared/` 의 `*.h`)의 종류입니다.
  * @details 접미사 표만 있는 헤더라 GraphicsCore(1 층)에 두어 팩 설정 · 기본 에셋 표도 include 한다.
  */
 #pragma once
+#include "Core/File/PathUtil.h"
+
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw
@@ -38,10 +40,24 @@ namespace sw
             { kFileSuffix, AssetSuffixRole::Plain },
         };
         static constexpr AssetTypeDesc kAssetType{ "ShaderInclude", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
+
+        /** @brief 셰이더와 C++ 가 함께 여는 선언 헤더의 확장자와 폴더입니다. 확장자가 C++ 헤더와 같아 접미사 표에 넣지 않고 `isSharedHeader` 가 폴더로 가립니다. */
+        static constexpr string_view kSharedHeaderExtension = ".h";
+        static constexpr string_view kSharedHeaderFolder    = "shaders/shared/";
+
+        /** @brief @p path(`/` 로 나눈 경로)가 `shaders/shared/` 아래의 선언 헤더(`.h`)이면 true 입니다. */
+        [[nodiscard]] static bool isSharedHeader( string_view path );
     };
 
     inline bool ShaderSourceAsset::isRawSource( string_view path )
     {
-        return kAssetType.findSuffix( path ) != nullptr || ShaderIncludeAsset::kAssetType.findSuffix( path ) != nullptr;
+        return kAssetType.findSuffix( path ) != nullptr || ShaderIncludeAsset::kAssetType.findSuffix( path ) != nullptr || ShaderIncludeAsset::isSharedHeader( path );
+    }
+
+    inline bool ShaderIncludeAsset::isSharedHeader( string_view path )
+    {
+        const size_t folderAt  = path.find( kSharedHeaderFolder );
+        const bool   bInFolder = folderAt != string_view::npos && ( folderAt == 0 || path[folderAt - 1] == '/' );
+        return bInFolder && PathUtil::hasExtension( path, kSharedHeaderExtension );
     }
 } // namespace sw

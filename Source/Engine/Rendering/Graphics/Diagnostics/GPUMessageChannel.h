@@ -3,7 +3,7 @@
  * @brief 셰이더 메시지 채널의 CPU 쪽입니다 — 셰이더가 UAV 링에 적은 기록(메시지 번호 · 픽셀이나 스레드 · 정점 · 프리미티브 · 인자 넷)을 몇 프레임 뒤 비동기 되읽기로 읽어, 번호의 글로 풀어 로그로 냅니다.
  * @details 언리얼 ShaderPrint · ShaderDebug, 유니티 셰이더 printf 와 같은 자리다. HLSL 에는 문자열 형식이 없어 글자를 GPU 에서 만들지 않고 번호와 인자 비트만 적는다. 글은 셰이더에 그대로 쓰고
  *          컴파일이 번호로 바꾸며(`ShaderMessageText`), 여기서는 그 번호의 글을 셰이더 DDC 에서 찾는다(`ShaderCompiler::findMessageText`). 따로 등록하는 표는 없다.
- *          셰이더 쪽은 `Content/engine/resource/shaders/gpu/gpu_message.hlsli`(`SW_GPU_PRINT_TEXT` · `SW_GPU_LOG` · `SW_GPU_ASSERT`), 버퍼 배치는 `gpu_message_ids.hlsli` 하나다 —
+ *          셰이더 쪽은 `Content/engine/resource/shaders/gpu/gpu_message.hlsli`(`SW_GPU_PRINT_TEXT` · `SW_GPU_LOG` · `SW_GPU_ASSERT`), 버퍼 배치는 `gpu_message_ids.h` 하나다 —
  *          HLSL 과 이 파일이 같은 파일을 include 하므로 번호를 두 번 적지 않는다.
  *
  *          퍼뮤테이션이다. 켜는 스위치는 진단 정책(`RenderDiagnosticsPolicy::_bGPUMessages`, 개발 도구의 `-gv_gpuMessages=1`, 기본 끔)이고, 켜면 모든 패스가 셰이더에
@@ -14,7 +14,7 @@
  *
  *          버퍼는 상한 있는 링이다. 셰이더가 누적 카운터를 원자적으로 올려 순번을 받고 순번 % 용량 칸에 적는다(지우지 않는다 — 클리어 패스가 필요 없다). CPU 는 지난번 읽은 누적 수와의 차에서
  *          한 바퀴 넘어 덮인 수를 버려진 수로 세어 알린다. 출력을 고르는 값(픽셀 · 스레드 · 정점 · 프리미티브 · 로그 예산)은 CPU 가 프레임마다 머리 칸에 올린다(`updateControl`).
- * @note 슬롯 u7(`SW_SLOT_GPU_MESSAGE_UAV`)을 컴퓨트 · 그래픽스 단계가 함께 쓴다. SRV t 띠는 꽉 차 있어 t 가 아니라 u 다. DX11 의 그래픽스 단계는 기능 수준 11_1 이상이면 렌더 타깃 뒤의 u8 이고, 11_0 이면 u7 이라 렌더 타깃이 일곱 이하인 패스에서만 걸린다(binding_slots.hlsli 3 절).
+ * @note 슬롯 u7(`SW_SLOT_GPU_MESSAGE_UAV`)을 컴퓨트 · 그래픽스 단계가 함께 쓴다. SRV t 띠는 꽉 차 있어 t 가 아니라 u 다. DX11 의 그래픽스 단계는 기능 수준 11_1 이상이면 렌더 타깃 뒤의 u8 이고, 11_0 이면 u7 이라 렌더 타깃이 일곱 이하인 패스에서만 걸린다(binding_slots.h 3 절).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -29,7 +29,7 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 
-#include "shared/gpu/gpu_message_ids.hlsli"
+#include "shared/gpu/gpu_message_ids.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -60,7 +60,7 @@ namespace sw
 
     /**
      * @struct GPUMessageRingRead
-     * @brief 한 번 읽은 링에서 새로 찾은 기록과 버려진 수입니다. 링 버퍼 배치(`gpu_message_ids.hlsli`)를 푸는 `read` 가 만든다 — GPU 없이 테스트한다.
+     * @brief 한 번 읽은 링에서 새로 찾은 기록과 버려진 수입니다. 링 버퍼 배치(`gpu_message_ids.h`)를 푸는 `read` 가 만든다 — GPU 없이 테스트한다.
      */
     struct SW_API GPUMessageRingRead
     {
