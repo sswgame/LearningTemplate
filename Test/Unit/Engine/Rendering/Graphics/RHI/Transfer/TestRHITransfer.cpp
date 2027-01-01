@@ -494,6 +494,40 @@ SW_TEST_CASE( RHITransferTest, FenceQueueRaisesWatermarkOnlyOverAContiguousPrefi
 }
 
 /**
+ * @brief [RHITransferTest] 장치를 잃은 뒤에는 워터마크가 오르지 않는다 — 끝나지 않은 전송은 `retireAll` 로 걷어도 `Ready` 가 아니다
+ * @details 결함: DX11 · GL 의 `waitIdle` 이 대기에 실패해 장치를 잃고도 `retireAll` 을 불러, 끝나지 않은 업로드 · 되읽기가 성공으로 보였다.
+ */
+SW_TEST_CASE( RHITransferTest, LostDeviceNeverRaisesTheWatermark )
+{
+    struct FakeFence
+    {
+        bool _bDone;
+    };
+
+    RHITransferSerials               serials{ 1u };
+    RHITransferFenceQueue<FakeFence> queue{ serials };
+    const uint64                     done     = queue.enqueue( FakeFence{ true } );
+    const uint64                     inFlight = queue.enqueue( FakeFence{ false } );
+
+    uint32     retiredCount{ 0 };
+    const auto isDone = []( FakeFence& probe )
+    { return probe._bDone; };
+    const auto retire = [&retiredCount]( FakeFence& )
+    { ++retiredCount; };
+    SW_EXPECT_TRUE( queue.retireDone( isDone, retire ) );
+
+    serials.markLost();
+    queue.retireAll( retire );
+    SW_EXPECT_EQUAL( 2u, retiredCount ); // Probe 는 놓는다
+    SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
+    SW_EXPECT_EQUAL( done, serials.getWatermark() );
+    const RHITransferTicket doneTicket{ done, serials.getGeneration() };
+    const RHITransferTicket inFlightTicket{ inFlight, serials.getGeneration() };
+    SW_EXPECT_TRUE( serials.classify( doneTicket ) == AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( serials.classify( inFlightTicket ) == AsyncLoadState::Failed );
+}
+
+/**
  * @brief [RHITransferTest] 두 큐(그래픽스 · 복사)의 작업이 한 줄에 섞여도 워터마크는 덜 끝난 큐에서 멈춘다(DX12 `retireCompletedTransfers` 의 판정 꼴)
  * @details 작업마다 자기 큐의 펜스 값을 들고, 판정은 그 큐의 완료 값과 견준다. 복사 큐가 앞서 끝나도 먼저 낸 그래픽스 큐 작업이 끝나기 전에는 Ready 가 아니다.
  *          변이: 판정이 큐를 가리지 않고 한 펜스 값만 보면 둘째 단언(복사만 끝남)에서 워터마크가 오른다.

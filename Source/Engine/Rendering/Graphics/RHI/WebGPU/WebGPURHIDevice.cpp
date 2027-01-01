@@ -1270,8 +1270,9 @@ namespace sw
     {
         if ( _listQueuedReadbackBuffer.empty() )
             return;
-        FrameFence* const pFence  = &_arrFrameFence[RHIFrameFenceRing::getSlot( frameSerial )];
-        pFence->_listMappedBuffer = std::move( _listQueuedReadbackBuffer );
+        FrameFence* const pFence = &_arrFrameFence[RHIFrameFenceRing::getSlot( frameSerial )];
+        // 칸은 `arm` 이 비웠다. 맞바꾸면 두 목록의 용량이 남아 프레임마다 다시 할당하지 않는다(옮기면 줄이 용량을 잃는다).
+        pFence->_listMappedBuffer.swap( _listQueuedReadbackBuffer );
         _listQueuedReadbackBuffer.clear();
         pFence->_pendingMapCount.store( static_cast<uint32>( pFence->_listMappedBuffer.size() ), std::memory_order_release );
         for ( const RHIBufferHandle handle : pFence->_listMappedBuffer )
@@ -1296,7 +1297,10 @@ namespace sw
         FrameFence* const pFence = static_cast<FrameFence*>( pUserdata1 );
         // 종료가 인스턴스를 놓으면 남은 콜백이 CallbackCancelled 로 온다(`shutdownInternal`, 출처는 그 주석). 전송 표지(`onQueueWorkDone`)처럼 오류로 알리지 않는다.
         if ( status != WGPUQueueWorkDoneStatus_Success && status != WGPUQueueWorkDoneStatus_CallbackCancelled )
+        {
             SW_LOG_ERROR_ONCE_ID( "WebGPU.FrameWorkFailed", "WebGPU: a submitted frame did not complete (status %#): %#", static_cast<uint32>( status ), WebGPURHIUtil::fromStringView( message ) );
+            pFence->_pDevice->reportDeviceLost( "onSubmittedWorkDone failed for a frame" ); // 전송 표지와 같은 판정
+        }
         pFence->_bJobDone.store( SW_TRUE, std::memory_order_release );
     }
 

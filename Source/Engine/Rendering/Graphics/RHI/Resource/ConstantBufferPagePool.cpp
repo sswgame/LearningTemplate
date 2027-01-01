@@ -71,16 +71,16 @@ namespace sw
             return false;
         }
         // 끝난 구간 회수와 칸 할당을 한 잠금에 한다(쓰기마다 잠금 둘이던 것). RHI 호출(`releaseRHI`)만 잠금 밖이다.
-        vector<RetiredSlice>    listReady;
-        vector<RHIBufferHandle> listClosedPage;
-        bool                    bNewPage = false;
-        ConstantBufferSlot      slot;
+        bool               bNewPage = false;
+        ConstantBufferSlot slot;
         {
             scoped_lock<mutex> lock{ _mutex };
-            takeReadySlicesLocked( listReady, listClosedPage );
+            takeReadySlicesLocked( _listReadyScratch, _listClosedPageScratch );
             slot = _allocator.allocate( size, bNewPage );
         }
-        releaseRHI( device, listReady, listClosedPage );
+        releaseRHI( device, _listReadyScratch, _listClosedPageScratch );
+        _listReadyScratch.clear();
+        _listClosedPageScratch.clear();
         ConstantBufferPoolSlice written;
         const bool              bOpened = slot.isValid() ? openSlice( device, slot, bNewPage, written ) : openDedicated( device, size, written );
         if ( bOpened == false )

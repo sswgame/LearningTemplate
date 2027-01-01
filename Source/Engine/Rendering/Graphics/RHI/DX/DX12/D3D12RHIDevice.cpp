@@ -2127,7 +2127,6 @@ namespace sw
             return false;
         // 표본의 중앙값에 남는 호출 잡음보다 넉넉한 어긋남은 같은 시계로 본다 — 잡음을 패스 시간에 더하지 않는다.
         constexpr Duration kSameClockTolerance = Duration::fromMicroseconds( 100 );
-        constexpr uint32   kSampleCount        = 5; // 중앙값 — 한 표본이 두 호출 사이에 선점돼도 남는다
         UINT64             computeFrequency{ 0 };
         if ( FAILED( _asyncComputeQueue.getQueue()->GetTimestampFrequency( &computeFrequency ) ) || computeFrequency != directFrequency )
         {
@@ -2139,9 +2138,8 @@ namespace sw
         const int64 cpuFrequency = MonotonicClock::getCountsPerSecond();
         if ( cpuFrequency <= 0 )
             return false;
-        vector<RHITimestampFrame::QueueClockSample> listSample;
-        listSample.reserve( kSampleCount );
-        for ( uint32 sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex )
+        RHITimestampFrame::QueueClockSample arrSample[RHITimestampFrame::kQueueClockSampleCount]{};
+        for ( RHITimestampFrame::QueueClockSample& outSample : arrSample )
         {
             UINT64     directGPUTick{ 0 };
             UINT64     directCPUTick{ 0 };
@@ -2151,9 +2149,9 @@ namespace sw
                                   SUCCEEDED( _asyncComputeQueue.getQueue()->GetClockCalibration( &computeGPUTick, &computeCPUTick ) );
             if ( bSampled == false )
                 return false;
-            listSample.push_back( RHITimestampFrame::QueueClockSample{ directGPUTick, directCPUTick, computeGPUTick, computeCPUTick } );
+            outSample = RHITimestampFrame::QueueClockSample{ directGPUTick, directCPUTick, computeGPUTick, computeCPUTick };
         }
-        _computeClockOffsetTick = RHITimestampFrame::computeComputeQueueTickOffset( listSample, directFrequency, static_cast<uint64>( cpuFrequency ), kSameClockTolerance );
+        _computeClockOffsetTick = RHITimestampFrame::computeComputeQueueTickOffset( arrSample, directFrequency, static_cast<uint64>( cpuFrequency ), kSameClockTolerance );
         _computeClockAgeFrames  = 0;
         return true;
     }
@@ -2865,6 +2863,10 @@ namespace sw
         // 줄은 두 큐의 작업이 제출 순서대로 섞여 있다. 작업마다 자기 큐의 펜스로 보고 앞에서부터만 걷으므로 워터마크는 두 큐 가운데 덜 끝난 쪽에서 멈춘다.
         const UINT64 completedDirect = _directFence->GetCompletedValue();
         const UINT64 completedCopy   = _copyFence != nullptr ? _copyFence->GetCompletedValue() : 0;
+        // 손실 확인(`pollDeviceLost`) 뒤에 장치가 제거되면 펜스가 UINT64_MAX 라 모든 작업이 끝난 것으로 보인다. 걷지 않으면 다음 폴링이 손실로 표시한다.
+        // https://learn.microsoft.com/windows/win32/api/d3d12/nf-d3d12-id3d12fence-getcompletedvalue
+        if ( completedDirect == UINT64_MAX || completedCopy == UINT64_MAX )
+            return;
         (void)_pendingJobs.retireDone(
             [completedDirect, completedCopy]( const Job& job )
         { return job._fenceValue <= ( job._type == D3D12_COMMAND_LIST_TYPE_COPY ? completedCopy : completedDirect ); },

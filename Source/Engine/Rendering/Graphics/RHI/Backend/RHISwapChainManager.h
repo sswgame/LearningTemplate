@@ -47,21 +47,24 @@ namespace sw
             (void)VectorUtil::removeIf( _listOwned, [&swapChain]( const unique_ptr<TSwapChain>& pEntry )
             { return pEntry.get() == &swapChain; } );
         }
-        /** @brief 가진 창의 목록 사본입니다. 창마다 네이티브 호출(창 메시지를 보낼 수 있다)을 하므로 잠금을 쥔 채 돌지 않게 사본을 냅니다. */
-        vector<TSwapChain*> collectOwned() const
+        /**
+         * @brief 가진 창의 목록 사본입니다. 창마다 네이티브 호출(창 메시지를 보낼 수 있다)을 하므로 잠금을 쥔 채 돌지 않게 사본을 냅니다.
+         * @details 프레임마다 부르는 백엔드가 있어 사본은 용량을 남기는 멤버다. 다음 `collectOwned` · `clear` 전까지 쓴다.
+         */
+        const vector<TSwapChain*>& collectOwned()
         {
-            vector<TSwapChain*> listOwned;
-            scoped_lock<mutex>  lock{ _ownedMutex };
-            listOwned.reserve( _listOwned.size() );
+            _listCollected.clear();
+            scoped_lock<mutex> lock{ _ownedMutex };
             for ( const unique_ptr<TSwapChain>& pEntry : _listOwned )
             {
-                listOwned.push_back( pEntry.get() );
+                _listCollected.push_back( pEntry.get() );
             }
-            return listOwned;
+            return _listCollected;
         }
         /** @brief 모든 창을 놓습니다(네이티브 객체는 부르는 쪽이 먼저 부쉈다). */
         void clear()
         {
+            _listCollected.clear();
             _listFrame.clear();
             _listRebuild.clear();
             scoped_lock<mutex> lock{ _ownedMutex };
@@ -87,6 +90,7 @@ namespace sw
     private:
         mutable mutex                             _ownedMutex; ///< 게임 스레드의 `add` 와 렌더 스레드의 `collectOwned` 사이
         vector<unique_ptr<TSwapChain>> _listOwned SW_GUARDED_BY( _ownedMutex );
+        vector<TSwapChain*>                       _listCollected; ///< `collectOwned` 가 낸 사본
         vector<TSwapChain*>                       _listFrame;
         vector<TSwapChain*>                       _listRebuild;
     };

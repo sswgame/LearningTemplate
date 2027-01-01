@@ -11,7 +11,7 @@ namespace sw
 
     void RHITextureTransferUtil::reportNotPendingReadback( RHITransferTicket ticket, const utf8* pBackendName )
     {
-        SW_LOG_ERROR_ID( "RHI.TakeTextureReadbackNotPending", "%#: takeTextureReadback: ticket %# is not a pending texture readback (an upload ticket, or already taken or discarded)",
+        SW_LOG_ERROR_ID( "RHI.TakeTextureReadbackNotPending", "%#: takeTextureReadback: ticket %# is not a pending texture readback (an upload ticket, a failed readback, or already taken or discarded)",
                          pBackendName, ticket._serial );
     }
 } // namespace sw

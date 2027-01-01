@@ -54,12 +54,13 @@ namespace sw
             static void onQueueWorkDone( WGPUQueueWorkDoneStatus status, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
             {
                 WebGPURHIDevice::TransferFence* const pProbe = static_cast<WebGPURHIDevice::TransferFence*>( pUserdata1 );
-                if ( status != WGPUQueueWorkDoneStatus_Success )
+                // 종료가 인스턴스를 놓으면 남은 콜백이 CallbackCancelled 로 온다(`shutdownInternal`) — 실패가 아니다.
+                // 워터마크는 시리얼 하나의 실패를 적지 못하므로 그 밖의 실패는 장치 손실이다(켜기 전에 표시해야 걷는 쪽이 본다).
+                // 장치를 잃으면 큐 완료는 Success 로도 풀린다(https://www.w3.org/TR/webgpu/ "listen for timeline event") — 그때는 `onDeviceLost` 가 표시한다.
+                if ( status != WGPUQueueWorkDoneStatus_Success && status != WGPUQueueWorkDoneStatus_CallbackCancelled )
                 {
-                    // 종료가 인스턴스를 놓으면 남은 콜백이 CallbackCancelled 로 온다(`shutdownInternal`). 실패로만 적고 알리지 않는다.
-                    if ( status != WGPUQueueWorkDoneStatus_CallbackCancelled )
-                        SW_LOG_ERROR_ONCE_ID( "WebGPU.TransferWorkFailed", "WebGPU: a transfer submission did not complete (status %#): %#", static_cast<uint32>( status ), WebGPURHIUtil::fromStringView( message ) );
-                    pProbe->_bFailed.store( SW_TRUE );
+                    SW_LOG_ERROR_ONCE_ID( "WebGPU.TransferWorkFailed", "WebGPU: a transfer submission did not complete (status %#): %#", static_cast<uint32>( status ), WebGPURHIUtil::fromStringView( message ) );
+                    pProbe->_pDevice->reportDeviceLost( "onSubmittedWorkDone failed for a transfer" );
                 }
                 pProbe->_bDone.store( SW_TRUE );
             }
@@ -735,9 +736,10 @@ namespace sw
     // ------------------------------------------------------------------------------
     uint64 WebGPURHIDevice::enqueueQueueFence()
     {
-        unique_ptr<TransferFence>     probe  = make_unique<TransferFence>();
-        TransferFence* const          pProbe = probe.get();
-        const uint64                  serial = _transferQueue.enqueue( std::move( probe ) );
+        unique_ptr<TransferFence> probe  = make_unique<TransferFence>();
+        TransferFence* const      pProbe = probe.get();
+        const uint64              serial = _transferQueue.enqueue( std::move( probe ) );
+        pProbe->_pDevice                 = this;
         WGPUQueueWorkDoneCallbackInfo info{};
         info.mode      = WGPUCallbackMode_AllowSpontaneous;
         info.callback  = &WebGPURHIDeviceResourcesInternal::onQueueWorkDone;
@@ -872,10 +874,9 @@ namespace sw
         WebGPURHIDevice* const pDevice = pProbe->_pDevice;
         const uint64           serial  = pProbe->_serial;
         TextureReadback        payload{};
-        const bool             bFound         = pDevice->_readbackTable.take( serial, payload );
-        const bool             bLive          = bFound && payload._bDiscarded == SW_FALSE;
-        bool                   bFailed        = status != WGPUMapAsyncStatus_Success;
-        const bool             bLiveMapFailed = bLive && bFailed && status != WGPUMapAsyncStatus_CallbackCancelled;
+        const bool             bFound = pDevice->_readbackTable.take( serial, payload );
+        const bool             bLive  = bFound && payload._bDiscarded == SW_FALSE;
+        bool                   bRead  = false;
         if ( bLive && status == WGPUMapAsyncStatus_Success )
         {
             const RHITextureMipSpan& layout   = payload._layout;
@@ -888,16 +889,15 @@ namespace sw
                 {
                     Memory::copy( payload._bytes.data() + static_cast<size_t>( row ) * layout._rowBytes, pMapped + static_cast<size_t>( row ) * payload._paddedRowBytes, layout._rowBytes );
                 }
+                bRead = true;
             }
             else
             {
-                // 매핑 범위를 못 받으면 0 으로 찬 이미지가 정상 결과로 나간다 — 실패로 돌린다.
                 SW_LOG_ERROR_ID( "WebGPU.ReadbackRangeMissing", "WebGPU: readback mapping succeeded but the mapped range is null" );
-                bFailed = true;
             }
             wgpuBufferUnmap( payload._buffer.get() );
         }
-        else if ( bLiveMapFailed ) // 취소는 종료가 인스턴스를 놓은 것이다(`shutdownInternal`)
+        else if ( bLive && status != WGPUMapAsyncStatus_CallbackCancelled ) // 취소는 종료가 인스턴스를 놓은 것이다(`shutdownInternal`)
         {
             SW_LOG_ERROR_ID( "WebGPU.ReadbackMapFailed", "WebGPU: readback mapping failed (status %#): %#", static_cast<uint32>( status ), WebGPURHIUtil::fromStringView( message ) );
         }
@@ -906,10 +906,9 @@ namespace sw
             wgpuBufferDestroy( payload._buffer.get() );
             payload._buffer.reset();
         }
-        if ( bLive )
-            pDevice->_readbackTable.add( serial, std::move( payload ) ); // 버퍼는 놓았다 — 남은 것은 바이트뿐이다(`takeTextureReadback`)
-        if ( bFailed )
-            pProbe->_bFailed.store( SW_TRUE );
+        // 표에는 읽은 결과만 되넣는다 — 실패한 티켓은 꺼낼 것이 없어 `takeTextureReadback` 이 false 다(빈 바이트가 성공으로 나가지 않는다).
+        if ( bRead )
+            pDevice->_readbackTable.add( serial, std::move( payload ) ); // 버퍼는 놓았다 — 남은 것은 바이트뿐이다
         pProbe->_bDone.store( SW_TRUE );
     }
 
