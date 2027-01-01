@@ -26,12 +26,13 @@ from common.project_constants import DIR_AUTOMATION, DIR_BUILD, KEY_NINJA_PATH, 
 from common.tool_download import load_toolchain_config
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 from assets.asset_guid import CONTENT_FOLDER
+from verify.build_time import read_ninja_targets, write_build_time
 from verify.pinned_tree import find_head_drift, prepare_pinned_tree
 from verify.separate_compile import SEPARATE_BUILD_FILE, write_separate_build
 from verify.stage_scope import GpuPlan, read_failed_chain_stages, read_gpu_plan
 from verify.verify_record import make_ctest_name_regex
 from verify.verify_record import (VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, format_remaining, list_resume_records, make_one_line,
-                                            read_stages, write_build_time)
+                                            read_stages)
 
 
 _Item = TypeVar("_Item")
@@ -426,16 +427,13 @@ class StageContext:
         self.record_build_time(preset)
 
     def record_build_time(self, preset: str) -> None:
-        """지은 프리셋의 빌드 시간 요약(`verify_record.write_build_time`)을 남기고 한 줄 찍는다. 판정에 들지 않는다 — 남기지 못하면 경고 한 줄이다. 테스트는 이것만 갈아 끼운다."""
+        """지은 프리셋의 빌드 시간 요약(`build_time.write_build_time`)을 남기고 한 줄 찍는다. 판정에 들지 않는다 — 남기지 못하면 경고 한 줄이다. 테스트는 이것만 갈아 끼운다."""
         if self.options.dry_run:
             return
         try:
             limit = self.time_limit
-            listed = run_process([load_toolchain_config()[KEY_NINJA_PATH], "-C", self.root / DIR_BUILD / preset, "-t", "targets", "all"],
-                                 timeout_seconds=None if limit is None else max(0.0, limit.deadline - time.monotonic()))
-            if not listed.succeeded:
-                raise RuntimeError(f"ninja -t targets exit={listed.return_code} {make_one_line(listed.stderr or listed.stdout)}")
-            self.write_line(write_build_time(self.root, preset, self.sha, listed.stdout))
+            targets = read_ninja_targets(self.root, preset, None if limit is None else max(0.0, limit.deadline - time.monotonic()))
+            self.write_line(write_build_time(self.root, preset, self.sha, targets))
         except Exception as error:   # 요약은 판정이 아니다 — 무엇이 져도 지은 결과를 바꾸지 않는다
             self.write_line(f"경고: {preset} 빌드 시간 요약을 남기지 못했다 - {error}")
 

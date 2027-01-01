@@ -124,7 +124,7 @@ class FakeShell(StageContext):
         return None if self.options.dry_run else self.changed_source_count   # git · 컴파일 DB 없이 — 쓰는 파일은 SeparateCompileTest 가 본다
 
     def record_build_time(self, preset: str) -> None:
-        self.list_build_time.append(preset)   # ninja · 빌드 폴더 없이 — 남기기는 test_build_time_summary_never_fails_the_build 와 test_verify_history 가 본다
+        self.list_build_time.append(preset)   # ninja · 빌드 폴더 없이 — 남기기는 test_build_time_summary_never_fails_the_build 와 test_build_time 이 본다
 
     def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
         return self.map_resume.get(record)   # 기록 파일 · git 없이 — 고르기는 test_verify_commands 가 본다
@@ -249,7 +249,7 @@ class StageTest(PreflightTest):
     def test_build_time_summary_never_fails_the_build(self) -> None:
         """요약은 판정이 아니다 — ninja 가 없어도 예외 없이 경고 한 줄이다."""
         shell = self.shell()
-        with mock.patch("verify.stage_context.load_toolchain_config", return_value={KEY_NINJA_PATH: str(self.root / "no-ninja.exe")}):
+        with mock.patch("verify.build_time.load_toolchain_config", return_value={KEY_NINJA_PATH: str(self.root / "no-ninja.exe")}):
             StageContext.record_build_time(shell, "P")
         self.assertEqual(len(shell.list_line), 1)
         self.assertIn("빌드 시간 요약을 남기지 못했다", shell.list_line[0])

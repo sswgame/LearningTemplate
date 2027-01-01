@@ -26,6 +26,8 @@ Scripts/verify/load_budget.py
   py -3 -m Scripts load-budget check --since <표지 파일>                               # 표지 뒤에 쓴 보고만 본다. 시간만 넘었으면 끝 줄 LOAD_OVER_BUDGET=<ctest 이름 …>
   py -3 -m Scripts load-budget fill [--all] [--runs N]                                  # 예산이 빈 항목만(--all 이면 모두) N 번 돌려 중앙값을 쓴다(통합만, 결과를 커밋한다)
   py -3 -m Scripts load-budget profile --profile minimum                                # 그 층의 품질 프리셋과 메모리 상한을 걸고 가장 작은 규모를 모두 돈다(묶음 검증에 없다. 빌드 · 임포트가 끝난 Release)
+  py -3 -m Scripts load-budget report [--measured <측정 폴더>] [--against <측정 폴더>]  # 판정 없이 프레임 · 스코프 · 구간 · 온라인 표를 쓴다. --against 가 있으면 차이를 붙이고 예산의 허용 폭을 넘은 것만 화면에 찍는다
+                                                                                        # 측정 폴더에는 Automation/ 이 있거나 실행마다의 하위 폴더에 있다(run1/Automation …, 모두 모아 중앙값). 없으면 프리셋의 Bin 이다
   py -3 -m Scripts load-budget soak                                                     # ctest -L ^soak$ 를 돌리고 메모리만 본다(묶음 검증에 없다)
 """
 
@@ -49,7 +51,7 @@ from common.script_command import CommandError, Command, ScriptContext
 from common.key_tables import ScriptMember
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.run_process import ExitCode, run_process
-from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
+from common.project_constants import DIR_AUTOMATION, DIR_BUILD, RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
 from common.app_run import OVER_BUDGET_LINE, replace_value, variable
 from common.host_platform import limit_process_memory
@@ -696,6 +698,108 @@ def make_report_lines(table: Mapping[str, Any], list_scenario: Sequence[LoadScen
 
 
 # ------------------------------------------------------------------------------
+# 측정 표와 두 측정의 비교(report)
+# ------------------------------------------------------------------------------
+REPORT_FOLDER = Path(DIR_BUILD) / "load-report"
+REPORT_TABLE_NAME = "load_report.md"
+MAX_SHOWN_SCOPES = 5        # 시나리오 줄에 적는 상위 스코프 수
+ANY_CHANGE = ""             # 견줄 허용 폭이 없는 칸(오류 수) — 조금이라도 다르면 차이다
+
+
+@dataclass(frozen=True)
+class MeasureColumn:
+    title: str
+    digits: int = 0
+    metric: str | None = None   # 차이를 가를 예산 표 `_allowed` 줄(`ANY_CHANGE` 는 모든 차이). None 이면 견주지 않는다
+
+
+@dataclass(frozen=True)
+class MeasureTable:
+    title: str
+    keys: tuple[str, ...]
+    columns: tuple[MeasureColumn, ...]
+    rows: dict[tuple[str, ...], tuple[float | str, ...]]
+
+
+@dataclass(frozen=True)
+class MeasureChange:
+    """두 측정에서 허용 폭을 넘게 달라진 값 하나."""
+
+    text: str
+    excess: float    # 큰 값 / 작은 값의 허용 상한 — 1 을 넘는다
+    worse: bool
+
+
+def make_measure_tables(list_scenario: Sequence[LoadScenario], measured: Measured[LoadSample], online: Measured[OnlineSample], budgets: Mapping[str, Any]) -> list[MeasureTable]:
+    """측정 하나의 표(같은 규모의 보고가 여럿이면 칸마다 중앙값). 보고가 없는 시나리오 · 규모는 줄이 없다. @p budgets 는 예산 표의 `_scenarios` 다."""
+    frame, scope, segment = {}, {}, {}
+    for scenario, scale in ((scenario, scale) for scenario in list_scenario for scale in scenario.scales):
+        if not (samples := measured.get(scenario.name, {}).get(scale)):
+            continue
+        sample, key = _make_median_sample(samples), (scenario.name, str(scale))
+        top = sorted(sample.scopes.items(), key=lambda item: -item[1].p50_ms)[:MAX_SHOWN_SCOPES]
+        frame[key] = (len(samples), sample.frame_p50_ms, budgets.get(scenario.name, {}).get(str(scale), {}).get("_frameP50Milliseconds", "없음"), sample.p95_frame_ms, sample.frame_mean_ms, sample.worst_frame_ms[0],
+                      sample.allocations_per_frame, sum(memory.peak_megabytes for memory in sample.memory.values()), sample.peak_resident_megabytes, " · ".join(f"{name} {row.p50_ms:.2f}" for name, row in top))
+        scope.update({(*key, name): (sample.scopes[name].p50_ms, sample.scopes[name].calls_per_frame) for name in scenario.scopes if name in sample.scopes})
+        segment.update({(*key, name): (row.p50_ms, row.worst_frame_ms[0]) for name, row in sample.segments.items()})
+    counts, latency = {}, {}
+    for name, scale in ((name, scale) for name in sorted(online) for scale in sorted(online[name])):
+        sample = _make_median_online_sample(online[name][scale])
+        counts[name, str(scale)] = (len(online[name][scale]), sample.error_count, sample.dropped_arrival_count, sample.failed_connection_count)
+        latency.update({(name, str(scale), action): (value,) for action, value in sample.p95_ms.items()})
+    p50, p95, megabytes = "_frameP50Milliseconds", "_p95FrameMilliseconds", "_peakMegabytes"
+    columns = (MeasureColumn("횟수"), MeasureColumn("프레임 p50", 2, p50), MeasureColumn("예산", 2), MeasureColumn("p95", 2, p95), MeasureColumn("평균", 2, p50), MeasureColumn("최대", 1, p95),
+               MeasureColumn("할당", 1, "_allocationsPerFrame"), MeasureColumn("태그 합", 0, megabytes), MeasureColumn("상주", 0, megabytes), MeasureColumn(f"상위 스코프 {MAX_SHOWN_SCOPES} 개(p50)"))
+    return [MeasureTable("프레임 · 할당 · 메모리", ("시나리오", "규모"), columns, frame),
+            MeasureTable("선언한 스코프", ("시나리오", "규모", "스코프"), (MeasureColumn("p50", 3, "_scopeP50Milliseconds"), MeasureColumn("호출", 1)), scope),
+            MeasureTable("구간", ("시나리오", "규모", "구간"), (MeasureColumn("p50", 2, p50), MeasureColumn("최대", 1, p95)), segment),
+            MeasureTable("온라인 부하 봇", ("시나리오", "봇"), (MeasureColumn("횟수"), *(MeasureColumn(title, 0, ANY_CHANGE) for title in ("오류", "버린 도착", "접속 실패"))), counts),
+            MeasureTable("온라인 동작 지연", ("시나리오", "봇", "동작"), (MeasureColumn("p95", 1, "_onlineP95Milliseconds"),), latency)]
+
+
+def format_measure_table(table: MeasureTable, before: MeasureTable | None = None) -> list[str]:
+    """markdown 표. @p before 가 있으면 견주는 칸마다 차이를 붙이고, 그쪽에만 있는 줄은 표 아래에 적는다."""
+    def make_cell(column: MeasureColumn, value: float | str, old: float | str | None) -> str:
+        if isinstance(value, str):
+            return value.replace("|", "\\|")
+        return f"{value:.{column.digits}f}" + (f" ({value - old:+.{column.digits}f})" if column.metric is not None and isinstance(old, (int, float)) else "")
+
+    list_line = [f"| {' | '.join([*table.keys, *(column.title for column in table.columns)])} |", f"| {' | '.join(['---'] * len(table.keys) + ['---:'] * len(table.columns))} |"]
+    for key, row in table.rows.items():
+        old_row = before.rows.get(key) if before else None
+        cells = [make_cell(column, value, old_row[index] if old_row else None) for index, (column, value) in enumerate(zip(table.columns, row))]
+        list_line.append(f"| {' | '.join([*key, *cells])} |")
+    if before:
+        for label, only in (("새 측정에만", [key for key in table.rows if key not in before.rows]), ("앞 측정에만", [key for key in before.rows if key not in table.rows])):
+            list_line += ["", f"{label} 있는 줄 {len(only)}: {', '.join(' '.join(key) for key in only)}"] if only else []
+    return list_line
+
+
+def find_measure_changes(limits: Limits, list_table: Sequence[MeasureTable], list_before: Sequence[MeasureTable]) -> list[MeasureChange]:
+    """예산 판정과 같은 허용 폭(`_allowed`)을 앞 측정에 대고 넘은 값, 많이 넘은 것부터. 나아진 쪽은 거꾸로 댄다. 한 값이 흔들린 것을 차이로 세지 않는다."""
+    list_change: list[MeasureChange] = []
+    for table, before in zip(list_table, list_before):
+        for key, row in table.rows.items():
+            for column, value, old in zip(table.columns, row, before.rows.get(key, ())):
+                if column.metric is None or value == old:
+                    continue
+                small, large = sorted((old, value))
+                excess = math.inf if column.metric == ANY_CHANGE else large / limits.compute_allowed(column.metric, small)
+                if excess > 1:
+                    change = f"{(value - old) / old:+.0%}" if old else "앞은 0"
+                    list_change.append(MeasureChange(f"{' '.join(key)} {column.title} {old:.{column.digits}f} → {value:.{column.digits}f} ({change})", excess, value > old))
+    return sorted(list_change, key=lambda change: (-change.excess, change.text))
+
+
+def _format_changes(list_change: Sequence[MeasureChange], limit: int | None = None) -> list[str]:
+    """나빠진 것과 나아진 것을 갈라 @p limit 개까지(없으면 전부)."""
+    list_line: list[str] = []
+    for title, rows in (("나빠진 것", [change for change in list_change if change.worse]), ("나아진 것", [change for change in list_change if not change.worse])):
+        list_line += [f"{title} {len(rows)}{f'(큰 것부터 {limit})' if limit is not None and len(rows) > limit else ''}", *(f"  {change.text}" for change in rows[:limit])]
+    return list_line
+
+
+# ------------------------------------------------------------------------------
 # 채우기
 # ------------------------------------------------------------------------------
 def list_empty_budget_tests(table: Mapping[str, Any], list_scenario: Sequence[LoadScenario], list_test: Iterable[str], tags: Sequence[str]) -> list[str]:
@@ -807,13 +911,32 @@ def _print_problems(list_problem: Iterable[Problem]) -> None:
         print(f"[load-budget] {problem.subject}: {problem.text}")
 
 
+def _read_measured_folder(table: Mapping[str, Any], list_scenario: Sequence[LoadScenario], folder: Path, since: float) -> tuple[list[MeasureTable], set[tuple[str, str, str, str]], list[Problem]]:
+    """측정 폴더의 (표, 잰 조건, 읽지 못한 보고). `Automation/` 이 바로 있거나 실행마다의 하위 폴더에 있다(여럿이면 모은다). 보고가 하나도 없으면 멈춘다."""
+    list_folder = [folder / DIR_AUTOMATION] if (folder / DIR_AUTOMATION).is_dir() else sorted(folder.glob(f"*/{DIR_AUTOMATION}"))
+    measured: dict[str, dict[int, list[LoadSample]]] = {}
+    online: dict[str, dict[int, list[OnlineSample]]] = {}
+    list_problem: list[Problem] = []
+    for automation_dir in list_folder:
+        for total, (found, problems) in ((measured, collect_load_samples(automation_dir, list_scenario, since)), (online, collect_online_samples(automation_dir, since))):
+            list_problem += problems
+            for name, scale, samples in ((name, scale, samples) for name, by_scale in found.items() for scale, samples in by_scale.items()):
+                total.setdefault(name, {}).setdefault(scale, []).extend(samples)
+    if not measured and not online:
+        raise CommandError(f"{folder} 에서 읽은 부하 보고가 없다({DIR_AUTOMATION}/<시나리오>/<pid>/{REPORT_NAME} · {ONLINE_REPORT_NAME}, 읽지 못한 것 {len(list_problem)} 건)")
+    return (make_measure_tables(list_scenario, measured, online, table["_scenarios"]), {sample.condition for by_scale in measured.values() for samples in by_scale.values() for sample in samples}, list_problem)
+
+
 class LoadBudgetCommand(Command):
     name = "load-budget"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("action", choices=("check", "fill", "profile", "soak"))
+        parser.add_argument("action", choices=("check", "fill", "profile", "report", "soak"))
         parser.add_argument("--preset", default=RELEASE_PRESET, help="보고를 읽을 빌드 프리셋")
-        parser.add_argument("--since", help="check: 이 파일(ctest 시작 표지)의 수정 시각 뒤에 쓴 보고만 본다")
+        parser.add_argument("--since", help="check · report: 이 파일(ctest 시작 표지)의 수정 시각 뒤에 쓴 보고만 본다(report 의 --against 폴더에는 걸지 않는다)")
+        parser.add_argument("--measured", type=Path, help="report: 볼 측정 폴더(없으면 프리셋의 Bin — 지난 실행의 보고가 남아 있으니 --since 를 함께 준다)")
+        parser.add_argument("--against", type=Path, help="report: 견줄 앞 측정 폴더")
+        parser.add_argument("--out", type=Path, help=f"report: 전체 표({REPORT_TABLE_NAME})를 쓸 폴더(없으면 이 작업 폴더의 {REPORT_FOLDER.as_posix()})")
         parser.add_argument("--profile", help="profile: 돌릴 사양 층(표의 _deviceProfiles 이름)")
         parser.add_argument("--all", action="store_true", help="fill: 채워진 예산도 모두 다시 잰다(기계 · 백엔드가 바뀌었을 때)")
         parser.add_argument("--runs", type=int, help="fill: 항목마다 돌릴 횟수(없으면 표의 _fillRuns)")
@@ -834,9 +957,43 @@ class LoadBudgetCommand(Command):
         if args.action == "fill":
             runs = args.runs or int(require_value(table, "_fillRuns", int, context.root / BUDGETS_PATH))
             return self._fill_budgets(table, tags, list_scenario, automation_dir, build_dir, context.root / BUDGETS_PATH, runs, args.all)
+        if args.action == "report":
+            since = read_marker_time(context.main_root / args.since) if args.since else 0.0
+            return self._write_report(table, list_scenario, args.measured or automation_dir.parent, since, args.against, (args.out or context.root / REPORT_FOLDER).resolve())
         if args.since is None:
             self.parser.error("check 는 --since 가 필요하다")
         return self._validate_budgets(table, tags, list_scenario, automation_dir, [item.name for item in read_ctest_items(build_dir, LOAD_LABEL_REGEX)], read_marker_time(context.main_root / args.since))
+
+    @staticmethod
+    def _write_report(table: Mapping[str, Any], list_scenario: Sequence[LoadScenario], folder: Path, since: float, against: Path | None, out: Path) -> int:
+        """측정 하나의 표, 또는 두 측정의 차이. 전부는 @p out 에 쓰고 화면에는 가장 긴 줄이나 허용 폭을 넘은 차이만 찍는다. 판정하지 않는다(늘 통과)."""
+        list_table, conditions, list_problem = _read_measured_folder(table, list_scenario, folder, since)
+        list_line = [f"# 부하 측정 {folder.as_posix()}", "", "시간은 ms, 할당 · 호출은 프레임당 수, 메모리는 MB(태그 합은 CPU · GPU 태그 최고치의 합, 상주는 프로세스 물리 메모리 최고치). 보고가 여럿이면 칸마다 중앙값이다."]
+        list_before: list[MeasureTable] | None = None
+        if against is None:
+            longest = sorted(list_table[0].rows.items(), key=lambda item: -item[1][1])[:MAX_SHOWN_ROWS]
+            list_shown = [f"프레임 p50 이 긴 줄 {len(longest)} / {len(list_table[0].rows)}", *format_measure_table(replace(list_table[0], columns=list_table[0].columns[:-1], rows=dict(longest)))]   # 상위 스코프 칸은 파일에만
+        else:
+            list_before, before_conditions, list_before_problem = _read_measured_folder(table, list_scenario, against, 0.0)
+            list_problem += list_before_problem
+            list_change = find_measure_changes(Limits(table), list_table, list_before)
+            list_line += ["", f"괄호는 {against.as_posix()} 와의 차이다. 아래 목록은 예산의 허용 폭(`_allowed`)을 넘은 것이다.", "", "```text", *_format_changes(list_change), "```"]
+            list_shown = [f"{against.as_posix()} → {folder.as_posix()}, 예산의 허용 폭을 넘은 차이", *_format_changes(list_change, MAX_SHOWN_ROWS)]
+            if conditions != before_conditions:   # 계측 판이 다르면 스코프 · 카운터의 뜻이 다를 수 있다
+                list_shown.append(f"경고: 잰 조건(빌드 · 플랫폼 · RHI · 계측 판)이 다르다: {sorted(before_conditions)} → {sorted(conditions)}")
+        missing = [f"{scenario.name} x{scale}" for scenario in list_scenario for scale in scenario.scales if (scenario.name, str(scale)) not in list_table[0].rows]
+        if missing:
+            list_shown.append(f"보고가 없는 줄 {len(missing)} 개")
+            list_line += ["", f"보고가 없는 줄 {len(missing)}: {', '.join(missing)}"]
+        for index, measure in enumerate(list_table):
+            list_line += ["", f"## {measure.title}", "", *format_measure_table(measure, list_before[index] if list_before else None)]
+        if list_problem:
+            list_shown.append(f"읽지 못한 보고 {len(list_problem)} 건")
+            list_line += ["", "## 읽지 못한 보고", "", *(f"- {problem.subject}: {problem.text}" for problem in list_problem)]
+        out.mkdir(parents=True, exist_ok=True)
+        (out / REPORT_TABLE_NAME).write_text("\n".join(list_line) + "\n", encoding="utf-8")
+        print("\n".join([*list_shown, f"전체: {(out / REPORT_TABLE_NAME).as_posix()}"]))
+        return ExitCode.PASSED
 
     @staticmethod
     def _fill_budgets(table: Mapping[str, Any], tags: Sequence[str], list_scenario: Sequence[LoadScenario], automation_dir: Path, build_dir: Path, table_path: Path,

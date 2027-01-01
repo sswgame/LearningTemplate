@@ -48,14 +48,14 @@ def _merge_json_dict(base: dict[str, Any], override: dict[str, Any]) -> dict[str
     return merged
 
 
-def load_toolchain_config() -> dict[str, Any] | None:
+def load_toolchain_config(project_root: Path | None = None) -> dict[str, Any] | None:
     """
-    개발 환경 툴체인 경로 캐시 파일(build/Environment/ToolchainConfig.json)을 읽어 반환합니다.
+    개발 환경 툴체인 경로 캐시 파일(build/Environment/ToolchainConfig.json)을 읽어 반환합니다. @p project_root 가 없으면 이 작업 폴더의 것이다(워크트리에는 없다).
 
     이 파일은 Environment 가 채우는 캐시라 처음 실행에는 없다 — 없으면 None 이다. 빈 사전으로 바꾸지 않는다:
     호출부의 `.get(키, 기본값)` 이 "캐시 없음" 을 조용히 삼키지 못하게 호출부가 None 을 직접 다룬다. 깨졌으면 멈춘다.
     """
-    config_file = get_project_root() / DIR_BUILD_ENV / FILE_TOOLCHAIN_CONFIG
+    config_file = (project_root or get_project_root()) / DIR_BUILD_ENV / FILE_TOOLCHAIN_CONFIG
     return read_optional_config(config_file)
 
 

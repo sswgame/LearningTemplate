@@ -45,6 +45,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 | `verify-history report` · `flaky` | 흔들림 · p95 추세(격리 근거), 흔들림 판정(끝 줄 `FLAKY=`) |
 | `scenario-bisect <체인> --rerun-failed --preset <프리셋>` | 진 체인 단계만 다시 |
 | `verify-history skip <단계> <sha>` | 단계 기록으로 건너뛸지 미리 본다 |
+| `build-time [--measured <커밋>] [--against <커밋>]` | 묶음 검증이 빌드마다 남긴 시간 요약을 커밋끼리 견준다(인자가 없으면 지금 로그와 앞 커밋) |
 | `preflight startup-check` · `shipping-check [--skip-build]` · `tidy --sha <sha>` · `periodic --sha <sha>` | 개발 Release App 기동(모듈 형식 등록까지, build 단계 · merge-branch 가 빌드하고 개발 셰이더를 구운 뒤 부른다) · 배포 기동 · 바뀐 파일 clang-tidy · 주기 검증을 따로 볼 때 |
 
 ## 보고
