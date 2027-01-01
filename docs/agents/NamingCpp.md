@@ -137,6 +137,21 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 스택 · 큐에 넣기 / 꺼내기(차례대로 꺼내거나 오래된 것부터 버리는 기록 포함) | `push` / `pop` | |
 | 나중에 불릴 것을 넘기기(짝으로 끝낸다) | `register` / `unregister` | `add*Handler`, `add*Observer`, `add*Listener` |
 | 순서 있는 열 끝에 잇기 | `append` | 글에 `add` |
+| 깃발 · 누적값을 읽고 내리기, 자원을 쓰기 | `consume` | 깃발에 `take` |
+| 큐 · 상자 · 표에서 꺼내 소유를 넘기기(비었으면 빈 값) | `take` | |
+| 나중에 다른 쪽이 처리할 일 맡기기(거절할 수 있으면 `tryEnqueue`) | `enqueue` | 동사 `queue` |
+| 광선 · 커서로 집기, 무작위 추첨, 장르 말(영웅 픽) | `pick` | |
+| 상태를 바꾸지 않고 판정하기 | `evaluate` | `decide`, `judge` |
+| 받은 요청에 프로토콜 답 보내기 | `respond` | `reply`, `answer` |
+| 기다리던 비동기 요청을 끝내고 완료 함수 부르기 | `complete` | `answer` |
+| 나중에 읽으려고 적어 두기 | `record` | `remember`, `note` |
+| 조건에 맞는 것을 목록에 모으기 | `collect` | 목록을 채우는 `find` · `gather` |
+| 에디터 패널 뷰 상태 한 벌, 현지화 글 수집, 채집 | `gather` | 목록 모으기 |
+| 적용하지 않은 보류분 버리기 | `discard` | `drop` |
+| 진행 중인 요청을 그만두고 알리기 | `cancel` | `drop` |
+| 바깥 API 가 만든 객체 없애기 | `destroy` | `drop` |
+| 상태를 쥔 채 내리기 / 되살리기 | `suspend` / `restore` | `stash` |
+| GPU · 다른 스레드가 다 쓴 뒤에 놓기 | `retire` | |
 
 - 개수 변수는 `xCount`, `countX()` 는 훑어서 세는 함수다.
 - 꼬리 `…Locked` 는 호출자가 잠금을 쥔 채 부르는 함수이고 선언에 `SW_REQUIRES_LOCK` 를 단다. 같은 계약에 `…Unlocked` 는 쓰지 않는다.
