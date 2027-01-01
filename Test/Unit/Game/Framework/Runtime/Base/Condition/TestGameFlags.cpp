@@ -44,10 +44,13 @@ namespace
         }
     };
 
-    /** @brief 상태 칸 전수 테스트의 견본입니다. 빈 플래그의 바이트는 수 칸뿐이라 뒤집으면 없는 항목을 읽어, 플래그 하나를 켠다. */
+    /** @brief 상태 칸 전수 테스트의 견본입니다. 빈 플래그의 바이트는 수 칸뿐이라 뒤집으면 없는 항목을 읽어, 플래그 하나를 켠다. 표마다 받는 범위가 달라 그 표의 범위로 선언한다. */
     void fillGameFlagsSample( void* pValue )
     {
-        static_cast<GameFlags*>( pValue )->setFlag( test::TestRunner::declareTestFlag( "Test.StateSample.Flag" ), 1 );
+        GameFlags&     flags = *static_cast<GameFlags*>( pValue );
+        const FlagName name  = flags.supportsScope( FlagScope::World ) ? test::TestRunner::declareTestFlag( "Test.StateSample.Flag" )
+                                                                       : test::TestRunner::declareTestFlag( "Test.StateSample.PartyFlag", FlagLifetime::Permanent, FlagScope::Party );
+        flags.setFlag( name, 1 );
     }
 
     SW_TEST_STATE_SAMPLE( GameFlags, "GameFlags", &fillGameFlagsSample );

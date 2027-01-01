@@ -124,7 +124,7 @@ namespace sw
             void writeNamedValue( const hashed_string& typeName, const void* pValue, const uint32 depth )
             {
                 const TypeInfo* const pType   = TypeRegistry::findBoundDevReflectType( typeName ); // 개발 전용 형식까지 답한다
-                const bool            bStruct = pType != nullptr && pType->_pValueOps == nullptr;
+                const bool            bStruct = pType != nullptr && pType->isStruct();
                 if ( bStruct == false )
                 {
                     _text += formatNamedValue( typeName, pValue );

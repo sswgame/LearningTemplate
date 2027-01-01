@@ -814,7 +814,7 @@ namespace sw
         XMLDocument         doc;
         const XMLNode       root = doc.appendRoot( "TileMap" );
         TileMapHeaderParams header;
-        header._name   = _name.empty() ? string( "Untitled" ) : _name;
+        header._name   = _name;
         header._width  = _width;
         header._height = _height;
         header._scene  = _scenePath;
