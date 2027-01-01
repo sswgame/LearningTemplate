@@ -15,7 +15,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -46,10 +46,10 @@ namespace sw
     {
         struct ObjectGameActionsInternal
         {
-            /** @brief 대상과 그 매니저입니다. 대상 칸이 없거나 지우는 중이면 false 입니다. */
+            /** @brief 대상과 그 매니저입니다. 오브젝트를 만들고 지우고 옮기는 일은 서버(와 혼자 하는 게임)만 한다. 대상 칸이 없거나 지우는 중이거나 클라이언트의 월드면 false 입니다. */
             static bool tryGetTarget( const ActionContext& context, GameObject*& pOutTarget, GameObjectManager*& pOutManager )
             {
-                pOutTarget  = context._world.find<ActionTargetContextKey>();
+                pOutTarget  = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
                 pOutManager = pOutTarget != nullptr ? pOutTarget->getMutableManager() : nullptr;
                 return pOutManager != nullptr && pOutTarget->isDestroyed() == false; // 되감기가 꺼 둔 것을 다시 바꾸지 않는다
             }

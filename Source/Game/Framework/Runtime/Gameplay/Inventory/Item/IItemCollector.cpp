@@ -14,9 +14,14 @@ namespace sw
     {
         if ( target.findInterface<IItemCollector>() != nullptr )
             return &target;
-        const GameObjectManager* pManager          = target.getManager();
-        const GameObject*        pControllerObject = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, target ) : nullptr;
-        return pControllerObject != nullptr && pControllerObject->findInterface<IItemCollector>() != nullptr ? pControllerObject : nullptr;
+        const GameObjectManager* pManager = target.getManager();
+        if ( pManager == nullptr )
+            return nullptr;
+        // 폰이면 쥔 조종자, 조종자(퀘스트 보상 · 보관함의 주인)면 쥔 폰을 본다
+        const GameObject* pOther = PawnComponent::findControllerObject( *pManager, target );
+        if ( pOther == nullptr )
+            pOther = PawnComponent::findPawnObject( target );
+        return pOther != nullptr && pOther->findInterface<IItemCollector>() != nullptr ? pOther : nullptr;
     }
 
     IItemCollector* IItemCollector::findForTarget( const GameObject& target )
@@ -35,5 +40,10 @@ namespace sw
     ItemGrantResult IItemCollector::addStackToBag( Inventory* pBag, const InventorySlot& stack )
     {
         return pBag != nullptr && pBag->addStack( stack ) ? ItemGrantResult::Granted : ItemGrantResult::NoRoom;
+    }
+
+    ItemGrantResult IItemCollector::addStacksToBag( Inventory* pBag, const vector<InventorySlot>& listStack )
+    {
+        return pBag != nullptr && pBag->addStacks( listStack ) ? ItemGrantResult::Granted : ItemGrantResult::NoRoom;
     }
 } // namespace sw

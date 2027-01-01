@@ -11,8 +11,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -79,7 +79,7 @@ namespace sw
         {
             static CharacterGrowthComponent* findTarget( const ActionContext& context )
             {
-                GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
+                GameObject* const pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
                 return pTarget != nullptr ? pTarget->getComponent<CharacterGrowthComponent>() : nullptr;
             }
 

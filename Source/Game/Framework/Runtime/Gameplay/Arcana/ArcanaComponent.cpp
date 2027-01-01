@@ -14,7 +14,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -71,7 +71,7 @@ namespace sw
             template <typename Run>
             static ActionResult runOnBag( ActionContext& context, const Run& run )
             {
-                GameObject* const         pTarget = context._world.find<ActionTargetContextKey>();
+                GameObject* const         pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
                 ArcanaComponent* const    pArcana = pTarget != nullptr ? pTarget->getComponent<ArcanaComponent>() : nullptr;
                 InventoryComponent* const pBag    = pTarget != nullptr ? InventoryComponent::findForUser( *pTarget ) : nullptr;
                 const bool                bReady  = pArcana != nullptr && pBag != nullptr && pBag->isOpen();

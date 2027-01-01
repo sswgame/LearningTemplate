@@ -5,6 +5,7 @@
 #include "Core/Math/SecureRandom.h"
 
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -13,7 +14,17 @@ namespace sw
 {
     WorldSeed WorldSeed::makeForWorld( const Component& component, uint32 fixedSeed )
     {
-        const SceneNetContext* const pLink = SceneNetContextSubsystem::findBoundFor( component );
+        return makeForLink( SceneNetContextSubsystem::findBoundFor( component ), fixedSeed );
+    }
+
+    WorldSeed WorldSeed::makeForWorld( const GameObjectManager& manager, uint32 fixedSeed )
+    {
+        const SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
+        return makeForLink( link.isBound() ? &link.get() : nullptr, fixedSeed );
+    }
+
+    WorldSeed WorldSeed::makeForLink( const SceneNetContext* pLink, uint32 fixedSeed )
+    {
         if ( pLink == nullptr || pLink->_role != NetPeerRole::Server )
             return WorldSeed{ fixedSeed };
         const uint32 drawn = static_cast<uint32>( SecureRandom::nextUint64() ); // 운영체제 난수

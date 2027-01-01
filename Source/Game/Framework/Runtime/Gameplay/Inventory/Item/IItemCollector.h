@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -13,6 +14,7 @@ namespace sw
 {
     class GameObject;
     class Inventory;
+    class ItemCatalog;
     struct InventorySlot;
 
     /** @brief `IItemCollector::receiveItem` 의 결과입니다. 넣거나 하나도 넣지 않는다(일부만 넣지 않는다). */
@@ -50,9 +52,14 @@ namespace sw
         [[nodiscard]] virtual int32 countItem( const hashed_string& item ) const = 0;
         /** @brief 가방에서 @p item × @p count 를 씁니다. 모자라면 아무것도 쓰지 않고 false 입니다. */
         [[nodiscard]] virtual bool consumeItem( const hashed_string& item, int32 count ) = 0;
+        /** @brief 조각 여럿을 모두 넣거나 하나도 넣지 않습니다(전리품 한 번처럼 여럿을 함께 주는 쪽 — `Inventory::addStacks`). */
+        [[nodiscard]] virtual ItemGrantResult receiveStacks( const vector<InventorySlot>& listStack ) = 0;
+        /** @brief 가방이 쓰는 아이템 카탈로그입니다. 가방이 열리기 전이면 nullptr 입니다. 데이터가 적은 id 를 주기 전에 오타인지 봅니다. */
+        [[nodiscard]] virtual const ItemCatalog* findItemCatalog() const = 0;
 
         /**
          * @brief @p target 이 받을 가방의 주인 오브젝트입니다. @p target 자신이 계약을 내보내면 그것, 아니면 @p target 의 폰을 쥔 조종자 오브젝트입니다(가방은 조종자 쪽 — 언리얼 PlayerState 자리).
+         *        @p target 이 조종자면 쥔 폰의 가방입니다(조종자에 둔 퀘스트 일지의 보상 · 보관함).
          * @return 없으면 nullptr 입니다. 다른 오브젝트를 읽으므로 게임 스레드(틱 밖)에서 부릅니다.
          */
         [[nodiscard]] static const GameObject* findBagObject( const GameObject& target );
@@ -63,11 +70,13 @@ namespace sw
         [[nodiscard]] static ItemGrantResult addItemToBag( Inventory* pBag, const hashed_string& item, int32 count );
         /** @brief 가방 주인 포트의 `receiveStack` 몸통입니다. 가방이 없으면 자리가 없다. */
         [[nodiscard]] static ItemGrantResult addStackToBag( Inventory* pBag, const InventorySlot& stack );
+        /** @brief 가방 주인 포트의 `receiveStacks` 몸통입니다. 가방이 없으면 자리가 없다. */
+        [[nodiscard]] static ItemGrantResult addStacksToBag( Inventory* pBag, const vector<InventorySlot>& listStack );
     };
 
     /**
      * @brief 주인 @p TOwner 의 같은 이름 공개 함수로 아이템 받기 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IItemCollector )` 를 붙인
-     *        `ItemReceiverPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다). 주인의 앞 두 함수는 `addItemToBag` · `addStackToBag` 로 가방에 넣는다.
+     *        `ItemReceiverPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다). 주인의 받기 함수는 `addItemToBag` · `addStackToBag` · `addStacksToBag` 로 가방에 넣는다.
      */
     template <typename TOwner>
     struct ItemReceiverPort final : IItemCollector
@@ -77,11 +86,13 @@ namespace sw
         {
         }
 
-        [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) override { return _owner->receiveItem( item, count ); }
-        [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) override { return _owner->receiveStack( stack ); }
-        [[nodiscard]] bool            removeStack( const InventorySlot& stack ) override { return _owner->removeStack( stack ); }
-        [[nodiscard]] int32           countItem( const hashed_string& item ) const override { return _owner->countItem( item ); }
-        [[nodiscard]] bool            consumeItem( const hashed_string& item, int32 count ) override { return _owner->consumeItem( item, count ); }
+        [[nodiscard]] ItemGrantResult    receiveItem( const hashed_string& item, int32 count ) override { return _owner->receiveItem( item, count ); }
+        [[nodiscard]] ItemGrantResult    receiveStack( const InventorySlot& stack ) override { return _owner->receiveStack( stack ); }
+        [[nodiscard]] bool               removeStack( const InventorySlot& stack ) override { return _owner->removeStack( stack ); }
+        [[nodiscard]] int32              countItem( const hashed_string& item ) const override { return _owner->countItem( item ); }
+        [[nodiscard]] bool               consumeItem( const hashed_string& item, int32 count ) override { return _owner->consumeItem( item, count ); }
+        [[nodiscard]] ItemGrantResult    receiveStacks( const vector<InventorySlot>& listStack ) override { return _owner->receiveStacks( listStack ); }
+        [[nodiscard]] const ItemCatalog* findItemCatalog() const override { return _owner->findItemCatalog(); }
 
     private:
         InterfacePortOwner<TOwner> _owner;

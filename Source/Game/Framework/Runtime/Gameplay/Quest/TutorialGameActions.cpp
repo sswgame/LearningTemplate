@@ -8,8 +8,8 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/LocalPlayerNotificationUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -42,7 +42,7 @@ namespace sw
          */
         ActionResult runTutorialHint( ActionContext& context, const TutorialHintActionParams& params )
         {
-            const GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
+            const GameObject* const pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Local );
             if ( params._text.empty() || pTarget == nullptr )
                 return ActionResult::Failed;
             const UserSettingsSubsystem* pSettings = GameInstanceSubsystem::findSubsystem<UserSettingsSubsystem>();

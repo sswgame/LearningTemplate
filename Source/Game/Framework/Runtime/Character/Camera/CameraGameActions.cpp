@@ -8,7 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -46,7 +46,7 @@ namespace sw
         template <typename TApply>
         ActionResult applyToViewDirectors( const ActionContext& context, TApply apply )
         {
-            const GameObject* const        pTarget  = context._world.find<ActionTargetContextKey>();
+            const GameObject* const        pTarget  = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Local );
             const GameObjectManager* const pManager = pTarget != nullptr ? pTarget->getManager() : nullptr;
             if ( pManager == nullptr )
                 return ActionResult::Failed;

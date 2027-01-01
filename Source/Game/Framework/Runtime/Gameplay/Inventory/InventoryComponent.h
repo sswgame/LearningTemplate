@@ -106,6 +106,10 @@ namespace sw
         [[nodiscard]] bool removeStack( const InventorySlot& stack ) { return _inventory.has_value() && _inventory->removeStack( stack ); }
         /** @brief `IItemCollector` 포트의 몸통입니다 — @p item 을 @p count 개 씁니다. 열리기 전이거나 모자라면 아무것도 쓰지 않고 false 입니다. */
         [[nodiscard]] bool consumeItem( const hashed_string& item, int32 count ) { return _inventory.has_value() && _inventory->consumeItem( item, count ); }
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 조각 여럿을 모두 넣거나 하나도 넣지 않습니다. */
+        [[nodiscard]] ItemGrantResult receiveStacks( const vector<InventorySlot>& listStack ) { return IItemCollector::addStacksToBag( _inventory.findValue(), listStack ); }
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 가방의 아이템 카탈로그입니다. 열리기 전이면 nullptr 입니다. */
+        [[nodiscard]] const ItemCatalog* findItemCatalog() const { return _inventory.has_value() ? &_inventory->getCatalog() : nullptr; }
 
     private:
         /** @brief 가방을 지금 판의 카탈로그에 다시 묶습니다. */

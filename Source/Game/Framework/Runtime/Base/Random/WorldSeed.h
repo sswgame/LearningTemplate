@@ -11,6 +11,8 @@
 namespace sw
 {
     class Component;
+    class GameObjectManager;
+    struct SceneNetContext;
 
     /**
      * @class WorldSeed
@@ -25,12 +27,17 @@ namespace sw
     public:
         /** @brief @p component 가 사는 월드의 씨앗입니다(서버면 운영체제 난수, 아니면 @p fixedSeed). */
         [[nodiscard]] static WorldSeed makeForWorld( const Component& component, uint32 fixedSeed );
+        /** @brief 컴포넌트 없이 월드만 아는 쪽(게임 동작)의 `makeForWorld` 입니다. */
+        [[nodiscard]] static WorldSeed makeForWorld( const GameObjectManager& manager, uint32 fixedSeed );
         /** @brief 정해진 씨앗입니다(결정적 시뮬레이션). */
         [[nodiscard]] static WorldSeed makeFixed( uint32 seed ) { return WorldSeed{ seed }; }
 
         uint32 getValue() const { return _value; }
 
     private:
+        /** @brief 두 `makeForWorld` 의 몸통입니다. @p pLink 는 그 월드의 올라 있는 넷 링크이고 없으면 nullptr 입니다. */
+        [[nodiscard]] static WorldSeed makeForLink( const SceneNetContext* pLink, uint32 fixedSeed );
+
         explicit WorldSeed( uint32 value )
             : _value{ value }
         {

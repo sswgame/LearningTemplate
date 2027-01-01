@@ -28,6 +28,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
@@ -220,7 +221,7 @@ namespace sw
         if ( pPlayer != nullptr )
         {
             PlayerConditions::fillForActions( *pPlayer, pManager, world );
-            world.set<ActionTargetContextKey>( pPlayer ); // 대화의 동작(`ability.*` · `spell.*`)은 듣는 이에게 한다
+            GameplayAuthorityInfo::setActionTarget( world, pPlayer ); // 대화의 동작(`ability.*` · `spell.*`)은 듣는 이에게 한다
         }
         else
         {

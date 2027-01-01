@@ -6,6 +6,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/IWantedLevelSource.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationCatalog.h"
@@ -66,12 +67,29 @@ SW_TEST_CASE( PlayerConditionsTest, ActRaisesTierOncePerDay )
 
     GameplayContext world;
     PlayerConditions::fillForActions( *pPlayer, &manager, world );
+    GameplayAuthorityInfo::setActionTarget( world, pPlayer );
     SW_EXPECT_FALSE( evaluate( "reputationTier(elder) >= 1", world ) );
     SW_EXPECT_TRUE( invoke( "reputation.act(elder, talk)", world ) == ActionResult::Succeeded );
     SW_EXPECT_TRUE( invoke( "reputation.act(elder, talk)", world ) == ActionResult::Failed ); // 하루 한 번
     SW_EXPECT_TRUE( evaluate( "reputationTier(elder) >= 1", world ) );
     SW_EXPECT_TRUE( invoke( "reputation.add(elder, -5)", world ) == ActionResult::Succeeded ); // 하락
     SW_EXPECT_FALSE( evaluate( "reputationTier(elder) >= 1", world ) );
+}
+
+/** @brief [PlayerConditionsTest] 볼륨의 진입 동작처럼 대상 칸만 있는 문맥에서도 평판 동작은 대상의 평판을 바꾼다 */
+SW_TEST_CASE( PlayerConditionsTest, ReputationActionsNeedOnlyTheTarget )
+{
+    ReputationCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTierXML, "PlayerConditionsTest" ) );
+    GameObjectManager    manager;
+    GameObject*          pPlayer     = manager.createGameObject( hashed_string( "Player" ) );
+    ReputationComponent* pReputation = pPlayer->addComponent<ReputationComponent>();
+    SW_REQUIRE_TRUE( pReputation->initialize( catalog ) == GameStateInitResult::Fresh );
+
+    GameplayContext world;
+    GameplayAuthorityInfo::setActionTarget( world, pPlayer );
+    SW_EXPECT_TRUE( invoke( "reputation.add(elder, 7)", world ) == ActionResult::Succeeded );
+    SW_EXPECT_EQUAL( 7, pReputation->requireReputation().getValue( hashed_string( "elder" ) ) );
 }
 
 /** @brief [PlayerConditionsTest] 평판이 없는 문맥에서 단계 조건은 거짓이고 동작은 실패한다 */

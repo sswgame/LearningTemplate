@@ -17,9 +17,9 @@
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
-#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickCueEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
@@ -65,6 +65,11 @@ namespace sw
         if ( _restore.isOpen() == false )
             return;
         bindActionContext( *_questLog, findManager(), &getOwner() );
+        if ( _questLog->getHeldItems().isEmpty() == false )
+        {
+            context.deferPostTickOnComponent( *this, []( QuestLogComponent& self )
+            { self.deliverHeldItems(); } );
+        }
         // 실패 동작은 남의 오브젝트(플래그 · 평판)를 쓰므로 제한을 넘긴 것이 있을 때만 틱 뒤로 미룬다
         if ( _questLog->advanceTime( context.getDeltaTime().count() ) )
         {
@@ -77,15 +82,38 @@ namespace sw
     {
         GameplayContext world;
         GameConditions::fillWritableFlags( pManager, pPlayer, world );
-        world.set<PlayerWorldContextKey>( GameStateComponent::findOpen( pManager ) );
-        ReputationComponent* const pReputation = pPlayer != nullptr ? pPlayer->getComponent<ReputationComponent>() : nullptr;
+        const ReputationComponent* const pReputation = pPlayer != nullptr ? pPlayer->getComponent<ReputationComponent>() : nullptr;
         if ( pReputation != nullptr && pReputation->isOpen() )
-        {
             world.set<ReputationContextKey>( &pReputation->requireReputation() );
-            world.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
-        }
+        // 보상 동작(`item.give` · `reputation.add` · `quest.start` 등)은 일지 주인에게 한다. 틱에서도 부르므로 `getMutableManager`(틱 안 단언)를 지나지 않고,
+        // 대상을 바꾸는 일은 보상을 부를 때(틱 밖 · 틱 뒤)다.
+        GameplayAuthorityInfo::setActionTarget( world, const_cast<GameObject*>( pPlayer ) );
         log.setActionContext( world );
         log.setDecidesRewards( pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) );
+    }
+
+    void QuestLogComponent::deliverHeldItems()
+    {
+        const GameObjectManager* const pManager = findManager();
+        const bool                     bServer  = pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
+        IItemCollector* const          pBag     = bServer ? IItemCollector::findForTarget( getOwner() ) : nullptr;
+        if ( pBag == nullptr )
+            return;
+        ItemStackList& held = requireQuestLog().getHeldItems();
+        for ( const ItemStack& item : vector<ItemStack>( held.getItems() ) ) // 빼면서 도므로 사본을 돈다
+        {
+            const hashed_string itemID = item._item.key();
+            if ( pBag->receiveItem( itemID, item._count ) == ItemGrantResult::Granted )
+            {
+                (void)held.removeItem( itemID, item._count );
+                continue;
+            }
+            // 통째로는 안 들어가면 들어가는 만큼 하나씩 넣는다(가방보다 큰 묶음이 영영 남지 않게)
+            while ( held.hasItem( itemID ) && pBag->receiveItem( itemID, 1 ) == ItemGrantResult::Granted )
+            {
+                (void)held.removeItem( itemID, 1 );
+            }
+        }
     }
 
     void QuestLogComponent::relinkCatalog()

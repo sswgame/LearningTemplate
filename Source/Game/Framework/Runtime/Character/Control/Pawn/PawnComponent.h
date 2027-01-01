@@ -162,6 +162,8 @@ namespace sw
          * @details 조종자 쪽 상태(플레이어 상태 · 가방 · 지갑)를 폰에서 찾는 길은 이것 하나다(언리얼 `APawn::GetController` → 그 `PlayerState`).
          */
         [[nodiscard]] static GameObject* findControllerObject( const GameObjectManager& manager, const GameObject& pawnObject );
+        /** @brief @p controllerObject 의 조종자가 쥔 폰의 오브젝트입니다(`findControllerObject` 의 반대). 조종자나 폰이 없으면 nullptr 입니다. */
+        [[nodiscard]] static GameObject* findPawnObject( const GameObject& controllerObject );
         /** @brief 조종 회전에 더할 것(반동, 피격 흔들림)을 쌓습니다. 조종자가 다음 틱의 조종 회전에 넣습니다. 틱 안에서 여러 컴포넌트가 불러도 됩니다(원자적 합). */
         void addControlRotationOffset( float32 deltaYaw, float32 deltaPitch );
         /**

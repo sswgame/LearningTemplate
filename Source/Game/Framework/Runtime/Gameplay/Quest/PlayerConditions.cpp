@@ -11,8 +11,11 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Law/IWantedLevelSource.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
@@ -47,9 +50,33 @@ namespace sw
         hashed_string _activity{};
     };
 
+    /** @brief `questActive(quest)` · `questActive(quest, step)` 의 칸입니다. */
+    REFLECT()
+    struct QuestActiveConditionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Quest id" )
+        hashed_string _quest{};
+        PROPERTY( Tooltip = "Stage id the quest must be in; empty means any stage" )
+        hashed_string _step{};
+    };
+
+    /** @brief `hasItem(item)` · `hasItem(item, count)` 의 칸입니다. */
+    REFLECT()
+    struct HasItemConditionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Item id" )
+        hashed_string _item{};
+        PROPERTY( Min = 1, Tooltip = "Count the bag must hold at least" )
+        int32 _count{ 1 };
+    };
+
     namespace
     {
-        /** @brief 조건 `questDone` 이 읽는 그 플레이어의 일지입니다. */
+        /** @brief 조건 `questDone` · `questActive` 가 읽는 그 플레이어의 일지입니다. */
         struct PlayerQuestContextKey
         {
             using Type                      = const QuestLog;
@@ -89,6 +116,32 @@ namespace sw
                 return pLog != nullptr && pLog->getStatus( args._name ) == QuestStatus::Completed;
             }
 
+            static bool isQuestActive( const GameplayContext& context, const QuestActiveConditionParams& args )
+            {
+                const QuestLog* const      pLog      = context.find<PlayerQuestContextKey>();
+                const QuestProgress* const pProgress = pLog != nullptr ? pLog->findProgress( args._quest ) : nullptr;
+                if ( pProgress == nullptr || pProgress->_status != QuestStatus::Active )
+                    return false;
+                return args._step.empty() || pProgress->_stageID == args._step;
+            }
+
+            static bool hasItem( const GameplayContext& context, const HasItemConditionParams& args )
+            {
+                const IItemCollector* const pBag = context.find<PlayerBagContextKey>();
+                return pBag != nullptr && pBag->countItem( args._item ) >= args._count;
+            }
+
+            /** @brief @p user 의 @p TComponent 이고, 없으면 그 폰을 쥔 조종자의 것입니다(동작의 주는 곳 — `IItemCollector::findForTarget` — 과 같은 길). */
+            template <typename TComponent>
+            static TComponent* findUserComponent( const GameObject& user, const GameObjectManager* pManager )
+            {
+                TComponent* const pOwn = user.getComponent<TComponent>();
+                if ( pOwn != nullptr || pManager == nullptr )
+                    return pOwn;
+                const GameObject* const pController = PawnComponent::findControllerObject( *pManager, user );
+                return pController != nullptr ? pController->getComponent<TComponent>() : nullptr;
+            }
+
             /** @brief 지갑의 통화(`WalletComponent::getCurrency`) 잔액입니다. */
             static float64 computeMoney( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
@@ -103,10 +156,17 @@ namespace sw
                 return level.has_value() ? static_cast<float64>( *level ) : kUnknown;
             }
 
+            /** @brief 동작이 바꿀 평판입니다(대상이나 그 조종자의 것). 평판도 플래그처럼 서버(와 혼자 하는 게임)가 정한다. */
+            static ReputationState* findServerReputation( const GameObject* pTarget )
+            {
+                ReputationComponent* const pReputation = pTarget != nullptr ? findUserComponent<ReputationComponent>( *pTarget, pTarget->getManager() ) : nullptr;
+                return pReputation != nullptr && pReputation->isOpen() ? &pReputation->requireReputation() : nullptr;
+            }
+
             /** @brief 퀘스트 결과처럼 횟수 제한 없이 그대로 더하고 뺍니다. */
             static ActionResult runReputationAdd( ActionContext& context, const ReputationAddActionParams& params )
             {
-                ReputationState* const pReputation = context._world.find<ReputationWriteContextKey>();
+                ReputationState* const pReputation = findServerReputation( GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server ) );
                 if ( pReputation == nullptr )
                     return ActionResult::Failed;
                 (void)pReputation->changeValue( params._faction.key(), params._amount );
@@ -116,10 +176,11 @@ namespace sw
             /** @brief 데이터의 활동 한 번입니다(하루 · 주 횟수와 하루 상한을 지난다). 대화 선택처럼 반복할 수 있는 행동이 씁니다. */
             static ActionResult runReputationAct( ActionContext& context, const ReputationActActionParams& params )
             {
-                ReputationState* const pReputation = context._world.find<ReputationWriteContextKey>();
+                const GameObject* const pTarget     = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
+                ReputationState* const  pReputation = findServerReputation( pTarget );
                 if ( pReputation == nullptr )
                     return ActionResult::Failed;
-                const GameStateComponent* const pWorld = context._world.find<PlayerWorldContextKey>();
+                const GameStateComponent* const pWorld = GameStateComponent::findOpen( pTarget->getManager() );
                 const int32                     day    = pWorld != nullptr ? pWorld->getClock().getDay() : 0; // 달력이 없는 씬은 날이 넘어가지 않는다
                 return pReputation->perform( params._faction.key(), params._activity, day ) == BondResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
             }
@@ -128,6 +189,8 @@ namespace sw
         SW_CONDITION( reputation, ConditionNameParams, &PlayerConditionsInternal::readReputation );
         SW_CONDITION( reputationTier, ConditionNameParams, &PlayerConditionsInternal::readReputationTier );
         SW_CONDITION( questDone, ConditionNameParams, &PlayerConditionsInternal::isQuestDone );
+        SW_CONDITION( questActive, QuestActiveConditionParams, &PlayerConditionsInternal::isQuestActive );
+        SW_CONDITION( hasItem, HasItemConditionParams, &PlayerConditionsInternal::hasItem );
         SW_CONDITION( money, EmptyParams, &PlayerConditionsInternal::computeMoney );
         SW_CONDITION( wanted, EmptyParams, &PlayerConditionsInternal::computeWanted );
 
@@ -138,18 +201,18 @@ namespace sw
     void PlayerConditions::fill( const GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext )
     {
         GameConditions::fillFlags( pManager, &player, outContext );
-        const GameStateComponent* const pWorld = GameStateComponent::findOpen( pManager );
-        if ( pWorld != nullptr )
-            outContext.set<PlayerWorldContextKey>( pWorld );
-        const ReputationComponent* pReputation = player.getComponent<ReputationComponent>();
+        const ReputationComponent* pReputation = PlayerConditionsInternal::findUserComponent<ReputationComponent>( player, pManager );
         if ( pReputation != nullptr && pReputation->isOpen() )
             outContext.set<ReputationContextKey>( &pReputation->requireReputation() );
-        const QuestLogComponent* pQuestLog = player.getComponent<QuestLogComponent>();
+        const QuestLogComponent* pQuestLog = findQuestLog( player, pManager );
         if ( pQuestLog != nullptr && pQuestLog->isOpen() )
             outContext.set<PlayerQuestContextKey>( &pQuestLog->requireQuestLog() );
-        const WalletComponent* pWallet = player.getComponent<WalletComponent>();
+        const WalletComponent* pWallet = WalletComponent::findForObject( pManager, player );
         if ( pWallet != nullptr )
             outContext.set<WalletContextKey>( pWallet );
+        const IItemCollector* const pBag = IItemCollector::findForTarget( player );
+        if ( pBag != nullptr )
+            outContext.set<PlayerBagContextKey>( pBag );
         const IWantedLevelSource* pWanted = IWantedLevelSource::findInScene( pManager );
         if ( pWanted != nullptr )
             outContext.set<WantedLevelContextKey>( pWanted );
@@ -159,9 +222,11 @@ namespace sw
     {
         fill( player, pManager, outContext );
         GameConditions::fillWritableFlags( pManager, &player, outContext );
-        ReputationComponent* const pReputation = player.getComponent<ReputationComponent>();
-        if ( pReputation != nullptr && pReputation->isOpen() )
-            outContext.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
+    }
+
+    QuestLogComponent* PlayerConditions::findQuestLog( const GameObject& user, const GameObjectManager* pManager )
+    {
+        return PlayerConditionsInternal::findUserComponent<QuestLogComponent>( user, pManager );
     }
 
     bool PlayerConditions::compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall )
@@ -183,7 +248,7 @@ namespace sw
         const ActionSource source{ hashed_string( player.getName().c_str() ), player.getHandle() };
         ActionContext      actionContext;
         fillForActions( player, pManager, actionContext._world );
-        actionContext._world.set<ActionTargetContextKey>( &player );
+        GameplayAuthorityInfo::setActionTarget( actionContext._world, &player );
         actionContext._world.set<ActionSourceContextKey>( &source );
         actionContext._pOwner = &player;
         for ( const GameActionCall& call : listCall )

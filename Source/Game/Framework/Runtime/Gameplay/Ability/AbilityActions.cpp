@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
@@ -85,7 +86,7 @@ namespace sw
             /** @brief 대상의 어빌리티 컴포넌트입니다. 대상 칸이 없거나 컴포넌트가 없으면 nullptr 입니다(동작은 실패다). */
             static AbilitySystemComponent* findTargetAbility( const ActionContext& context )
             {
-                GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
+                GameObject* const pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
                 return pTarget != nullptr ? pTarget->getComponent<AbilitySystemComponent>() : nullptr;
             }
 

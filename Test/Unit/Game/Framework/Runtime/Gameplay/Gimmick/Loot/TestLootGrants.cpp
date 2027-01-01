@@ -61,6 +61,8 @@ namespace sw
         [[nodiscard]] bool            removeStack( const InventorySlot& /*stack*/ ) { return false; }
         int32                         countItem( const hashed_string& item ) const { return item == _lastItem ? _received : 0; }
         [[nodiscard]] bool            consumeItem( const hashed_string& /*item*/, int32 /*count*/ ) { return false; }
+        [[nodiscard]] ItemGrantResult receiveStacks( const vector<InventorySlot>& /*listStack*/ ) { return ItemGrantResult::NoRoom; }
+        [[nodiscard]] const ItemCatalog* findItemCatalog() const { return nullptr; }
     };
 } // namespace sw
 
