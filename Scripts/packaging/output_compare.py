@@ -18,9 +18,10 @@ import re
 import shutil
 import struct
 import sys
+import xml.etree.ElementTree as ElementTree
 import zlib
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import zip_longest
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
@@ -28,7 +29,7 @@ from typing import Callable, Iterable, Sequence
 from assets.asset_guid import make_source_disk_path
 from assets.pack_files import BUILD_RECORD_FILE_NAME, PACK_FOLDER_NAME, PackHeader, PackIndexError, read_pack_header
 from common.app_run import flag, make_shader_warm_arguments, option, variable
-from common.git import list_tree_changes, read_head_commit
+from common.git import list_tracked_files, list_tree_changes, read_head_commit
 from common.host_platform import executable_name
 from common.key_tables import StateLayoutKey
 from common.project_constants import DIR_AUTOMATION, ENV_SW_USER_DATA_ROOT, RELEASE_PRESET
@@ -58,6 +59,10 @@ LIST_SAVE_SCENARIO = (
     "dev/game/automation/velmora/velmora_replay_round_trip.scenario.xml",
     "dev/game/automation/wild_west/wild_west_autosave.scenario.xml",
 )
+#: 시나리오가 덮지 않는 모드의 상태 코덱은 미니게임마다 첫 씬부터 기록한 리플레이의 키 스냅숏이 덮는다.
+MINIGAME_CATALOG_SUFFIX = ".minigames.xml"
+MINIGAME_RECORD_TICKS = 60     # 키 간격 하나 — 첫 키와 그 뒤의 틱 해시가 담긴다
+MINIGAME_SECONDS = 300.0       # 기록이 시작되지 않아 끝나지 않는 실행을 끊는 안전판
 SAVE_SUFFIX = frozenset({".swreplay", ".swls", ".plot", ".appearance"})
 SHOWN_PER_GROUP = 5   # 묶음마다 보일 차이 수(`--all` 이면 모두)
 REFLECTED_TYPE_LIST = re.compile(r"Intermediate[\\/]Reflection[\\/]([^ :|\r\n]*)[\\/]ReflectedTypes\.list")
@@ -394,6 +399,13 @@ def compare_captures(old_root: Path, new_root: Path, renames: RenameTable) -> Co
     return CompareResult(len(map_old.keys() | map_new.keys()), differences, moved_pack_count)
 
 
+def exclude_unstable(result: CompareResult, old_root: Path, repeat_root: Path, renames: RenameTable) -> tuple[CompareResult, list[str]]:
+    """옛 커밋을 두 번 뜬 @p old_root · @p repeat_root 사이에서도 다른 항목을 @p result 에서 뺀다. (남은 결과, 뺀 이름)."""
+    unstable = {(row.group, renames.rename(row.name)) for row in compare_captures(old_root, repeat_root, RenameTable()).differences}
+    kept = [row for row in result.differences if (row.group, row.name) not in unstable]
+    return replace(result, differences=kept), sorted(f"{group}/{name}" for group, name in unstable)
+
+
 def _print_result(result: CompareResult, show_all: bool) -> None:
     map_group: dict[tuple[str, str], list[Difference]] = {}
     for difference in result.differences:
@@ -421,15 +433,16 @@ class OutputCapture:
         self.bin_dir = get_bin_dir(preset, root)
         self.automation_dir = self.bin_dir / DIR_AUTOMATION
         self.out = out
+        self.list_failed_minigame: list[str] = []
 
-    def run_app(self, name: str, *arguments: str, environment: dict[str, str] | None = None) -> None:
-        """App 을 한 번 돌린다. 0 으로 끝나지 않으면 멈춘다."""
+    def run_app(self, name: str, *arguments: str, environment: dict[str, str] | None = None, timeout_seconds: float | None = None) -> None:
+        """App 을 한 번 돌린다. 0 으로 끝나지 않으면 `CommandError`."""
         print(f"{TAG} {name}", flush=True)
         logs = self.out / LOGS_FOLDER
         command = [self.bin_dir / executable_name("App"), *arguments, option("log-file", (logs / f"{name}.log").as_posix())]
-        result = run_process(command, cwd=self.bin_dir, environment=environment, log=logs / f"{name}.out.txt")
+        result = run_process(command, cwd=self.bin_dir, environment=environment, log=logs / f"{name}.out.txt", timeout_seconds=timeout_seconds)
         if not result.succeeded:
-            raise CommandError(f"App 이 {name} 에서 졌다(종료 코드 {result.return_code}) — {logs / name}.log")
+            raise CommandError(f"App 이 {name} 에서 졌다({'시한 초과' if result.timed_out else f'종료 코드 {result.return_code}'}) — {logs / name}.log")
 
     def write_layouts(self) -> None:
         """생성된 배치 글과 App 이 쓰는 상태 배치. 지금 빌드 그래프에 있는 모듈의 글만 모은다 — 중간 폴더에는 없어진 모듈의 옛 글이 남는다."""
@@ -460,6 +473,18 @@ class OutputCapture:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, target)
 
+    def write_minigame_replays(self, names: Iterable[str]) -> None:
+        """미니게임마다 첫 씬부터 `MINIGAME_RECORD_TICKS` 틱을 기록한다. 기록하지 못한 미니게임(기록 중에 씬을 바꾸는 것 등)은 이름을 남기고 잇는다 — 견줄 때 두 쪽에 모두 없으면 차이가 아니다."""
+        for name in names:
+            path = self.out / SAVES_FOLDER / "minigames" / f"{name}.swreplay"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                self.run_app(f"minigame_{name}", variable("gv_firstMinigame", name), variable("gv_hubAutoPlay", 0), variable("gv_fixedFrameDelta", 1 / 60), option("replayRecord", path.as_posix()),
+                             option("replayRecordTicks", MINIGAME_RECORD_TICKS), flag("dx12"), flag("unattended"), timeout_seconds=MINIGAME_SECONDS)
+            except CommandError as error:
+                print(f"{TAG} {error}", flush=True)
+                self.list_failed_minigame.append(name)
+
     def _list_scenario_files(self) -> set[Path]:
         """시나리오 산출물 폴더(`<Automation>/<시나리오>/<pid>/`)의 저장 파일. 지금 없는 pid 의 폴더만 새로 생긴다."""
         return {path for path in self.automation_dir.glob("*/*/*") if path.suffix in SAVE_SUFFIX and path.relative_to(self.automation_dir).parts[0] not in ("Runs", "UserData")}
@@ -471,12 +496,22 @@ class OutputCapture:
                      option("ddc-dir", ddc.as_posix()), flag("dx12"), flag("unattended"))
         shutil.rmtree(ddc)
 
-    def run(self) -> None:
+    def run(self, minigames: Iterable[str]) -> None:
         # 짧은 것부터 — 지면 굽기 전에 안다
         self.write_layouts()
         self.run_app("ShaderWarm", *make_shader_warm_arguments())
         self.write_saves()
+        self.write_minigame_replays(minigames)
         self.cook()
+
+
+def _read_minigame_names(root: Path) -> list[str]:
+    """추적하는 미니게임 카탈로그(`*.minigames.xml`)의 이름을 사전 순으로."""
+    paths = [root / path for path in list_tracked_files(root, "Content") if path.endswith(MINIGAME_CATALOG_SUFFIX)]
+    names = sorted(element.attrib["name"] for path in paths for element in ElementTree.parse(path).getroot().iter("Minigame"))
+    if not names:
+        raise CommandError(f"Content 에서 미니게임 카탈로그({MINIGAME_CATALOG_SUFFIX})를 찾지 못했다")
+    return names
 
 
 def capture_outputs(root: Path, preset: str, out: Path) -> None:
@@ -490,8 +525,11 @@ def capture_outputs(root: Path, preset: str, out: Path) -> None:
         raise CommandError(f"시나리오 {missing[0]} 가 없다 — 옮겼으면 {Path(__file__).name} 의 LIST_SAVE_SCENARIO 를 고친다")
     require_preset_build(preset, cwd=root)
     out.mkdir(parents=True, exist_ok=True)
-    OutputCapture(root, preset, out).run()
-    (out / CAPTURE_RECORD).write_text(json.dumps({"commit": read_head_commit(root), "preset": preset}, indent=4) + "\n", encoding="utf-8")   # 마지막에 쓴다 — 없으면 덜 뜬 폴더다
+    capture = OutputCapture(root, preset, out)
+    capture.run(_read_minigame_names(root))
+    if capture.list_failed_minigame:
+        print(f"{TAG} 기록하지 못한 미니게임 {len(capture.list_failed_minigame)} 개: {' · '.join(capture.list_failed_minigame)}")
+    (out / CAPTURE_RECORD).write_text(json.dumps({"commit": read_head_commit(root), "preset": preset, "failed_minigames": capture.list_failed_minigame}, indent=4) + "\n", encoding="utf-8")   # 마지막에 쓴다 — 없으면 덜 뜬 폴더다
 
 
 class OutputCompareCommand(Command):
@@ -500,9 +538,9 @@ class OutputCompareCommand(Command):
       py -3 -m Scripts output-compare capture <기준 폴더> [--preset Ninja-Release]
 
     두 기준값을 견준다(App 을 띄우지 않는다). 다르면 종료 코드 1:
-      py -3 -m Scripts output-compare compare <옛 폴더> <새 폴더> [--renames <표> …] [--all]
+      py -3 -m Scripts output-compare compare <옛 폴더> <새 폴더> [--repeat <옛 커밋을 한 번 더 뜬 폴더>] [--renames <표> …] [--all]
 
-    같은 커밋을 두 번 떠서 견준 결과가 0 이어야 그 기준값을 쓸 수 있다. 남는 차이는 실행마다 달라지는 값이다.
+    같은 커밋을 두 번 떠서 견주면 실행마다 달라지는 항목이 나온다. 그 항목은 판정할 수 없으므로 --repeat 로 빼고 수와 이름을 적는다.
     --renames 는 옮기는 도구에 준 표를 그대로 받는다: move-source --pairs-file(old=new), move-asset --table(<옛 id> <새 id>), rename-symbol --pairs(.json).
     """
 
@@ -516,6 +554,7 @@ class OutputCompareCommand(Command):
         compare = modes.add_parser("compare", help="두 기준 폴더를 견준다")
         compare.add_argument("old", type=Path, help="옛 기준 폴더")
         compare.add_argument("new", type=Path, help="새 기준 폴더")
+        compare.add_argument("--repeat", type=Path, help="옛 커밋을 한 번 더 뜬 폴더 — 옛 폴더와 이 폴더 사이에서도 다른 항목은 판정에서 뺀다")
         compare.add_argument("--renames", type=Path, nargs="+", default=[], help="옛 이름 → 새 이름 표(옮기는 도구에 준 표 그대로)")
         compare.add_argument("--all", action="store_true", help=f"차이를 모두 보인다(기본은 형식마다 {SHOWN_PER_GROUP} 개)")
 
@@ -525,10 +564,15 @@ class OutputCompareCommand(Command):
             print(f"{TAG} {args.out} 에 떴다")
             return ExitCode.PASSED
         try:
-            result = compare_captures(args.old, args.new, RenameTable.load(args.renames))
+            renames = RenameTable.load(args.renames)
+            result, unstable = compare_captures(args.old, args.new, renames), []
+            if args.repeat is not None:
+                result, unstable = exclude_unstable(result, args.old, args.repeat, renames)
         except PackIndexError as error:
             raise CommandError(str(error)) from error
         _print_result(result, args.all)
+        if unstable:
+            print(f"{TAG} 같은 커밋에서도 달라 판정하지 않은 항목 {len(unstable)} 개: {' · '.join(unstable if args.all else unstable[:SHOWN_PER_GROUP])}{'' if args.all or len(unstable) <= SHOWN_PER_GROUP else ' …'}")
         return ExitCode.FAILURE if result.differences else ExitCode.PASSED
 
 

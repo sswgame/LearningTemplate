@@ -26,7 +26,7 @@ from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ExitCode, ProcessResult  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
 from packaging import output_compare  # noqa: E402
-from packaging.output_compare import CAPTURE_RECORD, LIST_SAVE_SCENARIO, CompareResult, OutputCompareCommand, RenameTable, capture_outputs, compare_captures  # noqa: E402
+from packaging.output_compare import CAPTURE_RECORD, LIST_SAVE_SCENARIO, CompareResult, OutputCompareCommand, RenameTable, capture_outputs, compare_captures, exclude_unstable  # noqa: E402
 
 BLOCK_SIZE = 64
 
@@ -171,6 +171,14 @@ class CompareTest(unittest.TestCase):
         details = self._details(self._compare({"Saves/r/a.swreplay": broken}, {"Saves/r/a.swreplay": _make_replay(2, 11, b"state") + b"\0"}))
         self.assertTrue(details["r/a.swreplay"].startswith("0x8: 01"), details)
 
+    def test_unstable_item_is_left_out_by_the_repeat(self) -> None:
+        renames = RenameTable()
+        renames.add("a", "b")
+        old, repeat = self._write("old", {"Cooked/a/x.bin": b"\0\1", "Cooked/a/y.bin": b"\0\1"}), self._write("repeat", {"Cooked/a/x.bin": b"\0\2", "Cooked/a/y.bin": b"\0\1"})
+        new = self._write("new", {"Cooked/b/x.bin": b"\0\3", "Cooked/b/y.bin": b"\0\3"})
+        result, unstable = exclude_unstable(compare_captures(old, new, renames), old, repeat, renames)
+        self.assertEqual((["b/y.bin"], ["Cooked/b/x.bin"]), ([row.name for row in result.differences], unstable))
+
     def test_unfinished_capture_is_refused(self) -> None:
         (self.root / "empty").mkdir()
         with self.assertRaises(CommandError):
@@ -205,6 +213,10 @@ class CaptureTest(unittest.TestCase):
                 (automation / "game.x" / values["scenario"].rpartition("/")[2] / "a.swreplay").parent.mkdir(parents=True)
                 (automation / "game.x" / values["scenario"].rpartition("/")[2] / "a.swreplay").write_bytes(b"1")
                 (Path(environment[ENV_SW_USER_DATA_ROOT]) / "slot0.swls").write_bytes(b"2")
+            if "replayRecord" in values:
+                if values["gv_firstMinigame"] == "broken":
+                    return ProcessResult(10)
+                Path(values["replayRecord"]).write_bytes(b"3")
             if "cook-all" in values:
                 for folder in ("cooked-dir", "pack-dir", "ddc-dir"):
                     Path(values[folder]).mkdir()
@@ -221,12 +233,14 @@ class CaptureTest(unittest.TestCase):
                 (reflection / module / "LayoutSchemas.gen.txt").write_text(text, encoding="utf-8")
             (capture.build_dir / "build.ninja").write_text("build Intermediate\\Reflection\\Engine\\Core\\ReflectedTypes.list: x\n", encoding="utf-8")
             with mock.patch.object(output_compare, "run_process", run_app), mock.patch("builtins.print"):
-                capture.run()
+                capture.run(["alpha", "broken"])
             self.assertEqual(["sw::A | T=sw::A|", "sw::B | T=sw::B|"], (out / "LayoutSchemas.txt").read_text(encoding="utf-8").splitlines(), "그래프에 없는 모듈의 옛 글은 뺀다")
             name = LIST_SAVE_SCENARIO[0].rpartition("/")[2].partition(".")[0]
             self.assertEqual({"a.swreplay", "slot0.swls"}, {path.name for path in (out / "Saves" / name).iterdir()})
             self.assertFalse((out / "DDC").exists())
-        self.assertEqual(len(LIST_SAVE_SCENARIO) + 3, len(commands))   # 상태 배치 · 셰이더 · 시나리오마다 · 굽기
+            self.assertEqual(["alpha.swreplay"], [path.name for path in (out / "Saves" / "minigames").iterdir()])
+            self.assertEqual(["broken"], capture.list_failed_minigame, "기록하지 못한 미니게임은 나머지를 막지 않는다")
+        self.assertEqual(len(LIST_SAVE_SCENARIO) + 5, len(commands))   # 상태 배치 · 셰이더 · 시나리오마다 · 미니게임 둘 · 굽기
 
     def test_save_scenario_files_are_in_the_repository(self) -> None:
         for scenario in LIST_SAVE_SCENARIO:
