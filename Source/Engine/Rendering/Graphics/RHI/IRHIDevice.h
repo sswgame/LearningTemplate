@@ -1193,6 +1193,11 @@ namespace sw
          * @details 데스크톱 표면은 사라지지 않아 백엔드 기본은 아무것도 하지 않는다. 장치 · 자원은 그대로다 — 언리얼 Android 의 `FAndroidWindow` 표면 교체와 같은 자리다(기억).
          */
         void releaseSurface();
+        /**
+         * @brief 디스크 파이프라인 캐시를 지금 씁니다(앱이 배경으로 갈 때 — `WindowLifecycleEvent::AppSuspended`). 렌더 스레드를 비운 뒤 부른 스레드에서 쓰고 캐시는 열어 둡니다.
+         * @details 배경의 프로세스는 통보 없이 죽을 수 있어 종료 저장을 기대할 수 없다. 디스크 캐시가 없는 백엔드는 아무것도 하지 않는다.
+         */
+        void savePipelineCache();
         /** @brief 주 창의 표면이 돌아왔습니다(`SurfaceRestored`). 표면(`setRenderSurface`)이 새 핸들을 준다. 다시 짓지 못하면 false 이고 그리지 못한다(오류는 백엔드가 남긴다). */
         [[nodiscard]] bool restoreSurface();
         /** @brief 스왑체인 크기(창 크기, 논리)를 바꿉니다. 크기가 같거나 한쪽이 0(최소화)이면 아무것도 하지 않습니다. 렌더 스레드와 GPU 를 비운 뒤에 바꿉니다. */
@@ -1438,6 +1443,8 @@ namespace sw
         virtual void destroySwapChainInternal( IRHISwapChain& swapChain ) = 0;
         /** @brief `releaseSurface` 의 백엔드 훅입니다. 렌더 스레드는 이미 비었다. 사라지는 표면이 없는 백엔드는 할 일이 없다. */
         virtual void releaseSurfaceInternal() {}
+        /** @brief `savePipelineCache` 의 백엔드 훅입니다. 렌더 스레드는 이미 비었다. */
+        virtual void savePipelineCacheInternal() {}
         /** @brief `restoreSurface` 의 백엔드 훅입니다. */
         [[nodiscard]] virtual bool restoreSurfaceInternal() { return true; }
         /** @brief `prepareSwapChainImage` 의 백엔드 훅입니다(렌더 스레드, 프레임 안). */

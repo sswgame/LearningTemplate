@@ -154,7 +154,7 @@ namespace sw
         void requestSave( AutosaveTrigger trigger, const hashed_string& label = hashed_string{} );
         /** @brief 체크포인트에 닿았습니다. 같은 체크포인트에 다시 닿으면 저장하지 않습니다. */
         void reachCheckpoint( const hashed_string& checkpointID );
-        /** @brief 게임을 끕니다. 정책이 켜 두었고 막혀 있지 않으면 최소 간격에 상관없이 지금 저장을 맡기며, 맡겼으면 true 입니다(끝은 저장소의 종료가 기다린다). */
+        /** @brief 게임을 끕니다(앱이 배경으로 갈 때도 부른다 — 그 뒤 OS 가 통보 없이 죽일 수 있다). 정책이 켜 두었고 막혀 있지 않으면 최소 간격에 상관없이 지금 저장을 맡기며, 맡겼으면 true 입니다(끝은 저장소의 종료가 기다린다). */
         bool notifyQuit();
         /** @brief 지금 저장을 맡깁니다. 최소 간격과 정책은 무시하고 막기는 지킵니다. 맡겼으면 true 입니다. */
         [[nodiscard]] bool saveNow( AutosaveTrigger trigger, const hashed_string& label = hashed_string{} );

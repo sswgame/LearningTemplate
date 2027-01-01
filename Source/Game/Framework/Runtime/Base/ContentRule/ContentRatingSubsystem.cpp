@@ -148,6 +148,11 @@ namespace sw
             pSubtitles->setTextFilter( ISubtitleSink::TextFilter{} ); // 엔진 자막 화면이 이 객체보다 오래 산다
 
         // 저장소보다 늦게 서서 먼저 멈춘다 — 남은 이용 시간을 저장소가 비우기 전에 맡긴다
+        savePlayTime();
+    }
+
+    void ContentRatingSubsystem::savePlayTime()
+    {
         if ( _unsavedSeconds > 0 )
             save();
     }

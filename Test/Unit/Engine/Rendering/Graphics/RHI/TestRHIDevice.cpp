@@ -9,6 +9,7 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -758,6 +759,32 @@ SW_TEST_CASE( RHIPipelineCacheFileTest, CloseWithoutSavingJoinsThePendingSave )
 
     file.saveAndClose(); // 이미 닫았다 — 캐시를 다시 읽지 않는다
     SW_EXPECT_EQUAL( 1u, finishedCount.load() );
+}
+
+/**
+ * @brief [RHIPipelineCacheFileTest] `saveNow` 는 주기를 기다리지 않고 쓰고, 캐시를 연 채로 둡니다
+ * @details 배경으로 간 앱(Android)은 종료 저장 없이 죽는다. 돌아온 앱이 만든 파이프라인도 다음 저장이 써야 한다.
+ */
+SW_TEST_CASE( RHIPipelineCacheFileTest, SaveNowWritesAndStaysOpen )
+{
+    uint32                            serializeCount = 0;
+    RHIPipelineCacheSerializeDelegate serialize      = SW_DELEGATE_LAMBDA( RHIPipelineCacheSerializeDelegate, [&serializeCount]( vector<uint8>& outBytes )
+    {
+        outBytes.assign( 16u, static_cast<uint8>( ++serializeCount ) );
+        return true;
+    } );
+    const AbsolutePath   path = test::TestRunner::makeScratchPath( "pipeline_cache_save_now.bin" );
+    vector<uint8>        listSaved;
+    RHIPipelineCacheFile file;
+    file.open( path, Duration::fromNanoseconds( 1 ), std::move( serialize ), listSaved ); // 주기는 `saveNow` 와 무관하다
+    file.saveNow();
+    file.saveNow();
+    SW_EXPECT_EQUAL( 2u, serializeCount );
+    vector<uint8> listWritten;
+    SW_REQUIRE_TRUE( FileUtil::readFile( path, listWritten ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 16 }, listWritten.size() );
+    SW_EXPECT_EQUAL( uint8{ 2 }, listWritten[0] );
+    file.closeWithoutSaving();
 }
 
 /**

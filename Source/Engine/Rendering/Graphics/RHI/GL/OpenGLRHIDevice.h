@@ -90,6 +90,8 @@ namespace sw
         void shutdown();
         /** @brief 저장 주기가 지났고 캐시가 자랐으면 저장을 맡깁니다(`RHIPipelineCacheFile::saveIfDue`). */
         void saveIfDue() { _file.saveIfDue( _binaries.getByteCount() ); }
+        /** @brief 주기와 상관없이 지금 씁니다(`RHIPipelineCacheFile::saveNow`). */
+        void saveNow() { _file.saveNow(); }
 
         /** @brief 이 드라이버에서 @p listStage 로 만든 프로그램의 키입니다(`RHIProgramBinaryTable::computeProgramKey`). */
         [[nodiscard]] uint64 computeKey( std::initializer_list<const RHICompiledShaderStage*> listStage ) const { return RHIProgramBinaryTable::computeProgramKey( _driverHash, listStage ); }
@@ -182,6 +184,7 @@ namespace sw
 
         /** @brief 플랫폼 GL 컨텍스트(WGL, GLX)를 만들고 glad 로 GL 함수를 불러옵니다. */
         [[nodiscard]] bool initializeInternal( const RHIDeviceDesc& deviceDesc ) override;
+        void               savePipelineCacheInternal() override { _programCache.saveNow(); }
 
         /** @brief GL 객체와 컨텍스트를 해제합니다. */
         void shutdownInternal() override;

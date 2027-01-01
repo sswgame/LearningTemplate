@@ -187,6 +187,14 @@ namespace sw
         }
     }
 
+    void OffscreenSceneRenderers::releaseTransientResources()
+    {
+        for ( Entry& entry : _listEntry )
+        {
+            entry._renderer->releaseTransientResources();
+        }
+    }
+
     void OffscreenSceneRenderers::shutdown()
     {
         for ( Entry& entry : _listEntry )

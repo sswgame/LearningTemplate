@@ -242,16 +242,56 @@ namespace sw
     {
         if ( event == WindowLifecycleEvent::SurfaceLost || event == WindowLifecycleEvent::AppSuspended )
             flushSubmittedPackets();
-        // 표면은 이 통보가 돌아오면 사라진다(Android) — 스왑체인 · 표면을 지금 놓고, 돌아오면 새 창으로 다시 짓는다. 멈춘 동안은 프레임을 돌지 않는다(`GenericWindow::isRenderPaused`).
         IRHIDevice* const pDevice = findReadyDevice();
-        if ( pDevice != nullptr && event == WindowLifecycleEvent::SurfaceLost )
+        if ( pDevice == nullptr )
+            return;
+        switch ( event )
         {
-            _renderThread.waitIdle( RHIWaitIdleReason::WindowSwapChain );
-            pDevice->releaseSurface();
+            case WindowLifecycleEvent::AppSuspended:
+            {
+                pDevice->savePipelineCache(); // 배경의 프로세스를 OS 가 죽이면 종료 저장이 돌지 않는다
+                break;
+            }
+            case WindowLifecycleEvent::SurfaceLost:
+            {
+                // 표면은 이 통보가 돌아오면 사라진다(Android) — 스왑체인 · 표면을 지금 놓고, 돌아오면 새 창으로 다시 짓는다. 멈춘 동안은 프레임을 돌지 않는다(`GenericWindow::isRenderPaused`).
+                releaseTransientResources(); // 표면이 없는 동안 렌더 타깃도 쓰지 않는다 — 아래 대기가 함께 반납한다
+                _renderThread.waitIdle( RHIWaitIdleReason::WindowSwapChain );
+                pDevice->releaseSurface();
+                break;
+            }
+            case WindowLifecycleEvent::SurfaceRestored:
+            {
+                if ( pDevice->restoreSurface() == false )
+                    SW_LOG_ERROR_ID( "Render.SurfaceRestoreFailed", "The native surface came back but the RHI could not rebuild its swap chain - the screen stays black" );
+                break;
+            }
+            case WindowLifecycleEvent::MemoryLow:
+            case WindowLifecycleEvent::MemoryCritical:
+            {
+                // 캐시 주인들은 먼저 불린 수명 구독(`App::onAppLifecycle`)이 이미 놓았다.
+                pDevice->waitIdle( RHIWaitIdleReason::MemoryPressure );
+                break;
+            }
+            case WindowLifecycleEvent::AppResumed:
+            {
+                break;
+            }
         }
-        const bool bSurfaceRestored = pDevice != nullptr && event == WindowLifecycleEvent::SurfaceRestored;
-        if ( bSurfaceRestored && pDevice->restoreSurface() == false )
-            SW_LOG_ERROR_ID( "Render.SurfaceRestoreFailed", "The native surface came back but the RHI could not rebuild its swap chain - the screen stays black" );
+    }
+
+    void EngineRenderer::releaseTransientResources()
+    {
+        if ( _renderThread.isAttached() == false )
+            return; // 렌더 스레드가 붙지 않았으면 그린 적이 없다
+        RenderThread* const pRenderThread = &_renderThread;
+        (void)_renderThread.executeAndWait( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pRenderThread]( IRHIDevice& )
+        {
+            if ( FrameRenderer* const pFrameRenderer = pRenderThread->getFrameRenderer() )
+                pFrameRenderer->releaseTransientResources();
+            if ( OffscreenSceneRenderers* const pOffscreenRenderers = pRenderThread->getOffscreenRenderers() )
+                pOffscreenRenderers->releaseTransientResources();
+        } ) ); // 못 돌면(멈추는 중) `executeAndWait` 이 알린다
     }
 
     EngineRenderer::DisplayOutput::DisplayOutput()

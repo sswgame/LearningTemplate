@@ -343,6 +343,13 @@ namespace sw
         uint32 _poolMegabytes{};
 
         /**
+         * @brief OS 가 메모리가 곧 바닥난다고 알린 뒤(`MemoryPressureLevel::Critical`)의 풀 상한(MB)입니다. `_poolMegabytes` 보다 크면 효과가 없습니다.
+         * @details 회복 알림이 없어 게임 인스턴스가 끝날 때까지 남는다. 데스크톱은 통지를 내지 않아 닿지 않는다.
+         */
+        PROPERTY( Min = 1, Meta = "Units=MB" )
+        uint32 _memoryPressurePoolMegabytes{};
+
+        /**
          * @brief 위쪽 밉을 범위로 읽는 중이거나 읽어 제출을 기다리는 바이트 합의 상한(MB)입니다(`TextureCache::updateStreaming`, 대기 줄은 바이트를 쥐지 않는다).
          * @details 유니티 `QualitySettings.streamingMipmapsMaxFileIORequests` 자리를 바이트로 잰다(텍스처마다 크기가 달라 수보다 바이트가 RAM 을 묶는다). 하나가 이보다 크면 혼자일 때만 읽는다.
          */

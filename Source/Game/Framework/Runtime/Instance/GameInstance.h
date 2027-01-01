@@ -42,6 +42,7 @@ namespace sw
     class ItemCatalog;
     class NetMessageChannel;
     enum class StateRestoreProgress : uint8; // Game/Framework/Runtime/Base/Save/IGameStateHost.h
+    enum class WindowLifecycleEvent : uint8; // Engine/Platform/Window/GenericWindow.h
 
     // ------------------------------------------------------------------------------
     // 1) GameInstance — 수명주기는 여기, 파생은 훅만
@@ -347,6 +348,11 @@ namespace sw
         void updateNetSaveBlock();
         /** @brief 클라이언트 세션을 열기 직전입니다 — 혼자 하던 자리를 찍어 두고 자동 저장을 한 번 맡깁니다. 이미 서버의 월드에 있으면(다시 붙기 · 매치로 옮기기) 앞에 찍은 것을 둔다. */
         void onClientSessionOpening();
+        /**
+         * @brief 앱이 배경으로 가면(`AppSuspended`) 종료 때 쓰는 값을 지금 맡깁니다 — 종료 자동 저장 · 통계 · 이용 시간.
+         * @details Android 는 배경의 프로세스를 `shutdown` 없이 죽인다(언리얼 `ApplicationWillEnterBackgroundDelegate` · 유니티 `OnApplicationPause` 자리). 쓰기는 저장소의 워커가 끝내고 여기서는 기다리지 않는다.
+         */
+        void onWindowLifecycle( WindowLifecycleEvent event );
         /** @brief 타이틀(없으면 입구) 씬을 요청합니다. 둘 다 열지 못하면 알립니다(서버의 월드라 저장은 막힌 채다). */
         void requestHomeScene() const;
         /** @brief 이 인스턴스의 게임 범위를 지금 범위 사슬에서 뗍니다(지금 범위면 앞 범위로 되돌리고, 테스트 범위(`ScopedGameScope`)가 이 범위를 상위로 이었으면 그 위를 잇게 한다). */
@@ -364,6 +370,7 @@ namespace sw
         unique_ptr<StateHostPort>         _pStateHost;           ///< 서브시스템에 넘기는 상태 스냅샷 창구(`getStateHost`) — 그것을 빌리는 게임 범위보다 먼저 서고 늦게 진다
         Subscription                      _netClientSaveBlock;   ///< 서버의 월드에 있는 동안의 세이브 막기(`updateNetSaveBlock`)
         Subscription                      _clientSessionOpening; ///< 클라이언트 세션 열기 알림의 구독(`onClientSessionOpening`)
+        Subscription                      _windowLifecycle;      ///< 주 창 수명 구독(`onWindowLifecycle`). 창이 없는 호스트는 비어 있다
         vector<uint8>                     _preSessionSave;       ///< 세션을 열기 전 자리(`SerializePurpose::SaveGame` 봉투). 비면 돌아갈 혼자 하던 자리가 없다
         SubsystemCollection               _gameScope;            ///< 게임 범위 — 인스턴스 서브시스템(화면 전환 · 로딩 화면)을 소유하고, 기동부터 종료까지 `GameInstanceSubsystem::findSubsystem<T>()` 의 지금 범위다
         SharedAssetRef<ItemCatalog>       _pItemCatalog;         ///< `<RequiredData type="items">` 를 적은 게임의 아이템 카탈로그(공유 캐시의 한 벌, 게임 범위 서비스)

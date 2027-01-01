@@ -602,7 +602,7 @@ namespace sw
         /** @brief 파이프라인 캐시를 초기화합니다. */
         [[nodiscard]] bool initializePipelineCache();
         /** @brief 파이프라인 캐시를 디스크에 저장하고 정리합니다(종료). */
-        void savePipelineCache();
+        void closePipelineCache();
         /** @brief 파이프라인 캐시 전체를 바이트로 냅니다(`RHIPipelineCacheFile`). 어느 스레드에서나 부른다 — 캐시는 내부 동기화이고, 주기 저장의 워커가 도는 동안 장치 · 캐시는 바뀌지 않는다. */
         [[nodiscard]] bool serializePipelineCache( vector<uint8>& outBytes );
         /** @brief 주기가 지났으면 캐시 크기를 물어 저장할지 봅니다(`RHIPipelineCacheFile::saveIfDue`). 프레임 시작이 부른다. */
@@ -844,6 +844,7 @@ namespace sw
         RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* pCmdList ) override;
         /** @brief 표면을 잃었다(Android `APP_CMD_TERM_WINDOW`) — GPU 를 쉬게 하고 스왑체인 · 표면을 놓습니다. */
         void releaseSurfaceInternal() override;
+        void savePipelineCacheInternal() override;
         /** @brief 표면이 돌아왔다 — 새 네이티브 창으로 표면을 다시 짓고 다음 프레임에 스왑체인을 다시 만듭니다. */
         [[nodiscard]] bool            restoreSurfaceInternal() override;
         RHIPipelineStateHandle        createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;

@@ -2,6 +2,7 @@
 
 #include "Core/Container/vector.h"
 
+#include "Engine/Platform/Window/AndroidTrimMemory.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -82,6 +83,38 @@ SW_TEST_CASE( WindowLifecycleTest, ListenersRunBeforeRendererCallback )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listOrder.size() );
     SW_EXPECT_EQUAL( 1, listOrder[0] );
     SW_EXPECT_EQUAL( 0, listOrder[1] );
+}
+
+/** @brief [WindowLifecycleTest] 메모리 부족 통지는 상태가 아니라 올 때마다 구독자가 받고, 렌더를 멈추거나 멈춘 것을 풀지 않습니다. */
+SW_TEST_CASE( WindowLifecycleTest, MemoryEventsReachListenersEveryTime )
+{
+    FakeWindow                   window;
+    vector<WindowLifecycleEvent> listEvent;
+    window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listEvent]( WindowLifecycleEvent event )
+    { listEvent.push_back( event ); } ) );
+
+    window.notifyLifecycleEvent( WindowLifecycleEvent::MemoryLow );
+    window.notifyLifecycleEvent( WindowLifecycleEvent::MemoryLow );
+    SW_EXPECT_FALSE( window.isRenderPaused() );
+    window.notifyLifecycleEvent( WindowLifecycleEvent::AppSuspended );
+    window.notifyLifecycleEvent( WindowLifecycleEvent::MemoryCritical ); // 배경에서 온 통지
+    SW_EXPECT_TRUE( window.isRenderPaused() );
+
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listEvent.size() );
+    SW_EXPECT_TRUE( listEvent[1] == WindowLifecycleEvent::MemoryLow );
+    SW_EXPECT_TRUE( listEvent[3] == WindowLifecycleEvent::MemoryCritical );
+}
+
+/** @brief [WindowLifecycleTest] Android 의 단계는 세기 순서가 아니다 — 전경의 `RUNNING_CRITICAL`(15)은 Critical, 앱을 숨길 때마다 오는 `UI_HIDDEN` · `BACKGROUND` 는 Low 입니다. */
+SW_TEST_CASE( WindowLifecycleTest, AndroidTrimLevelsSplitIntoTwoStrengths )
+{
+    SW_EXPECT_FALSE( AndroidTrimMemory::isCritical( 5 ) );  // RUNNING_MODERATE
+    SW_EXPECT_FALSE( AndroidTrimMemory::isCritical( 10 ) ); // RUNNING_LOW
+    SW_EXPECT_TRUE( AndroidTrimMemory::isCritical( 15 ) );  // RUNNING_CRITICAL
+    SW_EXPECT_FALSE( AndroidTrimMemory::isCritical( 20 ) ); // UI_HIDDEN
+    SW_EXPECT_FALSE( AndroidTrimMemory::isCritical( 40 ) ); // BACKGROUND
+    SW_EXPECT_TRUE( AndroidTrimMemory::isCritical( 60 ) );  // MODERATE
+    SW_EXPECT_TRUE( AndroidTrimMemory::isCritical( 80 ) );  // COMPLETE
 }
 
 /**

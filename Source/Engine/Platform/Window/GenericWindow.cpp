@@ -108,6 +108,7 @@ namespace sw
     {
         const bool bWasLost      = _bSurfaceLost == SW_TRUE;
         const bool bWasSuspended = _bAppSuspended == SW_TRUE;
+        bool       bMemoryEvent  = false; // 메모리 부족은 남는 상태가 없다 — 올 때마다 전한다
         switch ( event )
         {
             case WindowLifecycleEvent::SurfaceLost:
@@ -122,9 +123,13 @@ namespace sw
             case WindowLifecycleEvent::AppResumed:
                 _bAppSuspended = SW_FALSE;
                 break;
+            case WindowLifecycleEvent::MemoryLow:
+            case WindowLifecycleEvent::MemoryCritical:
+                bMemoryEvent = true;
+                break;
         }
         const bool bChanged = bWasLost != ( _bSurfaceLost == SW_TRUE ) || bWasSuspended != ( _bAppSuspended == SW_TRUE );
-        if ( bChanged == false )
+        if ( bChanged == false && bMemoryEvent == false )
             return;
         _lifecycleListeners.broadcast( event ); // 입력 · 오디오가 먼저 멈춘다 — 표면은 렌더러가 마지막에 놓는다
         if ( _onLifecycle.isBound() )
