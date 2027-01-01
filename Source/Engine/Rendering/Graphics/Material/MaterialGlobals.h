@@ -3,7 +3,7 @@
  * @brief 모든 머티리얼 셰이더가 함께 읽는 값입니다(FrameCB `g_MaterialGlobal*` — 언리얼 Material Parameter Collection 의 유니폼 버퍼, 유니티 `Shader.SetGlobalVector` 자리).
  * @details 머티리얼마다 같은 값을 자기 원소에 들고 있으면 값 하나가 바뀔 때 그 머티리얼 수 · 인스턴스 수만큼 사본을 다시 만들고 올린다(날씨 · 바람 시간이 그랬다).
  *          여기 있는 값은 패킷이 한 벌 실어 프레임 상수에 한 번 쓴다 — 바꾸는 비용이 머티리얼 수와 무관하다.
- *          값을 더하는 곳은 셰이더와 함께 읽는 목록 하나다(`shared/binding/engine_constants.hlsli` 의 전역 머티리얼 값 목록 — 파라미터 묶음이 먹이면 묶음 목록, 씬이 모으면 씬 목록).
+ *          값을 더하는 곳은 셰이더와 함께 읽는 목록 하나다(`shared/binding/engine_constants.h` 의 전역 머티리얼 값 목록 — 파라미터 묶음이 먹이면 묶음 목록, 씬이 모으면 씬 목록).
  *          열거 `MaterialGlobal`, 값 칸, 엔진 상수 `EngineConstant::MaterialGlobal<이름>`, 셰이더 필드, 프레임 시드의 쓰기가 그 줄에서 나온다.
  *          묶음이 먹이는 값은 데이터가 적는 열거 `MaterialGlobalSlot` 의 열거자도 그 줄에서 나온다.
  */
@@ -12,7 +12,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/VectorMath.h"
 
-#include "shared/binding/engine_constants.hlsli"
+#include "shared/binding/engine_constants.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -62,7 +62,7 @@ namespace sw
         static constexpr uint32 kCollectionGlobalMask = 0u SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_BIT );
 #undef SW_MATERIAL_GLOBAL_BIT
 
-        EnumArray<MaterialGlobal, float4> _arrValue{}; ///< 값마다의 뜻은 목록 줄의 주석(engine_constants.hlsli)
+        EnumArray<MaterialGlobal, float4> _arrValue{}; ///< 값마다의 뜻은 목록 줄의 주석(engine_constants.h)
 
         /** @brief 묶음의 전역 칸 @p slot(`None` 이 아니다)이 먹이는 값입니다. 두 열거가 묶음 목록의 같은 줄에서 나와 `None` 한 칸만 어긋난다. */
         [[nodiscard]] static constexpr MaterialGlobal getGlobal( MaterialGlobalSlot slot ) { return static_cast<MaterialGlobal>( static_cast<uint32>( slot ) - 1u ); }

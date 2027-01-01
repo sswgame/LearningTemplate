@@ -5,7 +5,7 @@
  *          그래서 셰이더는 같은 판 번호(`SW_GBUFFER_LAYOUT_VERSION`, binding_output.hlsli)를 적고 단위 테스트(`GBufferLayoutTest`)가 두 번호를 맞춘다 — 한쪽만 바꾸면 테스트가 진다.
  *          언리얼의 GBuffer 정의(`FGBufferInfo` · ShadingModelID · CustomData)와 같은 자리다. 바꾸려면 이 표의 판을 올리고 셰이더 · 검증 · 표시를 함께 바꾼다.
  *          지금 판(`kVersion`): 알베도 알파 = 셰이딩 모델 번호(0 = 그리지 않음), 머티리얼 = 금속도 · 거칠기 · 반사율 · 가림, 화면 속도(SceneVelocity, R16G16_FLOAT) SV_TARGET3,
- *          사용자 칸 RGBA8 한 장 SV_TARGET4(번호마다의 뜻 — shading_model_ids.hlsli), 장면 색(LitColor, 자체 발광) SV_TARGET5. 대역폭: 1080p 에서 RGBA8 한 장 = 프레임당 쓰기 · 읽기 약 16 MB 더.
+ *          사용자 칸 RGBA8 한 장 SV_TARGET4(번호마다의 뜻 — shading_model_ids.h), 장면 색(LitColor, 자체 발광) SV_TARGET5. 대역폭: 1080p 에서 RGBA8 한 장 = 프레임당 쓰기 · 읽기 약 16 MB 더.
  */
 #pragma once
 #include "Core/Base/Macros.h"

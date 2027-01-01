@@ -21,9 +21,9 @@
  */
 
 #include "scene/scene_draw_args.hlsli"
-#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.h"
 #include "shared/instance/instance_data.hlsli"
-#include "shared/scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.h"
 
 SW_DECLARE_CBUFFER( MeshletCullParams, SW_SLOT_COMPUTE_CB )
 {

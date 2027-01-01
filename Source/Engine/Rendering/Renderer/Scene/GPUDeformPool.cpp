@@ -79,7 +79,7 @@ namespace sw
                 return static_cast<uint32>( vertices.hasSourcePositions() ? vertices._listSourcePosition.size() : vertices._listVertex.size() );
             }
 
-            /** @brief 동적 메시의 위치 구간 하나(머리 + 위치)를 @p pOut 에 씁니다. 배치는 binding_slots.hlsli `SW_DYNAMIC_POSITION_HEADER_FLOAT4` 설명이다. 원천이 없는 벌은 정점 위치를 단위 행렬과 함께 싣는다. */
+            /** @brief 동적 메시의 위치 구간 하나(머리 + 위치)를 @p pOut 에 씁니다. 배치는 binding_slots.h `SW_DYNAMIC_POSITION_HEADER_FLOAT4` 설명이다. 원천이 없는 벌은 정점 위치를 단위 행렬과 함께 싣는다. */
             static void writeDynamicPositions( const MeshDynamicVertices& vertices, float4* pOut )
             {
                 static_assert( shaderslot::kDynamicPositionHeaderFloat4 == 4u, "머리는 행렬의 세 열과 위치 수다" );

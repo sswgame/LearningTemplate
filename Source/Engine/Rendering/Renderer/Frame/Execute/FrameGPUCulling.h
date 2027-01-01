@@ -44,7 +44,7 @@ namespace sw
     public:
         REFLECT_BODY( DevReflect );
         /**
-         * @brief 디스패치 한 번이 거르는 슬롯 수의 상한입니다. 뷰 표(`shadermath::GPUCullParams::_views`, scene_compute_params.hlsli)가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB) 안에 든다.
+         * @brief 디스패치 한 번이 거르는 슬롯 수의 상한입니다. 뷰 표(`shadermath::GPUCullParams::_views`, scene_compute_params.h)가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB) 안에 든다.
          *        그림자 캐스케이드 · 점광 타일 · 비 가림이 보통 이 안에 든다. 넘으면 디스패치를 하나 더 낸다(`dispatchCullAndSort`).
          */
         static constexpr uint32 kMaxCullViewsPerDispatch = SW_MAX_CULL_VIEWS;
@@ -170,7 +170,7 @@ namespace sw
         /**
          * @brief 컬링 슬롯 @p cullViewIndex 의 뷰 표 행을 채웁니다(절두체 · 슬롯 구간 · LOD. 가림은 부르는 쪽이 `HZBOcclusion::fillCullParams` 로 채운다). 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다.
          * @param bResetLODState 전환 상태를 비울지입니다(뒤 단계는 앞 단계가 정한 값을 그대로 받는다 — 비우기 신호를 두 번 꺼내지 않는다).
-         * @details 행의 패스 · 레이어(`GPUCullView::_visibility`, scene_compute_params.hlsli)는 슬롯을 나눌 때 정한 값(`GPUScene::getCullSlotVisibility`)이고, 컬링이 없는 길도 같은 값으로 거른다.
+         * @details 행의 패스 · 레이어(`GPUCullView::_visibility`, scene_compute_params.h)는 슬롯을 나눌 때 정한 값(`GPUScene::getCullSlotVisibility`)이고, 컬링이 없는 길도 같은 값으로 거른다.
          */
         void fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState, shadermath::GPUCullView& outParams ) const;
         /** @brief 설정 `_bTwoPhase` · 파이프라인의 뒤 단계 패스(`LateOcclusion`) · 백엔드 능력(간접 멀티 드로우가 있고 타일러가 아니다)으로 2 단계 가림을 쓸 수 있는지입니다. */
@@ -212,7 +212,7 @@ namespace sw
         /// @brief meshlet 컬링 상수입니다(뷰마다 — 0 주 시점, 1.. 캐스케이드). 주 시점의 뒤 단계는 따로 쓴다(한 버퍼는 프레임에 한 번).
         vector<RHIConstantBuffer> _listMeshletCullCb;
         RHIConstantBuffer         _meshletLateCullCb{};
-        /// @brief 2 단계 가림의 가려진 차례 목록(uint — 머리 넷 + 앞 단계가 가려 빠뜨린 차례, gpu_cull.hlsl u3 · binding_slots.hlsli SW_OCCLUDED_ORDERS_*)입니다. 주 시점 하나만 쓴다.
+        /// @brief 2 단계 가림의 가려진 차례 목록(uint — 머리 넷 + 앞 단계가 가려 빠뜨린 차례, gpu_cull.hlsl u3 · binding_slots.h SW_OCCLUDED_ORDERS_*)입니다. 주 시점 하나만 쓴다.
         RHIStructuredBuffer _occludedOrders{};
         /// @brief 뒤 단계 간접 디스패치 인자(되돌리기 커널이 목록 머리의 그룹 수를 옮겨 받는다)입니다. 뒤 단계 커널이 목록을 UAV 로 묶으므로 같은 버퍼를 간접 인자로 읽을 수 없다
         ///        (D3D12 는 UAV 와 INDIRECT_ARGUMENT 상태를 겹치지 못하고, WebGPU 는 한 디스패치에서 storage 쓰기와 indirect 를 겹치지 못한다). 뷰 그래프 `OccludedOrders` 의 칸 1 이다.

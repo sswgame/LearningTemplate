@@ -385,7 +385,7 @@ namespace sw
             if ( binding >= wgpu::kTShift )
             {
                 const uint32             slot       = binding - wgpu::kTShift;
-                const bool               bTextureAt = slot >= shaderslot::kMaterialTexture0; // 머티리얼(t16..) · 엔진 텍스처 칸(t32..)은 텍스처, 그 앞 띠는 구조 버퍼다(binding_slots.hlsli 2)
+                const bool               bTextureAt = slot >= shaderslot::kMaterialTexture0; // 머티리얼(t16..) · 엔진 텍스처 칸(t32..)은 텍스처, 그 앞 띠는 구조 버퍼다(binding_slots.h 2)
                 const RHIDescriptorIndex index      = slot < RHIShaderSlots::kShaderResourceCount ? slots.get( RHIShaderSlotType::ShaderResource, slot ) : kInvalidDescriptorIndex;
                 if ( bTextureAt )
                 {

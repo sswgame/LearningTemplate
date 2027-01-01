@@ -46,7 +46,7 @@ namespace sw
 
     /**
      * @brief GPU 인스턴스 하나를 나타냅니다. 월드 행렬, 바운드, 배치 인덱스, 머티리얼 원소 인덱스, 블렌드, 회전 시드, 스프라이트 프레임과 색을 가집니다.
-     * @details 칸은 셰이더와 함께 컴파일하는 `Content/engine/resource/shaders/shared/instance/instance_data.hlsli` 의 `InstanceData` 하나에 선언하고 이 형식이 물려받는다(그래픽스와 컴퓨트가 함께 쓴다).
+     * @details 칸은 셰이더와 함께 컴파일하는 `Content/engine/resource/shaders/shared/instance/instance_data.h` 의 `InstanceData` 하나에 선언하고 이 형식이 물려받는다(그래픽스와 컴퓨트가 함께 쓴다).
      *          여기에는 C++ 만 쓰는 플래그 값과 접근 함수만 둔다(칸을 더하지 못한다, 아래 static_assert). 칸의 C++ 쪽 출처는 다음과 같다.
      *          - `_sprite`: `GPUSpriteInstanceData::make`. 머티리얼 인스턴스가 아니라 여기에 싣는 이유는 `GPUSpriteInstanceData` 주석에 있다.
      *          - `_vertexAnimationPhase`: 군중 시스템이 VAT 로 넘길 때 그 캐릭터의 클립 시각에 맞춰 한 번 기록하고, 그 뒤로 바뀌지 않아 인스턴스를 다시 올리지 않는다.
@@ -62,7 +62,7 @@ namespace sw
     struct GPUInstance : shadermath::InstanceData
     {
         /**
-         * @brief 인스턴스 플래그의 비트입니다(`_instanceFlags`, 값은 binding_slots.hlsli 12 절 하나를 셰이더와 함께 읽는다).
+         * @brief 인스턴스 플래그의 비트입니다(`_instanceFlags`, 값은 binding_slots.h 12 절 하나를 셰이더와 함께 읽는다).
          * @details 패스 비트는 "이 패스에서 보인다" 다. 컬링 행이 자기 패스 비트 하나를 들고, 인스턴스에 그 비트가 없으면 그 행에서 빠진다(언리얼 프리미티브 플래그 CastShadow ·
          *          bRenderInMainPass · bHiddenInSceneCapture 자리. 유니티 ShadowCastingMode.ShadowsOnly 는 메인 패스를 끄고 그림자만 켠 값이다).
          */
@@ -84,8 +84,7 @@ namespace sw
         static constexpr uint32 kChannelShift = SW_INSTANCE_CHANNEL_SHIFT;
         static_assert( kAllLayers == ~0u >> kLayerShift, "SW_INSTANCE_LAYER_ALL_MASK must fill the word above the pass bits" );
         static constexpr uint32 kPassMask     = static_cast<uint32>( Flag::MainPass ) | static_cast<uint32>( Flag::Shadow ) | static_cast<uint32>( Flag::Capture );
-        static constexpr uint32 kDefaultFlags = kPassMask | ( shaderslot::kLightingChannelDefaultMask << kChannelShift ) | ( kDefaultLayerMask << kLayerShift );
-        static_assert( kDefaultFlags == SW_INSTANCE_FLAG_DEFAULT, "SW_INSTANCE_FLAG_DEFAULT (binding_slots.hlsli) must be every pass bit plus channel 0 and layer 0" );
+        static constexpr uint32 kDefaultFlags = SW_INSTANCE_FLAG_DEFAULT; // 모든 패스 + 채널 0 + 레이어 0(`makeFlags` 와 같은지는 TestGPUInstanceFlags 가 본다)
         static_assert( ( ( kPassMask | static_cast<uint32>( Flag::Empty ) ) >> kChannelShift ) == 0u && ( ( shaderslot::kLightingChannelAllMask << kChannelShift ) >> kLayerShift ) == 0u &&
                            kLayerShift + kLayerCount == sizeof( uint32 ) * CHAR_BIT,
                        "instance pass bits sit below the lighting channel bits, which sit below the layer bits filling the rest of the word" );
@@ -94,7 +93,7 @@ namespace sw
          * @brief 패스 · 레이어 · 조명 채널 값에서 C++ 가 올리는 플래그를 만듭니다(빈 칸 비트는 GPU 가 쓴다). 레이어는 아래 `kLayerCount` 비트, 채널은 `shaderslot::kLightingChannelAllMask` 비트만 쓴다.
          * @details 카메라가 고르는 레이어와 빛이 고르는 채널은 다른 비트라 하나만 바꿔도 다른 쪽 판정이 움직이지 않는다.
          */
-        static constexpr uint32 makeFlags( bool bMainPass, bool bShadow, bool bCapture, uint32 layerMask, uint32 lightingChannels )
+        static uint32 makeFlags( bool bMainPass, bool bShadow, bool bCapture, uint32 layerMask, uint32 lightingChannels )
         {
             return ( bMainPass ? static_cast<uint32>( Flag::MainPass ) : 0u ) | ( bShadow ? static_cast<uint32>( Flag::Shadow ) : 0u ) |
                    ( bCapture ? static_cast<uint32>( Flag::Capture ) : 0u ) | makeLightingChannelBits( lightingChannels ) | ( ( layerMask & kAllLayers ) << kLayerShift );
@@ -102,7 +101,7 @@ namespace sw
         /** @brief 카메라 · 캡처 컬링 행의 레이어 비트입니다(`GPUCullView::_viewMask`, 인스턴스 플래그 자리로 민 카메라 마스크). */
         static constexpr uint32 makeViewLayerBits( uint32 viewLayerMask ) { return ( viewLayerMask & kAllLayers ) << kLayerShift; }
         /** @brief 조명 채널 비트를 인스턴스 플래그 자리로 민 값입니다. 그림자 컬링 행의 `_viewMask` 가 빛의 채널을 이 꼴로 든다. */
-        static constexpr uint32 makeLightingChannelBits( uint32 lightingChannels ) { return ( lightingChannels & shaderslot::kLightingChannelAllMask ) << kChannelShift; }
+        static uint32 makeLightingChannelBits( uint32 lightingChannels ) { return shadermath::InstancePacking::packLightingChannels( lightingChannels ); }
         /**
          * @brief 플래그 @p instanceFlags 의 인스턴스가 패스 @p viewPass · 행 비트 @p viewBits(`makeViewLayerBits` 또는 `makeLightingChannelBits`)의 행에서 세어지는지입니다. gpu_cull.hlsl 의 빈 칸 · 패스 · 레이어 판정과 같은 식이다.
          * @details 컬링이 없는 길(`GPUScene::CPUFilteredSlots::collect`)이 이 함수로 슬롯 목록을 걸러 두 길이 같은 인스턴스를 그린다. 셰이더 식이 바뀌면 이 함수와 단위 테스트(TestGPUInstanceFlags)를 함께 고친다.

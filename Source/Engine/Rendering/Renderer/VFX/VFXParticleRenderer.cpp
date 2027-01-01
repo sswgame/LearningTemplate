@@ -26,27 +26,18 @@ namespace sw
         static_assert( sizeof( shadermath::ParticleRootConstants::_worldColumn ) == VFXGPUSimulation::kWorldColumnWordCount * sizeof( uint32 ),
                        "루트 상수의 열 칸이 writeWorldColumns 가 쓰는 단어 수와 같아야 한다" );
 
-        /** @brief 플래그 칸의 비트입니다(particle.hlsl 의 kParticleFlag* 와 같은 정의). 비트 2 · 3 은 정렬, 위 비트는 순서 구간이다. */
-        constexpr uint32 kFlagAdditive  = SW_PARTICLE_FLAG_ADDITIVE;
-        constexpr uint32 kFlagRibbon    = SW_PARTICLE_FLAG_RIBBON;
-        constexpr uint32 kAlignmentMask = SW_PARTICLE_ALIGNMENT_MASK;
-
-        static_assert( static_cast<uint32>( VFXSpriteAlignment::Horizontal ) <= kAlignmentMask, "sprite alignment does not fit its two flag bits" );
-        static_assert( kFlagRibbon < ( 1u << VFXParticleRenderer::kRootFlagAlignmentShift ), "particle flags overlap the alignment bits" );
-        static_assert( ( kAlignmentMask << VFXParticleRenderer::kRootFlagAlignmentShift ) < ( 1u << VFXParticleRenderer::kRootFlagOrderShift ),
-                       "particle alignment bits overlap the order range bits" );
+        static_assert( static_cast<uint32>( VFXSpriteAlignment::Horizontal ) <= SW_PARTICLE_ALIGNMENT_MASK, "sprite alignment does not fit its two flag bits" );
+        static_assert( SW_PARTICLE_FLAG_RIBBON < ( 1u << SW_PARTICLE_ALIGNMENT_SHIFT ), "particle flags overlap the alignment bits" );
+        static_assert( ( SW_PARTICLE_ALIGNMENT_MASK << SW_PARTICLE_ALIGNMENT_SHIFT ) < ( 1u << SW_PARTICLE_ORDER_SHIFT ), "particle alignment bits overlap the order range bits" );
 
         /**
-         * @brief 방출기 하나의 그리기 기록입니다(vfx_simulate.hlsli `ParticleDrawData`, t5 — 입자 셰이더는 머티리얼 데이터 버퍼를 쓰지 않아 그 칸을 이 버퍼가 쓴다).
+         * @brief 방출기 하나의 그리기 기록입니다(vfx_simulate.h `ParticleDrawData`, t5 — 입자 셰이더는 머티리얼 데이터 버퍼를 쓰지 않아 그 칸을 이 버퍼가 쓴다).
          * @details 루트 상수 16 칸이 다 차서 방출기마다의 값(입자 수 · 스프라이트 값)은 기록으로 가고, 루트 상수에는 기록 번호만 싣는다.
          *          언리얼 Niagara 스프라이트 정점 팩토리의 유니폼 버퍼(SubImageSize · 정렬 모드)와 같은 자리다. 셰이더와 같은 선언이라 굽기 크기 표가 이 sizeof 를 읽는다.
          */
         using VFXDrawData = shadermath::ParticleDrawData;
 
         static_assert( sizeof( VFXDrawData ) % sizeof( uint32 ) == 0, "DrawData is staged as whole uint32 words" );
-
-        /** @brief 순서 구간의 첫 칸이 플래그 칸 위 비트에 들어가는 한계입니다(넘으면 순서 없이 그리고 오류를 한 번 남긴다). */
-        constexpr uint32 kMaxOrderFirst = ( 0xFFFFFFFFu >> VFXParticleRenderer::kRootFlagOrderShift ) - 1u;
 
         /** @brief 방출기 하나의 그리기 기록입니다. @p source 는 렌더 입력의 자리다(그리지 못하는 방출기는 빈 값 — 입자 수 0). */
         VFXDrawData makeDrawData( const GPUParticleBatch& batch, const VFXGPUSimulation::DrawSource& source )
@@ -173,8 +164,6 @@ namespace sw
             shadermath::ParticleRootConstants root{};
             root._draw      = batchIndex;
             root._drawCount = static_cast<uint32>( listBatch.size() );
-            root._flags     = ( batch._bAdditive == SW_TRUE ? kFlagAdditive : 0u ) | ( batch._bRibbon == SW_TRUE ? kFlagRibbon : 0u ) |
-                              ( static_cast<uint32>( batch._sprite._alignment ) << kRootFlagAlignmentShift );
             // 정렬하는 방출기는 이 뷰의 순서 구간을 싣는다(첫 칸 + 1, 0 = 순서 없음). 정렬 일이 기록되지 않은 방출기는 옛 칸을 읽지 않게 순서 없이 그린다.
             const bool              bOrdered = slot._order._first != constant::InvalidIndex::kUint32 && _gpuSimulation.isBatchSorted( batchIndex );
             const RHIBufferSRVIndex orderSRV = _gpuSimulation.getOrderSRV();
@@ -183,10 +172,14 @@ namespace sw
                 cmd.bindStructuredBuffer( orderSRV, shaderslot::kParticleOrderBuffer );
                 boundOrder = orderSRV;
             }
-            if ( bOrdered && slot._order._first <= kMaxOrderFirst )
-                root._flags |= ( slot._order._first + 1u ) << kRootFlagOrderShift;
-            else if ( bOrdered )
+            uint32 orderStart = bOrdered ? slot._order._first + 1u : 0u;
+            if ( shadermath::ParticleFlagPacking::canPackOrderStart( orderStart ) == false )
+            {
+                orderStart = 0u;
                 SW_LOG_ERROR_ONCE_ID( "VFXParticleRenderer.OrderRangeTooFar", "Particle order list is too long for the root flags (%# entries) - an emitter draws unsorted", slot._order._first );
+            }
+            const uint32 styleFlags = ( batch._bAdditive == SW_TRUE ? SW_PARTICLE_FLAG_ADDITIVE : 0u ) | ( batch._bRibbon == SW_TRUE ? SW_PARTICLE_FLAG_RIBBON : 0u );
+            root._flags             = shadermath::ParticleFlagPacking::pack( styleFlags, static_cast<uint32>( batch._sprite._alignment ), orderStart );
             // 입자 수는 그리기 기록에 있다(prepareFrame). 셰이더가 그 밖의 입자를 읽지 않는다(particle.hlsl loadParticle).
             if ( pImage != pBoundImage )
             {

@@ -299,7 +299,7 @@ class MakeCompileCommandTest(unittest.TestCase):
         # 메시지를 켠 변형은 글 → 번호 단계가 없는 이 명령에서 늘 졌다. 셰이더가 읽는 이름과 명령이 거는 이름이 갈리면 다시 진다.
         project = Path("C:/t")
         variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL)
-        header = (get_project_root() / "Content/engine/resource/shaders/shared/gpu/gpu_message_ids.hlsli").read_text(encoding="utf-8")
+        header = (get_project_root() / "Content/engine/resource/shaders/shared/gpu/gpu_message_ids.h").read_text(encoding="utf-8")
         self.assertIn(f"defined( {SYNTAX_CHECK_DEFINE.partition('=')[0]} )", header)
         for format_name, flag in (("dx11", "/D"), ("vk", "-D")):
             command = make_compile_command(PLAN, format_name, variant, project, [], Path("tool.exe"), Path("out.bin"))

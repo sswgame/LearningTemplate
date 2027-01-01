@@ -13,7 +13,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 
-#include "shared/sky/local_fog_volume_data.hlsli"
+#include "shared/sky/local_fog_volume_data.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -121,7 +121,7 @@ namespace sw
         bool needsVolume() const { return _bHasFrameFog == SW_TRUE && _frameFog._bVolumetric == SW_TRUE; }
 
     private:
-        /** @brief 지역 안개 볼륨 구조 버퍼의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
+        /** @brief 지역 안개 볼륨 구조 버퍼의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.h 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
 
         State                     _frameFog{};

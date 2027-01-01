@@ -14,6 +14,8 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 
+#include "shared/water/water_ripple_math.hlsli"
+
 namespace sw
 {
     namespace

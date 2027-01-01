@@ -1,6 +1,6 @@
 // 디퍼드는 셰이딩 모델 번호마다 겹 BRDF 의 엽을 켠다 — 모든 엽을 컴파일하고 번호가 무게를 정한다(꺼진 엽은 무게 0 이라 PBR 과 같다).
-// 타일 분류 변형(SW_DEFERRED_TILE_CLASS — deferred_tile_class.hlsli)은 그 종류의 엽만 컴파일한다: SIMPLE 은 엽 없는 PBR, COMPLEX 와 풀스크린 한 장(정의 없음)은 모든 엽.
-#include "shared/lighting/deferred_tile_class.hlsli"
+// 타일 분류 변형(SW_DEFERRED_TILE_CLASS — deferred_tile_class.h)은 그 종류의 엽만 컴파일한다: SIMPLE 은 엽 없는 PBR, COMPLEX 와 풀스크린 한 장(정의 없음)은 모든 엽.
+#include "shared/lighting/deferred_tile_class.h"
 #if !defined( SW_DEFERRED_TILE_CLASS ) || SW_DEFERRED_TILE_CLASS == SW_DEFERRED_TILE_CLASS_COMPLEX
     #define SW_DEFERRED_LIGHTING_LOBES 1
     #define SW_SHADING_MODEL_LAYERED
@@ -13,7 +13,7 @@
 #elif SW_DEFERRED_TILE_CLASS == SW_DEFERRED_TILE_CLASS_SIMPLE
     #define SW_DEFERRED_LIGHTING_LOBES 0
 #else
-    #error "SW_DEFERRED_TILE_CLASS has no lobe selection - add its branch here (deferred_tile_class.hlsli)"
+    #error "SW_DEFERRED_TILE_CLASS has no lobe selection - add its branch here (deferred_tile_class.h)"
 #endif
 #define SW_EXTRA_ENGINE_TEXTURE_COUNT 6 // G버퍼 넷 · 장면 깊이 · SSAO
 #include "common/fullscreen.hlsli"
@@ -23,7 +23,7 @@
  * deferred_lighting.hlsl — G버퍼를 읽어 씬의 모든 라이트로 셰이딩하는 풀스크린 패스.
  *
  * 조명 식은 포워드와 **같은 함수**(lighting.hlsli 의 SurfaceBRDF::shadeLights)를 부른다. 두 경로가 각자 식을 들고 있으면 반드시 갈라진다("경로마다 다른 그림").
- * 셰이딩 모델 번호(G버퍼 알베도 알파 — shading_model_ids.hlsli)마다 사용자 칸(GBufferCustomData)을 풀어 엽을 하나 켠다 — 번호 하나에 분기 하나다(언리얼 디퍼드의 ShadingModelID 분기).
+ * 셰이딩 모델 번호(G버퍼 알베도 알파 — shading_model_ids.h)마다 사용자 칸(GBufferCustomData)을 풀어 엽을 하나 켠다 — 번호 하나에 분기 하나다(언리얼 디퍼드의 ShadingModelID 분기).
  * 출력은 장면 색(LitColor)에 **더한다**(파이프라인 XML 의 Additive) — G버퍼 패스가 자체 발광을 먼저 적어 두었다.
  * 네이티브 bindless(DX12 · Vulkan)는 타일 분류(deferred_tile_classify.hlsl)가 8² 타일을 종류마다 모아 종류의 변형으로 타일 사각형만 간접 그리기 한다(VSTile) —
  * 기본 PBR 만 있는 타일은 엽 식을 돌지 않고, 그린 것이 없는 타일은 셰이딩하지 않는다. 에뮬 백엔드는 풀스크린 한 장(모든 엽)이다.
@@ -52,7 +52,7 @@ void applyShadingModel( inout SurfaceBRDF brdf, uint shadingModel, float4 custom
     }
     else if ( shadingModel == SW_SHADING_MODEL_ID_EYE )
     {
-        // 홍채 마스크(a)가 있는 픽셀은 산란 대신 홍채 노멀을 싣는다(shading_model_ids.hlsli 표).
+        // 홍채 마스크(a)가 있는 픽셀은 산란 대신 홍채 노멀을 싣는다(shading_model_ids.h 표).
         const bool   bIris = customData.a > 0.0f;
         const float2 coat  = bIris ? SurfaceShading::unpackCoat( customData.r ) : customData.rg;
         const float  wrap  = bIris ? 0.0f : customData.b;
@@ -149,7 +149,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     brdf._occlusion = occlusion * screenOcclusion;
     applyShadingModel( brdf, shadingModel, PassTexture::sampleGbufferCustomData( input._uv ), albedo );
 
-    // 받는 쪽 조명 채널은 G버퍼 알베도 알파의 위 4 비트다 — 스텐실 · 따로 첨부보다 대역폭이 들지 않는다(shading_model_ids.hlsli).
+    // 받는 쪽 조명 채널은 G버퍼 알베도 알파의 위 4 비트다 — 스텐실 · 따로 첨부보다 대역폭이 들지 않는다(shading_model_ids.h).
     const float3 shaded = brdf.shadeLights( worldPosition, SurfaceOutput::decodeLightingChannels( albedoSample.a ) );
     // 보기 모드 Unlit · 조명 없는 머티리얼은 알베도 그대로.
     const float3 lit = ( shadingModel == SW_SHADING_MODEL_ID_UNLIT ) ? albedo : shaded;

@@ -31,7 +31,7 @@ namespace sw
     struct SW_API IESProfile
     {
         REFLECT_BODY( DevReflect );
-        /** @brief 구운 표의 수직각 칸 수(0° ~ 180°, 양 끝 포함)와 수평각 칸 수(0° ~ 360°, 끝은 처음과 같아 뺀다)입니다. 셰이더와 같은 값이다(binding_slots.hlsli 8 절). */
+        /** @brief 구운 표의 수직각 칸 수(0° ~ 180°, 양 끝 포함)와 수평각 칸 수(0° ~ 360°, 끝은 처음과 같아 뺀다)입니다. 셰이더와 같은 값이다(binding_slots.h 8 절). */
         static constexpr uint32 kBakedVerticalCount   = shaderslot::kLightProfileVerticalCount;
         static constexpr uint32 kBakedHorizontalCount = shaderslot::kLightProfileHorizontalCount;
         /** @brief 구운 표의 float4 원소 수입니다(원소 하나에 수직 칸 넷). */
@@ -67,7 +67,7 @@ namespace sw
         float32 sampleCandela( float32 verticalDegrees, float32 horizontalDegrees ) const;
         /**
          * @brief 셰이더가 읽는 표(`kBakedVerticalCount` × `kBakedHorizontalCount`, 수평 줄 차례, 가장 큰 광도로 나눔)를 @p outListValue 에 씁니다.
-         * @details 언리얼은 IES 를 1D/2D 텍스처로 굽는다. 여기는 텍스처 칸을 늘리지 않으려고 LTC 표처럼 프로브 버퍼(t13)에 붙일 값으로 굽는다(binding_slots.hlsli 8 절).
+         * @details 언리얼은 IES 를 1D/2D 텍스처로 굽는다. 여기는 텍스처 칸을 늘리지 않으려고 LTC 표처럼 프로브 버퍼(t13)에 붙일 값으로 굽는다(binding_slots.h 8 절).
          */
         FUNCTION( TestCallable )
         void bakeTable( vector<float32>& outListValue ) const;

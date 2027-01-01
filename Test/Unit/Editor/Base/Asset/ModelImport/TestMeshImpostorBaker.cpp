@@ -10,6 +10,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshImpostor.h"
 
 #include "shared/surface/impostor_math.hlsli"
+#include "shared/surface/impostor_packing.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -101,7 +102,7 @@ SW_TEST_CASE( MeshImpostorBakerTest, BakeWritesAlbedoNormalDepthIntoFrame )
 }
 
 /**
- * @brief [MeshImpostorBakerTest] 구운 깊이는 셰이더가 푸는 식(`ImpostorMath::decodeDepth`)으로 프레임 그림 면에서 카메라 쪽으로 잰 표면 높이를 돌려준다 — 앞 판은 +, 뒤 판은 -
+ * @brief [MeshImpostorBakerTest] 구운 깊이는 셰이더가 푸는 식(`ImpostorPacking::decodeDepth`)으로 프레임 그림 면에서 카메라 쪽으로 잰 표면 높이를 돌려준다 — 앞 판은 +, 뒤 판은 -
  * @details 임포스터 판이 이 높이로 픽셀 깊이와 조명 자리를 옮긴다(impostor.hlsl 의 픽셀 깊이 오프셋). 부호나 배율이 어긋나면 그림자 맵에 적힌 수관과 조명이 읽는 수관이 달라 자기 그림자가 틀린다.
  */
 SW_TEST_CASE( MeshImpostorBakerTest, BakedDepthDecodesToSurfaceHeight )
@@ -121,7 +122,7 @@ SW_TEST_CASE( MeshImpostorBakerTest, BakedDepthDecodesToSurfaceHeight )
     const auto readHeight = [&baker, &impostor, &front]( uint32 texelX, uint32 texelY )
     {
         const size_t texel = ( ( static_cast<size_t>( front._y0 ) * 16u + texelY ) * baker._size + static_cast<size_t>( front._x0 ) * 16u + texelX ) * 4u;
-        return shadermath::ImpostorMath::decodeDepth( static_cast<float32>( baker._listNormalDepth[texel + 3] ) / 255.0f ) * impostor._radius;
+        return shadermath::ImpostorPacking::decodeDepth( static_cast<float32>( baker._listNormalDepth[texel + 3] ) / 255.0f ) * impostor._radius;
     };
     // 가운데 텍셀(8, 8)은 앞 판, 텍셀(3, 8)은 앞 판 밖이라 뒤 판이다(x = -0.5625 × 반지름 0.768 = -0.43). 8 비트 칸의 한 단계는 반지름 / 127.5 = 0.006 이다.
     SW_EXPECT_NEAR( kPlaneOffset, readHeight( 8, 8 ), 0.01f );

@@ -13,6 +13,8 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Physics/PhysicsFieldSample.h"
 
+#include "shared/effects/vfx_module_math.hlsli"
+
 namespace sw
 {
     /** @brief 이번 프레임 목록의 원천 하나를 가리킵니다. */

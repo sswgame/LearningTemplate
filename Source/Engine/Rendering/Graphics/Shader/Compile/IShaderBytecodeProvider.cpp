@@ -33,7 +33,7 @@ namespace sw
         /** @brief 이 프로세스가 셰이더 소스를 쓴 횟수입니다. 셰이더 기록의 입력은 원본과 include 조각뿐이다. */
         uint64 getShaderSourceWriteSerial()
         {
-            return ContentHash::getWriteSerial( ShaderSourceAsset::kFileSuffix ) + ContentHash::getWriteSerial( ShaderIncludeAsset::kFileSuffix );
+            return ContentHash::getWriteSerial( ShaderSourceAsset::kFileSuffix ) + ContentHash::getWriteSerial( ShaderIncludeAsset::kFileSuffix ) + ContentHash::getWriteSerial( ShaderIncludeAsset::kSharedHeaderExtension );
         }
     } // namespace
 

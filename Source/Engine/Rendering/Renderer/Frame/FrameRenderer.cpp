@@ -691,7 +691,7 @@ namespace sw
     {
         constexpr float4 kDefaultOutlineColor{ 0.08f, 0.05f, 0.12f, 0.85f };
 
-        // 전역 머티리얼 값마다의 엔진 상수 — 두 열거가 같은 목록 줄(engine_constants.hlsli 의 전역 머티리얼 값 목록)에서 나온다.
+        // 전역 머티리얼 값마다의 엔진 상수 — 두 열거가 같은 목록 줄(engine_constants.h 의 전역 머티리얼 값 목록)에서 나온다.
         // 서식기는 겹친 중괄호로 끝나는 매크로의 끝 `},` 를 줄 이음 없이 다음 줄로 떼어 매크로를 깨뜨린다.
         // clang-format off
 #define SW_MATERIAL_GLOBAL_CONSTANT( name ) { MaterialGlobal::name, EngineConstant::MaterialGlobal##name },

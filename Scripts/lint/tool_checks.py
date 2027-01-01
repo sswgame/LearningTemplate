@@ -27,7 +27,7 @@ from common.include_graph import (FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INC
                                   changed_files, expand_pch_headers, find_change_base, list_carried_inputs, lower_priority, read_database, read_other_platform_folders, require_current_build,
                                   rewrite_command, split_unity_entry, unquote_argument, validate_skipped)
 from common.key_tables import DevConfigSection, ScriptMember, ShaderPlanKey
-from common.project_constants import DEV_CONFIG_FILE, DIR_CACHE, KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
+from common.project_constants import DEV_CONFIG_FILE, DIR_CACHE, KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, RELEASE_PRESET, is_shader_source
 from common.project_paths import BIN_THIRD_PARTY_FOLDER, SOURCE_FOLDER, get_bin_dir, get_build_dir
 from common.run_process import ExitCode, map_in_threads, run_process
 from common.script_command import Command, CommandError, ScriptContext
@@ -433,7 +433,7 @@ def write_header_probes(plan: dict, list_header: list[Path], project_root: Path,
     return list_variant
 
 
-# 엔진은 전처리와 컴파일 사이에 `SW_GPU_TEXT_ID( 심각도, "글" )` 을 번호로 바꾼다(ShaderMessageText::resolveAll). 이 명령에는 그 단계가 없어 gpu_message_ids.hlsli 가 이 정의를 보고 글을 버린다.
+# 엔진은 전처리와 컴파일 사이에 `SW_GPU_TEXT_ID( 심각도, "글" )` 을 번호로 바꾼다(ShaderMessageText::resolveAll). 이 명령에는 그 단계가 없어 gpu_message_ids.h 가 이 정의를 보고 글을 버린다.
 SYNTAX_CHECK_DEFINE = "SW_SHADER_SYNTAX_CHECK=1"
 
 
@@ -543,13 +543,13 @@ class ShaderSyntaxCommand(Command):
     바뀐 셰이더를 쿠커와 같은 인자로 dxc · fxc 실행 파일에 넣어 컴파일만 해 본다. 엔진을 짓지 못하는 워크트리에서 셰이더를 고친 뒤 통합 쿠킹 전에 오류를 본다
     (언리얼 `ShaderCompileWorker` 가 작업 파일을 받아 컴파일하는 자리).
 
-      py -3 -m Scripts shader-syntax-check --changed [기준]              # 기준(기본 origin/main)과 다른 .hlsl · .hlsli 가 닿는 진입점 셰이더
+      py -3 -m Scripts shader-syntax-check --changed [기준]              # 기준(기본 origin/main)과 다른 셰이더 소스가 닿는 진입점 셰이더
       py -3 -m Scripts shader-syntax-check --files Content/engine/resource/shaders/post/post_bloom.hlsl
       … --formats dx11,web        # 형식 폴더 이름(계획의 `formats` 열쇠 — dx11 · dx12 · vk · gl · web 꼴), 기본은 계획의 모든 형식
       … --variants all            # 변형을 모두(기본 cover: 진입점마다 define 하나하나가 한 번은 들게 고른 변형만)
       … --plan <파일>             # 앞서 쓴 계획을 다시 쓴다(없으면 본 트리 App 으로 새로 쓴다)
       … --report <파일>           # 결과를 JSON 으로도 쓴다(편집기 확장 Tools/shader-assist 가 읽는다). 꼴은 `CheckReport`
-      py -3 -m Scripts shader-syntax-check --headers [--changed [기준] | --files …]   # 헤더 단독: .hlsli 마다 그 헤더 하나만 include 하는 빈 진입점(없으면 Content 의 .hlsli 모두)
+      py -3 -m Scripts shader-syntax-check --headers [--changed [기준] | --files …]   # 헤더 단독: 셰이더 헤더(.hlsli · shared 의 .h)마다 그 헤더 하나만 include 하는 빈 진입점(없으면 Content 의 것 모두)
       py -3 -m Scripts shader-syntax-check --write-plan <파일>          # 컴파일하지 않고 계획만 쓴다(Tools/shader-assist 가 HLSL 언어 서버 설정을 만든다)
 
     헤더 단독 모드는 ezEngine 의 헤더 단독 컴파일 점검 자리다. 진입점 셰이더는 앞서 include 한 헤더가 뒤 헤더의 빠진 include 를 가려 준다. 계획의 첫 DXC 형식(--formats 로 바꾼다) ·
@@ -571,8 +571,8 @@ class ShaderSyntaxCommand(Command):
     name = "shader-syntax-check"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--changed", nargs="?", const=PUSHED_BASE, metavar="기준", help=f"기준(기본 {PUSHED_BASE})과 다른 Content 의 .hlsl · .hlsli")
-        parser.add_argument("--files", nargs="+", type=Path, default=[], help="지정한 셰이더 파일(.hlsli 는 include 하는 진입점으로)")
+        parser.add_argument("--changed", nargs="?", const=PUSHED_BASE, metavar="기준", help=f"기준(기본 {PUSHED_BASE})과 다른 Content 의 셰이더 소스")
+        parser.add_argument("--files", nargs="+", type=Path, default=[], help="지정한 셰이더 파일(헤더는 include 하는 진입점으로)")
         parser.add_argument("--formats", help="쉼표로 가른 형식 폴더 이름(계획의 formats 열쇠). 기본은 계획의 모든 형식")
         parser.add_argument("--variants", choices=("cover", "all"), default="cover", help="cover: 진입점마다 define 마다 한 번은 드는 변형만(기본), all: 모두")
         parser.add_argument("--plan", type=Path, help="앞서 쓴 컴파일 계획(JSON). 없으면 본 트리 App 으로 새로 쓴다")
@@ -580,7 +580,7 @@ class ShaderSyntaxCommand(Command):
         parser.add_argument("--preset", default=DEFAULT_PRESET, help=f"계획을 쓸 App 과 tint 의 프리셋(기본 {DEFAULT_PRESET})")
         parser.add_argument("--report", type=Path, help="결과를 이 파일에 JSON 으로도 쓴다. 중간 산출물도 이 파일의 폴더에 두어, 부르는 쪽이 실행을 끊어도 폴더째 지울 수 있다")
         parser.add_argument("--write-plan", type=Path, help="컴파일하지 않고 본 트리 App 의 컴파일 계획만 이 파일에 쓴다")
-        parser.add_argument("--headers", action="store_true", help="헤더 단독 모드: .hlsli 마다 그 헤더 하나만 include 하는 빈 진입점(--changed · --files 가 없으면 Content 의 .hlsli 모두)")
+        parser.add_argument("--headers", action="store_true", help="헤더 단독 모드: 셰이더 헤더마다 그 헤더 하나만 include 하는 빈 진입점(--changed · --files 가 없으면 Content 의 것 모두)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.write_plan is not None:
@@ -600,8 +600,8 @@ class ShaderSyntaxCommand(Command):
         if args.changed is not None:
             list_changed += [tree_root / path for path in list_changed_files(tree_root, find_change_base(tree_root, args.changed), pathspec=[CONTENT_FOLDER], diff_filter="ACM")]
         elif args.headers and not args.files:
-            list_changed = [tree_root / path for path in list_tracked_files(tree_root, f"{CONTENT_FOLDER}/*.hlsli")]
-        list_changed = [path for path in list_changed if path.suffix.lower() in ({".hlsli"} if args.headers else SHADER_SOURCE_EXTENSIONS)]
+            list_changed = [tree_root / path for path in list_tracked_files(tree_root, CONTENT_FOLDER)]
+        list_changed = [path for path in list_changed if is_shader_source(path.as_posix()) and not (args.headers and path.suffix == ".hlsl")]
         if args.headers:
             marker = require_value(require_table(tree_root / VERIFY_CONFIG_PATH), "_shaderHeaderStandaloneMarker", str, VERIFY_CONFIG_PATH)
             list_skipped = [path for path in list_changed if not is_standalone_header(path, marker)]

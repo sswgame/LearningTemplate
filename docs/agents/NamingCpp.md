@@ -282,7 +282,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 
 #### Functions
 
-- `camelCase` 에 `sw` 접두어 없음. FXC 에는 네임스페이스가 없어 공유 헤더(`.hlsli`)의 함수는 구조체에 속한다.
+- `camelCase` 에 `sw` 접두어 없음. FXC 에는 네임스페이스가 없어 공유 헤더(`.h` · `.hlsli`)의 함수는 구조체에 속한다.
 - 첫 인자가 구조체였던 함수는 그 구조체의 멤버(`instance.computeTint()`), 구조체를 만들거나 인스턴스가 필요 없는 것은 `static` 멤버(`InstanceData::load( slot )`).
 - 공유 헤더는 구조체를 멤버와 함께 선언하고 밖에서 정의하며 `static` 을 되풀이한다(FXC 는 어긋남을 거절한다). `public` / `private` 는 예약어이고 `const` 멤버는 컴파일되지 않는다.
 - `.hlsl` 하나에서만 쓰는 도우미는 자유 함수.
@@ -303,7 +303,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 | `groupshared` | `s_`(`s_arrKey[]`) |
 | 지역 `const`, 파일 범위 `static const` | `kPascalCase` |
 | `#define` | `SW_` + `SCREAMING_CASE`, 자원 · 함수 · 형식의 별칭으로 쓰지 않는다 |
-| include 가드 | `SW_<DOMAIN>_<FILE>_HLSLI` |
+| include 가드 | `SW_<DOMAIN>_<FILE>_HLSLI`, 선언 헤더(`shared/` 의 `.h`)는 `SW_<DOMAIN>_<FILE>_H` |
 | 전역 · cbuffer 멤버 | `g_` + `PascalCase`(`g_ViewProj`) |
 
 - 뜻이 안 보이는 약어를 쓰지 않고(`_position`, `_pos` 아님) HLSL 예약어(`sample` · `point` · `texture` …)를 이름으로 쓰지 않는다. <!-- keep-old-name -->
@@ -312,7 +312,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 
 #### String-bound names
 
-- 전역 · cbuffer 멤버와 이름 · 시맨틱 · 외부 정의(`DX11` · `SW_PASS_*` · `MATERIAL_*`) · `binding_slots.hlsli` 매크로 · 셰이더 파일 이름 · 머티리얼 필드는 C++ 에서 **이름으로** 묶인다. 서식 때문에 바꾸지 않고, 컨테이너 · 복수 · 약어 규칙도 적용되지 않는다.
+- 전역 · cbuffer 멤버와 이름 · 시맨틱 · 외부 정의(`DX11` · `SW_PASS_*` · `MATERIAL_*`) · `binding_slots.h` 매크로 · 셰이더 파일 이름 · 머티리얼 필드는 C++ 에서 **이름으로** 묶인다. 서식 때문에 바꾸지 않고, 컨테이너 · 복수 · 약어 규칙도 적용되지 않는다.
 - **하나를 개명하면 같은 커밋에서 C++ 도 바꾼다.** `ShaderBindingValidator::validate` 는 모르는 반사 이름을 예약 텍스처 · 샘플러 자리와 엔진 상수 버퍼 필드(둘 다 DX 만) 밖에서는 건너뛰어 놓침이 조용하다.
-- **엔진 텍스처 인덱스는 한 표에서 나온다**: 역할은 `shared/binding/engine_texture_roles.hlsli` 의 끝에 한 줄로만 더한다. C++ 열거 `EngineTextureRole` · PassCB `g_<Name>Index` · 에뮬 칸 선언이 거기서 나온다. PassCB 인덱스 필드를 손으로 쓰지 않는다 — 둘째 목록은 어긋나 에뮬레이션 백엔드가 마젠타로 그린다.
-- **엔진 상수 칸도 한 표에서 나온다**: `shared/binding/engine_constants.hlsli` 의 버퍼 목록(Frame · View · Pass)에 `X( 형식, 이름 )` 한 줄로만 더한다. 셰이더 필드는 `g_<이름>` 이고 이름은 C++ 열거자(`EngineConstant::<이름>`) 그대로라 C++ 낱말 규칙을 따른다(`Prev` 가 아니라 `Previous`).
+- **엔진 텍스처 인덱스는 한 표에서 나온다**: 역할은 `shared/binding/engine_texture_roles.h` 의 끝에 한 줄로만 더한다. C++ 열거 `EngineTextureRole` · PassCB `g_<Name>Index` · 에뮬 칸 선언이 거기서 나온다. PassCB 인덱스 필드를 손으로 쓰지 않는다 — 둘째 목록은 어긋나 에뮬레이션 백엔드가 마젠타로 그린다.
+- **엔진 상수 칸도 한 표에서 나온다**: `shared/binding/engine_constants.h` 의 버퍼 목록(Frame · View · Pass)에 `X( 형식, 이름 )` 한 줄로만 더한다. 셰이더 필드는 `g_<이름>` 이고 이름은 C++ 열거자(`EngineConstant::<이름>`) 그대로라 C++ 낱말 규칙을 따른다(`Prev` 가 아니라 `Previous`).

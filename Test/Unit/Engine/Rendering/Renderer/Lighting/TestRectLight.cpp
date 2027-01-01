@@ -117,7 +117,7 @@ SW_TEST_CASE( RectLightTest, BuilderAppendsTheTableOnceAndKeepsProbeUnits )
     SW_EXPECT_NEAR( expected._w, pListElement->_listElement[LTCTable::kFloat4Count - 1u]._w, 0.0f );
 }
 
-/** @brief [RectLightTest] 면광원이 있는 씬만 표를 붙이고, 원소는 binding_slots.hlsli 8 절 배치(경계 구 = 반경 + 반 대각선, 반 크기, 양면, 표 자리)다 */
+/** @brief [RectLightTest] 면광원이 있는 씬만 표를 붙이고, 원소는 binding_slots.h 8 절 배치(경계 구 = 반경 + 반 대각선, 반 크기, 양면, 표 자리)다 */
 SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
 {
     Scene              scene( "RectLight" );

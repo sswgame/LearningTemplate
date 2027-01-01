@@ -48,7 +48,7 @@ static float4 PassTexture::getPassRectSize()
 // 10) 샘플러 세트 — 네이티브 bindless 백엔드(DX12 · Vulkan)만 여기서 선언한다. 에뮬 백엔드(DX11 · OpenGL)는 칸 결합 샘플러(GL g_SwEngineTexture#Sampler) · DX11 정적 세트라
 //     여기서 s0 를 또 선언하면 같은 레지스터를 두 샘플러가 나눠 갖는다(FXC 는 안 쓰면 조용히 버려 드러나지 않았다). DX11 의 정적 세트는 11-2 절.
 //     DX12 는 루트 시그니처 정적 샘플러 s0..s7, Vulkan 은 set SW_VK_TEXTURE_SET 의 immutable sampler 배열(binding 1) + 비교 샘플러(binding 2).
-//     번호는 binding_slots.hlsli 4 절의 SW_SAMPLER_* 다 — 언리얼의 정적 샘플러 세트에 해당한다.
+//     번호는 binding_slots.h 4 절의 SW_SAMPLER_* 다 — 언리얼의 정적 샘플러 세트에 해당한다.
 // ------------------------------------------------------------------------------
 #if defined( SW_NATIVE_BINDLESS )
     #if defined( __spirv__ )
@@ -157,7 +157,7 @@ static float4 Bindless::sampleIndexLevelZero( uint index, [[maybe_unused]] uint 
  * @brief 씬 깊이의 2x2 이웃을 **텍스처 연산 한 번**으로 읽습니다 (`GatherRed`).
  * @details 게더는 필터를 하지 않고 텍셀 넷을 그대로 돌려준다 — 값은 바이리니어 샘플 하나와 비슷한데
  *          텍셀은 넷이다. 그래서 십자 다섯 칸이 샘플 다섯 번이 아니라 게더 두 번이면 된다.
- * @note 샘플러 3 번은 `SW_SAMPLER_POINT_CLAMP` 다 (binding_slots.hlsli 4 의 표).
+ * @note 샘플러 3 번은 `SW_SAMPLER_POINT_CLAMP` 다 (binding_slots.h 4 의 표).
  *       게더는 필터 모드를 안 보지만 **주소 모드는 본다** — 화면 가장자리에서 WRAP 이면 반대편을 읽는다.
  */
 static float4 PassTexture::gatherDepthRed( float2 uv )
@@ -246,9 +246,9 @@ static float4 Bindless::gatherEngineChannel( uint index, [[maybe_unused]] uint e
 // 엔진 텍스처 칸은 모든 단계가 선언한다(컴퓨트는 `bindComputeTextureParameter` 가 건다). GL 의 결합 샘플러 binding(32..)은 컴퓨트의 이미지 유닛(0..2) ·
 // SSBO(0..3 · 16..20)와 번호가 겹치지 않는다 — 같은 번호면 DXC 가 RW 텍스처를 결합 샘플러와 합친다. 머티리얼 칸(16..31)은 u 시프트 SSBO(16..20)와 번호가 같아도
 // SPIR-V 에서 따로 된 변수로 남고, GL 은 텍스처 유닛과 SSBO 의 이름공간이 다르다(DXC 로 확인). 그래서 컴퓨트도 선언한다(이름 바인딩 컴퓨트의 입력 칸).
-// 엔진 텍스처는 역할 하나가 한 장이다(목록 engine_texture_roles.hlsli).
+// 엔진 텍스처는 역할 하나가 한 장이다(목록 engine_texture_roles.h).
 // 칸을 나눠 쓰지 않으므로 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(언리얼 D3D11 RHI 가 셰이더 매개변수마다 레지스터를 따로 두는 것과 같다).
-// 레지스터는 DX11 t32.., GL 텍스처 유닛도 같은 번호(binding_slots.hlsli 2). DX11 은 샘플러 슬롯이 16 개뿐이라 짝이 없고 정적 세트의 엔진 텍스처 샘플러로 읽는다.
+// 레지스터는 DX11 t32.., GL 텍스처 유닛도 같은 번호(binding_slots.h 2). DX11 은 샘플러 슬롯이 16 개뿐이라 짝이 없고 정적 세트의 엔진 텍스처 샘플러로 읽는다.
 SW_ENGINE_TEXTURE_ROLES( SW_DECLARE_ENGINE_TEXTURE )
 
     // 머티리얼 텍스처 칸 상한(에뮬) — 아래 실행 중 분기가 이 수보다 앞의 칸만 읽어, 셰이더에는 머티리얼 변형이 실제로 가진 칸만 남는다
@@ -263,7 +263,7 @@ SW_ENGINE_TEXTURE_ROLES( SW_DECLARE_ENGINE_TEXTURE )
         #define SW_MATERIAL_TEXTURE_SLOT_LIMIT MATERIAL_TEXTURE_COUNT
     #endif
 
-    // 머티리얼 텍스처 고정 슬롯 t16..t31(16 칸) — 번호는 binding_slots.hlsli 가 정한다 (C++ shaderslot::kMaterialTexture0 와 같은 파일).
+    // 머티리얼 텍스처 고정 슬롯 t16..t31(16 칸) — 번호는 binding_slots.h 가 정한다 (C++ shaderslot::kMaterialTexture0 와 같은 파일).
     // DX11 은 샘플러 슬롯이 16 개뿐이라 머티리얼 슬롯에 짝 샘플러를 두지 않는다 — 정적 세트의 머티리얼 샘플러(SW_MATERIAL_TEXTURE_SAMPLER)로 읽는다.
     // GL 은 결합 샘플러뿐이라 슬롯마다 짝을 두고, 엔진이 그 유닛에 머티리얼 샘플러를 건다(OpenGLRHIDevice 초기화).
     // 이름 바인딩 패스(풀스크린 · 컴퓨트)의 입력 · 기록도 이 띠를 차례로 빌린다(`executeFullscreenPass`(NamedFullscreenPassExecutor.cpp) · `executeNamedComputePass`(ComputePassExecutor.cpp)).
@@ -425,7 +425,7 @@ SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture15, g_SwMaterialTexture15Sample
         }
 
     #if defined( SW_SEPARATE_SAMPLER_EMULATION )
-// DX11 정적 샘플러 세트 s9..s15 (binding_slots.hlsli 4) — 엔진이 디바이스 초기화 때 건다(D3D11RHIDevice::bindStaticSamplers).
+// DX11 정적 샘플러 세트 s9..s15 (binding_slots.h 4) — 엔진이 디바이스 초기화 때 건다(D3D11RHIDevice::bindStaticSamplers).
 // DX12 와 같은 표(SW_SAMPLER_*)라 셰이더가 고른 samplerID 가 DX11 에서도 존중된다.
 SamplerState g_SwSampler0 : register( SW_CONCAT( s, SW_DX11_STATIC_SAMPLER0 ) );
 SamplerState g_SwSampler1 : register( SW_CONCAT( s, SW_DX11_STATIC_SAMPLER1 ) );
@@ -467,7 +467,7 @@ static float4 Bindless::sampleSlotWith( Texture2D slotTexture, uint samplerID, f
 /**
  * @brief 에뮬 백엔드(DX11 · GL)가 칸 밖 번호(`emulatedSlot`)를 받았을 때 내는 오류 색(자홍)입니다.
  * @details 칸 밖 번호를 슬롯 0 으로 읽지 않는다 — 그러면 그림자 · 원본 색이 엉뚱한 자리에 조용히 나온다. 칸은 PassCB 역할이면 `SW_ENGINE_ROLE( 역할 )` 이,
- *          루트 상수로 받은 인덱스면 패스가 그 텍스처를 건 `SW_EMULATION_SLOT_<역할>` 이 정한다 — 둘 다 역할 목록(engine_texture_roles.hlsli)의 칸이다.
+ *          루트 상수로 받은 인덱스면 패스가 그 텍스처를 건 `SW_EMULATION_SLOT_<역할>` 이 정한다 — 둘 다 역할 목록(engine_texture_roles.h)의 칸이다.
  * @note 칸을 인덱스 값으로 되짚지 않는다. 런타임 값으로 고르는 분기는 엔진 칸을 모두 셰이더에 남겨, 머티리얼 16 칸과 함께 GL 프래그먼트 텍스처 유닛 한도(32)를 넘었다
  *       (Mesa llvmpipe 의 forward_lit 링크 실패 — "Too many fragment shader texture samplers"). 리터럴 칸은 분기가 접혀 그 칸 하나만 남는다.
  */

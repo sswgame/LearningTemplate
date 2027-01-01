@@ -16,7 +16,7 @@ const { collectFiles, readFiles } = require('vscode-shared/Source/FileScan');
 const { parseShader } = require('./ShaderText');
 
 const kEngineConstantsPath = 'Source/Engine/Base/EngineConstants.h';
-const kShaderExtensionPattern = /\.hlsli?$/i;
+const kShaderExtensionPattern = /\.(?:hlsli?|h)$/i;   // 콘텐츠의 `.h` 는 C++ 와 함께 여는 공유 헤더(`shaders/shared/`)뿐이다
 
 /** @brief 두 표의 글에서 콘텐츠 폴더와 include 뿌리(저장소 경로, 찾는 차례)를 냅니다. */
 function readShaderLayout(layoutText, constantsText) {

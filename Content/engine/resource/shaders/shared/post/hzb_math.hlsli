@@ -1,12 +1,12 @@
 /**
- * hzb_math.hlsli — HZB 피라미드의 축 하나 스칼라 식(`HZBMath`). 셰이더(hzb.hlsli)와 C++ `HZBLayout`(Engine/Rendering/Renderer/Frame/View/HZBLayout.h)이 **같은 파일**을 컴파일한다(shader_shared.hlsli).
+ * hzb_math.hlsli — HZB 피라미드의 축 하나 스칼라 식(`HZBMath`). 셰이더(hzb.hlsli)와 C++ `HZBLayout`(Engine/Rendering/Renderer/Frame/View/HZBLayout.h)이 **같은 파일**을 컴파일한다(shader_shared.h).
  */
 
 #ifndef SW_ENGINE_HZBMATH_HLSLI
 #define SW_ENGINE_HZBMATH_HLSLI
 
-#include "shared/binding/binding_slots.hlsli"
-#include "shared/common/shader_shared.hlsli"
+#include "shared/binding/binding_slots.h"
+#include "shared/common/shader_shared.h"
 
 SW_SHADER_SHARED_BEGIN
 

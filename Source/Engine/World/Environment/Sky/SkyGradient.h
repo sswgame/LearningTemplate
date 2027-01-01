@@ -15,7 +15,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "shared/sky/sky_atmosphere.hlsli"
+#include "shared/sky/sky_atmosphere.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -58,7 +58,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        // 셰이더와 함께 쓰는 값은 정본 sky_atmosphere.hlsli 에서 읽는다(sky.hlsl 이 같은 파일을 include 한다).
+        // 셰이더와 함께 쓰는 값은 정본 sky_atmosphere.h 에서 읽는다(sky.hlsl 이 같은 파일을 include 한다).
         static constexpr uint32  kTransmittanceStepCount         = SW_SKY_TRANSMITTANCE_STEP_COUNT;           ///< 전달률 LUT 텍셀 하나의 구간 수
         static constexpr uint32  kMultiScatteringStepCount       = SW_SKY_MULTI_SCATTERING_STEP_COUNT;        ///< 다중 산란 LUT 방향 하나의 구간 수
         static constexpr uint32  kMultiScatteringSqrtSampleCount = SW_SKY_MULTI_SCATTERING_SQRT_SAMPLE_COUNT; ///< 다중 산란 LUT 의 구 표본은 이 수의 제곱(64)이다

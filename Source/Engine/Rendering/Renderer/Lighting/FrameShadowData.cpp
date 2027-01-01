@@ -11,6 +11,8 @@
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/System/Config/EngineConfig.h"
 
+#include "shared/lighting/light_data.h"
+
 namespace sw
 {
     namespace
@@ -247,7 +249,7 @@ namespace sw
         const uint32 tile = getCascadeTileResolution();
         if ( _cascadeCount <= 1 )
             return ShadowAtlasCell{ 0u, 0u, tile };
-        return ShadowAtlasCell{ ( cascadeIndex & 1u ) * tile, ( cascadeIndex >> 1u ) * tile, tile };
+        return ShadowAtlasCell{ shadermath::ShadowCascadeTile::getColumn( cascadeIndex ) * tile, shadermath::ShadowCascadeTile::getRow( cascadeIndex ) * tile, tile };
     }
 
     void LocalShadowAtlas::rebuild( uint32 atlasResolution, uint32 minTileResolution, const vector<Request>& listRequest )

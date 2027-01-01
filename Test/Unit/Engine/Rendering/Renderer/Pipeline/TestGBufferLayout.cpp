@@ -47,13 +47,13 @@ SW_TEST_CASE( GBufferLayoutTest, PassFormatsComeFromTheLayout )
 }
 
 /**
- * @brief [GBufferLayoutTest] 셰이더의 번호 표(shading_model_ids.hlsli)가 C++ enum 과 같은 줄을 가진다 — 셰이더에만 번호를 더하면 진다
+ * @brief [GBufferLayoutTest] 셰이더의 번호 표(shading_model_ids.h)가 C++ enum 과 같은 줄을 가진다 — 셰이더에만 번호를 더하면 진다
  * @details enum 은 같은 파일의 define 으로 만들지만, 셰이더가 쓰는 define 이 enum 에 빠졌는지는 글을 세어야 안다.
  */
 SW_TEST_CASE( GBufferLayoutTest, ShaderShadingModelTableMatchesTheEnum )
 {
     string text;
-    SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ "engine/shaders/shared/surface/shading_model_ids.hlsli" }, text ) );
+    SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ "engine/shaders/shared/surface/shading_model_ids.h" }, text ) );
     uint32                defineCount = 0;
     constexpr string_view kPrefix     = "#define SW_SHADING_MODEL_ID_";
     for ( size_t at = text.find( kPrefix.data(), 0, kPrefix.size() ); at != string::npos; at = text.find( kPrefix.data(), at + 1, kPrefix.size() ) )

@@ -449,7 +449,7 @@ namespace sw
     /**
      * @struct VolumetricFogSettings
      * @brief 볼륨 안개(froxel, `FogComponent` 의 Volumetric)의 품질 값입니다. 품질 단계(RenderQuality.json)와 플랫폼 층(Config/Platform)이 덮습니다.
-     * @details 언리얼 `r.VolumetricFog.HistoryWeight` · 유니티 HDRP Fog 의 Denoising 자리다. froxel 격자 크기는 셰이더 첨부 배치라 binding_slots.hlsli 11 절이 원천이다(`RenderSettings` 머리말).
+     * @details 언리얼 `r.VolumetricFog.HistoryWeight` · 유니티 HDRP Fog 의 Denoising 자리다. froxel 격자 크기는 셰이더 첨부 배치라 binding_slots.h 11 절이 원천이다(`RenderSettings` 머리말).
      */
     REFLECT()
     struct SW_API VolumetricFogSettings
@@ -537,7 +537,7 @@ namespace sw
      * @brief 렌더러 정책 값입니다(감사 RN-16 — C++ 상수에 흩어졌던 렌더 정책을 이 한 자리로 옮긴다. 언리얼 `r.*` 콘솔 변수의 바탕 층 · 유니티 SRP 에셋 자리).
      * @details 셰이더가 읽는 값은 쿠킹 define 한 경로로만 간다(`ShaderCompiler::appendEngineDefines` — 도구 지문에 섞여 값이 바뀌면 셰이더 캐시가 함께 낡는다).
      *          C++ 가 읽는 값은 부르는 쪽이 이 구조체를 인자로 넘긴다. 셰이더 버퍼 배치를 정하는 상수(라이트 그리드 16x9x24 · 프레임 라이트 상한 1024)는
-     *          binding_slots.hlsli 한 곳이 C++ · HLSL 의 공통 원천이고 groupshared 크기 · 스레드 수를 컴파일 때 검사하므로 여기 두지 않는다.
+     *          binding_slots.h 한 곳이 C++ · HLSL 의 공통 원천이고 groupshared 크기 · 스레드 수를 컴파일 때 검사하므로 여기 두지 않는다.
      */
     REFLECT()
     struct SW_API RenderSettings

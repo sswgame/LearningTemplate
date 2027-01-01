@@ -12,6 +12,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshImpostor.h"
 
 #include "shared/surface/impostor_math.hlsli"
+#include "shared/surface/impostor_packing.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
@@ -48,9 +49,9 @@ SW_TEST_CASE( MeshImpostorTest, HemisphereOctahedralRoundTrips )
     };
     for ( const float3& direction : arrDirection )
     {
-        const shadermath::ImpostorUV uv = shadermath::ImpostorMath::encodeHemisphereOctahedral( direction._x, direction._y, direction._z );
+        const shadermath::ImpostorUV uv = shadermath::ImpostorPacking::encodeHemisphereOctahedral( direction._x, direction._y, direction._z );
         SW_EXPECT_TRUE( 0.0f <= uv._u && uv._u <= 1.0f && 0.0f <= uv._v && uv._v <= 1.0f );
-        const shadermath::ImpostorDirection back = shadermath::ImpostorMath::decodeHemisphereOctahedral( uv._u, uv._v );
+        const shadermath::ImpostorDirection back = shadermath::ImpostorPacking::decodeHemisphereOctahedral( uv._u, uv._v );
         SW_EXPECT_NEAR( direction._x, back._x, 1.0e-5f );
         SW_EXPECT_NEAR( direction._y, back._y, 1.0e-5f );
         SW_EXPECT_NEAR( direction._z, back._z, 1.0e-5f );
@@ -69,7 +70,7 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
         for ( uint32 frameX = 0; frameX < kFramesPerAxis; ++frameX )
         {
             const float32                       last      = static_cast<float32>( kFramesPerAxis - 1u );
-            const shadermath::ImpostorDirection direction = shadermath::ImpostorMath::decodeHemisphereOctahedral( static_cast<float32>( frameX ) / last, static_cast<float32>( frameY ) / last );
+            const shadermath::ImpostorDirection direction = shadermath::ImpostorPacking::decodeHemisphereOctahedral( static_cast<float32>( frameX ) / last, static_cast<float32>( frameY ) / last );
             const shadermath::ImpostorBlend     blend     = shadermath::ImpostorMath::selectFrames( direction._x, direction._y, direction._z, static_cast<float32>( kFramesPerAxis ) );
             const float32                       own       = ( ( blend._x0 == frameX && blend._y0 == frameY ) ? blend._w0 : 0.0f ) + ( ( blend._x1 == frameX && blend._y1 == frameY ) ? blend._w1 : 0.0f ) +
                                   ( ( blend._x2 == frameX && blend._y2 == frameY ) ? blend._w2 : 0.0f );

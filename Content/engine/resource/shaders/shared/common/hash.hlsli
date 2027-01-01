@@ -3,7 +3,7 @@
  * 머티리얼 타일 반복 깨기의 타일 해시 · 타일 변형(C++ `MaterialProjection` 도 이 함수를 부른다)을 둔다.
  *
  * 셰이더는 해시를 이 파일에서만 부른다. 파일마다 섞기를 다시 적으면 상수 한 자리가 어긋난 사본이 다른 무늬를 내도 아무도 모른다.
- * vfx_module_math.hlsli 가 C++ 와 함께 컴파일하므로 이 파일도 두 언어가 읽는다(shader_shared.hlsli 의 길). uint4 · int3 판은 HLSL 에만 있다.
+ * vfx_module_math.hlsli 가 C++ 와 함께 컴파일하므로 이 파일도 두 언어가 읽는다(shader_shared.h 의 길). uint4 · int3 판은 HLSL 에만 있다.
  * C++ 짝: `mix32` 는 `RandomMix::mix32`, `toUnitLow` 는 `RandomMix::toUnitFloatExclusive`, `toUnit` · `hashTile` · `computeTileVariation` 은 C++ 도 이 글을 그대로 컴파일한다. 식을 바꾸면 짝과 그 단위 테스트(`MaterialProjectionTest`)를 함께 바꾼다.
  * 비교(기억에 의존): 언리얼 Random.ush 의 정수 해시 묶음, Godot 셰이더의 hash 도우미와 같은 자리다.
  */
@@ -11,7 +11,7 @@
 #ifndef SW_ENGINE_HASH_HLSLI
 #define SW_ENGINE_HASH_HLSLI
 
-#include "shared/common/shader_shared.hlsli"
+#include "shared/common/shader_shared.h"
 
 SW_SHADER_SHARED_BEGIN
 

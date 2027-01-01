@@ -9,7 +9,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"
 
-#include "shared/effects/vfx_simulate.hlsli"
+#include "shared/effects/vfx_simulate.h"
 
 namespace sw
 {

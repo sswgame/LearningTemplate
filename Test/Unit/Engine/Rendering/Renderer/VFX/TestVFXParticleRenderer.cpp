@@ -5,6 +5,8 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
+#include "shared/effects/vfx_simulate.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
 
@@ -25,9 +27,16 @@ SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )
     fixed_string<constant::buffer::kMax128> declaration;
     formatstring( declaration, "SW_DECLARE_STRUCTURED_BUFFER( uint, %#, SW_SLOT_PARTICLE_ORDER_SRV );", shaderslot::resname::kParticleOrder );
     SW_EXPECT_TRUE( particleText.find( declaration.c_str() ) != string::npos );
-    // 비트 값은 C++ 와 셰이더가 binding_slots.hlsli 의 같은 정의를 받는다. 셰이더 상수가 그 정의를 읽는지만 본다.
-    SW_EXPECT_TRUE_MSG( test::EngineShaderText::findTokenAfter(particleText, "static const uint kParticleOrderShift" ) == "SW_PARTICLE_ORDER_SHIFT",
-                        "particle.hlsl kParticleOrderShift must read SW_PARTICLE_ORDER_SHIFT like VFXParticleRenderer::kRootFlagOrderShift" );
+    // 담기 · 풀기는 C++ 와 셰이더가 함께 컴파일한다(vfx_simulate.h). 묶은 값이 되돌아오고 셰이더가 그 풀기를 부르는지 본다.
+    using Packing                    = shadermath::ParticleFlagPacking;
+    constexpr uint32 kLastOrderStart = 0xFFFFFFFFu >> SW_PARTICLE_ORDER_SHIFT;
+    const uint32     flags           = Packing::pack( SW_PARTICLE_FLAG_RIBBON, SW_PARTICLE_ALIGNMENT_MASK, kLastOrderStart );
+    SW_EXPECT_EQUAL( SW_PARTICLE_FLAG_RIBBON, flags & ( SW_PARTICLE_FLAG_ADDITIVE | SW_PARTICLE_FLAG_RIBBON ) );
+    SW_EXPECT_EQUAL( SW_PARTICLE_ALIGNMENT_MASK, Packing::unpackAlignment( flags ) );
+    SW_EXPECT_EQUAL( kLastOrderStart, Packing::unpackOrderStart( flags ) );
+    SW_EXPECT_TRUE( Packing::canPackOrderStart( kLastOrderStart ) );
+    SW_EXPECT_FALSE( Packing::canPackOrderStart( kLastOrderStart + 1u ) );
+    SW_EXPECT_TRUE( particleText.find( "ParticleFlagPacking::unpackOrderStart(" ) != string::npos );
 }
 
 /** @brief [VFXParticleRendererTest] GPU 정렬 한도(C++ 로드 검사)와 정렬 셰이더의 워크그룹 크기가 같고, 셰이더의 모드 값이 VFXSortMode 와 같다(정렬 셰이더 계약). */
@@ -35,7 +44,7 @@ SW_TEST_CASE( VFXParticleRendererTest, GPUSortLimitMatchesShader )
 {
     const string sortText = test::EngineShaderText::read( "effects/vfx_particle_sort.hlsl" );
     SW_REQUIRE_FALSE( sortText.empty() );
-    // 한도는 C++ 와 셰이더가 binding_slots.hlsli 의 같은 정의를 받는다. 정렬 셰이더가 그 정의를 넘기는지만 본다.
+    // 한도는 C++ 와 셰이더가 binding_slots.h 의 같은 정의를 받는다. 정렬 셰이더가 그 정의를 넘기는지만 본다.
     SW_EXPECT_TRUE( test::EngineShaderText::findTokenAfter(sortText, "#define SW_SORT_MAX_ELEMENTS" ) == "SW_GPU_SORT_GROUP_ELEMENTS" );
     fixed_string<constant::buffer::kMax32> expected;
     formatstring( expected, "%#u", static_cast<uint32>( VFXSortMode::ViewDepth ) );

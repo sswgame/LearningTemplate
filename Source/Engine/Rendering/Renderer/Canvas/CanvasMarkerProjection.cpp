@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 마커 투영 컴퓨트의 입력 행 배치입니다. 값은 canvas_marker.hlsl 과 함께 binding_slots.hlsli 12 절에서 읽는다(numthreads 는 셰이더 쪽). */
+        /** @brief 마커 투영 컴퓨트의 입력 행 배치입니다. 값은 canvas_marker.hlsl 과 함께 binding_slots.h 12 절에서 읽는다(numthreads 는 셰이더 쪽). */
         constexpr uint32 kRowViewProjection = SW_CANVAS_MARKER_ROW_VIEW_PROJECTION;
         constexpr uint32 kRowCamera         = SW_CANVAS_MARKER_ROW_CAMERA;
         constexpr uint32 kRowViewport       = SW_CANVAS_MARKER_ROW_VIEWPORT;

@@ -41,6 +41,8 @@
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
+#include "shared/sprite/canvas_quad.hlsli"
+
 namespace sw
 {
     /// true 면 화면 마커의 월드 → 화면 투영을 렌더러의 컴퓨트(`canvas_marker.hlsl`)가 합니다(`WidgetComponent::isGPUProjected` 조건을 만족하는 마커만).

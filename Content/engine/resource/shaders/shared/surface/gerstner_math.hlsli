@@ -1,15 +1,15 @@
 /**
  * gerstner_math.hlsli — 거스트너 파도 하나의 항 · 변위 몫 · 접선 몫(`GerstnerMath`). 셰이더(gerstner.hlsli)와 C++ `WaterWaveMath`(Source/Engine/World/Environment/Water)가
- * **같은 파일**을 컴파일한다(shader_shared.hlsli) — 부력 · 수면 질의가 CPU 에서 이 값을 다시 계산하므로 두 벌이면 배가 수면에서 떠오르거나 가라앉는다.
+ * **같은 파일**을 컴파일한다(shader_shared.h) — 부력 · 수면 질의가 CPU 에서 이 값을 다시 계산하므로 두 벌이면 배가 수면에서 떠오르거나 가라앉는다.
  * 파수 k = 2π / 파장, 각진동수 ω = √(g k)(깊은 물 분산 — g 는 설정된 물리 중력을 머티리얼 · 루트 상수로 받는다, 숫자를 두지 않는다), Q = 가파름 / (k × 진폭 × 파도 수) — 가파름 1 에서도 물마루가 고리를 만들지 않는다.
  */
 
 #ifndef SW_ENGINE_GERSTNERMATH_HLSLI
 #define SW_ENGINE_GERSTNERMATH_HLSLI
 
-#include "shared/binding/binding_slots.hlsli"
-#include "shared/common/shader_shared.hlsli"
-// 2π 는 shader_shared.hlsli 의 kPi 를, sin · cos · sqrt · max 는 C++ 에서 ShaderInterop.h 의 같은 이름(sin · cos 는 결정적 MathUtil 판)을 쓴다.
+#include "shared/binding/binding_slots.h"
+#include "shared/common/shader_shared.h"
+// 2π 는 shader_shared.h 의 kPi 를, sin · cos · sqrt · max 는 C++ 에서 ShaderInterop.h 의 같은 이름(sin · cos 는 결정적 MathUtil 판)을 쓴다.
 
 SW_SHADER_SHARED_BEGIN
 

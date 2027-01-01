@@ -1,13 +1,13 @@
 /**
  * dynamic_position_math.hlsli: 동적 메시(천)의 원천 위치를 메시 정점 위치로 펴는 식. 모프 컴퓨트(mesh/mesh_morph.hlsl)와 C++ 단위 테스트가 **같은 파일**을 컴파일한다.
  *
- * 시뮬레이션은 격자 점마다 위치 하나를 내고 메시는 그 점을 여러 정점이 나눠 쓴다(양면 천의 앞 · 뒷면). C++ 쪽 짝은 `MeshDynamicVertices::getVertexPosition` 이고 구간의 배치는 binding_slots.hlsli 10 절이다.
+ * 시뮬레이션은 격자 점마다 위치 하나를 내고 메시는 그 점을 여러 정점이 나눠 쓴다(양면 천의 앞 · 뒷면). C++ 쪽 짝은 `MeshDynamicVertices::getVertexPosition` 이고 구간의 배치는 binding_slots.h 10 절이다.
  */
 
 #ifndef SW_ENGINE_DYNAMICPOSITIONMATH_HLSLI
 #define SW_ENGINE_DYNAMICPOSITIONMATH_HLSLI
 
-#include "shared/common/shader_shared.hlsli"
+#include "shared/common/shader_shared.h"
 
 SW_SHADER_SHARED_BEGIN
 

@@ -20,7 +20,7 @@
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "shared/surface/surface_deform_math.hlsli"
+#include "shared/surface/surface_deform_params.h"
 
 namespace sw
 {
@@ -156,7 +156,7 @@ namespace sw
             [[nodiscard]] static bool tryGetWetTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 return tryCompute( query, outValue, []( const SurfaceDeformSnapshot& snapshot )
-                { return countChanged<&float4::_z>( snapshot, shadermath::SurfaceDeformMath::encodeWetness( 0.0f ) ); } );
+                { return countChanged<&float4::_z>( snapshot, shadermath::SurfaceDeformPacking::encodeWetness( 0.0f ) ); } );
             }
 
             /**
@@ -177,7 +177,7 @@ namespace sw
             [[nodiscard]] static bool tryGetRippleTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 return tryCompute( query, outValue, []( const SurfaceDeformSnapshot& snapshot )
-                { return countChanged<&float4::_w>( snapshot, shadermath::SurfaceDeformMath::encodeRipple( 0.0f, snapshot._params._w ) ); } );
+                { return countChanged<&float4::_w>( snapshot, shadermath::SurfaceDeformPacking::encodeRipple( 0.0f, snapshot._params._w ) ); } );
             }
         };
     } // namespace

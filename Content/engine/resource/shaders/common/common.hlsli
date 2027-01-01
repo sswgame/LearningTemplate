@@ -5,7 +5,7 @@
  * - Vulkan (DXC, SPIR-V, SM6.x)
  * - OpenGL (DXC, SPIR-V, GL_ARB_gl_spirv)
  *
- * 선언은 네 백엔드에서 같다 (binding_slots.hlsli 의 표). 백엔드별로 다른 것은 SPIR-V 의 binding 번호뿐인데,
+ * 선언은 네 백엔드에서 같다 (binding_slots.h 의 표). 백엔드별로 다른 것은 SPIR-V 의 binding 번호뿐인데,
  * Vulkan 은 DXC 시프트(-fvk-*-shift)가, OpenGL 은 아래 매크로의 [[vk::binding]] 이 정한다.
  *
  *   SW_DECLARE_CBUFFER( MaterialCB, SW_SLOT_MATERIAL_CB ) { float4 color; };   // 픽스처·비 GPUScene 드로우용
@@ -17,9 +17,9 @@
 #ifndef SW_ENGINE_COMMON_HLSLI
 #define SW_ENGINE_COMMON_HLSLI
 
-#include "shared/binding/binding_slots.hlsli"
-#include "shared/binding/engine_texture_roles.hlsli"
-#include "shared/common/shader_shared.hlsli" // 원주율 상수(kPi · kTwoPi · kHalfPi · kInvPi)
+#include "shared/binding/binding_slots.h"
+#include "shared/binding/engine_texture_roles.h"
+#include "shared/common/shader_shared.h" // 원주율 상수(kPi · kTwoPi · kHalfPi · kInvPi)
 
 // 토큰 붙이기(##)는 인자를 매크로 확장하기 **전에** 붙인다. 한 겹으로는 register( SW_CONCAT( t, slot ) ) 에 리터럴만 넘길 수
 // 있어 슬롯 번호를 손으로 다시 적어야 한다(어긋나면 엉뚱한 슬롯을 읽는다). 한 겹 더
@@ -288,7 +288,7 @@ void storageBarrierWithGroupSync()
 #endif
 
 // ------------------------------------------------------------------------------
-// 5) Common Math Constants — 원주율은 shader_shared.hlsli(두 언어 헤더와 한 벌)
+// 5) Common Math Constants — 원주율은 shader_shared.h(두 언어 헤더와 한 벌)
 // ------------------------------------------------------------------------------
 
 // 선형 Rec.709 휘도 가중치 — 노출 측정 · 그레이딩 · 가닥 흔들림이 같은 값을 쓴다.

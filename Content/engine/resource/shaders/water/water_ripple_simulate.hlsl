@@ -10,8 +10,9 @@
  */
 #define SW_RW_SLOT0_GL_FORMAT "rgba16f" // 슬롯 0 은 RGBA16F 출력이다 — GL 은 묶은 포맷과 선언 포맷이 같아야 한다
 #include "binding/binding.hlsli"
-#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.h"
 #include "shared/water/water_ripple_math.hlsli"
+#include "shared/water/water_ripple_params.h"
 
 SW_ROOT_CONSTANTS_BEGIN
 {

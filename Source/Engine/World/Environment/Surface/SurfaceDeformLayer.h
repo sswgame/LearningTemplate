@@ -3,7 +3,7 @@
  * @brief 표면 변형 층의 GPU 상태와 시뮬레이션입니다 — 한 변이 `Desc::_extent` m 인 정사각 창의 칸마다 지면 기준 높이 · 젖음 · 수면 물결을 컴퓨트(`surface/surface_deform_simulate.hlsl`)로 풉니다.
  * @details 게임 스레드는 받은 도장 · 젖은 자국 · 물결을 목록으로 넣고(`stamp` · `printWet` · `pressRipple`) 프레임마다 창과 시각을 게시한다(`publishFrame`). 칸의 값은 GPU 에만 있다.
  *          렌더 스레드의 차례는 `beginFrame`(그 프레임까지의 입력을 꺼내 풀 타일을 정한다 — 엔진 상수 시드 앞) → `updateRHI`(버퍼 · 텍스처 갖추기 · 작업 올리기 — 기록 전) → `simulate`(디스패치 — 프레임 시작)다.
- *          식(도장 모양 · 겹침 · 메우기 · 물결 계수 · 텍스처 인코딩)은 셰이더와 테스트가 함께 읽는 `shared/surface/surface_deform_math.hlsli` 에 있다.
+ *          식(도장 모양 · 겹침 · 메우기 · 물결 계수)은 셰이더와 테스트가 함께 읽는 `shared/surface/surface_deform_math.hlsli`, 번호 · 텍스처 칸 담기는 `surface_deform_params.h` 에 있다.
  *
  *          - 자국은 타일(`SW_SURFACE_TILE_SIZE` 칸 정사각) 풀에 산다. 타일은 층의 칸 격자에 붙어 있어 창이 옮겨 가도 칸을 옮기지 않는다. 자국이 있는 타일만 풀고, 다 메워질 시각이 지난 타일은 풀에 돌려준다.
  *            창을 벗어난 타일도 예산(`Desc::_storeByteBudget`)만큼 풀에 남아, 창이 돌아오면 그동안 흐른 시간만큼 메워 되살린다(되읽기가 필요 없다). 넘치면 가장 오래전에 벗어난 타일부터 버린다.
@@ -30,7 +30,7 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
 #include "Engine/World/Environment/Surface/SurfaceStampDef.h"
 
-#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

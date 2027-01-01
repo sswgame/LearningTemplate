@@ -13,7 +13,7 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/FrameSky.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
-#include "shared/binding/binding_slots.hlsli" // SW_CLOUD_FAR_START_KM(셰이더와 한 벌)
+#include "shared/binding/binding_slots.h" // SW_CLOUD_FAR_START_KM(셰이더와 한 벌)
 
 namespace sw
 {

@@ -7,16 +7,9 @@
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameGPUCulling.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
-#include "Framework/TestCaseRegistration.h"
+#include "shared/scene/scene_compute_params.h"
 
-namespace sw
-{
-    /** @struct GPUCullLayoutTestAccess @brief `GPUCullLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GPUCullLayoutTestAccess
-    {
-        static constexpr uint32 computeBlockStart( uint32 visibleBase, uint32 batchIndex ) { return ( visibleBase >> SW_CULL_COMPACT_BLOCK_SHIFT ) + batchIndex; }
-    };
-} // namespace sw
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestGPUCullLayout )
 
@@ -67,18 +60,19 @@ SW_TEST_CASE( GPUCullLayoutTest, CompactBlocksDoNotOverlap )
     uint32           nextFree      = 0u; // 앞 배치 블록의 끝
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
-        const uint32 blockStart = GPUCullLayoutTestAccess::computeBlockStart( visibleBase, batchIndex );
+        const uint32 blockStart = shadermath::GPUCullBlockLayout::computeStart( visibleBase, batchIndex );
         const uint32 blockCount = ( arrCapacity[batchIndex] + 63u ) / 64u;
         SW_EXPECT_TRUE( blockStart >= nextFree );
         nextFree = blockStart + blockCount;
         visibleBase += arrCapacity[batchIndex];
     }
-    SW_EXPECT_TRUE( nextFree <= GPUCullLayout::computeBlockWords( visibleBase, kBatchCount ) );
-    SW_EXPECT_EQUAL( 2u * visibleBase + 2u * GPUCullLayout::computeBlockWords( visibleBase, kBatchCount ), GPUCullLayout::computeVisiblePerSlot( visibleBase, kBatchCount ) );
+    const uint32 blockWordCount = shadermath::GPUCullBlockLayout::computeWordCount( visibleBase, kBatchCount );
+    SW_EXPECT_TRUE( nextFree <= blockWordCount );
+    SW_EXPECT_EQUAL( 2u * visibleBase + 2u * blockWordCount,GPUCullLayout::computeVisiblePerSlot( visibleBase, kBatchCount ) );
 }
 
 /**
- * @brief [GPUCullLayoutTest] 컬링 상수(뷰 표, scene_compute_params.hlsli `GPUCullParams` · `GPUCullView`)의 C++ 배치가 상수 버퍼 배치(16 바이트 칸)와 같다
+ * @brief [GPUCullLayoutTest] 컬링 상수(뷰 표, scene_compute_params.h `GPUCullParams` · `GPUCullView`)의 C++ 배치가 상수 버퍼 배치(16 바이트 칸)와 같다
  * @details 앞 칸 32 바이트(장면 크기 넷 · 행 수 uint4) 뒤에 행이 256 바이트씩 이어진다. 변이: 행에 칸을 더하거나 앞 칸의 채움을 빼면 셰이더가 다음 행의 절두체를 읽어 진다.
  */
 SW_TEST_CASE( GPUCullLayoutTest, CullParamsMatchShaderLayout )

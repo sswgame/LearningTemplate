@@ -13,7 +13,7 @@ import re
 from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
 from common.cpp_text import CPP_IDENTIFIER, match_brace, strip_code, strip_comments_and_strings
-from common.project_constants import ENGINE_CPP_SUFFIXES
+from common.project_constants import ENGINE_CPP_SUFFIXES, is_shader_source
 from common.project_paths import CODE_ROOTS, DEV_FOLDER, EDITOR_FOLDER, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, is_under, list_files_with_text, list_repo_files, open_facts, read_parent_texts, read_staged_renames, read_text
 from lint.lint_rule import BANNED_NAMES_END_KEY, Baseline, ExceptionTable, LintRule, SourceFile, get_banned_new_name, get_table_path
@@ -498,7 +498,7 @@ class NameTable:
                     if shape.match(name):
                         record(key, name, hint)
         for key, name, declared_type in dict.fromkeys(collect_container_declarations(code)):
-            if path.endswith((".hlsl", ".hlsli")) and name.startswith(("_", "g_")):
+            if is_shader_source(path) and name.startswith(("_", "g_")):
                 continue   # 구조체 필드 · 전역은 C++ 가 이름으로 묶는다(NamingCpp "String-bound names")
             if key == "outb":
                 record(key, name, CONTAINER_HINT[key])

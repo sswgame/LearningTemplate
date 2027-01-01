@@ -4,7 +4,7 @@
  * @details 흐름: 게임 스레드의 수집기가 플레어를 단 빛마다 `LensFlareRequest` 를 패킷에 싣는다(`RenderPacketSceneCollector::collectLensFlares`). 렌더 스레드는 기록 전에
  *          `prepare` 로 빛을 주 시점에 투영하고(화면 밖 · 카메라 뒤는 뺀다), 가장자리 감쇠를 곱해 원소마다 스프라이트 하나를 만든다. 가림은 GPU 가 본다 — 픽셀 셰이더가
  *          빛 자리 둘레의 장면 깊이 표본 중 가리지 않은 몫을 곱한다(lens_flare.hlsl `computeVisibility`). 블룸 기반 고스트(화면 전체 효과)와 별개의 패스다.
- *          스프라이트 형식은 셰이더와 같은 선언이다(lens_flare_sprite.hlsli, float4 넷).
+ *          스프라이트 형식은 셰이더와 같은 선언이다(lens_flare_sprite.h, float4 넷).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -17,8 +17,8 @@
 #include "Engine/Rendering/Graphics/Lighting/LensFlareAsset.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 
-#include "shared/binding/binding_slots.hlsli"
-#include "shared/post/lens_flare_sprite.hlsli"
+#include "shared/binding/binding_slots.h"
+#include "shared/post/lens_flare_sprite.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -37,7 +37,7 @@ namespace sw
         shared_ptr<const LensFlareAsset> _pAsset;                   ///< 플레어 데이터(읽지 못한 빛은 요청을 만들지 않는다)
     };
 
-    /// @brief GPU 스프라이트 하나입니다. 선언은 셰이더와 함께 컴파일하는 lens_flare_sprite.hlsli 하나다.
+    /// @brief GPU 스프라이트 하나입니다. 선언은 셰이더와 함께 컴파일하는 lens_flare_sprite.h 하나다.
     using shadermath::LensFlareSprite;
 
     /** @brief 이번 프레임 렌즈 플레어 스프라이트의 버퍼 소유자입니다(렌더 스레드). */

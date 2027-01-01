@@ -2,15 +2,15 @@
  * deferred_tile_classify.hlsl — 디퍼드 조명 타일 분류(컴퓨트, DeferredTileClassify — 언리얼 Substrate 타일 분류 · 유니티 HDRP 디퍼드 타일).
  *
  * 그룹 하나가 타일 하나(SW_DEFERRED_TILE_SIZE² px)다. 픽셀마다 G버퍼 알베도 알파의 셰이딩 모델 번호를 그룹 공유 비트에 OR 하고, 첫 스레드가 비트로 종류를 골라
- * (deferred_tile_class.hlsli) 그 종류의 간접 인자 인스턴스 수를 하나 올려 받은 자리에 타일 좌표(x | y << 16)를 적는다 — 그리지 않은 타일(번호가 모두 NONE)은 어느 목록에도 들지 않는다.
+ * (deferred_tile_class.h) 그 종류의 간접 인자 인스턴스 수를 하나 올려 받은 자리에 타일 좌표(x | y << 16)를 적는다 — 그리지 않은 타일(번호가 모두 NONE)은 어느 목록에도 들지 않는다.
  * 조명 패스가 종류마다 drawIndirect 한 번으로 그 목록의 타일 사각형만 그린다(deferred_lighting.hlsl VSTile).
  * 간접 인자는 같은 PSO 의 지우기 디스패치(루트 상수 `_mode` = 0, 그룹 하나)가 먼저 초기화한다(gpu_cull 의 되돌리기 커널과 같은 모양).
  * 알베도는 네이티브 bindless 면 번호로, 에뮬 백엔드(DX11 · GL · WebGPU)면 GBufferAlbedo 칸으로 읽는다(C++ 이 `bindComputeTextureParameter` 로 건다).
  * C++: `executeTiledLighting`(LightingPassExecutor.cpp) — 조명 패스의 렌더 패스를 열기 전.
  */
 #include "binding/binding.hlsli"
-#include "shared/common/root_constant_blocks.hlsli"
-#include "shared/lighting/deferred_tile_class.hlsli"
+#include "shared/common/root_constant_blocks.h"
+#include "shared/lighting/deferred_tile_class.h"
 SW_ROOT_CONSTANTS_BEGIN
 {
     DeferredTileRootConstants g_Root;

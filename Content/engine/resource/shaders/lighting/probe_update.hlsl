@@ -2,7 +2,7 @@
 #include "common/octahedral.hlsli"
 #include "common/pack.hlsli"
 #include "shared/common/hash.hlsli"
-#include "shared/lighting/light_data.hlsli"
+#include "shared/lighting/light_data.h"
 #include "shared/surface/shading_math.hlsli"
 
 /**
@@ -18,7 +18,7 @@
  * 방향은 프로브 · 프레임마다 회전한 피보나치 구라서 갱신마다 달라 기록과 섞이며 잡음이 평균된다.
  * 닿은 칸이 발광 칸(발광 순위 — SceneVoxelizeInput::_listEmissionPalette)이면 그 순위의 빛(입력 행 끝의 RGB9E5 목록) × 볼륨의 발광 배율을 더한다(배율 0 이면 읽지 않는다 — 이전 그림).
  * 하늘로 나간 광선의 몫(하늘 보임)을 기록의 남는 칸(원시 계수 뒤 28 번째)에 함께 섞고 프로브 원소 6 의 w 에 싣는다 — 소비 셰이더가 볼륨의 하늘 가림 세기로 반사 앰비언트를 가린다.
- * 빛샘 막기(DDGI 의 거리 모먼트): 광선마다 닿은 거리(칸 하나 너머까지, 닿지 않거나 멀면 셀 대각선. 칸 안에서 떠난 광선은 적지 않는다)의 (d, d²) 를 그 방향의 옥타헤드럴 텍셀(binding_slots.hlsli 8 절 SW_PROBE_VISIBILITY_*)에
+ * 빛샘 막기(DDGI 의 거리 모먼트): 광선마다 닿은 거리(칸 하나 너머까지, 닿지 않거나 멀면 셀 대각선. 칸 안에서 떠난 광선은 적지 않는다)의 (d, d²) 를 그 방향의 옥타헤드럴 텍셀(binding_slots.h 8 절 SW_PROBE_VISIBILITY_*)에
  * 기록과 같은 비율로 섞는다. 기록은 프로브마다 SH9 일곱 뒤에 모먼트 묶음이 붙고, 프레임마다 모먼트 묶음을 프로브 버퍼의 볼륨 모먼트 자리(kVolumeVisibility)로 옮긴다.
  * 소비 셰이더(lighting.hlsli LightData::sampleProbeVolume)가 체비쇼프 가시성으로 벽 너머 프로브를 줄인다. 거리²가 0 인 텍셀은 아직 모르는 것이다.
  *

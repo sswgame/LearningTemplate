@@ -48,7 +48,7 @@ from common.cpp_text import (CPP_IDENTIFIER, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV
                              strip_code, strip_comments_and_strings)
 from common.git import get_main_working_tree
 from common.content_layout import SCENARIO_SUFFIX, find_scenario_uses
-from common.project_constants import CPP_TEXT_SUFFIXES
+from common.project_constants import CPP_TEXT_SUFFIXES, is_shader_source
 from common.project_paths import EDITOR_FOLDER, SOURCE_FOLDER, SOURCE_ROOT, UNIT_TEST_ROOT, is_test_path
 from common.file_store import replace_text_atomically
 from assets.asset_guid import META_EXTENSION, ImportedFolder, find_asset_id, iterate_imported_sources, make_import_source_id, make_source_disk_path, parse_meta
@@ -57,8 +57,8 @@ from assets.asset_guid import META_EXTENSION, ImportedFolder, find_asset_id, ite
 # ------------------------------------------------------------------------------
 # 바뀐 파일이 닿는 시나리오
 # ------------------------------------------------------------------------------
-#: 다른 파일을 적는 글 에셋. 나머지(그림 · 소리 · 모델)는 잎이다.
-TEXT_SUFFIXES = (".xml", ".material", ".json", ".hlsl", ".hlsli", ".pipeline")
+#: 셰이더(`is_shader_source`) 말고 다른 파일을 적는 글 에셋. 나머지(그림 · 소리 · 모델)는 잎이다.
+TEXT_SUFFIXES = (".xml", ".material", ".json", ".pipeline")
 COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
 # 낱말 머리에서만 시작하고 첫 마디를 되물리지 않는다. 없으면 `/` 없는 긴 낱말(직렬화한 바이트 · 해시)마다 위치를 하나씩 옮겨 다시 맞춰 보아
 # 길이의 제곱으로 느려진다(Content 2053 개에 2.6 초). 찾는 낱말은 같다.
@@ -85,7 +85,6 @@ COMPONENT_ATTACH = re.compile(r'\b\w*[aA]ddComponent\w*(?:\s*<\s*(?:\w+::)*(\w+)
 SOURCE_USE_HINT = re.compile(r"SW_AUTOMATION_|SW_DEV_|SW_DEBUG_HUD_|ddComponent")
 #: 소스의 등록 종류 → 시나리오가 그 이름을 쓰는 종류(`extract_tokens`). 디버그 HUD 섹션 · 분류도 명령 줄의 낱말이다(`line="hud.print physics"`).
 REGISTRATION_USES = {DEV_WATCH: DEV_WATCH, DEV_STEP: DEV_STEP, DEV_COMMAND: DEV_COMMAND, DEV_HUD: DEV_COMMAND}
-SHADER_SUFFIXES = (".hlsl", ".hlsli")
 #: `constexpr` 상수 · 표의 정의(함수는 이름 앞의 `(` 에 걸려 맞지 않는다). 맞은 끝이 초기화 식의 시작이다.
 CONSTANT_DEFINITION = re.compile(r"\bconstexpr\b[^;=(){}]*?\b(\w+)\s*(?:\[[^\]\n]*\]\s*)?(?==|\{)")
 STATEMENT_STOP = re.compile(r"[{;]")
@@ -185,7 +184,7 @@ def extract_tokens(path: str, text: str) -> FileTokens:
     else:
         list_use = [(COMPONENT, name) for name in COMPONENT_TAG.findall(plain)] if path.endswith(".xml") else []
     return FileTokens(tuple(dict.fromkeys(PATH_TOKEN.findall(plain))), tuple(dict.fromkeys(GUID_TOKEN.findall(plain))),
-                      tuple(QUOTED_INCLUDE.findall(plain)) if path.endswith(SHADER_SUFFIXES) else (), tuple(dict.fromkeys(list_use)))
+                      tuple(QUOTED_INCLUDE.findall(plain)) if is_shader_source(path) else (), tuple(dict.fromkeys(list_use)))
 
 
 def resolve_token(token: str, set_content: frozenset[str] | set[str], list_imported: Sequence[ImportedFolder]) -> str | None:
@@ -506,7 +505,7 @@ def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple
     from assets.asset_guid import load_rules
     list_id = [asset_id for path in list_content if (asset_id := find_asset_id(path)) is not None]
     set_content = frozenset(path for path in list_id if not path.endswith(META_EXTENSION))
-    map_tokens = read_file_tokens(project_root, [path for path in list_id if path.endswith((*TEXT_SUFFIXES, META_EXTENSION))], find_cache_file(project_root, "content-tokens"))
+    map_tokens = read_file_tokens(project_root, [path for path in list_id if path.endswith((*TEXT_SUFFIXES, META_EXTENSION)) or is_shader_source(path)], find_cache_file(project_root, "content-tokens"))
     map_guid = {guid: find_asset_of(path) for path, tokens in map_tokens.items() if path.endswith(META_EXTENSION) for guid in tokens.guids}
     list_imported = load_rules(project_root).list_imported
     map_reference = {path: resolve_references(path, tokens, set_content, map_guid, list_imported) for path, tokens in map_tokens.items() if not path.endswith(META_EXTENSION)}

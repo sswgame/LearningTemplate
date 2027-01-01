@@ -87,7 +87,7 @@ async function waitUntil(predicate, description, timeoutMs = 15000) {
 }
 
 async function runChecks() {
-    for (const copiedPath of ['Config/Build/ContentFolders.json', 'Config/Dev/AssetIdentity.json', 'Source/Engine/Base/EngineConstants.h', `${kShaderFolder}/gpu/gpu_message.hlsli`, `${kShaderFolder}/shared/gpu/gpu_message_ids.hlsli`])
+    for (const copiedPath of ['Config/Build/ContentFolders.json', 'Config/Dev/AssetIdentity.json', 'Source/Engine/Base/EngineConstants.h', `${kShaderFolder}/gpu/gpu_message.hlsli`, `${kShaderFolder}/shared/gpu/gpu_message_ids.h`])
         writeFile(copiedPath, fs.readFileSync(path.join(kRepositoryRoot, copiedPath), 'utf8'));
     writeFile('Scripts/__main__.py', kFakeScripts);
     writeFile('.vscode/settings.json', JSON.stringify({ 'shader-validator.configOverride': '${workspaceFolder}/made/config.json' }));

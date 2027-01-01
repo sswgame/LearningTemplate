@@ -7,7 +7,7 @@
 #ifndef SW_ENGINE_POSTGRADEMATH_HLSLI
 #define SW_ENGINE_POSTGRADEMATH_HLSLI
 
-#include "shared/common/shader_shared.hlsli"
+#include "shared/common/shader_shared.h"
 
 SW_SHADER_SHARED_BEGIN
 

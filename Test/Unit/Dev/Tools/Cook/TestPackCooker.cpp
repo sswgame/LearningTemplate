@@ -228,19 +228,23 @@ SW_TEST_CASE( PackCookerTest, ExcludeRulesFollowDepthAndPatterns )
 }
 
 /**
- * @brief [PackCookerTest] 셰이더 원본(`.hlsl` · `.hlsli`)은 설정이 빼라면 빼고, 셰이더 바이너리는 담을 백엔드 폴더 것만 담는다
+ * @brief [PackCookerTest] 셰이더 원본(`.hlsl` · `.hlsli` · `shaders/shared/` 의 `.h`)은 설정이 빼라면 빼고, 셰이더 바이너리는 담을 백엔드 폴더 것만 담는다
+ * @details 변이: 판정에 파일 이름만 넘기면 `.h` 의 폴더를 몰라 배포 팩에 선언 헤더가 담긴다.
  */
 SW_TEST_CASE( PackCookerTest, ShaderSourcesAndOtherBackendsAreExcluded )
 {
     PackConfig config = makeConfig();
     SW_EXPECT_FALSE( includes( config, "shaders/lit.hlsl" ) );
     SW_EXPECT_FALSE( includes( config, "shaders/common.HLSLI" ) );
+    SW_EXPECT_FALSE( includes( config, "shaders/shared/binding/binding_slots.h" ) );
+    SW_EXPECT_TRUE( includes( config, "docs/notes.h" ) ); // 확장자만으로는 셰이더가 아니다
     SW_EXPECT_TRUE( includes( config, "shaders/bin/dx12/lit.cso" ) );
     SW_EXPECT_FALSE( includes( config, "shaders/bin/vulkan/lit.spv" ) );
     SW_EXPECT_FALSE( includes( config, "shaders/bin/dx11/lit.cso" ) );
 
     config._bExcludeRawShaderSource = false;
     SW_EXPECT_TRUE( includes( config, "shaders/lit.hlsl" ) );
+    SW_EXPECT_TRUE( includes( config, "shaders/shared/binding/binding_slots.h" ) );
 }
 
 /**

@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    static_assert( CanvasDrawList::Batch::kMaxTextureCount == shaderslot::kCanvasTextureCount, "CanvasBatch::kMaxTextureCount must match SW_CANVAS_TEXTURE_COUNT (binding_slots.hlsli)" );
+    static_assert( CanvasDrawList::Batch::kMaxTextureCount == shaderslot::kCanvasTextureCount, "CanvasBatch::kMaxTextureCount must match SW_CANVAS_TEXTURE_COUNT (binding_slots.h)" );
     static_assert( sizeof( RHILogicalRect ) == sizeof( uint32 ) * 4, "batches compare scissors as bytes - RHILogicalRect must have no padding" );
 
     namespace

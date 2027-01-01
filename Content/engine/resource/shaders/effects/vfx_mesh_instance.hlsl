@@ -1,7 +1,7 @@
 #include "common/common.hlsli"
 #include "common/pack.hlsli"
 #include "effects/vfx_args.hlsli"
-#include "shared/effects/vfx_simulate.hlsli"
+#include "shared/effects/vfx_simulate.h"
 #include "shared/instance/instance_data.hlsli"
 
 /**

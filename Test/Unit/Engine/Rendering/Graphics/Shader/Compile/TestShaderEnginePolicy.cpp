@@ -149,7 +149,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, ProbeVisibilityComesFromEngineConfig )
     }
 }
 
-/** @brief [ShaderEngineDefinesTest] 빛 종류의 처리 마스크(light_data.hlsli 가 기본값 없이 요구한다)가 C++ 처리 표(LightTypeTable) 그대로 처리마다 하나씩 든다 */
+/** @brief [ShaderEngineDefinesTest] 빛 종류의 처리 마스크(light_data.h 가 기본값 없이 요구한다)가 C++ 처리 표(LightTypeTable) 그대로 처리마다 하나씩 든다 */
 SW_TEST_CASE( ShaderEngineDefinesTest, LightTypeMasksComeFromTheTypeTable )
 {
     vector<ShaderMacroDefine> listDefine;

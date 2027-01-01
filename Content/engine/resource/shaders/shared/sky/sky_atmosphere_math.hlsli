@@ -5,14 +5,14 @@
  * 매질 · 적분처럼 rgb 를 다루는 부분과 LUT 읽기는 두 쪽에 남는다(C++ 는 표를 MathUtil::sampleBilinearClamped 로, 셰이더는 텍스처로 읽는다). 그 부분도 이 함수들만 부른다.
  * 두 언어가 함께 받는 모양만 쓴다(vfx_module_math.hlsli 와 같은 길): 스칼라 · 결과 구조체만, out 인자 · 스위즐 · 벡터 연산자 없음,
  * 내장 함수는 C++ 다리 `sw::shadermath`(ShaderInterop.h)에 있는 것(`sqrt` · `max` · `saturate` · `clamp` · `pow`)만.
- * 구간 수 · LUT 크기 · 매질 상수는 sky_atmosphere.hlsli 가 정본이다.
+ * 구간 수 · LUT 크기 · 매질 상수는 sky_atmosphere.h 가 정본이다.
  */
 
 #ifndef SW_ENGINE_SKYATMOSPHEREMATH_HLSLI
 #define SW_ENGINE_SKYATMOSPHEREMATH_HLSLI
 
-#include "shared/common/shader_shared.hlsli"
-#include "shared/sky/sky_atmosphere.hlsli"
+#include "shared/common/shader_shared.h"
+#include "shared/sky/sky_atmosphere.h"
 
 SW_SHADER_SHARED_BEGIN
 

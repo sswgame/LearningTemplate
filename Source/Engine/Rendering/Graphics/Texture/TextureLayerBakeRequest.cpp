@@ -12,14 +12,23 @@
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
+#include "shared/common/root_constant_blocks.h"
+
 namespace sw
 {
     namespace
     {
-        /** @brief 두 성분을 `encodeUnorm16` 으로 바꿔 x 가 낮은 16 비트에 오게 묶습니다(Offset · Scale · Region 칸). */
+        /** @brief [minValue, maxValue] 의 값을 0..1 로 옮깁니다(범위 밖은 끝에서 자르고 빈 범위는 0). */
+        float32 computeRangeRatio( float32 value, float32 minValue, float32 maxValue )
+        {
+            const float32 range = maxValue - minValue;
+            return range > 0.0f ? MathUtil::saturate( ( value - minValue ) / range ) : 0.0f;
+        }
+
+        /** @brief 두 성분을 [minValue, maxValue] 의 16 비트 격자로 묶습니다(Offset · Scale · Region 칸, 셰이더가 `PackUtil::unpackUnorm16x2` 로 푼다). */
         uint32 encodeUnorm16x2( const float2& value, float32 minValue, float32 maxValue )
         {
-            return TextureLayerBakeConstants::encodeUnorm16( value._x, minValue, maxValue ) | ( TextureLayerBakeConstants::encodeUnorm16( value._y, minValue, maxValue ) << 16 );
+            return PackUtil::packUnorm16x2( float2{ computeRangeRatio( value._x, minValue, maxValue ), computeRangeRatio( value._y, minValue, maxValue ) } );
         }
     } // namespace
 
@@ -136,22 +145,16 @@ namespace sw
 
     uint32 TextureLayerBakeConstants::encodeUnorm16( float32 value, float32 minValue, float32 maxValue )
     {
-        const float32 range = maxValue - minValue;
-        const float32 unit  = range > 0.0f ? MathUtil::saturate( ( value - minValue ) / range ) : 0.0f;
-        return MathUtil::roundToInt<uint32>( unit * static_cast<float32>( kUnorm16Max ) );
+        return MathUtil::roundToInt<uint32>( computeRangeRatio( value, minValue, maxValue ) * static_cast<float32>( kUnorm16Max ) );
     }
 
     void TextureLayerBakeConstants::packLayer( const TextureLayerBakeLayer& layer )
     {
-        at( RootDword::Color )  = PackUtil::packUnorm8x4( layer._color );
-        at( RootDword::Offset ) = encodeUnorm16x2( layer._offset, 0.0f, 1.0f );
-        at( RootDword::Scale )  = encodeUnorm16x2( layer._scale, kMinScale, kMaxScale );
-        uint32 rotationFlags    = encodeUnorm16( layer._rotationRadians * MathUtil::kRadianToDegree, -kMaxRotation, kMaxRotation ) | ( static_cast<uint32>( layer._blend & kBlendMask ) << kBlendShift );
-        if ( layer._bPlaced == SW_TRUE )
-            rotationFlags |= kFlagPlaced;
-        if ( layer._bMirror == SW_TRUE )
-            rotationFlags |= kFlagMirror;
-        at( RootDword::RotationFlags ) = rotationFlags;
+        at( RootDword::Color )         = PackUtil::packUnorm8x4( layer._color );
+        at( RootDword::Offset )        = encodeUnorm16x2( layer._offset, 0.0f, 1.0f );
+        at( RootDword::Scale )         = encodeUnorm16x2( layer._scale, kMinScale, kMaxScale );
+        const uint32 rotation          = encodeUnorm16( layer._rotationRadians * MathUtil::kRadianToDegree, -kMaxRotation, kMaxRotation );
+        at( RootDword::RotationFlags ) = shadermath::LayerBakePacking::packRotationFlags( rotation, layer._blend, layer._bPlaced == SW_TRUE, layer._bMirror == SW_TRUE );
         at( RootDword::RegionMin )     = encodeUnorm16x2( layer._regionMin, 0.0f, 1.0f );
         at( RootDword::RegionMax )     = encodeUnorm16x2( layer._regionMax, 0.0f, 1.0f );
         at( RootDword::Surface )       = PackUtil::packUnorm8x4( float4{ layer._roughness, layer._roughnessWeight, layer._metallic, layer._metallicWeight } );

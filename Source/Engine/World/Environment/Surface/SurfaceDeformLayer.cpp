@@ -18,6 +18,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 
 #include "shared/surface/surface_deform_math.hlsli"
+#include "shared/surface/surface_deform_params.h"
 
 namespace sw
 {
@@ -82,7 +83,7 @@ namespace sw
         // 도장 모양 열거의 값이 곧 셰이더의 자국 종류다.
         static_assert( static_cast<uint32>( SurfaceStampShape::Print ) == SW_SURFACE_MARK_PRINT && static_cast<uint32>( SurfaceStampShape::Trail ) == SW_SURFACE_MARK_TRAIL &&
                            static_cast<uint32>( SurfaceStampShape::Funnel ) == SW_SURFACE_MARK_FUNNEL && static_cast<uint32>( SurfaceStampShape::Count ) == SW_SURFACE_MARK_WET,
-                       "SurfaceStampShape 의 값과 surface_deform_math.hlsli 의 SW_SURFACE_MARK_* 가 다르다" );
+                       "SurfaceStampShape 의 값과 surface_deform_params.h 의 SW_SURFACE_MARK_* 가 다르다" );
     } // namespace
 
     SurfaceDeformLayer::SurfaceDeformLayer( const Desc& desc, const float2& center )

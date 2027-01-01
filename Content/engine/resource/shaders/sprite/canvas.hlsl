@@ -8,7 +8,7 @@
 // 이 셰이더는 루트 상수 블록을 직접 선언한다(binding.hlsli 의 그래픽스 블록 g_SwMaterialCount 대신).
 #define SW_OWN_ROOT_CONSTANTS 1
 // 머티리얼 텍스처 칸을 빌려 쓰는 비머티리얼 셰이더 — 배치 하나가 앞 넷(SW_CANVAS_TEXTURE_COUNT)(에뮬이 이 칸만 남긴다, binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 #if !defined( MATERIAL_TEXTURE_COUNT )
     #define MATERIAL_TEXTURE_COUNT SW_CANVAS_TEXTURE_COUNT
 #elif MATERIAL_TEXTURE_COUNT != SW_CANVAS_TEXTURE_COUNT
@@ -16,7 +16,7 @@
 #endif
 #include "binding/binding.hlsli"
 #include "common/color_vision.hlsli"
-#include "shared/sprite/canvas_quad.hlsli"
+#include "shared/sprite/canvas_quad.h"
 
 static const uint kCanvasQuadRect              = SW_CANVAS_QUAD_RECT;
 static const uint kCanvasQuadImage             = SW_CANVAS_QUAD_IMAGE;
@@ -27,7 +27,7 @@ static const uint kCanvasFlagMultiChannelGlyph = SW_CANVAS_FLAG_MULTI_CHANNEL_GL
 
 SW_DECLARE_STRUCTURED_BUFFER( CanvasQuad, g_SwCanvasQuads, SW_SLOT_PASS_SRV );
 
-#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.h"
 SW_ROOT_CONSTANTS_BEGIN
 {
     CanvasRootConstants g_Root;
@@ -125,7 +125,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     {
         // UI 는 감마 공간에 그린다. 샘플이 선형인 이미지(sRGB 형식, 미니맵 같은 선형 렌더 텍스처)는 신호로 되돌린다(ImGui 와 같은 함수).
         const float4 texel       = MaterialTexture::sampleIndex( selectTexture( quad._textureSlot ), input._uv );
-        const bool   bLinearSlot = quad._textureSlot < 32u && ( ( SW_ROOT( g_Root )._linearMask >> quad._textureSlot ) & 1u ) != 0u;
+        const bool   bLinearSlot = CanvasLinearMask::has( SW_ROOT( g_Root )._linearMask, quad._textureSlot );
         color *= CommonMath::toGammaSpaceTexel( texel, bLinearSlot );
         if ( any( quad._cornerRadius > 0.0f ) )
             coverage = saturate( 0.5f - computeRoundedBoxDistance( input._local - halfSize, halfSize, quad._cornerRadius ) );

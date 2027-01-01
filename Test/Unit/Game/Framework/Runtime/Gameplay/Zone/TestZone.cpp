@@ -39,7 +39,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"
 
-#include "shared/effects/vfx_module_math.hlsli"
+#include "shared/effects/vfx_simulate.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"

@@ -10,7 +10,7 @@
 #include "binding/binding.hlsli"
 #include "common/fullscreen.hlsli"
 #include "post/display_encode.hlsli"
-#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.h"
 SW_ROOT_CONSTANTS_BEGIN
 {
     DisplayEncodeRootConstants g_Root;

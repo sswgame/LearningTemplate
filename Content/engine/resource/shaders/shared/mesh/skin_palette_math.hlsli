@@ -1,13 +1,13 @@
 /**
  * skin_palette_math.hlsli: 스킨 팔레트 본 하나(역 바인드 × 모델 공간)와 그 듀얼 쿼터니언 분해의 식. 팔레트 컴퓨트(mesh/skin_palette.hlsl)와 C++ 단위 테스트가 **같은 파일**을 컴파일한다.
  *
- * C++ 쪽 짝은 `Pose::computeSkinPalette` · `DualQuaternion::fromMatrix` 다. 행렬은 행벡터 규약이고, 아핀이라 넷째 열(0 0 0 1)은 싣지 않는다(버퍼 배치는 binding_slots.hlsli 10 절).
+ * C++ 쪽 짝은 `Pose::computeSkinPalette` · `DualQuaternion::fromMatrix` 다. 행렬은 행벡터 규약이고, 아핀이라 넷째 열(0 0 0 1)은 싣지 않는다(버퍼 배치는 binding_slots.h 10 절).
  */
 
 #ifndef SW_ENGINE_SKINPALETTEMATH_HLSLI
 #define SW_ENGINE_SKINPALETTEMATH_HLSLI
 
-#include "shared/common/shader_shared.hlsli"
+#include "shared/common/shader_shared.h"
 
 SW_SHADER_SHARED_BEGIN
 

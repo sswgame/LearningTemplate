@@ -12,6 +12,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookJob.h"
+#include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/System/Config/RHIBackend.h"
 
@@ -58,16 +59,18 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p shadersDir(`<도메인>/shaders`)의 `.hlsli` 가 include 루트 도메인의 `.hlsli` 와 같은 상대 경로이면 그 쌍을 적습니다. 문제가 없으면 true 입니다. */
+            /** @brief `shaders` 폴더에서 include 로만 읽는 파일의 확장자입니다. 쿠킹 바이너리(`shaders/bin`)는 섞이지 않는다 — 절대 경로 글로 거르면 저장소 경로의 `bin` 폴더가 헤더를 통째로 뺀다. */
+            static constexpr string_view kArrHeaderExtension[] = { ShaderIncludeAsset::kFileSuffix, ShaderIncludeAsset::kSharedHeaderExtension };
+
+            /** @brief @p shadersDir(`<도메인>/shaders`)의 헤더가 include 루트 도메인의 헤더와 같은 상대 경로이면 그 쌍을 적습니다. 문제가 없으면 true 입니다. */
             [[nodiscard]] static bool validateNoShadowedHeadersInFolder( const vector<ShaderIncludeResolver::RootDomain>& listRootDomain, const DiskPath& shadersDir, vector<string>& outListProblem )
             {
                 vector<DiskPath> listOwn;
-                if ( FileUtil::isFolder( shadersDir ) && FileUtil::collectFiles( shadersDir, ".hlsli", listOwn, ScanDepth::Recursive ) == false )
+                if ( FileUtil::isFolder( shadersDir ) && FileUtil::collectFiles( shadersDir, kArrHeaderExtension, listOwn, ScanDepth::Recursive ) == false )
                 {
                     appendProblem( outListProblem, "%#: the headers could not all be listed - shadowing is not known", shadersDir.str() );
                     return false;
                 }
-                // 모으는 것은 `.hlsli` 뿐이라 쿠킹 바이너리(`shaders/bin`)는 섞이지 않는다. 절대 경로 글로 거르면 저장소 경로의 `bin` 폴더가 헤더를 통째로 뺀다.
                 unordered_set<string> uniqueOwnKey;
                 for ( const DiskPath& ownPath : listOwn )
                 {
@@ -82,7 +85,7 @@ namespace sw
                     if ( StringUtil::toLower( rootDir.c_str() ) == ownDirLower )
                         continue;
                     vector<DiskPath> listRootHeader;
-                    if ( FileUtil::collectFiles( rootDir, ".hlsli", listRootHeader, ScanDepth::Recursive ) == false )
+                    if ( FileUtil::collectFiles( rootDir, kArrHeaderExtension, listRootHeader, ScanDepth::Recursive ) == false )
                     {
                         appendProblem( outListProblem, "%#: the headers could not all be listed - shadowing is not known", rootDir.str() );
                         bClean = false;

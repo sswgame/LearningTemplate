@@ -15,7 +15,7 @@
 #include "Engine/Rendering/Graphics/Lighting/LightType.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
-#include "shared/surface/shading_model_ids.hlsli"
+#include "shared/surface/shading_model_ids.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -24,7 +24,7 @@ namespace sw
 {
     /**
      * @brief 빛 종류가 받는 처리 하나입니다. 종류마다 어느 처리를 받는지는 `LightTypeTable` 한 곳이 정하고, 빛을 종류로 거르는 곳(C++ · 셰이더)은 모두 그 표를 읽는다.
-     * @details 셰이더는 처리마다 종류 비트 마스크 `SW_LIGHT_TYPE_<처리>_MASK` 를 받는다(`ShaderCompiler::appendEngineDefines`, 셰이더 쪽은 light_data.hlsli LightTypeMask).
+     * @details 셰이더는 처리마다 종류 비트 마스크 `SW_LIGHT_TYPE_<처리>_MASK` 를 받는다(`ShaderCompiler::appendEngineDefines`, 셰이더 쪽은 light_data.h LightTypeMask).
      *          그 매크로 이름이 열거자 옆 글(`Text`, `EnumNameCache::getEnumText`)이다 — 처리를 더할 때 고치는 곳은 열거자 한 줄과 그 처리를 받는 종류의 줄(`LightTypeTable`)이다.
      *          예전에는 거르는 곳마다 "점광 · 스폿" 을 손으로 적어(`<= SPOT` 등) 새 종류(면광원)가 조용히 빠졌다.
      */
@@ -104,11 +104,11 @@ namespace sw
 
     /**
      * @struct GPULight
-     * @brief 라이트 하나입니다. 칸은 셰이더와 함께 컴파일하는 `LightData`(light_data.hlsli) 하나에 적고 여기서는 물려받기만 한다.
+     * @brief 라이트 하나입니다. 칸은 셰이더와 함께 컴파일하는 `LightData`(light_data.h) 하나에 적고 여기서는 물려받기만 한다.
      * @details `float4` 다섯입니다. 원소를 `float3` 과 섞으면 std430 은 vec4 를 16 바이트 경계에
      *          맞추는 반면 DX · Vulkan 은 DXC 가 명시 오프셋을 적어 넘어가, OpenGL 에서만 값이
      *          어긋납니다. 증상이 "빛 하나가 조용히 엉뚱한 위치에 있다"라 찾기 어렵습니다.
-     *          `_extra` 의 칸 뜻은 종류마다 다르다(2D 빛 · 3D 빛 · 프로브 볼륨 — light_data.hlsli, `LightShadowSettings`, `GPULightExtension`, `LightProbeElementBuilder::appendRealtimeVolume`).
+     *          `_extra` 의 칸 뜻은 종류마다 다르다(2D 빛 · 3D 빛 · 프로브 볼륨 — light_data.h, `LightShadowSettings`, `GPULightExtension`, `LightProbeElementBuilder::appendRealtimeVolume`).
      *          별칭이 아니라 물려받는 까닭은 앞 선언(`struct GPULight;`)을 쓰는 헤더가 여럿이어서다.
      */
     struct GPULight : shadermath::LightData
@@ -116,11 +116,11 @@ namespace sw
         /** @brief 빛 종류입니다(`_directionType.w`, `shaderslot::kLightType*`). */
         [[nodiscard]] uint32 getLightType() const { return MathUtil::roundToInt<uint32>( _directionType._w ); }
     };
-    static_assert( sizeof( GPULight ) == sizeof( shadermath::LightData ), "GPULight 는 칸을 더하지 않는다 — 칸은 light_data.hlsli 에 적는다" );
+    static_assert( sizeof( GPULight ) == sizeof( shadermath::LightData ), "GPULight 는 칸을 더하지 않는다 — 칸은 light_data.h 에 적는다" );
 
     /**
      * @struct GPULightExtension
-     * @brief 3D 빛 하나의 확장 원소(빛별 옵션)입니다. 옵션을 쓴 빛 원소 바로 뒤에 `kLightTypeExtension` 원소로 붙고, 빛 원소의 `_extra.w` 가 그 번호입니다(binding_slots.hlsli 8 절).
+     * @brief 3D 빛 하나의 확장 원소(빛별 옵션)입니다. 옵션을 쓴 빛 원소 바로 뒤에 `kLightTypeExtension` 원소로 붙고, 빛 원소의 `_extra.w` 가 그 번호입니다(binding_slots.h 8 절).
      * @details 빛 원소의 칸 뜻을 종류마다 갈라 쓰면 새 옵션이 들어갈 자리가 없다. 옵션은 모두 이 원소에 두고 칸 배치는 `makeElement` 한 곳이 정한다(셰이더 쪽은 lighting.hlsli LightExtension::load).
      *          옵션이 모두 기본값이면(`isDefault`) 원소를 붙이지 않는다. 빛 원소 80 바이트는 그대로라 옵션 없는 빛의 대역폭이 늘지 않는다.
      *          번호가 목록 자리라서 목록을 줄여 당기는 곳(`GPULightBuffer::cullLightsToLimit`)은 `linkHead` 로 다시 적는다.
@@ -128,12 +128,12 @@ namespace sw
     struct GPULightExtension
     {
         /**
-         * 조명 채널은 `kLightingChannelCount` 개다. 디퍼드 G버퍼가 받는 쪽 비트를 이만큼만 싣고(shading_model_ids.hlsli SW_LIGHTING_CHANNEL_COUNT), 인스턴스 플래그의 4..7 비트가 같은 수다.
+         * 조명 채널은 `kLightingChannelCount` 개다. 디퍼드 G버퍼가 받는 쪽 비트를 이만큼만 싣고(shading_model_ids.h SW_LIGHTING_CHANNEL_COUNT), 인스턴스 플래그의 4..7 비트가 같은 수다.
          * 빛이 이 밖의 비트를 가지면 아무것도 비추지 못하므로 빛 쪽이 설정 · 로드에서 거절한다(`LightComponent::setLightingChannels`).
          */
         static constexpr uint32 kLightingChannelCount = SW_LIGHTING_CHANNEL_COUNT;
         static_assert( shaderslot::kLightingChannelAllMask == ( 1u << kLightingChannelCount ) - 1u && SW_INSTANCE_CHANNEL_SHIFT + kLightingChannelCount == SW_INSTANCE_LAYER_SHIFT,
-                       "SW_LIGHTING_CHANNEL_ALL_MASK and the instance channel bits (binding_slots.hlsli) must hold SW_LIGHTING_CHANNEL_COUNT channels below the render layers" );
+                       "SW_LIGHTING_CHANNEL_ALL_MASK and the instance channel bits (binding_slots.h) must hold SW_LIGHTING_CHANNEL_COUNT channels below the render layers" );
 
         uint32 _lightingChannels{ shaderslot::kLightingChannelDefaultMask }; ///< 조명 채널 비트(받는 쪽 채널과 겹치면 비춘다). `shaderslot::kLightingChannelAllMask` 안이다
         int32  _profileBase{ shaderslot::kLightNoProfile };                  ///< IES 프로필 표의 첫 원소(프로브 버퍼 t13). `kLightNoProfile` 이면 프로필이 없다

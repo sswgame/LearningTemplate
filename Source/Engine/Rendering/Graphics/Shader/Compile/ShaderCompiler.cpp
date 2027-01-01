@@ -1061,7 +1061,7 @@ namespace sw
         paddingDefine._name  = shaderslot::kMaterialPaddingMacro;
         paddingDefine._value = string( shaderslot::kMaterialPaddingFieldPrefix );
         inoutList.push_back( std::move( paddingDefine ) );
-        // 빛 종류마다의 처리(LightTypeTable) — 셰이더가 종류로 거르는 곳(light_data.hlsli LightTypeMask)이 C++ 와 같은 표를 읽는다. 표가 바뀌면 매크로 값이 바뀌어 다시 컴파일한다.
+        // 빛 종류마다의 처리(LightTypeTable) — 셰이더가 종류로 거르는 곳(light_data.h LightTypeMask)이 C++ 와 같은 표를 읽는다. 표가 바뀌면 매크로 값이 바뀌어 다시 컴파일한다.
         for ( const LightFeatureFlags ability : EnumRange<LightFeatureFlags>{} )
         {
             ShaderMacroDefine                       maskDefine;
@@ -1115,7 +1115,7 @@ namespace sw
         {
             // SPIR-V 타깃 환경(-fspv-target-env)은 Vulkan 요구 판이다.
             constexpr uint32 kVulkanTargetVersion = constant::render::kVulkanRequiredMajor * 1000 + constant::render::kVulkanRequiredMinor;
-            // WebGPU 의 바인딩 시프트는 DXC 인자인데 코드 지문이 보는 파일 밖(ShaderBindingSlots.h)에 있어 따로 섞는다. Vulkan · GL 의 시프트는 binding_slots.hlsli 라 소스 해시가 본다.
+            // WebGPU 의 바인딩 시프트는 DXC 인자인데 코드 지문이 보는 파일 밖(ShaderBindingSlots.h)에 있어 따로 섞는다. Vulkan · GL 의 시프트는 binding_slots.h 라 소스 해시가 본다.
             namespace wgpu      = shaderslot::wgpu;
             const uint64 digest = Hasher{}
                                       .add( ShaderCompilerInternal::makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() ) )

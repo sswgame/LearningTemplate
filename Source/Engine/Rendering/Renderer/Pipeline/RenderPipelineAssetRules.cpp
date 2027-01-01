@@ -1332,7 +1332,7 @@ namespace sw
             }
 
             /**
-             * @brief 3-4b) froxel 패스 둘(VolumetricFog · VolumetricFogIntegrate)의 출력과 안개 패스의 FogVolume 입력은 셰이더의 격자 크기(binding_slots.hlsli 11 절 — X × (Y × 깊이 조각))로 고정한 첨부다.
+             * @brief 3-4b) froxel 패스 둘(VolumetricFog · VolumetricFogIntegrate)의 출력과 안개 패스의 FogVolume 입력은 셰이더의 격자 크기(binding_slots.h 11 절 — X × (Y × 깊이 조각))로 고정한 첨부다.
              * @details 크기가 다르면 셰이더가 다른 칸을 읽는다. 첨부 크기는 XML 만 정하므로 여기서 한 번 거절하고, 패스 실행은 크기를 다시 보지 않는다.
              */
             static uint32 validateFogVolumeExtents( const RenderPipelineDesc& desc, string_view sourcePath )
@@ -1345,7 +1345,7 @@ namespace sw
                         pAttachment == nullptr || ( pAttachment->_width == SW_FOG_VOLUME_DIM_X && pAttachment->_height == SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );
                     if ( bNothingToReport )
                         return;
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFogVolumeExtent", "[%#] pass '%#' (%#): '%#' is %# x %# - the froxel grid needs _width=\"%#\" _height=\"%#\" (binding_slots.hlsli SW_FOG_VOLUME_DIM_*)",
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFogVolumeExtent", "[%#] pass '%#' (%#): '%#' is %# x %# - the froxel grid needs _width=\"%#\" _height=\"%#\" (binding_slots.h SW_FOG_VOLUME_DIM_*)",
                                      sourcePath, pass._name, pass._type, pAttachment->_name, pAttachment->_width, pAttachment->_height, SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );
                     ++issueCount;
                 };

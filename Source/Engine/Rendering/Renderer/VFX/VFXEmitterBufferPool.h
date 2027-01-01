@@ -20,7 +20,7 @@ namespace sw
     {
         RHIStructuredBuffer _stateBuffer;    ///< 입자 상태(입자마다 두 칸 — 두 반쪽)
         RHIStructuredBuffer _particleBuffer; ///< 렌더 입력(GPUParticle)
-        RHIStructuredBuffer _argsBuffer;     ///< 간접 인자 · 살아 있는 수 · 빈 인스턴스 칸 스택(vfx_simulate.hlsli 의 SW_VFX_ARGS_WORD_* — 방출기 구간의 첫 단어 기준)
+        RHIStructuredBuffer _argsBuffer;     ///< 간접 인자 · 살아 있는 수 · 빈 인스턴스 칸 스택(vfx_simulate.h 의 SW_VFX_ARGS_WORD_* — 방출기 구간의 첫 단어 기준)
         SpanAllocator       _particleSpans;  ///< 입자 단위 구간(렌더 입력은 그대로, 상태는 두 배 자리)
         SpanAllocator       _argsSpans;      ///< 인자 버퍼의 단어 단위 구간
         uint32              _frameSlot;      ///< 이번 프레임 표의 칸(`assignFrameSlots`). 쓰지 않는 프레임은 무효 번호

@@ -19,7 +19,7 @@
     #error "SW_AUTO_EXPOSURE_* is not defined - the engine injects it from EngineConfig _render._autoExposure*"
 #endif
 
-#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.h"
 SW_ROOT_CONSTANTS_BEGIN
 {
     AutoExposureRootConstants g_Root;

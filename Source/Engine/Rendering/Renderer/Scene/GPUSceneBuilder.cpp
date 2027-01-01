@@ -98,14 +98,12 @@ namespace sw
 #endif
             }
 
-            /** @brief 카메라 가림 값을 셰이더 칸(`GPUInstance::_cameraFade`, binding_slots.hlsli)으로 담습니다. 처리하지 않는 값(None · 불투명도 1)은 0 입니다. */
+            /** @brief 카메라 가림 값을 셰이더 칸(`GPUInstance::_cameraFade`, `InstancePacking`)으로 담습니다. 처리하지 않는 값(None · 불투명도 1)은 0 입니다. */
             static uint32 packCameraFade( const InstanceCameraFade& fade )
             {
                 if ( fade.isActive() == false )
                     return 0u;
-                const float32 removed = 1.0f - MathUtil::saturate( fade._opacity );
-                const uint32  amount  = MathUtil::roundToInt<uint32>( removed * static_cast<float32>( SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK ) );
-                return amount | ( fade._mode == CameraOcclusionMode::Hole ? SW_INSTANCE_CAMERA_FADE_HOLE : 0u );
+                return shadermath::InstancePacking::packCameraFade( 1.0f - MathUtil::saturate( fade._opacity ), fade._mode == CameraOcclusionMode::Hole );
             }
 
             /**

@@ -377,7 +377,7 @@ namespace sw
             {
                 // 타깃 버전은 디바이스가 요구하는 최소 버전과 같은 값이다(constant::render::kVulkanRequiredMajor · kVulkanRequiredMinor). 이 타깃(1.2)에서 DXC 는 HLSL `discard` 를
                 // OpKill 로 낸다 — 셰이더는 미분 읽기를 다 마친 뒤 버린다(binding.hlsli 8-1 절).
-                // 세트 0 의 binding = 레지스터 종류별 시프트 + 번호(binding_slots.hlsli 6). 셰이더는 register(b#/t#/u#) 만
+                // 세트 0 의 binding = 레지스터 종류별 시프트 + 번호(binding_slots.h 6). 셰이더는 register(b#/t#/u#) 만
                 // 쓰고 [[vk::binding]] 을 적지 않는다. 파이프라인 레이아웃(VulkanRHIDevice.cpp)이 같은 값으로 만든다.
                 static const SPIRVArguments s_arguments = []
                 {

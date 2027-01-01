@@ -536,10 +536,15 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
     SW_EXPECT_EQUAL( base + 8, ContentHashCacheSubsystemTestAccess::getHashedByteCount( hashCache ) ); // 쓰기 뒤 새 세션 — 바뀐 내용을 읽는다
 
+    // C++ 와 함께 여는 선언 헤더(`.h`)도 셰이더 소스다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( test::TestRunner::makeScratchPath( "LiveSessionShared.h" ), "cccc" ).has_value() );
+    SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
+    SW_EXPECT_EQUAL( base + 12, ContentHashCacheSubsystemTestAccess::getHashedByteCount( hashCache ) );
+
     // 수동 리로드(Ctrl+F8 이 부르는 `clearCache`)도 세션을 버린다 — 바깥 편집기가 고친 헤더는 이때 보인다
     ContentHash::clearCache();
     SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
-    SW_EXPECT_EQUAL( base + 12, ContentHashCacheSubsystemTestAccess::getHashedByteCount( hashCache ) );
+    SW_EXPECT_EQUAL( base + 16,ContentHashCacheSubsystemTestAccess::getHashedByteCount( hashCache ) );
 }
 
 /**

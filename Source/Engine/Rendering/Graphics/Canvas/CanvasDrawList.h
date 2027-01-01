@@ -3,7 +3,7 @@
  * @brief 화면 2D 그리기 목록을 정의합니다. 사각형(셰이더 원소와 같은 배치), 일괄(텍스처 4개와 가위), 글리프 아틀라스 업로드로 이루어집니다.
  * @details 게임 스레드가 채우고 렌더 프레임 패킷에 실려 렌더 스레드가 읽는다(렌더 스레드는 위젯을 보지 못한다. 씬을 못 보는 것과 같은 규칙이다).
  *          좌표는 물리 픽셀이다(대상 왼쪽 위 원점). UI 단위에서 픽셀로의 변환은 칠하는 쪽(`CanvasPainter`)이 한다.
- *          `CanvasQuad` 의 칸은 canvas_quad.hlsli 한 곳에 있다(셰이더 쪽 실제 배치는 쿠킹 리플렉션 stride 와 `CanvasDrawListTest` 의 오프셋 단언이 본다).
+ *          `CanvasQuad` 의 칸은 canvas_quad.h 한 곳에 있다(셰이더 쪽 실제 배치는 쿠킹 리플렉션 stride 와 `CanvasDrawListTest` 의 오프셋 단언이 본다).
  *          언리얼 `FSlateWindowElementList`, Godot canvas item 명령 목록에 해당한다.
  */
 #pragma once
@@ -20,8 +20,8 @@
 
 #include "Engine/Rendering/Graphics/Core/RHISurfaceExtent.h"
 
-#include "shared/binding/binding_slots.hlsli"
-#include "shared/sprite/canvas_quad.hlsli"
+#include "shared/binding/binding_slots.h"
+#include "shared/sprite/canvas_quad.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -29,7 +29,7 @@ namespace sw
 {
     class Texture2D;
 
-    /** @brief 사각형 종류입니다(셰이더 `type`). 값은 `canvas.hlsl` 의 `kCanvasQuad*` 와 같은 정의(binding_slots.hlsli)다. */
+    /** @brief 사각형 종류입니다(셰이더 `type`). 값은 `canvas.hlsl` 의 `kCanvasQuad*` 와 같은 정의(binding_slots.h)다. */
     ENUM()
     enum class CanvasQuadType : uint32
     {
@@ -39,7 +39,7 @@ namespace sw
         Shadow = SW_CANVAS_QUAD_SHADOW, ///< 둥근 상자의 흐린 그림자(SDF)
     };
 
-    /** @brief `CanvasQuad::_flags` 의 비트입니다. 값은 `canvas.hlsl` 의 `kCanvasFlag*` 와 같은 정의(binding_slots.hlsli)다. */
+    /** @brief `CanvasQuad::_flags` 의 비트입니다. 값은 `canvas.hlsl` 의 `kCanvasFlag*` 와 같은 정의(binding_slots.h)다. */
     ENUM( Flags )
     enum class CanvasQuadFlag : uint32
     {
@@ -49,7 +49,7 @@ namespace sw
     };
 
     /**
-     * @brief 셰이더가 읽는 사각형 하나입니다. 칸은 셰이더와 함께 컴파일하는 `CanvasQuad`(canvas_quad.hlsli) 하나에 적고 여기서는 물려받는다.
+     * @brief 셰이더가 읽는 사각형 하나입니다. 칸은 셰이더와 함께 컴파일하는 `CanvasQuad`(canvas_quad.h) 하나에 적고 여기서는 물려받는다.
      * @details 정점 셰이더가 `SV_VertexID` 로 모서리 여섯 개를 만들고 `_axis` 로 돌린다(동적 정점 버퍼가 없다). 모양과 둥근 자르기는 픽셀 셰이더의 부호 거리로 처리한다.
      *          별칭이 아니라 물려받는 까닭은 C++ 상수(`kNoTextureSlot`)와 앞 선언(`struct CanvasQuad;`)이다.
      */
@@ -58,7 +58,7 @@ namespace sw
         /** @brief 셰이더가 읽는 "텍스처 없음" 번호입니다(GPU 구조 버퍼 칸이라 optional 로 둘 수 없다). `_textureSlot` 의 기본값이다. */
         static constexpr uint32 kNoTextureSlot = constant::InvalidIndex::kUint32;
     };
-    static_assert( sizeof( CanvasQuad ) == sizeof( shadermath::CanvasQuad ), "CanvasQuad 는 칸을 더하지 않는다 — 칸은 canvas_quad.hlsli 에 적는다" );
+    static_assert( sizeof( CanvasQuad ) == sizeof( shadermath::CanvasQuad ), "CanvasQuad 는 칸을 더하지 않는다 — 칸은 canvas_quad.h 에 적는다" );
 
     /**
      * @brief 일괄이 바인딩하는 텍스처 하나입니다. 글리프 아틀라스 페이지 번호, 텍스처 객체, 텍스처 경로 중 하나로 가리킵니다.
@@ -173,7 +173,7 @@ namespace sw
         float32 _unused{ 0.0f }; ///< 셰이더 float4 의 w(쓰지 않는다)
     };
 
-    /** @brief 마커 기록의 `_flags` 비트입니다. 값은 `canvas_marker.hlsl` 과 같은 정의(binding_slots.hlsli)다. */
+    /** @brief 마커 기록의 `_flags` 비트입니다. 값은 `canvas_marker.hlsl` 과 같은 정의(binding_slots.h)다. */
     ENUM( Flags )
     enum class CanvasMarkerFlag : uint32
     {

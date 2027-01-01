@@ -22,7 +22,7 @@ namespace sw
      * @details 방향은 위쪽 반구 팔면체 사상으로 [0, 1]² 에 펴고, 프레임 N × N 은 그 격자의 꼭짓점(uv = i / (N - 1))이다. 시선 방향이 든 격자 칸의 삼각형 하나(꼭짓점 셋)와
      *          무게 중심 좌표가 섞는 세 프레임과 무게다(Ryan Brucks 의 octahedral impostor 공개 설명 · 언리얼 Impostor Baker 문서와 같은 방식, 클린룸).
      *          굽기는 모델 임포트(에디터 `MeshImpostorBaker`)가 하고 런타임은 구운 것만 읽는다. 아틀라스 텍스처는 메시 옆 폴더의 DDS 두 장이다.
-     *          사상 · 프레임 축 · 고르기 식은 `impostor_math.hlsli` 하나이고 셰이더(`impostor.hlsl`)와 굽기가 함께 컴파일한다.
+     *          사상(`impostor_packing.h`)과 프레임 축 · 고르기 식(`impostor_math.hlsli`)은 셰이더(`impostor.hlsl`)와 굽기가 함께 컴파일한다.
      */
     struct SW_API MeshImpostor
     {

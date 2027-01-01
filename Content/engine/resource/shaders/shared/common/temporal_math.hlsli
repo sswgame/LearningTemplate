@@ -5,7 +5,7 @@
  * 그래서 두 언어가 함께 받는 모양만 쓴다:
  *   - 인자와 반환은 스칼라 `float` 뿐(벡터 · `out` · 배열이 없다 — 벡터 식은 부르는 쪽이 채널마다, 히스토그램 고리는 부르는 쪽이 칸마다 부른다).
  *   - 내장 함수는 C++ 쪽 `sw::shadermath`(ShaderInterop.h)가 같은 이름을 둔 것만(`exp2` · `log2` · `abs` · `floor` · `saturate` · `lerp` · `max` · `min` · `clamp`).
- *   - 두 언어 갈래(`SW_SHADER_SHARED_DEFINITION` · 네임스페이스)는 shader_shared.hlsli 가 고른다.
+ *   - 두 언어 갈래(`SW_SHADER_SHARED_DEFINITION` · 네임스페이스)는 shader_shared.h 가 고른다.
  * 비교(기억에 의존): Catmull-Rom 5 탭은 Jimenez(Filmic SMAA), 기록 비율은 Playdead INSIDE TAA 의 feedback min · max 와 Adria(MIT), 업샘플 가중은 언리얼 TAAU 의
  * 블랙먼-해리스 근사(가우스 exp(-2.29 d²)), 히스토그램 백분위는 언리얼 Auto Exposure Histogram 의 Low · High Percent 다.
  */
@@ -13,7 +13,7 @@
 #ifndef SW_ENGINE_TEMPORALMATH_HLSLI
 #define SW_ENGINE_TEMPORALMATH_HLSLI
 
-#include "shared/common/shader_shared.hlsli"
+#include "shared/common/shader_shared.h"
 
 SW_SHADER_SHARED_BEGIN
 

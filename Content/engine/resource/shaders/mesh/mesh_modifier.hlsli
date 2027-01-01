@@ -33,16 +33,16 @@
 #ifndef SW_ENGINE_MESHMODIFIER_HLSLI
 #define SW_ENGINE_MESHMODIFIER_HLSLI
 
-// 기록 · 텍스처 격자 · 경로 구간 · 곡선 표본 수(SW_MODIFIER_RECORD_FLOAT4 등)는 C++ 와 함께 binding_slots.hlsli 12 절에 있다.
+// 기록 · 텍스처 격자 · 경로 구간 · 곡선 표본 수(SW_MODIFIER_RECORD_FLOAT4 등)는 C++ 와 함께 binding_slots.h 12 절에 있다.
 #include "common/common.hlsli"
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.h"
 #include "shared/common/hash.hlsli"
 #include "shared/mesh/mesh_modifier_math.hlsli"
 #include "shared/surface/shading_math.hlsli"
 
-// 종류 번호(SW_MODIFIER_BEND …)는 C++ 표가 static_assert 로 견주도록 mesh_modifier_math.hlsli 에 있다.
+// 종류 번호(SW_MODIFIER_BEND …)는 C++ 표가 함께 읽도록 mesh_modifier_ids.h 에 있다.
 
-// kModifierEpsilon · kModifierDegreeToRadian 은 CPU 와 함께 mesh_modifier_math.hlsli 에 있다. 원주율은 common.hlsli 의 kPi · kTwoPi 를 쓴다.
+// kModifierEpsilon(mesh_modifier_ids.h) · kModifierDegreeToRadian(mesh_modifier_math.hlsli)은 CPU 와 함께 쓴다. 원주율은 common.hlsli 의 kPi · kTwoPi 를 쓴다.
 
 struct ModifierContext
 {

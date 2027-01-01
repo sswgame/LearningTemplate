@@ -293,7 +293,7 @@ namespace sw
             // 루트/푸시 상수 블록: DX12 b0 space2, DX11 · GL b2 에뮬. Vulkan 은 푸시 상수라 바인딩 자리가 없다(리플렉션에 안 나온다).
             addReserved( list, shaderslot::cbname::kRootConstants, ShaderBindingType::ConstantBuffer,
                          slotAt( 0, shaderslot::kRootConstantEmulationSlot ), at( shaderslot::kRootConstantSpace, shaderslot::kRootConstantRegister ), none(), slotAt( 0, shaderslot::kRootConstantEmulationSlot ) );
-            // 엔진 구조 버퍼(네 백엔드 공통): 이름과 칸은 목록 engine_structured_buffers.hlsli 의 줄이다. 그림자 타일 · 데칼 · 지역 안개처럼 패스 전용 칸 t11 을 나눠 쓰는 버퍼도 든다.
+            // 엔진 구조 버퍼(네 백엔드 공통): 이름과 칸은 목록 engine_structured_buffers.h 의 줄이다. 그림자 타일 · 데칼 · 지역 안개처럼 패스 전용 칸 t11 을 나눠 쓰는 버퍼도 든다.
             for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
             {
                 addSlot( list, shaderslot::kArrEngineStructuredBufferName[buffer], ShaderBindingType::StructuredBuffer, shaderslot::kArrEngineStructuredBufferSlot[buffer] );
@@ -458,7 +458,7 @@ namespace sw
 
             /**
              * @brief 엔진 상수 버퍼(PassCB · ViewCB · FrameCB)를 읽는 셰이더라면 엔진 표(`shaderslot::kArrEngineConstant` · `EngineConstantInfo::getBuffer`)와 그 버퍼의 필드가 양쪽으로 맞는지 봅니다.
-             * @details 표와 binding.hlsli 의 버퍼 몸통은 한 목록(engine_constants.hlsli)에서 나온다. 여기서 걸리는 것은 몸통에 손으로 적은 필드와 제 버퍼를 따로 선언한 셰이더다.
+             * @details 표와 binding.hlsli 의 버퍼 몸통은 한 목록(engine_constants.h)에서 나온다. 여기서 걸리는 것은 몸통에 손으로 적은 필드와 제 버퍼를 따로 선언한 셰이더다.
              *          바인더는 버퍼에 없는 이름을 건너뛰고, 아무도 채우지 않는 필드는 0 으로 남는다. 그래서 이 버퍼에 드는 표의 이름이 모두 필드로 있는지와,
              *          필드마다 C++ 가 이 버퍼의 값으로 채우는지(`isEngineBufferField`)를 함께 본다. 다른 버퍼에 들어야 할 칸이 여기 있으면 그 칸은 뷰 · 프레임마다 한 번
              *          (또는 패스마다) 올라가 C++ 가 쓰는 때와 어긋난다. 풀스크린 패스가 덧붙인 칸(PassCB 만)은 표지 `kPassUserParamsBegin` 의 오프셋부터이고
@@ -483,7 +483,7 @@ namespace sw
                         { return string_view( variable._name ) == name; } );
                         if ( bFound )
                             continue;
-                        reportFormat( buffer._name, "%# 에 엔진 상수 필드 %# 가 없습니다 (버퍼 몸통은 engine_constants.hlsli 의 그 버퍼 목록으로만 편다 — binding.hlsli 1 절)", buffer._name,
+                        reportFormat( buffer._name, "%# 에 엔진 상수 필드 %# 가 없습니다 (버퍼 몸통은 engine_constants.h 의 그 버퍼 목록으로만 편다 — binding.hlsli 1 절)", buffer._name,
                                       shaderslot::kArrEngineConstant[constant]._pName );
                     }
 
@@ -498,7 +498,7 @@ namespace sw
                         if ( variable._offset >= userParamsOffset || Internal::isEngineBufferField( string_view( variable._name ), engineBuffer ) )
                             continue;
                         reportFormat( buffer._name,
-                                      "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (engine_constants.hlsli 의 이 버퍼 목록에 한 줄로 더하거나, "
+                                      "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (engine_constants.h 의 이 버퍼 목록에 한 줄로 더하거나, "
                                       "풀스크린 패스 칸이면 SW_PASS_CB_USER_PARAMS 에 둔다)",
                                       buffer._name, variable._name );
                     }
@@ -704,7 +704,7 @@ namespace sw
             }
 
             /**
-             * @brief 루트 상수 블록의 크기가 이 셰이더의 표 줄(`shaderslot::kArrGPUStructSize` 의 (셰이더, SwRootConstants))과 같은가. 줄은 공유 구조체(root_constant_blocks.hlsli)의 sizeof 거나, 숫자면 C++ 형식이 static_assert 로 본다.
+             * @brief 루트 상수 블록의 크기가 이 셰이더의 표 줄(`shaderslot::kArrGPUStructSize` 의 (셰이더, SwRootConstants))과 같은가. 줄은 공유 구조체(root_constant_blocks.h)의 sizeof 거나, 숫자면 C++ 형식이 static_assert 로 본다.
              * @details 블록은 셰이더마다 내용이 달라 셰이더 경로로 줄을 찾는다. 줄이 없는 셰이더(데이터로 블록을 정하는 패스 · 머티리얼 셰이더)는 개발 구성의 드로우별 검사
              *          (`RHIRecordingBindings::RootConstants::consumeForDraw`)가 본다. 크기는 cbuffer 의 16 바이트 올림을 빼고 마지막 멤버의 끝까지다(C++ 가 쓰는 칸 수와 같은 단위).
              */
@@ -718,7 +718,7 @@ namespace sw
                 if ( bytes == pRow->_bytes )
                     return;
                 reportFormat( string( shaderslot::cbname::kRootConstants ),
-                              "루트 상수 %# 바이트가 C++ 크기 표의 %# 바이트와 다릅니다(%# 의 블록을 root_constant_blocks.hlsli 의 구조체로 선언하거나, shaderslot::kArrGPUStructSize 의 숫자 줄과 C++ static_assert 를 함께 고칠 것)", bytes,
+                              "루트 상수 %# 바이트가 C++ 크기 표의 %# 바이트와 다릅니다(%# 의 블록을 root_constant_blocks.h 의 구조체로 선언하거나, shaderslot::kArrGPUStructSize 의 숫자 줄과 C++ static_assert 를 함께 고칠 것)", bytes,
                               pRow->_bytes, shader );
             }
 

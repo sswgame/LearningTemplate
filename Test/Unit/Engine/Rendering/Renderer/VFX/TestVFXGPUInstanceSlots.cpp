@@ -4,7 +4,7 @@
 
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "shared/effects/vfx_simulate.hlsli"
+#include "shared/effects/vfx_simulate.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
@@ -43,13 +43,14 @@ SW_TEST_CASE( VFXGPUInstanceSlotsTest, EmptyFlagIsWrittenByMeshPassAndCulled )
     SW_EXPECT_EQUAL( sizeof( GPUInstance ) - sizeof( uint32 ), offsetof( GPUInstance, _instanceFlags ) );
     SW_EXPECT_EQUAL( 0u, GPUInstance{}._instanceFlags & static_cast<uint32>( GPUInstance::Flag::Empty ) );
 
-    const string instanceText = test::EngineShaderText::read( "shared/instance/instance_data.hlsli" );
+    const string instanceText = test::EngineShaderText::read( "shared/instance/instance_data.h" );
+    const string flagText     = test::EngineShaderText::read( "shared/instance/instance_data.hlsli" );
     const string meshText     = test::EngineShaderText::read( "effects/vfx_mesh_instance.hlsl" );
     const string cullText     = test::EngineShaderText::read( "gpu/gpu_cull.hlsl" );
     const string simulateText = test::EngineShaderText::read( "effects/vfx_simulate.hlsl" );
-    SW_REQUIRE_FALSE( instanceText.empty() || meshText.empty() || cullText.empty() || simulateText.empty() );
+    SW_REQUIRE_FALSE( instanceText.empty() || flagText.empty() || meshText.empty() || cullText.empty() || simulateText.empty() );
     SW_EXPECT_TRUE( StringUtil::contains( instanceText, "uint _instanceFlags SW_SHADER_SHARED_DEFAULT( SW_INSTANCE_FLAG_DEFAULT );" ) );
-    SW_EXPECT_TRUE( StringUtil::contains( instanceText, "static const uint kInstanceFlagEmpty" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( flagText, "static const uint kInstanceFlagEmpty" ) );
     SW_EXPECT_TRUE( StringUtil::contains( meshText, "instance._instanceFlags |= kInstanceFlagEmpty;" ) );
     SW_EXPECT_TRUE( StringUtil::contains( meshText, "instance._instanceFlags &= ~kInstanceFlagEmpty;" ) );
     SW_EXPECT_TRUE( StringUtil::contains( cullText, "( instance._instanceFlags & kInstanceFlagEmpty ) != 0u" ) );

@@ -113,7 +113,7 @@ test('the define rules written here are the ones in the C++ source', () => {
     const { quality, shaderlod, usage, alphamode } = define.kMapFieldDefault;
     for (const [pattern, expected] of [[/_quality\{ MaterialQualityLevel::(\w+) \}/, quality], [/_shaderLOD\{ (\d+) \}/, shaderlod], [/_usage\{ MaterialUsageFlags::(\w+) \}/, usage], [/_alphaMode\{ MaterialAlphaMode::(\w+) \}/, alphamode], [/_bTwoSidedLighting\{ SW_(\w+) \}/, 'FALSE']])
         assert.equal(pattern.exec(definitionText)[1], expected);
-    assert.equal(/#define SW_MATERIAL_TEXTURE_SLOT_COUNT\s+(\d+)/.exec(readRepositoryFile('Content/engine/resource/shaders/shared/binding/binding_slots.hlsli'))[1], String(define.kMaxTextureCount));
+    assert.equal(/#define SW_MATERIAL_TEXTURE_SLOT_COUNT\s+(\d+)/.exec(readRepositoryFile('Content/engine/resource/shaders/shared/binding/binding_slots.h'))[1], String(define.kMaxTextureCount));
 
     // 상속: 열쇠가 있는 목록 셋
     assert.deepEqual(Array.from(readBody(schemaText, 'DataInheritanceSchema MaterialXML::makeInheritanceSchema()').matchAll(/makeKeyedList\( XMLFields::getFieldAttributeName\( permutationShape, permutationShape\.(\w+)/g), (match) => match[1]),

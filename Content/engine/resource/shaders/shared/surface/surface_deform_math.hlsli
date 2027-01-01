@@ -5,33 +5,14 @@
  * 물결은 점성을 둔 2 차원 파동 방정식의 양해법 한 걸음이다(Lengyel, Mathematics for 3D Game Programming and Computer Graphics 3 판 15.1 절):
  *   다음 = (4 - 8e) / (μt + 2) × 이번 + (μt - 2) / (μt + 2) × 지난 + 2e / (μt + 2) × 이웃 넷의 합, e = (c t / d)² (c 속도 · t 걸음 · d 칸 크기 · μ 잦아듦). e 가 1/2 를 넘으면 발산한다.
  *   누르는 모양은 가운데가 꺼지고 둘레가 그만큼 솟아 부피가 0 이다 — 한쪽으로만 누르면 남는 부피가 파도가 아니라 확산으로 퍼져 수면이 오래 꺼진 채 남는다.
- * 텍스처 인코딩(RGBA8)은 surface/surface_deform_layer.hlsli 머리말에 있다.
+ * 모양 · 모드 번호와 텍스처 인코딩(RGBA8)은 surface_deform_params.h 다.
  * 두 언어가 함께 받는 모양만 쓴다(water_ripple_math.hlsli 와 같은 길): 스칼라 인자, 내장 함수는 C++ 다리 `sw::shadermath`(ShaderInterop.h)에 있는 것만.
  */
 
 #ifndef SW_ENGINE_SURFACEDEFORMMATH_HLSLI
 #define SW_ENGINE_SURFACEDEFORMMATH_HLSLI
 
-#include "shared/common/shader_shared.hlsli"
-
-// 타일 한 변의 칸 수. 컴퓨트의 스레드 그룹(8 x 8)의 배수다.
-#define SW_SURFACE_TILE_SIZE 32u
-// 상태 버퍼에서 칸 하나가 차지하는 float 수(높이 · 메워지는 속도 · 젖음 · 마르는 속도).
-#define SW_SURFACE_TEXEL_FLOATS 4u
-// 작업 버퍼(float4)에서 타일 하나 · 자국 하나가 차지하는 원소 수.
-#define SW_SURFACE_JOB_TILE_ELEMENTS 2u
-#define SW_SURFACE_JOB_MARK_ELEMENTS 4u
-
-// 자국의 모양. 앞 셋은 C++ SurfaceStampShape 와 같은 번호다(SurfaceDeformLayer.cpp 의 static_assert).
-#define SW_SURFACE_MARK_PRINT  0u
-#define SW_SURFACE_MARK_TRAIL  1u
-#define SW_SURFACE_MARK_FUNNEL 2u
-#define SW_SURFACE_MARK_WET    3u
-
-// 디스패치 하나가 하는 일(SurfaceDeformRootConstants::_mode).
-#define SW_SURFACE_DEFORM_MODE_RIPPLE_PREPARE 0u // 옮긴 창 밖 · 가장자리의 물결을 지우고 이번에 받은 물결을 누른다
-#define SW_SURFACE_DEFORM_MODE_RIPPLE_STEP    1u // 물결 한 걸음
-#define SW_SURFACE_DEFORM_MODE_TILES          2u // 타일마다 메우기 · 도장 · 젖은 자국을 풀고 텍스처에 쓴다
+#include "shared/surface/surface_deform_params.h"
 
 SW_SHADER_SHARED_BEGIN
 
@@ -81,13 +62,6 @@ struct SurfaceDeformMath
     static float stepRipple( float current, float previous, float neighborSum, float keepScale, float previousScale, float neighborScale, float edge );
     /// 누른 자리 중심에서 (@p offsetX, @p offsetZ) 떨어진 칸의 눌린 깊이(음수 = 솟음). 거리와 @p radius 는 같은 단위다.
     static float computeRippleDent( float offsetX, float offsetZ, float radius, float depth );
-
-    /// 0..1 값을 8 비트 단계에 맞춘다 — 백엔드마다 다른 반올림이 텍스처에 남지 않는다.
-    static float quantize( float value );
-    static float encodeSink( float height, float depthRange );
-    static float encodeRise( float height, float depthRange );
-    static float encodeWetness( float wetness );
-    static float encodeRipple( float ripple, float depthRange );
 };
 
 SW_SHADER_SHARED_DEFINITION float SurfaceDeformMath::recoverHeight( float height, float fillSpeed, float seconds )
@@ -229,32 +203,6 @@ SW_SHADER_SHARED_DEFINITION float SurfaceDeformMath::computeRippleDent( float of
     const float ratio  = saturate( ( offsetX * offsetX + offsetZ * offsetZ ) / ( radius * radius ) );
     const float inside = 1.0f - ratio;
     return depth * inside * inside * ( 1.0f - 4.0f * ratio );
-}
-
-SW_SHADER_SHARED_DEFINITION float SurfaceDeformMath::quantize( float value )
-{
-    return floor( saturate( value ) * 255.0f + 0.5f ) / 255.0f;
-}
-
-SW_SHADER_SHARED_DEFINITION float SurfaceDeformMath::encodeSink( float height, float depthRange )
-{
-    return SurfaceDeformMath::quantize( 1.0f - saturate( -height / max( depthRange, 1.0e-6f ) ) );
-}
-
-SW_SHADER_SHARED_DEFINITION float SurfaceDeformMath::encodeRise( float height, float depthRange )
-{
-    return SurfaceDeformMath::quantize( 1.0f - saturate( height / max( depthRange, 1.0e-6f ) ) );
-}
-
-SW_SHADER_SHARED_DEFINITION float SurfaceDeformMath::encodeWetness( float wetness )
-{
-    return SurfaceDeformMath::quantize( 1.0f - wetness );
-}
-
-SW_SHADER_SHARED_DEFINITION float SurfaceDeformMath::encodeRipple( float ripple, float depthRange )
-{
-    const float scaled = sqrt( min( abs( ripple ) / max( depthRange, 1.0e-6f ), 1.0f ) );
-    return SurfaceDeformMath::quantize( ripple < 0.0f ? 0.5f - 0.5f * scaled : 0.5f + 0.5f * scaled );
 }
 
 SW_SHADER_SHARED_END

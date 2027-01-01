@@ -14,6 +14,8 @@
 #include "Engine/Rendering/Visual/2D/SpriteInstanceBatch.h"
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 
+#include "shared/instance/instance_data.h"
+
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
@@ -99,7 +101,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, RenderLayersAndLightingChannelsAreSeparateBi
     const uint32 channel0ShadowBits = GPUCullSlotVisibility::makeShadow( shaderslot::kLightingChannelDefaultMask ).getViewBits();
     SW_EXPECT_TRUE( GPUInstance::isVisibleInView( cameraLayer5Flags, GPUInstance::Flag::Shadow, channel0ShadowBits ) );
     SW_EXPECT_FALSE( GPUInstance::isVisibleInView( cameraLayer5Flags, GPUInstance::Flag::MainPass, GPUInstance::makeViewLayerBits( 1u ) ) );
-    SW_EXPECT_EQUAL( shaderslot::kLightingChannelDefaultMask, ( cameraLayer5Flags >> GPUInstance::kChannelShift ) & shaderslot::kLightingChannelAllMask ); // 셰이더 InstanceData::getLightingChannels
+    SW_EXPECT_EQUAL( shaderslot::kLightingChannelDefaultMask, shadermath::InstancePacking::unpackLightingChannels( cameraLayer5Flags ) ); // 셰이더 InstanceData::getLightingChannels
 
     PrimitiveRenderFlags channel1{};
     channel1._lightingChannels = 1u << 1;
@@ -211,7 +213,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, LayerMaskHidesFromCamera )
 }
 
 /**
- * @brief [GPUInstanceFlagsTest] 셰이더 상수는 binding_slots.hlsli 를 읽고, 컬링은 빈 칸 판정 바로 뒤 · 절두체 앞에서 패스 · 레이어를 본다
+ * @brief [GPUInstanceFlagsTest] 셰이더 상수는 binding_slots.h 를 읽고, 컬링은 빈 칸 판정 바로 뒤 · 절두체 앞에서 패스 · 레이어를 본다
  * @details CPU 판정(`isVisibleInView`)과 셰이더 식이 갈라지면 이 테스트가 진다. 변이: 판정을 절두체 뒤로 옮기면 빠질 인스턴스가 절두체 계산을 한다.
  */
 SW_TEST_CASE( GPUInstanceFlagsTest, CullShaderChecksMaskBeforeFrustum )
@@ -263,7 +265,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, LightingChannelsMatchTheInstanceChannelBits 
     const string deferredText = test::EngineShaderText::read( "lighting/deferred_lighting.hlsl" );
     const string materialText = test::EngineShaderText::read( "material/material_shader_main.hlsli" );
     SW_REQUIRE_FALSE( instanceText.empty() || lightingText.empty() || deferredText.empty() || materialText.empty() );
-    SW_EXPECT_TRUE( instanceText.find( "return ( _instanceFlags >> SW_INSTANCE_CHANNEL_SHIFT ) & SW_LIGHTING_CHANNEL_ALL_MASK;" ) != string::npos );
+    SW_EXPECT_TRUE( instanceText.find( "return InstancePacking::unpackLightingChannels( _instanceFlags );" ) != string::npos );
     SW_EXPECT_TRUE( lightingText.find( "static LightCursor begin( float3 worldPosition, uint receiverChannels );" ) != string::npos );
     SW_EXPECT_TRUE( lightingText.find( "if ( light.affectsReceiver( _receiverChannels ) )" ) != string::npos );
     SW_EXPECT_TRUE( deferredText.find( "SurfaceOutput::decodeLightingChannels( albedoSample.a )" ) != string::npos );

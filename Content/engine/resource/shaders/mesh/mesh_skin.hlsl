@@ -10,19 +10,19 @@
  * 결과 정점 하나 — 인스턴스를 묶음 → 인스턴스 표로 찾아 원본 레스트 정점에 모프 차이를 가중치만큼 더하고(블렌드 셰이프 — 언리얼 모프 타깃과 같은 순서:
  * 모프 다음 스키닝), 본 넷으로 섞어 결과 버퍼에 쓴다. 정점 셰이더는 모프와 같은 길(MorphPool::loadVertex)로 결과를 읽는다.
  * 섞는 방식은 인스턴스마다 프레임 값 머리가 고른다(SkinningMethod) — 선형(팔레트 행렬 가중 합)과 듀얼 쿼터니언(회전 · 이동을 DQ 로 섞고 스케일은 따로 선형,
- * Kavan 2007 DLB). 본 행의 뜻도 그 방식을 따른다(binding_slots.hlsli 10 절). 본 행은 이 디스패치 바로 앞에 skin_palette.hlsl 이 포즈에서 짓는다.
+ * Kavan 2007 DLB). 본 행의 뜻도 그 방식을 따른다(binding_slots.h 10 절). 본 행은 이 디스패치 바로 앞에 skin_palette.hlsl 이 포즈에서 짓는다.
  *
- * 바인딩 계약(binding_slots.hlsli): 컴퓨트 CB 는 b0, 읽기 t0..t3, 쓰기 u0.
+ * 바인딩 계약(binding_slots.h): 컴퓨트 CB 는 b0, 읽기 t0..t3, 쓰기 u0.
  * C++: bindComputeConstantBuffer( cb, 0 ) / bindComputeStructuredBuffer( rest, 0 ) / ( arrWeight, 1 ) / ( palette, 2 ) / ( instances, 3 ) / bindComputeUAV( morph, 0 ).
  */
 
-// 결과 · 레스트 · 가중치 · 팔레트 · 인스턴스 표의 원소 배치(SW_MORPH_FLOAT4_PER_VERTEX · SW_SKIN_*)는 binding_slots.hlsli 10 절 — C++ 와 같은 정의다.
+// 결과 · 레스트 · 가중치 · 팔레트 · 인스턴스 표의 원소 배치(SW_MORPH_FLOAT4_PER_VERTEX · SW_SKIN_*)는 binding_slots.h 10 절 — C++ 와 같은 정의다.
 // 팔레트 시작은 인스턴스 표가 더한다.
 // 정점 하나에 걸리는 모프 차이 상한 — 데이터가 깨져도 루프가 끝나게.
 #define SW_SKIN_MAX_DELTAS_PER_VERTEX 64u
 
 // 디스패치 상수(GPUSkinParams)는 C++ 가 함께 컴파일하는 선언 하나다.
-#include "shared/scene/scene_compute_params.hlsli"
+#include "shared/scene/scene_compute_params.h"
 
 SW_DECLARE_CBUFFER( SkinParams, SW_SLOT_COMPUTE_CB )
 {
@@ -173,7 +173,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
         }
     }
 
-    const uint   word         = ( g_Skin._skinVertexBase + skinIndex ) * SW_MORPH_RESULT_WORDS_PER_VERTEX; // 결과 배치는 binding_slots.hlsli 10 절
+    const uint   word         = ( g_Skin._skinVertexBase + skinIndex ) * SW_MORPH_RESULT_WORDS_PER_VERTEX; // 결과 배치는 binding_slots.h 10 절
     const float  normalLength = length( skinnedNormal );
     const float3 outNormal    = normalLength > 1e-6f ? skinnedNormal / normalLength : normal;
     // 탄젠트는 노멀과 같은 행렬로 돌린다. 모프 차이가 노멀만 바꾸므로 변형된 노멀에 다시 직교화한다(픽셀도 한 번 더 한다 — toon.hlsl applyNormalMap). 부호는 레스트 그대로라 싣지 않는다.

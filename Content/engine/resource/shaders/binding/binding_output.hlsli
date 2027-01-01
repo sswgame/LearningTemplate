@@ -28,12 +28,12 @@
 // 양쪽 다 **구조체**다. 포워드 쪽을 `float4` 로 두면 `SurfaceOutput PSMain(...)` 에 반환
 // 시맨틱이 사라져 DXC 가 "Semantic must be defined for all outputs" 로 거절한다 — 그러면 머티리얼
 // 셰이더가 통째로 컴파일되지 않아 화면이 빈다(실제로 한 번 그랬다).
-#include "shared/surface/shading_math.hlsli" // 셰이딩 모델 칸 묶기 · 풀기(ShadingMath::encodeShadingModel — C++ GBufferLayout 과 같은 글)
-#include "shared/surface/shading_model_ids.hlsli"
+#include "shared/surface/shading_math.hlsli"
+#include "shared/surface/shading_model_ids.h" // 셰이딩 모델 칸 묶기 · 풀기(ShadingModelPacking — C++ GBufferTexelDecoder 와 같은 글)
 
 /**
  * @brief G버퍼 사용자 칸에 실을 엽 값. 겹 셰이딩(appearance_lit) · 머티리얼 그래프 · 환경 표면이 채우고 SurfaceShading::makeLayered 하나가 묶는다.
- * @details 칸 배치는 shading_model_ids.hlsli 표, 푸는 쪽은 deferred_lighting.hlsl applyShadingModel 이다. 묶기 식이 셰이더마다 따로 있으면 한쪽만 고친 칸이 조용히 다르게 풀린다.
+ * @details 칸 배치는 shading_model_ids.h 표, 푸는 쪽은 deferred_lighting.hlsl applyShadingModel 이다. 묶기 식이 셰이더마다 따로 있으면 한쪽만 고친 칸이 조용히 다르게 풀린다.
  *          값의 범위 정리(saturate · normalize)는 채우는 쪽이 한다. 묶기는 값을 그대로 싣는다(언리얼 FGBufferData 를 EncodeGBuffer 하나가 묶는 자리).
  */
 struct GBufferLobes
@@ -57,7 +57,7 @@ struct GBufferLobes
 
 /**
  * @brief G버퍼에 싣는 셰이딩 값 — 셰이딩 모델 번호 · 반사율 · 가림 · 사용자 칸 · 자체 발광(G버퍼 명세 판 3). 포워드에서는 색을 덮는 보기 모드만 읽는다.
- * @details 사용자 칸의 뜻은 번호마다 다르다(shading_model_ids.hlsli 표). 자체 발광은 G버퍼 패스가 장면 색(LitColor)에 미리 적고 디퍼드 조명이 그 위에 더한다
+ * @details 사용자 칸의 뜻은 번호마다 다르다(shading_model_ids.h 표). 자체 발광은 G버퍼 패스가 장면 색(LitColor)에 미리 적고 디퍼드 조명이 그 위에 더한다
  *          — 그래서 발광 머티리얼도 디퍼드로 그린다(언리얼이 베이스 패스에서 발광을 장면 색에 쓰는 것과 같다).
  */
 struct SurfaceShading
@@ -75,7 +75,7 @@ struct SurfaceShading
 
     static SurfaceShading make( uint shadingModel, uint lightingChannels );
     static SurfaceShading makeLayered( uint shadingModel, uint coatShadingModel, uint lightingChannels, GBufferLobes lobes ); // 코트가 있는 픽셀은 코트판 번호 + 그 번호의 사용자 칸
-    static float4         packCustomData( uint shadingModel, GBufferLobes lobes );                                            // 번호마다의 사용자 칸(shading_model_ids.hlsli 표)
+    static float4         packCustomData( uint shadingModel, GBufferLobes lobes );                                            // 번호마다의 사용자 칸(shading_model_ids.h 표)
     static uint           resolveViewMode( uint shadingModel );                                                               // 보기 모드가 조명을 끄면 Unlit
     static float          packPair( float high, float low );                                                                  // 0..1 둘을 8 비트 칸 하나에(4 비트씩 — 천의 시엔 거칠기 · 무게)
     static float2         unpackPair( float packed );                                                                         // packPair 의 역 — (high, low)
@@ -145,7 +145,7 @@ struct SurfaceOutput
 // 라이트 목록과 라이트 그리드 읽기 — 조명 식(lighting.hlsli 의 커서)과 보기 모드 Light Complexity(G버퍼 · 포워드 표면)가 같은 함수를 쓴다.
 // 라이트 원소 구조체와 버퍼(g_SwLights)는 lighting.hlsli 다. 여기는 개수와 그리드(g_SwLightGrid, t12)만 안다.
 // ------------------------------------------------------------------------------
-// 뷰마다의 라이트 그리드(32 비트 단어, 배치는 binding_slots.hlsli 10 절). CPU 생산자와 GPU 생산자가 같은 슬롯에 건다 — 읽는 함수는 LightGrid::loadWord 하나다.
+// 뷰마다의 라이트 그리드(32 비트 단어, 배치는 binding_slots.h 10 절). CPU 생산자와 GPU 생산자가 같은 슬롯에 건다 — 읽는 함수는 LightGrid::loadWord 하나다.
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwLightGrid, SW_SLOT_LIGHT_GRID_SRV );
 
 /** @brief 이번 패스에 바인딩된 라이트 수입니다. 라이트 버퍼가 바인딩되지 않았으면 0 이고, 그 씬은 앰비언트만 받습니다(키 라이트로 대신하지 않습니다). */
@@ -155,7 +155,7 @@ static uint LightGrid::computeLightCount()
 }
 
 /**
- * @brief 지금 뷰의 라이트 그리드 단어 하나를 읽습니다. @p wordIndex 는 그리드 첫 단어 기준입니다(binding_slots.hlsli 10절의 배치).
+ * @brief 지금 뷰의 라이트 그리드 단어 하나를 읽습니다. @p wordIndex 는 그리드 첫 단어 기준입니다(binding_slots.h 10절의 배치).
  * @details 이 함수만 그리드의 위치를 안다(g_SwLightGrid, t12 — CPU · GPU 생산자가 같은 슬롯에 건다).
  */
 static uint LightGrid::loadWord( uint wordIndex )
@@ -523,7 +523,7 @@ static void ViewMode::applyToSurface( inout float4 inoutLitColor, inout float4 i
 }
 #endif
 
-// G버퍼 알베도의 알파는 **셰이딩 모델 번호**다(shading_model_ids.hlsli — 0 은 클리어: 그리지 않았다). 디퍼드 조명이 번호마다 사용자 칸을 푼다.
+// G버퍼 알베도의 알파는 **셰이딩 모델 번호**다(shading_model_ids.h — 0 은 클리어: 그리지 않았다). 디퍼드 조명이 번호마다 사용자 칸을 푼다.
 // 디퍼드 조명 패스는 머티리얼 PSO 가 아니라 뷰 모드를 모르므로, 뷰 모드를 받는 G버퍼 패스가 픽셀마다 적어 넘긴다(언리얼 G버퍼의 ShadingModelID 와 같은 자리).
 // G버퍼 명세의 판이다 — C++ `GBufferLayout::kVersion`(Renderer/Pipeline/GBufferLayout.h)과 같아야 한다(단위 테스트 GBufferLayoutTest 가 맞춘다).
 // 첨부 · 채널 · 인코딩을 바꾸면 두 곳을 함께 올린다. 판 3: 번호 · 반사율 · 가림 · 화면 속도 · 사용자 칸 · 발광.
@@ -632,7 +632,7 @@ static SurfaceShading SurfaceShading::makeLayered( uint shadingModel, uint coatS
 }
 
 /**
- * @brief 셰이딩 모델 번호를 키로 사용자 칸을 묶는다. 칸 배치는 shading_model_ids.hlsli 표, 역은 deferred_lighting.hlsl applyShadingModel 이다.
+ * @brief 셰이딩 모델 번호를 키로 사용자 칸을 묶는다. 칸 배치는 shading_model_ids.h 표, 역은 deferred_lighting.hlsl applyShadingModel 이다.
  * @details 코트판 번호는 색을 밝은 채널 + 색조(packChroma)로 줄여 코트 칸을 만든다. 칸이 없는 번호(Unlit · DefaultLit · Hair)는 0 이다.
  */
 static float4 SurfaceShading::packCustomData( uint shadingModel, GBufferLobes lobes )
@@ -695,22 +695,22 @@ static uint SurfaceShading::resolveViewMode( uint shadingModel )
 
 /**
  * @brief 셰이딩 모델 번호(아래 4 비트)와 조명 채널(위 4 비트)을 8 비트 UNORM 칸 값으로. 읽는 쪽은 decodeShadingModel · decodeLightingChannels 다.
- * @details 식은 C++ GBufferLayout 과 같은 글 shading_math.hlsli `ShadingMath::encodeShadingModel` 이다(shading_model_ids.hlsli SW_SHADING_MODEL_ID_BITS · SW_LIGHTING_CHANNEL_COUNT).
+ * @details 식은 C++ 와 함께 읽는 shading_model_ids.h `ShadingModelPacking` 이다.
  */
 static float SurfaceOutput::encodeShadingModel( uint shadingModel, uint lightingChannels )
 {
-    return ShadingMath::encodeShadingModel( shadingModel, lightingChannels );
+    return ShadingModelPacking::encodeShadingModel( shadingModel, lightingChannels );
 }
 
 static uint SurfaceOutput::decodeShadingModel( float encoded )
 {
-    return ShadingMath::decodeShadingModel( encoded );
+    return ShadingModelPacking::decodeShadingModel( encoded );
 }
 
 /** @brief 칸 값의 받는 쪽 조명 채널 비트입니다. 디퍼드 조명이 이것으로 빛을 거른다. */
 static uint SurfaceOutput::decodeLightingChannels( float encoded )
 {
-    return ShadingMath::decodeLightingChannels( encoded );
+    return ShadingModelPacking::decodeLightingChannels( encoded );
 }
 
 /**

@@ -24,7 +24,7 @@ from common.cpp_text import (CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATC
                              get_line_of, is_reflection_input, match_brace, match_paren, read_xml_catalog_roots, strip_code)
 from common.file_store import lock_shared_file
 from common.project_constants import (CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, ENGINE_CPP_TABLE_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE, GAME_NAME,
-                                      SHADER_SOURCE_EXTENSIONS)
+                                      SHADER_SOURCE_EXTENSIONS, is_shader_source)
 from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_FOLDER, SOURCE_ROOT, TEST_ROOT, THIRD_PARTY_FOLDER, is_test_path
 from common.repo_index import (Facts, LintScope, compute_version, digest_file, expand_facts, fold_facts, get_cache_root, get_index_digest, get_index_keys, get_repo_digest,
                                list_repo_files, open_facts, read_staged_renames, read_text, write_json)
@@ -1409,7 +1409,7 @@ class FeatureRefsRule(LintRule):
 
 
 # ------------------------------------------------------------------------------
-# 셰이더(`.hlsl` · `.hlsli`, Content · Source)의 모양 — 1 · 2 번 갈래는 같은 셰이더 글(주석 · 전처리 줄을 같은 길이의 공백으로 지운 코드, `common/cpp_text.strip_code`)을 본다.
+# 셰이더(`is_shader_source`, Content · Source)의 모양 — 1 · 2 번 갈래는 같은 셰이더 글(주석 · 전처리 줄을 같은 길이의 공백으로 지운 코드, `common/cpp_text.strip_code`)을 본다.
 #
 # 1. 겹친 조건 사슬(`branchChains`): `if ( a && b ) { … } else if ( a ) { … }` 처럼 앞 갈래의 `&&` 조건과 같은 항을 뒤 `else if` 가 다시 묻는 사슬.
 #    NVIDIA GL(ARB_gl_spirv)은 DXC 가 낸 이 모양의 SPIR-V 를 잘못 컴파일해 a 가 거짓인 점도 a 쪽 갈래를 탔다 — 캐스케이드 상자 밖 바닥이 어두웠고 같은 SPIR-V 의
@@ -1420,7 +1420,7 @@ class FeatureRefsRule(LintRule):
 #    이름은 `::` 뒤의 마지막 이름으로 본다 — 같은 이름의 정의가 여럿(`#if` 갈래)이면 하나라도 쓰면 쓴다고 본다. 전처리 갈래는 보지 않는다(보수적).
 #
 # 3. C++ · 셰이더 경계(`includeBoundary`): C++ 와 함께 컴파일하는 셰이더 헤더는 `Content/engine/resource/shaders/shared/` 에만 둔다(언리얼의 Shaders/Shared 와 같은 자리).
-#    C++ 는 `"shared/…"` 의 .hlsli 만 include 하고, shared 의 파일은 shared 만 include 하며, .h 를 include 하는 셰이더 파일은 바닥 파일(`shader_shared.hlsli`) 하나다.
+#    C++ 는 `"shared/…"` 의 셰이더 헤더만 include 하고, shared 의 파일은 shared 만 include 하며, shared 밖의 `.h` 를 include 하는 셰이더 파일은 바닥 파일(`shader_shared.h`) 하나다.
 # 4. 이름 꼴(`names`): 구조체 · 필드 · 함수 · include 가드의 철자(docs/agents/NamingCpp.md "HLSL"). C++ 이름은 린트 `naming-words` 가 보지만 셰이더는 읽지 않는다.
 # 5. 바인딩 갈래(`bindingBranch`): 바인딩 방식 · 단계 텍스처 한도의 매크로(`SW_NATIVE_BINDLESS` · `SW_STAGE_TEXTURE_UNIT_LIMIT`)로 가르는 전처리 줄은 `binding/` 과 `common/common.hlsli` 에만 둔다.
 #    기능 셰이더가 그 매크로로 갈라 `return 1` 을 적으면 그 백엔드에서 기능이 아무 말 없이 꺼진다(가상 그림자 · 물 잔물결이 DX11 · GL 에서 그랬다). 기능 셰이더는 기능 이름(`SW_SURFACE_READS_*`)을 본다.
@@ -1430,7 +1430,8 @@ class FeatureRefsRule(LintRule):
 #
 #   py -3 -m Scripts lint shaders [--self-check]
 # ------------------------------------------------------------------------------
-EXTENSIONS = tuple(sorted(SHADER_SOURCE_EXTENSIONS))   # `str.endswith` 는 튜플을 받는다
+EXTENSIONS = (*sorted(SHADER_SOURCE_EXTENSIONS), ".h")   # `.h` 는 `shared/` 의 것만 셰이더라 `is_shader_source` 로 한 번 더 가린다
+SHARED_FOLDER = "Content/engine/resource/shaders/shared/"
 
 IF_PATTERN = re.compile(r"\bif\s*\(")
 ELSE_PATTERN = re.compile(r"\s*else\b")
@@ -1519,11 +1520,19 @@ def _find_problems_in_text(path: str, text: str) -> list[str]:
     return list_problem
 
 
-class BranchChainPart(RulePart):
-    key = "branchChains"
+class ShaderPart(RulePart):
+    """셰이더 소스를 파일마다 보는 갈래."""
+
     roots = ("Content/", SOURCE_ROOT)
     suffixes = EXTENSIONS
     skip_parts = SKIP_THIRD_PARTY
+
+    def selects(self, path: str) -> bool:
+        return super().selects(path) and is_shader_source(path)
+
+
+class BranchChainPart(ShaderPart):
+    key = "branchChains"
 
     def inspect(self, file: SourceFile) -> list[str]:
         return _find_problems_in_text(file.path, file.text)
@@ -1688,10 +1697,10 @@ class KillOrderPart(RulePart):
         Content · Source 의 셰이더 함수 — 함수마다의 요약 행(`_fold_functions`)만 읽어 버리기 · 미분 닫힘을 내고(역방향 간선), 버리기에 닿는 함수의 판정은
         `result.json` 에 둔다. 본문(사실)은 판정이 없는(바뀐 파일 · 닫힘 소속이 바뀐 이름을 부르는) 함수의 파일만 읽는다(`_evaluate_incremental`).
         """
-        if not scope.whole_repo and not scope.touches(("Content", SOURCE_FOLDER), EXTENSIONS):
+        if not scope.whole_repo and not any(is_shader_source(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
         list_path = [path for path in list_repo_files(self.root)
-                    if path.startswith(("Content/", SOURCE_ROOT)) and path.endswith(EXTENSIONS) and THIRD_PARTY_FOLDER not in path.split("/")]
+                    if path.startswith(("Content/", SOURCE_ROOT)) and is_shader_source(path) and THIRD_PARTY_FOLDER not in path.split("/")]
 
         def open_functions(want: Iterable[str]) -> Facts:
             return open_facts(self.root, "shaders-kill-order", [__file__], list_path, lambda path, text: [[name, body] for _, name, body in _collect_functions(path, text)],
@@ -1751,13 +1760,12 @@ class KillOrderPart(RulePart):
         assert list_read == ["p.hlsl"] and len(list_problem) == 1, (list_read, list_problem)   # 미분 닫힘에서 빠진 이름을 부르는 함수의 파일만 다시 읽는다
 
 
-SHARED_FOLDER = "Content/engine/resource/shaders/shared/"
-SHARED_FLOOR = SHARED_FOLDER + "common/shader_shared.hlsli"
+SHARED_FLOOR = SHARED_FOLDER + "common/shader_shared.h"
 
 
 def _find_boundary_problems(path: str, text: str) -> list[str]:
     """include 줄 하나마다 경계를 본다. 주석 처리한 include 는 줄 머리가 `#` 이 아니라 걸리지 않는다."""
-    is_shader = path.endswith(EXTENSIONS)
+    is_shader = is_shader_source(path)
     list_problem: list[str] = []
     for match in QUOTED_INCLUDE.finditer(text):
         target = match.group(1)
@@ -1765,7 +1773,7 @@ def _find_boundary_problems(path: str, text: str) -> list[str]:
         if target.endswith(".hlsli") and not target.startswith("shared/") and (not is_shader or path.startswith(SHARED_FOLDER)):
             who = "shared 헤더" if is_shader else "C++"
             list_problem.append(f'{path}:{line}: {who} 가 shared 밖의 셰이더 헤더 `{target}` 을 include 한다 — 함께 컴파일하는 선언 · 식은 {SHARED_FOLDER} 에 두고 "shared/…" 로 include 한다')
-        elif is_shader and target.endswith(".h") and path != SHARED_FLOOR:
+        elif is_shader and target.endswith(".h") and not target.startswith("shared/") and path != SHARED_FLOOR:
             list_problem.append(f"{path}:{line}: 셰이더가 C++ 헤더 `{target}` 를 include 한다 — C++ 판 형식 · 내장 함수는 ShaderInterop.h 에 두고 {SHARED_FLOOR} 만 include 한다")
     return list_problem
 
@@ -1773,7 +1781,7 @@ def _find_boundary_problems(path: str, text: str) -> list[str]:
 class IncludeBoundaryPart(RulePart):
     key = "includeBoundary"
     roots = ("Content/", SOURCE_ROOT, TEST_ROOT)
-    suffixes = EXTENSIONS + (".h", ".cpp", ".inl")
+    suffixes = EXTENSIONS + (".cpp", ".inl")
     skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> list[str]:
@@ -1784,13 +1792,14 @@ class IncludeBoundaryPart(RulePart):
 
     def self_check(self) -> None:
         include = '#include "{}"\n'.format
-        for path, target in (("Source/a.cpp", "light_data.hlsli"), ("Test/a.h", "binding/binding.hlsli"), (SHARED_FOLDER + "a.hlsli", "common.hlsli"),
-                             (SHARED_FOLDER + "a.hlsli", "Core/Math/VectorMath.h"), ("Content/engine/resource/shaders/a.hlsl", "Core/Base/TypeAliases.h")):
+        for path, target in (("Source/a.cpp", "light_grid.hlsli"), ("Test/a.h", "binding/binding.hlsli"), (SHARED_FOLDER + "a.h", "common.hlsli"),
+                             (SHARED_FOLDER + "a.h", "Core/Math/VectorMath.h"), ("Content/engine/resource/shaders/a.hlsl", "Core/Base/TypeAliases.h")):
             assert len(_find_boundary_problems(path, include(target))) == 1, (path, target)
-        for path, target in (("Source/a.cpp", "shared/lighting/light_data.hlsli"), ("Source/a.cpp", "Core/Math/VectorMath.h"), (SHARED_FOLDER + "a.hlsli", "shared/common/hash.hlsli"),
+        for path, target in (("Source/a.cpp", "shared/lighting/light_data.h"), ("Source/a.cpp", "Core/Math/VectorMath.h"), (SHARED_FOLDER + "a.hlsli", "shared/common/hash.hlsli"),
+                             (SHARED_FOLDER + "a.h", "shared/lighting/light_data.h"),
                              (SHARED_FLOOR, "Engine/Rendering/Graphics/Shader/ShaderInterop.h"), ("Content/engine/resource/shaders/a.hlsl", "common.hlsli")):
             assert _find_boundary_problems(path, include(target)) == [], (path, target)
-        assert _find_boundary_problems("Source/a.cpp", '// #include "light_data.hlsli"\n') == []
+        assert _find_boundary_problems("Source/a.cpp", '// #include "light_grid.hlsli"\n') == []
 
 
 _STRUCT_RE = re.compile(r"\bstruct\s+(\w+)[^{;()]*\{")
@@ -1801,7 +1810,7 @@ _GUARD_RE = re.compile(r"#\s*ifndef\s+(\w+)\s*\n\s*#\s*define\s+\1\b")
 _TYPE_NAME_RE = re.compile(r"[A-Z][A-Za-z0-9]*")
 _FIELD_NAME_RE = re.compile(r"_[a-z]\w*")
 _FUNCTION_NAME_RE = re.compile(r"[a-z][A-Za-z0-9]*|[VHDGPCAM]S[A-Z]\w*|[A-Z]\w*Main|SW_[A-Z0-9_]+")   # 진입점은 파이프라인 XML 이 문자열로 부르고, `SW_NUMTHREADS( … )` 줄은 매크로다
-_GUARD_NAME_RE = re.compile(r"SW_[A-Z0-9_]+_HLSLI")
+_MAP_GUARD_NAME_RE = {".hlsli": re.compile(r"SW_[A-Z0-9_]+_HLSLI"), ".h": re.compile(r"SW_[A-Z0-9_]+_H")}
 
 
 def _find_name_problems(path: str, text: str) -> list[str]:
@@ -1824,9 +1833,10 @@ def _find_name_problems(path: str, text: str) -> list[str]:
     for found in _FUNCTION_RE.finditer(code):
         if found[1] not in ("if", "for", "while", "switch"):
             require_shape(_FUNCTION_NAME_RE, found[1], found.start(1), "함수는 camelCase, 진입점은 단계 이름(`VSMain`)이다")
-    if path.endswith(".hlsli"):
+    guard_name = _MAP_GUARD_NAME_RE.get(os.path.splitext(path)[1])
+    if guard_name is not None:
         guard = _GUARD_RE.search(text)
-        require_shape(_GUARD_NAME_RE, guard[1] if guard is not None else "", guard.start(1) if guard is not None else 0, "include 가드는 SW_<분야>_<파일>_HLSLI 다")
+        require_shape(guard_name, guard[1] if guard is not None else "", guard.start(1) if guard is not None else 0, "include 가드는 SW_<분야>_<파일>_HLSLI(`.h` 는 _H)다")
     return list_problem
 
 
@@ -1842,10 +1852,8 @@ def _blank_nested(body: str) -> str:
     return "".join(list_character)
 
 
-class NamePart(RulePart):
+class NamePart(ShaderPart):
     key = "names"
-    roots = ("Content/", SOURCE_ROOT)
-    suffixes = EXTENSIONS
     skip_parts = SKIP_THIRD_PARTY | {"material_graph"}   # 머티리얼 그래프가 짓는 생성물이다
 
     def inspect(self, file: SourceFile) -> list[str]:
@@ -1864,6 +1872,7 @@ class NamePart(RulePart):
             list_problem = _find_name_problems("a.hlsl", bad)
             assert len(list_problem) == 1 and word in list_problem[0], (bad, list_problem)
         assert len(_find_name_problems("a.hlsli", "float get()\n{\n}\n")) == 1
+        assert len(_find_name_problems("a.h", clean)) == 1 and _find_name_problems("a.h", clean.replace("_HLSLI", "_H")) == []
 
 
 _BINDING_BRANCH_RE = re.compile(r"^[ \t]*#[ \t]*(?:el)?if[^\n]*?\b(SW_NATIVE_BINDLESS|SW_STAGE_TEXTURE_UNIT_LIMIT)\b", re.M)
@@ -1879,11 +1888,8 @@ def _find_binding_branch_problems(path: str, text: str) -> list[str]:
             "기능 이름(SW_SURFACE_READS_*)으로 가른다" for found in _BINDING_BRANCH_RE.finditer(code)]
 
 
-class BindingBranchPart(RulePart):
+class BindingBranchPart(ShaderPart):
     key = "bindingBranch"
-    roots = ("Content/", SOURCE_ROOT)
-    suffixes = EXTENSIONS
-    skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> list[str]:
         return _find_binding_branch_problems(file.path, file.text)
@@ -1904,6 +1910,6 @@ class ShadersRule(LintRule):
     id = "shaders"
     caches_inspect = True   # inspect 하는 갈래(분기 사슬 · include 경계 · 이름 꼴 · 바인딩 갈래)는 파일 글만 본다. 저장소 전체 실행이 C++ · 셰이더 약 1.5 만 파일을 매번 다시 읽고 훑었다
     group = "셰이더"
-    blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일) · 픽셀 버리기(clip · discard) 뒤의 미분 읽기 · shared 밖 셰이더 헤더의 C++ include · 바닥 파일 밖 셰이더의 .h include · 구조체 · 필드 · 함수 · include 가드의 이름 꼴 · binding/ 밖에서 바인딩 방식 · 텍스처 한도로 가르는 전처리 줄"
+    blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일) · 픽셀 버리기(clip · discard) 뒤의 미분 읽기 · shared 밖 셰이더 헤더의 C++ include · 바닥 파일 밖 셰이더의 C++ 헤더 include · 구조체 · 필드 · 함수 · include 가드의 이름 꼴 · binding/ 밖에서 바인딩 방식 · 텍스처 한도로 가르는 전처리 줄"
     why_not_type = "HLSL 에 분기 모양 · 미분을 쓰는 함수를 적을 형식이 없고, C++ 와 셰이더가 include 디렉터리를 함께 쓰며, 이름 꼴은 컴파일러가 보지 않고, 매크로는 include 한 파일 모두에 보인다"
     parts = (BranchChainPart, KillOrderPart, IncludeBoundaryPart, NamePart, BindingBranchPart)

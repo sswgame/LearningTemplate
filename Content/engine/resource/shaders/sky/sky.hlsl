@@ -15,7 +15,7 @@
 //     (레일리 · 미 위상 × 해 전달률 + 산란 × Ψ)를 적분하고 땅에 닿으면 땅 반사를 더한다.
 //   공중 원근 32x32 칸 × 32 조각 — 3D 텍스처가 RHI 에 없어 조각을 가로로 이은 2D(1024x32)다. 칸은 화면 UV, 조각 s 는 눈에서 (s + 1) km(kSkyAerialSliceKm)까지의 (산란 rgb, 평균 전달률)이다.
 //     안개 패스(fog.hlsl)가 장면 위에 덮는다.
-//   기하 · LUT 좌표 · 위상 식은 C++ SkyAtmosphere(SkyGradient.cpp)와 같은 파일(sky_atmosphere_math.hlsli)을 컴파일하고, 구간 수 · 상수 · LUT 크기는 sky_atmosphere.hlsli 가 정본이다.
+//   기하 · LUT 좌표 · 위상 식은 C++ SkyAtmosphere(SkyGradient.cpp)와 같은 파일(sky_atmosphere_math.hlsli)을 컴파일하고, 구간 수 · 상수 · LUT 크기는 sky_atmosphere.h 가 정본이다.
 //   LUT 패스는 텍셀마다 따로 적분하므로 픽셀 패스다(그룹 공유로 얻을 것이 없고, 에뮬 백엔드의 컴퓨트는 앞 LUT 를 읽지 못한다).
 //
 // 볼륨 구름(g_SkyCloudColor.w = 2): 저해상도 패스(volumetric_clouds.hlsl)가 먼저 걸어 둔 결과(역할 SkyClouds)를 하늘 위에 얹는다. 패스가 돌지 않은 뷰는 구름이 없다.
@@ -23,7 +23,7 @@
 //     구름은 카메라를 따라온다(하늘 상자와 같다). 해 쪽으로 한 걸음 옮긴 밀도로 그늘을 어림하고, 지평선 근처는 평면이 너무 멀어 지운다. 구름은 프로브 베이크에 보이지 않는다.
 #include "binding/binding.hlsli"
 #include "shared/common/hash.hlsli"
-#include "shared/sky/sky_atmosphere.hlsli"
+#include "shared/sky/sky_atmosphere.h"
 #include "shared/sky/sky_atmosphere_math.hlsli"
 
 struct PSInput
@@ -32,7 +32,7 @@ struct PSInput
     float2 _clipXy   : TEXCOORD0;
 };
 
-// 대기 상수는 C++ SkyAtmosphere 와 같은 정본(sky_atmosphere.hlsli)에서 읽는다.
+// 대기 상수는 C++ SkyAtmosphere 와 같은 정본(sky_atmosphere.h)에서 읽는다.
 static const uint   kTransmittanceSteps         = SW_SKY_TRANSMITTANCE_STEP_COUNT;
 static const uint   kMultiScatteringSteps       = SW_SKY_MULTI_SCATTERING_STEP_COUNT;
 static const uint   kMultiScatteringSqrtSamples = SW_SKY_MULTI_SCATTERING_SQRT_SAMPLE_COUNT;

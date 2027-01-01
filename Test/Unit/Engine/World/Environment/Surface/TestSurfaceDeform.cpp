@@ -16,6 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "shared/surface/surface_deform_math.hlsli"
+#include "shared/surface/surface_deform_params.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
@@ -25,6 +26,7 @@ SW_TEST_FILE_BEGIN( TestSurfaceDeform )
 
 using namespace sw;
 using shadermath::SurfaceDeformMath;
+using shadermath::SurfaceDeformPacking;
 
 namespace
 {
@@ -269,17 +271,17 @@ SW_TEST_CASE( SurfaceDeformMathTest, DeeperMarksWinAndCellsRecoverToFlat )
 SW_TEST_CASE( SurfaceDeformMathTest, ChannelsEncodeFlatAsWhite )
 {
     constexpr float32 kRange = 0.1f;
-    SW_EXPECT_NEAR( 1.0f, SurfaceDeformMath::encodeSink( 0.0f, kRange ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, SurfaceDeformMath::encodeSink( -kRange, kRange ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, SurfaceDeformMath::encodeSink( -0.2f, kRange ), 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, SurfaceDeformMath::encodeSink( 0.05f, kRange ), 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, SurfaceDeformMath::encodeRise( -0.05f, kRange ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, SurfaceDeformMath::encodeRise( kRange, kRange ), 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, SurfaceDeformMath::encodeWetness( 0.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, SurfaceDeformMath::encodeWetness( 1.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 128.0f / 255.0f, SurfaceDeformMath::encodeRipple( 0.0f, kRange ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, SurfaceDeformMath::encodeRipple( -kRange, kRange ), 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, SurfaceDeformMath::encodeRipple( kRange, kRange ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, SurfaceDeformPacking::encodeSink( 0.0f, kRange ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, SurfaceDeformPacking::encodeSink( -kRange, kRange ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, SurfaceDeformPacking::encodeSink( -0.2f, kRange ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, SurfaceDeformPacking::encodeSink( 0.05f, kRange ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, SurfaceDeformPacking::encodeRise( -0.05f, kRange ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, SurfaceDeformPacking::encodeRise( kRange, kRange ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, SurfaceDeformPacking::encodeWetness( 0.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, SurfaceDeformPacking::encodeWetness( 1.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 128.0f / 255.0f, SurfaceDeformPacking::encodeRipple( 0.0f, kRange ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, SurfaceDeformPacking::encodeRipple( -kRange, kRange ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, SurfaceDeformPacking::encodeRipple( kRange, kRange ), 1.0e-6f );
 }
 
 /**

@@ -6,7 +6,7 @@
  * colorDensity = (안개 색 rgb, 밀도), heightParams = (높이 감쇠, 기준 높이, 시작 거리, 최대 불투명도).
  *
  * 볼륨(froxel)은 화면 칸 SW_FOG_VOLUME_DIM_X × SW_FOG_VOLUME_DIM_Y 와 시선 거리의 로그 조각 SW_FOG_VOLUME_DIM_Z 개다. 조각 경계 거리는
- * r(i) = SW_FOG_VOLUME_NEAR · ( 먼 거리 / SW_FOG_VOLUME_NEAR )^( i / 조각 수 ) 이다(i = 0 이 가까운 끝). 칸 수와 가까운 거리의 원본은 binding_slots.hlsli 11 절이다.
+ * r(i) = SW_FOG_VOLUME_NEAR · ( 먼 거리 / SW_FOG_VOLUME_NEAR )^( i / 조각 수 ) 이다(i = 0 이 가까운 끝). 칸 수와 가까운 거리의 원본은 binding_slots.h 11 절이다.
  * froxel 은 2D 아틀라스에 놓인다(RHI 에 3D 텍스처가 없다): 텍셀 (x, 조각 × Y + y). 아틀라스를 읽는 쪽은 `computeAtlasUV` 하나로 조각 띠 안을 쌍선형으로 읽는다.
  */
 

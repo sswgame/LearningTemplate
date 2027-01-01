@@ -48,7 +48,7 @@ namespace sw
         void setTwoSided( bool bTwoSided );
 
     protected:
-        /** @brief 중심 · 경계 구 반경 · 노멀 · 너비 축 · 반 크기 · 양면 여부를 씁니다(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_RECT 배치). LTC 표 자리(`_params.w`)는 모으는 쪽이 채운다. */
+        /** @brief 중심 · 경계 구 반경 · 노멀 · 너비 축 · 반 크기 · 양면 여부를 씁니다(binding_slots.h 8 절의 SW_LIGHT_TYPE_RECT 배치). LTC 표 자리(`_params.w`)는 모으는 쪽이 채운다. */
         void writeGPULightTypeProperties( GPULight& outLight ) const override;
 
     private:

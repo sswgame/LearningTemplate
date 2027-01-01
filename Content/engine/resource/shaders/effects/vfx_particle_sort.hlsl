@@ -1,6 +1,6 @@
 #include "common/common.hlsli"
 #include "effects/vfx_args.hlsli"
-#include "shared/effects/vfx_simulate.hlsli"
+#include "shared/effects/vfx_simulate.h"
 
 /**
  * vfx_particle_sort.hlsl — GPU 방출기 안 입자의 그리는 순서를 만든다(컴퓨트, VFXSortMode). 언리얼 나이아가라 GPU 정렬(`FGPUSortManager`)의 작은 판이다.
@@ -12,7 +12,7 @@
  * 한도는 워크그룹 하나에 담기는 SW_SORT_MAX_ELEMENTS(512)다 — 넘는 풀은 로드 검사가 막는다(C++ VFXEmitterDef::kMaxGPUSortedParticles 와 계약 검사로 묶었다).
  *
  * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), t1 렌더 입력(g_VFXParticles), t2 간접 인자(살아 있는 수, 원시 버퍼), 쓰기 u0 순서(g_VFXOrderRW).
- * 루트 상수 g_VFXSortParamBase. 매개변수 행은 vfx_simulate.hlsli 의 SW_VFX_SORT_ROW_* 다.
+ * 루트 상수 g_VFXSortParamBase. 매개변수 행은 vfx_simulate.h 의 SW_VFX_SORT_ROW_* 다.
  * C++: VFXGPUSimulation::recordSort — 같은 버퍼를 읽는 이웃한 일들을 dispatchCompute( 일 수, 1, 1 ) 하나로 돈다.
  */
 

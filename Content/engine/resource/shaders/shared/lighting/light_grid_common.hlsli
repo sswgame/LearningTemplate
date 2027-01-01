@@ -1,14 +1,14 @@
 /**
  * light_grid_common.hlsli — 라이트 그리드(클러스터드 라이팅)의 칸 식. 읽는 쪽(lighting.hlsli 의 커서)과 만드는 쪽(컴퓨트 light_grid.hlsl)이 같은 식을 쓴다.
  *
- * C++ `LightGrid`(CPU 생산자)도 이 파일의 칸 식을 그대로 컴파일한다(shader_shared.hlsli — C++ 에서는 `sw::shadermath::LightGrid`). 식이 둘로 갈리면 경계의 픽셀이
- * 자기를 비추는 라이트가 없는 이웃 클러스터를 읽어 빛이 끊긴다. 단어 배치와 칸 수의 원본은 binding_slots.hlsli 10 절이다.
+ * C++ `LightGrid`(CPU 생산자)도 이 파일의 칸 식을 그대로 컴파일한다(shader_shared.h — C++ 에서는 `sw::shadermath::LightGrid`). 식이 둘로 갈리면 경계의 픽셀이
+ * 자기를 비추는 라이트가 없는 이웃 클러스터를 읽어 빛이 끊긴다. 단어 배치와 칸 수의 원본은 binding_slots.h 10 절이다.
  */
 
 #ifndef SW_ENGINE_LIGHTGRIDCOMMON_HLSLI
 #define SW_ENGINE_LIGHTGRIDCOMMON_HLSLI
 
-#include "shared/common/shader_shared.hlsli"
+#include "shared/common/shader_shared.h"
 
 SW_SHADER_SHARED_BEGIN
 

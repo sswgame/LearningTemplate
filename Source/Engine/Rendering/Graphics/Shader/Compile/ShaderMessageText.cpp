@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 
-#include "shared/gpu/gpu_message_ids.hlsli"
+#include "shared/gpu/gpu_message_ids.h"
 
 namespace sw
 {

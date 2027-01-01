@@ -23,8 +23,8 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
 #include "Engine/World/Environment/Water/WaterWakeComponent.h"
 
-#include "shared/common/root_constant_blocks.hlsli"
-#include "shared/water/water_ripple_math.hlsli"
+#include "shared/common/root_constant_blocks.h"
+#include "shared/water/water_ripple_params.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

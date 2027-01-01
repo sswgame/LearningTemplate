@@ -52,10 +52,10 @@ SW_TEST_CASE( ViewRectConstantsTest, PartialRectScalesAndKeepsPreviousScale )
     SW_EXPECT_TRUE( empty._scale._x == 1.0f && empty._size._z == 0.0f );
 }
 
-/** @brief [ViewRectConstantsTest] 셰이더 계약: 엔진 상수 목록(engine_constants.hlsli)이 C++ 이 float4 로 채우는 두 상수를 float4 칸으로 적고, PassTexture 가 UV 를 바꾼다. */
+/** @brief [ViewRectConstantsTest] 셰이더 계약: 엔진 상수 목록(engine_constants.h)이 C++ 이 float4 로 채우는 두 상수를 float4 칸으로 적고, PassTexture 가 UV 를 바꾼다. */
 SW_TEST_CASE( ViewRectConstantsTest, PassBufferDeclaresViewRectConstants )
 {
-    const string constantText = test::EngineShaderText::read( "shared/binding/engine_constants.hlsli" );
+    const string constantText = test::EngineShaderText::read( "shared/binding/engine_constants.h" );
     const string textureText  = test::EngineShaderText::read( "binding/binding_texture.hlsli" );
     SW_REQUIRE_FALSE( constantText.empty() || textureText.empty() );
 
