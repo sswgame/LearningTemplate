@@ -10,10 +10,12 @@
 
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
 #include "Engine/World/Navigation/NavPath.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -134,6 +136,21 @@ namespace
             const InventorySlot* const pWorn = pEquipment->requireEquipment().findEquipped( hashed_string( pSlot ) );
             return pWorn != nullptr ? pWorn->_itemID : hashed_string{};
         }
+        /** @brief @p source 를 세이브(`GameStateSnapshot`)처럼 오브젝트 상태와 코덱 상태로 떠 새 오브젝트에 되살립니다. 장비는 코덱 상태에만 실린다. 되살린 것은 다음 `update` 에서 시작합니다. 뜨거나 읽지 못하면 nullptr 입니다. */
+        [[nodiscard]] GameObject* copyBySave( const GameObject& source )
+        {
+            vector<uint8> objectBytes;
+            vector<uint8> componentBytes;
+            const bool    bObjectSaved    = ObjectStateSerializer::save( &source, objectBytes, ObjectSaveParams{ SerializePurpose::SaveGame } );
+            const bool    bComponentSaved = ComponentStateCodec::captureObject( source, componentBytes );
+            if ( bObjectSaved == false || bComponentSaved == false )
+                return nullptr;
+            GameObject* const pRestored = _pManager->createGameObject( hashed_string( "Restored" ) );
+            if ( ObjectStateSerializer::load( pRestored, objectBytes.data(), objectBytes.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) == 0 )
+                return nullptr;
+            ComponentStateCodec::restoreObject( *pRestored, componentBytes );
+            return pRestored;
+        }
         /** @brief 살아 있는 캐릭터 @p pID 의 몸입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] GameObject* findCharacter( const utf8* pID ) const
         {
@@ -171,6 +188,41 @@ namespace
             const Individual other{ body };
             const float32    rootScale = body.getPrimarySceneComponent()->getLocalScale()._x;
             return other._hat == _hat && other._scale == _scale && MathUtil::abs( rootScale - _scale ) < CharacterSpawnerFixture::kNear;
+        }
+    };
+
+    /** @brief "guard" 를 영입할 수 있는 편성과 그 몸을 세웁니다. 디렉터(`ArenaGameModeComponent`)가 하는 일 가운데 편성에 닿는 것만이다. */
+    struct PartyGuardFixture
+    {
+        CharacterWorldFixture      _world{};
+        AssetRef<CharacterCatalog> _catalog{};
+        hashed_string              _id{ "guard" };
+
+        PartyGuardFixture( const CharacterSpawnerFixture& files, const utf8* pFile )
+            : _catalog{ files.write( pFile, files.makeCharacter( "guard", "0.9", "1.2", R"(<Equipment slot="Head" loot="hats"/><Recruit type="Companion"/>)" ) ) }
+        {
+        }
+        [[nodiscard]] PartyComponent* addParty( const utf8* pName )
+        {
+            PartyComponent* const pParty                                                = _world.manager().createGameObject( hashed_string( pName ) )->addComponent<PartyComponent>();
+            ReflectedFieldRead::edit<AssetRef<CharacterCatalog>>( *pParty, "_catalog" ) = _catalog;
+            return pParty;
+        }
+        /** @brief 일원의 몸을 세워 기록을 입힙니다. 몸은 다음 `update` 에서 시작합니다. */
+        [[nodiscard]] GameObject* spawnBody( const PartyComponent& party )
+        {
+            GameObject* const pBody = PrefabCache::spawnInScene( _world.manager(), _catalog.load()->find( _id )->_body.path(), SpawnLifetime::Derived, "Ally" );
+            if ( pBody != nullptr )
+                party.restoreBody( _id, *pBody );
+            return pBody;
+        }
+        /** @brief @p from 의 지금 편성을 저장해 @p to 에 불러옵니다. */
+        [[nodiscard]] static bool copyBySave( PartyComponent& from, PartyComponent& to )
+        {
+            Archive written;
+            from.writeState( written );
+            Archive reading( written.getData(), written.getSize() );
+            return to.readState( reading );
         }
     };
 } // namespace
@@ -232,10 +284,8 @@ SW_TEST_CASE( CharacterSpawnerTest, IndividualSurvivesSaveAndLoad )
     const float32 scale = pIdentity->getIdentity()._scale;
     SW_EXPECT_NEAR( scale, pGuard->getPrimarySceneComponent()->getLocalScale()._x, Fixture::kNear );
 
-    vector<uint8> bytes;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pGuard, bytes, ObjectSaveParams{ SerializePurpose::SaveGame } ) );
-    GameObject* const pRestored = world.manager().createGameObject( hashed_string( "Restored" ) );
-    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestored, bytes.data(), bytes.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) != 0 );
+    const GameObject* const pRestored = world.copyBySave( *pGuard );
+    SW_REQUIRE_NOT_NULL( pRestored );
     world.update();
 
     const CharacterIdentityComponent* const pLoaded = pRestored->getComponent<CharacterIdentityComponent>();
@@ -297,45 +347,76 @@ SW_TEST_CASE( CharacterSpawnerTest, TamedCreatureKeepsSizeAndEquipment )
 /** @brief [CharacterSpawnerTest] 결함: 편성의 일원은 늘 같은 크기에 장비가 없었다 — 영입할 때 굴린 크기 · 장비가 몸을 걷고, 저장하고, 다시 세운 뒤에도 같다 */
 SW_TEST_CASE( CharacterSpawnerTest, PartyMemberKeepsSizeAndEquipment )
 {
-    using Fixture = CharacterSpawnerFixture;
-    const Fixture                    fixture;
-    const AssetRef<CharacterCatalog> catalog = fixture.write( "party_guard.characters.xml", fixture.makeCharacter( "guard", "0.9", "1.2", R"(<Equipment slot="Head" loot="hats"/><Recruit type="Companion"/>)" ) );
-    CharacterWorldFixture            world;
-    const hashed_string              id( "guard" );
-    const auto                       addParty = [&world, &catalog]( const utf8* pName )
-    {
-        PartyComponent* const pParty                                            = world.manager().createGameObject( hashed_string( pName ) )->addComponent<PartyComponent>();
-        ReflectedFieldRead::edit<AssetRef<CharacterCatalog>>( *pParty, "_catalog" ) = catalog;
-        return pParty;
-    };
-    const auto spawnBody = [&world, &catalog, &id]( PartyComponent& party )
-    {
-        GameObject* const pBody = PrefabCache::spawnInScene( world.manager(), catalog.load()->find( id )->_body.path(), SpawnLifetime::Derived, "Ally" );
-        if ( pBody != nullptr )
-            party.restoreBody( id, *pBody );
-        return pBody;
-    };
-    PartyComponent* const pParty  = addParty( "Player" );
-    PartyComponent* const pLoaded = addParty( "LoadedPlayer" );
-    world.update();
-    SW_REQUIRE_TRUE( pParty->recruit( id ) == PartyResult::Joined );
-    GameObject* const pFirst = spawnBody( *pParty );
+    const CharacterSpawnerFixture files;
+    PartyGuardFixture             party{ files, "party_guard.characters.xml" };
+    PartyComponent* const         pParty  = party.addParty( "Player" );
+    PartyComponent* const         pLoaded = party.addParty( "LoadedPlayer" );
+    party._world.update();
+    SW_REQUIRE_TRUE( pParty->recruit( party._id ) == PartyResult::Joined );
+    GameObject* const pFirst = party.spawnBody( *pParty );
     SW_REQUIRE_NOT_NULL( pFirst );
-    world.update();
+    party._world.update();
     const Individual member{ *pFirst };
     SW_REQUIRE_TRUE( member._scale != 1.0f && member._hat.empty() == false );
     SW_EXPECT_TRUE( member.isWornBy( *pFirst ) );
 
-    pParty->storeBody( id, *pFirst );
-    world.manager().destroyGameObject( pFirst );
-    Archive written;
-    pParty->writeState( written );
-    Archive reading( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( pLoaded->readState( reading ) );
-    const GameObject* const pSecond = spawnBody( *pLoaded );
+    pParty->storeBody( party._id, *pFirst );
+    party._world.manager().destroyGameObject( pFirst );
+    SW_REQUIRE_TRUE( PartyGuardFixture::copyBySave( *pParty, *pLoaded ) );
+    const GameObject* const pSecond = party.spawnBody( *pLoaded );
     SW_REQUIRE_NOT_NULL( pSecond );
-    world.update();
+    party._world.update();
     SW_EXPECT_TRUE( member.isWornBy( *pSecond ) );
+}
+
+/** @brief [CharacterSpawnerTest] 결함: 일원의 몸을 세우고 시작하기 전에 저장하면 굴린 장비를 잃었다 — 시작 앞뒤 어느 때 저장해도 같은 장비를 한 벌만 입는다 */
+SW_TEST_CASE( CharacterSpawnerTest, PartyMemberKeepsEquipmentWheneverSaved )
+{
+    const CharacterSpawnerFixture files;
+    PartyGuardFixture             party{ files, "party_guard_any_time.characters.xml" };
+    PartyComponent* const         pParty       = party.addParty( "Player" );
+    PartyComponent* const         pSavedBefore = party.addParty( "SavedBeforeStart" );
+    PartyComponent* const         pSavedAfter  = party.addParty( "SavedAfterStart" );
+    party._world.update();
+    SW_REQUIRE_TRUE( pParty->recruit( party._id ) == PartyResult::Joined );
+    GameObject* const pBody = party.spawnBody( *pParty );
+    SW_REQUIRE_NOT_NULL( pBody );
+    vector<uint8> equipmentBytes;
+    SW_REQUIRE_TRUE( StateIO::writeBytes( *pBody->getComponent<CharacterEquipmentComponent>(), equipmentBytes ) );
+    SW_REQUIRE_TRUE( equipmentBytes.empty() ); // 시작 전의 몸은 장비 상태를 싣지 않는다 — 편성의 기록만 굴린 장비를 안다
+    SW_REQUIRE_TRUE( PartyGuardFixture::copyBySave( *pParty, *pSavedBefore ) );
+
+    party._world.update();
+    const Individual member{ *pBody };
+    SW_REQUIRE_TRUE( member._hat.empty() == false );
+    SW_REQUIRE_TRUE( PartyGuardFixture::copyBySave( *pParty, *pSavedAfter ) );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( *pBody->getComponent<CharacterEquipmentComponent>(), equipmentBytes ) );
+
+    const GameObject* const pBefore = party.spawnBody( *pSavedBefore );
+    GameObject* const       pAfter  = party.spawnBody( *pSavedAfter );
+    SW_REQUIRE_TRUE( pBefore != nullptr && pAfter != nullptr );
+    CharacterEquipmentComponent* const pAfterEquipment = pAfter->getComponent<CharacterEquipmentComponent>();
+    ComponentStateCodec::restoreComponent( *pAfterEquipment, std::move( equipmentBytes ) ); // 매니저가 짝 열쇠로 입히는 몸의 상태다
+    party._world.update();
+    SW_EXPECT_TRUE( member.isWornBy( *pBefore ) );
+    SW_EXPECT_TRUE( member.isWornBy( *pAfter ) );
+    SW_EXPECT_EQUAL( 0, pAfterEquipment->countItem( member._hat ) ); // 굴린 것을 또 입으면 벗은 한 벌이 가방에 남는다
+}
+
+/** @brief [CharacterSpawnerTest] 스폰한 캐릭터를 시작하기 전에 저장해도 굴린 크기 · 장비가 남는다 */
+SW_TEST_CASE( CharacterSpawnerTest, IndividualSavedBeforeItStartsKeepsItsRoll )
+{
+    const CharacterSpawnerFixture    fixture;
+    const AssetRef<CharacterCatalog> catalog = fixture.write( "unstarted_guard.characters.xml", fixture.makeCharacter( "guard", "0.9", "1.2", R"(<Equipment slot="Head" loot="hats"/>)" ) );
+    CharacterWorldFixture            world;
+    GameObject* const                pGuard = CharacterSpawner::spawn( world.manager(), catalog, CatalogKey<CharacterDef>{ hashed_string( "guard" ) }, float3{}, 7 );
+    SW_REQUIRE_NOT_NULL( pGuard );
+    const GameObject* const pRestored = world.copyBySave( *pGuard );
+    SW_REQUIRE_NOT_NULL( pRestored );
+    world.update();
+    const Individual guard{ *pGuard };
+    SW_REQUIRE_TRUE( guard._hat.empty() == false );
+    SW_EXPECT_TRUE( guard.isWornBy( *pRestored ) );
 }
 
 /** @brief [CharacterSpawnerTest] 결함: 접속한 클라이언트의 몸은 서버가 굴린 크기 · 장비를 받지 못했다 — 모습의 바이트만으로 같은 개체를 세우고, 벗은 것도 따라간다 */

@@ -373,16 +373,15 @@ namespace sw
         pMember->_record.capture( body );
     }
 
-    void PartyComponent::restoreBody( const hashed_string& id, GameObject& body )
+    void PartyComponent::restoreBody( const hashed_string& id, GameObject& body ) const
     {
-        PartyMember* const pMember = findMutableMember( id );
+        const PartyMember* const pMember = findMember( id );
         if ( pMember == nullptr )
             return;
         CharacterGrowthComponent* const pGrowth = body.getComponent<CharacterGrowthComponent>();
         if ( pGrowth != nullptr && pMember->_growthState.empty() == false )
             ComponentStateCodec::restoreComponent( *pGrowth, vector<uint8>( pMember->_growthState ) ); // 새 몸은 아직 시작 전일 수 있다. 세이브 복원과 같은 입구라야 늦은 적용(`DeferredStateRestore`)을 탄다
-        if ( pMember->_record.applyTo( body ) )
-            pMember->_record._listEquipment.clear();
+        (void)pMember->_record.applyTo( body );                                                        // 실패는 기록이 오류로 남긴다. 몸은 프리팹 그대로 선다
     }
 
     int32 PartyComponent::evaluateLeave()

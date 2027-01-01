@@ -35,7 +35,7 @@ namespace sw
         PROPERTY()
         CharacterIdentity _identity{};
         PROPERTY()
-        vector<CharacterEquipmentDef> _listEquipment{}; ///< 굴렸지만 아직 입지 않은 장비. `_item` 만 채운다. 없음이 나온 칸은 빠진다
+        vector<CharacterEquipmentDef> _listEquipment{}; ///< 굴린 장비. 몸을 걷을 때(`capture`)까지 남고, 장비 상태를 되살린 몸은 입지 않는다. `_item` 만 채운다. 없음이 나온 칸은 빠진다
         PROPERTY()
         vector<uint8> _equipmentState{}; ///< 몸에서 받은 장비 칸과 가방(`CharacterEquipmentComponent` 상태 바이트)
 

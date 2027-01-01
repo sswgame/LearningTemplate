@@ -162,10 +162,9 @@ namespace sw
         void storeBody( const hashed_string& id, const GameObject& body );
         /**
          * @brief 일원 @p id 의 정체(크기 · 외형 · 태그)와 받아 둔 성장 · 장비를 새 몸 @p body 에 입힙니다(시작 전에 부른다).
-         * @details 굴린 장비는 한 번만 넘긴다 — 몸을 걷지 않고 스냅샷으로 돌아가 다시 세운 몸에는 그 몸의 장비 상태가 덮이므로, 또 넘기면 가방에 한 벌 더 생긴다.
-         *          shortcut: 몸을 세우고 시작하기 전의 한 프레임에 뜬 스냅샷은 굴린 장비를 잃는다, 그 사이에 저장하는 게임이 생기면 몸의 시작에서 비운다.
+         * @details 일원의 기록은 바꾸지 않는다 — 몸이 시작하기 전에 뜬 스냅샷에도 굴린 값이 남아 있어야 한다. 몸의 장비 상태를 되살린 쪽은 굴린 장비를 다시 입지 않는다(`CharacterIdentityComponent`).
          */
-        void restoreBody( const hashed_string& id, GameObject& body );
+        void restoreBody( const hashed_string& id, GameObject& body ) const;
         /** @brief 카탈로그 차례에서 첫 번째로 영입할 수 있는 일원을 영입합니다. 없으면 false. */
         FUNCTION( DevCommand = "party.invite", Tooltip = "Recruit the first member definition whose condition holds" )
         bool recruitNext();

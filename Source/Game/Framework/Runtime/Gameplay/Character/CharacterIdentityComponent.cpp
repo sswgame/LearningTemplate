@@ -40,7 +40,13 @@ namespace sw
         if ( _listPendingEquipment.empty() )
             return;
         CharacterEquipmentComponent* const pEquipment = getOwner().getComponent<CharacterEquipmentComponent>();
-        const auto                         wear       = [this]( Inventory& bag, Equipment& equipment )
+        const bool                         bRestored  = pEquipment != nullptr && pEquipment->isStarted() && pEquipment->getDeferredStateRestore().isFreshGame() == false;
+        if ( bRestored )
+        {
+            _listPendingEquipment.clear(); // 되살린 장비 상태가 이 개체의 지금 차림이다. 굴린 것을 또 입히면 가방에 한 벌 더 생긴다
+            return;
+        }
+        const auto wear = [this]( Inventory& bag, Equipment& equipment )
         {
             for ( const CharacterEquipmentDef& pending : _listPendingEquipment )
             {

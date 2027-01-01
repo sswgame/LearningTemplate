@@ -42,6 +42,7 @@ namespace sw
      * @class CharacterIdentityComponent
      * @brief `CharacterSpawner` 가 스폰한 몸에 붙입니다(씬에 손으로 놓은 몸은 `_catalog` · `_characterID` 를 적어 붙인다). 배율은 루트의 로컬 배율에도 곱해져 있어 캡슐 · 루트 모션 · 군중이 따르고, 걷기 애니메이션과 카메라에는 `IBodyScaleSource` 로 알립니다.
      * @details 장비는 `CharacterEquipmentComponent` 가 시작해야 입을 수 있다. 굴린 장비를 들고 있다가 시작에서 한 번 넘기고 비운다 — 그 뒤의 정본은 장비 컴포넌트의 상태다.
+     *          장비 컴포넌트가 되살린 상태로 시작했으면 굴린 장비는 입히지 않는다. 그래서 기록(`CharacterRecord`)은 몸에 넘긴 뒤에도 굴린 장비를 지우지 않고, 언제 저장해도 잃거나 겹치지 않는다.
      *          `onBeginPlay` 는 붙은 차례로 불리므로 스포너가 이 컴포넌트를 마지막에 붙인다.
      */
     REFLECT( Category = "Character", DisplayName = "Character Identity", Tooltip = "Who this spawned body is in the character catalog, and what was rolled for this individual" )
