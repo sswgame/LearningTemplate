@@ -275,6 +275,12 @@ class VerifyHistoryTest(unittest.TestCase):
                                                                              "TEST_RESULT=TIMEOUT run=3 failed=1 skipped=0\n"))
         [timed_out] = read_unit_rows(timeout_run, {}, lambda path: "w-u")
         assert timed_out.category == "TIMEOUT" and "Foo.slow did not finish" in timed_out.reason, "보고 없이 끊긴 실행도 멈춘 케이스를 적는다"
+        for tail, expected in (("", "UnitTests: Foo.dies"), ("[       OK ] Foo.dies (0 ms)\n", "UnitTests")):
+            crash_run = ChangedRun("UnitTests", [ChangedFile("A", "Test/Unit/Engine/Foo/TestFoo.cpp")], [], "", Path("O/none.json"), 1,
+                                   result=ProcessResult(return_code=3, stdout=f"[ RUN      ] Foo.asserts\n[       OK ] Foo.asserts (0 ms)\n[ RUN      ] Foo.dies\n{tail}",
+                                                        stderr="[SW_LOG_ASSERT] 앞 케이스가 일부러 낸 단언\n"))
+            [crashed] = read_unit_rows(crash_run, {}, lambda path: "w-u")
+            assert crashed.category == "Crash" and crashed.item == expected, "죽은 줄은 앞 케이스의 단언이 아니라 끝내지 못한 케이스를 적는다"
         with tempfile.TemporaryDirectory() as temporary:
             report_path = Path(temporary) / "UnitTests.json"
             report_path.write_text(json.dumps(make_test_report(ReportType.UnitTest, {"runCount": 2}, [

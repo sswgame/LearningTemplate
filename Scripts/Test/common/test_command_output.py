@@ -215,8 +215,8 @@ class CommandOutputTest(CommandOutputFixture):
 
     def test_run_child_lifts_problem_lines_and_points_at_the_log_otherwise(self) -> None:
         with self.run_command(succeeded=False) as screen:
-            lifted = self.output.run_child([sys.executable, "-c", "print('잡담'); print(r'x.cpp(3,4): error: 글 [-Wx]'); raise SystemExit(2)"])
-            self.output.run_child([sys.executable, "-c", "print('머리'); print('FAILED: obj'); print('끝'); raise SystemExit(3)"])
+            lifted = self.output.run_child([sys.executable, "-X", "utf8", "-c", "print('잡담'); print(r'x.cpp(3,4): error: 글 [-Wx]'); raise SystemExit(2)"])
+            self.output.run_child([sys.executable, "-X", "utf8", "-c", "print('머리'); print('FAILED: obj'); print('끝'); raise SystemExit(3)"])
         self.assertEqual(2, lifted.return_code)
         prefix = f"{self.root.as_posix()}/"
         list_line = screen.getvalue().splitlines()

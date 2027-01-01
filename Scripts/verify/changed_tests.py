@@ -505,6 +505,9 @@ def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[
     return _make_unit_run(item, item.name, list_editor_file, item.command, read_dash(item.command, "test-editor"), output, item.timeout_seconds, whole_test=item.name)
 
 
+CASE_MARKER = re.compile(r"\[ +(?:RUN|OK|FAILED|SKIPPED) +\]")   # 케이스의 시작 · 끝 줄(`TestRunner`)
+
+
 def read_unit_rows(run: ChangedRun, map_changed: dict[str, ChangedFile], find_branch: Callable[[str], str]) -> list[ChangedRow]:
     """단위 실행 하나의 줄 — 진 케이스마다 한 줄(케이스 파일이 바뀐 파일이면 그 파일의 새것/바뀐 것 · 갈래), 보고가 없으면 끝 줄로 한 줄, 다 통과면 한 줄."""
     result = run.result or ProcessResult(return_code=-1, launched=False)
@@ -533,6 +536,9 @@ def read_unit_rows(run: ChangedRun, map_changed: dict[str, ChangedFile], find_br
         category = read_result_value(end_line)
     else:
         category = "Crash"
+        last_marker = next((line for line in reversed((result.stdout or "").splitlines()) if CASE_MARKER.match(line)), "")
+        if last_marker.startswith("[ RUN "):   # 표준 오류의 첫 줄은 앞 케이스가 일부러 낸 단언일 수 있다 — 죽은 자리는 끝내지 못한 케이스다
+            return [ChangedRow(f"{run.item}: {last_marker.partition(']')[2].strip()}", _describe_change(run.files), category, f"이 케이스를 돌다 죽었다(종료 코드 {result.return_code}) — {run.output.with_suffix('.log')}", first_branch)]
     # 시한에 끊긴 실행은 보고 JSON 을 쓰지 않고 멈춘 케이스 이름을 표준 출력에만 남긴다(`TestRunner` 의 감시 스레드는 잠금 없이 찍는다)
     timeout_line = next((line.strip() for line in (result.stdout or "").splitlines() if line.startswith("[ TIMEOUT  ]")), "")
     reason = " · ".join(text for text in (end_line, make_one_line(timeout_line)) if text) or make_one_line(result.stderr) \
