@@ -28,25 +28,12 @@ namespace sw
         if ( choice._commandLinePath.empty() == false )
             return load( choice._commandLinePath );
 
-        const bool          bDeferred = choice._bDeferred && choice._deferredPath.empty() == false;
-        vector<string_view> listPath  = bDeferred ? vector<string_view>{ choice._deferredPath } : vector<string_view>{};
-        if ( bDeferred == false )
-        {
-            // 기본 파일을 먼저 본다. 계열 안에 있는지는 엔진 설정 읽기가 이미 봤다(`RenderSettings::validate`).
-            if ( choice._defaultPath.empty() == false )
-                listPath.push_back( choice._defaultPath );
-            for ( const string_view path : choice._listFamilyPath )
-            {
-                if ( path != choice._defaultPath )
-                    listPath.push_back( path );
-            }
-        }
-        for ( const string_view path : listPath )
+        for ( const string_view path : choice._listFamilyPath )
         {
             RenderPipelineRequest request = load( path );
             if ( request._asset == nullptr )
                 return request; // 계열 파일을 읽지 못한 것은 그 오류다 — 다음 변형으로 넘어가면 기본 파일의 고장을 가린다
-            bool bSupportsAll = true;
+            bool bSupportsAll = choice._bForward == false || request._asset->getDesc()._shadingModel == RenderPipelineShadingModel::Forward;
             for ( const RenderPipelineFeature feature : choice._listRequiredFeature )
             {
                 bSupportsAll = bSupportsAll && request._asset->supportsFeature( feature );
@@ -56,7 +43,7 @@ namespace sw
         }
 
         StringBuilder<constant::buffer::kMax512> familyBuilder;
-        for ( const string_view path : listPath )
+        for ( const string_view path : choice._listFamilyPath )
         {
             familyBuilder.appendFormat( familyBuilder.view().empty() ? "%#" : ", %#", path );
         }
@@ -65,10 +52,10 @@ namespace sw
         {
             featureBuilder.appendFormat( featureBuilder.view().empty() ? "%#" : ", %#", EnumNameCache::getEnumName( feature ) );
         }
-        SW_LOG_ERROR_ID( "FrameRenderer.NoPipelineSupportsFeatures", "No render pipeline in the family [%#] provides the features the game requires [%#] - add a variant to _listRenderPipeline or drop the requirement",
-                         familyBuilder.view(), featureBuilder.view() );
+        SW_LOG_ERROR_ID( "FrameRenderer.NoPipelineSupportsFeatures", "No render pipeline in the family [%#] provides the features the game requires [%#]%# - add a variant to _listRenderPipeline or drop the requirement",
+                         familyBuilder.view(), featureBuilder.view(), choice._bForward ? " with forward shading (-gv_forwardShading)" : "" );
         RenderPipelineRequest failed{};
-        failed._path = listPath.empty() ? string{} : string( listPath.front() );
+        failed._path = choice._listFamilyPath.empty() ? string{} : string( choice._listFamilyPath.front() );
         return failed;
     }
 } // namespace sw

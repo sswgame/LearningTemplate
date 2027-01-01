@@ -7,7 +7,7 @@
 -->
 <Scenario name="game.motion.anim_variant" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:138e28c1deb15750a463c2883947a967"/>
-	<Launch variable="gv_deferredShading" value="0"/>
+	<Launch variable="gv_forwardShading" value="1"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>

@@ -9,6 +9,8 @@
 #include "Dev/Tools/Cook/SceneCooker.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -35,6 +37,12 @@ namespace
                     return &layer;
             }
             return nullptr;
+        }
+
+        /** @brief 포워드가 기본인 플랫폼(Android · 웹)의 층인지입니다(품질 단계 판 포함). */
+        static bool isForwardLayer( const ShippedRenderLayer& layer )
+        {
+            return layer._sourceName.find( "Android" ) != string::npos || layer._sourceName.find( "Web" ) != string::npos;
         }
 
         static bool hasGap( const vector<SceneRenderFeatureGap>& listGap, RenderPipelineFeature feature )
@@ -107,8 +115,32 @@ SW_TEST_CASE( ShippedPipelineFeatureTest, UnscaledFeatureWithoutPassIsAGap )
 }
 
 /**
- * @brief [ShippedPipelineFeatureTest] 데칼 컴포넌트는 DBufferDecal 이다. 팩이 그 기능을 요구하지 않으면 층마다 고르는 파일이 프리패스 없는 기본 포워드라 데칼이 자리다.
- * @details 허브 플레이에서 탄흔이 안 보이던 꼴(팩 요구 없이 기본 포워드를 그림)을 쿠킹이 잡는지 본다. 요구하면 층마다 프리패스 판을 골라 자리가 없다.
+ * @brief [ShippedPipelineFeatureTest] 배포 층의 기본 파이프라인은 데스크톱(바탕 층)이 디퍼드, Android · 웹이 포워드다. 품질 단계가 덮어도 그대로다(사용자 결정 2027-01-02)
+ * @details 변이: 웹 층에서 계열을 빼면 바탕의 디퍼드를 물려받아 진다. 품질 단계가 디퍼드를 적으면 단계가 플랫폼 층보다 뒤라 Android · 웹 줄이 진다.
+ */
+SW_TEST_CASE( ShippedPipelineFeatureTest, DesktopDefaultsToDeferredAndMobileWebToForward )
+{
+    vector<ShippedRenderLayer> listLayer;
+    SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
+    SW_EXPECT_NOT_NULL( Util::findLayer( listLayer, "Android" ) );
+    SW_EXPECT_NOT_NULL( Util::findLayer( listLayer, "Web" ) );
+    for ( const ShippedRenderLayer& layer : listLayer )
+    {
+        for ( const string_view path : layer._render.makePipelineOrder() )
+        {
+            const shared_ptr<const RenderPipelineAsset> pPipeline = SharedAssetCache<RenderPipelineAsset>::load( path ).snapshot();
+            SW_REQUIRE_TRUE( pPipeline != nullptr );
+            // 기본이 아닌 파일은 `gv_forwardShading` 이 고를 포워드다.
+            const bool bDeferredExpected = layer._render._defaultRenderPipeline == path && Util::isForwardLayer( layer ) == false;
+            const bool bDeferred         = pPipeline->getDesc()._shadingModel == RenderPipelineShadingModel::Deferred;
+            SW_EXPECT_TRUE_MSG( bDeferred == bDeferredExpected, layer._sourceName.c_str() );
+        }
+    }
+}
+
+/**
+ * @brief [ShippedPipelineFeatureTest] 데칼 컴포넌트는 DBufferDecal 이다. 팩이 그 기능을 요구하지 않으면 포워드가 기본인 층(Android · 웹)은 프리패스 없는 파일을 골라 데칼이 자리다.
+ * @details 허브 플레이에서 탄흔이 안 보이던 꼴(팩 요구 없이 프리패스 없는 포워드를 그림)을 쿠킹이 잡는지 본다. 디퍼드가 기본인 층은 요구가 없어도 그리고, 요구하면 포워드 층도 프리패스 판을 골라 자리가 없다.
  */
 SW_TEST_CASE( ShippedPipelineFeatureTest, DecalWithoutPackRequirementIsAGap )
 {
@@ -129,7 +161,13 @@ SW_TEST_CASE( ShippedPipelineFeatureTest, DecalWithoutPackRequirementIsAGap )
     {
         decalGapCount += gap._feature == RenderPipelineFeature::DBufferDecal ? 1u : 0u;
     }
-    SW_EXPECT_EQUAL( listLayer.size(), decalGapCount ); // 층마다 하나(기본 파일에는 Decal 패스가 없다)
+    size_t forwardLayerCount = 0;
+    for ( const ShippedRenderLayer& layer : listLayer )
+    {
+        forwardLayerCount += Util::isForwardLayer( layer ) ? 1u : 0u;
+    }
+    SW_EXPECT_TRUE( forwardLayerCount > 0 );
+    SW_EXPECT_EQUAL( forwardLayerCount, decalGapCount ); // 포워드 층마다 하나(그 기본 파일에는 Decal 패스가 없다)
 
     listGap.clear();
     SW_REQUIRE_TRUE( Util::findMissingFeatures( listLayer, Util::kArrDecalPack, listGap ) );

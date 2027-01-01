@@ -7,7 +7,7 @@
 -->
 <Scenario name="game.rendering.parallax_detail" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:add6e451f09535347e58655a574add4b"/>
-	<Launch variable="gv_deferredShading" value="0"/>
+	<Launch variable="gv_forwardShading" value="1"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

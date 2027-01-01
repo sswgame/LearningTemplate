@@ -13,6 +13,7 @@
 	<Launch variable="gv_stressTestTransparent" value="0"/>
 	<Launch variable="gv_stressTestAnimate" value="0"/>
 	<Launch variable="gv_stressTestMaterialChurn" value="0"/>
+	<Launch variable="gv_forwardShading" value="1"/> <!-- GPU.ForwardOpaque 를 재고 예산(LoadBudgets.json)도 그 구간이다 -->
 	<Load frames="900" scales="1250,5000" scope="RT.Draw.gpuBatches,GPU.ForwardOpaque"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>

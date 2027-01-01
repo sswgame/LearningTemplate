@@ -26,11 +26,13 @@
 
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
-	<!-- 기본 포워드 파이프라인에는 SSAO 가 없어 AO 항목이 꺼져 있다(RenderPipelineAsset::supportsViewMode). 눌러도 모드가 바뀌지 않아야 한다. -->
 	<EditorClick mark="viewport.viewMode.ambientocclusion"/>
-	<EditorWaitStable/>
-	<Expect watch="Editor.SceneViewMode" is="BaseColor"/>
+	<WaitUntil watch="Editor.SceneViewMode" is="AmbientOcclusion" timeoutFrames="90"/>
+	<Screenshot file="bufferview_ambientocclusion.ppm"/>
+	<ExpectImagesDiffer first="bufferview_lit.ppm" second="bufferview_ambientocclusion.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
 
+	<EditorClick mark="viewport.viewMode"/>
+	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.velocity"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Velocity" timeoutFrames="90"/>
 	<Screenshot file="bufferview_velocity.ppm"/>
@@ -90,6 +92,19 @@
 	<EditorClick mark="viewport.viewMode.lit"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Lit" timeoutFrames="90"/>
 	<EditorWaitStable/>
+
+	<!-- SSAO 가 없는 포워드(프리패스 없는 판)로 바꾸면 AO 항목이 꺼진다(RenderPipelineAsset::supportsViewMode). 눌러도 모드가 바뀌지 않아야 한다. -->
+	<Store watch="Log.Count" key="FrameRenderer.ChangedDrawing" as="pipelineChanges"/>
+	<Variable name="gv_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
+	<WaitUntil watch="Log.Count" key="FrameRenderer.ChangedDrawing" differsFrom="pipelineChanges" timeoutFrames="300"/>
+	<EditorClick mark="viewport.viewMode"/>
+	<EditorWaitStable/>
+	<EditorClick mark="viewport.viewMode.ambientocclusion"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SceneViewMode" is="Lit"/>
+	<EditorKey key="Escape"/>
+	<EditorWaitStable/>
+	<Variable name="gv_renderPipeline" value=""/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>
