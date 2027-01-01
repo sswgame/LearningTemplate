@@ -39,6 +39,7 @@
 - 머티리얼 칸은 값 `_defines` · 컴파일 축 `_permutations` · 그리기 표시 `_drawFlags`(파라미터 태그와 이름이 겹치지 않게)로 나눈다. 컴파일 축은 머티리얼 파일에 선언한다. 아무 셰이더도 읽지 않는 셰이더 LOD · usage define 은 지운다(사용자 결정 2027-01-01).
 - 머티리얼 파라미터의 기본값은 셰이더 쪽 한 곳에 선언하고 `.material` 은 바꿀 값만 적는다. 적지 않은 칸은 기본값을 쓰고, 기본값도 없으면 오류다(사용자 결정 2027-01-01. 지금은 모든 칸을 적어야 하며 셰이더 개편에서 맞춘다).
 - 파라미터 태그(blend time · duration · fade · 기본값 복귀 · permutation 자동 전환 등)는 파라미터마다 정하는 게임 쪽 데이터이고 셰이더 코드는 태그를 모른다. 셰이더를 만드는 사람이 기본 동작을 채워 두면 게임 코드는 값만 넘겨도 되고, 창구는 하나이며 blend time · duration 등은 같은 창구에서 덮어쓴다(사용자 결정 2027-01-01).
+- 파라미터 태그의 형식 이름은 `MaterialParameterPolicy` 다(`MATERIAL_TAG_*` · 게임플레이 태그와 겹치지 않게). duration 이 끝나면 기본값으로 돌아가고 태그로 "유지"를 정한다. 게임 요청은 태그를 덮고 태그가 잠근 항목만 못 덮는다. 저장 · 복제 여부는 태그에 두지 않는다(남길 상태는 컴포넌트가 가진다). custom data · 스프라이트 tint fade 는 이 창구에 넣지 않는다. 스위치의 지연 끄기는 두지 않는다(상용 기준 기본값, 2027-01-01).
 - 외형 부품을 합칠지는 캐릭터마다 `CharacterAppearanceComponent` 의 `_bMergeParts` 로 고른다. 기본은 따로 그리기(부품이 메시를 공유)이고, 합치기는 오래 유지되는 차림에 켠다(사용자 결정 2026-12-31).
 - 머티리얼을 묻는 게임 · 도구 코드는 배포에서도 되는 멤버를 쓴다(`isKeywordEnabled` · `isDrawnByPass` · `getShaderPath` · `getCachedShaderDefines`; `Material` · `MaterialInstance` 같은 이름). define 목록을 훑어 판정하지 않는다.
 - 읽지 않은 머티리얼은 `MaterialTagIndex::loadMounted` 의 `findByKeyword` · `findByShaderPath` · `findDrawnByPass` 로 찾는다. 실행 중 켠 런타임 스위치는 색인에 없다.
