@@ -108,6 +108,7 @@
 - 테스트 틀 개편 뒤 `Scripts/verify/Verify.json` 의 `_jobMegabytes`(컴파일 작업 하나의 메모리)를 다시 잰다. 개편 1 ~ 7 단계의 첫 실행 · 시간 측정 · push 는 끝났다(dcd9dc9226c).
 - 커밋 남긴 일 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 - 훅 오탐을 고친 뒤(w-toolfail) 하루 기록으로 도구 거절 수(특히 `no-shell-code-exploration` · `no-polling-wait`)를 2026-12-30 값(137 · 40)과 견준다.
+- 도구 갈래 push 뒤 이어서(사용자 지시 2027-01-02): Linux(WSL Ubuntu-26.04)는 스킬 `linux-verify`, Android 는 에뮬레이터(AVD `sw_api36`, WHPX)에 개발 APK 를 깔아 기동 · 회전 · 터치를 본다(8 절 Android 두 줄의 차례, NDK · platforms/android-37.2 는 `py -3 -m Scripts setup --platform android` 로 받는다)
 
 ## 2. 개명 · 구조 정리
 
