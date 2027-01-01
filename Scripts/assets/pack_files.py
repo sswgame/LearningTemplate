@@ -7,11 +7,12 @@ Scripts/assets/pack_files.py
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import struct
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING, NamedTuple
 
 from common.config_file import ConfigError, require_config, require_value
 from common.content_layout import get_content_layout
@@ -227,21 +228,51 @@ class PackIndexError(Exception):
     """팩의 경로 목록을 읽지 못했다. 메시지가 이유다."""
 
 
-def read_pack_paths(path: Path) -> set[str]:
-    """팩 @p path 의 항목 경로(도메인 제외, 소문자)를 읽는다. 팩이 아니거나 경로 목록이 없거나 암호화됐으면 `PackIndexError`."""
-    size = path.stat().st_size if path.is_file() else 0
+class PackHeader(NamedTuple):
+    """팩 끝 96 바이트(C++ `PackHeader.h`)의 칸 — 차례가 `HEADER` 와 같다."""
+    magic: bytes
+    version: int
+    dlc_app_id: int
+    compression: int
+    encryption: int
+    sector_alignment: int
+    flags: int
+    file_count: int
+    index_offset: int
+    index_size: int
+    pool_offset: int
+    pool_size: int
+    payload_size: int
+    block_table_offset: int
+    block_hash_offset: int
+    block_count: int
+    block_size: int
+    mount_priority: int
+    reserved: bytes
+
+
+def read_pack_header(file: IO[bytes], path: Path) -> PackHeader:
+    """열린 팩 @p file 의 헤더를 읽는다. 팩이 아니거나 경로 목록이 없거나 암호화됐으면 `PackIndexError`."""
+    size = file.seek(0, os.SEEK_END)
     if size < HEADER.size:
         raise PackIndexError(f"{path} is missing or smaller than a pack header")
+    file.seek(size - HEADER.size)
+    header = PackHeader(*HEADER.unpack(file.read(HEADER.size)))
+    if header.magic != MAGIC:
+        raise PackIndexError(f"{path} has no pack header at its end (magic {header.magic!r})")
+    if header.flags & FLAG_HAS_STRING_POOL == 0 or header.flags & FLAG_ENCRYPTED != 0 or header.pool_offset + header.pool_size > size:
+        raise PackIndexError(f"{path} has no readable entry path list (flags {header.flags:#x})")
+    return header
+
+
+def read_pack_paths(path: Path) -> set[str]:
+    """팩 @p path 의 항목 경로(도메인 제외, 소문자)를 읽는다. 팩이 아니거나 경로 목록이 없거나 암호화됐으면 `PackIndexError`."""
+    if not path.is_file():
+        raise PackIndexError(f"{path} is missing or smaller than a pack header")
     with path.open("rb") as file:
-        file.seek(size - HEADER.size)
-        fields = HEADER.unpack(file.read(HEADER.size))
-        magic, flags, pool_offset, pool_size = fields[0], fields[6], fields[10], fields[11]
-        if magic != MAGIC:
-            raise PackIndexError(f"{path} has no pack header at its end (magic {magic!r})")
-        if flags & FLAG_HAS_STRING_POOL == 0 or flags & FLAG_ENCRYPTED != 0 or pool_offset + pool_size > size:
-            raise PackIndexError(f"{path} has no readable entry path list (flags {flags:#x})")
-        file.seek(pool_offset)
-        return {name.decode("utf-8").lower() for name in file.read(pool_size).split(b"\0") if name}
+        header = read_pack_header(file, path)
+        file.seek(header.pool_offset)
+        return {name.decode("utf-8").lower() for name in file.read(header.pool_size).split(b"\0") if name}
 
 
 # ------------------------------------------------------------------------------
