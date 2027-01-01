@@ -11,18 +11,18 @@ import http.server
 import math
 import os
 import re
-import sys
 import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qs, urlsplit
 
+from common.command_output import Problem, output
 from common.app_run import QuietRequestHandler, make_server as make_threading_server
 from common.config_file import require_config, require_standalone_config
 from common.host_platform import is_windows_host
 from common.key_tables import ScriptMember
 from common.project_constants import DIR_CACHE, ENV_SW_USER_DATA_ROOT, GAME_NAME
-from common.run_process import ExitCode, run_process
+from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext, to_wsl_path
 
 
@@ -143,7 +143,7 @@ def _run_config_check(package_dir: Path, config_path: Path) -> None:
         command = ["wsl.exe", "--", to_wsl_path(executable), "-check-config", f"-server-config={to_wsl_path(config_path)}"]
     else:
         command = [str(executable), "-check-config", f"-server-config={config_path.resolve()}"]
-    result = run_process(command, cwd=package_dir, capture=False)
+    result = output.run_child(command, cwd=package_dir)
     if not result.launched:
         raise ServerImageError(f"설정 검사를 돌리지 못했다: {result.stderr}")
     if result.return_code != 0:
@@ -229,7 +229,7 @@ class ServerImageCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         out_path = _make_server_image(args.package, args.config, GAME_NAME, context.root / DIR_CACHE / "ServerImages")
-        print(f"[server-image] OK: {out_path}")
+        output.add_summary(f"OK: {out_path}")
         return ExitCode.PASSED
 
 
@@ -397,11 +397,11 @@ class FileServerCommand(Command):
         try:
             server = make_server(root, args.bind, args.port)
         except (ValueError, OSError) as error:
-            print(f"[fileserve] {error}", file=sys.stderr)
+            output.problem(Problem(f"{error}"))
             return ExitCode.USAGE_ERROR
         if args.bind not in ("127.0.0.1", "::1", "localhost"):
-            print(f"[fileserve] warning: bound to {args.bind} - anyone on this network can read {root}", file=sys.stderr)
-        print(f"[fileserve] serving {root} on http://{args.bind}:{server.server_address[1]} (read-only, development only)", flush=True)
+            output.step(f"[fileserve] warning: bound to {args.bind} - anyone on this network can read {root}")
+        output.data(f"[fileserve] serving {root} on http://{args.bind}:{server.server_address[1]} (read-only, development only)")
         try:
             server.serve_forever()
         except KeyboardInterrupt:

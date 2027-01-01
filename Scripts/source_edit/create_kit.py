@@ -9,10 +9,10 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from common.command_output import Problem, output
 from common.key_tables import ScriptMember
 from common.project_paths import UNIT_TEST_ROOT, find_module_path
 from common.run_process import ExitCode
@@ -819,11 +819,11 @@ class NewKitCommand(Command):
         root = context.root
         reason = describe_invalid_request(root, args.name, args.group)
         if reason is not None:
-            print(f"[create-kit] {reason}", file=sys.stderr)
+            output.problem(Problem(f"{reason}"))
             return ExitCode.USAGE_ERROR
         plan = make_plan(root, args.name, args.group)   # 표가 옮겨졌으면 여기서 멈춘다. 반쯤 만든 키트를 남기지 않는다
         for relative, content in plan.map_file.items():
-            print(f"[create-kit] {'would write' if args.dry_run else 'write'} {relative}")
+            (output.data if args.dry_run else output.detail)(f"[create-kit] {'would write' if args.dry_run else 'write'} {relative}")
             if args.dry_run is False:
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -831,9 +831,9 @@ class NewKitCommand(Command):
         for relative, text, new_text in plan.list_table:
             if new_text == text:
                 continue
-            print(f"[create-kit] {'would add rows to' if args.dry_run else 'added rows to'} {relative}")
+            (output.data if args.dry_run else output.detail)(f"[create-kit] {'would add rows to' if args.dry_run else 'added rows to'} {relative}")
             if args.dry_run is False:
                 (root / relative).write_bytes(new_text.encode("utf-8"))
         if args.dry_run is False:
-            print(f"[create-kit] next: py -3 -m Scripts format, then {plan.next_step}")
+            output.step(f"[create-kit] next: py -3 -m Scripts format, then {plan.next_step}")
         return ExitCode.PASSED

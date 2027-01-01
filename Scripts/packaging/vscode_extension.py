@@ -27,14 +27,14 @@ import json
 import os
 import re
 import shutil
-import sys
 import tempfile
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from common.command_output import Problem, output
 from common.script_command import Command, CommandError, ScriptContext
-from common.run_process import ExitCode, run_process
+from common.run_process import ExitCode
 from common.host_platform import is_windows_host
 
 HOST_TEST_TIMEOUT_SECONDS = 180
@@ -111,15 +111,11 @@ def run_unit_tests(code_path: Path, extension_root: Path) -> bool:
     """`Tests/*Test.js` 를 VS Code 의 Node 로 돌린다. 테스트가 하나도 없으면 진다."""
     list_test = [str(path) for path in sorted((extension_root / "Tests").glob("*Test.js"))]
     if not list_test:
-        print(f"[unit] {extension_root} 에 Tests/*Test.js 가 없다", file=sys.stderr)
+        output.problem(Problem(f"{extension_root} 에 Tests/*Test.js 가 없다"))
         return False
     copy_local_dependencies(extension_root)
-    print(f"[unit] {extension_root.name}: {code_path} --test ({len(list_test)} 파일)", flush=True)
-    # Code.exe 는 GUI 실행 파일이라 콘솔을 물려주면 출력이 사라질 수 있다 — 받아서 직접 찍는다.
-    result = run_process([code_path, "--test", *list_test], cwd=extension_root, environment=dict(_make_clean_environment(), ELECTRON_RUN_AS_NODE="1"))
-    print(result.stdout, end="")
-    print(result.stderr, end="", file=sys.stderr)
-    return result.succeeded
+    output.detail(f"[unit] {extension_root.name}: {code_path} --test ({len(list_test)} 파일)")
+    return output.run_child([code_path, "--test", *list_test], cwd=extension_root, environment=dict(_make_clean_environment(), ELECTRON_RUN_AS_NODE="1")).succeeded
 
 
 def find_required_extensions(integration_root: Path) -> list[Path] | None:
@@ -135,7 +131,7 @@ def find_required_extensions(integration_root: Path) -> list[Path] | None:
     for prefix in json.loads(list_file.read_text(encoding="utf-8")):
         list_match = [path for path in extensions_root.iterdir() if path.is_dir() and path.name.startswith(prefix)] if extensions_root.is_dir() else []
         if not list_match:
-            print(f"[integration] {prefix}* 가 ~/.vscode/extensions 에 없어 돌 수 없다", file=sys.stderr)
+            output.problem(Problem(f"{prefix}* 가 ~/.vscode/extensions 에 없어 돌 수 없다"))
             return None
         list_found.append(max(list_match, key=lambda path: _make_version_key(path.name[len(prefix):])))
     return list_found
@@ -150,7 +146,7 @@ def run_host_test(code_path: Path, extension_root: Path) -> bool:
     """임시 작업 폴더 · 사용자 폴더 · 확장 폴더(필요한 확장만)로 VS Code 를 띄워 `Tests/Integration/Runner.js` 를 돌린다."""
     integration_root = extension_root / "Tests" / "Integration"
     if not (integration_root / "Runner.js").is_file():
-        print(f"[integration] {extension_root} 에 Tests/Integration/Runner.js 가 없다", file=sys.stderr)
+        output.problem(Problem(f"{extension_root} 에 Tests/Integration/Runner.js 가 없다"))
         return False
     list_required = find_required_extensions(integration_root)
     if list_required is None:
@@ -173,17 +169,17 @@ def run_host_test(code_path: Path, extension_root: Path) -> bool:
         command = [code_path, f"--extensionDevelopmentPath={extension_root}", f"--extensionTestsPath={integration_root / 'Runner.js'}",
                    f"--user-data-dir={temporary_root / 'user-data'}", f"--extensions-dir={extensions}",
                    "--disable-workspace-trust", "--skip-welcome", "--skip-release-notes", "--new-window", workspace]
-        print(f"[integration] {extension_root.name}: {code_path.name} 와 {', '.join(path.name for path in list_required) or '다른 확장 없이'} — {workspace}", flush=True)
-        result = run_process(command, environment=_make_clean_environment(), timeout_seconds=HOST_TEST_TIMEOUT_SECONDS, capture=False)
+        output.detail(f"[integration] {extension_root.name}: {code_path.name} 와 {', '.join(path.name for path in list_required) or '다른 확장 없이'} — {workspace}")
+        result = output.run_child(command, environment=_make_clean_environment(), timeout_seconds=HOST_TEST_TIMEOUT_SECONDS)
         if result.timed_out:
-            print(f"[integration] {HOST_TEST_TIMEOUT_SECONDS} 초를 넘겼다", file=sys.stderr)
+            output.problem(Problem(f"{HOST_TEST_TIMEOUT_SECONDS} 초를 넘겼다"))
             return False
         result_path = workspace / "integration-result.txt"
         result_text = result_path.read_text(encoding="utf-8") if result_path.is_file() else ""
         passed = result_text.startswith("PASS")
-        print(f"[integration] 종료 코드 {result.return_code}, 결과 {'PASS' if passed else ('없음' if result_text == '' else 'FAIL')}", flush=True)
+        output.detail(f"[integration] 종료 코드 {result.return_code}, 결과 {'PASS' if passed else ('없음' if result_text == '' else 'FAIL')}")
         if not passed and result_text:
-            print(result_text, file=sys.stderr, flush=True)
+            output.problem(Problem(result_text))
         return result.succeeded and passed
 
 
@@ -254,15 +250,15 @@ def write_package(extension_root: Path) -> Path:
     package_json = _read_package_json(extension_root)
     list_file = _collect_package_files(extension_root, package_json) + copy_local_dependencies(extension_root)
     content_types = make_content_types(extension_root, list_file)
-    output = extension_root / "dist" / f"{package_json['name']}-{package_json['version']}.vsix"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+    package_path = extension_root / "dist" / f"{package_json['name']}-{package_json['version']}.vsix"
+    package_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(package_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("extension.vsixmanifest", _make_manifest(package_json, extension_root / "README.md" in list_file))
         archive.writestr("[Content_Types].xml", f'<?xml version="1.0" encoding="utf-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">{content_types}</Types>')
         for path in list_file:
             archive.write(path, "extension/" + path.relative_to(extension_root).as_posix())
-    print(f"[package] {output} ({len(list_file)} 파일)")
-    return output
+    output.add_summary(f"{package_path.as_posix()} ({len(list_file)} 파일)")
+    return package_path
 
 
 def install_package(code_path: Path, package_path: Path) -> bool:
@@ -272,7 +268,7 @@ def install_package(code_path: Path, package_path: Path) -> bool:
         launcher = Path(shutil.which("code") or "")
     if not launcher.is_file():
         raise CommandError("VS Code 명령줄 실행기(bin/code)를 찾지 못했다")
-    return run_process([launcher, "--install-extension", package_path, "--force"], environment=_make_clean_environment(), capture=False).succeeded
+    return output.run_child([launcher, "--install-extension", package_path, "--force"], environment=_make_clean_environment()).succeeded
 
 
 class VscodeExtensionCommand(Command):
@@ -299,7 +295,7 @@ class VscodeExtensionCommand(Command):
         if args.mode == "test":
             return run_unit_tests(code_path, extension_root) and (not args.integration or run_host_test(code_path, extension_root))
         if not args.skip_tests and not run_unit_tests(code_path, extension_root):
-            print(f"[package] {extension_root.name}: 단위 테스트가 져서 패키징하지 않는다(--skip-tests 로 건너뛴다)", file=sys.stderr)
+            output.problem(Problem(f"{extension_root.name}: 단위 테스트가 져서 패키징하지 않는다(--skip-tests 로 건너뛴다)"))
             return False
         # 설치도 늘 새로 패키징한다 — dist 의 같은 판 VSIX 는 그 뒤에 고친 소스를 담지 않는다.
         package_path = write_package(extension_root)

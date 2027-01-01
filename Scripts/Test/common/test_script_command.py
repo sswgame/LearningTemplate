@@ -66,7 +66,7 @@ class CommandTableTest(unittest.TestCase):
             self.assertEqual(FailCommand.main([]), command.ExitCode.FAILURE)
 
 
-# cmake 입구(`script_command.run_cmake`) — 연결된 워크트리(`.git` 이 파일)에서는 구성 · 빌드를 시작하지 않고 멈춘다. 돌리기 전 증분 빌드(`require_preset_build`)는 지면 오류 줄과 함께 멈춘다.
+# cmake 입구(`script_command.run_cmake`) — 연결된 워크트리(`.git` 이 파일)에서는 구성 · 빌드를 시작하지 않고 멈춘다. 돌리기 전 증분 빌드(`require_preset_build`)는 지면 멈춘다.
 class PresetNameTest(unittest.TestCase):
     def test_every_script_preset_has_configure_and_build_presets(self) -> None:
         root = get_project_root()
@@ -108,13 +108,12 @@ class RunCmakeTest(unittest.TestCase):
                 run_cmake(["--build", "--preset", "Ninja-Release"], cwd=root)
             self.assertIn("워크트리", str(raised.exception))
 
-    def test_a_failed_build_stops_with_the_error_lines(self) -> None:
-        failed = ProcessResult(return_code=1, stdout="[1/2] a.cpp\na.cpp(1): error: x\nninja: build stopped\n")
+    def test_a_failed_build_stops(self) -> None:
+        failed = ProcessResult(return_code=1)   # 오류 줄은 `run_cmake` 가 화면에 낸다(`output.run_child`)
         with unittest.mock.patch("common.script_command.run_cmake", return_value=failed) as build, self.assertRaises(CommandError) as raised:
             require_preset_build("Ninja-Release", cwd=Path("."))
         build.assert_called_once_with(["--build", "--preset", "Ninja-Release"], cwd=Path("."))
-        self.assertIn("a.cpp(1): error: x", str(raised.exception))
-        self.assertNotIn("build stopped", str(raised.exception))
+        self.assertIn("Ninja-Release 빌드 실패", str(raised.exception))
         with unittest.mock.patch("common.script_command.run_cmake", return_value=ProcessResult(return_code=0)):
             require_preset_build("Ninja-Release", cwd=Path("."))
 

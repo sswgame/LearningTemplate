@@ -85,6 +85,7 @@ import time
 from typing import Callable
 import urllib.request
 
+from common.command_output import Problem, output
 from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_WATCH, find_dev_registrations
 from common.host_platform import executable_name, is_windows_host
 from common.project_constants import ENGINE_CPP_TABLE_SUFFIXES, HOST_SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, WINDOWS_SHIPPING_SERVER_PRESET, WEB_RELEASE_PRESET
@@ -154,12 +155,24 @@ def evaluate_result(result: SmokeResult) -> SmokeResult:
 
 
 def report_log_lines(result: SmokeResult) -> None:
-    """로그의 [Error] · [Warning] 줄을 같은 줄끼리 세어 찍는다."""
+    """로그의 [Error] · [Warning] 줄을 같은 줄끼리 세어 적는다. 진 실행의 기대하지 않은 [Error] 는 문제로 낸다."""
     if result.log_path.is_file() is False:
-        print(f"  (no log at {result.log_path})")
+        output.detail(f"  (로그 없음 {result.log_path})")
         return
     for body, count in sorted(_count_log_lines(result.log_path).items(), key=lambda item: -item[1]):
-        print(f"  {count:4} {body}{'  (expected)' if _is_expected_line(result, body) else ''}")
+        is_expected = _is_expected_line(result, body)
+        if "[Error]" in body and not is_expected and not result.passed:
+            output.problem(Problem(f"{body} ({count} 번)", result.log_path.as_posix(), code=result.name))
+        else:
+            output.detail(f"  {count:4} {body}{'  (기대한 줄)' if is_expected else ''}")
+
+
+def _report_result(result: SmokeResult) -> None:
+    """확인 하나의 판정 — 진 것만 문제로 내고 나머지는 로그에 적는다."""
+    if result.passed or result.skipped:
+        output.detail(f"{result.name}: {result.label} - {result.reason} ({result.log_path})")
+    else:
+        output.problem(Problem(result.reason, result.log_path.as_posix() if result.log_path.is_file() else "", code=result.name))
 
 
 # ------------------------------------------------------------------------------
@@ -332,8 +345,8 @@ def _find_cook_log_path(project_root: Path, preset: str) -> Path:
 def _report_cook_log(project_root: Path, preset: str) -> None:
     """실패했을 때 그 프리셋의 쿠킹 로그 [Error] · [Warning] 줄을 함께 찍는다 — 팩에 빠진 것(셰이더 바이너리)이 굽기에서 왔는지 본다."""
     cook_log = _find_cook_log_path(project_root, preset)
-    print(f"[shipping-check] cook log of {preset}: {cook_log}", flush=True)
-    report_log_lines(SmokeResult(f"Cook ({preset})", cook_log, True, ""))
+    output.detail(f"{preset} 의 굽기 로그: {cook_log}")
+    report_log_lines(SmokeResult(f"Cook ({preset})", cook_log, False, ""))
 
 
 def _make_log_path(project_root: Path, preset: str, name: str) -> Path:
@@ -355,9 +368,8 @@ def _make_run_environment(project_root: Path, preset: str) -> dict[str, str] | N
 def _build_preset(project_root: Path, preset: str) -> bool:
     """프리셋 하나를 구성하고 빌드한다(빌드에 쿠킹이 든다)."""
     for command in (["--preset", preset], ["--build", "--preset", preset]):
-        print(f"[shipping-check] cmake {' '.join(command)}", flush=True)
-        if run_cmake(command, cwd=project_root, capture=False).return_code != 0:
-            print(f"[shipping-check] FAILED cmake {' '.join(command)}", flush=True)
+        output.detail(f"cmake {' '.join(command)}")
+        if run_cmake(command, cwd=project_root).return_code != 0:
             return False
     return True
 
@@ -365,10 +377,7 @@ def _build_preset(project_root: Path, preset: str) -> bool:
 def validate_build_folders(project_root: Path, preset: str) -> bool:
     """배포 빌드 폴더의 배치를 본다(낯선 맨 위 이름 · `Bin` 의 모듈 표 txt). 배포 구성에는 CTest 가 없어 여기가 유일한 검사다."""
     command = [f"-DBUILD_DIR={get_build_dir(preset, project_root)}", "-P", str(project_root / "cmake" / "ScriptMode" / "CheckBuildFolders.cmake")]
-    passed = run_cmake(command, cwd=project_root, capture=False).return_code == 0
-    if passed is False:
-        print(f"[shipping-check] FAILED build layout of {preset}", flush=True)
-    return passed
+    return run_cmake(command, cwd=project_root).return_code == 0
 
 
 def _close_process_window(process: subprocess.Popen[bytes]) -> None:
@@ -713,7 +722,7 @@ def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
     """`preflight startup-check` · `merge-branch` 가 셰이더를 구운 뒤 하는 확인 — 개발 App 이 모듈 형식 등록을 마치고 주 창을 만드는지만 본다(배포 확인과 같은 띄우기).
     배포 확인(정적 링크 배포본)은 모듈 DLL 을 올리지 않아 개발 빌드의 등록 길(`loadModuleLibraries` → `registerPendingTypes`)을 지나지 않는다."""
     result = _launch_and_close_app(project_root, "AppStartup", [], preset, STARTUP_TIMEOUT_SECONDS)
-    print(f"[startup-check] {preset} App: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)
+    _report_result(result)
     if result.passed is False:
         report_log_lines(result)
     return ExitCode.PASSED if result.passed else ExitCode.FAILURE
@@ -728,20 +737,20 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
     if skip_build is False:
         list_failed_build = [preset for preset in dict.fromkeys(preset for _, preset in list_run) if _build_preset(project_root, preset) is False]
         if list_failed_build:
-            print(f"[shipping-check] FAILED build: {', '.join(list_failed_build)}", flush=True)
             for preset in list_failed_build:
+                output.problem(Problem(f"{preset} 구성 · 빌드 실패", fix=f"cmake --build --preset {preset}"))
                 _report_cook_log(project_root, preset)
             return ExitCode.FAILURE
 
     # `--skip-build`(build 단계가 지은 산출물)에서도 본다.
     all_passed = all([validate_build_folders(project_root, preset) for preset in dict.fromkeys(preset for _, preset in list_run)])
     for result in [*validate_shipping_images(project_root), validate_redirect_tables(project_root), _validate_no_libraries(project_root)]:
-        print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
+        _report_result(result)
         all_passed = all_passed and result.passed
     list_failed_preset: list[str] = []
     for run, preset in list_run:
         result = evaluate_result(run(project_root))
-        print(f"[shipping-check] {result.name}: {result.label} - {result.reason} ({result.log_path})", flush=True)
+        _report_result(result)
         if result.skipped:
             continue
         report_log_lines(result)
@@ -980,11 +989,10 @@ def evaluate_scenario(report: RunReport) -> list[str]:
     return list_failure
 
 
-def _print_result(game: str, list_failure: list[str], out_dir: Path) -> int:
+def _report_failures(game: str, list_failure: list[str], out_dir: Path) -> int:
     for failure in list_failure:
-        print(f"[web-package-check] {failure}")
-    status = "FAILED" if list_failure else "PASSED"
-    print(f"[web-package-check] {status} {game} — logs in {out_dir}")
+        output.problem(Problem(failure, code=game))
+    output.add_summary(f"로그 {out_dir}")
     return ExitCode.FAILURE if list_failure else ExitCode.PASSED
 
 
@@ -992,7 +1000,7 @@ def _run_until_adapter(browser: str, profile: Path, url: str, headed: bool, time
     """한 번 띄우고, 헤드리스에서 어댑터를 못 받는 기계면 창을 띄워 다시 돕니다. 실제로 쓴 방식(창을 띄웠나)도 돌려줍니다."""
     report = _run_browser(browser, profile, url, headed, timeout_seconds)
     if headed is False and report.gpu == "yes" and report.adapter == "no":
-        print("[web-package-check] headless WebGPU gave no adapter on this machine - running again with a browser window")
+        output.step("이 기계는 헤드리스에서 WebGPU 어댑터를 받지 못한다 — 브라우저 창을 띄워 다시 돈다")
         headed = True
         report = _run_browser(browser, profile, url, headed, timeout_seconds)
     return report, headed
@@ -1014,12 +1022,10 @@ class WebCheckCommand(Command):
             # 시나리오는 개발 빌드(자동화 실행기가 있다)로 돌린다 — 자동화 전용 팩(dev)의 시나리오 · 맵을 함께 담는다.
             make_web_package(GAME_NAME, build_dir, build_dir / "Bin" / PACK_FOLDER_NAME, folder, project_root, include_automation=bool(args.scenario))
         elif (folder / "App.wasm").is_file() is False:
-            print(f"[web-package-check] FAILED {folder} has no package - run without --skip-package")
-            return ExitCode.USAGE_ERROR
+            raise CommandError(f"{folder} 에 묶음이 없다 — --skip-package 없이 돌린다")
         browser = _find_browser()
         if browser is None:
-            print("[web-package-check] FAILED Chrome or Edge not found (BROWSER_CANDIDATES)")
-            return ExitCode.USAGE_ERROR
+            raise CommandError("Chrome 이나 Edge 를 찾지 못했다(BROWSER_CANDIDATES)")
 
         token = secrets.token_hex(8)
         if args.scenario:
@@ -1041,7 +1047,7 @@ class WebCheckCommand(Command):
                 server.shutdown()
                 server.server_close()
             (out_dir / "scenario.log").write_text("\n".join(report.list_line) + "\n", encoding="utf-8", newline="\n")
-            return _print_result(GAME_NAME, evaluate_scenario(report), out_dir)
+            return _report_failures(GAME_NAME, evaluate_scenario(report), out_dir)
         try:
             with tempfile.TemporaryDirectory(prefix="swwebcheck-") as profile:
                 timeout_seconds = LOAD_ALLOWANCE_SECONDS
@@ -1064,4 +1070,4 @@ class WebCheckCommand(Command):
         if second.probe != f"read {token}":
             list_failure.append(f"run2: IDBFS did not keep the marker across sessions ({second.probe or 'no report'})")
 
-        return _print_result(GAME_NAME, list_failure, out_dir)
+        return _report_failures(GAME_NAME, list_failure, out_dir)

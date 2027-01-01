@@ -32,6 +32,7 @@ from pathlib import Path
 import re
 from typing import Callable, Iterable, Sequence
 
+from common.command_output import Problem, Severity, output, read_log_problems
 from common.project_paths import EDITOR_FOLDER, SOURCE_ROOT, TEST_ROOT, UNIT_TEST_ROOT
 from common.script_command import Command, CommandError, ScriptContext
 from common.run_process import ExitCode, ProcessResult, run_process
@@ -133,16 +134,16 @@ class NextDoneCommand(Command):
         list_remaining, list_warning = find_remaining([message for _, message in commits], base_text, head_text)
         list_remaining = keep_written_lines(list_remaining, commits, lambda sha: _read_next_text(root, sha))
         for warning in list_warning:
-            print(f"[check-next-done] 알림: {warning}")
+            output.problem(Problem(f"알림: {warning}", severity=Severity.WARNING))
         if args.fix and list_remaining:
             path = root / NEXT_DOCUMENT
             path.write_text(remove_lines(head_text, list_remaining), encoding="utf-8", newline="")
             for line in list_remaining:
-                print(f"[check-next-done] 지움: {line}")
-            print(f"[check-next-done] {NEXT_DOCUMENT} 에서 {len(list_remaining)} 줄을 지웠다 — 커밋한다")
+                output.detail(f"[check-next-done] 지움: {line}")
+            output.add_summary(f"{NEXT_DOCUMENT} 에서 {len(list_remaining)} 줄을 지웠다 — 커밋한다")
             return ExitCode.PASSED
         for line in list_remaining:
-            print(f"[check-next-done] 끝났다고 적힌 줄이 {NEXT_DOCUMENT} 에 그대로다 — 지우거나 남은 몫으로 고친다: {line}")
+            output.problem(Problem(f"끝났다고 적힌 줄이 그대로다: {line}", str(NEXT_DOCUMENT), fix="지우거나 남은 몫으로 고친다"))
         return ExitCode.FAILURE if list_remaining else ExitCode.PASSED
 
 
@@ -184,8 +185,12 @@ def evaluate_run(run: ProcessResult, list_accepted: Sequence[str], seconds: floa
     return None if any(word in line for word in list_accepted) else line
 
 
-def _report_failures(stdout: str) -> None:
-    print("\n".join(line for line in stdout.splitlines() if "FAILED" in line or "error:" in line)[:2000])
+def _report_failures(suite: str, reason: str, stdout: str) -> None:
+    """진 테스트 묶음 하나 — 테스트 실행기가 낸 소스 자리(코드가 케이스 이름인 오류 줄), 없으면 까닭."""
+    list_found = [problem for line in stdout.splitlines() if (problem := Problem.parse(line)) is not None and problem.severity == Severity.ERROR and problem.code]
+    for problem in list_found or [Problem(f"{suite}: {reason}")]:
+        output.problem(problem)
+    output.detail("\n".join(line for line in stdout.splitlines() if "FAILED" in line))
 
 
 def _remove_merged_worktree(root: Path, branch: str) -> None:
@@ -199,10 +204,10 @@ def _remove_merged_worktree(root: Path, branch: str) -> None:
     if path is not None:
         removed = run_git(["worktree", "remove", path], cwd=root)   # 커밋 안 한 변경이 있으면 지지 않고 알린다
         if not removed.succeeded:
-            print(f"[{branch}] 워크트리를 지우지 못했다(커밋 안 한 변경?) — {path}: {removed.stderr.strip()}")
+            output.problem(Problem(f"[{branch}] 워크트리를 지우지 못했다(커밋 안 한 변경?) — {path}: {removed.stderr.strip()}", severity=Severity.WARNING))
             return
     deleted = run_git(["branch", "-d", branch], cwd=root)
-    print(f"[{branch}] 워크트리 · 브랜치 정리" + ("" if deleted.succeeded else f" — 브랜치는 남김: {deleted.stderr.strip()}"))
+    output.step(f"[{branch}] 워크트리 · 브랜치 정리" + ("" if deleted.succeeded else f" — 브랜치는 남김: {deleted.stderr.strip()}"))
 
 
 class MergeBranchCommand(Command):
@@ -219,7 +224,7 @@ class MergeBranchCommand(Command):
         # 묶음 검증과 같은 잠금이다 — 겹치면 검증 중인 폴더의 HEAD 를 옮기고 빌드 폴더를 다툰다.
         lock = hold_verify_lock(context.root / VERIFY_FOLDER / "lock")
         if lock is False:
-            print(f"묶음 검증이 이 작업 폴더에서 돌고 있다({VERIFY_FOLDER.as_posix()}/lock) — 그것이 끝난 뒤 합친다")
+            output.problem(Problem(f"묶음 검증이 이 작업 폴더에서 돌고 있다({VERIFY_FOLDER.as_posix()}/lock)", fix="그것이 끝난 뒤 합친다"))
             return ExitCode.USAGE_ERROR
         with lock:
             return self._merge_refs(context.root, args)
@@ -231,7 +236,7 @@ class MergeBranchCommand(Command):
         from verify.preflight import stop_interruptible_stages
         list_stuck = stop_interruptible_stages(root)   # 주기 검증이 Bin 의 실행 파일을 쥐고 있으면 아래 빌드의 링크가 막힌다
         if list_stuck:
-            print(f"떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")
+            output.problem(Problem(f"떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다(build/Verify/*.lock)", fix="그 프로세스를 확인한 뒤 돌린다"))
             return ExitCode.FAILURE
         for ref in args.refs:
             if ref == "@last" or ref.startswith("@since:"):
@@ -240,48 +245,50 @@ class MergeBranchCommand(Command):
                 before = run_git_or_raise(["rev-parse", "HEAD"], cwd=root).strip()
                 merge = run_git(["merge", "--no-edit", ref], cwd=root)
                 if not merge.succeeded:
-                    print(f"[{ref}] 병합 멈춤 — 충돌을 풀어 커밋한 뒤 `merge-branch @last` 로 잇는다:")
-                    print("\n".join(line for line in (merge.stdout + merge.stderr).splitlines() if "CONFLICT" in line or "error" in line.lower()))
+                    list_conflict = [line for line in (merge.stdout + merge.stderr).splitlines() if "CONFLICT" in line or "error" in line.lower()]
+                    output.problem(Problem("\n".join([f"[{ref}] 병합 멈춤", *list_conflict]), fix="충돌을 풀어 커밋한 뒤 `merge-branch @last` 로 잇는다"))
                     return ExitCode.FAILURE
             # `-z` 정본(list_changed_files) — 빈칸으로 가르면 빈칸 · 인용(core.quotePath 의 비 ASCII 경로) 든 경로가 깨진다
             list_changed = list_changed_files(root, before, "HEAD")
             # 병합마다 새로 짓는다(앞 병합이 포함을 바꿨다). 캐시는 시각 · 크기가 바뀐 파일만 다시 읽는다
             selection, editor = select_suite_list(list_changed, root, make_include_index(root, find_include_index_cache(root)))
-            print(f"[{ref}] 바뀐 파일 {len(list_changed)} · 테스트 묶음: {selection.describe()}", flush=True)
+            output.step(f"[{ref}] 바뀐 파일 {len(list_changed)} · 테스트 묶음: {selection.describe()}")
             if any(name.startswith(BUILD_INPUT_PREFIXES) or name.endswith("CMakeLists.txt") for name in list_changed):
-                build = run_process(["cmake", "--build", "--preset", "Ninja-Release", "-j", str(args.jobs)], cwd=root, capture=False, log=log_path)
+                build = run_process(["cmake", "--build", "--preset", "Ninja-Release", "-j", str(args.jobs)], cwd=root, log=log_path)
                 if not build.succeeded:
-                    print(f"[{ref}] 빌드 실패 — {log_path}")
+                    list_error = [problem for problem in read_log_problems(log_path) if problem.severity == Severity.ERROR]
+                    for problem in list_error or [Problem(f"[{ref}] 빌드 실패", log_path.as_posix())]:
+                        output.problem(problem)
                     return ExitCode.FAILURE
-                print(f"[{ref}] 빌드 통과", flush=True)
+                output.step(f"[{ref}] 빌드 통과")
                 # 기동 확인의 주 창과 아래 테스트는 구운 셰이더만 쓴다 — 갈래가 셰이더를 바꿨으면 굽기 전에는 출력 패스의 PSO 를 만들지 못해 멈춘다. 캐시가 차 있으면 20 초 안이다.
                 warm_log_path = log_path.with_name("merge-branch.shaderwarm.log")   # 빌드 로그(경고)를 덮지 않게 따로
-                if not run_process([app, *make_shader_warm_arguments()], cwd=root, capture=False, log=warm_log_path).succeeded:
-                    print(f"[{ref}] 셰이더 굽기 실패 — {warm_log_path}")
+                if not run_process([app, *make_shader_warm_arguments()], cwd=root, log=warm_log_path).succeeded:
+                    output.problem(Problem(f"[{ref}] 셰이더 굽기 실패", warm_log_path.as_posix()))
                     return ExitCode.FAILURE
                 from verify.shipping_check import run_startup_check   # 기동 확인만 쓰는 모듈(팩 읽기 · 배포 프리셋)을 빌드가 없는 병합이 import 하지 않게
                 if run_startup_check(root) != ExitCode.PASSED:
-                    print(f"[{ref}] App 기동 확인 실패 — 테스트를 돌리지 않는다", flush=True)
+                    output.problem(Problem(f"[{ref}] App 기동 확인 실패 — 테스트를 돌리지 않는다"))
                     return ExitCode.FAILURE
             failed = 0
             seconds = read_script_time_limit("_mergeBranchRunSeconds")
-            for suite in selection.list_run():
-                print(f"  {suite} ...", flush=True)   # 로그를 파일로 돌려도 멈춘 묶음이 보이게 바로 내린다
+            list_suite = selection.list_run()
+            for index, suite in enumerate(list_suite, 1):
+                output.progress(index, len(list_suite), f"{suite} …")   # 멈춘 묶음이 로그에서도 보인다
                 run = run_process([app, flag("test", "--"), option("test-filter", f"{suite}.*", "--"), flag("unattended")], cwd=app.parent, timeout_seconds=seconds)
                 problem = evaluate_run(run, ("PASSED", "NO_TESTS"), seconds)
                 if problem is not None:
                     failed += 1
-                    print(f"  {suite}: {problem}", flush=True)
-                    _report_failures(run.stdout)
+                    _report_failures(suite, problem, run.stdout)
             if editor:
-                print("  editor ...", flush=True)
+                output.progress(1, 1, "editor …")
                 run = run_process([app, flag("test-editor", "--"), flag("unattended")], cwd=app.parent, timeout_seconds=seconds)
                 problem = evaluate_run(run, ("PASSED",), seconds)
-                print(f"  editor: {problem or _read_result_line(run.stdout)}", flush=True)
+                output.detail(f"  editor: {problem or _read_result_line(run.stdout)}")
                 if problem is not None:
                     failed += 1
-                    _report_failures(run.stdout)
-            print(f"[{ref}] 진 테스트 묶음 {failed}", flush=True)
+                    _report_failures("editor", problem, run.stdout)
+            output.step(f"[{ref}] 진 테스트 묶음 {failed}")
             if failed:
                 return ExitCode.FAILURE
             if not ref.startswith("@"):

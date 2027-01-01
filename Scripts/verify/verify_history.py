@@ -42,13 +42,14 @@ import datetime
 import sys
 from pathlib import Path
 
+from common.command_output import Problem, output  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 from common.project_constants import PUSHED_BASE  # noqa: E402
 from verify.changed_tests import run_changed  # noqa: E402
 from verify.verify_record import DEFAULT_DATABASE, RUN_TYPES, STAGE_RESULTS, compute_costs, compute_stats, decide_flaky, find_flaky, format_costs, ingest, open_database, read_marker_time, read_quarantine, read_reports, read_scenario_renames, record_stage  # noqa: E402
 from common.verify_config import read_verify_number  # noqa: E402
-from verify.verify_record import clear_stage, run_failures, run_pre_push, run_skip, write_failed_tests, write_ok, write_stage  # noqa: E402
+from verify.verify_record import QUARANTINE_TABLE, clear_stage, run_failures, run_pre_push, run_skip, write_failed_tests, write_ok, write_stage  # noqa: E402
 
 
 class VerifyHistoryCommand(Command):
@@ -118,29 +119,30 @@ class VerifyHistoryCommand(Command):
             list_report = read_reports(args.roots)
             since_unix_ms = int(read_marker_time(args.since) * 1000) if args.since is not None else None
             added = ingest(connection, list_report, args.commit, args.type, since_unix_ms)
-            print(f"[TestHistory] {added} 보고를 더했다")
+            output.add_summary(f"{added} 보고를 더했다")
             return ExitCode.PASSED
         if args.command == "flaky":
             commit_window = int(read_verify_number("_flakyCommitWindow", project_root))
             list_entry, list_problem = read_quarantine(project_root, datetime.date.today())
             if list_problem:
-                print("\n".join(f"  - {problem}" for problem in list_problem))
+                for problem in list_problem:
+                    output.problem(Problem(problem, QUARANTINE_TABLE))
                 return ExitCode.FAILURE
             list_flaky, group_count = find_flaky(connection, commit_window, {entry.test for entry in list_entry})
             for name, backend, sha in list_flaky[:40]:
-                print(f"  흔들림: {name} [{backend}] {sha[:10]}")
+                output.data(f"  흔들림: {name} [{backend}] {sha[:10]}")
             passed, final = decide_flaky(list_flaky, group_count, read_verify_number("_flakyRateLimit", project_root), commit_window)
-            print(final)
+            output.result(final)
             return ExitCode.PASSED if passed else ExitCode.FAILURE
         if args.command == "stage":
             record_stage(connection, args.name, args.commit, args.result, args.seconds, int(datetime.datetime.now().timestamp() * 1000))
             return ExitCode.PASSED
         if args.command == "cost":
-            print("\n".join(format_costs(compute_costs(connection, args.commits, read_scenario_renames(project_root)), args.top)))
+            output.data("\n".join(format_costs(compute_costs(connection, args.commits, read_scenario_renames(project_root)), args.top)))
             return ExitCode.PASSED
         for stats in compute_stats(connection, args.min_runs, read_scenario_renames(project_root))[: args.top]:
             trend = stats.get_trend()
-            print(f"  {stats.name} [{stats.backend}] 실행 {stats.runs} · 실패 {stats.failures} · 흔들림 {stats.flakiness:.2f} · p95 {stats.p95_recent:.0f} ms "
+            output.data(f"  {stats.name} [{stats.backend}] 실행 {stats.runs} · 실패 {stats.failures} · 흔들림 {stats.flakiness:.2f} · p95 {stats.p95_recent:.0f} ms "
                   f"(추세 {'-' if trend is None else f'x{trend:.2f}'})")
         return ExitCode.PASSED
 

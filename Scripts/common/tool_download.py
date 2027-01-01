@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Callable, Iterator
 if TYPE_CHECKING:
     import tarfile
 
+from common.command_output import Problem, Severity, output
 from common.config_file import read_optional_config, require_config
 from common.file_store import file_sha256, lock_shared_file, replace_text_atomically
 from common.host_platform import host_machine, is_windows_host
@@ -189,14 +190,13 @@ def resolve_tools_subdir(subdir_key: str,
 
 def download_url(url: str, dest_path: Path, *, label: str = "Download") -> None:
     """
-    지정된 URL에서 파일을 다운로드하여 대상 경로에 저장하고 진행률(%)을 콘솔에 표시합니다.
+    지정된 URL에서 파일을 다운로드하여 대상 경로에 저장하고 진행률을 보입니다.
 
     서버가 `DOWNLOAD_STALL_TIMEOUT_SECONDS` 동안 답이 없으면 TimeoutError, Content-Length 보다 짧게 끝나면 RuntimeError 다.
     """
     import urllib.request  # 받을 때만 — 모듈 머리에 두면 상수 하나 읽는 스크립트도 http · email 까지 불러온다(45 ms)
     dest_path.parent.mkdir(parents=True, exist_ok=True)
-    print(f"[{label}] Downloading {url}")
-    last_percent = -1
+    output.detail(f"[{label}] Downloading {url}")
     received = 0
 
     # urlretrieve 는 시한을 받지 않는다. https://docs.python.org/3/library/urllib.request.html 의 urlopen(timeout=)
@@ -205,10 +205,7 @@ def download_url(url: str, dest_path: Path, *, label: str = "Download") -> None:
         while chunk := response.read(1024 * 1024):
             out_file.write(chunk)
             received += len(chunk)
-            percent = received * 100 // total if total else 0
-            if total and (percent >= last_percent + 5 or percent == 100):
-                last_percent = percent
-                print(f"[{label}]   {percent}% ({received // (1024 * 1024)} / {total // (1024 * 1024)} MiB)")
+            output.progress(received // (1024 * 1024), total // (1024 * 1024), f"{label} 내려받기(MiB)")
     if received < total:   # read(n) 은 중간에 끊긴 응답을 예외 없이 끝낸다
         raise RuntimeError(f"[{label}] download of {url} ended at {received} of {total} bytes")
 
@@ -332,7 +329,7 @@ def ensure_cached_download(url: str,
     """
     expected = require_sha256(sha256, label)
     if dest_path.is_file() and file_sha256(dest_path) == expected:
-        print(f"[{label}] Reusing cached: {dest_path}")
+        output.detail(f"[{label}] Reusing cached: {dest_path}")
         return dest_path
 
     download_url(url, dest_path, label=label)
@@ -410,7 +407,7 @@ def install_python_packages() -> Path:
         if folder.exists():
             shutil.rmtree(folder)
         staging.rename(folder)
-    print(f"[Numpy] Installed {folder}")
+    output.detail(f"[Numpy] Installed {folder}")
     return folder
 
 
@@ -507,10 +504,10 @@ def _install_clang_format_from_wheel(wheel: Path, dest_bin: Path) -> bool:
                     shutil.copyfileobj(source, out_file)
                 if not is_windows_host():
                     out_path.chmod(out_path.stat().st_mode | 0o111)
-                print(f"[ClangFormat] Installed {out_path}", file=sys.stderr)
+                output.detail(f"[ClangFormat] Installed {out_path}")
                 return True
     except (OSError, zipfile.BadZipFile) as error:
-        sys.stderr.write(f"[ClangFormat] clang-format 휠을 열 수 없습니다: {error}\n")
+        output.problem(Problem(f"clang-format 휠을 열 수 없습니다: {error}", severity=Severity.WARNING))
     return False
 
 
@@ -533,7 +530,7 @@ def ensure_clang_format(llvm_path: str = "", *, allow_download: bool = True) -> 
         if _install_clang_format_from_wheel(_download_clang_format_wheel(version), dest_bin):
             if found := _find_clang_format_path(llvm_path):
                 return found
-            sys.stderr.write(f"[ClangFormat] 설치한 clang-format 이 {version} 이 아닙니다.\n")
+            output.problem(Problem(f"설치한 clang-format 이 {version} 이 아닙니다.", severity=Severity.WARNING))
 
     raise RuntimeError(f"[ClangFormat] 고정 버전 clang-format {version} 을 찾지도 설치하지도 못했습니다 "
                        f"(위 줄이 이유다) — 'py -3 -m Scripts setup' 으로 설치하십시오")

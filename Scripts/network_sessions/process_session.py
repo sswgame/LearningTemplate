@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
+from common.command_output import Problem, output
 from common import app_run
 from common.app_run import PASSED_RESULTS, SERVER_ON_SHARED_HOST_LOG_IDS, count_id, free_port, problem_lines, read_log, read_stage_runs
 from common.host_platform import executable_name
@@ -178,7 +179,7 @@ class FrameBarrier:
 
     def _add_problem(self, text: str) -> None:
         self.problems.append(f"frame barrier: {text}")
-        print(self.problems[-1])
+        output.detail(self.problems[-1])
 
     def _accept(self) -> None:
         while True:
@@ -484,7 +485,7 @@ class RESPCacheServer(socketserver.ThreadingTCPServer):
 # - 기다리기: 로그에 그 id 의 줄이 나오거나 프로세스가 끝날 때까지, 시간 제한과 함께(`ChildProcess.wait_for_log` — 글 정규식으로 기다리는 길은 없다).
 # - 포트: 포트는 `common/app_run.free_port` 로 받는다 — 고정 포트는 나란히 도는 실행 · 사람의 서버와 겹친다.
 # - 멈추기: 표준 입력 `quit` 로 정상 종료를 청하고, 시간을 넘기면 죽인다. 묶음을 나갈 때 남은 프로세스는 모두 멈춘다(`with` 블록).
-# - 판정 출력: `[태그] FAIL: …` · 로그 경로 · OK 한 줄 · 종료 코드(`report`). 로그 줄 읽기(id · 수준 · JSON 본문)는 `common/app_run.py`.
+# - 판정 출력: 문제 줄(코드가 태그) · 로그 경로 · 끝 요약 · 종료 코드(`report`). 로그 줄 읽기(id · 수준 · JSON 본문)는 `common/app_run.py`.
 # ------------------------------------------------------------------------------
 NET_LISTENING_ID = "NetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
 DEFAULT_PRESET = RELEASE_PRESET  # 손으로 부를 때의 build/<프리셋>/Bin (ctest 는 제 빌드 폴더를 준다 — Test/Integration/Network)
@@ -633,7 +634,7 @@ class ChildProcess:
                 return False
         if self.process.poll() is not None:
             return True   # 마감이 지나 남은 시간이 0 이어도 이미 끝난 프로세스는 끝난 것이다
-        print(f"{self.name}: {timeout_seconds:g} 초 시한 또는 묶음 마감에 닿아 프로세스 트리를 끝낸다 (log: {self.log})")
+        output.detail(f"{self.name}: {timeout_seconds:g} 초 시한 또는 묶음 마감에 닿아 프로세스 트리를 끝낸다 (log: {self.log})")
         self.stop_requested = True
         kill_process_tree(self.process)   # 세션 자식이 띄운 자손도 남기지 않는다
         self.process.wait()
@@ -698,7 +699,7 @@ class MultiProcessSession:
         list_path = [self.bin_dir / executable_name(stem) for stem in stems]
         for path in list_path:
             if not path.exists():
-                print(f"[{self.tag}] FAIL: {path} does not exist - build the '{self.preset}' preset first")
+                output.problem(Problem(f"{path} does not exist - build the '{self.preset}' preset first", code=self.tag))
                 return None
         return list_path
 
@@ -770,7 +771,7 @@ class MultiProcessSession:
         list_argument = [str(part) for part in launch.command]
         if self.barrier is not None:
             list_argument += app_run.variables({"gv_frameBarrierAddress": self.barrier.address, "gv_frameBarrierName": name, "gv_frameBarrierUnixTime": barrier_unix_time})
-        print(f"[{self.tag}] {name}: {' '.join(list_argument)}")
+        output.detail(f"[{self.tag}] {name}: {' '.join(list_argument)}")
         log = self.out_dir / f"{name}.log"
         log_file = log.open("wb")
         self._list_log_file.append(log_file)
@@ -812,7 +813,7 @@ class MultiProcessSession:
         return server, client
 
     def fail(self, message: str) -> int:
-        print(f"[{self.tag}] FAIL: {message}")
+        output.problem(Problem(message, code=self.tag))
         return int(ExitCode.FAILURE)
 
 
@@ -845,12 +846,12 @@ def finish_session(tag: str, list_server: Sequence[ChildProcess], list_client: S
 
 
 def report(tag: str, problems: Sequence[str], logs: Sequence[Path], ok_message: str) -> int:
-    """판정을 찍고 종료 코드를 돌려준다 — 문제마다 FAIL 한 줄, 로그 경로, 문제가 없으면 OK 한 줄."""
+    """판정을 찍고 종료 코드를 돌려준다 — 문제마다 한 줄, 로그 경로, 문제가 없으면 끝 요약에 @p ok_message."""
     for problem in problems:
-        print(f"[{tag}] FAIL: {problem}")
+        output.problem(Problem(problem, code=tag))
     if logs:
-        print(f"[{tag}] logs: {' '.join(str(log) for log in logs)}")
+        output.detail(f"[{tag}] logs: {' '.join(str(log) for log in logs)}")
     if problems:
         return int(ExitCode.FAILURE)
-    print(f"[{tag}] OK: {ok_message}")
+    output.add_summary(ok_message)
     return int(ExitCode.PASSED)

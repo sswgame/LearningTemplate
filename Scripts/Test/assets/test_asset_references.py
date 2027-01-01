@@ -24,6 +24,7 @@ from common.content_layout import GOLDEN_ROOT  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 from assets.asset_guid import (RULES_PATH, evaluate_identities, find_staged_asset_guid_problems, load_rules, make_extracted_source_guid, make_meta_text,
                                make_redirect_table_id, parse_meta, read_source_bytes)  # noqa: E402
@@ -519,7 +520,7 @@ class ImportAssetsTest(unittest.TestCase):
             def answer(_question: str) -> bool:
                 raise AssertionError("터미널이 아니면 묻지 않는다")
 
-            self.assertEqual(import_with_question(run_import, False, [Path(folder)], answer), ExitCode.FAILURE)
+            self.assertRaises(CommandError, import_with_question, run_import, False, [Path(folder)], answer)
             self.assertEqual(len(list_call), 1)
             self.assertTrue(target.is_file())
 
@@ -541,7 +542,7 @@ class ImportAssetsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "hand.out"
             target.write_text("hand", encoding="utf-8")
-            self.assertEqual(import_with_question(lambda: (ExitCode.FAILURE, [str(target)]), True, [Path(folder)], lambda _question: False), ExitCode.FAILURE)
+            self.assertRaises(CommandError, import_with_question, lambda: (ExitCode.FAILURE, [str(target)]), True, [Path(folder)], lambda _question: False)
             self.assertTrue(target.is_file())
 
     def test_targets_outside_the_content_root_are_never_removed(self) -> None:
@@ -560,7 +561,7 @@ class ImportAssetsTest(unittest.TestCase):
 
             for list_target in ([str(inside), escaped], [str(outside)], [str(root)], [str(root / "sub")]):
                 with self.subTest(list_target=list_target):
-                    self.assertEqual(import_with_question(lambda: (ExitCode.FAILURE, list_target), True, [root], answer), ExitCode.FAILURE)
+                    self.assertRaises(CommandError, import_with_question, lambda: (ExitCode.FAILURE, list_target), True, [root], answer)
                     self.assertTrue(inside.is_file() and outside.is_file())
 
 

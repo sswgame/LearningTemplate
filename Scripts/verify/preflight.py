@@ -127,7 +127,7 @@ def report_last_background(shell: StageContext) -> None:
         write(f"[{stage.name}] 지난 결과: {last or f'없음({stage.log})'}")
         # 버린 결과(STALE)의 진 줄은 두 커밋이 섞인 트리의 것이라 찍지 않는다 — 이번 실행이 그 단계를 다시 띄운다.
         for line in () if stage.is_stale(last) else stage.list_failed_lines(shell.root):
-            shell.write_line(f"[{stage.name}] {line}")
+            write(f"[{stage.name}] {line}")
 
 
 class PreflightCommand(Command):

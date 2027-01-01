@@ -22,7 +22,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common import command_output, script_command  # noqa: E402
-from common.command_output import COLON_PATTERN, MAX_SHOWN_LENGTH, MAX_SHOWN_PROBLEMS, OUTPUT_VARIABLE, PAREN_PATTERN, CommandOutput, Problem, Severity  # noqa: E402
+from common.command_output import COLON_PATTERN, MAX_SHOWN_LENGTH, MAX_SHOWN_PROBLEMS, OUTPUT_VARIABLE, PAREN_PATTERN, CommandOutput, Problem, Severity, read_log_problems  # noqa: E402
 from common.config_file import require_config  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
@@ -224,6 +224,21 @@ class CommandOutputTest(CommandOutputFixture):
         self.assertEqual(f"{prefix}build/Logs/sample.log:4: error: {Path(sys.executable).name} 종료 코드 3: FAILED: obj", list_line[1])
         self.assertEqual("FAILED: obj", self.read_log().splitlines()[3])
         self.assertIn("잡담", self.read_log())
+
+    def test_run_child_shows_build_progress_and_app_errors(self) -> None:
+        app_line = "[2027-01-01 00:00:00.000] [Engine] [Error] - [id:Cook.Bad] a.hlsl 을 굽지 못했다"
+        with self.run_command(is_terminal=True, succeeded=False) as screen:
+            self.output.run_child([sys.executable, "-X", "utf8", "-c", f"print('[1/2] Building a'); print({app_line!r}); print({app_line!r}); raise SystemExit(1)"])
+        self.assertIn("[1/2] Building a", screen.getvalue(), "빌드의 단계 줄은 진행률이다")
+        list_error = [line for line in screen.getvalue().splitlines() if ": error: " in line]
+        self.assertEqual(1, len(list_error), "같은 오류는 한 번만")
+        self.assertTrue(list_error[0].endswith("build/Logs/sample.log:2: error: [id:Cook.Bad] a.hlsl 을 굽지 못했다"), list_error)
+
+    def test_problems_are_read_back_from_a_log(self) -> None:
+        log = self.root / "a.log"
+        log.write_text("a.h(3,4): warning: 글 [-Wx]\n잡담\na.h(3,4): warning: 글 [-Wx]\nb.json:2: error: 글 [규칙]\n  고치기: 명령\n", encoding="utf-8")
+        self.assertEqual([Problem("글", "a.h", 3, 4, Severity.WARNING, "-Wx"), Problem("글", "b.json", 2, code="규칙", fix="명령")], read_log_problems(log))
+        self.assertEqual([], read_log_problems(self.root / "없다.log"))
 
 
 class CommandMainTest(CommandOutputFixture):

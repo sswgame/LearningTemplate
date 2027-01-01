@@ -34,11 +34,9 @@ setup · setup-dzn → 새니타이저 · 퍼저 → 체인 실행과 부모 보
 from __future__ import annotations
 
 import argparse
-import contextlib
 import dataclasses
 import filecmp
 import hashlib
-import io
 import json
 import os
 import pathlib
@@ -52,6 +50,7 @@ import tempfile
 import time
 from typing import Any, Callable, Sequence
 
+from common.command_output import OUTPUT_VARIABLE, Problem, Severity, format_duration, output, read_log_problems
 from common.key_tables import ReportKey, ReportType, read_test_report, read_script_time_limit
 from common.host_platform import is_windows_host
 from common.project_paths import get_project_root
@@ -65,7 +64,7 @@ from common.tool_download import DOWNLOAD_STALL_TIMEOUT_SECONDS
 from common.app_run import PASSED_RESULTS, read_last_result_line, LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LINUX_STAGE
 from common.project_constants import DIR_AUTOMATION, LINUX_RELEASE_SERVER_PRESET
 from verify import verify_record, scenario_bisect
-from common.script_command import Command, ScriptContext, run_cmake, to_wsl_path
+from common.script_command import Command, CommandError, ScriptContext, run_cmake, to_wsl_path
 
 
 # ------------------------------------------------------------------------------
@@ -139,6 +138,9 @@ def record_failures(list_failure: list[VerifyFailure]) -> None:
     """
     source = pathlib.Path(os.environ.get(GIT_SOURCE_ENV) or REPO / '.git')
     append_failures(source.parent if source.name == '.git' else REPO, list_failure)
+    for failure in list_failure:
+        for problem in failure.find_problems(REPO):   # 클론의 소스는 이 작업 폴더의 같은 파일을 가리킨다
+            output.problem(problem._replace(path=problem.path.removeprefix(f'{CLONE}/')))
 
 
 def _record_failure(run: LinuxRun, item: str, category: str, reason: str, log: str = '', rerun: str = '') -> None:
@@ -147,6 +149,11 @@ def _record_failure(run: LinuxRun, item: str, category: str, reason: str, log: s
 
 def _read_log(path: str) -> str:
     return pathlib.Path(path).read_text(encoding='utf-8', errors='replace') if pathlib.Path(path).exists() else ''
+
+
+def _find_build_error(log: str) -> str:
+    """실패 요약에 적을 빌드의 첫 오류 줄."""
+    return next((line for line in _read_log(log).splitlines() if 'error:' in line or 'FAILED:' in line), '빌드가 졌다')
 
 
 def record_unit_failures(run: LinuxRun, title: str, log: str, rerun_case: str) -> None:
@@ -182,14 +189,14 @@ def make_shell_line(command: str) -> str:
 
 
 def _finish_with_result_line(run: LinuxRun, failure: str, action: Callable[[LinuxRun, list[str]], tuple[int, str]], arguments: list[str]) -> int:
-    """끝 줄이 있는 명령을 돌린다 — action 은 (종료 코드, 끝 줄)을 돌려주므로 끝 줄 없이 지는 길이 없다. 예외(클론 동기화 실패 · sys.exit)로 끝나면 failure 를 찍는다."""
+    """끝 줄이 있는 명령을 돌린다 — action 은 (종료 코드, 끝 줄)을 돌려주므로 끝 줄 없이 지는 길이 없다. 예외(클론 동기화 실패 · sys.exit)로 끝나면 failure 가 끝 줄이다."""
     try:
         code, line = action(run, arguments)
     except BaseException as error:
-        print(failure, flush=True)
+        output.result(failure)
         _record_failure(run, failure, type(error).__name__, str(error) or type(error).__name__)
         raise
-    print(line, flush=True)
+    output.result(line)
     return code
 
 
@@ -276,9 +283,9 @@ def sync_clone() -> WorkingTree:
     if synced.label != source.label:
         raise RuntimeError(f'클론이 작업 폴더와 다르다(작업 폴더 {source.label}, 클론 {synced.label}) - 옮기는 동안 파일을 고쳤거나, 작업 폴더의 git 이 커밋과 다른 바이트를 깨끗하다고 본다. '
                            f'한쪽에만 있는 변경: {sorted(source.changed ^ synced.changed)[:10]}')
-    print('클론:', source.label)
+    output.detail(f'클론: {source.label}')
     if source.changed:
-        print(f'커밋하지 않은 변경 {len(source.changed)} 개를 함께 옮겼다 - 이 결과는 커밋 {source.commit[:10]} 의 통과가 아니고 push 판정에 쓰지 않는다')
+        output.step(f'커밋하지 않은 변경 {len(source.changed)} 개를 함께 옮겼다 - 이 결과는 커밋 {source.commit[:10]} 의 통과가 아니고 push 판정에 쓰지 않는다')
     return source
 
 
@@ -292,7 +299,7 @@ def _back_up_recorded_goldens(clone: pathlib.Path) -> None:
     for path in recorded:
         (folder / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(clone / path, folder / path)
-    print(f'goldens 로 옮기지 않은 기록 골든 {len(recorded)} 개를 {folder} 에 떠 두었다')
+    output.step(f'goldens 로 옮기지 않은 기록 골든 {len(recorded)} 개를 {folder} 에 떠 두었다')
 
 
 def _copy_files(source: WorkingTree, paths: set[str]) -> None:
@@ -339,10 +346,9 @@ def _ensure_vcpkg_manifest(installed_dir: str, jobs: int) -> bool:
     if current == previous:
         return True
     debug_dir = f'{CLONE}/build/Linux-Debug'
-    print(f'vcpkg 매니페스트가 바뀌었다 - {debug_dir} 를 강제 설치로 다시 구성한다(오래 걸릴 수 있다)')
+    output.step(f'vcpkg 매니페스트가 바뀌었다 - {debug_dir} 를 강제 설치로 다시 구성한다(오래 걸릴 수 있다)')
     # 포트 빌드의 동시 작업 수도 같은 상한을 받는다. https://learn.microsoft.com/vcpkg/users/config-environment#vcpkg_max_concurrency
     if run_in_shell(f'VCPKG_MAX_CONCURRENCY={jobs} cmake -S {CLONE} -B {debug_dir} -DSW_VCPKG_FORCE_INSTALL=ON > {debug_dir}.vcpkg.log 2>&1').returncode != 0:
-        print(f'vcpkg 설치 실패 - {debug_dir}.vcpkg.log')
         return False
     run_in_shell(f'echo {current} > {stamp}')
     return True
@@ -378,17 +384,16 @@ def build_clone(run: LinuxRun) -> int:
     # 유니티 빌드는 끈다 - TU 하나씩 지어 빠진 include 를 잡는다(유니티 Release 는 Windows 가 짓는다).
     configure = make_configure_command('Linux-Release', RELEASE, '-DSW_ENABLE_UNITY_BUILD=OFF')
     if run_in_shell(f'cd {CLONE} && {configure} > {RELEASE}.configure.log 2>&1').returncode != 0:
-        print(f'구성 실패 - {RELEASE}.configure.log')
         _record_failure(run, 'Linux-Release configure', 'Build', '구성이 졌다', f'{RELEASE}.configure.log', rerun)
         return 1
     pathlib.Path(BUILT_TREE).unlink(missing_ok=True)  # 지다 만 빌드는 어느 판의 바이너리도 아니다
     built = run_in_shell(f'{make_build_command(RELEASE, run.jobs)} > {RELEASE}.build.log 2>&1').returncode
-    log = pathlib.Path(f'{RELEASE}.build.log').read_text(encoding='utf-8', errors='replace').splitlines()
-    for line in [l for l in log if 'error:' in l or 'FAILED:' in l][:40]:
-        print(line[:240])
-    print('경고', sum('warning:' in l for l in log), '빌드', built)
+    log = f'{RELEASE}.build.log'
+    for problem in read_log_problems(pathlib.Path(log)):
+        if problem.severity == Severity.WARNING:
+            output.problem(problem._replace(path=problem.path.removeprefix(f'{CLONE}/')))
     if built != 0:
-        _record_failure(run, 'Linux-Release build', 'Build', next((l for l in log if 'error:' in l or 'FAILED:' in l), f'ninja exit={built}'), f'{RELEASE}.build.log', rerun)
+        _record_failure(run, 'Linux-Release build', 'Build', _find_build_error(log), log, rerun)
         return built
     pathlib.Path(BUILT_TREE).write_text(tree.label + '\n', encoding='utf-8')
     # 임포트 산출물과 장부(`import.stamp`)는 Content 에 커밋돼 클론에 있다 - 장부가 바이트 해시라 다시 임포트하지 않고 대조만 한다(Linux 임포트는 느리다).
@@ -401,7 +406,6 @@ def _warm_shaders(run: LinuxRun) -> int:
     log = f'{VERIFY_LOGS}/lt.shaderwarm.log'
     command = ' '.join(['./Bin/App', *app_run.make_shader_warm_arguments()])
     code = run_in_shell(f'mkdir -p {VERIFY_LOGS} && cd {RELEASE} && {command} > {log} 2>&1').returncode
-    print('셰이더 굽기', code)
     if code != 0:
         _record_failure(run, 'Linux-Release shader warm', 'Exit', next((line for line in _read_log(log).splitlines() if '[Error]' in line), f'exit={code}'), log, run.make_command('build'))
     return code
@@ -430,13 +434,10 @@ def configure_and_build(run: LinuxRun, preset: str, targets: Sequence[str], tsan
     else:
         configure = make_configure_command(preset, build_dir)
     if run_in_shell(f'cd {CLONE} && {configure} > {build_dir}.configure.log 2>&1').returncode != 0:
-        print(f'구성 실패 - {build_dir}.configure.log')
         _record_failure(run, f'{preset} configure', 'Build', '구성이 졌다', f'{build_dir}.configure.log')
         return 1
     if run_in_shell(f'{make_build_command(build_dir, run.jobs, targets)} > {build_dir}.build.log 2>&1').returncode != 0:
-        print(f'빌드 실패 - {build_dir}.build.log')
-        first = next((line for line in _read_log(f'{build_dir}.build.log').splitlines() if 'error:' in line or 'FAILED:' in line), '빌드가 졌다')
-        _record_failure(run, f'{preset} build', 'Build', first, f'{build_dir}.build.log')
+        _record_failure(run, f'{preset} build', 'Build', _find_build_error(f'{build_dir}.build.log'), f'{build_dir}.build.log')
         return 1
     return 0
 
@@ -566,7 +567,8 @@ def _stop_runs() -> int:
         if wait_until(lambda: not _find_run_processes(), read_script_time_limit('_linuxStopSeconds')):
             break
     left = _find_run_processes()
-    print('남은 프로세스:', left if left else '없음')
+    if left:
+        output.problem(Problem(f'남은 프로세스: {left}'))
     return 1 if left else 0
 
 
@@ -592,7 +594,7 @@ def _install_dependencies() -> int:
     os.makedirs(f'{HOME}/lt-deps/xvfb', exist_ok=True)
     for package in XVFB_DEBS:
         if run_in_shell(f'cd ~/lt-deps/xvfb && {APT_DOWNLOAD} {package}', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-            print('내려받지 못함:', package)
+            output.problem(Problem(f'내려받지 못함: {package}', severity=Severity.WARNING))
     run_in_shell('cd ~/lt-deps/xvfb && mkdir -p root && for d in *.deb; do dpkg -x "$d" root; done', check=True)
     binary = pathlib.Path(f'{XVFB_ROOT}/usr/bin/Xvfb').read_bytes()
     patched = pathlib.Path(f'{XVFB_ROOT}/usr/bin/Xvfb.p')
@@ -604,7 +606,6 @@ def _install_dependencies() -> int:
     os.makedirs(f'{HOME}/lt-deps/fontdeb', exist_ok=True)
     run_in_shell(f'cd ~/lt-deps/fontdeb && {APT_DOWNLOAD} fonts-liberation fonts-noto-cjk && mkdir -p root && for d in *.deb; do dpkg -x "$d" root; done', check=True, stdout=subprocess.DEVNULL)
     run_in_shell(f'find ~/lt-deps/fontdeb/root \\( -name "LiberationSans-*.ttf" -o -name "NotoSansCJK-Regular.ttc" \\) -exec cp -f {{}} {FONT_DIR}/ \\; && fc-cache -f', check=True)
-    print(sorted(os.listdir(FONT_DIR)))
     return 0
 
 
@@ -613,7 +614,7 @@ def _setup_dzn() -> int:
     os.makedirs(f'{DZN}/deb', exist_ok=True)
     for package in DZN_DEBS:
         if run_in_shell(f'cd {DZN}/deb && {APT_DOWNLOAD} {package}', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-            print('내려받지 못함:', package)
+            output.problem(Problem(f'내려받지 못함: {package}', severity=Severity.WARNING))
     run_in_shell(f'cd {DZN}/deb && mkdir -p {DZN}/root && for d in *.deb; do dpkg -x "$d" {DZN}/root; done', check=True)
     source = f'{DZN}/src/mesa-{DZN_MESA_VERSION}'
     if not pathlib.Path(source).is_dir():
@@ -626,7 +627,7 @@ def _setup_dzn() -> int:
     run_in_shell(f'meson setup --wipe {DZN}/build {source} {DZN_MESON_OPTIONS} -Dprefix={DZN_INSTALL} || meson setup {DZN}/build {source} {DZN_MESON_OPTIONS} -Dprefix={DZN_INSTALL}',
                  env=env, check=True)
     run_in_shell(f'ninja -C {DZN}/build install', env=env, check=True)
-    print('dzn:', DZN_MANIFEST)
+    output.add_summary(f'dzn: {DZN_MANIFEST}')
     return 0
 
 
@@ -693,7 +694,7 @@ def run_fuzz(run: LinuxRun, names: list[str], seconds: int, sync: bool = True) -
         preload = f'$(ls {CLONE}/Tools/LLVM/lib/clang/*/lib/x86_64-unknown-linux-gnu/libclang_rt.asan.so | head -n 1)'
         run_in_shell(f'cd {build_dir}/Bin && LD_PRELOAD={preload} ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 ./Fuzz_{name} -max_total_time={seconds} {corpus} {seeds_root / name} > {log} 2>&1')
         reason = evaluate_fuzz_log(pathlib.Path(log).read_text(encoding='utf-8', errors='replace'))
-        print(f'fuzz {name}: {"ok" if reason is None else reason} - {log}')
+        output.step(f'fuzz {name}: {"ok" if reason is None else reason} - {log}')
         if reason is not None:
             failed.append(name)
             _record_failure(run, f'Fuzz_{name}', 'Fuzz', reason, log, run.make_command('fuzz', name))
@@ -725,29 +726,23 @@ def _find_chain_parent_report(name: str, chain_command: Sequence[str]) -> pathli
     return None if folder is None else folder / verify_record.PARENT_REPORT_NAME
 
 
-def print_chain_failures(parent_path: pathlib.Path | None) -> int:
+def _describe_chain_failures(parent_path: pathlib.Path | None) -> list[str]:
     """
-    부모 보고(JSON) 하나로 진 단계와 까닭(실행기의 판정 값 한 줄)을 내고, 진 단계가 있거나 보고가 없으면 1. 판정은 Windows 와 같은 함수(`read_chain_failures`)다.
+    부모 보고(JSON) 하나의 진 단계와 까닭(실행기의 판정 값 한 줄). 보고가 없으면 그 한 줄이다. 판정은 Windows 와 같은 함수(`read_chain_failures`)다.
     로그 글을 정규식으로 읽으면 문구가 바뀌었을 때 진 단계를 못 세고 통과했다. 그 밖의 경고 · 오류 분류는 로그를 직접 읽는다.
     """
     if parent_path is None or not parent_path.is_file():
-        print('  보고 없음:', parent_path or '체인 보고 폴더를 찾지 못했다')
-        return 1
+        return [f"보고 없음: {parent_path or '체인 보고 폴더를 찾지 못했다'}"]
     failed, list_report = scenario_bisect.read_chain_failures(parent_path)
-    for backend, stage in failed:
-        print(f'  {backend} {stage}: {scenario_bisect.describe_stage_failures(list_report, stage)[:190]}')
-    print('  진 단계', len(failed))
-    return 1 if failed else 0
+    return [f'{backend} {stage}: {scenario_bisect.describe_stage_failures(list_report, stage)}' for backend, stage in failed]
 
 
-def _print_failure_report(name: str, chain_command: Sequence[str]) -> int:
-    """체인 하나의 진 단계를 낸다. 부모 로그가 있으면 끝 줄(SCENARIO_RESULT=)도 찍는다(판정에는 쓰지 않는다)."""
-    parent_log = f'{LOGS}/Scenario.{name}.log'
-    if pathlib.Path(parent_log).exists():
-        result = read_last_result_line(pathlib.Path(parent_log).read_text(encoding='utf-8', errors='replace'))
-        if result:
-            print(' ', result)
-    return print_chain_failures(_find_chain_parent_report(name, chain_command))
+def report_chain_failures(parent_path: pathlib.Path | None) -> int:
+    """진 단계를 문제로 낸다. 하나라도 있으면 1."""
+    list_failure = _describe_chain_failures(parent_path)
+    for line in list_failure:
+        output.problem(Problem(line))
+    return 1 if list_failure else 0
 
 
 def _run_chain(run: LinuxRun, name: str, record: bool, display: int) -> tuple[str, int, str]:
@@ -767,19 +762,18 @@ def _run_chain(run: LinuxRun, name: str, record: bool, display: int) -> tuple[st
         # 출력은 파일로 남긴다 — 행 감시 · 종료 감시는 stderr 에만 까닭을 적는다. 버리면 "exit 12, 보고 없음" 만 남았다(Linux editor.self_tests).
         console_path = f'{VERIFY_LOGS}/lt.chain.{name}.out'
         result = run_process(command, cwd=pathlib.Path(f'{RELEASE}/Bin'), environment=env, log=pathlib.Path(console_path), timeout_seconds=read_script_time_limit('_linuxChainSeconds'))
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            reported = _print_failure_report(name, chain_command)
+        list_reported = _describe_chain_failures(_find_chain_parent_report(name, chain_command))
         tail = ''
         lines = []
         if result.return_code != 0:
             with open(console_path, encoding='utf-8', errors='replace') as console:
                 lines = [line for line in console.read().splitlines() if line.strip()]
-            tail = f'  콘솔 끝 ({console_path}):\n' + ''.join(f'    {line[:240]}\n' for line in lines[-8:])
+            tail = f'\n  콘솔 끝 ({console_path}):\n' + ''.join(f'    {line[:240]}\n' for line in lines[-8:]).rstrip()
         state = ' 시간 초과' if result.timed_out else ''
-        if result.return_code or reported:
+        if result.return_code or list_reported:
             record_failures(collect_chain_failures(run, name, chain_command, f'rc={result.return_code}{state}{f" · {lines[-1]}" if lines else ""}', console_path))
-        return name, result.return_code or reported, f'{name} rc={result.return_code}{state} {int(time.time() - started)}초\n{output.getvalue()}{tail}'
+        result_line = read_last_result_line(_read_log(f'{LOGS}/Scenario.{name}.log')) or '끝 줄 없음'
+        return name, result.return_code or int(bool(list_reported)), f'{name} rc={result.return_code}{state} {format_duration(time.time() - started)} {result_line}{tail}'
 
 
 def collect_chain_failures(run: LinuxRun, name: str, chain_command: Sequence[str], exit_text: str, console_path: str) -> list[VerifyFailure]:
@@ -812,7 +806,10 @@ def run_chains(run: LinuxRun, names: Sequence[str], record: bool) -> list[str]:
     failed = []
     # 표시 번호를 한 줄에 하나씩 받아 Xvfb 가 겹치지 않는다. 표시 번호 = 99 + 작업 순번
     for name, rc, text in map_in_threads(lambda item: _run_chain(run, item[1], record, 99 + item[0]), enumerate(names), PARALLEL_CHAINS):
-        print(text, flush=True)
+        head, _, rest = text.partition('\n')
+        output.step(head)
+        if rest:
+            output.detail(rest)
         if rc:
             failed.append(name)
     return failed
@@ -832,14 +829,11 @@ def _run_in_wsl(gpu: str, jobs: int | None, action: str, arguments: list[str]) -
     common_dir = pathlib.Path(run_git_or_raise(['rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=REPO).strip())
     env[GIT_SOURCE_ENV] = to_wsl_path(common_dir, DISTRO, env)
     # `/p` 는 Windows 경로를 WSL 경로로 바꿔 넘긴다. https://learn.microsoft.com/windows/wsl/filesystems#share-environment-variables-between-windows-and-wsl-with-wslenv
-    env['WSLENV'] = ':'.join(filter(None, (os.environ.get('WSLENV'), GIT_SOURCE_ENV, f'{TREE_ENV}/p')))
+    env['WSLENV'] = ':'.join(filter(None, (os.environ.get('WSLENV'), GIT_SOURCE_ENV, f'{TREE_ENV}/p', OUTPUT_VARIABLE)))
     with tempfile.TemporaryDirectory() as folder:
         env[TREE_ENV] = str(pathlib.Path(folder, 'tree.json'))
         pathlib.Path(env[TREE_ENV]).write_text(json.dumps(dataclasses.asdict(WorkingTree.read(REPO))), encoding='utf-8')
-        result = run_process(['wsl.exe', '-d', DISTRO, '--', 'python3', f'{wsl_repo}/Scripts', 'linux-verify', '--gpu', gpu, *(['--jobs', str(jobs)] if jobs else []), action, *arguments], capture=False, environment=env)
-    if not result.launched:
-        print(result.stderr)
-    return result.return_code
+        return output.relay_child(['wsl.exe', '-d', DISTRO, '--', 'python3', f'{wsl_repo}/Scripts', 'linux-verify', '--gpu', gpu, *(['--jobs', str(jobs)] if jobs else []), action, *arguments], env)
 
 
 def run_stage_set(names: Sequence[str], env: dict[str, str], log_name: str, record: bool = False, extra: Sequence[str] = (), report: pathlib.Path | None = None) -> int:
@@ -871,8 +865,8 @@ def _run_stage_action(run: LinuxRun, arguments: list[str]) -> int:
             # 묶음마다 비운 보고 폴더의 부모 보고(JSON)로 판정한다(체인 · bisect 와 같은 근거).
             report = scenario_bisect.make_run_report_folder(pathlib.Path(RELEASE), index) / 'report.json'
             rc = run_stage_set(stage_set.split(','), env, 'x_stages', record, extra, report)
-            print(f'[{stage_set}] rc={rc}')
-            code = print_chain_failures(report) or rc or code
+            output.step(f'[{stage_set}] rc={rc}')
+            code = report_chain_failures(report) or rc or code
     return code
 
 
@@ -894,7 +888,7 @@ def _bisect(run: LinuxRun, arguments: list[str]) -> int:
             run_dir = scenario_bisect.make_run_report_folder(pathlib.Path(RELEASE), run_counter[0])
             _run_stage_command(app_run.make_stage_run_command(command, prefix + [paths[target_index]], 'vk', report=run_dir / 'report.json', log_file='x_bisect.log'), env, 'x_bisect')
             bad = scenario_bisect.stage_failed_in_reports(verify_record.read_reports([run_dir]), target_name)
-            print(len(prefix), prefix[0] if prefix else '-', '짐' if bad else '통과', flush=True)
+            output.step(f"{len(prefix)} {prefix[0] if prefix else '-'} {'짐' if bad else '통과'}")
             return bad
 
         return scenario_bisect.bisect_stages(paths[:target_index], fails)
@@ -910,11 +904,10 @@ def _retry_failed(run: LinuxRun, arguments: list[str]) -> int:
     log_dir = pathlib.Path(f'{RELEASE}/Testing/Logs')
     folder = scenario_bisect.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/{DIR_AUTOMATION}'), set(names), log_dir / f'Scenario.{pack}.log')
     if folder is None:
-        print(f'{pack} 의 체인 보고가 없다 - chain {pack} 을 먼저 돌린다')
-        return 1
+        raise CommandError(f'{pack} 의 체인 보고가 없다 - chain {pack} 을 먼저 돌린다')
     failed, list_report = scenario_bisect.read_chain_failures(folder / verify_record.PARENT_REPORT_NAME)
     code_change = scenario_bisect.describe_code_change(list_report, pathlib.Path(CLONE))
-    print(f'{pack}: {folder} 에서 진 단계 {len(failed)} 개{f" — 코드가 바뀌었다: {code_change}" if code_change else ""}', flush=True)
+    output.step(f'{pack}: {folder} 에서 진 단계 {len(failed)} 개{f" — 코드가 바뀌었다: {code_change}" if code_change else ""}')
     with Xvfb():
         env = make_scenario_env(run, 99)
         run_counter = [0]
@@ -924,7 +917,7 @@ def _retry_failed(run: LinuxRun, arguments: list[str]) -> int:
             run_dir = scenario_bisect.make_run_report_folder(pathlib.Path(RELEASE), run_counter[0])
             _run_stage_command(app_run.make_stage_run_command(command, stage_paths, backend, report=run_dir / 'report.json', log_file='x_retry.log'), env, 'x_retry')
             bad = scenario_bisect.stage_failed_in_reports(verify_record.read_reports([run_dir]), target_name)
-            print(backend, len(stage_paths), target_name, '짐' if bad else '통과', flush=True)
+            output.step(f"{backend} {len(stage_paths)} {target_name} {'짐' if bad else '통과'}")
             return bad
 
         return scenario_bisect.retry_failed_stages(paths, failed, run_stage, code_change)
@@ -959,25 +952,24 @@ def _goldens() -> int:
                 width, height, colors = _read_ppm_colors(source)
                 if colors <= 3:
                     flat.append(f'{name} {width}x{height} {colors}색')
-    print('복사', count)
-    print('한 색에 가까운 사진(빈 화면을 기록했을 수 있다 - Windows 골든과 견준다):')
-    for line in flat:
-        print(' ', line)
+    output.add_summary(f'복사 {count}')
+    if flat:
+        output.step('\n  '.join(['한 색에 가까운 사진(빈 화면을 기록했을 수 있다 - Windows 골든과 견준다):', *flat]))
     return 0
 
 
 def run_job(run: LinuxRun, steps: Sequence[tuple[str, str, str, str]]) -> int:
     """
     (제목, 셸 명령, 로그, 단위 케이스 재실행 앞부분 — 단위 실행이 아니면 빈 글) 묶음을 차례로 돌리고 첫 실패 코드를 돌려준다(뒤 단계는 앞 단계를 기다린다 — 서버 기동은 서버 빌드 뒤다).
-    출력은 단계마다 한 덩어리로 찍는다. 끝 줄은 셸 grep 이 아니라 `common.app_run` 가 고른다. 진 단계는 실패 요약에 적는다(단위는 케이스마다).
+    끝 줄은 셸 grep 이 아니라 `common.app_run` 가 고른다. 진 단계는 실패 요약에 적는다(단위는 케이스마다).
     """
     for title, command, log, unit_rerun in steps:
         result = run_in_shell(command, capture_output=True, text=True)
-        print(f'{title} {result.returncode}', flush=True)
+        output.step(f'{title} {"통과" if result.returncode == 0 else f"실패({result.returncode})"}')
         if result.stdout.strip():
-            print(result.stdout.rstrip(), flush=True)
+            output.detail(result.stdout.rstrip())
         if unit_rerun:
-            print(read_last_result_line(_read_log(log)) or f'끝 줄 없음 - {log}', flush=True)
+            output.detail(read_last_result_line(_read_log(log)) or f'끝 줄 없음 - {log}')
         if result.returncode != 0:
             if unit_rerun:
                 record_unit_failures(run, title, log, unit_rerun)
@@ -1038,13 +1030,13 @@ def _verify_all(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
         list_code = list(map_in_threads(lambda item: run_job(run, item[1]), named_jobs, len(named_jobs)))
         failed_parts = [name for (name, _), rc in zip(named_jobs, list_code) if rc != 0]
     if failed_parts:
-        print(_format_failed_line(failed_parts, [], selected), flush=True)
+        output.result(_format_failed_line(failed_parts, [], selected))
         return 1, 'LINUX_FAILED'
     # 빠른 실패: 단위 · 서버가 지면 긴 체인을 돌리지 않는다.
     chains = [name for name in selected if name not in (UNIT_PART, SERVER_PART)]
     failed_chains = run_chains(run, chains, '--record' in arguments) if chains else []
     if failed_chains:
-        print(_format_failed_line([], failed_chains, selected), flush=True)
+        output.result(_format_failed_line([], failed_chains, selected))
         return 1, 'LINUX_FAILED'
     return 0, f'LINUX_UNCOMMITTED_OK={built}' if MODIFIED_MARK in built else f'LINUX_OK={built}'
 
@@ -1057,18 +1049,18 @@ def _verify_server(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
     build_dir = REPO / 'build' / LINUX_RELEASE_SERVER_PRESET
     server = build_dir / 'Bin' / 'Server'
     steps = (
-        ('setup', lambda: run_process([sys.executable, REPO / 'Scripts', 'setup', '--install'], cwd=REPO, capture=False)),
-        ('서버 구성', lambda: run_cmake(['--preset', LINUX_RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
-        ('서버 빌드', lambda: run_cmake(['--build', '--preset', LINUX_RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
-        ('서버 단위', lambda: run_process([server, '--test', f'--test-report={build_dir / "server.unit.json"}'], cwd=build_dir, capture=False,
-                                      timeout_seconds=read_script_time_limit('_linuxServerUnitSeconds'))),
-        ('서버 기동', lambda: run_process([server, '-gv_serverExitAfterTicks=60'], cwd=build_dir, capture=False,
-                                      timeout_seconds=read_script_time_limit('_linuxServerStartSeconds'))),
-        ('서버 리플레이', lambda: run_process([sys.executable, REPO / 'Scripts', 'replay-session', 'run', '--preset', LINUX_RELEASE_SERVER_PRESET], cwd=REPO, capture=False)),
+        ('setup', lambda: output.run_child([sys.executable, REPO / 'Scripts', 'setup', '--install'], cwd=REPO)),
+        ('서버 구성', lambda: run_cmake(['--preset', LINUX_RELEASE_SERVER_PRESET], cwd=REPO)),
+        ('서버 빌드', lambda: run_cmake(['--build', '--preset', LINUX_RELEASE_SERVER_PRESET], cwd=REPO)),
+        ('서버 단위', lambda: output.run_child([server, '--test', f'--test-report={build_dir / "server.unit.json"}'], cwd=build_dir,
+                                           timeout_seconds=read_script_time_limit('_linuxServerUnitSeconds'))),
+        ('서버 기동', lambda: output.run_child([server, '-gv_serverExitAfterTicks=60'], cwd=build_dir,
+                                           timeout_seconds=read_script_time_limit('_linuxServerStartSeconds'))),
+        ('서버 리플레이', lambda: output.run_child([sys.executable, REPO / 'Scripts', 'replay-session', 'run', '--preset', LINUX_RELEASE_SERVER_PRESET], cwd=REPO)),
     )
     for title, step in steps:
-        print(f'== {title}', flush=True)
         result = step()
+        output.step(f'{title} {"통과" if result.succeeded else "실패"}')
         if not result.succeeded:
             _record_failure(run, title, 'Exit', f'exit={result.return_code}{" 시간 초과" if result.timed_out else ""} {result.stderr.strip()[:200]}')
             return result.return_code or 1, 'SERVER_FAILED'
@@ -1076,7 +1068,7 @@ def _verify_server(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
 
 
 def _report_chain(name: str) -> int:
-    return _print_failure_report(name, app_run.find_chain_command(pathlib.Path(RELEASE), name))
+    return report_chain_failures(_find_chain_parent_report(name, app_run.find_chain_command(pathlib.Path(RELEASE), name)))
 
 
 #: 명령 → 그 일(이 실행의 값 `LinuxRun` 과 나머지 인자를 받는다)

@@ -41,6 +41,7 @@ import sqlite3
 import sys
 from typing import Callable, Sequence, Iterable, NamedTuple
 
+from common.command_output import output
 from common.project_constants import DIR_AUTOMATION, DEBUG_PRESET
 from common.config_file import read_json
 from common.key_tables import ReportKey, read_script_time_limit
@@ -141,14 +142,14 @@ def bisect_stages(before: Sequence[str], fails: Callable[[list[str]], bool]) -> 
     Windows(`scenario-bisect`)와 Linux(`linux_verify.py bisect`)가 자기 실행기(@p fails)로 부른다. 재현되지 않으면 1."""
     first_bad = find_first_bad_step(before, fails)
     if first_bad is None:
-        print('재현 안 됨 — 단독으로 지는지(단계만 -scenario= 로) · 다른 백엔드 · 체인 밖 상태를 본다')
+        output.data('재현 안 됨 — 단독으로 지는지(단계만 -scenario= 로) · 다른 백엔드 · 체인 밖 상태를 본다')
         return 1
-    print('시작 단계:', before[first_bad])
-    print('단독 쌍으로도 지는가(아니면 뒤 단계들과 함께 만드는 상태다):')
+    output.data(f"시작 단계: {before[first_bad]}")
+    output.data('단독 쌍으로도 지는가(아니면 뒤 단계들과 함께 만드는 상태다):')
     if fails([before[first_bad]]):
         return 0
-    print('뒤 단계와 함께 만드는 상태다. 빼도 지는 단계를 하나씩 버린다:')
-    print('지는 최소 묶음:', ', '.join(minimize_stages(before[first_bad:], fails)))
+    output.data('뒤 단계와 함께 만드는 상태다. 빼도 지는 단계를 하나씩 버린다:')
+    output.data(f"지는 최소 묶음: {', '.join(minimize_stages(before[first_bad:], fails))}")
     return 0
 
 
@@ -280,20 +281,20 @@ def retry_failed_stages(paths: list[str], failed: Sequence[tuple[str, str]], run
     for backend, stage in failed:
         index = names.index(stage)
         if run([paths[index]], stage, backend):
-            print(f'{backend} {stage}: 단독으로 진다 — scenario-debug 의 단독 재현으로 본다', flush=True)
+            output.data(f'{backend} {stage}: 단독으로 진다 — scenario-debug 의 단독 재현으로 본다')
             still_failing += 1
             continue
         if code_change is not None:
-            print(f'{backend} {stage}: 고쳤을 수 있다 — 혼자 통과({code_change}). 체인에서만 지는지는 체인을 다시 돌려 본다', flush=True)
+            output.data(f'{backend} {stage}: 고쳤을 수 있다 — 혼자 통과({code_change}). 체인에서만 지는지는 체인을 다시 돌려 본다')
             continue
-        print(f'{backend} {stage}: 체인에서만 진다 — 앞 {index} 단계를 붙여 다시 돈다', flush=True)
+        output.data(f'{backend} {stage}: 체인에서만 진다 — 앞 {index} 단계를 붙여 다시 돈다')
         # 앞 단계 전부를 붙인 실행은 이분 탐색의 첫 걸음이 한다 — 따로 돌리면 가장 긴 묶음을 두 번 돈다
         first_bad = find_first_bad_step(paths[:index], lambda prefix: run(prefix + [paths[index]], stage, backend))
         if first_bad is None:
-            print(f'{backend} {stage}: 앞 단계를 붙여도 통과 — 흔들림(같은 체인을 한 번 더 돌려 확인한다)', flush=True)
+            output.data(f'{backend} {stage}: 앞 단계를 붙여도 통과 — 흔들림(같은 체인을 한 번 더 돌려 확인한다)')
             continue
         still_failing += 1
-        print(f'{backend} {stage}: 시작 단계 {paths[first_bad]}', flush=True)
+        output.data(f'{backend} {stage}: 시작 단계 {paths[first_bad]}')
     return 1 if still_failing else 0
 
 
@@ -329,8 +330,8 @@ def _print_advance_steps(paths: list[str]) -> int:
         for row in list_advance_steps((REPO / make_scenario_path(path)).read_text(encoding='utf-8')):
             category = row['type'] + (' render' if row['render'] else '')
             totals[category] = totals.get(category, 0) + row['frames']
-            print(f'{category:16s} {row["frames"]:5d}  → {row["next"]:18s} {path}')
-    print('프레임 합:', ', '.join(f'{category} {frames}' for category, frames in sorted(totals.items())) or '없음')
+            output.data(f'{category:16s} {row["frames"]:5d}  → {row["next"]:18s} {path}')
+    output.data(f"프레임 합: {', '.join((f'{category} {frames}' for category, frames in sorted(totals.items()))) or '없음'}")
     return 0
 
 
@@ -370,14 +371,14 @@ def _print_golden_margins(folders: Sequence[str], preset: str) -> int:
                 list_report.append(report)
     rows = summarize_golden_margins(list_report)
     if not rows:
-        print(f'goldenSamples 가 있는 보고가 없다: {", ".join(str(root) for root in roots)} — 기록 모드가 아닌 실행의 보고를 넣는다')
+        output.data(f'goldenSamples 가 있는 보고가 없다: {", ".join(str(root) for root in roots)} — 기록 모드가 아닌 실행의 보고를 넣는다')
         return 1
-    print(f'보고 {len(list_report)} · 골든 {len(rows)} — 여유 = 상한 / 실행 중 최대값(가장 작은 축), 1 미만이면 진 실행이 있다')
-    print(f'{"margin":>7} {"runs":>4} {"frac%":>7} {"mean":>8} {"region":>6}  golden')
+    output.data(f'보고 {len(list_report)} · 골든 {len(rows)} — 여유 = 상한 / 실행 중 최대값(가장 작은 축), 1 미만이면 진 실행이 있다')
+    output.data(f'{"margin":>7} {"runs":>4} {"frac%":>7} {"mean":>8} {"region":>6}  golden')
     for row in rows:
-        print(f'{row["margin"]:7.2f} {row["runs"]:4d} {row[ReportKey.differingFraction] * 100:7.3f} {row[ReportKey.meanDistance]:8.5f} {row[ReportKey.largestDeepRegionPixels]:6d}  {row[ReportKey.golden]}')
+        output.data(f'{row["margin"]:7.2f} {row["runs"]:4d} {row[ReportKey.differingFraction] * 100:7.3f} {row[ReportKey.meanDistance]:8.5f} {row[ReportKey.largestDeepRegionPixels]:6d}  {row[ReportKey.golden]}')
     regions = sorted(row[ReportKey.largestDeepRegionPixels] for row in rows)
-    print(f'덩어리 최대 {regions[-1]} px · p99 {regions[min(len(regions) - 1, int(0.99 * len(regions)))]} px (상한 {rows[0][ReportKey.maxDeepRegionPixels]} px)')
+    output.data(f'덩어리 최대 {regions[-1]} px · p99 {regions[min(len(regions) - 1, int(0.99 * len(regions)))]} px (상한 {rows[0][ReportKey.maxDeepRegionPixels]} px)')
     return 0
 
 
@@ -561,7 +562,7 @@ class ScenarioBisectCommand(Command):
             list_report = read_reports([run_dir])
             bad = stage_failed_in_reports(list_report, target_name)
             cause = f' — {describe_stage_failures(list_report, target_name)}' if bad else ''
-            print(f'{backend} {len(stage_paths):3d} 단계 (첫 {stage_paths[0]}) → {target_name} {"짐" if bad else "통과"}{cause}  ({run_dir})', flush=True)
+            output.step(f'{backend} {len(stage_paths):3d} 단계 (첫 {stage_paths[0]}) → {target_name} {"짐" if bad else "통과"}{cause}  ({run_dir})')
             _record_rerun(run_dir)
             return bad
 
@@ -573,16 +574,16 @@ class ScenarioBisectCommand(Command):
                 self.parser.error(f'{args.chain} 의 체인 보고(부모 보고 {PARENT_REPORT_NAME})가 {automation_dir} 에 없다. 체인을 지금 앱으로 먼저 돌린다')
             failed, list_report = read_chain_failures(folder / PARENT_REPORT_NAME)
             code_change = describe_code_change(list_report, REPO, open_database(REPO / DEFAULT_DATABASE))
-            print(f'{args.chain}: {folder} 에서 진 단계 {len(failed)} 개{f" — 코드가 바뀌었다: {code_change}" if code_change else ""}', flush=True)
+            output.data(f'{args.chain}: {folder} 에서 진 단계 {len(failed)} 개{f" — 코드가 바뀌었다: {code_change}" if code_change else ""}')
             return retry_failed_stages(paths, failed, run_stage, code_change)
         if args.from_stage:
             names = [read_scenario_name(path) for path in paths]
             start_index, _ = resolve_target(dict(enumerate(names)), args.from_stage)
             run_dir = run_part(paths[start_index:], args.backend)
             failed, _ = read_chain_failures(run_dir / 'report.json')
-            print(f'{args.chain}: {names[start_index]} 부터 {len(paths) - start_index} 단계 · {args.backend} → 진 단계 {len(failed)} 개  ({run_dir})')
+            output.data(f'{args.chain}: {names[start_index]} 부터 {len(paths) - start_index} 단계 · {args.backend} → 진 단계 {len(failed)} 개  ({run_dir})')
             for _, stage in failed:
-                print('  짐:', stage)
+                output.data(f"  짐: {stage}")
             return 1 if failed else 0
         if is_split_chain(command):
             # 나눠 주는 체인은 백엔드마다 다른 부분만 돌았다. 그 백엔드의 체인 로그가 실제 순서의 정본이고, 대상이 로그에 없으면 choose_split_chain_stages 가 정한다.
@@ -592,26 +593,26 @@ class ScenarioBisectCommand(Command):
             backend_order = read_backend_chain_order(backend_log.read_text(encoding='utf-8', errors='replace')) if backend_log.is_file() else []
             paths, note = choose_split_chain_stages(backend_order, paths, args.stage, args.determinism)
             if note:
-                print(f'{args.backend}: {note}', flush=True)
+                output.data(f'{args.backend}: {note}')
         # 단계 이름은 시나리오 파일의 name 속성이 정본이다(로그 문구를 읽지 않는다 — 체인을 먼저 돌려 둘 필요도 없다).
         target_index, target_name = resolve_target({index: read_scenario_name(path) for index, path in enumerate(paths)}, args.stage)
         if args.determinism:
             # 주기 검증이 대상을 고르는 판정과 같다(`changed_tests.py`) — 견줄 사진이 없는 단계는 띄워도 견줄 것이 없어 "사진이 없다" 로 진다.
             if not takes_compared_photo((REPO / make_scenario_path(paths[target_index])).read_text(encoding='utf-8')):
-                print(f'{target_name}: 견줄 사진 단계({" · ".join(sorted(COMPARED_PHOTO_STEPS))})가 없어 결정성 비교 대상이 아니다. 앱을 띄우지 않았다')
+                output.data(f'{target_name}: 견줄 사진 단계({" · ".join(sorted(COMPARED_PHOTO_STEPS))})가 없어 결정성 비교 대상이 아니다. 앱을 띄우지 않았다')
                 return 0
             runner = make_runner(command, target_name, args.backend, make_run_report_folder(build_dir, 1), build_dir / 'Bin')
             verdict = find_determinism_problems(paths, target_index, runner)
             for problem in verdict.problems:
-                print(f'{args.backend} {target_name}: {problem}')
+                output.data(f'{args.backend} {target_name}: {problem}')
             runs = '혼자 · 두 번 이어 · 앞 단계 하나' if len(paths) > 1 else '혼자 · 두 번 이어'
             passed = verdict.note if verdict.note != '통과' else f'대상 단계마다({runs})의 사진이 바이트까지 같다'
-            print(f'{args.backend} {target_name}: {"앞 단계에 따라 다르다" if verdict.problems else passed}')
+            output.data(f'{args.backend} {target_name}: {"앞 단계에 따라 다르다" if verdict.problems else passed}')
             return 1 if verdict.problems else 0
 
         def fails(prefix: list[str]) -> bool:
             return run_stage(prefix + [paths[target_index]], target_name, args.backend)
 
         before = paths[:target_index]
-        print(f'{args.chain}: {target_name} (단계 {target_index + 1}/{len(paths)}) · {args.preset} {args.backend}', flush=True)
+        output.data(f'{args.chain}: {target_name} (단계 {target_index + 1}/{len(paths)}) · {args.preset} {args.backend}')
         return bisect_stages(before, fails)

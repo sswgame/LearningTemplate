@@ -36,7 +36,7 @@ from typing import IO, Iterator, Mapping, NamedTuple, Sequence
 
 from common.project_constants import DIR_BUILD
 from common.project_paths import get_project_root
-from common.run_process import ProcessResult, run_process
+from common.run_process import ProcessResult, run_process, spawn_process
 
 OUTPUT_VARIABLE = "SW_SCRIPT_OUTPUT"   # 이 값이 `full` 이면 로그 파일 없이 모두 표준 출력에 쓴다
 OUTPUT_FULL = "full"
@@ -51,6 +51,8 @@ COLON_PATTERN = r'^((?:[A-Za-z]:)?[^\s\[\]:*?"<>|][^\[\]:*?"<>|]*):(\d+)(?::(\d+
 PAREN_PATTERN = r'^((?:[A-Za-z]:)?[^\s\[\]:*?"<>|][^\[\]:*?"<>|]*)\((\d+)(?:,(\d+))?[^)]*\): (?:fatal )?(error|warning|note)[^:]*: (.*?)(?: \[([^\]]+)\])?$'
 _PROBLEM_LINES = (re.compile(COLON_PATTERN), re.compile(PAREN_PATTERN))
 _NO_PATH_LINE = re.compile(r"^(?:[\w.+-]+: )?(?:fatal )?(error|warning): (.*?)(?: \[([^\]]+)\])?$")   # 파일이 없는 문제와 링커(`lld-link: error: …`)
+STEP_LINE = re.compile(r"^\[(\d+)/(\d+)\] ")          # ninja 와 우리 명령의 단계 줄
+_APP_ERROR_LINE = re.compile(r"\] \[Error\] (?:[^-]*- )?")           # App · 쿠커의 오류 로그 줄
 _SUSPICIOUS_LINE = re.compile(r"\berror\b|FAILED", re.IGNORECASE)
 
 
@@ -158,6 +160,7 @@ class CommandOutput:
         self._progress_logged_at = 0.0
         self._path_prefix = ""
         self._has_detail = False
+        self._is_relayed = False
         self._error_count = 0
         self._warning_count = 0
         self._set_fix: set[str] = set()
@@ -193,7 +196,7 @@ class CommandOutput:
             hidden = self._error_count - MAX_SHOWN_PROBLEMS
             if self._is_quiet and hidden > 0:
                 self._write_screen(f"외 {hidden} 건")
-            if not succeeded or self._has_detail or self._list_summary:
+            if not self._is_relayed and (not succeeded or self._has_detail or self._list_summary):
                 list_part = [f"{self._name} {'통과' if succeeded else '실패'} {format_duration(time.monotonic() - self._started_at)}", *self._list_summary]
                 list_part += [f"문제 {self._error_count}"] if self._error_count else []
                 list_part += [f"경고 {self._warning_count}"] if self._warning_count else []
@@ -246,12 +249,8 @@ class CommandOutput:
                 self._write_log(f"[{time.strftime('%H:%M:%S')}] {line}")
             if not self._is_quiet:
                 self._write_screen(line)
-            elif self._screen.isatty():
-                self._clear_progress()
-                text = _clip_to_width(line, shutil.get_terminal_size().columns - 1)
-                self._progress_width = _measure_width(text)
-                self._screen.write(text)
-                self._screen.flush()
+            else:
+                self._draw_progress(line)
 
     def step(self, text: str) -> None:
         if self._nested_depth:
@@ -287,9 +286,10 @@ class CommandOutput:
 
     def run_child(self, command: Sequence[str | Path], *, cwd: Path | None = None, environment: Mapping[str, str] | None = None,
                   timeout_seconds: float | None = None, fix: str = "") -> ProcessResult:
-        """자식을 끝까지 돌린다. 출력은 로그로 가고 문제 줄만 화면에 오른다. 문제 줄 없이 졌으면 로그에서 오류로 보이는 첫 줄을(없으면 마지막 줄) 문제로 낸다.
+        """자식을 끝까지 돌린다. 출력은 로그로 가고 문제 줄만 화면에 오른다. 문제 줄 없이 졌으면 App 의 오류 로그를(없으면 오류로 보이는 첫 줄, 그것도 없으면 마지막 줄) 문제로 낸다.
         @p fix 는 자식이 낸 문제마다 붙일 고치는 명령이다."""
         has_error = False
+        map_app_error: dict[str, int] = {}   # 오류 로그의 글 → 로그의 줄 번호
         suspect: tuple[str, int] | None = None
         last = ("", 0)
 
@@ -299,18 +299,32 @@ class CommandOutput:
                 self.problem(problem._replace(fix=fix))
                 has_error |= problem.severity == Severity.ERROR
                 return
-            self.detail(line)
+            with self._lock:
+                self.detail(line)
+                number = self._log_line_count
+                if STEP_LINE.match(line):
+                    self._draw_progress(line)
             if line.strip():
-                last = (line.strip(), self._log_line_count)
+                last = (line.strip(), number)
                 suspect = suspect or (last if _SUSPICIOUS_LINE.search(line) else None)
+                if app_error := _APP_ERROR_LINE.search(line):
+                    map_app_error.setdefault(line[app_error.end():], number)
 
         result = run_process(command, cwd=cwd, timeout_seconds=timeout_seconds, on_line=read_line,
                              environment={**(os.environ if environment is None else environment), OUTPUT_VARIABLE: OUTPUT_FULL})
-        if not result.succeeded and not has_error:
+        if not result.succeeded and not has_error and map_app_error:
+            for text, number in map_app_error.items():
+                self.problem(Problem(text, self._log_path, number, fix=fix))
+        elif not result.succeeded and not has_error:
             text, number = suspect or last
             reason = result.stderr or text or "아무것도 찍지 않았다"
             self.problem(Problem(f"{Path(str(command[0])).name} 종료 코드 {result.return_code}: {reason}", self._log_path, max(number, 1), fix=fix))
         return result
+
+    def relay_child(self, command: Sequence[str | Path], environment: Mapping[str, str]) -> int:
+        """이 명령을 다른 기계(WSL)에서 이어 도는 자식 — 화면을 그대로 물려준다. 문제 · 요약 · 로그 파일은 자식의 것 하나다."""
+        self._is_relayed = True
+        return spawn_process(command, environment=environment).wait()
 
     # --- 안쪽 ------------------------------------------------------------------------------------------------------------------
 
@@ -324,6 +338,14 @@ class CommandOutput:
         if self._progress_width:
             self._screen.write("\r" + " " * self._progress_width + "\r")
             self._progress_width = 0
+
+    def _draw_progress(self, line: str) -> None:
+        if self._is_quiet and self._screen.isatty():
+            self._clear_progress()
+            text = _clip_to_width(line, shutil.get_terminal_size().columns - 1)
+            self._progress_width = _measure_width(text)
+            self._screen.write(text)
+            self._screen.flush()
 
     def _write_screen(self, text: str) -> None:
         screen = self._screen or sys.stdout
@@ -354,6 +376,10 @@ class CommandOutput:
         if not is_owner:
             self._lock_file.close()
             self._lock_file = None
+        else:
+            for stale in folder.glob(f"{self._name}.*.log"):   # 겹쳐 돌던 실행의 것 — 아직 도는 것은 지워지지 않는다(Windows 는 열린 파일을 지우지 못한다)
+                with contextlib.suppress(OSError):
+                    stale.unlink()
         file_name = f"{self._name}.log" if is_owner else f"{self._name}.{os.getpid()}.log"
         self._log = open(folder / file_name, "w", encoding="utf-8", errors="replace", newline="\n")
         self._log_path = f"{DIR_LOGS}/{file_name}"

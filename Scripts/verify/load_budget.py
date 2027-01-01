@@ -51,6 +51,7 @@ from common.config_file import ConfigError, require_config, require_table, requi
 from common.run_process import ExitCode, run_process
 from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
+from common.command_output import Problem as OutputProblem, output
 from common.app_run import OVER_BUDGET_LINE, replace_value, variable
 from common.host_platform import limit_process_memory
 from common.verify_config import get_machine_slots
@@ -791,7 +792,7 @@ def _run_profile_items(list_item: Iterable[CtestItem], settings: Mapping[str, An
             settings_path = Path(folder) / "usersettings.json"
             settings_path.write_text(json.dumps(settings), encoding="utf-8")
             result = run_process([*item.command, variable("gv_userSettingsFile", settings_path.as_posix())], cwd=Path(item.working_directory), timeout_seconds=item.timeout_seconds)
-        print(f"[load-budget] {item.name}: {'통과' if result.succeeded else f'짐(종료 코드 {result.return_code})'}", flush=True)
+        output.detail(f"{item.name}: {'통과' if result.succeeded else f'짐(종료 코드 {result.return_code})'}")
         if not result.succeeded:
             list_failed.append(item.name)
     return list_failed
@@ -802,9 +803,9 @@ def _read_failed_tests(build_dir: Path) -> frozenset[str]:
     return frozenset(line.partition(":")[2].strip() for line in path.read_text(encoding="utf-8").splitlines() if ":" in line) if path.is_file() else frozenset()
 
 
-def _print_problems(list_problem: Iterable[Problem]) -> None:
+def _report_problems(list_problem: Iterable[Problem]) -> None:
     for problem in list_problem:
-        print(f"[load-budget] {problem.subject}: {problem.text}")
+        output.problem(OutputProblem(f"{problem.subject}: {problem.text}", BUDGETS_PATH.as_posix()))
 
 
 class LoadBudgetCommand(Command):
@@ -844,18 +845,18 @@ class LoadBudgetCommand(Command):
         list_all = [item.name for item in read_ctest_items(build_dir, LOAD_LABEL_REGEX)]
         list_test = list_all if remeasure else list_empty_budget_tests(table, list_scenario, list_all, tags)
         if not list_test:
-            print("[load-budget] 빈 예산이 없다 - 모두 다시 재려면 --all")
+            output.add_summary("빈 예산이 없다 - 모두 다시 재려면 --all")
             return ExitCode.PASSED
         started = time.time()
         command = ["ctest", "--test-dir", str(build_dir), "-L", LOAD_LABEL_REGEX, "-R", make_ctest_name_regex(list_test), "--repeat", f"until-fail:{runs}", "--output-on-failure"]
-        succeeded = run_process(command, capture=False).succeeded   # 한 번에 몇 분이라 진행을 콘솔로 흘린다
+        succeeded = output.run_child(command).succeeded
         measured, list_problem = collect_load_samples(automation_dir, list_scenario, started)
         online, list_online_problem = collect_online_samples(automation_dir, started)
         filled, list_unfilled = make_filled_table(table, list_scenario, measured, online, tags, runs, frozenset() if succeeded else _read_failed_tests(build_dir), remeasure=remeasure)
         list_problem += [*list_online_problem, *list_unfilled]
         table_path.write_text(json.dumps(filled, ensure_ascii=False, indent=4) + "\n", encoding="utf-8", newline="\n")
-        _print_problems(list_problem)
-        print(f"[load-budget] {BUDGETS_PATH.as_posix()} 에 항목 {len(list_test)} 개를 {runs} 번 잰 중앙값을 썼다 · 채우지 못한 까닭 {len(list_problem)} 건")
+        _report_problems(list_problem)
+        output.add_summary(f"{BUDGETS_PATH.as_posix()} 에 항목 {len(list_test)} 개를 {runs} 번 잰 중앙값을 썼다 · 채우지 못한 까닭 {len(list_problem)} 건")
         return ExitCode.PASSED if succeeded and not list_problem else ExitCode.FAILURE
 
     @staticmethod
@@ -891,24 +892,24 @@ class LoadBudgetCommand(Command):
             if set_rerun:
                 measured, list_problem = find_problems(list_failed)
         for line in make_report_lines(table, list_scenario, measured, profile):   # 구간 밖의 긴 프레임은 이 층의 문턱으로도 판정이 아니라 표다
-            print(f"[load-budget] {line}")
-        _print_problems(list_problem)
-        print(f"[load-budget] {profile.name} 층(프리셋 {profile.quality_preset} · 메모리 상한 {profile.max_process_megabytes:.0f} MB) 시나리오 {len(list_item)} 개 · 문제 {len(list_problem)} 건")
+            output.detail(line)
+        _report_problems(list_problem)
+        output.add_summary(f"{profile.name} 층(프리셋 {profile.quality_preset} · 메모리 상한 {profile.max_process_megabytes:.0f} MB) 시나리오 {len(list_item)} 개 · 문제 {len(list_problem)} 건")
         return ExitCode.FAILURE if list_problem else ExitCode.PASSED
 
     @staticmethod
     def _run_soak(table: Mapping[str, Any], tags: Sequence[str], list_scenario: Sequence[LoadScenario], automation_dir: Path, build_dir: Path) -> int:
         """긴 실행 — 예산을 잰 프레임 수가 아니라 시간은 보지 않고, 메모리만 본다."""
         started = time.time()
-        succeeded = run_process(["ctest", "--test-dir", str(build_dir), "-L", SOAK_LABEL_REGEX, "--output-on-failure"], capture=False).succeeded
+        succeeded = output.run_child(["ctest", "--test-dir", str(build_dir), "-L", SOAK_LABEL_REGEX, "--output-on-failure"]).succeeded
         measured, list_problem = collect_load_samples(automation_dir, list_scenario, started)
         if not measured:
             list_problem.append(Problem("soak", f"이번 실행의 {REPORT_NAME} 이 없다 - Config/Verify/ScenarioChains.json 의 `_soak` 에 시나리오가 있나 본다"))
         for scenario in list_scenario:
             for scale, samples in measured.get(scenario.name, {}).items():
                 list_problem += _find_memory_problems(f"{scenario.name} x{scale}", scenario, _make_median_sample(samples), tags, Limits(table))
-        _print_problems(list_problem)
-        print(f"[load-budget] 긴 실행 {len(measured)} 개 · 문제 {len(list_problem)} 건")
+        _report_problems(list_problem)
+        output.add_summary(f"긴 실행 {len(measured)} 개 · 문제 {len(list_problem)} 건")
         return ExitCode.PASSED if succeeded and not list_problem else ExitCode.FAILURE
 
     @staticmethod
@@ -918,11 +919,11 @@ class LoadBudgetCommand(Command):
         online, list_online_problem = collect_online_samples(automation_dir, since)
         list_problem += [*list_online_problem, *find_budget_problems(table, list_scenario, measured, tags), *find_online_problems(table, online, list_test)]
         for line in make_report_lines(table, list_scenario, measured):
-            print(f"[load-budget] {line}")
-        _print_problems(list_problem)
-        print(f"[load-budget] 시나리오 {len(list_scenario)} 개 · 온라인 {len(online)} 개 · 메모리 태그 {len(tags)} 개 · 문제 {len(list_problem)} 건")
+            output.detail(line)
+        _report_problems(list_problem)
+        output.add_summary(f"시나리오 {len(list_scenario)} 개 · 온라인 {len(online)} 개 · 메모리 태그 {len(tags)} 개 · 문제 {len(list_problem)} 건")
         if not list_problem:
             return ExitCode.PASSED
         if all(problem.rerun_tests for problem in list_problem):   # 다시 돌려도 같은 결함이 하나라도 있으면 줄을 쓰지 않는다
-            print(f"{OVER_BUDGET_LINE}{' '.join(sorted({test for problem in list_problem for test in problem.rerun_tests}))}")
+            output.result(f"{OVER_BUDGET_LINE}{' '.join(sorted({test for problem in list_problem for test in problem.rerun_tests}))}")
         return ExitCode.FAILURE

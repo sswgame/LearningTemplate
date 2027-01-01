@@ -462,7 +462,7 @@ class VscodeExtensionTest(unittest.TestCase):
             (extension / "Tests" / "Integration").mkdir(parents=True)
             (extension / "Tests" / "Integration" / "Runner.js").write_text("", encoding="utf-8")
             try:
-                with mock.patch.object(vscode_extension, "run_process", side_effect=run_and_keep_file_open):
+                with mock.patch.object(vscode_extension.output, "run_child", side_effect=run_and_keep_file_open):
                     self.assertTrue(vscode_extension.run_host_test(Path("code"), extension))
             finally:
                 for temporary_root, held in list_open:

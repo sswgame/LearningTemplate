@@ -18,7 +18,7 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Callable, Iterable, Iterator, Sequence
+from typing import Callable, Iterable, Sequence
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
@@ -154,7 +154,7 @@ class FakeShell(StageContext):
     def write_progress(self, done: int, total: int, what: str) -> None:
         self.list_line.append(f"[{done}/{total}] {what}")
 
-    def write_problems(self, list_problem: Iterable[Problem], fix: str = "") -> None:
+    def write_problems(self, list_problem: Iterable[Problem]) -> None:
         self.list_line += [str(problem) for problem in list_problem]
 
 

@@ -18,7 +18,7 @@ from common.key_tables import ReportKey, ReportType, read_script_time_limit, rea
 from common.script_command import COMMANDS, run_command
 from common.run_process import CancellationToken, ExitCode, run_process, spawn_process
 from common.git import get_main_working_tree
-from common.command_output import OUTPUT_FULL, OUTPUT_VARIABLE, Problem, Severity, format_remaining, output, read_log_problems
+from common.command_output import OUTPUT_FULL, OUTPUT_VARIABLE, STEP_LINE, Problem, Severity, format_remaining, output, read_log_problems
 from common.include_graph import list_compile_inputs
 from common.host_platform import create_named_semaphore, is_windows_host
 from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
@@ -30,7 +30,7 @@ from verify.pinned_tree import find_head_drift, prepare_pinned_tree
 from verify.separate_compile import SEPARATE_BUILD_FILE, write_separate_build
 from verify.stage_scope import GpuPlan, read_failed_chain_stages, read_gpu_plan
 from verify.verify_record import make_ctest_name_regex
-from verify.verify_record import (VERIFY_FOLDER, VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, list_resume_records, make_one_line,
+from verify.verify_record import (VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, list_resume_records,
                                             read_stages)
 
 
@@ -41,7 +41,6 @@ NINJA_DENIED_TEXT = "failed recompaction: Permission denied"
 PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
 # ctest 의 끝난 항목 줄 `  3/183 Test  #14: UnitTests.Editor .....***Failed   13.02 sec` — 통과는 `   Passed`, 진 것은 `***<종류>`(Failed · Timeout · Exception: … · Not Run)
 CTEST_DONE_LINE = re.compile(r"^\s*(\d+)/(\d+) Test\s+#\d+: (\S+) [ .]*(?:\*\*\*(.+?)|Passed)\s+([\d.]+) sec\s*$")
-NINJA_STEP_LINE = re.compile(r"^\[(\d+)/(\d+)\] ")
 MAX_SHOWN_LINES = 30
 MAX_RESULT_LINES = 40
 CTEST_FAILED_HEADER = "The following tests FAILED:"
@@ -261,12 +260,12 @@ class StageContext:
     def write_progress(self, done: int, total: int, what: str) -> None:
         output.progress(done, total, what)
 
-    def write_problems(self, list_problem: Iterable[Problem], fix: str = "") -> None:
-        """진 까닭 · 경고를 화면의 문제 줄로 낸다. 이미 낸 것은 다시 내지 않는다. @p fix 는 고치는 명령이 없는 문제에 붙일 다시 돌릴 명령이다."""
+    def write_problems(self, list_problem: Iterable[Problem]) -> None:
+        """진 까닭 · 경고를 화면의 문제 줄로 낸다. 이미 낸 것은 다시 내지 않는다."""
         for problem in list_problem:
             if problem not in self._set_shown:
                 self._set_shown.add(problem)
-                output.problem(problem._replace(fix=problem.fix or fix))
+                output.problem(problem)
 
     def announce(self, title: str) -> None:
         self.write_line(f"== {title}")
@@ -274,9 +273,9 @@ class StageContext:
     def record_failure(self, item: str, category: str, reason: str, *, log: str = "", backend: str = "", dump: str = "", rerun: str = "") -> None:
         self.record_failures([VerifyFailure(self.stage_scope[0], item, category, reason, backend, log, dump, rerun=rerun)])
 
-    def record_failures(self, list_failure: Sequence[VerifyFailure], list_problem: Sequence[Problem] = ()) -> None:
+    def record_failures(self, list_failure: Sequence[VerifyFailure]) -> None:
         """
-        실패 요약(build/Verify/failures.*)에 곧바로 덧붙이고 진 까닭을 문제 줄로 낸다. @p list_problem 이 비면 실패마다 그 로그에서 찾는다(`_find_problems`).
+        실패 요약(build/Verify/failures.*)에 곧바로 덧붙이고 진 까닭을 문제 줄로 낸다(`VerifyFailure.find_problems`).
         다시 돌릴 명령이 빈 줄은 단계 재실행 명령을 적는다. --dry-run 은 적지 않고, 떼어 낸 단계는 찍기만 한다.
         """
         if self.options.dry_run or not list_failure:
@@ -286,17 +285,7 @@ class StageContext:
             append_failures(self.root, list_failure)
             self._local.recorded = self.recorded_count + len(list_failure)
         for failure in list_failure:
-            self.write_problems(list_problem or self._find_problems(failure), failure.rerun)
-
-    def _find_problems(self, failure: VerifyFailure) -> list[Problem]:
-        """
-        실패 하나의 문제 줄 — 로그에 적힌 오류(소스 자리가 있다), 없으면 로그를 가리키는 한 줄. build/Verify 의 로그는 우리 명령의 것이라 오류 줄이 모두 진 까닭이다.
-        App 의 로그에는 테스트가 일부러 낸 컴파일 오류 글이 섞이므로 코드가 붙은 줄(테스트 실행기의 `[케이스 이름]`)만 본다.
-        """
-        is_command_log = Path(failure.log).parent == VERIFY_FOLDER
-        list_found = [problem for problem in read_log_problems(self.root / failure.log) if problem.severity == Severity.ERROR and (is_command_log or problem.code)]
-        backend = f" [{failure.backend}]" if failure.backend else ""
-        return list_found or [Problem(f"{failure.item}{backend} {failure.category} - {make_one_line(failure.reason)}", failure.log)]
+            self.write_problems(failure.find_problems(self.root))
 
     def run(self, command: Sequence[str], log: str, *, folder: str = "", utf8: bool = False, on_line: Callable[[str], None] | None = None,
             extra_environment: Mapping[str, str] | None = None) -> int:
@@ -476,16 +465,16 @@ class StageContext:
     def _run_compile(self, title: str, command: Sequence[str], log: str) -> None:
         """ninja 빌드 하나 — 코어 토큰을 나눠 쓰고, 컴파일러의 경고 · 오류를 문제 줄로 낸다. 지면 `StageFailedError`."""
         def read_line(line: str) -> None:
-            if match := NINJA_STEP_LINE.match(line):
+            if match := STEP_LINE.match(line):
                 self.write_progress(int(match[1]), int(match[2]), title)
 
         code = self.run(command, log, on_line=read_line, extra_environment=self._share_build_tokens())
         list_problem = [] if self.options.dry_run else read_log_problems(self.root / log)
         self.write_problems(problem for problem in list_problem if problem.severity == Severity.WARNING)   # 진 빌드의 것도 — 다음 실행은 컴파일된 TU 를 다시 컴파일하지 않아 그 경고가 여기에만 나온다
         if code != 0:
-            list_error = [problem for problem in list_problem if problem.severity == Severity.ERROR]
-            first = list_error[0].format() if list_error else next((line for line in read_lines(self.root / log) if "FAILED" in line), "빌드가 졌다")
-            self.record_failures([VerifyFailure(self.stage_scope[0], title, "Build", first, log=log, rerun=" ".join(command))], list_error)
+            first = next((problem.format() for problem in list_problem if problem.severity == Severity.ERROR), "") or \
+                next((line for line in read_lines(self.root / log) if "FAILED" in line), "빌드가 졌다")
+            self.record_failure(title, "Build", first, log=log, rerun=" ".join(command))
             raise StageFailedError(title)
 
     def run_tests(self, preset: str, name: str, *filters: str, exclude: Sequence[str] = (), skip_scenarios: Sequence[str] = (),

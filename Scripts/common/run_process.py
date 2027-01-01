@@ -173,7 +173,6 @@ def run_process(command: Sequence[str | Path],
                *,
                cwd: Path | None = None,
                timeout_seconds: float | None = None,
-               capture: bool = True,
                environment: Mapping[str, str] | None = None,
                log: Path | None = None,
                on_line: Callable[[str], None] | None = None,
@@ -182,7 +181,8 @@ def run_process(command: Sequence[str | Path],
     """
     `command` 를 돌리고 끝날 때까지 기다립니다.
 
-    - `bCapture` : 출력을 잡는다(UTF-8, 깨진 바이트는 대체 글자). 거짓이면 부모 콘솔로 흘린다.
+    출력은 잡아 돌려준다(UTF-8, 깨진 바이트는 대체 글자). 사람이 볼 자식은 `command_output.output.run_child` 로 돌린다 — 부모 콘솔로 흘리는 길은 없다.
+
     - `log` : 출력과 오류를 함께 이 파일에 쓴다(폴더는 만든다 — 잡지 않는다).
     - `on_line` : 출력과 오류를 합친 줄마다 부른다(긴 ctest 의 실패를 끝나기 전에 알린다). `log` 를 함께 주면 그 줄을 파일에도 쓴다.
     - `cancellation` : `log` 나 `on_line` 과 함께, 제한 시간 없이만. 끊기면 자식 트리를 끝내고 `cancelled` 를 참으로 돌려준다.
@@ -226,8 +226,8 @@ def run_process(command: Sequence[str | Path],
                 return ProcessResult(return_code=-1, launched=False)
     try:
         if timeout_seconds is not None:
-            return _run_captured_with_deadline(list_argument, cwd, environment, timeout_seconds, capture, input_text)
-        completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, capture_output=capture, input=input_text,
+            return _run_captured_with_deadline(list_argument, cwd, environment, timeout_seconds, input_text)
+        completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, capture_output=True, input=input_text,
                                    encoding="utf-8", errors="replace", check=False, env=dict(environment) if environment is not None else None)
         return ProcessResult(return_code=completed.returncode, stdout=completed.stdout or "", stderr=completed.stderr or "")
     except (FileNotFoundError, PermissionError) as error:
@@ -289,15 +289,14 @@ def _decode_text(data: bytes | None) -> str:
     return data.decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n") if data else ""
 
 
-def _run_captured_with_deadline(list_argument: list[str], cwd: Path | None, environment: Mapping[str, str] | None, timeout_seconds: float, capture: bool,
+def _run_captured_with_deadline(list_argument: list[str], cwd: Path | None, environment: Mapping[str, str] | None, timeout_seconds: float,
                                 input_text: str | None) -> ProcessResult:
     """
     시한이 있는 `run_process`(로그 파일 없이). 시한을 넘기면 자식 트리를 끝낸다.
     `subprocess.run( timeout= )` 은 직계 자식만 끝내고 파이프를 끝까지 읽어, 출력을 물려받은 손자가 살아 있으면 시한이 지나도 돌아오지 않았다(Windows).
     """
-    pipe = subprocess.PIPE if capture else None
-    process = spawn_process(list_argument, cwd=cwd, environment=environment, stdin=subprocess.PIPE if input_text is not None else None, stdout=pipe, stderr=pipe,
-                            start_new_session=not is_windows_host())
+    process = spawn_process(list_argument, cwd=cwd, environment=environment, stdin=subprocess.PIPE if input_text is not None else None, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, start_new_session=not is_windows_host())
     data = input_text.encode("utf-8") if input_text is not None else None
     try:
         out, err = process.communicate(data, timeout=timeout_seconds)

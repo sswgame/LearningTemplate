@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+from common.command_output import Problem, output
 from common.git import run_git_or_raise, search_tracked_files
 from common.project_paths import SOURCE_FOLDER
 from common.repo_index import make_whole_scope
@@ -101,7 +102,7 @@ class NamingCensusCommand(Command):
         project_root = context.root
         census = make_census(iterate_names(project_root, make_whole_scope(project_root)))
         count = _write_census(Path(args.out), census, read_rule_table(project_root, "naming-words"))
-        print(f"[NamingCensus] 낱말 {count}개 → {args.out}")
+        output.add_summary(f"낱말 {count}개 → {args.out}")
         return ExitCode.PASSED
 
 
@@ -238,12 +239,12 @@ class ApiDiffCommand(Command):
         list_row = sorted({(ref, new_name._path, new_name._name) for ref, list_name in map_ref_names.items() for new_name in list_name
                            if new_name._category == "function" and new_name._name not in existing})
         for ref, where, name in list_row:
-            print(f"{ref}  {where}  {name}")
-        print(f"[new-api-names] 새 함수 이름 {len({row[2] for row in list_row})}개 — 업계 이름과 대조해 검토한다")
+            output.data(f"{ref}  {where}  {name}")
+        output.add_summary(f"새 함수 이름 {len({row[2] for row in list_row})}개 — 업계 이름과 대조해 검토한다")
         overlaps = find_overlaps(map_ref_names)
         for (category, name, _), owners in sorted(overlaps.items()):
-            print(f"[new-api-names] 겹침 {category} '{name}': " + ", ".join(f"{ref} ({where})" for ref, where in owners))
+            output.problem(Problem(f"겹침 {category} '{name}': " + ", ".join(f"{ref} ({where})" for ref, where in owners)))
         if overlaps:
-            print(f"[new-api-names] 갈래 사이 같은 새 이름 {len(overlaps)}개 — 병합 전에 한 갈래로 모은다")
+            output.add_summary(f"갈래 사이 같은 새 이름 {len(overlaps)}개 — 병합 전에 한 갈래로 모은다")
             return ExitCode.FAILURE
         return ExitCode.PASSED

@@ -365,7 +365,7 @@ class ItemInputsTest(unittest.TestCase):
         write_fixture_file(self.root / f"{GOLDEN_ROOT}/game/automation/s2.first.dx12.ppm", "처음 쓴 그림")
         self.assertEqual(self.run_stage(full=True, gpu_scenarios=SCENARIOS), sorted(["UnitTests", SCENARIOS[2], *self.determinism(SCENARIOS[0], SCENARIOS[2])]), self.output)
         self.assertEqual(self.exit_code, ExitCode.FAILURE, "처음 쓴 골든이 있으면 멈춘다")
-        self.assertIn("처음 쓴 기준 파일 1 개", self.output)
+        self.assertIn("s2.first.dx12.ppm:1: error: 처음 쓴 기준 파일이다", self.output)
 
     def test_interrupted_run_with_deferred_scenarios_continues(self) -> None:
         """맡긴 것은 못 끝낸 몫이 아니다 — 끊긴 실행을 잇는 실행은 여기서 돌다 만 것만 돈다."""

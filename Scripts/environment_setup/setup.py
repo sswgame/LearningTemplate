@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from common.command_output import output
 from common.file_store import lock_shared_file
 from common.git import run_git_or_raise
 from common.host_platform import HOST, host_machine, is_windows_host
@@ -78,7 +79,7 @@ def install_pre_commit_hook(project_root: Path | None = None) -> bool:
     for hook_path in (pre_commit_path, hooks_dir / "pre-merge-commit"):
         _write_hook(hook_path, hook_script)
 
-    print(f"[GitHooks] Git pre-commit · pre-merge-commit 훅이 설치되었습니다: {pre_commit_path}")
+    output.detail(f"[GitHooks] Git pre-commit · pre-merge-commit 훅이 설치되었습니다: {pre_commit_path}")
 
     # 커밋 메시지 양식(첫 줄 요약 + 원인 → 조치 → 결과 → 같은 결함) — `commit-message` 명령. 워크트리도 공통 .git/hooks 를 쓴다.
     # 검사기는 메인 작업 폴더(공통 .git 의 부모)의 것을 부른다 — 워크트리 쪽 파일을 부르면 검사기가 생기기 전 main 에서 만든 워크트리의 커밋이 모두 막혔다(2026-11-20).
@@ -99,7 +100,7 @@ def install_pre_commit_hook(project_root: Path | None = None) -> bool:
         "fi\n"
     )
     _write_hook(commit_msg_path, commit_msg_script)
-    print(f"[GitHooks] Git commit-msg 훅이 설치되었습니다: {commit_msg_path}")
+    output.detail(f"[GitHooks] Git commit-msg 훅이 설치되었습니다: {commit_msg_path}")
 
     # push 게이트 — 스킬을 읽었다는 표지가 아니라 통과 기록(메인 작업 폴더의 build/Verify/ok)을 본다. 검사기는 commit-msg 와 같은 까닭으로 메인 작업 폴더의 것.
     # 이 저장소는 Git LFS 를 써서 LFS 가 깐 pre-push 가 있다 — 덮어쓰면 LFS 업로드가 조용히 빠지므로 표준 입력(ref 줄)을 담아 두고 검사 뒤 LFS 에 그대로 넘긴다.
@@ -125,7 +126,7 @@ command -v git-lfs >/dev/null 2>&1 || { echo "[pre-push] git-lfs 가 PATH 에 �
 printf '%s\\n' "$refs" | git lfs pre-push "$@"
 """
     _write_hook(pre_push_path, pre_push_script)
-    print(f"[GitHooks] Git pre-push 훅이 설치되었습니다: {pre_push_path}")
+    output.detail(f"[GitHooks] Git pre-push 훅이 설치되었습니다: {pre_push_path}")
 
     # 앞 설치가 여기에 clangd DB 쓰기를 덧붙였다 — LFS 호출만 남긴 글로 덮어 그 몫을 걷는다.
     post_checkout_path = hooks_dir / "post-checkout"
@@ -136,7 +137,7 @@ command -v git-lfs >/dev/null 2>&1 || { echo "[post-checkout] git-lfs 가 PATH �
 git lfs post-checkout "$@"
 """
     _write_hook(post_checkout_path, post_checkout_script)
-    print(f"[GitHooks] Git post-checkout 훅이 설치되었습니다: {post_checkout_path}")
+    output.detail(f"[GitHooks] Git post-checkout 훅이 설치되었습니다: {post_checkout_path}")
     return True
 
 

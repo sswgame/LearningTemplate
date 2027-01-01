@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 from typing import Callable
 
+from common.command_output import Problem, output
 from common.git import list_tracked_files, move_tracked_file
 from common.project_constants import CMAKE_PRESETS_FILE, CPP_TEXT_SUFFIXES, SHADER_SOURCE_EXTENSIONS
 from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_ROOT
@@ -504,8 +505,8 @@ def _preview_rewrites(root: Path, source: Path, base_prefix: str, map_file: dict
         list_left += [f"{path.relative_to(root).as_posix()}:{number}: {line.strip()[:160]}" for number, line in enumerate(rewritten.splitlines(), 1)
                       if old_name.search(line) and KEEP_OLD_NAME_MARKER not in line]
     for line in [*list_left, *list_warning]:
-        print(f"[move-source] 남음 {line}")
-    print(f"[move-source] 미리보기: 글 파일 {count_file} 개를 고친다 · 옛 폴더 이름이 남는 줄 {len(list_left)} 개 · 경고 {len(list_warning)} 개")
+        output.data(f"[move-source] 남음 {line}")
+    output.data(f"[move-source] 미리보기: 글 파일 {count_file} 개를 고친다 · 옛 폴더 이름이 남는 줄 {len(list_left)} 개 · 경고 {len(list_warning)} 개")
 
 
 class MoveSourceCommand(Command):
@@ -547,7 +548,7 @@ class MoveSourceCommand(Command):
         base_prefix = "" if source == root else source.relative_to(root).as_posix() + "/"
         list_pair = [*args.pair, *(_read_pairs_file(args.pairs_file) if args.pairs_file else [])]
         if not list_pair:
-            print("[move-source] old=new 쌍이 없다(명령줄 또는 --pairs-file)")
+            output.problem(Problem("old=new 쌍이 없다(명령줄 또는 --pairs-file)"))
             return ExitCode.USAGE_ERROR
         map_file = expand_moves(source, list_pair)
         # 폴더 접두어는 옮기기 전에 잰다 — 옮긴 뒤에는 옛 폴더가 없어 규칙이 비고, 폴더 이동의 설정 · 문서 경로(`Source/<폴더>/<옛 폴더>/`)가 그대로 남았다.
@@ -556,10 +557,10 @@ class MoveSourceCommand(Command):
         map_include = map_include_paths(map_file) if base_prefix == "" else {}
         if args.dry_run:
             for old, new in map_file.items():
-                print(f"{old} -> {new}")
+                output.data(f"{old} -> {new}")
             for old, new in map_include.items():
-                print(f"include {old} -> {new}")
-            print(f"[move-source] 파일 {len(map_file)} · include 글 {len(map_include)}")
+                output.data(f"include {old} -> {new}")
+            output.data(f"[move-source] 파일 {len(map_file)} · include 글 {len(map_include)}")
             _preview_rewrites(root, source, base_prefix, map_file, map_include, list_folder_prefix, list_stem)
             return ExitCode.PASSED
 
@@ -620,6 +621,6 @@ class MoveSourceCommand(Command):
 
         run_clang_format_batch(filter_cpp_format_targets(list_changed_cpp, root), cwd=root)  # 경로가 바뀌면 include 순서와 정렬 칸이 어긋난다
         for warning in list_warning:
-            print(f"[move-source] 경고: {warning}")
-        print(f"[move-source] {len(map_file)} 파일을 옮기고 C++ {len(list_changed_cpp)} 파일의 참조 · include 순서를 고쳤다")
+            output.step(f"[move-source] 경고: {warning}")
+        output.add_summary(f"{len(map_file)} 파일을 옮기고 C++ {len(list_changed_cpp)} 파일의 참조 · include 순서를 고쳤다")
         return ExitCode.PASSED

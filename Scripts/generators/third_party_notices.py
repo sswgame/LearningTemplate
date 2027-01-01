@@ -250,5 +250,5 @@ class ThirdPartyNoticesCommand(Command):
         list_vendored = _collect_vendored_licenses(args.vendored_root)
         list_content_credits = collect_content_credits(Path(args.content_root)) if args.content_root is not None else []
         text = make_notice_text(list_port, Path(args.installed) / args.triplet / "share", list_vendored, list_content_credits)
-        write_generated_file(Path(args.out), text, tag="ThirdPartyNotices", summary=f"{len(list_port) + len(list_vendored)} libraries, {len(list_content_credits)} content credits", newline="\n", report_unchanged=False)
+        write_generated_file(Path(args.out), text, tag="ThirdPartyNotices", summary=f"{len(list_port) + len(list_vendored)} libraries, {len(list_content_credits)} content credits", newline="\n")
         return ExitCode.PASSED

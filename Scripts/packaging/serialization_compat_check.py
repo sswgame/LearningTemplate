@@ -33,11 +33,11 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from common.command_output import Problem, Severity, output
 from assets.asset_guid import CONTENT_FOLDER, LAYOUT
 from common.config_file import read_json, require_config
 from common.script_command import Command, ScriptContext  # noqa: E402
@@ -280,7 +280,7 @@ def run(project_root: Path, mode: str, fix: bool, layouts_path: Path | None = No
     files = _find_content_files(project_root)
     snapshot_path = project_root / SNAPSHOT_PATH
     if not snapshot_path.exists():
-        print(f"[serialization-compat-check] {SNAPSHOT_PATH} is missing", file=sys.stderr)
+        output.problem(Problem(f"{SNAPSHOT_PATH} is missing"))
         return 1
     released = load_snapshot(snapshot_path)
     states, records = _load_layouts(layouts_path)
@@ -290,11 +290,11 @@ def run(project_root: Path, mode: str, fix: bool, layouts_path: Path | None = No
             merged.update(parse_catalog(path.read_text(encoding="utf-8")))
         refused = compare_states(released.states, states) + compare_records(released.records, records) if released.released else []
         for message in refused:
-            print(f"[serialization-compat-check] not accepted: {message}", file=sys.stderr)
+            output.problem(Problem(f"not accepted: {message}"))
         if refused:
             return 1
         write_snapshot(snapshot_path, Snapshot(released.released, merged, {**released.states, **states}, {**released.records, **records}))   # 이 빌드에 없는 타입(다른 타깃)은 남긴다
-        print(f"[serialization-compat-check] wrote {SNAPSHOT_PATH} ({len(merged)} schemas, {len(states)} states, {len(records)} records)")
+        output.add_summary(f"wrote {SNAPSHOT_PATH} ({len(merged)} schemas, {len(states)} states, {len(records)} records)")
         return 0
     list_message = compare_states(released.states, states) + compare_records(released.records, records)
     for path in files:
@@ -308,13 +308,13 @@ def run(project_root: Path, mode: str, fix: bool, layouts_path: Path | None = No
                     by_schema.setdefault(issue.schema, []).append(issue.removable)
             for schema_id, names in by_schema.items():
                 text = _apply_removals(text, schema_id, released.schemas[schema_id].version, current[schema_id].version, names)
-                print(f"[serialization-compat-check] {path.relative_to(project_root)}: schema '{schema_id}' - wrote <Remove> for {', '.join(names)} (commit this change)")
+                output.step(f"[serialization-compat-check] {path.relative_to(project_root)}: schema '{schema_id}' - wrote <Remove> for {', '.join(names)} (commit this change)")
             if by_schema:
                 path.write_text(text, encoding="utf-8", newline="\n")
                 issues = compare(released.schemas, parse_catalog(text))
         list_message += [f"{path.relative_to(project_root)}: {issue.message}" for issue in issues]
     for message in list_message:
-        print(f"[serialization-compat-check] {'' if released.released else '(not released yet - no version step needed) '}{message}", file=sys.stderr if released.released else sys.stdout)
+        output.problem(Problem(f"{'' if released.released else '(not released yet - no version step needed) '}{message}", severity=Severity.ERROR if released.released else Severity.WARNING))
     return 1 if list_message and released.released else 0
 
 

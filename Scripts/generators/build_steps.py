@@ -15,13 +15,14 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Sequence
 
+from common.command_output import output
 from common.config_file import read_json
 from common.cpp_text import get_line_of, strip_comments_and_strings
 from common.file_store import FileDigestCache, update_shared_text_file
 from common.key_tables import GeneratedFileKey
 from common.project_constants import CPP_HEADER_SUFFIXES, DIR_SOURCE_GAMES
 from common.project_paths import is_test_path
-from common.run_process import ExitCode, run_process
+from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
 from generators.generator_output import GeneratorError, make_generated_header, write_generated_file
 from generators.third_party_notices import read_installed_status, read_manifest_ports
@@ -215,7 +216,7 @@ class ClientOnlyTypesCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         list_header = [Path(line) for line in args.headers.read_text(encoding="utf-8").splitlines() if line.strip()]
         count = write_table(list_header, args.output)
-        print(f"[ClientOnlyTypes] {args.output} ({count} 형식)")
+        output.detail(f"[ClientOnlyTypes] {args.output} ({count} 형식)")
         return ExitCode.PASSED
 
 
@@ -344,7 +345,7 @@ class CookCodeDigestCommand(Command):
         except (OSError, ValueError, TypeError, AttributeError) as error:
             raise GeneratorError(Path(args.inputs), f"쿡 코드 입력을 읽지 못했다({error})") from error
         # 빌드마다 도는 단계라 바뀐 때만 한 줄 찍는다. 내용이 같으면 파일을 다시 쓰지 않아 Ninja 의 restat 이 그 뒤를 멈춘다.
-        write_generated_file(Path(args.out), make_cook_code_header(map_digest, compiler_version), tag="CookCodeDigest", newline="\n", report_unchanged=False)
+        write_generated_file(Path(args.out), make_cook_code_header(map_digest, compiler_version), tag="CookCodeDigest", newline="\n")
         return ExitCode.PASSED
 
 
@@ -355,7 +356,6 @@ class CookCodeDigestCommand(Command):
 # -*- coding: utf-8 -*-
 
 
-COOK_IF_INPUTS_CHANGED_TAG = "CookIfInputsChanged"
 #: 쿠커 실행 파일 폴더(`--binaries`)에서 지문에 넣는 파일 — 실행 파일 · 공유 라이브러리(`.so.1` 도) · 그 설정(JSON). 개발 빌드 Bin 에는 실행 로그 · 사진이 쌓여 바뀔 때마다 다시 구웠다.
 LIST_BINARY_SUFFIX = {"", ".exe", ".dll", ".json"}
 COMMAND_SEPARATOR = "--then"
@@ -422,14 +422,11 @@ def _run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], l
     list_watched = [*list_input, *list_output]
     before = compute_inputs_digest(list_watched, list_binary)
     if stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == before:
-        print(f"[{COOK_IF_INPUTS_CHANGED_TAG}] inputs and outputs unchanged since the last cook - skipped ({stamp})")
         return 0
     for command in list_command:
-        result = run_process(command, capture=False)
+        result = output.run_child(command)
         if result.return_code != 0:
             stamp.unlink(missing_ok=True)   # 실패한 쿠킹 뒤에는 다음 빌드가 반드시 다시 돈다
-            if not result.launched:
-                print(f"[{COOK_IF_INPUTS_CHANGED_TAG}] {result.stderr}")
             return result.return_code
     stamp.parent.mkdir(parents=True, exist_ok=True)
     stamp.write_text(compute_inputs_digest(list_watched, list_binary) + "\n", encoding="utf-8")
@@ -539,5 +536,5 @@ class EngineABIDigestCommand(Command):
         text = _make_header_text(_compute_digest(Path(os.path.normpath(Path(args.root).absolute())), cache))
         cache.save()
         # 빌드마다 도는 단계라 바뀐 때만 한 줄 찍는다. 줄끝은 LF(어느 체크아웃에서나 같은 바이트).
-        write_generated_file(Path(args.out), text, tag="EngineABIDigest", newline="\n", report_unchanged=False)
+        write_generated_file(Path(args.out), text, tag="EngineABIDigest", newline="\n")
         return ExitCode.PASSED

@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 
 from common.app_run import read_dash, read_value, replace_value  # noqa: E402
 from common.key_tables import AppExitCode, ReportType, make_scenario_report, make_test_report  # noqa: E402
-from common.fixture_files import write_fixture_json  # noqa: E402
+from common.fixture_files import write_fixture_file, write_fixture_json  # noqa: E402
 from common.content_layout import GoldenMetaError, find_golden_scenario, make_meta_path  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
@@ -29,7 +29,7 @@ from verify import changed_tests  # noqa: E402
 from verify.changed_tests import ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, list_passed_batch_scenarios, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_name_status, read_batch_rows, read_unit_rows, run_in_slots, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
 from verify.affected_tests import UnitReach  # noqa: E402
 from verify.ctest_items import CTEST_DEFAULT_TIMEOUT_SECONDS, CtestItem, parse_ctest_items  # noqa: E402
-from verify.verify_record import QuarantineEntry, SCHEMA, compute_costs, compute_percentile, compute_stats, decide_flaky, find_flaky, format_costs, ingest, make_ctest_exclude, open_database, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
+from verify.verify_record import QuarantineEntry, SCHEMA, VerifyFailure, compute_costs, compute_percentile, compute_stats, decide_flaky, find_flaky, format_costs, ingest, make_ctest_exclude, open_database, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
 
 
 def _make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
@@ -289,10 +289,16 @@ class VerifyHistoryTest(unittest.TestCase):
         table = format_changed_table(rows)
         assert table[0] == "| 항목 | 새것/바뀐 것 | 실패 종류 | 까닭 | 갈래 |" and table[3] == "| b\\|c | 바뀐 것 | MissingBaseline | no golden | w |", table
         summary = format_changed_summary([*rows, ChangedRow("q", "새것", "", "격리 `X` — r (만료 2030-01-01)", "w")])
-        assert summary == [*format_changed_table(rows[1:]), "[Changed] 진 것 1 · 통과 1 · 돌지 않음 1 - 실패 요약 build/Verify/failures.md"], "표는 진 줄만, 나머지는 수"
-        assert format_changed_summary(rows[:1]) == ["[Changed] 진 것 0 · 통과 1 · 돌지 않음 0"]
+        assert summary == [*format_changed_table(rows[1:]), "진 것 1 · 통과 1 · 돌지 않음 1 - 실패 요약 build/Verify/failures.md"], "표는 진 줄만, 나머지는 수"
+        assert format_changed_summary(rows[:1]) == ["진 것 0 · 통과 1 · 돌지 않음 0"]
         [crash_failure] = make_row_failures([rows[0], ChangedRow("s", "새것", "Crash", "[백엔드 dx12] 보고 없이 끝났다 — 덤프 C:/run/a.dmp · 로그 C:/run/a.log", "w")], "p.log", "App.exe -scenario=s")
         assert (crash_failure.stage, crash_failure.backend, crash_failure.dump, crash_failure.log, crash_failure.rerun) == ("changed", "dx12", "C:/run/a.dmp", "p.log", "App.exe -scenario=s"), crash_failure
+        with tempfile.TemporaryDirectory() as folder:   # 화면에 낼 문제: 로그의 제 케이스 줄 → 로그를 가리키는 한 줄
+            write_fixture_file(Path(folder) / "unit.log", "Test/Unit/A.cpp:3: error: x [A.b]\nTest/Unit/A.cpp:9: error: y [A.c]\na.hlsl(1): error X3000: 일부러 낸 것\n")
+            [case_problem] = VerifyFailure("cpu", "A.c", "Assertion", "y", log="unit.log", rerun="App --test").find_problems(Path(folder))
+            assert (str(case_problem), case_problem.fix) == ("Test/Unit/A.cpp:9: error: y [A.c]", "App --test"), case_problem
+            [log_problem] = VerifyFailure("gpu", "s", "Crash", "죽었다", "dx12", "없다.log").find_problems(Path(folder))
+            assert str(log_problem) == "없다.log:1: error: s [dx12] Crash - 죽었다", log_problem
         assert make_row_failures([ChangedRow("s", "새것", "GoldenMismatch", "[전제] differs", "w")], "", "")[0].backend == "전제"
         assert list_new_references("?? Test/Integration/Scenario/Fixtures/golden/dev/game/automation/g/new.v.dx12.ppm\n?? x\n M Source/a.cpp\n"
                                    "?? Source/E/Tests/Snapshots/A.b.txt\n?? Content/game/hub/dev/automation/g/golden/old.v.dx12.ppm\n") == \

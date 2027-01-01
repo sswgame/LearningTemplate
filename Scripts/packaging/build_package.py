@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from common.command_output import output
 from common.config_file import require_config, require_standalone_config, require_value
 from common.file_store import file_sha256
 from common.git import list_tree_changes, read_head_commit
@@ -318,21 +319,21 @@ def _make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, pro
     manifest = work_dir / "AndroidManifest.xml"
     manifest.write_text(render_manifest((project_root / MANIFEST_TEMPLATE_PATH).read_text(encoding="utf-8"), settings), encoding="utf-8")
 
-    print(f"[package] apkjava + dex (min API {settings.min_sdk})")
+    output.detail(f"[package] apkjava + dex (min API {settings.min_sdk})")
     dex = _compile_dex(tools, project_root, work_dir, settings.min_sdk)
 
     unaligned = work_dir / "unaligned.apk"
     aligned = work_dir / "aligned.apk"
     signed = build_dir / "Apk" / f"{game}-debug.apk"
-    print(f"[package] apklink {settings.application_id} (API {settings.min_sdk}..{settings.target_sdk}, {settings.screen_orientation})")
+    output.detail(f"[package] apklink {settings.application_id} (API {settings.min_sdk}..{settings.target_sdk}, {settings.screen_orientation})")
     tools.run("link", [tools.aapt2, "link", "-o", unaligned, "-I", tools.android_jar, "--manifest", manifest, "--min-sdk-version", str(settings.min_sdk),
                        "--target-sdk-version", str(settings.target_sdk), "--debug-mode", "-A", assets_dir, "-0", PACK_EXTENSION])
     _add_dex(unaligned, dex)
     _add_native_library(unaligned, library, settings.abi)
-    print(f"[package] apkalign ({settings.page_size_kb} KB pages)")
+    output.detail(f"[package] apkalign ({settings.page_size_kb} KB pages)")
     tools.run("align", [tools.zipalign, "-f", "-P", str(settings.page_size_kb), "4", unaligned, aligned])
     _ensure_debug_keystore(tools, settings.debug_keystore)
-    print("[package] apk sign (debug key)")
+    output.detail("[package] apk sign (debug key)")
     tools.run("sign", [tools.apksigner, "sign", "--ks", settings.debug_keystore, "--ks-pass", f"pass:{DEBUG_KEY_PASSWORD}", "--key-pass", f"pass:{DEBUG_KEY_PASSWORD}",
                        "--ks-key-alias", DEBUG_KEY_ALIAS, "--out", signed, aligned])
     tools.run("verify", [tools.apksigner, "verify", signed])
@@ -477,7 +478,7 @@ def _serve(folder: Path, port: int) -> None:
     """`folder` 를 localhost:`port` 로 띄운다(Ctrl+C 로 끝). localhost 는 보안 출처라 WebGPU 가 열린다."""
     handler = functools.partial(IsolatedRequestHandler, directory=str(folder))
     with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
-        print(f"[package] serving {folder} at http://localhost:{port}/")
+        output.data(f"[package] serving {folder} at http://localhost:{port}/")
         server.serve_forever()
 
 
@@ -545,7 +546,7 @@ class PackageRequest:
 def _begin_step(request: PackageRequest, step_index: int) -> None:
     """`[package] step k/n <이름>` 한 줄을 찍고 지금 단계를 적는다(창의 진행 막대가 읽고, 실패 줄이 단계 이름을 쓴다)."""
     request.current_step = LIST_STEP_NAME[step_index]
-    print(f"[package] step {step_index + 1}/{len(LIST_STEP_NAME)} {request.current_step}", flush=True)
+    output.data(f"[package] step {step_index + 1}/{len(LIST_STEP_NAME)} {request.current_step}")
 
 
 def make_staging_dir(request: PackageRequest, output_root: Path) -> Path:
@@ -662,9 +663,9 @@ def _validate_received_packs(request: PackageRequest, project_root: Path) -> Non
 def _run_build(request: PackageRequest, project_root: Path) -> None:
     """요청의 프리셋을 그 게임 · 백엔드로 구성하고 빌드한다(빌드에 팩 쿠킹이 든다)."""
     preset = find_preset(request)
-    if run_cmake(["--preset", preset, *_make_configure_definitions(request)], cwd=project_root, capture=False).return_code != 0:
+    if run_cmake(["--preset", preset, *_make_configure_definitions(request)], cwd=project_root).return_code != 0:
         raise PackageError(f"cmake --preset {preset} failed")
-    if run_cmake(["--build", "--preset", preset], cwd=project_root, capture=False).return_code != 0:
+    if run_cmake(["--build", "--preset", preset], cwd=project_root).return_code != 0:
         raise PackageError(f"cmake --build --preset {preset} failed")
 
 
@@ -676,9 +677,9 @@ def _run_cook(request: PackageRequest, project_root: Path, bin_dir: Path) -> Non
     build_dir = bin_dir.parent
     if (build_dir / "CMakeCache.txt").is_file() is False:
         raise PackageError(f"{build_dir} is not a configured build folder - configure the {request.target} preset before cooking")
-    if run_cmake([str(build_dir), *_make_configure_definitions(request)], cwd=project_root, capture=False).return_code != 0:
+    if run_cmake([str(build_dir), *_make_configure_definitions(request)], cwd=project_root).return_code != 0:
         raise PackageError(f"cmake configure of {build_dir} failed")
-    if run_cmake(["--build", str(build_dir), "--target", "CookAssets"], cwd=project_root, capture=False).return_code != 0:
+    if run_cmake(["--build", str(build_dir), "--target", "CookAssets"], cwd=project_root).return_code != 0:
         raise PackageError(f"cooking ({build_dir} CookAssets) failed")
 
 
@@ -911,7 +912,7 @@ class PackageCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.serve and args.platform != WEB_PLATFORM:
-            print(f"[package] FAILED {LIST_STEP_NAME[0]} --serve needs --platform {WEB_PLATFORM}", flush=True)
+            output.data(f"[package] FAILED {LIST_STEP_NAME[0]} --serve needs --platform {WEB_PLATFORM}")
             return ExitCode.USAGE_ERROR
         request = PackageRequest(target=args.target, rhi=args.rhi, output_root=Path(args.output), platform=args.platform,
                                  bin_dir=Path(args.bin_dir) if args.bin_dir else None, skip_build=args.skip_build, skip_cook=args.skip_cook,
@@ -920,9 +921,9 @@ class PackageCommand(Command):
         try:
             staging_dir = _make_package(request, context.root)
         except (PackageError, OSError, RuntimeError) as error:   # RuntimeError 는 git 실패(굽기 기록)
-            print(f"[package] FAILED {request.current_step} {error}", flush=True)   # 에디터 패키징 창이 이 줄을 읽는다
+            output.data(f"[package] FAILED {request.current_step} {error}")   # 에디터 패키징 창이 이 줄을 읽는다
             return ExitCode.FAILURE
-        print(f"[package] done {staging_dir} {_measure_bytes(staging_dir)}", flush=True)
+        output.data(f"[package] done {staging_dir} {_measure_bytes(staging_dir)}")
         if args.serve:
             _serve(staging_dir, DEFAULT_PORT)
         return ExitCode.PASSED

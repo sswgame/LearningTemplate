@@ -17,6 +17,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Callable, Iterator, Sequence, TYPE_CHECKING
 
+from common.command_output import output
 from common.image_files import DXGI_R8G8B8A8_UNORM, DXGI_R8_UNORM, make_dds, read_png, write_rgb_png
 from common.key_tables import SchemaKey, ScriptMember
 from common.project_paths import get_project_root
@@ -150,8 +151,8 @@ class BakeDyeMasksCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         import numpy as np  # 굽는 명령만 numpy 를 쓴다
 
-        output = context.root / _OUTPUT_FOLDER
-        output.mkdir(parents=True, exist_ok=True)
+        out_folder = context.root / _OUTPUT_FOLDER
+        out_folder.mkdir(parents=True, exist_ok=True)
         for outfit, cloth_parts in _CLOTH_PARTS_BY_OUTFIT.items():
             images = []
             for suffix in ("base_color", "orm"):
@@ -160,9 +161,9 @@ class BakeDyeMasksCommand(Command):
             size = images[0].shape[0]
             forced = _cover_parts(np, context.root / _MODEL_FOLDER, outfit, cloth_parts, size) if cloth_parts else np.zeros((size, size), bool)
             mask = bake_mask(np, images[0], images[1], forced)
-            (output / f"t_{outfit}_dye_mask.dds").write_bytes(make_dds(_SIZE, _make_mips(np, mask), DXGI_R8G8B8A8_UNORM))
+            (out_folder / f"t_{outfit}_dye_mask.dds").write_bytes(make_dds(_SIZE, _make_mips(np, mask), DXGI_R8G8B8A8_UNORM))
             share = " · ".join(f"{name} {mask[..., index].mean() / 255:.0%}" for index, name in enumerate(("천", "가죽", "금속")))
-            print(f"t_{outfit}_dye_mask.dds ({_SIZE}x{_SIZE}): {share}")
+            output.detail(f"t_{outfit}_dye_mask.dds ({_SIZE}x{_SIZE}): {share}")
             if args.preview is not None:
                 args.preview.mkdir(parents=True, exist_ok=True)
                 base = images[0][::size // _SIZE, ::size // _SIZE].astype(np.float32)
@@ -250,7 +251,7 @@ class BakeFaceMasksCommand(Command):
         masks = (("face_flush", bake_blush()), ("face_flush_male", bake_blush(MALE_CHEEKS)), ("no_flush", bytes(SIZE * SIZE)))
         for name, weights in masks:
             (args.out / f"{name}.dds").write_bytes(make_dds(SIZE, [bake_flush_mask(weights)], DXGI_R8G8B8A8_UNORM))
-        print(f"{args.out}: {' · '.join(name for name, _ in layers + masks)} ({SIZE}x{SIZE})")
+        output.detail(f"{args.out}: {' · '.join(name for name, _ in layers + masks)} ({SIZE}x{SIZE})")
         return ExitCode.PASSED
 
 
@@ -432,7 +433,7 @@ class BakeToneLutCommand(Command):
             self.parser.error(str(error))
         write_rgb_png(args.out, size * size, list_row)
         meta_path.write_bytes(meta_text.encode("utf-8"))
-        print(f"{args.out} ({size * size}x{size}, {label}) · {meta_path.name}(type LUT, sRGB)")
+        output.detail(f"{args.out} ({size * size}x{size}, {label}) · {meta_path.name}(type LUT, sRGB)")
         return ExitCode.PASSED
 
 
@@ -625,5 +626,5 @@ class MakeSkyHdriPrefabsCommand(Command):
             image = _read_hdr(path)
             _write_radiance_map(path.stem, _fold_octahedral(image, _RADIANCE_RESOLUTION), _RADIANCE_RESOLUTION)
             _write_prefab(path.stem, _project(image))
-            print(path.stem)
+            output.detail(path.stem)
         return ExitCode.PASSED

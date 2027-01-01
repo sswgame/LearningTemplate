@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from common.command_output import output
 from common.cpp_text import CPP_TOKEN, find_gap_list, get_line_of, is_our_cpp, merge_text, strip_code
 from common.project_paths import SOURCE_FOLDER, TEST_FOLDER
 from common.run_process import ExitCode
@@ -185,11 +186,11 @@ class ErrorTextCommand(Command):
                 changed += 1
                 if not args.dry_run:
                     file.write_bytes(rewritten.encode("utf-8"))
-        print(f"[error-text] 펼친 자리 {before} → {after}, 바꾼 파일 {changed}{' (dry-run)' if args.dry_run else ''}")
+        output.add_summary(f"펼친 자리 {before} → {after}, 바꾼 파일 {changed}{' (dry-run)' if args.dry_run else ''}")
         for separator, count in sorted(map_separator.items(), key=lambda item: -item[1]):
-            print(f"  사이 글 '{separator}': {count}")
+            output.detail(f"  사이 글 '{separator}': {count}")
         for line in list_left:
-            print(f"  손으로: {line}")
+            output.step(f"  손으로: {line}")
         return ExitCode.PASSED
 
 
@@ -234,7 +235,7 @@ class MergeNamespacesCommand(Command):
                     counts["못 합침"] += 1
                     file_reasons[BRACE_MISMATCH] += 1
                     if args.list:
-                        print(f"  못 합침: {relative}: {BRACE_MISMATCH}")
+                        output.data(f"  못 합침: {relative}: {BRACE_MISMATCH}")
                 continue
             if not list_gap:
                 continue
@@ -249,11 +250,11 @@ class MergeNamespacesCommand(Command):
             state = "못 합침" if merged_count == 0 else "일부" if left else "전부"
             counts[state] += 1
             if args.list:
-                print(f"  {state}: {relative}: 합침 {merged_count}, 남음 {dict(collections.Counter(left))}")
+                output.data(f"  {state}: {relative}: 합침 {merged_count}, 남음 {dict(collections.Counter(left))}")
             if merged_count and args.dry_run is False:
                 file.write_bytes((merged.replace("\n", "\r\n") if "\r\n" in raw else merged).encode("utf-8"))
-        print(f"[merge-namespaces] 블록이 여럿인 파일 {sum(counts.values())}: 전부 합침 {counts['전부']}, 일부 {counts['일부']}, 못 합침 {counts['못 합침']}"
+        output.add_summary(f"블록이 여럿인 파일 {sum(counts.values())}: 전부 합침 {counts['전부']}, 일부 {counts['일부']}, 못 합침 {counts['못 합침']}"
               f" — 합친 틈 {merged_gaps}{' (dry-run)' if args.dry_run else ''}")
         for reason, count in file_reasons.most_common():
-            print(f"  남는 까닭 '{reason}': 파일 {count}, 틈 {gap_reasons[reason]}")
+            output.detail(f"  남는 까닭 '{reason}': 파일 {count}, 틈 {gap_reasons[reason]}")
         return ExitCode.PASSED

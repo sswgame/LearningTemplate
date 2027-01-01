@@ -39,7 +39,6 @@ from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TA
 
 MAX_TREE_LINES = 20
 LOG_FOLDER = VERIFY_FOLDER.as_posix()
-CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
 TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/tool_checks.py 끝의 요약 줄
 LOAD_REPEAT_COUNT = 2                # 시간이 예산 · 증가율을 넘은 부하 항목을 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
 LOAD_BUDGET_TAIL_LINES = 30
@@ -448,7 +447,6 @@ class ChangedStage(Stage):
         elif GpuReleaseStage.name in shell.planned_stages:
             command += self._write_gpu_scenarios(shell)   # 다시 돌릴 명령(위)에는 넣지 않는다 — 혼자 돈 실행 뒤에는 gpu-release 가 없다
         code = shell.run(command, self.log)
-        shell.show_matches(self.log, CHANGED_SHOWN_LINE)   # 실행 줄(시각 · 진행 수 · 명령)은 로그에만 둔다
         if code != 0:
             shell.write_problems(problem for problem in read_log_problems(shell.root / self.log) if problem.severity == Severity.ERROR)
             raise StageFailedError("changed")
