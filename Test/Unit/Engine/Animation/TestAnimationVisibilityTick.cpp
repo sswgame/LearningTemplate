@@ -179,6 +179,38 @@ namespace AnimationVisibilityTickTestInternal
         void prepareAnimationFrame( SkeletalMeshComponent&, const AnimationFrameContext& ) { ++_prepareCount; }
     };
 
+    /** @brief 시간 단계가 불린 수와, 그때 이번 프레임의 준비가 끝나 있었는지를 적는 작업입니다. */
+    class TimeOrderTask final
+    {
+    public:
+        bool   _bPrepareNeeded{ false };
+        bool   _bPrepared{ false };
+        uint32 _timeCount{ 0 };
+        uint32 _timeAfterPrepareCount{ 0 };
+
+        static const AnimationPhaseTaskTable& getPhaseTaskTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask =
+                AnimationPhaseTaskTable::make<&TimeOrderTask::isAnimationActive, &TimeOrderTask::getPoseAccess, &TimeOrderTask::runAnimationPhase>()
+                    .with<&AnimationPhaseTaskTable::_prepare, &TimeOrderTask::prepareAnimationFrame>()
+                    .with<&AnimationPhaseTaskTable::_prepareNeeded, &TimeOrderTask::isPrepareNeeded>();
+            return kPhaseTask;
+        }
+
+        bool                isAnimationActive() const { return true; }
+        bool                isPrepareNeeded() const { return _bPrepareNeeded; }
+        AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::ReadsOnly; }
+        void                prepareAnimationFrame( SkeletalMeshComponent&, const AnimationFrameContext& ) { _bPrepared = true; }
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent&, const AnimationFrameContext& )
+        {
+            if ( phase != AnimationPhase::Time )
+                return;
+            ++_timeCount;
+            _timeAfterPrepareCount += _bPrepared ? 1u : 0u;
+            _bPrepared = false;
+        }
+    };
+
     /** @brief 단계 함수 없이 캡처만 하는 작업입니다. */
     class TipCaptureTask final
     {
@@ -576,6 +608,38 @@ SW_TEST_CASE( AnimationVisibilityTickTest, PrepareRunsOnlyWhenPrepareNeeded )
     task._bPrepareNeeded = true;
     manager.update( kFrame );
     SW_EXPECT_EQUAL( 1u, task._prepareCount );
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 준비할 유닛과 아닌 유닛이 섞여도 시간 단계는 프레임마다 유닛마다 한 번이고, 준비할 유닛은 준비한 뒤에 돈다
+ * @details 변이: 시작 워커가 준비할 유닛의 시간 단계까지 돌리면 지난 프레임의 입력을 읽거나 두 번 돌고, 준비 뒤의 시간 단계를 빼면 그 유닛의 시각이 멈춘다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, TimePhaseRunsOnceAndAfterPrepare )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr uint32  kUnitCount  = 8;
+    constexpr uint32  kFrameCount = 3;
+    TimeOrderTask     arrTask[kUnitCount];
+    GameObjectManager manager;
+    Subscription      arrRegistration[kUnitCount];
+    for ( uint32 unitIndex = 0; unitIndex < kUnitCount; ++unitIndex )
+    {
+        SkeletalMeshComponent* const pMesh = manager.createGameObject( hashed_string( "Unit" ) )->addComponent<SkeletalMeshComponent>();
+        SW_REQUIRE_NOT_NULL( pMesh );
+        pMesh->setSkeleton( makeArmSkeleton() );
+        arrTask[unitIndex]._bPrepareNeeded = unitIndex % 3u == 0u;
+        arrRegistration[unitIndex]         = pMesh->registerAnimationPhaseTask( TimeOrderTask::getPhaseTaskTable(), arrTask[unitIndex] );
+    }
+    manager.beginPlay();
+    for ( uint32 frameIndex = 0; frameIndex < kFrameCount; ++frameIndex )
+    {
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+    for ( const TimeOrderTask& task : arrTask )
+    {
+        SW_EXPECT_EQUAL( kFrameCount, task._timeCount );
+        SW_EXPECT_EQUAL( task._bPrepareNeeded ? kFrameCount : 0u, task._timeAfterPrepareCount );
+    }
 }
 
 /**
