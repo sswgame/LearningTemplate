@@ -13,6 +13,15 @@
 
 ## 00. 진행 중인 물결
 
+- 다음 세션 인계(2027-01-02, 처리한 항목은 지운다). 새 작업은 사용자 승인 뒤에 시작한다.
+  - Linux 검증: 갈래 `w-linux-verify`(`a95a3767eee`, `w-gl-stall` 포함). 보고 `LT-wt/notes/verify-linux-report.md` 가 없으면 작업자가 세션과 함께 끊긴 것이다: 그 워크트리에서 `py -3 -m Scripts linux-verify stop` 뒤 커밋과 `.scratch` 출력으로 이어 본다. 실제 GPU 는 Vulkan 만 쓴다(GL 전환 단계는 소프트웨어). 2027-01-02 에 호스트 GPU 리셋이 다섯 번 났다(02:50 · 02:51 · 03:42 · 04:10 · 04:13).
+  - 병합 묶음 1: `w-harness`(`662e9eab774`, 커밋 보고서 형식 · 지시 기록 훅 · 훅과 스킬 정리 · 사용자 결정 셋 포함). 합친 뒤 옛 갈래는 main 을 받아야 `next-doc add` 가 된다.
+  - 병합 묶음 2(성능 · 화면): `perf-lodcopy` · `perf-animcollect` · `perf-appearance` · `mobile-pacing` · `deferred-default`(골든 약 85 장과 문턱 시나리오 64 개를 다시 본다. `editor.buffer_view_modes` 를 먼저 돌리고 부하 예산을 다시 잰다) · `mobile-lifecycle` · `mobile-bandwidth` · `mobile-texpack`(ASTC 다시 굽기, 첫 임포트가 고쳐 쓰는 파일도 같은 커밋) → `content-platform`(`FolderLayout.md` 의 구현 전 표시를 뗀다).
+  - 병합 묶음 3(네트워크, 이 차례로): `net-validate` · `worn-cap` → `mmo-cap` → `net-limit` → `net-limit-all` → `net-settings`. 장비칸 상한이 main 의 20 과 부딪치면 갈래의 `ReadLimits::kMaxContentCount` 를 고른다. `WireBytesTest` 바이트는 손으로 셈한 값이다.
+  - 병합 검증에서 함께 볼 것: main 의 push 안 한 커밋(Linux 1 · 웹 5), 주기 검증의 `editor/play_reload` DirectX12 `WaitTimeout`, 성능 전후 표와 포워드 · 디퍼드 비교표.
+  - 그 뒤 Android: `py -3 -m Scripts setup --platform android` → `build-package --platform Android --development` → AVD `sw_api36`.
+  - 사용자 승인이 필요한 것: 내장 GPU 의 GL 멈춤 재현, 웹의 실제 GPU 확인.
+  - 새 세션에서 `context7` 도구가 뜨는지 본다.
 - 2차 묶음 부하 측정에서 남은 일(2027-01-01, `LT-wt/notes/bundle2/verify.md`): appearance_churn 기울기 판정이 누수 없이 진다(mixed_scene · ragdolls 와 함께 load 단계가 실패) · 메모리 최고치 증가 원인(kit_round_strategy Scene, 에디터 Reflection, action · strategy 의 GPU) · 마르는 캐릭터를 재는 부하 시나리오가 없음 · DX12 character_parts x50 등 0.2 ms 이상 늘어난 것 재측정 · `DeterministicRandom32` 의 작은 씨앗 쏠림 · 읽는 곳 없는 플래그 13 개 · 슈터 `.linux` 골든(Linux 검증 때).
 - C++ 와 셰이더의 공유를 언리얼 방식으로 바꾼다(사용자 결정 2027-01-01): 전용 폴더의 `.h` 만 함께 include 한다. 담는 것은 GPU 로 가는 구조체, 양쪽에서 쓰는 상수 · 플래그, C++ 가 크기 · 디스패치 수에 쓰는 상한, 두 언어가 같은 글인 pack · 플래그 함수다. 양쪽이 실행 중에 돌리는 계산 식도 여기에 한 벌로 두고, 셰이더만 쓰는 것은 HLSL 에 두고, C++ 의 `.hlsl` · `.hlsli` include 는 린트 실패다. 이름공간 `sw::shadermath` 를 유지한다.
 - 공유 `.h` 남은 일(갈래 w-shared-h 뒤, 보고 `LT-wt/notes/shared-h.md`): 계산 식을 `.h` 로 옮겨 C++ 의 `.hlsli` include 를 0 으로 하고 린트를 켠다 · 셰이더 구문 검사 실패 3 건(`canvas_marker.hlsl` WebGPU 의 `isnan`, 필요한 include 가 없는 헤더 2) · `HookRules.json` 경로 패턴에 공유 `.h` · `GPUInstance::isVisibleInView` 판정 중복 · `move-asset` 이 셰이더 include 를 못 고침 · 에디터 가져오기 목록에 `.h` 가 나옴.
@@ -22,8 +31,6 @@
 - 자리가 나는 대로 맡길 성능 항목(2027-01-01 재검토 · 작업자의 남긴 것): 씬 전환 직후 병렬 기록 끊김 5~19 ms, 외형 조립 1.14 ms 와 스폰 · 삭제, 미리보기 첫 그리기(준비를 나눠 만든다 — 다시 재서 그래프 기록 · 세우는 걸음이 1 ms 를 넘는지 본다, `perf8/previewfirst.md`), UI 수집 직렬 0.25 ms 와 두 번째 복사, 에디터 UI 갱신 0.8~1.3 ms, star_skirmish 의 RTS 판 규칙 8 ms(`GT.GameMode.updateGame`. 생성 비용이 아니었다, `LT-wt/notes/perf8/spawnposttick.md`. `w-perf8-spawn` 병합 뒤 다시 잰다), kit_round · net_kits · net_simulation · kit_round_action 의 postTick 최대 8~16 ms(kit_round 카트 진입의 지형 깎기를 부하 측정의 `_listWorstFrameScope` 로 확정, `perf8/posttickspike.md`), 하우징 가구 세우기를 프레임 상한으로 나누기(상용 엔진의 시간 분할 스폰 기준, `HousingPlotComponent::onFlush`), LOD 중요도 조회.
 - 이번 부하 측정은 네 백엔드(dx11 · dx12 · vk · gl)로 잰다(사용자 지시 2027-01-01). 지금 예산 판정은 DirectX12 하나라 다른 백엔드는 값을 표로 보고한다.
 - 빗마당 사진의 총 아래 검은 선(손 · 소매 가장자리, 네 백엔드 같음)의 원인을 표시 플래그로 마저 좁힌다. 배제: 후처리, 베이스 컬러 · 재질 가림 · 금속성 · 노멀 값, 광원 그림자(끄면 검은 화소 300 개 가운데 291 개가 남는다). LightingOnly 에서도 그 자리만 어둡다.
-- 작업자 상한은 18 이고, 지금 할 수 있는 일이 더 있으면 늘려 배정한다(사용자 결정 2027-01-01, 이 세션 한정. 세션이 끝나면 이 줄을 지운다). 구조 개편 가운데 순수 리팩토링이 아닌 것(Dev 명령 옮기기 · 에디터 명령 등록 S1)은 성능 작업과 함께 한다.
-- 지금 도는 갈래까지만 합쳐 push 한 뒤 다음 세션으로 넘긴다(사용자 지시 2027-01-01): 새 작업자를 띄우지 않는다(그 묶음의 단일화 · 검증 담당은 띄운다). `Slot` 이름 바꾸기는 이번 묶음에 넣는다(사용자 지시 2027-01-01). 이름 바꾸기는 다른 갈래를 모두 합친 통합 갈래 위에서 한다(표: `LT-wt/notes/slot-rename.md`). push 뒤에 이 절을 인계용으로 고치고(끝난 줄 삭제, 남은 갈래 · 남긴 일, 작업자 상한 줄 삭제) 이 줄을 지운다. 메인 세션의 Temp 폴더(`AppData/Local/Temp/claude/s/471036356862`)도 함께 지운다.
 - 폴더 · 파일 배치 정리도 이번 묶음에 넣는다(사용자 지시 2027-01-01): `Source` 전체의 위치가 맞지 않는 파일(`Core/Registry/DevOnlineExtension.h` 등)을 옮기고, `Core/String` 은 역할별로 다시 나눈다. `Core/ReflectionSchema` 는 `Core` 가 쓰지 않으므로 `Foundation/Reflection/Schema` 로 옮기고 파서에는 `TargetLayers.toml` 의 `[allow]` 로 그 폴더만 연다. 차례: 대기 갈래 병합 → 배치 이동 → `Slot` 이름 바꾸기 → 단일화 → 검증(조사: `LT-wt/notes/layout-*.md`).
 - 에디터 헤더의 ImGui 형식(`ImDrawList` · `ImVec2` 등, 15 파일 76 곳)을 자체 그리기 형식으로 바꾼다(사용자 지적 2027-01-01, 이번 묶음). ImGui 는 그 형식의 .cpp 와 백엔드만 알고, 에디터 헤더에 `Im*` 형식이 새로 들면 린트가 막는다. 언리얼 썸네일 렌더러가 `FCanvas` 를 받는 자리다. 먼저 `EditorPlaneCanvas` · `CanvasPainter` 를 쓸 수 있는지 본다. 배치 이동 뒤에 한다.
 - `Source/Editor` 구조를 전면 개편한다(사용자 지시 2027-01-01, 이번 묶음). 기능 폴더 하나에 그 기능의 패널 · 뷰모델 · 명령 · 에셋 종류를 모으고 `Model/` · `Base/` 폴더를 없앤다. 역할은 파일 접미사(`Panel` · `Tab` · `ViewModel` · `Document` · `Commands` · `Subsystem` 등 정한 목록)로만 드러내고, 목록 밖 이름과 접미사에 어긋난 include 는 린트가 막는다(`EditorUI.md` · `EditorLayers.toml` 을 함께 고친다). 설계 · 옛 → 새 표: `LT-wt/notes/editor-restructure.md`. 배치 이동 · ImGui 형식 걷기와 한 차례에 한다.
@@ -112,15 +119,11 @@
 - Android 모바일 최적화(사용자 지시 2027-01-02): 상용 엔진의 모바일 경로(타일 GPU 의 load/store · transient 첨부, 대역폭, ASTC, 셰이더 정밀도, big.LITTLE 스레드 배치, 메모리 · 발열 예산, 품질 등급)와 지금 코드를 대조해 `LT-wt/notes/mobile-optimization.md`(저장소 밖) 를 만들고 실장치 없이 판단되는 항목부터 구현한다. 수치 측정은 에뮬레이터 값을 성능 근거로 쓰지 않는다
 - 수신 데이터 검사(사용자 지시 2027-01-02, 전송 크기 상한은 사용자가 정한 적 없다): 객체당 255바이트 상한을 없애고, 네트워크 파서 전부가 받은 길이 · 개수 · 범위를 믿지 않고 검사해 거절하며 거절 테스트를 둔다
 - 네트워크 상한을 외부 설정으로(사용자 지시 2027-01-02): 방어용 검사 상수까지 빌드 없이 바꿀 수 있는 설정으로 옮긴다(w-net-limit-all 의 상수 표가 대상). 설정마다 최소 · 최대를 검증하고, 서버 값을 접속 때 클라이언트에 알린다. 패킷 형식의 비트 폭처럼 형식을 바꾸는 값은 코드에 둔다
-- 커밋 메시지를 보고서 형식으로(사용자 지시 2027-01-02): 머리에 누가 · 언제 · 어디서(작업자 · 일시 · 위치), 네 단락은 한 줄 한 사실 목록. 갈래 w-commit-report 에서 작업 중
 - 플랫폼별 리소스 설정(사용자 2027-01-02): 팩에는 대상 플랫폼이 읽는 텍스처만 담고, 최대 해상도 · 압축 형식 · 블록 크기를 플랫폼 기본값과 에셋별 재정의 데이터로 정한다(Unity 플랫폼 override · Unreal 장치 프로필)
 - 플랫폼 전용 에셋의 에디터 쪽(w-content-platform b155e4d408a 뒤에 남은 것): 핫 리로드가 고친 전용 파일을 다시 읽게 하고(`AssetHotReloadSubsystem`), 에디터의 에셋 색인 · 옮기기 · 지우기가 전용 파일을 함께 다루게 한다. 병합 때 FolderLayout 의 구현 전 표시를 뗀다
-- 사용자 지시의 기록 검사 훅(사용자 지시 2027-01-02): 사용자가 한 말마다 NEXT 에 적음 · 끝냄 · 할 일 없음을 표시해야 턴이 끝나고, 적음은 NEXT 가 실제로 바뀌었는지 훅이 확인한다. 갈래 w-next-hook 에서 작업 중
-- 훅 · 에이전트 정의 · 스킬을 다듬는다(사용자 지시 2027-01-02): 최적화, 서로 충돌하는 규칙, 빈틈, 특히 토큰 절약. 전수 점검 보고(LT-wt/notes/harness-audit.md) 뒤에 w-next-hook · w-commit-report 를 합치고 고친다
 - 네트워크 상한 설정화(w-net-settings)의 남은 몫: 리슨 호스트 · 부하 봇이 기본값을 쓴다, 길드 활동 응답이 1 MB 프레임에 묶인다, 점검 창 · 공지 · 서버 목록 수가 코드 상수다(LT-wt/notes/net-settings.md)
 - 웹 배포본 확인의 남은 몫: 파이프라인 생성이 첫 프레임을 막지 않게 고친 뒤 소프트웨어 WebGPU 로 다시 돌린다. 이어서 preflight 웹 단계(패치로 둠) · dom_input 과 Dawn 시나리오 · 남은 Edge GPU 프로세스의 까닭 · 실제 GPU 확인(사용자 승인 필요). 커밋 전 변경이 03:26 Release 빌드에 섞여 그 뒤 주기 검증 실패는 다시 돌려 확인한다(LT-wt/notes/verify-web-report.md)
 - 훅 · 스킬 정리(w-harness)를 합친 뒤: opus 비율 · 구현 담당 첫 문맥 · 스킬 목록 길이 · 표시 안 된 말로 돌려보낸 비율을 재고, 지운 규칙 no-shell-code-exploration 을 가리키는 거절 수 비교 줄을 고친다. 단일화 담당 교체와 context7 · 답 글 검사 · 작업자 상한은 사용자 결정 뒤(LT-wt/notes/harness-apply.md)
-- 사용자 결정 2027-01-02: 턴 끝의 답 글 검사를 좁힌다 · context7 을 켠다 · 동시 작업자 상한을 없앤다(새 작업의 승인 규칙은 그대로). 갈래 w-harness 에서 반영 중
 
 ## 2. 개명 · 구조 정리
 
