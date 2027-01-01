@@ -165,7 +165,9 @@ namespace sw
         bool isMobile() const { return _pDef != nullptr && _pDef->isMobile(); }
         bool isGroundUnit() const { return _pDef != nullptr && _pDef->_bAir == SW_FALSE && _pDef->_bNaval == SW_FALSE; }
         /** @brief 일꾼이 아니고 공격할 수 있는 움직이는 유닛(군대)이면 true 입니다. */
-        bool            isArmy() const { return isMobile() && _pDef->_bWorker == SW_FALSE && _pDef->canAttack(); }
+        bool isArmy() const { return isMobile() && _pDef->_bWorker == SW_FALSE && _pDef->canAttack(); }
+        /** @brief 판 위에 살아 있는 움직이는 유닛이면 true 입니다(탄 유닛은 판 위에 없다). */
+        bool            canMove() const { return _bAlive != SW_FALSE && isMobile() && isContained() == false; }
         bool            isIdle() const { return _listOrder.empty(); }
         const RTSOrder* findOrder() const { return _listOrder.empty() ? nullptr : &_listOrder.front(); }
         // 주인의 연구 보너스를 더한 값
@@ -221,7 +223,8 @@ namespace sw
      *          3. 채취: 자원으로 가서 캐고(자원 하나에 일꾼 하나), 가장 가까운 본진에 내려놓고, 다시 돌아가는 일을 반복한다. 다 캔 광물은 사라지고 일꾼은 근처 다른 광물로 간다.
      *          4. 건설과 생산: 일꾼이 붙어 있는 동안 건물이 올라가고(체력도 함께 오른다), 생산은 대기열 맨 앞부터 보급이 허락하면 시작한다.
      *          5. 전투: 피해는 max(최소 피해, 공격 - 방어)이다. 맞은 쪽 주인에게는 "공격받고 있다" 를 간격을 두고 알린다.
-     *          6. 안개: 팀마다 시야를 칠한다(본 셀은 Explored 로 남는다). 건물이 남지 않은 플레이어는 진다.
+     *          6. 이동: 명령 · 전투가 모두 끝난 뒤 모든 유닛이 같은 이동 전 자리를 읽고 함께 옮긴다(리그 오브 레전드 방식). 워커 수와 상관없이 같은 비트이고 유닛 순서가 미는 결과에 들지 않는다.
+     *          7. 안개: 팀마다 시야를 칠한다(본 셀은 Explored 로 남는다). 건물이 남지 않은 플레이어는 진다.
      *
      *          판 전체가 함께 보는 것(격자 · 유닛 · 플레이어 · 알림 · 시계)과 걸음의 순서는 이 클래스가 쥐고, 규칙은 다섯 부분 객체가 나눠 쥔다.
      *          명령과 이동은 `OrderController`, 생산과 경제는 `Economy`, 전투는 `Combat`, 탑승 · 성문 · 점령 · 첩보는 `Garrison`, 시야는 `TeamVision` 이다. 공개 명령 · 조회 함수는 맡은 부분 객체로 넘긴다.
@@ -525,7 +528,8 @@ namespace sw
             void clearOrders( RTSUnit& unit );
 
             void updateOrder( RTSUnit& unit, float32 deltaTime );
-            void updateMovement( RTSUnit& unit, float32 deltaTime );
+            /** @brief 슬롯 @p unitCount 개까지의 움직이는 유닛을 한 걸음 옮깁니다. 모두 이동 전 자리를 읽어 워커에서 계산하고, 다 끝난 뒤 자리를 바꿉니다. 걸음마다 명령 · 전투 뒤에 한 번입니다. */
+            void updateMovement( size_t unitCount, float32 deltaTime );
             /** @brief 목표 쪽으로 걷습니다. 목표가 움직이면 간격을 두고 경로를 다시 구합니다. */
             void approach( RTSUnit& unit, const float3& target, bool bForce );
             void snapToWalkable( RTSUnit& unit );
@@ -546,6 +550,8 @@ namespace sw
             RTSCommandResult pushTargetOrder( RTSUnit& unit, RTSOrderType type, const RTSUnit& target, bool bQueue );
             /** @brief 길이 끊겨(성벽) 자동 목표에 닿지 못하면 길 끝에 가장 가까운 적 성벽 · 성문을 목표로 바꿉니다. */
             void retargetBlockingWall( RTSUnit& unit, const float3& pathEnd );
+            /** @brief 이웃을 모아 @p unit 의 행위자만 한 걸음 진행합니다. 워커가 부른다 — `_position` 은 바꾸지 않고, 목록 둘은 부르는 쪽이 유닛마다 다시 쓰는 그릇입니다. */
+            void updateAgent( RTSUnit& unit, float32 deltaTime, vector<RTSUnitID>& outListNear, vector<float3>& outListNeighbor ) const;
 
         private:
             RTSSimulation&                   _simulation;
@@ -553,7 +559,6 @@ namespace sw
             GridPathfinder                   _waterPathfinder; ///< 해상 유닛은 수가 적어 요청 줄 없이 그 자리에서 경로를 구한다
             GridPathSolver                   _pathSolver;      ///< 땅 격자 경로 풀이(레인마다 탐색기) — `_pathQueue` 보다 먼저 선언한다
             PathRequestQueue<GridPathSolver> _pathQueue;       ///< 이번 걸음의 땅 경로 요청 — 걸음 끝에 한 번 워커로 풀고 요청 순서대로 적용한다
-            vector<float3>                   _listNeighborScratch;
             vector<RTSUnitID>                _listQueryScratch;
         };
 
@@ -577,7 +582,7 @@ namespace sw
 
             bool  grantResearch( int32 player, const hashed_string& researchID );
             int32 computeAge( int32 player ) const;
-            /** @brief 주인의 연구에서 보너스를 다시 더하고, 이동 유닛이면 길찾기 에이전트의 반지름 · 최고 속도도 맞춥니다(놓기 · 복원 · 연구 완료 · 점령). */
+            /** @brief 주인의 연구에서 보너스를 다시 더합니다(놓기 · 복원 · 연구 완료 · 점령). 이동 속도는 `updateAgent` 가 걸음마다 읽습니다. */
             void applyResearch( RTSUnit& unit );
             /** @brief 전력을 쓰지 않거나 전력이 모자라지 않으면 true 입니다(방어 · 충전 조건). */
             bool isPowered( const RTSUnit& unit ) const;

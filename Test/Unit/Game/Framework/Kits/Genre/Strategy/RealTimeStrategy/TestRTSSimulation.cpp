@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -1217,6 +1218,129 @@ SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
         sw::test::RTSTestWorld::runTicks( world, 10 );
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<ScriptedMatch>( setup, step, kStepCount ) );
+}
+
+/**
+ * @brief [RTSSimulationTest] 싸우며 몰리는 유닛 300 의 이동은 한 스레드로 돌든 워커로 나누든 걸음마다 상태 바이트가 같다
+ */
+SW_TEST_CASE( RTSSimulationTest, WorkersGiveTheSameStateBytes )
+{
+    sw::RTSCatalog catalog;
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
+    ScriptedMatch serial;
+    ScriptedMatch worker;
+    for ( ScriptedMatch* pMatch : { &serial, &worker } )
+    {
+        SW_REQUIRE_TRUE( pMatch->setUp( catalog ) );
+        for ( int32 player = 0; player < 2; ++player )
+        {
+            for ( int32 index = 0; index < 144; ++index )
+            {
+                const float32       x        = 14.0f + 0.5f * static_cast<float32>( index % 12 ); // 몸보다 촘촘해 처음부터 서로 민다
+                const float32       z        = 14.0f + 0.5f * static_cast<float32>( index / 12 );
+                const sw::float3    position = player == 0 ? sw::float3{ x, 0.0f, z } : sw::float3{ kMapSize - x, 0.0f, kMapSize - z };
+                const sw::RTSUnitID marine   = pMatch->_world->spawnUnit( kMarine, player, position );
+                SW_REQUIRE_TRUE( marine.isValid() );
+                pMatch->_arrArmy[player].push_back( marine );
+            }
+            SW_REQUIRE_TRUE( pMatch->_world->issueGroupMove( pMatch->_arrArmy[player], sw::float3{ kMapSize * 0.5f, 0.0f, kMapSize * 0.5f }, true ) > 0 );
+        }
+    }
+    for ( int32 stepIndex = 0; stepIndex < 100; ++stepIndex )
+    {
+        {
+            const sw::ScopedParallelForWrapper wrapper{ &sw::ParallelForTestUtil::runSerially };
+            serial._world->stepOnce();
+        }
+        {
+            const sw::ScopedParallelForWrapper wrapper{ &sw::ParallelForTestUtil::runOnWorkers };
+            worker._world->stepOnce();
+        }
+        SW_REQUIRE_TRUE( sw::StateBytesTestUtil::hasSameState( *serial._world, *worker._world ) );
+    }
+    int32 damagedCount = 0;
+    serial._world->forEachUnit( [&]( const sw::RTSUnit& unit )
+    { damagedCount += unit._hp < unit._pDef->_hp ? 1 : 0; } );
+    SW_EXPECT_TRUE( damagedCount > 0 ); // 실제로 만나 싸웠다
+}
+
+/**
+ * @brief [RTSSimulationTest] 똑같은 자리에 겹친 두 유닛은 가만히 있어도, 같은 곳으로 함께 가도 떨어진다
+ * @details 모두가 이동 전 자리를 읽으므로 겹친 둘은 같은 계산을 한다. 슬롯 순서로 방향을 갈라 주지 않으면 끝까지 한 몸으로 다닌다.
+ */
+SW_TEST_CASE( RTSSimulationTest, StackedUnitsSplitApart )
+{
+    sw::RTSCatalog catalog;
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
+    for ( const bool bMoving : { false, true } )
+    {
+        sw::RTSSimulation   world( catalog, kMapSize, kMapSize );
+        sw::Wallet          wallet;
+        const int32         owner = world.addPlayer( 0, wallet, sw::float3{} );
+        const sw::float3    start{ 10.5f, 0.0f, 10.5f };
+        const sw::RTSUnitID first  = world.spawnUnit( kMarine, owner, start );
+        const sw::RTSUnitID second = world.spawnUnit( kMarine, owner, start );
+        SW_REQUIRE_TRUE( first.isValid() && second.isValid() );
+        if ( bMoving )
+        {
+            const sw::float3 goal{ 30.5f, 0.0f, 10.5f };
+            SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueMove( world, first, goal ) == sw::RTSCommandResult::Ok );
+            SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueMove( world, second, goal ) == sw::RTSCommandResult::Ok );
+        }
+        for ( int32 stepIndex = 0; stepIndex < 60; ++stepIndex )
+        {
+            world.stepOnce();
+        }
+        const float32 distance = sw::float3::getHorizontalDistance( world.findUnit( first )->_position, world.findUnit( second )->_position );
+        SW_EXPECT_TRUE( distance > 0.5f ); // 두 반지름의 합은 0.7 이다
+    }
+}
+
+/**
+ * @brief [RTSSimulationTest] 한 점으로 몰린 무리가 앞뒤로 떨지 않는다 — 걸음마다 방향이 뒤집히는 이동이 열에 하나보다 적다
+ * @details 함께 밀기만 하면 이웃이 많을수록 지나치게 밀어 이동의 절반이 걸음마다 뒤집힌다(`kMaxCrowdPush` 가 막는다).
+ */
+SW_TEST_CASE( RTSSimulationTest, PackedCrowdDoesNotJitter )
+{
+    constexpr const utf8* kRunnerXML = R"(
+  <Unit id="runner" name="runner" hp="40" speed="3" radius="0.35" producedBy="runner"><Cost resource="Minerals" amount="50"/></Unit>)";
+    constexpr float32     kMoved = 0.005f; // 이보다 짧은 걸음은 멈춘 것으로 본다
+    sw::RTSCatalog        catalog;
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kRunnerXML ) );
+    sw::RTSSimulation         world( catalog, 32, 32 );
+    sw::Wallet                wallet;
+    const int32               owner = world.addPlayer( 0, wallet, sw::float3{} );
+    sw::vector<sw::RTSUnitID> listUnit;
+    sw::vector<sw::float3>    listPosition;
+    for ( int32 index = 0; index < 36; ++index )
+    {
+        const sw::float3    position{ 5.5f + static_cast<float32>( index % 6 ), 0.0f, 5.5f + static_cast<float32>( index / 6 ) };
+        const sw::RTSUnitID runner = world.spawnUnit( sw::hashed_string( "runner" ), owner, position );
+        SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueMove( world, runner, sw::float3{ 8.0f, 0.0f, 14.0f } ) == sw::RTSCommandResult::Ok );
+        listUnit.push_back( runner );
+        listPosition.push_back( position );
+    }
+    sw::vector<sw::float3> listPreviousMove( listUnit.size(), sw::float3{} );
+    int32                  moveCount = 0;
+    int32                  flipCount = 0;
+    for ( int32 stepIndex = 0; stepIndex < 300; ++stepIndex )
+    {
+        world.stepOnce();
+        for ( size_t index = 0; index < listUnit.size(); ++index )
+        {
+            const sw::float3  position     = world.findUnit( listUnit[index] )->_position;
+            const sw::float3  move         = position - listPosition[index];
+            const sw::float3& previousMove = listPreviousMove[index];
+            const bool        bMoved       = move.getLength() > kMoved;
+            const bool        bFlipped     = bMoved && previousMove.getLength() > kMoved && move._x * previousMove._x + move._z * previousMove._z < 0.0f;
+            moveCount += bMoved ? 1 : 0;
+            flipCount += bFlipped ? 1 : 0;
+            listPreviousMove[index] = move;
+            listPosition[index]     = position;
+        }
+    }
+    SW_EXPECT_TRUE( moveCount > 1000 );
+    SW_EXPECT_TRUE( flipCount * 10 < moveCount );
 }
 
 /**
