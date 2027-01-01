@@ -682,16 +682,17 @@ namespace sw
         return XMLReadUtil::readText( AssetID{ assetID }, outText );
     }
 
-    DataInheritanceDiskSource::DataInheritanceDiskSource( AbsolutePath contentRoot, optional<uint32> maxDepth )
+    DataInheritanceDiskSource::DataInheritanceDiskSource( AbsolutePath contentRoot, string platformID, optional<uint32> maxDepth )
         : DataInheritanceSource{ maxDepth }
         , _contentRoot{ std::move( contentRoot ) }
+        , _platformID{ std::move( platformID ) }
     {
     }
 
     bool DataInheritanceDiskSource::readText( string_view assetID, string& outText )
     {
         // id 와 디스크 자리는 모양이 다르다(`<도메인>/x` → `Content/<도메인>/resource/x`) — 콘텐츠 루트에 그냥 잇지 않는다
-        const AbsolutePath diskPath = AssetPaths::joinContentPath( _contentRoot, assetID );
+        const AbsolutePath diskPath = AssetPaths::findPlatformContentPath( _contentRoot, _platformID, assetID );
         return AssetIO::readTextFile( diskPath, outText ); // 없는 파일도 작업의 입력(해시 0)으로 남는다 — 부모가 생기면 다시 굽는다
     }
 

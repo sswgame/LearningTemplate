@@ -36,7 +36,7 @@ namespace sw
         Raw,    ///< 압축하지 않은 형식 — 어느 장치나 읽어 묶음과 무관하다
     };
 
-    /** @struct TexturePackPlan @brief 한 플랫폼 팩의 텍스처 변형 정리입니다(`TextureFormatFamily::tryPlanPlatformPack`). 원본 묶음을 쓰는 대상은 비어 있습니다. */
+    /** @struct TexturePackPlan @brief 한 플랫폼 팩의 텍스처 변형 정리입니다(`TextureFormatFamily::tryPlanPlatformPack`). 원본 묶음을 쓰는 대상은 플랫폼 전용 파일이 덮은 원본의 변형만 뺍니다. */
     struct TexturePackPlan
     {
         unordered_map<string, string> _mapSlotSuffix; ///< 원본 id → 팩에서 그 원본 자리를 채우는 변형의 접미사
@@ -73,9 +73,11 @@ namespace sw
         /**
          * @brief 플랫폼 @p platformName 의 대상이 임포트한 DDS 묶음(접미사 없음)을 적지 않으면, 팩이 담을 에셋 @p uniqueAssetID 가운데 원본 자리를 채울 변형과 뺄 변형을 @p outPlan 에 담습니다.
          * @details 대상 묶음의 변형이 모두 닿은 원본만 그 자리를 채운다 — 하나라도 없으면 그 장치는 원본을 읽는다. 채우는 것은 대상의 첫 묶음이다.
-         * @return 플랫폼을 적은 대상이 없거나 표가 틀리면 오류를 남기고 false 입니다.
+         *          플랫폼 전용 파일이 덮은 원본(@p uniquePlatformFile — `AssetPaths::collectPlatformFiles`)은 그 파일을 그대로 싣고, 기본 파일에서 구운 변형은 어느 대상이든 뺀다.
+         * @return 플랫폼을 적은 대상이 없거나 표가 틀리거나 전용 파일이 변형(`a.astc.dds`)을 덮으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool tryPlanPlatformPack( const TextureFormatSettings& settings, string_view platformName, const unordered_set<string>& uniqueAssetID, TexturePackPlan& outPlan );
+        [[nodiscard]] static bool tryPlanPlatformPack( const TextureFormatSettings& settings, string_view platformName, const unordered_set<string>& uniqueAssetID, const unordered_set<string>& uniquePlatformFile,
+                                                       TexturePackPlan& outPlan );
 
     private:
         // 파일 머리말 참고.

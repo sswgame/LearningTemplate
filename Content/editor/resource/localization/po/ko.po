@@ -1665,6 +1665,11 @@ msgctxt "EdCommon.SaveAsTargetExists"
 msgid "{path} already exists - open it to edit it, or save to a new path"
 msgstr "{path} 가 이미 있습니다. 편집하려면 그 파일을 열고, 아니면 새 경로에 저장하세요"
 
+#: Source/Editor/Base/Asset/AssetWriter.cpp
+msgctxt "EdCommon.SaveHiddenByPlatformFile"
+msgid "Not saved - this build reads the platform file {platformPath} instead of {path}. Edit that file directly"
+msgstr "저장하지 않았습니다. 이 빌드는 {path} 대신 플랫폼 전용 파일 {platformPath} 를 읽습니다. 그 파일을 직접 고치세요"
+
 #: Source/Editor/Shell/GUI/EditorMenuBar.cpp
 msgctxt "EdCommon.SaveLayout"
 msgid "Save the current dock layout and panel visibility under this name (build/State/Editor/Layouts; letters, digits, spaces, _ and - only)."

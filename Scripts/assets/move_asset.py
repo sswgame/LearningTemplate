@@ -465,6 +465,15 @@ def _plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new
     plan.list_leftover.append(old_id.lower())
 
 
+def _move_platform_files(tree: VirtualTree, list_move: list[tuple[str, str]]) -> None:
+    """기본 파일이 옮겨 간 에셋마다 플랫폼이 덮는 파일(`<도메인 폴더>/platform/<플랫폼>/…`)을 새 기본 자리로 따라 옮긴다 — 남으면 기본 파일이 없는 덮는 파일이라 쿠킹이 멈춘다."""
+    map_move = dict(list_move)
+    for path in list(tree.map_origin):
+        found = LAYOUT.split_platform_path(path)
+        if found is not None and found[1] in map_move:
+            tree.move(path, LAYOUT.make_platform_path(map_move[found[1]], found[0]))
+
+
 def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]], resume: bool) -> MovePlan:
     """모든 쌍을 디스크를 건드리지 않고 차례로 옮겨 본다 — 하나라도 옮길 수 없으면 ValueError 라 앞 쌍만 옮긴 채 남지 않는다."""
     list_new = [new_id for _, new_id in list_pair]
@@ -474,6 +483,7 @@ def make_plan(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]],
     plan = MovePlan(VirtualTree(_list_tree_files(root, (CONTENT_FOLDER, GOLDEN_ROOT))), [], [], [])
     for old_id, new_id in list_pair:
         _plan_pair(root, config, plan, old_id, new_id, resume)
+    _move_platform_files(plan.tree, plan.list_moved())
     return plan
 
 

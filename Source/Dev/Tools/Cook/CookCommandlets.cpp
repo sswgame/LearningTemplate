@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -154,9 +153,8 @@ namespace sw
                 commandLine.overrideIfGiven( DevToolsArguments::kCookDLC, params._onlyDLC );
                 commandLine.overrideIfGiven( DevToolsArguments::kDLCBase, params._releasedBaseRecordPath ); // `-cook-dlc` 없이 주면 cookAllPacks 가 오류로 멈춘다
                 params._shaderFolder = string( ShaderCooker::getSubfolderForFormat( resolveShaderTarget( commandLine ) ) );
-                params._platformID   = build::kPlatformID;
-                commandLine.overrideIfGiven( DevToolsArguments::kCookPlatform, params._platformID );
-                params._buildTarget = bDedicatedServer ? BuildTarget::Server : BuildTarget::Client;
+                params._platformID   = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getTargetPlatform(); // `runCookTask` 가 `-cook-platform` 으로 정했다
+                params._buildTarget  = bDedicatedServer ? BuildTarget::Server : BuildTarget::Client;
                 // 실행기가 없는 구성(Shipping · 전용 서버)은 실행기가 스스로 등록하지 않는다 — 그 구성이 굽는 팩에는 시나리오를 담지 않는다.
                 // 배포 대상의 팩(`-pack-for-shipping`)도 담지 않는다 — 교차 빌드(Android · 웹)는 호스트 개발 App(실행기가 있다)이 굽는다.
                 const bool bShippingPack   = commandLine.isArgumentProvided( DevToolsArguments::kPackForShipping );
@@ -369,6 +367,8 @@ namespace sw
                 commandLine.overrideIfGiven( DevToolsArguments::kCookPlatform, cookPlatform );
                 if ( cookPlatform.empty() == false && engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( AssetTags::kPlatformAxis, cookPlatform ) == false )
                     return false; // 모르는 플랫폼 — 이유는 setAxisValue 가 남겼다
+                if ( cookPlatform.empty() == false )
+                    engine::EngineScopeUtil::getSubsystem<AssetPaths>().setTargetPlatform( cookPlatform ); // 플랫폼 전용 파일도 대상 플랫폼의 것을 읽는다
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessCook", "Starting Headless (Cook%#) -> '%#'...", bCookAll ? "All" : ( bCookPacks ? "Packs" : "Scenes" ), cookedDir.str() );
                 AnimationCrowdSettings crowdSettings{};
                 const bool             bCrowdSettingsLoaded = crowdSettings.loadFromAsset( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get() } );

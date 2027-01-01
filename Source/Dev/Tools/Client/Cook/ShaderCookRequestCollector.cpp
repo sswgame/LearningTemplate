@@ -333,6 +333,13 @@ namespace sw
                 return PathUtil::normalizePath( assetID ).str();
             }
 
+            /** @brief 훑은 에셋 @p assetID(`makeOriginID`)를 대상 플랫폼이 읽는 파일의 경로입니다. 훑기는 기본 파일만 내므로 내용은 늘 이 경로로 읽는다(플랫폼 전용 파일이 가리키는 셰이더를 빠뜨리지 않게). */
+            static AbsolutePath findTargetPath( string_view assetID )
+            {
+                const AssetPaths& assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
+                return AssetPaths::findPlatformContentPath( assetPaths.getRootFolderPath(), assetPaths.getTargetPlatform(), assetID );
+            }
+
             /** @brief 두 define 목록을 합칩니다 — 같은 이름은 오른쪽 값으로 바꾼다(런타임 PSO 변형과 같은 함수 `MaterialPermutation::mergeDefine`). */
             static vector<string> mergeDefines( const vector<string>& listLeft, const vector<string>& listRight )
             {
@@ -383,7 +390,7 @@ namespace sw
                     const vector<string> listPipelineOrigin{ makeOriginID( xmlPath.str() ) };
                     RenderPipelineAsset  pipelineAsset;
                     // 디스크로 훑은 소스 파일이다 — 디스크 입구로 읽는다(에셋 입구는 OS 경로를 받지 않는다).
-                    if ( pipelineAsset.loadFromFile( xmlPath ) == false )
+                    if ( pipelineAsset.loadFromFile( findTargetPath( listPipelineOrigin.front() ) ) == false )
                     {
                         // 못 읽은 파이프라인(밝히지 않은 장치 능력 포함)을 건너뛰면 쿠킹이 성공하고 배포에서만 고르지 못한다. 남은 파일도 읽어 오류를 한 번에 모은다(머티리얼과 같다).
                         SW_LOG_ERROR_ID( "ShaderCooker.PipelineUnreadable", "Shader cook: pipeline '%#' could not be read - the cook fails instead of dropping its passes", xmlPath.str() );
@@ -520,8 +527,9 @@ namespace sw
                     // 머티리얼을 직접 읽어 런타임과 같은 define 목록을 얻는다. 주의: XML 의 `_alwaysDefines` 만
                     // 손으로 긁으면 런타임이 얹는 품질 · SHADER_LOD · usage · 정적 스위치 · 멀티 컴파일이 빠져,
                     // 쿠킹된 변형이 런타임이 한 번도 요청하지 않는 해시가 된다. 같은 함수를 부르면 어긋날 자리가 없다.
+                    const string               originID = makeOriginID( matPath.str() );
                     const shared_ptr<Material> material = Material::create();
-                    if ( material->loadFromFile( matPath ) == false )
+                    if ( material->loadFromFile( findTargetPath( originID ) ) == false )
                     {
                         // 못 읽은 머티리얼(미지원 조합 포함)을 건너뛰면 그 변형이 빠진 채 쿠킹이 성공한다 — 배포에서만 물체가 사라진다. 남은 파일도 읽어 오류를 한 번에 모은다.
                         SW_LOG_ERROR_ID( "ShaderCooker.MaterialUnreadable", "Shader cook: material '%#' could not be read - the cook fails instead of dropping its variants", matPath.str() );
@@ -536,7 +544,6 @@ namespace sw
                     // 쿠킹 한 번이 모든 플랫폼 · 품질 단계를 덮으므로 에셋 품질 이하의 단계를 모두 굽는다(언리얼도 플랫폼마다 모든 품질 단계를 굽는다 — r.DiscardUnusedQuality 기본 0).
                     // 품질을 읽는다고 적지 않은 머티리얼(`kMaterialQualitySwitchDefine` 없음)은 품질 define 이 없어 단계가 하나다(`Material::computeShaderDefines`).
                     // 셰이더 LOD 는 배포 설정 층의 상한마다 에셋 값과 낮은 쪽을 굽는다(같은 값은 한 번).
-                    const string   originID     = makeOriginID( matPath.str() );
                     const bool     bReadQuality = material->getPermutations().hasAlwaysDefine( kMaterialQualitySwitchDefine );
                     const uint32   assetQuality = bReadQuality ? static_cast<uint32>( material->getPermutations()._quality ) : 0u;
                     const uint32   assetLOD     = material->getPermutations()._shaderLOD;
@@ -815,7 +822,7 @@ namespace sw
                         if ( rules.isReferrer( originID ) == false ) // 리다이렉트 표의 옛 id · 검사하지 않는 도메인은 참조가 아니다
                             continue;
                         string text;
-                        if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
+                        if ( FileUtil::readTextFile( findTargetPath( originID ), text ).has_value() == false )
                         {
                             SW_LOG_ERROR_ID( "ShaderCooker.ReferrerUnreadable", "Shader cook: '%#' could not be read - the cook fails instead of dropping the shaders it references", filePath.str() );
                             bAllRead = false;

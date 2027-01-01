@@ -196,13 +196,32 @@ namespace sw
         return tryResolveCookFamilies( pConfig->_textureFormats, outListFamily );
     }
 
-    bool TextureFormatFamily::tryPlanPlatformPack( const TextureFormatSettings& settings, string_view platformName, const unordered_set<string>& uniqueAssetID, TexturePackPlan& outPlan )
+    bool TextureFormatFamily::tryPlanPlatformPack( const TextureFormatSettings& settings, string_view platformName, const unordered_set<string>& uniqueAssetID, const unordered_set<string>& uniquePlatformFile,
+                                                   TexturePackPlan& outPlan )
     {
         outPlan                                = TexturePackPlan{};
         const string                targetName = findPlatformTarget( settings, platformName );
         vector<TextureFormatFamily> listFamily;
         if ( targetName.empty() || tryResolveTarget( settings, targetName, listFamily ) == false )
             return false; // 까닭은 위에서 남겼다
+        // 변형은 기본 파일에서 구웠다. 전용 파일이 덮은 원본의 변형을 실으면 실행이 전용 파일 대신 그것을 고른다.
+        for ( const string& assetID : uniquePlatformFile )
+        {
+            if ( StringUtil::endsWith( assetID, TextureFormatFamilyInternal::kDDSExtension ) == false )
+                continue;
+            if ( TextureFormatFamilyInternal::isVariantPath( assetID ) )
+            {
+                SW_LOG_ERROR_ID( "TextureFormats.PlatformFileIsVariant", "플랫폼 '%#' 의 전용 파일이 쿠킹 변형 '%#' 을 덮습니다. 변형 대신 원본 `.dds` 를 덮으세요", platformName, assetID );
+                return false;
+            }
+            for ( const TextureFormatFamilyInternal::FamilyVariant& variant : TextureFormatFamilyInternal::kArrFamilyVariant )
+            {
+                string path = makeVariantPath( assetID, variant._suffix );
+                if ( variant._suffix.empty() == false && ContainerUtil::contains( uniqueAssetID, path ) )
+                    outPlan._listDropped.push_back( std::move( path ) );
+            }
+        }
+        VectorUtil::sort( outPlan._listDropped );
         // 임포트한 DDS 묶음(접미사 없음)을 쓰는 대상(데스크톱 · 웹)의 팩은 그대로다.
         const bool bReadsImportedDDS = VectorUtil::findIf( listFamily, []( const TextureFormatFamily& family )
         { return family._suffix.empty(); } ) != nullptr;
@@ -210,7 +229,8 @@ namespace sw
             return true;
         for ( const string& assetID : uniqueAssetID )
         {
-            if ( StringUtil::endsWith( assetID, TextureFormatFamilyInternal::kDDSExtension ) == false || TextureFormatFamilyInternal::isVariantPath( assetID ) )
+            const bool bSourceDDS = StringUtil::endsWith( assetID, TextureFormatFamilyInternal::kDDSExtension ) && TextureFormatFamilyInternal::isVariantPath( assetID ) == false;
+            if ( bSourceDDS == false || ContainerUtil::contains( uniquePlatformFile, assetID ) )
                 continue;
             // 대상 묶음의 변형이 하나라도 없으면 그 장치는 원본을 읽으므로 원본을 그대로 둔다.
             const bool bAllTargetVariants = VectorUtil::allOf( listFamily, [&]( const TextureFormatFamily& family )

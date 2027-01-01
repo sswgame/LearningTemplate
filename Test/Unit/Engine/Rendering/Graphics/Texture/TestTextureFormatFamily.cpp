@@ -168,20 +168,46 @@ SW_TEST_CASE( TextureFormatSelectionTest, PlatformPackKeepsOnlyTargetTextures )
     const unordered_set<string> uniqueAssetID{ "t/a.dds", "t/a.astc.dds", "t/a.etc2.dds", "t/b.dds", "t/c.dds", "t/c.astc.dds", "t/d.mesh" };
 
     TexturePackPlan plan;
-    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "android", uniqueAssetID, plan ) );
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "android", uniqueAssetID, {}, plan ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), plan._mapSlotSuffix.size() );
     SW_EXPECT_EQUAL( string( ".astc" ), plan._mapSlotSuffix["t/a.dds"] );
     SW_EXPECT_TRUE( plan._listDropped == vector<string>{ "t/a.astc.dds" } );
 
-    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "web", uniqueAssetID, plan ) );
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "web", uniqueAssetID, {}, plan ) );
     SW_EXPECT_TRUE( plan._mapSlotSuffix.empty() && plan._listDropped.empty() );
 
     android._listFamily = { "ETC2" };
-    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "android", uniqueAssetID, plan ) );
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "android", uniqueAssetID, {}, plan ) );
     SW_EXPECT_EQUAL( string( ".etc2" ), plan._mapSlotSuffix["t/a.dds"] );
     SW_EXPECT_TRUE( plan._listDropped == ( vector<string>{ "t/a.astc.dds", "t/a.etc2.dds", "t/c.astc.dds" } ) );
 
-    SW_EXPECT_FALSE( TextureFormatFamily::tryPlanPlatformPack( settings, "console", uniqueAssetID, plan ) );
+    SW_EXPECT_FALSE( TextureFormatFamily::tryPlanPlatformPack( settings, "console", uniqueAssetID, {}, plan ) );
+}
+
+/**
+ * @brief [TextureFormatSelectionTest] 플랫폼 전용 파일이 덮은 원본은 변형으로 채우지 않고, 기본 파일에서 구운 변형은 BC 를 적는 대상에서도 뺀다. 변형을 덮는 전용 파일은 오류다
+ */
+SW_TEST_CASE( TextureFormatSelectionTest, PlatformFileReplacesItsVariants )
+{
+    SW_EXPECT_LOG( "TextureFormats.PlatformFileIsVariant" );
+    TextureFormatSettings        settings = TextureFormatSelectionTestUtil::makeSettings();
+    TextureFormatTargetSettings& android  = settings._mapTarget["Android"];
+    android._listPlatform                 = { "Android" };
+    android._listFamily                   = { "ASTC" };
+    const unordered_set<string> uniqueAssetID{ "t/a.dds", "t/a.astc.dds", "t/b.dds", "t/b.astc.dds" };
+    const unordered_set<string> uniquePlatformFile{ "t/a.dds", "t/d.mesh" };
+
+    TexturePackPlan plan;
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "android", uniqueAssetID, uniquePlatformFile, plan ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), plan._mapSlotSuffix.size() );
+    SW_EXPECT_EQUAL( string( ".astc" ), plan._mapSlotSuffix["t/b.dds"] );
+    SW_EXPECT_TRUE( plan._listDropped == ( vector<string>{ "t/a.astc.dds", "t/b.astc.dds" } ) );
+
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "web", uniqueAssetID, uniquePlatformFile, plan ) );
+    SW_EXPECT_TRUE( plan._mapSlotSuffix.empty() );
+    SW_EXPECT_TRUE( plan._listDropped == vector<string>{ "t/a.astc.dds" } );
+
+    SW_EXPECT_FALSE( TextureFormatFamily::tryPlanPlatformPack( settings, "android", uniqueAssetID, { "t/b.astc.dds" }, plan ) );
 }
 
 /**

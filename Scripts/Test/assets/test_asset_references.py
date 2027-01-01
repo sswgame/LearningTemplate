@@ -286,6 +286,18 @@ class MoveAssetOutputTest(unittest.TestCase):
             self.assertTrue((root / "Content/game/hub/resource/x/models/rock/hand.prefab.xml").is_file())   # 표에 없는 손 파일은 그대로
             self.assertIn("stone.glb", (root / "Content/game/hub/raw/x/models/stone.glb.meta").read_text(encoding="utf-8"))
 
+    def test_platform_files_follow_their_base_file(self) -> None:
+        """기본 파일 · 폴더를 옮기면 플랫폼이 덮는 파일도 새 기본 자리로 간다 — 남으면 기본 파일이 없는 덮는 파일이라 쿠킹이 멈춘다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            game = "Content/game/hub"
+            _write_files(root, {f"{game}/resource/x/a.png": "", f"{game}/platform/android/resource/x/a.png": "", f"{game}/platform/web/resource/x/a.png": "",
+                               f"{game}/resource/y/b.png": "", f"{game}/platform/android/resource/y/b.png": "", f"{game}/resource/y/c.png": "", f"{game}/platform/web/resource/z.png": ""})
+            plan = make_plan(root, load_config(get_project_root()), [("game/x/a.png", "common/x/d.png"), ("game/y", "game/w")], False)
+            self.assertEqual({(f"{game}/resource/x/a.png", "Content/common/resource/x/d.png"), (f"{game}/platform/android/resource/x/a.png", "Content/common/platform/android/resource/x/d.png"),
+                              (f"{game}/platform/web/resource/x/a.png", "Content/common/platform/web/resource/x/d.png"), (f"{game}/resource/y/b.png", f"{game}/resource/w/b.png"),
+                              (f"{game}/platform/android/resource/y/b.png", f"{game}/platform/android/resource/w/b.png"), (f"{game}/resource/y/c.png", f"{game}/resource/w/c.png")}, set(plan.list_moved()))
+
     def test_outputs_named_after_the_source_take_the_new_name(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

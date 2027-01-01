@@ -11,6 +11,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
@@ -43,6 +44,25 @@ namespace sw::editor
                     return 0;
                 const expected<uint64> hash = ContentHash::computeFile( path );
                 return hash.has_value() ? *hash : 0;
+            }
+
+            /**
+             * @brief 저장할 기본 파일 @p path 를 지금 플랫폼의 전용 파일이 덮고 있으면 알림 · 경고 로그를 남기고 true 입니다.
+             * @details 편집기가 연 내용은 전용 파일의 것이고 저장할 자리(`AssetPaths::toDiskPath`)는 기본 파일이다. 그대로 쓰면 다른 플랫폼이 읽는 기본 파일이 전용 내용으로 바뀐다.
+             */
+            [[nodiscard]] static bool warnIfHiddenByPlatformFile( const DiskPath& path )
+            {
+                const AssetPaths* const pAssetPaths = editor::EditorSubsystem::findSubsystem<AssetPaths>();
+                const string            assetID     = pAssetPaths != nullptr ? AssetPaths::toContentAssetID( pAssetPaths->getRootFolderPath(), path.str() ) : string{};
+                if ( assetID.empty() )
+                    return false; // 콘텐츠 트리 밖이거나 전용 파일 자신이다
+                const AbsolutePath readPath = AssetPaths::findPlatformContentPath( pAssetPaths->getRootFolderPath(), pAssetPaths->getTargetPlatform(), assetID );
+                if ( readPath.isSamePath( path ) )
+                    return false;
+                SW_LOG_WARNING_ID( "AssetWriter.HiddenByPlatformFile", "저장하지 않았습니다. 이 빌드는 '%#' 대신 플랫폼 전용 파일 '%#' 을 읽습니다", path.str(), readPath.str() );
+                notifyRefused( SW_LOCKEY( "EdCommon", "SaveRefusedTitle" ),
+                               SW_LOCKEYFORMAT( "EdCommon", "SaveHiddenByPlatformFile", TextArgumentList().addText( "path", path.str() ).addText( "platformPath", readPath.str() ) ) );
+                return true;
             }
         };
     } // namespace
@@ -227,7 +247,7 @@ namespace sw::editor
     {
         for ( const DiskPath& path : listPath )
         {
-            if ( warnIfReadOnly( path, SW_LOCKEYREF( "EdCommon", "SaveRefusedTitle" ) ) )
+            if ( AssetWriterInternal::warnIfHiddenByPlatformFile( path ) || warnIfReadOnly( path, SW_LOCKEYREF( "EdCommon", "SaveRefusedTitle" ) ) )
                 return false;
         }
         bool bAllowed = true;

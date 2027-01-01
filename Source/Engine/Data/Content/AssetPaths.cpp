@@ -3,6 +3,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -161,17 +162,38 @@ namespace sw
                 return parts;
             }
 
-            /** @brief 가른 id 의 종류 폴더입니다(콘텐츠 뿌리 기준 — `engine/resource` · `game/hub/dlc/<이름>/raw/dev`). */
-            static string makeTypeFolder( const IDParts& parts )
+            /** @brief 가른 id 의 종류 폴더입니다(콘텐츠 뿌리 기준 — `engine/resource` · `game/hub/dlc/<이름>/raw/dev`). @p platformID 를 주면 그 플랫폼 전용 폴더입니다(`engine/platform/android/resource`). */
+            static string makeTypeFolder( const IDParts& parts, string_view platformID = {} )
             {
-                const string domainFolder = parts._pDomainRow != nullptr ? string( parts._pDomainRow->_folder ) : PathUtil::joinPath( SW_CONTENT_DLC_FOLDER, StringUtil::toLower( parts._dlcName ) );
+                string domainFolder = parts._pDomainRow != nullptr ? string( parts._pDomainRow->_folder ) : PathUtil::joinPath( SW_CONTENT_DLC_FOLDER, StringUtil::toLower( parts._dlcName ) );
+                if ( platformID.empty() == false )
+                    domainFolder = PathUtil::joinPath( PathUtil::joinPath( domainFolder, SW_CONTENT_PLATFORM_FOLDER ), platformID );
                 const string typeFolder   = PathUtil::joinPath( domainFolder, getTypeRow( parts._type )._folder );
                 const bool   bSourceOfDev = parts._type == ContentRootType::Source && parts._bDevelopment;
                 return bSourceOfDev ? PathUtil::joinPath( typeFolder, getTypeRow( ContentRootType::Development )._prefix ) : typeFolder;
             }
 
-            /** @brief 콘텐츠 뿌리 기준 경로 @p relative 의 에셋 id 입니다(`splitAssetID` · `makeTypeFolder` 의 짝). 종류 폴더 밖이면 빈 글입니다. */
-            static string makeAssetID( string_view relative )
+            /**
+             * @brief 에셋 id @p assetID 를 덮는 플랫폼 @p platformID(소문자)의 전용 파일입니다. 전용 파일과 기본 파일이 모두 있어야 하고, 아니면 빈 경로입니다.
+             * @details 기본 파일이 없는 전용 파일은 쿠킹 오류(`collectPlatformFiles`)라 개발 실행도 못 찾은 것으로 본다. 임포트 원본은 대상이 아니다.
+             */
+            static AbsolutePath findPlatformFile( const AbsolutePath& contentRoot, string_view platformID, string_view assetID )
+            {
+                const optional<IDParts> parts        = splitAssetID( assetID );
+                const bool              bHasPlatform = contentRoot.empty() == false && platformID.empty() == false && parts.has_value() && parts->_type != ContentRootType::Source;
+                if ( bHasPlatform == false )
+                    return {};
+                AbsolutePath platformPath = contentRoot.join( makeTypeFolder( *parts, platformID ) ).join( parts->_relative );
+                if ( FileUtil::isRegularFile( platformPath ) == false || FileUtil::isRegularFile( AssetPaths::joinContentPath( contentRoot, assetID ) ) == false )
+                    platformPath = AbsolutePath{};
+                return platformPath;
+            }
+
+            /**
+             * @brief 콘텐츠 뿌리 기준 경로 @p relative 의 에셋 id 입니다(`splitAssetID` · `makeTypeFolder` 의 짝). 종류 폴더 밖이면 빈 글입니다.
+             * @param platformID 비지 않으면 그 플랫폼의 전용 파일 경로만 풉니다.
+             */
+            static string makeAssetID( string_view relative, string_view platformID = {} )
             {
                 string_view rest = relative;
                 string      domain;
@@ -190,10 +212,15 @@ namespace sw
                         return {};
                     domain = pRow->_name;
                 }
-                const string_view    typeFolder = popComponent( rest );
-                const TypeRow* const pType      = VectorUtil::findIf( kArrTypeRow, [typeFolder]( const TypeRow& row )
+                const bool bPlatformPath = platformID.empty() == false;
+                const bool bUnderDomain  = bPlatformPath == false || ( tryStripFolder( rest, SW_CONTENT_PLATFORM_FOLDER ) && tryStripFolder( rest, platformID ) );
+                if ( bUnderDomain == false )
+                    return {};
+                const string_view    typeFolder      = popComponent( rest );
+                const TypeRow* const pType           = VectorUtil::findIf( kArrTypeRow, [typeFolder]( const TypeRow& row )
                 { return PathRules::isSameFoldedDiskText( typeFolder, row._folder ); } );
-                if ( pType == nullptr )
+                const bool           bPlatformSource = bPlatformPath && pType != nullptr && pType->_type == ContentRootType::Source; // 임포트 원본은 플랫폼마다 나누지 않는다
+                if ( pType == nullptr || bPlatformSource )
                     return {};
                 const string_view developmentPrefix = getTypeRow( ContentRootType::Development )._prefix;
                 if ( pType->_type == ContentRootType::Source && tryStripFolder( rest, developmentPrefix ) )
@@ -277,7 +304,8 @@ namespace sw
              * @brief 에셋 id 글에 `:` · NUL 이 있으면 true 입니다(`normalizeAssetID` · `findLooseFile` · `collectLooseFolders` 의 입구 검사).
              * @details `:` 는 Windows 에서 대체 데이터 스트림 · 드라이브 상대 경로로 풀리고, NUL 은 OS 호출에서 글을 자른다. id 는 모드 · 서버 글에서도 오므로 디스크에 닿기 전에 막는다.
              */
-            [[nodiscard]] static bool hasForbiddenIDChar( string_view text ) { return text.find( ':' ) != string_view::npos || text.find( '\0' ) != string_view::npos; }
+            [[nodiscard]] static bool hasForbiddenIDChar( string_view text )
+            { return text.find( ':' ) != string_view::npos || text.find( '\0' ) != string_view::npos; }
 
             /**
              * @brief 락 없이 읽는 표(검색 목록 · 루트 · 호스트 제외 그룹)를 갈아 끼우는 API 가 병렬 단계 중에 불리지 않았는지 단언합니다.
@@ -366,16 +394,17 @@ namespace sw
             /** @brief 경로 표 하나입니다. */
             struct Table
             {
-                AbsolutePath          _contentRootFolderPath{}; ///< Content/ 최상위 루트(유일한 기준점)
-                vector<string>        _listSearchPriority{};    ///< 검색 우선순위 토큰 목록
-                vector<AbsolutePath>  _listAssetFolder{};       ///< findLooseFile 의 검색 루트 목록
-                optional<BuildTarget> _excludingHostTarget{};   ///< 읽지 않는 에셋 묶음이 있는 호스트 대상(`isExcludedForTarget` 로 판정한다). 빼는 묶음이 없으면 비어 판정을 건너뛴다
-                AbsolutePath          _cookedOverlayFolder{};   ///< 쿠킹 세션이 콘텐츠 루트 위에 덮는 쿠킹 폴더(`openCookSession`). 비면 덮지 않는다
+                AbsolutePath          _contentRootFolderPath{};                ///< Content/ 최상위 루트(유일한 기준점)
+                vector<string>        _listSearchPriority{};                   ///< 검색 우선순위 토큰 목록
+                vector<AbsolutePath>  _listAssetFolder{};                      ///< findLooseFile 의 검색 루트 목록
+                optional<BuildTarget> _excludingHostTarget{};                  ///< 읽지 않는 에셋 묶음이 있는 호스트 대상(`isExcludedForTarget` 로 판정한다). 빼는 묶음이 없으면 비어 판정을 건너뛴다
+                AbsolutePath          _cookedOverlayFolder{};                  ///< 쿠킹 세션이 콘텐츠 루트 위에 덮는 쿠킹 폴더(`openCookSession`). 비면 덮지 않는다
+                string                _targetPlatformID{ build::kPlatformID }; ///< 전용 파일로 덮을 플랫폼(소문자, `setTargetPlatform`)
 
                 bool operator==( const Table& other ) const
                 {
                     return _contentRootFolderPath == other._contentRootFolderPath && _listSearchPriority == other._listSearchPriority && _listAssetFolder == other._listAssetFolder &&
-                           _excludingHostTarget == other._excludingHostTarget && _cookedOverlayFolder == other._cookedOverlayFolder;
+                           _excludingHostTarget == other._excludingHostTarget && _cookedOverlayFolder == other._cookedOverlayFolder && _targetPlatformID == other._targetPlatformID;
                 }
             };
 
@@ -715,36 +744,38 @@ namespace sw
         }
 
         /**
-         * @brief 콘텐츠 도메인 루트 @p root 의 키 @p key 를 쿠킹 폴더의 같은 에셋 id 자리에서 찾습니다. 덮는 층이 없거나 @p root 가 콘텐츠 뿌리 밖(붙인 도메인 · 작업 도메인)이거나
+         * @brief 콘텐츠 도메인 루트 @p root 의 키 @p key 를 덮는 층(쿠킹 폴더 → 대상 플랫폼의 전용 파일)의 같은 에셋 id 자리에서 찾습니다. @p root 가 콘텐츠 뿌리 밖(붙인 도메인 · 작업 도메인)이거나
          *        그 자리에 파일이 없으면 빈 경로입니다. 폴더는 덮지 않는다(쿠킹 폴더에도 같은 이름의 폴더가 생겨 폴더 id 가 산출물 쪽으로 풀린다).
-         * @details 찾는 차례는 쿠킹 폴더 → 콘텐츠 루트다. 언리얼 pak 마운트 우선순위(패치 pak 이 같은 경로를 덮는다)와 같고, 유니티 Library 처럼 산출물을 원본과 다른 폴더에 둔다.
+         * @details 찾는 차례는 쿠킹 폴더 → 플랫폼 전용 → 콘텐츠 루트다. 언리얼 pak 마운트 우선순위(패치 pak 이 같은 경로를 덮는다)와 같고, 유니티 Library 처럼 산출물을 원본과 다른 폴더에 둔다.
          */
-        static AbsolutePath findInCookedOverlay( const PathTables::Table& table, const AbsolutePath& root, string_view key )
+        static AbsolutePath findInOverlays( const PathTables::Table& table, const AbsolutePath& root, string_view key )
         {
-            const bool bHasOverlay = table._cookedOverlayFolder.empty() == false && table._contentRootFolderPath.empty() == false;
-            if ( bHasOverlay == false )
+            if ( table._contentRootFolderPath.empty() )
                 return {};
             const string assetID = AssetPaths::toContentAssetID( table._contentRootFolderPath, root.join( key ).str() );
             if ( assetID.empty() || AssetPaths::isScratchAssetID( assetID ) )
                 return {};
-            AbsolutePath cooked = table._cookedOverlayFolder.join( assetID );
-            if ( FileUtil::exists( cooked ) == false || FileUtil::isFolder( cooked ) )
-                cooked = AbsolutePath{};
-            return cooked;
+            if ( table._cookedOverlayFolder.empty() == false )
+            {
+                AbsolutePath cooked = table._cookedOverlayFolder.join( assetID );
+                if ( FileUtil::isRegularFile( cooked ) )
+                    return cooked;
+            }
+            return AssetPathsInternal::findPlatformFile( table._contentRootFolderPath, table._targetPlatformID, assetID );
         }
 
         /**
-         * @brief 캐시를 보지 않고 @p assetID(접은 글 @p lowerFile)를 디스크에서 풉니다. @p bCookedOverlay 면 콘텐츠 루트 자리마다 쿠킹 폴더를 먼저 본다.
+         * @brief 캐시를 보지 않고 @p assetID(접은 글 @p lowerFile)를 디스크에서 풉니다. @p bOverlay 면 콘텐츠 루트 자리마다 덮는 층(`findInOverlays`)을 먼저 본다.
          * @return 찾은 경로입니다. 없으면 빈 경로입니다.
          */
-        AbsolutePath resolveLoose( [[maybe_unused]] string_view assetID, const string& lowerFile, bool bCookedOverlay ) const
+        AbsolutePath resolveLoose( [[maybe_unused]] string_view assetID, const string& lowerFile, bool bOverlay ) const
         {
             const PathTables::Table&       table = _tables.get(); // 표 하나를 잡아 그 안에서 읽는다
             AbsolutePath                   found;
             const optional<DomainLocation> location = mapGlobalIDToRoot( lowerFile );
             if ( location.has_value() )
             {
-                found = bCookedOverlay ? findInCookedOverlay( table, location->_root, location->_key ) : AbsolutePath{};
+                found = bOverlay ? findInOverlays( table, location->_root, location->_key ) : AbsolutePath{};
                 if ( found.empty() )
                     found = AssetPathsInternal::findUnderRoot( location->_root, location->_key );
 #if defined( SW_PLATFORM_POSIX )
@@ -774,7 +805,7 @@ namespace sw
             }
             for ( const AbsolutePath& root : table._listAssetFolder )
             {
-                found = bCookedOverlay ? findInCookedOverlay( table, root, lowerFile ) : AbsolutePath{};
+                found = bOverlay ? findInOverlays( table, root, lowerFile ) : AbsolutePath{};
                 if ( found.empty() )
                     found = AssetPathsInternal::findUnderRoot( root, lowerFile );
                 if ( found.empty() == false )
@@ -958,6 +989,43 @@ namespace sw
         return contentRoot.join( AssetPathsInternal::makeTypeFolder( *parts ) ).join( parts->_relative );
     }
 
+    AbsolutePath AssetPaths::findPlatformContentPath( const AbsolutePath& contentRoot, string_view platformID, string_view assetID )
+    {
+        AbsolutePath platformPath = AssetPathsInternal::findPlatformFile( contentRoot, platformID, assetID );
+        return platformPath.empty() ? joinContentPath( contentRoot, assetID ) : platformPath;
+    }
+
+    bool AssetPaths::collectPlatformFiles( const AbsolutePath& contentRoot, string_view platformID, string_view domain, vector<PlatformFile>& outListFile )
+    {
+        outListFile.clear();
+        const optional<AssetPathsInternal::IDParts> parts        = AssetPathsInternal::splitAssetID( domain );
+        const bool                                  bHasPlatform = contentRoot.empty() == false && platformID.empty() == false && parts.has_value() && parts->_type != ContentRootType::Source;
+        if ( bHasPlatform == false )
+            return true;
+        const AbsolutePath platformFolder = contentRoot.join( AssetPathsInternal::makeTypeFolder( *parts, platformID ) );
+        if ( FileUtil::isFolder( platformFolder ) == false )
+            return true;
+        vector<AbsolutePath> listPath;
+        if ( FileUtil::collectFiles( platformFolder, "", listPath, ScanDepth::Recursive ) == false )
+            return false;
+        bool bAllBased = true;
+        for ( const AbsolutePath& path : listPath )
+        {
+            string relative;
+            if ( PathUtil::tryMakePathUnderRoot( platformFolder.str(), path.str(), relative ) == false )
+                continue;
+            string assetID = makeAssetID( domain, relative );
+            if ( FileUtil::isRegularFile( joinContentPath( contentRoot, assetID ) ) == false )
+            {
+                SW_LOG_ERROR_ID( "AssetPaths.PlatformFileWithoutBase", "플랫폼 전용 파일 '%#' 에 기본 파일이 없습니다. 다른 플랫폼에서 '%#' 가 풀리지 않으니 같은 도메인에 기본 파일을 두세요", path.str(), assetID );
+                bAllBased = false;
+                continue;
+            }
+            outListFile.push_back( PlatformFile{ std::move( assetID ), path } );
+        }
+        return bAllBased;
+    }
+
     optional<AbsolutePath> AssetPaths::findContentRoot( const DiskPath& diskPath, string_view assetID )
     {
         string tail;
@@ -1127,7 +1195,14 @@ namespace sw
         optional<string> domainID = _pState->_diskDomains.findMountedID( absolutePath );
         if ( domainID.has_value() )
             return std::move( *domainID );
-        return normalizeAssetID( toContentAssetID( getRootFolderPath(), absolutePath.str() ) );
+        const State::PathTables::Table& table     = _pState->_tables.get(); // 표 하나를 잡아 그 안에서 읽는다
+        const string                    contentID = toContentAssetID( table._contentRootFolderPath, absolutePath.str() );
+        if ( contentID.empty() == false )
+            return normalizeAssetID( contentID );
+        // 지금 플랫폼의 전용 파일은 기본 파일과 같은 id 다(`findLooseFile` 이 준 경로를 되돌린다). 다른 플랫폼의 것은 이 실행의 에셋이 아니다.
+        string     relative;
+        const bool bUnderContent = table._contentRootFolderPath.empty() == false && PathUtil::tryMakePathUnderRoot( table._contentRootFolderPath.str(), absolutePath.str(), relative );
+        return bUnderContent ? normalizeAssetID( AssetPathsInternal::makeAssetID( relative, table._targetPlatformID ) ) : string{};
     }
 
     string AssetPaths::normalizeAssetID( string_view text )
@@ -1161,18 +1236,11 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetPaths.WriteNotAssetID", "'%#' is not an asset id (a disk path, empty, leaving the tree with '..' or holding ':' or NUL) - nothing is written there", assetID );
             return nullopt;
         }
-        // 이미 있는 파일이면 그 디스크 경로가 답이다(덮어쓸 자리). 상대 키는 읽기가 검색 순서로 고른 그 파일이다.
-        // 쿠킹 폴더를 덮는 동안에는 덮는 층을 빼고 찾는다(층은 읽기 전용이다. 원본 자리에 쓴다).
-        const bool         bCookedOverlay = _pState->_tables.get()._cookedOverlayFolder.empty() == false;
-        optional<DiskPath> existing       = bCookedOverlay ? optional<DiskPath>{} : findLooseFile( id );
-        if ( bCookedOverlay )
-        {
-            AbsolutePath source = _pState->resolveLoose( id, id, false );
-            if ( source.empty() == false )
-                existing = std::move( source );
-        }
-        if ( existing.has_value() )
-            return existing;
+        // 이미 있는 파일이면 그 디스크 경로가 답이다(덮어쓸 자리). 상대 키는 읽기가 검색 순서로 고른 그 도메인의 파일이다.
+        // 덮는 층(쿠킹 폴더 · 플랫폼 전용 파일)은 빼고 찾는다. 쿠킹 폴더는 읽기 전용이고, 임포트 산출물과 `.meta` 는 기본 자리에 있어야 한다.
+        AbsolutePath existing = _pState->resolveLoose( id, id, false );
+        if ( existing.empty() == false )
+            return optional<DiskPath>{ std::move( existing ) };
         const optional<State::DomainLocation> location = _pState->mapGlobalIDToRoot( id );
         if ( location.has_value() == false )
         {
@@ -1342,6 +1410,19 @@ namespace sw
         { table._excludingHostTarget = excludingTarget; } );
         if ( excludedCount > 0 )
             SW_LOG_INFO_ID( "AssetPaths.HostTargetDoesNot", "Host target %# does not read %# asset groups", BuildTargetInfo::getName( target ), excludedCount );
+    }
+
+    void AssetPaths::setTargetPlatform( string_view platformID )
+    {
+        AssetPathsInternal::assertSerialPhase( "setTargetPlatform" );
+        _pState->_tables.publish( [platformID]( State::PathTables::Table& table )
+        { table._targetPlatformID = StringUtil::toLower( platformID ); } );
+        clearPathCache();
+    }
+
+    const string& AssetPaths::getTargetPlatform() const
+    {
+        return _pState->_tables.get()._targetPlatformID; // 표는 놓지 않으므로 참조가 유효하다
     }
 
     bool AssetPaths::isExcludedForHost( string_view assetPath ) const

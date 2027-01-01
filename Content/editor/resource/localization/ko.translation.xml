@@ -575,6 +575,9 @@
 		<entry key="EdCommon.SaveAsTargetExists"
 		       text="{path} 가 이미 있습니다. 편집하려면 그 파일을 열고, 아니면 새 경로에 저장하세요"
 		       sourceHash="78b1a9160cf7bffb" />
+		<entry key="EdCommon.SaveHiddenByPlatformFile"
+		       text="저장하지 않았습니다. 이 빌드는 {path} 대신 플랫폼 전용 파일 {platformPath} 를 읽습니다. 그 파일을 직접 고치세요"
+		       sourceHash="bf01c11ad7c978b0" />
 		<entry key="EdCommon.SaveLayout"
 		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (build/State/Editor/Layouts, 영숫자 · 공백 · _ · -)"
 		       sourceHash="6426de0ba66fe13a" />
