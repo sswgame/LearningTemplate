@@ -37,10 +37,9 @@ namespace sw
     {
         struct PosixProcessInternal
         {
-            static constexpr int32 kMaxDescriptorScan                 = 65536; ///< 닫을 기술자를 훑는 범위의 상한
-            static constexpr int32 kExecFailedExitCode                = 127;   ///< exec 에 실패한 자식의 종료 코드(POSIX 셸 관례)
-            static constexpr int32 kPosixSignalExitCodeBase           = 128;   ///< 시그널로 끝난 프로세스의 종료 코드는 128 + 시그널 번호다(POSIX 셸 관례)
-            static constexpr int32 kPosixInputPollTimeoutMilliseconds = 100;   ///< 멈춤 요청을 다시 보는 간격
+            static constexpr int32 kMaxDescriptorScan       = 65536; ///< 닫을 기술자를 훑는 범위의 상한
+            static constexpr int32 kExecFailedExitCode      = 127;   ///< exec 에 실패한 자식의 종료 코드(POSIX 셸 관례)
+            static constexpr int32 kPosixSignalExitCodeBase = 128;   ///< 시그널로 끝난 프로세스의 종료 코드는 128 + 시그널 번호다(POSIX 셸 관례)
 
             /** @brief 파이프 서술자를 `Process` 의 `void*` 칸(`_pStdOutRead` · `_pStdInWrite`)에 담는 값입니다. 서술자 + 1 이라 0(nullptr)은 "없음" 이다. */
             static void* encodeDescriptor( int32 descriptor )
@@ -880,6 +879,7 @@ namespace sw
 
     bool StandardInputReader::readLinePlatform( const StopToken& stopToken, string& outLine )
     {
+        constexpr int32 kInputPollTimeoutMilliseconds = 100; // 멈춤 요청을 다시 보는 간격
         for ( ;; )
         {
             if ( Process::takeBufferedLine( _partialLine, false, outLine ) )
@@ -887,7 +887,7 @@ namespace sw
             if ( stopToken.isStopRequested() )
                 return false;
             pollfd      descriptor{ STDIN_FILENO, POLLIN, 0 };
-            const int32 ready = poll( &descriptor, 1, PosixProcessInternal::kPosixInputPollTimeoutMilliseconds );
+            const int32 ready = poll( &descriptor, 1, kInputPollTimeoutMilliseconds );
             if ( ready <= 0 )
                 continue; // 시한(멈춤 요청을 다시 본다) · EINTR
             utf8          arrBuffer[constant::buffer::kMax512];

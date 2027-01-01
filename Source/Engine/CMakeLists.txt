@@ -30,12 +30,13 @@ sw_filter_configuration_sources(list_engine_source)
 # RHI 백엔드 장치 소스와 진입 파일(`Module/ModuleEntry.cpp`)은 Engine 이 짓지 않는다 — Dev 는 RHI_* 모듈이, Shipping 은 아래 5) 가 고른 하나를 가져간다(백엔드 표 RHIBackends.cmake).
 sw_get_all_rhi_backend_sources(list_rhi_backend_source)
 list(REMOVE_ITEM list_engine_source ${list_rhi_backend_source})
-# 백엔드 한 벌의 단위 테스트(`Test/Unit/Engine/Rendering/Graphics/RHI/<백엔드 폴더>/`)는 그 백엔드 API 헤더(vulkan.h …)를 포함한다 — 백엔드 모듈이 꺼진 구성(웹의 Vulkan · 전용 서버)은 짓지 않는다.
+# 꺼진 백엔드(정적 구성이 고르지 않은 것 · 전용 서버의 모두)의 폴더와 그 단위 테스트(`Test/Unit/Engine/Rendering/Graphics/RHI/<백엔드 폴더>/`)는 이 구성이 짓지도 코드젠하지도 않는다 — API 헤더(vulkan.h …)가 대상에 없거나 핸들 형식이 다르다(wasm32).
 # 테스트는 nogpu 단위 실행(Engine)에 들어야 돌므로 백엔드 모듈이 아니라 Engine 이 짓고, 켜짐만 백엔드 모듈을 따른다.
 foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 	get_property(rhi_backend_active GLOBAL PROPERTY SW_MODULE_${SW_RHI_BACKEND_${rhi_backend_name}_MODULE}_ACTIVE)
 	if(NOT rhi_backend_active)
 		sw_remove_excluded_sources(list_engine_source "/Test/Unit/Engine/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
+		sw_declare_excluded_folder("${CMAKE_CURRENT_SOURCE_DIR}/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}")
 	endif()
 endforeach()
 
@@ -300,12 +301,11 @@ endif()
 
 # ------------------------------------------------------------------------------
 # 5) RHI 링크 — Shipping 은 백엔드 하나를 Engine 에 정적 링크, Dev 는 RHI_* MODULE 을 런타임에 로드
-# 전용 서버 배포본은 RHI 백엔드를 하나도 링크하지 않는다(기동 표의 RHI 단계가 서버에서 돌지 않는다) — 백엔드 소스는 모두 "이 구성이 짓지 않는다".
+# 전용 서버 배포본은 RHI 백엔드를 하나도 링크하지 않는다(기동 표의 RHI 단계가 서버에서 돌지 않는다).
 # Dev 서버는 RHI_* 모듈을 매니페스트(`_listTarget: ["Client"]`)가 끈다.
 # ------------------------------------------------------------------------------
 if(SW_STATIC_MODULES AND SW_TARGET_TYPE STREQUAL "Server")
 	sw_log(Module STATUS "Engine: Dedicated server: no RHI backend linked")
-	sw_declare_excluded_sources(${list_rhi_backend_source})
 elseif(SW_STATIC_MODULES) # 정적 모듈 구성(배포 · 웹 · Android 개발) — 백엔드 하나(SW_SHIPPING_RHI_BACKEND)를 Engine 에 링크한다
 	# 이름 · 별칭은 쿠킹 표(`Config/Build/CookContract.json` `rhi_backends`)가 풀고, 이 플랫폼에 없는 백엔드면 구성을 세운다(sw_resolve_shipping_rhi_backend).
 	# 주의: 여기서 백엔드를 못 고른 채 지나가면 Engine 은 백엔드 없이 링크되고 실행에서야 "백엔드 없음" 으로 진다(실행하면 등록표가 "백엔드 없음 · 있는 것" 을 알린다).
@@ -323,11 +323,6 @@ elseif(SW_STATIC_MODULES) # 정적 모듈 구성(배포 · 웹 · Android 개발
 	target_sources(Engine PRIVATE ${list_shipping_rhi_source} ${shipping_rhi_entry}) # 진입 파일이 백엔드를 등록표에 올린다(정적 등록자)
 	target_link_libraries(Engine PUBLIC ${SW_RHI_BACKEND_${shipping_backend}_GRAPHICS_LIBS})
 	target_compile_definitions(Engine PUBLIC ${SW_RHI_BACKEND_${shipping_backend}_SHIPPING_DEFINE})
-
-	# 고르지 않은 백엔드는 이 구성에서 아무도 짓지 않는다 — 소스 검사 게이트가 알도록 적는다.
-	set(list_excluded_rhi_source ${list_rhi_backend_source})
-	list(REMOVE_ITEM list_excluded_rhi_source ${list_shipping_rhi_source} "${shipping_rhi_entry}")
-	sw_declare_excluded_sources(${list_excluded_rhi_source})
 endif()
 
 # ------------------------------------------------------------------------------
@@ -415,15 +410,9 @@ sw_add_layer_parts(Engine)
 # ------------------------------------------------------------------------------
 # 11) RHI 백엔드 MODULE 플러그인 (DX는 Windows 전용, GL/Vulkan은 전 플랫폼) — Dev 만 짓는다. 런타임 로드라 링크하지 않는다.
 # 백엔드 폴더 하나가 장치 소스와 모듈 엔트리(`<백엔드>/Module/` — ModuleEntry · 매니페스트)를 함께 든다.
-# Shipping 은 모듈 엔트리를 짓지 않는다 — 소스 검사 게이트에 적는다.
 # ------------------------------------------------------------------------------
-foreach(backend_name IN LISTS SW_RHI_BACKEND_NAMES)
-	if(SW_STATIC_MODULES)
-		# 고른 백엔드의 진입 파일은 정적 링크가 짓는다(`SW_IMPLEMENT_RHI_MODULE` 가 정적 등록자 — RHIBackends.cmake) — 나머지 백엔드의 모듈 폴더만 짓지 않는 것으로 적는다.
-		if(NOT backend_name STREQUAL SW_SHIPPING_RHI_BACKEND)
-			sw_declare_excluded_folder("${CMAKE_CURRENT_SOURCE_DIR}/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${backend_name}_SOURCE_FOLDER}/Module")
-		endif()
-	else()
+if(NOT SW_STATIC_MODULES)
+	foreach(backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 		sw_add_rhi_backend_module(${backend_name})
-	endif()
-endforeach()
+	endforeach()
+endif()

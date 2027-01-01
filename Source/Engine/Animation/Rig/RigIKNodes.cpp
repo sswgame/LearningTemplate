@@ -94,9 +94,9 @@ namespace sw
         PROPERTY( Name = "target", Required )
         hashed_string _target{};
         PROPERTY( Name = "iterations", Min = 1 )
-        uint32 _iterations{ RigIKSolver::ChainSettings{}._iterationCount };
+        uint32 _iterations = RigIKSolver::ChainSettings{}._iterationCount; // `{}` 로 감싸면 emsdk 의 clang 24 가 -Wbraced-scalar-init 을 낸다
         PROPERTY( Name = "tolerance", Min = 0.0, Units = m )
-        float32 _tolerance{ RigIKSolver::ChainSettings{}._tolerance };
+        float32 _tolerance = RigIKSolver::ChainSettings{}._tolerance;
         PROPERTY( Name = "match_rotation" )
         bool _bMatchRotation{ false };
         PROPERTY( ChildElement, NonEmpty, Name = "bones" )
@@ -226,9 +226,9 @@ namespace sw
         PROPERTY( NonEmpty, Name = "chains" )
         vector<RigFullBodyChainParams> _listChain{};
         PROPERTY( Name = "iterations", Min = 1 )
-        uint32 _iterations{ RigIKSolver::ChainSettings{}._iterationCount };
+        uint32 _iterations = RigIKSolver::ChainSettings{}._iterationCount; // `{}` 로 감싸면 emsdk 의 clang 24 가 -Wbraced-scalar-init 을 낸다
         PROPERTY( Name = "tolerance", Min = 0.0, Units = m )
-        float32 _tolerance{ RigIKSolver::ChainSettings{}._tolerance };
+        float32 _tolerance = RigIKSolver::ChainSettings{}._tolerance;
     };
 
     namespace

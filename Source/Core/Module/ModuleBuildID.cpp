@@ -105,7 +105,7 @@ namespace sw
 
     ModuleBuildID ModuleBuildID::find( [[maybe_unused]] const void* pAddressInside )
     {
-        using Internal = ModuleBuildIDInternal;
+        using Internal [[maybe_unused]] = ModuleBuildIDInternal; // 웹은 읽을 것이 없어 쓰지 않는다
         ModuleBuildID result;
 #if defined( SW_PLATFORM_WINDOWS )
         const HMODULE hModule = ( pAddressInside == nullptr ) ? static_cast<HMODULE>( DynamicLibrary::findHostCodeImageBase() ) : static_cast<HMODULE>( DynamicLibrary::findLibraryBaseContaining( pAddressInside ) );

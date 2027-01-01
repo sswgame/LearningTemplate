@@ -66,14 +66,12 @@ endfunction()
 # 백엔드 하나를 Engine 에 넣는다).
 function(sw_add_rhi_backend_module BACKEND_NAME)
 	set(module_name ${SW_RHI_BACKEND_${BACKEND_NAME}_MODULE})
-	sw_get_rhi_backend_sources(${BACKEND_NAME} list_device_source)
-	sw_get_rhi_backend_entry_source(${BACKEND_NAME} entry_source)
-	sw_skip_inactive_module(${module_name} skip)
+	sw_skip_inactive_module(${module_name} skip) # 백엔드 폴더 전체는 Source/Engine/CMakeLists.txt 1) 이 "짓지 않는다" 로 적는다
 	if(skip)
-		# 장치 소스는 모듈 폴더 밖(Graphics/RHI/<폴더>)에 있다 — 그것도 이 구성이 짓지 않는다.
-		sw_declare_excluded_sources(${list_device_source})
 		return()
 	endif()
+	sw_get_rhi_backend_sources(${BACKEND_NAME} list_device_source)
+	sw_get_rhi_backend_entry_source(${BACKEND_NAME} entry_source)
 	sw_add_module_library(${module_name}
 		DEV_TYPE MODULE
 		EXPORTS MODULE

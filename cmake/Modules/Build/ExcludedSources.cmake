@@ -99,15 +99,15 @@ foreach(pattern IN LISTS list_excluded_pattern)
 	list(APPEND SW_EXCLUDED_SOURCE_PATTERNS "^${source_root_regex}(/.*)?${pattern}")
 endforeach()
 
-# 이 구성이 짓지 않는 소스를 적는다(절대 경로). 헤더도 받아 두지만 목록에는 `.c` · `.cpp` 만 쓴다.
+# 이 구성이 짓지 않는 소스를 적는다(절대 경로). 헤더는 리플렉션 훑기가 읽는다.
 function(sw_declare_excluded_sources)
 	set_property(GLOBAL APPEND PROPERTY SW_EXCLUDED_SOURCES ${ARGN})
 endfunction()
 
-# 폴더(ARGN, 절대 경로) 아래의 .c · .cpp 를 전부 "이 구성이 짓지 않는 소스" 로 적는다 — 통째로 빼는 폴더(끈 GameFramework)에 쓴다.
+# 폴더(ARGN, 절대 경로) 아래의 소스와 헤더를 전부 "이 구성이 짓지 않는 소스" 로 적는다 — 통째로 빼는 폴더(끈 GameFramework · RHI 백엔드)에 쓴다.
 function(sw_declare_excluded_folder)
 	foreach(directory IN LISTS ARGN)
-		sw_glob_source_tree(list_source RECURSE "${directory}/*.c" "${directory}/*.cpp")
+		sw_glob_source_tree(list_source RECURSE "${directory}/*.c" "${directory}/*.cpp" "${directory}/*.h")
 		sw_declare_excluded_sources(${list_source})
 	endforeach()
 endfunction()

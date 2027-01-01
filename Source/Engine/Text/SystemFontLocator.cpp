@@ -15,7 +15,7 @@ namespace sw
     namespace
     {
         /** @brief 디렉터리가 실제로 있을 때만 목록에 더합니다. */
-        void appendIfFolder( vector<AbsolutePath>& outListFolder, const AbsolutePath& candidate )
+        [[maybe_unused]] void appendIfFolder( vector<AbsolutePath>& outListFolder, const AbsolutePath& candidate )
         {
             if ( candidate.empty() == false && FileUtil::isFolder( candidate ) )
                 outListFolder.push_back( candidate );

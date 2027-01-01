@@ -133,7 +133,7 @@ namespace sw
             }
 
             /** @brief 컴퓨트 스테이지에만 넣는 매크로입니다(binding.hlsli "텍스처 읽기" 절의 RW 자원 스위치). FXC 와 그 명령줄 인자(`makeCommandLineArguments`)가 함께 쓴다. */
-            static constexpr const utf8* kComputeStageMacro = "SW_STAGE_COMPUTE";
+            [[maybe_unused]] static constexpr const utf8* kComputeStageMacro = "SW_STAGE_COMPUTE";
 
             /** @brief 켜는 매크로 @p pMacro 의 `NAME=1` 글입니다. DXC 인자와 FXC 명령줄 인자가 같은 상수에서 짓는다. */
             static string makeEnabledDefine( const utf8* pMacro )
@@ -720,9 +720,9 @@ namespace sw
         return listRequestDefine;
     }
 
-    vector<string> ShaderBackendParams::makeCommandLineArguments( ShaderStage stage, RHIBackend targetFormat )
+    vector<string> ShaderBackendParams::makeCommandLineArguments( [[maybe_unused]] ShaderStage stage, RHIBackend targetFormat )
     {
-        using Internal = ShaderBackendRunResultInternal;
+        using Internal [[maybe_unused]] = ShaderBackendRunResultInternal;
         vector<string>                             listArgument;
         const ShaderTargetFormatTable::Info* const pFormat = ShaderTargetFormatTable::find( targetFormat );
         if ( pFormat == nullptr )
@@ -798,7 +798,7 @@ namespace sw
     }
 #endif
 
-    ShaderBackendRunResult ShaderBackendParams::run( ShaderBackendStep step, vector<uint8>& inoutText, ShaderCompileResult& outResult ) const
+    ShaderBackendRunResult ShaderBackendParams::run( [[maybe_unused]] ShaderBackendStep step, [[maybe_unused]] vector<uint8>& inoutText, ShaderCompileResult& outResult ) const
     {
         const ShaderTargetFormatTable::Info* const pTargetInfo = ShaderTargetFormatTable::find( _desc._targetFormat );
         if ( pTargetInfo != nullptr && pTargetInfo->_tool == ShaderCompilerTool::Fxc )
