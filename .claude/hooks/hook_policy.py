@@ -335,6 +335,8 @@ class RefusalRules:
         return any(self._match_path(rule, path) for command in self._call.commands for path in command.list_reads())
 
     def _match_write(self, rule: dict) -> bool:
+        if rule.get("isAgentOnly") and not self._call.agent_id:
+            return False
         if rule.get("isMainTreeOnly") and (not self._call.agent_id or self._call.agent_type in rule["exceptAgentTypes"]):
             return False
         for path in self._call.list_written_paths():

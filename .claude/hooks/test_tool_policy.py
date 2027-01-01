@@ -196,6 +196,12 @@ class RefusalTest(PolicyTestCase):
         for path in ("D:/P/Content/game/testbed/materials/material_graph/stone.materialgraph.xml", "D:/P/Config/Dev/Hand.generated.json", "D:/P/.claude/hooks/HookRules.json"):
             self.assertEqual(self.find_refusal("Edit", {"file_path": path}), "", path)
 
+    def test_workers_do_not_write_in_temp(self) -> None:
+        worker = {"agent_id": "a1", "agent_type": "implementer"}
+        call = ("Write", {"file_path": "C:/Users/u/AppData/Local/Temp/claude/s/1/scratchpad/w-a/msg.txt"})
+        self.assertIn("no-agent-write-in-temp", self.find_refusal(*call, **worker))
+        self.assertEqual(self.find_refusal(*call), "")
+
     def test_workers_stay_out_of_the_main_tree(self) -> None:
         worker = {"agent_id": "a1", "agent_type": "implementer", "cwd": MAIN_TREE}
         for tool, tool_input in (("Write", {"file_path": str(Path(MAIN_TREE) / "README.md")}), ("Bash", {"command": "echo x >> README.md"}), ("Bash", {"command": "sed -i s/a/b/ Scripts/a.py"})):
@@ -690,7 +696,7 @@ class RuleTableTest(PolicyTestCase):
     def test_every_rule_field_is_read(self) -> None:
         """코드가 모르는 칸은 조용히 무시돼 그 조건이 꺼진 채 돈다."""
         common = {"_comment", "name", "kind", "hint", "isOncePerContext"}
-        fields = {"shell": {"shell", "directory"}, "shellRead": {"path", "exceptPath"}, "write": {"path", "exceptPath", "jsonKey", "isMainTreeOnly", "exceptAgentTypes"},
+        fields = {"shell": {"shell", "directory"}, "shellRead": {"path", "exceptPath"}, "write": {"path", "exceptPath", "jsonKey", "isMainTreeOnly", "isAgentOnly", "exceptAgentTypes"},
                   "debugger": {"debugger"}}
         for rule in TABLE["_refuse"]:
             self.assertLessEqual(set(rule), common | fields[rule["kind"]], rule["name"])
