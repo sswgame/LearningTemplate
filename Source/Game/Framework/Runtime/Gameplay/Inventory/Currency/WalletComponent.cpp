@@ -35,8 +35,14 @@ namespace sw
 
     WalletComponent* WalletComponent::findForObject( const GameObjectManager* pManager, const GameObject& object )
     {
-        GameObject* const      pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, object ) : nullptr;
-        WalletComponent* const pWallet     = pController != nullptr ? pController->getComponent<WalletComponent>() : nullptr;
-        return pWallet != nullptr ? pWallet : object.getComponent<WalletComponent>();
+        GameObject* const pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, object ) : nullptr;
+        WalletComponent*  pWallet     = pController != nullptr ? pController->getComponent<WalletComponent>() : nullptr;
+        if ( pWallet == nullptr )
+            pWallet = object.getComponent<WalletComponent>();
+        if ( pWallet != nullptr )
+            return pWallet;
+        // 조종자(퀘스트 보상의 주인)에 지갑이 없으면 쥔 폰의 것이다 — 가방(`IItemCollector::findBagObject`)과 같은 길
+        const GameObject* const pPawnObject = PawnComponent::findPawnObject( object );
+        return pPawnObject != nullptr ? pPawnObject->getComponent<WalletComponent>() : nullptr;
     }
 } // namespace sw

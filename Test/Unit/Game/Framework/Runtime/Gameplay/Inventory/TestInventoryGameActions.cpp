@@ -192,7 +192,7 @@ SW_TEST_CASE( InventoryGameActionsTest, FullBagKeepsTheGrantInTheQuestLog )
     manager.endPlay();
 }
 
-/** @brief [InventoryGameActionsTest] 조종자(일지 주인)에게 준 것은 가방이 폰에 있으면 폰의 가방에 들어간다 */
+/** @brief [InventoryGameActionsTest] 조종자(일지 주인)에게 준 것은 가방 · 지갑이 폰에 있으면 폰의 것에 들어간다 */
 SW_TEST_CASE( InventoryGameActionsTest, GrantToTheControllerReachesThePawnBag )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
@@ -209,6 +209,8 @@ SW_TEST_CASE( InventoryGameActionsTest, GrantToTheControllerReachesThePawnBag )
 
     SW_EXPECT_TRUE( InventoryGameActionsTestUtil::invoke( "item.give(potion)", *pController ) == ActionResult::Succeeded );
     SW_EXPECT_EQUAL( 1, InventoryGameActionsTestUtil::countItem( *pPawnObject, "potion" ) );
+    SW_EXPECT_TRUE( InventoryGameActionsTestUtil::invoke( "money.add(5)", *pController ) == ActionResult::Succeeded );
+    SW_EXPECT_EQUAL( static_cast<int64>( 5 ), InventoryGameActionsTestUtil::getGold( *pPawnObject ) );
     manager.endPlay();
 }
 
