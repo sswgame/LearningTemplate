@@ -92,7 +92,7 @@ elseif(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	endif()
 	set(import_steps "")
 	if(CMAKE_CROSSCOMPILING)
-		# 원본(`Content/<도메인>/raw/…/textures/`)을 `textures/*.dds` 로 먼저 임포트한다(바뀐 것만 — 내용 해시). 임포트 산출물은 저장소에 없어(.gitignore) 깨끗한 트리에서는 팩이 참조를 못 찾고 멈춘다.
+		# 원본(`Content/<도메인>/raw/…/textures/`)을 `textures/*.dds` 로 먼저 임포트한다(바뀐 것만 — 내용 해시). 형식 변형은 저장소에 없어(.gitignore) 깨끗한 트리에서는 여기서 처음 굽는다.
 		set(import_steps "${host_cooker}" --import-textures --then "${host_cooker}" --cook-texture-variants --then)
 	endif()
 	sw_cook_command_prefix_internal("${SW_HOST_BUILD_DIR}/Bin" cook_prefix)
@@ -105,6 +105,9 @@ elseif(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 		COMMENT "Cooking Resource packs for ${SW_SHIPPING_RHI_BACKEND} with the host development build (${host_cooker} --cook-all ${shipping_backend_flag})..."
 		VERBATIM
 	)
+	if(TARGET SwHostReflectionParser)
+		add_dependencies(CookAssets SwHostReflectionParser) # 둘 다 호스트 빌드 폴더를 짓는다 — 함께 돌면 재구성 둘이 같은 파일을 써서 진다
+	endif()
 	unset(import_steps)
 	unset(shipping_backend_flag)
 	unset(host_cooker)

@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file ThirdParty/joltphysics/vcpkg-port/joltphysics/portfile.cmake
-# @brief vcpkg 내장 joltphysics 포트(5.7.0)와 같고, `CROSS_PLATFORM_DETERMINISTIC=ON` 과 아래 패치만 다르다.
+# @brief vcpkg 내장 joltphysics 포트(5.7.0)와 같고, `CROSS_PLATFORM_DETERMINISTIC=ON` · 웹의 `USE_WASM_SIMD=ON` 과 아래 패치만 다르다.
 #        no-step-up-on-characters.patch 는 `CharacterVirtual` 의 턱 오르기가 다른 캐릭터를 턱으로 보지 않게 한다(언리얼 캡슐의 `CanCharacterStepUpOn = No`).
 #        캡슐 옆구리 접촉은 늘 가파른 면이라 무리에서는 막힌 캐릭터마다 오르기 쓸기를 헛돌았다. 벽 · 계단이 함께 막으면 그쪽은 그대로 오른다.
 #        내장 포트는 끄고 짓는다 — 그러면 Jolt 가 /fp:fast 로 지어져 Debug · Release 가 다른 시뮬레이션을 낸다(천 쇼케이스의 깃발이 구성마다 달랐다).
@@ -27,6 +27,13 @@ vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
         rtti                CPP_RTTI_ENABLED
 )
 
+# 웹: 트리플렛의 -msimd128 만으로는 Jolt 가 SSE 갈래를 고르고도 그 내장 함수가 없어 컴파일되지 않는다. 이 옵션이 -msse4.2(Emscripten 이 WASM SIMD 로 옮긴다)를 Jolt 와 쓰는 쪽에 PUBLIC 으로 싣는다
+# (Jolt.cmake, https://emscripten.org/docs/porting/simd.html).
+set(WEB_OPTIONS "")
+if(VCPKG_TARGET_IS_EMSCRIPTEN)
+    set(WEB_OPTIONS -DUSE_WASM_SIMD=ON)
+endif()
+
 vcpkg_cmake_get_vars(cmake_vars_file)
 include("${cmake_vars_file}")
 
@@ -50,6 +57,7 @@ vcpkg_cmake_configure(
         -DENABLE_OBJECT_STREAM=ON
         -DFLOATING_POINT_EXCEPTIONS_ENABLED=ON
         ${FEATURE_OPTIONS}
+        ${WEB_OPTIONS}
     OPTIONS_RELEASE
         -DGENERATE_DEBUG_SYMBOLS=OFF
 )

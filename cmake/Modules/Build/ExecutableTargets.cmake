@@ -17,17 +17,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 # 하나도 안 붙고, SaveGame 의 리플렉션 왕복이 깨진다. 그래서 리플렉션을 담은 정적 라이브러리는
 # 통째로 링크한다.
 #
-# 플래그는 링커마다 다르다. 주의: 한쪽(`/WHOLEARCHIVE`)만 `WIN32` 가드 안에 두면 리눅스 Shipping 은 등록된 열거형이
-# 거의 없는 채로 테스트를 돈다 — 그리고 Engine 이 SHARED 인 구성만 돌려서는 재현되지 않는다.
+# 링커마다 다른 플래그(`/WHOLEARCHIVE` · `--whole-archive`)는 CMake 의 `WHOLE_ARCHIVE` 링크 기능이 고른다 — 기능이 없는 링커면 구성이 멈춘다.
 #
-#   | 링커                  | 플래그                                     |
-#   | --------------------- | ------------------------------------------ |
-#   | link.exe · lld-link   | `/WHOLEARCHIVE:<lib>`                      |
-#   | GNU ld · lld · gold   | `--whole-archive <lib> --no-whole-archive` |
-#
-# 링크 옵션은 오브젝트보다 앞에 놓이지만 문제없다 — 통째로 올라온 멤버가 필요로 하는 심볼은 뒤에
-# 오는 라이브러리가 채우고, 같은 아카이브가 뒤에 한 번 더 나와도 이미 올라온 멤버는 다시 올리지
-# 않는다. STATIC 이 아닌 타겟(SHARED/MODULE/OBJECT)이나 없는 타겟은 조용히 건너뛴다 — 호출부가
+# STATIC 이 아닌 타겟(SHARED/MODULE/OBJECT)이나 없는 타겟은 조용히 건너뛴다 — 호출부가
 # 구성마다 다른 목록을 그대로 넘겨도 되게.
 function(sw_link_whole_archive_internal TARGET_NAME)
 	foreach(refl_lib IN LISTS ARGN)
@@ -41,16 +33,10 @@ function(sw_link_whole_archive_internal TARGET_NAME)
 			continue()
 		endif()
 
-		# 링크 옵션만 걸면 그 라이브러리의 링크 의존(키트가 PRIVATE 로 링크한 서드파티 — Game_SQLStore 의 sqlite3 · Game_Server_SQLStore 의
-		# libpq)이 따라오지 않는다. 타깃으로도 링크해 전이 의존을 링크 줄에 올린다(같은 아카이브가 한 번 더 나와도 이미 올라온 멤버는 다시 올리지 않는다).
+		# 타깃으로 링크해 그 라이브러리의 링크 의존(키트가 PRIVATE 로 링크한 서드파티 — Game_SQLStore 의 sqlite3 · Game_Server_SQLStore 의 libpq)도 링크 줄에 올린다.
 		target_link_libraries(${TARGET_NAME} PRIVATE ${refl_lib})
-		if(MSVC)
-			# 링크 옵션으로 주면 명령줄에 그대로 실려 키트가 늘자 cmd 의 한도(8191 자)를 넘었다 — 라이브러리 기능으로 주면 응답 파일(.rsp)에 든다.
-			set_property(TARGET ${TARGET_NAME} PROPERTY LINK_LIBRARY_OVERRIDE_${refl_lib} WHOLE_ARCHIVE)
-		else()
-			target_link_options(${TARGET_NAME} PRIVATE
-				"LINKER:--whole-archive,$<TARGET_FILE:${refl_lib}>,--no-whole-archive")
-		endif()
+		# 링크 옵션으로 주면 명령줄에 그대로 실려 cmd 의 한도(8191 자)를 넘는다 — 라이브러리 기능으로 주면 응답 파일(.rsp)에 든다.
+		set_property(TARGET ${TARGET_NAME} PROPERTY LINK_LIBRARY_OVERRIDE_${refl_lib} WHOLE_ARCHIVE)
 	endforeach()
 endfunction()
 

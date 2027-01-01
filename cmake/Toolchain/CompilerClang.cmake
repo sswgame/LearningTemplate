@@ -146,11 +146,11 @@ else()
 
 		$<$<CONFIG:Debug>:-g>
 		$<$<CONFIG:Debug>:-O0>
-		$<$<CONFIG:Debug>:-gz=zlib> # 디버그 정보 압축
+		$<$<AND:$<CONFIG:Debug>,$<NOT:$<BOOL:${EMSCRIPTEN}>>>:-gz=zlib> # 디버그 정보 압축(emsdk 의 clang 은 zlib 없이 지어져 파일마다 경고한다)
 
 		$<$<AND:$<CONFIG:Release>,$<STREQUAL:${SW_RELEASE_DEBUG_INFO},full>>:-g>
 		$<$<AND:$<CONFIG:Release>,$<STREQUAL:${SW_RELEASE_DEBUG_INFO},lines>>:-gline-tables-only>
-		$<$<AND:$<CONFIG:Release>,$<NOT:$<STREQUAL:${SW_RELEASE_DEBUG_INFO},none>>>:-gz=zlib>
+		$<$<AND:$<CONFIG:Release>,$<NOT:$<STREQUAL:${SW_RELEASE_DEBUG_INFO},none>>,$<NOT:$<BOOL:${EMSCRIPTEN}>>>:-gz=zlib>
 
 		$<$<CONFIG:Release>:-O3>
 		$<$<CONFIG:Release>:-fno-math-errno> # 수학 함수의 errno 설정 오버헤드 제거

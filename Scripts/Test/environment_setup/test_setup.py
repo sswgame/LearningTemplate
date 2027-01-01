@@ -440,6 +440,28 @@ class VcpkgEmptyCacheTest(unittest.TestCase):
 
 
 class VcpkgInstallPlanTest(unittest.TestCase):
+    def test_cross_configure_plans_without_empty_host_triplet(self) -> None:
+        # 웹 · Android 프리셋은 대상 triplet 만 정한다 — 빈 `--host-triplet=` 을 주면 vcpkg 가 계획을 거절해, 포트 하나라도 바뀐 뒤의 재구성이 모두 멈췄다(2027-01-01).
+        text = (POLICY_FILE.parent / "Vcpkg.cmake").read_text(encoding="utf-8")
+        begin = text.index("function(sw_plan_vcpkg_manifest_install_internal")
+        function = text[begin:text.index("endfunction()", begin)] + "endfunction()\n"
+        for host, expected in (("", []), ("x64-windows", ["--host-triplet=x64-windows"])):
+            with self.subTest(host=host), tempfile.TemporaryDirectory() as folder:
+                for name in ("vcpkg", "vcpkg.exe"):
+                    (Path(folder) / name).write_bytes(b"")
+                script = Path(folder) / "Probe.cmake"
+                script.write_text(
+                    f'set(SW_VCPKG_ROOT "{Path(folder).as_posix()}")\nset(VCPKG_TARGET_TRIPLET wasm32-emscripten-pthread)\nset(VCPKG_HOST_TRIPLET "{host}")\n'
+                    "function(sw_parse_vcpkg_install_plan)\nendfunction()\n"
+                    'function(execute_process)\nforeach(argument IN LISTS ARGN)\nmessage(NOTICE "${argument}")\nendforeach()\nset(result 0 PARENT_SCOPE)\nendfunction()\n'
+                    f"{function}sw_plan_vcpkg_manifest_install_internal(remove build)\n",
+                    encoding="utf-8",
+                )
+                result = run_process([find_cmake(), "-P", script], cwd=ROOT)
+                self.assertEqual(result.return_code, 0, result.stderr)
+                self.assertIn("--triplet=wasm32-emscripten-pthread", result.stderr)
+                self.assertEqual([line for line in result.stderr.splitlines() if line.startswith("--host-triplet")], expected)
+
     def test_sections(self) -> None:
         output = (
             "Computing installation plan...\n"

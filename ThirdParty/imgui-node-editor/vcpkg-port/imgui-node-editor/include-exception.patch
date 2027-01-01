@@ -1,0 +1,12 @@
+diff --git a/crude_json.cpp b/crude_json.cpp
+index a539a09..afe0984 100644
+--- a/crude_json.cpp
++++ b/crude_json.cpp
+@@ -10,6 +10,7 @@
+ // CREDITS
+ //   Written by Michal Cichon
+ # include "crude_json.h"
++# include <exception> // std::terminate
+ # include <iomanip>
+ # include <limits>
+ # include <locale>

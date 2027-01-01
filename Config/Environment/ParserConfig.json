@@ -142,6 +142,7 @@
         "-fno-omit-frame-pointer",
         "-fomit-frame-pointer",
         "-gz",
+        "--use-port=",
         "-fuse-ld=",
         "-fcolor-diagnostics",
         "-fdiagnostics-",
