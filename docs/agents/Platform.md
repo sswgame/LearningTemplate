@@ -60,6 +60,12 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 | 멀티 드로우 · 와이어프레임 · 지오메트리 · 테셀레이션 | 장치 값 | 능력 깃발 거짓, 그런 PSO 는 오류 |
 | 간접 첫 인스턴스 · 타임스탬프 | 코어 | `indirect-first-instance` 필수, `timestamp-query` 는 패스 경계에서만 |
 
+## 모바일 최적화는 선택 설정이다(사용자 결정 2027-01-02)
+
+- 모바일을 위한 최적화가 데스크톱의 품질 · 기능 상한을 낮추지 않는다. 화질 · 성능을 맞바꾸는 것(해상도 배율, 첨부 형식, 효과, 밉 상한, 프레임 상한)은 품질 설정(`engine.settings.xml` 의 프리셋과 `AutoDetect platform`)의 값으로 두어 사용자가 어느 플랫폼에서든 고를 수 있게 하고, 플랫폼별 차이는 기본값에만 둔다. 상용 엔진도 같다(언리얼 Device Profile · Scalability, 유니티 플랫폼별 Quality Level).
+- 결과 화질이 같은 것(첨부 load/store · transient 메모리, 파이프라인 캐시)은 설정을 만들지 않고 능력 깃발로 켠다.
+- 쿠킹 형식(ASTC 등)은 플랫폼 변형이라 데스크톱 팩에 영향이 없게 둔다.
+
 ## Android 필수 기능
 
 모바일 하한은 2020 년 이후 출시된 Android 폰이고, bindless · GPU 주도 · 기능 하한은 이 기기군의 실제 지원으로 정한다. 아래에 못 미치는 장치는 `pickPhysicalDevice` 가 건너뛰고(로그 `Vulkan.Skipping*`), 남는 장치가 없으면 `RHIInitResult::DeviceUnsupported`(종료 코드 77)로 "지원하지 않는 기기" 를 알린다.
