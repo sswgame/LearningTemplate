@@ -652,7 +652,7 @@ SW_DECLARE_RW_TEXTURE2D( g_SwRWSlot0, SW_SLOT_COMPUTE_TEXTURE_UAV0, SW_GL_IMAGE_
 SW_DECLARE_RW_TEXTURE2D( g_SwRWSlot1, SW_SLOT_COMPUTE_TEXTURE_UAV1, SW_GL_IMAGE_UNIT1, SW_RW_SLOT1_GL_FORMAT );
 SW_DECLARE_RW_TEXTURE2D( g_SwRWSlot2, SW_SLOT_COMPUTE_TEXTURE_UAV2, SW_GL_IMAGE_UNIT2, SW_RW_SLOT2_GL_FORMAT );
 /** @brief 상수 칸을 돌려줘 아래 분기가 컴파일 때 접힌다 — 실행 중 번호로 고르면 세 칸이 모두 읽고 쓰는 것으로 남는데, WebGPU 는 읽고 쓰는 저장 텍스처를 r32 형식만 받는다. */
-static uint Bindless::selectRwTextureIndex( [[maybe_unused]] uint index, uint emulatedSlot )
+static uint Bindless::selectRwTextureIndex( uint index, uint emulatedSlot )
 {
     return emulatedSlot;
 }
