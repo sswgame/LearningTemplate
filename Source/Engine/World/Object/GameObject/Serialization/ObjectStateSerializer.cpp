@@ -122,6 +122,23 @@ namespace sw
             }
 
             /**
+             * @brief 에셋에서 읽은 컴포넌트마다 선언된 범위(`Min` · `Max`)와 읽기 검사(`REFLECT( ReadValidate )`)를 봅니다.
+             * @details XML 읽기의 검사는 루트에서 돌아 소유 포인터 너머의 컴포넌트를 보지 않는다(JSON · 바이너리는 객체를 읽을 때마다 본다).
+             *          복원(`restore`)은 덜 채운 컴포넌트를 받아야 해 에셋 읽기만 부른다.
+             */
+            [[nodiscard]] static bool areComponentsAccepted( const GameObject& gameObject )
+            {
+                bool bAccepted = true;
+                gameObject.forEachComponent( [&bAccepted]( const Component* pComp )
+                {
+                    const TypeInfo* pTypeInfo = pComp->getTypeInfo();
+                    if ( pTypeInfo != nullptr && PropertyConstraints::isReadAccepted( *pTypeInfo, ObjectAddress{ pComp }, {} ) == false )
+                        bAccepted = false;
+                } );
+                return bAccepted;
+            }
+
+            /**
              * @brief 파일에서 온 상태를 읽지 못했으면 그 파일을 알립니다. 앞의 오류들은 오브젝트 · 컴포넌트만 적는다 — 까닭이 무엇이든 여기 한 곳이 파일을 적는다.
              * @return @p bLoaded 그대로
              */
@@ -823,7 +840,13 @@ namespace sw
         constexpr ReadStrictness kStrictness = bRequireComplete ? ReadStrictness::Strict : ReadStrictness::Soft;
         const bool               bLoaded     = loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
         {
-            return TSerializer::deserialize( pGameObject, *pTypeInfo, text, SerializeReadParams::versioned( kObjectReflectedSchemaVersion, kStrictness ), serializeContext ).isRead();
+            if ( TSerializer::deserialize( pGameObject, *pTypeInfo, text, SerializeReadParams::versioned( kObjectReflectedSchemaVersion, kStrictness ), serializeContext ).isRead() == false )
+                return false;
+            if ( bRequireComplete == false || ObjectStateSerializerInternal::areComponentsAccepted( *pGameObject ) )
+                return true;
+            // 거절한 값을 든 컴포넌트를 남기지 않는다 — 남기면 다음 읽기가 그 값을 되돌릴 상태로 떠 둔다.
+            pGameObject->clearState( GameObject::StateLoadKey{} );
+            return false;
         } );
         return ObjectStateSerializerInternal::reportSourceOnFailure( bLoaded, *pGameObject, context );
     }

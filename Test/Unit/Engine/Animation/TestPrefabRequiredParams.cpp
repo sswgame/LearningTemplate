@@ -82,6 +82,25 @@ SW_TEST_CASE( PrefabRequiredPropertiesTest, RestorePathReadsEmptyRequiredAssetPa
     SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, kEmpty, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
 }
 
+/** @brief [PrefabRequiredPropertiesTest] 컴포넌트 칸의 `Min` · `Max` 밖 값은 XML · JSON 에셋 읽기가 거절한다 — 결함이면 XML 만 조용히 읽혀 쿠킹본(바이너리)에서야 진다 */
+SW_TEST_CASE( PrefabRequiredPropertiesTest, ComponentValueOutOfRangeIsRejected )
+{
+    static constexpr const utf8* kOutOfRange = R"(<GameObject _schemaVersion="0" _name="Walker" _bActive="true"><_listComponent>)"
+                                               R"(<LocomotionWarpingComponent _componentName="LocomotionWarpingComponent" _speedCurve="Speed" _minPlayRate="9"/>)"
+                                               R"(</_listComponent></GameObject>)";
+    GameObjectManager            manager;
+    GameObject*                  pObject = manager.createGameObject( hashed_string( "Walker" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, kOutOfRange, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_EXPECT_NULL( pObject->getComponent<LocomotionWarpingComponent>() ); // 거절한 컴포넌트를 남기지 않는다
+
+    SW_EXPECT_LOG( "ObjectReadSession.OwnedPointerListCould" ); // JSON 은 원소를 읽다 거절해 목록 칸째 진다
+    SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, R"({"_schemaVersion":0,"_name":"Walker","_listComponent":[{"LocomotionWarpingComponent":{"_speedCurve":"Speed","_minPlayRate":9}}]})",
+                                                  SerializeFormat::JSON, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+}
+
 /** @brief [PrefabRequiredPropertiesTest] 코드로 붙인 컴포넌트는 플레이를 시작할 때 빈 필수 칸을 오류로 알린다 — 로드의 필수 칸 검사를 지나지 않아 반만 채운 채 돌던 것이다. 채우면 알리지 않는다 */
 SW_TEST_CASE( PrefabRequiredPropertiesTest, BeginPlayReportsEmptyRequiredNames )
 {
