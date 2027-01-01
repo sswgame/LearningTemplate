@@ -172,8 +172,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 가방 상태의 방어 상한입니다. 가방 수를 정하지 않는다 — 저장 레코드 하나의 상한에서 나머지 칸의 자리를 뺀 것이고, 주인에게는 나눠 보낸다(`HubBagUpdateMessage`). */
-        static constexpr int32 kMaxBagBytes = OnlineLimit::kMaxRecordSize - 4096;
+        static constexpr int32 kOtherFieldBytes = 4096; ///< 레코드에서 가방 밖의 칸이 쓰는 자리
+        /** @brief 가방 바이트의 개수 칸 폭입니다. 가방 수를 정하지 않는다 — 운영하는 상한은 서버 설정의 레코드 상한에서 나오고(`HubProfileStore::getMaxBagBytes`), 주인에게는 나눠 보낸다(`HubBagUpdateMessage`). */
+        static constexpr int32 kMaxBagBytes = OnlineLimit::kMaxRecordSize - kOtherFieldBytes;
 
         PROPERTY( SaveGame, Replicated, Min = 1 )
         int32 _level{ 1 };

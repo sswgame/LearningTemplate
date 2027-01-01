@@ -197,7 +197,6 @@ namespace sw
         vector<GuildQuestDef> _listQuest{};
         PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<GuildBuffDef> _listBuff{};
-        // shortcut: 길드 활동 요청이 거점마다 레코드를 읽어 조건이 하나씩 붙는다(저장소 상한 `ServiceTransaction::kMaxConditionCount` 256), 거점이 200 개를 넘는 게임이 나오면 내 길드가 낀 거점만 읽는다
         PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<GuildBaseDef> _listBase{};
 

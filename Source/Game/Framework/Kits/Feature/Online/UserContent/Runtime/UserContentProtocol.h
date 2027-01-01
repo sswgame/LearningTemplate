@@ -165,14 +165,11 @@ namespace sw
 
         static const OnlineProtocolEntry kOnlineEntry; ///< 온라인 스키마 해시에 섞이는 등록 항목. 정의가 `.cpp` 에 있어 모듈이 오를 때 등록된다
 
-        /** @brief 콘텐츠 하나의 바이트 상한입니다. 요청 본문 · 저장소 레코드 상한 안에 들도록 머리 몫을 남긴다. 서버 설정(`_maxContentBytes`)은 이 안에서 고른다. */
-        static constexpr int32 kMaxContentBytes   = 48 * 1024;
+        /** @brief 콘텐츠 하나의 와이어 상한입니다. 운영 상한은 서버 설정(`OnlineLimitSettings::_maxUserContentBytes`)이 이 안에서 고르고, 요청 · 레코드에 드는지는 그 설정의 검사가 본다. */
+        static constexpr int32 kMaxContentBytes   = OnlineLimit::kMaxUserContentSize;
         static constexpr int32 kMaxTypeSize       = 32;
         static constexpr int32 kMaxContentKeySize = 80; ///< `<종류>/<올린 시각 16진>/<고유 16진>` — 종류 32 + 34
         static constexpr int32 kMaxReasonSize     = 64; ///< 신고 사유 코드. 신고 레코드의 사유 상한(`ServiceReportConstant::kMaxReasonSize`)과 같다
         static constexpr int32 kMaxListCount      = 50;
     };
-
-    static_assert( UserContentProtocol::kMaxContentBytes < OnlineLimit::kMaxRequestBodySize && UserContentProtocol::kMaxContentBytes < OnlineLimit::kMaxRecordSize,
-                   "a user content blob must fit in one service request body and one store record" );
 } // namespace sw

@@ -361,47 +361,6 @@ SW_TEST_CASE_EACH( ConfigManagerTest, CrossFieldRuleStopsTheRead, kArrCrossField
 }
 
 /**
- * @brief [ConfigManagerTest] 상태 하나의 크기 상한(`_netSendThrottle._maxObjectStateBytes`)은 비신뢰 메시지 하나 이상, 와이어가 나를 수 있는 크기 이하일 때만 읽힌다.
- *        나눠 보내는 상태 전체의 상한(`_maxSplitStateBytes`)은 조각 하나보다 크고 비트 스트림 하나에 드는 크기일 때만 읽힌다
- */
-SW_TEST_CASE( ConfigManagerTest, StateLimitsStayInsideTheWireRange )
-{
-    struct LimitCase
-    {
-        const utf8* _pKey;
-        int32 NetSendThrottleSettings::* _pField;
-        int32                            _min;
-        int32                            _max;
-    };
-    constexpr LimitCase kArrCase[] = {
-        { "_maxObjectStateBytes", &NetSendThrottleSettings::_maxObjectStateBytes, NetSendThrottleSettings::kMinObjectStateLimit, NetSendThrottleSettings::kMaxObjectStateLimit },
-        {  "_maxSplitStateBytes",  &NetSendThrottleSettings::_maxSplitStateBytes,  NetSendThrottleSettings::kMinSplitStateLimit,  NetSendThrottleSettings::kMaxSplitStateLimit },
-    };
-    for ( const LimitCase& limitCase : kArrCase )
-    {
-        const auto read = [&limitCase]( int32 limit, EngineConfig& outConfig )
-        {
-            JSONDocument document;
-            SW_EXPECT_TRUE( openEngineConfigDocument( document ) );
-            document.getRoot().get( "_netSendThrottle" ).set( limitCase._pKey ).setUint( static_cast<uint32>( limit ) );
-            const expected<string> text = document.dump();
-            return text.has_value() && ConfigReader::readConfigJSON( outConfig, *text, "state limit" );
-        };
-        EngineConfig config;
-        for ( const int32 valid : { limitCase._min, limitCase._max } )
-        {
-            SW_EXPECT_TRUE_MSG( read( valid, config ), limitCase._pKey );
-            SW_EXPECT_EQUAL( valid, config._netSendThrottle.*limitCase._pField );
-        }
-        for ( const int32 invalid : { 0, limitCase._min - 1, limitCase._max + 1 } )
-        {
-            SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-            SW_EXPECT_FALSE_MSG( read( invalid, config ), limitCase._pKey );
-        }
-    }
-}
-
-/**
  * @brief [ConfigManagerTest] 패치 서명 정책이 없거나 키 칸과 어긋나면 읽기가 진다 — 빈 키 칸이 서명 확인을 조용히 끄지 않는다
  * @details 변이: `None` 을 받아들이면 첫 줄이, `Signed` 에서 키 길이를 보지 않으면 셋째 줄이 진다.
  */

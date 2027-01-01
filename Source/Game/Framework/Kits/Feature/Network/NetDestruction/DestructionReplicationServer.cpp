@@ -8,9 +8,12 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/World/Destruction/FractureBaseComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Reflection/HasStaticType.h"
@@ -706,7 +709,7 @@ namespace sw
         const auto position = VectorUtil::lowerBoundBy<&BufferedEvent::_index>( entry._listFutureEvent, received._index );
         if ( position != entry._listFutureEvent.end() && position->_index == received._index )
             return;
-        if ( entry._listFutureEvent.size() >= kMaxFutureEventCount )
+        if ( entry._listFutureEvent.size() >= static_cast<size_t>( GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>().getLimits()._maxFutureDestructionEvents ) )
         {
             // 쌓인 사건을 다 버리고 스냅숏으로 맞춘다. 이미 기다리는 중이면 그 스냅숏 뒤의 해시 비교가 빠진 사건을 잡아 다시 요청한다.
             _stats._overflowCount += static_cast<uint32>( entry._listFutureEvent.size() ) + 1;

@@ -527,7 +527,7 @@ namespace sw
          */
         static constexpr int32 kMaxStoreNameSize      = LedgerConstant::kMaxJournalScopeSize - EconomyJournalScope::computeLongestPrefixSize( kEconomyJournalScopes );
         static constexpr int32 kMaxProductIDSize      = 64;
-        static constexpr int32 kMaxReceiptPayloadSize = 16384; ///< 영수증 한 장의 크기이다. Apple JWS 는 수 KB 이다
+        static constexpr int32 kMaxReceiptPayloadSize = OnlineLimit::kMaxReceiptSize; ///< 영수증 한 장의 와이어 상한이다. 운영 상한은 `OnlineLimitSettings::_maxReceiptBytes`
         static constexpr int32 kMaxCursorSize         = 512;
         static constexpr int32 kMaxHistoryCount       = 100;  ///< 내역 응답 한 번의 항목 수이며 요청의 `_maxCount` 상한(`Max`)이기도 하다
         static constexpr int32 kMaxCountPerPurchase   = 1000; ///< 구매 · 선물 한 번에 보낼 수 있는 수량. 상품마다의 상한(`_maxCountPerPurchase`)은 서버가 더 본다

@@ -21,7 +21,7 @@
  *            `Server` 가 아닌 함수에 적으면 서버가 지킬 수 없어 등록이 거절한다.
  *          - 인자: 함수의 인자 타입이 정하는 목록에 앞에서부터 넣는다(`RemoteCallBody`) — bool · 정수 · 열거형은 정수 목록, uint64 는 부호 없는 목록, 실수는 실수 목록(유한만), 글은 글 목록.
  *            양쪽이 같은 함수 정의를 보므로 인자마다의 형식 표시를 싣지 않는다. 본문이 `REFLECT` 구조체라 상한 · 유한 · UTF-8 검사와 와이어 판이 스키마에서 나온다.
- *            원격 함수의 인자는 글 · 수 · bool · 열거형만 된다 — 등록이 확인한다. 인자 수 · 글 길이는 상한이 있고 넘는 메시지는 손상된 것으로 버린다.
+ *            원격 함수의 인자는 글 · 수 · bool · 열거형만 된다 — 등록이 확인한다. 인자 수 · 글 길이는 서버 설정이 정하는 상한(`NetLimitSettings`)이 있고 넘는 메시지는 손상된 것으로 버린다.
  *            받은 목록을 인자 값으로 바꾸는 일은 대상 · 주인 · 역할 · 채널 · 호출률을 모두 지난 뒤에만 한다 — 거절할 호출에 그 비용을 쓰지 않는다.
  *          수명: 대상의 인스턴스는 빌려 쓴다 — 등록이 돌려준 구독을 대상과 함께 쥔다(풀리면 내린다). 서버는 연결이 닫히면 그 연결이 주인인 대상을 지운다.
  */
@@ -36,6 +36,7 @@
 #include "Core/Time/Clock.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
+#include "Engine/System/Config/Network/NetLimitSettings.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallFunctionRate.h"
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
@@ -83,7 +84,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr int32 kMaxArgumentBytes = 256; ///< `NetRemoteCallMessage::kMaxArgumentBytes`
+        static constexpr int32 kMaxArgumentBytes = NetLimitSettings::kMaxCallTextLimit; ///< 와이어 개수 칸의 폭. 실제 상한은 설정이다(`NetLimitSettings::_maxCallTextBytes`)
 
         PROPERTY( MaxCount = RemoteCallText::kMaxArgumentBytes )
         string _text{};
@@ -98,7 +99,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr int32 kMaxArgumentCount = 8; ///< `NetRemoteCallMessage::kMaxArgumentCount`
+        static constexpr int32 kMaxArgumentCount = NetLimitSettings::kMaxCallArgumentLimit; ///< 와이어 개수 칸의 폭. 실제 상한은 설정이다(`NetLimitSettings::_maxCallArguments`)
 
         PROPERTY()
         uint32 _sequence{ 0 }; ///< 클라이언트가 보낸 호출의 순번(거절 알림이 가리킨다). 서버가 보낸 호출은 0
@@ -131,8 +132,8 @@ namespace sw
                                       // 서버 → 클라이언트. 받지 못한 호출(`RemoteCallRejectedBody`).
                                       NetMessageBodyDesc<struct NetRemoteCallRejectedMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, RemoteCallRejectedBody>>;
 
-        static constexpr int32 kMaxArgumentBytes = RemoteCallText::kMaxArgumentBytes; ///< 인자 글 하나의 상한
-        static constexpr int32 kMaxArgumentCount = RemoteCallBody::kMaxArgumentCount; ///< 인자 수의 상한
+        static constexpr int32 kMaxArgumentBytes = RemoteCallText::kMaxArgumentBytes; ///< 인자 글 하나가 와이어에 실릴 수 있는 바이트
+        static constexpr int32 kMaxArgumentCount = RemoteCallBody::kMaxArgumentCount; ///< 와이어에 실릴 수 있는 인자 수
         static_assert( 32 + kMaxArgumentCount * ( kMaxArgumentBytes + 4 ) <= NetConnection::kMaxReliableMessageSize, "a call must fit one reliable message" );
     };
 

@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -1747,6 +1748,55 @@ SW_TEST_CASE( GuildLogicTest, DissolvedGuildFreesItsBase )
     const GuildCompletion claimed = fixture.act( GuildOperation::ClaimBase, kMaster, "harbor" );
     SW_REQUIRE_TRUE( claimed._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( uint64( 0 ), claimed._activity._listBase[0]._attackerGuildID ); // 전쟁 없이 점령했다
+}
+
+/**
+ * @brief [GuildLogicTest] 결함: 거점마다 레코드를 읽어 거점이 트랜잭션 조건 상한을 넘으면 출석 · 납품 · 점령이 모두 실패했다. 거점 수는 설정이 정하고 커밋은 묶이지 않는다
+ * @details 거점마다 주인 길드가 달라 주인 확인도 조건 상한을 넘는다. 변이: 거점을 하나씩 읽거나 남의 거점을 커밋 전에 정리하면 출석이 실패한다.
+ */
+SW_TEST_CASE( GuildLogicTest, ActivityCommitsWithMoreBasesThanTransactionConditions )
+{
+    constexpr int32 kBaseCount    = ServiceTransaction::kMaxConditionCount + 44;
+    constexpr int32 kSeedCount    = ServiceTransaction::kMaxWriteCount;
+    constexpr int32 kFirstOwnerID = 1000000; ///< 없는 길드다
+    GuildSettings   settings      = test::SocialTestPolicy::makeGuild();
+    settings._activity._listBase.clear();
+    for ( int32 index = 0; index < kBaseCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax32> id;
+        id.appendFormat( "base_%#", index );
+        GuildBaseDef def;
+        def._id       = id.toString();
+        def._effect   = GuildEffect::FundsBonus;
+        def._cost     = 10;
+        def._minLevel = 1;
+        settings._activity._listBase.push_back( def );
+    }
+    GuildFixture fixture{ getAllTransferablePolicy(), settings };
+    const uint64 guildID = fixture.makeGuild();
+    for ( int32 first = 0; first < kBaseCount; first += kSeedCount )
+    {
+        ServiceTransaction transaction;
+        for ( int32 index = first; index < first + kSeedCount && index < kBaseCount; ++index )
+        {
+            GuildBaseStoreRecord base;
+            base._ownerID = static_cast<uint64>( kFirstOwnerID + index );
+            transaction.put( GuildLogic::getBaseTable(), settings._activity._listBase[static_cast<size_t>( index )]._id, base );
+        }
+        SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( fixture._database, transaction ) == ServiceStoreResult::Ok );
+    }
+
+    const GuildCompletion checked = fixture.act( GuildOperation::CheckIn, kMember );
+    SW_REQUIRE_TRUE( checked._result == SocialResult::Ok );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kBaseCount ), checked._activity._listBase.size() );
+    SW_EXPECT_EQUAL( uint64( 0 ), checked._activity._listBase.back()._ownerGuildID ); // 없는 길드의 거점은 빈 거점으로 보인다
+    SW_EXPECT_EQUAL( int64( 20 ), checked._activity._funds );
+
+    const string& lastID = settings._activity._listBase.back()._id;
+    SW_REQUIRE_TRUE( fixture.act( GuildOperation::ClaimBase, kMaster, lastID )._result == SocialResult::Ok );
+    const GuildCompletion activityView = fixture.act( GuildOperation::ViewActivity, kMember );
+    SW_REQUIRE_TRUE( activityView._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( guildID, activityView._activity._listBase.back()._ownerGuildID );
 }
 
 /** @brief [GuildLogicTest] 찾기는 가입을 받는 길드와 살아 있는 초대를 길드 없는 계정에 준다 */

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 엔진 설정을 직접 바꾼다
+#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
 
 #include "Core/Container/map.h"
 #include "Core/Hash/Hash.h"
@@ -570,7 +570,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackCorrectsAStateLargerThanOneMessage )
 }
 
 /**
- * @brief [NetLockstepTest] 확정 상태는 엔진 설정의 상한만큼씩 프레임마다 하나로 나뉘어 가고, 다음 상태는 바뀐 몫만 실리며, 창이 차면 기다렸다 잇는다
+ * @brief [NetLockstepTest] 확정 상태는 설정의 상한만큼씩 프레임마다 하나로 나뉘어 가고, 다음 상태는 바뀐 몫만 실리며, 창이 차면 기다렸다 잇는다
  * @details 변이: 조각 크기가 설정이 아니라 상수면 조각 수가 달라져 진다. 거절된 조각을 보낸 것으로 적으면 받는 쪽이 어긋난 자리를 깨진 메시지로 본다.
  */
 SW_TEST_CASE( NetLockstepTest, RollbackStatePiecesFollowTheConfiguredLimit )
@@ -611,12 +611,12 @@ SW_TEST_CASE( NetLockstepTest, RollbackStatePastTheOldCapArrives )
     SW_EXPECT_TRUE( link.hasSameState( kExtraBytes + 10 ) ); // 자리 둘(8)과 프레임 번호(2)
 }
 
-/** @brief [NetLockstepTest] 프레임 상태가 엔진 설정의 방어 상한(`_maxSplitStateBytes`)을 넘어 호스트가 확정 상태를 보내지 못하면 판마다 한 번 알린다 */
+/** @brief [NetLockstepTest] 프레임 상태가 설정의 방어 상한(`_maxSplitStateBytes`)을 넘어 호스트가 확정 상태를 보내지 못하면 판마다 한 번 알린다 */
 SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
 {
     SW_EXPECT_LOG( "Rollback.StateTooLargeToCorrect" );
-    const test::ScopedNetStateLimit        limit{ NetSendThrottleSettings::kMinSplitStateLimit, &NetSendThrottleSettings::_maxSplitStateBytes };
-    NetLockstepTestInternal::HostStateLink link{ static_cast<size_t>( NetSendThrottleSettings::kMinSplitStateLimit ) };
+    const test::ScopedNetStateLimit        limit{ NetLimitSettings::kMinSplitStateLimit, &NetLimitSettings::_maxSplitStateBytes };
+    NetLockstepTestInternal::HostStateLink link{ static_cast<size_t>( NetLimitSettings::kMinSplitStateLimit ) };
     SW_EXPECT_TRUE( link.advance( RollbackSession::kStateInterval * 2 ).empty() );
     SW_EXPECT_TRUE( link._server.getConfirmedFrame() > RollbackSession::kStateInterval ); // 보낼 때가 지났다
 }

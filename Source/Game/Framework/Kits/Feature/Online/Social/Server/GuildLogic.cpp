@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
@@ -68,14 +69,21 @@ namespace sw
         using GuildDepositorKey                 = ServiceKey<kGuildDepositorKeyLayout>;
         using GuildGrantKey                     = ServiceKey<kGuildGrantKeyLayout>;
 
-        /** @brief 활동 요청 하나가 읽은 상태입니다. 읽을 때 지난 일(날짜 · 퀘스트 기간 · 만료 버프 · 끝난 전쟁)을 정리해 두고, 커밋할 때만 저장합니다. */
+        /** @brief 활동 요청이 읽은 거점 하나입니다. */
+        struct GuildBaseState
+        {
+            GuildBaseStoreRecord _record{};
+            uint64               _version{ ServiceRecord::kAbsentVersion };
+            uint8                _bSettled{ SW_FALSE }; ///< 해산한 길드와 끝난 전쟁을 정리했다(`GuildLogicInternal::settleBase`)
+            uint8                _bDirty{ SW_FALSE };
+        };
+
+        /** @brief 활동 요청 하나가 읽은 상태입니다. 읽을 때 지난 일(날짜 · 퀘스트 기간 · 만료 버프 · 내 길드가 낀 거점의 끝난 전쟁)을 정리해 두고, 커밋할 때만 저장합니다. */
         struct GuildActivityState
         {
             GuildActivityStoreRecord        _guild;
             GuildAccountActivityStoreRecord _account;
-            vector<GuildBaseStoreRecord>    _listBase; ///< 정책의 `_listBase` 와 같은 순서이다
-            vector<uint64>                  _listBaseVersion;
-            vector<uint8>                   _listBaseDirty;
+            vector<GuildBaseState>          _listBase; ///< 정책의 `_listBase` 와 같은 순서이다
             uint64                          _guildVersion{ 0 };
             uint64                          _accountVersion{ 0 };
         };
@@ -293,7 +301,7 @@ namespace sw
                 }
                 for ( size_t index = 0; index < policy._listBase.size(); ++index )
                 {
-                    if ( policy._listBase[index]._effect == effect && state._listBase[index]._ownerID == guildID )
+                    if ( policy._listBase[index]._effect == effect && state._listBase[index]._record._ownerID == guildID )
                         percent += policy._listBase[index]._percent;
                 }
                 return percent;
@@ -358,15 +366,39 @@ namespace sw
                 return ServiceStoreResultInfo::isReadAnswered( read ) ? read : ServiceStoreResult::Unavailable;
             }
 
-            /** @brief 거점 하나를 읽어 해산한 길드의 점유 · 도전을 지우고 끝난 전쟁을 정산합니다. */
-            static ServiceStoreResult readBase( IServiceStoreConnection& connection, const GuildBaseDef& def, const GuildActivitySettings& policy, UnixMilliseconds now,
-                                                GuildActivityState& inoutState )
+            /**
+             * @brief 거점 표를 쪽으로 읽어 정책의 거점마다 레코드를 맞춥니다. 정리(`settleBase`)는 하지 않습니다.
+             * @details 거점마다 읽으면 커밋 조건이 하나씩 붙어 거점 수가 저장소 상한(`ServiceTransaction::kMaxConditionCount`)에 묶인다. 쪽 하나는 범위 조건 하나다.
+             */
+            static ServiceStoreResult readBases( IServiceStoreConnection& connection, const GuildActivitySettings& policy, vector<GuildBaseState>& outListBase )
             {
-                GuildBaseStoreRecord     base;
-                uint64                   version = ServiceRecord::kAbsentVersion;
-                const ServiceStoreResult read    = GuildLogic::getBaseTable().read( connection, def._id, base, &version );
-                if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
-                    return ServiceStoreResult::Unavailable;
+                unordered_map<string_view, size_t> mapIndex;
+                for ( size_t index = 0; index < policy._listBase.size(); ++index )
+                {
+                    mapIndex.emplace( string_view( policy._listBase[index]._id ), index );
+                }
+                outListBase.assign( policy._listBase.size(), GuildBaseState{} );
+                bool                     bDecoded = true;
+                const ServiceStoreResult listed =
+                    ServiceRecordReader::visitAll( connection, GuildLogic::getBaseTable(), "", OnlineLimit::kMaxListPage, [&]( const ServiceRecord& record )
+                {
+                    const auto indexIt = mapIndex.find( string_view( record._key ) );
+                    if ( indexIt == mapIndex.end() )
+                        return true; // 설정에서 뺀 거점이다
+                    GuildBaseState& base = outListBase[indexIt->second];
+                    base._version        = record._version;
+                    bDecoded             = GuildLogic::getBaseTable().decode( record, base._record );
+                    return bDecoded;
+                } );
+                return listed == ServiceStoreResult::Ok && bDecoded ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
+            }
+
+            /** @brief 거점 하나에서 해산한 길드의 점유 · 도전을 지우고 끝난 전쟁을 정산합니다. 이미 했으면 아무것도 하지 않습니다. */
+            static ServiceStoreResult settleBase( IServiceStoreConnection& connection, const GuildActivitySettings& policy, UnixMilliseconds now, GuildBaseState& inoutBase )
+            {
+                if ( inoutBase._bSettled == SW_TRUE )
+                    return ServiceStoreResult::Ok;
+                GuildBaseStoreRecord base = inoutBase._record;
                 if ( base._attackerID != 0 )
                 {
                     const ServiceStoreResult attacker = findGuild( connection, base._attackerID );
@@ -387,9 +419,8 @@ namespace sw
                     }
                 }
                 resolveWar( base, now, policy._baseProtection );
-                inoutState._listBase.push_back( std::move( base ) );
-                inoutState._listBaseVersion.push_back( version );
-                inoutState._listBaseDirty.push_back( SW_FALSE );
+                inoutBase._record   = std::move( base );
+                inoutBase._bSettled = SW_TRUE;
                 return ServiceStoreResult::Ok;
             }
 
@@ -419,7 +450,7 @@ namespace sw
                 for ( size_t index = 0; index < policy._listBase.size(); ++index )
                 {
                     const GuildBaseDef&         def  = policy._listBase[index];
-                    const GuildBaseStoreRecord& base = state._listBase[index];
+                    const GuildBaseStoreRecord& base = state._listBase[index]._record;
                     view._listBase.push_back( GuildBaseView{ def._id, def._effect, def._percent, def._cost, def._minLevel, def._tier, base._ownerID, base._attackerID, base._ownerScore,
                                                              base._attackerScore, base._warEnds } );
                 }
@@ -1653,7 +1684,7 @@ namespace sw
                     }
                     case GuildOperation::ClaimBase:
                     {
-                        const ServiceStoreResult claimed = claimBase( state, inoutInfo, role );
+                        const ServiceStoreResult claimed = claimBase( connection, state, inoutInfo, role );
                         if ( claimed != ServiceStoreResult::Ok )
                             return claimed;
                         bGuildChanged = true;
@@ -1673,8 +1704,8 @@ namespace sw
                         transaction.put( GuildLogic::getAccountActivityTable(), GuildAccountKey{ _request._accountID }.view(), state._account, state._accountVersion );
                     for ( size_t index = 0; index < rules._listBase.size(); ++index )
                     {
-                        if ( state._listBaseDirty[index] == SW_TRUE )
-                            transaction.put( GuildLogic::getBaseTable(), rules._listBase[index]._id, state._listBase[index], state._listBaseVersion[index] );
+                        if ( state._listBase[index]._bDirty == SW_TRUE )
+                            transaction.put( GuildLogic::getBaseTable(), rules._listBase[index]._id, state._listBase[index]._record, state._listBase[index]._version );
                     }
                     if ( _request._operation == GuildOperation::Donate )
                     {
@@ -1689,6 +1720,16 @@ namespace sw
                         if ( committed != ServiceStoreResult::Ok )
                             return committed;
                     }
+                }
+                // 남의 거점은 보여 주기만 하므로 커밋한 뒤에 정리한다 — 그 길드들을 읽은 조건이 이 커밋에 붙지 않는다
+                for ( GuildBaseState& base : state._listBase )
+                {
+                    const ServiceStoreResult settled = Internal::settleBase( connection, rules, _request._now, base );
+                    if ( settled == ServiceStoreResult::Ok )
+                        continue;
+                    if ( bGuildChanged == false )
+                        return settled;
+                    break; // 이미 적용한 요청을 실패로 답하지 않는다 — 남은 거점은 저장된 그대로 보이고 다음 조회가 정리한다
                 }
                 _serviceResult._activity               = Internal::makeView( rules, state, inoutInfo, role, _levelCurve.computeLevel( inoutInfo._experience ) );
                 _serviceResult._activity._bMayRecruit  = role >= _policy._minRecruitRole ? SW_TRUE : SW_FALSE;
@@ -1705,11 +1746,15 @@ namespace sw
                     GuildLogic::getAccountActivityTable().read( connection, GuildAccountKey{ _request._accountID }.view(), outState._account, &outState._accountVersion );
                 if ( ServiceStoreResultInfo::isReadAnswered( guildRead ) == false || ServiceStoreResultInfo::isReadAnswered( accountRead ) == false )
                     return ServiceStoreResult::Unavailable;
-                for ( const GuildBaseDef& def : rules._listBase )
+                const ServiceStoreResult baseRead = GuildLogicInternal::readBases( connection, rules, outState._listBase );
+                if ( baseRead != ServiceStoreResult::Ok )
+                    return baseRead;
+                for ( GuildBaseState& base : outState._listBase ) // 규칙이 보는 것은 내 길드가 낀 거점뿐이다(단계마다 하나)
                 {
-                    const ServiceStoreResult base = GuildLogicInternal::readBase( connection, def, rules, _request._now, outState );
-                    if ( base != ServiceStoreResult::Ok )
-                        return base;
+                    const bool               bMine   = base._record._ownerID == guildID || base._record._attackerID == guildID;
+                    const ServiceStoreResult settled = bMine ? GuildLogicInternal::settleBase( connection, rules, _request._now, base ) : ServiceStoreResult::Ok;
+                    if ( settled != ServiceStoreResult::Ok )
+                        return settled;
                 }
                 GuildAccountActivityStoreRecord& account = outState._account;
                 const int64                      day     = _request._now.count() / GuildLogicInternal::kMillisecondsPerDay;
@@ -1738,15 +1783,15 @@ namespace sw
             /** @brief 내 길드가 끼인 전쟁에 점수를 더합니다. */
             static void addWarScore( GuildActivityState& inoutState, uint64 guildID, int64 score )
             {
-                for ( size_t index = 0; index < inoutState._listBase.size(); ++index )
+                for ( GuildBaseState& state : inoutState._listBase )
                 {
-                    GuildBaseStoreRecord& base  = inoutState._listBase[index];
+                    GuildBaseStoreRecord& base  = state._record;
                     const bool            bMine = base._ownerID == guildID || base._attackerID == guildID;
                     if ( base._attackerID == 0 || bMine == false )
                         continue;
-                    int64& side                      = base._ownerID == guildID ? base._ownerScore : base._attackerScore;
-                    side                             = GuildLogicInternal::addCapped( side, score );
-                    inoutState._listBaseDirty[index] = SW_TRUE;
+                    int64& side   = base._ownerID == guildID ? base._ownerScore : base._attackerScore;
+                    side          = GuildLogicInternal::addCapped( side, score );
+                    state._bDirty = SW_TRUE;
                 }
             }
 
@@ -1775,7 +1820,7 @@ namespace sw
             }
 
             /** @brief 빈 거점은 점령하고, 남의 거점은 선전포고합니다. 길드 하나는 단계마다 하나(점유 또는 도전)만 가지며, 성은 거점을 가진 길드만 노립니다. */
-            ServiceStoreResult claimBase( GuildActivityState& inoutState, const GuildInfo& info, GuildRole role )
+            ServiceStoreResult claimBase( IServiceStoreConnection& connection, GuildActivityState& inoutState, const GuildInfo& info, GuildRole role )
             {
                 const GuildActivitySettings& rules = _policy._activity;
                 if ( role < rules._minWarRole )
@@ -1788,7 +1833,7 @@ namespace sw
                 bool bHoldsNode = false;
                 for ( size_t other = 0; other < inoutState._listBase.size(); ++other )
                 {
-                    const GuildBaseStoreRecord& base  = inoutState._listBase[other];
+                    const GuildBaseStoreRecord& base  = inoutState._listBase[other]._record;
                     const GuildBaseTier         tier  = rules._listBase[other]._tier;
                     const bool                  bMine = base._ownerID == info._guildID || base._attackerID == info._guildID;
                     if ( bMine && tier == pDef->_tier )
@@ -1797,8 +1842,11 @@ namespace sw
                 }
                 if ( pDef->_tier == GuildBaseTier::Castle && bHoldsNode == false )
                     return fail( SocialResult::NodeRequired );
-                const size_t          index = static_cast<size_t>( pDef - rules._listBase.data() );
-                GuildBaseStoreRecord& base  = inoutState._listBase[index];
+                GuildBaseState&          target  = inoutState._listBase[static_cast<size_t>( pDef - rules._listBase.data() )];
+                const ServiceStoreResult settled = GuildLogicInternal::settleBase( connection, rules, _request._now, target );
+                if ( settled != ServiceStoreResult::Ok )
+                    return settled;
+                GuildBaseStoreRecord& base = target._record;
                 if ( _request._now < base._protectedUntil )
                     return fail( SocialResult::BaseProtected );
                 if ( base._attackerID != 0 )
@@ -1815,7 +1863,7 @@ namespace sw
                     base._attackerID = info._guildID;
                     base._warEnds    = _request._now + rules._warDuration;
                 }
-                inoutState._listBaseDirty[index] = SW_TRUE;
+                target._bDirty = SW_TRUE;
                 return ServiceStoreResult::Ok;
             }
 

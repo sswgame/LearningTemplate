@@ -346,10 +346,9 @@ namespace sw
     class SW_KIT_API DestructionReplicationClient : public NetTableHandler<DestructionReplicationClient, NetDestructionMessage::Table, NetMessageDirection::ToClient>
     {
     public:
-        // 서버가 보낸 값마다 쌓이는 목록의 상한이다. 손실 · 어긋남 · 조작된 서버에서 끝없이 늘지 않게 한다.
-        static constexpr size_t kMaxFutureEventCount = 256;                                                  ///< 넘치면 쌓인 사건을 버리고 스냅숏으로 맞춘다
-        static constexpr size_t kMaxHashCheckCount   = 8;                                                    ///< 넘치면 가장 오래된 비교를 버린다
-        static constexpr size_t kMaxChunkTrackCount  = FractureBaseComponent::NetworkSync::kMaxDriveTargets; ///< 넘는 새 그룹의 자세는 버린다. 그룹 수는 에셋의 조각 수 상한을 넘지 못해 콘텐츠가 닿지 않는다
+        // 서버가 보낸 값마다 쌓이는 목록의 상한이다. 손실 · 어긋남 · 조작된 서버에서 끝없이 늘지 않게 한다. 앞선 이벤트의 상한은 설정이다(`NetLimitSettings::_maxFutureDestructionEvents`).
+        static constexpr size_t kMaxHashCheckCount  = 8;                                                    ///< 넘치면 가장 오래된 비교를 버린다
+        static constexpr size_t kMaxChunkTrackCount = FractureBaseComponent::NetworkSync::kMaxDriveTargets; ///< 넘는 새 그룹의 자세는 버린다. 그룹 수는 에셋의 조각 수 상한을 넘지 못해 콘텐츠가 닿지 않는다
 
         DestructionReplicationClient();
 
@@ -406,7 +405,7 @@ namespace sw
         FractureBaseComponent* resolve( const Entry& entry ) const;
         Entry*                 findEntry( NetObjectID netID );
         void                   handleEvent( Entry& entry, const BufferedEvent& received );
-        /** @brief 번호가 앞선 이벤트를 쌓아 둡니다. 같은 번호는 한 번만 보관하고, 상한(`kMaxFutureEventCount`)이면 쌓인 것을 버리고 스냅숏을 요청합니다. */
+        /** @brief 번호가 앞선 이벤트를 쌓아 둡니다. 같은 번호는 한 번만 보관하고, 상한(`NetLimitSettings::_maxFutureDestructionEvents`)이면 쌓인 것을 버리고 스냅숏을 요청합니다. */
         void        bufferEvent( Entry& entry, const BufferedEvent& received );
         static void applyToComponent( FractureBaseComponent& component, const BufferedEvent& buffered );
         /** @brief 다 모은 스냅숏 하나를 적용합니다. 바이트가 없으면 서버가 보낼 상태가 없다는 답이라 기다림만 풀고 그 이벤트 수부터 잇는다. */

@@ -351,7 +351,7 @@ namespace sw
     struct SW_GAME_API OnlineProtocolRegistry
     {
         /**
-         * @brief 올라온 항목 전부의 영역, 프로토콜 표의 이름 순서, 메시지 스키마 해시와 `OnlineProtocolConstant::kBaseVersion` 을 섞은 온라인 스키마 해시입니다.
+         * @brief 올라온 항목 전부의 영역, 프로토콜 표의 이름 순서, 메시지 스키마 해시와 `OnlineProtocolConstant::kBaseVersion`, Hello 답의 몸(`OnlineLimitSettings`)을 섞은 온라인 스키마 해시입니다.
          * @details 영역 순(같으면 이름 순)으로 섞으므로 모듈을 로드한 순서와 상관없이 같은 값입니다. 호스트와 클라이언트가 `initialize` 때 한 번 부릅니다.
          */
         [[nodiscard]] static uint64 computeSchemaHash();

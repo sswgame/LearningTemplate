@@ -368,10 +368,11 @@ namespace sw
         if ( bItemsChanged || report._count != bag._savedReportCount )
         {
             vector<uint8> bagBytes;
-            if ( StateIO::writeBytes( *pEquipment, bagBytes ) && bagBytes.size() <= static_cast<size_t>( HubProfile::kMaxBagBytes ) )
+            const int32   maxBagBytes = _profiles.getMaxBagBytes();
+            if ( StateIO::writeBytes( *pEquipment, bagBytes ) && bagBytes.size() <= static_cast<size_t>( maxBagBytes ) )
                 _world.setAvatarBag( pAvatar->_avatarID, std::move( bagBytes ) );
             else
-                SW_LOG_ERROR_ID( "Hub.BagNotSaved", "[Hub] 계정 %# 의 가방이 저장 상한 %# 바이트를 넘는다 - 앞서 적은 가방이 남는다", pAvatar->_accountID, HubProfile::kMaxBagBytes );
+                SW_LOG_ERROR_ID( "Hub.BagNotSaved", "[Hub] 계정 %# 의 가방이 저장 상한 %# 바이트를 넘는다 - 앞서 적은 가방이 남는다", pAvatar->_accountID, maxBagBytes );
         }
         if ( bFirst )
             bag._sentReportCount = report._count;

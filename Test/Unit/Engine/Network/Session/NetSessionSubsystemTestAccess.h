@@ -18,8 +18,10 @@ namespace sw
     {
         static constexpr const utf8* kCombineWireContent = "combineWireContent";
         static constexpr const utf8* kTryGetServerTick = "tryGetServerTick";
+        static constexpr const utf8* kSetLimits = "setLimits";
 
         static uint32 combineWireContent( uint32 wireVersion, const NetSessionWireContent& wireContent ) { return test::ReflectedMethod<uint32( uint32, const NetSessionWireContent& )>::callStatic<NetSessionSubsystem>( kCombineWireContent, wireVersion, wireContent ); }
         static bool   tryGetServerTick( const NetSessionSubsystem& self, uint64& outTick ) { return test::ReflectedMethod<bool( uint64& )>::call( self, kTryGetServerTick, outTick ); }
+        static void   setLimits( NetSessionSubsystem& self, const NetLimitSettings& limits ) { test::ReflectedMethod<void( const NetLimitSettings& )>::call( self, kSetLimits, limits ); }
     };
 } // namespace sw

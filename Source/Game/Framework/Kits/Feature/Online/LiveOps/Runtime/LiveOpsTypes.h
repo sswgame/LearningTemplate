@@ -140,6 +140,7 @@ namespace sw
         static constexpr int32 kMaxTypeSize       = 32;
         static constexpr int32 kMaxParameterKey   = 32;
         static constexpr int32 kMaxParameterValue = 128;
+        static constexpr int32 kStatePageSize     = 64 * 1024; ///< 열린 이벤트 응답 한 쪽이 이 바이트를 넘으면 거기서 자른다. 큰 이벤트 하나는 혼자 한 쪽이다
 
         /** @brief 이벤트 id 와 매개변수 키 규칙(`[0-9a-z_.]`, 1~@p maxSize 바이트)에 맞으면 true 입니다. */
         SW_KIT_API static bool isValidKey( string_view key, int32 maxSize );

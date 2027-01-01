@@ -120,7 +120,7 @@ namespace sw
         // 스냅샷이 id 로 이분 탐색하므로 차례를 믿지 않고 본다. 같은 id 가 둘인 묶음도 여기서 걸린다.
         const bool bUnordered = std::adjacent_find( body._listNetObject.begin(), body._listNetObject.end(), []( const NetSnapshotObjectBody& lhs, const NetSnapshotObjectBody& rhs )
         { return lhs._netObjectID >= rhs._netObjectID; } ) != body._listNetObject.end();
-        // 스냅샷에 바로 실린 상태는 메시지 하나 안이라 늘 상한 안이다(`NetSendThrottleSettings::kMinObjectStateLimit`) — 통째 상태의 상한은 여기서만 본다.
+        // 스냅샷에 바로 실린 상태는 메시지 하나 안이라 늘 상한 안이다(`NetLimitSettings::kMinObjectStateLimit`) — 통째 상태의 상한은 여기서만 본다.
         const bool bTooLarge = ContainerUtil::containsIf( body._listNetObject, []( const NetSnapshotObjectBody& netObject )
         { return NetStateDelta::isOverStateLimit( netObject._state.size() ); } );
         const bool bBroken   = bUnordered || bTooLarge;

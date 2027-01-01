@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 엔진 설정을 직접 바꾼다
+#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -733,7 +733,7 @@ SW_TEST_CASE( HousingReplicationTest, PlotPastTheOldCapArrivesWhole )
         }
         return true;
     };
-    test::ScopedNetStateLimit limit{ kOldLimitBytes * 2, &NetSendThrottleSettings::_maxSplitStateBytes };
+    test::ScopedNetStateLimit limit{ kOldLimitBytes * 2, &NetLimitSettings::_maxSplitStateBytes };
     HousingReplicationClient  client;
     SW_EXPECT_TRUE( receiveAll( client ) );
     limit.set( kOldLimitBytes );

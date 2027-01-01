@@ -13,7 +13,10 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Time/Clock.h"
 
+#include "Engine/Network/Session/NetSessionSubsystem.h"
+
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/NetConnectionState.h"
@@ -432,7 +435,7 @@ namespace sw
     {
         const uint32     roomID          = body._roomID;
         const uint32     submitID        = body._submitID;
-        vector<uint8>    actionBuffer    = body._action; // 길이 상한은 본문 읽기가 봤다(`TurnActionBody::kMaxActionBytes`)
+        vector<uint8>    actionBuffer    = body._action; // 길이 상한은 `receive` 가 봤다(`NetLimitSettings::_maxTurnActionBytes`)
         const int64      actionByteCount = static_cast<int64>( actionBuffer.size() );
         TurnRoom*        pRoom           = findRoomMutable( roomID );
         int32            seat            = constant::InvalidIndex::kInt32;
@@ -508,6 +511,8 @@ namespace sw
 
     NetHandleResult TurnRelayServer::receive( NetMessageKey<NetTurnRelayActionMessage>, const NetMessageContext& context, const TurnActionBody& body )
     {
+        if ( body._action.size() > static_cast<size_t>( GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>().getLimits()._maxTurnActionBytes ) )
+            return NetHandleResult::Malformed; // 클라이언트는 서버가 알린 상한으로 보내기 전에 막는다(`submitAction`)
         if ( _pHost != nullptr )
             handleAction( context._connectionID, body );
         return NetHandleResult::Handled;
@@ -650,9 +655,10 @@ namespace sw
 
     uint32 TurnRelayClient::submitAction( const vector<uint8>& buffer )
     {
-        if ( static_cast<int32>( buffer.size() ) > NetTurnRelayMessage::kMaxActionBytes )
+        const int32 maxActionBytes = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>().getLimits()._maxTurnActionBytes;
+        if ( buffer.size() > static_cast<size_t>( maxActionBytes ) )
         {
-            SW_LOG_ERROR_ID( "TurnRelay.TurnActionBytesExceeds", "Turn action of %# bytes exceeds the relay limit of %# bytes - not sent", buffer.size(), NetTurnRelayMessage::kMaxActionBytes );
+            SW_LOG_ERROR_ID( "TurnRelay.TurnActionBytesExceeds", "Turn action of %# bytes exceeds the relay limit of %# bytes - not sent", buffer.size(), maxActionBytes );
             return IDAllocator<uint32>::kInvalid;
         }
         const uint32   submitID = _submitIDs.allocate();

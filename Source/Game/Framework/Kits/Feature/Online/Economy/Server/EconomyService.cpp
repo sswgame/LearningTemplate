@@ -244,6 +244,17 @@ namespace sw
 
     void EconomyService::handleCall( OnlineServerCall<EconomyRedeemReceiptMethod> call, const OnlineCallContext& context, const EconomyRedeemRequest& request )
     {
+        const OnlineServiceHost* const pHost = getAttachedHost();
+        if ( pHost == nullptr )
+        {
+            failCallByID( call._callID, OnlineError::kUnavailable ); // 첫 틱 전이라 상한을 모른다
+            return;
+        }
+        if ( request._payload.size() > static_cast<size_t>( pHost->getLimits()._maxReceiptBytes ) )
+        {
+            failCallByID( call._callID, OnlineError::kInvalidRequest ); // 스토어 서명을 확인하기 전에 가른다
+            return;
+        }
         Call economyCall    = EconomyServiceInternal::makeCall<EconomyRedeemReceiptMethod>( context );
         economyCall._redeem = request;
         startCall( economyCall, call._callID );

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 엔진 설정을 직접 바꾼다
+#define SW_TEST_INTERNAL // 상태 상한 가드(`ScopedNetStateLimit`)가 넷 세션의 상한을 직접 바꾼다
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
@@ -477,7 +477,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, LargeStateThatAlwaysChangesKeepsMoving )
     SW_EXPECT_TRUE( changeCount >= 5u );
 }
 
-/** @brief [NetSnapshotRevisionTest] 엔진 설정의 상한을 넘는 상태는 오류를 남기고 실리지 않으며, 다른 복제 객체는 그대로 간다. 받는 쪽도 같은 설정으로 넘는 상태를 깨진 메시지로 본다 */
+/** @brief [NetSnapshotRevisionTest] 설정의 상한을 넘는 상태는 오류를 남기고 실리지 않으며, 다른 복제 객체는 그대로 간다. 받는 쪽도 같은 설정으로 넘는 상태를 깨진 메시지로 본다 */
 SW_TEST_CASE( NetSnapshotRevisionTest, StateOverTheLimitIsReported )
 {
     using Internal = NetSnapshotRevisionTestInternal;

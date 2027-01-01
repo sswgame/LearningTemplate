@@ -7,6 +7,8 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Time/WallClock.h"
 
+#include "Game/Framework/Runtime/Online/Service/OnlineLimitSettings.h"
+
 #include "Programs/OnlineLoadBot/LoadBot.h"
 
 #include "Foundation/Network/Transport/Stream/IStreamTransport.h"
@@ -58,8 +60,9 @@ namespace sw
         transportSettings._ioThreadCount  = 0;
         transportSettings._maxConnections = MathUtil::max( transportSettings._maxConnections, _scenario._botCount + kSpareConnectionCount );
         StreamEndpointDesc endpointSettings;
-        endpointSettings._pTLSContext    = settings._pTLSContext;
-        const bool bTransportSetupFailed = pTransport == nullptr || _endpoint.initialize( pTransport, endpointSettings ) == false || pTransport->initialize( &_endpoint, transportSettings ) == false;
+        endpointSettings._pTLSContext      = settings._pTLSContext;
+        endpointSettings._maxFrameBodySize = OnlineLimitSettings::kMaxFrameBytes; // 서버가 정한 상한을 받기 전에 선다 — 설정의 최대까지 받는다
+        const bool bTransportSetupFailed   = pTransport == nullptr || _endpoint.initialize( pTransport, endpointSettings ) == false || pTransport->initialize( &_endpoint, transportSettings ) == false;
         if ( bTransportSetupFailed )
             return unexpected( Error{ Error::Type::ExternalFailure, "load bot runner could not start its stream transport" } );
         _pTransport = pTransport;

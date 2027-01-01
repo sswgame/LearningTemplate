@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Log/Logger.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -103,6 +104,18 @@ namespace sw
         }
         _listRead.clear();
         _listRangeRead.clear();
+        if ( _pStats != nullptr )
+        {
+            const int32 maxRecordBytes = _pStats->_maxRecordBytes.load( std::memory_order_relaxed );
+            for ( const ServiceWrite& write : listWrite )
+            {
+                const size_t byteCount = accessBytes( write ).size();
+                if ( byteCount <= static_cast<size_t>( maxRecordBytes ) )
+                    continue;
+                SW_LOG_ERROR_ID( "ServiceStore.RecordOverLimit", "표 %# 의 레코드 '%#'(%# 바이트)가 서버 설정 _limit._maxRecordBytes %# 를 넘는다 - 커밋하지 않는다", write._table.c_str(), write._key, static_cast<uint64>( byteCount ), maxRecordBytes );
+                return ServiceStoreResult::Invalid;
+            }
+        }
         ServiceCommitResult      info;
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( _inner, conditioned, &info );
         if ( _pStats != nullptr )

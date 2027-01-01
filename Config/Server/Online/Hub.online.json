@@ -211,7 +211,6 @@
         },
         "usercontent": {
             "_listType": [ "voxel_island" ],
-            "_maxContentBytes": 49152,
             "_maxContentPerAccount": 20,
             "_uploadLimit": 10,
             "_uploadSpan": 3600000,

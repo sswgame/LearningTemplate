@@ -227,7 +227,7 @@ namespace sw
         uint16                  getMessageTypeMask() const override;
         NetMessageDirectionMask getMessageDirectionMask() const override;
         uint32                  getMaxPerPoll( uint8 type ) const override { return NetSessionMessage::Table::getMaxPerPollOf( type ); }
-        /** @brief 클라이언트가 서버에 붙었다 — 합성 해시를 보낸다. */
+        /** @brief 연결이 열렸다 — 클라이언트는 합성 해시를, 서버는 자기 방어용 상한을 보낸다. */
         void onConnectionOpened( int32 connectionID ) override;
         /** @brief 연결이 닫혔다 — 합성 대조의 그 연결 상태를 버린다. */
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
@@ -238,6 +238,7 @@ namespace sw
         NetHandleResult receive( NetMessageKey<NetSessionServerTickMessage>, const NetMessageContext& context, const NetServerTickBody& body );
         NetHandleResult receive( NetMessageKey<NetSessionShutdownNotificationMessage>, const NetMessageContext& context, const NetShutdownNotification& body );
         NetHandleResult receive( NetMessageKey<NetSessionAssetDigestMessage>, const NetMessageContext& context, const NetAssetDigestBody& body );
+        NetHandleResult receive( NetMessageKey<NetSessionLimitMessage>, const NetMessageContext& context, const NetLimitSettings& body );
 
     protected:
         /** @brief 표(`NetSessionMessage::Table`)가 종류를 `receive` 오버로드로 나눈다. */
@@ -599,7 +600,13 @@ namespace sw
     void NetSessionSubsystem::EngineMessageHandler::onConnectionOpened( int32 connectionID )
     {
         if ( _role == NetSessionRole::Client )
+        {
             _owner._assetDigest->startSending( connectionID );
+            return;
+        }
+        NetMessageWriter& writer = _owner._tickWriter;
+        if ( writer.writeMessage<NetSessionMessage::Table, NetSessionLimitMessage>( _owner._state._limit ) )
+            (void)writer.send( _owner._peers, NetSendTarget::connection( connectionID ) ); // 닫히는 중이면 알릴 곳이 없다
     }
 
     void NetSessionSubsystem::EngineMessageHandler::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
@@ -634,6 +641,12 @@ namespace sw
         if ( guid.has_value() == false )
             return NetHandleResult::Malformed;
         _owner._assetDigest->receiveLine( context._connectionID, *guid, body._hash );
+        return NetHandleResult::Handled;
+    }
+
+    NetHandleResult NetSessionSubsystem::EngineMessageHandler::receive( NetMessageKey<NetSessionLimitMessage>, const NetMessageContext& /*context*/, const NetLimitSettings& body )
+    {
+        _owner.setLimits( body ); // 범위 밖 값은 본문 읽기가 거절했다
         return NetHandleResult::Handled;
     }
 
@@ -688,6 +701,7 @@ namespace sw
         const bool bServer = params._role == NetSessionRole::Server;
         if ( bServer )
         {
+            setLimits( params._limit );
             _state._listenPort = _shardSet->getShards().front()->_transport->getLocalAddress()._port;
             // 엔드포인트의 토큰 결속 규칙(`NetEndpoint::computeFeatureMask`)과 같다 — 암호화된 세션에 인증기가 끼워졌으면 자격 없는 연결은 들어오지 못한다.
             const NetSecurityDesc& security = params._hostSettings._security;
@@ -695,7 +709,7 @@ namespace sw
             _state._bLocalPlayer            = params._bLocalPlayer ? SW_TRUE : SW_FALSE;
             _shardMetrics->open( getShardCount(), _pMetricRegistry );
         }
-        // 엔진 영역은 역할마다 맡는 종류가 다르다(클라이언트: 서버 틱 · 종료 통지, 서버: 합성 해시). 키트 · 게임 영역과 겹치지 않으므로 거절되면 이 라우터를 다른 누가 엔진 영역에 썼다는 결함이다.
+        // 엔진 영역은 역할마다 맡는 종류가 다르다(클라이언트: 서버 틱 · 종료 통지 · 상한, 서버: 합성 해시). 키트 · 게임 영역과 겹치지 않으므로 거절되면 이 라우터를 다른 누가 엔진 영역에 썼다는 결함이다.
         _engineMessageHandler->setRole( params._role );
         _routerSubscription = _router.registerHandler( _engineMessageHandler.get() );
         if ( _routerSubscription.isActive() == false )

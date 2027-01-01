@@ -9,7 +9,7 @@
  *          - 전송 대기열: 서버는 자리마다 "보낸 행동 수" 만 보관하고 방의 행동 기록에서 이어서 보낸다.
  *            연결의 신뢰 창이 차면 멈췄다가 `update` 에서 이어서 보낸다. 그래서 돌아온 클라이언트가 놓친 행동이 창(255)보다 많아도 빠지지 않는다.
  *            다른 알림도 창이 차면 연결마다 큐에 쌓였다가 순서대로 나간다.
- *            행동은 `NetTurnRelayMessage::kMaxActionBytes`(8 KB)까지 보낼 수 있다. 1 KB를 넘는 행동은 조각마다 창 슬롯을 하나씩 쓰므로, 큐가 기다리는 것은 크기가 아니라 창이다.
+ *            행동은 `NetLimitSettings::_maxTurnActionBytes`(서버 설정, 기본 8 KB)까지 보낼 수 있다. 1 KB를 넘는 행동은 조각마다 창 슬롯을 하나씩 쓰므로, 큐가 기다리는 것은 크기가 아니라 창이다.
  *          - 자리 토큰: 운영체제 난수 비밀에서 섞어 만든다. 실행마다, 서버마다 다르고 받은 토큰으로 다른 토큰을 계산할 수 없다.
  *            토큰은 64 비트이고 접속 주체(티켓으로 확인한 계정, `INetPeers::getConnectionPrincipal`)에 묶인다 — 토큰과 주체가 모두 같아야 자리를 돌려준다. 새어 나간 토큰으로 남이 앉지 못한다.
  *            토큰이 맞아도 그 자리의 연결이 살아 있으면 거절한다(`SeatInUse`).
@@ -32,6 +32,7 @@
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 #include "Engine/Network/Session/NetStatePiece.h"
+#include "Engine/System/Config/Network/NetLimitSettings.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 
@@ -111,7 +112,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr int32 kMaxActionBytes = 8 * 1024; ///< `NetTurnRelayMessage::kMaxActionBytes`
+        static constexpr int32 kMaxActionBytes = NetLimitSettings::kMaxTurnActionLimit; ///< 와이어 개수 칸의 폭. 실제 상한은 설정이다(`NetLimitSettings::_maxTurnActionBytes`)
 
         PROPERTY()
         uint32 _roomID{ 0 };
@@ -208,7 +209,7 @@ namespace sw
                                       NetMessageBodyDesc<struct NetTurnRelayClosedMessage, 9, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnRoomBody>>;
 
         /**
-         * @brief 행동 하나의 바이트 상한입니다. 클라이언트는 넘는 행동을 보내지 않고, 서버와 클라이언트는 넘는 길이를 손상된 메시지로 봅니다.
+         * @brief 행동 하나가 와이어에 실릴 수 있는 바이트입니다. 실제 상한은 `NetLimitSettings::_maxTurnActionBytes` 이고, 클라이언트는 넘는 행동을 보내지 않고 서버는 넘는 행동을 손상된 메시지로 봅니다.
          * @details 큰 행동은 신뢰 순서 채널이 1 KB 조각으로 나눠 전송한다. 조각마다 신뢰 창 슬롯을 하나씩 쓰므로, 창이 차면 대기 큐와 `flushSeat` 가 기다린다.
          */
         static constexpr int32 kMaxActionBytes = TurnActionBody::kMaxActionBytes;
@@ -445,7 +446,7 @@ namespace sw
         void update();
         /** @brief 방을 떠납니다 — 서버에 알리고 자리 · 토큰 · 행동 · 모습을 버립니다. 들어온 방이 없으면 아무 일도 하지 않습니다. */
         void leave();
-        /** @brief 행동을 보내고 행동 번호를 반환합니다. 거절 알림에 이 번호가 붙습니다. 행동이 `NetTurnRelayMessage::kMaxActionBytes` 를 넘으면 보내지 않고 오류를 남긴 뒤 `IDAllocator<uint32>::kInvalid`(0)를 반환합니다. */
+        /** @brief 행동을 보내고 행동 번호를 반환합니다. 거절 알림에 이 번호가 붙습니다. 행동이 `NetLimitSettings::_maxTurnActionBytes` 를 넘으면 보내지 않고 오류를 남긴 뒤 `IDAllocator<uint32>::kInvalid`(0)를 반환합니다. */
         uint32 submitAction( const vector<uint8>& buffer );
         // 표의 메시지 — 클라이언트가 받는 메시지는 입장, 적용, 거절, 시작, 거부, 모습, 되돌림이다. 모두 방 id 로 시작한다
         NetHandleResult receive( NetMessageKey<NetTurnRelayJoinedMessage>, const NetMessageContext& context, const TurnJoinedBody& body );

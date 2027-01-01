@@ -69,7 +69,7 @@ namespace sw
         const int32 maxStateBytes = NetStateDelta::getMaxSplitStateBytes();
         if ( pBytes->size() > static_cast<size_t>( maxStateBytes ) )
         {
-            SW_LOG_ERROR_ONCE_ID( "NetState.SplitStateTooLarge", "나누어 보낼 상태(열쇠 %#)가 %# 바이트라 상한 %# 바이트를 넘어 보내지 않습니다 - 엔진 설정 _netSendThrottle._maxSplitStateBytes 를 올립니다", key, pBytes->size(),
+            SW_LOG_ERROR_ONCE_ID( "NetState.SplitStateTooLarge", "나누어 보낼 상태(열쇠 %#)가 %# 바이트라 상한 %# 바이트를 넘어 보내지 않습니다 - 서버 설정 _netLimit._maxSplitStateBytes 를 올립니다", key, pBytes->size(),
                                   maxStateBytes );
             return false;
         }
