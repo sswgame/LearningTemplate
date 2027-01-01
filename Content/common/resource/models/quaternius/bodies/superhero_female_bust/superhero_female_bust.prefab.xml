@@ -1,0 +1,25 @@
+<Prefab formatVersion="0" name="superhero_female_bust">
+	<GameObject _schemaVersion="0" _name="superhero_female_bust" _bActive="true">
+		<_listComponent>
+			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
+			                       _localID="1"
+			                       _bActive="true"
+			                       _meshID="guid:89e7c85f63781063f9bc653026589a31"
+			                       _materialPath="guid:4b2c0d81c448fe65891d2589c81a0a1d"
+			                       _sectionName="mi_hair_2"
+			                       _skeletonPath="guid:e9116115e3074c4c65df711e7b933051" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="guid:85d9c9baf5409c5875f74648b6891226"
+			                      _sectionName="mi_eyes" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="3"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="guid:096ef5a7303863a31928b1d83c1a8db9"
+			                      _sectionName="mi_superhero_female" />
+		</_listComponent>
+	</GameObject>
+</Prefab>
