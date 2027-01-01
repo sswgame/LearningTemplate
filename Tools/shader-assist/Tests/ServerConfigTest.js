@@ -89,9 +89,9 @@ test('the two files are written side by side, and a plan that was not written sa
 
     const scriptPath = path.join(folder, 'fake.js');
     fs.writeFileSync(scriptPath, `const list = process.argv.slice(2);
-if (list.includes('fail')) { console.log('[shader-syntax-check] App 이 없다'); process.exit(2); }
+if (list.includes('fail')) { console.log('error: App 이 없다'); process.exit(2); }
 require('fs').writeFileSync(list[list.indexOf('--write-plan') + 1], JSON.stringify({ requests: [] }));`);
     assert.deepEqual(await readCompilePlan(folder, [process.execPath, scriptPath]), { requests: [] });
-    await assert.rejects(readCompilePlan(folder, [process.execPath, scriptPath, 'fail']), /^Error: \[shader-syntax-check\] App 이 없다$/);
+    await assert.rejects(readCompilePlan(folder, [process.execPath, scriptPath, 'fail']), /^Error: error: App 이 없다$/);
     await assert.rejects(readCompilePlan(folder, ['no-such-command-sw']), /no-such-command-sw/);
 });

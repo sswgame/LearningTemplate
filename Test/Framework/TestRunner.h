@@ -151,11 +151,11 @@ namespace sw::test
          *          표준 출력의 마지막 줄은 늘 `TEST_RESULT=<PASSED|FAILED|NO_TESTS|TIMEOUT|ARGUMENT_ERROR|LOAD_ERROR> run=… failed=… skipped=…` 다(목록만 찍는 실행은 빼고).
          *          거르개에 맞는 케이스가 없으면 실패다(빈 실행을 통과로 보지 않는다). 케이스 하나는 실패 단언 · 단언 0 개 · 적지 않은 Warning · Error 로그 ·
          *          적었는데 나오지 않은 로그 가운데 하나라도 있으면 실패다. 비활성 케이스는 돌지 않고 까닭과 함께 센다. 시한을 넘긴 케이스는 실행을 끝낸다(`ProcessExitCode::TimedOut`).
-         * @param pOutListFailure 비지 않으면 실패 줄(`<케이스>: <파일>(<줄>): error: …`)을 받는다. 표준 출력을 남기지 않는 실행이 로그에 사유를 적을 때 쓴다.
+         * @param pOutListFailure 비지 않으면 실패 줄(`<케이스>: <파일>:<줄>: error: …`)을 받는다. 표준 출력을 남기지 않는 실행이 로그에 사유를 적을 때 쓴다.
          */
         [[nodiscard]] SW_API static bool run( const TestRunParams& params, vector<string>* pOutListFailure = nullptr );
 
-        /** @brief 지금 도는 케이스에 실패 하나를 적습니다(`파일(줄): error: …` 로 바로 찍는다 — IDE 가 그 줄로 간다). */
+        /** @brief 지금 도는 케이스에 실패 하나를 적습니다(`파일:줄: error: … [케이스]` 로 바로 찍는다 — IDE 가 그 줄로 간다). */
         SW_API static void reportFailure( string_view message, source_location location = source_location::current() );
         /** @brief 단언 하나를 셉니다(통과든 실패든). 단언이 없는 케이스는 실패다. */
         SW_API static void countAssertion();

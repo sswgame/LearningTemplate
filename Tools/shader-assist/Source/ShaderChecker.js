@@ -13,10 +13,10 @@ const path = require('path');
 
 const kCheckCommand = Object.freeze([...(process.platform === 'win32' ? ['py', '-3'] : ['python3']), '-m', 'Scripts', 'shader-syntax-check']);
 
-/** @brief 검사를 시작하지 못한 까닭 한 줄입니다: 명령이 찍은 첫 안내 줄, 없으면 마지막 줄(파이썬 예외는 끝 줄에 까닭이 있다). */
+/** @brief 검사를 시작하지 못한 까닭 한 줄입니다: 명령이 찍은 첫 오류 줄(`error: …`), 없으면 마지막 줄(파이썬 예외는 끝 줄에 까닭이 있다). */
 function findFailureReason(output) {
     const listLine = output.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
-    return listLine.find((line) => line.startsWith('[shader-syntax')) || listLine[listLine.length - 1] || 'the check printed nothing';
+    return listLine.find((line) => line.startsWith('error: ')) || listLine[listLine.length - 1] || 'the check printed nothing';
 }
 
 /** @brief 자식과 그 자손(dxc · App)을 끝냅니다. 직계만 끝내면 py 실행기 아래 파이썬과 컴파일러가 남습니다. */

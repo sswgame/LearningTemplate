@@ -107,6 +107,7 @@ test('a command that cannot start says why', async (context) => {
     checker.request('a.hlsl');
     await checker.running;
     assert.match(listState[1].reason, /no-such-command-sw/);
+    assert.equal(findFailureReason('warning: old plan\nerror: no App\nshader-syntax-check 실패 0초 · 문제 1\n'), 'error: no App');
     assert.equal(findFailureReason('Traceback\n  File "x"\nValueError: bad\n'), 'ValueError: bad');
 });
 
@@ -116,7 +117,7 @@ test('without a built App the real command reports why there is no compile plan'
     const { checker, listState } = makeChecker(kRepositoryRoot, [...kCheckCommand, '--preset', 'No-Such-Preset']);
     checker.request('Content/any.hlsli');
     await checker.running;
-    assert.match(listState[1].reason, /^\[shader-syntax-check\].*No-Such-Preset.*App/);
+    assert.match(listState[1].reason, /^error: .*No-Such-Preset.*App/);
     assert.deepEqual(checker.getDiagnostics(), []);
 });
 

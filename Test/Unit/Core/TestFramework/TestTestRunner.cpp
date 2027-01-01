@@ -270,6 +270,8 @@ SW_TEST_CASE( TestRunnerTest, FailedFixtureSetupSkipsTheBody, ._pTags = "slow", 
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_TRUE( *child._exitCode != 0 );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "the fixture is not ready" ), child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "Test/Unit/Core/TestFramework/TestTestRunner.cpp:" ), child.getOutputTail() ); // 도구와 IDE 가 읽는 꼴 `파일:줄: error: 글 [케이스]`
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, " [TestRunnerTest.FailedFixtureSetupChild]\n" ), child.getOutputTail() );
     SW_EXPECT_FALSE_MSG( StringUtil::contains( child._output, "the body ran on a failed fixture" ), child.getOutputTail() );
 }
 

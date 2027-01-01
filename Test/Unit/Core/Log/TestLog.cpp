@@ -1057,6 +1057,30 @@ SW_TEST_CASE( LogTest, ConsoleLogOutputReachesStandardOutput, ._pTags = "slow", 
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SW_CONSOLE_LOG_PROBE warning line" ), child.getOutputTail() );
 }
 
+/** @brief [LogTest] 자식 역할: 문제 줄만 쓰는 ConsoleLogOutput 에 자리가 있는 오류 · 자리가 없는 경고 · 정보 줄을 하나씩 쓴다. */
+SW_TEST_CHILD_ROLE( LogTest, ConsoleChildWritesProblemLines )
+{
+    sw::ConsoleLogOutput output;
+    SW_REQUIRE_TRUE( output.open() );
+    sw::ConsoleLogOutput::setProblemLinesOnly( true );
+    output.write( makeProbeRecord( 1, sw::LogLevel::Error, "[2027-01-01 00:00:00.000] [Parser] [Error] - [id:Probe.At] Source/A.h:3: error: first\n second\n -> Tool.cpp:7\n" ) );
+    output.write( makeProbeRecord( 2, sw::LogLevel::Warning, "[2027-01-01 00:00:00.000] [Parser] [Warning] - [id:Probe.NoPlace] no place\n -> Tool.cpp:8\n" ) );
+    output.write( makeProbeRecord( 3, sw::LogLevel::Info, "[2027-01-01 00:00:00.000] [Parser] [Info] - [id:Probe.Info] SW_PROBLEM_LINES_INFO\n -> Tool.cpp:9\n" ) );
+    sw::ConsoleLogOutput::setProblemLinesOnly( false );
+    output.close();
+}
+
+/**
+ * @brief [LogTest] 문제 줄만 쓰는 콘솔은 Warning · Error 의 본문만 줄 처음부터 쓴다 — 머리 · 출처 줄이 없고, 본문에 심각도가 없으면 붙는다
+ */
+SW_TEST_CASE( LogTest, ConsoleProblemLinesKeepOnlyTheMessage, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
+{
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "LogTest.ConsoleChildWritesProblemLines", {}, kLogChildTimeout );
+    SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "\nSource/A.h:3: error: first\n second\nwarning: no place\n" ), child.getOutputTail() );
+    SW_EXPECT_FALSE_MSG( sw::StringUtil::contains( child._output, "SW_PROBLEM_LINES_INFO" ), child.getOutputTail() );
+}
+
 /**
  * @brief [LogTest] 자식 역할: 전역 백엔드를 뗀 채 로그 줄을 남기거나(`nobackend`), `SW_LOG_ASSERT` 를 실패시킨다(`assert`, 가로채서 멈추지 않는다).
  * @details 백엔드를 떼는 동안은 실행기의 로그 감시도 줄을 보지 못한다 — 판정은 부모가 자식의 출력으로 한다. 끝나면 백엔드를 되돌린다(자식의 나머지 종료 길).

@@ -7,6 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/Log/Logger.h"
+#include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Time/Stopwatch.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
@@ -47,6 +48,7 @@ int32 main( int32 argc, utf8* argv[] )
     sw::ProcessRoots::declareToolSourceRoot( SW_TOOL_SOURCE_ROOT ); // 로거가 루트 표를 세우기 전이어야 한다
     // Core STATIC 을 링크하므로 보고기의 정적 등록 목적 파일이 빠질 수 있다 — 직접 건다.
     sw::DataRaceReporter::install();
+    sw::ConsoleLogOutput::setProblemLinesOnly( true ); // 빌드 출력에는 고칠 줄만 낸다. 단계 시간 같은 나머지는 실행 파일 옆 `Logs` 의 로그 파일에 있다
     // main 이 어디서 빠져나가든 로거를 내린다. 로거는 비동기라 내리지 않으면 마지막 메시지를 잃는데, 실패 경로일수록 그 메시지가 필요하다.
     const sw::unique_ptr<sw::AsyncLogBackend> pLogger = sw::make_unique<sw::AsyncLogBackend>();
     pLogger->initialize();

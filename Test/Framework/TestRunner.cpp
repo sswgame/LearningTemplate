@@ -314,23 +314,45 @@ namespace sw::test
                 (void)Process::writeStandardOutput( "\n" );
             }
 
-            /** @brief 실패 하나를 종류 @p type 와 함께 적고 바로 찍습니다(잠금을 잡은 채 부르지 않는다 — 표준 출력은 잠금 밖). */
-            static void addFailure( string text, TestFailureType type )
+            /**
+             * @brief 소스 자리를 가리키는 줄 `파일:줄: <error · note>: 글` 입니다. 스크립트(`Scripts/common/command_output.py` 의 `Problem`)와 VS Code 의 문제 찾기가 이 꼴을 읽는다.
+             * @details 구분자는 `/` 로 맞춘다(Windows 의 소스 경로에는 `\` 가 섞인다).
+             */
+            static string makeProblemLine( const utf8* pFile, int64 line, const utf8* pSeverity, string_view message )
             {
-                writeLine( text );
-                CaseState&         state = getState();
-                scoped_lock<mutex> lock{ state._mutex };
-                if ( state._listFailure.empty() )
-                    state._firstFailureType = type;
-                state._listFailure.push_back( std::move( text ) );
+                string path{ pFile };
+                std::replace( path.begin(), path.end(), '\\', '/' );
+                StringBuilder<constant::buffer::kMax1024> textBuilder;
+                textBuilder.appendFormat( "%#:%#: %#: %#", path, line, pSeverity, message );
+                return textBuilder.toString();
             }
 
-            /** @brief `파일(줄): error: 글` 실패 하나를 종류 @p type 로 적습니다. */
+            /** @brief `makeProblemLine` 의 실패 줄입니다. */
+            static string makeFailureLine( source_location location, string_view message ) { return makeProblemLine( location.file_name(), location.line(), "error", message ); }
+
+            /** @brief 실패 하나를 종류 @p type 와 함께 적고 첫 줄 끝에 케이스 이름 ` [이름]` 을 붙여 바로 찍습니다(잠금을 잡은 채 부르지 않는다 — 표준 출력은 잠금 밖). */
+            static void addFailure( string text, TestFailureType type )
+            {
+                const size_t                              firstLineLength = MathUtil::min( text.find( '\n' ), text.size() );
+                StringBuilder<constant::buffer::kMax1024> shownBuilder;
+                shownBuilder.append( string_view{ text }.substr( 0, firstLineLength ) );
+                {
+                    CaseState&         state = getState();
+                    scoped_lock<mutex> lock{ state._mutex };
+                    if ( state._pCase != nullptr )
+                        shownBuilder.appendFormat( " [%#]", state._pCase->_pName );
+                    shownBuilder.append( string_view{ text }.substr( firstLineLength ) );
+                    if ( state._listFailure.empty() )
+                        state._firstFailureType = type;
+                    state._listFailure.push_back( std::move( text ) );
+                }
+                writeLine( shownBuilder.view() );
+            }
+
+            /** @brief 자리 @p location 의 실패 하나를 종류 @p type 로 적습니다. */
             static void reportFailureOfType( source_location location, string_view message, TestFailureType type )
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#(%#): error: %#", string( location.file_name() ), location.line(), string( message ) );
-                addFailure( textBuilder.toString(), type );
+                addFailure( makeFailureLine( location, message ), type );
             }
 
             /** @brief 실행의 마지막 표준 출력 줄 `TEST_RESULT=<결과> run=… failed=… skipped=…` 입니다(`TestResultLine`). */
@@ -411,7 +433,7 @@ namespace sw::test
                     if ( LogCheck::isFailure( LogCheck::classify( entry._level, id, false, false ) ) == false )
                         return;
                     StringBuilder<constant::buffer::kMax1024> failureBuilder;
-                    failureBuilder.appendFormat( "%#(%#): error: unexpected %# log", entry._file, entry._line, entry._level == LogLevel::Error ? "Error" : "Warning" );
+                    failureBuilder.appendFormat( "unexpected %# log", entry._level == LogLevel::Error ? "Error" : "Warning" );
                     if ( entry._pID != nullptr )
                         failureBuilder.appendFormat( " [id:%#]", entry._pID );
                     else
@@ -420,7 +442,7 @@ namespace sw::test
                     // 붙일 글을 그대로 낸다 — 이 로그가 케이스가 밟는 새 길의 사실이면 이 한 줄을 케이스에 붙인다.
                     if ( entry._pID != nullptr && state._pCase != nullptr )
                         failureBuilder.appendFormat( " - if it is expected, add SW_EXPECT_LOG( \"%#\" ) to %#(%#)", entry._pID, state._pCase->_location.file_name(), state._pCase->_location.line() );
-                    failure = failureBuilder.toString();
+                    failure = makeProblemLine( entry._file.c_str(), entry._line, "error", failureBuilder.view() );
                 }
                 addFailure( std::move( failure ), &TestFailureTypes::_pUndeclaredLog );
             }
@@ -606,8 +628,8 @@ namespace sw::test
         if ( bLate )
         {
             StringBuilder<constant::buffer::kMax512> noteBuilder;
-            noteBuilder.appendFormat( "%#(%#): note: SW_EXPECT_LOG( \"%#\" ) comes after the log it expects - move it before the call that writes the log", string( location.file_name() ), location.line(), pLogID );
-            TestRunnerInternal::writeLine( noteBuilder.view() );
+            noteBuilder.appendFormat( "SW_EXPECT_LOG( \"%#\" ) comes after the log it expects - move it before the call that writes the log", pLogID );
+            TestRunnerInternal::writeLine( TestRunnerInternal::makeProblemLine( location.file_name(), location.line(), "note", noteBuilder.view() ) );
         }
     }
 
@@ -1301,28 +1323,24 @@ namespace sw::test
                     skipReason     = state._skipReason;
                     // 건너뛴 케이스는 돌지 않은 것이다 — 단언 0 건 · 나오지 않은 기대 로그를 묻지 않는다(건너뜀이 곧 판정이다).
                     if ( skipReason.empty() && state._assertionCount == 0 )
-                    {
-                        StringBuilder<constant::buffer::kMax256> textBuilder2;
-                        textBuilder2.appendFormat( "%#(%#): error: the case made no assertion - a case that checks nothing is not a pass", string( pCase->_location.file_name() ), pCase->_location.line() );
-                        listLateFailure.push_back( LateFailure{ textBuilder2.toString(), &TestFailureTypes::_pNoAssertion } );
-                    }
+                        listLateFailure.push_back( LateFailure{ Internal::makeFailureLine( pCase->_location, "the case made no assertion - a case that checks nothing is not a pass" ), &TestFailureTypes::_pNoAssertion } );
                     for ( const TestRunnerInternal::ExpectedLog& expected : state._listExpectedLog )
                     {
                         if ( expected._seenCount == 0 && skipReason.empty() )
                         {
                             StringBuilder<constant::buffer::kMax512> textBuilder;
-                            textBuilder.appendFormat( "%#(%#): error: expected log [id:%#] never appeared", string( expected._location.file_name() ), expected._location.line(), expected._id );
+                            textBuilder.appendFormat( "expected log [id:%#] never appeared", expected._id );
                             if ( expected._bDeclaredAfterLog )
                                 textBuilder.append( " after the declaration - the log came before SW_EXPECT_LOG, move the declaration before the call that writes the log" );
-                            listLateFailure.push_back( LateFailure{ textBuilder.toString(), &TestFailureTypes::_pExpectedLogMissing } );
+                            listLateFailure.push_back( LateFailure{ Internal::makeFailureLine( expected._location, textBuilder.view() ), &TestFailureTypes::_pExpectedLogMissing } );
                         }
                     }
                 }
                 for ( const string& leak : listLeak )
                 {
                     StringBuilder<constant::buffer::kMax256> leakText;
-                    leakText.appendFormat( "%#(%#): error: the case left process state behind - %#", string( pCase->_location.file_name() ), pCase->_location.line(), leak );
-                    listLateFailure.push_back( LateFailure{ leakText.toString(), &TestFailureTypes::_pStateLeak } );
+                    leakText.appendFormat( "the case left process state behind - %#", leak );
+                    listLateFailure.push_back( LateFailure{ Internal::makeFailureLine( pCase->_location, leakText.view() ), &TestFailureTypes::_pStateLeak } );
                 }
                 for ( LateFailure& failure : listLateFailure )
                 {
