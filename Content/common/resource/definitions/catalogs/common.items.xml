@@ -186,7 +186,7 @@
   <Item id="sturdy_stew" name="Sturdy Stew" category="Food" maxStack="10"/>
   <Item id="simmeredDish" name="Simmered Dish" category="Food" maxStack="10"/>
   <Item id="dubiousFood" name="Dubious Food" category="Food" maxStack="10"/>
-  <!-- 테이밍(*.taming.xml 의 food · tool)의 먹이와 도구. 외형이 없다. -->
+  <!-- 테이밍(*.characters.xml 의 <Tame> food · tool)의 먹이와 도구. 외형이 없다. -->
   <Item id="taming_meat" name="Raw Meat" category="Food" maxStack="10" weight="0.5"/>
   <Item id="taming_rope" name="Taming Rope" category="Tool" weight="1"/>
   <!-- 좀비 생존의 더러운 물 — 주전자(NeedStationComponent)가 끓여 마실 물로 바꾼다. 외형이 없다. -->

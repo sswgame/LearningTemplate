@@ -24,6 +24,7 @@ namespace sw
         SW_ASSERT( hasBegunPlay() == false );
         _identity             = identity;
         _listPendingEquipment = std::move( listEquipment );
+        _pCatalog             = _identity._catalog.load();
         // 저장은 루트의 로컬 배율이 싣는다. 여기서 한 번만 곱하고, 불러온 뒤에는 다시 곱하지 않는다.
         SceneComponent* const pRoot = getOwner().getPrimarySceneComponent();
         if ( pRoot != nullptr )
@@ -33,6 +34,9 @@ namespace sw
     void CharacterIdentityComponent::onBeginPlay()
     {
         Component::onBeginPlay();
+        _pCatalog = _identity._catalog.load(); // 씬 · 세이브에서 읽은 몸은 `initialize` 를 지나지 않는다
+        if ( _pCatalog != nullptr && findDefinition() == nullptr )
+            SW_LOG_ERROR_ID( "CharacterIdentity.UnknownCharacter", "'%#' 의 캐릭터 '%#' 가 카탈로그 '%#' 에 없다", getOwnerName().c_str(), _identity._characterID.c_str(), _identity._catalog.path().c_str() );
         if ( _listPendingEquipment.empty() )
             return;
         CharacterEquipmentComponent* const pEquipment = getOwner().getComponent<CharacterEquipmentComponent>();

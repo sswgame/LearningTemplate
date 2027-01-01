@@ -8,12 +8,10 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/IDestroyHandler.h"
 
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -24,6 +22,7 @@ namespace sw
     /**
      * @class TamingRosterComponent
      * @brief 보관 · 소환은 상태를 정하는 월드가 하고 게임 스레드, 틱 밖에서만 부른다(`TamerComponent` · 개발 명령).
+     * @details 기록이 카탈로그와 캐릭터를 함께 들고 있어(`TamedCreatureRecord::_character`) 보관함에는 적을 카탈로그가 없다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "Taming Roster", Tooltip = "Stores this object's tamed creatures as records and summons them again" )
     class SW_GAME_API TamingRosterComponent : public Component
@@ -63,8 +62,6 @@ namespace sw
         bool takeBackStored( uint64 receipt, const hashed_string& speciesID );
 
     private:
-        PROPERTY( Category = "Taming", DisplayName = "Catalog", Tooltip = "Taming rules (*.taming.xml)" )
-        AssetRef<TamingCatalog> _catalogPath{};
         PROPERTY( Category = "Taming", DisplayName = "Capacity", Min = 1 )
         int32 _capacity{ 6 };
         PROPERTY( RuntimeState )

@@ -49,6 +49,7 @@ namespace sw
 {
     struct SceneNetContext;
 
+    class CharacterCatalog;
     class GameObject;
     class GameObjectManager;
     class HubSimulationComponent;
@@ -219,6 +220,8 @@ namespace sw
         vector<GameObjectHandle> _listMount{};
         PROPERTY( Category = "Network", DisplayName = "Moving Floors", Tooltip = "Floors that move as a function of the tick (at most 16), in an order the server and the clients share" )
         vector<GameObjectHandle> _listFloor;
+        PROPERTY( Category = "Network", DisplayName = "Character Catalog", Tooltip = "Character catalog (*.characters.xml) the wild creatures are in" )
+        AssetRef<CharacterCatalog> _characterCatalog{};
         PROPERTY( Category = "Network", DisplayName = "Wild Creatures", Tooltip = "Tameable creatures the server keeps in this scene (at most 64), in an order the server and the clients share" )
         vector<HubWildCreatureDef> _listWildCreature{};
         PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance", Meta = "Shape=None" )

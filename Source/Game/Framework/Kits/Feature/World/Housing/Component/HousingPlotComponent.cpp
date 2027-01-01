@@ -230,7 +230,7 @@ namespace sw
         {
             for ( const PartyMember& member : pParty->getMembers() )
             {
-                listPetID.push_back( member._id );
+                listPetID.push_back( member.getID() );
             }
         }
         _layout.computeResidents( listPetID, outListResident );

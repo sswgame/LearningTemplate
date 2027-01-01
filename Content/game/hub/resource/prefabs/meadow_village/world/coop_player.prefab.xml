@@ -8,13 +8,8 @@
 			<InventoryComponent _localID="5318702264519837113" _componentName="InventoryComponent" _bActive="true" />
 			<ReputationComponent _localID="7241694008514979401" _componentName="ReputationComponent" _bActive="true" />
 			<RaisingComponent _localID="8125503917662048174" _componentName="RaisingComponent" _bActive="true" />
-			<!-- 편성 정의는 meadow.scene.xml 의 PlayerController 와 같다 -->
-			<PartyComponent _localID="7402215839506623482" _componentName="PartyComponent" _bActive="true">
-				<_listDefinition>
-					<PartyMemberDef _id="creature.sprout" _type="Pet" _recruitQuest="meadow_request" />
-					<PartyMemberDef _id="resident.willow" _type="Companion" _recruitWhen="reputation(resident.willow) >= 20" />
-				</_listDefinition>
-			</PartyComponent>
+			<!-- 영입 대상은 meadow.scene.xml 의 PlayerController 와 같은 카탈로그다 -->
+			<PartyComponent _localID="7402215839506623482" _componentName="PartyComponent" _bActive="true" _catalog="guid:ba7c9512a4ef82a31de09a3eebf28151" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

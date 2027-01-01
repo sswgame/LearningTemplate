@@ -2,10 +2,11 @@
  * @file TameableComponent.h
  * @brief 길들일 수 있는 야생 생물입니다(몬스터 · 동물). 시도 · 먹이 주기 · 길든 뒤의 조종 편 바꾸기를 맡습니다.
  * @details 시도 · 먹이 · 명령은 상태를 정하는 월드(혼자 하는 판 · 서버)가 판정합니다. 접속한 클라이언트는 `TamerComponent` 의 버튼 의도만 보내고, 게임의 복제가 받은 상태를 `applyReplicated` 로 사본에 적습니다.
- *          길든 사실(`_bTamed` · 주인 · 호감 · 충성도)만 상태이고, 팀과 조종자는 거기서 다시 세운다(세이브를 읽은 뒤에도 같다). 규칙은 `TamingCatalog` 데이터입니다.
+ *          길든 사실(`_bTamed` · 주인 · 호감 · 충성도)만 상태이고, 팀과 조종자는 거기서 다시 세운다(세이브를 읽은 뒤에도 같다).
+ *          규칙은 같은 오브젝트의 `CharacterIdentityComponent` 가 가리키는 캐릭터의 `<Tame>`(`CharacterTameDef`)입니다. 정체나 `<Tame>` 이 없는 몸은 길들일 수 없습니다.
  *          보관 · 소환은 주인의 `TamingRosterComponent` 가 합니다.
  *          탈것은 같은 오브젝트의 `VehicleSeatComponent` 입니다. 야생은 아무도, 길든 뒤에는 주인만 앉고, 타고 있는 동안은 보관 · 진화하지 않습니다.
- *          성장은 같은 오브젝트의 `CharacterGrowthComponent` 이고, 진화 조건이 맞으면 대상 종의 프리팹으로 바꿔 세웁니다(보관 · 소환과 같은 기록).
+ *          성장은 같은 오브젝트의 `CharacterGrowthComponent` 이고, 진화 조건이 맞으면 대상 캐릭터의 몸으로 바꿔 세웁니다(보관 · 소환과 같은 기록이라 굴린 크기 · 장비가 이어진다).
  *          아이템 · 재료가 드는 분기는 저절로 일어나지 않고 보관함이 주인의 가방으로 치릅니다(`TamingRosterComponent::evolve`).
  */
 #pragma once
@@ -16,14 +17,15 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/IDestroyHandler.h"
 #include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
+#include "Game/Framework/Runtime/Gameplay/Character/CharacterCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Character/CharacterSpawner.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/EvolutionDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -58,7 +60,7 @@ namespace sw
 
     /**
      * @brief 길든 생물 하나를 다시 세울 값입니다(보관 · 진화). 오브젝트 핸들이 아니라 값이라 세이브에 그대로 실린다.
-     * @details 보이는 상태와 나눈 것은 복제 상태에 든 구조체는 모든 칸이 실리기 때문이다(종 이름은 실을 수 없다).
+     * @details 보이는 상태와 나눈 것은 복제 상태에 든 구조체는 모든 칸이 실리기 때문이다(캐릭터 id 는 실을 수 없다).
      */
     REFLECT()
     struct SW_GAME_API TamedCreatureRecord : public TamedCreatureState
@@ -66,7 +68,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string _speciesID{};
+        CharacterRecord _character{}; ///< 누구이고 굴린 크기 · 입은 장비가 무엇인지. 진화는 그 캐릭터 id 만 바꾼다
         PROPERTY( Min = 0 )
         int32 _level{ 0 }; ///< 담을 때의 성장 레벨(성장이 없으면 0). 보관함의 진화 조건이 본다
         PROPERTY()
@@ -97,14 +99,12 @@ namespace sw
         /** @brief 주인 @p tamer 가 명령을 다음 것(따라와 → 공격 → 대기)으로 바꿉니다. 남의 생물이거나 말을 듣지 않으면(`isObedient` 거짓) false 입니다. */
         [[nodiscard]] bool cycleOrder( const GameObject& tamer );
 
-        /** @brief 지금 상태의 기록입니다. 체력 비율은 부르는 쪽이 판정한 @p healthRatio 입니다. */
+        /** @brief 남에게 보이는 지금 상태입니다(복제). 체력 비율은 부르는 쪽이 판정한 @p healthRatio 입니다. */
+        TamedCreatureState makeState( float32 healthRatio ) const;
+        /** @brief 보관 · 진화에 넘길 기록입니다. 정체와 장비까지 담으므로 프레임마다 부르지 않습니다(`makeState`). */
         TamedCreatureRecord makeRecord( float32 healthRatio ) const;
-        /**
-         * @brief 종 @p species 의 프리팹을 @p position 에 세우고 @p record 를 입힙니다. 게임 스레드, 틱 밖.
-         * @details 프리팹이 생물을 세우지 못하거나 그 `TameableComponent` 의 종이 기록과 다르면 오류를 남기고 nullptr 입니다.
-         */
-        static GameObject* spawnFromRecord( GameObjectManager& manager, const TamingSpeciesDef& species, const TamedCreatureRecord& record, const GameObjectHandle& owner,
-                                            const float3& position, const utf8* pName );
+        /** @brief 기록 @p record 의 캐릭터를 월드 자리 @p position 에 세우고 길든 상태를 입힙니다. 그 캐릭터를 길들일 수 없거나 세우지 못하면 오류를 남기고 nullptr 입니다. 게임 스레드, 틱 밖. */
+        static GameObject* spawnFromRecord( GameObjectManager& manager, const TamedCreatureRecord& record, const GameObjectHandle& owner, const float3& position, const utf8* pName );
         /**
          * @brief 서버가 보낸 상태를 접속한 클라이언트의 사본에 적습니다. 같은 값을 프레임마다 불러도 됩니다. 게임 스레드, 틱 밖.
          * @details 사본은 조종자를 세우지 않고 판정하지 않는다(언리얼 시뮬레이티드 프록시의 `OnRep_` 자리). 경험치는 늘어난 만큼만 더하므로, 경험치가 줄어드는 다른 개체는 부르는 쪽이 사본을 새로 세운다.
@@ -118,7 +118,8 @@ namespace sw
 
         bool                    isTamed() const { return _bTamed == SW_TRUE; }
         const GameObjectHandle& getTamer() const { return _tamer; }
-        const hashed_string&    getSpeciesID() const { return _speciesID; }
+        /** @brief 이 생물의 캐릭터 id 입니다. 정체가 없는 몸이면 빈 이름입니다. */
+        hashed_string getSpeciesID() const;
         /** @brief 충성도가 종의 `fightLoyalty` 이상인 길든 생물이면 true 입니다. */
         bool isObedient() const;
         /** @brief @p tamer 가 종의 `reach` 안에 있으면 true 입니다. */
@@ -138,7 +139,9 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        void onDamageApplied( const DamageAppliedEvent& event );
+        /** @brief 이 캐릭터의 길들이기 규칙입니다. 정체가 없거나 그 캐릭터에 `<Tame>` 이 없으면 nullptr 입니다. */
+        const CharacterTameDef* findRule() const;
+        void                    onDamageApplied( const DamageAppliedEvent& event );
         /** @brief 다음 틱 뒤에 성장에 더할 경험치를 쌓습니다(성장 컴포넌트를 이벤트 처리 중에 부르지 않는다). */
         void queueExperience( int64 amount );
         /** @brief 길든 상태에서 팀 · 조종자 · 보관 전 체력을 다시 맞춥니다. 게임 스레드, 틱 밖. */
@@ -166,10 +169,6 @@ namespace sw
         void restoreTamed( const GameObjectHandle& owner, const TamedCreatureRecord& record );
 
     private:
-        PROPERTY( Category = "Taming", DisplayName = "Catalog", Tooltip = "Taming rules (*.taming.xml)" )
-        AssetRef<TamingCatalog> _catalogPath{};
-        PROPERTY( Category = "Taming", DisplayName = "Species", Tooltip = "Species id in the catalog" )
-        hashed_string _speciesID{};
         PROPERTY( Category = "Taming", DisplayName = "Seed", Min = 1, Tooltip = "Seed of the taming roll when the world has no server seed" )
         uint32 _seed{ 1 };
 

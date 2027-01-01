@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Character/CharacterCatalog.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -19,6 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -27,11 +30,48 @@ namespace sw
 {
     SW_MODULE_SHARED_ASSET_CACHE( Character, CharacterCatalog, SW_GAME_API, CharacterCatalog::kAssetType.withLoader( AssetTypeLoader::of<CharacterCatalog>( MemoryTag::Game ) ) );
 
+    float32 CharacterTameDef::computeChance( int32 affinity ) const
+    {
+        return MathUtil::clamp( _baseChance + _chancePerAffinity * static_cast<float32>( affinity ), 0.0f, 1.0f );
+    }
+
+    optional<TamingResult> CharacterTameDef::findRejection( float32 healthRatio, float32 distance, bool bHasTool, bool bHasFood ) const
+    {
+        if ( healthRatio <= 0.0f )
+            return TamingResult::Dead;
+        if ( distance > _reach )
+            return TamingResult::TooFar;
+        if ( healthRatio > _maxHealthRatio )
+            return TamingResult::TooHealthy;
+        if ( _tool.empty() == false && bHasTool == false )
+            return TamingResult::NoTool;
+        if ( bHasFood == false )
+            return TamingResult::NoFood;
+        return nullopt;
+    }
+
+    const EvolutionDef* CharacterTameDef::findEvolution( int32 level, int32 loyalty ) const
+    {
+        EvolutionContext context;
+        context._level      = level;
+        context._friendship = loyalty;
+        for ( const EvolutionDef& evolution : _listEvolution )
+        {
+            if ( evolution.isMet( context ) && evolution.hasMaterials( nullptr, false ) )
+                return &evolution;
+        }
+        return nullptr;
+    }
+
     void CharacterCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
     {
         for ( const CharacterDef& def : getAll() )
         {
             inoutListPath.push_back( def._body.path() );
+            if ( def._tame.has_value() )
+                inoutListPath.push_back( def._tame->_controllerPrefab.path() );
+            if ( def._recruit.has_value() && def._recruit->_aiPrefab.empty() == false )
+                inoutListPath.push_back( def._recruit->_aiPrefab.path() );
         }
     }
 
@@ -53,7 +93,23 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&CharacterCatalog::loadCharacter>( "Character" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
+        if ( XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean() == false )
+            return false;
+        bool bValid = true;
+        for ( const CharacterDef& def : getAll() )
+        {
+            if ( def._tame.has_value() == false )
+                continue;
+            for ( const EvolutionDef& evolution : def._tame->_listEvolution )
+            {
+                const CharacterDef* const pTarget = find( evolution._targetID );
+                if ( pTarget == nullptr || pTarget->_tame.has_value() )
+                    continue;
+                context.addError( "CharacterCatalog.EvolutionTargetNotTameable", "캐릭터 '%#' 의 <Evolve to='%#'> 대상에 <Tame> 이 없다 - 진화한 뒤 먹이 · 명령을 받지 못한다", def._id.c_str(), evolution._targetID.c_str() );
+                bValid = false;
+            }
+        }
+        return bValid;
     }
 
     bool CharacterCatalog::loadCharacter( const XMLNode& node, ValidationContext& context )
@@ -63,10 +119,30 @@ namespace sw
         if ( bValid )
         {
             const bool bEquipmentValid = validateEquipment( read._value, context );
+            const bool bTameValid      = validateTame( read._value, context );
             const bool bBodyValid      = validateBody( read._value, context );
-            bValid                     = bEquipmentValid && bBodyValid;
+            bValid                     = bEquipmentValid && bTameValid && bBodyValid;
         }
         return GameDataXML::validateAdded( tryAdd( read._value ), context ) && bValid;
+    }
+
+    bool CharacterCatalog::validateTame( const CharacterDef& def, ValidationContext& context )
+    {
+        if ( def._tame.has_value() == false )
+            return true;
+        // 길든 생물에는 시간대 · 장소 · 교환을 주는 곳이 없다.
+        constexpr EvolutionCondition kSupported = EvolutionCondition::Item | EvolutionCondition::Level | EvolutionCondition::Friendship | EvolutionCondition::Material;
+        bool                         bValid     = true;
+        for ( const EvolutionDef& evolution : def._tame->_listEvolution )
+        {
+            const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );
+            if ( pUnsupported == nullptr )
+                continue;
+            context.addError( "CharacterCatalog.EvolutionConditionUnsupported", "캐릭터 '%#' 의 <Evolve to='%#'> 는 '%#' 를 쓸 수 없다 - 길든 생물에는 그 조건이 없다", def._id.c_str(), evolution._targetID.c_str(),
+                              pUnsupported );
+            bValid = false;
+        }
+        return bValid;
     }
 
     bool CharacterCatalog::validateEquipment( const CharacterDef& def, ValidationContext& context ) const
@@ -125,6 +201,7 @@ namespace sw
             {"abilitySet",         def._abilitySet.empty() == false && pBody->getComponent<AbilitySystemComponent>() == nullptr},
             {"appearance",   def._appearance.empty() == false && pBody->getComponent<CharacterAppearanceComponent>() == nullptr},
             { "Equipment", def._listEquipment.empty() == false && pBody->getComponent<CharacterEquipmentComponent>() == nullptr},
+            {      "Tame",                         def._tame.has_value() && pBody->getComponent<TameableComponent>() == nullptr},
         };
         bool bValid = true;
         for ( const BodyNeed& need : arrNeed )

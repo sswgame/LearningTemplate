@@ -1,6 +1,7 @@
 /**
  * @file PartyComponent.h
  * @brief 플레이어 한 명의 편성(동료 · 펫)입니다. 조종자(또는 플레이어 상태) 오브젝트에 다른 플레이어 상태 컴포넌트와 함께 둡니다.
+ * @details 영입할 수 있는 것은 `_catalog` 의 캐릭터 가운데 `<Recruit>`(`CharacterRecruitDef`)를 적은 것 모두입니다. 씬에는 카탈로그만 적으므로 동료를 더할 때 고치는 곳은 카탈로그 항목 하나입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -11,29 +12,19 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
-#include "Engine/World/Object/Prefab/PrefabAsset.h"
+
+#include "Game/Framework/Runtime/Gameplay/Character/CharacterCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Character/CharacterSpawner.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct AbilityEffectDef;
-    struct QuestDef;
-
-    /** @brief 편성 대상의 종류입니다. */
-    ENUM()
-    enum class PartyMemberType : uint8
-    {
-        Companion = 0, ///< 함께 싸우는 동료
-        Pet,           ///< 따라다니며 줍고 주인에게 효과를 거는 펫(싸우지 않는다)
-        Count,
-    };
-
     /** @brief 일원에게 내린 명령입니다. 바꾸는 차례(`PartyComponent::cycleOrder`)는 값의 차례다. */
     ENUM()
     enum class PartyOrder : uint8
@@ -58,34 +49,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 영입할 수 있는 동료 · 펫 하나의 씬 데이터입니다. */
-    REFLECT()
-    struct SW_GAME_API PartyMemberDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY()
-        PartyMemberType _type{ PartyMemberType::Companion };
-        PROPERTY( Tooltip = "Condition to recruit (flag names, reputation(x), questDone(x)); empty is always", Meta = "NotLocalizable" )
-        string _recruitWhen{};
-        PROPERTY( Tooltip = "While true the member leaves the party; empty is never", Meta = "NotLocalizable" )
-        string _leaveWhen{};
-        PROPERTY( Tooltip = "Quest to complete before this member can be recruited; failing it follows the quest retry policy" )
-        CatalogKey<QuestDef> _recruitQuest{};
-        PROPERTY( Tooltip = "Body spawned by the game mode" )
-        AssetRef<PrefabAsset> _bodyPrefab;
-        PROPERTY( Tooltip = "AI controller that possesses the body" )
-        AssetRef<PrefabAsset> _aiPrefab;
-        PROPERTY( Tooltip = "Effect the member keeps on its owner (give it a short duration: it is applied again while the member is out)" )
-        CatalogKey<AbilityEffectDef> _buffEffect{};
-        PROPERTY( Tooltip = "Condition for the co-op skill (reputationTier(x) >= n); empty is always", Meta = "NotLocalizable" )
-        string _coopWhen{};
-        PROPERTY( Tooltip = "Co-op skill effect kept on the owner while the member is out and the co-op condition holds (short duration, grants abilities)" )
-        CatalogKey<AbilityEffectDef> _coopEffect{};
-    };
-
     /** @brief 영입한 일원 하나의 상태입니다. 세이브에 실립니다. */
     REFLECT()
     struct SW_GAME_API PartyMember
@@ -93,7 +56,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string _id{};
+        CharacterRecord _record{}; ///< 누구이고 영입할 때 굴린 크기 · 장비가 무엇인지. 몸을 걷을 때 다시 받는다
         PROPERTY()
         PartyOrder _order{ PartyOrder::Follow };
         PROPERTY()
@@ -106,8 +69,9 @@ namespace sw
         GameObjectHandle _attackTarget{}; ///< `Attack` 명령이 지목한 대상(`orderAttack`). 비면 지목 없는 공격. 실행 핸들이라 `PartyComponent::serializeState` 가 오브젝트 id 로 싣는다
         PROPERTY()
         vector<uint8> _growthState{}; ///< 몸을 걷을 때 받아 둔 성장(`CharacterGrowthComponent` 상태 바이트). 다시 세운 몸에 입힌다
-        PROPERTY()
-        vector<uint8> _equipmentState{}; ///< 몸을 걷을 때 받아 둔 장비(`CharacterEquipmentComponent` 상태 바이트)
+
+        /** @brief 일원 id 입니다. 카탈로그의 캐릭터 id 이고, 평판 · 집 주민도 같은 이름으로 찾는다. */
+        const hashed_string& getID() const { return _record._identity._characterID.key(); }
     };
 
     /** @brief 편성을 바꾸는 요청의 종류입니다. */
@@ -153,18 +117,18 @@ namespace sw
         static constexpr float32 kMaxPointCoordinate = 100000.0f;
         /** @brief 보내지 못하고 쌓아 두는 요청 수의 한계(클라이언트 월드). */
         static constexpr uint32 kMaxOutgoingCommand = 32;
-        /** @brief 일원 정의와 영입한 일원의 상한. 넘게 적은 데이터는 읽기에서 거절하고, 복제 본문(`PartyNetSeat`)도 같은 수라 잘라 보낼 것이 없습니다. */
+        /** @brief 영입 대상과 영입한 일원의 상한. 카탈로그의 넘는 영입 대상은 시작할 때 오류를 남기고 받지 않으며, 복제 본문(`PartyNetSeat`)도 같은 수라 잘라 보낼 것이 없습니다. */
         static constexpr uint32 kMaxMember = 32;
 
         explicit PartyComponent( GameObject& owner );
         ~PartyComponent() override = default;
 
-        /** @brief 조건 글을 컴파일합니다. 틀린 글은 오류 로그를 남기고 그 일원은 영입할 수 없습니다. */
+        /** @brief 카탈로그를 받고 영입 대상의 조건 글을 컴파일합니다. 틀린 글은 오류 로그를 남기고 그 일원은 영입할 수 없습니다. */
         void onBeginPlay() override;
         /** @brief 날이 바뀌면 편성에 든 일원과의 호감 활동을 하고, 이탈 조건이 참인 일원이 있으면 틱 뒤에 내보냅니다. */
         void onTick( TickContext& context ) override;
 
-        /** @brief @p id 를 영입합니다. 편성 칸(`_maxActive`, 동료만 센다)이 차면 대기로 듭니다. 게임 스레드에서 부른다. */
+        /** @brief @p id 를 영입하고 그 개체의 크기 · 장비를 굴립니다. 편성 칸(`_maxActive`, 동료만 센다)이 차면 대기로 듭니다. 게임 스레드에서 부른다. */
         PartyResult recruit( const hashed_string& id );
         /** @brief 지목 공격(핑): 모두 `Attack` 으로 바꾸고 @p target 을 노리게 합니다. 대상이 사라지면 동료는 주인을 따라갑니다. */
         void orderAttack( const GameObjectHandle& target );
@@ -189,16 +153,20 @@ namespace sw
         void takeOutgoingCommands( vector<PartyCommand>& outListCommand );
         /** @brief 서버가 보낸 일원 목록으로 바꿉니다. 정의에 없는 id 는 버립니다(넷 세션). */
         void applyReplicatedMembers( const vector<PartyMember>& listMember );
-        /** @brief 이름이 @p name 인 일원 정의입니다. 받은 글을 `hashed_string` 으로 만들지 않고 견줍니다(이름 표가 바깥 입력으로 늘지 않게). */
-        const PartyMemberDef* findDefinitionByName( string_view name ) const;
+        /** @brief 이름이 @p name 인 영입 대상입니다. 받은 글을 `hashed_string` 으로 만들지 않고 견줍니다(이름 표가 바깥 입력으로 늘지 않게). */
+        const CharacterDef* findDefinitionByName( string_view name ) const;
         /** @brief 편성에 든 일원 @p id 인지입니다. */
         FUNCTION( Watch = "Party.Active", Tooltip = "Whether the member named by key is out" )
         bool isMemberActive( const hashed_string& id ) const;
-        /** @brief 걷는 몸 @p body 의 성장 · 장비를 일원 @p id 에 받아 둡니다. */
+        /** @brief 걷는 몸 @p body 의 성장 · 정체 · 장비를 일원 @p id 에 받아 둡니다. */
         void storeBody( const hashed_string& id, const GameObject& body );
-        /** @brief 일원 @p id 가 받아 둔 성장 · 장비를 새 몸 @p body 에 입힙니다(시작 전에 부른다). */
-        void restoreBody( const hashed_string& id, GameObject& body ) const;
-        /** @brief 정의 차례에서 첫 번째로 영입할 수 있는 일원을 영입합니다. 없으면 false. */
+        /**
+         * @brief 일원 @p id 의 정체(크기 · 외형 · 태그)와 받아 둔 성장 · 장비를 새 몸 @p body 에 입힙니다(시작 전에 부른다).
+         * @details 굴린 장비는 한 번만 넘긴다 — 몸을 걷지 않고 스냅샷으로 돌아가 다시 세운 몸에는 그 몸의 장비 상태가 덮이므로, 또 넘기면 가방에 한 벌 더 생긴다.
+         *          shortcut: 몸을 세우고 시작하기 전의 한 프레임에 뜬 스냅샷은 굴린 장비를 잃는다, 그 사이에 저장하는 게임이 생기면 몸의 시작에서 비운다.
+         */
+        void restoreBody( const hashed_string& id, GameObject& body );
+        /** @brief 카탈로그 차례에서 첫 번째로 영입할 수 있는 일원을 영입합니다. 없으면 false. */
         FUNCTION( DevCommand = "party.invite", Tooltip = "Recruit the first member definition whose condition holds" )
         bool recruitNext();
         /** @brief 개발 명령 `party.recruit <object> <id>` — 편성에 들거나 대기로 들면 true. */
@@ -213,7 +181,8 @@ namespace sw
         /** @brief 일원 @p id 의 협동 기술 조건(`_coopWhen`)이 지금 참인지입니다. 모르는 id 와 틀린 조건 글은 false 입니다. */
         bool isCoopReady( const hashed_string& id ) const;
 
-        const PartyMemberDef*      findDefinition( const hashed_string& id ) const;
+        /** @brief 영입 대상 @p id 의 캐릭터 정의입니다(`_recruit` 가 늘 있다). `<Recruit>` 이 없는 캐릭터 · 모르는 id · 시작 전이면 nullptr 입니다. */
+        const CharacterDef*        findDefinition( const hashed_string& id ) const;
         const PartyMember*         findMember( const hashed_string& id ) const;
         const vector<PartyMember>& getMembers() const { return _listMember; }
 
@@ -221,9 +190,10 @@ namespace sw
         SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
     private:
-        /** @brief 정의 하나의 컴파일한 조건입니다. */
+        /** @brief 영입 대상 하나의 컴파일한 조건입니다. */
         struct CompiledRule
         {
+            hashed_string _id{};
             ConditionExpr _recruitCondition{};
             ConditionExpr _leaveCondition{};
             ConditionExpr _coopCondition{};
@@ -231,7 +201,7 @@ namespace sw
         };
 
         PartyMember* findMutableMember( const hashed_string& id );
-        /** @brief 정의 @p id 의 컴파일한 조건입니다. 정의나 조건이 없으면 nullptr 입니다. */
+        /** @brief 영입 대상 @p id 의 컴파일한 조건입니다. 영입 대상이 아니면 nullptr 입니다. */
         const CompiledRule* findRule( const hashed_string& id ) const;
         /** @brief @p expr 를 이 플레이어의 문맥(플래그 · 평판 · 퀘스트)으로 평가합니다. */
         bool  evaluateRule( const ConditionExpr& expr ) const;
@@ -249,8 +219,10 @@ namespace sw
         int32 evaluateLeave();
 
     private:
-        PROPERTY( Category = "Party", DisplayName = "Members", Tooltip = "Companions and pets this player can recruit", MaxCount = PartyComponent::kMaxMember )
-        vector<PartyMemberDef> _listDefinition{};
+        PROPERTY( Category = "Party", DisplayName = "Catalog", Tooltip = "Character catalog (*.characters.xml); every character with a <Recruit> element can join this player" )
+        AssetRef<CharacterCatalog> _catalog{};
+        PROPERTY( Category = "Party", DisplayName = "Seed", Min = 1, Tooltip = "Seed of the recruits' size and equipment rolls when the world has no server seed" )
+        uint32 _seed{ 1 };
         PROPERTY( Category = "Party", DisplayName = "Max Active Companions", Tooltip = "Companions that can be out at once (pets are not counted)", Min = 0 )
         int32 _maxActive{ 2 };
         PROPERTY( Category = "Party", DisplayName = "Max Active Pets", Tooltip = "Pets that can be summoned at once; summoning another one sends the first one back", Min = 0 )
@@ -260,6 +232,7 @@ namespace sw
         PROPERTY( RuntimeState, MaxCount = PartyComponent::kMaxMember )
         vector<PartyMember> _listMember{};
         PROPERTY( NoSave )
-        vector<CompiledRule> _listRule{}; ///< `_listDefinition` 과 같은 차례(`onBeginPlay`)
+        vector<CompiledRule>             _listRule{}; ///< 카탈로그 차례의 영입 대상(`onBeginPlay`)
+        SharedAssetRef<CharacterCatalog> _pCatalog{}; ///< `_catalog` 를 `onBeginPlay` 에서 받는다
     };
 } // namespace sw

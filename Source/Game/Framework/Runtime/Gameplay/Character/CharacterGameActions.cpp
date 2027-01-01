@@ -45,13 +45,12 @@ namespace sw
             GameObject* const        pTarget  = context._world.find<ActionTargetContextKey>();
             GameObjectManager* const pManager = pTarget != nullptr ? pTarget->getMutableManager() : nullptr;
             SceneComponent* const    pScene   = pManager != nullptr && pTarget->isDestroyed() == false ? pTarget->getPrimarySceneComponent() : nullptr;
-            const auto               pCatalog = params._catalog.load();
-            if ( pScene == nullptr || pCatalog == nullptr )
+            if ( pScene == nullptr )
                 return ActionResult::Failed;
             // 씨앗이 정해진 월드에서도 잇달아 세운 개체가 서로 다르게, 지금 있는 캐릭터 수를 섞는다.
             const uint32 characterCount = static_cast<uint32>( pManager->getComponentRegistry().getAll<CharacterIdentityComponent>().size() );
             const uint32 seed           = DeterministicRandom32::deriveSeed( WorldSeed::makeForWorld( *pScene, params._seed ).getValue(), characterCount );
-            return CharacterSpawner::spawn( *pManager, *pCatalog, CatalogKey<CharacterDef>{ params._character }, pScene->getWorldPosition(), seed ) != nullptr ? ActionResult::Succeeded : ActionResult::Failed;
+            return CharacterSpawner::spawn( *pManager, params._catalog, CatalogKey<CharacterDef>{ params._character }, pScene->getWorldPosition(), seed ) != nullptr ? ActionResult::Succeeded : ActionResult::Failed;
         }
     } // namespace
 

@@ -505,7 +505,7 @@
     <Modifier attribute="AttackPower" op="Add" magnitude="3"/>
   </AbilityEffect>
 
-  <!-- 동료와 친해져야 열리는 협동 기술: 편성 정의의 _coopWhen 이 참인 동안 주인이 반격 어빌리티를 얻는다. -->
+  <!-- 동료와 친해져야 열리는 협동 기술: 편성 캐릭터의 <Recruit coopWhen> 이 참인 동안 주인이 반격 어빌리티를 얻는다. -->
   <AbilityEffect id="GE_SquireBond" durationPolicy="HasDuration" duration="1" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
     <GrantAbility id="GA_SquireGuard"/>
   </AbilityEffect>
