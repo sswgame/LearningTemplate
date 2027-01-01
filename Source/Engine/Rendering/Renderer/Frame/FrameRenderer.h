@@ -225,6 +225,12 @@ namespace sw
          */
         [[nodiscard]] bool prepareNextAttachment( IRHIDevice* pDevice, RenderFramePacket& packet );
         /**
+         * @brief 아직 그린 적 없는 렌더러가 @p packet 을 그릴 때 쓸 버퍼(주 시점 컬링 상수 · 라이트 · 그리드 · 프로브 · 그림자 타일 표)를 미리 만들어 올립니다.
+         * @details `executePacketWithoutDrawing` 뒤에 부른다. 첫 그리기와 같은 기능 단계(`BeginRenderFrame`)를 돌리므로 버퍼 종류를 따로 적지 않는다. 기록 · 제출하지 않고,
+         *          그렸다고 적는 상태(그림자 타일 캐시 · 실시간 프로브 누적 · 입자)는 나아가지 않는다.
+         */
+        void prepareFirstDraw( IRHIDevice* pDevice, RenderFramePacket& packet );
+        /**
          * @brief 텍스처 구간 업로드 · 비동기 로드 마무리 · 밉 스트리밍입니다. 프레임을 연 쪽(`RenderThread` · `SceneCapture`)이 `beginFrame` 바로 뒤, 아무것도 기록하기 전에 한 번 부릅니다.
          * @param viewHeightPixels 밉 스트리밍이 화면 크기를 재는 출력 높이입니다. 이번 프레임 값(패킷의 `_viewportHeight`)을 넘긴다. 0 이면 밉을 올리고 내리지 않는다.
          */
@@ -461,10 +467,12 @@ namespace sw
          */
         void prepareRealtimeProbes( const RHIUploadPhase& phase );
         /**
-         * @brief 이번 프레임의 그림자 배치(`_state._frameShadow`)를 마무리합니다. 주 시점 그림자가 비어 있으면(게임 스레드가 배치를 만들지 않았다) 그림자 없는 뷰로 두고, 주 시점 뷰에 옮깁니다.
-         * @details 라이트 버퍼 업로드보다 먼저 부른다 — 점광 · 스폿 타일 원소가 라이트 버퍼 꼬리에 붙는다.
+         * @brief 패킷의 그림자 배치를 맞바꿔 받습니다(`_state._frameShadow`). 주 시점 그림자가 비어 있으면(게임 스레드가 배치를 만들지 않았다) 그림자 없는 뷰로 두고, 주 시점 뷰에 옮깁니다.
+         * @details 라이트 버퍼 업로드보다 먼저 부른다 — 점광 · 스폿 타일 원소가 라이트 버퍼 꼬리에 붙는다. 그리는 길과 미리 갖추는 길(`prepareNextAttachment` · `prepareFirstDraw`)이 같이 쓴다.
          */
-        void applyFrameShadow();
+        void acceptFrameShadow( RenderFramePacket& packet );
+        /** @brief 그림자 캐시가 타일마다 다시 그릴지 정합니다(프레임에 한 번, 모든 뷰가 같은 타일). 그렸다고 적으므로 그리는 프레임만 부른다. */
+        void updateShadowCache();
 
         // ------------------------------------------------------------------------------
         // 5) 업로드와 제출 — 기록은 패스 실행(`FrameGraphExecutor`)이 한다

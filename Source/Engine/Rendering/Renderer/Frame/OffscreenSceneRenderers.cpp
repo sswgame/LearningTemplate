@@ -82,9 +82,11 @@ namespace sw
                 FrameRenderer* const pRenderer = getOrCreate( mainRenderer, pDevice, packet._sceneKey, nullptr );
                 if ( pRenderer != nullptr && stage >= StartStage::Uploaded )
                     pRenderer->executePacketWithoutDrawing( pDevice, packet );
-                const bool bPreparing = pRenderer != nullptr && stage == StartStage::Prepared;
-                if ( bPreparing && pRenderer->prepareNextAttachment( pDevice, packet ) == false )
+                const bool bAttachStep = pRenderer != nullptr && stage == StartStage::Attached;
+                if ( bAttachStep && pRenderer->prepareNextAttachment( pDevice, packet ) == false )
                     stage = before; // 첨부가 남았다 — 다음 걸음이 이어 만든다
+                if ( pRenderer != nullptr && stage == StartStage::Prepared )
+                    pRenderer->prepareFirstDraw( pDevice, packet );
                 result._bStarting = pRenderer != nullptr;
             }
             pFrameStream->transitionTextureToShaderRead( packet._outputRenderTarget );

@@ -358,9 +358,9 @@ namespace sw
         std::swap( _state._surfaceDeform, packet._surfaceDeform );
         _state._previousEnvironmentTime = MaterialGlobals::selectPreviousEnvironmentTime( _state._materialGlobals, packet._materialGlobals );
         _state._materialGlobals         = packet._materialGlobals;
-        // 그림자 배치도 패킷으로만 온다. 맞바꾸기라 지난 프레임의 저장소가 패킷으로 돌아간다.
-        std::swap( _state._frameShadow, packet._shadow );
-        applyFrameShadow();
+        // 그림자 배치도 패킷으로만 온다.
+        acceptFrameShadow( packet );
+        updateShadowCache();
         prepareVirtualShadow( packet ); // 페이지 원소를 타일 원소 뒤에 붙이므로 라이트 버퍼를 채우기 앞이다
         // 씬의 모든 라이트다. 방향광과 점광이 한 버퍼에 섞여 올라가고 포워드와 디퍼드가 같이 읽는다. 점광 · 스폿 그림자 타일은 그 뒤에 붙는다.
         // 비어 있으면 셰이더는 앰비언트만 더한다 — 라이트 컴포넌트가 없는 씬은 어둡다(키 라이트로 대신 비추지 않는다).
@@ -500,11 +500,11 @@ namespace sw
         if ( bNoDevice || bNotDrawable )
             return true; // 그리는 길이 이유를 알린다
         SW_PROFILE_SCOPE( "RT.PrepareAttachment" );
-        // 패스 고르기가 읽는 값만 `executePacket` 과 같은 차례로 받는다. 그림자는 있는지만 본다 — 타일 캐시(`applyFrameShadow`)는 그리는 프레임만 나아간다.
+        // 패스 고르기가 읽는 값만 `executePacket` 과 같은 차례로 받는다. 그림자 타일 캐시(`updateShadowCache`)는 그리는 프레임만 나아간다.
         FrameViewTarget& mainView  = _state.getMainView();
         _state._outputRenderTarget = packet._outputRenderTarget;
         mainView._settings         = packet._mainView;
-        std::swap( _state._frameShadow, packet._shadow );
+        acceptFrameShadow( packet );
         applyFrameAtmosphere( packet );
         updateOutputSize( packet._viewportWidth, packet._viewportHeight );
 
@@ -514,6 +514,23 @@ namespace sw
         FrameViewResources::ViewPassSceneState       mainSceneState = narrowSceneStateToView( sceneState, Frustum::fromViewProjection( packet._viewProj ), mainView._settings._renderLayerMask );
         mainSceneState._bMainView                                   = SW_TRUE;
         return _viewResources.prepareNextAttachment( mainView, packet._viewProj, mainSceneState, _state._transientAliasPlan );
+    }
+
+    void FrameRenderer::prepareFirstDraw( IRHIDevice* pDevice, RenderFramePacket& packet )
+    {
+        const bool bNoDevice    = isReady() == false || pDevice == nullptr;
+        const bool bNotDrawable = packet._bValid == SW_FALSE || packet._bHasViewProj == SW_FALSE;
+        if ( bNoDevice || bNotDrawable )
+            return; // 그리는 길이 이유를 알린다
+        SW_PROFILE_SCOPE( "RT.PrepareFirstDraw" );
+        // 버퍼 크기를 정하는 값만 `executePacket` 과 같은 차례로 받는다. 첫 그리기는 같은 크기를 물어 다시 만들지 않고 바뀐 내용만 올린다.
+        acceptFrameShadow( packet );
+        _state.getMainView()._bRenderThisFrame = SW_TRUE; // 라이트 그리드는 그리는 뷰 수로 크기를 정한다
+        // 실시간 프로브는 쓰기 버퍼로 만들기만 하고 요청을 받지 않는다(`acceptRequests`) — 받으면 그리지 않은 프레임이 누적 프레임으로 세인다.
+        _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, packet._listRealtimeProbe.empty() == false );
+        (void)_viewResources.ensureViewCullBuffers( _state.getMainView() ); // 못 만들면 오류가 남고 그리는 길이 다시 묻는다(`prepareExtraViews`)
+        const RHIUploadPhase phase{ *pDevice, RHIUploadPhaseKey{} };
+        runFrameFeaturePhase( FrameFeaturePhase::BeginRenderFrame, phase );
     }
 
     void FrameRenderer::uploadGPUScene( const RHIUploadPhase& phase )
@@ -711,8 +728,9 @@ namespace sw
         return listView;
     }
 
-    void FrameRenderer::applyFrameShadow()
+    void FrameRenderer::acceptFrameShadow( RenderFramePacket& packet )
     {
+        std::swap( _state._frameShadow, packet._shadow ); // 지난 프레임의 저장소가 패킷으로 돌아간다
         // 게임 스레드가 배치를 만들지 않은 프레임(씬 없음)이거나 그림자 품질이 그 사이 바뀌었으면 아틀라스 레이아웃을 지금 크기로 다시 만든다.
         const uint32 atlasResolution = _state._settings._shadowMapResolution;
         if ( _state._frameShadow._layout.getAtlasResolution() != atlasResolution )
@@ -721,8 +739,12 @@ namespace sw
         if ( _state._frameShadow._mainView._bValid == SW_FALSE )
             _state._frameShadow._mainView = FrameShadowData::makeUnshadowedView( _state._frameShadow._layout );
         _state.getMainView()._shadow = _state._frameShadow._mainView;
-        // 그림자 캐시 — 타일마다 다시 그릴지 정한다(프레임에 한 번, 모든 뷰가 같은 타일). 정적 그림자 세대는 이 프레임의 스냅샷 값이다(applyCPUSnapshot 이 먼저 돈다).
-        _state._shadowCache.update( _state._frameShadow._listLocalTile, atlasResolution, _state._gpuScene.getStaticShadowGeneration(), _state._settings._bShadowCache != SW_FALSE );
+    }
+
+    void FrameRenderer::updateShadowCache()
+    {
+        // 정적 그림자 세대는 이 프레임의 스냅샷 값이다(applyCPUSnapshot 이 먼저 돈다).
+        _state._shadowCache.update( _state._frameShadow._listLocalTile, _state._settings._shadowMapResolution, _state._gpuScene.getStaticShadowGeneration(), _state._settings._bShadowCache != SW_FALSE );
     }
 
     FrameViewResources::ViewPassSceneState FrameRenderer::prepareViewPassSceneState( const RHIUploadPhase& phase, RenderFramePacket& packet )
@@ -805,7 +827,7 @@ namespace sw
         // 가므로(onGraphPassExecute) 패스마다 다시 계산할 필요가 없고, 드로우마다는 더더욱 없다.
         //
         // 주 시점 뷰-투영은 호출자가 카메라에서 만들어 넘긴다(씬 직접 경로는 씬의 게임 카메라, 패킷 경로는 패킷의 주 시점).
-        // 그림자는 `applyFrameShadow` 가 준비한 주 시점의 것이다(그림자 빛이 없으면 그림자 없는 뷰).
+        // 그림자는 `acceptFrameShadow` 가 준비한 주 시점의 것이다(그림자 빛이 없으면 그림자 없는 뷰).
         _frameGraphExecutor.applyViewShadowConstants( context, _state.getMainView()._shadow );
         _state.getMainView()._shadowCullInput.setViewProjection( _state.getMainView()._shadow._cullViewProj );
 
@@ -1492,6 +1514,24 @@ namespace sw
         }
         view._cullInput.setViewProjection( request._viewProj, _state._settings._bFreezeCulling != SW_FALSE );
         view._cullInput._position = request._position;
+        // 첨부를 나눠 만드는 뷰는 요청을 받은 뒤 그리지 않는 프레임에도 이어 만든다 — 요청한 프레임만 만들면 갱신 주기를 낮춘 뷰의 첫 그림이 첨부 수 × 주기만큼 늦는다.
+        const bool bPrepareAhead = view.canWaitForAttachments() && view.isDrawPending();
+        if ( view._bRenderThisFrame == SW_FALSE && bPrepareAhead == false )
+            return;
+        // 정수 업스케일(화면 사각형 뷰)이면 사각형 픽셀 / 배율(내림)이다. 렌더 텍스처 · 호스트 타깃은 자기 크기에 그대로 그린다.
+        const float32 scale  = MathUtil::clamp( view._settings._resolutionScale, CameraRenderOutput::kMinResolutionScale, CameraRenderOutput::kMaxResolutionScale );
+        const uint32  zoom   = view._output._type == RenderViewOutputType::ScreenRect ? view._settings._upscaleZoom : 0u;
+        const uint32  width  = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._output._width ), scale, zoom );
+        const uint32  height = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._output._height ), scale, zoom );
+        (void)_viewResources.updateViewTransients( view, width, height, _state._transientAliasGeneration, false );
+        // 볼륨 안개는 주 시점만 계산한다(froxel 패스 둘 · 기록이 뷰마다 늘지 않게) — 추가 뷰의 안개 패스는 평범한 안개다.
+        FrameViewResources::ViewPassSceneState extraState = narrowSceneStateToView( sceneState, view._cullInput._frustum, view._settings._renderLayerMask );
+        extraState._bVolumetricFog                        = SW_FALSE;
+        // 찍는 뷰는 메모리를 겹치지 않는다 — 톤맵 원본이 톤맵 뒤 첨부에 덮이면 되읽을 그림이 없다.
+        const RenderGraphAliasPlan  ownedPlan{};
+        const RenderGraphAliasPlan& aliasPlan = bCaptureView ? ownedPlan : _state._transientAliasPlan;
+        if ( _viewResources.advanceFirstDraw( view, request._viewProj, extraState, aliasPlan ) == false )
+            view._bRenderThisFrame = SW_FALSE;
         if ( view._bRenderThisFrame == SW_FALSE )
             return;
         // 방향광 그림자는 이 뷰의 카메라에 맞춘 것이다 — 그리는 뷰는 게임 스레드가 늘 채운다(그림자 빛이 없으면 그림자 없는 뷰, `FrameShadowData::makeViewShadowFor`).
@@ -1505,24 +1545,12 @@ namespace sw
         view._shadow = request._shadow;
         view._shadowCullInput.setViewProjection( view._shadow._cullViewProj );
         view._shadowCullInput._position = request._position;
-        // 정수 업스케일(화면 사각형 뷰)이면 사각형 픽셀 / 배율(내림)이다. 렌더 텍스처 · 호스트 타깃은 자기 크기에 그대로 그린다.
-        const float32 scale  = MathUtil::clamp( view._settings._resolutionScale, CameraRenderOutput::kMinResolutionScale, CameraRenderOutput::kMaxResolutionScale );
-        const uint32  zoom   = view._output._type == RenderViewOutputType::ScreenRect ? view._settings._upscaleZoom : 0u;
-        const uint32  width  = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._output._width ), scale, zoom );
-        const uint32  height = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._output._height ), scale, zoom );
-        (void)_viewResources.updateViewTransients( view, width, height, _state._transientAliasGeneration, false );
         view.updateViewRect( zoom > 0 ? 1.0f : view._settings._rectScale );
         // 기록을 버릴지는 컬링(가림 판정)이 기록 전에 보므로 기록 준비(`prepareExtraViewRecord`)가 아니라 여기서 정한다.
         view.beginViewHistory();
         if ( bCaptureView )
             view._bPeriodicDraw = SW_TRUE; // 그릴 때마다 다른 면이라 누적이 쌓이지 않는다 — 사진 앞 정착이 기다리지 않는다
         // 이 뷰가 기록할 풀스크린 패스를 고르고 도는 패스의 타깃을 만든다 — 텍스처는 기록 중에 만들 수 없어 셋업에서 한다. 지난 뷰-투영은 그리기(applyViewProjection)가 바꾼다.
-        // 볼륨 안개는 주 시점만 계산한다(froxel 패스 둘 · 기록이 뷰마다 늘지 않게) — 추가 뷰의 안개 패스는 평범한 안개다.
-        FrameViewResources::ViewPassSceneState extraState = narrowSceneStateToView( sceneState, view._cullInput._frustum, view._settings._renderLayerMask );
-        extraState._bVolumetricFog                        = SW_FALSE;
-        // 찍는 뷰는 메모리를 겹치지 않는다 — 톤맵 원본이 톤맵 뒤 첨부에 덮이면 되읽을 그림이 없다.
-        const RenderGraphAliasPlan  ownedPlan{};
-        const RenderGraphAliasPlan& aliasPlan = bCaptureView ? ownedPlan : _state._transientAliasPlan;
         (void)_viewResources.applyViewPassSelection( view, request._viewProj, extraState, aliasPlan, _extensionHost.getPasses() ); // 추가 뷰의 첨부는 렌더 타깃 목록에 싣지 않는다
         _upscale.prepareUpscale( view, view._output._width, view._output._height );
         _postProcessMaterials.prepareView( phase, view );
