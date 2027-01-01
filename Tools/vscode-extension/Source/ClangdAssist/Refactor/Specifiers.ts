@@ -73,7 +73,7 @@ export async function addSpecifier(host: Host, uri: string, position: Position, 
     }
 
     const emptyBody = (site: Site): boolean => {
-        const braces = /^\{\s*(return\s*\*\s*this\s*;\s*)?\}$/.test(masked === '' ? '' : maskCode(site.document.text).slice(site.body!.start, site.body!.end).trim());
+        const braces = /^\{\s*(return\s*\*\s*this\s*;\s*)?\}$/.test(maskCode(site.document.text).slice(site.body!.start, site.body!.end).trim());
         const comment = /\/[/*]/.test(site.document.text.slice(site.body!.start, site.body!.end));
         if (!braces || comment) return false;
         if (site.node.nodeType !== 'CXXConstructor') return true;

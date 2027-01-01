@@ -1,5 +1,12 @@
 // 기능 하나가 진입점 · 매니페스트에 내놓는 모양. VS Code 는 형식만 쓴다 — 표를 Node 에서 읽어 매니페스트를 만들고 테스트한다.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import type * as vscode from 'vscode';
+
+/** 디스크의 작업 폴더이고 @p listRootFile 가운데 하나가 있는가. 기능을 읽는 조건 · 기능이 다룰 폴더를 고르는 조건이다. */
+export function hasRootFile(folder: vscode.WorkspaceFolder, listRootFile: readonly string[]): boolean {
+    return folder.uri.scheme === 'file' && listRootFile.some(file => existsSync(join(folder.uri.fsPath, file)));
+}
 
 /** 명령 하나. 등록 · package.json 의 명령 · 단축키 · 메뉴와 README 의 표가 모두 이 줄에서 나온다. */
 export interface Command<T> {

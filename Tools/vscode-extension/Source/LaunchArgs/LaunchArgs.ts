@@ -5,11 +5,10 @@
  *          생기고, 없으면 사용자 인자 · 환경 변수 · 프리셋 · 실행 · 디버그만 됩니다. 시작은 기다리지 않습니다(스캔은 뒤에서 돈다).
  */
 
-import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-import type { Feature, FeatureInfo } from '../Common/Feature';
+import { Feature, FeatureInfo, hasRootFile } from '../Common/Feature';
 import { kListCommand, kViewId } from './Commands';
 import { DebugConfigurationInjector } from './DebugConfigurationInjector';
 import { LaunchArgumentController } from './LaunchArgumentController';
@@ -24,7 +23,7 @@ const kScanCacheFileName = 'CatalogScan.json';
 /** @brief 작업 폴더 중 CMake 프로젝트를 찾습니다. 없으면 첫 파일 시스템 폴더, 그것도 없으면 null 입니다. */
 function findWorkspaceFolder(listRootFile: readonly string[]): vscode.WorkspaceFolder | null {
     const listFolder = (vscode.workspace.workspaceFolders ?? []).filter((folder) => folder.uri.scheme === 'file');
-    return listFolder.find((folder) => listRootFile.some((fileName) => fs.existsSync(path.join(folder.uri.fsPath, fileName)))) ?? listFolder[0] ?? null;
+    return listFolder.find((folder) => hasRootFile(folder, listRootFile)) ?? listFolder[0] ?? null;
 }
 
 export class LaunchArgs implements Feature {

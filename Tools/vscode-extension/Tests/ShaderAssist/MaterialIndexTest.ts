@@ -4,8 +4,6 @@
  */
 
 import assert from 'node:assert/strict';
-import * as fs from 'fs';
-import * as path from 'path';
 import { test } from 'node:test';
 
 import { AssetIndex } from '../../Source/Common/AssetIndex';
@@ -17,14 +15,10 @@ import * as define from '../../Source/ShaderAssist/MaterialDefine';
 import { countEntries, MaterialIndex } from '../../Source/ShaderAssist/MaterialIndex';
 import { kOutsideTitle, MaterialReport, ReportRow, ReportSection } from '../../Source/ShaderAssist/MaterialReport';
 import { ShaderIndex } from '../../Source/ShaderAssist/ShaderIndex';
+import { kRepositoryRoot, readRepositoryFile } from '../Common/Repository';
 
 const { NameType } = define;
-const kRepositoryRoot = path.resolve(__dirname, '../../../../..');
 const kMaterialSourceFolder = 'Source/Engine/Rendering/Graphics/Material';
-
-function readRepositoryFile(filePath: string): string {
-    return fs.readFileSync(path.join(kRepositoryRoot, filePath), 'utf8');
-}
 
 /** @brief `{ 경로: XML 글 }` 로 색인을 만듭니다. `_base` 는 경로를 그대로 적습니다. */
 function makeIndex(mapText: Record<string, string>): MaterialIndex {
@@ -122,6 +116,10 @@ test('the define rules written here are the ones in the C++ source', () => {
 test('C++ macro names come from string literals, not from comments', () => {
     assert.deepEqual(findCodeMacros('// "SW_COMMENT"\nx( "SW_A=%#", "SW_B" );\ny = "SW_C_%#";\nz = "text SW_NO";\nw = "#define SW_D 1\\n";\nv = "SW_E_";\n'), [
         { name: 'SW_A', line: 2, bPrefix: false }, { name: 'SW_B', line: 2, bPrefix: false }, { name: 'SW_C_', line: 3, bPrefix: true }, { name: 'SW_D', line: 5, bPrefix: false }, { name: 'SW_E_', line: 6, bPrefix: true },
+    ]);
+    // 글자 리터럴의 따옴표는 글자열을 열지 않고, 여러 줄 원시 글자열의 `#define` 은 그 줄이다
+    assert.deepEqual(findCodeMacros('c == \'"\'; u = "SW_F";\nr = R"(\n#define SW_G 1\n)";\n'), [
+        { name: 'SW_F', line: 1, bPrefix: false }, { name: 'SW_G', line: 3, bPrefix: false },
     ]);
 });
 

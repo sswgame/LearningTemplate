@@ -8,7 +8,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { test, TestContext } from 'node:test';
 
-import { mapSetting, debugSessionEmitter, configurationEmitter, makeUri } from './VscodeStub';
+import { mapSetting, debugSessionEmitter, configurationEmitter, makeUri } from '../Common/VscodeStub';
 import { LaunchArgumentController } from '../../Source/LaunchArgs/LaunchArgumentController';
 import { ScanCache } from '../../Source/LaunchArgs/ScanCache';
 import { makeTempFolder } from '../Common/TempFolder';

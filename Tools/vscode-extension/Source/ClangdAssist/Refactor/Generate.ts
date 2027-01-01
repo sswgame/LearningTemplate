@@ -3,7 +3,7 @@ import { Conditionals, linesBefore } from '../Text/Blocks';
 import { eolOf, maskCode, Position } from '../../Common/CppText';
 import type { OffsetEdit } from '../Text/Edits';
 import { qualifyNested, templateHeads } from '../Text/Signature';
-import { classAt, ClassModel, Member, nestedTypeNames } from '../ClassModel';
+import { classAt, ClassModel, Member, memberStem, nestedTypeNames } from '../ClassModel';
 import { deepestBlock } from './Namespaces';
 import {
     contains, Document, DocumentSymbol, Edits, emptyResult, FeatureResult, functionSite, Host, isClassType, isFunctionType, isHeader, returnTypeSpan, Session, SymbolKind, symbolsAt,
@@ -75,10 +75,8 @@ function enclosingNamespaces(target: Document, container: string): { names: stri
     return { names: using && container.startsWith(`${using}::`) ? using.split('::') : [], insertAt: new Conditionals(target.text).body.end };
 }
 
-const stemOf = (name: string): string => name.replace(/^(?:m_|_)+|_+$/g, '');
-
 export function accessorText(member: Member, style: AccessorStyle, indent: string, eol: string, existing: ReadonlySet<string>): string {
-    const stem = stemOf(member.name).replace(/^b(?=[A-Z])/, '');
+    const stem = memberStem(member.name).replace(/^b(?=[A-Z])/, '');
     const title = stem.charAt(0).toUpperCase() + stem.slice(1);
     const nameWith = (prefix: string): string => (prefix === '' ? stem : prefix.endsWith('_') ? `${prefix}${stem}` : `${prefix}${title}`);
     const byReference = member.typeCategory === 'Record' || member.typeCategory === 'TemplateSpecialization';

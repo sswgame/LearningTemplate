@@ -17,12 +17,12 @@ import { CatalogScanner, GlobalVariable, parseSourceText, parseArgumentText, kGe
 import * as LaunchArgumentUtil from '../../Source/LaunchArgs/LaunchArgumentUtil';
 import * as ValueSource from '../../Source/LaunchArgs/ValueSource';
 import { kExtensionRoot } from '../../Source/Common/ExtensionRoot';
+import { kRepositoryRoot } from '../Common/Repository';
 import { makeTempFolder, writeFiles } from '../Common/TempFolder';
 
 const { EntryType } = LaunchArgumentUtil;
 const { ValueType } = CatalogProfile;
 
-const kRepositoryRoot = path.join(kExtensionRoot, '../..');
 const kSwProfilePath = path.join(kExtensionRoot, 'Profiles/SwEngine.json');
 
 const kFlagText = 'FLAG( USE_GL, "gl", false )\nFLAG( USE_VK, "vk", false )\n';

@@ -1,8 +1,6 @@
 // 확장 진입점: 기능 표(Features.ts)의 기능을 처음 쓸 때 읽고, 설정 `<앞말>.enabled` 대로 켜고 끈다.
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import * as vscode from 'vscode';
-import type { Feature, FeatureInfo } from './Common/Feature';
+import { Feature, FeatureInfo, hasRootFile } from './Common/Feature';
 import { kListFeature } from './Features';
 
 /** 기능 하나의 수명. 켜고 끄기가 겹쳐도 차례로 돈다. */
@@ -33,7 +31,7 @@ class FeatureHost {
     async loadIfNeeded(): Promise<void> {
         const { prefix, displayName, listLanguage, listRootFile } = this.info;
         const isNeeded = vscode.workspace.textDocuments.some(document => listLanguage.includes(document.languageId))
-            || (vscode.workspace.workspaceFolders ?? []).some(({ uri }) => uri.scheme === 'file' && listRootFile.some(file => existsSync(join(uri.fsPath, file))));
+            || (vscode.workspace.workspaceFolders ?? []).some(folder => hasRootFile(folder, listRootFile));
         if (this.loading !== null || !isNeeded || !this.isEnabled()) return;
         try {
             await this.get();
