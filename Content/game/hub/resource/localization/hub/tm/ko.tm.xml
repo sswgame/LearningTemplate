@@ -15,7 +15,10 @@
 		<entry source="...I only went back for my coat." text="...외투만 가지러 갔던 겁니다." />
 		<entry source="/" text="/" />
 		<entry source="1 관문: 뿔 화로지기" text="1 관문: 뿔 화로지기" />
+		<entry source="1B" text="1루" />
 		<entry source="2 관문: 쌍눈 용광로" text="2 관문: 쌍눈 용광로" />
+		<entry source="2B" text="2루" />
+		<entry source="3B" text="3루" />
 		<entry source=">" text=">" />
 		<entry source="A brass lantern found beside the well." text="우물 옆에서 발견한 황동 랜턴." />
 		<entry source="A brass lantern. The soot on its glass is fresh."
@@ -134,6 +137,7 @@
 		       text="달 아래 둘 다 쓰러졌습니다 - 결투는 무승부입니다" />
 		<entry source="Both sides are spent - the match is a draw"
 		       text="양쪽 전력이 함께 바닥났습니다 - 무승부" />
+		<entry source="Bottom" text="말" />
 		<entry source="Bounty Hunters" text="현상금 사냥꾼" />
 		<entry source="Bouquet" text="꽃다발" />
 		<entry source="Boxer" text="복서" />
@@ -183,6 +187,7 @@
 		<entry source="Censer Smoke" text="향로 연기" />
 		<entry source="Chain Slash" text="연속 베기" />
 		<entry source="Chair" text="의자" />
+		<entry source="Changeup" text="체인지업" />
 		<entry source="Channel request refused: {result}" text="채널 요청이 거절됐습니다: {result}" />
 		<entry source="Channel {number} {name}   {level}   experience {experience}%"
 		       text="채널 {number} {name}   {level}   경험치 {experience}%" />
@@ -265,6 +270,7 @@
 		<entry source="Crystal Cluster" text="수정 군락" />
 		<entry source="Cucumber" text="오이" />
 		<entry source="Cursed Blade" text="저주받은 검" />
+		<entry source="Curveball" text="커브" />
 		<entry source="CutA" text="컷 A" />
 		<entry source="CutB" text="컷 B" />
 		<entry source="Dark rooms" text="어두운 방" />
@@ -385,16 +391,19 @@
 		<entry source="Explored %" text="탐색 %" />
 		<entry source="Extended Magazine" text="확장 탄창" />
 		<entry source="Extra Hands" text="추가 선원" />
+		<entry source="Extra inning" text="연장 이닝" />
 		<entry source="Factory" text="군수공장" />
 		<entry source="Fair" text="무난함" />
 		<entry source="Fair Ribbon" text="장터 리본" />
 		<entry source="Fair-day film" text="장터 날의 필름" />
+		<entry source="Fairway wood" text="우드" />
 		<entry source="Fallen Star Knight" text="떨어진 별의 기사" />
 		<entry source="Far Toll" text="먼 울림" />
 		<entry source="Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)"
 		       text="빠르게 (J)   강하게 (K)   회피 (Shift)   표식 (Q)   쌍표식 (R)   오일 (1)   물약 (2)" />
 		<entry source="Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)   Brew (B)"
 		       text="빠르게 (J)   강하게 (K)   회피 (Shift)   표식 (Q)   쌍표식 (R)   오일 (1)   물약 (2)   만들기 (B)" />
+		<entry source="Fastball" text="직구" />
 		<entry source="Fatigues" text="전투복" />
 		<entry source="Fen Fang" text="늪 송곳니" />
 		<entry source="Fen Herb" text="늪 약초" />
@@ -537,6 +546,7 @@
 		       text="'저녁'이라는 말에 그의 손이 떨렸소. 공방에서 종을 찾겠소." />
 		<entry source="Hold it!" text="잠깐!" />
 		<entry source="Holding the Line" text="전선 사수" />
+		<entry source="Hole" text="홀" />
 		<entry source="Hollow Observatory" text="빈 천문대" />
 		<entry source="Hollow Stag" text="텅 빈 수사슴" />
 		<entry source="Honed Edge" text="벼린 날" />
@@ -581,8 +591,10 @@
 		<entry source="Ink Ribbon" text="잉크 리본" />
 		<entry source="Inline Skates" text="인라인스케이트" />
 		<entry source="Inner Sanctum" text="지성소" />
+		<entry source="Inning" text="이닝" />
 		<entry source="Intruder" text="침입자" />
 		<entry source="Invite the typed account name" text="입력한 계정 이름 초대하기" />
+		<entry source="Iron" text="아이언" />
 		<entry source="Iron Bar" text="철괴" />
 		<entry source="Iron Ingot" text="철 주괴" />
 		<entry source="Iron Lampshade" text="무쇠 등갓" />
@@ -814,15 +826,18 @@
 		<entry source="Orchard Preserve" text="과수원 절임" />
 		<entry source="Ordinary Cottage" text="보통 작은 집" />
 		<entry source="Outlaw" text="무법자" />
+		<entry source="Outs" text="아웃" />
 		<entry source="Over here!" text="이쪽이다!" />
 		<entry source="Overloaded" text="과적" />
 		<entry source="Overtime - next basket wins" text="연장전 - 다음 골을 넣는 팀이 이깁니다" />
+		<entry source="Overtime - next goal wins" text="연장 - 다음 골이 이긴다" />
 		<entry source="Padded Vest" text="누비 조끼" />
 		<entry source="Paid purchases" text="유료 구매" />
 		<entry source="Paid this month {paid} / {limit} KRW (left {left})"
 		       text="이번 달 결제 {paid} / {limit} 원(남은 금액 {left})" />
 		<entry source="Paid this month: unknown" text="이번 달 결제: 알 수 없음" />
 		<entry source="Paper Dart" text="종이 다트" />
+		<entry source="Par" text="파" />
 		<entry source="Parcel" text="소포" />
 		<entry source="Parcel {id} to {destination}   days {days}   due {fee}"
 		       text="소포 {id} 도착지 {destination}   남은 날 {days}   낼 돈 {fee}" />
@@ -876,6 +891,7 @@
 		<entry source="Purchase history" text="구매 내역" />
 		<entry source="Put {amount} into the stash" text="보관함에 {amount} 넣기" />
 		<entry source="Put {amount} {asset} into the guild storage" text="길드 창고에 {asset} {amount} 넣기" />
+		<entry source="Putter" text="퍼터" />
 		<entry source="Quarry Form" text="채석장 자세" />
 		<entry source="Quest {id}   {progress} / {target}" text="퀘스트 {id}   {progress} / {target}" />
 		<entry source="Quick Shield" text="빠른 방패" />
@@ -1058,6 +1074,7 @@
 		<entry source="Show my listings" text="내 등록 보기" />
 		<entry source="Shrine to Osiris" text="오시리스 사당" />
 		<entry source="Shuttered Playhouse" text="문 닫은 극장" />
+		<entry source="Side wind (m/s)" text="옆바람 (m/s)" />
 		<entry source="Siege Maul" text="공성 망치" />
 		<entry source="Siege Tank" text="공성 전차" />
 		<entry source="Sign power" text="표식 위력" />
@@ -1071,6 +1088,7 @@
 		<entry source="Skill points" text="스킬 점수" />
 		<entry source="Sky Drop" text="스카이 드롭" />
 		<entry source="Slick Back" text="올백 머리" />
+		<entry source="Slider" text="슬라이더" />
 		<entry source="Slime" text="슬라임" />
 		<entry source="Sluice Chamber" text="수문실" />
 		<entry source="Small Ale" text="약한 맥주" />
@@ -1149,6 +1167,8 @@
 		<entry source="Stranger" text="낯선 사이" />
 		<entry source="Strawberry" text="딸기" />
 		<entry source="Strike" text="타격" />
+		<entry source="Strikes" text="스트라이크" />
+		<entry source="Strokes" text="이 홀의 타수" />
 		<entry source="Strong Arm" text="억센 팔" />
 		<entry source="Strong language" text="거친 언어" />
 		<entry source="Stubborn Blade" text="고집 센 칼날" />
@@ -1174,6 +1194,7 @@
 		<entry source="Tail Club" text="꼬리 몽둥이" />
 		<entry source="Tail the ledger man - not too close, not too far"
 		       text="장부꾼을 미행합니다 - 너무 붙지도 떨어지지도 않게" />
+		<entry source="Tail wind (m/s)" text="뒷바람 (m/s)" />
 		<entry source="Take (tab {tab}): {item} x {count}" text="꺼내기 (탭 {tab}): {item} x {count}" />
 		<entry source="Take back {item} x{amount}   {price} {currency}" text="회수 {item} x{amount}   {price} {currency}" />
 		<entry source="Take delivery job" text="배달 일 받기" />
@@ -1226,6 +1247,7 @@
 		       text="폭풍 뒤로 여울이 사라졌습니다. 방앗간을 지나는 먼 길로 가서 종소리를 기다리세요." />
 		<entry source="The front holds - the colossus is down"
 		       text="전선을 지켰습니다 - 거상이 쓰러졌습니다" />
+		<entry source="The game is a draw" text="비겼다" />
 		<entry source="The ghosts won" text="유령에게 졌습니다" />
 		<entry source="The great bell has no clapper." text="큰 종에는 추가 없다." />
 		<entry source="The harbor loves this place" text="항구가 이 식당을 사랑합니다" />
@@ -1244,6 +1266,7 @@
 		       text="달이 등을 돌렸습니다 - 결투에서 졌습니다" />
 		<entry source="The oil on the cloth and the print on the rope belong to the same hand."
 		       text="천의 기름과 밧줄의 지문은 같은 손의 것이다." />
+		<entry source="The other player wins the round" text="상대가 이겼다" />
 		<entry source="The other team wins the game" text="상대 팀이 이겼습니다" />
 		<entry source="The party has fainted" text="파티가 모두 쓰러졌습니다" />
 		<entry source="The party has fallen" text="일행이 쓰러졌습니다" />
@@ -1258,6 +1281,8 @@
 		<entry source="The room request was refused" text="방 요청이 거절됐습니다" />
 		<entry source="The rope is cut clean, and a print is left on the hemp."
 		       text="밧줄이 깔끔하게 잘렸고, 삼실에 지문이 남아 있다." />
+		<entry source="The round is drawn" text="비겼다" />
+		<entry source="The runner will steal" text="주자가 도루한다" />
 		<entry source="The shared island does not fit this map" text="공유된 섬이 이 지도와 맞지 않습니다" />
 		<entry source="The shop window was still lit when I passed at eleven."
 		       text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다." />
@@ -1285,10 +1310,12 @@
 		<entry source="Thunder" text="번개" />
 		<entry source="Thunder Loop" text="천둥 루프" />
 		<entry source="Time left" text="남은 시간" />
+		<entry source="To the pin (m)" text="핀까지 (m)" />
 		<entry source="Toll Box" text="통행료 함" />
 		<entry source="Tomato" text="토마토" />
 		<entry source="Too close - he will notice you" text="너무 가깝습니다 - 눈치챕니다" />
 		<entry source="Too far - you are losing him" text="너무 멉니다 - 놓치고 있습니다" />
+		<entry source="Top" text="초" />
 		<entry source="Torch" text="횃불" />
 		<entry source="Tough Hide" text="질긴 가죽" />
 		<entry source="Town square" text="광장" />
@@ -1385,6 +1412,7 @@
 		<entry source="We need more time." text="시간이 더 필요합니다." />
 		<entry source="Wear gear (Q)" text="장비 끼기 (Q)" />
 		<entry source="Wedding Ring" text="결혼반지" />
+		<entry source="Wedge" text="웨지" />
 		<entry source="Weighty Strike" text="묵직한 타격" />
 		<entry source="Welcome to Dry Gulch." text="드라이 걸치에 온 것을 환영하네." />
 		<entry source="Welcome to Pixel Town, traveller." text="픽셀 마을에 온 것을 환영하네, 여행자여." />
@@ -1446,6 +1474,7 @@
 		<entry source="You win the battle!" text="전투에서 이겼다!" />
 		<entry source="You win the contest!" text="대회에서 우승했습니다!" />
 		<entry source="You win the party!" text="우승했다!" />
+		<entry source="You win the round!" text="이겼다!" />
 		<entry source="Your block" text="내 방어" />
 		<entry source="Your health" text="내 체력" />
 		<entry source="Your home is lost" text="본진을 잃었다" />

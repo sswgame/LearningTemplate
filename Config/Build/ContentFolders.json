@@ -139,12 +139,9 @@
         },
         "_topics": [ "avatar", "cutscene", "effects", "gameplay", "interface", "lighting", "motion", "outdoor", "rendering", "simulation", "surface", "world" ],
         "_gameFolders": {
-            "baseball": "야구 3이닝 맵 묶음 — 아직 미니게임 정의가 없다. 스포츠 통합이 hub.minigames.xml 에 baseball 줄을 넣을 때 이 줄을 지운다",
-            "golf": "골프 묶음 — 미니게임 정의(hub.minigames.xml)에 오르면 지운다",
             "city": "거리의 인구(보행자 · 통행 차) — 도시 시연과 항구 심부름꾼이 함께 쓴다",
             "ground": "여러 미니게임이 쓰는 바닥 머티리얼",
             "poly_pizza": "원본 배포처의 모델 묶음 — 미니게임 스무 개 남짓이 쓴다",
-            "soccer": "축구 5대5 맵 묶음 — 아직 미니게임 정의가 없다. 스포츠 통합이 hub.minigames.xml 에 soccer 줄을 넣을 때 이 줄을 지운다",
             "sprite_fusion": "원본 배포처의 효과 묶음 — 여러 미니게임이 쓴다",
             "wild_west": "서부 맵 묶음 — 미니게임 정의 없이 맵으로 바로 연다"
         },

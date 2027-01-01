@@ -14,6 +14,24 @@ msgctxt "...I only went back for my coat."
 msgid "...I only went back for my coat."
 msgstr "...외투만 가지러 갔던 겁니다."
 
+#. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "1B"
+msgid "1B"
+msgstr "1루"
+
+#. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "2B"
+msgid "2B"
+msgstr "2루"
+
+#. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "3B"
+msgid "3B"
+msgstr "3루"
+
 #. Context: Dialogue evidence description
 #: game/dialogue/court/trial.dialogue.xml
 msgctxt "A brass lantern found beside the well."
@@ -312,6 +330,7 @@ msgstr "풍선 경기장"
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
+#: game/ui/baseball/hud.ui.xml
 msgctxt "Balls"
 msgid "Balls"
 msgstr "볼"
@@ -603,6 +622,12 @@ msgctxt "Both sides are spent - the match is a draw"
 msgid "Both sides are spent - the match is a draw"
 msgstr "양쪽 전력이 함께 바닥났습니다 - 무승부"
 
+#. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "Bottom"
+msgid "Bottom"
+msgstr "말"
+
 #. Context: Western name
 #: game/definitions/wild_west/wild_west.western.xml
 msgctxt "Bounty Hunters"
@@ -847,6 +872,12 @@ msgstr "연속 베기"
 msgctxt "Chair"
 msgid "Chair"
 msgstr "의자"
+
+#. Context: Pitch name
+#: game/definitions/baseball/baseball.baseball.xml
+msgctxt "Changeup"
+msgid "Changeup"
+msgstr "체인지업"
 
 #. Context: Raid name
 #: game/definitions/boss_raid/ember_keep.raid.xml
@@ -1390,6 +1421,12 @@ msgstr "오이"
 msgctxt "Cursed Blade"
 msgid "Cursed Blade"
 msgstr "저주받은 검"
+
+#. Context: Pitch name
+#: game/definitions/baseball/baseball.baseball.xml
+msgctxt "Curveball"
+msgid "Curveball"
+msgstr "커브"
 
 #. Context: TextWidget._text
 #: game/ui/ghost_hunt/hud.ui.xml
@@ -2071,6 +2108,12 @@ msgctxt "Extra Hands"
 msgid "Extra Hands"
 msgstr "추가 선원"
 
+#. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "Extra inning"
+msgid "Extra inning"
+msgstr "연장 이닝"
+
 #. Context: RTS unit name
 #: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
 msgctxt "Factory"
@@ -2095,6 +2138,12 @@ msgctxt "Fair-day film"
 msgid "Fair-day film"
 msgstr "장터 날의 필름"
 
+#. Context: Golf club name
+#: game/definitions/golf/golf.golf.xml
+msgctxt "Fairway wood"
+msgid "Fairway wood"
+msgstr "우드"
+
 #. Context: JRPG name
 #: game/definitions/star_road/star_road.jrpg.xml
 msgctxt "Fallen Star Knight"
@@ -2112,6 +2161,12 @@ msgstr "먼 울림"
 msgctxt "Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)   Brew (B)"
 msgid "Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)   Brew (B)"
 msgstr "빠르게 (J)   강하게 (K)   회피 (Shift)   표식 (Q)   쌍표식 (R)   오일 (1)   물약 (2)   만들기 (B)"
+
+#. Context: Pitch name
+#: game/definitions/baseball/baseball.baseball.xml
+msgctxt "Fastball"
+msgid "Fastball"
+msgstr "직구"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2924,6 +2979,12 @@ msgctxt "Holding the Line"
 msgid "Holding the Line"
 msgstr "전선 사수"
 
+#. Context: TextWidget._text
+#: game/ui/golf/hud.ui.xml
+msgctxt "Hole"
+msgid "Hole"
+msgstr "홀"
+
 #. Context: JRPGPlaceDef._name
 #: game/maps/star_road/pilgrimage.scene.xml
 msgctxt "Hollow Observatory"
@@ -3702,11 +3763,23 @@ msgctxt "Inner Sanctum"
 msgid "Inner Sanctum"
 msgstr "지성소"
 
+#. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "Inning"
+msgid "Inning"
+msgstr "이닝"
+
 #. Context: Ruin trial name
 #: game/definitions/ruin_trial/keep.ruintrial.xml
 msgctxt "Intruder"
 msgid "Intruder"
 msgstr "침입자"
+
+#. Context: Golf club name
+#: game/definitions/golf/golf.golf.xml
+msgctxt "Iron"
+msgid "Iron"
+msgstr "아이언"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -4840,6 +4913,12 @@ msgctxt "Outlaw"
 msgid "Outlaw"
 msgstr "무법자"
 
+#. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "Outs"
+msgid "Outs"
+msgstr "아웃"
+
 #. Context: Bark line
 #: game/definitions/velmora/velmora.barks.xml
 msgctxt "Over here!"
@@ -4858,6 +4937,12 @@ msgctxt "Overtime - next basket wins"
 msgid "Overtime - next basket wins"
 msgstr "연장전 - 다음 골을 넣는 팀이 이깁니다"
 
+#. Context: TextWidget._text
+#: game/ui/soccer/hud.ui.xml
+msgctxt "Overtime - next goal wins"
+msgid "Overtime - next goal wins"
+msgstr "연장 - 다음 골이 이긴다"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Padded Vest"
@@ -4875,6 +4960,12 @@ msgstr "유료 구매"
 msgctxt "Paper Dart"
 msgid "Paper Dart"
 msgstr "종이 다트"
+
+#. Context: TextWidget._text
+#: game/ui/golf/hud.ui.xml
+msgctxt "Par"
+msgid "Par"
+msgstr "파"
 
 #. Context: Item name
 #: game/definitions/scrap_run/scrap_run.items.xml
@@ -5127,6 +5218,12 @@ msgstr "펌프 산탄총"
 msgctxt "Pumpkin"
 msgid "Pumpkin"
 msgstr "호박"
+
+#. Context: Golf club name
+#: game/definitions/golf/golf.golf.xml
+msgctxt "Putter"
+msgid "Putter"
+msgstr "퍼터"
 
 #. Context: Style name
 #: game/definitions/moon_duel/moon_duel.fighters.xml
@@ -5967,6 +6064,12 @@ msgctxt "Shuttered Playhouse"
 msgid "Shuttered Playhouse"
 msgstr "문 닫은 극장"
 
+#. Context: TextWidget._text
+#: game/ui/golf/hud.ui.xml
+msgctxt "Side wind (m/s)"
+msgid "Side wind (m/s)"
+msgstr "옆바람 (m/s)"
+
 #. Context: SRPG name
 #: game/definitions/iron_front/iron_front.srpg.xml
 msgctxt "Siege Maul"
@@ -6039,6 +6142,12 @@ msgstr "스카이 드롭"
 msgctxt "Slick Back"
 msgid "Slick Back"
 msgstr "올백 머리"
+
+#. Context: Pitch name
+#: game/definitions/baseball/baseball.baseball.xml
+msgctxt "Slider"
+msgid "Slider"
+msgstr "슬라이더"
 
 #. Context: Card battle name
 #: game/definitions/card_game/card_game.deckbattle.xml
@@ -6493,6 +6602,18 @@ msgctxt "Strike"
 msgid "Strike"
 msgstr "타격"
 
+#. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "Strikes"
+msgid "Strikes"
+msgstr "스트라이크"
+
+#. Context: TextWidget._text
+#: game/ui/golf/hud.ui.xml
+msgctxt "Strokes"
+msgid "Strokes"
+msgstr "이 홀의 타수"
+
 #. Context: Upgrade name
 #: game/definitions/belfry_run/belfry_run.runupgrades.xml
 msgctxt "Strong Arm"
@@ -6674,6 +6795,12 @@ msgstr "꼬리 몽둥이"
 msgctxt "Tail the ledger man - not too close, not too far"
 msgid "Tail the ledger man - not too close, not too far"
 msgstr "장부꾼을 미행합니다 - 너무 붙지도 떨어지지도 않게"
+
+#. Context: TextWidget._text
+#: game/ui/golf/hud.ui.xml
+msgctxt "Tail wind (m/s)"
+msgid "Tail wind (m/s)"
+msgstr "뒷바람 (m/s)"
 
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
@@ -6894,6 +7021,12 @@ msgid "The front holds - the colossus is down"
 msgstr "전선을 지켰습니다 - 거상이 쓰러졌습니다"
 
 #. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "The game is a draw"
+msgid "The game is a draw"
+msgstr "비겼다"
+
+#. Context: TextWidget._text
 #: game/ui/ghost_hunt/hud.ui.xml
 msgctxt "The ghosts won"
 msgid "The ghosts won"
@@ -6978,7 +7111,15 @@ msgid "The oil on the cloth and the print on the rope belong to the same hand."
 msgstr "천의 기름과 밧줄의 지문은 같은 손의 것이다."
 
 #. Context: TextWidget._text
+#: game/ui/golf/hud.ui.xml
+msgctxt "The other player wins the round"
+msgid "The other player wins the round"
+msgstr "상대가 이겼다"
+
+#. Context: TextWidget._text
 #: game/ui/basketball/hud.ui.xml
+#: game/ui/baseball/hud.ui.xml
+#: game/ui/soccer/hud.ui.xml
 msgctxt "The other team wins the game"
 msgid "The other team wins the game"
 msgstr "상대 팀이 이겼습니다"
@@ -7030,6 +7171,18 @@ msgstr "시약이 빛나지 않는다. 자국은 피가 아니라 붉은 시계 
 msgctxt "The rope is cut clean, and a print is left on the hemp."
 msgid "The rope is cut clean, and a print is left on the hemp."
 msgstr "밧줄이 깔끔하게 잘렸고, 삼실에 지문이 남아 있다."
+
+#. Context: TextWidget._text
+#: game/ui/golf/hud.ui.xml
+msgctxt "The round is drawn"
+msgid "The round is drawn"
+msgstr "비겼다"
+
+#. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "The runner will steal"
+msgid "The runner will steal"
+msgstr "주자가 도루한다"
 
 #. Context: Dialogue line
 #: game/dialogue/court/trial.dialogue.xml
@@ -7156,9 +7309,17 @@ msgstr "천둥 루프"
 #: game/ui/fishing_match/hud.ui.xml
 #: game/ui/harbor_runner/hud.ui.xml
 #: game/ui/party_arena/hud.ui.xml
+#: game/ui/soccer/hud.ui.xml
+#: game/ui/golf/hud.ui.xml
 msgctxt "Time left"
 msgid "Time left"
 msgstr "남은 시간"
+
+#. Context: TextWidget._text
+#: game/ui/golf/hud.ui.xml
+msgctxt "To the pin (m)"
+msgid "To the pin (m)"
+msgstr "핀까지 (m)"
 
 #. Context: Upgrade name
 #: game/definitions/belfry_run/belfry_run.runupgrades.xml
@@ -7183,6 +7344,12 @@ msgstr "너무 가깝습니다 - 눈치챕니다"
 msgctxt "Too far - you are losing him"
 msgid "Too far - you are losing him"
 msgstr "너무 멉니다 - 놓치고 있습니다"
+
+#. Context: TextWidget._text
+#: game/ui/baseball/hud.ui.xml
+msgctxt "Top"
+msgid "Top"
+msgstr "초"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
@@ -7610,6 +7777,12 @@ msgctxt "Wedding Ring"
 msgid "Wedding Ring"
 msgstr "결혼반지"
 
+#. Context: Golf club name
+#: game/definitions/golf/golf.golf.xml
+msgctxt "Wedge"
+msgid "Wedge"
+msgstr "웨지"
+
 #. Context: Skill name
 #: game/definitions/boss_raid/ember_keep.skilltrees.xml
 msgctxt "Weighty Strike"
@@ -7902,6 +8075,12 @@ msgid "You win the party!"
 msgstr "우승했다!"
 
 #. Context: TextWidget._text
+#: game/ui/golf/hud.ui.xml
+msgctxt "You win the round!"
+msgid "You win the round!"
+msgstr "이겼다!"
+
+#. Context: TextWidget._text
 #: game/ui/card_game/hud.ui.xml
 msgctxt "Your block"
 msgid "Your block"
@@ -7933,6 +8112,8 @@ msgstr "분대가 탈락했습니다"
 
 #. Context: TextWidget._text
 #: game/ui/basketball/hud.ui.xml
+#: game/ui/baseball/hud.ui.xml
+#: game/ui/soccer/hud.ui.xml
 msgctxt "Your team wins the game!"
 msgid "Your team wins the game!"
 msgstr "우리 팀이 이겼습니다!"
