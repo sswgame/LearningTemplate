@@ -614,7 +614,9 @@ namespace sw::editor
 
     optional<AbsolutePath> EditorAssetFileCommands::findOperationPath( string_view assetID )
     {
-        return editor::EditorSubsystem::getSubsystem<AssetPaths>().findLooseFile( assetID ).transform( &EditorAssetWriteKey::toWritablePath );
+        // 옮기기 · 지우기의 대상은 기본 파일이다. 찾은 경로는 플랫폼 전용 파일일 수 있어 있는지만 묻는다.
+        const bool bExists = editor::EditorSubsystem::getSubsystem<AssetPaths>().findLooseFile( assetID ).has_value();
+        return bExists ? makeOperationPath( assetID ) : nullopt;
     }
 
     optional<AbsolutePath> EditorAssetFileCommands::makeOperationPath( string_view assetID )

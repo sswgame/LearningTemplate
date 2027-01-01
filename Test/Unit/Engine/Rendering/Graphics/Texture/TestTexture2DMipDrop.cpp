@@ -35,4 +35,15 @@ SW_TEST_CASE( Texture2DMipDropTest, KeepsSmallSingleMipAndUnalignedTextures )
     SW_EXPECT_EQUAL( uint32( 1 ), sw::Texture2DTestAccess::computeMipDrop( sw::RHIFormat::BC1_UNORM, 296, 296, 9, 3 )._mipCount );
 }
 
+/**
+ * @brief [Texture2DMipDropTest] 6x6 블록(ASTC)은 2 의 거듭제곱 크기에서도 위쪽 밉을 버린다
+ * @details 1024 → 512 → 256 은 6 의 배수가 아니다. 건너뛸 바이트는 블록 올림 수(171² · 86²) × 16 이다.
+ */
+SW_TEST_CASE( Texture2DMipDropTest, DropsMipsOfSixBySixBlocks )
+{
+    const sw::Texture2DMipDrop drop = sw::Texture2DTestAccess::computeMipDrop( sw::RHIFormat::ASTC_6x6_UNORM, 1024, 1024, 11, 2 );
+    SW_EXPECT_EQUAL( uint32( 2 ), drop._mipCount );
+    SW_EXPECT_EQUAL( uint64( ( 171 * 171 + 86 * 86 ) * 16 ), drop._skippedBytes );
+}
+
 SW_TEST_FILE_END()

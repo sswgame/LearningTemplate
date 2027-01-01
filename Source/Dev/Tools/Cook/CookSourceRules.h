@@ -23,7 +23,7 @@ namespace sw
     public:
         /** @brief 콘텐츠 루트 기준 에셋 id(구분자 `/`)입니다. */
         [[nodiscard]] const string& getAssetID() const { return _assetID; }
-        /** @brief 디스크 경로입니다. */
+        /** @brief 읽을 파일의 디스크 경로입니다. 대상 플랫폼(`AssetPaths::getTargetPlatform`)의 전용 파일이 있으면 기본 파일 대신 그것이다. */
         [[nodiscard]] const AbsolutePath& getPath() const { return _path; }
 
     private:

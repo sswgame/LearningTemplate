@@ -114,7 +114,7 @@ SW_TEST_CASE( TexturePreviewViewModelTest, DecodedMipsGiveBackTheSourceColors )
     astc._bytes.resize( 16 );
     astc._width      = 4;
     astc._height     = 4;
-    astc._dxgiFormat = DDSFormat::kDXGIFormatASTC4x4Unorm;
+    astc._dxgiFormat = 134; // DXGI ASTC_4X4_UNORM
     DecodedTextureMip decoded;
     SW_EXPECT_FALSE( DecodedTextureMip::decode( astc, 0, decoded ) );
 }

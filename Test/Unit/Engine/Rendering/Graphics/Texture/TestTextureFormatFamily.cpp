@@ -129,6 +129,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, PlatformPicksExactlyOneTarget )
     SW_EXPECT_LOG( "TextureFormats.PlatformTarget" );
     TextureFormatSettings settings = TextureFormatSelectionTestUtil::makeSettings();
     SW_EXPECT_EQUAL( string( "Web" ), TextureFormatFamilyTestAccess::findPlatformTarget( settings, "Web" ) );
+    SW_EXPECT_EQUAL( string( "Web" ), TextureFormatFamilyTestAccess::findPlatformTarget( settings, "web" ) ); // `--cook-platform` 은 소문자다
     SW_EXPECT_TRUE( TextureFormatFamilyTestAccess::findPlatformTarget( settings, "Android" ).empty() );
 
     TextureFormatTargetSettings& other = settings._mapTarget["Other"];
@@ -150,6 +151,63 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookFamiliesAreTheUnionOfSuffixedFamil
     SW_REQUIRE_TRUE( TextureFormatFamilyTestAccess::tryResolveCookFamilies( settings, listFamily ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), listFamily.size() );
     SW_EXPECT_EQUAL( string( ".astc" ), listFamily[0]._suffix );
+}
+
+/**
+ * @brief [TextureFormatSelectionTest] BC 를 적지 않은 대상의 팩은 원본 이름을 첫 묶음 변형으로 채우고 대상 밖 변형을 뺀다. BC 를 적는 대상(데스크톱 · 웹)의 팩은 그대로다
+ */
+SW_TEST_CASE( TextureFormatSelectionTest, PlatformPackKeepsOnlyTargetTextures )
+{
+    SW_EXPECT_LOG( "TextureFormats.PlatformTarget" );
+    TextureFormatSettings settings = TextureFormatSelectionTestUtil::makeSettings();
+    settings._mapFamily["ETC2"]    = settings._mapFamily["ASTC"];
+    TextureFormatTargetSettings& android = settings._mapTarget["Android"];
+    android._listPlatform                = { "Android" };
+    android._listFamily                  = { "ASTC", "ETC2" };
+    // a 는 두 변형이 다 있고, b 는 변형이 없고, c 는 ETC2 변형이 없다.
+    const unordered_set<string> uniqueAssetID{ "t/a.dds", "t/a.astc.dds", "t/a.etc2.dds", "t/b.dds", "t/c.dds", "t/c.astc.dds", "t/d.mesh" };
+
+    TexturePackPlan plan;
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "android", uniqueAssetID, {}, plan ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), plan._mapSlotSuffix.size() );
+    SW_EXPECT_EQUAL( string( ".astc" ), plan._mapSlotSuffix["t/a.dds"] );
+    SW_EXPECT_TRUE( plan._listDropped == vector<string>{ "t/a.astc.dds" } );
+
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "web", uniqueAssetID, {}, plan ) );
+    SW_EXPECT_TRUE( plan._mapSlotSuffix.empty() && plan._listDropped.empty() );
+
+    android._listFamily = { "ETC2" };
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "android", uniqueAssetID, {}, plan ) );
+    SW_EXPECT_EQUAL( string( ".etc2" ), plan._mapSlotSuffix["t/a.dds"] );
+    SW_EXPECT_TRUE( plan._listDropped == ( vector<string>{ "t/a.astc.dds", "t/a.etc2.dds", "t/c.astc.dds" } ) );
+
+    SW_EXPECT_FALSE( TextureFormatFamily::tryPlanPlatformPack( settings, "console", uniqueAssetID, {}, plan ) );
+}
+
+/**
+ * @brief [TextureFormatSelectionTest] 플랫폼 전용 파일이 덮은 원본은 변형으로 채우지 않고, 기본 파일에서 구운 변형은 BC 를 적는 대상에서도 뺀다. 변형을 덮는 전용 파일은 오류다
+ */
+SW_TEST_CASE( TextureFormatSelectionTest, PlatformFileReplacesItsVariants )
+{
+    SW_EXPECT_LOG( "TextureFormats.PlatformFileIsVariant" );
+    TextureFormatSettings        settings = TextureFormatSelectionTestUtil::makeSettings();
+    TextureFormatTargetSettings& android  = settings._mapTarget["Android"];
+    android._listPlatform                 = { "Android" };
+    android._listFamily                   = { "ASTC" };
+    const unordered_set<string> uniqueAssetID{ "t/a.dds", "t/a.astc.dds", "t/b.dds", "t/b.astc.dds" };
+    const unordered_set<string> uniquePlatformFile{ "t/a.dds", "t/d.mesh" };
+
+    TexturePackPlan plan;
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "android", uniqueAssetID, uniquePlatformFile, plan ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), plan._mapSlotSuffix.size() );
+    SW_EXPECT_EQUAL( string( ".astc" ), plan._mapSlotSuffix["t/b.dds"] );
+    SW_EXPECT_TRUE( plan._listDropped == ( vector<string>{ "t/a.astc.dds", "t/b.astc.dds" } ) );
+
+    SW_REQUIRE_TRUE( TextureFormatFamily::tryPlanPlatformPack( settings, "web", uniqueAssetID, uniquePlatformFile, plan ) );
+    SW_EXPECT_TRUE( plan._mapSlotSuffix.empty() );
+    SW_EXPECT_TRUE( plan._listDropped == vector<string>{ "t/a.astc.dds" } );
+
+    SW_EXPECT_FALSE( TextureFormatFamily::tryPlanPlatformPack( settings, "android", uniqueAssetID, { "t/b.astc.dds" }, plan ) );
 }
 
 /**
@@ -245,7 +303,9 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookedVariantDDSRoundTrips )
     const vector<uint8> payload( size_t{ 4 + 1 + 1 + 1 } * 16, 0x5A ); // 8x8 · 4x4 · 2x2 · 1x1 = 블록 4 + 1 + 1 + 1
     const AbsolutePath  root = test::TestRunner::makeScratchPath( "TextureVariantDDS" );
     const AbsolutePath  path = root.join( "a.astc.dds" );
-    SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( path, payload, kWidth, kHeight, 4, DDSFormat::kDXGIFormatASTC4x4Unorm ) );
+    const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( RHIFormat::ASTC_4x4_UNORM );
+    SW_REQUIRE_TRUE( dxgiFormat.has_value() );
+    SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( path, payload, kWidth, kHeight, 4, *dxgiFormat ) );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
 
@@ -254,9 +314,10 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookedVariantDDSRoundTrips )
     SW_EXPECT_EQUAL( 4u, image._mipCount );
     SW_EXPECT_TRUE( image._bCompressed != SW_FALSE );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIFormatETC2RGBA8 ) == RHIFormat::ETC2_RGBA8_UNORM );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIFormatR11EAC ) == RHIFormat::EAC_R11_UNORM );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIFormatRG11EAC ) == RHIFormat::EAC_RG11_UNORM );
+    // 엔진이 정한 ETC2 · EAC 번호는 쿠킹한 파일에 남아 있다 — 값을 글자로 고정한다
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( 1001 ) == RHIFormat::ETC2_RGBA8_UNORM );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( 1002 ) == RHIFormat::EAC_R11_UNORM );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( 1003 ) == RHIFormat::EAC_RG11_UNORM );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 

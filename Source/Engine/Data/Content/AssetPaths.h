@@ -5,6 +5,7 @@
  *   - 디스크 자리는 `Content/<도메인 폴더>/<종류 폴더>/<나머지>` 하나입니다. 표는 `Config/Build/ContentFolders.json`(생성 헤더 `ContentRoots.gen.h`, 파이썬 `Scripts/common/content_layout.py`)입니다.
  *     - `<도메인>/x` 는 `Content/<도메인>/resource/x`, `dev/<도메인>/x` 는 `Content/<도메인>/dev/x`, `raw/<도메인>/x` 는 `Content/<도메인>/raw/x`, `raw/dev/<도메인>/x` 는 `Content/<도메인>/raw/dev/x`
  *     - `game/x` 는 고른 게임의 `Content/game/<게임>/resource/x`(언리얼 `/Game/` 처럼 id 에 게임 이름이 없다), `dlc/<이름>/x` 는 `Content/game/<게임>/dlc/<이름>/resource/x`
+ *     - 플랫폼 전용 파일은 `Content/<도메인 폴더>/platform/<소문자 플랫폼>/<종류 폴더>/<나머지>` 이고 기본 파일과 id 가 같다. 그 플랫폼의 실행과 팩만 기본 파일 대신 읽는다(언리얼 `Platforms/<플랫폼>/Content`)
  *   - `Content/` 는 표시와 감시용 최상위일 뿐, findLooseFile 의 검색 루트가 아닙니다.
  *   - 검색 루트는 설정 목록(`EngineConfig._assetSearch._listAssetSearchPriority`)의 도메인 폴더이고, 파일은 항상 이들 아래에 있습니다.
  *   - 키(소문자 정규형)는 두 종류입니다.
@@ -87,6 +88,13 @@ namespace sw
             string_view _relative{}; ///< 도메인 아래(`maps/hub/a.scene.xml`). `_domain` 이 비면 id 전체
         };
 
+        /** @brief 플랫폼 전용 파일 하나입니다(`collectPlatformFiles`). */
+        struct PlatformFile
+        {
+            string       _assetID{}; ///< 덮는 에셋 id(기본 파일과 같다)
+            AbsolutePath _path{};    ///< 전용 파일의 디스크 경로
+        };
+
         /**
          * @brief 역할 @p role 의 도메인 이름(소문자, 마디는 `/` 로 잇는다)입니다. 도메인 이름을 코드에 적지 않고 이것으로만 얻는다(`AssetDomainRole`).
          * @details 작업 도메인(Scratch)은 시나리오 사본 · 편집기 테스트 · 머티리얼 미리보기가 쓰고 버리는 자리이고, 디스크 자리는 콘텐츠 트리 밖 실행 뿌리 아래다
@@ -165,6 +173,16 @@ namespace sw
          */
         [[nodiscard]] static AbsolutePath joinContentPath( const AbsolutePath& contentRoot, string_view assetID );
         /**
+         * @brief 플랫폼 @p platformID(소문자)가 에셋 id @p assetID 로 읽는 파일의 디스크 자리입니다. 그 플랫폼의 전용 파일이 있으면 그것, 아니면 `joinContentPath` 의 답입니다.
+         * @details 내용을 읽는 쿠킹 코드가 `joinContentPath` 대신 쓴다. 기본 파일이 없는 전용 파일은 덮지 않는다(쿠킹 오류는 `collectPlatformFiles` 가 낸다).
+         */
+        [[nodiscard]] static AbsolutePath findPlatformContentPath( const AbsolutePath& contentRoot, string_view platformID, string_view assetID );
+        /**
+         * @brief 도메인 @p domain 에 있는 플랫폼 @p platformID(소문자)의 전용 파일을 모읍니다(먼저 비운다). 플랫폼 폴더가 없으면 빈 목록이고 true 입니다.
+         * @return 목록을 끝까지 못 읽었거나 기본 파일이 없는 전용 파일이 있으면 그것마다 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] static bool collectPlatformFiles( const AbsolutePath& contentRoot, string_view platformID, string_view domain, vector<PlatformFile>& outListFile );
+        /**
          * @brief `joinContentPath` 의 짝입니다. 에셋 id @p assetID 의 디스크 자리 @p diskPath 에서 콘텐츠 루트를 되찾는다(글로만 — 디스크를 보지 않는다).
          * @details 자리의 끝은 `<도메인 폴더>/<종류 폴더>/<도메인 아래 부분>` 이라 그만큼 뗀다. 작업 도메인 id 는 콘텐츠 루트와 상관없이 풀리므로(`getScratchFolderPath`) 자리에서 id 를 뗀 앞부분이다.
          *          콘텐츠 도메인이 아닌 id 이거나 자리가 그 꼴로 끝나지 않을 만큼 짧으면 없음입니다.
@@ -200,6 +218,7 @@ namespace sw
          * @return 있으면 디스크 경로, 없으면 빈 값입니다. 런타임 에셋 읽기 · 나열은 이 결과가 아니라 팩까지 보는 `AssetIO` 를 씁니다.
          *         없는 파일의 자리(만들 곳)는 `toDiskPath` 다.
          * @note 소문자 키로 먼저 찾고, 못 찾으면 원래 표기로 한 번 더 찾습니다(대소문자를 가리는 파일시스템). 쿠킹 세션이 열려 있으면 쿠킹 폴더를 먼저 봅니다(`openCookSession`).
+         *       대상 플랫폼(`setTargetPlatform`)의 전용 파일이 있으면 기본 파일 대신 그것입니다.
          */
         [[nodiscard]] optional<DiskPath> findLooseFile( string_view assetID ) const;
 
@@ -214,7 +233,7 @@ namespace sw
          * @brief 에셋 id 를 디스크 경로로 풉니다(`toAssetID` 의 짝). 낱개 파일 · 폴더의 자리를 정하는 입구 하나다. 결과는 읽기 경로이고 쓰는 자리는 문을 지난다(에디터 `AssetWriter`, 나머지는 `AssetWriteKey` 의 친구).
          *        에디터 · 쿠커 · 도구가 디스크 자리를 알 때 쓴다. 런타임 내용 읽기는 팩까지 보는 `AssetIO` 다.
          * @param assetID 전역 id(`engine/…` · `dev/game/…` · 붙인 디스크 도메인)는 그 도메인 루트 아래(파일이 아직 없어도),
-         *        상대 키는 검색 순서로 이긴 있는 파일이다(읽은 그 파일에 쓴다).
+         *        상대 키는 검색 순서로 이긴 있는 파일이다. 늘 기본 파일의 자리이고 플랫폼 전용 파일의 경로는 주지 않는다.
          * @return 디스크 경로입니다. 디스크 경로(절대) · `..` · 아직 없는 상대 키(어느 도메인에 만들지 모른다)는 이유를 오류로 남기고 빈 값입니다 — 작업 폴더로 물러나지 않는다.
          * @details 예전에는 문자열 하나가 에셋 id 이거나 디스크 경로였고(`getWritePath`), 저장 함수마다 어느 쪽을 받는지가 달랐다(같은 이름 `saveToFile`).
          *          대소문자. 에셋 id 는 소문자인데 붙인 디스크 도메인의 폴더는 대소문자가 섞일 수 있다. 대소문자를 구분하는 파일 시스템(Linux)에서는 이미 있는 폴더
@@ -236,7 +255,7 @@ namespace sw
         /**
          * @brief 디스크 경로를 에셋 id(전역 id. 예: `game/maps/hub/x.scene.xml`, 소문자와 `/`)로 바꿉니다.
          * @param diskPath 디스크 경로입니다.
-         * @return 에셋 id 입니다. 붙인 디스크 도메인(`mountDiskDomain`) 폴더 아래면 `<도메인>/…`, 콘텐츠 루트 아래면 `toContentAssetID` 의 답입니다. 그 밖이면 빈 문자열입니다.
+         * @return 에셋 id 입니다. 붙인 디스크 도메인(`mountDiskDomain`) 폴더 아래면 `<도메인>/…`, 콘텐츠 루트 아래면 `toContentAssetID` 의 답, 대상 플랫폼의 전용 파일이면 기본 파일의 id 입니다. 그 밖이면 빈 문자열입니다.
          * @details 예전에는 한 함수가 디스크 경로 · 프로젝트 기준 경로(`Content/…`) · 에셋 id 를 모두 받고 상대 글이 무엇인지 추측했다 — 작업 폴더 기준 디스크
          *          디스크 상대 경로가 id 로 읽혀 쿠킹 기록 · 버그 리포트 저장이 다른 파일을 가리켰다. 이제 글 정규화는 `normalizeAssetID` 이고, 둘 다 받는 입구는 없다
          *          (언리얼 `FPackageName::TryConvertFilenameToLongPackageName` 과 이름 검사가 따로인 것과 같다).
@@ -263,6 +282,13 @@ namespace sw
         void setHostTarget( BuildTarget target );
         /** @brief @p assetPath(에셋 id, 팩 상대 키, 절대 경로)가 이 호스트가 읽지 않는 에셋 종류면 true 입니다(`setHostTarget`). */
         bool isExcludedForHost( string_view assetPath ) const;
+        /**
+         * @brief 전용 파일로 기본 파일을 덮을 플랫폼(`TargetPlatform.cmake` 표의 이름, 대소문자 무시)을 정합니다. 처음 값은 이 빌드의 플랫폼(`build::kPlatformID`)이고, 다른 플랫폼을 굽는 쿠커만 바꾼다.
+         * @warning `setHostTarget` 과 같이 직렬 구간에서만 부른다.
+         */
+        void setTargetPlatform( string_view platformID );
+        /** @brief 대상 플랫폼 이름(소문자)입니다(`setTargetPlatform`). */
+        [[nodiscard]] const string& getTargetPlatform() const;
 
         /**
          * @brief 콘텐츠 파일을 읽는 소스입니다. 걸린 것이 없으면 데스크톱 · 웹은 디스크(웹은 가상 파일 시스템)이고, 파일 경로로 열리지 않는 Android 는 치명 오류로 멈춘다(디스크로 조용히 가지 않는다).

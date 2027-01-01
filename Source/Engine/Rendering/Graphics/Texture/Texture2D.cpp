@@ -125,10 +125,11 @@ namespace sw
         const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( format );
         while ( static_cast<int32>( drop._mipCount ) < requestedDrop && drop._mipCount + 1 < mipCount )
         {
-            const uint32 nextWidth     = MathUtil::getMipExtent( width, drop._mipCount + 1 );
-            const uint32 nextHeight    = MathUtil::getMipExtent( height, drop._mipCount + 1 );
-            const bool   bLargeEnough  = nextWidth >= kMinMipDropExtent && nextHeight >= kMinMipDropExtent;
-            const bool   bBlockAligned = nextWidth % block._blockWidth == 0 && nextHeight % block._blockHeight == 0;
+            const uint32 nextWidth    = MathUtil::getMipExtent( width, drop._mipCount + 1 );
+            const uint32 nextHeight   = MathUtil::getMipExtent( height, drop._mipCount + 1 );
+            const bool   bLargeEnough = nextWidth >= kMinMipDropExtent && nextHeight >= kMinMipDropExtent;
+            // 새 밉 0 이 블록의 배수여야 D3D(BC) · WebGPU 가 만든다. 4 를 넘는 블록(ASTC 6x6)은 Vulkan · GL 만 받고 그 제약이 없다 — 2 의 거듭제곱 크기는 6 으로 나뉘지 않아 지키면 하나도 못 버린다.
+            const bool bBlockAligned = block._blockWidth > 4 || ( nextWidth % block._blockWidth == 0 && nextHeight % block._blockHeight == 0 );
             if ( bLargeEnough == false || bBlockAligned == false )
                 break;
             RHITextureMipSpan span{};
@@ -178,7 +179,7 @@ namespace sw
 
     string Texture2D::findReadPath( const AssetID& assetID )
     {
-        // 이 장치가 고른 형식 변형이 쿠킹돼 있으면 그것을 읽는다. 접미사가 비면(BC — 데스크톱) 파일을 묻지도 않아 지금까지와 같은 길이다. 변형이 없는 파일(원본 없는 손 DDS)은 그대로 읽고, 장치가 못 쓰는 형식이면 `createTexture` 가 오류로 멈춘다.
+        // 이 장치가 고른 형식 변형이 쿠킹돼 있으면 그것을 읽는다. 접미사가 비면(BC — 데스크톱) 파일을 묻지도 않아 지금까지와 같은 길이다. 변형이 없는 파일(원본 없는 손 DDS)은 그대로 읽고, 장치가 못 쓰는 형식이면 `createTexture` 가 오류로 멈춘다. Android 팩은 첫 묶음의 변형이 원본 이름에 들어 있다(`TextureFormatFamily::tryPlanPlatformPack`).
         const string_view relativePath = assetID.view();
         const string      formatSuffix = Texture2DInternal::findFormatVariantSuffix();
         const string      variantPath  = formatSuffix.empty() ? string{} : TextureFormatFamily::makeVariantPath( relativePath, formatSuffix );

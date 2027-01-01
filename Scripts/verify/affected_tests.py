@@ -51,7 +51,7 @@ from common.content_layout import SCENARIO_SUFFIX, find_scenario_uses
 from common.project_constants import CPP_TEXT_SUFFIXES, is_shader_source
 from common.project_paths import EDITOR_FOLDER, SOURCE_FOLDER, SOURCE_ROOT, UNIT_TEST_ROOT, is_test_path
 from common.file_store import replace_text_atomically
-from assets.asset_guid import META_EXTENSION, ImportedFolder, find_asset_id, iterate_imported_sources, make_import_source_id, make_source_disk_path, parse_meta
+from assets.asset_guid import META_EXTENSION, ImportedFolder, find_asset_id, find_base_asset_id, iterate_imported_sources, make_import_source_id, make_source_disk_path, parse_meta
 
 
 # ------------------------------------------------------------------------------
@@ -450,7 +450,7 @@ def read_source_reach(project_root: Path, list_changed: Sequence[str], map_file_
 def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Sequence[str]) -> list[Reach]:
     """저장소에서 읽어 닿는 시나리오를 구한다. `list_changed` 는 저장소 기준 경로, `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     map_file_use, map_reference = read_reference_map(project_root, list_content)
-    list_changed_content = [asset_id for path in list_changed if (asset_id := find_asset_id(path)) is not None]
+    list_changed_content = [asset_id for path in list_changed if (asset_id := find_base_asset_id(path)) is not None]
     return find_asset_reach(list_changed_content, map_reference) + read_source_reach(project_root, list_changed, map_file_use, map_reference)
 
 

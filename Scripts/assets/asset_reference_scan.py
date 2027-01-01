@@ -18,15 +18,15 @@ from typing import Callable, Iterable, Iterator, Mapping
 
 from common.command_output import Problem, output
 from common.config_file import require_config, require_value
-from common.content_layout import SCRATCH, load_domain_roles
+from common.content_layout import SCRATCH, SOURCE, load_domain_roles
 from common.git import get_main_working_tree, list_tracked_files, read_blobs
 from common.key_tables import ScriptMember
 from common.project_constants import DIR_CONFIG, FILE_ASSET_REFERENCE_FIELD_TABLE
 from common.repo_index import read_index_blobs
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
-from assets.asset_guid import (GUID_REFERENCE_PREFIX, ImportedFolder, LAYOUT, META_EXTENSION, REDIRECT_FILE_NAME, Rules, collect_issues, find_asset_id, fix_worktree,
-                               list_worktree_ids, load_rules, make_source_disk_path, open_index_outputs, parse_meta, read_worktree_texts, redirect_identity)
+from assets.asset_guid import (GUID_REFERENCE_PREFIX, ImportedFolder, LAYOUT, META_EXTENSION, REDIRECT_FILE_NAME, Rules, collect_issues, find_asset_id, find_base_asset_id,
+                               fix_worktree, list_worktree_ids, load_rules, make_source_disk_path, open_index_outputs, parse_meta, read_worktree_texts, redirect_identity)
 from generators.build_steps import read_table_owners
 
 
@@ -335,16 +335,16 @@ def is_checked_path(asset_id: str, config: FieldConfig) -> bool:
 
 
 def is_referrer(relative_path: str, config: FieldConfig) -> bool:
-    """참조를 훑는 파일인지 — 배포 · 개발 전용 콘텐츠의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
+    """참조를 훑는 파일인지 — 배포 · 개발 전용 콘텐츠의 글 에셋(플랫폼이 덮는 파일도, 사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
     normalized = relative_path.replace("\\", "/")
     if normalized in config.list_cmake_file or is_config_referrer(normalized, config):
         return True
     lowered = normalized.lower()
-    if not lowered.endswith(config.list_text_extension) or not LAYOUT.is_asset_path(lowered):
+    asset_id = find_base_asset_id(lowered) or ""
+    if not lowered.endswith(config.list_text_extension) or (parts := LAYOUT.split_asset_id(asset_id)) is None or parts.category == SOURCE:
         return False
     if lowered.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME:
         return False   # 리다이렉트 표는 저장된 기록의 옛 경로를 적는 글이다 — 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다, C++ `AssetReferenceFields::isReferrer` 와 같다)
-    asset_id = find_asset_id(lowered) or ""
     return not any(asset_id.startswith(domain + "/") for domain in config.list_unchecked_domain)
 
 

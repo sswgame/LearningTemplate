@@ -63,6 +63,10 @@ sw_list_content_folders(authored list_authored_domain list_authored_folder)
 foreach(authored_folder IN LISTS list_authored_folder)
 	file(RELATIVE_PATH install_folder "${CMAKE_SOURCE_DIR}" "${authored_folder}")
 	install(DIRECTORY "${authored_folder}/" DESTINATION "${install_folder}")
+	# 전용 파일은 이 빌드 플랫폼의 것만 담는다. 전용 파일이 없는 도메인은 폴더도 없다(OPTIONAL).
+	sw_make_content_platform_folder("${authored_folder}" platform_folder)
+	file(RELATIVE_PATH install_folder "${CMAKE_SOURCE_DIR}" "${platform_folder}")
+	install(DIRECTORY "${platform_folder}/" DESTINATION "${install_folder}" OPTIONAL)
 endforeach()
 
 # ------------------------------------------------------------------------------

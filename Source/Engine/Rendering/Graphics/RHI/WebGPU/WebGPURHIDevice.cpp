@@ -1019,6 +1019,11 @@ namespace sw
             return WGPUTextureFormat_Undefined;
         if ( row._requiredFeature == WGPUFeatureName_TextureCompressionETC2 && _bTextureETC2 == SW_FALSE )
             return WGPUTextureFormat_Undefined;
+        // WebGPU 는 압축 텍스처의 크기가 블록의 배수여야 한다(https://gpuweb.github.io/gpuweb/#texture-creation). 쿠킹은 4 의 배수만 보장하므로 4 를 넘는 블록(ASTC 6x6)은 받지 않는다 —
+        // 그 형식이 든 묶음은 탈락하고 다음 묶음(ETC2)을 고른다(`TextureFormatFamily::selectFamily`).
+        // shortcut: 모바일 브라우저가 ASTC 를 쓰지 않는다. `texture-compression-unaligned` 를 켜거나 웹 전용 ASTC 4x4 묶음이 필요해지면 올린다.
+        if ( RHIFormatInfo::getBlockInfo( format )._blockWidth > 4 )
+            return WGPUTextureFormat_Undefined;
         return row._wgpuFormat;
     }
 

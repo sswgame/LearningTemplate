@@ -343,7 +343,7 @@ SW_TEST_CASE( DDSLoaderTest, InconsistentHeadersFail )
 }
 
 /**
- * @brief [DDSLoaderTest] 크기 표의 블록은 1×1 이거나 4×4 이고, 옛 머리 표가 가리키는 형식은 모두 크기 표에 있다(번호는 맵 열쇠라 겹칠 수 없다)
+ * @brief [DDSLoaderTest] 크기 표의 블록은 1×1 · 4×4 · 6×6 이고, 옛 머리 표가 가리키는 형식은 모두 크기 표에 있다(번호는 맵 열쇠라 겹칠 수 없다)
  */
 SW_TEST_CASE( DDSLoaderTest, FormatSizeTableCoversTheLegacyTables )
 {
@@ -352,7 +352,7 @@ SW_TEST_CASE( DDSLoaderTest, FormatSizeTableCoversTheLegacyTables )
         fixed_string<constant::buffer::kMax64> text;
         formatstring( text, "DXGI %# has a bad block", dxgiFormat );
         SW_EXPECT_TRUE_MSG( row._blockBytes > 0, text );
-        SW_EXPECT_TRUE_MSG( ( row._blockWidth == 1 && row._blockHeight == 1 ) || ( row._blockWidth == 4 && row._blockHeight == 4 ), text );
+        SW_EXPECT_TRUE_MSG( row._blockWidth == row._blockHeight && ( row._blockWidth == 1 || row._blockWidth == 4 || row._blockWidth == 6 ), text );
     }
     for ( const DDSLegacyFourCC& row : DDSLoaderTestAccess::getLegacyFourCCTable() )
     {
@@ -385,8 +385,9 @@ SW_TEST_CASE( DDSLoaderTest, SRGBNumbersRoundTripAsSRGBFormats )
         {                                 75,        RHIFormat::BC2_UNORM_SRGB},
         {                                 78,        RHIFormat::BC3_UNORM_SRGB},
         {                                 99,        RHIFormat::BC7_UNORM_SRGB},
-        {   DDSFormat::kDXGIFormatASTC4x4UnormSRGB,   RHIFormat::ASTC_4x4_UNORM_SRGB},
-        {DDSFormat::kEngineDXGIFormatETC2RGBA8SRGB, RHIFormat::ETC2_RGBA8_UNORM_SRGB},
+        {                                135,   RHIFormat::ASTC_4x4_UNORM_SRGB},
+        {                                151,   RHIFormat::ASTC_6x6_UNORM_SRGB},
+        {                               1004, RHIFormat::ETC2_RGBA8_UNORM_SRGB},
         {                                 28,        RHIFormat::R8G8B8A8_UNORM},
         {                                 98,             RHIFormat::BC7_UNORM},
         {                                 83,             RHIFormat::BC5_UNORM},

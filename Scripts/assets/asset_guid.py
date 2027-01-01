@@ -256,6 +256,11 @@ def find_asset_id(relative_path: str) -> str | None:
     return LAYOUT.find_asset_id(relative_path)
 
 
+def find_base_asset_id(relative_path: str) -> str | None:
+    """저장소 기준 경로의 파일이 내용을 정하는 에셋의 id(`ContentLayout.find_base_asset_id`) — 플랫폼이 덮는 파일은 그것이 덮는 에셋이다."""
+    return LAYOUT.find_base_asset_id(relative_path)
+
+
 def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder, ...]) -> Iterator[tuple[str, str]]:
     """산출물 자리의 (원본 후보 에셋 id, 산출물 이름)을 가까운 것부터 낸다(있는지는 보지 않는다) — C++ `AssetIdentityRules::collectImportedSources` 와 같은 규칙.
 

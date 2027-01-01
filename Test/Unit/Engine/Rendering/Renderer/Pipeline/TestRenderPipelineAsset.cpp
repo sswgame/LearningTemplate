@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/Color.h"
 #include "Core/String/StringUtil.h"
@@ -1595,7 +1596,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
             continue; // 부모가 없는 파이프라인(포워드 · 디퍼드 기준)은 펼칠 것이 없다
         ++inheritedCount;
 
-        DataInheritanceDiskSource source{ contentRoot, 8u }; // 설정(`EngineConfig.json`)과 같은 깊이 상한
+        DataInheritanceDiskSource source{ contentRoot, build::kPlatformID, 8u }; // 설정(`EngineConfig.json`)과 같은 깊이 상한
         string                    flatText;
         bool                      bComposed = false;
         SW_REQUIRE_TRUE( AssetComposer::forPackCook( source ).compose( sourceText, pID, flatText, bComposed ) );

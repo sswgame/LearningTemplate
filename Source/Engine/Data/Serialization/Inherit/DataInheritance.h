@@ -68,12 +68,13 @@ namespace sw
     class SW_API DataInheritanceDiskSource final : public DataInheritanceSource
     {
     public:
-        /** @brief @p contentRoot 아래에서 에셋 id 를 찾습니다. @p maxDepth 는 쿠킹 시작이 뜬 깊이 상한입니다. */
-        DataInheritanceDiskSource( AbsolutePath contentRoot, optional<uint32> maxDepth );
+        /** @brief @p contentRoot 아래에서 플랫폼 @p platformID(소문자)가 읽는 파일로 에셋 id 를 찾습니다(`AssetPaths::findPlatformContentPath`). @p maxDepth 는 쿠킹 시작이 뜬 깊이 상한입니다. */
+        DataInheritanceDiskSource( AbsolutePath contentRoot, string platformID, optional<uint32> maxDepth );
         [[nodiscard]] bool readText( string_view assetID, string& outText ) override;
 
     private:
         AbsolutePath _contentRoot;
+        string       _platformID;
     };
 
     /**

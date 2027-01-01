@@ -34,7 +34,7 @@ from common.content_layout import find_golden_scenario
 from common.key_tables import ReportKey
 from common.project_paths import SCRIPT_TEST_ROOT, get_build_dir
 from common.verify_config import read_verify_list, read_verify_number
-from assets.asset_guid import CONTENT_FOLDER, find_asset_id
+from assets.asset_guid import CONTENT_FOLDER, find_base_asset_id
 from verify.affected_tests import (SCENARIO_SUFFIX, find_asset_of, find_referrer_closure, is_asset_change, map_referrers, read_reference_map, read_source_reach,
                                    select_source_scenarios)
 from verify.changed_tests import PASSED_TESTS_FILE, ChangedFile, select_scenarios
@@ -156,7 +156,7 @@ def _find_content_reach(list_changed: Sequence[str], find_scenario: Callable[[st
     set_asset: set[str] = set()
     list_unreached: list[str] = []
     for path in list_changed:
-        asset_id = find_asset_id(path)
+        asset_id = find_base_asset_id(path)
         if asset_id is None or not is_asset_change(path):
             continue
         closure = find_referrer_closure(find_asset_of(asset_id), map_referrer)

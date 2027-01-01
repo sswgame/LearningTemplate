@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Unit/Engine/Data/Content/ScopedPlatformFiles.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -97,6 +98,17 @@ SW_TEST_CASE( AssetWriterTest, ReadOnlyFileIsRefusedAndKept )
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, true ).has_value() ); // 케이스 폴더 정리가 Windows 에서 읽기 전용 파일을 지우지 못한다
     SW_EXPECT_FALSE( AssetWriter::warnIfReadOnly( path, SW_LOCKEYREF( "EdCommon", "SaveRefusedTitle" ) ) );
     SW_EXPECT_TRUE( writer.writeText( path, "overwritten" ) == AssetWriteResult::Written );
+}
+
+/** @brief [AssetWriterTest] 지금 플랫폼의 전용 파일이 덮은 기본 파일은 저장을 거절한다 — 편집기가 연 전용 내용이 다른 플랫폼의 기본 파일을 덮지 않는다. 전용 파일 자신은 쓴다 */
+SW_TEST_CASE( AssetWriterTest, BaseHiddenByAPlatformFileIsRefused )
+{
+    const test::ScopedPlatformFiles files;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
+    SW_EXPECT_LOG( "AssetWriter.HiddenByPlatformFile" );
+    SW_EXPECT_TRUE( writer.writeText( files.getBasePath(), "overwritten" ) == AssetWriteResult::Refused );
+    SW_EXPECT_EQUAL( readText( files.getBasePath() ), string( "base" ) );
+    SW_EXPECT_TRUE( writer.writeText( files.getPlatformPath(), "edited" ) == AssetWriteResult::Written );
 }
 
 /** @brief [AssetWriterTest] 폴더는 그 아래 모든 파일을 본다 — 깊은 곳의 읽기 전용 파일 하나가 폴더 전체를 막는다. 없는 자리(새로 만들 파일)는 막지 않는다 */

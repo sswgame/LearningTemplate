@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
@@ -49,7 +50,8 @@ namespace sw
             return false;
         VectorUtil::sort( listFile ); // 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다
 
-        for ( AbsolutePath& filePath : listFile )
+        const string& platformID = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getTargetPlatform();
+        for ( const AbsolutePath& filePath : listFile )
         {
             bool bSuffix = false;
             for ( const string_view suffix : listSuffix )
@@ -65,7 +67,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "CookSourceRules.ScannedFileNotAssetID", "Cook scan listed '%#', which is not an asset id under the content root '%#'", filePath.str(), contentRoot.str() );
                 return false;
             }
-            outListSource.push_back( CookSourceFile{ std::move( assetID ), std::move( filePath ) } );
+            AbsolutePath sourcePath = AssetPaths::findPlatformContentPath( contentRoot, platformID, assetID );
+            outListSource.push_back( CookSourceFile{ std::move( assetID ), std::move( sourcePath ) } );
         }
         return true;
     }

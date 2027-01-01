@@ -681,7 +681,7 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 형식 변형 등록 줄의 전체 임포트입니다. 모든 배포 대상의 변형을 한 번에 굽는다 — 팩은 대상마다 같고 실행이 장치에 맞는 변형을 고른다(`TextureFormatFamily::tryResolveCookFamilies`). */
+            /** @brief 형식 변형 등록 줄의 전체 임포트입니다. 모든 배포 대상의 변형을 한 번에 굽는다 — 팩 단계가 대상 것만 담고(`TextureFormatFamily::tryPlanPlatformPack`) 실행이 장치에 맞는 것을 고른다. */
             static bool cookAllVariants( const AssetPaths& assetPaths, WriteMode mode, AssetImportSummary& inoutSummary )
             {
                 const AbsolutePath  configPath = TextureImporter::makeDefaultImportConfigPath();
