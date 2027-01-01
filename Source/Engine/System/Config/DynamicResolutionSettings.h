@@ -37,7 +37,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Tooltip = "GPU frame time budget in ms (> 0)", Units = ms )
+        PROPERTY( Required, Tooltip = "GPU frame time budget in ms (> 0) - used when there is no frame rate limit (gv_frameRateLimit), otherwise the budget is that frame period", Units = ms )
         Duration _budget{}; ///< 설정 글은 `Units`(ms)로 센 수다(`PropertySerializer::readKeyUnitDuration`)
         PROPERTY( Required, Tooltip = "Lowest auto render scale, in (0, 1]" )
         float32 _minScale{ 0.0f };

@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Platform/Window/FramePacer.h"
 #include "Engine/Platform/Window/PlatformThermal.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
@@ -27,7 +28,7 @@
 namespace sw
 {
     SW_GLOBAL_VARIABLE( bool, gv_autoRenderScale, false,
-                        "자동 렌더 배율 — GPU 프레임 시간이 예산을 깨면 주 시점 렌더 배율을 한 단계씩 내리고 여유가 오래 가면 올린다 (gv_renderScale 에 곱해진다, 값은 EngineConfig _render._autoRenderScale)" );
+                        "자동 렌더 배율(사용자 설정 graphics.autoRenderScale) — 열 상태의 상한을 걸고, GPU 프레임 시간이 예산(프레임 상한의 주기, 없으면 _budget)을 깨면 주 시점 렌더 배율을 한 단계씩 내리고 여유가 오래 가면 올린다 (gv_renderScale 에 곱해진다, 값은 EngineConfig _render._autoRenderScale)" );
 
     RenderPacketViewSetup::RenderPacketViewSetup()
         : _renderViewScheduler{ nullptr }
@@ -127,11 +128,10 @@ namespace sw
         const GPUFrameTimer& clock = pFrameRenderer->getGPUFrameTimer();
         if ( _dynamicResolutionController->applyTimerState( clock.getState() ) == false )
         {
-            SW_LOG_ERROR_ID( "RenderPacketBuilder.AutoRenderScaleNoGPUTimestamps", "gv_autoRenderScale is on but the device has no GPU timestamps - auto render scale is turned off" );
-            _bAutoRenderScaleActive = SW_FALSE;
-            gv_autoRenderScale      = false;
-            return 1.0f;
+            SW_LOG_WARNING_ONCE_ID( "RenderPacketBuilder.AutoRenderScaleNoGPUTimestamps", "gv_autoRenderScale is on but the device has no GPU timestamps - only the thermal cap applies" );
+            return _dynamicResolutionController->getScale();
         }
+        _dynamicResolutionController->setFrameRateLimit( gv_frameRateLimit );
         const float32 before = _dynamicResolutionController->getScale();
         const float32 scale  = _dynamicResolutionController->update( clock.getLatest() );
         if ( scale != before )

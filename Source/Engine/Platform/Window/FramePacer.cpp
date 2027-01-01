@@ -3,6 +3,7 @@
 #include "Engine/Platform/Window/FramePacer.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -12,9 +13,16 @@ namespace sw
 {
     /**
      * @brief `-gv_backgroundFrameRate=<초당 프레임>`: 포커스 없는 창의 프레임 상한입니다(0 이하 = 상한 없음).
-     * @details 배경 창이 전속으로 돌며 CPU · GPU 를 태우지 않게 한다. 자동화 · 리슨 호스트 · `FullSpeed` 는 이 값과 상관없이 전속이다(`FramePacingState`).
+     * @details 배경 창이 전속으로 돌며 CPU · GPU 를 태우지 않게 한다. 자동화 · 리슨 호스트 · `FullSpeed` 는 이 값을 받지 않는다(`FramePacingState`).
      */
     SW_GLOBAL_VARIABLE( int32, gv_backgroundFrameRate, 30, "포커스 없는 창의 초당 프레임 상한 (0=상한 없음)" );
+
+    /**
+     * @brief `-gv_frameRateLimit=<초당 프레임>`: 전경 창 · 리슨 호스트의 프레임 상한입니다(0 이하 = 상한 없음). 사용자 설정 `display.frameRateLimit` 가 넣는다.
+     * @details 기본값은 설정 스키마가 플랫폼마다 정한다(Android 30 — 유니티 모바일의 기본 `targetFrameRate`). 자동화 · `FullSpeed` 는 받지 않는다.
+     */
+    // shortcut: CPU 쪽 잠으로만 묶는다. 디스플레이 주기에 맞추지 않아 VSync 화면에서 간격이 흔들릴 수 있다 — 실기기에서 프레임 간격이 고르지 않으면 Swappy · ANativeWindow_setFrameRate 를 붙인다.
+    SW_GLOBAL_VARIABLE( int32, gv_frameRateLimit, 0, "전경 창의 초당 프레임 상한 (0=상한 없음, 사용자 설정 display.frameRateLimit)" );
 
     /**
      * @brief `-gv_framePacing=<Auto|FullSpeed|WindowState>`: 앱 루프 페이싱을 실행 인자로 고릅니다(`FramePacingRequest`).
@@ -38,7 +46,7 @@ namespace sw
         return inputs._bFocused ? FramePacingState::Foreground : FramePacingState::Background;
     }
 
-    MonotonicNanoseconds FramePacer::computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit )
+    MonotonicNanoseconds FramePacer::computeFrameDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit )
     {
         if ( frameRateLimit <= 0 )
             return frameStart;
@@ -57,6 +65,13 @@ namespace sw
         _frameRateLimit    = 0;
         if ( _state == FramePacingState::Background )
             _frameRateLimit = gv_backgroundFrameRate;
+        else if ( _state == FramePacingState::Foreground || _state == FramePacingState::Server )
+            _frameRateLimit = gv_frameRateLimit;
+        if ( _frameRateLimit > 0 && _frameRateLimit != _loggedFrameRateLimit )
+        {
+            SW_LOG_INFO_ID( "FramePacer.FrameRateLimit", "프레임 상한 %# fps", _frameRateLimit );
+            _loggedFrameRateLimit = _frameRateLimit;
+        }
     }
 
     void FramePacer::endFrame( GenericWindow& window ) const
@@ -66,6 +81,6 @@ namespace sw
         else if ( _state == FramePacingState::EditorIdle )
             window.waitForMessages( kEditorIdleWakeMilliseconds );
         else // 기다리는 방법은 창이 정한다 — 전속 상태도 마감(= 시작)을 알려 웹이 미뤄 둔 프레임 콜백을 되돌린다
-            window.waitForNextFrame( _frameStart, computeBackgroundDeadline( _frameStart, _frameRateLimit ) );
+            window.waitForNextFrame( _frameStart, computeFrameDeadline( _frameStart, _frameRateLimit ) );
     }
 } // namespace sw

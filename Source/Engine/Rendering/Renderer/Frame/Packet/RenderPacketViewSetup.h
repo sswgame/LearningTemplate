@@ -136,7 +136,7 @@ namespace sw
 
         /**
          * @brief 자동 렌더 배율(`gv_autoRenderScale`)에 렌더러의 GPU 프레임 표본(`GPUFrameTimer`)을 넣고 주 시점 배율에 곱할 값을 돌려줍니다. 꺼져 있으면 1 입니다.
-         * @details 장치에 타임스탬프가 없으면 오류를 한 번 남기고 끕니다(벽시계로 대신하지 않는다).
+         * @details 장치에 타임스탬프가 없으면 경고를 한 번 남기고 열 상한만 겁니다(벽시계로 대신하지 않는다).
          */
         float32 updateDynamicResolution( const FrameRenderer* pFrameRenderer );
         /** @brief 조정기 경로(`gv_autoRenderScale`)의 배율입니다. 고정 값(`_forcedAutoRenderScale`)이 없을 때 `updateDynamicResolution` 이 부른다. */

@@ -1,11 +1,14 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/TimePointFwd.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/FramePacer.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 
+#include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Window/FakeWindow.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -21,10 +24,10 @@ namespace
     struct FramePacerTestAccess
     {
         static constexpr const utf8* kResolve = "resolve";
-        static constexpr const utf8* kComputeBackgroundDeadline = "computeBackgroundDeadline";
+        static constexpr const utf8* kComputeFrameDeadline = "computeFrameDeadline";
 
         static FramePacingState     resolve( const FramePacer::PacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames ) { return test::ReflectedMethod<FramePacingState( const FramePacer::PacingInputs&, FramePacingRequest, uint32 )>::callStatic<FramePacer>( kResolve, inputs, request, editorQuietFrames ); }
-        static MonotonicNanoseconds computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit ) { return test::ReflectedMethod<MonotonicNanoseconds( MonotonicNanoseconds, int32 )>::callStatic<FramePacer>( kComputeBackgroundDeadline, frameStart, frameRateLimit ); }
+        static MonotonicNanoseconds computeFrameDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit ) { return test::ReflectedMethod<MonotonicNanoseconds( MonotonicNanoseconds, int32 )>::callStatic<FramePacer>( kComputeFrameDeadline, frameStart, frameRateLimit ); }
     };
 
     FramePacer::PacingInputs makeInputs( bool bAutomationRun, bool bListenHost, bool bMinimized, bool bFocused )
@@ -118,12 +121,12 @@ SW_TEST_CASE( FramePacerTest, AutomationRunsWithoutLimit )
     SW_EXPECT_TRUE( window._frameStart == window._deadline );
 }
 
-SW_TEST_CASE( FramePacerTest, BackgroundDeadlineFollowsFrameRateLimit )
+SW_TEST_CASE( FramePacerTest, FrameDeadlineFollowsFrameRateLimit )
 {
     constexpr MonotonicNanoseconds kStart{ 5 * constant::time::kNanosecondsPerSecond };
-    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 1 ) / 30 == FramePacerTestAccess::computeBackgroundDeadline( kStart, 30 ) );
-    SW_EXPECT_TRUE( kStart == FramePacerTestAccess::computeBackgroundDeadline( kStart, 0 ) );
-    SW_EXPECT_TRUE( kStart == FramePacerTestAccess::computeBackgroundDeadline( kStart, -1 ) );
+    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 1 ) / 30 == FramePacerTestAccess::computeFrameDeadline( kStart, 30 ) );
+    SW_EXPECT_TRUE( kStart == FramePacerTestAccess::computeFrameDeadline( kStart, 0 ) );
+    SW_EXPECT_TRUE( kStart == FramePacerTestAccess::computeFrameDeadline( kStart, -1 ) );
 }
 
 /**
@@ -152,6 +155,39 @@ SW_TEST_CASE( FramePacerTest, FrameWaitGoesThroughTheWindow )
     pacer.endFrame( window );
     SW_EXPECT_EQUAL( 2u, window._frameWaitCount );
     SW_EXPECT_EQUAL( 1u, window._messageWaitCount );
+}
+
+/** @brief [FramePacerTest] 사용자 프레임 상한(`gv_frameRateLimit`)은 전경 · 리슨 호스트에 걸리고, 자동화에는 걸리지 않고, 배경은 제 상한을 쓴다 */
+SW_TEST_CASE( FramePacerTest, UserFrameRateLimitHoldsForegroundAndListenHost )
+{
+    GlobalVariableManager&    variables   = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
+    GlobalVariableInfo* const pLimit      = variables.findVariable( "gv_frameRateLimit" );
+    GlobalVariableInfo* const pBackground = variables.findVariable( "gv_backgroundFrameRate" );
+    SW_REQUIRE_NOT_NULL( pLimit );
+    SW_REQUIRE_NOT_NULL( pBackground );
+    const test::ScopedGlobalVariableValue limit{ *pLimit, "60" };
+    const test::ScopedGlobalVariableValue background{ *pBackground, "20" };
+    SW_REQUIRE_TRUE( limit.isApplied() && background.isApplied() );
+
+    const struct
+    {
+        FramePacer::PacingInputs _inputs;
+        int32                    _limit;
+    } arrCase[] = {
+        {makeInputs( false, false, false, true ), 60}, // 전경
+        {makeInputs( false, true, false, false ), 60}, // 리슨 호스트
+        {makeInputs( false, false, false, false ), 20}, // 배경
+        { makeInputs( true, false, false, true ), 0 }, // 자동화
+    };
+    for ( const auto& testCase : arrCase )
+    {
+        PacingRecordWindow window;
+        FramePacer         pacer;
+        pacer.markFrameStart();
+        pacer.beginFrame( testCase._inputs );
+        pacer.endFrame( window );
+        SW_EXPECT_TRUE( window._deadline == FramePacerTestAccess::computeFrameDeadline( window._frameStart, testCase._limit ) );
+    }
 }
 
 SW_TEST_FILE_END()

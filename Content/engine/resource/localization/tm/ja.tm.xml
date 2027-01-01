@@ -226,6 +226,7 @@
 		<entry source="Dye channels" text="染色チャンネル" />
 		<entry source="Dye sections" text="染色セクション" />
 		<entry source="Dyeable" text="染色可" />
+		<entry source="Dynamic Resolution" text="動的解像度" />
 		<entry source="E" text="東" />
 		<entry source="E (blue)" text="東(青)" />
 		<entry source="ENEMY {health}" text="敵 {health}" />
@@ -273,6 +274,7 @@
 		<entry source="Foliage Density" text="植生の密度" />
 		<entry source="Follow game clock" text="ゲーム時計に合わせる" />
 		<entry source="Foot lift (m)" text="足の持ち上げ(m)" />
+		<entry source="Frame Rate Limit" text="フレームレート制限" />
 		<entry source="Free camera" text="フリーカメラ" />
 		<entry source="Friends" text="フレンド" />
 		<entry source="From" text="送信元" />

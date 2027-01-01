@@ -230,6 +230,7 @@
 		<entry source="Dye channels" text="염색 채널" />
 		<entry source="Dye sections" text="염색 구간" />
 		<entry source="Dyeable" text="염색" />
+		<entry source="Dynamic Resolution" text="동적 해상도" />
 		<entry source="E" text="동" />
 		<entry source="E (blue)" text="동(파랑)" />
 		<entry source="ENEMY {health}" text="적 {health}" />
@@ -279,6 +280,7 @@
 		<entry source="Foliage Density" text="초목 밀도" />
 		<entry source="Follow game clock" text="게임 시계 따라가기" />
 		<entry source="Foot lift (m)" text="발 들림(m)" />
+		<entry source="Frame Rate Limit" text="프레임 상한" />
 		<entry source="Free camera" text="자유 카메라" />
 		<entry source="Friends" text="친구" />
 		<entry source="From" text="보내는 곳" />

@@ -42,7 +42,18 @@
 		<Option value="2560x1440"/>
 		<Option value="3840x2160"/>
 	</Setting>
-	<Setting id="display.vsync" category="display" type="Bool" default="false" targetType="Handler" target="display.vsync" text="settings.display.vsync"/>
+	<!-- 모바일은 전속으로 돌면 발열 · 전력이 먼저라 VSync(FIFO)와 30 fps 상한이 기본이다(유니티 모바일의 기본 targetFrameRate 30). Config/Platform/Android 의 _window._bVSync 와 같게 둔다. -->
+	<Setting id="display.vsync" category="display" type="Bool" default="false" targetType="Handler" target="display.vsync" text="settings.display.vsync">
+		<_when _if="platform.android" default="true"/>
+	</Setting>
+	<!-- 전경 창의 프레임 상한(언리얼 t.MaxFPS · 프레임 레이트 제한, 유니티 Application.targetFrameRate). 자동 렌더 배율의 GPU 예산도 이 값의 주기를 따른다. -->
+	<Setting id="display.frameRateLimit" category="display" type="Enum" default="off" targetType="GlobalVariable" target="gv_frameRateLimit" text="settings.display.frameRateLimit">
+		<_when _if="platform.android" default="30"/>
+		<Option value="off" targetValue="0" text="settings.common.off"/>
+		<Option value="30" targetValue="30"/>
+		<Option value="60" targetValue="60"/>
+		<Option value="120" targetValue="120"/>
+	</Setting>
 	<!-- HDR 출력 — 모니터 · 백엔드가 받지 않으면 정보 로그 한 줄과 SDR 이다(DisplayOutputDesc::resolve). 바꾸면 다음 프레임 앞에서 스왑체인을 다시 만든다(창 크기 바뀜과 같은 길).
 	     페이퍼 화이트는 장면 흰색 · UI 의 휘도, 최대 밝기는 톤 곡선이 닿는 휘도다(언리얼 r.HDR.UI.Level · r.HDR.Display.OutputDevice, 유니티 HDROutputSettings). 화면 방식처럼 15 초 안에 확인하지 않으면 되돌린다. -->
 	<Setting id="display.hdr" category="display" type="Enum" default="off" confirm="15" targetType="GlobalVariable" target="gv_displayOutput" text="settings.display.hdr">
@@ -79,6 +90,11 @@
 		<Option value="spatial" text="settings.graphics.upscaler.spatial"/>
 	</Setting>
 	<Setting id="graphics.renderScale" category="graphics" type="Float" default="1" min="0.5" max="1" step="0.05" targetType="GlobalVariable" target="gv_renderScale" text="settings.graphics.renderScale"/>
+	<!-- 자동 렌더 배율(언리얼 Dynamic Resolution, 유니티 Adaptive Performance) — 기기 열 상태의 상한과 GPU 프레임 시간으로 renderScale 에 곱하는 배율을 내리고 올린다. 값은 EngineConfig _render._autoRenderScale.
+	     열 상태를 알려 주는 휴대 기기는 켠 것이 기본이다. -->
+	<Setting id="graphics.autoRenderScale" category="graphics" type="Bool" default="false" targetType="GlobalVariable" target="gv_autoRenderScale" text="settings.graphics.autoRenderScale">
+		<_when _if="platform.android" default="true"/>
+	</Setting>
 	<Setting id="graphics.shadowQuality" category="graphics" type="Enum" default="high" targetType="GlobalVariable" target="gv_shadowMapResolution" text="settings.graphics.shadowQuality">
 		<Option value="low" targetValue="1024"/>
 		<Option value="medium" targetValue="1536"/>

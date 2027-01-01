@@ -431,6 +431,11 @@ namespace sw
             if ( presentMode == VK_PRESENT_MODE_FIFO_KHR )
                 SW_LOG_INFO_ID( "Vulkan.VSyncOffRequestedBut", "VSync off was requested but the surface offers neither MAILBOX nor IMMEDIATE - staying on FIFO." );
         }
+        SW_LOG_INFO_ID( "Vulkan.PresentMode", "present 모드 %# (VSync %#)",
+                        presentMode == VK_PRESENT_MODE_FIFO_KHR      ? "FIFO"
+                        : presentMode == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX"
+                                                                     : "IMMEDIATE",
+                        bVSync );
 
         // 서피스가 크기를 고정한 경우( currentExtent != UINT32_MAX ) 반드시 그 값을 써야 한다.
         VkExtent2D extent = capabilities.currentExtent;

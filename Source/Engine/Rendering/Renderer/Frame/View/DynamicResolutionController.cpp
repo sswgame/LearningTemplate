@@ -15,6 +15,7 @@ namespace sw
         , _underCount{ 0 }
         , _lastSerial{ 0 }
         , _discardCount{ 0 }
+        , _frameRateLimit{ 0 }
         , _thermalStatus{ ThermalStatus::Unknown }
         , _bConfigured{ SW_FALSE }
     {
@@ -108,11 +109,13 @@ namespace sw
         const DynamicResolutionThermalLimit* pLimit      = findThermalLimit();
         const float32                        budgetRatio = pLimit != nullptr ? pLimit->_budgetRatio : 1.0f;
         const float32                        frameMs     = sample._gpuMs;
-        const float32                        budgetMs    = budgetRatio * static_cast<float32>( _config._budget.toNanoseconds() ) / static_cast<float32>( constant::time::kNanosecondsPerMillisecond ); // GPU 표본이 ms 실수라 예산도 같은 단위로 견준다
-        const bool                           bOver       = frameMs > budgetMs * _config._overRatio;
-        const bool                           bUnder      = frameMs < budgetMs * _config._headroomRatio;
-        _overCount                                       = bOver ? _overCount + 1 : 0;
-        _underCount                                      = bUnder ? _underCount + 1 : 0;
+        // 프레임 상한이 있으면 예산은 그 프레임 주기다(유니티 Adaptive Performance 가 targetFrameRate 로 잡는 것과 같다) — 30 fps 로 묶은 기기에서 16.7 ms 를 좇아 배율을 내리지 않는다.
+        const Duration budget   = _frameRateLimit > 0 ? Duration::fromSeconds( 1 ) / _frameRateLimit : _config._budget;
+        const float32  budgetMs = budgetRatio * static_cast<float32>( budget.toNanoseconds() ) / static_cast<float32>( constant::time::kNanosecondsPerMillisecond ); // GPU 표본이 ms 실수라 예산도 같은 단위로 견준다
+        const bool     bOver    = frameMs > budgetMs * _config._overRatio;
+        const bool     bUnder   = frameMs < budgetMs * _config._headroomRatio;
+        _overCount              = bOver ? _overCount + 1 : 0;
+        _underCount             = bUnder ? _underCount + 1 : 0;
         if ( _overCount >= _config._downFrames )
         {
             _scale        = MathUtil::max( _config._minScale, _scale - _config._stepDown );

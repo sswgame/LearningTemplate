@@ -1,4 +1,7 @@
 {
+    "_window": {
+        "_bVSync": true
+    },
     "_render": {
         "_rainOcclusionResolution": 256,
         "_listRenderPipeline": [ "engine/pipelines/forward/forward_mobile_pipeline.xml", "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" ],

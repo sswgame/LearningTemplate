@@ -10,7 +10,7 @@
 SW_TEST_FILE_BEGIN( TestDynamicResolutionController )
 
 // 자동 렌더 배율 조정기 — GPU 프레임 표본으로 예산을 깨면 내리고, 하한에서 멈추고, 여유가 오래 가야 올리고, 같은 순번은 한 번만 세고,
-// 단계 뒤 표본을 버리고, 타임스탬프 없는 시계면 끄고, 틀린 설정은 거절한다. 렌더러 없는 순수 계산.
+// 단계 뒤 표본을 버리고, 타임스탬프 없는 시계면 열 상한만 걸고, 프레임 상한이 있으면 그 주기가 예산이고, 틀린 설정은 거절한다. 렌더러 없는 순수 계산.
 
 using namespace sw;
 
@@ -172,8 +172,8 @@ SW_TEST_CASE( RenderScaleAdjusterTest, SamplesAfterAStepAreDiscarded )
     SW_EXPECT_NEAR( 0.8f, adjuster.getScale(), kTolerance );
 }
 
-/** @brief [RenderScaleAdjusterTest] 타임스탬프가 없는 시계(Unsupported)면 배율을 1 로 되돌리고 꺼야 한다고 알린다. 데우는 중 · 꺼짐 · 준비는 받는다. */
-SW_TEST_CASE( RenderScaleAdjusterTest, UnsupportedClockTurnsAutoScaleOff )
+/** @brief [RenderScaleAdjusterTest] 타임스탬프가 없는 시계(Unsupported)면 표본으로 내린 배율을 버리고 열 상한만 건다. 데우는 중 · 꺼짐 · 준비는 받는다. */
+SW_TEST_CASE( RenderScaleAdjusterTest, UnsupportedClockKeepsOnlyThermalCap )
 {
     DynamicResolutionController adjuster;
     SampleSequence      samples;
@@ -189,6 +189,26 @@ SW_TEST_CASE( RenderScaleAdjusterTest, UnsupportedClockTurnsAutoScaleOff )
     std::ignore = clock.readBack( nullptr, false ); // 타임스탬프 능력이 없는 디바이스
     SW_EXPECT_FALSE( adjuster.applyTimerState( clock.getState() ) );
     SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
+    adjuster.setThermalStatus( ThermalStatus::Severe ); // 타임스탬프가 없어도 열 상한은 걸린다
+    SW_EXPECT_FALSE( adjuster.applyTimerState( clock.getState() ) );
+    SW_EXPECT_NEAR( 0.7f, adjuster.getScale(), kTolerance );
+    adjuster.setThermalStatus( ThermalStatus::None ); // 오를 근거(표본)가 없으니 식으면 바로 1 로
+    SW_EXPECT_FALSE( adjuster.applyTimerState( clock.getState() ) );
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
+}
+
+/** @brief [RenderScaleAdjusterTest] 프레임 상한이 있으면 GPU 예산은 설정의 `_budget` 이 아니라 그 상한의 프레임 주기다. */
+SW_TEST_CASE( RenderScaleAdjusterTest, FrameRateLimitSetsTheBudget )
+{
+    DynamicResolutionController adjuster;
+    SampleSequence              samples;
+    SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
+    adjuster.setFrameRateLimit( 30 );
+    samples.feed( adjuster, 25.0f, 10 ); // 33.3 ms 예산 안
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
+    adjuster.setFrameRateLimit( 0 );
+    samples.feed( adjuster, 25.0f, 3 ); // 설정의 16.7 ms 를 깬다
+    SW_EXPECT_NEAR( 0.9f, adjuster.getScale(), kTolerance );
 }
 
 /** @brief [RenderScaleAdjusterTest] 열 상태마다 배율 상한이 설정의 `_maxScale` 이고, Unknown · None 은 제한하지 않는다. 상한이 지금 배율보다 낮으면 바로 내린다. */
