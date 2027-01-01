@@ -74,8 +74,8 @@ namespace sw
         bool hasClaim( string_view claim ) const;
         /** @brief 시각 클레임(NumericDate, 초 · 소수 허용)을 유닉스 시각으로 읽습니다. 없거나 숫자가 아니거나 밀리초가 ±2^53 밖이면 false 를 반환합니다. */
         [[nodiscard]] bool tryGetNumericDateMs( string_view claim, UnixMilliseconds& outTime ) const;
-        /** @brief `aud` 가 @p audience 와 같거나 그것을 담은 배열이면 true 입니다. */
-        bool hasAudience( string_view audience ) const;
+        /** @brief `aud`(글 또는 글 배열)가 비어 있지 않고 모두 @p listTrusted 안이면 true 입니다. 믿지 않는 대상이 섞인 토큰은 받지 않는다(OIDC Core 3.1.3.7 3, https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation). */
+        bool hasOnlyAudiencesIn( const vector<string>& listTrusted ) const;
 
     private:
         friend class UnverifiedJWT;
@@ -99,8 +99,8 @@ namespace sw
         struct ClaimRule
         {
             /**
-             * @brief ID 토큰 규칙 — `iss` 가 @p issuer 와 같고, `aud` 가 @p listAudience 중 하나를 담고, `exp` 가 있어 아직 지나지 않았고, `iat` 가 있으면 미래가 아니다.
-             * @details @p clockSkew 는 exp · iat 양쪽의 허용 오차다. @p issuer 와 @p listAudience 는 `verify` 가 끝날 때까지 살아 있어야 한다.
+             * @brief ID 토큰 규칙 — `iss` 가 @p issuer 와 같고, `aud` 가 모두 @p listAudience 안이고, `exp` 가 있어 아직 지나지 않았고, `iat` · `nbf` 가 있으면 미래가 아니다.
+             * @details @p clockSkew 는 exp · iat · nbf 의 허용 오차다. @p issuer 와 @p listAudience 는 `verify` 가 끝날 때까지 살아 있어야 한다.
              */
             static ClaimRule makeIDToken( string_view issuer, const vector<string>& listAudience, UnixMilliseconds now, Duration clockSkew )
             {
@@ -122,7 +122,7 @@ namespace sw
         UnverifiedJWT( const UnverifiedJWT& )            = delete;
         UnverifiedJWT& operator=( const UnverifiedJWT& ) = delete;
 
-        /** @brief `헤더.본문.서명` 을 읽습니다. 형식, base64url, JSON, 알고리즘(RS256, ES256 외)이 틀리면 false 를 반환합니다. */
+        /** @brief `헤더.본문.서명` 을 읽습니다. 형식, base64url, JSON, 알고리즘(RS256, ES256 외)이 틀리거나 머리에 `crit` 이 있으면 false 를 반환합니다. */
         [[nodiscard]] bool parse( string_view compact );
 
         NetSignatureAlgorithm getAlgorithm() const { return _algorithm; }

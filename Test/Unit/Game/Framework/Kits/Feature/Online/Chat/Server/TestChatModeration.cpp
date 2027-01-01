@@ -77,6 +77,23 @@ SW_TEST_CASE( ChatModerationTest, SpamGuardStopsRepeatsInsideTheWindow )
     SW_EXPECT_TRUE( guard.acceptRepeat( 7, "hello", UnixMilliseconds{ 10400 } ) );
 }
 
+/** @brief [ChatModerationTest] 받는 상한은 모두 이력 안이다 — 가장 큰 상한도 그다음 반복을 막고, 그보다 크면 설정이 틀렸다고 본다 */
+SW_TEST_CASE( ChatModerationTest, LargestRepeatLimitStillStopsRepeats )
+{
+    ChatSpamConfig config  = makeConfig( 100 );
+    config._maxRepeatCount = ChatSpamConfig::kMaxRepeatCount;
+    SW_EXPECT_TRUE( config.isComplete() );
+    ChatSpamGuard guard;
+    guard.initialize( config, getNormalizer() );
+    for ( int32 index = 0; index < ChatSpamConfig::kMaxRepeatCount; ++index )
+    {
+        SW_EXPECT_TRUE( guard.acceptRepeat( 7, "hello", UnixMilliseconds{ index } ) );
+    }
+    SW_EXPECT_FALSE( guard.acceptRepeat( 7, "hello", UnixMilliseconds{ ChatSpamConfig::kMaxRepeatCount } ) );
+    config._maxRepeatCount = ChatSpamConfig::kMaxRepeatCount + 1;
+    SW_EXPECT_FALSE( config.isComplete() );
+}
+
 /** @brief [ChatModerationTest] 반복 해시는 대소문자 · 전각 · 건너뛸 글자(구두점 · 0 폭 글자)를 정규화한다 */
 SW_TEST_CASE( ChatModerationTest, TextHashNormalizesCaseWidthAndIgnoredCharacters )
 {

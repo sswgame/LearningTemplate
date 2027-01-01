@@ -4,15 +4,18 @@
 
 #include "Core/Hash/Hash.h"
 
+#include "Game/Framework/Kits/Feature/Online/Account/Server/LoginSecretVault.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
@@ -283,6 +286,51 @@ SW_TEST_CASE( LoginStoreLogicTest, LastLoginMethodStays )
     AccountLinkSummary summary;
     SW_REQUIRE_TRUE( logic.listLinks( grant._token, kNow + Duration::fromMilliseconds( 5 ), summary ) == LoginResult::Ok );
     SW_EXPECT_TRUE( summary._listProvider.empty() );
+}
+
+/**
+ * @brief [LoginStoreLogicTest] 연동 비밀의 봉인은 계정에 묶인다 — 다른 계정의 대기열 항목으로 옮기면 풀리지 않는다. 계정에 묶기 전에 쓴 봉인은 그대로 푼다
+ * @details 결함: 문맥이 제공자 이름뿐이라, 저장소에서 한 계정의 봉인을 다른 계정의 줄로 옮기면 그 계정의 연동 해제가 남의 토큰을 철회했다.
+ */
+SW_TEST_CASE( LoginStoreLogicTest, LinkSecretIsBoundToItsAccount )
+{
+    test::FakeNetSecurityProvider security;
+    security._bRandomOk = SW_TRUE;
+    security._bAEADOk   = SW_TRUE;
+    const uint8      arrVaultKey[LoginSecretVault::kKeySize]{ 9, 8, 7 };
+    LoginSecretVault vault;
+    vault.initialize( &security, arrVaultKey );
+
+    Fixture          fixture;
+    LoginStoreResult result;
+    LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    for ( const string_view name : { string_view( "Kate_12" ), string_view( "Liam_13" ) } )
+    {
+        LoginGrant            grant;
+        const LoginLinkSecret linkSecret{ SecretText( name ), &vault };
+        SW_REQUIRE_TRUE( logic.platformLogin( "apple", name, name, &linkSecret, kNow, grant ) == LoginResult::Ok );
+        AccountIdentity identity;
+        SW_REQUIRE_TRUE( logic.linkCredential( grant._token, LoginCredential{ string( name ), "correct horse" }, fixture.prepare( "correct horse" ), kNow, identity ) == LoginResult::Ok );
+        SW_REQUIRE_TRUE( logic.unlinkPlatform( grant._token, "apple", kNow ) == LoginResult::Ok ); // 비밀이 철회 대기열로 간다
+    }
+    ServiceScanPage<LoginRevocationEntry> page;
+    SW_REQUIRE_TRUE( LoginStoreLogic::listRevocations( fixture.database, "", 10, page ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 2 ), page._listItem.size() );
+    LoginRevocationEntry&       first  = page._listItem[0];
+    const LoginRevocationEntry& second = page._listItem[1];
+    SecretText                  firstSecret;
+    SecretText                  secondSecret;
+    SW_EXPECT_TRUE( LoginStoreLogic::openRevocationSecret( vault, first, firstSecret ) );
+    SW_EXPECT_TRUE( LoginStoreLogic::openRevocationSecret( vault, second, secondSecret ) );
+    SW_EXPECT_FALSE( firstSecret.reveal() == secondSecret.reveal() );
+
+    first._sealedSecret = second._sealedSecret;
+    SW_EXPECT_FALSE( LoginStoreLogic::openRevocationSecret( vault, first, firstSecret ) );
+    SW_EXPECT_TRUE( firstSecret.empty() );
+
+    SW_REQUIRE_TRUE( vault.seal( "old-token", "apple", first._sealedSecret ) );
+    SW_EXPECT_TRUE( LoginStoreLogic::openRevocationSecret( vault, first, firstSecret ) );
+    SW_EXPECT_TRUE( firstSecret.reveal() == "old-token" );
 }
 
 /** @brief [LoginStoreLogicTest] 생성한 표시 이름의 꼬리는 계정 id 전체(16진 16 자리)라 계정마다 다르다. 뒤 4 · 6 자리만 쓰면 수백 명에서 겹쳐 이름 찾기 · 귓속말이 다른 계정으로 간다 */

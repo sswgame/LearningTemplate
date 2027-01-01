@@ -342,7 +342,7 @@ namespace
         {
             ChatLogic::Desc settings       = makeChatSettings();
             settings._spam._burstCount     = 1000;
-            settings._spam._maxRepeatCount = 1000;
+            settings._spam._maxRepeatCount = ChatSpamConfig::kMaxRepeatCount;
             return settings;
         }
 

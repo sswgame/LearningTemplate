@@ -10,6 +10,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
+#include "Game/Framework/Kits/Feature/Online/Account/Server/LoginSecretVault.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
@@ -136,12 +137,12 @@ namespace sw
     /** @brief 신원(기기 비밀 · 제공자 주체)에서 계정을 찾거나 만들어 세션을 여는 로그인(`guestLogin` · `platformLogin`)의 입력입니다. 글은 호출자가 빌려 준다. */
     struct LoginStoreLogic::IdentityLogin
     {
-        bool                 _bGuest{ false };
-        string_view          _key{};                        ///< 신원 → 계정 표(게스트면 `account_guest`, 아니면 `login_external`)의 키
-        string_view          _digestHex{};                  ///< 장치 비밀 · 외부 주체의 다이제스트(16진)
-        string_view          _provider{};                   ///< 플랫폼만
-        string_view          _displayNameHint{};            ///< 플랫폼만
-        const vector<uint8>* _pSealedLinkSecret{ nullptr }; ///< 플랫폼만
+        bool                   _bGuest{ false };
+        string_view            _key{};                  ///< 신원 → 계정 표(게스트면 `account_guest`, 아니면 `login_external`)의 키
+        string_view            _digestHex{};            ///< 장치 비밀 · 외부 주체의 다이제스트(16진)
+        string_view            _provider{};             ///< 플랫폼만
+        string_view            _displayNameHint{};      ///< 플랫폼만
+        const LoginLinkSecret* _pLinkSecret{ nullptr }; ///< 플랫폼만
     };
 
     namespace
@@ -408,12 +409,23 @@ namespace sw
                 return outKey.has_value();
             }
 
-            /** @brief 외부 로그인이 준 연동 비밀(이미 암호화됨)을 계정 옆 칸에 씁니다. 비밀이 없으면 아무것도 붙이지 않습니다(같은 제공자로 다시 로그인하면 덮어쓴다). */
-            static void stageLinkSecret( ServiceTransaction& inoutTransaction, uint64 accountID, string_view provider, const vector<uint8>* pSealedSecret )
+            /**
+             * @brief 외부 로그인이 준 연동 비밀을 봉인해 계정 옆 칸에 씁니다. 비밀이 없으면 아무것도 붙이지 않습니다(같은 제공자로 다시 로그인하면 덮어쓴다).
+             * @details 봉인의 문맥은 줄의 키(`<계정>/<제공자>`)다. 제공자만 묶으면 한 계정의 봉인을 다른 계정의 줄에 옮겨 그 계정의 탈퇴가 남의 토큰을 철회하게 할 수 있다.
+             */
+            static void stageLinkSecret( ServiceTransaction& inoutTransaction, uint64 accountID, string_view provider, const LoginLinkSecret* pLinkSecret )
             {
-                if ( pSealedSecret == nullptr || pSealedSecret->empty() )
+                const bool bHasSecret = pLinkSecret != nullptr && pLinkSecret->_pVault != nullptr && pLinkSecret->_secret.empty() == false;
+                if ( bHasSecret == false )
                     return;
-                inoutTransaction.put( getAccountSecretTable(), LoginAccountSecretKey{ accountID, provider }.view(), SecretBytes( pSealedSecret->data(), pSealedSecret->size() ) );
+                const LoginAccountSecretKey key{ accountID, provider };
+                vector<uint8>               listSealed;
+                if ( pLinkSecret->_pVault->seal( pLinkSecret->_secret.reveal(), key.view(), listSealed ) == false )
+                {
+                    SW_LOG_ERROR_ID( "LoginStoreLogic.LinkSecretNotSealed", "제공자 '%#' 의 연동 비밀을 암호화하지 못해 저장하지 않습니다 - 로그인은 이어지고 탈퇴 때 철회하지 못합니다", string( provider ).c_str() );
+                    return;
+                }
+                inoutTransaction.put( getAccountSecretTable(), key.view(), SecretBytes( listSealed.data(), listSealed.size() ) );
             }
 
             /** @brief 계정의 연동 비밀이 있으면 칸에서 지우고 철회 대기열로 옮기는 쓰기를 붙입니다(탈퇴 · 연동 해제). 비밀이 없으면 아무것도 붙이지 않습니다. */
@@ -923,7 +935,7 @@ namespace sw
         return loginByIdentity( identity, now, outGrant );
     }
 
-    LoginServiceResult LoginStoreLogic::platformLogin( string_view provider, string_view subject, string_view displayNameHint, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds now,
+    LoginServiceResult LoginStoreLogic::platformLogin( string_view provider, string_view subject, string_view displayNameHint, const LoginLinkSecret* pLinkSecret, UnixMilliseconds now,
                                                        LoginGrant& outGrant )
     {
         using Internal = LoginStoreLogicInternal;
@@ -935,11 +947,11 @@ namespace sw
             return LoginServiceResult::fail( external.error() );
 
         IdentityLogin identity;
-        identity._key               = external->_key.view();
-        identity._digestHex         = external->_digestHex;
-        identity._provider          = provider;
-        identity._displayNameHint   = displayNameHint;
-        identity._pSealedLinkSecret = pSealedLinkSecret;
+        identity._key             = external->_key.view();
+        identity._digestHex       = external->_digestHex;
+        identity._provider        = provider;
+        identity._displayNameHint = displayNameHint;
+        identity._pLinkSecret     = pLinkSecret;
         return loginByIdentity( identity, now, outGrant );
     }
 
@@ -987,7 +999,7 @@ namespace sw
                     return sanction;
             }
 
-            Internal::stageLinkSecret( transaction, accountID, identity._provider, identity._pSealedLinkSecret ); // 게스트는 비밀이 없어 아무것도 붙지 않는다
+            Internal::stageLinkSecret( transaction, accountID, identity._provider, identity._pLinkSecret ); // 게스트는 비밀이 없어 아무것도 붙지 않는다
             // 충돌(nullopt)은 같은 신원이 그사이 계정을 만들었거나 다른 곳에서 로그인한 것이라 다시 읽는다
             optional<LoginServiceResult> opened = commitSessionOpen( accountID, now, transaction, attempt, outGrant );
             if ( opened.has_value() == false || *opened != LoginResult::Ok )
@@ -1227,7 +1239,7 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    LoginServiceResult LoginStoreLogic::linkPlatform( const LoginSessionToken& token, string_view provider, string_view subject, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds now,
+    LoginServiceResult LoginStoreLogic::linkPlatform( const LoginSessionToken& token, string_view provider, string_view subject, const LoginLinkSecret* pLinkSecret, UnixMilliseconds now,
                                                       AccountIdentity& outIdentity )
     {
         using Internal = LoginStoreLogicInternal;
@@ -1256,7 +1268,7 @@ namespace sw
             ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.link.platform", now );
             audit._after            = string( provider );
             ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, profileVersion );
-            Internal::stageLinkSecret( transaction, identity._accountID, provider, pSealedLinkSecret ); // 쓰기 번호가 뒤라서 위의 충돌 번호 판정(0 · 1)을 흔들지 않는다
+            Internal::stageLinkSecret( transaction, identity._accountID, provider, pLinkSecret ); // 쓰기 번호가 뒤라서 위의 충돌 번호 판정(0 · 1)을 흔들지 않는다
             ServiceCommitResult      info;
             const ServiceStoreResult commitResult = ServiceCommitRunner::commitOnce( attempt, transaction, &info );
             const bool               bTaken       = commitResult == ServiceStoreResult::Conflict && ( info._conflictIndex == 0 || info._conflictIndex == 1 );
@@ -1641,6 +1653,14 @@ namespace sw
             entry._key                  = std::move( record._key );
         }
         return ServiceStoreResult::Ok;
+    }
+
+    bool LoginStoreLogic::openRevocationSecret( const LoginSecretVault& vault, const LoginRevocationEntry& entry, SecretText& outSecret )
+    {
+        const LoginAccountSecretKey key{ entry._accountID, string_view( entry._provider ) };
+        if ( vault.open( entry._sealedSecret, key.view(), outSecret ) )
+            return true;
+        return vault.open( entry._sealedSecret, entry._provider, outSecret ); // 계정에 묶기 전에 쓴 값이다. 새 값은 이 문맥으로 풀리지 않는다
     }
 
     ServiceTTLRule LoginStoreLogic::makeSessionTTLRule( Duration expireAfter )

@@ -37,8 +37,9 @@ namespace sw
         string _jwksURL{};
         PROPERTY( Required, Name = "clientIds" )
         vector<string> _listClientID{};
+        // 끄면 훔친 ID 토큰을 만료까지 다시 낼 수 있다. nonce 를 싣지 못하는 SDK 만 `false` 를 적는다(OIDC Core 3.1.3.7 11)
         PROPERTY()
-        bool _bRequireNonce{ false };
+        bool _bRequireNonce{ true };
         PROPERTY( DefaultName ) // OIDC 표준 주체 클레임
         string _subjectPath{ "sub" };
         PROPERTY()

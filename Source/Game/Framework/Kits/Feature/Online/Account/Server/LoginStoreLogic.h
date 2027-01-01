@@ -33,6 +33,8 @@
 #include "Core/CoreFwd.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
+
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
@@ -49,8 +51,16 @@ namespace sw
     enum class ServiceStoreResult : uint8;
 
     class IServiceStoreConnection;
+    class LoginSecretVault;
     class ServiceCommitAttempt;
     class ServiceTransaction;
+
+    /** @brief 외부 로그인이 준 연동 비밀(평문)과 봉인 도구입니다. 저장 일이 계정을 정한 뒤 그 계정에 묶어 봉인하므로, 저장소에 쓰기 전까지만 평문으로 산다. */
+    struct LoginLinkSecret
+    {
+        SecretText              _secret{};
+        const LoginSecretVault* _pVault{ nullptr }; ///< 빌려 쓴다. 없으면 비밀을 저장하지 않는다
+    };
 
     /** @brief 철회 대기열의 항목 하나입니다(탈퇴한 계정의 연동 비밀 — 암호화된 채로). */
     struct LoginRevocationEntry
@@ -168,7 +178,7 @@ namespace sw
         /** @brief 장치 비밀로 들어옵니다. 그 장치의 게스트 계정이 없으면 만들고 `_bCreated` 를 켭니다. 비밀은 저장하지 않고 다이제스트만 저장합니다. */
         LoginServiceResult guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 제공자가 확인한 주체로 들어옵니다. 연결된 계정이 없으면 만들고 `_bCreated` 를 켜며, 표시 이름은 @p displayNameHint 에서 가져옵니다. */
-        LoginServiceResult platformLogin( string_view provider, string_view subject, string_view displayNameHint, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds now,
+        LoginServiceResult platformLogin( string_view provider, string_view subject, string_view displayNameHint, const LoginLinkSecret* pLinkSecret, UnixMilliseconds now,
                                           LoginGrant& outGrant );
         LoginServiceResult resumeSession( const LoginSessionToken& token, UnixMilliseconds now, LoginGrant& outGrant );
         LoginServiceResult validateSession( const LoginSessionToken& token, UnixMilliseconds now, AccountIdentity& outIdentity, LoginRevokeReason* pOutRevokeReason = nullptr );
@@ -181,7 +191,7 @@ namespace sw
         LoginServiceResult linkCredential( const LoginSessionToken& token, const LoginCredential& credential, const PasswordHashRecord& prepared, UnixMilliseconds now,
                                            AccountIdentity& outIdentity );
         /** @brief 세션의 계정에 외부 계정을 붙입니다. 그 주체가 다른 계정의 것이거나 이 계정에 그 제공자가 이미 있으면 `AlreadyLinked` 입니다. */
-        LoginServiceResult linkPlatform( const LoginSessionToken& token, string_view provider, string_view subject, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds now,
+        LoginServiceResult linkPlatform( const LoginSessionToken& token, string_view provider, string_view subject, const LoginLinkSecret* pLinkSecret, UnixMilliseconds now,
                                          AccountIdentity& outIdentity );
         /** @brief 외부 계정 연결을 해제합니다. 마지막 로그인 수단(이름과 외부 계정의 합이 1)이면 `LastLoginMethod` 입니다. */
         LoginServiceResult unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now );
@@ -232,6 +242,8 @@ namespace sw
          */
         [[nodiscard]] static ServiceStoreResult listRevocations( IServiceStoreConnection& connection, string_view afterKey, int32 maxCount,
                                                                  ServiceScanPage<LoginRevocationEntry>& outPage );
+        /** @brief 대기열 항목의 연동 비밀을 풉니다. 다른 계정 · 다른 제공자의 봉인을 옮겨 넣었거나 키가 다르면 false 입니다. 계정에 묶기 전에 봉인한 옛 값(제공자 이름만)도 푼다. */
+        [[nodiscard]] static bool openRevocationSecret( const LoginSecretVault& vault, const LoginRevocationEntry& entry, SecretText& outSecret );
         /** @brief 세션 표의 TTL 규칙입니다(TTL 색인 `login_session_expiry` + 색인 없는 옛 세션의 백필). 만료가 지난 세션 · 묘비를 지운다 — 지운 세션의 토큰은 이미 쓸 수 없다. */
         static ServiceTTLRule makeSessionTTLRule( Duration expireAfter );
         /** @brief 철회가 끝난 항목을 지웁니다. */

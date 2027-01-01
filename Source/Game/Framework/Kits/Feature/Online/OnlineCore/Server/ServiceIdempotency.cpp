@@ -93,7 +93,10 @@ namespace sw
         if ( committed != ServiceStoreResult::Unavailable )
             return committed;
         vector<uint8> foundBytes;
-        return findReply( attempt, request, foundBytes ) == ServiceStoreResult::Ok ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
+        if ( findReply( attempt, request, foundBytes ) != ServiceStoreResult::Ok )
+            return ServiceStoreResult::Unavailable;
+        // 답이 다르면 같은 요청을 다른 서버가 먼저 커밋한 것이다. 이번 답(다시 굴린 결과 등)은 적용되지 않았으므로 충돌로 돌려 다음 시도가 저장된 답을 읽게 한다
+        return foundBytes == replyBytes ? ServiceStoreResult::Ok : ServiceStoreResult::Conflict;
     }
 
     ServiceStoreResult ServiceIdempotency::deleteAccount( IServiceStoreConnection& connection, AccountID accountID )

@@ -56,7 +56,7 @@ namespace sw
         /**
          * @brief @p inoutTransaction 에 기록과 TTL 색인 줄을 넣어("없어야 한다" 조건) 커밋하고, 적용됐는지 모르는 실패(`Unavailable`)면 기록을 다시 읽어 가립니다(멱등 규칙 하나).
          * @param now 기록의 기준 시각. 만료는 이 시각부터 잰다
-         * @return `Ok`(이번이든 앞이든 적용됐다), `Conflict`(시도 함수는 빈 값으로 다시 한다. 같은 키가 그사이 커밋됐으면 다음 시도의 `findReply` 가 찾는다), 그 밖은 저장소 결과입니다.
+         * @return `Ok`(@p replyBytes 가 저장된 답이다), `Conflict`(시도 함수는 빈 값으로 다시 한다. 같은 키가 그사이 커밋됐으면 다음 시도의 `findReply` 가 찾는다), 그 밖은 저장소 결과입니다.
          */
         [[nodiscard]] static ServiceStoreResult commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const IdempotentRequest& request, UnixMilliseconds now,
                                                         vector<uint8> replyBytes );

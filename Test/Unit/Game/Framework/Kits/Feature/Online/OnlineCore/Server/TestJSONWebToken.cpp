@@ -42,6 +42,33 @@ namespace
         return std::move( *text );
     }
 
+    /** @brief 발급자 · `exp` 가 맞고 `aud` 가 배열 @p listAudience, (있으면) `nbf` 가 @p notBeforeSeconds 인 본문입니다. */
+    sw::JSONText makeAudiencePayload( const sw::vector<sw::string>& listAudience, sw::optional<float64> notBeforeSeconds )
+    {
+        sw::JSONWriter writer;
+        writer.beginObject();
+        writer.key( "iss" );
+        writer.valueString( kIssuer );
+        writer.key( "aud" );
+        writer.beginArray();
+        for ( const sw::string& audience : listAudience )
+        {
+            writer.valueString( audience );
+        }
+        writer.endArray();
+        writer.key( "exp" );
+        writer.valueInt( kNow.toSeconds() + 3600 );
+        if ( notBeforeSeconds.has_value() )
+        {
+            writer.key( "nbf" );
+            writer.valueFloat( *notBeforeSeconds );
+        }
+        writer.endObject();
+        sw::optional<sw::JSONText> text = writer.finish();
+        SW_EXPECT_TRUE( text.has_value() );
+        return std::move( *text );
+    }
+
     struct SigningKey
     {
         sw::string       _privateKeyPEM{};
@@ -96,7 +123,7 @@ SW_TEST_CASE( JSONWebTokenTest, AcceptsAValidToken )
     sw::string subject;
     SW_EXPECT_TRUE( verified->getClaims().tryGetPathText( "sub", subject ) );
     SW_EXPECT_EQUAL( sw::string( "player-7" ), subject );
-    SW_EXPECT_TRUE( verified->hasAudience( kAudience ) );
+    SW_EXPECT_TRUE( verified->hasOnlyAudiencesIn( { kAudience } ) );
 }
 
 /**
@@ -143,6 +170,38 @@ SW_TEST_CASE( JSONWebTokenTest, RejectsOutOfRangeNumericClaims )
     SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( 1.5, noIssued ) ), key._publicKey ).has_value() );   // 1970 년 — 지났다
     SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp, -1e19 ) ), key._publicKey ).has_value() ); // 있는 iat 가 범위 밖
     SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp, static_cast<float64>( kNow.toSeconds() ) ) ), key._publicKey ).has_value() );
+}
+
+/**
+ * @brief [JSONWebTokenTest] `nbf` 가 허용 오차를 넘는 미래이거나 숫자 범위 밖이면 거절하고, 믿지 않는 대상이 섞이거나 빈 `aud` 배열도 거절한다
+ */
+SW_TEST_CASE( JSONWebTokenTest, RejectsNotYetValidAndForeignAudiences )
+{
+    sw::INetSecurityProvider&   provider = sw::GameInstanceSubsystem::getSubsystem<sw::INetSecurityProvider>();
+    const SigningKey            key      = makeKey( provider );
+    const float64               now      = static_cast<float64>( kNow.toSeconds() );
+    const sw::optional<float64> noLimit  = sw::nullopt;
+
+    SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeAudiencePayload( { kAudience }, now ) ), key._publicKey ).has_value() );
+    SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeAudiencePayload( { kAudience }, now + 30.0 ) ), key._publicKey ).has_value() ); // 허용 오차(60 초) 안
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeAudiencePayload( { kAudience }, now + 120.0 ) ), key._publicKey ).has_value() );
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeAudiencePayload( { kAudience }, 1e19 ) ), key._publicKey ).has_value() );
+
+    SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeAudiencePayload( { kAudience }, noLimit ) ), key._publicKey ).has_value() );
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeAudiencePayload( { kAudience, "other-client" }, noLimit ) ), key._publicKey ).has_value() );
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeAudiencePayload( {}, noLimit ) ), key._publicKey ).has_value() );
+}
+
+/**
+ * @brief [JSONWebTokenTest] 머리에 `crit` 이 있으면 읽지 않는다 — 이해하지 못하는 필수 확장이 걸린 서명을 그냥 받지 않는다
+ */
+SW_TEST_CASE( JSONWebTokenTest, RejectsCriticalHeaderExtensions )
+{
+    // {"alg":"ES256"} 와 {"alg":"ES256","crit":["b64"]} 에 같은 본문 {"sub":"a"} · 서명을 붙였다
+    sw::UnverifiedJWT plain;
+    SW_EXPECT_TRUE( plain.parse( "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJhIn0.c2ln" ) );
+    sw::UnverifiedJWT critical;
+    SW_EXPECT_FALSE( critical.parse( "eyJhbGciOiJFUzI1NiIsImNyaXQiOlsiYjY0Il19.eyJzdWIiOiJhIn0.c2ln" ) );
 }
 
 /**

@@ -118,6 +118,7 @@ namespace sw
     struct ChatSpamConfig
     {
         REFLECT_BODY();
+        static constexpr int32 kMaxRepeatCount = 16; ///< 반복 상한의 상한이자 `ChatSpamGuard` 가 계정마다 기억하는 글 수. 상한이 이력보다 크면 반복이 끝내 안 잡힌다
         /** @brief 버킷 토큰 하나가 다시 차는 간격입니다. 서버 전체 창으로 옮겨 센다(`getRateLimit`). */
         PROPERTY( Required, Min = 1, Max = 3600000, Units = ms )
         Duration _refillInterval{};
@@ -128,13 +129,17 @@ namespace sw
         PROPERTY( Required, Min = 2, Max = 1000 )
         int32 _burstCount{ 0 };
         /** @brief 창 안에서 같은 글을 이 횟수까지 허용한다. 그다음 글은 거절한다. */
-        PROPERTY( Required, Min = 1, Max = 1000 )
+        PROPERTY( Required, Min = 1, Max = kMaxRepeatCount )
         int32 _maxRepeatCount{ 0 };
 
         /** @brief 보내는 속도의 서버 전체 창입니다. 버킷 (`_burstCount`, `_refillInterval`) 보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
         SharedWindowLimit getRateLimit() const { return SharedWindowLimit::fromBucket( _burstCount, _refillInterval ); }
         /** @brief 모든 칸이 채워졌는가(코드로 만든 설정이 빈 채로 서비스를 세우지 않게). */
-        bool isComplete() const { return _repeatSpan > Duration::zero() && _maxRepeatCount > 0 && getRateLimit().isValid(); }
+        bool isComplete() const
+        {
+            const bool bRepeatOk = _repeatSpan > Duration::zero() && 1 <= _maxRepeatCount && _maxRepeatCount <= kMaxRepeatCount;
+            return bRepeatOk && getRateLimit().isValid();
+        }
     };
 
     /**
@@ -158,8 +163,6 @@ namespace sw
         void remove( AccountID accountID ) { _mapAccountToHistory.erase( accountID ); }
 
     private:
-        static constexpr uint32 kHistorySize = 4;
-
         /** @brief 보낸 글 하나의 해시와 시각입니다. */
         struct SentText
         {
@@ -168,7 +171,7 @@ namespace sw
         };
 
         /** @brief 계정 하나의 최근 글 링 버퍼입니다. 가득 차면 가장 오래된 글을 덮습니다. */
-        using History = RingBuffer<SentText, kHistorySize>;
+        using History = RingBuffer<SentText, static_cast<uint32>( ChatSpamConfig::kMaxRepeatCount )>;
 
         unordered_map<AccountID, History> _mapAccountToHistory;
         ChatSpamConfig                    _settings;

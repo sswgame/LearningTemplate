@@ -179,6 +179,9 @@ namespace sw
                 // 탈퇴 때 토큰을 철회하는 제공자가 있다 — 연동 비밀을 암호화할 키가 반드시 있어야 한다(개발용 키로 대신하지 않는다).
                 if ( kitConfig._linkSecretKeySecretEnvironment.empty() )
                     return unexpected( Error{ Error::Type::InvalidArgument, "a login provider revokes link secrets on account deletion - set _linkSecretKeySecretEnvironment" } );
+                // 티켓 키는 게임 서버도 나눠 갖는다. 같은 비밀이면 게임 서버 하나가 새면 저장된 연동 비밀까지 풀린다.
+                if ( kitConfig._linkSecretKeySecretEnvironment == kitConfig._ticketKeySecretEnvironment )
+                    return unexpected( Error{ Error::Type::InvalidArgument, "_linkSecretKeySecretEnvironment must not name the ticket key secret (_ticketKeySecretEnvironment)" } );
                 Secret32       vaultKey;
                 expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._linkSecretKeySecretEnvironment, vaultKey.reveal() );
                 if ( readMasterKeyResult.has_value() == false )

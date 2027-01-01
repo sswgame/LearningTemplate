@@ -691,7 +691,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     string          subject;
     SW_EXPECT_TRUE( root.tryGetPathText( "iss", issuer ) && issuer == "TEAM123" );
     SW_EXPECT_TRUE( root.tryGetPathText( "sub", subject ) && subject == "com.example.game" );
-    SW_EXPECT_TRUE( claims->hasAudience( "https://appleid.apple.com" ) );
+    SW_EXPECT_TRUE( claims->hasOnlyAudiencesIn( { "https://appleid.apple.com" } ) );
     SW_EXPECT_TRUE( root.get( "iat" ).read<int64>() == kNow.toSeconds() ); // 정수 초다(애플 문서)
     SW_EXPECT_TRUE( root.get( "exp" ).read<int64>() == kNow.toSeconds() + constant::time::kSecondsPerDay );
 
