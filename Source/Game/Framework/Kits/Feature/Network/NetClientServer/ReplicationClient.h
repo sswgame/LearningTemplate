@@ -77,6 +77,8 @@ namespace sw
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientDesc& settings );
         NetHandleResult    receive( NetMessageKey<NetClientServerSnapshotMessage>, const NetMessageContext& context, const NetSnapshotBody& body );
+        /** @brief 스냅샷 하나에 들지 않는 상태의 묶음을 들고 있습니다. 보이는 것은 스냅샷이 그 id 를 적은 뒤이고, 받았다는 것은 다음 스냅샷의 확인이 알린다. */
+        NetHandleResult receive( NetMessageKey<NetClientServerLargeStateMessage>, const NetMessageContext& context, const NetLargeStateBody& body );
         /** @brief 서버의 새 월드(새 연결 포함)에 들어왔습니다. 받은 스냅샷과 화면 시각을 처음부터 다시 합니다 — 새 월드의 틱은 앞 월드보다 작다. */
         void onWorldOpened( uint32 generation ) override;
         /**
@@ -167,5 +169,6 @@ namespace sw
         BitWriter                    _intentWriter;  ///< `sendIntent` 가 의도를 쓰는 버퍼. 틱마다 다시 쓰며 용량을 재사용한다
         NetObjectTypeSet             _acceptedTypes; ///< 스냅샷이 싣는 타입 번호 가운데 받는 것(와이어 경계)
         Bracket                      _bracket;       ///< 화면 시각의 구간. 스냅샷을 받을 때 · 화면 시각이 움직일 때 · 기록을 비울 때 다시 찾는다
+        NetLargeStateBody            _largeState;    ///< 마지막으로 받은 큰 상태 묶음. 새 묶음이 오면 갈아 끼운다
     };
 } // namespace sw

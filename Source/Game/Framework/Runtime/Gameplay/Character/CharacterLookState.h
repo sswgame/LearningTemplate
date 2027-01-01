@@ -47,8 +47,8 @@ namespace sw
         uint32 _seed{ 0 }; ///< 외형 변주가 쓰는 개체 씨앗
         PROPERTY( Min = 0.1, Max = 10.0 )
         float32 _scale{ 1.0f };
-        PROPERTY( MaxCount = 20 )
-        vector<CharacterWornItem> _listWorn{}; ///< 낀 칸만. 상한은 복제 객체 하나의 바이트(`NetSnapshot::kMaxNetObjectBytes`)에 들게 잡았다 — 해시는 가변 길이라 칸 하나가 10 바이트까지다
+        PROPERTY( MaxCount = 24 )
+        vector<CharacterWornItem> _listWorn{}; ///< 낀 칸만. 상한은 몸의 장비 칸 수보다 넉넉하게 잡은 것이고 복제 메시지의 크기와 무관하다 — 늘려도 스냅샷은 바뀐 칸만 싣고, 크면 나눠 보낸다(`NetLargeStateBody`)
 
         /**
          * @brief 몸 @p body 의 지금 모습입니다. 시작하기 전의 몸은 장비가 비어 있습니다.

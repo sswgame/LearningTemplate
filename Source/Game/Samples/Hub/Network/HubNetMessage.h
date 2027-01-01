@@ -2,7 +2,7 @@
  * @file HubNetMessage.h
  * @brief 허브 게임의 넷 메시지 표 하나입니다 — 서버가 폰의 가방을 그 주인에게만 보내는 메시지와, 낯선 길 동행의 신호 · 상태입니다.
  * @details - 라우터는 세션 동안 한 영역에 표 하나만 받는다. 게임 메시지는 모두 여기에 줄로 더하고, 줄마다 받는 처리기를 적는다(`NetHandledMessageDesc`) — 처리기 둘이 한 씬에 서도 겹치지 않는다.
- *          - 가방: 명령은 원격 호출(`CharacterEquipmentComponent` 의 `Server` 함수)로 가고 답은 이 메시지로 온다. 스냅샷 복제는 객체 하나가 255 바이트까지이고 모두에게 보여 가방에 쓰지 못한다.
+ *          - 가방: 명령은 원격 호출(`CharacterEquipmentComponent` 의 `Server` 함수)로 가고 답은 이 메시지로 온다. 스냅샷 복제는 모두에게 보여 가방에 쓰지 못한다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

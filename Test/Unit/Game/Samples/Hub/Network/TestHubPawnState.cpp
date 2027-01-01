@@ -56,7 +56,7 @@ SW_TEST_CASE( HubPawnStateTest, OwnerStateRoundTripsExactly )
     const HubPawnState sent = makeRidingState();
     vector<uint8>      bytes;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
-    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
+    SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxInlineStateBytes );
     HubPawnState received;
     SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
     SW_EXPECT_TRUE( received._walk._motion._position == sent._walk._motion._position );
@@ -106,14 +106,14 @@ SW_TEST_CASE( HubPawnStateTest, WalkingOwnerStateSendsOnlyTheChangedChunks )
     NetSentSnapshot              second;
     vector<uint8>                listCurrent;
     NetSnapshot::writeDelta( NetSnapshot::DeltaSource{ listWorld, listRelevant, listOrder, ownerState, 1, 0 }, nullptr, 1000, body, first, listCurrent );
-    SW_EXPECT_TRUE( body._ownerChangedChunk.empty() );
+    SW_EXPECT_TRUE( body._ownerChangedGroup.empty() );
     SW_EXPECT_TRUE( body._ownerState._buffer == ownerState._buffer );
 
     NetSnapshot::writeDelta( NetSnapshot::DeltaSource{ listWorld, listRelevant, listOrder, ownerState, 2, 0 }, &first, 1000, body, second, listCurrent );
-    SW_EXPECT_EQUAL( 45u, body._ownerChangedChunk.size() );
+    SW_EXPECT_EQUAL( 6u, body._ownerChangedGroup.size() ); // 조각 45 개를 여덟씩 묶었다
     SW_EXPECT_TRUE( body._ownerState._buffer.empty() ); // 멈춰 있다
 
-    // 자리 둘 · 걷는 속도 둘은 조각 하나씩, 조각 경계에 걸친 이동기 속도 둘 · 요는 조각 둘씩이다.
+    // 자리 둘 · 걷는 속도 둘은 조각 하나씩, 조각 경계에 걸친 이동기 속도 둘 · 요는 조각 둘씩이다. 묶음마다 마스크 한 바이트가 더 든다.
     state._walk._motion._position     = float3{ 12.625f, 0.05f, -32.875f };
     state._walk._motion._walkVelocity = float3{ 1.5f, 0.0f, 3.5f };
     state._walk._velocity             = float3{ 1.5f, 0.0f, 3.5f };
@@ -121,7 +121,7 @@ SW_TEST_CASE( HubPawnStateTest, WalkingOwnerStateSendsOnlyTheChangedChunks )
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( state, ownerState._buffer ) );
     NetSnapshot::writeDelta( NetSnapshot::DeltaSource{ listWorld, listRelevant, listOrder, ownerState, 3, 0 }, &second, 1000, body, first, listCurrent );
     SW_EXPECT_TRUE( body._ownerState._buffer.empty() == false );
-    SW_EXPECT_TRUE( body._ownerState._buffer.size() <= size_t{ 10 * 4 } );
+    SW_EXPECT_TRUE( body._ownerState._buffer.size() <= size_t{ 10 * 4 + 6 } );
 }
 
 /** @brief [HubPawnStateTest] NaN · 범위 밖 탈것 번호는 쓰지 않고, 잘린 바이트는 읽지 않는다 */
@@ -233,7 +233,7 @@ SW_TEST_CASE( HubPickupStateTest, OutOfRangePositionClampsAndBrokenStatesAreRefu
     SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( longName, bytes ) );
 }
 
-/** @brief [HubTameableStateTest] 길든 상태 · 주인 · 큰 누적 경험치 · 굴린 크기 · 가장 많이 입은 장비가 왕복하고 복제 객체 하나에 든다 */
+/** @brief [HubTameableStateTest] 길든 상태 · 주인 · 큰 누적 경험치 · 굴린 크기 · 가장 많이 입은 장비가 왕복한다 */
 SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
 {
     HubTameableState sent;
@@ -248,12 +248,13 @@ SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
     sent._teleportCount        = 255;
     sent._look._seed           = 0xFFFFFFFFu;
     sent._look._scale          = 1.137f;
-    for ( uint32 index = 0; index < 20; ++index ) // `_listWorn` 의 상한
+    for ( uint32 index = 0; index < 24; ++index ) // `_listWorn` 의 상한
     {
         sent._look._listWorn.push_back( CharacterWornItem{ 0xFFFFFF00u + index, 0xFFFF0000u + index } );
     }
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
+    SW_EXPECT_TRUE( bytes.size() > size_t{ 255 } ); // 예전 상한을 넘는 상태다 — 그때는 이 객체가 통째로 전송에서 빠졌다
     SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
     HubTameableState received;
     SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );

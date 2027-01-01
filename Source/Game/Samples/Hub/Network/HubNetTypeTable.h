@@ -17,8 +17,8 @@ namespace sw
     /** @brief 허브 복제 서버의 오브젝트 id 범위입니다(MMO 복제와 폰 복제가 아바타 · 놓인 것 번호를 같이 쓴다). */
     struct HubNetIDRanges
     {
-        /** @brief 기믹 조각 오브젝트 범위의 폭입니다(`GimmickSnapshotCodec::kMaxCircuitCount * kMaxChunksPerCircuit`, `HubPawnReplicationComponent.cpp` 의 static_assert 가 맞춘다). */
-        static constexpr uint32 kGimmickNetObjectSpan = 4096u * 16u;
+        /** @brief 기믹 오브젝트 범위의 폭입니다(`GimmickSnapshotCodec::kMaxCircuitCount`, `HubPawnReplicationComponent.cpp` 의 static_assert 가 맞춘다). */
+        static constexpr uint32 kGimmickNetObjectSpan = 4096u;
 
         NetObjectIDRange _avatars{ 1, 100000 };
         NetObjectIDRange _placements{ 100000, 100000 + 1024 };
@@ -58,7 +58,7 @@ namespace sw
         NetReplicatedTypeDesc<struct HubPawnOwnerNetType, 4, struct HubPawnState, HubNetReceiver::OwnerState>,
         NetReplicatedTypeDesc<struct HubPawnNetType, 5, struct HubPawnPose, HubNetReceiver::HubSnapshot>,
         NetReplicatedTypeDesc<struct HubMountNetType, 6, struct HubPawnPose, HubNetReceiver::HubSnapshot>,
-        NetReplicatedTypeDesc<struct HubGimmickNetType, 7, void, HubNetReceiver::HubSnapshot>, // 조각마다 스키마 해시를 싣는다(`GimmickSnapshotCodec`)
+        NetReplicatedTypeDesc<struct HubGimmickNetType, 7, void, HubNetReceiver::HubSnapshot>, // 회로마다 스키마 해시를 싣는다(`GimmickSnapshotCodec`)
         NetReplicatedTypeDesc<struct HubPickupNetType, 8, struct HubPickupState, HubNetReceiver::HubSnapshot>,
         NetReplicatedTypeDesc<struct HubTameableNetType, 9, struct HubTameableState, HubNetReceiver::HubSnapshot>,
         NetReplicatedTypeDesc<struct ShooterPawnNetType, 16, struct ShooterPawnNetState, HubNetReceiver::ShooterSnapshot>,
