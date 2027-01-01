@@ -11,6 +11,7 @@
 import * as fs from 'fs';
 
 import { isPlainObject, replaceFile } from '../Common/JSONFile';
+import { SerialQueue } from '../Common/SerialQueue';
 import type { FileResult } from './CatalogScanner';
 
 /** @brief 캐시 파일 형식 판입니다. 형식을 바꾸면 올리고, 다른 판은 읽지 않습니다. */
@@ -92,8 +93,8 @@ export class ScanCache {
     private _versionTag: string;
     /** @brief 파일 읽기 · 쓰기입니다. */
     private _fileSystem: CacheFileSystem;
-    /** @brief 쓰기를 차례로 세우는 약속 사슬입니다(임시 파일 하나를 겹쳐 쓰지 않게). */
-    private _writeChain: Promise<void> = Promise.resolve();
+    /** @brief 쓰기를 차례로 세웁니다(임시 파일 하나를 겹쳐 쓰지 않게). */
+    private readonly _writeQueue = new SerialQueue();
 
     /**
      * @param filePath 캐시 파일 절대 경로입니다.
@@ -139,8 +140,6 @@ export class ScanCache {
     private _writeEntries(signature: string, mapEntry: Map<string, CacheEntry>): Promise<void> {
         const file = Object.fromEntries(Array.from(mapEntry, ([relativePath, entry]) => [relativePath, [entry.mtimeMs, entry.size, entry.result]]));
         const text = JSON.stringify({ format_version: kFormatVersion, version_tag: this._versionTag, signature, file });
-        const write = (): Promise<void> => replaceFile(this._filePath, text, this._fileSystem);
-        this._writeChain = this._writeChain.then(write, write);
-        return this._writeChain;
+        return this._writeQueue.run(() => replaceFile(this._filePath, text, this._fileSystem));
     }
 }

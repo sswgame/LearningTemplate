@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { kExtensionRoot } from '../../Source/Common/ExtensionRoot';
 import { renderSnippetTable, Snippet } from '../../Source/Manifest';
 
-// out/Tests/unit → 확장 폴더
-const SNIPPETS = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'Snippets', 'Cpp.json'), 'utf8')) as Record<string, Snippet>;
+const SNIPPETS = JSON.parse(readFileSync(join(kExtensionRoot, 'Snippets', 'Cpp.json'), 'utf8')) as Record<string, Snippet>;
 
 /** 탭 정지 · 자리 표시자를 낱말로 바꾼 줄(괄호 · 중괄호를 세려고) */
 const plain = (line: string): string => line.replace(/\$\{[^{}]*\}/g, 'x').replace(/\$\d+/g, '');

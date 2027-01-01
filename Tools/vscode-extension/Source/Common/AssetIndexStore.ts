@@ -3,13 +3,13 @@
  * @brief 작업 폴더마다 하나인 `AssetIndex` 와 그 파일 감시입니다. 에셋 GUID 기능과 셰이더 기능이 같은 색인을 씁니다(`.meta` 수천 개를 두 번 읽지 않는다).
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
 import * as vscode from 'vscode';
 
 import { AssetIndex } from './AssetIndex';
 import { kIdentityTablePath, kLayoutTablePath } from './ContentLayout';
+import { hasRootFile } from './Feature';
 import { toRelativePath } from './FileScan';
+import { watchFiles } from './FileWatch';
 
 /** @brief 파일 이벤트를 모으는 시간입니다. 체크아웃 · 임포트는 이벤트를 수천 개 냅니다. */
 const kUpdateDelayMs = 200;
@@ -21,7 +21,7 @@ export interface AssetIndexUpdate { folder: vscode.WorkspaceFolder; entry: Asset
 export class AssetIndexEntry {
     /** @brief 다 읽은 색인입니다. 읽는 중이거나 실패했으면 null 입니다. */
     index: AssetIndex | null = null;
-    /** @brief 색인 작업의 사슬입니다. 기다리면 색인을 주고, 첫 읽기가 실패했으면 던집니다. */
+    /** @brief 색인 작업의 사슬입니다. 기다리면 색인을 주고, 마지막 읽기가 실패했으면 던집니다. 다음 파일 이벤트가 다시 읽습니다. */
     ready: Promise<AssetIndex>;
     private _watcher: vscode.FileSystemWatcher | null = null;
     private _timer: NodeJS.Timeout | null = null;
@@ -54,7 +54,11 @@ export class AssetIndexEntry {
         const index = await AssetIndex.open(this.folder.uri.fsPath);
         if (!this._bDisposed)
             this._watch(index);   // 읽기보다 먼저 건다 — 읽는 동안 바뀐 파일을 놓치지 않는다
-        await index.scan();
+        return this._update(index, [index.layout.contentFolder]);
+    }
+
+    private async _update(index: AssetIndex, listPath: readonly string[]): Promise<AssetIndex> {
+        await index.update(listPath);
         this.index = index;
         return index;
     }
@@ -79,10 +83,8 @@ export class AssetIndexEntry {
         this._timer = null;
         const listPath = Array.from(this._uniqueChangedPath);
         this._uniqueChangedPath.clear();
-        this.ready = this.ready.then(async () => {
-            await index.update(listPath);
-            return index;
-        });
+        // 앞 읽기가 졌으면 무엇을 놓쳤는지 모르므로 콘텐츠 전체를 다시 읽는다(실패를 붙들지 않는다)
+        this.ready = this.ready.then(() => this._update(index, listPath), () => this._update(index, [index.layout.contentFolder]));
         this._notifyWhenReady();
     }
 }
@@ -93,12 +95,7 @@ export class AssetIndexStore {
     private readonly _updateEmitter = new vscode.EventEmitter<AssetIndexUpdate>();
     readonly onDidUpdate = this._updateEmitter.event;
     /** @brief 표가 바뀌면 색인을 버립니다(없거나 틀려서 실패한 색인도 이 길로 되살아난다). */
-    private readonly _tableWatcher = vscode.workspace.createFileSystemWatcher(`**/{${kLayoutTablePath},${kIdentityTablePath}}`);
-
-    constructor() {
-        for (const event of [this._tableWatcher.onDidCreate, this._tableWatcher.onDidChange, this._tableWatcher.onDidDelete])
-            event((uri) => this._dropEntry(vscode.workspace.getWorkspaceFolder(uri)));
-    }
+    private readonly _tableWatcher = watchFiles(`**/{${kLayoutTablePath},${kIdentityTablePath}}`, (uri) => this._dropEntry(vscode.workspace.getWorkspaceFolder(uri)));
 
     dispose(): void {
         this._mapEntry.forEach((entry) => entry.dispose());
@@ -109,12 +106,12 @@ export class AssetIndexStore {
 
     /** @brief 작업 폴더의 색인입니다(없으면 만들기 시작한다). 콘텐츠 배치 표가 없는 폴더 · 작업 폴더 밖이면 null 입니다. */
     getEntry(folder: vscode.WorkspaceFolder | undefined): AssetIndexEntry | null {
-        if (folder === undefined || folder.uri.scheme !== 'file')
+        if (folder === undefined)
             return null;
         const key = folder.uri.toString();
         let entry = this._mapEntry.get(key);
         if (entry === undefined) {
-            if (!fs.existsSync(path.join(folder.uri.fsPath, kLayoutTablePath)))
+            if (!hasRootFile(folder, [kLayoutTablePath]))
                 return null;
             const created = new AssetIndexEntry(folder, (error) => this._updateEmitter.fire({ folder, entry: created, error }));
             entry = created;

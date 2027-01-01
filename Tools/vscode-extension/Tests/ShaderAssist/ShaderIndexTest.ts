@@ -4,8 +4,6 @@
  */
 
 import assert from 'node:assert/strict';
-import * as fs from 'fs';
-import * as path from 'path';
 import { test } from 'node:test';
 
 import { ContentLayout, ContentType } from '../../Source/Common/ContentLayout';
@@ -13,12 +11,7 @@ import { blankComments } from '../../Source/Common/CppText';
 import { kMessageHeaderSpec, makeMessageSnippets } from '../../Source/ShaderAssist/MessageSnippet';
 import { ShaderIndex, readShaderLayout } from '../../Source/ShaderAssist/ShaderIndex';
 import { parseShader } from '../../Source/ShaderAssist/ShaderText';
-
-const kRepositoryRoot = path.resolve(__dirname, '../../../../..');
-
-function readRepositoryFile(filePath: string): string {
-    return fs.readFileSync(path.join(kRepositoryRoot, filePath), 'utf8');
-}
+import { kRepositoryRoot, readRepositoryFile } from '../Common/Repository';
 
 test('include roots come from the C++ constants, and constants that cannot be read are an error', () => {
     const layout = new ContentLayout({

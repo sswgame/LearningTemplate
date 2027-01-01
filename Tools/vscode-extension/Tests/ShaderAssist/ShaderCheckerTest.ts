@@ -10,10 +10,9 @@ import * as path from 'path';
 import { test } from 'node:test';
 
 import { CheckState, kCheckCommand, findFailureReason, ShaderChecker } from '../../Source/ShaderAssist/ShaderChecker';
+import { kRepositoryRoot } from '../Common/Repository';
 import { makeTempFolder } from '../Common/TempFolder';
 import { waitUntil } from '../Common/Wait';
-
-const kRepositoryRoot = path.resolve(__dirname, '../../../../..');
 
 /** @brief 검사 명령 자리에 끼울 가짜입니다. @p body 는 `files` · `reportPath` · `fs` · `path` 를 쓰는 본문입니다. */
 function makeFakeCommand(folder: string, body: string): string[] {

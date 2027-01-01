@@ -1,6 +1,6 @@
 /**
  * @file VscodeStub.ts
- * @brief 단위 테스트가 확장 호스트 없이 컨트롤러 · 묻는 창을 돌리게 하는 `vscode` 모듈 대역입니다. Launch Args 가 쓰는 API 만 흉내 냅니다.
+ * @brief 단위 테스트가 확장 호스트 없이 컨트롤러 · 묻는 창 · 에셋 색인을 돌리게 하는 `vscode` 모듈 대역입니다. 테스트가 쓰는 API 만 흉내 냅니다.
  * @details 이 파일을 먼저 import 하면 그 뒤의 `require('vscode')` 가 이 대역을 받습니다(테스트 파일마다 프로세스가 따로라 새지 않는다).
  *          진짜 VS Code 의 동작(목록 거르기 · 설정 파일 쓰기)은 통합 테스트(`Integration/LaunchArgsCases.ts`)가 봅니다.
  */
@@ -72,6 +72,8 @@ export const mapSetting = new Map<string, unknown>();
 export const listQuickPick: StubQuickPick[] = [];
 export const debugSessionEmitter = new EventEmitter<{ configuration: { args: unknown } }>();
 export const configurationEmitter = new EventEmitter<{ affectsConfiguration(key: string): boolean }>();
+/** @brief 만든 파일 감시마다의 "생김" 이벤트입니다(만든 순서). 테스트가 `fire` 합니다. */
+export const listCreateEmitter: EventEmitter<StubUri>[] = [];
 const makeSilentEvent = (): { dispose(): void } => ({ dispose() {} });
 interface StubUri { fsPath: string; scheme: string; toString(): string }
 export const makeUri = (fsPath: string): StubUri => ({ fsPath, scheme: 'file', toString: () => fsPath });
@@ -93,7 +95,11 @@ const vscodeStub = {
     workspace: {
         workspaceFile: undefined,
         onDidChangeConfiguration: configurationEmitter.event,
-        createFileSystemWatcher: () => ({ onDidChange: makeSilentEvent, onDidCreate: makeSilentEvent, onDidDelete: makeSilentEvent, dispose() {} }),
+        createFileSystemWatcher() {
+            const created = new EventEmitter<StubUri>();
+            listCreateEmitter.push(created);
+            return { onDidCreate: created.event, onDidChange: makeSilentEvent, onDidDelete: makeSilentEvent, dispose() {} };
+        },
         getConfiguration: (section: string) => ({
             get: (key: string) => mapSetting.get(`${section}.${key}`),
             inspect: (key: string) => ({ workspaceValue: mapSetting.get(`${section}.${key}`) }),

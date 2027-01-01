@@ -7,7 +7,7 @@
  */
 
 import { compareText } from '../Common/AssetIndex';
-import { blankComments, Lines } from '../Common/CppText';
+import { Lines, scanSpans } from '../Common/CppText';
 import { collectFiles, readFiles } from '../Common/FileScan';
 import { parseXML, XMLElement } from '../Common/XMLText';
 import type { ShaderIndex } from './ShaderIndex';
@@ -50,13 +50,15 @@ function readPassDefines(element: XMLElement, handle: (name: string, line: numbe
 export function findCodeMacros(text: string): CodeMacro[] {
     const listMacro: CodeMacro[] = [];
     const lines = new Lines(text);
-    for (const match of blankComments(text).matchAll(/"((?:[^"\\\r\n]|\\.)*)"/g)) {
-        const line = lines.positionAt(match.index).line + 1;
-        const name = /^([A-Z_][A-Z0-9_]{2,})(%#)?(?:=.*)?$/.exec(match[1]);
+    for (const { type, start, innerStart, innerEnd } of scanSpans(text)) {
+        if (type !== 'literal' || text[start] === "'")
+            continue;
+        const body = text.slice(innerStart, innerEnd);
+        const name = /^([A-Z_][A-Z0-9_]{2,})(%#)?(?:=.*)?$/.exec(body);
         if (name !== null)
-            listMacro.push({ name: name[1], line, bPrefix: name[2] !== undefined || name[1].endsWith('_') });
-        for (const define of match[1].matchAll(/#define\s+([A-Za-z_]\w*)/g))
-            listMacro.push({ name: define[1], line, bPrefix: false });
+            listMacro.push({ name: name[1], line: lines.positionAt(start).line + 1, bPrefix: name[2] !== undefined || name[1].endsWith('_') });
+        for (const define of body.matchAll(/#define\s+([A-Za-z_]\w*)/g))
+            listMacro.push({ name: define[1], line: lines.positionAt(innerStart + define.index).line + 1, bPrefix: false });
     }
     return listMacro;
 }

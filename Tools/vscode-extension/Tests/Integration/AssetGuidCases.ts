@@ -9,11 +9,11 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 import type { AssetGuid } from '../../Source/AssetGuid/AssetGuid';
+import { readRepositoryFile } from '../Common/Repository';
 import { writeFiles } from '../Common/TempFolder';
 import { waitUntil } from '../Common/Wait';
 import { activateFeature, getRoot, makeRun } from './Case';
 
-const kRepositoryRoot = path.resolve(__dirname, '../../../../..');
 const kGuidKnown = 'a'.repeat(32);
 const kGuidOutput = 'b'.repeat(32);
 const kGuidLater = 'c'.repeat(32);
@@ -21,7 +21,7 @@ const kKnownPath = 'Content/engine/resource/ui/known (1).ui.xml';
 
 export const run = makeRun(async () => {
     writeFiles(getRoot(), {
-        ...Object.fromEntries(['Config/Build/ContentFolders.json', 'Config/Dev/AssetIdentity.json'].map((tablePath) => [tablePath, fs.readFileSync(path.join(kRepositoryRoot, tablePath), 'utf8')])),
+        ...Object.fromEntries(['Config/Build/ContentFolders.json', 'Config/Dev/AssetIdentity.json'].map((tablePath) => [tablePath, readRepositoryFile(tablePath)])),
         [kKnownPath]: '<UI />\n',
         [`${kKnownPath}.meta`]: `<AssetMeta _guid="${kGuidKnown}" _source="known (1).ui.xml" />`,
         'Content/engine/raw/textures/t.png.meta': `<AssetMeta _guid="${'d'.repeat(32)}" _source="t.png">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=".dds" _guid="${kGuidOutput}" />\n\t</_listOutput>\n</AssetMeta>`,

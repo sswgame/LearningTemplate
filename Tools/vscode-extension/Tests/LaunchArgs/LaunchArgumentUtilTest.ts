@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import './VscodeStub';
+import '../Common/VscodeStub';
 import * as CatalogProfile from '../../Source/LaunchArgs/CatalogProfile';
 import * as LaunchArgumentUtil from '../../Source/LaunchArgs/LaunchArgumentUtil';
 import type { Catalog } from '../../Source/LaunchArgs/CatalogScanner';

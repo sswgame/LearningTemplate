@@ -14,7 +14,9 @@ import type { AssetIndex } from '../Common/AssetIndex';
 import { AssetIndexStore, getAssetIndexStore } from '../Common/AssetIndexStore';
 import { CachedLoad } from '../Common/CachedLoad';
 import { ContentLayout, kLayoutTablePath } from '../Common/ContentLayout';
-import type { Feature, FeatureInfo } from '../Common/Feature';
+import { Feature, FeatureInfo, hasRootFile } from '../Common/Feature';
+import { watchFiles } from '../Common/FileWatch';
+import { SerialQueue } from '../Common/SerialQueue';
 import { kArrScriptPath, kArrSourceFolder } from './MacroSource';
 import { NameType } from './MaterialDefine';
 import { kOutsideTitle, MaterialReport } from './MaterialReport';
@@ -62,12 +64,8 @@ class ShaderProject {
         this.checker = new ShaderChecker(this.root, (state) => onDidCheck(this, state));
         this._index = new CachedLoad(() => ShaderIndex.open(this.root));
         this._materialReport = new CachedLoad(async () => MaterialReport.open(await this._loadAssetIndex()));
-        const watch = (glob: string, listCache: readonly { reset(): void }[]): vscode.Disposable => {
-            const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, glob));
-            for (const event of [watcher.onDidCreate, watcher.onDidChange, watcher.onDidDelete])
-                event(() => listCache.forEach((cache) => cache.reset()));
-            return watcher;
-        };
+        const watch = (glob: string, listCache: readonly { reset(): void }[]): vscode.Disposable =>
+            watchFiles(new vscode.RelativePattern(folder, glob), () => listCache.forEach((cache) => cache.reset()));
         this._listSubscription = [
             watch(`{${kLayoutTablePath},${kEngineConstantsPath}}`, [this._index, this._materialReport]),
             watch(kShaderGlob, [this._index]),
@@ -132,8 +130,8 @@ export class ShaderAssist implements Feature, vscode.DefinitionProvider, vscode.
     private readonly _diagnostics = vscode.languages.createDiagnosticCollection('shader-assist');
     private readonly _status = vscode.window.createStatusBarItem('shaderAssist.status', vscode.StatusBarAlignment.Left);
     private _lastReason: string | null = null;
-    /** @brief 마지막에 건 서버 설정 쓰기입니다. 다음 쓰기는 이것이 끝난 뒤에 돕니다. */
-    private _serverConfigQueue = Promise.resolve();
+    /** @brief 서버 설정 쓰기를 작업 폴더를 가리지 않고 하나씩 돌립니다. */
+    private readonly _serverConfigQueue = new SerialQueue();
     private readonly _listDisposable: vscode.Disposable[];
     /** @brief 설정으로 끄는 정의 · 호버 제공자입니다. */
     private _listSymbolProvider: vscode.Disposable[] = [];
@@ -198,7 +196,7 @@ export class ShaderAssist implements Feature, vscode.DefinitionProvider, vscode.
     /** @brief 문서가 든 저장소입니다. 이 엔진의 저장소가 아니면 null 입니다. */
     getProject(uri: vscode.Uri): ShaderProject | null {
         const folder = vscode.workspace.getWorkspaceFolder(uri);
-        if (folder === undefined || !fs.existsSync(path.join(folder.uri.fsPath, kLayoutTablePath)))
+        if (folder === undefined || !hasRootFile(folder, [kLayoutTablePath]))
             return null;
         const key = folder.uri.toString();
         let project = this._mapProject.get(key);
@@ -234,11 +232,10 @@ export class ShaderAssist implements Feature, vscode.DefinitionProvider, vscode.
         if (project === null)
             return Promise.resolve();
         if (project.pendingServerConfig === null) {
-            project.pendingServerConfig = this._serverConfigQueue.then(() => {
+            project.pendingServerConfig = this._serverConfigQueue.run(() => {
                 project.pendingServerConfig = null;
                 return this._writeAndLoadServerConfig(project);
             });
-            this._serverConfigQueue = project.pendingServerConfig.catch(() => {});   // 앞 쓰기가 던져도 다음 쓰기는 돈다
         }
         return project.pendingServerConfig;
     }

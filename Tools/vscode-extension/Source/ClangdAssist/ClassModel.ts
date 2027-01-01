@@ -74,6 +74,9 @@ async function buildClass(session: Session, document: Document, symbol: Document
     return { document, symbol, name, bases, members, constructors, hasAnonymousUnion };
 }
 
+/** 멤버 이름의 줄기(`m_` · `_` 머리꼬리를 뗀 것). 인자 짝 맞추기와 getter · setter 이름이 쓴다. */
+export const memberStem = (name: string): string => name.replace(/^(?:m_|_)+|_+$/g, '');
+
 /** 클래스 안에 선언한 형식의 이름들. 클래스 밖에서는 한정해야 한다 */
 export const nestedTypeNames = (symbol: DocumentSymbol | undefined): Set<string> =>
     new Set((symbol?.children ?? []).filter(s => isClassType(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));

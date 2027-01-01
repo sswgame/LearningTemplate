@@ -11,9 +11,9 @@ import { test, TestContext } from 'node:test';
 
 import { AssetIndex, findGuidReferences, parseMeta } from '../../Source/Common/AssetIndex';
 import { kLayoutTablePath, kIdentityTablePath } from '../../Source/Common/ContentLayout';
+import { kRepositoryRoot, readRepositoryFile } from './Repository';
 import { makeTempFolder, writeFiles } from './TempFolder';
 
-const kRepositoryRoot = path.resolve(__dirname, '../../../../..');
 const kGuidA = 'a'.repeat(32);
 const kGuidB = 'b'.repeat(32);
 const kGuidC = 'c'.repeat(32);
@@ -27,7 +27,7 @@ function makeMeta(guid: string, listOutput: [string, string][] = []): string {
 async function openFixture(context: TestContext, mapMeta: Record<string, string>): Promise<AssetIndex> {
     const root = makeTempFolder(context, Object.fromEntries(Object.entries(mapMeta).map(([assetPath, text]) => [`${assetPath}.meta`, text])));
     for (const tablePath of [kLayoutTablePath, kIdentityTablePath])
-        writeFiles(root, { [tablePath]: fs.readFileSync(path.join(kRepositoryRoot, tablePath), 'utf8') });
+        writeFiles(root, { [tablePath]: readRepositoryFile(tablePath) });
     const index = await AssetIndex.open(root);
     await index.scan();
     return index;

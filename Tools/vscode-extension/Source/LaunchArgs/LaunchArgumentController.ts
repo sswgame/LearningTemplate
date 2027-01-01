@@ -12,7 +12,9 @@
 
 import * as vscode from 'vscode';
 
+import { watchFiles } from '../Common/FileWatch';
 import { isPlainObject } from '../Common/JSONFile';
+import { SerialQueue } from '../Common/SerialQueue';
 import { BuildContext, BuildContextProvider, kCmakeToolsExtensionId } from './BuildContextProvider';
 import * as CatalogProfile from './CatalogProfile';
 import type { Profile } from './CatalogProfile';
@@ -107,10 +109,10 @@ export class LaunchArgumentController {
     private _lastWrittenSignature = '';
     /** @brief 미뤄 둔 디스크 쓰기 타이머입니다. */
     private _writeTimer: NodeJS.Timeout | undefined = undefined;
-    /** @brief 쓰기를 차례로 세우는 약속 사슬입니다(겹쳐 쓰지 않게). */
-    private _writeChain: Promise<void> = Promise.resolve();
-    /** @brief 카탈로그를 바꾸는 일(초기화 · 다시 읽기)을 차례로 세우는 약속 사슬입니다. 스캔이 겹치면 늦게 끝난 옛 결과가 새 것을 덮습니다. */
-    private _catalogChain: Promise<void> = Promise.resolve();
+    /** @brief 쓰기를 차례로 세웁니다(겹쳐 쓰지 않게). */
+    private readonly _writeQueue = new SerialQueue();
+    /** @brief 카탈로그를 바꾸는 일(초기화 · 다시 읽기)을 차례로 세웁니다. 스캔이 겹치면 늦게 끝난 옛 결과가 새 것을 덮습니다. */
+    private readonly _catalogQueue = new SerialQueue();
     /** @brief 다시 읽을 소스 경로입니다. */
     private _uniquePendingRescanPath: Set<string> = new Set();
     /** @brief 미뤄 둔 다시 읽기 타이머입니다. */
@@ -157,7 +159,7 @@ export class LaunchArgumentController {
      */
     whenInitialized(): Promise<void> {
         if (this._initialization === null) {
-            this._initialization = this._runCatalogWork(() => this._initializeNow());
+            this._initialization = this._catalogQueue.run(() => this._initializeNow());
             this._initialization.catch((error) => {
                 this._initialization = null;
                 this._initializationError = error.message;
@@ -165,12 +167,6 @@ export class LaunchArgumentController {
             });
         }
         return this._initialization;
-    }
-
-    /** @brief 카탈로그를 바꾸는 일을 앞의 일이 끝난 뒤에 돌립니다. @p work 안에서 다시 부르면 서로 기다려 멈춥니다. */
-    private _runCatalogWork(work: () => Promise<void>): Promise<void> {
-        this._catalogChain = this._catalogChain.then(work, work);
-        return this._catalogChain;
     }
 
     /** @brief 초기화 본체입니다. `whenInitialized` 만 부릅니다. */
@@ -257,10 +253,8 @@ export class LaunchArgumentController {
         clearTimeout(this._writeTimer);
         this._writeTimer = undefined;
         if (this._bInitialized === false)
-            return this._writeChain;
-        const write = (): Promise<void> => this._writeNow();
-        this._writeChain = this._writeChain.then(write, write);
-        return this._writeChain;
+            return Promise.resolve();
+        return this._writeQueue.run(() => this._writeNow());
     }
 
     /** @brief 프로필과 소스를 캐시 없이 처음부터 다시 읽고 빌드 문맥을 다시 묻습니다(명령 `launchArgs.refresh`). */
@@ -274,7 +268,7 @@ export class LaunchArgumentController {
      */
     private async _reloadCatalog(bReuseCached: boolean): Promise<void> {
         await this.whenInitialized();
-        await this._runCatalogWork(async () => {
+        await this._catalogQueue.run(async () => {
             this._loadProfile();
             await this._scanCatalog(bReuseCached);
             if (LaunchArgumentUtil.adoptKnownCustomArguments(this._selection, this._catalog, this._makeCommandLineParams()))
@@ -508,9 +502,7 @@ export class LaunchArgumentController {
         if (typeof settingValue === 'string' && settingValue !== '')
             listGlob.push(settingValue.replace(/\\/g, '/'));
         for (const glob of listGlob) {
-            const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(this._workspaceFolder, glob));
-            const onFileChanged = (uri: vscode.Uri): void => this.queueRescan(uri);
-            this._listWatcherDisposable.push(watcher, watcher.onDidChange(onFileChanged), watcher.onDidCreate(onFileChanged), watcher.onDidDelete(onFileChanged));
+            this._listWatcherDisposable.push(watchFiles(new vscode.RelativePattern(this._workspaceFolder, glob), (uri) => this.queueRescan(uri)));
         }
     }
 
@@ -572,10 +564,10 @@ export class LaunchArgumentController {
             await this._reloadCatalog(true);
             return;
         }
-        await this._runCatalogWork(() => this._rescanFiles(listPath));
+        await this._catalogQueue.run(() => this._rescanFiles(listPath));
     }
 
-    /** @brief 소스 파일 몇 개만 다시 읽습니다. `_runCatalogWork` 안에서만 부릅니다. */
+    /** @brief 소스 파일 몇 개만 다시 읽습니다. `_catalogQueue` 안에서만 부릅니다. */
     private async _rescanFiles(listPath: string[]): Promise<void> {
         let bChanged = false;
         for (const filePath of listPath) {

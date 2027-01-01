@@ -12,9 +12,9 @@ import { AssetIndex } from '../../Source/Common/AssetIndex';
 
 import { CompilePlan, makeServerConfig, makeSourceMap, writeServerConfig } from '../../Source/ShaderAssist/ServerConfig';
 import { readCompilePlan } from '../../Source/ShaderAssist/ShaderChecker';
+import { kRepositoryRoot } from '../Common/Repository';
 import { makeTempFolder } from '../Common/TempFolder';
 
-const kRepositoryRoot = path.resolve(__dirname, '../../../../..');
 const kContentRoot = path.join(path.sep, 'tree', 'Content');
 const kSourcePath = path.join(kContentRoot, 'engine', 'resource', 'shaders', 'a.hlsl');
 

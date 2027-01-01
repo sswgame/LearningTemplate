@@ -4,7 +4,7 @@ import {
     Constructor, Initializer, insertEntries, parseConstructor, renderInitializerList, sortEntries, Style, wrapValue,
 } from '../Text/InitializerList';
 import { normalizeType } from '../Text/Signature';
-import { classAt, ClassModel, Member } from '../ClassModel';
+import { classAt, ClassModel, Member, memberStem } from '../ClassModel';
 import { Document, Edits, emptyResult, FeatureResult, Host, Session } from '../Host';
 
 interface Site { document: Document; ctor: Constructor }
@@ -37,7 +37,7 @@ async function definitions(session: Session, model: ClassModel, edits: Edits): P
 
 const orderOf = (model: ClassModel): string[] => [...model.bases, ...model.members.map(m => m.name)];
 
-const stem = (name: string): string => name.replace(/^(?:m_|_)|_$/g, '').toLowerCase();
+const matchName = (name: string): string => memberStem(name).toLowerCase();
 const bareType = (type: string): string => normalizeType(type.replace(/\bconst\b/g, '')).replace(/&+$/, '')
     .replace(/^unsigned$/, 'unsigned int').replace(/\b(short|long) int\b/g, '$1').replace(/^signed( int)?$/, 'int');
 
@@ -57,7 +57,7 @@ function valueFor(model: ClassModel, ctor: Constructor, member: Member): { value
     }
     // clangd 의 형식 글은 `unsigned int` 처럼, 선언 글은 `ns::Tag` 처럼 적힌다 — 둘 중 하나와 같으면 맞다
     const memberTypes = [bareType(member.type), bareType(member.writtenType)];
-    const match = params.find(p => p.name && stem(p.name) === stem(member.name) && memberTypes.includes(bareType(p.type)));
+    const match = params.find(p => p.name && matchName(p.name) === matchName(member.name) && memberTypes.includes(bareType(p.type)));
     if (match) return { value: match.name };
     if (member.typeCategory.endsWith('Reference')) return { reason: `참조 멤버 '${member.name}' 에 묶을 값이 없습니다` };
     return { value: '' };

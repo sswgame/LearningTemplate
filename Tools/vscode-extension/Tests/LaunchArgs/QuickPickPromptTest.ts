@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { listQuickPick } from './VscodeStub';
+import { listQuickPick } from '../Common/VscodeStub';
 import { QuickPickPrompt, ValuePickParams } from '../../Source/LaunchArgs/QuickPickPrompt';
 
 /** @brief 약속 사슬이 다 돌 때까지 기다립니다. */

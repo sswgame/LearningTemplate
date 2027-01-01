@@ -12,11 +12,11 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 import type { ShaderAssist } from '../../Source/ShaderAssist/ShaderAssist';
+import { readRepositoryFile } from '../Common/Repository';
 import { writeFiles } from '../Common/TempFolder';
 import { waitUntil } from '../Common/Wait';
 import { activateFeature, getRoot, makeRun } from './Case';
 
-const kRepositoryRoot = path.resolve(__dirname, '../../../../..');
 const kShaderFolder = 'Content/engine/resource/shaders';
 
 const kFakePlanPath = 'fake-plan.json';
@@ -70,7 +70,7 @@ function writeFakePlan(probeValue: string): void {
 export const run = makeRun(async () => {
     const listCopiedPath = ['Config/Build/ContentFolders.json', 'Config/Dev/AssetIdentity.json', 'Source/Engine/Base/EngineConstants.h', `${kShaderFolder}/gpu/gpu_message.hlsli`, `${kShaderFolder}/shared/gpu/gpu_message_ids.h`];
     writeFiles(getRoot(), {
-        ...Object.fromEntries(listCopiedPath.map((copiedPath) => [copiedPath, fs.readFileSync(path.join(kRepositoryRoot, copiedPath), 'utf8')])),
+        ...Object.fromEntries(listCopiedPath.map((copiedPath) => [copiedPath, readRepositoryFile(copiedPath)])),
         'Scripts/__main__.py': kFakeScripts,
         '.vscode/settings.json': JSON.stringify({ 'shader-validator.configOverride': '${workspaceFolder}/made/config.json' }),
         [`${kShaderFolder}/common/math.hlsli`]: '/** @brief Halves it. */\n#define SW_HALF( x ) ( ( x ) * 0.5f )\nstruct MathUtil\n{\n    static float twice( float x );\n};\nstatic float MathUtil::twice( float x )\n{\n    return x * 2.0f;\n}\n',
