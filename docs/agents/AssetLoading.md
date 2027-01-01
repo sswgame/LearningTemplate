@@ -8,7 +8,7 @@
 
 | 규칙 | 뜻 |
 |---|---|
-| R1 OS 경계 하나 | 파일 · 폴더 · 라이브러리 · 환경 변수 · 실행 파일 OS 호출은 `PlatformFileUtil`(과 짝)만. `std::filesystem` 금지 |
+| R1 OS 경계 하나 | 파일 · 폴더 · 라이브러리 · 환경 변수 · 실행 파일 OS 호출은 `PlatformFileUtil`(과 짝)만. `std::filesystem` 금지(린트 `conventions` 강제) |
 | R2 디스크 I/O 는 절대 경로만 | `FileUtil` · `PlatformFileUtil` I/O 는 절대 경로만(상대 · `C:foo` 는 오류) |
 | R3 에셋은 에셋 경로만 | 에셋 id 를 도메인과 그 아래로 가르는 곳은 `AssetPaths`(`parseDomain` · `findUnderDomain`) 하나다. 부르는 쪽이 문자열에서 도메인을 추측하지 않는다 |
 | R4 쓰기는 FileUtil | `AssetPaths` · `AssetIO` 는 읽기와 경로 풀기만 |

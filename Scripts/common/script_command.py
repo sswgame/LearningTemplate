@@ -145,6 +145,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "resolve-modules": CommandEntry("generators.resolve_modules", "모듈 매니페스트를 이 구성으로 해석해 ModuleResolution.cmake 와 모듈 표를 쓴다(run-generators 와 에디터 모듈 창이 부른다)"),
     "run-generators": CommandEntry("generators.run_generators", "configure 의 파이썬 단계(setup · 생성기 · 모듈 해석)를 한 프로세스로 돈다(GenerateConfigConstants.cmake 가 부른다)"),
     "third-party-notices": CommandEntry("generators.third_party_notices", "vcpkg 설치 트리의 copyright 를 모아 서드파티 고지 파일을 쓴다(빌드 단계)"),
+    "convention-audit": CommandEntry("lint.rules.convention_rules", "규칙 문서의 줄마다 강제 · 기계 검출 · 사람 판정을 세고 기계 검출의 위반을 파일:줄로 낸다(--summary 수만, --lines 규칙 줄과 지문)"),
     "format": CommandEntry("lint.lint", "clang-format(C++ 는 include 순서 포함, 셰이더) · vcpkg format-manifest(vcpkg.json) — 린트 format 의 고치는 명령"),
     "lint": CommandEntry("lint.lint", "린트 — 인자 없음: 커밋 훅(스테이지된 파일), --all: 저장소 전체, --list: 규칙 목록, <규칙 id>: 규칙 하나"),
     "shader-syntax-check": CommandEntry("lint.tool_checks", "바뀐 셰이더를 쿠커와 같은 인자로 dxc · fxc 에 넣어 컴파일만 해 본다(빌드 없이, 본 트리 App 의 컴파일 계획) — --changed [기준] · --files · --formats · --variants cover|all · --plan · --jobs"),
