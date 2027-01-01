@@ -12,6 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -55,6 +56,18 @@ namespace sw
                 request._memo       = string( memo );
                 request.setPlayerInstigator( input._accountID, input._now );
                 return request;
+            }
+
+            /**
+             * @brief 커밋 시도가 끝난 답입니다. 거절이면 같은 키의 분개를 한 번 더 찾아 있으면 그 답을 돌려줍니다.
+             * @details 겹쳐 온 재전송은 앞 요청이 커밋하기 전에 첫 재생 확인을 지나, 앞 요청이 바꾼 상태(사라진 등록 · 찬 자리)를 보고 거절한다. 거절 자리마다 적지 않고 여기서 한 번 본다.
+             */
+            static EconomyServiceResult finishCommit( IServiceStoreConnection& connection, const LedgerTransferRequest& request, uint64 accountID, EconomyServiceResult result, EconomyPurchaseReply& outReply )
+            {
+                if ( result == EconomyResult::Ok )
+                    return finish( outReply, result );
+                const optional<EconomyServiceResult> replayed = EconomyStoreLogic::findReplay( connection, request, accountID, outReply );
+                return finish( outReply, replayed.has_value() ? *replayed : result );
             }
 
             /** @brief 등록을 지우는 쓰기(등록 · 만료 색인 · 판 사람 목록)를 붙입니다. 팔림 · 거두기 · 만료가 같은 셋을 지운다. */
@@ -128,10 +141,12 @@ namespace sw
 
     optional<ServiceKeySegment> EconomyMarketSettings::makeScopeKey() const
     {
-        const bool bPrices = _minPrice >= 1 && _maxPrice >= _minPrice;
-        const bool bLimits = _maxListingCount >= 1 && _listingDuration > Duration::zero();
-        const bool bSweep  = _expirySweepInterval > Duration::zero() && _expirySweepMaxCount >= 1;
-        const bool bValues = bPrices && bLimits && bSweep;
+        const bool bPrices   = _minPrice >= 1 && _maxPrice >= _minPrice;
+        const bool bLimits   = _maxListingCount >= 1 && _listingDuration > Duration::zero();
+        const bool bSweep    = _expirySweepInterval > Duration::zero() && _expirySweepMaxCount >= 1;
+        const bool bRequests = _requestLimit >= 1 && _requestSpan > Duration::zero();
+        const bool bPeriodic = bSweep && bRequests;
+        const bool bValues   = bPrices && bLimits && bPeriodic;
         if ( isEnabled() == false || bValues == false )
             return nullopt;
         switch ( _scope )
@@ -210,6 +225,10 @@ namespace sw
         const EconomyServiceResult result     = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Sell", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
             outReply._listBalance.clear();
+            // 시도 안에서 읽어 커밋 조건이 된다 — 확인과 커밋 사이에 걸린 제재도 막는다
+            const uint16 allowed = ServiceSanctionStore::validateAllowed( attempt, input._accountID, ServiceSanctionType::TradeBan, input._now );
+            if ( allowed != OnlineError::kOk )
+                return EconomyServiceResult::fail( allowed );
             EconomySellerRecord seller;
             uint64              sellerVersion = ServiceRecord::kAbsentVersion;
             if ( Internal::readSeller( attempt, input._accountID, seller, sellerVersion ) == false )
@@ -236,7 +255,7 @@ namespace sw
                 EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
             return done;
         } );
-        return Internal::finish( outReply, result );
+        return Internal::finishCommit( connection, Internal::makeRequest( currencies, input, "market.sell", memoText ), input._accountID, result, outReply );
     }
 
     EconomyServiceResult EconomyMarketLogic::buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
@@ -260,6 +279,9 @@ namespace sw
         {
             outReply._listBalance.clear();
             outListSellerChange.clear();
+            const uint16 allowed = ServiceSanctionStore::validateAllowed( attempt, input._accountID, ServiceSanctionType::TradeBan, input._now );
+            if ( allowed != OnlineError::kOk )
+                return EconomyServiceResult::fail( allowed );
             EconomyListingRecord     listing;
             uint64                   listingVersion = ServiceRecord::kAbsentVersion;
             const ServiceStoreResult read           = getListingTable().read( attempt, listingKey, listing, &listingVersion );
@@ -296,7 +318,7 @@ namespace sw
             }
             return done;
         } );
-        return Internal::finish( outReply, result );
+        return Internal::finishCommit( connection, Internal::makeRequest( currencies, input, "market.buy", input._listingID ), input._accountID, result, outReply );
     }
 
     EconomyServiceResult EconomyMarketLogic::cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
@@ -338,7 +360,7 @@ namespace sw
                 EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
             return done;
         } );
-        return Internal::finish( outReply, result );
+        return Internal::finishCommit( connection, Internal::makeRequest( currencies, input, "market.cancel", input._listingID ), input._accountID, result, outReply );
     }
 
     EconomyServiceResult EconomyMarketLogic::browse( IServiceStoreConnection& connection, const EconomyMarketSettings& policy, uint64 accountID, const EconomyMarketRequest& request,

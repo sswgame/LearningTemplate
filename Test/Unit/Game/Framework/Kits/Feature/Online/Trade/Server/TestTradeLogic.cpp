@@ -6,6 +6,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -197,6 +198,52 @@ namespace
     }
 } // namespace
 
+/**
+ * @brief [TradeLogicTest] 결함: 신청만으로 상대의 자리를 잡아, 신청을 되풀이하면 상대가 아무와도 거래하지 못했다. 자리는 수락이 잡고, 받은 신청이 여럿이어도 하나만 열린다
+ */
+SW_TEST_CASE( TradeLogicTest, InviteDoesNotOccupyThePeer )
+{
+    TradeWorld    world;
+    TradeFixture& fixture = world._rig;
+    const uint64  aliceID = fixture.invite( kAlice, kBob )._snapshot._tradeID;
+    const uint64  carolID = fixture.invite( kCarol, kBob )._snapshot._tradeID;
+    SW_REQUIRE_TRUE( aliceID != 0 && carolID != 0 );
+
+    SW_EXPECT_TRUE( fixture.respond( kBob, carolID )._result == TradeResult::Ok );
+    SW_EXPECT_TRUE( fixture.respond( kBob, aliceID )._result == TradeResult::AlreadyTrading );
+    SW_EXPECT_TRUE( fixture.respond( kBob, aliceID, false )._result == TradeResult::Ok ); // 거절이 밥의 다른 거래 자리를 지우지 않는다
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kBob )._result == TradeResult::PeerBusy );
+    SW_EXPECT_TRUE( fixture.invite( kBob, kAlice )._result == TradeResult::AlreadyTrading );
+
+    fixture._service.cancel( kBob, carolID, fixture._now, 90 );
+    SW_EXPECT_TRUE( fixture.take( 90 )._result == TradeResult::Ok );
+    SW_EXPECT_TRUE( fixture.invite( kBob, kAlice )._result == TradeResult::Ok );
+}
+
+/** @brief [TradeLogicTest] 결함: 거래가 제재를 보지 않았다. 거래 제한이 걸린 계정은 신청 · 수락 · 확정을 못 하지만 거절 · 취소로 나올 수는 있다 */
+SW_TEST_CASE( TradeLogicTest, TradeBannedAccountCannotTrade )
+{
+    TradeWorld          world;
+    TradeFixture&       fixture = world._rig;
+    const TradeSnapshot locked  = fixture.makeLockedTrade( 40, 20 );
+    const uint64        carolID = fixture.invite( kCarol, kBob )._snapshot._tradeID; // 밥이 바빠 열리지 않는다
+    SW_EXPECT_EQUAL( uint64( 0 ), carolID );
+
+    ServiceSanctionState banned;
+    banned._arrUntilByType[ServiceSanctionType::TradeBan] = kNow + Duration::fromHours( 1 );
+    ServiceTransaction sanction;
+    ServiceSanctionStore::stageWrite( sanction, kBob, banned );
+    SW_REQUIRE_TRUE( world._database.commit( sanction ) == ServiceStoreResult::Ok );
+
+    SW_EXPECT_TRUE( fixture.confirm( kBob, locked )._result.hasError( OnlineError::kForbidden ) );
+    fixture._service.cancel( kBob, locked._tradeID, fixture._now, 90 );
+    SW_EXPECT_TRUE( fixture.take( 90 )._result == TradeResult::Ok );
+    SW_EXPECT_TRUE( fixture.invite( kBob, kAlice )._result.hasError( OnlineError::kForbidden ) );
+    const uint64 tradeID = fixture.invite( kAlice, kBob )._snapshot._tradeID;
+    SW_EXPECT_TRUE( fixture.respond( kBob, tradeID )._result.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( fixture.respond( kBob, tradeID, false )._result == TradeResult::Ok );
+}
+
 /** @brief [TradeLogicTest] 초대: 자신 · 0 은 Invalid, 이미 거래 중이면 AlreadyTrading · PeerBusy 이고, 거절하면 다시 초대할 수 있다 */
 SW_TEST_CASE( TradeLogicTest, InviteRules )
 {
@@ -210,7 +257,7 @@ SW_TEST_CASE( TradeLogicTest, InviteRules )
     SW_EXPECT_TRUE( invited._snapshot._state == TradeState::Invited );
     SW_EXPECT_TRUE( invited._snapshot._tradeID != 0 );
     SW_EXPECT_TRUE( fixture.invite( kAlice, kCarol )._result == TradeResult::AlreadyTrading );
-    SW_EXPECT_TRUE( fixture.invite( kCarol, kBob )._result == TradeResult::PeerBusy );
+    SW_EXPECT_TRUE( fixture.invite( kCarol, kAlice )._result == TradeResult::PeerBusy ); // 앨리스는 신청을 보내 두었다
 
     SW_EXPECT_TRUE( fixture.respond( kCarol, invited._snapshot._tradeID )._result == TradeResult::NotParty );
     const TradeCompletion declined = fixture.respond( kBob, invited._snapshot._tradeID, false );
@@ -305,6 +352,9 @@ SW_TEST_CASE( TradeLogicTest, LostSettlementReplyMovesOnce )
     SW_EXPECT_TRUE( settled._snapshot._state == TradeState::Settled );
     SW_EXPECT_EQUAL( int64( 60 ), world.getBalanceOf( kAlice, "cur.gold" ) );
     SW_EXPECT_EQUAL( int64( 40 ), world.getBalanceOf( kBob, "cur.gold" ) );
+    const vector<TradeSnapshot> listUpdate = fixture.takeUpdates();
+    SW_REQUIRE_FALSE( listUpdate.empty() );
+    SW_EXPECT_TRUE( listUpdate.back()._state == TradeState::Settled ); // 답을 잃었어도 정산은 두 당사자에게 알린다
 }
 
 /** @brief [TradeLogicTest] 잔액: 잠글 때 모자라면 거절하고, 잠근 뒤 써 버렸으면 정산이 Failed 로 닫히며 아무도 재화를 잃지 않는다 */
@@ -363,10 +413,10 @@ SW_TEST_CASE( TradeLogicTest, ExpiredTradesCloseLazily )
     const uint64 secondID = fixture.invite( kAlice, kBob )._snapshot._tradeID;
     SW_EXPECT_TRUE( secondID != 0 );
     fixture._now += fixture._settings._inviteTimeout;
-    const TradeCompletion replaced = fixture.invite( kBob, kCarol ); // 밥의 묵은 거래를 닫고 진행한다
+    const TradeCompletion replaced = fixture.invite( kAlice, kCarol ); // 앨리스의 묵은 신청을 닫고 진행한다
     SW_EXPECT_TRUE( replaced._result == TradeResult::Ok );
     SW_EXPECT_TRUE( fixture.respond( kBob, secondID )._result == TradeResult::WrongState );
-    SW_EXPECT_TRUE( fixture.invite( kAlice, kCarol )._result == TradeResult::PeerBusy );
+    SW_EXPECT_TRUE( fixture.invite( kBob, kAlice )._result == TradeResult::PeerBusy );
 }
 
 /** @brief [TradeLogicTest] 서비스 시한: update 가 시한이 된 거래를 닫고 알린다. 활동이 있으면 시한이 밀린다 */
@@ -462,7 +512,8 @@ SW_TEST_CASE( TradeLogicTest, CloseForAccountWhenLeaving )
 {
     TradeWorld    world;
     TradeFixture& fixture = world._rig;
-    (void)fixture.invite( kAlice, kBob );
+    const uint64 tradeID = fixture.invite( kAlice, kBob )._snapshot._tradeID;
+    SW_REQUIRE_TRUE( fixture.respond( kBob, tradeID )._result == TradeResult::Ok );
     (void)fixture.takeUpdates();
 
     fixture._service.closeForAccount( kCarol, TradeCloseReason::PartyLeft, kNow );

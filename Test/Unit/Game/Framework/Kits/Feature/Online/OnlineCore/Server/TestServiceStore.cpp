@@ -136,6 +136,8 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsTheFirstReply )
     SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "a1", 9, kRequestHash + 1 ), reply ) == sw::ServiceStoreResult::Invalid );
 
     SW_EXPECT_TRUE( write( database, "done-again", "reply-2" ) == sw::ServiceStoreResult::Conflict ); // 다른 서버가 같은 요청을 동시에 처리했다
+    lostReply._lostReplyCount = 1;
+    SW_EXPECT_TRUE( write( lostReply, "done-again", "reply-2" ) == sw::ServiceStoreResult::Conflict ); // 진 커밋의 응답까지 잃어도 적용되지 않은 답을 Ok 로 내지 않는다
     sw::ServiceRecord effect;
     SW_REQUIRE_TRUE( database.readRecord( kTable, "effect", effect ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( sw::ServiceStoreTestAccess::getBytes( effect ) == makeBytesOf( "done" ) );

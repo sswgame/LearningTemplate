@@ -274,6 +274,21 @@ SW_TEST_CASE_F( RESPStoreTest, CompareWithoutWatchDoesNotWrite )
     SW_EXPECT_TRUE( run( CacheRequest::makeGet( "later" ) )._result == ServiceStoreResult::Ok );
 }
 
+// 결함: GET 이 오류로 답해도(읽는 중 · 권한) 비교 후 쓰기 · 지우기가 Conflict 로 답해, 부른 쪽이 장애를 남이 값을 바꾼 것으로 알았다. 정렬 집합 키는 메모리 구현처럼 Conflict 다.
+SW_TEST_CASE_F( RESPStoreTest, CompareReadErrorIsNotAConflict )
+{
+    start();
+    _server.pushAll( { "+OK\r\n", "-LOADING dataset\r\n", "+OK\r\n" } );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndSet( "k", CacheStoreTestAccess::makeTextValue( "a" ), CacheStoreTestAccess::makeTextValue( "b" ), sw::Duration::zero() ) )._result == ServiceStoreResult::Invalid );
+    SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | UNWATCH" ) );
+
+    _server.pushAll( { "+OK\r\n", "-NOPERM no GET\r\n", "+OK\r\n" } );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndErase( "k", CacheStoreTestAccess::makeTextValue( "a" ) ) )._result == ServiceStoreResult::Invalid );
+
+    _server.pushAll( { "+OK\r\n", "-WRONGTYPE x\r\n", "+OK\r\n" } );
+    SW_EXPECT_TRUE( run( CacheRequest::makeCompareAndErase( "k", CacheStoreTestAccess::makeTextValue( "a" ) ) )._result == ServiceStoreResult::Conflict );
+}
+
 // WATCH 사이에는 다른 명령이 끼지 않는다 - 뒤 요청은 GET 답을 본 뒤에 나가고, 답은 맡긴 순서다.
 SW_TEST_CASE_F( RESPStoreTest, RequestsWaitBehindACompare )
 {

@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceOperatorTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 
@@ -47,16 +48,9 @@ namespace
     uint64 getRevision( const LiveOpsClient& client )
     { return test::ReflectedFieldRead::read<uint64>( client, kRevisionField ); }
 
-    /** @brief 늘 허락하는 가드입니다(등급 확인은 Admin 키트의 테스트가 본다). */
-    class AllowGuard final : public IServiceWriteGuard
-    {
-    public:
-        ServiceStoreResult validateAllowed( IServiceStoreConnection& /*connection*/ ) const override { return ServiceStoreResult::Ok; }
-    };
-
     ServiceOperator makeGM()
     {
-        return ServiceOperator{ kGM, make_shared<const AllowGuard>() };
+        return test::ServiceOperatorTestUtil::makeAllowed( kGM );
     }
 
     struct LiveOpsFixture
@@ -139,11 +133,10 @@ namespace
         void submit( string_view key, const RemoteConfigValue& value )
         {
             ServiceAuditEntry audit;
-            audit._instigator = "gm.0000000000000001";
-            audit._action     = "config.set";
-            audit._subject    = "config";
-            audit._time       = UnixMilliseconds{ ++_auditTime }; // 감사 키가 시각으로 갈린다
-            _config.submitSet( _store, key, value, audit );
+            audit._action  = "config.set";
+            audit._subject = "config";
+            audit._time    = UnixMilliseconds{ ++_auditTime }; // 감사 키가 시각으로 갈린다
+            _config.submitSet( _store, makeGM(), key, value, audit );
             poll();
         }
     };

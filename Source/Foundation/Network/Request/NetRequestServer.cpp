@@ -88,6 +88,7 @@ namespace sw
         , _mapSerialByRequest{}
         , _mapInFlightCount{}
         , _mapPrincipal{}
+        , _mapRefusalBucket{}
         , _mapIdempotency{}
         , _mapOwnerUsage{}
         , _listExpiry{}
@@ -119,6 +120,7 @@ namespace sw
             _mapInFlightCount.clear();
             // 주체는 연결 핸들에 묶인다. 다시 켠 전송은 핸들을 처음부터 다시 내므로, 남겨 두면 새 연결이 주체를 정하기도 전에 옛 계정으로 처리기에 닿는다.
             _mapPrincipal.clear();
+            _mapRefusalBucket.clear();
             _mapIdempotency.clear();
             _mapOwnerUsage.clear();
             _idempotencyBodyBytes = 0;
@@ -307,6 +309,27 @@ namespace sw
         return admission;
     }
 
+    bool NetRequestServer::consumeRefusal( StreamConnectionHandle handle )
+    {
+        {
+            scoped_lock<mutex> lock{ _mutex };
+            if ( _settings.isSet() == false )
+                return false; // 꺼진 서버다 — 답하지 않는다
+            const MonotonicNanoseconds now      = _clock.now();
+            const auto                 inserted = _mapRefusalBucket.emplace( handle.getPacked(), TokenBucket{} );
+            TokenBucket&               bucket   = inserted.first->second;
+            if ( inserted.second )
+                bucket.initialize( _settings->_maxRefusedRequestsPerSecond, Duration::fromSeconds( 1 ) / _settings->_maxRefusedRequestsPerSecond, now );
+            if ( bucket.tryConsume( now ) )
+                return true;
+        }
+        const ScopedDeferredLog deferredLog;
+        scoped_lock<mutex>      writerLock{ _writerMutex };
+        if ( _pEndpoint.isSet() )
+            _pEndpoint->close( handle, StreamCloseMode::Graceful ); // 앞서 보낸 답은 나간다
+        return false;
+    }
+
     bool NetRequestServer::handleFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize )
     {
         if ( type == StreamFrameType::Cancel )
@@ -319,7 +342,8 @@ namespace sw
         RequestHeader header;
         if ( readRequestHeader( pBody, bodySize, header ) == false )
         {
-            sendResponse( handle, header._requestID, NetRequestStatus::Malformed, nullptr, 0 ); // id 를 못 읽었으면 0 — 클라이언트는 시한으로 끝낸다
+            if ( consumeRefusal( handle ) )
+                sendResponse( handle, header._requestID, NetRequestStatus::Malformed, nullptr, 0 ); // id 를 못 읽었으면 0 — 클라이언트는 시한으로 끝낸다
             return true;
         }
         const RequestAdmission admission = acceptRequest( handle, header );
@@ -333,10 +357,15 @@ namespace sw
             }
             case RequestAdmission::Action::Reply:
             {
-                sendResponse( handle, header._requestID, admission._replyStatus, admission._replyBytes.data(), static_cast<int32>( admission._replyBytes.size() ) );
+                if ( consumeRefusal( handle ) )
+                    sendResponse( handle, header._requestID, admission._replyStatus, admission._replyBytes.data(), static_cast<int32>( admission._replyBytes.size() ) );
                 break;
             }
             case RequestAdmission::Action::Wait:
+            {
+                (void)consumeRefusal( handle ); // 답은 첫 응답과 함께 나간다. 세기만 한다
+                break;
+            }
             case RequestAdmission::Action::Closed:
             {
                 break;
@@ -403,6 +432,7 @@ namespace sw
         scoped_lock<mutex> lock{ _mutex };
         _mapInFlightCount.erase( handle.getPacked() );
         _mapPrincipal.erase( handle.getPacked() );
+        _mapRefusalBucket.erase( handle.getPacked() );
     }
 
     void NetRequestServer::update()

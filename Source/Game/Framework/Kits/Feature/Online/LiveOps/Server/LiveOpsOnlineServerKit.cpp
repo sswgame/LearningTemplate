@@ -134,8 +134,8 @@ namespace sw
             /** @brief 탈퇴한 계정의 기기 푸시 토큰과 메모리에 남은 재시도 배달을 지운다(`PushNotificationDispatcher::deleteAccountWithDeliveries`). 운영 이벤트 정의 · 토픽 알림 표에는 계정이 없다. */
             const IAccountDeletionListener* getAccountDeletionListener() const override { return &_accountDeletionListener; }
 
-            /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 요청. */
-            int32 getOpenJobCount() const override { return _logic.getPendingCount(); }
+            /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 요청과 보내는 중인 푸시(토픽 표를 쓴 서버가 보내지 않고 내려가면 그 알림은 아무도 보내지 않는다). */
+            int32 getOpenJobCount() const override { return _logic.getPendingCount() + _dispatcher.getOpenJobCount(); }
 
             void stop() override
             {

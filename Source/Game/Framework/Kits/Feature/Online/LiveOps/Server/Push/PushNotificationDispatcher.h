@@ -132,6 +132,8 @@ namespace sw
         void notifyTopicOnce( const TopicClaimKey& claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now );
         /** @brief 제공자의 결과를 회수하고, 백오프가 끝난 배달을 다시 보냅니다. 저장소 완료는 호스트(또는 서버 루프)가 비웁니다. */
         void update( UnixMilliseconds now );
+        /** @brief 끝나지 않은 일의 수입니다(저장소에 맡긴 일 · 계정 창을 세는 알림 · 보내는 중이거나 재시도를 기다리는 배달). 종료 드레인이 기다립니다. */
+        int32 getOpenJobCount() const { return _store.getOpenCount() + _accountWindow.getPendingCount() + static_cast<int32>( _mapDelivery.size() ); }
 
         // 기기 등록 함수들이며 바인딩이 부른다. 완료는 요청 태그로 받고, 태그가 0이면 완료가 없다
         void registerDevice( AccountID accountID, const PushDeviceRegistration& registration, uint64 requestTag );

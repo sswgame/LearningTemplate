@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -195,43 +196,22 @@ namespace sw
         uint64 candidate = seed;
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.Invite", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
-            candidate                      = Internal::mixSeed( candidate );
-            const uint64       tradeID     = candidate == 0 ? 1 : candidate;
-            const AccountID    arrParty[2] = { fromID, toID };
+            candidate                  = Internal::mixSeed( candidate );
+            const uint64       tradeID = candidate == 0 ? 1 : candidate;
             ServiceTransaction transaction;
-            uint64             arrLinkVersion[2] = { ServiceRecord::kAbsentVersion, ServiceRecord::kAbsentVersion };
-            uint64             closedTradeID     = 0;
-            for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
-            {
-                uint64                   linkedTradeID = 0;
-                const ServiceStoreResult linkRead      = getActiveTable().read( attempt, TradeActiveKey{ arrParty[sideIndex] }.view(), linkedTradeID, &arrLinkVersion[sideIndex] );
-                if ( linkRead == ServiceStoreResult::NotFound )
-                    continue;
-                if ( linkRead != ServiceStoreResult::Ok )
-                    return TradeServiceResult::fail( OnlineError::kUnavailable );
-                // 남은 링크가 있고 그 거래가 닫혔거나 시한이 지났으면 정리하고 이어 간다. 지연 만료이다.
-                SessionRead              stale;
-                const TradeServiceResult staleRead = readSession( attempt, linkedTradeID, stale );
-                const bool               bOrphan   = staleRead.hasError( OnlineError::kNotFound );
-                const bool               bExpired  = staleRead == TradeResult::Ok && ( stale._snapshot.isClosed() || TradeStoreLogicInternal::isIdleExpired( stale._snapshot, _settings, now ) );
-                if ( bOrphan == false && bExpired == false )
-                {
-                    if ( staleRead != TradeResult::Ok )
-                        return TradeServiceResult::fail( OnlineError::kUnavailable );
-                    return sideIndex == 0 ? TradeResult::AlreadyTrading : TradeResult::PeerBusy;
-                }
-                const bool bAlreadyClosedHere     = closedTradeID != 0 && closedTradeID == stale._snapshot._tradeID; // 두 사람의 이전 거래가 같은 것이다
-                const bool bShouldCloseStaleTrade = bExpired && stale._snapshot.isClosed() == false && bAlreadyClosedHere == false;
-                if ( bShouldCloseStaleTrade )
-                {
-                    closedTradeID        = stale._snapshot._tradeID;
-                    TradeSnapshot closed = stale._snapshot;
-                    TradeStateMachine::close( closed, TradeState::Cancelled, TradeCloseReason::Timeout, now );
-                    if ( Internal::stageSession( closed, stale._ownerServerID, stale._version, transaction ) == false )
-                        return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-                    transaction.erase( getOwnerTable(), TradeOwnerKey{ stale._ownerServerID, closed._tradeID }.view() );
-                }
-            }
+            const uint16       allowed = ServiceSanctionStore::validateAllowed( attempt, fromID, ServiceSanctionType::TradeBan, now );
+            if ( allowed != OnlineError::kOk )
+                return TradeServiceResult::fail( allowed );
+            // 상대의 자리는 읽기만 한다. 신청이 상대를 "거래 중" 으로 만들면 신청을 되풀이해 남의 거래를 막을 수 있다 — 자리는 수락이 잡는다
+            uint64                   closedTradeID = 0;
+            uint64                   fromVersion   = ServiceRecord::kAbsentVersion;
+            uint64                   toVersion     = ServiceRecord::kAbsentVersion;
+            const TradeServiceResult fromFree      = releaseStaleLink( attempt, fromID, now, TradeResult::AlreadyTrading, closedTradeID, fromVersion, transaction );
+            if ( fromFree != TradeResult::Ok )
+                return fromFree;
+            const TradeServiceResult toFree = releaseStaleLink( attempt, toID, now, TradeResult::PeerBusy, closedTradeID, toVersion, transaction );
+            if ( toFree != TradeResult::Ok )
+                return toFree;
             // 차단은 친구 신청과 같은 규칙이다. 상대가 나를 막았으면 막음을 드러내지 않고 PeerOffline 으로 답한다(신청 알림이 상대에게 가지 않는다).
             // 막지 않은 사람이 볼 수 있는 답(AlreadyTrading · PeerBusy)을 모두 지난 뒤에 봐야 답으로 막음을 알아내지 못한다.
             const AccountContact contact = IAccountBlockList::readContact( attempt, pBlockList, fromID, toID );
@@ -246,9 +226,7 @@ namespace sw
             trade._state                 = TradeState::Invited;
             trade._arrSide[0]._accountID = fromID;
             trade._arrSide[1]._accountID = toID;
-            // 쓰기 번호 0과 1이 두 활성 링크이다. Conflict 번호로 누가 바쁜지 구분한다
-            transaction.put( getActiveTable(), TradeActiveKey{ fromID }.view(), tradeID, arrLinkVersion[0] );
-            transaction.put( getActiveTable(), TradeActiveKey{ toID }.view(), tradeID, arrLinkVersion[1] );
+            transaction.put( getActiveTable(), TradeActiveKey{ fromID }.view(), tradeID, fromVersion );
             if ( Internal::stageSession( trade, _serverID, ServiceRecord::kAbsentVersion, transaction ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             transaction.put( getOwnerTable(), TradeOwnerKey{ _serverID, tradeID }.view(), ServiceRecord::kAbsentVersion );
@@ -265,10 +243,42 @@ namespace sw
         } );
     }
 
-    TradeServiceResult TradeStoreLogic::applyCommand( uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& outSnapshot, LedgerTransferResult& outLedger )
+    TradeServiceResult TradeStoreLogic::releaseStaleLink( ServiceCommitAttempt& attempt, AccountID accountID, UnixMilliseconds now, TradeResult busy, uint64& inoutClosedTradeID, uint64& outLinkVersion,
+                                                          ServiceTransaction& inoutTransaction )
+    {
+        uint64                   linkedTradeID = 0;
+        const ServiceStoreResult linkRead      = getActiveTable().read( attempt, TradeActiveKey{ accountID }.view(), linkedTradeID, &outLinkVersion );
+        if ( linkRead == ServiceStoreResult::NotFound )
+            return TradeResult::Ok;
+        if ( linkRead != ServiceStoreResult::Ok )
+            return TradeServiceResult::fail( OnlineError::kUnavailable );
+        // 남은 링크가 있고 그 거래가 닫혔거나 시한이 지났으면 정리하고 이어 간다. 지연 만료이다.
+        SessionRead              stale;
+        const TradeServiceResult staleRead = readSession( attempt, linkedTradeID, stale );
+        const bool               bOrphan   = staleRead.hasError( OnlineError::kNotFound );
+        if ( bOrphan )
+            return TradeResult::Ok;
+        if ( staleRead != TradeResult::Ok )
+            return TradeServiceResult::fail( OnlineError::kUnavailable );
+        const bool bHandled = stale._snapshot.isClosed() || ( inoutClosedTradeID != 0 && inoutClosedTradeID == linkedTradeID ); // 두 사람의 이전 거래가 같은 것이면 한 번만 닫는다
+        if ( bHandled )
+            return TradeResult::Ok;
+        if ( TradeStoreLogicInternal::isIdleExpired( stale._snapshot, _settings, now ) == false )
+            return busy;
+        inoutClosedTradeID   = linkedTradeID;
+        TradeSnapshot closed = stale._snapshot;
+        TradeStateMachine::close( closed, TradeState::Cancelled, TradeCloseReason::Timeout, now );
+        if ( TradeStoreLogicInternal::stageSession( closed, stale._ownerServerID, stale._version, inoutTransaction ) == false )
+            return TradeServiceResult::fail( OnlineError::kInvalidRequest );
+        inoutTransaction.erase( getOwnerTable(), TradeOwnerKey{ stale._ownerServerID, closed._tradeID }.view() );
+        return TradeResult::Ok;
+    }
+
+    TradeServiceResult TradeStoreLogic::applyCommand( uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& outSnapshot, LedgerTransferResult& outLedger, bool& outbChanged )
     {
         using Internal = TradeStoreLogicInternal;
         outLedger      = LedgerTransferResult{};
+        outbChanged    = false;
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.Command", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
             SessionRead              session;
@@ -290,7 +300,16 @@ namespace sw
                 optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::Timeout, now, outSnapshot );
                 if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
                     return serviceResult;
+                outbChanged = true;
                 return TradeResult::WrongState;
+            }
+
+            // 거래에 들어오거나 정산을 확정하는 명령만 막는다 — 제한이 걸려도 거절 · 취소로 나올 수는 있다
+            if ( command._type == TradeCommandType::Accept || command._type == TradeCommandType::Confirm )
+            {
+                const uint16 allowed = ServiceSanctionStore::validateAllowed( attempt, command._instigatorID, ServiceSanctionType::TradeBan, now );
+                if ( allowed != OnlineError::kOk )
+                    return TradeServiceResult::fail( allowed );
             }
 
             TradeSnapshot            next   = session._snapshot;
@@ -311,6 +330,16 @@ namespace sw
 
             ServiceTransaction transaction;
             StagedSettlement   settlement{ LedgerTransferRequest{ _ledgerPolicy } };
+            if ( command._type == TradeCommandType::Accept )
+            {
+                // 받은 쪽의 자리는 여기서 잡는다. 여러 사람에게서 신청을 받아도 수락한 하나만 열린다
+                uint64                   closedTradeID = 0;
+                uint64                   linkVersion   = ServiceRecord::kAbsentVersion;
+                const TradeServiceResult linkFree      = releaseStaleLink( attempt, command._instigatorID, now, TradeResult::AlreadyTrading, closedTradeID, linkVersion, transaction );
+                if ( linkFree != TradeResult::Ok )
+                    return linkFree;
+                transaction.put( getActiveTable(), TradeActiveKey{ command._instigatorID }.view(), tradeID, linkVersion );
+            }
             if ( next._state == TradeState::Open && next.isBothConfirmed() )
             {
                 const TradeServiceResult settled = stageSettlement( attempt, tradeID, command, now, next, transaction, settlement, outLedger );
@@ -332,13 +361,17 @@ namespace sw
             if ( committed == ServiceStoreResult::Ok )
             {
                 outSnapshot = next;
+                outbChanged = true;
                 return next._state == TradeState::Failed ? next.getConfirmResult() : TradeResult::Ok;
             }
             if ( committed == ServiceStoreResult::Conflict || committed == ServiceStoreResult::Unavailable )
             {
                 // 다른 서버나 앞선 시도가 같은 분개로 이미 정산했는지 원장이 가려 준다. 응답이 유실된 경우도 포함한다. 분개가 있으면 다음 반복의 읽기가 Settled 이다.
                 if ( settlement._bStaged && LedgerStore::resolveConflict( _connection, settlement._request, outLedger ) == LedgerResult::Ok )
+                {
+                    outbChanged = true; // 답만 잃은 이 호출의 정산일 수 있다 — 아무도 알리지 않는 것보다 두 번 알리는 편이 낫다
                     return nullopt;
+                }
                 if ( committed == ServiceStoreResult::Unavailable )
                     return TradeServiceResult::fail( OnlineError::kUnavailable );
                 return nullopt; // 상대가 그사이 바꿨으므로 다시 읽고 다시 시도한다
@@ -547,10 +580,9 @@ namespace sw
     {
         if ( TradeStoreLogicInternal::stageSession( closed, session._ownerServerID, session._version, inoutTransaction ) == false )
             return false;
-        for ( const TradeSide& side : closed._arrSide )
-        {
-            inoutTransaction.erase( getActiveTable(), TradeActiveKey{ side._accountID }.view() );
-        }
+        inoutTransaction.erase( getActiveTable(), TradeActiveKey{ closed._arrSide[0]._accountID }.view() );
+        if ( session._snapshot._state != TradeState::Invited ) // 답하지 않은 신청은 받은 쪽의 자리를 잡지 않았다. 그 자리는 다른 거래의 것일 수 있다
+            inoutTransaction.erase( getActiveTable(), TradeActiveKey{ closed._arrSide[1]._accountID }.view() );
         inoutTransaction.erase( getOwnerTable(), TradeOwnerKey{ session._ownerServerID, closed._tradeID }.view() );
         return true;
     }

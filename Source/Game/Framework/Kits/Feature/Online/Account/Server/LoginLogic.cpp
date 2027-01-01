@@ -57,8 +57,8 @@ namespace sw
         string              _subject{};
         string              _displayNameHint{};
         string              _storeURL{};
-        vector<uint8>       _listSealedLinkSecret{}; ///< 외부 로그인이 준 연동 비밀(이미 암호화됨). 없으면 비어 있다
-        SecretBytes         _ticketBytes{};          ///< 외부 연동(LinkPlatform)의 제공자 티켓. 비밀번호 확인을 마친 뒤 제공자 확인으로 넘기려고 든다
+        LoginLinkSecret     _linkSecret{};  ///< 외부 로그인이 준 연동 비밀. 없으면 비어 있다
+        SecretBytes         _ticketBytes{}; ///< 외부 연동(LinkPlatform)의 제공자 티켓. 비밀번호 확인을 마친 뒤 제공자 확인으로 넘기려고 든다
         uint64              _accountID{ 0 };
         uint64              _requestTag{ 0 };
         UnixMilliseconds    _now{ 0 };
@@ -209,8 +209,9 @@ namespace sw
                 LoginCallResult done;
                 done._completion = input.makeCompletion();
                 runOperation( connection, context, input, done );
-                // 워커를 떠나면 비밀번호, 장치 비밀, 외부 주체를 보관하지 않는다. 별도로 지우기(secureZero)는 하지 않으며 서버의 관례를 따른다.
+                // 워커를 떠나면 비밀번호, 장치 비밀, 연동 비밀, 외부 주체를 보관하지 않는다.
                 input._credential._password.secureZero();
+                input._linkSecret._secret.secureZero();
                 input._subject.clear();
                 input._deviceSecret.secureZero();
                 return done;
@@ -240,7 +241,7 @@ namespace sw
                     }
                     case LoginOperation::PlatformLogin:
                     {
-                        completion._result = logic.platformLogin( input._provider, input._subject, input._displayNameHint, &input._listSealedLinkSecret, now, completion._grant );
+                        completion._result = logic.platformLogin( input._provider, input._subject, input._displayNameHint, &input._linkSecret, now, completion._grant );
                         break;
                     }
                     case LoginOperation::Resume:
@@ -270,7 +271,7 @@ namespace sw
                     }
                     case LoginOperation::LinkPlatform:
                     {
-                        completion._result = logic.linkPlatform( input._token, input._provider, input._subject, &input._listSealedLinkSecret, now, completion._identity );
+                        completion._result = logic.linkPlatform( input._token, input._provider, input._subject, &input._linkSecret, now, completion._identity );
                         break;
                     }
                     case LoginOperation::UnlinkPlatform:
@@ -587,7 +588,7 @@ namespace sw
                 continue;
             }
             SecretText secret; // 풀어 낸 비밀 — 사라질 때 지운다
-            if ( _pSecretVault->open( entry._sealedSecret, entry._provider, secret ) == false )
+            if ( LoginStoreLogic::openRevocationSecret( *_pSecretVault, entry, secret ) == false )
             {
                 SW_LOG_ERROR_ID( "LoginLogic.LoginRevokeQueueEntry", "login revoke queue entry '%#' cannot be opened (wrong secret key?) - it stays in the queue", entry._key.c_str() );
                 continue;
@@ -1543,13 +1544,12 @@ namespace sw
         input._storeURL           = pending._storeURL;
         if ( verification._linkSecret.empty() == false )
         {
-            // 연동 비밀은 암호화해서만 저장한다. 도구가 없거나 암호화에 실패하면 비밀을 버린다(로그인은 성공이다 — 탈퇴 때 철회할 것이 없을 뿐이다).
-            const bool bSealed = _pSecretVault != nullptr && _pSecretVault->isReady() && _pSecretVault->seal( verification._linkSecret.reveal(), pending._provider, input._listSealedLinkSecret );
-            if ( bSealed == false )
-            {
-                input._listSealedLinkSecret.clear();
+            // 연동 비밀은 암호화해서만 저장한다. 봉인은 계정이 정해지는 저장 일이 한다. 도구가 없으면 비밀을 버린다(로그인은 성공이다 — 탈퇴 때 철회할 것이 없을 뿐이다).
+            const bool bVaultReady = _pSecretVault != nullptr && _pSecretVault->isReady();
+            if ( bVaultReady )
+                input._linkSecret = LoginLinkSecret{ verification._linkSecret, _pSecretVault };
+            else
                 SW_LOG_ERROR_ID( "LoginLogic.LoginProviderGaveLink", "login provider '%#' gave a link secret but the secret vault is not available - it is not stored", pending._provider.c_str() );
-            }
         }
         submitCall( std::move( input ) );
     }

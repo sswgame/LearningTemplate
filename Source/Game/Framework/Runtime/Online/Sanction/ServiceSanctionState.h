@@ -25,6 +25,7 @@ namespace sw
         Suspend  ENUMERATOR( Text = "suspend" ),       ///< 기간 정지. 로그인을 거절하고 세션을 끊는다
         Ban      ENUMERATOR( Text = "ban" ),           ///< 영구 정지
         MatchBan ENUMERATOR( Text = "match_ban" ),     ///< 매칭 제한. 줄 서기와 로비 입장을 거절한다(로그인 · 세션은 그대로)
+        TradeBan ENUMERATOR( Text = "trade_ban" ),     ///< 거래 제한. 거래소 등록 · 구매와 1:1 거래의 초대 · 수락을 거절한다. 이미 맡긴 등록은 거둘 수 있다
         Count,
     };
 
@@ -70,7 +71,7 @@ namespace sw
         PROPERTY( MaxCount = kMaxReasonCodeSize )
         string _reasonCode{}; ///< 표시용 사유 코드(로컬라이제이션 키). 가장 최근 것이다
         PROPERTY( Name = "untilByTypeMs" )
-        EnumArray<ServiceSanctionType, UnixMilliseconds> _arrUntilByType{}; ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[4]` 와 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
+        EnumArray<ServiceSanctionType, UnixMilliseconds> _arrUntilByType{}; ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 종류 수만큼의 `int64` 배열과 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
         /** @brief 지금 걸린 제재마다 받은 이의 신청 수입니다. 그 종류가 새로 걸리면 0 부터 다시 센다(`AdminStoreLogic`). */
         PROPERTY()
         EnumArray<ServiceSanctionType, int32> _arrAppealCount{};

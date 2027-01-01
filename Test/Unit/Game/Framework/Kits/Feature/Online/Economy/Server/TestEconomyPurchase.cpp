@@ -10,6 +10,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -208,6 +209,8 @@ namespace
         policy._listingDuration     = Duration::fromHours( 1 );
         policy._expirySweepInterval = Duration::fromSeconds( 60 );
         policy._expirySweepMaxCount = 64;
+        policy._requestSpan         = Duration::fromSeconds( 60 );
+        policy._requestLimit        = 30;
         return policy;
     }
 
@@ -256,6 +259,45 @@ namespace
         SW_EXPECT_TRUE( EconomyMarketLogic::browse( fixture.database, policy, accountID, EconomyMarketRequest{}, kNow, reply ) == EconomyResult::Ok );
         return reply._listListing.size();
     }
+
+    /** @brief 표 하나를 처음 읽기 바로 앞에 같은 데이터베이스로 다른 일을 한 번 끼워 넣는 연결입니다. 첫 재생 확인을 지난 뒤 같은 키의 앞 요청이 먼저 커밋하는 틈을 만듭니다. */
+    template <typename TCut>
+    class ReadInterleavingConnection final : public IServiceStoreConnection
+    {
+    public:
+        ReadInterleavingConnection( MemoryServiceDatabase& database, const hashed_string& cutTable, TCut cut )
+            : _database{ database }
+            , _cutTable{ cutTable }
+            , _cut{ std::move( cut ) }
+        {
+        }
+
+        [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override
+        {
+            if ( _bCutDone == SW_FALSE && table == _cutTable )
+            {
+                _bCutDone = SW_TRUE;
+                _cut();
+            }
+            return _database.readRecord( table, key, outRecord );
+        }
+
+    protected:
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
+        {
+            return ServiceCommitRunner::commitOnce( _database, transaction, pOutInfo );
+        }
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
+        {
+            return ServiceStoreTestAccess::listRecords( _database, table, query, outListRecord );
+        }
+
+    private:
+        MemoryServiceDatabase& _database;
+        hashed_string          _cutTable;
+        TCut                   _cut;
+        uint8                  _bCutDone{ SW_FALSE };
+    };
 } // namespace
 
 /** @brief [EconomyPurchaseTest] 가상 화폐 가격은 무상 재원부터 쓰고 모자란 만큼 유상에서 낸다 — 지급은 모두 들어온다 */
@@ -956,6 +998,78 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketSellsOnceAndPaysTheSellerLessTheFee )
     SW_EXPECT_TRUE( buyListing( fixture, policy, kOtherAccount, "l1", 1 ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( buyListing( fixture, policy, kOtherAccount, "l1", 2 ) == EconomyResult::ListingGone );
     SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashBought );
+}
+
+/**
+ * @brief [EconomyPurchaseTest] 결함: 첫 재생 확인을 지난 뒤 같은 키의 앞 요청이 커밋하면, 재전송이 사라진 등록 · 찬 자리를 보고 거절로 답했다. 셋 다 앞 요청의 답을 재생한다
+ * @details 이미 값을 냈는데 `ListingGone` 을 받은 클라이언트는 새 키로 다시 사거나 실패로 안다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, OverlappingMarketRetriesReplayTheFirstAnswer )
+{
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    grant( fixture.database, "item.hat", 2 );
+    test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), kOtherAccount, "cur.gold", 100, "test/other/gold" );
+
+    ReadInterleavingConnection sellRetry( fixture.database, EconomyMarketLogic::getSellerTable(), [&]
+    { SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 40, 1 ) == EconomyResult::Ok ); } );
+    EconomyMarketLogic::Input sellInput = makeMarketInput( kBuyer, "l1", 1 );
+    sellInput._assetID                  = LedgerAssetID::parseOrEmpty( "item.hat" );
+    sellInput._amount                   = 1;
+    sellInput._price                    = 40;
+    EconomyPurchaseReply sold;
+    SW_EXPECT_TRUE( EconomyMarketLogic::sell( sellRetry, fixture.currencies, policy, sellInput, sold ) == EconomyResult::Ok ); // 옛 코드는 ListingLimit
+    SW_EXPECT_TRUE( sold._bReplayed == SW_TRUE );
+    SW_EXPECT_EQUAL( countListings( fixture, policy, kOtherAccount ), size_t( 1 ) );
+
+    ReadInterleavingConnection buyRetry( fixture.database, EconomyMarketLogic::getListingTable(), [&]
+    { SW_REQUIRE_TRUE( buyListing( fixture, policy, kOtherAccount, "l1", 2 ) == EconomyResult::Ok ); } );
+    EconomyPurchaseReply  bought;
+    uint64                sellerID = 0;
+    vector<LedgerBalance> listSellerChange;
+    SW_EXPECT_TRUE( EconomyMarketLogic::buy( buyRetry, fixture.currencies, policy, makeMarketInput( kOtherAccount, "l1", 2 ), bought, sellerID, listSellerChange ) == EconomyResult::Ok ); // 옛 코드는 ListingGone
+    SW_EXPECT_TRUE( bought._bReplayed == SW_TRUE );
+    SW_EXPECT_FALSE( bought._listBalance.empty() );
+    SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( fixture.database, kOtherAccount, "cur.gold" ), int64( 60 ) ); // 한 번만 냈다
+
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l2", 40, 3 ) == EconomyResult::Ok );
+    EconomyPurchaseReply       rivalReply;
+    ReadInterleavingConnection cancelRetry( fixture.database, EconomyMarketLogic::getListingTable(), [&]
+    { SW_REQUIRE_TRUE( EconomyMarketLogic::cancel( fixture.database, fixture.currencies, policy, makeMarketInput( kBuyer, "l2", 4 ), rivalReply ) == EconomyResult::Ok ); } );
+    EconomyPurchaseReply cancelled;
+    SW_EXPECT_TRUE( EconomyMarketLogic::cancel( cancelRetry, fixture.currencies, policy, makeMarketInput( kBuyer, "l2", 4 ), cancelled ) == EconomyResult::Ok ); // 옛 코드는 ListingGone
+    SW_EXPECT_TRUE( cancelled._bReplayed == SW_TRUE );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 1 ) );
+}
+
+/** @brief [EconomyPurchaseTest] 결함: 거래소가 제재를 보지 않았다. 거래 제한이 걸린 계정은 올리지도 사지도 못하지만 맡긴 것은 거두고, 기한이 지나면 다시 된다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketRefusesTradeBannedAccounts )
+{
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    grant( fixture.database, "item.hat", 1 );
+    test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), kOtherAccount, "cur.gold", 100, "test/other/gold" );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 40, 1 ) == EconomyResult::Ok );
+
+    ServiceSanctionState banned;
+    banned._arrUntilByType[ServiceSanctionType::TradeBan] = kNow + Duration::fromHours( 1 );
+    ServiceTransaction sanction;
+    ServiceSanctionStore::stageWrite( sanction, kBuyer, banned );
+    ServiceSanctionStore::stageWrite( sanction, kOtherAccount, banned );
+    SW_REQUIRE_TRUE( fixture.database.commit( sanction ) == ServiceStoreResult::Ok );
+
+    SW_EXPECT_TRUE( buyListing( fixture, policy, kOtherAccount, "l1", 2 ).hasError( OnlineError::kForbidden ) );
+    EconomyPurchaseReply reply;
+    SW_REQUIRE_TRUE( EconomyMarketLogic::cancel( fixture.database, fixture.currencies, policy, makeMarketInput( kBuyer, "l1", 3 ), reply ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( sellHat( fixture, policy, "l2", 40, 4 ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 1 ) );
+
+    EconomyMarketLogic::Input later = makeMarketInput( kBuyer, "l3", 5 );
+    later._assetID                  = LedgerAssetID::parseOrEmpty( "item.hat" );
+    later._amount                   = 1;
+    later._price                    = 40;
+    later._now                      = kNow + Duration::fromHours( 1 );
+    SW_EXPECT_TRUE( EconomyMarketLogic::sell( fixture.database, fixture.currencies, policy, later, reply ) == EconomyResult::Ok );
 }
 
 /** @brief [EconomyPurchaseTest] 판매처 범위(채널 · 서버 · 통합)가 다르면 등록이 보이지도 사지지도 않는다. 통합 범위는 월드 이름과 무관하다 */

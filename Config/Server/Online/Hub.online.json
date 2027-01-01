@@ -43,6 +43,7 @@
     "_maxPingsPerSecond": 4,
     "_maxOutstandingPings": 4,
     "_maxRequestTimeout": 300,
+    "_maxRefusedRequestsPerSecond": 128,
     "_maxReadsPerEvent": 16,
     "_maxReadBytesPerEvent": 262144,
     "_maxHTTP2ControlRepliesPerSecond": 32,
@@ -76,7 +77,7 @@
                 "_superMaxGrant": 1000000,
                 "_operatorMaxEquipmentGrant": 2,
                 "_superMaxEquipmentGrant": 16,
-                "_sanctionRole": { "ChatMute": "Support", "Suspend": "Operator", "Ban": "Super", "MatchBan": "Operator" },
+                "_sanctionRole": { "ChatMute": "Support", "Suspend": "Operator", "Ban": "Super", "MatchBan": "Operator", "TradeBan": "Operator" },
                 "_scopedRole": { "EntryBan": "Support", "ChatMute": "Support" },
                 "_rollbackRole": "Super",
                 "_rollbackMaxSpan": 720,
@@ -124,7 +125,7 @@
             "_currencyCatalog": "guid:1b7458f641a694023d9c6418cd8e1977",
             "_offerCatalog": "guid:759168d3d4fb5cdd2b8b822bf095eaf9",
             "_itemCatalog": "guid:4badc0e51625bfd6a27973c9146fa095",
-            "_market": { "_scope": "Server", "_worldName": "hub", "_priceCurrency": "cur.gold", "_feePercent": 5, "_minPrice": 1, "_maxPrice": 100000, "_maxListingCount": 10, "_listingDuration": 604800000, "_expirySweepInterval": 60000, "_expirySweepMaxCount": 64 },
+            "_market": { "_scope": "Server", "_worldName": "hub", "_priceCurrency": "cur.gold", "_feePercent": 5, "_minPrice": 1, "_maxPrice": 100000, "_maxListingCount": 10, "_listingDuration": 604800000, "_expirySweepInterval": 60000, "_expirySweepMaxCount": 64, "_requestSpan": 60000, "_requestLimit": 30 },
             "_workshop": { "_currency": "cur.gold", "_repairPrice": 1, "_maxWearPerReport": 20 },
             "_refundRecovery": "Debt", "_stash": { "_baseSlotCount": 8, "_slotsPerExpansion": 4, "_maxExpansionCount": 4, "_expansionCurrency": "cur.gold", "_expansionPrice": 100 }
         },
@@ -205,7 +206,8 @@
             "_listTradableDefinitionID": [ "cur.gold" ],
             "_listTradableType": [ "ItemInstance" ],
             "_closedSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
-            "_session": { "_inviteTimeout": 30000, "_idleTimeout": 120000 }
+            "_session": { "_inviteTimeout": 30000, "_idleTimeout": 120000 },
+            "_invite": { "_span": 60000, "_sentLimit": 10, "_receivedLimit": 10 }
         },
         "usercontent": {
             "_listType": [ "voxel_island" ],

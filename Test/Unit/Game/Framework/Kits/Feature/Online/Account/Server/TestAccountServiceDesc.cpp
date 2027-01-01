@@ -112,11 +112,13 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, ReadsEachType )
 {
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"google","type":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a","b"],"requireNonce":true})", settings ) );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"google","type":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a","b"]})", settings ) );
         SW_EXPECT_TRUE( settings._type == PlatformLoginProviderType::OIDC );
         SW_EXPECT_EQUAL( string( "sub" ), settings._subjectPath );
         SW_EXPECT_EQUAL( size_t( 2 ), settings._listClientID.size() );
-        SW_EXPECT_TRUE( settings._bRequireNonce == SW_TRUE );
+        SW_EXPECT_TRUE( settings._bRequireNonce == SW_TRUE ); // 적지 않으면 켠다 — 끄는 것은 파일에 남는다
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"google","type":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"requireNonce":false})", settings ) );
+        SW_EXPECT_TRUE( settings._bRequireNonce == SW_FALSE );
     }
     {
         PlatformLoginProviderConfig settings;
@@ -139,6 +141,7 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, ReadsEachType )
         PlatformLoginProviderConfig settings;
         SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"apple","type":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K"})", settings ) );
         SW_EXPECT_TRUE( settings._type == PlatformLoginProviderType::AppleSignIn );
+        SW_EXPECT_TRUE( settings._bRequireNonce == SW_TRUE );
         SW_EXPECT_EQUAL( string( "sub" ), settings._subjectPath );
     }
 }

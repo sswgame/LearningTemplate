@@ -195,7 +195,10 @@ namespace sw
             {
                 const SecretBytes& expectedBytes = accessExpected( operation._request );
                 const bool         bMatches      = value._type == RESPValueType::BulkString && SecureUtil::equalsConstantTime( value._bytes.view(), expectedBytes.revealText() ); // 메모리 저장소와 같이 시간이 값에 매이지 않게 견준다
-                if ( reply._result == ServiceStoreResult::Ok && bMatches == false )
+                const bool         bHasValue     = value._type == RESPValueType::BulkString || value.isNull() || Internal::isWrongType( value );                                  // 그 밖은 읽지 못한 답이다(`readGet` 과 같은 가름)
+                if ( reply._result == ServiceStoreResult::Ok && bHasValue == false )
+                    reply._result = ServiceStoreResult::Invalid; // 오류(-LOADING · -NOPERM)를 Conflict 로 답하면 부른 쪽이 남이 바꾼 것으로 안다
+                else if ( reply._result == ServiceStoreResult::Ok && bMatches == false )
                     reply._result = ServiceStoreResult::Conflict;
                 if ( reply._result != ServiceStoreResult::Ok )
                 {

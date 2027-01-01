@@ -19,6 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Trade/Server/TradeTestPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceOperatorTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -194,7 +195,7 @@ namespace
 
     /**
      * @brief 거래 서비스 + 바인딩 + 루프백 서버 + 세 계정의 연결입니다.
-     * @details 서버를 먼저 내린다(저장소 → 호스트 → 남은 완료) — 완료가 서비스를 부르므로 서비스의 `shutdown` 은 그 뒤다.
+     * @details 키트 조립과 같은 차례로 내린다: 서비스(신청 창이 호스트의 캐시 라우터를 쓴다) → 서버 → 거래 로직(남은 저장소 완료를 받는다).
      */
     struct TradeServiceFixture
     {
@@ -209,14 +210,18 @@ namespace
         unique_ptr<test::OnlineTestFixture> _pRig{};
 
         /** @brief @p bWithPresence 면 서버 여러 대의 모양이다(상대를 접속 상태 관리자에게도 묻는다). */
-        explicit TradeServiceFixture( bool bWithPresence = false, bool bWithRemoteConfig = false )
+        explicit TradeServiceFixture( bool bWithPresence = false, bool bWithRemoteConfig = false, int32 sentLimit = 1000, int32 receivedLimit = 1000 )
         {
+            TradeInviteSettings invite;
+            invite._span          = Duration::fromMilliseconds( 60000 );
+            invite._sentLimit     = sentLimit;
+            invite._receivedLimit = receivedLimit;
             _pRig = make_unique<test::OnlineTestFixture>( false );
             TradeSessionSettings settings;
             settings._inviteTimeout = Duration::fromMilliseconds( 30000 ); // 키트 설정의 필수 칸 — 견본 값
             settings._idleTimeout   = Duration::fromMilliseconds( 300000 );
             _tradeLogic.initialize( _pRig->_server._store, _policy, test::OpenLedgerPolicy::get(), kServerID, settings ); // 정책 규칙은 TradeLogicTest 가 본다
-            _tradeService.initialize( &_tradeLogic, &_directory, bWithPresence ? &_presence : nullptr, _pRig->_server._metricRegistry );
+            _tradeService.initialize( &_tradeLogic, &_directory, bWithPresence ? &_presence : nullptr, invite, _pRig->_server._metricRegistry );
             _directory.add( "alice", kAlice );
             _directory.add( "bob", kBob );
             _directory.add( "carol", kCarol );
@@ -226,6 +231,7 @@ namespace
                 startWithRemoteConfig();
             else
                 _pRig->_server.start();
+            _tradeService.attachCache( _pRig->_server._host.getCacheRouter() ); // 호스트가 선 뒤에야 라우터가 돈다
             for ( TradePushSink& sink : _arrSink )
             {
                 (void)_pRig->_clients.connect( _pRig->_server._port, { &sink } );
@@ -239,8 +245,8 @@ namespace
 
         ~TradeServiceFixture()
         {
-            _pRig.reset();
             _tradeService.shutdown();
+            _pRig.reset();
             _tradeLogic.shutdown();
         }
 
@@ -564,6 +570,45 @@ SW_TEST_CASE( TradeServiceTest, UpdatesAndClosePush )
     SW_EXPECT_TRUE( fixture._arrSink[kAliceSlot]._listReply[0]._snapshot._closeReason == TradeCloseReason::CancelledByParty );
 }
 
+/** @brief [TradeServiceTest] 결함: 신청에 제한이 없어 한 사람에게 초대 알림을 도배할 수 있었다. 보낸 계정의 한도는 상대를 찾기 전에, 받는 계정의 한도는 보낸 사람이 달라도 센다 */
+SW_TEST_CASE( TradeServiceTest, InvitesAreLimitedPerSenderAndPerPeer )
+{
+    TradeServiceFixture sender( true, false, 1 );
+    TradeInviteRequest  request;
+    request._peerDisplayName = "elsewhere";
+    SW_EXPECT_EQUAL( 0, sender.send( kAliceSlot, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), request )._count );
+    SW_REQUIRE_EQUAL( size_t( 1 ), sender._presence.getPendingCount() );
+    sender._presence.answerFront( kInvalidAccountID );
+    sender.poll();
+    SW_EXPECT_EQUAL( OnlineError::kRateLimited, sender.send( kAliceSlot, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), request )._errorCode );
+    SW_EXPECT_EQUAL( size_t( 0 ), sender._presence.getPendingCount() ); // 넘은 신청은 이름 찾기에 닿지 않는다
+
+    TradeServiceFixture peer( false, false, 1000, 1 );
+    SW_EXPECT_TRUE( peer.invite( kAliceSlot, "bob" )._result == TradeResult::Ok );
+    (void)peer.invite( kCarolSlot, "bob" );
+    SW_EXPECT_EQUAL( OnlineError::kRateLimited, peer._response._errorCode );
+    SW_EXPECT_EQUAL( size_t( 1 ), peer._arrSink[kBobSlot]._listType.size() );
+    SW_EXPECT_TRUE( peer.invite( kCarolSlot, "remote" )._result == TradeResult::Ok ); // 다른 상대에게는 낼 수 있다
+}
+
+/** @brief [TradeServiceTest] 결함: 닫힌 거래에 명령을 낼 때마다 상대에게 닫힘 알림이 갔다. 바꾼 호출만 알린다 */
+SW_TEST_CASE( TradeServiceTest, CommandsOnAClosedTradePushNothing )
+{
+    TradeServiceFixture fixture;
+    const uint64        tradeID = fixture.invite( kAliceSlot, "bob" )._snapshot._tradeID;
+    TradeIDRequest      cancel;
+    cancel._tradeID = tradeID;
+    SW_EXPECT_TRUE( fixture.call( kAliceSlot, TradeProtocol::Table::getIDOf<TradeCancelMethod>(), cancel )._result == TradeResult::Ok );
+    SW_EXPECT_EQUAL( TradeProtocol::Table::getPushTypeOf<TradeClosedPush>(), fixture._arrSink[kBobSlot]._listType.back() );
+    fixture.clearPushes();
+
+    const TradeReply repeated = fixture.call( kAliceSlot, TradeProtocol::Table::getIDOf<TradeCancelMethod>(), cancel );
+    SW_EXPECT_TRUE( repeated._result == TradeResult::WrongState );
+    SW_EXPECT_TRUE( repeated._snapshot.isClosed() ); // 부른 쪽은 답으로 안다
+    SW_EXPECT_TRUE( fixture._arrSink[kAliceSlot]._listType.empty() );
+    SW_EXPECT_TRUE( fixture._arrSink[kBobSlot]._listType.empty() );
+}
+
 /** @brief [TradeServiceTest] 계정이 떠나면 그 계정의 열린 거래를 닫고 상대에게 PartyLeft 로 알린다 */
 SW_TEST_CASE( TradeServiceTest, LeavingClosesTheTrade )
 {
@@ -662,11 +707,10 @@ SW_TEST_CASE( TradeServiceTest, FeatureFlagBlocksRequests )
     value._type    = RemoteConfigValueType::Flag;
     value._integer = 0;
     ServiceAuditEntry audit;
-    audit._instigator = "gm.0000000000000001";
-    audit._action     = "config.set";
-    audit._subject    = "config";
-    audit._time       = UnixMilliseconds{ 1 };
-    fixture._remoteConfig.submitSet( fixture._pRig->_server._store, TradeService::kFeatureFlag, value, audit );
+    audit._action  = "config.set";
+    audit._subject = "config";
+    audit._time    = UnixMilliseconds{ 1 };
+    fixture._remoteConfig.submitSet( fixture._pRig->_server._store, test::ServiceOperatorTestUtil::makeAllowed(), TradeService::kFeatureFlag, value, audit );
     fixture.poll();
 
     TradeInviteRequest request;

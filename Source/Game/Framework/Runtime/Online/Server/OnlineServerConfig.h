@@ -192,6 +192,12 @@ namespace sw
         /** @brief 클라이언트가 요청 머리에 적을 수 있는 시한 상한(초)입니다. 넘으면 Malformed 로 답합니다(gRPC 서버의 deadline 상한 자리). */
         PROPERTY( Required, Min = 1, Max = 3600, Units = s )
         Duration _maxRequestTimeout{};
+        /**
+         * @brief 요청 창에 닿기 전에 끝나는 요청(깨진 머리 · 모르는 메서드 · 과부하 · 끝난 멱등 키 재생)을 연결마다 1 초에 받는 상한입니다. 넘으면 끊습니다.
+         * @details 연결 하나의 진행 상한(64)보다 크게 둔다 — 한꺼번에 몰린 정상 클라이언트도 과부하 답을 받는다(`NetRequestServerDesc::_maxRefusedRequestsPerSecond`).
+         */
+        PROPERTY( Required, Min = 1, Max = 1000000 )
+        int32 _maxRefusedRequestsPerSecond{ 0 };
         /** @brief 서비스 전송이 읽기 차례 한 번에 한 연결을 읽는 횟수 상한입니다. 남은 바이트는 다음 차례로 미룹니다(`StreamTransportDesc::_maxReadsPerEvent`, Netty `maxMessagesPerRead`). */
         PROPERTY( Required, Min = 1, Max = 1024 )
         int32 _maxReadsPerEvent{ 0 };

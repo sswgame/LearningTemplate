@@ -19,6 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceOperatorTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -53,23 +54,9 @@ namespace
         return test::ReflectedFieldRead::read<uint64>( service, kStatusRevisionField );
     }
 
-    /** @brief 늘 허락하는 가드입니다(등급 읽기는 Admin 키트의 테스트가 본다). */
-    class AllowGuard final : public IServiceWriteGuard
-    {
-    public:
-        ServiceStoreResult validateAllowed( IServiceStoreConnection& /*connection*/ ) const override { return ServiceStoreResult::Ok; }
-    };
-
-    /** @brief 운영자가 아닌 계정의 가드입니다(허락할 근거가 없다). */
-    class DenyGuard final : public IServiceWriteGuard
-    {
-    public:
-        ServiceStoreResult validateAllowed( IServiceStoreConnection& /*connection*/ ) const override { return ServiceStoreResult::NotFound; }
-    };
-
     ServiceOperator makeGM()
     {
-        return ServiceOperator{ kGM, make_shared<const AllowGuard>() };
+        return test::ServiceOperatorTestUtil::makeAllowed( kGM );
     }
 
     ServerDescriptor makeDescriptor( uint64 serverID = kServerID )
@@ -397,7 +384,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     SW_EXPECT_LOG( "ServiceAuditedWriteQueue.UntrackedRequestFailed" );
     DirectoryServiceFixture fixture;
     const UnixMilliseconds  now{ kNow };
-    const ServiceOperator   stranger{ kStranger, make_shared<const DenyGuard>() };
+    const ServiceOperator   stranger = test::ServiceOperatorTestUtil::makeDenied( kStranger );
     const ServiceOperator   withoutGuard{ kStranger, nullptr };
 
     ServerDirectoryLogicTestAccess::setMaintenance( fixture._service, makeSpan(), stranger, "memo", now, 1 );

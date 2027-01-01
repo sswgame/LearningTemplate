@@ -5,6 +5,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 
 #include <limits>
@@ -257,6 +258,24 @@ SW_TEST_CASE( PostgresCodecTest, EmptyConnectionStringIsRefused )
     error = test::TestRunner::describeError( pDriver->openConnection( "", "" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
+}
+
+/**
+ * @brief [PostgresCodecTest] 접속 문자열 밖(환경 변수 · 서비스 파일)에서 온 주소도 전송 보안 판정을 지난다
+ * @details 결함: `hostaddr` 를 적지 않으면 libpq 가 `PGHOSTADDR` 로 채워 `host=127.0.0.1` 로 통과한 평문 연결이 밖의 주소로 나갔다. 판정이 연결보다 먼저라 네트워크를 쓰지 않는다.
+ */
+SW_TEST_CASE( PostgresCodecTest, AddressFromOutsideTheConnectionStringIsChecked )
+{
+    ISQLDriver* pDriver = SQLDriverRegistry::findDriver( "postgres" ).value_or( nullptr );
+    SW_REQUIRE_NOT_NULL( pDriver );
+    string error;
+    {
+        const test::ScopedEnvironmentVariable address{ "PGHOSTADDR", "10.0.0.5" };
+        error = test::TestRunner::describeError( pDriver->openConnection( "host=127.0.0.1 dbname=game user=game", "" ) );
+        SW_EXPECT_TRUE_MSG( error.find( "verify-full" ) != string::npos, error );
+    }
+    error = test::TestRunner::describeError( pDriver->openConnection( "host=127.0.0.1 service=live", "" ) );
+    SW_EXPECT_TRUE_MSG( error.find( "must not name a service" ) != string::npos, error );
 }
 
 SW_TEST_FILE_END()

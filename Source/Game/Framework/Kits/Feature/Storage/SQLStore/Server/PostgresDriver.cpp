@@ -3,7 +3,7 @@
  * @brief PostgreSQL 드라이버(libpq)입니다. 이 파일만 libpq 를 알며 서버 전용입니다(Game_Server_SQLStore).
  * @details 문장 · 값 · SQLSTATE 변환은 libpq 없이 테스트하도록 `PostgresCodec` 에 있다.
  *          접속 문자열은 libpq 의 키워드 형식(`host=127.0.0.1 port=5432 dbname=game user=game`)이나 URI(`postgresql://user@db.example:5432/db?sslmode=verify-full`)를 쓴다.
- *          이 기계 밖의 host 는 `sslmode=verify-full` 이 있어야 연다(`PostgresCodec::validateTransportSecurity`).
+ *          이 기계 밖의 host 는 `sslmode=verify-full` 이 있어야 연다(`PostgresCodec::validateTransportSecurity`). 환경 변수가 채울 `hostaddr` 도 보고, `service` 는 받지 않는다.
  *          비밀번호는 접속 문자열이 아니라 `secret` 으로 따로 받는다. 서버 설정의 환경 변수에서 읽은 값이다.
  *          자리표시자 `?` 는 SQL 문마다 한 번 `$1..$n` 으로 바꿔 준비된 문장으로 캐시한다.
  *          결과는 이진 형식(int8, int4, int2, bytea, text)으로 받고, bytea 매개변수도 이진으로 보낸다.
@@ -36,9 +36,32 @@ namespace sw
     class PostgresDriver final : public ISQLDriver
     {
     private:
-        /** @brief 접속 문자열을 libpq 로 풀어 `host` · `hostaddr` · `sslmode` 를 `PostgresCodec::validateTransportSecurity` 에 넘깁니다. 풀 수 없으면 그 까닭입니다. */
+        /**
+         * @brief 접속 문자열에 `hostaddr` 가 없을 때 libpq 가 채울 값(`PGHOSTADDR` · `PGSERVICE` 가 가리킨 서비스 파일)입니다. 없으면 빈 글입니다.
+         * @details `hostaddr` 가 있으면 망 연결은 `host` 가 아니라 그리로 간다 — 접속 문자열만 보면 `host=127.0.0.1` 로 통과한 평문 연결이 환경 변수가 정한 밖의 주소로 나간다.
+         *          https://www.postgresql.org/docs/current/libpq-connect.html (PQconndefaults) · https://www.postgresql.org/docs/current/libpq-pgservice.html
+         */
+        [[nodiscard]] static expected<string> readDefaultHostAddress()
+        {
+            PQconninfoOption* pDefaults = PQconndefaults();
+            if ( pDefaults == nullptr )
+                return unexpected( Error{ Error::Type::ExternalFailure, "postgres connection defaults could not be read: out of memory" } );
+            string hostAddress;
+            for ( const PQconninfoOption* pOption = pDefaults; pOption->keyword != nullptr; ++pOption )
+            {
+                if ( string_view( pOption->keyword ) == "hostaddr" && pOption->val != nullptr )
+                    hostAddress = pOption->val;
+            }
+            PQconninfoFree( pDefaults );
+            return hostAddress;
+        }
+
+        /** @brief 접속 문자열을 libpq 로 풀어 `host` · 실제로 쓸 `hostaddr` · `sslmode` 를 `PostgresCodec::validateTransportSecurity` 에 넘깁니다. 풀 수 없으면 그 까닭입니다. */
         [[nodiscard]] static expected<void> validateTransportSecurity( const string& connection )
         {
+            const expected<string> defaultHostAddress = readDefaultHostAddress();
+            if ( defaultHostAddress.has_value() == false )
+                return unexpected( defaultHostAddress.error() );
             utf8*             pError   = nullptr;
             PQconninfoOption* pEntries = PQconninfoParse( connection.c_str(), &pError );
             if ( pEntries == nullptr )
@@ -51,6 +74,7 @@ namespace sw
             string_view host;
             string_view hostAddress;
             string_view sslMode;
+            string_view service;
             for ( const PQconninfoOption* pOption = pEntries; pOption->keyword != nullptr; ++pOption )
             {
                 const string_view value = pOption->val != nullptr ? string_view( pOption->val ) : string_view{}; // 적지 않은 칸은 NULL 이다(기본값을 넣지 않는다)
@@ -60,8 +84,14 @@ namespace sw
                     hostAddress = value;
                 else if ( string_view( pOption->keyword ) == "sslmode" )
                     sslMode = value;
+                else if ( string_view( pOption->keyword ) == "service" )
+                    service = value;
             }
+            if ( hostAddress.empty() )
+                hostAddress = *defaultHostAddress;
             expected<void> result = PostgresCodec::validateTransportSecurity( host, hostAddress, sslMode );
+            if ( service.empty() == false ) // 서비스 파일이 정하는 주소는 접속해 봐야 안다
+                result = unexpected( Error{ Error::Type::InvalidArgument, "the postgres connection string must not name a service - its file could change where the connection goes" } );
             PQconninfoFree( pEntries ); // 위 보기들이 가리키던 글을 놓는다 — 결과의 오류 글은 복사본이다
             return result;
         }

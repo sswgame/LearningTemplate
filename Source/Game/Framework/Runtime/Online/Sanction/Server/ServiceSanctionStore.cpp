@@ -5,6 +5,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
@@ -56,6 +57,14 @@ namespace sw
         if ( typeIndex < 0 || typeIndex >= kSanctionTypeCount )
             return false;
         return state._arrUntilByType[type] > now;
+    }
+
+    uint16 ServiceSanctionStore::validateAllowed( IServiceStoreConnection& connection, uint64 accountID, ServiceSanctionType type, UnixMilliseconds now )
+    {
+        ServiceSanctionState state;
+        if ( readState( connection, accountID, state ) != ServiceStoreResult::Ok )
+            return OnlineError::kUnavailable;
+        return isActive( state, type, now ) ? OnlineError::kForbidden : OnlineError::kOk;
     }
 
     UnixMilliseconds ServiceSanctionStore::getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds now, string_view serverScope )

@@ -18,7 +18,7 @@ namespace sw
 {
     /**
      * @brief `verify` 가 서명을 확인한 뒤 구조체로 읽는 등록 클레임(RFC 7519 4.1)입니다.
-     * @details aud 는 글이나 글 배열이라 `hasAudience` 가, exp · iat 는 소수 초도 되는 NumericDate 라 `tryGetNumericDateMs` 가 따로 읽는다.
+     * @details aud 는 글이나 글 배열이라 `hasOnlyAudiencesIn` 이, exp · iat · nbf 는 소수 초도 되는 NumericDate 라 `tryGetNumericDateMs` 가 따로 읽는다.
      */
     REFLECT()
     struct JWTIssuerClaim
@@ -136,6 +136,9 @@ namespace sw
         *_payload = std::move( *payload );
         if ( Base64Util::decode( compact.substr( secondDot + 1 ), _signatureBytes, Base64Util::Alphabet::URLSafe ) == false || _signatureBytes.empty() )
             return false;
+        // 모르는 확장을 반드시 처리하라는 표시다. 이해하는 확장이 없으므로 있으면 무효다(RFC 7515 4.1.11, https://www.rfc-editor.org/rfc/rfc7515#section-4.1.11)
+        if ( header->getRoot().get( "crit" ).isValid() )
+            return false;
         const JSONValue algorithm = header->getRoot().get( "alg" );
         if ( algorithm.isString() == false )
             return false;
@@ -186,16 +189,15 @@ namespace sw
         const PropertyReadResult<JWTIssuerClaim> issuer = JSONFields::readExternal<JWTIssuerClaim>( verified.getClaims(), "jwt claims", listIgnoredKey );
         UnixMilliseconds                         expiresAt{};
         UnixMilliseconds                         issuedAt{};
-        bool                                     bAudience = false;
+        UnixMilliseconds                         notBefore{};
         const bool                               bIssuerOk = issuer._bValid && issuer._value._issuer.empty() == false && issuer._value._issuer == rule._issuer; // 없거나 글이 아닌 iss 는 거절한다
-        for ( const string& audience : *rule._pListAudience )
-        {
-            bAudience = bAudience || verified.hasAudience( audience );
-        }
-        // 시각은 범위를 확인한 밀리초로만 비교한다. iat 는 없어도 되지만, 있는데 범위 밖이면 토큰을 거절한다.
-        const bool bExpiresOk = verified.tryGetNumericDateMs( "exp", expiresAt ) && rule._now < expiresAt + rule._clockSkew;
-        const bool bIssuedOk  = verified.hasClaim( "iat" ) == false || ( verified.tryGetNumericDateMs( "iat", issuedAt ) && issuedAt <= rule._now + rule._clockSkew );
-        const bool bClaimsOk  = bIssuerOk && bAudience && bExpiresOk && bIssuedOk;
+        // `azp` 는 보지 않는다. 확장이 쓰는 값이라 무시하라고 권하며(OIDC Core 2 절), 구글 Android 로그인은 aud 가 서버 · azp 가 앱 클라이언트라 대조하면 맞는 토큰이 진다.
+        const bool bAudienceOk = verified.hasOnlyAudiencesIn( *rule._pListAudience );
+        // 시각은 범위를 확인한 밀리초로만 비교한다. iat · nbf 는 없어도 되지만, 있는데 범위 밖이면 토큰을 거절한다(RFC 7519 4.1.5 · 4.1.6).
+        const bool bExpiresOk   = verified.tryGetNumericDateMs( "exp", expiresAt ) && rule._now < expiresAt + rule._clockSkew;
+        const bool bIssuedOk    = verified.hasClaim( "iat" ) == false || ( verified.tryGetNumericDateMs( "iat", issuedAt ) && issuedAt <= rule._now + rule._clockSkew );
+        const bool bNotBeforeOk = verified.hasClaim( "nbf" ) == false || ( verified.tryGetNumericDateMs( "nbf", notBefore ) && notBefore <= rule._now + rule._clockSkew );
+        const bool bClaimsOk    = bIssuerOk && bAudienceOk && bExpiresOk && bIssuedOk && bNotBeforeOk;
         if ( bClaimsOk == false )
             return nullopt;
         return verified;
@@ -222,20 +224,20 @@ namespace sw
         return true;
     }
 
-    bool JWTVerified::hasAudience( string_view audience ) const
+    bool JWTVerified::hasOnlyAudiencesIn( const vector<string>& listTrusted ) const
     {
         const JSONValue value = _payload->getRoot().get( "aud" );
         if ( value.isString() )
-            return value.asString() == audience;
-        if ( value.isArray() == false )
+            return VectorUtil::contains( listTrusted, value.asString() );
+        if ( value.isArray() == false || value.size() == 0 )
             return false;
         for ( size_t index = 0; index < value.size(); ++index )
         {
             const JSONValue element = value.at( index );
-            if ( element.isString() && element.asString() == audience )
-                return true;
+            if ( element.isString() == false || VectorUtil::contains( listTrusted, element.asString() ) == false )
+                return false;
         }
-        return false;
+        return true;
     }
 
     bool JWTUtil::tryMakeSigned( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, const JSONText& payload,

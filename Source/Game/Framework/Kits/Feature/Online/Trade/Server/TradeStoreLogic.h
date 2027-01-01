@@ -3,7 +3,7 @@
  * @brief 거래의 저장 부분입니다. 저장소 스레드에서 거래 레코드를 버전과 함께 읽고, 상태 기계로 새 레코드를 만들어 버전 조건으로 씁니다. 정산일 때만 원장 이동을 같은 트랜잭션에 붙입니다.
  * @details 저장소 테이블은 다음과 같다.
  *          - `trade_session`: 거래 id(16진)에서 형식 버전, 주인 서버, 스냅샷으로 가는 테이블이다.
- *          - `trade_active`: 계정(16진)에서 거래 id 로 가는 테이블이다. 계정마다 열린 거래는 하나이며 "없어야 함" 조건으로 넣으므로 서버가 여러 대여도 하나뿐이다.
+ *          - `trade_active`: 계정(16진)에서 거래 id 로 가는 테이블이다. 계정마다 든 거래(열린 거래 · 보낸 신청)는 하나이며 읽은 판을 조건으로 넣으므로 서버가 여러 대여도 하나뿐이다. 받은 신청은 수락할 때 들어간다.
  *          - `trade_owner`: `<주인 서버 16진>/<거래 16진>` 키이며 재시작 복구에 쓰는 인덱스이다.
  *          - `trade_session_expiry`: 닫힌 거래의 TTL 색인 `<닫은 시각 16진>/<거래 16진>` 이다. 거래를 닫아 쓰는 트랜잭션(`stageSession`)이 함께 넣고,
  *            TTL 규칙(`makeTTLRule`, 기간은 `TradeKitConfig::_closedSessionTTL`)이 닫은 뒤 기간이 지난 거래 레코드를 지운다. 열린 거래는 지우지 않는다.
@@ -57,16 +57,21 @@ namespace sw
         static ServiceTTLRule makeTTLRule( Duration expireAfter );
 
         /**
-         * @brief 거래를 엽니다(Invited). @p seed 로 거래 id 를 만들며 겹치면 다음 값을 씁니다. 양쪽 활성 링크는 "없어야 함" 조건이며, 닫혔거나 시한이 지난 이전 거래는 이때 정리합니다.
+         * @brief 거래를 신청합니다(Invited). @p seed 로 거래 id 를 만들며 겹치면 다음 값을 씁니다. 신청한 쪽의 활성 링크만 잡고(상대의 링크는 수락이 잡는다), 닫혔거나 시한이 지난 이전 거래는 이때 정리합니다.
+         * @details 상대가 이미 거래 중이면 PeerBusy 이지만, 신청만 받은 상대는 바쁘지 않다. 신청한 쪽에 거래 제한(`ServiceSanctionType::TradeBan`)이 걸려 있으면 `kForbidden` 이다.
          * @param pBlockList 친구 키트의 차단 목록(없으면 null, 차단이 없는 조립)이다. 신청한 쪽이 막았으면 YouBlocked, 상대가 막았으면 PeerOffline 이다(친구 신청과 같은 규칙).
          *        차단을 읽지 못하면 `kUnavailable` 이다. 읽은 차단 줄은 시도 연결이 커밋 조건으로 붙인다.
          */
         TradeServiceResult invite( AccountID fromID, AccountID toID, uint64 seed, UnixMilliseconds now, const IAccountBlockList* pBlockList, TradeSnapshot& outSnapshot );
-        /** @brief 명령 하나를 처리합니다. 둘 다 확정하면 같은 트랜잭션에서 정산합니다. 닫힌 거래의 확정을 재시도하면 그 결과를 돌려주며 Settled 이면 Ok 입니다. */
-        TradeServiceResult applyCommand( uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& outSnapshot, LedgerTransferResult& outLedger );
+        /**
+         * @brief 명령 하나를 처리합니다. 둘 다 확정하면 같은 트랜잭션에서 정산합니다. 닫힌 거래의 확정을 재시도하면 그 결과를 돌려주며 Settled 이면 Ok 입니다.
+         * @details 수락이 받은 쪽의 활성 링크를 잡는다 — 그사이 다른 거래에 들었으면 AlreadyTrading 이다. 수락과 확정은 거래 제한이 걸린 계정이면 `kForbidden` 이다.
+         * @param outbChanged 이 호출이 거래를 바꿨는가이다(결과가 Ok 가 아니어도 시한 만료 · 실패 정산으로 닫으면 true). 이미 닫힌 거래의 재시도는 Ok 여도 false 라 두 당사자에게 다시 알리지 않는다.
+         */
+        TradeServiceResult applyCommand( uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& outSnapshot, LedgerTransferResult& outLedger, bool& outbChanged );
         /** @brief 시한이 지났으면 닫습니다(Timeout). 닫았으면 Ok 이고 아직이면 WrongState 입니다. */
         TradeServiceResult closeIfIdle( uint64 tradeID, UnixMilliseconds now, TradeSnapshot& outSnapshot );
-        /** @brief 계정의 열린 거래를 @p reason 이유로 닫습니다. 떠남과 제재가 해당하며 없으면 NotFound 입니다. */
+        /** @brief 계정이 든 거래(보낸 신청 포함)를 @p reason 이유로 닫습니다. 떠남과 제재가 해당하며 없으면 NotFound 입니다. 답하지 않은 받은 신청은 자리를 잡지 않아 신청 시한이 닫는다. */
         TradeServiceResult closeForAccount( AccountID accountID, TradeCloseReason reason, UnixMilliseconds now, TradeSnapshot& outSnapshot );
         /** @brief 이 서버가 주인인 열린 거래를 모두 닫습니다(ServerRestart). 아무것도 움직이지 않았으므로 안전합니다. 닫은 거래는 @p outListClosed 에 담습니다. */
         TradeServiceResult recoverOwned( UnixMilliseconds now, vector<TradeSnapshot>& outListClosed );
@@ -99,6 +104,13 @@ namespace sw
 
         /** @brief 거래 레코드를 읽습니다. 시도 안에서는 시도 연결(@p connection)로 읽어 그 커밋의 조건이 되게 한다. */
         TradeServiceResult readSession( IServiceStoreConnection& connection, uint64 tradeID, SessionRead& outSession );
+        /**
+         * @brief @p accountID 가 새 거래에 들 수 있으면 Ok, 열린 거래에 들어 있으면 @p busy 입니다. 남은 링크의 거래가 시한을 넘겼으면 닫는 쓰기를 @p inoutTransaction 에 붙입니다.
+         * @param inoutClosedTradeID 이 시도가 이미 닫기로 한 거래이다(두 사람의 이전 거래가 같을 수 있다).
+         * @param outLinkVersion 그 계정의 링크 판이다. 자리를 잡는 쪽이 이 판을 조건으로 링크를 쓴다.
+         */
+        TradeServiceResult releaseStaleLink( ServiceCommitAttempt& attempt, AccountID accountID, UnixMilliseconds now, TradeResult busy, uint64& inoutClosedTradeID, uint64& outLinkVersion,
+                                             ServiceTransaction& inoutTransaction );
         /** @brief 주인 줄 @p owned 의 거래가 열려 있으면 ServerRestart 로 닫고, 이미 닫혔거나 없으면 주인 줄만 지웁니다. */
         TradeServiceResult recoverOne( const ServiceRecord& owned, UnixMilliseconds now, vector<TradeSnapshot>& outListClosed );
         /** @brief 거래를 @p reason 이유로 Cancelled 로 닫아 커밋합니다. 커밋이 Ok 일 때만 닫은 스냅숏을 @p outClosed 에 담습니다(실패면 그대로 둔다). */
