@@ -84,10 +84,9 @@
 - 컷씬 상태를 이번 병합에 넣는다(사용자 2027-01-01): 재생 중 플레이어 무적 · 주변 AI 멈춤 · 플레이어를 정한 자리와 자세로 이동. `SequencePlayerComponent` 의 데이터 칸으로 켜고, 끝 · 건너뛰기 · 중단 · 씬 나감에서 같은 끝내기(`endPlayback`)로 푼다. 멀티플레이는 서버가 판정한다. 외부 요청 체계(게임플레이 큐 확장)의 수명 관리를 쓴다.
 - 서브시스템 · 기능 전체를 상용 엔진 · 대표 게임과 비교해 부족한 점을 표로 보고한다(사용자 2027-01-01, 조사 `LT-wt/notes/gap-*.md`).
 - 셰이더 개편 설계에서 남은 결함 후보 둘(`LT-wt/notes/shader-restructure.md` 남긴 것): `vfx_simulate.hlsl` 의 커브 구간 고르기가 `FloatCurve::evaluate` 의 손 사본인데 CPU · GPU 비교 테스트가 없다 · `material_feature_wrinkle.hlsli` 를 include 하는 셰이더가 없어 `WrinkleMap` 값이 화면에 안 나온다.
-- 안개 결함 후보: 반투명 · 입자 · 물이 뒤의 불투명 면 거리로 안개를 받는다(하늘 앞이면 안개 없음). 안개 패스가 반투명 뒤에서 불투명 깊이를 읽는다(`deferred_pipeline.xml` L453 · L525, `forward_pipeline.xml` L286 · L359). 화면으로 확인하고 고친다(근거 `LT-wt/notes/gap-rendering.md`).
 - 컷씬 상태 구현은 설계 `LT-wt/notes/cutscene-state.md` 를 따른다. 정한 것(상용 기준 기본값, 2027-01-01): 자세는 위치 + 방향 · 못 가면 즉시 옮기고 경고 · 걷는 동안 타임라인은 함께 흐름 · 키트 게임 규칙도 멈춤(데이터 칸 `_bHoldGameRules`) · 이미 나간 AI 어빌리티는 끝까지 둠 · 넷 전원 컷씬의 걷기는 거절 · 지금 `Subscription` 손잡이로 만들고 외부 요청 체계가 생기면 옮김. 함께 고칠 결함 후보: 원격 플레이어의 `Confined` 컷씬을 서버가 가두지 않는다(`SequencePlayerComponent.cpp:477`).
 - 이번 병합을 push 한 뒤, 상용 대비 부족한 점(`LT-wt/notes/gap-*.md` 여덟 보고의 표 전체. 기능 키트 · 키트 없는 장르는 `gap-kits-feature-missing-genre.md`)을 전부 구현한다(사용자 결정 2027-01-01). 결제 · 계정 · 개인정보 · DLSS · CI 서버 · 서명 인증서처럼 비용 · 법 확인이 드는 것은 그 항목을 시작할 때 묻는다. 레이트레이싱은 제외. 아래 차례로 한다.
-  - 먼저: 반투명 안개 결함 · 상호작용 안내 표시 · 3D 점프 보조(유예 · 미리 누르기 · 다단) · 씬 오브젝트에서 프리팹 만들기 UI · 설정 항목(진동 · 밝기 · 출력 장치)과 키 이름 표시 글.
+  - 먼저: 상호작용 안내 표시 · 3D 점프 보조(유예 · 미리 누르기 · 다단) · 씬 오브젝트에서 프리팹 만들기 UI · 설정 항목(진동 · 밝기 · 출력 장치)과 키 이름 표시 글.
   - 다음(만든 것 잇기): 가림 컬링 · 그림자 캐시 켜기(측정 먼저) · 전략 키트 체력 막대 · 미니맵 · 키트에 큐(효과 · 화면 · 진동 · 음악) 걸기.
   - 그다음: 저장 · 퀘스트 · 대화 · 능력 HUD 화면 · 터치 조작 · 캐릭터 몸과 동작(리소스 교체와 함께) · RTS 등 HUD 없는 키트 · 네트워크 복제와 예측 · 나머지 표의 항목.
   - 추가 기능(같은 차례의 끝, 사용자 2027-01-01): 비주얼 노벨 · 연애 시뮬레이션 키트 · 캐릭터 터치 반응 · 2D 일러스트 뼈대 애니메이션 · 매개변수 메시 변형 자체 개발(Live2D · Spine 해당, 사용자 2027-01-01). 범위는 아래 각 줄.
@@ -237,7 +236,6 @@
 - 본 LOD 를 실제로 듣게 한다(사용자 2027-01-02): LOD 굽기 두 곳(`ModelImportGeometry::tryMakeLODLevels` · `CharacterLODSettings`)이 거친 단계에서 뺄 본의 가중치를 남는 조상으로 옮긴다. 뺄 본은 LOD 규칙 데이터(`character_lod.xml`)에 적고 핵심 본(소켓 · 판정)은 남긴다(언리얼 LOD 의 Bones to Remove). 전후를 감시 값 `Animation.EvaluatedBones` 로 잰다
 - 애니메이션 LOD 판정(유닛 1000 에서 360 us, 모든 유닛을 잰다)과 게임 스레드 직렬인 준비 훅을 줄인다(`LT-wt/notes/perf-animcollect.md`)
 - 포워드+ · 깊이 선행 · 디퍼드(데스크톱 기본)를 같은 장면 · 해상도에서 라이트 수 16 / 128 / 1024 로 재어 표로 보고한다(기준은 `docs/agents/Rendering.md` 의 G버퍼 줄, DX12 먼저)
-- 디퍼드가 데스크톱 기본이 되었다. 이어서(사용자 2027-01-02: 같은 묶음에서) TAA 에 반투명 · 입자의 속도 출력과 반응 마스크를 더해 잔상을 막는다(`LT-wt/notes/gap-rendering.md`). TAA 는 이미 `graphics.antiAliasing` 의 기본값이고 모바일은 FXAA 다
 
 ## 1. 통합 빌드에서 할 일(메인 폴더, 시나리오는 `dev/automation` 아래)
 
@@ -245,7 +243,7 @@
 - w-devname 합친 뒤 검증: 투사체(`ProjectileSimulation`) · 상점(`ShopManager`) · 게임 플래그(`GameFlags`)의 저장 칸 10 개가 개발 구성과 배포 구성에서 똑같이 저장되는지 실행으로 확인한다(개발 구성에서만 빠지던 결함을 `0e9091fbfa6` 에서 고쳤고 실행 확인은 안 됨).
 - 서식 몸통이 헤더 템플릿에서 `FormatString.cpp` 로 간 뒤 `StringBenchTest` 가 10 % 넘게 느려지지 않았는지 잰다(`reports/w-freefnowner.md`, 성능 작업이라 사용자가 지시할 때만. 빌드 · 링크 · 단위 테스트는 통과했다).
 - `-scenario-backends=all -rhi-validation` 으로 시나리오 전체를 돌려 장치 소실 · `RHI.AllocationLeak` 0 을 본다(묶음 검증의 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 는 일부러 틀린 입력을 넣는 테스트의 것뿐이다).
-- 결정성 비교에서 다시 진 세 건의 원인을 고친다(dx12 · `d10942ed239`, 견준 19 건 가운데 15 통과. 명령: `py -3 -m Scripts scenario-bisect <체인> <단계> --determinism --backend dx12 --preset Ninja-Release`, 값은 `reports/verify11.md`): (1) `auto_exposure` — 혼자와 두 번 이어가 `exposure_first` 6,221 · `exposure_adapted` 21,317 화소에서 1 다르고 `exposure_settled` 는 같다. 재지 않은 적응값을 보고 바로 지나가던 기다림은 이 시나리오에서 막았으니 `--determinism` 으로 다시 견준다. 실행기의 모든 렌더 감시 값은 같은 프레임의 바뀌기 전 표본을 읽을 수 있다 — 명령 뒤에 잰 표본만 읽게 실행기에서 막는다(그 전에는 `Render.ExposureErrorEv` 도 올린 표본이 없으면 0 이다). (2) `shooter_3d_enemy_death` — 먼 적 둘레(x 331 ~ 367 · y 77 ~ 96)의 3 ~ 38 화소가 1 ~ 2 다르다. 뷰 기록 시작 프레임을 고친 뒤에도 남았으니 원인이 그것만은 아니다. (3) `character_surface` — `clean` 의 머리카락 가장자리 한 화소(1049, 235)가 1 다르다. 함께 고칠 것: 견줄 사진 단계가 없는 `ui_capture` 를 손으로 `--determinism` 으로 부르면 "앞 단계에 따라 다르다" 로 진다 — 주기 검증처럼 `takes_compared_photo` 로 먼저 가린다.
+- `shooter_3d_enemy_death` 의 `death_a` 가 dx12 결정성 비교에서 4 화소(x 364 ~ 367 · y 85 ~ 86, 차 1) 다른 원인을 고친다. 그 자리는 먼 적이 아니라 벽에 걸린 CCTV 화면 안이다. 다음 걸음: 사진 앞에 먼지 입자 텍스처(`dirt_01.dds`)를 미리 읽게 한 사본을 돌린다. 같아지면 입자의 첫 읽기, 그대로면 CCTV 뷰(가림 되읽기 · TAA 기록)다(`LT-wt/notes/reports/w-periodic-failures.md`). 고친 `auto_exposure` 와 이번 주기 검증에서 지지 않은 `character_surface` 의 `clean` 은 `py -3 -m Scripts scenario-bisect <체인> <단계> --determinism --backend dx12 --preset Ninja-Release` 로 다시 견준다.
 - `shooter_3d_enemy_death` 의 `death_e` 가 가끔 지던 것의 고침(`9fae2933ba5`, LOD 의 뷰를 게임 걸음마다 바꾼다)을 확인한다: `scenario-bisect hub.shooter3d shooter_3d_enemy_death --determinism --backend dx12` → 네 백엔드. 그 전까지 지더라도 골든을 다시 뜨지 않는다.
 - 저장소 밖에 둔 서버 설정에 새 필수 칸 넷을 적는다(`reports/w-onlineleft.md`, 없으면 서버가 뜨지 않는다): 경제 `_policy` 의 `_maxPendingReceiptPerAccount` · `_maxPendingReceiptCount`, 라이브 운영의 `_eventReloadPeriod` · `_eventStartGrace`.
 - 렌더 스레드를 Debug 앱에서 세우고 풀 때 `ThreadRole` 단언이 나지 않는지 본다(`reports/w-simplserver.md`). 운영 서버의 금칙어 파일이 UTF-8 인지 확인한다 — CP949 면 이제 채팅 서버가 서지 않는다.

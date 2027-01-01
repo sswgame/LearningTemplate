@@ -44,7 +44,7 @@ SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )
 
 /**
  * @brief [VFXParticleRendererTest] 입자 PSO 는 반투명 패스의 define 가운데 속도 · 반응 마스크만 물려받는다(없는 패스면 define 이 없다)
- * @details 변이: 물려받지 않으면 TAA 파이프라인의 입자가 둘째 · 셋째 타깃을 쓰지 않아 뒤 배경의 속도로 재투영돼 잔상이 남는다. 그림은 시나리오 hub.translucent_velocity 가 본다.
+ * @details 변이: 물려받지 않으면 TAA 파이프라인의 입자가 둘째 · 셋째 타깃을 쓰지 않아 뒤 배경의 속도로 재투영돼 잔상이 남는다. 시나리오 object_velocity 는 메시 반투명만 본다.
  */
 SW_TEST_CASE( VFXParticleRendererTest, PSOWritesTranslucentHistoryOnlyWithPass )
 {
