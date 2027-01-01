@@ -605,7 +605,7 @@ namespace sw
         Internal::setFloatRow( pOutSection, SW_VFX_PARAM_ROW_VELOCITY_MAX, def._velocityMax._x, def._velocityMax._y, def._velocityMax._z, def._lifetimeMax.toSecondsFloat32() );
         Internal::setFloatRow( pOutSection, SW_VFX_PARAM_ROW_GRAVITY, def._gravity._x, def._gravity._y, def._gravity._z, stepTime );
         Internal::setFloatRow( pOutSection, SW_VFX_PARAM_ROW_COLLISION, def._collision._restitution, def._collision._friction, VFXCollisionDef::kSurfaceSkin,
-                               Internal::usesRainOcclusionDepth( def._collision ) ? Internal::kRainOcclusionThickness : def._collision._depthThickness );
+                               Internal::usesCollisionMethod( def._collision, VFXCollisionMethod::RainOcclusion ) ? Internal::kRainOcclusionThickness : def._collision._depthThickness );
         Internal::setRow( pOutSection, SW_VFX_PARAM_ROW_DEPTH_INFO, depth._width, depth._height, historyIndex, 0u );
         Internal::setFloatRow( pOutSection, SW_VFX_PARAM_ROW_DEPTH_EYE, depth._eye._x, depth._eye._y, depth._eye._z, 0.0f );
         Internal::setMatrixRows( pOutSection, SW_VFX_PARAM_ROW_WORLD, world );

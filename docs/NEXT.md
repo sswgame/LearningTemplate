@@ -15,11 +15,9 @@
 
 - 다음 세션 인계(2027-01-02, 처리한 항목은 지운다). 새 작업은 사용자 승인 뒤에 시작한다.
   - Linux 검증: 갈래 `w-linux-verify`(`a95a3767eee`, `w-gl-stall` 포함). 보고 `LT-wt/notes/verify-linux-report.md` 가 없으면 작업자가 세션과 함께 끊긴 것이다: 그 워크트리에서 `py -3 -m Scripts linux-verify stop` 뒤 커밋과 `.scratch` 출력으로 이어 본다. 실제 GPU 는 Vulkan 만 쓴다(GL 전환 단계는 소프트웨어). 2027-01-02 에 호스트 GPU 리셋이 다섯 번 났다(02:50 · 02:51 · 03:42 · 04:10 · 04:13).
-  - 병합 묶음 3(네트워크, 이 차례로): `net-validate` · `worn-cap` → `mmo-cap` → `net-limit` → `net-limit-all` → `net-settings`. 장비칸 상한이 main 의 20 과 부딪치면 갈래의 `ReadLimits::kMaxContentCount` 를 고른다. `WireBytesTest` 바이트는 손으로 셈한 값이다.
-  - 병합 검증에서 함께 볼 것: main 의 push 안 한 커밋(Linux 1 · 웹 5), 주기 검증의 `editor/play_reload` DirectX12 `WaitTimeout`, 성능 전후 표와 포워드 · 디퍼드 비교표, 디퍼드 기본 전환으로 바뀐 골든 약 85 장과 문턱 시나리오 64 개(`editor.buffer_view_modes` 를 먼저 돌린다, 목록 `LT-wt/notes/deferred-default.md`)와 부하 예산, `-gv_compactColorBuffers=1` 시나리오(`LT-wt/notes/mobile-bandwidth.md`).
+  - 병합 검증에서 함께 볼 것: main 의 push 안 한 커밋(Linux 1 · 웹 5), 주기 검증의 `editor/play_reload` DirectX12 `WaitTimeout`, 성능 전후 표와 포워드 · 디퍼드 비교표, 디퍼드 기본 전환으로 바뀐 골든 약 85 장과 문턱 시나리오 64 개(`editor.buffer_view_modes` 를 먼저 돌린다, 목록 `LT-wt/notes/deferred-default.md`)와 부하 예산, `-gv_compactColorBuffers=1` 시나리오(`LT-wt/notes/mobile-bandwidth.md`), `WireBytesTest` 스냅숏(바이트를 손으로 셈했다. 지면 `--update-snapshots` 로 다시 쓰고 diff 를 읽는다).
   - 그 뒤 Android: `py -3 -m Scripts setup --platform android` → `build-package --platform Android --development` → AVD `sw_api36`.
   - 사용자 승인이 필요한 것: 내장 GPU 의 GL 멈춤 재현, 웹의 실제 GPU 확인.
-  - 새 세션에서 `context7` 도구가 뜨는지 본다.
 - 2차 묶음 부하 측정에서 남은 일(2027-01-01, `LT-wt/notes/bundle2/verify.md`): appearance_churn 기울기 판정이 누수 없이 진다(mixed_scene · ragdolls 와 함께 load 단계가 실패) · 메모리 최고치 증가 원인(kit_round_strategy Scene, 에디터 Reflection, action · strategy 의 GPU) · 마르는 캐릭터를 재는 부하 시나리오가 없음 · DX12 character_parts x50 등 0.2 ms 이상 늘어난 것 재측정 · `DeterministicRandom32` 의 작은 씨앗 쏠림 · 읽는 곳 없는 플래그 13 개 · 슈터 `.linux` 골든(Linux 검증 때).
 - C++ 와 셰이더의 공유를 언리얼 방식으로 바꾼다(사용자 결정 2027-01-01): 전용 폴더의 `.h` 만 함께 include 한다. 담는 것은 GPU 로 가는 구조체, 양쪽에서 쓰는 상수 · 플래그, C++ 가 크기 · 디스패치 수에 쓰는 상한, 두 언어가 같은 글인 pack · 플래그 함수다. 양쪽이 실행 중에 돌리는 계산 식도 여기에 한 벌로 두고, 셰이더만 쓰는 것은 HLSL 에 두고, C++ 의 `.hlsl` · `.hlsli` include 는 린트 실패다. 이름공간 `sw::shadermath` 를 유지한다.
 - 공유 `.h` 남은 일(갈래 w-shared-h 뒤, 보고 `LT-wt/notes/shared-h.md`): 계산 식을 `.h` 로 옮겨 C++ 의 `.hlsli` include 를 0 으로 하고 린트를 켠다 · 셰이더 구문 검사 실패 3 건(`canvas_marker.hlsl` WebGPU 의 `isnan`, 필요한 include 가 없는 헤더 2) · `HookRules.json` 경로 패턴에 공유 `.h` · `GPUInstance::isVisibleInView` 판정 중복 · `move-asset` 이 셰이더 include 를 못 고침 · 에디터 가져오기 목록에 `.h` 가 나옴.
@@ -114,8 +112,6 @@
 - 훅 오탐을 고친 뒤(w-toolfail) 하루 기록으로 거절 수 `no-polling-wait` 를 2026-12-30 값(40)과 견준다. 셸로 소스 읽기는 거절이 아니라 알림(`shell-code-reading`)이 되었다.
 - 도구 갈래 push 뒤 이어서(사용자 지시 2027-01-02): Linux(WSL Ubuntu-26.04)는 스킬 `linux-verify`, Android 는 에뮬레이터(AVD `sw_api36`, WHPX)에 개발 APK 를 깔아 기동 · 회전 · 터치를 본다(8 절 Android 두 줄의 차례, NDK · platforms/android-37.2 는 `py -3 -m Scripts setup --platform android` 로 받는다)
 - Android 모바일 최적화(사용자 지시 2027-01-02, 대조 `LT-wt/notes/mobile-optimization.md`): 상위 10 가운데 1 ~ 8 은 넣었다. 남은 것은 9 셰이더 상대 정밀도(`min16float`, 지금 0 곳) · 10 big.LITTLE(렌더 · 게임 스레드 우선순위와 성능 힌트 ADPF)과 축별 표의 나머지다. 실장치 없이 판단되는 것부터 하고, 수치 측정은 에뮬레이터 값을 성능 근거로 쓰지 않는다. 실기기에서 프레임 간격이 흔들리면 Swappy · `ANativeWindow_setFrameRate` 를 붙인다(`FramePacer.cpp` 의 `shortcut:`)
-- 수신 데이터 검사(사용자 지시 2027-01-02, 전송 크기 상한은 사용자가 정한 적 없다): 객체당 255바이트 상한을 없애고, 네트워크 파서 전부가 받은 길이 · 개수 · 범위를 믿지 않고 검사해 거절하며 거절 테스트를 둔다
-- 네트워크 상한을 외부 설정으로(사용자 지시 2027-01-02): 방어용 검사 상수까지 빌드 없이 바꿀 수 있는 설정으로 옮긴다(w-net-limit-all 의 상수 표가 대상). 설정마다 최소 · 최대를 검증하고, 서버 값을 접속 때 클라이언트에 알린다. 패킷 형식의 비트 폭처럼 형식을 바꾸는 값은 코드에 둔다
 - 플랫폼별 리소스 설정(사용자 2027-01-02)의 남은 몫: Android 팩은 ASTC · ETC2 만 담고 블록 크기는 쓰임별로 정한다. 데스크톱 · 웹 팩도 대상이 읽는 변형만 담게 하고(`CookTargets.cmake` 의 `shortcut:`, 웹은 6x6 ASTC 를 읽지 못한다), 최대 해상도와 에셋별 재정의를 데이터로 정한다(Unity 플랫폼 override · Unreal 장치 프로필)
 - 플랫폼 전용 에셋의 에디터 쪽(w-content-platform b155e4d408a 뒤에 남은 것): 핫 리로드가 고친 전용 파일을 다시 읽게 하고(`AssetHotReloadSubsystem`), 에디터의 에셋 색인 · 옮기기 · 지우기가 전용 파일을 함께 다루게 한다
 - 네트워크 상한 설정화(w-net-settings)의 남은 몫: 리슨 호스트 · 부하 봇이 기본값을 쓴다, 길드 활동 응답이 1 MB 프레임에 묶인다, 점검 창 · 공지 · 서버 목록 수가 코드 상수다(LT-wt/notes/net-settings.md)

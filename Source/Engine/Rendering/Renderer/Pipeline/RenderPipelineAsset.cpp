@@ -176,7 +176,9 @@ namespace sw
                     pCompact->_desc._listAttachment[outputIndex]._format = pSource->_format;
                 }
             }
-            issueCount       = pCompact->validate( string( sourcePath ) + " (_compactFormat)" );
+            StringBuilder<constant::buffer::kMax512> compactPathBuilder;
+            compactPathBuilder.appendFormat( "%# (_compactFormat)", sourcePath );
+            issueCount       = pCompact->validate( compactPathBuilder.view() );
             _pCompactVariant = std::move( pCompact );
         }
         if ( issueCount > 0 )
