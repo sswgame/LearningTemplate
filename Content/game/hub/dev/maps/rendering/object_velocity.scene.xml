@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="ObjectVelocity">
-	<!-- 물체별 화면 속도 시나리오(automation/objectvelocity)의 무대 — 카메라에 붙은 상자(HeldCube, 1인칭 총의 자리)와 무늬 있는 배경 상자들.
+	<!-- 물체별 화면 속도 시나리오(automation/objectvelocity)의 무대 — 카메라에 붙은 상자(HeldCube, 1인칭 총의 자리) · 반투명 상자(HeldGlass)와 무늬 있는 배경 상자들.
 	     카메라는 시나리오가 순간이동 없이 옮긴다(move GameCamera …). 붙은 상자는 카메라와 함께 움직여 화면 속도가 0 이라 TAA · 모션 블러에 번지지 않아야 한다.
 	     붙은 상자의 머티리얼은 단색이다 — 월드 공간 무늬(prototypegrid)는 상자가 월드에서 움직이면 미끄러져 "번지지 않음" 을 가린다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
@@ -96,6 +96,22 @@
 					               _meshID="Cube"
 					               _materialPath="guid:a475fbe06e97f84b16b8333ffad1ed79"
 					               _boundsRadius="0.4" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 붙은 상자 오른쪽의 반투명 상자(알파 1). 화면 x 0.64 ~ 0.76, 뒤는 RightCube 라 반투명이 속도를 쓰지 않으면 그 자리의 속도가 RightCube 의 것이 된다. -->
+		<node id="7" name="HeldGlass">
+			<GameObject _schemaVersion="0" _name="HeldGlass" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0.39,0.11,1.5"
+					               _localRotation="0,0,0"
+					               _localScale="0.25,0.25,0.25"
+					               _attachOwner="GameCamera"
+					               _attachOwnerID="1"
+					               _attachComponent="#f5c571168b1146be"
+					               _meshID="Cube"
+					               _materialPath="guid:ed608b3106b94ec7af62fdaa3c0ad59c"
+					               _boundsRadius="0.3" />
 				</_listComponent>
 			</GameObject>
 		</node>

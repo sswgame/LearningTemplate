@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Renderer/VFX/VFXParticleRenderer.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -50,6 +51,7 @@ namespace sw
             data._velocityStretch  = batch._sprite._velocityStretch;
             data._softFadeDistance = batch._sprite._softFadeDistance;
             data._subImageBlend    = static_cast<uint32>( batch._sprite._bSubImageBlend );
+            data._advancedSeconds  = source._advancedTime.toSecondsFloat32();
             return data;
         }
     } // namespace
@@ -59,6 +61,13 @@ namespace sw
         RHIPipelineStateDesc desc = transparentDesc;
         desc.setVertexPixelShader( shaderPath );
         desc._listShaderDefine.clear();
+        // 속도 · 반응 마스크는 패스가 선언했을 때만 쓴다(없는 타깃에 쓰지 않는다). 차례는 쿠커(collectEngineShaderRequests)와 같다.
+        for ( const utf8* pHistoryDefine : { kPassVelocityDefine, kPassReactiveDefine } )
+        {
+            const string historyDefine{ pHistoryDefine };
+            if ( VectorUtil::contains( transparentDesc._listShaderDefine, historyDefine ) )
+                desc._listShaderDefine.push_back( historyDefine );
+        }
         desc._renderState._cullMode = CullMode::None;
         desc._renderState._fillMode = FillMode::Solid;
         desc._renderState.setAllBlendTargets( BlendTargetState::makePremultipliedAlpha() );

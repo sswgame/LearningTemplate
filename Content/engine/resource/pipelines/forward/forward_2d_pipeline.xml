@@ -87,6 +87,10 @@
 				<item>SceneColor</item>
 				<item>SceneDepth</item>
 			</_listInput>
+			<!-- TAA 가 없어 속도 · 반응 마스크를 쓰지 않는다. -->
+			<_listOutput>
+				<item>SceneColor</item>
+			</_listOutput>
 		</RenderGraphPassDesc>
 		<!-- 모션 블러가 없어 부모의 후처리 머티리얼 패스는 장면 색을 읽는다(언리얼 Post Process Material · 유니티 2D URP 의 Full Screen Pass). -->
 		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap">

@@ -5,6 +5,7 @@
   카메라는 순간이동이 아니라 이어진 움직임으로 옮긴다(move — 순간이동은 붙은 상자의 움직임 기록도 버린다). 프레임마다 옆으로 0.05 m.
   결정적: 애니메이션 없는 무대(maps/rendering/object_velocity), 고정 프레임 시간. 첫 사진이 자리 잡기를 기다린 뒤로는 찍는 프레임이 정해져야 하므로 기다리지 않는다(stability="None").
   골든 없음 — 같은 실행의 두 사진을 견준다(가운데 상자 영역은 같고, 배경 영역은 다르다).
+  반투명의 속도는 속도 보기로 본다(TAA 의 반응 마스크가 가리는 것을 그림으로는 못 가른다).
   실행: ctest -R Scenario.game.testbed.objectvelocity
 -->
 <Scenario name="game.rendering.object_velocity" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -36,5 +37,16 @@
 	<ExpectImagesDiffer first="moving.ppm" second="still.ppm" region="0.45,0.42,0.55,0.58" minDiffering="0" maxDiffering="0.02"/>
 	<!-- 배경(왼쪽 아래 — 바닥 무늬 · 왼쪽 상자, 붙은 상자 밖)은 카메라 움직임대로 바뀐다(움직임이 실제로 있었다는 확인). -->
 	<ExpectImagesDiffer first="moving.ppm" second="still.ppm" region="0.05,0.6,0.35,0.9" minDiffering="0.02"/>
+
+	<!-- 반투명의 화면 속도 — 속도 보기(0.5 + 속도 × 8)에서 붙은 반투명 상자(HeldGlass) 자리는 움직이는 동안에도 서 있을 때와 같다(속도 0). 프레임마다 0.2 m. -->
+	<Variable name="gv_viewMode" value="Velocity"/>
+	<Screenshot file="velocity_still.ppm"/>
+	<DevCommand line="move GameCamera 0.60 1.6 -6"/>
+	<AdvanceSimulation frames="1"/>
+	<DevCommand line="move GameCamera 0.80 1.6 -6"/>
+	<Screenshot file="velocity_moving.ppm" stability="None"/>
+	<ExpectImagesDiffer first="velocity_moving.ppm" second="velocity_still.ppm" region="0.67,0.36,0.73,0.44" minDiffering="0" maxDiffering="0.02"/>
+	<!-- 배경의 속도는 0 이 아니다(움직임이 속도 첨부에 실렸다는 확인 — 없으면 위 단언이 빈 통과다). -->
+	<ExpectImagesDiffer first="velocity_moving.ppm" second="velocity_still.ppm" region="0.05,0.6,0.35,0.9" minDiffering="0.5"/>
 	<Pass/>
 </Scenario>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 알파 1 의 반투명 단색 — 눈에는 불투명이지만 Transparent 패스가 그린다. 반투명의 화면 속도를 보는 시나리오(object_velocity)가 쓴다. -->
+<MaterialDef formatVersion="0" name="solid_glass" _base="guid:d3a34da7fb773e70492bd5081b0acded">
+	<_properties>
+		<item name="_color" defaultValue="0.9 0.6 0.1 1"/>
+	</_properties>
+</MaterialDef>

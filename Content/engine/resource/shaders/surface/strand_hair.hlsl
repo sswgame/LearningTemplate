@@ -65,10 +65,7 @@ PSOutput PSMain( VSOutput input )
     PSOutput output;
     output._color = float4( HairShading::shadeLights( hair, input._worldPosition, normal, 1.0f, 0xffffffffu ), 1.0f );
 #if defined( SW_PASS_VELOCITY )
-    // 지난 위치가 카메라 뒤(w <= 0)면 속도는 0 이다. 지난 뷰-투영에는 지터가 없어 이번 위치에서 지터를 뺀다(material_shader_main.hlsli 와 같은 식).
-    const float2 currentNdc  = input._currentClip.xy / input._currentClip.w - g_TemporalJitter.xy;
-    const float2 previousNdc = input._previousClip.xy / max( input._previousClip.w, 1e-5f );
-    output._velocity         = input._previousClip.w > 0.0f ? ( currentNdc - previousNdc ) * float2( 0.5f, -0.5f ) : float2( 0.0f, 0.0f );
+    output._velocity = ScreenVelocity::computeFromClip( input._currentClip, input._previousClip );
 #endif
     return output;
 }

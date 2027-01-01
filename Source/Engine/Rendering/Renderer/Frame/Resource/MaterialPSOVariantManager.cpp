@@ -201,7 +201,15 @@ namespace sw
         if ( pPermutation != nullptr )
         {
             // 패스 → 머티리얼 순서로 합친다. 무엇을 덮는지는 패스 종류의 표가 정한다(`RenderStateOverride::Scope`). 값이 같으면 PSO 를 더 만들지 않는다.
-            const RenderState merged = pPermutation->_renderStateOverride.applyTo( desc._renderState, passInfo.getMaterialStateScope() );
+            RenderState merged = pPermutation->_renderStateOverride.applyTo( desc._renderState, passInfo.getMaterialStateScope() );
+            // 반투명의 기록 칸(속도 · 반응 마스크)은 패스의 블렌드 그대로다 — 머티리얼의 블렌드는 색(슬롯 0)에만 건다.
+            if ( passInfo.writesTranslucentHistory() )
+            {
+                for ( uint32 targetIndex = 1; targetIndex < kMaxColorAttachments; ++targetIndex )
+                {
+                    merged._arrBlendTarget[targetIndex] = desc._renderState._arrBlendTarget[targetIndex];
+                }
+            }
             if ( merged != desc._renderState )
             {
                 desc._renderState = merged;

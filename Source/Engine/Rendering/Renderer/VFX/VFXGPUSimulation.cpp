@@ -533,6 +533,9 @@ namespace sw
         const uint64 behind = request._stepCount > state._doneStepCount ? request._stepCount - state._doneStepCount : 0u;
         // shortcut: 되감은 프레임은 수명 창을 한 번에 돈다(상한을 두면 다음 프레임이 다시 지워 영영 닿지 못한다). 수명이 긴 GPU 효과가 되감기에서 무거우면 상태 스냅숏을 둔다.
         const uint32 stepCount = bRewound || behind < SW_VFX_MAX_STEPS_PER_DISPATCH ? static_cast<uint32>( behind ) : SW_VFX_MAX_STEPS_PER_DISPATCH;
+        // 새로 태어나거나 되감은 입자는 지난 프레임 자리가 없다 — 이번 프레임 속도를 0 으로 둔다.
+        const bool bNoPreviousPosition  = bRewound || state._bNeedsReset != SW_FALSE;
+        state._drawSource._advancedTime = bNoPreviousPosition ? Duration::zero() : Duration::fromSeconds( static_cast<float32>( stepCount ) * stepTime );
         // 밀린 단계가 없고 이미 한 번 돌았으면 렌더 입력과 인자가 그대로다 — 디스패치하지 않는다.
         // 파티클 라이트가 있으면 그래도 돈다: 라이트는 월드 좌표로 쓰이고 구간의 위치(CPU 라이트 수)도 프레임마다 바뀌어 매 프레임 다시 써야 한다.
         const bool bUpToDate = stepCount == 0 && state._bNeedsReset == SW_FALSE;

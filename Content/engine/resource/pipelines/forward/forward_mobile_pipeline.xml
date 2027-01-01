@@ -52,7 +52,12 @@
 		<RenderGraphPassDesc _name="MotionBlurTileMax" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlurNeighborMax" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlur" _op="Remove" />
-		<!-- 화면 속도를 읽는 패스(모션 블러 · TAA)가 없어 둘째 컬러 출력을 뺀다. 불투명 패스는 색과 깊이만 쓴다. -->
+		<!-- 화면 속도를 읽는 패스(모션 블러 · TAA)가 없어 둘째 컬러 출력을 뺀다. 불투명 패스는 색과 깊이만, 반투명은 색만 쓴다(속도 · 반응 마스크 첨부는 만들지 않는다). -->
+		<RenderGraphPassDesc _name="Transparent">
+			<_listOutput>
+				<item>SceneColor</item>
+			</_listOutput>
+		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="ForwardOpaque">
 			<_listInput>
 				<item>ShadowMap</item>

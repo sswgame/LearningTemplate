@@ -2,7 +2,7 @@
 // 지난 월드 행렬 · 스킨 위치로 쓴 이번 UV - 지난 UV, binding_output.hlsli)를 타일로 모은 이웃 최대 속도(VelocityNeighborMax — motion_blur_tile_max · motion_blur_neighbor_max)
 // 방향으로 원본을 모으는 재구성 필터다(McGuire 외 2012 "A Reconstruction Filter for Plausible Motion Blur"). 표본마다 앞 · 뒤(뷰 깊이)와 두 속도의 원뿔로 무게를 매겨
 // 빠른 물체의 흐림이 윤곽 밖 배경 위로 번지고, 서 있는 배경이 물체 위로 번지지 않는다. 카메라에 붙어 함께 움직이는 물체(1인칭 총)는 속도가 0 에 가까워 흐려지지 않는다.
-// 그리지 않은 픽셀(하늘, 깊이 1)은 속도 출력이 없어 깊이로 복원한 월드 위치를 지난 뷰-투영(g_PreviousViewProj)으로 다시 투영한다(카메라 움직임 — 돌면 하늘이 흐려진다).
+// 하늘(ScreenVelocity::isSky)은 속도 출력이 없어 깊이로 복원한 월드 위치를 지난 뷰-투영(g_PreviousViewProj)으로 다시 투영한다(카메라 움직임 — 돌면 하늘이 흐려진다).
 // 끈 경우(사용자 설정 · 후처리를 끈 뷰 · 품질 미달 · 컷 · 카메라와 물체가 모두 서 있음)는 이 패스를 기록하지 않고 출력 이름이 원본을 가리킨다(RenderPassTraitFlag::BypassesToSource).
 #include "binding/binding.hlsli"
 #include "common/fullscreen.hlsli"
@@ -10,7 +10,6 @@
 static const uint  kMotionBlurSampleCount = 8u;
 static const float kMaxBlurUV             = SW_MOTION_BLUR_MAX_UV; // 한 프레임 흐림 길이의 상한(화면 폭 비율) — motion_blur_tile_max.hlsl 과 같은 값
 static const float kMinBlurUV             = 0.0005f;               // 이웃 최대 속도가 이보다 짧으면 섞지 않는다(정지 화면의 미세 떨림)
-static const float kSkyDepth              = SW_DEPTH_CLEAR_FAR;    // 깊이 클리어 값 — 아무것도 그리지 않은 픽셀(속도 출력이 없다)
 static const float kSoftDepthExtent       = 0.5f;                  // 앞 · 뒤를 부드럽게 가르는 뷰 깊이 폭(m) — McGuire 의 SOFT_Z_EXTENT
 
 /** @brief 화면 UV @p uv 의 화면 속도(UV) — 하늘은 카메라 재투영, 그 밖은 속도 첨부. 상한으로 자른다. */
@@ -18,7 +17,7 @@ float2 samplePixelVelocity( float2 uv, float depth )
 {
     // 재투영은 하늘 갈래 안에서만 한다(motion_blur_tile_max.hlsl 과 같은 꼴) — 삼항은 픽셀마다 표본 아홉 번의 행렬 곱을 다 치렀다. 샘플은 갈래 밖에 둔다(갈라진 갈래 안 샘플은 미분이 정해지지 않는다).
     float2 velocity = PassTexture::sampleVelocityPoint( uv );
-    SW_BRANCH if ( depth >= kSkyDepth )
+    SW_BRANCH if ( ScreenVelocity::isSky( depth, velocity ) )
     {
         float previousClipW;
         velocity = uv - Transform::computeCameraPreviousUV( uv, depth, previousClipW );

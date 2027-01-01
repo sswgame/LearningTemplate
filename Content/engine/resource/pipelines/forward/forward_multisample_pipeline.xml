@@ -108,6 +108,12 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
+		<!-- TAA 가 없어 반투명은 색만 쓴다. -->
+		<RenderGraphPassDesc _name="Transparent">
+			<_listOutput>
+				<item>SceneColor</item>
+			</_listOutput>
+		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="TAA" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlurTileMax" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlurNeighborMax" _op="Remove" />

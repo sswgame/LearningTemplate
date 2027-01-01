@@ -1267,6 +1267,13 @@ static float2 PassTexture::sampleVelocityPoint( float2 uv )
         return float2( 0.0f, 0.0f );
     return Bindless::sampleIndexWith( SW_ENGINE_ROLE( Velocity ), SW_SAMPLER_POINT_CLAMP, PassTexture::toViewRectUV( uv ) ).rg;
 }
+/** @brief 반응 마스크(역할 Reactive, 0..1)를 가장 가까운 텍셀로 읽습니다. 걸리지 않았으면(반투명이 빠진 프레임) 0 이다. */
+static float PassTexture::sampleReactivePoint( float2 uv )
+{
+    if ( g_ReactiveIndex == kInvalidIndex )
+        return 0.0f;
+    return Bindless::sampleIndexWith( SW_ENGINE_ROLE( Reactive ), SW_SAMPLER_POINT_CLAMP, PassTexture::toViewRectUV( uv ) ).r;
+}
 /** @brief 화면 왜곡 오프셋(화면 UV, 역할 Distortion)을 가장 가까운 텍셀로 읽습니다. 걸리지 않았으면 0(왜곡 없음)이다. */
 static float2 PassTexture::sampleDistortionPoint( float2 uv )
 {

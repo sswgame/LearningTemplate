@@ -328,6 +328,7 @@ namespace
                          "<RenderPassAttachment _name=\"SceneVelocity\" _role=\"Velocity\" _format=\"";
             xml.append( velocityFormat );
             xml += "\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
+                   "<RenderPassAttachment _name=\"SceneReactive\" _role=\"Reactive\" _format=\"R8_UNORM\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
                    "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
                    "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"";
             xml.append( passType );
@@ -1792,7 +1793,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DiscardedAttachmentCannotBeRead )
     SW_EXPECT_FALSE( Util::load( asset, xml ) );
 }
 
-/** @brief [RenderPipelineAssetTest] 화면 속도 출력은 데이터가 정한다 — 선언한 불투명 패스만 속도 define 을 받고, 대신 그리는 슬롯은 그 패스의 서술로 같은 define 을 받는다 */
+/** @brief [RenderPipelineAssetTest] 화면 속도 출력은 데이터가 정한다 — 선언한 패스만 속도 define 을 받고, 대신 그리는 슬롯은 그 패스의 서술로 같은 define 을 받는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputIsDeclaredByThePipeline )
 {
     const string        kVelocityDefine{ kPassVelocityDefine };
@@ -1801,7 +1802,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputIsDeclaredByThePipeline )
     const RenderGraphPassDesc& pass = asset.getDesc()._listPass[0];
     SW_EXPECT_TRUE( RenderPassTypeInfoTestAccess::writesVelocityTo( "ForwardOpaque", &pass ) );
     SW_EXPECT_TRUE( RenderPassTypeInfoTestAccess::writesVelocityTo( "ForwardOpaqueNoDepthWrite", &pass ) ); // 대신 그리는 슬롯은 ForwardOpaque 의 서술을 받는다
-    SW_EXPECT_FALSE( RenderPassTypeInfoTestAccess::writesVelocityTo( "Transparent", &pass ) );              // 반투명은 속도를 쓰지 않는다
+    SW_EXPECT_FALSE( RenderPassTypeInfoTestAccess::writesVelocityTo( "MeshOutline", &pass ) );              // 외곽선 껍질은 속도를 쓰지 않는다
     SW_EXPECT_FALSE( RenderPassTypeInfoTestAccess::writesVelocityTo( "ForwardOpaque", nullptr ) );
     const EngineDefaultAssets& assets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
     SW_EXPECT_TRUE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "ForwardOpaque", &pass, assets )._listDefine, kVelocityDefine ) );
@@ -1831,7 +1832,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, GBufferWritesVelocityWithoutTheVelocityDe
     SW_EXPECT_FALSE( VectorUtil::contains( listDefine, string( kPassVelocityDefine ) ) );
 }
 
-/** @brief [RenderPipelineAssetTest] 화면 속도 출력은 깊이를 쓰는 불투명 패스의 둘째 컬러 출력이고 명세의 포맷이다 — 어기면 읽기 오류다 */
+/**
+ * @brief [RenderPipelineAssetTest] 화면 속도 출력은 불투명 패스의 둘째 컬러 출력이거나 반투명 패스의 [색, 속도, 반응 마스크] 이고 명세의 포맷이다 — 어기면 읽기 오류다
+ * @details 반투명 성공 경우의 반응 마스크 첨부는 `VelocityTestUtil::makeXML` 의 SceneReactive 다. 반응 마스크를 셋째 타깃이 아닌 곳에 두면 셰이더(SV_TARGET2)와 어긋난다.
+ */
 SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputFollowsTheRules )
 {
     SW_EXPECT_LOG( "RenderPipelineAsset.VelocityWriterType" );
@@ -1840,9 +1844,13 @@ SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputFollowsTheRules )
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
     RenderPipelineAsset asset;
-    // 반투명은 깊이를 쓰지 않는다 — 속도가 깊이와 짝이 아니다.
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "Transparent", "<item>SceneColor</item><item>SceneVelocity</item>", "R16G16_FLOAT",
-                                                                                     "_bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\" _cullMode=\"Back\" _blendPreset=\"Transparent\"" ) ) );
+    constexpr const utf8* kBlendState = "_bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\" _cullMode=\"Back\" _blendPreset=\"Transparent\"";
+    SW_EXPECT_TRUE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "Transparent", "<item>SceneColor</item><item>SceneVelocity</item><item>SceneReactive</item>",
+                                                                                    "R16G16_FLOAT", kBlendState ) ) );
+    // 반투명의 속도는 반응 마스크와 함께다 — 혼자면 TAA 가 덮임을 모른다.
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "Transparent", "<item>SceneColor</item><item>SceneVelocity</item>", "R16G16_FLOAT", kBlendState ) ) );
+    // 외곽선 껍질은 속도를 쓰지 않는다(WritesVelocity 가 없다).
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "MeshOutline", "<item>SceneColor</item><item>SceneVelocity</item><item>SceneDepth</item>" ) ) );
     // 포맷이 명세(R16G16 실수)와 다르다.
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "ForwardOpaque", "<item>SceneColor</item><item>SceneVelocity</item><item>SceneDepth</item>", "R16G16B16A16_FLOAT" ) ) );
     // 셰이더는 속도를 SV_TARGET1 에 쓴다 — 첫 출력이면 안 된다.
@@ -1872,6 +1880,15 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
         for ( const RenderGraphPassDesc& pass : asset.getDesc()._listPass )
         {
             bAnyWriter         = bAnyWriter || RenderPassTypeInfoTestAccess::writesVelocityTo( pass._type, &pass );
+            // 반투명도 속도를 쓰고(2D · 모바일은 안 쓴다 — 비용 0), TAA 는 그 덮임(반응 마스크)을 읽는다.
+            if ( pass._type == "Transparent" )
+                SW_EXPECT_TRUE_MSG( RenderPassTypeInfoTestAccess::writesVelocityTo( pass._type, &pass ) == expectation._bWritesVelocity, expectation._pPath );
+            if ( pass._type == "TAA" )
+            {
+                SW_EXPECT_TRUE_MSG( ContainerUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+                                                               { return input._role == EngineTextureRole::Reactive; } ),
+                                    expectation._pPath );
+            }
             const bool bReader = pass._type == "TAA" || pass._type == "MotionBlur";
             if ( bReader == false )
                 continue;
