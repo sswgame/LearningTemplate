@@ -580,15 +580,12 @@ namespace sw
             const bool bNoRecipient = recipient._accountID == kInvalidAccountID || recipient._accountID == input._accountID;
             if ( found == ServiceStoreResult::NotFound || bNoRecipient )
                 return MailboxResult::UnknownRecipient;
-            if ( input._pBlockList != nullptr )
-            {
-                AccountBlockState        blockState = AccountBlockState::Unknown;
-                const ServiceStoreResult blockRead  = input._pBlockList->readBlockState( attempt, recipient._accountID, input._accountID, blockState );
-                if ( blockRead != ServiceStoreResult::Ok || blockState == AccountBlockState::Unknown )
-                    return MailboxServiceResult::fail( OnlineError::kUnavailable ); // 모르면 보내지 않는다
-                if ( blockState == AccountBlockState::Blocked )
-                    return MailboxResult::RecipientRefused;
-            }
+            // 어느 쪽이 막았든 없는 이름과 같은 답이다. 하루 상한 · 재원보다 먼저 봐야 그 답으로 막음을 알아내지 못한다.
+            const AccountContact contact = IAccountBlockList::readContact( attempt, input._pBlockList, input._accountID, recipient._accountID );
+            if ( contact.isUnknown() )
+                return MailboxServiceResult::fail( OnlineError::kUnavailable );
+            if ( contact.isAllowed() == false )
+                return MailboxResult::UnknownRecipient;
 
             const string             quotaKey = ServiceKeyUtil::makeHex64( input._accountID );
             const int64              day      = input._now.count() / kMillisecondsPerDay;
@@ -663,7 +660,7 @@ namespace sw
                 listFee.push_back( LedgerPosting{ sender, LedgerHolder::makeSink(), *feeCurrency, fee } );
 
             bool               bMailExists = false;
-            const LedgerResult staged      = ServiceMailStore::stageSend( attempt, message, transaction, mailKey, bMailExists, listFee );
+            const LedgerResult staged      = ServiceMailStore::stagePlayerSend( attempt, contact, message, transaction, mailKey, bMailExists, listFee );
             if ( staged == LedgerResult::InsufficientFunds )
                 return MailboxResult::NotEnoughFunds;
             if ( staged != LedgerResult::Ok )

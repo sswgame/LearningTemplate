@@ -111,6 +111,15 @@ namespace sw
                 return ServiceStoreResultInfo::isReadAnswered( result );
             }
 
+            /** @brief @p ownerID 가 @p otherID 를 막았는지 줄 `<주인>/<상대>` 에서 읽습니다. 저장소를 못 읽거나 줄이 깨졌으면 Unknown 입니다. */
+            [[nodiscard]] static AccountBlockState readBlockState( IServiceStoreConnection& connection, AccountID ownerID, AccountID otherID )
+            {
+                ServiceRecord   link;
+                SocialLinkState state = SocialLinkState::None;
+                const bool      bRead = readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ ownerID, otherID }.view(), link ) && readLinkState( link, state );
+                return bRead ? SocialCounts::toBlockState( state ) : AccountBlockState::Unknown;
+            }
+
             /** @brief 줄 `<주인 @p ownerID>/<상대 @p otherID>` 의 새 상태를 트랜잭션에 붙입니다. 상태가 같으면 아무것도 쓰지 않습니다. */
             static void stageLink( ServiceTransaction& inoutTransaction, AccountID ownerID, AccountID otherID, const ServiceRecord& record, SocialLinkState oldState,
                                    SocialLinkState newState, UnixMilliseconds now )
@@ -656,7 +665,7 @@ namespace sw
         if ( localIt == _mapAccountToLocal.end() || localIt->second._bLoaded == SW_FALSE )
             return AccountBlockState::Unknown; // 읽기 전에는 막음이 있는지 모른다 — 막지 않음으로 답하면 로그인 직후에 막은 사람의 말이 샌다
         const SocialLink* pLink = VectorUtil::findBy<&SocialLink::_otherID>( localIt->second._listLink, otherID );
-        return pLink != nullptr && pLink->_state == SocialLinkState::Blocked ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
+        return pLink != nullptr ? SocialCounts::toBlockState( pLink->_state ) : AccountBlockState::NotBlocked;
     }
 
     void SocialLogic::attachAccount( AccountID accountID )
@@ -940,16 +949,11 @@ namespace sw
         return s_table;
     }
 
-    ServiceStoreResult SocialLogic::readBlockState( IServiceStoreConnection& connection, AccountID ownerID, AccountID otherID, AccountBlockState& outState )
+    AccountContact SocialLogic::readContact( IServiceStoreConnection& connection, AccountID fromID, AccountID toID )
     {
-        outState = AccountBlockState::Unknown;
-        ServiceRecord link;
-        if ( SocialLogicInternal::readOrAbsent( connection, getLinkTable(), SocialLinkKey{ ownerID, otherID }.view(), link ) == false )
-            return ServiceStoreResult::Unavailable;
-        SocialLinkState state = SocialLinkState::None;
-        if ( SocialLogicInternal::readLinkState( link, state ) == false )
-            return ServiceStoreResult::Corrupt;
-        outState = state == SocialLinkState::Blocked ? AccountBlockState::Blocked : AccountBlockState::NotBlocked;
-        return ServiceStoreResult::Ok;
+        const AccountBlockState selfState = SocialLogicInternal::readBlockState( connection, fromID, toID );
+        if ( selfState != AccountBlockState::NotBlocked )
+            return AccountContact{ fromID, toID, selfState, AccountBlockState::Unknown }; // 답이 정해졌다. 상대 줄을 읽지 않는다
+        return AccountContact{ fromID, toID, selfState, SocialLogicInternal::readBlockState( connection, toID, fromID ) };
     }
 } // namespace sw

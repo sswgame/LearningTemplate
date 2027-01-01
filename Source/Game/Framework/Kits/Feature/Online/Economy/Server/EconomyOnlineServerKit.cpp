@@ -15,6 +15,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
@@ -36,7 +37,8 @@ namespace sw
          * @class EconomyOnlineServerKit
          * @brief 경제 키트의 서버 조립입니다. 카탈로그는 저장소 스레드가 읽으므로 서비스보다 오래 살고 읽은 뒤 바꾸지 않습니다.
          */
-        class EconomyOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<AccountPresence, const IAccountExternalLinks, const IAccountNameIndex>>
+        class EconomyOnlineServerKit final
+            : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<AccountPresence, const IAccountExternalLinks, const IAccountNameIndex>, OnlineKitUnordered<const IAccountBlockList>>
         {
         public:
             EconomyOnlineServerKit()
@@ -132,11 +134,13 @@ namespace sw
                 return exposed;
             }
 
-            expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
+            expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& unordered ) override
             {
                 if ( context._pRouter == nullptr )
                     return unexpected( Error{ Error::Type::InvalidArgument, "the economy kit needs a cache (per-account receipt redeem window across servers)" } );
                 _service->attachCache( *context._pRouter ); // 호스트가 선 뒤에야 라우터가 있다. 서비스는 `initialize` 에서 섰다
+                // 친구 키트는 순서 없는 목록에 적는다 — 친구 키트가 이 키트의 원장 정책에 의존해 순환이 된다.
+                _service->setBlockList( unordered.find<const IAccountBlockList>() );
                 return {};
             }
 

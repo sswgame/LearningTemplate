@@ -6,6 +6,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -142,6 +143,31 @@ namespace sw
     }
 
     LedgerResult ServiceMailStore::stageSend( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction, string& outMailKey,
+                                              bool& outbReplayed )
+    {
+        const bool bFromPlayer = message._instigatorType == LedgerInstigatorType::Player || message._fundingHolder._type == LedgerHolderType::Account;
+        if ( bFromPlayer )
+        {
+            SW_LOG_ERROR_ID( "ServiceMailStore.PlayerMailNeedsContact", "플레이어가 보낸 우편 '%#' 이 차단 판정 없이 왔다 - 보내지 않는다(stagePlayerSend 를 쓴다)", message._idempotencyKey.c_str() );
+            return LedgerResult::Invalid;
+        }
+        return stageMail( connection, message, inoutTransaction, outMailKey, outbReplayed, {} );
+    }
+
+    LedgerResult ServiceMailStore::stagePlayerSend( IServiceStoreConnection& connection, const AccountContact& contact, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction,
+                                                    string& outMailKey, bool& outbReplayed, const vector<LedgerPosting>& listFeePosting )
+    {
+        const bool bSamePair = message._instigatorID == contact.getFromID() && message._recipientAccountID == contact.getToID();
+        const bool bCanSend  = contact.isAllowed() && bSamePair && message._instigatorType == LedgerInstigatorType::Player;
+        if ( bCanSend == false )
+        {
+            SW_LOG_ERROR_ID( "ServiceMailStore.PlayerMailContactMismatch", "플레이어 우편 '%#' 의 차단 판정이 허용이 아니거나 다른 계정의 것이다 - 보내지 않는다", message._idempotencyKey.c_str() );
+            return LedgerResult::Invalid;
+        }
+        return stageMail( connection, message, inoutTransaction, outMailKey, outbReplayed, listFeePosting );
+    }
+
+    LedgerResult ServiceMailStore::stageMail( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction, string& outMailKey,
                                               bool& outbReplayed, const vector<LedgerPosting>& listFeePosting )
     {
         outMailKey.clear();

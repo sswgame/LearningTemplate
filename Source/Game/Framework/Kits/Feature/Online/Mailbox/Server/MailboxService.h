@@ -57,7 +57,7 @@ namespace sw
             IBalanceChangedListener* _pBalanceNotification{ nullptr }; ///< 수령 · 만료 반환으로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이다
             IOfflinePushSink*        _pOfflinePush{ nullptr };         ///< 접속하지 않은 계정의 기기 푸시이다(라이브 운영 키트). 없으면 오프라인 계정에는 알리지 않는다
             const IAccountNameIndex* _pNameIndex{ nullptr };           ///< 소포를 받는 사람을 이름으로 찾는다(계정 키트). 없으면 소포 보내기는 kUnavailable 이다
-            const IAccountBlockList* _pBlockList{ nullptr };           ///< 받는 사람이 보낸 사람을 막았는지 본다(친구 키트). 그 키트가 없으면 차단도 없다
+            const IAccountBlockList* _pBlockList{ nullptr };           ///< 소포의 두 계정 가운데 하나가 상대를 막았는지 본다(친구 키트). 그 키트가 없으면 차단도 없다
         };
 
         REFLECT_BODY( DevReflect );

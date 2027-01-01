@@ -44,6 +44,7 @@ namespace sw
     struct ServiceScanPage;
 
     class CurrencyCatalog;
+    class IAccountBlockList;
     class OfferCatalog;
     class ItemCatalog;
 
@@ -100,12 +101,13 @@ namespace sw
         /** @brief 선물 입력입니다. 받는 계정은 서비스가 이름으로 찾아 넣습니다. */
         struct GiftInput
         {
-            string           _offerID{};
-            string           _journalKey{};
-            uint64           _accountID{ 0 };
-            uint64           _recipientID{ 0 };
-            UnixMilliseconds _now{};
-            int32            _count{ 1 };
+            string                   _offerID{};
+            string                   _journalKey{};
+            const IAccountBlockList* _pBlockList{ nullptr }; ///< 친구 키트가 없으면 차단도 없다
+            uint64                   _accountID{ 0 };
+            uint64                   _recipientID{ 0 }; ///< 0 이면 그 이름의 계정이 없다
+            UnixMilliseconds         _now{};
+            int32                    _count{ 1 };
         };
 
         /** @brief 영수증 지급 입력입니다. 검증이 끝난 결과를 담습니다. */
@@ -170,7 +172,10 @@ namespace sw
          */
         static EconomyServiceResult refundPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const RefundInput& input,
                                                     EconomyPurchaseReply& outReply );
-        /** @brief 값을 치르고 지급 자산을 받는 계정의 우편함에 넣습니다. 값 · 우편 · 구매 한도가 한 트랜잭션이며 사유는 "shop.gift" 입니다. */
+        /**
+         * @brief 값을 치르고 지급 자산을 받는 계정의 우편함에 넣습니다. 값 · 우편 · 구매 한도가 한 트랜잭션이며 사유는 "shop.gift" 입니다.
+         * @details 두 계정 가운데 어느 쪽이든 상대를 막았으면 값을 받지 않고 없는 이름과 같은 `RecipientNotFound` 다. 차단을 읽지 못하면 `kUnavailable` 이다. 이미 보낸 선물의 재시도는 그 뒤에 막았어도 Ok 다.
+         */
         static EconomyServiceResult giftPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const GiftInput& input,
                                                   EconomyPurchaseReply& outReply );
         /**

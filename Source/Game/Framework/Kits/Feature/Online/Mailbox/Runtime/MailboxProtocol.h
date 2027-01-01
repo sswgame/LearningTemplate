@@ -34,8 +34,8 @@ namespace sw
         AlreadyClaimed,
         Expired,
         HasAttachments,   ///< 받지 않은 첨부가 있어서 지울 수 없다
-        UnknownRecipient, ///< 그 이름의 계정이 없거나 자기 자신이다
-        RecipientRefused, ///< 받는 쪽이 보낸 계정을 차단했다
+        UnknownRecipient, ///< 그 이름으로 보낼 수 없다(없는 이름 · 자기 자신이거나 두 계정 가운데 하나가 상대를 막았다. 어느 쪽인지는 드러내지 않는다)
+        RecipientRefused, ///< 서버가 더는 보내지 않는다(차단을 드러냈다). 와이어 값이라 자리만 남긴다
         NotTradable,      ///< 다른 계정에 보낼 수 없는 자산이다(유료 재화)
         NotEnoughFunds,   ///< 첨부나 요금이 모자란다(착불은 받는 쪽 요금)
         SendLimitReached, ///< 하루 보내기 상한을 채웠다

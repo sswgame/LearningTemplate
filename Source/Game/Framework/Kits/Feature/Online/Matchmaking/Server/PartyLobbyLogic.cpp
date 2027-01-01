@@ -549,27 +549,24 @@ namespace sw
             recordReceivedInvite( request );
             return;
         }
-        // 메모리 `getBlockState` 은 이 서버에 접속한 계정만 알아 다른 서버의 받는 계정이면 Unknown 이다. 저장소의 관계 줄을 읽는다.
-        _store.submit( [pBlockList = _pBlockList, ownerID = request._targetID, otherID = request._instigatorID]( IServiceStoreConnection& connection )
+        // 메모리의 차단은 이 서버에 접속한 계정만 알아 다른 서버의 받는 계정이면 Unknown 이다. 저장소의 관계 줄을 읽는다.
+        _store.submit( [pBlockList = _pBlockList, fromID = request._instigatorID, toID = request._targetID]( IServiceStoreConnection& connection )
+        { return IAccountBlockList::readContact( connection, pBlockList, fromID, toID ); },
+                       [this, request]( const AccountContact& contact )
         {
-            ServiceStoreRead<AccountBlockState> read;
-            read._result = pBlockList->readBlockState( connection, ownerID, otherID, read._value );
-            return read;
-        }, [this, request]( const ServiceStoreRead<AccountBlockState>& read )
-        {
-            if ( read.isOk() == false || read._value == AccountBlockState::Unknown )
+            if ( contact.isUnknown() )
             {
                 completeParty( request, MatchmakingServiceResult::fail( OnlineError::kUnavailable ), PartySnapshot{} ); // 막음을 없는 것으로 읽지 않는다
                 return;
             }
-            if ( read._value == AccountBlockState::NotBlocked )
+            if ( contact.isAllowed() )
             {
                 recordReceivedInvite( request );
                 return;
             }
             // 막힌 초대도 파티장 확인까지는 같은 길로 가서 같은 답을 받는다. 다른 답이면 보낸 사람이 막힌 것을 안다.
-            Request blocked           = request;
-            blocked._bBlockedByTarget = SW_TRUE;
+            Request blocked         = request;
+            blocked._bInviteBlocked = SW_TRUE;
             submitStep( CacheRequest::makeGet( PartyAccountKey{ blocked._instigatorID }.view() ), StepType::IndexRead, blocked );
         } );
     }
@@ -1010,7 +1007,7 @@ namespace sw
             }
             case PartyLobbyOperation::PartyInvite:
             {
-                if ( result != MatchmakingResult::Ok || request._bBlockedByTarget != SW_FALSE )
+                if ( result != MatchmakingResult::Ok || request._bInviteBlocked != SW_FALSE )
                     break; // 막힌 초대는 Ok 로 답하되 초대 기록과 알림을 만들지 않는다(길드 · 거래 초대와 같다)
                 submitFireAndForget( CacheRequest::makeSet( PartyInviteKey{ request._targetID, request._partyID }.view(), CacheValue::makeID( request._instigatorID ),
                                                             _policy._inviteTTL ) );

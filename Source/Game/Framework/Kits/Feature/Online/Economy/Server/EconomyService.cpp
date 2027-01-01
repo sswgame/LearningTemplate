@@ -654,20 +654,22 @@ namespace sw
                 gift._accountID  = accountID;
                 gift._now        = now;
                 gift._journalKey = EconomyServiceInternal::makeJournalKey( accountID, call._idempotencyKey );
+                gift._pBlockList = _settings._pBlockList;
                 submitStoreCall<EconomyPurchaseReply>( callID, [pCurrencies, pOffers, gift, pNames = _settings._pNameIndex, name = call._gift._recipientName]( IServiceStoreConnection& connection, EconomyPurchaseReply& outReply ) -> EconomyServiceResult
                 {
-                    // 받는 사람은 접속해 있지 않아도 우편으로 받는다
-                    AccountIdentity          recipient;
-                    const ServiceStoreResult found = pNames != nullptr ? pNames->readIdentityByDisplayName( connection, name, recipient ) : ServiceStoreResult::NotFound;
-                    if ( ServiceStoreResultInfo::isReadAnswered( found ) == false )
-                        return EconomyServiceResult::fail( OnlineError::kUnavailable );
-                    if ( found == ServiceStoreResult::NotFound )
+                    if ( pNames == nullptr )
                     {
-                        outReply._result = pNames != nullptr ? EconomyResult::RecipientNotFound : EconomyResult::NotGiftable;
+                        outReply._result = EconomyResult::NotGiftable;
                         return EconomyServiceResult{ outReply._result };
                     }
+                    // 받는 사람은 접속해 있지 않아도 우편으로 받는다
+                    AccountIdentity          recipient;
+                    const ServiceStoreResult found = pNames->readIdentityByDisplayName( connection, name, recipient );
+                    if ( ServiceStoreResultInfo::isReadAnswered( found ) == false )
+                        return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                    // 없는 이름도 여기서 답하지 않는다. 막힌 상대와 같은 차례에 같은 답이 나야 상품을 바꿔 가며 물어 막음을 알아내지 못한다
                     EconomyStoreLogic::GiftInput recipientGift = gift;
-                    recipientGift._recipientID                 = recipient._accountID;
+                    recipientGift._recipientID                 = found == ServiceStoreResult::Ok ? recipient._accountID : kInvalidAccountID;
                     return EconomyStoreLogic::giftPurchase( connection, *pCurrencies, *pOffers, recipientGift, outReply );
                 } );
                 return;

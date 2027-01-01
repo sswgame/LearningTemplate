@@ -4,6 +4,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialCounts.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialKitConfig.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
@@ -71,6 +72,24 @@ SW_TEST_CASE( SocialLinkRulesTest, RequestToABlockerIsASilentOk )
     SW_EXPECT_TRUE( decide( Op::Request, State::Blocked, State::None )._result == SocialResult::YouBlocked );
     SW_EXPECT_TRUE( decide( Op::Request, State::Friend, State::Friend )._result == SocialResult::AlreadyFriend );
     SW_EXPECT_TRUE( decide( Op::Request, State::Outgoing, State::Incoming )._result == SocialResult::AlreadyRequested );
+}
+
+/** @brief [SocialLinkRulesTest] 두 계정의 차단 판정: 어느 쪽이 막았든 허용이 아니고, 모름은 허용이 아니며, 확인된 막음이 모름보다 먼저다. 채우지 않은 판정은 모름이다 */
+SW_TEST_CASE( SocialLinkRulesTest, ContactIsAllowedOnlyWhenNeitherSideBlocks )
+{
+    using Block   = AccountBlockState;
+    using Contact = AccountContactState;
+    SW_EXPECT_TRUE( AccountContact::decide( Block::NotBlocked, Block::NotBlocked ) == Contact::Allowed );
+    SW_EXPECT_TRUE( AccountContact::decide( Block::NotBlocked, Block::Blocked ) == Contact::BlockedByPeer );
+    SW_EXPECT_TRUE( AccountContact::decide( Block::Unknown, Block::Blocked ) == Contact::BlockedByPeer );
+    SW_EXPECT_TRUE( AccountContact::decide( Block::NotBlocked, Block::Unknown ) == Contact::Unknown );
+    SW_EXPECT_TRUE( AccountContact::decide( Block::Unknown, Block::NotBlocked ) == Contact::Unknown );
+    for ( const Block peerState : { Block::NotBlocked, Block::Blocked, Block::Unknown } )
+    {
+        SW_EXPECT_TRUE( AccountContact::decide( Block::Blocked, peerState ) == Contact::BlockedBySelf );
+    }
+    SW_EXPECT_TRUE( AccountContact{}.isUnknown() );
+    SW_EXPECT_FALSE( AccountContact{}.isAllowed() );
 }
 
 /** @brief [SocialLinkRulesTest] 상한에 닿으면 쓰지 않는다 — 내 보낸 신청 · 상대 받은 신청 · 양쪽 친구 수 · 내 막음 수 */

@@ -11,7 +11,6 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/CacheAccountPresence.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -42,7 +41,8 @@ namespace
         static constexpr AccountID kCarol         = 51;
         static constexpr AccountID kDave          = 52;
 
-        AccountBlockState getBlockState( AccountID ownerID, AccountID otherID ) const override
+    private:
+        AccountBlockState getLocalBlockState( AccountID ownerID, AccountID otherID ) const override
         {
             if ( ownerID != kBob )
                 return AccountBlockState::NotBlocked;
@@ -50,11 +50,7 @@ namespace
                 return AccountBlockState::Blocked;
             return otherID == kCarol ? AccountBlockState::Unknown : AccountBlockState::NotBlocked;
         }
-        ServiceStoreResult readBlockState( IServiceStoreConnection& /*connection*/, AccountID /*ownerID*/, AccountID /*otherID*/, AccountBlockState& outState ) const override
-        {
-            outState = AccountBlockState::Unknown;
-            return ServiceStoreResult::Unavailable;
-        }
+        AccountContact readStoredContact( IServiceStoreConnection& /*connection*/, AccountID /*fromID*/, AccountID /*toID*/ ) const override { return AccountContact{}; }
     };
 
     /** @brief Bob 의 클라이언트에 온 `Revoked` 알림의 사유 코드를 적습니다. 경우마다 사유 코드를 달리 보내 어느 알림이 왔는지 가른다. */

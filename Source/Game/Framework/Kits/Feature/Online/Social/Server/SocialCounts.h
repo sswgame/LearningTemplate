@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -83,6 +84,8 @@ namespace sw
         /** @brief 관계 바꾸기 규칙입니다(순수 함수). */
         static SocialLinkDecision decide( const SocialLinkSettings& policy, SocialLinkOperation operation, SocialLinkState selfState, SocialLinkState otherState,
                                           const SocialCounts& selfCounts, const SocialCounts& otherCounts );
+        /** @brief 관계 줄의 상태를 차단 판정(`AccountContact`)의 한 방향 답으로 바꿉니다. */
+        static constexpr AccountBlockState toBlockState( SocialLinkState state ) { return state == SocialLinkState::Blocked ? AccountBlockState::Blocked : AccountBlockState::NotBlocked; }
     };
 
     /** @brief 규칙의 결정입니다. `_newOtherState` 는 "상대에서 나로" 가는 줄의 새 상태이며 None 이면 줄을 지웁니다. */

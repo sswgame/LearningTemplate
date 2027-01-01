@@ -62,6 +62,7 @@ namespace sw
     struct ScheduledRun;
 
     class CurrencyCatalog;
+    class IAccountBlockList;
     class IAccountExternalLinks;
     class IAccountNameIndex;
     class ItemCatalog;
@@ -90,6 +91,7 @@ namespace sw
             AccountPresence*             _pPresence{ nullptr };        ///< 다른 서버에 붙은 계정에 잔액 변경 알림을 중계한다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
             const IAccountExternalLinks* _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
             const IAccountNameIndex*     _pNameIndex{ nullptr };       ///< 선물 받는 사람을 이름으로 찾는다(접속하지 않아도). 없으면 선물은 `NotGiftable`
+            const IAccountBlockList*     _pBlockList{ nullptr };       ///< 선물의 차단 확인. 친구 키트가 이 키트보다 뒤에 서므로 `setBlockList` 로 건다. 친구 키트가 없으면 null 이고 차단도 없다
         };
 
         /** @brief 전송과 무관한 요청 하나입니다. 메서드에 맞는 필드만 채웁니다. */
@@ -219,6 +221,8 @@ namespace sw
          * @details 붙이지 않으면 창을 세지 못해 모든 지급 요청이 `kUnavailable` 이다(fail-closed).
          */
         void attachCache( CacheStoreRouter& router ) { attachCallWindow( router ); }
+        /** @brief 선물이 볼 차단 목록(친구 키트)을 겁니다. 빌려 쓰며 저장소 스레드에서 읽는다. 친구 키트가 없는 조립은 null 이고 차단이 없다. */
+        void setBlockList( const IAccountBlockList* pBlockList ) { _settings._pBlockList = pBlockList; }
 
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
         void submitCall( const Call& call, const ReplyDelegate& onReply );

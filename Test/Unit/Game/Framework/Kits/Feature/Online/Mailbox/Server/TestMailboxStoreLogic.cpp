@@ -97,7 +97,8 @@ namespace
         ServiceTransaction transaction;
         string             mailKey;
         bool               bReplayed = false;
-        SW_EXPECT_TRUE( ServiceMailStore::stageSend( database, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
+        const AccountContact contact{ senderID, recipientID, AccountBlockState::NotBlocked, AccountBlockState::NotBlocked };
+        SW_EXPECT_TRUE( ServiceMailStore::stagePlayerSend( database, contact, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
         SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
         return mailKey;
     }
@@ -609,8 +610,13 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelRefusalsMoveNothing )
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "sender", 1 ), 2 ) == MailboxResult::UnknownRecipient );
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 100 ), 3 ) == MailboxResult::NotEnoughFunds ); // 첨부는 되지만 요금이 모자란다
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 0 ), 4 ).hasError( OnlineError::kInvalidRequest ) );
-    fixture._blocks._listBlocked.push_back( make_pair( AccountID{ kRecipient }, AccountID{ kSender } ) );
-    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 1 ), 5 ) == MailboxResult::RecipientRefused );
+    // 어느 쪽이 막았든 없는 이름과 같은 답이다. 재원이 모자란 소포도 같아야 재원 답으로 막음을 알아내지 못한다
+    for ( const pair<AccountID, AccountID>& blocked : { make_pair( AccountID{ kRecipient }, AccountID{ kSender } ), make_pair( AccountID{ kSender }, AccountID{ kRecipient } ) } )
+    {
+        fixture._blocks._listBlocked = { blocked };
+        SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 1 ), 5 ) == MailboxResult::UnknownRecipient );
+        SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 100 ), 5 ) == MailboxResult::UnknownRecipient );
+    }
     fixture._blocks._bReadFails = true;
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "pal", 1 ), 6 ).hasError( OnlineError::kUnavailable ) );
     fixture._blocks._bReadFails = false;
