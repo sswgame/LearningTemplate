@@ -87,7 +87,7 @@ CONTENT_FOLDERS_FILE = "Config/Build/ContentFolders.json"
 # 개발 도구 설정(캐시 크기 · 셰이더 구문 검사 등).
 DEV_CONFIG_FILE = "Config/Dev/DevConfig.json"
 CMAKE_PRESETS_FILE = "CMakePresets.json"
-# 할 일 문서 하나(CLAUDE.md). `check-next-done` 과 린트 `docs-shape` 가 본다.
+# 할 일 문서 하나(CLAUDE.md). `next-doc` 명령과 린트 `docs-shape` 가 본다.
 NEXT_DOCUMENT = "docs/NEXT.md"
 # 검증해 push 한 기준. push 는 검증한 커밋만 하므로 "바뀐 것" 은 여기서부터 센다.
 PUSHED_BASE = "origin/main"
