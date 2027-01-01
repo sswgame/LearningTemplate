@@ -18,7 +18,6 @@
 
 #if defined( SW_WITH_ATSPI )
 
-    #include "Core/Base/X11MacroUndef.h"
     #include "Core/Container/string.h"
     #include "Core/Container/vector.h"
     #include "Core/Log/Logger.h"
@@ -34,6 +33,8 @@
 
     #include <X11/Xlib.h>
     #include <dbus/dbus.h>
+
+    #include "Core/Base/X11MacroUndef.h"
 
 namespace sw
 {

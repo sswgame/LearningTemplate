@@ -61,7 +61,7 @@ IncludeCategories :
     Priority : -1
   - Regex : '^"(shared/.*\.h|.*\.hlsli)"$'
     Priority : 12
-  - Regex : '^"Core/Foundation/X11MacroUndef\.h"$'
+  - Regex : '^"Core/Base/X11MacroUndef\.h"$'
     Priority : 30
   - Regex : '^"Core/'
     Priority : 2

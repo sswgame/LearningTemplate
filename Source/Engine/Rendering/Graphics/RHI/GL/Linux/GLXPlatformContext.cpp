@@ -10,8 +10,7 @@
 
 #define GLX_GLXEXT_LEGACY
 #include <GL/glx.h>
-#include <glad/gl.h>
-// GLX 헤더가 더한 X11 매크로를 지운다. 주석 줄이 include 묶음을 끊어 clang-format 이 이 줄을 glx.h 앞으로 옮기지 않는다.
+
 #include "Core/Base/X11MacroUndef.h"
 
 namespace sw
