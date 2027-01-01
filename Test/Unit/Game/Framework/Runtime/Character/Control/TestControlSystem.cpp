@@ -28,6 +28,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentPlayback.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/MirrorControllerComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
