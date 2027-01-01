@@ -12,7 +12,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Collection, Iterable, Iterator, Mapping, Sequence
 
-from common.cpp_text import CPP_COMMENT
+from common.cpp_text import CPP_COMMENT, get_line_of
 from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import ENGINE_CPP_TABLE_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE
 from common.project_paths import CODE_ROOTS, TEST_ROOT
@@ -606,7 +606,7 @@ class DataMigration:
 
 
 def format_place(path: str, text: str, position: int, why: str) -> str:
-    return f"{path}:{text.count(chr(10), 0, position) + 1}: {why}"
+    return f"{path}:{get_line_of(text, position)}: {why}"
 
 
 @dataclass

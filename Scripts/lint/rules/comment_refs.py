@@ -24,7 +24,7 @@ from typing import AbstractSet, Callable, Collection, Iterable, Mapping
 
 from common import comment_text, cpp_text
 from common.command_output import Problem
-from common.comment_text import C_SUFFIXES, CMAKE_SUFFIXES, HASH_LINE_SUFFIXES, PYTHON_SUFFIX, find_comment_spans
+from common.comment_text import C_SUFFIXES, CMAKE_SUFFIXES, HASH_LINE_SUFFIXES, KEEP_OLD_NAME_MARKER, PYTHON_SUFFIX, find_comment_spans
 from common.content_layout import LAYOUT, SOURCE
 from common.git import run_git_bytes
 from common.project_constants import CONTENT_FOLDERS_FILE
@@ -37,7 +37,6 @@ COMMENT_SUFFIXES = (*C_SUFFIXES, *CMAKE_SUFFIXES, *HASH_LINE_SUFFIXES, PYTHON_SU
 DATA_SUFFIXES = (".json",)
 VOCABULARY_SKIP = ("Scripts/lint/rules/comment_refs.py", "Scripts/Test/lint/test_comment_refs.py")
 VOCABULARY_SKIP_NAMES = ("BannedNames.json", "Baseline.json")   # 옛 이름 · 지운 파일을 일부러 적는 표
-KEEP_MARKER = "keep-old-name"
 
 PATH_ROOTS = frozenset((SOURCE_FOLDER, TEST_FOLDER, "Scripts", "cmake", "Config", "docs", "Content", "ThirdParty", ".claude",
                         "Core", "Foundation", "Engine", "Editor", "Game", "Dev", "Host", "Programs"))
@@ -84,7 +83,7 @@ def _find_claims(comments: Iterable[tuple[int, str]]) -> list[list]:
     """주석의 백틱 안에서 저장소 것이라 알 수 있는 가리킴 — [줄, 종류(name · member · path), owner, 이름]."""
     list_claim: list[list] = []
     for line, comment in comments:
-        if "`" not in comment or KEEP_MARKER in comment:
+        if "`" not in comment or KEEP_OLD_NAME_MARKER in comment:
             continue
         for span_match in SPAN_PATTERN.finditer(comment):
             span = span_match.group(1)
@@ -227,7 +226,7 @@ class CommentRefsRule(LintRule):
             return []
         map_fact = open_vocabulary(self.root, list_vocabulary, {row[0] for row in list_missing}).map_fact   # 걸린 때만 — 줄 번호를 낸다
         return [Problem(f"주석이 가리키는 `{f'{owner}::{name}' if owner else name}` 가 저장소에 없다 — 지금 이름 · 경로로 고치거나 문장을 지운다"
-                        f"(예시는 `<이름>`, 일부러 적는 옛 이름은 {KEEP_MARKER})", path, line)
+                        f"(예시는 `<이름>`, 일부러 적는 옛 이름은 {KEEP_OLD_NAME_MARKER})", path, line)
                 for path, line, _, owner, name in find_claim_lines(list_missing, map_fact)]
 
     def self_check(self) -> None:

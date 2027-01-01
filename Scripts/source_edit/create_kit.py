@@ -14,6 +14,7 @@ from pathlib import Path
 
 from common.command_output import Problem, output
 from common.key_tables import ScriptMember
+from common.project_constants import ONLINE_KIT_ROOT
 from common.project_paths import UNIT_TEST_ROOT, find_module_path
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
@@ -34,7 +35,6 @@ from common.script_command import Command, ScriptContext
 # ------------------------------------------------------------------------------
 KITS_ROOT = "Source/Game/Framework/Kits"
 GROUP = "Feature/Online"   # `create-kit --group` 값
-ONLINE_KIT_ROOT = f"{KITS_ROOT}/{GROUP}"
 KIT_NAME_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 METHOD_RANGE_PATTERN = re.compile(r"static constexpr uint16 kMethodRange\s*=\s*0x([0-9A-Fa-f]{4});")
 GAME_METHOD_RANGE = 0x8000   # `OnlineMethodRange::kGame` — 여기부터는 게임 몫이다
@@ -308,8 +308,6 @@ LIST_TABLE = ((KIT_NAME_HEADER, add_kit_name),)
 # ------------------------------------------------------------------------------
 # 키트 뼈대를 만든다(`NewKitCommand`)
 # ------------------------------------------------------------------------------
-KIT_ROOT = KITS_ROOT
-ONLINE_GROUP = GROUP
 
 
 def _make_game_mode_files(name: str, include: str) -> dict[str, str]:
@@ -440,7 +438,7 @@ def find_genre_base_module(root: Path, name: str, group: str) -> str | None:
     """
     category, _, genre = group.partition("/")
     base = f"{genre}Base"
-    if category != "Genre" or name == base or not (root / KIT_ROOT / group / base).is_dir():
+    if category != "Genre" or name == base or not (root / KITS_ROOT / group / base).is_dir():
         return None
     return f"Game_{base}"
 
@@ -448,7 +446,7 @@ def find_genre_base_module(root: Path, name: str, group: str) -> str | None:
 def make_files(name: str, group: str, base_module: str | None = None) -> dict[str, str]:
     """키트 폴더 기준 상대 경로 → 글. @p base_module 은 제 장르 바탕 키트(`find_genre_base_module`)다. C++ 은 놓은 뒤 `py -3 -m Scripts format` 이 맞춘다."""
     include = f"Game/Framework/Kits/{group}/{name}"
-    lower_camel = name[0].lower() + name[1:]
+    lower_camel = _make_lower_camel(name)
     category = name.lower()
     files: dict[str, str] = {}
     files[f"Game_{name}.module.json"] = _make_manifest(f"{name} 키트 — 카탈로그 · 컴포넌트", [base_module] if base_module else [])
@@ -738,15 +736,15 @@ def describe_invalid_request(root: Path, name: str, group: str) -> str | None:
     """만들 수 없는 까닭을 돌려준다(만들 수 있으면 None)."""
     if re.fullmatch(r"[A-Z][A-Za-z0-9]+", name) is None:
         return f"'{name}' is not PascalCase"
-    if re.fullmatch(r"(Feature|Genre)/[A-Z][A-Za-z0-9]+", group) is None or not (root / KIT_ROOT / group).is_dir():
-        return f"'{group}' is not a kit group folder under {KIT_ROOT} (for example Feature/World or Genre/Simulation)"
+    if re.fullmatch(r"(Feature|Genre)/[A-Z][A-Za-z0-9]+", group) is None or not (root / KITS_ROOT / group).is_dir():
+        return f"'{group}' is not a kit group folder under {KITS_ROOT} (for example Feature/World or Genre/Simulation)"
     # 온라인 키트는 서버 모듈(`Game_Server_<이름>`)도 함께 만든다
-    list_stem = (f"Game_{name}", f"Game_Server_{name}") if group == ONLINE_GROUP else (f"Game_{name}",)
-    list_manifest = [path for stem in list_stem for path in sorted((root / KIT_ROOT).rglob(f"{stem}.module.json"))]
+    list_stem = (f"Game_{name}", f"Game_Server_{name}") if group == GROUP else (f"Game_{name}",)
+    list_manifest = [path for stem in list_stem for path in sorted((root / KITS_ROOT).rglob(f"{stem}.module.json"))]
     if list_manifest:
         return f"module name already exists: {list_manifest[0].relative_to(root).as_posix()}"
-    if (root / KIT_ROOT / group / name).exists():
-        return f"{KIT_ROOT}/{group}/{name} already exists"
+    if (root / KITS_ROOT / group / name).exists():
+        return f"{KITS_ROOT}/{group}/{name} already exists"
     return None
 
 
@@ -761,11 +759,11 @@ class KitPlan:
 
 def make_plan(root: Path, name: str, group: str) -> KitPlan:
     """키트 @p name 의 계획입니다. 온라인 묶음(`Feature/Online`)은 Runtime · Server 로 나뉜 온라인 뼈대다. 중앙 표의 자리가 없으면 RuntimeError(파일을 쓰기 전)."""
-    if group == ONLINE_GROUP:
-        kit_path, map_relative, list_table = f"{ONLINE_KIT_ROOT}/{name}", make_online_files(name, find_free_method_range(root)), LIST_TABLE
+    if group == GROUP:
+        kit_path, map_relative, list_table = f"{ONLINE_KIT_ROOT}{name}", make_online_files(name, find_free_method_range(root)), LIST_TABLE
         next_step = NEXT_STEP
     else:
-        kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ()
+        kit_path, map_relative, list_table = f"{KITS_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ()
         next_step = f"add '{name}' to gamesettings gameFeatures or a minigame's features"
     list_changed: list[tuple[str, str, str]] = []
     for relative, add_row in list_table:
@@ -819,7 +817,7 @@ class NewKitCommand(Command):
         root = context.root
         reason = describe_invalid_request(root, args.name, args.group)
         if reason is not None:
-            output.problem(Problem(f"{reason}"))
+            output.problem(Problem(reason))
             return ExitCode.USAGE_ERROR
         plan = make_plan(root, args.name, args.group)   # 표가 옮겨졌으면 여기서 멈춘다. 반쯤 만든 키트를 남기지 않는다
         for relative, content in plan.map_file.items():

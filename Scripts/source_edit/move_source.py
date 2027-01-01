@@ -13,13 +13,17 @@ import sys
 from pathlib import Path
 from typing import Callable, Collection, Iterable, Mapping, NamedTuple, Sequence
 
+from assets.move_asset import remove_empty_folders
 from common.command_output import Problem, output
+from common.comment_text import KEEP_OLD_NAME_MARKER
+from common.cpp_text import get_line_of
 from common.git import list_tracked_files, move_tracked_file
 from common.project_constants import CMAKE_PRESETS_FILE, CPP_TEXT_SUFFIXES, SHADER_SOURCE_EXTENSIONS
 from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_ROOT
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from lint.lint_rule import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT, get_table_path
+from lint.source_facts import is_cmake_path
 
 
 # ------------------------------------------------------------------------------
@@ -29,7 +33,6 @@ from lint.lint_rule import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT, get_tabl
 # 옛 이름을 일부러 적은 줄("쓰지 않는 것" 예, 이력)만 그 줄에 표지 `keep-old-name` 를 적어 남긴다(Markdown 은 `<!-- keep-old-name -->`).
 # 린트 예외 표(`Scripts/lint/tables/` 의 JSON)도 지금 이름을 가리키니 함께 고친다 — 옛 이름을 일부러 적는 두 곳만 지킨다(`rewrite_rename_target`).
 # ------------------------------------------------------------------------------
-KEEP_OLD_NAME_MARKER = "keep-old-name"
 BANNED_NAMES_PATH = get_table_path("naming-words", "BannedNames")     # 이름 이력 — `_bannedNames` 의 키가 옛 이름이다
 
 TEXT_SUFFIX = {".h", ".hpp", ".inl", ".cpp", ".c", ".cmake", ".txt", ".md", ".json", ".in", ".py", ".toml", ".xxx", ".natvis", ".hlsl", ".hlsli", ".xml", ".po", ".tpl",
@@ -159,14 +162,6 @@ def order_moves(map_file: Mapping[str, str]) -> list[tuple[str, str]] | None:
         for source, _ in list_free:
             del map_left[source]
     return list_move
-
-
-def remove_empty_folders(root: Path, list_old: Iterable[str]) -> None:
-    """옮긴 파일 @p list_old 이 비운 폴더를 지운다."""
-    for folder in sorted({(root / old).parent for old in list_old}, key=lambda path: -len(path.parts)):
-        while folder != root and folder.is_dir() and not any(folder.iterdir()):
-            folder.rmdir()
-            folder = folder.parent
 
 
 # include 뿌리(빌드의 include 경로, 루트 CMakeLists.txt 의 sw_public_source_includes). 헤더의 include 글은 뿌리 뒤 경로다.
@@ -521,7 +516,7 @@ def _rewrite_text(path: Path, text: str, list_rule: list[tuple[re.Pattern[str], 
         return part
 
     rewritten = rewrite_unmarked_lines(text, rewrite_paths)
-    if (path.suffix.lower() == ".cmake" or path.name == "CMakeLists.txt") and path.is_relative_to(source):
+    if is_cmake_path(path.name) and path.is_relative_to(source):
         cmake_folder = path.parent.relative_to(source).as_posix()
         rewritten = rewrite_cmake_relative(rewritten, "" if cmake_folder == "." else cmake_folder, map_file)
     return rewritten
@@ -637,7 +632,7 @@ def find_path_leftovers(list_after: Collection[str], map_moved: Mapping[str, str
             start, end = text.rfind("\n", 0, match.start()) + 1, text.find("\n", match.end())
             if KEEP_OLD_NAME_MARKER not in text[start:end if end >= 0 else len(text)]:
                 targets = sorted(map_target[old])
-                list_found.append(PathLeftover(path, text.count("\n", 0, match.start()) + 1, old, " · ".join(targets[:3]) + (" …" if len(targets) > 3 else ""), quoted))
+                list_found.append(PathLeftover(path, get_line_of(text, match.start()), old, " · ".join(targets[:3]) + (" …" if len(targets) > 3 else ""), quoted))
     return list_found
 
 

@@ -14,7 +14,7 @@ import re
 from typing import AbstractSet, Any, Callable, Iterable, Mapping, Sequence
 
 from common.command_output import Problem
-from common.comment_text import CODE_FENCE, CODE_SPAN
+from common.comment_text import CMAKE_SUFFIXES, CODE_FENCE, CODE_SPAN
 from common.config_file import DuplicateKeyError, reject_duplicate_keys, require_table
 from common.cpp_text import get_line_of
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
@@ -528,7 +528,7 @@ class CMakeFunctionVisibilityRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         """판정이 다른 파일의 호출에 달려 있어 늘 CMake 파일 전부를 읽는다. 커밋 훅은 CMake 파일이 바뀌었거나 지워졌을 때만 돈다."""
-        if not scope.whole_repo and not scope.list_removed and not scope.touches(("",), suffixes=(".cmake", "CMakeLists.txt")):
+        if not scope.whole_repo and not scope.list_removed and not scope.touches(("",), suffixes=CMAKE_SUFFIXES):
             return []
         list_cmake = [file for file in list_repo_files(self.root) if is_cmake_path(file)]
         facts = open_facts(self.root, self.id, [__file__], list_cmake, lambda _, text: _extract_names(text), errors="ignore", contribute=fold_facts)
@@ -555,7 +555,7 @@ class CMakeFunctionVisibilityRule(LintRule):
 _MESSAGE_RE = re.compile(r"^[ \t]*message\s*\(\s*(?!CHECK_PASS\b|CHECK_FAIL\b)", re.MULTILINE | re.IGNORECASE)
 _CALL_RE = re.compile(r"^[ \t]*sw_log\(", re.MULTILINE)
 _STAGE_RE = re.compile(r"^[ \t]*sw_log\(\s*(\S+)", re.MULTILINE)
-_LOG_MODULE ="cmake/Modules/Config/Log.cmake"
+_LOG_MODULE = "cmake/Modules/Config/Log.cmake"
 
 
 def _get_log_stage(path: str) -> str:
@@ -661,10 +661,10 @@ class CMakePathCaseRule(LintRule):
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[Problem]:
         """대소문자만 다른 CMake 경로를 문제로 돌려준다.
         이름 바꾸기도 바뀌지 않은 CMake 파일의 참조를 깨므로 판정은 늘 저장소 전체 색인으로 낸다 — 커밋 훅은 CMake 파일이 바뀌었거나 파일을 지웠을(옮겼을) 때만 돈다."""
-        if not scope.whole_repo and not scope.list_removed and not scope.touches(("",), suffixes=(".cmake", "CMakeLists.txt")):
+        if not scope.whole_repo and not scope.list_removed and not scope.touches(("",), suffixes=CMAKE_SUFFIXES):
             return []
         list_file = list_repo_files(self.root)
-        list_cmake = [file for file in list_file if file.endswith(".cmake") or file.endswith("CMakeLists.txt")]
+        list_cmake = [file for file in list_file if is_cmake_path(file)]
         facts = open_facts(self.root, "cmake-path-case", [__file__], list_cmake, lambda _, text: _extract_paths(text), errors="ignore", contribute=fold_facts)
         return self.remember(scope, "", (facts.digest, get_repo_digest(self.root)),
                              lambda: _evaluate_paths(set(list_file), list_repo_folders(self.root), expand_facts(facts.summary)))
@@ -893,7 +893,7 @@ class DocsShapeRule(LintRule):
         return list_problem
 
     def self_check(self) -> None:
-        shapes ={"^#{2,}\\s.*지킬 결정": "agents 로", "남김\\s*[(:]": "커밋으로"}
+        shapes = {"^#{2,}\\s.*지킬 결정": "agents 로", "남김\\s*[(:]": "커밋으로"}
         assert _find_document_shape_problems("docs/NEXT.md", "# 할 일\n\n## 지킬 결정\n- a. 남김(까닭)\n", shapes) == [   # 양성: 머리말 · 목록 꼴, 줄 번호
             Problem("agents 로(DocsShape.json _shapes)", "docs/NEXT.md", 3),
             Problem("커밋으로(DocsShape.json _shapes)", "docs/NEXT.md", 4)]

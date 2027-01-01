@@ -11,7 +11,6 @@ import codecs
 import collections
 import functools
 import hashlib
-import io
 import itertools
 import json
 import os
@@ -22,7 +21,7 @@ from pathlib import Path, PurePosixPath
 from typing import Mapping, Sequence
 
 from common.command_output import Problem, output
-from common.comment_text import C_SUFFIXES, CMAKE_SUFFIXES, CMAKE_TOKEN, CODE_SPAN, PYTHON_SUFFIX, blank_spans, find_comment_spans
+from common.comment_text import C_SUFFIXES, CMAKE_SUFFIXES, CMAKE_TOKEN, CODE_SPAN, KEEP_OLD_NAME_MARKER, PYTHON_SUFFIX, blank_spans, find_comment_spans, iterate_python_tokens
 from common.config_file import read_json
 from common.cpp_text import CPP_LITERAL_PATTERN, SKIP_FOLDERS, get_line_of, match_brace, strip_comments_and_strings
 from common.file_store import replace_bytes_atomically
@@ -31,7 +30,7 @@ from common.repo_index import ResultStore, compute_blob_id, get_cache_root, list
 from common.run_process import ExitCode, flat_map_in_interpreters, map_in_threads
 from common.script_command import Command, CommandError, ScriptContext
 from lint.lint_rule import read_rule_table
-from lint.rules.comment_refs import KEEP_MARKER, find_claim_lines, find_missing, is_vocabulary_path, open_vocabulary
+from lint.rules.comment_refs import find_claim_lines, find_missing, is_vocabulary_path, open_vocabulary
 
 SIGNAL_TABLE = Path(__file__).with_name("CommentSignals.json")
 EDIT_SUFFIXES = (*(suffix for suffix in C_SUFFIXES if suffix not in (".js", ".ts", ".in")), *CMAKE_SUFFIXES, PYTHON_SUFFIX)
@@ -262,7 +261,7 @@ def _read_name_table(root: Path) -> NameTable:
 def _find_names(path: str, block: CommentBlock, text: str, names: NameTable) -> dict[str, list[str]]:
     missing = {name for line in range(block.line, block.line + len(block.lines)) for name in names.missing_by_line.get((path, line), ())}
     unknown: set[str] = set()
-    if KEEP_MARKER not in text:
+    if KEEP_OLD_NAME_MARKER not in text:
         for name in set(NAME_WORD.findall(text)) - names.words:
             if name in names.renamed:
                 missing.add(f"{name} → {names.renamed[name]}")
@@ -353,15 +352,12 @@ def compute_digest(lines: Sequence[str]) -> str:
 
 def _list_python_tokens(text: str) -> list[tuple[int, str]]:
     set_doc = {start for start, _ in find_comment_spans(PYTHON_SUFFIX, text)}
-    list_line_start = [0]
-    for line in io.StringIO(text).readlines():
-        list_line_start.append(list_line_start[-1] + len(line))
     list_token: list[tuple[int, str]] = []
     skip_newline = False
-    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+    for token, (start, _) in iterate_python_tokens(text):
         if token.type in (tokenize.COMMENT, tokenize.NL):
             continue
-        if token.type == tokenize.STRING and list_line_start[token.start[0] - 1] + token.start[1] in set_doc:
+        if token.type == tokenize.STRING and start in set_doc:
             skip_newline = True   # 독스트링 문장의 줄 끝도 함께 뺀다
             continue
         if not (skip_newline and token.type == tokenize.NEWLINE):

@@ -10,7 +10,7 @@ import bisect
 import re
 from typing import Callable, Iterable, Iterator, Mapping
 
-from common.cpp_text import (CPP_IDENTIFIER, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, iter_property_list_macros, match_body_open, match_brace, match_paren, strip_code,
+from common.cpp_text import (CPP_IDENTIFIER, EXTERN_BLOCK_HEAD, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, iter_property_list_macros, match_body_open, match_brace, match_paren, strip_code,
                              strip_comments_and_strings)
 from common.project_paths import SOURCE_ROOT, is_test_path
 from lint.source_facts import MEMBER_ANNOTATION, ClassInfo, collect_classes, collect_free_functions, compute_closure, is_constructor_head
@@ -588,15 +588,19 @@ def find_std_member_problems(code: str, relative: str) -> list[Finding]:
 
 FREE_FUNCTION = "_freeFunction"
 STD_LOOKUP_NAMES = frozenset({"to_string", "swap", "begin", "end"})   # std 와 바꿔 끼우는 이름 — 부르는 쪽이 한정 없이 불러 인자의 이름공간에서 찾는다
+EXTERN_BLOCK_OPEN = re.compile(r'\bextern\s*"[^"\n]*"\s*\{')
 
 
 def find_free_function_problems(code: str, relative: str) -> list[Finding]:
     """규칙 33: 헤더의 이름공간 범위에 놓인 자유 함수. 연산자 · 바깥 정의는 `collect_functions` 가 내지 않는다."""
     if not relative.endswith((".h", ".inl")):
         return []
+    # 링크 지정 블록(`extern "C" {`)의 함수는 모듈이 이름으로 찾는 C ABI 진입점이라 형식의 멤버가 될 수 없다.
+    list_block = [(get_line_of(code, match.start()), get_line_of(code, match_brace(code, match.end() - 1))) for match in EXTERN_BLOCK_OPEN.finditer(code)]
     return [(function.line, f"헤더의 자유 함수 `{function.name}` — 이미 있는 주인 형식의 static 멤버로 옮긴다(CppStyle.md Helpers). "
                             f"연산자 · std 와 바꿔 끼우는 이름 · 셰이더와 같이 읽는 이름 · `formatstring` 만 남는다. 그런 자리면 {HINT.format(FREE_FUNCTION)} 적는다", FREE_FUNCTION, f"{relative}|{function.name}")
-            for function in collect_free_functions(code) if function.name not in STD_LOOKUP_NAMES]
+            for function in collect_free_functions(code)
+            if function.name not in STD_LOOKUP_NAMES and not any(first <= function.line <= last for first, last in list_block)]
 
 
 # ------------------------------------------------------------------------------
@@ -670,8 +674,8 @@ class BraceMap:
         if re.search(r"\bnamespace\b", head) and "(" not in head:
             names = re.findall(r"\bnamespace\s+([\w:]+)", head)
             return "namespace", "", names[-1] if names else "", False
-        if re.search(r"\bextern\s*$", head):
-            return "namespace", "", "", False   # extern "C" { (문자열은 지워져 있다)
+        if EXTERN_BLOCK_HEAD.search(head):
+            return "namespace", "", "", False
         match = TYPE_HEAD.search(head)
         if match is None:
             return "code", "", "", False

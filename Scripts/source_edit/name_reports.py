@@ -28,8 +28,6 @@ from source_edit.name_audit import audit_names, write_audit
 # ------------------------------------------------------------------------------
 # `Source` 의 모든 선언 이름(`NamingCensusCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 
 
 def make_census(list_name: Iterable[tuple[str, str, str]]) -> dict[str, dict[str, tuple[str, str]]]:
@@ -130,8 +128,6 @@ class NamingCensusCommand(Command):
 # ------------------------------------------------------------------------------
 # 묶음이 새로 들인 함수 이름(`ApiDiffCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 
 
 DECLARATION = re.compile(r"^\+\s*(?:\[\[nodiscard\]\]\s*)?(?:(?:static|virtual|inline|constexpr|explicit|SW_\w+)\s+)*[\w:<>,\s\*&]+?\b([a-z][A-Za-z0-9]*)\s*\([^;{]*\)\s*(?:const\s*)?(?:(?:override|final|noexcept)\s*)*(?:=\s*0\s*)?[;{]")

@@ -40,9 +40,14 @@ CPP_IDENTIFIER = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
 PREPROCESSOR_LINE = re.compile(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*$", re.M)
 
 
+def blank_text(text: str) -> str:
+    """줄 바꿈만 남기고 같은 길이의 공백으로(자리와 줄 번호를 지킨다)."""
+    return "\n".join(" " * len(part) for part in text.split("\n"))
+
+
 def blank_preprocessor(text: str) -> str:
     """전처리 줄(이어 쓴 줄 포함)을 같은 길이의 공백으로 바꾼다."""
-    return PREPROCESSOR_LINE.sub(lambda m: _blank_text(m.group(0)), text)
+    return PREPROCESSOR_LINE.sub(lambda m: blank_text(m.group(0)), text)
 
 
 def strip_code(text: str) -> str:
@@ -78,6 +83,17 @@ def match_paren(text: str, open_index: int) -> int:
 
 def get_line_of(text: str, index: int) -> int:
     return text.count("\n", 0, index) + 1
+
+
+#: `{` 앞 글이 링크 지정 블록(`extern "C" {`)이나 이름공간 범위를 여는지. `strip_code` 는 따옴표를 남긴다(`extern " "`).
+EXTERN_BLOCK_HEAD = re.compile(r'\bextern\s*(?:"[^"\n]*"\s*)?$')
+NAMESPACE_HEAD = re.compile(r"\bnamespace\b[^;{}()]*$|" + EXTERN_BLOCK_HEAD.pattern)
+ANONYMOUS_NAMESPACE = re.compile(r"\bnamespace\s*\{")
+
+
+def find_anonymous_namespaces(code: str) -> list[tuple[int, int, int]]:
+    """익명 네임스페이스마다 (`namespace` 자리, 여는 `{`, 닫는 `}`)."""
+    return [(match.start(), match.end() - 1, match_brace(code, match.end() - 1)) for match in ANONYMOUS_NAMESPACE.finditer(code)]
 
 
 BODY_OPEN = re.compile(r"\s*(?:const\s*|noexcept\s*|override\s*|final\s*|->\s*[\w:<>]+\s*)*\{")  # 인자 목록 `)` 뒤의 함수 본문 시작
@@ -234,11 +250,6 @@ def iter_property_list_macros(raw: str, code: str, start: int, end: int) -> Iter
         yield use.start(), use.end(), " ".join(list_text)
 
 
-def _blank_text(text: str) -> str:
-    """줄 바꿈만 남기고 같은 길이의 공백으로."""
-    return "\n".join(" " * len(part) for part in text.split("\n"))
-
-
 def strip_comments_and_strings(text: str, fingerprint: bool = False) -> str:
     """
     주석 · 문자열 · 문자 상수를 같은 길이의 공백으로 바꿉니다(줄 번호를 지킨다).
@@ -255,7 +266,7 @@ def strip_comments_and_strings(text: str, fingerprint: bool = False) -> str:
         if fingerprint and not is_comment:
             return
         list_piece.append(text[copied:start])
-        list_piece.append(" " if fingerprint else _blank_text(text[start:end]))
+        list_piece.append(" " if fingerprint else blank_text(text[start:end]))
         copied = max(end, start)
 
     index = 0

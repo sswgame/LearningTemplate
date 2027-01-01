@@ -26,8 +26,6 @@ from lint.rules.code_patterns import ERROR_TEXT_PATTERN
 #: 받는 식(이름 · 멤버 · 부르기 · 첨자 사슬)과 `.message(), <같은 식>.detail()`. 두 받는 식은 글자까지 같아야 한다.
 RECEIVER = r"[A-Za-z_]\w*(?:\s*(?:\.|->|::)\s*[A-Za-z_]\w*|\s*\(\s*\)|\s*\[[^\[\]\n]*\])*"
 PAIR = re.compile(rf"(?<![\w.>:])(?P<recv>{RECEIVER})\s*(?P<op>\.|->)\s*message\s*\(\s*\)\s*,\s*(?P=recv)\s*(?P=op)\s*detail\s*\(\s*\)")
-#: 받는 식을 가리지 않고 센다(전 · 후 수와 손으로 고칠 자리). 린트 `_errorText` 와 같은 판정이다.
-LOOSE_PAIR = ERROR_TEXT_PATTERN
 #: `formatString` 이 인자 하나를 먹는 자리: `%#` 와 printf 변환(`%%` 는 자리가 아니다).
 PLACEHOLDER = re.compile(r"%%|%#|%[-+0]*\d*(?:\.\d+)?(?:ll|l|z|h|j|t)?[diuxXoeEfFgGscp]")
 #: 두 자리 사이 글 → 둘째 자리 뒤에 와야 할 닫는 글. 닫는 글이 빈 것은 사이 글만 지운다.
@@ -134,7 +132,7 @@ def rewrite_text(text: str) -> tuple[str, list[str], list[tuple[int, str]]]:
             continue
         list_edit.extend(planned[0])
         list_separator.append(planned[1])
-    for loose in LOOSE_PAIR.finditer(code):
+    for loose in ERROR_TEXT_PATTERN.finditer(code):   # 받는 식을 가리지 않는다(린트 `_errorText` 와 같은 판정) — 못 고친 자리를 남김에 적는다
         if not any(start <= loose.start() < end for start, end in list_pair_span):
             list_left.append((get_line_of(text, loose.start()), "받는 식이 둘이 다르거나 모양을 못 읽음"))
     for edit in sorted(list_edit, key=lambda item: item.start, reverse=True):
@@ -144,7 +142,7 @@ def rewrite_text(text: str) -> tuple[str, list[str], list[tuple[int, str]]]:
 
 def _count_sites(text: str) -> int:
     """주석 · 문자열 밖의 `message(), … detail()` 수."""
-    return len(LOOSE_PAIR.findall(strip_code(text)))
+    return len(ERROR_TEXT_PATTERN.findall(strip_code(text)))
 
 
 class ErrorTextCommand(Command):

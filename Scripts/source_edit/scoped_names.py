@@ -12,7 +12,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Iterable, Mapping, NamedTuple, Sequence
 
-from common.cpp_text import strip_code
+from common.cpp_text import NAMESPACE_HEAD, blank_text, strip_code
 from lint.source_facts import (BODY_PREVIOUS_KEYWORDS, MACRO_NAME, NOT_BEFORE_VARIABLE, NOT_NAME, TYPE_HEAD, VARIABLE_DECLARATION, collect_classes,
                                collect_declarations, collect_functions, get_previous_token, get_type_head)
 
@@ -38,7 +38,6 @@ class _Scope:
 
 
 _SCOPE_TOKEN = re.compile(r"[{}();]")
-_NAMESPACE_HEAD = re.compile(r"\bnamespace\b[^()]*$|\bextern\s*$")
 _TRAILING_RETURN = re.compile(r"\)[\w\s]*->[^()=;]*$")
 _OPERATOR_SYMBOL = re.compile(r"\boperator\s*[^\w\s]+\s*(?=\()")   # `operator=(` 의 `=` 는 초기식이 아니고 `operator()(` 의 첫 괄호는 인자가 아니다
 _FUNCTION_NAME = re.compile(r"((?:[A-Za-z_]\w*(?:<[^<>]*>)?::)*~?[A-Za-z_]\w*|\boperator\b[^(]*)\s*\(")
@@ -50,11 +49,6 @@ _FUNCTION_TYPE_PARAMETERS = re.compile(r"<([^<>;{}()]*)(\((?:[^(){};]|\([^(){};]
 _ANGLE_ARGUMENT = re.compile(r"<(?:[^<>()]|\([^()]*\))*>")
 _TYPE_ALIAS = re.compile(r"\busing\s+\w+\s*=")
 _TYPE_QUALIFIER = re.compile(r"\b(?:const|volatile|typename|struct|class|enum)\b|\bsw::|\bstd::|\bSW_\w*API\b")
-
-
-def _blank(text: str) -> str:
-    """줄 번호와 자리가 그대로인 빈칸."""
-    return re.sub(r"[^\n]", " ", text)
 
 
 def _remove_angle_arguments(text: str) -> str:
@@ -74,7 +68,7 @@ def _classify_open(code: str, scope_start: int, open_index: int, in_function: bo
         return ("enum" if match.group(1).startswith("enum") else "type"), match.group(2)
     if in_function:
         return "other", ""
-    if _NAMESPACE_HEAD.search(head.strip()):
+    if NAMESPACE_HEAD.search(head):
         return "namespace", ""
     token = get_previous_token(code, open_index)
     if _TRAILING_RETURN.search(head) is None and _TRAILING_MACRO.search(head) is None and (not token or token in (">", "]", "=", ",") or ((token[0].isalnum() or token[0] == "_") and token not in BODY_PREVIOUS_KEYWORDS)):
@@ -155,8 +149,8 @@ def normalize_type(cpp_type: str) -> str:
 def _collect_scope_names(code: str) -> list[ScopedName]:
     """형식 정의 · 멤버 · 전역 · 매개변수 · 지역.
     shortcut: 정규식이라 구조적 바인딩 · 함수 포인터 · 한 문장의 둘째 변수(`int32 a, b;`)는 빠진다. 그 이름이 조사에 필요해지면 libclang 으로 바꾼다."""
-    code = _MACRO_CALL.sub(lambda match: _blank(match.group()), code)   # 그대로 두면 `PROPERTY( … ) int32 _count;` 가 함수 선언으로 읽힌다
-    code = _FUNCTION_TYPE_PARAMETERS.sub(lambda match: f"<{_blank(match.group(2))}{match.group(1)}", code)   # 형식 글을 `>` 에 붙여 둔다(띄우면 `a > b` 로 읽힌다)
+    code = _MACRO_CALL.sub(lambda match: blank_text(match.group()), code)   # 그대로 두면 `PROPERTY( … ) int32 _count;` 가 함수 선언으로 읽힌다
+    code = _FUNCTION_TYPE_PARAMETERS.sub(lambda match: f"<{blank_text(match.group(2))}{match.group(1)}", code)   # 형식 글을 `>` 에 붙여 둔다(띄우면 `a > b` 로 읽힌다)
     list_scope = _find_scopes(code)
     list_open: list[_Scope] = []
     list_line_end = [match.start() for match in re.finditer("\n", code)]

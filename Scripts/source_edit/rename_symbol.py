@@ -52,7 +52,6 @@ import argparse
 import bisect
 import functools
 import hashlib
-import io
 import json
 import os
 import re
@@ -62,8 +61,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator, Mapping, NamedTuple, Sequence
 
-from assets.move_asset import CONTENT_FOLDER, apply_asset_moves, plan_asset_moves, to_asset_id
+from assets.move_asset import CONTENT_FOLDER, apply_asset_moves, plan_asset_moves, remove_empty_folders, to_asset_id
 from common.command_output import Problem, output
+from common.comment_text import KEEP_OLD_NAME_MARKER, iterate_python_tokens
 from common.config_file import read_json, require_table
 from common.script_command import Command, CommandError, ScriptContext
 from common.run_process import ExitCode, flat_map_in_interpreters, map_in_threads
@@ -73,8 +73,8 @@ from common.git import list_tracked_files, move_tracked_file
 from common.module_manifest import MANIFEST_SUFFIX
 from common.repo_index import compute_version, is_under
 from source_edit.move_source import (
-    BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, find_path_leftovers, find_target_problems, is_rename_table, list_tracked_text,
-    order_moves, plan_moves, read_pairs_file, read_text, remove_empty_folders, rewrite_rename_target, write_naming_table, write_text,
+    BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, TEXT_SUFFIX, dump_naming_table, find_path_leftovers, find_target_problems, is_rename_table, list_tracked_text,
+    order_moves, plan_moves, read_pairs_file, read_text, rewrite_rename_target, write_naming_table, write_text,
 )
 from source_edit.rename_table import TABLE_SUFFIX, is_path_name, make_table_pairs, read_rename_rows
 from source_edit.scoped_names import Rename as ScopedRename, collect_scoped_names, find_rename_clashes
@@ -84,6 +84,7 @@ from source_edit.text_readers import find_text_reader_problems
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of, is_our_cpp
 from common.reflection_schema import Schema, make_serialized_name, read_schema, rename_list_macro_enumerator
 from lint.lint_rule import get_banned_new_name
+from lint.source_facts import is_cmake_path
 
 TAG = "[rename-symbol]"
 #: 데이터 · 설정의 글 형식 가운데 소스 이동(`move-source`)이 보지 않는 것 — 머티리얼 칸 이름 · 설정 키에 식별자가 든다.
@@ -138,7 +139,7 @@ URL = re.compile(r"https?://[^\s\"'<>()\[\]`]+")   # 주석 · 문서의 주소�
 C_LITERAL_OR_COMMENT = re.compile(rf'(?P<include>^[ \t]*#[ \t]*include[ \t]*"[^"\n]*")|(?P<comment>{CPP_COMMENT_PATTERN})|(?:u8|[uUL])?(?:{CPP_LITERAL_PATTERN})', re.S | re.M)
 #: 파이썬 토큰 가운데 건너뛸 글 — 스크립트의 문자열은 테스트 글 · 바깥 철자라, 금지 명사 이전(1692df1e3a)이
 #: NamingWords 테스트 글 `hasPendingWork` 를 바꿔 자체 테스트가 늘 졌다.
-PYTHON_LITERAL_TOKEN = {tokenize.STRING, tokenize.COMMENT} | ({tokenize.FSTRING_MIDDLE} if hasattr(tokenize, "FSTRING_MIDDLE") else set())
+PYTHON_LITERAL_TOKEN = {tokenize.STRING, tokenize.COMMENT, tokenize.FSTRING_MIDDLE}
 
 
 def _count_words(name: str) -> int:
@@ -231,24 +232,25 @@ def validate_pair(old: str, new: str, scope: str | None = None, allow_common_nam
     return None
 
 
-def is_cmake_file(path: Path) -> bool:
-    return path.suffix.lower() == ".cmake" or path.name == "CMakeLists.txt"
+def _make_word_pattern(*list_word: str) -> re.Pattern[str]:
+    """@p list_word 가운데 하나를 낱말 경계로 찾는 식(`\\b` 와 달리 숫자 상수 꼬리를 낱말로 읽지 않는다)."""
+    return re.compile(r"(?<![A-Za-z0-9_])(?:" + "|".join(map(re.escape, list_word)) + r")(?![A-Za-z0-9_])")
 
 
 def _is_in_scope(relative: str, pair: dict) -> bool:
-    if relative.startswith(THIRD_PARTY_ROOT) and not is_cmake_file(Path(relative)):
+    if relative.startswith(THIRD_PARTY_ROOT) and not is_cmake_path(relative):
         return False
     if (list_scope := pair.get("paths")) and not is_under(relative, list_scope):
         return False
     if relative in pair.get("byHand", ()):
         return False
-    return pair.get("scope") != CMAKE_SCOPE or is_cmake_file(Path(relative))
+    return pair.get("scope") != CMAKE_SCOPE or is_cmake_path(relative)
 
 
 def replace_word(text: str, old: str, new: str) -> tuple[str, int]:
     if old not in text:   # 정규식 전에 거른다 — 쌍 수백 개 × 저장소 전체 파일이면 정규식만으로 몇 분이 걸린다
         return text, 0
-    return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])").subn(new, text)
+    return _make_word_pattern(old).subn(new, text)
 
 
 def find_literal_spans(path: Path, text: str) -> list[tuple[int, int]]:
@@ -258,15 +260,7 @@ def find_literal_spans(path: Path, text: str) -> list[tuple[int, int]]:
         return [match.span() for match in C_LITERAL_OR_COMMENT.finditer(text) if match.group("comment") is None and match.group("include") is None]
     if suffix != ".py":
         return []
-    # 줄 나눔은 tokenize 가 읽는 readline 과 같아야 한다 — splitlines 는 \x0c · \x1c ·   에서도 줄을 갈라 토큰 줄 번호와 어긋난다.
-    list_line_start = [0]
-    for line in io.StringIO(text).readlines():
-        list_line_start.append(list_line_start[-1] + len(line))
-    list_span = []
-    for token in tokenize.generate_tokens(io.StringIO(text).readline):
-        if token.type in PYTHON_LITERAL_TOKEN:
-            list_span.append((list_line_start[token.start[0] - 1] + token.start[1], list_line_start[token.end[0] - 1] + token.end[1]))
-    return list_span
+    return [span for token, span in iterate_python_tokens(text) if token.type in PYTHON_LITERAL_TOKEN]
 
 
 def _find_marked_spans(text: str) -> list[tuple[int, int]]:
@@ -468,7 +462,7 @@ def rename_words_in_text(path: Path, relative: str, text: str, map_rename: Mappi
     list_old = [old for old in map_rename if old in text]
     if not list_old:
         return text, []
-    pattern = re.compile(r"(?<![A-Za-z0-9_])(?:" + "|".join(map(re.escape, list_old)) + r")(?![A-Za-z0-9_])")
+    pattern = _make_word_pattern(*list_old)
     if is_rename_table(relative):
         return rewrite_rename_target(relative, text, lambda part: pattern.sub(lambda match: map_rename[match.group()].new, part)), []
     list_marked = _find_marked_spans(text)
@@ -519,7 +513,7 @@ def _find_shader_code_lines(path: Path, text: str, old: str) -> list[int]:
     if path.suffix.lower() not in SHADER_SOURCE_EXTENSIONS or old not in text or SHADER_SHARED_INCLUDE.search(text):
         return []
     list_skip = sorted([match.span() for match in C_LITERAL_OR_COMMENT.finditer(text)] + _find_marked_spans(text))
-    return sorted({get_line_of(text, match.start()) for match in re.finditer(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])", text)
+    return sorted({get_line_of(text, match.start()) for match in _make_word_pattern(old).finditer(text)
                    if _find_span(list_skip, match.start()) is None})
 
 
@@ -539,6 +533,15 @@ def format_changed(root: Path, list_path: list[Path]) -> int:
     return run_clang_format_batch(list_cpp, cwd=root) if list_cpp else ExitCode.PASSED
 
 
+def _index_words(map_text: Mapping[str, str], set_word: set[str], map_word_file: dict[str, set[str]] | None = None) -> dict[str, set[str]]:
+    """@p set_word 의 낱말 → 그 낱말이 든 파일. @p map_word_file 을 주면 거기에 더한다."""
+    map_word_file = {} if map_word_file is None else map_word_file
+    for relative, text in map_text.items():
+        for word in set_word.intersection(WORD.findall(text)):
+            map_word_file.setdefault(word, set()).add(relative)
+    return map_word_file
+
+
 class _Workspace:
     """
     메모리에서 고치는 저장소 글과, 개명에 나오는 낱말이 든 파일의 색인. 열쇠는 원래 경로다 — 파일은 맨 끝에 옮기므로 좁힌 쌍의 `paths` 가 끝까지 맞고,
@@ -551,13 +554,7 @@ class _Workspace:
         self.map_target: dict[str, str] = {}   # 원래 경로 → 옮길 경로
         self.map_moved_text: dict[str, str] = {}   # 옮긴 경로만 고친 글
         self._set_word = set_word
-        self.map_word_file: dict[str, set[str]] = {}
-        for relative, text in map_text.items():
-            self._index(relative, text)
-
-    def _index(self, relative: str, text: str) -> None:
-        for word in self._set_word.intersection(WORD.findall(text)):
-            self.map_word_file.setdefault(word, set()).add(relative)
+        self.map_word_file = _index_words(map_text, set_word)
 
     def list_files_with(self, word: str) -> list[str]:
         """@p word 가 낱말로 든 파일. 고친 파일이 이미 잃은 낱말도 남아 있을 수 있다(부르는 쪽이 글에서 다시 찾는다)."""
@@ -584,7 +581,7 @@ class _Workspace:
         if self.map_text[relative] == text:
             return False
         self.map_text[relative] = text
-        self._index(relative, text)
+        _index_words({relative: text}, self._set_word, self.map_word_file)
         return True
 
     def list_changed(self) -> list[str]:
@@ -1022,7 +1019,7 @@ def _find_silently_kept(workspace: _Workspace, list_pair: Sequence[dict], list_l
     for pair in list_pair:
         if pair.get("paths") or pair.get("scope") is not None or _split_pair(pair)[0] or pair.get("handOnly") or pair["old"] in set_new:
             continue
-        pattern = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(pair["old"]) + r"(?![A-Za-z0-9_])")
+        pattern = _make_word_pattern(pair["old"])
         described = _describe_pair(pair)
         for relative in workspace.list_files_with(pair["old"]):
             if not _is_in_scope(relative, pair) or is_rename_table(relative) or is_data_path(relative):   # 데이터에 남긴 것은 이전이 까닭과 함께 알린다
@@ -1225,11 +1222,7 @@ def _read_table_pairs(table: Path, map_text: dict[str, str], why: str) -> tuple[
     """개명 표(TSV)를 쌍으로. 옮겨진 파일을 찾으려고 옛 이름이 든 파일을 함께 센다."""
     list_row = read_rename_rows(table)
     set_old = {row.old.rpartition(".")[2] for _, row in list_row}
-    map_word_file: dict[str, set[str]] = {}
-    for relative, text in map_text.items():
-        for word in set_old.intersection(WORD.findall(text)):
-            map_word_file.setdefault(word, set()).add(relative)
-    list_pair, list_problem = make_table_pairs(table, list_row, list(map_text), map_word_file, why)
+    list_pair, list_problem = make_table_pairs(table, list_row, list(map_text), _index_words(map_text, set_old), why)
     output.step(f"{TAG} 표 {table.as_posix()} — 줄 {len(list_row)}, 바꿀 쌍 {len(list_pair)}")
     return list_pair, list_problem
 

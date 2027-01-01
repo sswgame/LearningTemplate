@@ -21,10 +21,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, merge_text  # noqa: E402
 from common.include_graph import QUOTED_INCLUDE  # noqa: E402
 from common.module_manifest import fill_kit_manifest, find_kit_manifest_problem  # noqa: E402
-from common.project_constants import CPP_PAIR_SUFFIXES  # noqa: E402
+from common.project_constants import CPP_PAIR_SUFFIXES, ONLINE_KIT_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.catalog_key_table import collect_rows  # noqa: E402
-from source_edit.create_kit import (GROUP as ONLINE_GROUP, KIT_NAME_HEADER, KIT_ROOT, ONLINE_KIT_ROOT, add_kit_name,
+from source_edit.create_kit import (GROUP as ONLINE_GROUP, KITS_ROOT, KIT_NAME_HEADER, add_kit_name,
                                     describe_invalid_request, find_free_method_range, find_genre_base_module, make_files, make_online_files, make_plan)  # noqa: E402
 
 
@@ -160,7 +160,7 @@ class NewKitTest(unittest.TestCase):
         self._files = make_files("ZzFishing", GROUP)
 
     def test_manifests_write_only_what_the_folder_does_not_decide(self) -> None:
-        self.assertEqual(_find_manifest_problems(self._files, f"{KIT_ROOT}/{GROUP}/ZzFishing"), [])
+        self.assertEqual(_find_manifest_problems(self._files, f"{KITS_ROOT}/{GROUP}/ZzFishing"), [])
         self.assertEqual(list(json.loads(self._files["Game_ZzFishing.module.json"])), ["_description"])
         self.assertEqual(list(json.loads(self._files["Editor/Game_EditorPlugin_ZzFishing.module.json"])), ["_description"])
         self.assertEqual([relative for relative in self._files if relative.endswith("CMakeLists.txt")], [])   # 타깃은 매니페스트로 만든다(`sw_add_modules_of_type`)
@@ -177,9 +177,9 @@ class NewKitTest(unittest.TestCase):
         self.assertEqual(_find_problems(self._files, f"Game/Framework/Kits/{GROUP}/ZzFishing", "ZzFishing", set_own), [])
 
     def test_skeleton_passes_the_naming_lint(self) -> None:
-        self.assertEqual(_find_naming_problems(self._files, f"{KIT_ROOT}/{GROUP}/ZzFishing", "ZzFishing"), [])
+        self.assertEqual(_find_naming_problems(self._files, f"{KITS_ROOT}/{GROUP}/ZzFishing", "ZzFishing"), [])
         bad = dict(self._files, **{"ZzFishingWatch.h": "struct LiveReloadWatch {};\n"})   # 음성 대조: 금지 구절을 넣으면 잡는다
-        self.assertEqual(len(_find_naming_problems(bad, f"{KIT_ROOT}/{GROUP}/ZzFishing", "ZzFishing")), 1)
+        self.assertEqual(len(_find_naming_problems(bad, f"{KITS_ROOT}/{GROUP}/ZzFishing", "ZzFishing")), 1)
 
     def test_each_file_has_one_namespace_sw(self) -> None:
         self.assertEqual(_find_split_namespace_files(self._files), [])
@@ -205,11 +205,11 @@ class NewKitTest(unittest.TestCase):
     def test_plan_picks_the_skeleton_by_group(self) -> None:
         root = get_project_root()
         plan = make_plan(root, "ZzFishing", GROUP)
-        self.assertIn(f"{KIT_ROOT}/{GROUP}/ZzFishing/Game_ZzFishing.module.json", plan.map_file)
+        self.assertIn(f"{KITS_ROOT}/{GROUP}/ZzFishing/Game_ZzFishing.module.json", plan.map_file)
         self.assertEqual(plan.list_table, [])
         online = make_plan(root, "ZzGuildHall", "Feature/Online")
-        self.assertIn(f"{KIT_ROOT}/Feature/Online/ZzGuildHall/Server/Game_Server_ZzGuildHall.module.json", online.map_file)
-        test_root = f"Test/Unit/{KIT_ROOT[len('Source/'):]}"   # 테스트는 키트 경로를 비춘 Test/Unit 아래다
+        self.assertIn(f"{KITS_ROOT}/Feature/Online/ZzGuildHall/Server/Game_Server_ZzGuildHall.module.json", online.map_file)
+        test_root = f"Test/Unit/{KITS_ROOT[len('Source/'):]}"   # 테스트는 키트 경로를 비춘 Test/Unit 아래다
         self.assertIn(f"{test_root}/{GROUP}/ZzFishing/TestZzFishingCatalog.cpp", plan.map_file)
         self.assertIn(f"{test_root}/Feature/Online/ZzGuildHall/Server/TestZzGuildHallService.cpp", online.map_file)
         self.assertFalse(any("/Tests/" in path for path in [*plan.map_file, *online.map_file]))
@@ -219,9 +219,9 @@ class NewKitTest(unittest.TestCase):
     def test_genre_kit_depends_on_its_genre_base_kit(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / KIT_ROOT / "Genre/Action/ActionBase").mkdir(parents=True)
-            (root / KIT_ROOT / "Genre/Casual").mkdir(parents=True)
-            (root / KIT_ROOT / "Feature/World/WorldBase").mkdir(parents=True)
+            (root / KITS_ROOT / "Genre/Action/ActionBase").mkdir(parents=True)
+            (root / KITS_ROOT / "Genre/Casual").mkdir(parents=True)
+            (root / KITS_ROOT / "Feature/World/WorldBase").mkdir(parents=True)
             self.assertEqual(find_genre_base_module(root, "ZzDuel", "Genre/Action"), "Game_ActionBase")
             self.assertIsNone(find_genre_base_module(root, "ActionBase", "Genre/Action"))   # 바탕 키트는 자신에게 기대지 않는다
             self.assertIsNone(find_genre_base_module(root, "ZzParty", "Genre/Casual"))      # 바탕 키트가 없는 장르
@@ -233,14 +233,14 @@ class NewKitTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             for group in (GROUP, "Feature/Online"):
-                (root / KIT_ROOT / group).mkdir(parents=True)
+                (root / KITS_ROOT / group).mkdir(parents=True)
             self.assertIsNone(describe_invalid_request(root, "ZzFishing", GROUP))
             self.assertIn("PascalCase", describe_invalid_request(root, "fishing", GROUP) or "")
             self.assertIn("group folder", describe_invalid_request(root, "ZzFishing", "Feature/Nowhere") or "")
             self.assertIn("group folder", describe_invalid_request(root, "ZzFishing", "Feature/../Feature") or "")
             self.assertIsNone(describe_invalid_request(root, "ZzFishing", "Feature/Online"))   # 온라인 묶음은 온라인 뼈대의 검사를 지난다
-            (root / KIT_ROOT / GROUP / "Other").mkdir()
-            (root / KIT_ROOT / GROUP / "Other" / "Game_ZzFishing.module.json").write_text("{}", encoding="utf-8")
+            (root / KITS_ROOT / GROUP / "Other").mkdir()
+            (root / KITS_ROOT / GROUP / "Other" / "Game_ZzFishing.module.json").write_text("{}", encoding="utf-8")
             self.assertIn("already exists", describe_invalid_request(root, "ZzFishing", GROUP) or "")
 
 
@@ -267,14 +267,14 @@ class NewOnlineKitTest(unittest.TestCase):
             f"Server/{NAME}OnlineServerKit.cpp", f"Server/Tests/Test{NAME}Service.cpp"]))
 
     def test_manifests_split_the_shared_module_from_the_server_module(self) -> None:
-        self.assertEqual(_find_manifest_problems(self._files, f"{ONLINE_KIT_ROOT}/{NAME}"), [])
+        self.assertEqual(_find_manifest_problems(self._files, f"{ONLINE_KIT_ROOT}{NAME}"), [])
         self.assertEqual(_list_dependency(self._files[f"Runtime/Game_{NAME}.module.json"]), [])
         self.assertEqual(_list_dependency(self._files[f"Server/Game_Server_{NAME}.module.json"]), ["Game_Server_OnlineCore"])
 
     def test_manifest_columns_match_the_existing_online_kit(self) -> None:
         for relative, existing in ((f"Runtime/Game_{NAME}.module.json", "LiveOps/Runtime/Game_LiveOps.module.json"),
                                    (f"Server/Game_Server_{NAME}.module.json", "LiveOps/Server/Game_Server_LiveOps.module.json")):
-            self.assertEqual(list(json.loads(self._files[relative])), list(json.loads(_read_repository_text(f"{ONLINE_KIT_ROOT}/{existing}"))), relative)
+            self.assertEqual(list(json.loads(self._files[relative])), list(json.loads(_read_repository_text(f"{ONLINE_KIT_ROOT}{existing}"))), relative)
 
     def test_includes_stay_inside_the_manifest_dependencies(self) -> None:
         for relative, text in self._files.items():
@@ -300,7 +300,7 @@ class NewOnlineKitTest(unittest.TestCase):
             self.assertIn(f'#include "{INCLUDE_PATH}/Runtime/{NAME}Protocol.h"', self._files[relative], relative)
 
     def test_skeleton_passes_the_naming_lint(self) -> None:
-        self.assertEqual(_find_naming_problems(self._files, f"{ONLINE_KIT_ROOT}/{NAME}", NAME), [])
+        self.assertEqual(_find_naming_problems(self._files, f"{ONLINE_KIT_ROOT}{NAME}", NAME), [])
 
     def test_each_file_has_one_namespace_sw(self) -> None:
         self.assertEqual(_find_split_namespace_files(self._files), [])

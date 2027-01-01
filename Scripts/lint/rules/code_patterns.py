@@ -14,12 +14,13 @@ from typing import Mapping, Sequence
 
 from common.command_output import Problem
 from common.content_layout import AUTOMATION, AUTOSAVE, load_domain_roles
-from common.cpp_text import CPP_COMMENT, CPP_TOKEN, find_function_spans, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code
+from common.cpp_text import CPP_COMMENT, CPP_TOKEN, NAMESPACE_HEAD, find_function_spans, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
 from common.project_constants import CONTENT_FOLDERS_FILE, CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
 from common.project_paths import CODE_ROOTS, EDITOR_FOLDER, SKIP_THIRD_PARTY, SOURCE_ROOT, get_project_root, is_test_path
 from common.repo_index import LintScope
 from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
+from lint.source_facts import remove_angle_groups
 
 
 # ------------------------------------------------------------------------------
@@ -347,7 +348,7 @@ class HandWrittenPart(RulePart):
         validator = ("static expected<void> validateX( const AutomationStep& step )\n{\n    const expected<MyParams> read = step.readProperties<MyParams>();\n"
                      "    if ( read.has_value() == false )\n        return unexpected( read.error() );\n    return {};\n}")
         assert [v[0] for v in violations("Source/A/a.cpp", validator)] == ["oneLineValidator"]
-        dropping ="bool A::loadFromAsset( const AssetID& assetID )\n{\n    string text;\n    if ( AssetIO::readTextAsset( assetID, text ) == false )\n        return false;\n    return loadFromDetachedText( text, assetID.view() );\n}"
+        dropping = "bool A::loadFromAsset( const AssetID& assetID )\n{\n    string text;\n    if ( AssetIO::readTextAsset( assetID, text ) == false )\n        return false;\n    return loadFromDetachedText( text, assetID.view() );\n}"
         carrying = dropping.replace("loadFromDetachedText( text, assetID.view() )", "loadComposed( text, assetID.view(), AssetComposer::forType( *StaticType() ).withAsset( assetID ) )")
         assert _find_id_dropping_entrances(dropping) == ["A::loadFromAsset"], _find_id_dropping_entrances(dropping)
         assert _find_id_dropping_entrances(carrying) == []
@@ -745,7 +746,6 @@ SERVICE_LOOKUP_DEFINITIONS: dict[str, tuple[str, ...]] = {
     "Source/Editor/Base/EditorSubsystem.h": ("EditorSubsystem::findInEditorScope", "EditorSubsystem::getInEditorScope"),
     "Source/Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h": ("GameInstanceSubsystem::findSubsystem", "GameInstanceSubsystem::getSubsystem"),
 }
-NAMESPACE_HEAD = re.compile(r"(?:\bnamespace\b[^;{}()]*|extern\s+\"C\"\s*)$")
 CLASS_HEAD = re.compile(r"\b(?:class|struct|union)\b[^;{}()]*$")
 ENUM_HEAD = re.compile(r"\benum\b[^;{}()]*$")
 FUNCTION_HEAD = re.compile(r"(\)|\bconst|\bnoexcept|\boverride|\bfinal|\bmutable|->\s*[\w:<>*&, ]+|\btry)\s*$")
@@ -768,10 +768,7 @@ WHERE_TEXT = {"function": "함수 정적", "namespace": "이름공간 범위", "
 
 def _flatten_declaration(rest: str) -> str:
     """배열 크기 · 템플릿 인자를 접습니다(그 안의 * · ( 는 이 변수의 것이 아니다)."""
-    flat = re.sub(r"\[[^\]]*\]", "[]", " ".join(rest.split()))
-    while re.search(r"<[^<>]*>", flat):
-        flat = re.sub(r"<[^<>]*>", "T", flat)
-    return flat
+    return remove_angle_groups(re.sub(r"\[[^\]]*\]", "[]", " ".join(rest.split())), "T")
 
 
 def _declarator_of(statement: str) -> str:
@@ -807,16 +804,6 @@ def _is_mutable_static(statement: str) -> bool:
     if "*" not in declarator and re.search(r"(^|\s)const(\s|$)", declarator):  # const T x
         return False
     return True
-
-
-def _brace_body(code: str, start: int) -> str:
-    """@p start 의 `{` 부터 짝이 맞는 `}` 까지의 글입니다."""
-    depth = 0
-    for index in range(start, len(code)):
-        depth += {"{": 1, "}": -1}.get(code[index], 0)
-        if depth == 0:
-            return code[start:index + 1]
-    return code[start:]
 
 
 def _is_deferred_static(statement: str) -> bool:
@@ -879,7 +866,7 @@ def _find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
             if statement.startswith("static"):
                 deferred_text = statement
                 if ch == "{":  # `static const T s{ f() }` · 람다 `= []() { … }()` 는 { 뒤를 문장 끝까지 함께 본다
-                    body = _brace_body(code, m.start())
+                    body = code[m.start():match_brace(code, m.start()) + 1]
                     deferred_text += body + code[m.start() + len(body):].split(";", 1)[0]
                 where = "function" if _is_mutable_static(statement) else "deferred" if _is_deferred_static(deferred_text) else ""
             if where:
@@ -941,21 +928,20 @@ def _find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
     return found
 
 
+def _match_class_head(head: str) -> re.Match[str] | None:
+    """클래스 블록 앞 머리(템플릿 인자는 뺀다)의 `CLASS_NAME` 일치입니다."""
+    return CLASS_NAME.search(remove_angle_groups(" ".join(head.split())).split(";")[-1])
+
+
 def _class_name_of(head: str) -> str:
     """클래스 블록 앞 머리의 형식 이름입니다(템플릿 머리 · 내보내기 매크로 · `final` · 기반은 뺀다)."""
-    flat = " ".join(head.split())
-    while re.search(r"<[^<>]*>", flat):
-        flat = re.sub(r"<[^<>]*>", "", flat)
-    m = CLASS_NAME.search(flat.split(";")[-1])
+    m = _match_class_head(head)
     return m.group(3) if m else ""
 
 
 def _has_private_default(head: str) -> bool:
     """클래스 블록의 기본 접근 구역이 private 이면(`class`) true 입니다."""
-    flat = " ".join(head.split())
-    while re.search(r"<[^<>]*>", flat):
-        flat = re.sub(r"<[^<>]*>", "", flat)
-    m = CLASS_NAME.search(flat.split(";")[-1])
+    m = _match_class_head(head)
     return m is not None and m.group(1) == "class"
 
 
@@ -1115,6 +1101,7 @@ class MutableStaticsPart(RulePart):
         assert statics("void f() { auto l = []() { static int s_y; }; }") == ["static int s_y"]
         assert statics("void f() { static const T* const s_arr[static_cast<uint32>( E::Count )] = { a }; }") == []
         assert statics("void f() { static const vector<T*> s_empty; }") == []
+        assert scoped('extern "C"\n{\n    int g_x;\n}\n') == [("namespace", "g_x")]   # 링크 지정 블록은 이름공간 범위다
         assert statics("void f() { static_assert( true ); int x = static_cast<int>( 1.0 ); }") == []
         assert statics("#define M() static int s_hidden;\nvoid f() {}") == []
         assert statics("void f() { [[maybe_unused]] static int s_x = 0; }") == ["static int s_x = 0"]
