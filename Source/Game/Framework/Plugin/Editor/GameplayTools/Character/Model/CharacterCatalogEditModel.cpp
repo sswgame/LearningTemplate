@@ -42,14 +42,14 @@ namespace sw::editor
             if ( pDef == nullptr )
                 continue;
             Row row{};
-            row._id                      = pDef->_id;
-            row._element                 = element;
-            row._base                    = string( written.getAttributeValue( AssetXMLFormat::kBaseAttribute ) );
-            optional<CharacterRoll> roll = CharacterRoll::tryMake( _runtime, *pDef, _previewSeed );
-            if ( roll.has_value() )
+            row._id                          = pDef->_id;
+            row._element                     = element;
+            row._base                        = string( written.getAttributeValue( AssetXMLFormat::kBaseAttribute ) );
+            optional<CharacterRecord> record = CharacterRecord::tryRoll( _runtime, *pDef, _previewSeed );
+            if ( record.has_value() )
             {
-                row._previewScale         = roll->_identity._scale;
-                row._listPreviewEquipment = std::move( roll->_listEquipment );
+                row._previewScale         = record->_identity._scale;
+                row._listPreviewEquipment = std::move( record->_listEquipment );
             }
             collectChildren( element, scaleName, listChild );
             if ( listChild.empty() == false )

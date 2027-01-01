@@ -39,17 +39,22 @@ namespace sw
     {
         const SharedAssetRef<CharacterCatalog> pCatalog = catalog.load();
         const CharacterDef* const              pDef     = findCharacter( pCatalog, characterID );
-        if ( pDef == nullptr )
-            return nullopt;
+        optional<CharacterRecord>              record   = pDef != nullptr ? tryRoll( *pCatalog, *pDef, seed ) : nullopt;
+        if ( record.has_value() )
+            record->_identity._catalog = catalog;
+        return record;
+    }
+
+    optional<CharacterRecord> CharacterRecord::tryRoll( const CharacterCatalog& catalog, const CharacterDef& def, uint32 seed )
+    {
         CharacterRecord record;
-        record._identity._catalog     = catalog;
-        record._identity._characterID = characterID;
+        record._identity._characterID = CatalogKey<CharacterDef>{ def._id };
         record._identity._seed        = seed;
         DeterministicRandom32 scaleRandom{ DeterministicRandom32::deriveSeed( seed, kScaleSalt ) };
-        record._identity._scale = scaleRandom.nextRange( pDef->_scale._min, pDef->_scale._max );
+        record._identity._scale = scaleRandom.nextRange( def._scale._min, def._scale._max );
 
-        const LootCatalog* const pLoot = pCatalog->findLoot();
-        for ( const CharacterEquipmentDef& equipment : pDef->_listEquipment )
+        const LootCatalog* const pLoot = catalog.findLoot();
+        for ( const CharacterEquipmentDef& equipment : def._listEquipment )
         {
             CharacterEquipmentDef worn;
             worn._slot = equipment._slot;
@@ -61,7 +66,7 @@ namespace sw
                 const bool            bRolled = pLoot != nullptr && pLoot->roll( equipment._loot.key(), nullptr, random, items ); // 씨앗만 보는 굴림이라 조건 있는 줄은 표 오류다
                 if ( bRolled == false || items.getTotalCount() > 1 )
                 {
-                    SW_LOG_ERROR_ID( "CharacterSpawner.LootNotOneItem", "캐릭터 '%#' 의 칸 '%#': 전리품 표 '%#' 가 없거나 아이템을 하나보다 많이 냈다", pDef->_id.c_str(), equipment._slot.c_str(), equipment._loot.c_str() );
+                    SW_LOG_ERROR_ID( "CharacterSpawner.LootNotOneItem", "캐릭터 '%#' 의 칸 '%#': 전리품 표 '%#' 가 없거나 아이템을 하나보다 많이 냈다", def._id.c_str(), equipment._slot.c_str(), equipment._loot.c_str() );
                     return nullopt;
                 }
                 if ( items.isEmpty() )

@@ -46,6 +46,8 @@ namespace sw
          * @return 그 캐릭터가 없거나 전리품 표가 칸 하나에 아이템을 여럿 냈으면 오류를 남기고 비어 있습니다.
          */
         [[nodiscard]] static optional<CharacterRecord> tryRoll( const AssetRef<CharacterCatalog>& catalog, const CatalogKey<CharacterDef>& characterID, uint32 seed );
+        /** @brief 손에 든 카탈로그(편집 중인 것)의 @p def 를 같은 규칙으로 굴립니다. 정체의 `_catalog` 는 비어 있어 몸을 세우지는 못합니다. */
+        [[nodiscard]] static optional<CharacterRecord> tryRoll( const CharacterCatalog& catalog, const CharacterDef& def, uint32 seed );
         /** @brief 몸 @p body 의 지금 정체와 장비를 담습니다. 시작하기 전의 몸이면 아직 입지 않은 장비도 담습니다. */
         void capture( const GameObject& body );
         /**

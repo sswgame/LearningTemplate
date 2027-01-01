@@ -28,7 +28,7 @@ namespace sw::editor
             hashed_string           _id{};
             string                  _base{};                 ///< 부모 항목(`_base`). 비면 없다
             vector<optional<int32>> _listEquipmentElement{}; ///< 정의의 `_listEquipment` 와 같은 번호. 비면 이 항목이 적지 않은(물려받은) 줄
-            // 미리 보기는 `getPreviewSeed` 로 굴린 개체를 값으로 든다 — View 는 굴림 형식(`CharacterRoll` 은 컴포넌트 헤더를 끌어온다)을 보지 않는다
+            // 미리 보기는 `getPreviewSeed` 로 굴린 개체를 값으로 든다 — View 는 기록 형식(`CharacterRecord` 는 컴포넌트 헤더를 끌어온다)을 보지 않는다
             vector<CharacterEquipmentDef> _listPreviewEquipment{};
             optional<float32>             _previewScale{}; ///< 굴리지 못하면 비어 있다
             optional<int32>               _scaleElement{}; ///< `<Scale>` 원소. 비면 물려받았거나 기본값
@@ -61,6 +61,6 @@ namespace sw::editor
 
     private:
         vector<Row> _listCharacter; ///< 문서 순서
-        uint32      _previewSeed;   ///< 0 이 아니다(`CharacterRoll::tryMake`)
+        uint32      _previewSeed;   ///< 0 이 아니다(`CharacterRecord::tryRoll`)
     };
 } // namespace sw::editor
