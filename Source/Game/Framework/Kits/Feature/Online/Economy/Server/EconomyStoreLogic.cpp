@@ -18,6 +18,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyMarketLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -971,12 +972,12 @@ namespace sw
             return Internal::finish( outReply, EconomyResult::UnknownOffer );
         if ( pOffer->_bGiftable == false || input._recipientID == input._accountID )
             return Internal::finish( outReply, EconomyResult::NotGiftable );
-        if ( input._recipientID == 0 )
-            return Internal::finish( outReply, EconomyResult::RecipientNotFound );
         if ( input._count < 1 || pOffer->_maxCountPerPurchase < input._count )
             return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
         if ( pOffer->isOnSale( input._now ) == false )
             return Internal::finish( outReply, EconomyResult::NotOnSale );
+        if ( input._recipientID == kInvalidAccountID )
+            return Internal::finish( outReply, EconomyResult::RecipientNotFound ); // 아래 차단과 같은 차례(상품 판정 뒤 · 값 계산 앞)라야 두 경우의 답이 갈리지 않는다
 
         const LedgerHolder account = LedgerHolder::makeAccount( input._accountID );
         const int64        count   = input._count;
@@ -984,6 +985,12 @@ namespace sw
         const string tail = input._journalKey.substr( input._journalKey.find( '/' ) + 1 );
         return Internal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Gift", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
+            // 어느 쪽이 막았든 없는 이름과 같은 답이다. 잔액 · 한도보다 먼저 봐야 그 답으로 막음을 알아내지 못한다.
+            const AccountContact contact = IAccountBlockList::readContact( attempt, input._pBlockList, input._accountID, input._recipientID );
+            if ( contact.isUnknown() )
+                return EconomyServiceResult::fail( OnlineError::kUnavailable );
+            if ( contact.isAllowed() == false )
+                return EconomyServiceResult{ EconomyResult::RecipientNotFound };
             LedgerTransferRequest request = probe;
             request.setPlayerInstigator( input._accountID, input._now );
             StringBuilder<constant::buffer::kMax128> mailID;
@@ -1022,7 +1029,7 @@ namespace sw
                     return *early;
                 string             mailKey;
                 bool               bReplayedMail = false;
-                const LedgerResult sent          = ServiceMailStore::stageSend( attempt, mail, transaction, mailKey, bReplayedMail );
+                const LedgerResult sent          = ServiceMailStore::stagePlayerSend( attempt, contact, mail, transaction, mailKey, bReplayedMail );
                 if ( sent != LedgerResult::Ok )
                     return LedgerStore::toRequestResult<EconomyResult>( sent );
                 const LedgerResult committed = LedgerStore::commitTransfer( attempt, transaction, request, serviceResult );

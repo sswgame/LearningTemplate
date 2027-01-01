@@ -836,6 +836,17 @@ namespace sw
             completeSimple( method, send._requestTag, ChatResult::NotMember ); // 셈을 기다리는 사이 채널에서 빠졌다
             return;
         }
+        if ( bWhisper )
+        {
+            // 내가 막은 상대에게는 보내지 않는다(답을 받지 못할 말이다). 상대가 나를 막은 것은 받는 쪽 서버가 거르고 여기서는 드러내지 않는다.
+            const AccountBlockState selfState = IAccountBlockList::getReceiveState( _dependencies._pBlockList, accountID, send._recipientID );
+            if ( selfState != AccountBlockState::NotBlocked )
+            {
+                const bool bUnknown = selfState == AccountBlockState::Unknown; // 로그인 직후라 내 관계를 아직 읽지 않았다. 다시 묻게 한다
+                completeSimple( method, send._requestTag, bUnknown ? ChatServiceResult::fail( OnlineError::kUnavailable ) : ChatServiceResult{ ChatResult::TargetOffline } );
+                return;
+            }
+        }
         string                 filtered;
         const ChatFilterResult filterResult = _wordFilter.apply( send._text, filtered );
         if ( filterResult == ChatFilterResult::Rejected )
@@ -916,8 +927,8 @@ namespace sw
         delivery._listRecipientID.reserve( channelIt->second.size() );
         for ( const AccountID recipientID : channelIt->second )
         {
-            if ( recipientID != message._senderID && isLiveDeliveryAllowed( recipientID, message._senderID ) == false )
-                continue; // 막은 사람의 채널 말은 받는 쪽에게 보이지 않는다
+            if ( isLiveDeliveryAllowed( recipientID, message._senderID ) == false )
+                continue; // 막은 사람의 채널 말은 받는 쪽에게 보이지 않는다. 반대로 내가 막은 사람이 내 말을 보는 것은 둔다 — 채널은 상대를 지목하지 않는 공개 방송이다
             delivery._listRecipientID.push_back( recipientID );
         }
         if ( delivery._listRecipientID.empty() == false )
@@ -934,7 +945,7 @@ namespace sw
     bool ChatLogic::isLiveDeliveryAllowed( AccountID recipientID, AccountID senderID ) const
     {
         // 받는 사람의 관계를 아직 읽지 않았으면(Unknown) 실시간으로 보내지 않는다. 막은 사람의 말이 로그인 직후에 새지 않게 하고, 글은 기록에 남아 관계를 읽은 뒤 기록 읽기로 본다.
-        return _dependencies._pBlockList == nullptr || _dependencies._pBlockList->getBlockState( recipientID, senderID ) == AccountBlockState::NotBlocked;
+        return IAccountBlockList::getReceiveState( _dependencies._pBlockList, recipientID, senderID ) == AccountBlockState::NotBlocked;
     }
 
     void ChatLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& busMessage )
@@ -1251,9 +1262,7 @@ namespace sw
             bool bUnknown = false;
             VectorUtil::removeIf( listMessage, [this, readerID, &bUnknown]( const ChatMessage& message )
             {
-                if ( message._senderID == readerID )
-                    return false;
-                const AccountBlockState state = _dependencies._pBlockList->getBlockState( readerID, message._senderID );
+                const AccountBlockState state = IAccountBlockList::getReceiveState( _dependencies._pBlockList, readerID, message._senderID );
                 bUnknown                      = bUnknown || state == AccountBlockState::Unknown;
                 return state != AccountBlockState::NotBlocked;
             } ); // 쪽은 짧아질 수 있다 — 다음 쪽 커서는 읽은 그대로다

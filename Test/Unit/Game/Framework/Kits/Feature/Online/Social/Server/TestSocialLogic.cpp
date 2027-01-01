@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
@@ -296,6 +297,27 @@ SW_TEST_CASE( SocialLogicTest, BlockedLookupFollowsChanges )
     SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kBob, kAlice ) == AccountBlockState::Unknown ); // 밥의 관계는 이 서버가 읽지 않았다
     SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Unblock, kAlice, kBob ) == SocialResult::Ok );
     SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
+}
+
+/**
+ * @brief [SocialLogicTest] 저장소의 접촉 판정은 접속과 무관하게 두 방향을 읽는다. 막은 쪽이 누구인지 가르고, 읽지 못하거나 줄이 깨졌으면 허용이 아니라 모름이다
+ * @details 변이: 한 방향만 읽으면 둘째나 셋째 단언이, 실패를 막지 않음으로 읽으면 마지막 둘이 진다.
+ */
+SW_TEST_CASE( SocialLogicTest, StoredContactReadsBothDirections )
+{
+    SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
+    SW_EXPECT_LOG( "SocialLogic.RecordCorrupt" );
+    SocialWorld    world;
+    SocialFixture& fixture = world._rig;
+    SW_EXPECT_TRUE( SocialLogic::readContact( world._database, kAlice, kBob ).isAllowed() );
+    SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    SW_EXPECT_TRUE( SocialLogic::readContact( world._database, kAlice, kBob ).getState() == AccountContactState::BlockedBySelf );
+    SW_EXPECT_TRUE( SocialLogic::readContact( world._database, kBob, kAlice ).getState() == AccountContactState::BlockedByPeer );
+
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectRead );
+    SW_EXPECT_TRUE( SocialLogic::readContact( world._database, kAlice, kCarol ).isUnknown() );
+    world.corruptOwnedRecord( SocialLogic::getLinkTable().getName(), kAlice );
+    SW_EXPECT_TRUE( SocialLogic::readContact( world._database, kBob, kAlice ).isUnknown() );
 }
 
 /** @brief [SocialLogicTest] 로그인 직후: 관계를 읽기 전 차단 조회는 Unknown 이고(막지 않음으로 접지 않는다), 로그인 때 건 읽기가 끝나면 친구 기능을 부르지 않아도 Blocked 다 */

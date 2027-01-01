@@ -48,7 +48,7 @@ namespace sw
         NotTransferable,   ///< 계정 사이로 옮길 수 없는 자산(유료 재화)이라 창고에 넣을 수 없다
         NotRefundable,     ///< 환불할 수 없는 구매이다(확률 상품 · 환불 기한이 없는 상품 · 상점 구매가 아닌 기록)
         RefundExpired,     ///< 상품의 환불 기한이 지났다
-        RecipientNotFound, ///< 선물 받을 이름이 계정 이름 색인에 없다
+        RecipientNotFound, ///< 그 이름으로 선물을 보낼 수 없다(없는 이름이거나 두 계정 가운데 하나가 상대를 막았다. 어느 쪽인지는 드러내지 않는다)
         NotGiftable,       ///< 선물할 수 없는 상품이거나 자기 자신에게 선물했다
         ListingGone,       ///< 거래소 등록이 팔렸거나 거뒀거나 다른 판매처의 것이다
         ListingExpired,    ///< 판매 기간이 끝난 등록이다. 판 사람만 거둘 수 있다

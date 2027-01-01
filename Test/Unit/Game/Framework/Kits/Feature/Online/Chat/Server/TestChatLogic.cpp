@@ -633,6 +633,25 @@ SW_TEST_CASE( ChatLogicTest, BlockedSenderIsSilentlyDropped )
     SW_EXPECT_TRUE( fixture.takeDeliveries().empty() );
 }
 
+/** @brief [ChatLogicTest] 내가 막은 상대에게 하는 귓속말은 TargetOffline 이고 전하지도 기록하지도 않는다. 내 관계를 아직 읽지 않았으면 kUnavailable 이고, 읽은 뒤에는 간다 */
+SW_TEST_CASE( ChatLogicTest, WhisperToAnAccountIBlockedIsRefused )
+{
+    MemoryServiceDatabase database;
+    ChatFixture           fixture( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
+    fixture._policy._listBlocked.push_back( make_pair( kAlice, kBob ) );
+    SW_EXPECT_TRUE( fixture.whisper( kAlice, kBob, "psst" )._result == ChatResult::TargetOffline );
+    fixture._policy._listBlocked.clear();
+    fixture._policy._listUnknownOwner.push_back( kAlice );
+    SW_EXPECT_TRUE( fixture.whisper( kAlice, kBob, "early" )._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.takeDeliveries().empty() );
+    fixture.flush();
+    SW_EXPECT_EQUAL( 0, database.countRecords( ChatLogic::getHistoryTable().getName() ) );
+
+    fixture._policy._listUnknownOwner.clear();
+    SW_EXPECT_TRUE( fixture.whisper( kAlice, kBob, "hello" )._result == ChatResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.takeDeliveries().size() );
+}
+
 /** @brief [ChatLogicTest] 귓속말 기록은 새 글이 없어도 보존 기간이 지나면 지워진다(감사 O-9 — 쌍 채널은 다시 쓰이지 않는다) */
 SW_TEST_CASE( ChatLogicTest, WhisperHistoryExpiresWithoutNewMessages )
 {

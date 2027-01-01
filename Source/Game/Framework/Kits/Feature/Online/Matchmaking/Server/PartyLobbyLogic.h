@@ -151,7 +151,7 @@ namespace sw
             PartyLobbyOperation _operation{ PartyLobbyOperation::PartyCreate };
             KickReason          _kickReason{ KickReason::None };
             uint8               _bReady{ SW_FALSE };
-            uint8               _bBlockedByTarget{ SW_FALSE }; ///< PartyInvite 의 받는 계정이 보낸 계정을 막았다. 초대를 쓰지도 알리지도 않고 Ok 로 끝낸다(막음을 드러내지 않는다)
+            uint8               _bInviteBlocked{ SW_FALSE }; ///< PartyInvite 의 두 계정 가운데 하나가 상대를 막았다. 초대를 쓰지도 알리지도 않고 Ok 로 끝낸다(막음을 드러내지 않는다)
         };
 
         PartyLobbyLogic();
@@ -171,7 +171,7 @@ namespace sw
         void shutdown();
         /**
          * @brief 초대가 볼 차단 목록(친구 키트)을 겁니다. 빌려 쓰며 `initialize` 의 저장소에서 읽는다. 목록이나 저장소가 null 이면 차단을 보지 않습니다(친구 키트가 없는 조립).
-         * @details 받는 계정이 보낸 계정을 막았으면 초대 기록과 알림을 만들지 않고 Ok 로 답하며, 받는 계정의 초대 창도 세지 않는다(막힌 사람이 막은 사람의 창을 채우지 못한다).
+         * @details 두 계정 가운데 하나가 상대를 막았으면 초대 기록과 알림을 만들지 않고 Ok 로 답하며, 받는 계정의 초대 창도 세지 않는다(막힌 사람이 막은 사람의 창을 채우지 못한다).
          *          받는 계정이 다른 서버에 있어도 답하도록 저장소에서 읽는다. 읽지 못하면 `kUnavailable` 이다(길드 · 거래 초대와 같다).
          */
         void setBlockList( const IAccountBlockList* pBlockList ) { _pBlockList = pBlockList; }
@@ -181,7 +181,7 @@ namespace sw
         /**
          * @brief 초대를 보냅니다. 보낸 계정 · 받는 계정마다 속도 제한(`PartyLobbySettings::getInviteSentLimit` · `getInviteReceivedLimit`)을 넘으면 `kRateLimited` 입니다. 초대마다 캐시 키와 푸시가 생겨 도배가 된다.
          * @details 한도는 서버 전체 창(`mm/pinvs/<보낸 계정>` · `mm/pinvr/<받는 계정>`, INCR + TTL)에서 센다. 서버를 옮겨 다녀도 한도가 곱해지지 않고, 캐시가 세지 못하면 `kUnavailable` 이다.
-         *          보낸 창 다음에 차단을 본다(`setBlockList`). 받는 계정이 막은 사람의 초대는 받는 창에 세지 않는다.
+         *          보낸 창 다음에 차단을 본다(`setBlockList`). 막힌 초대는 받는 창에 세지 않는다.
          */
         void inviteToParty( AccountID leaderID, AccountID targetID, UnixMilliseconds now, uint64 requestTag );
         void acceptPartyInvite( AccountID accountID, uint64 partyID, uint64 requestTag );
@@ -295,7 +295,7 @@ namespace sw
         void moveAccountToLobby( AccountID accountID, uint64 lobbyID );
         /** @brief 서버 전체 초대 창의 판정이 허용이 아니면 그 사유(`kRateLimited` · `kUnavailable`)로 끝내고 true 입니다. */
         [[nodiscard]] bool finishInviteIfRejected( const Request& request, const SharedWindowDecision& windowReply );
-        /** @brief 받는 계정이 보낸 계정을 막았는지 저장소에서 읽고 다음 단계로 갑니다. 막혔으면 받는 창을 건너뛰고 기록 없이 끝낼 요청으로 갑니다. */
+        /** @brief 두 계정 사이의 차단을 저장소에서 읽고 다음 단계로 갑니다. 막혔으면 받는 창을 건너뛰고 기록 없이 끝낼 요청으로 갑니다. */
         void readInviteBlock( const Request& request );
         /** @brief 받는 계정의 초대 창을 세고, 넘지 않았으면 파티장 인덱스를 읽습니다. */
         void recordReceivedInvite( const Request& request );

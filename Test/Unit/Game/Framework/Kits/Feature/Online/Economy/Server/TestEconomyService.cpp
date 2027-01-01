@@ -10,11 +10,14 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyService.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestEconomyService )
@@ -44,12 +47,32 @@ namespace
         return policy;
     }
 
+    /** @brief 이름 "other"(`kOther`)만 아는 이름 색인입니다. */
+    class OtherNameIndex final : public IAccountNameIndex
+    {
+    public:
+        ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& /*connection*/, string_view displayName, AccountIdentity& outIdentity ) const override
+        {
+            if ( displayName != "other" )
+                return ServiceStoreResult::NotFound;
+            outIdentity._accountID = kOther;
+            return ServiceStoreResult::Ok;
+        }
+        ServiceStoreResult readIdentity( IServiceStoreConnection& /*connection*/, AccountID accountID, AccountIdentity& outIdentity ) const override
+        {
+            outIdentity._accountID = accountID;
+            return ServiceStoreResult::Ok;
+        }
+    };
+
     /** @brief 호스트와 클라이언트 둘까지 실제로 도는 묶음입니다. 영수증 제공자가 없어 한도 안의 지급은 `ReceiptInvalid` 다. 선언 순서가 수명이다(서비스가 망보다 오래 산다). */
     struct EconomyWireFixture
     {
         MetricRegistry          _metricRegistry{};
         CurrencyCatalog         _currencies{};
         OfferCatalog            _offers{};
+        ItemCatalog             _items{};
+        OtherNameIndex          _nameIndex{};
         ServiceScheduler        _scheduler{};
         EconomyService          _service{ _metricRegistry };
         test::OnlineTestFixture _rig{ false };
@@ -64,14 +87,18 @@ namespace
     <Product store="fake" id="com.x.gold5"/>
     <Grant asset="cur.gold" amount="5"/>
   </Offer>
+  <Offer id="hat" giftable="true"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer>
 </OfferCatalog>)",
                                                           "test" ) );
+            SW_EXPECT_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog><Item id="hat"/></ItemCatalog>)", "test" ) );
             _scheduler.initialize( _rig._server._store, 1 );
             EconomyService::Desc settings;
             settings._policy           = makePolicy();
             settings._pScheduler       = &_scheduler;
             settings._pCurrencyCatalog = &_currencies;
             settings._pOfferCatalog    = SharedAssetRefTestAccess::borrow( &_offers );
+            settings._pItemCatalog     = &_items;
+            settings._pNameIndex       = &_nameIndex;
             settings._refundRecovery   = EconomyRefundRecoveryMode::Debt;
             SW_EXPECT_TRUE( _service.initialize( _rig._server._store, settings ) );
             SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
@@ -95,14 +122,30 @@ namespace
 
         void update() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
 
+        /** @brief `kBuyer` 가 이름 @p recipientName 에게 모자를 선물합니다. 지갑이 비어 있어 막히지 않은 선물은 `kInsufficientFunds` 까지 간다. */
+        OnlineResult<EconomyPurchaseReply> giftHat( string_view recipientName )
+        {
+            EconomyGiftRequest request;
+            request._offerID       = "hat";
+            request._recipientName = string( recipientName );
+            return send<EconomyGiftPurchaseMethod, EconomyPurchaseReply>( _buyerClient, request );
+        }
+
         OnlineResult<EconomyRedeemReply> redeem( EconomyClient& client )
         {
             EconomyRedeemRequest request;
             request._storeName = "fake";
             request._payload   = "receipt";
-            OnlineResult<EconomyRedeemReply> result;
-            bool                             bReplied = false;
-            (void)client.call<EconomyRedeemReceiptMethod>( request, OnlineReplyDelegate<EconomyRedeemReply>{ [&result, &bReplied]( const OnlineResult<EconomyRedeemReply>& reply )
+            return send<EconomyRedeemReceiptMethod, EconomyRedeemReply>( client, request );
+        }
+
+        /** @brief 요청 하나를 보내고 답이 올 때까지 돌립니다. */
+        template <typename TMethod, typename TReply, typename TRequest>
+        OnlineResult<TReply> send( EconomyClient& client, const TRequest& request )
+        {
+            OnlineResult<TReply> result;
+            bool                 bReplied = false;
+            (void)client.call<TMethod>( request, OnlineReplyDelegate<TReply>{ [&result, &bReplied]( const OnlineResult<TReply>& reply )
             {
                 result   = reply;
                 bReplied = true;
@@ -129,6 +172,24 @@ SW_TEST_CASE( EconomyServiceTest, RedeemLimitCarriesTheRetryTime )
     SW_EXPECT_TRUE( OnlineError::readRetryAfter( limited._errorDetail.data(), static_cast<int32>( limited._errorDetail.size() ) ) == kRedeemSpan );
 
     SW_EXPECT_EQUAL( OnlineError::kOk, fixture.redeem( fixture._otherClient )._errorCode );
+}
+
+/** @brief [EconomyServiceTest] 서비스에 건 차단 목록(`setBlockList`)이 선물까지 간다. 막힌 상대의 답은 없는 이름의 답과 같고, 막지 않은 상대는 값을 치르는 단계까지 간다 */
+SW_TEST_CASE( EconomyServiceTest, GiftToABlockerAnswersLikeAnUnknownName )
+{
+    test::FakeAccountBlockList blockList; // 서비스보다 오래 산다
+    blockList._listBlocked.push_back( make_pair( kOther, kBuyer ) );
+    EconomyWireFixture fixture;
+    fixture._service.setBlockList( &blockList );
+    const OnlineResult<EconomyPurchaseReply> unknownName = fixture.giftHat( "nobody" );
+    const OnlineResult<EconomyPurchaseReply> blocked     = fixture.giftHat( "other" );
+    SW_EXPECT_EQUAL( OnlineError::kOk, blocked._errorCode );
+    SW_EXPECT_TRUE( blocked._reply._result == EconomyResult::RecipientNotFound );
+    SW_EXPECT_EQUAL( unknownName._errorCode, blocked._errorCode );
+    SW_EXPECT_TRUE( unknownName._reply._result == blocked._reply._result );
+
+    blockList._listBlocked.clear();
+    SW_EXPECT_EQUAL( OnlineError::kInsufficientFunds, fixture.giftHat( "other" )._errorCode );
 }
 
 SW_TEST_FILE_END()

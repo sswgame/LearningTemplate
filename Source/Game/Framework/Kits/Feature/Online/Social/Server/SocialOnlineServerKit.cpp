@@ -39,10 +39,11 @@ namespace sw
             {
             }
 
-            AccountBlockState  getBlockState( AccountID ownerID, AccountID otherID ) const override { return _pService->queryBlockLocal( ownerID, otherID ); }
-            ServiceStoreResult readBlockState( IServiceStoreConnection& connection, AccountID ownerID, AccountID otherID, AccountBlockState& outState ) const override
+        private:
+            AccountBlockState getLocalBlockState( AccountID ownerID, AccountID otherID ) const override { return _pService->queryBlockLocal( ownerID, otherID ); }
+            AccountContact    readStoredContact( IServiceStoreConnection& connection, AccountID fromID, AccountID toID ) const override
             {
-                return SocialLogic::readBlockState( connection, ownerID, otherID, outState );
+                return SocialLogic::readContact( connection, fromID, toID );
             }
 
         private:

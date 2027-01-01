@@ -3,6 +3,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -46,7 +47,20 @@ namespace
         return database.commit( transaction ) == sw::ServiceStoreResult::Ok ? sw::LedgerResult::Ok : sw::LedgerResult::Unavailable;
     }
 
-    void grantGold( sw::MemoryServiceDatabase& database, uint64 accountID, int64 amount )
+    /** @brief `kSender` 가 제 금을 맡겨 `kRecipient` 에게 보내는 우편입니다. */
+    sw::ServiceMailMessage makePlayerMail( sw::string_view idempotencyKey, int64 amount )
+    {
+        sw::ServiceMailMessage message = makeReward( idempotencyKey, amount );
+        message._fundingHolder         = sw::LedgerHolder::makeAccount( kSender );
+        message._instigatorID          = kSender;
+        message._instigatorType        = sw::LedgerInstigatorType::Player;
+        return message;
+    }
+
+    /** @brief `kSender` 가 `kRecipient` 에게 보내는 판정입니다. 받는 쪽의 차단이 @p peerState 입니다. */
+    sw::AccountContact makeContact( sw::AccountBlockState peerState ) { return sw::AccountContact{ kSender, kRecipient, sw::AccountBlockState::NotBlocked, peerState }; }
+
+    void grantGold(sw::MemoryServiceDatabase& database, uint64 accountID, int64 amount )
     {
         sw::test::LedgerTestUtil::grant( database, sw::test::OpenLedgerPolicy::get(), accountID, "gold", amount, "test/grant" );
     }
@@ -153,29 +167,62 @@ SW_TEST_CASE( ServiceMailTest, PlayerAttachmentsGoToEscrow )
     sw::MemoryServiceDatabase database;
     grantGold( database, kSender, 30 );
 
-    sw::ServiceMailMessage gift = makeReward( "gift.1", 20 );
-    gift._fundingHolder         = sw::LedgerHolder::makeAccount( kSender );
-    gift._instigatorType        = sw::LedgerInstigatorType::Player;
+    sw::ServiceMailMessage gift = makePlayerMail( "gift.1", 20 );
     gift._expiryAction          = sw::ServiceMailExpiryAction::ReturnToSender;
-    sw::string mailKey;
-    bool       bReplayed = false;
-    SW_REQUIRE_TRUE( send( database, gift, mailKey, bReplayed ) == sw::LedgerResult::Ok );
+    sw::string             mailKey;
+    bool                   bReplayed = false;
+    sw::ServiceTransaction sending;
+    SW_REQUIRE_TRUE( sw::ServiceMailStore::stagePlayerSend( database, makeContact( sw::AccountBlockState::NotBlocked ), gift, sending, mailKey, bReplayed ) == sw::LedgerResult::Ok );
+    SW_REQUIRE_TRUE( database.commit( sending ) == sw::ServiceStoreResult::Ok );
 
     SW_EXPECT_EQUAL( int64( 10 ), sw::test::LedgerTestUtil::readAccountBalance( database, kSender, "gold" ) );
     sw::LedgerBalance balance;
     SW_REQUIRE_TRUE( sw::LedgerStore::readBalance( database, sw::ServiceMailStore::makeEscrowHolder( mailKey ), *sw::LedgerAssetID::tryParse( "gold" ), balance ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int64( 20 ), balance._amount );
 
-    sw::ServiceMailMessage tooMuch = makeReward( "gift.2", 20 );
-    tooMuch._fundingHolder         = sw::LedgerHolder::makeAccount( kSender );
-    tooMuch._instigatorType        = sw::LedgerInstigatorType::Player;
     sw::ServiceTransaction transaction;
-    SW_EXPECT_TRUE( sw::ServiceMailStore::stageSend( database, tooMuch, transaction, mailKey, bReplayed ) == sw::LedgerResult::InsufficientFunds );
+    SW_EXPECT_TRUE( sw::ServiceMailStore::stagePlayerSend( database, makeContact( sw::AccountBlockState::NotBlocked ), makePlayerMail( "gift.2", 20 ), transaction, mailKey, bReplayed ) ==
+                    sw::LedgerResult::InsufficientFunds );
     SW_EXPECT_TRUE( transaction.isEmpty() );
 
     sw::LedgerAuditReport report;
     SW_REQUIRE_TRUE( sw::LedgerAuditReport::computeReport( database, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( report.isBalanced() );
+}
+
+/**
+ * @brief [ServiceMailTest] 플레이어가 보낸 우편은 두 계정의 허용 판정이 있어야 나간다. 판정 없는 길(`stageSend`) · 막힘 · 모름 · 다른 계정의 판정은 Invalid 이고 아무것도 붙이지 않는다
+ * @details 결함: 상점 선물이 차단을 보지 않고 우편을 보냈다. 새 기능이 확인을 빠뜨리면 여기서 막힌다.
+ */
+SW_TEST_CASE( ServiceMailTest, PlayerMailNeedsAnAllowedContact )
+{
+    SW_EXPECT_LOG( "ServiceMailStore.PlayerMailNeedsContact" );
+    SW_EXPECT_LOG( "ServiceMailStore.PlayerMailContactMismatch" );
+    sw::MemoryServiceDatabase database;
+    grantGold( database, kSender, 30 );
+    const sw::ServiceMailMessage mail = makePlayerMail( "gift.1", 20 );
+    sw::ServiceTransaction       transaction;
+    sw::string                   mailKey;
+    bool                         bReplayed = false;
+    SW_EXPECT_TRUE( sw::ServiceMailStore::stageSend( database, mail, transaction, mailKey, bReplayed ) == sw::LedgerResult::Invalid );
+    sw::ServiceMailMessage shopGift = makeReward( "gift.2", 20 ); // 상점 선물처럼 첨부를 발행하는 우편도 플레이어가 보냈으면 같다
+    shopGift._instigatorID          = kSender;
+    shopGift._instigatorType        = sw::LedgerInstigatorType::Player;
+    SW_EXPECT_TRUE( sw::ServiceMailStore::stageSend( database, shopGift,transaction, mailKey, bReplayed ) == sw::LedgerResult::Invalid );
+
+    const sw::AccountContact arrListRefused[] = {
+        sw::AccountContact{}, // 채우지 않은 판정
+        makeContact( sw::AccountBlockState::Blocked ),
+        makeContact( sw::AccountBlockState::Unknown ),
+        sw::AccountContact{ kSender, kRecipient + 1, sw::AccountBlockState::NotBlocked, sw::AccountBlockState::NotBlocked },
+        sw::AccountContact{ kRecipient, kSender, sw::AccountBlockState::NotBlocked, sw::AccountBlockState::NotBlocked },
+    };
+    for ( const sw::AccountContact& contact : arrListRefused )
+    {
+        SW_EXPECT_TRUE( sw::ServiceMailStore::stagePlayerSend( database, contact, mail, transaction, mailKey, bReplayed ) == sw::LedgerResult::Invalid );
+    }
+    SW_EXPECT_TRUE( transaction.isEmpty() );
+    SW_EXPECT_TRUE( sw::ServiceMailStore::stagePlayerSend( database, makeContact( sw::AccountBlockState::NotBlocked ), mail, transaction, mailKey, bReplayed ) == sw::LedgerResult::Ok );
 }
 
 /**

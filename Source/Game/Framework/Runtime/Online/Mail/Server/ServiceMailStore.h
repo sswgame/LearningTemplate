@@ -9,7 +9,8 @@
  *          지워도 다른 곳의 합 · 멱등이 깨지지 않는다: 원장 분개 키(`mail.send` · `mail.claim` · `mail.expire`)는 우편 키에서 나오고, 업적 · 시즌 보상은 자기 레코드가 한 번만 보내기를 막는다.
  *          `mail_expiry` 의 키는 `<만료 16 진>/<우편 키>` 이고 값은 없다.
  *          `mail_notice` 의 키는 `<도착 시각 16 진>/<우편 키>` 이고 값은 제목 키다. 새 우편 알림을 보낼 차례이며, 우편함 키트가 도착 시각이 지난 것을 가져가며 지운다(`claimNotifications`).
- *          우편을 넣는 모든 경로가 이 함수 하나를 지나므로 알림을 빠뜨리는 경로가 없다. 우편 하나는 쓰기 네 개(우편, 보낸 기록, 만료, 알림)이다.
+ *          우편을 넣는 모든 경로가 한 몸통(`stageMail`)을 지나므로 알림을 빠뜨리는 경로가 없다. 우편 하나는 쓰기 네 개(우편, 보낸 기록, 만료, 알림)이다.
+ *          입구는 둘이다. 서버가 보내는 우편은 `stageSend`, 플레이어가 보내는 우편은 차단 판정(`AccountContact`)을 받는 `stagePlayerSend` 다.
  *          우편 키는 시각이 앞이라서 받는 계정의 우편은 키 순서가 만든 순서와 같다.
  *          저장소 스레드의 동기 함수이다. 읽기, 수령, 만료 처리는 우편함 키트(Game_Mailbox)가 한다.
  *          거래 실패 반환, GM 지급, 보상이 자기 레코드와 한 트랜잭션에서 우편을 만들어야 하므로 키트가 아니라 기반에 둔다. 키트끼리는 include 하지 못한다.
@@ -33,6 +34,7 @@ namespace sw
 {
     struct ServiceTTLRule;
 
+    class AccountContact;
     template <typename TRecord>
     class ServiceRecordTable;
 
@@ -151,12 +153,19 @@ namespace sw
         static UnixMilliseconds getArrivalTime( const ServiceMailMessage& message ) { return message._available.count() > 0 ? message._available : message._created; }
         /**
          * @brief 우편 하나를 @p inoutTransaction 에 붙입니다. 우편, 보낸 기록, TTL 색인(만료가 있을 때), 재원에서 우편으로 가는 맡김 이동(재원이 발행이 아닐 때)을 붙입니다.
-         * @details @p listFeePosting 은 맡김 이동과 같은 분개에 싣는 요금 다리(소포 요금 → 소각)다. 나눠 옮기면 같은 잔액 레코드를 한 트랜잭션에서 두 번 쓰게 된다. 맡김 이동이 없으면 Invalid 다.
+         * @details 운영 · 보상 · 거래 반환처럼 서버가 보내는 우편이다. 플레이어가 보낸 우편(보낸 주체가 `Player` 이거나 재원이 계정이다)은 오류 로그와 `Invalid` 로 거절한다 — `stagePlayerSend` 로 보낸다.
          * @return `Ok` 이면 성공이며, 같은 멱등 키의 우편이 이미 있으면 붙이지 않고 @p outbReplayed 를 켠다.
          *         `Invalid` 는 규칙이나 쓰기 상한을 어겼다는 뜻이고, `InsufficientFunds` 는 재원이 모자란다는 뜻이다. 저장소를 못 읽으면 `Unavailable` 이다.
          */
         [[nodiscard]] static LedgerResult stageSend( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction,
-                                                     string& outMailKey, bool& outbReplayed, const vector<LedgerPosting>& listFeePosting = {} );
+                                                     string& outMailKey, bool& outbReplayed );
+        /**
+         * @brief 플레이어가 다른 계정에 보내는 우편(선물 · 소포)을 `stageSend` 처럼 붙입니다. 차단 판정 @p contact 를 받아야만 보낼 수 있다.
+         * @details @p contact 가 허용이 아니거나 우편의 보낸 주체 · 받는 계정과 다르면 오류 로그와 `Invalid` 다. 막힘 · 모름의 답은 부르는 쪽이 그 전에 정한다(`IAccountBlockList` 의 답 규칙).
+         *          @p listFeePosting 은 맡김 이동과 같은 분개에 싣는 요금 다리(소포 요금 → 소각)다. 나눠 옮기면 같은 잔액 레코드를 한 트랜잭션에서 두 번 쓰게 된다. 맡김 이동이 없으면 Invalid 다.
+         */
+        [[nodiscard]] static LedgerResult stagePlayerSend( IServiceStoreConnection& connection, const AccountContact& contact, const ServiceMailMessage& message,
+                                                           ServiceTransaction& inoutTransaction, string& outMailKey, bool& outbReplayed, const vector<LedgerPosting>& listFeePosting = {} );
 
         /** @brief 계정 @p accountID 앞 멱등 키의 보낸 기록을 읽습니다. 있으면 Ok, 없으면 NotFound 입니다. */
         [[nodiscard]] static ServiceStoreResult readSent( IServiceStoreConnection& connection, uint64 accountID, string_view idempotencyKey, string& outMailKey );
@@ -194,6 +203,10 @@ namespace sw
                                                   const LedgerHolder& fundingHolder );
 
     private:
+        /** @brief `stageSend` · `stagePlayerSend` 의 몸통입니다. 누가 보내도 되는지는 두 입구가 먼저 본다. */
+        [[nodiscard]] static LedgerResult stageMail( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction,
+                                                     string& outMailKey, bool& outbReplayed, const vector<LedgerPosting>& listFeePosting );
+
         static const ServiceIndexTable& getSentExpiryTable(); ///< "mail_sent_expiry" — 보낸 기록의 TTL 색인(`<만든 시각>/<보낸 키>`)
         /** @brief 재원에 맞는 기본 만료 처리를 반환합니다. 계정이 낸 첨부(플레이어 우편)는 반환하고, 그 밖(운영, 보상, 거래 반환)은 버립니다. */
         FUNCTION( TestCallable )

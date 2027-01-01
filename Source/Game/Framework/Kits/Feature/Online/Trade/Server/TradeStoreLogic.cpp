@@ -234,19 +234,11 @@ namespace sw
             }
             // 차단은 친구 신청과 같은 규칙이다. 상대가 나를 막았으면 막음을 드러내지 않고 PeerOffline 으로 답한다(신청 알림이 상대에게 가지 않는다).
             // 막지 않은 사람이 볼 수 있는 답(AlreadyTrading · PeerBusy)을 모두 지난 뒤에 봐야 답으로 막음을 알아내지 못한다.
-            if ( pBlockList != nullptr )
-            {
-                AccountBlockState selfBlock  = AccountBlockState::Unknown;
-                AccountBlockState peerBlock  = AccountBlockState::Unknown;
-                const bool        bBlockRead = pBlockList->readBlockState( attempt, fromID, toID, selfBlock ) == ServiceStoreResult::Ok &&
-                                               pBlockList->readBlockState( attempt, toID, fromID, peerBlock ) == ServiceStoreResult::Ok;
-                if ( bBlockRead == false )
-                    return TradeServiceResult::fail( OnlineError::kUnavailable );
-                if ( selfBlock == AccountBlockState::Blocked )
-                    return TradeResult::YouBlocked;
-                if ( peerBlock == AccountBlockState::Blocked )
-                    return TradeResult::PeerOffline;
-            }
+            const AccountContact contact = IAccountBlockList::readContact( attempt, pBlockList, fromID, toID );
+            if ( contact.isUnknown() )
+                return TradeServiceResult::fail( OnlineError::kUnavailable );
+            if ( contact.isAllowed() == false )
+                return contact.getState() == AccountContactState::BlockedBySelf ? TradeResult::YouBlocked : TradeResult::PeerOffline;
             TradeSnapshot trade;
             trade._tradeID               = tradeID;
             trade._created               = now;

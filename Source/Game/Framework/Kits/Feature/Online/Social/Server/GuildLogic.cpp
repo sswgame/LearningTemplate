@@ -962,13 +962,10 @@ namespace sw
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 // 차단은 친구 신청과 같은 규칙이다(SocialCounts::decide). 내가 막은 상대는 YouBlocked, 나를 막은 상대에게는 쓰지도 알리지도 않고 성공처럼 답한다(막음을 드러내지 않는다).
                 // 두 줄 모두 시도 연결로 읽어 커밋 조건이 된다.
-                AccountBlockState selfBlock   = AccountBlockState::Unknown;
-                AccountBlockState targetBlock = AccountBlockState::Unknown;
-                const bool        bBlockRead  = SocialLogic::readBlockState( connection, _request._accountID, targetID, selfBlock ) == ServiceStoreResult::Ok &&
-                                                SocialLogic::readBlockState( connection, targetID, _request._accountID, targetBlock ) == ServiceStoreResult::Ok;
-                if ( bBlockRead == false )
+                const AccountContactState contact = SocialLogic::readContact( connection, _request._accountID, targetID ).getState();
+                if ( contact == AccountContactState::Unknown )
                     return ServiceStoreResult::Unavailable;
-                if ( selfBlock == AccountBlockState::Blocked )
+                if ( contact == AccountContactState::BlockedBySelf )
                     return fail( SocialResult::YouBlocked );
                 uint64                   targetGuildID = 0;
                 ServiceRecord            targetRecord;
@@ -977,7 +974,7 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 if ( targetRead == ServiceStoreResult::Ok )
                     return fail( SocialResult::AlreadyInGuild );
-                if ( targetBlock == AccountBlockState::Blocked )
+                if ( contact == AccountContactState::BlockedByPeer )
                     return ServiceStoreResult::Ok; // 막지 않은 사람이 볼 수 있는 답(AlreadyInGuild)을 모두 지난 뒤라야 답으로 막음을 알아내지 못한다
                 ServiceTransaction     transaction;
                 const GuildInviteKey   inviteKey{ targetID, guildID };

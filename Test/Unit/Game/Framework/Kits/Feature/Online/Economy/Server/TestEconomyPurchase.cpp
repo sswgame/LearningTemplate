@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
@@ -156,7 +157,7 @@ namespace
         return EconomyStoreLogic::refundPurchase( fixture.database, fixture.currencies, fixture.shop, input, reply );
     }
 
-    EconomyServiceResult gift( ShopFixture& fixture, string_view offerID, uint64 recipientID, uint64 idempotencyLow )
+    EconomyServiceResult gift( ShopFixture& fixture, string_view offerID, uint64 recipientID, uint64 idempotencyLow, const IAccountBlockList* pBlockList = nullptr )
     {
         EconomyStoreLogic::GiftInput input;
         input._offerID     = string( offerID );
@@ -164,6 +165,7 @@ namespace
         input._accountID   = kBuyer;
         input._recipientID = recipientID;
         input._now         = kNow;
+        input._pBlockList  = pBlockList;
         EconomyPurchaseReply reply;
         return EconomyStoreLogic::giftPurchase( fixture.database, fixture.currencies, fixture.shop, input, reply );
     }
@@ -901,6 +903,36 @@ SW_TEST_CASE( EconomyPurchaseTest, GiftPaysOnceAndRefusesBadRecipients )
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 0 ) );
     const uint64 hashSent = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( gift( fixture, "hat", kOtherAccount, 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashSent );
+}
+
+/**
+ * @brief [EconomyPurchaseTest] 선물은 어느 쪽이 막았든 없는 이름과 같은 답이고 값도 우편도 움직이지 않는다. 차단을 읽지 못하면 kUnavailable 이고, 이미 보낸 선물의 재시도는 그 뒤에 막아도 Ok 다
+ * @details 결함: 선물이 차단을 보지 않아 막힌 사람이 막은 사람의 우편함에 계속 우편을 넣을 수 있었다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, GiftHonorsTheBlockListWithoutRevealingIt )
+{
+    ShopFixture                fixture;
+    test::FakeAccountBlockList blockList;
+    const uint64               hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
+    for ( const pair<AccountID, AccountID>& blocked : { make_pair( AccountID{ kOtherAccount }, AccountID{ kBuyer } ), make_pair( AccountID{ kBuyer }, AccountID{ kOtherAccount } ) } )
+    {
+        blockList._listBlocked = { blocked };
+        SW_EXPECT_TRUE( gift( fixture, "hat", kOtherAccount, 1, &blockList ) == EconomyResult::RecipientNotFound );
+    }
+    // 상품 판정이 먼저라 팔지 않는 상품으로 물어도 막힌 상대와 없는 이름의 답이 갈리지 않는다
+    SW_EXPECT_TRUE( gift( fixture, "kept", kOtherAccount, 1, &blockList ) == EconomyResult::NotGiftable );
+    SW_EXPECT_TRUE( gift( fixture, "kept", 0, 1, &blockList ) == EconomyResult::NotGiftable );
+    blockList._listBlocked.clear();
+    blockList._bReadFails = true;
+    SW_EXPECT_TRUE( gift( fixture, "hat", kOtherAccount, 1, &blockList ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashBefore );
+
+    blockList._bReadFails = false;
+    SW_REQUIRE_TRUE( gift( fixture, "hat", kOtherAccount, 1, &blockList ) == EconomyResult::Ok );
+    const uint64 hashSent = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
+    blockList._listBlocked.push_back( make_pair( AccountID{ kOtherAccount }, AccountID{ kBuyer } ) );
+    SW_EXPECT_TRUE( gift( fixture, "hat", kOtherAccount, 1, &blockList ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashSent );
 }
 

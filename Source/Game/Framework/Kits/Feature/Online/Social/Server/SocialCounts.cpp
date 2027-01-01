@@ -55,9 +55,10 @@ namespace sw
             static SocialLinkDecision decideRequest( const SocialLinkSettings& policy, SocialLinkState selfState, SocialLinkState otherState, const SocialCounts& selfCounts,
                                                      const SocialCounts& otherCounts )
             {
-                if ( selfState == SocialLinkState::Blocked )
+                const AccountContactState contact = AccountContact::decide( SocialCounts::toBlockState( selfState ), SocialCounts::toBlockState( otherState ) );
+                if ( contact == AccountContactState::BlockedBySelf )
                     return makeResult( SocialResult::YouBlocked );
-                if ( otherState == SocialLinkState::Blocked )
+                if ( contact == AccountContactState::BlockedByPeer )
                     return makeResult( SocialResult::Ok ); // 나를 막은 사람이다. 아무것도 하지 않고 성공한 것처럼 처리한다
                 if ( selfState == SocialLinkState::Friend )
                     return makeResult( SocialResult::AlreadyFriend );

@@ -392,6 +392,25 @@ SW_TEST_CASE( PartyLobbyLogicTest, BlockedSenderDoesNotFillTheRecipientWindow )
     SW_EXPECT_TRUE( fixture.invite( kBob, kStranger ).hasError( OnlineError::kRateLimited ) );
 }
 
+/** @brief [PartyLobbyLogicTest] 내가 막은 상대를 초대해도 초대 기록 · 알림이 없다. 차단을 풀면 같은 초대가 간다 */
+SW_TEST_CASE( PartyLobbyLogicTest, InviteToAnAccountIBlockedIsNotSent )
+{
+    PartyFixture               fixture;
+    test::FakeAccountBlockList blockList;
+    blockList._listBlocked.push_back( { kAlice, kDave } ); // 앨리스가 데이브를 막았다
+    fixture._service.setBlockList( &blockList );
+    const uint64 partyID = fixture.makeParty( kAlice );
+    (void)fixture.takeNotifications();
+
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kDave ) == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.takeNotifications().empty() );
+    SW_EXPECT_TRUE( fixture.accept( kDave, partyID ) == MatchmakingResult::InviteMissing );
+
+    blockList._listBlocked.clear();
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kDave ) == MatchmakingResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.takeNotifications().size() );
+}
+
 /** @brief [PartyLobbyLogicTest] 차단을 읽지 못하면 초대를 kUnavailable 로 거절한다 — 막음을 없는 것으로 읽지 않는다. 다시 읽히면 같은 초대가 Ok 다 */
 SW_TEST_CASE( PartyLobbyLogicTest, InviteIsRefusedWhenTheBlockListCannotBeRead )
 {
