@@ -2,6 +2,20 @@
 
 C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(번호별 정본은 `Scripts/lint/rules/cpp_statements.py`). 그 밖의 린트 · 컴파일 강제는 "강제" 로 표시한다. 틱 · 게임플레이는 [Gameplay](Gameplay.md), 이름은 [NamingCpp](NamingCpp.md), 테스트는 [Testing](Testing.md).
 
+**늘 읽는 절은 앞의 넷**(설계 · C++ style · Errors · Helpers)**이고 `## Constants` 앞에서 끝난다.** 나머지는 그 일을 할 때 `## ` 제목을 Grep 해 그 절만 연다.
+
+| 이럴 때 | 절 |
+| --- | --- |
+| 상수 · 조절 값 · 단위 · 판(버전)을 적는다 | Constants |
+| include · 층 · 모듈 의존 / 잠금 · 서비스 찾기 · 메모리 태그 | Includes and layers |
+| 개발 명령 · 감시 값 · `#if` · Shipping 차이 | 개발 기능의 자리 · Build configuration switches |
+| 로그 · 시간 · 난수 · 파일 · 프로세스 · 정렬 · 컨테이너처럼 이미 있는 장치 | Existing facilities(새로 짜기 전에 본다) |
+| `REFLECT` · `PROPERTY` · `ENUM` · 저장 · 복제 | Reflection |
+| 병렬 · 비동기 · 스레드 · GPU 자원 | Parallel and async · Thread and GPU resource ownership |
+| DLL 밖으로 내보낸다 | DLL 내보내기 매크로 |
+| 합치기 · 나누기 · 최적화를 정한다 | 리팩토링 · 성능 판단 |
+| 같은 결함이 되풀이된다 | Recurring defect shapes |
+
 ## 설계
 
 - `Component` · `SceneComponent` 의 가상 함수에는 장르 · 기믹 · 키트 전용 개념(전투 · 장비 · 생존 · 카드 등)을 넣지 않는다(이름 · 인자 · 반환 형식 모두). 수명 · 틱 · 로드 · 트랜스폼처럼 장르와 무관한 계약만 두고, 장르 동작은 인터페이스 포트(`PROPERTY( Interface = I )`) · 이벤트 구독(`GameObjectEvents`) · 그 기능의 컴포넌트에 둔다(사용자 결정).
@@ -27,12 +41,6 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
   - 남기는 것이라도 같은 일을 하는 구현이 둘이면 하나로 합친다(사용자 결정).
   - 키트의 규칙 코드(`WesternHorse` · `LawState` 류)는 지우지 않고 게임 모드 · 콘텐츠 · 허브 월드 미니게임에 이어 운영 호출처를 만든다(지우면 다시 짜야 하고, 키트는 허브 미니게임으로 시험한다. 사용자 결정). 이어 만든 접근자 · 래퍼에는 이 항목이 그대로 적용된다.
 - bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(옛 호출이 컴파일 오류가 된다). `= delete` 는 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께.
-- 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(`Subscription::Target` · 등록 목록 · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(DevTools — 등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 Dev 기능 DLL(매니페스트 종류 DevFeature — GameFrameworkDev · `DevFeature_*`)은 핫 리로드한다. Dev 기능 DLL 은 형식을 내보내지 않고 다른 모듈이 링크 · 의존하지 않는다(리로드가 그 모듈까지 내린다). 남이 부르는 개발 코드는 DevTools 의 `Interface/` 에 두거나 런타임 창구에 정적 등록한다(`IScheduleDebugText`). Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
-- 개발 도구만 쓰는 감시 값과 개발 명령은 런타임 형식이 아니라 Dev 쪽 짝 클래스(`DevEntryExtension`, 언리얼 `UCheatManagerExtension`)에 적는다(사용자 결정 2026-12-30). 게임 · 서버도 부르는 함수는 런타임 형식의 `FUNCTION( Watch = "…" )` · `FUNCTION( DevCommand = "…" )` 그대로 둔다. 실행 중 그 자리에서 일해야 하는 개발 기능은, 프레임에 패스 · 서브시스템 단위로만 불리면 런타임의 구조체 하나(`DevCallTable`)에 기존 `Subscription::Target<T, Subscription::Capacity::Single>` 를 한 줄씩 두고 Dev 가 구현을 건다(`DevCallRegistration<&DevCallTable::_…>::AutoRegister`). 부르는 곳은 `SW_DEV_CALL( 자리, 함수( 인자 ) )` 다 — 배포에서는 문장이 사라지고, 등록이 없으면 인자도 계산하지 않는다(널 검사는 매크로에만). `SW_DEV_CALL` 은 반환값을 받지 않는다. Dev 가 런타임 동작을 바꿔야 하면 런타임이 기본값을 넣은 지역 변수를 out 인자로 넘긴다(앞뒤를 견주면 시작 · 끝 두 번 부르고 앞 값은 Dev 가 든다). 불변식 검사의 등록은 `#if defined( SW_DO_CHECKS )` 안에 둔다(벤치 구성에서 검사가 되살아나지 않는다). 객체에는 멤버를 늘리지 않는다(사용자 결정 2026-12-30). 원소 · 잠금마다 도는 검사는 컴파일에서 빠지는 매크로로 남긴다.
-  - 필드 하나를 돌려주는 감시 값은 getter 없이 그 필드에 `PROPERTY( Watch = "…" )`(수 · bool, 저장하지 않는 칸은 `NoSave, ReadOnly` 와 함께). 도구가 private 멤버의 값만 읽으면 `PrivateField`, `PropertyInfo`(메타데이터 · 글 변환)가 필요하면 `TypeInfo::requireCodeProperty` 를 쓴다.
-  - 짝 클래스는 대상 형식마다 `Dev/Features/<키트>/<X>DevEntries.cpp` 하나이고(헤더 · 등록 줄 없음) 대상의 헤더를 include 한다. 상태를 바꾸는 개발 명령은 `PrivateField::edit` 를 쓴다. 필드에 단 `PROPERTY( Watch )` 는 런타임 형식에 둔다(짝 객체는 부를 때마다 새로 만든다).
-  - 런타임 형식에 남은 항목은 Dev 가 형식 이름으로 찾아 부르고 그 헤더를 include 하지 않는다(`ReflectedDevEntrySubsystem`). 서브시스템은 `kSubsystemName` 이 형식 이름과 같아야 하고(리플렉션 파서가 본다), 반사 호출은 기반을 `void*` 로 넘기므로 기반은 하나다(`SubsystemCollection::add` · `GameObject::addComponent` 가 멈춘다).
-  - Dev 파일에 남는 것: 벽시계 감시 값, 호스트 프레임마다 바뀌는 감시 값(`HostFrame`, 반사 감시 값의 원천은 `Simulation` 하나), 여러 단계를 잇는 명령, HUD 그리기.
 
 ## C++ style
 
@@ -67,33 +75,6 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 구독은 `RegistrationList::subscribe` · `Subscription::Target<T>` · `MulticastDelegate`. id 를 다시 주소로 바꾸지 않는다. 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙이고(`cpp-style` 강제) 꺾쇠 안에 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭을 쓴다.
 - 이어 갈 수 없으면 `FatalFormat::reportFatalError( "...%#", value )`(로그 층 아래는 `SW_LOW_LEVEL_FATAL`). `std::abort()` 금지.
 - 그래픽스 장치 결과는 버리지 않는다: `VulkanRHIUtil::isVkSuccess` · `requireVk`, `D3DInfoQueueUtil::isHrSuccess` · `requireHr`, 주석을 붙인 `FAILED()`(SDK 형식은 `[[nodiscard]]` 를 못 붙이므로 검토가 지킨다).
-
-## Constants
-
-한 의미는 한 곳에만 둔다. 이름 없는 리터럴은 린트 `magic-literals` 가 막는다(기준선 없이 0 을 지킨다 — 사용자 결정 2026-12-28).
-
-| 쓰는 곳 | 둘 곳 |
-| --- | --- |
-| `.cpp` 하나 | 그 파일의 TU 전용 자리(꼴은 [Internal 규칙](#internal-규칙) 하나가 정한다): 도우미가 상수뿐이면 익명 네임스페이스의 `constexpr`, `XxxInternal` 구조체가 있으면 그 `static constexpr`. 쓰는 클래스가 그 `.cpp` 에 선언돼 있으면 그 클래스의 private `static constexpr` |
-| 모듈 하나 | 주인 형식(`MeshAssetFormat::kExtension`) 또는 형식 헤더의 모듈 네임스페이스. 폴더별 `*Constants.h` 는 두지 않는다 |
-| 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.h`. 쪽마다 사본을 두면 결함 |
-
-- 한 곳씩: 수학 상수 `MathUtil`, 중력 `PhysicsSubsystem::getConfiguredGravity`, 씨앗 섞기 `RandomMix`, FourCC `ByteOrderCodec::makeFourCC`, 단위 `constant::time::` · `constant::memory::`(`1e9` · `1024 * 1024` 금지), 버퍼 크기 `constant::buffer::kMax*` · `constant::file::kMaxPathSize`. 해시는 `Core/Hash/Hash.h`: `Hash::compute`(값 하나 · 씨앗 없음, `TextCase` 필수), 필드를 잇는 유일한 길 `Hasher`(글 필드는 길이를 더한다), `FNV1a32` 는 32 비트 이름 해시에만, `CRC32` 는 형식이 CRC 를 요구할 때만, 프로세스 안 컨테이너 · 캐시 키는 `HashAlgorithm::Local` 이고 저장하지 않는다(`DefaultHash` 가 이를 부른다).
-- **상수만 담은 형식은 만들지 않는다**(사용자 결정 2026-12-30): 값은 그 값을 쓰는 형식의 `static constexpr`(그 `.cpp` 에서만 쓰면 위 표의 TU 자리)이고, 값 하나를 고르려는 태그 형식 대신 템플릿 값 인자를 받는다. 남는 것은 주인 없이 여럿이 읽는 상수 묶음(`constant::` 분류 · 키트의 상한 표), 특수화 · traits, 리플렉션 · `AssetRef` 가 요구하는 형식뿐이다.
-- **Sentinels**: "없음" 은 [Errors](#errors) 를 따른다. 저장 · 전송되는 "없음" 은 `constant::InvalidIndex::k*` 나 거기서 딴 도메인 이름. "무제한 / 기본" 은 이름 있는 상수와 주인 형식의 판정 함수.
-- 다른 상수의 별칭을 만들지 않는다. 지역 이름은 뜻을 더할 때만.
-- 상수 하나를 들려고 형식을 만들지 않는다. 그 값과 관련된 형식의 `static constexpr` 로 둔다(사용자 결정 2026-12-30).
-- 허용 오차는 `MathUtil` 단계에서 고른다: `kEpsilon`(1e-6) · `kLooseEpsilon`(1e-4) · `kCoarseEpsilon`(1e-3). 단계 밖 값에만 지역 허용 오차.
-- **조절 값은 데이터다**: `PROPERTY` 의 선언 자리 기본 멤버 초기값(`float32 _speed{ 3.5f };`)이나 키트의 설정 · 카탈로그에 둔다. 성능 문턱은 쓰는 곳 옆의 이름 있는 상수(리빌드 없이 바꿔야 하면 `gv_*`). 에셋 경로는 데이터, 형식 · 프로토콜 · 수학 표는 코드.
-- 필수 값이 없으면 오류로 멈춘다. 폴백(`*OrDefault`, `fallback` 인자, 버린 읽기 결과) 금지.
-- 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식은 주인 형식에 선언과 `kExtension` 을 하나씩 둔다. 게임이 남기는 바이트(세이브 · 상태 · 리플레이 · 세션 스냅샷 · 저장소 레코드)는 `static constexpr StateFormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)이고 판은 올리기 단계 배열의 길이다(숫자 판은 컴파일 오류, `StateIO` 는 이 형식만 받는다). 다시 만드는 바이트(쿠킹 에셋 · 캐시 · 도구 상태)는 `FormatDesc` 이고 숫자를 올린다. 머리 쓰기 · 검사 · 거절은 `FormatDesc` 가 맡고, 손으로 짠 매직 · 버전 비교는 금지.
-- 판의 첫 값은 0 이다. 배포 전에는 옛 판을 읽는 이전 경로(판 분기 · 올리기 단계 · `FormatUpgradeStep::makeTypePatch` · `FormatUpgradeStep::makeAssetXML`)를 두지 않고 옛 파일은 오류로 멈춘다. 판은 정하는 방식으로 가른다.
-  - 게임이 남기는 형식(`StateFormatDesc`)과 리플렉션 타입의 판(`REFLECT( Version )`)은 배포 전 0 이고 바이트가 바뀌어도 올리지 않는다(보관하는 옛 파일이 없다). 0 이 아닌 값은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만(사용자 결정).
-  - 다시 만들 수 있는 파생 데이터의 판은 바이트나 읽는 뜻이 바뀌면 올리고 저장소 데이터를 같은 커밋에서 다시 쓴다: 쿠킹본 · 캐시 · 도구 상태의 `FormatDesc{ "XXXX", n }`, 값 인코딩 `kCurrentBinaryWireVersion`, 저작 XML `AssetTypeDesc::_formatVersion`, `kBakeVersion` · `kImporterVersion` · `SW_GBUFFER_LAYOUT_VERSION` · 스탬프 머리 글 숫자. 옛 바이트를 거절하고 쿠킹 지문(`CookReflectionDigest` 가 와이어 · XML · 쿠킹본 판을 접는다)을 바꾸는 무효화 키다.
-- 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
-- **린트 `magic-literals`**: 기준선이 없다 — 일반 코드의 이름 없는 리터럴은 하나도 통과하지 못한다. 이름을 붙이거나 데이터로 옮긴다. 잘못 세는 꼴은 규칙의 판정을 고치고 `--self-check` 사례를 더한다.
-- 프로세스 종료 코드는 `Config/Build/ProcessExitCodes.json` 한 곳 + 생성기.
-- 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration`. 매 프레임 시간은 `GameSeconds` · `RealSeconds` · `StepSeconds`(`Core/Time/TimeSeconds.h`). 리플렉션 `Duration` 칸(값 · 컨테이너 원소)은 `PROPERTY( Units = ns | us | ms | s | min | h )` 로 데이터 · 인스펙터의 수가 무슨 단위인지 적는다(없으면 파서 오류, 언리얼 `ForceUnits`). 칸 이름 · 데이터 키에는 단위 낱말(`Seconds` · `Ms` …)을 붙이지 않는다(파서 오류 `ERRORPROPERTYDurationNameUnit`). 같은 클래스의 다른 칸과 겹치면 뜻으로 가른다(`_holdTime` · `_attackCooldownDuration`).
 
 ## Errors
 
@@ -133,6 +114,33 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 파일마다 `namespace sw` 블록 하나(사용자 결정, `cpp-style` 규칙 32): 클래스 여럿을 한 블록에 두고 구역을 나누려고 다시 열지 않는다(`sw::editor` 같은 이름의 블록, 안쪽 `namespace internal` 도 한 번). `#if` 갈래는 블록 안에 두고, include · 전역 매크로 · `std` 특수화 · 앞 선언만 든 블록은 순서를 바꿔 합친다. 못 합치는 자리는 같은 `.cpp` 의 생성 코드(`.gen.inl`) 특수화를 뒤 블록이 쓰는 곳뿐이고 예외 `_splitNamespace` 에 까닭을 적는다. 순서를 바꾸지 않아도 되는 틈은 `py -3 -m Scripts merge-namespaces` 가 합친다.
 - `.cpp` 마다 비어 있지 않은 익명 네임스페이스 하나에 TU 지역 항목을 모두 두고(`#if` 갈래가 갈리면 갈래마다 하나) 자유 `static` 함수는 쓰지 않는다. `cpp-style` 규칙 3 이 강제하는 것은 빈 블록뿐이고, 블록 수와 자유 `static` 은 검토가 본다(clang-tidy `misc-use-anonymous-namespace` 는 등록 매크로가 펼친 `static` 때문에 껐다, `.clang-tidy`).
 
+## Constants
+
+한 의미는 한 곳에만 둔다. 이름 없는 리터럴은 린트 `magic-literals` 가 막는다(기준선 없이 0 을 지킨다 — 사용자 결정 2026-12-28).
+
+| 쓰는 곳 | 둘 곳 |
+| --- | --- |
+| `.cpp` 하나 | 그 파일의 TU 전용 자리(꼴은 [Internal 규칙](#internal-규칙) 하나가 정한다): 도우미가 상수뿐이면 익명 네임스페이스의 `constexpr`, `XxxInternal` 구조체가 있으면 그 `static constexpr`. 쓰는 클래스가 그 `.cpp` 에 선언돼 있으면 그 클래스의 private `static constexpr` |
+| 모듈 하나 | 주인 형식(`MeshAssetFormat::kExtension`) 또는 형식 헤더의 모듈 네임스페이스. 폴더별 `*Constants.h` 는 두지 않는다 |
+| 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.h`. 쪽마다 사본을 두면 결함 |
+
+- 한 곳씩: 수학 상수 `MathUtil`, 중력 `PhysicsSubsystem::getConfiguredGravity`, 씨앗 섞기 `RandomMix`, FourCC `ByteOrderCodec::makeFourCC`, 단위 `constant::time::` · `constant::memory::`(`1e9` · `1024 * 1024` 금지), 버퍼 크기 `constant::buffer::kMax*` · `constant::file::kMaxPathSize`. 해시는 `Core/Hash/Hash.h`: `Hash::compute`(값 하나 · 씨앗 없음, `TextCase` 필수), 필드를 잇는 유일한 길 `Hasher`(글 필드는 길이를 더한다), `FNV1a32` 는 32 비트 이름 해시에만, `CRC32` 는 형식이 CRC 를 요구할 때만, 프로세스 안 컨테이너 · 캐시 키는 `HashAlgorithm::Local` 이고 저장하지 않는다(`DefaultHash` 가 이를 부른다).
+- **상수만 담은 형식은 만들지 않는다**(사용자 결정 2026-12-30): 값은 그 값을 쓰는 형식의 `static constexpr`(그 `.cpp` 에서만 쓰면 위 표의 TU 자리)이고, 값 하나를 고르려는 태그 형식 대신 템플릿 값 인자를 받는다. 남는 것은 주인 없이 여럿이 읽는 상수 묶음(`constant::` 분류 · 키트의 상한 표), 특수화 · traits, 리플렉션 · `AssetRef` 가 요구하는 형식뿐이다.
+- **Sentinels**: "없음" 은 [Errors](#errors) 를 따른다. 저장 · 전송되는 "없음" 은 `constant::InvalidIndex::k*` 나 거기서 딴 도메인 이름. "무제한 / 기본" 은 이름 있는 상수와 주인 형식의 판정 함수.
+- 다른 상수의 별칭을 만들지 않는다. 지역 이름은 뜻을 더할 때만.
+- 상수 하나를 들려고 형식을 만들지 않는다. 그 값과 관련된 형식의 `static constexpr` 로 둔다(사용자 결정 2026-12-30).
+- 허용 오차는 `MathUtil` 단계에서 고른다: `kEpsilon`(1e-6) · `kLooseEpsilon`(1e-4) · `kCoarseEpsilon`(1e-3). 단계 밖 값에만 지역 허용 오차.
+- **조절 값은 데이터다**: `PROPERTY` 의 선언 자리 기본 멤버 초기값(`float32 _speed{ 3.5f };`)이나 키트의 설정 · 카탈로그에 둔다. 성능 문턱은 쓰는 곳 옆의 이름 있는 상수(리빌드 없이 바꿔야 하면 `gv_*`). 에셋 경로는 데이터, 형식 · 프로토콜 · 수학 표는 코드.
+- 필수 값이 없으면 오류로 멈춘다. 폴백(`*OrDefault`, `fallback` 인자, 버린 읽기 결과) 금지.
+- 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식은 주인 형식에 선언과 `kExtension` 을 하나씩 둔다. 게임이 남기는 바이트(세이브 · 상태 · 리플레이 · 세션 스냅샷 · 저장소 레코드)는 `static constexpr StateFormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)이고 판은 올리기 단계 배열의 길이다(숫자 판은 컴파일 오류, `StateIO` 는 이 형식만 받는다). 다시 만드는 바이트(쿠킹 에셋 · 캐시 · 도구 상태)는 `FormatDesc` 이고 숫자를 올린다. 머리 쓰기 · 검사 · 거절은 `FormatDesc` 가 맡고, 손으로 짠 매직 · 버전 비교는 금지.
+- 판의 첫 값은 0 이다. 배포 전에는 옛 판을 읽는 이전 경로(판 분기 · 올리기 단계 · `FormatUpgradeStep::makeTypePatch` · `FormatUpgradeStep::makeAssetXML`)를 두지 않고 옛 파일은 오류로 멈춘다. 판은 정하는 방식으로 가른다.
+  - 게임이 남기는 형식(`StateFormatDesc`)과 리플렉션 타입의 판(`REFLECT( Version )`)은 배포 전 0 이고 바이트가 바뀌어도 올리지 않는다(보관하는 옛 파일이 없다). 0 이 아닌 값은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만(사용자 결정).
+  - 다시 만들 수 있는 파생 데이터의 판은 바이트나 읽는 뜻이 바뀌면 올리고 저장소 데이터를 같은 커밋에서 다시 쓴다: 쿠킹본 · 캐시 · 도구 상태의 `FormatDesc{ "XXXX", n }`, 값 인코딩 `kCurrentBinaryWireVersion`, 저작 XML `AssetTypeDesc::_formatVersion`, `kBakeVersion` · `kImporterVersion` · `SW_GBUFFER_LAYOUT_VERSION` · 스탬프 머리 글 숫자. 옛 바이트를 거절하고 쿠킹 지문(`CookReflectionDigest` 가 와이어 · XML · 쿠킹본 판을 접는다)을 바꾸는 무효화 키다.
+- 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
+- **린트 `magic-literals`**: 기준선이 없다 — 일반 코드의 이름 없는 리터럴은 하나도 통과하지 못한다. 이름을 붙이거나 데이터로 옮긴다. 잘못 세는 꼴은 규칙의 판정을 고치고 `--self-check` 사례를 더한다.
+- 프로세스 종료 코드는 `Config/Build/ProcessExitCodes.json` 한 곳 + 생성기.
+- 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration`. 매 프레임 시간은 `GameSeconds` · `RealSeconds` · `StepSeconds`(`Core/Time/TimeSeconds.h`). 리플렉션 `Duration` 칸(값 · 컨테이너 원소)은 `PROPERTY( Units = ns | us | ms | s | min | h )` 로 데이터 · 인스펙터의 수가 무슨 단위인지 적는다(없으면 파서 오류, 언리얼 `ForceUnits`). 칸 이름 · 데이터 키에는 단위 낱말(`Seconds` · `Ms` …)을 붙이지 않는다(파서 오류 `ERRORPROPERTYDurationNameUnit`). 같은 클래스의 다른 칸과 겹치면 뜻으로 가른다(`_holdTime` · `_attackCooldownDuration`).
+
 ## Includes and layers
 
 - 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`, 공용 값 형식은 [CommonStructures](CommonStructures.md) "기본" 절의 Fwd 헤더)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`World/Physics/Jolt`, `Rendering/Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/`). 헤더의 클래스를 포인터 · 참조 · 함수 선언의 인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 `.cpp` 로 옮긴다(`cpp-style` 규칙 28, 예외는 `CppStyle.json` 의 `_forwardDeclaration`). include 한 헤더의 이름을 하나도 안 쓰면 지우고 쓰는 쪽이 직접 include 한다(같은 규칙 28, 예외는 `_unusedInclude`). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
@@ -153,6 +161,15 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 여럿이 같이 쓰는 캐시 · 풀은 제 태그로 센다(처음 놓친 호출자의 태그로 세지 않는다). 틀이 태그를 받아 스스로 구간을 연다(강제: 컴파일 — 태그 없이는 지을 수 없다): 정책 칸 `kMemoryTag`(`AssetCache<정책>` · `ComponentDataPool` 페이지), 생성자 인자(`PoolAllocator` · `WeakInternTable` · `AssetLoadTable`), 로드 작업(`AssetLoadOperation`). 틀을 쓰지 않는 캐시는 형식에 `kMemoryTag` 를 두고 넣는 함수 몸통에서 연다. RHI 장치 안쪽 표는 `IRHIDevice` 의 입구가 연다(`ScopedRHIDeviceMemoryTag` — 생성은 열쇠 `RHIResourceCreateKey`, 등록 · 해제는 `requireRegistryMutable` 의 반환값, 그 밖에 표가 남는 입구는 몸통의 지역 값). 백엔드(`…Native`)에는 구간을 적지 않는다.
 - 온라인 프로토콜은 `OnlineProtocolService` 위에. 배치 생성은 `sw_placement_new`, 힙 할당은 주인 형식을 거친다.
 - **빌리면 포인터, 들면 핸들**: 소유하지 않은 `GameObject*` / `Component*` 는 현재 호출 안에서만 유효하다. 오래 들려면 `GameObjectHandle` / `ComponentHandle`. 저장 상태는 다른 객체를 이름이 아니라 id 로 가리킨다.
+
+## 개발 기능의 자리
+
+- 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(`Subscription::Target` · 등록 목록 · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(DevTools — 등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 Dev 기능 DLL(매니페스트 종류 DevFeature — GameFrameworkDev · `DevFeature_*`)은 핫 리로드한다. Dev 기능 DLL 은 형식을 내보내지 않고 다른 모듈이 링크 · 의존하지 않는다(리로드가 그 모듈까지 내린다). 남이 부르는 개발 코드는 DevTools 의 `Interface/` 에 두거나 런타임 창구에 정적 등록한다(`IScheduleDebugText`). Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
+- 개발 도구만 쓰는 감시 값과 개발 명령은 런타임 형식이 아니라 Dev 쪽 짝 클래스(`DevEntryExtension`, 언리얼 `UCheatManagerExtension`)에 적는다(사용자 결정 2026-12-30). 게임 · 서버도 부르는 함수는 런타임 형식의 `FUNCTION( Watch = "…" )` · `FUNCTION( DevCommand = "…" )` 그대로 둔다. 실행 중 그 자리에서 일해야 하는 개발 기능은, 프레임에 패스 · 서브시스템 단위로만 불리면 런타임의 구조체 하나(`DevCallTable`)에 기존 `Subscription::Target<T, Subscription::Capacity::Single>` 를 한 줄씩 두고 Dev 가 구현을 건다(`DevCallRegistration<&DevCallTable::_…>::AutoRegister`). 부르는 곳은 `SW_DEV_CALL( 자리, 함수( 인자 ) )` 다 — 배포에서는 문장이 사라지고, 등록이 없으면 인자도 계산하지 않는다(널 검사는 매크로에만). `SW_DEV_CALL` 은 반환값을 받지 않는다. Dev 가 런타임 동작을 바꿔야 하면 런타임이 기본값을 넣은 지역 변수를 out 인자로 넘긴다(앞뒤를 견주면 시작 · 끝 두 번 부르고 앞 값은 Dev 가 든다). 불변식 검사의 등록은 `#if defined( SW_DO_CHECKS )` 안에 둔다(벤치 구성에서 검사가 되살아나지 않는다). 객체에는 멤버를 늘리지 않는다(사용자 결정 2026-12-30). 원소 · 잠금마다 도는 검사는 컴파일에서 빠지는 매크로로 남긴다.
+  - 필드 하나를 돌려주는 감시 값은 getter 없이 그 필드에 `PROPERTY( Watch = "…" )`(수 · bool, 저장하지 않는 칸은 `NoSave, ReadOnly` 와 함께). 도구가 private 멤버의 값만 읽으면 `PrivateField`, `PropertyInfo`(메타데이터 · 글 변환)가 필요하면 `TypeInfo::requireCodeProperty` 를 쓴다.
+  - 짝 클래스는 대상 형식마다 `Dev/Features/<키트>/<X>DevEntries.cpp` 하나이고(헤더 · 등록 줄 없음) 대상의 헤더를 include 한다. 상태를 바꾸는 개발 명령은 `PrivateField::edit` 를 쓴다. 필드에 단 `PROPERTY( Watch )` 는 런타임 형식에 둔다(짝 객체는 부를 때마다 새로 만든다).
+  - 런타임 형식에 남은 항목은 Dev 가 형식 이름으로 찾아 부르고 그 헤더를 include 하지 않는다(`ReflectedDevEntrySubsystem`). 서브시스템은 `kSubsystemName` 이 형식 이름과 같아야 하고(리플렉션 파서가 본다), 반사 호출은 기반을 `void*` 로 넘기므로 기반은 하나다(`SubsystemCollection::add` · `GameObject::addComponent` 가 멈춘다).
+  - Dev 파일에 남는 것: 벽시계 감시 값, 호스트 프레임마다 바뀌는 감시 값(`HostFrame`, 반사 감시 값의 원천은 `Simulation` 하나), 여러 단계를 잇는 명령, HUD 그리기.
 
 ## Build configuration switches
 

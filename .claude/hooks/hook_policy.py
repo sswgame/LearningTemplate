@@ -379,8 +379,8 @@ class Advice:
         return self._merge([entry for path in paths for entry in self._entries if self._match_path(entry, path)])
 
     @staticmethod
-    def format(names: list) -> str:
-        documents = [f"docs/agents/{name[4:]}.md" for name in names if name.startswith("doc:")]
+    def format(names: list, notes: dict) -> str:
+        documents = [f"docs/agents/{name[4:]}.md{notes.get(name[4:], '')}" for name in names if name.startswith("doc:")]
         skills = [name[6:] for name in names if name.startswith("skill:")]
         return " · ".join((["규칙 문서 " + ", ".join(documents)] if documents else []) + (["스킬 " + ", ".join(skills)] if skills else []))
 
@@ -464,7 +464,7 @@ def on_pre_tool_use(payload: dict) -> dict | None:
         return None
     parts, hints = [], [name[5:] for name in names if name.startswith("hint:")]
     if len(hints) < len(names):
-        parts.append(f"이 문맥에서 처음 닿은 곳이다. 여기를 고치거나 돌리는 일의 기준: {Advice.format(names)}. 큰 문서는 `## ` 제목으로 맡은 절만 찾아 읽어도 된다.")
+        parts.append(f"이 문맥에서 처음 닿은 곳이다. 여기를 고치거나 돌리는 일의 기준: {Advice.format(names, table.table['_documentNotes'])}. 큰 문서는 `## ` 제목으로 맡은 절만 찾아 읽어도 된다.")
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "[저장소 규칙] " + " ".join(parts + [hint + "." for hint in hints])}}
 
 
@@ -487,7 +487,7 @@ def on_agent_start(payload: dict) -> dict:
             state.save()
         WorkerTracker(STATE_DIR, session_id).start(agent_id, state.start_paths + state.worktree_roots)
         if state.start_names:
-            lines.append(f"[맡은 경로의 기준] 첫 고침 전에 읽는다: {Advice.format(state.start_names)}.")
+            lines.append(f"[맡은 경로의 기준] 첫 고침 전에 읽는다: {Advice.format(state.start_names, table['_documentNotes'])}.")
     if "_localDisabledRule" in table:
         lines.append(f"[로컬 덮어쓰기] {LOCAL_RULES_PATH} 가 알림 {table['_localDisabledRule']} 을 껐다(사람이 만든 실험 설정).")
     return {"hookSpecificOutput": {"hookEventName": payload["hook_event_name"], "additionalContext": "\n".join(lines)}}

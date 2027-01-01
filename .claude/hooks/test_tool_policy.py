@@ -788,6 +788,13 @@ class RuleTableTest(PolicyTestCase):
                 self.assertTrue((root / "docs" / "agents" / f"{stem}.md").is_file(), name)
                 self.assertIn(f"(docs/agents/{stem}.md)", index, name)
 
+    def test_document_note_ends_at_the_always_read_part(self) -> None:
+        """CppStyle 은 앞의 늘 읽는 절만 읽게 한다. 알린 줄 수가 그 끝과 어긋나면 규칙을 덜 읽거나 전체를 읽는다."""
+        lines = (get_project_root() / "docs" / "agents" / "CppStyle.md").read_text(encoding="utf-8").split("\n")
+        limit = int(re.search(r"limit (\d+)", TABLE["_documentNotes"]["CppStyle"]).group(1))
+        self.assertEqual(lines[limit], "## Constants")
+        self.assertLessEqual(len("\n".join(lines[:limit])), 15000)
+
     def test_agents_of_the_kinds_are_defined_with_the_default_model(self) -> None:
         """에이전트 정의의 model 은 그 에이전트를 쓰는 종류의 기본 모델이다. `플러그인:에이전트` 와 내장 에이전트는 정의가 저장소 밖에 있다."""
         models = {}
