@@ -14,6 +14,7 @@
 #include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/View/PrimitiveRenderFlags.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/BodyChannelLayerDef.h"
@@ -39,6 +40,16 @@ namespace sw
         SocketPrefab,     ///< 소켓에 붙이는 프리팹(견갑, 칼집, 총)
         BodyModification, ///< 몸 수정. 모프, 머티리얼 값, 숨김 영역을 바꾸며 직접 그려지는 것은 없다
         Sprite,           ///< 2D 종이 인형 조각. `sprite` 는 스프라이트 클립(`.sprite.xml`)이고, 소켓에 붙어 `layer` 순서로 그린다(유니티 2D 종이 인형의 Sprite Renderer 묶음 자리)
+    };
+
+    /** @brief 부품이 망가질 때(맞아서, 또는 피해 단계 `breakStage` 로) 일어나는 일입니다. 언제인지는 `breakStage` 가, 무엇인지는 이것이 정한다. */
+    ENUM()
+    enum class AppearanceBreakMode : uint8
+    {
+        None = 0, ///< 떨어지지 않는다
+        Detach,   ///< 통째로 떨어져 물리로 구른다
+        Debris,   ///< 떨어지며 조각난다(`breakStrain`). 부품 프리팹의 파괴 컴포넌트(`FractureComponent`)가 조각을 낸다
+        Sever,    ///< 통째로 떨어지고, 덮은 몸 영역(`severRegion`)이 함께 잘린다(`SkeletalDismembermentComponent`)
     };
 
     /**
@@ -185,8 +196,11 @@ namespace sw
         vector<AppearanceMaterialValueDef>   _listMaterialValue{};   ///< 몸 수정: 몸 머티리얼 값
         vector<AppearanceChannelMaterialDef> _listChannelMaterial{}; ///< 몸 채널이 이 부품 머티리얼에 거는 스칼라(`<ChannelMaterial>` — 머리카락 길이)
         vector<hashed_string>                _listHiddenRegion{};    ///< 몸 수정: 숨길 몸 영역
+        optional<PrimitiveRenderFlags>       _renderFlags{};         ///< 그리는 패스 · 렌더 레이어 · 조명 채널(`<Render castShadow="false"/>`). 적지 않으면 메시 · 프리팹이 저작한 값이다
         PROPERTY( Name = "impulse" )
         float3 _breakImpulse{}; ///< 떨어져 나갈 때의 충격 힌트(부품 로컬)
+        PROPERTY( Min = 1 )
+        float32 _breakStrain{ 600.0f }; ///< `breakMode="Debris"` 가 조각에 주는 변형. 기본은 부서지는 물건의 마지막 단계(`DestructibleComponent` 의 Shatter Strain)와 같다
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY()
@@ -214,7 +228,9 @@ namespace sw
         PROPERTY()
         AssetRef<BodyShapeSet> _bodyShapes; ///< 몸 부품의 체형 축 데이터(`*.bodyshape.xml`). 꾸미기의 `BoneProportion` 대상 이름이 이 축 이름이다. 몸에만 적는다
         PROPERTY()
-        hashed_string _breakStage{}; ///< 이 피해 단계에 이르면 저절로 떨어진다. 비어 있으면 맞아서만 떨어진다
+        hashed_string _breakStage{}; ///< 이 피해 단계에 이르면 저절로 망가진다. 비어 있으면 맞아서만 망가진다
+        PROPERTY()
+        hashed_string _severRegion{}; ///< 망가질 때 함께 자를 몸 영역(`breakMode="Sever"` 일 때 필수, 다른 방식은 적지 않는다)
         PROPERTY( Min = 0.05 )
         float32 _lodDetail{ 1.0f }; ///< 병합하는 스킨드 부품: 합친 메시 LOD 에서 늦게(> 1, 얼굴) 또는 빨리(< 1) 줄인다(`CharacterLODSectionRule::_detail`)
         PROPERTY()
@@ -224,12 +240,12 @@ namespace sw
         PROPERTY()
         optional<bool> _bDeforms{}; ///< 적은 `deforms`. 판정은 `canDeform()` 다
         PROPERTY()
-        optional<bool> _bBreakable{}; ///< 적은 `breakable`. 판정은 `isBreakable()` 이다
+        optional<AppearanceBreakMode> _breakMode{}; ///< 적은 `breakMode`. 판정은 `getBreakMode()` 다
 
         /** @brief 스킨드로 휘는지입니다(적지 않으면 스킨드만 휜다). `deforms="false"` 인 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 메시 조각이다(소켓 필수). */
         bool canDeform() const { return _bDeforms.value_or( _type == AppearancePartType::Skinned ); }
-        /** @brief 떨어져 나갈 수 있는지입니다(맞아서, 또는 피해 단계로). 적지 않으면 부서지는 단계를 적은 부품만 떨어진다. */
-        bool isBreakable() const { return _bBreakable.value_or( _breakStage.empty() == false ); }
+        /** @brief 망가질 때(맞아서, 또는 피해 단계로) 일어나는 일입니다. 적지 않으면 부서지는 단계를 적은 부품만 통째로 떨어진다. */
+        AppearanceBreakMode getBreakMode() const { return _breakMode.value_or( _breakStage.empty() ? AppearanceBreakMode::None : AppearanceBreakMode::Detach ); }
 
         const AppearancePartVariantDef* findVariant( const hashed_string& name ) const;
         const AppearancePartVariantDef* findMaterialVariant( const hashed_string& name ) const;

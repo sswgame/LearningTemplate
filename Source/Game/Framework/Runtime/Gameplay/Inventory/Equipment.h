@@ -46,6 +46,7 @@ namespace sw
         RefusedByDependent ENUMERATOR( Data = InventoryCommandResult::Refused ),   ///< 이 변화가 다른 장비의 조건을 깨는데 그 장비가 벗기를 거부한다(`EquipBreakPolicy::RefuseUnequip`)
         EmptySlot          ENUMERATOR( Data = InventoryCommandResult::EmptySlot ), ///< 벗을 것이 없다
         Excluded           ENUMERATOR( Data = InventoryCommandResult::Refused ),   ///< 다른 칸의 장비와 함께 낄 수 없는 조합이다(`<Exclusive>`)
+        BodyUnsupported    ENUMERATOR( Data = InventoryCommandResult::Refused ),   ///< 이 몸이 받지 못하는 채널을 아이템이 꼭 써야 한다(`<BodyChannel required>`)
         Count,
     };
 
@@ -132,6 +133,8 @@ namespace sw
         /** @brief 능력치의 원천을 차례로 넘깁니다 — 낀 아이템과 강화 단계의 묶음은 @p visitBlock, 부옵션 한 줄은 @p visitValue 다. `computeStats` 와 `sumStat` 이 같은 원천을 읽는다. */
         template <typename BlockVisitor, typename ValueVisitor>
         void forEachStatSource( BlockVisitor&& visitBlock, ValueVisitor&& visitValue ) const;
+        /** @brief 지금 몸이 그 아이템을 입을 수 있는지입니다(`EquipmentCharacterContext::_canBodyWear`). 묻는 곳이 없는 게임은 늘 입는다. */
+        bool canBodyWear( const hashed_string& itemID ) const;
         bool isEveryConditionMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const;
         /** @brief @p itemID 가 @p selfSlotIndex 밖의 낀 장비와 함께 못 끼는 조합인지입니다(숨김 칸도 낀 것이다). */
         bool isExcludedByWorn( const hashed_string& itemID, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex ) const;

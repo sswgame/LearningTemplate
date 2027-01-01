@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -296,6 +297,13 @@ namespace sw
                     }
                     return true;
                 }
+                bool readRender( const XMLNode& node, ValidationContext& context )
+                {
+                    if ( _part._renderFlags.has_value() )
+                        context.addError( "Appearance.PartRenderDuplicate", "%#: visual '%#' part '%#' has more than one <Render>", _source._path, _visualID.c_str(), _part._name.c_str() );
+                    _part._renderFlags = GameDataXML::readDef<PrimitiveRenderFlags>( node, _source, context )._value;
+                    return true;
+                }
                 bool readHideRegion( const XMLNode& node, ValidationContext& context )
                 {
                     const AppearanceHideRegionParams params = GameDataXML::readDef<AppearanceHideRegionParams>( node, _source, context )._value;
@@ -305,7 +313,7 @@ namespace sw
                 }
             };
 
-            /** @brief 부품 @p node 의 자식을 읽습니다. 몸 수정은 모프 · 머티리얼 값 · 숨김 구역만, 다른 종류는 변형 · 채널 머티리얼(스킨드는 구간도)만 받는다. */
+            /** @brief 부품 @p node 의 자식을 읽습니다. 몸 수정은 모프 · 머티리얼 값 · 숨김 구역만, 다른 종류는 변형 · 채널 머티리얼 · 렌더 깃발(스킨드는 구간도)만 받는다. */
             static void readPartChildren( const XMLNode& node, AppearancePartDef& inoutPart, ValidationContext& context, const XMLSourceText& source, const hashed_string& visualID )
             {
                 using Element                                      = XMLCatalogElement<PartReader>;
@@ -319,11 +327,13 @@ namespace sw
                     Element::of<&PartReader::readMaterialVariant>( "MaterialVariant" ),
                     Element::of<&PartReader::readSection>( "Section" ),
                     Element::of<&PartReader::readChannelMaterial>( "ChannelMaterial" ),
+                    Element::of<&PartReader::readRender>( "Render" ),
                 };
                 static constexpr Element kArrElement[] = {
                     Element::of<&PartReader::readVariant>( "Variant" ),
                     Element::of<&PartReader::readMaterialVariant>( "MaterialVariant" ),
                     Element::of<&PartReader::readChannelMaterial>( "ChannelMaterial" ),
+                    Element::of<&PartReader::readRender>( "Render" ),
                 };
                 PartReader reader{ inoutPart, source, visualID };
                 if ( inoutPart._type == AppearancePartType::BodyModification )
@@ -459,9 +469,20 @@ namespace sw
                     const bool bSocketBound = part._type == AppearancePartType::SocketPrefab || part._type == AppearancePartType::Sprite || bRigidSkinned;
                     if ( bSocketBound && part._listSocket.empty() )
                         context.addError( "Appearance.PartSocketMissing", "%#: visual '%#' part '%#' needs a socket", _source._path, _visual._id.c_str(), part._name.c_str() );
-                    const bool bSocketOrBreakable = part._listSocket.empty() == false || part.isBreakable();
+                    const AppearanceBreakMode breakMode          = part.getBreakMode();
+                    const bool                bSocketOrBreakable = part._listSocket.empty() == false || breakMode != AppearanceBreakMode::None;
                     if ( part._type == AppearancePartType::BodyModification && bSocketOrBreakable )
                         context.addError( "Appearance.PartBodyModificationInvalid", "%#: visual '%#' body modification '%#' cannot have a socket or break off", _source._path, _visual._id.c_str(), part._name.c_str() );
+                    // 방식과 어긋나는 칸은 읽히고 쓰이지 않는다 — 망가지지 않는 부품의 단계, 자르지 않는 부품의 영역, 조각낼 프리팹이 없는 부품이다.
+                    const bool bStageWithoutMode = breakMode == AppearanceBreakMode::None && part._breakStage.empty() == false;
+                    const bool bRegionMismatch   = ( breakMode == AppearanceBreakMode::Sever ) == part._severRegion.empty();
+                    const bool bDebrisOffPrefab  = breakMode == AppearanceBreakMode::Debris && part._type != AppearancePartType::SocketPrefab;
+                    const bool bBreakModeInvalid = bStageWithoutMode || bRegionMismatch || bDebrisOffPrefab;
+                    if ( bBreakModeInvalid )
+                    {
+                        context.addError( "Appearance.PartBreakModeInvalid", "%#: visual '%#' part '%#': breakMode %# 와 맞지 않는 칸이 있다 - None 은 breakStage 를, Sever 만 severRegion 을(필수) 적고, Debris 는 SocketPrefab 만 쓴다",
+                                          _source._path, _visual._id.c_str(), part._name.c_str(), EnumNameCache::getEnumName( breakMode ) );
+                    }
                     readPartChildren( node, part, context, _source, _visual._id );
                     const bool bLODRuleOnUnmerged = ( part._lodDetail != 1.0f || part._lodDropLevel != 0 ) && part._type != AppearancePartType::Skinned;
                     if ( bLODRuleOnUnmerged )
@@ -599,6 +620,8 @@ namespace sw
     AppearancePartVariantDef::AppearancePartVariantDef() = default;
 
     AppearancePartDef::AppearancePartDef() = default;
+
+    ItemVisualDef::ItemVisualDef() = default;
 
     const AppearancePartVariantDef* AppearancePartDef::findVariant( const hashed_string& name ) const
     {

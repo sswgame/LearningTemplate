@@ -10,6 +10,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -21,6 +22,7 @@
 
 namespace sw
 {
+    class AnimationSet;
     class BodyShapeSet;
     class FitPartDef;
     class FitTables;
@@ -68,6 +70,13 @@ namespace sw
         hashed_string _customization{}; ///< 꾸미기 스키마 id. 비어 있으면 꾸미기 없음
         PROPERTY()
         hashed_string _defaultState{}; ///< 비어 있으면 첫 상태. 상태가 없으면 기본 배치
+        /** @brief 입고 있는 동안 몸의 애니메이션 셋을 덮는 셋입니다. 이 셋에 있는 클립만 바뀌고 나머지는 몸의 셋이다(높은 굽의 걸음, 큰 칼을 진 걸음 — 유니티 AnimatorOverrideController). */
+        PROPERTY()
+        AssetRef<AnimationSet> _motionSet;
+        PROPERTY()
+        hashed_string _equipMontage{}; ///< 낀 순간 한 번 재생할 애니메이션 상태. 비어 있으면 없다
+
+        ItemVisualDef(); // 에셋 종류가 완전한 자리(.cpp)에서 짓는다
 
         const AppearancePartDef* findPart( const hashed_string& name ) const;
         /** @brief 어느 부품의 구간이 이름 @p tag(날 이름 · 별칭 · 묶음)와 맞으면 true 입니다. 드라이브의 `include` · `exclude` 검사가 쓴다. */

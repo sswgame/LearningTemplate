@@ -957,7 +957,8 @@ SW_TEST_CASE( IntentRewindTest, CharacterKeyRestoreKeepsHeightFieldAndGravityFra
     CharacterControllerComponent* const pTilted = findCharacter( *pManager, "Tilted" );
     SW_REQUIRE_NOT_NULL( pTilted );
     const float32 fullHeight = pTilted->getScaledCapsuleHeight();
-    pTilted->setHeightReduction( kHeightReduction );
+    pTilted->setHeightOffset( CharacterHeightSource::Sink, -2.0f * kHeightReduction ); // 늪과 굽을 함께 — 까닭마다 되돌아와야 합이 맞는다
+    pTilted->setHeightOffset( CharacterHeightSource::FootLift, kHeightReduction );
     for ( uint32 tick = 0; tick < kTurnTicks; ++tick )
     {
         pTilted->applyPhysicsField( field );
@@ -981,6 +982,9 @@ SW_TEST_CASE( IntentRewindTest, CharacterKeyRestoreKeepsHeightFieldAndGravityFra
     pRestored->applyPhysicsField( field );
     world.stepTick();
     SW_EXPECT_NEAR( fullHeight - kHeightReduction, pRestored->getScaledCapsuleHeight(), 1.0e-4f );
+    pRestored->setHeightOffset( CharacterHeightSource::Sink, 0.0f );
+    world.stepTick();
+    SW_EXPECT_NEAR( fullHeight + kHeightReduction, pRestored->getScaledCapsuleHeight(), 1.0e-4f );
     SW_REQUIRE_TRUE( PhysicsComponent::readWorldPose( *pRestored, position, rotation, scale ) );
     const float3 upAfter = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, rotation );
     SW_EXPECT_NEAR( upBefore._x, upAfter._x, 0.05f );

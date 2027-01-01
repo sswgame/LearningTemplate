@@ -122,6 +122,11 @@ namespace sw
 
         /** @brief 아이템의 외형입니다. 형상 변경이 없을 때의 외형이며, 없으면 nullptr 입니다. */
         const ItemVisualDef* findItemVisual( const hashed_string& itemID ) const;
+        /**
+         * @brief 몸 외형 @p bodyVisual 이 아이템 @p itemID 를 입을 수 있는지입니다.
+         * @details 그 몸이 입을 외형(`<ForBody>` 포함)이 꼭 필요하다고 적은 채널(`<BodyChannel required>`)을 몸의 체형 데이터가 받지 않는다고 적었으면(`<Unsupported>`) 못 입는다.
+         */
+        bool canBodyWear( const hashed_string& itemID, const hashed_string& bodyVisual ) const;
         /** @brief 외형 @p pVisual 이 쓰는 꾸미기 스키마입니다. 외형이 없거나 스키마가 없으면 nullptr 입니다. */
         const CustomizationSchemaDef* findVisualSchema( const ItemVisualDef* pVisual ) const;
         /** @brief 아이템 @p itemID 의 외형이 쓰는 꾸미기 스키마입니다(아이템 → 외형 → 스키마). 어느 하나라도 없으면 nullptr 입니다. */

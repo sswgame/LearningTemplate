@@ -11,6 +11,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
+#include "Engine/Rendering/Graphics/View/PrimitiveRenderFlags.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/VFX/VFXGPUEmitter.h"

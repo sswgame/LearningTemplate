@@ -10,6 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Rendering/Graphics/View/PrimitiveRenderFlags.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"

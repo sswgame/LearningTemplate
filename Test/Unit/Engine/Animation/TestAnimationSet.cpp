@@ -7,6 +7,7 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Codec/IAnimationCodec.h"
+#include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -236,6 +237,46 @@ SW_TEST_CASE( AnimationSetTest, CachedSetHoldsItsClips )
     {
         SW_EXPECT_TRUE( SharedAssetCache<AnimationClip>::load( entry._clipPath ).snapshot() != nullptr );
     }
+}
+
+/** @brief [AnimationSetTest] 덮는 셋은 자기에게 있는 이름만 바꾸고 나머지는 몸의 셋이다. 뒤의 셋이 이기고, 비우면 몸의 셋으로 돌아간다 */
+SW_TEST_CASE( AnimationSetTest, OverrideSetsReplaceOnlyTheirOwnClips )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    bodyClipID      = AnimationSetTestUtil::writeClip( domain, "walk.animclip" );
+    const string                    idleID      = AnimationSetTestUtil::writeClip( domain, "idle.animclip" );
+    const string                    armorClipID  = AnimationSetTestUtil::writeClip( domain, "armorwalk.animclip" );
+    const string                    swordClipID = AnimationSetTestUtil::writeClip( domain, "swordwalk.animclip" );
+    const auto                      writeSet    = [&domain]( const utf8* pFileName, const AnimationSet& animationSet )
+    {
+        SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), animationSet.saveToString() ).has_value() );
+        return test::ScopedScratchDomain::makeID( pFileName );
+    };
+    AnimationSet body;
+    body.setClip( "walk", bodyClipID );
+    body.setClip( "idle", idleID );
+    AnimationSet armor;
+    armor.setClip( "walk", armorClipID );
+    AnimationSet sword;
+    sword.setClip( "walk", swordClipID );
+    const AssetRef<AnimationSet> bodySet{ writeSet( "body.animset.xml", body ).view() };
+    const hashed_string          armorSet( writeSet( "armor.animset.xml", armor ).view() );
+    const hashed_string          swordSet( writeSet( "sword.animset.xml", sword ).view() );
+
+    AnimationClipTable table;
+    SW_EXPECT_TRUE( table.setOverrides( vector<hashed_string>{ armorSet } ) );
+    SW_EXPECT_FALSE( table.setOverrides( vector<hashed_string>{ armorSet } ) ); // 같으면 다시 읽지 않는다
+    table.loadSet( bodySet );
+    SW_EXPECT_EQUAL( armorClipID, table.makeClipPath( hashed_string( "walk" ) ) );
+    SW_EXPECT_EQUAL( idleID, table.makeClipPath( hashed_string( "idle" ) ) );
+
+    SW_EXPECT_TRUE( table.setOverrides( vector<hashed_string>{ armorSet, swordSet } ) );
+    table.loadSet( bodySet );
+    SW_EXPECT_EQUAL( swordClipID, table.makeClipPath( hashed_string( "walk" ) ) );
+
+    SW_EXPECT_TRUE( table.setOverrides( vector<hashed_string>{} ) );
+    table.loadSet( bodySet );
+    SW_EXPECT_EQUAL( bodyClipID, table.makeClipPath( hashed_string( "walk" ) ) );
 }
 
 /** @brief [AnimationSetTest] 쿠킹 · 가져오기의 사본 읽기는 클립을 읽지 않는다 — 아직 굽지 않은 클립을 가리켜도 오류가 없다 */

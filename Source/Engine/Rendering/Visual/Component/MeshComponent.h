@@ -16,6 +16,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
+#include "Engine/Rendering/Graphics/View/PrimitiveRenderFlags.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceCameraFade.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceSpriteFrame.h"

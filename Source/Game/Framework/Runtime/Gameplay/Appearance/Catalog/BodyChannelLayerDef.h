@@ -48,6 +48,9 @@ namespace sw
         int32 _priority{ 0 };
         PROPERTY()
         BodyChannelBlend _blend{ BodyChannelBlend::Override };
+        /** @brief 몸이 이 채널을 받지 못하면(`*.bodyshape.xml` 의 `<Unsupported>`) 이 아이템을 낄 수 없는지입니다. 끄면 그 보정만 빠진 채 입는다. 아이템 외형만 적는다(몸 프로필은 끼는 것이 아니다). */
+        PROPERTY( Name = "required" )
+        bool _bRequired{ false };
 
         /**
          * @brief @p listLayer 를 우선순위 오름차순(같으면 적힌 순서)으로 @p inoutListValue 에 얹습니다. 값이 없는 채널은 0(중립) 위에 얹어 새로 만든다.

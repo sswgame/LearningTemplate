@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -73,6 +74,8 @@ namespace sw
         TagContainer  _tags{};
         hashed_string _bodyShape{}; ///< 체형 id(`BodyShape` 조건)
         hashed_string _bodyType{};  ///< 몸 종류(성별, 종족). 세트의 몸 변형을 고르는 데 쓴다
+        /** @brief 지금 몸이 아이템(id)을 입을 수 있는지 답합니다. 외형 데이터를 아는 쪽이 건다(장비는 외형을 모른다). 비우면 몸을 가리지 않는다. */
+        Delegate<bool( const hashed_string& )> _canBodyWear{};
     };
 
     /** @brief 세트 조각을 몇 개 끼고 있는지 나타냅니다. */

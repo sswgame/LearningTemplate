@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -56,7 +57,7 @@ namespace
           <Part name="Plate" type="Skinned" mesh="plate.mesh" material="plate.material">
             <Variant name="Torn" mesh="plate_torn.mesh"/><Variant name="Clean" material="plate_clean.material"/>
           </Part>
-          <Part name="Strap" type="SocketPrefab" prefab="strap.prefab" socket="Back" breakable="true" impulse="0 2 0"/>
+          <Part name="Strap" type="SocketPrefab" prefab="strap.prefab" socket="Back" breakMode="Detach" impulse="0 2 0"/>
           <Part name="Pad" type="SocketPrefab" prefab="pad.prefab" socket="Shoulder" breakStage="Ruined"/>
           <Part name="Rivet" type="SocketPrefab" prefab="rivet.prefab" socket="Chest"/>
           <State name="Worn"/>
@@ -460,6 +461,69 @@ SW_TEST_CASE_F( AppearanceResolverTest, DetachedPartsLeaveTheDrawList )
     SW_EXPECT_TRUE( findPart( "Torso", "Strap" ) != nullptr );
     SW_REQUIRE_EQUAL( _resolved._listDetachedPart.size(), size_t{ 1 } );
     SW_EXPECT_TRUE( _resolved._listDetachedPart[0]._bFromDamageStage == SW_TRUE );
+}
+
+// 망가지는 방식 넷: None 은 떨어지지 않고, 나머지는 방식 · 자를 영역 · 변형이 떨어진 부품에 실린다. 단계만 적은 부품은 Detach 다.
+SW_TEST_CASE_F( AppearanceResolverTest, BreakModeTravelsWithTheDetachedPart )
+{
+    load( R"(<ItemVisualCatalog>
+        <ItemVisual id="body"><Part name="Body" type="Skinned" mesh="body.mesh"/></ItemVisual>
+        <ItemVisual id="brittle">
+          <Part name="Fixed" type="SocketPrefab" prefab="a.prefab" socket="Back" breakMode="None"/>
+          <Part name="Loose" type="SocketPrefab" prefab="b.prefab" socket="Back" breakMode="Detach"/>
+          <Part name="Glass" type="SocketPrefab" prefab="c.prefab" socket="Back" breakMode="Debris" breakStrain="250"/>
+          <Part name="Gauntlet" type="SocketPrefab" prefab="d.prefab" socket="Back" breakMode="Sever" severRegion="ArmLeft"/>
+          <Part name="Plume" type="SocketPrefab" prefab="e.prefab" socket="Back" breakStage="Ruined"/>
+          <DamageStage name="Ruined" threshold="0.75"/>
+        </ItemVisual>
+    </ItemVisualCatalog>)" );
+    AppearanceSlotRequest& request = equip( "Torso", "brittle" );
+    request._damage                = 1.0f;
+    for ( const utf8* const pPart : { "Fixed", "Loose", "Glass", "Gauntlet" } )
+    {
+        request._listDetachedPart.push_back( hashed_string( pPart ) );
+    }
+    resolve();
+    SW_EXPECT_TRUE( findPart( "Torso", "Fixed" ) != nullptr );
+    SW_REQUIRE_EQUAL( _resolved._listDetachedPart.size(), size_t{ 4 } );
+    const auto findDetached = [this]( const utf8* pPart )
+    { return VectorUtil::findBy<&ResolvedDetachedPart::_partName>( _resolved._listDetachedPart, hashed_string( pPart ) ); };
+    const ResolvedDetachedPart* const pLoose    = findDetached( "Loose" );
+    const ResolvedDetachedPart* const pGlass    = findDetached( "Glass" );
+    const ResolvedDetachedPart* const pSevered = findDetached( "Gauntlet" );
+    const ResolvedDetachedPart* const pStaged    = findDetached( "Plume" );
+    SW_REQUIRE_TRUE( pLoose != nullptr && pGlass != nullptr );
+    SW_REQUIRE_TRUE( pSevered != nullptr && pStaged != nullptr );
+    SW_EXPECT_TRUE( pLoose->_breakMode == AppearanceBreakMode::Detach );
+    SW_EXPECT_TRUE( pGlass->_breakMode == AppearanceBreakMode::Debris );
+    SW_EXPECT_NEAR( 250.0f, pGlass->_breakStrain, 1.0e-4f );
+    SW_EXPECT_TRUE( pSevered->_breakMode == AppearanceBreakMode::Sever );
+    SW_EXPECT_TRUE( pSevered->_severRegion == hashed_string( "ArmLeft" ) );
+    SW_EXPECT_TRUE( pStaged->_breakMode == AppearanceBreakMode::Detach );
+}
+
+// 장비의 움직임(덮는 셋 · 끼는 몽타주)은 보이는 장비만 낸다. 몽타주만 다른 차림도 다른 해시라 다시 조립한다.
+SW_TEST_CASE_F( AppearanceResolverTest, VisibleEquipmentGivesItsMotion )
+{
+    load( R"(<ItemVisualCatalog>
+        <ItemVisual id="body"><Part name="Body" type="Skinned" mesh="body.mesh"/></ItemVisual>
+        <ItemVisual id="greatsword" motionSet="greatsword.animset.xml" equipMontage="draw_back"/>
+        <ItemVisual id="dagger"/>
+    </ItemVisualCatalog>)" );
+    equip( "Head", "dagger" );
+    equip( "MainHand", "greatsword" );
+    resolve();
+    SW_REQUIRE_EQUAL( _resolved._listMotion.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( _resolved._listMotion[0]._slot == hashed_string( "MainHand" ) );
+    SW_EXPECT_TRUE( _resolved._listMotion[0]._motionSet == hashed_string( "greatsword.animset.xml" ) );
+    SW_EXPECT_TRUE( _resolved._listMotion[0]._equipMontage == hashed_string( "draw_back" ) );
+    ResolvedAppearance otherMontage           = _resolved;
+    otherMontage._listMotion[0]._equipMontage = hashed_string( "draw_hip" );
+    SW_EXPECT_NOT_EQUAL( ResolvedAppearanceTestAccess::computeHash( otherMontage ), ResolvedAppearanceTestAccess::computeHash( _resolved ) );
+
+    _spec.findSlot( hashed_string( "MainHand" ) )->_bHiddenByPlayer = SW_TRUE;
+    resolve();
+    SW_EXPECT_TRUE( _resolved._listMotion.empty() );
 }
 
 // 외형 상태는 부품을 옮기거나 숨기고, 없는 상태는 기본 상태로 돌아간다.

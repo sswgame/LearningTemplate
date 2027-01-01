@@ -19,6 +19,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
+#include "Engine/Rendering/Graphics/View/PrimitiveRenderFlags.h"
 #include "Engine/World/Environment/Water/WaterWaveMath.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 

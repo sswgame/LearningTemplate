@@ -23,6 +23,7 @@
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
+#include "Engine/Rendering/Graphics/View/PrimitiveRenderFlags.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
@@ -473,24 +474,28 @@ namespace sw
         /** @brief 스폰한 부품 하나입니다. */
         struct SpawnedPart
         {
-            GameObjectHandle            _object{};
-            hashed_string               _owner{};
-            hashed_string               _partName{};
-            hashed_string               _asset{};
-            hashed_string               _material{}; ///< 부품이 입은 머티리얼(비면 메시 · 프리팹의 것). 바뀌면 다른 부품이다
-            uint32                      _partIndex{ 0 };
-            uint32                      _holderUnit{ AppearanceSocketRig::kNoUnit }; ///< 붙은 유닛(몸이면 0). 몸이면 포즈마다 위치를 고친다
-            ResolvedAppearancePlacement _placement{};                                ///< 이번 해석의 소켓 · 오프셋(`attachSocketParts` 가 푼다) — 포즈마다 도는 `refreshSocketTransforms` 가 다시 풀지 않는다
-            uint8                       _bSocketPart{ SW_TRUE };                     ///< 소켓에 붙는 부품인지 여부(아니면 몸을 따르는 스킨드 부품)
-            uint8                       _bPooled{ SW_FALSE };                        ///< 프리팹에서 스폰한 소켓 부품이라 거둘 때 부품 풀에 쉰다(단단한 조각 · 스프라이트는 아니다)
-            uint8                       _bBaked{ SW_FALSE };                         ///< 베이크한 메시(체형 · 피팅)를 그린다 — 다시 조립하는 동안 숨기지 않는다
-            uint8                       _bMerged{ SW_FALSE };                        ///< 몸 메시에 합쳐 구간으로 그린다(오브젝트가 없다). `_listSection` 은 병합한 메시를 건 뒤에 생긴다
-            uint8                       _bShown{ SW_TRUE };                          ///< 지난 `applyVisibility` 가 보이게 했다 — 숨겼다 다시 보이면 리그 시뮬레이션을 다시 시작한다
+            GameObjectHandle               _object{};
+            hashed_string                  _owner{};
+            hashed_string                  _partName{};
+            hashed_string                  _asset{};
+            hashed_string                  _material{};    ///< 부품이 입은 머티리얼(비면 메시 · 프리팹의 것). 바뀌면 다른 부품이다
+            optional<PrimitiveRenderFlags> _renderFlags{}; ///< 부품이 정한 렌더 깃발(비면 메시 · 프리팹의 것). 바뀌면 다른 부품이다 — 저작한 값으로 되돌릴 필요가 없다
+            uint32                         _partIndex{ 0 };
+            uint32                         _holderUnit{ AppearanceSocketRig::kNoUnit }; ///< 붙은 유닛(몸이면 0). 몸이면 포즈마다 위치를 고친다
+            ResolvedAppearancePlacement    _placement{};                                ///< 이번 해석의 소켓 · 오프셋(`attachSocketParts` 가 푼다) — 포즈마다 도는 `refreshSocketTransforms` 가 다시 풀지 않는다
+            uint8                          _bSocketPart{ SW_TRUE };                     ///< 소켓에 붙는 부품인지 여부(아니면 몸을 따르는 스킨드 부품)
+            uint8                          _bPooled{ SW_FALSE };                        ///< 프리팹에서 스폰한 소켓 부품이라 거둘 때 부품 풀에 쉰다(단단한 조각 · 스프라이트는 아니다)
+            uint8                          _bBaked{ SW_FALSE };                         ///< 베이크한 메시(체형 · 피팅)를 그린다 — 다시 조립하는 동안 숨기지 않는다
+            uint8                          _bMerged{ SW_FALSE };                        ///< 몸 메시에 합쳐 구간으로 그린다(오브젝트가 없다). `_listSection` 은 병합한 메시를 건 뒤에 생긴다
+            uint8                          _bShown{ SW_TRUE };                          ///< 지난 `applyVisibility` 가 보이게 했다 — 숨겼다 다시 보이면 리그 시뮬레이션을 다시 시작한다
             /**
              * @brief 부품의 구간 컴포넌트입니다. 합친 부품은 조각마다 하나(몸 오브젝트에 붙는다 — `<Section>` 이 없으면 하나), 합치지 않은 스킨드 부품은 둘째 `<Section>` 부터 하나씩
              *        (부품 오브젝트에 붙는다 — 구간 머티리얼만 바뀌면 다시 만들지 않고 이것을 고친다).
              */
             vector<TComponentHandle<MeshSectionComponent>> _listSection{};
+
+            /** @brief 해석 부품 @p part 를 다시 스폰하지 않고 이것으로 쓸 수 있으면 true 입니다. */
+            bool matches( const ResolvedPart& part ) const;
         };
 
         /**
@@ -509,18 +514,20 @@ namespace sw
             struct Entry
             {
                 REFLECT_BODY( DevReflect );
-                GameObjectHandle _object{};
-                hashed_string    _partName{};
-                hashed_string    _asset{};
-                hashed_string    _material{};
-                float4x4         _world{}; ///< 상태를 쓸 때의 월드 자리(읽을 때 그 자리에 세운다)
+                GameObjectHandle               _object{};
+                hashed_string                  _partName{};
+                hashed_string                  _asset{};
+                hashed_string                  _material{};
+                float4x4                       _world{};             ///< 상태를 쓸 때의 월드 자리(읽을 때 그 자리에 세운다)
+                float32                        _breakStrain{ 0.0f }; ///< 놓으며 조각낸 변형(0 이면 통째로 놓았다)
+                optional<PrimitiveRenderFlags> _renderFlags{};       ///< 부품이 정한 렌더 깃발
             };
 
             ReleasedPartList();
 
             const vector<Entry>& getList() const { return _listEntry; }
-            /** @brief 방금 놓은 부품을 끝에 더합니다. 누가 지운 것은 이때 목록에서도 뺍니다. */
-            void add( const GameObjectManager& manager, const SpawnedPart& spawned );
+            /** @brief 방금 놓은 부품을 끝에 더합니다(@p breakStrain 은 조각낸 변형, 통째면 0). 누가 지운 것은 이때 목록에서도 뺍니다. */
+            void add( const GameObjectManager& manager, const SpawnedPart& spawned, float32 breakStrain );
             /** @brief 아직 살아 있는 것을 놓은 차례로 담고 지금 월드 자리를 채웁니다(상태 쓰기). */
             void collectLive( const GameObjectManager& manager, vector<Entry>& outListEntry ) const;
             /** @brief 상태에서 읽은 목록으로 바꾸고, @p pManager 가 있으면 같은 차례로 다시 스폰해 그 자리에서 물리로 둡니다. 못 세운 것은 알리고 빈 핸들로 차례만 지킵니다. */
@@ -608,7 +615,7 @@ namespace sw
         bool isAssemblyIntact( const GameObjectManager& manager, const SkeletalMeshComponent& body ) const;
         /** @brief 몸 부품을 이 오브젝트의 유닛에 입힙니다. 몸 부품 번호를 반환하고, 없으면 -1 입니다. */
         int32 applyBodyPart( GameObjectManager& manager, SkeletalMeshComponent& body );
-        /** @brief 체형 축을 풀고(`BodyShape::evaluate`) 본 비율이 있을 때만 비율 단계 작업을 등록합니다. 몸의 포즈를 다시 만들게 표시합니다. */
+        /** @brief 체형 축을 풀고(`BodyShape::evaluate`) 굽 높이를 캡슐에 걸고, 본 비율이 있을 때만 비율 단계 작업을 등록합니다. 몸의 포즈를 다시 만들게 표시합니다. */
         void applyBodyShapes( SkeletalMeshComponent& body );
         /**
          * @brief 부품 오브젝트를 해석 결과와 맞춥니다. 같은 것은 그대로 두고, 없어진 것은 지우고, 새로 생긴 것은 스폰합니다.
@@ -626,10 +633,16 @@ namespace sw
         /** @brief 다시 조립해도 그대로 둔 부품 @p inoutKept 에 같은 부품 안에서 바뀔 수 있는 것(구간 머티리얼, 스프라이트 그리기 순서)을 맞춥니다. */
         void refreshKeptPart( GameObjectManager& manager, SpawnedPart& inoutKept );
         /**
-         * @brief 해석에서 빠진 부품 @p spawned 가 이번에 떨어져 나간 소켓 부품이면 물리로 떼고 true 입니다. 떼어 낸 오브젝트는 해석 부품이 아니고 놓은 부품 목록(`ReleasedPartList`)이 쥔다.
+         * @brief 해석에서 빠진 부품 @p spawned 가 이번에 떨어져 나간 소켓 부품이면 물리로 떼고(`Debris` 면 조각내고) 놓은 부품 목록(`ReleasedPartList`)에 넘깁니다.
          * @return 떨어져 나간 부품이 아니거나 뗄 수 없으면(물리 바디 없음 — 알린다) false 이고, 부르는 쪽이 지웁니다.
          */
-        [[nodiscard]] bool releaseDetachedPart( GameObject& object, const SpawnedPart& spawned, const vector<AppearanceDetachEvent>& listDetachEvent ) const;
+        [[nodiscard]] bool releaseDetachedPart( GameObjectManager& manager, GameObject& object, const SpawnedPart& spawned, const vector<AppearanceDetachEvent>& listDetachEvent );
+        /** @brief 이번에 떨어져 나간 `Sever` 부품이 덮은 몸 영역을 같은 오브젝트의 `SkeletalDismembermentComponent` 로 자릅니다. 없으면 오류를 남깁니다. */
+        void severDetachedRegions( const vector<AppearanceDetachEvent>& listDetachEvent ) const;
+        /** @brief 보이는 장비의 움직임을 같은 오브젝트의 애니메이터에 겁니다 — 덮는 셋을 바꾸고, 입은 뒤 새로 낀 것이 있으면 그 끼는 몽타주를 한 번 틉니다. */
+        void applyEquipmentMotions();
+        /** @brief 끼는 몽타주가 끝났으면 그 전 상태로 돌아갑니다. 다른 동작이 애니메이터를 가져갔으면 되돌리지 않습니다. */
+        void updateEquipMontage();
         /**
          * @brief 부품 오브젝트를 이 외형이 세운 파생으로 적습니다(`Component::recordSpawnedChild`). 열쇠는 해석의 부품 차례, 그 뒤에 놓은 부품의 놓은 차례입니다. 합친 부품은 오브젝트가 없어 빠진다.
          * @details 부품 오브젝트와 조립이 붙인 구간 컴포넌트(`Component::setTransient`)는 세이브 · 스냅숏에 실리지 않아 상태를 실을 때 걷지 않는다. 걷고 다시 세우면 찍는 순간
@@ -814,6 +827,12 @@ namespace sw
         vector<hashed_string> _listHiddenSlot; ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
         PROPERTY( NoSave )
         vector<hashed_string> _listRigUnit; ///< 후처리 리그에 강체 유닛으로 이은 칸(`linkRigUnits`)
+        PROPERTY( NoSave )
+        vector<AppearanceSlotItem> _listDressedItem; ///< 지난 조립이 낀 아이템 — 여기 없던 것이 새로 낀 것이다(`applyEquipmentMotions`)
+        PROPERTY( CustomSave )
+        hashed_string _equipMontage; ///< 트는 중인 끼는 몽타주. 비면 없다
+        PROPERTY( CustomSave )
+        hashed_string _equipResumeState; ///< 끼는 몽타주가 끝나면 돌아갈 애니메이터 상태
         PROPERTY( NoSave )
         vector<hashed_string> _listAppliedMaterialName; ///< 지난 조립이 머티리얼 인스턴스에 건 이름(`applyMaterialValues` 가 지우고 다시 건다)
         PROPERTY( NoSave )

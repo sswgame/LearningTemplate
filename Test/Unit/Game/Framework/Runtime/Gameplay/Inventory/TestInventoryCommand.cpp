@@ -373,6 +373,32 @@ SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext 
     SW_EXPECT_FALSE( equipment.isSuppressed( sw::hashed_string( "Waist" ) ) );
 }
 
+/** @brief [InventoryCommandTest] 몸이 받지 못하는 아이템은 까닭(`BodyUnsupported`)과 함께 거절하고, 낀 뒤에 몸이 바뀌면 깨진 조건처럼 벗긴다 */
+SW_TEST_CASE( InventoryCommandTest, BodyThatCannotWearTheItemRefusesIt )
+{
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="tail_ring" category="Armor" slot="Waist" maxStack="1"/></ItemCatalog>)", "InventoryCommandTest" ) );
+    bool                          bHasTail = false;
+    sw::EquipmentCharacterContext character;
+    character._canBodyWear = SW_DELEGATE_LAMBDA( sw::Delegate<bool( const sw::hashed_string& )>, [&bHasTail]( const sw::hashed_string& itemID )
+    { return bHasTail || itemID != sw::hashed_string( "tail_ring" ); } );
+    sw::Equipment     equipment{ items, "Waist", nullptr, &character };
+    sw::Inventory     bag{ items, 0 };
+    sw::InventorySlot item;
+    item._count  = 1;
+    item._itemID = sw::hashed_string( "tail_ring" );
+    sw::vector<sw::InventorySlot> listRemoved;
+    SW_EXPECT_TRUE( equipment.equip( sw::hashed_string( "Waist" ), item, listRemoved ) == sw::EquipResult::BodyUnsupported );
+    SW_EXPECT_NULL( equipment.findEquipped( sw::hashed_string( "Waist" ) ) );
+
+    bHasTail = true;
+    SW_REQUIRE_TRUE( equipment.equip( sw::hashed_string( "Waist" ), item, listRemoved ) == sw::EquipResult::Ok );
+    bHasTail = false;
+    equipment.settleCharacterChange( bag );
+    SW_EXPECT_NULL( equipment.findEquipped( sw::hashed_string( "Waist" ) ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), bag.getOverflow().size() );
+}
+
 /**
  * @brief [InventoryCommandTest] 시작 전에 받은 상태는 다시 떠도 그대로다 — 불러온 직후의 저장이 장비를 기본값으로 덮지 않는다
  */

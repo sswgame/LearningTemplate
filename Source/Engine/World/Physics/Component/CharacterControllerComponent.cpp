@@ -3,6 +3,7 @@
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
 #include "Core/Base/atomic.h"
+#include "Core/Container/array.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -44,8 +45,8 @@ namespace sw
         , _worldScale{ 1.0f, 1.0f, 1.0f }
         , _worldRotation{}
         , _pendingGroundYaw{ 0.0f }
-        , _requestedHeightReduction{ 0.0f }
-        , _appliedHeightReduction{ 0.0f }
+        , _arrRequestedHeight{}
+        , _appliedHeightOffset{ 0.0f }
         , _motionDisplayOffset{}
         , _motionDisplayAlpha{ 1.0f }
         , _bFrameClimb{ SW_FALSE }
@@ -308,8 +309,17 @@ namespace sw
 
     bool CharacterControllerComponent::isBodySyncPending() const
     {
-        const float32 requestedReduction = MathUtil::max( 0.0f, _requestedHeightReduction.load( std::memory_order_relaxed ) );
-        return _character.isValid() == false || hasPendingPhysicsChange() || requestedReduction != _appliedHeightReduction || isShapeScaleStale( _worldScale );
+        return _character.isValid() == false || hasPendingPhysicsChange() || computeRequestedHeight() != _appliedHeightOffset || isShapeScaleStale( _worldScale );
+    }
+
+    float32 CharacterControllerComponent::computeRequestedHeight() const
+    {
+        float32 meters = 0.0f;
+        for ( const atomic<float32>& requested : _arrRequestedHeight )
+        {
+            meters += requested.load( std::memory_order_relaxed );
+        }
+        return meters;
     }
 
     void CharacterControllerComponent::gatherFrameInput( const FixedStepContext& context )
@@ -374,9 +384,9 @@ namespace sw
         const bool                   bCreate     = _character.isValid() == false;
         const bool                   bTeleported = consumeTeleport();
         // 배율은 끝 훅(`onPhysicsFrameEnd`)이 먼저 읽었을 수 있다 — 변경 번호만이 아니라 지은 배율과의 값 비교로도 본다.
-        const float32 requestedReduction = MathUtil::max( 0.0f, _requestedHeightReduction.load( std::memory_order_relaxed ) );
-        const bool    bResize            = bCreate == false && requestedReduction != _appliedHeightReduction;
-        const bool    bUnchanged         = bCreate == false && change.hasChanged() == false && bTeleported == false && bResize == false && isShapeScaleStale( _worldScale ) == false;
+        const float32 requestedHeight = computeRequestedHeight();
+        const bool    bResize         = bCreate == false && requestedHeight != _appliedHeightOffset;
+        const bool    bUnchanged      = bCreate == false && change.hasChanged() == false && bTeleported == false && bResize == false && isShapeScaleStale( _worldScale ) == false;
         if ( bUnchanged )
             return;
         float3 position{};
@@ -387,8 +397,8 @@ namespace sw
         }
         stripGravityFrame( _worldRotation );
         // 캡슐은 지을 때 배율을 굽는다. 배율이 바뀌면 캐릭터는 두고 크기만 간다(속 바디의 접촉 · 세로 속도가 이어진다. 강체 `applyScaledShape` 와 같다, 감사 S-4).
-        // 줄인 키도 같은 길이다 — 캐릭터를 두고 크기만 바꾼다(언리얼 `SetCapsuleHalfHeight`).
-        _appliedHeightReduction  = requestedReduction;
+        // 높이 조정도 같은 길이다 — 캐릭터를 두고 크기만 바꾼다(언리얼 `SetCapsuleHalfHeight`).
+        _appliedHeightOffset     = requestedHeight;
         const bool bShapeChanged = bCreate == false && ( isShapeScaleStale( _worldScale ) || bResize );
         if ( bShapeChanged )
         {
@@ -741,18 +751,25 @@ namespace sw
         CharacterCommand3D command{};
         _commandSlot.edit( [&command]( const CharacterCommand3D& pending )
         { command = pending; } );
-        PhysicsFieldSample frameField      = _frameField;
-        float32            heightReduction = _requestedHeightReduction.load( std::memory_order_relaxed );
+        PhysicsFieldSample frameField = _frameField;
         command.serializeCommand( io );
         frameField.serializeSample( io );
-        io.value( heightReduction );
+        array<float32, kEnumCount<CharacterHeightSource>> arrHeight{};
+        for ( size_t index = 0; index < arrHeight.size(); ++index )
+        {
+            arrHeight[index] = _arrRequestedHeight[index].load( std::memory_order_relaxed );
+            io.value( arrHeight[index] );
+        }
         if ( io.isWriting() || io.isOk() == false )
             return;
-        // 입력 칸 · 줄인 키 요청은 틱이 쓰고 물리 프레임이 꺼낸다. 지난 프레임의 필드는 이동기가 다음 물리 프레임 앞에 읽는다(`getPhysicsField`).
+        // 입력 칸 · 높이 조정 요청은 틱이 쓰고 물리 프레임이 꺼낸다. 지난 프레임의 필드는 이동기가 다음 물리 프레임 앞에 읽는다(`getPhysicsField`).
         _commandSlot.edit( [&command]( CharacterCommand3D& pending )
         { pending = command; } );
         _frameField = frameField;
-        _requestedHeightReduction.store( heightReduction, std::memory_order_relaxed );
+        for ( size_t index = 0; index < arrHeight.size(); ++index )
+        {
+            _arrRequestedHeight[index].store( arrHeight[index], std::memory_order_relaxed );
+        }
     }
 
     void CharacterControllerComponent::setManualSimulation( bool bManual )
@@ -951,7 +968,7 @@ namespace sw
         PhysicsShapeDesc3D capsule;
         capsule._type       = PhysicsShapeType3D::Capsule;
         capsule._radius     = _radius;
-        capsule._halfHeight = MathUtil::max( 0.0f, _halfHeight - _appliedHeightReduction * 0.5f ); // 발 기준 캡슐이라 반 높이를 줄이면 머리만 내려온다
+        capsule._halfHeight = MathUtil::max( 0.0f, _halfHeight + _appliedHeightOffset * 0.5f ); // 발 기준 캡슐이라 반 높이를 바꾸면 머리만 움직인다
         return PhysicsComponent::makeScaledShape( capsule, _worldScale );
     }
 

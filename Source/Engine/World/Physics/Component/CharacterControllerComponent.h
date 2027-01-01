@@ -9,6 +9,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/ThreadRole.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
@@ -23,6 +24,15 @@
 
 namespace sw
 {
+    /** @brief 캡슐 키를 바꾸는 까닭입니다. 까닭마다 값 하나를 쥐어, 늪에서 나온 몸이 신은 굽의 높이까지 지우지 않는다(`CharacterControllerComponent::setHeightOffset`). */
+    ENUM()
+    enum class CharacterHeightSource : uint8
+    {
+        Sink = 0, ///< 늪 · 모래에 빠진 깊이(음수)
+        FootLift, ///< 신발의 발 들림(양수)
+        Count,
+    };
+
     /**
      * @struct CharacterCommand3D
      * @brief 3D 캐릭터 컨트롤러가 다음 물리 프레임에 받을 입력입니다 — 이동 요청과 아직 스텝에 넘기지 않은 대기(점프 · 루트 모션 · 면 속도 · 이동 계수 · 발사 · 필드).
@@ -270,14 +280,15 @@ namespace sw
         PhysicsShapeDesc3D getScaledCapsule() const;
         /** @brief 굽은 캡슐의 전체 높이(m, 발에서 머리까지)입니다(언리얼 `GetScaledCapsuleHalfHeight` 의 두 배 자리). */
         float32 getScaledCapsuleHeight() const;
-        /** @brief 웅크려 줄인 키(`setHeightReduction`)를 빼지 않은, 선 채의 캡슐 높이(m)입니다. 캐릭터의 크기를 견주는 쪽(카메라 거리 배율)이 읽는다 — 웅크릴 때마다 달라지지 않는다. */
+        /** @brief 높이 조정(`setHeightOffset`)을 넣지 않은, 선 채의 캡슐 높이(m)입니다. 캐릭터의 크기를 견주는 쪽(카메라 거리 배율)이 읽는다 — 빠지거나 굽을 신을 때마다 달라지지 않는다. */
         float32 getScaledStandingHeight() const;
         /**
-         * @brief 캡슐 키를 런타임에 @p meters 만큼 줄입니다(발은 그대로, 머리가 내려온다 — 지은 반 높이 칸 `_halfHeight` 는 바꾸지 않는다). 0 이면 원래 키입니다.
-         * @details 언리얼 `Crouch` 가 캡슐 반 높이를 줄이고 기본값을 남기는 것과 같다 — 늪에 빠진 캐릭터 · 웅크림이 판정 캡슐을 낮춘다. 캐릭터는 다시 짓지 않고 다음 물리 프레임에 크기만 간다(`setCharacterSize`).
-         *          어느 스레드에서 불러도 된다(물리 프레임 시작이 읽는다). 줄인 키는 캡슐의 원기둥 길이까지다(반구 둘은 남는다).
+         * @brief 캡슐 키를 런타임에 @p meters 만큼 키우거나(+) 줄입니다(-). 까닭 @p source 마다 값 하나이고 캡슐은 모두를 더한 키다. 0 이면 그 까닭의 조정이 없습니다.
+         * @details 발은 그대로이고 머리만 움직인다(지은 반 높이 칸 `_halfHeight` 는 바꾸지 않는다) — 언리얼 `Crouch` 가 캡슐 반 높이를 줄이고 기본값을 남기는 것과 같다. 캐릭터는 다시 짓지 않고 다음 물리
+         *          프레임에 크기만 간다(`setCharacterSize`). 어느 스레드에서 불러도 된다(물리 프레임 시작이 읽는다). 줄일 수 있는 키는 캡슐의 원기둥 길이까지다(반구 둘은 남는다).
          */
-        void    setHeightReduction( float32 meters ) { _requestedHeightReduction.store( meters, std::memory_order_relaxed ); }
+        void setHeightOffset( CharacterHeightSource source, float32 meters ) { _arrRequestedHeight[static_cast<size_t>( source )].store( meters, std::memory_order_relaxed ); }
+
         float32 getRadius() const { return _radius; }
         void    setRadius( float32 radius );
         float32 getHalfHeight() const { return _halfHeight; }
@@ -351,7 +362,7 @@ namespace sw
          * @details 자리 둘은 프레임 끝의 그리는 보간이, 속도는 상태 해시(`hashCombineState`)가, 나머지는 이동기가 다음 스텝 앞에 읽는다. 되읽기는 캐릭터가 서기 전(되돌린 직후)에도 받는다.
          */
         void serializeStepState( StateIO& io ) override;
-        /** @brief 입력 칸(대기 · 유지하는 요청) · 지난 물리 프레임의 필드 · 줄인 키 요청을 리플레이 키에 싣고 되읽습니다(`PhysicsComponent::serializeInputState`). */
+        /** @brief 입력 칸(대기 · 유지하는 요청) · 지난 물리 프레임의 필드 · 높이 조정 요청을 리플레이 키에 싣고 되읽습니다(`PhysicsComponent::serializeInputState`). */
         void serializeInputState( StateIO& io ) override;
 
     private:
@@ -374,7 +385,9 @@ namespace sw
         void gatherFrameInput( const FixedStepContext& context );
         /** @brief 백엔드 캐릭터를 만들거나 크기 · 자리를 맞출 것이 있으면 true 입니다(`syncCharacterBody` 가 할 일이 있다). 읽기만 합니다. */
         bool isBodySyncPending() const;
-        /** @brief 다시 만들기 · 바깥 이동 · 배율 · 줄인 키를 백엔드 캐릭터에 맞춥니다. 게임 스레드. */
+        /** @brief 까닭마다 건 높이 조정(`setHeightOffset`)의 합(m)입니다. */
+        float32 computeRequestedHeight() const;
+        /** @brief 다시 만들기 · 바깥 이동 · 배율 · 높이 조정을 백엔드 캐릭터에 맞춥니다. 게임 스레드. */
         void syncCharacterBody( ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene );
         /**
          * @brief 한 걸음의 속도를 정합니다 — 요청 @p command 와 이번 프레임의 면 속도 · 루트 모션 · 필드 · 오르기(`_frame*`), 이동 계수 @p moveScale 을 이어받은 운동에 얹는다. 백엔드에 넘길 속도를 돌려준다.
@@ -461,9 +474,9 @@ namespace sw
         PROPERTY( NoSave )
         float32 _pendingGroundYaw; ///< 마지막 쓰기 뒤 디딘 바닥이 위 축 둘레로 돈 각(rad) — 다음 트랜스폼 쓰기에 얹는다
         PROPERTY( NoSave )
-        atomic<float32> _requestedHeightReduction; ///< 줄일 키(m, `setHeightReduction`) — 아무 스레드가 쓰고 물리 프레임 시작이 읽는다
+        atomic<float32> _arrRequestedHeight[kEnumCount<CharacterHeightSource>]; ///< 까닭마다 높이 조정(m, `setHeightOffset`) — 아무 스레드가 쓰고 물리 프레임 시작이 읽는다
         PROPERTY( NoSave )
-        float32 _appliedHeightReduction; ///< 백엔드 캡슐을 지은 줄인 키(m) — `getScaledCapsule` 이 뺀다
+        float32 _appliedHeightOffset; ///< 백엔드 캡슐을 지은 높이 조정의 합(m) — `getScaledCapsule` 이 더한다
         PROPERTY( NoSave )
         float3 _motionDisplayOffset; ///< 손으로 돌리는 캐릭터의 그리기 자리에 더한다(`setMotionDisplay`)
         PROPERTY( NoSave )

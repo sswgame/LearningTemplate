@@ -13,14 +13,17 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Character/Socket/SocketPartPoolSubsystem.h"
+#include "Engine/World/Destruction/FractureComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -36,6 +39,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
@@ -364,6 +368,97 @@ namespace
         }
     };
 
+    /**
+     * @brief 기사 하나가 선 씬입니다. 데이터(`_catalog` · `_database`)를 읽은 뒤 `open` 하고, 몸에 컴포넌트를 더한 뒤 `start` 합니다.
+     * @details 부품의 생김새는 슬롯의 보이는 외형(형상 변경)으로 바꿔 아이템 표를 늘리지 않는다.
+     */
+    struct DressedKnightFixture
+    {
+        static constexpr const utf8* kGripSocket = R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)";
+
+        test::ScopedScratchDomain       _domain;
+        ItemCatalog                     _catalog;
+        AppearanceDatabase              _database;
+        SubsystemCollection             _scope;
+        optional<game::ScopedGameScope> _scopedGame;
+        GameObjectManager*              _pManager;
+        GameObject*                     _pKnight;
+        CharacterAppearanceComponent*   _pAppearance;
+
+        DressedKnightFixture()
+            : _domain{}
+            , _catalog{}
+            , _database{}
+            , _scope{}
+            , _scopedGame{}
+            , _pManager{ nullptr }
+            , _pKnight{ nullptr }
+            , _pAppearance{ nullptr }
+        {
+        }
+        ~DressedKnightFixture()
+        {
+            if ( _pManager != nullptr )
+                _pManager->endPlay();
+            engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Ended ); // 구운 메시 캐시를 다음 기사에게 남기지 않는다
+        }
+        DressedKnightFixture( const DressedKnightFixture& )            = delete;
+        DressedKnightFixture& operator=( const DressedKnightFixture& ) = delete;
+
+        /** @brief 프리팹 글을 임시 도메인에 쓰고 그 에셋 id 를 돌려줍니다. */
+        string writePrefab( const utf8* pFileName, const string& text ) const
+        {
+            SW_EXPECT_TRUE( FileUtil::writeFile( _domain.makeDiskPath( pFileName ), text ).has_value() );
+            return test::ScopedScratchDomain::makeID( pFileName ).str();
+        }
+        void open()
+        {
+            SceneSubsystem& sceneManager = _scope.emplaceSubsystem<SceneSubsystem>();
+            SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+            SW_REQUIRE_TRUE( _scope.registerBorrowed( &_database ) );
+            _scopedGame.emplace( _scope );
+            Scene* const pScene = sceneManager.createEmptyActiveScene( "scenes/appearancedressed.scene" );
+            SW_REQUIRE_NOT_NULL( pScene );
+            _pManager = pScene->getObjectManager();
+            _pKnight  = _pManager->createGameObject( hashed_string( "Knight" ) );
+        }
+        void start()
+        {
+            SW_REQUIRE_NOT_NULL( _pKnight );
+            SW_REQUIRE_NOT_NULL( _pKnight->addComponent<SkeletalMeshComponent>() );
+            _pAppearance = _pKnight->addComponent<CharacterAppearanceComponent>();
+            SW_REQUIRE_NOT_NULL( _pAppearance );
+            _pAppearance->setPreset( hashed_string( "Knight" ) );
+            if ( _pManager->hasBegunPlay() == false )
+                _pManager->beginPlay();
+            update();
+        }
+        void update()
+        {
+            for ( uint32 frame = 0; frame < 4; ++frame )
+            {
+                _pManager->update( GameSeconds{ 1.0f / 60.0f } );
+            }
+        }
+        /** @brief 칸 @p pSlot 의 보이는 외형을 @p pVisual 로 바꾸고, @p pDetachedPart 가 있으면 그 부품을 망가뜨립니다. */
+        void applyVisual( const utf8* pSlot, const utf8* pVisual, const utf8* pDetachedPart = nullptr )
+        {
+            AppearanceSelection selection;
+            _pAppearance->captureSelection( selection );
+            for ( AppearanceSlotRequest& slot : selection._listSlot )
+            {
+                if ( slot._slot != hashed_string( pSlot ) )
+                    continue;
+                slot._visibleVisual = hashed_string( pVisual );
+                if ( pDetachedPart != nullptr )
+                    slot._listDetachedPart.push_back( hashed_string( pDetachedPart ) );
+            }
+            _pAppearance->applySelection( selection );
+            update();
+        }
+        GameObject* findPart( const utf8* pPart ) const { return _pManager->resolveGameObject( _pAppearance->findPartObject( hashed_string( pPart ) ) ); }
+    };
+
     /** @brief 세이브 슬롯이 메모리 저장소인 게임 인스턴스입니다. 기동하지 않고 리플레이 키 찍기 · 되돌리기만 쓴다(활성 씬은 테스트의 지역 씬 매니저). */
     class AppearanceKeyTestGame final : public GameInstance
     {
@@ -486,7 +581,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     ItemCatalog        catalog;
     AppearanceDatabase database;
     AppearanceReplayKeyTestUtil::loadKnight( catalog, database, test::ScopedScratchDomain::makeID( "sword.prefab.xml" ).str(), test::ScopedScratchDomain::makeID( "shield.prefab.xml" ).str(),
-                                             R"(breakable="true" impulse="0 3 1")" );
+                                             R"(breakMode="Detach" impulse="0 3 1")" );
 
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
@@ -1116,6 +1211,148 @@ SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitKeepsItsBoneProportionTask )
     SW_REQUIRE_EQUAL( 1u, pAppearance->getAssembleCount() );
     SW_EXPECT_TRUE( test::ReflectedFieldRead::read<bool>( *pAppearance, "_bProportionTask" ) );
     manager.endPlay();
+}
+
+/** @brief [AppearanceSocketPartTest] 부품이 적은 렌더 깃발은 그 부품의 메시에만 걸리고, 깃발을 적지 않은 같은 프리팹의 부품으로 바꾸면 저작한 값이다 — 풀에서 꺼낸 부품도 남의 깃발을 받지 않는다 */
+SW_TEST_CASE( AppearanceSocketPartTest, PartRenderFlagsDoNotLeakToTheNextPart )
+{
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    DressedKnightFixture knight;
+    const string         partID = knight.writePrefab( "sword.prefab.xml", R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
+                                                                          R"(<MeshComponent _localID="7001"/></_listComponent></GameObject></Prefab>)" );
+    StringBuilder<constant::buffer::kMax256> darkVisual;
+    darkVisual.appendFormat( R"(<ItemVisual id="sword_dark"><Part name="Blade" type="SocketPrefab" prefab="%#" socket="Grip"><Render castShadow="false"/></Part></ItemVisual>)", partID.c_str() );
+    AppearanceReplayKeyTestUtil::loadKnight( knight._catalog, knight._database, partID, partID, "", DressedKnightFixture::kGripSocket, "", darkVisual.c_str() );
+    knight.open();
+    knight.start();
+    const auto castsShadow = [&knight]()
+    {
+        const GameObject* const pBlade = knight.findPart( "Blade" );
+        SW_EXPECT_NOT_NULL( pBlade );
+        return pBlade != nullptr && pBlade->getComponent<MeshComponent>()->getRenderFlags()._bCastShadow;
+    };
+    SW_REQUIRE_TRUE( castsShadow() );
+    for ( uint32 round = 0; round < 2; ++round ) // 둘째 바퀴는 두 부품 모두 풀에서 꺼낸다
+    {
+        knight.applyVisual( "MainHand", "sword_dark" );
+        SW_EXPECT_FALSE( castsShadow() );
+        knight.applyVisual( "MainHand", "sword_visual" );
+        SW_EXPECT_TRUE( castsShadow() );
+    }
+}
+
+/** @brief [AppearanceSocketPartTest] `Debris` 부품은 물리로 놓이며 파괴 컴포넌트가 피해를 받고, 프리팹에 파괴 컴포넌트가 없으면 오류를 남기고 통째로 떨어진다 */
+SW_TEST_CASE( AppearanceSocketPartTest, DebrisPartBreaksWhenItFallsOff )
+{
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" );        // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    SW_EXPECT_LOG( "CharacterAppearance.DebrisWithoutFracture" );       // 둘째 기사의 칼이다
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" );       // 파괴 프로필 없이 붙인다 — 조각내기가 아니라 피해가 닿았는지만 본다
+    for ( const bool bHasFracture : { true, false } )
+    {
+        DressedKnightFixture knight;
+        const string         partID = knight.writePrefab( "sword.prefab.xml", AppearanceReplayKeyTestUtil::makeBodyPrefab( "Sword", "0.05,0.5,0.05" ) );
+        AppearanceReplayKeyTestUtil::loadKnight( knight._catalog, knight._database, partID, partID, R"(breakMode="Debris" breakStrain="250")", DressedKnightFixture::kGripSocket );
+        knight.open();
+        knight.start();
+        GameObject* const pBlade = knight.findPart( "Blade" );
+        SW_REQUIRE_NOT_NULL( pBlade );
+        const FractureComponent* const pFracture = bHasFracture ? pBlade->addComponent<FractureComponent>() : nullptr;
+        SW_REQUIRE_TRUE( bHasFracture == ( pFracture != nullptr ) );
+
+        knight.applyVisual( "MainHand", "sword_visual", "Blade" );
+        SW_EXPECT_NULL( knight.findPart( "Blade" ) ); // 해석 부품이 아니다
+        SW_EXPECT_TRUE( pBlade->getComponent<SocketAttachmentComponent>()->getState() == SocketBindingState::ReleasedPhysics );
+        SW_EXPECT_TRUE( pFracture == nullptr || pFracture->hasPendingDamage() ); // 파쇄 에셋이 없어 받은 피해가 줄에 남는다
+    }
+}
+
+/** @brief [AppearanceSocketPartTest] `Sever` 부품은 떨어지며 덮은 몸 영역을 같은 오브젝트의 절단 컴포넌트에 자르라고 넘긴다. 절단 컴포넌트가 없으면 오류다 */
+SW_TEST_CASE( AppearanceSocketPartTest, SeverPartAsksTheBodyToCutItsRegion )
+{
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" );      // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    SW_EXPECT_LOG( "SkeletalDismemberment.SeverUnknownRegion" );      // 영역 표가 없는 몸이다 — 자르기 자체는 SkeletalDismembermentTest 가 본다
+    SW_EXPECT_LOG( "CharacterAppearance.SeverWithoutDismemberment" ); // 둘째 기사
+    for ( const bool bCanSever : { true, false } )
+    {
+        DressedKnightFixture knight;
+        const string         partID = knight.writePrefab( "sword.prefab.xml", AppearanceReplayKeyTestUtil::makeBodyPrefab( "Sword", "0.05,0.5,0.05" ) );
+        AppearanceReplayKeyTestUtil::loadKnight( knight._catalog, knight._database, partID, partID, R"(breakMode="Sever" severRegion="Arm")", DressedKnightFixture::kGripSocket );
+        knight.open();
+        if ( bCanSever )
+        {
+            SkeletalDismembermentComponent* const pCut = knight._pKnight->addComponent<SkeletalDismembermentComponent>();
+            SW_REQUIRE_NOT_NULL( pCut );
+            test::ReflectedFieldRead::edit<hashed_string>( *pCut, "_severedSurfaceChannel" ) = hashed_string( "Blood" );
+        }
+        knight.start();
+        GameObject* const pBlade = knight.findPart( "Blade" );
+        SW_REQUIRE_NOT_NULL( pBlade );
+        knight.applyVisual( "MainHand", "sword_visual", "Blade" );
+        SW_EXPECT_TRUE( pBlade->getComponent<SocketAttachmentComponent>()->getState() == SocketBindingState::ReleasedPhysics );
+    }
+}
+
+/** @brief [AppearanceSocketPartTest] 굽을 신으면 캡슐이 굽만큼 커지고 벗으면 되돌아온다 */
+SW_TEST_CASE( AppearanceSocketPartTest, HeelsRaiseTheCapsuleUntilTakenOff )
+{
+    using Util = AppearanceReplayKeyTestUtil;
+    DressedKnightFixture knight;
+    const string         partID = knight.writePrefab( "sword.prefab.xml", R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
+                                                                          R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( knight._domain.makeDiskPath( "heel.bodyshape.xml" ), R"(<BodyShapeSet footLiftAxis="Heel.Height"><Axis name="Heel.Height" min="0" max="0.12" default="0"/></BodyShapeSet>)" ).has_value() );
+    const string           meshID   = Util::writeSkinnedTriangle( knight._domain, "heelbody.mesh" );
+    const shared_ptr<Mesh> bodyMesh = MeshCache::load( meshID, MeshCPUAccess::Keep );
+    SW_REQUIRE_NOT_NULL( bodyMesh );
+    StringBuilder<constant::buffer::kMax512> visuals;
+    visuals.appendFormat( R"(<ItemVisual id="heel_body"><Part name="Body" type="Skinned" mesh="%#" bodyShapes="%#"/></ItemVisual><ItemVisual id="heels"><BodyChannel name="Heel.Height" value="0.1" blend="Max"/></ItemVisual>)",
+                          meshID.c_str(), test::ScopedScratchDomain::makeID( "heel.bodyshape.xml" ).str().c_str() );
+    Util::loadKnight( knight._catalog, knight._database, partID, partID, "", DressedKnightFixture::kGripSocket, R"(body="heel_body")", visuals.c_str() );
+    knight.open();
+    const CharacterControllerComponent* const pController = knight._pKnight->addComponent<CharacterControllerComponent>();
+    SW_REQUIRE_NOT_NULL( pController );
+    knight.start();
+    const float32 baseHeight = pController->getScaledCapsuleHeight();
+
+    knight.applyVisual( "OffHand", "heels" );
+    SW_EXPECT_NEAR( baseHeight + 0.1f, pController->getScaledCapsuleHeight(), 1.0e-4f );
+    knight.applyVisual( "OffHand", "shield_visual" );
+    SW_EXPECT_NEAR( baseHeight, pController->getScaledCapsuleHeight(), 1.0e-4f );
+}
+
+/** @brief [AppearanceSocketPartTest] 몸이 받지 못하는 채널(`<Unsupported>`)을 꼭 쓰는(`required`) 아이템은 끼지 못하고, 같은 채널을 꼭 쓰지는 않는 아이템은 낀다 */
+SW_TEST_CASE( AppearanceSocketPartTest, RequiredChannelRefusesTheBodyWithoutIt )
+{
+    DressedKnightFixture knight;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( knight._domain.makeDiskPath( "plain.bodyshape.xml" ), R"(<BodyShapeSet><Unsupported name="Tail.Curl"/></BodyShapeSet>)" ).has_value() );
+    const string           meshID   = AppearanceReplayKeyTestUtil::writeSkinnedTriangle( knight._domain, "plainbody.mesh" );
+    const shared_ptr<Mesh> bodyMesh = MeshCache::load( meshID, MeshCPUAccess::Keep );
+    SW_REQUIRE_NOT_NULL( bodyMesh );
+    SW_REQUIRE_TRUE( knight._catalog.loadFromDetachedText( R"(<ItemCatalog>
+        <Item id="tail_ring" category="Armor" slot="OffHand" maxStack="1" weight="1" visual="tail_ring_visual"/>
+        <Item id="tail_ribbon" category="Armor" slot="OffHand" maxStack="1" weight="1" visual="tail_ribbon_visual"/>
+    </ItemCatalog>)",
+                                                           "test" ) );
+    SW_REQUIRE_TRUE( knight._database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="MainHand"/><Slot name="OffHand"/></SlotCatalog>)", "test" ) );
+    StringBuilder<constant::buffer::kMax1024> visuals;
+    visuals.appendFormat( R"(<ItemVisualCatalog>
+        <ItemVisual id="plain_body"><Part name="Body" type="Skinned" mesh="%#" bodyShapes="%#"/></ItemVisual>
+        <ItemVisual id="tail_ring_visual"><BodyChannel name="Tail.Curl" value="1" required="true"/></ItemVisual>
+        <ItemVisual id="tail_ribbon_visual"><BodyChannel name="Tail.Curl" value="1"/></ItemVisual>
+    </ItemVisualCatalog>)",
+                          meshID.c_str(), test::ScopedScratchDomain::makeID( "plain.bodyshape.xml" ).str().c_str() );
+    SW_REQUIRE_TRUE( knight._database.loadSectionFromDetachedText( visuals.view(), "test" ) );
+    SW_REQUIRE_TRUE( knight._database.loadSectionFromDetachedText( R"(<CharacterAppearanceCatalog><CharacterAppearance id="Knight" body="plain_body" bodyType="Male" bodyShape="Average"/></CharacterAppearanceCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( knight._database, knight._catalog ) );
+    knight.open();
+    CharacterEquipmentComponent* const pBag = knight._pKnight->addComponent<CharacterEquipmentComponent>();
+    SW_REQUIRE_NOT_NULL( pBag );
+    knight.start();
+
+    SW_REQUIRE_TRUE( pBag->giveItem( "tail_ring", 1 ) == InventoryCommandResult::Ok );
+    SW_REQUIRE_TRUE( pBag->giveItem( "tail_ribbon", 1 ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( pBag->equipItem( 0, "OffHand" ) == InventoryCommandResult::Refused );
+    SW_EXPECT_EQUAL( 1, pBag->countItem( hashed_string( "tail_ring" ) ) ); // 가방에 그대로다
+    SW_EXPECT_TRUE( pBag->equipItem( 1, "OffHand" ) == InventoryCommandResult::Ok );
 }
 
 /** @brief [AppearanceSocketPartTest] 여럿의 몸 메시가 한꺼번에 준비되면 짓기 내기를 프레임마다 하나씩 나누고(상한보다 길다), 상한이 없으면 한 프레임에 모두 낸다. 어느 쪽이든 모두 걸린다. */

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -25,29 +26,30 @@ namespace sw
     /** @brief 해석된 부품 하나입니다. 스폰(풀), 부착, 병합하는 쪽이 이 값을 그대로 씁니다. */
     struct ResolvedPart
     {
-        AppearancePlacement          _placement{}; ///< 소켓 부착과 스프라이트에 쓰는 배치 정보. 소켓 후보(한 이름 공간), 오프셋, 회전을 담는다
-        hashed_string                _owner{};     ///< 슬롯 또는 꾸미기 매개변수. 비어 있으면 몸
-        hashed_string                _itemID{};    ///< 장비 부품이면 아이템 id
-        hashed_string                _visualID{};
-        hashed_string                _partName{};
-        hashed_string                _variant{};         ///< 고른 메시 변형(비어 있으면 기본)
-        hashed_string                _materialVariant{}; ///< 고른 머티리얼 변형(비어 있으면 기본)
-        hashed_string                _asset{};           ///< 변형과 규칙을 반영한 메시, 프리팹, 스프라이트
-        hashed_string                _material{};        ///< 변형과 규칙을 반영한 머티리얼(비어 있으면 에셋의 것)
-        vector<AppearanceSectionDef> _listSection{};     ///< 스킨드 부품의 구간마다 머티리얼. 부품의 것 위에 변형 · 머티리얼 변형 · 규칙(`SwapMaterial section`)을 반영했다
-        hashed_string                _skeleton{};        ///< 비어 있으면 루트 본 하나짜리 암묵 스켈레톤
-        hashed_string                _socketSet{};
-        hashed_string                _rig{};             ///< 스킨드 부품의 자기 후처리 리그(있으면 몸을 리더로 따르지 않는다)
-        hashed_string                _fit{};             ///< 피팅 데이터(`*.partfit.xml`). 비어 있으면 피팅하지 않는다
-        hashed_string                _fitTables{};       ///< 피팅 표(`*.fit.xml`). 몸 부품만 가진다
-        hashed_string                _bodyShapes{};      ///< 체형 축 데이터(`*.bodyshape.xml`). 몸 부품만 가진다
-        hashed_string                _state{};           ///< 외형 상태
-        hashed_string                _damageStage{};     ///< 피해 단계(비어 있으면 멀쩡함)
-        int32                        _layer{ 0 };        ///< 스프라이트 부품의 레이어 안 그리기 순서(`SpriteComponent::setOrderInLayer` — 클수록 위)
-        float32                      _lodDetail{ 1.0f }; ///< 병합 메시 LOD 규칙(`AppearancePartDef::_lodDetail`)
-        uint32                       _lodDropLevel{ 0 }; ///< 병합 메시 LOD 규칙(`AppearancePartDef::_lodDropLevel`)
-        AppearancePartType           _type{ AppearancePartType::Skinned };
-        uint8                        _bDeforms{ SW_TRUE }; ///< 스킨드 부품이 스키닝으로 휘는지 여부. 아니면 소켓(본 이름 포함) 하나를 따르는 단단한 메시 조각이다
+        AppearancePlacement            _placement{}; ///< 소켓 부착과 스프라이트에 쓰는 배치 정보. 소켓 후보(한 이름 공간), 오프셋, 회전을 담는다
+        hashed_string                  _owner{};     ///< 슬롯 또는 꾸미기 매개변수. 비어 있으면 몸
+        hashed_string                  _itemID{};    ///< 장비 부품이면 아이템 id
+        hashed_string                  _visualID{};
+        hashed_string                  _partName{};
+        hashed_string                  _variant{};         ///< 고른 메시 변형(비어 있으면 기본)
+        hashed_string                  _materialVariant{}; ///< 고른 머티리얼 변형(비어 있으면 기본)
+        hashed_string                  _asset{};           ///< 변형과 규칙을 반영한 메시, 프리팹, 스프라이트
+        hashed_string                  _material{};        ///< 변형과 규칙을 반영한 머티리얼(비어 있으면 에셋의 것)
+        vector<AppearanceSectionDef>   _listSection{};     ///< 스킨드 부품의 구간마다 머티리얼. 부품의 것 위에 변형 · 머티리얼 변형 · 규칙(`SwapMaterial section`)을 반영했다
+        hashed_string                  _skeleton{};        ///< 비어 있으면 루트 본 하나짜리 암묵 스켈레톤
+        hashed_string                  _socketSet{};
+        hashed_string                  _rig{};             ///< 스킨드 부품의 자기 후처리 리그(있으면 몸을 리더로 따르지 않는다)
+        hashed_string                  _fit{};             ///< 피팅 데이터(`*.partfit.xml`). 비어 있으면 피팅하지 않는다
+        hashed_string                  _fitTables{};       ///< 피팅 표(`*.fit.xml`). 몸 부품만 가진다
+        hashed_string                  _bodyShapes{};      ///< 체형 축 데이터(`*.bodyshape.xml`). 몸 부품만 가진다
+        hashed_string                  _state{};           ///< 외형 상태
+        hashed_string                  _damageStage{};     ///< 피해 단계(비어 있으면 멀쩡함)
+        int32                          _layer{ 0 };        ///< 스프라이트 부품의 레이어 안 그리기 순서(`SpriteComponent::setOrderInLayer` — 클수록 위)
+        float32                        _lodDetail{ 1.0f }; ///< 병합 메시 LOD 규칙(`AppearancePartDef::_lodDetail`)
+        uint32                         _lodDropLevel{ 0 }; ///< 병합 메시 LOD 규칙(`AppearancePartDef::_lodDropLevel`)
+        optional<PrimitiveRenderFlags> _renderFlags{};     ///< 그리는 패스 · 렌더 레이어 · 조명 채널. 비어 있으면 메시 · 프리팹이 저작한 값
+        AppearancePartType             _type{ AppearancePartType::Skinned };
+        uint8                          _bDeforms{ SW_TRUE }; ///< 스킨드 부품이 스키닝으로 휘는지 여부. 아니면 소켓(본 이름 포함) 하나를 따르는 단단한 메시 조각이다
 
         /** @brief 몸 스켈레톤으로 스키닝하는 부품(휘는 스킨드)이면 true 입니다. 몸 · 리더 포즈 · 피팅 · 병합은 이 부품만 다룬다. */
         bool isSkinnedFollower() const { return _type == AppearancePartType::Skinned && _bDeforms == SW_TRUE; }
@@ -88,7 +90,7 @@ namespace sw
         uint8          _bPlaceable{ SW_FALSE };
     };
 
-    /** @brief 떨어져 나간 부품입니다. 부착을 해제하고 물리로 넘길 대상(소켓 부착 컴포넌트의 ReleasedPhysics)과 충격 힌트를 담습니다. */
+    /** @brief 망가져 떨어져 나간 부품입니다. 부착을 해제하고 물리로 넘길 대상(소켓 부착 컴포넌트의 ReleasedPhysics)과 충격 힌트, 망가지는 방식을 담습니다. */
     struct ResolvedDetachedPart
     {
         AppearancePlacement _placement{}; ///< 떨어지기 전의 배치
@@ -97,6 +99,9 @@ namespace sw
         hashed_string       _itemID{};
         hashed_string       _partName{};
         hashed_string       _asset{};
+        hashed_string       _severRegion{};       ///< 함께 자를 몸 영역(`Sever` 일 때만)
+        float32             _breakStrain{ 0.0f }; ///< 조각낼 변형(`Debris` 일 때만 쓴다)
+        AppearanceBreakMode _breakMode{ AppearanceBreakMode::Detach };
         uint8               _bFromDamageStage{ SW_FALSE }; ///< 피해 단계 때문에 떨어졌는지 여부(아니면 맞아서 떨어진 것)
     };
 
@@ -183,6 +188,15 @@ namespace sw
             hashed_string _socketSet{};
         };
 
+        /** @brief 보이는 장비 하나가 몸의 움직임에 하는 일입니다(`ItemVisualDef::_motionSet` · `_equipMontage`). 둘 다 비면 목록에 없다. */
+        struct EquipmentMotion
+        {
+            hashed_string _slot{};
+            hashed_string _itemID{};
+            hashed_string _motionSet{};    ///< 몸의 애니메이션 셋을 덮는 셋. 목록의 뒤가 이긴다
+            hashed_string _equipMontage{}; ///< 새로 낀 순간 한 번 재생할 상태
+        };
+
         /** @brief 설명 한 항목입니다. 무엇(규칙 id, 세트 id, 슬롯)이 무엇을 했는지 담으며, 편집 창의 "왜 이렇게 보이나" 에 씁니다. */
         struct TraceEntry
         {
@@ -211,6 +225,7 @@ namespace sw
         vector<hashed_string>            _listHiddenRegion{};
         vector<HiddenPart>               _listHiddenByRule{};    ///< 규칙이 숨긴 주인 · 부품과 그 규칙(숨긴 이유 — 감시 값 · 편집 창). 결과 부품 목록에는 숨긴 것이 없다
         vector<AppearanceSlotItem>       _listSlotItem{};        ///< 슬롯 표 순서로 낀 아이템(장비 덮어쓰기 뒤). 부품에서 아이템을 찾으면 부품 없는 아이템이 빈 슬롯으로 보인다
+        vector<EquipmentMotion>          _listMotion{};          ///< 슬롯 표 순서로 보이는 장비의 움직임(덮는 셋 · 끼는 몽타주)
         vector<hashed_string>            _listMaterialChannel{}; ///< 나온 부품의 머티리얼이 받은 몸 채널(`<ChannelMaterial>`) — 체형 축 데이터가 모르는 채널이어도 오류가 아니다
         vector<TraceEntry>               _listTrace{};
         hashed_string                    _presetID{};

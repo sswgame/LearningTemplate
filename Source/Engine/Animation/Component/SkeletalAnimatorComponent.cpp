@@ -655,6 +655,8 @@ namespace sw
 
     AnimationClipTable::AnimationClipTable()
         : _set{}
+        , _listOverrideSet{}
+        , _listOverridePath{}
         , _mapClip{}
         , _mapRuntimeClip{}
         , _mapTrackToBone{}
@@ -667,6 +669,21 @@ namespace sw
         _set.reset();
         if ( setPath.empty() == false )
             _set = SharedAssetCache<AnimationSet>::load( setPath ); // 못 읽으면 읽는 쪽이 오류를 남겼다 — 클립을 찾는 쪽도 이름마다 오류를 남긴다
+        _listOverrideSet.clear();
+        for ( const hashed_string& path : _listOverridePath )
+        {
+            SharedAssetRef<AnimationSet> overrideSet = SharedAssetCache<AnimationSet>::load( path.view() );
+            if ( overrideSet != nullptr )
+                _listOverrideSet.push_back( std::move( overrideSet ) );
+        }
+    }
+
+    bool AnimationClipTable::setOverrides( vector<hashed_string>&& listSetPath )
+    {
+        if ( _listOverridePath == listSetPath )
+            return false;
+        _listOverridePath = std::move( listSetPath );
+        return true;
     }
 
     void AnimationClipTable::clearClips()
@@ -761,6 +778,12 @@ namespace sw
 
     string AnimationClipTable::makeClipPath( const hashed_string& clipName ) const
     {
+        for ( size_t index = _listOverrideSet.size(); index > 0; --index )
+        {
+            const string* const pOverridePath = _listOverrideSet[index - 1]->findClipPath( clipName );
+            if ( pOverridePath != nullptr )
+                return *pOverridePath;
+        }
         const string* const pClipPath = _set != nullptr ? _set->findClipPath( clipName ) : nullptr;
         return pClipPath != nullptr ? *pClipPath : string{};
     }
@@ -1391,6 +1414,13 @@ namespace sw
         else if ( bResume && crossfade( state, loopMode, Duration::zero() ) )
             player.setNormalizedTime( phase );
         capturePlayback();
+    }
+
+    void SkeletalAnimatorComponent::setAnimationSetOverrides( vector<hashed_string>&& listSetPath )
+    {
+        if ( _clipTable.setOverrides( std::move( listSetPath ) ) == false || hasBegunPlay() == false )
+            return; // 시작 전이면 시작이 읽는다
+        setAnimationSetPath( string( _animationSetPath.path() ) );
     }
 
     void SkeletalAnimatorComponent::rebindCodeLayers()

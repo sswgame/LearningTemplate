@@ -97,6 +97,8 @@ namespace sw
                     auto [layer, bLayerRead] = GameDataXML::readDef<BodyChannelLayerDef>( node, _source, context );
                     if ( bLayerRead )
                         _profile._listChannel.push_back( layer );
+                    if ( layer._bRequired )
+                        context.addError( "Appearance.ProfileChannelRequired", "%#: body profile '%#' <BodyChannel name='%#'> 는 required 를 적을 수 없다 - 몸 프로필은 끼는 것이 아니다", _source._path, _profile._id.c_str(), layer._name.c_str() );
                     return true;
                 }
                 bool readJiggle( const XMLNode& node, ValidationContext& context )

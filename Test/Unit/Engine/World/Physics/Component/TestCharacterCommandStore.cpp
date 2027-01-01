@@ -488,7 +488,7 @@ SW_TEST_CASE( CharacterCommandStoreTest, ParallelFrameBeginMatchesSerial )
         if ( frame == 5 && index == 10 )
             character.setWorldPosition( getStart( index ) + float3{ 0.0f, 5.0f, 0.0f } );
         if ( frame == 6 && index == 20 )
-            character.setHeightReduction( 0.4f );
+            character.setHeightOffset( CharacterHeightSource::Sink, -0.4f );
         if ( frame == 7 && index == 30 )
             character.setRadius( 0.4f );
         if ( frame == 5 && index == 40 )

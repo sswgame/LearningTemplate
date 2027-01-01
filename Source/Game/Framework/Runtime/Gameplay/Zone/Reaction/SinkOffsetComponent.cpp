@@ -4,7 +4,7 @@
  * @details 반응은 속성 · 태그만 읽는 작은 컴포넌트다 — 어느 지역이 올렸는지 모른다. 내리는 메시는 다른 메시에 매달리지 않은 메시 전부다(외형 부품은 몸의 자식이 아니라
  *          따로 붙은 메시일 수 있다 — 첫 메시만 내리면 모자가 지면에 남는다. 매달린 것은 부모를 따라 내려가므로 두 번 내리지 않는다). 처음 내릴 때 원래 로컬 자리를 적고,
  *          속성이 0 이 되거나 컴포넌트가 끝날 때 되돌린다(겹쳐 쌓이지 않는다). 캡슐은 지면에 남는다(Jolt 캐릭터는 정적 바닥 아래로 갈 수 없다) —
- *          대신 같은 오브젝트의 캐릭터 컨트롤러 캡슐 키를 깊이만큼 줄여(`CharacterControllerComponent::setHeightReduction`, 언리얼 웅크림과 같다) 빠진 캐릭터를 쏘거나 베는 판정이 깊이를 따른다.
+ *          대신 같은 오브젝트의 캐릭터 컨트롤러 캡슐 키를 깊이만큼 줄여(`CharacterControllerComponent::setHeightOffset`, 언리얼 웅크림과 같다) 빠진 캐릭터를 쏘거나 베는 판정이 깊이를 따른다.
  *          키는 `_capsuleStep` 단위로 바꾼다(가라앉는 동안 프레임마다 캡슐을 다시 짓지 않게). 외형이 다시 조립되어 메시가 바뀌면 원래 자리를 다시 적는다.
  */
 #include "pch.h"
@@ -150,7 +150,7 @@ namespace sw
         }
         // 판정 캡슐도 깊이를 따른다 — 단계로 내려 가라앉는 동안 프레임마다 캡슐을 다시 짓지 않는다.
         if ( CharacterControllerComponent* pController = owner.getComponent<CharacterControllerComponent>() )
-            pController->setHeightReduction( MathUtil::floor( depth / _capsuleStep ) * _capsuleStep );
+            pController->setHeightOffset( CharacterHeightSource::Sink, -MathUtil::floor( depth / _capsuleStep ) * _capsuleStep );
         _appliedDepth = depth;
     }
 
@@ -167,7 +167,7 @@ namespace sw
         if ( _appliedDepth > 0.0f )
         {
             if ( CharacterControllerComponent* pController = owner.getComponent<CharacterControllerComponent>() )
-                pController->setHeightReduction( 0.0f );
+                pController->setHeightOffset( CharacterHeightSource::Sink, 0.0f );
         }
         _appliedDepth = 0.0f;
     }
