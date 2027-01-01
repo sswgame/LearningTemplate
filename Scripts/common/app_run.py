@@ -22,6 +22,7 @@ from common.command_output import output
 from common.key_tables import AppExitLabel, CookContractConfig, ReportKey, ReportType, StaleReportError, flatten_scenario_report, require_test_report
 from common.config_file import read_json
 from common.git import search_tracked_files
+from common.host_platform import is_windows_host
 from common.project_paths import SOURCE_FOLDER, get_project_root
 from common.run_process import run_process
 
@@ -192,6 +193,21 @@ def expand_response_files(command: Sequence[str]) -> list[str]:
         else:
             list_argument.append(token)
     return list_argument
+
+
+#: Windows 명령줄 한도(`CreateProcess` 는 32,767 자)보다 넉넉히 작은 값. 허브 체인은 시나리오 목록만 40,000 자라 그대로는 띄우지 못한다.
+LONG_COMMAND_LENGTH = 24_000
+
+
+def pack_response_file(command: Sequence[str], folder: object) -> list[str]:
+    """`expand_response_files` 의 짝 — Windows 명령줄 한도에 닿을 명령이면 `-scenario=` 를 @p folder 의 `scenarios.args` 에 적고 `@파일` 로 바꾼다. 짧으면 그대로다."""
+    scenario = next((token for token in command if _read_name(token) == 'scenario'), None)
+    if scenario is None or not is_windows_host() or sum(len(token) + 3 for token in command) < LONG_COMMAND_LENGTH:
+        return list(command)
+    path = Path(str(folder)) / 'scenarios.args'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(scenario + '\n', encoding='utf-8', newline='\n')
+    return [f'@{path.as_posix()}' if token == scenario else token for token in command]
 
 
 def find_chain_command(build_dir: Path, chain: str, env: Mapping[str, str] | None = None) -> list[str]:

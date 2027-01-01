@@ -475,12 +475,13 @@ def make_runner(chain_command: Sequence[str], target_name: str, backend: str, ru
     실제 앱으로 묶음을 돌리는 실행기 — 판정은 보고 폴더 @p run_dir 의 단계 보고다(`scenario_bisect` 와 같다).
     @p run_dir 는 부르는 쪽이 이 판정 하나에만 주는 빈 폴더다. 단계 수로 이름을 지은 폴더를 함께 쓰면 겹쳐 도는 판정이 서로의 보고를 지운다.
     """
+    from common.app_run import pack_response_file
     from common.run_process import run_process
     from verify.verify_record import read_reports
 
     def run(list_stage: Sequence[str]) -> SequenceResult:
         command = make_sequence_command(chain_command, list_stage, backend, run_dir / "report.json", run_dir / "parent.log")
-        run_process(command, cwd=working_directory, timeout_seconds=SEQUENCE_TIMEOUT_SECONDS * ((len(list_stage) + 1) // 2))   # 시한은 두 단계 몫이다
+        run_process(pack_response_file(command, run_dir), cwd=working_directory, timeout_seconds=SEQUENCE_TIMEOUT_SECONDS * ((len(list_stage) + 1) // 2))   # 시한은 두 단계 몫이다
         list_report = read_reports([run_dir])
         if stage_failed_in_reports(list_report, target_name):
             return SequenceResult(problem=describe_stage_failures(list_report, target_name))
@@ -553,7 +554,7 @@ class ScenarioBisectCommand(Command):
             run_counter[0] += 1
             run_dir = make_run_report_folder(build_dir, run_counter[0])
             # 판정은 보고 폴더의 JSON 이라 콘솔 출력은 그 폴더에 남기기만 한다. 시한은 App 의 백엔드별 프로세스 시한(AutomationPerBackend)이 맡는다.
-            run_process(app_run.make_stage_run_command(base, stage_paths, backend, report=run_dir / 'report.json', log_file=run_log), cwd=build_dir / 'Bin', log=run_dir / 'console.out')
+            run_process(app_run.pack_response_file(app_run.make_stage_run_command(base, stage_paths, backend, report=run_dir / 'report.json', log_file=run_log), run_dir), cwd=build_dir / 'Bin', log=run_dir / 'console.out')
             return run_dir
 
         def run_stage(stage_paths: list[str], target_name: str, backend: str) -> bool:

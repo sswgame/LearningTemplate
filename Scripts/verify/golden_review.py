@@ -309,7 +309,7 @@ class RegenGoldensCommand(Command):
             folder = output_root / f'round{round_number}.{"record" if record else "check"}'
             shutil.rmtree(folder, ignore_errors=True)
             command = make_regen_command(chain_command, args.backend, folder, record)
-            result = run_process(command, cwd=build_dir / 'Bin', log=folder / 'console.out')
+            result = run_process(app_run.pack_response_file(command, folder), cwd=build_dir / 'Bin', log=folder / 'console.out')
             return result.return_code, _read_folder_text(folder)
 
         return record_mismatched_goldens(run_chain, context.root, args.rounds)
@@ -678,7 +678,7 @@ class WatchScenariosCommand(Command):
             log = build_dir / 'Testing' / 'Logs' / f'Watch.{chain}.log'
             command = [*app_run.make_stage_run_command(chain_command, stage_paths, args.backend, log_file=log), app_run.variable('gv_scenarioPresentInterval', args.speed)]
             output.step(f'{chain}: {args.preset} {args.backend} x{args.speed}')
-            rc = output.run_child(command, cwd=build_dir / 'Bin').return_code
+            rc = output.run_child(app_run.pack_response_file(command, log.parent / f'Watch.{chain}'), cwd=build_dir / 'Bin').return_code
             output.step(f'{chain} rc={rc} 로그 {log}')
             code = code or rc
         return code

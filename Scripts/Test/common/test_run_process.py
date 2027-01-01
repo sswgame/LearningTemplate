@@ -27,10 +27,10 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 import common  # noqa: E402
-from common import run_process as run_process_module, tool_download  # noqa: E402
+from common import app_run, run_process as run_process_module, tool_download  # noqa: E402
 from common.app_run import (AppArgumentError, MAX_REQUEST_BODY_BYTES, expand_response_files, flag, make_stage_run_command, option, parse_argument_lines,
                             read_argument_table, read_chain_stages, read_dash, read_global_variable_names, read_json_object, read_request_body,
-                            read_shipping_rejected_arguments, read_stage_report, read_value, replace_value, variable, without)  # noqa: E402
+                            read_shipping_rejected_arguments, read_stage_report, read_value, replace_value, pack_response_file, variable, without)  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import (checkout_pin_commit, list_changed_files, list_tracked_files, list_tree_changes, make_hook_environment, move_tracked_file, read_head_commit,
                         require_commit_sha, run_git_or_raise, search_tracked_files)  # noqa: E402
@@ -161,6 +161,15 @@ class AppArgumentsTest(unittest.TestCase):
             command = expand_response_files(['App', '-EnableEditor', f'@{args}', '-unattended'])
         assert command == ['App', '-EnableEditor', '-scenario=a,b', '-unattended'], command
         assert read_chain_stages(command) == ['a', 'b']
+
+    def test_long_scenario_list_moves_to_a_response_file(self) -> None:
+        """허브 체인의 시나리오 목록(40,000 자)은 Windows 명령줄 한도를 넘어 `regen-goldens hub` 가 앱을 띄우지 못했다. 파일로 옮긴 명령을 펼치면 원래 명령이다."""
+        short = ['App', '-scenario=a,b', '-unattended']
+        long = ['App', '-scenario=' + ','.join(f'dev/game/automation/stage_{index}.scenario.xml' for index in range(1000)), '-unattended']
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(app_run, 'is_windows_host', return_value=True):
+            assert pack_response_file(short, folder) == short
+            packed = pack_response_file(long, folder)
+            assert sum(map(len, packed)) < 1000 and expand_response_files(packed) == long
 
     def test_rhi_backend_arguments_are_read(self) -> None:
         """RHI 백엔드 인자는 `SW_RHI_BACKEND_TABLE` 이 펼친다. 쓰는 구성 · 기본값은 그 #define 에서, 철자는 쿠킹 표에서 온다."""
