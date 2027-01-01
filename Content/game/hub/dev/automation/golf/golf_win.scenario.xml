@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  골프 미니게임(Game_Golf 디렉터 GolfGameModeComponent)의 이기는 판 — 봇을 세워 두고, 실제 입력(누르고 있기 · 떼기 · 다시 누르기)으로 네 번 스윙한다.
+  세기는 화면이 추천하는 값에서 떼고 맞는 때에 누르므로 공이 곧게 가 첫 홀을 상한(8 타) 안에 마친다. 봇은 차례마다 20 초를 넘겨 홀을 상한으로 포기한다.
+  남은 홀을 사람이 포기해도 8 타씩이라 타수 합은 사람이 적다. 뒤집을 수 없게 되면 그 자리에서 끝난다.
+  감시 값: Golf.HomeCanSwing(사람 차례이고 추천 샷이 나왔다) · .PowerGap(추천 세기까지 남은 몫) · .ImpactTimeLeft(맞기까지 남은 초) · .HomeEventCount(GolfEventType 이름) · Match.Result.
+  실행: App -scenario=dev/game/automation/golf/golf_win.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.golf.golf_win" fixedDelta="0.0166667" timeoutFrames="18000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="golf"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="golf" timeoutWall="60"/>
+	<ExpectLog id="Golf.Started" atLeast="1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
+	<WaitUntil watch="Golf.HomeCanSwing" equals="1" timeoutFrames="3600"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Golf.PowerGap" atMost="0.03" timeoutFrames="120"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Golf.ImpactTimeLeft" atMost="0.035" timeoutFrames="60"/>
+	<Tap slot="Key.Space" hold="1"/>
+	<WaitUntil watch="Golf.HomeCanSwing" equals="1" timeoutFrames="3600"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Golf.PowerGap" atMost="0.03" timeoutFrames="120"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Golf.ImpactTimeLeft" atMost="0.035" timeoutFrames="60"/>
+	<Tap slot="Key.Space" hold="1"/>
+	<WaitUntil watch="Golf.HomeCanSwing" equals="1" timeoutFrames="3600"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Golf.PowerGap" atMost="0.03" timeoutFrames="120"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Golf.ImpactTimeLeft" atMost="0.035" timeoutFrames="60"/>
+	<Tap slot="Key.Space" hold="1"/>
+	<WaitUntil watch="Golf.HomeCanSwing" equals="1" timeoutFrames="3600"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Golf.PowerGap" atMost="0.03" timeoutFrames="120"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Golf.ImpactTimeLeft" atMost="0.035" timeoutFrames="60"/>
+	<Tap slot="Key.Space" hold="1"/>
+	<WaitUntil watch="Golf.HomeEventCount" key="ShotTaken" equals="4" timeoutFrames="60"/>
+	<Expect watch="Golf.HomeEventCount" key="ShotMissed" equals="0"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="9600"/>
+	<Expect watch="Golf.HomeEventCount" key="HoleCompleted" atLeast="1"/>
+	<ExpectLog id="Golf.Finished" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

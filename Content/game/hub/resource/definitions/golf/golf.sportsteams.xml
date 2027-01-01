@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  골프의 팀 표 — 한 팀에 한 사람이다. 능력치 셋(power · accuracy · putter)은 0 .. 1 이고 골프 규칙(GolfMatch)이 이름을 정한다. 팀과 선수는 모두 지어낸 이름이다.
+-->
+<SportsTeamCatalog>
+	<Team id="herons" name="Reedmere Herons" color="0.2,0.55,1,1">
+		<Player name="Linnea Farrow"><Stats power="0.6" accuracy="0.6" putter="0.6"/></Player>
+	</Team>
+	<Team id="larks" name="Copperfield Larks" color="1,0.45,0.2,1">
+		<Player name="Dorin Haskell"><Stats power="0.7" accuracy="0.55" putter="0.55"/></Player>
+	</Team>
+</SportsTeamCatalog>
