@@ -169,7 +169,10 @@ namespace sw
          */
         [[nodiscard]] SW_API static bool isEveryValueWithinDeclaredRange( const TypeInfo& typeInfo, ObjectAddress instance );
 
-        /** @brief 위와 같되 소프트 읽기가 되돌린 칸(@p listRestored)의 범위는 보지 않습니다(`isWithinDeclaredRanges` 의 되돌린 칸 판). */
+        /**
+         * @brief 세 포맷의 소프트 읽기 공통 끝입니다 — 선언한 범위와 읽기 검사를 보고, 어긴 것을 모두 오류 로그로 남깁니다.
+         * @details 소프트 읽기가 되돌린 칸(@p listRestored)의 범위는 보지 않는다. 읽기 검사의 까닭을 남기지 않으면 중첩 구조체의 거절이 부모에서 "읽을 수 없는 값" 으로만 보인다.
+         */
         [[nodiscard]] SW_API static bool isReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored );
         /** @brief 로그 없이 범위와 읽기 검사를 봅니다. 남이 보낸 상태 바이트(롤백 · 넷 · 세이브)의 읽기용입니다(`isEveryValueWithinDeclaredRange` 의 짝). */
         [[nodiscard]] SW_API static bool isEveryReadValueAccepted( const TypeInfo& typeInfo, ObjectAddress instance );

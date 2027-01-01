@@ -368,7 +368,7 @@ SW_TEST_CASE( PartyComponentTest, EveryRecruitOfABigCatalogCanJoin )
     GameObjectManager     manager;
     PartyComponent* const pParty = Util::spawnCatalogParty( manager, files, "party_crowd.characters.xml", characters );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( makeID( 0 ).c_str() ) ) == PartyResult::Joined );
-    SW_EXPECT_TRUE( pParty->recruit( hashed_string( makeID( kRecruitCount - 1 ).c_str() ) ) == PartyResult::Joined );
+    SW_EXPECT_TRUE( pParty->recruit( hashed_string( makeID( kRecruitCount - 1 ).c_str() ) ) == PartyResult::Reserved ); // 편성 칸은 하나다 — 영입은 되고 대기로 간다
 }
 
 SW_TEST_FILE_END()

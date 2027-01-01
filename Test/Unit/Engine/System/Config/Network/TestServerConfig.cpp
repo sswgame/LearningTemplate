@@ -186,6 +186,7 @@ SW_TEST_CASE( ServerConfigTest, NetLimitsAreReadAndRefusedOutOfRange )
         return sw::ConfigReader::readConfigJSON( outConfig, json.view(), "server config" );
     };
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.OrphanValue" ); // 부모 읽기가 `_netLimit` 을 읽지 못했다고 더해 알린다
     for ( const LimitCase& limitCase : arrCase )
     {
         for ( const int32 valid : { limitCase._min, limitCase._max } )

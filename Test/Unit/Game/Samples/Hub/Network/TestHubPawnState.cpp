@@ -77,16 +77,17 @@ SW_TEST_CASE( HubPawnStateTest, PawnBitsByField )
     SW_EXPECT_EQUAL( 4 * 96 + 32 + 3 + 1 + 128, owner.computeTotalBits( "_walk._motion." ) );
     SW_EXPECT_EQUAL( 5 + 3 * 96 + 7 * 32 + 20 + 8, owner.computeTotalBits( "_walk._traversal." ) );
     SW_EXPECT_EQUAL( 96 + 2 * 32 + 3 + 3 + 1, owner.computeTotalBits( "_ride." ) );
-    SW_EXPECT_EQUAL( 1445, owner.computeTotalBits( {} ) ); // 181 바이트
+    SW_EXPECT_EQUAL( 8, owner.computeTotalBits( "_mountNumber" ) ); // 범위가 없는 번호는 가변 길이다 — 127 까지 한 바이트
+    SW_EXPECT_EQUAL( 1437, owner.computeTotalBits( {} ) );          // 180 바이트
 
     const test::LayoutBitReport pose = test::LayoutBitReport::make( ReplicatedLayout::requireSchema<HubPawnPose>(), HubPawnPose{} );
     pose.log( "HubPawnPose" );
     SW_EXPECT_EQUAL( 3 * 23, pose.computeTotalBits( "_position" ) );
     SW_EXPECT_EQUAL( 13, pose.computeTotalBits( "_yaw" ) );
-    SW_EXPECT_EQUAL( 125, pose.computeTotalBits( {} ) ); // 16 바이트
+    SW_EXPECT_EQUAL( 109, pose.computeTotalBits( {} ) ); // 14 바이트
 }
 
-/** @brief [HubPawnStateTest] 걷는 동안의 소유자 상태는 확인된 기준에서 바뀐 조각만 가고(통째는 181 바이트), 멈춰 있으면 조각이 하나도 가지 않는다. */
+/** @brief [HubPawnStateTest] 걷는 동안의 소유자 상태는 확인된 기준에서 바뀐 조각만 가고(통째는 180 바이트), 멈춰 있으면 조각이 하나도 가지 않는다. */
 SW_TEST_CASE( HubPawnStateTest, WalkingOwnerStateSendsOnlyTheChangedChunks )
 {
     HubPawnState state;
@@ -96,7 +97,7 @@ SW_TEST_CASE( HubPawnStateTest, WalkingOwnerStateSendsOnlyTheChangedChunks )
     NetOwnerState ownerState;
     ownerState._bPresent = true;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( state, ownerState._buffer ) );
-    SW_EXPECT_EQUAL( size_t{ 181 }, ownerState._buffer.size() );
+    SW_EXPECT_EQUAL( size_t{ 180 },ownerState._buffer.size() );
 
     const vector<NetObjectState> listWorld{};
     const vector<uint32>         listRelevant{};
@@ -110,7 +111,7 @@ SW_TEST_CASE( HubPawnStateTest, WalkingOwnerStateSendsOnlyTheChangedChunks )
     SW_EXPECT_TRUE( body._ownerState._buffer == ownerState._buffer );
 
     NetSnapshot::writeDelta( NetSnapshot::DeltaSource{ listWorld, listRelevant, listOrder, ownerState, 2, 0 }, &first, 1000, body, second, listCurrent );
-    SW_EXPECT_EQUAL( 6u, body._ownerChangedGroup.size() ); // 조각 46 개를 여덟씩 묶었다
+    SW_EXPECT_EQUAL( 6u, body._ownerChangedGroup.size() ); // 조각 45 개를 여덟씩 묶었다
     SW_EXPECT_TRUE( body._ownerState._buffer.empty() ); // 멈춰 있다
 
     // 자리 둘 · 걷는 속도 둘은 조각 하나씩, 조각 경계에 걸친 이동기 속도 둘 · 요는 조각 둘씩이다. 묶음마다 마스크 한 바이트가 더 든다.

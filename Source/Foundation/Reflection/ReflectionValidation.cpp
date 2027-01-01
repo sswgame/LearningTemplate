@@ -373,7 +373,7 @@ namespace sw
 
     ValidationContext ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance, const TypeRegistry& registry )
     {
-        ValidationContext context;
+        ValidationContext context( type._name.c_str() ); // 검사 글은 형식을 적지 않는다 — `report` 가 어느 형식의 거절인지 앞에 붙인다
         (void)ReflectionValidationInternal::validate( type, pInstance, context, true, registry );
         return context;
     }

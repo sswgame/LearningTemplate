@@ -4,9 +4,9 @@ GameFlagsStateMessage
   bytes=020e73616d706c65310487b9b03638b6b21984
 
 HubBagUpdateMessage
-  type=sw::HubBagBody
-  sample={ _state=[ 1 2 ] _report={ _count=3 _result=Refused _enhance=Kept } }
-  bytes=020001020315
+  type=sw::NetStatePiece
+  sample={ _stateBytes=1 _offset=2 _bytes=[ 3 4 ] }
+  bytes=010202000304
 
 MatchAppliedCommandMessage
   type=sw::MatchInputBody
@@ -34,9 +34,9 @@ MatchSeatMessage
   bytes=01
 
 MatchStateMessage
-  type=sw::MatchStateBody
-  sample={ _bytes=[ 1 2 ] }
-  bytes=02000102
+  type=sw::NetStatePiece
+  sample={ _stateBytes=1 _offset=2 _bytes=[ 3 4 ] }
+  bytes=010202000304
 
 MatchStepMessage
   type=sw::MatchStepBody
@@ -51,7 +51,7 @@ MinigameNetReadyMessage
 MinigameNetStateMessage
   type=sw::MinigameStateBody
   sample={ _listEntry=[ { _name=sample1 _placement={ _position=2, 3, 4 _rotation=5, 6, 7 } _entryID=8 _bReleased=1 } { _name=sample10 _placement={ _position=11, 12, 13 _rotation=14, 15, 16 } _entryID=17 _bReleased=1 } ] }
-  bytes=e23017d606c756160300000004000004040000080400000a0400000c0400000e84103117d606c75616030300001304000014040000150400001604000017040000181411
+  bytes=02000087b9b03638b6b2180000002000002020000040200000502000006020000070208488b9b03638b6b21818000098200000a0200000a8200000b0200000b8200000c0a088
 
 NetClientServerInputMessage
   type=sw::NetInputBody
@@ -90,8 +90,8 @@ NetDestructionPoseMessage
 
 NetDestructionSnapshotMessage
   type=sw::DestructionSnapshotBody
-  sample={ _netID=1 _eventCount=2 _bytes=[ 3 4 ] }
-  bytes=01020200060800
+  sample={ _netID=1 _piece={ _stateBytes=2 _offset=3 _bytes=[ 4 5 ] } }
+  bytes=01020302000405
 
 NetDestructionSnapshotRequestMessage
   type=sw::DestructionSnapshotRequestBody
@@ -110,8 +110,8 @@ NetHousingPlotDeltaMessage
 
 NetHousingPlotSnapshotMessage
   type=sw::HousingPlotSnapshotBody
-  sample={ _plotHash=1 _owner=Self _funds=3 _totalSize=4 _offset=5 _chunk=[ 6 7 ] }
-  bytes=0119202808000c0e00
+  sample={ _plotHash=1 _piece={ _stateBytes=2 _offset=3 _bytes=[ 4 5 ] } }
+  bytes=01020302000405
 
 NetHousingReplyMessage
   type=sw::HousingReplyBody
@@ -145,8 +145,8 @@ NetLockstepRollbackInputMessage
 
 NetLockstepRollbackStateMessage
   type=sw::RollbackStateBody
-  sample={ _matchID=1 _frame=2 _stateBytes=3 _offset=4 _changedGroup=00001 _state=[ 6 7 ] }
-  bytes=01040304050802000607
+  sample={ _matchID=1 _piece={ _stateBytes=2 _offset=3 _bytes=[ 4 5 ] } }
+  bytes=01020302000405
 
 NetMMOEnterMessage
   type=sw::MMOEnterBody
@@ -176,12 +176,12 @@ NetPairedAnimationSessionEndMessage
 NetPairedAnimationSessionStateMessage
   type=sw::PairedAnimationSessionStateBody
   sample={ _sessionID=1 _assetPath=sample2 _listRoleNetID=[ 3 4 ] _snapshotBytes=[ 5 6 ] }
-  bytes=0107e6c2dae0d8ca6404030402506000
+  bytes=0107e6c2dae0d8ca6404000006080400000a0c00
 
 NetRemoteCallInvokeMessage
   type=sw::RemoteCallBody
   sample={ _sequence=1 _targetID=2 _functionID=3 _worldGeneration=4 _listInteger=[ 5 6 ] _listUnsigned=[ 7 8 ] _listNumber=[ 9 10 ] _listText=[ { _text=sample11 } { _text=sample12 } ] }
-  bytes=01020304a2c0200708020000000000200204000000000040022408e6c2dae0d8ca626210cc85b5c1b195c5c800
+  bytes=010203044281411c2008000000000000112000000000000012208180b9b03638b6b2981804cc85b5c1b195c5c800
 
 NetRemoteCallRejectedMessage
   type=sw::RemoteCallRejectedBody
@@ -207,6 +207,11 @@ NetSessionAssetDigestMessage
   type=sw::NetAssetDigestBody
   sample={ _guidHigh=1 _guidLow=2 _hash=3 }
   bytes=010203
+
+NetSessionLimitMessage
+  type=sw::NetLimitSettings
+  sample={ _maxObjectStateBytes=57273 _maxSplitStateBytes=60173347 _maxTurnActionBytes=3 _maxCallTextBytes=4 _maxCallArguments=5 _maxFutureDestructionEvents=6 }
+  bytes=b9db232c950b000c400500
 
 NetSessionServerTickMessage
   type=sw::NetServerTickBody
@@ -246,12 +251,12 @@ NetStrangerRoadStateMessage
 NetTurnRelayActionMessage
   type=sw::TurnActionBody
   sample={ _roomID=1 _generation=2 _submitID=3 _action=[ 4 5 ] }
-  bytes=01020302004101
+  bytes=01020302000405
 
 NetTurnRelayAppliedMessage
   type=sw::TurnAppliedBody
   sample={ _roomID=1 _generation=2 _index=3 _seat=4 _action=[ 5 6 ] }
-  bytes=0102060802408101
+  bytes=0102060802000506
 
 NetTurnRelayClosedMessage
   type=sw::TurnRoomBody
@@ -290,8 +295,8 @@ NetTurnRelayStartedMessage
 
 NetTurnRelayViewMessage
   type=sw::TurnViewBody
-  sample={ _roomID=1 _generation=2 _actionCount=3 _view=[ 4 5 ] }
-  bytes=01020602004101
+  sample={ _roomID=1 _generation=2 _piece={ _stateBytes=3 _offset=4 _bytes=[ 5 6 ] } }
+  bytes=0102030402000506
 
 PartyNetCommandMessage
   type=sw::PartyNetCommand
@@ -316,12 +321,12 @@ PartyNetRaisingRequestMessage
 PartyNetRaisingStateMessage
   type=sw::RaisingNetState
   sample={ _listStat=[ { _statName=sample1 _value=2 } { _statName=sample3 _value=4 } ] _formName=sample5 _fatigue=6 _mood=7 _usedSlots=8 _restDays=9 _generation=10 _bond=11 _bHasBond=true }
-  bytes=c2612eac0d8ead2c86e03017d606c756368370980b6b83632bab311c2024282c02
+  bytes=02000087b9b03638b6b21882c35c581b1c5bd90cc2612eac0d8eadacc6708090a0b008
 
 PartyNetStateMessage
   type=sw::PartyStateBody
   sample={ _ownSeat=1 _listSeat=[ { _listMember=[ { _name=sample2 _order=Wait _bActive=true _bPosted=true _post=4, 5, 6 } { _name=sample7 _order=Attack _bActive=true _bPosted=true _post=9, 10, 11 } ] } { _listMember=[ { _name=sample12 _order=Wait _bActive=true _bPosted=true _post=14, 15, 16 } { _name=sample17 _order=Attack _bActive=true _bPosted=true _post=19, 20, 21 } ] } ] }
-  bytes=01221ce6c2dae0d8ca641c0000100800001408000018e83017d606c75676d300001041000020410000304102622eac0d8ead2c46c60100c0820000e082000000831073616d706c6531370d0080190400001a0400801a04
+  bytes=0122000070980b6b83632b93710000402000005020000060a0c35c581b1c5bd94d03004004010080040100c00409000020e6c2dae0d8ca62641c00002c0800002e08000030083117d606c7561673d3000098410000a0410000a841
 
 SeatSessionActionMessage
   type=sw::SeatActionBody
@@ -339,14 +344,14 @@ SeatSessionInputMessage
   bytes=0000803f0000004000004040000080400506
 
 SeatSessionRecordMessage
-  type=sw::SeatRecord
-  sample={ _bytes=[ 1 2 ] _key=3 }
-  bytes=0220406000
+  type=sw::SeatRecordBody
+  sample={ _key=1 _piece={ _stateBytes=2 _offset=3 _bytes=[ 4 5 ] } }
+  bytes=01020302000405
 
 SeatSessionStateMessage
   type=sw::SeatStateBody
-  sample={ _sequence=1 _bytes=[ 2 3 ] }
-  bytes=0102406000
+  sample={ _sequence=1 _piece={ _stateBytes=2 _offset=3 _bytes=[ 4 5 ] } }
+  bytes=01020302000405
 
 SeatSessionVoiceMessage
   type=sw::SeatVoiceBody

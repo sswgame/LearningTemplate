@@ -111,6 +111,7 @@ SW_TEST_CASE( ServiceRecordUtilTest, ReadValidateRefusesDurableBytes )
     SW_EXPECT_TRUE( oddEncoded.empty() );
     sw::vector<uint8> oddBytes;
     SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *sw::ServiceRecordTestChecked::StaticType(), oddBytes, sw::SerializeWriteParams::versioned( ServiceRecordUtilTestAccess::getVersion<sw::ServiceRecordTestChecked>() ).withUnknown( odd._unknownProperties._listValue ) ) );
+    SW_EXPECT_LOG( "Validation.Issue" ); // 읽기 검사가 적은 까닭
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     SW_EXPECT_FALSE( sw::ServiceRecordUtil::readDurable( "test/odd", oddBytes, restored ) );
     SW_EXPECT_EQUAL( 4, restored._count );

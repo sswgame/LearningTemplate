@@ -529,6 +529,7 @@ SW_TEST_CASE( LiveOpsLogicTest, DeviceReplyKeepsTheEventCache )
 /** @brief [LiveOpsLogicTest] 클라이언트는 끝 쪽까지 모은 뒤에만 캐시를 바꾼다. 다음 쪽을 받지 못하면 이전 목록을 두고, 늦게 온 쪽은 버린다 */
 SW_TEST_CASE( LiveOpsLogicTest, FailedNextPageKeepsTheEventCache )
 {
+    SW_EXPECT_LOG( "LiveOpsClient.StatePageFailed" );
     LiveOpsClient     client; // 서비스 클라이언트가 없어 다음 쪽 요청은 바로 실패한다
     LiveOpsStateReply whole;
     whole._listEvent.emplace_back()._type = "double_xp";

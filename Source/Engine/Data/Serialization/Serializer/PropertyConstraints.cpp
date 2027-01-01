@@ -195,10 +195,10 @@ namespace sw
                 }
             }
 
-            /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. */
-            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance )
+            /** @brief 읽기 검사(`REFLECT( ReadValidate )`)의 결과입니다. 로그로 낼지(`report`) 말지(`hasError`)는 부르는 쪽이 정한다. */
+            static ValidationContext validateRead( const TypeInfo& typeInfo, const ObjectAddress instance )
             {
-                return ReflectionValidation::validateRead( typeInfo, instance.get(), engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ).hasError() == false;
+                return ReflectionValidation::validateRead( typeInfo, instance.get(), engine::EngineScopeUtil::getSubsystem<TypeRegistry>() );
             }
 
             /**
@@ -329,12 +329,12 @@ namespace sw
 
     bool PropertyConstraints::isReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored )
     {
-        return PropertyConstraintsInternal::isWithinDeclaredRanges( typeInfo, instance, listRestored ) && PropertyConstraintsInternal::isReadValid( typeInfo, instance );
+        return PropertyConstraintsInternal::isWithinDeclaredRanges( typeInfo, instance, listRestored ) && PropertyConstraintsInternal::validateRead( typeInfo, instance ).report();
     }
 
     bool PropertyConstraints::isEveryReadValueAccepted( const TypeInfo& typeInfo, const ObjectAddress instance )
     {
-        return isEveryValueWithinDeclaredRange( typeInfo, instance ) && PropertyConstraintsInternal::isReadValid( typeInfo, instance );
+        return isEveryValueWithinDeclaredRange( typeInfo, instance ) && PropertyConstraintsInternal::validateRead( typeInfo, instance ).hasError() == false;
     }
 
     bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance )

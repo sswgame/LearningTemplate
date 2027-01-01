@@ -868,6 +868,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ServerLimitsReachTheClientInHello )
     SW_EXPECT_TRUE( early._bAnswered && early._status == NetRequestStatus::Ok );
     SW_EXPECT_EQUAL( 1, fixture._serviceA._handledCount );
 
+    SW_EXPECT_LOG( "OnlineClient.RequestTooLarge" );
     ResponseRecord tooLarge;
     sendBytes( settings._limit._maxRequestBytes + 1, tooLarge );
     SW_EXPECT_TRUE( tooLarge._bAnswered && tooLarge._status == NetRequestStatus::TooLarge );

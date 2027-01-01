@@ -303,7 +303,9 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassRenderStateInvalid", "[%#] pass '%#': %#", sourcePath, pass._name, pStateReason );
                         ++issueCount;
                     }
-                    if ( pass._resolvedRenderState.isAnyBlendEnabled() == false && info.getBlend() != RenderPassBlend::None )
+                    // 기록 칸은 늘 섞으므로 아무 칸이나 보면 색의 블렌드가 꺼진 것을 놓친다 — 그 종류는 색(슬롯 0)만 본다.
+                    const bool bColorBlends = info.writesTranslucentHistory() ? pass._resolvedRenderState._arrBlendTarget[0]._bEnableBlend != SW_FALSE : pass._resolvedRenderState.isAnyBlendEnabled();
+                    if ( bColorBlends == false && info.getBlend() != RenderPassBlend::None )
                         SW_LOG_WARNING_ID( "RenderPipelineAsset.PassBlendOff", "[%#] pass '%#': blending is off on a %# pass - its colors overwrite the scene", sourcePath, pass._name, pass._type );
                 }
                 return issueCount;

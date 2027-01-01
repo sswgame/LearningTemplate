@@ -925,6 +925,7 @@ SW_TEST_CASE_F( FightingRulesTest, SaveRejectsBytesThatDoNotFitTheDefinition )
         return bRead;
     };
     SW_EXPECT_TRUE( readInto( def( "basic" ), def( "basic" ) ) );
+    SW_EXPECT_LOG( "Validation.Issue" ); // 거절한 까닭을 읽기가 남긴다
     SW_EXPECT_FALSE( readInto( def( "combo" ), def( "basic" ) ) );
 
     FighterDef weak = def( "basic" );

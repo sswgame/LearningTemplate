@@ -162,7 +162,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, TranslucentPassesFollowFogAndInheritItsIn
 
     constexpr string_view kFogPass = "<RenderGraphPassDesc _name=\"Fog\" _type=\"Fog\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\" _blendPreset=\"Premultiplied\">"
                                      "<_listInput><item>SceneDepth</item></_listInput><_listOutput><item>SceneColor</item></_listOutput></RenderGraphPassDesc>";
-    const string          xml      = RenderPipelineTestUtil::makeXML( "_type=\"Transparent\" _depthAttachment=\"SceneDepth\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\" _blendPreset=\"Transparent\" _cullMode=\"Back\"" );
+    // 안개가 읽는 깊이를 쓰는 불투명 패스다 — 없으면 깊이를 여는 반투명이 쓰는 쪽이 되어 안개와 서로 기다린다.
+    constexpr string_view kOpaquePass = "<RenderGraphPassDesc _name=\"Opaque\" _type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"true\" _cullMode=\"Back\">"
+                                        "<_listOutput><item>SceneColor</item><item>SceneDepth</item></_listOutput></RenderGraphPassDesc>";
+    string                xml         = RenderPipelineTestUtil::makeXML( "_type=\"Transparent\" _depthAttachment=\"SceneDepth\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\" _blendPreset=\"Transparent\" _cullMode=\"Back\"" );
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::insertBefore( xml, "<RenderGraphPassDesc _name=\"Pass\"", kOpaquePass ) );
 
     string fogFirst = xml;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::insertBefore( fogFirst, "<RenderGraphPassDesc _name=\"Pass\"", kFogPass ) );
@@ -740,7 +744,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesLoad )
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 렌더 패스 묶음은 다음 오프너가 같은 첨부 집합을 텍스처로 읽지 않고 열 때만 켠다(포워드: 외곽선 둘 · 하늘, 강조 · 안개 · 플레어, Present · Canvas).
+ * @brief [RenderPipelineAssetTest] 렌더 패스 묶음은 다음 오프너가 같은 첨부 집합을 텍스처로 읽지 않고 열 때만 켠다(포워드: 외곽선 둘 · 하늘, 안개 · 왜곡 적용, 강조 · 플레어, Present · Canvas).
  *        변이: 집합 비교 · 읽기 검사 · 읽기만 하는 패스 건너뛰기 중 하나를 빼면 진다.
  */
 SW_TEST_CASE( RenderPipelineAssetTest, RenderPassGroupsFollowTheNextOpener )
@@ -761,9 +765,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, RenderPassGroupsFollowTheNextOpener )
     SW_EXPECT_TRUE( isSuspendSet( "MeshOutline" ) );      // 장면 색 · 깊이 입력은 자기가 여는 첨부라 읽기가 아니다
     SW_EXPECT_TRUE( isSuspendSet( "HighlightOutline" ) ); // 볼륨 구름은 장면 깊이를 읽기만 해 건너뛰고 하늘이 잇는다
     SW_EXPECT_FALSE( isSuspendSet( "Sky" ) );             // 다음 오프너(안개)는 깊이를 붙이지 않는다
+    SW_EXPECT_TRUE( isSuspendSet( "Fog" ) );              // 장면 색 사본은 읽기만 해 건너뛰고 왜곡 적용이 잇는다(사본이 도는 프레임은 읽기 전이가 닫는다)
+    SW_EXPECT_FALSE( isSuspendSet( "DistortionApply" ) ); // 다음 오프너(반투명)는 깊이 · 속도 · 반응 마스크를 더 붙인다
     SW_EXPECT_FALSE( isSuspendSet( "Transparent" ) );     // 다음 오프너(감각 외곽선)는 깊이를 붙이지 않는다
     SW_EXPECT_TRUE( isSuspendSet( "HighlightSense" ) );
-    SW_EXPECT_FALSE( isSuspendSet( "Fog" ) );       // 다음 오프너(장면 색 사본)는 다른 컬러를 연다
     SW_EXPECT_FALSE( isSuspendSet( "LensFlare" ) ); // 장면 색을 다시 여는 패스가 없다
     SW_EXPECT_TRUE( isSuspendSet( "Present" ) );
     SW_EXPECT_FALSE( isSuspendSet( "Canvas" ) );
@@ -1850,7 +1855,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputFollowsTheRules )
     // 반투명의 속도는 반응 마스크와 함께다 — 혼자면 TAA 가 덮임을 모른다.
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "Transparent", "<item>SceneColor</item><item>SceneVelocity</item>", "R16G16_FLOAT", kBlendState ) ) );
     // 외곽선 껍질은 속도를 쓰지 않는다(WritesVelocity 가 없다).
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "MeshOutline", "<item>SceneColor</item><item>SceneVelocity</item><item>SceneDepth</item>" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "MeshOutline", "<item>SceneColor</item><item>SceneVelocity</item><item>SceneDepth</item>", "R16G16_FLOAT",
+                                                                                     "_bEnableDepthTest=\"true\" _bEnableDepthWrite=\"true\" _cullMode=\"Front\"" ) ) );
     // 포맷이 명세(R16G16 실수)와 다르다.
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "ForwardOpaque", "<item>SceneColor</item><item>SceneVelocity</item><item>SceneDepth</item>", "R16G16B16A16_FLOAT" ) ) );
     // 셰이더는 속도를 SV_TARGET1 에 쓴다 — 첫 출력이면 안 된다.
@@ -2061,8 +2067,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, OrderIndependentPipelinesDrawTheMaterialO
             SW_EXPECT_TRUE( target._sourceColor == BlendFactor::One && target._destinationColor == BlendFactor::One );             // 색 · 무게는 더한다
             SW_EXPECT_TRUE( target._sourceAlpha == BlendFactor::Zero && target._destinationAlpha == BlendFactor::InvSourceAlpha ); // 투과율은 곱한다
         }
-        SW_REQUIRE_EQUAL( size_t{ 1 }, pResolve->_listResolvedColorOutput.size() );
+        // 합성은 색과 반응 마스크를 쓴다 — 누적 패스는 마스크를 쓰지 못해 합성이 대신 쓰고, 빠지면 TAA 가 순서 무관 반투명의 덮임을 모른다.
+        SW_REQUIRE_EQUAL( size_t{ 2 }, pResolve->_listResolvedColorOutput.size() );
+        SW_REQUIRE_EQUAL( size_t{ 3 }, pTransparent->_listResolvedColorOutput.size() );
         SW_EXPECT_TRUE( pResolve->_listResolvedColorOutput[0]._attachment == pTransparent->_listResolvedColorOutput[0]._attachment );
+        SW_EXPECT_TRUE( pResolve->_listResolvedColorOutput[1]._attachment == pTransparent->_listResolvedColorOutput[2]._attachment );
     }
 }
 
