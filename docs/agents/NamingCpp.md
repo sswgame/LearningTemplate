@@ -4,6 +4,8 @@
 
 이름 규칙 전부(C++ · 용어 · CMake · Python · HLSL). 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
 
+- 저장 · 네트워크에 이름이 실리는 칸의 이름 바꾸기: 출시 전에는 별칭 없이 바꾸고 옛 개발 데이터를 버린다(기대 바이트 스냅숏은 다시 뜬다). 출시한 뒤부터는 옛 이름을 별칭으로 남긴다(사용자 결정 2027-01-01).
+
 ## Naming
 
 ### C++
