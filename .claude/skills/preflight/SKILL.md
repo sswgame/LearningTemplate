@@ -49,7 +49,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 
 ## 보고
 
-- 완료를 말하기 전에 `superpowers:verification-before-completion` 차례로 끝 줄 · 수를 다시 확인한다(끝 줄 · 명령의 정본은 이 스킬).
+- 완료를 말하기 전에 끝 줄 · 수를 다시 확인한다(끝 줄 · 명령의 정본은 이 스킬).
 - `App --test` 와 에디터 자체 테스트 수를 따로 적는다(`editor.selftests` 의 `EDITOR_TEST_RESULT=<결과> run=<개수> failed=<실패> skipped=<건너뜀>`).
 - OS · 구성마다 건수와 빌드 경고 수를 적는다. 돌리지 않은 것은 돌리지 않았다고 적는다.
 - 실패는 출력과 함께 그대로 적는다. 끝난 것은 단정해서 적는다.

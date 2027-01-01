@@ -12,6 +12,10 @@
 
 ## 00. 진행 중인 물결
 
+- 2차 묶음 부하 측정에서 남은 일(2027-01-01, `LT-wt/notes/bundle2/verify.md`): appearance_churn 기울기 판정이 누수 없이 진다(mixed_scene · ragdolls 와 함께 load 단계가 실패) · 메모리 최고치 증가 원인(kit_round_strategy Scene, 에디터 Reflection, action · strategy 의 GPU) · 마르는 캐릭터를 재는 부하 시나리오가 없음 · DX12 character_parts x50 등 0.2 ms 이상 늘어난 것 재측정 · 낚시 대회의 허브 입구 · `DeterministicRandom32` 의 작은 씨앗 쏠림 · 읽는 곳 없는 플래그 13 개 · 슈터 `.linux` 골든(Linux 검증 때).
+- C++ 와 셰이더의 공유를 언리얼 방식으로 바꾼다(사용자 결정 2027-01-01): 전용 폴더의 `.h` 만 함께 include 한다. 담는 것은 GPU 로 가는 구조체, 양쪽에서 쓰는 상수 · 플래그, C++ 가 크기 · 디스패치 수에 쓰는 상한, 두 언어가 같은 글인 pack · 플래그 함수다. 양쪽이 실행 중에 돌리는 계산 식도 여기에 한 벌로 두고, 셰이더만 쓰는 것은 HLSL 에 두고, C++ 의 `.hlsl` · `.hlsli` include 는 린트 실패다. 이름공간 `sw::shadermath` 를 유지한다.
+- 공유 `.h` 남은 일(갈래 w-shared-h 뒤, 보고 `LT-wt/notes/shared-h.md`): 계산 식을 `.h` 로 옮겨 C++ 의 `.hlsli` include 를 0 으로 하고 린트를 켠다 · 셰이더 구문 검사 실패 3 건(`canvas_marker.hlsl` WebGPU 의 `isnan`, 필요한 include 가 없는 헤더 2) · `HookRules.json` 경로 패턴에 공유 `.h` · `GPUInstance::isVisibleInView` 판정 중복 · `move-asset` 이 셰이더 include 를 못 고침 · 에디터 가져오기 목록에 `.h` 가 나옴.
+
 - 성능 최적화를 이어 한다(사용자 지시 2027-01-01): 큰 항목(복합 장면 · 틱 이동체 · 군중/마을 사람/2D 이동 · 외형 메시 만들기 · UI 와 에디터 패널 끊김 · 캡처 뷰)부터 고치고, 나머지도 1 ms 를 넘는 구간 전수 목록으로 전면 재검토한다. 지금 묶음은 예산을 다시 채워 preflight 뒤 push 한다.
 - 전면 재검토 뒤에 맡길 것(겹치는 작업자가 끝난 뒤): 렌더 스레드 고정 바닥 약 1 ms(병렬 기록 대기 · 제출에 스코프부터), 외형 교체 때 GPUScene 배치 전체 재분할, Dev 의 셰이더 캐시 적중 판정과 게임 스레드 동기 로드 끊김, 메시 GPU 생성 끊김, 스코프 밖 시간 · 돈 프레임 수 계측.
 - 자리가 나는 대로 맡길 성능 항목(2027-01-01 재검토 · 작업자의 남긴 것): 씬 전환 직후 병렬 기록 끊김 5~19 ms, 외형 조립 1.14 ms 와 스폰 · 삭제, 미리보기 첫 그리기 12~15 ms, UI 수집 직렬 0.25 ms 와 두 번째 복사, 에디터 UI 갱신 0.8~1.3 ms, star_skirmish 의 RTS 판 규칙 8 ms(`GT.GameMode.updateGame`. 생성 비용이 아니었다, `LT-wt/notes/perf8/spawnposttick.md`. `w-perf8-spawn` 병합 뒤 다시 잰다), kit_round · net_kits · net_simulation · kit_round_action 의 postTick 최대 8~16 ms(원인 조사), 글리프 굽기 42 ms, LOD 중요도 조회.
