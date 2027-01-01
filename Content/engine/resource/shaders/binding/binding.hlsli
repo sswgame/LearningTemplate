@@ -232,6 +232,7 @@ struct Bindless
 {
     static uint   textureSlot( uint index );
     static uint   rwTextureSlot( uint index );
+    static uint   selectRwTextureIndex( uint index, uint emulatedSlot ); // 칸이 정해진 RW 텍스처의 번호 — 에뮬은 그 칸 하나만 선언한다(한 셰이더가 칸마다 다른 접근을 할 때)
     static float4 sampleIndex( uint index, uint emulatedSlot, float2 uv );
     static float4 sampleIndexLevelZero( uint index, uint emulatedSlot, float2 uv ); // 밉 0 — 루프 · 정점 단계에서 읽는다(미분 없음)
     static float4 sampleIndexWith( uint index, uint emulatedSlot, uint samplerID, float2 uv );

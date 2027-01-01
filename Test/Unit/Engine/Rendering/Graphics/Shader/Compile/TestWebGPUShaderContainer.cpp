@@ -85,4 +85,16 @@ SW_TEST_CASE( WebGPUShaderContainerTest, CollectBindingsReadsDeclarationTypes )
     SW_EXPECT_FALSE( WebGPUShaderContainer::collectBindings( "@group(0) @binding(1) var<workgroup> w : f32;\n", listBinding ).has_value() );
 }
 
+/**
+ * @brief [WebGPUShaderContainerTest] 읽고 쓰는 저장 텍스처는 r32 형식만 통과하고, 쓰기만 · 읽기만 하는 것은 형식을 가리지 않는다
+ */
+SW_TEST_CASE( WebGPUShaderContainerTest, ReadWriteStorageTextureRequiresR32Format )
+{
+    SW_EXPECT_TRUE( WebGPUShaderContainer::validateStorageAccess( "@group(0) @binding(70) var a : texture_storage_2d<r32float, read_write>;\n"
+                                                                  "@group(0) @binding(71) var b : texture_storage_2d<rgba16float, write>;\n"
+                                                                  "@group(0) @binding(72) var c : texture_storage_2d<rgba32float, read>;\n" )
+                        .has_value() );
+    SW_EXPECT_FALSE( WebGPUShaderContainer::validateStorageAccess( "@group(0) @binding(70) var a : texture_storage_2d<rgba16float, read_write>;\n" ).has_value() );
+}
+
 SW_TEST_FILE_END()

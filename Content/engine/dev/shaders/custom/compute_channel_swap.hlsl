@@ -8,6 +8,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 {
     if ( dispatchThreadID.x >= SW_ROOT( g_ComputeWidth ) || dispatchThreadID.y >= SW_ROOT( g_ComputeHeight ) )
         return;
-    const float4 source = Bindless::loadRwTexture2D( SW_ROOT( g_ComputeInput0Index ), dispatchThreadID.xy );
-    Bindless::storeRwTexture2D( SW_ROOT( g_ComputeOutputIndex ), dispatchThreadID.xy, source.bgra );
+    // 출력은 칸 0, 첫 입력은 칸 1 이다(C++ `ComputePassShader`).
+    const float4 source = Bindless::loadRwTexture2D( Bindless::selectRwTextureIndex( SW_ROOT( g_ComputeInput0Index ), 1u ), dispatchThreadID.xy );
+    Bindless::storeRwTexture2D( Bindless::selectRwTextureIndex( SW_ROOT( g_ComputeOutputIndex ), 0u ), dispatchThreadID.xy, source.bgra );
 }

@@ -19,6 +19,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/SPIRVOpenGLPatch.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/SPIRVWebGPUPatch.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/WebGPUShaderContainer.h"
 
 #if defined( SW_HAS_DXC_API )
@@ -442,6 +443,7 @@ namespace sw
                     return unexpected( Error{ Error::Type::NotFound, "Tint (SPIR-V -> WGSL) is not in Bin/ThirdParty - the WebGPU shader target needs it (docs/agents/Platform.md)", tintText.str() } );
                 // 이름은 부를 때마다 새로 잡는다 — 같은 바이트(같은 해시)를 병렬 작업 둘이 같은 이름으로 쓰면 먼저 끝난 쪽이 지운 파일을 다른 쪽이 못 열었다
                 // ("Failed to open sw_tint_<해시>.spv"). 만들기가 곧 자리 잡기(`reserveUniquePath`)라 두 작업이 같은 이름을 갖지 않는다.
+                SPIRVWebGPUPatch::apply( inoutBytecode ); // 저장 텍스처의 접근을 적는다 — Tint 는 장식이 없으면 read_write 로 옮긴다
                 const uint64                           hash = Hash::compute( inoutBytecode.data(), inoutBytecode.size() );
                 fixed_string<constant::buffer::kMax32> tintStem;
                 formatstring( tintStem, "sw_tint_%#", hash );
@@ -474,6 +476,10 @@ namespace sw
                     detailBuilder.appendFormat( "exit %#: %#", *exitCode, toolOutput );
                     return unexpected( Error{ Error::Type::ExternalFailure, "Tint failed", detailBuilder.view() } );
                 }
+                // 형식이 받지 않는 접근은 여기서 멈춘다 — WGSL 은 맞는 글이라 Tint 가 통과시키고, 장치가 파이프라인을 만들 때에야 거절한다.
+                const expected<void> storageAccess = WebGPUShaderContainer::validateStorageAccess( StringUtil::viewBytes( wgslBytes ) );
+                if ( storageAccess.has_value() == false )
+                    return unexpected( storageAccess.error() );
                 if ( toolOutput.empty() == false )
                 {
                     if ( inoutCompilerText.empty() == false && inoutCompilerText.back() != '\n' )

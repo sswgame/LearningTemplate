@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 
@@ -262,6 +263,24 @@ namespace sw
         }
         VectorUtil::sortUnique( outListBinding, []( const Binding& lhs, const Binding& rhs )
         { return lhs._binding < rhs._binding; } );
+        return {};
+    }
+
+    expected<void> WebGPUShaderContainer::validateStorageAccess( string_view wgsl )
+    {
+        vector<Binding>      listBinding;
+        const expected<void> collected = collectBindings( wgsl, listBinding );
+        if ( collected.has_value() == false )
+            return unexpected( collected.error() );
+        for ( const Binding& binding : listBinding )
+        {
+            const bool bReadWrite = binding._type == Binding::Type::StorageTexture && binding._access == Binding::Access::ReadWrite;
+            if ( bReadWrite == false || StringUtil::startsWith( binding._texelFormat, "r32" ) )
+                continue;
+            StringBuilder<constant::buffer::kMax256> detailBuilder;
+            detailBuilder.appendFormat( "binding %#, format %#", binding._binding, binding._texelFormat );
+            return unexpected( Error{ Error::Type::InvalidArgument, "WebGPU storage textures are read-write only in r32 formats - read and write different textures", detailBuilder.view() } );
+        }
         return {};
     }
 } // namespace sw

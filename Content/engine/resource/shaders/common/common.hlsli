@@ -163,7 +163,8 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
     #define SW_DECLARE_RW_TEXTURE2D( textureName, slot, glUnit, glFormat ) \
         [[vk::binding( glUnit, 0 )]] [[vk::image_format( glFormat )]] RWTexture2D<float4> textureName : register( SW_CONCAT( u, slot ) )
 #elif defined( WEBGPU )
-    // WGSL 의 저장 텍스처는 형식을 적어야 한다(GL 과 같은 까닭) — binding 은 DXC 의 u 시프트가 정한다. 읽고 쓰는 저장 텍스처는 r32 형식만 된다(WebGPU 명세, 기억).
+    // WGSL 의 저장 텍스처는 형식을 적어야 한다(GL 과 같은 까닭) — binding 은 DXC 의 u 시프트가 정한다. 읽고 쓰는 저장 텍스처는 r32 형식만 된다(https://www.w3.org/TR/webgpu/#plain-color-formats).
+    // 접근은 셰이더가 하는 대로 쿠커가 적는다(C++ `SPIRVWebGPUPatch`) — 쓰기만 하거나 읽기만 하면 다른 형식도 된다.
     #define SW_DECLARE_RW_TEXTURE2D( textureName, slot, glUnit, glFormat ) \
         [[vk::image_format( glFormat )]] RWTexture2D<float4> textureName : register( SW_CONCAT( u, slot ) )
 #else

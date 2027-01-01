@@ -93,5 +93,11 @@ namespace sw
          *          이 목록이 곧 레이아웃의 항목이다. 번호 뒤의 선언을 읽지 못하면(모르는 형식) 오류다. 레이아웃을 짐작해 짓지 않는다.
          */
         [[nodiscard]] static expected<void> collectBindings( string_view wgsl, vector<Binding>& outListBinding );
+        /**
+         * @brief 읽고 쓰는 저장 텍스처가 r32 형식인지 봅니다. 다른 형식이면 바인딩 번호와 형식을 적은 오류입니다.
+         * @details WebGPU 는 `read-write` 를 r32float · r32sint · r32uint 에만 준다(https://www.w3.org/TR/webgpu/#plain-color-formats). 그 밖은 선택 기능(`texture-formats-tier2`)이라 쓰지 않는다.
+         *          쿠킹이 부른다 — 장치의 거절은 처리되지 않은 오류로만 와서 그 패스가 조용히 빠진다.
+         */
+        [[nodiscard]] static expected<void> validateStorageAccess( string_view wgsl );
     };
 } // namespace sw
