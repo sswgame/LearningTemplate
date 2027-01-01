@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  야구 3이닝 미니게임(Game_Baseball 디렉터 BaseballGameModeComponent)의 이기는 판 — 봇을 세워 두고, 실제 입력으로 1회초를 삼진 셋으로 막은 뒤 1회말에 홈런 다섯을 쳐 5 대 0 콜드로 이긴다.
+  투구는 단추를 누르고 있다 가장 좋은 때에 떼면 겨눈 가운데로 간다. 세워 둔 타자는 휘두르지 않아 스트라이크 아홉이면 공수가 바뀐다.
+  세워 둔 투수의 공은 제한 시간 4 초가 지나 가운데로 저절로 나온다. 위를 겨누고(W) 제때 휘두르면 담장을 넘는다.
+  감시 값: Baseball.HomeCanPitch · .PitchCharge(1 이 놓을 때) · .HomeSwingCue(1 이 누를 때) · .HomeEventCount(BaseballEventType 이름) · Sports.HomeScore · .AwayScore · Match.Result.
+  실행: App -scenario=dev/game/automation/baseball/baseball_win.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.baseball.baseball_win" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="baseball"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="baseball" timeoutWall="60"/>
+	<ExpectLog id="Baseball.Started" atLeast="1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
+	<Expect watch="Sports.HomeScore" equals="0"/>
+	<WaitUntil watch="Baseball.HomeCanPitch" equals="1" timeoutFrames="240"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Baseball.PitchCharge" atLeast="0.9" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Baseball.HomeEventCount" key="StrikeCalled" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Baseball.HomeCanPitch" equals="1" timeoutFrames="240"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Baseball.PitchCharge" atLeast="0.9" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Baseball.HomeEventCount" key="StrikeCalled" equals="2" timeoutFrames="120"/>
+	<WaitUntil watch="Baseball.HomeCanPitch" equals="1" timeoutFrames="240"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Baseball.PitchCharge" atLeast="0.9" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Baseball.HomeEventCount" key="StrikeCalled" equals="3" timeoutFrames="120"/>
+	<WaitUntil watch="Baseball.HomeCanPitch" equals="1" timeoutFrames="240"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Baseball.PitchCharge" atLeast="0.9" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Baseball.HomeEventCount" key="StrikeCalled" equals="4" timeoutFrames="120"/>
+	<WaitUntil watch="Baseball.HomeCanPitch" equals="1" timeoutFrames="240"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Baseball.PitchCharge" atLeast="0.9" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Baseball.HomeEventCount" key="StrikeCalled" equals="5" timeoutFrames="120"/>
+	<WaitUntil watch="Baseball.HomeCanPitch" equals="1" timeoutFrames="240"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Baseball.PitchCharge" atLeast="0.9" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Baseball.HomeEventCount" key="StrikeCalled" equals="6" timeoutFrames="120"/>
+	<WaitUntil watch="Baseball.HomeCanPitch" equals="1" timeoutFrames="240"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Baseball.PitchCharge" atLeast="0.9" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Baseball.HomeEventCount" key="StrikeCalled" equals="7" timeoutFrames="120"/>
+	<WaitUntil watch="Baseball.HomeCanPitch" equals="1" timeoutFrames="240"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Baseball.PitchCharge" atLeast="0.9" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Baseball.HomeEventCount" key="StrikeCalled" equals="8" timeoutFrames="120"/>
+	<WaitUntil watch="Baseball.HomeCanPitch" equals="1" timeoutFrames="240"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Baseball.PitchCharge" atLeast="0.9" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Baseball.HomeEventCount" key="StrikeCalled" equals="9" timeoutFrames="120"/>
+	<Expect watch="Baseball.HomeEventCount" key="StruckOut" equals="3"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Baseball.HomeSwingCue" atLeast="0.9" timeoutFrames="900"/>
+	<Tap slot="Key.Space"/>
+	<WaitUntil watch="Sports.HomeScore" equals="1" timeoutFrames="600"/>
+	<WaitUntil watch="Baseball.HomeSwingCue" atLeast="0.9" timeoutFrames="900"/>
+	<Tap slot="Key.Space"/>
+	<WaitUntil watch="Sports.HomeScore" equals="2" timeoutFrames="600"/>
+	<WaitUntil watch="Baseball.HomeSwingCue" atLeast="0.9" timeoutFrames="900"/>
+	<Tap slot="Key.Space"/>
+	<WaitUntil watch="Sports.HomeScore" equals="3" timeoutFrames="600"/>
+	<WaitUntil watch="Baseball.HomeSwingCue" atLeast="0.9" timeoutFrames="900"/>
+	<Tap slot="Key.Space"/>
+	<WaitUntil watch="Sports.HomeScore" equals="4" timeoutFrames="600"/>
+	<WaitUntil watch="Baseball.HomeSwingCue" atLeast="0.9" timeoutFrames="900"/>
+	<Tap slot="Key.Space"/>
+	<WaitUntil watch="Sports.HomeScore" equals="5" timeoutFrames="600"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="600"/>
+	<Expect watch="Sports.AwayScore" equals="0"/>
+	<Expect watch="Baseball.HomeEventCount" key="HomeRun" equals="5"/>
+	<ExpectLog id="Baseball.Finished" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

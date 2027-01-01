@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  야구 미니게임(maps/baseball)의 입력 차이. 겨누기는 공통 Move 축이다 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다.
+  투구는 누르고 있다가 떼는 때를 겨루므로 Down 이다. 레이어 Baseball 은 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다.
+-->
+<InputMap>
+	<layers>
+		<layer name="Baseball" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Baseball.Play" layer="Baseball" trigger="Down">
+		<bind source="Keyboard" code="Space"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="Baseball.Special" layer="Baseball" trigger="Pressed">
+		<bind source="Keyboard" code="J"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+</InputMap>

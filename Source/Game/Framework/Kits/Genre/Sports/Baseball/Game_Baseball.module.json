@@ -1,0 +1,8 @@
+{
+    "_description": "야구 3이닝 키트 — 한 판(투구 · 타격 · 수비 · 주루 · 도루 · 연장)과 봇",
+    "_listDependency": [
+        {
+            "_name": "Game_SportsBase"
+        }
+    ]
+}

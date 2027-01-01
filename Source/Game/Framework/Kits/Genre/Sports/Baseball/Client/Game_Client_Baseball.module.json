@@ -1,0 +1,8 @@
+{
+    "_description": "야구 3이닝 키트(클라이언트) — 입력을 투수 · 타자 명령으로 바꾸고 구장 · 선수 · 공 · 점수판을 보인다. 규칙 · 디렉터는 Game_Baseball",
+    "_listDependency": [
+        {
+            "_name": "Game_Client_SportsBase"
+        }
+    ]
+}

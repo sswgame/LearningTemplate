@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  야구 3이닝 미니게임의 지는 판 — 사람이 아무것도 누르지 않는다. 투구는 제한 시간마다 가운데로 저절로 나가 원정 팀의 봇이 치고, 안방 타자는 한 번도 휘두르지 않는다. 끝은 5 점 콜드이거나 3이닝이다.
+  감시 값: Sports.AwayScore · Match.Result(안방 팀에서 본 결과).
+  실행: App -scenario=dev/game/automation/baseball/baseball_loss.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.baseball.baseball_loss" fixedDelta="0.0166667" timeoutFrames="45000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="baseball"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="baseball" timeoutWall="60"/>
+	<ExpectLog id="Baseball.Started" atLeast="1"/>
+	<WaitUntil watch="Sports.AwayScore" atLeast="1" timeoutFrames="30000"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="40000"/>
+	<ExpectLog id="Baseball.Finished" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>
