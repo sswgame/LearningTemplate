@@ -61,7 +61,7 @@ def _list_items(next_text: str) -> list[str]:
     return [line.rstrip() for line in next_text.splitlines() if LIST_HEAD.match(line)]
 
 
-def _is_line_head(line: str, words: str) -> bool:
+def is_line_head(line: str, words: str) -> bool:
     """정규화한 줄이 정규화한 앞말 @p words 로 시작하고 그 뒤가 낱말 경계인가(`물리` 가 `물리학:` 줄에 맞지 않게). 한글도 낱말 글자다."""
     text, head = _normalize(line), _normalize(words)
     if not text.startswith(head):
@@ -77,10 +77,10 @@ def find_remaining(messages: Iterable[str], base_text: str, head_text: str) -> t
     list_remaining: list[str] = []
     list_warning: list[str] = []
     for words in dict.fromkeys(match for message in messages for match in DONE_LINE.findall(message)):
-        list_match = [line for line in list_base if _is_line_head(line, words)]
+        list_match = [line for line in list_base if is_line_head(line, words)]
         if not list_match:
             # 기준 뒤에 더한 줄을 같은 묶음에서 끝낸 경우 — 기준 문서에는 없고 HEAD 에만 있다(2026-11-28 0.2 여섯 줄이 이렇게 남았다).
-            list_match = [line for line in set_head if _is_line_head(line, words)]
+            list_match = [line for line in set_head if is_line_head(line, words)]
         if len(list_match) != 1:
             list_warning.append(f"'NEXT: {words} 끝' 이 기준 문서의 줄 {len(list_match)} 개에 맞는다 — 손으로 본다")
         elif list_match[0] in set_head:
@@ -95,7 +95,7 @@ def keep_written_lines(list_remaining: list[str], commits: list[tuple[str, str]]
     """
     return [line for line in list_remaining
             if any(line in _list_items(read_next(sha)) for sha, message in commits
-                   if any(_is_line_head(line, words) for words in DONE_LINE.findall(message)))]
+                   if any(is_line_head(line, words) for words in DONE_LINE.findall(message)))]
 
 
 def remove_lines(head_text: str, list_remove: list[str]) -> str:
@@ -110,7 +110,7 @@ def remove_lines(head_text: str, list_remove: list[str]) -> str:
     return "".join(list_kept)
 
 
-def _read_next_text(root: Path, revision: str) -> str:
+def read_next_text(root: Path, revision: str) -> str:
     """@p revision 의 NEXT 글. 읽지 못하면(모르는 기준 · 문서가 없는 커밋) 멈춘다 — 빈 글로 보면 남은 줄이 없다고 통과했다."""
     result = run_git(["show", f"{revision}:{NEXT_DOCUMENT}"], cwd=root)
     if not result.succeeded:
@@ -129,9 +129,9 @@ class NextDoneCommand(Command):
         root = context.root
         fields = run_git_or_raise(["log", "--format=%H%x00%B%x00", f"{args.base}..HEAD"], cwd=root).split("\x00")
         commits = [(sha.strip(), message) for sha, message in zip(fields[0::2], fields[1::2])]
-        base_text, head_text = _read_next_text(root, args.base), _read_next_text(root, "HEAD")
+        base_text, head_text = read_next_text(root, args.base), read_next_text(root, "HEAD")
         list_remaining, list_warning = find_remaining([message for _, message in commits], base_text, head_text)
-        list_remaining = keep_written_lines(list_remaining, commits, lambda sha: _read_next_text(root, sha))
+        list_remaining = keep_written_lines(list_remaining, commits, lambda sha: read_next_text(root, sha))
         for warning in list_warning:
             print(f"[check-next-done] 알림: {warning}")
         if args.fix and list_remaining:

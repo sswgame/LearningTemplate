@@ -1,7 +1,7 @@
 """
 Scripts/Test/verify/test_verify_commands.py
 
-검증 명령 검사 — 배포 확인, 웹 오디오 링 버퍼, 핫 리로드 디버그 확인, 갈래 병합, 끝난 NEXT 줄, 검증 기록.
+검증 명령 검사 — 배포 확인, 웹 오디오 링 버퍼, 핫 리로드 디버그 확인, 갈래 병합, 끝난 · 낡은 NEXT 줄, 검증 기록.
 
 실행: python -X utf8 Scripts/Test/verify/test_verify_commands.py (CTest `Scripts.VerifyCommands`).
 """
@@ -38,6 +38,7 @@ from verify.affected_tests import DependentSelection  # noqa: E402
 from verify.merge_branch import NextDoneCommand, find_remaining, keep_written_lines, remove_lines  # noqa: E402
 from verify.hot_reload_debug_check import PATCHES, PROBE, make_patched_probe  # noqa: E402
 from verify.merge_branch import evaluate_run, select_suite_list  # noqa: E402
+from verify.stale_next import StaleNextCommand  # noqa: E402
 from verify.shipping_check import AbsentNames, collect_absent_names, find_names_left, find_root_paths, find_unlisted_libraries  # noqa: E402
 from verify.shipping_check import SmokeResult, evaluate_result  # noqa: E402
 from verify.verify_record import (FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures,
@@ -535,6 +536,52 @@ class NextDoneTest(unittest.TestCase):
 
     def test_the_trailer_is_accepted_by_the_commit_message_hook(self) -> None:
         self.assertEqual(find_problems(MESSAGE.format("렌더러 규격")), [])
+
+
+# ------------------------------------------------------------------------------
+# find-stale-next — 꼬리말 · 병합된 대기 갈래 · 사라진 이름 · 커밋이 적은 이름을 줄 번호로 내고 늘 통과한다. 다른 줄을 끝낸 꼬리말과 줄이 인용한 커밋은 내지 않는다.
+# ------------------------------------------------------------------------------
+class StaleNextTest(unittest.TestCase):
+    def test_lines_with_a_signal_are_listed_with_the_evidence_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def commit(message: str, **files: str) -> str:
+                for name, text in files.items():
+                    write_fixture_file(root / name.replace("__", "/"), text)
+                run_fixture_git(root, "add", "-A")
+                run_fixture_git(root, "commit", "-q", "-m", message)
+                return run_fixture_git(root, "rev-parse", "HEAD").strip()
+
+            run_fixture_git(root, "init", "-q", "-b", "main")
+            commit("첫 커밋", rows="parseRows packRows")
+            run_fixture_git(root, "checkout", "-q", "-b", "w-fix")
+            cited = commit("parseRows · packRows 를 고친다", rows="parseRows packRows fixed")   # NEXT 줄이 인용하고, 줄을 적은 뒤에 병합된다
+            run_fixture_git(root, "checkout", "-q", "main")
+            write_fixture_file(root / "docs/NEXT.md", "# 할 일\n"
+                               "- 손잡이: 회전을 넣는다.\n"
+                               "- `OldGizmo` 를 옮긴다.\n"
+                               "- 갈래 `w-side` 는 병합 대기다.\n"
+                               "- `loadTables` · `makeIndex` 를 줄인다.\n"
+                               f"- `parseRows` · `packRows` 를 확인한다(`{cited[:11]}`).\n"
+                               "- 게임: 첫 일.\n"
+                               "- 게임: 둘째 일.\n")
+            commit("base", gizmo="struct OldGizmo {}; loadTables makeIndex")
+            run_fixture_git(root, "checkout", "-q", "-b", "w-side")
+            commit("곁 작업", side="side")
+            run_fixture_git(root, "checkout", "-q", "main")
+            run_fixture_git(root, "merge", "-q", "--no-ff", "-m", "Merge branch 'w-side'", "w-side")
+            run_fixture_git(root, "merge", "-q", "--no-ff", "-m", "Merge branch 'w-fix'", "w-fix")
+            commit("정리\n\nNEXT: 손잡이 끝\nNEXT: 게임 끝", gizmo="loadTables makeIndex")
+            commit("loadTables와 makeIndex 를 합친다", gizmo="loadTables makeIndex tables")
+
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = StaleNextCommand().run(ScriptContext(root), argparse.Namespace())
+        self.assertEqual(ExitCode.PASSED, code)
+        list_found = re.findall(r"^docs/NEXT\.md:(\d+)  (.+?)  <- [0-9a-f]{11} (.+)$", output.getvalue(), re.M)
+        self.assertEqual([("2", "꼬리말 `NEXT: … 끝`", "정리"), ("3", "사라짐: OldGizmo", "정리"), ("4", "병합됨: w-side", "Merge branch 'w-side'"),
+                          ("5", "커밋이 적음: loadTables · makeIndex", "loadTables와 makeIndex 를 합친다")], list_found)
 
 
 # ------------------------------------------------------------------------------

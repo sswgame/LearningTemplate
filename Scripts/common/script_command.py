@@ -139,6 +139,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "new-api-names": CommandEntry("source_edit.name_reports", "묶음이 새로 들인 함수 이름을 검토 목록으로 내고 갈래 사이 같은 새 이름(함수 · 멤버 · 등록 이름 · Config 키)을 찾는다(--base <묶음 시작> [브랜치 …]) — 통합 검토용"),
     "rename-symbol": CommandEntry("source_edit.rename_symbol", "식별자 이름을 코드 · 데이터 · 설정 · 문서에서 한 번에 바꾼다(Old=New 또는 --pairs 표, --reapply) — 문자열 안 · 흔한 이름 · 이미 있는 새 이름은 멈추고, 옛 이름은 금지 이름 표에 올린다"),
     "check-next-done": CommandEntry("verify.merge_branch", "커밋 꼬리말 `NEXT: <줄 앞말> 끝` 이 가리킨 줄이 docs/NEXT.md 에 그대로 남아 있는지 본다(--base, 묶음 검증 시작에서). --fix 는 그 줄을 지운다"),
+    "find-stale-next": CommandEntry("verify.stale_next", "docs/NEXT.md 의 낡은 줄 후보를 줄 번호 · 근거 · 근거 커밋으로 낸다(꼬리말 · 병합된 대기 갈래 · 사라진 이름 · 커밋이 적은 이름, 알리기만)"),
     "golden-review": CommandEntry("verify.golden_review", "진 골든의 옛 그림 · 새 그림 · 차이(×6)를 영역대로 잘라 5 줄씩 PNG 로 그린다(판정은 사람이, --old 는 다시 뜬 뒤 견주기)"),
     "hot-reload-debug-check": CommandEntry("verify.hot_reload_debug_check", "핫 리로드 디버그 확인 — 디버거(lldb)가 붙은 채 모듈을 다시 지어 올리고 중단점이 새 모듈에서 멈추는지 본다(--variant code · layout)"),
     "linux-verify": CommandEntry("verify.linux_verify", "Linux 빌드 · 체인 · 새니타이저 · 골든 입구(WSL 클론: setup · all · build · chain · stages · rerun · sanitize · goldens …, 서버 장비: server)"),
