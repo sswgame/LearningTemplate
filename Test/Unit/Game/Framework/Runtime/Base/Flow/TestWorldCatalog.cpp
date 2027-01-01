@@ -57,12 +57,15 @@ namespace
             return load( text, outCatalog );
         }
 
+        /** @brief 여는 방식이 @p entry 인 월드입니다. 맵 경로(`DataPath`)는 데이터 읽기만 넣을 수 있어 목록 글에서 읽는다. */
         static WorldDef makeWorld( SceneEntryMode entry )
         {
-            WorldDef world;
-            world._id    = hashed_string( "mine" );
-            world._entry = entry;
-            return world;
+            const string_view layer = entry == SceneEntryMode::DataLayer ? string_view{ R"(layer="Night")" } : string_view{};
+            const string      line  = StringBuilder<constant::buffer::kMax256>{}.appendFormat( R"(<World id="mine" map="testproject/mine.scene.xml" entry="%#" %#/>)", entry, layer ).toString();
+            WorldCatalog      catalog;
+            SW_EXPECT_TRUE( load( line, catalog ) );
+            const WorldDef* const pWorld = catalog.findWorld( hashed_string( "mine" ) );
+            return pWorld != nullptr ? *pWorld : WorldDef{};
         }
     };
     using Util = WorldCatalogTestUtil;
@@ -270,11 +273,11 @@ SW_TEST_CASE( WorldCatalogTest, InvalidTransitionsAreReadErrors )
         {  "WorldCatalog.TransitionTwoWayStep", R"(<Transition id="t" from="town" to="mine" twoWay="true" fromEntrance="square"><Arrive sequence="View"/></Transition>)" },
         {        "WorldCatalog.TransitionOnce",                                            R"(<Transition id="t" to="mine" once="worldCatalogTest.seen"/>)" },
         {   "WorldCatalog.TransitionOnceScope",      R"(<Transition id="t" to="mine" once="worldCatalogTest.seenByPlayer"><Arrive sequence="View"/></Transition>)" },
-        {      "WorldCatalog.SeamlessEntrance",                                            R"(<Transition id="t" to="shop"><Seamless/></Transition>)" },
-        {         "WorldCatalog.SeamlessField",                       R"(<Transition id="t" to="shop" entrance="door" keepMusic="false"><Seamless/></Transition>)" },
+        {      "WorldCatalog.SeamlessEntrance",                                            R"(<Transition id="t" to="shop"><Seamless seeThrough="true"/></Transition>)" },
+        {         "WorldCatalog.SeamlessField",                       R"(<Transition id="t" to="shop" entrance="door" keepMusic="false"><Seamless seeThrough="true"/></Transition>)" },
         {    "WorldCatalog.TransitionEntrance",                                            R"(<Transition id="t" to="mine" entrance="roof"/>)" },
         {    "WorldCatalog.TransitionEntrance",                       R"(<Transition id="t" from="town" to="mine" twoWay="true" fromEntrance="roof"/>)" },
-        {         "WorldCatalog.SeamlessWorld",                                            R"(<Transition id="t" to="mine" entrance="gate"><Seamless/></Transition>)" },
+        {         "WorldCatalog.SeamlessWorld",                                            R"(<Transition id="t" to="mine" entrance="gate"><Seamless seeThrough="true"/></Transition>)" },
     };
     for ( const InvalidLine& invalid : arrInvalid )
     {
@@ -316,9 +319,8 @@ SW_TEST_CASE( WorldCatalogTest, SceneMustSuitTheEntryMode )
     SceneDocument streaming              = Util::makeMap();
     streaming._sceneSettings._bStreaming = true;
     WorldDef       subLevel              = Util::makeWorld( SceneEntryMode::SubLevel );
-    WorldDef       dataLayer             = Util::makeWorld( SceneEntryMode::DataLayer );
+    const WorldDef dataLayer             = Util::makeWorld( SceneEntryMode::DataLayer );
     const WorldDef streamingWorld        = Util::makeWorld( SceneEntryMode::Streaming );
-    dataLayer._layer                     = "Night";
     SW_EXPECT_TRUE( subLevel.validateScene( plain ) );
     SW_EXPECT_TRUE( subLevel.validateScene( streaming ) );
     SW_EXPECT_TRUE( dataLayer.validateScene( layered ) );

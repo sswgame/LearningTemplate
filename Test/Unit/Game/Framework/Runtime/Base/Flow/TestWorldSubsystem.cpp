@@ -1043,7 +1043,7 @@ SW_TEST_CASE( WorldTransitionTest, InvalidTransitionIsRefused )
 {
     WorldFlowFixture fixture;
     SW_REQUIRE_TRUE( fixture.start( {}, {}, {}, R"(<Transition id="cave_out" from="cave" to="town" entrance="square"/>
-<Transition id="walk_in" from="town" to="shop" entrance="door"><Seamless/></Transition>
+<Transition id="walk_in" from="town" to="shop" entrance="door"><Seamless seeThrough="true"/></Transition>
 <Transition id="no_sequence" from="town" to="cave"><Exit sequence="Nowhere"/></Transition>)" ) );
     for ( const utf8* const pTransition : { "nowhere", "cave_out", "walk_in" } )
     {

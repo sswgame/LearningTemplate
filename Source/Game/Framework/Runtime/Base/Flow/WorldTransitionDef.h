@@ -93,7 +93,7 @@ namespace sw
         PROPERTY( Name = "Arrive" )
         optional<WorldTransitionStepDef> _arrive{}; ///< 도착 연출
         PROPERTY( Name = "Seamless" )
-        optional<WorldTransitionSeamlessDef> _seamless{}; ///< 있으면 로딩 화면 없이 걸어서 넘어간다. 로딩 화면을 쓰는 전환의 미리 읽기는 월드의 `neighbors` 가 한다
+        optional<WorldTransitionSeamlessDef> _seamless{}; ///< 있으면 로딩 화면 없이 걸어서 넘어간다. 빈 원소(`<Seamless/>`)는 적지 않은 것으로 읽히므로 칸을 하나는 적는다. 로딩 화면을 쓰는 전환의 미리 읽기는 월드의 `neighbors` 가 한다
 
         /** @brief 나갈 때 화면을 덮는 효과입니다. */
         [[nodiscard]] ScreenEffectDef getCoverEffect() const { return _exit.has_value() && _exit->_effect.has_value() ? *_exit->_effect : ScreenEffectDef{}; }
