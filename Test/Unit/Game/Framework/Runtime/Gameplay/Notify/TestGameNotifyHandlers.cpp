@@ -1,6 +1,7 @@
 // GameNotifyHandlerTest — 알림 표의 `when` 과 게임 층 처리기(`Cue` · `GameAction`)를 컴포넌트에 알림 프레임을 직접 넣어 본다(nogpu).
 #include "pch.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -155,6 +156,8 @@ SW_TEST_CASE( GameNotifyHandlerTest, FalseWhenNeverReachesTheHandler )
 /** @brief [GameNotifyHandlerTest] 구간 알림의 큐는 클립이 끊기면 꺼진다. 크로스페이드로 같은 큐를 쥔 두 구간은 서로의 것을 끄지 않는다 */
 SW_TEST_CASE( GameNotifyHandlerTest, StateCueTurnsOffWhenItsClipDrops )
 {
+    if constexpr ( build::kWithClientCode == false )
+        SW_TEST_SKIP( "큐는 연출이라 전용 서버가 내지 않는다(App 이 확인한다)" );
     (void)"GameNotifyTest.Angry"_tag;
     (void)"GameNotifyTest.Trail"_tag;
     GameNotifyTestScene        scene;

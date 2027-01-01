@@ -137,7 +137,7 @@ namespace sw
         Radians _cameraPitch{};
         PROPERTY( Required, Category = "View", DisplayName = "Tile Size", Tooltip = "Side of one ground tile", Min = 1.0, Units = m )
         float32 _tileSize{ 0.0f };
-        PROPERTY( Required, Category = "View", DisplayName = "Ball View Radius", Tooltip = "Radius the ball is drawn with; larger than the real ball so it can be seen", Min = 0.02, Units = m )
+        PROPERTY( Required, Category = "View", DisplayName = "Ball View Radius", Tooltip = "Radius the ball is drawn with; larger than the real ball so it can be seen", Min = 0.02, Units = m, Meta = "Shape=None" )
         float32 _ballViewRadius{ 0.0f };
         PROPERTY( Required, Category = "View", DisplayName = "Box Prefab", Tooltip = "Unit cube stretched into the ground tiles, flag, hole and aim marks" )
         AssetRef<PrefabAsset> _boxPrefab{};

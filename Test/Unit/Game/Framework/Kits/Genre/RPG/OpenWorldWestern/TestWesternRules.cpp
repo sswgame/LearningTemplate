@@ -1382,7 +1382,8 @@ SW_TEST_CASE( WesternAuthorityTest, OnlyTheAuthorityWorldMountsAndThrowsTheRider
 /** @brief [WesternAuthorityTest] 판을 다시 열면 지난 판의 자동 탑승 요청 표시를 지운다 — 남으면 자동 플레이가 말 타기를 청하지 않는다 */
 SW_TEST_CASE( WesternAuthorityTest, RestartForgetsTheAutoMountRequest )
 {
-    SW_EXPECT_LOG( "GameMode.RequiredAssetMissing" ); // 데이터 경로가 없어 판은 열리지 않는다 — 초기화는 그 앞이다
+    SW_EXPECT_LOG( "GameMode.RequiredAssetMissing" );              // 데이터 경로가 없어 판은 열리지 않는다 — 초기화는 그 앞이다
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 말 먹이 · 명예 소리(씬이 적는 필수 칸)도 없다
     sw::GameObjectManager               manager;
     sw::WesternGameModeComponent* const pGameMode = manager.createGameObject( sw::hashed_string( "Director" ) )->addComponent<sw::WesternGameModeComponent>();
     sw::test::ReflectedFieldRead::write<bool>( *pGameMode, "_bAutoMountRequested", true );

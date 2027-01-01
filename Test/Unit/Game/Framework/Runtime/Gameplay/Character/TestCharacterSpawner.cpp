@@ -302,6 +302,7 @@ SW_TEST_CASE( CharacterSpawnerTest, IndividualSurvivesSaveAndLoad )
 /** @brief [CharacterSpawnerTest] 결함: 길든 생물이 진화 · 보관 · 저장 · 소환을 지나면 굴린 크기와 장비를 잃었다 — 몸을 다시 세워도 같은 개체다 */
 SW_TEST_CASE( CharacterSpawnerTest, TamedCreatureKeepsSizeAndEquipment )
 {
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" ); // 에이전트만 있고 내비 표면은 없는 씬이다
     using Fixture = CharacterSpawnerFixture;
     const Fixture fixture;
     string        characters = fixture.makeCharacter( "guard", "0.9", "1.2",
@@ -349,6 +350,7 @@ SW_TEST_CASE( CharacterSpawnerTest, TamedCreatureKeepsSizeAndEquipment )
 /** @brief [CharacterSpawnerTest] 결함: 편성의 일원은 늘 같은 크기에 장비가 없었다 — 영입할 때 굴린 크기 · 장비가 몸을 걷고, 저장하고, 다시 세운 뒤에도 같다 */
 SW_TEST_CASE( CharacterSpawnerTest, PartyMemberKeepsSizeAndEquipment )
 {
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" ); // 에이전트만 있고 내비 표면은 없는 씬이다
     const CharacterSpawnerFixture files;
     PartyGuardFixture             party{ files, "party_guard.characters.xml" };
     PartyComponent* const         pParty  = party.addParty( "Player" );
@@ -374,6 +376,7 @@ SW_TEST_CASE( CharacterSpawnerTest, PartyMemberKeepsSizeAndEquipment )
 /** @brief [CharacterSpawnerTest] 결함: 일원의 몸을 세우고 시작하기 전에 저장하면 굴린 장비를 잃었다 — 시작 앞뒤 어느 때 저장해도 같은 장비를 한 벌만 입는다 */
 SW_TEST_CASE( CharacterSpawnerTest, PartyMemberKeepsEquipmentWheneverSaved )
 {
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" ); // 에이전트만 있고 내비 표면은 없는 씬이다
     const CharacterSpawnerFixture files;
     PartyGuardFixture             party{ files, "party_guard_any_time.characters.xml" };
     PartyComponent* const         pParty       = party.addParty( "Player" );
@@ -408,6 +411,7 @@ SW_TEST_CASE( CharacterSpawnerTest, PartyMemberKeepsEquipmentWheneverSaved )
 /** @brief [CharacterSpawnerTest] 스폰한 캐릭터를 시작하기 전에 저장해도 굴린 크기 · 장비가 남는다 */
 SW_TEST_CASE( CharacterSpawnerTest, IndividualSavedBeforeItStartsKeepsItsRoll )
 {
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" ); // 에이전트만 있고 내비 표면은 없는 씬이다
     const CharacterSpawnerFixture    fixture;
     const AssetRef<CharacterCatalog> catalog = fixture.write( "unstarted_guard.characters.xml", fixture.makeCharacter( "guard", "0.9", "1.2", R"(<Equipment slot="Head" loot="hats"/>)" ) );
     CharacterWorldFixture            world;
@@ -424,6 +428,7 @@ SW_TEST_CASE( CharacterSpawnerTest, IndividualSavedBeforeItStartsKeepsItsRoll )
 /** @brief [CharacterSpawnerTest] 결함: 접속한 클라이언트의 몸은 서버가 굴린 크기 · 장비를 받지 못했다 — 모습의 바이트만으로 같은 개체를 세우고, 벗은 것도 따라간다 */
 SW_TEST_CASE( CharacterSpawnerTest, ReplicatedLookShowsTheSameIndividual )
 {
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" ); // 에이전트만 있고 내비 표면은 없는 씬이다
     using Fixture = CharacterSpawnerFixture;
     const Fixture                    fixture;
     const AssetRef<CharacterCatalog> catalog =

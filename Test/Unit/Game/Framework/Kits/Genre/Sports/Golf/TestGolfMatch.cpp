@@ -344,7 +344,7 @@ SW_TEST_CASE_F( GolfMatchTest, IdlePlayersAbandonEveryHoleAndDraw )
     SW_EXPECT_EQUAL( kStrokeLimit * 2, _match.computeTotalStrokes( SportsSide::kHome ) );
 }
 
-/** @brief [GolfMatchTest] 봇끼리의 판은 홀을 마치며 끝나고, 이긴 쪽은 타수의 합이 적다 */
+/** @brief [GolfMatchTest] 봇끼리의 판은 홀을 마치며 끝나고, 이긴 쪽은 마칠 수 있는 가장 적은 타수도 적다 — 뒤집을 수 없으면 진 쪽의 공이 남은 채 끝난다 */
 SW_TEST_CASE_F( GolfMatchTest, BotsPlayAWholeMatch )
 {
     SW_REQUIRE_TRUE( load( kPlainHole ) );
@@ -355,8 +355,11 @@ SW_TEST_CASE_F( GolfMatchTest, BotsPlayAWholeMatch )
     }
     SW_REQUIRE_TRUE( _match.isOver() );
     SW_EXPECT_TRUE( countEvents( GolfEventType::HoleCompleted ) > 0 );
-    const int32           home   = _match.computeTotalStrokes( SportsSide::kHome );
-    const int32           away   = _match.computeTotalStrokes( SportsSide::kAway );
+    // 홀을 마치지 못한 쪽은 적어도 한 타를 더 쳐야 한다
+    const auto computeMinStrokes = [this]( int32 side )
+    { return _match.computeTotalStrokes( side ) + ( _match.getPlayers()[side]._bDone == SW_TRUE ? 0 : 1 ); };
+    const int32           home   = computeMinStrokes( SportsSide::kHome );
+    const int32           away   = computeMinStrokes( SportsSide::kAway );
     const optional<int32> winner = _match.getMatch().getWinningTeam();
     SW_EXPECT_TRUE( ( home != away ) == winner.has_value() );
     if ( winner.has_value() )

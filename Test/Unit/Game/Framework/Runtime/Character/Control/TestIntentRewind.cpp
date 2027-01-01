@@ -983,6 +983,7 @@ SW_TEST_CASE( IntentRewindTest, CharacterKeyRestoreKeepsHeightFieldAndGravityFra
     world.stepTick();
     SW_EXPECT_NEAR( fullHeight - kHeightReduction, pRestored->getScaledCapsuleHeight(), 1.0e-4f );
     pRestored->setHeightOffset( CharacterHeightSource::Sink, 0.0f );
+    pRestored->applyPhysicsField( field ); // 필드는 물리 프레임마다 건다 — 빠뜨린 프레임은 몸이 월드의 위로 돌아가기 시작한다
     world.stepTick();
     SW_EXPECT_NEAR( fullHeight + kHeightReduction, pRestored->getScaledCapsuleHeight(), 1.0e-4f );
     SW_REQUIRE_TRUE( PhysicsComponent::readWorldPose( *pRestored, position, rotation, scale ) );
