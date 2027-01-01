@@ -36,6 +36,7 @@
 | 종류 | 접두어 | 예 |
 | --- | --- | --- |
 | 원시 포인터 | `p` | `pObject`, `_pObject` |
+| 스마트 포인터(`unique_ptr` · `shared_ptr` · `weak_ptr`) | 접두어 없음(`p` 를 붙이지 않는다, 사용자 결정 2027-01-01) | `material`, `_device` |
 | C 문자열 포인터(`const char*`) | `p`(`sz` · `psz` · `str` 없음). 바깥 API 경계 밖의 글 인자는 `string_view` | `pText`, `_pTypeToken` |
 | 이중 포인터 | `pp` | `ppMember` |
 | 삼중 이상 포인터 | 금지 | |
@@ -87,6 +88,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 - 끝말의 짝(`…Subsystem` · `…System` · `…Codec` · `…Def` · `TUtil`)은 `NamingWords.json` `_suffixRules` 가 판정한다.
 - `Anim` 은 `Animation` 으로 풀어 쓴다(바깥 용어 `AnimInstance` 는 예외).
+- bool 이 아닌 변수 · 멤버 · 매개변수 이름은 명사로 끝낸다(`writtenArchive` · `foundIndex`, 과거분사 `written` · `found` 만 쓰지 않는다). 실패를 담은 결과는 동사 + `Result`(`writeResult`)다(사용자 결정 2027-01-01).
 - bool 변수 · 멤버는 `b` 접두어(`_bOpen`). bool 을 돌려주는 함수는 [Predicates](#predicates-callbacks-results) 를 따른다.
 - 그래픽스 형식은 언리얼 · 유니티의 게임 프로그래머가 부를 이름으로 짓는다. 엔진 쪽 이름에는 `Slot` · "슬롯" 을 쓰지 않는다(사용자 결정 2027-01-01): 셰이더 바인딩은 `Register` · `Binding`, 핸들 표는 `Index` · `Entry`, 링의 위치는 `Index` · `Block`. 상용 엔진 · API 가 `Slot` 이라 부르는 것(`MaterialSlot` · UMG 배치 슬롯 · D3D `InputSlot`)과 게임 용어(인벤토리 · 장비 · 세이브 슬롯)는 그대로다. 버퍼를 소유하는 형식은 버퍼 이름을 딴다. 장부 은유(`Ledger`) 대신 `…Tracker` · `…Registry` · `…Allocator`.
 - `Scene` 은 한 씬의 데이터를 소유하고, `GameObjectManager` 는 그 오브젝트의 수명을 관리하며 오브젝트를 만들고 · 이름 붙이고 · 찾고 · 파괴한다.
