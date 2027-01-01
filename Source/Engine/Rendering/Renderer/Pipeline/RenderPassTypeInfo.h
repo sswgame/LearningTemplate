@@ -514,6 +514,11 @@ namespace sw
         bool isOmittedWhenOff() const { return hasFlag( RenderPassTraitFlag::OmittedWhenOff ); }
         bool isOutputPass() const { return hasFlag( RenderPassTraitFlag::OutputPass ); }
         bool writesVelocity() const { return hasFlag( RenderPassTraitFlag::WritesVelocity ); }
+        /**
+         * @brief 반투명 표면이 색(슬롯 0) 뒤에 기록 칸(속도 · 반응 마스크)을 쓰는 종류인지 반환합니다.
+         * @details 기록 칸의 블렌드는 패스의 것(미리 곱한 알파)이다 — 패스의 프리셋 · 머티리얼의 블렌드는 색에만 걸린다(`RenderPipelineAsset` · `MaterialPSOVariantManager`).
+         */
+        bool writesTranslucentHistory() const { return writesVelocity() && usesTransparentBatch(); }
         bool writesPixelDepth() const { return hasFlag( RenderPassTraitFlag::WritesPixelDepth ); }
         bool usesDepthCompareAlways() const { return hasFlag( RenderPassTraitFlag::DepthCompareAlways ); }
         bool shouldCullWhenUnconsumed() const { return hasFlag( RenderPassTraitFlag::CullWhenUnconsumed ); }
@@ -756,12 +761,6 @@ namespace sw
                 mask |= EnumUtil::bit<uint64>( historyRole );
             return mask;
         }
-
-        /**
-         * @brief 반투명 표면이 색(슬롯 0) 뒤에 기록 칸(속도 · 반응 마스크)을 쓰는 종류인지 반환합니다.
-         * @details 기록 칸의 블렌드는 패스의 것(미리 곱한 알파)이다 — 패스의 프리셋 · 머티리얼의 블렌드는 색에만 걸린다(`RenderPipelineAsset` · `MaterialPSOVariantManager`).
-         */
-        bool writesTranslucentHistory() const { return writesVelocity() && usesTransparentBatch(); }
 
         /**
          * @brief 패스가 화면 속도를 쓰는지 반환합니다. 패스 종류가 `WritesVelocity` 이고 @p pPassDesc 의 컬러 출력에 Velocity 역할이 있어야 한다.
