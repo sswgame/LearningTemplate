@@ -5,21 +5,6 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
-		<entry key="1B" source="1B" context="TextWidget._text">
-			<origins>
-				<item>game/ui/baseball/hud.ui.xml</item>
-			</origins>
-		</entry>
-		<entry key="2B" source="2B" context="TextWidget._text">
-			<origins>
-				<item>game/ui/baseball/hud.ui.xml</item>
-			</origins>
-		</entry>
-		<entry key="3B" source="3B" context="TextWidget._text">
-			<origins>
-				<item>game/ui/baseball/hud.ui.xml</item>
-			</origins>
-		</entry>
 		<entry key="A brass lantern found beside the well."
 		       source="A brass lantern found beside the well."
 		       context="Dialogue evidence description">
@@ -295,8 +280,8 @@
 		</entry>
 		<entry key="Balls" source="Balls" context="TextWidget._text">
 			<origins>
-				<item>game/ui/monster_collector/hud.ui.xml</item>
 				<item>game/ui/baseball/hud.ui.xml</item>
+				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Balm" source="Balm" context="JRPG name">
@@ -6262,8 +6247,8 @@
 		</entry>
 		<entry key="The other team wins the game" source="The other team wins the game" context="TextWidget._text">
 			<origins>
-				<item>game/ui/basketball/hud.ui.xml</item>
 				<item>game/ui/baseball/hud.ui.xml</item>
+				<item>game/ui/basketball/hud.ui.xml</item>
 				<item>game/ui/soccer/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -6441,10 +6426,10 @@
 			<origins>
 				<item>game/ui/basketball/hud.ui.xml</item>
 				<item>game/ui/fishing_match/hud.ui.xml</item>
+				<item>game/ui/golf/hud.ui.xml</item>
 				<item>game/ui/harbor_runner/hud.ui.xml</item>
 				<item>game/ui/party_arena/hud.ui.xml</item>
 				<item>game/ui/soccer/hud.ui.xml</item>
-				<item>game/ui/golf/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="To the pin (m)" source="To the pin (m)" context="TextWidget._text">
@@ -7146,8 +7131,8 @@
 		</entry>
 		<entry key="Your team wins the game!" source="Your team wins the game!" context="TextWidget._text">
 			<origins>
-				<item>game/ui/basketball/hud.ui.xml</item>
 				<item>game/ui/baseball/hud.ui.xml</item>
+				<item>game/ui/basketball/hud.ui.xml</item>
 				<item>game/ui/soccer/hud.ui.xml</item>
 			</origins>
 		</entry>

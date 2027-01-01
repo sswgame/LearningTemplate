@@ -1860,6 +1860,42 @@
 				<AudioClipEntry _path="guid:4dc7e83727de42aebf20e87aa63c8865" />
 			</_listClip>
 		</AudioEventDef>
+		<!-- Golf* 는 골프(golf)의 디렉터가 낸다 — 사건 소리는 공의 자리에서 3D(SportsField 감쇠), 결과는 2D 다. -->
+		<AudioEventDef _name="GolfShot" _bus="sfx" _attenuation="SportsField" _priority="55" _maxInstances="2" _steal="Farthest">
+			<_listClip>
+				<AudioClipEntry _path="guid:edb4e6cbc31b332cb0c5e63257c967eb" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfMiss" _bus="sfx" _attenuation="SportsField" _priority="50" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:87a062d19074b2170c2635eacb2593de" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfPenalty" _bus="sfx" _attenuation="SportsField" _priority="70" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:79911f1a8a0e5d306713576d43045b27" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfHoleCompleted" _bus="sfx" _attenuation="SportsField" _priority="75" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:a8860db4f1860b193211c567b17e16ef" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfHoleAbandoned" _bus="sfx" _attenuation="SportsField" _priority="70" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:efceabe6833f469f58e19860d3b1ab48" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfWon" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:76e0a8d707bf9d2e78635ab8274c89a8" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="GolfLost" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:4dc7e83727de42aebf20e87aa63c8865" />
+			</_listClip>
+		</AudioEventDef>
 		<!-- Soccer* 는 축구(soccer)의 디렉터가 낸다 — 사건 소리는 공의 자리에서 3D(SportsField 감쇠), 결과는 2D 다. -->
 		<AudioEventDef _name="SoccerShot" _bus="sfx" _attenuation="SportsField" _priority="50" _cooldown="0.05" _maxInstances="2" _steal="Farthest">
 			<_listClip>
@@ -1903,42 +1939,6 @@
 			</_listClip>
 		</AudioEventDef>
 		<AudioEventDef _name="SoccerLost" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
-			<_listClip>
-				<AudioClipEntry _path="guid:4dc7e83727de42aebf20e87aa63c8865" />
-			</_listClip>
-		</AudioEventDef>
-		<!-- Golf* 는 골프(golf)의 디렉터가 낸다 — 사건 소리는 공의 자리에서 3D(SportsField 감쇠), 결과는 2D 다. -->
-		<AudioEventDef _name="GolfShot" _bus="sfx" _attenuation="SportsField" _priority="55" _maxInstances="2" _steal="Farthest">
-			<_listClip>
-				<AudioClipEntry _path="guid:edb4e6cbc31b332cb0c5e63257c967eb" />
-			</_listClip>
-		</AudioEventDef>
-		<AudioEventDef _name="GolfMiss" _bus="sfx" _attenuation="SportsField" _priority="50" _maxInstances="1" _steal="Oldest">
-			<_listClip>
-				<AudioClipEntry _path="guid:87a062d19074b2170c2635eacb2593de" />
-			</_listClip>
-		</AudioEventDef>
-		<AudioEventDef _name="GolfPenalty" _bus="sfx" _attenuation="SportsField" _priority="70" _maxInstances="1" _steal="Oldest">
-			<_listClip>
-				<AudioClipEntry _path="guid:79911f1a8a0e5d306713576d43045b27" />
-			</_listClip>
-		</AudioEventDef>
-		<AudioEventDef _name="GolfHoleCompleted" _bus="sfx" _attenuation="SportsField" _priority="75" _maxInstances="1" _steal="Oldest">
-			<_listClip>
-				<AudioClipEntry _path="guid:a8860db4f1860b193211c567b17e16ef" />
-			</_listClip>
-		</AudioEventDef>
-		<AudioEventDef _name="GolfHoleAbandoned" _bus="sfx" _attenuation="SportsField" _priority="70" _maxInstances="1" _steal="Oldest">
-			<_listClip>
-				<AudioClipEntry _path="guid:efceabe6833f469f58e19860d3b1ab48" />
-			</_listClip>
-		</AudioEventDef>
-		<AudioEventDef _name="GolfWon" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
-			<_listClip>
-				<AudioClipEntry _path="guid:76e0a8d707bf9d2e78635ab8274c89a8" />
-			</_listClip>
-		</AudioEventDef>
-		<AudioEventDef _name="GolfLost" _bus="sfx" _priority="85" _maxInstances="1" _steal="Oldest">
 			<_listClip>
 				<AudioClipEntry _path="guid:4dc7e83727de42aebf20e87aa63c8865" />
 			</_listClip>

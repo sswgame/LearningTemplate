@@ -14,24 +14,6 @@ msgctxt "...I only went back for my coat."
 msgid "...I only went back for my coat."
 msgstr "...외투만 가지러 갔던 겁니다."
 
-#. Context: TextWidget._text
-#: game/ui/baseball/hud.ui.xml
-msgctxt "1B"
-msgid "1B"
-msgstr "1루"
-
-#. Context: TextWidget._text
-#: game/ui/baseball/hud.ui.xml
-msgctxt "2B"
-msgid "2B"
-msgstr "2루"
-
-#. Context: TextWidget._text
-#: game/ui/baseball/hud.ui.xml
-msgctxt "3B"
-msgid "3B"
-msgstr "3루"
-
 #. Context: Dialogue evidence description
 #: game/dialogue/court/trial.dialogue.xml
 msgctxt "A brass lantern found beside the well."
@@ -329,8 +311,8 @@ msgid "Balloon Bowl"
 msgstr "풍선 경기장"
 
 #. Context: TextWidget._text
-#: game/ui/monster_collector/hud.ui.xml
 #: game/ui/baseball/hud.ui.xml
+#: game/ui/monster_collector/hud.ui.xml
 msgctxt "Balls"
 msgid "Balls"
 msgstr "볼"
@@ -4941,7 +4923,7 @@ msgstr "연장전 - 다음 골을 넣는 팀이 이깁니다"
 #: game/ui/soccer/hud.ui.xml
 msgctxt "Overtime - next goal wins"
 msgid "Overtime - next goal wins"
-msgstr "연장 - 다음 골이 이긴다"
+msgstr "연장전 - 다음 골을 넣는 팀이 이깁니다"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -7024,7 +7006,7 @@ msgstr "전선을 지켰습니다 - 거상이 쓰러졌습니다"
 #: game/ui/baseball/hud.ui.xml
 msgctxt "The game is a draw"
 msgid "The game is a draw"
-msgstr "비겼다"
+msgstr "비겼습니다"
 
 #. Context: TextWidget._text
 #: game/ui/ghost_hunt/hud.ui.xml
@@ -7114,11 +7096,11 @@ msgstr "천의 기름과 밧줄의 지문은 같은 손의 것이다."
 #: game/ui/golf/hud.ui.xml
 msgctxt "The other player wins the round"
 msgid "The other player wins the round"
-msgstr "상대가 이겼다"
+msgstr "상대가 이겼습니다"
 
 #. Context: TextWidget._text
-#: game/ui/basketball/hud.ui.xml
 #: game/ui/baseball/hud.ui.xml
+#: game/ui/basketball/hud.ui.xml
 #: game/ui/soccer/hud.ui.xml
 msgctxt "The other team wins the game"
 msgid "The other team wins the game"
@@ -7176,13 +7158,13 @@ msgstr "밧줄이 깔끔하게 잘렸고, 삼실에 지문이 남아 있다."
 #: game/ui/golf/hud.ui.xml
 msgctxt "The round is drawn"
 msgid "The round is drawn"
-msgstr "비겼다"
+msgstr "비겼습니다"
 
 #. Context: TextWidget._text
 #: game/ui/baseball/hud.ui.xml
 msgctxt "The runner will steal"
 msgid "The runner will steal"
-msgstr "주자가 도루한다"
+msgstr "주자가 도루합니다"
 
 #. Context: Dialogue line
 #: game/dialogue/court/trial.dialogue.xml
@@ -7307,10 +7289,10 @@ msgstr "천둥 루프"
 #. Context: TextWidget._text
 #: game/ui/basketball/hud.ui.xml
 #: game/ui/fishing_match/hud.ui.xml
+#: game/ui/golf/hud.ui.xml
 #: game/ui/harbor_runner/hud.ui.xml
 #: game/ui/party_arena/hud.ui.xml
 #: game/ui/soccer/hud.ui.xml
-#: game/ui/golf/hud.ui.xml
 msgctxt "Time left"
 msgid "Time left"
 msgstr "남은 시간"
@@ -8078,7 +8060,7 @@ msgstr "우승했다!"
 #: game/ui/golf/hud.ui.xml
 msgctxt "You win the round!"
 msgid "You win the round!"
-msgstr "이겼다!"
+msgstr "이겼습니다!"
 
 #. Context: TextWidget._text
 #: game/ui/card_game/hud.ui.xml
@@ -8111,8 +8093,8 @@ msgid "Your squad is out"
 msgstr "분대가 탈락했습니다"
 
 #. Context: TextWidget._text
-#: game/ui/basketball/hud.ui.xml
 #: game/ui/baseball/hud.ui.xml
+#: game/ui/basketball/hud.ui.xml
 #: game/ui/soccer/hud.ui.xml
 msgctxt "Your team wins the game!"
 msgid "Your team wins the game!"

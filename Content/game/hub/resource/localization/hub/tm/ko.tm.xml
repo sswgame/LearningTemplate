@@ -15,10 +15,7 @@
 		<entry source="...I only went back for my coat." text="...외투만 가지러 갔던 겁니다." />
 		<entry source="/" text="/" />
 		<entry source="1 관문: 뿔 화로지기" text="1 관문: 뿔 화로지기" />
-		<entry source="1B" text="1루" />
 		<entry source="2 관문: 쌍눈 용광로" text="2 관문: 쌍눈 용광로" />
-		<entry source="2B" text="2루" />
-		<entry source="3B" text="3루" />
 		<entry source=">" text=">" />
 		<entry source="A brass lantern found beside the well." text="우물 옆에서 발견한 황동 랜턴." />
 		<entry source="A brass lantern. The soot on its glass is fresh."
@@ -830,7 +827,7 @@
 		<entry source="Over here!" text="이쪽이다!" />
 		<entry source="Overloaded" text="과적" />
 		<entry source="Overtime - next basket wins" text="연장전 - 다음 골을 넣는 팀이 이깁니다" />
-		<entry source="Overtime - next goal wins" text="연장 - 다음 골이 이긴다" />
+		<entry source="Overtime - next goal wins" text="연장전 - 다음 골을 넣는 팀이 이깁니다" />
 		<entry source="Padded Vest" text="누비 조끼" />
 		<entry source="Paid purchases" text="유료 구매" />
 		<entry source="Paid this month {paid} / {limit} KRW (left {left})"
@@ -1247,7 +1244,7 @@
 		       text="폭풍 뒤로 여울이 사라졌습니다. 방앗간을 지나는 먼 길로 가서 종소리를 기다리세요." />
 		<entry source="The front holds - the colossus is down"
 		       text="전선을 지켰습니다 - 거상이 쓰러졌습니다" />
-		<entry source="The game is a draw" text="비겼다" />
+		<entry source="The game is a draw" text="비겼습니다" />
 		<entry source="The ghosts won" text="유령에게 졌습니다" />
 		<entry source="The great bell has no clapper." text="큰 종에는 추가 없다." />
 		<entry source="The harbor loves this place" text="항구가 이 식당을 사랑합니다" />
@@ -1266,7 +1263,7 @@
 		       text="달이 등을 돌렸습니다 - 결투에서 졌습니다" />
 		<entry source="The oil on the cloth and the print on the rope belong to the same hand."
 		       text="천의 기름과 밧줄의 지문은 같은 손의 것이다." />
-		<entry source="The other player wins the round" text="상대가 이겼다" />
+		<entry source="The other player wins the round" text="상대가 이겼습니다" />
 		<entry source="The other team wins the game" text="상대 팀이 이겼습니다" />
 		<entry source="The party has fainted" text="파티가 모두 쓰러졌습니다" />
 		<entry source="The party has fallen" text="일행이 쓰러졌습니다" />
@@ -1281,8 +1278,8 @@
 		<entry source="The room request was refused" text="방 요청이 거절됐습니다" />
 		<entry source="The rope is cut clean, and a print is left on the hemp."
 		       text="밧줄이 깔끔하게 잘렸고, 삼실에 지문이 남아 있다." />
-		<entry source="The round is drawn" text="비겼다" />
-		<entry source="The runner will steal" text="주자가 도루한다" />
+		<entry source="The round is drawn" text="비겼습니다" />
+		<entry source="The runner will steal" text="주자가 도루합니다" />
 		<entry source="The shared island does not fit this map" text="공유된 섬이 이 지도와 맞지 않습니다" />
 		<entry source="The shop window was still lit when I passed at eleven."
 		       text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다." />
@@ -1474,7 +1471,7 @@
 		<entry source="You win the battle!" text="전투에서 이겼다!" />
 		<entry source="You win the contest!" text="대회에서 우승했습니다!" />
 		<entry source="You win the party!" text="우승했다!" />
-		<entry source="You win the round!" text="이겼다!" />
+		<entry source="You win the round!" text="이겼습니다!" />
 		<entry source="Your block" text="내 방어" />
 		<entry source="Your health" text="내 체력" />
 		<entry source="Your home is lost" text="본진을 잃었다" />

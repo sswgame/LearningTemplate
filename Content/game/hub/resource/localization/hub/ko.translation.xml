@@ -3,9 +3,6 @@
 		<entry key="...I only went back for my coat."
 		       text="...외투만 가지러 갔던 겁니다."
 		       sourceHash="b400654b5c4bcdc5" />
-		<entry key="1B" text="1루" sourceHash="07f88407b4b9f0da" />
-		<entry key="2B" text="2루" sourceHash="08033607b4c373d5" />
-		<entry key="3B" text="3루" sourceHash="07ff4c07b4bfb060" />
 		<entry key="A brass lantern found beside the well."
 		       text="우물 옆에서 발견한 황동 랜턴."
 		       sourceHash="5a5e56634d65b7f8" />
@@ -1055,7 +1052,9 @@
 		<entry key="Overtime - next basket wins"
 		       text="연장전 - 다음 골을 넣는 팀이 이깁니다"
 		       sourceHash="3a6c998e212ad137" />
-		<entry key="Overtime - next goal wins" text="연장 - 다음 골이 이긴다" sourceHash="2a1e6277ddf0e1ec" />
+		<entry key="Overtime - next goal wins"
+		       text="연장전 - 다음 골을 넣는 팀이 이깁니다"
+		       sourceHash="2a1e6277ddf0e1ec" />
 		<entry key="Padded Vest" text="누비 조끼" sourceHash="6bcb2011655d30b7" />
 		<entry key="Paid purchases" text="유료 구매" sourceHash="ecd7877e81a2bc03" />
 		<entry key="Paper Dart" text="종이 다트" sourceHash="ea9c0b22d86565e2" />
@@ -1451,7 +1450,7 @@
 		<entry key="The front holds - the colossus is down"
 		       text="전선을 지켰습니다 - 거상이 쓰러졌습니다"
 		       sourceHash="8c923f8da220eea6" />
-		<entry key="The game is a draw" text="비겼다" sourceHash="c559faf992ae4851" />
+		<entry key="The game is a draw" text="비겼습니다" sourceHash="c559faf992ae4851" />
 		<entry key="The ghosts won" text="유령에게 졌습니다" sourceHash="ea74586e5481b4f0" />
 		<entry key="The great bell has no clapper." text="큰 종에는 추가 없다." sourceHash="310192f83a23beee" />
 		<entry key="The harbor loves this place"
@@ -1482,7 +1481,7 @@
 		<entry key="The oil on the cloth and the print on the rope belong to the same hand."
 		       text="천의 기름과 밧줄의 지문은 같은 손의 것이다."
 		       sourceHash="10e23986edc54765" />
-		<entry key="The other player wins the round" text="상대가 이겼다" sourceHash="5515d5610d86364d" />
+		<entry key="The other player wins the round" text="상대가 이겼습니다" sourceHash="5515d5610d86364d" />
 		<entry key="The other team wins the game" text="상대 팀이 이겼습니다" sourceHash="87fa24a877b0d93d" />
 		<entry key="The party has fainted" text="파티가 모두 쓰러졌습니다" sourceHash="6f1d260f83a6a84b" />
 		<entry key="The party has fallen" text="일행이 쓰러졌습니다" sourceHash="b9e9faeca81d229e" />
@@ -1502,8 +1501,8 @@
 		<entry key="The rope is cut clean, and a print is left on the hemp."
 		       text="밧줄이 깔끔하게 잘렸고, 삼실에 지문이 남아 있다."
 		       sourceHash="1205d71954a2a5ef" />
-		<entry key="The round is drawn" text="비겼다" sourceHash="cdda8d28548d17c0" />
-		<entry key="The runner will steal" text="주자가 도루한다" sourceHash="b9c4a8d321b7a259" />
+		<entry key="The round is drawn" text="비겼습니다" sourceHash="cdda8d28548d17c0" />
+		<entry key="The runner will steal" text="주자가 도루합니다" sourceHash="b9c4a8d321b7a259" />
 		<entry key="The shop window was still lit when I passed at eleven."
 		       text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다."
 		       sourceHash="4e82c7f93fbcd75d" />
@@ -1705,7 +1704,7 @@
 		<entry key="You win the battle!" text="전투에서 이겼다!" sourceHash="f2e59839f909bdf4" />
 		<entry key="You win the contest!" text="대회에서 우승했습니다!" sourceHash="3a18828895db5164" />
 		<entry key="You win the party!" text="우승했다!" sourceHash="7eae36bd9a6c9f20" />
-		<entry key="You win the round!" text="이겼다!" sourceHash="201ced479e40b8a4" />
+		<entry key="You win the round!" text="이겼습니다!" sourceHash="201ced479e40b8a4" />
 		<entry key="Your block" text="내 방어" sourceHash="9221517fcf7ae61b" />
 		<entry key="Your health" text="내 체력" sourceHash="8ea172c6c43fca5c" />
 		<entry key="Your home is lost" text="본진을 잃었다" sourceHash="72e7c7228a2ce48b" />
