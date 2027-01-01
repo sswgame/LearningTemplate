@@ -207,7 +207,7 @@
 - 컴퓨트로 옮긴 것의 전 · 후를 네 백엔드에서 잰다(사용자 지시 2026-12-31 의 전수 이전은 끝났다. 후보마다의 판정은 `LT-wt/notes/perf8/computemove.md`): 스킨 팔레트의 `Job.Animation.*` CPU 합과 `GPU.SkinPalette`, 피 · 흙이 마르는 캐릭터의 게임 스레드 시간, `surface_stamps`(물결이 이는 동안 창 전체를 걷는 GPU 시간). 이득이 없으면 되돌리고, 값을 커밋과 `LoadBudgets.json` 에 적는다.
 - 칸 사본 맞추기 `GT.MeshLOD.refreshCopy` 1.34 ms(tick_movers x10000)를 줄인다. 계산이 아니라 컴포넌트를 읽어 베끼는 비용이라, LOD · 텍스처 스트리밍이 칸 값을 트랜스폼 저장소에서 바로 읽게 한다.
 - `GT.Animation.collect` 를 줄인다(유닛 1000 에서 0.6 ms. `rebuild` 는 증분으로 바꿔 0.49 → 0.25 ms 이고 `collect` 는 조금 늘었다). 바뀐 프레임의 유닛 수 비례 훑기 비용을 잰다.
-- 끊김을 없앤다: 내비메시의 게임 스레드 남은 몫 · 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble`(100 ~ 240 ms).
+- 끊김을 없앤다: 내비메시의 게임 스레드 남은 몫 · `ui_screens` 의 100 ms 급 끊김(원인을 아직 찾지 않았다). 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble`(100 ~ 240 ms)은 워커의 짓는 시간이라 게임 스레드가 멈추지 않는다 — 새 메시가 걸리기까지의 지연을 줄인다.
 - 차림 첫 굽기의 남은 것: 원본을 처음 굽는 차림의 용접(없애려면 `MeshAssetFormat` 판 올림과 다시 임포트) · 모프 타깃 용접 · `merge` 합치기. 첫 굽기 커밋 넷(LOD 합류 · 용접 표 · BVH 지연 · 영역 배정)은 `ui_screens` 를 세 번씩, 규모를 키워서도 재서 어느 규모에서도 잡음 안인 것은 되돌린다.
 - 물 표면의 남은 것: 지형 청크의 같은 정점 합치기 1 곳 · 머티리얼 첫 로드 비용 측정 · 바다를 옮기면 다시 짓는다.
 - 병렬 작업자가 남긴 것: 에디터의 남은 키 글 조회 28 곳과 `findLock` · `AssetIdentityScan` · 사용자가 누른 명령의 동기 트리 훑기(Map Check · 폴더 이동/삭제 · 로컬라이즈 수집 · 모델 임포트) · 읽기 쪽 섹션 사본과 `writeData` 4 곳(`LT-wt/notes/perf-par/serialcopy.md`) · 부팅 열의 태그 없는 45 KB · `crowd_share` x1000 의 게임 스레드 직렬 비용 약 1.5 ms(대기를 뺀 몫부터 잰다) · 부하 보고에 표본 프레임 수를 낸다(호출이 있던 프레임만의 평균이 "프레임당" 으로 읽혔다).
