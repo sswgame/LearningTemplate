@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import functools
 import http.server
+import json
 import os
 import re
 import shutil
@@ -344,7 +345,7 @@ def _make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, pro
 # | --- | --- | --- |
 # | packs | Emscripten `tools/file_packager.py` | 기동 필수 팩(도메인 폴더의 공용 팩 · 그 게임 팩, 청크 목록은 기본 팩 안에 있다)과 빌드 기록을 `packs.data` 와 로더 `packs.js` 로 — 가상 파일 시스템 `/Packs/<하위 폴더>`(웹의 실행 파일은 `/App`, PosixFileSystem) |
 # | chunks | (shutil) | 미룬 청크 팩(`Bin/Packs/chunks` 의 씬 청크 · 공유 청크)은 `Packs/chunks/` 에 낱개 파일로 — 씬을 열 때 엔진이 fetch 한다(`WebPackChunkSource`) |
-# | page | (이 스크립트) | `index.html` — `#canvas`(WebWindow::kCanvasSelector) 하나, `Module` → `packs.js` → `App.js` 순서 |
+# | page | (이 스크립트) | `index.html` — `#canvas`(WebWindow::kCanvasSelector) 하나, `Module` → 팩 로더(`packs*.js`) 모두 → `App.js` 순서 |
 # | copy | (shutil) | `App.js` · `App.wasm` · 서드파티 고지(`THIRD_PARTY_NOTICES.txt`) |
 #
 # `_serve` 는 교차 출처 격리 헤더(COOP `same-origin` · COEP `require-corp`)를 주는 정적 서버다 — 엔진이 pthread(SharedArrayBuffer)라 그 헤더가 없으면 기동하지 못한다.
@@ -359,6 +360,7 @@ LIST_APP_FILE_NAME = ("App.js", "App.wasm")
 #: 팩이 놓일 가상 파일 시스템 자리 — 웹의 실행 파일 경로가 `/App` 이라 실행 파일 옆 `Packs` 다(App 이 exeDir/Packs 를 먼저 찾는다).
 VIRTUAL_PACK_FOLDER = f"/{PACK_FOLDER_NAME}"
 PACK_DATA_NAME = "packs.data"
+#: `file_packager` 는 한 묶음이 2046 MB 를 넘으면 나눠 `packs_1.data` · `packs_1.js` … 를 더 낸다(emsdk `tools/file_packager.py` PRELOAD_DATA_FILE_LIMIT) — 페이지는 나온 로더를 모두 싣는다(`write_web_page`).
 PACK_LOADER_NAME = "packs.js"
 FILE_PACKAGER_PATH = Path("Tools") / "emsdk" / "upstream" / "emscripten" / "tools" / "file_packager.py"
 DEFAULT_PORT = 8080
@@ -393,7 +395,7 @@ var Module = {{
         console.error("WebAssembly SIMD is not supported - App.wasm is built with -msimd128");
         return;
     }}
-    ["{loader}", "App.js"].forEach(function (source) {{
+    {scripts}.forEach(function (source) {{
         var script = document.createElement("script");
         script.src = source;
         script.async = false;
@@ -408,6 +410,15 @@ var Module = {{
 
 class WebPackageError(CommandError):
     """단계 하나가 실패했다. 메시지가 `[package] FAILED` 줄의 이유다."""
+
+
+def write_web_page(folder: Path, page_name: str, title: str, reporter: str = "") -> None:
+    """묶음 폴더에 페이지를 쓴다 — 그 폴더에 있는 팩 로더를 모두, 그 뒤에 App.js 를 싣는다."""
+    loader = Path(PACK_LOADER_NAME)
+    list_loader = sorted((path.name for path in folder.glob(f"{loader.stem}*{loader.suffix}")), key=lambda name: (len(name), name))
+    if PACK_LOADER_NAME not in list_loader:
+        raise WebPackageError(f"{folder / PACK_LOADER_NAME} not found - the page cannot load the packs")
+    (folder / page_name).write_text(INDEX_HTML.format(title=title, scripts=json.dumps([*list_loader, "App.js"]), reporter=reporter), encoding="utf-8", newline="\n")
 
 
 def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path, project_root: Path, *, include_automation: bool) -> Path:
@@ -446,7 +457,7 @@ def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path,
         chunk_dir.mkdir(parents=True)
         for pack in list_deferred:
             shutil.copy2(pack, chunk_dir / pack.name)
-    (out_dir / "index.html").write_text(INDEX_HTML.format(title=game, loader=PACK_LOADER_NAME, reporter=""), encoding="utf-8", newline="\n")
+    write_web_page(out_dir, "index.html", game)
     return out_dir
 
 

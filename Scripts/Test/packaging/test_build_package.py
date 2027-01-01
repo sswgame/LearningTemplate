@@ -12,6 +12,7 @@ import contextlib
 import dataclasses
 import hashlib
 import io
+import json
 import re
 import shutil
 import sys
@@ -21,6 +22,7 @@ import xml.etree.ElementTree as ElementTree
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Callable
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
@@ -34,12 +36,12 @@ from common.run_process import ExitCode, ProcessResult  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
 from assets.pack_files import BUILD_RECORD_FILE_NAME, COOK_RECORD_FILE_NAME, NOTICE_FILE_NAME, list_pack_name_of_game  # noqa: E402
 from packaging import build_package  # noqa: E402
-from packaging.build_package import (ANDROID_PLATFORM, ApkError, DESKTOP_PLATFORM, FILE_PACKAGER_PATH, INDEX_HTML, IsolatedRequestHandler, JAVA_SOURCE_ROOT,
+from packaging.build_package import (ANDROID_PLATFORM, ApkError, DESKTOP_PLATFORM, FILE_PACKAGER_PATH, IsolatedRequestHandler, JAVA_SOURCE_ROOT,
                                      MANIFEST_TEMPLATE_PATH, MAP_TARGET_EXECUTABLE, MOD_EXPORT_FOLDER, PACK_LOADER_NAME, PackageCommand, PackageError, PackageRequest,
                                      WEB_PLATFORM, WebPackageError, collect_java_sources, find_preset, make_d8_command, make_javac_command, make_server_config_path,
                                      make_staging_dir, make_web_package, read_preset_android, read_target_sdk, render_manifest, resolve_settings, select_staged_entries,
-                                     select_staged_mods, stage_assets, stage_package, verify_package)  # noqa: E402
-from verify.shipping_check import AUDIO_STARTED_LINE, PROBE_PATH, RunReport, evaluate_run, evaluate_scenario, write_check_page, write_scenario_page  # noqa: E402
+                                     select_staged_mods, stage_assets, stage_package, verify_package, write_web_page)  # noqa: E402
+from verify.shipping_check import AUDIO_STARTED_LINE, CheckRequestHandler, PROBE_PATH, RunReport, evaluate_run, evaluate_scenario, find_gpu_resets, write_check_page, write_scenario_page  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
@@ -532,6 +534,13 @@ class AndroidApkTest(unittest.TestCase):
 # file_packager · 브라우저는 부르지 않는다.
 # ------------------------------------------------------------------------------
 class WebPackageTest(unittest.TestCase):
+    software = {"gpu": True, "adapter": True, "vendor": "google", "architecture": "swiftshader", "isFallbackAdapter": True}
+
+    def _make_report(self, **values: object) -> RunReport:
+        report = RunReport(adapter=dict(self.software), **values)   # type: ignore[arg-type]
+        report.done.set()
+        return report
+
     def test_missing_build_output_stops(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -547,12 +556,31 @@ class WebPackageTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(path.name, encoding="utf-8")
             with mock.patch("packaging.build_package.select_staged_packs", return_value=[]), \
-                    mock.patch("packaging.build_package.run_process", return_value=SimpleNamespace(succeeded=True)):
+                    mock.patch("packaging.build_package.run_process", side_effect=self._write_split_loaders):
                 out_dir = make_web_package("Hub", root / "build", root / "packs", root / "out", root, include_automation=False)
             self.assertEqual(NOTICE_FILE_NAME, (out_dir / NOTICE_FILE_NAME).read_text(encoding="utf-8"))
+            # 팩이 2 GB 를 넘어 file_packager 가 나눈 로더도 모두 싣는다 — 빠지면 게임 팩이 마운트되지 않아 기동하지 못한다.
+            self.assertIn('["packs.js", "packs_1.js", "App.js"]', (out_dir / "index.html").read_text(encoding="utf-8"))
+
+    @staticmethod
+    def _write_split_loaders(command: list[str]) -> SimpleNamespace:
+        loader = Path(next(part for part in command if part.startswith("--js-output=")).removeprefix("--js-output="))
+        for path in (loader, loader.with_name("packs_1.js")):
+            path.write_text("", encoding="utf-8")
+        return SimpleNamespace(succeeded=True)
+
+    def test_page_without_pack_loader_stops(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, self.assertRaises(WebPackageError):
+            write_web_page(Path(folder), "index.html", "Hub")
+
+    def _make_page(self, write: Callable[[Path], None], page_name: str) -> str:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / PACK_LOADER_NAME).write_text("", encoding="utf-8")
+            write(Path(folder))
+            return (Path(folder) / page_name).read_text(encoding="utf-8")
 
     def test_page_loads_canvas_then_loader_then_app(self) -> None:
-        page = INDEX_HTML.format(title="Hub", loader=PACK_LOADER_NAME, reporter="")
+        page = self._make_page(lambda folder: write_web_page(folder, "index.html", "Hub"), "index.html")
         self.assertIn('<canvas id="canvas"', page)  # WebWindow::kCanvasSelector
         self.assertLess(page.index("var Module"), page.index(PACK_LOADER_NAME))
         self.assertLess(page.index(PACK_LOADER_NAME), page.index('"App.js"'))
@@ -573,40 +601,55 @@ class WebPackageTest(unittest.TestCase):
         self.assertIn(("Cross-Origin-Embedder-Policy", "require-corp"), sent)
 
     def test_check_page_reports_between_module_and_app(self) -> None:
-        with tempfile.TemporaryDirectory() as folder:
-            write_check_page(Path(folder), "Hub", "abc123")
-            page = (Path(folder) / "check.html").read_text(encoding="utf-8")
+        page = self._make_page(lambda folder: write_check_page(folder, "Hub", "abc123"), "check.html")
         self.assertLess(page.index("var Module"), page.index("__swcheck/"))
         self.assertLess(page.index("__swcheck/"), page.index('"App.js"'))
         self.assertIn('"abc123"', page)
         self.assertIn(PROBE_PATH, page)
 
     def test_evaluate_counts_errors_and_missing_reports(self) -> None:
-        report = RunReport(list_line=["O booted", AUDIO_STARTED_LINE], gpu="yes", adapter="yes")
-        report.done.set()
+        report = self._make_report(list_line=["O booted", AUDIO_STARTED_LINE])
         self.assertEqual([], evaluate_run("run1", report))
         report.list_line.append("E WebGPU: device lost")
+        report.list_line.append("O [2027-01-02 03:00:07] [Engine] [Error] - [id:PackManager.RequiredPackDomainMissing]")
         report.exit = "abort oom"
-        self.assertEqual(2, len(evaluate_run("run1", report)))
+        self.assertEqual(3, len(evaluate_run("run1", report)))
         self.assertEqual(3, len(evaluate_run("run2", RunReport())))  # 끝나지 않았다 + GPU 보고 없음 + 오디오 시작 줄 없음
-        silent = RunReport(list_line=["O booted"], gpu="yes", adapter="yes")
-        silent.done.set()
+        silent = self._make_report(list_line=["O booted"])
         self.assertEqual(1, len(evaluate_run("run3", silent)))  # 워클릿이 링을 당기지 않으면 진다
 
     def test_scenario_page_passes_arguments_and_exit_code_decides(self) -> None:
         scenario = "dev/game/automation/testbed/web/dom_input.scenario.xml"
         self.assertTrue((PROJECT_ROOT / make_scenario_path(scenario)).is_file())
-        with tempfile.TemporaryDirectory() as folder:
-            write_scenario_page(Path(folder), "Hub", scenario)
-            page = (Path(folder) / "check.html").read_text(encoding="utf-8")
+        page = self._make_page(lambda folder: write_scenario_page(folder, "Hub", scenario), "check.html")
         self.assertIn(f'"-scenario={scenario}"', page)
         self.assertLess(page.index("Module.arguments"), page.index('"App.js"'))
-        report = RunReport(gpu="yes", adapter="yes", exit="exit 0")
-        report.done.set()
+        report = self._make_report(exit="exit 0")
         self.assertEqual([], evaluate_scenario(report))
         report.exit = "exit 13"  # 웹에서 건너뛴 시나리오는 본 것이 없다
         self.assertEqual(1, len(evaluate_scenario(report)))
         self.assertEqual(3, len(evaluate_scenario(RunReport())))
+
+    def test_hardware_adapter_gets_no_app_page(self) -> None:
+        """소프트웨어 어댑터가 아니면 앱 페이지의 주소를 받지 못한다 — 결함 있는 웹 빌드가 개발 기계의 그래픽 드라이버를 리셋시킨다."""
+        hardware = {**self.software, "vendor": "nvidia", "architecture": "ampere", "isFallbackAdapter": False}
+        unknown = {"gpu": True, "adapter": True}   # 대체 어댑터인지 말하지 않는 브라우저
+        for adapter, allow_hardware, next_page in ((self.software, False, "check.html"), (hardware, False, ""), (unknown, False, ""), (hardware, True, "check.html")):
+            report = RunReport(url="check.html", allow_hardware=allow_hardware)
+            body = json.dumps(adapter).encode("utf-8")
+            handler = CheckRequestHandler.__new__(CheckRequestHandler)
+            handler.path, handler.headers, handler.rfile, handler.wfile = "/__swcheck/adapter", {"Content-Length": str(len(body))}, io.BytesIO(body), io.BytesIO()
+            with mock.patch.object(CheckRequestHandler, "report", report), mock.patch.multiple(handler, send_response=mock.DEFAULT, send_header=mock.DEFAULT, end_headers=mock.DEFAULT, create=True):
+                handler.do_POST()
+            self.assertEqual(next_page, handler.wfile.getvalue().decode("utf-8"))
+            self.assertEqual(next_page == "", report.done.is_set())
+            self.assertEqual(next_page == "", any("hardware adapter" in failure for failure in evaluate_scenario(report)))
+
+    def test_gpu_reset_during_the_run_fails(self) -> None:
+        event = r"C:\WINDOWS\LiveKernelReports\WATCHDOG\WATCHDOG-20261204-0334.dmp C:\WINDOWS\LiveKernelReports\WATCHDOG\WATCHDOG-20270102-0251.dmp"
+        list_reset = find_gpu_resets(event, "20270102-0250")
+        self.assertEqual(["WATCHDOG-20270102-0251.dmp"], list_reset)   # 늦게 다시 보고된 옛 리셋은 세지 않는다
+        self.assertEqual(1, len(evaluate_run("run1", self._make_report(list_line=[AUDIO_STARTED_LINE], list_reset=list_reset))))
 
 
 if __name__ == "__main__":

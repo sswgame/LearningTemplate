@@ -269,7 +269,7 @@
 
 ## 8. 플랫폼 · 실기기
 
-- Web-Shipping 의 `web-package-check` · `testbed/web/dom_input.scenario.xml` 시나리오 · Dawn 시나리오 체인을 돌린다.
+- Web-Shipping 의 `web-package-check`(기본 소프트웨어 WebGPU)가 첫 프레임까지 가지 못한다: 기동 때 파이프라인을 모두 동기로 만들어 SwiftShader 에서 `mesh_morph.hlsl` 하나가 약 50 초, 그다음 것이 110 초 넘게 GPU 프로세스를 막는다. 첫 프레임 · 전송이 파이프라인 생성을 기다리지 않게 고쳐 통과시킨 뒤 preflight 웹 단계에 넣고, `testbed/web/dom_input.scenario.xml` 시나리오 · Dawn 시나리오 체인을 돌린다.
 - 웹에서 물 픽셀 단계의 텍스처 칸 수를 재고 물결을 읽게 한다(지금 웹은 물결을 읽지 않는다).
 - `wss://` 세션을 실제 브라우저 · 서버로 돌린다.
 - Android 에뮬레이터: 패키지 기동 · 회전 · 터치 · 클립보드 · IME · 소리(AAudio). 이번 범위다. SDK 라이선스는 사용자가 동의했다(2026-12-29). 아래 줄로 만든 개발 APK 를 깐다(배포 APK 는 `-scenario` 를 받지 않는다). `dev/` 팩이 마운트되고 시나리오 종료 코드를 읽을 수 있는지도 처음 본다.

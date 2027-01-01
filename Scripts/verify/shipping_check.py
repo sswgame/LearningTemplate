@@ -49,19 +49,22 @@ Scripts/verify/shipping_check.py
 | --- | --- |
 | package | `web-package` 와 같은 묶음 + 확인 페이지 `check.html`(배포 페이지 `index.html` 에 보고 스크립트만 더한 것) |
 | serve | 교차 출처 격리 헤더를 주는 로컬 서버(`IsolatedRequestHandler`) + 보고 받는 끝점 `POST /__swcheck/<종류>` |
-| run 1 | 브라우저(Chrome · Edge — `BROWSER_CANDIDATES`, 임시 프로필)로 `check.html?probe=write` — 오디오 워클릿이 첫 샘플을 꺼내면(`AUDIO_STARTED_LINE`, IDBFS 를 붙인 뒤 엔진이 돈다) 두 프레임 뒤 화면을 PNG 로 받고 IDBFS 에 표지 파일을 쓴다 |
+| run 1 | 브라우저(Chrome · Edge — `BROWSER_CANDIDATES`, 임시 프로필)로 `check.html?probe=write` — 오디오 워클릿이 첫 샘플을 꺼내면(`AUDIO_STARTED_LINE`, IDBFS 를 붙인 뒤 엔진이 돈다) 몇 프레임(`SCREEN_FRAMES`) 뒤 화면을 PNG 로 받고 IDBFS 에 표지 파일을 쓴다 |
 | run 2 | 같은 프로필로 다시 띄워 `check.html?probe=read` — 앱이 IDBFS 를 붙인 뒤 표지를 읽어 run 1 의 값과 대조한다(새 세션에 영속 폴더가 살아 있다) |
 
 판정(모두 지나야 통과): `navigator.gpu` 가 있다, 오류 줄(printErr · 창 오류 · 처리 안 된 거부)이 없다, 앱이 확인 전에 끝나지 않았고 시한 안에 확인을 마쳤다, 화면 PNG 를 받았다,
 오디오 워클릿이 링에서 샘플을 꺼내기 시작했다(`AUDIO_STARTED_LINE` — 브라우저는 자동 재생 정책을 끄고 띄운다), run 2 가 run 1 의 표지를 읽었다. 로그 · 화면은 `<묶음>/check/` 에 남는다(`run1.log` · `run2.log` · `screen.png`).
 입력은 `--scenario` 로 본다 — 배포 빌드에는 시나리오 실행기가 없어 개발 빌드(Web-Release, 시나리오를 담아 쿠킹한 팩)를 한 번 띄우고, 시나리오가 DOM 이벤트(`DispatchDOMEvent`)를 내
 감시 값으로 판정한다. 앱의 종료 코드(`Config/Build/ProcessExitCodes.json`)가 0 이고 오류 줄이 없으면 통과다(건너뜀 13 도 실패 — 웹에서 볼 수 없었다는 뜻이다).
-브라우저는 헤드리스(--headless=new --enable-unsafe-webgpu)로 띄운다. 페이지가 WebGPU 어댑터를 받았는지 알리고(`adapter` 보고), 헤드리스에서 못 받는 기계면
-창을 띄워(headed) 처음부터 다시 돈다 — 손으로 `--headed` 를 고를 일이 없다(`--headed` 는 처음부터 창을 띄운다).
+브라우저는 헤드리스로, 그리고 소프트웨어 WebGPU(SwiftShader, `SOFTWARE_GPU_ARGUMENTS`)로 띄운다. 실제 GPU 에서 결함이 난 셰이더 · 제출은 그래픽 드라이버를 리셋시켜
+개발 기계의 화면을 멈추므로, 실제 GPU 는 사람이 `--hardware` 를 줄 때만 쓴다. 앱을 싣기 전에 빈 페이지(`adapter.html`)가 어댑터를 알리고, 소프트웨어 어댑터가 아니면
+서버가 앱 페이지의 주소를 주지 않아 거기서 멈춘다(플래그가 사라진 판의 브라우저가 실제 GPU 로 도는 것을 막는다). 어댑터를 못 받는 기계면 창을 띄워(headed) 다시 돈다.
+실행 뒤마다 Windows 이벤트에서 그 사이의 GPU 드라이버 리셋(LiveKernelEvent)을 찾아 있으면 실패다.
+페이지는 프레임마다 WebGPU 에 낸 일(제출 · 패스 · 드로우 · 디스패치 · 올린 바이트)과 그 제출이 끝나기까지의 시간을 세어 `<실행>.usage.json` 에 남긴다.
 
 사용법:
     py -3 -m Scripts web-package-check
-    py -3 -m Scripts web-package-check --skip-package --headed
+    py -3 -m Scripts web-package-check --skip-package --hardware     # 실제 GPU — 화면이 멈출 수 있다
     py -3 -m Scripts web-package-check --scenario dev/game/automation/testbed/web/dom_input.scenario.xml
 """
 
@@ -100,7 +103,7 @@ from common.script_command import run_cmake, Command, CommandError, ScriptContex
 from assets.asset_guid import make_source_disk_path
 from network_sessions.game_sessions import REPLAY_RECORD_TICKS, cut_replay_end
 from assets.pack_files import PACK_FOLDER_NAME, PackIndexError, list_pack_name_of_game, list_sibling_packs, read_pack_paths
-from packaging.build_package import IsolatedRequestHandler, INDEX_HTML, PACK_LOADER_NAME, PRESET_NAME, make_web_package
+from packaging.build_package import IsolatedRequestHandler, PRESET_NAME, make_web_package, write_web_page
 
 
 # ------------------------------------------------------------------------------
@@ -780,6 +783,20 @@ BROWSER_CANDIDATES = (
     r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe",
 )
 
+#: 합성 · WebGL · WebGPU 를 모두 SwiftShader(CPU)로 돌린다 — GPU 프로세스가 하드웨어에 일을 내지 않는다.
+#: 출처: https://chromium.googlesource.com/chromium/src/+/main/docs/gpu/swiftshader.md (`--use-gl=angle --use-angle=swiftshader`),
+#: https://chromium.googlesource.com/chromium/src/+/main/gpu/command_buffer/service/service_utils.cc (`--use-webgpu-adapter`),
+#: https://chromium.googlesource.com/chromium/src/+/main/gpu/command_buffer/service/webgpu_decoder_impl.cc (대체 어댑터는 `--enable-unsafe-webgpu` 일 때만 준다).
+SOFTWARE_GPU_ARGUMENTS = (
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--use-webgpu-adapter=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--disable-gpu-process-for-dx12-info-collection",
+    "--window-size=640,360",
+)
+
+ADAPTER_PAGE_NAME = "adapter.html"
 CHECK_PAGE_NAME = "check.html"
 REPORT_PREFIX = "/__swcheck/"
 DEFAULT_PORT = 8090
@@ -796,39 +813,115 @@ PROFILE_LOCK_NAME = "lockfile"
 SCENARIO_PRESET_NAME = WEB_RELEASE_PRESET
 #: 시나리오가 끝나기까지의 상한(초) — 시나리오의 프레임 시한이 먼저 진다. 이것은 앱이 멈춘 때의 끝이다.
 SCENARIO_SECONDS = read_script_time_limit("_webScenarioSeconds")
+#: 앱을 싣기 전의 빈 페이지 — 어댑터를 알리고, 서버가 준 주소(허락한 어댑터일 때만 있다)로 옮겨 간다. 같은 브라우저 프로세스라 앱도 같은 어댑터를 받는다.
+ADAPTER_PAGE = """<!doctype html>
+<meta charset="utf-8">
+<title>adapter</title>
+<script>
+(async () => {
+    const adapter = navigator.gpu ? await navigator.gpu.requestAdapter().catch(() => null) : null;
+    const { vendor, architecture, device, description, isFallbackAdapter } = adapter ? adapter.info : {};
+    const body = JSON.stringify({ gpu: !!navigator.gpu, adapter: !!adapter, vendor, architecture, device, description, isFallbackAdapter });
+    const next = await (await fetch("__PREFIX__adapter", { method: "POST", body })).text();
+    if (next) location.replace(next);
+})();
+</script>
+"""
+
+#: 확인 · 시나리오 페이지가 함께 쓰는 머리 — 로그 줄 · 오류 · 프레임마다 WebGPU 에 낸 일을 보고한다. 배포 빌드를 다시 짓지 않고 세려고 브라우저 API 를 감싼다.
+REPORT_SCRIPT_HEAD = """<script>
+const swPost = (type, body) => fetch("__PREFIX__" + type, { method: "POST", body: body });
+const swPrint = Module.print;
+const swPrintErr = Module.printErr;
+Module.print = (text) => { swPrint(text); swPost("log", "O " + text); };
+Module.printErr = (text) => { swPrintErr(text); swPost("log", "E " + text); };
+window.addEventListener("error", (event) => swPost("log", "E window: " + event.message));
+window.addEventListener("unhandledrejection", (event) => swPost("log", "E rejection: " + event.reason));
+(() => {
+    if (!navigator.gpu) return;
+    const makeFrame = () => ({ time: Math.round(performance.now()), submits: 0, buffers: 0, renderPasses: 0, computePasses: 0, draws: 0, indirectDraws: 0, dispatches: 0, indirectDispatches: 0, writes: 0, writeBytes: 0, pipelines: 0, pendingSubmits: 0, gpuMilliseconds: 0 });
+    let frame = makeFrame();
+    let listFrame = [];
+    let pendingSubmits = 0;
+    let isCanvasAcquired = false;
+    let canvasFrames = 0;
+    let capture = null;
+    // 캔버스 내용은 그 프레임의 작업이 끝나면 사라진다 — 캔버스에 그린 제출 바로 뒤에서만 읽는다(https://www.w3.org/TR/webgpu/#abstract-opdef-expire-the-current-texture).
+    window.swCaptureScreen = (frameCount) => new Promise((resolve) => { capture = { frameCount, resolve }; });
+    const getCurrentTexture = GPUCanvasContext.prototype.getCurrentTexture;
+    GPUCanvasContext.prototype.getCurrentTexture = function () { isCanvasAcquired = true; return getCurrentTexture.call(this); };
+    const count = (type, name, add) => {
+        const original = type.prototype[name];
+        type.prototype[name] = function (...args) { add(frame, args); return original.apply(this, args); };
+    };
+    for (const type of [GPURenderPassEncoder, GPURenderBundleEncoder]) {
+        for (const name of ["draw", "drawIndexed"]) count(type, name, (f) => { ++f.draws; });
+        for (const name of ["drawIndirect", "drawIndexedIndirect"]) count(type, name, (f) => { ++f.indirectDraws; });
+    }
+    count(GPUComputePassEncoder, "dispatchWorkgroups", (f) => { ++f.dispatches; });
+    count(GPUComputePassEncoder, "dispatchWorkgroupsIndirect", (f) => { ++f.indirectDispatches; });
+    count(GPUCommandEncoder, "beginRenderPass", (f) => { ++f.renderPasses; });
+    count(GPUCommandEncoder, "beginComputePass", (f) => { ++f.computePasses; });
+    for (const name of ["createRenderPipeline", "createComputePipeline", "createRenderPipelineAsync", "createComputePipelineAsync"]) count(GPUDevice, name, (f) => { ++f.pipelines; });
+    count(GPUQueue, "writeBuffer", (f, args) => { ++f.writes; f.writeBytes += args[4] ?? args[2].byteLength; });
+    count(GPUQueue, "writeTexture", (f, args) => { ++f.writes; f.writeBytes += args[1].byteLength; });
+    const submit = GPUQueue.prototype.submit;
+    GPUQueue.prototype.submit = function (buffers) {
+        const submitted = frame;
+        const start = performance.now();
+        ++submitted.submits;
+        submitted.buffers += buffers.length;
+        submitted.pendingSubmits = Math.max(submitted.pendingSubmits, ++pendingSubmits);
+        submit.call(this, buffers);
+        if (isCanvasAcquired) {
+            isCanvasAcquired = false;
+            ++canvasFrames;
+            if (capture && canvasFrames >= capture.frameCount) { Module.canvas.toBlob(capture.resolve, "image/png"); capture = null; }
+        }
+        this.onSubmittedWorkDone().then(() => { --pendingSubmits; submitted.gpuMilliseconds = Math.max(submitted.gpuMilliseconds, Math.round(performance.now() - start)); }, () => { --pendingSubmits; });
+    };
+    const requestDevice = GPUAdapter.prototype.requestDevice;
+    GPUAdapter.prototype.requestDevice = async function (...args) {
+        const device = await requestDevice.apply(this, args);
+        device.addEventListener("uncapturederror", (event) => swPost("log", "E WebGPU " + event.error.constructor.name + ": " + event.error.message));
+        device.lost.then((info) => { if (info.reason !== "destroyed") swPost("log", "E WebGPU device lost: " + info.message); });
+        return device;
+    };
+    const nextFrame = () => {
+        if (frame.submits > 0 || frame.pipelines > 0) { listFrame.push(frame); frame = makeFrame(); }
+        requestAnimationFrame(nextFrame);
+    };
+    requestAnimationFrame(nextFrame);
+    setInterval(() => { const sent = listFrame; listFrame = []; if (sent.length > 0) setTimeout(() => swPost("usage", JSON.stringify(sent)), 1000); }, 1000);
+})();
+</script>
+"""
+
 #: 확인 페이지의 보고 스크립트. `probe` 쿼리가 run 1(write) · run 2(read)를 가른다. Module.FS 는 Web.cmake 의 EXPORTED_RUNTIME_METHODS 가 내보낸다.
 REPORTER_SCRIPT = """<script>
 (() => {{
     const probe = new URLSearchParams(location.search).get("probe");
-    const post = (type, body) => fetch("{prefix}" + type, {{ method: "POST", body: body }});
     const print = Module.print;
-    const printErr = Module.printErr;
     let checked = false;
     const check = async () => {{
         if (checked) return;
         checked = true;
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const blob = await new Promise((resolve) => Module.canvas.toBlob(resolve, "image/png"));
-        if (blob) await post("screen", blob);
+        const blob = await swCaptureScreen({screenFrames});
+        if (blob) await swPost("screen", blob);
         if (probe === "write") {{
             const token = "{token}";
             Module.FS.writeFile("{probePath}", token);
-            await new Promise((resolve) => Module.FS.syncfs(false, (error) => {{ post("probe", error ? "E " + error : "written " + token).then(resolve); }}));
+            await new Promise((resolve) => Module.FS.syncfs(false, (error) => {{ swPost("probe", error ? "E " + error : "written " + token).then(resolve); }}));
         }} else {{
             let text = "missing";
             try {{ text = "read " + Module.FS.readFile("{probePath}", {{ encoding: "utf8" }}); }} catch (error) {{ }}
-            await post("probe", text);
+            await swPost("probe", text);
         }}
-        post("done", "");
+        setTimeout(() => swPost("done", ""), {usageDelay});
     }};
-    Module.print = (text) => {{ print(text); post("log", "O " + text); if (text.startsWith("{audioStarted}")) check(); }};
-    Module.printErr = (text) => {{ printErr(text); post("log", "E " + text); }};
-    window.addEventListener("error", (event) => post("log", "E window: " + event.message));
-    window.addEventListener("unhandledrejection", (event) => post("log", "E rejection: " + event.reason));
-    Module.onExit = (code) => post("exit", "exit " + code);
-    Module.onAbort = (what) => post("exit", "abort " + what);
-    post("gpu", navigator.gpu ? "yes" : "no");
-    (navigator.gpu ? navigator.gpu.requestAdapter() : Promise.resolve(null)).then((adapter) => post("adapter", adapter ? "yes" : "no"), () => post("adapter", "no"));
+    Module.print = (text) => {{ print(text); if (text.startsWith("{audioStarted}")) check(); }};
+    Module.onExit = (code) => swPost("exit", "exit " + code).then(() => swPost("done", ""));
+    Module.onAbort = (what) => swPost("exit", "abort " + what).then(() => swPost("done", ""));
 }})();
 </script>
 """
@@ -836,22 +929,15 @@ REPORTER_SCRIPT = """<script>
 
 #: 시나리오 확인 페이지의 보고 스크립트 — 앱 인자를 넘기고, 앱이 끝나면(종료 코드) 보고를 마친다.
 SCENARIO_REPORTER_SCRIPT = """<script>
-(() => {{
-    const post = (type, body) => fetch("{prefix}" + type, {{ method: "POST", body: body }});
-    const print = Module.print;
-    const printErr = Module.printErr;
-    Module.arguments = {arguments};
-    Module.print = (text) => {{ print(text); post("log", "O " + text); }};
-    Module.printErr = (text) => {{ printErr(text); post("log", "E " + text); }};
-    window.addEventListener("error", (event) => post("log", "E window: " + event.message));
-    window.addEventListener("unhandledrejection", (event) => post("log", "E rejection: " + event.reason));
-    Module.onExit = (code) => post("exit", "exit " + code).then(() => post("done", ""));
-    Module.onAbort = (what) => post("exit", "abort " + what).then(() => post("done", ""));
-    post("gpu", navigator.gpu ? "yes" : "no");
-    (navigator.gpu ? navigator.gpu.requestAdapter() : Promise.resolve(null)).then((adapter) => post("adapter", adapter ? "yes" : "no"), () => post("adapter", "no"));
-}})();
+Module.arguments = {arguments};
+Module.onExit = (code) => swPost("exit", "exit " + code).then(() => setTimeout(() => swPost("done", ""), {usageDelay}));
+Module.onAbort = (what) => swPost("exit", "abort " + what).then(() => swPost("done", ""));
 </script>
 """
+#: 마지막 사용량 묶음(1 초마다 모아 1 초 뒤에 보낸다 — 제출이 끝난 시간을 함께 담으려는 것)이 온 뒤에 끝을 알린다.
+USAGE_DELAY_MILLISECONDS = 2500
+#: 화면을 뜨기 전에 캔버스에 그려야 하는 프레임 수 — 첫 프레임만 보면 프레임마다 쌓이는 결함(밀리는 제출 · 다음 프레임의 검증 오류)이 보이지 않는다.
+SCREEN_FRAMES = 30
 
 
 def _make_scenario_arguments(scenario: str) -> list[str]:
@@ -871,13 +957,31 @@ def _find_browser() -> str | None:
 class RunReport:
     """한 번의 브라우저 실행이 보낸 보고입니다."""
 
+    url: str = ""   # 어댑터를 허락하면 옮겨 갈 앱 페이지
+    allow_hardware: bool = False
+    log: Path | None = None   # 줄을 받는 대로 쓴다 — 화면이 멈추거나 도중에 끊겨도 어디까지 갔는지 남는다
     list_line: list[str] = field(default_factory=list)
-    gpu: str = ""
-    adapter: str = ""
+    adapter: dict[str, object] = field(default_factory=dict)
+    list_frame: list[dict[str, int]] = field(default_factory=list)   # 프레임마다 WebGPU 에 낸 일
     exit: str = ""
     probe: str = ""
     screen: bytes = b""
+    list_reset: list[str] = field(default_factory=list)   # 실행하는 동안 난 GPU 드라이버 리셋의 덤프 이름
     done: threading.Event = field(default_factory=threading.Event)
+
+    def add_line(self, line: str) -> None:
+        self.list_line.append(line)
+        if self.log is not None:
+            with self.log.open("a", encoding="utf-8", newline="\n") as file:
+                file.write(line + "\n")
+
+    def is_adapter_allowed(self) -> bool:
+        return self.adapter.get("adapter") is True and (self.allow_hardware or _is_software_adapter(self.adapter))
+
+
+def _is_software_adapter(adapter: dict[str, object]) -> bool:
+    """CPU 로 도는 대체 어댑터인가 — 브라우저가 그렇다고 말할 때만 참이다(모르면 하드웨어로 본다). https://www.w3.org/TR/webgpu/#dom-gpuadapterinfo-isfallbackadapter"""
+    return adapter.get("isFallbackAdapter") is True
 
 
 class CheckRequestHandler(IsolatedRequestHandler):
@@ -890,15 +994,20 @@ class CheckRequestHandler(IsolatedRequestHandler):
         body = read_request_body(self)
         if body is None:
             return   # 400 · 413 을 보냈다
-        category =self.path.removeprefix(REPORT_PREFIX) if self.path.startswith(REPORT_PREFIX) else ""
+        category = self.path.removeprefix(REPORT_PREFIX) if self.path.startswith(REPORT_PREFIX) else ""
         report = CheckRequestHandler.report
         text = body.decode("utf-8", errors="replace")
         if category == "log":
-            report.list_line.append(text)
-        elif category == "gpu":
-            report.gpu = text
+            report.add_line(text)
         elif category == "adapter":
-            report.adapter = text
+            report.adapter = json.loads(text)
+            report.add_line(f"O adapter {text}")
+            if report.is_adapter_allowed() is False:
+                report.done.set()
+            self._send_text(report.url if report.is_adapter_allowed() else "")
+            return
+        elif category == "usage":
+            report.list_frame.extend(json.loads(text))
         elif category == "exit":
             report.exit = text
         elif category == "probe":
@@ -913,15 +1022,28 @@ class CheckRequestHandler(IsolatedRequestHandler):
         self.send_response(204)
         self.end_headers()
 
+    def _send_text(self, text: str) -> None:
+        body = text.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def _write_pages(folder: Path, title: str, reporter: str) -> None:
+    (folder / ADAPTER_PAGE_NAME).write_text(ADAPTER_PAGE.replace("__PREFIX__", REPORT_PREFIX), encoding="utf-8", newline="\n")
+    write_web_page(folder, CHECK_PAGE_NAME, title, REPORT_SCRIPT_HEAD.replace("__PREFIX__", REPORT_PREFIX) + reporter)
+
 
 def write_check_page(folder: Path, game: str, token: str) -> None:
-    reporter = REPORTER_SCRIPT.format(prefix=REPORT_PREFIX, token=token, probePath=PROBE_PATH, audioStarted=AUDIO_STARTED_LINE.removeprefix("O "))
-    (folder / CHECK_PAGE_NAME).write_text(INDEX_HTML.format(title=f"{game} check", loader=PACK_LOADER_NAME, reporter=reporter), encoding="utf-8", newline="\n")
+    reporter = REPORTER_SCRIPT.format(token=token, probePath=PROBE_PATH, audioStarted=AUDIO_STARTED_LINE.removeprefix("O "), screenFrames=SCREEN_FRAMES, usageDelay=USAGE_DELAY_MILLISECONDS)
+    _write_pages(folder, f"{game} check", reporter)
 
 
 def write_scenario_page(folder: Path, game: str, scenario: str) -> None:
-    reporter = SCENARIO_REPORTER_SCRIPT.format(prefix=REPORT_PREFIX, arguments=json.dumps(_make_scenario_arguments(scenario)))
-    (folder / CHECK_PAGE_NAME).write_text(INDEX_HTML.format(title=f"{game} scenario", loader=PACK_LOADER_NAME, reporter=reporter), encoding="utf-8", newline="\n")
+    reporter = SCENARIO_REPORTER_SCRIPT.format(arguments=json.dumps(_make_scenario_arguments(scenario)), usageDelay=USAGE_DELAY_MILLISECONDS)
+    _write_pages(folder, f"{game} scenario", reporter)
 
 
 def _stop_process_tree(process: subprocess.Popen[bytes]) -> None:
@@ -948,50 +1070,87 @@ def _wait_profile_released(profile_dir: Path) -> None:
         raise CommandError(f"the browser kept {profile_dir / PROFILE_LOCK_NAME} for {STOP_TIMEOUT_SECONDS}s after it was stopped")
 
 
-def _run_browser(browser: str, profile_dir: Path, url: str, headed: bool, timeout_seconds: int) -> RunReport:
-    """브라우저 하나를 띄워 `done` 보고(또는 시한)까지 기다린 뒤 그 프로세스(PID)를 끝냅니다."""
-    report = RunReport()
+#: 오류 보고 이벤트가 적는 덤프 이름 — 보고는 늦게 · 여러 번 올 수 있어 이벤트 시각이 아니라 이름의 시각(분)으로 가른다.
+_GPU_RESET_DUMP = re.compile(r"WATCHDOG-(\d{8}-\d{4})[\w-]*\.dmp")
+
+
+def find_gpu_resets(event_text: str, since: str) -> list[str]:
+    """이벤트 글에서 @p since(`%Y%m%d-%H%M`) 뒤에 난 GPU 드라이버 리셋의 덤프 이름입니다."""
+    return sorted({match[0] for match in _GPU_RESET_DUMP.finditer(event_text) if match[1] >= since})
+
+
+def _read_gpu_resets(since: str) -> list[str]:
+    """실행하는 동안 Windows 가 적은 GPU 드라이버 리셋(LiveKernelEvent)입니다. 다른 OS 는 늘 빈 목록입니다."""
+    if is_windows_host() is False:
+        return []
+    query = "*[System[Provider[@Name='Windows Error Reporting'] and (EventID=1001) and TimeCreated[timediff(@SystemTime) <= 3600000]]]"
+    return find_gpu_resets(run_process(["wevtutil", "qe", "Application", f"/q:{query}", "/f:xml"]).stdout, since)
+
+
+@dataclass
+class BrowserLaunch:
+    """브라우저를 띄우는 방법입니다."""
+
+    browser: str
+    profile_dir: Path
+    out_dir: Path   # 로그 폴더
+    headed: bool
+    hardware: bool
+
+
+def _run_browser(launch: BrowserLaunch, name: str, url: str, timeout_seconds: int) -> RunReport:
+    """브라우저 하나를 띄워 `done` 보고(또는 시한)까지 기다린 뒤 그 프로세스(PID)를 끝냅니다. 어댑터 페이지에서 시작하고, 허락한 어댑터일 때만 @p url 로 간다."""
+    report = RunReport(url=url, allow_hardware=launch.hardware, log=launch.out_dir / f"{name}.log")
     CheckRequestHandler.report = report
+    start_minute = time.strftime("%Y%m%d-%H%M")
     # 자동 재생 정책을 끈다 — 사용자 몸짓 없이도 AudioContext 가 돌아야 오디오 판정을 할 수 있다.
-    command = [browser, f"--user-data-dir={profile_dir}", "--no-first-run", "--no-default-browser-check", "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"]
-    if headed is False:
+    command = [launch.browser, f"--user-data-dir={launch.profile_dir}", "--no-first-run", "--no-default-browser-check", "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"]
+    if launch.hardware is False:
+        command.extend(SOFTWARE_GPU_ARGUMENTS)
+    if launch.headed is False:
         command.append("--headless=new")
-    process = spawn_process([*command, url])
+    process = spawn_process([*command, f"http://localhost:{DEFAULT_PORT}/{ADAPTER_PAGE_NAME}"])
     try:
         report.done.wait(timeout_seconds)
     finally:
         _stop_process_tree(process)
-        _wait_profile_released(profile_dir)
+        _wait_profile_released(launch.profile_dir)
+    report.list_reset = _read_gpu_resets(start_minute)
     return report
+
+
+def _evaluate_common(name: str, report: RunReport) -> list[str]:
+    """확인 · 시나리오가 함께 보는 실패 까닭입니다 — GPU 리셋 · 어댑터 · 오류 줄."""
+    list_failure = [f"{name}: the GPU driver was reset during the run ({dump})" for dump in report.list_reset]
+    if report.adapter.get("gpu") is not True:
+        list_failure.append(f"{name}: navigator.gpu is missing ({report.adapter or 'no report'})")
+    elif report.adapter.get("adapter") is not True:
+        list_failure.append(f"{name}: navigator.gpu.requestAdapter() gave no adapter")
+    elif report.is_adapter_allowed() is False:
+        list_failure.append(f"{name}: the browser gave a hardware adapter, so the app was not loaded ({report.adapter})")
+    list_failure.extend(f"{name}: {line[2:]}" for line in report.list_line if line.startswith("E ") or "[Error]" in line)   # 앱 로그의 오류 줄은 표준 출력으로도 온다
+    return list_failure
 
 
 def evaluate_run(name: str, report: RunReport) -> list[str]:
     """한 실행의 실패 까닭 목록입니다(비면 통과)."""
-    list_failure: list[str] = []
+    list_failure = _evaluate_common(name, report)
     if report.done.is_set() is False:
         list_failure.append(f"{name}: the page did not finish the check in time")
-    if report.gpu != "yes":
-        list_failure.append(f"{name}: navigator.gpu is missing ({report.gpu or 'no report'})")
-    elif report.adapter != "yes":
-        list_failure.append(f"{name}: navigator.gpu.requestAdapter() gave no adapter ({report.adapter or 'no report'})")
     if report.exit:
         list_failure.append(f"{name}: the app ended during the check ({report.exit})")
     if any(line.startswith(AUDIO_STARTED_LINE) for line in report.list_line) is False:
         list_failure.append(f"{name}: the audio worklet never pulled samples from the mixer ring ('{AUDIO_STARTED_LINE[2:]}' missing)")
-    list_failure.extend(f"{name}: {line[2:]}" for line in report.list_line if line.startswith("E "))
     return list_failure
 
 
 def evaluate_scenario(report: RunReport) -> list[str]:
     """시나리오 실행의 실패 까닭 목록입니다(비면 통과)."""
-    list_failure: list[str] = []
+    list_failure = _evaluate_common("scenario", report)
     if report.done.is_set() is False:
         list_failure.append("scenario: the app did not end in time")
-    if report.gpu != "yes" or report.adapter != "yes":
-        list_failure.append(f"scenario: no WebGPU adapter (navigator.gpu {report.gpu or 'no report'}, adapter {report.adapter or 'no report'})")
     if report.exit != "exit 0":
         list_failure.append(f"scenario: the app ended with '{report.exit or 'no report'}' (Config/Build/ProcessExitCodes.json)")
-    list_failure.extend(f"scenario: {line[2:]}" for line in report.list_line if line.startswith("E "))
     return list_failure
 
 
@@ -1002,14 +1161,22 @@ def _report_failures(game: str, list_failure: list[str], out_dir: Path) -> int:
     return ExitCode.FAILURE if list_failure else ExitCode.PASSED
 
 
-def _run_until_adapter(browser: str, profile: Path, url: str, headed: bool, timeout_seconds: int) -> tuple[RunReport, bool]:
-    """한 번 띄우고, 헤드리스에서 어댑터를 못 받는 기계면 창을 띄워 다시 돕니다. 실제로 쓴 방식(창을 띄웠나)도 돌려줍니다."""
-    report = _run_browser(browser, profile, url, headed, timeout_seconds)
-    if headed is False and report.gpu == "yes" and report.adapter == "no":
+def _run_until_adapter(launch: BrowserLaunch, name: str, url: str, timeout_seconds: int) -> RunReport:
+    """한 번 띄우고, 헤드리스에서 어댑터를 못 받는 기계면 창을 띄워 다시 돕니다(@p launch 에 적어 다음 실행도 창으로 돈다)."""
+    report = _run_browser(launch, name, url, timeout_seconds)
+    if launch.headed is False and report.adapter.get("gpu") is True and report.adapter.get("adapter") is not True:
         output.step("이 기계는 헤드리스에서 WebGPU 어댑터를 받지 못한다 — 브라우저 창을 띄워 다시 돈다")
-        headed = True
-        report = _run_browser(browser, profile, url, headed, timeout_seconds)
-    return report, headed
+        launch.headed = True
+        report = _run_browser(launch, name, url, timeout_seconds)
+    return report
+
+
+def _write_usage(out_dir: Path, name: str, report: RunReport) -> None:
+    """프레임마다의 WebGPU 사용량을 남기고, 가장 무거운 프레임을 끝 요약에 붙입니다."""
+    (out_dir / f"{name}.usage.json").write_text("[\n" + ",\n".join(json.dumps(frame) for frame in report.list_frame) + "\n]\n", encoding="utf-8", newline="\n")
+    if report.list_frame:
+        heaviest = {key: max(frame.get(key, 0) for frame in report.list_frame) for key in report.list_frame[0] if key != "time"}
+        output.add_summary(f"{name} 프레임 {len(report.list_frame)} 개의 최댓값 {json.dumps(heaviest)}")
 
 
 class WebCheckCommand(Command):
@@ -1019,6 +1186,7 @@ class WebCheckCommand(Command):
         parser.add_argument("--skip-package", action="store_true", help="묶음을 다시 만들지 않는다(build/Web-Shipping/Web/<게임> 을 그대로 쓴다)")
         parser.add_argument("--scenario", default="", help="시나리오 경로 — 개발 빌드(Web-Release)로 이 시나리오 하나를 돌려 종료 코드로 판정한다(입력)")
         parser.add_argument("--headed", action="store_true", help="처음부터 브라우저 창을 띄운다(헤드리스가 어댑터를 못 받으면 알아서 창으로 다시 돈다)")
+        parser.add_argument("--hardware", action="store_true", help="실제 GPU 로 돈다(기본은 SwiftShader). 결함이 있으면 그래픽 드라이버가 리셋되어 화면이 멈춘다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         project_root = context.root
@@ -1048,24 +1216,26 @@ class WebCheckCommand(Command):
         if args.scenario:
             try:
                 with tempfile.TemporaryDirectory(prefix="swwebcheck-") as profile:
-                    report, _ = _run_until_adapter(browser, Path(profile), f"http://localhost:{DEFAULT_PORT}/{CHECK_PAGE_NAME}", args.headed, SCENARIO_SECONDS)
+                    report = _run_until_adapter(BrowserLaunch(browser, Path(profile), out_dir, args.headed, args.hardware), "scenario", CHECK_PAGE_NAME, SCENARIO_SECONDS)
             finally:
                 server.shutdown()
                 server.server_close()
-            (out_dir / "scenario.log").write_text("\n".join(report.list_line) + "\n", encoding="utf-8", newline="\n")
+            _write_usage(out_dir, "scenario", report)
             return _report_failures(GAME_NAME, evaluate_scenario(report), out_dir)
         try:
             with tempfile.TemporaryDirectory(prefix="swwebcheck-") as profile:
                 timeout_seconds = LOAD_ALLOWANCE_SECONDS
-                base_url = f"http://localhost:{DEFAULT_PORT}/{CHECK_PAGE_NAME}"
-                first, headed = _run_until_adapter(browser, Path(profile), f"{base_url}?probe=write", args.headed, timeout_seconds)
-                second = _run_browser(browser, Path(profile), f"{base_url}?probe=read", headed, timeout_seconds)
+                launch = BrowserLaunch(browser, Path(profile), out_dir, args.headed, args.hardware)
+                first = _run_until_adapter(launch, "run1", f"{CHECK_PAGE_NAME}?probe=write", timeout_seconds)
+                if first.list_reset or first.is_adapter_allowed() is False:
+                    return _report_failures(GAME_NAME, _evaluate_common("run1", first), out_dir)   # 드라이버가 리셋됐거나 허락하지 않은 어댑터다 — 다시 띄우지 않는다
+                second = _run_browser(launch, "run2", f"{CHECK_PAGE_NAME}?probe=read", timeout_seconds)
         finally:
             server.shutdown()
             server.server_close()
 
         for name, report in (("run1", first), ("run2", second)):
-            (out_dir / f"{name}.log").write_text("\n".join(report.list_line) + "\n", encoding="utf-8", newline="\n")
+            _write_usage(out_dir, name, report)
             list_failure.extend(evaluate_run(name, report))
         if first.screen:
             (out_dir / "screen.png").write_bytes(first.screen)
