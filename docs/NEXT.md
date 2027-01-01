@@ -15,9 +15,8 @@
 
 - 다음 세션 인계(2027-01-02, 처리한 항목은 지운다). 새 작업은 사용자 승인 뒤에 시작한다.
   - Linux 검증: 갈래 `w-linux-verify`(`a95a3767eee`, `w-gl-stall` 포함). 보고 `LT-wt/notes/verify-linux-report.md` 가 없으면 작업자가 세션과 함께 끊긴 것이다: 그 워크트리에서 `py -3 -m Scripts linux-verify stop` 뒤 커밋과 `.scratch` 출력으로 이어 본다. 실제 GPU 는 Vulkan 만 쓴다(GL 전환 단계는 소프트웨어). 2027-01-02 에 호스트 GPU 리셋이 다섯 번 났다(02:50 · 02:51 · 03:42 · 04:10 · 04:13).
-  - 병합 묶음 2(성능 · 화면): `perf-lodcopy` · `perf-animcollect` · `perf-appearance` · `mobile-pacing` · `deferred-default`(골든 약 85 장과 문턱 시나리오 64 개를 다시 본다. `editor.buffer_view_modes` 를 먼저 돌리고 부하 예산을 다시 잰다) · `mobile-lifecycle` · `mobile-bandwidth` · `mobile-texpack`(ASTC 다시 굽기, 첫 임포트가 고쳐 쓰는 파일도 같은 커밋) → `content-platform`(`FolderLayout.md` 의 구현 전 표시를 뗀다).
   - 병합 묶음 3(네트워크, 이 차례로): `net-validate` · `worn-cap` → `mmo-cap` → `net-limit` → `net-limit-all` → `net-settings`. 장비칸 상한이 main 의 20 과 부딪치면 갈래의 `ReadLimits::kMaxContentCount` 를 고른다. `WireBytesTest` 바이트는 손으로 셈한 값이다.
-  - 병합 검증에서 함께 볼 것: main 의 push 안 한 커밋(Linux 1 · 웹 5), 주기 검증의 `editor/play_reload` DirectX12 `WaitTimeout`, 성능 전후 표와 포워드 · 디퍼드 비교표.
+  - 병합 검증에서 함께 볼 것: main 의 push 안 한 커밋(Linux 1 · 웹 5), 주기 검증의 `editor/play_reload` DirectX12 `WaitTimeout`, 성능 전후 표와 포워드 · 디퍼드 비교표, 디퍼드 기본 전환으로 바뀐 골든 약 85 장과 문턱 시나리오 64 개(`editor.buffer_view_modes` 를 먼저 돌린다, 목록 `LT-wt/notes/deferred-default.md`)와 부하 예산, `-gv_compactColorBuffers=1` 시나리오(`LT-wt/notes/mobile-bandwidth.md`).
   - 그 뒤 Android: `py -3 -m Scripts setup --platform android` → `build-package --platform Android --development` → AVD `sw_api36`.
   - 사용자 승인이 필요한 것: 내장 GPU 의 GL 멈춤 재현, 웹의 실제 GPU 확인.
   - 새 세션에서 `context7` 도구가 뜨는지 본다.
@@ -90,7 +89,7 @@
 - 안개 결함 후보: 반투명 · 입자 · 물이 뒤의 불투명 면 거리로 안개를 받는다(하늘 앞이면 안개 없음). 안개 패스가 반투명 뒤에서 불투명 깊이를 읽는다(`deferred_pipeline.xml` L453 · L525, `forward_pipeline.xml` L286 · L359). 화면으로 확인하고 고친다(근거 `LT-wt/notes/gap-rendering.md`).
 - 컷씬 상태 구현은 설계 `LT-wt/notes/cutscene-state.md` 를 따른다. 정한 것(상용 기준 기본값, 2027-01-01): 자세는 위치 + 방향 · 못 가면 즉시 옮기고 경고 · 걷는 동안 타임라인은 함께 흐름 · 키트 게임 규칙도 멈춤(데이터 칸 `_bHoldGameRules`) · 이미 나간 AI 어빌리티는 끝까지 둠 · 넷 전원 컷씬의 걷기는 거절 · 지금 `Subscription` 손잡이로 만들고 외부 요청 체계가 생기면 옮김. 함께 고칠 결함 후보: 원격 플레이어의 `Confined` 컷씬을 서버가 가두지 않는다(`SequencePlayerComponent.cpp:477`).
 - 이번 병합을 push 한 뒤, 상용 대비 부족한 점(`LT-wt/notes/gap-*.md` 여덟 보고의 표 전체. 기능 키트 · 키트 없는 장르는 `gap-kits-feature-missing-genre.md`)을 전부 구현한다(사용자 결정 2027-01-01). 결제 · 계정 · 개인정보 · DLSS · CI 서버 · 서명 인증서처럼 비용 · 법 확인이 드는 것은 그 항목을 시작할 때 묻는다. 레이트레이싱은 제외. 아래 차례로 한다.
-  - 먼저: 반투명 안개 결함 · 상호작용 안내 표시 · 3D 점프 보조(유예 · 미리 누르기 · 다단) · 씬 오브젝트에서 프리팹 만들기 UI · 설정 항목(프레임 상한 · 진동 · 밝기 · 출력 장치)과 키 이름 표시 글.
+  - 먼저: 반투명 안개 결함 · 상호작용 안내 표시 · 3D 점프 보조(유예 · 미리 누르기 · 다단) · 씬 오브젝트에서 프리팹 만들기 UI · 설정 항목(진동 · 밝기 · 출력 장치)과 키 이름 표시 글.
   - 다음(만든 것 잇기): 가림 컬링 · 그림자 캐시 켜기(측정 먼저) · 전략 키트 체력 막대 · 미니맵 · 키트에 큐(효과 · 화면 · 진동 · 음악) 걸기.
   - 그다음: 저장 · 퀘스트 · 대화 · 능력 HUD 화면 · 터치 조작 · 캐릭터 몸과 동작(리소스 교체와 함께) · RTS 등 HUD 없는 키트 · 네트워크 복제와 예측 · 나머지 표의 항목.
   - 추가 기능(같은 차례의 끝, 사용자 2027-01-01): 비주얼 노벨 · 연애 시뮬레이션 키트 · 캐릭터 터치 반응 · 2D 일러스트 뼈대 애니메이션 · 매개변수 메시 변형 자체 개발(Live2D · Spine 해당, 사용자 2027-01-01). 범위는 아래 각 줄.
@@ -114,11 +113,11 @@
 - 커밋 남긴 일 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 - 훅 오탐을 고친 뒤(w-toolfail) 하루 기록으로 거절 수 `no-polling-wait` 를 2026-12-30 값(40)과 견준다. 셸로 소스 읽기는 거절이 아니라 알림(`shell-code-reading`)이 되었다.
 - 도구 갈래 push 뒤 이어서(사용자 지시 2027-01-02): Linux(WSL Ubuntu-26.04)는 스킬 `linux-verify`, Android 는 에뮬레이터(AVD `sw_api36`, WHPX)에 개발 APK 를 깔아 기동 · 회전 · 터치를 본다(8 절 Android 두 줄의 차례, NDK · platforms/android-37.2 는 `py -3 -m Scripts setup --platform android` 로 받는다)
-- Android 모바일 최적화(사용자 지시 2027-01-02): 상용 엔진의 모바일 경로(타일 GPU 의 load/store · transient 첨부, 대역폭, ASTC, 셰이더 정밀도, big.LITTLE 스레드 배치, 메모리 · 발열 예산, 품질 등급)와 지금 코드를 대조해 `LT-wt/notes/mobile-optimization.md`(저장소 밖) 를 만들고 실장치 없이 판단되는 항목부터 구현한다. 수치 측정은 에뮬레이터 값을 성능 근거로 쓰지 않는다
+- Android 모바일 최적화(사용자 지시 2027-01-02, 대조 `LT-wt/notes/mobile-optimization.md`): 상위 10 가운데 1 ~ 8 은 넣었다. 남은 것은 9 셰이더 상대 정밀도(`min16float`, 지금 0 곳) · 10 big.LITTLE(렌더 · 게임 스레드 우선순위와 성능 힌트 ADPF)과 축별 표의 나머지다. 실장치 없이 판단되는 것부터 하고, 수치 측정은 에뮬레이터 값을 성능 근거로 쓰지 않는다. 실기기에서 프레임 간격이 흔들리면 Swappy · `ANativeWindow_setFrameRate` 를 붙인다(`FramePacer.cpp` 의 `shortcut:`)
 - 수신 데이터 검사(사용자 지시 2027-01-02, 전송 크기 상한은 사용자가 정한 적 없다): 객체당 255바이트 상한을 없애고, 네트워크 파서 전부가 받은 길이 · 개수 · 범위를 믿지 않고 검사해 거절하며 거절 테스트를 둔다
 - 네트워크 상한을 외부 설정으로(사용자 지시 2027-01-02): 방어용 검사 상수까지 빌드 없이 바꿀 수 있는 설정으로 옮긴다(w-net-limit-all 의 상수 표가 대상). 설정마다 최소 · 최대를 검증하고, 서버 값을 접속 때 클라이언트에 알린다. 패킷 형식의 비트 폭처럼 형식을 바꾸는 값은 코드에 둔다
-- 플랫폼별 리소스 설정(사용자 2027-01-02): 팩에는 대상 플랫폼이 읽는 텍스처만 담고, 최대 해상도 · 압축 형식 · 블록 크기를 플랫폼 기본값과 에셋별 재정의 데이터로 정한다(Unity 플랫폼 override · Unreal 장치 프로필)
-- 플랫폼 전용 에셋의 에디터 쪽(w-content-platform b155e4d408a 뒤에 남은 것): 핫 리로드가 고친 전용 파일을 다시 읽게 하고(`AssetHotReloadSubsystem`), 에디터의 에셋 색인 · 옮기기 · 지우기가 전용 파일을 함께 다루게 한다. 병합 때 FolderLayout 의 구현 전 표시를 뗀다
+- 플랫폼별 리소스 설정(사용자 2027-01-02)의 남은 몫: Android 팩은 ASTC · ETC2 만 담고 블록 크기는 쓰임별로 정한다. 데스크톱 · 웹 팩도 대상이 읽는 변형만 담게 하고(`CookTargets.cmake` 의 `shortcut:`, 웹은 6x6 ASTC 를 읽지 못한다), 최대 해상도와 에셋별 재정의를 데이터로 정한다(Unity 플랫폼 override · Unreal 장치 프로필)
+- 플랫폼 전용 에셋의 에디터 쪽(w-content-platform b155e4d408a 뒤에 남은 것): 핫 리로드가 고친 전용 파일을 다시 읽게 하고(`AssetHotReloadSubsystem`), 에디터의 에셋 색인 · 옮기기 · 지우기가 전용 파일을 함께 다루게 한다
 - 네트워크 상한 설정화(w-net-settings)의 남은 몫: 리슨 호스트 · 부하 봇이 기본값을 쓴다, 길드 활동 응답이 1 MB 프레임에 묶인다, 점검 창 · 공지 · 서버 목록 수가 코드 상수다(LT-wt/notes/net-settings.md)
 - 웹 배포본 확인의 남은 몫: 파이프라인 생성이 첫 프레임을 막지 않게 고친 뒤 소프트웨어 WebGPU 로 다시 돌린다. 이어서 preflight 웹 단계(패치로 둠) · dom_input 과 Dawn 시나리오 · 남은 Edge GPU 프로세스의 까닭 · 실제 GPU 확인(사용자 승인 필요). 커밋 전 변경이 03:26 Release 빌드에 섞여 그 뒤 주기 검증 실패는 다시 돌려 확인한다(LT-wt/notes/verify-web-report.md)
 - 훅 · 스킬 정리(w-harness)를 합친 뒤 첫 세션 기록에서 잰다: 구현의 opus 비율(기준 69 %) · 구현 담당 첫 요청의 문맥(38,100 토큰, 목표 30,000 아래) · 스킬 목록 길이 · 표시 안 된 말로 돌려보낸 비율(1/3 을 넘으면 알림으로). 단일화 담당을 플러그인 `code-simplifier` 에서 implementer 로 바꿀지는 사용자 결정 뒤(LT-wt/notes/harness-apply.md)
@@ -219,8 +218,6 @@
 - load 가 밟지 않는 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - `TickDispatchOrderBench` · `TickRegistryBench`(게임 스레드 서브틱을 더한 뒤 — 칸 길에 서브틱 항목마다 목록 훑기 하나) · `BodyDataEditBench` · `ui_widgets` 의 `Job.UI.Paint` 를 잰다.
 - 컴퓨트로 옮긴 것의 전 · 후를 네 백엔드에서 잰다(사용자 지시 2026-12-31 의 전수 이전은 끝났다. 후보마다의 판정은 `LT-wt/notes/perf8/computemove.md`): 스킨 팔레트의 `Job.Animation.*` CPU 합과 `GPU.SkinPalette`, 피 · 흙이 마르는 캐릭터의 게임 스레드 시간, `surface_stamps`(물결이 이는 동안 창 전체를 걷는 GPU 시간). 이득이 없으면 되돌리고, 값을 커밋과 `LoadBudgets.json` 에 적는다.
-- 칸 사본 맞추기 `GT.MeshLOD.refreshCopy` 1.34 ms(tick_movers x10000)를 줄인다. 계산이 아니라 컴포넌트를 읽어 베끼는 비용이라, LOD · 텍스처 스트리밍이 칸 값을 트랜스폼 저장소에서 바로 읽게 한다.
-- `GT.Animation.collect` 를 줄인다(유닛 1000 에서 0.6 ms. `rebuild` 는 증분으로 바꿔 0.49 → 0.25 ms 이고 `collect` 는 조금 늘었다). 바뀐 프레임의 유닛 수 비례 훑기 비용을 잰다.
 - 끊김을 없앤다: 내비메시의 게임 스레드 남은 몫 · `ui_screens` 의 100 ms 급 끊김(원인을 아직 찾지 않았다). 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble`(100 ~ 240 ms)은 워커의 짓는 시간이라 게임 스레드가 멈추지 않는다 — 새 메시가 걸리기까지의 지연을 줄인다.
 - 차림 첫 굽기의 남은 것: 원본을 처음 굽는 차림의 용접(없애려면 `MeshAssetFormat` 판 올림과 다시 임포트) · 모프 타깃 용접 · `merge` 합치기. 첫 굽기 커밋 넷(LOD 합류 · 용접 표 · BVH 지연 · 영역 배정)은 `ui_screens` 를 세 번씩, 규모를 키워서도 재서 어느 규모에서도 잡음 안인 것은 되돌린다.
 - 물 표면의 남은 것: 지형 청크의 같은 정점 합치기 1 곳 · 머티리얼 첫 로드 비용 측정 · 바다를 옮기면 다시 짓는다.
@@ -240,8 +237,8 @@
 - 리소스 부분 로딩(사용자 2027-01-02): 팩 블록 범위 읽기 · 텍스처 밉 · 오디오 · 씬 셀 · 내비 타일은 있다. 없는 메시 LOD 스트리밍(거친 LOD 먼저, 가까워지면 세밀한 LOD 를 범위 읽기, 예산 밖은 내림 — `MeshAssetFormat` 판을 올리며 원본 용접과 한 번에)과 긴 애니메이션 클립의 구간 읽기를 더한다. 예산 · 통계는 텍스처 스트리밍과 한 곳에 둔다 애니메이션은 ACL 의 database(중요도 낮은 키프레임을 따로 읽는 기능)를 먼저 검토한다. 스켈레톤은 작아 나눠 읽지 않는다 애니메이션 구간 읽기는 클립이 커질 때(긴 컷씬 · 모션 캡처) 한다(2027-01-02 실측: 클립 합 3.9 MB · 최대 30 KB). 메시 LOD 스트리밍을 먼저 한다 위의 우선순위 내림은 거둔다: 애니메이션 구간 읽기를 메시 LOD 스트리밍과 같은 묶음에서 만든다(사용자 2027-01-02, 앞으로의 필요 기준). 짧은 클립은 통째로 둔다
 - 본 LOD 를 실제로 듣게 한다(사용자 2027-01-02): LOD 굽기 두 곳(`ModelImportGeometry::tryMakeLODLevels` · `CharacterLODSettings`)이 거친 단계에서 뺄 본의 가중치를 남는 조상으로 옮긴다. 뺄 본은 LOD 규칙 데이터(`character_lod.xml`)에 적고 핵심 본(소켓 · 판정)은 남긴다(언리얼 LOD 의 Bones to Remove). 전후를 감시 값 `Animation.EvaluatedBones` 로 잰다
 - 애니메이션 LOD 판정(유닛 1000 에서 360 us, 모든 유닛을 잰다)과 게임 스레드 직렬인 준비 훅을 줄인다(`LT-wt/notes/perf-animcollect.md`)
-- 포워드+(기본) · 깊이 선행 · 디퍼드를 같은 장면 · 해상도에서 라이트 수 16 / 128 / 1024 로 재어 표로 보고하고 기본값을 정한다(기준은 `docs/agents/Rendering.md` 의 G버퍼 줄, DX12 먼저)
-- 디퍼드 기본 전환과 같은 묶음에서(사용자 2027-01-02): TAA 에 반투명 · 입자의 속도 출력과 반응 마스크를 더해 잔상을 막는다(`LT-wt/notes/gap-rendering.md`). TAA 는 이미 `graphics.antiAliasing` 의 기본값이고 모바일은 FXAA 다
+- 포워드+ · 깊이 선행 · 디퍼드(데스크톱 기본)를 같은 장면 · 해상도에서 라이트 수 16 / 128 / 1024 로 재어 표로 보고한다(기준은 `docs/agents/Rendering.md` 의 G버퍼 줄, DX12 먼저)
+- 디퍼드가 데스크톱 기본이 되었다. 이어서(사용자 2027-01-02: 같은 묶음에서) TAA 에 반투명 · 입자의 속도 출력과 반응 마스크를 더해 잔상을 막는다(`LT-wt/notes/gap-rendering.md`). TAA 는 이미 `graphics.antiAliasing` 의 기본값이고 모바일은 FXAA 다
 
 ## 1. 통합 빌드에서 할 일(메인 폴더, 시나리오는 `dev/automation` 아래)
 
