@@ -101,10 +101,9 @@ namespace
         static vector<uint8> writeEnter( uint32 tick, uint32 netObjectID, uint64 staticID, const float3& position )
         {
             MMONetObjectEnterEntry entry;
-            entry._update._netObjectID = netObjectID;
-            entry._update._position    = position;
-            entry._typeID              = test::kMMOAvatarType.getValue();
-            entry._staticID            = staticID;
+            entry._update._placement = MMONetObjectPositionEntry{ netObjectID, position };
+            entry._typeID            = test::kMMOAvatarType.getValue();
+            entry._staticID          = staticID;
             MMOEnterBody body;
             body._tick = tick;
             body._listNetObject.push_back( entry );
@@ -115,8 +114,7 @@ namespace
         static vector<uint8> writeUpdate( uint32 tick, uint32 netObjectID, const float3& position )
         {
             MMONetObjectUpdateEntry entry;
-            entry._netObjectID = netObjectID;
-            entry._position    = position;
+            entry._placement = MMONetObjectPositionEntry{ netObjectID, position };
             MMOUpdateBody body;
             body._tick = tick;
             body._listNetObject.push_back( entry );

@@ -6,7 +6,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -18,59 +17,6 @@ namespace sw
     {
         struct NetSnapshotInternal
         {
-            /** @brief 조각 @p chunkIndex 의 바이트 수입니다. */
-            static size_t getChunkSize( size_t byteCount, size_t chunkIndex )
-            {
-                return MathUtil::min( NetSnapshot::kDeltaChunkBytes, byteCount - chunkIndex * NetSnapshot::kDeltaChunkBytes );
-            }
-
-            /**
-             * @brief @p oldBytes 가 @p newBytes 로 바뀔 때 길이가 바뀐 자리를 고릅니다. 앞쪽은 그대로, 뒤쪽은 밀어서 견줬을 때 다른 바이트가 가장 적은 자리다. 길이가 같으면 변화량은 0 입니다.
-             * @details 바이트의 뜻을 모르므로 짐작이지만, 어느 자리를 골라도 값이 다른 조각은 따로 실려 결과는 같다 — 틀리면 더 실릴 뿐이다.
-             */
-            static NetStateSplice findSplice( const vector<uint8>& oldBytes, const vector<uint8>& newBytes )
-            {
-                const size_t commonSize = MathUtil::min( oldBytes.size(), newBytes.size() );
-                const size_t oldShift   = oldBytes.size() - commonSize; // 지운 바이트 수
-                const size_t newShift   = newBytes.size() - commonSize; // 끼운 바이트 수
-                // 자리를 한 칸 뒤로 미루면 그 바이트의 짝이 민 뒤쪽에서 앞쪽으로 바뀐다 — 다른 바이트 수의 차이만 더해 가며 한 번에 훑는다.
-                size_t bestOffset = 0;
-                int32  bestCost   = 0;
-                int32  cost       = 0;
-                for ( size_t index = 0; index < commonSize; ++index )
-                {
-                    cost += oldBytes[index] != newBytes[index] ? 1 : 0;
-                    cost -= oldBytes[index + oldShift] != newBytes[index + newShift] ? 1 : 0;
-                    if ( cost < bestCost )
-                    {
-                        bestCost   = cost;
-                        bestOffset = index + 1;
-                    }
-                }
-                return NetStateSplice{ static_cast<uint32>( bestOffset ), static_cast<int32>( newShift ) - static_cast<int32>( oldShift ) };
-            }
-
-            /**
-             * @brief 받는 쪽 판이 @p baselineRevision 일 때 그 뒤의 길이 변화와 바뀐 조각만 @p outBody 에 담습니다.
-             * @return 조각으로 이을 수 없거나(종류가 바뀌었다 · 길이 변화의 기록이 밀려났다 · 조각 판이 없다) 통째보다 작아지지 않거나 메시지에 바로 싣는 크기를 넘으면 false 입니다.
-             */
-            [[nodiscard]] static bool fillChunkDelta( const NetObjectState& netObject, uint64 baselineRevision, NetSnapshotChunkBody& outBody )
-            {
-                const bool bContinues = baselineRevision >= netObject._shapeRevision && netObject._listChunkRevision.size() == NetSnapshot::computeChunkCount( netObject._buffer.size() );
-                if ( bContinues == false )
-                    return false;
-                outBody._netObjectID = netObject._netObjectID;
-                for ( const NetObjectState::SpliceRecord& record : netObject._listSplice )
-                {
-                    if ( record._revision > baselineRevision )
-                        outBody._listSplice.push_back( record._splice );
-                }
-                const auto isChanged = [&netObject, baselineRevision]( size_t chunkIndex )
-                { return netObject._listChunkRevision[chunkIndex] > baselineRevision; };
-                const bool bSmaller = collectChangedChunks( netObject._buffer, isChanged, outBody._changedGroup, outBody._bytes );
-                return bSmaller && outBody._bytes.size() <= static_cast<size_t>( NetSnapshot::kMaxInlineStateBytes );
-            }
-
             /**
              * @brief 소유자 상태를 @p outBody 에 담습니다. 기준(@p pBaseline)의 상태와 크기가 같고 조각이 더 작으면 바뀐 조각만, 아니면 통째입니다.
              * @details 연결마다 상태가 하나라 복제 객체처럼 조각 판을 두지 않고 보낸 바이트와 바로 비교한다.
@@ -80,86 +26,10 @@ namespace sw
                 outBody._ownerState._inputTick = ownerState._inputTick;
                 outBody._ownerState._bPresent  = ownerState._bPresent;
                 const vector<uint8>& buffer    = ownerState._buffer;
-                if ( pBaseline != nullptr && pBaseline->_ownerBuffer.size() == buffer.size() )
-                {
-                    const vector<uint8>& baselineBuffer = pBaseline->_ownerBuffer;
-                    const auto           isChanged      = [&buffer, &baselineBuffer]( size_t chunkIndex )
-                    {
-                        const size_t offset = chunkIndex * NetSnapshot::kDeltaChunkBytes;
-                        return Memory::compare( buffer.data() + offset, baselineBuffer.data() + offset, getChunkSize( buffer.size(), chunkIndex ) ) != 0;
-                    };
-                    if ( collectChangedChunks( buffer, isChanged, outBody._ownerChangedGroup, outBody._ownerState._buffer ) )
-                        return;
-                }
+                if ( pBaseline != nullptr && NetStateDelta::tryCompareChunks( pBaseline->_ownerBuffer, buffer, outBody._ownerChangedGroup, outBody._ownerState._buffer ) )
+                    return;
                 outBody._ownerChangedGroup.resize( 0 );
                 outBody._ownerState._buffer = buffer;
-            }
-
-            /**
-             * @brief 기준 바이트 @p inoutBuffer 에 길이 변화를 차례로 입힙니다. 자리 · 수가 크기를 벗어나면 false 입니다(받은 수를 믿지 않는다).
-             * @param receivedByteCount 함께 받은 조각 바이트 수입니다. 끼운 자리의 값은 모두 조각으로 오므로 이보다 더 자란 상태는 깨진 것이다 — 몇 바이트짜리 메시지로 받는 쪽 메모리를 불리지 못한다.
-             */
-            [[nodiscard]] static bool applySplices( const vector<NetStateSplice>& listSplice, size_t receivedByteCount, vector<uint8>& inoutBuffer )
-            {
-                constexpr size_t kMaxSize = static_cast<size_t>( NetSnapshot::kMaxNetObjectBytes );
-                const size_t     maxGrown = inoutBuffer.size() + receivedByteCount;
-                for ( const NetStateSplice& splice : listSplice )
-                {
-                    const size_t byteCount = inoutBuffer.size();
-                    const size_t offset    = static_cast<size_t>( splice._offset );
-                    if ( offset > byteCount || splice._sizeChange == 0 )
-                        return false;
-                    const auto position = inoutBuffer.begin() + static_cast<ptrdiff_t>( offset );
-                    if ( splice._sizeChange > 0 )
-                    {
-                        const size_t insertCount = static_cast<size_t>( splice._sizeChange );
-                        if ( insertCount > kMaxSize || byteCount > kMaxSize - insertCount )
-                            return false;
-                        inoutBuffer.insert( position, insertCount, uint8{ 0 } );
-                    }
-                    else
-                    {
-                        const size_t removeCount = static_cast<size_t>( -static_cast<int64>( splice._sizeChange ) );
-                        if ( removeCount > byteCount - offset )
-                            return false;
-                        inoutBuffer.erase( position, position + static_cast<ptrdiff_t>( removeCount ) );
-                    }
-                }
-                return inoutBuffer.size() <= maxGrown;
-            }
-
-            /** @brief 기준 바이트 @p inoutBuffer 위에 바뀐 조각을 덮습니다. 묶음 수 · 조각 마스크 · 바이트 수가 기준의 크기와 맞지 않으면 false 입니다(받은 수를 믿지 않는다). */
-            [[nodiscard]] static bool applyChunkDelta( const DynamicBitset& changedGroup, const vector<uint8>& bytes, vector<uint8>& inoutBuffer )
-            {
-                const size_t chunkCount = NetSnapshot::computeChunkCount( inoutBuffer.size() );
-                const size_t groupCount = computeGroupCount( chunkCount );
-                if ( groupCount == 0 || changedGroup.size() != groupCount )
-                    return false;
-                size_t cursor = 0;
-                for ( size_t groupIndex = 0; groupIndex < groupCount; ++groupIndex )
-                {
-                    if ( changedGroup.test( static_cast<uint32>( groupIndex ) ) == false )
-                        continue;
-                    if ( cursor == bytes.size() )
-                        return false;
-                    const uint32 chunkMask       = bytes[cursor++];
-                    const size_t firstChunk      = groupIndex * kChunksPerGroup;
-                    const size_t groupChunkCount = MathUtil::min( kChunksPerGroup, chunkCount - firstChunk );
-                    if ( chunkMask == 0 || ( chunkMask >> groupChunkCount ) != 0 )
-                        return false; // 바뀐 것이 없다는 묶음 · 상태 밖의 조각은 서버가 만들지 않는다
-                    for ( size_t bitIndex = 0; bitIndex < groupChunkCount; ++bitIndex )
-                    {
-                        if ( ( ( chunkMask >> bitIndex ) & 1u ) == 0 )
-                            continue;
-                        const size_t chunkIndex = firstChunk + bitIndex;
-                        const size_t chunkSize  = getChunkSize( inoutBuffer.size(), chunkIndex );
-                        if ( chunkSize > bytes.size() - cursor )
-                            return false;
-                        std::copy_n( bytes.data() + cursor, chunkSize, inoutBuffer.data() + chunkIndex * NetSnapshot::kDeltaChunkBytes );
-                        cursor += chunkSize;
-                    }
-                }
-                return cursor == bytes.size();
             }
 
             /** @brief 받은 스냅샷의 [0, @p sortedCount) 에서 복제 객체를 찾습니다. 없으면 nullptr 입니다. */
@@ -170,50 +40,6 @@ namespace sw
                 NetObjectState* const pFound = std::lower_bound( pBegin, pEnd, netObjectID, Ascending<&NetObjectState::_netObjectID>{} );
                 return pFound != pEnd && pFound->_netObjectID == netObjectID ? pFound : nullptr;
             }
-
-        private:
-            static size_t computeGroupCount( size_t chunkCount ) { return ( chunkCount + kChunksPerGroup - 1 ) / kChunksPerGroup; }
-
-            /**
-             * @brief @p buffer 의 조각 가운데 @p isChanged( 조각 번호 ) 가 true 인 것을 @p outBytes 에 묶음마다 마스크와 함께 잇고(`NetSnapshotChunkBody::_bytes`) 그 묶음을 @p outChangedGroup 에 표시합니다.
-             * @return 통째보다 작아지지 않으면 false 입니다.
-             */
-            template <typename TIsChanged>
-            [[nodiscard]] static bool collectChangedChunks( const vector<uint8>& buffer, const TIsChanged& isChanged, DynamicBitset& outChangedGroup, vector<uint8>& outBytes )
-            {
-                const size_t chunkCount = NetSnapshot::computeChunkCount( buffer.size() );
-                const size_t groupCount = computeGroupCount( chunkCount );
-                outChangedGroup         = DynamicBitset{ static_cast<uint32>( groupCount ) };
-                outBytes.clear();
-                for ( size_t groupIndex = 0; groupIndex < groupCount; ++groupIndex )
-                {
-                    const size_t maskOffset = outBytes.size();
-                    const size_t firstChunk = groupIndex * kChunksPerGroup;
-                    const size_t chunkEnd   = MathUtil::min( firstChunk + kChunksPerGroup, chunkCount );
-                    uint8        chunkMask  = 0;
-                    outBytes.push_back( 0 ); // 마스크의 자리
-                    for ( size_t chunkIndex = firstChunk; chunkIndex < chunkEnd; ++chunkIndex )
-                    {
-                        if ( isChanged( chunkIndex ) == false )
-                            continue;
-                        chunkMask                 = static_cast<uint8>( chunkMask | ( 1u << ( chunkIndex - firstChunk ) ) );
-                        const uint8* const pChunk = buffer.data() + chunkIndex * NetSnapshot::kDeltaChunkBytes;
-                        outBytes.insert( outBytes.end(), pChunk, pChunk + getChunkSize( buffer.size(), chunkIndex ) );
-                    }
-                    if ( chunkMask == 0 )
-                    {
-                        outBytes.pop_back();
-                        continue;
-                    }
-                    outBytes[maskOffset] = chunkMask;
-                    outChangedGroup.set( static_cast<uint32>( groupIndex ) );
-                }
-                return groupCount + outBytes.size() * kBitsPerByte < buffer.size() * kBitsPerByte;
-            }
-
-        private:
-            static constexpr size_t kBitsPerByte    = 8;
-            static constexpr size_t kChunksPerGroup = static_cast<size_t>( NetSnapshotChunkBody::kChunksPerGroup );
         };
     } // namespace
 
@@ -254,59 +80,6 @@ namespace sw
     const NetSentSnapshot::ObjectRecord* NetSentSnapshot::findNetObject( uint32 netObjectID ) const
     {
         return VectorUtil::findSortedBy<&ObjectRecord::_netObjectID>( _listNetObject, netObjectID );
-    }
-
-    void NetSnapshot::updateChunkRevision( NetObjectState& inoutNetObject, NetObjectState* pPrevious )
-    {
-        const uint64         revision   = inoutNetObject._revision;
-        const vector<uint8>& newBytes   = inoutNetObject._buffer;
-        const size_t         chunkCount = computeChunkCount( newBytes.size() );
-        if ( pPrevious == nullptr || pPrevious->_typeID != inoutNetObject._typeID )
-        {
-            inoutNetObject._shapeRevision = revision;
-            inoutNetObject._listSplice.clear();
-            inoutNetObject._listChunkRevision.assign( chunkCount, revision );
-            return;
-        }
-        inoutNetObject._shapeRevision = pPrevious->_shapeRevision;
-        inoutNetObject._listSplice.swap( pPrevious->_listSplice );
-        if ( revision == pPrevious->_revision )
-        {
-            inoutNetObject._listChunkRevision.swap( pPrevious->_listChunkRevision );
-            return;
-        }
-        const vector<uint8>& oldBytes = pPrevious->_buffer;
-        const NetStateSplice splice   = NetSnapshotInternal::findSplice( oldBytes, newBytes );
-        if ( splice._sizeChange != 0 )
-        {
-            vector<NetObjectState::SpliceRecord>& listSplice = inoutNetObject._listSplice;
-            if ( listSplice.size() == static_cast<size_t>( NetSnapshotChunkBody::kMaxSpliceCount ) )
-            {
-                inoutNetObject._shapeRevision = listSplice.front()._revision; // 밀려나는 변화보다 옛 기준은 이제 통째로 받는다
-                listSplice.erase( listSplice.begin() );
-            }
-            listSplice.push_back( NetObjectState::SpliceRecord{ revision, splice } );
-        }
-        // 새 조각의 바이트를 지난 틱의 자리로 되짚는다. 모두 그대로면 그 바이트들이 마지막으로 바뀐 판을 이어받고, 끼웠거나 값이 다른 바이트가 하나라도 있으면 이번 판이다.
-        const vector<uint64>& listOldRevision = pPrevious->_listChunkRevision;
-        const ptrdiff_t       sizeChange      = static_cast<ptrdiff_t>( splice._sizeChange );
-        const ptrdiff_t       spliceBegin     = static_cast<ptrdiff_t>( splice._offset );
-        const ptrdiff_t       insertEnd       = spliceBegin + MathUtil::max( sizeChange, ptrdiff_t{ 0 } );
-        inoutNetObject._listChunkRevision.resize( chunkCount );
-        for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
-        {
-            const ptrdiff_t chunkBegin    = static_cast<ptrdiff_t>( chunkIndex * kDeltaChunkBytes );
-            const ptrdiff_t chunkEnd      = chunkBegin + static_cast<ptrdiff_t>( NetSnapshotInternal::getChunkSize( newBytes.size(), chunkIndex ) );
-            uint64          chunkRevision = 0;
-            for ( ptrdiff_t byteIndex = chunkBegin; byteIndex < chunkEnd; ++byteIndex )
-            {
-                const bool   bInserted = spliceBegin <= byteIndex && byteIndex < insertEnd;
-                const size_t oldIndex  = bInserted ? 0 : static_cast<size_t>( byteIndex < spliceBegin ? byteIndex : byteIndex - sizeChange );
-                const bool   bSame     = bInserted == false && oldBytes[oldIndex] == newBytes[static_cast<size_t>( byteIndex )];
-                chunkRevision          = MathUtil::max( chunkRevision, bSame ? listOldRevision[oldIndex / kDeltaChunkBytes] : revision );
-            }
-            inoutNetObject._listChunkRevision[chunkIndex] = chunkRevision;
-        }
     }
 
     void NetSnapshot::writeDelta( const DeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSnapshotBody& outBody, NetSentSnapshot& outWritten,
@@ -382,8 +155,9 @@ namespace sw
             // 예산에 안 들어가면 건너뛴다 — 뒤에 오는 작은 복제 객체는 들어갈 수 있다.
             uint64               writtenRevision = netObject._revision;
             NetSnapshotChunkBody chunk;
-            if ( bInBaseline && NetSnapshotInternal::fillChunkDelta( netObject, pFound->_revision, chunk ) )
+            if ( bInBaseline && netObject._history.tryFillDelta( netObject._buffer, pFound->_revision, chunk._delta ) )
             {
+                chunk._netObjectID = netObject._netObjectID;
                 if ( outBody._listChunk.size() == kMaxListed || budget.tryReserve( chunk ) == false )
                     continue;
                 outBody._listChunk.push_back( std::move( chunk ) );
@@ -461,7 +235,7 @@ namespace sw
             if ( body._bHasBaseline == false )
                 return ReadResult::Malformed; // 이을 기준이 없다고 말한 본문이 조각을 실었다 — 이어 두려고 넘긴 가장 새 스냅샷에 덮지 않는다
             outSnapshot._ownerState._buffer = pBaseline->_ownerState._buffer;
-            if ( NetSnapshotInternal::applyChunkDelta( body._ownerChangedGroup, body._ownerState._buffer, outSnapshot._ownerState._buffer ) == false )
+            if ( NetStateDelta::tryApplyChunks( body._ownerChangedGroup, body._ownerState._buffer, outSnapshot._ownerState._buffer ) == false )
                 return ReadResult::Malformed;
         }
         // 기준에서 시작한다. 벡터 복사 대입은 이미 있는 원소에 대입하므로 @p outSnapshot 의 복제 객체 버퍼 용량을 재사용한다.
@@ -493,9 +267,7 @@ namespace sw
             NetObjectState* const pNetObject = NetSnapshotInternal::findSorted( listNetObject, baselineCount, chunk._netObjectID );
             if ( pNetObject == nullptr )
                 return ReadResult::BaselineMissing; // 이을 기준이 없는 조각이다
-            const bool bApplied = NetSnapshotInternal::applySplices( chunk._listSplice, chunk._bytes.size(), pNetObject->_buffer ) &&
-                                  NetSnapshotInternal::applyChunkDelta( chunk._changedGroup, chunk._bytes, pNetObject->_buffer );
-            if ( bApplied == false )
+            if ( chunk._delta.tryApply( pNetObject->_buffer ) == false )
                 return ReadResult::Malformed;
         }
         // 통째로 온 상태(스냅샷 본문 · 큰 상태 묶음)를 목록에 놓는다. 타입 번호를 모르면 false 다.

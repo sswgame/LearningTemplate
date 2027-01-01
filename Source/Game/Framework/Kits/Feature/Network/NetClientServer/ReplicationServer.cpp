@@ -146,7 +146,13 @@ namespace sw
             const bool            bUnchanged = pOld != nullptr && pOld->_typeID == netObject._typeID && pOld->_buffer == netObject._buffer;
             netObject._revision              = bUnchanged ? pOld->_revision : ++_lastRevision;
             netObject._wakeTick              = bUnchanged ? pOld->_wakeTick : _world._tick; // 판이 오르면 깨어난다 — 깨우는 호출이 따로 없다
-            NetSnapshot::updateChunkRevision( netObject, pOld );
+            // 지난 틱 목록은 다음 틱의 빈 자리라 기록의 저장 공간을 옮겨 온다 — 틱마다 할당하지 않는다.
+            if ( bUnchanged )
+                std::swap( netObject._history, pOld->_history );
+            else if ( pOld != nullptr && pOld->_typeID == netObject._typeID )
+                netObject._history.advance( pOld->_history, pOld->_buffer, netObject._buffer, netObject._revision );
+            else
+                netObject._history.reset( netObject._buffer.size(), netObject._revision );
         }
         _world._listNetObject.swap( _listPendingNetObject );
     }
