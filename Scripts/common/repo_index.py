@@ -232,7 +232,14 @@ def make_staged_scope(project_root: Path) -> LintScope:
         set_differ = set(list_hook_repository_paths(["diff", "--cached", "--name-only", "--no-renames", parent], cwd=project_root))
         list_changed = [path for path in list_changed if path in set_differ]
         list_removed = [path for path in list_removed if path in set_differ]
-    return LintScope(tuple(sorted(path for path in list_changed if (project_root / path).is_file())), tuple(sorted(list_removed)), False)
+    scope = LintScope(tuple(sorted(path for path in list_changed if (project_root / path).is_file())), tuple(sorted(list_removed)), False)
+    _MAP_STAGED_FILES[project_root] = frozenset(scope.list_file)
+    return scope
+
+
+#: 뿌리 → 이번 커밋 훅이 보는 파일(`make_staged_scope`, `read_index_blobs` 가 파일에서 읽는다). 병합 커밋은 손으로 푼 파일만 든다 — 병합이 방금 쓴 나머지 파일은
+#: 처음 여는 값이 커서 블롭으로 읽는다.
+_MAP_STAGED_FILES: dict[Path, frozenset[str]] = {}
 
 
 def read_staged_renames(project_root: Path, scope: LintScope) -> dict[str, str]:
@@ -534,12 +541,22 @@ def read_index_blobs(project_root: Path, list_relative: list[str]) -> dict[str, 
     인덱스 블롭의 바이트 — 작업 트리가 인덱스와 같은 파일이면 작업 트리 바이트와 같다(저장소가 `eol=lf`).
     체크아웃이 바이트를 바꾸는 파일(`_list_converted_files`)과 읽지 못한 경로는 빠진다. `git cat-file --batch` 한 프로세스가 팩에서 읽는다 — 갓 만든 워크트리는
     파일마다 처음 여는 데 약 24 ms(Windows 실시간 검사)가 들어 7,500 파일을 여는 데만 180 초였다.
+
+    커밋 훅이 보는 파일(`make_staged_scope`)은 방금 손댔고 규칙이 어차피 여는 것이라 파일에서 읽는다 — 블롭 id 가 인덱스와 같은 바이트만 받는다. 남은 것이 없으면
+    git 을 띄우지 않는다. 두 번(check-attr · cat-file) 띄우는 값이 색인마다 약 70 ms 라 C++ 커밋의 층 규칙이 그것만으로 280 ms 였다(2027-01-01).
     """
-    if not list_relative:
-        return {}
-    set_converted = _list_converted_files(project_root, list_relative)
-    map_blob = read_blobs(project_root, [f":{path}" for path in list_relative if path not in set_converted])
-    return {spec[1:]: data for spec, data in map_blob.items() if data is not None}
+    map_data: dict[str, bytes] = {}
+    for path in _MAP_STAGED_FILES.get(project_root, frozenset()).intersection(list_relative):
+        data = _read_bytes(project_root / path)
+        if data is not None and compute_blob_id(data) == get_index_keys(project_root).get(path):
+            map_data[path] = data
+    list_blob = [path for path in list_relative if path not in map_data]
+    if not list_blob:
+        return map_data
+    set_converted = _list_converted_files(project_root, list_blob)
+    map_blob = read_blobs(project_root, [f":{path}" for path in list_blob if path not in set_converted])
+    map_data.update((spec[1:], data) for spec, data in map_blob.items() if data is not None)
+    return map_data
 
 
 def _read_working_tree(project_root: Path, list_relative: list[str], errors: str) -> dict[str, str | None]:

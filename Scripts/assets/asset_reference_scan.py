@@ -21,6 +21,7 @@ from common.content_layout import SCRATCH, load_domain_roles
 from common.git import get_main_working_tree, list_tracked_files, read_blobs
 from common.key_tables import ScriptMember
 from common.project_constants import DIR_CONFIG, FILE_ASSET_REFERENCE_FIELD_TABLE
+from common.repo_index import read_index_blobs
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from assets.asset_guid import (GUID_REFERENCE_PREFIX, ImportedFolder, LAYOUT, META_EXTENSION, REDIRECT_FILE_NAME, Rules, collect_issues, find_asset_id, fix_worktree,
@@ -623,13 +624,15 @@ def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple
 def read_staged_texts(project_root: Path, list_relative_path: list[str]) -> dict[str, str]:
     """
     커밋하는 인덱스의 글(`:경로`). 범위의 파일은 인덱스에 있으므로 못 읽으면 멈춘다(건너뛰면 검사 없이 지나간다).
-    `repo_index.read_index_blobs` 와 다르다: 그쪽은 작업 트리 바이트를 대신하려고 체크아웃이 바꾸는 파일 · 못 읽은 파일을 빼고, 이쪽은 커밋할 글 전부다.
+    `repo_index.read_index_blobs` 는 작업 트리 바이트를 대신하려고 체크아웃이 바꾸는 파일 · 못 읽은 파일을 빼므로, 빠진 것은 여기서 마저 읽어 커밋할 글 전부를 낸다.
     """
-    map_blob = read_blobs(project_root, [f":{path}" for path in list_relative_path])
-    list_missing = [path for path in list_relative_path if map_blob[f":{path}"] is None]
+    map_data = read_index_blobs(project_root, list_relative_path)
+    map_blob = read_blobs(project_root, [f":{path}" for path in list_relative_path if path not in map_data])
+    list_missing = [spec[1:] for spec, data in map_blob.items() if data is None]
     if list_missing:
         raise RuntimeError(f"git cat-file: '{list_missing[0]}' 를 읽지 못했습니다(못 읽은 파일 {len(list_missing)} 개)")
-    return {path: map_blob[f":{path}"].decode("utf-8", "replace") for path in list_relative_path}
+    map_data.update((spec[1:], data) for spec, data in map_blob.items())
+    return {path: map_data[path].decode("utf-8", "replace") for path in list_relative_path}
 
 
 def _collect_problems(list_relative_path: list[str], map_text: dict[str, str], assets: AssetSet, config: FieldConfig) -> list[str]:
