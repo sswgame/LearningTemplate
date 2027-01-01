@@ -109,7 +109,9 @@
 - 커밋 남긴 일 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 - 훅 오탐을 고친 뒤(w-toolfail) 하루 기록으로 도구 거절 수(특히 `no-shell-code-exploration` · `no-polling-wait`)를 2026-12-30 값(137 · 40)과 견준다.
 - 도구 갈래 push 뒤 이어서(사용자 지시 2027-01-02): Linux(WSL Ubuntu-26.04)는 스킬 `linux-verify`, Android 는 에뮬레이터(AVD `sw_api36`, WHPX)에 개발 APK 를 깔아 기동 · 회전 · 터치를 본다(8 절 Android 두 줄의 차례, NDK · platforms/android-37.2 는 `py -3 -m Scripts setup --platform android` 로 받는다)
-- Android 모바일 최적화(사용자 지시 2027-01-02): 상용 엔진의 모바일 경로(타일 GPU 의 load/store · transient 첨부, 대역폭, ASTC, 셰이더 정밀도, big.LITTLE 스레드 배치, 메모리 · 발열 예산, 품질 등급)와 지금 코드를 대조해 `reports/mobile-optimization.md` 를 만들고 실장치 없이 판단되는 항목부터 구현한다. 수치 측정은 에뮬레이터 값을 성능 근거로 쓰지 않는다
+- Android 모바일 최적화(사용자 지시 2027-01-02): 상용 엔진의 모바일 경로(타일 GPU 의 load/store · transient 첨부, 대역폭, ASTC, 셰이더 정밀도, big.LITTLE 스레드 배치, 메모리 · 발열 예산, 품질 등급)와 지금 코드를 대조해 `LT-wt/notes/mobile-optimization.md`(저장소 밖) 를 만들고 실장치 없이 판단되는 항목부터 구현한다. 수치 측정은 에뮬레이터 값을 성능 근거로 쓰지 않는다
+- 수신 데이터 검사(사용자 지시 2027-01-02, 전송 크기 상한은 사용자가 정한 적 없다): 객체당 255바이트 상한을 없애고, 네트워크 파서 전부가 받은 길이 · 개수 · 범위를 믿지 않고 검사해 거절하며 거절 테스트를 둔다
+- 플랫폼별 리소스 설정(사용자 2027-01-02): 팩에는 대상 플랫폼이 읽는 텍스처만 담고, 최대 해상도 · 압축 형식 · 블록 크기를 플랫폼 기본값과 에셋별 재정의 데이터로 정한다(Unity 플랫폼 override · Unreal 장치 프로필)
 
 ## 2. 개명 · 구조 정리
 
