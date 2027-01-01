@@ -171,6 +171,11 @@ namespace sw
          */
         [[nodiscard]] bool collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outListSlot, bool bIncludePending = false ) const;
         /**
+         * @brief `collectMeshChanges` 에서 움직이기만 한 칸을 뺀 것입니다(등록 · 해제 · 렌더 상태 · 머티리얼 도착). `consumeDirty` 가 아직 가져가지 않은 칸도 담습니다.
+         * @details 컴포넌트 · 메시에서 읽은 값을 든 쪽(`MeshLODSubsystem`)이 쓴다. 움직인 칸의 월드 값은 사본을 두지 않고 트랜스폼 저장소(`getTransformSlots`)에서 읽는다.
+         */
+        [[nodiscard]] bool collectMeshStateChanges( uint64 sinceGeneration, vector<uint32>& outListSlot ) const;
+        /**
          * @brief 메시 칸 @p listSlot 에 새 변경 세대를 찍습니다(빈 목록이면 아무 일도 없다). 더티 비트는 세우지 않습니다.
          * @details 프리미티브는 그대로인데 그것이 쓰는 머티리얼이 늦게 준비된 칸이다 — 머티리얼 초기화는 프리미티브에 신호를 남기지 않는다. GPUScene 빌더가 그 칸을 스스로 다시 보고 여기에 알린다.
          */
@@ -300,8 +305,10 @@ namespace sw
          *          언리얼은 월드마다 FScene 과 GPUScene 을 새로 만들어 캐시가 넘어가지 않는다 — 여기서는 세대 값 자체가 레지스트리를 가린다.
          */
         static uint64 issueGenerationBase();
-        /** @brief 이번에 가져간 더티 목록(@p listSlot)의 메시 칸에 새 변경 세대를 찍습니다(`_mutex` 를 쥔 채). 세대는 부르는 쪽이 올렸다. */
-        void recordMeshChanges( const vector<uint32>& listSlot ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 이번에 가져간 더티 목록(@p listSlot)의 메시 칸에 새 변경 세대를 @p inoutListGeneration 에 찍습니다(`_mutex` 를 쥔 채). 세대는 부르는 쪽이 올렸다. */
+        void recordMeshChanges( const vector<uint32>& listSlot, vector<uint64>& inoutListGeneration ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 칸 세대 @p listGeneration 이 @p sinceGeneration 뒤이거나 고른 대기 더티(렌더 상태 · 트랜스폼)가 선 메시 칸을 모읍니다(`collectMeshChanges` · `collectMeshStateChanges` 의 몸통). */
+        [[nodiscard]] bool collectChangedSlots( const vector<uint64>& listGeneration, uint64 sinceGeneration, bool bStatePending, bool bTransformPending, vector<uint32>& outListSlot ) const;
 
     private:
         /** @brief 등록된 메시 컴포넌트입니다. 소유하지 않습니다(수명은 GameObject 가 관리합니다). */
@@ -310,6 +317,7 @@ namespace sw
         vector<uint32>                                          _listPrimitiveTransformSlot;
         vector<uint32>                                          _listPrimitiveSerial;                                ///< 메시 칸마다 들어온 차례(`getPrimitiveSerials`)
         vector<uint64>                                          _listMeshChangeGeneration;                           ///< 메시 칸마다 마지막으로 등록 · 해제됐거나 움직였거나 렌더 상태가 바뀐 변경 세대(`collectMeshChanges`). 게임 스레드만 씁니다
+        vector<uint64>                                          _listMeshStateChangeGeneration;                      ///< 그 가운데 움직이기만 한 것을 뺀 마지막 변경 세대(`collectMeshStateChanges`)
         uint64                                                  _meshChangeGeneration{ issueGenerationBase() };      ///< `getMeshChangeGeneration`
         uint64                                                  _meshChangeGenerationStart{ _meshChangeGeneration }; ///< 이 레지스트리의 첫 변경 세대 — 이보다 작은 세대는 다른 레지스트리의 것이다
         IDAllocator<uint32, IDPolicy::Reuse> _freePrimitiveSlot SW_GUARDED_BY( _mutex );                             ///< 메시 칸 프리리스트(스택 — 끝에서 꺼낸다). 늘릴 때 작은 번호가 끝에 오게 넣는다

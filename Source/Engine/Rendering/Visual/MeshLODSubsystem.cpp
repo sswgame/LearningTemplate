@@ -23,6 +23,7 @@
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/World/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -47,16 +48,23 @@ namespace sw
     {
         struct MeshLODSubsystemInternal
         {
-            /** @brief 화면 크기 · 허용 오차가 쓰는 경계 구(월드)와 월드 최대 축 스케일입니다. */
-            static void computeMeshBounds( const MeshComponent& component, float3& outCenter, float32& outRadius, float32& outWorldScale )
+            /** @brief 화면 크기 · 허용 오차가 쓰는 경계 구의 메시 공간 반지름입니다. */
+            static float32 computeLocalRadius( const MeshComponent& component )
             {
-                outRadius = 0.0f;
-                (void)component.tryGetWorldBounds( outCenter, outRadius ); // 메시 컴포넌트는 늘 경계를 낸다
                 // 크기는 메시 경계로 잰다. 컴포넌트 경계는 컬링 여유(스킨드 1.5 배 · VAT)를 품어 그대로 쓰면 단계가 늘 한 칸 곱다(언리얼 LOD 화면 크기도 메시 경계다).
-                outWorldScale     = component.getWorldMatrix().getMaximumAxisLength();
-                const Mesh* pMesh = component.getRawMesh();
-                if ( pMesh != nullptr && pMesh->getVertexCount() > 0 )
-                    outRadius = pMesh->getBoundingRadius() * outWorldScale;
+                const Mesh* const pMesh = component.getRawMesh();
+                return pMesh != nullptr && pMesh->getVertexCount() > 0 ? pMesh->getBoundingRadius() : component.getBoundsRadius();
+            }
+
+            /** @brief @p outListSlot 을 모든 칸 번호(0 ~ @p slotCount)로 채웁니다. */
+            static void fillAllSlots( uint32 slotCount, vector<uint32>& outListSlot )
+            {
+                outListSlot.resize( slotCount );
+                uint32* const pSlot = outListSlot.data();
+                for ( uint32 slot = 0; slot < slotCount; ++slot )
+                {
+                    pSlot[slot] = slot;
+                }
             }
 
             /** @brief 단계 @p lodIndex 를 스키닝할 때 변형 풀이 쓰는 정점 수입니다(`GPUSkinInstanceTable::rebuild` 와 같은 셈 — 단계 수를 넘으면 가장 거친 단계). */
@@ -93,6 +101,20 @@ namespace sw
         return static_cast<uint32>( std::upper_bound( _listError.begin(), _listError.end(), allowedError ) - _listError.begin() );
     }
 
+    MeshLODSubsystem::WorldBounds MeshLODSubsystem::WorldBounds::make( const float3& localCenter, float32 localRadius, const float4x4& world )
+    {
+        WorldBounds bounds{};
+        bounds._center     = float3::transform( localCenter, world );
+        bounds._worldScale = world.getMaximumAxisLength();
+        bounds._radius     = localRadius * bounds._worldScale;
+        return bounds;
+    }
+
+    MeshLODSubsystem::WorldBounds MeshLODSubsystem::WorldBounds::compute( const MeshComponent& component )
+    {
+        return make( component.getLocalBoundsCenter(), MeshLODSubsystemInternal::computeLocalRadius( component ), component.getWorldMatrix() );
+    }
+
     MeshLODSubsystem::MeshLODSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _views{}
@@ -100,6 +122,7 @@ namespace sw
         , _listChangedFlag{}
         , _listFreshSlot{}
         , _copyGeneration{ 0 }
+        , _boundsGeneration{ 0 }
         , _copyReloadEpoch{ 0 }
         , _skinnedSlotCount{ 0 }
         , _viewCutSerial{ 0 }
@@ -203,31 +226,24 @@ namespace sw
 
     optional<float32> MeshLODSubsystem::computeAllowedError( const MeshComponent& component ) const
     {
-        float3  center{};
-        float32 radius     = 0.0f;
-        float32 worldScale = 1.0f;
-        MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
-        return computeViewAllowedError( _views, center, radius, worldScale, MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ).computeErrorNDC() );
+        return computeViewAllowedError( _views, WorldBounds::compute( component ), MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ).computeErrorNDC() );
     }
 
-    optional<float32> MeshLODSubsystem::computeViewAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale, float32 errorNDC )
+    optional<float32> MeshLODSubsystem::computeViewAllowedError( const LODViewSet& views, const WorldBounds& bounds, float32 errorNDC )
     {
         if ( views.hasViewToMeasure() == false )
             return nullopt;
         // 가장 엄한 뷰(허용이 가장 작은 뷰)가 단계를 정한다. 단계 오차는 메시 공간이라 월드 허용을 최대 축 스케일로 나눈다(GPU 컬링과 같다).
-        const float32 allowed = views.computeAllowedError( center, radius, errorNDC );
-        if ( allowed == MathUtil::kMaxFloat || worldScale <= 0.0f )
+        const float32 allowed = views.computeAllowedError( bounds._center, bounds._radius, errorNDC );
+        if ( allowed == MathUtil::kMaxFloat || bounds._worldScale <= 0.0f )
             return allowed;
-        return allowed / worldScale;
+        return allowed / bounds._worldScale;
     }
 
     float32 MeshLODSubsystem::computeScreenSize( const MeshComponent& component ) const
     {
-        float3  center{};
-        float32 radius     = 0.0f;
-        float32 worldScale = 1.0f;
-        MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
-        return _views.computeScreenSize( center, radius );
+        const WorldBounds bounds = WorldBounds::compute( component );
+        return _views.computeScreenSize( bounds._center, bounds._radius );
     }
 
     void MeshLODSubsystem::update( GameSeconds /*deltaTime*/ )
@@ -239,7 +255,7 @@ namespace sw
             releaseSlotCopies();
             return;
         }
-        // 사본이 읽는 월드 캐시는 펼친 뒤여야 한다(`FlushEnd` 본문이 펼친다).
+        // 경계를 구하는 월드 행렬은 펼친 뒤여야 한다(`FlushEnd` 본문이 펼친다).
         SW_ASSERT( _manager.hasDirtySceneTransforms() == false );
         const MeshLODSettings& settings = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 워커 본문은 서비스를 찾지 않고 입력에 실린 값을 읽는다
         updateImpostorLOD( settings._refineHysteresis );
@@ -248,7 +264,10 @@ namespace sw
         _job.launch( [this, bGPUPicks, &settings]( PickInput& inoutInput, PickOutput& inoutOutput )
         {
             // GPU 가 고르던 것을 CPU 가 넘겨받거나(빌더가 이번 빌드부터 컴포넌트 단계를 그린다) 고정 단계가 바뀌면 컴포넌트 단계가 묵었다. 모든 칸을 이 프레임에 고른다.
-            const bool bPickAll          = ( inoutInput._bGPUPicks == SW_TRUE && bGPUPicks == SW_FALSE ) || inoutInput._forcedLOD != _forcedLOD || _bViewCutRequested == SW_TRUE;
+            const bool bTakeover = inoutInput._bGPUPicks == SW_TRUE && bGPUPicks == SW_FALSE;
+            if ( bTakeover )
+                _boundsGeneration = 0; // GPU 가 고르던 동안 그 칸들의 월드 경계를 맞추지 않았다
+            const bool bPickAll          = bTakeover || inoutInput._forcedLOD != _forcedLOD || _bViewCutRequested == SW_TRUE;
             inoutInput._bViewCut         = _bViewCutRequested;
             _bViewCutRequested           = SW_FALSE;
             inoutInput._bGPUPicks        = bGPUPicks;
@@ -260,15 +279,10 @@ namespace sw
             const uint32 slotCount = static_cast<uint32>( inoutInput._listSlot.size() );
             inoutOutput._listPicked.resize( slotCount );
             if ( bPickAll )
-            {
-                _listFreshSlot.resize( slotCount );
-                for ( uint32 slot = 0; slot < slotCount; ++slot )
-                {
-                    _listFreshSlot[slot] = slot;
-                }
-            }
+                MeshLODSubsystemInternal::fillAllSlots( slotCount, _listFreshSlot );
             if ( _manager.getPrimitiveRegistry().getLODPrimitives().empty() )
-                return false;
+                return false; // 월드 경계를 맞춘 세대도 그대로 둔다 — LOD 메시가 생긴 프레임에 그동안 바뀐 칸을 함께 맞춘다
+            refreshSlotBounds( inoutInput );
             inoutInput._skinBudget = _skinnedSlotCount > 0 ? engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._meshDeformPoolMaxVertices : 0;
             selectFreshSlots( inoutInput, inoutOutput );
             return true;
@@ -284,14 +298,11 @@ namespace sw
         const AssetManager* const     pAssets       = _manager.getSceneEngineSubsystems()._pAssetManager;
         const uint32                  reloadEpoch   = pAssets != nullptr ? pAssets->getCacheRegistry().getReloadEpoch() : 0u;
         // 제자리 다시 읽기(메시 핫 리로드)는 칸을 더티로 만들지 않아 전부 다시 베낀다. 세대 0 은 어느 레지스트리의 것도 아니라 역시 전부다.
-        const bool bIncremental = registry.collectMeshChanges( _copyGeneration, _listChangedSlot, true ) && reloadEpoch == _copyReloadEpoch;
+        const bool bIncremental = registry.collectMeshStateChanges( _copyGeneration, _listChangedSlot ) && reloadEpoch == _copyReloadEpoch;
         if ( bIncremental == false )
         {
-            _listChangedSlot.resize( slotCount );
-            for ( uint32 slot = 0; slot < slotCount; ++slot )
-            {
-                _listChangedSlot[slot] = slot;
-            }
+            MeshLODSubsystemInternal::fillAllSlots( slotCount, _listChangedSlot );
+            _boundsGeneration = 0; // 메시 경계도 다시 읽었다
         }
         _copyReloadEpoch = reloadEpoch;
         _copyGeneration  = registry.getMeshChangeGeneration();
@@ -305,7 +316,7 @@ namespace sw
         MeshSlotCopy* const         pSlotCopy    = inoutListSlot.data();
         MeshComponent* const* const ppPrimitive  = listPrimitive.data();
         const uint32* const         pSerial      = registry.getPrimitiveSerials().data();
-        // 바뀐 칸만 베낀다. 스레드 안전: 본문은 컴포넌트 · 메시 · 펼친 월드 캐시를 읽고 자기 칸의 사본과 깃발에만 쓴다(칸 번호는 겹치지 않는다).
+        // 렌더 상태가 바뀐 칸만 베낀다(순간이동 · 단계 · 스킨 칸 · 메시 교체는 모두 렌더 상태 더티다). 스레드 안전: 본문은 컴포넌트 · 메시를 읽고 자기 칸의 사본과 깃발에만 쓴다(칸 번호는 겹치지 않는다).
         // 이 스레드는 사본(칸마다 200 바이트쯤)을 앞뒤로 다시 훑지 않는다 — 스킨 칸 수의 증감도 워커가 깃발로 남기고 깃발(칸마다 1 바이트)만 접는다.
         constexpr uint8 kFresh      = 1u << 0;
         constexpr uint8 kWasSkinned = 1u << 1;
@@ -329,9 +340,7 @@ namespace sw
                 const uint16 teleportSerial = pComponent->getTeleportSerial();
                 const bool   bMeshChanged   = copy._meshID != pMesh->getContentID();
                 const bool   bFresh         = bMeshChanged || copy._serial != serial || copy._teleportSerial != teleportSerial;
-                MeshLODSubsystemInternal::computeMeshBounds( *pComponent, copy._center, copy._radius, copy._worldScale );
-                // 메시 · 컴포넌트에서만 나오는 값은 칸의 주인이나 내용이 바뀔 때만 쓴다(`setVertices` · `setLODs` 는 내용 토큰을 새로 받는다). 움직이기만 한 칸이
-                // 프레임마다 칸마다의 표를 다시 쓰면 그만큼 캐시를 놓친다. 전부 다시 베끼는 프레임(에셋 다시 읽기)은 모두 쓴다.
+                // 단계 표는 칸의 주인이나 메시 내용이 바뀔 때만 쓴다(`setVertices` · `setLODs` 는 내용 토큰을 새로 받는다). 전부 다시 베끼는 프레임(에셋 다시 읽기)은 모두 쓴다.
                 const bool bNewOccupant = bMeshChanged || copy._serial != serial;
                 if ( bIncremental == false || bNewOccupant )
                 {
@@ -345,7 +354,8 @@ namespace sw
                     copy._bHasSections      = pMesh->getSections().empty() ? SW_FALSE : SW_TRUE;
                     copy._bSkinned          = pMesh->hasSkin() ? SW_TRUE : SW_FALSE;
                 }
-                copy._position       = pComponent->getWorldPosition();
+                copy._localCenter    = pComponent->getLocalBoundsCenter();
+                copy._localRadius    = MeshLODSubsystemInternal::computeLocalRadius( *pComponent );
                 copy._skinSlot       = pComponent->getSkinSlot();
                 copy._teleportSerial = teleportSerial;
                 copy._lodIndex       = static_cast<uint8>( pComponent->getLODIndex() );
@@ -361,7 +371,7 @@ namespace sw
         {
             const uint8 flag = pChangedFlag[changedIndex];
             if ( flag == 0u )
-                continue; // 움직이기만 한 칸은 거의 모두 여기서 끝난다
+                continue;
             oldSkinned += ( flag & kWasSkinned ) != 0u ? 1u : 0u;
             newSkinned += ( flag & kIsSkinned ) != 0u ? 1u : 0u;
             if ( ( flag & kFresh ) != 0u )
@@ -370,10 +380,40 @@ namespace sw
         _skinnedSlotCount = _skinnedSlotCount + newSkinned - oldSkinned;
     }
 
+    void MeshLODSubsystem::refreshSlotBounds( PickInput& inoutInput )
+    {
+        SW_PROFILE_SCOPE( "GT.MeshLOD.refreshBounds" );
+        const PrimitiveRegistry& registry  = _manager.getPrimitiveRegistry();
+        const uint32             slotCount = static_cast<uint32>( inoutInput._listSlot.size() );
+        if ( registry.collectMeshChanges( _boundsGeneration, _listChangedSlot, true ) == false )
+            MeshLODSubsystemInternal::fillAllSlots( slotCount, _listChangedSlot );
+        _boundsGeneration = registry.getMeshChangeGeneration();
+        inoutInput._listBounds.resize( slotCount );
+        // 워커 일은 다음 프레임의 틱과 겹쳐 돌아 저장소를 직접 읽지 못한다 — 일이 읽을 경계만 여기서 구한다.
+        // 스레드 안전: 본문은 사본과 펼친 월드 행렬을 읽고 자기 칸의 경계에만 쓴다(칸 번호는 겹치지 않는다).
+        const SceneTransformStorageSubsystem& storage = engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>();
+        EngineThreadAccess::parallelFor( static_cast<uint32>( _listChangedSlot.size() ), ParallelSchedule::byCost(),
+                                         [&inoutInput, &storage, pChangedSlot = _listChangedSlot.data(), pTransformSlot = registry.getTransformSlots().data(), pSlotCopy = inoutInput._listSlot.data(),
+                                          pBounds = inoutInput._listBounds.data()]( uint32 start, uint32 end )
+        {
+            for ( uint32 changedIndex = start; changedIndex < end; ++changedIndex )
+            {
+                const uint32        slot = pChangedSlot[changedIndex];
+                const MeshSlotCopy& copy = pSlotCopy[slot];
+                if ( inoutInput.isPickedByCPU( copy ) == false )
+                    continue;
+                const uint32              transformSlot = pTransformSlot[slot]; // 단계가 있는 칸은 빈 칸이 아니다
+                const SceneTransformPage* pPage         = storage.findPage( transformSlot );
+                pBounds[slot]                           = WorldBounds::make( copy._localCenter, copy._localRadius, pPage->_arrWorldMatrix[transformSlot & SceneTransformPage::kSlotMask] );
+            }
+        } );
+    }
+
     void MeshLODSubsystem::releaseSlotCopies()
     {
         _job.reset();
         _copyGeneration   = 0;
+        _boundsGeneration = 0;
         _skinnedSlotCount = 0;
     }
 
@@ -384,12 +424,12 @@ namespace sw
         // 새로 생긴 · 순간이동한 칸(과 `update` 가 모두 고르라 한 프레임)은 한 프레임 늦추지 않는다(지난 자리의 거친 단계로 그리지 않게). 씬을 연 첫 프레임은 모든 칸을 여기서 고른다.
         // 스레드 안전: 본문은 일의 입력을 읽고 자기 칸의 고른 값에만 쓴다(새 칸 번호는 겹치지 않는다).
         EngineThreadAccess::parallelFor( static_cast<uint32>( _listFreshSlot.size() ), ParallelSchedule::byCost(),
-                                         [&inoutInput, pFreshSlot = _listFreshSlot.data(), pSlotCopy = inoutInput._listSlot.data(), pPicked = inoutOutput._listPicked.data()]( uint32 start, uint32 end )
+                                         [&inoutInput, pFreshSlot = _listFreshSlot.data(), pSlotCopy = inoutInput._listSlot.data(), pBounds = inoutInput._listBounds.data(), pPicked = inoutOutput._listPicked.data()]( uint32 start, uint32 end )
         {
             for ( uint32 freshIndex = start; freshIndex < end; ++freshIndex )
             {
                 const uint32 slot = pFreshSlot[freshIndex];
-                pPicked[slot]     = computeLOD( inoutInput, pSlotCopy[slot] );
+                pPicked[slot]     = computeLOD( inoutInput, pSlotCopy[slot], pBounds[slot] );
             }
         } );
         bool bFreshSkinned = false;
@@ -424,8 +464,8 @@ namespace sw
         SW_PROFILE_SCOPE( "Job.MeshLOD.select" );
         // 고르기(화면 크기 · 판정)는 칸마다 독립이라 워커로 나눈다.
         // 스레드 안전: 본문은 일의 입력을 읽고 자기 칸 `_listPicked[index]` 에만 쓴다.
-        EngineThreadAccess::parallelFor( span<LODSelection>( outOutput._listPicked ), ParallelSchedule::byCost(), [&input, pSlotCopy = input._listSlot.data()]( uint32 index, LODSelection& outPicked )
-        { outPicked = computeLOD( input, pSlotCopy[index] ); } );
+        EngineThreadAccess::parallelFor( span<LODSelection>( outOutput._listPicked ), ParallelSchedule::byCost(), [&input, pSlotCopy = input._listSlot.data(), pBounds = input._listBounds.data()]( uint32 index, LODSelection& outPicked )
+        { outPicked = computeLOD( input, pSlotCopy[index], pBounds[index] ); } );
         // 고정 단계는 비교용이라 예산으로 바꾸지 않는다(넘치면 풀이 빼고 오류를 남긴다).
         if ( input._forcedLOD < 0 )
             fitSelectedSkinLODs( input, outOutput );
@@ -584,17 +624,22 @@ namespace sw
         return total;
     }
 
-    MeshLODSubsystem::LODSelection MeshLODSubsystem::computeLOD( const PickInput& input, const MeshSlotCopy& copy )
+    bool MeshLODSubsystem::PickInput::isPickedByCPU( const MeshSlotCopy& copy ) const
     {
         // 단계가 하나인 메시 · 빈 칸은 고를 것이 없다. 구간 컴포넌트는 따르는 주 메시의 단계를 받는다(`MeshComponent::setLODIndex`) — 따로 고르면 경계에서 단계가 갈린다.
         if ( copy._levels._listError.empty() || copy._bSectionComponent == SW_TRUE )
-            return LODSelection{};
-        if ( input._bGPUPicks == SW_TRUE && isGPUSelectable( copy._skinSlot, copy._bHasSections == SW_TRUE ) )
+            return false;
+        return _bGPUPicks == SW_FALSE || isGPUSelectable( copy._skinSlot, copy._bHasSections == SW_TRUE ) == false;
+    }
+
+    MeshLODSubsystem::LODSelection MeshLODSubsystem::computeLOD( const PickInput& input, const MeshSlotCopy& copy, const WorldBounds& bounds )
+    {
+        if ( input.isPickedByCPU( copy ) == false )
             return LODSelection{};
         if ( input._forcedLOD >= 0 )
             return LODSelection{ static_cast<uint32>( input._forcedLOD ), 0.0f };
         // 뷰가 없으면(렌더 없는 실행 · 카메라 없는 프레임) 값이 없어 지난 단계를 둔다 — 무한 허용으로 고르면 모두 가장 거친 단계로 간다.
-        const optional<float32> allowedError = computeViewAllowedError( input._views, copy._center, copy._radius, copy._worldScale, input._errorNDC );
+        const optional<float32> allowedError = computeViewAllowedError( input._views, bounds, input._errorNDC );
         if ( allowedError.has_value() == false )
             return LODSelection{};
         return LODSelection{ selectNextLOD( copy._levels, *allowedError, input.getHistoryLOD( copy ), input._refineHysteresis ), *allowedError };

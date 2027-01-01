@@ -10,7 +10,7 @@
  *          싸게 만든다: 모든 메시 칸을 `TextureStreamingDemand::kRoundFrames` 프레임에 나눠 한 바퀴를 돈다(`TextureStreamingRound`, 언리얼 텍스처 스트리머의 단계 분할). 알리는 요구는 지난 바퀴의
  *          값에 이번에 잰 더 큰 값을 합친 것이고 프레임마다 다시 알린다 — 내리기(R6-6)가 알림이 없는 프레임을 안 보인 것으로 세기 때문이다. 결정적 실행은 나누지 않고 상한까지 잰다.
  *          UV 밀도(텍셀 대 화면 픽셀)는 모르므로 화면 크기만 쓴다 — 같은 머티리얼의 텍스처는 같은 우선도를 받는다.
- *          워커 일은 넘길 때 `MeshLODSubsystem` 의 칸 사본에서 베낀 제 몫만 읽고(`SnapshotFrameJob`) Low 줄에서 돈다. 끝난 뒤 처음 오는 `FlushEnd` 앞에서 알리고, 그때까지는 지난 요구를 다시 알린다. 입력이 머티리얼의 소유를 함께 들어,
+ *          워커 일은 넘길 때 `MeshLODSubsystem` 의 칸 사본과 트랜스폼 저장소에서 구한 제 몫만 읽고(`SnapshotFrameJob`) Low 줄에서 돈다. 끝난 뒤 처음 오는 `FlushEnd` 앞에서 알리고, 그때까지는 지난 요구를 다시 알린다. 입력이 머티리얼의 소유를 함께 들어,
  *          그사이 컴포넌트가 사라지거나 머티리얼을 바꿔도 잰 머티리얼의 요구를 그대로 알린다.
  */
 #include "pch.h"
@@ -24,6 +24,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
@@ -31,6 +32,7 @@
 #include "Engine/Rendering/Graphics/Texture/TextureStreamingPolicy.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/MeshLODSubsystem.h"
+#include "Engine/World/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -151,7 +153,10 @@ namespace sw
         const auto fillInput = [this, &lodSystem]( MeasureInput& inoutInput, MeasureOutput& /*inoutOutput*/ )
         {
             const vector<MeshLODSubsystem::MeshSlotCopy>& listCopy         = lodSystem.getSlotCopies();
-            const vector<MeshComponent*>&                 listPrimitive    = _manager.getPrimitiveRegistry().getAll();
+            const PrimitiveRegistry&                      registry         = _manager.getPrimitiveRegistry();
+            const vector<MeshComponent*>&                 listPrimitive    = registry.getAll();
+            const vector<uint32>&                         listTransform    = registry.getTransformSlots();
+            const SceneTransformStorageSubsystem&         storage          = engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>();
             const SceneStreamingSubsystem::Grid&          streaming        = _manager.getSubsystem<SceneStreamingSubsystem>().getHostGrid();
             const bool                                    bFinishEachFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
             const TextureStreamingRound::Slice            slice            = _round.beginSlice( static_cast<uint32>( listCopy.size() ), bFinishEachFrame );
@@ -167,12 +172,16 @@ namespace sw
                 outSlot                                          = MeasureSlot{};
                 if ( pMaterial == nullptr )
                     continue;
-                outSlot._center    = copy._center;
-                outSlot._radius    = copy._radius;
-                outSlot._uvDensity = copy._uvDensity;
-                outSlot._material  = pMaterial->shared_from_this();
+                const uint32                        transformSlot = listTransform[slot]; // 컴포넌트가 있는 칸이라 유효하다
+                const uint32                        pageIndex     = transformSlot & SceneTransformPage::kSlotMask;
+                const SceneTransformPage&           page          = *storage.findPage( transformSlot );
+                const MeshLODSubsystem::WorldBounds bounds        = MeshLODSubsystem::WorldBounds::make( copy._localCenter, copy._localRadius, page._arrWorldMatrix[pageIndex] );
+                outSlot._center                                   = bounds._center;
+                outSlot._radius                                   = bounds._radius;
+                outSlot._uvDensity                                = copy._uvDensity;
+                outSlot._material                                 = pMaterial->shared_from_this();
                 // 셀 로드 차례와 같은 값(그 자리 셀을 덮는 원점 중 가장 급한 것). 원점은 `DestroyPost` 에서 바뀌므로 게임 스레드가 지금 잰다.
-                outSlot._demand._priority = streaming.computePriorityAt( copy._position );
+                outSlot._demand._priority = streaming.computePriorityAt( page._arrWorldPositionLWC[pageIndex].toFloat3() );
             }
             return true;
         };
