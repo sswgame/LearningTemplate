@@ -41,7 +41,7 @@
 - 키트 코드 결함(이번 묶음): `AdminToolSubsystem::resetToFreshEditor` 가 `_rollback` · `_rollbackRequest` 를 비우지 않아 앞 단계의 되돌리기 미리보기를 Apply 로 보낼 수 있다(회귀 테스트와 함께). `RTSMapViewModel::gather` 가 카탈로그가 바뀌어도 옛 `_unitID` 를 남기고, `ParkLayoutPreviewSubsystem::resetToFreshEditor` 는 `_ownerCache` 를 비우지 않는다. 배치 파일 없는 팩에서 Park 미리보기가 프레임마다 파일을 확인하는 비용도 잰다(`LT-wt/notes/unify-kit-editor-3.md`). 판 시작 초기화 조사(`LT-wt/notes/unify-start-game.md`)의 결함과 묶어 고친다.
 - RHI 전송 실패 수정(`w-rhi-fix`)에서 남은 셋(이번 묶음): Vulkan · GL 이 장치 손실 전 펜스를 성공으로 보는지 확인, Dawn 콜백 순서 검증, 드문 사건 경로의 할당(`LT-wt/notes/rhi-fix.md`).
 - 차단 확인 단일화에서 남은 넷(이번 묶음): 매치 안 음성 · 이모트와 매치메이킹 배정의 차단 확인, 자기 표에만 쓰는 새 기능은 형식으로 막지 못하는 틈 등(`LT-wt/notes/block-check.md`).
-- VSCode 확장(`Tools/` 의 asset-guid · clangd-assist · comment-fold · launch-args · shader-assist · vscode-shared)도 개편 · 통합한다. 이번 병합에 넣는다(사용자 지시 2027-01-01). 설계를 먼저 보고한다(`LT-wt/notes/vscode-extension-restructure.md`).
+- VSCode 확장(`Tools/` 의 asset-guid · clangd-assist · comment-fold · launch-args · shader-assist · vscode-shared)도 개편 · 통합한다. 이번 병합에 넣는다(사용자 지시 2027-01-01). 설계(`LT-wt/notes/vscode-extension-restructure.md`)대로 합친다. 사용자 결정 2027-01-01: mock 클래스 생성 명령은 지우고, 주석 접기는 남기고, 셰이더 정의로 이동 · 호버는 끄는 설정을 더한다.
 - `Scripts` · `Config` 의 구조를 개편한다. 비대한 파일 · 표 · 중복 도구를 단일화하고 둔 자리를 바로잡는다. 이번 병합에 넣는다(사용자 지시 2027-01-01). 설계를 먼저 보고한다(`LT-wt/notes/scripts-config-restructure.md`).
 - 온라인 서버 남은 것(`LT-wt/notes/online-fix.md`): 서버가 다른 파티 수락의 짧은 창, 같은 계정 통계 쓰기 둘의 완료 순서가 뒤집힐 때의 메모리 값, 부하 시나리오(`testbed/load/online_services` · `gameplay/online_guild` · `hub/online_people`)가 계정 요청 창에 걸리는지 검증에서 확인.
 - `Source` 전체의 include 를 검사해 pch 를 활용하는 구조로 정리한다(사용자 지시 2027-01-01). 파일 이동 뒤에 적용한다. 빌드 시간이 늘지 않아야 한다(`LT-wt/notes/include-pch.md`).
