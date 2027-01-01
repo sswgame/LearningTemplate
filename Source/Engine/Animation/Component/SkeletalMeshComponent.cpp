@@ -684,9 +684,7 @@ namespace sw
         }
         _crowdMode = AnimationCrowdMode::Shared;
         bucket.recordMember( bVisible );
-        // 묶음이 포즈를 만든다 — 이 유닛은 포즈 단계를 돌지 않는다.
-        _frameContext._bPoseNeeded = SW_FALSE;
-        _bInterpolateFrame         = SW_FALSE;
+        skipOwnPoseThisFrame();
     }
 
     void SkeletalMeshComponent::leaveCrowd()
@@ -714,9 +712,15 @@ namespace sw
             return input;
         input._request._skinningMethod = _skinningMethod; // 묶음은 같은 방식의 유닛끼리만 나눈다
         if ( isCrowdStateKept( input._request ) )
-            input._bKept = SW_TRUE;
+        {
+            input._bKept       = SW_TRUE;
+            input._pKeptBucket = _pCrowdBucket;
+            input._bVisible    = _bVisibleHint == SW_TRUE || shouldUpdateBonesWhenNotRendered() ? SW_TRUE : SW_FALSE;
+        }
         else
+        {
             acquireSharedPoseClips( input );
+        }
         return input;
     }
 
@@ -740,7 +744,8 @@ namespace sw
     bool SkeletalMeshComponent::isCrowdStateKept( const AnimationSharedPoseRequest& request ) const
     {
         const bool bCannotKeep = _bShareCrowdPose == SW_FALSE || _skinSourceMesh == nullptr || _leader.isValid() || request._pNextClip != nullptr;
-        if ( bCannotKeep )
+        // 그리는 칸이 바뀌었으면 `updateCrowdMembership` 이 렌더에 알려야 한다.
+        if ( bCannotKeep || getSkinSlot() != _drawnSkinSlot )
             return false;
         const Mesh* const pMesh = getRawMesh();
         if ( _crowdMode == AnimationCrowdMode::Shared )
@@ -777,8 +782,7 @@ namespace sw
         }
         else
         {
-            _frameContext._bPoseNeeded = SW_FALSE;
-            _bInterpolateFrame         = SW_FALSE;
+            skipOwnPoseThisFrame();
         }
         refreshDrawnSkinSlot();
     }
@@ -834,8 +838,7 @@ namespace sw
                         const float32 shaderClock = crowd.getShaderClock( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._shaderTimeRollover );
                         setVertexAnimationPhase( request._time - shaderClock );
                     }
-                    _frameContext._bPoseNeeded = SW_FALSE;
-                    _bInterpolateFrame         = SW_FALSE;
+                    skipOwnPoseThisFrame();
                     return;
                 }
             }

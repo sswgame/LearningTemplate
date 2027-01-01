@@ -33,6 +33,7 @@ namespace sw
     struct MeshVertexAnimation;
 
     class AnimationClip;
+    class AnimationCrowdBucket;
     class EngineDefaultAssetsSubsystem;
     class Mesh;
     class Skeleton;
@@ -88,11 +89,13 @@ namespace sw
     struct AnimationCrowdShareInput
     {
         AnimationSharedPoseRequest      _request{};
-        shared_ptr<const AnimationClip> _clip;                 ///< `_request._pClip` 의 소유권이다. 나눌 수 없으면 비어 있다
-        shared_ptr<const AnimationClip> _nextClip;             ///< `_request._pNextClip` 의 소유권이다(섞는 중일 때만)
-        uint8                           _bInCrowd{ SW_FALSE }; ///< 군중을 켰거나 쓰는 중이다. 아니면 가입을 판정하지 않는다
-        uint8                           _bOwnTime{ SW_FALSE }; ///< 배속이 세계 시계와 다르다. 혼자 평가한다
-        uint8                           _bKept{ SW_FALSE };    ///< 지난 프레임의 묶음 · VAT 에 그대로 남는다. 소유권을 받지 않아 `_clip` 이 비어 있다
+        shared_ptr<const AnimationClip> _clip;                   ///< `_request._pClip` 의 소유권이다. 나눌 수 없으면 비어 있다
+        shared_ptr<const AnimationClip> _nextClip;               ///< `_request._pNextClip` 의 소유권이다(섞는 중일 때만)
+        AnimationCrowdBucket*           _pKeptBucket{ nullptr }; ///< 그대로 남을 때 지난 프레임의 묶음이다. VAT 로 남으면 nullptr 이다
+        uint8                           _bInCrowd{ SW_FALSE };   ///< 군중을 켰거나 쓰는 중이다. 아니면 가입을 판정하지 않는다
+        uint8                           _bOwnTime{ SW_FALSE };   ///< 배속이 세계 시계와 다르다. 혼자 평가한다
+        uint8                           _bKept{ SW_FALSE };      ///< 지난 프레임의 묶음 · VAT 에 그대로 남는다. 소유권을 받지 않아 `_clip` 이 비어 있다
+        uint8                           _bVisible{ SW_FALSE };   ///< 그대로 남을 때 묶음이 보이는 멤버로 셀지다
     };
 
     /**

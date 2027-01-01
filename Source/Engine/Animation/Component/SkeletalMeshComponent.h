@@ -265,6 +265,12 @@ namespace sw
          * @param input 같은 프레임에 이 유닛이 낸 `readCrowdShareInput` 의 답입니다.
          */
         void updateCrowdMembership( AnimationCrowd& crowd, const AnimationCrowdShareInput& input );
+        /** @brief 이번 프레임의 포즈 · 보간을 거둡니다 — 묶음 · VAT 가 대신 그린다. 그대로 남은 유닛은 포즈 단계의 워커가 부릅니다(제 칸만 쓴다). */
+        void skipOwnPoseThisFrame()
+        {
+            _frameContext._bPoseNeeded = SW_FALSE;
+            _bInterpolateFrame         = SW_FALSE;
+        }
         /** @brief 이 유닛의 포즈를 읽는 유닛(리더, 부착 의존)이 있는지 정합니다(`AnimationSubsystem` 이 성분을 만들 때 부릅니다). */
         void setHasAnimationDependents( bool bHasDependents )
         {
@@ -276,10 +282,10 @@ namespace sw
 
         // --- AnimationSubsystem 이 부르는 함수 ---
         /**
-         * @brief 이번 프레임의 할 일과 LOD(포즈를 만드는지)를 정합니다. 쉬면 false 입니다. 일하는 유닛은 이어서 `prepareAnimationTasks` 를 부릅니다.
+         * @brief 이번 프레임의 할 일과 LOD(포즈를 만드는지)를 정합니다. 쉬면 false 입니다. 일하는 유닛은 이어서 시간 단계를 돌고, `isPrepareNeeded` 인 유닛은 그 사이에 `prepareAnimationTasks` 를 부릅니다.
          * @details 유닛끼리 워커에서 함께 돈다(`AnimationSubsystem::collectActiveMeshes`). 자기 칸만 쓰고, 스켈레톤 · 메시 · 본 LOD 표는 읽기만 하며, 함께 쓰는 것은 잠그는 마스크 캐시뿐이다.
          *          갱신 주기의 위상은 @p updateFrame(시간이 흐른 프레임만 센 번호)으로 센다 — 멈춘 프레임에는 차례가 돌지 않는다.
-         *          작업의 `isAnimationActive` 도 워커에서 부르므로 주인의 상태를 읽기만 해야 한다.
+         *          작업의 `isAnimationActive` 도 워커에서 부르므로 주인의 상태를 읽기만 해야 한다. 그동안 다른 유닛은 벌써 시간 단계를 돌 수 있어 다른 유닛은 읽지 않는다.
          */
         [[nodiscard]] bool beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex, uint64 updateFrame );
         /** @brief 이번 프레임에 준비 훅(`AnimationPhaseTaskTable::_prepare`)이 할 일이 있는 작업이 있으면 true 입니다(워커가 묻는다 — `_prepareNeeded`). 거짓이면 `prepareAnimationTasks` 를 부르지 않습니다. */
