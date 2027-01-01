@@ -1,12 +1,16 @@
 // EditorPlayToolbarViewModelTest — Step N 칸의 프레임 수는 1 과 세션 상한 사이로 자르고, 재생 명령은 세션 상태에 따라 켜진다(nogpu).
 #include "pch.h"
 
+#include "Core/Subsystem/SubsystemCollection.h"
+
 #include "Editor/Base/Commands/EditorCommandIDs.h"
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 #include "Unit/Editor/Shell/GUI/Model/EditorPlayToolbarViewModelTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEditorPlayToolbarViewModel )
@@ -33,7 +37,12 @@ SW_TEST_CASE( EditorPlayToolbarViewModelTest, StepFrameCountIsClamped )
 /** @brief [EditorPlayToolbarViewModelTest] 멈춰 있을 때 켜진 재생 명령은 시작 · 시뮬레이트 · 한 프레임이고, 일시 정지 · 정지는 꺼진다. 다섯 모두 Play 메뉴에 있다 */
 SW_TEST_CASE( EditorPlayToolbarViewModelTest, PlayCommandsFollowTheStoppedSession )
 {
+    SubsystemCollection           scope;
+    EditorNetPlaySessionSubsystem netSession;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &netSession ) );
+    const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::getLiveState().isStopped() );
+    SW_EXPECT_FALSE( EditorPlayToolbarViewModel::usesNetPlay() );
     EditorCommandSubsystem registry;
     EditorCommandSubsystem::appendRegistrations( registry );
     const auto expectCommand = [&registry]( const utf8* pID, bool bEnabled )
@@ -49,6 +58,12 @@ SW_TEST_CASE( EditorPlayToolbarViewModelTest, PlayCommandsFollowTheStoppedSessio
     expectCommand( EditorCommandIDs::kPlaySimulate, true );
     expectCommand( EditorCommandIDs::kPlayStep, true );
     expectCommand( EditorCommandIDs::kPlayPause, false );
+    expectCommand( EditorCommandIDs::kPlayStop, false );
+
+    // Net Mode 를 고르면 시작 명령은 켜진 채 멀티 프로세스 재생으로 간다(단추와 단축키가 같은 길이다).
+    netSession.getPlayParams()._mode = EditorNetMode::ListenHost;
+    SW_EXPECT_TRUE( EditorPlayToolbarViewModel::usesNetPlay() );
+    expectCommand( EditorCommandIDs::kPlayStart, true );
     expectCommand( EditorCommandIDs::kPlayStop, false );
 }
 

@@ -358,13 +358,12 @@ namespace sw::editor
             float32    radius{ 0.0f };
             const bool bCanFrame = _panel.tryGetPreviewFrameSphere( center, radius );
             ImGui::SameLine();
-            {
-                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanFrame == false );
-                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ) } ) )
-                    _panel.framePreviewSubject();
-            }
+            EditorWidgets::ButtonDesc frameButton = EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ), SW_LOCKEY( "EdCommon", "PreviewFrameTip" ) );
+            frameButton._pDisabledReason          = bCanFrame ? nullptr : "";
+            frameButton._shortcut                 = EditorButtonShortcut::ofAction( EditorInputAction::ViewFrameHovered );
+            if ( EditorWidgets::drawButton( frameButton ) )
+                _panel.framePreviewSubject();
             EditorAutomationTags::recordFormat( "%#.frame", scope );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewFrameTip" ) );
             if ( viewport.hasFloor() || _bFloorShown == false )
             {
                 ImGui::SameLine();

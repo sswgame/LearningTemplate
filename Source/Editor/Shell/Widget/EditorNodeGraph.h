@@ -135,7 +135,7 @@ namespace sw::editor
         /** @brief beginPin() 와 짝입니다. */
         void endPin();
         /**
-         * @brief 캔버스 단축키 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D)를 처리합니다. 캔버스 안에서 노드를 그린 뒤, `collectRemovals` 보다 먼저 프레임마다 부릅니다.
+         * @brief 캔버스 단축키 복사 · 잘라내기 · 붙여 넣기 · 복제(`EditorInputAction::GraphCopy` · `GraphCut` · `GraphPaste` · `GraphDuplicate`)를 처리합니다. 캔버스 안에서 노드를 그린 뒤, `collectRemovals` 보다 먼저 프레임마다 부릅니다.
          * @details 언리얼 `SGraphEditor` 의 Copy · Cut · Paste · Duplicate 명령 자리다. 단축키 판정, 복사 버퍼(편집기 프로세스 안에 두고 종류 @p clipboardType 가
          *          다르면 붙지 않는다), 잘라내기의 지우기 요청을 모든 그래프 패널이 이 한 곳에서 쓴다. 조각을 만들고 넣는 차례는 `EditorNodeGraphRules` 의
          *          `copyNodes` · `pasteNodes` · `duplicateNodes` 이고, 패널은 그 정책 @p policy(계약은 `EditorNodeGraphRules` 머리말)만 준다.
@@ -305,12 +305,14 @@ namespace sw::editor
         };
 
         /**
-         * @brief 캔버스 단축키 Ctrl+C · Ctrl+X · Ctrl+V · Ctrl+D 를 받습니다. `processEditCommands` 만 부릅니다.
-         * @param outListNodeID 대상 노드(고른 노드)입니다. 붙여 넣기는 비어 있습니다.
+         * @brief 포커스를 가진 캔버스의 편집 단축키(`EditorInputAction::Graph*`)를 받습니다. `processEditCommands` 만 부릅니다.
+         * @param outListNodeID 대상 노드(`EditorNodeGraphRules::collectEditTargets`, 고른 것이 없으면 마우스 아래 노드)입니다. 붙여 넣기는 비어 있습니다.
          * @param outPastePosition 붙일 자리 — 마우스의 캔버스 좌표입니다.
          * @return 이번 프레임의 명령입니다. 없으면 `None` 입니다.
          */
         EditorGraphEditCommand queryEditCommand( vector<uint32>& outListNodeID, float2& outPastePosition );
+        /** @brief 고른 노드 · 링크 · 주석 상자를 지우라고 캔버스에 요청합니다(`EditorInputAction::GraphDelete`). `collectRemovals` 가 받습니다. */
+        void requestSelectionDeletion();
         /** @brief 그래프 복사 버퍼에 애셋 종류 @p type 의 조각 @p text 를 둡니다. 편집기 프로세스 안의 버퍼라 OS 클립보드를 건드리지 않습니다. */
         static void storeClipboard( string_view type, string text );
         /** @brief 복사 버퍼가 종류 @p type 의 조각이면 @p outText 에 담고 true 입니다. 비었거나 다른 종류면 false 입니다. */
@@ -320,7 +322,7 @@ namespace sw::editor
 
         /** @brief 노드 편집기의 색을 지금 테마 토큰으로 칠합니다(`beginCanvas` 가 프레임마다). */
         void applyThemeStyle();
-        /** @brief 앞 프레임 보기 막대 · 미니맵이 남긴 요청(맞춤 · 정렬 · 노드로 이동)을 캔버스를 닫기 전에 반영합니다. */
+        /** @brief 앞 프레임 보기 막대 · 미니맵이 남긴 요청(맞춤 · 정렬 · 노드로 이동)과 맞춤 키(`EditorInputAction::ViewFrameHovered`)를 캔버스를 닫기 전에 반영합니다. */
         void applyViewRequests();
         /** @brief 미니맵에 그릴 노드 사각형 · 고른 노드 · 보이는 범위를 캔버스를 닫기 전에 모읍니다. */
         void collectMinimap();

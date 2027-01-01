@@ -105,6 +105,25 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
 }
 
 /**
+ * @brief [EditorShortcutMapTest] 노드 그래프 캔버스를 쓰면 방금 쓰던 범위가 그래프로 바뀌고, 제 키가 있는 패널로 옮기면 그 패널로 돌아간다
+ */
+SW_TEST_CASE( EditorShortcutMapTest, NodeGraphBecomesTheRecentScope )
+{
+    EditorShortcutMap   shortcuts;
+    const hashed_string panelLayer{ EditorKeyScope::panel( editorpanel::kHierarchy ).getLayerName().c_str() };
+    const hashed_string graphLayer{ EditorKeyScope::nodeGraph().getLayerName().c_str() };
+    shortcuts.getInputMap().setDef( EditorShortcutMap::makeDefaultMapDef( {} ) ); // 계층 창 · 그래프의 코드 액션이 두 레이어를 만든다
+
+    shortcuts.setFocusedPanel( editorpanel::kHierarchy.getView() );
+    SW_EXPECT_TRUE( shortcuts.getRecentPanelLayer() == panelLayer );
+    shortcuts.setFocusedPanel( "history" ); // 제 키가 없는 패널
+    shortcuts.recordRecentScope( EditorKeyScope::nodeGraph() );
+    SW_EXPECT_TRUE( shortcuts.getRecentPanelLayer() == graphLayer );
+    shortcuts.setFocusedPanel( editorpanel::kHierarchy.getView() );
+    SW_EXPECT_TRUE( shortcuts.getRecentPanelLayer() == panelLayer );
+}
+
+/**
  * @brief [EditorShortcutMapTest] 모드 범위의 키는 씬 뷰가 포커스이고 그 모드가 활성일 때만 켜지며, 같은 키의 씬 뷰 명령보다 앞선다
  * @details 음성 대조: 모드 레이어를 포커스와 상관없이 켜면 다른 창에서 누른 키가 붓을 바꾼다 — 마지막 기대가 진다.
  */

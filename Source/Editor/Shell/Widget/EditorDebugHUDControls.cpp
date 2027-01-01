@@ -29,8 +29,7 @@ namespace sw::editor
         const bool bShown = state._bShown;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( state._bAvailable == false );
-            if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##debugHUD", bShown, SW_EDITOR_ICON( "Chart" ),
-                                              "Debug HUD in the game view (Ctrl+F3) - right click for sections. It shows while playing" } ) &&
+            if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##debugHUD", bShown, SW_EDITOR_ICON( "Chart" ), SW_LOCKEY( "EdCommon", "DebugHUDToggleTip" ) } ) &&
                  state._bAvailable )
                 EditorDebugHUDControlsViewModel::setShown( bShown == false );
         }

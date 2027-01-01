@@ -55,17 +55,16 @@ namespace sw::editor
                     model.setNetPlayParams( playParams ); // 바뀐 구성은 다음 Play 에 쓰인다
                 // 툴바는 한 줄 높이다 — 뒤 단추(Standalone 이면 에디터 안 Play)가 다음 줄로 내려가면 잘려 눌리지 않는다.
                 ImGui::SameLine();
-                if ( playParams._mode == EditorNetMode::Standalone && state._bNetRunning == SW_FALSE )
+                if ( EditorPlayToolbarViewModel::usesNetPlay() == false )
                     return false;
                 if ( state._bNetRunning == SW_FALSE )
                 {
-                    {
-                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( state._bNetStopping != SW_FALSE ); // 앞 세션을 거두는 동안은 `start` 가 거절한다
-                        if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
-                            model.startNetPlay();
-                    }
+                    EditorWidgets::ButtonDesc playButton = EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ), SW_LOCKEY( "EdCommon", "NetPlayStart" ) );
+                    playButton._shortcut                 = EditorButtonShortcut::ofCommand( EditorCommandIDs::kPlayStart );
+                    playButton._pDisabledReason          = state._bNetStopping != SW_FALSE ? "" : nullptr; // 앞 세션을 거두는 동안은 `start` 가 거절한다
+                    if ( EditorWidgets::drawButton( playButton ) )
+                        model.startNetPlay();
                     EditorAutomationTags::record( "toolbar.netPlay" );
-                    EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayStart" ) );
                     return true;
                 }
                 fixed_string<constant::buffer::kMax64> chip;
@@ -73,10 +72,11 @@ namespace sw::editor
                 EditorWidgets::drawChip( chip.c_str(), SW_THEME_COLOR( "Signal", "Success" ) );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayClients" ) );
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Stop" ), SW_LOCKEY( "EdVerb", "Stop" ), "Stop" ) } ) )
+                EditorWidgets::ButtonDesc stopButton = EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Stop" ), SW_LOCKEY( "EdVerb", "Stop" ), "Stop" ), SW_LOCKEY( "EdCommon", "NetPlayStop" ) );
+                stopButton._shortcut                 = EditorButtonShortcut::ofCommand( EditorCommandIDs::kPlayStop );
+                if ( EditorWidgets::drawButton( stopButton ) )
                     model.stopNetPlay();
                 EditorAutomationTags::record( "toolbar.netStop" );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayStop" ) );
                 return true;
             }
 
@@ -188,18 +188,16 @@ namespace sw::editor
 
             /**
              * @brief RenderDoc 캡처 단추를 그립니다 — 다음 프레임 전체(씬 뷰 · 게임 뷰 · 에디터 UI)를 캡처한다.
-             * @details RenderDoc 이 붙어 있지 않으면 회색이고, 툴팁은 회색 단추 위에서도 이유를 보인다(`AllowWhenDisabled`).
+             * @details RenderDoc 이 붙어 있지 않으면 회색이고 툴팁이 그 까닭을 보인다.
              */
             static void drawRenderDocButton()
             {
-                const bool bAvailable = RenderDocCapture::isAvailable();
-                {
-                    const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bAvailable == false );
-                    if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "Renderdoc" ), "RenderDoc" ) } ) )
-                        RenderDocCapture::triggerCapture();
-                }
+                EditorWidgets::ButtonDesc button = EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "Renderdoc" ), "RenderDoc" ), SW_LOCKEY( "EdCommon", "RenderDocCapture" ) );
+                button._pDisabledReason          = RenderDocCapture::isAvailable() ? nullptr : SW_LOCKEY( "EdCommon", "RenderDocUnavailable" );
+                button._shortcut                 = EditorButtonShortcut::ofCommand( EditorCommandIDs::kRenderDocCapture );
+                if ( EditorWidgets::drawButton( button ) )
+                    RenderDocCapture::triggerCapture();
                 EditorAutomationTags::record( "toolbar.renderDoc" );
-                EditorWidgets::drawTooltip( bAvailable ? SW_LOCKEY( "EdCommon", "RenderDocCapture" ) : SW_LOCKEY( "EdCommon", "RenderDocUnavailable" ) );
             }
 
             /** @brief 묶음 하나를 그리고 그 폭을 다음 프레임의 넘침 판정에 남깁니다. */

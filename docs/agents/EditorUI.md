@@ -88,8 +88,8 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 - **툴팁은 명령 이름을 되풀이하지 않고** 무엇이 어떻게 바뀌는지 한 문장으로 적는다. 여러 명령이 같은 라벨을 쓰면(Delete · Rename) 툴팁이 대상을 말한다.
 - **누르고 있는 키 · 화면 안에서만 뜻이 있는 키**(날기 · 기즈모 전환 · 책갈피)는 명령이 아니라 `EditorInputAction` 의 열거자다. 열거자 한 줄에 이름 · 툴팁 · 범위 · 방아쇠 · 기본 키를 적고 `EditorInputGUI` 로 묻는다.
 - **열거형 하나를 고르는 명령들**(붓의 하위 도구)은 열거자에 이름 · 툴팁 · 키를 적고(`ENUM( Data = "EditorKeyBinding" )`) `EditorEnumCommandFactory::make<&정하는 함수>` 등록 줄 하나로 펼친다(본보기 `TerrainBrushMode`). 하위 도구를 더할 때 고치는 곳은 열거자 하나다.
-- **기본 키는 켜지는 범위(`EditorKeyScope`)와 함께 정한다.** 우선순위는 씬 뷰 날기 → 씬 뷰 모드 → 초점 패널 → 전역이고, 한 범위에서 같은 키를 두 번 쓰면 단위 테스트 `RegisteredCommandsAreDescribedAndDoNotShareKeys` 가 진다. 창 하나에서만 뜻이 있는 키는 `inScope( EditorKeyScope::panel( … ) )`, 도구 모드 하나에서만 뜻이 있는 키는 `EditorKeyScope::mode( ViewModel::kModeID )` 를 적는다. 모드를 켜는 키는 Shift+숫자(씬 뷰 범위), 모드 안의 하위 도구는 Alt+숫자다. 전역 키는 게임 뷰에서도 도니 게임 입력 맵이 쓰는 키(F1 등)와 겹치지 않게 고른다.
-- 단축키 글은 `EditorInputGUI::makeShortcutLabel` 로 짓는다. 사용자가 바꾼 키가 그대로 보인다. 키 목록은 `Help > Keyboard Shortcuts`(Ctrl+/)가 범위별로 보여 준다.
+- **기본 키는 켜지는 범위(`EditorKeyScope`)와 함께 정한다.** 우선순위는 씬 뷰 날기 → 씬 뷰 모드 → 초점 패널 → 노드 그래프 캔버스 → 전역이고, 한 범위에서 같은 키를 두 번 쓰면 단위 테스트 `RegisteredCommandsAreDescribedAndDoNotShareKeys` 가 진다. 창 하나에서만 뜻이 있는 키는 `inScope( EditorKeyScope::panel( … ) )`, 도구 모드 하나에서만 뜻이 있는 키는 `EditorKeyScope::mode( ViewModel::kModeID )`, 모든 그래프 편집기에서 같은 키는 `EditorKeyScope::nodeGraph()` 를 적는다. 모드를 켜는 키는 Shift+숫자(씬 뷰 범위), 모드 안의 하위 도구는 Alt+숫자다. 전역 키는 게임 뷰에서도 도니 게임 입력 맵이 쓰는 키(F1 등)와 겹치지 않게 고른다.
+- **단추 · 메뉴 · 토글의 단축키는 글에 적지 않고 붙인다**: desc 의 `_shortcut`(desc 없이 그린 항목은 `EditorWidgets::drawTooltip` 의 둘째 인자)에 `EditorButtonShortcut::ofCommand( 명령 id )` · `ofAction( EditorInputAction )` 을 준다. 사용자가 바꾼 키가 그대로 보인다. 현지화 글에도 키 이름을 적지 않는다. 키 목록은 `Help > Keyboard Shortcuts`(Ctrl+/)가 범위별로 보여 준다.
 
 | 규칙 | |
 | --- | --- |

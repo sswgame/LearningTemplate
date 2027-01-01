@@ -27,7 +27,9 @@
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Input/EditorInputActionSubsystem.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Shell/Widget/Model/EditableAssetPath.h"
 #include "Editor/Shell/Widget/Model/EditorTextFieldDraft.h"
 #include "Editor/Shell/Widget/Model/EditorWidgetStateSubsystem.h"
@@ -264,13 +266,13 @@ namespace sw::editor
                 const utf8* pText       = bShowReason ? pDisabledReason : pTooltip;
                 const bool  bHasText    = StringUtil::isNullOrEmpty( pText ) == false;
                 const bool  bHasDetail  = bShowReason == false && StringUtil::isNullOrEmpty( pDetail ) == false;
-                const bool  bHasKey     = bShowReason == false && shortcut._pFormat != nullptr;
+                const bool  bHasKey     = bShowReason == false && shortcut._pActionName != nullptr;
                 const bool  bHasContent = bHasText || bHasDetail || bHasKey;
                 if ( bHasContent == false || EditorWidgets::isTooltipHovered() == false )
                     return;
                 string shortcutLabel;
                 if ( bHasKey )
-                    shortcut._pFormat( shortcut._pContext, shortcutLabel );
+                    shortcutLabel = shortcut.makeLabel();
                 const bool bHasLine = bHasText || bHasDetail;
                 if ( bHasLine == false && shortcutLabel.empty() )
                     return;
@@ -470,6 +472,19 @@ namespace sw::editor
         } );
     } // namespace
 
+    EditorButtonShortcut EditorButtonShortcut::ofAction( EditorInputAction action )
+    {
+        return { EditorShortcutMap::getActionName( action ) };
+    }
+
+    string EditorButtonShortcut::makeLabel() const
+    {
+        string label;
+        if ( _pActionName != nullptr )
+            EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getShortcuts().formatShortcutLabel( _pActionName, label );
+        return label;
+    }
+
     EditInteraction EditorWidgets::getEditInteraction()
     {
         const bool bActive = ImGui::GetCurrentContext() != nullptr && ImGui::IsAnyItemActive();
@@ -590,22 +605,25 @@ namespace sw::editor
         // 세 엔진 모두 이동 · 회전 · 크기를 아이콘 단추로 둔다 — 글자 라디오는 좁은 뷰포트에서 잘린다.
         struct GizmoButton
         {
-            const utf8*    _pID{};
-            EditorIconName _pIconName;
-            const utf8*    _pMarkSuffix{};
-            const utf8*    _pTooltipKey{}; ///< 지금 문화권의 글은 그릴 때 찾는다
+            const utf8*       _pID{};
+            EditorIconName    _pIconName;
+            const utf8*       _pMarkSuffix{};
+            const utf8*       _pTooltipKey{}; ///< 지금 문화권의 글은 그릴 때 찾는다
+            EditorInputAction _action{};
         };
         static constexpr auto    kArrGizmoButton = EnumArray<GizmoOperation, GizmoButton>::makeKeyed( {
-            {GizmoOperation::Translate, { "##gizmoTranslate", SW_EDITOR_ICON_NAME( "Translate" ), ".translate", SW_LOCKEYREF( "EdCommon", "GizmoTranslate" ) }},
-            {   GizmoOperation::Rotate,             { "##gizmoRotate", SW_EDITOR_ICON_NAME( "Rotate" ), ".rotate", SW_LOCKEYREF( "EdCommon", "GizmoRotate" ) }},
-            {    GizmoOperation::Scale,                 { "##gizmoScale", SW_EDITOR_ICON_NAME( "Scale" ), ".scale", SW_LOCKEYREF( "EdCommon", "GizmoScale" ) }},
+            {GizmoOperation::Translate, { "##gizmoTranslate", SW_EDITOR_ICON_NAME( "Translate" ), ".translate", SW_LOCKEYREF( "EdCommon", "GizmoTranslate" ), EditorInputAction::ViewportGizmoTranslate }},
+            {   GizmoOperation::Rotate,                { "##gizmoRotate", SW_EDITOR_ICON_NAME( "Rotate" ), ".rotate", SW_LOCKEYREF( "EdCommon", "GizmoRotate" ), EditorInputAction::ViewportGizmoRotate }},
+            {    GizmoOperation::Scale,                     { "##gizmoScale", SW_EDITOR_ICON_NAME( "Scale" ), ".scale", SW_LOCKEYREF( "EdCommon", "GizmoScale" ), EditorInputAction::ViewportGizmoScale }},
         } );
         optional<GizmoToolState> changed;
         for ( const GizmoOperation buttonOperation : EnumRange<GizmoOperation>{} )
         {
             const GizmoButton& button   = kArrGizmoButton[buttonOperation];
             const utf8* const  pTooltip = LocalizedText::find( button._pTooltipKey, button._pTooltipKey );
-            if ( drawButton( { EditorButtonType::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), pTooltip } ) )
+            ButtonDesc         desc{ EditorButtonType::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), pTooltip };
+            desc._shortcut = EditorButtonShortcut::ofAction( button._action );
+            if ( drawButton( desc ) )
                 changed = GizmoToolState{ buttonOperation, current._bLocalSpace };
             EditorAutomationTags::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
@@ -1303,10 +1321,9 @@ namespace sw::editor
         return ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort );
     }
 
-    void EditorWidgets::drawTooltip( const utf8* pText )
+    void EditorWidgets::drawTooltip( const utf8* pText, const EditorButtonShortcut& shortcut )
     {
-        if ( StringUtil::isNullOrEmpty( pText ) == false && isTooltipHovered() )
-            showTooltip( pText );
+        EditorWidgetsInternal::drawItemTooltip( nullptr, pText, nullptr, shortcut );
     }
 
     void EditorWidgets::showTooltip( string_view text )
@@ -1334,7 +1351,7 @@ namespace sw::editor
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bDisabled );
             bChanged                               = desc._shape == EditorToggleType::Checkbox ? ImGui::Checkbox( desc._pLabel, desc._pValue ) : ImGui::RadioButton( desc._pLabel, desc._bOn );
         }
-        EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, desc._pTooltip, nullptr, EditorButtonShortcut{} );
+        EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, desc._pTooltip, nullptr, desc._shortcut );
         return bChanged && bDisabled == false;
     }
 
@@ -1623,11 +1640,9 @@ namespace sw::editor
 
     bool EditorWidgets::drawMenuItem( const MenuItemDesc& desc )
     {
-        const bool bDisabled = desc._pDisabledReason != nullptr;
-        string     shortcutLabel;
-        if ( desc._shortcut._pFormat != nullptr )
-            desc._shortcut._pFormat( desc._shortcut._pContext, shortcutLabel );
-        const bool bPressed = ImGui::MenuItem( desc._pLabel, shortcutLabel.empty() ? nullptr : shortcutLabel.c_str(), desc._bChecked, bDisabled == false );
+        const bool   bDisabled     = desc._pDisabledReason != nullptr;
+        const string shortcutLabel = desc._shortcut.makeLabel();
+        const bool   bPressed      = ImGui::MenuItem( desc._pLabel, shortcutLabel.empty() ? nullptr : shortcutLabel.c_str(), desc._bChecked, bDisabled == false );
         // 단축키는 메뉴 오른쪽 칸에 이미 보이므로 툴팁은 까닭만 띄운다.
         EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, nullptr, nullptr, EditorButtonShortcut{} );
         return bPressed && bDisabled == false;

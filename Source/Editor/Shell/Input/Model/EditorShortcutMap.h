@@ -100,7 +100,12 @@ namespace sw::editor
         void setFocusedPanel( string_view panelID );
         /** @brief 씬 뷰의 활성 모드를 @p modeID 로 알립니다. 씬 뷰가 포커스인 동안 그 모드의 레이어만 켭니다(그 모드에 키가 없으면 모드 레이어를 모두 끈다). 바뀌었을 때만 레이어를 건드립니다. */
         void setToolMode( string_view modeID );
-        /** @brief 마지막으로 포커스를 받은, 제 키가 있는 패널의 레이어 이름입니다(없으면 빈 이름). 단축키 창이 포커스를 가져간 뒤에도 방금 쓰던 창의 키를 맨 위에 보이는 데 쓴다. */
+        /** @brief 여러 창에 놓이는 위젯(노드 그래프 캔버스)이 제 범위 @p scope 를 방금 쓰던 범위로 적습니다. 그 위젯이 포커스인 동안 프레임마다 부릅니다(`getRecentPanelLayer`). */
+        void recordRecentScope( const EditorKeyScope& scope );
+        /**
+         * @brief 마지막으로 포커스를 받은, 제 키가 있는 패널(또는 `recordRecentScope` 로 적은 범위)의 레이어 이름입니다(없으면 빈 이름).
+         * @details 단축키 창이 포커스를 가져간 뒤에도 방금 쓰던 창의 키를 맨 위에 보이는 데 쓴다.
+         */
         const hashed_string& getRecentPanelLayer() const { return _recentPanelLayer; }
         /** @brief 맵을 한 프레임 갱신합니다(입력 매니저의 `beginFrame` 뒤). */
         void update( float32 deltaSeconds );
@@ -173,7 +178,7 @@ namespace sw::editor
         InputMap _map;
         PROPERTY( NoSave )
         hashed_string _focusedPanelLayer;                        ///< 지금 켠 패널 레이어(없으면 빈 이름)
-        hashed_string _recentPanelLayer;                         ///< 마지막으로 켰던 패널 레이어(포커스가 떠나도 남는다)
+        hashed_string _recentPanelLayer;                         ///< 마지막으로 켰던 패널 레이어나 `recordRecentScope` 로 적은 레이어(포커스가 떠나도 남는다)
         hashed_string _toolModeLayer;                            ///< 지금 켠 모드 레이어(없으면 빈 이름)
         string        _focusedPanelID;                           ///<`_focusedPanelLayer` 를 정할 때의 패널 id. 같은 id 가 다시 오면 레이어를 다시 찾지 않는다(레이어 표는 `rebuild` 만 바꾼다)
         string        _toolModeID;                               ///< 씬 뷰의 활성 모드 id. 씬 뷰가 포커스를 잃어도 남는다

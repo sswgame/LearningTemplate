@@ -928,12 +928,14 @@ namespace sw::editor
         // 뒤로 · 앞으로는 화살표 아이콘 단추다(글자 "<" · ">" 대신 — 언리얼 · 유니티 브라우저의 이동 화살표). 갈 곳이 없으면 막고 툴팁은 그대로 보인다.
         EditorWidgets::ButtonDesc backButton{ EditorButtonType::Icon, "##cb_nav_back", false, SW_EDITOR_ICON( "ArrowLeft" ), SW_LOCKEY( "EditorContentBrowser", "NavigateBack" ) };
         backButton._pDisabledReason = _model.canNavigateBack() ? nullptr : "";
+        backButton._shortcut        = EditorButtonShortcut::ofAction( EditorInputAction::ContentBrowserNavigateBack );
         if ( EditorWidgets::drawButton( backButton ) )
             _model.navigateBack();
 
         ImGui::SameLine();
         EditorWidgets::ButtonDesc forwardButton{ EditorButtonType::Icon, "##cb_nav_forward", false, SW_EDITOR_ICON( "ArrowRight" ), SW_LOCKEY( "EditorContentBrowser", "NavigateForward" ) };
         forwardButton._pDisabledReason = _model.canNavigateForward() ? nullptr : "";
+        forwardButton._shortcut        = EditorButtonShortcut::ofAction( EditorInputAction::ContentBrowserNavigateForward );
         if ( EditorWidgets::drawButton( forwardButton ) )
             _model.navigateForward();
 

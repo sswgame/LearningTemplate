@@ -35,9 +35,16 @@ namespace sw::editor
         // 어느 창에서나 — 읽는 창이 제 조건(포커스 · 호버 · 끌기 중)을 더 본다
         PropertyCopyValue           ENUMERATOR( DisplayName = "Copy Property Value", Tooltip = "Copies the value of the property under the mouse", Data = { "property.copyValue", EditorKeyScope::global(), ActionTrigger::Pressed, { { Key::C, ModifierKey::Ctrl } } } ),
         PropertyPasteValue          ENUMERATOR( DisplayName = "Paste Property Value", Tooltip = "Pastes the copied value into the property under the mouse", Data = { "property.pasteValue", EditorKeyScope::global(), ActionTrigger::Pressed, { { Key::V, ModifierKey::Ctrl } } } ),
-        ViewFrameHovered            ENUMERATOR( DisplayName = "Frame View Under Mouse", Tooltip = "Fits the curve or preview view under the mouse to its content", Data = { "view.frameHovered", EditorKeyScope::global(), ActionTrigger::Pressed, { { Key::F } } } ),
+        ViewFrameHovered            ENUMERATOR( DisplayName = "Frame View Under Mouse", Tooltip = "Fits the curve, graph or preview view under the mouse to its content", Data = { "view.frameHovered", EditorKeyScope::global(), ActionTrigger::Pressed, { { Key::F } } } ),
         ViewportPlacementRotate     ENUMERATOR( DisplayName = "Rotate Dragged Asset", Tooltip = "Turns the asset being dragged into the scene view one step", Data = { "viewport.placementRotate", EditorKeyScope::global(), ActionTrigger::Pressed, { { Key::Z } } } ),
         ViewportPlacementRotateBack ENUMERATOR( DisplayName = "Rotate Dragged Asset Back", Tooltip = "Turns the asset being dragged into the scene view one step the other way", Data = { "viewport.placementRotateBack", EditorKeyScope::global(), ActionTrigger::Pressed, { { Key::Z, ModifierKey::Shift } } } ),
+
+        // 노드 그래프 — 포커스를 가진 캔버스(`EditorNodeGraph`)가 읽는다
+        GraphCopy      ENUMERATOR( DisplayName = "Copy Nodes", Tooltip = "Copies the selected nodes", Data = { "graph.copy", EditorKeyScope::nodeGraph(), ActionTrigger::Pressed, { { Key::C, ModifierKey::Ctrl } } } ),
+        GraphCut       ENUMERATOR( DisplayName = "Cut Nodes", Tooltip = "Copies the selected nodes and removes them from the graph", Data = { "graph.cut", EditorKeyScope::nodeGraph(), ActionTrigger::Pressed, { { Key::X, ModifierKey::Ctrl } } } ),
+        GraphPaste     ENUMERATOR( DisplayName = "Paste Nodes", Tooltip = "Pastes the copied nodes at the mouse", Data = { "graph.paste", EditorKeyScope::nodeGraph(), ActionTrigger::Pressed, { { Key::V, ModifierKey::Ctrl } } } ),
+        GraphDuplicate ENUMERATOR( DisplayName = "Duplicate Nodes", Tooltip = "Adds a copy of the selected nodes next to them", Data = { "graph.duplicate", EditorKeyScope::nodeGraph(), ActionTrigger::Pressed, { { Key::D, ModifierKey::Ctrl } } } ),
+        GraphDelete    ENUMERATOR( DisplayName = "Delete Nodes and Links", Tooltip = "Removes the selected nodes, links and comments from the graph", Data = { "graph.delete", EditorKeyScope::nodeGraph(), ActionTrigger::Pressed, { { Key::Delete } } } ),
 
         // 계층 창
         HierarchySelectAll      ENUMERATOR( DisplayName = "Select All", Tooltip = "Selects every object shown in the hierarchy", Data = { "hierarchy.selectAll", EditorKeyScope::panel( editorpanel::kHierarchy ), ActionTrigger::Pressed, { { Key::A, ModifierKey::Ctrl } } } ),

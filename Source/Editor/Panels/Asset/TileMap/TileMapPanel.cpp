@@ -195,10 +195,12 @@ namespace sw::editor
         {
             if ( &button != arrToolButton )
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( button._pLabel ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, button._pLabel, nullptr, _model.getTool() == button._tool } ) )
+            EditorWidgets::ToggleDesc toggle{ EditorToggleType::Radio, button._pLabel, nullptr, _model.getTool() == button._tool };
+            toggle._pTooltip = button._pTooltip;
+            toggle._shortcut = EditorButtonShortcut::ofAction( button._action );
+            if ( EditorWidgets::drawToggle( toggle ) )
                 _model.setTool( button._tool );
             EditorAutomationTags::record( button._pMark );
-            EditorWidgets::drawTooltip( button._pTooltip );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Erase" ) ) );
         bool bErase = _model.isErase();

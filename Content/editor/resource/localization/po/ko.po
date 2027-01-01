@@ -891,9 +891,14 @@ msgid "Position: {position}"
 msgstr "위치: {position}"
 
 #: Source/Editor/Viewport/EditorViewportOverlays.cpp
+msgctxt "EdCommon.CameraBookmarkStoreKey"
+msgid "Store the current view here: {keys}"
+msgstr "지금 시점 저장: {keys}"
+
+#: Source/Editor/Viewport/EditorViewportOverlays.cpp
 msgctxt "EdCommon.CameraBookmarks"
-msgid "Camera bookmarks: move the view to a saved camera position (Ctrl+1~9)"
-msgstr "카메라 북마크: 저장한 카메라 위치로 뷰를 옮깁니다 (Ctrl+1~9)"
+msgid "Camera bookmarks: move the view to a saved camera position"
+msgstr "카메라 북마크: 저장한 카메라 위치로 뷰를 옮깁니다"
 
 #: Source/Editor/Viewport/EditorViewportOverlays.cpp
 msgctxt "EdCommon.CameraSpeed"
@@ -922,8 +927,8 @@ msgstr "오른쪽에 다른 보기 모드를 나란히 보여 비교합니다"
 
 #: Source/Editor/Shell/GUI/EditorMenuBar.cpp
 msgctxt "EdCommon.CompileGame"
-msgid "Live Coding: compile the SWGame module now and hot-reload it (Ctrl+Alt+F11)"
-msgstr "라이브 코딩: SWGame 모듈을 즉시 컴파일하고 핫리로드합니다 (Ctrl+Alt+F11)"
+msgid "Live Coding: compile the SWGame module now and hot-reload it"
+msgstr "라이브 코딩: SWGame 모듈을 즉시 컴파일하고 핫리로드합니다"
 
 #: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.ComponentCardActive"
@@ -985,6 +990,11 @@ msgctxt "EdCommon.DebugHUDShow"
 msgid "Show the in-game Debug HUD in the game view, with the sections chosen below (Ctrl+F3)"
 msgstr "게임 뷰에 디버그 HUD 를 아래에서 고른 섹션과 함께 보입니다 (Ctrl+F3)"
 
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
+msgctxt "EdCommon.DebugHUDToggleTip"
+msgid "Debug HUD in the game view (Ctrl+F3) - right click for sections. It shows while playing"
+msgstr "게임 뷰의 디버그 HUD (Ctrl+F3) - 오른쪽 클릭하면 섹션을 고릅니다. 플레이하는 동안 보입니다"
+
 #: Source/Editor/Shell/GUI/EditorMenuBar.cpp
 msgctxt "EdCommon.DeleteLayout"
 msgid "Delete this saved layout."
@@ -1007,18 +1017,18 @@ msgstr "로컬 공간: 기즈모가 오브젝트의 회전을 따릅니다. 클�
 
 #: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.GizmoRotate"
-msgid "Rotate: turn the selection around an axis (E)"
-msgstr "회전: 선택한 오브젝트를 축을 중심으로 돌립니다 (E)"
+msgid "Rotate: turn the selection around an axis"
+msgstr "회전: 선택한 오브젝트를 축을 중심으로 돌립니다"
 
 #: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.GizmoScale"
-msgid "Scale: resize the selection along an axis, or uniformly from the center (R)"
-msgstr "크기: 선택한 오브젝트의 크기를 축 방향이나 중심에서 고르게 바꿉니다 (R)"
+msgid "Scale: resize the selection along an axis, or uniformly from the center"
+msgstr "크기: 선택한 오브젝트의 크기를 축 방향이나 중심에서 고르게 바꿉니다"
 
 #: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.GizmoTranslate"
-msgid "Translate: move the selection along an axis or plane (W)"
-msgstr "이동: 선택한 오브젝트를 축이나 평면을 따라 옮깁니다 (W)"
+msgid "Translate: move the selection along an axis or plane"
+msgstr "이동: 선택한 오브젝트를 축이나 평면을 따라 옮깁니다"
 
 #: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.GizmoWorldSpace"
@@ -1103,8 +1113,8 @@ msgstr "맞춤"
 
 #: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphFitTip"
-msgid "Fit every node in view; with nodes selected, go to them (F)"
-msgstr "모든 노드가 보이게 맞춥니다. 고른 노드가 있으면 그 노드로 갑니다(F)"
+msgid "Fit every node in view; with nodes selected, go to them"
+msgstr "모든 노드가 보이게 맞춥니다. 고른 노드가 있으면 그 노드로 갑니다"
 
 #: Source/Editor/Shell/Widget/Model/EditorNodeGraphRules.cpp
 msgctxt "EdCommon.GraphLinkBothInputs"
@@ -1531,8 +1541,8 @@ msgstr "맞춤"
 
 #: Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp
 msgctxt "EdCommon.PreviewFrameTip"
-msgid "Bring the camera back to the preview subject (F)"
-msgstr "카메라를 미리보기 대상으로 되돌립니다(F)"
+msgid "Bring the camera back to the preview subject"
+msgstr "카메라를 미리보기 대상으로 되돌립니다"
 
 #: Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp
 msgctxt "EdCommon.PreviewModelTip"
@@ -1627,8 +1637,8 @@ msgstr "최근에 연 문서"
 
 #: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.RenderDocCapture"
-msgid "Capture the next frame with RenderDoc (RenderDoc/, Ctrl+F12)"
-msgstr "다음 프레임을 RenderDoc 으로 캡처합니다 (RenderDoc/, Ctrl+F12)"
+msgid "Capture the next frame with RenderDoc (RenderDoc/)"
+msgstr "다음 프레임을 RenderDoc 으로 캡처합니다 (RenderDoc/)"
 
 #: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.RenderDocUnavailable"
@@ -4200,9 +4210,9 @@ msgid "Buttons:"
 msgstr "단추:"
 
 #: Source/Editor/Viewport/EditorViewportOverlays.cpp
-msgctxt "EdText.CameraBookmarksCtrl19"
-msgid "Camera Bookmarks (Ctrl+1~9)"
-msgstr "카메라 책갈피(Ctrl+1~9)"
+msgctxt "EdText.CameraBookmarks"
+msgid "Camera Bookmarks"
+msgstr "카메라 북마크"
 
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
 msgctxt "EdText.CinematicNote"
@@ -5292,8 +5302,8 @@ msgstr "효과 원문을 편집용으로 열지 못했습니다. 로그를 보�
 
 #: Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp
 msgctxt "EdVFX.SelectEmitter"
-msgid "Select an emitter above to edit it. Save (Ctrl+S) plays the change in the preview."
-msgstr "위에서 방출기를 고르면 고칠 수 있습니다. 저장(Ctrl+S)하면 미리보기가 바뀐 효과를 재생합니다."
+msgid "Select an emitter above to edit it. Saving plays the change in the preview."
+msgstr "위에서 방출기를 고르면 고칠 수 있습니다. 저장하면 미리보기가 바뀐 효과를 재생합니다."
 
 #: Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp
 msgctxt "EdVFX.Solo"
@@ -6891,13 +6901,13 @@ msgstr "에셋을 이름, 종류, 경로 세부 리스트 목록으로 표시합
 
 #: Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp
 msgctxt "EditorContentBrowser.NavigateBack"
-msgid "Go to the previous folder (Mouse Back button / Alt+Left / Backspace)"
-msgstr "이전 폴더로 이동 (마우스 뒤로가기 버튼 / Alt+Left / Backspace)"
+msgid "Go to the previous folder (Mouse Back button)"
+msgstr "이전 폴더로 이동 (마우스 뒤로가기 버튼)"
 
 #: Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp
 msgctxt "EditorContentBrowser.NavigateForward"
-msgid "Go to the next folder (Mouse Forward button / Alt+Right)"
-msgstr "다음 폴더로 이동 (마우스 앞으로가기 버튼 / Alt+Right)"
+msgid "Go to the next folder (Mouse Forward button)"
+msgstr "다음 폴더로 이동 (마우스 앞으로가기 버튼)"
 
 #: Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp
 msgctxt "EditorContentBrowser.NewCollectionTooltip"
@@ -9583,13 +9593,13 @@ msgstr "실행 취소할 것이 없습니다"
 
 #: Source/Editor/Panels/Level/Scene/HistoryPanel.cpp
 msgctxt "EditorScene.HistoryRedo"
-msgid "Redo the edit that was undone. Ctrl+Y"
-msgstr "되돌린 편집을 다시 실행합니다. Ctrl+Y"
+msgid "Redo the edit that was undone"
+msgstr "되돌린 편집을 다시 실행합니다"
 
 #: Source/Editor/Panels/Level/Scene/HistoryPanel.cpp
 msgctxt "EditorScene.HistoryUndo"
-msgid "Undo the last edit. Ctrl+Z"
-msgstr "마지막 편집을 되돌립니다. Ctrl+Z"
+msgid "Undo the last edit"
+msgstr "마지막 편집을 되돌립니다"
 
 #: Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp
 msgctxt "EditorScene.LockedInViewport"
@@ -10758,8 +10768,8 @@ msgstr "칠할 아틀라스 칸 인덱스(0~255)입니다."
 
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.BrushTip"
-msgid "Paint every cell you press and drag over (B)"
-msgstr "누르고 끄는 칸마다 칠합니다 (B)"
+msgid "Paint every cell you press and drag over"
+msgstr "누르고 끄는 칸마다 칠합니다"
 
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.DataLayerDefaultTip"
@@ -10803,8 +10813,8 @@ msgstr "칠하기 도구가 칸을 칠하는 대신 지우게 합니다."
 
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.FillTip"
-msgid "Paint every connected cell that has the same value as the pressed cell (G)"
-msgstr "누른 칸과 같은 값으로 이어진 칸을 모두 칠합니다 (G)"
+msgid "Paint every connected cell that has the same value as the pressed cell"
+msgstr "누른 칸과 같은 값으로 이어진 칸을 모두 칠합니다"
 
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.HeightTip"
@@ -10818,8 +10828,8 @@ msgstr "캔버스가 보여 주고 도구가 칠할 레이어입니다. Visual(�
 
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.LineTip"
-msgid "Paint the line you drag out when you release the mouse (L)"
-msgstr "끌어서 그린 선을 마우스를 놓을 때 칠합니다 (L)"
+msgid "Paint the line you drag out when you release the mouse"
+msgstr "끌어서 그린 선을 마우스를 놓을 때 칠합니다"
 
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.LoadTip"
@@ -10848,13 +10858,13 @@ msgstr "Load 와 Save 가 쓰는 타일맵 파일의 에셋 경로입니다."
 
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.PickerTip"
-msgid "Take the pressed cell's value as the value to paint (I)"
-msgstr "누른 칸의 값을 칠할 값으로 가져옵니다 (I)"
+msgid "Take the pressed cell's value as the value to paint"
+msgstr "누른 칸의 값을 칠할 값으로 가져옵니다"
 
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.RectTip"
-msgid "Paint the rectangle you drag out when you release the mouse (U)"
-msgstr "눌러 끈 사각형을 놓을 때 칠합니다 (U)"
+msgid "Paint the rectangle you drag out when you release the mouse"
+msgstr "눌러 끈 사각형을 놓을 때 칠합니다"
 
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.RemoveDataLayerTip"
@@ -11648,6 +11658,56 @@ msgid "Goes forward to the folder shown after this one"
 msgstr "이 폴더 다음에 보던 폴더로 갑니다"
 
 #: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.GraphCopy"
+msgid "Copy Nodes"
+msgstr "노드 복사"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.GraphCopy.Tooltip"
+msgid "Copies the selected nodes"
+msgstr "고른 노드를 복사합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.GraphCut"
+msgid "Cut Nodes"
+msgstr "노드 잘라내기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.GraphCut.Tooltip"
+msgid "Copies the selected nodes and removes them from the graph"
+msgstr "고른 노드를 복사하고 그래프에서 지웁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.GraphDelete"
+msgid "Delete Nodes and Links"
+msgstr "노드 · 링크 지우기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.GraphDelete.Tooltip"
+msgid "Removes the selected nodes, links and comments from the graph"
+msgstr "고른 노드 · 링크 · 주석 상자를 그래프에서 지웁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.GraphDuplicate"
+msgid "Duplicate Nodes"
+msgstr "노드 복제"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.GraphDuplicate.Tooltip"
+msgid "Adds a copy of the selected nodes next to them"
+msgstr "고른 노드의 사본을 옆에 더합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.GraphPaste"
+msgid "Paste Nodes"
+msgstr "노드 붙여 넣기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.GraphPaste.Tooltip"
+msgid "Pastes the copied nodes at the mouse"
+msgstr "복사한 노드를 마우스 자리에 붙여 넣습니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
 msgctxt "Enum.EditorInputAction.HierarchySelectAll"
 msgid "Select All"
 msgstr "모두 선택"
@@ -11754,8 +11814,8 @@ msgstr "마우스 아래 뷰 맞추기"
 
 #: Source/Editor/Shell/Input/Model/EditorInputAction.h
 msgctxt "Enum.EditorInputAction.ViewFrameHovered.Tooltip"
-msgid "Fits the curve or preview view under the mouse to its content"
-msgstr "마우스 아래의 커브나 미리보기 뷰를 내용에 맞춥니다"
+msgid "Fits the curve, graph or preview view under the mouse to its content"
+msgstr "마우스 아래의 커브 · 그래프 · 미리보기 뷰를 내용에 맞춥니다"
 
 #: Source/Editor/Shell/Input/Model/EditorInputAction.h
 msgctxt "Enum.EditorInputAction.ViewportBookmark1"
@@ -12136,6 +12196,11 @@ msgstr "모든 창"
 msgctxt "Enum.EditorKeyScopeType.Mode"
 msgid "Scene View Mode"
 msgstr "씬 뷰 모드"
+
+#: Source/Editor/Base/Commands/EditorKeyBinding.h
+msgctxt "Enum.EditorKeyScopeType.NodeGraph"
+msgid "Node Graph"
+msgstr "노드 그래프"
 
 #: Source/Editor/Base/Commands/EditorKeyBinding.h
 msgctxt "Enum.EditorKeyScopeType.Panel"
