@@ -46,13 +46,13 @@ namespace
   <Table id="chest" rolls="0"><Always item="gem" min="2" max="2"/><Always currency="Gold" min="7" max="7"/></Table>
 </LootCatalog>)";
 
-    constexpr const utf8* kQuestXML = R"(<QuestCatalog>
+    constexpr const utf8* kQuestXML = R"xml(<QuestCatalog>
   <Quest id="deliver">
     <Stage id="carry" next="report"><Objective type="Interact" target="drop"/></Stage>
     <Stage id="report" next="done"><Objective type="Interact" target="talk"/></Stage>
     <Stage id="done" complete="true"><Reward><Action call="item.give(potion)"/><Action call="money.add(5)"/></Reward></Stage>
   </Quest>
-</QuestCatalog>)";
+</QuestCatalog>)xml";
 
     struct InventoryGameActionsTestUtil
     {

@@ -201,7 +201,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, RejectsBadWhenTagsAndAction )
 {
     AnimationNotifyCatalog table;
     SW_EXPECT_LOG( "Character.NotifyConditionInvalid" );
-    SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<AnimationNotifies><Notify name="A" handler="CameraShake" when="noSuchCondition()"/></AnimationNotifies>)", "bad when" ) );
+    SW_EXPECT_FALSE( table.loadFromDetachedText( R"xml(<AnimationNotifies><Notify name="A" handler="CameraShake" when="noSuchCondition()"/></AnimationNotifies>)xml", "bad when" ) );
     SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" );
     SW_EXPECT_LOG( "Character.NotifyValueUnreadable" );
     SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<AnimationNotifies><Notify name="A" handler="Footstep" socket="foot_l" tags="AnimationNotifyTableTest.Undeclared"/></AnimationNotifies>)", "bad tags" ) );

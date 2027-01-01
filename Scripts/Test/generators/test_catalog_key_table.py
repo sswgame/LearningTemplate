@@ -149,6 +149,12 @@ class CollectRowsTest(unittest.TestCase):
         with self.assertRaisesRegex(GeneratorError, r"TurretCatalog\.cpp:8: TurretDef"):
             collect_rows(broken)
 
+    def test_element_constant_in_the_class_header_is_read(self) -> None:
+        """실제 사례: `CharacterCatalog` 는 원소 이름을 헤더 상수(`kCharacterElement`)로 두고 .cpp 에서 이름만 적는다."""
+        header = TURRET_HEADER.replace('kXMLRootName = "Turrets";\n', 'kXMLRootName = "Turrets";\n    static constexpr const utf8* kTurretElement = "Turret";\n')
+        source = TURRET_SOURCE.replace('group.children( "Turret" )', "group.children( kTurretElement )")
+        self.assertEqual(collect_rows(MAP_SOURCE | {f"{KIT}/TurretCatalog.h": header, f"{KIT}/TurretCatalog.cpp": source}), collect_rows(MAP_SOURCE))
+
     def test_key_without_a_catalog_stops(self) -> None:
         with self.assertRaisesRegex(GeneratorError, "CatalogKey<ItemDef>"):
             collect_rows({path: text for path, text in MAP_SOURCE.items() if "ItemCatalog" not in path})

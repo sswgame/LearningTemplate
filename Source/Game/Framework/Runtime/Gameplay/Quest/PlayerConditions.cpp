@@ -219,9 +219,6 @@ namespace sw
     {
         GameConditions::fillFlags( pManager, &player, outContext );
         outContext.set<SubjectTagsSlot>( &player.getTags() );
-        const GameStateComponent* const pWorld = GameStateComponent::findOpen( pManager );
-        if ( pWorld != nullptr )
-            outContext.set<PlayerWorldContextKey>( pWorld );
         const ReputationComponent* pReputation = PlayerConditionsInternal::findUserComponent<ReputationComponent>( player, pManager );
         if ( pReputation != nullptr && pReputation->isOpen() )
             outContext.set<ReputationContextKey>( &pReputation->requireReputation() );

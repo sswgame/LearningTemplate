@@ -166,6 +166,10 @@ namespace sw::editor
         /** @brief 원소 @p element 를 자식째 뺍니다. */
         [[nodiscard]] bool removeElement( int32 element );
 
+        /** @brief 수가 어긋난 표시를 내리고 `rebuildRows` 를 부릅니다. */
+        void refreshRows();
+        /** @brief 훑은 문서의 원소 @p element 입니다. 훑지 못했거나 그런 번호가 없으면 nullptr 입니다. */
+        const CatalogXMLElement* findElement( int32 element ) const;
         /** @brief @p parent 의 자식 가운데 이름이 @p name 인 원소 번호를 문서 순서로 모읍니다(먼저 비운다). 런타임 값(읽은 순서)과 번호로 짝짓는다. */
         void collectChildren( int32 parent, string_view name, vector<int32>& outListElement ) const;
         /** @brief 반사 XML 의 배열 칸 @p containerName(`<_listKey>`)에 든 항목 원소를 문서 순서로 모읍니다(먼저 비운다). 조건(`<_when>`)은 항목이 아니라 뺀다. 칸을 적지 않은 문서면 비어 있습니다. */
@@ -230,10 +234,6 @@ namespace sw::editor
         [[nodiscard]] virtual const AssetTypeDesc& getDocumentType() const { return _type; }
         /** @brief 지금 원문 · 런타임 사본에서 화면 행을 다시 짓습니다. `isRuntimeLoaded` 가 false 면 비운다. */
         virtual void rebuildRows() = 0;
-        /** @brief 수가 어긋난 표시를 내리고 `rebuildRows` 를 부릅니다. */
-        void refreshRows();
-        /** @brief 훑은 문서의 원소 @p element 입니다. 훑지 못했거나 그런 번호가 없으면 nullptr 입니다. */
-        const CatalogXMLElement* findElement( int32 element ) const;
         /** @brief 글 @p text 를 `loadRuntime` 으로 읽고, 그동안 로더가 남긴 경고 · 오류 줄을 @p outListWarning 에 담습니다(비우고 채운다). */
         [[nodiscard]] bool readWithLoader( string_view text, vector<string>& outListWarning );
 

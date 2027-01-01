@@ -18,6 +18,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
+#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

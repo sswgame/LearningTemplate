@@ -246,13 +246,13 @@ namespace sw
                                  effectParams._setByCaller.c_str(), effectParams._value.c_str() );
                 return false;
             }
-            return Internal::validateEffect( *pCatalog, effectParams._effect, sourceName );
+            return Internal::validateEffect( *pCatalog, effectParams._effect.key(), sourceName );
         }
         if ( bRemove )
-            return Internal::validateEffect( *pCatalog, static_cast<const AbilityEffectRemoveParams*>( pParams )->_effect, sourceName );
+            return Internal::validateEffect( *pCatalog, static_cast<const AbilityEffectRemoveParams*>( pParams )->_effect.key(), sourceName );
         if ( bStacks )
-            return Internal::validateEffect( *pCatalog, static_cast<const AbilityStackRemoveParams*>( pParams )->_effect, sourceName );
-        return Internal::validateAbility( *pCatalog, static_cast<const AbilityGrantParams*>( pParams )->_ability, sourceName );
+            return Internal::validateEffect( *pCatalog, static_cast<const AbilityStackRemoveParams*>( pParams )->_effect.key(), sourceName );
+        return Internal::validateAbility( *pCatalog, static_cast<const AbilityGrantParams*>( pParams )->_ability.key(), sourceName );
     }
 } // namespace sw
 

@@ -177,9 +177,9 @@ SW_TEST_CASE( DataCatalogKeyTableTest, ActionTextKeyValuesAreChecked )
         return check.validate();
     };
 
-    SW_EXPECT_TRUE( cook( R"(<ActionTestRoot onEnter="test.other(1); test.cookKey(gold)"/>)" ) );
+    SW_EXPECT_TRUE( cook( R"xml(<ActionTestRoot onEnter="test.other(1); test.cookKey(gold)"/>)xml" ) );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
-    SW_EXPECT_FALSE( cook( R"(<ActionTestRoot onEnter="test.other(1); test.cookKey(name=gone)"/>)" ) );
+    SW_EXPECT_FALSE( cook( R"xml(<ActionTestRoot onEnter="test.other(1); test.cookKey(name=gone)"/>)xml" ) );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_FALSE( cook( R"(<ActionTestRoot><item>test.cookKey(gone)</item></ActionTestRoot>)" ) );
 
@@ -312,17 +312,17 @@ SW_TEST_CASE( DataCatalogKeyTableTest, ActionArgumentsAreKeyUses )
     constexpr const utf8*     kWorlds = R"(<Worlds><World id="mine" map="testproject/mine.scene.xml" entry="SceneSwitch"><Entrance name="gate" object="Gate"/></World></Worlds>)";
     DataCatalogKeyCheck       valid( table );
     addDataText( valid, kWorlds, "worlds" );
-    addDataText( valid, R"(<Quest onStart="flag.set(open); world.travel(mine, gate)"/>)", "positional" );
-    addDataText( valid, R"(<Quest onStart="World.Travel(entrance=gate, world=&quot;mine&quot;)"/>)", "named" );
+    addDataText( valid, R"xml(<Quest onStart="flag.set(open); world.travel(mine, gate)"/>)xml", "positional" );
+    addDataText( valid, R"xml(<Quest onStart="World.Travel(entrance=gate, world=&quot;mine&quot;)"/>)xml", "named" );
     addDataText( valid, R"(<Tree><Action task="world.travel" world="mine"/><item>world.travel(mine)</item></Tree>)", "attribute" );
-    addDataText( valid, R"(<Quest text="We use world.travel here, not world.travelled(nowhere)"/>)", "prose" );
-    SW_EXPECT_TRUE( valid.isMentioned( R"(<Quest onStart="world.travel(mine)"/>)" ) );
-    SW_EXPECT_FALSE( valid.isMentioned( R"(<QuestLine onStart="flag.set(open)"/>)" ) );
+    addDataText( valid, R"xml(<Quest text="We use world.travel here, not world.travelled(nowhere)"/>)xml", "prose" );
+    SW_EXPECT_TRUE( valid.isMentioned( R"xml(<Quest onStart="world.travel(mine)"/>)xml" ) );
+    SW_EXPECT_FALSE( valid.isMentioned( R"xml(<QuestLine onStart="flag.set(open)"/>)xml" ) );
     SW_EXPECT_TRUE( valid.validate() );
 
     static constexpr const utf8* kArrBroken[] = {
-        R"(<Quest onStart="world.travel(nowhere, gate)"/>)",
-        R"(<Quest onStart="world.travel(mine, entrance=roof)"/>)",
+        R"xml(<Quest onStart="world.travel(nowhere, gate)"/>)xml",
+        R"xml(<Quest onStart="world.travel(mine, entrance=roof)"/>)xml",
         R"(<Action task="world.travel" world="nowhere"/>)",
     };
     for ( const utf8* const pText : kArrBroken )

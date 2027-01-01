@@ -491,7 +491,8 @@ class ReadTracer:
         if CONSTANT.fullmatch(text) is None:
             return None
         name = text.split("::")[-1]
-        for candidate in [file, *(self._map_class.get(text.split("::")[-2], []) if "::" in text else [])]:
+        class_name = text.split("::")[-2] if "::" in text else scope.function.owner if scope is not None else ""   # 이름만 적은 상수는 제 클래스의 헤더에도 있다
+        for candidate in [file, *self._map_class.get(class_name, [])]:
             found = re.search(rf'\b{name}\s*(?:=\s*|\{{\s*)"([^"]*)"', candidate.raw)
             if found is not None:
                 return found.group(1)
