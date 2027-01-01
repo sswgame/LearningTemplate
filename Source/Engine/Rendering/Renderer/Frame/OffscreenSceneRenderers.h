@@ -95,6 +95,8 @@ namespace sw
         void onShaderRecompiled( const vector<string>& listShaderPath );
         /** @brief 렌더러마다 뷰 대상을 버립니다(`FrameRenderer::resetViewTargets`, 시나리오 시작 프레임). 렌더러 · 파이프라인은 그대로 둔다. */
         void resetViewTargets();
+        /** @brief 렌더러마다 트랜지언트 텍스처를 해제합니다(`FrameRenderer::releaseTransientResources`). */
+        void releaseTransientResources();
         /** @brief 렌더러를 모두 내립니다(디바이스가 살아 있을 때, 주 렌더러보다 먼저 — 주 렌더러의 PSO 캐시를 빌려 쓴다). */
         void shutdown();
 

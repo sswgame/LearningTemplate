@@ -65,6 +65,9 @@ namespace sw
              */
             static void notifyGameInstanceBoundary( GameInstanceBoundary boundary );
 
+            /** @brief OS 의 메모리 부족 통지를 엔진 · 모듈 서브시스템에 알립니다(`Subsystem::trimMemory`). 게임 스레드에서 부릅니다. 엔진이 묶이지 않았으면 할 일이 없다. */
+            static void notifyMemoryPressure( MemoryPressureLevel level );
+
             /** @brief 묶인 범위(모듈이 매단 자식 · 상위 범위까지)의 초기화된 서브시스템을 낮은 범위(먼저 서는 쪽)부터 채웁니다. 엔진이 묶이지 않았으면 비운다. */
             static void collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem );
         };

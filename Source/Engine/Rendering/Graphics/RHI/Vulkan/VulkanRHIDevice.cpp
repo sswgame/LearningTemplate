@@ -489,7 +489,7 @@ namespace sw
             destroyFrameFences();
             logShutdownPhase( "swapChain" );
 
-            savePipelineCache(); // 캐시를 놓기 전에 디스크에 쓴다
+            closePipelineCache(); // 캐시를 놓기 전에 디스크에 쓴다
             logShutdownPhase( "pipelineCache" );
             if ( _objects._descriptorPool.isValid() )
                 getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( _objects._descriptorPool.get() ) );
@@ -1971,12 +1971,18 @@ namespace sw
         return true;
     }
 
-    void VulkanRHIDevice::savePipelineCache()
+    void VulkanRHIDevice::closePipelineCache()
     {
         // 캐시 핸들은 종료가 장치 수명 객체와 함께 놓는다(`_objects`).
         if ( _device.isValid() == false || _objects._pipelineCache.get() == VK_NULL_HANDLE )
             return;
         _pipelineCacheFile.saveAndClose();
+    }
+
+    void VulkanRHIDevice::savePipelineCacheInternal()
+    {
+        if ( _device.isValid() && _objects._pipelineCache.get() != VK_NULL_HANDLE )
+            _pipelineCacheFile.saveNow();
     }
 
     void VulkanRHIDevice::savePipelineCacheIfDue()

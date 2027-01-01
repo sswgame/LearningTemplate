@@ -51,6 +51,8 @@ namespace sw
         /** @brief gamesettings 가 적은 등급 카탈로그를 읽습니다. 적었는데 못 읽으면 실패합니다. */
         SubsystemInitResult initializeSubsystem() override;
         void                stopSubsystem() override;
+        /** @brief 아직 쓰지 않은 이용 시간이 있으면 저장을 맡깁니다(멈춤 · 앱이 배경으로 갈 때). */
+        void savePlayTime();
 
         /** @brief 연령 기록(구간 · 보호자 상한)이 바뀔 때 부를 @p delegate 를 겁니다. 이미 낀 의상처럼 바뀐 값을 다시 봐야 하는 쪽이 씁니다. */
         [[nodiscard]] Subscription registerProfileChanged( const Delegate<void()>& delegate ) { return _profileChangedMulticast.add( delegate ); }

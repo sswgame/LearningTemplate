@@ -289,7 +289,14 @@ namespace sw
         vector<shared_ptr<const AudioClipData>> listEvicted; // 잠금보다 먼저 선언한다 — 잠금을 놓은 뒤 푼다
         scoped_lock<mutex>                      lock{ _mutex };
         _budgetBytes = budgetBytes;
-        evictOverBudgetLocked( hashed_string{}, listEvicted );
+        evictOverBudgetLocked( false, hashed_string{}, listEvicted );
+    }
+
+    void AudioClipCache::evictUnused()
+    {
+        vector<shared_ptr<const AudioClipData>> listEvicted; // 잠금보다 먼저 선언한다 — 잠금을 놓은 뒤 푼다
+        scoped_lock<mutex>                      lock{ _mutex };
+        evictOverBudgetLocked( true, hashed_string{}, listEvicted );
     }
 
     uint64 AudioClipCache::getCachedBytes() const
@@ -298,13 +305,13 @@ namespace sw
         return _cachedBytes;
     }
 
-    void AudioClipCache::evictOverBudgetLocked( const hashed_string& keepPath, vector<shared_ptr<const AudioClipData>>& outListEvicted )
+    void AudioClipCache::evictOverBudgetLocked( const bool bEveryUnused, const hashed_string& keepPath, vector<shared_ptr<const AudioClipData>>& outListEvicted )
     {
         // 가장 오래 안 쓴 것부터 한 번 걷는다 — 재생 중이라 못 빼는 것만 건너뛴다.
         auto it = _mapPathToEntry.begin();
         while ( it != _mapPathToEntry.end() )
         {
-            const bool bOverBudget = _budgetBytes != 0 && _cachedBytes > _budgetBytes;
+            const bool bOverBudget = bEveryUnused || ( _budgetBytes != 0 && _cachedBytes > _budgetBytes );
             if ( bOverBudget == false )
                 break;
             // 캐시만 잡은 클립만 뺀다(use_count 1). 재생 중인 보이스가 잡은 것은 빼도 메모리가 줄지 않고, 다음 재생이 같은 소리를 한 벌 더 푼다.
@@ -427,7 +434,7 @@ namespace sw
             entry._retryAt = MonotonicClock::now() + kFailedRetryDelay;
         entry._pClip.swap( pClip ); // 바뀐 옛 클립은 인자가 들고 나가 잠금 밖에서 놓인다
         entry._byteCount = byteCount;
-        evictOverBudgetLocked( path, listEvicted );
+        evictOverBudgetLocked( false, path, listEvicted );
     }
 
     bool AudioClipCache::reloadClip( const hashed_string& path )

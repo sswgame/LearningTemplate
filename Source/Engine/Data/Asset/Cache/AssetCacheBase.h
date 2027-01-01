@@ -22,6 +22,7 @@ namespace sw
 {
     // 리로드 함수 형식은 이름만 쓴다 — 캐시 계약을 읽는 TU(1000 여)가 열거 값 · AssetID 정의를 끌지 않게(값은 ReloadResult.h · AssetID.h).
     enum class ReloadResult : uint8;
+    enum class MemoryPressureLevel : uint8; // Core/Subsystem/Subsystem.h
 
     /**
      * @struct AssetMemoryEntry
@@ -204,6 +205,11 @@ namespace sw
          *          기본은 놓인 값을 남기지 않는 캐시다.
          */
         virtual void dropRetention() {}
+
+        /**
+         * @brief OS 의 메모리 부족 통지입니다(게임 스레드, `AssetManager::trimMemory`). 예산을 낮출 캐시만 덮어씁니다 — 쓰는 쪽이 없는 항목은 부르는 쪽이 `collectUnused( 0 )` 으로 거둡니다.
+         */
+        virtual void trimMemory( MemoryPressureLevel /*level*/ ) {}
 
         /**
          * @brief 게임 인스턴스가 끝날 때(`AssetManager::resetGameInstanceState`) 쥔 값 가운데 런타임에 바꾼 것을 읽은 파일 값으로 되돌립니다. 되돌린 값 수를 돌려줍니다.

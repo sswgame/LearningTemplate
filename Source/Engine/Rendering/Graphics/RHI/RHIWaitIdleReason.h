@@ -26,5 +26,6 @@ namespace sw
         PipelineSwitch,  ///< 렌더 파이프라인을 실행 중에 바꾼다(`gv_renderPipeline` · `gv_forwardShading`) — 옛 파이프라인의 패스 자원을 거두기 전
         WindowSwapChain, ///< 창 하나의 스왑체인 크기를 바꾸거나 부순다(에디터 플로팅 창 — `IRHIDevice::resizeSwapChain`)
         DisplayOutput,   ///< 주 스왑체인의 색 공간(SDR · HDR10 · scRGB)을 바꾼다(`IRHIDevice::setBackBufferColorSpace` — 옵션 메뉴 · `-gv_displayOutput`, 창 크기 바뀜과 같은 길)
+        MemoryPressure,  ///< OS 의 메모리 부족 통지 뒤 놓은 자원을 지금 반납한다(멈춘 동안은 프레임이 없어 해제 큐가 돌지 않는다)
     };
 } // namespace sw

@@ -259,6 +259,11 @@ namespace sw
         /** @brief 놓인 지 오래된(`AssetCacheBase::collectUnused`) 텍스처를 GPU 자원까지 해제합니다. 게임 스레드가 부릅니다. */
         size_t collectUnused( uint32 graceFrames ) override;
         void   dropRetention() override;
+        /** @brief `Critical` 이면 스트리밍 풀 상한을 `TextureStreamingSettings::_memoryPressurePoolMegabytes` 로 낮춥니다. 넘는 텍스처는 프레임이 도는 동안 정책이 내립니다. */
+        // shortcut: 배경에서 온 통지는 프레임이 없어 돌아온 뒤에 밉이 내려간다, 배경 종료가 텍스처 메모리 때문으로 남으면 여기서 바로 내린다.
+        void trimMemory( MemoryPressureLevel level ) override;
+        /** @brief 메모리 부족으로 낮춘 풀 상한을 풉니다(다음 게임 인스턴스는 설정값으로 시작한다). 되돌리는 에셋 값은 없다. */
+        size_t resetGameInstanceValues() override;
         /** @brief 그 경로를 지금 캐시가 보관하고 있는지 반환합니다(`MaterialCache::isCached` 와 같은 뜻). */
         bool isCached( string_view relativePath ) const override;
         /** @brief 지금 보관 중인 항목 수입니다. */

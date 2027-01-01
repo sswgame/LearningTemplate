@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/AsyncLoadResult.h"
@@ -597,6 +598,7 @@ namespace sw
         string _formatVariantSuffix                                  SW_GUARDED_BY( _mutex );         ///< 붙은 장치가 고른 형식 변형 접미사(`getFormatVariantSuffix` — 비면 임포트한 DDS 그대로)
         mutex                                                        _awaitingMutex;
         atomic<int32>                                                _qualityMipDrop{ 0 };            ///< 텍스처 품질이 버리는 위쪽 밉 수 — 게임 스레드가 뜬 사본(`refreshQualitySettings`)이라 워커 · 렌더 스레드는 이것만 읽는다
+        atomic<uint8>                                                _bPoolTrimmed{ SW_FALSE };       ///< 메모리 부족 통지가 풀 상한을 낮췄다(`trimMemory` — 게임 스레드가 쓰고 렌더 스레드가 읽는다)
         vector<shared_ptr<TextureLoadOperation>> _listAwaitingUpload SW_GUARDED_BY( _awaitingMutex ); ///< 워커가 읽기를 마치고 업로드를 기다리는 로드(`completePendingLoads` 가 비운다, `_awaitingMutex`)
         vector<shared_ptr<TextureLoadOperation>> _listUploading      SW_GUARDED_BY( _awaitingMutex ); ///< 업로드를 제출했고 끝남 확인을 기다리는 로드(`completePendingLoads` 가 폴링한다, `_awaitingMutex`)
         atomic<uint64>                                               _arrivalCount{ 0 };              ///< 도착한 텍스처 수(`getLoadedCount`)
@@ -1213,8 +1215,11 @@ namespace sw
 
         // 1') 이번 프레임의 요구(화면 크기)를 항목에 적고, 정책(`TextureStreamingPolicy`)이 고른 내리기 · 다시 올리기를 줄 앞에 넣는다(R6-6).
         const unordered_map<string, TextureStreamingDemand>& mapFrameDemand = streaming.beginFrame();
-        if ( budget._viewHeightPixels > 0 )
-            collectStreamingDecisions( mapFrameDemand, budget );
+        StreamingBudget                                      effective      = budget;
+        if ( _impl->_bPoolTrimmed.load( std::memory_order_relaxed ) == SW_TRUE )
+            effective._poolBytes = MathUtil::min( effective._poolBytes, static_cast<uint64>( budget._settings._memoryPressurePoolMegabytes ) * constant::memory::kBytesPerMegabyte );
+        if ( effective._viewHeightPixels > 0 )
+            collectStreamingDecisions( mapFrameDemand, effective );
 
         // 2) 다 읽은 밉 구간을 제출한다 — 프레임당 상한은 제출 수다. 읽는 중인 것은 줄에 남는다. 결정적 실행은 앞 프레임에 낸 읽기를 모두 기다린다.
         if ( bFinishThisFrame )
@@ -1297,7 +1302,7 @@ namespace sw
                 }
                 it->second._mipLayout.getRange( request._firstMip, request._mipCount, rangeOffset, rangeSize );
                 // 풀 예산(`TextureStreamingSettings::_poolMegabytes`)을 넘으면 이 텍스처와 뒤의 것은 아래쪽 밉 그대로 줄에 남는다(화면에서 큰 것부터 받고 작은 것이 건너뛰어 채우지 않는다).
-                reserved = streaming.reserveChange( it->second._streamingReservation, rangeSize, bShrink ? UINT64_MAX : budget._poolBytes, budget._maxBytesInFlight );
+                reserved = streaming.reserveChange( it->second._streamingReservation, rangeSize, bShrink ? UINT64_MAX : effective._poolBytes, budget._maxBytesInFlight );
                 if ( reserved == ReserveResult::Reserved )
                 {
                     it->second._bUpgrading = true; // 읽는 동안 항목을 지킨다(놓여도 지우지 않는다) — 다시 읽기는 끝을 기다린다
@@ -1684,6 +1689,18 @@ namespace sw
     {
         unique_lock<spin_lock> lock{ _impl->_mutex };
         _impl->_entryTable.dropRetention();
+    }
+
+    void TextureCache::trimMemory( const MemoryPressureLevel level )
+    {
+        if ( level == MemoryPressureLevel::Critical )
+            _impl->_bPoolTrimmed.store( SW_TRUE, std::memory_order_relaxed );
+    }
+
+    size_t TextureCache::resetGameInstanceValues()
+    {
+        _impl->_bPoolTrimmed.store( SW_FALSE, std::memory_order_relaxed );
+        return 0;
     }
 
     // AssetRefCountTable::isCached · getCachedCount 가 넘긴 잠금을 잡고 본다. 분석은 인자로 넘긴 잠금과 표를 잇지 못한다.

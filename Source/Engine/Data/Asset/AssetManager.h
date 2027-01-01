@@ -274,6 +274,8 @@ namespace sw
         void resetGameInstanceState( GameInstanceBoundary boundary ) override;
         /** @brief 되돌리기가 든 값을 모두 파일 값으로 맞춰 경계 뒤에 남는 것이 없습니다. */
         const utf8* findGameInstanceStateName() const override { return nullptr; }
+        /** @brief 캐시마다 예산을 낮출 기회를 준 뒤(`AssetCacheBase::trimMemory`) 쓰는 쪽이 없는 에셋을 유예 없이 거둡니다. */
+        void trimMemory( MemoryPressureLevel level ) override;
 
         /** @brief 에셋 캐시 등록 표입니다. */
         CacheRegistry& getCacheRegistry() { return _cacheRegistry; }

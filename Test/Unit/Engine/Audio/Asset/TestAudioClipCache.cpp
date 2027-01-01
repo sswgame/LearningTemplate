@@ -44,6 +44,21 @@ SW_TEST_CASE( AudioClipCacheTest, EvictsUnreferencedClipsOverBudget )
     SW_EXPECT_EQUAL( uint64{ 800 }, cache.getCachedBytes() );
 }
 
+/** @brief [AudioClipCacheTest] 메모리 부족 통지(`evictUnused`)는 예산 안에 있어도 아무도 잡지 않은 클립을 모두 빼고, 재생 중인 것만 남깁니다. */
+SW_TEST_CASE( AudioClipCacheTest, EvictUnusedKeepsOnlyPlayingClips )
+{
+    AudioClipCache cache;
+    cache.setBudgetBytes( 1000 );
+    cache.addClip( hashed_string( "a.wav" ), makeClip( 100 ) ); // 200 바이트
+    const shared_ptr<const AudioClipData> pPlayingA = cache.findClip( hashed_string( "a.wav" ) );
+    cache.addClip( hashed_string( "b.wav" ), makeClip( 100 ) );
+
+    cache.evictUnused();
+    SW_EXPECT_TRUE( cache.findLoadState( hashed_string( "a.wav" ) ).has_value() );
+    SW_EXPECT_FALSE( cache.findLoadState( hashed_string( "b.wav" ) ).has_value() );
+    SW_EXPECT_EQUAL( uint64{ 200 }, cache.getCachedBytes() );
+}
+
 /** @brief [AudioClipCacheTest] 재생 중인 보이스가 잡은 클립은 빼지 않는다 — 모두 잡혀 있으면 예산을 넘긴 채 둔다. */
 SW_TEST_CASE( AudioClipCacheTest, PlayingClipIsNotEvicted )
 {

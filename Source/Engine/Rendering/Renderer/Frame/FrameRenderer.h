@@ -336,6 +336,8 @@ namespace sw
          *          (언리얼 `FSceneViewState` 를 버리는 자리). 디바이스 해제는 그 자원을 쓴 프레임의 GPU 완료 뒤로 미뤄진다(백엔드 해제 큐).
          */
         void resetViewTargets();
+        /** @brief 뷰마다의 트랜지언트 텍스처 · 캡처를 해제합니다(렌더 스레드). 다음 프레임이 다시 만든다 — 창 크기 바뀜과 표면을 잃은 동안이 부른다. */
+        void releaseTransientResources();
         /**
          * @brief 감시 값이 읽는 누적 카운터(대신 그린 묶음 · 풀 다시 만들기 · 패스 빼기 판정 · 물 잔물결 걸음)를 0 으로 돌립니다. 게임 인스턴스 경계의 렌더러 몫입니다(`EngineRenderer::resetGameInstanceState`).
          * @details 카운터는 원자라 게임 스레드에서 부릅니다. 부르는 쪽이 받은 패킷을 먼저 끝내 앞 인스턴스의 프레임이 뒤에 더하지 않게 합니다.
@@ -439,8 +441,6 @@ namespace sw
         FrameViewTarget& getOrCreateExtraView( uint64 viewID );
         /** @brief 요청 하나로 추가 뷰 @p view(`getOrCreateExtraView` 가 준 것)를 준비합니다(설정 · 출력 · 렌더 텍스처 빌리기 · 컬링 상수버퍼 · 트랜지언트). 준비하지 못하면 이번 프레임에 그리지 않습니다. */
         void prepareExtraView( const RHIUploadPhase& phase, FrameViewTarget& view, const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState );
-        /** @brief 트랜지언트 텍스처를 해제합니다. */
-        void releaseTransientResources();
 
         /**
          * @brief 엔진 상수 값(EngineConstantValues)을 채웁니다. 업로드와 바인딩은 ShaderParameterBinder 가 합니다.

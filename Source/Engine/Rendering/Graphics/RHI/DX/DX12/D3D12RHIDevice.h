@@ -258,6 +258,7 @@ namespace sw
 
         /** @brief D3D12 자원과 펜스 동기화 객체를 해제합니다. */
         void shutdownInternal() override;
+        void savePipelineCacheInternal() override { _pipelineLibrary.saveNow(); }
         /** @brief 스왑체인의 렌더 스레드 역할도 같은 소유자로 맞춥니다. */
         void onRenderThreadRoleChanged( thread::id owner ) override;
 
@@ -668,6 +669,8 @@ namespace sw
             void open( const Microsoft::WRL::ComPtr<ID3D12Device>& device, IDXGIAdapter1& adapter, Duration saveInterval, bool bValidationLayer );
             /** @brief 저장 주기가 지났고 라이브러리가 자랐으면 저장을 맡깁니다. 프레임 시작이 부른다. */
             void saveIfDue();
+            /** @brief 주기와 상관없이 지금 씁니다(`RHIPipelineCacheFile::saveNow`). */
+            void saveNow();
             /** @brief 라이브러리를 저장하고 놓습니다(종료). 장치를 잃었으면(@p bDeviceLost) 저장하지 않는다. */
             void saveAndRelease( bool bDeviceLost );
             /** @brief 라이브러리를 만든 바이트를 놓습니다. 라이브러리에서 나온 파이프라인이 모두 사라진 뒤에 부른다. */

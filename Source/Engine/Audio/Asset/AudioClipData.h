@@ -131,6 +131,8 @@ namespace sw
 
         /** @brief 캐시 예산(바이트)을 정하고 바로 맞춥니다. `AudioSubsystem::initialize` 가 설정 값으로 부른다 — 정하기 전(0)에는 퇴출하지 않는다. */
         void setBudgetBytes( uint64 budgetBytes );
+        /** @brief 예산과 상관없이 아무도 잡지 않은 클립을 모두 뺍니다(메모리 부족 — `AudioSubsystem::trimMemory`). 다음 요청이 다시 디코드한다. */
+        void evictUnused();
         /** @brief 지금 캐시에 든 클립 바이트의 합입니다(감시 값 `Audio.ClipCacheBytes`). 재생 중이라 못 뺀 클립 때문에 예산보다 클 수 있다. */
         uint64 getCachedBytes() const;
 
@@ -142,10 +144,10 @@ namespace sw
         /** @brief 디코드 결과를 캐시에 적고 예산을 맞춥니다(방금 넣은 경로는 빼지 않는다). */
         void storeResult( const hashed_string& path, shared_ptr<const AudioClipData> pClip );
         /**
-         * @brief 예산을 넘으면 아무도 잡지 않은 클립을 가장 오래 안 쓴 것부터 뺍니다. @p keepPath 는 빼지 않습니다.
+         * @brief 예산을 넘으면(@p bEveryUnused 면 예산과 상관없이) 아무도 잡지 않은 클립을 가장 오래 안 쓴 것부터 뺍니다. @p keepPath 는 빼지 않습니다.
          * @param outListEvicted 뺀 클립 — 부르는 쪽이 잠금을 놓은 뒤 놓는다(클립 하나가 수 MB 라 잠금 안에서 풀면 오디오 스레드의 찾기가 그만큼 선다).
          */
-        void evictOverBudgetLocked( const hashed_string& keepPath, vector<shared_ptr<const AudioClipData>>& outListEvicted ) SW_REQUIRES_LOCK( _mutex );
+        void evictOverBudgetLocked( bool bEveryUnused, const hashed_string& keepPath, vector<shared_ptr<const AudioClipData>>& outListEvicted ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         /** @brief 캐시 엔트리 하나입니다. */

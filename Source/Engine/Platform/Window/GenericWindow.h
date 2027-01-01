@@ -32,8 +32,9 @@ namespace sw
 #endif
 
     /**
-     * @brief 표면 · 앱 수명 이벤트입니다. 데스크톱은 오지 않고, 모바일 · 웹의 플랫폼 창이 냅니다(`GenericWindow::notifyLifecycleEvent`).
+     * @brief 표면 · 앱 수명 · 메모리 부족 이벤트입니다. 데스크톱은 오지 않고, 모바일 · 웹의 플랫폼 창이 냅니다(`GenericWindow::notifyLifecycleEvent` — 다른 플랫폼 창도 같은 창구를 쓴다).
      * @details Android 는 `onPause` 에서 프로세스가 산 채 표면이 사라지고 브라우저도 탭을 숨기면 프레임이 멈춘다. 언리얼 `FAppEventManager`(기억) 자리다.
+     *          메모리 부족은 상태가 아니라 알림이라 올 때마다 전한다.
      */
     ENUM()
     enum class WindowLifecycleEvent : uint8
@@ -42,6 +43,8 @@ namespace sw
         SurfaceRestored, ///< 네이티브 표면이 다시 생겼다
         AppSuspended,    ///< 앱이 배경으로 갔다
         AppResumed,      ///< 앱이 앞으로 왔다
+        MemoryLow,       ///< 메모리를 돌려 달라(`MemoryPressureLevel::Low`)
+        MemoryCritical,  ///< 곧 프로세스를 죽일 만큼 모자라다(`MemoryPressureLevel::Critical`)
     };
 
     SW_DECLARE_DELEGATE( void, WindowLifecycleDelegate, WindowLifecycleEvent event );

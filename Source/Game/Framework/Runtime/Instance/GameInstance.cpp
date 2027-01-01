@@ -18,6 +18,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -194,6 +195,7 @@ namespace sw
         , _pStateHost{ make_unique<StateHostPort>( *this ) }
         , _netClientSaveBlock{}
         , _clientSessionOpening{}
+        , _windowLifecycle{}
         , _preSessionSave{}
         , _gameScope{}
         , _pItemCatalog{}
@@ -317,6 +319,8 @@ namespace sw
             return false;
         }
         _bStarted = SW_TRUE;
+        if ( _pWindow != nullptr )
+            _windowLifecycle = _pWindow->registerLifecycleListener( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &GameInstance::onWindowLifecycle, this ) );
         // 창이 없는 호스트에는 UI 가 없다 — UI 전역 명령 표도 쓰지 않는다. 파생 초기화 뒤에 건다("타이틀로" 는 첫 씬을 요청한 뒤의 일이다).
         if ( IGameInstanceClientExtension* const pClientExtension = IGameInstanceClientExtension::find() )
         {
@@ -458,8 +462,23 @@ namespace sw
         (void)getSubsystem<GameSceneSubsystem>().requestFirstScene(); // 실패는 씬 흐름이 알리고, 다시 선 인스턴스는 살아 있는 씬을 쓴다
     }
 
+    void GameInstance::onWindowLifecycle( const WindowLifecycleEvent event )
+    {
+        if ( event != WindowLifecycleEvent::AppSuspended )
+            return;
+        // 종료(`shutdown`)가 쓰는 것을 여기서도 쓴다 — 종료 때 쓰는 값을 더하면 두 곳에 건다.
+        if ( _pAutosave != nullptr )
+            (void)_pAutosave->notifyQuit();
+        PlayerStatsSubsystem& stats = getSubsystem<PlayerStatsSubsystem>();
+        (void)stats.save();                                                                                           // 통계가 없는 게임 · 호스트는 아무것도 쓰지 않는다
+        stats.update();                                                                                               // 플랫폼에 모아 둔 쓰기를 내보낸다
+        if ( ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>() ) // 전용 서버에는 없다
+            pRating->savePlayTime();
+    }
+
     void GameInstance::shutdown()
     {
+        _windowLifecycle.reset();
         // 다 선 인스턴스만 종료 저장을 맡긴다 - 씬이 살아 있는 동안 맡기고 쓰기는 저장소가 끝낸다. 정책이 끄면(`quit`) 맡기지 않는다. 되감기(서다 멈춤)는 저장할 게임이 없다.
         if ( _pAutosave != nullptr && _bStarted == SW_TRUE )
             (void)_pAutosave->notifyQuit();

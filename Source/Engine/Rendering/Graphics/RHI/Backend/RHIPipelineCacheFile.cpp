@@ -76,12 +76,18 @@ namespace sw
         _lastSave = now;
     }
 
-    void RHIPipelineCacheFile::saveAndClose()
+    void RHIPipelineCacheFile::saveNow()
     {
         if ( isOpen() == false )
             return;
         waitForPendingSave();
         write();
+        _lastSave = MonotonicClock::now();
+    }
+
+    void RHIPipelineCacheFile::saveAndClose()
+    {
+        saveNow();
         _serialize = RHIPipelineCacheSerializeDelegate{};
     }
 

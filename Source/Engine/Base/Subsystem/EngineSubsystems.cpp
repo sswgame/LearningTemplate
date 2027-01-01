@@ -2,6 +2,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
@@ -51,6 +52,18 @@ namespace sw
             for ( size_t index = listSubsystem.size(); index > 0; --index )
             {
                 listSubsystem[index - 1]->resetGameInstanceState( boundary );
+            }
+        }
+
+        void EngineScopeUtil::notifyMemoryPressure( const MemoryPressureLevel level )
+        {
+            SW_LOG_INFO_ID( "Engine.MemoryPressure", "메모리 부족 통지(%#) - 캐시를 비운다", level == MemoryPressureLevel::Critical ? "Critical" : "Low" );
+            vector<Subsystem*> listSubsystem;
+            collectInitializedSubsystems( listSubsystem );
+            // 초기화의 역순 — 에셋을 쥔 위층이 먼저 놓아야 에셋 캐시가 그 에셋을 거둔다.
+            for ( size_t index = listSubsystem.size(); index > 0; --index )
+            {
+                listSubsystem[index - 1]->trimMemory( level );
             }
         }
     } // namespace engine
