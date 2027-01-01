@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Iterator, NamedTuple, Sequence
 
 from common.content_layout import LAYOUT
-from common.cpp_text import CPP_IDENTIFIER, find_param_list_end, get_line_of, match_brace, strip_comments_and_strings
+from common.comment_text import CMAKE_SUFFIXES
+from common.cpp_text import CPP_IDENTIFIER, NAMESPACE_HEAD, find_param_list_end, get_line_of, match_brace, strip_comments_and_strings
 from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import CPP_TEXT_SUFFIXES, ENGINE_CPP_SUFFIXES, is_shader_source
 from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, THIRD_PARTY_FOLDER
@@ -47,15 +48,15 @@ REFLECT_HEAD = re.compile(r"\bREFLECT\s*\((?:[^()]|\([^()]*\))*\)")   # 클래�
 
 def get_type_head(head: str) -> str:
     """`{` 앞 글에서 타입 머리를 판정할 꼴. `REFLECT( … )` 와 템플릿 인자(`class T` 는 타입 정의가 아니다)를 지운다."""
-    return _remove_angle_groups(REFLECT_HEAD.sub(" ", head))
+    return remove_angle_groups(REFLECT_HEAD.sub(" ", head))
 
 
-def _remove_angle_groups(text: str) -> str:
-    """`<…>` 를 지웁니다(템플릿 인자의 괄호가 함수로 읽히지 않게). `operator<` 같은 것은 대상이 아니다(함수로 이미 갈린다)."""
+def remove_angle_groups(text: str, replacement: str = "") -> str:
+    """`<…>` 를 안쪽부터 @p replacement 로 바꿉니다(템플릿 인자의 괄호 · 쉼표가 함수 · 기반 구분으로 읽히지 않게). `operator<` 같은 것은 대상이 아니다(함수로 이미 갈린다)."""
     previous = None
     while previous != text:
         previous = text
-        text = re.sub(r"<[^<>]*>", "", text)
+        text = re.sub(r"<[^<>]*>", replacement, text)
     return text
 
 
@@ -108,7 +109,7 @@ def _classify_statement(statement: str, class_name: str) -> str | None:
     if not text:
         return None
     body = _strip_template_head(text)
-    if re.match(r"friend\b", body) and not re.match(r"friend\s+(class|struct|union)\b", body) and "(" in _remove_angle_groups(body):
+    if re.match(r"friend\b", body) and not re.match(r"friend\s+(class|struct|union)\b", body) and "(" in remove_angle_groups(body):
         return "func"  # friend 함수(연산자 · 스트림 출력) — 공개 함수 무리
     if re.match(r"(using|typedef|friend|static_assert|namespace|template\s*<[^>]*>\s*(class|struct|using))\b", text) or re.match(r"friend\b", body):
         return None  # 템플릿 friend(`template <typename...> friend class X;`)도 순서 밖이다
@@ -121,7 +122,7 @@ def _classify_statement(statement: str, class_name: str) -> str | None:
     if is_constructor_head(text, class_name, MEMBER_CTOR_PREFIX):
         return "ctor"
     text = MEMBER_ANNOTATION.sub("", text)
-    flat = _remove_angle_groups(text)
+    flat = remove_angle_groups(text)
     flat = re.sub(r"\[[^\[\]]*\]", "[]", flat)  # 배열 크기 안의 괄호(`_arr[static_cast<int32>( … )]`)는 함수 인자가 아니다
     first_paren = flat.find("(")
     if first_paren >= 0 and re.match(r"\(\s*(?:[\w:]+::)?[*&]\s*\w+\s*\)\s*[\(\[]", flat[first_paren:]):
@@ -254,7 +255,7 @@ def _parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo], 
                 info = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), _parse_bases(type_head[match.end():]), _find_export_macro(match))
                 _parse_class(code, index + 1, close, info, out_classes)
                 out_classes.append(info)
-            elif re.search(r"\bnamespace\b[^()]*$|\bextern\s*$", head.strip() and head or ""):
+            elif NAMESPACE_HEAD.search(head):
                 _parse_scope(code, index + 1, close, out_classes, out_statements)
             else:
                 out_statements.append((get_line_of(code, index), head))
@@ -302,7 +303,7 @@ def _parse_function(statement: str, owner: str, line: int, signature: re.Pattern
     while (match := STATEMENT_PREFIX.match(text)) is not None:
         is_static = is_static or match.group(0).startswith("static")
         text = _strip_template_head(text[match.end():])
-    flat = _remove_angle_groups(text)
+    flat = remove_angle_groups(text)
     match = signature.match(flat)
     if match is None or re.match(r"(?:friend|using|typedef|return|else|namespace|class|struct|union|enum)\b", flat) or match.group("result").rstrip().endswith("::"):
         return None
@@ -568,7 +569,7 @@ def collect_script_declarations(path: str, text: str) -> list[tuple[str, str]]:
 
 
 def is_cmake_path(path: str) -> bool:
-    return path.endswith((".cmake", "CMakeLists.txt"))
+    return path.endswith(CMAKE_SUFFIXES)
 
 
 TOOL_SOURCE_SUFFIXES = (".ts", ".js", ".mjs")   # `Tools/` 의 VS Code 확장 — 선언 이름은 보지 않고 식별자만 본다(`collect_identifiers`)

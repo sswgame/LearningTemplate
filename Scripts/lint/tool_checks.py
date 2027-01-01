@@ -41,7 +41,6 @@ from assets.asset_guid import CONTENT_FOLDER, make_source_disk_path
 # ------------------------------------------------------------------------------
 # clang-tidy 를 병렬로 돌리고 진단을 검사 이름별로 모아 센다(`TidyCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
 
 
 #: 묶음 검증이 늘 짓는 구성. DB 의 유니티 묶음 항목은 `split_unity_entry` 가 원본 TU 로 펼친다.
@@ -311,7 +310,6 @@ class TidyCommand(Command):
 # ------------------------------------------------------------------------------
 # 바뀐 셰이더를 쿠커와 같은 인자로 dxc · fxc 실행 파일에 넣어 컴파일만 해 본다(`ShaderSyntaxCommand`)
 # ------------------------------------------------------------------------------
-#!/usr/bin/env python3
 
 
 DEFAULT_JOBS = 8
@@ -442,7 +440,7 @@ def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, p
     flag = "/" if tool == "fxc" else "-"
     source = _find_source_path(project_root, variant)
     command = [str(compiler), *(["/nologo"] if tool == "fxc" else []), *list_argument, f"{flag}E", variant.entry]
-    for folder in [source.parent, *list_root]:
+    for folder in _include_search_folders(source, list_root):
         command += [f"{flag}I", str(folder)]
     stage_macro = plan[ShaderPlanKey.stages][variant.stage][ShaderPlanKey.macro]
     for define in [*variant.defines, *plan[ShaderPlanKey.engineDefines], f"{stage_macro}=1", *plan[ShaderPlanKey.formatDefines][format_name], SYNTAX_CHECK_DEFINE]:

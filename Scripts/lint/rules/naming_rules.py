@@ -20,7 +20,7 @@ from common.repo_index import LintScope, is_under, list_files_with_text, list_re
 from lint.lint_rule import BANNED_NAMES_END_KEY, Baseline, ExceptionTable, LintRule, SourceFile, get_banned_new_name, get_table_path
 from lint.source_facts import (CMAKE_FUNCTION_SHAPE, FunctionDeclaration, PYTHON_SHAPES, TOOL_SOURCE_SUFFIXES, collect_container_declarations, collect_declarations,
                                collect_functions, collect_identifiers, collect_path_names, collect_script_declarations, declares_names, is_cmake_path, is_external_name, is_shader_path, list_file_names, list_path_names,
-                               split_lower_words, split_words)
+                               remove_angle_groups, split_lower_words, split_words)
 
 
 # ------------------------------------------------------------------------------
@@ -108,13 +108,7 @@ def _find_first_base(bases: str | None) -> str:
     """기반 목록 글(`public sw::Foo<T>, private Bar`)의 첫 기반의 짧은 이름(`Foo`)입니다. 없으면 빈 글입니다."""
     if not bases:
         return ""
-    text = bases
-    while True:   # 템플릿 인자를 안쪽부터 지운다 — 인자의 쉼표가 기반 구분으로 읽히지 않게
-        stripped = re.sub(r"<[^<>]*>", "", text)
-        if stripped == text:
-            break
-        text = stripped
-    words = [word for word in re.findall(r"[A-Za-z_]\w*", text.split(",")[0]) if word not in ("public", "protected", "private", "virtual")]
+    words = [word for word in re.findall(r"[A-Za-z_]\w*", remove_angle_groups(bases).split(",")[0]) if word not in ("public", "protected", "private", "virtual")]
     return words[-1] if words else ""
 
 
@@ -140,11 +134,6 @@ def _is_non_copyable_raii(name: str, body: str) -> bool:
 def _is_third_person_verb(word: str) -> bool:
     """3인칭 단수 동사 꼴(끝이 s)이면 true — s 로 끝나는 명사 · 명령형(`focus` · `axis` · `atlas` · `class`)은 뺀다."""
     return word.endswith("s") and not word.endswith(("ss", "us", "is", "as", "os"))
-
-
-def _collect_words(code: str) -> list[tuple[str, str]]:
-    """코드(주석 · 문자열을 뺀 글)의 (함수 앞 단어, 이름) — 선언과 호출 모두."""
-    return [(word, name) for name, word in FUNCTION.findall(code)]
 
 
 @functools.lru_cache(maxsize=1)
@@ -337,7 +326,7 @@ class NameTable:
 
         list_row += self.classify_banned(path, code)
         code = _collapse_blank_runs(code)   # 옛 이름은 위에서 원래 글로 본다 — 빈칸이 든 이름(`class X`)은 빈칸 수까지 맞춘다
-        for word, name in dict.fromkeys(_collect_words(code)):
+        for name, word in dict.fromkeys(FUNCTION.findall(code)):   # (이름, 함수 앞 단어) — 선언과 호출 모두
             if self.keeps(name):
                 continue
             if word in self.banned_verbs:

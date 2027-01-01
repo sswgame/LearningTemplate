@@ -15,7 +15,7 @@ import tempfile
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterable
 from urllib.parse import quote, unquote
 
 from common.command_output import Problem, Severity, output
@@ -485,6 +485,14 @@ def find_files_leaving_lfs(root: Path, list_move: list[tuple[str, str]]) -> list
     return [new_path for old_path, new_path in list_move if old_path in set_lfs and new_path not in set_lfs]
 
 
+def remove_empty_folders(root: Path, list_old: Iterable[str]) -> None:
+    """옮긴 파일 @p list_old(저장소 기준)이 비운 폴더를 지운다."""
+    for folder in sorted({(root / old).parent for old in list_old}, key=lambda path: -len(path.parts)):
+        while folder != root and folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+            folder = folder.parent
+
+
 def apply_file_moves(root: Path, list_move: list[tuple[str, str]], list_imported: tuple[ImportedFolder, ...]) -> None:
     """디스크에서 옮기고 색인에 한 번에 올린다(파일마다 `git mv` 를 띄우지 않는다). 임시 폴더를 거쳐 서로 자리를 바꾸는 표도 된다."""
     tracked = set(list_tracked_files(root))
@@ -514,11 +522,7 @@ def apply_file_moves(root: Path, list_move: list[tuple[str, str]], list_imported
             guid = make_extracted_source_guid(new_id) if follows_model and is_extracted_source(old_id, meta[0]) else meta[0]
             outputs = tuple((_follow_output_name(name, old_source, new_source), output_guid) for name, output_guid in meta[3])
             (root / new_path).write_bytes(make_meta_text(new_source, guid, meta[2], meta[1], outputs, meta[4]).encode("utf-8"))
-    for folder in sorted({Path(old_path).parent.as_posix() for old_path, _ in list_move}, key=len, reverse=True):
-        current = root / folder
-        while current.parent != root and current.is_dir() and not any(current.iterdir()):   # 비워진 옛 폴더를 남기지 않는다
-            current.rmdir()
-            current = current.parent
+    remove_empty_folders(root, [old_path for old_path, _ in list_move])
     list_path = [path for old_path, new_path in list_move if old_path in tracked for path in (old_path, new_path)]
     if not list_path:
         return

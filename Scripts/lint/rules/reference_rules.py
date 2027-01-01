@@ -90,7 +90,7 @@ SCRIPT_EXTENSIONS = (".py", ".cmake", ".sh", ".txt")
 CLASS_PATTERN = re.compile(r'^\s*class\s+(?:SW_\w+\s+)?(\w+Component)\b[^;{]*?:\s*(?:public|private|protected)\s+([\w:]+)', re.M)
 BASE_PATTERN = re.compile(r'^\s*(?:class|struct)\s+(?:SW_\w+\s+)?\w+\b[^;{(]*?:\s*(?:public|private|protected)\s+(?:\w+::)*(\w+Component)\b', re.M)
 ADD_COMPONENT_PATTERN = re.compile(r'addComponent<\s*(?:\w+::)*(\w+Component)\s*>')
-COMMAND_RUNNER_PATTERN =re.compile(r'static\s+DevCommandResult\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*\)')
+COMMAND_RUNNER_PATTERN = re.compile(r'static\s+DevCommandResult\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*\)')
 HUD_COMMAND_PREFIX = "hud"   # `hud` · `hud.print` · `hud.csv` · `hud.sort` — 뒤 낱말이 섹션 · 분류 이름이다
 WORD_PATTERN = re.compile(r'[A-Za-z_]\w*')
 LITERAL_PATTERN = re.compile(r'"([A-Za-z][\w.]*)(?:[ "])')
@@ -221,15 +221,9 @@ def _evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[
         else:
             list_lost.append((row[1], int(row[2]), row[3]))
 
-    def collect(key: str) -> set[str]:
-        return map_collect[key]
-
-    def define(key: str) -> dict[str, str]:
-        return map_define[key]
-
     list_problem: list[Problem] = []
-    dict_component = define("component")
-    set_component_reference = collect("componentReference")
+    dict_component = map_define["component"]
+    set_component_reference = map_collect["componentReference"]
     for name, path in sorted(dict_component.items()):
         if name in set_component_reference or table.allows("_components", name):
             continue
@@ -239,27 +233,27 @@ def _evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[
             continue
         list_problem.append(Problem(f"컴포넌트 {name} 를 콘텐츠도 코드도 쓰지 않는다 — 배치하거나 {table.hint('_components')}", path))
 
-    dict_watch = define("watch")
-    dict_command = define("command")
-    set_literal = collect("literal")
-    set_watch_reference = collect("scenarioWatch") | set_literal
-    set_command_reference = collect("commandWord") | set_literal
+    dict_watch = map_define["watch"]
+    dict_command = map_define["command"]
+    set_literal = map_collect["literal"]
+    set_watch_reference = map_collect["scenarioWatch"] | set_literal
+    set_command_reference = map_collect["commandWord"] | set_literal
     for name, path in sorted(dict_watch.items()):
         if name not in set_watch_reference and not table.allows("_watches", name):
             list_problem.append(Problem(f"감시 값 {name} 를 아무도 읽지 않는다 — 판정에 쓰거나 지우거나 {table.hint('_watches')}", path))
     for name, path in sorted(dict_command.items()):
         if name not in set_command_reference and not table.allows("_devCommands", name):
             list_problem.append(Problem(f"개발 명령 {name} 를 자동화가 부르지 않는다 — 시나리오로 잇거나 {table.hint('_devCommands')}", path))
-    set_step_reference = collect("stepUse")
-    for name, path in sorted(define("step").items()):
+    set_step_reference = map_collect["stepUse"]
+    for name, path in sorted(map_define["step"].items()):
         if name not in set_step_reference and not table.allows("_steps", name):
             list_problem.append(Problem(f"자동화 단계 {name} 를 쓰는 시나리오 · 테스트가 없다 — 쓰는 시나리오를 두거나 지우거나 {table.hint('_steps')}", path))
-    set_hud_reference = collect("hudWord")
-    for name, path in sorted(define("hud").items()):
+    set_hud_reference = map_collect["hudWord"]
+    for name, path in sorted(map_define["hud"].items()):
         if name not in set_hud_reference and not table.allows("_hudSections", name):
             list_problem.append(Problem(f"디버그 HUD 섹션 {name} 를 찍는 시나리오가 없다 — `hud.print {name}` 로 잇거나 {table.hint('_hudSections')}", path))
-    dict_log_reference = define("logReference")
-    set_log_id = collect("logID")
+    dict_log_reference = map_define["logReference"]
+    set_log_id = map_collect["logID"]
     for name, path in sorted(dict_log_reference.items()):
         if name not in set_log_id and not table.allows("_logIDs", name):
             list_problem.append(Problem(f"기대 로그 id {name} 를 내는 코드가 없다(바꿨거나 지웠다) — 지금 id 로 고치거나 기대를 지우거나 {table.hint('_logIDs')}", path))
@@ -476,15 +470,15 @@ class ShaderPart(RulePart):
     def selects(self, path: str) -> bool:
         return super().selects(path) and is_shader_source(path)
 
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
+        return [problem for list_found in found.values() for problem in list_found]
+
 
 class BranchChainPart(ShaderPart):
     key = "branchChains"
 
     def inspect(self, file: SourceFile) -> list[Problem]:
         return _find_problems_in_text(file.path, file.text)
-
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
-        return [problem for list_found in found.values() for problem in list_found]
 
     def self_check(self) -> None:
         bad = "float f( bool a, bool b )\n{\n    float x = 0;\n    if ( a && b )\n    {\n        x = 1;\n    }\n    else if ( a )\n        x = 2;\n    return x;\n}\n"
@@ -805,9 +799,6 @@ class NamePart(ShaderPart):
     def inspect(self, file: SourceFile) -> list[Problem]:
         return _find_name_problems(file.path, file.text)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
-        return [problem for list_problem in found.values() for problem in list_problem]
-
     def self_check(self) -> None:
         clean = ("#ifndef SW_COMMON_A_HLSLI\n#define SW_COMMON_A_HLSLI\nstruct InstanceData : Base\n{\n    float3 _position : POSITION;\n    float _arrWeight[4];\n    uint _slot SW_VALUE_INIT;\n"
                  "    static InstanceData load( uint slot );\n    float get()\n    {\n        float value = 1.0;\n        return value;\n    }\n    uint _count;\n};\n"
@@ -839,9 +830,6 @@ class BindingBranchPart(ShaderPart):
 
     def inspect(self, file: SourceFile) -> list[Problem]:
         return _find_binding_branch_problems(file.path, file.text)
-
-    def evaluate(self, scope: LintScope, found: Mapping[str, list[Problem]]) -> list[Problem]:
-        return [problem for list_problem in found.values() for problem in list_problem]
 
     def self_check(self) -> None:
         shader = "Content/engine/resource/shaders/lighting/lighting.hlsli"

@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator, Mapping
 
 from common.command_output import Problem, Severity, output
-from common.comment_text import CODE_FENCE
-from common.cpp_text import DIRECTIVE, SKIP_FOLDERS, find_function_spans, get_line_of, match_brace, match_paren
+from common.comment_text import CMAKE_SUFFIXES, CODE_FENCE
+from common.cpp_text import DIRECTIVE, SKIP_FOLDERS, find_anonymous_namespaces, find_function_spans, get_line_of, match_brace, match_paren
 from common.project_paths import CODE_ROOTS, SOURCE_ROOT
 from common.repo_index import LintScope, list_repo_files, read_text
 from common.run_process import ExitCode, flat_map_in_interpreters
@@ -76,11 +76,11 @@ def read_rule_lines(text: str) -> list[RuleLine]:
 # ------------------------------------------------------------------------------
 CPP_SUFFIXES = (".h", ".cpp")
 SHADER_FOLDER = "Content/engine/resource/shaders/"
-TEXT_SUFFIXES = (*CPP_SUFFIXES, ".hlsl", ".hlsli", ".py", ".cmake", "CMakeLists.txt")
+TEXT_SUFFIXES = (*CPP_SUFFIXES, ".hlsl", ".hlsli", ".py", *CMAKE_SUFFIXES)
 SHADER: dict[str, Any] = {"roots": ("Content/",), "suffixes": (".hlsl", ".hlsli", ".h"), "example_path": SHADER_FOLDER + "a.hlsl"}
 SHADER_HEADER: dict[str, Any] = {"roots": ("Content/",), "suffixes": (".hlsli", ".h"), "example_path": SHADER_FOLDER + "a.hlsli"}
 PYTHON: dict[str, Any] = {"roots": ("Scripts/",), "suffixes": (".py",), "skip": ("rules/convention_rules.py",), "example_path": "Scripts/common/a.py"}
-CMAKE: dict[str, Any] = {"roots": ("",), "suffixes": (".cmake", "CMakeLists.txt"), "example_path": "cmake/a.cmake"}
+CMAKE: dict[str, Any] = {"roots": ("",), "suffixes": CMAKE_SUFFIXES, "example_path": "cmake/a.cmake"}
 
 
 @dataclass(frozen=True)
@@ -131,7 +131,6 @@ def _match_without_comment(pattern: str, above: int) -> Callable[[SourceFile], I
     return find
 
 
-_ANONYMOUS = re.compile(r"\bnamespace\s*\{")
 _INTERNAL_TYPE = re.compile(r"\b(?:struct|class)\s+\w*Internal\b[^;{]*\{")
 _PARALLEL_CALL = re.compile(r"(?:\.|->|::)(parallelFor\w*)\s*\(")
 _SHADER_FUNCTION = re.compile(r"^(?!\s*return\b)[ \t]*(?:\w+[ \t]+)+(\w+)[ \t]*\(", re.M)
@@ -142,8 +141,7 @@ _SW_UNEXPECTED = re.compile(r"(?<![\w:])sw::unexpected\s*\(")
 
 def _list_anonymous_blocks(file: SourceFile) -> list[tuple[int, int]]:
     """비어 있지 않은 익명 네임스페이스의 (여는 `{`, 닫는 `}`)."""
-    list_block = [(match.end() - 1, match_brace(file.code, match.end() - 1)) for match in _ANONYMOUS.finditer(file.code)]
-    return [(start, end) for start, end in list_block if file.code[start + 1:end].strip()]
+    return [(start, end) for _, start, end in find_anonymous_namespaces(file.code) if file.code[start + 1:end].strip()]
 
 
 def _is_at_depth_zero(code: str, start: int, index: int) -> bool:

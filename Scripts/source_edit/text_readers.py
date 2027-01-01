@@ -17,7 +17,7 @@ import bisect
 import re
 from typing import Iterator, Mapping
 
-from common.cpp_text import CPP_COMMENT_PATTERN, CPP_LITERAL_PATTERN
+from common.cpp_text import CPP_COMMENT_PATTERN, CPP_LITERAL_PATTERN, blank_text
 from common.module_manifest import MANIFEST_SUFFIX
 from common.project_constants import ENGINE_CPP_TABLE_SUFFIXES
 from common.project_paths import SOURCE_ROOT
@@ -46,13 +46,18 @@ RUNTIME_PART = re.compile(r"""'[^']*'?|"[^"]*"|\S*(?:::|\d|_|<|>|\(\))\S*""")
 EXPECT_WORD_COUNT = 3   # 이어진 낱말 셋이 글자열에 있어야 한다. 둘은 옛 낱말 하나를 놓치고, 넷부터는 여러 글자열을 이어 만든 글이 걸린다
 
 
+def _read_values(element: Element, text: str) -> dict[str, str]:
+    """속성 이름 → 첫 값의 글."""
+    return {attribute.name: text[slice(*attribute.value_spans[0])] for attribute in element.attributes}
+
+
 def _find_rule_problems(map_text: Mapping[str, str]) -> Iterator[str]:
     map_root: dict[str, Element | None] = {}
     for path, text in sorted(map_text.items()):
         if not path.endswith(".locproject.xml") or (project := parse_data(path, text)) is None:
             continue
         for rule in (element for element in project.iterate() if element.tag == "rule"):
-            values = {attribute.name: text[slice(*attribute.value_spans[0])] for attribute in rule.attributes}
+            values = _read_values(rule, text)
             suffix, name = values.get("files", "").lower(), values.get("attribute", "")
             missing = {text[slice(*span)].strip() for item in rule.iterate() if item.tag == "item" for span in item.text_spans}
             for other, data in map_text.items():
@@ -72,13 +77,13 @@ def _find_argument_problems(map_text: Mapping[str, str]) -> Iterator[str]:
     for path, text in map_text.items():
         if path.endswith(".strings.xml") and (table := parse_data(path, text)) is not None:
             for entry in table.iterate():
-                values = {attribute.name: text[slice(*attribute.value_spans[0])] for attribute in entry.attributes}
+                values = _read_values(entry, text)
                 if "key" in values and "source" in values:
                     map_source[values["key"]] = values["source"]
     for path, text in sorted(map_text.items()):
         if not path.startswith(SOURCE_ROOT) or not path.endswith(ENGINE_CPP_TABLE_SUFFIXES) or "SW_LOC" not in text:
             continue
-        code = CPP_TOKEN.sub(lambda match: re.sub(r"[^\n]", " ", match.group()) if match.lastgroup == "comment" else match.group(), text)
+        code = CPP_TOKEN.sub(lambda match: blank_text(match.group()) if match.lastgroup == "comment" else match.group(), text)
         list_end = [match.start() for match in CPP_TOKEN.finditer(code) if match.lastgroup == "end"]
         for argument in TEXT_ARGUMENT.finditer(code):
             index = bisect.bisect_left(list_end, argument.start())

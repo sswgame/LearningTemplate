@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Callable, Mapping
 
 from common.command_output import Problem
-from common.cpp_text import NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code, strip_comments_and_strings
+from common.cpp_text import NAMESPACE_OPEN, find_anonymous_namespaces, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code, strip_comments_and_strings
 from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import ONLINE_KIT_ROOT
 from common.project_paths import CODE_ROOTS, SOURCE_ROOT, TEST_FRAMEWORK_ROOT, is_test_path, to_source_form
@@ -499,7 +499,7 @@ def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
 #    `SW_…API` 가 붙으면 짚는다. 가져오는 쪽은 inline 소멸자 · vtable 을 가져오기 심볼로 찾는데, 내보내는 DLL 의 어느 TU 도 그 헤더를 include 하지 않으면 심볼이 없다.
 #    합법 C++ 이고 Release 는 인라인으로 가려 Debug 링크에서야 진다(6dc328a348 — IServerService · IAutomationStepContext). 클래스 안 본문 · 본문 없는 선언 · static 멤버 ·
 #    선언을 모르는 매크로 줄(`REFLECT_BODY()` · `SW_SUBSYSTEM_SLOT`)이 있으면 매크로가 필요할 수 있어 보지 않는다. 예외는 없다.
-# 31. std 로 바꿔 끼우는 컨테이너에는 std 에 없는 공개 멤버 함수를 두지 않는다(`_find_std_member_problems`).
+# 31. std 로 바꿔 끼우는 컨테이너에는 std 에 없는 공개 멤버 함수를 두지 않는다(`cpp_types.find_std_member_problems`).
 # 32. 파일마다 `namespace sw` 블록 하나(`docs/agents/CppStyle.md` Helpers, 사용자 결정 2026-12-25): 같은 이름(전체 경로)의 블록이 둘이면 사이에 무엇이 있든 짚는다. `#if` 갈래는 블록
 #    안에 두고, include · 전역 매크로 · std 특수화는 블록 앞이나 뒤로 옮긴다. `namespace sw { namespace internal { … } }` 안쪽 블록도 센다(판정은 `common/cpp_text.py`).
 #    블록 뒤에 둔 생성 코드(`.gen.inl`)의 특수화를 써야 해 합칠 수 없는 곳만 예외 `_splitNamespace` 에 까닭과 함께 둔다. 다시 여는 것은 합법 C++ 이라 형식으로 못 막는다.
@@ -628,14 +628,7 @@ def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, l
 
 
 def _find_anonymous_namespace_problems(code: str) -> list[tuple[int, str]]:
-    problems: list[tuple[int, str]] = []
-    blocks = list(re.finditer(r"\bnamespace\s*\{", code))
-    for match in blocks:
-        open_index = code.index("{", match.start())
-        close = match_brace(code, open_index)
-        if code[open_index + 1:close].strip() == "":
-            problems.append((get_line_of(code, match.start()), "빈 익명 네임스페이스 — 지운다"))
-    return problems
+    return [(get_line_of(code, start), "빈 익명 네임스페이스 — 지운다") for start, open_index, close in find_anonymous_namespaces(code) if code[open_index + 1:close].strip() == ""]
 
 
 INTERNAL_TYPE = re.compile(r"(?<!\benum )\b(?:struct|class)\s+(?:SW_\w+\s+)?(\w*Internal)\b\s*(?:final\s*)?(?::(?!:)[^;{()]*)?\{")
@@ -1030,6 +1023,8 @@ class CppStyleRule(LintRule):
                 "    void reset( Foo& foo );\n    const utf8* toString( Mode mode );\n    bool isLit( Mode mode );\n} // namespace sw\n")
         assert [key for *_, key in find_free_function_problems(free, "Source/X/A.h")] == ["Source/X/A.h|reset", "Source/X/A.h|toString", "Source/X/A.h|isLit"], "every free function is flagged, an enum's own ones too"
         assert find_free_function_problems(free, "Source/X/A.cpp") == [], ".cpp free functions are not this rule's job"
+        exported = strip_code('extern "C"\n{\n    bool exportApi( Api* pOutApi );\n}\nvoid loose();\n')
+        assert [key for *_, key in find_free_function_problems(exported, "Source/X/A.h")] == ["Source/X/A.h|loose"], "an extern \"C\" block holds ABI entry points"
         long_conditions = ("void f()\n{\n    if ( a && b && c ) {}\n    while ( a || g( b && c ) ) {}\n    if constexpr ( a || b || c ) {}\n    if ( a ) {}\n    else if ( a && ( b || c ) ) {}\n}\n")
         assert [line for line, _ in _find_long_condition_problems(long_conditions)] == [3, 4, 5, 7], "three or more parts in if · while are flagged"
         short_conditions = ("void f()\n{\n    if ( a && b ) {}\n    if ( kMin <= value && value <= kMax ) {}\n    return a && b && c;\n"
@@ -1061,7 +1056,7 @@ class CppStyleRule(LintRule):
         assert _find_file_tag_problems("# @file Source/X/A.h", "Source/X/A.h") == []   # 끝이 맞는 경로
         assert _find_file_tag_problems("/**\n * @file Old.h\n */", "Source/X/A.h")[0][0] == 2   # 양성: 옮기기 전 이름
         assert _find_file_tag_problems("/**\n * @file BA.h\n */", "Source/X/A.h") != []   # 양성: 끝 글자만 같은 이름
-        helper =("struct CapState\n{\n    vector<int32> _listGroup;\n    int32 _count = 0;\n};\n"
+        helper = ("struct CapState\n{\n    vector<int32> _listGroup;\n    int32 _count = 0;\n};\n"
                   "struct FooInternal\n{\n    static void group( CapState& inoutState ) { inoutState._listGroup.push_back( 1 ); }\n"
                   "    static void count( CapState* pState ) { pState->_count += 1; }\n"
                   "    static int32 read( const CapState& state ) { return state._count; }\n};\n")

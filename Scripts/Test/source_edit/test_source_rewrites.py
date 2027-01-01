@@ -329,6 +329,11 @@ class NamingCensusTest(unittest.TestCase):
                                  ("parameter", "wait", "Pool", 8), ("local", "left", "Pool", 10), ("parameter", "other", "Pool", 12)})
         self.assertIn(("Pool", ["Base"]), list_type)
 
+    def test_extern_block_is_a_namespace_scope(self) -> None:
+        """`extern "C" {` 는 이름공간 범위다. `strip_code` 가 따옴표를 남겨(`extern " "`) 함수 본문으로 읽으면 안의 전역이 지역이 되고 함수가 빠진다."""
+        list_name, _ = collect_scoped_names('extern "C"\n{\n    int g_count;\n    void walk( int step );\n}\n')
+        self.assertEqual({(item.category, item.name) for item in list_name}, {("global", "g_count"), ("function", "walk"), ("parameter", "step")})
+
     def test_audit_classifies_names(self) -> None:
         def classify(category: str, name: str, cpp_type: str) -> tuple[str, bool, str] | None:
             found = classify_variable(ScopedName(category, name, "", "", cpp_type, 1))

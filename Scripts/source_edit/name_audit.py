@@ -265,8 +265,9 @@ def make_rows(list_finding: Iterable[Finding], map_declared: Mapping[str, Mappin
 
 def audit_names(root: Path, list_file: Sequence[str], list_path: Sequence[str], list_group: Sequence[str], predicate_words: Iterable[str]) -> list[tuple[bool, TableRow]]:
     """@p list_file 의 C++ 선언을 규칙과 견준 (위반인가, 표의 줄). 빈 @p list_path · @p list_group 은 거르지 않는다. 선언은 늘 모두 센다 — 좁혀 세면 다른 파일도 쓰는 이름이 저장소 전체 줄이 된다."""
-    verbs = read_verb_table((root / NAMING_DOCUMENT).read_text(encoding="utf-8"), predicate_words)
-    set_suffix = read_type_suffixes((root / NAMING_DOCUMENT).read_text(encoding="utf-8"))
+    document = (root / NAMING_DOCUMENT).read_text(encoding="utf-8")
+    verbs = read_verb_table(document, predicate_words)
+    set_suffix = read_type_suffixes(document)
     list_code = [path for path in list_file if is_our_cpp(path)]
     list_finding = _find_lint_findings(root, list_code)
     set_judged = {(finding.path, finding.name) for finding in list_finding}   # 린트가 이미 말한 이름은 꼴 판정을 겹쳐 내지 않는다

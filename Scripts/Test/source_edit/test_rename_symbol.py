@@ -82,7 +82,6 @@ class RenameRuleTest(unittest.TestCase):
         # 폴더 이름과 같은 형식 이름: 경로의 폴더 낱말은 두고 파일 낱말 · 코드만 바꾼다
         rewritten, _ = rename_symbol.rename_in_text(Path("a.cpp"), "a.cpp", '#include "A/FooPanel/FooPanel.h"\nFooPanel* p; x = a / FooPanel::k;\n', "FooPanel", "FooPanelView", True)
         assert rewritten == '#include "A/FooPanel/FooPanelView.h"\nFooPanelView* p; x = a / FooPanelView::k;\n', rewritten
-        assert rename_symbol.is_cmake_file(Path("cmake/A.cmake")) and rename_symbol.is_cmake_file(Path("Source/CMakeLists.txt")) and not rename_symbol.is_cmake_file(Path("Source/A.cpp"))
 
     def test_external_index_keeps_declarations_only(self) -> None:
         """바깥 헤더 색인은 선언 이름만 담는다. 매개변수 이름(pSrc · val · argIndex)까지 담으면 우리 이름의 개명이 거짓으로 거절된다."""
@@ -355,16 +354,16 @@ class RenameSymbolTest(unittest.TestCase):
     def test_occupied_move_target_changes_nothing(self) -> None:
         self.write("Source/Engine/NewWidgetPanel.h", "struct Unrelated {};\n")   # 옮길 자리에 다른 파일이 있다(새 이름은 코드에 없다)
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
+        before = self.read_tree()
         self.assertNotEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
-        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
+        after = self.read_tree()
         self.assertEqual(before, after, "계획에서 멈추면 내용 · 금지 이름 표 · 파일 위치 모두 그대로다")
 
     def test_failed_apply_rolls_back(self) -> None:
-        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
+        before = self.read_tree()
         with mock.patch.object(rename_symbol, "write_naming_table", side_effect=ValueError("깨진 표")):
             self.assertNotEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
-        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
+        after = self.read_tree()
         self.assertEqual(before, after, "적용 중 실패하면 옮긴 파일 · 바꾼 글을 되돌린다")
 
     def test_paths_scope_renames_only_under_the_prefix(self) -> None:
@@ -524,14 +523,13 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Content/shaders/note.hlsl", "// readOldWidget 을 C++ 가 부른다\nfloat4 main() : SV_Target { return 0; }\n")
         self.write("Content/shaders/shared.hlsli", '#include "shader_shared.h"\nSW_SHADER_SHARED_DEFINITION void readOldWidget();\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
+        before = self.read_tree()
         with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
             self.assertNotEqual(_run_rename(self.root, ["readOldWidget=readNewWidget"]), 0)
         self.assertIn("Content/shaders/probe.hlsli:2", stdout.getvalue())
         self.assertNotIn("note.hlsl", stdout.getvalue(), "셰이더 주석은 멈추지 않는다")
         self.assertNotIn("shared.hlsli", stdout.getvalue(), "공유 선언은 C++ 와 같은 이름이다")
-        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
-        self.assertEqual(before, after, "멈추면 아무 파일도 바꾸지 않는다")
+        self.assertEqual(before, self.read_tree(), "멈추면 아무 파일도 바꾸지 않는다")
         # 셰이더 코드를 치우면 주석 · 공유 선언은 C++ 와 함께 바뀐다
         self.write("Content/shaders/probe.hlsli", "// C++ readOldWidget 과 짝\nfloat4 readElement( uint index );\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
