@@ -224,6 +224,7 @@ namespace sw
         , _responseBytes{}
         , _mapConnection{}
         , _mapAccountToConnection{}
+        , _mapMethodWeight{}
         , _streamMetrics{}
         , _pServerBus{}
         , _listenerTransport{}
@@ -257,7 +258,10 @@ namespace sw
             return unexpected( Error{ Error::Type::InvalidArgument, "online service host needs transport _maxConnectionsPerRemote of at least 1 and a positive _handshakeTimeout (the online server config sets them)" } );
         if ( settings._pServerBusTransport != nullptr && settings._pServerBusReadLog == nullptr )
             return unexpected( Error{ Error::Type::InvalidArgument, "online service host needs _pServerBusReadLog with a server bus transport (the assembly owns the bus read metric)" } );
-        _settings          = settings;
+        _settings                    = settings;
+        const expected<void> weights = resolveRequestWeights();
+        if ( weights.has_value() == false )
+            return weights;
         _listenerTransport = make_unique<ListenerTransport>( pTransport, settings._pAdminTransport );
         // 빌린 전송의 누계는 내려도 남는다. 같은 전송으로 다시 띄웠을 때 지난 몫을 한 번 더 세지 않게, 받기 시작하기 전의 누계를 이미 센 것으로 둔다.
         _streamMetrics._reported = _listenerTransport->getStats();
@@ -300,6 +304,22 @@ namespace sw
         if ( settings._pMetricRegistry != nullptr )
             registerStreamMetrics( *settings._pMetricRegistry );
         _bInitialized = SW_TRUE;
+        return {};
+    }
+
+    expected<void> OnlineServiceHost::resolveRequestWeights()
+    {
+        const int32 accountLimit = _settings.getAccountRequestLimit()._limit;
+        _mapMethodWeight.clear();
+        for ( const auto& [name, weight] : _settings._mapRequestWeight )
+        {
+            const optional<uint16> methodID = OnlineProtocolRegistry::findMethodID( name );
+            if ( methodID.has_value() == false )
+                return unexpected( Error{ Error::Type::NotFound, "the request weight names an online method that does not exist (_mapRequestWeight)", name } );
+            if ( weight < 1 || weight > accountLimit )
+                return unexpected( Error{ Error::Type::InvalidArgument, "the request weight must be at least 1 and fit in the account request window (_mapRequestWeight, _requestBurstPerAccount)", name } );
+            _mapMethodWeight[*methodID] = weight;
+        }
         return {};
     }
 
@@ -700,15 +720,20 @@ namespace sw
         waiting._context._pBody = nullptr;
         waiting._body.assign( context._pBody, context._pBody + context._bodySize );
         if ( connection._accountID != kInvalidAccountID )
-            recordRequest( HostAccountWindowKey{ connection._accountID }.view(), _settings.getAccountRequestLimit(), std::move( waiting ) );
+        {
+            const auto weightIt = _mapMethodWeight.find( method ); // 비싼 메서드는 계정 창에서 여러 번으로 센다
+            recordRequest( HostAccountWindowKey{ connection._accountID }.view(), _settings.getAccountRequestLimit(), weightIt != _mapMethodWeight.end() ? weightIt->second : 1, std::move( waiting ) );
+        }
         else
-            recordRequest( HostRemoteWindowKey{ connection._remoteKey }.view(), _settings.getRemoteRequestLimit(), std::move( waiting ) );
+        {
+            recordRequest( HostRemoteWindowKey{ connection._remoteKey }.view(), _settings.getRemoteRequestLimit(), 1, std::move( waiting ) );
+        }
     }
 
-    void OnlineServiceHost::recordRequest( string_view key, const SharedWindowLimit& limit, WaitingRequest&& waiting )
+    void OnlineServiceHost::recordRequest( string_view key, const SharedWindowLimit& limit, int32 weight, WaitingRequest&& waiting )
     {
         _requestWindow.record( key, limit, [this, waiting = std::move( waiting )]( const SharedWindowDecision& windowReply )
-        { dispatchRequest( waiting, windowReply ); } );
+        { dispatchRequest( waiting, windowReply ); }, weight );
     }
 
     void OnlineServiceHost::dispatchRequest( const WaitingRequest& waiting, const SharedWindowDecision& windowReply )

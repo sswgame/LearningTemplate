@@ -30,6 +30,9 @@ namespace sw
         /** @brief 토픽 알림 표(`liveops_push`)의 TTL 입니다. 이벤트 창이 끝난 뒤 이 기간이 지나면 TTL 쓸기가 지웁니다. */
         PROPERTY( Required )
         ServiceTTLConfig _pushClaimTTL{};
+        /** @brief 끝난 이벤트 정의(`liveops_event`)의 TTL 입니다. 이벤트가 끝난 뒤 이 기간이 지나면 TTL 쓸기가 지웁니다. */
+        PROPERTY( Required )
+        ServiceTTLConfig _endedEventTTL{};
         /** @brief 계정마다 등록할 수 있는 기기 수입니다. 넘으면 가장 오래된 기기를 밀어냅니다. */
         PROPERTY( Required, Min = 1, Max = PushLimit::kMaxDevicePerAccount )
         int32 _pushMaxDevicePerAccount{ 0 };

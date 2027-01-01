@@ -541,4 +541,29 @@ SW_TEST_CASE( ChannelLogicTest, RecheckRunsInBatchesAndKeepsMovedAccounts )
     SW_EXPECT_EQUAL( size_t{ 2 }, listThird.size() );
 }
 
+/** @brief [ChannelLogicTest] 입장 요청 없이 앉힌 계정(닫은 채널에서 옮김 · 대기열에서 앉힘)은 다음 회차를 기다리지 않고 바로 제재 다시 읽기에 오른다 */
+SW_TEST_CASE( ChannelLogicTest, SeatsWithoutEntryRequestAreRecheckedAtOnce )
+{
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 1, kNow ) == sw::ChannelResult::Queued );
+    sw::vector<sw::ChannelLogic::Seat> listSeat;
+    logic.takeRecheckSeats( kNow, 8, listSeat );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listSeat.size() ); // 이번 회차는 끝났다. 다음 회차는 1 초 뒤다
+
+    logic.leave( 2 );
+    logic.update( kNow );
+    logic.takeRecheckSeats( kNow, 8, listSeat );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSeat.size() );
+    SW_EXPECT_EQUAL( uint64{ 3 }, listSeat[0]._accountID );
+    SW_EXPECT_EQUAL( 1u, listSeat[0]._number );
+
+    SW_EXPECT_TRUE( logic.enter( { 4 }, 2, kNow ) == sw::ChannelResult::Ok );
+    logic.setClosed( 1, true, kNow ); // 채널 2 에 한 자리뿐이라 한 명은 채널 밖이다
+    logic.takeRecheckSeats( kNow, 8, listSeat );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSeat.size() );
+    SW_EXPECT_EQUAL( 2u, listSeat[0]._number );
+}
+
 SW_TEST_FILE_END()

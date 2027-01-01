@@ -25,6 +25,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -186,6 +187,7 @@ namespace sw
             int32                _requestBurstPerRemote{ 0 };                                           ///< 필수(온라인 서버 설정) — 로그인 전(주소마다). 2 이상이다
             Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
             Duration             _requestRefillIntervalPerRemote{ Duration::fromMilliseconds( 500 ) };
+            map<string, int32>   _mapRequestWeight{}; ///< 계정 창이 여러 번으로 셀 메서드(`OnlineServerConfig::_mapRequestWeight`). 비면 모두 1 이다
             /**
              * @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다. 넘는 요청은 저장소에 맡기지 않고 `kBusy` 로 끝납니다(`OnlineProtocolService`). 필수 — 1 미만이면 `initialize` 가 거절한다.
              * @details 저장소 대기열(SQL 워커 큐)은 상한이 없어 로그인 폭주가 원장 · 우편 · 거래를 뒤에 세웠다(감사 O-3). 서비스마다 상한을 두면 대기열 길이가 서비스 수 × 상한으로 묶인다.
@@ -331,8 +333,10 @@ namespace sw
         void releaseSubscription( uint64 id );
 
         void handleHello( const NetRequestContext& context, ConnectionState& connection );
-        /** @brief 요청 하나를 창 @p key 로 세고, 판정이 오면 `dispatchRequest` 로 넘깁니다. */
-        void recordRequest( string_view key, const SharedWindowLimit& limit, WaitingRequest&& waiting );
+        /** @brief `Desc::_mapRequestWeight` 의 이름을 메서드 번호로 풀어 `_mapMethodWeight` 를 채웁니다. 없는 이름이나 계정 창에 맞지 않는 무게면 대상이 그 이름인 오류입니다. */
+        [[nodiscard]] expected<void> resolveRequestWeights();
+        /** @brief 요청 하나를 창 @p key 에서 @p weight 번으로 세고, 판정이 오면 `dispatchRequest` 로 넘깁니다. */
+        void recordRequest( string_view key, const SharedWindowLimit& limit, int32 weight, WaitingRequest&& waiting );
         /** @brief 셈의 판정으로 요청을 거절하거나 서비스에 넘깁니다. 그사이 연결이 닫혔으면 버립니다. 연결 상태(계정 · 리슨)는 지금 값을 본다. */
         void dispatchRequest( const WaitingRequest& waiting, const SharedWindowDecision& windowReply );
         /**
@@ -376,6 +380,7 @@ namespace sw
         vector<uint8>                                    _responseBytes;
         unordered_map<uint64, ConnectionState>           _mapConnection; ///< 연결(packed) → 상태
         unordered_map<AccountID, StreamConnectionHandle> _mapAccountToConnection;
+        unordered_map<uint16, int32>                     _mapMethodWeight;   ///< 메서드 번호 → 계정 창이 셀 수. 없는 메서드는 1 이다
         StreamMetrics                                    _streamMetrics;     ///< 서비스 스트림의 운영 지표(레지스트리가 없으면 비었다)
         unique_ptr<ServerBus>                            _pServerBus;        ///< `_settings._pServerBusTransport` 의 앞이다
         unique_ptr<ListenerTransport>                    _listenerTransport; ///< 빌린 전송(플레이어 · GM)을 묶은 것. 엔드포인트는 이것 하나를 본다

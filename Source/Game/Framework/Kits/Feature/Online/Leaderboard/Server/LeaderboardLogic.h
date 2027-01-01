@@ -231,10 +231,10 @@ namespace sw
         int32 getPendingCount() const { return _store.getOpenCount() + static_cast<int32>( _mapSettlement.size() ); }
 
     private:
-        /** @brief 저장소 일의 완료입니다. */
-        void applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, bool bApplied,
+        /** @brief 저장소 일의 완료입니다. @p finalScore 는 이 요청을 적용한 뒤의 값(재시도면 처음 적용한 때), @p currentScore 는 지금 저장된 값입니다. */
+        void applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, int64 currentScore, bool bApplied,
                               LeaderboardServiceResult result, uint64 requestTag, LeaderboardOperation operation, UnixMilliseconds now );
-        void applyStatCache( AccountID accountID, bool bReadOk, ServiceStoreCompletion completion, vector<LeaderboardStat> listStat );
+        void applyStatCache( AccountID accountID, uint64 readID, bool bReadOk, ServiceStoreCompletion completion, vector<LeaderboardStat> listStat );
         void applyRebuildRead( const string& rankKey, const vector<ScoreRow>& listScore, bool bReadOk );
         void applyAchievementUnlock( AccountID accountID, const UnlockedAchievement& achievement, bool bUnlocked );
         /** @brief 정산의 순위 읽기가 끝났습니다. 순위대로 정렬한 점수를 받아 첫 페이지를 맡깁니다. */
@@ -258,9 +258,9 @@ namespace sw
         struct AccountStats
         {
             unordered_map<string, int64> _mapValue{};
+            uint64                       _readID{ 0 }; ///< 떠 있는 읽기의 번호이다. 0 이면 없다. 떠났다 다시 들어온 계정이 앞선 접속의 읽기를 받지 않게 한다
             int32                        _retainCount{ 0 };
             uint8                        _bLoaded{ SW_FALSE };
-            uint8                        _bLoading{ SW_FALSE };
         };
 
         struct RankQuery
@@ -348,6 +348,7 @@ namespace sw
         Subscription                               _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         IDAllocator<uint64>                        _queryIDAllocator;
         IDAllocator<uint64>                        _settlementIDAllocator;
-        ServiceStoreTracker                        _store; ///< 저장소에 맡긴 일의 앞이다(`initialize` 가 잇는다)
+        IDAllocator<uint64>                        _statReadIDAllocator; ///< `AccountStats::_readID`
+        ServiceStoreTracker                        _store;               ///< 저장소에 맡긴 일의 앞이다(`initialize` 가 잇는다)
     };
 } // namespace sw

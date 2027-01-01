@@ -97,18 +97,19 @@ namespace sw
         }
 
         /**
-         * @brief 키 @p key 를 하나 세고 판정을 @p complete( const SharedWindowDecision& ) 로 넘깁니다. 센 값이 상한보다 크면 `OverLimit` 입니다.
+         * @brief 키 @p key 를 세고 판정을 @p complete( const SharedWindowDecision& ) 로 넘깁니다. 센 값이 상한보다 크면 `OverLimit` 입니다.
          * @details 창 길이는 키가 새로 생길 때만 TTL 로 걸린다. 0 이면 만료가 없어 창이 닫히지 않으므로 부르는 쪽의 설정 검사가 `isValid` 한 한도만 넘긴다.
+         * @param amount 이번에 셀 수(1 이상)입니다. 비싼 일은 무게만큼 센다. 왕복은 몇을 세든 하나다.
          */
         template <typename TComplete>
-        void record( string_view key, const SharedWindowLimit& limit, TComplete&& complete )
+        void record( string_view key, const SharedWindowLimit& limit, TComplete&& complete, int32 amount = 1 )
         {
             if ( _pRouter == nullptr )
             {
                 complete( SharedWindowDecision{} );
                 return;
             }
-            _pRouter->submit( CacheRequest::makeIncrement( key, 1, limit._window ), _replyOwner, [limit, complete = std::forward<TComplete>( complete )]( const CacheReply& reply ) mutable
+            _pRouter->submit( CacheRequest::makeIncrement( key, amount, limit._window ), _replyOwner, [limit, complete = std::forward<TComplete>( complete )]( const CacheReply& reply ) mutable
             {
                 SharedWindowDecision windowReply;
                 if ( reply._result == ServiceStoreResult::Ok )

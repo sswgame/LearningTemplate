@@ -106,6 +106,7 @@ namespace sw
         PartySnapshot            _party{};
         LobbySnapshot            _lobby{};
         uint64                   _requestTag{ 0 };
+        AccountID                _instigatorID{ kInvalidAccountID }; ///< 요청한 계정이다
         MatchmakingServiceResult _result{ MatchmakingResult::Ok };
         PartyLobbyOperation      _operation{ PartyLobbyOperation::PartyCreate };
         Duration                 _retryAfter{}; ///< `_result` 가 `kRateLimited` 일 때 창이 열릴 때까지 남은 시간이다

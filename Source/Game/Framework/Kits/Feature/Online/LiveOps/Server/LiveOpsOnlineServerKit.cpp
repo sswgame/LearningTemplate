@@ -106,7 +106,9 @@ namespace sw
                                                .and_then( [&]
                 { return exposeInterface<ILiveEventQuery>( context, entry, _eventQuery ); } )
                                                .and_then( [&]
-                { return addTTLRule( context, entry, PushNotificationDispatcher::makeTopicClaimTTLRule( kitConfig._pushClaimTTL.getExpireAfter() ), kitConfig._pushClaimTTL ); } );
+                { return addTTLRule( context, entry, PushNotificationDispatcher::makeTopicClaimTTLRule( kitConfig._pushClaimTTL.getExpireAfter() ), kitConfig._pushClaimTTL ); } )
+                                               .and_then( [&]
+                { return addTTLRule( context, entry, LiveOpsLogic::makeEventTTLRule( kitConfig._endedEventTTL.getExpireAfter() ), kitConfig._endedEventTTL ); } );
                 if ( assembled.has_value() == false )
                     shutdown(); // 초기화에 실패한 키트는 shutdown 을 받지 않는다 — 만든 제공자를 여기서 내린다
                 return assembled;

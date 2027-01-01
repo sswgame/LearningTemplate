@@ -12,10 +12,11 @@ namespace sw
     SW_DEFINE_REGISTRY( OnlineProtocolEntry::getEntries, OnlineProtocolEntry::EntryList, RegistrationOrder::ByOrderThenName )
 
     OnlineProtocolEntry::OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash,
-                                              source_location site )
+                                              FindMethodIDFunction pFindMethodID, source_location site )
         : _pName{ pName }
         , _pComputeMethodHash{ pComputeMethodHash }
         , _pComputeMessageHash{ pComputeMessageHash }
+        , _pFindMethodID{ pFindMethodID }
         , _methodRange{ methodRange }
         , _autoRegister{ this, &OnlineProtocolEntry::subscribeOrStop, site }
     {
@@ -57,5 +58,16 @@ namespace sw
             hasher.add( pEntry->_methodRange ).add( pEntry->_pComputeMethodHash() ).add( pEntry->_pComputeMessageHash() );
         }
         return hasher.finish();
+    }
+
+    optional<uint16> OnlineProtocolRegistry::findMethodID( string_view qualifiedName )
+    {
+        const size_t separator = qualifiedName.rfind( '.' );
+        if ( separator == string_view::npos )
+            return nullopt;
+        const OnlineProtocolEntry* const pEntry = NamedEntryRegistry<OnlineProtocolEntry>::find( qualifiedName.substr( 0, separator ) );
+        if ( pEntry == nullptr )
+            return nullopt;
+        return pEntry->_pFindMethodID( qualifiedName.substr( separator + 1 ) );
     }
 } // namespace sw

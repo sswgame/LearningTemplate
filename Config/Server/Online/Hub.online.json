@@ -11,6 +11,22 @@
     "_storeWorkerCount": 4,
     "_requestBurstPerRemote": 10,
     "_requestBurstPerAccount": 100,
+    "_mapRequestWeight": {
+        "Economy.GiftPurchase": 5,
+        "Leaderboard.GetAchievementProgress": 10,
+        "Leaderboard.GetScoresOf": 10,
+        "Mailbox.ClaimAll": 5,
+        "Matchmaking.LobbyCreate": 5,
+        "ServerDirectory.ModerateChannel": 10,
+        "Social.FriendPresence": 5,
+        "Social.GuildApply": 5,
+        "Social.GuildBrowse": 5,
+        "Social.GuildInvite": 5,
+        "Social.GuildInviteByName": 5,
+        "Social.RequestFriend": 5,
+        "Social.RequestFriendByName": 5,
+        "Trade.Invite": 5
+    },
     "_maxConnectionsPerRemote": 64,
     "_handshakeTimeout": 10,
     "_auditRetention": { "_expireAfterDays": 365, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
@@ -98,7 +114,10 @@
                     { "_number": 3, "_nameKey": "Hub.ChannelVeteran", "_capacity": 50, "_experiencePercent": 100, "_requiredStat": "arena_kills", "_requiredStatValue": 100 }
                 ]
             },
-            "_endedAnnouncementTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
+            "_endedAnnouncementTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 },
+            "_maxAssignSeat": 4,
+            "_assignLimit": 5,
+            "_assignSpan": 60000
         },
         "economy": {
             "_policy": { "_withdrawalSpan": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemSpan": 60000, "_maxPendingReceiptPerAccount": 4, "_maxPendingReceiptCount": 256 },
@@ -127,7 +146,8 @@
             "_pushFirstBackoff": 1000,
             "_eventReloadPeriod": 30000,
             "_eventStartGrace": 600000,
-            "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
+            "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 },
+            "_endedEventTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
         },
         "mailbox": {
             "_delivery": { "_campaignRefresh": 60000, "_notificationInterval": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 },

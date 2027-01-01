@@ -8,6 +8,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingService.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
@@ -55,7 +56,8 @@ namespace
     struct MatchmakingWireFixture
     {
         PartyLobbyLogic         _partyLobby{};
-        MatchQueueLogic         _queue{}; ///< 줄은 쓰지 않는다. 시작하지 않은 큐의 틱은 아무 일도 하지 않는다
+        MatchSanctionSource     _sanction{};
+        MatchQueueLogic         _queue{}; ///< `startQueue` 를 부른 테스트만 줄을 쓴다. 시작하지 않은 큐의 틱은 아무 일도 하지 않는다
         MatchmakingService      _service{};
         test::OnlineTestFixture _rig{ false };
         MatchmakingClient       _aliceClient{};
@@ -80,7 +82,29 @@ namespace
         ~MatchmakingWireFixture()
         {
             _service.shutdown();
+            _queue.shutdown();
+            _sanction.shutdown();
             _partyLobby.shutdown();
+        }
+
+        /** @brief 2 대 2 모드 "duel" 하나로 줄을 엽니다. */
+        void startQueue()
+        {
+            _sanction.linkStore( &_rig._server._store );
+            MatchQueueLogic::Dependencies dependencies;
+            dependencies._pRouter            = &_rig._server._host.getCacheRouter();
+            dependencies._pMatchSanction     = &_sanction;
+            dependencies._pPartyLobby        = &_partyLobby;
+            dependencies._cancelConfirmWait  = Duration::fromSeconds( 3 );
+            dependencies._seatReservationTTL = Duration::fromSeconds( 30 );
+            dependencies._policy             = test::MatchmakingTestPolicy::makeQueue();
+            MatchModeDef mode;
+            mode._modeID         = "duel";
+            mode._teamCount      = 2;
+            mode._teamSize       = 2;
+            mode._maxWait        = Duration::fromSeconds( 60 );
+            mode._matchTimeLimit = Duration::fromSeconds( 600 );
+            SW_EXPECT_TRUE( _queue.initialize( dependencies, vector<MatchModeDef>{ mode } ) );
         }
 
         void update() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
@@ -96,7 +120,7 @@ namespace
                 result   = reply;
                 bReplied = true;
             } } );
-            for ( int32 round = 0; round < 4 && bReplied == false; ++round )
+            for ( int32 round = 0; round < 8 && bReplied == false; ++round )
             {
                 update(); // 창 셈과 기록 바꾸기마다 캐시 왕복이 든다
             }
@@ -925,6 +949,39 @@ SW_TEST_CASE( MatchmakingServiceTest, InviteLimitCarriesTheRetryTime )
     expectRetryTime( policy, policy.getInviteReceivedLimit() );
     policy._inviteReceivedBurst = policy._inviteSentBurst * 4; // 보낸 창이 먼저 찬다
     expectRetryTime( policy, policy.getInviteSentLimit() );
+}
+
+/** @brief [MatchmakingServiceTest] 혼자 줄 선 계정이 파티 초대를 받아들이면 그 티켓이 빠진다. 받아들이지 못했으면(초대가 없다) 남는다 */
+SW_TEST_CASE( MatchmakingServiceTest, AcceptingAPartyInviteLeavesTheSoloQueue )
+{
+    MatchmakingWireFixture fixture{ test::MatchmakingTestPolicy::makePartyLobby() };
+    fixture.startQueue();
+    MatchmakingModeRequest join;
+    join._modeID = "duel";
+    join._region = "kr";
+    SW_REQUIRE_TRUE( fixture.call<MatchmakingQueueJoinMethod>( join ).isOk() );
+    SW_REQUIRE_EQUAL( 1, fixture._queue.getLocalTicketCount() );
+
+    fixture._partyLobby.createParty( kBob, 0 );
+    fixture.update();
+    fixture.update();
+    PartyFoundSink sink;
+    fixture._partyLobby.submitFindPartyOfAccount( kBob, 9, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyFoundSink::onFound, &sink ) );
+    fixture.update();
+    fixture.update();
+    SW_REQUIRE_TRUE( sink._result == MatchmakingResult::Ok );
+    MatchmakingIDRequest accept;
+    accept._id = sink._party._partyID;
+    SW_EXPECT_FALSE( fixture.call<MatchmakingPartyAcceptMethod>( accept ).isOk() );
+    SW_EXPECT_EQUAL( 1, fixture._queue.getLocalTicketCount() );
+
+    fixture._partyLobby.inviteToParty( kBob, kAlice, kNow, 0 );
+    for ( int32 round = 0; round < 4; ++round )
+    {
+        fixture.update(); // 한도 창 둘과 파티 기록 읽기가 끝나야 초대가 남는다
+    }
+    SW_REQUIRE_TRUE( fixture.call<MatchmakingPartyAcceptMethod>( accept ).isOk() );
+    SW_EXPECT_EQUAL( 0, fixture._queue.getLocalTicketCount() );
 }
 
 SW_TEST_FILE_END()

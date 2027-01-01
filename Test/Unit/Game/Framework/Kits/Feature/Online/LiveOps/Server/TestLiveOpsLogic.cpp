@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -236,6 +237,58 @@ SW_TEST_CASE( LiveOpsLogicTest, MissedChangeIsReadAfterTheConfiguredPeriod )
     SW_EXPECT_TRUE( fixture.active( "kr", kStart ).empty() );
     fixture.update( kStart + kReloadPeriod );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture.active( "kr", kStart ).size() );
+}
+
+/**
+ * @brief [LiveOpsLogicTest] 이벤트 수 상한: 표가 상한(256)에 닿으면 새 이벤트를 거절하고 있는 이벤트의 고치기는 받는다. 다른 서버가 하나 넘겨도 다시 읽기가 이어진다
+ * @details 변이: 쓰기가 수를 보지 않아 257 번째 이벤트가 저장되면 모든 서버의 다시 읽기가 실패해 그 뒤의 변경이 영영 보이지 않던 결함이다.
+ */
+SW_TEST_CASE( LiveOpsLogicTest, EventCountLimitRefusesNewEvents )
+{
+    LiveOpsFixture fixture;
+    const auto     makeNumbered = []( int32 index )
+    {
+        StringBuilder<constant::buffer::kMax32> eventID;
+        eventID.appendFormat( "event.%#", index );
+        return LiveOpsTestUtil::makeEvent( eventID.view() );
+    };
+    fixture.update( kStart );
+    for ( int32 index = 0; index < LiveOpsLimit::kMaxEventCount - 1; ++index )
+    {
+        SW_REQUIRE_TRUE( fixture.setEvent( makeNumbered( index ) ) == LiveOpsResult::Ok );
+    }
+    fixture.update( kStart );
+    // 다시 읽기 전에는 이 서버가 아는 수가 상한 아래라 둘 다 받는다(서버 둘이 함께 더한 것과 같다). 표는 257 줄이 된다
+    SW_REQUIRE_TRUE( fixture.setEvent( makeNumbered( 1000 ) ) == LiveOpsResult::Ok );
+    SW_REQUIRE_TRUE( fixture.setEvent( makeNumbered( 1001 ) ) == LiveOpsResult::Ok );
+    fixture.update( kStart );
+    SW_EXPECT_TRUE( fixture._service.isEventActive( "event.1001", kPlayer, "kr", 0, kStart ) );
+
+    SW_EXPECT_TRUE( fixture.setEvent( makeNumbered( 1002 ) ).hasError( OnlineError::kInvalidRequest ) );
+    LiveEventDef changed = makeNumbered( 0 );
+    changed._end         = kStart + Duration::fromMilliseconds( 1 );
+    SW_EXPECT_TRUE( fixture.setEvent( changed ) == LiveOpsResult::Ok );
+    fixture.update( kStart );
+    SW_EXPECT_FALSE( fixture._service.isEventActive( "event.0", kPlayer, "kr", 0, kStart + Duration::fromMilliseconds( 1 ) ) ); // 고친 값을 읽었다
+}
+
+/** @brief [LiveOpsLogicTest] TTL 규칙: 끝난 이벤트는 기간 뒤에 지우고, 끝나지 않은 이벤트는 남긴다(끝난 이벤트가 상한을 채우지 않는다) */
+SW_TEST_CASE( LiveOpsLogicTest, EndedEventsAreSwept )
+{
+    LiveOpsFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent( "ended" ) ) == LiveOpsResult::Ok );
+    LiveEventDef longEvent = LiveOpsTestUtil::makeEvent( "long" );
+    longEvent._end         = kEnd + Duration::fromSeconds( 3600 );
+    SW_REQUIRE_TRUE( fixture.setEvent( longEvent ) == LiveOpsResult::Ok );
+
+    ServiceTTLRule              rule = LiveOpsLogic::makeEventTTLRule( Duration::fromSeconds( 1 ) );
+    ServiceTTLRule::SweepReport report;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kEnd + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 2, fixture._database.countRecords( rule._table ) );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kEnd + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, fixture._database.countRecords( rule._table ) );
+    fixture.update( kEnd );
+    SW_EXPECT_TRUE( fixture._service.isEventActive( "long", kPlayer, "kr", 0, kEnd ) );
 }
 
 /** @brief [LiveOpsLogicTest] 바뀜 알림: 정의가 바뀌거나 창이 열리고 닫힐 때만 한 번 켜진다 — 다시 읽기만으로는 켜지지 않는다 */
