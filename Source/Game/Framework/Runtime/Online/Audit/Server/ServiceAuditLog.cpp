@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -92,7 +93,8 @@ namespace sw
             inoutTransaction.markMalformed(); // 트랜잭션 전체가 Invalid
             return;
         }
-        const EntryKey key{ entry._subject, entry._time, uniqueHigh, uniqueLow };
+        // 부르는 쪽의 고유 값(레코드 버전 등)은 제 동작 안에서만 겹치지 않는다 — 동작을 섞지 않으면 같은 대상이 같은 밀리초에 한 다른 동작과 키가 겹쳐 커밋이 상한까지 충돌한다.
+        const EntryKey key{ entry._subject, entry._time, uniqueHigh, uniqueLow ^ Hash::compute( entry._action, TextCase::Exact ) };
         const string   indexKey = ServiceTTLRule::makeTTLIndexKey( entry._time, key.view() );
         if ( ServiceTransaction::isValidKey( indexKey ) == false )
         {

@@ -57,7 +57,10 @@ namespace sw
         static ServiceTTLRule makeTTLRule( Duration expireAfter );
         /** @brief 상한, 키 규칙, 동작 코드 문자를 지키는지입니다. */
         static bool isValidEntry( const ServiceAuditEntry& entry );
-        /** @brief @p inoutTransaction 에 줄을 넣습니다("없어야 한다" 조건). 줄이 틀리면 트랜잭션이 Invalid 가 되게 넣는다(효과도 커밋되지 않는다). */
+        /**
+         * @brief @p inoutTransaction 에 줄을 넣습니다("없어야 한다" 조건). 줄이 틀리면 트랜잭션이 Invalid 가 되게 넣는다(효과도 커밋되지 않는다).
+         * @param uniqueHigh,uniqueLow 같은 대상 · 시각 · 동작의 줄을 가르는 값입니다. 다시 하는 커밋은 같은 값을 준다(줄이 겹치지 않는다). 키의 아래 칸에는 동작이 섞여 들어간다.
+         */
         static void stageEntry( ServiceTransaction& inoutTransaction, const ServiceAuditEntry& entry, uint64 uniqueHigh, uint64 uniqueLow );
         /**
          * @brief 권한이 없어 거절한 운영 요청을 감사 줄 하나로 따로 커밋합니다(효과는 없다). 동작 코드는 `<요청 동작>.denied` 이다.
