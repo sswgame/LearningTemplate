@@ -277,10 +277,11 @@ namespace
         }
 
         /** @brief 시작한 장비 하나를 세웁니다. */
-        CharacterEquipmentComponent& makeEquipment( const utf8* pName, uint32 enhanceSeed = 1 )
+        CharacterEquipmentComponent& makeEquipment( const utf8* pName, uint32 enhanceSeed = 1, int32 bagSlotCount = 16 )
         {
             CharacterEquipmentComponent* const pEquipment = _pManager->createGameObject( hashed_string( pName ) )->addComponent<CharacterEquipmentComponent>();
             test::ReflectedFieldRead::write<uint32>( *pEquipment, "_enhanceSeed", enhanceSeed );
+            test::ReflectedFieldRead::write<int32>( *pEquipment, "_bagSlotCount", bagSlotCount );
             _pManager->update( GameSeconds{ 1.0f / 60.0f } );
             SW_EXPECT_TRUE( pEquipment->isStarted() );
             return *pEquipment;
@@ -778,6 +779,29 @@ SW_TEST_CASE( HubNetSessionTest, BagStateAndResultsReachOnlyTheOwner )
     // 링크가 내려가면 가방은 다시 이 프로세스의 것이다.
     fixture._arrClient[0].shutdown();
     SW_EXPECT_FALSE( ownBag.isRemote() );
+}
+
+/** @brief [HubNetSessionTest] 결함: 가방 상태가 32 KB 를 넘으면 저장도 전송도 하지 않아, 칸이 많은 가방의 주인은 옛 가방을 봤다 */
+SW_TEST_CASE( HubNetSessionTest, BagPastTheOldByteCapReachesTheOwner )
+{
+    constexpr int32    kSlotCount = 2000;
+    HubLinkTestFixture fixture( 1 );
+    HubBagTestWorld    world;
+    SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
+    CharacterEquipmentComponent& ownBag = world.makeEquipment( "OwnBag", 1, kSlotCount );
+    fixture._arrClient[0].bindBag( ownBag );
+    fixture.run( fixture._server, 0.5f );
+    const uint32                 avatarID  = fixture._arrClient[0].getPlayerController()._avatarID;
+    CharacterEquipmentComponent& serverBag = world.makeEquipment( "ServerPawn", 1, kSlotCount );
+    serverBag.holdRemoteTarget( fixture._server.registerEquipment( avatarID, fixture.getConnectionID( 0 ), serverBag ) );
+    SW_REQUIRE_TRUE( serverBag.receiveItem( kPotion, kSlotCount * 10 ) == ItemGrantResult::Granted ); // 겹침 10 이라 칸이 모두 찬다
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( serverBag.writeOwnerState( bytes ) );
+    SW_REQUIRE_TRUE( bytes.size() > size_t{ 32 * 1024 } );
+    fixture.run( fixture._server, 3.0f );
+    SW_EXPECT_EQUAL( kSlotCount * 10, ownBag.countItem( kPotion ) );
+    SW_EXPECT_TRUE( HubServerLinkTestAccess::getWorld( fixture._server ).findAvatar( avatarID )->_profile._bag.size() > size_t{ 32 * 1024 } );
+    SW_EXPECT_EQUAL( 1, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
 }
 
 /** @brief [HubNetSessionTest] 접속이 끝날 때 가방을 저장하고, 같은 계정이 다시 들면 새 폰의 가방으로 돌아온다. 마지막 틱 뒤에 얻은 것도 남는다 */

@@ -51,11 +51,6 @@ namespace sw
         {
             if ( def._recruit.has_value() == false )
                 continue;
-            if ( _listRule.size() >= kMaxMember )
-            {
-                SW_LOG_ERROR_ID( "Party.TooManyRecruits", "'%#': 카탈로그 '%#' 의 영입 대상이 상한 %# 을 넘는다 - '%#' 부터 영입할 수 없다", getOwnerName().c_str(), _catalog.path().c_str(), kMaxMember, def._id.c_str() );
-                break;
-            }
             CompiledRule& rule  = _listRule.emplace_back();
             rule._id            = def._id;
             const bool bRecruit = ConditionExpr::compile( def._recruit->_recruitWhen, def._id.view(), rule._recruitCondition, names );

@@ -286,14 +286,14 @@ SW_TEST_CASE( ShooterFloorStepTest, BodiesStepOnAcrossAndOff )
     const float3                   halfSize{ 1.0f, 0.25f, 1.0f };
     const vector<ShooterFloorStep> listFloor{ makeFloorStep( float3{ 0.0f, 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 2.0f }, halfSize ), makeFloorStep( float3{ 0.0f, 0.0f, 4.0f }, float3{ 0.0f, 0.0f, 4.0f }, halfSize ) };
     FloorWalker                    walker;
-    uint8                          highestNumber = 0;
+    uint16                         highestNumber = 0;
     bool                           bFirst        = false;
     for ( int32 step = 0; step < 20; ++step )
     {
         walker.step( listFloor, float3{ 0.0f, 0.0f, 1.0f } ); // 초당 5.5 m — 걸음마다 0.18 m
-        const uint8 number = ShooterFloorStep::findNumber( listFloor, walker._state._position );
-        bFirst             = bFirst || number == 1;
-        highestNumber      = MathUtil::max( highestNumber, number );
+        const uint16 number = ShooterFloorStep::findNumber( listFloor, walker._state._position );
+        bFirst              = bFirst || number == 1;
+        highestNumber       = MathUtil::max( highestNumber, number );
     }
     SW_EXPECT_TRUE( bFirst );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( highestNumber ) );

@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
@@ -357,11 +358,12 @@ namespace sw
     struct GuildActivityInfo
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = GuildLimit::kMaxQuest )
+        // 수는 서버 설정(`GuildActivitySettings`)이 정한다
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<GuildQuestView> _listQuest{};
-        PROPERTY( MaxCount = GuildLimit::kMaxBuff )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<GuildBuffView> _listBuff{};
-        PROPERTY( MaxCount = GuildLimit::kMaxBase )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<GuildBaseView> _listBase{};
         PROPERTY()
         uint64 _guildID{ 0 };
@@ -416,17 +418,13 @@ namespace sw
 
     struct GuildLimit
     {
-        static constexpr int32 kMaxIDSize           = 32; ///< 퀘스트 · 버프 · 거점 id
-        static constexpr int32 kMaxQuest            = 16;
-        static constexpr int32 kMaxBuff             = 16;
-        static constexpr int32 kMaxBase             = 8;
+        static constexpr int32 kMaxIDSize           = 32;                               ///< 퀘스트 · 버프 · 거점 id
         static constexpr int32 kMaxBrowse           = 20;                               ///< 목록 한 번에 싣는 공개 길드 · 초대 수
         static constexpr int32 kMaxStoragePage      = 128;                              ///< 창고 목록 한 쪽의 품목 수 상한이다. 요청의 쪽 크기가 더 크면 서버가 이 값으로 자른다
         static constexpr int32 kMaxMember           = 100;                              ///< 와이어 상한(`GuildInfo::_listMember`)이다. 정원은 서버 설정 `GuildSettings::_maxMember` 가 이 안에서 정한다
         static constexpr int32 kMaxNameSize         = 24;                               ///< UTF-8 바이트 수이다
         static constexpr int32 kMaxAnnouncementSize = 256;                              ///< UTF-8 바이트 수이다
         static constexpr int32 kMaxApplication      = 50;                               ///< 와이어 상한(`ListApplications` 응답)이다. 살아 있는 신청 수는 서버 설정 `GuildSettings::_maxApplication` 이 이 안에서 정한다
-        static constexpr int32 kMaxLevelCount       = 100;                              ///< 레벨 테이블의 길이 상한이다
         static constexpr int32 kMaxDepositorAsset   = LedgerConstant::kMaxPostingCount; ///< 맡긴 사람 한 명의 몫에 드는 이전 불가 자산 종류 수이다. 떠날 때 돌려주는 이동 하나(다리 상한)에 담긴다
         static constexpr int32 kMaxStorageGrant     = 32;                               ///< 맡긴 사람 한 명의 꺼내기 허용(받는 계정 · 자산 쌍)을 한 번에 읽는 수의 위 끝이다. 줄 수 있는 수는 서버 설정 `GuildSettings::_maxStorageGrant` 가 이 안에서 정한다
     };

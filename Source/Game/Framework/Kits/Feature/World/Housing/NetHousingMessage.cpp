@@ -8,6 +8,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Network/Session/NetStateDelta.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
@@ -430,10 +431,11 @@ namespace sw
             ++_stats._sendFailedCount;
             return;
         }
-        if ( static_cast<int64>( bytes.size() ) > NetHousingMessage::kMaxSnapshotBytes )
+        const int32 maxStateBytes = NetStateDelta::getMaxSplitStateBytes();
+        if ( bytes.size() > static_cast<size_t>( maxStateBytes ) )
         {
             SW_LOG_ERROR_ID( "HousingReplication.PlotStateTooLarge", "Housing server: the state of plot '%#' is %# bytes, over the limit %# - it is not sent",
-                             plot._pLayout->getSettings()._plotID.c_str(), bytes.size(), NetHousingMessage::kMaxSnapshotBytes );
+                             plot._pLayout->getSettings()._plotID.c_str(), bytes.size(), maxStateBytes );
             ++_stats._sendFailedCount;
             return;
         }
@@ -658,7 +660,7 @@ namespace sw
         const vector<uint8>&   chunk     = body._chunk;
         const int32            chunkSize = static_cast<int32>( chunk.size() );
         // 열거자 · 음수 · 조각 길이는 본문 읽기가 봤다. 전체 크기 상한과 조각이 전체 안인지는 값 사이의 관계라 여기서 본다.
-        const bool bShape = totalSize <= NetHousingMessage::kMaxSnapshotBytes && chunkSize > 0 && static_cast<int64>( offset ) + chunkSize <= totalSize;
+        const bool bShape = totalSize <= NetStateDelta::getMaxSplitStateBytes() && chunkSize > 0 && static_cast<int64>( offset ) + chunkSize <= totalSize;
         if ( bShape == false )
             return NetHandleResult::Malformed;
         Assembly* pAssembly = VectorUtil::findIf( _listAssembly, [plotHash]( const Assembly& assembly )

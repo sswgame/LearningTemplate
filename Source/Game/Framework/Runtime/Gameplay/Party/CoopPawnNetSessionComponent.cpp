@@ -93,7 +93,7 @@ namespace sw
         capturePickups( manager );
         for ( const SeatRecord& record : client.takeRecords() )
         {
-            // 앞 번호(0)는 뺄셈이 감겨 상한 밖이 된다
+            // 앞 번호(0)는 뺄셈이 감겨 큰 수가 된다. 칸은 서버가 차례로 늘리고 레코드도 그 차례로 오므로, 바로 다음 칸보다 뒤의 번호는 깨진 것이다
             const uint32 slot  = record._key - CoopDroppedPickupNetState::kFirstRecordKey;
             bool         bRead = false;
             if ( record._key == CoopPickupNetState::kRecordKey )
@@ -103,7 +103,7 @@ namespace sw
                 if ( bRead )
                     applyPickups( manager, pickups );
             }
-            else if ( slot < CoopDroppedPickupNetState::kMaxDropped )
+            else if ( slot <= _listDropped.size() )
             {
                 CoopDroppedPickupNetState dropped;
                 bRead = StateIO::readBytes( record._bytes.data(), record._bytes.size(), dropped );
@@ -197,8 +197,6 @@ namespace sw
             pickup._objectID = object.getObjectID();
             _listPickup.push_back( pickup );
         }
-        if ( _listPickup.size() > CoopPickupNetState::kMaxPickups )
-            SW_LOG_ERROR_ID( "Coop.TooManyPickups", "씬 픽업 %# 개가 상한 %# 를 넘어 픽업 소멸을 복제하지 않습니다", _listPickup.size(), CoopPickupNetState::kMaxPickups );
     }
 
     GameObject* CoopPawnNetSessionComponent::findPickup( GameObjectManager& manager, const ScenePickup& pickup )
@@ -210,9 +208,6 @@ namespace sw
 
     void CoopPawnNetSessionComponent::publishPickups( GameObjectManager& manager, SeatSessionServer& server ) const
     {
-        // 상한을 넘으면 잘라 보내지 않는다 — 빠진 픽업을 클라이언트가 감춘다
-        if ( _listPickup.size() > CoopPickupNetState::kMaxPickups )
-            return;
         CoopPickupNetState state;
         for ( const ScenePickup& pickup : _listPickup )
         {
@@ -280,13 +275,6 @@ namespace sw
             while ( slot < _listDropped.size() && _listDropped[slot]._serverObjectID != 0 )
             {
                 ++slot;
-            }
-            if ( slot == CoopDroppedPickupNetState::kMaxDropped )
-            {
-                if ( _bDroppedOverflowReported == SW_FALSE )
-                    SW_LOG_ERROR_ID( "Coop.TooManyDroppedPickups", "떨군 픽업이 상한 %# 개를 넘어, 칸이 빌 때까지 넘은 것을 클라이언트에 보이지 않습니다", CoopDroppedPickupNetState::kMaxDropped );
-                _bDroppedOverflowReported = SW_TRUE;
-                return;
             }
             if ( slot == _listDropped.size() )
                 _listDropped.emplace_back();

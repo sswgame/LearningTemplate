@@ -1,6 +1,6 @@
 /**
  * @file HideSeekNetState.h
- * @brief 숨바꼭질 서버가 클라이언트에 보내는 판 상태와 붓칠 레코드입니다. 받은 값은 읽을 때 개수와 범위를 검사합니다.
+ * @brief 숨바꼭질 서버가 클라이언트에 보내는 판 상태와 붓칠 레코드입니다. 받은 값은 읽을 때 범위를 검사합니다(개수는 남은 바이트가 막는다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -11,13 +11,12 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/PaintColorComponent.h"
-#include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekState.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekUserMap.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw
 {
-    /** @brief 판 하나의 스냅샷입니다. 참가자는 자리 차례이고, 놓은 소품은 여기 싣지 않고 `HideSeekUserMap` 레코드로 보냅니다(상태 상한). */
+    /** @brief 판 하나의 스냅샷입니다. 참가자는 자리 차례이고, 놓은 소품은 여기 싣지 않고 `HideSeekUserMap` 레코드로 보냅니다(바뀔 때만 간다). */
     struct HideSeekNetState
     {
         /** @brief 참가자 · 복제 하나의 자리와 모습입니다. */
@@ -56,8 +55,6 @@ namespace sw
         };
 
         static constexpr StateFormatDesc kFormat{ "HSNT" };
-        static constexpr uint32          kMaxPlayers    = 16;
-        static constexpr uint32          kMaxCloneTotal = kMaxPlayers * static_cast<uint32>( HideSeekState::kMaxClonePerPlayer );
 
         vector<Body> _listPlayer{};
         vector<Body> _listClone{};
@@ -81,7 +78,6 @@ namespace sw
             io.value( _wrongPickCount );
             io.value( _serverTick );
             io.value( _inputAck );
-            io.validate( _listPlayer.size() <= kMaxPlayers && _listClone.size() <= kMaxCloneTotal );
             io.end();
         }
     };

@@ -337,7 +337,7 @@ namespace sw
         optional<Inventory> _bag; ///< 시작에서 카탈로그와 함께 만든다. 비어 있으면 한 번도 시작하지 않은 것이다
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
-        PROPERTY( Category = "Equipment", DisplayName = "Bag Slots", Min = 1, Max = 256, Tooltip = "Item instances the character carries besides what it wears" )
+        PROPERTY( Category = "Equipment", DisplayName = "Bag Slots", Min = 1, Tooltip = "Item instances the character carries besides what it wears" )
         int32 _bagSlotCount{ 16 };
         PROPERTY( Category = "Equipment", DisplayName = "Bag Max Weight", Min = 0.0, Tooltip = "Most weight the bag carries (0: no limit)" )
         float32 _bagMaxWeight{ 0.0f };

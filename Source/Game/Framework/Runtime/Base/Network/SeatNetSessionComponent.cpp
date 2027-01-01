@@ -3,7 +3,6 @@
 #include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/Clock.h"
 
@@ -84,8 +83,7 @@ namespace sw
                 continue;
             vector<uint8> bytes;
             writeSeatState( manager, seat, bytes );
-            if ( _server.sendState( seat, bytes ) == false )
-                SW_LOG_ERROR_ID( "SeatSession.StateTooLarge", "자리 %# 의 상태 %# 바이트가 상한을 넘어 보내지 못했습니다", seat, bytes.size() );
+            _server.sendState( seat, bytes );
         }
     }
 

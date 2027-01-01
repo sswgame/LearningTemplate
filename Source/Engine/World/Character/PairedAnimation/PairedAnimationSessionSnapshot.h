@@ -11,6 +11,7 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Base/FormatDesc.h"
 
@@ -54,7 +55,6 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr StateFormatDesc kFormat{ "SWPN" };
-        static constexpr int32           kMaxRoleCount = 64; ///< 역할 수 상한(`_listRole` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
 
         PROPERTY( Replicated )
         uint32 _sessionID{ 0 };
@@ -62,12 +62,12 @@ namespace sw
         float32 _anchorTime{ 0.0f }; ///< 범위는 NaN · 무한대를 거절하는 경계다
         PROPERTY( Replicated )
         uint32 _nextNotifyIndex{ 0 }; ///< 에셋의 알림 목록(시각 순서)에서 아직 내지 않은 첫 알림입니다.
-        PROPERTY( Replicated, MaxCount = PairedAnimationSessionSnapshot::kMaxRoleCount )
+        PROPERTY( Replicated, MaxCount = ReadLimits::kMaxContentCount )
         vector<PairedAnimationRoleSnapshot> _listRole{};
 
         /**
          * @brief 바이트로 씁니다. 머리(`kFormat`) 뒤에 칸 선언(`Replicated`)이 곧 바이트다(`ReplicatedLayout`). 읽는 쪽은 `readBytes` 입니다.
-         * @return 시각이 유한하지 않거나 역할 수가 `kMaxRoleCount` 를 넘으면 false 이고 @p outBytes 는 비웁니다.
+         * @return 시각이 유한하지 않으면 false 이고 @p outBytes 는 비웁니다.
          */
         [[nodiscard]] bool writeBytes( vector<uint8>& outBytes ) const;
         /**

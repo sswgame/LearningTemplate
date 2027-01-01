@@ -22,6 +22,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -1299,6 +1300,17 @@ SW_TEST_CASE( LeaderboardLogicTest, ProgressReadsStatsPastOnePage )
     const LeaderboardCompletion progress = fixture.take( 77 );
     SW_REQUIRE_EQUAL( size_t( 1 ), progress._listProgress.size() );
     SW_EXPECT_EQUAL( int64( 42 ), progress._listProgress[0]._progress );
+}
+
+/** @brief [LeaderboardLogicTest] 결함: 등록한 업적이 1024 개를 넘으면 진행률 응답을 쓰지 못했다. 업적 전부가 응답 본문을 왕복한다 */
+SW_TEST_CASE( LeaderboardLogicTest, ProgressPastTheOldCapRoundTrips )
+{
+    LeaderboardProgressReply reply;
+    for ( int32 index = 0; index < 1500; ++index )
+    {
+        reply._listProgress.emplace_back()._progress = index;
+    }
+    test::NetBodyTestUtil::expectPayloadRoundTrips( reply );
 }
 
 /**

@@ -99,7 +99,7 @@ namespace sw
         /** @brief 전송과 무관한 요청 하나입니다. 메서드에 맞는 필드만 채웁니다. */
         struct Call
         {
-
+            EconomyWalletRequest    _wallet{};
             EconomyPurchaseRequest  _purchase{};
             EconomyRedeemRequest    _redeem{};
             EconomyWithdrawRequest  _withdraw{};
@@ -149,6 +149,7 @@ namespace sw
                 _listBalance     = reply._listBalance;
                 _monthPaid       = reply._monthPaid;
                 _listPurchaseUse = reply._listPurchaseUse;
+                _nextCursor      = reply._nextAssetID.getText();
             }
             void assign( const EconomyMarketReply& reply )
             {
@@ -230,7 +231,7 @@ namespace sw
         void submitCall( const Call& call, const ReplyDelegate& onReply );
 
         // 프로토콜 표의 메서드 - 저장소 작업을 맡기고 완료에서 응답한다. 로그인 · 본문 · 멱등 키는 기반이 먼저 걸렀다.
-        void handleCall( OnlineServerCall<EconomyGetWalletMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<EconomyGetWalletMethod> call, const OnlineCallContext& context, const EconomyWalletRequest& request );
         void handleCall( OnlineServerCall<EconomyGetHistoryMethod> call, const OnlineCallContext& context, const EconomyHistoryRequest& request );
         void handleCall( OnlineServerCall<EconomyPurchaseMethod> call, const OnlineCallContext& context, const EconomyPurchaseRequest& request );
         void handleCall( OnlineServerCall<EconomyRedeemReceiptMethod> call, const OnlineCallContext& context, const EconomyRedeemRequest& request );

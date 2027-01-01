@@ -1,7 +1,7 @@
 /**
  * @file SeaVoyageSnapshot.h
  * @brief 항해 한 판의 호스트 권위 상태입니다 — 두 배의 자세 · 칸 피해 · 침수 · 선원, 갑판 위의 사람, 포탄, 잠수, 골드 · 강화.
- * @details 바이트는 스키마 결합형(B, `LayoutSerializer`)이고 범위 밖 정수 · 상한을 넘는 목록은 쓰기 · 읽기가 실패합니다. 갑판 위의 사람은 배 로컬 좌표라
+ * @details 바이트는 스키마 결합형(B, `LayoutSerializer`)이고 범위 밖 정수는 쓰기 · 읽기가 실패합니다. 갑판 위의 사람은 배 로컬 좌표라
  *          배가 달려도 값이 거의 바뀌지 않습니다(언리얼 `MovementBase` 상대 좌표 복제). 판의 디렉터(`SeaVoyageGameModeComponent`)가 `MatchNetSession` 으로 싣습니다.
  *          필드 순서가 와이어 형식입니다. 거꾸로 클라이언트 선원의 조작은 `SeaCrewInput` 이 싣습니다.
  */
@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Game/Framework/Runtime/Base/Network/NetStickAxis.h"
 
@@ -56,7 +57,6 @@ namespace sw
     {
         REFLECT_BODY();
         static constexpr uint32 kMaxSections = 6; ///< `SeaShip::kSectionCount` 와 같다(.cpp 가 컴파일 때 견준다)
-        static constexpr uint32 kMaxCrew     = 64;
         PROPERTY( Step = 0.01, Min = -100000, Max = 100000 )
         float32 _x{ 0.0f };
         PROPERTY( Step = 0.01, Min = -100000, Max = 100000 )
@@ -69,7 +69,7 @@ namespace sw
         float32 _speed{ 0.0f };
         PROPERTY( MaxCount = kMaxSections )
         vector<SeaSectionSnapshot> _listSection{};
-        PROPERTY( MaxCount = kMaxCrew )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<SeaFighterSnapshot> _listCrew{};
     };
 
@@ -97,8 +97,6 @@ namespace sw
     struct SW_KIT_API SeaVoyageSnapshot
     {
         REFLECT_BODY();
-        static constexpr uint32 kMaxBalls = 64;
-
         PROPERTY()
         uint32 _tick{ 0 }; ///< 보낸 차례
         PROPERTY()
@@ -107,9 +105,9 @@ namespace sw
         SeaShipSnapshot _player{};
         PROPERTY()
         SeaShipSnapshot _enemy{};
-        PROPERTY( MaxCount = SeaShipSnapshot::kMaxCrew )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<SeaFighterSnapshot> _listBoarder{};
-        PROPERTY( MaxCount = kMaxBalls )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<SeaBallSnapshot> _listBall{};
         PROPERTY()
         SeaFighterSnapshot _fighter{}; ///< 플레이어
@@ -117,9 +115,9 @@ namespace sw
         float32 _breath{ 1.0f };
         PROPERTY( Step = 0.01, Min = 0, Max = 1000 )
         float32 _diveDepth{ 0.0f };
-        PROPERTY( Min = 0, Max = 1000000000 )
+        PROPERTY( Min = 0 )
         int32 _gold{ 0 };
-        PROPERTY( Min = 0, Max = 255 )
+        PROPERTY( Min = 0 )
         int32 _upgradeCount{ 0 };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bBoarding{ SW_FALSE };

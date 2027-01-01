@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    /** @brief 사용자 맵 하나입니다. 파일은 손댈 수 있으므로 읽을 때 개수와 값을 검사합니다. */
+    /** @brief 사용자 맵 하나입니다. 파일은 손댈 수 있으므로 읽을 때 값을 검사합니다(개수는 남은 바이트가 막는다). 놓을 수 있는 수는 판의 데이터(`HideSeekComponent::_maxPlacedCount`)가 정합니다. */
     struct HideSeekUserMap
     {
         /** @brief 놓은 소품 하나입니다. 자리는 판 소유자에서 잰 값이라 판을 옮겨도 그대로 씁니다. */
@@ -24,7 +24,6 @@ namespace sw
         };
 
         static constexpr StateFormatDesc kFormat{ "HSMP" };
-        static constexpr uint32          kMaxProps  = 64;
         static constexpr float32         kMaxOffset = 1000.0f; ///< 소유자에서 이보다 먼 자리는 거절한다(m)
 
         vector<Prop> _listProp{};
@@ -45,7 +44,6 @@ namespace sw
                 entry.value( prop._color );
                 entry.validate( isValid( prop ) );
             } );
-            io.validate( _listProp.size() <= kMaxProps );
             io.end();
         }
 

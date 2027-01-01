@@ -18,6 +18,8 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/NetConnectionState.h"
 
+#include <limits>
+
 namespace sw
 {
     namespace
@@ -46,6 +48,9 @@ namespace sw
                     return nullopt;
                 return static_cast<int32>( pSeat - room._listSeat.data() );
             }
+
+            /** @brief 모습 줄의 열쇠입니다 — 위 32 비트가 방 번호, 아래가 세대. 보낼 때 본문의 두 칸으로 되돌린다. */
+            static uint64 makeViewKey( const TurnRoom& room ) { return ( uint64{ room._roomID } << 32u ) | room._generation; }
 
             /** @brief 자리 하나라도 연결이 붙어 있으면 true 입니다. */
             static bool isAnyConnected( const TurnRoom& room )
@@ -83,6 +88,7 @@ namespace sw
         , _totalActionBytes{ 0 }
         , _lastGeneration{ 0 }
         , _messageWriter{}
+        , _viewQueue{}
     {
     }
 
@@ -101,6 +107,7 @@ namespace sw
         _totalActionBytes = 0;
         _listRoom.clear();
         _listPending.clear();
+        _viewQueue.clear();
         _eventBuffer.clear();
         return true;
     }
@@ -199,20 +206,29 @@ namespace sw
         const int32 actionCount = static_cast<int32>( room._listAction.size() );
         if ( room._bStarted == SW_FALSE || seat._sentViewActionCount == actionCount )
             return;
-        TurnViewBody body;
-        const int32  seatIndex = static_cast<int32>( &seat - room._listSeat.data() );
-        if ( _pPolicy->writeSeatView( room, seatIndex, body._view ) == false )
+        seat._sentViewActionCount = actionCount; // 줄에 선 모습은 `update` 가 잇고, 그사이 새 모습이 오면 줄이 가장 새 것으로 바꾼다
+        vector<uint8> view;
+        const int32   seatIndex = static_cast<int32>( &seat - room._listSeat.data() );
+        if ( _pPolicy->writeSeatView( room, seatIndex, view ) == false )
+            return; // 모습이 없는 게임이다
+        view.resize( view.size() + sizeof( uint32 ) );
+        ByteOrderCodec::writeUint32( view.data() + view.size() - sizeof( uint32 ), static_cast<uint32>( actionCount ) );
+        (void)_viewQueue.tryPush( seat._connectionID, NetTurnRelayMessageInternal::makeViewKey( room ), sw::make_shared<const vector<uint8>>( std::move( view ) ) );
+        flushViewQueue();
+    }
+
+    void TurnRelayServer::flushViewQueue()
+    {
+        _viewQueue.flush( [this]( int32 connectionID, uint64 key, NetStatePiece&& piece )
         {
-            seat._sentViewActionCount = actionCount; // 모습이 없는 게임이다
-            return;
-        }
-        body._roomID      = room._roomID;
-        body._generation  = room._generation;
-        body._actionCount = actionCount;
-        if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayViewMessage>( body ) == false )
-            return; // 정책이 상한을 넘겼다 — 오류 로그가 남았다
-        if ( _messageWriter.send( *_pHost, NetSendTarget::connection( seat._connectionID ), NetSendMode::failOnFull() ) )
-            seat._sentViewActionCount = actionCount; // 창이 찼으면 `update` 가 그때의 가장 새 모습을 보낸다
+            if ( countPending( connectionID ) > 0 )
+                return false;
+            TurnViewBody body;
+            body._roomID     = static_cast<uint32>( key >> 32u );
+            body._generation = static_cast<uint32>( key );
+            body._piece      = std::move( piece );
+            return _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayViewMessage>( body ) && _messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) != 0;
+        } );
     }
 
     void TurnRelayServer::update( MonotonicNanoseconds now )
@@ -228,6 +244,7 @@ namespace sw
                 flushSeat( room, seat );
             }
         }
+        flushViewQueue();
     }
 
     void TurnRelayServer::releaseIdleRooms( MonotonicNanoseconds now )
@@ -258,6 +275,7 @@ namespace sw
             body._generation = room._generation;
             for ( const TurnSeat& seat : room._listSeat )
             {
+                _viewQueue.remove( seat._connectionID ); // 한 연결은 방 하나에만 앉는다
                 if ( seat._connectionID >= 0 && _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayClosedMessage>( body ) )
                     sendOrQueue( seat._connectionID );
             }
@@ -506,7 +524,8 @@ namespace sw
     {
         TurnRoom* const pRoom = findRoomMutable( body._roomID );
         if ( pRoom == nullptr || pRoom->_generation != body._generation )
-            return; // 이미 되돌린 방이다
+            return;                        // 이미 되돌린 방이다
+        _viewQueue.remove( connectionID ); // 같은 방에 다시 앉으면 클라이언트는 처음부터 모은다 — 모습의 뒤 조각이 남아 가면 깨진 메시지가 된다
         for ( size_t index = 0; index < pRoom->_listSeat.size(); ++index )
         {
             TurnSeat& seat = pRoom->_listSeat[index];
@@ -530,6 +549,7 @@ namespace sw
         // 연결 id 는 다음 연결이 다시 쓰므로 그 연결의 큐에 쌓인 알림도 버린다.
         VectorUtil::removeIf( _listPending, [connectionID]( const PendingMessage& pending )
         { return pending._connectionID == connectionID; } );
+        _viewQueue.remove( connectionID );
         for ( TurnRoom& room : _listRoom )
         {
             for ( size_t index = 0; index < room._listSeat.size(); ++index )
@@ -569,6 +589,7 @@ namespace sw
         , _bStarted{ SW_FALSE }
         , _bJoinPending{ SW_FALSE }
         , _messageWriter{}
+        , _viewAssembly{}
     {
     }
 
@@ -581,6 +602,7 @@ namespace sw
     {
         _listAction.clear();
         _viewBuffer.clear();
+        _viewAssembly.reset();
         _generation = 0;
         _token      = 0;
         _seat       = constant::InvalidIndex::kInt32;
@@ -722,13 +744,25 @@ namespace sw
     {
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
-        _viewBuffer = body._view;
+        if ( _viewAssembly.tryAppend( body._piece ) == false )
+            return NetHandleResult::Malformed;
+        vector<uint8> view;
+        if ( _viewAssembly.tryTake( view ) == false )
+            return NetHandleResult::Handled; // 뒤 조각이 남았다
+        if ( view.size() < sizeof( uint32 ) )
+            return NetHandleResult::Malformed;
+        const size_t viewBytes   = view.size() - sizeof( uint32 );
+        const uint32 actionCount = ByteOrderCodec::readUint32( view.data() + viewBytes );
+        if ( actionCount > static_cast<uint32>( std::numeric_limits<int32>::max() ) )
+            return NetHandleResult::Malformed;
+        view.resize( viewBytes );
+        _viewBuffer = std::move( view );
         TurnRelayEvent event;
         event._type   = TurnRelayEvent::Type::ViewChanged;
         event._roomID = body._roomID;
-        event._index  = body._actionCount;
+        event._index  = static_cast<int32>( actionCount );
         event._seat   = _seat;
-        event._buffer = body._view;
+        event._buffer = _viewBuffer;
         _eventBuffer.push( event );
         return NetHandleResult::Handled;
     }

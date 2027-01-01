@@ -16,6 +16,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Network/Session/NetStatePiece.h"
 #include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
@@ -174,6 +175,8 @@ namespace sw
          * @details 저장된 가방을 읽지 못했으면 오류를 남기고 진행의 가방을 그대로 둔다. 그 접속은 `update` 가 끊는다.
          */
         void syncBag( int32 connectionID, AdmittedPlayer& player );
+        /** @brief 줄 선 가방 소식을 신뢰 창이 받는 만큼 보냅니다. */
+        void flushBagQueue();
         /**
          * @brief 들인 모두의 가방과 바닥을 맞춥니다. 바닥이 바뀌었으면 그 사이 가방이 바뀐 사람들의 진행과 함께 저장을 맡깁니다.
          * @details 진행을 저장하는 길은 모두 이것을 먼저 부른다. 한 사람만 맞추면 그가 버린 것이 바닥 레코드에 들기 전에 진행만 저장된다.
@@ -235,6 +238,7 @@ namespace sw
         vector<HubProfileLoad>                    _listLoadScratch;
         vector<uint8>                             _listStateScratch;
         NetMessageWriter                          _bagWriter;
+        NetStateSendQueue                         _bagQueue; ///< 아직 다 보내지 못한 가방 소식(`HubBagBody` 바이트)
         HubGroundItems                            _groundItems;
         SharedAssetRef<LootCatalog>               _pLoot; ///< 놓을 것이 표를 적었을 때만 있다
         DeterministicRandom32                     _lootRandom;

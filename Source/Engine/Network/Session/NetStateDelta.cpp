@@ -129,6 +129,11 @@ namespace sw
         return engine::EngineScopeUtil::getSubsystem<EngineConfig>()._netSendThrottle._maxObjectStateBytes;
     }
 
+    int32 NetStateDelta::getMaxSplitStateBytes()
+    {
+        return engine::EngineScopeUtil::getSubsystem<EngineConfig>()._netSendThrottle._maxSplitStateBytes;
+    }
+
     bool NetStateDelta::tryApply( vector<uint8>& inoutState ) const
     {
         return NetStateDeltaInternal::applySplices( _listSplice, _bytes.size(), inoutState ) && tryApplyChunks( _changedGroup, _bytes, inoutState );

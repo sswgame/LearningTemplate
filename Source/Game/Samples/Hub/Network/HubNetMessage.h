@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetStatePiece.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
 #include "Game/Framework/Runtime/Gameplay/Party/StrangerBond.h"
@@ -24,7 +25,7 @@ namespace sw
     class NetStrangerRoadClient;
     class NetStrangerRoadServer;
 
-    /** @brief 주인에게 보내는 가방 소식 하나입니다. */
+    /** @brief 주인에게 보내는 가방 소식 하나입니다. 가방은 콘텐츠와 함께 커지므로 통째로 `LayoutSerializer` 바이트로 만들어 나눠 보냅니다(`NetStatePiece`). */
     REFLECT()
     struct HubBagBody
     {
@@ -46,7 +47,7 @@ namespace sw
     struct HubNetMessage
     {
         using Table = NetWorldMessageTable<NetMessageRange::kGame,
-                                           NetHandledMessageDesc<NetMessageBodyDesc<struct HubBagUpdateMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubBagBody>, HubBagUpdates>,
+                                           NetHandledMessageDesc<NetMessageBodyDesc<struct HubBagUpdateMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, NetStatePiece>, HubBagUpdates>,
                                            NetHandledMessageDesc<NetLimitedMessageDesc<NetMessageBodyDesc<struct NetStrangerRoadPingMessage, 1, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, StrangerPingBody>, NetRequestLimit::kCommand>, NetStrangerRoadServer>,
                                            NetHandledMessageDesc<NetMessageBodyDesc<struct NetStrangerRoadStateMessage, 2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, StrangerPartnerView>, NetStrangerRoadClient>>;
     };

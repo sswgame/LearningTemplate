@@ -228,7 +228,8 @@ namespace sw
          */
         static EconomyServiceResult withdrawPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const WithdrawInput& input,
                                                       EconomyWithdrawReply& outReply );
-        static EconomyServiceResult readWallet( IServiceStoreConnection& connection, uint64 accountID, EconomyWalletReply& outReply );
+        /** @brief 계정의 잔액과 장비 개체 상태를 한 쪽 읽습니다. 다음 쪽이 있으면 `_nextAssetID` 가 차 있습니다. */
+        static EconomyServiceResult readWallet( IServiceStoreConnection& connection, uint64 accountID, const EconomyWalletRequest& request, EconomyWalletReply& outReply );
 
         static const ServiceRecordTable<EconomyStashRecord>& getStashTable(); ///< "econ_stash" — 키 `<계정 16 진>`
         /** @brief 계정 창고의 맡김 보유자(`esc/stash/<계정 16진>`)입니다. */

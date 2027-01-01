@@ -538,7 +538,7 @@ SW_TEST_CASE( EconomyPurchaseTest, BoundEquipmentUsesOwnStashOnly )
     SW_REQUIRE_TRUE( LedgerStore::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
 
     EconomyWalletReply wallet;
-    SW_REQUIRE_TRUE( EconomyStoreLogic::readWallet( fixture.database, kBuyer, wallet ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( EconomyStoreLogic::readWallet( fixture.database, kBuyer, EconomyWalletRequest{}, wallet ) == EconomyResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), wallet._listItem.size() );
     SW_EXPECT_EQUAL( int32( 3 ), wallet._listItem[0]._state._enhanceLevel );
 
@@ -554,6 +554,41 @@ SW_TEST_CASE( EconomyPurchaseTest, BoundEquipmentUsesOwnStashOnly )
     handOver.addPosting( LedgerHolder::makeAccount( kBuyer ), LedgerHolder::makeAccount( kOtherAccount ), blade, 1 );
     SW_EXPECT_TRUE( LedgerStore::executeTransfer( fixture.database, handOver, result ) == LedgerResult::Invalid );
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, blade.getText() ), int64( 1 ) );
+}
+
+/** @brief [EconomyPurchaseTest] 결함: 지갑 응답 하나에 다 실으려고 장비를 512 개로 막았다. 지갑은 쪽으로 나가고 장비 상태가 빠짐없이 실린다 */
+SW_TEST_CASE( EconomyPurchaseTest, WalletPagesCarryEveryEquipment )
+{
+    constexpr int32 kBladeCount = 608; // 분개 하나의 다리 상한 16 의 배수
+    Fixture         fixture;
+    for ( int32 issued = 0; issued < kBladeCount; issued += LedgerConstant::kMaxPostingCount )
+    {
+        LedgerTransferRequest mint = LedgerTransferRequest::makeWithoutPolicy();
+        mint._journalKey           = LedgerJournalKey::makeFromIdempotency( "test", 1, static_cast<uint64>( issued ) + 1 );
+        mint._reason               = "test.mint";
+        for ( int32 index = 0; index < LedgerConstant::kMaxPostingCount; ++index )
+        {
+            const LedgerAssetID blade = LedgerAssetID::makeItemInstance( "blade_rune", static_cast<uint64>( issued + index ) + 1 ).value();
+            mint.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), blade, 1 );
+            mint._listMintItem.push_back( LedgerItem{ blade, LedgerItemState{} } );
+        }
+        LedgerTransferResult result;
+        SW_REQUIRE_TRUE( LedgerStore::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
+    }
+    size_t               itemCount = 0;
+    int32                pageCount = 0;
+    EconomyWalletRequest request;
+    EconomyWalletReply   wallet;
+    do
+    {
+        SW_REQUIRE_TRUE( EconomyStoreLogic::readWallet( fixture.database, kBuyer, request, wallet ) == EconomyResult::Ok );
+        itemCount += wallet._listItem.size();
+        request._afterAssetID = wallet._nextAssetID;
+        ++pageCount;
+    }
+    while ( wallet._nextAssetID.isEmpty() == false && pageCount < 8 );
+    SW_EXPECT_EQUAL( size_t( kBladeCount ), itemCount );
+    SW_EXPECT_EQUAL( 2, pageCount );
 }
 
 /** @brief [EconomyPurchaseTest] 이전 횟수가 정해진 장비는 다른 계정에 들어갈 때만 줄고(창고 왕복은 안 센다), 0 이면 내보내지 못한다 */

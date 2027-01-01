@@ -105,7 +105,7 @@ SW_TEST_CASE( AreaSurvivalNetTest, SessionReadsOnlyItsOwnCommandFormat )
     SW_EXPECT_TRUE( receive() == NetHandleResult::Malformed );
     SW_EXPECT_LOG( "MatchNet.SchemaMismatch" );
     SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchCommandMessage>{}, context, MatchInputBody{ test::NetBodyTestUtil::packPayload( MatchStepBody{ 1u } ) } ) == NetHandleResult::Malformed );
-    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStateMessage>{}, context, MatchStateBody{} ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStateMessage>{}, context, NetStatePiece{} ) == NetHandleResult::Malformed );
     SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStepMessage>{}, context, MatchStepBody{ AreaSurvivalNetSession::kMaxStep + 1u } ) == NetHandleResult::Malformed );
 }
 

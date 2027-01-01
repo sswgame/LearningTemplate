@@ -50,7 +50,7 @@ namespace sw
         /** @brief @p feet 아래의 받쳐 주는 높이입니다(없으면 아레나 바닥 0). @p startHeight 는 걸음을 시작한 발 높이다 — 그보다 걸어 오를 수 없게 높은 윗면은 받치지 않는다. */
         static float32 computeGround( const vector<ShooterFloorStep>& listFloor, const float3& feet, float32 startHeight );
         /** @brief @p feet 가 서 있는 바닥의 번호(1 부터)입니다. 없으면 0 입니다. */
-        static uint8 findNumber( const vector<ShooterFloorStep>& listFloor, const float3& feet );
+        static uint16 findNumber( const vector<ShooterFloorStep>& listFloor, const float3& feet );
         /** @brief 바닥 자세 (@p position, @p yaw) 기준의 점을 절대 자리로, 절대 자리를 바닥 기준으로 바꿉니다. */
         static float3 toAbsolute( const float3& position, float32 yaw, const float3& local );
         static float3 toLocal( const float3& position, float32 yaw, const float3& absolute );

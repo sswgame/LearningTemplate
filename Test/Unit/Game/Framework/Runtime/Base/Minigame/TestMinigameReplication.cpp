@@ -301,7 +301,7 @@ SW_TEST_CASE( MinigameReplicationTest, HostileListIsRefused )
     SW_EXPECT_FALSE( server.addEntry( "../secret", SubLevelPlacement{}, true, Util::kDeadline ) );
 }
 
-/** @brief [MinigameReplicationTest] 본문은 빈 목록 · 채운 목록 모두 그대로 돌아오고 잘림 · 남는 바이트를 거절하며, 상한을 넘는 목록 · 이름과 유한하지 않은 자리는 쓰지 않는다 */
+/** @brief [MinigameReplicationTest] 본문은 빈 목록 · 채운 목록 모두 그대로 돌아오고 잘림 · 남는 바이트를 거절하며, 상한을 넘는 이름과 유한하지 않은 자리는 쓰지 않는다 */
 SW_TEST_CASE( MinigameReplicationTest, BodiesAreStrict )
 {
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
@@ -309,9 +309,9 @@ SW_TEST_CASE( MinigameReplicationTest, BodiesAreStrict )
     Bodies::expectStrict<MinigameNetMessage::Table::MessageOf<MinigameNetReadyMessage>>( MinigameReadyBody{ 300u, true } );
     Bodies::expectStrict<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{} );
     Bodies::expectStrict<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, 1.0f ), Util::makeEntry( "themepark", 2, -1.0f ) } } );
-    MinigameStateBody tooMany;
-    tooMany._listEntry.resize( MinigameNetMessage::kMaxEntry + 1u );
-    Bodies::expectWriteRefused<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( tooMany );
+    MinigameStateBody many; // 목록에는 상한이 없다(예전 상한 16)
+    many._listEntry.resize( 100 );
+    Bodies::expectStrict<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( many );
     const string longName( static_cast<size_t>( MinigameNetMessage::kMaxNameLength ) + 1u, 'a' );
     Bodies::expectWriteRefused<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{ { Util::makeEntry( longName, 1, 0.0f ) } } );
     Bodies::expectWriteRefused<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, std::numeric_limits<float32>::infinity() ) } } );

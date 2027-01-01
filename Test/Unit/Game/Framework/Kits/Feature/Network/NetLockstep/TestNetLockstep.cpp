@@ -602,11 +602,21 @@ SW_TEST_CASE( NetLockstepTest, RollbackStatePiecesFollowTheConfiguredLimit )
     SW_EXPECT_TRUE( firstState != NetLockstepTestInternal::getBaseline( link._client ) );
 }
 
-/** @brief [NetLockstepTest] 프레임 상태가 판의 상한(`RollbackDesc::_maxHostStateBytes`)을 넘어 호스트가 확정 상태를 보내지 못하면 판마다 한 번 알린다 */
+/** @brief [NetLockstepTest] 결함: 판의 상한(기본 128 KB, 코드 상수 1 MB)을 넘는 프레임 상태는 오류만 남기고 정정이 꺼졌다. 그보다 큰 상태도 나뉘어 끝까지 닿는다 */
+SW_TEST_CASE( NetLockstepTest, RollbackStatePastTheOldCapArrives )
+{
+    constexpr size_t                       kExtraBytes = 300 * 1024;
+    NetLockstepTestInternal::HostStateLink link{ kExtraBytes };
+    (void)link.advance( RollbackSession::kStateInterval * 2 );
+    SW_EXPECT_TRUE( link.hasSameState( kExtraBytes + 10 ) ); // 자리 둘(8)과 프레임 번호(2)
+}
+
+/** @brief [NetLockstepTest] 프레임 상태가 엔진 설정의 방어 상한(`_maxSplitStateBytes`)을 넘어 호스트가 확정 상태를 보내지 못하면 판마다 한 번 알린다 */
 SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
 {
     SW_EXPECT_LOG( "Rollback.StateTooLargeToCorrect" );
-    NetLockstepTestInternal::HostStateLink link{ static_cast<size_t>( RollbackDesc{}._maxHostStateBytes ) };
+    const test::ScopedNetStateLimit        limit{ NetSendThrottleSettings::kMinSplitStateLimit, &NetSendThrottleSettings::_maxSplitStateBytes };
+    NetLockstepTestInternal::HostStateLink link{ static_cast<size_t>( NetSendThrottleSettings::kMinSplitStateLimit ) };
     SW_EXPECT_TRUE( link.advance( RollbackSession::kStateInterval * 2 ).empty() );
     SW_EXPECT_TRUE( link._server.getConfirmedFrame() > RollbackSession::kStateInterval ); // 보낼 때가 지났다
 }
@@ -631,7 +641,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackRefusesMisplacedStatePieces )
     SW_EXPECT_TRUE( receive( makePiece( 0, kPieceBytes - 1 ) ) == NetHandleResult::Malformed );
     SW_EXPECT_TRUE( receive( makePiece( 0, kPieceBytes + 1 ) ) == NetHandleResult::Malformed );
     RollbackStateBody tooLarge = makePiece( 0, kPieceBytes );
-    tooLarge._stateBytes       = static_cast<uint32>( RollbackDesc{}._maxHostStateBytes ) + 1;
+    tooLarge._stateBytes       = static_cast<uint32>( NetStateDelta::getMaxSplitStateBytes() ) + 1;
     SW_EXPECT_TRUE( receive( tooLarge ) == NetHandleResult::Malformed );
     RollbackStateBody changed = makePiece( 0, 5 );
     changed._changedGroup     = DynamicBitset{ static_cast<uint32>( kPieceBytes ) / static_cast<uint32>( NetStateDelta::kGroupBytes ) };

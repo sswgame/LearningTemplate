@@ -844,7 +844,7 @@ namespace sw
             settle();
         }
         if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) )
-            _session.send( requireMatch().getZone().getState(), isMatchEnded() );
+            _session.send( requireMatch().getZone().getState() );
     }
 
     void BattleRoyaleGameModeComponent::serializeGameState( StateIO& io )

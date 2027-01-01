@@ -293,14 +293,15 @@ namespace sw
         const bool         bNoState = pRecord == nullptr || pRecord->_listState.empty();
         if ( bNoState )
             return false;
-        if ( pRecord->_listState.size() > static_cast<size_t>( _settings._maxHostStateBytes ) )
+        const int32 maxStateBytes = NetStateDelta::getMaxSplitStateBytes();
+        if ( pRecord->_listState.size() > static_cast<size_t>( maxStateBytes ) )
         {
             // 알리지 않으면 호스트 정정이 꺼진 줄 모른 채 어긋난 판이 이어진다(판마다 한 번).
             if ( _bStateTooLargeReported == SW_TRUE )
                 return false;
             _bStateTooLargeReported = SW_TRUE;
             SW_LOG_ERROR_ID( "Rollback.StateTooLargeToCorrect", "RollbackSession: 프레임 상태가 %# 바이트라 상한 %# 바이트를 넘습니다 - 호스트의 확정 상태를 보내지 않아 어긋난 클라이언트가 고쳐지지 않습니다",
-                             pRecord->_listState.size(), _settings._maxHostStateBytes );
+                             pRecord->_listState.size(), maxStateBytes );
             return false;
         }
         _listHostState    = pRecord->_listState; // 다 보내는 동안 기록이 덮여도 그대로다
@@ -373,7 +374,7 @@ namespace sw
         if ( bClient == false || body._matchID != _settings._matchID )
             return NetHandleResult::Handled;
         // 전체 크기 · 자리는 상대가 적은 수다. 상한 안인지 먼저 보고, 조각은 모은 만큼 바로 뒤에서 이어져야 한다(신뢰 순서 채널이라 서버는 건너뛰지 않는다).
-        const bool bInRange = body._offset < body._stateBytes && body._stateBytes <= static_cast<uint32>( _settings._maxHostStateBytes );
+        const bool bInRange = body._offset < body._stateBytes && body._stateBytes <= static_cast<uint32>( NetStateDelta::getMaxSplitStateBytes() );
         if ( bInRange == false )
             return NetHandleResult::Malformed;
         if ( body._offset == 0 )

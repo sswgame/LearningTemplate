@@ -2047,12 +2047,6 @@ namespace sw
 
     expected<void> GuildLogic::setLevelTable( const vector<int64>& listLevelExperience )
     {
-        if ( listLevelExperience.size() > static_cast<size_t>( GuildLimit::kMaxLevelCount ) )
-        {
-            StringBuilder<constant::buffer::kMax128> detailBuilder;
-            detailBuilder.appendFormat( "%# levels, at most %#", listLevelExperience.size(), static_cast<int32>( GuildLimit::kMaxLevelCount ) );
-            return unexpected( Error{ Error::Type::InvalidArgument, "the level table has too many levels", detailBuilder.view() } );
-        }
         int64 previous = 0;
         for ( const int64 experience : listLevelExperience )
         {

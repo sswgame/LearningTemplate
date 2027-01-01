@@ -24,6 +24,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
@@ -58,8 +59,6 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr int32 kMaxAssetPathBytes = static_cast<int32>( constant::file::kMaxPathSize ) - 1; ///< 에셋 경로 바이트 상한(끝 0 자리 제외)
-        static constexpr int32 kMaxRoleCount      = PairedAnimationSessionSnapshot::kMaxRoleCount;          ///< 역할 수 상한 — 스냅숏의 역할 상한과 같다
-        static constexpr int32 kMaxSnapshotBytes  = 2048;                                                   ///< 스냅숏 바이트 상한(역할 하나가 9 바이트 남짓 — 역할 수백 개까지)
 
         PROPERTY()
         uint32 _sessionID{ 0 }; ///< 보류의 열쇠
@@ -67,10 +66,10 @@ namespace sw
         PROPERTY( MaxCount = PairedAnimationSessionStateBody::kMaxAssetPathBytes )
         string _assetPath{};
 
-        PROPERTY( MaxCount = PairedAnimationSessionStateBody::kMaxRoleCount )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<NetObjectID> _listRoleNetID{}; ///< 에셋의 역할 순서, 0 은 바인딩 없음
 
-        PROPERTY( MaxCount = PairedAnimationSessionStateBody::kMaxSnapshotBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount, Min = 0, Max = 255 )
         vector<uint8> _snapshotBytes{}; ///< `PairedAnimationSessionSnapshot::writeBytes`
     };
 
@@ -113,7 +112,7 @@ namespace sw
         vector<NetObjectID>            _listRoleNetID{};
         PairedAnimationSessionSnapshot _snapshot{};
 
-        /** @brief 본문을 만듭니다. 경로가 비었거나 스냅숏을 바이트로 낼 수 없으면 false 입니다. 경로 · 역할 수의 상한은 본문을 쓸 때 칸 선언이 봅니다. */
+        /** @brief 본문을 만듭니다. 경로가 비었거나 스냅숏을 바이트로 낼 수 없으면 false 입니다. 경로 길이의 상한은 본문을 쓸 때 칸 선언이 봅니다. */
         [[nodiscard]] bool tryMakeBody( PairedAnimationSessionStateBody& outBody ) const;
         /** @brief 받은 본문을 풉니다. 경로가 비었거나 스냅숏이 깨졌거나 세션 번호가 스냅숏과 다르면 false 이고 @p outState 는 비웁니다. 값이 에셋에 맞는지는 복원이 봅니다. */
         [[nodiscard]] static bool tryFromBody( const PairedAnimationSessionStateBody& body, PairedAnimationNetState& outState );
@@ -170,7 +169,7 @@ namespace sw
         NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
 
     private:
-        /** @brief 상태 메시지를 씁니다. 쓰지 못하면(경로 · 역할 수 상한) 오류를 남기고 false 입니다. */
+        /** @brief 상태 메시지를 씁니다. 쓰지 못하면(경로 길이) 오류를 남기고 false 입니다. */
         [[nodiscard]] bool writeStateMessage( const PairedAnimationNetState& state );
         void               sendEnd( uint32 sessionID );
         /** @brief 끝난 세션 중 복제하지 못한 것을 목록에서 뺍니다. */

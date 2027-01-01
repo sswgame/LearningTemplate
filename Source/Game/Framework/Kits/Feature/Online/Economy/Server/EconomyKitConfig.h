@@ -67,9 +67,9 @@ namespace sw
     struct SW_KIT_SERVER_API EconomyStashSettings
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxBalanceCount )
+        PROPERTY( Required, Min = 1 )
         int32 _baseSlotCount{ 0 };
-        PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxBalanceCount )
+        PROPERTY( Required, Min = 1 )
         int32 _slotsPerExpansion{ 0 };
         PROPERTY( Required, Min = 0, Max = 100 )
         int32 _maxExpansionCount{ 0 };
@@ -80,8 +80,8 @@ namespace sw
 
         /** @brief 확장을 @p expansionCount 번 한 창고의 칸 수입니다. */
         int32 computeSlotCount( int32 expansionCount ) const { return _baseSlotCount + _slotsPerExpansion * expansionCount; }
-        /** @brief 끝까지 확장한 칸 수가 응답 목록 상한 안이면 true 입니다. */
-        [[nodiscard]] bool isValidTotalSlotCount() const { return static_cast<int64>( _slotsPerExpansion ) * _maxExpansionCount + _baseSlotCount <= OnlineLimit::kMaxBalanceCount; }
+        /** @brief 끝까지 확장한 칸 수를 셀 수 있으면(`computeSlotCount` 가 넘치지 않으면) true 입니다. */
+        [[nodiscard]] bool isValidTotalSlotCount() const { return static_cast<int64>( _slotsPerExpansion ) * _maxExpansionCount + _baseSlotCount <= MathUtil::kMaxInt32; }
     };
 
     class ServiceKeySegment;

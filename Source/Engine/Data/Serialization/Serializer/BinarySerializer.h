@@ -48,7 +48,7 @@ namespace sw
                                                    const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
 
         /** @brief 비밀 아카이브(`Archive::makeSecret`)에 쓰는 객체 하나의 상한입니다. 비밀을 싣는 본문은 저장소 레코드라 그 상한과 같다(`ServiceRecordUtil` 이 `OnlineLimit::kMaxRecordSize` 와 static_assert 로 묶는다). */
-        static constexpr size_t kMaxSecretObjectSize = size_t{ 64 } * 1024;
+        static constexpr size_t kMaxSecretObjectSize = size_t{ 1024 } * 1024;
 
         /**
          * @brief Archive 끝에 씁니다. 실패하면 아무것도 싣지 않고 @p outArchive 를 오류 상태로 두며 false 입니다.

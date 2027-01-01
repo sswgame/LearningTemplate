@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -20,6 +21,9 @@ namespace sw
         , _listHistory{}
         , _listPurchaseUse{}
         , _listItem{}
+        , _walletPages{}
+        , _listWalletChangedBalance{}
+        , _listWalletChangedItem{}
         , _listPendingWear{}
         , _wearRequest{}
         , _wearKey{}
@@ -44,6 +48,9 @@ namespace sw
         _listHistory.clear();
         _listPurchaseUse.clear();
         _listItem.clear();
+        _walletPages = EconomyWalletReply{};
+        _listWalletChangedBalance.clear();
+        _listWalletChangedItem.clear();
         _listPendingWear.clear(); // 앞 계정의 장비다
         _wearRequest      = EconomyWorkshopRequest{};
         _wearKey          = NetIdempotencyKey{};
@@ -76,21 +83,31 @@ namespace sw
     void EconomyClient::applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update )
     {
         if ( update == EconomyBalanceUpdate::Snapshot )
-        {
             _listBalance = listBalance;
-        }
         else
-        {
-            for ( const LedgerBalance& balance : listBalance )
-            {
-                LedgerBalance* pCached = VectorUtil::findBy<&LedgerBalance::_assetID>( _listBalance, balance._assetID );
-                if ( pCached != nullptr )
-                    pCached->_amount = balance._amount;
-                else
-                    _listBalance.push_back( balance );
-            }
-        }
+            mergeBalances( listBalance, _listBalance );
         ++_revision;
+    }
+
+    void EconomyClient::mergeBalances( const vector<LedgerBalance>& listChange, vector<LedgerBalance>& inoutListBalance )
+    {
+        for ( const LedgerBalance& balance : listChange )
+        {
+            LedgerBalance* const pCached = VectorUtil::findBy<&LedgerBalance::_assetID>( inoutListBalance, balance._assetID );
+            if ( pCached != nullptr )
+                pCached->_amount = balance._amount;
+            else
+                inoutListBalance.push_back( balance );
+        }
+    }
+
+    void EconomyClient::mergeItem( const LedgerItem& item, vector<LedgerItem>& inoutListItem )
+    {
+        LedgerItem* const pCached = VectorUtil::findBy<&LedgerItem::_assetID>( inoutListItem, item._assetID );
+        if ( pCached != nullptr )
+            pCached->_state = item._state;
+        else
+            inoutListItem.push_back( item );
     }
 
     void EconomyClient::applyLedgerBalances( Wallet& inoutWallet ) const
@@ -183,6 +200,11 @@ namespace sw
         if ( listBalance.empty() )
             return;
         applyBalances( listBalance, EconomyBalanceUpdate::Changed );
+        if ( isCollectingWallet() )
+        {
+            mergeBalances( listBalance, _listWalletChangedBalance );
+            return; // 모르는 개체는 다 모은 뒤에 본다
+        }
         // 잔액에는 개체 상태가 없다 — 처음 보는 장비 개체가 들어오면 지갑을 다시 받는다
         const LedgerBalance* const pUnknown = VectorUtil::findIf( listBalance, [this]( const LedgerBalance& balance )
         {
@@ -193,13 +215,53 @@ namespace sw
             (void)call<EconomyGetWalletMethod>( OnlineReplyDelegate<EconomyWalletReply>{} );
     }
 
-    void EconomyClient::onCallSucceeded( NetMessageKey<EconomyGetWalletMethod>, const OnlineNoBody&, const EconomyWalletReply& reply )
+    void EconomyClient::onCallSucceeded( NetMessageKey<EconomyGetWalletMethod>, const EconomyWalletRequest& request, const EconomyWalletReply& reply )
     {
-        _monthPaid        = reply._monthPaid;
-        _listPurchaseUse  = reply._listPurchaseUse;
-        _listItem         = reply._listItem;
-        _maxWearPerReport = reply._maxWearPerReport;
-        applyBalances( reply._listBalance, EconomyBalanceUpdate::Snapshot ); // 지갑 응답은 전체 스냅샷이다
+        if ( request._afterAssetID.isEmpty() )
+        {
+            _walletPages = reply;
+            _listWalletChangedBalance.clear();
+            _listWalletChangedItem.clear();
+        }
+        else if ( request._afterAssetID == _walletPages._nextAssetID )
+        {
+            _walletPages._listBalance.insert( _walletPages._listBalance.end(), reply._listBalance.begin(), reply._listBalance.end() );
+            _walletPages._listItem.insert( _walletPages._listItem.end(), reply._listItem.begin(), reply._listItem.end() );
+            _walletPages._nextAssetID = reply._nextAssetID;
+        }
+        else
+        {
+            return; // 함께 청한 다른 지갑이 먼저 다 모였다
+        }
+        if ( isCollectingWallet() )
+        {
+            (void)call<EconomyGetWalletMethod>( EconomyWalletRequest{ _walletPages._nextAssetID }, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyWalletReply>, &EconomyClient::onWalletPageReplied, this ) );
+            return;
+        }
+        // 다 모은 뒤에 한 번에 바꾼다 — 앞 쪽만 넣으면 뒤 쪽의 장비를 잃은 것으로 보고 가방에서 뺀다
+        _monthPaid        = _walletPages._monthPaid;
+        _listPurchaseUse  = std::move( _walletPages._listPurchaseUse );
+        _listItem         = std::move( _walletPages._listItem );
+        _maxWearPerReport = _walletPages._maxWearPerReport;
+        for ( const LedgerItem& item : _listWalletChangedItem )
+        {
+            mergeItem( item, _listItem );
+        }
+        const vector<LedgerBalance> listChanged = std::move( _listWalletChangedBalance );
+        applyBalances( _walletPages._listBalance, EconomyBalanceUpdate::Snapshot );
+        _walletPages = EconomyWalletReply{};
+        _listWalletChangedBalance.clear();
+        _listWalletChangedItem.clear();
+        applyChangedBalances( listChanged );
+    }
+
+    void EconomyClient::onWalletPageReplied( const OnlineResult<EconomyWalletReply>& result )
+    {
+        if ( result.isOk() || isCollectingWallet() == false )
+            return;
+        // 모으는 중으로 남으면 모르는 장비가 들어와도 지갑을 다시 청하지 않는다. 캐시는 그동안의 변경까지 이미 들어 있다
+        SW_LOG_WARNING( "[Economy] 지갑의 다음 쪽을 받지 못해 모으던 지갑을 버립니다(오류 %#)", result._errorCode );
+        _walletPages = EconomyWalletReply{};
     }
 
     void EconomyClient::onCallSucceeded( NetMessageKey<EconomyBrowseMarketMethod>, const EconomyMarketRequest& request, const EconomyMarketReply& reply )
@@ -213,11 +275,12 @@ namespace sw
     void EconomyClient::onCallSucceeded( NetMessageKey<EconomyUseWorkshopMethod>, const EconomyWorkshopRequest&, const EconomyWorkshopReply& reply )
     {
         // 잔액보다 먼저 넣는다 — 진화로 생긴 개체의 상태를 아는 채로 잔액을 받아야 지갑을 다시 부르지 않는다
-        LedgerItem* const pCached = VectorUtil::findBy<&LedgerItem::_assetID>( _listItem, reply._item._assetID );
-        if ( pCached != nullptr )
-            pCached->_state = reply._item._state;
-        else if ( reply._item._assetID.isEmpty() == false )
-            _listItem.push_back( reply._item );
+        if ( reply._item._assetID.isEmpty() == false )
+        {
+            mergeItem( reply._item, _listItem );
+            if ( isCollectingWallet() )
+                mergeItem( reply._item, _listWalletChangedItem );
+        }
         ++_revision;
         applyChangedBalances( reply._listBalance );
     }
@@ -245,6 +308,7 @@ namespace sw
     {
         // 지급 응답은 이번 달 결제 금액을 싣지 않는다 — 지갑을 다시 받을 때까지 "모름" 이다
         _monthPaid.reset();
+        _walletPages = EconomyWalletReply{}; // 모으던 지갑의 금액은 결제 전 것이다
         applyChangedBalances( reply._listBalance );
     }
 

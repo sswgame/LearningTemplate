@@ -55,10 +55,9 @@ namespace sw
     bool HubRules::validate() const
     {
         bool bValid = true;
-        if ( _listLevelExperience.empty() || static_cast<int32>( _listLevelExperience.size() ) > HubSimulation::kMaxLevelStep )
+        if ( _listLevelExperience.empty() )
         {
-            SW_LOG_ERROR_ID( "Hub.LevelTableInvalid", "Hub rules: the level table needs 1..%# entries - got %#", HubSimulation::kMaxLevelStep,
-                             static_cast<uint32>( _listLevelExperience.size() ) );
+            SW_LOG_ERROR_ID( "Hub.LevelTableInvalid", "Hub rules: the level table needs at least one entry" );
             bValid = false;
         }
         for ( size_t index = 0; index < _listLevelExperience.size(); ++index )

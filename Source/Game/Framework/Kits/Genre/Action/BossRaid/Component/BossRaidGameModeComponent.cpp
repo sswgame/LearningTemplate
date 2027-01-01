@@ -363,7 +363,7 @@ namespace sw
             const bool  bSeated   = member != RemoteSeat::kNoSeat;
             snapshot._localMember = bSeated ? member : BossRaidSnapshot::kNoMember; // 자리가 다 찼으면 구경만 한다
             snapshot._inputAck    = bSeated ? listInputAck[static_cast<size_t>( member )] : 0u;
-            _session.sendTo( connectionID, snapshot, isMatchEnded() );
+            _session.sendTo( connectionID, snapshot );
         }
     }
 
@@ -469,9 +469,9 @@ namespace sw
             StateIO io( archive );
             (void)serializeRaid( io, isPreparing() );
         }
-        if ( archive.isOk() == false || archive.getSize() > BossRaidSnapshot::kMaxStateBytes )
+        if ( archive.isOk() == false )
         {
-            SW_LOG_ERROR_ID( "BossRaid.SnapshotTooLarge", "[BossRaid] 판 상태 %# 바이트를 스냅샷(상한 %#)에 싣지 못했다", archive.getSize(), BossRaidSnapshot::kMaxStateBytes );
+            SW_LOG_ERROR_ID( "BossRaid.SnapshotFailed", "[BossRaid] 판 상태를 스냅샷으로 쓰지 못했다(%# 바이트까지)", archive.getSize() );
             return false;
         }
         outSnapshot._stateBytes = archive.releaseBytes();

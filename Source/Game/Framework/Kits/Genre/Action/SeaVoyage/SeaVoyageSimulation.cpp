@@ -425,14 +425,6 @@ namespace sw
         }
     }
 
-    float32 SeaVoyageSimulation::computeMaxBallsInFlight( const SeaShipDef& def )
-    {
-        // `fire` 는 사거리 안에서만 쏘고 일제 사격 사이는 장전 시간보다 짧지 않다
-        const float32 flightTime = MathUtil::max( SeaVoyageSimulationInternal::kMinFlightTime, def._cannonRange / def._ballSpeed );
-        const float32 volleys    = MathUtil::floor( flightTime / def._reloadTime.toSecondsFloat32() ) + 1.0f;
-        return static_cast<float32>( SeaShip::kBroadsideCount ) * static_cast<float32>( def._cannonsPerSide ) * volleys;
-    }
-
     void SeaVoyageSimulation::fire( int32 shooter, int32 side )
     {
         SeaShip&   ship   = _arrShip[shooter];

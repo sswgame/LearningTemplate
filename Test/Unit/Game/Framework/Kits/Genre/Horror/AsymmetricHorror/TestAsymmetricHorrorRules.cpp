@@ -16,6 +16,7 @@
 #include "Framework/TestStateSamples.h"
 #include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -1353,6 +1354,19 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, SnapshotCopiesVisibleState )
     SW_EXPECT_EQUAL( size_t{ 1 }, snapshot._listPalletState.size() );
     SW_EXPECT_EQUAL( size_t{ 1 }, snapshot._listWindowBlocked.size() );
     SW_EXPECT_EQUAL( -1, snapshot._killerCarrying );
+}
+
+/** @brief [AsymmetricHorrorSnapshotTest] 맵에 놓은 판자 · 창틀 · 발전기 수는 콘텐츠가 정한다 — 옛 상한(255)을 넘는 스냅샷이 그대로 오간다 */
+SW_TEST_CASE( AsymmetricHorrorSnapshotTest, CountsPastTheOldCapRoundTrip )
+{
+    AsymmetricHorrorSnapshot snapshot;
+    snapshot._listSurvivor.resize( 300 );
+    snapshot._listGenerator.resize( 300 );
+    snapshot._listGateProgress.resize( 300 );
+    snapshot._listPalletState.resize( 300 );
+    snapshot._listWindowBlocked.resize( 300 );
+    snapshot._killerCarrying = 299;
+    test::NetBodyTestUtil::expectPayloadRoundTrips( snapshot );
 }
 
 /**

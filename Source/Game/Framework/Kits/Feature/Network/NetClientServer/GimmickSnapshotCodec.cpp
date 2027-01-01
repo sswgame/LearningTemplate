@@ -19,7 +19,7 @@ namespace sw
         for ( size_t circuitIndex = 0; circuitIndex < state._listEntry.size(); ++circuitIndex )
         {
             writer.clear();
-            const bool bWritten = circuitIndex < kMaxCircuitCount && LayoutSerializer::write( state._listEntry[circuitIndex], writer ); // 상태와 체크포인트를 함께 싣는다
+            const bool bWritten = circuitIndex < kCircuitIDSpan && LayoutSerializer::write( state._listEntry[circuitIndex], writer ); // 상태와 체크포인트를 함께 싣는다
             if ( bWritten == false || writer.getByteCount() > NetStateDelta::getMaxStateBytes() )
             {
                 ++notSent;
@@ -30,7 +30,7 @@ namespace sw
         if ( notSent > 0 )
         {
             SW_LOG_ERROR_ONCE_ID( "GimmickSnapshotCodec.CircuitNotReplicated", "GimmickSnapshotCodec: %# gimmick circuits are not replicated (state over %# bytes, a value outside its declared range, or more than %# circuits) - clients keep their own state for them",
-                                  notSent, NetStateDelta::getMaxStateBytes(), kMaxCircuitCount );
+                                  notSent, NetStateDelta::getMaxStateBytes(), kCircuitIDSpan );
         }
         return notSent;
     }
@@ -41,7 +41,7 @@ namespace sw
         uint32 skipped = 0;
         for ( const NetObjectState& netObject : snapshot._listNetObject ) // id 순이라 회로도 키 순으로 나온다
         {
-            const bool bInRange = firstNetObjectID <= netObject._netObjectID && netObject._netObjectID - firstNetObjectID < kMaxCircuitCount;
+            const bool bInRange = firstNetObjectID <= netObject._netObjectID && netObject._netObjectID - firstNetObjectID < kCircuitIDSpan;
             if ( bInRange == false || netObject._typeID != typeID )
                 continue;
             GimmickStateEntry entry;

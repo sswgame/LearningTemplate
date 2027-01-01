@@ -32,7 +32,8 @@ namespace sw
     struct SW_KIT_API GimmickSnapshotCodec
     {
         REFLECT_BODY( DevReflect );
-        static constexpr uint32 kMaxCircuitCount = 4096; ///< 복제 객체 id 범위 `[firstNetObjectID, firstNetObjectID + kMaxCircuitCount)`
+        /** @brief 회로에 준 복제 객체 id 범위의 폭입니다(`[firstNetObjectID, firstNetObjectID + kCircuitIDSpan)`). 32 비트 id 공간을 나누는 수이고, 실제 회로 수는 틱마다 모으는 시간이 먼저 정한다. */
+        static constexpr uint32 kCircuitIDSpan = 1u << 20;
 
         /** @brief 씬의 회로 상태를 모아(`GimmickStateSnapshot::collect`) 이번 틱 복제 객체로 냅니다(`encode`). 서버 틱의 `beginTick` 과 `endTick` 사이에 부릅니다. */
         static void encodeScene( ReplicationServer& server, const GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID );
@@ -48,7 +49,7 @@ namespace sw
          * @brief 묶음의 회로마다 복제 객체 하나를 냅니다(`ReplicationServer::setNetObject`, `beginTick` 과 `endTick` 사이). 싣지 못한 회로가 있으면 한 번 오류를 남깁니다.
          * @param firstNetObjectID 이 묶음에 할당한 복제 객체 id 범위의 시작입니다(게임의 다른 복제 객체와 겹치지 않게 정한다).
          * @param typeID 복제 객체의 종류 번호입니다(클라이언트가 이 복제 객체를 회로 상태로 알아보는 표시).
-         * @return 싣지 못한 회로 수입니다: 상태의 바이트가 `NetStateDelta::getMaxStateBytes` 를 넘거나, 선언한 범위 밖 값이 있어 쓰지 못했거나, 회로가 `kMaxCircuitCount` 를 넘는 것.
+         * @return 싣지 못한 회로 수입니다: 상태의 바이트가 `NetStateDelta::getMaxStateBytes` 를 넘거나, 선언한 범위 밖 값이 있어 쓰지 못했거나, id 범위(`kCircuitIDSpan`)를 벗어난 것.
          */
         FUNCTION( TestCallable )
         static uint32 encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstNetObjectID, NetObjectTypeID typeID );

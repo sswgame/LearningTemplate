@@ -6,12 +6,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/World/Destruction/FractureBaseComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
-#include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Reflection/HasStaticType.h"
 
@@ -48,6 +48,15 @@ namespace sw
             {
                 const float32 range = DestructionMovingPoseNetState::kPositionRange;
                 return MathUtil::abs( position._x ) <= range && MathUtil::abs( position._y ) <= range && MathUtil::abs( position._z ) <= range;
+            }
+
+            /** @brief 나누어 보낼 스냅숏 상태입니다 — 이벤트 수와 스냅숏 바이트(없으면 "없음" 답)를 잇는다. 다 보내는 동안 상태가 바뀌어도 수와 바이트가 어긋나지 않는다. */
+            static vector<uint8> makeSnapshotState( uint32 eventCount, const vector<uint8>& snapshotBytes )
+            {
+                BitWriter writer;
+                writer.writeUint32( eventCount );
+                writer.writeBytes( snapshotBytes.data(), static_cast<int32>( snapshotBytes.size() ) );
+                return writer.releaseBytes();
             }
 
             /** @brief 등록 순서로 고르게 흩은 위상(0 ~ 1)입니다. 함께 등록한 오브젝트의 주기 일(자세 · 해시)이 한 틱에 몰리지 않는다. */
@@ -99,6 +108,7 @@ namespace sw
         , _mapRequestIndex{}
         , _mapSentSnapshotTick{}
         , _mapTickSnapshot{}
+        , _snapshotQueue{}
         , _listPoseScratch{}
         , _listMovingScratch{}
         , _listRestScratch{}
@@ -123,6 +133,7 @@ namespace sw
         _mapEntryIndex.clear();
         _mapRequestIndex.clear();
         _mapSentSnapshotTick.clear();
+        _snapshotQueue.clear();
         _stats    = DestructionReplicationStats{};
         _lastTick = 0;
     }
@@ -177,6 +188,7 @@ namespace sw
             _mapRequestIndex[request._connectionID].try_emplace( request._netID, index );
         }
         _mapSentSnapshotTick.erase( connectionID );
+        _snapshotQueue.remove( connectionID );
     }
 
     bool DestructionReplicationServer::isSnapshotCoolingDown( const Request& request, uint32 serverTick ) const
@@ -215,11 +227,21 @@ namespace sw
 
     bool DestructionReplicationServer::sendUnavailable( int32 connectionID, NetObjectID netID, uint32 eventCount )
     {
-        if ( _pHost == nullptr )
-            return false;
-        DestructionSnapshotBody body;
-        body._netID      = netID;
-        body._eventCount = eventCount;
+        // 조각 하나짜리라 나누어 가는 중인 스냅숏 사이에 끼어도 받는 쪽이 가린다(`NetStatePiece::isWhole`).
+        return _pHost != nullptr && sendSnapshotPiece( connectionID, netID, NetStatePiece::make( DestructionReplicationServerInternal::makeSnapshotState( eventCount, {} ), 0 ) );
+    }
+
+    void DestructionReplicationServer::flushSnapshots()
+    {
+        _snapshotQueue.flush( [this]( int32 connectionID, uint64 netID, NetStatePiece&& piece )
+        {
+            return sendSnapshotPiece( connectionID, netID, std::move( piece ) );
+        } );
+    }
+
+    bool DestructionReplicationServer::sendSnapshotPiece( int32 connectionID, NetObjectID netID, NetStatePiece&& piece )
+    {
+        const DestructionSnapshotBody body{ netID, std::move( piece ) };
         if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( body ) == false ||
              _writer.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
         {
@@ -263,6 +285,7 @@ namespace sw
         }
         // 스냅숏은 이벤트 뒤에 보낸다. 그래야 이번 틱 이벤트까지 이벤트 수에 포함된다.
         // 이벤트(순서 없음)와 스냅숏(순서 있음)은 받는 쪽에서 도착 순서가 바뀔 수 있으므로 클라이언트가 번호로 맞춘다.
+        flushSnapshots(); // 지난 틱에 창이 차 남은 조각부터 잇는다
         vector<Request> listRequest;
         listRequest.swap( _listRequest );
         _mapRequestIndex.clear(); // 미룬 요청은 `holdBack` 이 다시 적는다
@@ -286,8 +309,8 @@ namespace sw
                     holdBack( request );
                 continue;
             }
-            // 간격 안이거나 신뢰 창이 찼으면 다음 틱에 다시 본다. 요청은 버리지 않는다 — 클라이언트는 스냅숏이 올 때까지 사건을 쌓으며 기다린다.
-            const bool bHeldBack = bBlocked || isSnapshotCoolingDown( request, serverTick );
+            // 간격 안이거나 앞 스냅숏의 조각이 남았으면(신뢰 창이 찼다) 다음 틱에 다시 본다. 요청은 버리지 않는다 — 클라이언트는 스냅숏이 올 때까지 사건을 쌓으며 기다린다.
+            const bool bHeldBack = bBlocked || _snapshotQueue.isPending( request._connectionID ) || isSnapshotCoolingDown( request, serverTick );
             if ( bHeldBack || sendSnapshot( *pEntry, *pComponent, request ) == false )
                 holdBack( request );
             else
@@ -344,36 +367,22 @@ namespace sw
             return bAnswer == false; // 묻는 클라이언트는 상태가 설 때까지 줄에서 기다린다
         if ( eventCount == 0 && bAnswer == false )
             return true; // 늦은 참가 — 처음 상태 그대로이므로 이벤트는 0번부터 보낸다. 물은 쪽(앞 월드의 파편이 남았다)은 처음 상태를 받는다
-        DestructionSnapshotBody body;
-        body._netID      = entry._netID;
-        body._eventCount = eventCount;
-        // 같은 틱에 여러 연결이 같은 오브젝트를 받으면(늦은 참가가 몰릴 때) 스냅숏(최대 64 KB)을 연결마다 다시 만들지 않는다.
+        // 같은 틱에 여러 연결이 같은 오브젝트를 받으면(늦은 참가가 몰릴 때) 스냅숏을 연결마다 다시 만들지 않는다.
         auto cached = _mapTickSnapshot.find( entry._netID );
         if ( cached == _mapTickSnapshot.end() )
         {
             vector<uint8> bytes;
             component.makeNetworkSnapshot( bytes );
-            cached = _mapTickSnapshot.emplace( entry._netID, std::move( bytes ) ).first;
+            cached = _mapTickSnapshot.emplace( entry._netID, sw::make_shared<vector<uint8>>( DestructionReplicationServerInternal::makeSnapshotState( eventCount, bytes ) ) ).first;
         }
-        body._bytes = cached->second;
-        // 상한은 본문 형식(`MaxCount`)이 아니라 머리까지 든 메시지 크기로 본다 — 바이트가 상한 근처면 머리가 넘긴다. 넘는 바이트는 쓰지 않는다(쓰기 실패 오류 대신 아래 오류 하나).
-        const bool bFits = body._bytes.size() <= static_cast<size_t>( NetConnection::kMaxReliableMessageSize ) &&
-                           _writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( body ) && _writer.getByteCount() <= NetConnection::kMaxReliableMessageSize;
-        if ( bFits == false )
+        if ( _snapshotQueue.tryPush( connectionID, entry._netID, cached->second ) == false )
         {
-            // 다시 만들어도 같은 결과이므로 큐에 되돌려 놓지 않는다. 이 오브젝트는 늦은 참가와 복구를 받지 못하며, 해시 비교가 계속 어긋남을 알린다.
-            SW_LOG_ERROR_ID( "DestructionReplication.DestructionReplicationSnapshotObjectBytes", "DestructionReplication: the snapshot of object %# is %# bytes, over the reliable message limit %# - it cannot be sent",
-                             entry._netID, body._bytes.size(), NetConnection::kMaxReliableMessageSize );
+            // 방어 상한을 넘는다(오류는 줄이 남겼다). 다시 만들어도 같은 결과이므로 요청을 되돌려 놓지 않는다.
             ++_stats._sendRejectedCount;
             return bAnswer == false || sendUnavailable( connectionID, entry._netID, eventCount ); // 물은 쪽은 기다림을 풀고 그 번호부터 잇게 한다
         }
-        // 늦은 참가는 부서진 오브젝트마다 하나씩 받는다 — 창이 차면 닫지 않고 다음 틱에 잇는다.
-        if ( _writer.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
-        {
-            ++_stats._sendRejectedCount;
-            return false;
-        }
-        _stats._sentBytes += static_cast<uint64>( _writer.getByteCount() );
+        // 늦은 참가는 부서진 오브젝트마다 하나씩 받는다 — 창이 차면 닫지 않고 다음 틱에 남은 조각을 잇는다.
+        flushSnapshots();
         ++_stats._snapshotCount;
         return true;
     }
@@ -524,6 +533,7 @@ namespace sw
     DestructionReplicationClient::DestructionReplicationClient()
         : _listEntry{}
         , _mapEntryIndex{}
+        , _snapshotAssembly{}
         , _settings{}
         , _stats{}
         , _writer{}
@@ -541,6 +551,7 @@ namespace sw
         _settings = settings;
         _listEntry.clear();
         _mapEntryIndex.clear();
+        _snapshotAssembly.reset();
         _stats       = DestructionReplicationStats{};
         _pWorldClock = &worldClock;
         NetRenderClock::Desc clockSettings;
@@ -625,9 +636,22 @@ namespace sw
 
     NetHandleResult DestructionReplicationClient::receive( NetMessageKey<NetDestructionSnapshotMessage>, const NetMessageContext& /*context*/, const DestructionSnapshotBody& body )
     {
+        vector<uint8> state;
+        if ( body._piece.isWhole() )
+            state = body._piece._bytes;
+        else if ( _snapshotAssembly.tryAppend( body._piece ) == false )
+            return NetHandleResult::Malformed;
+        else if ( _snapshotAssembly.tryTake( state ) == false )
+            return NetHandleResult::Handled; // 나머지 조각이 온다
+        BitReader    reader( state.data(), static_cast<int32>( state.size() ) );
+        const uint32 eventCount = reader.readUint32();
+        if ( reader.hasFailed() )
+            return NetHandleResult::Malformed;
+        vector<uint8> snapshotBytes( static_cast<size_t>( reader.getBitsRemaining() / 8 ) );
+        (void)reader.readBytes( snapshotBytes.data(), static_cast<int32>( snapshotBytes.size() ) ); // 남은 만큼만 읽는다
         Entry* pEntry = findEntry( body._netID );
         if ( pEntry != nullptr ) // 이 클라이언트에 없는 오브젝트이면 메시지를 소비하고 버린다
-            handleSnapshot( *pEntry, body );
+            handleSnapshot( *pEntry, eventCount, snapshotBytes );
         return NetHandleResult::Handled;
     }
 
@@ -702,16 +726,16 @@ namespace sw
             component.applyDamage( buffered._event );
     }
 
-    void DestructionReplicationClient::handleSnapshot( Entry& entry, const DestructionSnapshotBody& body )
+    void DestructionReplicationClient::handleSnapshot( Entry& entry, uint32 snapshotEventCount, const vector<uint8>& snapshotBytes )
     {
-        const bool   bUnavailable = body._bytes.empty();
-        const uint32 eventCount   = bUnavailable ? MathUtil::max( entry._nextEventIndex, body._eventCount ) : body._eventCount;
+        const bool   bUnavailable = snapshotBytes.empty();
+        const uint32 eventCount   = bUnavailable ? MathUtil::max( entry._nextEventIndex, snapshotEventCount ) : snapshotEventCount;
 
         FractureBaseComponent* pComponent = resolve( entry );
         if ( bUnavailable == false )
         {
             if ( pComponent != nullptr )
-                pComponent->applyNetworkSnapshot( body._bytes.data(), body._bytes.size() );
+                pComponent->applyNetworkSnapshot( snapshotBytes.data(), snapshotBytes.size() );
             ++_stats._snapshotAppliedCount;
         }
         // 바이트 없는 답(모르는 · 사라진 오브젝트, 상한을 넘는 스냅숏)도 기다림을 푼다. 풀지 않으면 사건이 쌓이기만 하고 다시 묻지도 않는다.
@@ -762,6 +786,7 @@ namespace sw
 
     void DestructionReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
+        _snapshotAssembly.reset();
         _renderClock.reset(); // 새 월드의 틱은 앞 월드보다 작다(월드의 시계는 라우터가 되돌린다)
         for ( Entry& entry : _listEntry )
         {

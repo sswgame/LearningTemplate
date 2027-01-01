@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
@@ -129,10 +130,10 @@ namespace sw
         PROPERTY()
         float2 _lightPanelPosition{};
         PROPERTY( MaxCount = 32 )
-        vector<float2> _listTaskPosition{};
-        PROPERTY( MaxCount = 8 )
+        vector<float2> _listTaskPosition{}; ///< 한 사람의 임무가 비트 하나라 마스크의 비트 수까지다(`HiddenRolePlayer::kMaxTaskCount`)
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<float2> _listVentPosition{};
-        PROPERTY( MaxCount = 32 )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<HiddenRoleWall> _listWall{};
     };
 

@@ -7,6 +7,7 @@
  *          shortcut: 클라이언트 몸의 상호작용(`InteractorComponent`)은 꺼서 안내 문구가 뜨지 않는다. 판정은 서버가 하며, 클라이언트에 안내가 필요하면 안내만 계산하는 길을 둔다
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -78,9 +79,7 @@ namespace sw
     struct CoopPickupNetState
     {
         static constexpr StateFormatDesc kFormat{ "COPU" };
-        static constexpr uint32          kRecordKey  = 0;
-        static constexpr uint32          kMaxPickups = 256; ///< 8 바이트씩이라 레코드 하나(`kMaxRecordBytes`)에 든다
-        static_assert( kMaxPickups * sizeof( uint64 ) < SeatSessionMessage::kMaxRecordBytes, "the pickup record must fit in one seat record" );
+        static constexpr uint32          kRecordKey = 0;
 
         vector<uint64> _listAliveID{};
 
@@ -88,7 +87,6 @@ namespace sw
         {
             io.header( kFormat );
             io.list( _listAliveID );
-            io.validate( _listAliveID.size() <= kMaxPickups );
             io.end();
         }
     };
@@ -101,9 +99,6 @@ namespace sw
     {
         static constexpr StateFormatDesc kFormat{ "CODP" };
         static constexpr uint32          kFirstRecordKey = CoopPickupNetState::kRecordKey + 1u;
-        static constexpr uint32          kMaxDropped     = 64;  ///< 함께 놓여 있을 수 있는 수. 넘은 것은 칸이 빌 때까지 클라이언트에 서지 않는다
-        static constexpr size_t          kMaxPathBytes   = 256; ///< 이보다 긴 프리팹 경로는 거절한다
-        static_assert( kFirstRecordKey + kMaxDropped <= SeatSessionMessage::kMaxRecordKeys, "every dropped pickup needs its own record key" );
 
         InventorySlot _item{};
         string        _prefabPath{};
@@ -124,7 +119,7 @@ namespace sw
             const bool bY      = -CoopPawnNetState::kMaxPosition <= _position._y && _position._y <= CoopPawnNetState::kMaxPosition;
             const bool bZ      = -CoopPawnNetState::kMaxPosition <= _position._z && _position._z <= CoopPawnNetState::kMaxPosition;
             const bool bFilled = _prefabPath.empty() == false && _item.isEmpty() == false;
-            io.validate( bX && bY && bZ && _prefabPath.size() <= kMaxPathBytes );
+            io.validate( bX && bY && bZ && _prefabPath.size() <= constant::file::kMaxPathSize );
             io.validate( _serverObjectID == 0 || bFilled );
             io.end();
         }
@@ -198,8 +193,6 @@ namespace sw
         vector<DroppedSlot> _listDropped{}; ///< 칸 번호 = 레코드 번호 - `CoopDroppedPickupNetState::kFirstRecordKey`
         PROPERTY( NoSave )
         uint8 _bPickupCaptured{ SW_FALSE };
-        PROPERTY( NoSave )
-        uint8 _bDroppedOverflowReported{ SW_FALSE }; ///< 서버: 칸이 모자란 것을 알렸다
         PROPERTY( NoSave, ReadOnly )
         uint32 _ownSeat{ CoopPawnNetState::kNoSeat }; ///< 클라이언트: 내 협동 자리
     };

@@ -4,7 +4,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekComponent.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekNetState.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekState.h"
@@ -46,15 +45,13 @@ SW_TEST_CASE( HideSeekTest, CaughtAllOrTimeUp )
     SW_EXPECT_EQUAL( 1, hidden._wrongPickCount );
 }
 
-/** @brief [HideSeekTest] 결함: 복제 상한에 윗값이 없어 4 이상을 적으면 네 번째 복제부터 붓칠 레코드 키가 없어 도색이 접속한 사람에게 가지 않았다. 레코드 키의 칸 수를 넘는 값은 읽기가 거절한다 */
-SW_TEST_CASE( HideSeekTest, CloneCountAboveTheRecordKeysIsRefused )
+/** @brief [HideSeekTest] 결함: 붓칠 레코드 키가 참가자마다 복제 셋의 칸뿐이라 복제 수를 넷 이상으로 적으면 읽기가 거절했다. 키에 칸 상한이 없으므로 콘텐츠가 적은 수를 그대로 읽는다 */
+SW_TEST_CASE( HideSeekTest, CloneCountAboveTheOldRecordKeysLoads )
 {
     GameObjectManager  manager;
     HideSeekComponent* pGame = manager.createGameObject( hashed_string( "Match" ) )->addComponent<HideSeekComponent>();
     SW_REQUIRE_NOT_NULL( pGame );
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( pGame, *HideSeekComponent::StaticType(), R"(<HideSeekComponent _maxCloneCount="3"/>)" ).isRead() );
-    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_EXPECT_FALSE( XMLSerializer::deserialize( pGame, *HideSeekComponent::StaticType(), R"(<HideSeekComponent _maxCloneCount="4"/>)" ).isRead() );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( pGame, *HideSeekComponent::StaticType(), R"(<HideSeekComponent _maxCloneCount="40"/>)" ).isRead() );
 }
 
 /** @brief [HideSeekTest] 첫 술래는 라운드마다 참가자 차례로 돌아간다 */
@@ -115,7 +112,7 @@ SW_TEST_CASE( HideSeekTest, UserMapRoundTripAndRejection )
     SW_EXPECT_FALSE( sw::StateIO::readBytes( badBytes.data(), badBytes.size(), read ) );
 }
 
-/** @brief [HideSeekTest] 서버가 보낸 판 상태와 붓칠 레코드는 쓴 대로 읽히고, 범위 밖 값 · 상한을 넘는 수는 거절한다 */
+/** @brief [HideSeekTest] 서버가 보낸 판 상태와 붓칠 레코드는 쓴 대로 읽히고, 범위 밖 값 · 잘린 바이트는 거절한다 */
 SW_TEST_CASE( HideSeekTest, NetStateRoundTripAndRejection )
 {
     sw::HideSeekNetState       state;
@@ -133,21 +130,19 @@ SW_TEST_CASE( HideSeekTest, NetStateRoundTripAndRejection )
     SW_EXPECT_EQUAL( 2, read._round );
     SW_EXPECT_FALSE( sw::StateIO::readBytes( bytes.data(), bytes.size() - 1, read ) );
 
-    // 가장 큰 판(참가자 · 복제를 꽉 채움)과 소품 64 개 목록이 각각 전송 상한에 든다.
-    sw::HideSeekNetState full;
-    full._listPlayer.resize( sw::HideSeekNetState::kMaxPlayers, body );
-    full._listClone.resize( sw::HideSeekNetState::kMaxCloneTotal, body );
-    sw::vector<uint8> fullBytes;
-    SW_EXPECT_TRUE( sw::StateIO::writeBytes( full, fullBytes ) );
-    SW_EXPECT_TRUE( fullBytes.size() <= static_cast<size_t>( sw::SeatSessionMessage::kMaxStateBytes ) );
-    sw::HideSeekUserMap props;
-    props._listProp.resize( sw::HideSeekUserMap::kMaxProps );
-    SW_EXPECT_TRUE( sw::StateIO::writeBytes( props, fullBytes ) );
-    SW_EXPECT_TRUE( fullBytes.size() <= static_cast<size_t>( sw::SeatSessionMessage::kMaxRecordBytes ) );
-
-    state._listPlayer.resize( sw::HideSeekNetState::kMaxPlayers + 1, body );
+    // 옛 상한(참가자 16 · 복제 48 · 소품 64)을 넘는 판도 그대로 읽힌다 — 나르는 쪽이 나누어 보낸다
+    state._listPlayer.resize( 40, body );
+    state._listClone.resize( 400, body );
     SW_EXPECT_TRUE( sw::StateIO::writeBytes( state, bytes ) );
-    SW_EXPECT_FALSE( sw::StateIO::readBytes( bytes.data(), bytes.size(), read ) );
+    SW_EXPECT_TRUE( sw::StateIO::readBytes( bytes.data(), bytes.size(), read ) );
+    SW_EXPECT_EQUAL( size_t{ 40 }, read._listPlayer.size() );
+    SW_EXPECT_EQUAL( size_t{ 400 }, read._listClone.size() );
+    sw::HideSeekUserMap props;
+    props._listProp.resize( 500 );
+    SW_EXPECT_TRUE( sw::StateIO::writeBytes( props, bytes ) );
+    sw::HideSeekUserMap readProps;
+    SW_EXPECT_TRUE( sw::StateIO::readBytes( bytes.data(), bytes.size(), readProps ) );
+    SW_EXPECT_EQUAL( size_t{ 500 }, readProps._listProp.size() );
 
     sw::HideSeekNetPaint paint;
     paint._listStroke.push_back( sw::PaintStroke{} );

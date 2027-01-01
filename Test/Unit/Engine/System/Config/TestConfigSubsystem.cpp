@@ -341,27 +341,44 @@ SW_TEST_CASE_EACH( ConfigManagerTest, CrossFieldRuleStopsTheRead, kArrCrossField
     SW_EXPECT_FALSE_MSG( ConfigReader::readConfigJSON( config, *text, "cross-field" ), param._pKey );
 }
 
-/** @brief [ConfigManagerTest] 상태 하나의 크기 상한(`_netSendThrottle._maxObjectStateBytes`)은 비신뢰 메시지 하나 이상, 와이어가 나를 수 있는 크기 이하일 때만 읽힌다 */
-SW_TEST_CASE( ConfigManagerTest, ObjectStateLimitStaysInsideTheWireRange )
+/**
+ * @brief [ConfigManagerTest] 상태 하나의 크기 상한(`_netSendThrottle._maxObjectStateBytes`)은 비신뢰 메시지 하나 이상, 와이어가 나를 수 있는 크기 이하일 때만 읽힌다.
+ *        나눠 보내는 상태 전체의 상한(`_maxSplitStateBytes`)은 조각 하나보다 크고 비트 스트림 하나에 드는 크기일 때만 읽힌다
+ */
+SW_TEST_CASE( ConfigManagerTest, StateLimitsStayInsideTheWireRange )
 {
-    const auto read = []( int32 maxObjectStateBytes, EngineConfig& outConfig )
+    struct LimitCase
     {
-        JSONDocument document;
-        SW_EXPECT_TRUE( openEngineConfigDocument( document ) );
-        document.getRoot().get( "_netSendThrottle" ).set( "_maxObjectStateBytes" ).setUint( static_cast<uint32>( maxObjectStateBytes ) );
-        const expected<string> text = document.dump();
-        return text.has_value() && ConfigReader::readConfigJSON( outConfig, *text, "object state limit" );
+        const utf8* _pKey;
+        int32 NetSendThrottleSettings::* _pField;
+        int32                            _min;
+        int32                            _max;
     };
-    EngineConfig config;
-    for ( const int32 valid : { NetSendThrottleSettings::kMinObjectStateLimit, NetSendThrottleSettings::kMaxObjectStateLimit } )
+    constexpr LimitCase kArrCase[] = {
+        { "_maxObjectStateBytes", &NetSendThrottleSettings::_maxObjectStateBytes, NetSendThrottleSettings::kMinObjectStateLimit, NetSendThrottleSettings::kMaxObjectStateLimit },
+        {  "_maxSplitStateBytes",  &NetSendThrottleSettings::_maxSplitStateBytes,  NetSendThrottleSettings::kMinSplitStateLimit,  NetSendThrottleSettings::kMaxSplitStateLimit },
+    };
+    for ( const LimitCase& limitCase : kArrCase )
     {
-        SW_EXPECT_TRUE( read( valid, config ) );
-        SW_EXPECT_EQUAL( valid, config._netSendThrottle._maxObjectStateBytes );
-    }
-    for ( const int32 invalid : { 0, NetSendThrottleSettings::kMinObjectStateLimit - 1, NetSendThrottleSettings::kMaxObjectStateLimit + 1 } )
-    {
-        SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-        SW_EXPECT_FALSE( read( invalid, config ) );
+        const auto read = [&limitCase]( int32 limit, EngineConfig& outConfig )
+        {
+            JSONDocument document;
+            SW_EXPECT_TRUE( openEngineConfigDocument( document ) );
+            document.getRoot().get( "_netSendThrottle" ).set( limitCase._pKey ).setUint( static_cast<uint32>( limit ) );
+            const expected<string> text = document.dump();
+            return text.has_value() && ConfigReader::readConfigJSON( outConfig, *text, "state limit" );
+        };
+        EngineConfig config;
+        for ( const int32 valid : { limitCase._min, limitCase._max } )
+        {
+            SW_EXPECT_TRUE_MSG( read( valid, config ), limitCase._pKey );
+            SW_EXPECT_EQUAL( valid, config._netSendThrottle.*limitCase._pField );
+        }
+        for ( const int32 invalid : { 0, limitCase._min - 1, limitCase._max + 1 } )
+        {
+            SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+            SW_EXPECT_FALSE_MSG( read( invalid, config ), limitCase._pKey );
+        }
     }
 }
 

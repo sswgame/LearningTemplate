@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Mail/ServiceMailState.h"
@@ -101,7 +102,7 @@ namespace sw
     struct MailboxParcelReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<LedgerBalance> _listBalance{}; ///< 바뀐 보낸 계정 잔액
         PROPERTY()
         LedgerAssetAmount _fee{}; ///< 이 소포의 요금(착불이면 받는 쪽 몫)
@@ -149,7 +150,7 @@ namespace sw
     struct MailboxClaimReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        PROPERTY( MaxCount = ReadLimits::kMaxContentCount )
         vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액이다. 지갑은 같은 값을 잔액 변경 알림으로 받는다
         PROPERTY()
         int32 _claimedCount{ 0 };

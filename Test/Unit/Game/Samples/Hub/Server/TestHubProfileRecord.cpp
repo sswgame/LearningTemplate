@@ -58,13 +58,21 @@ SW_TEST_CASE( HubProfileRecordTest, RecordRoundTripsAndRefusesCorruption )
     SW_EXPECT_TRUE( refused.empty() );
 }
 
-/** @brief [HubProfileRecordTest] 가방 바이트는 상한까지 쓰고, 넘으면 레코드를 쓰지 않는다 */
+/** @brief [HubProfileRecordTest] 가방 바이트는 레코드 방어 상한까지 저장소를 왕복하고(예전 가방 상한 32 KB · 레코드 상한 64 KB 를 넘는다), 넘으면 레코드를 쓰지 않는다 */
 SW_TEST_CASE( HubProfileRecordTest, BagBytesAreLimited )
 {
     HubProfile    profile;
     vector<uint8> bytes;
     profile._bag.assign( static_cast<size_t>( HubProfile::kMaxBagBytes ), uint8{ 1 } );
+    SW_REQUIRE_TRUE( profile._bag.size() > size_t{ 64 * 1024 } );
     SW_EXPECT_TRUE( HubProfileStore::encodeRecord( profile, bytes ) );
+    MemoryServiceDatabase database;
+    ServiceTransaction    transaction;
+    transaction.put( HubProfileStore::getTable(), "a1", profile );
+    SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( database, transaction ) == ServiceStoreResult::Ok );
+    HubProfile loaded;
+    SW_REQUIRE_TRUE( HubProfileStore::getTable().read( database, "a1", loaded ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( loaded._bag == profile._bag );
     SW_EXPECT_LOG( "ServiceRecordUtil.RecordVersionNotWritten" );
     profile._bag.push_back( uint8{ 1 } );
     SW_EXPECT_FALSE( HubProfileStore::encodeRecord( profile, bytes ) );

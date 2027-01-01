@@ -5,6 +5,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/scoped_lock.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
@@ -26,6 +27,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
@@ -700,6 +702,30 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsMustMatchTheDeclaredRoomRules )
         LobbySetting{ "difficulty", "1" }
     };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
+}
+
+/** @brief [MatchQueueLogicTest] 방 설정의 수는 모드가 선언한 규칙 수가 정한다 — 옛 상한 8 을 넘는 로비도 받고 그대로 돌아온다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsPastTheOldCapAreAccepted )
+{
+    constexpr int32 kRuleCount = 40;
+    MatchModeDef    room       = MatchQueueTestUtil::makeMode( "room", 1 );
+    LobbySnapshot   lobby;
+    lobby._maxMemberCount = 2;
+    lobby._modeID         = "room";
+    for ( int32 index = 0; index < kRuleCount; ++index )
+    {
+        StringBuilder<constant::buffer::kMax64> key;
+        key.appendFormat( "rule_%#", index );
+        ContentRuleDef rule;
+        rule._id       = hashed_string( key.view() );
+        rule._maxValue = 1;
+        room._listRoomRuleDef.push_back( rule );
+        lobby._listSetting.push_back( LobbySetting{ key.toString(), "1" } );
+    }
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ room } );
+    SW_EXPECT_TRUE( world._server._queue.validateLobby( lobby ) == MatchmakingResult::Ok );
+    test::NetBodyTestUtil::expectPayloadRoundTrips( lobby );
 }
 
 /** @brief [MatchQueueLogicTest] 배정: 두 사람이 묶이면 같은 경기 id · 서버 주소를 받고 서로 다른 팀이며, 티켓이 끝나 다시 줄을 설 수 있다 */

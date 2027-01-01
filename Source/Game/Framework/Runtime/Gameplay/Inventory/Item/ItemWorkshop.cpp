@@ -226,8 +226,10 @@ namespace sw
 
     optional<int32> ItemWorkshop::findFreeSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot )
     {
-        const InventorySlot* pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
-        for ( int32 socket = 0; pTarget != nullptr && socket < static_cast<int32>( InventorySlot::kMaxSockets ); ++socket )
+        const InventorySlot* pTarget     = findTarget( bag, equipment, equipSlot, bagSlot );
+        const ItemDef*       pDef        = pTarget != nullptr ? bag.getCatalog().find( pTarget->_itemID ) : nullptr;
+        const int32          socketCount = pDef != nullptr ? static_cast<int32>( pDef->_listSocket.size() ) : 0;
+        for ( int32 socket = 0; socket < socketCount; ++socket )
         {
             const bool bFree = pTarget->getSocketed( socket ).isEmpty();
             if ( bFree && ItemWorkshopInternal::evaluateSocket( bag, equipment, equipSlot, bagSlot, gemSlot, socket ) == InventoryCommandResult::Ok )
@@ -238,8 +240,9 @@ namespace sw
 
     optional<int32> ItemWorkshop::findLastFilledSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
     {
-        const InventorySlot* pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
-        for ( int32 socket = static_cast<int32>( InventorySlot::kMaxSockets ) - 1; pTarget != nullptr && socket >= 0; --socket )
+        const InventorySlot* pTarget     = findTarget( bag, equipment, equipSlot, bagSlot );
+        const int32          filledCount = pTarget != nullptr ? static_cast<int32>( pTarget->_listSocketed.size() ) : 0;
+        for ( int32 socket = filledCount - 1; socket >= 0; --socket )
         {
             if ( pTarget->getSocketed( socket ).isEmpty() == false )
                 return socket;

@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekNetSessionComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -30,10 +29,9 @@ namespace sw
     {
         struct HideSeekNetSessionComponentInternal
         {
-            static constexpr uint32 kClonePerPlayerCount = static_cast<uint32>( HideSeekState::kMaxClonePerPlayer ); ///< 복제 레코드 키가 드는 참가자당 칸
-            static constexpr uint32 kCloneKeyBase        = HideSeekNetState::kMaxPlayers;                            ///< 키 0.. 은 참가자, 그 뒤는 복제
-            static constexpr uint32 kPropKey             = kCloneKeyBase + HideSeekNetState::kMaxCloneTotal;         ///< 놓은 소품 목록(`HideSeekUserMap`)
-            static_assert( kPropKey < SeatSessionMessage::kMaxRecordKeys );
+            static constexpr uint32      kPropKey             = 0;                                                                  ///< 놓은 소품 목록(`HideSeekUserMap`)의 레코드
+            static constexpr uint32      kFirstBodyKey        = 1;                                                                  ///< 몸의 붓칠 레코드가 시작하는 키
+            static constexpr uint32      kBodyKeyStride       = 1u << 16;                                                           ///< 참가자마다 떼어 둔 키 — 0 은 참가자 몸, 1.. 은 그 복제다
             static constexpr float32     kCloneTolerance      = 0.05f;                                                              ///< 놓인 복제(m)
             static constexpr const utf8* kArrHostOnlyButton[] = { CommonInputActions::kHSSaveMap, CommonInputActions::kHSLoadMap }; ///< 호스트만 누르는 버튼. 원격 입력에서 이 이름의 비트를 뺀다
 
@@ -148,13 +146,7 @@ namespace sw
     {
         for ( const GameObject* pPlayer : game._listPlayer )
         {
-            const uint64 id = pPlayer->getObjectID();
-            if ( VectorUtil::contains( _listRoster, id ) )
-                continue;
-            if ( _listRoster.size() < HideSeekNetState::kMaxPlayers )
-                _listRoster.push_back( id );
-            else
-                SW_LOG_ERROR_ONCE_ID( "HideSeek.TooManyNetPlayers", "숨바꼭질 참가자가 상한 %# 명을 넘어, 넘은 참가자는 접속한 사람에게 보이지 않습니다", HideSeekNetState::kMaxPlayers );
+            VectorUtil::addUnique( _listRoster, pPlayer->getObjectID() );
         }
     }
 
@@ -197,19 +189,26 @@ namespace sw
 
     void HideSeekNetSessionComponent::publishRecords( GameObjectManager& manager, const HideSeekComponent& game, SeatSessionServer& server )
     {
-        using Internal        = HideSeekNetSessionComponentInternal;
-        const uint32 keyCount = Internal::kCloneKeyBase + static_cast<uint32>( _listRoster.size() ) * Internal::kClonePerPlayerCount;
-        for ( uint32 key = 0; key < keyCount; ++key )
+        using Internal = HideSeekNetSessionComponentInternal;
+        for ( size_t index = 0; index < _listRoster.size(); ++index )
         {
-            const PaintColorComponent* pPaint = findPaintTarget( manager, key );
-            if ( pPaint == nullptr )
-                continue;
-            HideSeekNetPaint paint;
-            paint._base       = pPaint->getBaseColor();
-            paint._listStroke = pPaint->getStrokes();
-            vector<uint8> bytes;
-            if ( StateIO::writeBytes( paint, bytes ) )
-                server.publishRecord( key, bytes );
+            const GameObject*            pPlayer   = findSeatPlayer( manager, index );
+            const HideSeekViewComponent* pAvatar   = pPlayer != nullptr ? pPlayer->getComponent<HideSeekViewComponent>() : nullptr;
+            const uint32                 bodyCount = 1u + ( pAvatar != nullptr ? static_cast<uint32>( pAvatar->_listClone.size() ) : 0u );
+            SW_ASSERT( bodyCount <= Internal::kBodyKeyStride ); // 넘으면 다음 참가자의 키와 겹친다
+            for ( uint32 body = 0; body < bodyCount; ++body )
+            {
+                const uint32               key    = Internal::kFirstBodyKey + static_cast<uint32>( index ) * Internal::kBodyKeyStride + body;
+                const PaintColorComponent* pPaint = findPaintTarget( manager, key );
+                if ( pPaint == nullptr )
+                    continue;
+                HideSeekNetPaint paint;
+                paint._base       = pPaint->getBaseColor();
+                paint._listStroke = pPaint->getStrokes();
+                vector<uint8> bytes;
+                if ( StateIO::writeBytes( paint, bytes ) )
+                    server.publishRecord( key, bytes );
+            }
         }
 
         const SceneComponent* pOrigin = getOwner().getPrimarySceneComponent();
@@ -222,7 +221,7 @@ namespace sw
             const PaintColorComponent* pPaint = pProp != nullptr ? pProp->getComponent<PaintColorComponent>() : nullptr;
             const SceneComponent*      pScene = pProp != nullptr ? pProp->getPrimarySceneComponent() : nullptr;
             const bool                 bWhole = pPaint != nullptr && pScene != nullptr;
-            if ( bWhole == false || props._listProp.size() >= HideSeekUserMap::kMaxProps )
+            if ( bWhole == false )
                 continue;
             props._listProp.push_back( HideSeekUserMap::Prop{ pScene->getWorldPosition() - pOrigin->getWorldPosition(), pPaint->getBaseColor() } );
         }
@@ -233,20 +232,18 @@ namespace sw
 
     PaintColorComponent* HideSeekNetSessionComponent::findPaintTarget( GameObjectManager& manager, uint32 key ) const
     {
-        using Internal = HideSeekNetSessionComponentInternal;
-        if ( key < Internal::kCloneKeyBase )
-        {
-            const GameObject* pPlayer = findSeatPlayer( manager, key );
-            return pPlayer != nullptr ? pPlayer->getComponent<PaintColorComponent>() : nullptr;
-        }
-        const uint32                 offset      = key - Internal::kCloneKeyBase;
-        const size_t                 playerIndex = offset / Internal::kClonePerPlayerCount;
-        const size_t                 cloneIndex  = offset % Internal::kClonePerPlayerCount;
-        const GameObject*            pPlayer     = findSeatPlayer( manager, playerIndex );
-        const HideSeekViewComponent* pAvatar     = pPlayer != nullptr ? pPlayer->getComponent<HideSeekViewComponent>() : nullptr;
-        if ( pAvatar == nullptr || cloneIndex >= pAvatar->_listClone.size() )
+        using Internal            = HideSeekNetSessionComponentInternal;
+        const uint32      offset  = key - Internal::kFirstBodyKey; // 소품 키(0)는 부르기 전에 걸러진다
+        const size_t      body    = offset % Internal::kBodyKeyStride;
+        const GameObject* pPlayer = findSeatPlayer( manager, offset / Internal::kBodyKeyStride );
+        if ( pPlayer == nullptr )
             return nullptr;
-        const GameObject* pClone = manager.findGameObjectByID( pAvatar->_listClone[cloneIndex] );
+        if ( body == 0 )
+            return pPlayer->getComponent<PaintColorComponent>();
+        const HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>();
+        if ( pAvatar == nullptr || body > pAvatar->_listClone.size() )
+            return nullptr;
+        const GameObject* pClone = manager.findGameObjectByID( pAvatar->_listClone[body - 1] );
         return pClone != nullptr ? pClone->getComponent<PaintColorComponent>() : nullptr;
     }
 
@@ -283,7 +280,7 @@ namespace sw
                 for ( const uint64 cloneID : pAvatar->_listClone )
                 {
                     const GameObject* pClone = manager.findGameObjectByID( cloneID );
-                    if ( pClone == nullptr || state._listClone.size() >= HideSeekNetState::kMaxCloneTotal )
+                    if ( pClone == nullptr )
                         continue;
                     HideSeekNetState::Body clone;
                     Internal::readBody( *pClone, clone );
@@ -327,7 +324,7 @@ namespace sw
             SeatRecord* pKept = VectorUtil::findBy<&SeatRecord::_key>( _listPaintRecord, record._key );
             if ( pKept != nullptr )
                 *pKept = std::move( record );
-            else if ( _listPaintRecord.size() < SeatSessionMessage::kMaxRecordKeys )
+            else if ( ( record._key - Internal::kFirstBodyKey ) / Internal::kBodyKeyStride < _listRoster.size() )
                 _listPaintRecord.push_back( std::move( record ) );
         }
         vector<uint8> bytes;
