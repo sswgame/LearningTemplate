@@ -79,7 +79,7 @@
 		</entry>
 		<entry key="Enemy" source="Enemy" context="BarkLineDef._speaker">
 			<origins>
-				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+				<item>dev/game/definitions/gameplay/action_adventure_demo.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Fire." source="Fire." context="Dialogue choice">
@@ -450,42 +450,42 @@
 		</entry>
 		<entry key="companion_brutal" source="companion_brutal" context="BarkLineDef._lineID">
 			<origins>
-				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+				<item>dev/game/definitions/gameplay/action_adventure_demo.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="companion_easy" source="companion_easy" context="BarkLineDef._lineID">
 			<origins>
-				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+				<item>dev/game/definitions/gameplay/action_adventure_demo.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="companion_got_one" source="companion_got_one" context="BarkLineDef._lineID">
 			<origins>
-				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+				<item>dev/game/definitions/gameplay/action_adventure_demo.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="companion_nice_catch" source="companion_nice_catch" context="BarkLineDef._lineID">
 			<origins>
-				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+				<item>dev/game/definitions/gameplay/action_adventure_demo.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="companion_open" source="companion_open" context="BarkLineDef._lineID">
 			<origins>
-				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+				<item>dev/game/definitions/gameplay/action_adventure_demo.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="companion_shiny" source="companion_shiny" context="BarkLineDef._lineID">
 			<origins>
-				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+				<item>dev/game/definitions/gameplay/action_adventure_demo.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="enemy_found_body" source="enemy_found_body" context="BarkLineDef._lineID">
 			<origins>
-				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+				<item>dev/game/definitions/gameplay/action_adventure_demo.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="enemy_spotted" source="enemy_spotted" context="BarkLineDef._lineID">
 			<origins>
-				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+				<item>dev/game/definitions/gameplay/action_adventure_demo.barks.xml</item>
 			</origins>
 		</entry>
 	</entries>

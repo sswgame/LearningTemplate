@@ -844,11 +844,6 @@
 				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.BoneObjectNotFound" source="Object not found in the active scene.">
-			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/BoneHierarchyPopup.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdCommon.BuildCompiling" source="Modules are being built in the background.">
 			<origins>
 				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
@@ -1223,7 +1218,6 @@
 		<entry key="EdCommon.NoActiveScene" source="No active scene.">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp</item>
-				<item>Source/Editor/Panels/Asset/Animation/BoneHierarchyPopup.cpp</item>
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 				<item>Source/Editor/Panels/Level/Scene/DataLayersPanel.cpp</item>
@@ -1286,7 +1280,6 @@
 		</entry>
 		<entry key="EdCommon.NothingSelected" source="Nothing selected. Pick in the Scene view or use Hierarchy.">
 			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/BoneHierarchyPopup.cpp</item>
 				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
@@ -2674,11 +2667,6 @@
 		       source="same scope here: {sameCount} x, total {sameTotalUs} us, max {sameMaxUs} us">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdFormat.SelectedObject" source="Selected Object: {name}">
-			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/BoneHierarchyPopup.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.SeparateFromAnimationGraph"
@@ -9725,6 +9713,7 @@
 		</entry>
 		<entry key="EditorRenderTarget.ReadingTarget" source="Reading the target...">
 			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp</item>
 				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>
 		</entry>

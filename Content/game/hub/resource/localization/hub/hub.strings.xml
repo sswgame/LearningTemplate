@@ -137,6 +137,7 @@
 		</entry>
 		<entry key="Another player wins" source="Another player wins" context="TextWidget._text">
 			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 				<item>game/ui/party_arena/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -395,6 +396,11 @@
 		<entry key="Beware the" source="Beware the" context="Ruin trial message word">
 			<origins>
 				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bite!" source="Bite!" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Black Bread" source="Black Bread" context="Action platformer name">
@@ -692,6 +698,16 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/star_road/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Cast power (%)" source="Cast power (%)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Catch (g)" source="Catch (g)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Catfish" source="Catfish" context="Item name">
@@ -1479,6 +1495,11 @@
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Duskeel" source="Duskeel" context="Item name">
+			<origins>
+				<item>game/definitions/fishing_match/shore.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Duskhollow" source="Duskhollow" context="Region name">
 			<origins>
 				<item>game/definitions/velmora/velmora.regions.xml</item>
@@ -2220,6 +2241,11 @@
 		<entry key="Glass Edge" source="Glass Edge" context="Upgrade name">
 			<origins>
 				<item>game/definitions/kit_demos/kit_demos.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Glasscarp" source="Glasscarp" context="Item name">
+			<origins>
+				<item>game/definitions/fishing_match/shore.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Glintbug" source="Glintbug" context="Monster name">
@@ -3652,6 +3678,11 @@
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Lanternbass" source="Lanternbass" context="Item name">
+			<origins>
+				<item>game/definitions/fishing_match/shore.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Lap" source="Lap" context="TextWidget._text">
 			<origins>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
@@ -3792,6 +3823,16 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Line out (m)" source="Line out (m)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Line tension (%)" source="Line tension (%)" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Little Dipper" source="Little Dipper" context="Coaster name">
@@ -4054,6 +4095,11 @@
 				<item>game/definitions/sunken_shrine/shrine.monsters.xml</item>
 			</origins>
 		</entry>
+		<entry key="Mudpike" source="Mudpike" context="Item name">
+			<origins>
+				<item>game/definitions/fishing_match/shore.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Mushroom" source="Mushroom" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -4079,6 +4125,7 @@
 		<entry key="No one wins" source="No one wins" context="TextWidget._text">
 			<origins>
 				<item>game/ui/asymmetric_horror/hud.ui.xml</item>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Nobody reads the gate ledger. What do you want?"
@@ -4277,6 +4324,11 @@
 				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
 			</origins>
 		</entry>
+		<entry key="Overtime - next basket wins" source="Overtime - next basket wins" context="TextWidget._text">
+			<origins>
+				<item>game/ui/basketball/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Padded Vest" source="Padded Vest" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -4325,6 +4377,7 @@
 		</entry>
 		<entry key="Place" source="Place" context="TextWidget._text">
 			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -5187,6 +5240,11 @@
 			</origins>
 		</entry>
 		<entry key="Shop.GiftMailTitle" source="A gift for you" context="Mail title" />
+		<entry key="Shot clock" source="Shot clock" context="TextWidget._text">
+			<origins>
+				<item>game/ui/basketball/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Shotgun Shells" source="Shotgun Shells" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -5603,6 +5661,11 @@
 		<entry key="Storage Yard" source="Storage Yard" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
+			</origins>
+		</entry>
+		<entry key="Stormgar" source="Stormgar" context="Item name">
+			<origins>
+				<item>game/definitions/fishing_match/shore.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Strange Weather" source="Strange Weather" context="Beast hunt name">
@@ -6081,6 +6144,11 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The other team wins the game" source="The other team wins the game" context="TextWidget._text">
+			<origins>
+				<item>game/ui/basketball/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The party has fainted" source="The party has fainted" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
@@ -6243,6 +6311,8 @@
 		</entry>
 		<entry key="Time left" source="Time left" context="TextWidget._text">
 			<origins>
+				<item>game/ui/basketball/hud.ui.xml</item>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
 				<item>game/ui/harbor_runner/hud.ui.xml</item>
 				<item>game/ui/party_arena/hud.ui.xml</item>
 			</origins>
@@ -6887,6 +6957,11 @@
 				<item>game/ui/card_game/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="You win the contest!" source="You win the contest!" context="TextWidget._text">
+			<origins>
+				<item>game/ui/fishing_match/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="You win the party!" source="You win the party!" context="TextWidget._text">
 			<origins>
 				<item>game/ui/party_arena/hud.ui.xml</item>
@@ -6917,6 +6992,11 @@
 		<entry key="Your squad is out" source="Your squad is out" context="TextWidget._text">
 			<origins>
 				<item>game/ui/battle_royale/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Your team wins the game!" source="Your team wins the game!" context="TextWidget._text">
+			<origins>
+				<item>game/ui/basketball/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Zone" source="Zone" context="TextWidget._text">

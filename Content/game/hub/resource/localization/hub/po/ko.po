@@ -147,6 +147,7 @@ msgid "An alcoholic drink."
 msgstr "술이다."
 
 #. Context: TextWidget._text
+#: game/ui/fishing_match/hud.ui.xml
 #: game/ui/party_arena/hud.ui.xml
 msgctxt "Another player wins"
 msgid "Another player wins"
@@ -451,6 +452,12 @@ msgstr "투구 쓸 때보다는 낫네."
 msgctxt "Beware the"
 msgid "Beware the"
 msgstr "조심하라"
+
+#. Context: TextWidget._text
+#: game/ui/fishing_match/hud.ui.xml
+msgctxt "Bite!"
+msgid "Bite!"
+msgstr "입질!"
 
 #. Context: Action platformer name
 #: game/definitions/belfry_run/belfry_run.actionplatformer.xml
@@ -797,6 +804,18 @@ msgstr "당근"
 msgctxt "Carry the star lamp to the Hollow Observatory"
 msgid "Carry the star lamp to the Hollow Observatory"
 msgstr "별 등불을 빈 천문대까지 나르세요"
+
+#. Context: TextWidget._text
+#: game/ui/fishing_match/hud.ui.xml
+msgctxt "Cast power (%)"
+msgid "Cast power (%)"
+msgstr "던지는 힘 (%)"
+
+#. Context: TextWidget._text
+#: game/ui/fishing_match/hud.ui.xml
+msgctxt "Catch (g)"
+msgid "Catch (g)"
+msgstr "잡은 무게 (g)"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
@@ -1677,6 +1696,12 @@ msgctxt "Dusk Moth"
 msgid "Dusk Moth"
 msgstr "땅거미 나방"
 
+#. Context: Item name
+#: game/definitions/fishing_match/shore.items.xml
+msgctxt "Duskeel"
+msgid "Duskeel"
+msgstr "황혼장어"
+
 #. Context: Region name
 #: game/definitions/velmora/velmora.regions.xml
 msgctxt "Duskhollow"
@@ -2527,6 +2552,12 @@ msgstr "유리 딱정벌레"
 msgctxt "Glass Edge"
 msgid "Glass Edge"
 msgstr "유리 날"
+
+#. Context: Item name
+#: game/definitions/fishing_match/shore.items.xml
+msgctxt "Glasscarp"
+msgid "Glasscarp"
+msgstr "유리잉어"
 
 #. Context: Monster name
 #: game/definitions/monster_collector/glade.monstercollector.xml
@@ -4072,6 +4103,12 @@ msgctxt "Lantern Overcharge"
 msgid "Lantern Overcharge"
 msgstr "등불 과충전"
 
+#. Context: Item name
+#: game/definitions/fishing_match/shore.items.xml
+msgctxt "Lanternbass"
+msgid "Lanternbass"
+msgstr "등불농어"
+
 #. Context: TextWidget._text
 #: game/ui/kart_racing/hud.ui.xml
 msgctxt "Lap"
@@ -4238,6 +4275,18 @@ msgstr "펀우드의 봉화에 불을 붙인다"
 msgctxt "Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or search"
 msgid "Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or search"
 msgstr "손전등: 공격하는 유령을 기절 - 청소기: 빨아들이기 - 쓰기: 서지 · 뒤지기"
+
+#. Context: TextWidget._text
+#: game/ui/fishing_match/hud.ui.xml
+msgctxt "Line out (m)"
+msgid "Line out (m)"
+msgstr "풀린 줄 (m)"
+
+#. Context: TextWidget._text
+#: game/ui/fishing_match/hud.ui.xml
+msgctxt "Line tension (%)"
+msgid "Line tension (%)"
+msgstr "줄 장력 (%)"
 
 #. Context: Coaster name
 #: game/definitions/theme_park/theme_park.coasters.xml
@@ -4546,6 +4595,12 @@ msgid "Mud Crab"
 msgstr "개흙게"
 
 #. Context: Item name
+#: game/definitions/fishing_match/shore.items.xml
+msgctxt "Mudpike"
+msgid "Mudpike"
+msgstr "진흙강꼬치"
+
+#. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
 #: game/definitions/valley_restore/valley_restore.items.xml
 msgctxt "Mushroom"
@@ -4573,6 +4628,7 @@ msgstr "잘 받았어."
 
 #. Context: TextWidget._text
 #: game/ui/asymmetric_horror/hud.ui.xml
+#: game/ui/fishing_match/hud.ui.xml
 msgctxt "No one wins"
 msgid "No one wins"
 msgstr "비겼습니다"
@@ -4796,6 +4852,12 @@ msgctxt "Overloaded"
 msgid "Overloaded"
 msgstr "과적"
 
+#. Context: TextWidget._text
+#: game/ui/basketball/hud.ui.xml
+msgctxt "Overtime - next basket wins"
+msgid "Overtime - next basket wins"
+msgstr "연장전 - 다음 골을 넣는 팀이 이깁니다"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Padded Vest"
@@ -4852,6 +4914,7 @@ msgid "Pistol"
 msgstr "권총"
 
 #. Context: TextWidget._text
+#: game/ui/fishing_match/hud.ui.xml
 #: game/ui/kart_racing/hud.ui.xml
 msgctxt "Place"
 msgid "Place"
@@ -5874,6 +5937,12 @@ msgctxt "Shop.GiftMailTitle"
 msgid "A gift for you"
 msgstr "선물이 도착했습니다"
 
+#. Context: TextWidget._text
+#: game/ui/basketball/hud.ui.xml
+msgctxt "Shot clock"
+msgid "Shot clock"
+msgstr "공격 제한 시간"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Shotgun Shells"
@@ -6373,6 +6442,12 @@ msgstr "돌열매 묘목"
 msgctxt "Storage Yard"
 msgid "Storage Yard"
 msgstr "야적장"
+
+#. Context: Item name
+#: game/definitions/fishing_match/shore.items.xml
+msgctxt "Stormgar"
+msgid "Stormgar"
+msgstr "폭풍가아"
 
 #. Context: Beast hunt name
 #: game/definitions/beast_hunt/fen.beasthunt.xml
@@ -6903,6 +6978,12 @@ msgid "The oil on the cloth and the print on the rope belong to the same hand."
 msgstr "천의 기름과 밧줄의 지문은 같은 손의 것이다."
 
 #. Context: TextWidget._text
+#: game/ui/basketball/hud.ui.xml
+msgctxt "The other team wins the game"
+msgid "The other team wins the game"
+msgstr "상대 팀이 이겼습니다"
+
+#. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
 msgctxt "The party has fainted"
 msgid "The party has fainted"
@@ -7071,6 +7152,8 @@ msgid "Thunder Loop"
 msgstr "천둥 루프"
 
 #. Context: TextWidget._text
+#: game/ui/basketball/hud.ui.xml
+#: game/ui/fishing_match/hud.ui.xml
 #: game/ui/harbor_runner/hud.ui.xml
 #: game/ui/party_arena/hud.ui.xml
 msgctxt "Time left"
@@ -7807,6 +7890,12 @@ msgid "You win the battle!"
 msgstr "전투에서 이겼다!"
 
 #. Context: TextWidget._text
+#: game/ui/fishing_match/hud.ui.xml
+msgctxt "You win the contest!"
+msgid "You win the contest!"
+msgstr "대회에서 우승했습니다!"
+
+#. Context: TextWidget._text
 #: game/ui/party_arena/hud.ui.xml
 msgctxt "You win the party!"
 msgid "You win the party!"
@@ -7841,6 +7930,12 @@ msgstr "등불이 꺼졌습니다 - 불씨는 쓰러진 자리에 남았습니�
 msgctxt "Your squad is out"
 msgid "Your squad is out"
 msgstr "분대가 탈락했습니다"
+
+#. Context: TextWidget._text
+#: game/ui/basketball/hud.ui.xml
+msgctxt "Your team wins the game!"
+msgid "Your team wins the game!"
+msgstr "우리 팀이 이겼습니다!"
 
 #. Context: TextWidget._text
 #: game/ui/battle_royale/hud.ui.xml

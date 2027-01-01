@@ -106,6 +106,7 @@
 		<entry source="Best Wave" text="최고 웨이브" />
 		<entry source="Better than the helmet did." text="투구 쓸 때보다는 낫네." />
 		<entry source="Beware the" text="조심하라" />
+		<entry source="Bite!" text="입질!" />
 		<entry source="Black Bread" text="검은 빵" />
 		<entry source="Blade" text="칼날" />
 		<entry source="Blade Wind" text="칼바람" />
@@ -174,7 +175,9 @@
 		       text="화물 상태 {percent}%   남은 날 {days}   도착지 {destination}" />
 		<entry source="Carrot" text="당근" />
 		<entry source="Carry the star lamp to the Hollow Observatory" text="별 등불을 빈 천문대까지 나르세요" />
+		<entry source="Cast power (%)" text="던지는 힘 (%)" />
 		<entry source="Castle" text="성" />
+		<entry source="Catch (g)" text="잡은 무게 (g)" />
 		<entry source="Catfish" text="메기" />
 		<entry source="Caught" text="포획" />
 		<entry source="Censer Smoke" text="향로 연기" />
@@ -326,6 +329,7 @@
 		<entry source="Dubious Food" text="수상한 음식" />
 		<entry source="Duelist" text="듀얼리스트" />
 		<entry source="Dusk Moth" text="땅거미 나방" />
+		<entry source="Duskeel" text="황혼장어" />
 		<entry source="Duskhollow" text="더스크할로" />
 		<entry source="Dust Wisp" text="먼지 도깨비불" />
 		<entry source="Dust the rope for prints" text="밧줄에서 지문 채취" />
@@ -472,6 +476,7 @@
 		<entry source="Gilt Edge" text="금박 테두리" />
 		<entry source="Glass Beetle" text="유리 딱정벌레" />
 		<entry source="Glass Edge" text="유리 날" />
+		<entry source="Glasscarp" text="유리잉어" />
 		<entry source="Glintbug" text="반짝벌레" />
 		<entry source="Gloom" text="어스름" />
 		<entry source="Go easy." text="살살 해." />
@@ -659,6 +664,7 @@
 		<entry source="Lantern Guard" text="등불지기" />
 		<entry source="Lantern Moth" text="등불 나방" />
 		<entry source="Lantern Overcharge" text="등불 과충전" />
+		<entry source="Lanternbass" text="등불농어" />
 		<entry source="Lap" text="바퀴" />
 		<entry source="Laps to race" text="모두 몇 바퀴" />
 		<entry source="Large Caliber" text="대구경" />
@@ -695,6 +701,8 @@
 		<entry source="Light the Fernwood beacon" text="펀우드의 봉화에 불을 붙인다" />
 		<entry source="Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or search"
 		       text="손전등: 공격하는 유령을 기절 - 청소기: 빨아들이기 - 쓰기: 서지 · 뒤지기" />
+		<entry source="Line out (m)" text="풀린 줄 (m)" />
+		<entry source="Line tension (%)" text="줄 장력 (%)" />
 		<entry source="Little Dipper" text="작은 국자" />
 		<entry source="Load cargo on {carrier}" text="{carrier}에 화물 싣기" />
 		<entry source="Lockpick" text="자물쇠 따개" />
@@ -754,6 +762,7 @@
 		<entry source="Move" text="기술" />
 		<entry source="Movement on the ridge. Stay low." text="능선에 움직임이 있다. 몸을 낮춰." />
 		<entry source="Mud Crab" text="개흙게" />
+		<entry source="Mudpike" text="진흙강꼬치" />
 		<entry source="Mushroom" text="버섯" />
 		<entry source="Neutral" text="중립" />
 		<entry source="Next day (Enter)" text="다음 날 (Enter)" />
@@ -807,6 +816,7 @@
 		<entry source="Outlaw" text="무법자" />
 		<entry source="Over here!" text="이쪽이다!" />
 		<entry source="Overloaded" text="과적" />
+		<entry source="Overtime - next basket wins" text="연장전 - 다음 골을 넣는 팀이 이깁니다" />
 		<entry source="Padded Vest" text="누비 조끼" />
 		<entry source="Paid purchases" text="유료 구매" />
 		<entry source="Paid this month {paid} / {limit} KRW (left {left})"
@@ -1041,6 +1051,7 @@
 		<entry source="Ship monitor - crew member" text="우주선 화면 - 승무원" />
 		<entry source="Shipyard" text="조선소" />
 		<entry source="Shop lantern" text="가게 랜턴" />
+		<entry source="Shot clock" text="공격 제한 시간" />
 		<entry source="Shotgun Shells" text="산탄" />
 		<entry source="Shovel" text="삽" />
 		<entry source="Show all listings" text="모든 등록 보기" />
@@ -1133,6 +1144,7 @@
 		<entry source="Storage Yard" text="야적장" />
 		<entry source="Store {item} x{count} in {town}" text="{town} 창고에 {item} x{count} 맡기기" />
 		<entry source="Store: {item} x {count}" text="맡기기: {item} x {count}" />
+		<entry source="Stormgar" text="폭풍가아" />
 		<entry source="Strange Weather" text="이상 기후" />
 		<entry source="Stranger" text="낯선 사이" />
 		<entry source="Strawberry" text="딸기" />
@@ -1232,6 +1244,7 @@
 		       text="달이 등을 돌렸습니다 - 결투에서 졌습니다" />
 		<entry source="The oil on the cloth and the print on the rope belong to the same hand."
 		       text="천의 기름과 밧줄의 지문은 같은 손의 것이다." />
+		<entry source="The other team wins the game" text="상대 팀이 이겼습니다" />
 		<entry source="The party has fainted" text="파티가 모두 쓰러졌습니다" />
 		<entry source="The party has fallen" text="일행이 쓰러졌습니다" />
 		<entry source="The print on the rope is the clockmaker's right thumb."
@@ -1431,6 +1444,7 @@
 		       text="부정 행위로 방에서 내보내졌습니다." />
 		<entry source="You were removed from the room." text="방에서 내보내졌습니다." />
 		<entry source="You win the battle!" text="전투에서 이겼다!" />
+		<entry source="You win the contest!" text="대회에서 우승했습니다!" />
 		<entry source="You win the party!" text="우승했다!" />
 		<entry source="Your block" text="내 방어" />
 		<entry source="Your health" text="내 체력" />
@@ -1438,6 +1452,7 @@
 		<entry source="Your lamp went out - your embers lie where you fell"
 		       text="등불이 꺼졌습니다 - 불씨는 쓰러진 자리에 남았습니다" />
 		<entry source="Your squad is out" text="분대가 탈락했습니다" />
+		<entry source="Your team wins the game!" text="우리 팀이 이겼습니다!" />
 		<entry source="Zone" text="구역" />
 		<entry source="[action=Stranger.Ping] Signal" text="[action=Stranger.Ping] 신호" />
 		<entry source="active" text="적용 중" />

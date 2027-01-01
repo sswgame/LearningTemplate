@@ -99,7 +99,7 @@ msgid "Enchant the knight sword."
 msgstr "기사 검에 마법을 부여한다."
 
 #. Context: BarkLineDef._speaker
-#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+#: dev/game/definitions/gameplay/action_adventure_demo.barks.xml
 msgctxt "Enemy"
 msgid "Enemy"
 msgstr "적"
@@ -529,49 +529,49 @@ msgid "Yawn"
 msgstr "하품"
 
 #. Context: BarkLineDef._lineID
-#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+#: dev/game/definitions/gameplay/action_adventure_demo.barks.xml
 msgctxt "companion_brutal"
 msgid "companion_brutal"
 msgstr "가차 없네."
 
 #. Context: BarkLineDef._lineID
-#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+#: dev/game/definitions/gameplay/action_adventure_demo.barks.xml
 msgctxt "companion_easy"
 msgid "companion_easy"
 msgstr "진정해."
 
 #. Context: BarkLineDef._lineID
-#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+#: dev/game/definitions/gameplay/action_adventure_demo.barks.xml
 msgctxt "companion_got_one"
 msgid "companion_got_one"
 msgstr "하나 잡았어!"
 
 #. Context: BarkLineDef._lineID
-#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+#: dev/game/definitions/gameplay/action_adventure_demo.barks.xml
 msgctxt "companion_nice_catch"
 msgid "companion_nice_catch"
 msgstr "잘 받았어!"
 
 #. Context: BarkLineDef._lineID
-#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+#: dev/game/definitions/gameplay/action_adventure_demo.barks.xml
 msgctxt "companion_open"
 msgid "companion_open"
 msgstr "열렸어."
 
 #. Context: BarkLineDef._lineID
-#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+#: dev/game/definitions/gameplay/action_adventure_demo.barks.xml
 msgctxt "companion_shiny"
 msgid "companion_shiny"
 msgstr "반짝이는 걸 찾았네."
 
 #. Context: BarkLineDef._lineID
-#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+#: dev/game/definitions/gameplay/action_adventure_demo.barks.xml
 msgctxt "enemy_found_body"
 msgid "enemy_found_body"
 msgstr "동료가 쓰러졌다!"
 
 #. Context: BarkLineDef._lineID
-#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+#: dev/game/definitions/gameplay/action_adventure_demo.barks.xml
 msgctxt "enemy_spotted"
 msgid "enemy_spotted"
 msgstr "저기 있다!"

@@ -251,9 +251,6 @@
 		<entry key="EdCommon.AutoplayToggle"
 		       text="{game} 자동 플레이: {description} ({variable}, 콘솔: autoplay on|off)"
 		       sourceHash="af46f08b4cd7b767" />
-		<entry key="EdCommon.BoneObjectNotFound"
-		       text="활성 씬에서 오브젝트를 찾지 못했습니다."
-		       sourceHash="27098a2c05699b45" />
 		<entry key="EdCommon.BuildCompiling"
 		       text="현재 백그라운드에서 모듈을 빌드하고 있습니다"
 		       sourceHash="2d0386d89cff533f" />
@@ -928,7 +925,6 @@
 		<entry key="EdFormat.SameScopeHereX"
 		       text="여기 같은 구간: {sameCount}번, 합계 {sameTotalUs} us, 최대 {sameMaxUs} us"
 		       sourceHash="e5af4defc1063976" />
-		<entry key="EdFormat.SelectedObject" text="선택한 오브젝트: {name}" sourceHash="bad78023c3a91cc8" />
 		<entry key="EdFormat.SeparateFromAnimationGraph"
 		       text="{dirStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)"
 		       sourceHash="9e040adb13bd4a5c" />
