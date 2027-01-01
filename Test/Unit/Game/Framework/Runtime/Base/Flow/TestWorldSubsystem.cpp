@@ -40,6 +40,7 @@
 #include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
@@ -382,7 +383,7 @@ namespace
         GameActionCall call;
         SW_EXPECT_TRUE( GameActionCall::compileText( pText, "test", call ) );
         ActionContext context;
-        context._world.set<ActionTargetContextKey>( &target );
+        GameplayAuthorityInfo::setActionTarget( context._world, &target );
         return call.invoke( context );
     }
 } // namespace

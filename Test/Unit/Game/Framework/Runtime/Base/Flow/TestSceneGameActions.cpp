@@ -9,7 +9,7 @@
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneDocument.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
@@ -27,7 +27,7 @@ namespace
         SW_EXPECT_TRUE( GameActionCall::compileText( pText, "test", call ) );
         ActionContext context;
         if ( pTarget != nullptr )
-            context._world.set<ActionTargetContextKey>( pTarget );
+            GameplayAuthorityInfo::setActionTarget( context._world, pTarget );
         return call.invoke( context );
     }
 } // namespace

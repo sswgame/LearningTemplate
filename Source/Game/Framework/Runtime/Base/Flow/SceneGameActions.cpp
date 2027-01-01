@@ -49,8 +49,9 @@ namespace sw
         /** @brief 대상이 가는 월드 이동을 겁니다(`WorldSubsystem::requestTravel`). 서버(와 혼자 하는 게임)만 한다. 갈 수 없으면 실패라 볼륨은 발동한 것으로 치지 않는다. */
         ActionResult runWorldTravel( ActionContext& context, const WorldTravelActionParams& params )
         {
-            WorldSubsystem* const pWorlds = GameplayAuthorityInfo::findServerWorld( context ) != nullptr ? GameInstanceSubsystem::findSubsystem<WorldSubsystem>() : nullptr;
-            const bool            bGoing  = pWorlds != nullptr && pWorlds->requestTravel( params._world.key(), params._entrance.key(), context._world.find<ActionTargetContextKey>() );
+            GameObject* const     pTarget = GameplayAuthorityInfo::findActionTarget( context, GameplayAuthority::Server );
+            WorldSubsystem* const pWorlds = pTarget != nullptr ? GameInstanceSubsystem::findSubsystem<WorldSubsystem>() : nullptr;
+            const bool            bGoing  = pWorlds != nullptr && pWorlds->requestTravel( params._world.key(), params._entrance.key(), pTarget );
             return bGoing ? ActionResult::Succeeded : ActionResult::Failed;
         }
 
