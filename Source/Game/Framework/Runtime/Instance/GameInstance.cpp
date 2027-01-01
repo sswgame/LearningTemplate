@@ -20,6 +20,7 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Scene/Scene.h"
