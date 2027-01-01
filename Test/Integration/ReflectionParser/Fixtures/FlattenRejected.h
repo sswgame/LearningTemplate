@@ -1,7 +1,7 @@
 // EXPECT-ERROR: PROPERTY( Flatten ) on 'sw::fixture::FlattenOutsideStruct::_part' - the member must be a value of a REFLECT() struct declared inside
 // EXPECT-ERROR: PROPERTY( Flatten ) on 'sw::fixture::FlattenHiddenMember::_part' - struct 'sw::fixture::FlattenHiddenMember::Part' has a base
 // EXPECT-ERROR: PROPERTY( FlattenAfter = "_missing" ) on 'sw::fixture::FlattenMissingPlace::_part._value'
-// EXPECT-ERROR: PROPERTY( FlattenAfter = "_count" ) on 'sw::fixture::FlattenSharedPlace::_part._first'
+// EXPECT-ERROR: PROPERTY( FlattenAfter = "_count" ) on 'sw::fixture::FlattenSharedPlace::_part._second'
 // EXPECT-ERROR: 'sw::fixture::FlattenTakenName' has two members named '_value' after PROPERTY( Flatten )
 // EXPECT-ERROR: PROPERTY( FlattenAfter = "_count" ) on 'sw::fixture::FlattenAfterOnPlainType::_value' - only a member of a struct that another type flattens takes it
 #pragma once

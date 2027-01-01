@@ -33,7 +33,7 @@ namespace
 SW_TEST_CASE( DebugChannelTest, RefusesANonLoopbackAddress )
 {
     NetAddress remote;
-    SW_REQUIRE_TRUE( NetAddress::parse( "192.168.0.10:0", 0, remote ) );
+    SW_REQUIRE_TRUE( NetAddress::parse( "192.168.0.10", 0, remote ) );
     SW_EXPECT_LOG( "DebugChannel.DebugChannelBindsLoopback" );
     SW_EXPECT_FALSE( tryStart( remote, "debug-channel-test" ) );
     SW_EXPECT_TRUE( tryStart( NetAddress::makeLoopback( 0 ), "debug-channel-test" ) );

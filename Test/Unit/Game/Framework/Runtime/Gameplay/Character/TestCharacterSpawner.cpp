@@ -12,6 +12,7 @@
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
 #include "Engine/World/Navigation/NavPath.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -132,6 +133,21 @@ namespace
             const InventorySlot* const pWorn = pEquipment->requireEquipment().findEquipped( hashed_string( pSlot ) );
             return pWorn != nullptr ? pWorn->_itemID : hashed_string{};
         }
+        /** @brief @p source 를 세이브(`GameStateSnapshot`)처럼 오브젝트 상태와 코덱 상태로 떠 새 오브젝트에 되살립니다. 장비는 코덱 상태에만 실린다. 되살린 것은 다음 `update` 에서 시작합니다. 뜨거나 읽지 못하면 nullptr 입니다. */
+        [[nodiscard]] GameObject* copyBySave( const GameObject& source )
+        {
+            vector<uint8> objectBytes;
+            vector<uint8> componentBytes;
+            const bool    bObjectSaved    = ObjectStateSerializer::save( &source, objectBytes, ObjectSaveParams{ SerializePurpose::SaveGame } );
+            const bool    bComponentSaved = ComponentStateCodec::captureObject( source, componentBytes );
+            if ( bObjectSaved == false || bComponentSaved == false )
+                return nullptr;
+            GameObject* const pRestored = _pManager->createGameObject( hashed_string( "Restored" ) );
+            if ( ObjectStateSerializer::load( pRestored, objectBytes.data(), objectBytes.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) == 0 )
+                return nullptr;
+            ComponentStateCodec::restoreObject( *pRestored, componentBytes );
+            return pRestored;
+        }
 
     private:
         ItemCatalog                      _items{};
@@ -178,6 +194,7 @@ SW_TEST_CASE( CharacterSpawnerTest, SameSeedRollsTheSameIndividual )
 /** @brief [CharacterSpawnerTest] 항목 하나로 몸이 서고, 굴린 크기 · 장비가 세이브를 왕복한다 — 크기를 다시 곱하거나 장비를 다시 굴리지 않는다 */
 SW_TEST_CASE( CharacterSpawnerTest, IndividualSurvivesSaveAndLoad )
 {
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" ); // 에이전트만 있고 내비 표면은 없는 씬이다
     using Fixture = CharacterSpawnerFixture;
     constexpr uint32 kSeed = 7;
     const Fixture    fixture;
@@ -198,10 +215,8 @@ SW_TEST_CASE( CharacterSpawnerTest, IndividualSurvivesSaveAndLoad )
     const float32 scale = pIdentity->getIdentity()._scale;
     SW_EXPECT_NEAR( scale, pGuard->getPrimarySceneComponent()->getLocalScale()._x, Fixture::kNear );
 
-    vector<uint8> bytes;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pGuard, bytes, ObjectSaveParams{ SerializePurpose::SaveGame } ) );
-    GameObject* const pRestored = world.manager().createGameObject( hashed_string( "Restored" ) );
-    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestored, bytes.data(), bytes.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) != 0 );
+    const GameObject* const pRestored = world.copyBySave( *pGuard );
+    SW_REQUIRE_NOT_NULL( pRestored );
     world.update();
 
     const CharacterIdentityComponent* const pLoaded = pRestored->getComponent<CharacterIdentityComponent>();
@@ -216,6 +231,7 @@ SW_TEST_CASE( CharacterSpawnerTest, IndividualSurvivesSaveAndLoad )
 /** @brief [CharacterSpawnerTest] 배율 1.5 인 개체는 물리 캡슐과 군중 반지름이 함께 1.5 배다 */
 SW_TEST_CASE( CharacterSpawnerTest, ScaleReachesTheCapsuleAndTheCrowd )
 {
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" ); // 에이전트만 있고 내비 표면은 없는 씬이다
     using Fixture = CharacterSpawnerFixture;
     constexpr float32 kScale = 1.5f;
     const Fixture     fixture;

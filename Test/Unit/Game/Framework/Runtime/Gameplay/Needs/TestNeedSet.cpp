@@ -404,6 +404,7 @@ SW_TEST_CASE( NeedsComponentTest, StationOffersFollowTheirConditions )
   <Action id="soup" stationRequired="true"><Change need="hunger" amount="50"/></Action>
 </NeedCatalog>)",
                                                  "NeedTest" ) );
+    const TagID       cold = "Feeling.Cold"_tag; // 조건을 읽기 전에 선언한다 — 선언되지 않은 태그를 묻는 조건은 읽기 오류다
     GameObjectManager manager;
     GameObject*       pStation = manager.createGameObject( hashed_string( "Stove" ) );
     (void)pStation->addComponent<SceneComponent>();
@@ -422,7 +423,7 @@ SW_TEST_CASE( NeedsComponentTest, StationOffersFollowTheirConditions )
 
     manager.update( GameSeconds{ 0.5f } );
     SW_EXPECT_NEAR( 30.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
-    pVillager->addTag( "Feeling.Cold"_tag );
+    pVillager->addTag( cold );
     manager.update( GameSeconds{ 0.5f } );
     SW_EXPECT_NEAR( 80.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
 }

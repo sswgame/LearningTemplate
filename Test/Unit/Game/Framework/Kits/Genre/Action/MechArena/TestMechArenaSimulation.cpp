@@ -1136,6 +1136,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesMoreSkillSlotsThanTheStateCarries )
 {
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "MechCatalog.MechIdErrorsNot" );
     MechCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MechCatalog><Mech id="a" name="A" skillSlots="33" lockOnBreak="1.2"/></MechCatalog>)", "MechArenaTest" ) );
 }

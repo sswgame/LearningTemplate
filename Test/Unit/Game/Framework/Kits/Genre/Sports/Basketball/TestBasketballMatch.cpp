@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
@@ -137,7 +138,7 @@ SW_TEST_CASE_F( BasketballMatchTest, ReleaseTimingDecidesTheShot )
     int32 earlyScore = 0;
     for ( int32 index = 0; index < kMatchCount; ++index )
     {
-        const uint32 seed = kMatchSeed + static_cast<uint32>( index );
+        const uint32 seed = DeterministicRandom32::deriveSeed( kMatchSeed, static_cast<uint32>( index ) ); // 작은 씨앗은 첫 난수가 모두 0 가까이라 빗나가는 폭이 사라진다
         openHeldMatch( seed );
         shoot( kPerfectHold );
         advance( kStepsPerSecond * 4 );
