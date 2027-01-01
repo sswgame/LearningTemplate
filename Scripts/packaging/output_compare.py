@@ -29,6 +29,7 @@ from typing import Callable, Iterable, Sequence
 from assets.asset_guid import make_source_disk_path
 from assets.pack_files import BUILD_RECORD_FILE_NAME, PACK_FOLDER_NAME, PackHeader, PackIndexError, read_pack_header
 from common.app_run import flag, make_shader_warm_arguments, option, variable
+from common.command_output import Severity, output
 from common.git import list_tracked_files, list_tree_changes, read_head_commit
 from common.host_platform import executable_name
 from common.key_tables import StateLayoutKey
@@ -37,7 +38,6 @@ from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import ExitCode, run_process
 from common.script_command import Command, CommandError, ScriptContext, require_preset_build
 
-TAG = "[output-compare]"
 CAPTURE_RECORD = "Capture.json"
 LAYOUT_SCHEMAS = "LayoutSchemas.txt"
 STATE_LAYOUTS = "StateLayouts.json"
@@ -411,14 +411,14 @@ def _print_result(result: CompareResult, show_all: bool) -> None:
     for difference in result.differences:
         map_group.setdefault((difference.group, difference.data_format), []).append(difference)
     for (group, data_format), rows in map_group.items():
-        print(f"{group}{' ' + data_format if data_format else ''}: {len(rows)} 개")
+        output.data(f"{group}{' ' + data_format if data_format else ''}: {len(rows)} 개")
         for row in rows if show_all else rows[:SHOWN_PER_GROUP]:
-            print(f"  {row.name} - {row.detail}")
+            output.data(f"  {row.name} - {row.detail}")
         if not show_all and len(rows) > SHOWN_PER_GROUP:
-            print(f"  … {len(rows) - SHOWN_PER_GROUP} 개 더(--all)")
+            output.data(f"  … {len(rows) - SHOWN_PER_GROUP} 개 더(--all)")
     if result.moved_pack_count:
-        print(f"{TAG} 다른 팩으로 옮겨 담긴 항목 {result.moved_pack_count} 개(차이로 세지 않는다 — 청크 팩 이름은 씬 이름에서 나온다)")
-    print(f"{TAG} 항목 {result.item_count} 개 가운데 {len(result.differences)} 개가 다르다")
+        output.data(f"다른 팩으로 옮겨 담긴 항목 {result.moved_pack_count} 개(차이로 세지 않는다 — 청크 팩 이름은 씬 이름에서 나온다)")
+    output.add_summary(f"항목 {result.item_count} 개 가운데 {len(result.differences)} 개가 다르다")
 
 
 # ------------------------------------------------------------------------------
@@ -437,7 +437,7 @@ class OutputCapture:
 
     def run_app(self, name: str, *arguments: str, environment: dict[str, str] | None = None, timeout_seconds: float | None = None) -> None:
         """App 을 한 번 돌린다. 0 으로 끝나지 않으면 `CommandError`."""
-        print(f"{TAG} {name}", flush=True)
+        output.step(f"App: {name}")
         logs = self.out / LOGS_FOLDER
         command = [self.bin_dir / executable_name("App"), *arguments, option("log-file", (logs / f"{name}.log").as_posix())]
         result = run_process(command, cwd=self.bin_dir, environment=environment, log=logs / f"{name}.out.txt", timeout_seconds=timeout_seconds)
@@ -482,7 +482,7 @@ class OutputCapture:
                 self.run_app(f"minigame_{name}", variable("gv_firstMinigame", name), variable("gv_hubAutoPlay", 0), variable("gv_fixedFrameDelta", 1 / 60), option("replayRecord", path.as_posix()),
                              option("replayRecordTicks", MINIGAME_RECORD_TICKS), flag("dx12"), flag("unattended"), timeout_seconds=MINIGAME_SECONDS)
             except CommandError as error:
-                print(f"{TAG} {error}", flush=True)
+                output.problem(error.problem._replace(severity=Severity.WARNING))
                 self.list_failed_minigame.append(name)
 
     def _list_scenario_files(self) -> set[Path]:
@@ -528,7 +528,7 @@ def capture_outputs(root: Path, preset: str, out: Path) -> None:
     capture = OutputCapture(root, preset, out)
     capture.run(_read_minigame_names(root))
     if capture.list_failed_minigame:
-        print(f"{TAG} 기록하지 못한 미니게임 {len(capture.list_failed_minigame)} 개: {' · '.join(capture.list_failed_minigame)}")
+        output.add_summary(f"기록하지 못한 미니게임 {len(capture.list_failed_minigame)} 개: {' · '.join(capture.list_failed_minigame)}")
     (out / CAPTURE_RECORD).write_text(json.dumps({"commit": read_head_commit(root), "preset": preset, "failed_minigames": capture.list_failed_minigame}, indent=4) + "\n", encoding="utf-8")   # 마지막에 쓴다 — 없으면 덜 뜬 폴더다
 
 
@@ -561,7 +561,7 @@ class OutputCompareCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.mode == "capture":
             capture_outputs(context.root, args.preset, args.out.resolve())
-            print(f"{TAG} {args.out} 에 떴다")
+            output.add_summary(f"{args.out.as_posix()} 에 떴다")
             return ExitCode.PASSED
         try:
             renames = RenameTable.load(args.renames)
@@ -572,7 +572,7 @@ class OutputCompareCommand(Command):
             raise CommandError(str(error)) from error
         _print_result(result, args.all)
         if unstable:
-            print(f"{TAG} 같은 커밋에서도 달라 판정하지 않은 항목 {len(unstable)} 개: {' · '.join(unstable if args.all else unstable[:SHOWN_PER_GROUP])}{'' if args.all or len(unstable) <= SHOWN_PER_GROUP else ' …'}")
+            output.data(f"같은 커밋에서도 달라 판정하지 않은 항목 {len(unstable)} 개: {' · '.join(unstable if args.all else unstable[:SHOWN_PER_GROUP])}{'' if args.all or len(unstable) <= SHOWN_PER_GROUP else ' …'}")
         return ExitCode.FAILURE if result.differences else ExitCode.PASSED
 
 

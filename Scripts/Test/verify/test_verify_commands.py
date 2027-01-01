@@ -635,6 +635,16 @@ class NextAddTest(unittest.TestCase):
         queue = write_fixture_file(Path(folder) / "merge-queue.md", "- w-old 1234567")
         return root, queue
 
+    def test_add_is_refused_while_a_verification_holds_the_folder(self) -> None:
+        from verify.preflight import hold_verify_lock
+
+        with tempfile.TemporaryDirectory() as folder:
+            root, _ = self.make_repository(folder)
+            head = run_fixture_git(root, "rev-parse", "HEAD")
+            with hold_verify_lock(root / "build/Verify/lock"), self.assertRaisesRegex(CommandError, "묶음 검증이 이 작업 폴더에서 돌고 있다"):
+                _run_next_doc(root, "add", "--section", "00", "새 일.", *ADD)
+            self.assertEqual((run_fixture_git(root, "rev-parse", "HEAD"), run_fixture_git(root, "status", "--porcelain")), (head, ""))
+
     def test_add_commits_only_the_next_document_and_queues_it(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root, queue = self.make_repository(folder)

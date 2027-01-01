@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
 from common.command_output import Problem, Severity, output
+from common.comment_text import CODE_SPAN
 from common.script_command import Command, CommandError, ScriptContext
 from common.run_process import ExitCode
 from common.git import list_tree_changes, read_blobs, run_git, run_git_or_raise, search_tracked_files
@@ -39,6 +40,7 @@ from common.project_constants import NEXT_DOCUMENT, PUSHED_BASE
 from common.repo_index import make_file_scope
 from environment_setup.commit_message import find_problems
 from lint.rules.file_rules import DocsShapeRule
+from verify.verify_record import VERIFY_FOLDER
 
 DONE_LINE = re.compile(r"^NEXT:\s*(\S.*?)\s*끝\.?\s*$", re.M)
 LIST_HEAD = re.compile(r"^\s*(?:[-*]|\d+\.)\s+")
@@ -137,7 +139,6 @@ def _report_done_lines(root: Path, base: str, fix: bool) -> int:
 # ------------------------------------------------------------------------------
 # find-stale — 낡은 줄 후보
 # ------------------------------------------------------------------------------
-CODE_SPAN = re.compile(r"`([^`\n]+)`")
 CODE_NAME = re.compile(r"[A-Za-z_]\w*(?:(?:::|\.)[A-Za-z_]\w*)*")
 FILE_PATH = re.compile(r"([\w./-]+\.(?:cpp|h|inl|py|md|json|xml|hlsl|hlsli|toml|cmake|txt|sh|xxx))(?::\d+(?:-\d+)?)?")
 FOLDER_PATH = re.compile(r"([A-Z]\w*(?:/\w+)+)/?")
@@ -459,7 +460,14 @@ class NextDocCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.action == "add":
-            return _add(context.root, args)
+            from verify.preflight import hold_verify_lock   # 묶음 검증의 단계 표를 읽는다 — 다른 일(`check-done`)은 import 하지 않게
+
+            # 묶음 검증과 같은 잠금이다. 검증 중인 폴더에 커밋하면 HEAD 가 옮겨져 그 검증이 무효가 된다.
+            lock = hold_verify_lock(context.root / VERIFY_FOLDER / "lock")
+            if lock is False:
+                raise CommandError(f"묶음 검증이 이 작업 폴더에서 돌고 있다({VERIFY_FOLDER.as_posix()}/lock) — 문서 갈래의 워크트리에서 적는다(docs/agents/Integration.md)")
+            with lock:
+                return _add(context.root, args)
         if args.action == "check-done":
             return _report_done_lines(context.root, args.base, args.fix)
         return _find_stale(context.root)

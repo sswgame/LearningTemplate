@@ -8,6 +8,8 @@ Scripts/Test/packaging/test_output_compare.py
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import struct
 import sys
@@ -186,7 +188,7 @@ class CompareTest(unittest.TestCase):
 
     def test_exit_code(self) -> None:
         old, new = self._write("old", {"Cooked/a.bin": b"\0"}), self._write("new", {"Cooked/a.bin": b"\1"})
-        with mock.patch("builtins.print"):
+        with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(ExitCode.PASSED, OutputCompareCommand.main(["compare", str(old), str(old)]))
             self.assertEqual(ExitCode.FAILURE, OutputCompareCommand.main(["compare", str(old), str(new)]))
 
@@ -232,7 +234,7 @@ class CaptureTest(unittest.TestCase):
                 (reflection / module).mkdir(parents=True)
                 (reflection / module / "LayoutSchemas.gen.txt").write_text(text, encoding="utf-8")
             (capture.build_dir / "build.ninja").write_text("build Intermediate\\Reflection\\Engine\\Core\\ReflectedTypes.list: x\n", encoding="utf-8")
-            with mock.patch.object(output_compare, "run_process", run_app), mock.patch("builtins.print"):
+            with mock.patch.object(output_compare, "run_process", run_app), contextlib.redirect_stdout(io.StringIO()):
                 capture.run(["alpha", "broken"])
             self.assertEqual(["sw::A | T=sw::A|", "sw::B | T=sw::B|"], (out / "LayoutSchemas.txt").read_text(encoding="utf-8").splitlines(), "그래프에 없는 모듈의 옛 글은 뺀다")
             name = LIST_SAVE_SCENARIO[0].rpartition("/")[2].partition(".")[0]

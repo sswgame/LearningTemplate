@@ -993,7 +993,8 @@ class LoadBudgetCommand(Command):
             list_line += ["", "## 읽지 못한 보고", "", *(f"- {problem.subject}: {problem.text}" for problem in list_problem)]
         out.mkdir(parents=True, exist_ok=True)
         (out / REPORT_TABLE_NAME).write_text("\n".join(list_line) + "\n", encoding="utf-8")
-        print("\n".join([*list_shown, f"전체: {(out / REPORT_TABLE_NAME).as_posix()}"]))
+        output.data("\n".join(list_shown))
+        output.add_summary(f"전체 {(out / REPORT_TABLE_NAME).as_posix()}")
         return ExitCode.PASSED
 
     @staticmethod

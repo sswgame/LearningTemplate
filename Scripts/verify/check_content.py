@@ -40,6 +40,7 @@ from typing import AbstractSet, Any, Iterable, Mapping
 from xml.etree import ElementTree
 
 from common.command_output import Problem, Severity, output
+from common.comment_text import CODE_SPAN
 from common.config_file import require_table, require_value
 from common.content_layout import AUTHORED, AssetIDParts, ContentLayout, DEVELOPMENT, LAYOUT, SOURCE, find_layout_of, list_content_layouts, load_content_layout
 from common.cpp_text import get_line_of
@@ -1100,7 +1101,6 @@ MAP_CREDIT_LABEL = {CREDIT_SOURCE: "출처 URL", CREDIT_LICENSE: "라이선스 U
 
 _CREDIT_HEADING = re.compile(r"(#+) ")
 _CREDIT_SEPARATOR = re.compile(r"\|[-:| ]+\|\s*")
-_CODE_SPAN = re.compile(r"`([^`]+)`")
 _CREDIT_URL = re.compile(r"https?://[^\s<>)|]+")
 _LICENSE_URL = re.compile(r"licen[cs]e|publicdomain|creativecommons\.org|ofl", re.I)
 _CREDIT_HASH = re.compile(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])")
@@ -1116,7 +1116,7 @@ def _expand_braces(token: str) -> list[str]:
 def _list_asset_patterns(text: str, domain: str, folder: str) -> list[str]:
     """글의 코드 조각이 가리키는 에셋 id 글롭. 도메인으로 시작하지 않는 경로는 그 credits 의 도메인 @p domain 아래이거나 앞 조각에서 줄여 쓴 것이고, 이름뿐이면 앞 조각의 폴더(처음은 @p folder)에 있다."""
     list_pattern: list[str] = []
-    for span in _CODE_SPAN.findall(text):
+    for span in CODE_SPAN.findall(text):
         for token in _expand_braces(re.sub(r"<[^<>]*>", "*", span.strip()).lower()):
             if re.search(r"[\s\"=]|//", token) or not re.search(r"[.*]", token.rsplit("/", 1)[-1]):
                 continue   # 명령 · 주소 · 칸 이름 · 폴더(폴더째는 `폴더/*` 로 적는다)
@@ -1157,14 +1157,14 @@ def _read_credits(path: str, text: str) -> dict[str, Any]:
                 intro, folder = line if len(heading[1]) > 1 else "", ""
             elif intro:
                 intro += "\n" + line
-                folder = folder or next((span.rpartition("/")[0].lower() for span in _CODE_SPAN.findall(line) if span.startswith(f"{LAYOUT.source_domain}/")), "")
+                folder = folder or next((span.rpartition("/")[0].lower() for span in CODE_SPAN.findall(line) if span.startswith(f"{LAYOUT.source_domain}/")), "")
             list_prose_pattern += _list_asset_patterns(line, domain, folder)
             continue
         list_cell = [cell.strip() for cell in line.strip().strip("|").split("|")]
         if header is None:
             header = list_cell if index + 1 < len(list_line) and _CREDIT_SEPARATOR.fullmatch(list_line[index + 1]) else []
             if header and header[0].startswith("파일"):
-                folder = next((span.rpartition("/")[0].lower() for span in _CODE_SPAN.findall(header[0])), folder)
+                folder = next((span.rpartition("/")[0].lower() for span in CODE_SPAN.findall(header[0])), folder)
                 if "라이선스" not in header and intro:
                     list_license.append([index + 1, intro])
             continue

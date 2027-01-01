@@ -20,11 +20,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from common.command_output import Problem, output
 from common.config_file import require_table
 from common.git import list_tree_changes, run_git, run_git_or_raise
 from common.project_constants import PINNED_TREE_FOLDER_NAME
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
+from environment_setup.workspace_care import format_size
 
 HOOK_FOLDER = Path(__file__).resolve().parents[2] / ".claude" / "hooks"   # 남길 갈래 · 작업자 표지는 이 도구가 든 저장소의 훅 것을 읽는다
 
@@ -42,7 +44,6 @@ TEMP_NAME_PATTERNS = (
 LEGACY_LOCK_NAME = re.compile(r"sw-shared-[0-9a-f]{16}\.lock")
 DEFAULT_MIN_AGE_HOURS = 24.0   # 이보다 새 임시 항목은 도는 도구의 것일 수 있다
 SECONDS_PER_HOUR = 3600.0
-BYTES_PER_MEGABYTE = 1 << 20
 
 WORKTREE, BRANCH, FOLDER, TEMP = "워크트리", "갈래", "폴더", "임시"
 
@@ -249,10 +250,6 @@ def remove_item(main_root: Path, item: Item) -> list[str]:
     return errors
 
 
-def _format_size(size: int) -> str:
-    return f"{size / BYTES_PER_MEGABYTE:,.1f} MB"
-
-
 class CleanWorkspaceCommand(Command):
     """
     남은 워크트리 · 갈래 · 빈 폴더 · 임시 폴더를 찾아 크기와 함께 알리고, `--remove` 를 준 때만 지운다. 프로세스는 죽이지 않는다(열려 있어 지우지 못한 것은 알리고 남긴다).
@@ -281,19 +278,19 @@ class CleanWorkspaceCommand(Command):
         items = scanner.collect()
         removable = [item for item in items if not item.keep_reason]
         kept = [item for item in items if item.keep_reason]
-        print(f"[clean-workspace] 남김 {len(kept)} 건")
+        output.data(f"남김 {len(kept)} 건")
         for item in kept:
-            print(f"  {item.item_type}  {item.label} — {item.keep_reason}")
-        print(f"[clean-workspace] 지울 것 {len(removable)} 건 · {_format_size(sum(item.size for item in removable))}")
+            output.data(f"  {item.item_type}  {item.label} — {item.keep_reason}")
+        output.data(f"지울 것 {len(removable)} 건 · {format_size(sum(item.size for item in removable))}")
         failed = 0
         for item in removable:
-            print(f"  {item.item_type}  {item.label}  {'' if item.item_type == BRANCH else _format_size(item.size)}".rstrip(), flush=True)
+            output.data(f"  {item.item_type}  {item.label}  {'' if item.item_type == BRANCH else format_size(item.size)}".rstrip())
             errors = remove_item(scanner.main_root, item) if args.remove else []
             if errors:
                 failed += 1
-                print(f"    지우지 못했다({len(errors)}): {errors[0]}")
+                output.problem(Problem(f"{item.label} 을 지우지 못했다({len(errors)}): {errors[0]}"))
         if not args.remove:
-            print("[clean-workspace] 아무것도 지우지 않았다 — 지우려면 --remove")
+            output.add_summary("아무것도 지우지 않았다(지우려면 --remove)")
             return ExitCode.PASSED
-        print(f"[clean-workspace] 지웠다 {len(removable) - failed} 건 · 지우지 못함 {failed} 건")
+        output.add_summary(f"지웠다 {len(removable) - failed} 건 · 지우지 못함 {failed} 건")
         return ExitCode.FAILURE if failed else ExitCode.PASSED

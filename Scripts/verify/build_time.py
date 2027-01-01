@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from common.command_output import output
 from common.git import run_git_or_raise
 from common.project_constants import ALL_PRESETS, DIR_BUILD, KEY_NINJA_PATH
 from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_ROOT, get_build_dir
@@ -355,7 +356,8 @@ class BuildTimeCommand(Command):
         for preset, _, summary, _ in list_row:   # 견줄 측정을 모두 읽은 뒤에 쓴다 — --against 가 같은 폴더일 수 있다
             (out / f"{preset}.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
         (out / REPORT_NAME).write_text("\n".join(["# 빌드 시간", "", "산출물마다 마지막 기록의 태스크 시간(초). 괄호는 견준 측정과의 차이다.", "", *list_table, *list_detail]) + "\n", encoding="utf-8")
-        print("\n".join([*list_table, *list_change, f"전체: {(out / REPORT_NAME).as_posix()}"]))
+        output.data("\n".join([*list_table, *list_change]))
+        output.add_summary(f"전체 {(out / REPORT_NAME).as_posix()}")
         return ExitCode.PASSED
 
     @staticmethod

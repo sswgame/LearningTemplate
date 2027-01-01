@@ -101,6 +101,7 @@ DEV_CONFIG_PATH = Path(DEV_CONFIG_FILE)
 CACHE_ROOT_FOLDER = DIR_CACHE   # 엔진 `ProcessRoots::_cache`(<본 트리>/build/Cache)
 SECONDS_PER_DAY = 86400
 BYTES_PER_GIGABYTE = 1 << 30
+BYTES_PER_MEGABYTE = 1 << 20
 REMOVE_ALL = None   # 버킷이 아닌 폴더 — 나이 · 상한 없이 모두 지운다
 LEGACY_ENTRY_FOLDER = re.compile(r"[0-9a-f]{2}")   # 키(16 자리 소문자 16진)의 앞 두 글자 폴더
 
@@ -126,11 +127,11 @@ class EvictionResult:
         self.kept_bytes += other.kept_bytes
         self.skipped_files += other.skipped_files
         if other.removed_files:
-            self.list_removed.append(f"{name} {other.removed_files} · {_format_size(other.removed_bytes)}")
+            self.list_removed.append(f"{name} {other.removed_files} · {format_size(other.removed_bytes)}")
 
 
-def _format_size(size: int) -> str:
-    return f"{size / BYTES_PER_GIGABYTE:.2f} GB"
+def format_size(size: int) -> str:
+    return f"{size / BYTES_PER_GIGABYTE:.2f} GB" if size >= BYTES_PER_GIGABYTE else f"{size / BYTES_PER_MEGABYTE:,.1f} MB"
 
 
 def _scan_folder(folder: Path) -> tuple[list[tuple[float, str, int]], list[str]]:
@@ -290,7 +291,7 @@ class CacheEvictCommand(Command):
         verb = "지울 것" if args.dry_run else "지웠다"
         detail = f" ({' · '.join(result.list_removed)})" if result.list_removed else ""
         skipped = f" · 연 파일 건너뜀 {result.skipped_files}" if result.skipped_files else ""
-        output.add_summary(f"{verb} {result.removed_files} 파일 · {_format_size(result.removed_bytes)}{skipped} · 남은 {_format_size(result.kept_bytes)}{detail}")
+        output.add_summary(f"{verb} {result.removed_files} 파일 · {format_size(result.removed_bytes)}{skipped} · 남은 {format_size(result.kept_bytes)}{detail}")
         for folder in result.kept_foreign:
             output.detail(f"[clean-dev-caches] 남김: DDC 층 루트의 모르는 폴더 {folder} — 버킷도 옛 항목 폴더도 아니라 지우지 않는다")
         return ExitCode.PASSED

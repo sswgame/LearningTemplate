@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator, Mapping
 
 from common.command_output import Problem, Severity, output
+from common.comment_text import CODE_FENCE
 from common.cpp_text import DIRECTIVE, SKIP_FOLDERS, find_function_spans, get_line_of, match_brace, match_paren
 from common.project_paths import CODE_ROOTS, SOURCE_ROOT
 from common.repo_index import LintScope, list_repo_files, read_text
@@ -35,7 +36,6 @@ from lint.lint_rule import LintRule, SourceFile, find_rules
 RULE_FOLDER = "docs/agents/"
 RULE_FILES = ("AGENTS.md", "CLAUDE.md")
 BLOCKED, DETECTED, JUDGED = CATEGORIES = ("강제", "기계 검출", "사람 판정")
-_FENCE = re.compile(r"^\s*(```|~~~)")
 _RULE_LINE = re.compile(r"^\s*(?:(?:[-*]|\d+\.)\s+\S|\|)")
 _TABLE_BORDER = re.compile(r"^\s*\|[\s|:-]+$")
 _BLOCK_MARK = re.compile(r"강제|static_assert|#error|컴파일 오류|컴파일되지 않|컴파일이 막")
@@ -57,7 +57,7 @@ def read_rule_lines(text: str) -> list[RuleLine]:
     list_rule: list[RuleLine] = []
     in_fence = False
     for number, line in enumerate(text.split("\n"), 1):
-        if _FENCE.match(line):
+        if CODE_FENCE.match(line):
             in_fence = not in_fence
         elif in_fence or not _RULE_LINE.match(line):
             continue

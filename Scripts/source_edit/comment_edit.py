@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Mapping, Sequence
 
-from common.comment_text import C_SUFFIXES, CMAKE_SUFFIXES, CMAKE_TOKEN, PYTHON_SUFFIX, blank_spans, find_comment_spans
+from common.command_output import Problem, output
+from common.comment_text import C_SUFFIXES, CMAKE_SUFFIXES, CMAKE_TOKEN, CODE_SPAN, PYTHON_SUFFIX, blank_spans, find_comment_spans
 from common.config_file import read_json
 from common.cpp_text import CPP_LITERAL_PATTERN, SKIP_FOLDERS, get_line_of, match_brace, strip_comments_and_strings
 from common.file_store import replace_bytes_atomically
@@ -231,7 +232,6 @@ SIGNAL_OUTDATED = "outdated"      # 설명하는 코드의 줄이 주석보다 �
 NAME_WORD = re.compile(r"(?<![\w/.\-])[A-Za-z_]\w*(?![\w*<…])", re.A)
 OUR_NAME = re.compile(r"SW_[A-Z0-9_]*[A-Z0-9]|gv_\w*[A-Za-z0-9]|_?[a-z][a-z0-9]*(?:[A-Z]+[a-z0-9]+)+|k(?:[A-Z]+[a-z0-9]+){2,}")
 OTHER_NAME = re.compile(r"[A-Z][a-z0-9]+[A-Z]\w*")
-CODE_SPAN = re.compile(r"`([^`\n]+)`")
 HISTORY_LINE = re.compile(rb"^([0-9a-f]{40}) \d+ \d+", re.M)
 HISTORY_TIME = re.compile(rb"^author-time (\d+)$", re.M)
 
@@ -281,18 +281,18 @@ def _write_bulk_commits(root: Path, path: Path, file_limit: int) -> None:
 
 def _load_line_times(root: Path, bulk_path: Path, path: str) -> list[int]:
     """줄마다 마지막으로 고친 때(초). git 이 모르는 파일은 빈 목록이다."""
-    return_code, output, _ = run_git_bytes(["blame", "-w", "--ignore-revs-file", str(bulk_path), "--porcelain", "--", path], cwd=root, input_bytes=b"", hook_repository=False)
+    return_code, blame, _ = run_git_bytes(["blame", "-w", "--ignore-revs-file", str(bulk_path), "--porcelain", "--", path], cwd=root, input_bytes=b"", hook_repository=False)
     if return_code != 0:
         return []
     map_time: dict[bytes, int] = {}
     list_time: list[int] = []
     position = 0
-    while (head := HISTORY_LINE.match(output, position)) is not None:
-        content = output.index(b"\n\t", head.start())   # 머리 줄들 뒤의 코드 줄은 탭으로 시작한다
-        if (found := HISTORY_TIME.search(output, head.end(), content + 1)) is not None:
+    while (head := HISTORY_LINE.match(blame, position)) is not None:
+        content = blame.index(b"\n\t", head.start())   # 머리 줄들 뒤의 코드 줄은 탭으로 시작한다
+        if (found := HISTORY_TIME.search(blame, head.end(), content + 1)) is not None:
             map_time[head.group(1)] = int(found.group(1))
         list_time.append(map_time[head.group(1)])
-        position = output.index(b"\n", content + 1) + 1
+        position = blame.index(b"\n", content + 1) + 1
     return list_time
 
 
@@ -567,11 +567,11 @@ def _write_chunks(folder: Path, list_entry: Sequence[dict[str, object]], limit: 
 
 
 def _print_summary(list_entry: Sequence[dict[str, object]]) -> None:
-    print("  종류 " + " · ".join(f"{name} {count}" for name, count in collections.Counter(entry["type"] for entry in list_entry).most_common()))
-    print("  자리 " + " · ".join(f"{name} {count}" for name, count in collections.Counter(entry["placement"] for entry in list_entry).most_common()))
+    output.data("종류 " + " · ".join(f"{name} {count}" for name, count in collections.Counter(entry["type"] for entry in list_entry).most_common()))
+    output.data("자리 " + " · ".join(f"{name} {count}" for name, count in collections.Counter(entry["placement"] for entry in list_entry).most_common()))
     counts = collections.Counter(signal for entry in list_entry for signal in entry["signals"])
-    print("  신호 " + (" · ".join(f"{name} {count}" for name, count in counts.most_common()) or "없음"))
-    print(f"  신호가 하나라도 있는 블록 {sum(bool(entry['signals']) for entry in list_entry)}")
+    output.data("신호 " + (" · ".join(f"{name} {count}" for name, count in counts.most_common()) or "없음"))
+    output.data(f"신호가 하나라도 있는 블록 {sum(bool(entry['signals']) for entry in list_entry)}")
 
 
 class CommentEditCommand(Command):
@@ -631,10 +631,10 @@ class CommentEditCommand(Command):
                     block.signals[SIGNAL_OUTDATED] = outdated
                 if not args.signal or set(args.signal) & block.signals.keys() or (SIGNAL_ANY in args.signal and block.signals):
                     list_entry.append(_make_entry(path, block))
-        print(f"[comment-edit] 파일 {len(list_found)}, 주석 블록 {len(list_entry)}")
+        output.add_summary(f"파일 {len(list_found)}, 주석 블록 {len(list_entry)}")
         _print_summary(list_entry)
         if args.out is not None and list_entry:
-            print(f"  {args.out} 에 JSON {_write_chunks(args.out, list_entry, args.max_blocks)} 개")
+            output.add_summary(f"{args.out.as_posix()} 에 JSON {_write_chunks(args.out, list_entry, args.max_blocks)} 개")
         return ExitCode.PASSED
 
     def _apply(self, root: Path, args: argparse.Namespace, table: Mapping[str, object]) -> int:
@@ -654,12 +654,12 @@ class CommentEditCommand(Command):
             raise CommandError("적용할 항목이 없다")
         set_repo = set(list_repo_files(root))
         list_item = [(path, list_entry) for path, list_entry in sorted(map_entry.items()) if path in set_repo and is_editable(path)]
-        list_problem = [f"{path}: 저장소의 대상 파일이 아니다({len(map_entry[path])} 개)" for path in sorted(map_entry.keys() - {path for path, _ in list_item})]   # JSON 이 저장소 밖을 쓰지 못한다
+        list_problem = [Problem(f"저장소의 대상 파일이 아니다({len(map_entry[path])} 개)", path) for path in sorted(map_entry.keys() - {path for path, _ in list_item})]   # JSON 이 저장소 밖을 쓰지 못한다
         list_result = flat_map_in_interpreters(functools.partial(_apply_file, root, table["_keepMarkers"], args.dry_run), list_item)
-        list_problem += [f"{path}:{line}: {reason}" for path, result, _ in list_result for line, reason in sorted(result.problems)]
+        list_problem += [Problem(reason, path, line) for path, result, _ in list_result for line, reason in sorted(result.problems)]
         changed, removed = sum(result.changed for _, result, _ in list_result), sum(result.removed for _, result, _ in list_result)
         written = sum(is_written for _, _, is_written in list_result)
-        print(f"[comment-edit] 항목 {sum(map(len, map_entry.values()))}: 고침 {changed}, 지움 {removed}, 적용 안 함 {len(list_problem)} — 바뀐 파일 {written}{' (dry-run)' if args.dry_run else ''}")
-        for line in list_problem:
-            print(f"  적용 안 함: {line}")
+        output.add_summary(f"항목 {sum(map(len, map_entry.values()))}: 고침 {changed}, 지움 {removed}, 적용 안 함 {len(list_problem)} — 바뀐 파일 {written}{' (dry-run)' if args.dry_run else ''}")
+        for problem in list_problem:
+            output.problem(problem)
         return ExitCode.FAILURE if list_problem else ExitCode.PASSED

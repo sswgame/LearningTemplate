@@ -2,6 +2,7 @@
 Scripts/common/comment_text.py
 
 글에서 주석의 자리를 찾는다 — C++ · HLSL · JS · TS, CMake, 셸 · TOML, Python(독스트링 포함). 주석 참조 린트와 주석 고쳐 쓰기(`comment-edit`)가 같은 자리를 본다.
+문서 글의 코드 표시(백틱 · 울타리)를 읽는 식도 여기 하나다.
 """
 
 from __future__ import annotations
@@ -16,6 +17,9 @@ C_SUFFIXES = (".h", ".cpp", ".inl", ".xxx", ".c", ".hlsl", ".hlsli", ".js", ".ts
 CMAKE_SUFFIXES = (".cmake", "CMakeLists.txt")
 HASH_LINE_SUFFIXES = (".sh", ".toml")
 PYTHON_SUFFIX = ".py"
+
+CODE_SPAN = re.compile(r"`([^`\n]+)`")       # 마크다운의 백틱 안 글
+CODE_FENCE = re.compile(r"^\s*(```|~~~)")   # 마크다운 코드 블록을 여닫는 줄
 
 #: CMake 의 주석(`#` 줄 · `#[[ … ]]`)과 그 안의 `#` 를 주석으로 읽으면 안 되는 것(따옴표 · 대괄호 인자, 이스케이프). 따옴표 인자는 줄을 넘는다.
 CMAKE_TOKEN = re.compile(r'(?P<comment>#\[(?P<commentEquals>=*)\[.*?\](?P=commentEquals)\]|#[^\n]*)'

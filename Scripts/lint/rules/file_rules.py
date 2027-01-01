@@ -14,6 +14,7 @@ import re
 from typing import AbstractSet, Any, Callable, Iterable, Mapping, Sequence
 
 from common.command_output import Problem
+from common.comment_text import CODE_FENCE, CODE_SPAN
 from common.config_file import DuplicateKeyError, reject_duplicate_keys, require_table
 from common.cpp_text import get_line_of
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
@@ -688,10 +689,8 @@ class CMakePathCaseRule(LintRule):
 # - `_links.index`: 목차 문서(`AGENTS.md`)가 규칙 폴더(`docs/agents/`)의 문서를 모두 가리키는지 본다. 목차에 없는 규칙 문서는 아무도 읽지 않는다.
 # 왜 린트인가. 문서에 무엇을 적는지, 문서 글이 어느 파일을 가리키는지는 형식이 말하지 못한다.
 # ------------------------------------------------------------------------------
-_FENCE = re.compile(r"^\s*(```|~~~)")
 _HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
 _LINK = re.compile(r"(?<!!)\[[^\]\n]*\]\(([^()\s]+)(?:\s+\"[^\"]*\")?\)")
-_CODE_SPAN = re.compile(r"`([^`\n]+)`")
 # NEXT 의 절 가리킴: `NEXT "절"` · `[NEXT](../NEXT.md) "절"` · `NEXT 의 「절」` · `NEXT 의 절 이름 절`
 _NEXT_QUOTED = re.compile(r"NEXT(?:\.md)?(?:\]\([^)\s]*\))?`?(?:\s*의)?\s*[\"“「]([^\"”」\n]+)[\"”」]")
 # 규칙 문서의 절 가리킴: `CppStyle "절"` · `CppStyle.md "절"` · `[CppStyle](CppStyle.md) 의 "절"`. 이름이 `docs/agents/` 의 문서가 아니면 판정에서 빠진다
@@ -728,7 +727,7 @@ def scan_document(path: str, text: str, roots: Sequence[str]) -> tuple[list[tupl
     in_fence = False
     for number, line in enumerate(text.split("\n"), 1):
         if "```" in line or "~~~" in line:
-            if _FENCE.match(line):
+            if CODE_FENCE.match(line):
                 in_fence = not in_fence
                 continue
         if in_fence:
@@ -738,7 +737,7 @@ def scan_document(path: str, text: str, roots: Sequence[str]) -> tuple[list[tupl
         if "](" in line:
             list_reference += _find_links(number, line, path, folder)
         if "`" in line and tuple_root:
-            for match in _CODE_SPAN.finditer(line):
+            for match in CODE_SPAN.finditer(line):
                 for token in match.group(1).split():
                     token = token.strip("\"'()[],;")
                     if token.startswith(tuple_root):

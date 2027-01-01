@@ -510,6 +510,7 @@ FUNCTION_HEAD = re.compile(
     re.M,
 )
 LAMBDA_HEAD = re.compile(r"(?<![\w\]\)>])\[[^\[\]\n;]*\]\s*(?:\((?:[^;{}()]|\([^;{}()]*\))*\)\s*)?(?:mutable\s*)?(?:->\s*[\w:<>*&]+\s*)?\{")
+CONVERSION_HEAD = re.compile(r"(?:^|(?<=\s))((?:[\w:]+::)?operator)[ \t]+$")   # 이름 자리 앞 — 변환 연산자(`explicit operator bool(`)의 이름은 `operator bool` 이다
 #: `FUNCTION_HEAD` 의 이름 자리에 와도 함수가 아닌 낱말 — 제어문(`if constexpr (` 는 `constexpr` 이 이름 자리다)과 멤버 뒤의 주석 매크로(`uint32 _n SW_GUARDED_BY( m ){ 0 };`).
 NOT_FUNCTION_NAMES = frozenset({"if", "constexpr", "for", "while", "switch", "catch", "return", "else", "do", "sizeof", "decltype", "SW_GUARDED_BY"})
 UNKNOWN = "?"
@@ -527,7 +528,8 @@ def find_function_spans(code: str) -> list[FunctionSpan]:
     list_head: list[tuple[int, str | None]] = []   # (여는 자리, 함수 이름 — 람다면 None)
     for match in FUNCTION_HEAD.finditer(code):
         if match.group(1) not in NOT_FUNCTION_NAMES:
-            list_head.append((match.end() - 1, match.group(1)))
+            conversion = CONVERSION_HEAD.search(code[match.start():match.start(1)])
+            list_head.append((match.end() - 1, f"{conversion.group(1)} {match.group(1)}" if conversion is not None else match.group(1)))
     for match in LAMBDA_HEAD.finditer(code):
         list_head.append((match.end() - 1, None))
     list_head.sort()

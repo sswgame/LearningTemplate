@@ -102,6 +102,12 @@ class FunctionSpansTest(unittest.TestCase):
                 "struct A\n{\n    uint32 _count SW_GUARDED_BY( _mutex ){ 0 };\n};\n")
         self.assertEqual([span.name for span in find_function_spans(code)], ["run", "run#lambda1"])
 
+    def test_conversion_operator_keeps_its_whole_name(self) -> None:
+        """결함: `explicit operator bool() const {` 이 함수 `bool` 로 읽혔다."""
+        code = ("struct A\n{\n    explicit operator bool() const { return true; }\n    operator uint32() const noexcept { return 0; }\n    bool isValid() const { return true; }\n};\n"
+                "A::operator bool() const\n{\n    return true;\n}\n")
+        self.assertEqual([span.name for span in find_function_spans(code)], ["operator bool", "operator uint32", "isValid", "A::operator bool"])
+
 
 # ------------------------------------------------------------------------------
 # 컴파일 DB 와 include 관계(`common/include_graph.py`)의 회귀 검사.
