@@ -29,7 +29,7 @@ CHAR_PREFIX = re.compile(r"(?<!\w)(?:L|u8|u|U)$")   # `L'"'` 의 L 은 숫자 �
 #: `CPP_COMMENT` 는 주석만 지우고 문자열은 둔다. `strip_comments_and_strings(fingerprint=True)` 와 같은 일이지만 약 9 배 빠르다(대신 문자열 안의 `//` 도 주석으로 읽는다).
 CPP_COMMENT_PATTERN = r"//[^\n]*|/\*.*?\*/"
 CPP_LITERAL_PATTERN = (r'R"(?P<delim>[^()\\\s]{0,16})\(.*?\)(?P=delim)"'
-                       r"|'(?:\\.|[^'\\\n])+'"
+                       r"|(?:(?<!\w)|(?<=\bL)|(?<=\bu8)|(?<=\b[uU]))'(?:\\.|[^'\\\n])+'"   # 낱말에 붙은 `'` 는 접두사가 아니면 숫자 구분자(1'000)다
                        r'|"(?P<body>(?:\\.|[^"\\\n])*)"')
 CPP_COMMENT = re.compile(CPP_COMMENT_PATTERN, re.S)
 CPP_TOKEN = re.compile(f"{CPP_COMMENT_PATTERN}|{CPP_LITERAL_PATTERN}", re.S)
