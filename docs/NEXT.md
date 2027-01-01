@@ -44,6 +44,7 @@
 - VSCode 확장(`Tools/` 의 asset-guid · clangd-assist · comment-fold · launch-args · shader-assist · vscode-shared)도 개편 · 통합한다. 이번 병합에 넣는다(사용자 지시 2027-01-01). 설계를 먼저 보고한다(`LT-wt/notes/vscode-extension-restructure.md`).
 - `Scripts` · `Config` 의 구조를 개편한다. 비대한 파일 · 표 · 중복 도구를 단일화하고 둔 자리를 바로잡는다. 이번 병합에 넣는다(사용자 지시 2027-01-01). 설계를 먼저 보고한다(`LT-wt/notes/scripts-config-restructure.md`).
 - 온라인 서버 남은 것(`LT-wt/notes/online-fix.md`): 서버가 다른 파티 수락의 짧은 창, 같은 계정 통계 쓰기 둘의 완료 순서가 뒤집힐 때의 메모리 값, 부하 시나리오(`testbed/load/online_services` · `gameplay/online_guild` · `hub/online_people`)가 계정 요청 창에 걸리는지 검증에서 확인.
+- `Source` 전체의 include 를 검사해 pch 를 활용하는 구조로 정리한다(사용자 지시 2027-01-01). 파일 이동 뒤에 적용한다. 빌드 시간이 늘지 않아야 한다(`LT-wt/notes/include-pch.md`).
 - 원본 에셋을 압축해 보관한다(사용자 지시 2027-01-01): 임포트가 메모리에서 풀어 굽고, 팩은 지금 압축 방식을 쓴다. 압축은 있는 코덱(Zstd)을 파일마다 쓴다. 원본에서 다시 만들 수 있는 `.dds`(827 MB)는 커밋하지 않는 쪽을 조사 결과로 정한다(갈래 `w-perf8-rawzip`).
 - 리소스(대용량 파일)의 옛 버전은 지운다(사용자 승인 2027-01-01: 게임이 완성 전이라 과거 리소스는 사라져도 된다). 커밋 메시지 · 소스 이력은 남기고, 커밋 번호가 바뀌는 것은 알렸다. 차례(사용자 지시 2027-01-01 "다하고 해"): 성능 묶음 · 남은 갈래 · 원본 압축 · 리소스 교체를 모두 끝내 push 한 뒤, 열린 갈래 · 워크트리가 없을 때 한 번에 지운다. 지운 결과를 확인할 때까지 로컬 사본을 둔다. GitHub 쪽 용량을 줄이는 저장소 삭제 · 재생성은 승인 밖이라 그때 따로 묻는다.
 - 품질이 낮은 리소스를 `AssetStaging/` 의 고화질 것으로 바꾼다(사용자 지시 2027-01-01): 교체 표(`LT-wt/notes/perf8/assetupgrade.md`)를 만든 뒤, 병합이 끝난 메인 폴더에서 화면에 자주 크게 보이는 것부터 임포트하고 골든을 다시 본다. 부하 측정 · 예산 채우기와 겹치지 않게 그 뒤에 한다.
