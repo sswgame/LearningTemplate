@@ -15,7 +15,7 @@
 #include "Game/Framework/Kits/Genre/Sports/Fishing/FishingCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchPack.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
@@ -45,18 +45,18 @@ namespace
     constexpr float32     kStep            = constant::time::kDefaultFixedStepSeconds;
     constexpr int32       kMatchSteps    = 1220; ///< 대회 20 초를 조금 넘는 걸음
 
-    /** @brief 대회 데이터를 건 게임 범위와 물고기 파일을 둔 임시 도메인입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */
+    /** @brief 대회 데이터를 건 게임 범위와 물고기 파일을 선언한 임시 팩입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */
     struct FishingGameModeFixture
     {
-        test::ScopedScratchDomain _domain{};
-        FishingCatalog            _catalog{};
-        RecordingSoundPlayer      _soundPlayer{};
-        SubsystemCollection       _scope{};
+        test::ScopedScratchPack _pack{};
+        FishingCatalog          _catalog{};
+        RecordingSoundPlayer    _soundPlayer{};
+        SubsystemCollection     _scope{};
 
         [[nodiscard]] bool setUp( const utf8* pCatalogXML )
         {
-            (void)_domain.makeDiskFolder( "definitions/fishing_match" ); // 폴더만 만든다
-            return FileUtil::writeFile( _domain.makeDiskPath( kFishPath ), kFishXML ).has_value() && _catalog.loadFromDetachedText( pCatalogXML, "FishingGameModeTest" ) &&
+            (void)_pack.getDomain().makeDiskFolder( "definitions/fishing_match" ); // 폴더만 만든다
+            return FileUtil::writeFile( _pack.getDomain().makeDiskPath( kFishPath ), kFishXML ).has_value() && _pack.declareData( { kFishPath } ) && _catalog.loadFromDetachedText( pCatalogXML, "FishingGameModeTest" ) &&
                    _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const FishingCatalog>( &_catalog );
         }
 

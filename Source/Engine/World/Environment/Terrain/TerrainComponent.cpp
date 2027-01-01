@@ -17,6 +17,7 @@
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
@@ -344,6 +345,8 @@ namespace sw
             (void)reloadTerrain(); // 실패는 안에서 알린다. 그리지 않을 뿐이다.
             return;
         }
+        if ( CookJob::needsCallingThreadRead() )
+            return; // 쿠킹은 읽은 파일을 이 스레드의 작업에 입력으로 적는다 — 워커에 넘기지 않고 `onPostLoad` 가 그 자리에서 읽는다
         // 로드한 지형은 `onPostLoad` 가 한 번 짓는다. 같은 씬의 나머지를 등록하는 동안 워커가 파일을 읽어 둔다.
         _pAssetRead = make_unique<AssetRead>();
         _pAssetRead->_job.launch( [this]( AssetRead::Input& outInput, AssetRead::Output& )
