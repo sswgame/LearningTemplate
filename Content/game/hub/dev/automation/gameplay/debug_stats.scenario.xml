@@ -184,16 +184,6 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[labels] position: -2.00 0.00 -3.00" atLeast="1"/>
 	<DevCommand line="debug.target clear"/>
 
-	<!-- 오버드로 수치: 보기 모드를 바꾸고 화면 한 장에서 겹을 센다. 무대에 그린 것이 있으니 최대 겹은 1 이상이다 -->
-	<Variable name="gv_viewMode" value="Overdraw"/>
-	<AdvanceSimulation frames="3"/> <!-- 새 보기 모드의 프레임이 화면에 나가는 것이 내용 -->
-	<DevCommand line="overdraw.measure 1"/>
-	<WaitUntil watch="Overdraw.MaxLayers" atLeast="1" timeoutFrames="120"/>
-	<DevCommand line="hud.print overdraw"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[overdraw] average layers: " atLeast="1"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[overdraw] over threshold: " atLeast="1"/>
-	<Variable name="gv_viewMode" value="Lit"/>
-
 	<!-- 어느 시나리오도 찍지 않던 섹션 — 줄을 짓는 함수가 이 씬에서 돌고 늘 내는 줄이 나오는지 본다(참조 0 은 린트 feature-refs 가 본다).
 	     경고 색 줄이 섞일 수 있어(`streaming` 의 밉 부족) 위의 `(warning)` 수 단언 뒤에 둔다 -->
 	<DevCommand line="hud.print timing"/>
@@ -235,5 +225,18 @@
 	<!-- 데이터 예산(`DevConfig.json:_debugHUDBudget`)을 다시 건다. 다음 체인 단계도 예산이 선 채로 돈다 -->
 	<DevCommand line="hud.budget reset"/>
 	<ExpectLog id="DebugStats.BudgetsApplied" contains="count=10" atLeast="1"/>
+
+	<!-- 오버드로 수치: 보기 모드를 바꾸고 화면 한 장에서 겹을 센다. 무대에 그린 것이 있으니 최대 겹은 1 이상이다.
+	     보기 모드 셰이더는 엔진 기본 머티리얼 것만 굽는다(ShaderCookRequestCollector) — 그 머티리얼로만 선 무대(editor_test)에서 잰다 -->
+	<LoadScene path="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Variable name="gv_viewMode" value="Overdraw"/>
+	<AdvanceSimulation frames="3"/> <!-- 새 보기 모드의 프레임이 화면에 나가는 것이 내용 -->
+	<DevCommand line="overdraw.measure 1"/>
+	<WaitUntil watch="Overdraw.MaxLayers" atLeast="1" timeoutFrames="120"/>
+	<DevCommand line="hud.print overdraw"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[overdraw] average layers: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[overdraw] over threshold: " atLeast="1"/>
+	<Variable name="gv_viewMode" value="Lit"/>
 	<Pass/>
 </Scenario>

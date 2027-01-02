@@ -3,7 +3,7 @@
   에디터 시나리오 — 렌더 타깃 창의 깊이 · 채널 보기와 픽셀 값(에디터 보강 "그 밖에": 렌더 타깃 보기).
   1) 창을 열면 화면에 나가는 타깃을 고르고 CPU 스냅샷을 읽는다(Editor.RenderTargetSnapshotReady).
   2) SceneDepth 를 고르면 깊이를 읽어 선형화한 회색으로 보이고, 미리보기 위의 마우스 아래 깊이가 0 ~ 1 로 읽힌다. Linearize 를 끄면 원래 깊이로 본다.
-  3) SceneColor 에서 G 채널을 고르면 그 채널을 회색으로 보이고, 분포(Editor.RenderTargetHistogramCount)와 픽셀 값도 읽힌다. Refresh 는 다시 읽는다.
+  3) LitColor(기본 디퍼드의 장면 색)에서 G 채널을 고르면 그 채널을 회색으로 보이고, 분포(Editor.RenderTargetHistogramCount)와 픽셀 값도 읽힌다. Refresh 는 다시 읽는다.
   4) 값 범위 고정(Editor.RenderTargetFixedRange)을 켜도 분포를 다시 센다.
   5) 패스 출력 나눠 보기(renderTargets.passOutputs)를 켜면 한 패스가 끝난 직후의 출력이 그림으로 서고(Editor.RenderTargetPassOutputCount), 끄면 타깃 하나로 돌아온다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/render_target_view.scenario.xml -unattended (백엔드 dx11 · vk · gl 도 같다)
@@ -35,7 +35,7 @@
 	<WaitUntil watch="Editor.RenderTargetSnapshotReady" equals="1" timeoutWall="10"/>
 	<!-- 3) 채널 -->
 	<EditorWaitStable/>
-	<EditorClick mark="renderTargets.row.SceneColor"/>
+	<EditorClick mark="renderTargets.row.LitColor"/>
 	<WaitUntil watch="Editor.RenderTargetSelectedDepth" equals="0" timeoutFrames="90"/>
 	<WaitUntil watch="Editor.RenderTargetSnapshotReady" equals="1" timeoutWall="10"/>
 	<EditorWaitStable/>

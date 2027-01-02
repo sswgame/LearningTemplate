@@ -62,6 +62,8 @@ namespace sw
     private:
         /** @brief 파이프라인을 고르는 변수(.cpp 의 `forEachPipelineVariable` 목록)가 바뀌면 렌더 스레드에 다시 고르기를 맡깁니다(기다리지 않는다 — `RenderThread::enqueueCommand`). */
         void onPipelineVariableChanged( GlobalVariableInfo* pVariable );
+        /** @brief `gv_viewMode` 가 바뀌면 주 출력의 보기 모드를 바꿉니다. 모드가 아닌 번호는 오류로 남기고 지금 모드로 둡니다. */
+        void onViewModeVariableChanged( GlobalVariableInfo* pVariable );
         /** @brief 엔진 설정을 다시 읽었으면(품질 단계 바꾸기) 고른 파이프라인이 달라졌을 때만 다시 고르기를 맡깁니다. */
         void onConfigReloaded( const hashed_string& configTypeName );
         /** @brief (게임 스레드) 읽은 파이프라인 @p pipeline 으로 바꾸기를 렌더 스레드에 맡깁니다(기다리지 않는다). @p change 는 로그에 적을 까닭입니다. */

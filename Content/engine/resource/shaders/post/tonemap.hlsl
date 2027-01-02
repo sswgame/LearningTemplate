@@ -9,7 +9,7 @@
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float3 source = PassTexture::sampleSource( input._uv ).rgb;
-    // 표면 값을 보이는 보기 모드(Normals · Depth · Overdraw)는 색을 바꾸지 않는다 — 뷰마다라 퍼뮤테이션이 아니라 패스 플래그다.
+    // 표면 값을 보이는 보기 모드(Normals · Depth · Overdraw)는 톤맵하지 않고 화면 신호로 부호화만 한다(post_chain 의 후처리를 끈 뷰와 같은 그림) — 뷰마다라 퍼뮤테이션이 아니라 패스 플래그다.
     // 고르기는 early-return 이 아니라 값 선택이다(post_chain 과 같은 이유).
     const bool bSkipTonemap = ( g_Flags & SW_PASS_FLAG_SKIP_TONEMAP ) != 0u;
     // 뷰의 후처리 값(렌즈 · 노출 · 그레이딩 · LUT · 그레인 · 채도 · 대비 · 비네트 · 레터박스)은 후처리를 끈 뷰(CCTV)에는 걸지 않는다 — 톤맵만 한다.
@@ -28,5 +28,5 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     const float3 graded  = bSkipPost ? signal : CameraGrade::apply( input._uv, CameraGrade::applyFilmGrain( input._position.xy, signal ) );
     // 화면 버퍼 보기(AO · 속도 · 톤맵 앞 색 · 노출 False Color)는 톤맵 출력을 그 버퍼로 바꾼다.
     const float3 output = CameraGrade::applyScreenBuffer( input._uv, lensed, DisplayEncode::toViewOutput( graded ) );
-    return float4( bSkipTonemap ? source : output, 1.0f );
+    return float4( bSkipTonemap ? DisplayEncode::toViewOutputFromLinear( source ) : output, 1.0f );
 }

@@ -13,7 +13,8 @@
 	<ExpectImage file="fog.ppm" golden="fog" region="0.2,0.3,0.8,0.4"/>
 	<ExpectImage file="fog.ppm" golden="fog_2" region="0.2,0.9,0.8,0.98"/>
 	<!-- 반투명은 자기 거리로 안개를 받는다 — 하늘 앞의 어두운 반투명 판이 안개 켬 · 끔에서 달라야 한다(뒤의 불투명 거리로 받으면 두 장이 같다).
-	     판 없는 하늘 띠는 같아야 한다(그림 전체의 밝기가 바뀐 것을 판의 안개로 오인하지 않는다). -->
+	     판 없는 하늘 띠는 같아야 한다(그림 전체의 밝기가 바뀐 것을 판의 안개로 오인하지 않는다). 안개를 받아 밝아진 판 · 지평선의 블룸이 하늘 띠까지 퍼지므로 후처리 품질 0 으로 블룸을 끈다. -->
+	<Variable name="gv_postQuality" value="0"/>
 	<LoadScene path="guid:ce4d5670aa0364196659fa0c962aba49" timeoutFrames="600"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitRenderStable/>

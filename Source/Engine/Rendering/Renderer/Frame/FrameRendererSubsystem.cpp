@@ -58,7 +58,7 @@ namespace sw
         /**
          * @brief `-gv_viewMode=<이름>` 은 주 출력(게임 창)의 보기 모드입니다. 에디터 씬 뷰 툴바와 같은 값을 가리킨다(`RenderViewMode`).
          * @details 여기 있는 이유는 검증이다 — 뷰 모드가 정말로 픽셀을 바꾸는지 `-gv_screenshot` 으로 확인하려면 에디터를 띄우지 않고 모드를 고를 수 있어야 한다.
-         *          명령줄은 열거자 이름만 받는다(숫자는 오류). 렌더러 기동 때 한 번 읽는다.
+         *          명령줄은 열거자 이름만 받는다(숫자는 오류). 도는 중에 바꾸면(콘솔 · 시나리오) 다음 프레임부터 그 모드다(`onViewModeVariableChanged`).
          */
         SW_GLOBAL_VARIABLE( RenderViewMode, gv_viewMode, RenderViewMode::Lit, "주 출력 보기 모드 (RenderViewMode 열거자 이름, 예: Wireframe)" );
 
@@ -149,12 +149,12 @@ namespace sw
         if ( viewMode != RenderViewMode::Lit )
             _frameRenderer->setViewMode( viewMode );
         GlobalVariableManager& globalVariables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
-        bool                   bAllRegistered  = true;
+        bool                   bAllRegistered  = globalVariables.findVariableOf( gv_viewMode ) != nullptr;
         FrameRendererSubsystemInternal::forEachPipelineVariable( [&]( const auto& variable )
         { bAllRegistered = bAllRegistered && globalVariables.findVariableOf( variable ) != nullptr; } );
         if ( bAllRegistered == false )
         {
-            SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "파이프라인을 고르는 변수(forEachPipelineVariable)가 등록되지 않았다" );
+            SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "파이프라인을 고르는 변수(forEachPipelineVariable)나 gv_viewMode 가 등록되지 않았다" );
             return SubsystemInitResult::Failed;
         }
         // 품질 단계 · 플랫폼 층이 바뀌면(`ConfigSubsystem::applyRenderQuality`) 엔진 렌더 설정의 파이프라인이 바뀔 수 있다 — 고른 결과가 달라졌을 때만 바꾼다.
@@ -168,6 +168,7 @@ namespace sw
         const GlobalVariableChangedDelegate onPipelineChanged = SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this );
         FrameRendererSubsystemInternal::forEachPipelineVariable( [&]( const auto& variable )
         { globalVariables.findVariableOf( variable )->registerValueChanged( onPipelineChanged ); } );
+        globalVariables.findVariableOf( gv_viewMode )->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onViewModeVariableChanged, this ) );
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &FrameRendererSubsystem::onConfigReloaded, this ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -177,6 +178,15 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> changeBuilder;
         changeBuilder.appendFormat( "%#=%#", pVariable->_name, pVariable->getValueAsString() );
         requestPipelineChange( changeBuilder.toString(), FrameRendererSubsystemInternal::loadChosenPipeline( _rhiSubsystem ) );
+    }
+
+    void FrameRendererSubsystem::onViewModeVariableChanged( GlobalVariableInfo* pVariable )
+    {
+        const RenderViewMode viewMode = gv_viewMode;
+        if ( RenderViewModeInfo::isValidMode( static_cast<int32>( viewMode ) ) )
+            _frameRenderer->setViewMode( viewMode );
+        else
+            SW_LOG_ERROR_ID( "FrameRenderer.ViewModeVariable", "%#=%# 은 보기 모드가 아니다 - 주 출력은 지금 모드로 둔다", pVariable->_name, pVariable->getValueAsString() );
     }
 
     void FrameRendererSubsystem::onConfigReloaded( const hashed_string& configTypeName )
@@ -247,6 +257,7 @@ namespace sw
         GlobalVariableManager& globalVariables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
         FrameRendererSubsystemInternal::forEachPipelineVariable( [&]( const auto& variable )
         { globalVariables.findVariableOf( variable )->unregisterValueChanged(); } );
+        globalVariables.findVariableOf( gv_viewMode )->unregisterValueChanged();
         _configReloadedSubscription.reset();
         _packetBuilder->shutdown();
         _offscreenRenderers->shutdown(); // 주 렌더러의 PSO 캐시를 빌려 쓴다 — 먼저 내린다
