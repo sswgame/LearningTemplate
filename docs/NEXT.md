@@ -15,7 +15,7 @@
 
 - 다음 세션 인계(2027-01-02, 처리한 항목은 지운다). 새 작업은 사용자 승인 뒤에 시작한다.
   - Linux 검증: 갈래 `w-linux-verify`(`a95a3767eee`, `w-gl-stall` 포함). 보고 `LT-wt/notes/verify-linux-report.md` 가 없으면 작업자가 세션과 함께 끊긴 것이다: 그 워크트리에서 `py -3 -m Scripts linux-verify stop` 뒤 커밋과 `.scratch` 출력으로 이어 본다. 실제 GPU 는 Vulkan 만 쓴다(GL 전환 단계는 소프트웨어). 2027-01-02 에 호스트 GPU 리셋이 다섯 번 났다(02:50 · 02:51 · 03:42 · 04:10 · 04:13).
-  - 병합 검증(묶음 1~4)은 `1471907bab7` 로 push 했다. 남은 것: 주기 검증(`build/Verify/periodic.log` 끝 줄, `editor/play_reload` DirectX12 `WaitTimeout` 이 다시 지는지), 성능 전후 표 · 포워드와 디퍼드 비교표 · 부하 예산(load 단계는 돌리지 않았다), 문턱에 가까운 골든 13 장(`-scenario-update-golden` 이 아니라 `regen-goldens` 로 다시 뜨고 눈으로 본다. `vfxmodules` 는 Vulkan 에서 1 % 문턱과 같다).
+  - 병합 검증(묶음 1~4)은 `1471907bab7` 로 push 했다. 남은 것: 주기 검증(`build/Verify/periodic.log` 끝 줄, `editor/play_reload` DirectX12 `WaitTimeout` 이 다시 지는지), 성능 전후 표 · 포워드와 디퍼드 비교표 · 부하 예산(load 단계는 돌리지 않았다), 문턱에 가까운 골든 14 장(`-scenario-update-golden` 이 아니라 `regen-goldens` 로 다시 뜨고 눈으로 본다. `vfxmodules` 는 Vulkan 에서 1 % 문턱과 같다).
   - 그 뒤 Android: `py -3 -m Scripts setup --platform android` → `build-package --platform Android --development` → AVD `sw_api36`.
   - 사용자 승인이 필요한 것: 내장 GPU 의 GL 멈춤 재현, 웹의 실제 GPU 확인.
 - Windows 검증이 끝난 뒤 Linux 를 돌린다(갈래 `w-linux-verify`, 끝 `415a987a723`, 병합 전): `linux-verify all`(Vulkan) · 퍼저 2 종 · `sanitize` · 04:40 SIGSEGV 재현. 명령은 `LT-wt/notes/verify-linux-report.md`. 그 갈래는 팩 머리 정렬을 고쳐 옛 `.pack` 을 다시 굽는다.
