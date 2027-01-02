@@ -26,6 +26,7 @@ Linux 검증은 사용자가 요청할 때만 돌린다. 통과 기준은 빌드
 
 - 시나리오 드라이버는 기본이 WSL GPU 다(Vulkan 은 dzn, GL 은 d3d12, 처음 한 번 `setup-dzn`). 소프트웨어(lavapipe · llvmpipe)는 명령 앞에 `--gpu software`. `.linux` 골든은 dzn 으로 뜬다.
 - dzn 은 `vkCreateDevice` 에 `descriptorIndexing` 묶음 비트가 있어야 bindless 셰이더를 받는다(없으면 크기 없는 텍스처 배열 PSO 컴파일에서 죽는다). 드라이버 진단(`DZN_DEBUG=nir`)은 백엔드 자식 프로세스의 콘솔로 나와 체인 실행에서는 버려진다 — `Bin/App -EnableEditor -vk -scenario=…` 를 직접 띄워 본다.
+- **Linux 검증은 Windows 빌드 · 검증(preflight)과 겹쳐 돌리지 않는다**(사용자 결정 2027-01-02). 같은 PC 의 CPU · 메모리 · 디스크를 나눠 써 둘 다 느려지고 시한이 진다. Windows 쪽이 도는 동안에는 코드 읽기 · 고치기만 하고 WSL 실행은 끝난 뒤에 띄운다.
 - 이 명령은 클론당 하나만 돌린다(체인 병렬은 명령 안에서 한다).
 - 같은 기계에서 다른 빌드가 돌면 명령 앞에 `--jobs N` 으로 빌드가 쓸 코어 수를 줄인다(기본은 WSL 의 코어 수, vcpkg 포트 · Release · 새니타이저가 N, 단위 실행과 겹치는 서버 빌드가 그 절반).
 - `sanitize` 는 클론을 새 판으로 옮기지만 Release 는 짓지 않는다. 그 뒤의 `chain` 은 위 검사에 걸려 멈추니 `build` 를 먼저 돌린다.
