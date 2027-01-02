@@ -41,11 +41,11 @@ test('XML keeps the line of each attribute, and a broken file is an error', () =
 
 test('a child overrides, removes and replaces what the parent declares', () => {
     const index = makeIndex({
-        parent: '<MaterialDef surfaceModel="Toon" alphaMode="Mask">\n<_permutations quality="Low" usage="StaticMesh|PostProcess">\n<_alwaysDefines>\n<item>KEEP=2</item>\n<item>GONE</item>\n</_alwaysDefines>\n<_staticSwitches>\n'
+        parent: '<MaterialDef surfaceModel="Toon" alphaMode="Mask" blendPreset="Additive">\n<_permutations quality="Low" usage="StaticMesh|PostProcess">\n<_alwaysDefines>\n<item>KEEP=2</item>\n<item>GONE</item><item>MATERIAL_QUALITY_SWITCH</item>\n</_alwaysDefines>\n<_staticSwitches>\n'
             + '<item name="Edge" keyword="EDGE_ON" keywordOff="EDGE_OFF" bEnabled="0" bShaderFeature="0"/>\n<item name="Swap" keyword="SWAP_OLD" bEnabled="1"/>\n</_staticSwitches>\n'
             + '<_multiCompiles>\n<item name="Fog" selected="FOG_A"><_listChoice><item>FOG_A</item><item>FOG_B</item></_listChoice></item>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_map" type="Texture2D"/>\n'
             + '<item name="_wet" type="Bool" shaderKeyword="WET" defaultValue="false"/>\n</_properties>\n</MaterialDef>',
-        child: '<MaterialDef _base="parent" alphaMode="Opaque">\n<_permutations>\n<_alwaysDefines>\n<item _op="Remove">GONE</item>\n</_alwaysDefines>\n<_staticSwitches>\n<item name="Edge" bEnabled="true"/>\n'
+        child: '<MaterialDef _base="parent" alphaMode="Opaque" blendPreset="Transparent">\n<_permutations>\n<_alwaysDefines>\n<item _op="Remove">GONE</item>\n</_alwaysDefines>\n<_staticSwitches>\n<item name="Edge" bEnabled="true"/>\n'
             + '<item name="Swap" _op="Replace" keyword="SWAP_NEW"/>\n</_staticSwitches>\n<_multiCompiles>\n<item name="Fog" selected="FOG_B"/>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_wet" defaultValue="on"/>\n</_properties>\n</MaterialDef>',
     });
     assert.deepEqual(index.getProblems(), []);
@@ -60,6 +60,7 @@ test('a child overrides, removes and replaces what the parent declares', () => {
     assert.deepEqual(describe('Fog', NameType.MultiCompile), ['parent FOG_A on direct parent:12', 'child FOG_B on direct child:11']);
     assert.deepEqual([describe('WET'), describe('_wet', NameType.Property).length], [['child WET on direct child:15', 'parent WET off direct parent:17'], 2]);
     assert.deepEqual(describe('MATERIAL_ALPHA_CUTOFF'), ['parent MATERIAL_ALPHA_CUTOFF on direct parent:1']);
+    assert.deepEqual(describe('MATERIAL_BLEND_ADDITIVE'), ['parent MATERIAL_BLEND_ADDITIVE on direct parent:1']);
     assert.deepEqual(describe('MATERIAL_FORWARD_ONLY'), ['parent MATERIAL_FORWARD_ONLY on direct parent:1', 'child MATERIAL_FORWARD_ONLY on inherited parent:1']);
     assert.deepEqual(describe('MATERIAL_QUALITY')[1], 'child MATERIAL_QUALITY=0 on inherited parent:2');
     assert.deepEqual(describe('MATERIAL_USAGE_POST_PROCESS').length, 2);
@@ -86,9 +87,27 @@ test('the define rules written here are the ones in the C++ source', () => {
 
     // define 을 내는 차례와 종류가 늘면 여기가 먼저 진다
     assert.deepEqual(Array.from(readBody(materialText, 'void Material::computeShaderDefines(').matchAll(/MaterialPermutation::(append\w+)\(/g), (match) => match[1]),
-        ['appendUniqueDefine', 'appendSurfaceModelDefines', 'appendQualityDefines', 'appendShaderLODDefine', 'appendUsageDefines', ...Array(6).fill('appendUniqueDefine')]);
-    assert.deepEqual(['kMaterialForwardOnlyDefine', 'kMaterialAlphaCutoffDefine', 'kMaterialTwoSidedDefine', 'kMaterialTextureCountDefine'].map(readConstant),
-        [define.kDefine.ForwardOnly, define.kDefine.AlphaCutoff, define.kDefine.TwoSided, define.kDefine.TextureCount]);
+        ['appendUniqueDefine', 'appendSurfaceModelDefines', 'appendQualityDefines', 'appendShaderLODDefine', 'appendUsageDefines', ...Array(9).fill('appendUniqueDefine')]);
+    assert.deepEqual(['kMaterialForwardOnlyDefine', 'kMaterialAlphaCutoffDefine', 'kMaterialTwoSidedDefine', 'kMaterialTextureCountDefine', 'kMaterialQualitySwitchDefine', 'kMaterialBlendAdditiveDefine', 'kMaterialBlendMultiplyDefine', 'kMaterialBlendPremultipliedDefine'].map(readConstant),
+        [define.kDefine.ForwardOnly, define.kDefine.AlphaCutoff, define.kDefine.TwoSided, define.kDefine.TextureCount, define.kDefine.QualitySwitch, define.kDefine.BlendAdditive, define.kDefine.BlendMultiply, define.kDefine.BlendPremultiplied]);
+
+    // 블렌드 프리셋 표의 계수를 `computeShaderDefines` 의 식으로 판정한 것과 이름으로 고른 것이 같다
+    const readBlendDefine = (preset: ReturnType<typeof parseXML>): string | undefined => {
+        const [source, destination] = ['_sourcecolor', '_destinationcolor'].map((name) => preset.mapAttribute.get(name)?.value);
+        if (preset.mapAttribute.get('_benableblend')?.value !== 'true')
+            return undefined;
+        if (destination === 'One')
+            return define.kDefine.BlendAdditive;
+        if (source === 'DstColor' && destination === 'Zero')
+            return define.kDefine.BlendMultiply;
+        return source === 'One' && destination === 'InvSourceAlpha' ? define.kDefine.BlendPremultiplied : undefined;
+    };
+    const listPreset = parseXML(readRepositoryFile('Content/engine/resource/render/blend_presets/default.blendpresets.xml')).listChild[0].listChild;
+    assert.ok(listPreset.length > 0);
+    for (const preset of listPreset) {
+        const name = preset.mapAttribute.get('_name')!.value;
+        assert.equal(define.kMapBlendPresetDefine.get(name), readBlendDefine(preset), name);
+    }
     for (const format of [`${define.kDefine.SurfaceModelPrefix}%#`, `${define.kDefine.Quality}=%#`, `${define.kDefine.QualityPrefix}%#`, `${define.kDefine.ShaderLOD}=%#`, `${define.kDefine.UsagePrefix}%#`])
         assert.ok(permutationText.includes(`"${format}"`), format);
     assert.deepEqual(Array.from(readBody(permutationText, 'bool MaterialPermutation::isForwardOnlySurfaceModel(').matchAll(/MaterialSurfaceModel::(\w+)/g), (match) => match[1]), define.kArrForwardOnlySurfaceModel);

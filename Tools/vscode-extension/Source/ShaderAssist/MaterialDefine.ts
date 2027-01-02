@@ -52,13 +52,23 @@ export const kDefine = {
     SurfaceModelPrefix: 'MATERIAL_SURFACE_MODEL_',
     ForwardOnly: 'MATERIAL_FORWARD_ONLY',
     Quality: 'MATERIAL_QUALITY',
+    QualitySwitch: 'MATERIAL_QUALITY_SWITCH',
     QualityPrefix: 'MATERIAL_QUALITY_',
     ShaderLOD: 'SHADER_LOD',
     UsagePrefix: 'MATERIAL_USAGE_',
     TextureCount: 'MATERIAL_TEXTURE_COUNT',
     AlphaCutoff: 'MATERIAL_ALPHA_CUTOFF',
     TwoSided: 'MATERIAL_TWO_SIDED',
+    BlendAdditive: 'MATERIAL_BLEND_ADDITIVE',
+    BlendMultiply: 'MATERIAL_BLEND_MULTIPLY',
+    BlendPremultiplied: 'MATERIAL_BLEND_PREMULTIPLIED',
 } as const;
+
+/**
+ * @brief 블렌드 프리셋(`blendPreset`)이 내는 define 입니다. 여기 없는 프리셋은 내지 않습니다.
+ *        shortcut: `_listBlendTarget` 에 계수를 바로 적은 머티리얼은 보지 않는다, 그런 머티리얼이 생기면 계수로 판정한다.
+ */
+export const kMapBlendPresetDefine: ReadonlyMap<string, string> = new Map([['Additive', kDefine.BlendAdditive], ['Multiply', kDefine.BlendMultiply], ['Premultiplied', kDefine.BlendPremultiplied]]);
 
 /** @brief 이름으로 든 칸 표를 자식의 것으로 덮습니다. */
 function overlayAttributes(mapTarget: Map<string, SourceValue>, element: XMLElement, filePath: string): void {
@@ -144,9 +154,11 @@ export function computeDefines({ mapField, mapProperty, mapAlways, mapSwitch, ma
         if (kArrForwardOnlySurfaceModel.includes(surfaceModel.value))
             addField(kDefine.ForwardOnly, 'surfaceModel');
     }
-    const quality = readField('quality');
-    addField(`${kDefine.Quality}=${kArrQualityLevel.indexOf(quality)}`, 'quality');
-    addField(kDefine.QualityPrefix + quality.toUpperCase(), 'quality');
+    if (Array.from(mapAlways.keys()).some((define) => define.split('=')[0].trim() === kDefine.QualitySwitch)) { // 품질을 읽는 셰이더의 머티리얼만 단계마다 변형을 가른다
+        const quality = readField('quality');
+        addField(`${kDefine.Quality}=${kArrQualityLevel.indexOf(quality)}`, 'quality');
+        addField(kDefine.QualityPrefix + quality.toUpperCase(), 'quality');
+    }
     addField(`${kDefine.ShaderLOD}=${readField('shaderlod')}`, 'shaderLOD');
     for (const usage of readField('usage').split(/[|,]/).map((name) => name.trim()).filter((name) => name !== '' && name !== 'None'))
         addField(kDefine.UsagePrefix + usage.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase(), 'usage');
@@ -157,6 +169,9 @@ export function computeDefines({ mapField, mapProperty, mapAlways, mapSwitch, ma
         addField(kDefine.AlphaCutoff, 'alphaMode');
     if (parseBool(readField('twosidedlighting')))
         addField(kDefine.TwoSided, 'twoSidedLighting');
+    const blendDefine = kMapBlendPresetDefine.get(mapField.get('blendpreset')?.value ?? '');
+    if (blendDefine !== undefined)
+        addField(blendDefine, 'blendPreset');
 
     for (const [name, item] of mapSwitch) {
         const bEnabled = parseBool(readValue(item, 'benabled'));
