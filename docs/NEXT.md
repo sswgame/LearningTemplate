@@ -13,6 +13,7 @@
 
 ## 00. 진행 중인 물결
 
+- Linux 검증의 시나리오는 Vulkan 만 돈다(사용자 결정 2027-01-02). GL 의 렌더 코드는 Windows 와 같은 파일이고, 다른 것은 창 연결(GLX · EGL)뿐이라 그 코드를 바꿨을 때만 소프트웨어 드라이버로 확인한다. `linux_verify.py` · 스킬 `linux-verify` 를 갈래 `w-linux-verify` 에서 맞춘다.
 - 플랫폼 에셋 구조를 구현한다(사용자 확정 2027-01-02): 원본은 `<도메인>/raw/` 한 벌이고 고치는 곳은 원본뿐이다. 구운 텍스처는 `<도메인>/platform/<windows · linux · web>/resource/…/x.dds`(BC) · `platform/android/resource/…/x.ktx2`(ASTC) · `platform/web_mobile/resource/…/x.ktx2`(ETC2)에 두고 `a.astc.dds` 꼴 접미사를 없앤다. Android 의 ETC2 는 버린다. Windows on ARM 은 `windows` 를 그대로 쓴다. git 은 지금처럼 BC 만 올린다. 갈래 `w-platform-variants`, `docs/agents/FolderLayout.md` · `Platform.md` 를 함께 고친다.
 - 2D 타일 흩뿌리기를 되살린다(사용자 지시 2027-01-02): `TileMapComponent` 의 실제 타일을 배치 표면(`IPlacementSurface`)으로 내준다. 갈래 `w-housing-water` 에서 하고 그 갈래와 함께 합친다.
 - 2차 묶음 부하 측정에서 남은 일(2027-01-01, `LT-wt/notes/bundle2/verify.md`): appearance_churn 기울기 판정이 누수 없이 진다(mixed_scene · ragdolls 와 함께 load 단계가 실패) · 메모리 최고치 증가 원인(kit_round_strategy Scene, 에디터 Reflection, action · strategy 의 GPU) · 마르는 캐릭터를 재는 부하 시나리오가 없음 · DX12 character_parts x50 등 0.2 ms 이상 늘어난 것 재측정 · `DeterministicRandom32` 의 작은 씨앗 쏠림 · 읽는 곳 없는 플래그 13 개 · 슈터 `.linux` 골든(Linux 검증 때).
