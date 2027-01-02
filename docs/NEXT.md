@@ -13,7 +13,7 @@
 
 ## 00. 진행 중인 물결
 
-- 플랫폼 에셋(사용자 결정 2027-01-02): 원본은 `<도메인>/raw/` 한 벌이고 고치는 곳은 원본뿐이다. 구운 것은 `<도메인>/platform/<OS>/` 아래에 둔다(확장자를 둘 붙이지 않는다. 폴더는 OS 로 나누고 압축 형식으로 나누지 않는다). 한 OS 가 두 형식을 쓰는 곳(Android · 웹)의 모양은 사용자 확인 뒤에 구현한다. 사람이 만든 것과 도구가 만든 것을 구분하지 않고, 특정 플랫폼만 다른 그림은 `raw/` 의 다른 파일을 원본 `.meta` 가 가리킨다. git 은 지금처럼 BC 만 올리고 ASTC · ETC2 는 올리지 않는다. 갈래 `w-platform-variants`, `docs/agents/FolderLayout.md` · `Platform.md` 를 함께 고친다.
+- 플랫폼 에셋(사용자 결정 2027-01-02): 원본은 `<도메인>/raw/` 한 벌이고 고치는 곳은 원본뿐이다. 구운 것은 `<도메인>/platform/<OS>/` 아래에 둔다(확장자를 둘 붙이지 않는다. 폴더는 OS 로 나누고 압축 형식으로 나누지 않는다). 압축 텍스처는 `a.astc.dds` 같은 접미사가 아니라 현업에서 쓰는 텍스처 확장자로 둔다(사용자 지시). 형식마다의 확장자는 사용자 확인 뒤에 구현한다. 사람이 만든 것과 도구가 만든 것을 구분하지 않고, 특정 플랫폼만 다른 그림은 `raw/` 의 다른 파일을 원본 `.meta` 가 가리킨다. git 은 지금처럼 BC 만 올리고 ASTC · ETC2 는 올리지 않는다. 갈래 `w-platform-variants`, `docs/agents/FolderLayout.md` · `Platform.md` 를 함께 고친다.
 - 2D 타일 흩뿌리기를 되살린다(사용자 지시 2027-01-02): `TileMapComponent` 의 실제 타일을 배치 표면(`IPlacementSurface`)으로 내준다. 갈래 `w-housing-water` 에서 하고 그 갈래와 함께 합친다.
 - 2차 묶음 부하 측정에서 남은 일(2027-01-01, `LT-wt/notes/bundle2/verify.md`): appearance_churn 기울기 판정이 누수 없이 진다(mixed_scene · ragdolls 와 함께 load 단계가 실패) · 메모리 최고치 증가 원인(kit_round_strategy Scene, 에디터 Reflection, action · strategy 의 GPU) · 마르는 캐릭터를 재는 부하 시나리오가 없음 · DX12 character_parts x50 등 0.2 ms 이상 늘어난 것 재측정 · `DeterministicRandom32` 의 작은 씨앗 쏠림 · 읽는 곳 없는 플래그 13 개 · 슈터 `.linux` 골든(Linux 검증 때).
 - C++ 와 셰이더의 공유를 언리얼 방식으로 바꾼다(사용자 결정 2027-01-01): 전용 폴더의 `.h` 만 함께 include 한다. 담는 것은 GPU 로 가는 구조체, 양쪽에서 쓰는 상수 · 플래그, C++ 가 크기 · 디스패치 수에 쓰는 상한, 두 언어가 같은 글인 pack · 플래그 함수다. 양쪽이 실행 중에 돌리는 계산 식도 여기에 한 벌로 두고, 셰이더만 쓰는 것은 HLSL 에 두고, C++ 의 `.hlsl` · `.hlsli` include 는 린트 실패다. 이름공간 `sw::shadermath` 를 유지한다.
