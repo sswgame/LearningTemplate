@@ -2,16 +2,12 @@
     "scenario": "dev/game/automation/avatar/character_surface.scenario.xml",
     "backend": "dx11",
     "platform": "windows",
-    "commit": "31a47bcb8775ee586becf468792559534d7e9939-dirty",
-    "recordedUnixMs": 1798335048923,
-    "reason": "near-limit",
+    "commit": "c3b1642a31030c737a7ba0dc27e35328f972a1c2-dirty",
+    "recordedUnixMs": 1798846470983,
+    "reason": "missing",
     "width": 129,
     "height": 173,
-    "previousDifference": {
-        "differingFraction": 0.005690729040641663,
-        "meanDistance": 0.0006390392036786634,
-        "largestDeepRegionPixels": 0
-    },
+    "previousDifference": null,
     "limits": {
         "maxDifferingFraction": 0.01,
         "maxMeanDistance": 0.005,
