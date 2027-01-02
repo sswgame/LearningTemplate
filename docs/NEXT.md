@@ -13,7 +13,7 @@
 
 ## 00. 진행 중인 물결
 
-- 플랫폼 에셋(사용자 결정 2027-01-02): 사람이 만들든 도구가 만들든 원본을 고치고 굽는다. 구운 파일만 고치는 것은 잘못된 수정이다. 원본(기본 · `platform/<플랫폼>/`)은 만든 쪽을 구분하지 않고 git 에 올리고, 구운 것(ASTC · ETC2)은 고른 원본에서 늘 다시 만들며 올리지 않고 `Content` 밖 쿠킹 폴더에 둔다. 덮은 텍스처도 굽는다. 갈래 `w-platform-variants`. `docs/agents/FolderLayout.md` 의 플랫폼 전용 에셋 줄도 함께 고친다.
+- 플랫폼 에셋(사용자 결정 2027-01-02): 사람이 만들든 도구가 만들든 원본을 고치고 굽는다. 구운 파일만 고치는 것은 잘못된 수정이다. 원본(기본 · `platform/<플랫폼>/`)은 만든 쪽을 구분하지 않고 git 에 올리고, 구운 것(ASTC · ETC2)은 고른 원본에서 늘 다시 만들며 올리지 않되 `Content` 안 `platform/<플랫폼>/` 에 둔다(`Content` 밖에 두지 않는다). 덮은 텍스처도 굽는다. 갈래 `w-platform-variants`. `docs/agents/FolderLayout.md` 의 플랫폼 전용 에셋 줄도 함께 고친다.
 - 2D 타일 흩뿌리기를 되살린다(사용자 지시 2027-01-02): `TileMapComponent` 의 실제 타일을 배치 표면(`IPlacementSurface`)으로 내준다. 갈래 `w-housing-water` 에서 하고 그 갈래와 함께 합친다.
 - 2차 묶음 부하 측정에서 남은 일(2027-01-01, `LT-wt/notes/bundle2/verify.md`): appearance_churn 기울기 판정이 누수 없이 진다(mixed_scene · ragdolls 와 함께 load 단계가 실패) · 메모리 최고치 증가 원인(kit_round_strategy Scene, 에디터 Reflection, action · strategy 의 GPU) · 마르는 캐릭터를 재는 부하 시나리오가 없음 · DX12 character_parts x50 등 0.2 ms 이상 늘어난 것 재측정 · `DeterministicRandom32` 의 작은 씨앗 쏠림 · 읽는 곳 없는 플래그 13 개 · 슈터 `.linux` 골든(Linux 검증 때).
 - C++ 와 셰이더의 공유를 언리얼 방식으로 바꾼다(사용자 결정 2027-01-01): 전용 폴더의 `.h` 만 함께 include 한다. 담는 것은 GPU 로 가는 구조체, 양쪽에서 쓰는 상수 · 플래그, C++ 가 크기 · 디스패치 수에 쓰는 상한, 두 언어가 같은 글인 pack · 플래그 함수다. 양쪽이 실행 중에 돌리는 계산 식도 여기에 한 벌로 두고, 셰이더만 쓰는 것은 HLSL 에 두고, C++ 의 `.hlsl` · `.hlsli` include 는 린트 실패다. 이름공간 `sw::shadermath` 를 유지한다.
